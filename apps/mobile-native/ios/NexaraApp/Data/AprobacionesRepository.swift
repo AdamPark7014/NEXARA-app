@@ -690,7 +690,7 @@ final class AprobacionesRepository {
     /// cola (`soloEnLinea`, además de `ApiClient.isOnlineOnly` para vehículos y herramientas): una decisión que llega
     /// horas después puede caer sobre algo que otro ya decidió. Rechazar exige motivo de `DecisionesRules.motivoMinimo`
     /// letras. Los 400/403/404/409 del servidor suben con su mensaje en español; quien llama lo enseña tal cual.
-    func decidirElemento(grupo: GrupoDecision, id: Int, aprobar: Bool, motivo: String?) async throws {
+    func decidirElemento(grupo: GrupoDecision, id: Int, aprobar: Bool, motivo: String?) async throws -> String? {
         if !aprobar && !DecisionesRules.motivoValido(motivo) {
             throw CoreError.message(DecisionesRules.faltaMotivoTexto)
         }
@@ -708,5 +708,6 @@ final class AprobacionesRepository {
         if CoreRepository.isQueuedOffline(data) {
             throw CoreError.message(DecisionesRules.sinSenalAlDecidir)
         }
+        return DecisionesRules.avisoDelServidor(data)
     }
 }

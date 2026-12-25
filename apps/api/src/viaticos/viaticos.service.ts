@@ -24,6 +24,7 @@ import { pdfFecha, pdfFechaHora, pdfPeriodo } from '../common/pdf/nexara-pdf-the
 import { AccountingService } from '../accounting/accounting.service.js';
 import { motivoParaNoRevertir, puedeRegresarViatico, type QuienRevierte } from '../expenses/autorizacion-gasto.js';
 import { AuditService } from '../audit/audit.service.js';
+import { avisoDeDecisionRepetida, quienDecidio } from '../common/decision-ya-tomada.js';
 import { assertCompanyAccess, resolveRequiredCompanyId, companyWhere, requireCompanyId } from '../common/tenant/tenant-scope.js';
 import {
   TICKETS_DE_LIQUIDACION,
@@ -1161,7 +1162,9 @@ export class ViaticosService implements OnModuleInit {
     const viatico = await this.findOne(id, undefined, companyId);
     if (!viatico) throw new BadRequestException('Viático no encontrado');
     if (['Rechazado', 'Aprobado', 'Pagado'].includes(viatico.estatus)) {
-      throw new BadRequestException('Este viático ya fue cerrado');
+      const autorizada = viatico.estatus !== 'Rechazado';
+      const quien = quienDecidio(viatico.approvalTrail, autorizada);
+      return { ...viatico, avisoDecision: avisoDeDecisionRepetida(action, { autorizada, quien }, actor?.id) };
     }
 
     const amount = this.amountOf(viatico);

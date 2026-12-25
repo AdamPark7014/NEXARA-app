@@ -68,7 +68,7 @@ function build(o: { fila?: any; niveles?: any[]; pasa?: number } = {}) {
     ...o.fila,
   };
   const prisma: any = {
-    user: { findFirst: jest.fn().mockResolvedValue({ id: 9, roleKey: 'ing_campo' }) },
+    user: { findFirst: jest.fn().mockResolvedValue({ id: 9, roleKey: 'ing_campo' }), findUnique: jest.fn().mockResolvedValue({ id: 5, nombre: 'Luis' }) },
     product: { findMany: jest.fn().mockResolvedValue([producto]) },
     stockLevel: { findMany: jest.fn().mockResolvedValue(o.niveles ?? [{ productId: 3, warehouseId: 2, quantity: 50, reservedQty: 0 }]) },
     stockMovement: { findFirst: jest.fn().mockResolvedValue({ unitCost: 4 }) },
@@ -121,6 +121,13 @@ describe('los dos caminos', () => {
     await s.aprobar(1, { items: [{ id: 11, cantidad: 6 }] }, IVAN, 7);
     expect(almacen.createReservation.mock.calls[0][0].quantity).toBe(6);
     expect(avisos.notifyMaterial.mock.calls[0][0].title).toBe('Te aprobaron parte del material');
+  });
+
+  it('ya decidido, dice que ya estaba o quién lo decidió y no aparta otra vez', async () => {
+    const { s, almacen } = build({ fila: { estatus: 'ENTREGADO', decididoPorId: 5 } });
+    await expect(s.aprobar(1, {}, IVAN, 7)).resolves.toMatchObject({ avisoDecision: 'Ya lo había autorizado Luis.' });
+    await expect(s.rechazar(1, { motivo: 'no hay' }, IVAN, 7)).rejects.toThrow('Ya lo había autorizado Luis.');
+    expect(almacen.createReservation).not.toHaveBeenCalled();
   });
 
   it('si alguien la movió antes, no la pasa otra vez', async () => {

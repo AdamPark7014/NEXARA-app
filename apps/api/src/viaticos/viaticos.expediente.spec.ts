@@ -211,7 +211,8 @@ describe('viáticos · comprobar, autorizar, rechazar y pagar', () => {
     const { conHistorial, auditLog } = armarBase({ estatus: 'Aprobado' });
     await conHistorial.onWorkflowApproved(50, EMPRESA, 8);
     await conHistorial.onWorkflowRejected(50, EMPRESA, 8);
-    await expect(conHistorial.approveOrReject(50, SUPER, 'reject', undefined, EMPRESA)).rejects.toThrow('ya fue cerrado');
+    await expect(conHistorial.approveOrReject(50, SUPER, 'reject', undefined, EMPRESA)).rejects.toThrow('Ya estaba autorizado.');
+    await expect(conHistorial.approveOrReject(50, SUPER, 'approve', undefined, EMPRESA)).resolves.toMatchObject({ avisoDecision: 'Ya estaba autorizado.' });
     await vaciar();
     expect(auditLog.create).not.toHaveBeenCalled();
   });

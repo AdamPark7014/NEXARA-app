@@ -173,9 +173,18 @@ describe('qué respuestas se guardan', () => {
     ['un BigInt', BigInt(5), 'no-json'],
     ['algo circular', (() => { const o: Record<string, unknown> = {}; o['o'] = o; return o; })(), 'no-json'],
     ['algo con token', { token: 'x' }, 'secretos'],
+    ['un secreto que no se le quita a nadie', { usuario: { claveSecreta: 'x', password: 'x' } }, 'secretos'],
     ['algo muy largo', { t: 'x'.repeat(RESPUESTA_MAX_CARACTERES) }, 'grande'],
   ])('no guarda %s', (_n, dato, motivo) => {
     expect(serializarRespuesta(dato)).toEqual({ ok: false, motivo });
+  });
+
+  it('una respuesta con el usuario completo sí se guarda, ya sin su contraseña', () => {
+    const usuario = { id: 5, nombre: 'Marco', passwordHash: 'x', mfaSecret: null, passwordChangedAt: null };
+    const r = serializarRespuesta({ id: 8, estatusPago: 'Aprobado', usuario, createdBy: usuario });
+    expect(r.ok).toBe(true);
+    const limpio = { id: 5, nombre: 'Marco', passwordChangedAt: null };
+    expect(leerRespuestaGuardada((r as { json: string }).json)?.cuerpo).toEqual({ id: 8, estatusPago: 'Aprobado', usuario: limpio, createdBy: limpio });
   });
 
   it('una forma que no se conoce no se lee', () => {

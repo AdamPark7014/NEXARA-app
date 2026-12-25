@@ -20,6 +20,11 @@ describe('stripSecrets · nada de hashes ni secretos MFA en las respuestas', () 
     expect(stripSecrets(cotizacion)).toEqual({ id: 50, versiones: [{ snapshot: { total: 116 } }] });
   });
 
+  it('el mismo usuario en dos lugares queda limpio en los dos', () => {
+    const user = { id: 1, passwordHash: 'x' };
+    expect(stripSecrets({ usuario: user, createdBy: user, equipo: [user, user] })).toEqual({ usuario: { id: 1 }, createdBy: { id: 1 }, equipo: [{ id: 1 }, { id: 1 }] });
+  });
+
   it('no muta el original (puede venir de una caché que se usa para autenticar)', () => {
     const user = { id: 1, passwordHash: 'hash' };
     stripSecrets(user);

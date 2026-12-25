@@ -121,16 +121,18 @@ export function rutaDecision(
   };
 }
 
+/** Decide y devuelve lo que avise el servidor si ya estaba decidido así («Ya lo había autorizado Luis.»); si no, `null`. */
 export async function decidir(
   token: string,
   grupo: Pick<GrupoDecision, "clave" | "decision">,
   id: number,
   accion: "aprobar" | "rechazar",
   motivo?: string,
-): Promise<void> {
+): Promise<string | null> {
   const r = rutaDecision(grupo, id, accion, motivo);
   if (!r) throw new Error("Esto se decide abriéndolo.");
-  await erpFetch(r.path, token, { method: r.method, body: JSON.stringify(r.body) });
+  const res = await erpFetch<{ avisoDecision?: unknown } | null>(r.path, token, { method: r.method, body: JSON.stringify(r.body) });
+  return typeof res?.avisoDecision === "string" ? res.avisoDecision : null;
 }
 
 /** Cambios que pueden traer o quitar algo de «Te toca decidir» (`entity:updated`, modelos de Prisma). */

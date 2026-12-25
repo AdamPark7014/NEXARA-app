@@ -61,6 +61,8 @@ function armarBase(
     }),
   };
   const auditLog = {
+    // Quién autorizó o rechazó: lo lee la respuesta a una decisión repetida.
+    findFirst: jest.fn(async () => ({ user: { id: 12, nombre: 'Luis' } })),
     create: jest.fn(async ({ data }: { data: Record<string, unknown> }) => ({ id: 900, createdAt: new Date('2026-11-29T20:00:00Z'), ...data, user: null })),
   };
   const systemSetting = { findFirst: jest.fn(async () => (opciones.modo == null ? null : { value: opciones.modo })) };
@@ -178,8 +180,19 @@ describe('gastos · autorizar, rechazar y pagar', () => {
     expect(camposGuardados(auditLog)).toEqual([{ estatusPago: { antes: 'Aprobado', despues: 'Pagado' } }]);
   });
 
+  it('una decisión repetida que quedó igual no es un error: lo dice, y no autoriza ni anota otra vez', async () => {
+    const { conHistorial, auditLog, bitacora, expense } = armarBase({ estatusPago: 'Aprobado' });
+    await expect(conHistorial.approveOrReject(8, 'approve', undefined, 12, EMPRESA)).resolves.toMatchObject({ id: 8, estatusPago: 'Aprobado', avisoDecision: 'Ya estaba autorizado.' });
+    await expect(conHistorial.approveOrReject(8, 'approve', undefined, 44, EMPRESA)).resolves.toMatchObject({ avisoDecision: 'Ya lo había autorizado Luis.' });
+    await expect(conHistorial.approveOrReject(8, 'reject', 'No procede', 44, EMPRESA)).rejects.toThrow('Ya lo había autorizado Luis.');
+    await vaciar();
+    expect(expense.updateMany).not.toHaveBeenCalled();
+    expect(auditLog.create).not.toHaveBeenCalled();
+    expect(bitacora.log).not.toHaveBeenCalled();
+  });
+
   it('lo que no se puede hacer no se anota: autorizar uno que ya no está pendiente, pagar uno sin autorizar', async () => {
-    const { conHistorial, auditLog } = armarBase({ estatusPago: 'Pagado' });
+    const { conHistorial, auditLog } = armarBase({ estatusPago: 'Cancelado' });
     await expect(conHistorial.approveOrReject(8, 'approve', undefined, 12, EMPRESA)).rejects.toThrow('pendientes');
     const sinAutorizar = armarBase();
     await expect(sinAutorizar.conHistorial.markPagado(8, 12, EMPRESA)).rejects.toThrow('aprobado');

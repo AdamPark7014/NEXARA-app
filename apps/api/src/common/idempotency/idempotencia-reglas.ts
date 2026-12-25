@@ -1,3 +1,4 @@
+import { stripSecrets } from '../security/strip-secrets.interceptor.js';
 import { huella } from './clave-idempotencia.js';
 
 /**
@@ -145,6 +146,8 @@ function enOrden(_llave: string, valor: unknown): unknown {
 }
 
 /** Llaves que delatan un secreto: si la respuesta trae alguna, no se guarda. */
+/** Una fecha, no un secreto: viene en el `User` completo que traen gastos, pagos y cotizaciones. */
+const LLAVES_QUE_NO_SON_SECRETO: ReadonlySet<string> = new Set(['passwordChangedAt']);
 const LLAVE_SENSIBLE = /token|secret|passw|contrase|apikey|api_key|authorization|cookie|credential|jwt/i;
 const MAX_NODOS = 20_000;
 const MAX_PROFUNDIDAD = 14;
@@ -160,7 +163,7 @@ export function traeSecretos(valor: unknown): boolean {
     if (++visitados > MAX_NODOS || nivel > MAX_PROFUNDIDAD) return true;
     if (Array.isArray(v)) return v.some((x) => recorrer(x, nivel + 1));
     for (const [llave, hijo] of Object.entries(v as Record<string, unknown>)) {
-      if (LLAVE_SENSIBLE.test(llave)) return true;
+      if (LLAVE_SENSIBLE.test(llave) && !LLAVES_QUE_NO_SON_SECRETO.has(llave)) return true;
       if (recorrer(hijo, nivel + 1)) return true;
     }
     return false;
@@ -186,7 +189,10 @@ export type Serializada = { ok: true; json: string } | { ok: false; motivo: 'no-
  * La respuesta del manejador lista para guardar, o por qué no se guarda. Lo que no es JSON simple (archivos,
  * streams, buffers), lo muy largo y lo que trae llaves de secreto se descarta: esa petición no queda protegida.
  */
-export function serializarRespuesta(dato: unknown): Serializada {
+export function serializarRespuesta(original: unknown): Serializada {
+  // Lo mismo que recibe la persona: `StripSecretsInterceptor` corre después y quita estas llaves. Sin quitarlas aquí, toda
+  // respuesta con un `User` completo se quedaba sin guardar y el envío repetido se volvía a ejecutar.
+  const dato = stripSecrets(original);
   if (dato === undefined || dato === null) {
     return { ok: true, json: JSON.stringify({ v: 1, vacio: true } satisfies RespuestaGuardada) };
   }

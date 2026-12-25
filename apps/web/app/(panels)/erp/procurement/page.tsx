@@ -498,8 +498,8 @@ export default function ProcurementPage() {
     if (!token) return;
     setAprobandoId(`req-${id}`);
     try {
-      await apiFetch(`procurement/requisitions/${id}/approve`, token, { method: "PATCH" });
-      toast.success("Requisición aprobada");
+      const r = await apiFetch<{ avisoDecision?: string } | null>(`procurement/requisitions/${id}/approve`, token, { method: "PATCH" });
+      toast.success(r?.avisoDecision ?? "Requisición aprobada");
       void load();
     } catch (e) {
       toast.error(errorLegible(e, "No se pudo aprobar la requisición"));
@@ -586,8 +586,8 @@ export default function ProcurementPage() {
     if (!token) return;
     setAprobandoId(`po-${id}`);
     try {
-      await apiFetch(`procurement/purchase-orders/${id}/approve`, token, { method: "PATCH" });
-      toast.success("Orden de compra aprobada");
+      const r = await apiFetch<{ avisoDecision?: string } | null>(`procurement/purchase-orders/${id}/approve`, token, { method: "PATCH" });
+      toast.success(r?.avisoDecision ?? "Orden de compra aprobada");
       void load();
     } catch (e) {
       toast.error(errorLegible(e, "No se pudo aprobar la orden de compra"));

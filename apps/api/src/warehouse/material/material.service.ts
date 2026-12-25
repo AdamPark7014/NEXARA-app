@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { avisoDeDecisionRepetida } from '../../common/decision-ya-tomada.js';
 import { ESTATUS_CERRADOS } from '../../activities/rellenar-tiempos.js';
 import { isCeoEquivalentEmail } from '../../common/platform-accounts.js';
 import { companyWhere, requireCompanyId } from '../../common/tenant/tenant-scope.js';
@@ -208,11 +209,20 @@ export class MaterialService {
     return salida(creada);
   }
 
+  /** Ya aprobado (o entregado) o ya rechazado: el aviso si quedó como se pide; si no, un 400 con quién decidió. */
+  private async yaDecidida(pide: 'approve' | 'reject', s: { estatus: string; decididoPorId?: number | null }, actor: ActorMaterial) {
+    if (['PENDIENTE', 'CANCELADO'].includes(s.estatus)) return null;
+    const quien = s.decididoPorId ? await this.prisma.user.findUnique({ where: { id: s.decididoPorId }, select: { id: true, nombre: true } }) : null;
+    return avisoDeDecisionRepetida(pide, { autorizada: s.estatus !== 'RECHAZADO', quien }, actor.id);
+  }
+
   /** Sin cantidades aprueba lo pedido; con ellas, lo que se va a surtir (0 = no se surte). */
   async aprobar(id: number, d: { items?: unknown }, actor: ActorMaterial, companyId: number | null) {
     const cid = requireCompanyId(companyId);
     const s = await this.viva(id, cid);
     this.noParaSi(s.usuarioId, actor, 'No puedes aprobar tu propio material: lo aprueba dirección.');
+    const avisoDecision = await this.yaDecidida('approve', s, actor);
+    if (avisoDecision) return { ...(await this.una(id)), avisoDecision };
     const dichas = cantidadesPorRenglon(d?.items);
     const surtir = new Map(s.items.map((i) => [i.id, dichas.get(i.id) ?? Number(i.pedida)]));
     if (![...surtir.values()].some((n) => n > 0)) throw new BadRequestException('Aprueba al menos un artículo, o recházalo');
@@ -233,6 +243,8 @@ export class MaterialService {
   async rechazar(id: number, d: { motivo?: unknown }, actor: ActorMaterial, companyId: number | null) {
     const cid = requireCompanyId(companyId);
     const s = await this.viva(id, cid);
+    const avisoDecision = await this.yaDecidida('reject', s, actor);
+    if (avisoDecision) return { ...(await this.una(id)), avisoDecision };
     const motivo = textoCorto(d?.motivo);
     if (!motivo) throw new BadRequestException('Di por qué se rechaza');
     await this.pasar(this.prisma, id, 'PENDIENTE', { estatus: 'RECHAZADO', decididoPorId: actor.id, decididoAt: new Date(), motivoRechazo: motivo });

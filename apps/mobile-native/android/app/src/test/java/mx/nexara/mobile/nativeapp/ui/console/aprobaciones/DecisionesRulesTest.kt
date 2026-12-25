@@ -503,4 +503,10 @@ class DecisionesRulesTest {
         assertEquals(listOf(2L, 3L), DecisionesRules.sinRepetir(firmas, grupos()).map { it.id })
         assertEquals(3, DecisionesRules.sinRepetir(firmas, emptyList()).size)
     }
+
+    @Test
+    fun `lo que ya estaba decidido se dice con las palabras del servidor`() {
+        assertEquals("Ya lo había autorizado Luis.", DecisionesRules.avisoDelServidor("""{"id":8,"avisoDecision":"Ya lo había autorizado Luis."}"""))
+        listOf("""{"id":8}""", """{"avisoDecision":""}""", "[]", "", "<html>").forEach { assertEquals(null, DecisionesRules.avisoDelServidor(it)) }
+    }
 }

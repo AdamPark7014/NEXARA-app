@@ -269,6 +269,14 @@ enum DecisionesRules {
         }
     }
 
+    /// Lo que avisa el servidor si aquello ya estaba decidido así («Ya lo había autorizado Luis.»): pasa cuando la respuesta se
+    /// perdió y se volvió a tocar, o cuando alguien se adelantó. `nil` si la decisión es esta. Gemelo de Android.
+    static func avisoDelServidor(_ respuesta: Data) -> String? {
+        let dato = (try? JSONSerialization.jsonObject(with: respuesta)) as? [String: Any]
+        guard let aviso = dato?["avisoDecision"] as? String, !aviso.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
+        return aviso
+    }
+
     /// Lo mismo para un elemento: el de su módulo y, si no tiene, «Autorizaste «Casetas».» con el verbo de su botón.
     static func mensajeListo(grupo: GrupoDecision, elemento: ElementoDecision, aprobar: Bool) -> String {
         switch grupo.clave {

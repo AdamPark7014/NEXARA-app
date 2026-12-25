@@ -105,16 +105,16 @@ class AprobacionesRepository internal constructor(private val api: AprobacionesA
         elemento: DecisionesRules.Elemento,
         aprobar: Boolean,
         motivo: String? = null,
-    ) {
+    ): String? {
         val peticion = DecisionesRules.peticion(elemento, aprobar, motivo)
             ?: throw IllegalArgumentException("Esto se decide abriéndolo.")
-        withContext(Dispatchers.IO) {
+        return withContext(Dispatchers.IO) {
             val respuesta = if (peticion.metodo == "PATCH") {
                 api.decidirConPatch(peticion.ruta, peticion.cuerpo)
             } else {
                 api.decidirConPost(peticion.ruta, peticion.cuerpo)
             }
-            respuesta.close()
+            DecisionesRules.avisoDelServidor(respuesta.use { it.string() })
         }
     }
 

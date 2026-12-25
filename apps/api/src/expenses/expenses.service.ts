@@ -11,6 +11,7 @@ import { DomainEventBusService } from '../domain-events/domain-event-bus.service
 import { generateExpensesReportPdf } from './expenses-report-pdf.js';
 import { AccountingService } from '../accounting/accounting.service.js';
 import { AuditService } from '../audit/audit.service.js';
+import { avisoDeDecisionRepetida } from '../common/decision-ya-tomada.js';
 import { assertCompanyAccess, companyWhere, resolveRequiredCompanyId, requireCompanyId } from '../common/tenant/tenant-scope.js';
 import { ACTIVITY_STATUS } from '../activities/activity-status.js';
 import { pdfFechaHora, pdfPeriodo, pdfZona } from '../common/pdf/nexara-pdf-theme.js';
@@ -469,7 +470,21 @@ export class ExpensesService {
     });
     assertCompanyAccess(existing, companyId, 'Gasto');
     if (existing.estatusPago !== STATUS.PENDIENTE) {
-      throw new BadRequestException('Solo se pueden autorizar gastos pendientes');
+      const autorizada = existing.estatusPago === STATUS.APROBADO || existing.estatusPago === STATUS.PAGADO;
+      if (!autorizada && existing.estatusPago !== STATUS.RECHAZADO) {
+        throw new BadRequestException('Solo se pueden autorizar gastos pendientes');
+      }
+      const ultima = await this.prisma.auditLog.findFirst({
+        where: { entityType: 'Expense', entityId: id, action: autorizada ? 'APPROVE' : 'REJECT' },
+        orderBy: { id: 'desc' },
+        select: { user: { select: { id: true, nombre: true } } },
+      });
+      const avisoDecision = avisoDeDecisionRepetida(action, { autorizada, quien: ultima?.user }, actorId);
+      const actual = await this.prisma.expense.findFirst({
+        where: { id, ...companyWhere(companyId ?? null) },
+        include: { usuario: true, actividad: true, createdBy: true },
+      });
+      return { ...actual!, avisoDecision };
     }
     // Autorizar a mano (no el flujo): nadie se autoriza a sí mismo y lo grande va a dirección (FIN-08).
     if (action === 'approve' && opciones?.quienAutoriza) {

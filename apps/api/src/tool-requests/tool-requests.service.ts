@@ -1,3 +1,4 @@
+import { avisoDeDecisionRepetida } from '../common/decision-ya-tomada.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { isCeoEquivalentEmail, PLATFORM_SUPER_ADMIN_EMAILS } from '../common/platform-accounts.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -709,6 +710,15 @@ export class ToolRequestsService {
     }
 
     const ahora = new Date();
+    // Ya aprobada con su código vigente, o ya entregada: no se genera otro código ni regresa a «lista para entregar».
+    // Con el código vencido sí se vuelve a aprobar.
+    const estado = String((toolRequest as any).status ?? 'PENDING');
+    const vence = (toolRequest as any).pickupExpiresAt as Date | null | undefined;
+    const porRenovarCodigo = estado === 'APPROVED' && vence != null && new Date(vence).getTime() <= ahora.getTime();
+    if (estado !== 'PENDING' && !porRenovarCodigo) {
+      const avisoDecision = await this.avisoSiYaSeDecidio('approve', estado !== 'REJECTED', (toolRequest as any).approvedBy, approvedBy);
+      return { ...(toolRequest as any), avisoDecision };
+    }
     const pickupCode = generarPickupCode();
     const horasDeVigencia = await this.parametros?.numero('herramientas.codigo_vigencia_h', companyId ?? null).catch(() => undefined);
     const pickupExpiresAt = vencimientoPickup(ahora, horasDeVigencia && horasDeVigencia > 0 ? horasDeVigencia : undefined);
@@ -980,6 +990,14 @@ export class ToolRequestsService {
     });
   }
 
+  /** Una decisión sobre algo ya decidido: el aviso si quedó igual, o un 400 con el nombre de quien decidió lo contrario. */
+  private async avisoSiYaSeDecidio(pide: 'approve' | 'reject', autorizada: boolean, decidioId: number | null | undefined, actorId: number) {
+    const quien = decidioId
+      ? await this.prisma.user.findUnique({ where: { id: decidioId }, select: { id: true, nombre: true } })
+      : null;
+    return avisoDeDecisionRepetida(pide, { autorizada, quien }, actorId, 'a');
+  }
+
   async reject(
     id: number,
     approvedBy: number,
@@ -988,7 +1006,12 @@ export class ToolRequestsService {
     managerEmail?: string | null,
   ) {
     assertCanManageTools(managerEmail);
-    await this.findById(id, companyId);
+    const antes = (await this.findById(id, companyId)) as any;
+    const estado = String(antes?.status ?? 'PENDING');
+    if (estado !== 'PENDING') {
+      const avisoDecision = await this.avisoSiYaSeDecidio('reject', estado !== 'REJECTED', antes.approvedBy, approvedBy);
+      return { ...antes, avisoDecision };
+    }
     return this.prisma.toolRequest.update({
       where: { id },
       data: {
@@ -2559,6 +2582,12 @@ export class ToolRequestsService {
       throw new ForbiddenException('No puedes aprobar la renovación de tu propia herramienta: la aprueba dirección.');
     }
 
+    // Repetida no se cuenta otra vez como prórroga ni se vuelve a mover la fecha.
+    if (((renewal as any).status ?? 'PENDING') !== 'PENDING') {
+      const avisoDecision = await this.avisoSiYaSeDecidio('approve', (renewal as any).status === 'APPROVED', (renewal as any).approvedBy, approver.id);
+      return { ...renewal, avisoDecision };
+    }
+
     // Actualizar la solicitud de herramienta con la nueva fecha de devolución
     await this.prisma.toolRequest.update({
       where: { id: renewal.toolRequestId },
@@ -2622,6 +2651,11 @@ export class ToolRequestsService {
       },
     });
     assertCompanyAccess(renewal, tenantId, 'Renovación');
+
+    if (((renewal as any).status ?? 'PENDING') !== 'PENDING') {
+      const avisoDecision = await this.avisoSiYaSeDecidio('reject', (renewal as any).status === 'APPROVED', (renewal as any).approvedBy, approver.id);
+      return { ...renewal, avisoDecision };
+    }
 
     // Actualizar la renovación
     const updated = await this.prisma.toolRenewal.update({

@@ -52,11 +52,11 @@ final class TeTocaDecidirModelo: ObservableObject {
         error = nil
         var falla: String?
         do {
-            try await AprobacionesRepository.shared.decidirElemento(
+            let yaEstaba = try await AprobacionesRepository.shared.decidirElemento(
                 grupo: fila.grupo, id: fila.elemento.id, aprobar: aprobar, motivo: motivo
             )
             grupos = DecisionesRules.sinElemento(grupos, llave: fila.id)
-            aviso = DecisionesRules.mensajeListo(grupo: fila.grupo, elemento: fila.elemento, aprobar: aprobar)
+            aviso = yaEstaba ?? DecisionesRules.mensajeListo(grupo: fila.grupo, elemento: fila.elemento, aprobar: aprobar)
         } catch let problema {
             falla = problema.toUserMessage(fallback: "No se pudo registrar la decisión")
             // El de «Rechazar» se enseña dentro de su hoja.

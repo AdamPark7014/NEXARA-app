@@ -137,11 +137,11 @@ export default function TeTocaDecidir({
     setOcupado(llave(d));
     setAviso(null);
     try {
-      await decidir(token, d, d.id, accion, motivo);
+      const yaEstaba = await decidir(token, d, d.id, accion, motivo);
       setLista((l) => (l ? l.filter((x) => llave(x) !== llave(d)) : l));
       setCantidad((n) => (n == null ? n : Math.max(0, n - 1)));
       setElegida(null);
-      setAviso({ tono: "ok", texto: hecho(d, accion) });
+      setAviso({ tono: "ok", texto: yaEstaba ?? hecho(d, accion) });
       cargar();
     } catch (err) {
       setAviso({ tono: "error", texto: formatApiError(err, "No se pudo guardar la decisión. Inténtalo otra vez.") });

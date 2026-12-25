@@ -125,12 +125,12 @@ class TeTocaDecidirViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(decidiendo = elemento.llave, error = null, aviso = null) }
         viewModelScope.launch {
             try {
-                repo.decidirElemento(elemento, aprobar, motivo)
+                val yaEstaba = repo.decidirElemento(elemento, aprobar, motivo)
                 _state.update {
                     it.copy(
                         decidiendo = null,
                         grupos = DecisionesRules.sinElemento(it.grupos, elemento.llave),
-                        aviso = DecisionesRules.mensajeDecidido(elemento, aprobar),
+                        aviso = yaEstaba ?: DecisionesRules.mensajeDecidido(elemento, aprobar),
                     )
                 }
                 onListo()

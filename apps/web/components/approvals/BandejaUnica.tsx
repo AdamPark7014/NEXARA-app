@@ -91,6 +91,8 @@ export default function BandejaUnica({
       setTick((n) => n + 1);
     } catch (err) {
       setAviso(formatApiError(err, "No se pudo completar la acción."));
+      // Quizá ya la decidió alguien más: se vuelve a leer para no dejar un botón que ya no aplica.
+      setTick((n) => n + 1);
     } finally {
       setBusy(null);
     }

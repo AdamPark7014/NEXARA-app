@@ -28,10 +28,11 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
  * Devuelve el mismo valor si no trae secretos; si los trae, una copia sin ellos.
  * No muta nada: el objeto original puede venir de una caché que la API sigue usando.
  */
-export function stripSecrets<T>(value: T, depth = 0, seen = new WeakSet<object>()): T {
+export function stripSecrets<T>(value: T, depth = 0, seen = new WeakMap<object, unknown>()): T {
   if (depth > MAX_DEPTH || value === null || typeof value !== 'object') return value;
-  if (seen.has(value as object)) return value;
-  seen.add(value as object);
+  // El mismo objeto puede ir en dos lugares (quien pide es quien captura): los dos llevan la copia limpia.
+  if (seen.has(value as object)) return seen.get(value as object) as T;
+  seen.set(value as object, value);
 
   if (Array.isArray(value)) {
     let copy: unknown[] | null = null;
@@ -42,6 +43,7 @@ export function stripSecrets<T>(value: T, depth = 0, seen = new WeakSet<object>(
         copy[i] = limpio;
       }
     });
+    seen.set(value, copy ?? value);
     return (copy ?? value) as T;
   }
 
@@ -60,6 +62,7 @@ export function stripSecrets<T>(value: T, depth = 0, seen = new WeakSet<object>(
       copy[key] = limpio;
     }
   }
+  seen.set(value, copy ?? value);
   return (copy ?? value) as T;
 }
 

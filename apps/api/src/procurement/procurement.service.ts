@@ -1,3 +1,4 @@
+import { avisoDeDecisionRepetida } from '../common/decision-ya-tomada.js';
 import { Injectable, BadRequestException, ForbiddenException, NotFoundException, Optional } from '@nestjs/common';
 import { isCeoEquivalentEmail } from '../common/platform-accounts.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -222,6 +223,8 @@ export class ProcurementService {
     if (Number(before.requestedById) === Number(userId) && !(await this.esDireccionCompras(userId))) {
       throw new ForbiddenException('No puedes aprobar tu propia requisición: la aprueba alguien de más rango.');
     }
+    const avisoDecision = await this.requisicionYaDecidida('approve', before, userId);
+    if (avisoDecision) return { ...before, avisoDecision };
     const updated = await this.prisma.purchaseRequisition.update({
       where: { id },
       data: { status: 'APPROVED', approvedById: userId, approvedAt: new Date() },
@@ -232,8 +235,21 @@ export class ProcurementService {
     return updated;
   }
 
+  /** Una requisición ya decidida no se decide otra vez: con orden de compra hecha, volvería a «Aprobada» y se pediría dos veces. */
+  private async requisicionYaDecidida(pide: 'approve' | 'reject', r: { status?: string; approvedById?: number | null }, actorId: number) {
+    if (r.status === 'CANCELLED') throw new BadRequestException('Esta requisición ya fue cancelada.');
+    if (!['APPROVED', 'ORDERED', 'REJECTED'].includes(String(r.status))) return null;
+    return avisoDeDecisionRepetida(pide, { autorizada: r.status !== 'REJECTED', quien: await this.quienDecidioCompra(r.approvedById) }, actorId, 'a');
+  }
+
+  private async quienDecidioCompra(id: number | null | undefined) {
+    return id ? this.prisma.user.findUnique({ where: { id }, select: { id: true, nombre: true } }) : null;
+  }
+
   async rejectRequisition(id: number, userId: number, reason: string, companyId?: number | null) {
     const before = await this.getRequisition(id, companyId);
+    const avisoDecision = await this.requisicionYaDecidida('reject', before, userId);
+    if (avisoDecision) return { ...before, avisoDecision };
     const updated = await this.prisma.purchaseRequisition.update({
       where: { id },
       data: {
@@ -549,6 +565,11 @@ export class ProcurementService {
     if (po.createdById != null && Number(po.createdById) === Number(userId) && !(await this.esDireccionCompras(userId))) {
       throw new ForbiddenException('No puedes aprobar una orden de compra que tú creaste: la aprueba alguien de más rango.');
     }
+    // Ya confirmada o recibida: aprobarla otra vez la regresaría a «Confirmada» y borraría lo recibido de su estado.
+    if (['CONFIRMED', 'PARTIALLY_RECEIVED', 'RECEIVED', 'INVOICED'].includes(po.status)) {
+      const quien = await this.quienDecidioCompra(po.approvedById);
+      return { ...po, avisoDecision: avisoDeDecisionRepetida('approve', { autorizada: true, quien }, userId, 'a') };
+    }
     await this.aprobacionPorMonto?.exigir({
       tipo: 'PURCHASE_ORDER',
       entityId: id,
@@ -571,6 +592,9 @@ export class ProcurementService {
     const motivo = (reason ?? '').trim();
     if (motivo.length < 5) throw new BadRequestException('Escribe el motivo del rechazo (mínimo 5 letras).');
     const po = await this.getPurchaseOrder(id, companyId);
+    if (po.status === 'CANCELLED' && /(^|\n)Rechazada: /.test(po.notes ?? '')) {
+      return { ...po, avisoDecision: avisoDeDecisionRepetida('reject', { autorizada: false }, userId, 'a') };
+    }
     if (po.status !== 'DRAFT') throw new BadRequestException('Esta orden ya se decidió: solo se rechaza una que está por aprobar.');
     const nota = `Rechazada: ${motivo}`;
     const notes = po.notes?.trim() ? `${po.notes.trim()}\n${nota}` : nota;

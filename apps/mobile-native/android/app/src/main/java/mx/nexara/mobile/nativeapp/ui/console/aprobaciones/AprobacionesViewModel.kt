@@ -210,13 +210,13 @@ class AprobacionesViewModel(app: Application) : AndroidViewModel(app) {
         }
         viewModelScope.launch {
             try {
-                repo.decidirElemento(elemento, aprobar, motivo)
+                val yaEstaba = repo.decidirElemento(elemento, aprobar, motivo)
                 _state.update {
                     it.copy(
                         decidiendoElemento = null,
                         // El servidor confirmó: ahora sí sale de la lista, sin esperar la recarga.
                         decisiones = DecisionesRules.sinElemento(it.decisiones, elemento.llave),
-                        avisoElemento = DecisionesRules.mensajeDecidido(elemento, aprobar),
+                        avisoElemento = yaEstaba ?: DecisionesRules.mensajeDecidido(elemento, aprobar),
                     )
                 }
             } catch (e: CancellationException) {

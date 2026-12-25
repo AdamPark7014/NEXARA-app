@@ -5,6 +5,20 @@
 
 
 
+## 2026-12-25 12:17 (México) / 18:17 UTC · Igualar la app con la web: decidir dos veces herramienta y compras
+
+- API (gastos, viáticos, vehículos, herramienta, material y compras): aprobar otra vez una herramienta ya entregada la regresaba a «Lista para entregar» con otro código; una prórroga repetida contaba dos veces; una requisición con orden volvía a «Aprobada» y una orden recibida, a «Confirmada». Ya no: contesta `avisoDecision` o dice quién decidió lo contrario. Con el código de recolección vencido sí se puede volver a aprobar.
+- Pruebas: API 281 en verde (herramientas y compras), web 5; tipos limpios.
+- Web: hecho (Compras enseña el aviso). API: hecho. Android y iOS: la bandeja y el Inicio ya enseñan el aviso; dentro de Herramientas sale el texto de siempre y la fila se va.
+
+## 2026-12-25 11:55 (México) / 17:55 UTC · Igualar la app con la web: decidir dos veces lo mismo
+
+- Causa: el servidor no guardaba la respuesta de un envío con clave si traía un usuario completo (gastos, viáticos, pagos, cotizaciones). Si la respuesta se perdía y la persona volvía a tocar, el envío corría otra vez: al autorizar un gasto decía «Solo se pueden autorizar gastos pendientes» aunque sí había quedado.
+- API: esas respuestas ya se guardan, sin los campos que nunca salen. Autorizar o rechazar un gasto, viático o vehículo que ya quedó así contesta bien, con `avisoDecision` («Ya estaba autorizado.» o «Ya lo había autorizado Luis.»). Si quedó al revés, el error dice quién.
+- Web, Android y iPhone: enseñan ese aviso y la fila se va. La bandeja única de la web se relee también cuando falla.
+- Pruebas: API 778 y web 13 en verde; reglas nuevas con prueba en las dos apps, falta que el CI las compile.
+- Web: hecho. API: hecho. Android: hecho, falta compilar. iOS: hecho, falta compilar.
+
 ## 25-12-2026 11:08 México (17:08 UTC) · Claude Code (nube) · DESPLEGADO 89c8dc88: servidor y web en producción
 
 - OK escrito de Adam (10:56 y 11:01 México), sin el 10/10 del capataz por esta vez. En vivo desde 11:07 México, sin corte.

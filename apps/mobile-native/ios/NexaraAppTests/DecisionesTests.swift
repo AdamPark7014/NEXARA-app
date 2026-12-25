@@ -57,6 +57,14 @@ final class DecisionesTests: XCTestCase {
 
     // MARK: Leer el contrato
 
+    func testLoQueYaEstabaDecididoSeDiceConLasPalabrasDelServidor() {
+        let aviso = "Ya lo había autorizado Luis."
+        XCTAssertEqual(DecisionesRules.avisoDelServidor(Data("{\"id\":8,\"avisoDecision\":\"\(aviso)\"}".utf8)), aviso)
+        for sinAviso in ["{\"id\":8}", "{\"avisoDecision\":\"\"}", "[]", "", "<html>"] {
+            XCTAssertNil(DecisionesRules.avisoDelServidor(Data(sinAviso.utf8)))
+        }
+    }
+
     func testLeeLosCuatroGruposConSusCifras() throws {
         let respuesta = try leer(jsonDelContrato)
         XCTAssertEqual(respuesta.grupos.map(\.clave), [.gastos, .vehiculos, .herramientas, .cotizaciones])

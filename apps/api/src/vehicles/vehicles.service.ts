@@ -26,6 +26,7 @@ import {
   type TrailEntry,
 } from '../common/rbac/hierarchical-approval.js';
 import { ROLES, type RoleKey } from '../common/rbac/roles.v2.js';
+import { avisoDeDecisionRepetida, quienDecidio } from '../common/decision-ya-tomada.js';
 import { assertCompanyAccess, companyWhere, requireCompanyId, resolveRequiredCompanyId } from '../common/tenant/tenant-scope.js';
 import {
   mensajeErrores,
@@ -539,8 +540,11 @@ export class VehiclesService {
     companyId?: number | null,
   ) {
     const record = await this.findOne(id, companyId);
-    if (['Rechazado', 'Aprobado', 'Cancelado'].includes(record.estatusAprobacion)) {
-      throw new BadRequestException('Esta solicitud ya fue cerrada');
+    if (record.estatusAprobacion === 'Cancelado') throw new BadRequestException('Esta solicitud ya fue cerrada');
+    if (record.estatusAprobacion === 'Rechazado' || record.estatusAprobacion === 'Aprobado') {
+      const autorizada = record.estatusAprobacion === 'Aprobado';
+      const quien = quienDecidio(record.approvalTrail, autorizada);
+      return { ...record, avisoDecision: avisoDeDecisionRepetida(action, { autorizada, quien }, actor?.id, 'a') };
     }
 
     const chain = this.reglasAprobacion

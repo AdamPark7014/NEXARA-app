@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.aprobaciones
 
+import com.squareup.moshi.Moshi
 import mx.nexara.mobile.nativeapp.data.api.AprobacionPendienteDto
 import mx.nexara.mobile.nativeapp.data.api.ComoSeDecideDto
 import mx.nexara.mobile.nativeapp.data.api.DecisionesDto
@@ -342,6 +343,15 @@ object DecisionesRules {
      * (reordenaría la lista bajo el dedo, y la API no es idempotente: «ya fue decidida»).
      */
     fun puedeDecidir(enLinea: Boolean, hayDecisionEnCamino: Boolean): Boolean = enLinea && !hayDecisionEnCamino
+
+    /**
+     * Lo que avisa el servidor si aquello ya estaba decidido así («Ya lo había autorizado Luis.»): pasa cuando la respuesta se perdió
+     * y se volvió a tocar, o cuando alguien se adelantó. `null` si la decisión es esta.
+     */
+    fun avisoDelServidor(respuesta: String): String? = runCatching {
+        val dato = Moshi.Builder().build().adapter(Any::class.java).fromJson(respuesta)
+        ((dato as? Map<*, *>)?.get("avisoDecision") as? String)?.takeIf { it.isNotBlank() }
+    }.getOrNull()
 
     /** Qué se le dice a quien acaba de decidir, una vez que el servidor confirmó. */
     fun mensajeDecidido(clave: Clave, aprobar: Boolean): String = if (aprobar) clave.aprobada else clave.rechazada

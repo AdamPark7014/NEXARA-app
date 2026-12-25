@@ -261,8 +261,9 @@ final class AprobacionesModelo: ObservableObject {
         decidiendoDecision = DecisionesRules.llave(grupo, elemento.id)
         errorDecision = nil
         avisoDecision = nil
+        let yaEstaba: String?
         do {
-            try await repo.decidirElemento(grupo: grupo, id: elemento.id, aprobar: aprobar, motivo: motivo)
+            yaEstaba = try await repo.decidirElemento(grupo: grupo, id: elemento.id, aprobar: aprobar, motivo: motivo)
         } catch let problema {
             decidiendoDecision = nil
             let mensaje = problema.toUserMessage(fallback: "No se pudo registrar la decisión")
@@ -273,7 +274,7 @@ final class AprobacionesModelo: ObservableObject {
         // la lista se vuelve a pedir (`recargandoTrasDecision`) no se decide otra cosa, así una respuesta vieja no
         // devuelve a la lista lo que acaba de decidirse.
         decisiones = DecisionesRules.sinElemento(decisiones, llave: DecisionesRules.llave(grupo, elemento.id))
-        snackbar = DecisionesRules.mensajeListo(grupo: grupo, elemento: elemento, aprobar: aprobar)
+        snackbar = yaEstaba ?? DecisionesRules.mensajeListo(grupo: grupo, elemento: elemento, aprobar: aprobar)
         recargandoTrasDecision = true
         decidiendoDecision = nil
         Task {

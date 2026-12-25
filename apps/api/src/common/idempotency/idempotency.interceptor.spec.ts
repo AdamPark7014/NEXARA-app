@@ -707,7 +707,7 @@ describe('errores, cuerpos grandes, archivos y secretos', () => {
 
   it.each([
     ['con una llave de token', { accessToken: 'abc', ok: true }],
-    ['con una contraseña anidada', { usuario: { passwordHash: 'x' } }],
+    ['con una contraseña anidada', { usuario: { password: 'x' } }],
     ['con una llave de API en una lista', [{ apiKey: 'nxk_123' }]],
     ['de más de 100,000 caracteres', { texto: 'x'.repeat(RESPUESTA_MAX_CARACTERES + 10) }],
     ['que es un archivo (Buffer)', Buffer.from('hola')],
@@ -720,6 +720,15 @@ describe('errores, cuerpos grandes, archivos y secretos', () => {
     expect(corre).toHaveBeenCalledTimes(2);
     expect(almacen.todas()).toHaveLength(0);
     expect(interceptor.contadores.noGuardadas).toBe(2);
+  });
+
+  it('autorizar un gasto dos veces con la misma clave: corre una vez y contesta lo guardado, sin la contraseña', async () => {
+    const { interceptor } = armarInterceptor({ modo: 'activo' });
+    const corre = jest.fn(async () => ({ id: 8, usuario: { id: 5, passwordHash: 'x', passwordChangedAt: null } }));
+    await enviar(interceptor, peticion(), corre);
+    const segunda = await enviar(interceptor, peticion(), corre);
+    expect(corre).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(segunda)).not.toContain('passwordHash');
   });
 
   it('archivos (multipart), cuerpos de más de 1 MB, sesiones y contraseñas: no se tocan', async () => {
