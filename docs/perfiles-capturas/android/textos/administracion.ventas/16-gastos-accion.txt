@@ -1,5 +1,4 @@
 Cerrar hoja
-Controlador de arrastre
 Registrar un gasto
 Cancelar
 $
@@ -19,11 +18,11 @@ Otro
 ¿Cuándo?
 Hoy
 Ayer
+23 dic
 22 dic
-21 dic
-Seleccionar fecha
-Otra fecha
+Otra fecha: sin fecha
 Se repite cada mes
 Foto del ticket
+Obligatoria: sin ella el gasto no se puede deducir.
 Captura cuánto se gastó
 Registrar gasto

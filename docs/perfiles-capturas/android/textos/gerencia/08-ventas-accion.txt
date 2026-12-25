@@ -1,5 +1,4 @@
 Cerrar hoja
-Controlador de arrastre
 Nuevo prospecto
 Cancelar
 Queda a tu nombre. Con un teléfono o un correo basta para encontrarlo.
@@ -16,4 +15,5 @@ Evento
 Cliente actual
 Otro
 Lo que busca (opcional)
+Escribe el nombre de la persona o de la empresa.
 Guardar

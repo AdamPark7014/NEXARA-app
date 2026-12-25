@@ -1,3 +1,6 @@
+Cerrar hoja
+Asignar viático
+Cancelar
 ¿A quién?
 Buscar persona
 Buscar persona
@@ -10,5 +13,5 @@ Jorge Luna
 Marco Ruiz
 Pablo Nieto
 Sofía Vega
-Volver
-Asignar viático
+Elige a quién
+Seguir

@@ -1,15 +1,13 @@
 Cerrar hoja
-Controlador de arrastre
 Nueva tarea
 Cancelar
 Trabajo interno, sin proyecto ni servicio
 ¿Qué hay que hacer?
 Quién la lleva: Elige
-24 dic
+25 dic
 Para cuándo
 Limpiar
-Seleccionar fecha
-Para cuándo
+Para cuándo: 25 dic
 Nota (opcional)
 Escribe qué hay que hacer
 Crear tarea

@@ -1,10 +1,15 @@
+Hoy te toca tu jornada completa
+Se paga como festivo trabajado (doble).
+Tu equipo en el mapa
+Ver a todos
 Mapa del equipo: 9 en campo. Toca para abrir el mapa.
+9 en campo · todos
 8
 en sitio
 1
 sin actividad
 Te toca decidir
-Ver las 5
+Ver las 6
 Papelería
 Carmen Ibarra · $850.00 · Gastos por autorizar
 Autorizar Papelería
@@ -25,17 +30,6 @@ Aún nadie junta 3 actividades medidas esta semana.
 Hoy en el equipo
 1 necesita atención
 Ver a todos
-En jornada
-Checaron entrada y siguen dentro
-9
-de 9
-Índice del equipo
-Últimos 7 días, con pocas entregas
-80
-de 100
-Actividades a tiempo
-1 de 1 a tiempo
-100 %
 Inicio
 Inicio
 Actividades

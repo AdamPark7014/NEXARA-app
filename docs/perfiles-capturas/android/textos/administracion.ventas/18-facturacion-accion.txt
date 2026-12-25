@@ -1,3 +1,6 @@
+Cerrar hoja
+Nueva factura
+Cancelar
 La emitimos
 Nos la dieron
 Elegir cliente
@@ -7,8 +10,8 @@ RFC
 Código postal fiscal
 Conceptos
 Agregar concepto
-Emisión: 24 dic 2026. Toca para cambiar
-Vence: 23 ene 2027. Toca para cambiar
+Emisión: 25 dic
+Vence: 24 ene 2027
 Cómo se paga
 Pago en una sola exhibición
 Pago en parcialidades
@@ -17,5 +20,3 @@ Total con IVA
 $0.00
 Elige el cliente o escribe su razón social
 Guardar borrador
-Volver
-Nueva factura

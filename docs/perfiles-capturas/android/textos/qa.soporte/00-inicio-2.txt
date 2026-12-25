@@ -1,8 +1,9 @@
-Tu día
-En jornada desde 23:08, GPS activo, llevas 12 min
-En jornada desde 23:08
+Hoy te toca tu jornada completa
+Se paga como festivo trabajado (doble).
+En jornada desde 00:53, GPS activo, llevas 14 min
+En jornada desde 00:53
 GPS activo
-12 min
+14 min
 hoy
 Comida
 Terminar jornada
@@ -27,7 +28,7 @@ Ordenar el equipo de soporte
 Soporte · 20 minutos
 Empezar
 Mis pendientes
-+ Anotar
+Anotar
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets

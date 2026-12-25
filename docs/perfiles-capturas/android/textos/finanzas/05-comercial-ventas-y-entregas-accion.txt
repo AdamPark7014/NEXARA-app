@@ -1,5 +1,4 @@
 Cerrar hoja
-Controlador de arrastre
 Nuevo cliente final
 Cancelar
 Quien compra algo suelto, sin proyecto ni póliza de servicio

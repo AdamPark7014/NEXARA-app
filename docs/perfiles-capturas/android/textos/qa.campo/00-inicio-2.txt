@@ -1,14 +1,13 @@
-Semana
-Mes
-Tu día
+Hoy te toca tu jornada completa
+Se paga como festivo trabajado (doble).
 Tu meta de hoy: 0 de 2 actividades hechas
 Tu meta de hoy
 0 de 2 actividades hechas
 0 %
-En jornada desde 23:08, GPS activo, llevas 5 min
-En jornada desde 23:08
+En jornada desde 00:53, GPS activo, llevas 7 min
+En jornada desde 00:53
 GPS activo
-5 min
+7 min
 hoy
 Comida
 Terminar jornada
@@ -27,7 +26,7 @@ Cargar gasolina
 Sacar vehículo
 Sacar vehículo
 Mis pendientes
-+ Anotar
+Anotar
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets

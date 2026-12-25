@@ -1,5 +1,4 @@
 Cerrar hoja
-Controlador de arrastre
 Pedir compra
 Cancelar
 ¿Para qué es?
@@ -7,8 +6,7 @@ Cancelar
 Cant.
 Material
 Otro material
-Seleccionar fecha
-¿Para cuándo? (opcional)
+¿Para cuándo? (opcional): sin fecha
 Es urgente
 Algo más que deban saber (opcional)
 Escribe para qué es la compra

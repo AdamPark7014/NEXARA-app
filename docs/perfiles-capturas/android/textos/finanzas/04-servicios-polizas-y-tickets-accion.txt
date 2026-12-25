@@ -1,5 +1,4 @@
 Cerrar hoja
-Controlador de arrastre
 Nuevo ticket
 Cancelar
 Cliente: Elige el cliente

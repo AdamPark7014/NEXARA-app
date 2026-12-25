@@ -44,16 +44,16 @@ Centro de control
 Control
 Favoritos
 Editar
-Aprobaciones, 5 por aprobar, favorito
+Aprobaciones, 6 por aprobar, favorito
 Aprobaciones
-5
+6
 por aprobar
 Cotizaciones, favorito
 Cotizaciones
 Propuestas y su aprobación
 Módulos
-Notificaciones, 5 sin leer
-5
+Notificaciones, 6 sin leer
+6
 Mi perfil
 Inicio
 Inicio

@@ -1,12 +1,15 @@
-Jueves 24 de diciembre
+Viernes 25 de diciembre
 Hola, Carmen
 Notificaciones, 3 sin leer
 3
+Navidad · festivo trabajado
+Hoy te toca tu jornada completa
+Se paga como festivo trabajado (doble).
 Todo al día
 Lo que te asignen aparece aquí.
 Ver todas
 Te toca decidir
-Ver las 2
+Ver las 3
 Chevrolet Tornado · TSK-77-20
 Pablo Nieto · Préstamos de vehículo
 Aprobar Chevrolet Tornado · TSK-77-20
@@ -14,6 +17,10 @@ Aprobar
 REQ-000001 · Cable para Plantel Norte
 Hugo Paredes · Requisiciones por aprobar
 Aprobar REQ-000001 · Cable para Plantel Norte
+Aprobar
+80 Cable UTP Cat 6 y 20 Conector RJ45 Cat 6
+Pablo Nieto · Material por aprobar
+Aprobar 80 Cable UTP Cat 6 y 20 Conector RJ45 Cat 6
 Aprobar
 Accesos rápidos
 Editar
@@ -25,16 +32,6 @@ Registrar viático
 Registrar viático
 Cargar gasolina
 Cargar gasolina
-Proyectos, 1 en obra
-Proyectos
-1
-en obra
-Servicios, Pólizas y tickets
-Servicios
-Pólizas y tickets
-Operativo, Actividades y traslados
-Operativo
-Actividades y traslados
 Inicio
 Inicio
 Actividades

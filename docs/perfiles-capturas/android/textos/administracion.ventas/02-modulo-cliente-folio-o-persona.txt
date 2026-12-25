@@ -38,16 +38,16 @@ Facturación
 Facturación
 Favoritos
 Editar
-Aprobaciones, 1 por aprobar, favorito
+Aprobaciones, 2 por aprobar, favorito
 Aprobaciones
-1
+2
 por aprobar
 Cotizaciones, favorito
 Cotizaciones
 Propuestas y seguimiento
 Módulos
-Notificaciones, 2 sin leer
-2
+Notificaciones, 3 sin leer
+3
 Mi perfil
 Inicio
 Inicio

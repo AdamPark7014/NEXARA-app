@@ -26,9 +26,9 @@ Viáticos
 Viáticos
 Favoritos
 Listo
-Aprobaciones, 2 por aprobar, favorito
+Aprobaciones, 3 por aprobar, favorito
 Aprobaciones
-2
+3
 por aprobar
 Módulos
 Notificaciones, 3 sin leer
