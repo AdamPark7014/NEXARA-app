@@ -1,0 +1,132 @@
+/* Material del almacén para una persona. Solo tokens --ui-*: claro y oscuro. */
+
+.pila {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.solicitud {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-tarjeta-radio);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-elev-1);
+}
+
+.solicitud[data-resaltada] {
+  border-color: var(--ui-brand-text);
+  box-shadow: 0 0 0 1px var(--ui-brand-text);
+}
+
+.cabeza {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.quien {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.quien h3 {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--ui-fg);
+  overflow-wrap: anywhere;
+}
+
+.quien p,
+.dato {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ui-fg-2);
+  overflow-wrap: anywhere;
+}
+
+.dato {
+  margin: 0;
+}
+
+.renglones {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.renglones li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 8px 0;
+}
+
+.renglones li + li {
+  border-top: 1px solid var(--ui-border-subtle);
+}
+
+.articulo {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.articulo b {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ui-fg);
+}
+
+.articulo span {
+  font-size: 13px;
+  color: var(--ui-fg-3);
+}
+
+.cantidad {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ui-fg-3);
+}
+
+.cantidad input {
+  width: 84px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ayuda {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ui-fg-2);
+}

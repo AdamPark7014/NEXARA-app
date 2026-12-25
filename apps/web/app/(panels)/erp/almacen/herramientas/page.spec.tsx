@@ -12,8 +12,8 @@ import HerramientasPage from "./page";
  */
 type Usuario = { id: number; nombre: string; token: string; email: string; roleKey: string; isSuperAdmin?: boolean; permissions: string[] };
 
-const DIRECCION: Usuario = { id: 1, nombre: "Dirección", token: "jwt", email: "gerencia@nexara.com.mx", roleKey: "ceo", permissions: ["tools.manage"] };
-const ENCARGADO: Usuario = { id: 10, nombre: "Encargado", token: "jwt", email: "administracion.ventas@nexara.com.mx", roleKey: "ing_campo", permissions: [] };
+const DIRECCION: Usuario = { id: 1, nombre: "Dirección", token: "jwt", email: "gerencia@nexara.com.mx", roleKey: "ceo", permissions: ["tools.manage", "stock.manage"] };
+const ENCARGADO: Usuario = { id: 10, nombre: "Encargado", token: "jwt", email: "administracion.ventas@nexara.com.mx", roleKey: "ing_campo", permissions: ["stock.manage"] };
 const ARQUITECTO: Usuario = { id: 3, nombre: "Arquitecto", token: "jwt", email: "infraestructura@nexara.com.mx", roleKey: "arquitecto", permissions: ["tools.inventory"] };
 const TECNICO: Usuario = { id: 15, nombre: "Técnico", token: "jwt", email: "tecnico@nexara.com.mx", roleKey: "ing_campo", permissions: [] };
 const CUENTA_TECNICA: Usuario = { id: 2, nombre: "Cuenta técnica", token: "jwt", email: "developer@nexara.com.mx", roleKey: "super_admin", isSuperAdmin: true, permissions: [] };
@@ -66,11 +66,17 @@ vi.mock("@/components/ToolRequestsTable", () => ({
   ),
 }));
 vi.mock("@/components/ToolRenewalsTable", () => ({ default: () => <div data-testid="renovaciones" /> }));
-vi.mock("@/components/ToolRequestForm", () => ({
-  default: ({ onSuccess }: { onSuccess?: () => void }) => (
-    <button type="button" onClick={onSuccess}>
-      Mandar solicitud
+vi.mock("@/components/herramientas/FormularioHerramienta", () => ({
+  default: ({ modo, onListo }: { modo: string; onListo: () => void }) => (
+    <button type="button" data-testid={`herramienta-${modo}`} onClick={onListo}>
+      Mandar
     </button>
+  ),
+}));
+vi.mock("@/components/material/FormularioMaterial", () => ({ default: ({ modo }: { modo: string }) => <div data-testid={`material-${modo}`} /> }));
+vi.mock("@/components/material/Material", () => ({
+  default: ({ opera, pide, resaltada }: { opera: boolean; pide: boolean; resaltada: number | null }) => (
+    <div data-testid="material" data-opera={opera ? "si" : "no"} data-pide={pide ? "si" : "no"} data-resaltada={resaltada ?? ""} />
   ),
 }));
 vi.mock("@/components/herramientas/MisPrestamos", () => ({ default: () => <div data-testid="mis-prestamos" /> }));
@@ -109,7 +115,8 @@ describe("qué ve cada perfil en Herramientas", () => {
   it("dirección abre en lo que espera respuesta, con todo lo de administrar y sin pedir prestado", async () => {
     await abrir(DIRECCION);
     expect(activa()).toBe("Por aprobar");
-    expect(pestanas()).toEqual(["Inventario", "Préstamos", "Por aprobar", "Renovaciones", "Kits por persona"]);
+    expect(pestanas()).toEqual(["Inventario", "Préstamos", "Por aprobar", "Renovaciones", "Kits por persona", "Material"]);
+    expect(screen.getByRole("button", { name: "Asignar herramienta" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Alta de herramienta" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Pedir prestado" })).toBeNull();
     // Debajo, el inventario corto; a un lado, lo que no ha vuelto con sus botones.
@@ -121,14 +128,14 @@ describe("qué ve cada perfil en Herramientas", () => {
 
   it("el encargado administra y además tiene lo suyo", async () => {
     await abrir(ENCARGADO);
-    expect(pestanas()).toEqual(["Inventario", "Préstamos", "Por aprobar", "Renovaciones", "Kits por persona", "Mi kit", "Mis préstamos"]);
+    expect(pestanas()).toEqual(["Inventario", "Préstamos", "Por aprobar", "Renovaciones", "Kits por persona", "Mi kit", "Mis préstamos", "Material"]);
     expect(screen.getByRole("button", { name: "Pedir prestado" })).toBeInTheDocument();
   });
 
   it("un mando consulta el inventario y los préstamos, sin botones que contestan error", async () => {
     await abrir(ARQUITECTO);
     expect(activa()).toBe("Inventario");
-    expect(pestanas()).toEqual(["Inventario", "Préstamos", "Mi kit", "Mis préstamos"]);
+    expect(pestanas()).toEqual(["Inventario", "Préstamos", "Mi kit", "Mis préstamos", "Material"]);
     expect(screen.queryByRole("button", { name: "Alta de herramienta" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Avisarle" })).toBeNull();
     await userEvent.click(screen.getByRole("tab", { name: /Préstamos 14/ }));
@@ -139,7 +146,8 @@ describe("qué ve cada perfil en Herramientas", () => {
 
   it("la cuenta técnica da de alta pero no aprueba", async () => {
     await abrir(CUENTA_TECNICA);
-    expect(pestanas()).toEqual(["Inventario", "Préstamos", "Kits por persona"]);
+    expect(pestanas()).toEqual(["Inventario", "Préstamos", "Kits por persona", "Material"]);
+    expect(screen.queryByRole("button", { name: "Asignar herramienta" })).toBeNull();
     expect(screen.getByRole("button", { name: "Alta de herramienta" })).toBeInTheDocument();
   });
 
@@ -149,7 +157,7 @@ describe("qué ve cada perfil en Herramientas", () => {
     ponerUrl("");
     render(<HerramientasPage />);
     expect(activa()).toBe("Mi kit");
-    expect(pestanas()).toEqual(["Mi kit", "Mis préstamos"]);
+    expect(pestanas()).toEqual(["Mi kit", "Mis préstamos", "Material"]);
     expect(leer).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Pedir prestado" })).toBeInTheDocument();
     expect(screen.getByTestId("busqueda-rapida")).toHaveAttribute("data-tipo", "HERRAMIENTA");
@@ -162,10 +170,43 @@ describe("moverse por Herramientas", () => {
     ponerUrl("");
     render(<HerramientasPage />);
     await userEvent.click(screen.getByRole("button", { name: "Pedir prestado" }));
-    expect(activa()).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Mandar solicitud" }));
+    await userEvent.click(screen.getByTestId("herramienta-pedir"));
+    expect(screen.queryByTestId("herramienta-pedir")).toBeNull();
     expect(screen.getByTestId("mis-prestamos")).toBeInTheDocument();
     expect(activa()).toBe("Mis préstamos");
+  });
+
+  it("asignar usa el mismo formulario y deja en los préstamos", async () => {
+    await abrir(ENCARGADO);
+    await userEvent.click(screen.getByRole("button", { name: "Asignar herramienta" }));
+    await userEvent.click(screen.getByTestId("herramienta-asignar"));
+    expect(activa()).toBe("Préstamos");
+  });
+
+  it("el enlace viejo para pedir abre el formulario sobre lo mío", async () => {
+    usuario = TECNICO;
+    ponerUrl("tab=myrequests");
+    render(<HerramientasPage />);
+    expect(activa()).toBe("Mis préstamos");
+    expect(screen.getByTestId("herramienta-pedir")).toBeInTheDocument();
+  });
+
+  it("en Material cada quien ve sus botones, y el aviso cae en su solicitud", async () => {
+    usuario = TECNICO;
+    ponerUrl("tab=material&highlight=9");
+    const { unmount } = render(<HerramientasPage />);
+    expect(screen.getByTestId("material")).toHaveAttribute("data-opera", "no");
+    expect(screen.getByTestId("material")).toHaveAttribute("data-resaltada", "9");
+    expect(screen.queryByRole("button", { name: "Asignar material" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Pedir material" }));
+    expect(screen.getByTestId("material-pedir")).toBeInTheDocument();
+    unmount();
+    usuario = DIRECCION;
+    ponerUrl("tab=material");
+    render(<HerramientasPage />);
+    expect(screen.queryByRole("button", { name: "Pedir material" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Asignar material" }));
+    expect(screen.getByTestId("material-asignar")).toBeInTheDocument();
   });
 
   it("«Alta de herramienta» abre el inventario con el alta desplegada", async () => {

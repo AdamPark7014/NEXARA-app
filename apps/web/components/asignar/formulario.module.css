@@ -1,0 +1,24 @@
+/* Lo común de los formularios de pedir y asignar. Solo tokens --ui-*. */
+
+.campos {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.par {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 14px;
+}
+
+/* Por qué el botón aún no se puede tocar: siempre a la vista, junto a él. */
+.falta {
+  flex: 1 1 auto;
+  align-self: center;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--ui-fg-3);
+  text-align: left;
+}

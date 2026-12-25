@@ -29,13 +29,14 @@ import { toast } from "@/components/Toast";
 import { formatApiError } from "@/lib/erp-api";
 import {
   listMyToolRequests,
+  MAX_FOTOS_EVIDENCIA,
   paraQueSePide,
   requestToolRenewal,
   toolRequestStatusLabel,
   toolRequestStatusVariant,
   type ToolRequestRow,
 } from "@/lib/tool-requests-api";
-import { VisorEvidencia, faltaEvidencia } from "./EvidenciaPrestamo";
+import { DialogoComprobar, VisorEvidencia, faltaEvidencia } from "./EvidenciaPrestamo";
 import { diaEnMexico, diaPactado, diaPactadoVencido, diaParaApi, textoDiaPactado } from "@/lib/dia-pactado";
 import s from "./MisPrestamos.module.css";
 
@@ -77,6 +78,8 @@ export default function MisPrestamos() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [viendo, setViendo] = useState<ToolRequestRow | null>(null);
+
+  const [comprobando, setComprobando] = useState<ToolRequestRow | null>(null);
 
   const [plazo, setPlazo] = useState<ToolRequestRow | null>(null);
   const [nuevaFecha, setNuevaFecha] = useState("");
@@ -162,6 +165,7 @@ export default function MisPrestamos() {
             {r.model} · Serie {r.serialNumber}
           </span>
           <span className={s.tenue}>{paraQueSePide(r)}</span>
+          {r.asignadoPorNombre ? <span className={s.tenue}>Te la asignó {r.asignadoPorNombre}</span> : null}
         </span>
       ),
     },
@@ -222,8 +226,13 @@ export default function MisPrestamos() {
           Ver fotos
         </Button>
       ) : null}
+      {r.status === "IN_USE" && r.comprobacionFotos.length < MAX_FOTOS_EVIDENCIA ? (
+        <Button size="sm" variant={r.comprobadoAt ? "ghost" : "tonal"} onClick={() => setComprobando(r)}>
+          {r.comprobadoAt ? "Agregar foto" : "Comprobar uso"}
+        </Button>
+      ) : null}
       {r.status === "IN_USE" ? (
-        <Button size="sm" variant="tonal" onClick={() => abrirPlazo(r)}>
+        <Button size="sm" variant={r.comprobadoAt ? "tonal" : "ghost"} onClick={() => abrirPlazo(r)}>
           Pedir más plazo
         </Button>
       ) : null}
@@ -259,7 +268,7 @@ export default function MisPrestamos() {
       ) : null}
 
       <Card aria-label="Mis préstamos">
-        <CardHead title="Mis préstamos" subtitle="Lo que pediste, el código para recogerlo y cuándo lo devuelves." />
+        <CardHead title="Mis préstamos" subtitle="Lo que pediste o te asignaron, el código para recogerlo y cuándo lo devuelves." />
         {error ? (
           <div className={s.avisos}>
             <Alert
@@ -288,8 +297,8 @@ export default function MisPrestamos() {
             ariaLabel="Mis préstamos de herramienta"
             rowActions={acciones}
             rowActionsLabel="Acciones"
-            emptyTitle="Todavía no pides nada prestado"
-            emptyDescription="Cuando pidas una herramienta en «Pedir prestado», aquí verás en qué va y el código para recogerla."
+            emptyTitle="Todavía no traes nada prestado"
+            emptyDescription="Cuando pidas una herramienta o te la asignen, aquí verás en qué va y el código para recogerla."
           />
         )}
         {!cargando && items.length > 0 ? <ListFooter total={items.length} unit="préstamos" /> : null}
@@ -347,6 +356,17 @@ export default function MisPrestamos() {
         </Modal>
       ) : null}
 
+      {comprobando ? (
+        <DialogoComprobar
+          token={token}
+          prestamo={comprobando}
+          onCerrar={() => setComprobando(null)}
+          onListo={(mensaje) => {
+            toast.success(mensaje);
+            void cargar();
+          }}
+        />
+      ) : null}
       <VisorEvidencia prestamo={viendo} onCerrar={() => setViendo(null)} />
     </div>
   );

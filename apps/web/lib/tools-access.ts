@@ -38,8 +38,10 @@ export type AccesoHerramientas = {
   inventariar: boolean;
   /** Ver el inventario y los préstamos de todos. */
   consultar: boolean;
-  /** Pedir prestado. */
+  /** Pedir prestado, y pedir material. */
   pedir: boolean;
+  /** Aprobar, asignar, entregar y recibir material: quien mueve existencias. */
+  material: boolean;
 };
 
 /**
@@ -55,5 +57,6 @@ export function accesoHerramientas(user: UserAccessInput | null | undefined): Ac
     inventariar,
     consultar: inventariar || hasPermission(permisos, PERMISSIONS.TOOLS_INVENTORY),
     pedir: canCreateToolLoan(user ? { roleKey: resolveV2RoleKey(user), isSuperAdmin: user.isSuperAdmin } : null),
+    material: hasPermission(permisos, PERMISSIONS.STOCK_MANAGE),
   };
 }

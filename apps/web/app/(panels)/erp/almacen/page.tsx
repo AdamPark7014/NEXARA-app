@@ -36,6 +36,7 @@ const PESTANAS = [
   { key: "inventario", label: "Inventario" },
   { key: "movimientos", label: "Movimientos" },
   { key: "herramientas", label: "Herramientas" },
+  { key: "material", label: "Material" },
   { key: "conteos", label: "Conteos" },
   { key: "reabastecimiento", label: "Reabastecimiento" },
   { key: "pedidos", label: "Pedir compra" },
@@ -56,7 +57,7 @@ function esVistaStock(p: Pestana): p is WarehouseView {
 
 function pestanaValida(valor: string | null): Pestana | null {
   if (valor === "scanner") return "scanner";
-  return PESTANAS.some((p) => p.key === valor && p.key !== "herramientas") ? (valor as Pestana) : null;
+  return PESTANAS.some((p) => p.key === valor && p.key !== "herramientas" && p.key !== "material") ? (valor as Pestana) : null;
 }
 
 const HOY = new Intl.DateTimeFormat("es-MX", { weekday: "long", day: "numeric", month: "short", timeZone: "America/Mexico_City" });
@@ -151,6 +152,11 @@ export default function AlmacenPage() {
       router.replace(`${HERRAMIENTAS}?${destino.toString()}`);
       return;
     }
+    // El material para una persona vive junto a Herramientas: todos lo piden, no solo quien ve el almacén.
+    if (pedida === "material") {
+      router.replace(`${HERRAMIENTAS}?${params.toString()}`);
+      return;
+    }
     const desdeUrl = pestanaValida(pedida);
     if (desdeUrl) setTab(desdeUrl);
     // Un aviso o la búsqueda global traen el artículo o el movimiento sin decir la pestaña.
@@ -163,6 +169,10 @@ export default function AlmacenPage() {
     (siguiente: Pestana) => {
       if (siguiente === "herramientas") {
         router.push(HERRAMIENTAS);
+        return;
+      }
+      if (siguiente === "material") {
+        router.push(`${HERRAMIENTAS}?tab=material`);
         return;
       }
       setTab(siguiente);
@@ -231,13 +241,14 @@ export default function AlmacenPage() {
       : {};
     return PESTANAS.filter((p) => {
       if (p.key === "herramientas") return Boolean(resumen?.herramientas);
+      if (p.key === "material") return permisos.mover;
       if (p.key === "pedidos") return puedePedir;
       if (p.key === "por-recibir") return porRecibir?.puedeRecibir === true && (Boolean(llegando) || Boolean(porRecibir.recibidas?.length) || tab === "por-recibir");
       // La valuación es puro dinero: quien no ve precios la tendría vacía.
       if (p.key === "valuacion") return !resumen || resumen.valor !== null || tab === "valuacion";
       return true;
     }).map((p) => ({ id: p.key, label: p.label, count: cuenta[p.key] }));
-  }, [resumen, puedePedir, porRecibir, tab]);
+  }, [resumen, permisos.mover, puedePedir, porRecibir, tab]);
 
   return (
     <>
