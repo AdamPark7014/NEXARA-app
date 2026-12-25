@@ -9,7 +9,7 @@ Segunda tanda de la prueba de fallos (Android, 8 de 11 perfiles).
 - Permiso de cámara negado: en Android «Registrar entrada» no hacía nada; ahora lo dice y lleva a Ajustes (también en la vuelta de vehículos, el escáner, la ubicación y las llamadas). En iPhone la cámara salía en negro; ahora lo explica con «Abrir Ajustes».
 - «Empezar a cotizar» fallaba en silencio: al releer la lista se borraba el error. Sale junto al botón, y repetir no crea otra actividad.
 - Aprobaciones: cualquier «Reintentar» vuelve a leer todas las secciones.
-- Plataformas: Web no aplica (no lleva clave de envío; pendiente revisarlo) · API hecho · Android hecho · iOS hecho. Falta CI y repetir la prueba.
+- Plataformas: Web no aplica (no lleva clave de envío; pendiente revisarlo) · API hecho · Android hecho · iOS hecho. Falta CI y repetir la prueba en las dos apps.
 ## 25-12-2026 · 00:26 México (06:26 UTC del 25) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · Diferencias vistas al comparar láminas
 
 - Ícono aprobado por Adam (25-12 05:52 UTC); sale con la 1.5.8.
