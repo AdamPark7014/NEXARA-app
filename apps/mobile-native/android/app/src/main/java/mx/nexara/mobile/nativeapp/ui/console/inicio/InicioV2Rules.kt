@@ -14,6 +14,8 @@ import mx.nexara.mobile.nativeapp.ui.console.activities.EquipoEstado
 import mx.nexara.mobile.nativeapp.ui.console.aprobaciones.AprobacionesRules
 import mx.nexara.mobile.nativeapp.ui.console.pagos.PagosRules
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormatoCampo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPresencia
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
@@ -85,7 +87,8 @@ object InicioV2Rules {
                 ),
             )
         }
-        revisiones?.takeIf { it.isNotEmpty() }?.let { lista ->
+        // Solo las evidencias que le tocan a quien mira: las demás las revisa su jefe directo.
+        revisiones?.filter { it.paraTi != false }?.takeIf { it.isNotEmpty() }?.let { lista ->
             val vieja = EnEsperaRevision.ordenar(lista).firstOrNull()
             val espera = EnEsperaRevision.minutosEsperando(vieja?.enviadaAt, ahora)?.let { "La más vieja, de ${EnEsperaRevision.textoEspera(it)}" } ?: "Lo que tu equipo envió"
             add(Espera("evidencias", Origen.EVIDENCIAS, "Evidencias por aprobar · ${lista.size}", espera, null))
@@ -170,22 +173,45 @@ object InicioV2Rules {
 
     data class EquipoExcepcion(val excepciones: List<Excepcion>, val vanBien: List<TeamBoardUserDto>, val total: Int)
 
-    /** Solo quien necesita algo (sin entrada, sin actividad, atrasado); el resto se cuenta aparte con caras. */
-    fun equipoPorExcepcion(users: List<TeamBoardUserDto>, ahora: Instant = NxReloj.ahora()): EquipoExcepcion {
-        val grupos = EquipoEstado.gruposAtencion(users, ahora)
-        val excepciones = grupos.flatMap { g ->
-            val motivo = when (g.clave) {
-                "atrasados" -> MotivoExcepcion.ATRASADA
-                "sin-nada" -> MotivoExcepcion.SIN_ACTIVIDAD
-                "sin-entrada" -> MotivoExcepcion.SIN_ENTRADA
-                else -> return@flatMap emptyList()
-            }
-            g.renglones.map { Excepcion(it.persona, motivo, it.secundaria ?: it.principal) }
+    /**
+     * Solo quien necesita algo (atrasada, sin actividad, sin entrada); el resto se cuenta aparte con caras. Quien ya salió no pide nada.
+     * En día de descanso (domingo en México) nadie checa: «Sin entrada» no es una excepción ni se cuenta entre los que van bien. Igual que iOS.
+     */
+    fun equipoPorExcepcion(
+        users: List<TeamBoardUserDto>,
+        ahora: Instant = NxReloj.ahora(),
+        descanso: Boolean = esDiaDeDescanso(ahora),
+    ): EquipoExcepcion {
+        val a = EquipoEstado.atencionEquipo(users, ahora)
+        val excepciones = buildList {
+            a.atrasados.forEach { add(Excepcion(it.persona, MotivoExcepcion.ATRASADA, it.detalle)) }
+            a.sinNada.forEach { add(Excepcion(it.persona, MotivoExcepcion.SIN_ACTIVIDAD, detalleSinNada(it.minutosSinNada, it.entrada))) }
+            if (!descanso) a.sinEntrada.forEach { add(Excepcion(it.persona, MotivoExcepcion.SIN_ENTRADA, null)) }
         }
-        val ids = excepciones.map { it.persona.id }.toSet()
-        val vanBien = users.filter { it.id !in ids && EquipoEstado.motivoSinActividad(it) != EquipoEstado.MotivoSinActividad.YA_SALIO }
+        val fuera = excepciones.map { it.persona.id }.toSet() + a.sinEntrada.map { it.persona.id }
+        val vanBien = users.filter { it.id !in fuera && EquipoEstado.motivoSinActividad(it) != EquipoEstado.MotivoSinActividad.YA_SALIO }
         return EquipoExcepcion(excepciones, vanBien, users.size)
     }
+
+    /** Domingo en la Ciudad de México. */
+    fun esDiaDeDescanso(ahora: Instant): Boolean =
+        ahora.atZone(NxFormat.ZONA_MEXICO).dayOfWeek == java.time.DayOfWeek.SUNDAY
+
+    /** Las filas de una por persona: atrasadas y sin actividad. Quien no ha checado va junto en una fila de caras. */
+    fun filasIndividuales(e: EquipoExcepcion): List<Excepcion> = e.excepciones.filter { it.motivo != MotivoExcepcion.SIN_ENTRADA }
+
+    fun sinEntrada(e: EquipoExcepcion): List<TeamBoardUserDto> =
+        e.excepciones.filter { it.motivo == MotivoExcepcion.SIN_ENTRADA }.map { it.persona }
+
+    /** «3 sin entrada» / «1 sin entrada». */
+    fun textoSinEntrada(cuantos: Int): String = "$cuantos sin entrada"
+
+    /** «Los 6 que van bien» / «1 va bien». */
+    fun textoVanBien(cuantos: Int): String = if (cuantos == 1) "1 va bien" else "Los $cuantos que van bien"
+
+    /** Lo que cuenta de alguien sin actividad: cuánto lleva así («1 h 20 min») o, sin ese dato, su entrada. */
+    fun detalleSinNada(minutos: Long?, entrada: String?): String? =
+        if (minutos != null && minutos >= 1) NxFormatoCampo.duracion(minutos) else entrada
 
     /**
      * La segunda línea de una excepción del equipo: el motivo una sola vez y lo que cuenta («Atrasada · 45 min»).

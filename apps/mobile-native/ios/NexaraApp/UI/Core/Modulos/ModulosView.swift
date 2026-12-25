@@ -14,7 +14,7 @@ import UIKit
 //     Operativo) y luego todos los módulos del rol, como mosaicos de color con su nombre debajo (cuatro por fila, todos del
 //     mismo alto). Debajo, una línea con lo que no vale cero de las áreas. Desde la letra AX1 pasa a listas.
 //  3. Favoritos (hasta 4) en UNA fila, con su dato vivo: «5 por aprobar», «$297,134 por cerrar». Se editan con «Editar».
-//  4. «Cuenta»: tu perfil (foto, nombre y puesto), Ayuda y Cerrar sesión.
+//  Tu perfil, Ayuda y Cerrar sesión se abren con tu foto de la cabecera, igual que en Android.
 //
 // Las reglas viven en `ModulosRules`, el estado de las consultas en `ModulosModelo` y los favoritos en
 // `ModulosFavoritosStore`. A dónde va cada módulo lo decide `CoreExtraDestination`.
@@ -26,7 +26,6 @@ enum ModulosDestino: Hashable {
     case persona(id: Int, nombre: String)
     case cliente(id: Int)
     case cotizacion(id: Int)
-    case perfil
 }
 
 struct ModulosView: View {
@@ -42,12 +41,10 @@ struct ModulosView: View {
     @StateObject private var modelo = ModulosModelo()
     @Environment(\.dynamicTypeSize) private var tamanoLetra
     @Environment(\.accessibilityReduceMotion) private var sinMovimiento
-    @Environment(\.openURL) private var openURL
 
     @State private var consulta = ""
     @State private var editando = false
     @State private var destino: ModulosDestino?
-    @State private var confirmarSalida = false
 
     init(
         modules: [CoreExtraModule],
@@ -127,12 +124,6 @@ struct ModulosView: View {
                 conCotizaciones: modules.contains(CoreExtraModule.cotizaciones)
             )
         }
-        .alert("¿Cerrar sesión?", isPresented: $confirmarSalida) {
-            Button("Cancelar", role: .cancel) {}
-            Button("Cerrar sesión", role: .destructive) { AuthRepository.shared.logout() }
-        } message: {
-            Text("Tendrás que volver a entrar con tu correo y contraseña.")
-        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("modulos")
     }
@@ -145,7 +136,6 @@ struct ModulosView: View {
                 resultados
             } else {
                 bloqueDeModulos
-                cuenta
                 NxAppMetaFooter(mostrarPrivacidad: false, mostrarSoporte: false)
             }
         }
@@ -746,92 +736,6 @@ struct ModulosView: View {
         }
     }
 
-    // MARK: Cuenta
-
-    /// «Cuenta»: tu perfil como primera fila, Ayuda (abre la página de contacto) y Cerrar sesión con la misma
-    /// confirmación que Mi perfil (`AuthRepository.logout`). Rojo de texto solo en la fila destructiva.
-    private var cuenta: some View {
-        NxAgrupada(titulo: "Cuenta") {
-            if let user = session.currentUser {
-                filaDePerfil(user)
-                NxAgrupadaDivisor()
-            }
-            Button {
-                openURL(NxAppMeta.soporteURL)
-            } label: {
-                ModulosFilaCuenta(
-                    systemImage: "questionmark.circle",
-                    titulo: "Ayuda",
-                    resumen: "Contacto y soporte",
-                    trailingSymbol: "arrow.up.right"
-                )
-            }
-            .buttonStyle(NxPressableStyle())
-            .accessibilityIdentifier("modulos-ayuda")
-            .accessibilityHint("Abre la página de contacto")
-            NxAgrupadaDivisor()
-            Button {
-                confirmarSalida = true
-            } label: {
-                ModulosFilaCuenta(
-                    systemImage: "rectangle.portrait.and.arrow.right",
-                    titulo: "Cerrar sesión",
-                    resumen: "",
-                    tint: NxColors.dangerText,
-                    tituloColor: NxColors.dangerText,
-                    trailingSymbol: nil
-                )
-            }
-            .buttonStyle(NxPressableStyle())
-            .accessibilityIdentifier("modulos-cerrar-sesion")
-        }
-    }
-
-    private func puesto(de user: SessionUser) -> String {
-        MyProfileView.rolLegible(
-            esSuperAdmin: user.isSuperAdmin,
-            esCliente: user.isClient,
-            esSucursal: user.isBranchUser,
-            puestoPerfil: nil,
-            rolSesion: user.role
-        )
-    }
-
-    private func filaDePerfil(_ user: SessionUser) -> some View {
-        Button {
-            NxHaptics.tick()
-            destino = .perfil
-        } label: {
-            HStack(alignment: .center, spacing: 12) {
-                NxAvatar(nombre: user.nombre, url: user.avatarUrl, size: 48, estilo: .persona)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(user.nombre.isEmpty ? "Tu cuenta" : user.nombre)
-                        .font(NxV2Type.cuerpoFuerte)
-                        .foregroundStyle(NxColors.fg)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(puesto(de: user))
-                        .font(NxV2Type.secundario)
-                        .foregroundStyle(NxColors.muted)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(NxColors.muted)
-                    .accessibilityHidden(true)
-            }
-            .padding(.horizontal, NxSpacing.screenH)
-            .padding(.vertical, 10)
-            .frame(maxWidth: .infinity, minHeight: 68, alignment: .leading)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(NxPressableStyle())
-        .accessibilityIdentifier("modulos-perfil")
-        .accessibilityHint("Abre tu perfil")
-    }
-
     // MARK: Acciones
 
     /// Fuera de edición abre el módulo; en edición marca o desmarca el favorito.
@@ -898,9 +802,6 @@ struct ModulosView: View {
         case .cotizacion(let id):
             CotizacionDetalleView(cotizacionId: id)
                 .nxBrandNavBar(title: "Cotización")
-        case .perfil:
-            MyProfileView()
-                .nxBrandNavBar(title: CoreModule.perfil.title)
         }
     }
 }
@@ -932,47 +833,5 @@ struct ModulosMosaico: View {
             .frame(width: lado, height: lado)
             .background(tinta.relleno, in: RoundedRectangle(cornerRadius: lado * 0.22, style: .continuous))
             .accessibilityHidden(true)
-    }
-}
-
-/// Fila de «Cuenta» (Ayuda y Cerrar sesión): baldosa de 40 con el icono de línea, nombre y, si lo hay, una línea
-/// debajo. 56 pt de alto como mínimo; toda la fila se toca.
-private struct ModulosFilaCuenta: View {
-    let systemImage: String
-    let titulo: String
-    var resumen: String = ""
-    var tint: Color = NxColors.fg2
-    var tituloColor: Color = NxColors.fg
-    var trailingSymbol: String? = "chevron.right"
-
-    var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            NxIconBadge(systemName: systemImage, tint: tint, size: 40)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(titulo)
-                    .font(NxV2Type.cuerpo)
-                    .foregroundStyle(tituloColor)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                if !resumen.isEmpty {
-                    Text(resumen)
-                        .font(NxV2Type.secundario)
-                        .foregroundStyle(NxColors.muted)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if let trailingSymbol {
-                Image(systemName: trailingSymbol)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(NxColors.muted)
-                    .accessibilityHidden(true)
-            }
-        }
-        .padding(.horizontal, NxSpacing.screenH)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-        .contentShape(Rectangle())
     }
 }

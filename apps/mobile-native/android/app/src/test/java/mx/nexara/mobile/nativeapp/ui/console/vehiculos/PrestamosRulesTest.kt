@@ -129,4 +129,15 @@ class PrestamosRulesTest {
         assertNull(PrestamosRules.flujoDeQuienGestiona(prestamo, false))
         assertEquals(40L, PrestamosRules.flujoDeQuienGestiona(prestamo.copy(estado = "APARTADO"), false)?.id)
     }
+
+    @Test
+    fun `la solicitud pendiente se reconoce por placas y si faltan por nombre`() {
+        val unidad = mx.nexara.mobile.nativeapp.data.api.VehiculoFlotaDto(id = 1, nombre = "Tiida", placas = "ABC-123")
+        fun pedida(placas: String?, nombre: String?, estatus: String?) =
+            SolicitudResumenDto(id = 9, placasVehiculo = placas, nombreVehiculo = nombre, estatusAprobacion = estatus)
+        org.junit.Assert.assertTrue(PrestamosRules.tieneSolicitudPendiente(unidad, listOf(pedida(" abc-123", "Otra", "Pendiente"))))
+        org.junit.Assert.assertTrue(PrestamosRules.tieneSolicitudPendiente(unidad, listOf(pedida(null, "tiida", null))))
+        org.junit.Assert.assertFalse(PrestamosRules.tieneSolicitudPendiente(unidad, listOf(pedida("XYZ-1", "Tiida", "Pendiente"))))
+        org.junit.Assert.assertFalse(PrestamosRules.tieneSolicitudPendiente(unidad, listOf(pedida("ABC-123", "Tiida", "Aprobada"))))
+    }
 }

@@ -30,6 +30,7 @@ import androidx.compose.material.icons.outlined.Navigation
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material3.Checkbox
@@ -299,6 +300,7 @@ internal fun AhoraTarjeta(
                     icon = when (accion.kind) {
                         InicioRules.AccionKind.INICIAR, InicioRules.AccionKind.REANUDAR -> Icons.Outlined.PlayArrow
                         InicioRules.AccionKind.CONTINUAR, InicioRules.AccionKind.CORREGIR -> Icons.Outlined.PhotoCamera
+                        InicioRules.AccionKind.VER -> Icons.Outlined.PhotoLibrary
                         else -> null
                     },
                     modifier = m,

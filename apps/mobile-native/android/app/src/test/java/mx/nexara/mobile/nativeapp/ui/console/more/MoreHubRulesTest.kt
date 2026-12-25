@@ -62,14 +62,14 @@ class MoreHubRulesTest {
     @Test
     fun `los textos pedidos por el capataz`() {
         assertEquals("Fichas y sucursales", MoreHubRules.RESUMEN_CLIENTES)
-        assertEquals("Esperan tu aprobación", MoreHubRules.resumen(CoreExtraModule.APROBACIONES))
+        assertEquals("Lo que espera tu aprobación", MoreHubRules.resumen(CoreExtraModule.APROBACIONES))
     }
 
     @Test
     fun `el resumen cambia segun lo que la persona hace ahi`() {
-        assertEquals("Existencias y bajo mínimo", MoreHubRules.resumen(CoreExtraModule.ALMACEN, MoreHubRules.Rol(direccion = true)))
-        assertEquals("Escanea y registra movimientos", MoreHubRules.resumen(CoreExtraModule.ALMACEN, MoreHubRules.Rol(operaAlmacen = true)))
-        assertEquals("Aprueba, entrega y recibe", MoreHubRules.resumen(CoreExtraModule.HERRAMIENTAS, MoreHubRules.Rol(administraHerramientas = true)))
+        assertEquals("Existencias y movimientos", MoreHubRules.resumen(CoreExtraModule.ALMACEN, MoreHubRules.Rol(direccion = true)))
+        assertEquals("Entradas, salidas y altas", MoreHubRules.resumen(CoreExtraModule.ALMACEN, MoreHubRules.Rol(operaAlmacen = true)))
+        assertEquals("Préstamos, entregas y altas", MoreHubRules.resumen(CoreExtraModule.HERRAMIENTAS, MoreHubRules.Rol(administraHerramientas = true)))
         assertEquals("Saca, regresa y carga gasolina", MoreHubRules.resumen(CoreExtraModule.VEHICULOS))
     }
 }

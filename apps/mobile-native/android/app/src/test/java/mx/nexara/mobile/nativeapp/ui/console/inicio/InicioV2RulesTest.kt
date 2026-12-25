@@ -173,4 +173,54 @@ class InicioV2RulesTest {
         assertEquals("Sin actividad · Sin actividades terminadas hoy", InicioV2Rules.detalleExcepcion(sin, "Sin actividades terminadas hoy"))
         assertEquals("Sin actividad · desde las 10:10", InicioV2Rules.detalleExcepcion(sin, "Sin actividad · desde las 10:10"))
     }
+
+    // ── Equipo por excepción: los mismos casos que InicioV2RulesTests de iOS ──
+
+    private val ahoraEquipo = java.time.Instant.parse("2026-12-04T15:41:00Z")
+
+    private fun persona(id: Long, status: String, entrada: String?, idle: String? = null) =
+        mx.nexara.mobile.nativeapp.data.api.TeamBoardUserDto(id = id, nombre = "Persona $id", status = status, entradaHoyAtJson = entrada, idleSinceAt = idle)
+
+    @Test
+    fun elEquipoPorExcepcionDiceCuantoLlevaSinActividad() {
+        val equipo = InicioV2Rules.equipoPorExcepcion(
+            listOf(
+                persona(2, "sin_actividad", "2026-12-04T14:46:00Z", idle = "2026-12-04T14:21:00Z"),
+                persona(3, "sin_actividad", null),
+                persona(4, "activo", "2026-12-04T14:47:00Z"),
+            ),
+            ahoraEquipo,
+        )
+        assertEquals(listOf(2L), InicioV2Rules.filasIndividuales(equipo).map { it.persona.id })
+        assertEquals("Sin actividad · 1 h 20 min", equipo.excepciones.first().let { InicioV2Rules.detalleExcepcion(it.motivo, it.detalle) })
+        assertEquals(listOf(3L), InicioV2Rules.sinEntrada(equipo).map { it.id })
+        assertEquals(listOf(4L), equipo.vanBien.map { it.id })
+        assertEquals("Los 6 que van bien", InicioV2Rules.textoVanBien(6))
+        assertEquals("1 va bien", InicioV2Rules.textoVanBien(1))
+        assertEquals("1 sin entrada", InicioV2Rules.textoSinEntrada(1))
+    }
+
+    @Test
+    fun enDiaDeDescansoNadieSaleSinEntrada() {
+        val equipo = InicioV2Rules.equipoPorExcepcion(
+            listOf(persona(3, "sin_actividad", null), persona(4, "activo", "2026-12-04T14:47:00Z")),
+            ahoraEquipo,
+            descanso = true,
+        )
+        assertTrue(equipo.excepciones.isEmpty())
+        assertEquals(listOf(4L), equipo.vanBien.map { it.id })
+        // 20-12-2026 23:03 en México fue domingo; el viernes 4 no.
+        assertTrue(InicioV2Rules.esDiaDeDescanso(java.time.Instant.parse("2026-12-21T05:03:00Z")))
+        assertFalse(InicioV2Rules.esDiaDeDescanso(ahoraEquipo))
+    }
+
+    @Test
+    fun lasEvidenciasQueRevisaOtroJefeNoTeEsperan() {
+        fun revision(id: Long, paraTi: Boolean?) =
+            mx.nexara.mobile.nativeapp.data.api.RevisionPendienteDto(activityId = id, paraTi = paraTi)
+        assertTrue(InicioV2Rules.esperas(null, listOf(revision(1, false)), null, ahoraEquipo).isEmpty())
+        // Una API vieja (sin el dato) las sigue contando.
+        val esperas = InicioV2Rules.esperas(null, listOf(revision(1, false), revision(2, true), revision(3, null)), null, ahoraEquipo)
+        assertEquals("Evidencias por aprobar · 2", esperas.single().titulo)
+    }
 }

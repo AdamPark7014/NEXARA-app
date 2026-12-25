@@ -12,6 +12,7 @@ import java.util.Locale
 import mx.nexara.mobile.nativeapp.data.api.AsignacionActivaDto
 import mx.nexara.mobile.nativeapp.data.api.FilaVehiculoDto
 import mx.nexara.mobile.nativeapp.data.api.SolicitudResumenDto
+import mx.nexara.mobile.nativeapp.data.api.VehiculoFlotaDto
 import mx.nexara.mobile.nativeapp.data.api.VehiculoPedibleDto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 
@@ -123,6 +124,18 @@ object PrestamosRules {
     /** Lo pedido sin lo que ya sale en la tarjeta de arriba. */
     fun pendientes(filas: List<SolicitudResumenDto>, activa: AsignacionActivaDto?): List<SolicitudResumenDto> =
         filas.filter { estadoDeSolicitud(it).viva && !(activa != null && !activa.esInventario && it.id == activa.id) }
+
+    /** ¿Ya hay una solicitud pendiente de esta unidad? Por placas y, si falta alguna de las dos, por nombre (igual que iOS). */
+    fun tieneSolicitudPendiente(v: VehiculoFlotaDto, solicitudes: List<SolicitudResumenDto>): Boolean {
+        fun limpio(t: String?) = t.orEmpty().trim().lowercase()
+        val placas = limpio(v.placas)
+        val nombre = limpio(v.nombre)
+        return solicitudes.any { s ->
+            if (!SolicitudVehiculoRules.estaPendiente(s)) return@any false
+            val suyas = limpio(s.placasVehiculo)
+            if (placas.isNotEmpty() && suyas.isNotEmpty()) placas == suyas else nombre.isNotEmpty() && nombre == limpio(s.nombreVehiculo)
+        }
+    }
 
     fun anteriores(filas: List<SolicitudResumenDto>): List<SolicitudResumenDto> = filas.filterNot { estadoDeSolicitud(it).viva }
 

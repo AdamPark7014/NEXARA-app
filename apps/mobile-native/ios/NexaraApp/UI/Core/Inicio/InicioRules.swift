@@ -304,6 +304,8 @@ enum InicioRules {
 
     /// Lo que aclara el mockup bajo el botón: terminar la actividad no toca la jornada.
     static func notaAccion(_ accion: Accion, actividad: MyActivityItem? = nil) -> String? {
+        // Con la evidencia completa la actividad ya salió a revisión: se dice, no se pide nada más (igual que Android).
+        if accion.kind == .ver { return "Ya la mandaste a revisión. Te avisamos cuando tu jefe la valide." }
         guard accion.label == "Terminar actividad" else { return nil }
         guard actividad?.deEscritorio == true else { return "Te pide la foto final. No toca tu jornada." }
         return actividad?.evidenceStatus == CoreEvidence.serviceSheetData

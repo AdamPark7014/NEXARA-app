@@ -519,7 +519,7 @@ private fun FavoritoCompacto(
         NxMosaico(tinta, modulo.icono(), lado = 36.dp, clave = modulo.clave)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(modulo.etiqueta, style = MaterialTheme.typography.labelMedium, color = NxColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Text(modulo.etiqueta, style = MaterialTheme.typography.titleSmall, color = NxColors.Slate, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 if (editando) Icon(Icons.Filled.Star, contentDescription = null, tint = NxColors.Warning, modifier = Modifier.size(18.dp))
             }
             if (cifra != null) {

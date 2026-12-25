@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Navigation
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
@@ -306,6 +307,7 @@ private val AltoMapaProtagonista = 112.dp
 private fun iconoDeAccion(tipo: ActividadesUx.PrimaryKind) = when (tipo) {
     ActividadesUx.PrimaryKind.INICIAR -> Icons.Outlined.PlayArrow
     ActividadesUx.PrimaryKind.CONTINUAR, ActividadesUx.PrimaryKind.CORREGIR -> Icons.Outlined.PhotoCamera
+    ActividadesUx.PrimaryKind.VER -> Icons.Outlined.PhotoLibrary
     ActividadesUx.PrimaryKind.REPARTIR -> Icons.AutoMirrored.Outlined.Send
     else -> Icons.Outlined.Info
 }

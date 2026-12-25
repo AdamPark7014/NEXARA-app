@@ -216,6 +216,11 @@ final class ActividadesRulesTests: XCTestCase {
         XCTAssertEqual(InicioRules.notaAccion(InicioRules.accion(campo), actividad: campo), "Te pide la foto final. No toca tu jornada.")
     }
 
+    func testLaQueYaSalioARevisionLoDice() {
+        let ver = InicioRules.Accion(kind: .ver, label: "Ver evidencias", tab: "evidencias")
+        XCTAssertEqual(InicioRules.notaAccion(ver), "Ya la mandaste a revisión. Te avisamos cuando tu jefe la valide.")
+    }
+
     func testTerminarSinLaEvidenciaCompletaDiceCuantoFalta() throws {
         XCTAssertEqual(
             ActividadesUx.motivoNoTerminar(try empezada("EVIDENCE_PHOTOS")),

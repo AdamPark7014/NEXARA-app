@@ -73,6 +73,17 @@ final class PerfilesUITests: XCTestCase {
             claves += nuevas
             capturar("01-modulos-\(n)")
         }
+        // «Mi perfil» se abre con tu foto de la cabecera.
+        let foto = app.descendants(matching: .any).matching(identifier: "cabecera-perfil").firstMatch
+        abrir()
+        if irAModulos(), foto.waitForExistence(timeout: 6) {
+            foto.tap()
+            Thread.sleep(forTimeInterval: 4)
+            capturar("90-perfil")
+            for n in 1...2 { app.swipeUp(); capturar("90-perfil-\(n)") }
+        } else {
+            avisos.append("\(cuenta): no abrió Mi perfil")
+        }
         for (i, id) in claves.enumerated() {
             abrir()
             guard irAModulos(), tocarCuadro(id) else { avisos.append("\(cuenta): no abrió \(id)"); continue }

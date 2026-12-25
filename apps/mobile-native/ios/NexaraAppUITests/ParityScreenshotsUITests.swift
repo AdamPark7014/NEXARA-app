@@ -22,7 +22,7 @@ import XCTest
 ///
 /// Identificadores que usa (los pone la app):
 ///   tab-inicio  tab-actividades  tab-chat  tab-asistencias  tab-mas
-///   bell-button   modulos-perfil  modulos-clientes  modulos-<clave del módulo>
+///   bell-button   cabecera-perfil  modulos-clientes  modulos-<clave del módulo>
 ///
 /// Igual que la de tienda, todo es TOLERANTE: lo que no aparece se anota como
 /// omitido (con el árbol de accesibilidad adjunto) y el recorrido sigue.
@@ -473,7 +473,7 @@ final class ParityScreenshotsUITests: XCTestCase {
         deslizarYCapturar("mas-abajo")
         let raizMas = tituloActual()
 
-        abrirDelHub("modulos-perfil", "Mi perfil", nombre: "mi-perfil", raiz: raizMas, conScroll: true)
+        abrirPerfilDesdeModulos(nombre: "mi-perfil", raiz: raizMas, conScroll: true)
         abrirDelHub("modulos-clientes", "Clientes", nombre: "clientes", raiz: raizMas, conScroll: false)
         for modulo in Self.modulosDelHub {
             abrirDelHub("modulos-\(modulo.clave)", modulo.etiqueta, nombre: modulo.archivo, raiz: raizMas, conScroll: true)
@@ -752,6 +752,19 @@ final class ParityScreenshotsUITests: XCTestCase {
     }
 
     /// Abre un renglón del hub (desplazándose si hace falta), captura arriba y abajo y vuelve.
+    /// «Mi perfil» se abre con tu foto de la cabecera (en Módulos ya no hay renglón de cuenta).
+    private func abrirPerfilDesdeModulos(nombre: String, raiz: String, conScroll: Bool) {
+        subirAlPrincipio()
+        let avatar = app.descendants(matching: .any).matching(identifier: "cabecera-perfil").firstMatch
+        guard tocarSiExiste([avatar, app.buttons["Tu perfil"]], timeout: 6, pausa: 1.5) else {
+            omitir("\(nombre): no se abrió desde la foto de «Módulos»")
+            return
+        }
+        capturar(nombre)
+        if conScroll { deslizarYCapturar("\(nombre)-abajo") }
+        volver(a: raiz)
+    }
+
     private func abrirDelHub(_ id: String, _ etiqueta: String, nombre: String, raiz: String, conScroll: Bool) {
         subirAlPrincipio()
         guard tocarRenglonDelHub(id, etiqueta) else {
@@ -1442,7 +1455,7 @@ final class ParityScreenshotsUITests: XCTestCase {
         }
         capturar("oscuro-modulos")
         let raizMas = tituloActual()
-        abrirDelHub("modulos-perfil", "Mi perfil", nombre: "oscuro-perfil", raiz: raizMas, conScroll: false)
+        abrirPerfilDesdeModulos(nombre: "oscuro-perfil", raiz: raizMas, conScroll: false)
         // Cotizaciones y su ficha.
         subirAlPrincipio()
         if tocarRenglonDelHub("modulos-erp-cotizaciones", "Cotizaciones") {

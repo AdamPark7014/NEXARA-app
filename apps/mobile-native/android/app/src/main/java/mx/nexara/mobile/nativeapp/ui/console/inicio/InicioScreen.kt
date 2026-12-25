@@ -794,13 +794,13 @@ internal fun JornadaTarjeta(
                 }
             } else {
                 // Con letra grande los dos botones se apilan (igual que en iOS).
-                val comida: @Composable () -> Unit = { NxSecondaryButton(text = "Comida", onClick = onComida, icon = Icons.Outlined.Restaurant, compacto = true) }
-                val cerrar: @Composable () -> Unit = { NxSecondaryButton(text = "Terminar jornada", onClick = onSalida, enabled = !loading, compacto = true) }
+                val comida: @Composable (Modifier) -> Unit = { m -> NxSecondaryButton(text = "Comida", onClick = onComida, modifier = m, icon = Icons.Outlined.Restaurant, compacto = true) }
+                val cerrar: @Composable (Modifier) -> Unit = { m -> NxSecondaryButton(text = "Terminar jornada", onClick = onSalida, modifier = m, enabled = !loading, compacto = true) }
                 val hueco = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 10.dp)
                 if (LocalDensity.current.fontScale >= 1.3f) {
-                    Column(hueco, verticalArrangement = Arrangement.spacedBy(4.dp)) { comida(); cerrar() }
+                    Column(hueco, verticalArrangement = Arrangement.spacedBy(4.dp)) { comida(Modifier.fillMaxWidth()); cerrar(Modifier.fillMaxWidth()) }
                 } else {
-                    Row(hueco, horizontalArrangement = Arrangement.spacedBy(8.dp)) { comida(); cerrar() }
+                    Row(hueco, horizontalArrangement = Arrangement.spacedBy(8.dp)) { comida(Modifier.weight(1f)); cerrar(Modifier.weight(1f)) }
                 }
             }
             if (minutosDeshacer != null) {

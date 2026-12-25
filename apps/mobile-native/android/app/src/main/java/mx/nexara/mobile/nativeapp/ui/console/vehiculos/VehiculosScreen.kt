@@ -393,7 +393,8 @@ fun VehiculosScreen(
             if (state.disponibles.isNotEmpty()) {
                 item {
                     NxSectionHeader(
-                        title = "Disponibles",
+                        title = "Disponibles · ${state.disponibles.size}",
+                        subtitle = "Toca una para sacarla o pedirla",
                         trailing = if (ofreceBuscar) {
                             {
                                 NxLupa(
@@ -430,6 +431,7 @@ fun VehiculosScreen(
                         disponiblesVistos.forEachIndexed { i, v ->
                             DisponibleRow(
                                 vehiculo = v,
+                                yaSolicitada = PrestamosRules.tieneSolicitudPendiente(v, state.solicitudes),
                                 separador = i < disponiblesVistos.lastIndex,
                                 onSolicitar = { pidiendo = PedirVehiculo(v.id) },
                                 onSalida = {
@@ -861,8 +863,8 @@ internal fun SolicitudRow(
 }
 
 /**
- * Una unidad libre, en UNA fila (Ola 2, punto 5): mosaico, nombre, «placas · km» y a la derecha el combustible como barra fina. No lleva
- * botones: el toque abre [HojaDeUnidad] con lo que se puede hacer («Registrar salida» y «Solicitar»). Va dentro de un `NxGrupo`.
+ * Una unidad libre, en UNA fila (Ola 2, punto 5): mosaico, nombre, «placas · km · Combustible 50 %» y, solo si dice algo que el grupo no
+ * dice, un chip («Solicitud pendiente», «Gasolina baja»). Sin botones: el toque abre [HojaDeUnidad]. Espejo de `DisponibleVehiculoRow` en iOS.
  */
 @Composable
 internal fun DisponibleRow(
@@ -870,21 +872,32 @@ internal fun DisponibleRow(
     onSolicitar: () -> Unit,
     onSalida: () -> Unit,
     separador: Boolean = true,
+    yaSolicitada: Boolean = false,
 ) {
     var abierta by remember { mutableStateOf(false) }
     NxFila(
         principal = vehiculo.nombre?.takeIf { it.isNotBlank() } ?: vehiculo.etiqueta(),
-        secundario = detalleDeUnidad(vehiculo),
+        secundario = listOfNotNull(
+            detalleDeUnidad(vehiculo),
+            vehiculo.combustibleUltimoPct?.let { "Combustible ${NxFormatoCampo.porcentaje(it.coerceIn(0, 100))}" },
+        ).joinToString(" · ").ifBlank { null },
         inicio = { MosaicoVehiculo() },
-        fin = vehiculo.combustibleUltimoPct?.let { pct -> { CombustibleFino(pct) } },
+        extra = when {
+            yaSolicitada -> { { NxStatusChip("Solicitud pendiente", NxTone.Warning) } }
+            vehiculo.combustibleUltimoPct?.let { FlotillaRules.nivelCombustible(it) } == FlotillaRules.NivelCombustible.BAJO ->
+                { { NxStatusChip("Gasolina baja", NxTone.Danger) } }
+            else -> null
+        },
+        flecha = false,
         onClick = { abierta = true },
         separador = separador,
         maxLineasPrincipal = 1,
-        maxLineasSecundario = 1,
+        maxLineasSecundario = 2,
     )
     if (abierta) {
         HojaDeUnidad(
             vehiculo = vehiculo,
+            yaSolicitada = yaSolicitada,
             onCerrar = { abierta = false },
             onSalida = { abierta = false; onSalida() },
             onSolicitar = { abierta = false; onSolicitar() },
@@ -905,6 +918,7 @@ internal fun HojaDeUnidad(
     onCerrar: () -> Unit,
     onSalida: () -> Unit,
     onSolicitar: () -> Unit,
+    yaSolicitada: Boolean = false,
 ) {
     NxSheet(
         onDismiss = onCerrar,
@@ -914,42 +928,19 @@ internal fun HojaDeUnidad(
         onAccion = onSalida,
         etiquetaCancelar = "Cancelar",
     ) {
-        ContenidoDeUnidad(vehiculo, onSolicitar)
+        ContenidoDeUnidad(vehiculo, onSolicitar, yaSolicitada)
     }
 }
 
 /** El cuerpo de la hoja (aparte para que las capturas lo pinten dentro de su marco de hoja). */
 @Composable
-internal fun ColumnScope.ContenidoDeUnidad(vehiculo: VehiculoFlotaDto, onSolicitar: () -> Unit) {
+internal fun ColumnScope.ContenidoDeUnidad(vehiculo: VehiculoFlotaDto, onSolicitar: () -> Unit, yaSolicitada: Boolean = false) {
     vehiculo.combustibleUltimoPct?.let { MedidorCombustible(it) }
-    NxTextButton(
-        text = "Solicitarla para otro día",
+    // Con una solicitud tuya ya pendiente de esta unidad, pedirla otra vez no tiene sentido.
+    if (!yaSolicitada) NxTextButton(
+        text = "Pedir para otro día",
         onClick = onSolicitar,
         modifier = Modifier.align(Alignment.CenterHorizontally),
     )
 }
 
-/**
- * El combustible en una fila de lista: el porcentaje con el color de su nivel y una barra fina de 4 dp debajo (rojo con ¼ o menos, ámbar
- * hasta ½, verde arriba). Una sola frase para TalkBack, igual que [MedidorCombustible].
- */
-@Composable
-internal fun CombustibleFino(pct: Int, modifier: Modifier = Modifier) {
-    val p = pct.coerceIn(0, 100)
-    val relleno = when (FlotillaRules.nivelCombustible(p)) {
-        FlotillaRules.NivelCombustible.BAJO -> NxColors.Danger
-        FlotillaRules.NivelCombustible.MEDIO -> NxColors.Warning
-        FlotillaRules.NivelCombustible.BIEN -> NxColors.Brand
-    }
-    val descripcion = FlotillaRules.descripcionCombustible(p)
-    Column(
-        modifier.width(64.dp).clearAndSetSemantics { contentDescription = descripcion },
-        horizontalAlignment = Alignment.End,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(NxFormatoCampo.porcentaje(p), style = MaterialTheme.typography.labelMedium, color = NxColors.Slate, maxLines = 1)
-        Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(NxColors.Border)) {
-            if (p > 0) Box(Modifier.fillMaxHeight().fillMaxWidth(p / 100f).clip(RoundedCornerShape(2.dp)).background(relleno))
-        }
-    }
-}

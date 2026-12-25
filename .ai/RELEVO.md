@@ -4,6 +4,16 @@
 
 ## 24-12-2026 12:50 México (18:50 UTC) · Apps: incidencias, actividad comercial y proyectos por papel (hilo «Igualar la app con la web»)
 
+## 24-12-2026 · 18:25 México (00:25 UTC del 25) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · Otra vuelta iPhone contra Android
+
+- «Hoy en el equipo» de Android usa la regla y la forma de iPhone (un solo grupo, motivo con color, domingo de descanso, caras de quien va bien).
+- Jornada: «Comida» y «Terminar jornada» del mismo ancho y con fondo neutro en las dos. iPhone dice «Ya la mandaste a revisión…» como Android; «Ver evidencias» lleva ícono de fotos en Android.
+- Vehículos en Android: «Disponibles · N», combustible en texto y aviso «Solicitud pendiente» o «Gasolina baja»; no se ofrece pedir otra vez la que ya pediste.
+- Módulos: mismas frases en las dos; iPhone ya no lleva la sección «Cuenta» (perfil, ayuda y salir se abren con tu foto, como en Android y en la maqueta). Los recorridos abren Mi perfil con la foto.
+- Verificado: revisión de tipos de Android y estructura de iPhone. Falta la compilación de GitHub.
+- Web: no aplica · API: no aplica · Android: hecho · iOS: hecho. Nada desplegado ni enviado a tiendas.
+- Siguiente: compilación en verde, recorridos por perfil y láminas de antes y después para Adam.
+
 ## 24-12-2026 · 18:12 México (00:12 UTC del 25) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · Escritorio sin foto en Inicio y repaso del iPhone
 
 - Adam (24-12, 13:37 México): «Continúa si aún no llega a 10».

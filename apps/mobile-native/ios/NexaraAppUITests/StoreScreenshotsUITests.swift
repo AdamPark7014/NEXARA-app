@@ -12,7 +12,7 @@ import XCTest
 /// datos ficticios sin red. Identificadores que usa el test (los pone la app):
 ///
 ///   tab-inicio  tab-actividades  tab-chat  tab-asistencias  tab-mas (rediseño v2)
-///   bell-button (campana)   modulos-clientes / modulos-perfil (mosaicos de la lanzadera «Módulos»)
+///   bell-button (campana)   modulos-clientes (mosaico de «Módulos»)   cabecera-perfil (tu foto)
 ///
 /// Todo lo que no sea imprescindible es TOLERANTE: si un elemento no aparece se
 /// anota como omitido, se adjunta el arbol de accesibilidad (`dbg-*`) para

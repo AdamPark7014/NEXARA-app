@@ -522,7 +522,8 @@ private fun SeccionEvidencias(
             subtitle = listOfNotNull(
                 BandejaRules.resumen(evidencias),
                 BandejaRules.resumenPrevio(evidencias),
-                BandejaRules.NOTA_IA_SUGIERE.takeIf { conPrevia },
+                // Solo cuando hay algo que decidir aquí: si las revisa otro jefe, «la decisión es tuya» no es cierto.
+                BandejaRules.NOTA_IA_SUGIERE.takeIf { BandejaRules.resumenPrevio(evidencias) != null },
             ).filter { it.isNotBlank() }.joinToString("\n"),
         )
         NxGrupo {

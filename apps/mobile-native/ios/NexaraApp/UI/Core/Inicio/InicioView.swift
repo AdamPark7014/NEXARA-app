@@ -792,7 +792,7 @@ private struct InicioJornadaCard: View {
     }
 
     /// Acción compacta de la jornada («Comida», «Terminar jornada», «Ver jornada»): el nivel 2 compacto del sistema de
-    /// botones (`NxPillButtonStyle` tintado: 44 pt, radio único `NxRadius.boton`, relleno suave de marca, sin marco). Antes
+    /// botones (`NxPillButtonStyle`: 44 pt, radio único `NxRadius.boton`, fondo neutro con un filo fino, igual que Android). Antes
     /// era una cápsula a la medida de 34 pt que no se parecía a ningún otro botón (Ola 2, 19-12).
     private func botonTexto(_ titulo: String, systemImage: String?, cargando: Bool, accion: @escaping () -> Void) -> some View {
         Button(action: accion) {
@@ -806,7 +806,7 @@ private struct InicioJornadaCard: View {
                     .lineLimit(1)
             }
         }
-        .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.border, fullWidth: true))
+        .buttonStyle(NxPillButtonStyle(fill: NxColors.sunken, foreground: NxColors.brandText, border: NxColors.border, fullWidth: true))
         .disabled(cargando)
         .accessibilityLabel(cargando ? "Registrando" : titulo)
     }

@@ -141,7 +141,6 @@ internal fun HojaPedirPrestamo(
             }
         },
     ) {
-        NxDenseSectionHeader(title = "¿Qué herramienta?", hint = HerramientasRules.AYUDA_BUSQUEDA)
         val elegida = pieza
         if (elegida != null) {
             NxFilterChip(
@@ -163,6 +162,7 @@ internal fun HojaPedirPrestamo(
                 onValueChange = { consulta = it },
                 placeholder = "Buscar herramienta",
             )
+            if (consulta.isBlank()) Text(HerramientasRules.AYUDA_BUSQUEDA, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
             errorBusqueda?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
             resultados?.let { lista ->
                 if (lista.isEmpty()) {

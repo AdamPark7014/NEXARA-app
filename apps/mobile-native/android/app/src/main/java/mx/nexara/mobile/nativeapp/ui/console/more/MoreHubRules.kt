@@ -45,34 +45,34 @@ object MoreHubRules {
 
     fun resumen(modulo: CoreExtraModule, rol: Rol = Rol()): String = when (modulo) {
         CoreExtraModule.COTIZACIONES ->
-            if (rol.direccion) "Revisa, aprueba y abre el PDF" else "Folio, PDF y envío"
-        CoreExtraModule.PROYECTOS -> "Fechas, avance y equipo"
-        CoreExtraModule.KPIS_EQUIPO -> "Contra lo planeado, por semana o mes"
-        CoreExtraModule.APROBACIONES -> "Esperan tu aprobación"
+            if (rol.direccion) "Propuestas y su aprobación" else "Propuestas y seguimiento"
+        CoreExtraModule.PROYECTOS -> "Fechas, equipo y presupuesto"
+        CoreExtraModule.KPIS_EQUIPO -> "Cumplimiento y horas del equipo"
+        CoreExtraModule.APROBACIONES -> "Lo que espera tu aprobación"
         CoreExtraModule.SUPERVISION -> "Plan de mañana y cierre del día"
         CoreExtraModule.REUNIONES -> "Agenda, minutas y llamadas"
         CoreExtraModule.ALMACEN -> when {
-            rol.direccion -> "Existencias y bajo mínimo"
-            rol.operaAlmacen -> "Escanea y registra movimientos"
-            else -> "Qué hay y qué se está acabando"
+            rol.direccion -> "Existencias y movimientos"
+            rol.operaAlmacen -> "Entradas, salidas y altas"
+            else -> "Qué hay en existencia"
         }
         CoreExtraModule.HERRAMIENTAS -> when {
             rol.direccion -> "Préstamos e inventario"
-            rol.administraHerramientas -> "Aprueba, entrega y recibe"
-            else -> "Pide, revisa tu kit y reporta"
+            rol.administraHerramientas -> "Préstamos, entregas y altas"
+            else -> "Tu kit y tus préstamos"
         }
         CoreExtraModule.VEHICULOS -> when {
-            rol.direccion -> "Flotilla, costos y solicitudes"
-            rol.daDeAltaUnidades -> "Saca, regresa y da de alta"
+            rol.direccion -> "Flotilla, costos y pendientes"
+            rol.daDeAltaUnidades -> "Salidas, regresos y altas"
             else -> "Saca, regresa y carga gasolina"
         }
         CoreExtraModule.GASTOS ->
-            if (rol.direccion) "Por aprobar y por pagar" else "Captura y aprobación"
+            if (rol.direccion) "Por aprobar o pagar" else "Captura y aprobación"
         CoreExtraModule.PAGOS_EMPLEADOS -> "Pagos al personal"
         CoreExtraModule.FACTURAS -> "Timbra, cobra y manda el PDF"
         CoreExtraModule.VIATICOS ->
-            if (rol.direccion) "Aprueba y asigna viáticos" else "Pide y comprueba tus viáticos"
-        CoreExtraModule.CONTROL -> "Lo que espera tu aprobación"
+            if (rol.direccion) "Aprueba y asigna viáticos" else "Pide y comprueba con tu ticket"
+        CoreExtraModule.CONTROL -> "Estado y avisos del sistema"
         CoreExtraModule.USUARIOS -> "Cuentas, puestos y último acceso"
         CoreExtraModule.SERVICIOS -> "Tus tickets: entrada, salida y fotos"
         CoreExtraModule.OPERATIVO -> "Tareas de oficina y clientes finales"

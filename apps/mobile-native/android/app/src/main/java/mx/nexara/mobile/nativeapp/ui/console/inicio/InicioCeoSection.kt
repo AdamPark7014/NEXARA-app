@@ -56,6 +56,8 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import mx.nexara.mobile.nativeapp.data.api.TeamBoardUserDto
 import mx.nexara.mobile.nativeapp.data.api.toAbsoluteAssetUrl
+import mx.nexara.mobile.nativeapp.ui.console.util.LocalAbrirChat
+import mx.nexara.mobile.nativeapp.ui.console.util.NxEscribirIcono
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.AprobacionesRepository
 import mx.nexara.mobile.nativeapp.data.deshacer.Deshacer
@@ -245,7 +247,7 @@ internal fun InicioCeoContenido(
     }
     val bloqueEquipo: @Composable () -> Unit = {
         // 4 · Equipo por excepción.
-        if (equipo.total > 0) EquipoExcepcionSeccion(equipo, onPersona, onPizarra, cifras = { CifrasFilas(ceo) })
+        if (equipo.total > 0) EquipoExcepcionSeccion(equipo, miId, onPersona, onPizarra, cifras = { CifrasFilas(ceo) })
     }
     // Maqueta aprobada 21-12 («Exacto de eso hablo»): «Cómo va cada puesto», el ranking de la semana por rango.
     val bloqueRanking: @Composable () -> Unit = {
@@ -471,6 +473,7 @@ private fun FilaEspera(
 @Composable
 private fun EquipoExcepcionSeccion(
     e: InicioV2Rules.EquipoExcepcion,
+    miId: Long?,
     onPersona: (Long) -> Unit,
     onPizarra: () -> Unit,
     cifras: (@Composable () -> Unit)? = null,
@@ -484,41 +487,64 @@ private fun EquipoExcepcionSeccion(
             }
         }
         cifras?.invoke()
-        if (e.excepciones.isNotEmpty()) {
-            NxGrupo(vidrio = true) {
-                // A lo más 4 filas (Adam 21-12: 17 filas «Sin entrada» era ruido); el resto, en «Ver a todos».
-                val visibles = e.excepciones.take(4)
-                visibles.forEachIndexed { i, x ->
-                    NxFila(
-                        principal = InicioV2Rules.nombreCorto(x.persona.nombre),
-                        secundario = InicioV2Rules.detalleExcepcion(x.motivo, x.detalle),
-                        inicio = {
-                            NxAvatar(
-                                x.persona.nombre,
-                                fotoUrl = x.persona.avatarUrl?.let { toAbsoluteAssetUrl(it) },
-                                lado = 40.dp,
-                                presencia = InicioV2Rules.presenciaDe(x.motivo),
-                                semilla = x.persona.id.toString(),
-                            )
-                        },
-                        separador = i < visibles.lastIndex || e.excepciones.size > visibles.size,
-                        onClick = { onPersona(x.persona.id) },
-                        maxLineasSecundario = 2,
-                    )
-                }
-                if (e.excepciones.size > visibles.size) {
-                    val resto = e.excepciones.size - visibles.size
-                    NxFilaMaqueta(
-                        titulo = if (resto == 1) "1 persona más necesita atención" else "$resto personas más necesitan atención",
-                        modifier = Modifier.clickable(onClick = onPizarra),
-                        izquierda = { NxIconoTintado("usuarios") },
-                        derecha = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = c.muted, modifier = Modifier.size(20.dp)) },
-                    )
-                }
+        val filas = InicioV2Rules.filasIndividuales(e)
+        val sinEntrada = InicioV2Rules.sinEntrada(e)
+        if (e.excepciones.isEmpty() && e.vanBien.isEmpty()) return@Column
+        val hayChat = LocalAbrirChat.current != null
+        // Un solo grupo, igual que iOS: una fila por quien va atrasado o sin nada (a lo más 4); quien no ha checado, los demás y los que van
+        // bien, cada uno en su fila de caras (Adam 21-12: 17 filas «Sin entrada» era ruido).
+        NxGrupo(vidrio = true) {
+            val visibles = filas.take(4)
+            visibles.forEachIndexed { i, x ->
+                if (i > 0) DivisorDeEquipo()
+                NxFilaMaqueta(
+                    titulo = InicioV2Rules.nombreCorto(x.persona.nombre),
+                    subtitulo = InicioV2Rules.detalleExcepcion(x.motivo, x.detalle),
+                    colorSubtitulo = when (x.motivo) {
+                        InicioV2Rules.MotivoExcepcion.ATRASADA -> c.dangerText
+                        InicioV2Rules.MotivoExcepcion.SIN_ACTIVIDAD -> c.warningText
+                        InicioV2Rules.MotivoExcepcion.SIN_ENTRADA -> c.muted
+                    },
+                    modifier = Modifier.clickable { onPersona(x.persona.id) },
+                    izquierda = {
+                        NxAvatar(
+                            x.persona.nombre,
+                            fotoUrl = x.persona.avatarUrl?.let { toAbsoluteAssetUrl(it) },
+                            lado = 40.dp,
+                            presencia = InicioV2Rules.presenciaDe(x.motivo),
+                            semilla = x.persona.id.toString(),
+                        )
+                    },
+                    derecha = {
+                        if (hayChat && x.persona.id != miId) NxEscribirIcono(x.persona.id, miId, x.persona.nombre) else FlechaDeFila()
+                    },
+                )
+            }
+            val resto = filas.drop(visibles.size)
+            if (resto.isNotEmpty()) {
+                DivisorDeEquipo()
+                FilaCaras(resto.map { it.persona }, "${resto.size} más necesitan atención", onPizarra)
+            }
+            if (sinEntrada.isNotEmpty()) {
+                if (visibles.isNotEmpty()) DivisorDeEquipo()
+                FilaCaras(sinEntrada, InicioV2Rules.textoSinEntrada(sinEntrada.size), onPizarra)
+            }
+            if (e.vanBien.isNotEmpty()) {
+                if (e.excepciones.isNotEmpty()) DivisorDeEquipo()
+                FilaCaras(e.vanBien, InicioV2Rules.textoVanBien(e.vanBien.size), onPizarra)
             }
         }
-        if (e.vanBien.isNotEmpty()) VanBien(e.vanBien, onPizarra)
     }
+}
+
+@Composable
+private fun DivisorDeEquipo() {
+    HorizontalDivider(Modifier.padding(start = 16.dp), color = NxTheme.colors.borderSubtle, thickness = 0.5.dp)
+}
+
+@Composable
+private fun FlechaDeFila() {
+    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = NxTheme.colors.muted, modifier = Modifier.size(20.dp))
 }
 
 /** «Índice del equipo» y «En jornada» como filas del grupo «Hoy en el equipo» (antes, dos celdas grandes). */
@@ -564,35 +590,39 @@ private fun CifrasFilas(ceo: CeoInicio) {
     }
 }
 
-/** Los que van bien: avatares de 28 encimados y una línea; no piden nada. */
+/** Varias personas en una fila: caras de 28 encimadas, «+2» si no caben y una línea («Los 8 que van bien»). Tocar abre la pizarra. */
 @Composable
-private fun VanBien(usuarios: List<TeamBoardUserDto>, onPizarra: () -> Unit) {
+private fun FilaCaras(personas: List<TeamBoardUserDto>, texto: String, onPizarra: () -> Unit) {
     val c = NxTheme.colors
-    val visibles = usuarios.take(6)
+    val visibles = personas.take(6)
+    val sobran = personas.size - visibles.size
+    val piezas = visibles.size + if (sobran > 0) 1 else 0
     Row(
         Modifier
             .fillMaxWidth()
-            .nxVidrio(NxFormaGrupo)
             .clickable(onClick = onPizarra)
-            .padding(horizontal = 16.dp, vertical = 12.dp)
-            .heightIn(min = 40.dp),
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // Caras de 32 encimadas con un anillo del color de la tarjeta: se leen las iniciales de cada una.
-        Box(Modifier.width((32 + (visibles.size - 1).coerceAtLeast(0) * 26).dp)) {
+        Box(Modifier.width((28 + (piezas - 1).coerceAtLeast(0) * 22).dp).clearAndSetSemantics {}) {
             visibles.forEachIndexed { i, u ->
-                Box(Modifier.offset(x = (i * 26).dp).border(2.dp, c.card, CircleShape)) {
-                    NxAvatar(u.nombre, fotoUrl = u.avatarUrl?.let { toAbsoluteAssetUrl(it) }, lado = 32.dp, semilla = u.id.toString())
+                Box(Modifier.offset(x = (i * 22).dp).border(2.dp, c.card, CircleShape)) {
+                    NxAvatar(u.nombre, fotoUrl = u.avatarUrl?.let { toAbsoluteAssetUrl(it) }, lado = 28.dp, semilla = u.id.toString())
+                }
+            }
+            if (sobran > 0) {
+                Box(
+                    Modifier.offset(x = (visibles.size * 22).dp).size(28.dp).clip(CircleShape).background(c.sunken).border(2.dp, c.card, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("+$sobran", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = c.fg2, maxLines = 1)
                 }
             }
         }
-        Text(
-            if (usuarios.size == 1) "1 va bien" else "${usuarios.size} van bien",
-            style = MaterialTheme.typography.bodyMedium,
-            color = c.fg2,
-            modifier = Modifier.weight(1f),
-        )
+        Text(texto, style = MaterialTheme.typography.bodyMedium, color = c.fg2, modifier = Modifier.weight(1f))
+        FlechaDeFila()
     }
 }
 

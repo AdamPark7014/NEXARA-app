@@ -131,7 +131,7 @@ class CapturasOla2Test {
     @Composable
     private fun FondoVehiculos() = Modulo(CoreExtraModule.VEHICULOS.key, "Vehículos", IconosModulo.Vehiculos) {
         Cuerpo {
-            NxSectionHeader(title = "Disponibles")
+            NxSectionHeader(title = "Disponibles · ${unidades.size}", subtitle = "Toca una para sacarla o pedirla")
             NxGrupo {
                 unidades.forEachIndexed { i, v -> DisponibleRow(v, onSolicitar = {}, onSalida = {}, separador = i < unidades.lastIndex) }
             }
