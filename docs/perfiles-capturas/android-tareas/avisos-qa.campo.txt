@@ -4,7 +4,7 @@ LISTA     qa.campo · Pedir una herramienta
 LISTA     qa.campo · Cancelar un vehículo pedido
 LISTA     qa.campo · Pedir un permiso
 LISTA     qa.campo · Subir la evidencia de una actividad
-ATORADA   qa.campo · Mandar la actividad a revisión · paso 11 de 12: ('ve', 'enviada a revisión')
+LISTA     qa.campo · Mandar la actividad a revisión
 LISTA     qa.campo · Cerrar la jornada y reabrirla
 
 Un día de trabajo por la API:
