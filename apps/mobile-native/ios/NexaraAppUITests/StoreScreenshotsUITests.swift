@@ -167,16 +167,21 @@ final class StoreScreenshotsUITests: XCTestCase {
 
         // El chat va AL FINAL de la sesión del técnico: abrir una conversación la marca como leída y la insignia de la barra
         // bajaría de 4 a 1 en las capturas que vengan después (el número tiene que ser el mismo en todas).
+        // En el iPad se estrena la app: con un módulo abierto a dos paneles, la lista del chat no aparecia.
+        if enTableta, !relanzar(direccion: false, asistente: nil, oscuro: false) { return }
         if irAPestana(.chat) {
             let tituloChat = tituloActual()
+            let deEquipo = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "operaciones")).firstMatch
             let fila = app.descendants(matching: .any)
                 .matching(NSPredicate(format: "identifier BEGINSWITH %@ AND identifier != %@", "chat-fila-", "chat-fila-asistente")).firstMatch
-            if tocarSiExiste([fila], timeout: 8) {
-                Thread.sleep(forTimeInterval: 1.5)
+            if tocarSiExiste(enTableta ? [deEquipo, fila] : [fila], timeout: 8) {
+                Thread.sleep(forTimeInterval: enTableta ? 3 : 1.5)
                 capturar(5, "chat")
                 volver(a: tituloChat)
             } else {
                 omitir("chat: no se encontro una conversacion que abrir")
+                // En el iPad la lamina se guarda igual, para ver que habia en pantalla.
+                if enTableta { capturar(5, "chat") }
                 adjuntarJerarquia("dbg-sin-chat")
             }
         } else {
@@ -271,6 +276,7 @@ final class StoreScreenshotsUITests: XCTestCase {
 
     private func omitir(_ motivo: String) {
         omitidas.append(motivo)
+        print("LAMINA OMITIDA: \(motivo)")
     }
 
     private func adjuntarTexto(_ nombre: String, _ texto: String) {
