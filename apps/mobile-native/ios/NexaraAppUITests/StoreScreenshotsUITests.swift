@@ -110,7 +110,8 @@ final class StoreScreenshotsUITests: XCTestCase {
             app.descendants(matching: .any).matching(identifier: "asistente-boton").firstMatch,
             app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Asignar")).firstMatch
         ]
-        if tocarSiExiste(asignar, timeout: 10) {
+        if let boton = buscar(asignar, timeout: 10) { dejarALaVista(boton) }
+        if tocarSiExiste(asignar, timeout: 2) {
             Thread.sleep(forTimeInterval: 2.5)
             capturar(2, "asignar-con-ia")
         } else {
@@ -160,7 +161,7 @@ final class StoreScreenshotsUITests: XCTestCase {
         if irAPestana(.chat) {
             let tituloChat = tituloActual()
             let fila = app.descendants(matching: .any)
-                .matching(NSPredicate(format: "identifier BEGINSWITH %@", "chat-fila-")).firstMatch
+                .matching(NSPredicate(format: "identifier BEGINSWITH %@ AND identifier != %@", "chat-fila-", "chat-fila-asistente")).firstMatch
             if tocarSiExiste([fila], timeout: 8) {
                 Thread.sleep(forTimeInterval: 1.5)
                 capturar(5, "chat")
@@ -397,6 +398,15 @@ final class StoreScreenshotsUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 0.25)
         } while Date() < limite
         return nil
+    }
+
+    /// «Asignar con IA» vive más abajo en el Inicio: hay que deslizar hasta tenerlo libre de la barra de pestañas.
+    private func dejarALaVista(_ elemento: XCUIElement) {
+        let alto = app.windows.firstMatch.frame.height
+        for _ in 0..<5 where elemento.exists && elemento.frame.midY > alto - 170 {
+            app.swipeUp(velocity: .slow)
+            Thread.sleep(forTimeInterval: 0.8)
+        }
     }
 
     /// Toca el primer candidato que exista y espera a que acabe la animacion.

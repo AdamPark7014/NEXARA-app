@@ -70,6 +70,20 @@ def tocar(patron, espera=2.5):
     return True
 
 
+def tocar_bajando(patron, espera=2.5, veces=5):
+    """Lo mismo, bajando hasta que el elemento quede libre de la barra de abajo (alto útil: 1500 de 1920)."""
+    for _ in range(veces):
+        for nodo in re.findall(r"<node [^>]*>", pantalla()):
+            textos = re.findall(r'(?:text|content-desc)="([^"]*)"', nodo)
+            caja = re.search(r'bounds="\[\d+,\d+\]\[\d+,(\d+)\]"', nodo)
+            if caja and int(caja[1]) < 1500 and any(t and re.search(patron, t) for t in textos):
+                return tocar(patron, espera)
+        sh("input swipe 540 1300 540 800 600")
+        time.sleep(2)
+    problemas.append(f"no encontré «{patron}» ni bajando")
+    return False
+
+
 def ir(liga, espera=5):
     sh(f"am start -W -a android.intent.action.VIEW -d '{liga}' -n {ACTIVIDAD}")
     time.sleep(espera)
@@ -162,7 +176,7 @@ def main():
     sh(f"am force-stop {APP}")
     sh(f"am start -W -n {ACTIVIDAD}")
     time.sleep(10)
-    if tocar(r"^Asignar con IA$", 5):
+    if tocar_bajando(r"^Asignar con IA$", 5):
         capturar("asignar-ia-entrada")
         if tocar(r"^Quién, qué", 2):
             # Sin acentos ni eñes: `input text` no los escribe.

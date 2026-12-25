@@ -977,6 +977,15 @@ final class ParityScreenshotsUITests: XCTestCase {
         return nil
     }
 
+    /// «Asignar con IA» vive más abajo en el Inicio: hay que deslizar hasta tenerlo libre de la barra de pestañas.
+    private func dejarALaVista(_ elemento: XCUIElement) {
+        let alto = app.windows.firstMatch.frame.height
+        for _ in 0..<5 where elemento.exists && elemento.frame.midY > alto - 170 {
+            app.swipeUp(velocity: .slow)
+            Thread.sleep(forTimeInterval: 0.8)
+        }
+    }
+
     @discardableResult
     private func tocarSiExiste(_ candidatos: [XCUIElement], timeout: TimeInterval = 6, pausa: TimeInterval = 0.8) -> Bool {
         despejarAlertas()
@@ -1070,7 +1079,8 @@ final class ParityScreenshotsUITests: XCTestCase {
             app.descendants(matching: .any).matching(identifier: "asistente-boton").firstMatch,
             app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Asignar")).firstMatch
         ]
-        guard tocarSiExiste(boton, timeout: 10) else {
+        if let visto = buscar(boton, timeout: 10) { dejarALaVista(visto) }
+        guard tocarSiExiste(boton, timeout: 2) else {
             adjuntarJerarquia("dbg-asignar-ia-sin-boton")
             XCTFail("No está el botón «Asignar» en el Inicio de dirección")
             return
@@ -1241,7 +1251,7 @@ final class ParityScreenshotsUITests: XCTestCase {
         }
         Thread.sleep(forTimeInterval: 1.5)
         let fila = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "chat-fila-")).firstMatch
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@ AND identifier != %@", "chat-fila-", "chat-fila-asistente")).firstMatch
         guard tocarSiExiste([fila], timeout: 8) else {
             adjuntarJerarquia("dbg-chat-conversacion-sin-fila")
             XCTFail("No hay conversaciones en la lista de Chat")
@@ -1485,7 +1495,7 @@ final class ParityScreenshotsUITests: XCTestCase {
         if irA("tab-chat", "Chat") {
             let raiz = tituloActual()
             let filaDeChat = app.descendants(matching: .any)
-                .matching(NSPredicate(format: "identifier BEGINSWITH %@", "chat-fila-")).firstMatch
+                .matching(NSPredicate(format: "identifier BEGINSWITH %@ AND identifier != %@", "chat-fila-", "chat-fila-asistente")).firstMatch
             if abrirPrimeraFila([filaDeChat]) {
                 Thread.sleep(forTimeInterval: 0.8)
                 capturar("oscuro-chat-conversacion")
@@ -1794,7 +1804,7 @@ final class ParityScreenshotsUITests: XCTestCase {
         }
         Thread.sleep(forTimeInterval: 1.5)
         let fila = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "chat-fila-")).firstMatch
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@ AND identifier != %@", "chat-fila-", "chat-fila-asistente")).firstMatch
         guard tocarSiExiste([fila], timeout: 8) else {
             omitir("\(nombre): no hay conversaciones")
             return
