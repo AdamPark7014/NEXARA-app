@@ -110,10 +110,10 @@ async function imagen() {
   return sharp({ create: { width: 480, height: 360, channels: 3, background: { r: c(), g: c(), b: c() }, noise: { type: 'gaussian', mean: 128, sigma: 30 } } }).jpeg().toBuffer();
 }
 const foto = async () => `data:image/jpeg;base64,${(await imagen()).toString('base64')}`;
-// Retratos FICTICIOS (generados, nadie real), los mismos de las capturas de Android. Marco se queda con sus iniciales a propósito.
+// Retratos FICTICIOS (generados, nadie real), los mismos de las capturas de Android. Andrés se queda con sus iniciales a propósito.
 const CARAS = {
-  gerencia: 10, 'direccion.operaciones': 4, operaciones: 2, 'lizeth.antonio': 1, 'tere.garcia': 3, 'administracion.ventas': 12,
-  finanzas: 9, 'qa.arquitecto': 6, 'qa.campo': 7, 'qa.soporte': 11, 'qa.diseno': 8,
+  'direccion.operaciones': 10, operaciones: 2, 'lizeth.antonio': 1, 'tere.garcia': 3, 'administracion.ventas': 12,
+  finanzas: 9, 'qa.arquitecto': 6, 'qa.campo': 7, 'qa.campo2': 4, 'qa.soporte': 11, 'qa.diseno': 8,
 };
 const cara = (cuenta) => CARAS[cuenta] && require('fs').readFileSync(require('path').join(
   __dirname, '../../apps/mobile-native/android/app/src/test/resources/caras', `cara-${String(CARAS[cuenta]).padStart(2, '0')}.jpg`,
@@ -126,20 +126,22 @@ async function forma(campos, archivos = {}) {
   return f;
 }
 const hora = (n) => new Date(Date.now() + n * 36e5).toISOString();
-const dia = (n) => hora(n * 24).slice(0, 10);
+// El día de México, no el de UTC: por la noche un gasto de hoy salía con la fecha de mañana.
+const dia = (n) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(new Date(Date.now() + n * 864e5));
 
 async function jornada() {
   for (const [cuenta] of PERSONAS) await sesion(cuenta);
   const id = numero;
   if (!id.gerencia) throw new Error('No pude leer a las personas');
+  for (const c of ['operaciones', 'qa.arquitecto', 'qa.campo', 'qa.campo2', 'qa.soporte', 'qa.diseno', 'administracion.ventas', 'finanzas', 'direccion.operaciones']) {
+    await pide(c, 'POST', '/attendance', { type: 'entrada', capturedAt: hora(0), ...LUGAR, accuracyM: 12, fixAgeMs: 900, mockLocation: false, photoBase64: await selfie(c) }, 'checar entrada');
+  }
+
+  // Después de la entrada: sin ella la API no deja trabajar.
   for (const c of Object.keys(CARAS)) {
     const f = new FormData();
     f.append('foto', new Blob([cara(c)], { type: 'image/jpeg' }), 'foto.jpg');
     await pide(c, 'POST', '/me/foto', f, 'foto de perfil');
-  }
-
-  for (const c of ['operaciones', 'qa.arquitecto', 'qa.campo', 'qa.campo2', 'qa.soporte', 'qa.diseno', 'administracion.ventas', 'finanzas', 'direccion.operaciones']) {
-    await pide(c, 'POST', '/attendance', { type: 'entrada', capturedAt: hora(0), ...LUGAR, accuracyM: 12, fixAgeMs: 900, mockLocation: false, photoBase64: await selfie(c) }, 'checar entrada');
   }
 
   const cliente = await pide('administracion.ventas', 'POST', '/ventas/clientes', { name: 'Colegio Montebello', sectors: ['COMERCIAL'], billingEmail: 'compras@montebello.example' }, 'alta de cliente');

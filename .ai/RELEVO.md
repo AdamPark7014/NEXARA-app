@@ -4,6 +4,15 @@
 
 ## 24-12-2026 12:50 México (18:50 UTC) · Apps: incidencias, actividad comercial y proyectos por papel (hilo «Igualar la app con la web»)
 
+## 24-12-2026 · 19:55 México (01:55 UTC del 25) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · Recorridos con retratos
+
+- Los recorridos por perfil usan retratos ficticios (los de las pruebas de Android) en vez de fotos grises, y el día de México en los gastos.
+- API: las carpetas de fotos de perfil, documentos, clientes y CV respetan `UPLOADS_ROOT`, que es de donde se sirven. En producción la carpeta es la misma de hoy.
+- iPhone: el motivo del botón apagado va centrado y con las palabras de Android.
+- La compilación de Android de e83c478a falló por la descarga de una librería (429 de Maven), no por el código.
+- Web: no aplica · API: hecho, sin desplegar · Android: no aplica · iOS: hecho.
+- Siguiente: revisar los recorridos nuevos y armar láminas de antes y después para Adam.
+
 ## 24-12-2026 · 18:25 México (00:25 UTC del 25) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · Otra vuelta iPhone contra Android
 
 - «Hoy en el equipo» de Android usa la regla y la forma de iPhone (un solo grupo, motivo con color, domingo de descanso, caras de quien va bien).

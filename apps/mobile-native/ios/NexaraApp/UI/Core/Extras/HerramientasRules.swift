@@ -728,8 +728,8 @@ enum HerramientasReglas {
     static let plazoPorOmision = 2
 
     static func faltaParaPedir(tienePieza: Bool, motivo: String) -> String? {
-        if !tienePieza { return "Elige la herramienta que necesitas" }
-        if motivo.nilSiVacio == nil { return "Escribe por qué la necesitas" }
+        if !tienePieza { return "Elige la herramienta." }
+        if motivo.nilSiVacio == nil { return "Escribe por qué la necesitas." }
         return nil
     }
 
