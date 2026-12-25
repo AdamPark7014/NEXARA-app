@@ -69,7 +69,7 @@ export async function huellaDeEnvio(metodo: string, url: string, cuerpo: BodyIni
     const peso = campos.reduce((n, [, v]) => n + (typeof v === "string" ? v.length : v.size), 0);
     if (peso > ARCHIVOS_MAX) return null;
     for (const [nombre, v] of campos) {
-      partes.push(typeof v === "string" ? JSON.stringify([nombre, v]) : JSON.stringify([nombre, v.name, v.type, await sha256(await v.arrayBuffer())]));
+      partes.push(typeof v === "string" ? JSON.stringify([nombre, v]) : JSON.stringify([nombre, v.name, v.type, await sha256(new Uint8Array(await v.arrayBuffer()))]));
     }
   } else if (cuerpo != null) {
     return null;

@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
@@ -87,6 +87,8 @@ describe("Clientes de la sección al crear una actividad", () => {
     abrir({ coreKind: "servicio", tipoClave: "servicios.preventivo", initialClientId: 4 });
     await waitFor(() => expect(m.listSalesClients).toHaveBeenCalledWith("tok", { sector: "CORPORATIVO" }));
     await waitFor(() => expect(m.listAssignableUsers).toHaveBeenCalled());
+    // Que la lista ya esté puesta en pantalla, no solo pedida: con la máquina cargada el clic se adelantaba.
+    await act(async () => void (await Promise.all(m.listSalesClients.mock.results.map((r) => r.value))));
     fireEvent.change(document.getElementById("oaf-titulo") as HTMLInputElement, { target: { value: "Revisar el rack de cámaras" } });
     // Sin soltarlo, el formulario daba por elegido a un cliente que ni se ve.
     fireEvent.click(await screen.findByRole("button", { name: /Crear|Asignar/ }));
