@@ -2,6 +2,19 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+## 24-12-2026 · 22:40 México (04:40 UTC del 25) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · repaso de las capturas de los 11 perfiles y CI
+
+- Adam: «Continúa» (22:33 México). No es permiso para publicar la 1.5.8.
+- El CI de 528873f4 falló en dos trabajos: Android, por una prueba que esperaba «tareas/traslados» en plural con una sola
+  (el texto en singular era a propósito; se actualizó la prueba), y iOS simulador, porque GitHub cortó la descarga de
+  LiveKitWebRTC (ahora se bajan las librerías con 3 intentos antes de compilar).
+- Android e iOS: Desempeño sin «· contra lo planeado» (se partía en dos líneas; lo explica «¿Cómo se calcula?»),
+  Evidencias por revisar con las cuentas en una sola línea.
+- Android, para quedar como iPhone: tarjetas de área del mismo alto en Módulos, instrucción al editar favoritos,
+  «Desde» y «Hasta» en una línea en Agregar al plan.
+- Web y API: sin cambios. Sin desplegar ni publicar.
+- Sigue: revisar el recorrido del iPhone, láminas de los demás perfiles y capturas de tiendas.
+
 ## 24-12-2026 · 22:05 México (04:05 UTC del 25) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · los demás perfiles, comparados uno por uno
 Adam (21:38 México): «Continúa». Se compararon las capturas de los otros perfiles en los dos teléfonos y se igualó lo distinto:
 ## 24-12-2026 · 22:00 México (04:00 UTC del 25) · claude-code (nube, hilo «Igualar la app con la web») · Android conserva el aviso «enviada a revisión»

@@ -115,6 +115,14 @@ object ModulosRules {
             else -> (actuales + clave) to true
         }
 
+    /** La instrucción mientras se editan los favoritos: qué hace un toque y cuántos caben (mismo texto que en iPhone). */
+    fun textoDeEdicion(cantidad: Int): String =
+        if (cantidad >= MAX_FAVORITOS) {
+            "Ya tienes $MAX_FAVORITOS favoritos: quita uno para elegir otro."
+        } else {
+            "Toca un módulo para marcarlo o quitarlo. Máximo $MAX_FAVORITOS favoritos."
+        }
+
     fun usaLista(escalaTotal: Float): Boolean = escalaTotal >= ESCALA_LISTA
 
     // ── Búsqueda ─────────────────────────────────────────────────────────────

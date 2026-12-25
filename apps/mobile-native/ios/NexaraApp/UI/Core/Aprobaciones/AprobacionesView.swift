@@ -395,7 +395,8 @@ private struct SeccionEvidencias: View {
     /// «3 te tocan» y, con revisión previa, «2 revísalo primero · 1 se ve bien» y que la IA solo sugiere.
     private static func subtitulo(_ e: BandejaRules.Evidencias) -> String {
         guard let previo = BandejaRules.resumenPrevio(e) else { return BandejaRules.resumen(e) }
-        return [BandejaRules.resumen(e), previo, BandejaRules.notaIaSugiere].filter { !$0.isEmpty }.joined(separator: "\n")
+        let cuentas = [BandejaRules.resumen(e), previo].filter { !$0.isEmpty }.joined(separator: " · ")
+        return cuentas + "\n" + BandejaRules.notaIaSugiere
     }
 }
 

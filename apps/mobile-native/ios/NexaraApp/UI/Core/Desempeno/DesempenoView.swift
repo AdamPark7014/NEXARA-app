@@ -138,9 +138,6 @@ struct DesempenoView: View {
     private func contenido(_ d: DesempenoRanking) -> some View {
         HStack {
             selectorDeGrupo(d)
-            Text("· contra lo planeado")
-                .font(NxV2Type.nota)
-                .foregroundStyle(NxColors.fg2)
             Spacer(minLength: 0)
             if !d.comoSeCalcula.isEmpty {
                 Button("¿Cómo se calcula?") { verComo = true }

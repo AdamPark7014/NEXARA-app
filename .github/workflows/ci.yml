@@ -240,6 +240,17 @@ jobs:
       # podia ejecutarse hasta que terminara el alta de Apple. Resultado: el
       # arbol de Swift crecio hasta 45.000 lineas sin compilarse una sola vez,
       # y acumulo redeclaraciones que rompian la construccion entera.
+      # Las librerías se bajan de GitHub y a veces la descarga se corta: se reintenta antes de compilar.
+      - name: Bajar las librerías de Swift (con reintentos)
+        working-directory: apps/mobile-native/ios
+        run: |
+          for intento in 1 2 3; do
+            xcodebuild -resolvePackageDependencies -project NexaraApp.xcodeproj -scheme NexaraApp && exit 0
+            echo "Intento $intento sin éxito; se repite en 20 s"
+            sleep 20
+          done
+          exit 1
+
       - name: Compilar para simulador (sin firmar)
         working-directory: apps/mobile-native/ios
         run: |

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -173,7 +174,7 @@ fun DesempenoScreen(onOpenActivity: (Long) -> Unit = {}) {
                 item(key = "sub") {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         SelectorDeGrupo(d, onGrupo = { grupo = it })
-                        Text(" · contra lo planeado", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, modifier = Modifier.weight(1f))
+                        Spacer(Modifier.weight(1f))
                         if (!d.comoSeCalcula.isNullOrEmpty()) {
                             Text(
                                 "¿Cómo se calcula?",

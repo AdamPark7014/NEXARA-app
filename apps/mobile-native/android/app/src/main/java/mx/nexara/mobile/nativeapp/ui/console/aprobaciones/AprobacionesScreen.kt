@@ -520,8 +520,7 @@ private fun SeccionEvidencias(
         NxSectionTitle(
             title = "Evidencias por revisar",
             subtitle = listOfNotNull(
-                BandejaRules.resumen(evidencias),
-                BandejaRules.resumenPrevio(evidencias),
+                listOfNotNull(BandejaRules.resumen(evidencias), BandejaRules.resumenPrevio(evidencias)).filter { it.isNotBlank() }.joinToString(" · "),
                 // Solo cuando hay algo que decidir aquí: si las revisa otro jefe, «la decisión es tuya» no es cierto.
                 BandejaRules.NOTA_IA_SUGIERE.takeIf { BandejaRules.resumenPrevio(evidencias) != null },
             ).filter { it.isNotBlank() }.joinToString("\n"),

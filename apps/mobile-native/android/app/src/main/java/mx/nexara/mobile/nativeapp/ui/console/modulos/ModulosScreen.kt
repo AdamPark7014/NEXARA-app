@@ -276,8 +276,8 @@ internal fun ModulosContenido(
                                 }
                             }
                         } else {
-                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                vertientes.forEach { c -> TarjetaArea(c, cifraDe(c), onClick = { onAbrirVertiente(c) }, modifier = Modifier.width(124.dp)) }
+                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                vertientes.forEach { c -> TarjetaArea(c, cifraDe(c), onClick = { onAbrirVertiente(c) }, modifier = Modifier.width(118.dp).fillMaxHeight()) }
                             }
                         }
                     }
@@ -287,6 +287,14 @@ internal fun ModulosContenido(
                     item(key = "todos") {
                         val planos = familias.flatMap { it.second }
                         Column {
+                        // Editando favoritos las estrellas están en la cuadrícula: la instrucción va junto a ellas.
+                        if (editando) {
+                            Text(
+                                ModulosRules.textoDeEdicion(clavesFavoritas.size),
+                                fontSize = 13.sp, lineHeight = 17.sp, color = NxColors.Muted,
+                                modifier = Modifier.padding(horizontal = 4.dp),
+                            )
+                        }
                         NxSectionTitle(title = "Todos", modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
                         Column(
                             verticalArrangement = Arrangement.spacedBy(4.dp),

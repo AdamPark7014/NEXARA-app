@@ -151,8 +151,8 @@ internal fun HojaRenglon(vm: SupervisionViewModel, envio: EnvioSupervision, h: H
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CampoHora("Desde (opcional)", SupervisionRules.horaDe(r.horarioEstimado)?.toString().orEmpty(), { r = r.copy(horarioEstimado = it) }, Modifier.weight(1f))
-            CampoHora("Hasta (opcional)", r.horarioFin.orEmpty(), { r = r.copy(horarioFin = it) }, Modifier.weight(1f), error = SupervisionRules.horaMal(r))
+            CampoHora("Desde", SupervisionRules.horaDe(r.horarioEstimado)?.toString().orEmpty(), { r = r.copy(horarioEstimado = it) }, Modifier.weight(1f))
+            CampoHora("Hasta", r.horarioFin.orEmpty(), { r = r.copy(horarioFin = it) }, Modifier.weight(1f), error = SupervisionRules.horaMal(r))
         }
         if (!r.horarioEstimado.isNullOrBlank() || !r.horarioFin.isNullOrBlank()) {
             NxTextButton("Quitar la hora", onClick = { r = r.copy(horarioEstimado = null, horarioFin = null) })
