@@ -1,9 +1,9 @@
 Dispositivo: iPad Pro 13-inch (M5)
 Runtime: com.apple.CoreSimulator.SimRuntime.iOS-26-2
 Xcode: Xcode 26.3 Build version 17C529 
-Commit de la app: 24e32e3dfa922073e6b1bb984f2f7670ec3d1bec
+Commit de la app: f142f083766811f119a70fa7a0f753f7f0bc70d6
 Fecha (UTC): 2026-12-25
 Codigo de xcodebuild test: 0
-Capturas: 7
+Capturas: 8
 Medidas: 2064x2752
 Verificacion: ok
