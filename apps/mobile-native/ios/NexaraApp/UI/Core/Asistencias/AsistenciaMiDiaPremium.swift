@@ -110,7 +110,7 @@ struct AsistenciaMiDiaView: View {
             hero
             if vm.isToday && fase != .justificada && !vm.openedOnAnotherDay {
                 // Maqueta v4 (21-12): «Hoy» y «Esta semana» en lenguaje de lista. Comidas, Horarios y Trayecto viven en los chips de arriba.
-                listaHoy
+                if !vm.jornadaSinLeer { listaHoy }
                 listaSemana
             } else {
                 corregir(comoFila: false)
@@ -203,7 +203,12 @@ struct AsistenciaMiDiaView: View {
 
     private var heroEntrada: some View {
         VStack(alignment: .leading, spacing: 14) {
-            cabeza(estado: nil, titulo: "Aún no registras tu entrada", pie: "Se guardan tu foto y el lugar")
+            if let error = vm.mineError, vm.jornadaSinLeer {
+                cabeza(estado: nil, titulo: "No se pudo leer tu jornada", pie: "Si ya registraste tu entrada, no la repitas.")
+                NxRefreshErrorBanner(message: error, onRetry: { Task { await vm.loadMine() } })
+            } else {
+                cabeza(estado: nil, titulo: "Aún no registras tu entrada", pie: "Se guardan tu foto y el lugar")
+            }
             NxBotonMarca(
                 vm.checkInLoading ? "Registrando…" : "Registrar entrada",
                 systemImage: AsisIcono.entrada,
@@ -407,7 +412,7 @@ struct AsistenciaMiDiaView: View {
                 } else if semana.cargando {
                     NxSkeletonBlock(height: 56).padding(14)
                 } else if let error = semana.error {
-                    Text(error)
+                    Text(error).nxSeVe(error)
                         .font(NxV2Type.nota)
                         .foregroundStyle(NxColors.fg2)
                         .padding(14)

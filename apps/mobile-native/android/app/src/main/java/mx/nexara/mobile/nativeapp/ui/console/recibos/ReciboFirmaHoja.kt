@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.recibos
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -144,7 +145,7 @@ fun ReciboFirmaHoja(
                     )
                 }
 
-                error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+                error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
                 if (falta != null && !firmando) {
                     Text(falta, style = MaterialTheme.typography.bodySmall, color = NxColors.WarningText)
                 }

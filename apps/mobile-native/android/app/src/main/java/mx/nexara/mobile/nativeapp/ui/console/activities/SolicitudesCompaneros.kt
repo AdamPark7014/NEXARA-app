@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -346,5 +347,5 @@ private fun Titulo(texto: String) =
 
 @Composable
 private fun TextoError(texto: String?) {
-    texto?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+    texto?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
 }

@@ -404,7 +404,7 @@ struct CotizacionDetalleView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, NxSpacing.m)
                 } else if let errorCompaneros {
-                    Text(errorCompaneros)
+                    Text(errorCompaneros).nxSeVe(errorCompaneros)
                         .font(NxV2Type.secundario)
                         .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)
@@ -461,7 +461,7 @@ struct CotizacionDetalleView: View {
                     .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
                 if let errorAccion {
-                    Text(errorAccion)
+                    Text(errorAccion).nxSeVe(errorAccion)
                         .font(NxV2Type.secundario)
                         .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)
@@ -934,7 +934,7 @@ struct CotizacionDetalleView: View {
             }
             segundaFila(cotizacion)
             if let errorAccion {
-                Text(errorAccion)
+                Text(errorAccion).nxSeVe(errorAccion)
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.dangerText)
                     .fixedSize(horizontal: false, vertical: true)

@@ -572,7 +572,7 @@ private struct HojaDecisionDano: View {
                 )
 
                 if let error = modelo.errorAccion {
-                    Text(error)
+                    Text(error).nxSeVe(error)
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)

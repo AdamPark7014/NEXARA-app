@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.background
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxTinta
 import androidx.compose.foundation.border
@@ -118,7 +119,7 @@ internal fun ReprogramarDespachoInline(
                     enabled = !saving,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                error?.let { Text(it, fontSize = 13.sp, color = NxColors.DangerText) }
+                error?.let { Text(it, modifier = Modifier.nxSeVe(it), fontSize = 13.sp, color = NxColors.DangerText) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     NxPrimaryButton(
                         text = if (saving) "Guardando…" else "Guardar nueva fecha",

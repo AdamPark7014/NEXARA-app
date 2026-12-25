@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.common
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -114,7 +115,7 @@ fun CampoDeComprobante(
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             ) { Text(quitar) }
         }
-        error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
+        error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
     }
 
     if (camara) {

@@ -606,7 +606,7 @@ struct ProyectoDetalleView: View {
                     .accessibilityIdentifier("proyecto-editar-plan")
             }
             if let errorCambio {
-                Text(errorCambio).font(NxType.bodySmall).foregroundStyle(NxColors.dangerText)
+                Text(errorCambio).nxSeVe(errorCambio).font(NxType.bodySmall).foregroundStyle(NxColors.dangerText)
             }
             // Sin cronología en la cabecera (capataz, 13-12): en esta ficha de una sola columna ya la dicen
             // «Etapa actual» del resumen y la sección Cronograma, que ahora marca la etapa vencida.

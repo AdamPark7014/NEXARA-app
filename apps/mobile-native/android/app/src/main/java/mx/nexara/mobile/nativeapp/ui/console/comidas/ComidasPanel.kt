@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.comidas
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxVentanaCompleta
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.BorderStroke
@@ -994,7 +995,7 @@ private fun ComidaRevisionDialog(
                     shape = NxShapes.Field,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
+                error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     NxSecondaryButton(
                         text = "Cancelar",

@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.more
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -96,7 +97,7 @@ internal fun HojaMinimo(
                 style = MaterialTheme.typography.bodySmall,
                 color = NxColors.Muted,
             )
-            error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+            error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
             onMovimiento?.let {
                 NxSecondaryButton("Registrar movimiento", onClick = it, modifier = Modifier.fillMaxWidth(), enabled = !guardando)
             }
@@ -163,7 +164,7 @@ internal fun HojaLigarCodigo(codigo: String, repo: EscaneoRepository, onCerrar: 
                 color = NxColors.Muted,
             )
             NxSearchField(value = consulta, onValueChange = { consulta = it }, placeholder = "Buscar por nombre o clave")
-            error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+            error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
             porReemplazar?.let { p -> NxPrimaryButton(text = "Reemplazar el código", onClick = { ligar(p, true) }, modifier = Modifier.fillMaxWidth()) }
             val lista = encontrados.orEmpty().filter { it.id != null }
             when {

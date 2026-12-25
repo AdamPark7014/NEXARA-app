@@ -146,7 +146,7 @@ private struct InicioAhoraContenido: View {
         encabezado
         evidenciaBarra
         if let error {
-            Text(error)
+            Text(error).nxSeVe(error)
                 .font(NxV2Type.secundario)
                 .foregroundStyle(NxColors.dangerText)
                 .fixedSize(horizontal: false, vertical: true)

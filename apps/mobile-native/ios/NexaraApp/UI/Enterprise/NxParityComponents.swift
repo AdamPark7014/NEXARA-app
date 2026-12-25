@@ -417,7 +417,8 @@ struct NxErrorBlock: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: NxSpacing.s) {
-            Text("No se pudo cargar")
+            // Sin «Reintentar» es algo que se mandó, no que se leyó.
+            Text(onRetry == nil ? "No se pudo completar" : "No se pudo cargar")
                 .font(NxType.titleMedium)
                 .foregroundStyle(NxColors.dangerText)
             Text(NxFriendlyError.text(message))
@@ -433,6 +434,8 @@ struct NxErrorBlock: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(NxColors.dangerSoft, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
         .accessibilityElement(children: .contain)
+        // Lo que no se pudo leer sale en su lugar; solo se trae a la vista lo que se mandó y no pasó.
+        .nxSeVe(onRetry == nil ? message : nil)
     }
 }
 

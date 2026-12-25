@@ -81,7 +81,7 @@ struct ReciboCorreoHoja: View {
                     )
                     .padding(.top, 2)
                     if let error = correo.error, !error.isEmpty {
-                        Text(error)
+                        Text(error).nxSeVe(error)
                             .font(NxType.bodySmall)
                             .foregroundStyle(NxColors.dangerText)
                             .fixedSize(horizontal: false, vertical: true)

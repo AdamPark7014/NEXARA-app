@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.usuarios
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -150,7 +151,7 @@ private fun HojaColocar(
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            envio.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
+            envio.error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
             ElegirPersona("Reporta a", opciones, jefe, "Nadie: sin jefe") { jefe = it }
             OrganigramaRules.avisoDeJefe(jefeGuardado, jefe, opciones.firstOrNull { it.id == jefe }?.nombre)?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)

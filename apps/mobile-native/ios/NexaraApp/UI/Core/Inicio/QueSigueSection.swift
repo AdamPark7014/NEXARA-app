@@ -74,7 +74,7 @@ struct QueSigueSection: View {
                 .font(NxType.titleMedium)
                 .foregroundStyle(NxColors.fg)
             if let error {
-                Text(error)
+                Text(error).nxSeVe(error)
                     .font(.system(size: 13))
                     .foregroundStyle(NxColors.dangerText)
             }

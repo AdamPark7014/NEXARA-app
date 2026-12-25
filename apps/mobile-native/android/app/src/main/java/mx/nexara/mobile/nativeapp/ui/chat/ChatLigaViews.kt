@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.chat
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -318,7 +319,7 @@ private fun AccionesDeCotizacion(id: Long, puedeAprobar: Boolean, onRevisar: () 
             }
         }
         if (aprobada) Text("Cotización aprobada.", style = MaterialTheme.typography.bodySmall, color = NxColors.SuccessText)
-        error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
+        error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
     }
     if (confirmando) {
         androidx.compose.material3.AlertDialog(

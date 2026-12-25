@@ -158,7 +158,7 @@ struct ReciboNominaDetalleView: View {
                 .foregroundStyle(NxColors.fg2)
                 .fixedSize(horizontal: false, vertical: true)
             if let errorDeAccion {
-                Text(errorDeAccion)
+                Text(errorDeAccion).nxSeVe(errorDeAccion)
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.dangerText)
             }
@@ -301,7 +301,7 @@ struct ReciboNominaDetalleView: View {
     private func accionesDeDireccion(_ r: ReciboNomina) -> some View {
         VStack(alignment: .leading, spacing: NxSpacing.s) {
             if let errorDeAccion, !r.puedeFirmar {
-                Text(errorDeAccion)
+                Text(errorDeAccion).nxSeVe(errorDeAccion)
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.dangerText)
                     .fixedSize(horizontal: false, vertical: true)
@@ -590,7 +590,7 @@ struct ReciboFirmaHoja: View {
                         .frame(height: 160)
                         .accessibilityIdentifier("recibo-lienzo")
                     if let error {
-                        Text(error)
+                        Text(error).nxSeVe(error)
                             .font(NxType.bodySmall)
                             .foregroundStyle(NxColors.dangerText)
                             .fixedSize(horizontal: false, vertical: true)
@@ -683,7 +683,7 @@ struct ReciboAnularHoja: View {
                     fondo: NxColors.elevada
                 )
                 if let error {
-                    Text(error)
+                    Text(error).nxSeVe(error)
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)

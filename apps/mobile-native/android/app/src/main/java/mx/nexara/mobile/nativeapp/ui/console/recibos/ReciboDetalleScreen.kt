@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.recibos
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import android.app.Application
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -490,7 +491,7 @@ private fun HojaAnular(
                 style = MaterialTheme.typography.bodySmall,
                 color = NxColors.Muted,
             )
-            error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
+            error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
         }
     }
 }

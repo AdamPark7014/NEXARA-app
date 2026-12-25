@@ -1306,7 +1306,7 @@ private struct ActivityEditPanels: View {
                 ActivityDateField(label: "Inicio programado", value: $fechaInicio, conHora: true)
                 ActivityDateField(label: "Finalización", value: $fechaFin, conHora: true)
                 if let saveError, !saveError.isEmpty {
-                    Text(saveError)
+                    Text(saveError).nxSeVe(saveError)
                         .font(.system(size: 13))
                         .foregroundStyle(NxColors.dangerText)
                 }

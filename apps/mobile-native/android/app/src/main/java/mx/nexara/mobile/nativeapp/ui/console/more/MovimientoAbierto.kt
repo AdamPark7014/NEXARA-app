@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.more
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -110,7 +111,7 @@ internal fun HojaDeMovimientoHecho(m: MovimientoStockDto, opera: Boolean, onHech
                     onQuitar = { quitada -> nuevas = nuevas.filter { it !== quitada } },
                 )
             }
-            error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+            error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
         }
     }
     if (camara) {

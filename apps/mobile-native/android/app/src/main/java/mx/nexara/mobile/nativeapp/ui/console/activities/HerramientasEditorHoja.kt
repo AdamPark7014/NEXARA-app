@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -117,7 +118,7 @@ internal fun HojaHerramientas(
         onAccion = { guardar() },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+            error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
             NxFormTextField(
                 value = texto,
                 onValueChange = {

@@ -420,7 +420,7 @@ struct CampoDelineado: View {
             .opacity(habilitado ? 1 : 0.6)
 
             if let error {
-                Text(error)
+                Text(error).nxSeVe(error)
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.dangerText)
                     .padding(.horizontal, 16)

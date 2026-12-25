@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.ui.semantics.Role
 import mx.nexara.mobile.nativeapp.data.deshacer.Deshacer
 import androidx.compose.runtime.ReadOnlyComposable
@@ -1414,7 +1415,7 @@ internal fun ActivityFormPanel(
         }
 
         Spacer(Modifier.height(12.dp))
-        error?.let { Text(it, color = NxColors.DangerText, fontSize = 13.sp) }
+        error?.let { Text(it, modifier = Modifier.nxSeVe(it), color = NxColors.DangerText, fontSize = 13.sp) }
         success?.let { Text(it, color = NxColors.SuccessText, fontSize = 13.sp) }
         Spacer(Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {

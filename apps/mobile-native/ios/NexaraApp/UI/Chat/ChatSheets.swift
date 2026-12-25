@@ -65,7 +65,7 @@ struct ChatDialog<Content: View>: View {
             VStack(alignment: .leading, spacing: 16) {
                 content
                 if let error, !error.isEmpty {
-                    Text(error)
+                    Text(error).nxSeVe(error)
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)
@@ -536,7 +536,7 @@ struct ChatSearchHitsBody: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let error = store.searchError, !error.isEmpty {
-                Text(error)
+                Text(error).nxSeVe(error)
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.dangerText)
             }

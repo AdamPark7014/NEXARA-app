@@ -713,7 +713,6 @@ struct NuevaCotizacionView: View {
                     SeccionTextos(borrador: m.borrador) { hoja = .textos }.disabled(m.guardando || m.creadaId != nil)
                     seccionCondiciones
                     seccionRevision
-                    if let error = m.error { NxErrorBlock(message: error) }
                     if m.creadaId != nil, let errorRevision = m.errorRevision { revisionFallida(errorRevision) }
                 }
                 .padding(.horizontal, NxSpacing.screenH)
@@ -1214,6 +1213,12 @@ struct NuevaCotizacionView: View {
             if let faltante, !reintento {
                 Text(faltante).font(NxType.bodyMedium).foregroundStyle(NxColors.muted)
                     .frame(maxWidth: .infinity)
+            }
+            // Junto al botón: al final del formulario no se veía y parecía que no pasaba nada.
+            if let error = m.error {
+                Text(error).font(NxType.bodyMedium).foregroundStyle(NxColors.dangerText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             NxPrimaryButton(
                 reintento ? "Reintentar la revisión" : R.textoBoton(m.borrador, editando: m.editando),

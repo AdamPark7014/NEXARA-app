@@ -118,7 +118,7 @@ struct CorreccionAsistenciaSheet: View {
                 if pideConfirmarSalida { filaQuitarSalida }
                 campoMotivo
                 if let error {
-                    Text(error)
+                    Text(error).nxSeVe(error)
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)

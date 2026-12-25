@@ -52,7 +52,7 @@ struct PedirInformacionBoton: View {
                 .accessibilityHint("Abre el chat con \(fila.solicita) con el folio escrito")
                 .accessibilityIdentifier("aprobacion-pedir-informacion")
                 if let error {
-                    Text(error)
+                    Text(error).nxSeVe(error)
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)

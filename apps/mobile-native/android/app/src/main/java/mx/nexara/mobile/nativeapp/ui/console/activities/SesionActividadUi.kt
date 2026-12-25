@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.background
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxTinta
 import androidx.compose.foundation.border
@@ -107,7 +108,7 @@ fun SesionPropiaPanel(
             SesionActividadRules.textoPausa(sesion, miId = miId, propia = true)?.let {
                 Text(it, fontSize = 13.sp, color = NxColors.Muted)
             }
-            error?.let { Text(it, fontSize = 13.sp, color = nxTinta(CoreActivityRules.ROJO)) }
+            error?.let { Text(it, modifier = Modifier.nxSeVe(it), fontSize = 13.sp, color = nxTinta(CoreActivityRules.ROJO)) }
             NxPrimaryButton(
                 text = if (guardando) "Reanudando…" else "Reanudar actividad",
                 onClick = {
@@ -135,7 +136,7 @@ fun SesionPropiaPanel(
                 fontWeight = FontWeight.Bold,
                 color = NxColors.Slate,
             )
-            error?.let { Text(it, fontSize = 13.sp, color = nxTinta(CoreActivityRules.ROJO)) }
+            error?.let { Text(it, modifier = Modifier.nxSeVe(it), fontSize = 13.sp, color = nxTinta(CoreActivityRules.ROJO)) }
             NxSecondaryButton(
                 text = if (guardando) "Pausando…" else "Pausar",
                 onClick = { error = null; pidiendoMotivo = true },
@@ -189,7 +190,7 @@ fun PausarPropiaDialog(
                     minLines = 2,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                error?.let { Text(it, fontSize = 13.sp, color = nxTinta(CoreActivityRules.ROJO)) }
+                error?.let { Text(it, modifier = Modifier.nxSeVe(it), fontSize = 13.sp, color = nxTinta(CoreActivityRules.ROJO)) }
             }
         },
         confirmButton = {
@@ -313,7 +314,7 @@ fun PausarDeEquipoPanel(
                         minLines = 3,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    error?.let { Text(it, fontSize = 13.sp, color = nxTinta(CoreActivityRules.ROJO)) }
+                    error?.let { Text(it, modifier = Modifier.nxSeVe(it), fontSize = 13.sp, color = nxTinta(CoreActivityRules.ROJO)) }
                 }
             },
             confirmButton = {

@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -113,7 +114,7 @@ fun AtajoEscrito(
             enabled = !pensando && !estado.hayCreacionEnCurso,
             modifier = Modifier.fillMaxWidth(),
         )
-        error?.let { Text(it, fontSize = 13.sp, color = c.dangerText) }
+        error?.let { Text(it, modifier = Modifier.nxSeVe(it), fontSize = 13.sp, color = c.dangerText) }
         if (!pensando && propuestas.isEmpty()) {
             estado.mensajeFalla?.let {
                 Text(it, fontSize = 13.sp, color = c.dangerText, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })

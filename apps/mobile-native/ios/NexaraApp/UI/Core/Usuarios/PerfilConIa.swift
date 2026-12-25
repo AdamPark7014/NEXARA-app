@@ -134,7 +134,7 @@ struct PerfilConIa: View {
                 }
                 if ia.paso == .grabando { grabando } else { entrada }
                 if let error = ia.error {
-                    Text(error).font(NxType.bodyMedium).foregroundStyle(NxColors.dangerText).fixedSize(horizontal: false, vertical: true)
+                    Text(error).nxSeVe(error).font(NxType.bodyMedium).foregroundStyle(NxColors.dangerText).fixedSize(horizontal: false, vertical: true)
                 }
                 if let hecho = ia.hecho, !ia.ocupada { respuesta(hecho) }
             }

@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.pagos
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import android.app.Application
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -547,7 +548,7 @@ private fun Pagado(ui: PersonaPeriodoUi, d: PersonaPeriodoDto, periodo: Periodo,
 }
 
 @Composable
-private fun TextoError(texto: String) = Text(texto, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText)
+private fun TextoError(texto: String) = Text(texto, modifier = Modifier.nxSeVe(texto), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText)
 
 /** Conceptos, descuentos por decidir, ajuste, asistencia y cómo se paga, en el orden de iPhone. */
 @Composable

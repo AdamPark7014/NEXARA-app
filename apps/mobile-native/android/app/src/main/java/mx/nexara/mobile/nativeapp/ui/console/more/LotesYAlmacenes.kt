@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.more
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -187,7 +188,7 @@ private fun HojaLote(repo: AlmacenExtrasRepository, antes: LoteDto, onCerrar: ()
         accionCargando = guardando,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+            error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
             NxGrupo {
                 NxFila(principal = producto?.second ?: "Elegir el producto", onClick = { eligiendo = true }, separador = false)
             }
@@ -295,7 +296,7 @@ private fun HojaAlmacen(repo: AlmacenExtrasRepository, antes: AlmacenDto, onCerr
         accionCargando = guardando,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+            error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
             NxFormTextField(value = a.name.orEmpty(), onValueChange = { poner(a.copy(name = it.take(200))) }, label = "Nombre", readOnly = guardando)
             NxFormTextField(value = a.code.orEmpty(), onValueChange = { poner(a.copy(code = it.take(20).uppercase())) }, label = "Código (opcional)", readOnly = guardando)
             NxFormTextField(value = a.city.orEmpty(), onValueChange = { poner(a.copy(city = it.take(120))) }, label = "Ciudad (opcional)", readOnly = guardando)

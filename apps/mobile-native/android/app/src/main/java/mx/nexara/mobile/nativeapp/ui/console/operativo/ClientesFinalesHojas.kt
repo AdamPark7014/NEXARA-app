@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.operativo
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -37,7 +38,7 @@ private fun Nota(texto: String) = Text(texto, style = MaterialTheme.typography.b
 
 @Composable
 private fun TextoError(texto: String?) {
-    texto?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+    texto?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
 }
 
 /** Un renglón de la ficha, ya en palabras. */

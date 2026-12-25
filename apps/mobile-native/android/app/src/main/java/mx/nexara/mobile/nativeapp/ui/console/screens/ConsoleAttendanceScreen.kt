@@ -193,6 +193,9 @@ data class AttendanceUiState(
     val fecha: String = hoyIso(),
     val current: AttendanceCurrentDto? = null,
     val misChecadas: List<AttendanceEventDto> = emptyList(),
+    /** El día que sí se leyó en [misChecadas]; sin eso no se dice «aún no registras tu entrada». */
+    val miDiaLeido: String? = null,
+    val errorMio: String? = null,
     val personas: List<AttendancePersona> = emptyList(),
     val gpsActivo: Boolean = false,
     val equipoGps: List<GpsLocationDto> = emptyList(),
@@ -362,10 +365,14 @@ class ConsoleAttendanceViewModel(app: Application) : AndroidViewModel(app) {
         }
         viewModelScope.launch {
             var fallo: String? = null
-            val current = runCatching { withContext(Dispatchers.IO) { repo.attendanceCurrent() } }.getOrNull()
-            val historial = runCatching {
-                withContext(Dispatchers.IO) { repo.attendanceHistory(fecha) }
-            }.getOrDefault(emptyList())
+            // Un fallo deja lo que ya se sabía de ese día: con mala señal, a quien está en jornada no se le ofrece «Registrar entrada».
+            val antes = _state.value.takeIf { it.miDiaLeido == fecha }
+            val leidaJornada = runCatching { withContext(Dispatchers.IO) { repo.attendanceCurrent() } }
+            val leidasChecadas = runCatching { withContext(Dispatchers.IO) { repo.attendanceHistory(fecha) } }
+            val falloMio = leidaJornada.exceptionOrNull() ?: leidasChecadas.exceptionOrNull()
+            if (falloMio is CancellationException) throw falloMio
+            val current = if (leidaJornada.isSuccess) leidaJornada.getOrNull() else antes?.current
+            val historial = leidasChecadas.getOrNull() ?: antes?.misChecadas.orEmpty()
             // Sin entrada ese día puede haber una falta justificada: solo entonces se pregunta.
             val miJustificacion = if (
                 viewMode.canRegisterSelf && historial.none { it.type.equals("entrada", true) }
@@ -430,6 +437,8 @@ class ConsoleAttendanceViewModel(app: Application) : AndroidViewModel(app) {
                     isRefreshing = false,
                     current = current,
                     misChecadas = historial,
+                    miDiaLeido = if (falloMio == null) fecha else it.miDiaLeido,
+                    errorMio = falloMio?.toUserMessage("No se pudo leer tu jornada"),
                     personas = personas,
                     error = fallo,
                     gpsActivo = JornadaGps.isRunning(),
@@ -1137,7 +1146,10 @@ private fun EquipoTab(
                     onHecho = { vm.refresh() },
                 )
             }
-            if (esHoy && state.miJustificacion == null && !abiertaDeOtroDia) {
+            if (state.errorMio != null && state.miDiaLeido != state.fecha) {
+                // Sin haber leído el día no se enseñan renglones en blanco como si no hubiera nada.
+                item(key = "corregir-jornada") { corregir(false) }
+            } else if (esHoy && state.miJustificacion == null && !abiertaDeOtroDia) {
                 item(key = "hoy") {
                     AsistenciaListaHoy(
                         filas = AsistenciaEquipoListas.filasHoy(
@@ -1475,6 +1487,7 @@ private fun MiJornadaCard(
     val haySalida = state.misChecadas.any { it.type.equals("salida", true) }
     // El API contesta 400 a la segunda entrada del día: aquí se apaga antes.
     val puedeEntrada = esHoy && !hayEntrada && !abierta
+    val sinLeer = state.errorMio != null && state.miDiaLeido != state.fecha && !abierta && !hayEntrada
     val puedeSalida = esHoy && abierta
     val inicioIso = state.current?.lastEntryAt
         ?: state.misChecadas.filter { it.type.equals("entrada", true) }.maxByOrNull { it.timestamp }?.timestamp
@@ -1513,11 +1526,15 @@ private fun MiJornadaCard(
                     titulo = "${fmtHora(inicioIso)} a ${fmtHora(salidaIso)} · ${NxFormatoCampo.duracionMs(transcurridoMs(inicioIso, salidaIso, ahoraMs))}",
                     pie = null,
                 )
+                sinLeer -> CabezaDeJornada(estado = null, titulo = "No se pudo leer tu jornada", pie = "Si ya registraste tu entrada, no la repitas.")
                 puedeEntrada && miFalta == null -> CabezaDeJornada(estado = null, titulo = "Aún no registras tu entrada", pie = "Se guardan tu foto y el lugar")
                 else -> CabezaDeJornada(estado = null, titulo = titulo, pie = detalle)
             }
 
             miFalta?.let { FaltaJustificadaNota(it) }
+            if (state.errorMio != null) {
+                NxRefreshErrorBanner(message = state.errorMio, onRetry = { vm.refresh(initial = false) })
+            }
 
             // El único botón primario de la pantalla: lo que la persona vino a hacer.
             val siguiente = when {

@@ -242,9 +242,8 @@ fun NuevaReunionScreen(
                         }
                     }
                 }
-                s.error?.let { item(key = "error") { NxErrorBlock(it) } }
             }
-            Dock(boton = if (s.editando) "Guardar" else "Convocar", guardando = s.guardando, onCrear = { haptics.tick(); vm.guardar() })
+            Dock(boton = if (s.editando) "Guardar" else "Convocar", guardando = s.guardando, error = s.error, onCrear = { haptics.tick(); vm.guardar() })
         }
     }
 
@@ -294,12 +293,14 @@ fun NuevaReunionScreen(
 private enum class HojaNueva { NINGUNA, PERSONAS, DESTINO }
 
 @Composable
-private fun Dock(boton: String, guardando: Boolean, onCrear: () -> Unit) {
+private fun Dock(boton: String, guardando: Boolean, error: String?, onCrear: () -> Unit) {
     HorizontalDivider(color = NxTheme.colors.border, thickness = 0.5.dp)
     Column(
         Modifier.fillMaxWidth().background(NxTheme.colors.card).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        // Junto al botón: al final de la lista no se veía y parecía que no pasaba nada.
+        error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
         NxPrimaryButton(text = boton, onClick = onCrear, loading = guardando, enabled = !guardando, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp))
     }
 }

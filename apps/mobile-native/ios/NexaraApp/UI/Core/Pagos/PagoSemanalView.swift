@@ -545,7 +545,7 @@ struct DetallePagoView: View {
                         .accessibilityIdentifier("pago-emitir-recibo")
                 }
                 if let errorDeRecibo {
-                    Text(errorDeRecibo)
+                    Text(errorDeRecibo).nxSeVe(errorDeRecibo)
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)
@@ -641,7 +641,7 @@ struct DetallePagoView: View {
             onTomarFoto: { camara = true }
         )
         if let error {
-            Text(error)
+            Text(error).nxSeVe(error)
                 .font(NxType.bodySmall)
                 .foregroundStyle(NxColors.dangerText)
                 .fixedSize(horizontal: false, vertical: true)

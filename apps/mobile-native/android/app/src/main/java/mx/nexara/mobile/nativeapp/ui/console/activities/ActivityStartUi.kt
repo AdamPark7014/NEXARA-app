@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.background
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxTinta
 import androidx.compose.foundation.border
@@ -58,7 +59,7 @@ fun IniciarActividadBanner(
             fontSize = 13.sp,
             color = NxColors.Muted,
         )
-        error?.let { Text(it, fontSize = 13.sp, color = nxTinta(CoreActivityRules.ROJO)) }
+        error?.let { Text(it, modifier = Modifier.nxSeVe(it), fontSize = 13.sp, color = nxTinta(CoreActivityRules.ROJO)) }
         NxPrimaryButton(
             text = if (guardando) "Iniciando…" else ActivitySemaforo.ACCION_INICIAR,
             onClick = onIniciar,

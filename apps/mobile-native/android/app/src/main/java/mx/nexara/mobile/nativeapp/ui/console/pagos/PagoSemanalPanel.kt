@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.pagos
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxDineroText
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxModalSheet
 import android.app.Application
@@ -633,7 +634,7 @@ private fun FormularioPago(d: PagoDetalleDto, ui: DetallePagoUi, vm: PagoSemanal
         }
     }
     CampoDeComprobante(comprobante = comprobante, enabled = !ui.enviando, onCambio = { comprobante = it })
-    ui.errorPago?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
+    ui.errorPago?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
     BotonDeHoja(
         texto = Dinero.parsearCentavos(importe)?.takeIf { it > 0 }?.let { "Registrar ${Dinero.pesos(it)}" } ?: "Registrar pago",
         enviando = ui.enviando,

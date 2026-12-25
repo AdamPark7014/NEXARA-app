@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.pagos
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -103,7 +104,7 @@ internal fun PrenominaHoja(desdeInicial: String, hastaInicial: String, onCreados
     ) {
         DatePickerField(label = "Desde", value = desde, onValueChange = { if (!enviando) desde = it })
         DatePickerField(label = "Hasta", value = hasta, onValueChange = { if (!enviando) hasta = it })
-        error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+        error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
         val leidas = filas
         val falla = errorCarga
         when {

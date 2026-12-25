@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.pagos
 
+import androidx.compose.ui.Modifier
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -70,7 +72,7 @@ internal fun HojaCorregirPago(
             onCambio = { comprobante = it },
             titulo = "Agregar comprobante (opcional)",
         )
-        error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+        error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
         if (error == null) falta?.let { Nota(it) }
         NxTextButton("Anular pago", onClick = { anulando = true }, enabled = !enviando, contentColor = NxColors.DangerText)
     }

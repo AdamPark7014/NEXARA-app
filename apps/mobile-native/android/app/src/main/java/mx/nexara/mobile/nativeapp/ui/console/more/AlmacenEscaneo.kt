@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.more
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -418,7 +419,7 @@ internal fun MovimientoPorCodigo(
         label = { Text(EscaneoRules.etiquetaNota(movimiento, conActividad = actividad != null)) },
         modifier = Modifier.fillMaxWidth(),
     )
-    error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+    error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
     MoreBoton(
         onClick = {
             val cantidad = CodigoBarrasRules.parseCantidad(cantidadTexto)
@@ -594,7 +595,7 @@ private fun PresentacionesDelMovimiento(
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         modifier = Modifier.fillMaxWidth(),
     )
-    error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+    error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         MoreBotonContorno(
             onClick = {
@@ -748,7 +749,7 @@ internal fun AltaPorCodigo(
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
-        error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+        error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MoreBoton(
                 onClick = {

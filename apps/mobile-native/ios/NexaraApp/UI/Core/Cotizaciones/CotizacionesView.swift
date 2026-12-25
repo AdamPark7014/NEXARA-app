@@ -275,7 +275,7 @@ struct CotizacionesView: View {
                     )
                 }
                 if let errorEnvio {
-                    Text(errorEnvio)
+                    Text(errorEnvio).nxSeVe(errorEnvio)
                         .font(NxV2Type.nota)
                         .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)

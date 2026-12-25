@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.reuniones
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -69,7 +70,7 @@ internal fun HojaInvitarCliente(
         accionCargando = enviando,
     ) {
         NxSearchField(value = buscar, onValueChange = { buscar = it }, placeholder = "Buscar cliente")
-        error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
+        error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
         if (lista.isEmpty()) {
             Text("Ningún cliente tuyo con ese nombre.", style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted, modifier = Modifier.padding(vertical = 16.dp))
         }
@@ -160,7 +161,7 @@ internal fun HojaResumenCliente(
                 }
             }
         }
-        error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
+        error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
         NxFormTextField(
             value = texto,
             onValueChange = { texto = it.take(ResumenClienteRules.MAXIMO) },

@@ -204,11 +204,11 @@ fun AprobacionesScreen(
                     MoreAvisoDesactualizado(aviso, onCerrar = vm::descartarAvisoRefresco)
                 }
             }
-            (state.errorDecision ?: state.avisoDecision)?.let { texto ->
+            state.avisoDecision?.let { texto ->
                 item(key = "aviso-decision") {
                     CintaDeDecision(
                         texto = texto,
-                        fallo = state.errorDecision != null,
+                        fallo = false,
                         onCerrar = vm::descartarAvisoDecision,
                     )
                 }
@@ -416,6 +416,16 @@ fun AprobacionesScreen(
             error = state.errorLote,
             onConfirmar = { motivo -> vm.reprogramarNoCumplidas(motivo) { reprogramandoNoCumplidas = false } },
             onCerrar = { reprogramandoNoCumplidas = false },
+        )
+    }
+
+    // Lo que el servidor contestó a una decisión que no pasó. En una alerta y no arriba de la lista: la persona está leyendo más abajo.
+    state.errorDecision?.takeIf { rechazandoDecision == null }?.let { texto ->
+        AlertDialog(
+            onDismissRequest = vm::descartarAvisoDecision,
+            title = { Text("La decisión no se registró") },
+            text = { Text(texto) },
+            confirmButton = { TextButton(onClick = vm::descartarAvisoDecision) { Text("Entendido") } },
         )
     }
 

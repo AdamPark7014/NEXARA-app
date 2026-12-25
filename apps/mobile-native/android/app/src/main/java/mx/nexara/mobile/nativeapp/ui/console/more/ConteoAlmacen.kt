@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.more
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -328,7 +329,7 @@ private fun HojaConteo(id: Long, estado: ConteoAlmacenEstado, vm: ConteoAlmacenV
         accionCargando = estado.ocupado,
         onAccion = if (abierto) vm::guardar else null,
     ) {
-        estado.error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+        estado.error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
         if (estado.guardado) Text("Captura guardada", style = MaterialTheme.typography.bodyMedium, color = NxColors.BrandDark)
         when {
             estado.cargando -> NxSkeletonList(itemCount = 6, itemHeight = 72.dp)
@@ -404,7 +405,7 @@ private fun HojaProgramarConteo(
         accionCargando = estado.ocupado,
         onAccion = { almacen?.let { vm.programar(it, dia, notas, onCerrar) } },
     ) {
-        estado.error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+        estado.error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
         Text("Almacén", style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
         almacenes.forEach { a ->
             NxFilterChip(selected = almacen == a.id, onClick = { almacen = a.id }, label = { Text(a.name ?: a.code.orEmpty()) })

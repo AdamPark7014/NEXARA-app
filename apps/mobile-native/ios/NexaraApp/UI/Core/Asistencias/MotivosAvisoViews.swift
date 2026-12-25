@@ -183,7 +183,7 @@ struct MotivosEquipoCard: View {
                     Text(lista.count == 1 ? "1 espera tu decisión" : "\(lista.count) esperan tu decisión")
                         .font(NxType.bodySmall).foregroundStyle(NxColors.muted)
                     if let error, objetando == nil {
-                        Text(error).font(NxType.bodySmall).foregroundStyle(NxColors.dangerText)
+                        Text(error).nxSeVe(error).font(NxType.bodySmall).foregroundStyle(NxColors.dangerText)
                     }
                     ForEach(lista) { m in fila(m) }
                 }

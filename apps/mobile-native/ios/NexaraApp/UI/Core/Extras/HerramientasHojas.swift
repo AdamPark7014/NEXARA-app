@@ -105,7 +105,7 @@ struct HojaConMotivo: View {
                 )
 
                 if let error {
-                    Text(error)
+                    Text(error).nxSeVe(error)
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)
@@ -237,7 +237,7 @@ struct HojaRevisarSolicitud: View {
                 }
 
                 if let error {
-                    Text(error)
+                    Text(error).nxSeVe(error)
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)
@@ -354,7 +354,7 @@ struct HojaOtraFecha: View {
                 NxFechaCampo(label: "Se devuelve el", value: $texto, permitirLimpiar: false)
 
                 if let error = vm.estado.accionError {
-                    Text(error)
+                    Text(error).nxSeVe(error)
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)
@@ -582,7 +582,7 @@ struct PedirPrestamoView: View {
         selectorActividad
 
         if let error {
-            Text(error)
+            Text(error).nxSeVe(error)
                 .font(NxType.bodySmall)
                 .foregroundStyle(NxColors.dangerText)
                 .fixedSize(horizontal: false, vertical: true)
@@ -793,7 +793,7 @@ struct NuevaHerramientaView: View {
                 )
 
                 if let error {
-                    Text(error)
+                    Text(error).nxSeVe(error)
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)

@@ -484,11 +484,14 @@ fun NxLoadingBlock(message: String = "Cargando…") {
 @Composable
 fun NxErrorBlock(message: String, onRetry: (() -> Unit)? = null) {
     NxCard(
+        // Lo que no se pudo leer sale en su lugar; solo se trae a la vista lo que se mandó y no pasó.
+        modifier = Modifier.nxSeVe(message.takeIf { onRetry == null }),
         color = NxColors.DangerSoft,
         borderColor = NxColors.Danger.copy(alpha = 0.35f),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("No se pudo cargar", style = MaterialTheme.typography.titleSmall, color = NxColors.DangerText)
+            // Sin «Reintentar» es algo que se mandó, no que se leyó.
+            Text(if (onRetry != null) "No se pudo cargar" else "No se pudo completar", style = MaterialTheme.typography.titleSmall, color = NxColors.DangerText)
             Text(nxFriendlyError(message), style = MaterialTheme.typography.bodySmall, color = NxColors.Slate)
             if (onRetry != null) {
                 NxSecondaryButton(text = "Reintentar", onClick = onRetry, modifier = Modifier)

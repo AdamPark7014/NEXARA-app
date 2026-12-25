@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.cotizaciones
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -105,7 +106,7 @@ internal fun HojaPlantillas(
     }
     NxSheet(onDismiss = onCerrar, titulo = "Empezar desde una plantilla", abrirCompleta = true, etiquetaCancelar = "Cerrar") {
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            envio.error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+            envio.error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
             if (plantillas.isEmpty()) {
                 Text("Ya no quedan plantillas. Guarda una desde la ficha de una cotización.", style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted)
             } else {
@@ -199,7 +200,7 @@ internal fun HojaTextos(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 )
             }
-            envio.error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+            envio.error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
             aviso?.let { a ->
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
                     Text(a, style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate, modifier = Modifier.weight(1f))
@@ -314,7 +315,7 @@ private fun HojaGuardarPlantilla(onGuardar: suspend (String, Boolean) -> Unit, o
                 Switch(checked = conPartidas, onCheckedChange = { conPartidas = it }, enabled = !envio.ocupado)
             }
             Text("No se lleva al cliente, el folio ni las fechas. La ve toda la empresa.", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
-            envio.error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+            envio.error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
         }
     }
 }

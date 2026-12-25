@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.ausencias
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -403,7 +404,7 @@ private fun Nota(texto: String) = Text(texto, style = MaterialTheme.typography.b
 
 @Composable
 private fun TextoError(texto: String?) {
-    texto?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+    texto?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
 }
 
 @Composable

@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.horarios
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -106,7 +107,7 @@ internal fun HojaHorarioDeSiempre(persona: PersonaHorarioDto, onGuardado: () -> 
                 if (falloDeCarga != null) NxErrorState(message = falloDeCarga, onRetry = { recarga++ }) else NxSkeletonList(itemCount = 3, itemHeight = 56.dp)
                 return@Column
             }
-            error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+            error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
             Text(
                 "Lo que dejes vacío queda como el de todos: 10:00 a 18:00, de lunes a viernes, 8 horas y 15 minutos de tolerancia.",
                 style = MaterialTheme.typography.bodyMedium,

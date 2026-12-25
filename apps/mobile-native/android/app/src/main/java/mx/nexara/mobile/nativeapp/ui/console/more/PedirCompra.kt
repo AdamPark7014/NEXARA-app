@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.more
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -206,7 +207,7 @@ internal fun HojaPedirCompra(
         onAccion = { vm.pedir(f, onCerrar) },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            estado.error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+            estado.error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
             NxFormTextField(value = f.para, onValueChange = { poner(f.copy(para = it.take(200))) }, label = "¿Para qué es?")
             f.renglones.forEach { r ->
                 Row(
@@ -277,7 +278,7 @@ private fun HojaMisPedidos(estado: PedirCompraEstado, vm: PedirCompraViewModel, 
 
     NxSheet(onDismiss = onCerrar, titulo = "Mis pedidos", abrirCompleta = true) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            estado.error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+            estado.error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
             estado.pedidos.forEach { p -> FichaDePedido(p, estado.enviando) { porCancelar = p } }
         }
     }

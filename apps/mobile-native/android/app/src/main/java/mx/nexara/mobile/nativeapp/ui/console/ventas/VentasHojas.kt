@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.ventas
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -48,7 +49,7 @@ private fun Rotulo(texto: String) = Text(texto, style = MaterialTheme.typography
 
 @Composable
 private fun ErrorDeVentas(texto: String?) {
-    texto?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+    texto?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

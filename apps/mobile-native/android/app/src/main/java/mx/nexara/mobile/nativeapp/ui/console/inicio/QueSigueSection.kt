@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.inicio
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -123,7 +124,7 @@ internal fun QueSigueSection(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text("¿Qué sigue?", style = MaterialTheme.typography.titleMedium, color = c.fg)
-            error?.let { Text(it, fontSize = 13.sp, color = c.danger) }
+            error?.let { Text(it, modifier = Modifier.nxSeVe(it), fontSize = 13.sp, color = c.danger) }
             d.sugerencias.forEach { s ->
                 SugerenciaFila(
                     s = s,
@@ -144,7 +145,7 @@ internal fun QueSigueSection(
                 Text("Mis pendientes", style = MaterialTheme.typography.titleMedium, color = c.fg, modifier = Modifier.weight(1f))
                 if (!anotando) TextButton(onClick = { anotando = true }) { Text("+ Anotar") }
             }
-            if (hayAgenda) error?.let { Text(it, fontSize = 13.sp, color = c.danger) }
+            if (hayAgenda) error?.let { Text(it, modifier = Modifier.nxSeVe(it), fontSize = 13.sp, color = c.danger) }
             if (anotando) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = texto,

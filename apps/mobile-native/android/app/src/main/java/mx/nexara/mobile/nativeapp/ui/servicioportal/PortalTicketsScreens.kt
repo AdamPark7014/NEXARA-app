@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.servicioportal
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -193,7 +194,7 @@ internal fun PortalNuevoScreen(state: ServicioPortalUiState, vm: PortalAcciones,
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
-        state.errorAccion?.let { Text(it, color = NxColors.DangerText, style = MaterialTheme.typography.bodyMedium) }
+        state.errorAccion?.let { Text(it, modifier = Modifier.nxSeVe(it), color = NxColors.DangerText, style = MaterialTheme.typography.bodyMedium) }
         NxPrimaryButton(
             text = "Levantar ticket",
             loading = state.ocupado,
@@ -226,7 +227,7 @@ internal fun PortalTicketScreen(id: Long, state: ServicioPortalUiState, vm: Port
         NxStatusChip(ServicioPortalRules.estado(t.estado), ServicioPortalRules.tono(t.estado))
         t.descripcion?.ifBlank { null }?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = NxColors.Slate) }
         t.atiende?.nombre?.ifBlank { null }?.let { Text("Lo atiende $it.", style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted) }
-        state.errorAccion?.let { Text(it, color = NxColors.DangerText, style = MaterialTheme.typography.bodyMedium) }
+        state.errorAccion?.let { Text(it, modifier = Modifier.nxSeVe(it), color = NxColors.DangerText, style = MaterialTheme.typography.bodyMedium) }
 
         if (t.estado == "RESUELTO") VistoBueno(t, state, vm)
         else t.resolucion?.ifBlank { null }?.let { r ->

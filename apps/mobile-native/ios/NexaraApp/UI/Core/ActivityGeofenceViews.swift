@@ -264,7 +264,7 @@ struct ActivityGeofenceCard: View {
                 tarjeta(state)
             }
         } else if let error {
-            Text(error)
+            Text(error).nxSeVe(error)
                 .font(.system(size: 12))
                 .foregroundStyle(NxColors.muted)
                 .geoLinea(12)
@@ -474,7 +474,7 @@ struct ActivityGeofenceJustifySheet: View {
                     showsCamera = true
                 }
                 if let error {
-                    Text(error)
+                    Text(error).nxSeVe(error)
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)

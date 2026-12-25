@@ -399,7 +399,7 @@ struct ServicioTicketView: View {
         }
 
         if let errorAccion {
-            Text(errorAccion).font(NxType.bodyMedium).foregroundStyle(NxColors.dangerText)
+            Text(errorAccion).nxSeVe(errorAccion).font(NxType.bodyMedium).foregroundStyle(NxColors.dangerText)
         }
 
         switch accion {

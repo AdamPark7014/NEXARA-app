@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.aprobaciones
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonDeFila
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Arrangement
@@ -307,6 +308,6 @@ internal fun HojaDeRechazoDecision(
         if (!enLinea) {
             Text(DecisionesRules.SIN_CONEXION, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText)
         }
-        error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
+        error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
     }
 }

@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.correcciones
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -377,5 +378,5 @@ internal fun CorregirFormularioContenido(
 
 @Composable
 private fun TextoDeError(texto: String) {
-    NxIconText(text = texto, icon = Icons.Outlined.ErrorOutline, fontSize = 13.sp, color = NxColors.DangerText, iconSize = 16.dp)
+    NxIconText(text = texto, icon = Icons.Outlined.ErrorOutline, fontSize = 13.sp, color = NxColors.DangerText, iconSize = 16.dp, modifier = Modifier.nxSeVe(texto))
 }

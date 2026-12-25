@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.vehiculos
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -540,7 +541,7 @@ internal fun DecisionFormulario(
             singleLine = false,
             minLines = 2,
         )
-        error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = c.dangerText) }
+        error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = c.dangerText) }
     }
 }
 

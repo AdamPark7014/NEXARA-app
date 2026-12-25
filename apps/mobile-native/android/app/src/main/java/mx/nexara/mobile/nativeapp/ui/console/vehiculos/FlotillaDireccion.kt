@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.vehiculos
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import android.app.Application
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -526,7 +527,7 @@ private fun DialogoRechazarSolicitud(
                     singleLine = false,
                     minLines = 2,
                 )
-                error?.let { Text(it, fontSize = 13.sp, color = NxColors.DangerText) }
+                error?.let { Text(it, modifier = Modifier.nxSeVe(it), fontSize = 13.sp, color = NxColors.DangerText) }
             }
         },
         confirmButton = {

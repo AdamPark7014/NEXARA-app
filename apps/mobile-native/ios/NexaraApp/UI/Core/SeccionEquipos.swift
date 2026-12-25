@@ -55,7 +55,7 @@ struct SeccionEquipos: View {
             if !buscando && resultados.isEmpty && error == nil {
                 Text("No está en el catálogo. Agrégalo abajo.").font(NxType.bodySmall).foregroundStyle(NxColors.muted)
             }
-            if let error { Text(error).foregroundStyle(NxColors.dangerText) }
+            if let error { Text(error).nxSeVe(error).foregroundStyle(NxColors.dangerText) }
             if agregando {
                 Picker("Familia", selection: $otroFamilia) {
                     ForEach(familias) { Text($0.nombre).tag($0.clave) }

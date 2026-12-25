@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.servicios
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -324,7 +325,7 @@ private fun Datos(
         if (chat != null) NxSecondaryButton(text = "Sala del cliente", enabled = !ocupado, onClick = { vm.sala(chat.abrirCanal) }, modifier = Modifier.fillMaxWidth())
         // Solo quien administra accesos archiva o borra (la API lo vuelve a revisar).
         if (!c.administraAccesos) return@Column
-        error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+        error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
         if (c.archivadoEn != null) {
             NxSecondaryButton(text = "Reactivar cliente", enabled = !ocupado, onClick = vm::reactivar, modifier = Modifier.fillMaxWidth())
             return@Column

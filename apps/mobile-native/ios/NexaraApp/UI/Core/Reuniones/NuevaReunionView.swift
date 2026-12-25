@@ -200,14 +200,22 @@ struct NuevaReunionView: View {
     }
 
     private var dock: some View {
-        NxPrimaryButton(modelo.editando ? "Guardar" : "Convocar", loading: modelo.guardando, enabled: !modelo.guardando) {
-            NxHaptics.tick()
-            Task {
-                guard await modelo.guardar(), modelo.avisoAlGuardar == nil, let id = modelo.guardadaId else { return }
-                onAbrir(id)
+        VStack(alignment: .leading, spacing: 8) {
+            // Junto al botón: al final del formulario no se veía y parecía que no pasaba nada.
+            if let error = modelo.error {
+                Text(error).font(NxType.bodyMedium).foregroundStyle(NxColors.dangerText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("reunion-error")
             }
+            NxPrimaryButton(modelo.editando ? "Guardar" : "Convocar", loading: modelo.guardando, enabled: !modelo.guardando) {
+                NxHaptics.tick()
+                Task {
+                    guard await modelo.guardar(), modelo.avisoAlGuardar == nil, let id = modelo.guardadaId else { return }
+                    onAbrir(id)
+                }
+            }
+            .accessibilityIdentifier("reunion-guardar")
         }
-        .accessibilityIdentifier("reunion-guardar")
         .padding(.horizontal, NxSpacing.screenH)
         .padding(.vertical, 12)
         .background(NxColors.card)
@@ -247,7 +255,6 @@ struct NuevaReunionView: View {
                 ) { modelo.b.avisar = $0 }
             }
         }
-        if let error = modelo.error { ErrorDeHoja(texto: error).accessibilityIdentifier("reunion-error") }
     }
 
     private var tipo: some View {

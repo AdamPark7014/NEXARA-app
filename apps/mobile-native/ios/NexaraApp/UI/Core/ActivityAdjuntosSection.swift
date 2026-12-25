@@ -48,7 +48,7 @@ struct ActivityAdjuntosSection: View {
             encabezado
             contenido
             if let errorAccion {
-                Text(errorAccion)
+                Text(errorAccion).nxSeVe(errorAccion)
                     .font(.system(size: 13))
                     .foregroundStyle(NxColors.dangerText)
                     .fixedSize(horizontal: false, vertical: true)

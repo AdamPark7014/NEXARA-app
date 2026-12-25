@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.festivos
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -324,7 +325,7 @@ private fun HojaFestivo(
                 readOnly = enviando,
                 imeAction = ImeAction.Default,
             )
-            if (!confirmando) error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+            if (!confirmando) error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
         }
     }
 
@@ -335,7 +336,7 @@ private fun HojaFestivo(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(CalendarioFestivosRules.textoQuitar(b), color = NxUi.Fg2)
-                    error?.let { Text(it, color = NxColors.DangerText, style = MaterialTheme.typography.bodySmall) }
+                    error?.let { Text(it, modifier = Modifier.nxSeVe(it), color = NxColors.DangerText, style = MaterialTheme.typography.bodySmall) }
                 }
             },
             confirmButton = {

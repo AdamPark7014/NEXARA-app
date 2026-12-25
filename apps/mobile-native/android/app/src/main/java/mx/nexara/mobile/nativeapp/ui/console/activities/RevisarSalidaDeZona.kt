@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -101,7 +102,7 @@ fun RevisarSalidaDeZona(activityId: Long, alerta: GeocercaAlertaDto, onHecho: (S
                 singleLine = false,
                 minLines = 3,
             )
-            error?.let { Text(it, fontSize = 13.sp, color = NxColors.DangerText) }
+            error?.let { Text(it, modifier = Modifier.nxSeVe(it), fontSize = 13.sp, color = NxColors.DangerText) }
         }
     }
 }

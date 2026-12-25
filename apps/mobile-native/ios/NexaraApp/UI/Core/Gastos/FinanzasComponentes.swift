@@ -64,7 +64,7 @@ struct FinanzasCampoContorno: View {
             .animation(.easeOut(duration: 0.15), value: flotante)
 
             if let error {
-                Text(error)
+                Text(error).nxSeVe(error)
                     .font(.system(size: 12))
                     .foregroundStyle(NxColors.dangerText)
                     .padding(.horizontal, 16)

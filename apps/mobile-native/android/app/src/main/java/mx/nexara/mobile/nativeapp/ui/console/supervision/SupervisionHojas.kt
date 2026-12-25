@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.supervision
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -46,7 +47,7 @@ private fun Nota(texto: String) = Text(texto, style = MaterialTheme.typography.b
 
 @Composable
 private fun TextoError(texto: String?) {
-    texto?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+    texto?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
 }
 
 /** Una actividad del plan: quién, qué, de qué es y a qué hora. Elegir es otro paso de la MISMA hoja. */

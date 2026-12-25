@@ -183,7 +183,7 @@ private struct ActividadesProtagonistaContenido: View {
             evidencia
             botones
             if let error = iniciarError ?? pausaError {
-                Text(error)
+                Text(error).nxSeVe(error)
                     .font(NxV2Type.secundario)
                     .foregroundStyle(NxColors.dangerText)
                     .fixedSize(horizontal: false, vertical: true)

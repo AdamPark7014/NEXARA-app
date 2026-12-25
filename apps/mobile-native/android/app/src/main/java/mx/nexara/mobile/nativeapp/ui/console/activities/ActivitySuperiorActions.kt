@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -251,7 +252,7 @@ private fun CancelarActividadDialog(
                     placeholder = "Ej. El cliente pospuso el servicio hasta nuevo aviso.",
                     enabled = !saving,
                 )
-                error?.let { Text(it, fontSize = 13.sp, color = NxColors.DangerText) }
+                error?.let { Text(it, modifier = Modifier.nxSeVe(it), fontSize = 13.sp, color = NxColors.DangerText) }
             }
         },
         confirmButton = {
@@ -368,7 +369,7 @@ private fun PasarActividadDialog(
                     placeholder = "Ej. Se enfermó y no puede terminar hoy.",
                     enabled = !saving,
                 )
-                error?.let { Text(it, fontSize = 13.sp, color = NxColors.DangerText) }
+                error?.let { Text(it, modifier = Modifier.nxSeVe(it), fontSize = 13.sp, color = NxColors.DangerText) }
             }
         },
         confirmButton = {
@@ -460,7 +461,7 @@ private fun NoCumplidaDialog(
                     enabled = !saving,
                     label = "Observaciones *",
                 )
-                error?.let { Text(it, fontSize = 13.sp, color = NxColors.DangerText) }
+                error?.let { Text(it, modifier = Modifier.nxSeVe(it), fontSize = 13.sp, color = NxColors.DangerText) }
             }
         },
         confirmButton = {
@@ -540,7 +541,7 @@ private fun ReprogramarDialog(
                     placeholder = "Ej. El cliente confirmó acceso para el lunes temprano.",
                     enabled = !saving,
                 )
-                error?.let { Text(it, fontSize = 13.sp, color = NxColors.DangerText) }
+                error?.let { Text(it, modifier = Modifier.nxSeVe(it), fontSize = 13.sp, color = NxColors.DangerText) }
             }
         },
         confirmButton = {

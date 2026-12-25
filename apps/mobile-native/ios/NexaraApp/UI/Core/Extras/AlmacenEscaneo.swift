@@ -39,6 +39,7 @@ private struct TextoDeError: View {
             .font(NxType.bodyMedium)
             .foregroundStyle(NxColors.dangerText)
             .fixedSize(horizontal: false, vertical: true)
+            .nxSeVe(texto)
     }
 }
 

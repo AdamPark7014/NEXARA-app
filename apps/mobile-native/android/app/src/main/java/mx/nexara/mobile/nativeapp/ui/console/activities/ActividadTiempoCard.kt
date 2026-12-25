@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -235,7 +236,7 @@ private fun TiempoDichoFila(
                 BotonDeTiempo("Fue otro tiempo", principal = false, activo = !guardando) { otro = true }
             }
         }
-        error?.let { Text(it, fontSize = 12.sp, color = NxTheme.colors.dangerText) }
+        error?.let { Text(it, modifier = Modifier.nxSeVe(it), fontSize = 12.sp, color = NxTheme.colors.dangerText) }
     }
 }
 

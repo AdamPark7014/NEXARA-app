@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.common
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.layout.imePadding
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxVentanaCompleta
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -252,7 +253,7 @@ fun BarcodeScannerDialog(
                         }
                     }
                 }
-                error?.let { Text(it, color = NxTokens.Dark.DangerText, fontSize = 13.sp) }
+                error?.let { Text(it, modifier = Modifier.nxSeVe(it), color = NxTokens.Dark.DangerText, fontSize = 13.sp) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val tieneLinterna = camara?.cameraInfo?.hasFlashUnit() == true
                     if (tieneLinterna) {

@@ -416,7 +416,6 @@ internal fun NuevaCotizacionContenido(
                     SeccionCondiciones(s = s, onEditar = onCondicion, onIva = onIva, onModo = onModoMargen, onRestablecer = onRestablecerCondiciones)
                 }
                 item(key = "revision") { SeccionRevision(s.revisores, b.revisorId, onElegir = onElegirRevisor) }
-                s.error?.let { item(key = "error") { NxErrorBlock(it) } }
                 if (s.creadaId != null && s.errorRevision != null) {
                     item(key = "revision-fallida") {
                         NxGrupo {
@@ -440,6 +439,7 @@ internal fun NuevaCotizacionContenido(
             DockGuardar(
                 b = b,
                 guardando = s.guardando,
+                error = s.error,
                 reintentoRevision = s.creadaId != null,
                 total = NuevaCotizacionRules.filasDeTotales(s.totales, s.valores)?.firstOrNull { it.destacada }?.centavos,
                 calculando = s.calculando,
@@ -687,6 +687,7 @@ private fun SeccionRevision(revisores: List<RevisorDto>?, elegido: Long?, onEleg
 private fun DockGuardar(
     b: Borrador,
     guardando: Boolean,
+    error: String?,
     reintentoRevision: Boolean,
     total: Long? = null,
     calculando: Boolean = false,
@@ -721,6 +722,8 @@ private fun DockGuardar(
         if (faltante != null && !reintentoRevision) {
             Text(faltante, style = MaterialTheme.typography.bodyMedium, color = c.muted, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
         }
+        // Junto al botón: al final de la lista no se veía y parecía que no pasaba nada.
+        error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = c.dangerText) }
         NxPrimaryButton(
             text = if (reintentoRevision) "Reintentar la revisión" else NuevaCotizacionRules.textoBoton(b, editando),
             onClick = onGuardar,

@@ -15,6 +15,7 @@ struct ErrorDeHoja: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(12)
                 .background(NxColors.dangerSoft, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
+                .nxSeVe(texto)
         }
     }
 }

@@ -172,7 +172,7 @@ struct ActivityCancelSheet: View {
                 )
                 CoreMotivoCounter(count: limpio.count, minimo: minimo)
                 if let error {
-                    Text(error)
+                    Text(error).nxSeVe(error)
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)
@@ -283,7 +283,7 @@ struct ActivityNoCumplidaSheet: View {
                     CoreMotivoCounter(count: limpio.count, minimo: minimo)
                 }
                 if let error {
-                    Text(error)
+                    Text(error).nxSeVe(error)
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)
@@ -379,7 +379,7 @@ struct ActivityReprogramarSheet: View {
                     CoreMotivoCounter(count: limpio.count, minimo: minimo)
                 }
                 if let error {
-                    Text(error)
+                    Text(error).nxSeVe(error)
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)
@@ -486,7 +486,7 @@ struct ActivityReassignSheet: View {
                     CoreMotivoCounter(count: limpio.count, minimo: minimo)
                 }
                 if let error {
-                    Text(error)
+                    Text(error).nxSeVe(error)
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)
@@ -507,7 +507,7 @@ struct ActivityReassignSheet: View {
         if equipo == nil {
             NxSkeletonList(itemCount: 2, itemHeight: 52)
         } else if let equipoError {
-            Text(equipoError)
+            Text(equipoError).nxSeVe(equipoError)
                 .font(NxType.bodySmall)
                 .foregroundStyle(NxColors.dangerText)
                 .fixedSize(horizontal: false, vertical: true)

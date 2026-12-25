@@ -325,7 +325,7 @@ struct HojaDeRechazoDecision: View {
                 CoreMotivoCounter(count: DecisionesRules.motivoLimpio(motivo).count, minimo: DecisionesRules.motivoMinimo)
                     .padding(.horizontal, NxSpacing.screenH)
                 if let error {
-                    Text(error)
+                    Text(error).nxSeVe(error)
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)

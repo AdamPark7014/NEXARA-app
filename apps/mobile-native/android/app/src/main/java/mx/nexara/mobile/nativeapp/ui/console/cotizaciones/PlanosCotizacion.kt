@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.cotizaciones
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -161,7 +162,7 @@ internal fun PlanosYPaquetes(cotizacion: CotizacionDetalleDto, onHecho: (String)
                 )
             }
         }
-        envio.error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+        envio.error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
     }
 
     if (agregando) {
@@ -231,7 +232,7 @@ private fun HojaAgregarPlano(onSubir: suspend (ComprobanteAdjunto, String) -> Un
                 quitar = "Quitar el archivo",
             )
             NxFormTextField(nombre, { nombre = it.take(Reglas.MAX_NOMBRE) }, "Nombre en el PDF (opcional)")
-            envio.error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+            envio.error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
         }
     }
 }
@@ -276,7 +277,7 @@ private fun HojaDePlano(
                 NxSecondaryButton("Mover después", { guardar(1) }, Modifier.fillMaxWidth(), enabled = !envio.ocupado)
             }
             NxTextButton("Quitar de la propuesta", { quitando = true }, Modifier.fillMaxWidth(), enabled = !envio.ocupado, contentColor = NxColors.DangerText)
-            envio.error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+            envio.error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
         }
     }
     if (quitando) {
@@ -376,7 +377,7 @@ private fun HojaPaquete(cotizacion: CotizacionDetalleDto, repo: CotizacionesRepo
                     )
                 }
             }
-            envio.error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+            envio.error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
         }
     }
 }

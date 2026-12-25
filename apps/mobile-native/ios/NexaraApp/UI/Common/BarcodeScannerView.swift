@@ -233,7 +233,7 @@ struct BarcodeScannerSheet: View {
                 .fixedSize(horizontal: false, vertical: true)
             visor
             if let error {
-                Text(error)
+                Text(error).nxSeVe(error)
                     .font(.system(size: 13))
                     .foregroundStyle(Self.rojoClaro)
                     .fixedSize(horizontal: false, vertical: true)

@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.vehiculos
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.DropdownMenuItem
@@ -618,7 +619,7 @@ private fun DialogoAltaUnidad(
                     singleLine = false,
                     minLines = 2,
                 )
-                error?.let { Text(it, color = NxColors.DangerText, fontSize = 13.sp) }
+                error?.let { Text(it, modifier = Modifier.nxSeVe(it), color = NxColors.DangerText, fontSize = 13.sp) }
             }
         },
         confirmButton = {

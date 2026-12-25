@@ -163,7 +163,7 @@ private struct CorregirHoja: View {
                     }
                     .nxSangradoHorizontal()
                 }
-                if let error { textoDeError(error) }
+                if let error { textoDeError(error).nxSeVe(error) }
                 if datos == nil {
                     if error == nil {
                         NxSkeletonList(itemCount: 2)
@@ -289,7 +289,7 @@ private struct CorregirHoja: View {
                         maxLargo: CorregirReglas.motivoMaximo
                     )
                 }
-                if let error { textoDeError(error) }
+                if let error { textoDeError(error).nxSeVe(error) }
             }
         }
         .onChange(of: borrador) { _, _ in error = nil }

@@ -161,7 +161,7 @@ struct ActivityTrayectoCard: View {
             }
         }
         if let errorRuta {
-            Text(errorRuta)
+            Text(errorRuta).nxSeVe(errorRuta)
                 .font(.system(size: 13))
                 .foregroundStyle(NxColors.dangerText)
                 .fixedSize(horizontal: false, vertical: true)

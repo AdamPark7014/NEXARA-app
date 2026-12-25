@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.more
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -220,7 +221,7 @@ internal fun HojaConvenio(proveedor: ProveedorDto, estado: ConvenioEstado, vm: C
                 return@Column
             }
             if (precio == null && !calculando) {
-                estado.error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+                estado.error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
             }
             ConvenioRules.saldo(convenio.credito)?.let {
                 Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate)
@@ -335,7 +336,7 @@ private fun HojaPrecioVolumen(
         onAccion = { vm.guardarPrecio(proveedor, antes, p, cerrar) },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            estado.error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+            estado.error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
             if (antes.id == null) {
                 NxGrupo {
                     NxFila(
@@ -402,7 +403,7 @@ private fun HojaCalcularCompra(
         onAccion = { vm.calcular(proveedor, partidas) },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            estado.error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+            estado.error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
             partidas.forEach { r ->
                 val cambiar = { nueva: ConvenioRules.Partida -> poner(partidas.map { if (it.producto == r.producto) nueva else it }) }
                 Column {
@@ -468,7 +469,7 @@ internal fun HojaElegirProducto(onCerrar: () -> Unit, onElegido: (Long, String) 
     NxSheet(onDismiss = onCerrar, titulo = "Elegir producto", abrirCompleta = true) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             NxSearchField(value = consulta, onValueChange = { consulta = it }, placeholder = "Buscar por nombre o clave")
-            error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+            error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
             val lista = encontrados.orEmpty().filter { it.id != null }
             if (consulta.trim().length >= 2 && error == null && lista.isEmpty()) {
                 Text(

@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.guardias
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import android.app.Application
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -257,7 +258,7 @@ fun GuardiasPanel(modifier: Modifier = Modifier, vm: GuardiasViewModel = viewMod
                         if (dia != null) GuardiasRules.textoQuitar(g.persona?.nombre ?: "Esta persona", dia) else "Ya no recibirá el aviso.",
                         color = NxUi.Fg2,
                     )
-                    error?.let { Text(it, color = NxColors.DangerText, style = MaterialTheme.typography.bodySmall) }
+                    error?.let { Text(it, modifier = Modifier.nxSeVe(it), color = NxColors.DangerText, style = MaterialTheme.typography.bodySmall) }
                 }
             },
             confirmButton = {
@@ -461,7 +462,7 @@ private fun HojaProgramar(datos: GuardiasRangoDto, hoy: LocalDate, vm: GuardiasV
                 label = "Nota (opcional)",
                 imeAction = ImeAction.Done,
             )
-            error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
+            error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
             NxPrimaryButton(
                 text = if (persona != null && elegido != null) "Programar a ${persona.nombre.orEmpty().substringBefore(' ')}" else "Programar guardia",
                 loading = enviando,

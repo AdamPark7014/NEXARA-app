@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.pagos
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
 import androidx.compose.foundation.clickable
@@ -60,7 +61,7 @@ internal fun DialogoMarcarPagado(
                     style = MaterialTheme.typography.bodyMedium,
                     color = NxColors.Slate,
                 )
-                error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
+                error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
             }
         },
         confirmButton = {
@@ -182,7 +183,7 @@ internal fun HojaRegistrarPago(
             onCambio = { comprobante = it },
         )
 
-        error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
+        error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
         Text("Queda en borrador: el dinero sale hasta que lo marques pagado.", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
     }
 }

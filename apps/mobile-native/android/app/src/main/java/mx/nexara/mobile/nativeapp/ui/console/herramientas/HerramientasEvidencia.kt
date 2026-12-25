@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.herramientas
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -175,7 +176,7 @@ internal fun HojaEntregarHerramienta(
             onTomar = { camara = true },
             onQuitar = { quitada -> fotos = fotos.filter { it !== quitada } },
         )
-        error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
+        error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
     }
 
     if (camara) {
@@ -285,7 +286,7 @@ internal fun HojaRecibirHerramienta(
             imeAction = ImeAction.Done,
         )
 
-        error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
+        error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
     }
 
     if (camara) {

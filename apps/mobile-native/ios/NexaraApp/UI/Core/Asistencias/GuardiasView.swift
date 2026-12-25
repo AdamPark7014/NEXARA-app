@@ -74,7 +74,7 @@ struct GuardiasView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let errorQuitar {
-                Text(errorQuitar)
+                Text(errorQuitar).nxSeVe(errorQuitar)
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.dangerText)
                     .fixedSize(horizontal: false, vertical: true)
@@ -316,7 +316,7 @@ struct ProgramarGuardiaView: View {
                 }
                 CampoDelineado(etiqueta: "Nota (opcional)", texto: $nota, habilitado: !enviando)
                 if let error {
-                    Text(error)
+                    Text(error).nxSeVe(error)
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)

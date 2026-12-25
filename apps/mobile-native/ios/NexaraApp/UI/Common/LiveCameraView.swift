@@ -335,7 +335,7 @@ struct GeoPhotoCaptureView: View {
                         .padding(.horizontal)
                 }
                 if let error = camera.errorMessage {
-                    Text(error)
+                    Text(error).nxSeVe(error)
                         .font(.footnote)
                         .foregroundStyle(Color.white)
                         .multilineTextAlignment(.center)

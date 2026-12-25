@@ -586,7 +586,7 @@ private struct ActividadesRutaTarjeta: View {
                 .accessibilityHint("Abre Mapas con las indicaciones")
             }
             if let error {
-                Text(error)
+                Text(error).nxSeVe(error)
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.dangerText)
                     .fixedSize(horizontal: false, vertical: true)

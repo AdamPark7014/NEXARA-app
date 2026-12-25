@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.screens
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -347,7 +348,7 @@ fun MotivosEquipoCard(porDecidir: List<MotivoAvisoDto>, modifier: Modifier = Mod
                 shape = NxShapes.Field,
                 modifier = Modifier.fillMaxWidth(),
             )
-            error?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = NxColors.DangerText) }
+            error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.labelSmall, color = NxColors.DangerText) }
         }
     }
 }

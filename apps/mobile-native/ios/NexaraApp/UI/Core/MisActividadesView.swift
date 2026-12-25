@@ -492,7 +492,7 @@ private struct ColaFila: View {
                 }
             }
             if let iniciarError {
-                Text(iniciarError)
+                Text(iniciarError).nxSeVe(iniciarError)
                     .font(NxV2Type.secundario)
                     .foregroundStyle(NxColors.dangerText)
                     .fixedSize(horizontal: false, vertical: true)
@@ -691,7 +691,7 @@ private struct ReorderReasonSheet: View {
                     .disabled(saving)
                 }
                 if let error {
-                    Text(error)
+                    Text(error).nxSeVe(error)
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)

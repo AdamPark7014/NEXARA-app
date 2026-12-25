@@ -83,7 +83,7 @@ struct RegistrarPagoView: View {
                 comprobanteDelPago
 
                 if let error {
-                    Text(error)
+                    Text(error).nxSeVe(error)
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)

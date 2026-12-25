@@ -287,7 +287,7 @@ struct ClienteServicioView: View {
         }
         CajaDelTicketView(clienteId: clienteId, sucursalId: nil)
         NxSecondaryButton("Sala del cliente", enabled: !ocupado, fullWidth: true) { abrirSala() }
-        if let errorAccion { Text(errorAccion).font(NxType.bodyMedium).foregroundStyle(NxColors.dangerText) }
+        if let errorAccion { Text(errorAccion).nxSeVe(errorAccion).font(NxType.bodyMedium).foregroundStyle(NxColors.dangerText) }
         if puede { archivarOBorrar(c) }
     }
 

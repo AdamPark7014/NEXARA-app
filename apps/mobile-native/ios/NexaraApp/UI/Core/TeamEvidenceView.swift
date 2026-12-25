@@ -1490,7 +1490,7 @@ private struct TeamPdfButton: View {
             .buttonStyle(TePillStyle(horizontalPadding: 16))
             .disabled(loading)
             if let error {
-                Text(error)
+                Text(error).nxSeVe(error)
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.dangerText)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1771,7 +1771,7 @@ private struct TeamEvidenceReviewSheet: View {
                 eficiencia
                 campoObservaciones
                 if let error {
-                    Text(error)
+                    Text(error).nxSeVe(error)
                         .font(NxType.bodySmall)
                         .foregroundStyle(TeamEvidenceUI.errorRed)
                         .fixedSize(horizontal: false, vertical: true)

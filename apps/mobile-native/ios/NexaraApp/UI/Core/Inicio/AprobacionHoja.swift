@@ -176,7 +176,7 @@ struct AprobacionHoja: View {
             .accessibilityElement(children: .combine)
         }
         if let mensajeError {
-            Text(mensajeError)
+            Text(mensajeError).nxSeVe(mensajeError)
                 .font(NxV2Type.secundario)
                 .foregroundStyle(NxColors.dangerText)
                 .fixedSize(horizontal: false, vertical: true)

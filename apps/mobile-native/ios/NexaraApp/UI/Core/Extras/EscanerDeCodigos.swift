@@ -58,7 +58,7 @@ struct EscanerDeCodigos: View {
     @ViewBuilder
     private var respuesta: some View {
             if let error {
-                Text(error)
+                Text(error).nxSeVe(error)
                     .font(NxType.bodyMedium)
                     .foregroundStyle(NxColors.dangerText)
                     .fixedSize(horizontal: false, vertical: true)

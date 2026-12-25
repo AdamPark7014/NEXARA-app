@@ -90,11 +90,11 @@ struct AsistenciaMiDiaFranja: View {
             HStack(alignment: .center, spacing: 12) {
                 NxIconoTintado(clave: "asistencia", lado: 46)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Aún no registras tu entrada")
+                    Text(vm.jornadaSinLeer ? "No se pudo leer tu jornada" : "Aún no registras tu entrada")
                         .font(NxV2Type.cuerpoFuerte)
                         .foregroundStyle(NxColors.fg)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text("Se guardan tu foto y el lugar")
+                    Text(vm.jornadaSinLeer ? "Si ya registraste tu entrada, no la repitas." : "Se guardan tu foto y el lugar")
                         .font(NxV2Type.secundario)
                         .foregroundStyle(NxColors.muted)
                 }

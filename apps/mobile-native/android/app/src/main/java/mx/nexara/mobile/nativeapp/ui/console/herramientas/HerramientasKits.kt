@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.herramientas
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -350,7 +351,7 @@ private fun HojaPiezaDeKit(
                 },
             )
 
-            error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
+            error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
 
             if (confirmando) {
                 Text(
@@ -455,7 +456,7 @@ private fun HojaRevisarKit(
                 onTomar = { camara = true },
                 onQuitar = { quitada -> fotos = fotos.filter { it !== quitada } },
             )
-            error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
+            error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
         }
     }
 
@@ -527,7 +528,7 @@ private fun HojaResolverDanio(
                 minLines = 2,
                 imeAction = ImeAction.Done,
             )
-            error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
+            error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
         }
     }
 }
@@ -585,7 +586,7 @@ private fun HojaEditarHerramienta(
                     Text("Reemplazar por otra…", fontWeight = FontWeight.SemiBold)
                 }
             }
-            error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
+            error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
         }
     }
 }
@@ -716,7 +717,7 @@ private fun HojaAsignarKit(
                     TextButton(onClick = { intento++ }, modifier = Modifier.heightIn(min = AlturaToque)) { Text("Reintentar") }
                 }
             }
-            error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
+            error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
         }
     }
 

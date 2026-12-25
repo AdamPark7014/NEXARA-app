@@ -188,7 +188,7 @@ struct PerfilCampoSecreto: View {
                 .accessibilityLabel(titulo)
                 .accessibilityIdentifier(identificador)
             if let error {
-                Text(error)
+                Text(error).nxSeVe(error)
                     .font(NxV2Type.nota)
                     .foregroundStyle(NxColors.dangerText)
                     .fixedSize(horizontal: false, vertical: true)

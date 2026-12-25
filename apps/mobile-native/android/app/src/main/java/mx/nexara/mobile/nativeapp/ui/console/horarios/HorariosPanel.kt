@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.horarios
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxModalSheet
 import android.app.Application
 import androidx.compose.foundation.background
@@ -536,7 +537,7 @@ private fun HojaCambiarHorario(persona: PersonaHorarioDto, vm: HorariosViewModel
                 imeAction = ImeAction.Done,
             )
             avisos.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.WarningText) }
-            error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
+            error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
             NxPrimaryButton(
                 text = when {
                     modo == ENTRADA && avisos.isNotEmpty() -> "Dejarlo así"

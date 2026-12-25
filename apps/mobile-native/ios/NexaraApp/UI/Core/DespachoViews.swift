@@ -135,7 +135,7 @@ struct DespachoPendingPanel: View {
                     .foregroundStyle(NxColors.muted)
             }
             if let loadError {
-                Text(loadError)
+                Text(loadError).nxSeVe(loadError)
                     .font(.system(size: 13))
                     .foregroundStyle(Self.rojoTexto)
             }
@@ -372,7 +372,7 @@ struct ReprogramarDespachoInline: View {
                     )
                     .disabled(saving)
                     if let error {
-                        Text(error)
+                        Text(error).nxSeVe(error)
                             .font(.system(size: 13))
                             .foregroundStyle(NxColors.dangerText)
                     }
@@ -694,7 +694,7 @@ struct ReprogramarSheet: View {
                 )
 
                 if let error {
-                    Text(error)
+                    Text(error).nxSeVe(error)
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)

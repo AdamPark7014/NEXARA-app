@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.background
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxTinta
 import androidx.compose.foundation.layout.Arrangement
@@ -161,7 +162,7 @@ fun GeocercaActividadCard(
     }
 
     val e = estado ?: run {
-        error?.let { Text(it, fontSize = 12.sp, color = NxColors.Muted) }
+        error?.let { Text(it, modifier = Modifier.nxSeVe(it), fontSize = 12.sp, color = NxColors.Muted) }
         return
     }
     if (e.origen == null) return
@@ -395,7 +396,7 @@ private fun JustificarZonaDialog(
                     icon = Icons.Outlined.PhotoCamera,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                error?.let { Text(it, color = NxColors.DangerText, fontSize = 12.sp) }
+                error?.let { Text(it, modifier = Modifier.nxSeVe(it), color = NxColors.DangerText, fontSize = 12.sp) }
             }
         },
         confirmButton = {

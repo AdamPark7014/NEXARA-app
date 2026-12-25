@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.servicios
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -352,7 +353,7 @@ private fun FichaDeTicket(state: ServiciosUiState, miId: Long?, vm: ServiciosVie
                 t == null -> NxSkeletonList(itemCount = 3, itemHeight = 72.dp)
                 else -> {
                     Cabecera(t)
-                    state.errorAccion?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+                    state.errorAccion?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
                     val ocupado = state.ocupado != null
                     when (ServiciosRules.accion(t, miId)) {
                         ServiciosRules.Accion.ENTRADA -> NxPrimaryButton(

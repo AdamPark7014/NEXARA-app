@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxVentanaCompleta
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.BorderStroke
@@ -1060,7 +1061,7 @@ private fun ReviewSheet(
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            error?.let { Text(it, fontSize = 13.sp, color = NxColors.DangerText) }
+            error?.let { Text(it, modifier = Modifier.nxSeVe(it), fontSize = 13.sp, color = NxColors.DangerText) }
 
             val n = marcados.size
             val confirmar = when {

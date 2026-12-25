@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -378,7 +379,7 @@ fun FormatosScreen(
                     subtitle = "Elige un atajo de la lista o escríbelo con tus palabras: ya trae las actividades, sus pasos y su evidencia.",
                 )
             }
-            error?.let { Text(it, fontSize = 13.sp, color = c.dangerText) }
+            error?.let { Text(it, modifier = Modifier.nxSeVe(it), fontSize = 13.sp, color = c.dangerText) }
             val lista = formatos
             if (lista == null && error == null) NxSkeletonList(itemCount = 2, itemHeight = 72.dp)
             if (lista != null) {

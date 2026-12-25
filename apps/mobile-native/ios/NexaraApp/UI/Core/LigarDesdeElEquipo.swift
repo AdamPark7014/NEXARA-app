@@ -31,7 +31,7 @@ struct LigarDesdeElEquipo: View {
             .disabled(cargando)
             .accessibilityLabel(quien.map { "Es de \($0). Cambiar" } ?? "Ligar a cliente o proyecto")
             .accessibilityIdentifier("equipo-ligar")
-            if let error { Text(error).font(NxV2Type.nota).foregroundStyle(NxColors.dangerText).padding(.bottom, 8) }
+            if let error { Text(error).nxSeVe(error).font(NxV2Type.nota).foregroundStyle(NxColors.dangerText).padding(.bottom, 8) }
         }
         // Alineado con el nombre: margen (14), foto (36) y el hueco entre ambos (12).
         .padding(.leading, 62)

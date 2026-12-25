@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.screens
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -63,7 +64,7 @@ internal fun UniformeControl(valor: Boolean?, entradaId: Long, marcar: suspend (
             }
             if (actual == null) Text("Sin revisar", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
         }
-        error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
+        error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
     }
 }
 
@@ -79,7 +80,7 @@ internal fun QuitarJustificacionDialog(nombre: String, dia: String, onDismiss: (
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("$nombre · ${dia.replaceFirstChar { it.lowercase() }}. El día vuelve a «Sin entrada».", color = NxColors.Fg2)
-                error?.let { Text(it, color = NxColors.DangerText, style = MaterialTheme.typography.bodySmall) }
+                error?.let { Text(it, modifier = Modifier.nxSeVe(it), color = NxColors.DangerText, style = MaterialTheme.typography.bodySmall) }
             }
         },
         confirmButton = {

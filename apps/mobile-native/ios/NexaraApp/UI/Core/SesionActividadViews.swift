@@ -32,7 +32,7 @@ struct SesionPropiaSection: View {
                     }
                     .padding(.vertical, 2)
                     if let error {
-                        Text(error).font(NxType.bodySmall).foregroundStyle(NxColors.dangerText)
+                        Text(error).nxSeVe(error).font(NxType.bodySmall).foregroundStyle(NxColors.dangerText)
                     }
                     Button {
                         Task { await reanudar() }
@@ -46,7 +46,7 @@ struct SesionPropiaSection: View {
                     NxIconText(systemName: "timer", text: sesion.textoCorriendo, tint: NxColors.successText)
                         .font(NxType.titleSmall)
                     if let error {
-                        Text(error).font(NxType.bodySmall).foregroundStyle(NxColors.dangerText)
+                        Text(error).nxSeVe(error).font(NxType.bodySmall).foregroundStyle(NxColors.dangerText)
                     }
                     Button {
                         error = nil
@@ -227,7 +227,7 @@ private struct PausarDeEquipoSheet: View {
                     enabled: !guardando
                 )
                 if let error {
-                    Text(error)
+                    Text(error).nxSeVe(error)
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)
@@ -335,7 +335,7 @@ struct PausarPropiaSheet: View {
                     enabled: !guardando
                 )
                 if let error {
-                    Text(error)
+                    Text(error).nxSeVe(error)
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)

@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -192,7 +193,7 @@ internal fun SeccionEquipos(
         if (!buscando && catalogo.equipos.isEmpty() && error == null) {
             Text("No está en el catálogo. Agrégalo abajo.", fontSize = 12.sp, color = NxColors.Muted)
         }
-        error?.let { Text(it, fontSize = 12.sp, color = NxColors.Danger) }
+        error?.let { Text(it, modifier = Modifier.nxSeVe(it), fontSize = 12.sp, color = NxColors.Danger) }
         Spacer(Modifier.height(8.dp))
         val nuevo = otro
         if (nuevo == null) {

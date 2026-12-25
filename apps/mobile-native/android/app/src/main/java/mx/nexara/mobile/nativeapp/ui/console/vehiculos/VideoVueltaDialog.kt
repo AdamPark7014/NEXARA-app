@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.vehiculos
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxVentanaCompleta
 import androidx.compose.foundation.layout.systemBarsPadding
 import android.Manifest
@@ -226,7 +227,7 @@ fun VideoVueltaDialog(
                         drawStopIndicator = {},
                     )
                 }
-                error?.let { Text(it, color = NxTokens.Dark.DangerText, fontSize = 14.sp) }
+                error?.let { Text(it, modifier = Modifier.nxSeVe(it), color = NxTokens.Dark.DangerText, fontSize = 14.sp) }
                 if (!grabando) {
                     Button(
                         onClick = { empezar() },

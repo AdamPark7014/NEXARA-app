@@ -121,22 +121,24 @@ struct NxSheet<Content: View>: View {
             barra
             Rectangle().fill(NxColors.border).frame(height: 1).accessibilityHidden(true)
             if scrolls {
-                ScrollView {
-                    content
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(NxSpacing.screenH)
-                        .background {
-                            if midePorSuCuenta {
-                                GeometryReader { g in
-                                    Color.clear
-                                        .onAppear { altoContenido = g.size.height }
-                                        .onChange(of: g.size.height) { _, alto in altoContenido = alto }
+                NxDesplazaAlAviso {
+                    ScrollView {
+                        content
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(NxSpacing.screenH)
+                            .background {
+                                if midePorSuCuenta {
+                                    GeometryReader { g in
+                                        Color.clear
+                                            .onAppear { altoContenido = g.size.height }
+                                            .onChange(of: g.size.height) { _, alto in altoContenido = alto }
+                                    }
                                 }
                             }
-                        }
+                    }
+                    .scrollDismissesKeyboard(.interactively)
+                    .scrollBounceBehavior(.basedOnSize)
                 }
-                .scrollDismissesKeyboard(.interactively)
-                .scrollBounceBehavior(.basedOnSize)
             } else {
                 content
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

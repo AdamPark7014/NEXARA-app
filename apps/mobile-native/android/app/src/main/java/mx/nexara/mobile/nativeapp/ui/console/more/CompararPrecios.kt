@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.more
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -120,7 +121,7 @@ private fun HojaNuevaComparacion(
         onAccion = { vm.crearComparacion(f, onCreada) },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            estado.error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+            estado.error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
             PickerField(
                 label = "¿Qué se va a comprar?",
                 value = pedidos.firstOrNull { it.id == f.requisicion }?.let(CompararPreciosRules::nombreDe).orEmpty(),
@@ -237,7 +238,7 @@ private fun HojaComparar(c: ComparacionPreciosDto, estado: OrdenCompraEstado, vm
         onAccion = { d?.let { vm.guardarPrecios(it, escrito) { escrito = emptyMap() } } },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            estado.error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+            estado.error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
             when {
                 d != null -> {
                     d.rfq?.awardedPurchaseOrder?.poNumber?.let {

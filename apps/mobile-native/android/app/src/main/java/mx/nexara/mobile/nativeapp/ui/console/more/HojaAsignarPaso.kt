@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.more
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -202,7 +203,7 @@ fun HojaAsignarPaso(
                 )
                 avisoIa?.let { Text(it, fontSize = 13.sp, color = c.muted) }
             }
-            error?.let { Text(it, fontSize = 13.sp, color = c.dangerText) }
+            error?.let { Text(it, modifier = Modifier.nxSeVe(it), fontSize = 13.sp, color = c.dangerText) }
             NxPrimaryButton(
                 text = if (enviando) "Asignando…" else if (paso == null) "Crear actividad" else "Asignar",
                 enabled = !enviando && lista,

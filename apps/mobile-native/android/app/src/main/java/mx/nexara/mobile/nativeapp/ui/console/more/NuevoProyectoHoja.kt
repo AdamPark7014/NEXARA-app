@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.more
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -177,7 +178,7 @@ fun NuevoProyectoHoja(
             )
             if (b.cotizacion != null) Aviso("Su alcance se copia al proyecto.")
         }
-        error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+        error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
     }
 }
 
@@ -233,7 +234,7 @@ internal fun ElegirClienteDeProyecto(
             placeholder = "Nombre o razón social",
             enabled = !ocupado,
         )
-        errorDeAlta?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+        errorDeAlta?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
         val nuevo = NuevoProyectoRules.nombreDeAlta(clientes.orEmpty(), consulta)
         if (nuevo != null && parecidos.isNotEmpty()) {
             NxGrupo(titulo = "¿Es alguno de estos?") {

@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.more
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.Icons
@@ -672,7 +673,7 @@ private fun Cabecera(
         onEditar?.let {
             NxSecondaryButton(text = "Editar el plan", onClick = it, icon = Icons.Outlined.Edit, modifier = Modifier.fillMaxWidth())
         }
-        error?.let { Text(it, fontSize = 13.sp, color = NxColors.DangerText) }
+        error?.let { Text(it, modifier = Modifier.nxSeVe(it), fontSize = 13.sp, color = NxColors.DangerText) }
         if (ProyectoDetalleRules.tieneCronologia(p.milestones)) {
             Cronologia(ProyectoDetalleRules.cronologia(p.milestones, hoy, ProyectoDetalleRules.cerrado(p.status)))
         }

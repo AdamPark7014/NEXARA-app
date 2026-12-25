@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.more
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -311,7 +312,7 @@ private fun HojaNuevaOrden(estado: OrdenCompraEstado, vm: OrdenCompraViewModel, 
         onAccion = { vm.crear(f, onCerrar) },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            estado.error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+            estado.error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
             NxFormTextField(value = f.proveedor, onValueChange = { poner(f.copy(proveedor = it.take(255))) }, label = "Proveedor")
             val sugeridos = OrdenCompraRules.sugerencias(estado.proveedores, f.proveedor)
             if (sugeridos.isNotEmpty()) {
@@ -464,7 +465,7 @@ private fun HojaProveedor(
         onAccion = { vm.guardarProveedor(nombre, rfc, nota, p.rfc.orEmpty(), onCerrar) },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            estado.error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+            estado.error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
             // El servidor lo reconoce por el nombre: cambiarlo daría de alta a otro.
             if (p.id == null) {
                 NxFormTextField(

@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.more
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
@@ -175,7 +176,7 @@ private fun HojaLigarObra(
         onAccion = { ligar() },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+            error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
             Text(
                 "Solo se ligan: no cambian de estatus ni se avisa a nadie. Si una no iba ahí, se cambia en su detalle.",
                 style = MaterialTheme.typography.bodyMedium,

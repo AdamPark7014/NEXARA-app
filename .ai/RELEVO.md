@@ -2,6 +2,15 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+## 2026-12-25 00:15 México (06:15 UTC) · claude-code (nube, hilo «Igualar la app con la web»)
+
+Lo que encontró la primera vuelta de la prueba de fallos (Android, gerencia y finanzas): 22 de 22 tareas terminan, sin duplicados ni cierres, pero algunos errores no se veían.
+- Un error al guardar que salía al final del formulario quedaba escondido bajo el botón. `nxSeVe` (las dos apps) lo trae a la vista; en Nueva reunión y Nueva cotización sale junto al botón.
+- El bloque de error dice «No se pudo completar» cuando lo que falló fue un envío, no una lectura.
+- Aprobaciones en Android: una decisión que no pasó sale en una alerta, como en iPhone.
+- Asistencia: si no se pudo leer la jornada lo dice y ofrece reintentar, en vez de afirmar «Aún no registras tu entrada». En Android un fallo ya no borra la jornada que se veía.
+- Plataformas: Web no aplica · API sin cambios · Android hecho · iOS hecho. Pendiente: compilación en CI y repetir la prueba en las dos.
+
 ## 24-12-2026 · 23:55 México (05:55 UTC del 25) · claude-code (nube, hilo «Crear roles con IA por voz») · Usuarios: pedir un perfil por voz
 
 - Adam (23:10 México): «necesito un arquitecto, genérame su perfil», con excepciones («menos diseño de cámaras»), solo Tere y los perfiles más altos.

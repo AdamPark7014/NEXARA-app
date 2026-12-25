@@ -82,6 +82,8 @@ final class AttendanceVM: ObservableObject {
     @Published var myPunches: [AttendancePunch] = []
     @Published var daySummary: AttendanceDaySummary?
     @Published var mineError: String?
+    /// Falló la lectura y no hay nada de ese día: no se puede decir «aún no registras tu entrada».
+    var jornadaSinLeer: Bool { mineError != nil && myPunches.isEmpty && !isOpen }
     /// Ya se preguntó por la jornada (haya contestado o no). Antes de eso, «Sin entrada registrada» sería una suposición.
     @Published private(set) var jornadaConsultada = false
     /// Mi falta justificada del día que se ve (solo se pregunta si no checé entrada).

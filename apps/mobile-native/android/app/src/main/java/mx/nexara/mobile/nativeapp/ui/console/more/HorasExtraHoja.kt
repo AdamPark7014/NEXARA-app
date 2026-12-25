@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.more
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -46,7 +47,7 @@ internal fun HojaHorasExtra(
         subtitulo = "Solo lo aprobado llega a la nómina",
         fraccionDeAlto = 0.88f,
     ) {
-        state.error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+        state.error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
         state.hecho?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.SuccessText) }
         if (personas.isEmpty()) {
             NxEmptyState(title = "Todo decidido", subtitle = "Si te equivocaste en alguno, «Corregir horas extra» lo regresa a pendiente en la tarjeta de la persona.")

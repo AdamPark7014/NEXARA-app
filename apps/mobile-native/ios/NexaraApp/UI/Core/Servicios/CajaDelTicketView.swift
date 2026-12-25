@@ -97,7 +97,7 @@ struct CajaDelTicketView: View {
                 }
             }
             if let error {
-                Text(error).font(NxType.bodyMedium).foregroundStyle(NxColors.dangerText)
+                Text(error).nxSeVe(error).font(NxType.bodyMedium).foregroundStyle(NxColors.dangerText)
             }
             if !abierta, vista.puedeAbrir == true {
                 abrir

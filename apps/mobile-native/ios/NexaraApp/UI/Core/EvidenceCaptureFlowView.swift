@@ -472,7 +472,7 @@ struct EvidenceCaptureFlowView: View {
                         .foregroundStyle(NxColors.successText)
                 }
                 if let errorText {
-                    Text(errorText).font(.system(size: 13, weight: .semibold)).foregroundStyle(NxColors.dangerText)
+                    Text(errorText).nxSeVe(errorText).font(.system(size: 13, weight: .semibold)).foregroundStyle(NxColors.dangerText)
                 }
                 if dockHost == nil, !isLocked, CoreEvidence.puedeRegresarAFotos(currentStep, correccion: isCorrection) {
                     Button("Regresar a fotos") {

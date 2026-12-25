@@ -51,7 +51,7 @@ private struct TiempoDichoFila: View {
                     }
                 }
                 if let error {
-                    Text(error)
+                    Text(error).nxSeVe(error)
                         .font(.system(size: 12))
                         .foregroundStyle(NxColors.dangerText)
                 }
@@ -319,7 +319,7 @@ struct ActivityCotizacionCard: View {
             .disabled(abriendo)
             .padding(.top, 4)
             if let error {
-                Text(error)
+                Text(error).nxSeVe(error)
                     .font(.system(size: 13))
                     .foregroundStyle(NxColors.dangerText)
                     .fixedSize(horizontal: false, vertical: true)

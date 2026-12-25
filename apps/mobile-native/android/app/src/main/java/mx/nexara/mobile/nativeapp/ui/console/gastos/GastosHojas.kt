@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.gastos
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.RegresarDecisionRules
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxTonoDeColor
@@ -237,7 +238,7 @@ internal fun HojaDeGasto(
                     modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
                 ) { Text(if (confirmar) "Confirmar: eliminar gasto" else "Eliminar gasto", color = NxColors.DangerText) }
                 if (confirmar) Text("Sale de la lista y no se puede deshacer.", fontSize = 13.sp, color = NxColors.Muted)
-                errorPropio?.let { Text(it, fontSize = 13.sp, color = NxColors.DangerText) }
+                errorPropio?.let { Text(it, modifier = Modifier.nxSeVe(it), fontSize = 13.sp, color = NxColors.DangerText) }
             }
 
             // Lo mío sin revisar: se corrige o se retira desde aquí (no hace falta la computadora).
