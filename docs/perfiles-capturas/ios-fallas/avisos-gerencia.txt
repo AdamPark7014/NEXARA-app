@@ -1,9 +1,8 @@
 
 Lo que tardó más de 3 segundos:
-11:10:39 6.3 s bien POST /api/auth/login
-11:11:00 5.3 s bien GET /api/company/mine
-11:11:00 5.3 s bien GET /api/gps/me
-11:11:00 5.2 s bien GET /api/company/mine
+11:55:15 8.2 s bien GET /api/company/mine
+11:55:16 4.1 s bien GET /api/company/mine
+11:55:16 4.8 s bien GET /api/gps/me
 
 Un día de trabajo por la API:
 ok    trabajar hoy, que es festivo (gerencia) 
