@@ -2,6 +2,20 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+## 24-12-2026 · 23:58 México (05:58 UTC del 25) · claude-code (nube, hilo «Asignar vehículos y recursos sin solicitud») · vehículos: asignar sin solicitud
+
+Adam (23:10 México): los perfiles altos y Liz tienen que poder asignar un vehículo a una actividad desde la app, con el mismo formulario
+con el que se pide, y que sea un solo patrón (petición y aprobación, o asignación directa) en viáticos, vehículos, herramientas y almacén.
+
+- API: `POST vehicles/prestamos/asignar` acepta actividad, salida y regreso; nace aprobado y apartado, avisa a la persona y contesta 409 si
+  alguien la apartó a la vez. Nuevo `GET asignaciones/opciones` (qué puede asignar cada quien y a quién) y
+  `GET asignaciones/personas/:id/actividades`. Sin migraciones.
+- Web, Android e iOS: un solo formulario para pedir y para asignar (A quién, Vehículo, Actividad, Para qué, Sale, Regresa, Nota). Se abre
+  con el «+» («Asignar vehículo») y desde «Prestados». La actividad de otro día propone ese día. A quien se lo asignan le sale «Te lo asignó…».
+- Pruebas: API 13,451 y web 4,880 en verde (antes de juntar con main); tipos de Android sin errores nuevos; iOS se compila en el CI.
+- Tareas del recorrido: «Asignar un vehículo» para lizeth.antonio y gerencia en los dos teléfonos.
+- Sin desplegar. Sigue: herramientas, almacén (lleva migración), viáticos y asignar desde la actividad.
+
 ## 24-12-2026 · 23:42 México (05:42 UTC del 25) · claude-code (nube, hilo «Adaptar la app a tabletas») · Las apps en tableta, como el escritorio
 
 - Adam (25-12 05:14 UTC): que la app esté hecha para tabletas y se vea como en escritorio. Mismos cortes en Android y iPad: barra abajo con menos de 600, riel desde 600, barra de la web e Inicio de cuadros desde 900 × 500, y lista con su detalle al lado desde 1000 × 600.
