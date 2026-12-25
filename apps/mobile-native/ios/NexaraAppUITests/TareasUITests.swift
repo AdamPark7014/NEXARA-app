@@ -115,7 +115,14 @@ extension PerfilesUITests {
         case "si":
             let nodos = visibles()
             // Con tercer dato: si eso ya se ve, el toque anterior bastó y repetirlo cerraría la hoja.
-            if let nodo = elegir(nodos, patron), paso.count < 3 || elegir(nodos, paso[2]) == nil { tocar(nodo) }
+            if let nodo = elegir(nodos, patron), paso.count < 3 || elegir(nodos, paso[2]) == nil {
+                tocar(nodo)
+                // «Ver los N» desaparece al abrir la lista. Si sigue ahí, el toque se perdió: se repite una vez y se anota.
+                if patron.hasPrefix("^Ver los"), let sigue = elegir(visibles(), patron) {
+                    Averia.hallazgos.append("«\(sigue.rotulos.first ?? patron)» no respondió al primer toque")
+                    tocar(sigue)
+                }
+            }
             return true
         case "ve":
             Thread.sleep(forTimeInterval: 2)

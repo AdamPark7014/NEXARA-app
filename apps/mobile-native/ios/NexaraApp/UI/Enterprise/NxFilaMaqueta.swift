@@ -230,7 +230,8 @@ struct NxSeccionMaqueta<Contenido: View>: View {
                             .font(NxV2Type.secundarioFuerte)
                             .foregroundStyle(NxColors.brandText)
                             .frame(minHeight: 32)
-                            .contentShape(Rectangle())
+                            // Se ve de 32 y se toca de 44, sin separar el título de su lista.
+                            .contentShape(Rectangle().inset(by: -6))
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier(identificador.map { "\($0)-ver" } ?? "")

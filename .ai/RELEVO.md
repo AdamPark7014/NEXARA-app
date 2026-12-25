@@ -26,6 +26,11 @@
 - Pruebas: API completa (13,590) y botones de la web por perfil.
 - Web: hecho (los botones ya eran los correctos) · API: hecho, sin migraciones, sin desplegar · Android e iOS: sin cambios de código, sus filas de Almacén salen del permiso y «elegir proveedor» se queda apagado con su motivo.
 
+### 2026-12-25 15:19 México (21:19 UTC) · Totales del Buzón SAT por moneda y el «Ver los N» de iPhone
+- Excel del Buzón SAT: con facturas en dos monedas hay un renglón de total por moneda (`SUMIF`); antes sumaba dólares con pesos. Vive en `reporte-excel.ts`: aplica a toda columna con `monedaDe` y total. 166 pruebas en verde.
+- iPhone: «Llegar a corregir la asistencia de alguien» se atoró dos corridas porque «Ver los 9» no abrió la lista. Causa sin confirmar. El enlace ahora se toca en 44 puntos y la prueba reintenta una vez y anota «no respondió al primer toque» si vuelve a pasar.
+- Web: no aplica (descarga el archivo del servidor) · API: hecho, sin desplegar · Android: no aplica (Compose ya amplía el toque a 48) · iOS: hecho, falta compilar en GitHub.
+
 ## 2026-12-25 14:43 México (20:43 UTC) · Facturas en dólares: cada una dice su moneda y no se suma a los pesos (hilo «Igualar la app con la web»)
 
 - Las facturas que entran del SAT conservan su moneda, pero Facturación, Buzón SAT, CFDI y Por contabilizar las pintaban con «$» de pesos y los tableros las sumaban. Ahora cada una dice su moneda y las sumas son solo en pesos.
