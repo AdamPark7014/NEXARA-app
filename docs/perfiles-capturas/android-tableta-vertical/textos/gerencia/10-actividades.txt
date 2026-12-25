@@ -1,0 +1,70 @@
+Mi equipo
+9
+Semana
+Mes
+Traslados
+Trabajando, 3, de 9 en el equipo
+3
+trabajando
+Atrasados, 0, nadie va tarde
+0
+atrasados
+Sin actividad, 6, 0 en jornada · 6 fuera
+6
+sin actividad
+Libres, 0, nadie por ahora
+0
+libres
+Buscar persona
+Buscar persona
+Qué actividades ver: Todas
+Necesitan algo
+Sin actividad
+Ana Solís
+Sin entrada hoy
+Escribir a Ana Solís
+Sin actividad
+Diego Santillán
+Sin entrada hoy
+Escribir a Diego Santillán
+Sin actividad
+Hugo Paredes
+Sin entrada hoy
+Escribir a Hugo Paredes
+Sin actividad
+Jorge Luna
+Sin entrada hoy
+Escribir a Jorge Luna
+Sin actividad
+Marco Ruiz
+Sin entrada hoy
+Escribir a Marco Ruiz
+Sin actividad
+Pablo Nieto
+Sin entrada hoy
+Escribir a Pablo Nieto
+Trabajando
+Ver tiempos
+Trabajando
+Elena Castro
+Conciliar gastos de la semana
++ Ligar a cliente o proyecto
+Trabajando
+Fernando Lara
+Plan de trabajo de mañana
++ Ligar a cliente o proyecto
+Trabajando
+Sofía Vega
+Lámina de accesos para el cliente
++ Ligar a cliente o proyecto
+NEXARA, ir a Inicio
+NEXARA
+Buscar módulo, cliente, folio o persona…
+Chat
+Cambiar a tema oscuro
+Notificaciones
+Mi perfil
+Volver
+Actividades
+Asignar actividad
+Asignar

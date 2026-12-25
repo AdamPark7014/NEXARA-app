@@ -1,70 +1,164 @@
-qa.campo: Inicio de tableta no trae resumen
+qa.campo: no pudo entrar
 
 Un día de trabajo por la API:
-ok    checar entrada (operaciones) 
-ok    checar entrada (qa.arquitecto) 
-ok    checar entrada (qa.campo) 
-ok    checar entrada (qa.campo2) 
-ok    checar entrada (qa.soporte) 
-ok    checar entrada (qa.diseno) 
-ok    checar entrada (administracion.ventas) 
-ok    checar entrada (finanzas) 
-ok    checar entrada (direccion.operaciones) 
-ok    foto de perfil (direccion.operaciones) 
-ok    foto de perfil (operaciones) 
+FALLA checar entrada (operaciones) 422 Hoy es Navidad: no se labora. Si te toca trabajar, pide a dirección que te agregue en Días festivos.
+FALLA checar entrada (qa.arquitecto) 422 Hoy es Navidad: no se labora. Si te toca trabajar, pide a dirección que te agregue en Días festivos.
+FALLA checar entrada (qa.campo) 422 Hoy es Navidad: no se labora. Si te toca trabajar, pide a dirección que te agregue en Días festivos.
+FALLA checar entrada (qa.campo2) 422 Hoy es Navidad: no se labora. Si te toca trabajar, pide a dirección que te agregue en Días festivos.
+FALLA checar entrada (qa.soporte) 422 Hoy es Navidad: no se labora. Si te toca trabajar, pide a dirección que te agregue en Días festivos.
+FALLA checar entrada (qa.diseno) 422 Hoy es Navidad: no se labora. Si te toca trabajar, pide a dirección que te agregue en Días festivos.
+FALLA checar entrada (administracion.ventas) 422 Hoy es Navidad: no se labora. Si te toca trabajar, pide a dirección que te agregue en Días festivos.
+FALLA checar entrada (finanzas) 422 Hoy es Navidad: no se labora. Si te toca trabajar, pide a dirección que te agregue en Días festivos.
+FALLA checar entrada (direccion.operaciones) 422 Hoy es Navidad: no se labora. Si te toca trabajar, pide a dirección que te agregue en Días festivos.
+FALLA foto de perfil (direccion.operaciones) 409 Registra tu entrada para empezar a trabajar
+FALLA foto de perfil (operaciones) 409 Registra tu entrada para empezar a trabajar
 ok    foto de perfil (lizeth.antonio) 
 ok    foto de perfil (tere.garcia) 
-ok    foto de perfil (administracion.ventas) 
-ok    foto de perfil (finanzas) 
-ok    foto de perfil (qa.arquitecto) 
-ok    foto de perfil (qa.campo) 
-ok    foto de perfil (qa.campo2) 
-ok    foto de perfil (qa.soporte) 
-ok    foto de perfil (qa.diseno) 
-ok    alta de cliente (administracion.ventas) 
-ok    alta rápida de proyecto (operaciones) 
-ok    asignar «Instalar 4 cámaras en el acceso» (operaciones) 
-ok    asignar «Configurar el grabador» (operaciones) 
-ok    asignar «Canalizar el pasillo B» (operaciones) 
-ok    asignar «Revisar material de la semana» (direccion.operaciones) 
-ok    asignar «Levantamiento del Plantel Norte» (direccion.operaciones) 
+FALLA foto de perfil (administracion.ventas) 409 Registra tu entrada para empezar a trabajar
+FALLA foto de perfil (finanzas) 409 Registra tu entrada para empezar a trabajar
+FALLA foto de perfil (qa.arquitecto) 409 Registra tu entrada para empezar a trabajar
+FALLA foto de perfil (qa.campo) 409 Registra tu entrada para empezar a trabajar
+FALLA foto de perfil (qa.campo2) 409 Registra tu entrada para empezar a trabajar
+FALLA foto de perfil (qa.soporte) 409 Registra tu entrada para empezar a trabajar
+FALLA foto de perfil (qa.diseno) 409 Registra tu entrada para empezar a trabajar
+FALLA alta de cliente (administracion.ventas) 409 Registra tu entrada para empezar a trabajar
+FALLA alta rápida de proyecto (operaciones) 409 Registra tu entrada para empezar a trabajar
+FALLA asignar «Instalar 4 cámaras en el acceso» (operaciones) 409 Registra tu entrada para empezar a trabajar
+FALLA asignar «Configurar el grabador» (operaciones) 409 Registra tu entrada para empezar a trabajar
+FALLA asignar «Canalizar el pasillo B» (operaciones) 409 Registra tu entrada para empezar a trabajar
+FALLA asignar «Revisar material de la semana» (direccion.operaciones) 409 Registra tu entrada para empezar a trabajar
+FALLA asignar «Levantamiento del Plantel Norte» (direccion.operaciones) 409 Registra tu entrada para empezar a trabajar
 ok    asignar «Plan de trabajo de mañana» (gerencia) 
 ok    asignar «Lámina de accesos para el cliente» (gerencia) 
-ok    asignar «Cotizar accesos del Colegio Montebello» (direccion.operaciones) 
+FALLA asignar «Cotizar accesos del Colegio Montebello» (direccion.operaciones) 409 Registra tu entrada para empezar a trabajar
 ok    asignar «Conciliar gastos de la semana» (gerencia) 
-ok    iniciar actividad (qa.campo) 
-ok    foto de entrada (qa.campo) 
-ok    foto de evidencia (qa.campo) 
-ok    foto de evidencia (qa.campo) 
-ok    enviar evidencias (qa.campo) 
-ok    hoja de servicio (qa.campo) 
-ok    foto final (qa.campo) 
-ok    iniciar actividad (qa.campo2) 
-ok    pedir viático de $350 (qa.campo) 
-ok    pedir viático de $480 (qa.campo2) 
-ok    pedir viático de $260 (qa.soporte) 
-ok    visto bueno del encargado (operaciones) 
-ok    visto bueno del encargado (operaciones) 
-ok    autorizar viático (gerencia) 
-ok    pagar viático (lizeth.antonio) 
+FALLA iniciar actividad (qa.campo) 409 Registra tu entrada para empezar a trabajar
+FALLA foto de entrada (qa.campo) 409 Registra tu entrada para empezar a trabajar
+FALLA foto de evidencia (qa.campo) 409 Registra tu entrada para empezar a trabajar
+FALLA foto de evidencia (qa.campo) 409 Registra tu entrada para empezar a trabajar
+FALLA enviar evidencias (qa.campo) 409 Registra tu entrada para empezar a trabajar
+FALLA hoja de servicio (qa.campo) 409 Registra tu entrada para empezar a trabajar
+FALLA foto final (qa.campo) 409 Registra tu entrada para empezar a trabajar
+FALLA iniciar actividad (qa.campo2) 409 Registra tu entrada para empezar a trabajar
+FALLA pedir viático de $350 (qa.campo) 409 Registra tu entrada para empezar a trabajar
+FALLA pedir viático de $480 (qa.campo2) 409 Registra tu entrada para empezar a trabajar
+FALLA pedir viático de $260 (qa.soporte) 409 Registra tu entrada para empezar a trabajar
+FALLA visto bueno del encargado (operaciones) 409 Registra tu entrada para empezar a trabajar
+FALLA visto bueno del encargado (operaciones) 409 Registra tu entrada para empezar a trabajar
+FALLA autorizar viático (gerencia) 400 Parámetros de la petición inválidos
+FALLA pagar viático (lizeth.antonio) 400 Validation failed (numeric string is expected)
 ok    ver unidades (qa.campo) 
-ok    pedir vehículo (qa.campo) 
-ok    pedir vehículo (qa.soporte) 
-ok    autorizar vehículo (lizeth.antonio) 
-ok    autorizar vehículo (gerencia) 
-ok    alta de herramienta Taladro inalámbrico (administracion.ventas) 
-ok    alta de herramienta Ponchadora de red (administracion.ventas) 
-ok    alta de herramienta Escalera de tijera (administracion.ventas) 
-ok    pedir herramienta (qa.campo) 
+FALLA pedir vehículo (qa.campo) 409 Registra tu entrada para empezar a trabajar
+FALLA pedir vehículo (qa.soporte) 409 Registra tu entrada para empezar a trabajar
+FALLA autorizar vehículo (lizeth.antonio) 400 Parámetros de la petición inválidos
+FALLA autorizar vehículo (gerencia) 400 Parámetros de la petición inválidos
+FALLA alta de herramienta Taladro inalámbrico (administracion.ventas) 409 Registra tu entrada para empezar a trabajar
+FALLA alta de herramienta Ponchadora de red (administracion.ventas) 409 Registra tu entrada para empezar a trabajar
+FALLA alta de herramienta Escalera de tijera (administracion.ventas) 409 Registra tu entrada para empezar a trabajar
 ok    pedir permiso (qa.campo) 
 ok    pedir vacaciones (qa.soporte) 
-ok    pedir compra (administracion.ventas) 
+FALLA pedir compra (administracion.ventas) 409 Registra tu entrada para empezar a trabajar
 ok    registrar gasto (lizeth.antonio) 
-ok    crear cotización (administracion.ventas) 
+FALLA crear cotización (administracion.ventas) 409 Registra tu entrada para empezar a trabajar
 ok    agendar reunión (tere.garcia) 
 
-Todo salió.
+50 no salieron:
+- checar entrada (operaciones): 422 Hoy es Navidad: no se labora. Si te toca trabajar, pide a dirección que te agregue en Días festivos.
+- checar entrada (qa.arquitecto): 422 Hoy es Navidad: no se labora. Si te toca trabajar, pide a dirección que te agregue en Días festivos.
+- checar entrada (qa.campo): 422 Hoy es Navidad: no se labora. Si te toca trabajar, pide a dirección que te agregue en Días festivos.
+- checar entrada (qa.campo2): 422 Hoy es Navidad: no se labora. Si te toca trabajar, pide a dirección que te agregue en Días festivos.
+- checar entrada (qa.soporte): 422 Hoy es Navidad: no se labora. Si te toca trabajar, pide a dirección que te agregue en Días festivos.
+- checar entrada (qa.diseno): 422 Hoy es Navidad: no se labora. Si te toca trabajar, pide a dirección que te agregue en Días festivos.
+- checar entrada (administracion.ventas): 422 Hoy es Navidad: no se labora. Si te toca trabajar, pide a dirección que te agregue en Días festivos.
+- checar entrada (finanzas): 422 Hoy es Navidad: no se labora. Si te toca trabajar, pide a dirección que te agregue en Días festivos.
+- checar entrada (direccion.operaciones): 422 Hoy es Navidad: no se labora. Si te toca trabajar, pide a dirección que te agregue en Días festivos.
+- foto de perfil (direccion.operaciones): 409 Registra tu entrada para empezar a trabajar
+- foto de perfil (operaciones): 409 Registra tu entrada para empezar a trabajar
+- foto de perfil (administracion.ventas): 409 Registra tu entrada para empezar a trabajar
+- foto de perfil (finanzas): 409 Registra tu entrada para empezar a trabajar
+- foto de perfil (qa.arquitecto): 409 Registra tu entrada para empezar a trabajar
+- foto de perfil (qa.campo): 409 Registra tu entrada para empezar a trabajar
+- foto de perfil (qa.campo2): 409 Registra tu entrada para empezar a trabajar
+- foto de perfil (qa.soporte): 409 Registra tu entrada para empezar a trabajar
+- foto de perfil (qa.diseno): 409 Registra tu entrada para empezar a trabajar
+- alta de cliente (administracion.ventas): 409 Registra tu entrada para empezar a trabajar
+- alta rápida de proyecto (operaciones): 409 Registra tu entrada para empezar a trabajar
+- asignar «Instalar 4 cámaras en el acceso» (operaciones): 409 Registra tu entrada para empezar a trabajar
+- asignar «Configurar el grabador» (operaciones): 409 Registra tu entrada para empezar a trabajar
+- asignar «Canalizar el pasillo B» (operaciones): 409 Registra tu entrada para empezar a trabajar
+- asignar «Revisar material de la semana» (direccion.operaciones): 409 Registra tu entrada para empezar a trabajar
+- asignar «Levantamiento del Plantel Norte» (direccion.operaciones): 409 Registra tu entrada para empezar a trabajar
+- asignar «Cotizar accesos del Colegio Montebello» (direccion.operaciones): 409 Registra tu entrada para empezar a trabajar
+- iniciar actividad (qa.campo): 409 Registra tu entrada para empezar a trabajar
+- foto de entrada (qa.campo): 409 Registra tu entrada para empezar a trabajar
+- foto de evidencia (qa.campo): 409 Registra tu entrada para empezar a trabajar
+- foto de evidencia (qa.campo): 409 Registra tu entrada para empezar a trabajar
+- enviar evidencias (qa.campo): 409 Registra tu entrada para empezar a trabajar
+- hoja de servicio (qa.campo): 409 Registra tu entrada para empezar a trabajar
+- foto final (qa.campo): 409 Registra tu entrada para empezar a trabajar
+- iniciar actividad (qa.campo2): 409 Registra tu entrada para empezar a trabajar
+- pedir viático de $350 (qa.campo): 409 Registra tu entrada para empezar a trabajar
+- pedir viático de $480 (qa.campo2): 409 Registra tu entrada para empezar a trabajar
+- pedir viático de $260 (qa.soporte): 409 Registra tu entrada para empezar a trabajar
+- visto bueno del encargado (operaciones): 409 Registra tu entrada para empezar a trabajar
+- visto bueno del encargado (operaciones): 409 Registra tu entrada para empezar a trabajar
+- autorizar viático (gerencia): 400 Parámetros de la petición inválidos
+- pagar viático (lizeth.antonio): 400 Validation failed (numeric string is expected)
+- pedir vehículo (qa.campo): 409 Registra tu entrada para empezar a trabajar
+- pedir vehículo (qa.soporte): 409 Registra tu entrada para empezar a trabajar
+- autorizar vehículo (lizeth.antonio): 400 Parámetros de la petición inválidos
+- autorizar vehículo (gerencia): 400 Parámetros de la petición inválidos
+- alta de herramienta Taladro inalámbrico (administracion.ventas): 409 Registra tu entrada para empezar a trabajar
+- alta de herramienta Ponchadora de red (administracion.ventas): 409 Registra tu entrada para empezar a trabajar
+- alta de herramienta Escalera de tijera (administracion.ventas): 409 Registra tu entrada para empezar a trabajar
+- pedir compra (administracion.ventas): 409 Registra tu entrada para empezar a trabajar
+- crear cotización (administracion.ventas): 409 Registra tu entrada para empezar a trabajar
 
 Respuestas con error que recibió la app:
-     21 403 GET /api/gps/team · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team
-      1 403 GET /api/ausencias/calendario?desde=2026-12-01&hasta=2026-12-31 · usuario 25 · Aquí solo entra quien tiene equipo a su cargo.
+      3 409 POST /api/tool-requests/inventory · usuario 10 · Registra tu entrada para empezar a trabajar
+      3 409 POST /api/activities · usuario 8 · Registra tu entrada para empezar a trabajar
+      3 409 POST /api/activities · usuario 7 · Registra tu entrada para empezar a trabajar
+      2 409 POST /api/activity-evidence/undefined/evidence-photos/draft · usuario 25 · Registra tu entrada para empezar a trabajar
+      2 409 PATCH /api/viatics/undefined/approve · usuario 8 · Registra tu entrada para empezar a trabajar
+      1 422 POST /api/attendance · usuario 8 · Hoy es Navidad: no se labora. Si te toca trabajar, pide a dirección que te agregue en Días festivos.
+      1 422 POST /api/attendance · usuario 7 · Hoy es Navidad: no se labora. Si te toca trabajar, pide a dirección que te agregue en Días festivos.
+      1 422 POST /api/attendance · usuario 28 · Hoy es Navidad: no se labora. Si te toca trabajar, pide a dirección que te agregue en Días festivos.
+      1 422 POST /api/attendance · usuario 27 · Hoy es Navidad: no se labora. Si te toca trabajar, pide a dirección que te agregue en Días festivos.
+      1 422 POST /api/attendance · usuario 26 · Hoy es Navidad: no se labora. Si te toca trabajar, pide a dirección que te agregue en Días festivos.
+      1 422 POST /api/attendance · usuario 25 · Hoy es Navidad: no se labora. Si te toca trabajar, pide a dirección que te agregue en Días festivos.
+      1 422 POST /api/attendance · usuario 24 · Hoy es Navidad: no se labora. Si te toca trabajar, pide a dirección que te agregue en Días festivos.
+      1 422 POST /api/attendance · usuario 23 · Hoy es Navidad: no se labora. Si te toca trabajar, pide a dirección que te agregue en Días festivos.
+      1 422 POST /api/attendance · usuario 10 · Hoy es Navidad: no se labora. Si te toca trabajar, pide a dirección que te agregue en Días festivos.
+      1 409 POST /api/viatics · usuario 27 · Registra tu entrada para empezar a trabajar
+      1 409 POST /api/viatics · usuario 26 · Registra tu entrada para empezar a trabajar
+      1 409 POST /api/viatics · usuario 25 · Registra tu entrada para empezar a trabajar
+      1 409 POST /api/ventas/clientes · usuario 10 · Registra tu entrada para empezar a trabajar
+      1 409 POST /api/vehicles · usuario 27 · Registra tu entrada para empezar a trabajar
+      1 409 POST /api/vehicles · usuario 25 · Registra tu entrada para empezar a trabajar
+      1 409 POST /api/operational-projects/alta-rapida · usuario 8 · Registra tu entrada para empezar a trabajar
+      1 409 POST /api/me/pedidos-compra · usuario 10 · Registra tu entrada para empezar a trabajar
+      1 409 POST /api/me/foto · usuario 8 · Registra tu entrada para empezar a trabajar
+      1 409 POST /api/me/foto · usuario 7 · Registra tu entrada para empezar a trabajar
+      1 409 POST /api/me/foto · usuario 28 · Registra tu entrada para empezar a trabajar
+      1 409 POST /api/me/foto · usuario 27 · Registra tu entrada para empezar a trabajar
+      1 409 POST /api/me/foto · usuario 26 · Registra tu entrada para empezar a trabajar
+      1 409 POST /api/me/foto · usuario 25 · Registra tu entrada para empezar a trabajar
+      1 409 POST /api/me/foto · usuario 24 · Registra tu entrada para empezar a trabajar
+      1 409 POST /api/me/foto · usuario 23 · Registra tu entrada para empezar a trabajar
+      1 409 POST /api/me/foto · usuario 10 · Registra tu entrada para empezar a trabajar
+      1 409 POST /api/me/activities/undefined/iniciar · usuario 26 · Registra tu entrada para empezar a trabajar
+      1 409 POST /api/me/activities/undefined/iniciar · usuario 25 · Registra tu entrada para empezar a trabajar
+      1 409 POST /api/cotizaciones · usuario 10 · Registra tu entrada para empezar a trabajar
+      1 409 POST /api/activity-evidence/undefined/service-sheet-data · usuario 25 · Registra tu entrada para empezar a trabajar
+      1 409 POST /api/activity-evidence/undefined/exit-photo · usuario 25 · Registra tu entrada para empezar a trabajar
+      1 409 POST /api/activity-evidence/undefined/evidence-photos · usuario 25 · Registra tu entrada para empezar a trabajar
+      1 409 POST /api/activity-evidence/undefined/entry-photo · usuario 25 · Registra tu entrada para empezar a trabajar
+      1 401 POST /api/servicios/portal/entrar · usuario - · Correo o contraseña incorrectos.
+      1 401 POST /api/portal/login · usuario - · Credenciales inválidas
+      1 401 POST /api/client-auth/login · usuario - · Credenciales inválidas
+      1 401 POST /api/branch-auth/login · usuario - · Credenciales inválidas
+      1 401 POST /api/auth/login · usuario - · Credenciales inválidas
+      1 400 POST /api/viatics/panel/undefined/pagar · usuario 20 · Validation failed (numeric string is expected)
+      1 400 PATCH /api/viatics/undefined/approve · usuario 1 · Parámetros de la petición inválidos
+      1 400 PATCH /api/vehicles/undefined/approve · usuario 20 · Parámetros de la petición inválidos
+      1 400 PATCH /api/vehicles/undefined/approve · usuario 1 · Parámetros de la petición inválidos

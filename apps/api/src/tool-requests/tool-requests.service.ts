@@ -211,9 +211,6 @@ export class ToolRequestsService {
     if (!Number.isFinite(inventoryItemId) || inventoryItemId <= 0) {
       throw new BadRequestException('Debes seleccionar una herramienta del inventario');
     }
-    // Motivo y fechas se revisan aquí: la app o una integración pueden mandar solo el día.
-    const plazo = plazoDePrestamo(data);
-
     const inventoryScope =
       companyId != null && Number(companyId) > 0
         ? { id: inventoryItemId, ...companyWhere(companyId) }
@@ -261,13 +258,19 @@ export class ToolRequestsService {
       );
     }
 
-    const activityId = await this.resolverActividadDeSolicitud(
+    const actividad = await this.resolverActividadDeSolicitud(
       data.activityId,
       data.usuarioId,
       tenantId,
     );
-
-    const proposito = await this.resolverPropositoDeSolicitud(data, tenantId);
+    const activityId = actividad?.id ?? null;
+    // Con actividad no se pregunta para qué ni por qué: se carga a su proyecto y el motivo es su título.
+    // Motivo y fechas se revisan aquí: la app o una integración pueden mandar solo el día.
+    const plazo = plazoDePrestamo({ ...data, reason: String(data.reason ?? '').trim() || actividad?.titulo });
+    const proposito = await this.resolverPropositoDeSolicitud(
+      !data.destino && actividad?.projectId ? { destino: 'PROYECTO', proyectoId: actividad.projectId } : data,
+      tenantId,
+    );
 
     const toolRequest = await this.prisma.toolRequest.create({
       data: {
@@ -382,7 +385,7 @@ export class ToolRequestsService {
     activityId: number | null | undefined,
     usuarioId: number,
     tenantId: number,
-  ): Promise<number | null> {
+  ): Promise<{ id: number; titulo: string; projectId: number | null } | null> {
     if (activityId == null || activityId === ('' as unknown)) return null;
     const id = Number(activityId);
     if (!Number.isInteger(id) || id <= 0) {
@@ -397,14 +400,14 @@ export class ToolRequestsService {
         ...companyWhere(tenantId),
         activity: { deletedAt: null },
       },
-      select: { id: true },
+      select: { id: true, activity: { select: { titulo: true, projectId: true } } },
     });
     if (!asignacion) {
       throw new BadRequestException(
         'Solo puedes pedir herramienta para una actividad que tengas asignada.',
       );
     }
-    return id;
+    return { id, titulo: asignacion.activity?.titulo ?? '', projectId: asignacion.activity?.projectId ?? null };
   }
 
   /** Sus actividades abiertas, para el selector del formulario de solicitud. */

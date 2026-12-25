@@ -24,6 +24,7 @@ export type ClaveDecision =
   | "gastos"
   | "vehiculos"
   | "herramientas"
+  | "materiales"
   | "cotizaciones"
   | "viaticos"
   | "ticketsViaticos"

@@ -102,6 +102,7 @@ describe("portada de almacén", () => {
       "Inventario212",
       "Movimientos14",
       "Herramientas86",
+      "Material",
       "Conteos1",
       "Reabastecimiento6",
       "Lotes",

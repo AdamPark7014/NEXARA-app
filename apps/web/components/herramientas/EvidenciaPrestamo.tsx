@@ -20,6 +20,7 @@ import {
   CONDICION_DEVOLUCION,
   MAX_FOTOS_EVIDENCIA,
   condicionPideExplicacion,
+  comprobarHerramienta,
   condicionPideFoto,
   deliverToolRequest,
   paraQueSePide,
@@ -445,6 +446,75 @@ export function DialogoDevolucion({
   );
 }
 
+// ── Comprobar el uso ───────────────────────────────────────────────────────
+
+/** Quien la trae enseña en qué la usó (Adam, 25-12-2026). Puede mandar más fotos después: se suman. */
+export function DialogoComprobar({
+  token,
+  prestamo,
+  onCerrar,
+  onListo,
+}: {
+  token: string;
+  prestamo: ToolRequestRow;
+  onCerrar: () => void;
+  onListo: (mensaje: string) => void;
+}) {
+  const [fotos, setFotos] = useState<File[]>([]);
+  const [nota, setNota] = useState(prestamo.comprobacionNota ?? "");
+  const [error, setError] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const quedan = MAX_FOTOS_EVIDENCIA - prestamo.comprobacionFotos.length;
+
+  const guardar = async () => {
+    if (ocupado || !fotos.length) return;
+    setOcupado(true);
+    setError(null);
+    try {
+      await comprobarHerramienta(token, prestamo.id, { fotos, nota });
+      onListo(`Listo, quedó comprobado el uso de ${prestamo.toolName}.`);
+      onCerrar();
+    } catch (e) {
+      setError(formatApiError(e, "No se pudo guardar. Lo que capturaste sigue aquí para reintentar."));
+      setOcupado(false);
+    }
+  };
+
+  return (
+    <Modal
+      open
+      title={`Comprobar uso de ${prestamo.toolName}`}
+      description={paraQueSePide(prestamo)}
+      onClose={() => {
+        if (!ocupado) onCerrar();
+      }}
+      dirty={fotos.length > 0 && !ocupado}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onCerrar} disabled={ocupado}>
+            Cancelar
+          </Button>
+          <Button variant="primary" loading={ocupado} disabled={!fotos.length} onClick={() => void guardar()}>
+            Comprobar
+          </Button>
+        </>
+      }
+    >
+      <div className={s.dialogo}>
+        <SelectorFotos fotos={fotos} onCambio={setFotos} maximo={quedan} etiqueta="Foto de la herramienta en uso" deshabilitado={ocupado} />
+        <Field label="Nota" optional>
+          <Textarea rows={2} value={nota} maxLength={500} disabled={ocupado} onChange={(e) => setNota(e.target.value)} placeholder="Ej. con ella se fijaron las 4 cámaras" />
+        </Field>
+        {error ? (
+          <Alert tone="danger" role="alert">
+            {error}
+          </Alert>
+        ) : null}
+      </div>
+    </Modal>
+  );
+}
+
 // ── Antes y después ────────────────────────────────────────────────────────
 
 function Lado({
@@ -494,13 +564,13 @@ function Lado({
 }
 
 /** ¿Qué le falta de evidencia a un préstamo? Para la insignia de la tabla. */
-export function faltaEvidencia(p: Pick<ToolRequestRow, "status" | "deliveryPhotos" | "returnPhotos" | "returnCondition">) {
+export function faltaEvidencia(p: Pick<ToolRequestRow, "status" | "deliveryPhotos" | "returnPhotos" | "returnCondition"> & Partial<Pick<ToolRequestRow, "comprobacionFotos">>) {
   const entregado = p.status === "IN_USE" || p.status === "RETURNED" || p.status === "DAMAGED";
   const devuelto = p.status === "RETURNED" || p.status === "DAMAGED";
   return {
     entrega: entregado && p.deliveryPhotos.length === 0,
     devolucion: devuelto && p.returnPhotos.length === 0 && p.returnCondition !== "EXTRAVIADA",
-    hay: p.deliveryPhotos.length + p.returnPhotos.length > 0,
+    hay: p.deliveryPhotos.length + p.returnPhotos.length + (p.comprobacionFotos?.length ?? 0) > 0,
   };
 }
 
@@ -533,6 +603,15 @@ export function VisorEvidencia({ prestamo, onCerrar }: { prestamo: ToolRequestRo
           ]}
           vacio={prestamo.deliveryDate ? "Se entregó sin fotos." : "Las fotos se toman al entregar."}
         />
+        {prestamo.comprobacionFotos?.length ? (
+          <Lado
+            titulo="En uso"
+            fotos={prestamo.comprobacionFotos}
+            datos={[prestamo.comprobadoAt ? `Se comprobó el ${fechaHora(prestamo.comprobadoAt)}` : ""]}
+            nota={prestamo.comprobacionNota}
+            vacio=""
+          />
+        ) : null}
         <Lado
           titulo="Después"
           fotos={prestamo.returnPhotos}

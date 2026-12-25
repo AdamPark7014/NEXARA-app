@@ -44,6 +44,12 @@ export type ToolRequestRow = {
   deliveredByName: string | null;
   receivedByName: string | null;
   pickedUpByName: string | null;
+  /** Quien se la asignó sin que la pidiera. */
+  asignadoPorNombre: string | null;
+  /** Con qué comprobó que la usó. */
+  comprobacionFotos: string[];
+  comprobacionNota: string | null;
+  comprobadoAt: string | null;
 };
 
 /** En qué estado vuelve una herramienta. Espejo de `apps/api/src/tool-requests/evidencia-prestamo.ts`. */
@@ -239,6 +245,10 @@ export function normalizeToolRequestRow(raw: Record<string, unknown>): ToolReque
     deliveredByName: nombreDe(raw.deliveredBy),
     receivedByName: nombreDe(raw.receivedBy),
     pickedUpByName: nombreDe(raw.pickedUpBy),
+    asignadoPorNombre: nombreDe(raw.asignadoPor),
+    comprobacionFotos: fotosDe(raw.comprobacionFotos),
+    comprobacionNota: raw.comprobacionNota ? String(raw.comprobacionNota) : null,
+    comprobadoAt: raw.comprobadoAt ? String(raw.comprobadoAt) : null,
   };
 }
 
@@ -342,6 +352,32 @@ export async function returnToolRequest(
   });
 }
 
+/** Pide una herramienta. Con actividad, el servidor la carga a ese trabajo y toma su título como motivo. */
+export async function pedirHerramienta(
+  token: string,
+  d: { usuarioId: number; inventoryItemId: number; activityId?: number; reason?: string; startDate: string; expectedReturnDate: string } & Partial<PropositoCuerpo>,
+) {
+  return apiJson(token, "tool-requests", { method: "POST", body: JSON.stringify(d) });
+}
+
+export type HerramientasAsignadas = { ids: number[]; persona: string; pickupCode: string; pickupExpiresAt: string };
+
+/** Asigna sin solicitud: nacen aprobadas y apartadas, con un solo código para recogerlas todas. */
+export async function asignarHerramientas(
+  token: string,
+  d: { usuarioId: number; inventoryItemIds: number[]; actividadId?: number; reason?: string; startDate: string; expectedReturnDate: string } & Partial<PropositoCuerpo>,
+): Promise<HerramientasAsignadas> {
+  return apiJson(token, "tool-requests/asignar", { method: "POST", body: JSON.stringify(d) });
+}
+
+/** Quien la trae enseña que la usó. Las fotos se suman a las que ya mandó. */
+export async function comprobarHerramienta(token: string, id: number, d: { fotos: File[]; nota?: string }) {
+  const form = new FormData();
+  if (d.nota?.trim()) form.append("nota", d.nota.trim());
+  for (const foto of d.fotos.slice(0, MAX_FOTOS_EVIDENCIA)) form.append("fotos", foto);
+  return apiJson(token, `tool-requests/${id}/comprobar`, { method: "POST", body: form });
+}
+
 /** Mis préstamos, del más reciente al más viejo (`tools.view`). */
 export async function listMyToolRequests(token: string) {
   const data = await apiJson(token, "tool-requests/my-requests");
@@ -408,6 +444,8 @@ export type InventoryToolOption = {
   status: "AVAILABLE" | "ASSIGNED" | "IN_REPAIR" | "RETIRED" | string;
   panoramicPhotoUrl?: string;
   serialPhotoUrl?: string;
+  /** Está en almacén, pero alguien ya la pidió. */
+  yaPedida?: boolean;
 };
 
 export type KitAssignmentRow = {
@@ -431,6 +469,7 @@ export async function searchInventoryTools(token: string, query: string) {
     status: String(r.status ?? ""),
     panoramicPhotoUrl: r.panoramicPhotoUrl ? String(r.panoramicPhotoUrl) : undefined,
     serialPhotoUrl: r.serialPhotoUrl ? String(r.serialPhotoUrl) : undefined,
+    yaPedida: Boolean(r.yaPedida),
   })) as InventoryToolOption[];
 }
 

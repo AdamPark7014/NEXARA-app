@@ -1,63 +1,94 @@
-Inicio
-Actividades
-Chat
-Asistencia
-Módulos
-Hola, Andrés
-Notificaciones, 5 sin leer
-Proyectos, 1 en obra
-Proyectos
+Una decisión te espera. Lo demás va en orden.
+Lo que te espera hoy
+1 te toca decidir
 1
-en obra
-Servicios, Pólizas y tickets
-Servicios
-Pólizas y tickets
-Operativo, 9 tareas
-Operativo
-9
-tareas
-Tu equipo en el mapa
-Ver a todos
-Mapa del equipo: 9 en campo. Toca para abrir el mapa.
-9 en campo · todos
-8
-en sitio
-1
-sin actividad
+te toca decidir
 Te toca decidir
-Ver las 5
 Papelería
 Carmen Ibarra · $850.00 · Gastos por autorizar
 Autorizar Papelería
 Autorizar
-Comida del equipo
-Marco Ruiz · $480.00 · Viáticos por autorizar
-Autorizar Comida del equipo
-Autorizar
-Chevrolet Tornado · TSK-77-20
-Pablo Nieto · Préstamos de vehículo
-Aprobar Chevrolet Tornado · TSK-77-20
-Aprobar
-Cómo va cada puesto
-Ranking completo
-Campo y soporte
-Administración y mandos
-Aún nadie junta 3 actividades medidas esta semana.
-Hoy en el equipo
-1 necesita atención
-Ver a todos
-En jornada
-Checaron entrada y siguen dentro
-9
-de 9
-Índice del equipo
-Últimos 7 días, con pocas entregas
-80
-de 100
-Actividades a tiempo
-1 de 1 a tiempo
-100 %
-Ana Solís
-Sin actividad · 6 min
-Escribir a Ana Solís
-Los 8 que van bien
+Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 0 en obra, 0 por cerrar, 0 en riesgo
+Proyectos
+Obra, instalaciones, CCTV, planeación, cronología y cierre
+0
+en obra
+0
+por cerrar
+0
+en riesgo
+Servicios, Clientes de servicio y sus sucursales
+Servicios
+Clientes de servicio y sus sucursales
+Comercial, Clientes que solo piden suministro de equipo
+Comercial
+Clientes que solo piden suministro de equipo
+Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente
+Operativo
+Lo interno: tareas, traslados y lo administrativo, sin cliente
+Módulos
+Resumen
+Resumen
+Tu día y tu equipo
+Actividades
+Actividades
+Qué hace cada quien
+Asistencia
+Asistencia
+Entradas y salidas
+Cotizaciones
+Cotizaciones
+Borradores y envíos
+Ventas
+Ventas
+CRM de vendedores
+Documentos
+Documentos
+Con portada Nexara
+Aprobaciones
+Aprobaciones
+Lo que esperas decidir
+Supervisión
+Supervisión
+Plan y cierre del día
+Desempeño
+Desempeño
+Rendimiento por rango
+Almacén
+Almacén
+Inventario y salidas
+Herramientas
+Herramientas
+Lo que traes y lo que hay
+Vehículos
+Vehículos
+Estado y préstamos
+Reuniones
+Reuniones
+Internas y con clientes
+Gastos
+Gastos
+Gastos de campo
+Nómina
+Nómina
+Pagos al personal
+Viáticos
+Viáticos
+Dinero para salir
+Facturación
+Facturación
+Emitidas y por emitir
+Usuarios
+Usuarios
+Perfiles y permisos
+Centro de control
+Centro de control
+Parámetros
+NEXARA, ir a Inicio
+NEXARA
+Buscar módulo, cliente, folio o persona…
+Chat
+Cambiar a tema oscuro
+Notificaciones, 1 sin leer
+1
+Mi perfil

@@ -1,8 +1,3 @@
-Inicio
-Actividades
-Chat
-Asistencia
-Módulos
 Buscar conversación o mensaje
 Buscar conversación o mensaje
 Todos
@@ -21,5 +16,14 @@ Avisos importantes del equipo
 general
 # general
 Conversación del equipo
+NEXARA, ir a Inicio
+NEXARA
+Buscar módulo, cliente, folio o persona…
+Chat
+Cambiar a tema oscuro
+Notificaciones, 2 sin leer
+2
+Mi perfil
+Volver
 Chat
 Nuevo

@@ -18,14 +18,16 @@ import { useUser } from "@/components/UserContext";
 import ToolInventoryPanel from "@/components/ToolInventoryPanel";
 import ToolMyKitPanel from "@/components/ToolMyKitPanel";
 import ToolRenewalsTable from "@/components/ToolRenewalsTable";
-import ToolRequestForm from "@/components/ToolRequestForm";
 import ToolRequestsTable from "@/components/ToolRequestsTable";
 import ToolUserKitPanel from "@/components/ToolUserKitPanel";
 import BusquedaRapidaInventario from "@/components/almacen/BusquedaRapidaInventario";
 import HerramientasPorEtiquetaPanel from "@/components/almacen/HerramientasPorEtiquetaPanel";
 import KitInspeccionesPanel from "@/components/almacen/KitInspeccionesPanel";
 import RecoleccionAlmacenPanel from "@/components/almacen/RecoleccionAlmacenPanel";
+import FormularioHerramienta from "@/components/herramientas/FormularioHerramienta";
 import MisPrestamos from "@/components/herramientas/MisPrestamos";
+import FormularioMaterial from "@/components/material/FormularioMaterial";
+import Material from "@/components/material/Material";
 import { getSocketBaseUrl } from "@/lib/api-base";
 import { esMismaPagina, type ResultadoBusqueda } from "@/lib/busqueda-inventario-api";
 import { errorSeguidoDe, formatApiError } from "@/lib/erp-api";
@@ -39,10 +41,11 @@ import OtraFecha, { type PrestamoPorMover } from "./_piezas/OtraFecha";
 import PorAprobar from "./_piezas/PorAprobar";
 import s from "./_piezas/herramientas.module.css";
 
-/** `myrequests` (el formulario para pedir) es una vista sin pestaña: se abre con el botón «Pedir prestado». */
-type Pestana = "inventory" | "requests" | "approvals" | "renewals" | "kits" | "mykit" | "myloans" | "myrequests";
+type Pestana = "inventory" | "requests" | "approvals" | "renewals" | "kits" | "mykit" | "myloans" | "material";
+/** Lo que se pide o se asigna, sobre la pestaña en la que se está. */
+type Formulario = { que: "herramienta" | "material"; modo: "pedir" | "asignar" };
 
-const PESTANAS: ReadonlyArray<{ id: Exclude<Pestana, "myrequests">; label: string; toca: (a: AccesoHerramientas) => boolean }> = [
+const PESTANAS: ReadonlyArray<{ id: Pestana; label: string; toca: (a: AccesoHerramientas) => boolean }> = [
   { id: "inventory", label: "Inventario", toca: (a) => a.consultar },
   { id: "requests", label: "Préstamos", toca: (a) => a.consultar },
   { id: "approvals", label: "Por aprobar", toca: (a) => a.decidir },
@@ -50,18 +53,19 @@ const PESTANAS: ReadonlyArray<{ id: Exclude<Pestana, "myrequests">; label: strin
   { id: "kits", label: "Kits por persona", toca: (a) => a.inventariar },
   { id: "mykit", label: "Mi kit", toca: (a) => a.pedir || !a.consultar },
   { id: "myloans", label: "Mis préstamos", toca: (a) => a.pedir },
+  { id: "material", label: "Material", toca: (a) => a.pedir || a.material },
 ];
-
-const TODAS: readonly string[] = [...PESTANAS.map((p) => p.id), "myrequests"];
 
 /** Dónde abre cada quien: quien decide, en lo que lo espera; quien consulta, en el inventario; los demás, en su kit. */
 const alAbrir = (a: AccesoHerramientas): Pestana => (a.decidir ? "approvals" : a.consultar ? "inventory" : "mykit");
 
 /** Lo que pide la dirección, si le toca. Un aviso para quien no tiene esa pestaña lo lleva a lo suyo. */
 function pestanaPedida(pedida: string | null, a: AccesoHerramientas): Pestana | null {
-  if (!pedida || !TODAS.includes(pedida)) return null;
-  if (pedida === "myrequests") return a.pedir ? "myrequests" : null;
-  if (PESTANAS.find((p) => p.id === pedida)?.toca(a)) return pedida as Pestana;
+  // El formulario para pedir era una vista (`?tab=myrequests`): ahora se abre sobre «Mis préstamos».
+  if (pedida === "myrequests") return a.pedir ? "myloans" : null;
+  const p = PESTANAS.find((x) => x.id === pedida);
+  if (!p) return null;
+  if (p.toca(a)) return p.id;
   if (pedida === "kits") return a.pedir ? "mykit" : null;
   return a.pedir && !a.consultar ? "myloans" : null;
 }
@@ -74,8 +78,8 @@ export default function HerramientasPage() {
   const token = user?.token ?? "";
   const pathname = usePathname();
   // La sesión se renueva sola cada rato: solo cuenta como cambio si cambió lo que le toca a la persona.
-  const { decidir, inventariar, consultar, pedir } = accesoHerramientas(user);
-  const acceso = useMemo<AccesoHerramientas>(() => ({ decidir, inventariar, consultar, pedir }), [decidir, inventariar, consultar, pedir]);
+  const { decidir, inventariar, consultar, pedir, material } = accesoHerramientas(user);
+  const acceso = useMemo<AccesoHerramientas>(() => ({ decidir, inventariar, consultar, pedir, material }), [decidir, inventariar, consultar, pedir, material]);
   const [tab, setTab] = useState<Pestana>(() => alAbrir(acceso));
   const [resaltada, setResaltada] = useState<string | null>(null);
   // La búsqueda rápida trae `?herramienta=<id>&q=<nombre>`; el alta de artículo, `?nueva=1`.
@@ -87,6 +91,7 @@ export default function HerramientasPage() {
 
   const [resumen, setResumen] = useState<ResumenHerramientas | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [formulario, setFormulario] = useState<Formulario | null>(null);
   const [mover, setMover] = useState<PrestamoPorMover | null>(null);
 
   const cargar = useCallback(async () => {
@@ -134,6 +139,7 @@ export default function HerramientasPage() {
     setResaltada(highlight);
     if (alInventario) setVueltas((n) => n + 1);
     const pedida = pestanaPedida(params.get("tab"), acceso);
+    if (params.get("tab") === "myrequests" && acceso.pedir) setFormulario({ que: "herramienta", modo: "pedir" });
     if (pedida) setTab(pedida);
     else if (alInventario) setTab("inventory");
     // Un aviso sobre mi solicitud lleva a verla; a quien decide, a contestarla.
@@ -166,7 +172,7 @@ export default function HerramientasPage() {
       setAbrirAlta(false);
       setVueltas((n) => n + 1);
     } else if (acceso.pedir) {
-      setTab("myrequests");
+      setFormulario({ que: "herramienta", modo: "pedir" });
     }
     return true;
   };
@@ -190,7 +196,19 @@ export default function HerramientasPage() {
   const cargando = !resumen && !error;
   const conLateral = tab === "approvals" || tab === "inventory";
   // En lo propio no hay inventario a la vista: el buscador dice si hay de eso antes de pedirlo.
-  const conBuscador = tab === "mykit" || tab === "myloans" || tab === "myrequests";
+  const conBuscador = tab === "mykit" || tab === "myloans";
+  const enMaterial = tab === "material";
+  /** Lo que se puede hacer desde aquí; el primero es el principal. */
+  const acciones: Array<{ texto: string; hacer: () => void }> = enMaterial
+    ? [
+        ...(acceso.material ? [{ texto: "Asignar material", hacer: () => setFormulario({ que: "material", modo: "asignar" }) }] : []),
+        ...(acceso.pedir ? [{ texto: "Pedir material", hacer: () => setFormulario({ que: "material", modo: "pedir" }) }] : []),
+      ]
+    : [
+        ...(acceso.decidir ? [{ texto: "Asignar herramienta", hacer: () => setFormulario({ que: "herramienta", modo: "asignar" }) }] : []),
+        ...(acceso.inventariar ? [{ texto: "Alta de herramienta", hacer: () => ir("inventory", { alta: true }) }] : []),
+        ...(acceso.pedir ? [{ texto: "Pedir prestado", hacer: () => setFormulario({ que: "herramienta", modo: "pedir" }) }] : []),
+      ];
 
   const lateral = resumen ? (
     <Lateral
@@ -212,34 +230,29 @@ export default function HerramientasPage() {
         area="Recursos · Herramientas"
         title="Herramientas"
         description={
-          acceso.consultar ? "Inventario, préstamos con su proyecto y el kit de cada persona." : "Tu kit, lo que pediste prestado y cuándo lo devuelves."
+          enMaterial
+            ? "Lo que sale del almacén para un trabajo: se aparta, se entrega y se comprueba en qué se usó."
+            : acceso.consultar
+              ? "Inventario, préstamos con su proyecto y el kit de cada persona."
+              : "Tu kit, lo que pediste prestado y cuándo lo devuelves."
         }
         actions={
-          acceso.pedir || acceso.inventariar ? (
+          acciones.length ? (
             <div className={portada.acciones}>
-              {acceso.pedir && tab !== "myrequests" ? (
-                <Button
-                  variant={acceso.inventariar ? "secondary" : "primary"}
-                  iconStart={<AddRoundedIcon fontSize="small" />}
-                  onClick={() => ir("myrequests")}
-                >
-                  Pedir prestado
+              {acciones.map((a, i) => (
+                <Button key={a.texto} variant={i === 0 ? "primary" : "secondary"} iconStart={<AddRoundedIcon fontSize="small" />} onClick={a.hacer}>
+                  {a.texto}
                 </Button>
-              ) : null}
-              {acceso.inventariar ? (
-                <Button variant="primary" iconStart={<AddRoundedIcon fontSize="small" />} onClick={() => ir("inventory", { alta: true })}>
-                  Alta de herramienta
-                </Button>
-              ) : null}
+              ))}
             </div>
           ) : undefined
         }
         tabs={
-          <Tabs ariaLabel="Secciones de herramientas" value={tab === "myrequests" ? null : tab} onChange={(t) => ir(t)} items={pestanas} todasVisibles />
+          <Tabs ariaLabel="Secciones de herramientas" value={tab} onChange={(t) => ir(t)} items={pestanas} todasVisibles />
         }
       />
 
-      {acceso.consultar ? (
+      {acceso.consultar && !enMaterial ? (
         <StatRow cols={4} ariaLabel="Herramientas en cifras">
           <Stat
             label="herramientas"
@@ -360,16 +373,46 @@ export default function HerramientasPage() {
         ) : null}
 
         {tab === "mykit" ? <ToolMyKitPanel /> : null}
-        {tab === "myloans" ? <MisPrestamos /> : null}
-        {tab === "myrequests" ? (
-          <ToolRequestForm
-            onSuccess={() => {
-              toast.success("Solicitud enviada. Aquí ves en qué va.");
-              ir("myloans");
-            }}
+        {tab === "myloans" ? <MisPrestamos key={vueltas} /> : null}
+        {enMaterial ? (
+          <Material
+            token={token}
+            miId={Number(user?.id)}
+            opera={acceso.material}
+            pide={acceso.pedir}
+            resaltada={resaltada ? Number(resaltada) : null}
+            vueltas={vueltas}
+            onPedir={() => setFormulario({ que: "material", modo: "pedir" })}
+            onAsignar={() => setFormulario({ que: "material", modo: "asignar" })}
           />
         ) : null}
       </div>
+
+      {formulario?.que === "herramienta" ? (
+        <FormularioHerramienta
+          modo={formulario.modo}
+          token={token}
+          miId={Number(user?.id)}
+          onCerrar={() => setFormulario(null)}
+          onListo={() => {
+            // Quien pide ve en qué va lo suyo; quien asigna, el préstamo que acaba de apartar.
+            ir(formulario.modo === "pedir" ? "myloans" : "requests");
+            setFormulario(null);
+            void cargar();
+          }}
+        />
+      ) : null}
+      {formulario?.que === "material" ? (
+        <FormularioMaterial
+          modo={formulario.modo}
+          token={token}
+          onCerrar={() => setFormulario(null)}
+          onListo={() => {
+            setFormulario(null);
+            setVueltas((n) => n + 1);
+          }}
+        />
+      ) : null}
 
       <OtraFecha
         token={token}

@@ -133,6 +133,8 @@ struct CoreShellView: View {
     @State private var dosColumnas = false
     /// iPad acostado: el ancho que se reparten la lista y su detalle (`NxPaneles`); nil donde no caben los dos.
     @State private var anchoDePaneles: CGFloat?
+    /// Lo que mide el área de contenido, para que la luz del fondo siga de largo detrás de la columna centrada.
+    @State private var anchoDeContenido: CGFloat?
     @ObservedObject private var deepLink = DeepLinkCoordinator.shared
     @StateObject private var inicio = InicioStore()
     @StateObject private var chrome = NxShellChrome()
@@ -243,6 +245,7 @@ struct CoreShellView: View {
                 }
                 .environment(\.nxDosColumnas, dosColumnas)
                 .environment(\.nxAnchoDePaneles, anchoDePaneles)
+                .environment(\.nxAnchoDelFondo, sinTopeDeAncho ? nil : anchoDeContenido)
                 .overlay(alignment: .bottom) {
                     if conBarraFlotante && !tecladoVisible {
                         GeometryReader { geo in
@@ -263,6 +266,7 @@ struct CoreShellView: View {
                 // En pantalla ancha el contenido no pasa de la columna de la web (tope como Android, 1000).
                 .frame(maxWidth: sinTopeDeAncho ? .infinity : NxColumna.anchoContenido)
                 .frame(maxWidth: .infinity)
+                .background { if !sinTopeDeAncho { NxFondoProfundo().ignoresSafeArea(edges: .bottom) } }
             }
         }
         .background(NxColors.surface.ignoresSafeArea())
@@ -359,6 +363,7 @@ struct CoreShellView: View {
         acomodo = nuevo
         let lado: CGFloat = nuevo == .riel ? NxBarraLateral.anchoRiel : 0
         anchoDePaneles = NxPaneles.dos(ancho: tamano.width - lado, alto: tamano.height) ? tamano.width - lado : nil
+        anchoDeContenido = tamano.width - lado
         let contenido = min(NxColumna.anchoContenido, tamano.width - lado)
         dosColumnas = nuevo != .barraInferior
             && NxColumna.dosColumnas(anchoContenido: contenido, ancho: tamano.width, alto: tamano.height)

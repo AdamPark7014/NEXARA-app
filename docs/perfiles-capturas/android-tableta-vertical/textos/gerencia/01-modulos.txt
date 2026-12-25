@@ -1,66 +1,102 @@
-Inicio
-Actividades
-Chat
-Asistencia
-Módulos
-Módulo, cliente, folio o persona
-Módulo, cliente, folio o persona
-Proyectos, 1 en obra
-Proyectos
+Viernes, 25 de diciembre
+Buenas noches, Andrés
+Una decisión te espera. Lo demás va en orden.
+Lo que te espera hoy
+1 te toca decidir
 1
+te toca decidir
+Te toca decidir
+Papelería
+Carmen Ibarra · $850.00 · Gastos por autorizar
+Autorizar Papelería
+Autorizar
+Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 0 en obra, 0 por cerrar, 0 en riesgo
+Proyectos
+Obra, instalaciones, CCTV, planeación, cronología y cierre
+0
 en obra
-Servicios, Pólizas y tickets
+0
+por cerrar
+0
+en riesgo
+Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
 Servicios
-Pólizas y tickets
-Comercial, Ventas y entregas
+Clientes de servicio y sus sucursales
+0
+clientes
+0
+tickets abiertos
+0
+anteriores
+Comercial, Clientes que solo piden suministro de equipo
 Comercial
-Ventas y entregas
-Operativo, Actividades y traslados
+Clientes que solo piden suministro de equipo
+Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente
 Operativo
-Actividades y traslados
-Todos
-Cotizaciones, favorito
-Cotizaciones
-Ventas
-Ventas
-Documentos
-Documentos
-Aprobaciones, favorito
-Aprobaciones
-Supervisión
-Supervisión
-Desempeño
-Desempeño
-Almacén
-Almacén
-Herramientas
-Herramientas
-Vehículos
-Vehículos
-Reuniones
-Reuniones
-Gastos
-Gastos
-Nómina
-Nómina
-Viáticos
-Viáticos
-Facturación
-Facturación
-Usuarios
-Usuarios
-Centro de control
-Control
-Favoritos
-Editar
-Aprobaciones, 5 por aprobar, favorito
-Aprobaciones
-5
-por aprobar
-Cotizaciones, favorito
-Cotizaciones
-Propuestas y su aprobación
+Lo interno: tareas, traslados y lo administrativo, sin cliente
 Módulos
-Notificaciones, 5 sin leer
-5
+Resumen
+Resumen
+Tu día y tu equipo
+Actividades
+Actividades
+Qué hace cada quien
+Asistencia
+Asistencia
+Entradas y salidas
+Cotizaciones
+Cotizaciones
+Borradores y envíos
+Ventas
+Ventas
+CRM de vendedores
+Documentos
+Documentos
+Con portada Nexara
+Aprobaciones
+Aprobaciones
+Lo que esperas decidir
+Supervisión
+Supervisión
+Plan y cierre del día
+Desempeño
+Desempeño
+Rendimiento por rango
+Almacén
+Almacén
+Inventario y salidas
+Herramientas
+Herramientas
+Lo que traes y lo que hay
+Vehículos
+Vehículos
+Estado y préstamos
+Reuniones
+Reuniones
+Internas y con clientes
+Gastos
+Gastos
+Gastos de campo
+Nómina
+Nómina
+Pagos al personal
+Viáticos
+Viáticos
+Dinero para salir
+Facturación
+Facturación
+Emitidas y por emitir
+Usuarios
+Usuarios
+Perfiles y permisos
+Centro de control
+Centro de control
+Parámetros
+NEXARA, ir a Inicio
+NEXARA
+Buscar módulo, cliente, folio o persona…
+Chat
+Cambiar a tema oscuro
+Notificaciones, 1 sin leer
+1
 Mi perfil

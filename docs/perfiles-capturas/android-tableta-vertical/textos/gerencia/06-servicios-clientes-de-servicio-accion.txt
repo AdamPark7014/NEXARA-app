@@ -1,0 +1,11 @@
+Cerrar hoja
+Nuevo ticket
+Cancelar
+Cliente: Elige el cliente
+Qué pasa
+Detalles (opcional)
+Tipo: Que lo decida el sistema
+Prioridad: Que la decida el sistema
+Quién lo atiende: Sin asignar
+Elige el cliente.
+Levantar ticket

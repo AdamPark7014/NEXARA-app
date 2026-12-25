@@ -1,8 +1,3 @@
-Inicio
-Actividades
-Chat
-Asistencia
-Módulos
 Equipo
 Comidas
 Horarios
@@ -10,46 +5,25 @@ Guardias
 Festivos
 Trayectoria
 Ver otro día
-Con entrada, 9
-9
-con entrada
-Sin entrada, 0
+Con entrada, 0
 0
+con entrada
+Sin entrada, 9
+9
 sin entrada
 En comida, 0
 0
 en comida
-En jornada
-Ver los 9
-Ana Solís
-Entrada 23:22 · Operaciones
-8 min
-Ingeniero de Soporte · Operaciones
-Escribir a Ana Solís
-Escribir
-Entrada
-23:22
-Salida
-—
-Fuera de sitio · 8362 m de Oficina
-Entrada
-Entrada
-Uniforme
-Sí
-No
-Sin revisar
-Mapa de entrada
-Corregir
-Diego Santillán
-Entrada 23:22 · Operaciones
-8 min
-Elena Castro
-Entrada 23:22 · Operaciones
-8 min
-Fernando Lara
-Entrada 23:22 · Operaciones
-8 min
-Hugo Paredes
-Entrada 23:22 · Operaciones
-8 min
+Nadie por aquí
+Toca otra vez la cifra para ver a todos.
+Ver a todos
+NEXARA, ir a Inicio
+NEXARA
+Buscar módulo, cliente, folio o persona…
+Chat
+Cambiar a tema oscuro
+Notificaciones, 1 sin leer
+1
+Mi perfil
+Volver
 Asistencia

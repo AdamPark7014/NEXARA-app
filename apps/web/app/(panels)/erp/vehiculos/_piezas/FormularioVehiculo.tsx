@@ -9,7 +9,7 @@ import { asList, erpFetch, formatApiError } from "@/lib/erp-api";
 import { asignarVehiculo, fetchEstatusVehiculos, fetchOpcionesDestino, fetchServiciosOpciones, type OpcionServicio, type OpcionesDestino } from "@/lib/gastos-panel-api";
 import { solicitarVehiculo, type VehiculoPedible } from "@/lib/vehiculos-api";
 import { aCampoFecha, comoPedible, conPunto, fechasDeActividad, momentoDe, regresoSugerido, salidaSugerida } from "@/lib/vehiculos-prestamos";
-import ParaQue, { DESTINO_VACIO, destinoListo, destinoParaApi } from "./ParaQue";
+import ParaQue, { DESTINO_VACIO, destinoListo, destinoParaApi } from "@/components/asignar/ParaQue";
 import s from "./vehiculos.module.css";
 
 type MiActividad = { id: number; anNumber?: string | null; titulo?: string | null; fechaMaxima?: string | null };
