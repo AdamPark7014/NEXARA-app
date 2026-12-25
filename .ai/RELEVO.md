@@ -50,6 +50,15 @@
 - Web, API: no aplica. Android, iOS: solo pruebas.
 ## 2026-12-24 17:05 (México) · 23:05 UTC · Cuarta vuelta de tareas en Android: «Deshacer mi salida» no salía con el reloj del teléfono atrasado
 **Hilo «Igualar la app con la web».** De 49 tareas se completan 41 (seis son nuevas). Lo que salió:
+## 24-12-2026 · 18:05 México (00:05 UTC del 25) · claude-code (nube, hilo «Igualar la app con la web») · Escritorio sin foto de salida
+
+- Quinta vuelta de tareas en Android: 47 de 49. Primera en iPhone: 17 de 44, casi todo por rótulos distintos entre las apps.
+- Error real en las dos apps: en una actividad de escritorio, al guardar el formulario se abría la cámara para la foto de salida. Ahora el botón dice «Guardar formulario» y sigue «Terminar». La pestaña Detalle tampoco anuncia fotos que no se piden.
+- iPhone: «Pedir viático» y «Mandar pedido» se llaman igual que en Android. En Aprobaciones, cada «Aprobar» y «Rechazar» dice a VoiceOver de qué solicitud es.
+- API: `me/activities` manda `deEscritorio` por actividad, para que Inicio no diga «Te pide la foto final» cuando no aplica (Inicio es del hilo «Retomar…»).
+- `scripts/perfiles/tareas.py` es más estricto: una tarea cuenta solo si la hoja se cierra. «Abrir un proyecto» y tres viáticos de iPhone salían como listos sin haberse mandado.
+- Verificado: tipos de la API y sus 725 pruebas de `src/me`; estructura de las apps. Falta la compilación de GitHub y repetir las vueltas.
+- Web: no aplica (ya no pedía foto) · API: hecho · Android: hecho · iOS: hecho.
 - **«¿Fue un error? Deshacer» de la salida no aparecía nunca** si el reloj del teléfono va atrasado respecto al servidor, aunque sea unos segundos: la salida quedaba «en el futuro» y la regla la descartaba. Corregido en Android e iOS (`TerminarJornadaRules.minutosParaDeshacer`), con prueba en Android. El servidor sigue decidiendo si se puede.
 - **Los campos de elegir (persona, tipo, día, hora, duración) no decían su nombre al lector de pantalla** en Android: solo se anunciaba un hueco. Ya dicen campo y valor. iOS no aplica.
 - Comprobado en la app real: tras «Empezar», el trabajo de escritorio pide una sola evidencia y sus pasos ya no mencionan fotos.
