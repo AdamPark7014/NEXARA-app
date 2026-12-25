@@ -1,231 +1,238 @@
-Optional(Attributes: Application, 0x1036756b0, pid: 78640, label: 'NEXARA'
+Optional(Attributes: Application, 0x10514c630, pid: 75794, label: 'NEXARA'
 Element subtree:
- →Application, 0x1036756b0, pid: 78640, label: 'NEXARA'
-    Window (Main), 0x103677b80, {{0.0, 0.0}, {440.0, 956.0}}
-      Other, 0x1036789a0, {{0.0, 0.0}, {440.0, 956.0}}
-        Other, 0x10363fcc0, {{0.0, 0.0}, {440.0, 956.0}}
-          Other, 0x103623460, {{0.0, 0.0}, {440.0, 956.0}}
-            Other, 0x10367c880, {{0.0, 0.0}, {440.0, 956.0}}
-              Other, 0x10367da60, {{0.0, 0.0}, {440.0, 956.0}}
-                Other, 0x10367d420, {{0.0, 0.0}, {440.0, 956.0}}
-                  Other, 0x10367d000, {{0.0, 0.0}, {440.0, 956.0}}
-                    Other, 0x103679c80, {{0.0, 0.0}, {440.0, 956.0}}
-                      Other, 0x10367ad00, {{0.0, 0.0}, {440.0, 956.0}}
-                        Other, 0x10367a8e0, {{0.0, 0.0}, {440.0, 956.0}}
-                          Other, 0x10367a4c0, {{0.0, 62.0}, {440.0, 802.0}}
-                          Other, 0x103677540, {{0.0, 0.0}, {440.0, 956.0}}
-                            Other, 0x10363d3f0, {{0.0, 0.0}, {440.0, 956.0}}
-                              Other, 0x1036780d0, {{0.0, 0.0}, {440.0, 956.0}}
-                                Other, 0x10367a0a0, {{0.0, 0.0}, {440.0, 956.0}}
-                                  Other, 0x1036417a0, {{0.0, 0.0}, {440.0, 956.0}}
-                                    Other, 0x103677120, {{0.0, 0.0}, {440.0, 956.0}}
-                                    ScrollView, 0x10367de80, {{0.0, 0.0}, {440.0, 956.0}}
-                                      Other, 0x1034487f0, {{0.0, 62.0}, {440.0, 1287.0}}
-                                        StaticText, 0x10344cbf0, {{68.0, 78.0}, {135.0, 14.3}}, label: 'Jueves 24 de diciembre'
-                                        StaticText, 0x1034479d0, {{68.0, 94.3}, {157.0, 34.0}}, label: 'Hola, Andrés'
-                                        Button, 0x10344f5e0, {{324.0, 81.3}, {44.0, 44.0}}, identifier: 'bell-button', label: 'Notificaciones, 20 sin leer'
-                                          Image, 0x103476790, {{324.0, 81.3}, {44.0, 44.0}}, identifier: 'bell', label: 'Notificaciones'
-                                          StaticText, 0x1034768b0, {{340.0, 85.3}, {26.0, 17.7}}, label: '20'
-                                        Button, 0x1034769d0, {{380.0, 81.3}, {44.0, 44.0}}, identifier: 'inicio-perfil-avatar', label: 'Tu perfil'
-                                          StaticText, 0x103476af0, {{380.0, 81.3}, {44.0, 44.0}}, label: 'AV'
-                                        Other, 0x103476c10, {{16.0, 150.3}, {408.0, 127.7}}, identifier: 'inicio-vertientes'
-                                          Button, 0x103476d30, {{16.0, 150.3}, {130.7, 127.7}}, identifier: 'inicio-vertiente-proyectos', label: 'Proyectos, 1 en obra'
-                                            Button, 0x103476e50, {{16.0, 150.3}, {130.7, 127.7}}, label: 'Proyectos, 1, en obra'
-                                              Other, 0x103476f70, {{28.0, 162.3}, {34.0, 34.0}}
-                                              StaticText, 0x103477090, {{28.0, 204.3}, {63.7, 15.7}}, label: 'Proyectos'
-                                              StaticText, 0x1034771b0, {{28.0, 220.0}, {16.7, 31.7}}, label: '1'
-                                              StaticText, 0x1034772d0, {{28.0, 251.7}, {43.0, 14.3}}, label: 'en obra'
-                                          Button, 0x1034773f0, {{154.7, 150.3}, {130.7, 127.7}}, identifier: 'inicio-vertiente-servicios', label: 'Servicios, Pólizas y tickets'
-                                            Button, 0x103477510, {{154.7, 150.3}, {130.7, 127.7}}, label: 'Servicios, Pólizas y tickets'
-                                              Other, 0x103477630, {{166.7, 162.3}, {34.0, 34.0}}
-                                              StaticText, 0x103477750, {{166.7, 204.3}, {58.3, 15.7}}, label: 'Servicios'
-                                              StaticText, 0x103477870, {{166.7, 222.0}, {91.0, 14.3}}, label: 'Pólizas y tickets'
-                                          Button, 0x103477990, {{293.3, 150.3}, {130.7, 127.7}}, identifier: 'inicio-vertiente-operativo', label: 'Operativo, 9 tareas'
-                                            Button, 0x103477ab0, {{293.3, 150.3}, {130.7, 127.7}}, label: 'Operativo, 9, tareas'
-                                              Other, 0x103477bd0, {{305.3, 162.3}, {34.0, 34.0}}
-                                              StaticText, 0x103477cf0, {{305.3, 204.3}, {62.0, 15.7}}, label: 'Operativo'
-                                              StaticText, 0x103477e10, {{305.3, 220.0}, {16.7, 31.7}}, label: '9'
-                                              StaticText, 0x103477f30, {{305.3, 251.7}, {35.3, 14.3}}, label: 'tareas'
-                                        Other, 0x103478050, {{16.0, 296.0}, {408.0, 252.3}}, identifier: 'inicio-director-mapa'
-                                          StaticText, 0x103478170, {{20.0, 298.2}, {174.3, 23.0}}, label: 'Tu equipo en el mapa'
-                                          Button, 0x103478290, {{348.3, 296.0}, {71.7, 32.0}}, identifier: 'inicio-director-mapa-ver', label: 'Ver a todos'
-                                          Button, 0x1034783b0, {{16.0, 336.0}, {408.0, 212.3}}, identifier: 'inicio-director-mapa-equipo', label: 'Mapa del equipo: 9 en campo'
-                                            Button, 0x1034784d0, {{16.0, 336.0}, {408.0, 212.3}}, label: '9 en campo · todos, 8, en sitio, 1, sin actividad'
-                                              Other, 0x1034785f0, {{16.0, 336.0}, {408.0, 178.0}}
-                                                Other, 0x103478710, {{16.0, 336.0}, {408.0, 178.0}}
-                                                  Map, 0x103478830, {{16.0, 336.0}, {408.0, 178.0}}
-                                                    Other, 0x103478950, {{290.8, 322.1}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'NH Hotels'
-                                                    Other, 0x103478a70, {{405.5, 346.9}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'Starbucks, Cafetería'
-                                                    Other, 0x103478b90, {{374.1, 380.6}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'Catedral de Puebla'
-                                                    Other, 0x103478cb0, {{205.0, 410.0}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'Marcador en el mapa'
-                                                    Other, 0x103478dd0, {{205.0, 410.0}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'Marcador en el mapa'
-                                                    Other, 0x103478ef0, {{205.0, 410.0}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'Marcador en el mapa'
-                                                    Other, 0x103479010, {{205.0, 410.0}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'Marcador en el mapa'
-                                                    Other, 0x103479130, {{205.0, 410.0}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'Marcador en el mapa'
-                                                    Other, 0x103479250, {{205.0, 410.0}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'Marcador en el mapa'
-                                                    Other, 0x103479370, {{205.0, 410.0}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'Marcador en el mapa'
-                                                    Other, 0x103479490, {{205.0, 410.0}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'Marcador en el mapa'
-                                                    Other, 0x1034795b0, {{205.0, 410.0}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'Marcador en el mapa'
-                                                    Other, 0x1034796d0, {{364.5, 422.3}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'Museo Amparo'
-                                                    Other, 0x1034797f0, {{376.6, 473.8}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'Arena Puebla'
-                                                  Other, 0x103479910, {{16.0, 336.0}, {408.0, 178.0}}, identifier: 'AnnotationContainer'
-                                                    Other, 0x103479a30, {{205.0, 410.0}, {30.0, 30.0}}, label: 'Marcador en el mapa'
-                                                      Other, 0x103479b50, {{205.0, 410.0}, {30.0, 30.0}}
-                                                        Other, 0x103479c70, {{205.0, 410.0}, {30.0, 30.0}}
-                                                          StaticText, 0x103479d90, {{200.0, 410.0}, {40.0, 32.0}}, label: 'AS'
-                                                          Image, 0x103479eb0, {{200.0, 410.0}, {40.0, 30.0}}
-                                                    Other, 0x103479fd0, {{205.0, 410.0}, {30.0, 30.0}}, label: 'Marcador en el mapa'
-                                                      Other, 0x10347a0f0, {{205.0, 410.0}, {30.0, 30.0}}
-                                                        Other, 0x10347a210, {{205.0, 410.0}, {30.0, 30.0}}
-                                                          StaticText, 0x10347a330, {{200.0, 410.0}, {40.0, 30.0}}, label: 'MR'
-                                                          Image, 0x10347a450, {{200.0, 410.0}, {40.0, 30.0}}
-                                                    Other, 0x10347a570, {{205.0, 410.0}, {30.0, 30.0}}, label: 'Marcador en el mapa'
-                                                      Other, 0x10347a690, {{205.0, 410.0}, {30.0, 30.0}}
-                                                        Other, 0x10347a7b0, {{205.0, 410.0}, {30.0, 30.0}}
-                                                          StaticText, 0x10347a8d0, {{200.0, 410.0}, {40.0, 30.0}}, label: 'EC'
-                                                          Image, 0x10347a9f0, {{200.0, 410.0}, {40.0, 30.0}}
-                                                    Other, 0x10347ab10, {{205.0, 410.0}, {30.0, 30.0}}, label: 'Marcador en el mapa'
-                                                      Other, 0x10347ac30, {{205.0, 410.0}, {30.0, 30.0}}
-                                                        Other, 0x10347ad50, {{205.0, 410.0}, {30.0, 30.0}}
-                                                          StaticText, 0x10347ae70, {{200.0, 410.0}, {40.0, 30.0}}, label: 'DS'
-                                                          Image, 0x10347af90, {{200.0, 410.0}, {40.0, 30.0}}
-                                                    Other, 0x10347b0b0, {{205.0, 410.0}, {30.0, 30.0}}, label: 'Marcador en el mapa'
-                                                      Other, 0x10347b1d0, {{205.0, 410.0}, {30.0, 30.0}}
-                                                        Other, 0x10347b2f0, {{205.0, 410.0}, {30.0, 30.0}}
-                                                          StaticText, 0x10347b410, {{200.0, 410.0}, {40.0, 30.0}}, label: 'JL'
-                                                          Image, 0x10347b530, {{200.0, 410.0}, {40.0, 30.0}}
-                                                    Other, 0x10347b650, {{205.0, 410.0}, {30.0, 30.0}}, label: 'Marcador en el mapa'
-                                                      Other, 0x10347b770, {{205.0, 410.0}, {30.0, 30.0}}
-                                                        Other, 0x10347b890, {{205.0, 410.0}, {30.0, 30.0}}
-                                                          StaticText, 0x10347b9b0, {{200.0, 410.0}, {40.0, 30.0}}, label: 'HP'
-                                                          Image, 0x10347bad0, {{200.0, 410.0}, {40.0, 30.0}}
-                                                    Other, 0x10347bbf0, {{205.0, 410.0}, {30.0, 30.0}}, label: 'Marcador en el mapa'
-                                                      Other, 0x10347bd10, {{205.0, 410.0}, {30.0, 30.0}}
-                                                        Other, 0x10347be30, {{205.0, 410.0}, {30.0, 30.0}}
-                                                          StaticText, 0x10347bf50, {{200.0, 410.0}, {40.0, 30.0}}, label: 'FL'
-                                                          Image, 0x10347c070, {{200.0, 410.0}, {40.0, 30.0}}
-                                                    Other, 0x10347c190, {{205.0, 410.0}, {30.0, 30.0}}, label: 'Marcador en el mapa'
-                                                      Other, 0x10347c2b0, {{205.0, 410.0}, {30.0, 30.0}}
-                                                        Other, 0x10347c3d0, {{205.0, 410.0}, {30.0, 30.0}}
-                                                          StaticText, 0x10347c4f0, {{200.0, 410.0}, {40.0, 30.0}}, label: 'SV'
-                                                          Image, 0x10347c610, {{200.0, 410.0}, {40.0, 30.0}}
-                                                    Other, 0x10347c730, {{205.0, 410.0}, {30.0, 30.0}}, label: 'Marcador en el mapa'
-                                                      Other, 0x10347c850, {{205.0, 410.0}, {30.0, 30.0}}
-                                                        Other, 0x10347c970, {{205.0, 410.0}, {30.0, 30.0}}
-                                                          StaticText, 0x10347ca90, {{200.0, 410.0}, {40.0, 30.0}}, label: 'PN'
-                                                          Image, 0x10347cbb0, {{200.0, 410.0}, {40.0, 30.0}}
-                                                Link, 0x10347ccd0, {{97.0, 493.3}, {53.3, 10.7}}, label: 'Aviso legal'
-                                              StaticText, 0x10347cdf0, {{50.0, 352.0}, {112.7, 14.3}}, label: '9 en campo · todos'
-                                              Image, 0x10347cf10, {{384.0, 346.0}, {30.0, 30.0}}, identifier: 'arrow.up.left.and.arrow.down.right', label: 'Ver En Pantalla Completa'
-                                              StaticText, 0x10347d030, {{44.0, 524.0}, {8.3, 14.3}}, label: '8'
-                                              StaticText, 0x10347d150, {{58.3, 524.0}, {42.0, 14.3}}, label: 'en sitio'
-                                              StaticText, 0x10347d270, {{128.3, 524.0}, {6.3, 14.3}}, label: '1'
-                                              StaticText, 0x10347d390, {{140.7, 524.0}, {73.3, 14.3}}, label: 'sin actividad'
-                                        StaticText, 0x10347d4b0, {{20.0, 576.8}, {120.7, 23.0}}, identifier: 'te-toca-decidir', label: 'Te toca decidir'
-                                        Button, 0x10347d5d0, {{357.3, 566.3}, {62.7, 44.0}}, identifier: 'te-toca-decidir', label: 'Ver las 5'
-                                        Button, 0x10347d6f0, {{30.0, 630.3}, {289.7, 40.0}}, identifier: 'te-toca-decidir', label: 'Papelería. Carmen Ibarra · $850.00 · Otro'
-                                          Button, 0x10347d810, {{30.0, 630.3}, {289.7, 40.0}}, label: 'Papelería, Carmen Ibarra · $850.00 · Gastos por autorizar'
-                                            Other, 0x10347d930, {{30.0, 630.3}, {40.0, 40.0}}
-                                            StaticText, 0x10347da50, {{82.0, 633.0}, {66.7, 18.0}}, label: 'Papelería'
-                                            StaticText, 0x10347db70, {{82.0, 652.0}, {236.3, 15.7}}, label: 'Carmen Ibarra · $850.00 · Gastos por autorizar'
-                                        Button, 0x10347dc90, {{327.7, 628.3}, {82.3, 44.0}}, identifier: 'te-toca-decidir', label: 'Autorizar Papelería'
-                                        Button, 0x10347ddb0, {{30.0, 695.3}, {289.7, 40.0}}, identifier: 'te-toca-decidir', label: 'Comida del equipo. Marco Ruiz · $480.00 · Comidas · Cámaras Plantel Norte'
-                                          Button, 0x10347ded0, {{30.0, 695.3}, {289.7, 40.0}}, label: 'Comida del equipo, Marco Ruiz · $480.00 · Viáticos por autorizar'
-                                            Other, 0x10367dfa0, {{30.0, 695.3}, {40.0, 40.0}}
-                                            StaticText, 0x10367e0c0, {{82.0, 698.0}, {133.0, 18.0}}, label: 'Comida del equipo'
-                                            StaticText, 0x10367e1e0, {{82.0, 717.0}, {234.3, 15.7}}, label: 'Marco Ruiz · $480.00 · Viáticos por autorizar'
-                                        Button, 0x10367e300, {{327.7, 693.3}, {82.3, 44.0}}, identifier: 'te-toca-decidir', label: 'Autorizar Comida del equipo'
-                                        Button, 0x10367e420, {{30.0, 760.3}, {296.7, 40.0}}, identifier: 'te-toca-decidir', label: 'Chevrolet Tornado · TSK-77-20. Pablo Nieto · Llevar cámaras y escalera'
-                                          Button, 0x10367e540, {{30.0, 760.3}, {296.7, 40.0}}, label: 'Chevrolet Tornado · TSK-77-20, Pablo Nieto · Préstamos de vehículo'
-                                            Other, 0x10367e660, {{30.0, 760.3}, {40.0, 40.0}}
-                                            StaticText, 0x10367e780, {{82.0, 763.0}, {222.7, 18.0}}, label: 'Chevrolet Tornado · TSK-77-20'
-                                            StaticText, 0x10367e8a0, {{82.0, 782.0}, {217.7, 15.7}}, label: 'Pablo Nieto · Préstamos de vehículo'
-                                        Button, 0x10367e9c0, {{334.7, 758.3}, {75.3, 44.0}}, identifier: 'te-toca-decidir', label: 'Aprobar Chevrolet Tornado · TSK-77-20'
-                                        StaticText, 0x10367eae0, {{78.0, 841.2}, {213.7, 34.3}}, label: 'Asignar con IA, Dilo o escríbelo y se arma la actividad'
-                                          StaticText, 0x10367ec00, {{78.0, 841.2}, {103.3, 18.0}}, label: 'Asignar con IA'
-                                          StaticText, 0x10367ed20, {{78.0, 861.2}, {213.7, 14.3}}, label: 'Dilo o escríbelo y se arma la actividad'
-                                        Other, 0x10367ee40, {{16.0, 904.3}, {408.0, 123.7}}, identifier: 'inicio-ranking'
-                                          StaticText, 0x10367ef60, {{20.0, 906.5}, {179.7, 23.0}}, label: 'Cómo va cada puesto'
-                                          Button, 0x10367f080, {{306.3, 904.3}, {113.7, 32.0}}, identifier: 'inicio-ranking-ver', label: 'Ranking completo'
-                                          ScrollView, 0x10367f1a0, {{16.0, 944.3}, {408.0, 32.0}}
-                                            Other, 0x10350bd30, {{16.0, 944.3}, {325.3, 32.0}}
-                                              Button, 0x1035b6150, {{18.0, 944.3}, {132.0, 32.0}}, label: 'Campo y soporte', Selected
-                                              Button, 0x1035439e0, {{155.5, 943.8}, {184.3, 33.0}}, label: 'Administración y mandos'
-                                          StaticText, 0x103505fd0, {{30.0, 998.3}, {316.7, 15.7}}, label: 'Aún nadie junta 3 actividades medidas esta semana.'
-                                        Other, 0x1035432a0, {{16.0, 1046.0}, {408.0, 279.0}}, identifier: 'inicio-director-equipo'
-                                          StaticText, 0x103545be0, {{20.0, 1048.7}, {136.3, 23.0}}, label: 'Hoy en el equipo'
-                                          StaticText, 0x103540c50, {{20.0, 1071.7}, {116.3, 15.7}}, label: '1 necesita atención'
-                                          Button, 0x103543610, {{340.3, 1046.0}, {79.7, 44.0}}, identifier: 'inicio-director-equipo-ver-todos', label: 'Ver a todos'
-                                          StaticText, 0x103542840, {{16.0, 1098.0}, {408.0, 56.0}}, label: 'Índice del equipo, de 100 · pocos datos, 80'
-                                            Other, 0x103540590, {{30.0, 1108.0}, {36.0, 36.0}}
-                                            StaticText, 0x103542f30, {{78.0, 1108.7}, {122.0, 18.0}}, label: 'Índice del equipo'
-                                            StaticText, 0x103542bd0, {{78.0, 1127.7}, {126.7, 15.7}}, label: 'de 100 · pocos datos'
-                                            StaticText, 0x103545870, {{389.7, 1116.2}, {20.3, 19.7}}, label: '80'
-                                          Other, 0x10354ed70, {{32.0, 1154.0}, {392.0, 1.0}}
-                                          StaticText, 0x103546610, {{16.0, 1155.0}, {408.0, 56.0}}, label: 'Actividades a tiempo, 1 de 1 a tiempo, 100 %'
-                                            Other, 0x10354e2f0, {{30.0, 1165.0}, {36.0, 36.0}}
-                                            StaticText, 0x1035408f0, {{78.0, 1165.7}, {149.7, 18.0}}, label: 'Actividades a tiempo'
-                                            StaticText, 0x10354f0d0, {{78.0, 1184.7}, {90.7, 15.7}}, label: '1 de 1 a tiempo'
-                                            StaticText, 0x10354ea00, {{363.3, 1173.2}, {46.7, 19.7}}, label: '100 %'
-                                          Other, 0x103541350, {{32.0, 1211.0}, {392.0, 1.0}}
-                                          Other, 0x103544760, {{32.0, 1218.0}, {376.0, 44.0}}, identifier: 'inicio-director-excepcion-27'
-                                            Button, 0x103544400, {{32.0, 1218.0}, {324.0, 44.0}}, label: 'Ana Solís, Sin actividad · 3 min'
-                                              Button, 0x103544090, {{32.0, 1218.0}, {324.0, 44.0}}, label: 'Ana Solís, Sin actividad · 3 min'
-                                                StaticText, 0x1035416c0, {{25.3, 1220.0}, {53.3, 42.0}}, label: 'AS'
-                                                Image, 0x103542120, {{25.3, 1220.0}, {53.3, 40.0}}
-                                                StaticText, 0x10354df70, {{84.0, 1222.2}, {63.3, 18.0}}, label: 'Ana Solís'
-                                                StaticText, 0x10354f430, {{84.0, 1242.2}, {122.3, 15.7}}, label: 'Sin actividad · 3 min'
-                                            Button, 0x10354e660, {{364.0, 1218.0}, {44.0, 44.0}}, identifier: 'bubble.left.fill', label: 'Escribirle a Ana Solís'
-                                          Other, 0x10354f7a0, {{32.0, 1268.0}, {392.0, 1.0}}
-                                          Button, 0x103550230, {{16.0, 1269.0}, {408.0, 56.0}}, identifier: 'inicio-director-equipo-van-bien', label: 'Los 8 que van bien'
-                                            Button, 0x10354feb0, {{16.0, 1269.0}, {408.0, 56.0}}, label: 'Los 8 que van bien'
-                                              StaticText, 0x10354fb20, {{27.3, 1283.0}, {37.3, 28.0}}, label: 'DS'
-                                              Image, 0x1035505a0, {{27.3, 1283.0}, {37.3, 28.0}}
-                                              StaticText, 0x103550ca0, {{49.3, 1283.0}, {37.3, 28.0}}, label: 'EC'
-                                              Image, 0x103551010, {{49.3, 1283.0}, {37.3, 28.0}}
-                                              StaticText, 0x10347dff0, {{71.3, 1283.0}, {37.3, 28.0}}, label: 'FL'
-                                              Image, 0x10347e110, {{71.3, 1283.0}, {37.3, 28.0}}
-                                              StaticText, 0x10347e230, {{93.3, 1283.0}, {37.3, 28.0}}, label: 'HP'
-                                              Image, 0x10347e350, {{93.3, 1283.0}, {37.3, 28.0}}
-                                              StaticText, 0x10347e470, {{115.3, 1283.0}, {37.3, 28.0}}, label: 'JL'
-                                              Image, 0x10347e590, {{115.3, 1283.0}, {37.3, 28.0}}
-                                              StaticText, 0x10347e6b0, {{137.3, 1283.0}, {37.3, 28.0}}, label: 'MR'
-                                              Image, 0x10347e7d0, {{137.3, 1283.0}, {37.3, 28.0}}
-                                              StaticText, 0x10347e8f0, {{170.2, 1289.8}, {15.7, 14.3}}, label: '+2'
-                                              StaticText, 0x10347ea10, {{16.0, 1269.0}, {408.0, 56.0}}, label: 'Los 8 que van bien'
-                                              Image, 0x10347eb30, {{400.7, 1291.3}, {6.7, 11.7}}, identifier: 'chevron.right', label: 'Adelante'
-                                      Other, 0x10347ec50, {{407.0, 62.0}, {30.0, 802.0}}, label: 'Barra de desplazamiento vertical, 2 páginas', value: 0%
-                                        Other, 0x10347ed70, {{434.0, 65.0}, {3.0, 741.3}}
-                                      Other, 0x10347ee90, {{407.0, 62.0}, {30.0, 802.0}}, label: 'Barra de desplazamiento vertical, 2 páginas', value: 0%
-                                        Other, 0x10347efb0, {{434.0, 65.0}, {3.0, 741.3}}
-                                    Other, 0x10347f0d0, {{0.0, 0.0}, {440.0, 956.0}}
-              Other, 0x10347f1f0, {{0.0, 852.0}, {440.0, 104.0}}, identifier: 'barra-inferior'
-                Other, 0x10347f310, {{0.0, 852.0}, {440.0, 104.0}}
-                Button, 0x10347f430, {{18.0, 874.0}, {80.7, 66.0}}, identifier: 'tab-inicio', label: 'Inicio', Selected
-                  Button, 0x10347f550, {{18.0, 874.0}, {80.7, 66.0}}, label: 'Inicio'
-                    Other, 0x10347f670, {{45.3, 886.0}, {26.0, 26.0}}
-                    StaticText, 0x10347f790, {{18.0, 874.0}, {80.7, 66.0}}, label: 'Inicio'
-                Button, 0x10347f8b0, {{98.7, 874.0}, {81.0, 66.0}}, identifier: 'tab-actividades', label: 'Actividades'
-                  Button, 0x10347f9d0, {{98.7, 874.0}, {81.0, 66.0}}, label: 'Actividades'
-                    Other, 0x10347faf0, {{126.3, 886.0}, {26.0, 26.0}}
-                    StaticText, 0x10347fc10, {{98.7, 874.0}, {81.0, 66.0}}, label: 'Actividades'
-                Button, 0x10347fd30, {{179.7, 874.0}, {80.7, 66.0}}, identifier: 'tab-chat', label: 'Chat'
-                  Button, 0x10367f2c0, {{179.7, 874.0}, {80.7, 66.0}}, label: 'Chat'
-                    Other, 0x10367f3e0, {{207.0, 886.0}, {26.0, 26.0}}
-                    StaticText, 0x10367f500, {{179.7, 874.0}, {80.7, 66.0}}, label: 'Chat'
-                Button, 0x10367f620, {{260.3, 874.0}, {81.0, 66.0}}, identifier: 'tab-asistencias', label: 'Asistencia'
-                  Button, 0x10367f740, {{260.3, 874.0}, {81.0, 66.0}}, label: 'Asistencia'
-                    Other, 0x10367f860, {{288.0, 886.0}, {26.0, 26.0}}
-                    StaticText, 0x10367f980, {{260.3, 874.0}, {81.0, 66.0}}, label: 'Asistencia'
-                Button, 0x10367faa0, {{341.3, 874.0}, {80.7, 66.0}}, identifier: 'tab-mas', label: 'Módulos'
-                  Button, 0x10367fbc0, {{341.3, 874.0}, {80.7, 66.0}}, label: 'Módulos'
-                    Other, 0x10367fce0, {{368.7, 886.0}, {26.0, 26.0}}
-                    StaticText, 0x10367fe00, {{341.3, 874.0}, {80.7, 66.0}}, label: 'Módulos'
+ →Application, 0x10514c630, pid: 75794, label: 'NEXARA'
+    Window (Main), 0x105163f90, {{0.0, 0.0}, {440.0, 956.0}}
+      Other, 0x10516c490, {{0.0, 0.0}, {440.0, 956.0}}
+        Other, 0x105731150, {{0.0, 0.0}, {440.0, 956.0}}
+          Other, 0x10574bdc0, {{0.0, 0.0}, {440.0, 956.0}}
+            Other, 0x105742590, {{0.0, 0.0}, {440.0, 956.0}}
+              Other, 0x105741b60, {{0.0, 0.0}, {440.0, 956.0}}
+                Other, 0x10574c4a0, {{0.0, 0.0}, {440.0, 956.0}}
+                  Other, 0x10574d300, {{0.0, 0.0}, {440.0, 956.0}}
+                    Other, 0x105742900, {{0.0, 0.0}, {440.0, 956.0}}
+                      Other, 0x10574c7f0, {{0.0, 0.0}, {440.0, 956.0}}
+                        Other, 0x10574d650, {{0.0, 0.0}, {440.0, 956.0}}
+                          Other, 0x10574c140, {{0.0, 62.0}, {440.0, 802.0}}
+                          Other, 0x1057406b0, {{0.0, 0.0}, {440.0, 956.0}}
+                            Other, 0x105740d90, {{0.0, 0.0}, {440.0, 956.0}}
+                              Other, 0x105740a00, {{0.0, 0.0}, {440.0, 956.0}}
+                                Other, 0x1057410f0, {{0.0, 0.0}, {440.0, 956.0}}
+                                  Other, 0x105741440, {{0.0, 0.0}, {440.0, 956.0}}
+                                    Other, 0x1057417c0, {{0.0, 0.0}, {440.0, 956.0}}
+                                    ScrollView, 0x10574dd00, {{0.0, 0.0}, {440.0, 956.0}}
+                                      Other, 0x10574d9c0, {{0.0, 62.0}, {440.0, 1351.0}}
+                                        StaticText, 0x10574e050, {{68.0, 78.0}, {135.0, 14.3}}, label: 'Jueves 24 de diciembre'
+                                        StaticText, 0x10574e3c0, {{68.0, 94.3}, {157.0, 34.0}}, label: 'Hola, Andrés'
+                                        Button, 0x10574e730, {{324.0, 81.3}, {44.0, 44.0}}, identifier: 'bell-button', label: 'Notificaciones, 20 sin leer'
+                                          Image, 0x10574ea80, {{324.0, 81.3}, {44.0, 44.0}}, identifier: 'bell', label: 'Notificaciones'
+                                          StaticText, 0x105140160, {{340.0, 85.3}, {26.0, 17.7}}, label: '20'
+                                        Button, 0x105141f50, {{380.0, 81.3}, {44.0, 44.0}}, identifier: 'inicio-perfil-avatar', label: 'Tu perfil'
+                                          StaticText, 0x10516cb60, {{380.0, 81.3}, {44.0, 44.0}}, label: 'AV'
+                                        Other, 0x10516dfd0, {{16.0, 150.3}, {408.0, 127.7}}, identifier: 'inicio-vertientes'
+                                          Button, 0x10563af40, {{16.0, 150.3}, {130.7, 127.7}}, identifier: 'inicio-vertiente-proyectos', label: 'Proyectos, 1 en obra'
+                                            Button, 0x105647510, {{16.0, 150.3}, {130.7, 127.7}}, label: 'Proyectos, 1, en obra'
+                                              Other, 0x10564bd50, {{28.0, 162.3}, {34.0, 34.0}}
+                                              StaticText, 0x10564c450, {{28.0, 204.3}, {63.7, 15.7}}, label: 'Proyectos'
+                                              StaticText, 0x10564c0e0, {{28.0, 220.0}, {16.7, 31.7}}, label: '1'
+                                              StaticText, 0x10564ba00, {{28.0, 251.7}, {43.0, 14.3}}, label: 'en obra'
+                                          Button, 0x10564a560, {{154.7, 150.3}, {130.7, 127.7}}, identifier: 'inicio-vertiente-servicios', label: 'Servicios, Pólizas y tickets'
+                                            Button, 0x10564b690, {{154.7, 150.3}, {130.7, 127.7}}, label: 'Servicios, Pólizas y tickets'
+                                              Other, 0x10564b300, {{166.7, 162.3}, {34.0, 34.0}}
+                                              StaticText, 0x10564afb0, {{166.7, 204.3}, {58.3, 15.7}}, label: 'Servicios'
+                                              StaticText, 0x10564ac20, {{166.7, 222.0}, {91.0, 14.3}}, label: 'Pólizas y tickets'
+                                          Button, 0x10564a8d0, {{293.3, 150.3}, {130.7, 127.7}}, identifier: 'inicio-vertiente-operativo', label: 'Operativo, 9 tareas'
+                                            Button, 0x10564a1d0, {{293.3, 150.3}, {130.7, 127.7}}, label: 'Operativo, 9, tareas'
+                                              Other, 0x105647fa0, {{305.3, 162.3}, {34.0, 34.0}}
+                                              StaticText, 0x1056497c0, {{305.3, 204.3}, {62.0, 15.7}}, label: 'Operativo'
+                                              StaticText, 0x105649450, {{305.3, 220.0}, {16.7, 31.7}}, label: '9'
+                                              StaticText, 0x1056490c0, {{305.3, 251.7}, {35.3, 14.3}}, label: 'tareas'
+                                        Other, 0x105648d40, {{16.0, 296.0}, {408.0, 252.3}}, identifier: 'inicio-director-mapa'
+                                          StaticText, 0x1056489d0, {{20.0, 298.2}, {174.3, 23.0}}, label: 'Tu equipo en el mapa'
+                                          Button, 0x105647c20, {{348.3, 296.0}, {71.7, 32.0}}, identifier: 'inicio-director-mapa-ver', label: 'Ver a todos'
+                                          Button, 0x105647890, {{16.0, 336.0}, {408.0, 212.3}}, identifier: 'inicio-director-mapa-equipo', label: 'Mapa del equipo: 9 en campo'
+                                            Button, 0x105646e00, {{16.0, 336.0}, {408.0, 212.3}}, label: '9 en campo · todos, 8, en sitio, 1, sin actividad'
+                                              Other, 0x1056455d0, {{16.0, 336.0}, {408.0, 178.0}}
+                                                Other, 0x105646a60, {{16.0, 336.0}, {408.0, 178.0}}
+                                                  Map, 0x105645ca0, {{16.0, 336.0}, {408.0, 178.0}}
+                                                    Other, 0x1056466e0, {{290.8, 322.1}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'NH Hotels'
+                                                    Other, 0x105644ef0, {{405.5, 346.9}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'Starbucks, Cafetería'
+                                                    Other, 0x105647190, {{374.1, 380.6}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'Catedral de Puebla'
+                                                    Other, 0x105645940, {{205.0, 410.0}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'Marcador en el mapa'
+                                                    Other, 0x105644830, {{205.0, 410.0}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'Marcador en el mapa'
+                                                    Other, 0x10563c3e0, {{205.0, 410.0}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'Marcador en el mapa'
+                                                    Other, 0x105640380, {{205.0, 410.0}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'Marcador en el mapa'
+                                                    Other, 0x105645260, {{205.0, 410.0}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'Marcador en el mapa'
+                                                    Other, 0x10563c070, {{205.0, 410.0}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'Marcador en el mapa'
+                                                    Other, 0x10563d850, {{205.0, 410.0}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'Marcador en el mapa'
+                                                    Other, 0x10563a840, {{205.0, 410.0}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'Marcador en el mapa'
+                                                    Other, 0x10563b600, {{205.0, 410.0}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'Marcador en el mapa'
+                                                    Other, 0x10563bce0, {{364.5, 422.3}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'Museo Amparo'
+                                                    Other, 0x10563b950, {{376.6, 473.8}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'Arena Puebla'
+                                                  Other, 0x10563dbe0, {{16.0, 336.0}, {408.0, 178.0}}, identifier: 'AnnotationContainer'
+                                                    Other, 0x10563a160, {{205.0, 410.0}, {30.0, 30.0}}, label: 'Marcador en el mapa'
+                                                      Other, 0x10563e160, {{205.0, 410.0}, {30.0, 30.0}}
+                                                        Other, 0x10560dcc0, {{205.0, 410.0}, {30.0, 30.0}}
+                                                          StaticText, 0x105630200, {{200.0, 410.0}, {40.0, 30.0}}, label: 'HP'
+                                                          Image, 0x105661ab0, {{200.0, 410.0}, {40.0, 30.0}}
+                                                    Other, 0x105661ed0, {{205.0, 410.0}, {30.0, 30.0}}, label: 'Marcador en el mapa'
+                                                      Other, 0x105674e40, {{205.0, 410.0}, {30.0, 30.0}}
+                                                        Other, 0x105672060, {{205.0, 410.0}, {30.0, 30.0}}
+                                                          StaticText, 0x105672180, {{200.0, 410.0}, {40.0, 32.0}}, label: 'AS'
+                                                          Image, 0x1056722a0, {{200.0, 410.0}, {40.0, 30.0}}
+                                                    Other, 0x1056723c0, {{205.0, 410.0}, {30.0, 30.0}}, label: 'Marcador en el mapa'
+                                                      Other, 0x1056724e0, {{205.0, 410.0}, {30.0, 30.0}}
+                                                        Other, 0x105672600, {{205.0, 410.0}, {30.0, 30.0}}
+                                                          StaticText, 0x105672720, {{200.0, 410.0}, {40.0, 30.0}}, label: 'PN'
+                                                          Image, 0x105672840, {{200.0, 410.0}, {40.0, 30.0}}
+                                                    Other, 0x105672960, {{205.0, 410.0}, {30.0, 30.0}}, label: 'Marcador en el mapa'
+                                                      Other, 0x105672a80, {{205.0, 410.0}, {30.0, 30.0}}
+                                                        Other, 0x105672ba0, {{205.0, 410.0}, {30.0, 30.0}}
+                                                          StaticText, 0x105672cc0, {{200.0, 410.0}, {40.0, 30.0}}, label: 'DS'
+                                                          Image, 0x105672de0, {{200.0, 410.0}, {40.0, 30.0}}
+                                                    Other, 0x105672f00, {{205.0, 410.0}, {30.0, 30.0}}, label: 'Marcador en el mapa'
+                                                      Other, 0x105673020, {{205.0, 410.0}, {30.0, 30.0}}
+                                                        Other, 0x105673140, {{205.0, 410.0}, {30.0, 30.0}}
+                                                          StaticText, 0x105673260, {{200.0, 410.0}, {40.0, 30.0}}, label: 'MR'
+                                                          Image, 0x105673380, {{200.0, 410.0}, {40.0, 30.0}}
+                                                    Other, 0x1056734a0, {{205.0, 410.0}, {30.0, 30.0}}, label: 'Marcador en el mapa'
+                                                      Other, 0x1056735c0, {{205.0, 410.0}, {30.0, 30.0}}
+                                                        Other, 0x1056736e0, {{205.0, 410.0}, {30.0, 30.0}}
+                                                          StaticText, 0x105673800, {{200.0, 410.0}, {40.0, 30.0}}, label: 'JL'
+                                                          Image, 0x105673920, {{200.0, 410.0}, {40.0, 30.0}}
+                                                    Other, 0x105673a40, {{205.0, 410.0}, {30.0, 30.0}}, label: 'Marcador en el mapa'
+                                                      Other, 0x105673b60, {{205.0, 410.0}, {30.0, 30.0}}
+                                                        Other, 0x105673c80, {{205.0, 410.0}, {30.0, 30.0}}
+                                                          StaticText, 0x105673da0, {{200.0, 410.0}, {40.0, 30.0}}, label: 'EC'
+                                                          Image, 0x105673ec0, {{200.0, 410.0}, {40.0, 30.0}}
+                                                    Other, 0x105673fe0, {{205.0, 410.0}, {30.0, 30.0}}, label: 'Marcador en el mapa'
+                                                      Other, 0x105674100, {{205.0, 410.0}, {30.0, 30.0}}
+                                                        Other, 0x105674220, {{205.0, 410.0}, {30.0, 30.0}}
+                                                          StaticText, 0x105674340, {{200.0, 410.0}, {40.0, 30.0}}, label: 'FL'
+                                                          Image, 0x105674460, {{200.0, 410.0}, {40.0, 30.0}}
+                                                    Other, 0x105674580, {{205.0, 410.0}, {30.0, 30.0}}, label: 'Marcador en el mapa'
+                                                      Other, 0x1056746a0, {{205.0, 410.0}, {30.0, 30.0}}
+                                                        Other, 0x1056747c0, {{205.0, 410.0}, {30.0, 30.0}}
+                                                          StaticText, 0x1056748e0, {{200.0, 410.0}, {40.0, 30.0}}, label: 'SV'
+                                                          Image, 0x105671020, {{200.0, 410.0}, {40.0, 30.0}}
+                                                Link, 0x105671140, {{97.0, 493.3}, {53.3, 10.7}}, label: 'Aviso legal'
+                                              StaticText, 0x105671260, {{50.0, 352.0}, {112.7, 14.3}}, label: '9 en campo · todos'
+                                              Image, 0x105671380, {{384.0, 346.0}, {30.0, 30.0}}, identifier: 'arrow.up.left.and.arrow.down.right', label: 'Ver En Pantalla Completa'
+                                              StaticText, 0x1056714a0, {{44.0, 524.0}, {8.3, 14.3}}, label: '8'
+                                              StaticText, 0x1056715c0, {{58.3, 524.0}, {42.0, 14.3}}, label: 'en sitio'
+                                              StaticText, 0x1056716e0, {{128.3, 524.0}, {6.3, 14.3}}, label: '1'
+                                              StaticText, 0x105671800, {{140.7, 524.0}, {73.3, 14.3}}, label: 'sin actividad'
+                                        StaticText, 0x105671920, {{20.0, 576.8}, {120.7, 23.0}}, identifier: 'te-toca-decidir', label: 'Te toca decidir'
+                                        Button, 0x105671a40, {{357.3, 566.3}, {62.7, 44.0}}, identifier: 'te-toca-decidir', label: 'Ver las 5'
+                                        Button, 0x105671b60, {{30.0, 630.3}, {289.7, 40.0}}, identifier: 'te-toca-decidir', label: 'Papelería. Carmen Ibarra · $850.00 · Otro'
+                                          Button, 0x105671c80, {{30.0, 630.3}, {289.7, 40.0}}, label: 'Papelería, Carmen Ibarra · $850.00 · Gastos por autorizar'
+                                            Other, 0x105671da0, {{30.0, 630.3}, {40.0, 40.0}}
+                                            StaticText, 0x105675260, {{82.0, 633.0}, {66.7, 18.0}}, label: 'Papelería'
+                                            StaticText, 0x105675380, {{82.0, 652.0}, {236.3, 15.7}}, label: 'Carmen Ibarra · $850.00 · Gastos por autorizar'
+                                        Button, 0x1056754a0, {{327.7, 628.3}, {82.3, 44.0}}, identifier: 'te-toca-decidir', label: 'Autorizar Papelería'
+                                        Button, 0x1056755c0, {{30.0, 695.3}, {289.7, 40.0}}, identifier: 'te-toca-decidir', label: 'Comida del equipo. Marco Ruiz · $480.00 · Comidas · Cámaras Plantel Norte'
+                                          Button, 0x1056756e0, {{30.0, 695.3}, {289.7, 40.0}}, label: 'Comida del equipo, Marco Ruiz · $480.00 · Viáticos por autorizar'
+                                            Other, 0x105675800, {{30.0, 695.3}, {40.0, 40.0}}
+                                            StaticText, 0x105675920, {{82.0, 698.0}, {133.0, 18.0}}, label: 'Comida del equipo'
+                                            StaticText, 0x105675a40, {{82.0, 717.0}, {234.3, 15.7}}, label: 'Marco Ruiz · $480.00 · Viáticos por autorizar'
+                                        Button, 0x105675b60, {{327.7, 693.3}, {82.3, 44.0}}, identifier: 'te-toca-decidir', label: 'Autorizar Comida del equipo'
+                                        Button, 0x105675c80, {{30.0, 760.3}, {296.7, 40.0}}, identifier: 'te-toca-decidir', label: 'Chevrolet Tornado · TSK-77-20. Pablo Nieto · Llevar cámaras y escalera'
+                                          Button, 0x105675da0, {{30.0, 760.3}, {296.7, 40.0}}, label: 'Chevrolet Tornado · TSK-77-20, Pablo Nieto · Préstamos de vehículo'
+                                            Other, 0x105675ec0, {{30.0, 760.3}, {40.0, 40.0}}
+                                            StaticText, 0x105675fe0, {{82.0, 763.0}, {222.7, 18.0}}, label: 'Chevrolet Tornado · TSK-77-20'
+                                            StaticText, 0x105676100, {{82.0, 782.0}, {217.7, 15.7}}, label: 'Pablo Nieto · Préstamos de vehículo'
+                                        Button, 0x105676220, {{334.7, 758.3}, {75.3, 44.0}}, identifier: 'te-toca-decidir', label: 'Aprobar Chevrolet Tornado · TSK-77-20'
+                                        StaticText, 0x105676340, {{78.0, 841.2}, {213.7, 34.3}}, label: 'Asignar con IA, Dilo o escríbelo y se arma la actividad'
+                                          StaticText, 0x105676460, {{78.0, 841.2}, {103.3, 18.0}}, label: 'Asignar con IA'
+                                          StaticText, 0x105676580, {{78.0, 861.2}, {213.7, 14.3}}, label: 'Dilo o escríbelo y se arma la actividad'
+                                        Other, 0x1056766a0, {{16.0, 904.3}, {408.0, 123.7}}, identifier: 'inicio-ranking'
+                                          StaticText, 0x1056767c0, {{20.0, 906.5}, {179.7, 23.0}}, label: 'Cómo va cada puesto'
+                                          Button, 0x1056768e0, {{306.3, 904.3}, {113.7, 32.0}}, identifier: 'inicio-ranking-ver', label: 'Ranking completo'
+                                          ScrollView, 0x105676a00, {{16.0, 944.3}, {408.0, 32.0}}
+                                            Other, 0x105676b20, {{16.0, 944.3}, {325.3, 32.0}}
+                                              Button, 0x105676c40, {{18.0, 944.3}, {132.0, 32.0}}, label: 'Campo y soporte', Selected
+                                              Button, 0x105676d60, {{155.5, 943.8}, {184.3, 33.0}}, label: 'Administración y mandos'
+                                          StaticText, 0x105676e80, {{30.0, 998.3}, {316.7, 15.7}}, label: 'Aún nadie junta 3 actividades medidas esta semana.'
+                                        Other, 0x105676fa0, {{16.0, 1046.0}, {408.0, 343.0}}, identifier: 'inicio-director-equipo'
+                                          StaticText, 0x1056770c0, {{20.0, 1048.7}, {136.3, 23.0}}, label: 'Hoy en el equipo'
+                                          StaticText, 0x1056771e0, {{20.0, 1071.7}, {116.3, 15.7}}, label: '1 necesita atención'
+                                          Button, 0x105677300, {{340.3, 1046.0}, {79.7, 44.0}}, identifier: 'inicio-director-equipo-ver-todos', label: 'Ver a todos'
+                                          StaticText, 0x105677420, {{16.0, 1098.0}, {408.0, 56.0}}, label: 'En jornada, Checaron entrada y siguen dentro, 9, de 9'
+                                            Other, 0x105677540, {{30.0, 1108.0}, {36.0, 36.0}}
+                                            StaticText, 0x105677660, {{78.0, 1108.7}, {75.7, 18.0}}, label: 'En jornada'
+                                            StaticText, 0x105677780, {{78.0, 1127.7}, {206.0, 15.7}}, label: 'Checaron entrada y siguen dentro'
+                                            StaticText, 0x1056778a0, {{399.7, 1109.5}, {10.3, 19.7}}, label: '9'
+                                            StaticText, 0x1056779c0, {{386.0, 1129.2}, {24.0, 13.3}}, label: 'de 9'
+                                          Other, 0x105677ae0, {{32.0, 1154.0}, {392.0, 1.0}}
+                                          StaticText, 0x105677c00, {{16.0, 1155.0}, {408.0, 56.0}}, label: 'Índice del equipo, Últimos 7 días, con pocas entregas, 80, de 100'
+                                            Other, 0x105677d20, {{30.0, 1165.0}, {36.0, 36.0}}
+                                            StaticText, 0x105677e40, {{78.0, 1165.7}, {122.0, 18.0}}, label: 'Índice del equipo'
+                                            StaticText, 0x105677f60, {{78.0, 1184.7}, {212.0, 15.7}}, label: 'Últimos 7 días, con pocas entregas'
+                                            StaticText, 0x105678080, {{389.7, 1166.5}, {20.3, 19.7}}, label: '80'
+                                            StaticText, 0x1056781a0, {{373.7, 1186.2}, {36.3, 13.3}}, label: 'de 100'
+                                          Other, 0x1056782c0, {{32.0, 1211.0}, {392.0, 1.0}}
+                                          StaticText, 0x1056783e0, {{16.0, 1212.0}, {408.0, 56.0}}, label: 'Actividades a tiempo, 1 de 1 a tiempo, 100 %'
+                                            Other, 0x105678500, {{30.0, 1222.0}, {36.0, 36.0}}
+                                            StaticText, 0x105678620, {{78.0, 1222.7}, {149.7, 18.0}}, label: 'Actividades a tiempo'
+                                            StaticText, 0x105678740, {{78.0, 1241.7}, {90.7, 15.7}}, label: '1 de 1 a tiempo'
+                                            StaticText, 0x105678860, {{363.3, 1230.2}, {46.7, 19.7}}, label: '100 %'
+                                          Other, 0x105678980, {{32.0, 1282.0}, {376.0, 44.0}}, identifier: 'inicio-director-excepcion-27'
+                                            Button, 0x105678aa0, {{32.0, 1282.0}, {324.0, 44.0}}, label: 'Ana Solís, Sin actividad · 3 min'
+                                              Button, 0x105678bc0, {{32.0, 1282.0}, {324.0, 44.0}}, label: 'Ana Solís, Sin actividad · 3 min'
+                                                StaticText, 0x105678ce0, {{25.3, 1284.0}, {53.3, 42.0}}, label: 'AS'
+                                                Image, 0x105678e00, {{25.3, 1284.0}, {53.3, 40.0}}
+                                                StaticText, 0x105678f20, {{84.0, 1286.2}, {63.3, 18.0}}, label: 'Ana Solís'
+                                                StaticText, 0x105679040, {{84.0, 1306.2}, {122.3, 15.7}}, label: 'Sin actividad · 3 min'
+                                            Button, 0x105679160, {{364.0, 1282.0}, {44.0, 44.0}}, identifier: 'bubble.left.fill', label: 'Escribirle a Ana Solís'
+                                          Other, 0x105679280, {{32.0, 1332.0}, {392.0, 1.0}}
+                                          Button, 0x1056793a0, {{16.0, 1333.0}, {408.0, 56.0}}, identifier: 'inicio-director-equipo-van-bien', label: 'Los 8 que van bien'
+                                            Button, 0x1056794c0, {{16.0, 1333.0}, {408.0, 56.0}}, label: 'Los 8 que van bien'
+                                              StaticText, 0x1056795e0, {{27.3, 1347.0}, {37.3, 28.0}}, label: 'DS'
+                                              Image, 0x105679700, {{27.3, 1347.0}, {37.3, 28.0}}
+                                              StaticText, 0x105679820, {{49.3, 1347.0}, {37.3, 28.0}}, label: 'EC'
+                                              Image, 0x105679940, {{49.3, 1347.0}, {37.3, 28.0}}
+                                              StaticText, 0x1051721c0, {{71.3, 1347.0}, {37.3, 28.0}}, label: 'FL'
+                                              Image, 0x105172800, {{71.3, 1347.0}, {37.3, 28.0}}
+                                              StaticText, 0x105170cc0, {{93.3, 1347.0}, {37.3, 28.0}}, label: 'HP'
+                                              Image, 0x10516d130, {{93.3, 1347.0}, {37.3, 28.0}}
+                                              StaticText, 0x10516f210, {{115.3, 1347.0}, {37.3, 28.0}}, label: 'JL'
+                                              Image, 0x105679a60, {{115.3, 1347.0}, {37.3, 28.0}}
+                                              StaticText, 0x105679b80, {{137.3, 1347.0}, {37.3, 28.0}}, label: 'MR'
+                                              Image, 0x105679ca0, {{137.3, 1347.0}, {37.3, 28.0}}
+                                              StaticText, 0x105679dc0, {{170.2, 1353.8}, {15.7, 14.3}}, label: '+2'
+                                              StaticText, 0x105679ee0, {{16.0, 1333.0}, {408.0, 56.0}}, label: 'Los 8 que van bien'
+                                              Image, 0x10567a000, {{400.7, 1355.3}, {6.7, 11.7}}, identifier: 'chevron.right', label: 'Adelante'
+                                      Other, 0x10567a120, {{407.0, 62.0}, {30.0, 802.0}}, label: 'Barra de desplazamiento vertical, 2 páginas', value: 0%
+                                        Other, 0x10567a240, {{434.0, 65.0}, {3.0, 741.3}}
+                                      Other, 0x10567a360, {{407.0, 62.0}, {30.0, 802.0}}, label: 'Barra de desplazamiento vertical, 2 páginas', value: 0%
+                                        Other, 0x10567a480, {{434.0, 65.0}, {3.0, 741.3}}
+                                    Other, 0x10567a5a0, {{0.0, 0.0}, {440.0, 956.0}}
+              Other, 0x10567a6c0, {{0.0, 852.0}, {440.0, 104.0}}, identifier: 'barra-inferior'
+                Other, 0x10567a7e0, {{0.0, 852.0}, {440.0, 104.0}}
+                Button, 0x10567a900, {{18.0, 874.0}, {80.7, 66.0}}, identifier: 'tab-inicio', label: 'Inicio', Selected
+                  Button, 0x10567aa20, {{18.0, 874.0}, {80.7, 66.0}}, label: 'Inicio'
+                    Other, 0x10567ab40, {{45.3, 886.0}, {26.0, 26.0}}
+                    StaticText, 0x10567ac60, {{18.0, 874.0}, {80.7, 66.0}}, label: 'Inicio'
+                Button, 0x10567ad80, {{98.7, 874.0}, {81.0, 66.0}}, identifier: 'tab-actividades', label: 'Actividades'
+                  Button, 0x10567aea0, {{98.7, 874.0}, {81.0, 66.0}}, label: 'Actividades'
+                    Other, 0x10567afc0, {{126.3, 886.0}, {26.0, 26.0}}
+                    StaticText, 0x10567b0e0, {{98.7, 874.0}, {81.0, 66.0}}, label: 'Actividades'
+                Button, 0x10567b200, {{179.7, 874.0}, {80.7, 66.0}}, identifier: 'tab-chat', label: 'Chat'
+                  Button, 0x10567b320, {{179.7, 874.0}, {80.7, 66.0}}, label: 'Chat'
+                    Other, 0x10567b440, {{207.0, 886.0}, {26.0, 26.0}}
+                    StaticText, 0x10567b560, {{179.7, 874.0}, {80.7, 66.0}}, label: 'Chat'
+                Button, 0x10567b680, {{260.3, 874.0}, {81.0, 66.0}}, identifier: 'tab-asistencias', label: 'Asistencia'
+                  Button, 0x10567b7a0, {{260.3, 874.0}, {81.0, 66.0}}, label: 'Asistencia'
+                    Other, 0x10567b8c0, {{288.0, 886.0}, {26.0, 26.0}}
+                    StaticText, 0x10567b9e0, {{260.3, 874.0}, {81.0, 66.0}}, label: 'Asistencia'
+                Button, 0x10567bb00, {{341.3, 874.0}, {80.7, 66.0}}, identifier: 'tab-mas', label: 'Módulos'
+                  Button, 0x10567bc20, {{341.3, 874.0}, {80.7, 66.0}}, label: 'Módulos'
+                    Other, 0x10567bd40, {{368.7, 886.0}, {26.0, 26.0}}
+                    StaticText, 0x10567be60, {{341.3, 874.0}, {80.7, 66.0}}, label: 'Módulos'
 Path to element:
- →Application, 0x1036756b0, pid: 78640, label: 'NEXARA'
+ →Application, 0x10514c630, pid: 75794, label: 'NEXARA'
 Query chain:
  →Find: Target Application 'mx.nexara.mobile.NexaraApp'
   Output: {
-    Application, 0x103557b90, pid: 78640, label: 'NEXARA'
+    Application, 0x1056a2a30, pid: 75794, label: 'NEXARA'
   }
 )

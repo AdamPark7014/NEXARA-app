@@ -1,0 +1,4 @@
+¿Cerrar sesión?
+Tendrás que volver a entrar con tu correo y contraseña.
+Cancelar
+Cerrar sesión

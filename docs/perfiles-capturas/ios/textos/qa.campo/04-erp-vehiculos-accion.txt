@@ -1,7 +1,6 @@
 Asa de la hoja
 Pedir vehículo
 Cancelar
-Vehículo
 Vehículo: Elige el vehículo
 Elige el vehículo
 ¿Para qué es?
@@ -15,12 +14,11 @@ Elegir
 Sale
 Selector de fecha y hora
 24 dic 2026
-16:00
+17:30
 Regresa
 Selector de fecha y hora
-24 dic 2026
+25 dic 2026
 18:00
-Actividad (opcional)
 Actividad (opcional): Sin actividad
 Sin actividad
 Elige el vehículo.

@@ -4,37 +4,40 @@ Vehículos
 Periodo anterior
 Diciembre 2026
 Periodo siguiente
+Revisión de vehículos. Nada por revisar
+Revisión
+Nada por revisar
 Prestados
 Prestar
-Nissan NP300 blanca, Ana Solís · regresa hoy, 19:40, Estado: Por salir
+Nissan NP300 blanca, Ana Solís · regresa hoy, 21:04, Estado: Por salir
 Nissan NP300 blanca
-Ana Solís · regresa hoy, 19:40
+Ana Solís · regresa hoy, 21:04
 Por salir
 Mantenimiento y papeles, Servicios, seguro, verificación y datos de la unidad
 Mantenimiento y papeles
 Servicios, seguro, verificación y datos de la unidad
 Solicitudes por aprobar · 1
-Chevrolet Tornado · TSK-77-20, Pablo Nieto, 24 dic, 15:46 → 24 dic, 20:40, «Llevar cámaras y escalera»
+Chevrolet Tornado · TSK-77-20, Pablo Nieto, 24 dic, 17:10 → 24 dic, 22:04, «Llevar cámaras y escalera»
 Chevrolet Tornado · TSK-77-20
 Pablo Nieto
-24 dic, 15:46 → 24 dic, 20:40
+24 dic, 17:10 → 24 dic, 22:04
 «Llevar cámaras y escalera»
 Rechazar
 Aprobar
 Este mes
-Costo del mes, $0.00 MXN
+Costo del mes, $0.00
 Costo del mes
-$0.00 MXN
+$0.00
 Recorridos, 0 km
 Recorridos
 0 km
 Por kilómetro, —
 Por kilómetro
 —
-Gastos generales, La parte del costo que no es de un proyecto: oficina y vehículos parados., $0.00 MXN
+Gastos generales, La parte del costo que no es de un proyecto: oficina y vehículos parados., $0.00
 Gastos generales
 La parte del costo que no es de un proyecto: oficina y vehículos parados.
-$0.00 MXN
+$0.00
 Por atender · 2
 Chevrolet Tornado: sin ficha, Súbele el manual y sus datos para sacarle costo y programa de servicio.
 Chevrolet Tornado: sin ficha
@@ -44,13 +47,11 @@ Nissan NP300 blanca: sin ficha
 Súbele el manual y sus datos para sacarle costo y programa de servicio.
 Flotilla
 2 en total, 0 afuera
-Chevrolet Tornado · TSK-77-20, Disponible, Estado: Disponible
+Chevrolet Tornado · TSK-77-20, Estado: Disponible
 Chevrolet Tornado · TSK-77-20
 Disponible
-Disponible
-Nissan NP300 blanca · TRB-41-08, Disponible, Estado: Disponible
+Nissan NP300 blanca · TRB-41-08, Estado: Disponible
 Nissan NP300 blanca · TRB-41-08
-Disponible
 Disponible
 Inicio
 Inicio

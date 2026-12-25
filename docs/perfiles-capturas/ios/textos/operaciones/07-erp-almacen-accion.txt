@@ -1,0 +1,10 @@
+Asa de la hoja
+Pedir compra
+Cancelar
+Otro material
+¿Para cuándo? (opcional): sin fecha
+ 
+¿Para cuándo? (opcional)
+Es urgente
+Escribe para qué es la compra
+Mandar

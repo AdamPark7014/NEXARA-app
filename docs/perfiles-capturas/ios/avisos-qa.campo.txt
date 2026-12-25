@@ -1,5 +1,7 @@
 
 
+
+
 Un día de trabajo por la API:
 ok    checar entrada (operaciones) 
 ok    checar entrada (qa.arquitecto) 
@@ -55,6 +57,9 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-  11 403 GET /api/gps/team · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team
+  10 403 GET /api/gps/team · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team
    1 503 GET /api/health · usuario - · Internal server error
+   1 403 GET /api/workflow/delegaciones/mias · usuario 8 · Tu rol (coord_operaciones) no puede acceder a GET /api/workflow/delegaciones/mias
    1 403 GET /api/workflow/delegaciones/mias · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/workflow/delegaciones/mias
+   1 403 GET /api/stock/por-recibir · usuario 8 · No tienes permisos para esta acción
+   1 403 GET /api/expenses · usuario 7 · No tienes permisos para esta acción
