@@ -2,6 +2,17 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+## 24-12-2026 · 23:55 México (05:55 UTC del 25) · claude-code (nube, hilo «Crear roles con IA por voz») · Usuarios: pedir un perfil por voz
+
+- Adam (23:10 México): «necesito un arquitecto, genérame su perfil», con excepciones («menos diseño de cámaras»), solo Tere y los perfiles más altos.
+- En «Dar de alta» se dice o se escribe qué perfil se necesita y el formulario queda lleno; faltan nombre y correo. Se puede
+  corregir con otra frase o con interruptores en «Qué puede ver», también al editar a alguien. Nada se guarda hasta «Crear cuenta».
+- Lo quitado vive en `User.partesOcultas` (migración 20261225052500, solo agrega una columna): sale del menú y la API contesta
+  403. Solo resta, nunca da permisos. Lista única: `apps/api/src/common/rbac/partes-del-perfil.ts`.
+- De paso: Recursos Humanos ya no puede cambiar a alguien a CEO al editar su rol, y nadie se cambia su propio rol.
+- Probado con la plataforma levantada en la nube, sin llave de IA: contestó la regla de respaldo. La IA real se prueba al desplegar.
+- Web, API, Android e iOS → hecho (apps: compilación en el CI de este commit). Sin desplegar ni publicar.
+
 ## 24-12-2026 · 23:58 México (05:58 UTC del 25) · claude-code (nube, hilo «Asignar vehículos y recursos sin solicitud») · vehículos: asignar sin solicitud
 
 Adam (23:10 México): los perfiles altos y Liz tienen que poder asignar un vehículo a una actividad desde la app, con el mismo formulario
