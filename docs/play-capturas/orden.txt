@@ -4,6 +4,10 @@ almacen
 aprobaciones-abajo
 aprobaciones-oscuro
 aprobaciones
+asignar-ia-entrada
+asignar-ia-no-estaba
+asignar-ia-propuesta
+asignar-ia
 asistencia-abajo
 asistencia-equipo-abajo
 asistencia-equipo-oscuro
