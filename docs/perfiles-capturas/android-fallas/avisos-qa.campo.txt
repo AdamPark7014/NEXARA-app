@@ -1,16 +1,14 @@
 LISTA     qa.campo · Iniciar una actividad
 LISTA     qa.campo · Pedir un viático
-          · solo se ve al volver a entrar
 LISTA     qa.campo · Pedir una herramienta
 LISTA     qa.campo · Cancelar un vehículo pedido
 LISTA     qa.campo · Pedir un permiso
 LISTA     qa.campo · Subir la evidencia de una actividad
 LISTA     qa.campo · Mandar la actividad a revisión
-ATORADA   qa.campo · Cerrar la jornada y reabrirla · paso 11 de 23: ('toca', 'Deshacer')
-          · mandó: POST /api/attendance 201 (vencida)
+          · solo se ve al volver a entrar; antes se veía: Configurar el grabador | En curso | Actividad · Folio AN-0002 | Detalle | Evidencias | Historial | Indicaciones generales | Dejar el área limpia y tomar foto de cada equipo. | Sin conexión: se enviará solo en cuanto vuelva la red. | Evidencias enviadas a revisión | Tus pasos están guardados y tu superior la aprueba o te la devuelve con observaciones. | Hecho | Empezar | Evidencia de lo que hiciste | Formulario | 4 | Terminar | Evidencias del equipo | Actualizar | Diego Santillán › Pablo Nieto | Ves a toda la cadena. Solo lectura: puedes ver todo, no revisar. | Enviaron 0 de 1 · aprobadas 0 de 1 | Pablo Nieto | La ejecuta | Volver | Detalle de actividad
+LISTA     qa.campo · Cerrar la jornada y reabrirla
 LISTA     qa.campo · Sin servidor: Actividades
 LISTA     qa.campo · Sin servidor: Asistencia
-          · NO SE REPONE al volver el servidor: No se pudo actualizar. Sin conexión, revisa tu red e intenta de nuevo.
 LISTA     qa.campo · Sin servidor: Chat
 LISTA     qa.campo · Sin servidor: Servicios
 LISTA     qa.campo · Sin servidor: Operativo
@@ -30,7 +28,6 @@ LISTA     qa.soporte · Sin servidor: Herramientas
 LISTA     qa.soporte · Sin servidor: Viáticos
 LISTA     qa.diseno · Iniciar una actividad
 LISTA     qa.diseno · Pedir un viático
-          · solo se ve al volver a entrar
 LISTA     qa.diseno · Sin servidor: Actividades
 LISTA     qa.diseno · Sin servidor: Asistencia
 LISTA     qa.diseno · Sin servidor: Chat
@@ -38,7 +35,6 @@ LISTA     qa.diseno · Sin servidor: Desempeño
 LISTA     qa.diseno · Sin servidor: Herramientas
 LISTA     qa.diseno · Sin servidor: Vehículos
 qa.campo/06-subir-la-evidencia-de-una-activida: ['Sin conexión: se enviará sola en cuanto vuelva la red.']
-qa.campo/10-sin-servidor-asistencia: ['No se pudo actualizar. Sin conexión, revisa tu red e intenta de nuevo.', 'Reintentar']
 
 Un día de trabajo por la API:
 ok    trabajar hoy, que es festivo (gerencia) 
@@ -111,8 +107,8 @@ Todo salió.
 
 Respuestas con error que recibió la app:
      20 403 GET /api/gps/team · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team
-     10 403 GET /api/gps/team · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/gps/team
      10 403 GET /api/gps/team · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/gps/team
+      9 403 GET /api/gps/team · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/gps/team
       1 403 GET /api/users/assignable · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/users/assignable
       1 403 GET /api/servicios/opciones · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/servicios/opciones
       1 403 GET /api/ausencias/calendario?desde=2026-12-01&hasta=2026-12-31 · usuario 25 · Aquí solo entra quien tiene equipo a su cargo.

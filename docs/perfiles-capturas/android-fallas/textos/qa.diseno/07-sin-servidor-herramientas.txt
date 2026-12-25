@@ -1,10 +1,11 @@
 Mi kit
 Mis préstamos
+Material
 No traes herramienta asignada
 Tu kit está vacío: nadie te ha asignado una herramienta de forma permanente. Si necesitas una para un trabajo, pídela prestada.
 Volver
 Herramientas
-Pedir préstamo
+Pedir herramienta
 En curso: Lámina de accesos para el cliente, llevas 5 minutos. Toca para abrir.
 Lámina de accesos para el cliente
 Pausar

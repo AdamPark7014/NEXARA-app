@@ -1,11 +1,3 @@
-Viáticos por autorizar
-Uno espera tu autorización · suman $350.00 MXN.
-Gasolina al Plantel Norte
-Pablo Nieto · $350.00 · Gasolina · Cámaras Plantel Norte
-Rechazar Gasolina al Plantel Norte
-Rechazar
-Autorizar Gasolina al Plantel Norte
-Autorizar
 Permisos y cambios de personal
 2 esperan tu respuesta.
 Permiso · Pablo Nieto
@@ -22,7 +14,7 @@ Aprobar Vacaciones · Ana Solís
 Aprobar
 Volver
 Aprobaciones
-En curso: Revisar material de la semana, llevas 20 minutos. Toca para abrir.
+En curso: Revisar material de la semana, llevas 19 minutos. Toca para abrir.
 Revisar material de la semana
 Pausar
 Inicio

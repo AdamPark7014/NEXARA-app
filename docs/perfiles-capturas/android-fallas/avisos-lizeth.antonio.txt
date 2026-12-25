@@ -1,6 +1,9 @@
-ATORADA   lizeth.antonio · Asignar un vehículo · paso 20 de 20: ('ve', 'queda apartado para Marco')
-          · mandó: POST /api/vehicles/prestamos/asignar 502 (caido) · POST /api/vehicles/prestamos/asignar 409 (lento)
-LISTA     lizeth.antonio · Aprobar un vehículo
+ATORADA   lizeth.antonio · Asignar un vehículo · paso 22 de 22: ('ve', 'queda apartado para Marco')
+          · mandó: POST /api/vehicles/prestamos/asignar 502 (caido) · POST /api/vehicles/prestamos/asignar 201 (bien)
+          · se veía: Revisión de vehículos | Revisión | Nada por revisar | Prestados | Asignar | Chevrolet Tornado | Ana Solís · regresa hoy, 05:53 | Por salir | Toyota Hilux gris | Marco Ruiz · regresa hoy, 18:00 | Mantenimiento y papeles | Servicios, seguro, verificación y datos de la unidad | Disponibles · 1 | Toca una para sacarla o pedirla | Nissan NP300 blanca | TRB-41-08 | Volver | Vehículos | Agregar | Inicio | Actividades | Chat | Módulos
+ATORADA   lizeth.antonio · Aprobar un vehículo · paso 5 de 14: ('toca', '^Aprobar Chevrolet')
+          · mandó: nada
+          · se veía: Préstamos de vehículo | Uno espera tu respuesta. | Toyota Hilux gris · TPD-52-31 | Pablo Nieto · Llevar cámaras y escalera | Rechazar Toyota Hilux gris · TPD-52-31 | Rechazar | Aprobar Toyota Hilux gris · TPD-52-31 | Aprobar | Requisiciones por aprobar | REQ-000001 · Cable para Plantel Norte | Hugo Paredes · 1 artículo | Rechazar REQ-000001 · Cable para Plantel Norte | Aprobar REQ-000001 · Cable para Plantel Norte | Material por aprobar | 80 Cable UTP Cat 6 y 20 Conector RJ45 Cat 6 | Pablo Nieto · Para el acceso | Rechazar 80 Cable UTP Cat 6 y 20 Conector RJ45 Cat 6 | Aprobar 80 Cable UTP Cat 6 y 20 Conector RJ45 Cat 6 | Evidencias por revisar | 1 la revisa su jefe | Instalar 4 cámaras en el
 LISTA     lizeth.antonio · Rechazar una compra con motivo
 LISTA     lizeth.antonio · Dar de alta una unidad
 LISTA     lizeth.antonio · Sin servidor: Chat
@@ -11,7 +14,14 @@ LISTA     lizeth.antonio · Sin servidor: Almacén
 LISTA     tere.garcia · Aprobar un permiso
 LISTA     tere.garcia · Rechazar vacaciones con motivo
 LISTA     tere.garcia · Convocar una reunión
-LISTA     tere.garcia · Registrar una incidencia
+ATORADA   tere.garcia · Registrar una incidencia · paso 20 de 20: ('ve', 'Llego tarde al sitio')
+          · mandó: POST /api/hr/incidencias 502 (caido)
+          · se veía: Diego Santillán | Coordinador de Operaciones · Operaciones
+Entró hoy | Elena Castro | Administrativo · Operaciones
+Entró hoy | Fernando Lara | Hugo Paredes | Jorge Luna | Arquitecto · Operaciones
+Entró hoy | Marco Ruiz | Ingeniero de Campo · Operaciones
+Entró hoy | Pablo Nieto | Rosa Méndez | Sofía Vega | Líder de Diseño · Operaciones
+Entró hoy | Volver | Usuarios | Dar de alta | Inicio | Actividades | Chat | Asistencia | Módulos
 LISTA     tere.garcia · Pedir un perfil a la IA
 LISTA     tere.garcia · Dar de alta a una persona
 LISTA     tere.garcia · Sin servidor: Chat
@@ -23,7 +33,6 @@ LISTA     tere.garcia · Sin servidor: Usuarios
 LISTA     administracion.ventas · Iniciar una cotización asignada
 LISTA     administracion.ventas · Aprobar una herramienta
 LISTA     administracion.ventas · Dar de alta un cliente final
-          · solo se ve al volver a entrar
 LISTA     administracion.ventas · Pedir una compra
 LISTA     administracion.ventas · Empezar una cotización
 LISTA     administracion.ventas · Guardar una factura en borrador
@@ -35,8 +44,7 @@ LISTA     administracion.ventas · Sin servidor: Cotizaciones
 LISTA     administracion.ventas · Sin servidor: Aprobaciones
 LISTA     administracion.ventas · Sin servidor: Facturación
 LISTA     administracion.ventas · Sin servidor: Gastos
-lizeth.antonio/02-aprobar-un-vehiculo: ['Sin conexión, revisa tu red e intenta de nuevo.']
-lizeth.antonio/03-rechazar-una-compra-con-motivo: ['Sin conexión, revisa tu red e intenta de nuevo.']
+tere.garcia/01-aprobar-un-permiso: ['Sin conexión, revisa tu red e intenta de nuevo.']
 tere.garcia/02-rechazar-vacaciones-con-motivo: ['Sin conexión, revisa tu red e intenta de nuevo.']
 administracion.ventas/02-aprobar-una-herramienta: ['Sin conexión, revisa tu red e intenta de nuevo.']
 
@@ -110,7 +118,6 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-     31 403 GET /api/gps/team · usuario 10 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
+     29 403 GET /api/gps/team · usuario 10 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
      11 403 GET /api/gps/team · usuario 20 · Tu rol (coord_admin) no puede acceder a GET /api/gps/team
-      1 409 POST /api/vehicles/prestamos/asignar · usuario 20 · Ana Solís ya lo tiene apartado desde el 25 dic, 12:56 a.m..
       1 403 GET /api/employee-payments/control-semanal/recibos?semana=2026-12-14 · usuario 21 · No tienes permisos para esta acción

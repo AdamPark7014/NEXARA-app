@@ -13,7 +13,7 @@ Ningún producto con punto de reorden está por acabarse.
 Ver el inventario
 Volver
 Almacén
-En curso: Revisar material de la semana, llevas 7 minutos. Toca para abrir.
+En curso: Revisar material de la semana, llevas 6 minutos. Toca para abrir.
 Revisar material de la semana
 Pausar
 Inicio

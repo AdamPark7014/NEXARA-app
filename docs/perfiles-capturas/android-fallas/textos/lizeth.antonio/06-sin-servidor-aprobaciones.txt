@@ -1,10 +1,10 @@
 Préstamos de vehículo
 Uno espera tu respuesta.
-Chevrolet Tornado · TSK-77-20
+Toyota Hilux gris · TPD-52-31
 Pablo Nieto · Llevar cámaras y escalera
-Rechazar Chevrolet Tornado · TSK-77-20
+Rechazar Toyota Hilux gris · TPD-52-31
 Rechazar
-Aprobar Chevrolet Tornado · TSK-77-20
+Aprobar Toyota Hilux gris · TPD-52-31
 Aprobar
 Material por aprobar
 Uno espera tu respuesta.
@@ -18,7 +18,7 @@ Evidencias por revisar
 1 la revisa su jefe
 Instalar 4 cámaras en el acceso
 Se ve bien
-Pablo Nieto · enviada hace 15 min
+Pablo Nieto · enviada hace 13 min
 Volver
 Aprobaciones
 Inicio

@@ -6,3 +6,9 @@ Asignar
 Pedir viático
 Cancelar ticket
 Fotos
+Antes
+Sin foto
+Tomar foto
+Después
+Sin foto
+Tomar foto

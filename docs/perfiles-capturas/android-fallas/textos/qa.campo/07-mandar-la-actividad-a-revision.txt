@@ -7,7 +7,6 @@ Evidencias
 Historial
 Indicaciones generales
 Dejar el área limpia y tomar foto de cada equipo.
-¡Listo! Tu actividad quedó enviada a revisión.
 Evidencias enviadas a revisión
 Tus pasos están guardados y tu superior la aprueba o te la devuelve con observaciones.
 Hecho
@@ -24,5 +23,6 @@ Diego Santillán › Pablo Nieto
 Ves a toda la cadena. Solo lectura: puedes ver todo, no revisar.
 Enviaron 1 de 1 · aprobadas 0 de 1
 Por validar
+Pablo Nieto
 Volver
 Detalle de actividad

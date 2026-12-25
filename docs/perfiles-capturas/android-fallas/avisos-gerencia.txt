@@ -1,6 +1,16 @@
 LISTA     gerencia · Registrar un prospecto
 ATORADA   gerencia · Asignar un vehículo · paso 22 de 22: ('ve', 'queda apartado para Marco')
-          · mandó: POST /api/vehicles/prestamos/asignar 502 (caido) · POST /api/vehicles/prestamos/asignar 409 (bien)
+          · mandó: POST /api/vehicles/prestamos/asignar 201 (perdida) · POST /api/vehicles/prestamos/asignar 201 (perdida) · POST /api/vehicles/prestamos/asignar 201 (perdida) · POST /api/vehicles/prestamos/asignar 201 (perdida) · POST /api/vehicles/prestamos/asignar 201 (perdida) · POST /api/vehicles/prestamos/asignar 201 (bien)
+          · se veía: Por kilómetro | — | Gastos generales | La parte del costo que no es de un proyecto: oficina y vehículos parados. | $0.00 | Por atender · 3 | Chevrolet Tornado: sin ficha | Súbele el manual y sus datos para sacarle costo y programa de servicio. | Nissan NP300 blanca: sin ficha | Toyota Hilux gris: sin ficha | Flotilla | 3 en total, 0 afuera | Chevrolet Tornado · TSK-77-20 | Disponible | Nissan NP300 blanca · TRB-41-08 | Toyota Hilux gris · TPD-52-31 | Volver | Vehículos | Asignar vehículo | Inicio | Actividades | Chat | Asistencia | Módulos
+ATORADA   gerencia · Asignar una herramienta · paso 21 de 21: ('ve', 'queda apartada para Marco')
+          · mandó: POST /api/tool-requests/asignar 502 (caido) · POST /api/tool-requests/asignar 201 (lento)
+          · se veía: Préstamos | Inventario | Kits | Mi kit | Mis préstamos | Código de barras o etiqueta | Por aprobar · 1 | 1 préstamo. Primero el que lleva más tiempo esperando. | Escalera de tijera | Pablo Nieto | 6 peldaños · Serie ES-0014 · La regresaría el 25 dic · Proyecto: Cámaras Plantel Norte | «Fijar las cámaras del acceso» | Otra fecha | Revisar | Filtro: Abiertos | Abiertos | Taladro inalámbrico | Vence hoy | Marco Ruiz · DCD771 · Serie TL-0091 | Lista para recoger | Entregar | Ponchadora de red | Marco Ruiz · RJ45 Pro · Serie PN-0233 | Volver | Herramientas | Asignar herramienta | Inicio | Actividades | Chat | Asistencia | Módulos
+ATORADA   gerencia · Asignar un viático · paso 19 de 19: ('ve', '1 viático asignado')
+          · mandó: POST /api/viatics/assign/lote 502 (caido) · POST /api/viatics/assign/lote 201 (bien)
+          · se veía: Solicitudes | Reporte | Persona, motivo o monto | Paso 1, Por autorizar: 2. $830.00. Te toca 1 | 1 | Por autorizar | Te toca 1 | 2 | $830.00 | Paso 2, Por depositar: 1. $150.00. Te toca 1 | Por depositar | $150.00 | Paso 3, Por comprobar: 1. $260.00. Quien gastó sube sus tickets | 3 | Por comprobar | Quien gastó sube sus tickets | $260.00 | Paso 4, Tickets por revisar: 0. Administración | 4 | Tickets por revisar | Administración | 0 | Paso 5, Cerrados: 0. Comprobados o rechazados | 5 | Cerrados | Comprobados o rechazados | Marco Ruiz. Comida del equipo. $480.00. Cámaras Plantel Norte. Te toca a ti. | Pablo Nieto. Gasolina al Plantel Norte. $350.00. Cámaras Plantel Norte. Con project manager.
+ATORADA   gerencia · Asignar material desde la actividad · paso 3 de 20: ('toca', 'Lámina de accesos')
+          · mandó: nada
+          · se veía: Trabajando | Ver tiempos | Diego Santillán | Revisar material de la semana | + Ligar a cliente o proyecto | Elena Castro | Conciliar gastos de la semana | Fernando Lara | Plan de trabajo de mañana | Hugo Paredes | Cotizar accesos del Colegio Montebello | Jorge Luna | Levantamiento del Plantel Norte | Ver 3 más | Esperan tu revisión | Instalar 4 cámaras en el acceso | Pablo Nieto · enviada hace 18 min | Revisar | Actividades | Asignar actividad | Asignar | Inicio | Chat | Asistencia | Módulos
 LISTA     gerencia · Autorizar un gasto
 LISTA     gerencia · Rechazar un viático con motivo
 LISTA     gerencia · Convocar una reunión
@@ -17,14 +27,13 @@ LISTA     gerencia · Sin servidor: Usuarios
 LISTA     gerencia · Sin servidor: Control
 LISTA     finanzas · Iniciar una actividad
 LISTA     finanzas · Pedir un viático
-          · solo se ve al volver a entrar
 LISTA     finanzas · Sin servidor: Actividades
 LISTA     finanzas · Sin servidor: Asistencia
 LISTA     finanzas · Sin servidor: Chat
 LISTA     finanzas · Sin servidor: Facturación
 LISTA     finanzas · Sin servidor: Gastos
 LISTA     finanzas · Sin servidor: Viáticos
-gerencia/03-autorizar-un-gasto: ['Sin conexión, revisa tu red e intenta de nuevo.']
+gerencia/07-rechazar-un-viatico-con-motivo: ['Sin conexión, revisa tu red e intenta de nuevo.']
 
 Un día de trabajo por la API:
 ok    trabajar hoy, que es festivo (gerencia) 
@@ -96,7 +105,5 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-     10 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
-      5 400 PATCH /api/expenses/1/approve · usuario 1 · Solo se pueden autorizar gastos pendientes
-      2 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general
-      1 409 POST /api/vehicles/prestamos/asignar · usuario 1 · Ana Solís ya lo tiene apartado desde el 25 dic, 12:55 a.m..
+      9 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
+      4 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general

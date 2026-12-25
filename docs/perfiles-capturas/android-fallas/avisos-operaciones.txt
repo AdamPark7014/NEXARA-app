@@ -3,6 +3,7 @@ LISTA     operaciones · Autorizar un viático
 LISTA     operaciones · Aprobar una evidencia
 LISTA     operaciones · Agregar al plan de mañana
 LISTA     operaciones · Dar de alta un cliente final
+          · solo se ve al volver a entrar; antes se veía: Nuevo cliente final | Cancelar | Quien compra algo suelto, sin proyecto ni póliza de servicio | ¿Es este cliente? | Taller Roble | Es el mismo nombre | Usar este | Nombre o razón social | Contacto (opcional) | Teléfono (opcional) | Correo (opcional) | RFC, solo si pide factura (opcional) | Notas (opcional) | Di primero si es alguno de estos
 LISTA     operaciones · Pedir una compra
 LISTA     operaciones · Abrir un proyecto
 LISTA     operaciones · Convocar una reunión
@@ -36,7 +37,6 @@ LISTA     direccion.operaciones · Sin servidor: Supervisión
 LISTA     direccion.operaciones · Sin servidor: Desempeño
 LISTA     qa.arquitecto · Iniciar una actividad
 LISTA     qa.arquitecto · Pedir un viático
-          · solo se ve al volver a entrar
 LISTA     qa.arquitecto · Sin servidor: Actividades
 LISTA     qa.arquitecto · Sin servidor: Asistencia
 LISTA     qa.arquitecto · Sin servidor: Chat
@@ -116,5 +116,5 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-     11 403 GET /api/gps/team · usuario 24 · La ubicación del equipo la ven dirección, Recursos Humanos y el jefe de cada quien
+     10 403 GET /api/gps/team · usuario 24 · La ubicación del equipo la ven dirección, Recursos Humanos y el jefe de cada quien
       1 403 GET /api/stock/por-recibir · usuario 8 · No tienes permisos para esta acción
