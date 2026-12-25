@@ -19,7 +19,7 @@ COPY apps/api/prisma/schema.prisma apps/api/prisma/schema.prisma
 RUN npm run prisma:generate --workspace=apps/api
 
 FROM deps AS build
-ENV NODE_OPTIONS=--max-old-space-size=3072
+ENV NODE_OPTIONS=--max-old-space-size=4096
 COPY apps/api apps/api
 COPY scripts/clear-build-cache.js scripts/clear-build-cache.js
 RUN npm run build --workspace=apps/api

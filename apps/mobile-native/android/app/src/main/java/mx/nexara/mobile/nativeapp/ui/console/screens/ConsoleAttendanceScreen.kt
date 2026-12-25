@@ -348,20 +348,20 @@ class ConsoleAttendanceViewModel(app: Application) : AndroidViewModel(app) {
     /** La checada que esperaba señal ya salió (o se rechazó): se vuelve a leer el día. */
     private val alCambiarLaCola: () -> Unit = {
         if (_state.value.checadaEnCola != null &&
-            ChecadaEnCola.de(NexaraOffline.mutationQueue().load(), hoyIso()) == null
+            ChecadaEnCola.de(NexaraOffline.colaSiHay()?.load().orEmpty(), hoyIso()) == null
         ) {
             refresh(initial = false)
         }
     }
 
     init {
-        NexaraOffline.mutationQueue().addListener(alCambiarLaCola)
+        NexaraOffline.colaSiHay()?.addListener(alCambiarLaCola)
         refresh(initial = true)
         reanudarGpsSiJornadaAbierta()
     }
 
     override fun onCleared() {
-        NexaraOffline.mutationQueue().removeListener(alCambiarLaCola)
+        NexaraOffline.colaSiHay()?.removeListener(alCambiarLaCola)
         super.onCleared()
     }
 
@@ -455,7 +455,7 @@ class ConsoleAttendanceViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
 
-            val enCola = withContext(Dispatchers.IO) { ChecadaEnCola.de(NexaraOffline.mutationQueue().load(), hoyIso()) }
+            val enCola = withContext(Dispatchers.IO) { ChecadaEnCola.de(NexaraOffline.colaSiHay()?.load().orEmpty(), hoyIso()) }
             _state.update {
                 it.copy(
                     isLoading = false,

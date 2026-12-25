@@ -2,6 +2,13 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+## 2026-12-25 00:45 México (06:45 UTC) · claude-code (nube, hilo «Igualar la app con la web»)
+
+- La API ya ocupa 3.0 GB al compilarse y su tope era de 3 GB: una de cuatro compilaciones de la prueba se quedó sin memoria. El tope sube a 4 GB en `apps/api/package.json` y `deploy/docker/Dockerfile.api`. **Antes del siguiente despliegue: el servidor necesita unos 3.5 GB de memoria libre para compilar la API.**
+- CI 51739451251: Android compila; sus 3 pruebas en rojo eran de `CamposDeFechaTest`, que ya no está en main. Tipos y tests, y la web, en verde.
+- Asistencia (Android) ya no exige la cola instalada: las capturas de prueba la abren sin ella.
+- Plataformas: Android → hecho. iOS, web → no aplica. API → solo su compilación.
+
 ## 2026-12-25 00:41 México (06:41 UTC) · claude-code (nube, hilo «Igualar la app con la web»)
 
 - Lo escrito en una hoja ya no se pierde por jalarla o tocar afuera: `NxSheet` lo detecta sola en las dos apps y «Cancelar» pregunta «¿Salir sin guardar?». Vale para todas las hojas con botón de guardar; las que ya preguntaban siguen igual. En Android, los campos de `ui/console` importan `ui.enterprise.OutlinedTextField` (no el de Material): úsalo también en pantallas nuevas.

@@ -20,6 +20,9 @@ object NexaraOffline {
     fun mutationQueue(): OfflineMutationQueue =
         queue ?: error("NexaraOffline.install() not called")
 
+    /** Nula si aún no se instala (pruebas y capturas). */
+    fun colaSiHay(): OfflineMutationQueue? = queue
+
     fun apiCache(): OfflineApiCache =
         cache ?: error("NexaraOffline.install() not called")
 
