@@ -67,12 +67,13 @@ for ($i = 1; $i -le 60 -and -not (Boton 'Abrir') -and -not (Boton 'Reintentar');
   if ($i % 3 -eq 1) { Capturar ("instalador-3-avance-{0:00}" -f $i) }
   Start-Sleep 1
 }
-Get-Content "$env:TEMP\nexara-instalador.log" -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "    $_" }
+Get-Content "$env:TEMP\nexara-instalador.log" -Encoding UTF8 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "    $_" }
 Exigir (Boton 'Abrir') "termina de instalar en $([int]$reloj.Elapsed.TotalSeconds) s"
 Capturar 'instalador-4-listo'
 $app = Instalada
 Exigir $app "aparece en Aplicaciones instaladas ($($app.DisplayName) $($app.DisplayVersion))"
-$exe = ($app.DisplayIcon -split ',')[0]
+$exe = Join-Path (Split-Path ($app.DisplayIcon -split ',')[0]) 'Nexara.exe'
+Exigir (Test-Path $exe) "el programa está en $exe"
 Exigir (Test-Path $Escritorio) 'acceso en el escritorio'
 Exigir (Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Recurse -Filter Nexara.lnk) 'acceso en el menú Inicio'
 Exigir ((AlEncender) -match 'Nexara\.exe" --oculto') 'abre al encender'

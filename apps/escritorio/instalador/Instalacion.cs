@@ -39,7 +39,7 @@ namespace Nexara
     static class Instalacion
     {
         // Lo que escribe el paquete de principio a fin. Si crece mucho, probar-instalador.ps1 enseña el dato real.
-        const double EscrituraEsperada = 660e6;
+        const double EscrituraEsperada = 900e6;
         const long EspacioNecesario = 900L * 1024 * 1024;
         static readonly string Bitacora = Path.Combine(Path.GetTempPath(), "nexara-instalador.log");
 
@@ -63,8 +63,10 @@ namespace Nexara
                         using (var k = lista.OpenSubKey(nombre))
                         {
                             if ((k?.GetValue("Publisher") as string) != "NEXARA" || !((k.GetValue("DisplayName") as string) ?? "").StartsWith("Nexara")) continue;
+                            // El ícono de la lista es un .ico suelto; el programa está en su misma carpeta.
                             var icono = ((k.GetValue("DisplayIcon") as string) ?? "").Split(',')[0].Trim('"');
-                            if (File.Exists(icono)) return new Instalada { Version = k.GetValue("DisplayVersion") as string, Programa = icono, ParaTodos = paraTodos };
+                            var programa = icono == "" ? "" : Path.Combine(Path.GetDirectoryName(icono), "Nexara.exe");
+                            if (File.Exists(programa)) return new Instalada { Version = k.GetValue("DisplayVersion") as string, Programa = programa, ParaTodos = paraTodos };
                         }
             return null;
         }
@@ -163,7 +165,15 @@ namespace Nexara
                 {
                     IO_COUNTERS c;
                     // Si Windows no deja leer el contador, avanza con el tiempo y se frena antes del final.
-                    var va = GetProcessIoCounters(p.Handle, out c) ? (escrito = c.WriteTransferCount) / EscrituraEsperada : 1 - Math.Exp(-reloj.Elapsed.TotalSeconds / 25);
+                    var segundos = reloj.Elapsed.TotalSeconds;
+                    var va = 1 - Math.Exp(-segundos / 25);
+                    if (GetProcessIoCounters(p.Handle, out c))
+                    {
+                        // Al principio Windows revisa el paquete sin escribir nada: ese tramo avanza despacio con el tiempo.
+                        escrito = c.WriteTransferCount;
+                        var revision = .3 * (1 - Math.Exp(-segundos / 9));
+                        va = revision + (1 - revision) * Math.Min(1, escrito / EscrituraEsperada);
+                    }
                     avance(visto = Math.Max(visto, Math.Min(.97, va)));
                 }
                 Anotar("escrito " + escrito + " en " + reloj.Elapsed.TotalSeconds.ToString("0.0") + " s");
