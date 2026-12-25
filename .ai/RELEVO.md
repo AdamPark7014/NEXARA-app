@@ -102,6 +102,13 @@
 - La compilación e83c478a falló solo en Android por una descarga caída (robolectric), no por el código; se repite con esta subida.
 - Verificado: tipos de la API y 766 pruebas de proyectos y costos.
 - Web: sin cambios (recibe el arreglo de la API) · API: hecho · Android: no aplica (ya lo hacía) · iOS: hecho.
+## 24-12-2026 · 21:06 México (03:06 UTC del 25) · claude-code (nube, hilo «Igualar la app con la web») · Las tareas del día se completan en las dos apps
+
+- La compilación 25ebe6e1 salió verde en todo. Tareas a toques: Android 49 de 49 y iPhone 46 de 46 (otras 3 piden cámara). «Aprobar una evidencia» sí se aprueba en las dos; el guion buscaba que desapareciera un título que siempre se ve.
+- Esa vuelta enseñó otro detalle: al aprobar, el encabezado seguía en «En revisión», y al mandar una actividad seguía en «En curso», hasta salir y volver a entrar. Ahora cambia al momento en las dos apps.
+- iPhone dice «Finalizada: todo aprobado», como Android y la web.
+- Verificado: revisión de tipos de Android y estructura de iPhone. Falta la compilación de GitHub de este cambio.
+- Web: no aplica · API: no aplica · Android: hecho · iOS: hecho.
 - **«¿Fue un error? Deshacer» de la salida no aparecía nunca** si el reloj del teléfono va atrasado respecto al servidor, aunque sea unos segundos: la salida quedaba «en el futuro» y la regla la descartaba. Corregido en Android e iOS (`TerminarJornadaRules.minutosParaDeshacer`), con prueba en Android. El servidor sigue decidiendo si se puede.
 - **Los campos de elegir (persona, tipo, día, hora, duración) no decían su nombre al lector de pantalla** en Android: solo se anunciaba un hueco. Ya dicen campo y valor. iOS no aplica.
 - Comprobado en la app real: tras «Empezar», el trabajo de escritorio pide una sola evidencia y sus pasos ya no mencionan fotos.
