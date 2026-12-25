@@ -44,3 +44,25 @@ nsis:
   uninstallerSidebar: build/instalador-lateral.bmp
   installerHeader: build/instalador-encabezado.bmp
   include: build/instalador.nsh
+mac:
+  target: [{ target: dmg, arch: [universal] }] # un solo archivo para Apple y para Intel
+  icon: build/icono-mac.png
+  category: public.app-category.business
+  # Firma local mientras no haya certificado de Apple: README.md
+  identity: '-'
+  hardenedRuntime: false
+  extendInfo:
+    CFBundleDevelopmentRegion: es
+    NSCameraUsageDescription: Para las videollamadas y las fotos de evidencia.
+    NSMicrophoneUsageDescription: Para las llamadas y el dictado.
+    NSLocationUsageDescription: Para registrar tu lugar de trabajo y los traslados.
+dmg:
+  artifactName: Nexara-Instalador-Mac.${ext}
+  title: Nexara
+  background: build/fondo-mac.png
+  iconSize: 120
+  iconTextSize: 14
+  window: { width: 660, height: 440 }
+  contents:
+    - { x: 180, y: 215, type: file }
+    - { x: 480, y: 215, type: link, path: /Applications }

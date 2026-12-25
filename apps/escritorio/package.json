@@ -10,7 +10,8 @@
   "scripts": {
     "start": "electron .",
     "test": "node --test test/*.spec.js",
-    "windows": "electron-builder --win --publish never"
+    "windows": "electron-builder --win --publish never",
+    "mac": "electron-builder --mac --publish never"
   },
   "dependencies": {
     "electron-updater": "6.8.11"

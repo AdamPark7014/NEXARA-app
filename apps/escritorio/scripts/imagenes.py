@@ -2,7 +2,7 @@
 del ícono de las apps del teléfono (apps/mobile-native/icono/cuadrado.png).
 Uso: python scripts/imagenes.py (desde apps/escritorio; pide Pillow)."""
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 RAIZ = Path(__file__).resolve().parent.parent
 PAGINAS, BUILD = RAIZ / "src/paginas", RAIZ / "build"
@@ -76,3 +76,42 @@ lateral.convert("RGB").save(BUILD / "instalador-lateral.bmp")
 encabezado = Image.new("RGBA", (300, 114), "white")
 encabezado.alpha_composite(en_cuadro(76, 0), (204, 19))
 encabezado.convert("RGB").save(BUILD / "instalador-encabezado.bmp")
+
+# Mac: la placa va con el aire que pide Apple (824 de 1024) y su sombra.
+mac = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
+sombra = Image.new("L", (1024, 1024), 0)
+ImageDraw.Draw(sombra).rounded_rectangle((100, 112, 924, 936), 190, fill=90)
+mac.putalpha(sombra.filter(ImageFilter.GaussianBlur(14)))
+mac.alpha_composite(placa(824), (100, 100))
+mac.save(BUILD / "icono-mac.png")
+
+# Mac: fondo de la ventana donde se arrastra la app (660×440, también a doble tamaño). Es claro porque Finder escribe
+# los nombres en negro sobre un fondo con imagen.
+for e, nombre in ((1, "fondo-mac.png"), (2, "fondo-mac@2x.png")):
+    an, al = 660 * e, 440 * e
+    fondo = Image.new("RGBA", (an, al), "#f4f7fa")
+    luz = Image.new("RGBA", (an // 8, al // 8), (244, 247, 250, 0))
+    d = ImageDraw.Draw(luz)
+    for x, color in ((180, "#6fc7da66"), (480, "#22a88448")):
+        c, r = (x * e // 8, 215 * e // 8), 95 * e // 8
+        d.ellipse((c[0] - r, c[1] - r, c[0] + r, c[1] + r), fill=color)
+    fondo.alpha_composite(luz.filter(ImageFilter.GaussianBlur(5 * e)).resize((an, al), Image.BICUBIC))
+    capa = Image.new("RGBA", (an, al), (0, 0, 0, 0))
+    d = ImageDraw.Draw(capa)
+    for x in range(0, an, 44 * e):
+        d.line((x, 0, x, al), fill=(15, 23, 42, 9), width=e)
+    for y in range(0, al, 44 * e):
+        d.line((0, y, an, y), fill=(15, 23, 42, 9), width=e)
+    fondo.alpha_composite(capa)
+    d = ImageDraw.Draw(fondo)
+    d.text((an / 2, 62 * e), "Arrastra Nexara a Aplicaciones", font=letra(25 * e, 650), fill="#0f172a", anchor="mm")
+    d.text((an / 2, 94 * e), "Después ábrela desde esa carpeta", font=letra(14 * e, 450), fill="#5b6675", anchor="mm")
+    flecha = Image.new("RGBA", (76 * 8, 40 * 8), (0, 0, 0, 0))
+    f = ImageDraw.Draw(flecha)
+    f.line((24, 160, 570, 160), fill="#178a6b", width=26)
+    f.line((420, 30, 570, 160, 420, 290), fill="#178a6b", width=26, joint="curve")
+    for x, y in ((24, 160), (420, 30), (420, 290)):
+        f.ellipse((x - 13, y - 13, x + 13, y + 13), fill="#178a6b")
+    flecha = flecha.resize((60 * e, 32 * e), Image.LANCZOS)
+    fondo.alpha_composite(flecha, ((an - flecha.width) // 2, 215 * e - flecha.height // 2))
+    fondo.convert("RGB").save(BUILD / nombre)
