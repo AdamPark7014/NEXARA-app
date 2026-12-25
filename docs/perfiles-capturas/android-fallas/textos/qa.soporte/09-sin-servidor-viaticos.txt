@@ -3,12 +3,12 @@ $260.00
 Tienes para gastar
 Motivo, proyecto o monto
 Motivo, proyecto o monto
-Paso 1, Por autorizar: 6. $720.00. Project manager y luego Dirección
+Paso 1, Por autorizar: 1. $120.00. Project manager y luego Dirección
 1
 Por autorizar
 Project manager y luego Dirección
-6
-$720.00
+1
+$120.00
 Paso 2, Por depositar: 0. Administración
 2
 Por depositar

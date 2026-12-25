@@ -3,11 +3,12 @@ Hoy
 Actividad, cliente o folio
 Actividad, cliente o folio
 Ruta del día
-Por empezar · en tiempo
+Ahora · 3 min · en tiempo
 Lámina de accesos para el cliente
 AN-0007
 Evidencia: 0 de 4 pasos, Sigue: Empezar
-Iniciar actividad
+Empezar
+Pausar
 Pedirle algo a un compañero
 Si acepta, la actividad queda a su nombre
 Asignarme una actividad

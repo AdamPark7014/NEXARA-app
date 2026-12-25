@@ -1,22 +1,21 @@
+ATORADA   lizeth.antonio · Asignar un vehículo · paso 20 de 20: ('ve', 'queda apartado para Marco')
+          · mandó: POST /api/vehicles/prestamos/asignar 502 (caido) · POST /api/vehicles/prestamos/asignar 409 (lento)
 LISTA     lizeth.antonio · Aprobar un vehículo
 LISTA     lizeth.antonio · Rechazar una compra con motivo
 LISTA     lizeth.antonio · Dar de alta una unidad
 LISTA     lizeth.antonio · Sin servidor: Chat
 LISTA     lizeth.antonio · Sin servidor: Aprobaciones
-          · NO SE REPONE al volver el servidor: No se pudo cargar
 LISTA     lizeth.antonio · Sin servidor: Vehículos
 LISTA     lizeth.antonio · Sin servidor: Viáticos
 LISTA     lizeth.antonio · Sin servidor: Almacén
 LISTA     tere.garcia · Aprobar un permiso
 LISTA     tere.garcia · Rechazar vacaciones con motivo
 LISTA     tere.garcia · Convocar una reunión
-          · NO AVISA con caido: []
-          · NO AVISA con corte: []
 LISTA     tere.garcia · Registrar una incidencia
+LISTA     tere.garcia · Pedir un perfil a la IA
 LISTA     tere.garcia · Dar de alta a una persona
 LISTA     tere.garcia · Sin servidor: Chat
 LISTA     tere.garcia · Sin servidor: Aprobaciones
-          · NO SE REPONE al volver el servidor: No se pudo cargar
 LISTA     tere.garcia · Sin servidor: Supervisión
 LISTA     tere.garcia · Sin servidor: Desempeño
 LISTA     tere.garcia · Sin servidor: Nómina
@@ -24,25 +23,25 @@ LISTA     tere.garcia · Sin servidor: Usuarios
 LISTA     administracion.ventas · Iniciar una cotización asignada
 LISTA     administracion.ventas · Aprobar una herramienta
 LISTA     administracion.ventas · Dar de alta un cliente final
+          · solo se ve al volver a entrar
 LISTA     administracion.ventas · Pedir una compra
-ATORADA   administracion.ventas · Empezar una cotización · paso 14 de 14: ('ve', 'Partidas|Cliente|Concepto')
-          · NO AVISA con caido: []
+LISTA     administracion.ventas · Empezar una cotización
 LISTA     administracion.ventas · Guardar una factura en borrador
 LISTA     administracion.ventas · Sin servidor: Actividades
 LISTA     administracion.ventas · Sin servidor: Asistencia
-          · NO AVISA con lecturas: ['Hoy', 'Semana', 'Comidas', 'Horario', 'Ver otro día', 'Aún no registras tu entrada', 'Se guardan tu foto y el lugar', 'Registrar entrada', 'Hoy no entro: dejar motivo']
 LISTA     administracion.ventas · Sin servidor: Chat
 LISTA     administracion.ventas · Sin servidor: Comercial
 LISTA     administracion.ventas · Sin servidor: Cotizaciones
 LISTA     administracion.ventas · Sin servidor: Aprobaciones
 LISTA     administracion.ventas · Sin servidor: Facturación
 LISTA     administracion.ventas · Sin servidor: Gastos
-lizeth.antonio/01-aprobar-un-vehiculo: ['Sin conexión, revisa tu red e intenta de nuevo.']
-lizeth.antonio/05-sin-servidor-aprobaciones: ['Error del servidor, intenta más tarde.', 'No se pudo cargar', 'Reintentar']
-tere.garcia/01-aprobar-un-permiso: ['Sin conexión, revisa tu red e intenta de nuevo.']
-tere.garcia/07-sin-servidor-aprobaciones: ['Error del servidor, intenta más tarde.', 'No se pudo cargar', 'Reintentar']
+lizeth.antonio/02-aprobar-un-vehiculo: ['Sin conexión, revisa tu red e intenta de nuevo.']
+lizeth.antonio/03-rechazar-una-compra-con-motivo: ['Sin conexión, revisa tu red e intenta de nuevo.']
+tere.garcia/02-rechazar-vacaciones-con-motivo: ['Sin conexión, revisa tu red e intenta de nuevo.']
+administracion.ventas/02-aprobar-una-herramienta: ['Sin conexión, revisa tu red e intenta de nuevo.']
 
 Un día de trabajo por la API:
+ok    trabajar hoy, que es festivo (gerencia) 
 ok    checar entrada (operaciones) 
 ok    checar entrada (qa.arquitecto) 
 ok    checar entrada (qa.campo) 
@@ -98,6 +97,9 @@ ok    alta de herramienta Taladro inalámbrico (administracion.ventas)
 ok    alta de herramienta Ponchadora de red (administracion.ventas) 
 ok    alta de herramienta Escalera de tijera (administracion.ventas) 
 ok    pedir herramienta (qa.campo) 
+ok    asignar herramienta (administracion.ventas) 
+ok    pedir material (qa.campo) 
+ok    asignar material (administracion.ventas) 
 ok    pedir permiso (qa.campo) 
 ok    pedir vacaciones (qa.soporte) 
 ok    pedir compra (administracion.ventas) 
@@ -108,8 +110,7 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-     16 403 GET /api/gps/team · usuario 10 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
-      9 403 GET /api/gps/team · usuario 20 · Tu rol (coord_admin) no puede acceder a GET /api/gps/team
-      7 422 POST /api/me/activities/8/iniciar · usuario 10 · Registra tu entrada antes de iniciar la actividad. Sin entrada no se cuenta el día.
-      1 422 POST /api/me/activities/12/iniciar · usuario 10 · Registra tu entrada antes de iniciar la actividad. Sin entrada no se cuenta el día.
+     31 403 GET /api/gps/team · usuario 10 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
+     11 403 GET /api/gps/team · usuario 20 · Tu rol (coord_admin) no puede acceder a GET /api/gps/team
+      1 409 POST /api/vehicles/prestamos/asignar · usuario 20 · Ana Solís ya lo tiene apartado desde el 25 dic, 12:56 a.m..
       1 403 GET /api/employee-payments/control-semanal/recibos?semana=2026-12-14 · usuario 21 · No tienes permisos para esta acción

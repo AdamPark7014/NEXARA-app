@@ -11,6 +11,9 @@ Nueva factura
 Volver
 Facturación
 Nueva factura
+En curso: Conciliar gastos de la semana, llevas 4 minutos. Toca para abrir.
+Conciliar gastos de la semana
+Pausar
 Inicio
 Inicio
 Actividades, 1 pendientes

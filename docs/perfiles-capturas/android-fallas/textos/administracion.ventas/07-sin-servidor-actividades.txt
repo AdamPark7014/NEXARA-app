@@ -3,15 +3,17 @@ Hoy
 Actividad, cliente o folio
 Actividad, cliente o folio
 Ruta del día
-Por empezar · 00:10 · atrasada
-Cotización Camaras para bodega
-AN-0011
-Evidencia: 0 de 4 pasos, Sigue: Empezar
-Iniciar actividad
-Siguen hoy
+Ahora · 7 min · en tiempo
 Cotizar accesos del Colegio Montebello
+AN-0008
+Evidencia: 0 de 4 pasos, Sigue: Empezar
+Empezar
+Pausar
+Siguen hoy
+Cotización Camaras para bodega
+01:28
 Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
-Atrasada · Colegio Montebello
+Por vencer · Colegio Montebello
 Pedirle algo a un compañero
 Si acepta, la actividad queda a su nombre
 Asignarme una actividad

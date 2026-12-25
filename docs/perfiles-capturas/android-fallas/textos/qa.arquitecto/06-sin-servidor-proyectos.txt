@@ -1,21 +1,25 @@
 Vigentes
 2
 En riesgo
-1
+0
 Atrasados
-1
+0
 Datos por llenar
-Red del auditorio
-Retrasado 1 día · Colegio Montebello · Diego Santillán
-Sin actividades ligadas
 Cámaras Plantel Norte
 Faltan datos · Colegio Montebello · Diego Santillán
 0 de 1 actividad
 Faltan 3 datos
+Red del auditorio
+Planeado · Colegio Montebello · Diego Santillán
+Sin actividades ligadas
+Todavía no arranca.
 Volver
 Proyectos
 Archivo
 Nuevo proyecto
+En curso: Levantamiento del Plantel Norte, llevas 4 minutos. Toca para abrir.
+Levantamiento del Plantel Norte
+Pausar
 Inicio
 Inicio
 Actividades, 1 pendientes

@@ -1,12 +1,9 @@
 LISTA     gerencia · Registrar un prospecto
-          · NO AVISA con caido: []
-          · NO AVISA con perdida: []
+ATORADA   gerencia · Asignar un vehículo · paso 22 de 22: ('ve', 'queda apartado para Marco')
+          · mandó: POST /api/vehicles/prestamos/asignar 502 (caido) · POST /api/vehicles/prestamos/asignar 409 (bien)
 LISTA     gerencia · Autorizar un gasto
-          · NO AVISA con caido: []
 LISTA     gerencia · Rechazar un viático con motivo
 LISTA     gerencia · Convocar una reunión
-          · NO AVISA con caido: []
-          · NO AVISA con perdida: []
 LISTA     gerencia · Llegar a corregir la asistencia de alguien
 LISTA     gerencia · Sin servidor: Actividades
 LISTA     gerencia · Sin servidor: Asistencia
@@ -20,16 +17,17 @@ LISTA     gerencia · Sin servidor: Usuarios
 LISTA     gerencia · Sin servidor: Control
 LISTA     finanzas · Iniciar una actividad
 LISTA     finanzas · Pedir un viático
+          · solo se ve al volver a entrar
 LISTA     finanzas · Sin servidor: Actividades
 LISTA     finanzas · Sin servidor: Asistencia
-          · NO AVISA con lecturas: ['Hoy', 'Semana', 'Comidas', 'Horario', 'Ver otro día', 'Aún no registras tu entrada', 'Se guardan tu foto y el lugar', 'Registrar entrada', 'Hoy no entro: dejar motivo']
 LISTA     finanzas · Sin servidor: Chat
 LISTA     finanzas · Sin servidor: Facturación
 LISTA     finanzas · Sin servidor: Gastos
 LISTA     finanzas · Sin servidor: Viáticos
-gerencia/03-rechazar-un-viatico-con-motivo: ['Sin conexión, revisa tu red e intenta de nuevo.']
+gerencia/03-autorizar-un-gasto: ['Sin conexión, revisa tu red e intenta de nuevo.']
 
 Un día de trabajo por la API:
+ok    trabajar hoy, que es festivo (gerencia) 
 ok    checar entrada (operaciones) 
 ok    checar entrada (qa.arquitecto) 
 ok    checar entrada (qa.campo) 
@@ -85,6 +83,9 @@ ok    alta de herramienta Taladro inalámbrico (administracion.ventas)
 ok    alta de herramienta Ponchadora de red (administracion.ventas) 
 ok    alta de herramienta Escalera de tijera (administracion.ventas) 
 ok    pedir herramienta (qa.campo) 
+ok    asignar herramienta (administracion.ventas) 
+ok    pedir material (qa.campo) 
+ok    asignar material (administracion.ventas) 
 ok    pedir permiso (qa.campo) 
 ok    pedir vacaciones (qa.soporte) 
 ok    pedir compra (administracion.ventas) 
@@ -95,4 +96,7 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-      9 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
+     10 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
+      5 400 PATCH /api/expenses/1/approve · usuario 1 · Solo se pueden autorizar gastos pendientes
+      2 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general
+      1 409 POST /api/vehicles/prestamos/asignar · usuario 1 · Ana Solís ya lo tiene apartado desde el 25 dic, 12:55 a.m..

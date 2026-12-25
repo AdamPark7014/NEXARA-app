@@ -3,11 +3,12 @@ Hoy
 Actividad, cliente o folio
 Actividad, cliente o folio
 Ruta del día
-Por empezar · en tiempo
+Ahora · 3 min · en tiempo
 Levantamiento del Plantel Norte
 AN-0005
 Evidencia: 0 de 4 pasos, Sigue: Foto de inicio
-Iniciar actividad
+Tomar foto de inicio
+Pausar
 Pedirle algo a un compañero
 Si acepta, la actividad queda a su nombre
 Asignarme una actividad

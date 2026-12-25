@@ -1,20 +1,24 @@
 Agenda
 Minutas
 Llamadas
-reuniones hoy: 2
-2
-reuniones hoy
+reunión hoy: 1
+1
+reunión hoy
 Hoy
-Arranque del día
-En persona · 2 personas · la convocó Rosa
-10:00
 Cierre de obra
 En persona · la convocó Diego
+10:00
+Mañana
+Arranque del día
+En persona · 2 personas · la convocó Rosa
 10:00
 Volver
 Reuniones
 Grabar
 Nueva reunión
+En curso: Revisar material de la semana, llevas 24 minutos. Toca para abrir.
+Revisar material de la semana
+Pausar
 Inicio
 Inicio
 Actividades, 1 pendientes

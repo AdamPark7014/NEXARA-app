@@ -1,18 +1,11 @@
 LISTA     operaciones · Iniciar una actividad
 LISTA     operaciones · Autorizar un viático
-          · NO AVISA con caido: []
-ATORADA   operaciones · Aprobar una evidencia · paso 17 de 18: ('ve', 'todo aprobado')
+LISTA     operaciones · Aprobar una evidencia
 LISTA     operaciones · Agregar al plan de mañana
-          · NO AVISA con caido: ['Plan de mañana', 'Cierre del día', 'Periodo anterior', 'Lunes 28 de diciembre', 'Periodo siguiente', 'Pegar o dictar', 'Sin mandar', 'Mandar el plan', 'Empezar de nuevo']
-          · NO AVISA con perdida: ['¿Quién lo hace?', 'Di de qué es: así las horas caen donde deben.', 'Falta la persona, qué va a hacer y de qué es']
-          · solo se ve al volver a entrar
 LISTA     operaciones · Dar de alta un cliente final
 LISTA     operaciones · Pedir una compra
 LISTA     operaciones · Abrir un proyecto
-          · NO AVISA con caido: []
-          · NO AVISA con perdida: []
 LISTA     operaciones · Convocar una reunión
-          · NO AVISA con caido: []
 LISTA     operaciones · Dar de alta un cliente de servicio
 LISTA     operaciones · Levantar un ticket
 LISTA     operaciones · Sin servidor: Actividades
@@ -24,7 +17,6 @@ LISTA     operaciones · Sin servidor: Comercial
 LISTA     operaciones · Sin servidor: Cotizaciones
 LISTA     operaciones · Sin servidor: Documentos
 LISTA     operaciones · Sin servidor: Aprobaciones
-          · NO SE REPONE al volver el servidor: No se pudo cargar
 LISTA     operaciones · Sin servidor: Supervisión
 LISTA     operaciones · Sin servidor: Desempeño
 LISTA     operaciones · Sin servidor: Almacén
@@ -35,8 +27,6 @@ LISTA     operaciones · Sin servidor: Viáticos
 LISTA     direccion.operaciones · Iniciar una actividad
 LISTA     direccion.operaciones · Pedir una compra
 LISTA     direccion.operaciones · Convocar una reunión
-          · NO AVISA con caido: []
-          · NO AVISA con corte: []
 LISTA     direccion.operaciones · Sin servidor: Actividades
 LISTA     direccion.operaciones · Sin servidor: Asistencia
 LISTA     direccion.operaciones · Sin servidor: Chat
@@ -46,6 +36,7 @@ LISTA     direccion.operaciones · Sin servidor: Supervisión
 LISTA     direccion.operaciones · Sin servidor: Desempeño
 LISTA     qa.arquitecto · Iniciar una actividad
 LISTA     qa.arquitecto · Pedir un viático
+          · solo se ve al volver a entrar
 LISTA     qa.arquitecto · Sin servidor: Actividades
 LISTA     qa.arquitecto · Sin servidor: Asistencia
 LISTA     qa.arquitecto · Sin servidor: Chat
@@ -53,9 +44,10 @@ LISTA     qa.arquitecto · Sin servidor: Proyectos
 LISTA     qa.arquitecto · Sin servidor: Operativo
 LISTA     qa.arquitecto · Sin servidor: Documentos
 LISTA     qa.arquitecto · Sin servidor: Cotizaciones
-operaciones/19-sin-servidor-aprobaciones: ['Error del servidor, intenta más tarde.', 'No se pudo cargar', 'Reintentar']
+operaciones/02-autorizar-un-viatico: ['Sin conexión, revisa tu red e intenta de nuevo.']
 
 Un día de trabajo por la API:
+ok    trabajar hoy, que es festivo (gerencia) 
 ok    checar entrada (operaciones) 
 ok    checar entrada (qa.arquitecto) 
 ok    checar entrada (qa.campo) 
@@ -111,6 +103,9 @@ ok    alta de herramienta Taladro inalámbrico (administracion.ventas)
 ok    alta de herramienta Ponchadora de red (administracion.ventas) 
 ok    alta de herramienta Escalera de tijera (administracion.ventas) 
 ok    pedir herramienta (qa.campo) 
+ok    asignar herramienta (administracion.ventas) 
+ok    pedir material (qa.campo) 
+ok    asignar material (administracion.ventas) 
 ok    pedir permiso (qa.campo) 
 ok    pedir vacaciones (qa.soporte) 
 ok    pedir compra (administracion.ventas) 
@@ -121,7 +116,5 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-     10 403 GET /api/gps/team · usuario 24 · La ubicación del equipo la ven dirección, Recursos Humanos y el jefe de cada quien
-      7 422 POST /api/me/activities/6/iniciar · usuario 7 · Registra tu entrada antes de iniciar la actividad. Sin entrada no se cuenta el día.
-      7 422 POST /api/me/activities/5/iniciar · usuario 24 · Registra tu entrada antes de iniciar la actividad. Sin entrada no se cuenta el día.
+     11 403 GET /api/gps/team · usuario 24 · La ubicación del equipo la ven dirección, Recursos Humanos y el jefe de cada quien
       1 403 GET /api/stock/por-recibir · usuario 8 · No tienes permisos para esta acción

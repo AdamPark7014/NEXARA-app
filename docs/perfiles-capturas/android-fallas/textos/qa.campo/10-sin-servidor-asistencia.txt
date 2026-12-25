@@ -3,31 +3,20 @@ Semana
 Comidas
 Horario
 Ver otro día
-En jornada
-Desde las 23:37 · 18 min
-Al terminar se guardan tu foto y el lugar
-Comida
-Terminar jornada
-No puedo iniciar una actividad: dejar motivo
+Jornada completada
+00:49 a 01:08 · 18 min
+No se pudo actualizar. Sin conexión, revisa tu red e intenta de nuevo.
+Reintentar
+Deshacer mi salida · quedan 9 min
 Entrada
-Registrada a las 23:37
-23:37
+Registrada a las 00:49
+00:49
 Fuera de sitio · 8362 m de Oficina
-Hoy
-Entrada
-Registrada a las 23:37
-23:37
-Comida
-Te toca de 15:00 a 16:00
-—
 Salida
-Al terminar tu jornada
-—
-Compartiendo tu ubicación
-Se apaga sola al terminar
-Detener
+Registrada a las 01:08
+01:08
+Fuera de sitio · 8362 m de Oficina
 Corregir mi jornada
-Si algo quedó mal registrado
 Asistencia
 Inicio
 Inicio

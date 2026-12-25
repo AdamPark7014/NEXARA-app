@@ -10,10 +10,17 @@ Pedir compra
 Dirección la aprueba y te avisamos
 Mis pedidos
 1 por aprobar
-Sin existencias
-Todavía no hay productos con existencia. Escanea el primero, dalo de alta y registra su entrada.
+Hace falta un conteo
+Nunca se ha contado
+Programar
+Nada bajo mínimo
+Ningún producto con punto de reorden está por acabarse.
+Ver el inventario
 Volver
 Almacén
+En curso: Cotizar accesos del Colegio Montebello, llevas 4 minutos. Toca para abrir.
+Cotizar accesos del Colegio Montebello
+Pausar
 Inicio
 Inicio
 Actividades, 2 pendientes

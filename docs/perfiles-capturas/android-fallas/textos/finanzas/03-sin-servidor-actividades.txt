@@ -3,11 +3,12 @@ Hoy
 Actividad, cliente o folio
 Actividad, cliente o folio
 Ruta del día
-En pausa · 2 min · en tiempo
+Ahora · 3 min · en tiempo
 Conciliar gastos de la semana
 AN-0009
 Evidencia: 0 de 4 pasos, Sigue: Empezar
 Empezar
+Pausar
 Pedirle algo a un compañero
 Si acepta, la actividad queda a su nombre
 Asignarme una actividad

@@ -9,14 +9,17 @@ Por pagar
 0
 Sin comprobante
 Todos los gastos
-Papelería, $850.00, Por aprobar, 24 dic
+Papelería, $850.00, Por aprobar, 25 dic
 Papelería
 Otro · Carmen Ibarra
 $850.00
-24 dic
+25 dic
 Volver
 Gastos
 Registrar gasto
+En curso: Cotizar accesos del Colegio Montebello, llevas 12 minutos. Toca para abrir.
+Cotizar accesos del Colegio Montebello
+Pausar
 Inicio
 Inicio
 Actividades, 3 pendientes

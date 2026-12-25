@@ -1,9 +1,13 @@
 Bajo mínimo
 Inventario
-Sin existencias
-Todavía no hay productos con existencia. Cuando almacén los registre, aquí ves qué hay y en dónde.
+Nada bajo mínimo
+Ningún producto con punto de reorden está por acabarse.
+Ver el inventario
 Volver
 Almacén
+En curso: Revisar material de la semana, llevas 22 minutos. Toca para abrir.
+Revisar material de la semana
+Pausar
 Inicio
 Inicio
 Actividades, 1 pendientes

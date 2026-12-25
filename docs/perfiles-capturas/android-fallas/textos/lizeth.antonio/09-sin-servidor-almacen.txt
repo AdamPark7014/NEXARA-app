@@ -1,0 +1,19 @@
+Bajo mínimo
+Inventario
+Movimientos
+Código de barras o etiqueta
+Código de barras o etiqueta
+Escanear con la cámara
+Nada bajo mínimo
+Ningún producto con punto de reorden está por acabarse.
+Ver el inventario
+Volver
+Almacén
+Inicio
+Inicio
+Actividades
+Actividades
+Chat
+Chat
+Módulos
+Módulos

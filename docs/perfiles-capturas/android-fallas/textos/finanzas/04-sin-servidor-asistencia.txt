@@ -4,11 +4,28 @@ Comidas
 Horario
 Ver otro día
 En jornada
-Desde las 23:37 · 23 min
+Desde las 00:49 · 31 min
 Al terminar se guardan tu foto y el lugar
 Comida
 Terminar jornada
 No puedo iniciar una actividad: dejar motivo
+Entrada
+Registrada a las 00:49
+00:49
+Fuera de sitio · 8362 m de Oficina
+Hoy
+Entrada
+Registrada a las 00:49
+00:49
+Comida
+Te toca de 15:00 a 16:00
+—
+Salida
+Al terminar tu jornada
+—
+Compartiendo tu ubicación
+Se apaga sola al terminar
+Detener
 Corregir mi jornada
 Asistencia
 Inicio
