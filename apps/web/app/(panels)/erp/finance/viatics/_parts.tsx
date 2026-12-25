@@ -274,6 +274,7 @@ export function SelectorMultiple<T extends { id: number }>({
   vacio,
   disabled,
   maxVisibles = 40,
+  plegada = false,
 }: {
   opciones: T[];
   elegidos: number[];
@@ -290,6 +291,8 @@ export function SelectorMultiple<T extends { id: number }>({
   disabled?: boolean;
   /** Tope de filas pintadas: la lista es para elegir, no para leerla entera. */
   maxVisibles?: number;
+  /** Con alguien ya elegido, la lista espera a que se busque: la persona vino puesta y casi nunca se agrega otra. */
+  plegada?: boolean;
 }) {
   const [busqueda, setBusqueda] = useState("");
   const q = busqueda.trim().toLowerCase();
@@ -300,6 +303,8 @@ export function SelectorMultiple<T extends { id: number }>({
   const porId = new Map(opciones.map((o) => [o.id, o]));
   const alternar = (id: number) =>
     onChange(elegidos.includes(id) ? elegidos.filter((x) => x !== id) : [...elegidos, id]);
+
+  const aLaVista = !plegada || q !== "" || elegidos.length === 0;
 
   return (
     <div className={s.selector}>
@@ -330,7 +335,7 @@ export function SelectorMultiple<T extends { id: number }>({
         aria-label={`Buscar ${etiqueta}`}
         disabled={disabled}
       />
-      <div className={s.listaOpciones} role="group" aria-label={`Lista de ${etiqueta}`}>
+      {aLaVista ? <div className={s.listaOpciones} role="group" aria-label={`Lista de ${etiqueta}`}>
         {visibles.length === 0 ? (
           <div className={s.selectorVacio}>{q ? "Nada coincide con lo que buscaste." : vacio}</div>
         ) : (
@@ -357,8 +362,8 @@ export function SelectorMultiple<T extends { id: number }>({
             );
           })
         )}
-      </div>
-      {filtradas.length > visibles.length && (
+      </div> : null}
+      {aLaVista && filtradas.length > visibles.length && (
         <span className={s.selectorNota}>
           Se ven {visibles.length} de {filtradas.length}. Escribe arriba para acotar.
         </span>

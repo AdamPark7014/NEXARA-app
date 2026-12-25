@@ -21,6 +21,18 @@ VIATICO = lambda motivo: MODULO("Viáticos") + [
 ASIGNAR_VEHICULO = MODULO("Vehículos") + [
     ("toca", r"^(Agregar|Asignar vehículo)$"), ("si", r"^Asignar vehículo$"), ("toca", r"^Elige a la persona"), ("toca", r"^Marco Ruiz"), ("no", r"^¿A quién\?$"),
     ("toca", r"^Vehículo(:|$)"), ("toca", r"^Nissan"), ("toca", r"^Operativo$"), ("abajo", r"^Asignar$"), ("ve", r"queda apartado para Marco")]
+ASIGNAR_HERRAMIENTA = MODULO("Herramientas") + [
+    ("toca", r"^Asignar herramienta$"), ("toca", r"^Elige a la persona"), ("toca", r"^Marco Ruiz"), ("no", r"^¿A quién\?$"),
+    ("toca", r"^Elige la herramienta"), ("escribe", r"^Nombre, modelo o serie$", "Taladro"), ("toca", r"^Taladro"), ("toca", r"^Listo$"),
+    ("toca", r"^Operativo$"), ("abajo", r"^Asignar$"), ("ve", r"queda apartada para Marco")]
+ASIGNAR_VIATICO = MODULO("Viáticos") + [
+    ("abajo", r"^Asignar viático$"), ("toca", r"^Marco Ruiz"), ("toca", r"^Seguir con 1 persona$"), ("toca", r"^Operativo$"),
+    ("escribe", r"^¿Cuánto\?$", "150"), ("abajo", r"^Asignar$"), ("ve", r"1 viático asignado")]
+# Desde la actividad: la persona y el trabajo ya vienen puestos, así que solo se dice qué y cuánto.
+ASIGNAR_EN_ACTIVIDAD = lambda titulo: [
+    ("toca", r"^Actividades(,|$)"), ("toca", titulo), ("toca", r"^Asignar material$"), ("toca", r"^Elige el material"),
+    ("escribe", r"^Nombre o código$", "Cable"), ("toca", r"^Cable UTP"), ("toca", r"^Listo$"), ("escribe", r"^Cantidad", "15"),
+    ("abajo", r"^Asignar$"), ("ve", r"Material apartado para")]
 # Usuarios: el perfil se pide con una frase y el formulario queda lleno.
 PERFIL = MODULO("Usuarios") + [
     ("toca", r"^Dar de alta$"), ("escribe", r"^Qué perfil necesitas$", "Un arquitecto sin camaras"), ("toca", r"^Llenar formulario$"), ("ve", r"^¿Le cambiamos algo")]
@@ -40,9 +52,8 @@ TAREAS = {
         ("Iniciar una actividad", iniciar("Configurar el grabador")),
         ("Pedir un viático", VIATICO("Agua para la cuadrilla")),
         ("Pedir una herramienta", MODULO("Herramientas") + [
-            ("toca", r"^Pedir( préstamo| herramienta)?$"), ("escribe", r"^Buscar herramienta$", "Taladro"), ("toca", r"^Taladro"), ("toca", r"^Operativo$"),
-            ("escribe", r"^¿Por qué la necesitas\?$", "Fijar canaleta"), ("toca", r"^¿Cuándo la regresas\?(:|$)"), ("si", r"^(Aceptar|Listo|OK)$"),
-            ("abajo", r"^Pedir préstamo$"), ("no", r"^¿Por qué la necesitas"), ("ve", r"Taladro")]),
+            ("toca", r"^Pedir herramienta$"), ("toca", r"^Elige la herramienta"), ("escribe", r"^Nombre, modelo o serie$", "Taladro"), ("toca", r"^Taladro"), ("toca", r"^Operativo$"),
+            ("escribe", r"^Para qué la necesitas$", "Fijar canaleta"), ("abajo", r"^Enviar solicitud$"), ("no", r"^Para qué la necesitas$"), ("ve", r"Taladro")]),
         ("Cancelar un vehículo pedido", MODULO("Vehículos") + [("toca", r"^Cancelar solicitud$"), ("si", r"^(Sí, cancelar|Cancelar la solicitud|Cancelar solicitud)$"), ("no", r"^Espera a la gestora")]),
         ("Pedir un permiso", [("toca", r"^Asistencia$"), ("toca", r"^Pedir permiso o vacaciones$"), ("toca", r"^Pedir días o permiso$"), ("ve", r"^Motivo")]),
         ("Subir la evidencia de una actividad", [("toca", r"^Actividades(,|$)"), ("toca", r"^En curso|Configurar el grabador"), ("toca", r"^Evidencias$"), ("toca", r"^Empezar$"), *FOTO(r"^Tomar foto"), ("ve", r"^Siguiente paso|Ya está tu evidencia")]),
@@ -108,6 +119,9 @@ TAREAS = {
         # Ventas es de quien vende: dirección, el puesto de ventas o quien tenga «También vende».
         ("Registrar un prospecto", MODULO("Ventas") + [("toca", r"^Nuevo prospecto$"), ("escribe", r"^Nombre de la persona$", "Laura Campos"), ("escribe", r"^Empresa$", "Clinica Alba"), ("escribe", r"^Teléfono$", "2225550101"), ("abajo", r"^(Guardar|Registrar|Crear|Agregar)"), ("no", r"^Empresa$"), ("ve", r"Laura Campos|Clinica Alba")]),
         ("Asignar un vehículo", ASIGNAR_VEHICULO),
+        ("Asignar una herramienta", ASIGNAR_HERRAMIENTA),
+        ("Asignar un viático", ASIGNAR_VIATICO),
+        ("Asignar material desde la actividad", ASIGNAR_EN_ACTIVIDAD(r"Lámina de accesos")),
         ("Autorizar un gasto", MODULO("Aprobaciones") + [("toca", r"^Autorizar Papelería"), ("no", r"^Autorizar Papelería")]),
         ("Rechazar un viático con motivo", MODULO("Aprobaciones") + [("toca", r"^Rechazar Comida"), ("escribe", r"[Mm]otivo|[Pp]or qué", "Falta el ticket"), ("abajo", r"^Rechazar"), ("no", r"^Rechazar Comida")]),
         ("Convocar una reunión", REUNION("Revision de cartera")),

@@ -172,14 +172,15 @@ export default function AsignarViatico({
             </Alert>
           </div>
         ) : null}
-        <Field label="Beneficiarios" fullWidth hint={cargando ? "Cargando el equipo…" : "Cada persona recibe su propio viático por el monto de abajo."}>
+        <Field label="A quién" fullWidth hint={cargando ? "Cargando el equipo…" : "Cada persona recibe su propio viático por el monto de abajo."}>
           <SelectorMultiple
             opciones={personas}
             elegidos={usuarioIds}
             onChange={setUsuarioIds}
             textoDe={(p) => p.nombre}
             detalleDe={(p) => p.puesto || p.email || null}
-            placeholder="Buscar por nombre, puesto o correo…"
+            placeholder={actividad ? "Agregar a alguien más…" : "Buscar por nombre, puesto o correo…"}
+            plegada={Boolean(actividad)}
             etiqueta="beneficiarios"
             vacio="No hay personas a las que puedas asignarles un viático."
             disabled={guardando}
