@@ -131,6 +131,8 @@ fun TeamEvidenceSection(
     refreshKey: Int = 0,
     compact: Boolean = false,
     onOpenFull: (() -> Unit)? = null,
+    /** Se aprobó o devolvió: aprobar puede cerrar la actividad, y el estado del encabezado debe cambiar con ella. */
+    onRevisada: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val repo = remember(context) { CoreActivitiesRepository(context) }
@@ -292,6 +294,7 @@ fun TeamEvidenceSection(
                 data = nuevo
                 revisando = null
                 aviso = texto
+                onRevisada()
             },
         )
     }

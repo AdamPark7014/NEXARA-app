@@ -57,7 +57,7 @@ enum TeamEvidenceUI {
     /// Estado de la actividad según quienes la ejecutan (`teamActivityState`).
     static func teamState(ejecutores: Int, terminaron: Int, aprobadas: Int) -> Tone {
         if ejecutores > 0 && aprobadas >= ejecutores {
-            return Tone(label: "Terminada: todo aprobado", color: CorePalette.green, icon: TeGlyph.approved)
+            return Tone(label: "Finalizada: todo aprobado", color: CorePalette.green, icon: TeGlyph.approved)
         }
         if ejecutores > 0 && terminaron >= ejecutores {
             return Tone(label: "En revisión", color: CorePalette.orange, icon: TeGlyph.toReview)
@@ -607,6 +607,8 @@ private struct TeamPhotoViewerRequest: Identifiable {
 struct TeamEvidenceView: View {
     let activityId: Int
     var refreshToken: Int = 0
+    /// Se aprobó o devolvió: aprobar puede cerrar la actividad, y el estado del encabezado debe cambiar con ella.
+    var onRevisada: () -> Void = {}
 
     @State private var data: TeamEvidenceResponse?
     @State private var loading = true
@@ -637,6 +639,7 @@ struct TeamEvidenceView: View {
                     data = response
                     notice = message
                     review = nil
+                    onRevisada()
                 }
             }
             .fullScreenCover(item: $visor) { request in

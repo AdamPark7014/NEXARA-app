@@ -950,6 +950,7 @@ struct ActivityCoreDetailView: View {
                             teamRefresh += 1
                             flowTick += 1
                         },
+                        onEnviada: { recarga += 1 },
                         dockHost: { accion in
                             if accion == nil || !(accion?.sameLook(dockEvidencias) ?? false) {
                                 dockEvidencias = accion
@@ -959,7 +960,7 @@ struct ActivityCoreDetailView: View {
                     )
                 }
                 NxPanelShell {
-                    TeamEvidenceView(activityId: activityId, refreshToken: teamRefresh)
+                    TeamEvidenceView(activityId: activityId, refreshToken: teamRefresh, onRevisada: { recarga += 1 })
                 }
                 Spacer().frame(height: NxSpacing.xl)
             }

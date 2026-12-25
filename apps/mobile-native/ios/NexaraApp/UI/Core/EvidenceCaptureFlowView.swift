@@ -54,6 +54,8 @@ struct EvidenceCaptureFlowView: View {
     /// Dentro de otro ScrollView (no pone el suyo).
     var embedded: Bool = false
     var onChanged: (() -> Void)? = nil
+    /// Quedó enviada a revisión: el estado de la actividad cambió y el encabezado debe decirlo.
+    var onEnviada: (() -> Void)? = nil
     /// Si viene, el botón principal de cada paso se publica al dock del detalle
     /// y no se pinta dentro de la tarjeta (Android `dockHost`).
     var dockHost: ((EvidenceDockAction?) -> Void)? = nil
@@ -1267,6 +1269,7 @@ struct EvidenceCaptureFlowView: View {
             message = "Listo: \(CoreEvidence.label(step, coreKind: coreKind, deEscritorio: deEscritorio)). Siguiente: \(CoreEvidence.label(status, coreKind: coreKind, deEscritorio: deEscritorio))"
         }
         onChanged?()
+        if status == CoreEvidence.completed { onEnviada?() }
     }
 
     // MARK: Geocerca de la salida

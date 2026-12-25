@@ -65,6 +65,8 @@ fun ActivityEvidenciasTab(
     activity: ActivityDto,
     /** Dock inferior del detalle (v2): el flujo publica ahí su botón principal. */
     dockHost: ((EvidenceDockAction?) -> Unit)? = null,
+    /** Se envió, se aprobó o se devolvió: cambió el estado de la actividad. */
+    onCambioDeEstado: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val user = remember(context) { AuthRepository(context).loadSession() }
@@ -105,10 +107,10 @@ fun ActivityEvidenciasTab(
             }
         }
         if (role == CoreActivityRules.CaptureRole.CAPTURA) {
-            EvidenceCaptureFlow(activity = activity, onFlowChanged = { refreshKey++ }, dockHost = dockHost)
+            EvidenceCaptureFlow(activity = activity, onFlowChanged = { refreshKey++ }, onEnviada = onCambioDeEstado, dockHost = dockHost)
         }
         NxPanelShell {
-            TeamEvidenceSection(activityId = activity.id, refreshKey = refreshKey)
+            TeamEvidenceSection(activityId = activity.id, refreshKey = refreshKey, onRevisada = onCambioDeEstado)
         }
         Spacer(Modifier.height(24.dp))
     }

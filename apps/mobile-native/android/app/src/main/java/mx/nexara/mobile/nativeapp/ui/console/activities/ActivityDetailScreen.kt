@@ -637,7 +637,7 @@ fun ActivityDetailScreen(
                     if (loadingDetail) {
                         NxSkeletonList(itemCount = 3, itemHeight = 96.dp, modifier = Modifier.padding(16.dp))
                     } else {
-                        ActivityEvidenciasTab(activity = detail, dockHost = dockHost)
+                        ActivityEvidenciasTab(activity = detail, onCambioDeEstado = { recarga++ }, dockHost = dockHost)
                         // Al volver a Detalle, la lista de pasos refleja lo capturado aquí.
                         LaunchedEffect(dockEvidencias?.label) { flowTick++ }
                     }

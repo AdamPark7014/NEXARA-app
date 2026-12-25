@@ -39,7 +39,7 @@ TAREAS = {
         ("Cancelar un vehículo pedido", MODULO("Vehículos") + [("toca", r"^Cancelar solicitud$"), ("si", r"^(Sí, cancelar|Cancelar la solicitud|Cancelar solicitud)$"), ("no", r"^Espera a la gestora")]),
         ("Pedir un permiso", [("toca", r"^Asistencia$"), ("toca", r"^Pedir permiso o vacaciones$"), ("toca", r"^Pedir días o permiso$"), ("ve", r"^Motivo")]),
         ("Subir la evidencia de una actividad", [("toca", r"^Actividades(,|$)"), ("toca", r"^En curso|Configurar el grabador"), ("toca", r"^Evidencias$"), ("toca", r"^Empezar$"), *FOTO(r"^Tomar foto"), ("ve", r"^Siguiente paso|Ya está tu evidencia")]),
-        ("Mandar la actividad a revisión", [CON_CAMARA, ("toca", r"^Actividades(,|$)"), ("toca", r"^En curso|Configurar el grabador"), ("toca", r"^Evidencias$"), ("si", r"^Siguiente paso"), ("ve", r"^Formulario"), ("escribe", r"^Equipo o sistema", "Grabador"), ("escribe", r"^(Qué|Resultado|Descripción|Observaciones)", "Grabador listo con ocho canales"), ("abajo", r"^(Guardar|Enviar|Siguiente)"), ("abajo", r"^Terminar$"), ("ve", r"revisión")]),
+        ("Mandar la actividad a revisión", [CON_CAMARA, ("toca", r"^Actividades(,|$)"), ("toca", r"^En curso|Configurar el grabador"), ("toca", r"^Evidencias$"), ("si", r"^Siguiente paso"), ("ve", r"^Formulario"), ("escribe", r"^Equipo o sistema", "Grabador"), ("escribe", r"^(Qué|Resultado|Descripción|Observaciones)", "Grabador listo con ocho canales"), ("abajo", r"^(Guardar|Enviar|Siguiente)"), ("abajo", r"^Terminar$"), ("ve", r"enviada a revisión"), ("no", r"^En curso$")]),
         ("Cerrar la jornada y reabrirla", [("toca", r"^Inicio$"), ("toca", r"^Terminar jornada$"), ("toca", r"^Sí, terminar mi jornada$"), *FOTO(None), ("si", r"^(Usar esta foto|Enviar|Registrar salida)"), ("toca", r"Deshacer"), ("si", r"^(Sí, )?[Dd]eshacer"), ("ve", r"En jornada")]),
     ],
     "qa.soporte": [
@@ -54,7 +54,7 @@ TAREAS = {
     "operaciones": [
         ("Iniciar una actividad", iniciar("Revisar material")),
         ("Autorizar un viático", MODULO("Aprobaciones") + [("toca", r"^Autorizar Gasolina"), ("no", r"^Autorizar Gasolina")]),
-        ("Aprobar una evidencia", MODULO("Aprobaciones") + [("toca", r"^(AN-0001 · )?Instalar 4 cámaras"), ("toca", r"^Aprobar"), ("abajo", r"^Aprobar$"), ("no", r"^Nota \(opcional\)"), ("no", r"^(AN-0001 · )?Instalar 4 cámaras")]),
+        ("Aprobar una evidencia", MODULO("Aprobaciones") + [("toca", r"^(AN-0001 · )?Instalar 4 cámaras"), ("toca", r"^Aprobar"), ("abajo", r"^Aprobar$"), ("no", r"^Nota \(opcional\)"), ("ve", r"todo aprobado"), ("no", r"^En revisión$")]),
         ("Agregar al plan de mañana", MODULO("Supervisión") + [("toca", r"^Agregar al plan$|^Agregar$"), ("toca", r"^¿Quién lo hace\?$"), ("toca", r"^Marco Ruiz"), ("escribe", r"^¿Qué va a hacer\?$", "Probar enlaces"), ("toca", r"^Interna$"), ("abajo", r"^Agregar$"), ("no", r"^¿Qué va a hacer"), ("ve", r"Probar enlaces")]),
         ("Dar de alta un cliente final", MODULO("Comercial") + [("toca", r"^Nuevo cliente final$"), ("escribe", r"^Nombre o razón social$", "Taller Roble"), ("abajo", r"^Guardar$"), ("no", r"^Nombre o razón social$"), ("ve", r"Taller Roble")]),
         ("Pedir una compra", COMPRA("Canaleta")),

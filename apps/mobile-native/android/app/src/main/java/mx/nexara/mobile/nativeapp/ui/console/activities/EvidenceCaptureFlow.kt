@@ -162,6 +162,8 @@ private class DraftPhoto(
 fun EvidenceCaptureFlow(
     activity: ActivityDto,
     onFlowChanged: () -> Unit = {},
+    /** Quedó enviada a revisión: el estado de la actividad cambió y el encabezado debe decirlo. */
+    onEnviada: () -> Unit = {},
     /**
      * Dock inferior del detalle (v2): si viene, el botón principal de cada paso
      * se publica ahí con [EvidenceDockAction] y no se repite dentro de la tarjeta.
@@ -330,6 +332,7 @@ fun EvidenceCaptureFlow(
         successIcon = if (saved.status == STEP_COMPLETED) NxGlyph.APPROVED.icon else NxGlyph.DONE.icon
         success = message
         onFlowChanged()
+        if (saved.status == STEP_COMPLETED) onEnviada()
     }
 
     suspend fun sendEntryOrExit(kind: String, photo: GeoPhoto, justificacionOrden: String? = null): Boolean {
