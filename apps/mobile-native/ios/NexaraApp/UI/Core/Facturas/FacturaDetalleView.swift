@@ -402,6 +402,7 @@ struct DockDeFactura<Boton: View>: View {
                 Text(etiqueta)
                     .font(NxType.labelMedium)
                     .foregroundStyle(NxColors.muted)
+                Spacer(minLength: 8)
                 Text(importe)
                     .font(NxType.cifra)
                     .monospacedDigit()

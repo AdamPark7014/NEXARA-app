@@ -46,8 +46,8 @@ import mx.nexara.mobile.nativeapp.data.api.RenglonConteoDto
 import mx.nexara.mobile.nativeapp.data.api.ResumenAlmacenDto
 import mx.nexara.mobile.nativeapp.data.api.StockLevelDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
-import mx.nexara.mobile.nativeapp.ui.console.activities.DatePickerField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonDeFila
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCampoFecha
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilaMaqueta
@@ -411,7 +411,7 @@ private fun HojaProgramarConteo(
         almacenes.forEach { a ->
             NxFilterChip(selected = almacen == a.id, onClick = { almacen = a.id }, label = { Text(a.name ?: a.code.orEmpty()) })
         }
-        DatePickerField(label = "¿Qué día se cuenta?", value = dia, onValueChange = { dia = it })
+        NxCampoFecha("¿Qué día se cuenta?", dia, { dia = it })
         NxFormTextField(
             value = notas,
             onValueChange = { notas = it.take(500) },

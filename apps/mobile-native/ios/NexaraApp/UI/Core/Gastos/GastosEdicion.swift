@@ -109,6 +109,13 @@ struct HojaEditarGasto: View {
     @State private var categoria: String
     @State private var recurrente: Bool
     @State private var diaElegido: String
+    /// «Otra fecha» queda vacía mientras el día elegido ya sale en los botones de arriba, igual que en Android.
+    private var otraFecha: Binding<String> {
+        Binding(
+            get: { dias.contains { $0.id == diaElegido } ? "" : diaElegido },
+            set: { diaElegido = $0 }
+        )
+    }
     @State private var dias: [GastosRules.OpcionFecha]
     @State private var ticket: CapturedGeoPhoto?
     @State private var camaraAbierta = false
@@ -194,7 +201,7 @@ struct HojaEditarGasto: View {
                 ) { diaElegido = $0 }
 
                 NxFechaCampo(
-                    label: "Otra fecha", value: $diaElegido,
+                    label: "Otra fecha", value: otraFecha,
                     permitirLimpiar: false, hasta: NxClock.now, fondoEtiqueta: NxColors.surface
                 )
                 .disabled(enviando)

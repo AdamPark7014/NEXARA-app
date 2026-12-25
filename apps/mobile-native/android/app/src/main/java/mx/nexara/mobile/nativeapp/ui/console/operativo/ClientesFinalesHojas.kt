@@ -17,9 +17,9 @@ import androidx.compose.ui.unit.dp
 import mx.nexara.mobile.nativeapp.data.api.ClienteFinalBody
 import mx.nexara.mobile.nativeapp.data.api.ClienteFinalDto
 import mx.nexara.mobile.nativeapp.data.api.ClienteFinalFilaDto
-import mx.nexara.mobile.nativeapp.ui.console.activities.DatePickerField
 import mx.nexara.mobile.nativeapp.ui.console.activities.PickerField
 import mx.nexara.mobile.nativeapp.ui.console.util.NxContactoAcciones
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCampoFecha
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
@@ -255,7 +255,7 @@ internal fun HojaNuevaOperativa(vm: OperativoViewModel, state: OperativoUiState,
             onPick = { p -> vm.cambiarNueva(n.copy(responsableId = p?.first)) },
             allowClear = false,
         )
-        DatePickerField(label = "Para cuándo", value = n.fecha, onValueChange = { vm.cambiarNueva(n.copy(fecha = it)) })
+        NxCampoFecha("Para cuándo", n.fecha, { vm.cambiarNueva(n.copy(fecha = it)) })
         NxFormTextField(
             value = n.nota,
             onValueChange = { vm.cambiarNueva(n.copy(nota = it.take(4000))) },

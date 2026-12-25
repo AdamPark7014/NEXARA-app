@@ -176,7 +176,13 @@ def main():
     sh(f"am force-stop {APP}")
     sh(f"am start -W -n {ACTIVIDAD}")
     time.sleep(10)
-    if tocar_bajando(r"^Asignar con IA$", 5):
+    abierta = tocar_bajando(r"^Asignar con IA", 5)
+    if not abierta:
+        # Hasta dónde bajó, para saber por qué; y la otra puerta: el botón «Asignar» de Actividades.
+        capturar("asignar-ia-no-estaba")
+        ir("nexara://erp/pizarra", 8)
+        abierta = tocar(r"^Asignar actividad$", 3) and tocar(r"^Dilo y la IA la arma$", 5)
+    if abierta:
         capturar("asignar-ia-entrada")
         if tocar(r"^Quién, qué", 2):
             # Sin acentos ni eñes: `input text` no los escribe.

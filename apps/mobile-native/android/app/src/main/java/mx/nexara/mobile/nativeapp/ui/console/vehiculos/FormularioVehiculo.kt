@@ -22,7 +22,6 @@ import mx.nexara.mobile.nativeapp.data.api.VehiculoPedibleDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.vehicles.VehiclesRepository
 import mx.nexara.mobile.nativeapp.data.viaticos.ViaticosRepository
-import mx.nexara.mobile.nativeapp.ui.console.activities.DateTimePickerField
 import mx.nexara.mobile.nativeapp.ui.console.activities.PickerField
 import mx.nexara.mobile.nativeapp.ui.console.asignar.ActividadFija
 import mx.nexara.mobile.nativeapp.ui.console.asignar.AsignarRules
@@ -35,6 +34,7 @@ import mx.nexara.mobile.nativeapp.ui.console.asignar.rememberParaQuien
 import mx.nexara.mobile.nativeapp.ui.console.util.NxAvisoDeAccion
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoElegido
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.OpcionesDestino
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCampoFechaHora
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
@@ -245,8 +245,8 @@ private fun FormularioVehiculo(
             )
         }
         if (actividad == null) SeccionParaQue(para, opciones, habilitado = !enviando)
-        DateTimePickerField(label = "Sale", value = sale, onValueChange = { sale = it; tocoFechas = true })
-        DateTimePickerField(label = "Regresa", value = regresa, onValueChange = { regresa = it; tocoFechas = true })
+        NxCampoFechaHora("Sale", sale, { sale = it; tocoFechas = true })
+        NxCampoFechaHora("Regresa", regresa, { regresa = it; tocoFechas = true })
         PrestamosRules.avisoDeUnidad(vehiculo, sale, ahora, asigna)?.let {
             Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.WarningText)
         }

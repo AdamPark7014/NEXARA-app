@@ -64,7 +64,12 @@ struct NxBarraFlotante: View {
         .background(alignment: .bottom) {
             // El contenido se desvanece al pasar por debajo, como en la maqueta: ninguna letra asoma cortada.
             LinearGradient(
-                colors: [NxColors.surface.opacity(0), NxColors.surface.opacity(0.92)],
+                // Opaco antes del filo de abajo: entre la barra y el borde del teléfono asomaba media letra.
+                stops: [
+                    .init(color: NxColors.surface.opacity(0), location: 0),
+                    .init(color: NxColors.surface.opacity(0.9), location: 0.6),
+                    .init(color: NxColors.surface, location: 0.82)
+                ],
                 startPoint: .top,
                 endPoint: .bottom
             )

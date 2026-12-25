@@ -375,6 +375,13 @@ struct HojaDeAltaDeGasto: View {
     /// no cambia de significado a media captura.
     @State private var dias: [GastosRules.OpcionFecha]
     @State private var diaElegido: String
+    /// «Otra fecha» queda vacía mientras el día elegido ya sale en los botones de arriba, igual que en Android.
+    private var otraFecha: Binding<String> {
+        Binding(
+            get: { dias.contains { $0.id == diaElegido } ? "" : diaElegido },
+            set: { diaElegido = $0 }
+        )
+    }
 
     init(modelo: GastosModelo, onCerrar: @escaping () -> Void) {
         _modelo = ObservedObject(wrappedValue: modelo)
@@ -435,7 +442,7 @@ struct HojaDeAltaDeGasto: View {
                 ) { diaElegido = $0 }
 
                 NxFechaCampo(
-                    label: "Otra fecha", value: $diaElegido,
+                    label: "Otra fecha", value: otraFecha,
                     permitirLimpiar: false, hasta: NxClock.now, fondoEtiqueta: NxColors.surface
                 )
                 .disabled(enviando)

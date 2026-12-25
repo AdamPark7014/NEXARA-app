@@ -320,13 +320,39 @@ struct NxEmptyState: View {
                     .padding(.top, 6)
             }
         }
-        // Ola 1: 72 → 40 de aire arriba; el vacío no se empuja bajo el pliegue.
-        .padding(.top, 40)
         .padding(.bottom, 32)
-        .padding(.horizontal, 24)
+        .padding(.horizontal, 32)
         .frame(maxWidth: .infinity)
+        .nxCentradoAl35()
         .accessibilityElement(children: .contain)
     }
+}
+
+/// Coloca el vacío con su ícono hacia el 35 % de la altura de la pantalla, mida lo que mida lo que hay arriba (barra,
+/// chips, buscador). Mide dónde cae el bloque la primera vez y suma lo que falta. Espejo de `nxCentradoAl35` de Android.
+private struct NxCentradoAl35: ViewModifier {
+    @State private var arriba: CGFloat?
+
+    private var falta: CGFloat {
+        guard let arriba else { return 16 }
+        return max(16, UIScreen.main.bounds.height * 0.35 - 28 - arriba)
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.top, falta)
+            .background {
+                GeometryReader { marco in
+                    Color.clear.onAppear {
+                        if arriba == nil { arriba = marco.frame(in: .global).minY }
+                    }
+                }
+            }
+    }
+}
+
+extension View {
+    func nxCentradoAl35() -> some View { modifier(NxCentradoAl35()) }
 }
 
 /// El emblema de un estado vacío. Ola 1 (19-12-2026): sin aro de degradado, sombra ni giro (eran adornos de «web»);

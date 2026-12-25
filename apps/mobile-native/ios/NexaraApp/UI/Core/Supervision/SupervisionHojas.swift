@@ -141,26 +141,16 @@ struct RenglonDePlanView: View {
 
     @ViewBuilder
     private var horas: some View {
-        if SupervisionReglas.hora(de: r.horarioEstimado) == nil {
-            NxSecondaryButton("Poner hora", fullWidth: true) {
-                r.horarioEstimado = "10:00"
+        // Las dos horas a la vista desde el principio, igual que en Android: un toque abre la rueda.
+        HStack(spacing: NxSpacing.s) {
+            NxHoraCampo(label: "Desde", value: texto(\.horarioEstimado), fondoEtiqueta: NxColors.elevada)
+            NxHoraCampo(label: "Hasta", value: texto(\.horarioFin), porOmision: "18:00", fondoEtiqueta: NxColors.elevada)
+        }
+        if let mal = SupervisionReglas.horaMal(r) { ErrorEnHoja(texto: mal) }
+        if !(r.horarioEstimado ?? "").isEmpty || !(r.horarioFin ?? "").isEmpty {
+            NxTextButton("Quitar la hora") {
+                r.horarioEstimado = nil
                 r.horarioFin = nil
-            }
-        } else {
-            HStack(spacing: NxSpacing.s) {
-                NxHoraCampo(label: "Desde", value: texto(\.horarioEstimado), fondoEtiqueta: NxColors.elevada)
-                if !(r.horarioFin ?? "").isEmpty {
-                    NxHoraCampo(label: "Hasta", value: texto(\.horarioFin), fondoEtiqueta: NxColors.elevada)
-                }
-            }
-            if let mal = SupervisionReglas.horaMal(r) { ErrorEnHoja(texto: mal) }
-            HStack {
-                if (r.horarioFin ?? "").isEmpty { NxTextButton("Poner hora de fin") { r.horarioFin = "18:00" } }
-                Spacer()
-                NxTextButton("Quitar la hora") {
-                    r.horarioEstimado = nil
-                    r.horarioFin = nil
-                }
             }
         }
     }

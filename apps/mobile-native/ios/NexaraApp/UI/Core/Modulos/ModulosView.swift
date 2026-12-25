@@ -136,7 +136,6 @@ struct ModulosView: View {
                 resultados
             } else {
                 bloqueDeModulos
-                NxAppMetaFooter(mostrarPrivacidad: false, mostrarSoporte: false)
             }
         }
         .animation(animacion, value: enBusqueda)

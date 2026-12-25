@@ -92,6 +92,59 @@ struct AsignarConIaBoton: View {
     }
 }
 
+// MARK: - La fila
+
+/// «Asignar con IA» como fila de lista (Inicio de dirección): se toca toda la fila, igual que en Android.
+struct AsignarConIaFila: View {
+    var onCreada: () -> Void = {}
+    @State private var abierta = false
+
+    var body: some View {
+        Button {
+            NxHaptics.tick()
+            abierta = true
+        } label: {
+            HStack(spacing: 12) {
+                NxIconoTintado(clave: "actividades")
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Asignar con IA")
+                        .font(NxV2Type.cuerpoFuerte)
+                        .foregroundStyle(NxColors.fg)
+                    Text("Dilo o escríbelo y se arma la actividad")
+                        .font(NxV2Type.nota)
+                        .foregroundStyle(NxColors.muted)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: 6) {
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 15, weight: .semibold))
+                    Text("Asignar")
+                        .font(NxType.labelLarge)
+                }
+                .foregroundStyle(NxColors.brandText)
+                .padding(.horizontal, 12)
+                .frame(height: 36)
+                .background(NxColors.brandSoft, in: Capsule())
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .nxVidrio()
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(NxPressableStyle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel("Asignar con IA")
+        .accessibilityHint("Dilo o escríbelo y se arma la actividad para que la revises")
+        .accessibilityIdentifier("asistente-boton")
+        .sheet(isPresented: $abierta) {
+            AsignarConIaSheet(onCreada: onCreada)
+        }
+    }
+}
+
 // MARK: - La hoja
 
 struct AsignarConIaSheet: View {

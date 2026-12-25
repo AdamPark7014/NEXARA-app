@@ -227,6 +227,15 @@ object InicioRules {
         ).joinToString("\n").ifBlank { CoreActivityRules.kindLabel(a.coreKind, a.ticketTypeCustom) }
     }
 
+    /** Lo mismo en un renglón, sin lo que ya dice el título (igual que en iPhone). */
+    fun detalleSinRepetir(a: MyActivityItemDto): String {
+        val titulo = titulo(a)
+        return detalleSiguiente(a).replace("\n", " · ").split(" · ")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && !titulo.contains(it, ignoreCase = true) }
+            .joinToString(" · ")
+    }
+
     /** Insignia de la pestaña Actividades: lo que falta por hacer. */
     fun pendientes(open: List<MyActivityItemDto>): Int = open.size
 

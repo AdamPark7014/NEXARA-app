@@ -451,15 +451,20 @@ private struct TarjetaViatico: View {
             .joined(separator: " · ")
     }
 
+    /// Quién lo pide; en lo propio, la maleta del módulo.
+    @ViewBuilder
+    private var quien: some View {
+        if mostrarPersona, !ViaticoTextos.persona(viatico).isEmpty {
+            NxAvatar(nombre: ViaticoTextos.persona(viatico), url: viatico.usuario?.avatarUrl, size: 36, estilo: .persona)
+        } else {
+            NxIconoTintado(clave: "viaticos")
+        }
+    }
+
     var body: some View {
         Button(action: onClick) {
             HStack(alignment: .center, spacing: 12) {
-                let persona = ViaticoTextos.persona(viatico)
-                if mostrarPersona, !persona.isEmpty {
-                    NxAvatar(nombre: persona, url: viatico.usuario?.avatarUrl, size: 36, estilo: .persona)
-                } else {
-                    NxIconoTintado(clave: "viaticos")
-                }
+                quien.frame(width: 36, height: 36)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(viatico.titulo)
                         .font(.system(size: 15, weight: .semibold))

@@ -52,7 +52,7 @@ object FestivoRules {
     }
 
     fun textoLabora(f: FestivoDto): String? =
-        if (f.como?.pagoDoble == true) "Se paga como festivo trabajado (doble)." else null
+        if (f.como?.pagoDoble == true) "Se paga doble, como festivo trabajado." else null
 
     /** Entrada, salida y jornada; vacío si le toca la jornada completa (no hay horario propio). */
     fun cifras(f: FestivoDto): List<Cifra> {

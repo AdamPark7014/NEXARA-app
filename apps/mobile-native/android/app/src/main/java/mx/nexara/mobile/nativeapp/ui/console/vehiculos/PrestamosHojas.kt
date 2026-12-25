@@ -38,7 +38,7 @@ import kotlinx.coroutines.withContext
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.vehicles.VehiclesRepository
 import mx.nexara.mobile.nativeapp.ui.common.rememberCameraCapture
-import mx.nexara.mobile.nativeapp.ui.console.activities.DateTimePickerField
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCampoFechaHora
 import mx.nexara.mobile.nativeapp.ui.console.perfil.PerfilFoto
 import mx.nexara.mobile.nativeapp.ui.console.util.NxAvisoDeAccion
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
@@ -145,7 +145,7 @@ internal fun HojaMasTiempo(
         ChipsQueBajan {
             atajos.forEach { (texto, valor) -> NxFilterPill(label = texto, count = null, selected = valor == nueva, onClick = { cambiar(valor) }) }
         }
-        DateTimePickerField(label = "Nuevo regreso", value = nueva, onValueChange = ::cambiar)
+        NxCampoFechaHora("Nuevo regreso", nueva, ::cambiar)
         NxFormTextField(
             value = nota,
             onValueChange = { nota = it.take(NOTA_MAX) },

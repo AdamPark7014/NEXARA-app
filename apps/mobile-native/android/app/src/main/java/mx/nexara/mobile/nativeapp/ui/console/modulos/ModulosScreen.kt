@@ -370,10 +370,11 @@ private fun BloqueDeFavoritos(
             if (!editando && hayGuardados) NxTextButton(text = "Elegir favoritos", onClick = { onEditando(true) })
         } else {
             val ancho = LocalConfiguration.current.screenWidthDp.dp - NxMedidas.MargenLateral * 2
-            val unidad = if (favoritos.size <= 2) ((ancho - 12.dp * (favoritos.size - 1)) / favoritos.size).coerceAtMost(260.dp) else 168.dp
+            // Uno o dos: media pantalla cada uno, como en iPhone (uno solo no se estira).
+            val unidad = if (favoritos.size <= 2) ((ancho - 10.dp) / 2).coerceAtMost(260.dp) else 168.dp
             Row(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 favoritos.forEach { m ->
                     FavoritoCompacto(

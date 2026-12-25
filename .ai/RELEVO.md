@@ -9,6 +9,13 @@
 - Android: `NxAvisoDeAccion` (asignar vehículo, material y otros) se desplaza hasta el error, como `ErrorEnHoja` en iPhone.
 - Pruebas: «Dar de alta a una persona» se completa con fallas, ya no solo llega; asignar viático y material comprueban que la hoja se cerró, porque el aviso se va a los segundos.
 - Web: no aplica (son fallas del teléfono). API: sin cambios. Android: hecho. iOS: hecho, falta compilar en GitHub.
+## 25-12-2026 · 04:52 México (10:52 UTC del 25) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · iPhone y Android: diferencias halladas comparando los perfiles pantalla por pantalla
+
+- iPhone: el vacío cae al 35 % de la pantalla (`nxCentradoAl35`, como Android); «Asignar con IA» del Inicio de dirección es toda la fila y solo sale si la cuenta puede usarla (antes quedaba una fila muerta); «Agregar al plan» trae Desde y Hasta a la vista; «Otra fecha» de Gastos vacía si el día ya está en los botones; total de la factura a la derecha; sin versión al pie de Módulos (está en Mi perfil); nada asoma bajo la barra flotante.
+- Android: un favorito solo ocupa media pantalla; fechas obligatorias sin «x» (vehículos, conteo, tarea); «Siguen hoy» no repite lo que ya dice el título; el texto del festivo es el de iPhone.
+- Las dos: archivo a la izquierda del «+» en Cotizaciones, como en Proyectos.
+- Lámina de Play «Asignar con IA»: si no aparece en el Inicio, entra por Actividades y guarda `asignar-ia-no-estaba`.
+- Web y API: no aplica. Tiendas: sin publicar, falta el OK de Adam.
 
 ## 25-12-2026 · 04:05 México (10:05 UTC) · claude-code (nube, hilo «Crear roles con IA por voz») · alta con IA probada en los dos teléfonos
 

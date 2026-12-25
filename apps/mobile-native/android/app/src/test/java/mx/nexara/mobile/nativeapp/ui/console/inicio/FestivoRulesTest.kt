@@ -47,7 +47,7 @@ class FestivoRulesTest {
     fun laboraConHorarioYPagoDoble() {
         val f = festivo("2026-11-16", trabaja = true, horario = FestivoHorarioDto("10:00", "14:00"), pagoDoble = true)
         assertEquals("Hoy te toca de 10:00 a 14:00", r.tituloLabora(f))
-        assertEquals("Se paga como festivo trabajado (doble).", r.textoLabora(f))
+        assertEquals("Se paga doble, como festivo trabajado.", r.textoLabora(f))
         assertEquals(listOf("Entrada", "Salida", "Jornada"), r.cifras(f).map { it.etiqueta })
         assertEquals("10:00", r.cifras(f)[0].valor)
         assertEquals("4 h", r.cifras(f)[2].valor)

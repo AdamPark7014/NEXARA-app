@@ -1226,7 +1226,7 @@ internal fun SiguientesCard(items: List<MyActivityItemDto>, onOpen: (MyActivityI
                 titulo = InicioRules.titulo(a),
                 subtitulo = listOfNotNull(
                     InicioRules.horaDe(a.fechaInicio) ?: a.periodo?.dia?.let { "Día $it" },
-                    InicioRules.detalleSiguiente(a).replace("\n", " · "),
+                    InicioRules.detalleSinRepetir(a),
                 ).filter { it.isNotBlank() }.joinToString(" · "),
                 izquierda = { NxIconoTintado(mx.nexara.mobile.nativeapp.ui.console.activities.ActividadesPremiumRules.dibujo(a)) },
                 derecha = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = c.muted, modifier = Modifier.size(20.dp)) },

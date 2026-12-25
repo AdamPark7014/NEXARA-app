@@ -105,8 +105,8 @@ fun CotizacionesScreen(
     // «Nueva» como pastilla en la barra (la maqueta): la acción principal de la pantalla, siempre a la vista.
     if (onNueva != null || onArchivo != null) NxCabeceraAcciones {
         // Íconos, como en iOS: con dos palabras el título «Cotizaciones» no cabía.
-        if (onNueva != null) BotonNueva(onNueva)
         if (onArchivo != null) NxBotonArchivo(onArchivo)
+        if (onNueva != null) BotonNueva(onNueva)
     }
 
     val todas = state.datos.orEmpty()

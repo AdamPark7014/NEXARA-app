@@ -27,6 +27,7 @@ struct InicioDirectorV2Contenido: View {
     @StateObject private var modelo = InicioDirectorModelo()
     /// A1 «Obra» (20-12): el mini mapa del equipo en campo (`GET gps/team`). Sin ubicaciones o sin permiso no sale.
     @StateObject private var mapaEquipo = InicioMapaEquipoModelo()
+    @ObservedObject private var accesoIa = AsistenteIaAcceso.shared
     @State private var hoja: HojaAbierta?
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
     /// iPad o acostada: cifras y equipo a la izquierda (42 %), «Esperan tu aprobación» a la derecha, como Android.
@@ -85,6 +86,7 @@ struct InicioDirectorV2Contenido: View {
         .task(id: refreshToken) {
             await mapaEquipo.cargar(excluyendo: modelo.miUsuarioId)
         }
+        .task(id: refreshToken) { await accesoIa.refrescar() }
         .sheet(item: $hoja) { abierta in
             AprobacionHoja(
                 espera: abierta.espera,
@@ -149,28 +151,12 @@ struct InicioDirectorV2Contenido: View {
 
     // MARK: Asignar con IA (vivía en «Hoy en NEXARA»; dirección no puede quedarse sin él)
 
-    /// Una fila de la lista con Nexi: «Asignar con IA» y el botón de siempre (`asistente-boton`). Sin IA disponible, el
-    /// botón se esconde solo y la fila no estorba: se ve el texto con la acción de abrir Actividades.
+    /// Solo si la API dice que esta cuenta puede usar la IA: sin eso, una fila que no abre nada estorba (igual que Android).
+    @ViewBuilder
     private var filaAsignar: some View {
-        HStack(spacing: 12) {
-            NxIconoTintado(clave: "actividades")
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Asignar con IA")
-                    .font(NxV2Type.cuerpoFuerte)
-                    .foregroundStyle(NxColors.fg)
-                Text("Dilo o escríbelo y se arma la actividad")
-                    .font(NxV2Type.nota)
-                    .foregroundStyle(NxColors.muted)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
-            AsignarConIaBoton(onCreada: { Task { await modelo.recargar() } })
+        if accesoIa.estado.muestraBoton {
+            AsignarConIaFila(onCreada: { Task { await modelo.recargar() } })
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .nxVidrio()
     }
 
     // MARK: 0 · El equipo en campo, en un mapa

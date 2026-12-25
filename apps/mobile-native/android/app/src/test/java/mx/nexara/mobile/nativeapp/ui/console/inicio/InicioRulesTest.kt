@@ -138,6 +138,9 @@ class InicioRulesTest {
     fun detalleDeSiguienteUsaLugarYPlan() {
         assertEquals("Farmacia San Rafael\n2 h", InicioRules.detalleSiguiente(act(1, cliente = "Farmacia San Rafael", minutosPlan = 120.0)))
         assertEquals("Tarea", InicioRules.detalleSiguiente(act(1)))
+        assertEquals("Farmacia San Rafael · 2 h", InicioRules.detalleSinRepetir(act(1, cliente = "Farmacia San Rafael", minutosPlan = 120.0)))
+        val conCliente = act(1, cliente = "Farmacia San Rafael", minutosPlan = 120.0)
+        assertEquals("2 h", InicioRules.detalleSinRepetir(conCliente.copy(anTitulo = "Cámaras de Farmacia San Rafael")))
         assertEquals("Obra Norte", InicioRules.lugar(act(1, proyecto = "Obra Norte")))
     }
 

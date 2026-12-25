@@ -151,7 +151,11 @@ struct CotizacionesView: View {
         .sheet(item: $porEnviar) { item in
             hojaDeEnvio(item)
         }
-        // Lo vencido vive en su archivo: se ve y se reactiva (Adam, 18-12-2026).
+        .nxAddButton("Nueva cotización") {
+            NxHaptics.tick()
+            nueva = true
+        }
+        // Lo vencido vive en su archivo: se ve y se reactiva (Adam, 18-12-2026). Después del «+» para quedar a su izquierda, como en Proyectos y Android.
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink {
@@ -162,10 +166,6 @@ struct CotizacionesView: View {
                 .accessibilityLabel("Archivo")
                 .accessibilityIdentifier("cotizaciones-archivo")
             }
-        }
-        .nxAddButton("Nueva cotización") {
-            NxHaptics.tick()
-            nueva = true
         }
         .sheet(isPresented: $nueva) {
             NuevaCotizacionView(
