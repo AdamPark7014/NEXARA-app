@@ -60,6 +60,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.fg
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxFriendlyError
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxRenglonAbierto
 
 /**
  * Proyectos (`/erp/proyectos`) en el teléfono.
@@ -309,6 +310,7 @@ private fun FilaDeProyecto(proyecto: ProyectoResumenDto, resaltado: Boolean, sep
         Modifier
             .fillMaxWidth()
             .then(if (resaltado) Modifier.background(c.brandSoft) else Modifier)
+            .nxRenglonAbierto(proyecto.id)
             .then(proyecto.id?.let { id -> Modifier.clickable(role = Role.Button) { onOpen(id) } } ?: Modifier)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),

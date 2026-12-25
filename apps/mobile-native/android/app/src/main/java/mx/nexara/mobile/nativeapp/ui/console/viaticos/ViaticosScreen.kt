@@ -62,6 +62,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxRenglonAbierto
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxSnackbarHostState
 
 /**
@@ -520,6 +521,7 @@ internal fun TarjetaViatico(
     Row(
         Modifier
             .fillMaxWidth()
+            .nxRenglonAbierto(viatico.id)
             .clickable(onClickLabel = "Abrir viático", onClick = onClick)
             .clearAndSetSemantics { contentDescription = descripcion }
             .heightIn(min = 56.dp)

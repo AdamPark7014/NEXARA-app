@@ -29,14 +29,22 @@ class InicioEscritorioRulesTest {
 
     @Test
     fun columnasSinMosaicoHuerfano() {
-        // 1000 dp: caben 6.
-        assertEquals(6, r.columnas(12, 1000))
-        // 13 mosaicos en 6 dejarían uno solo abajo: 5.
-        assertEquals(5, r.columnas(13, 1000))
+        // 1000 dp: caben 7; en una tableta de 1232, 8.
+        assertEquals(7, r.columnas(12, 1000))
+        assertEquals(8, r.columnas(19, 1232))
+        // 15 mosaicos en 7 dejarían uno solo abajo: 6.
+        assertEquals(6, r.columnas(15, 1000))
         // Angosto: mínimo 3.
         assertEquals(3, r.columnas(10, 300))
         // Pocos mosaicos: no más columnas que mosaicos.
         assertEquals(2, r.columnas(2, 1000))
+    }
+
+    @Test
+    fun cuatroAreasEnFilaSoloSiHayAncho() {
+        assertEquals(4, r.areasPorFila(4, 1232))
+        assertEquals(2, r.areasPorFila(4, 800))
+        assertEquals(3, r.areasPorFila(3, 800))
     }
 
     @Test

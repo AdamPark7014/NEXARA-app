@@ -81,6 +81,8 @@ import mx.nexara.mobile.nativeapp.data.console.OperativoRepository
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBellButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFamiliaModulo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColor
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColorCuadro
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTintas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMosaico
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
@@ -101,7 +103,9 @@ object InicioEscritorioRules {
     /** El mosaico más chico y el hueco entre mosaicos de la cuadrícula (`CUADRO_MIN` y gap de la web). */
     const val CUADRO_MIN = 128
     const val CUADRO_HUECO = 12
-    const val COLUMNAS_MAX = 6
+    const val COLUMNAS_MAX = 9
+    /** Desde este ancho de contenido las cuatro áreas van en una sola fila, como la web; si no, de dos en dos. */
+    const val ANCHO_CUATRO_EN_FILA = 960
 
     /** Desde este margen lateral (dp) la burbuja del chat cabe a la orilla sin tapar los botones de la pantalla. */
     const val MARGEN_BURBUJA = 96
@@ -125,9 +129,36 @@ object InicioEscritorioRules {
      */
     fun columnas(n: Int, anchoDp: Int): Int {
         val caben = ((anchoDp + CUADRO_HUECO) / (CUADRO_MIN + CUADRO_HUECO)).coerceIn(3, COLUMNAS_MAX)
-        val cols = if (n > caben && n % caben == 1 && caben > 3) caben - 1 else caben
+        val huerfano = { cols: Int -> n > cols && n % cols == 1 }
+        val cols = if (huerfano(caben) && caben > 3 && !huerfano(caben - 1)) caben - 1 else caben
         return cols.coerceAtMost(n.coerceAtLeast(1)).coerceAtLeast(1)
     }
+
+    /** Cuántas áreas por renglón: hasta tres caben siempre; cuatro, en fila solo si hay ancho. */
+    fun areasPorFila(n: Int, anchoDp: Int): Int = if (n > 3 && anchoDp < ANCHO_CUATRO_EN_FILA) 2 else n.coerceIn(1, 4)
+
+    /** Frase corta bajo cada módulo, la misma que `FRASE_DE_MODULO` de la web. Lo que no esté aquí va solo con su nombre. */
+    val FRASE_DE_MODULO: Map<String, String> = mapOf(
+        "resumen" to "Tu día y tu equipo",
+        "actividades" to "Qué hace cada quien",
+        "asistencia" to "Entradas y salidas",
+        CoreExtraModule.KPIS_EQUIPO.key to "Rendimiento por rango",
+        CoreExtraModule.VENTAS.key to "CRM de vendedores",
+        CoreExtraModule.COTIZACIONES.key to "Borradores y envíos",
+        CoreExtraModule.DOCUMENTOS.key to "Con portada Nexara",
+        CoreExtraModule.VEHICULOS.key to "Estado y préstamos",
+        CoreExtraModule.HERRAMIENTAS.key to "Lo que traes y lo que hay",
+        CoreExtraModule.ALMACEN.key to "Inventario y salidas",
+        CoreExtraModule.REUNIONES.key to "Internas y con clientes",
+        CoreExtraModule.VIATICOS.key to "Dinero para salir",
+        CoreExtraModule.GASTOS.key to "Gastos de campo",
+        CoreExtraModule.PAGOS_EMPLEADOS.key to "Pagos al personal",
+        CoreExtraModule.FACTURAS.key to "Emitidas y por emitir",
+        CoreExtraModule.USUARIOS.key to "Perfiles y permisos",
+        CoreExtraModule.APROBACIONES.key to "Lo que esperas decidir",
+        CoreExtraModule.SUPERVISION.key to "Plan y cierre del día",
+        CoreExtraModule.CONTROL.key to "Parámetros",
+    )
 
     /** ¿La burbuja flota en la esquina (sobra margen junto al contenido centrado) o va como ícono en la barra? */
     fun burbujaFlotante(anchoDp: Int, tope: Int): Boolean = (anchoDp - tope) / 2 >= MARGEN_BURBUJA
@@ -146,6 +177,8 @@ data class MosaicoInicio(
     val etiqueta: String,
     val icono: ImageVector,
     val tinta: NxTinta,
+    /** Su dibujo de color (`NxIconoColor`), el mismo que en el teléfono y en la web. */
+    val dibujo: String = clave,
     val onClick: () -> Unit,
 )
 
@@ -343,38 +376,43 @@ internal fun InicioDeCuadros(
             .background(c.surface)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(28.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(titulo, fontFamily = InterTight, fontWeight = FontWeight.Bold, fontSize = 28.sp, color = c.fg, modifier = Modifier.semantics { heading() })
-            Text(fecha, fontSize = 15.sp, color = c.fg2)
-            if (frase.isNotEmpty()) Text(frase, fontSize = 15.sp, color = c.fg, modifier = Modifier.padding(top = 6.dp))
-            if (chips.isNotEmpty()) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.padding(top = 10.dp).semantics { contentDescription = "Lo que te espera hoy" },
-                ) { chips.forEach { ChipDeHoy(it) } }
+        Column {
+            // El saludo a la izquierda y lo que te espera hoy a la derecha, como la web.
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(fecha, fontSize = 14.sp, color = c.fg2)
+                    Text(titulo, fontFamily = InterTight, fontWeight = FontWeight.Bold, fontSize = 28.sp, color = c.fg, modifier = Modifier.semantics { heading() })
+                    if (frase.isNotEmpty()) Text(frase, fontSize = 15.sp, color = c.fg2)
+                }
+                if (chips.isNotEmpty()) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.semantics { contentDescription = "Lo que te espera hoy" },
+                    ) { chips.forEach { ChipDeHoy(it) } }
+                }
             }
-            if (decidir != null) {
-                // Dentro del bloque del saludo: sin pendientes no deja un hueco. Con tope de ancho, los botones no se estiran.
-                Box(Modifier.widthIn(max = 720.dp).padding(top = 16.dp)) { decidir() }
-            }
+            // Dentro del bloque del saludo: sin pendientes no deja un hueco.
+            if (decidir != null) Box(Modifier.padding(top = 20.dp)) { decidir() }
         }
         if (vertientes.isNotEmpty()) {
-            // Las tarjetas del mismo alto aunque una etiqueta ocupe dos renglones («tickets abiertos»). Cuatro van de dos
-            // en dos: en una tableta, cuatro en fila cortarían las frases.
-            val porFila = if (vertientes.size > 3) 2 else 3
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                vertientes.chunked(porFila).forEach { fila ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max)) {
-                        fila.forEach { (cuadro, tinta) ->
-                            CuadroGrande(cuadro, tinta, cifras(cuadro.vertiente), onClick = { onVertiente(cuadro) }, modifier = Modifier.weight(1f).fillMaxHeight())
+            // Las tarjetas del mismo alto aunque una etiqueta ocupe dos renglones («tickets abiertos»).
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val porFila = InicioEscritorioRules.areasPorFila(vertientes.size, maxWidth.value.toInt())
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    vertientes.chunked(porFila).forEach { fila ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max)) {
+                            fila.forEach { (cuadro, tinta) ->
+                                CuadroGrande(cuadro, tinta, cifras(cuadro.vertiente), onClick = { onVertiente(cuadro) }, modifier = Modifier.weight(1f).fillMaxHeight())
+                            }
+                            repeat(porFila - fila.size) { Spacer(Modifier.weight(1f)) }
                         }
-                        repeat(porFila - fila.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
         }
+        Text("Módulos", fontFamily = InterTight, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = c.fg, modifier = Modifier.semantics { heading() })
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val cols = InicioEscritorioRules.columnas(mosaicos.size, maxWidth.value.toInt())
             Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -412,36 +450,31 @@ private fun CuadroGrande(
             .clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = leido }
             .heightIn(min = 112.dp)
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            if (mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColor.tiene(cuadro.vertiente.name)) mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColorDibujo(cuadro.vertiente.name, lado = 64.dp) else NxMosaico(tinta, cuadro.icono(), lado = 64.dp)
+        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (NxIconoColor.tiene(v.name)) NxIconoColorCuadro(v.name, lado = 48.dp) else NxMosaico(tinta, cuadro.icono(), lado = 48.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(v.titulo, fontFamily = InterTight, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(v.frase, fontSize = 14.sp, color = c.fg2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(v.titulo, fontFamily = InterTight, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(v.frase, fontSize = 13.sp, lineHeight = 17.sp, color = c.fg2, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
-        // Sin datos no hay número: el renglón ni se dibuja (nunca un cero falso).
+        // Sin datos no hay número: el renglón ni se dibuja (nunca un cero falso). Tres cifras separadas por una línea fina.
         if (cifras != null) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                cifras.forEach { n ->
-                    Column(
-                        Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(c.surface)
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                    ) {
+            Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+                cifras.forEachIndexed { i, n ->
+                    if (i > 0) Box(Modifier.padding(horizontal = 10.dp).width(1.dp).fillMaxHeight().background(c.borderSubtle))
+                    Column(Modifier.weight(1f)) {
                         Text(
                             n.valor.toString(),
                             fontFamily = InterTight,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 24.sp,
+                            fontSize = 20.sp,
                             color = colorDeTono(n.tono),
                             maxLines = 1,
                         )
-                        Text(n.etiqueta, fontSize = 12.sp, color = c.fg2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(n.etiqueta, fontSize = 12.sp, lineHeight = 15.sp, color = c.fg2, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -489,28 +522,32 @@ private fun CeldaDeInicio(m: MosaicoInicio, modifier: Modifier = Modifier) {
             .clip(RoundedCornerShape(16.dp))
             .clickable(role = Role.Button, onClick = m.onClick)
             .semantics(mergeDescendants = true) { contentDescription = m.etiqueta }
-            .padding(vertical = 6.dp),
+            .padding(vertical = 8.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Box(
-            Modifier
-                .size(96.dp)
-                .clip(RoundedCornerShape(22.dp))
-                .background(c.card)
-                .border(BorderStroke(1.dp, c.border), RoundedCornerShape(22.dp)),
-            contentAlignment = Alignment.Center,
-        ) { NxMosaico(m.tinta, m.icono, lado = 58.dp) }
+        if (NxIconoColor.tiene(m.dibujo)) NxIconoColorCuadro(m.dibujo, lado = 56.dp) else NxMosaico(m.tinta, m.icono, lado = 56.dp)
         Text(
             m.etiqueta,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Medium,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
             color = c.fg,
             textAlign = TextAlign.Center,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
         )
+        InicioEscritorioRules.FRASE_DE_MODULO[m.clave]?.let {
+            Text(
+                it,
+                fontSize = 12.sp,
+                lineHeight = 15.sp,
+                color = c.fg2,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+            )
+        }
     }
 }
 
@@ -541,7 +578,7 @@ internal fun InicioDeEscritorio(
     val abajo = remember(visibles, vertientes) { ModulosRules.sinVertientes(visibles, vertientes) }
     val actividadesArriba = vertientes.any { it.modulo == null }
     val mosaicos = buildList {
-        add(MosaicoInicio("resumen", "Resumen", Icons.Outlined.Dashboard, NxTintas.deModulo(NxFamiliaModulo.PLATAFORMA, 40.0, oscuro), onResumen))
+        add(MosaicoInicio("resumen", "Resumen", Icons.Outlined.Dashboard, NxTintas.deModulo(NxFamiliaModulo.PLATAFORMA, 40.0, oscuro), dibujo = "inicio", onClick = onResumen))
         if (ConsoleRoutes.Activities in tabs && !actividadesArriba) {
             add(MosaicoInicio("actividades", "Actividades", Icons.Outlined.CheckBox, NxTintas.deModulo(NxFamiliaModulo.EQUIPO, -50.0, oscuro)) { onPestana(ConsoleRoutes.Activities) })
         }

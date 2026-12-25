@@ -38,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import mx.nexara.mobile.nativeapp.ui.enterprise.LocalNxEnPanelDerecho
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -339,7 +340,7 @@ private fun MesaLista(
                         }
                     },
                     navigationIcon = {
-                        IconButton(onClick = onVolver) {
+                        if (!LocalNxEnPanelDerecho.current) IconButton(onClick = onVolver) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver a la lista de conversaciones")
                         }
                     },

@@ -35,6 +35,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -53,6 +54,7 @@ import mx.nexara.mobile.nativeapp.data.console.AsistenteIaRepository
 import mx.nexara.mobile.nativeapp.data.notifications.NotificationsRepository
 import mx.nexara.mobile.nativeapp.navigation.PendingDeepLink
 import mx.nexara.mobile.nativeapp.navigation.PendingModuleLink
+import mx.nexara.mobile.nativeapp.ui.chat.ChatPanel
 import mx.nexara.mobile.nativeapp.ui.chat.ChatScreen
 import mx.nexara.mobile.nativeapp.ui.console.activities.ActividadesScreen
 import mx.nexara.mobile.nativeapp.ui.console.activities.ActividadesUx
@@ -118,9 +120,12 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxBottomTabBar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraDestino
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxLargeTopBar
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxListaConDetalle
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxListaYPanel
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxNavAnimStyle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxRailTabs
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTopBar
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextoNada
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxComposable
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxHoja
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxLuzDeFondo
@@ -420,6 +425,9 @@ internal object ConsoleRoutes {
     const val OfflineQueue = "console/offline-queue"
     const val ActivityDetail = "console/activity/{id}?tab={tab}"
 
+    fun activity(id: Long, tab: String? = null): String =
+        if (tab.isNullOrBlank()) "console/activity/$id" else "console/activity/$id?tab=$tab"
+
     /**
      * Historial de una actividad (`GET expediente/Activity/:id`). `ref` («AN-0407 · Título») solo
      * sirve para ubicarse en la pantalla; sin él, la ruta es la misma.
@@ -472,6 +480,11 @@ internal object ConsoleRoutes {
 
     /** El día de una persona del equipo (/erp/pizarra/:userId). */
     const val BoardPerson = "console/board/{userId}"
+
+    fun boardPerson(userId: Long): String = "console/board/$userId"
+
+    /** Las listas que en tableta acostada llevan su detalle al lado ([mx.nexara.mobile.nativeapp.ui.enterprise.NxListaConDetalle]). */
+    val CON_DETALLE_AL_LADO: Set<String?> = setOf(Activities, Clients, Proyectos, Cotizaciones, Facturas, Viaticos, Reuniones)
 
     fun forModule(module: CoreModule): String = when (module) {
         CoreModule.ACTIVIDADES -> Activities
@@ -741,11 +754,10 @@ fun ConsoleNavHost(
     }
 
     val openActivity: (Long, String?) -> Unit = { id, tab ->
-        val route = if (tab.isNullOrBlank()) "console/activity/$id" else "console/activity/$id?tab=$tab"
-        navController.navigate(route) { launchSingleTop = true }
+        navController.navigate(ConsoleRoutes.activity(id, tab)) { launchSingleTop = true }
     }
     val openPerson: (Long) -> Unit = { personId ->
-        navController.navigate("console/board/$personId") { launchSingleTop = true }
+        navController.navigate(ConsoleRoutes.boardPerson(personId)) { launchSingleTop = true }
     }
     val registrarRegreso: () -> Unit = {
         vehiculoRegreso = true
@@ -785,68 +797,7 @@ fun ConsoleNavHost(
         }
     }
 
-    val currentTitle = when (currentRoute) {
-        ConsoleRoutes.Inicio -> "Inicio"
-        ConsoleRoutes.Resumen -> "Resumen"
-        ConsoleRoutes.Activities -> "Actividades"
-        ConsoleRoutes.Attendance -> "Asistencia"
-        ConsoleRoutes.Chat -> "Chat"
-        ConsoleRoutes.Clients -> "Clientes"
-        ConsoleRoutes.ClientDetail -> "Cliente"
-        ConsoleRoutes.NewClient -> "Nuevo cliente"
-        ConsoleRoutes.MyProfile -> "Mi perfil"
-        ConsoleRoutes.More -> "Módulos"
-        ConsoleRoutes.Vehiculos -> "Vehículos"
-        ConsoleRoutes.VehiculosRevision -> "Revisión de vehículos"
-        ConsoleRoutes.KpisEquipo -> "Desempeño"
-        ConsoleRoutes.Proyectos -> "Proyectos"
-        ConsoleRoutes.ProyectoDetalle -> "Proyecto"
-        ConsoleRoutes.Reuniones -> "Reuniones"
-        ConsoleRoutes.Usuarios -> "Usuarios"
-        ConsoleRoutes.Servicios -> "Servicios"
-        ConsoleRoutes.Operativo -> OperativoRules.areaVisible.value.etiqueta
-        ConsoleRoutes.Ventas -> "Ventas"
-        ConsoleRoutes.Documentos -> "Documentos"
-        ConsoleRoutes.Supervision -> "Supervisión"
-        ConsoleRoutes.Facturas -> "Facturación"
-        ConsoleRoutes.FacturaDetalle -> "Factura"
-        ConsoleRoutes.NuevaFactura -> "Nueva factura"
-        ConsoleRoutes.EditarFactura -> "Editar borrador"
-        ConsoleRoutes.ReunionDetalle -> "Reunión"
-        ConsoleRoutes.NuevaReunion -> "Nueva reunión"
-        ConsoleRoutes.EditarReunion -> "Editar la reunión"
-        ConsoleRoutes.Almacen -> "Almacén"
-        ConsoleRoutes.Herramientas -> "Herramientas"
-        ConsoleRoutes.Cotizaciones -> "Cotizaciones"
-        ConsoleRoutes.CotizacionDetalle -> "Cotización"
-        ConsoleRoutes.NuevaCotizacion -> "Nueva cotización"
-        ConsoleRoutes.EditarCotizacion -> "Editar cotización"
-        ConsoleRoutes.ArchivoCotizaciones -> "Archivo de cotizaciones"
-        ConsoleRoutes.ArchivoProyectos -> "Archivo de proyectos"
-        ConsoleRoutes.PagosEmpleados -> "Nómina"
-        ConsoleRoutes.Ausencias -> "Vacaciones y permisos"
-        ConsoleRoutes.Incidencias -> "Incidencias"
-        ConsoleRoutes.MiGente -> "Mi gente"
-        ConsoleRoutes.Organigrama -> "Organigrama"
-        ConsoleRoutes.Recibos -> "Mis recibos de nómina"
-        ConsoleRoutes.ReciboDetalle -> "Recibo de nómina"
-        ConsoleRoutes.Gastos -> "Gastos"
-        ConsoleRoutes.Aprobaciones -> "Aprobaciones"
-        ConsoleRoutes.Control -> "Centro de control"
-        ConsoleRoutes.Viaticos -> "Viáticos"
-        ConsoleRoutes.NuevoViatico -> "Pedir viático"
-        ConsoleRoutes.AsignarViatico -> "Asignar viático"
-        ConsoleRoutes.ViaticoDetalle -> "Viático"
-        ConsoleRoutes.RepartoViatico -> "Repartir viático"
-        ConsoleRoutes.Notifications -> "Notificaciones"
-        ConsoleRoutes.OfflineQueue -> "Cambios pendientes"
-        ConsoleRoutes.ActivityDetail -> "Detalle de actividad"
-        ConsoleRoutes.ActivityHistorial, ConsoleRoutes.ProyectoHistorial, ConsoleRoutes.VehiculoHistorial -> "Historial"
-        ConsoleRoutes.BoardPerson -> "Equipo"
-        ConsoleRoutes.NewActivity -> "Nueva actividad"
-        ConsoleRoutes.Formatos -> "Asignar actividad"
-        else -> "NEXARA"
-    }
+    val currentTitle = tituloDeRuta(currentRoute)
 
     val tabRoutes = remember(tabs) { tabs.map { it.route }.toSet() }
     val showBack = currentRoute != null && currentRoute !in tabRoutes
@@ -875,7 +826,10 @@ fun ConsoleNavHost(
     val escritorio = mx.nexara.mobile.nativeapp.ui.enterprise.nxModoEscritorio()
     val horizontal = mx.nexara.mobile.nativeapp.ui.enterprise.nxUsaRiel() && !escritorio
     val anchoPantalla = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
-    val burbujaFlotante = escritorio && InicioEscritorioRules.burbujaFlotante(anchoPantalla, mx.nexara.mobile.nativeapp.ui.enterprise.NxAdaptable.TOPE_CONTENIDO)
+    // Lista y detalle lado a lado: cada panel lleva su barra, así que la de toda la pantalla no se pinta. El chat sube a la barra de
+    // arriba, porque la burbuja taparía el botón fijo del detalle.
+    val enPaneles = mx.nexara.mobile.nativeapp.ui.enterprise.nxDosPaneles() && (currentRoute == ConsoleRoutes.Chat || currentRoute in ConsoleRoutes.CON_DETALLE_AL_LADO)
+    val burbujaFlotante = escritorio && !enPaneles && InicioEscritorioRules.burbujaFlotante(anchoPantalla, mx.nexara.mobile.nativeapp.ui.enterprise.NxAdaptable.TOPE_CONTENIDO)
     val tabsConInsignias = tabs.map { tab ->
         NxBottomTab(
             route = tab.route,
@@ -958,6 +912,209 @@ fun ConsoleNavHost(
                 },
             )
     }
+    /**
+     * Los detalles, en un solo lugar: van en la navegación de la app y también, en tableta acostada, en la del panel derecho de cada
+     * módulo ([NxListaConDetalle]). `nav` es la navegación en que se abrieron; los formularios y los avisos a las listas van siempre
+     * por la de la app.
+     */
+    val rutasDeDetalle: NavGraphBuilder.(NavHostController) -> Unit = { nav ->
+        nxComposable(ConsoleRoutes.ClientDetail, style = NxNavAnimStyle.Push) { entry ->
+            val clientId = entry.arguments?.getString("id")?.toLongOrNull() ?: return@nxComposable
+            // El padrón que quedó debajo se entera por su savedStateHandle y se recarga al volver.
+            val marcarPadron: () -> Unit = {
+                runCatching { navController.getBackStackEntry(ConsoleRoutes.Clients) }
+                    .getOrNull()
+                    ?.savedStateHandle
+                    ?.set(ConsoleRoutes.CLIENTS_CHANGED_KEY, true)
+            }
+            ClientDetailScreen(
+                clientId = clientId,
+                onBack = { nav.popBackStack() },
+                onChanged = marcarPadron,
+                onDeleted = {
+                    marcarPadron()
+                    if (nav !== navController) {
+                        nav.popBackStack()
+                    } else if (!nav.popBackStack(ConsoleRoutes.Clients, inclusive = false)) {
+                        // Llegó por un enlace, sin padrón debajo: se abre uno nuevo (ya viene fresco).
+                        nav.popBackStack()
+                        navController.navigate(ConsoleRoutes.Clients) {
+                            popUpTo(startRoute)
+                            launchSingleTop = true
+                        }
+                    }
+                },
+            )
+        }
+        nxComposable(ConsoleRoutes.ReunionDetalle, style = NxNavAnimStyle.Push) { entry ->
+            val id = entry.arguments?.getString("id")?.toLongOrNull()
+            val recargar by entry.savedStateHandle.getStateFlow(ConsoleRoutes.REUNIONES_CHANGED_KEY, false).collectAsState()
+            if (CoreExtraModule.REUNIONES in extras && id != null) {
+                ReunionDetalleScreen(
+                    reunionId = id,
+                    grabarAlAbrir = entry.arguments?.getString("grabar") == "true",
+                    onEditar = { navController.navigate(ConsoleRoutes.editarReunion(id)) { launchSingleTop = true } },
+                    onAbrirActividad = { actividad -> nav.navigate(ConsoleRoutes.activity(actividad)) { launchSingleTop = true } },
+                    recargar = recargar,
+                    onRecargaConsumida = { entry.savedStateHandle[ConsoleRoutes.REUNIONES_CHANGED_KEY] = false },
+                    // Cerrar, cancelar, convocar gente o terminar una grabación cambian la lista: se vuelve a leer al regresar.
+                    onCambio = {
+                        runCatching { navController.getBackStackEntry(ConsoleRoutes.Reuniones) }
+                            .getOrNull()?.savedStateHandle?.set(ConsoleRoutes.REUNIONES_CHANGED_KEY, true)
+                    },
+                )
+            }
+        }
+        nxComposable(ConsoleRoutes.ProyectoDetalle, style = NxNavAnimStyle.Push) { entry ->
+            val id = entry.arguments?.getString("id")?.toLongOrNull()
+            if (CoreExtraModule.PROYECTOS in extras && id != null) {
+                ProyectoDetalleScreen(
+                    proyectoId = id,
+                    onSalir = {
+                        nav.previousBackStackEntry?.savedStateHandle?.set(ConsoleRoutes.PROYECTOS_CHANGED_KEY, true)
+                        // En tableta la lista está al lado, en la navegación de afuera.
+                        navController.currentBackStackEntry?.savedStateHandle?.set(ConsoleRoutes.PROYECTOS_CHANGED_KEY, true)
+                        nav.popBackStack()
+                    },
+                    onOpenActivity = { id, tab -> nav.navigate(ConsoleRoutes.activity(id, tab)) { launchSingleTop = true } },
+                    onNuevaActividad = { navController.navigate(ConsoleRoutes.selfAssignEnProyecto(id)) { launchSingleTop = true } },
+                    onAbrirCotizacion = { cot -> nav.navigate(ConsoleRoutes.cotizacionDetalle(cot)) { launchSingleTop = true } },
+                    onOpenHistorial = { referencia ->
+                        nav.navigate(ConsoleRoutes.proyectoHistorial(id, referencia)) { launchSingleTop = true }
+                    },
+                )
+            }
+        }
+        nxComposable(ConsoleRoutes.ProyectoHistorial, style = NxNavAnimStyle.Push) { entry ->
+            val id = entry.arguments?.getString("id")?.toLongOrNull()
+            // Mismo módulo que el detalle del proyecto: sin «Proyectos» en el rol, ni se abre.
+            if (CoreExtraModule.PROYECTOS in extras && id != null) {
+                HistorialScreen(
+                    tipo = HISTORIAL_TIPO_PROYECTO,
+                    registroId = id,
+                    referencia = entry.arguments?.getString("ref")?.takeIf { it.isNotBlank() },
+                    sujeto = "este proyecto",
+                )
+            }
+        }
+        nxComposable(ConsoleRoutes.FacturaDetalle, style = NxNavAnimStyle.Push) { entry ->
+            val id = entry.arguments?.getString("id")?.toLongOrNull() ?: return@nxComposable
+            val recargar by entry.savedStateHandle.getStateFlow(ConsoleRoutes.FACTURAS_CHANGED_KEY, false).collectAsState()
+            if (CoreExtraModule.FACTURAS in extras) {
+                FacturaDetalleScreen(
+                    facturaId = id,
+                    onEditar = { navController.navigate(ConsoleRoutes.editarFactura(it)) { launchSingleTop = true } },
+                    onAbrirOtra = { nav.navigate(ConsoleRoutes.facturaDetalle(it)) },
+                    onCambio = facturasCambiaron,
+                    onEliminada = { nav.popBackStack() },
+                    recargar = recargar,
+                    onRecargaConsumida = { entry.savedStateHandle[ConsoleRoutes.FACTURAS_CHANGED_KEY] = false },
+                )
+            }
+        }
+        nxComposable(ConsoleRoutes.CotizacionDetalle, style = NxNavAnimStyle.Push) { entry ->
+            val id = entry.arguments?.getString("id")?.toLongOrNull() ?: return@nxComposable
+            val recargar by entry.savedStateHandle
+                .getStateFlow(ConsoleRoutes.COTIZACIONES_CHANGED_KEY, false)
+                .collectAsState()
+            if (CoreExtraModule.COTIZACIONES in extras) {
+                CotizacionDetalleScreen(
+                    cotizacionId = id,
+                    onEditar = { navController.navigate(ConsoleRoutes.editarCotizacion(it)) { launchSingleTop = true } },
+                    recargar = recargar,
+                    onRecargaConsumida = { entry.savedStateHandle[ConsoleRoutes.COTIZACIONES_CHANGED_KEY] = false },
+                    onAbrirProyecto = if (CoreExtraModule.PROYECTOS in extras) ({ pid -> nav.navigate(ConsoleRoutes.proyectoDetalle(pid)) { launchSingleTop = true } }) else null,
+                )
+            }
+        }
+        nxComposable(ConsoleRoutes.ViaticoDetalle, style = NxNavAnimStyle.Push) { entry ->
+            val id = entry.arguments?.getString("id")?.toLongOrNull() ?: return@nxComposable
+            val recargar by entry.savedStateHandle
+                .getStateFlow(ConsoleRoutes.VIATICOS_CHANGED_KEY, false)
+                .collectAsState()
+            ViaticoDetalleScreen(
+                viaticoId = id,
+                onRepartir = { viaticoId ->
+                    nav.navigate(ConsoleRoutes.repartoViatico(viaticoId)) {
+                        launchSingleTop = true
+                    }
+                },
+                onCambio = { marcarViaticosCambiaron(navController) },
+                recargar = recargar,
+                onRecargaConsumida = {
+                    entry.savedStateHandle[ConsoleRoutes.VIATICOS_CHANGED_KEY] = false
+                },
+                // Retiré mi solicitud: la lista ya se marcó como cambiada (`onCambio`) y este detalle ya no existe.
+                onCancelado = { nav.popBackStack() },
+            )
+        }
+        nxComposable(ConsoleRoutes.RepartoViatico, style = NxNavAnimStyle.Push) { entry ->
+            val id = entry.arguments?.getString("id")?.toLongOrNull() ?: return@nxComposable
+            RepartoViaticoScreen(
+                viaticoId = id,
+                onListo = {
+                    marcarViaticosCambiaron(navController)
+                    // El detalle que quedó debajo tiene el reparto viejo en
+                    // pantalla: se le avisa antes de volver a él.
+                    nav.previousBackStackEntry
+                        ?.savedStateHandle
+                        ?.set(ConsoleRoutes.VIATICOS_CHANGED_KEY, true)
+                    nav.popBackStack()
+                },
+            )
+        }
+        nxComposable(ConsoleRoutes.ActivityDetail, style = NxNavAnimStyle.Push) { entry ->
+            val id = entry.arguments?.getString("id")?.toLongOrNull() ?: return@nxComposable
+            val tab = entry.arguments?.getString("tab").orEmpty().ifBlank { null }
+            ConsoleActivityDetailByIdScreen(
+                activityId = id,
+                onBack = { nav.popBackStack() },
+                initialTabKey = tab,
+                onOpenHistorial = { referencia ->
+                    nav.navigate(ConsoleRoutes.activityHistorial(id, referencia)) { launchSingleTop = true }
+                },
+                onRegistrarRegreso = if (CoreExtraModule.VEHICULOS in extras) registrarRegreso else null,
+            )
+        }
+        nxComposable(ConsoleRoutes.ActivityHistorial, style = NxNavAnimStyle.Push) { entry ->
+            val id = entry.arguments?.getString("id")?.toLongOrNull() ?: return@nxComposable
+            HistorialScreen(
+                tipo = HISTORIAL_TIPO_ACTIVIDAD,
+                registroId = id,
+                referencia = entry.arguments?.getString("ref")?.takeIf { it.isNotBlank() },
+                sujeto = "esta actividad",
+            )
+        }
+        nxComposable(ConsoleRoutes.BoardPerson, style = NxNavAnimStyle.Push) { entry ->
+            val personId = entry.arguments?.getString("userId")?.toLongOrNull() ?: return@nxComposable
+            BoardPersonScreen(
+                userId = personId,
+                onOpenActivity = { id, tab -> nav.navigate(ConsoleRoutes.activity(id, tab)) { launchSingleTop = true } },
+                onAssign = {
+                    navController.navigate(ConsoleRoutes.assignTo(personId)) { launchSingleTop = true }
+                },
+            )
+        }
+    }
+    // Identidad del módulo (capataz 13-12): en la pantalla raíz de cada módulo, su ícono en su color.
+    val iconoDeModulo = when {
+        claveDeModulo == null -> null
+        claveDeModulo == ModulosRules.CLAVE_CLIENTES -> mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.Clientes
+        else -> CoreExtraModule.entries.firstOrNull { it.key == claveDeModulo }
+            ?.let { mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.de(it) }
+    }
+    val irA: (String) -> Unit = { ruta -> navController.navigate(ruta) { launchSingleTop = true } }
+    /** La barra del panel izquierdo: la misma del módulo, con su flecha, su dibujo y sus acciones. */
+    val barraDeLista: @Composable (NxCabeceraDestino) -> Unit = { destino ->
+        NxTopBar(
+            title = destino.titulo ?: currentTitle,
+            onBack = { if (!navController.popBackStack()) selectTab(ConsoleRoutes.Inicio) },
+            moduloIcono = iconoDeModulo,
+            moduloColor = if (iconoDeModulo != null) tintaDeModulo?.relleno else null,
+            moduloClave = dibujoDeModulo,
+            actions = { destino.contenido?.invoke(this) },
+        )
+    }
     val atras = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     CompositionLocalProvider(LocalNxCabeceraAcciones provides cabeceraDestino, LocalAbrirChat provides abrirChat) {
     mx.nexara.mobile.nativeapp.ui.enterprise.NxModuloProvider(tintaDeModulo, dibujo = dibujoDeModulo) {
@@ -985,13 +1142,6 @@ fun ConsoleNavHost(
                     chatSinLeer = chatUnread,
                 )
             }
-            // Identidad del módulo (capataz 13-12): en la pantalla raíz de cada módulo, su ícono en su color.
-            val iconoDeModulo = when {
-                claveDeModulo == null -> null
-                claveDeModulo == ModulosRules.CLAVE_CLIENTES -> mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.Clientes
-                else -> CoreExtraModule.entries.firstOrNull { it.key == claveDeModulo }
-                    ?.let { mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.de(it) }
-            }
             if (conCabeceraGrande) {
                 // Actividades, Chat y Asistencia (maqueta v4) llevan solo título y su acción: la campana y la foto viven en Inicio, igual que en iPhone.
                 val sinPerfil = enRaizDeModulo || currentRoute in listOf(ConsoleRoutes.Activities, ConsoleRoutes.Chat, ConsoleRoutes.Attendance)
@@ -1010,7 +1160,7 @@ fun ConsoleNavHost(
                     moduloColor = if (enRaizDeModulo) tintaDeModulo?.relleno else null,
                     moduloClave = dibujoDeModulo,
                 )
-            } else if (!enInicio && !(currentRoute == ConsoleRoutes.Chat && chatEnConversacion)) {
+            } else if (!enInicio && !enPaneles && !(currentRoute == ConsoleRoutes.Chat && chatEnConversacion)) {
                 NxTopBar(
                     title = currentTitle,
                     // En tableta y pantalla grande no hay pestañas abajo: toda pantalla fuera de Inicio regresa, como la web.
@@ -1070,7 +1220,7 @@ fun ConsoleNavHost(
             startDestination = startRoute,
             // Lo que ya rellenan las barras no se vuelve a sumar dentro (el dock
             // del detalle y la cabecera de Inicio piden sus propios márgenes). En pantalla ancha, centrado con tope.
-            modifier = Modifier.weight(1f).nxTopeLegible(),
+            modifier = Modifier.weight(1f).then(if (enPaneles || (enInicio && escritorio)) Modifier else Modifier.nxTopeLegible()),
         ) {
             nxComposable(ConsoleRoutes.Inicio) {
                 if (escritorio) {
@@ -1106,20 +1256,31 @@ fun ConsoleNavHost(
                 }
             }
             nxComposable(ConsoleRoutes.Resumen, style = NxNavAnimStyle.Push) { pantallaResumen() }
-            nxComposable(ConsoleRoutes.Activities) {
-                // Core (/erp/pizarra): CEO → pizarra; con equipo → pestañas; resto → lo suyo.
-                ActividadesScreen(
-                    initialVista = actividadesVista,
-                    onOpenActivity = openActivity,
-                    onOpenPerson = openPerson,
-                    onSelfAssign = openSelfAssign,
-                    onFormatos = { navController.navigate(ConsoleRoutes.Formatos) { launchSingleTop = true } },
-                    // «Asignar» de la cabecera también la arma con IA y por voz, solo si la API lo permite a esta cuenta.
-                    onAsignarConIa = if (asistenteDisponible) ({ asistenteAbierto = true }) else null,
-                    highlightActivityId = nuevaActividadId,
-                )
-                // El resaltado dura mientras sigues en la lista; al salir se olvida.
-                DisposableEffect(Unit) { onDispose { nuevaActividadId = null } }
+            nxComposable(ConsoleRoutes.Activities) { entry ->
+                NxListaConDetalle(
+                    entrada = entry,
+                    irA = irA,
+                    nada = NxTextoNada("Elige una actividad", "Aquí ves su detalle sin perder la lista."),
+                    dibujo = "tab-actividades",
+                    tituloDe = ::tituloDeRuta,
+                    barraDeLista = barraDeLista,
+                    rutas = rutasDeDetalle,
+                    idDe = { e -> e.arguments?.getString("id")?.toLongOrNull() ?: e.arguments?.getString("userId")?.toLongOrNull()?.let { -it } },
+                ) { abrir ->
+                    // Core (/erp/pizarra): CEO → pizarra; con equipo → pestañas; resto → lo suyo.
+                    ActividadesScreen(
+                        initialVista = actividadesVista,
+                        onOpenActivity = { id, tab -> abrir(ConsoleRoutes.activity(id, tab)) },
+                        onOpenPerson = { id -> abrir(ConsoleRoutes.boardPerson(id)) },
+                        onSelfAssign = openSelfAssign,
+                        onFormatos = { navController.navigate(ConsoleRoutes.Formatos) { launchSingleTop = true } },
+                        // «Asignar» de la cabecera también la arma con IA y por voz, solo si la API lo permite a esta cuenta.
+                        onAsignarConIa = if (asistenteDisponible) ({ asistenteAbierto = true }) else null,
+                        highlightActivityId = nuevaActividadId,
+                    )
+                    // El resaltado dura mientras sigues en la lista; al salir se olvida.
+                    DisposableEffect(Unit) { onDispose { nuevaActividadId = null } }
+                }
             }
             nxComposable(ConsoleRoutes.Formatos) {
                 FormatosScreen(
@@ -1175,63 +1336,59 @@ fun ConsoleNavHost(
                 LaunchedEffect(tab) { if (tab != null) attendanceTab = null }
             }
             nxComposable(ConsoleRoutes.Chat) {
-                ChatScreen(
-                    initialChannelId = chatChannelId,
-                    initialMessageId = chatMessageId,
-                    initialDmUserId = chatDmUserId,
-                    initialBorrador = chatBorrador,
-                    onDmAbierto = { chatDmUserId = null; chatBorrador = null },
-                    onConversacion = { chatEnConversacion = it },
-                    onCrearActividad = if (asistenteDisponible) ({ texto -> asistenteTexto = texto; asistenteAbierto = true }) else null,
-                    abrirAsistente = abrirAsistenteEnChat,
-                    onAsistenteAbierto = { abrirAsistenteEnChat = false },
-                )
+                // En tableta acostada, la misma pantalla dos veces con el mismo modelo: las conversaciones y la que está abierta.
+                val chat: @Composable (ChatPanel) -> Unit = { panel ->
+                    ChatScreen(
+                        initialChannelId = chatChannelId,
+                        initialMessageId = chatMessageId,
+                        initialDmUserId = chatDmUserId,
+                        initialBorrador = chatBorrador,
+                        onDmAbierto = { chatDmUserId = null; chatBorrador = null },
+                        onConversacion = { chatEnConversacion = it && panel == ChatPanel.TODO },
+                        onCrearActividad = if (asistenteDisponible) ({ texto -> asistenteTexto = texto; asistenteAbierto = true }) else null,
+                        abrirAsistente = abrirAsistenteEnChat,
+                        onAsistenteAbierto = { abrirAsistenteEnChat = false },
+                        panel = panel,
+                    )
+                }
+                if (enPaneles) {
+                    NxListaYPanel(
+                        barraDeLista = barraDeLista,
+                        lista = { chat(ChatPanel.LISTA) },
+                        detalle = { chat(ChatPanel.CONVERSACION) },
+                    )
+                } else {
+                    chat(ChatPanel.TODO)
+                }
             }
             // Clientes ya no es pestaña (v2): se abre desde «Más» o por enlace, con flecha de volver.
             nxComposable(ConsoleRoutes.Clients, style = NxNavAnimStyle.Push) { entry ->
                 val recargar by entry.savedStateHandle
                     .getStateFlow(ConsoleRoutes.CLIENTS_CHANGED_KEY, false)
                     .collectAsState()
-                ClientsListScreen(
-                    refreshRequested = recargar,
-                    onRefreshConsumed = { entry.savedStateHandle[ConsoleRoutes.CLIENTS_CHANGED_KEY] = false },
-                    onOpenClient = { clientId ->
-                        navController.navigate(ConsoleRoutes.clientDetail(clientId)) {
-                            launchSingleTop = true
-                        }
-                    },
-                    onNewClient = { sector ->
-                        navController.navigate(ConsoleRoutes.newClient(sector?.slug)) {
-                            launchSingleTop = true
-                        }
-                    },
-                )
-            }
-            nxComposable(ConsoleRoutes.ClientDetail, style = NxNavAnimStyle.Push) { entry ->
-                val clientId = entry.arguments?.getString("id")?.toLongOrNull() ?: return@nxComposable
-                // El padrón que quedó debajo se entera por su savedStateHandle y se recarga al volver.
-                val marcarPadron: () -> Unit = {
-                    runCatching { navController.getBackStackEntry(ConsoleRoutes.Clients) }
-                        .getOrNull()
-                        ?.savedStateHandle
-                        ?.set(ConsoleRoutes.CLIENTS_CHANGED_KEY, true)
-                }
-                ClientDetailScreen(
-                    clientId = clientId,
-                    onBack = { navController.popBackStack() },
-                    onChanged = marcarPadron,
-                    onDeleted = {
-                        marcarPadron()
-                        if (!navController.popBackStack(ConsoleRoutes.Clients, inclusive = false)) {
-                            // Llegó por un enlace, sin padrón debajo: se abre uno nuevo (ya viene fresco).
-                            navController.popBackStack()
-                            navController.navigate(ConsoleRoutes.Clients) {
-                                popUpTo(startRoute)
+                NxListaConDetalle(
+                    entrada = entry,
+                    irA = irA,
+                    nada = NxTextoNada("Elige un cliente", "Aquí ves su ficha sin perder la lista."),
+                    dibujo = dibujoDeModulo,
+                    tituloDe = ::tituloDeRuta,
+                    barraDeLista = barraDeLista,
+                    rutas = rutasDeDetalle,
+                    claveDeCambio = ConsoleRoutes.CLIENTS_CHANGED_KEY,
+                ) { abrir ->
+                    ClientsListScreen(
+                        refreshRequested = recargar,
+                        onRefreshConsumed = { entry.savedStateHandle[ConsoleRoutes.CLIENTS_CHANGED_KEY] = false },
+                        onOpenClient = { clientId ->
+                            abrir(ConsoleRoutes.clientDetail(clientId))
+                        },
+                        onNewClient = { sector ->
+                            navController.navigate(ConsoleRoutes.newClient(sector?.slug)) {
                                 launchSingleTop = true
                             }
-                        }
-                    },
-                )
+                        },
+                    )
+                }
             }
             nxComposable(ConsoleRoutes.NewClient, style = NxNavAnimStyle.Modal) { entry ->
                 val slug = entry.arguments?.getString("sector").orEmpty()
@@ -1332,16 +1489,27 @@ fun ConsoleNavHost(
                 val recargar by entry.savedStateHandle
                     .getStateFlow(ConsoleRoutes.PROYECTOS_CHANGED_KEY, false)
                     .collectAsState()
-                if (CoreExtraModule.PROYECTOS in extras) {
-                    ProyectosScreen(
-                        recargar = recargar,
-                        onRecargaConsumida = { entry.savedStateHandle[ConsoleRoutes.PROYECTOS_CHANGED_KEY] = false },
-                        resaltarId = proyectoResaltado,
-                        onOpenProyecto = { id ->
-                            navController.navigate("console/proyectos/$id") { launchSingleTop = true }
-                        },
-                        onArchivo = { navController.navigate(ConsoleRoutes.ArchivoProyectos) { launchSingleTop = true } },
-                    )
+                NxListaConDetalle(
+                    entrada = entry,
+                    irA = irA,
+                    nada = NxTextoNada("Elige un proyecto", "Aquí ves su ficha sin perder la lista."),
+                    dibujo = dibujoDeModulo,
+                    tituloDe = ::tituloDeRuta,
+                    barraDeLista = barraDeLista,
+                    rutas = rutasDeDetalle,
+                    claveDeCambio = ConsoleRoutes.PROYECTOS_CHANGED_KEY,
+                ) { abrir ->
+                    if (CoreExtraModule.PROYECTOS in extras) {
+                        ProyectosScreen(
+                            recargar = recargar,
+                            onRecargaConsumida = { entry.savedStateHandle[ConsoleRoutes.PROYECTOS_CHANGED_KEY] = false },
+                            resaltarId = proyectoResaltado,
+                            onOpenProyecto = { id ->
+                                abrir(ConsoleRoutes.proyectoDetalle(id))
+                            },
+                            onArchivo = { navController.navigate(ConsoleRoutes.ArchivoProyectos) { launchSingleTop = true } },
+                        )
+                    }
                 }
             }
             nxComposable(ConsoleRoutes.ArchivoProyectos, style = NxNavAnimStyle.Push) {
@@ -1356,19 +1524,30 @@ fun ConsoleNavHost(
                 val recargar by entry.savedStateHandle
                     .getStateFlow(ConsoleRoutes.REUNIONES_CHANGED_KEY, false)
                     .collectAsState()
-                if (CoreExtraModule.REUNIONES in extras) {
-                    ReunionesScreen(
-                        onOpenReunion = { id -> navController.navigate(ConsoleRoutes.reunionDetalle(id)) { launchSingleTop = true } },
-                        // «Nueva reunión» y «Grabar» solo salen a quien puede convocar.
-                        onNueva = { navController.navigate(ConsoleRoutes.NuevaReunion) { launchSingleTop = true } },
-                        onGrabar = { id ->
-                            entry.savedStateHandle[ConsoleRoutes.REUNIONES_CHANGED_KEY] = true
-                            navController.navigate(ConsoleRoutes.reunionDetalle(id, grabar = true)) { launchSingleTop = true }
-                        },
-                        onAbrirActividad = { actividad -> openActivity(actividad, null) },
-                        recargar = recargar,
-                        onRecargaConsumida = { entry.savedStateHandle[ConsoleRoutes.REUNIONES_CHANGED_KEY] = false },
-                    )
+                NxListaConDetalle(
+                    entrada = entry,
+                    irA = irA,
+                    nada = NxTextoNada("Elige una reunión", "Aquí ves sus acuerdos sin perder la lista."),
+                    dibujo = dibujoDeModulo,
+                    tituloDe = ::tituloDeRuta,
+                    barraDeLista = barraDeLista,
+                    rutas = rutasDeDetalle,
+                    claveDeCambio = ConsoleRoutes.REUNIONES_CHANGED_KEY,
+                ) { abrir ->
+                    if (CoreExtraModule.REUNIONES in extras) {
+                        ReunionesScreen(
+                            onOpenReunion = { id -> abrir(ConsoleRoutes.reunionDetalle(id)) },
+                            // «Nueva reunión» y «Grabar» solo salen a quien puede convocar.
+                            onNueva = { navController.navigate(ConsoleRoutes.NuevaReunion) { launchSingleTop = true } },
+                            onGrabar = { id ->
+                                entry.savedStateHandle[ConsoleRoutes.REUNIONES_CHANGED_KEY] = true
+                                abrir(ConsoleRoutes.reunionDetalle(id, grabar = true))
+                            },
+                            onAbrirActividad = { actividad -> abrir(ConsoleRoutes.activity(actividad)) },
+                            recargar = recargar,
+                            onRecargaConsumida = { entry.savedStateHandle[ConsoleRoutes.REUNIONES_CHANGED_KEY] = false },
+                        )
+                    }
                 }
             }
             nxComposable(ConsoleRoutes.NuevaReunion, style = NxNavAnimStyle.Modal) {
@@ -1442,55 +1621,6 @@ fun ConsoleNavHost(
                     mx.nexara.mobile.nativeapp.ui.console.supervision.SupervisionScreen(onAbrirActividad = { openActivity(it, null) })
                 }
             }
-            nxComposable(ConsoleRoutes.ReunionDetalle, style = NxNavAnimStyle.Push) { entry ->
-                val id = entry.arguments?.getString("id")?.toLongOrNull()
-                val recargar by entry.savedStateHandle.getStateFlow(ConsoleRoutes.REUNIONES_CHANGED_KEY, false).collectAsState()
-                if (CoreExtraModule.REUNIONES in extras && id != null) {
-                    ReunionDetalleScreen(
-                        reunionId = id,
-                        grabarAlAbrir = entry.arguments?.getString("grabar") == "true",
-                        onEditar = { navController.navigate(ConsoleRoutes.editarReunion(id)) { launchSingleTop = true } },
-                        onAbrirActividad = { actividad -> openActivity(actividad, null) },
-                        recargar = recargar,
-                        onRecargaConsumida = { entry.savedStateHandle[ConsoleRoutes.REUNIONES_CHANGED_KEY] = false },
-                        // Cerrar, cancelar, convocar gente o terminar una grabación cambian la lista: se vuelve a leer al regresar.
-                        onCambio = {
-                            runCatching { navController.getBackStackEntry(ConsoleRoutes.Reuniones) }
-                                .getOrNull()?.savedStateHandle?.set(ConsoleRoutes.REUNIONES_CHANGED_KEY, true)
-                        },
-                    )
-                }
-            }
-            nxComposable(ConsoleRoutes.ProyectoDetalle, style = NxNavAnimStyle.Push) { entry ->
-                val id = entry.arguments?.getString("id")?.toLongOrNull()
-                if (CoreExtraModule.PROYECTOS in extras && id != null) {
-                    ProyectoDetalleScreen(
-                        proyectoId = id,
-                        onSalir = {
-                            navController.previousBackStackEntry?.savedStateHandle?.set(ConsoleRoutes.PROYECTOS_CHANGED_KEY, true)
-                            navController.popBackStack()
-                        },
-                        onOpenActivity = openActivity,
-                        onNuevaActividad = { navController.navigate(ConsoleRoutes.selfAssignEnProyecto(id)) { launchSingleTop = true } },
-                        onAbrirCotizacion = { cot -> navController.navigate(ConsoleRoutes.cotizacionDetalle(cot)) { launchSingleTop = true } },
-                        onOpenHistorial = { referencia ->
-                            navController.navigate(ConsoleRoutes.proyectoHistorial(id, referencia)) { launchSingleTop = true }
-                        },
-                    )
-                }
-            }
-            nxComposable(ConsoleRoutes.ProyectoHistorial, style = NxNavAnimStyle.Push) { entry ->
-                val id = entry.arguments?.getString("id")?.toLongOrNull()
-                // Mismo módulo que el detalle del proyecto: sin «Proyectos» en el rol, ni se abre.
-                if (CoreExtraModule.PROYECTOS in extras && id != null) {
-                    HistorialScreen(
-                        tipo = HISTORIAL_TIPO_PROYECTO,
-                        registroId = id,
-                        referencia = entry.arguments?.getString("ref")?.takeIf { it.isNotBlank() },
-                        sujeto = "este proyecto",
-                    )
-                }
-            }
             nxComposable(ConsoleRoutes.Almacen, style = NxNavAnimStyle.Push) {
                 if (CoreExtraModule.ALMACEN in extras) AlmacenScreen()
             }
@@ -1510,13 +1640,24 @@ fun ConsoleNavHost(
             }
             nxComposable(ConsoleRoutes.Facturas, style = NxNavAnimStyle.Push) { entry ->
                 val recargar by entry.savedStateHandle.getStateFlow(ConsoleRoutes.FACTURAS_CHANGED_KEY, false).collectAsState()
-                if (CoreExtraModule.FACTURAS in extras) {
-                    FacturasScreen(
-                        onAbrir = { id -> navController.navigate(ConsoleRoutes.facturaDetalle(id)) { launchSingleTop = true } },
-                        onNueva = { navController.navigate(ConsoleRoutes.NuevaFactura) { launchSingleTop = true } },
-                        recargar = recargar,
-                        onRecargaConsumida = { entry.savedStateHandle[ConsoleRoutes.FACTURAS_CHANGED_KEY] = false },
-                    )
+                NxListaConDetalle(
+                    entrada = entry,
+                    irA = irA,
+                    nada = NxTextoNada("Elige una factura", "Aquí ves su detalle sin perder la lista."),
+                    dibujo = dibujoDeModulo,
+                    tituloDe = ::tituloDeRuta,
+                    barraDeLista = barraDeLista,
+                    rutas = rutasDeDetalle,
+                    claveDeCambio = ConsoleRoutes.FACTURAS_CHANGED_KEY,
+                ) { abrir ->
+                    if (CoreExtraModule.FACTURAS in extras) {
+                        FacturasScreen(
+                            onAbrir = { id -> abrir(ConsoleRoutes.facturaDetalle(id)) },
+                            onNueva = { navController.navigate(ConsoleRoutes.NuevaFactura) { launchSingleTop = true } },
+                            recargar = recargar,
+                            onRecargaConsumida = { entry.savedStateHandle[ConsoleRoutes.FACTURAS_CHANGED_KEY] = false },
+                        )
+                    }
                 }
             }
             nxHoja(ConsoleRoutes.NuevaFactura) {
@@ -1548,21 +1689,6 @@ fun ConsoleNavHost(
                     )
                 }
             }
-            nxComposable(ConsoleRoutes.FacturaDetalle, style = NxNavAnimStyle.Push) { entry ->
-                val id = entry.arguments?.getString("id")?.toLongOrNull() ?: return@nxComposable
-                val recargar by entry.savedStateHandle.getStateFlow(ConsoleRoutes.FACTURAS_CHANGED_KEY, false).collectAsState()
-                if (CoreExtraModule.FACTURAS in extras) {
-                    FacturaDetalleScreen(
-                        facturaId = id,
-                        onEditar = { navController.navigate(ConsoleRoutes.editarFactura(it)) { launchSingleTop = true } },
-                        onAbrirOtra = { navController.navigate(ConsoleRoutes.facturaDetalle(it)) },
-                        onCambio = facturasCambiaron,
-                        onEliminada = { navController.popBackStack() },
-                        recargar = recargar,
-                        onRecargaConsumida = { entry.savedStateHandle[ConsoleRoutes.FACTURAS_CHANGED_KEY] = false },
-                    )
-                }
-            }
             // Cotizaciones: la lista y el detalle comprueban el
             // módulo igual que el resto de «Más»; el permiso de verdad
             // (`cotizaciones.access`) lo decide el API, y su 403 se enseña tal
@@ -1571,19 +1697,28 @@ fun ConsoleNavHost(
                 val recargar by entry.savedStateHandle
                     .getStateFlow(ConsoleRoutes.COTIZACIONES_CHANGED_KEY, false)
                     .collectAsState()
-                if (CoreExtraModule.COTIZACIONES in extras) {
-                    CotizacionesScreen(
-                        onAbrirCotizacion = { id ->
-                            navController.navigate(ConsoleRoutes.cotizacionDetalle(id)) {
-                                launchSingleTop = true
-                            }
-                        },
-                        // «Nueva» en la barra: un flujo corto (cliente, partidas, guardar) que deja un borrador con folio.
-                        onNueva = { navController.navigate(ConsoleRoutes.NuevaCotizacion) { launchSingleTop = true } },
-                        onArchivo = { navController.navigate(ConsoleRoutes.ArchivoCotizaciones) { launchSingleTop = true } },
-                        recargar = recargar,
-                        onRecargaConsumida = { entry.savedStateHandle[ConsoleRoutes.COTIZACIONES_CHANGED_KEY] = false },
-                    )
+                NxListaConDetalle(
+                    entrada = entry,
+                    irA = irA,
+                    nada = NxTextoNada("Elige una cotización", "Aquí ves sus partidas sin perder la lista."),
+                    dibujo = dibujoDeModulo,
+                    tituloDe = ::tituloDeRuta,
+                    barraDeLista = barraDeLista,
+                    rutas = rutasDeDetalle,
+                    claveDeCambio = ConsoleRoutes.COTIZACIONES_CHANGED_KEY,
+                ) { abrir ->
+                    if (CoreExtraModule.COTIZACIONES in extras) {
+                        CotizacionesScreen(
+                            onAbrirCotizacion = { id ->
+                                abrir(ConsoleRoutes.cotizacionDetalle(id))
+                            },
+                            // «Nueva» en la barra: un flujo corto (cliente, partidas, guardar) que deja un borrador con folio.
+                            onNueva = { navController.navigate(ConsoleRoutes.NuevaCotizacion) { launchSingleTop = true } },
+                            onArchivo = { navController.navigate(ConsoleRoutes.ArchivoCotizaciones) { launchSingleTop = true } },
+                            recargar = recargar,
+                            onRecargaConsumida = { entry.savedStateHandle[ConsoleRoutes.COTIZACIONES_CHANGED_KEY] = false },
+                        )
+                    }
                 }
             }
             nxComposable(ConsoleRoutes.ArchivoCotizaciones, style = NxNavAnimStyle.Push) {
@@ -1623,21 +1758,6 @@ fun ConsoleNavHost(
                             navController.popBackStack()
                         },
                         onSalir = { navController.popBackStack() },
-                    )
-                }
-            }
-            nxComposable(ConsoleRoutes.CotizacionDetalle, style = NxNavAnimStyle.Push) { entry ->
-                val id = entry.arguments?.getString("id")?.toLongOrNull() ?: return@nxComposable
-                val recargar by entry.savedStateHandle
-                    .getStateFlow(ConsoleRoutes.COTIZACIONES_CHANGED_KEY, false)
-                    .collectAsState()
-                if (CoreExtraModule.COTIZACIONES in extras) {
-                    CotizacionDetalleScreen(
-                        cotizacionId = id,
-                        onEditar = { navController.navigate(ConsoleRoutes.editarCotizacion(it)) { launchSingleTop = true } },
-                        recargar = recargar,
-                        onRecargaConsumida = { entry.savedStateHandle[ConsoleRoutes.COTIZACIONES_CHANGED_KEY] = false },
-                        onAbrirProyecto = if (CoreExtraModule.PROYECTOS in extras) ({ pid -> navController.navigate(ConsoleRoutes.proyectoDetalle(pid)) { launchSingleTop = true } }) else null,
                     )
                 }
             }
@@ -1710,23 +1830,34 @@ fun ConsoleNavHost(
                 val recargar by entry.savedStateHandle
                     .getStateFlow(ConsoleRoutes.VIATICOS_CHANGED_KEY, false)
                     .collectAsState()
-                ViaticosScreen(
-                    onAbrirViatico = { id ->
-                        navController.navigate(ConsoleRoutes.viaticoDetalle(id)) { launchSingleTop = true }
-                    },
-                    onNuevoViatico = {
-                        navController.navigate(ConsoleRoutes.NuevoViatico) { launchSingleTop = true }
-                    },
-                    onAsignarViatico = {
-                        navController.navigate(ConsoleRoutes.AsignarViatico) { launchSingleTop = true }
-                    },
-                    recargar = recargar,
-                    recienPedido = entry.savedStateHandle.get<Boolean>(ConsoleRoutes.VIATICO_PEDIDO_KEY) == true,
-                    onRecargaConsumida = {
-                        entry.savedStateHandle[ConsoleRoutes.VIATICO_PEDIDO_KEY] = false
-                        entry.savedStateHandle[ConsoleRoutes.VIATICOS_CHANGED_KEY] = false
-                    },
-                )
+                NxListaConDetalle(
+                    entrada = entry,
+                    irA = irA,
+                    nada = NxTextoNada("Elige un viático", "Aquí ves sus tickets sin perder la lista."),
+                    dibujo = dibujoDeModulo,
+                    tituloDe = ::tituloDeRuta,
+                    barraDeLista = barraDeLista,
+                    rutas = rutasDeDetalle,
+                    claveDeCambio = ConsoleRoutes.VIATICOS_CHANGED_KEY,
+                ) { abrir ->
+                    ViaticosScreen(
+                        onAbrirViatico = { id ->
+                            abrir(ConsoleRoutes.viaticoDetalle(id))
+                        },
+                        onNuevoViatico = {
+                            navController.navigate(ConsoleRoutes.NuevoViatico) { launchSingleTop = true }
+                        },
+                        onAsignarViatico = {
+                            navController.navigate(ConsoleRoutes.AsignarViatico) { launchSingleTop = true }
+                        },
+                        recargar = recargar,
+                        recienPedido = entry.savedStateHandle.get<Boolean>(ConsoleRoutes.VIATICO_PEDIDO_KEY) == true,
+                        onRecargaConsumida = {
+                            entry.savedStateHandle[ConsoleRoutes.VIATICO_PEDIDO_KEY] = false
+                            entry.savedStateHandle[ConsoleRoutes.VIATICOS_CHANGED_KEY] = false
+                        },
+                    )
+                }
             }
             nxHoja(ConsoleRoutes.AsignarViatico) {
                 AsignarViaticoScreen(
@@ -1746,42 +1877,7 @@ fun ConsoleNavHost(
                     },
                 )
             }
-            nxComposable(ConsoleRoutes.ViaticoDetalle, style = NxNavAnimStyle.Push) { entry ->
-                val id = entry.arguments?.getString("id")?.toLongOrNull() ?: return@nxComposable
-                val recargar by entry.savedStateHandle
-                    .getStateFlow(ConsoleRoutes.VIATICOS_CHANGED_KEY, false)
-                    .collectAsState()
-                ViaticoDetalleScreen(
-                    viaticoId = id,
-                    onRepartir = { viaticoId ->
-                        navController.navigate(ConsoleRoutes.repartoViatico(viaticoId)) {
-                            launchSingleTop = true
-                        }
-                    },
-                    onCambio = { marcarViaticosCambiaron(navController) },
-                    recargar = recargar,
-                    onRecargaConsumida = {
-                        entry.savedStateHandle[ConsoleRoutes.VIATICOS_CHANGED_KEY] = false
-                    },
-                    // Retiré mi solicitud: la lista ya se marcó como cambiada (`onCambio`) y este detalle ya no existe.
-                    onCancelado = { navController.popBackStack() },
-                )
-            }
-            nxComposable(ConsoleRoutes.RepartoViatico, style = NxNavAnimStyle.Push) { entry ->
-                val id = entry.arguments?.getString("id")?.toLongOrNull() ?: return@nxComposable
-                RepartoViaticoScreen(
-                    viaticoId = id,
-                    onListo = {
-                        marcarViaticosCambiaron(navController)
-                        // El detalle que quedó debajo tiene el reparto viejo en
-                        // pantalla: se le avisa antes de volver a él.
-                        navController.previousBackStackEntry
-                            ?.savedStateHandle
-                            ?.set(ConsoleRoutes.VIATICOS_CHANGED_KEY, true)
-                        navController.popBackStack()
-                    },
-                )
-            }
+            rutasDeDetalle(navController)
             nxComposable(ConsoleRoutes.Notifications, style = NxNavAnimStyle.Push) {
                 NotificationsScreen(
                     // El destino pasa por el mismo camino que un push: abre detalle y pestaña.
@@ -1790,38 +1886,6 @@ fun ConsoleNavHost(
             }
             nxComposable(ConsoleRoutes.OfflineQueue, style = NxNavAnimStyle.Push) {
                 OfflineQueueScreen()
-            }
-            nxComposable(ConsoleRoutes.ActivityDetail, style = NxNavAnimStyle.Push) { entry ->
-                val id = entry.arguments?.getString("id")?.toLongOrNull() ?: return@nxComposable
-                val tab = entry.arguments?.getString("tab").orEmpty().ifBlank { null }
-                ConsoleActivityDetailByIdScreen(
-                    activityId = id,
-                    onBack = { navController.popBackStack() },
-                    initialTabKey = tab,
-                    onOpenHistorial = { referencia ->
-                        navController.navigate(ConsoleRoutes.activityHistorial(id, referencia)) { launchSingleTop = true }
-                    },
-                    onRegistrarRegreso = if (CoreExtraModule.VEHICULOS in extras) registrarRegreso else null,
-                )
-            }
-            nxComposable(ConsoleRoutes.ActivityHistorial, style = NxNavAnimStyle.Push) { entry ->
-                val id = entry.arguments?.getString("id")?.toLongOrNull() ?: return@nxComposable
-                HistorialScreen(
-                    tipo = HISTORIAL_TIPO_ACTIVIDAD,
-                    registroId = id,
-                    referencia = entry.arguments?.getString("ref")?.takeIf { it.isNotBlank() },
-                    sujeto = "esta actividad",
-                )
-            }
-            nxComposable(ConsoleRoutes.BoardPerson, style = NxNavAnimStyle.Push) { entry ->
-                val personId = entry.arguments?.getString("userId")?.toLongOrNull() ?: return@nxComposable
-                BoardPersonScreen(
-                    userId = personId,
-                    onOpenActivity = openActivity,
-                    onAssign = {
-                        navController.navigate(ConsoleRoutes.assignTo(personId)) { launchSingleTop = true }
-                    },
-                )
             }
         }
         }
@@ -1868,6 +1932,70 @@ fun ConsoleNavHost(
             },
         )
     }
+}
+
+/** El título de cada pantalla en su barra. */
+private fun tituloDeRuta(ruta: String?): String = when (ruta) {
+    ConsoleRoutes.Inicio -> "Inicio"
+    ConsoleRoutes.Resumen -> "Resumen"
+    ConsoleRoutes.Activities -> "Actividades"
+    ConsoleRoutes.Attendance -> "Asistencia"
+    ConsoleRoutes.Chat -> "Chat"
+    ConsoleRoutes.Clients -> "Clientes"
+    ConsoleRoutes.ClientDetail -> "Cliente"
+    ConsoleRoutes.NewClient -> "Nuevo cliente"
+    ConsoleRoutes.MyProfile -> "Mi perfil"
+    ConsoleRoutes.More -> "Módulos"
+    ConsoleRoutes.Vehiculos -> "Vehículos"
+    ConsoleRoutes.VehiculosRevision -> "Revisión de vehículos"
+    ConsoleRoutes.KpisEquipo -> "Desempeño"
+    ConsoleRoutes.Proyectos -> "Proyectos"
+    ConsoleRoutes.ProyectoDetalle -> "Proyecto"
+    ConsoleRoutes.Reuniones -> "Reuniones"
+    ConsoleRoutes.Usuarios -> "Usuarios"
+    ConsoleRoutes.Servicios -> "Servicios"
+    ConsoleRoutes.Operativo -> OperativoRules.areaVisible.value.etiqueta
+    ConsoleRoutes.Ventas -> "Ventas"
+    ConsoleRoutes.Documentos -> "Documentos"
+    ConsoleRoutes.Supervision -> "Supervisión"
+    ConsoleRoutes.Facturas -> "Facturación"
+    ConsoleRoutes.FacturaDetalle -> "Factura"
+    ConsoleRoutes.NuevaFactura -> "Nueva factura"
+    ConsoleRoutes.EditarFactura -> "Editar borrador"
+    ConsoleRoutes.ReunionDetalle -> "Reunión"
+    ConsoleRoutes.NuevaReunion -> "Nueva reunión"
+    ConsoleRoutes.EditarReunion -> "Editar la reunión"
+    ConsoleRoutes.Almacen -> "Almacén"
+    ConsoleRoutes.Herramientas -> "Herramientas"
+    ConsoleRoutes.Cotizaciones -> "Cotizaciones"
+    ConsoleRoutes.CotizacionDetalle -> "Cotización"
+    ConsoleRoutes.NuevaCotizacion -> "Nueva cotización"
+    ConsoleRoutes.EditarCotizacion -> "Editar cotización"
+    ConsoleRoutes.ArchivoCotizaciones -> "Archivo de cotizaciones"
+    ConsoleRoutes.ArchivoProyectos -> "Archivo de proyectos"
+    ConsoleRoutes.PagosEmpleados -> "Nómina"
+    ConsoleRoutes.Ausencias -> "Vacaciones y permisos"
+    ConsoleRoutes.Incidencias -> "Incidencias"
+    ConsoleRoutes.MiGente -> "Mi gente"
+    ConsoleRoutes.Organigrama -> "Organigrama"
+    ConsoleRoutes.Recibos -> "Mis recibos de nómina"
+    ConsoleRoutes.ReciboDetalle -> "Recibo de nómina"
+    ConsoleRoutes.Gastos -> "Gastos"
+    ConsoleRoutes.Aprobaciones -> "Aprobaciones"
+    ConsoleRoutes.Control -> "Centro de control"
+    ConsoleRoutes.Viaticos -> "Viáticos"
+    ConsoleRoutes.NuevoViatico -> "Pedir viático"
+    ConsoleRoutes.AsignarViatico -> "Asignar viático"
+    ConsoleRoutes.ViaticoDetalle -> "Viático"
+    ConsoleRoutes.RepartoViatico -> "Repartir viático"
+    ConsoleRoutes.Notifications -> "Notificaciones"
+    ConsoleRoutes.OfflineQueue -> "Cambios pendientes"
+    ConsoleRoutes.ActivityDetail -> "Detalle de actividad"
+    ConsoleRoutes.ActivityHistorial, ConsoleRoutes.ProyectoHistorial, ConsoleRoutes.VehiculoHistorial -> "Historial"
+    ConsoleRoutes.BoardPerson -> "Equipo"
+    ConsoleRoutes.NewActivity -> "Nueva actividad"
+    ConsoleRoutes.Formatos -> "Asignar actividad"
+    else -> "NEXARA"
 }
 
 /**

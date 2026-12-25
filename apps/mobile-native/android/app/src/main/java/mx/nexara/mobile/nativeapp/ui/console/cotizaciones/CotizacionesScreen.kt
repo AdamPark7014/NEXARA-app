@@ -59,6 +59,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.fg
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxRenglonAbierto
 
 /** El estado de la cotización con el tono del design system. */
 internal fun CotizacionesRules.Estado.tono(): NxTone = when (this) {
@@ -290,7 +291,7 @@ internal fun FilaDeCotizacion(
     NxFila(
         principal = cliente,
         secundario = CotizacionesRules.conceptoTexto(cotizacion),
-        modifier = Modifier.semantics { contentDescription = descripcion },
+        modifier = Modifier.nxRenglonAbierto(cotizacion.id).semantics { contentDescription = descripcion },
         fin = {
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 NxDineroText(monto, style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp), color = NxColors.Slate, fontWeight = FontWeight.Bold)

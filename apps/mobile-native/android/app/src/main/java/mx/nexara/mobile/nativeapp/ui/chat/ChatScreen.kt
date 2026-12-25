@@ -18,6 +18,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraAcciones
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxDeslizable
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxNadaAbierto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxFondoProfundo
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxVidrio
@@ -126,6 +127,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -249,6 +251,9 @@ private const val LIGAS_REINTENTO_MS = 30_000L
 private const val ASISTENTE_ESPERA_MS = 25_000L
 
 private enum class EntityMentionTarget { Main, Thread }
+
+/** Qué parte del Chat pinta [ChatScreen]: todo en el teléfono; en tableta acostada, un panel cada vez. */
+enum class ChatPanel { TODO, LISTA, CONVERSACION }
 
 
 /**
@@ -2094,6 +2099,8 @@ fun ChatScreen(
     initialDmUserId: Long? = null,
     initialBorrador: String? = null,
     onDmAbierto: () -> Unit = {},
+    /** Tableta acostada: la lista y la conversación van en dos paneles con el mismo modelo (`ConsoleNavHost`). */
+    panel: ChatPanel = ChatPanel.TODO,
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -2103,7 +2110,12 @@ fun ChatScreen(
             return ChatViewModel(ctx.applicationContext as Application) as T
         }
     })
-    val state by vm.state.collectAsState()
+    val completo = vm.state.collectAsState()
+    // El panel de la lista no sabe qué está abierto (de eso se encarga el otro): se queda siempre en la lista.
+    val enLista = panel == ChatPanel.LISTA
+    val state by remember(completo, enLista) {
+        derivedStateOf { if (enLista) completo.value.copy(selectedChannel = null, asistenteAbierto = false) else completo.value }
+    }
     var draft by remember { mutableStateOf("") }
     // Menciones del borrador: se ven como «@Nombre» y su código va aparte hasta enviar (Adam, 12-12-2026).
     val draftMenciones = remember { mutableStateListOf<ChatMencionesBorrador.Mencion>() }
@@ -2121,20 +2133,20 @@ fun ChatScreen(
     DisposableEffect(Unit) { onDispose { onConversacion(false) } }
 
     LaunchedEffect(abrirAsistente, state.asistenteEstado?.privado) {
-        if (!abrirAsistente || state.asistenteEstado?.privado != true) return@LaunchedEffect
+        if (enLista || !abrirAsistente || state.asistenteEstado?.privado != true) return@LaunchedEffect
         vm.abrirAsistente()
         onAsistenteAbierto()
     }
 
     LaunchedEffect(initialDmUserId) {
-        val userId = initialDmUserId ?: return@LaunchedEffect
+        val userId = initialDmUserId?.takeUnless { enLista } ?: return@LaunchedEffect
         vm.openDm(userId)
         if (!initialBorrador.isNullOrBlank() && draft.isBlank()) draft = initialBorrador
         onDmAbierto()
     }
 
     LaunchedEffect(initialChannelId, state.channels) {
-        val channelId = initialChannelId ?: return@LaunchedEffect
+        val channelId = initialChannelId?.takeUnless { enLista } ?: return@LaunchedEffect
         if (state.selectedChannel?.id == channelId) return@LaunchedEffect
         state.channels.firstOrNull { it.id == channelId }?.let { vm.selectChannel(it) }
     }
@@ -2207,7 +2219,7 @@ fun ChatScreen(
 
     // El asistente no pudo contestar: la pregunta vuelve al redactor (si no se escribió otra cosa).
     LaunchedEffect(state.draftRestore) {
-        val texto = state.draftRestore ?: return@LaunchedEffect
+        val texto = state.draftRestore?.takeUnless { enLista } ?: return@LaunchedEffect
         if (draft.isBlank()) draft = texto
         vm.consumeDraftRestore()
     }
@@ -2231,6 +2243,8 @@ fun ChatScreen(
                 Lifecycle.Event.ON_PAUSE -> false
                 else -> isScreenActive
             }
+            // Con dos paneles, la presencia la avisa uno solo.
+            if (enLista) return@LifecycleEventObserver
             if (event == Lifecycle.Event.ON_RESUME) {
                 RealtimeBus.setPresenceOnline()
                 vm.onAppResume()
@@ -2260,7 +2274,7 @@ fun ChatScreen(
     }
 
     LaunchedEffect(state.selectedChannel, isScreenActive) {
-        if (state.selectedChannel == null && !state.loading && isScreenActive) {
+        if (panel != ChatPanel.CONVERSACION && state.selectedChannel == null && !state.loading && isScreenActive) {
             while (isScreenActive) {
                 delay(15_000)
                 if (!isScreenActive) break
@@ -2944,6 +2958,11 @@ fun ChatScreen(
         return
     }
 
+    if (panel == ChatPanel.CONVERSACION) {
+        NxNadaAbierto("Elige una conversación", "Aquí lees y contestas sin perder la lista.", "tab-chat")
+        return
+    }
+
     val canalesVisibles = ChatListFiltering.apply(state.channels, listQuery, listFilter, state.favoriteChannelIds)
     val lanzarBusquedaEnMensajes: () -> Unit = {
         if (listQuery.trim().length >= 2) {
@@ -3060,7 +3079,7 @@ fun ChatScreen(
                     val filaAsistente = ChatAsistente.filaFijada(state.asistenteEstado, listQuery, listFilter == ChatListFilter.TODOS)
                     if (filaAsistente) {
                         item(key = "asistente") {
-                            NxGrupo(vidrio = true) { FilaAsistente(onClick = { vm.abrirAsistente() }) }
+                            NxGrupo(vidrio = true) { FilaAsistente(onClick = { vm.abrirAsistente() }, abierto = enLista && completo.value.asistenteAbierto) }
                         }
                     }
                     when {
@@ -3102,6 +3121,7 @@ fun ChatScreen(
                                             ch = ch,
                                             esFavorito = ch.id in state.favoriteChannelIds,
                                             separador = i < lista.lastIndex,
+                                            abierto = enLista && !completo.value.asistenteAbierto && completo.value.selectedChannel?.id == ch.id,
                                             onToggleFavorite = { vm.toggleFavorite(ch.id) },
                                             onMarcarLeido = { vm.marcarLeido(ch.id) },
                                             onSilenciar = {
@@ -3508,6 +3528,8 @@ internal fun FilaCanal(
     onMarcarLeido: () -> Unit,
     onSilenciar: () -> Unit,
     onClick: () -> Unit,
+    /** Es la que está abierta en el panel de al lado (tableta). */
+    abierto: Boolean = false,
 ) {
     val c = NxTheme.colors
     val hasUnread = ch.unreadCount > 0
@@ -3534,6 +3556,7 @@ internal fun FilaCanal(
             Row(
                 Modifier
                     .fillMaxWidth()
+                    .then(if (abierto) Modifier.background(c.brandSoft) else Modifier)
                     .combinedClickable(onClick = onClick, onLongClick = onToggleFavorite)
                     .heightIn(min = 72.dp)
                     .padding(horizontal = NxMedidas.MargenLateral, vertical = 10.dp)

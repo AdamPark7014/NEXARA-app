@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.sp
 import mx.nexara.mobile.nativeapp.data.api.ChatChannelDto
 import mx.nexara.mobile.nativeapp.data.api.ChatMessageDto
 import mx.nexara.mobile.nativeapp.ui.common.AvatarFoto
+import mx.nexara.mobile.nativeapp.ui.enterprise.LocalNxEnPanelDerecho
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColorDibujo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxProfundidad
@@ -294,7 +295,7 @@ internal fun ChatCabeceraConversacion(
             .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ChatBotonCircular(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, "Volver a las conversaciones", onVolver, tinte = NxTheme.colors.brandText)
+        if (!LocalNxEnPanelDerecho.current) ChatBotonCircular(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, "Volver a las conversaciones", onVolver, tinte = NxTheme.colors.brandText)
         Spacer(Modifier.width(4.dp))
         Row(
             Modifier.weight(1f).padding(end = 4.dp),

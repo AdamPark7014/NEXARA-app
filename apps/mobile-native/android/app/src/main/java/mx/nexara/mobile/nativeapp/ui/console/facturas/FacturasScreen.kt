@@ -48,6 +48,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxRenglonAbierto
 
 /**
  * Facturación (`/erp/invoicing`) en el teléfono: cuánto falta por cobrar, qué falta por timbrar y cada factura a un toque.
@@ -208,7 +209,7 @@ internal fun FilaDeFactura(f: FacturaDto, separador: Boolean, onAbrir: () -> Uni
     NxFila(
         principal = FacturasRules.quien(f),
         secundario = detalle,
-        modifier = Modifier.semantics { contentDescription = "${FacturasRules.quien(f)}, $detalle, $monto, $texto" },
+        modifier = Modifier.nxRenglonAbierto(f.id).semantics { contentDescription = "${FacturasRules.quien(f)}, $detalle, $monto, $texto" },
         fin = {
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 NxDineroText(monto, style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)

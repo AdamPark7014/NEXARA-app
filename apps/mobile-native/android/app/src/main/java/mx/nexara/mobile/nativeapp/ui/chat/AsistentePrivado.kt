@@ -45,6 +45,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import mx.nexara.mobile.nativeapp.ui.enterprise.LocalNxEnPanelDerecho
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -392,7 +393,7 @@ internal fun AsistentePrivadoScreen(
                         }
                     },
                     navigationIcon = {
-                        IconButton(onClick = onVolver) {
+                        if (!LocalNxEnPanelDerecho.current) IconButton(onClick = onVolver) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver a la lista de conversaciones")
                         }
                     },
@@ -551,11 +552,12 @@ internal fun AsistentePrivadoScreen(
  * [FilaCanal], con su presencia en el lugar de la foto. No se desliza: no se silencia, no se desfija y no trae sin leer.
  */
 @Composable
-internal fun FilaAsistente(onClick: () -> Unit) {
+internal fun FilaAsistente(onClick: () -> Unit, abierto: Boolean = false) {
     val c = NxTheme.colors
     Row(
         Modifier
             .fillMaxWidth()
+            .then(if (abierto) Modifier.background(c.brandSoft) else Modifier)
             .clickable(onClickLabel = "Abrir el chat con el asistente", onClick = onClick)
             .heightIn(min = 72.dp)
             .padding(horizontal = NxMedidas.MargenLateral, vertical = 10.dp)

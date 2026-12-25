@@ -91,6 +91,7 @@ import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioRules
 import mx.nexara.mobile.nativeapp.ui.console.util.BuscarRules
 import mx.nexara.mobile.nativeapp.ui.console.util.ContactoRules
 import mx.nexara.mobile.nativeapp.ui.console.util.abrirContacto
+import mx.nexara.mobile.nativeapp.ui.enterprise.LocalNxRelectura
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonDeFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraAcciones
@@ -121,6 +122,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.icon
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxEstadoPantalla
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxFondoDePantalla
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxRenglonAbierto
 import mx.nexara.mobile.nativeapp.ui.enterprise.punto
 import mx.nexara.mobile.nativeapp.ui.enterprise.texto
 import mx.nexara.mobile.nativeapp.util.DeviceLocation
@@ -194,7 +196,8 @@ fun ActividadesScreen(
         Deshacer.deshechos.collect { if (it.tipo == Deshacer.TIPO_ACTIVIDAD) boardReload++ }
     }
 
-    LaunchedEffect(boardReload, rango) {
+    val relectura = LocalNxRelectura.current
+    LaunchedEffect(boardReload, rango, relectura) {
         boardLoading = true
         val (desde, hasta) = BoardRange.fechas(rango)
         try {
@@ -545,7 +548,7 @@ private fun PorRevisarRow(r: RevisionPendienteDto, ahora: Instant, onClick: () -
                 modifier = Modifier.clip(NxShapes.Pill).background(c.brandSoft).padding(horizontal = 12.dp, vertical = 7.dp),
             )
         },
-        modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
+        modifier = Modifier.nxRenglonAbierto(r.activityId).clickable(role = Role.Button, onClick = onClick),
     )
 }
 
@@ -560,7 +563,7 @@ private fun AsignadaPorMiRow(a: BoardAsignadaPorMiDto, onClick: () -> Unit) {
         colorSubtitulo = linea.tono?.texto() ?: NxTheme.colors.muted,
         izquierda = { NxIconoTintado("actividades") },
         derecha = { FlechaDeFila() },
-        modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
+        modifier = Modifier.nxRenglonAbierto(a.id).clickable(role = Role.Button, onClick = onClick),
     )
 }
 
@@ -613,7 +616,8 @@ private fun MisActividadesContent(
         Deshacer.deshechos.collect { if (it.tipo == Deshacer.TIPO_ACTIVIDAD) reload++ }
     }
 
-    LaunchedEffect(reload) {
+    val relectura = LocalNxRelectura.current
+    LaunchedEffect(reload, relectura) {
         try {
             data = withContext(Dispatchers.IO) { repo.myActivities() }
             error = null
@@ -933,7 +937,7 @@ private fun HechaFila(a: MyActivityItemDto, onClick: () -> Unit) {
                 maxLines = 1,
             )
         },
-        modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
+        modifier = Modifier.nxRenglonAbierto(a.id).clickable(role = Role.Button, onClick = onClick),
     )
 }
 
@@ -1012,7 +1016,7 @@ internal fun OpenActivityCard(
     val lugar = InicioRules.lugar(a)
     val llegar = remember(lugar) { ContactoRules.comoLlegar(null, null, null, lugar) }
     var menu by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().background(if (highlighted) c.brandSoft else Color.Transparent)) {
+    Column(Modifier.fillMaxWidth().background(if (highlighted) c.brandSoft else Color.Transparent).nxRenglonAbierto(a.id)) {
         Row(
             Modifier
                 .fillMaxWidth()

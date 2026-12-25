@@ -84,6 +84,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.icon
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxTarjetaAbierta
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxTituloConRecuento
 
 /**
@@ -235,6 +236,7 @@ fun ClientsListScreen(
                             ?: "Sin encargado"
                         NxListRow(
                             title = client.name.orEmpty().ifBlank { "Sin nombre" },
+                            modifier = Modifier.nxTarjetaAbierta(client.id),
                             subtitle = client.subtitleLine(),
                             meta = listOfNotNull(
                                 client.sectorNames

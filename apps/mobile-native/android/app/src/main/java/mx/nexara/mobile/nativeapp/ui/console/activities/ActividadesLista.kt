@@ -66,6 +66,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxValorFila
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxRenglonAbierto
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxTinta
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxVidrio
 import mx.nexara.mobile.nativeapp.ui.enterprise.texto
@@ -227,7 +228,8 @@ internal fun EquipoPersonaFila(
                         NxEscribirIcono(personaId = user.id, yoId = meId, nombre = user.nombre)
                     }
                 },
-                modifier = Modifier.combinedClickable(
+                // En negativo: el id de una persona no se confunde con el de una actividad (`BoardPerson` en ConsoleNavHost).
+                modifier = Modifier.nxRenglonAbierto(-user.id).combinedClickable(
                     role = Role.Button,
                     onClickLabel = "Abre su día",
                     onClick = onClick,

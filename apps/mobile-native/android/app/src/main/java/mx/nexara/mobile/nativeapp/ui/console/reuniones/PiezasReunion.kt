@@ -59,6 +59,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxRenglonAbierto
 import mx.nexara.mobile.nativeapp.ui.enterprise.texto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
@@ -124,6 +125,7 @@ internal fun DiaDeReuniones(
         filas.forEachIndexed { i, r ->
             NxFila(
                 principal = ReunionesRules.titulo(r),
+                modifier = Modifier.nxRenglonAbierto(r.id),
                 secundario = ReunionesTablero.lineaDeFila(r, hoy, ahora[r.id]),
                 inicio = { SelloReunion(r.medio) },
                 fin = { HoraDeFila(ReunionesTablero.horaCorta(r.horaInicio)) },
