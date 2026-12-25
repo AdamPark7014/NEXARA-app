@@ -182,6 +182,8 @@ fun ActivityDetailScreen(
 
     /** Sube tras cancelar o pasar la actividad: se vuelve a pedir el detalle y las acciones. */
     var recarga by remember(activity.id) { mutableIntStateOf(0) }
+    // Recarga sin esqueleto: quien acaba de mandar o aprobar sigue viendo su confirmación.
+    var recargaCallada by remember(activity.id) { mutableStateOf(false) }
 
     // Regla del 18-09: quien la recibe no la acepta ni la rechaza, únicamente la inicia.
     // Aquí cae el push de «actividad nueva», así que el botón también vive en el detalle (en el dock).
@@ -212,7 +214,8 @@ fun ActivityDetailScreen(
     val photoRequired = (detail.evidencePhotoRequired ?: 4).coerceAtLeast(1)
 
     LaunchedEffect(activity.id, recarga) {
-        loadingDetail = true
+        loadingDetail = !recargaCallada
+        recargaCallada = false
         val recargado = runCatching {
             withContext(Dispatchers.IO) { repo.activityById(activity.id) }
         }
@@ -637,7 +640,7 @@ fun ActivityDetailScreen(
                     if (loadingDetail) {
                         NxSkeletonList(itemCount = 3, itemHeight = 96.dp, modifier = Modifier.padding(16.dp))
                     } else {
-                        ActivityEvidenciasTab(activity = detail, onCambioDeEstado = { recarga++ }, dockHost = dockHost)
+                        ActivityEvidenciasTab(activity = detail, onCambioDeEstado = { recargaCallada = true; recarga++ }, dockHost = dockHost)
                         // Al volver a Detalle, la lista de pasos refleja lo capturado aquí.
                         LaunchedEffect(dockEvidencias?.label) { flowTick++ }
                     }
