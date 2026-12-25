@@ -397,6 +397,9 @@ final class ApiClient {
         // «Lo que me toca decidir» de la bandeja de Aprobaciones (vehículos aquí; herramienta unas líneas abajo). El gasto
         // (`PATCH expenses/:id/approve`) NO está aquí a propósito: desde «Gastos» sí puede esperar en la cola (hay prueba que
         // lo cuida, `SolicitudPropiaTests`); la bandeja pide «solo en línea» por petición (`soloEnLinea`).
+        // Aprobar o devolver la evidencia de alguien: pudo cambiarla o revisarla otro mientras tanto.
+        if path.hasPrefix("me/activities/"), path.contains("/evidencias/"), path.hasSuffix("/revision") { return true }
+        if path == "me/revisiones/aprobar-lote" { return true }
         if path == "vehicles/inventory" { return true }
         if path.hasPrefix("vehicles/"), path.hasSuffix("/approve") { return true }
         // Pedir préstamo: el servidor revisa si la pieza sigue libre. Encolado se enteraría tarde.

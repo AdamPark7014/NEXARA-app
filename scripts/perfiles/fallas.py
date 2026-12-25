@@ -16,7 +16,9 @@ from tareas import MODULO, TAREAS
 VUELTA = int(os.environ.get("FALLAS_VUELTA") or 0)
 # Llegan a una pantalla y no mandan nada.
 SOLO_LLEGAN = {"Llegar a comprobar un viático", "Llegar a corregir la asistencia de alguien", "Pedir un permiso", "Asignarse una actividad",
-               "Dar de alta a una persona", "Guardar una factura en borrador"}
+               "Dar de alta a una persona", "Guardar una factura en borrador",
+               # Se queda en el teléfono hasta «Mandar el plan».
+               "Agregar al plan de mañana"}
 
 VENTAS = ["Cotizaciones", "Documentos", "Aprobaciones", "Supervisión", "Desempeño", "Almacén", "Herramientas", "Vehículos", "Reuniones", "Viáticos"]
 MODULOS = {

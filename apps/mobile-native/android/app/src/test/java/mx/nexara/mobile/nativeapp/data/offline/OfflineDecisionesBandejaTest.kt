@@ -41,6 +41,8 @@ class OfflineDecisionesBandejaTest {
             "me/activity-requests/7/reject" to "PATCH",
             "procurement/requisitions/8/approve" to "PATCH",
             "attendance/motivos-aviso/9/decidir" to "POST",
+            "me/activities/12/evidencias/7/revision" to "POST",
+            "me/revisiones/aprobar-lote" to "POST",
         ).forEach { (ruta, metodo) -> assertFalse(ruta, OfflineHttpInterceptor.isQueueable("$base/$ruta", metodo)) }
         // Dar un motivo no es decidirlo: sigue su propia regla.
         assertFalse(OfflineHttpInterceptor.esDecisionDeBandeja("/api/attendance/motivos-aviso"))

@@ -305,7 +305,9 @@ class OfflineHttpInterceptor(
             """/(expenses|vehicles|fines)/\d+/approve/?$|/tool-requests/(renewals/)?\d+/(approve|reject)/?$""" +
                 """|/users/bajas/\d+/(aprobar|rechazar)/?$|/hr/expediente/solicitudes/\d+/decidir/?$""" +
                 """|/me/activity-requests/\d+/(accept|reject)/?$|/procurement/requisitions/\d+/(approve|reject)/?$""" +
-                """|/attendance/motivos-aviso/\d+/decidir/?$""",
+                """|/attendance/motivos-aviso/\d+/decidir/?$""" +
+                // Aprobar o devolver la evidencia de alguien: pudo cambiarla o revisarla otro mientras tanto.
+                """|/me/activities/\d+/evidencias/\d+/revision/?$|/me/revisiones/aprobar-lote/?$""",
         )
 
         fun esDecisionDeBandeja(ruta: String): Boolean = DECISION_DE_BANDEJA.containsMatchIn(ruta)

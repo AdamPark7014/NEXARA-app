@@ -2,6 +2,11 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+## 2026-12-25 00:30 México (06:30 UTC) · claude-code (nube, hilo «Igualar la app con la web»)
+
+- Aprobar o devolver la evidencia de alguien (y el lote) ya no se encola sin señal en ninguna de las dos apps: falla a la vista, como las demás decisiones de un jefe. Web y API: no aplica.
+- La primera vuelta de fallos en Android terminó con los 11 perfiles (51732204368). iPhone en fila: 51739464340.
+
 ## 2026-12-25 00:26 México (06:26 UTC) · claude-code (nube, hilo «Igualar la app con la web»)
 
 Segunda tanda de la prueba de fallos (Android, 8 de 11 perfiles).
