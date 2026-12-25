@@ -1,0 +1,47 @@
+Volver
+Viáticos
+Asignar viático
+Solicitudes
+Reporte
+Persona, motivo o monto
+Persona, motivo o monto
+Paso 1, Por autorizar: 1. $350.00. Project manager y luego Dirección
+1
+Por autorizar
+Project manager y luego Dirección
+1
+$350.00
+Paso 2, Por depositar: 1. $480.00. Te toca 1
+2
+Por depositar
+Te toca 1
+1
+$480.00
+Paso 3, Por comprobar: 1. $260.00. Quien gastó sube sus tickets
+3
+Por comprobar
+Quien gastó sube sus tickets
+1
+$260.00
+Paso 4, Tickets por revisar: 0. Administración
+4
+Tickets por revisar
+Administración
+0
+Paso 5, Cerrados: 0. Comprobados o rechazados
+5
+Cerrados
+Comprobados o rechazados
+0
+Por autorizar
+Pablo Nieto. Gasolina al Plantel Norte. $350.00. Cámaras Plantel Norte. Con project manager.
+Elige un viático
+Aquí ves sus tickets sin perder la lista.
+NEXARA, ir a Inicio
+NEXARA
+Buscar módulo, cliente, folio o persona…
+Chat
+Cambiar a tema oscuro
+Notificaciones, 3 sin leer
+3
+Mi perfil

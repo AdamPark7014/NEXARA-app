@@ -1,4 +1,4 @@
-qa.campo: no pudo entrar
+qa.campo: no volví a encontrar «Servicios, Clientes de servicio y sus sucursales»
 
 Un día de trabajo por la API:
 ok    checar entrada (operaciones) 
@@ -66,3 +66,4 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
+      2 403 GET /api/gps/team · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team

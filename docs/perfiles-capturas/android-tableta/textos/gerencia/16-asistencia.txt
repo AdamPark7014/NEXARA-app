@@ -1,0 +1,48 @@
+Equipo
+Comidas
+Horarios
+Guardias
+Festivos
+Trayectoria
+Ver otro día
+Con entrada, 0
+0
+con entrada
+Sin entrada, 9
+9
+sin entrada
+En comida, 0
+0
+en comida
+Sin entrada
+Ver los 9
+Ana Solís
+Aún sin entrada hoy
+Justificar falta de Ana Solís
+Justificar
+Diego Santillán
+Con actividad en curso, sin entrada
+Justificar falta de Diego Santillán
+Justificar
+Elena Castro
+Con actividad en curso, sin entrada
+Justificar falta de Elena Castro
+Justificar
+Fernando Lara
+Con actividad en curso, sin entrada
+Justificar falta de Fernando Lara
+Justificar
+Hugo Paredes
+Con actividad en curso, sin entrada
+Justificar falta de Hugo Paredes
+Justificar
+NEXARA, ir a Inicio
+NEXARA
+Buscar módulo, cliente, folio o persona…
+Cambiar a tema oscuro
+Notificaciones, 3 sin leer
+3
+Mi perfil
+Volver
+Asistencia
+Abrir Nexi y tus chats

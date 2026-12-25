@@ -1,4 +1,3 @@
-gerencia: no pudo entrar
 
 Un día de trabajo por la API:
 ok    checar entrada (operaciones) 
@@ -66,3 +65,4 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
+      2 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general

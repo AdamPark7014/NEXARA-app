@@ -1,4 +1,4 @@
-operaciones: no pudo entrar
+
 
 Un día de trabajo por la API:
 ok    checar entrada (operaciones) 
@@ -66,3 +66,4 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
+      1 403 GET /api/stock/por-recibir · usuario 8 · No tienes permisos para esta acción
