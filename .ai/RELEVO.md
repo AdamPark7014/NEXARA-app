@@ -76,6 +76,15 @@ con el que se pide, y que sea un solo patrón (petición y aprobación, o asigna
 - iPhone: `FilaDeHora` desapareció, las horas van lado a lado como en Android. Android: «Nueva fecha de fin» del Archivo es hoja con calendario.
 - Pendiente: CI en verde, repetir los recorridos por perfil y actualizar la galería. La 1.5.8 sigue detenida hasta que Adam dé el OK.
 
+## 25-12-2026 · 00:10 México (06:10 UTC) · claude-code (nube, hilo «Crear instalador de Nexara para computadora») · instalador probado y regreso de Google / Microsoft
+
+- Instalador 1.0.0 compilado y probado en un Windows limpio (instala, abre, accesos, enlaces, desinstala). Adam ya lo tiene
+  para probarlo; en GitHub sigue como BORRADOR (`escritorio-v1.0.0`), sin publicar.
+- API: «Continuar con Google» y Microsoft desde la app de Windows se hacen en el navegador y regresan a la app con
+  `nexara://`. La cookie y el PKCE se quedan en la app; en el navegador el código solo no sirve. La web no cambia.
+- Pruebas: 17 de `sso-reglas`, tipos de la API y recorrido de la app. Falta desplegar para que funcione. Sin migración.
+- Plataformas: API hecho; Web, Android e iOS no aplican.
+
 ## 24-12-2026 · 23:45 México (05:45 UTC del 25) · claude-code (nube, hilo «Crear instalador de Nexara para computadora») · app de Windows con instalador
 
 - Adam eligió «Sí, app con instalador» (construir y probar; publicar es aparte). Vive en `apps/escritorio` (Electron), fuera

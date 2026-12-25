@@ -1,12 +1,16 @@
 import {
   claimsDeIdToken,
+  esEscritorio,
   firmarEstado,
   identidadConfiable,
   idTokenValido,
   leerCookie,
   leerEstado,
   nextSeguro,
+  paginaRegresoAEscritorio,
   pkce,
+  regresoAEscritorio,
+  stateNuevo,
   tenantDeIssuer,
   vueltaSegura,
   type EstadoSso,
@@ -160,5 +164,38 @@ describe('sso-reglas · a dónde se regresa', () => {
   it('lee una cookie de la cabecera', () => {
     expect(leerCookie('a=1; nx_sso=abc.def; b=2', 'nx_sso')).toBe('abc.def');
     expect(leerCookie(undefined, 'nx_sso')).toBeNull();
+  });
+});
+
+describe('Nexara para computadora: el regreso de Google / Microsoft vuelve a la app', () => {
+  const APP = 'Mozilla/5.0 (Windows NT 10.0) Chrome/156.0 Safari/537.36 NexaraEscritorio/1.0.0';
+  const NAVEGADOR = 'Mozilla/5.0 (Windows NT 10.0) Chrome/156.0 Safari/537.36';
+
+  it('solo marca el state que pidió la app', () => {
+    expect(esEscritorio(APP)).toBe(true);
+    expect(esEscritorio(NAVEGADOR)).toBe(false);
+    expect(stateNuevo(true)).toMatch(/^esc\.[\w-]{32}$/);
+    expect(stateNuevo(false)).toMatch(/^[\w-]{32}$/);
+  });
+
+  it('el navegador se lo pasa a la app con el código o el error', () => {
+    expect(regresoAEscritorio({ code: '4/0b&x', state: 'esc.a' }, NAVEGADOR)).toBe(
+      'nexara://api/auth/oidc/callback?state=esc.a&code=4%2F0b%26x',
+    );
+    expect(regresoAEscritorio({ error: 'access_denied', state: 'esc.a' }, NAVEGADOR)).toContain('error=access_denied');
+  });
+
+  it('un regreso normal no cambia, y dentro de la app no da vueltas', () => {
+    expect(regresoAEscritorio({ code: 'c', state: 'abc' }, NAVEGADOR)).toBeNull();
+    expect(regresoAEscritorio({ code: 'c' }, NAVEGADOR)).toBeNull();
+    expect(regresoAEscritorio({ code: 'c', state: ['esc.a'] }, NAVEGADOR)).toBeNull();
+    expect(regresoAEscritorio({ code: 'c', state: 'esc.a' }, APP)).toBeNull();
+  });
+
+  it('la página no deja meter HTML', () => {
+    const html = paginaRegresoAEscritorio(regresoAEscritorio({ code: '"><script>x</script>', state: 'esc."<b>' }, NAVEGADOR)!);
+    expect(html).not.toContain('<script');
+    expect(html).not.toContain('<b>');
+    expect(html).toContain('state=esc.%22%3Cb%3E&amp;code=');
   });
 });

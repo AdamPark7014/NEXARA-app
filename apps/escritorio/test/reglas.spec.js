@@ -21,6 +21,10 @@ test('los archivos se abren y los protocolos raros se niegan', () => {
 
 test('un enlace nexara:// nunca saca de la plataforma', () => {
   assert.equal(r.rutaDeEnlace('nexara://erp/chat?sala=1'), 'https://app.nexara.com.mx/erp/chat?sala=1');
+  assert.equal(
+    r.rutaDeEnlace('nexara://api/auth/oidc/callback?state=esc.a&code=4%2F0b'),
+    'https://app.nexara.com.mx/api/auth/oidc/callback?state=esc.a&code=4%2F0b',
+  );
   assert.equal(r.rutaDeEnlace('nexara:////malo.com/x'), 'https://app.nexara.com.mx/malo.com/x');
   assert.equal(r.rutaDeEnlace('nexara://\\\\malo.com'), null);
   assert.equal(r.rutaDeEnlace('https://malo.com'), null);
