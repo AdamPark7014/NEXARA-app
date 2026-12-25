@@ -2,6 +2,12 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+## 24-12-2026 · 23:35 México (05:35 UTC del 25) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · Ícono negro e interruptores iguales
+
+- Adam (25-12 05:31 UTC): el ícono con fondo negro y «que toda la burbuja sea el logo». Hecho en Android, iPhone y ficha de Play con `scripts/gen-native-app-icons.py` (un solo dibujo; en Android cabe en la zona segura del recorte redondo). Muestra: https://claude.ai/artifact/BovwqrfF1dF6j72CPpp6wV
+- Android: interruptor propio con la forma del de iPhone (importar `Switch` de `ui.enterprise`, no el de Material) y `NxFilaInterruptor`. Pedir préstamo: plazos de un toque más calendario en las dos apps. Aviso de vehículos a la derecha en las dos.
+- Web y API: no aplica. Android e iOS: hecho, falta la CI. Sin publicar la 1.5.8.
+
 ## 24-12-2026 · 23:29 México (05:29 UTC del 25) · claude-code (nube, hilo «Igualar la app con la web») · Sin señal, la app dice que quedó guardado
 
 - Varias pantallas esperan el dato del servidor. Sin señal el cambio sí quedaba en el teléfono, pero decían «No se pudo completar la operación» (en iPhone, un texto técnico) y la persona lo volvía a capturar. Ahora dicen «Sin señal: quedó guardado en tu teléfono y se envía solo al volver la conexión».
