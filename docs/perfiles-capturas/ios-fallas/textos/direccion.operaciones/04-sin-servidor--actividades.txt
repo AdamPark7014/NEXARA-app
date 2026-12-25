@@ -6,7 +6,7 @@ Hoy, 1
 Hoy
 1
 Ruta del día
-1, En curso, Plan de trabajo de mañana, llevas 4 minutos, Plan 1 h · entrega antes de las 07:54, Evidencia 0 de 4, Sigue: Empezar, En tiempo
+1, En curso, Plan de trabajo de mañana, llevas 4 minutos, Plan 1 h · entrega antes de las 12:12, Evidencia 0 de 4, Sigue: Empezar, En tiempo
 Ahora · 4 min · en tiempo, Plan de trabajo de mañana, AN-0006
 Ahora · 4 min · en tiempo
 Plan de trabajo de mañana

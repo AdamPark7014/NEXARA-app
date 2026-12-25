@@ -2,6 +2,9 @@ Módulos
 Almacén
 Almacén
 Escanear con la cámara
+Material para el personal, Pedir, asignar, entregar y comprobar
+Material para el personal
+Pedir, asignar, entregar y comprobar
 REQ-000002 enviado. Te avisamos cuando lo decidan.
 Ocultar el aviso
 Pedir compra, Dirección la aprueba y te avisamos

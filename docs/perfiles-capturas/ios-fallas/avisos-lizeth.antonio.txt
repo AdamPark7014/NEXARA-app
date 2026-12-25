@@ -12,14 +12,14 @@ LISTA     administracion.ventas · Sin servidor: Cotizaciones
 LISTA     administracion.ventas · Sin servidor: Aprobaciones
 LISTA     administracion.ventas · Sin servidor: Facturación
 LISTA     administracion.ventas · Sin servidor: Gastos
-LISTA     lizeth.antonio · Asignar un vehículo
+ATORADA   lizeth.antonio · Asignar un vehículo · paso 6 de 24: ["toca", "^Elige a la persona"]
 LISTA     lizeth.antonio · Aprobar un vehículo
 LISTA     lizeth.antonio · Rechazar una compra con motivo
 LISTA     lizeth.antonio · Dar de alta una unidad
 LISTA     lizeth.antonio · Sin servidor: Chat
 LISTA     lizeth.antonio · Sin servidor: Aprobaciones
 LISTA     lizeth.antonio · Sin servidor: Vehículos
-lizeth.antonio/08-sin-servidor--viaticos: ["Error del servidor, intenta más tarde., Los tickets por revisar pueden no estar completos.", "Reintentar", "Error del servidor, intenta más tarde."]
+lizeth.antonio/08-sin-servidor--viaticos: ["Reintentar", "Error del servidor, intenta más tarde.", "Error del servidor, intenta más tarde., Los tickets por revisar pueden no estar completos."]
 LISTA     lizeth.antonio · Sin servidor: Viáticos
           · NO SE REPONE al volver el servidor: Reintentar
 LISTA     lizeth.antonio · Sin servidor: Almacén
@@ -108,5 +108,5 @@ Todo salió.
 Respuestas con error que recibió la app:
   38 403 GET /api/gps/me · usuario 21 · Tu rol (rh) no puede acceder a GET /api/gps/me
   15 403 GET /api/gps/team · usuario 10 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
-  10 403 GET /api/gps/team · usuario 20 · Tu rol (coord_admin) no puede acceder a GET /api/gps/team
+   9 403 GET /api/gps/team · usuario 20 · Tu rol (coord_admin) no puede acceder a GET /api/gps/team
    1 503 GET /api/health · usuario - · Internal server error

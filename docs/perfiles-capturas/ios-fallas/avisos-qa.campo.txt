@@ -13,7 +13,6 @@ LISTA     operaciones · Autorizar un viático
 LISTA     operaciones · Aprobar una evidencia
 LISTA     operaciones · Agregar al plan de mañana
 LISTA     operaciones · Dar de alta un cliente final
-          · solo se ve al volver a entrar
 LISTA     operaciones · Pedir una compra
 LISTA     operaciones · Abrir un proyecto
 LISTA     operaciones · Convocar una reunión
@@ -38,7 +37,8 @@ LISTA     operaciones · Sin servidor: Viáticos
 LISTA     qa.campo · Iniciar una actividad
 LISTA     qa.campo · Pedir un viático
 LISTA     qa.campo · Pedir una herramienta
-          · NO AVISA con caido: ["75%", "“canaleta”"]
+          · NO AVISA con caido: ["75%"]
+          · NO AVISA con corte: ["78%", "“canaleta”"]
 LISTA     qa.campo · Cancelar un vehículo pedido
 LISTA     qa.campo · Pedir un permiso
 SIN CAMARA qa.campo · Subir la evidencia de una actividad
@@ -125,7 +125,7 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-  16 403 GET /api/gps/team · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team
+  15 403 GET /api/gps/team · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team
    1 503 GET /api/health · usuario - · Internal server error
    1 403 GET /api/stock/por-recibir · usuario 8 · No tienes permisos para esta acción
-   1 403 GET /api/ausencias/calendario?hasta=2026-12-31&desde=2026-12-01 · usuario 25 · Aquí solo entra quien tiene equipo a su cargo.
+   1 403 GET /api/ausencias/calendario?desde=2026-12-01&hasta=2026-12-31 · usuario 25 · Aquí solo entra quien tiene equipo a su cargo.

@@ -47,9 +47,9 @@ Tiempo por omisión 1 h · Supuesto: sin historial del tipo: 1 h
 Tipo, Preventivo
 Tipo
 Preventivo
-Asignación, 25 dic, 05:18
+Asignación, 25 dic, 08:32
 Asignación
-25 dic, 05:18
+25 dic, 08:32
 Entrega esperada, 25 dic
 Entrega esperada
 25 dic
@@ -71,7 +71,7 @@ Adjuntar archivo
 Evidencias del equipo
 En curso
 Aprobadas 0 de 1
-Fernando Lara → Jorge Luna
+Fernando Lara › Jorge Luna
 Jorge Luna
 En curso
 Sin fotos aún

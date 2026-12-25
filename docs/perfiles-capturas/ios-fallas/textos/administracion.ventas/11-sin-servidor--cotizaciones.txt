@@ -1,8 +1,8 @@
 Módulos
 Cotizaciones
 Cotizaciones
-Nueva cotización
 Archivo
+Nueva cotización
 Todas, 1
 Todas
 1

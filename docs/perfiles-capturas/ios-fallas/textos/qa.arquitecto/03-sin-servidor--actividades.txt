@@ -6,9 +6,9 @@ Hoy, 1
 Hoy
 1
 Ruta del día
-1, En curso, Levantamiento del Plantel Norte, llevas 3 minutos, Plan 1 h · entrega antes de las 08:18, Evidencia 0 de 4, Sigue: Foto de inicio, En tiempo
-Ahora · 3 min · en tiempo, Levantamiento del Plantel Norte, AN-0005
-Ahora · 3 min · en tiempo
+1, En curso, Levantamiento del Plantel Norte, llevas 2 minutos, Plan 1 h · entrega antes de las 11:32, Evidencia 0 de 4, Sigue: Foto de inicio, En tiempo
+Ahora · 2 min · en tiempo, Levantamiento del Plantel Norte, AN-0005
+Ahora · 2 min · en tiempo
 Levantamiento del Plantel Norte
 AN-0005
 Evidencia: 0 de 4 pasos

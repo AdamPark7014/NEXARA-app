@@ -55,11 +55,3 @@ Inicio
 25 dic
 Entrega
 25 dic
-Para cerrar el proyecto
-0 de 2 · no se puede cerrar con pendientes
-Todas las actividades cerradas, pendiente, Todavía no hay actividades
-Todas las actividades cerradas
-Todavía no hay actividades
-Acta de entrega firmada, pendiente, Súbela en Documentos
-Acta de entrega firmada
-Súbela en Documentos
