@@ -21,6 +21,9 @@ VIATICO = lambda motivo: MODULO("Viáticos") + [
 ASIGNAR_VEHICULO = MODULO("Vehículos") + [
     ("toca", r"^(Agregar|Asignar vehículo)$"), ("si", r"^Asignar vehículo$"), ("toca", r"^Elige a la persona"), ("toca", r"^Marco Ruiz"), ("no", r"^¿A quién\?$"),
     ("toca", r"^Vehículo(:|$)"), ("toca", r"^Nissan"), ("toca", r"^Operativo$"), ("abajo", r"^Asignar$"), ("ve", r"queda apartado para Marco")]
+# Usuarios: el perfil se pide con una frase y el formulario queda lleno.
+PERFIL = MODULO("Usuarios") + [
+    ("toca", r"^Dar de alta$"), ("escribe", r"^Qué perfil necesitas$", "Un arquitecto sin camaras"), ("toca", r"^Llenar formulario$"), ("ve", r"^¿Le cambiamos algo")]
 REUNION = lambda titulo: MODULO("Reuniones") + [
     ("toca", r"^Nueva reunión$"), ("toca", r"^Extraordinaria$"), ("escribe", r"^Título", titulo), ("abajo", r"^Convocar$"), ("ve", titulo)]
 COMPRA = lambda que: MODULO("Almacén") + [
@@ -88,7 +91,10 @@ TAREAS = {
         ("Rechazar vacaciones con motivo", MODULO("Aprobaciones") + [("toca", r"^Rechazar Vacaciones"), ("escribe", r"[Mm]otivo|[Pp]or qué", "Se cruza con la obra"), ("abajo", r"^Rechazar"), ("no", r"^Rechazar Vacaciones")]),
         ("Convocar una reunión", REUNION("Induccion")),
         ("Registrar una incidencia", MODULO("Usuarios") + [("toca", r"^Incidencias$"), ("toca", r"^Registrar$"), ("toca", r"^Persona[:,] "), ("toca", r"^Pablo Nieto"), ("escribe", r"^Concepto$", "Llego tarde al sitio"), ("abajo", r"^Registrar$"), ("no", r"^Concepto$"), ("ve", r"Llego tarde al sitio")]),
-        ("Dar de alta a una persona", MODULO("Usuarios") + [("toca", r"^Dar de alta$"), ("ve", r"^Nombre")]),
+        # Sin acentos: el teclado de pruebas no los escribe. Sin llave de IA contesta la regla de respaldo.
+        ("Pedir un perfil a la IA", PERFIL + [("ve", r"No verá: Diseños de cámaras")]),
+        ("Dar de alta a una persona", PERFIL + [
+            ("escribe", r"^Nombre completo$", "Raul Peralta"), ("escribe", r"^Correo$", "raul.peralta@example.test"), ("abajo", r"^Crear cuenta$"), ("no", r"^Correo$"), ("ve", r"raul.peralta@example.test")]),
     ],
     "administracion.ventas": [
         ("Iniciar una cotización asignada", iniciar("Cotizar accesos")),
