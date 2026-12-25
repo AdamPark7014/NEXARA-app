@@ -2,6 +2,13 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+## 2026-12-25 00:56 México (06:56 UTC) · claude-code (nube, hilo «Adaptar la app a tabletas»)
+
+- Cambia el corte de tableta: la barra de la web y el Inicio de cuadros entran desde 740 × 500 (antes 900 × 500), así la tableta parada se ve igual que acostada. Vale en Android y iPad.
+- «Resumen» en tableta ya no repite el logo, la campana y la foto que lleva la barra de arriba. En iPad la luz del fondo cubre todo el ancho.
+- Visto en capturas: Android parada con dirección (corrida 51736494873). Faltan Android acostada y iPad con estos cambios. No hay visto bueno para publicar.
+- Plataformas: Android → hecho. iOS → hecho, falta compilar lo último en GitHub. Web y API → no aplica.
+
 ## 2026-12-25 00:45 México (06:45 UTC) · claude-code (nube, hilo «Igualar la app con la web»)
 
 - La API ya ocupa 3.0 GB al compilarse y su tope era de 3 GB: las cuatro compilaciones de la última prueba se quedaron sin memoria. El tope sube a 4 GB en `apps/api/package.json` y `deploy/docker/Dockerfile.api`. **Antes del siguiente despliegue: el servidor necesita unos 3.5 GB de memoria libre para compilar la API.**
