@@ -1,4 +1,3 @@
-Te toca decidir
 Escalera de tijera
 Pablo Nieto · Herramienta por aprobar
 Aprobar Escalera de tijera
@@ -13,8 +12,8 @@ Tu meta de hoy: 0 de 2 actividades hechas
 Tu meta de hoy
 0 de 2 actividades hechas
 0 %
-En jornada desde 18:57, GPS activo, llevas 23 min
-En jornada desde 18:57
+En jornada desde 19:50, GPS activo, llevas 23 min
+En jornada desde 19:50
 GPS activo
 23 min
 hoy
@@ -34,6 +33,8 @@ Registrar viático
 Registrar viático
 Cargar gasolina
 Cargar gasolina
+Mis pendientes
++ Anotar
 Inicio
 Inicio
 Actividades, 2 pendientes

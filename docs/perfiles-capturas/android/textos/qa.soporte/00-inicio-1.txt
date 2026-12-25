@@ -1,8 +1,6 @@
-Semana
-Mes
 Tu día
-En jornada desde 18:57, GPS activo, llevas 13 min
-En jornada desde 18:57
+En jornada desde 19:50, GPS activo, llevas 13 min
+En jornada desde 19:50
 GPS activo
 13 min
 hoy

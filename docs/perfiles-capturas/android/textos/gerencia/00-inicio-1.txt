@@ -1,5 +1,4 @@
 Mapa del equipo: 9 en campo. Toca para abrir el mapa.
-9 en campo · todos
 8
 en sitio
 1
@@ -35,6 +34,8 @@ de 9
 80
 de 100
 Actividades a tiempo
+1 de 1 a tiempo
+100 %
 Inicio
 Inicio
 Actividades
