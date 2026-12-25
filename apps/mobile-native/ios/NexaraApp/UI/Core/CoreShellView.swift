@@ -697,6 +697,8 @@ struct CoreShellView: View {
             } else if extra == .facturas, let id = link.entityId, id > 0 {
                 present(.factura(id: Int(id)))
             } else {
+                // Los avisos de material abren esa pestaña.
+                if extra == .herramientas { PestanaDeHerramientas.shared.pedida = HerramientasReglas.vistaDeEnlace(link.tab) }
                 present(.extra(extra))
             }
             return

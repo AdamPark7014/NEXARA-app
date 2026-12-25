@@ -1,5 +1,13 @@
 import SwiftUI
 
+/// La pestaña que pide un aviso o un enlace (`?tab=`). La pantalla la toma y la apaga.
+final class PestanaDeHerramientas: ObservableObject {
+    static let shared = PestanaDeHerramientas()
+    @Published var pedida: HerramientasReglas.Vista?
+
+    private init() {}
+}
+
 /// Herramientas (`/erp/almacen/herramientas`) en iPhone — paridad con
 /// `HerramientasScreen.kt` de Android.
 ///
@@ -7,12 +15,13 @@ import SwiftUI
 /// sistema, y la gente solo solicita préstamos). `HerramientasReglas`
 /// lo decide igual que el servidor:
 /// - **Dirección**: sin escáner ni kit. Préstamos de toda la empresa e inventario con
-///   quién trae cada pieza. Solo lectura.
+///   quién trae cada pieza. Asigna herramienta; no la entrega ni la recibe.
 /// - **Quien administra (almacén)**: escáner arriba y cinco pestañas: «Préstamos» (con lo que espera
 ///   aprobación hasta arriba, entregar y recibir), «Inventario» con «Nueva herramienta», «Kits» de cada persona, y su propio
 ///   «Mi kit» y «Mis préstamos».
 /// - **Personal**: sin escáner. «Mi kit» con «Reportar daño», «Mis préstamos» y el botón
-///   principal «Pedir préstamo».
+///   principal «Pedir herramienta».
+/// - **Todos**: «Material», lo que se pide o se asigna del almacén (`SeccionMaterial`).
 ///
 /// Las vistas son pestañas con subrayado (cabecera fija); los chips solo filtran dentro de una vista.
 /// La cuenta de préstamos sale de UNA sola lista (`vm.estado.empresa`) para dirección y para quien
@@ -26,11 +35,13 @@ import SwiftUI
 /// «Más» o el shell), con `.nxBrandNavBar`.
 struct HerramientasView: View {
     @StateObject private var vm = HerramientasViewModel()
+    @StateObject private var material = MaterialViewModel()
 
     /// La hoja abierta: pedir, dar de alta, reportar, revisar, entregar, recibir o pedir más plazo.
     @State private var hoja: HojaDeHerramientas?
     /// La herramienta por confirmar en «Borrar para siempre» (solo nivel alto).
     @State private var piezaPorBorrar: PiezaDeInventario?
+    @State private var materialPorCancelar: SolicitudMaterial?
 
     private var vistaSeleccionada: Binding<HerramientasReglas.Vista> {
         Binding(get: { vm.vista }, set: { vm.cambiarVista($0) })
@@ -40,65 +51,54 @@ struct HerramientasView: View {
         HerramientasReglas.vistas(vm.perfil).map { NxUnderlineTab(id: $0, title: $0.etiqueta) }
     }
 
+    /// Qué se puede asignar lo dice la API, y con ella el botón de «Préstamos» y el de «Material».
+    private var principal: HerramientasReglas.BotonPrincipal? {
+        guard vm.vista == .material ? material.vista != nil : vm.estado.cargado else { return nil }
+        return HerramientasReglas.botonPrincipal(
+            vm.perfil,
+            vista: vm.vista,
+            asigna: material.puede?.herramienta == true,
+            asignaMaterial: material.opera,
+            loMio: material.vista == .mio
+        )
+    }
+
     var body: some View {
+        pantalla
+            // Cancelar no se deshace: se pregunta, diciendo qué pasa con lo apartado.
+            .alert(
+                materialPorCancelar?.estatus == MaterialReglas.Estatus.apartado.rawValue ? "¿Cancelar la entrega?" : "¿Cancelar la solicitud?",
+                isPresented: Binding(get: { materialPorCancelar != nil }, set: { if !$0 { materialPorCancelar = nil } }),
+                presenting: materialPorCancelar
+            ) { x in
+                Button("Sí, cancelar", role: .destructive) {
+                    materialPorCancelar = nil
+                    Task { if let aviso = await material.cancelar(x) { vm.avisar(aviso) } }
+                }
+                Button("No", role: .cancel) { materialPorCancelar = nil }
+            } message: { x in
+                Text(MaterialReglas.estatus(x) == .apartado
+                    ? "Lo apartado para \(MaterialReglas.persona(x)) queda libre y se le avisa."
+                    : "Si todavía lo necesitas, tendrás que pedirlo otra vez.")
+            }
+    }
+
+    private var pantalla: some View {
         Group {
             ScrollView {
                 VStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                    if HerramientasReglas.muestraEscaner(vm.perfil) {
-                        EscanerDeHerramientas(onMovimiento: { Task { await vm.refrescar() } })
-                    }
-
-                    if let aviso = vm.estado.avisoRefresco {
-                        MoreAvisoDesactualizado(mensaje: aviso, onCerrar: { vm.descartarAviso() })
-                    }
-
-                    if vm.estado.cargando && !vm.estado.cargado {
-                        NxSkeletonList(itemCount: 5, itemHeight: 104)
-                    }
-
-                    if vm.soloError {
-                        NxErrorBlock(message: vm.estado.error, onRetry: { Task { await vm.reintentar() } })
-                    } else if vm.estado.cargado {
-                        // Una parte caída (normalmente un 403 en lo que el rol no tiene): se
-                        // dice arriba, pero no tapa lo que sí llegó.
-                        if let parcial = vm.estado.avisoParcial {
-                            NxAlertBanner(
-                                alert: NxAlert(
-                                    id: "herramientas-parcial",
-                                    title: parcial,
-                                    subtitle: "Lo demás de esta pantalla sí se pudo leer.",
-                                    tone: .warning
-                                ),
-                                actionLabel: "Reintentar",
-                                onAction: { Task { await vm.refrescar() } }
-                            )
-                        }
-
-                        switch vm.vista {
-                        case .porAprobar, .prestamosEmpresa:
-                            seccionEmpresa
-                        case .inventario:
-                            seccionInventario
-                        case .kits:
-                            SeccionKits(
-                                kits: vm.estado.kitsEmpresa,
-                                leidos: vm.estado.kitsLeidos,
-                                consulta: $vm.consulta,
-                                hoy: vm.hoy,
-                                onAbrir: { abrir(.piezaDeKit($0.id)) }
-                            )
-                        case .kit:
-                            seccionKit
-                        case .prestamos:
-                            seccionPrestamos
-                        }
+                    // El material se lee aparte: que fallen los préstamos no lo tapa, ni al revés.
+                    if vm.vista == .material {
+                        seccionMaterial
+                    } else {
+                        herramientas
                     }
                 }
                 .padding(.horizontal, NxSpacing.screenH)
                 .padding(.top, NxSpacing.listGap)
                 .padding(.bottom, NxSpacing.screenH)
             }
-            .refreshable { await vm.refrescar() }
+            .refreshable { if vm.vista == .material { await material.refrescar() } else { await vm.refrescar() } }
         }
         // Ola 1 (19-12-2026): cabecera fija = solo las pestañas, FIJAS bajo la barra (no apiladas sobre el scroll) para que el
         // título grande se encoja; lo demás se desplaza con la lista. La búsqueda es la del sistema, bajo el título.
@@ -108,8 +108,8 @@ struct HerramientasView: View {
         .nxScreenBackground()
         // Crear: botón «+» en la barra superior, nunca uno flotante que tape la última fila.
         .nxAddButton(
-            vm.botonPrincipal?.etiqueta ?? "",
-            visible: vm.botonPrincipal != nil && vm.estado.cargado,
+            principal?.etiqueta ?? "",
+            visible: principal != nil,
             action: { abrirBotonPrincipal() }
         )
         .overlay(alignment: .bottom) {
@@ -128,11 +128,18 @@ struct HerramientasView: View {
             contenidoDeHoja(cual)
         }
         .task { await vm.arrancar() }
+        .task { await material.arrancar() }
+        .onReceive(PestanaDeHerramientas.shared.$pedida.receive(on: RunLoop.main)) { pedida in
+            guard let pedida else { return }
+            PestanaDeHerramientas.shared.pedida = nil
+            if HerramientasReglas.vistas(vm.perfil).contains(pedida) { vm.cambiarVista(pedida) }
+            if pedida == .material { Task { await material.refrescar() } }
+        }
         .task {
             // «Pedir herramienta» desde Inicio. Dirección administra, no pide: el servidor se lo rechaza.
             guard HerramientasReglas.pedirAlAbrir else { return }
             HerramientasReglas.pedirAlAbrir = false
-            guard vm.perfil != .direccion else { return }
+            guard HerramientasReglas.puedePedir(vm.perfil) else { return }
             // Deja terminar la entrada del módulo antes de subir la hoja.
             try? await Task.sleep(nanoseconds: 450_000_000)
             hoja = .pedir
@@ -152,14 +159,98 @@ struct HerramientasView: View {
         }
     }
 
+    /// Préstamos, inventario y kits: una sola lectura para todas sus pestañas.
+    @ViewBuilder
+    private var herramientas: some View {
+        if HerramientasReglas.muestraEscaner(vm.perfil) {
+            EscanerDeHerramientas(onMovimiento: { Task { await vm.refrescar() } })
+        }
+
+        if let aviso = vm.estado.avisoRefresco {
+            MoreAvisoDesactualizado(mensaje: aviso, onCerrar: { vm.descartarAviso() })
+        }
+
+        if vm.estado.cargando && !vm.estado.cargado {
+            NxSkeletonList(itemCount: 5, itemHeight: 104)
+        }
+
+        if vm.soloError {
+            NxErrorBlock(message: vm.estado.error, onRetry: { Task { await vm.reintentar() } })
+        } else if vm.estado.cargado {
+            // Una parte caída (normalmente un 403 en lo que el rol no tiene): se
+            // dice arriba, pero no tapa lo que sí llegó.
+            if let parcial = vm.estado.avisoParcial {
+                NxAlertBanner(
+                    alert: NxAlert(
+                        id: "herramientas-parcial",
+                        title: parcial,
+                        subtitle: "Lo demás de esta pantalla sí se pudo leer.",
+                        tone: .warning
+                    ),
+                    actionLabel: "Reintentar",
+                    onAction: { Task { await vm.refrescar() } }
+                )
+            }
+
+            switch vm.vista {
+            case .porAprobar, .prestamosEmpresa:
+                seccionEmpresa
+            case .inventario:
+                seccionInventario
+            case .kits:
+                SeccionKits(
+                    kits: vm.estado.kitsEmpresa,
+                    leidos: vm.estado.kitsLeidos,
+                    consulta: $vm.consulta,
+                    hoy: vm.hoy,
+                    onAbrir: { abrir(.piezaDeKit($0.id)) }
+                )
+            case .kit:
+                seccionKit
+            case .prestamos:
+                seccionPrestamos
+            case .material:
+                EmptyView()
+            }
+        }
+    }
+
     private func abrirBotonPrincipal() {
         vm.limpiarAccionError()
-        switch vm.botonPrincipal {
+        switch principal {
         case .pedirPrestamo: hoja = .pedir
+        case .asignar: hoja = .asignar
         case .nuevaHerramienta: hoja = .nueva
-        case .asignarKit: hoja = .asignarKit
+        case .agregarAlKit: hoja = .asignarKit
+        case .pedirMaterial: hoja = .pedirMaterial
+        case .asignarMaterial: hoja = .asignarMaterial
         case nil: break
         }
+    }
+
+    // MARK: «Material»
+
+    private var seccionMaterial: some View {
+        SeccionMaterial(
+            vm: material,
+            pide: HerramientasReglas.puedePedir(vm.perfil),
+            onPedir: { hoja = .pedirMaterial },
+            onAsignar: { hoja = .asignarMaterial },
+            onAccion: { accion, x in
+                if let paso = MaterialReglas.paso(accion) {
+                    hoja = .material(paso, x)
+                } else if accion == .rechazar {
+                    hoja = .rechazarMaterial(x)
+                } else {
+                    materialPorCancelar = x
+                }
+            }
+        )
+    }
+
+    private func materialListo(_ aviso: String) {
+        vm.avisar(aviso)
+        Task { await material.refrescar() }
     }
 
     // MARK: «Préstamos» de toda la empresa
@@ -441,7 +532,7 @@ struct HerramientasView: View {
             } else {
                 // Sin préstamos, pedir uno ES la acción de la pantalla: botón primario único
                 // (y solo para quien puede pedir; dirección no pide).
-                let puedePedir = vm.botonPrincipal == .pedirPrestamo
+                let puedePedir = principal == .pedirPrestamo
                 let accionPedir: (() -> Void)? = puedePedir ? { abrirBotonPrincipal() } : nil
                 NxEmptyState(
                     title: "Todavía no pides herramienta prestada",
@@ -459,6 +550,7 @@ struct HerramientasView: View {
                     hoy: vm.hoy,
                     ahora: vm.ahora,
                     onRenovar: { abrir(.renovar(prestamo)) },
+                    onComprobar: { abrir(.comprobar(prestamo)) },
                     onCorregido: { Task { await vm.refrescar() } }
                 )
             }
@@ -486,15 +578,23 @@ struct HerramientasView: View {
     private func contenidoDeHoja(_ cual: HojaDeHerramientas) -> some View {
         switch cual {
         case .pedir:
-            PedirPrestamoView(
-                usuarioId: SessionStore.shared.currentUser.flatMap { Int($0.id) },
-                hoy: vm.hoy,
-                onCreado: {
-                    // Donde se ve lo que se acaba de pedir, igual que en Android.
-                    vm.cambiarVista(.prestamos)
-                    vm.alCrear("Préstamo pedido: queda pendiente de que lo aprueben.")
-                }
-            )
+            HojaPedirHerramienta(onListo: { aviso in
+                // Donde se ve lo que se acaba de pedir, igual que en Android.
+                vm.cambiarVista(.prestamos)
+                vm.alCrear(aviso)
+            })
+        case .asignar:
+            HojaAsignarHerramienta(onListo: { vm.alCrear($0) })
+        case .comprobar(let prestamo):
+            HojaComprobarUso(prestamo: prestamo, onListo: { vm.alCrear($0) })
+        case .pedirMaterial:
+            HojaPedirMaterial(onListo: materialListo)
+        case .asignarMaterial:
+            HojaAsignarMaterial(onListo: materialListo)
+        case .material(let paso, let x):
+            HojaDePasoDeMaterial(paso: paso, x: x, onListo: materialListo)
+        case .rechazarMaterial(let x):
+            HojaRechazarMaterial(x: x, onListo: materialListo)
         case .nueva:
             NuevaHerramientaView(onCreada: { nombre in vm.alCrear("Herramienta dada de alta: \(nombre).") })
         case .asignarKit:

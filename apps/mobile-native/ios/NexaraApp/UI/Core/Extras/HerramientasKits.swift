@@ -561,7 +561,7 @@ struct HojaEditarHerramienta: View {
 
 // MARK: - Asignar
 
-/// «Asignar herramienta»: qué pieza, a quién y cada cuánto se revisa.
+/// «Agregar al kit»: qué pieza, a quién y cada cuánto se revisa.
 struct HojaAsignarKit: View {
     @ObservedObject var vm: HerramientasViewModel
     let onCerrar: () -> Void
@@ -579,7 +579,7 @@ struct HojaAsignarKit: View {
         let enviando = vm.estado.enviando
         let falta = KitsDeEmpresa.faltaParaAsignar(piezaId: pieza?.id, personaId: persona?.id)
         NxSheet(
-            title: "Asignar herramienta",
+            title: "Agregar al kit",
             actionLabel: enviando ? "Asignando…" : "Asignar",
             actionEnabled: falta == nil && !enviando,
             actionLoading: enviando,

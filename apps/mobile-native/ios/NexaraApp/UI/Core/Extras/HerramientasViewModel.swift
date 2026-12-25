@@ -49,7 +49,7 @@ final class HerramientasViewModel: ObservableObject {
     let miId: Int? = SessionStore.shared.currentUser.flatMap { Int($0.id) }
 
     @Published private(set) var estado = HerramientasEstado()
-    @Published var vista: HerramientasReglas.Vista = HerramientasReglas.vistaInicial(
+    @Published private(set) var vista: HerramientasReglas.Vista = HerramientasReglas.vistaInicial(
         HerramientasReglas.perfil(de: SessionStore.shared.currentUser)
     )
     @Published var filtro: HerramientasReglas.FiltroPrestamo = .abiertos
@@ -112,11 +112,6 @@ final class HerramientasViewModel: ObservableObject {
 
     var inventarioVisible: [PiezaDeInventario] {
         HerramientasReglas.buscarInventario(estado.inventario, consulta: consulta)
-    }
-
-    /// El botón principal de la pestaña en que se está; `nil` en las que solo se consulta.
-    var botonPrincipal: HerramientasReglas.BotonPrincipal? {
-        HerramientasReglas.botonPrincipal(perfil, vista: vista)
     }
 
     /// La cuenta técnica entra como quien administra, pero el servidor no la deja decidir: él lo dice.

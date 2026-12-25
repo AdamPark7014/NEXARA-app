@@ -10,7 +10,7 @@ import XCTest
 ///
 /// Numeración (04-12, ronda 2): el recorrido principal numera solo, de 01 a ~32; cada prueba de abajo
 /// arranca en el número que dice su `numero = N` y sigue, SIN HUECOS ni repetidas:
-///   33-34 herramientas de dirección · 35-39 herramientas del personal y «Pedir préstamo» · 40 quien administra
+///   33-34 herramientas de dirección · 35-39 herramientas del personal y «Pedir herramienta» · 40 quien administra
 ///   41-42 almacén · 43-46 pagos · 47-49 «¿Qué sigue?» y proyecto · 50-51 comida · 52-54 «Mi día» y salida
 ///   55-57 flotilla · 58-59 inicio de dirección · 60-61 festivos · 62-66 gasolina y regreso
 ///   67-69 estados vacíos · 70-72 estados cargando · 73-84 dirección v2 (asignar con IA, aprobación, búsqueda, cotización).
@@ -511,7 +511,7 @@ final class ParityScreenshotsUITests: XCTestCase {
         capturar("herramientas-direccion")
         XCTAssertFalse(escaner().exists, "Dirección no debe ver el escáner")
         XCTAssertFalse(pastilla("Mi kit").first?.exists ?? false, "Dirección no debe ver «Mi kit»")
-        XCTAssertFalse(app.buttons["Pedir préstamo"].exists, "Dirección no pide préstamos")
+        XCTAssertFalse(app.buttons["Pedir herramienta"].exists, "Dirección no pide préstamos")
         if tocarSiExiste(pastilla("Inventario"), timeout: 4) {
             capturar("herramientas-direccion-inventario")
         } else {
@@ -519,18 +519,22 @@ final class ParityScreenshotsUITests: XCTestCase {
         }
     }
 
-    /// Herramientas del personal: su kit, sus préstamos y «Pedir préstamo», sin escáner.
+    /// Herramientas del personal: su kit, sus préstamos y «Pedir herramienta», sin escáner.
     func testHerramientasPersonalYPedirPrestamo() throws {
         guard abrirModulo("erp-herramientas", "Herramientas", rol: "personal") else { return }
         numero = 34
         capturar("herramientas-personal")
         XCTAssertFalse(escaner().exists, "El personal no debe ver el escáner")
-        guard tocarSiExiste(textoTocable("Pedir préstamo"), timeout: 8) else {
+        guard tocarSiExiste(textoTocable("Pedir herramienta"), timeout: 8) else {
             adjuntarJerarquia("dbg-sin-pedir-prestamo")
-            XCTFail("No está el botón «Pedir préstamo»")
+            XCTFail("No está el botón «Pedir herramienta»")
             return
         }
         capturar("pedir-prestamo")
+        guard tocarSiExiste(textoTocable("Elige la herramienta"), timeout: 5) else {
+            omitir("pedir-prestamo: no está el campo de la herramienta")
+            return
+        }
         let buscador = app.textFields.firstMatch
         guard buscador.waitForExistence(timeout: 5) else {
             omitir("pedir-prestamo: no apareció el buscador")

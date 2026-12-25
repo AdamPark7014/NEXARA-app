@@ -416,6 +416,7 @@ struct TarjetaPrestamo: View {
     let hoy: HerramientasReglas.Dia
     let ahora: Date
     let onRenovar: () -> Void
+    let onComprobar: () -> Void
     var onCorregido: (() -> Void)? = nil
 
     var body: some View {
@@ -467,6 +468,12 @@ struct TarjetaPrestamo: View {
                         .padding(.top, NxSpacing.xs)
                 }
 
+                if let quien = HerramientasReglas.quienAsigno(prestamo) {
+                    Text("Te la asignó \(quien)")
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                }
+
                 if let motivo = prestamo.reason?.nilSiVacio {
                     Text(motivo)
                         .font(NxType.bodySmall)
@@ -497,6 +504,10 @@ struct TarjetaPrestamo: View {
             // Fuera del bloque de arriba: ese se lee de corrido y aquí cada foto se abre con un toque.
             EvidenciaDelPrestamo(prestamo: prestamo)
 
+            if HerramientasReglas.sePuedeComprobar(prestamo) {
+                Button(HerramientasReglas.fotosDeUso(prestamo).isEmpty ? "Comprobar uso" : "Agregar foto", action: onComprobar)
+                    .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
+            }
             if HerramientasReglas.sePuedeRenovar(prestamo) {
                 Button("Pedir más plazo", action: onRenovar)
                     .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
@@ -520,6 +531,7 @@ struct TarjetaPrestamo: View {
         var texto = "\(titulo). \(identificacion). \(estado). "
         if !devolver.isEmpty { texto += "Devolver el \(devolver). " }
         if let plazo { texto += "\(plazo). " }
+        if let quien = HerramientasReglas.quienAsigno(prestamo) { texto += "Te la asignó \(quien). " }
         if let codigo { texto += "Código de recolección \(codigo). " }
         return texto
     }

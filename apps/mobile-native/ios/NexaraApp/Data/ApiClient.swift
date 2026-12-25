@@ -402,15 +402,17 @@ final class ApiClient {
         if path == "me/revisiones/aprobar-lote" { return true }
         if path == "vehicles/inventory" { return true }
         if path.hasPrefix("vehicles/"), path.hasSuffix("/approve") { return true }
-        // Pedir préstamo: el servidor revisa si la pieza sigue libre. Encolado se enteraría tarde.
-        if path == "tool-requests" { return true }
+        // Pedir o asignar herramienta: el servidor revisa si la pieza sigue libre. Encolado se enteraría tarde.
+        if path == "tool-requests" || path == "tool-requests/asignar" { return true }
+        // Material: apartar, entregar y recibir dependen de lo que haya en ese momento.
+        if path == "stock/material" || path.hasPrefix("stock/material/") { return true }
         if path.hasPrefix("tool-requests/inventory") { return true }
         // Borrar un artículo para siempre (solo nivel alto): no se deshace, el API decide en el momento.
         if path.hasPrefix("stock/products/"), Int(path.dropFirst("stock/products/".count)) != nil { return true }
         if path.hasPrefix("tool-requests/") {
             return path.hasSuffix("/deliver") || path.hasSuffix("/return")
                 || path.hasSuffix("/approve") || path.hasSuffix("/reject")
-                || path.hasSuffix("/mover-devolucion") || path.hasSuffix("/recordar")
+                || path.hasSuffix("/mover-devolucion") || path.hasSuffix("/recordar") || path.hasSuffix("/comprobar")
                 // Los kits de la gente: asignar, regresar, revisar y dictaminar. «Reportar daño» sí espera en la cola.
                 || path.hasSuffix("/assign") || path.hasSuffix("/regresar") || path.hasSuffix("/resolve")
                 || path.hasSuffix("/inspeccion") || path.hasSuffix("/inspeccion-programada")

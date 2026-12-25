@@ -100,7 +100,7 @@ final class SeguimientoHerramientasTests: XCTestCase {
     func testLosMandosConsultanYTambienPidenLoSuyo() {
         XCTAssertEqual(HerramientasReglas.perfil(esDireccion: false, permisos: ["tools.inventory"]), .consulta)
         XCTAssertEqual(HerramientasReglas.perfil(esDireccion: false, permisos: ["tools.inventory", "tools.manage"]), .administra)
-        XCTAssertEqual(HerramientasReglas.vistas(.consulta), [.inventario, .prestamosEmpresa, .kit, .prestamos])
+        XCTAssertEqual(HerramientasReglas.vistas(.consulta), [.inventario, .prestamosEmpresa, .kit, .prestamos, .material])
         XCTAssertEqual(HerramientasReglas.botonPrincipal(.consulta, vista: .inventario), .pedirPrestamo)
         XCTAssertFalse(HerramientasReglas.muestraEscaner(.consulta))
     }

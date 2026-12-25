@@ -137,14 +137,27 @@ struct EvidenciaDelPrestamo: View {
         let condicion = EvidenciaPrestamoReglas.etiquetaCondicion(prestamo)
         let firmas = EvidenciaPrestamoReglas.quienesFirmaron(prestamo)
         let nota = prestamo.returnNotes?.nilSiVacio
+        let uso = HerramientasReglas.fotosDeUso(prestamo)
 
-        if !salida.isEmpty || !entrada.isEmpty || falta != nil || condicion != nil || !firmas.isEmpty {
+        if !salida.isEmpty || !uso.isEmpty || !entrada.isEmpty || falta != nil || condicion != nil || !firmas.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
                 if !salida.isEmpty {
                     Text("Cómo salió")
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
                     MiniaturasDeEvidencia(urls: salida, descripcion: "Cómo salió")
+                }
+                if !uso.isEmpty {
+                    Text("En uso")
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                    MiniaturasDeEvidencia(urls: uso, descripcion: "En uso")
+                    if let notaDeUso = prestamo.comprobacionNota?.nilSiVacio {
+                        Text(notaDeUso)
+                            .font(NxType.bodySmall)
+                            .foregroundStyle(NxColors.fg)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 if !entrada.isEmpty || condicion != nil {
                     Text(["Cómo volvió", condicion].compactMap { $0 }.joined(separator: ": "))
@@ -396,6 +409,94 @@ struct HojaDeEntrada: View {
                 },
                 onCancel: { camara = false }
             )
+        }
+    }
+}
+
+// MARK: - Comprobar el uso
+
+/// La persona comprueba que usa lo que trae: foto y, si quiere, una nota. Las fotos se suman a las que ya mandó.
+struct HojaComprobarUso: View {
+    let prestamo: PrestamoHerramienta
+    let onListo: (String) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var fotos: [CapturedGeoPhoto] = []
+    @State private var nota: String
+    @State private var camara = false
+    @State private var enviando = false
+    @State private var error: String?
+
+    init(prestamo: PrestamoHerramienta, onListo: @escaping (String) -> Void) {
+        self.prestamo = prestamo
+        self.onListo = onListo
+        _nota = State(initialValue: prestamo.comprobacionNota ?? "")
+    }
+
+    private var nombre: String { HerramientasReglas.tituloPrestamo(prestamo) }
+    private var quedan: Int { EvidenciaPrestamoReglas.maxFotos - HerramientasReglas.fotosDeUso(prestamo).count }
+    private var falta: String? { fotos.isEmpty ? "Falta una foto." : nil }
+
+    var body: some View {
+        NxSheet(
+            title: "Comprobar uso",
+            actionLabel: "Comprobar",
+            actionEnabled: falta == nil && !enviando,
+            actionLoading: enviando,
+            disabledReason: falta,
+            size: .completa,
+            dismissDisabled: enviando,
+            onCancel: { dismiss() },
+            onAction: enviar
+        ) {
+            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                Text(nombre)
+                    .font(NxType.bodyMedium)
+                    .foregroundStyle(NxColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                ErrorEnHoja(texto: error)
+                FotosDeEvidencia(
+                    titulo: "Foto de la herramienta en uso",
+                    fotos: fotos,
+                    maximo: quedan,
+                    habilitado: !enviando,
+                    onTomar: { camara = true },
+                    onQuitar: { quitada in fotos.removeAll { $0.id == quitada.id } }
+                )
+                CampoDelineado(
+                    etiqueta: "Nota (opcional)", texto: $nota, multilinea: true, minLineas: 2, habilitado: !enviando, maxLargo: 500
+                )
+            }
+        }
+        .fullScreenCover(isPresented: $camara) {
+            GeoPhotoCaptureView(
+                title: "Herramienta en uso",
+                confirmLabel: "Usar esta foto",
+                requireLocation: false,
+                subtitulo: "Que se vea en qué trabajo la estás usando.",
+                onConfirm: { foto in
+                    if fotos.count < quedan { fotos.append(foto) }
+                    camara = false
+                    return nil
+                },
+                onCancel: { camara = false }
+            )
+        }
+    }
+
+    private func enviar() {
+        guard !enviando, falta == nil else { return }
+        enviando = true
+        error = nil
+        Task { @MainActor in
+            do {
+                try await HerramientasRepository.shared.comprobarUso(prestamoId: prestamo.id, fotos: fotos, nota: nota)
+                onListo("Listo, quedó comprobado el uso de \(nombre).")
+                dismiss()
+            } catch {
+                self.error = error.toUserMessage(fallback: "No se pudo guardar")
+            }
+            enviando = false
         }
     }
 }

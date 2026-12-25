@@ -267,6 +267,9 @@ extension DemoStore {
             if let id = intAt(parts, 1) { return reply(fxProyectoDetalle(id: id)) }
             return reply(fxProyectos())
         case "stock":
+            if let material = routeMaterial(method: method, parts: parts, query: query, json: json, body: body) {
+                return reply(material.payload, status: material.status)
+            }
             if isGet, parts.count >= 2, parts[1] == "levels" { return reply(fxStockLevels()) }
             if isGet, parts.count == 2, parts[1] == "resumen" { return reply(fxResumenAlmacen()) }
             if parts.count >= 2, parts[1] == "por-recibir" { return reply(routePorRecibir(method: method, parts: parts, json: json)) }

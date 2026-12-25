@@ -36,7 +36,7 @@ enum DecisionesRules {
         switch clave {
         case .gastos, .viaticos, .incidencias: return "Autorizar"
         case .solicitudes, .motivos: return "Aceptar"
-        case .vehiculos, .herramientas, .multas, .firmas, .rhSolicitudes, .bajas, .renovaciones, .requisiciones, .otra:
+        case .vehiculos, .herramientas, .multas, .firmas, .rhSolicitudes, .bajas, .renovaciones, .requisiciones, .materiales, .otra:
             return "Aprobar"
         case .cotizaciones, .evidencias, .cargos: return nil
         }
@@ -54,6 +54,7 @@ enum DecisionesRules {
         case .gastos: return "Rechazar gasto"
         case .vehiculos: return "Rechazar préstamo"
         case .herramientas: return "Rechazar herramienta"
+        case .materiales: return "Rechazar material"
         case .viaticos: return "Rechazar viático"
         case .multas: return "Rechazar multa"
         case .bajas: return "Rechazar baja"
@@ -262,6 +263,7 @@ enum DecisionesRules {
         case .gastos: return aprobar ? "Gasto autorizado." : "Gasto rechazado."
         case .vehiculos: return aprobar ? "Préstamo de vehículo aprobado." : "Préstamo de vehículo rechazado."
         case .herramientas: return aprobar ? "Herramienta aprobada." : "Herramienta rechazada."
+        case .materiales: return aprobar ? "Material aprobado y apartado." : "Material rechazado."
         case .incidencias: return aprobar ? "Ya está en su nómina." : "No se descuenta. Quedó otra vez por decidir."
         default: return "Listo."
         }
@@ -270,7 +272,7 @@ enum DecisionesRules {
     /// Lo mismo para un elemento: el de su módulo y, si no tiene, «Autorizaste «Casetas».» con el verbo de su botón.
     static func mensajeListo(grupo: GrupoDecision, elemento: ElementoDecision, aprobar: Bool) -> String {
         switch grupo.clave {
-        case .gastos, .vehiculos, .herramientas, .incidencias: return mensajeListo(clave: grupo.clave, aprobar: aprobar)
+        case .gastos, .vehiculos, .herramientas, .materiales, .incidencias: return mensajeListo(clave: grupo.clave, aprobar: aprobar)
         default: break
         }
         let verbo: String

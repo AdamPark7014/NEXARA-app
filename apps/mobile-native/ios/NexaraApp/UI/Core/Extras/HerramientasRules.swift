@@ -15,6 +15,18 @@ enum HerramientasReglas {
     /// «Pedir herramienta» desde Inicio: el módulo abre con la hoja puesta. Se apaga al usarse.
     static var pedirAlAbrir = false
 
+    /// Los nombres de pestaña de la web (`?tab=`).
+    static func vistaDeEnlace(_ tab: String?) -> Vista? {
+        switch tab?.trimmingCharacters(in: .whitespaces).lowercased() {
+        case "material": return .material
+        case "requests", "approvals", "renewals": return .prestamosEmpresa
+        case "inventory": return .inventario
+        case "kits": return .kits
+        case "mykit": return .kit
+        case "myloans", "myrequests": return .prestamos
+        default: return nil
+        }
+    }
 
     /// La zona en la que trabaja la gente; con ella se decide qué día es «hoy».
     static let zona: TimeZone = TimeZone(identifier: "America/Mexico_City") ?? .current
@@ -47,7 +59,7 @@ enum HerramientasReglas {
 
     /// Las pestañas de la pantalla. Cada perfil ve las suyas (`vistas(_:)`) y abre en la primera.
     enum Vista: CaseIterable, Hashable {
-        case porAprobar, prestamosEmpresa, inventario, kits, kit, prestamos
+        case porAprobar, prestamosEmpresa, inventario, kits, kit, prestamos, material
 
         var etiqueta: String {
             switch self {
@@ -57,19 +69,23 @@ enum HerramientasReglas {
             case .kits: return "Kits"
             case .kit: return "Mi kit"
             case .prestamos: return "Mis préstamos"
+            case .material: return "Material"
             }
         }
     }
 
     /// El único botón principal de cada pestaña.
     enum BotonPrincipal: Hashable {
-        case pedirPrestamo, nuevaHerramienta, asignarKit
+        case pedirPrestamo, asignar, nuevaHerramienta, agregarAlKit, pedirMaterial, asignarMaterial
 
         var etiqueta: String {
             switch self {
-            case .pedirPrestamo: return "Pedir préstamo"
+            case .pedirPrestamo: return "Pedir herramienta"
+            case .asignar: return "Asignar herramienta"
             case .nuevaHerramienta: return "Nueva herramienta"
-            case .asignarKit: return "Asignar herramienta"
+            case .agregarAlKit: return "Agregar al kit"
+            case .pedirMaterial: return "Pedir material"
+            case .asignarMaterial: return "Asignar material"
             }
         }
     }
@@ -524,11 +540,11 @@ enum HerramientasReglas {
 
     static func vistas(_ perfil: Perfil) -> [Vista] {
         switch perfil {
-        case .direccion: return [.prestamosEmpresa, .inventario]
+        case .direccion: return [.prestamosEmpresa, .inventario, .material]
         // «Por aprobar» ya no es una pestaña: vive arriba de «Préstamos».
-        case .administra: return [.prestamosEmpresa, .inventario, .kits, .kit, .prestamos]
-        case .consulta: return [.inventario, .prestamosEmpresa, .kit, .prestamos]
-        case .personal: return [.kit, .prestamos]
+        case .administra: return [.prestamosEmpresa, .inventario, .kits, .kit, .prestamos, .material]
+        case .consulta: return [.inventario, .prestamosEmpresa, .kit, .prestamos, .material]
+        case .personal: return [.kit, .prestamos, .material]
         }
     }
 
@@ -539,12 +555,27 @@ enum HerramientasReglas {
     /// Solo quien lleva el inventario escanea: registrar salidas y entradas es suyo.
     static func muestraEscaner(_ perfil: Perfil) -> Bool { perfil == .administra }
 
-    /// Dirección administra, no pide: el servidor se lo rechaza (`assertCanCreateToolLoan`).
-    static func botonPrincipal(_ perfil: Perfil, vista: Vista) -> BotonPrincipal? {
+    /// Dirección no pide para sí: asigna. El servidor le rechaza pedir (`assertCanCreateToolLoan`).
+    static func puedePedir(_ perfil: Perfil) -> Bool { perfil != .direccion }
+
+    /// `asigna` y `asignaMaterial` los dice la API (`asignaciones/opciones`), no el perfil: Liz asigna material y Tere no asigna nada.
+    /// `loMio`: en «Material» se está viendo lo propio.
+    static func botonPrincipal(
+        _ perfil: Perfil,
+        vista: Vista,
+        asigna: Bool = false,
+        asignaMaterial: Bool = false,
+        loMio: Bool = true
+    ) -> BotonPrincipal? {
+        if vista == .material {
+            if asignaMaterial && !loMio { return .asignarMaterial }
+            return puedePedir(perfil) ? .pedirMaterial : nil
+        }
+        if vista == .prestamosEmpresa && asigna { return .asignar }
         switch (perfil, vista) {
         case (.personal, _), (.consulta, _), (.administra, .prestamos): return .pedirPrestamo
         case (.administra, .inventario): return .nuevaHerramienta
-        case (.administra, .kits): return .asignarKit
+        case (.administra, .kits): return .agregarAlKit
         default: return nil
         }
     }
@@ -710,28 +741,55 @@ enum HerramientasReglas {
         return nil
     }
 
-    // MARK: - Pedir préstamo
+    // MARK: - Pedir y asignar
 
-    /// Hasta cuándo se pide. Sin calendario, igual que la prórroga: en campo se piensa en
-    /// «una semana». Nunca hoy: un préstamo que nace vencido no le sirve a nadie.
-    static func plazosParaPedir(hoy: Dia) -> [OpcionPlazo] {
-        [
-            OpcionPlazo(etiqueta: "Mañana", fecha: hoy.sumando(dias: 1)),
-            OpcionPlazo(etiqueta: "3 días", fecha: hoy.sumando(dias: 3)),
-            OpcionPlazo(etiqueta: "1 semana", fecha: hoy.sumando(dias: 7)),
-            OpcionPlazo(etiqueta: "2 semanas", fecha: hoy.sumando(dias: 14)),
-            OpcionPlazo(etiqueta: "1 mes", fecha: hoy.sumando(dias: 30)),
-        ]
-    }
+    /// Las que caben al asignar; pedir es una a la vez, porque cada una se aprueba por separado.
+    static let maxAlAsignar = 20
 
-    /// El plazo que viene marcado: una semana.
-    static let plazoPorOmision = 2
+    private static let motivoAlPedir = 10
 
-    static func faltaParaPedir(tienePieza: Bool, motivo: String) -> String? {
-        if !tienePieza { return "Elige la herramienta." }
-        if motivo.nilSiVacio == nil { return "Escribe por qué la necesitas." }
+    static let avisoPrestamoPedido = "Solicitud enviada. Te avisamos cuando contesten."
+
+    /// Con actividad el motivo es ese trabajo. Sin ella, quien pide cuenta para qué: es lo que lee quien aprueba.
+    static func pideMotivo(asigna: Bool, conActividad: Bool) -> Bool { !asigna && !conActividad }
+
+    /// Lo que falta de fechas y motivo, después de elegir a quién, qué y para qué trabajo.
+    static func faltaDeUso(sale: Dia?, regreso: Dia?, pideMotivo: Bool, motivo: String) -> String? {
+        guard let sale, let regreso else { return "Elige las fechas." }
+        if regreso < sale { return "Se devuelve después de recogerla." }
+        if pideMotivo, motivo.trimmingCharacters(in: .whitespacesAndNewlines).count < motivoAlPedir { return "Cuenta para qué la necesitas." }
         return nil
     }
+
+    /// El día en que toca la actividad, o `hoy` si ya pasó o no tiene.
+    static func diaUtil(_ dia: String?, hoy: Dia) -> Dia {
+        guard let d = fecha(dia), !(d < hoy) else { return hoy }
+        return d
+    }
+
+    /// Por qué no se puede elegir una pieza libre; `nil` si se puede.
+    static func bloqueoDe(_ pieza: PiezaDeInventario) -> String? {
+        if pieza.yaPedida { return "Ya la pidieron" }
+        let conFotos = pieza.panoramicPhotoUrl?.nilSiVacio != nil && pieza.serialPhotoUrl?.nilSiVacio != nil
+        return conFotos ? nil : "Sin fotos en inventario"
+    }
+
+    static func avisoAsignada(piezas: Int, primera: String, persona: String) -> String {
+        "\(piezas == 1 ? "\(primera) queda apartada" : "\(piezas) herramientas quedan apartadas") para \(persona). Ya tiene su código para recoger."
+    }
+
+    static func quienAsigno(_ prestamo: PrestamoHerramienta) -> String? { prestamo.asignadoPor?.nombre?.nilSiVacio }
+
+    static func fotosDeUso(_ prestamo: PrestamoHerramienta) -> [String] {
+        (prestamo.comprobacionFotos ?? []).filter { $0.nilSiVacio != nil }
+    }
+
+    /// Solo se comprueba lo que se trae, y hasta seis fotos en total.
+    static func sePuedeComprobar(_ prestamo: PrestamoHerramienta) -> Bool {
+        clave(prestamo.status) == "IN_USE" && fotosDeUso(prestamo).count < EvidenciaPrestamoReglas.maxFotos
+    }
+
+    // MARK: - Buscar para el kit
 
     /// Sin coincidencias o sin nada dado de alta: el servidor no distingue, así que no se afirma
     /// ninguna de las dos.
@@ -741,13 +799,6 @@ enum HerramientasReglas {
         let q = consulta.trimmingCharacters(in: .whitespacesAndNewlines)
         return "Con «\(q)» no encontramos ninguna disponible. Prueba con otra palabra o pregunta a quien "
             + "opera el almacén: ahí se dan de alta, y la que buscas puede estar prestada."
-    }
-
-    static func etiquetaActividad(_ actividad: ActividadDeSolicitud) -> String {
-        let texto = [actividad.anNumber?.nilSiVacio, actividad.titulo?.nilSiVacio]
-            .compactMap { $0 }
-            .joined(separator: " · ")
-        return texto.isEmpty ? "Actividad \(actividad.id)" : texto
     }
 
     // MARK: - Renovación

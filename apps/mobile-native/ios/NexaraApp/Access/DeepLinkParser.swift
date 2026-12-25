@@ -223,7 +223,8 @@ enum DeepLinkParser {
             }
             return .core(CoreLink(module: .asistencias, tab: params["tab"]))
         case "almacen", "warehouse":
-            return .core(extraLink(second == "herramientas" ? .herramientas : .almacen))
+            if second == "herramientas" { return .core(CoreLink(module: .actividades, tab: params["tab"], extra: .herramientas)) }
+            return .core(extraLink(.almacen))
         case "vehiculos":
             // Incluye `mis-vehiculos`, `:id` y `gps`.
             return .core(extraLink(.vehiculos))

@@ -13,7 +13,8 @@ import Foundation
 /// | Reportar daño       | `POST tool-requests/kits/:id/report`          |
 /// | Buscar para pedir   | `GET tool-requests/inventory/search?q=`       |
 /// | ¿Para qué actividad?| `GET tool-requests/mis-actividades`           |
-/// | Pedir préstamo      | `POST tool-requests`                          |
+/// | Pedir herramienta   | `POST tool-requests`                          |
+/// | Comprobar el uso    | `POST tool-requests/:id/comprobar` (multipart)|
 ///
 /// Lo de quien administra y lo que consulta dirección (`tools.manage`):
 ///
@@ -26,6 +27,7 @@ import Foundation
 /// | Aprobar y rechazar  | `POST tool-requests/:id/approve` y `/reject`  |
 /// | Decidir prórrogas   | `POST tool-requests/renewals/:id/approve` y `/reject` |
 /// | Nueva herramienta   | `POST tool-requests/inventory` (multipart)    |
+/// | Asignar             | `POST tool-requests/asignar`                  |
 ///
 /// Quién ve qué botón es pista (`HerramientasReglas.perfil`): el servidor decide y
 /// su 403 se enseña tal cual. Entregar y recibir viven en `EscaneoRepository`, que
@@ -188,6 +190,12 @@ struct PrestamoHerramienta: Decodable, Hashable, Identifiable {
     var returnNotes: String? = nil
     var deliveredBy: HerramientaAprobador? = nil
     var receivedBy: HerramientaAprobador? = nil
+    /// Quien se la asignó sin que la pidiera; `nil` si la pidió.
+    var asignadoPor: HerramientaAprobador? = nil
+    /// Con qué comprobó que la usa: fotos y una nota.
+    var comprobacionFotos: [String]? = nil
+    var comprobacionNota: String? = nil
+    var comprobadoAt: String? = nil
 
     private enum CodingKeys: String, CodingKey {
         case id, usuarioId, toolName, model, serialNumber, reason, status, startDate
@@ -195,6 +203,7 @@ struct PrestamoHerramienta: Decodable, Hashable, Identifiable {
         case damageDescription, adminNotes, renewalCount, activityId
         case pickupCode, pickupExpiresAt, pickedUpAt, approver, inventoryItemId, usuario
         case deliveryPhotos, returnPhotos, returnCondition, returnNotes, deliveredBy, receivedBy
+        case asignadoPor, comprobacionFotos, comprobacionNota, comprobadoAt
     }
 
     init(from decoder: Decoder) throws {
@@ -229,6 +238,10 @@ struct PrestamoHerramienta: Decodable, Hashable, Identifiable {
         returnNotes = texto(.returnNotes)
         deliveredBy = try? c.decode(HerramientaAprobador.self, forKey: .deliveredBy)
         receivedBy = try? c.decode(HerramientaAprobador.self, forKey: .receivedBy)
+        asignadoPor = try? c.decode(HerramientaAprobador.self, forKey: .asignadoPor)
+        comprobacionFotos = try? c.decode([String].self, forKey: .comprobacionFotos)
+        comprobacionNota = texto(.comprobacionNota)
+        comprobadoAt = texto(.comprobadoAt)
     }
 }
 
@@ -246,9 +259,13 @@ struct PiezaDeInventario: Decodable, Hashable, Identifiable {
     var poseedor: PoseedorDeHerramienta? = nil
     /// Está en almacén, pero alguien ya la pidió. Solo en `inventory/search`.
     var yaPedida: Bool = false
+    /// Sin sus dos fotos el servidor no la presta.
+    var panoramicPhotoUrl: String? = nil
+    var serialPhotoUrl: String? = nil
 
     private enum CodingKeys: String, CodingKey {
         case id, toolName, model, serialNumber, codigoInterno, barcode, status, poseedor, yaPedida
+        case panoramicPhotoUrl, serialPhotoUrl
     }
 
     init(from decoder: Decoder) throws {
@@ -262,6 +279,8 @@ struct PiezaDeInventario: Decodable, Hashable, Identifiable {
         status = try? c.decode(String.self, forKey: .status)
         poseedor = try? c.decode(PoseedorDeHerramienta.self, forKey: .poseedor)
         yaPedida = (try? c.decode(Bool.self, forKey: .yaPedida)) ?? false
+        panoramicPhotoUrl = try? c.decode(String.self, forKey: .panoramicPhotoUrl)
+        serialPhotoUrl = try? c.decode(String.self, forKey: .serialPhotoUrl)
     }
 }
 
@@ -297,17 +316,23 @@ struct RenovacionHerramienta: Decodable, Hashable, Identifiable {
 
 /// Una actividad propia y abierta, para «¿para qué actividad?» (`GET tool-requests/mis-actividades`).
 struct ActividadDeSolicitud: Decodable, Hashable, Identifiable {
+    struct Cliente: Decodable, Hashable { var name: String? }
+
     var id: Int = 0
     var anNumber: String?
     var titulo: String?
+    var fechaMaxima: String?
+    var client: Cliente?
 
-    private enum CodingKeys: String, CodingKey { case id, anNumber, titulo }
+    private enum CodingKeys: String, CodingKey { case id, anNumber, titulo, fechaMaxima, client }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = (try? c.decode(Int.self, forKey: .id)) ?? 0
         anNumber = try? c.decode(String.self, forKey: .anNumber)
         titulo = try? c.decode(String.self, forKey: .titulo)
+        fechaMaxima = try? c.decode(String.self, forKey: .fechaMaxima)
+        client = try? c.decode(Cliente.self, forKey: .client)
     }
 }
 
@@ -322,7 +347,8 @@ private struct PedirRenovacionBody: Encodable {
 private struct PedirPrestamoBody: Encodable {
     let usuarioId: Int
     let inventoryItemId: Int
-    let reason: String
+    /// Con actividad no hace falta: el motivo es ese trabajo.
+    let reason: String?
     let startDate: String
     let expectedReturnDate: String
     let activityId: Int?
@@ -331,6 +357,19 @@ private struct PedirPrestamoBody: Encodable {
     var destino: String? = nil
     var proyectoId: Int? = nil
     var servicioClienteId: Int? = nil
+}
+
+/// `POST tool-requests/asignar`: varias piezas para una persona, ya aprobadas y con un solo código de recolección.
+private struct AsignarHerramientasBody: Encodable {
+    let usuarioId: Int
+    let inventoryItemIds: [Int]
+    let startDate: String
+    let expectedReturnDate: String
+    let actividadId: Int?
+    let destino: String?
+    let proyectoId: Int?
+    let servicioClienteId: Int?
+    let reason: String?
 }
 
 /// Para las acciones del API que no llevan cuerpo.
@@ -488,7 +527,7 @@ final class HerramientasRepository {
         }
     }
 
-    // MARK: Pedir préstamo
+    // MARK: Pedir herramienta
 
     /// `GET tool-requests/inventory/search?q=`: solo piezas libres, 15 como mucho.
     func buscarInventario(_ consulta: String) async throws -> [PiezaDeInventario] {
@@ -519,7 +558,7 @@ final class HerramientasRepository {
             body: PedirPrestamoBody(
                 usuarioId: usuarioId,
                 inventoryItemId: inventarioId,
-                reason: motivo.trimmingCharacters(in: .whitespacesAndNewlines),
+                reason: motivo.nilSiVacio,
                 startDate: HerramientasReglas.fechaParaApi(desde),
                 expectedReturnDate: HerramientasReglas.fechaParaApi(hasta),
                 activityId: actividadId,
@@ -529,6 +568,42 @@ final class HerramientasRepository {
             )
         )
         if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
+    }
+
+    /// Asignar sin que la pidan (Iván y dirección).
+    func asignar(
+        usuarioId: Int,
+        piezas: [Int],
+        desde: HerramientasReglas.Dia,
+        hasta: HerramientasReglas.Dia,
+        nota: String,
+        actividadId: Int?,
+        destino: DestinoElegido?
+    ) async throws {
+        let body = AsignarHerramientasBody(
+            usuarioId: usuarioId,
+            inventoryItemIds: piezas,
+            startDate: HerramientasReglas.fechaParaApi(desde),
+            expectedReturnDate: HerramientasReglas.fechaParaApi(hasta),
+            actividadId: actividadId,
+            destino: destino?.destino.rawValue,
+            proyectoId: destino?.proyectoId,
+            servicioClienteId: destino?.servicioClienteId,
+            reason: nota.nilSiVacio
+        )
+        try await enLinea { try await api.postJSON("tool-requests/asignar", body: body) }
+    }
+
+    /// La persona comprueba el uso de lo que trae. Las fotos se suman a las que ya mandó.
+    func comprobarUso(prestamoId: Int, fotos: [CapturedGeoPhoto], nota: String) async throws {
+        var campos: [String: String] = [:]
+        if let nota = nota.nilSiVacio { campos["nota"] = nota }
+        let archivos: [(field: String, data: Data, fileName: String, mimeType: String)] = fotos.enumerated().map { indice, foto in
+            (field: "fotos", data: foto.jpeg, fileName: "uso-\(indice + 1).jpg", mimeType: "image/jpeg")
+        }
+        try await enLinea {
+            try await api.uploadMultipartFiles("tool-requests/\(prestamoId)/comprobar", fields: campos, files: archivos)
+        }
     }
 
     /// `GET tool-requests/destinos` (reestructura 10.5): proyectos vivos y clientes de servicio vigentes para decir

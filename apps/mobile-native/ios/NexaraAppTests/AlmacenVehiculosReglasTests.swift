@@ -126,10 +126,10 @@ final class AlmacenVehiculosReglasTests: XCTestCase {
         // El «Por aprobar» de quien administra vive arriba de «Préstamos»; «Kits» es solo suyo.
         XCTAssertEqual(
             HerramientasReglas.vistas(.administra),
-            [.prestamosEmpresa, .inventario, .kits, .kit, .prestamos]
+            [.prestamosEmpresa, .inventario, .kits, .kit, .prestamos, .material]
         )
-        XCTAssertEqual(HerramientasReglas.vistas(.direccion), [.prestamosEmpresa, .inventario])
-        XCTAssertEqual(HerramientasReglas.vistas(.personal), [.kit, .prestamos])
+        XCTAssertEqual(HerramientasReglas.vistas(.direccion), [.prestamosEmpresa, .inventario, .material])
+        XCTAssertEqual(HerramientasReglas.vistas(.personal), [.kit, .prestamos, .material])
     }
 
     func testHerramientas_composicionDePorAprobar() {

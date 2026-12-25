@@ -376,6 +376,7 @@ extension DemoStore {
         }
         guard method == "POST" else { return nil }
         if parts.count == 1 { return porRolPedir(json) }
+        if sub == "asignar" { return porRolAsignar(json) }
         if sub == "inventory", parts.count == 2 { return porRolAltaHerramienta(porRolCampos(body)) }
         if sub == "kits", parts.count >= 4, parts[3] == "report", let id = Int(parts[2]) {
             return porRolReportar(asignacionId: id, json: json)
@@ -410,6 +411,11 @@ extension DemoStore {
             return (200, estado.revisiones[Int(parts[2]) ?? 0] ?? [])
         case "mis-actividades":
             return (200, porRolMisActividades())
+        case "destinos":
+            return (200, dj([
+                "proyectos": [dj(["id": 31, "title": "CCTV Plaza Angelópolis"]), dj(["id": 32, "title": "Red de datos Hospital Ángeles"])],
+                "servicios": [dj(["id": 41, "nombre": "Hotel Casa Azul"])],
+            ]))
         default:
             return nil
         }
@@ -491,6 +497,25 @@ extension DemoStore {
         }
     }
 
+    /// `POST tool-requests/asignar`: quedan aprobadas, apartadas y con un solo código.
+    private func porRolAsignar(_ json: DemoJSON) -> DemoRespuesta {
+        let estado = PorRolDemoEstado.shared
+        let piezas = json["inventoryItemIds"] as? [Int] ?? []
+        guard let persona = json["usuarioId"] as? Int, !piezas.isEmpty else { return porRolError(400, "Elige a la persona y la herramienta") }
+        let nuevos = piezas.map { pieza -> DemoJSON in
+            var x = porRolPrestamo(
+                id: porRolSiguienteId(), pieza: pieza, de: persona, estado: "APPROVED",
+                devolver: 1, pedidoHaceDias: 0, motivo: json["reason"] as? String ?? "Asignada", codigo: "AS7K2M"
+            )
+            x["startDate"] = json["startDate"] ?? NSNull()
+            x["expectedReturnDate"] = json["expectedReturnDate"] ?? NSNull()
+            x["asignadoPor"] = porRolPersona(DemoMode.meId)
+            return x
+        }
+        estado.prestamos.insert(contentsOf: nuevos, at: 0)
+        return (201, nuevos)
+    }
+
     /// `POST tool-requests`, con las revisiones de `create`: dirección no pide y la pieza
     /// tiene que estar libre y sin otra solicitud activa.
     private func porRolPedir(_ json: DemoJSON) -> DemoRespuesta {
@@ -565,7 +590,7 @@ extension DemoStore {
     /// escáner los atiende `routeHerramientas`.
     private func porRolAccionDePrestamo(id: Int, accion: String, json: DemoJSON) -> DemoRespuesta? {
         let estado = PorRolDemoEstado.shared
-        guard ["approve", "reject", "deliver", "return", "mover-devolucion", "recordar"].contains(accion),
+        guard ["approve", "reject", "deliver", "return", "mover-devolucion", "recordar", "comprobar"].contains(accion),
               let indice = estado.prestamos.firstIndex(where: { ($0["id"] as? Int) == id }) else { return nil }
         let pieza = estado.prestamos[indice]["inventoryItemId"]
         switch accion {
@@ -579,6 +604,10 @@ extension DemoStore {
         case "recordar":
             estado.prestamos[indice]["avisadoEl"] = DemoClock.iso(DemoClock.now)
             return (200, dj(["ok": true]))
+        case "comprobar":
+            let previas = estado.prestamos[indice]["comprobacionFotos"] as? [String] ?? []
+            estado.prestamos[indice]["comprobacionFotos"] = previas + ["demo/uso.jpg"]
+            estado.prestamos[indice]["comprobacionNota"] = json["nota"] ?? NSNull()
         case "approve":
             estado.prestamos[indice]["status"] = "APPROVED"
             estado.prestamos[indice]["pickupCode"] = "PK\(id % 1000)"

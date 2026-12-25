@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Las hojas de Herramientas: pedir préstamo, dar de alta una pieza y las decisiones que
+/// Las hojas de Herramientas: dar de alta una pieza y las decisiones que
 /// piden una línea de texto (revisar, reportar un daño, entregar y recibir).
 ///
 /// Todas son `NxSheet` (la hoja única de las apps): «Cancelar» arriba a la izquierda, la acción arriba
@@ -10,6 +10,12 @@ import SwiftUI
 /// Qué hoja está abierta. Lleva el registro completo porque la hoja lo necesita entero.
 enum HojaDeHerramientas: Identifiable {
     case pedir
+    case asignar
+    case comprobar(PrestamoHerramienta)
+    case pedirMaterial
+    case asignarMaterial
+    case material(MaterialReglas.Paso, SolicitudMaterial)
+    case rechazarMaterial(SolicitudMaterial)
     case nueva
     case reportar(KitAsignacion)
     case revisar(PrestamoHerramienta)
@@ -29,6 +35,12 @@ enum HojaDeHerramientas: Identifiable {
     var id: String {
         switch self {
         case .pedir: return "pedir"
+        case .asignar: return "asignar"
+        case .comprobar(let prestamo): return "comprobar-\(prestamo.id)"
+        case .pedirMaterial: return "pedir-material"
+        case .asignarMaterial: return "asignar-material"
+        case .material(let paso, let x): return "material-\(paso.rawValue)-\(x.id)"
+        case .rechazarMaterial(let x): return "rechazar-material-\(x.id)"
         case .nueva: return "nueva"
         case .reportar(let asignacion): return "reportar-\(asignacion.id)"
         case .revisar(let prestamo): return "revisar-\(prestamo.id)"
@@ -364,7 +376,7 @@ struct HojaOtraFecha: View {
     }
 }
 
-// MARK: - Pedir préstamo
+// MARK: - Buscar
 
 /// Un resultado de la búsqueda: nombre y datos, con su flecha. El nombre es lo que lee VoiceOver.
 struct FilaDeResultado: View {
@@ -414,286 +426,6 @@ struct FilaDeResultado: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(impedimento.map { "\(titulo). \($0)" } ?? titulo)
         .accessibilityHint(detalle ?? "")
-    }
-}
-
-/// «Pedir préstamo»: busca la pieza, di hasta cuándo y para qué. Queda por aprobar.
-///
-/// Una sola hoja: primero la búsqueda (un solo campo, resultados con separador); al elegir, el
-/// formulario. La acción es «Pedir» arriba a la derecha y dice por qué está apagada.
-struct PedirPrestamoView: View {
-    let usuarioId: Int?
-    let hoy: HerramientasReglas.Dia
-    let onCreado: () -> Void
-
-    @Environment(\.dismiss) private var dismiss
-
-    @State private var consulta = ""
-    @State private var resultados: [PiezaDeInventario] = []
-    @State private var buscando = false
-    /// Ya contestó el servidor para lo que está escrito: antes de eso, «sin resultados» sería falso.
-    @State private var contesto = false
-    @State private var errorBusqueda: String?
-    @State private var pieza: PiezaDeInventario?
-    /// `AAAA-MM-DD` en que la regresa: un plazo de un toque o la del calendario.
-    @State private var regreso = ""
-    @State private var motivo = ""
-    @State private var actividades: [ActividadDeSolicitud] = []
-    @State private var actividadId: Int?
-    @State private var enviando = false
-    @State private var error: String?
-    /// Reestructura 10.5: para qué se pide (proyecto, servicio u operativo).
-    @State private var proposito: DestinoGasto?
-    @State private var propositoLiga: OpcionDestino?
-    @State private var sinForaneo = false
-    @State private var opcionesProposito: OpcionesDestino?
-
-    private var plazos: [HerramientasReglas.OpcionPlazo] { HerramientasReglas.plazosParaPedir(hoy: hoy) }
-
-    private var fecha: HerramientasReglas.Dia? { HerramientasReglas.fecha(regreso) }
-
-    private var escrito: String { consulta.trimmingCharacters(in: .whitespacesAndNewlines) }
-
-    private var falta: String? {
-        HerramientasReglas.faltaParaPedir(tienePieza: pieza != nil, motivo: motivo)
-            ?? DestinoGastoRules.falta(proposito, proyectoId: propositoLiga?.id, clienteId: propositoLiga?.id)
-                .map { _ in "Di para qué es: un proyecto, un servicio u operativo" }
-    }
-
-    var body: some View {
-        NxSheet(
-            title: "Pedir préstamo",
-            actionLabel: "Pedir préstamo",
-            actionEnabled: falta == nil && !enviando,
-            actionLoading: enviando,
-            disabledReason: falta,
-            size: .alta,
-            dismissDisabled: enviando,
-            onCancel: { if !enviando { dismiss() } },
-            onAction: { pedir() }
-        ) {
-            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                if let pieza {
-                    elegida(pieza)
-                    formulario
-                } else {
-                    busqueda
-                }
-            }
-        }
-        .onAppear {
-            if regreso.isEmpty { regreso = plazos[HerramientasReglas.plazoPorOmision].fecha.iso }
-        }
-        .task(id: consulta) { await buscar() }
-        .task { await cargarActividades() }
-        .task { opcionesProposito = await HerramientasRepository.shared.destinosParaPedir() ?? OpcionesDestino() }
-    }
-
-    // MARK: Buscar
-
-    @ViewBuilder
-    private var busqueda: some View {
-        NxSearchField(text: $consulta, placeholder: "Buscar herramienta")
-
-        if escrito.isEmpty {
-            Text("Escribe el nombre, el modelo o la serie. Solo salen las que están libres.")
-                .font(NxType.bodySmall)
-                .foregroundStyle(NxColors.muted)
-                .fixedSize(horizontal: false, vertical: true)
-        } else if buscando && !contesto {
-            NxSkeletonList(itemCount: 3, itemHeight: 56)
-        } else if let errorBusqueda {
-            NxErrorBlock(message: errorBusqueda, onRetry: { Task { await buscar() } })
-        } else if contesto && resultados.isEmpty {
-            NxEmptyState(
-                title: HerramientasReglas.vacioBusquedaTitulo,
-                subtitle: HerramientasReglas.vacioBusquedaTexto(consulta: escrito),
-                systemImage: "wrench.and.screwdriver"
-            )
-        } else {
-            NxFormGroup(header: resultados.count == 1 ? "1 herramienta libre" : "\(resultados.count) herramientas libres") {
-                ForEach(Array(resultados.enumerated()), id: \.element.id) { indice, opcion in
-                    if indice > 0 { NxInsetDivider() }
-                    FilaDeResultado(
-                        titulo: HerramientasReglas.tituloPieza(opcion),
-                        detalle: HerramientasReglas.renglonesPieza(opcion).joined(separator: " · "),
-                        // El servidor no acepta dos solicitudes de la misma pieza: se dice antes de llenar la hoja.
-                        impedimento: opcion.yaPedida ? "Alguien ya la pidió" : nil,
-                        onClick: { pieza = opcion }
-                    )
-                }
-            }
-        }
-    }
-
-    // MARK: Formulario
-
-    private func elegida(_ opcion: PiezaDeInventario) -> some View {
-        NxFormGroup {
-            NxFormRow(
-                HerramientasReglas.tituloPieza(opcion),
-                detalle: HerramientasReglas.renglonesPieza(opcion).joined(separator: " · "),
-                trailing: {
-                    Button("Cambiar") { pieza = nil }
-                        .font(NxType.titleSmall)
-                        .foregroundStyle(NxColors.brandText)
-                        .buttonStyle(.plain)
-                        .frame(minWidth: NxMetrics.minTap, minHeight: NxMetrics.minTap)
-                        .contentShape(Rectangle())
-                        .disabled(enviando)
-                        .accessibilityLabel("Cambiar de herramienta")
-                }
-            )
-        }
-    }
-
-    @ViewBuilder
-    private var formulario: some View {
-        OpcionesEnChips(
-            opciones: plazos.map { (valor: $0.fecha.iso, texto: $0.etiqueta) },
-            elegida: regreso,
-            onElegir: { if !enviando { regreso = $0 } }
-        )
-        NxFechaCampo(
-            label: "¿Cuándo la regresas?", value: $regreso,
-            permitirLimpiar: false, desde: NxHoraMexico.fecha(hoy.iso), fondoEtiqueta: NxColors.elevada
-        )
-        .disabled(enviando)
-
-        CampoDelineado(
-            etiqueta: "¿Por qué la necesitas?",
-            texto: $motivo,
-            multilinea: true,
-            minLineas: 2,
-            habilitado: !enviando,
-            maxLargo: 500
-        )
-
-        SeccionDestinoGasto(
-            destino: $proposito,
-            eleccion: $propositoLiga,
-            foraneo: $sinForaneo,
-            opciones: opcionesProposito,
-            habilitado: !enviando,
-            conForaneo: false,
-            titulo: "¿Para qué es?"
-        )
-
-        selectorActividad
-
-        if let error {
-            Text(error).nxSeVe(error)
-                .font(NxType.bodySmall)
-                .foregroundStyle(NxColors.dangerText)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-
-        Text("Queda por aprobar. Cuando te la aprueben, tu código para recogerla sale en «Mis préstamos».")
-            .font(NxType.bodySmall)
-            .foregroundStyle(NxColors.muted)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-
-    /// Opcional: la actividad para la que se pide. Sin actividades abiertas no se ofrece.
-    @ViewBuilder
-    private var selectorActividad: some View {
-        if !actividades.isEmpty {
-            let elegida = actividades.first { $0.id == actividadId }
-            NxFormGroup {
-                NxFormRow("Para una actividad", detalle: "Opcional", trailing: {
-                    Menu {
-                        Button("Sin actividad") { actividadId = nil }
-                        ForEach(actividades) { actividad in
-                            Button(HerramientasReglas.etiquetaActividad(actividad)) { actividadId = actividad.id }
-                        }
-                    } label: {
-                        HStack(spacing: 4) {
-                            Text(elegida.map { HerramientasReglas.etiquetaActividad($0) } ?? "Ninguna")
-                                .font(NxType.bodyMedium)
-                                .foregroundStyle(NxColors.brandText)
-                                .lineLimit(1)
-                            Image(systemName: "chevron.down")
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(NxColors.muted)
-                                .accessibilityHidden(true)
-                        }
-                        .frame(maxWidth: 190, minHeight: NxMetrics.minTap, alignment: .trailing)
-                        .contentShape(Rectangle())
-                    }
-                    .disabled(enviando)
-                })
-            }
-        }
-    }
-
-    // MARK: Datos
-
-    /// Espera a que se deje de teclear. El vacío se decide con la respuesta, no con un cero inicial.
-    @MainActor
-    private func buscar() async {
-        let q = escrito
-        contesto = false
-        errorBusqueda = nil
-        guard !q.isEmpty else {
-            resultados = []
-            buscando = false
-            return
-        }
-        buscando = true
-        try? await Task.sleep(nanoseconds: 350_000_000)
-        guard !Task.isCancelled else { return }
-        do {
-            let lista = try await HerramientasRepository.shared.buscarInventario(q)
-            guard !Task.isCancelled else { return }
-            resultados = lista
-            contesto = true
-        } catch {
-            if Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled { return }
-            resultados = []
-            errorBusqueda = error.toUserMessage(fallback: "No se pudo buscar la herramienta")
-        }
-        buscando = false
-    }
-
-    /// Aparte: sin actividades se puede pedir igual un préstamo suelto.
-    @MainActor
-    private func cargarActividades() async {
-        actividades = (try? await HerramientasRepository.shared.misActividades()) ?? []
-    }
-
-    private func pedir() {
-        guard let pieza, let fecha, !enviando else { return }
-        guard let usuarioId else {
-            error = "No se pudo leer tu usuario. Cierra sesión y vuelve a entrar."
-            return
-        }
-        enviando = true
-        error = nil
-        let inventarioId = pieza.id
-        let actividad = actividadId
-        let texto = motivo
-        let desde = hoy
-        let elegido = DestinoGastoRules.elegido(proposito, proyectoId: propositoLiga?.id, clienteId: propositoLiga?.id, foraneo: false)
-        Task { @MainActor in
-            do {
-                try await HerramientasRepository.shared.pedirPrestamo(
-                    usuarioId: usuarioId,
-                    inventarioId: inventarioId,
-                    motivo: texto,
-                    desde: desde,
-                    hasta: fecha,
-                    actividadId: actividad,
-                    proposito: elegido
-                )
-                enviando = false
-                onCreado()
-                dismiss()
-            } catch {
-                enviando = false
-                self.error = error.toUserMessage(fallback: "No se pudo pedir el préstamo")
-            }
-        }
     }
 }
 

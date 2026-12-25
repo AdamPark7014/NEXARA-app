@@ -143,7 +143,7 @@ struct GlifoDeDecision: View {
         case .vehiculos: return "vehiculo"
         case .herramientas, .renovaciones, .cargos: return "herramientas"
         case .cotizaciones: return "cotizaciones"
-        case .requisiciones: return "almacen"
+        case .requisiciones, .materiales: return "almacen"
         case .multas: return "pagos"
         case .rhSolicitudes, .bajas, .motivos, .incidencias: return "usuarios"
         case .solicitudes, .evidencias: return "actividades"
