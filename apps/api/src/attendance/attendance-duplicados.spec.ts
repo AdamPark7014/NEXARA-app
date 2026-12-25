@@ -4,6 +4,9 @@ import { Prisma } from '@prisma/client';
 import { AttendanceService } from './attendance.service.js';
 import { workDateColumn } from '../common/time/workday.js';
 
+// Estas pruebas usan la hora de verdad: en un festivo como Navidad la entrada se rechaza antes de llegar a lo que se prueba.
+jest.mock('../festivos/festivos-datos.js', () => ({ ...jest.requireActual('../festivos/festivos-datos.js'), festivoSinLaborar: async () => null }));
+
 /**
  * Duplicados de asistencia bajo concurrencia.
  *

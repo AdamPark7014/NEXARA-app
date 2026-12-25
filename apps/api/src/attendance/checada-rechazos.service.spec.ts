@@ -3,6 +3,9 @@ import { AttendanceService } from './attendance.service.js';
 import { MOTIVO_RECHAZO } from './asistencia-confiable.js';
 import { PETICION_APP, peticionDeApp } from './peticion-de-app.testing.js';
 
+// Estas pruebas usan la hora de verdad: en un festivo como Navidad la entrada se rechaza antes de llegar a lo que se prueba.
+jest.mock('../festivos/festivos-datos.js', () => ({ ...jest.requireActual('../festivos/festivos-datos.js'), festivoSinLaborar: async () => null }));
+
 /**
  * Lo que pasa con un intento que no se acepta.
  *
