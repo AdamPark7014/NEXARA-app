@@ -1,6 +1,4 @@
-ATORADA   lizeth.antonio · Asignar un vehículo · paso 6 de 24: ('toca', '^Elige a la persona')
-          · mandó: nada
-          · se veía: Revisión de vehículos | Revisión | Nada por revisar | Prestados | Asignar | Nissan NP300 blanca | Ana Solís · regresa hoy, 11:08 | Por salir | Mantenimiento y papeles | Servicios, seguro, verificación y datos de la unidad | Disponibles · 2 | Toca una para sacarla o pedirla | Chevrolet Tornado | TSK-77-20 | Toyota Hilux gris | TPD-52-31 | Volver | Vehículos | Agregar | Inicio | Actividades | Chat | Módulos
+LISTA     lizeth.antonio · Asignar un vehículo
 LISTA     lizeth.antonio · Aprobar un vehículo
 LISTA     lizeth.antonio · Rechazar una compra con motivo
 LISTA     lizeth.antonio · Dar de alta una unidad
@@ -9,32 +7,6 @@ LISTA     lizeth.antonio · Sin servidor: Aprobaciones
 LISTA     lizeth.antonio · Sin servidor: Vehículos
 LISTA     lizeth.antonio · Sin servidor: Viáticos
 LISTA     lizeth.antonio · Sin servidor: Almacén
-LISTA     tere.garcia · Aprobar un permiso
-LISTA     tere.garcia · Rechazar vacaciones con motivo
-LISTA     tere.garcia · Convocar una reunión
-LISTA     tere.garcia · Registrar una incidencia
-LISTA     tere.garcia · Pedir un perfil a la IA
-LISTA     tere.garcia · Dar de alta a una persona
-LISTA     tere.garcia · Sin servidor: Chat
-LISTA     tere.garcia · Sin servidor: Aprobaciones
-LISTA     tere.garcia · Sin servidor: Supervisión
-LISTA     tere.garcia · Sin servidor: Desempeño
-LISTA     tere.garcia · Sin servidor: Nómina
-LISTA     tere.garcia · Sin servidor: Usuarios
-LISTA     administracion.ventas · Iniciar una cotización asignada
-LISTA     administracion.ventas · Aprobar una herramienta
-LISTA     administracion.ventas · Dar de alta un cliente final
-LISTA     administracion.ventas · Pedir una compra
-LISTA     administracion.ventas · Empezar una cotización
-LISTA     administracion.ventas · Guardar una factura en borrador
-LISTA     administracion.ventas · Sin servidor: Actividades
-LISTA     administracion.ventas · Sin servidor: Asistencia
-LISTA     administracion.ventas · Sin servidor: Chat
-LISTA     administracion.ventas · Sin servidor: Comercial
-LISTA     administracion.ventas · Sin servidor: Cotizaciones
-LISTA     administracion.ventas · Sin servidor: Aprobaciones
-LISTA     administracion.ventas · Sin servidor: Facturación
-LISTA     administracion.ventas · Sin servidor: Gastos
 
 Un día de trabajo por la API:
 ok    trabajar hoy, que es festivo (gerencia) 
@@ -106,6 +78,4 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-     29 403 GET /api/gps/team · usuario 10 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
      10 403 GET /api/gps/team · usuario 20 · Tu rol (coord_admin) no puede acceder a GET /api/gps/team
-      1 403 GET /api/employee-payments/control-semanal/recibos?semana=2026-12-14 · usuario 21 · No tienes permisos para esta acción
