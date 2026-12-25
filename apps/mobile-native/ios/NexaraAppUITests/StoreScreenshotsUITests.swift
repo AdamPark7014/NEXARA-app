@@ -106,29 +106,23 @@ final class StoreScreenshotsUITests: XCTestCase {
         guard relanzar(direccion: true, asistente: "propuestas", oscuro: false) else { return }
         capturar(1, "inicio-direccion")
         adjuntarJerarquia("dbg-inicio-direccion")
-        let asignar = [
-            app.descendants(matching: .any).matching(identifier: "asistente-boton").firstMatch,
-            app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Asignar")).firstMatch
+        // Desde Actividades, como la lámina de Google Play: «Asignar» está fijo arriba. La fila del Inicio va al fondo, el mapa se
+        // queda con el deslizamiento y el toque caía en la barra de pestañas. Se captura solo con la hoja abierta.
+        let hoja = [
+            app.staticTexts.matching(NSPredicate(format: "label == %@", "Asignar con IA")).firstMatch,
+            app.buttons.matching(NSPredicate(format: "label == %@", "Cancelar")).firstMatch
         ]
-        // La fila es de lado a lado y el Inicio sigue cargando: si algo la empuja mientras se toca, el toque cae en la pestaña de
-        // Chat. Se captura solo con la hoja abierta; si no abrió, se vuelve al Inicio y se intenta otra vez.
-        let hoja = app.buttons.matching(NSPredicate(format: "label == %@", "Cancelar")).firstMatch
         var abierta = false
-        for _ in 0..<3 where !abierta {
-            if let boton = buscar(asignar, timeout: 10) {
-                dejarALaVista(boton)
-                Thread.sleep(forTimeInterval: 1.5)
-                dejarALaVista(boton)
-            }
-            _ = tocarSiExiste(asignar, timeout: 2)
-            abierta = hoja.waitForExistence(timeout: 5)
-            if !abierta { _ = irAPestana(.inicio) }
+        for _ in 0..<3 where !abierta && irAPestana(.actividades) {
+            _ = tocarSiExiste([app.descendants(matching: .any).matching(identifier: "actividades-asignar").firstMatch], timeout: 10)
+            _ = tocarSiExiste([app.buttons.matching(NSPredicate(format: "label == %@", "Dilo y la IA la arma")).firstMatch], timeout: 4)
+            abierta = buscar(hoja, timeout: 6) != nil
         }
         if abierta {
             Thread.sleep(forTimeInterval: 2.5)
             capturar(2, "asignar-con-ia")
         } else {
-            omitir("asignar-con-ia: no se encontro el boton «Asignar» en el inicio de direccion")
+            omitir("asignar-con-ia: no se abrio la hoja desde «Asignar» en Actividades")
             adjuntarJerarquia("dbg-sin-asistente")
         }
 
@@ -411,15 +405,6 @@ final class StoreScreenshotsUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 0.25)
         } while Date() < limite
         return nil
-    }
-
-    /// «Asignar con IA» vive más abajo en el Inicio: hay que deslizar hasta tenerlo libre de la barra de pestañas.
-    private func dejarALaVista(_ elemento: XCUIElement) {
-        let alto = app.windows.firstMatch.frame.height
-        for _ in 0..<5 where elemento.exists && elemento.frame.midY > alto - 170 {
-            app.swipeUp(velocity: .slow)
-            Thread.sleep(forTimeInterval: 0.8)
-        }
     }
 
     /// Toca el primer candidato que exista y espera a que acabe la animacion.

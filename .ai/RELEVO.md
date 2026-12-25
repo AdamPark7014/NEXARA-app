@@ -3,6 +3,14 @@
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
 
+
+## 25-12-2026 08:00 México (14:00 UTC) · Claude Code (nube) · CI en verde otra vez y lámina 02 de App Store
+
+- Web: `ChatSidebar.spec.tsx` usaba fechas fijas del 4-12 y hoy cumplieron tres semanas («Anteriores»); ahora fija el reloj.
+- CI Android: Maven contesta 429 al bajar Robolectric. Gradle guarda sus librerías y la corrida se repite solo ante ese 429.
+- App Store: la lámina 02 se toma desde Actividades › «Asignar» › «Dilo y la IA la arma», como en Google Play.
+- Web, API, Android, iOS: sin cambio de producto (solo pruebas y CI).
+
 ## 25-12-2026 07:17 México (13:17 UTC) · Claude Code (nube) · Apps: el dibujo que faltaba en «Viáticos»
 
 - iPhone: la fila de un viático propio salía sin su maleta. La clave `viaticos` no estaba en `NxIconoColor` y una clave sin

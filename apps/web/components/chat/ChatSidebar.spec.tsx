@@ -1,6 +1,6 @@
 import React from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ChatSidebar from "./ChatSidebar";
 import { SECTIONS_KEY } from "./chat-utils";
 import type { Channel, Message } from "./types";
@@ -53,8 +53,14 @@ function pintar(over: Partial<React.ComponentProps<typeof ChatSidebar>> = {}) {
   return { props, ...render(<ChatSidebar {...props} />) };
 }
 
+// La lista separa lo de más de tres semanas en «Anteriores»: con el reloj de verdad, estas fechas caducaban.
 beforeEach(() => {
   localStorage.clear();
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-04T18:00:00.000Z") });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("ChatSidebar · lista de la dirección v2", () => {

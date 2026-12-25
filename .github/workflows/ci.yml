@@ -153,6 +153,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
 
       - name: Instalar Android SDK (manual)
         run: |
@@ -179,9 +180,17 @@ jobs:
       - name: Assemble debug + unit tests
         working-directory: apps/mobile-native/android
         run: |
+          set -o pipefail
           chmod +x ./gradlew
           # Un compilador a la vez: debug y release juntos agotaban los 6 GB del compilador de Kotlin.
-          ./gradlew :app:assembleDebug test --no-daemon --max-workers=1
+          # Se repite solo si Maven contestó 429 al bajar una librería: una prueba en rojo no se vuelve a intentar.
+          for intento in 1 2 3; do
+            if ./gradlew :app:assembleDebug test --no-daemon --max-workers=1 2>&1 | tee /tmp/gradle.log; then exit 0; fi
+            grep -q "Received status code 429" /tmp/gradle.log || exit 1
+            echo "Maven contestó 429 (intento $intento)."
+            sleep $((intento * 90))
+          done
+          exit 1
 
       # Un `e.message` de Retrofit es literalmente "HTTP 403 Forbidden". Puesto
       # en un `Text(...)` eso es lo que lee el usuario --y lo que acabo en las
