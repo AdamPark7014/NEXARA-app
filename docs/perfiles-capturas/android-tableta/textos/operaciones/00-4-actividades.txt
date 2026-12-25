@@ -1,15 +1,33 @@
-Abiertas
-Ver terminadas
-Sin tareas abiertas
-Apunta aquí lo de la oficina que no es de un proyecto.
+Volver
+Actividades
+Asignar actividad
+Asignar
+Hoy
+1
+Mi equipo
+3
+Traslados
+Actividad, cliente o folio
+Actividad, cliente o folio
+Ruta del día
+Por empezar · en tiempo
+Revisar material de la semana
+AN-0004
+Evidencia: 0 de 4 pasos, Sigue: Foto de inicio
+Iniciar actividad
+Pedirle algo a un compañero
+Si acepta, la actividad queda a su nombre
+Asignarme una actividad
+Eliges qué y cuándo
+Anteriores
+Lo que ya terminaste, por fecha
+Elige una actividad
+Aquí ves su detalle sin perder la lista.
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
+Chat
 Cambiar a tema oscuro
 Notificaciones, 7 sin leer
 7
 Mi perfil
-Volver
-Operativo
-Nueva tarea
-Abrir Nexi y tus chats

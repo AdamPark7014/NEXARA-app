@@ -1,4 +1,7 @@
+Comida del equipo
+Marco Ruiz · $480.00 · Viáticos por autorizar
 Autorizar Comida del equipo
+Autorizar
 Chevrolet Tornado · TSK-77-20
 Pablo Nieto · Préstamos de vehículo
 Aprobar Chevrolet Tornado · TSK-77-20
@@ -77,7 +80,7 @@ NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
 Cambiar a tema oscuro
-Notificaciones, 5 sin leer
-5
+Notificaciones, 6 sin leer
+6
 Mi perfil
 Abrir Nexi y tus chats

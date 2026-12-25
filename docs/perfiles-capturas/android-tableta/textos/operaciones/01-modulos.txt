@@ -5,6 +5,12 @@ Lo que te espera hoy
 4 te toca decidir
 4
 te toca decidir
+4 / 4 asistencia
+4 / 4
+asistencia
+1 evidencias por revisar
+1
+evidencias por revisar
 Te toca decidir
 Ver las 4
 Gasolina al Plantel Norte
@@ -12,11 +18,11 @@ Pablo Nieto · $350.00 · Viáticos por autorizar
 Autorizar Gasolina al Plantel Norte
 Autorizar
 Permiso · Pablo Nieto
-5 ene · de 16:00 a 18:00 · Cita médica · Permisos y cambios de personal
+6 ene · de 16:00 a 18:00 · Cita médica · Permisos y cambios de personal
 Aprobar Permiso · Pablo Nieto
 Aprobar
 Vacaciones · Ana Solís
-Del 13 ene al 17 ene · 3 días · Viaje familiar · Permisos y cambios de personal
+Del 14 ene al 18 ene · 3 días · Viaje familiar · Permisos y cambios de personal
 Aprobar Vacaciones · Ana Solís
 Aprobar
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
@@ -28,15 +34,27 @@ en obra
 por cerrar
 0
 en riesgo
-Servicios, Clientes de servicio y sus sucursales
+Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
 Servicios
 Clientes de servicio y sus sucursales
+0
+clientes
+0
+tickets abiertos
+0
+anteriores
 Comercial, Clientes que solo piden suministro de equipo
 Comercial
 Clientes que solo piden suministro de equipo
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente
+Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 4 tareas, 0 traslados, 0 van tarde
 Operativo
 Lo interno: tareas, traslados y lo administrativo, sin cliente
+4
+tareas
+0
+traslados
+0
+van tarde
 Módulos
 Resumen
 Resumen

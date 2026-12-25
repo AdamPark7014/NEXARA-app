@@ -1,5 +1,6 @@
 Mi kit
 Mis préstamos
+Material
 No traes herramienta asignada
 Tu kit está vacío: nadie te ha asignado una herramienta de forma permanente. Si necesitas una para un trabajo, pídela prestada.
 Ver mis préstamos
@@ -12,5 +13,5 @@ Notificaciones, 2 sin leer
 Mi perfil
 Volver
 Herramientas
-Pedir préstamo
+Pedir herramienta
 Abrir Nexi y tus chats
