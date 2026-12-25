@@ -12,6 +12,12 @@
   - Apps: dar de alta una unidad depende solo de llevar el inventario de vehículos, como en la web. En las apps 1.5.8 el supervisor general lo pierde hasta la siguiente versión; en la web lo conserva.
   - Pendiente de Adam: el puesto administrativo ve «Compras» en la web pero nunca tuvo el permiso, y la pantalla contesta 403.
   - Pruebas: API completa 13,588 en verde; web, las de compras y perfiles. Web, API, Android, iOS → hecho; las apps compilan en GitHub con la siguiente corrida.
+## 2026-12-25 14:26 (México) / 20:26 UTC · Asignar vehículos y recursos: la pestaña que abre un enlace queda a la vista
+
+- «Material para el personal» desde Almacén (o un aviso) abría la última pestaña de Herramientas, pero la fila seguía en las primeras y ninguna se veía elegida. Ahora la fila se desliza sola hasta la elegida, en todas las pestañas de módulo.
+- Android: `nxElegidoALaVista` en `NxTabs` y `MoreSelectorDeVista` (los filtros no se mueven solos), con prueba en `NxChipCarouselTest`. iOS: `NxUnderlineTabs` lo vuelve a pedir ya acomodada la pantalla.
+- Asignar por toque: dirección asigna vehículo, viático, herramienta y material en Android y en iPhone; Liz, vehículo en iPhone.
+- Web y API: no aplica. Android, iOS: hecho, falta CI y ver la captura. Sale en la siguiente versión, no en la 1.5.8.
 
 ## 2026-12-25 14:15 (México) / 20:15 UTC · Igualar la app con la web: envíos dobles desde la web y dos personas a la vez
 

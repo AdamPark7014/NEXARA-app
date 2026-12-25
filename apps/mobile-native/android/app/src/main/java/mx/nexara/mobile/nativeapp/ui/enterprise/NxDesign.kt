@@ -502,8 +502,9 @@ fun NxChipCarousel(
             .padding(contentPadding),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        content = content,
-    )
+    ) {
+        androidx.compose.runtime.CompositionLocalProvider(LocalNxFilaDeChips provides scroll) { content() }
+    }
 }
 
 /**

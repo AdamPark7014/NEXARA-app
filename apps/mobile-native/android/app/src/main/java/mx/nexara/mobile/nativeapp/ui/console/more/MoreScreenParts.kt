@@ -49,6 +49,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.bg
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxElegidoALaVista
 import mx.nexara.mobile.nativeapp.ui.enterprise.punto
 
 /**
@@ -173,6 +174,8 @@ fun MoreFilaDePastillas(
     pastillas: List<MorePastilla>,
     modifier: Modifier = Modifier,
     sangrado: Dp = NxMedidas.MargenLateral,
+    /** Para elegir vista: la elegida se acomoda sola a la vista. En un filtro la fila se queda donde la dejaron. */
+    elegidaALaVista: Boolean = false,
 ) {
     NxFilterBar(
         modifier = modifier,
@@ -185,6 +188,7 @@ fun MoreFilaDePastillas(
                 count = pastilla.conteo,
                 selected = pastilla.seleccionada,
                 onClick = pastilla.onClick,
+                modifier = if (elegidaALaVista) Modifier.nxElegidoALaVista(pastilla.seleccionada) else Modifier,
             )
         }
     }
@@ -209,7 +213,7 @@ fun MoreSelectorDeVista(
             modifier = modifier,
         )
     } else {
-        MoreFilaDePastillas(opciones, modifier.padding(vertical = 4.dp), sangrado = 0.dp)
+        MoreFilaDePastillas(opciones, modifier.padding(vertical = 4.dp), sangrado = 0.dp, elegidaALaVista = true)
     }
 }
 
