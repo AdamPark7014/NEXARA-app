@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 // iPad y pantallas grandes como la web (16-12-2026; igual que Android 12854462, que Adam aprobó con «Sí, súbelo a
-// main»). Desde 900 × 500 pt (`NxAcomodo.escritorio`) no hay riel ni barra inferior: arriba la barra de la web (logo,
+// main»). Desde 740 × 500 pt (`NxAcomodo.escritorio`) no hay riel ni barra inferior: arriba la barra de la web (logo,
 // buscar, Asignar, chat, tema, campana y tu foto) e Inicio con saludo, los cuadros grandes con sus cifras y la
 // cuadrícula de módulos. Mismas reglas que `apps/web/lib/inicio-cuadros.ts` y `InicioEscritorioRules` de Android.
 // iOS no lleva el orbe del Asistente en la esquina: aquí el chat es su ícono en la barra (con el asistente fijado
@@ -15,6 +15,8 @@ enum InicioEscritorioRules {
     static let columnasMax = 9
     /// Desde este ancho de contenido las cuatro áreas van en una sola fila, como la web; si no, de dos en dos.
     static let anchoCuatroEnFila: CGFloat = 960
+    /// Con menos (iPad parado) lo que te espera hoy va bajo el saludo, no a su lado.
+    static let anchoChipsAlLado: CGFloat = 900
 
     /// «Buenos días», «Buenas tardes» o «Buenas noches», como la web.
     static func saludo(hora: Int) -> String {
@@ -387,8 +389,11 @@ struct InicioEscritorioView<Resumen: View>: View {
     private var cabecera: some View {
         let hora = Calendar.current.component(.hour, from: NxClock.now)
         let frase = InicioEscritorioRules.fraseDelDia(porDecidir: modelo.porDecidir)
-        // El saludo a la izquierda y lo que te espera hoy a la derecha, como la web.
-        return HStack(alignment: .center, spacing: 24) {
+        let acomodo = anchoCuadricula >= InicioEscritorioRules.anchoChipsAlLado
+            ? AnyLayout(HStackLayout(alignment: .center, spacing: 24))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: 14))
+        // El saludo a la izquierda y lo que te espera hoy a la derecha, como la web; en el iPad parado, debajo.
+        return acomodo {
             VStack(alignment: .leading, spacing: 2) {
                 Text(InicioRules.fechaLarga(NxClock.now))
                     .font(NxV2Type.secundario)

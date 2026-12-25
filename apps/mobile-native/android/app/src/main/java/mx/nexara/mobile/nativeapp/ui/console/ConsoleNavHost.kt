@@ -821,7 +821,7 @@ fun ConsoleNavHost(
     LaunchedEffect(currentRoute) { cabeceraEstado.reiniciar() }
     // Acostado o pantalla ancha (tableta, pantallas Android de la oficina): la navegación pasa a un riel a la
     // izquierda; la barra inferior se comería 80 dp de alto o se estiraría de orilla a orilla.
-    // Tableta y pantalla grande (≥ 900 × 500 dp): como la web, sin riel ni barra inferior; arriba la barra de la web
+    // Tableta y pantalla grande (≥ 740 × 500 dp): como la web, sin riel ni barra inferior; arriba la barra de la web
     // y el chat en la burbuja de la esquina (Adam, 16-12-2026, con la captura de /erp/inicio).
     val escritorio = mx.nexara.mobile.nativeapp.ui.enterprise.nxModoEscritorio()
     val horizontal = mx.nexara.mobile.nativeapp.ui.enterprise.nxUsaRiel() && !escritorio

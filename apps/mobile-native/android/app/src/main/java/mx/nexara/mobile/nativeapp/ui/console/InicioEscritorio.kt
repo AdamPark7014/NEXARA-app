@@ -106,6 +106,8 @@ object InicioEscritorioRules {
     const val COLUMNAS_MAX = 9
     /** Desde este ancho de contenido las cuatro áreas van en una sola fila, como la web; si no, de dos en dos. */
     const val ANCHO_CUATRO_EN_FILA = 960
+    /** Con menos (tableta parada) lo que te espera hoy va bajo el saludo, no a su lado. */
+    const val ANCHO_CHIPS_AL_LADO = 900
 
     /** Desde este margen lateral (dp) la burbuja del chat cabe a la orilla sin tapar los botones de la pantalla. */
     const val MARGEN_BURBUJA = 96
@@ -379,19 +381,20 @@ internal fun InicioDeCuadros(
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         Column {
-            // El saludo a la izquierda y lo que te espera hoy a la derecha, como la web.
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val alLado = maxWidth.value.toInt() >= InicioEscritorioRules.ANCHO_CHIPS_AL_LADO
+            // El saludo a la izquierda y lo que te espera hoy a la derecha, como la web; en la tableta parada, debajo.
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(fecha, fontSize = 14.sp, color = c.fg2)
                     Text(titulo, fontFamily = InterTight, fontWeight = FontWeight.Bold, fontSize = 28.sp, color = c.fg, modifier = Modifier.semantics { heading() })
                     if (frase.isNotEmpty()) Text(frase, fontSize = 15.sp, color = c.fg2)
                 }
-                if (chips.isNotEmpty()) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.semantics { contentDescription = "Lo que te espera hoy" },
-                    ) { chips.forEach { ChipDeHoy(it) } }
-                }
+                if (chips.isNotEmpty() && alLado) ChipsDeHoy(chips)
+            }
+            if (chips.isNotEmpty() && !alLado) ChipsDeHoy(chips)
+            }
             }
             // Dentro del bloque del saludo: sin pendientes no deja un hueco.
             if (decidir != null) Box(Modifier.padding(top = 20.dp)) { decidir() }
@@ -490,6 +493,14 @@ private fun colorDeTono(t: InicioCifrasRules.Tono): Color {
         InicioCifrasRules.Tono.ALERTA -> c.warning
         InicioCifrasRules.Tono.PELIGRO -> c.danger
     }
+}
+
+@Composable
+private fun ChipsDeHoy(chips: List<ChipDeInicio>) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier.semantics { contentDescription = "Lo que te espera hoy" },
+    ) { chips.forEach { ChipDeHoy(it) } }
 }
 
 @Composable

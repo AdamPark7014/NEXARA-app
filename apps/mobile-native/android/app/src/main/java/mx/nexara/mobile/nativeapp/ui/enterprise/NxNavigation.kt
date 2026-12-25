@@ -87,7 +87,7 @@ fun nxEsHorizontalCompacto(): Boolean {
  * adaptabilidad»). Reglas puras en dp para probarlas sin Android (`NxAdaptableTest`):
  * - el riel lateral sustituye a la barra inferior en todo lo acostado y en todo lo que mida 600 dp o más (tableta,
  *   pantalla de la oficina), no solo en el teléfono acostado;
- * - desde 900 × 500 dp (el corte de la web; un teléfono acostado es más bajito) la app se ve como la web, sin barra
+ * - desde 740 × 500 dp (toda tableta, parada o acostada; un teléfono acostado es más bajito) la app se ve como la web, sin barra
  *   lateral (Adam, 16-12-2026: «o sea así mira», con la captura de la web): barra de arriba, Inicio de cuadros y el
  *   chat en la burbuja (`InicioEscritorio.kt`);
  * - Inicio reparte en dos columnas con el teléfono acostado y en cualquier pantalla de 840 dp o más;
@@ -97,8 +97,8 @@ fun nxEsHorizontalCompacto(): Boolean {
  */
 object NxAdaptable {
     const val ANCHO_RIEL = 600
-    /** El corte de la web (`AppShell.module.scss`, 900px): desde aquí la app se ve como la web. */
-    const val ANCHO_ESCRITORIO = 900
+    /** Toda tableta, también parada (la más chica mide 744): desde aquí la app se ve como la web y no cambia al girarla. */
+    const val ANCHO_ESCRITORIO = 740
     const val ANCHO_DOS_COLUMNAS = 840
     const val ALTO_CORTO = 500
     /** Lo que tiene que sobrar sobre el tope para centrar; menos que eso se ve mejor a todo lo ancho. */

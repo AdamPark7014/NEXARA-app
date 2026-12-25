@@ -57,14 +57,14 @@ class NxAdaptableTest {
     }
 
     @Test
-    fun modoEscritorioComoLaWebDesde900x500() {
+    fun modoEscritorioEnTodaTabletaDesde740x500() {
         assertTrue(a.modoEscritorio(1280, 720))
         assertTrue(a.modoEscritorio(1920, 1080))
         assertTrue(a.modoEscritorio(1024, 1366))
         // Teléfono grande acostado: sigue con riel.
         assertFalse(a.modoEscritorio(915, 412))
-        // Tableta vertical de 800: riel.
-        assertFalse(a.modoEscritorio(800, 1280))
-        assertFalse(a.modoEscritorio(899, 1200))
+        // Tableta parada: igual que acostada. Plegable abierto: riel.
+        assertTrue(a.modoEscritorio(800, 1280))
+        assertFalse(a.modoEscritorio(673, 841))
     }
 }

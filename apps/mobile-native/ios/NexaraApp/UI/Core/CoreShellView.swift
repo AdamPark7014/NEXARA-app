@@ -176,7 +176,7 @@ struct CoreShellView: View {
     /// Pantalla ancha: menú a la izquierda y contenido centrado con tope, como la web de escritorio.
     private var conMenuLateral: Bool { acomodo != .barraInferior }
 
-    /// Desde 900 × 500 pt: barra superior como la web e Inicio de cuadros, sin riel ni barra inferior.
+    /// Desde 740 × 500 pt: barra superior como la web e Inicio de cuadros, sin riel ni barra inferior.
     private var esEscritorio: Bool { acomodo == .escritorio }
 
     /// El Inicio de cuadros y los módulos con su detalle al lado llegan a las orillas, como la web.

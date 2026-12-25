@@ -24,12 +24,12 @@ final class PantallaAnchaTests: XCTestCase {
     func testElAcomodoSigueLosCortesDeLaWeb() {
         XCTAssertEqual(NxAcomodo.para(ancho: 440, alto: 956), .barraInferior)  // iPhone en vertical
         XCTAssertEqual(NxAcomodo.para(ancho: 874, alto: 402), .riel)          // iPhone acostado
-        XCTAssertEqual(NxAcomodo.para(ancho: 744, alto: 1133), .riel)         // iPad mini en vertical
+        XCTAssertEqual(NxAcomodo.para(ancho: 744, alto: 1133), .escritorio)   // iPad mini en vertical
         XCTAssertEqual(NxAcomodo.para(ancho: 1032, alto: 1376), .escritorio)  // iPad de 13" en vertical
         XCTAssertEqual(NxAcomodo.para(ancho: 956, alto: 440), .riel)          // iPhone Pro Max acostado: bajito
         XCTAssertEqual(NxAcomodo.para(ancho: 1194, alto: 834), .escritorio)   // iPad de 11" acostado
-        XCTAssertEqual(NxAcomodo.para(ancho: 834, alto: 1194), .riel)         // iPad de 11" en vertical: angosto
-        XCTAssertEqual(NxAcomodo.para(ancho: 900, alto: 500), .escritorio)    // justo en el corte
+        XCTAssertEqual(NxAcomodo.para(ancho: 834, alto: 1194), .escritorio)   // iPad de 11" en vertical
+        XCTAssertEqual(NxAcomodo.para(ancho: 740, alto: 500), .escritorio)    // justo en el corte
     }
 
     /// Inicio en dos columnas: acostada o 840 de contenido, como Android.

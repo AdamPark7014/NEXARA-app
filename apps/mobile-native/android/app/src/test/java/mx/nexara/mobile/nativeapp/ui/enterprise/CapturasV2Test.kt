@@ -214,7 +214,7 @@ class CapturasV2Test {
                         Column(Modifier.fillMaxWidth().height(altoActual.intValue.dp)) {
                             BarraDeEstadoDeCaptura()
                             if (nxModoEscritorio()) {
-                                // Tableta grande y pantalla (≥ 900 × 500 dp): como la web, sin riel ni barra lateral.
+                                // Tableta grande y pantalla (≥ 740 × 500 dp): como la web, sin riel ni barra lateral.
                                 val persona = if (tecnico) DatosDeCaptura.DIEGO else DatosDeCaptura.VALERIA
                                 NxBarraSuperiorEscritorio(
                                     onInicio = {}, onBack = null, onBuscar = {}, onAsignar = {}, unreadCount = 3, onCampana = {},
@@ -1348,7 +1348,7 @@ class CapturasV2Test {
     @Config(sdk = [35], qualifiers = "w1280dp-h720dp-mdpi", application = android.app.Application::class)
     @Test fun modulosPantallaAncha() = capturar("12-ancha-modulos", false, alto = 720, pestana = "mas") { Modulos() }
 
-    // Tableta en vertical (800×1280 dp): también riel, Inicio en dos columnas.
+    // Tableta en vertical (800×1280 dp): como acostada, con la barra de arriba.
     @Config(sdk = [35], qualifiers = "w800dp-h1280dp-mdpi", application = android.app.Application::class)
     @Test fun directorTableta() = capturar("12-tableta-director", false, alto = 1280, pestana = "inicio") { InicioDirector() }
 

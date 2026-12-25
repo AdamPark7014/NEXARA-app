@@ -9,11 +9,11 @@ import SwiftUI
 // y se centra.
 
 enum NxAcomodo: Equatable {
-    /// `escritorio` (16-12-2026, igual que Android 12854462): desde 900 × 500 pt, sin riel ni barra inferior; arriba la
+    /// `escritorio` (16-12-2026, igual que Android 12854462): desde 740 × 500 pt, sin riel ni barra inferior; arriba la
     /// barra de la web (logo, buscar, Asignar, chat, tema, campana y tu foto) e Inicio en cuadros grandes con cifras.
     case barraInferior, riel, escritorio
 
-    static let anchoEscritorio: CGFloat = 900
+    static let anchoEscritorio: CGFloat = 740
     static let altoEscritorio: CGFloat = 500
 
     static func para(ancho: CGFloat, alto: CGFloat) -> NxAcomodo {
