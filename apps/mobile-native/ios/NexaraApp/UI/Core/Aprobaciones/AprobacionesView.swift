@@ -189,8 +189,9 @@ final class AprobacionesModelo: ObservableObject {
             } else {
                 viaticos = await contarViaticos()
             }
-            // Los gastos por autorizar ya salen en su grupo de «Lo que me toca decidir»: no se cuentan dos veces.
-            if DecisionesRules.tieneGrupo(decisiones, .gastos) {
+            // Con la API nueva los gastos por autorizar salen en «Lo que me toca decidir», con su botón: si no vienen ahí,
+            // no le tocan a esta persona (por ejemplo, el que ella misma registró). Igual que en Android.
+            if respuesta?.cubre.isEmpty == false || DecisionesRules.tieneGrupo(decisiones, .gastos) {
                 gastos = 0
             } else {
                 gastos = await contarGastos()

@@ -2,6 +2,14 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+## 24-12-2026 · 23:10 México (05:10 UTC del 25) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · galería por perfil para Adam
+
+- CI de 1270c334 en verde completo. Recorridos de los 11 perfiles listos en las dos apps (docs/perfiles-capturas).
+- Adam pidió ver («A ver»): galería privada con Android y iPhone juntos por perfil, https://claude.ai/artifact/6k79QcpQzmN5njPf7CHExK
+- iPhone: en Aprobaciones ya no aparece «Gastos · 1 espera» a quien no le toca decidirlo (a Lizeth le contaba el que ella
+  registró; Android ya lo hacía bien).
+- Web y API: sin cambios. Sin desplegar ni publicar la 1.5.8. Sigue: recorridos nuevos con lo último y capturas de tiendas.
+
 ## 24-12-2026 · 22:40 México (04:40 UTC del 25) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · repaso de las capturas de los 11 perfiles y CI
 
 - Adam: «Continúa» (22:33 México). No es permiso para publicar la 1.5.8.
