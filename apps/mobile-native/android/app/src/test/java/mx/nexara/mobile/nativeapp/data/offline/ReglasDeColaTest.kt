@@ -91,11 +91,27 @@ class ReglasDeColaTest {
     }
 
     @Test
-    fun niArchivosNiSesionNiUbicacionLlevanClave() {
+    fun unViaticoConFotoRepetidoLlevaLaMismaClave() {
+        fun pase(numero: String) = "Bearer x." + okio.ByteString.Companion.run { """{"sub":7,"jti":"$numero"}""".encodeUtf8() }.base64Url() + ".y"
+        fun viatico(monto: String, foto: String, pase: String) = okhttp3.Request.Builder().url("https://x.mx/api/viatics").header("Authorization", pase)
+            .post(
+                okhttp3.MultipartBody.Builder().setType(okhttp3.MultipartBody.FORM).addFormDataPart("montoSolicitado", monto)
+                    .addFormDataPart("ticketEvidencia", "ticket.jpg", okhttp3.RequestBody.Companion.run { foto.toRequestBody() }).build(),
+            ).build()
+        val a = ClavesDeEnvio.huella(viatico("120", "foto", pase("1")))
+        // El separador del formulario es otro en cada intento, y la sesión pudo renovarse en medio.
+        assertEquals(a, ClavesDeEnvio.huella(viatico("120", "foto", pase("2"))))
+        assertNotEquals(a, ClavesDeEnvio.huella(viatico("350", "foto", pase("1"))))
+        assertNotEquals(a, ClavesDeEnvio.huella(viatico("120", "otra", pase("1"))))
+    }
+
+    @Test
+    fun niLecturasNiSesionNiUbicacionLlevanClave() {
         assertTrue(ClavesDeEnvio.lleva("post", "/api/viatics", "application/json; charset=UTF-8"))
         assertTrue(ClavesDeEnvio.lleva("DELETE", "/api/viatics/3", null))
         assertFalse(ClavesDeEnvio.lleva("GET", "/api/viatics", null))
-        assertFalse(ClavesDeEnvio.lleva("POST", "/api/expenses", "multipart/form-data; boundary=x"))
+        assertTrue(ClavesDeEnvio.lleva("POST", "/api/expenses", "multipart/form-data; boundary=x"))
+        assertFalse(ClavesDeEnvio.lleva("POST", "/api/ai/voz/transcribir", "multipart/form-data; boundary=x"))
         assertFalse(ClavesDeEnvio.lleva("POST", "/api/auth/login", "application/json"))
         assertFalse(ClavesDeEnvio.lleva("POST", "/api/gps/position", "application/json"))
         assertNotEquals(ClavesDeEnvio.huella("POST", "u", "a".toByteArray()), ClavesDeEnvio.huella("PUT", "u", "a".toByteArray()))

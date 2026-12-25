@@ -126,7 +126,12 @@ final class AprobacionesModelo: ObservableObject {
 
     func reintentar() {
         let refresco = !filas.isEmpty
-        Task { await cargar(refresco: refresco) }
+        // Si falló una parte, casi siempre fallaron las demás: se vuelve a leer todo.
+        Task {
+            async let lista: Void = cargarNoCumplidas()
+            await cargar(refresco: refresco)
+            await lista
+        }
     }
 
     func descartarAvisoRefresco() { avisoRefresco = nil }

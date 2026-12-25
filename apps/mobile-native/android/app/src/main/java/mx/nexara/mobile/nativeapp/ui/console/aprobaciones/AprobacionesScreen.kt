@@ -185,7 +185,10 @@ fun AprobacionesScreen(
             state.noCumplidas.isNotEmpty() || state.errorDecisiones != null,
     )
 
-    NxScreenScaffold(isRefreshing = state.refrescando, onRefresh = { vm.refrescar(); vm.cargarNoCumplidas() }) {
+    // Cualquier «Reintentar» lo vuelve a leer todo: si falló una parte, casi siempre fallaron las demás.
+    val releer = { vm.reintentar(); vm.cargarNoCumplidas() }
+
+    NxScreenScaffold(isRefreshing = state.refrescando, onRefresh = releer) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             // 88 abajo: nada tapa la última fila (barra de pestañas, gestos).
@@ -220,7 +223,7 @@ fun AprobacionesScreen(
                 }
 
                 NxEstadoPantalla.ERROR -> item(key = "error") {
-                    NxErrorBlock(state.error.orEmpty(), onRetry = vm::reintentar)
+                    NxErrorBlock(state.error.orEmpty(), onRetry = releer)
                 }
 
                 // El vacío aquí es una buena noticia y se dice como tal: nadie
@@ -334,7 +337,7 @@ fun AprobacionesScreen(
                                 DecisionesRules.Destino.COTIZACION.takeIf { onOpenCotizacion != null },
                                 DecisionesRules.Destino.INCIDENCIA.takeIf { onOpenIncidencia != null },
                             ),
-                            onReintentar = vm::refrescar,
+                            onReintentar = releer,
                             onAprobar = { vm.decidirElemento(it, aprobar = true) },
                             onRechazar = {
                                 vm.descartarAvisoDecision()
@@ -354,7 +357,7 @@ fun AprobacionesScreen(
                             elegidas = state.elegidasNoCumplidas,
                             enviando = state.reprogramandoLote,
                             enLinea = enLinea,
-                            onReintentar = vm::cargarNoCumplidas,
+                            onReintentar = releer,
                             onAlternar = vm::alternarNoCumplida,
                             onTodas = vm::alternarTodasNoCumplidas,
                             onReprogramar = {

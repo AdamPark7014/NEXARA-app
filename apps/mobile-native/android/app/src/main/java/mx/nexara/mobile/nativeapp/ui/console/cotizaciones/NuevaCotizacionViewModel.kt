@@ -62,6 +62,8 @@ data class NuevaCotizacionUiState(
     /** Mis actividades de cotización (Adam, 18-12-2026: se cotiza desde la actividad iniciada); null mientras no llegan. */
     val actividades: List<mx.nexara.mobile.nativeapp.data.api.ActividadParaCotizarDto>? = null,
     val errorActividades: String? = null,
+    /** Crear o iniciar la actividad no se pudo. Aparte del de la lista: volver a leerla no lo borra. */
+    val errorAlEmpezar: String? = null,
     /** La actividad que se está iniciando (o -1 la que se crea). */
     val iniciando: Long? = null,
     /** «Cotizar con IA»: lo que se dicta o escribe, y en qué va. */
@@ -231,7 +233,7 @@ class NuevaCotizacionViewModel(app: Application) : AndroidViewModel(app) {
     /** Sin iniciar: la inicia (hora real; pide la entrada del día) y abre el formulario. */
     fun iniciarYCotizar(id: Long) {
         if (_state.value.iniciando != null) return
-        _state.update { it.copy(iniciando = id, errorActividades = null) }
+        _state.update { it.copy(iniciando = id, errorAlEmpezar = null) }
         viewModelScope.launch {
             try {
                 actividadesRepo.iniciarActividad(id)
@@ -239,28 +241,38 @@ class NuevaCotizacionViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                _state.update { it.copy(iniciando = null, errorActividades = e.toUserMessage("No se pudo iniciar la actividad")) }
+                _state.update { it.copy(iniciando = null, errorAlEmpezar = e.toUserMessage("No se pudo iniciar la actividad")) }
             }
         }
     }
 
+    /**
+     * Lo último que se quiso crear: repetir el mismo texto tras un corte manda el mismo envío (la hora incluida), y si ya se
+     * creó y solo faltó iniciarla, no se crea otra.
+     */
+    private class IntentoDeCrear(val texto: String, val ahora: String = java.time.Instant.now().toString(), var creada: Long? = null)
+    private var intento: IntentoDeCrear? = null
+
     /** Ninguna sirve: crea la actividad de cotización a mi nombre, la inicia y abre el formulario. */
     fun crearEIniciar(texto: String) {
         if (_state.value.iniciando != null || !NuevaCotizacionRules.puedeCrearActividad(texto)) return
-        _state.update { it.copy(iniciando = -1L, errorActividades = null) }
+        val este = intento?.takeIf { it.texto == texto.trim() } ?: IntentoDeCrear(texto.trim()).also { intento = it }
+        _state.update { it.copy(iniciando = -1L, errorAlEmpezar = null) }
         viewModelScope.launch {
             try {
-                val id = asistenteRepo.crearMia(NuevaCotizacionRules.cuerpoActividad(texto, java.time.Instant.now().toString()))
+                val id = este.creada ?: asistenteRepo.crearMia(NuevaCotizacionRules.cuerpoActividad(texto, este.ahora))
                 if (id == null) {
-                    _state.update { it.copy(iniciando = null, errorActividades = "Sin conexión: la actividad se creará al volver la señal. Cotiza desde ella entonces.") }
+                    _state.update { it.copy(iniciando = null, errorAlEmpezar = "Sin conexión: la actividad se creará al volver la señal. Cotiza desde ella entonces.") }
                     return@launch
                 }
+                este.creada = id
                 actividadesRepo.iniciarActividad(id)
+                intento = null
                 _state.update { it.copy(iniciando = null, borrador = it.borrador.copy(activityId = id, proyecto = it.borrador.proyecto.ifBlank { texto.trim().take(160) })) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                _state.update { it.copy(iniciando = null, errorActividades = e.toUserMessage("No se pudo crear la actividad")) }
+                _state.update { it.copy(iniciando = null, errorAlEmpezar = e.toUserMessage("No se pudo crear la actividad")) }
                 cargarActividades()
             }
         }

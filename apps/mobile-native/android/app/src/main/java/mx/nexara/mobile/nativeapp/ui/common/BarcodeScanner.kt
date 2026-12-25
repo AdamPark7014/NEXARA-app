@@ -174,10 +174,13 @@ fun BarcodeScannerDialog(
 
     var conPermiso by remember { mutableStateOf(permitido()) }
     var permisoNegado by remember { mutableStateOf(false) }
+    var bloqueado by remember { mutableStateOf(false) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         conPermiso = ok
         permisoNegado = !ok
+        bloqueado = !ok && permisoBloqueado(context, Manifest.permission.CAMERA)
     }
+    AlVolverALaPantalla { conPermiso = permitido() }
     LaunchedEffect(Unit) { if (!conPermiso) launcher.launch(Manifest.permission.CAMERA) }
 
     var listo by remember { mutableStateOf(false) }
@@ -249,7 +252,9 @@ fun BarcodeScannerDialog(
                                 color = NxTokens.Dark.Fg,
                                 fontSize = 15.sp,
                             )
-                            Button(onClick = { launcher.launch(Manifest.permission.CAMERA) }) { Text("Dar permiso") }
+                            Button(onClick = { if (bloqueado) abrirAjustesDeLaApp(context) else launcher.launch(Manifest.permission.CAMERA) }) {
+                                Text(if (bloqueado) "Abrir Ajustes" else "Dar permiso")
+                            }
                         }
                     }
                 }

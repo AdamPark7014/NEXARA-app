@@ -18,6 +18,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonDeFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
@@ -97,6 +98,10 @@ internal fun EmpezarDesdeActividad(
                 }
             }
             item(key = "crear") {
+                // Junto al botón: arriba de la lista no se veía.
+                s.errorAlEmpezar?.let {
+                    Text(it, modifier = Modifier.nxSeVe(it).padding(bottom = 12.dp), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText)
+                }
                 NxPrimaryButton(
                     text = "Empezar a cotizar",
                     onClick = { onCrear(que) },

@@ -2,6 +2,15 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+## 2026-12-25 00:26 México (06:26 UTC) · claude-code (nube, hilo «Igualar la app con la web»)
+
+Segunda tanda de la prueba de fallos (Android, 8 de 11 perfiles).
+- **Un viático, gasto o pago con la respuesta perdida salía repetido** (la prueba contó 6): van como formulario con archivos y no llevaban clave. Ahora las dos apps les ponen `envio-…` según su contenido (sin el separador del formulario) y la API contesta lo ya guardado. Si la foto se corta a medio subir, la clave se suelta. Pide desplegar la API junto con las apps.
+- Permiso de cámara negado: en Android «Registrar entrada» no hacía nada; ahora lo dice y lleva a Ajustes (también en la vuelta de vehículos, el escáner, la ubicación y las llamadas). En iPhone la cámara salía en negro; ahora lo explica con «Abrir Ajustes».
+- «Empezar a cotizar» fallaba en silencio: al releer la lista se borraba el error. Sale junto al botón, y repetir no crea otra actividad.
+- Aprobaciones: cualquier «Reintentar» vuelve a leer todas las secciones.
+- Plataformas: Web no aplica (no lleva clave de envío; pendiente revisarlo) · API hecho · Android hecho · iOS hecho. Falta CI y repetir la prueba.
+
 ## 2026-12-25 00:15 México (06:15 UTC) · claude-code (nube, hilo «Igualar la app con la web»)
 
 Lo que encontró la primera vuelta de la prueba de fallos (Android, gerencia y finanzas): 22 de 22 tareas terminan, sin duplicados ni cierres, pero algunos errores no se veían.

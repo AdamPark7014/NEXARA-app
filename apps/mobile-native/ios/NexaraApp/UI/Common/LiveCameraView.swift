@@ -335,13 +335,14 @@ struct GeoPhotoCaptureView: View {
                         .padding(.horizontal)
                 }
                 if let error = camera.errorMessage {
-                    Text(error).nxSeVe(error)
+                    Text(error)
                         .font(.footnote)
                         .foregroundStyle(Color.white)
                         .multilineTextAlignment(.center)
                         .padding(12)
                         .background(Color.red.opacity(0.75), in: RoundedRectangle(cornerRadius: NxRadius.m))
                         .padding(.horizontal)
+                    if error == CameraSessionController.permissionMessage { NxAbrirAjustesOscuro() }
                 }
                 if let message {
                     Text(message)
@@ -621,5 +622,22 @@ struct GeoPhotoCaptureView: View {
                 envioFallo = true
             }
         }
+    }
+}
+
+/// «Abrir Ajustes» sobre la cámara en negro: un permiso ya negado iOS no lo vuelve a preguntar.
+struct NxAbrirAjustesOscuro: View {
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        Button("Abrir Ajustes") {
+            if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+        }
+        .font(NxType.labelLarge)
+        .foregroundStyle(NxTokens.Dark.bg)
+        .padding(.horizontal, 18)
+        .frame(minHeight: NxMetrics.minTap)
+        .background(NxTokens.Dark.fg, in: Capsule())
+        .buttonStyle(.plain)
     }
 }

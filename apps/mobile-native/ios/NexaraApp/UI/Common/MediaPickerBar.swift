@@ -1,3 +1,4 @@
+import AVFoundation
 import SwiftUI
 import PhotosUI
 import UIKit
@@ -136,8 +137,54 @@ struct MediaPickerBar: View {
     }
 }
 
+/// La cámara del sistema. Con el permiso negado iOS la abre en negro y sin decir nada: ahí se explica y se manda a Ajustes.
+struct CameraCaptureView: View {
+    var onCaptured: (UIImage?) -> Void
+    @State private var negado = [.denied, .restricted].contains(AVCaptureDevice.authorizationStatus(for: .video))
+
+    var body: some View {
+        if negado && UIImagePickerController.isSourceTypeAvailable(.camera) {
+            SinPermisoDeCamara { onCaptured(nil) }
+        } else {
+            CamaraDelSistema(onCaptured: onCaptured)
+                .ignoresSafeArea()
+                .task {
+                    // La primera vez pregunta el sistema; si dicen que no, se cambia la vista negra por la explicación.
+                    if await !AVCaptureDevice.requestAccess(for: .video) { negado = true }
+                }
+        }
+    }
+}
+
+struct SinPermisoDeCamara: View {
+    let onCerrar: () -> Void
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        VStack(spacing: 14) {
+            Text("Falta el permiso de cámara")
+                .font(NxType.titleMedium)
+                .foregroundStyle(NxColors.fg)
+            Text("Sin él no se puede tomar la foto. Actívalo en Ajustes › NEXARA › Cámara.")
+                .font(NxType.bodyMedium)
+                .foregroundStyle(NxColors.muted)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            NxPrimaryButton("Abrir Ajustes") {
+                if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+            }
+            Button("Ahora no", action: onCerrar)
+                .foregroundStyle(NxColors.fg2)
+                .frame(minHeight: NxMetrics.minTap)
+        }
+        .padding(NxSpacing.xl)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(NxColors.surface.ignoresSafeArea())
+    }
+}
+
 /// Wrapper UIImagePickerController para la cámara. PhotosUI no captura cámara nativa.
-struct CameraCaptureView: UIViewControllerRepresentable {
+private struct CamaraDelSistema: UIViewControllerRepresentable {
     var onCaptured: (UIImage?) -> Void
 
     func makeUIViewController(context: Context) -> UIImagePickerController {

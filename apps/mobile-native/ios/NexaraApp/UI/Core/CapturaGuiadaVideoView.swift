@@ -240,6 +240,7 @@ struct VueltaVideoView: View {
                 barraSuperior
                 if let error = camara.error {
                     aviso(error)
+                    if error == VueltaCamaraControlador.mensajePermiso { NxAbrirAjustesOscuro() }
                 }
                 Spacer()
                 pie

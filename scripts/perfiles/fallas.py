@@ -54,7 +54,7 @@ def con_fallas(numero, nombre, pasos):
     otra = [("otra", abierta, clase, boton), *confirma]
     falla = ("perdida", "doble", "corte")[(numero + VUELTA) % 3]
     if falla == "doble":
-        medio = [("averia", "lento"), ("doble", clase, boton), *confirma, ("espera", "6"), ("averia", "bien")]
+        medio = [("averia", "lento"), ("doble", clase, boton), *confirma, ("espera", "10"), ("averia", "bien")]
     else:
         medio = [("averia", falla), pasos[i], *confirma, ("dice", ""), ("averia", "bien"), *otra, ("espera", "34")]
     return [*antes, *medio, ("verifica", str(vista)), *comprueba]

@@ -12,9 +12,13 @@ final class ClavesDeEnvio {
     /// Pasado este rato, repetir lo mismo ya es otra decisión.
     static let vidaSeg: Double = 5 * 60
     private static let cuerpoMaximo = 1_000_000
+    /// Con fotos se compara más; un video de la vuelta ya no.
+    private static let archivosMaximo = 15_000_000
     private static let cambian: Set<String> = ["POST", "PUT", "PATCH", "DELETE"]
     /// Ni la sesión ni lo que sale solo cada rato (ubicación, leídos): el servidor guarda cada clave un día.
     private static let sinClave = ["/auth/", "/login", "/devices/", "/gps/", "/trayectos/punto", "/read", "/vista-previa", "/llamadas"]
+    /// Leer un audio o una foto no guarda nada, y las partes de una grabación ya llevan su número.
+    private static let archivoSinClave = ["/voz/", "leer-foto", "/grabaciones-reuniones/"]
 
     /// El envío completo, no su resumen: aquí no hace falta una huella criptográfica.
     struct Envio: Hashable {
@@ -42,16 +46,40 @@ final class ClavesDeEnvio {
         self.nueva = nueva
     }
 
-    /// ¿A este envío se le pone clave? Los archivos (multipart) no: el servidor no los compara.
+    /// ¿A este envío se le pone clave? Los que llevan archivo también: así salen un viático, un gasto y un pago.
     static func lleva(metodo: String, ruta: String, contentType: String?) -> Bool {
         cambian.contains(metodo.uppercased())
-            && !(contentType ?? "").lowercased().hasPrefix("multipart/")
             && !sinClave.contains { ruta.contains($0) }
+            && !(conArchivos(contentType) && archivoSinClave.contains { ruta.contains($0) })
+    }
+
+    private static func conArchivos(_ contentType: String?) -> Bool {
+        (contentType ?? "").lowercased().hasPrefix("multipart/")
+    }
+
+    /// El formulario sin su separador, que cambia en cada intento y no dice nada del contenido.
+    private static func sinSeparador(_ cuerpo: Data, _ contentType: String?) -> Data? {
+        guard let contentType, let marca = contentType.range(of: "boundary=") else { return nil }
+        let separador = Data(contentType[marca.upperBound...].trimmingCharacters(in: CharacterSet(charactersIn: "\" ")).utf8)
+        guard !separador.isEmpty else { return nil }
+        var limpio = Data(capacity: cuerpo.count)
+        var desde = cuerpo.startIndex
+        while let hallado = cuerpo.range(of: separador, in: desde..<cuerpo.endIndex) {
+            limpio.append(cuerpo[desde..<hallado.lowerBound])
+            desde = hallado.upperBound
+        }
+        limpio.append(cuerpo[desde...])
+        return limpio
     }
 
     static func envio(metodo: String, url: String, ruta: String, contentType: String?, quien: String, cuerpo: Data?) -> Envio? {
         let cuerpo = cuerpo ?? Data()
-        guard lleva(metodo: metodo, ruta: ruta, contentType: contentType), cuerpo.count <= cuerpoMaximo else { return nil }
+        guard lleva(metodo: metodo, ruta: ruta, contentType: contentType) else { return nil }
+        if conArchivos(contentType) {
+            guard cuerpo.count <= archivosMaximo, let limpio = sinSeparador(cuerpo, contentType) else { return nil }
+            return Envio(metodo: metodo.uppercased(), url: url, quien: quien, cuerpo: limpio)
+        }
+        guard cuerpo.count <= cuerpoMaximo else { return nil }
         // `JSONEncoder` no promete el mismo orden de llaves cada vez: se compara el contenido, no el texto.
         var parejo = cuerpo
         if let objeto = try? JSONSerialization.jsonObject(with: cuerpo),

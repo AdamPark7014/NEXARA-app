@@ -275,7 +275,7 @@ internal fun BotonNotaDeVoz(estado: NotaDeVozEstado, enabled: Boolean, modifier:
     val haptics = rememberNxHaptics()
     val c = NxTheme.colors
     val lanzador = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { concedido ->
-        estado.aviso = if (concedido) "Listo: mantén pulsado el micrófono para grabar" else "Sin permiso del micrófono no se pueden mandar notas de voz"
+        estado.aviso = if (concedido) "Listo: mantén pulsado el micrófono para grabar" else "Sin permiso del micrófono no se pueden mandar notas de voz. Actívalo en Ajustes, en Permisos."
     }
     val grabando = estado.fase == FaseNota.GRABANDO
     Box(

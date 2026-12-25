@@ -1,5 +1,8 @@
 package mx.nexara.mobile.nativeapp.ui.console.vehiculos
 
+import mx.nexara.mobile.nativeapp.ui.common.permisoBloqueado
+import mx.nexara.mobile.nativeapp.ui.common.abrirAjustesDeLaApp
+import mx.nexara.mobile.nativeapp.ui.common.AlVolverALaPantalla
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxVentanaCompleta
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -91,9 +94,12 @@ fun VideoVueltaDialog(
     fun granted(permission: String) = ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
 
     var hasCamera by remember { mutableStateOf(granted(Manifest.permission.CAMERA)) }
+    var camaraBloqueada by remember { mutableStateOf(false) }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         hasCamera = granted(Manifest.permission.CAMERA)
+        camaraBloqueada = !hasCamera && permisoBloqueado(context, Manifest.permission.CAMERA)
     }
+    AlVolverALaPantalla { hasCamera = granted(Manifest.permission.CAMERA) }
     fun pedirPermisos() {
         val faltan = buildList {
             if (!granted(Manifest.permission.CAMERA)) add(Manifest.permission.CAMERA)
@@ -204,8 +210,15 @@ fun VideoVueltaDialog(
                         if (!listo && error == null) Text("Abriendo cámara…", color = NxTokens.Dark.Fg, fontSize = 15.sp)
                     } else {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(20.dp)) {
-                            Text("Necesitamos permiso de cámara para grabar la vuelta.", color = NxTokens.Dark.Fg, fontSize = 15.sp)
-                            Button(onClick = { pedirPermisos() }) { Text("Dar permiso") }
+                            Text(
+                                if (camaraBloqueada) "El permiso de cámara está negado. Actívalo en Ajustes, en Permisos, Cámara."
+                                else "Necesitamos permiso de cámara para grabar la vuelta.",
+                                color = NxTokens.Dark.Fg,
+                                fontSize = 15.sp,
+                            )
+                            Button(onClick = { if (camaraBloqueada) abrirAjustesDeLaApp(context) else pedirPermisos() }) {
+                                Text(if (camaraBloqueada) "Abrir Ajustes" else "Dar permiso")
+                            }
                         }
                     }
                     if (grabando) {

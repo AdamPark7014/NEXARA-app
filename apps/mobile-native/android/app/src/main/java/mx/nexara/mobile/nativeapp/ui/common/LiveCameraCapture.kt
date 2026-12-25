@@ -178,9 +178,15 @@ fun LiveCameraCaptureDialog(
 
     var hasCamera by remember { mutableStateOf(granted(Manifest.permission.CAMERA)) }
     var hasLocation by remember { mutableStateOf(DeviceLocation.hasPermission(context)) }
+    var camaraBloqueada by remember { mutableStateOf(false) }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) {
+        hasCamera = granted(Manifest.permission.CAMERA)
+        hasLocation = DeviceLocation.hasPermission(context)
+        camaraBloqueada = !hasCamera && permisoBloqueado(context, Manifest.permission.CAMERA)
+    }
+    AlVolverALaPantalla {
         hasCamera = granted(Manifest.permission.CAMERA)
         hasLocation = DeviceLocation.hasPermission(context)
     }
@@ -320,11 +326,14 @@ fun LiveCameraCaptureDialog(
                             modifier = Modifier.padding(20.dp),
                         ) {
                             Text(
-                                "Necesitamos permiso de cámara para tomar la foto.",
+                                if (camaraBloqueada) "El permiso de cámara está negado. Actívalo en Ajustes, en Permisos, Cámara."
+                                else "Necesitamos permiso de cámara para tomar la foto.",
                                 color = NxTokens.Dark.Fg,
                                 fontSize = 15.sp,
                             )
-                            Button(onClick = { askPermissions() }) { Text("Dar permiso") }
+                            Button(onClick = { if (camaraBloqueada) abrirAjustesDeLaApp(context) else askPermissions() }) {
+                                Text(if (camaraBloqueada) "Abrir Ajustes" else "Dar permiso")
+                            }
                         }
                     }
                 }

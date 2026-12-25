@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.llamadas
 
+import mx.nexara.mobile.nativeapp.ui.common.AvisoSinCamara
 import android.Manifest
 import android.app.KeyguardManager
 import android.content.Context
@@ -777,7 +778,11 @@ internal fun Mosaico(cuadros: List<Cuadro>, sala: Room?, modifier: Modifier) {
 @Composable
 internal fun camaraConPermiso(prendida: Boolean, alternar: () -> Unit): () -> Unit {
     val ctx = LocalContext.current
-    val pedir = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) alternar() }
+    var sinPermiso by remember { mutableStateOf(false) }
+    val pedir = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) alternar() else sinPermiso = true }
+    if (sinPermiso) {
+        AvisoSinCamara("La llamada sigue solo con voz. Para que te vean, actívalo en Ajustes, en Permisos, Cámara.") { sinPermiso = false }
+    }
     return {
         val puede = ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
         if (prendida || puede) alternar() else pedir.launch(Manifest.permission.CAMERA)

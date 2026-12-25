@@ -107,7 +107,7 @@ type Decision =
  *   - Una petición «en curso» vive 120 s: si el proceso muere a medias, otra petición puede tomarla.
  *   - Una respuesta terminada vive 24 h; las vencidas se borran solas (a lo más cada 10 min por proceso).
  *   - NO cubre: las notas del historial (`POST /api/expediente/:tipo/:id/notas`, que guardan su propia clave sin límite de
- *     tiempo: ver `ExpedienteService.comentar`); rutas de sesión, contraseñas y portales; archivos (`multipart/*`); cuerpos de más de 1 MB; respuestas de
+ *     tiempo: ver `ExpedienteService.comentar`); rutas de sesión, contraseñas y portales; archivos (`multipart/*`) sin clave del primer envío; cuerpos de más de 1 MB que no son archivos; respuestas de
  *     más de 100,000 caracteres, que no son JSON, o que traen llaves de secreto (`token`, `password`…). Esas peticiones
  *     se dejan correr como si no hubiera cabecera.
  *   - Una clave inválida (muy corta, muy larga o con caracteres raros) se ignora; ya no responde 409.
@@ -161,9 +161,10 @@ export class IdempotencyInterceptor implements NestInterceptor {
 
     const { ruta, consulta } = partirUrl(req?.originalUrl || req?.url);
     if (!rutaCubierta(ruta)) return next.handle();
-    if (esMultipart(req?.headers?.['content-type']) || cuerpoDemasiadoGrande(req?.headers?.['content-length'])) {
-      return next.handle();
-    }
+    // Un formulario con archivos aún no se lee aquí: solo se cubre si la clave es del primer envío, que la app saca del
+    // contenido (la misma clave es el mismo formulario). Sin esto, un viático o un gasto con la respuesta perdida salía doble.
+    const conArchivos = esMultipart(req?.headers?.['content-type']);
+    if (conArchivos ? !esDePrimerEnvio(key) : cuerpoDemasiadoGrande(req?.headers?.['content-length'])) return next.handle();
 
     const elegido = await leerModoPiloto(this.prisma as any, CLAVE_PILOTO_IDEMPOTENCIA, 'observar');
     if (elegido === 'apagado') return next.handle();
@@ -184,7 +185,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
         key: `${dueno.principal}:${huellaDeClave(key)}`,
         metodo,
         ruta,
-        huella: huellaDePeticion(consulta, req?.body),
+        huella: huellaDePeticion(consulta, conArchivos ? 'archivos' : req?.body),
       });
     } catch (e) {
       this.contadores.fallosDelAlmacen += 1;
@@ -207,6 +208,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
         res?.setHeader?.('Retry-After', '2');
         throw new HttpException('Esta petición ya se está procesando. Espera unos segundos y vuelve a intentar.', CODIGO_EN_CURSO);
       case 'ejecutar':
+        if (conArchivos) this.soltarSiSeCorta(req, decision.id, decision.companyId);
         return this.ejecutar(next, res, decision.companyId, decision.id);
     }
   }
@@ -258,6 +260,13 @@ export class IdempotencyInterceptor implements NestInterceptor {
       this.logger.warn(`no se pudo guardar la respuesta de la clave: ${(e as Error)?.name ?? 'error'}`);
       await this.liberar(id, companyId);
     }
+  }
+
+  /** La foto se cortó a medio subir: nadie la va a procesar, así que la clave no se queda «en curso» hasta vencer. */
+  private soltarSiSeCorta(req: any, id: number, companyId: number): void {
+    req?.once?.('close', () => {
+      if (req.complete === false) void this.liberar(id, companyId);
+    });
   }
 
   private async liberar(id: number, companyId: number): Promise<void> {

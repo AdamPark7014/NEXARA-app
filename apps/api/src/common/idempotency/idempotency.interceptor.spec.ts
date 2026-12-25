@@ -1,3 +1,4 @@
+import { EventEmitter } from 'node:events';
 import 'reflect-metadata';
 import { Controller, ForbiddenException, HttpException, Module, Post, Body, Req } from '@nestjs/common';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
@@ -330,6 +331,31 @@ describe('claves del primer envío (`envio-`, las apps desde el 25-12-2026)', ()
     const r = await enviar(interceptor, peticion({ ...nueva, body: { ...peticion()['body'], offline: true } }), otra);
     expect(otra).not.toHaveBeenCalled();
     expect(r.cuerpo).toEqual({ id: 1 });
+  });
+
+  const conFoto = () => ({
+    headers: { ...nueva.headers, 'content-type': 'multipart/form-data; boundary=xyz', 'content-length': '3000000' },
+    body: undefined,
+  });
+
+  it('un formulario con foto (viático, gasto, pago) tampoco se hace dos veces', async () => {
+    const { interceptor } = armarInterceptor({ modo: null });
+    await enviar(interceptor, peticion(conFoto()), contador({ id: 1 }));
+    const otra = contador({ id: 2 });
+    const r = await enviar(interceptor, peticion(conFoto()), otra);
+    expect(otra).not.toHaveBeenCalled();
+    expect(r.cuerpo).toEqual({ id: 1 });
+  });
+
+  it('si la foto se cortó a medio subir, la clave se suelta y el reintento corre', async () => {
+    const { interceptor, almacen } = armarInterceptor({ modo: null });
+    const cortada = Object.assign(new EventEmitter(), peticion(conFoto()), { complete: false });
+    void enviar(interceptor, cortada, () => new Promise(() => undefined));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(almacen.todas()).toHaveLength(1);
+    cortada.emit('close');
+    const r = await enviar(interceptor, peticion(conFoto()), contador({ id: 2 }));
+    expect(r.cuerpo).toEqual({ id: 2 });
   });
 
   it('apagado sigue apagando todo', async () => {

@@ -38,6 +38,9 @@ final class NuevaCotizacionModelo: ObservableObject {
     /// Mis actividades de cotización (Adam, 18-12-2026: se cotiza desde la actividad iniciada); nil mientras no llegan.
     @Published var actividades: [ActividadParaCotizarDto]?
     @Published var errorActividades: String?
+    /// Crear o iniciar la actividad no se pudo. Aparte del de la lista: volver a leerla no lo borra.
+    @Published var errorAlEmpezar: String?
+    private var intento: (texto: String, ahora: Date, creada: Int?)?
     /// La actividad que se está iniciando (-1 = la que se crea).
     @Published var iniciando: Int?
     /// «Cotizar con IA»: la frase (escrita o dictada), si está pensando y lo que resultó.
@@ -169,33 +172,45 @@ final class NuevaCotizacionModelo: ObservableObject {
     func iniciarYCotizar(_ id: Int) async {
         guard iniciando == nil else { return }
         iniciando = id
-        errorActividades = nil
+        errorAlEmpezar = nil
         defer { iniciando = nil }
         do {
             try await CoreRepository.shared.iniciarActividad(activityId: id)
             borrador.activityId = id
         } catch {
-            errorActividades = error.toUserMessage(fallback: "No se pudo iniciar la actividad")
+            errorAlEmpezar = error.toUserMessage(fallback: "No se pudo iniciar la actividad")
         }
     }
 
     /// Ninguna sirve: crea la actividad de cotización a mi nombre, la inicia y abre el formulario.
     func crearEIniciar(_ texto: String) async {
         guard iniciando == nil, R.puedeCrearActividad(texto) else { return }
+        let limpio = texto.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Repetir el mismo texto tras un corte manda el mismo envío (la hora incluida); y si ya se creó y solo faltó
+        // iniciarla, no se crea otra.
+        if intento?.texto != limpio { intento = (limpio, Date(), nil) }
         iniciando = -1
-        errorActividades = nil
+        errorAlEmpezar = nil
         defer { iniciando = nil }
         do {
-            switch try await AsistenteIaRepository.shared.crear(R.cuerpoActividad(texto), paraMi: true) {
+            let resultado: AsistenteCreacionResultado
+            if let creada = intento?.creada {
+                resultado = .creada(creada)
+            } else {
+                resultado = try await AsistenteIaRepository.shared.crear(R.cuerpoActividad(texto, ahora: intento?.ahora ?? Date()), paraMi: true)
+            }
+            switch resultado {
             case .enCola:
-                errorActividades = "Sin conexión: la actividad se creará al volver la señal. Cotiza desde ella entonces."
+                errorAlEmpezar = "Sin conexión: la actividad se creará al volver la señal. Cotiza desde ella entonces."
             case .creada(let id):
+                intento?.creada = id
                 try await CoreRepository.shared.iniciarActividad(activityId: id)
+                intento = nil
                 if borrador.proyecto.isEmpty { borrador.proyecto = String(texto.trimmingCharacters(in: .whitespacesAndNewlines).prefix(160)) }
                 borrador.activityId = id
             }
         } catch {
-            errorActividades = error.toUserMessage(fallback: "No se pudo crear la actividad")
+            errorAlEmpezar = error.toUserMessage(fallback: "No se pudo crear la actividad")
             await cargarActividades()
         }
     }

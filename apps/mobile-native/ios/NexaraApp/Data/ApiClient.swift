@@ -92,7 +92,8 @@ final class ApiClient {
     ) async throws -> Data {
         let boundary = "NexaraBoundary\(UUID().uuidString)"
         var body = Data()
-        for (key, value) in fields {
+        // Siempre en el mismo orden: así el mismo envío repetido se reconoce como el mismo.
+        for (key, value) in fields.sorted(by: { $0.key < $1.key }) {
             body.append("--\(boundary)\r\n".data(using: .utf8)!)
             body.append("Content-Disposition: form-data; name=\"\(key)\"\r\n\r\n".data(using: .utf8)!)
             body.append("\(value)\r\n".data(using: .utf8)!)
@@ -122,7 +123,8 @@ final class ApiClient {
     ) async throws -> Data {
         let boundary = "NexaraBoundary\(UUID().uuidString)"
         var body = Data()
-        for (key, value) in fields {
+        // Siempre en el mismo orden: así el mismo envío repetido se reconoce como el mismo.
+        for (key, value) in fields.sorted(by: { $0.key < $1.key }) {
             body.append("--\(boundary)\r\n".data(using: .utf8)!)
             body.append("Content-Disposition: form-data; name=\"\(key)\"\r\n\r\n".data(using: .utf8)!)
             body.append("\(value)\r\n".data(using: .utf8)!)

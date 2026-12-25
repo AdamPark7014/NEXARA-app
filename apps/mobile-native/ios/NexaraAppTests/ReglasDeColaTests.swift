@@ -57,11 +57,22 @@ final class ReglasDeColaTests: XCTestCase {
         XCTAssertNotEqual(b, claves.para(uno))
     }
 
-    func testNiArchivosNiSesionNiUbicacionLlevanClave() {
+    func testUnViaticoConFotoRepetidoLlevaLaMismaClave() throws {
+        func viatico(_ monto: String, separador: String) throws -> ClavesDeEnvio.Envio {
+            try XCTUnwrap(envio("--\(separador)\r\nmonto\r\n\(monto)\r\n--\(separador)--\r\n", tipo: "multipart/form-data; boundary=\(separador)"))
+        }
+        let claves = ClavesDeEnvio()
+        // El separador del formulario es otro en cada intento.
+        let a = claves.para(try viatico("120", separador: "NexaraBoundaryA"))
+        XCTAssertEqual(a, claves.para(try viatico("120", separador: "NexaraBoundaryB")))
+        XCTAssertNotEqual(a, claves.para(try viatico("350", separador: "NexaraBoundaryA")))
+    }
+
+    func testNiLecturasNiSesionNiUbicacionLlevanClave() {
         XCTAssertNotNil(envio("{}"))
         XCTAssertNotNil(envio("", metodo: "DELETE", ruta: "/api/viatics/3", tipo: nil))
         XCTAssertNil(envio("", metodo: "GET"))
-        XCTAssertNil(envio("x", tipo: "multipart/form-data; boundary=x"))
+        XCTAssertNil(envio("x", ruta: "/api/ai/voz/transcribir", tipo: "multipart/form-data; boundary=x"))
         XCTAssertNil(envio("{}", ruta: "/api/auth/login"))
         XCTAssertNil(envio("{}", ruta: "/api/gps/position"))
     }

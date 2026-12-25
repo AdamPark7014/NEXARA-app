@@ -30,6 +30,9 @@ struct NuevaCotizacionDesdeActividad: View {
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
                         .padding(.horizontal, 4)
+                    if let e = m.errorAlEmpezar {
+                        Text(e).font(NxType.bodyMedium).foregroundStyle(NxColors.dangerText).fixedSize(horizontal: false, vertical: true)
+                    }
                     NxPrimaryButton(
                         "Empezar a cotizar",
                         loading: m.iniciando == -1,

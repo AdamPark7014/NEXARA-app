@@ -17,7 +17,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -54,12 +53,7 @@ fun rememberCameraCapture(onCaptured: (CapturedMedia) -> Unit): () -> Unit {
     val context = LocalContext.current
     // Guardado: si Android recrea la actividad con la cámara abierta, la foto no se pierde.
     var pendingCameraUri by rememberSaveable { mutableStateOf<Uri?>(null) }
-    var hasCam by remember {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
-                PackageManager.PERMISSION_GRANTED,
-        )
-    }
+    var sinPermiso by rememberSaveable { mutableStateOf(false) }
 
     val cameraLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture()
@@ -71,7 +65,7 @@ fun rememberCameraCapture(onCaptured: (CapturedMedia) -> Unit): () -> Unit {
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
-        hasCam = granted
+        sinPermiso = !granted
         if (granted) {
             val uri = freshCameraOutputUri(context)
             if (uri != Uri.EMPTY) {
@@ -81,7 +75,11 @@ fun rememberCameraCapture(onCaptured: (CapturedMedia) -> Unit): () -> Unit {
         }
     }
 
+    if (sinPermiso) AvisoSinCamara(onCerrar = { sinPermiso = false })
+
     return {
+        // Se pregunta en cada toque: el permiso pudo darse en Ajustes mientras tanto.
+        val hasCam = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
         if (!hasCam) {
             permissionLauncher.launch(Manifest.permission.CAMERA)
         } else {

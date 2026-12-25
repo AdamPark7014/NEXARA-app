@@ -40,11 +40,14 @@ fun LocationPermissionBanner(
 ) {
     val context = LocalContext.current
     var granted by remember { mutableStateOf(DeviceLocation.hasPermission(context)) }
+    var bloqueado by remember { mutableStateOf(false) }
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) {
         granted = DeviceLocation.hasPermission(context)
+        bloqueado = !granted && permisoBloqueado(context, Manifest.permission.ACCESS_FINE_LOCATION)
     }
+    AlVolverALaPantalla { granted = DeviceLocation.hasPermission(context) }
 
     fun ask() {
         launcher.launch(
@@ -82,7 +85,7 @@ fun LocationPermissionBanner(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                NxPrimaryButton(text = "Permitir ubicación", onClick = { ask() }, modifier = Modifier.weight(1f))
+                NxPrimaryButton(text = if (bloqueado) "Abrir Ajustes" else "Permitir ubicación", onClick = { if (bloqueado) abrirAjustesDeLaApp(context) else ask() }, modifier = Modifier.weight(1f))
                 TextButton(
                     onClick = { granted = DeviceLocation.hasPermission(context) },
                     modifier = Modifier.heightIn(min = 48.dp),

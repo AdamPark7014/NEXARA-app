@@ -104,7 +104,7 @@ export function partirUrl(url: unknown): { ruta: string; consulta: string } {
   return corte < 0 ? { ruta: texto, consulta: '' } : { ruta: texto.slice(0, corte), consulta: texto.slice(corte) };
 }
 
-/** Los archivos no se guardan: una petición `multipart/*` se deja pasar. */
+/** ¿Es un formulario con archivos? El interceptor solo lo cubre con una clave del primer envío. */
 export function esMultipart(contentType: unknown): boolean {
   return typeof contentType === 'string' && contentType.toLowerCase().includes('multipart/');
 }
