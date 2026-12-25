@@ -2,6 +2,13 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+## 24-12-2026 · 23:29 México (05:29 UTC del 25) · claude-code (nube, hilo «Igualar la app con la web») · Sin señal, la app dice que quedó guardado
+
+- Varias pantallas esperan el dato del servidor. Sin señal el cambio sí quedaba en el teléfono, pero decían «No se pudo completar la operación» (en iPhone, un texto técnico) y la persona lo volvía a capturar. Ahora dicen «Sin señal: quedó guardado en tu teléfono y se envía solo al volver la conexión».
+- Tocar otra vez sin señal ya no guarda el mismo cambio dos veces. Avisos y el detalle de una actividad en Android ya no enseñan errores técnicos.
+- Verificado: pruebas puras en Kotlin, tipos de Android, sintaxis de Swift. Falta la compilación de GitHub.
+- Web y API: no aplica · Android: hecho · iOS: hecho.
+
 ## 24-12-2026 · 23:25 México (05:25 UTC del 25) · claude-code (nube, hilo «Igualar la app con la web») · Prueba de fallos por perfil
 
 - Nuevo modo «fallas» en los recorridos de Android e iPhone (`android-perfiles.yml`, `ios-perfiles.yml`): las mismas tareas del día, con la sesión vencida, el servidor caído y una de tres: respuesta perdida, señal cortada o doble toque. Además abre cada módulo con el servidor caído y revisa que lo diga claro y se reponga.

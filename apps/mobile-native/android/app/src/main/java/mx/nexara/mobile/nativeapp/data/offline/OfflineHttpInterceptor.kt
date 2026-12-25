@@ -116,7 +116,7 @@ class OfflineHttpInterceptor(
             .code(202)
             .message("Accepted")
             .header("X-Nexara-Offline", "queued")
-            .body("""{"queued":true,"offline":true}""".toResponseBody("application/json".toMediaType()))
+            .body(GuardadoSinSenal.RESPUESTA.toResponseBody("application/json".toMediaType()))
             .build()
 
     companion object {

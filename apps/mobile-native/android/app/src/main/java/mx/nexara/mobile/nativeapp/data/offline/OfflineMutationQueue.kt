@@ -73,6 +73,8 @@ class OfflineMutationQueue(
     @Synchronized
     fun enqueue(item: QueuedMutation) {
         val next = todas().toMutableList()
+        // El mismo envío tocado otra vez sin señal ya está esperando: no se guarda dos veces.
+        if (item.idempotencyKey != null && next.any { it.idempotencyKey == item.idempotencyKey && it.rechazo == null }) return
         next.add(if (item.ownerKey == null) item.copy(ownerKey = claveActual()) else item)
         save(next)
         notifyChanged()

@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
+import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -47,7 +48,7 @@ fun ConsoleActivityDetailByIdScreen(
         runCatching { withContext(Dispatchers.IO) { repo.activityById(activityId) } }
             .onSuccess { activity = it; loading = false }
             .onFailure {
-                error = it.message?.takeIf { m -> m.isNotBlank() } ?: "No se pudo cargar la actividad"
+                error = it.toUserMessage("No se pudo cargar la actividad")
                 loading = false
             }
     }

@@ -511,7 +511,8 @@ final class ApiClient {
         Self.aplicarClave(claves.para(envio), a: &req)
         do {
             let datos = try await performConSesion(req)
-            claves.contesto(envio, estado: 200)
+            // Lo que contestó la cola no es la respuesta del servidor: si se vuelve a tocar, es el mismo envío.
+            if datos != Self.queuedBody { claves.contesto(envio, estado: 200) }
             return datos
         } catch let error as ApiError {
             // Si tronó la red, la clave se queda: el siguiente toque la vuelve a usar.
@@ -689,7 +690,12 @@ final class ApiClient {
         }
     }
 
+    private static var ultimoGuardado = Date.distantPast
+    /// La pantalla que esperaba el dato del servidor recibió la respuesta de la cola hace un momento.
+    static var acabaDeGuardarSinSenal: Bool { Date().timeIntervalSince(ultimoGuardado) < 5 }
+
     private func enqueueOffline(req: URLRequest, urlStr: String) {
+        Self.ultimoGuardado = Date()
         // Última defensa: un cuerpo de acceso (contraseña) jamás se persiste.
         guard !Self.isNeverQueued(path: relativePath(of: req)) else { return }
         let rawBody = req.httpBody.flatMap { String(data: $0, encoding: .utf8) }

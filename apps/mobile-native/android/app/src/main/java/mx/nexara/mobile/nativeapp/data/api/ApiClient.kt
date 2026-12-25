@@ -15,6 +15,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.logging.HttpLoggingInterceptor
+import mx.nexara.mobile.nativeapp.data.offline.GuardadoSinSenalConverter
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
 import retrofit2.converter.scalars.ScalarsConverterFactory
@@ -190,6 +191,7 @@ object ApiClient {
         .baseUrl(BuildConfig.API_BASE_URL.trimEnd('/') + "/")
         .client(client)
         .addConverterFactory(ScalarsConverterFactory.create())
+        .addConverterFactory(GuardadoSinSenalConverter)
         .addConverterFactory(MoshiConverterFactory.create(moshi))
         .build()
 

@@ -264,7 +264,7 @@ class NotificationsViewModel(app: Application) : AndroidViewModel(app) {
                     it.copy(
                         isLoading = false,
                         isRefreshing = false,
-                        error = e.message?.takeIf { m -> m.isNotBlank() } ?: "No se pudieron cargar notificaciones",
+                        error = e.toUserMessage("No se pudieron cargar los avisos"),
                     )
                 }
             }

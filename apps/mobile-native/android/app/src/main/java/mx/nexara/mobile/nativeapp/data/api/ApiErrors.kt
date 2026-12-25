@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.data.api
 
+import mx.nexara.mobile.nativeapp.data.offline.GuardadoSinSenal
 import retrofit2.HttpException
 import java.io.IOException
 
@@ -39,6 +40,7 @@ fun Throwable.toUserMessage(fallback: String = "No se pudo completar la operaci�
         }
         // La respuesta no trae lo esperado: el detalle técnico («Required value…») no le sirve a nadie en pantalla.
         is com.squareup.moshi.JsonDataException -> return fallback
+        is GuardadoSinSenal -> return GuardadoSinSenal.MENSAJE
         is IOException -> return "Sin conexión, revisa tu red e intenta de nuevo."
     }
     return message?.takeIf { it.isNotBlank() } ?: fallback

@@ -134,6 +134,8 @@ final class OfflineMutationQueue {
         guard !Self.isSensitive(url: item.url) else { return }
         queue.sync {
             var all = loadUnlocked()
+            // El mismo envío tocado otra vez sin señal ya está esperando: no se guarda dos veces.
+            if let clave = item.idempotencyKey, all.contains(where: { $0.idempotencyKey == clave && $0.rechazo == nil }) { return }
             all.append(item)
             saveUnlocked(all)
         }

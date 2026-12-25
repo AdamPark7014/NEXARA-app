@@ -44,12 +44,14 @@ extension ApiError {
             // Sin red, timeout o servidor inalcanzable: nunca es «sesión expirada».
             return Self.noConnectionMessage
         case .decoding(let e):
-            return "Decodificación: \(e.localizedDescription)"
+            return e.toUserMessage(fallback: fallback)
         }
     }
 
     /// Texto único para «no llegué al servidor» (sin red, timeout, DNS, TLS).
     static let noConnectionMessage = "Sin conexión con el servidor, revisa tu internet e inténtalo de nuevo."
+
+    static let guardadoSinSenal = "Sin señal: quedó guardado en tu teléfono y se envía solo al volver la conexión."
 
     var isSessionExpired: Bool {
         if case .http(401, _) = self { return true }
@@ -82,6 +84,10 @@ extension Error {
     func toUserMessage(fallback: String = "No se pudo completar la operación") -> String {
         if let api = self as? ApiError {
             return api.toUserMessage(fallback: fallback)
+        }
+        // El detalle técnico no le sirve a nadie en pantalla. Si lo que no se entendió fue la respuesta de la cola, el cambio sí quedó.
+        if self is DecodingError || self is EncodingError {
+            return ApiClient.acabaDeGuardarSinSenal ? ApiError.guardadoSinSenal : fallback
         }
         let ns = self as NSError
         if ns.domain == NSURLErrorDomain {

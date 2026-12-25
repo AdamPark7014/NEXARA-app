@@ -82,7 +82,8 @@ class EnvioUnicoInterceptor(private val claves: ClavesDeEnvio) : Interceptor {
         val huella = ClavesDeEnvio.huella(p) ?: return chain.proceed(p)
         // Si truena la red, la clave se queda: el siguiente toque la vuelve a usar.
         val r = chain.proceed(p.newBuilder().header("Idempotency-Key", claves.para(huella)).build())
-        claves.contesto(huella, r.code)
+        // Lo que contestó la cola no es la respuesta del servidor: si se vuelve a tocar, es el mismo envío.
+        if (r.header("X-Nexara-Offline") == null) claves.contesto(huella, r.code)
         return r
     }
 }
