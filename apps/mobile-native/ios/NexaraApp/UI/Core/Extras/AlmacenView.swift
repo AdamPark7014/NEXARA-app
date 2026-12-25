@@ -41,6 +41,7 @@ struct AlmacenView: View {
     @State private var movimientoAbierto: MovimientoDeAlmacen?
     @State private var nuevoArticulo = false
     @State private var verLotes = false
+    @State private var verMaterial = false
     @State private var verAlmacenes = false
     @State private var avisoBorrado: String?
     @State private var falloAlBorrar = false
@@ -111,6 +112,14 @@ struct AlmacenView: View {
                         PorRecibirBloque(modelo: porRecibir) { Task { await recargarTodo() } }
                     }
 
+                    // Lo que se pide o se asigna del almacén vive junto a Herramientas.
+                    NxFormGroup {
+                        NxFila(titulo: "Material para el personal", subtitulo: "Pedir, asignar, entregar y comprobar", chevron: true, onClick: {
+                            PestanaDeHerramientas.shared.pedida = .material
+                            verMaterial = true
+                        })
+                    }
+
                     if compras.puedePedir { PedirCompraBloque(modelo: compras) }
 
                     if ordenes.visible { OrdenCompraBloque(modelo: ordenes) }
@@ -166,6 +175,10 @@ struct AlmacenView: View {
             NxUnderlineTabs(tabs: pestanas, selection: vistaSeleccionada)
         }
         .nxScreenBackground()
+        .navigationDestination(isPresented: $verMaterial) {
+            CoreExtraDestination(module: .herramientas)
+                .nxBrandNavBar(title: CoreExtraModule.herramientas.title, modulo: CoreExtraModule.herramientas.rawValue)
+        }
         .task { if !estado.hayDatos { await cargar() } }
         .task {
             await compras.cargar()

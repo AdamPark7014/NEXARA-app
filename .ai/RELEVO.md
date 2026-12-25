@@ -2,6 +2,18 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+## 25-12-2026 · 05:55 México (11:55 UTC) · claude-code (nube, hilo «Asignar vehículos y recursos sin solicitud») · hojas que se escondían y Material desde Almacén
+
+- **Android, falla real corregida (7a60d6a7):** si el contenido de una hoja cambiaba de alto mientras subía (llegaba la lista), la hoja podía
+  quedar escondida abajo sin cerrarse y la pantalla dejaba de responder. Vive en `NxSheet`, así que cubre todas. Prueba nueva: `NxSheetAltoTest`.
+- **Android e iOS:** Almacén ya lleva a «Material para el personal» (pedir, asignar, entregar, comprobar), como la pestaña de la web.
+- Decisión de Adam (10:09 UTC): los viáticos que asigna Liz conservan sus firmas. Ya estaba así.
+- Recorridos por toque: Android (51758067832 y 51768316840) y iPhone (51758070426) asignan herramienta, viático y material; Liz asigna
+  vehículo en los dos. En iPhone, el paso de dirección con vehículo se atoró por la prueba, que tocaba dos veces el mismo botón: corregida.
+- El CI 51774240813 falló en Android al preparar una biblioteca de Robolectric, no por código; este registro lo vuelve a correr.
+- Web y API → sin cambios (ya lo tenían). Android e iOS → hecho; compilación y pruebas de este cambio, en el CI de este registro.
+- Sin desplegar: faltan las migraciones 20261225055208 y 20261225055830 y el OK de Adam.
+
 ## 25-12-2026 · 04:59 México (10:59 UTC del 25) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · iPhone y Android: hojas, Aprobaciones, Ventas y «Corregir asistencia»
 
 - Android: el apoyo de toda hoja (`NxSheet(subtitulo)`) es la primera línea del contenido, a la izquierda, como en iPhone; antes iba centrado bajo el título en unas 90 hojas. Aprobaciones: ícono a la altura del título y botones debajo. «Corregir asistencia» dice qué falta sobre el botón apagado.

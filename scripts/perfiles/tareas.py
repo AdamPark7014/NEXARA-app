@@ -19,7 +19,7 @@ VIATICO = lambda motivo: MODULO("Viáticos") + [
     ("escribe", r"^¿Para qué es\?$", motivo), ("abajo", r"^Pedir viático$"), ("no", r"^¿Cuánto\?$"), ("ve", motivo)]
 # Asignar sin que lo pidan: el «+» abre el menú o, con una sola opción, directo el formulario.
 ASIGNAR_VEHICULO = MODULO("Vehículos") + [
-    ("toca", r"^(Agregar|Asignar vehículo)$"), ("si", r"^Asignar vehículo$"), ("toca", r"^Elige a la persona"), ("toca", r"^Marco Ruiz"), ("no", r"^¿A quién\?$"),
+    ("toca", r"^(Agregar|Asignar vehículo)$"), ("otra", r"^Elige a la persona", "toca", r"^Asignar vehículo$"), ("toca", r"^Elige a la persona"), ("toca", r"^Marco Ruiz"), ("no", r"^¿A quién\?$"),
     ("toca", r"^Vehículo(:|$)"), ("toca", r"^Toyota"), ("toca", r"^Operativo$"), ("abajo", r"^Asignar$"), ("no", r"^A quién$"), ("ve", r"queda apartado para Marco|^Marco Ruiz · regresa")]
 ASIGNAR_HERRAMIENTA = MODULO("Herramientas") + [
     ("toca", r"^Asignar herramienta$"), ("toca", r"^Elige a la persona"), ("toca", r"^Marco Ruiz"), ("no", r"^¿A quién\?$"),
@@ -33,6 +33,7 @@ ASIGNAR_EN_ACTIVIDAD = lambda titulo: [
     ("toca", r"^Actividades(,|$)"), ("toca", titulo), ("toca", r"^Abrir actividad$"), ("toca", r"^Asignar material$"), ("toca", r"^Elige el material"),
     ("escribe", r"^Nombre o código$", "Cable"), ("toca", r"^Cable UTP"), ("toca", r"^Listo$"), ("escribe", r"^Cantidad", "15"),
     ("abajo", r"^Asignar$"), ("no", r"^Cancelar$"), ("ve", titulo)]
+MATERIAL_DE = lambda persona: MODULO("Almacén") + [("toca", r"^Material para el personal"), ("ve", persona)]
 # Usuarios: el perfil se pide con una frase y el formulario queda lleno.
 PERFIL = MODULO("Usuarios") + [
     ("toca", r"^Dar de alta$"), ("escribe", r"^Qué perfil necesitas$", "Un arquitecto sin camaras"), ("toca", r"^Llenar formulario$"), ("ve", r"^¿Le cambiamos algo")]
@@ -123,6 +124,7 @@ TAREAS = {
         ("Asignar una herramienta", ASIGNAR_HERRAMIENTA),
         ("Asignar un viático", ASIGNAR_VIATICO),
         ("Asignar material desde la actividad", ASIGNAR_EN_ACTIVIDAD(r"^Levantamiento del Plantel")),
+        ("Ver en Almacén el material asignado", MATERIAL_DE(r"^Jorge Luna")),
         ("Autorizar un gasto", MODULO("Aprobaciones") + [("toca", r"^Autorizar Papelería"), ("no", r"^Autorizar Papelería")]),
         ("Rechazar un viático con motivo", MODULO("Aprobaciones") + [("toca", r"^Rechazar Comida"), ("escribe", r"[Mm]otivo|[Pp]or qué", "Falta el ticket"), ("abajo", r"^Rechazar"), ("no", r"^Rechazar Comida")]),
         ("Convocar una reunión", REUNION("Revision de cartera")),

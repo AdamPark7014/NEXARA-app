@@ -1622,7 +1622,14 @@ fun ConsoleNavHost(
                 }
             }
             nxComposable(ConsoleRoutes.Almacen, style = NxNavAnimStyle.Push) {
-                if (CoreExtraModule.ALMACEN in extras) AlmacenScreen()
+                if (CoreExtraModule.ALMACEN in extras) {
+                    val verMaterial = {
+                        val reglas = mx.nexara.mobile.nativeapp.ui.console.herramientas.HerramientasRules
+                        reglas.vistaPedida.value = reglas.vistaDeEnlace("material")
+                        navController.navigate(ConsoleRoutes.Herramientas) { launchSingleTop = true }
+                    }
+                    AlmacenScreen(onMaterial = verMaterial.takeIf { CoreExtraModule.HERRAMIENTAS in extras })
+                }
             }
             // Herramientas: según quién mira. Comprueba el módulo igual que el resto de
             // «Más»; el permiso de verdad lo decide el API, y su 403 se enseña tal cual
