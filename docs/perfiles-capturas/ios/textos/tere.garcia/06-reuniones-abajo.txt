@@ -2,34 +2,22 @@ Reuniones
 Nueva reunión
 Nueva reunión
 Tipo de reunión
-Reunión diaria, Todos los días · 10:00
 Reunión diaria
-Todos los días · 10:00
-Planeación semanal, Lunes
 Planeación semanal
-Lunes
-Revisión de avances, Miércoles
 Revisión de avances
-Miércoles
-Junta de cierre, Viernes
 Junta de cierre
-Viernes
-Extraordinaria, Cuando haga falta
 Extraordinaria
-Cuando haga falta
 Día: 25 dic
 25 dic
 Día
-Hora: 10:00
-10:00
+Hora: 16:00
+16:00
 Hora
 ¿De qué es?
 Interna
-Interna
-De un proyecto
-De un cliente de servicio
-De un cliente final
-Interna es una junta del equipo. Si es de un proyecto o de un cliente, se liga para que su minuta y acuerdos salgan ahí.
+Proyecto
+Servicio
+Comercial
 Convocados
 Elegir personas
 Invitados de fuera

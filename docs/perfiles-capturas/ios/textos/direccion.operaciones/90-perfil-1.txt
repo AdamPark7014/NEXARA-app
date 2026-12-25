@@ -7,12 +7,12 @@ Administrativo
 Operaciones
 Perfil completo al 0 %
 Cambiar foto
-En jornada · 06:00
+En jornada · 15:27
 Mis números
 Mes anterior
 Mes: diciembre
 Mes siguiente
-0.3 h
+0.4 h
 horas
 trabajadas en el mes
 —
@@ -22,9 +22,9 @@ aún sin días que medir
 actividades
 sin plazos este mes
 Lo mío
-Asistencia y horas. 20 min esta semana
+Asistencia y horas. 21 min esta semana
 Asistencia y horas
-20 min esta semana
+21 min esta semana
 Mis viáticos. Pide y comprueba tus gastos
 Mis viáticos
 Pide y comprueba tus gastos
@@ -57,43 +57,16 @@ M
 M
 —
 J
-20 min
+21 min
 V
-20 min esta semana
+21 min esta semana
 Cuando no esté
 No hay nadie cubriéndote. Cuando salgas de viaje, delega tus aprobaciones.
 Delegar mis aprobaciones
 Delegar mis aprobaciones
+Lo que puedes hacer, Según tu puesto en la empresa
 Lo que puedes hacer
-Según tu puesto en la empresa.
-Actividades, Ver, administrar y exportar
-Actividades
-Ver, administrar y exportar
-Asistencia, Administrar y ver
-Asistencia
-Administrar y ver
-Búsqueda, Ver
-Búsqueda
-Ver
-Consola de administración, Entrar y administrar
-Consola de administración
-Entrar y administrar
-Documentos, Ver, administrar y aprobar
-Documentos
-Ver, administrar y aprobar
-Evidencias, Ver, crear y revisar
-Evidencias
-Ver, crear y revisar
-Personal, Ver
-Personal
-Ver
-Tablero de dirección, Ver
-Tablero de dirección
-Ver
-Ubicación del equipo, Ver y administrar
-Ubicación del equipo
-Ver y administrar
-Ver 17 módulos que solo están en la web
+Según tu puesto en la empresa
 Preferencias
 Avisos, Todos encendidos
 Avisos

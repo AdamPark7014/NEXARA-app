@@ -1,11 +1,12 @@
 Módulos
 Almacén
 Almacén
+Material para el personal, Pedir, asignar, entregar y comprobar
+Material para el personal
+Pedir, asignar, entregar y comprobar
 Pedir compra, Dirección la aprueba y te avisamos
 Pedir compra
 Dirección la aprueba y te avisamos
-Hace falta un conteo
-Nunca se ha contado
 Nada bajo mínimo
 Ningún producto con punto de reorden está por acabarse.
 Ver el inventario

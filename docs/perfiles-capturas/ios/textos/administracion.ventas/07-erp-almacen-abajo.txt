@@ -2,6 +2,9 @@ Módulos
 Almacén
 Almacén
 Escanear con la cámara
+Material para el personal, Pedir, asignar, entregar y comprobar
+Material para el personal
+Pedir, asignar, entregar y comprobar
 Pedir compra, Dirección la aprueba y te avisamos
 Pedir compra
 Dirección la aprueba y te avisamos

@@ -18,22 +18,19 @@ Operativo, 9, tareas
 Operativo
 9
 tareas
-Navidad · festivo trabajado
-Hoy te toca tu jornada completa
-Se paga doble, como festivo trabajado.
 Tu equipo en el mapa
 Ver a todos
 Mapa del equipo: 9 en campo
 9 en campo · todos, 8, en sitio, 1, sin actividad
-SV
-MR
-DS
-FL
 AS
-JL
-EC
+MR
 HP
 PN
+FL
+JL
+EC
+SV
+DS
 9 en campo · todos
 8
 en sitio
@@ -78,11 +75,11 @@ Actividades a tiempo, 1 de 1 a tiempo, 100 %
 Actividades a tiempo
 1 de 1 a tiempo
 100 %
-Ana Solís, Sin actividad · 5 min
-Ana Solís, Sin actividad · 5 min
+Ana Solís, Sin actividad · 3 min
+Ana Solís, Sin actividad · 3 min
 AS
 Ana Solís
-Sin actividad · 5 min
+Sin actividad · 3 min
 Escribirle a Ana Solís
 Los 8 que van bien
 Los 8 que van bien

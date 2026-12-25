@@ -1,25 +1,25 @@
 Módulos
 Centro de control
 Centro de control
-Actualizado 25 dic, 12:51
+Actualizado 25 dic, 15:24
 4
 por corregir
 Esperan tu aprobación
 Nada está detenido
 Los avisos automáticos están apagados: por ahora no se avisa a nadie. Cuenta solo horas de trabajo.
 Por corregir
-Activo y estado de RH de una persona dicen lo mismo (Baja = inactivo)., Importante · Personal · 9 registros
-Activo y estado de RH de una persona dicen lo mismo (Baja = inactivo).
-Importante · Personal · 9 registros
-La clave de rol de cada persona es la misma que la clave de organización de su rol., Importante · Personal · 6 registros
-La clave de rol de cada persona es la misma que la clave de organización de su rol.
-Importante · Personal · 6 registros
-Toda actividad Finalizada tiene aprobada la evidencia de cada persona que la ejecuta., Por revisar · Actividades · 1 registro
-Toda actividad Finalizada tiene aprobada la evidencia de cada persona que la ejecuta.
-Por revisar · Actividades · 1 registro
-Toda actividad Finalizada tiene su fecha de finalización., Por revisar · Actividades · 1 registro
-Toda actividad Finalizada tiene su fecha de finalización.
-Por revisar · Actividades · 1 registro
+9 personas con acceso que no coincide con su estado en RH, Importante · Personal
+9 personas con acceso que no coincide con su estado en RH
+Importante · Personal
+6 personas con un rol que no coincide con su puesto, Importante · Personal
+6 personas con un rol que no coincide con su puesto
+Importante · Personal
+1 actividad finalizada con evidencia sin aprobar, Por revisar · Actividades
+1 actividad finalizada con evidencia sin aprobar
+Por revisar · Actividades
+1 actividad finalizada sin fecha de término, Por revisar · Actividades
+1 actividad finalizada sin fecha de término
+Por revisar · Actividades
 Datos que Nexara encontró mal.
 Abrir en la web, Servidor y funciones automáticas
 Abrir en la web

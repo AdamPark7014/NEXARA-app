@@ -2,6 +2,8 @@
 
 
 
+Lo que tardó más de 3 segundos:
+
 Un día de trabajo por la API:
 ok    trabajar hoy, que es festivo (gerencia) 
 ok    checar entrada (operaciones) 
@@ -77,3 +79,4 @@ Respuestas con error que recibió la app:
    1 403 GET /api/workflow/delegaciones/mias · usuario 8 · Tu rol (coord_operaciones) no puede acceder a GET /api/workflow/delegaciones/mias
    1 403 GET /api/workflow/delegaciones/mias · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/workflow/delegaciones/mias
    1 403 GET /api/stock/por-recibir · usuario 8 · No tienes permisos para esta acción
+   1 403 GET /api/stock/por-recibir · usuario 7 · No tienes permisos para esta acción

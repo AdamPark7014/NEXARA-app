@@ -1,8 +1,9 @@
 Módulos
 Almacén
 Almacén
-Hace falta un conteo
-Nunca se ha contado
+Material para el personal, Pedir, asignar, entregar y comprobar
+Material para el personal
+Pedir, asignar, entregar y comprobar
 Nada bajo mínimo
 Ningún producto con punto de reorden está por acabarse.
 Ver el inventario

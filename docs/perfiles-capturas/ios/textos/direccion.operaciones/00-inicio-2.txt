@@ -1,7 +1,7 @@
 Viernes 25 de diciembre
 Hola, Fernando
-Notificaciones, 6 sin leer
-6
+Notificaciones, 17 sin leer
+17
 Tu perfil
 FL
 Ahora · Por iniciar, Plan de trabajo de mañana, Evidencia 0 de 4, En tiempo
@@ -25,12 +25,12 @@ Tu equipo en el mapa
 Ver a todos
 Mapa del equipo: 6 en campo
 6 en campo · tu equipo, 6, en sitio
+PN
 DS
 AS
+HP
 MR
 JL
-HP
-PN
 6 en campo · tu equipo
 6
 en sitio
@@ -41,9 +41,9 @@ Se paga doble, como festivo trabajado.
 Tu meta de hoy
 0 de 1 actividades hechas
 0 %
-En jornada desde 06:00
+En jornada desde 15:27
 GPS activo
-19 min
+20 min
 hoy
 Comida
 Comida

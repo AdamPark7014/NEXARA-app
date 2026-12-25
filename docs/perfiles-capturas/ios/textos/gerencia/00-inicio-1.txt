@@ -1,7 +1,6 @@
 Viernes 25 de diciembre
 Hola, Andrés
-Notificaciones, 21 sin leer
-21
+Notificaciones
 Tu perfil
 AV
 Proyectos, 1 en obra
@@ -18,13 +17,19 @@ Operativo, 9, tareas
 Operativo
 9
 tareas
-Navidad · festivo trabajado
-Hoy te toca tu jornada completa
-Se paga doble, como festivo trabajado.
 Tu equipo en el mapa
 Ver a todos
 Mapa del equipo: 9 en campo
 9 en campo · todos, 8, en sitio, 1, sin actividad
+AS
+DS
+PN
+MR
+FL
+HP
+JL
+SV
+EC
 9 en campo · todos
 8
 en sitio
@@ -47,11 +52,6 @@ Chevrolet Tornado · TSK-77-20, Pablo Nieto · Préstamos de vehículo
 Chevrolet Tornado · TSK-77-20
 Pablo Nieto · Préstamos de vehículo
 Aprobar Chevrolet Tornado · TSK-77-20
-Cómo va cada puesto
-Ranking completo
-Campo y soporte
-Administración y mandos
-Aún nadie junta 3 actividades medidas esta semana.
 Hoy en el equipo
 1 necesita atención
 Ver a todos
@@ -69,11 +69,11 @@ Actividades a tiempo, 1 de 1 a tiempo, 100 %
 Actividades a tiempo
 1 de 1 a tiempo
 100 %
-Ana Solís, Sin actividad · 4 min
-Ana Solís, Sin actividad · 4 min
+Ana Solís, Sin actividad · 3 min
+Ana Solís, Sin actividad · 3 min
 AS
 Ana Solís
-Sin actividad · 4 min
+Sin actividad · 3 min
 Escribirle a Ana Solís
 Los 8 que van bien
 Los 8 que van bien

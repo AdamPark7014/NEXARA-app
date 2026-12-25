@@ -36,57 +36,9 @@ Cuando no esté
 No hay nadie cubriéndote. Cuando salgas de viaje, delega tus aprobaciones.
 Delegar mis aprobaciones
 Delegar mis aprobaciones
+Lo que puedes hacer, Según tu puesto en la empresa
 Lo que puedes hacer
-Según tu puesto en la empresa.
-Actividades, Ver, administrar y exportar
-Actividades
-Ver, administrar y exportar
-Asistencia, Administrar y ver
-Asistencia
-Administrar y ver
-Bitácora de cambios, Ver
-Bitácora de cambios
-Ver
-Búsqueda, Ver
-Búsqueda
-Ver
-Clientes, Ver y administrar
-Clientes
-Ver y administrar
-Consola de administración, Entrar y administrar
-Consola de administración
-Entrar y administrar
-Datos de la empresa, Ver y administrar
-Datos de la empresa
-Ver y administrar
-Documentos, Ver, administrar y aprobar
-Documentos
-Ver, administrar y aprobar
-Evidencias, Ver, crear y revisar
-Evidencias
-Ver, crear y revisar
-Hora de comida, Ver
-Hora de comida
-Ver
-Personal, Ver
-Personal
-Ver
-Recursos humanos, Ver, administrar y aprobar permisos y vacaciones
-Recursos humanos
-Ver, administrar y aprobar permisos y vacaciones
-Roles y permisos, Administrar
-Roles y permisos
-Administrar
-Tablero de dirección, Ver
-Tablero de dirección
-Ver
-Ubicación del equipo, Ver
-Ubicación del equipo
-Ver
-Usuarios, Administrar y revisar
-Usuarios
-Administrar y revisar
-Ver 20 módulos que solo están en la web
+Según tu puesto en la empresa
 Preferencias
 Avisos, Todos encendidos
 Avisos
