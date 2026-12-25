@@ -28,9 +28,9 @@ ASIGNAR_HERRAMIENTA = MODULO("Herramientas") + [
 ASIGNAR_VIATICO = MODULO("Viáticos") + [
     ("abajo", r"^Asignar viático$"), ("toca", r"^Marco Ruiz"), ("toca", r"^Seguir con 1 persona$"), ("toca", r"^Operativo$"),
     ("escribe", r"^¿Cuánto\?$", "150"), ("abajo", r"^Asignar$"), ("ve", r"1 viático asignado")]
-# Desde la actividad: la persona y el trabajo ya vienen puestos, así que solo se dice qué y cuánto.
+# En el tablero se entra a la persona y de ahí a su actividad. La persona y el trabajo ya vienen puestos, así que solo se dice qué y cuánto.
 ASIGNAR_EN_ACTIVIDAD = lambda titulo: [
-    ("toca", r"^Actividades(,|$)"), ("toca", titulo), ("toca", r"^Asignar material$"), ("toca", r"^Elige el material"),
+    ("toca", r"^Actividades(,|$)"), ("toca", titulo), ("toca", r"^Abrir actividad$"), ("toca", r"^Asignar material$"), ("toca", r"^Elige el material"),
     ("escribe", r"^Nombre o código$", "Cable"), ("toca", r"^Cable UTP"), ("toca", r"^Listo$"), ("escribe", r"^Cantidad", "15"),
     ("abajo", r"^Asignar$"), ("ve", r"Material apartado para")]
 # Usuarios: el perfil se pide con una frase y el formulario queda lleno.

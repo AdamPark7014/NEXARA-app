@@ -193,9 +193,9 @@ async function jornada() {
   await pide('lizeth.antonio', 'POST', `/viatics/panel/${pagado.id}/pagar`, await forma({ monto: 260 }, { comprobante: 1 }), 'pagar viático');
 
   const unidades = await pide('qa.campo', 'GET', '/vehicles/inventory', null, 'ver unidades');
-  const pideUnidad = (de, n, desde, hasta, motivoUso) => pide(de, 'POST', '/vehicles', { destino: 'PROYECTO', proyectoId, vehicleId: unidades[n]?.id, motivoUso, fechaInicioSolicitada: hora(desde), fechaFinSolicitada: hora(hasta) }, 'pedir vehículo');
-  await pideUnidad('qa.campo', 0, 0.1, 5, 'Llevar cámaras y escalera');
-  const prestada = await pideUnidad('qa.soporte', 1, 0.1, 4, 'Mantenimiento en sitio');
+  const pideUnidad = (de, n, desde, hasta, motivoUso) => pide(de, 'POST', '/vehicles', { destino: 'PROYECTO', proyectoId, vehicleId: unidades.find((u) => u.nombre.startsWith(n))?.id, motivoUso, fechaInicioSolicitada: hora(desde), fechaFinSolicitada: hora(hasta) }, 'pedir vehículo');
+  await pideUnidad('qa.campo', 'Chevrolet', 0.1, 5, 'Llevar cámaras y escalera');
+  const prestada = await pideUnidad('qa.soporte', 'Nissan', 0.1, 4, 'Mantenimiento en sitio');
   for (const q of ['lizeth.antonio', 'gerencia']) await pide(q, 'PATCH', `/vehicles/${prestada.id}/approve`, { action: 'approve' }, 'autorizar vehículo');
 
   for (const [toolName, model, serialNumber] of [['Taladro inalámbrico', 'DCD771', 'TL-0091'], ['Ponchadora de red', 'RJ45 Pro', 'PN-0233'], ['Escalera de tijera', '6 peldaños', 'ES-0014']]) {
