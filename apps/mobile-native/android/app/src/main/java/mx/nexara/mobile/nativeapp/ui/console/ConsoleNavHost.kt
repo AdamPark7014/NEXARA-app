@@ -122,6 +122,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxNavAnimStyle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxRailTabs
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTopBar
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxComposable
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxHoja
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxLuzDeFondo
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxTopeLegible
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxCabeceraEstado
@@ -1534,7 +1535,7 @@ fun ConsoleNavHost(
                 }
             }
             nxHoja(ConsoleRoutes.EditarFactura) { entry ->
-                val id = entry.arguments?.getString("id")?.toLongOrNull() ?: return@nxComposable
+                val id = entry.arguments?.getString("id")?.toLongOrNull() ?: return@nxHoja
                 if (CoreExtraModule.FACTURAS in extras) {
                     NuevaFacturaScreen(
                         editarId = id,
@@ -1610,7 +1611,7 @@ fun ConsoleNavHost(
                 }
             }
             nxHoja(ConsoleRoutes.EditarCotizacion) { entry ->
-                val id = entry.arguments?.getString("id")?.toLongOrNull() ?: return@nxComposable
+                val id = entry.arguments?.getString("id")?.toLongOrNull() ?: return@nxHoja
                 if (CoreExtraModule.COTIZACIONES in extras) {
                     NuevaCotizacionScreen(
                         editarId = id,
