@@ -139,7 +139,7 @@ struct CotizacionesView: View {
             arrancado = true
             await cargar(refresco: false)
         }
-        .navigationDestination(item: $destino) { item in
+        .nxDetalle(item: $destino, id: { $0.id }, vacio: "Elige una cotización", "Aquí ves sus partidas sin perder la lista.") { item in
             CotizacionDetalleView(
                 cotizacionId: item.id,
                 onCambio: { Task { await cargar(refresco: true) } }
@@ -461,6 +461,7 @@ private struct FilaDeCotizacion: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(NxPressableStyle())
+        .nxRenglonAbierto(cotizacion.id ?? 0)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(CotizacionesRules.etiquetaAccesible(cotizacion, hoy: hoy))
         .accessibilityHint("Abre la cotización")

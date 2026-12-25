@@ -22,8 +22,8 @@ struct ProyectosView: View {
     @State private var verGrupo: ProyectosRules.GrupoDeCliente?
     @State private var nuevo = false
     @State private var vueltaDeObra = 0
-    /// El proyecto recién creado: se abre su ficha para sumarle etapas, equipo y alcance.
-    @State private var recienCreado: Int?
+    /// El proyecto con su ficha abierta: el que se tocó o el recién creado (para sumarle etapas, equipo y alcance).
+    @State private var abierto: Int?
 
     /// Lo mismo que pide `POST proyectos`; si no lo tiene, ni se ofrece.
     private var puedeCrear: Bool {
@@ -106,13 +106,11 @@ struct ProyectosView: View {
                         // Ola 1 (19-12-2026): sin encabezado que repita el chip del filtro elegido (ya dice «Vigentes» y su
                         // cuenta) y sin buscador dentro del scroll (es el del sistema, bajo el título): la primera fila sube.
                         NxAgrupadaLista(visibles) { proyecto in
-                            NavigationLink {
-                                ProyectoDetalleView(proyectoId: proyecto.id, onPasado: { Task { await cargar() } })
-                                    .nxBrandNavBar(title: "Proyecto")
-                            } label: {
+                            Button { abierto = proyecto.id } label: {
                                 TarjetaDeProyecto(proyecto: proyecto, resaltado: proyecto.id == resaltarId)
                             }
                             .buttonStyle(NxPressableStyle())
+                            .nxRenglonAbierto(proyecto.id)
                             .accessibilityIdentifier("proyecto-tarjeta")
                         }
                     }
@@ -132,12 +130,12 @@ struct ProyectosView: View {
         .nxAddButton("Nuevo proyecto", visible: puedeCrear) { nuevo = true }
         .sheet(isPresented: $nuevo) {
             NuevoProyectoView(clienteServicioId: cliente?.id) { id in
-                recienCreado = id
+                abierto = id
                 Task { await cargar() }
             }
         }
-        .navigationDestination(item: $recienCreado) { id in
-            ProyectoDetalleView(proyectoId: id).nxBrandNavBar(title: "Proyecto")
+        .nxDetalle(item: $abierto, id: { $0 }, vacio: "Elige un proyecto", "Aquí ves su ficha sin perder la lista.") { id in
+            ProyectoDetalleView(proyectoId: id, onPasado: { Task { await cargar() } }).nxBrandNavBar(title: "Proyecto")
         }
         // Lo vencido vive en su archivo: se ve y se reactiva (Adam, 18-12-2026).
         .toolbar {

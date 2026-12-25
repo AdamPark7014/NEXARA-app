@@ -48,7 +48,12 @@ struct ChatView: View {
             listScreen
                 // Una sola cabecera: el título grande NATIVO que pone `NxPantallaGrande` (Ola 1, 19-12-2026: ya no se
                 // esconde la barra del sistema). La conversación apilada trae la suya.
-                .navigationDestination(isPresented: $showConversation) {
+                // En el iPad acostado, la conversación abre a la derecha y la lista se queda.
+                .nxDetalle(
+                    presentado: $showConversation,
+                    abierto: store.selectedChannel.map { Int($0.id) },
+                    vacio: "Elige una conversación", "Aquí lees y contestas sin perder la lista."
+                ) {
                     ChatDestino(store: store)
                 }
         }
@@ -270,6 +275,7 @@ struct ChatView: View {
                     onLeido: { store.marcarLeido(canal.id) },
                     onSilenciar: { store.alternarSilencio(canal.id) }
                 )
+                .nxRenglonAbierto(Int(canal.id))
             }
         }
     }

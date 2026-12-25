@@ -94,7 +94,7 @@ struct ClientesHomeView: View {
         .nxAddButton("Nuevo cliente", visible: !allowed.isEmpty && permisos.puedeAgregar) {
             showNuevo = true
         }
-        .navigationDestination(item: $openClientId) { id in
+        .nxDetalle(item: $openClientId, id: { $0 }, vacio: "Elige un cliente", "Aquí ves su ficha sin perder la lista.") { id in
             ClienteDetailView(clientId: id) {
                 Task { await load(refresh: true) }
             }
@@ -255,6 +255,7 @@ struct ClientesHomeView: View {
                 .foregroundStyle(NxColors.muted)
                 .accessibilityHidden(true)
         }
+        .nxRenglonAbierto(c.id)
         .accessibilityHint("Abre la ficha del cliente")
     }
 

@@ -50,7 +50,7 @@ struct FacturasView: View {
             if let abrirId { destino = abrirId }
             await modelo.cargar()
         }
-        .navigationDestination(item: $destino) { id in
+        .nxDetalle(item: $destino, id: { $0 }, vacio: "Elige una factura", "Aquí ves su detalle sin perder la lista.") { id in
             FacturaDetalleView(facturaId: id, onCambio: { Task { await modelo.cargar() } })
                 .nxBrandNavBar(title: "Factura")
         }
@@ -134,6 +134,7 @@ struct FacturasView: View {
                     NxHaptics.tick()
                     destino = f.id
                 }
+                .nxRenglonAbierto(f.id ?? 0)
             }
         }
     }

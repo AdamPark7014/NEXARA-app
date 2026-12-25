@@ -64,6 +64,14 @@ final class NxShellChrome: ObservableObject {
         if visible { modulosConFlecha.insert(token) } else { modulosConFlecha.remove(token) }
     }
 
+    /// Pantallas de iPad que usan todo el ancho (lista con su detalle al lado): sin el tope de lectura del shell.
+    @Published private(set) var conAnchoCompleto: Set<UUID> = []
+
+    func anchoCompleto(_ token: UUID, visible: Bool) {
+        guard conAnchoCompleto.contains(token) != visible else { return }
+        if visible { conAnchoCompleto.insert(token) } else { conAnchoCompleto.remove(token) }
+    }
+
     func ocultarBarraInferior(_ token: UUID) {
         guard !ocultanBarraInferior.contains(token) else { return }
         ocultanBarraInferior.insert(token)

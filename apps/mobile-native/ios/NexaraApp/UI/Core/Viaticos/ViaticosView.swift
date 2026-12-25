@@ -290,7 +290,7 @@ struct ViaticosView: View {
                 Task { await cargar() }
             })
         }
-        .navigationDestination(item: $destino) { item in
+        .nxDetalle(item: $destino, id: { $0.id }, vacio: "Elige un viático", "Aquí ves sus tickets sin perder la lista.") { item in
             ViaticoDetalleView(
                 viaticoId: item.id,
                 onCambio: { Task { await cargar() } },
@@ -352,6 +352,7 @@ struct ViaticosView: View {
         let base = TarjetaViatico(viatico: viatico, mostrarPersona: enEquipo, mostrarPaso: paso == nil, conAccion: decide) {
             destino = ViaticoDestino(id: viatico.id)
         }
+        .nxRenglonAbierto(viatico.id)
         if decide {
             base
             .overlay(alignment: .bottomTrailing) {

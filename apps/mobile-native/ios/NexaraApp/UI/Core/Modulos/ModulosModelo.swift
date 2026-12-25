@@ -56,6 +56,10 @@ final class ModulosModelo: ObservableObject {
     @Published private(set) var cargandoCifras = false
     /// Las tres cifras de cada cuadro grande (1.3). Lo que no llega no tiene cifra: el cuadro dice su frase.
     @Published private(set) var cifrasVertientes: [ModulosRules.Vertiente: CifrasDeVertientes.Cifras] = [:]
+    /// «Lo que te espera hoy» del Inicio de iPad, como la web: nil mientras no se sabe.
+    @Published private(set) var porDecidir: Int?
+    @Published private(set) var asistencia: InicioEscritorioRules.Asistencia?
+    @Published private(set) var evidenciasPorRevisar = 0
     @Published private(set) var buscando = false
     @Published private(set) var remotos: [ModulosRules.Resultado] = []
 
@@ -123,6 +127,15 @@ final class ModulosModelo: ObservableObject {
         if let t { nuevas[.operativo] = CifrasDeVertientes.operativo(t, tareasAbiertas: r?.tareasAbiertas) }
         if let r { nuevas[.comercial] = CifrasDeVertientes.comercial(r) }
         cifrasVertientes = nuevas
+        if let t {
+            asistencia = InicioEscritorioRules.asistencia(entradas: t.users.map(\.entradaHoyAt))
+            evidenciasPorRevisar = t.users.reduce(0) { $0 + ($1.enEsperaAprobacion ?? 0) }
+        }
+    }
+
+    /// Cuántas decisiones esperan a esta persona; si no se pudo leer, se queda lo que ya había.
+    func cargarPorDecidir() async {
+        if let n = await ModulosFuentes.pendientesDeAprobacion(consultar: true), !Task.isCancelled { porDecidir = n }
     }
 
     /// «Jalar para actualizar»: suelta las listas guardadas y vuelve a pedir las cifras.

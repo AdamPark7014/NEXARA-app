@@ -139,6 +139,7 @@ struct DiaDeReuniones: View {
                     hora: ReunionesTablero.horaCorta(r.horaInicio),
                     onAbrir: { onAbrir(r.id) }
                 )
+                .nxRenglonAbierto(r.id)
                 .accessibilityIdentifier("reunion-fila-\(r.id)")
             }
         }

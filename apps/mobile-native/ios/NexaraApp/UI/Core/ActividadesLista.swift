@@ -164,6 +164,7 @@ struct EquipoPersonaFila: View {
                         .padding(.trailing, 10)
                 }
             }
+            .nxRenglonAbierto(-user.id)
             // Pulsación larga: escribirle o llamarle sin abrir su día.
             .equipoContactoMenu(userId: user.id, telefono: user.telefono)
             // Solo si falta decir de quién es: lo ya ligado se cambia dentro de la actividad.

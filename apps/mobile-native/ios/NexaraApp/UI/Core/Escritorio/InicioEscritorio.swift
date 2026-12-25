@@ -3,7 +3,7 @@ import UIKit
 
 // iPad y pantallas grandes como la web (16-12-2026; igual que Android 12854462, que Adam aprobó con «Sí, súbelo a
 // main»). Desde 900 × 500 pt (`NxAcomodo.escritorio`) no hay riel ni barra inferior: arriba la barra de la web (logo,
-// buscar, Asignar, chat, tema, campana y tu foto) e Inicio con saludo, los tres cuadros grandes con sus cifras y la
+// buscar, Asignar, chat, tema, campana y tu foto) e Inicio con saludo, los cuadros grandes con sus cifras y la
 // cuadrícula de módulos. Mismas reglas que `apps/web/lib/inicio-cuadros.ts` y `InicioEscritorioRules` de Android.
 // iOS no lleva el orbe del Asistente en la esquina: aquí el chat es su ícono en la barra (con el asistente fijado
 // arriba de la lista), como el resto de la app.
@@ -12,7 +12,9 @@ enum InicioEscritorioRules {
     /// El mosaico más chico y el hueco entre mosaicos (`CUADRO_MIN` y gap de la web).
     static let cuadroMin: CGFloat = 128
     static let cuadroHueco: CGFloat = 12
-    static let columnasMax = 6
+    static let columnasMax = 9
+    /// Desde este ancho de contenido las cuatro áreas van en una sola fila, como la web; si no, de dos en dos.
+    static let anchoCuatroEnFila: CGFloat = 960
 
     /// «Buenos días», «Buenas tardes» o «Buenas noches», como la web.
     static func saludo(hora: Int) -> String {
@@ -29,12 +31,63 @@ enum InicioEscritorioRules {
         return primero.isEmpty ? saludo(hora: hora) : "\(saludo(hora: hora)), \(primero)"
     }
 
-    /// Las columnas que caben (3 a 6); si el último renglón quedaría con un solo mosaico, una menos. Con pocos
-    /// mosaicos no pasa de los que hay. Como `columnasDeCuadros` de la web.
+    /// Las columnas que caben (3 a 9); si el último renglón quedaría con un solo mosaico, una menos. Con pocos
+    /// mosaicos no pasa de los que hay. Como `columnasDeCuadros` de la web y Android.
     static func columnas(n: Int, ancho: CGFloat) -> Int {
         let caben = min(max(Int((ancho + cuadroHueco) / (cuadroMin + cuadroHueco)), 3), columnasMax)
-        let cols = (n > caben && n % caben == 1 && caben > 3) ? caben - 1 : caben
+        let huerfano = { (cols: Int) -> Bool in n > cols && n % cols == 1 }
+        let cols = (huerfano(caben) && caben > 3 && !huerfano(caben - 1)) ? caben - 1 : caben
         return max(1, min(cols, max(n, 1)))
+    }
+
+    /// Cuántas áreas por renglón: hasta tres caben siempre; cuatro, en fila solo si hay ancho.
+    static func areasPorFila(n: Int, ancho: CGFloat) -> Int {
+        n > 3 && ancho < anchoCuatroEnFila ? 2 : min(max(n, 1), 4)
+    }
+
+    /// Frase corta bajo cada módulo, la misma que `FRASE_DE_MODULO` de la web y de Android. Lo que no esté aquí va solo
+    /// con su nombre.
+    static let fraseDeModulo: [String: String] = [
+        "resumen": "Tu día y tu equipo",
+        "actividades": "Qué hace cada quien",
+        "asistencia": "Entradas y salidas",
+        CoreExtraModule.kpisEquipo.rawValue: "Rendimiento por rango",
+        CoreExtraModule.ventas.rawValue: "CRM de vendedores",
+        CoreExtraModule.cotizaciones.rawValue: "Borradores y envíos",
+        CoreExtraModule.documentos.rawValue: "Con portada Nexara",
+        CoreExtraModule.vehiculos.rawValue: "Estado y préstamos",
+        CoreExtraModule.herramientas.rawValue: "Lo que traes y lo que hay",
+        CoreExtraModule.almacen.rawValue: "Inventario y salidas",
+        CoreExtraModule.reuniones.rawValue: "Internas y con clientes",
+        CoreExtraModule.viaticos.rawValue: "Dinero para salir",
+        CoreExtraModule.gastos.rawValue: "Gastos de campo",
+        CoreExtraModule.pagosEmpleados.rawValue: "Pagos al personal",
+        CoreExtraModule.facturas.rawValue: "Emitidas y por emitir",
+        CoreExtraModule.usuarios.rawValue: "Perfiles y permisos",
+        CoreExtraModule.aprobaciones.rawValue: "Lo que esperas decidir",
+        CoreExtraModule.supervision.rawValue: "Plan y cierre del día",
+        CoreExtraModule.control.rawValue: "Parámetros",
+    ]
+
+    struct Asistencia: Equatable {
+        let presentes: Int
+        let total: Int
+    }
+
+    /// Como la web: presentes = quien ya checó entrada hoy; sin nadie en la pizarra no hay dato.
+    static func asistencia(entradas: [String?]) -> Asistencia? {
+        guard !entradas.isEmpty else { return nil }
+        return Asistencia(presentes: entradas.filter { !($0 ?? "").isEmpty }.count, total: entradas.count)
+    }
+
+    /// La frase bajo el saludo, igual que la web; vacía mientras no se sabe.
+    static func fraseDelDia(porDecidir: Int?) -> String {
+        guard let n = porDecidir else { return "" }
+        switch n {
+        case 0: return "Nada te espera por decidir. Todo va en orden."
+        case 1: return "Una decisión te espera. Lo demás va en orden."
+        default: return "\(n) decisiones te esperan. Lo demás va en orden."
+        }
     }
 
     enum Tono: Equatable { case normal, alerta, peligro }
@@ -276,20 +329,35 @@ struct InicioEscritorioView<Resumen: View>: View {
     var body: some View {
         NavigationStack(path: $camino) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 28) {
+                VStack(alignment: .leading, spacing: 24) {
                     // Junto al saludo: sin pendientes no deja un hueco.
                     VStack(alignment: .leading, spacing: 0) {
                         cabecera
                         TeTocaDecidirSuelta(extras: extras, onOpenActivity: onOpenActivity, onOpenAprobaciones: onOpenAprobaciones)
                     }
                     if !vertientes.isEmpty { cuadrosGrandes }
+                    Text("Módulos")
+                        .font(NxFont.titulo(17, relativeTo: .headline))
+                        .foregroundStyle(NxColors.fg)
+                        .accessibilityAddTraits(.isHeader)
                     cuadricula
+                }
+                .background {
+                    GeometryReader { geo in
+                        Color.clear
+                            .onAppear { anchoCuadricula = geo.size.width }
+                            .onChange(of: geo.size.width) { _, nuevo in anchoCuadricula = nuevo }
+                    }
                 }
                 .padding(24)
                 .padding(.bottom, 48)
             }
             .nxScreenBackground()
-            .refreshable { await modelo.cargarVertientes(vertientes.map(\.vertiente)) }
+            .refreshable {
+                await modelo.cargarVertientes(vertientes.map(\.vertiente))
+                await modelo.cargarPorDecidir()
+            }
+            .nxAnchoCompleto()
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: EscritorioDestino.self) { destino in
                 switch destino {
@@ -307,6 +375,7 @@ struct InicioEscritorioView<Resumen: View>: View {
         .task(id: vertientes.map(\.id).joined(separator: ",")) {
             await modelo.cargarVertientes(vertientes.map(\.vertiente))
         }
+        .task { await modelo.cargarPorDecidir() }
         .accessibilityIdentifier("inicio-escritorio")
     }
 
@@ -317,21 +386,67 @@ struct InicioEscritorioView<Resumen: View>: View {
 
     private var cabecera: some View {
         let hora = Calendar.current.component(.hour, from: NxClock.now)
-        return VStack(alignment: .leading, spacing: 4) {
-            Text(InicioEscritorioRules.titulo(hora: hora, nombre: session.currentUser?.nombre))
-                .font(NxFont.titulo(28, relativeTo: .title))
-                .tracking(-0.4)
-                .foregroundStyle(NxColors.fg)
-                .accessibilityAddTraits(.isHeader)
-            Text(InicioRules.fechaLarga(NxClock.now))
-                .font(NxV2Type.secundario)
-                .foregroundStyle(NxColors.fg2)
+        let frase = InicioEscritorioRules.fraseDelDia(porDecidir: modelo.porDecidir)
+        // El saludo a la izquierda y lo que te espera hoy a la derecha, como la web.
+        return HStack(alignment: .center, spacing: 24) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(InicioRules.fechaLarga(NxClock.now))
+                    .font(NxV2Type.secundario)
+                    .foregroundStyle(NxColors.fg2)
+                Text(InicioEscritorioRules.titulo(hora: hora, nombre: session.currentUser?.nombre))
+                    .font(NxFont.titulo(28, relativeTo: .title))
+                    .tracking(-0.4)
+                    .foregroundStyle(NxColors.fg)
+                    .accessibilityAddTraits(.isHeader)
+                if !frase.isEmpty {
+                    Text(frase).font(NxV2Type.secundario).foregroundStyle(NxColors.fg2)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            chips
         }
     }
 
-    /// Cuatro tarjetas van de dos en dos: en un iPad, cuatro en fila cortarían las frases.
+    private var chips: some View {
+        HStack(spacing: 10) {
+            if let n = modelo.porDecidir, n > 0 {
+                chip("decidir", "\(n)", "te toca decidir", icono: "checkmark.circle", color: NxColors.warningText, abrir: onOpenAprobaciones)
+            }
+            if let a = modelo.asistencia {
+                chip("asistencia", "\(a.presentes) / \(a.total)", "asistencia", icono: "clock", abrir: tieneAsistencia ? onAsistencia : nil)
+            }
+            if modelo.evidenciasPorRevisar > 0 {
+                chip("revisar", "\(modelo.evidenciasPorRevisar)", "evidencias por revisar", icono: "eye", abrir: tieneActividades ? onActividades : nil)
+            }
+        }
+        .fixedSize()
+    }
+
+    private func chip(_ id: String, _ valor: String, _ etiqueta: String, icono: String, color: Color = NxColors.brandText, abrir: (() -> Void)?) -> some View {
+        Button {
+            NxHaptics.tick()
+            abrir?()
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: icono).font(.system(size: 15, weight: .medium)).foregroundStyle(color)
+                Text(valor).font(NxV2Type.secundarioFuerte).monospacedDigit().foregroundStyle(NxColors.fg)
+                Text(etiqueta).font(NxV2Type.secundario).foregroundStyle(NxColors.fg2)
+            }
+            .padding(.horizontal, 14)
+            .frame(minHeight: 44)
+            .background(NxColors.card, in: Capsule())
+            .overlay(Capsule().strokeBorder(NxColors.border, lineWidth: 1))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(NxPressableStyle())
+        .allowsHitTesting(abrir != nil)
+        .accessibilityLabel("\(valor) \(etiqueta)")
+        .accessibilityIdentifier("escritorio-chip-\(id)")
+    }
+
+    /// Las cuatro áreas en una fila si hay ancho; si no, de dos en dos.
     private var cuadrosGrandes: some View {
-        let porFila = vertientes.count > 3 ? 2 : 3
+        let porFila = InicioEscritorioRules.areasPorFila(n: vertientes.count, ancho: anchoCuadricula)
         let filas = stride(from: 0, to: vertientes.count, by: porFila).map { Array(vertientes[$0..<min($0 + porFila, vertientes.count)]) }
         return VStack(spacing: 16) {
             ForEach(Array(filas.enumerated()), id: \.offset) { _, fila in
@@ -367,34 +482,37 @@ struct InicioEscritorioView<Resumen: View>: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .background {
-            GeometryReader { geo in
-                Color.clear
-                    .onAppear { anchoCuadricula = geo.size.width }
-                    .onChange(of: geo.size.width) { _, nuevo in anchoCuadricula = nuevo }
-            }
-        }
     }
 
     private func celda(_ m: Mosaico) -> some View {
-        let forma = RoundedRectangle(cornerRadius: 22, style: .continuous)
-        return Button {
+        Button {
             NxHaptics.tick()
             m.abrir()
         } label: {
-            VStack(spacing: 10) {
-                ModulosMosaico(tinta: m.tinta, simbolo: m.simbolo, lado: 64, clave: m.clave)
-                    .frame(width: 96, height: 96)
-                    .background(NxColors.card, in: forma)
-                    .overlay(forma.strokeBorder(NxColors.border, lineWidth: 1))
+            VStack(spacing: 2) {
+                Group {
+                    if NxIconoColor.tiene(m.clave) {
+                        NxIconoColorCuadro(clave: m.clave, lado: 56)
+                    } else {
+                        ModulosMosaico(tinta: m.tinta, simbolo: m.simbolo, lado: 56)
+                    }
+                }
+                .padding(.bottom, 8)
                 Text(m.etiqueta)
                     .font(NxV2Type.secundarioFuerte)
                     .foregroundStyle(NxColors.fg)
-                    .multilineTextAlignment(.center)
                     .lineLimit(2)
+                if let frase = InicioEscritorioRules.fraseDeModulo[m.id] {
+                    Text(frase)
+                        .font(NxV2Type.nota)
+                        .foregroundStyle(NxColors.fg2)
+                        .lineLimit(2)
+                }
             }
+            .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 6)
+            .padding(.vertical, 8)
+            .padding(.horizontal, 4)
             .contentShape(Rectangle())
         }
         .buttonStyle(NxPressableStyle())
@@ -403,7 +521,7 @@ struct InicioEscritorioView<Resumen: View>: View {
     }
 }
 
-/// Un cuadro grande (Proyectos, Servicios, Operativo): mosaico de 64, nombre, frase y sus tres cifras.
+/// Un cuadro grande (Proyectos, Servicios, Comercial, Operativo): su dibujo, nombre, frase y sus tres cifras.
 private struct CuadroGrandeEscritorio: View {
     let cuadro: ModulosRules.CuadroVertiente
     let cifras: CifrasDeVertientes.Cifras?
@@ -424,28 +542,35 @@ private struct CuadroGrandeEscritorio: View {
     var body: some View {
         let forma = RoundedRectangle(cornerRadius: 20, style: .continuous)
         Button(action: abrir) {
-            VStack(alignment: .leading, spacing: 16) {
-                HStack(spacing: 16) {
-                    ModulosMosaico(tinta: cuadro.tinta, simbolo: cuadro.icono, lado: 64, clave: cuadro.vertiente.rawValue)
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .top, spacing: 12) {
+                    if NxIconoColor.tiene(cuadro.vertiente.rawValue) {
+                        NxIconoColorCuadro(clave: cuadro.vertiente.rawValue, lado: 48)
+                    } else {
+                        ModulosMosaico(tinta: cuadro.tinta, simbolo: cuadro.icono, lado: 48)
+                    }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(cuadro.vertiente.titulo)
-                            .font(NxFont.titulo(22, relativeTo: .title2))
+                            .font(NxFont.titulo(18, relativeTo: .headline))
                             .foregroundStyle(NxColors.fg)
                             .lineLimit(1)
                         Text(cuadro.vertiente.frase)
                             .font(NxV2Type.secundario)
                             .foregroundStyle(NxColors.fg2)
-                            .lineLimit(2)
+                            .lineLimit(2, reservesSpace: true)
                     }
                     Spacer(minLength: 0)
                 }
                 // Sin datos no hay número: el renglón ni se dibuja (nunca un cero falso).
                 if !numeros.isEmpty {
-                    HStack(alignment: .top, spacing: 8) {
-                        ForEach(Array(numeros.enumerated()), id: \.offset) { _, n in
+                    HStack(alignment: .top, spacing: 0) {
+                        ForEach(Array(numeros.enumerated()), id: \.offset) { i, n in
+                            if i > 0 {
+                                Rectangle().fill(NxColors.borderSubtle).frame(width: 1).padding(.horizontal, 10)
+                            }
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(n.valor)
-                                    .font(NxFont.titulo(24, relativeTo: .title2))
+                                    .font(NxFont.titulo(20, relativeTo: .title3))
                                     .monospacedDigit()
                                     .foregroundStyle(color(n.tono))
                                     .lineLimit(1)
@@ -454,23 +579,14 @@ private struct CuadroGrandeEscritorio: View {
                                     .foregroundStyle(NxColors.fg2)
                                     .lineLimit(2)
                             }
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 8)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(NxColors.surface, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
                         }
                     }
-                }
-                if let detalle = cifras?.detalle {
-                    Text(detalle)
-                        .font(NxV2Type.nota)
-                        .foregroundStyle(NxColors.muted)
-                        .monospacedDigit()
-                        .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
             }
-            .padding(20)
+            .padding(16)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(NxColors.card, in: forma)
             .overlay(forma.strokeBorder(NxColors.border, lineWidth: 1))

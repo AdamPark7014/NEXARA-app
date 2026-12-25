@@ -131,6 +131,8 @@ struct CoreShellView: View {
     @State private var acomodo: NxAcomodo = .barraInferior
     /// Inicio en dos columnas (acostada o 840 pt de contenido), como Android.
     @State private var dosColumnas = false
+    /// iPad acostado: el ancho que se reparten la lista y su detalle (`NxPaneles`); nil donde no caben los dos.
+    @State private var anchoDePaneles: CGFloat?
     @ObservedObject private var deepLink = DeepLinkCoordinator.shared
     @StateObject private var inicio = InicioStore()
     @StateObject private var chrome = NxShellChrome()
@@ -176,6 +178,11 @@ struct CoreShellView: View {
 
     /// Desde 900 × 500 pt: barra superior como la web e Inicio de cuadros, sin riel ni barra inferior.
     private var esEscritorio: Bool { acomodo == .escritorio }
+
+    /// El Inicio de cuadros y los módulos con su detalle al lado llegan a las orillas, como la web.
+    private var sinTopeDeAncho: Bool {
+        !conMenuLateral || !chrome.conAnchoCompleto.isEmpty
+    }
 
     /// Los destinos, iguales en la barra inferior y en el riel.
     private var destinos: [NxBottomBarItem] {
@@ -235,6 +242,7 @@ struct CoreShellView: View {
                     }
                 }
                 .environment(\.nxDosColumnas, dosColumnas)
+                .environment(\.nxAnchoDePaneles, anchoDePaneles)
                 .overlay(alignment: .bottom) {
                     if conBarraFlotante && !tecladoVisible {
                         GeometryReader { geo in
@@ -253,7 +261,7 @@ struct CoreShellView: View {
                     }
                 }
                 // En pantalla ancha el contenido no pasa de la columna de la web (tope como Android, 1000).
-                .frame(maxWidth: conMenuLateral ? NxColumna.anchoContenido : .infinity)
+                .frame(maxWidth: sinTopeDeAncho ? .infinity : NxColumna.anchoContenido)
                 .frame(maxWidth: .infinity)
             }
         }
@@ -350,6 +358,7 @@ struct CoreShellView: View {
         let nuevo = NxAcomodo.para(ancho: tamano.width, alto: tamano.height)
         acomodo = nuevo
         let lado: CGFloat = nuevo == .riel ? NxBarraLateral.anchoRiel : 0
+        anchoDePaneles = NxPaneles.dos(ancho: tamano.width - lado, alto: tamano.height) ? tamano.width - lado : nil
         let contenido = min(NxColumna.anchoContenido, tamano.width - lado)
         dosColumnas = nuevo != .barraInferior
             && NxColumna.dosColumnas(anchoContenido: contenido, ancho: tamano.width, alto: tamano.height)

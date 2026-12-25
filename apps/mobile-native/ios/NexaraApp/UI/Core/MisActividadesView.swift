@@ -479,6 +479,7 @@ private struct ColaFila: View {
             HStack(spacing: 0) {
                 Button { onOpen(nil) } label: { contenido }
                     .buttonStyle(NxPressableStyle())
+                    .nxRenglonAbierto(a.id)
                     .accessibilityElement(children: .combine)
                     .accessibilityHint("Abre el detalle de la actividad")
                     .accessibilityIdentifier("actividad-detalle")

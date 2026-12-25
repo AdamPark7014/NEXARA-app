@@ -93,7 +93,11 @@ struct ReunionesView: View {
         .task(id: fase == .active) { if fase == .active { await modelo.vigilar() } }
         .task(id: "\(vista.rawValue) \(modelo.hoy)") { await cargarVista() }
         .sheet(item: $hoja, onDismiss: { (destino, alCerrarHoja) = (alCerrarHoja ?? destino, nil) }) { presentada($0) }
-        .navigationDestination(item: $destino) { pantalla($0) }
+        .nxDetalle(
+            item: $destino,
+            id: { if case .ficha(let id, grabar: _) = $0 { return id } else { return nil } },
+            vacio: "Elige una reunión", "Aquí ves sus acuerdos sin perder la lista."
+        ) { pantalla($0) }
         .nxAvisoCorto($modelo.mensaje)
     }
 

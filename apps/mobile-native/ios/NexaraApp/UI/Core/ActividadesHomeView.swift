@@ -18,6 +18,15 @@ enum ActividadesRuta: Hashable {
     /// «Qué hace cada quien»: quién tiene el reloj corriendo ahora (web `/erp/actividades/ahora`).
     case enCurso
 
+    /// Su renglón en la lista del iPad. Las personas llevan su id en negativo para no chocar con el de una actividad.
+    var idEnLista: Int? {
+        switch self {
+        case .actividad(let id, _): return id
+        case .persona(let id, _): return -id
+        default: return nil
+        }
+    }
+
     @MainActor @ViewBuilder
     func destino(myId: Int?) -> some View {
         switch self {
@@ -159,7 +168,7 @@ struct ActividadesHomeView: View {
                 await refrescarPizarra()
             }
         }
-        .navigationDestination(item: $ruta) { destino in
+        .nxDetalle(item: $ruta, id: { $0.idEnLista }, vacio: "Elige una actividad", "Aquí ves su detalle sin perder la lista.") { destino in
             destino.destino(myId: myId)
         }
     }
@@ -479,6 +488,7 @@ struct TeamBoardView: View {
                 ActividadesListaCorta(asignadasPorMi) { a in
                     Button { onOpenActivity(a.id) } label: { AsignadaPorMiRow(a: a) }
                         .buttonStyle(NxPressableStyle())
+                        .nxRenglonAbierto(a.id)
                 }
             }
         }

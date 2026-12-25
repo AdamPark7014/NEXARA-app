@@ -18,16 +18,34 @@ final class InicioEscritorioRulesTests: XCTestCase {
         XCTAssertEqual(InicioEscritorioRules.titulo(hora: 9, nombre: "  "), "Buenos días")
     }
 
-    func testColumnasComoLaWeb() {
-        // 1000 pt: caben 7, tope 6.
-        XCTAssertEqual(InicioEscritorioRules.columnas(n: 12, ancho: 1000), 6)
-        // 13 mosaicos en 6 dejarían uno solo abajo: van 5.
-        XCTAssertEqual(InicioEscritorioRules.columnas(n: 13, ancho: 1000), 5)
+    func testColumnasSinMosaicoHuerfano() {
+        // 1000 pt: caben 7; en un iPad de 1232 de contenido, 8.
+        XCTAssertEqual(InicioEscritorioRules.columnas(n: 12, ancho: 1000), 7)
+        XCTAssertEqual(InicioEscritorioRules.columnas(n: 19, ancho: 1232), 8)
+        // 15 mosaicos en 7 dejarían uno solo abajo: 6.
+        XCTAssertEqual(InicioEscritorioRules.columnas(n: 15, ancho: 1000), 6)
         // Angosto: nunca menos de 3.
         XCTAssertEqual(InicioEscritorioRules.columnas(n: 10, ancho: 300), 3)
         // Pocos mosaicos: no más columnas que mosaicos.
         XCTAssertEqual(InicioEscritorioRules.columnas(n: 2, ancho: 1000), 2)
         XCTAssertEqual(InicioEscritorioRules.columnas(n: 0, ancho: 1000), 1)
+    }
+
+    func testCuatroAreasEnFilaSoloSiHayAncho() {
+        XCTAssertEqual(InicioEscritorioRules.areasPorFila(n: 4, ancho: 1232), 4)
+        XCTAssertEqual(InicioEscritorioRules.areasPorFila(n: 4, ancho: 800), 2)
+        XCTAssertEqual(InicioEscritorioRules.areasPorFila(n: 3, ancho: 800), 3)
+    }
+
+    func testAsistenciaYFraseDelDia() {
+        XCTAssertNil(InicioEscritorioRules.asistencia(entradas: []))
+        XCTAssertEqual(
+            InicioEscritorioRules.asistencia(entradas: ["2026-12-25T16:00:00Z", nil, ""]),
+            InicioEscritorioRules.Asistencia(presentes: 1, total: 3)
+        )
+        XCTAssertEqual(InicioEscritorioRules.fraseDelDia(porDecidir: nil), "")
+        XCTAssertEqual(InicioEscritorioRules.fraseDelDia(porDecidir: 1), "Una decisión te espera. Lo demás va en orden.")
+        XCTAssertEqual(InicioEscritorioRules.fraseDelDia(porDecidir: 4), "4 decisiones te esperan. Lo demás va en orden.")
     }
 
     func testCifrasDeUnaLineaConSuTono() {
