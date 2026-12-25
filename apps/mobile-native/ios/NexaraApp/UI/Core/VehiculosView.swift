@@ -38,6 +38,7 @@ struct VehiculosView: View {
     @State private var errorPrestamos: String?
     @State private var mensaje: String?
     @State private var dandoDeAlta = false
+    @State private var asignando = false
     /// La solicitud mía que se quiere cancelar (pide confirmación y un motivo opcional en una hoja).
     @State private var cancelando: SolicitudResumen?
     /// El interruptor `vehiculos.captura_guiada` de la API (apagado en producción). Apagado, o sin saberlo todavía, todo
@@ -90,6 +91,7 @@ struct VehiculosView: View {
                     if let activa = datos.activa { tarjeta(activa) }
                     prestados
                 }
+                .toolbar { ToolbarItem(placement: .topBarTrailing) { mas } }
             } else {
                 paraQuienUsaVehiculos
             }
@@ -184,6 +186,12 @@ struct VehiculosView: View {
                 onCerrar: { cancelando = nil }
             )
         }
+        .sheet(isPresented: $asignando) {
+            HojaAsignarVehiculo { aviso in
+                mensaje = aviso
+                Task { await cargar() }
+            }
+        }
         .sheet(isPresented: $dandoDeAlta) {
             AltaDeUnidadSheet { nombre in
                 mensaje = "Unidad dada de alta: \(nombre)"
@@ -213,7 +221,7 @@ struct VehiculosView: View {
                 prestados
                 pedir
                 if !pendientes.isEmpty {
-                    NxAgrupada(titulo: "Lo que pediste") {
+                    NxAgrupada(titulo: "Lo que sigue") {
                         ForEach(Array(pendientes.enumerated()), id: \.element.id) { indice, solicitud in
                             if indice > 0 { NxAgrupadaDivisor() }
                             SolicitudVehiculoRow(
@@ -286,29 +294,7 @@ struct VehiculosView: View {
             .padding(.bottom, NxSpacing.screenH)
         }
         .nxScreenBackground()
-        // El «+» de la barra: pedir vehículo y, para quien lleva el inventario, dar de alta una unidad (con la lista vacía,
-        // el aviso ya lo ofrece).
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                let puedePedir = !datos.flotilla.isEmpty
-                let puedeAlta = daDeAltaUnidades && !vacio
-                if puedePedir && puedeAlta {
-                    Menu {
-                        Button("Pedir vehículo") { pidiendo = PedirVehiculo(vehiculoId: nil) }
-                        Button("Dar de alta unidad") { dandoDeAlta = true }
-                    } label: {
-                        Image(systemName: "plus")
-                    }
-                    .accessibilityLabel("Agregar")
-                } else if puedePedir {
-                    Button { pidiendo = PedirVehiculo(vehiculoId: nil) } label: { Image(systemName: "plus") }
-                        .accessibilityLabel("Pedir vehículo")
-                } else if puedeAlta {
-                    Button { dandoDeAlta = true } label: { Image(systemName: "plus") }
-                        .accessibilityLabel("Dar de alta unidad")
-                }
-            }
-        }
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { mas } }
         .refreshable {
             await cargar()
             await cargarInterruptor(forzar: true)
@@ -316,6 +302,33 @@ struct VehiculosView: View {
     }
 
     private static let anterioresALaVista = 4
+
+    /// Lo que ofrece el «+»: asignar (quien gestiona), pedir y dar de alta. Dirección no pide ni da de alta aquí, y con la lista vacía el
+    /// aviso ya ofrece el alta.
+    private var opcionesDeMas: [OpcionDeMas] {
+        var opciones: [OpcionDeMas] = []
+        if gestiona, !PrestamosReglas.asignables(prestamos).isEmpty { opciones.append(OpcionDeMas(texto: "Asignar vehículo") { asignando = true }) }
+        if !esDireccion, !datos.flotilla.isEmpty { opciones.append(OpcionDeMas(texto: "Pedir vehículo") { pidiendo = PedirVehiculo(vehiculoId: nil) }) }
+        if !esDireccion, daDeAltaUnidades, !vacio { opciones.append(OpcionDeMas(texto: "Dar de alta unidad") { dandoDeAlta = true }) }
+        return opciones
+    }
+
+    /// El «+» de la barra; con una sola opción la abre directo.
+    @ViewBuilder
+    private var mas: some View {
+        let opciones = opcionesDeMas
+        if opciones.count > 1 {
+            Menu {
+                ForEach(opciones) { o in Button(o.texto, action: o.abrir) }
+            } label: {
+                Image(systemName: "plus")
+            }
+            .accessibilityLabel("Agregar")
+        } else if let unica = opciones.first {
+            Button(action: unica.abrir) { Image(systemName: "plus") }
+                .accessibilityLabel(unica.texto)
+        }
+    }
 
     private var pendientes: [SolicitudResumen] { PrestamosReglas.pendientes(datos.solicitudes, activa: datos.activa) }
     private var anteriores: [SolicitudResumen] { PrestamosReglas.anteriores(datos.solicitudes) }
@@ -342,7 +355,7 @@ struct VehiculosView: View {
     /// «Prestados»: solo para quien gestiona, y solo si hay algo que enseñar.
     @ViewBuilder
     private var prestados: some View {
-        let hayAlgo = !PrestamosReglas.prestados(prestamos).isEmpty || !PrestamosReglas.prestables(prestamos).isEmpty
+        let hayAlgo = !PrestamosReglas.prestados(prestamos).isEmpty || !PrestamosReglas.asignables(prestamos).isEmpty
             || (inventario && !prestamos.isEmpty)
         if gestiona, hayAlgo || errorPrestamos != nil {
             PrestamosDeQuienGestiona(
@@ -354,7 +367,8 @@ struct VehiculosView: View {
                 onListo: { aviso in
                     mensaje = aviso
                     Task { await cargar() }
-                }
+                },
+                onAsignar: { asignando = true }
             )
         }
     }
@@ -475,6 +489,13 @@ private struct GasolinaRequest: Identifiable {
     let vehiculo: String
     /// El préstamo en uso (no inventario): la carga va a él con foto del ticket o de la bomba.
     var prestamoId: Int? = nil
+}
+
+/// Una entrada del «+».
+private struct OpcionDeMas: Identifiable {
+    let texto: String
+    let abrir: () -> Void
+    var id: String { texto }
 }
 
 /// «Pedir vehículo»: con la unidad ya elegida en la lista, o sin ella.
@@ -631,6 +652,12 @@ private struct AsignacionActivaCard: View {
                     Text(destino)
                         .font(NxV2Type.cuerpo)
                         .foregroundStyle(NxColors.fg)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let quien = PrestamosReglas.quienLoAsigno(activa.asignadoPor, nota: activa.nota) {
+                    Text(quien)
+                        .font(NxV2Type.secundario)
+                        .foregroundStyle(NxColors.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 // Fechas y kilometraje en UNA línea («4 dic, 08:56 → 14:41 · Salió con 48,210 km»).
@@ -881,8 +908,8 @@ private struct SolicitudVehiculoRow: View {
                         .font(.system(size: 13))
                         .foregroundStyle(NxColors.muted)
                         .lineLimit(2)
-                    // El estado con su color y, si se rechazó o se canceló, por qué con sus palabras.
-                    Text([estado.texto, solicitud.respuesta?.nilSiVacio.map { "«\($0)»" }].compactMap { $0 }.joined(separator: " · "))
+                    // El estado con su color, quién se lo asignó y, si se rechazó o se canceló, por qué con sus palabras.
+                    Text([estado.texto, PrestamosReglas.quienLoAsigno(solicitud.asignadoPor), solicitud.respuesta?.nilSiVacio.map { "«\($0)»" }].compactMap { $0 }.joined(separator: " · "))
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(estado.tono.fg)
                         .fixedSize(horizontal: false, vertical: true)

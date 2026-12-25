@@ -77,41 +77,17 @@ export class VehiculosEstatusController {
   }
 
   /**
-   * Liz adjudica un vehículo a alguien por un tiempo (Adam, 13-12-2026: «le puedes adjudicar a alguien como un vehículo
-   * y el tiempo de uso»). Sale aprobado; la persona registra la salida con la foto del tablero.
+   * Quien gestiona asigna un vehículo ya aprobado y apartado (Adam, 13-12 y 25-12-2026: «tú se los apruebas antes de
+   * que ellos te lo pidan»). Mismos datos que la solicitud más a quién. La persona registra salida y regreso como siempre.
    */
   @Post('prestamos/asignar')
   @RBAC({ permissions: [PERMISSIONS.VEHICLES_REVIEW] })
   async asignar(@CurrentUser() user: any, @CurrentCompanyId() companyId: number | null, @Body() body: any) {
-    const usuarioId = Number(body?.usuarioId);
-    const vehicleId = Number(body?.vehicleId);
-    if (!(usuarioId > 0)) throw new BadRequestException('Elige a quién se le presta');
-    if (!(vehicleId > 0)) throw new BadRequestException('Elige el vehículo');
-    const hasta = body?.hasta ? new Date(body.hasta) : null;
-    if (!hasta || Number.isNaN(hasta.getTime()) || hasta.getTime() < Date.now() - 60_000) {
-      throw new BadRequestException('Di hasta cuándo lo trae');
-    }
-    const asset = await this.estatus.exigirLibre(companyId, vehicleId, hasta);
-    const ahora = new Date();
-    return this.vehicles.create(
-      {
-        destino: body?.destino,
-        proyectoId: body?.proyectoId,
-        servicioClienteId: body?.servicioClienteId,
-        servicioTicketId: body?.servicioTicketId,
-        solicitanteId: usuarioId,
-        vehicleId,
-        nombreVehiculo: asset.nombre,
-        placasVehiculo: asset.placas,
-        motivoUso: body?.motivo ? String(body.motivo).slice(0, 500) : null,
-        estatusAprobacion: 'Aprobado',
-        fechaSolicitud: ahora,
-        fechaInicioAprobada: ahora,
-        fechaFinAprobada: hasta,
-        approvalTrail: [{ step: 0, action: 'ASIGNADO', by: Number(user.id), at: ahora.toISOString() }],
-      },
-      companyId,
-    );
+    const quien = { id: Number(user.id), nombre: user.nombre ?? null, rol: user?.roleKey ?? user?.role?.orgRoleKey ?? null };
+    const { datos, rastro } = await this.estatus.prepararAsignacion(companyId, body ?? {}, quien);
+    const prestamo = await this.vehicles.create(datos, companyId, rastro);
+    await this.estatus.confirmarAsignacion(companyId, prestamo.id, quien);
+    return prestamo;
   }
 
   /** Quien trae el vehículo pide regresarlo más tarde. */

@@ -221,9 +221,13 @@ export async function fetchEstatusVehiculos(): Promise<EstatusVehiculos> {
 export type AsignarVehiculo = {
   vehicleId: number;
   usuarioId: number;
-  destino: DestinoGasto;
+  /** Con actividad no hace falta decir para qué es: se carga a ese trabajo. */
+  actividadId?: number | null;
+  destino?: DestinoGasto;
   proyectoId?: number | null;
   servicioClienteId?: number | null;
+  /** Sin salida, desde ahora. */
+  desde?: string;
   hasta: string;
   motivo?: string;
 };
@@ -231,7 +235,7 @@ export type AsignarVehiculo = {
 export async function asignarVehiculo(d: AsignarVehiculo) {
   return leer(
     await apiRequest("vehicles/prestamos/asignar", { method: "POST", body: JSON.stringify(d) }),
-    "No se pudo prestar el vehículo",
+    "No se pudo asignar el vehículo",
   );
 }
 

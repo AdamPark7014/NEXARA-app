@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
+import { quienAsigno } from './prestamos-reglas';
 import { VehiculosEstatusService } from './vehiculos-estatus.service';
 
 const ANA = { id: 5, nombre: 'Ana Ruiz', avatarUrl: null, perfil: { telefono: '222' } };
@@ -17,7 +18,7 @@ const control = (o: Record<string, unknown> = {}) => ({
   ...o,
 });
 
-function armar(d: { vehiculos?: any[]; controles?: any[]; reparaciones?: any[]; papeles?: any[]; uno?: any } = {}) {
+function armar(d: { vehiculos?: any[]; controles?: any[]; reparaciones?: any[]; papeles?: any[]; uno?: any; persona?: any; actividad?: any } = {}) {
   const prisma: any = {
     vehicleAsset: {
       findMany: jest.fn().mockResolvedValue(d.vehiculos ?? [unidad()]),
@@ -34,6 +35,8 @@ function armar(d: { vehiculos?: any[]; controles?: any[]; reparaciones?: any[]; 
     vehicleIncident: { findMany: jest.fn().mockResolvedValue(d.reparaciones ?? []), count: jest.fn().mockResolvedValue(2) },
     vehicleDamageFinding: { count: jest.fn().mockResolvedValue(1) },
     vehiculoDocumento: { findMany: jest.fn().mockResolvedValue(d.papeles ?? []) },
+    user: { findFirst: jest.fn().mockResolvedValue(d.persona === undefined ? { id: 5 } : d.persona) },
+    activity: { findFirst: jest.fn().mockResolvedValue(d.actividad ?? null) },
     operationalProject: { findMany: jest.fn().mockResolvedValue([]) },
   };
   const avisos = { createNotification: jest.fn().mockResolvedValue({}) };
@@ -147,6 +150,56 @@ describe('más tiempo con el vehículo', () => {
   it('un préstamo ya devuelto no se extiende', async () => {
     const { s } = armar({ uno: control({ entregaEstatus: 'Devuelto' }) });
     await expect(s.resolverExtension(2, 10, { id: 40, nombre: null }, { hasta: en(9).toISOString() })).rejects.toBeInstanceOf(BadRequestException);
+  });
+});
+
+const LIZ = { id: 40, nombre: 'Lizeth', rol: 'coord_admin' };
+describe('asignar sin solicitud', () => {
+  const pedido = { usuarioId: 5, vehicleId: 1, desde: en(24).toISOString(), hasta: en(30).toISOString(), actividadId: 9, motivo: 'Llevar cable' };
+
+  it('nace aprobado, con la actividad, las dos fechas y quién lo asignó', async () => {
+    const { s } = armar({ actividad: { estatus: 'Pendiente' } });
+    const { datos, rastro } = await s.prepararAsignacion(2, pedido, LIZ);
+    expect(datos).toMatchObject({ solicitanteId: 5, vehicleId: 1, actividadId: 9, estatusAprobacion: 'Aprobado', motivoUso: 'Llevar cable' });
+    expect(datos.fechaInicioAprobada.toISOString()).toBe(pedido.desde);
+    expect(datos.fechaFinAprobada.toISOString()).toBe(pedido.hasta);
+    expect(quienAsigno([rastro])).toBe('Lizeth');
+  });
+
+  it('la app que ya está en las tiendas no manda salida: empieza ahora', async () => {
+    const { s } = armar();
+    const { datos } = await s.prepararAsignacion(2, { usuarioId: 5, vehicleId: 1, hasta: en(3).toISOString(), destino: 'OPERATIVO' }, LIZ);
+    expect(Math.abs(datos.fechaInicioAprobada.getTime() - Date.now())).toBeLessThan(5000);
+  });
+
+  it('se aparta para después aunque hoy la traiga otra persona que la regresa antes', async () => {
+    const { s } = armar({ controles: [control()], actividad: { estatus: 'Pendiente' } });
+    await expect(s.prepararAsignacion(2, pedido, LIZ)).resolves.toBeDefined();
+    await expect(s.prepararAsignacion(2, { ...pedido, desde: en(1).toISOString() }, LIZ)).rejects.toThrow('Ana Ruiz trae Camioneta 1');
+  });
+
+  it('no se asigna a quien ya no está, a una actividad cerrada ni con el regreso antes de la salida', async () => {
+    await expect(armar({ persona: null }).s.prepararAsignacion(2, pedido, LIZ)).rejects.toThrow('no está activa');
+    await expect(armar({ actividad: { estatus: 'Finalizada' } }).s.prepararAsignacion(2, pedido, LIZ)).rejects.toThrow('cerrada');
+    await expect(armar().s.prepararAsignacion(2, { ...pedido, hasta: en(20).toISOString() }, LIZ)).rejects.toThrow('después de la salida');
+  });
+
+  it('le avisa a la persona', async () => {
+    const { s, avisos } = armar({ uno: control({ entregaEstatus: 'Pendiente', fechaInicioAprobada: en(24), fechaFinAprobada: en(30) }) });
+    await s.confirmarAsignacion(2, 10, LIZ);
+    expect(avisos.createNotification).toHaveBeenCalledTimes(1);
+    expect(avisos.createNotification.mock.calls[0][0]).toMatchObject({ userId: 5, title: 'Te asignaron un vehículo' });
+    expect(avisos.createNotification.mock.calls[0][0].message).toContain('Lizeth te asignó Camioneta 1 desde el');
+  });
+
+  it('si dos la asignan a la vez, gana la primera y la otra no avisa', async () => {
+    const { s, avisos, prisma } = armar({
+      uno: control({ id: 11, entregaEstatus: 'Pendiente', fechaInicioAprobada: en(24), fechaFinAprobada: en(30) }),
+      controles: [control({ entregaEstatus: 'Pendiente', fechaInicioAprobada: en(25), fechaFinAprobada: en(26), solicitante: LEO })],
+    });
+    await expect(s.confirmarAsignacion(2, 11, LIZ)).rejects.toThrow('Leo Paz ya lo tiene apartado');
+    expect(prisma.vehicleControl.updateMany.mock.calls[0][0].data.estatusAprobacion).toBe('Cancelado');
+    expect(avisos.createNotification).not.toHaveBeenCalled();
   });
 });
 

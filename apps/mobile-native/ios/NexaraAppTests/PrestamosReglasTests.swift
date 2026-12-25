@@ -81,7 +81,7 @@ final class PrestamosReglasTests: XCTestCase {
         let v = VehiculoPedible(id: 1, nombre: "Frontier", placas: "TXA", disponible: false, ocupadoHasta: "2026-12-25T00:00:00Z")
         XCTAssertEqual(R.opcion(v, ahora: ahora), "Frontier · TXA · afuera hasta hoy, 18:00")
         let sale = en("2026-12-24T18:00:00Z")
-        XCTAssertEqual(R.aviso(v, sale: sale, ahora: ahora), "Frontier anda afuera hasta hoy, 18:00. Mueve tu salida o elige otro.")
+        XCTAssertEqual(R.aviso(v, sale: sale, ahora: ahora), "Frontier anda afuera hasta hoy, 18:00. Mueve la salida o elige otro.")
         XCTAssertNil(R.aviso(v, sale: en("2026-12-25T14:00:00Z"), ahora: ahora))
         XCTAssertEqual(R.fallaDePeriodo(sale: sale, regresa: sale, ahora: ahora), "El regreso tiene que ser después de la salida.")
         XCTAssertNil(R.fallaDePeriodo(sale: sale, regresa: en("2026-12-25T00:00:00Z"), ahora: ahora))
@@ -98,8 +98,41 @@ final class PrestamosReglasTests: XCTestCase {
             FilaVehiculo(id: 7, nombre: "G", estado: "INACTIVO"),
         ]
         XCTAssertEqual(R.prestados(filas).map(\.id), [4, 3, 2, 6])
-        XCTAssertEqual(R.prestables(filas).map(\.id), [5, 1])
         XCTAssertEqual(R.estado(filas[2]).texto, "Pide más tiempo")
+    }
+
+    func testSeAsignaCualquierUnidadActivaTambienLaQueAndaAfuera() {
+        let filas = [
+            FilaVehiculo(id: 1, nombre: "A", estado: "DISPONIBLE", revision: RevisionDeUnidad(motivo: "Frenos")),
+            FilaVehiculo(id: 2, nombre: "B", estado: "PRESTADO", hasta: "2026-12-25T00:00:00Z"),
+            FilaVehiculo(id: 3, nombre: "C", estado: "APARTADO", desde: "2026-12-25T15:00:00Z"),
+            FilaVehiculo(id: 4, nombre: "D", estado: "DISPONIBLE"),
+            FilaVehiculo(id: 5, nombre: "E", estado: "INACTIVO"),
+        ]
+        let unidades = R.ordenar(R.asignables(filas))
+        XCTAssertEqual(
+            unidades.map { R.opcion($0, ahora: ahora) },
+            ["D", "A · en revisión", "B · afuera hasta hoy, 18:00", "C · apartado desde mañana, 09:00"]
+        )
+        XCTAssertEqual(
+            R.aviso(unidades[1], sale: ahora, ahora: ahora, asigna: true), "A está en revisión. Asígnalo solo si ya se puede manejar."
+        )
+    }
+
+    func testUnaActividadDeOtroDiaProponeEseDia() {
+        let otroDia = R.fechasSugeridas(fechaDeActividad: "2026-12-28T20:00:00.000Z", ahora: ahora)
+        XCTAssertEqual(otroDia.sale, en("2026-12-28T15:00:00Z"))
+        XCTAssertEqual(otroDia.regresa, en("2026-12-29T00:00:00Z"))
+        for fecha in ["2026-12-24T20:00:00.000Z", nil] {
+            let hoy = R.fechasSugeridas(fechaDeActividad: fecha, ahora: ahora)
+            XCTAssertEqual(hoy.sale, en("2026-12-24T16:30:00Z"))
+            XCTAssertEqual(hoy.regresa, en("2026-12-25T00:00:00Z"))
+        }
+    }
+
+    func testLoAsignadoDiceQuienLoMando() {
+        XCTAssertEqual(R.quienLoAsigno("Lizeth", nota: " Lleva la escalera "), "Te lo asignó Lizeth · «Lleva la escalera»")
+        XCTAssertNil(R.quienLoAsigno(" ", nota: "algo"))
     }
 
     func testElResumenDiceQuienLaTraeYCuandoVuelve() {

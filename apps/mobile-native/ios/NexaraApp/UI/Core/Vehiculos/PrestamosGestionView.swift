@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// «Prestados» para quien gestiona vehículos: quién trae cada unidad, hasta cuándo y quién pide más tiempo. De ahí se presta, se extiende,
+/// «Prestados» para quien gestiona vehículos: quién trae cada unidad, hasta cuándo y quién pide más tiempo. De ahí se asigna, se extiende,
 /// se contesta, se cancela lo que nadie recogió y se registra la salida o el regreso por la persona. Espejo: `PrestamosGestion.kt`.
 struct PrestamosDeQuienGestiona: View {
     typealias Reglas = PrestamosReglas
@@ -13,9 +13,10 @@ struct PrestamosDeQuienGestiona: View {
     let onChecklist: (ChecklistRequest) -> Void
     /// Algo cambió: el aviso y a releer.
     let onListo: (String) -> Void
+    /// Abre «Asignar vehículo».
+    let onAsignar: () -> Void
 
     @State private var abierta: FilaVehiculo?
-    @State private var prestando = false
     @State private var mantenimiento = false
     /// La salida o el regreso por abrir en cuanto cierre la hoja del préstamo.
     @State private var porAbrir: ChecklistRequest?
@@ -23,12 +24,12 @@ struct PrestamosDeQuienGestiona: View {
     var body: some View {
         let prestados = Reglas.prestados(filas)
         let daMantenimiento = inventario && !filas.isEmpty
-        let sePuedePrestar = !Reglas.prestables(filas).isEmpty
+        let sePuedeAsignar = !Reglas.asignables(filas).isEmpty
         VStack(alignment: .leading, spacing: 8) {
             if let error { NxRefreshErrorBanner(message: error, onRetry: onReintentar) }
-            if !prestados.isEmpty || sePuedePrestar || daMantenimiento {
+            if !prestados.isEmpty || sePuedeAsignar || daMantenimiento {
                 NxSectionHeader(title: "Prestados") {
-                    if sePuedePrestar { NxTextButton("Prestar") { prestando = true } }
+                    if sePuedeAsignar { NxTextButton("Asignar", action: onAsignar) }
                 }
                 NxAgrupada {
                     if prestados.isEmpty { NxFila(titulo: "Nadie trae vehículo") }
@@ -65,7 +66,6 @@ struct PrestamosDeQuienGestiona: View {
             )
         }
         .sheet(isPresented: $mantenimiento) { HojaMantenimiento(filas: filas, onCambio: onListo) }
-        .sheet(isPresented: $prestando) { HojaPrestarVehiculo(filas: filas, onListo: onListo) }
     }
 
     private func abrirPendiente() {

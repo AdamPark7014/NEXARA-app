@@ -375,6 +375,11 @@ export const CORE_RECURSOS_URL_RULES: UrlRule[] = [
   { path: '/api/vehicles/prestamos/*/pedir-extension', methods: ['POST'], scope: 'write' },
   { path: '/api/vehicles/prestamos/*/liberar', methods: ['POST'], scope: 'write' },
   { path: '/api/vehicles/unidades/*/reportar', methods: ['POST'], scope: 'write' },
+  // Asignar sin solicitud (25-12-2026): qué puede asignar quien pregunta y las actividades de la persona. El
+  // controlador revisa que asigne algo; al resto le contesta que nada.
+  { path: '/api/asignaciones/**', methods: ['GET'], scope: 'read' },
+  // Asignar herramienta: solo dirección e Iván (`assertCanManageTools`), que comparte rol con todo campo.
+  { path: '/api/tool-requests/asignar', methods: ['POST'], scope: 'write' },
   ...GESTION_VIATICOS_SELF_URL_RULES,
 ];
 

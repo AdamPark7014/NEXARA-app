@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import ChatBubbleOutlineRoundedIcon from "@mui/icons-material/ChatBubbleOutlineRounded";
 import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
@@ -34,14 +34,14 @@ import { MIS_VEHICULOS_PATH, VEHICULOS_GPS_PATH, VEHICULOS_PATH, VEHICULOS_REVIS
 import { conRegreso } from "@/lib/regreso";
 import { enviarChecklist, formatoKm, nivelDeCombustible, obtenerVehiculo, type DetalleVehiculo } from "@/lib/vehiculos-api";
 import { fechaCorta, getFicha, leerTablero, textoServicio, type FichaVehiculo } from "@/lib/vehiculos-ficha";
-import { conPunto, estadoDeVehiculo, momentoDe, viajeDeLaFicha } from "@/lib/vehiculos-prestamos";
+import { comoPedible, conPunto, estadoDeVehiculo, momentoDe, viajeDeLaFicha } from "@/lib/vehiculos-prestamos";
+import FormularioVehiculo from "./FormularioVehiculo";
 import Fotos from "./Fotos";
 import MasTiempo from "./MasTiempo";
-import Prestar from "./Prestar";
 import Reportar from "./Reportar";
 import s from "./vehiculos.module.css";
 
-type Dialogo = "prestar" | "extender" | "reportar" | "salida" | "devolucion";
+type Dialogo = "asignar" | "extender" | "reportar" | "salida" | "devolucion";
 
 const enlace = (id: number, tab?: string) => conRegreso(`${VEHICULOS_PATH}/${id}${tab ? `?tab=${tab}` : ""}`, VEHICULOS_PATH);
 const telefonoLimpio = (t: string) => t.replace(/[^\d+]/g, "");
@@ -99,6 +99,7 @@ export default function PanelVehiculo({
     await Promise.all([onCambio(), cargar()]);
   };
 
+  const pedibles = useMemo(() => flotilla.filter((x) => x.estado !== "INACTIVO").map(comoPedible), [flotilla]);
   const estado = estadoDeVehiculo(v);
   const { gestiona, inventario } = acceso;
   const esMio = Boolean(user?.id && v.conQuien?.id === Number(user.id));
@@ -288,7 +289,9 @@ export default function PanelVehiculo({
         onActivar={() => void cambiarActivo(true)}
       />
 
-      {dialogo === "prestar" ? <Prestar v={v} flotilla={flotilla} onCerrar={() => setDialogo(null)} onListo={() => void listo()} /> : null}
+      {dialogo === "asignar" ? (
+        <FormularioVehiculo modo="asignar" token={token} flotilla={pedibles} inicial={v.id} onCerrar={() => setDialogo(null)} onListo={() => void listo()} />
+      ) : null}
       {dialogo === "extender" && v.prestamoId ? (
         <MasTiempo
           prestamoId={v.prestamoId}
@@ -466,8 +469,8 @@ function Acciones(p: {
     botones = (
       <>
         {reportar}
-        <Button variant={v.revision ? "secondary" : "primary"} iconStart={<KeyRoundedIcon aria-hidden />} onClick={() => p.onDialogo("prestar")}>
-          Prestar
+        <Button variant={v.revision ? "secondary" : "primary"} iconStart={<KeyRoundedIcon aria-hidden />} onClick={() => p.onDialogo("asignar")}>
+          Asignar
         </Button>
       </>
     );

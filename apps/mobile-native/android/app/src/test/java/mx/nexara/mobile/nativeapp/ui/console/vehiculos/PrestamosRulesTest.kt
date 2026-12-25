@@ -89,7 +89,7 @@ class PrestamosRulesTest {
     fun `pedir avisa si la unidad no habra vuelto`() {
         val v = VehiculoPedibleDto(id = 1, nombre = "Frontier", placas = "TXA", disponible = false, ocupadoHasta = "2026-12-25T00:00:00Z")
         assertEquals("Frontier · TXA · afuera hasta hoy, 18:00", PrestamosRules.opcion(v, ahora))
-        assertEquals("Frontier anda afuera hasta hoy, 18:00. Mueve tu salida o elige otro.", PrestamosRules.avisoDeUnidad(v, "2026-12-24T12:00", ahora))
+        assertEquals("Frontier anda afuera hasta hoy, 18:00. Mueve la salida o elige otro.", PrestamosRules.avisoDeUnidad(v, "2026-12-24T12:00", ahora))
         assertNull(PrestamosRules.avisoDeUnidad(v, "2026-12-25T08:00", ahora))
         assertEquals("El regreso tiene que ser después de la salida.", PrestamosRules.fallaDePeriodo("2026-12-24T12:00", "2026-12-24T12:00", ahora))
         assertNull(PrestamosRules.fallaDePeriodo("2026-12-24T12:00", "2026-12-24T18:00", ahora))
@@ -107,8 +107,37 @@ class PrestamosRulesTest {
             FilaVehiculoDto(id = 7, nombre = "G", estado = "INACTIVO"),
         )
         assertEquals(listOf(4L, 3L, 2L, 6L), PrestamosRules.prestados(filas).map { it.id })
-        assertEquals(listOf(5L, 1L), PrestamosRules.prestables(filas).map { it.id })
         assertEquals("Pide más tiempo", PrestamosRules.estadoDeFila(filas[2]).first)
+    }
+
+    @Test
+    fun `se asigna cualquier unidad activa, tambien la que anda afuera`() {
+        val filas = listOf(
+            FilaVehiculoDto(id = 1, nombre = "A", estado = "DISPONIBLE", revision = RevisionDeUnidadDto("Frenos")),
+            FilaVehiculoDto(id = 2, nombre = "B", estado = "PRESTADO", hasta = "2026-12-25T00:00:00Z"),
+            FilaVehiculoDto(id = 3, nombre = "C", estado = "APARTADO", desde = "2026-12-25T15:00:00Z"),
+            FilaVehiculoDto(id = 4, nombre = "D", estado = "DISPONIBLE"),
+            FilaVehiculoDto(id = 5, nombre = "E", estado = "INACTIVO"),
+        )
+        val unidades = PrestamosRules.ordenar(PrestamosRules.asignables(filas))
+        assertEquals(
+            listOf("D", "A · en revisión", "B · afuera hasta hoy, 18:00", "C · apartado desde mañana, 09:00"),
+            unidades.map { PrestamosRules.opcion(it, ahora) },
+        )
+        assertEquals("A está en revisión. Asígnalo solo si ya se puede manejar.", PrestamosRules.avisoDeUnidad(unidades[1], "2026-12-24T12:00", ahora, asigna = true))
+    }
+
+    @Test
+    fun `una actividad de otro dia propone ese dia`() {
+        assertEquals("2026-12-28T09:00" to "2026-12-28T18:00", PrestamosRules.fechasSugeridas("2026-12-28T20:00:00.000Z", ahora))
+        assertEquals("2026-12-24T10:30" to "2026-12-24T18:00", PrestamosRules.fechasSugeridas("2026-12-24T20:00:00.000Z", ahora))
+        assertEquals("2026-12-24T10:30" to "2026-12-24T18:00", PrestamosRules.fechasSugeridas(null, ahora))
+    }
+
+    @Test
+    fun `lo asignado dice quien lo mando`() {
+        assertEquals("Te lo asignó Lizeth · «Lleva la escalera»", PrestamosRules.quienLoAsigno("Lizeth", " Lleva la escalera "))
+        assertNull(PrestamosRules.quienLoAsigno(" ", "algo"))
     }
 
     @Test

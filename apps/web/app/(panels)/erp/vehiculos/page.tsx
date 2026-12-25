@@ -47,7 +47,8 @@ import {
 } from "@/lib/recursos-core";
 import { useFiltrosEnUrl } from "@/lib/regreso";
 import { useHiddenModuleIds } from "@/lib/use-hidden-modules";
-import { FILTROS_VEHICULOS, buscarVehiculos, contarVehiculos, ordenarVehiculos, type FiltroVehiculos } from "@/lib/vehiculos-prestamos";
+import { FILTROS_VEHICULOS, buscarVehiculos, comoPedible, contarVehiculos, ordenarVehiculos, type FiltroVehiculos } from "@/lib/vehiculos-prestamos";
+import FormularioVehiculo from "./_piezas/FormularioVehiculo";
 import ListaVehiculos from "./_piezas/ListaVehiculos";
 import PanelVehiculo from "./_piezas/PanelVehiculo";
 import Solicitudes from "./_piezas/Solicitudes";
@@ -69,6 +70,7 @@ export default function VehiculosPage() {
   const [elegido, setElegido] = useState<number | null>(null);
   /** La solicitud que abrió un aviso (`?solicitud=` o, en los de antes, `?highlight=`). */
   const [resaltada, setResaltada] = useState<number | null>(null);
+  const [asignar, setAsignar] = useState(false);
   const peticion = useRef(0);
 
   useFiltrosEnUrl({ ver: filtro === "todos" ? null : filtro, q: buscar, vehiculo: elegido ? String(elegido) : null }, (leidos) => {
@@ -127,8 +129,10 @@ export default function VehiculosPage() {
     setElegido(null);
   };
 
+  const pedibles = useMemo(() => (datos?.vehiculos ?? []).filter((v) => v.estado !== "INACTIVO").map(comoPedible), [datos]);
+  const puedeAsignar = acceso.gestiona && cuenta.todos > 0;
   const nuevo = acceso.inventario ? (
-    <ButtonLink href="/erp/vehiculos/nuevo" variant="primary" iconStart={<AddRoundedIcon aria-hidden />}>
+    <ButtonLink href="/erp/vehiculos/nuevo" variant={puedeAsignar ? "secondary" : "primary"} iconStart={<AddRoundedIcon aria-hidden />}>
       Nuevo vehículo
     </ButtonLink>
   ) : null;
@@ -164,10 +168,19 @@ export default function VehiculosPage() {
               Mis vehículos
             </ButtonLink>
           ) : null}
+          {puedeAsignar ? nuevo : null}
           {acceso.gestiona ? <EntradaAReportes /> : null}
         </>
       }
-      primaryAction={hay ? nuevo : null}
+      primaryAction={
+        puedeAsignar ? (
+          <Button variant="primary" iconStart={<KeyRoundedIcon aria-hidden />} onClick={() => setAsignar(true)}>
+            Asignar vehículo
+          </Button>
+        ) : hay ? (
+          nuevo
+        ) : null
+      }
       stats={
         !datos && error ? null : (
           <StatRow cols={4} ariaLabel="Cómo andan los vehículos">
@@ -282,6 +295,18 @@ export default function VehiculosPage() {
           </div>
         </MaestroDetalle>
       )}
+      {asignar ? (
+        <FormularioVehiculo
+          modo="asignar"
+          token={user?.token ?? ""}
+          flotilla={pedibles}
+          onCerrar={() => setAsignar(false)}
+          onListo={() => {
+            setAsignar(false);
+            void cargar();
+          }}
+        />
+      ) : null}
     </ModulePage>
   );
 }

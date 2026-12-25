@@ -56,7 +56,7 @@ import {
 } from './kilometraje.js';
 import { capturaGuiadaPrendida } from './interruptor-vehiculos.js';
 import { DanosVehiculoService } from './danos-vehiculo.service.js';
-import { apartadoPorOtro, estaEnTaller, fechaHora, quienFirma } from './prestamos-reglas.js';
+import { apartadoPorOtro, estaEnTaller, fechaHora, quienAsigno, quienFirma } from './prestamos-reglas.js';
 import { sitioOficina } from '../attendance/asistencia-confiable.js';
 import { ESTATUS_CERRADOS } from '../activities/rellenar-tiempos.js';
 import { veTodoCostos, type ActorCostos } from '../costos/costos-acceso.js';
@@ -198,7 +198,8 @@ export class VehiclesService {
     return { actividad: true, solicitante: true, vehiculo: true, entregaRevisadoPor: true };
   }
 
-  async create(createVehicleDto: any, companyId?: number | null) {
+  /** `asignado`: el rastro de quien lo asignó ya aprobado; sin él es una solicitud y su rastro nace vacío. */
+  async create(createVehicleDto: any, companyId?: number | null, asignado?: TrailEntry) {
     const cid = await resolveRequiredCompanyId(this.prisma, companyId);
     const {
       companyId: _ignored,
@@ -260,7 +261,7 @@ export class VehiclesService {
         kmEsperados,
         companyId: cid,
         approvalStep: 0,
-        approvalTrail: [],
+        approvalTrail: asignado ? [asignado] : [],
         estatusAprobacion: rest.estatusAprobacion ?? 'Pendiente',
       },
       include: { solicitante: { select: { id: true, nombre: true, avatarUrl: true } } },
@@ -1779,6 +1780,8 @@ export class VehiclesService {
         fin: control.fechaFin ?? control.fechaFinAprobada ?? null,
         odometroInicio: control.odometroInicio ?? null,
         combustibleInicioPct: control.combustibleInicioPct ?? null,
+        asignadoPor: quienAsigno(control.approvalTrail),
+        nota: control.motivoUso ?? null,
         requiereSalida: !control.fotosSalida,
         requiereDevolucion: Boolean(control.fotosSalida) && !control.fotosDevolucion,
         extension:
@@ -1844,6 +1847,7 @@ export class VehiclesService {
     const cierre = pendiente ? null : [...rastro].reverse().find((x) => x.action === 'reject' || x.action === 'cancel');
     return {
       espera: pendiente && cadena ? quienFirma(cadena[paso]) : null,
+      asignadoPor: quienAsigno(rastro),
       respuesta: cierre?.note?.trim() || null,
       puedeCancelar: pendiente && paso === 0 && rastro.length === 0,
     };

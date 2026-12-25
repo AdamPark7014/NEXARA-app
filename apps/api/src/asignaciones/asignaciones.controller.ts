@@ -1,0 +1,29 @@
+import { Controller, ForbiddenException, Get, Param, ParseIntPipe, UseGuards } from '@nestjs/common';
+import { CurrentUser } from '../common/current-user.decorator.js';
+import { PERMISSIONS } from '../common/permissions.js';
+import { RBAC, RbacGuard } from '../common/rbac.guard.js';
+import { CurrentCompanyId } from '../common/tenant/current-company.decorator.js';
+import { asignaAlgo, puedeAsignar } from './acceso-asignar.js';
+import { AsignacionesService } from './asignaciones.service.js';
+
+/** El formulario de asignar, igual para vehículo, viático, herramienta y material. */
+@Controller('asignaciones')
+@UseGuards(RbacGuard)
+export class AsignacionesController {
+  constructor(private readonly asignaciones: AsignacionesService) {}
+
+  /** Qué puede asignar quien pregunta (para pintar «Asignar») y a quién. */
+  @Get('opciones')
+  @RBAC({ anyPermissions: [PERMISSIONS.VEHICLES_REQUEST, PERMISSIONS.VEHICLES_REVIEW, PERMISSIONS.TOOLS_REQUEST, PERMISSIONS.TOOLS_MANAGE, PERMISSIONS.STOCK_MANAGE, PERMISSIONS.VIATICS_MANAGE, PERMISSIONS.VIATICS_VIEW] })
+  opciones(@CurrentUser() user: any, @CurrentCompanyId() companyId: number | null) {
+    return this.asignaciones.opciones(companyId, puedeAsignar(user));
+  }
+
+  /** En qué anda la persona a la que se le asigna. */
+  @Get('personas/:id/actividades')
+  @RBAC({ anyPermissions: [PERMISSIONS.VEHICLES_REVIEW, PERMISSIONS.TOOLS_MANAGE, PERMISSIONS.STOCK_MANAGE, PERMISSIONS.VIATICS_MANAGE] })
+  actividades(@CurrentUser() user: any, @CurrentCompanyId() companyId: number | null, @Param('id', ParseIntPipe) id: number) {
+    if (!asignaAlgo(puedeAsignar(user))) throw new ForbiddenException('No asignas recursos');
+    return this.asignaciones.actividadesDe(companyId, id);
+  }
+}

@@ -11,11 +11,14 @@ import { esDestino, type DestinoGasto } from '../viaticos/destino-gasto.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { ReglasAprobacionService } from '../parametros/reglas-aprobacion.service.js';
 import { buildApprovalChain } from '../common/rbac/hierarchical-approval.js';
+import type { TrailEntry } from '../common/rbac/hierarchical-approval.js';
+import { ESTATUS_CERRADOS } from '../activities/rellenar-tiempos.js';
 import { DanosVehiculoService } from './danos-vehiculo.service.js';
 import {
   errorDeExtension,
   estaEnTaller,
   fechaHora,
+  fechasDeAsignacion,
   firmaDe,
   lecturaDeSolicitud,
   seEnciman,
@@ -69,6 +72,9 @@ export type SolicitudVehiculo = {
 export type PorRevisar = { danos: number; incidencias: number; cobros: number };
 
 export type QuienMira = { id: number; roleKey: string | null; isSuperAdmin: boolean; gestiona: boolean };
+
+/** Quien asigna, para el rastro y el aviso. */
+export type QuienAsigna = { id: number; nombre: string | null; rol?: string | null };
 
 const ABIERTO = { in: ['Pendiente', 'En uso'] };
 
@@ -427,8 +433,106 @@ export class VehiculosEstatusService {
     return { id, hasta: iso(hasta) };
   }
 
-  /** ¿Se le puede prestar a alguien desde ya y hasta esa hora? Contesta 409 con quién la trae o la apartó. */
-  async exigirLibre(companyId: number | null, vehicleId: number, hasta: Date) {
+  /** Revisa una asignación y arma el préstamo ya aprobado con su rastro. No escribe nada. */
+  async prepararAsignacion(companyId: number | null, d: Record<string, unknown>, actor: QuienAsigna) {
+    const cid = requireCompanyId(companyId);
+    const usuarioId = Number(d.usuarioId);
+    const vehicleId = Number(d.vehicleId);
+    if (!(usuarioId > 0)) throw new BadRequestException('Elige a quién se le asigna');
+    if (!(vehicleId > 0)) throw new BadRequestException('Elige el vehículo');
+    const fechas = fechasDeAsignacion(d);
+    if ('error' in fechas) throw new BadRequestException(fechas.error);
+    const { desde, hasta } = fechas;
+    const persona = await this.prisma.user.findFirst({
+      where: { id: usuarioId, isActive: true, companyMemberships: { some: { companyId: cid } } },
+      select: { id: true },
+    });
+    if (!persona) throw new BadRequestException('Esa persona no está activa en la empresa');
+    const actividadId = Number(d.actividadId) > 0 ? Number(d.actividadId) : null;
+    if (actividadId) {
+      const act = await this.prisma.activity.findFirst({ where: { id: actividadId, companyId: cid, deletedAt: null }, select: { estatus: true } });
+      if (!act) throw new BadRequestException('Actividad no encontrada');
+      if (ESTATUS_CERRADOS.includes(act.estatus)) throw new BadRequestException('Esa actividad ya está cerrada: elige otra o asígnalo sin actividad');
+    }
+    const unidad = await this.exigirLibre(cid, vehicleId, hasta, desde);
+    const motivo = d.motivo ? String(d.motivo).trim().slice(0, 500) || null : null;
+    const rastro = {
+      role: actor.rol ?? 'gestor',
+      userId: actor.id,
+      userName: actor.nombre ?? undefined,
+      action: 'ASIGNADO',
+      at: new Date().toISOString(),
+      note: motivo ?? undefined,
+    } as unknown as TrailEntry;
+    return {
+      rastro,
+      datos: {
+        actividadId,
+        destino: d.destino,
+        proyectoId: d.proyectoId,
+        servicioClienteId: d.servicioClienteId,
+        servicioTicketId: d.servicioTicketId,
+        solicitanteId: usuarioId,
+        encargadoId: d.encargadoId ?? null,
+        vehicleId,
+        nombreVehiculo: unidad.nombre,
+        placasVehiculo: unidad.placas,
+        motivoUso: motivo,
+        estatusAprobacion: 'Aprobado',
+        fechaSolicitud: new Date(),
+        fechaInicioSolicitada: desde,
+        fechaFinSolicitada: hasta,
+        fechaInicioAprobada: desde,
+        fechaFinAprobada: hasta,
+      },
+    };
+  }
+
+  /**
+   * Dos personas (o un doble toque) pueden asignar la misma unidad en el mismo instante: gana la primera y la otra se
+   * cancela con 409. Si quedó, se le avisa a quien la va a usar.
+   */
+  async confirmarAsignacion(companyId: number | null, id: number, actor: QuienAsigna) {
+    const cid = requireCompanyId(companyId);
+    const c = await this.prestamoVivo(cid, id);
+    const antes = c.vehicleId
+      ? await this.prisma.vehicleControl.findMany({
+          where: { companyId: cid, vehicleId: c.vehicleId, id: { lt: id }, estatusAprobacion: 'Aprobado', entregaEstatus: ABIERTO },
+          select: { fechaInicioAprobada: true, fechaFinAprobada: true, solicitante: { select: { nombre: true } }, encargado: { select: { nombre: true } } },
+        })
+      : [];
+    const choque = antes.find((o) =>
+      seEnciman({ desde: c.fechaInicioAprobada, hasta: c.fechaFinAprobada }, { desde: o.fechaInicioAprobada, hasta: o.fechaFinAprobada }),
+    );
+    if (choque) {
+      await this.prisma.vehicleControl.updateMany({
+        where: { id, companyId: cid, entregaEstatus: 'Pendiente' },
+        data: { estatusAprobacion: 'Cancelado', approvalTrail: this.rastro(c.approvalTrail, { action: 'cancel', userId: actor.id, note: 'Se apartó al mismo tiempo para otra persona' }) },
+      });
+      throw new ConflictException(`${(choque.encargado ?? choque.solicitante).nombre} ya lo tiene apartado en ese tiempo.`);
+    }
+    const para = [...new Set([c.solicitanteId, c.encargadoId])].filter((x): x is number => typeof x === 'number' && x !== actor.id);
+    const sale = c.fechaInicioAprobada && new Date(c.fechaInicioAprobada).getTime() > Date.now() + 60_000 ? c.fechaInicioAprobada : null;
+    for (const userId of para) {
+      await this.notifications?.createNotification({
+        userId,
+        type: 'VEHICLE_DELIVERY_APPROVED',
+        category: 'vehicles',
+        title: 'Te asignaron un vehículo',
+        message:
+          `${actor.nombre ?? 'Administración'} te asignó ${c.unidad}${sale ? ` desde el ${fechaHora(sale)}` : ''}` +
+          `${c.fechaFinAprobada ? ` hasta el ${fechaHora(c.fechaFinAprobada)}` : ''}. Al tomarlo, registra la salida con sus fotos.`,
+        relatedEntityId: id,
+        entityType: 'VehicleControl',
+        relatedUrl: '/erp/vehiculos/mis-vehiculos',
+        priority: 'high',
+        companyId: cid,
+      });
+    }
+  }
+
+  /** ¿Está libre la unidad en ese tiempo? Contesta 409 con quién la trae o la apartó. */
+  async exigirLibre(companyId: number | null, vehicleId: number, hasta: Date, desde: Date = new Date()) {
     const cid = requireCompanyId(companyId);
     const unidad = await this.prisma.vehicleAsset.findFirst({
       where: { id: vehicleId, companyId: cid },
@@ -439,12 +543,15 @@ export class VehiculosEstatusService {
       where: { companyId: cid, vehicleId, estatusAprobacion: 'Aprobado', entregaEstatus: ABIERTO },
       select: { entregaEstatus: true, fechaInicio: true, fechaInicioAprobada: true, fechaFinAprobada: true, solicitante: { select: { nombre: true } }, encargado: { select: { nombre: true } } },
     });
-    const enUso = abiertos.find((c) => c.entregaEstatus === 'En uso');
+    // Apartada para después, no estorba quien la regresa antes de esa salida.
+    const enUso = abiertos.find(
+      (c) => c.entregaEstatus === 'En uso' && !(c.fechaFinAprobada && new Date(c.fechaFinAprobada) > new Date() && new Date(c.fechaFinAprobada) <= desde),
+    );
     if (enUso) throw new ConflictException(`${(enUso.encargado ?? enUso.solicitante).nombre} trae ${unidad.nombre}: primero regístrale el regreso.`);
     if (unidad.estatus === 'Asignado') {
       throw new ConflictException(`${unidad.assignedTo?.nombre ?? 'Alguien'} trae ${unidad.nombre}: primero regístrale el regreso.`);
     }
-    const choque = abiertos.find((c) => seEnciman({ desde: new Date(), hasta }, { desde: c.fechaInicioAprobada, hasta: c.fechaFinAprobada }));
+    const choque = abiertos.find((c) => c.entregaEstatus !== 'En uso' && seEnciman({ desde, hasta }, { desde: c.fechaInicioAprobada, hasta: c.fechaFinAprobada }));
     if (choque) {
       const cuando = choque.fechaInicioAprobada;
       throw new ConflictException(`${(choque.encargado ?? choque.solicitante).nombre} ya lo tiene apartado${cuando ? ` desde el ${fechaHora(cuando)}` : ''}.`);

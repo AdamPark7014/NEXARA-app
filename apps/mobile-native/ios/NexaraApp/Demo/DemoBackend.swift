@@ -163,6 +163,8 @@ extension DemoStore {
             return isGet && parts.count == 2 && parts[1] == "por-facturar" ? reply(fxPorFacturar()) : empty()
         case "vehicles":
             return routeVehicles(method: method, parts: parts, json: json, body: body, now: now)
+        case "asignaciones":
+            return isGet ? reply(fxAsignaciones(parts)) : empty()
         case "ventas":
             return routeClients(method: method, parts: parts, query: query, json: json)
         case "formatos-actividad":

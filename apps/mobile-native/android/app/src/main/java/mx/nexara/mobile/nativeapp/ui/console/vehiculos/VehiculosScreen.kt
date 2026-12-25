@@ -146,6 +146,9 @@ fun VehiculosScreen(
         null
     }
     var dandoDeAlta by remember { mutableStateOf(false) }
+    var asignando by remember { mutableStateOf(false) }
+    val gestion by viewModel<PrestamosViewModel>().state.collectAsState()
+    val puedeAsignar = puedeRevisar && gestion.sePuedeAsignar
 
     LaunchedEffect(abrirRegreso, state.loading, state.activa) {
         if (!abrirRegreso || state.loading) return@LaunchedEffect
@@ -268,14 +271,27 @@ fun VehiculosScreen(
                 onAviso = vm::avisar,
                 onChecklist = vm::abrirChecklist,
                 onCambio = { vm.load(refresh = true) },
+                onAsignar = { asignando = true },
             )
         }
     } else {
         null
     }
 
+    if (asignando) {
+        HojaAsignarVehiculo(
+            onListo = { aviso ->
+                asignando = false
+                vm.avisar(aviso)
+                vm.load(refresh = true)
+            },
+            onCerrar = { asignando = false },
+        )
+    }
+
     if (esDireccion) {
         NxScreenScaffold {
+            AccionesDeVehiculos(onAsignar = { asignando = true }.takeIf { puedeAsignar })
             FlotillaDireccionScreen(
                 encabezado = if (state.activa != null || accesoRevision != null || prestamos != null) {
                     {
@@ -311,34 +327,11 @@ fun VehiculosScreen(
     val disponiblesVistos = remember(state.disponibles, consulta) { VehiculosBuscarRules.buscar(state.disponibles, consulta) }
 
     NxScreenScaffold(isRefreshing = state.refreshing, onRefresh = { vm.load(refresh = true) }) {
-        // El «+» de la barra: pedir vehículo y, para quien lleva el inventario, dar de alta una unidad.
-        val puedePedir = state.flotilla.isNotEmpty()
-        val puedeAlta = daDeAlta && !state.vacio
-        if (puedePedir || puedeAlta) NxCabeceraAcciones {
-            var menu by remember { mutableStateOf(false) }
-            // La caja ancla el menú debajo del «+»: suelto en la barra se abría del otro lado de la pantalla.
-            Box {
-            IconButton(
-                onClick = {
-                    when {
-                        puedePedir && puedeAlta -> menu = true
-                        puedePedir -> pidiendo = PedirVehiculo(null)
-                        else -> dandoDeAlta = true
-                    }
-                },
-            ) {
-                Icon(
-                    Icons.Filled.Add,
-                    contentDescription = if (puedePedir && puedeAlta) "Agregar" else if (puedePedir) "Pedir vehículo" else "Dar de alta unidad",
-                    tint = NxTheme.colors.brandText,
-                )
-            }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                DropdownMenuItem(text = { Text("Pedir vehículo") }, onClick = { menu = false; pidiendo = PedirVehiculo(null) })
-                DropdownMenuItem(text = { Text("Dar de alta unidad") }, onClick = { menu = false; dandoDeAlta = true })
-            }
-            }
-        }
+        AccionesDeVehiculos(
+            onAsignar = { asignando = true }.takeIf { puedeAsignar },
+            onPedir = { pidiendo = PedirVehiculo(null) }.takeIf { state.flotilla.isNotEmpty() },
+            onAlta = { dandoDeAlta = true }.takeIf { daDeAlta && !state.vacio },
+        )
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(16.dp),
@@ -374,7 +367,7 @@ fun VehiculosScreen(
                 }
             }
             if (pendientes.isNotEmpty()) {
-                item(key = "lo-que-pediste") { NxSectionHeader(title = "Lo que pediste") }
+                item(key = "lo-que-pediste") { NxSectionHeader(title = "Lo que sigue") }
                 item(key = "pendientes") {
                     NxGrupo {
                         pendientes.forEachIndexed { i, s ->
@@ -507,6 +500,35 @@ fun VehiculosScreen(
             },
             onGuardar = { nombre, placas, notas -> vm.altaUnidad(nombre, placas, notas) { dandoDeAlta = false } },
         )
+    }
+}
+
+/** El «+» de la barra: asignar (quien gestiona), pedir y dar de alta. Con una sola opción la abre directo. */
+@Composable
+private fun AccionesDeVehiculos(onAsignar: (() -> Unit)? = null, onPedir: (() -> Unit)? = null, onAlta: (() -> Unit)? = null) {
+    val opciones = listOfNotNull(
+        onAsignar?.let { "Asignar vehículo" to it },
+        onPedir?.let { "Pedir vehículo" to it },
+        onAlta?.let { "Dar de alta unidad" to it },
+    )
+    if (opciones.isEmpty()) return
+    NxCabeceraAcciones {
+        var menu by remember { mutableStateOf(false) }
+        // La caja ancla el menú debajo del «+»: suelto en la barra se abría del otro lado de la pantalla.
+        Box {
+            IconButton(onClick = { opciones.singleOrNull()?.second?.invoke() ?: run { menu = true } }) {
+                Icon(
+                    Icons.Filled.Add,
+                    contentDescription = opciones.singleOrNull()?.first ?: "Agregar",
+                    tint = NxTheme.colors.brandText,
+                )
+            }
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                opciones.forEach { (texto, abrir) ->
+                    DropdownMenuItem(text = { Text(texto) }, onClick = { menu = false; abrir() })
+                }
+            }
+        }
     }
 }
 
@@ -659,6 +681,9 @@ internal fun AsignacionActivaCard(
                 act.proyecto?.takeIf { it.isNotBlank() },
             ).joinToString(" · ")
             if (linea.isNotBlank()) Text("Va a $linea", style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate, maxLines = 2, modifier = SangriaMosaico)
+        }
+        PrestamosRules.quienLoAsigno(activa.asignadoPor, activa.nota)?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, maxLines = 3, modifier = SangriaMosaico)
         }
         // Ola 2 (punto 5): las fechas y el kilometraje en UNA línea gris; el combustible, la barra fina; UN botón principal (el que toca
         // ahora) y «Cargar gasolina» de texto debajo. Antes eran hasta cuatro líneas sueltas y tres botones del mismo peso.
@@ -826,8 +851,8 @@ internal fun SolicitudRow(
             separador = separador,
             extra = {
                 Text(
-                    // Por qué se rechazó o se canceló, con sus palabras.
-                    listOfNotNull(estado.texto, solicitud.respuesta?.trim()?.takeIf { it.isNotEmpty() }?.let { "«$it»" }).joinToString(" · "),
+                    // Quién se lo asignó, o por qué se rechazó o se canceló, con sus palabras.
+                    listOfNotNull(estado.texto, PrestamosRules.quienLoAsigno(solicitud.asignadoPor), solicitud.respuesta?.trim()?.takeIf { it.isNotEmpty() }?.let { "«$it»" }).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                     color = estado.tono.texto(),
                 )

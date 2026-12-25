@@ -137,7 +137,18 @@ enum PrestamosReglas {
         return fin < ahora
     }
 
+    /// «Te lo asignó Lizeth Antonio · «Lleva la escalera»».
+    static func quienLoAsigno(_ por: String?, nota: String? = nil) -> String? {
+        guard let por = conTexto(por) else { return nil }
+        return ["Te lo asignó \(por)", conTexto(nota).map { "«\($0)»" }].compactMap { $0 }.joined(separator: " · ")
+    }
+
     // MARK: Pedir
+
+    /// Salida y regreso de entrada: el día de la actividad si es otro; si no, la siguiente media hora y las seis de la tarde.
+    static func fechasSugeridas(fechaDeActividad: String?, ahora: Date) -> (sale: Date, regresa: Date) {
+        AsignarReglas.fechasDeActividad(fechaDeActividad, ahora: ahora) ?? (salidaSugerida(ahora: ahora), regresoSugerido(ahora: ahora))
+    }
 
     /// Primero lo libre, luego por nombre.
     static func ordenar(_ filas: [VehiculoPedible]) -> [VehiculoPedible] {
@@ -166,12 +177,16 @@ enum PrestamosReglas {
         return [nombre(v), conTexto(v.placas), anda].compactMap { $0 }.joined(separator: " · ")
     }
 
-    /// No impide pedir: avisa que quizá no se pueda.
-    static func aviso(_ v: VehiculoPedible?, sale: Date, ahora: Date) -> String? {
+    /// No lo impide: avisa que quizá no se pueda.
+    static func aviso(_ v: VehiculoPedible?, sale: Date, ahora: Date, asigna: Bool = false) -> String? {
         guard let v else { return nil }
-        if v.enRevision == true { return "\(nombre(v)) está en revisión. Puedes pedirlo; quien autoriza te dice si ya estará listo." }
+        if v.enRevision == true {
+            return asigna
+                ? "\(nombre(v)) está en revisión. Asígnalo solo si ya se puede manejar."
+                : "\(nombre(v)) está en revisión. Puedes pedirlo; quien autoriza te dice si ya estará listo."
+        }
         guard let libre = instante(v.ocupadoHasta), libre > sale else { return nil }
-        return "\(nombre(v)) anda afuera hasta \(momento(libre, ahora: ahora)). Mueve tu salida o elige otro."
+        return "\(nombre(v)) anda afuera hasta \(momento(libre, ahora: ahora)). Mueve la salida o elige otro."
     }
 
     static func fallaDePeriodo(sale: Date, regresa: Date, ahora: Date) -> String? {
@@ -226,10 +241,19 @@ enum PrestamosReglas {
         return filas.filter(prestado).sorted { (peso($0), llano($0.nombre)) < (peso($1), llano($1.nombre)) }
     }
 
-    /// Lo que se puede prestar ahora; lo que está en el taller va al final.
-    static func prestables(_ filas: [FilaVehiculo]) -> [FilaVehiculo] {
-        filas.filter { $0.estado == "DISPONIBLE" }
-            .sorted { ($0.revision == nil ? 0 : 1, llano($0.nombre)) < ($1.revision == nil ? 0 : 1, llano($1.nombre)) }
+    /// Todas las activas, como las ve quien pide: la que anda afuera se puede apartar para después.
+    static func asignables(_ filas: [FilaVehiculo]) -> [VehiculoPedible] {
+        filas.filter { $0.estado != "INACTIVO" }.map { v in
+            VehiculoPedible(
+                id: v.id,
+                nombre: v.nombre,
+                placas: v.placas,
+                disponible: v.estado == "DISPONIBLE" && v.revision == nil,
+                enRevision: v.revision != nil,
+                ocupadoHasta: afuera(v) ? v.hasta : nil,
+                apartadoDesde: v.estado == "APARTADO" ? v.desde : nil
+            )
+        }
     }
 
     static func estado(_ v: FilaVehiculo) -> (texto: String, tono: NxTone) {

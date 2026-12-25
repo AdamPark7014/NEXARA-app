@@ -35,7 +35,7 @@ import {
 import { leerTablero } from "@/lib/vehiculos-ficha";
 import { conPunto, estadoDeSolicitud, momentoDe, periodoDe } from "@/lib/vehiculos-prestamos";
 import MasTiempo from "../_piezas/MasTiempo";
-import Pedir from "../_piezas/Pedir";
+import FormularioVehiculo from "../_piezas/FormularioVehiculo";
 import Reportar from "../_piezas/Reportar";
 import s from "../_piezas/vehiculos.module.css";
 
@@ -206,7 +206,7 @@ export default function MisVehiculosPage() {
           </div>
           {vivas.length || anteriores.length ? (
             <div className={s.columna}>
-              {vivas.length ? <Pedidas titulo="Lo que pediste" filas={vivas} resaltada={resaltada} onSoltar={soltar} onCorregido={cargar} /> : null}
+              {vivas.length ? <Pedidas titulo={vivas.some((x) => x.asignadoPor) ? "Lo que sigue" : "Lo que pediste"} filas={vivas} resaltada={resaltada} onSoltar={soltar} onCorregido={cargar} /> : null}
               {anteriores.length ? <Pedidas titulo="Anteriores" filas={todas ? anteriores : anteriores.slice(0, ANTERIORES)} resaltada={resaltada} onSoltar={soltar} onCorregido={cargar} /> : null}
               {anteriores.length > ANTERIORES ? <LinkButton onClick={() => setTodas((x) => !x)}>{todas ? "Ver menos" : `Ver ${anteriores.length - ANTERIORES} más`}</LinkButton> : null}
             </div>
@@ -225,7 +225,7 @@ export default function MisVehiculosPage() {
           />
         ) : null}
       </Modal>
-      {pedir && datos ? <Pedir token={token} flotilla={datos.flotilla} inicial={pedir.vehiculo} onCerrar={() => setPedir(null)} onListo={() => void listo()} /> : null}
+      {pedir && datos ? <FormularioVehiculo modo="pedir" token={token} flotilla={datos.flotilla} inicial={pedir.vehiculo} onCerrar={() => setPedir(null)} onListo={() => void listo()} /> : null}
       {dialogo === "tiempo" && activa ? (
         <MasTiempo
           prestamoId={activa.id}
@@ -258,6 +258,7 @@ function LoQueTraigo({
 }) {
   const afuera = !a.requiereSalida;
   const tarde = Boolean(afuera && a.fin && new Date(a.fin).getTime() < Date.now());
+  const quien = a.asignadoPor ? `Te lo asignó ${a.asignadoPor}` : null;
   const trabajo = a.actividad ? [a.actividad.titulo, a.actividad.proyecto].filter(Boolean).join(" · ") : null;
   return (
     <section className={s.panel} data-en-ficha="" aria-label={afuera ? "El que traes" : "El que te toca"}>
@@ -268,6 +269,7 @@ function LoQueTraigo({
         <div className={s.texto}>
           <h2 className={s.titulo}>{a.vehiculo.nombre}</h2>
           <p>{[a.vehiculo.placas ?? "Sin placas", trabajo].filter(Boolean).join(" · ")}</p>
+          {quien ? <p>{[quien, a.nota ? `«${a.nota}»` : null].filter(Boolean).join(" · ")}</p> : null}
         </div>
         <Badge tone={tarde ? "danger" : afuera ? "info" : "warning"} dot>
           {tarde ? "Va tarde" : afuera ? "Lo traes" : "Falta la salida"}
@@ -371,6 +373,7 @@ function Pedidas({
               <div className={s.texto}>
                 <span className={s.nombre}>{nombre}</span>
                 <span className={s.meta}>{mayuscula(periodoDe(x.fechaInicioSolicitada, x.fechaFinSolicitada))}</span>
+                {x.asignadoPor ? <span className={s.meta}>Te lo asignó {x.asignadoPor}</span> : null}
                 {x.respuesta ? <span className={s.meta}>«{x.respuesta}»</span> : null}
                 {x.puedeCancelar || sinSalir ? (
                   <LinkButton onClick={() => onSoltar(x.id, nombre, sinSalir)} aria-label={`${sinSalir ? "Ya no ocupo" : "Cancelar la solicitud de"} ${nombre}`}>

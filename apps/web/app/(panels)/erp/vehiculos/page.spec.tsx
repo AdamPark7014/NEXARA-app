@@ -2,6 +2,7 @@ import React from "react";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fetchOpcionesDestino, fetchServiciosOpciones } from "@/lib/gastos-panel-api";
 import VehiculosPage from "./page";
 
 /** Vehículos: lo que piden, dónde anda cada unidad y qué botones le tocan a cada quien. */
@@ -25,7 +26,10 @@ const api = vi.hoisted(() => ({
   extenderPrestamo: vi.fn(),
   negarExtension: vi.fn(),
   cancelarPrestamo: vi.fn(),
+  asignarVehiculo: vi.fn(),
 }));
+const asignaciones = vi.hoisted(() => ({ fetchOpcionesAsignar: vi.fn(), fetchActividadesDe: vi.fn() }));
+vi.mock("@/lib/asignaciones-api", async (orig) => ({ ...(await orig<typeof import("@/lib/asignaciones-api")>()), ...asignaciones }));
 vi.mock("@/lib/gastos-panel-api", async (orig) => ({
   ...(await orig<typeof import("@/lib/gastos-panel-api")>()),
   ...api,
@@ -164,9 +168,40 @@ describe("Vehículos", () => {
     expect(screen.queryByRole("link", { name: /Nuevo vehículo/ })).toBeNull();
     expect(screen.queryByRole("link", { name: /Revisión/ })).toBeNull();
     expect(screen.queryByRole("region", { name: "Solicitudes de vehículo" })).toBeNull();
-    for (const nombre of ["Prestar", "Recibir vehículo", "Extender préstamo", "Cancelar préstamo"]) {
+    for (const nombre of ["Asignar", "Asignar vehículo", "Recibir vehículo", "Extender préstamo", "Cancelar préstamo"]) {
       expect(screen.queryByRole("button", { name: nombre })).toBeNull();
     }
+  });
+
+  it("asigna un vehículo a una persona para su actividad, ya aprobado y sin preguntar para qué", async () => {
+    const manana = new Date(Date.now() + 3 * 86_400_000).toISOString();
+    api.fetchEstatusVehiculos.mockResolvedValue({ vehiculos: [{ ...base, id: 5, nombre: "Hilux", estado: "DISPONIBLE" }], solicitudes: [], acceso: { gestiona: true, inventario: true } });
+    vi.mocked(fetchOpcionesDestino).mockResolvedValue({ destinos: [], proyectos: [], personas: [] });
+    vi.mocked(fetchServiciosOpciones).mockResolvedValue([]);
+    api.asignarVehiculo.mockResolvedValue({});
+    asignaciones.fetchOpcionesAsignar.mockResolvedValue({ puede: { vehiculo: true }, personas: [{ id: 3, nombre: "Erick Soto", puesto: "Técnico", avatarUrl: null }] });
+    asignaciones.fetchActividadesDe.mockResolvedValue([{ id: 90, folio: "AN-90", titulo: "Cablear rack", fecha: manana, de: "IPADE", proyectoId: 1 }]);
+    const user = userEvent.setup();
+    render(<VehiculosPage />);
+
+    await user.click(await screen.findByRole("button", { name: "Asignar vehículo" }));
+    const hoja = await screen.findByRole("dialog");
+    const boton = within(hoja).getByRole("button", { name: "Asignar" });
+    expect(boton).toBeDisabled();
+    await within(hoja).findByRole("option", { name: "Erick Soto · Técnico" });
+    await user.selectOptions(within(hoja).getByLabelText(/^A quién/), "3");
+    await within(hoja).findByRole("option", { name: /Cablear rack · IPADE/ });
+    await user.selectOptions(within(hoja).getByLabelText(/^Actividad/), "90");
+    expect(within(hoja).queryByRole("button", { name: "Operativo" })).toBeNull();
+    await user.selectOptions(within(hoja).getByLabelText(/^Vehículo/), "5");
+    await user.click(boton);
+
+    await waitFor(() => expect(api.asignarVehiculo).toHaveBeenCalledTimes(1));
+    const cuerpo = api.asignarVehiculo.mock.calls[0][0];
+    expect(cuerpo).toMatchObject({ usuarioId: 3, vehicleId: 5, actividadId: 90 });
+    expect(cuerpo).not.toHaveProperty("destino");
+    // La salida se mueve al día de la actividad.
+    expect(new Date(cuerpo.desde).getTime()).toBeGreaterThan(Date.now() + 86_400_000);
   });
 
   it("quien no lee la flotilla pasa a sus vehículos sin pedirla", async () => {

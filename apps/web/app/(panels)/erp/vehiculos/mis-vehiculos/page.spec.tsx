@@ -120,6 +120,13 @@ describe("mis vehículos", () => {
     expect(llamadas.find((l) => l.metodo === "POST")?.cuerpo).toMatchObject({ destino: "OPERATIVO" });
   });
 
+  it("dice quién se lo asignó, sin que lo haya pedido", async () => {
+    stubFetch({ ...RESPUESTA, activa: { ...RESPUESTA.activa, requiereSalida: true, requiereDevolucion: false, asignadoPor: "Lizeth", nota: "Llevar cable" }, solicitudes: [] });
+    render(<MisVehiculosPage />);
+    expect(await screen.findByText("Te lo asignó Lizeth · «Llevar cable»")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Registrar salida" })).toBeInTheDocument();
+  });
+
   it("dice a quién espera su solicitud, la deja cancelar y enseña por qué no se aprobó otra", async () => {
     const llamadas = stubFetch({
       ...RESPUESTA,

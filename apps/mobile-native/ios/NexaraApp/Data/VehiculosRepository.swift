@@ -80,9 +80,12 @@ struct AsignacionActiva: Decodable, Identifiable, Hashable {
     var requiereDevolucion: Bool = false
     /// Ya pidió más tiempo y espera respuesta.
     var `extension`: ExtensionPedida?
+    /// Quién se lo asignó sin que lo pidiera, y su nota.
+    var asignadoPor: String?
+    var nota: String?
 
     private enum CodingKeys: String, CodingKey {
-        case id, origen, vehiculo, actividad, inicio, fin
+        case id, origen, vehiculo, actividad, inicio, fin, asignadoPor, nota
         case odometroInicio, combustibleInicioPct, requiereSalida, requiereDevolucion, `extension`
     }
 
@@ -99,6 +102,8 @@ struct AsignacionActiva: Decodable, Identifiable, Hashable {
         requiereSalida = (try? c.decode(Bool.self, forKey: .requiereSalida)) ?? false
         requiereDevolucion = (try? c.decode(Bool.self, forKey: .requiereDevolucion)) ?? false
         self.extension = try? c.decode(ExtensionPedida.self, forKey: .extension)
+        asignadoPor = try? c.decode(String.self, forKey: .asignadoPor)
+        nota = try? c.decode(String.self, forKey: .nota)
     }
 
     var esInventario: Bool { origen.lowercased() == "inventario" }
@@ -122,10 +127,12 @@ struct SolicitudResumen: Decodable, Identifiable, Hashable {
     var respuesta: String?
     /// Lo dice la API (24-12-2026); una más vieja no lo manda.
     var puedeCancelar: Bool?
+    /// Quién se lo asignó sin que lo pidiera.
+    var asignadoPor: String?
 
     private enum CodingKeys: String, CodingKey {
         case id, nombreVehiculo, placasVehiculo, estatusAprobacion, entregaEstatus
-        case fechaInicioSolicitada, fechaFinSolicitada, espera, respuesta, puedeCancelar
+        case fechaInicioSolicitada, fechaFinSolicitada, espera, respuesta, puedeCancelar, asignadoPor
     }
 
     init(from decoder: Decoder) throws {
@@ -140,6 +147,7 @@ struct SolicitudResumen: Decodable, Identifiable, Hashable {
         espera = try? c.decode(String.self, forKey: .espera)
         respuesta = try? c.decode(String.self, forKey: .respuesta)
         puedeCancelar = try? c.decode(Bool.self, forKey: .puedeCancelar)
+        asignadoPor = try? c.decode(String.self, forKey: .asignadoPor)
     }
 
     var titulo: String { tituloNombreYPlacas(nombre: nombreVehiculo ?? "", placas: placasVehiculo) }
@@ -557,7 +565,7 @@ final class VehiculosRepository {
 
     /// `POST vehicles` — pide un vehículo para un proyecto, un servicio u operativo (reestructura 14-12).
     func solicitar(
-        destino: DestinoElegido,
+        destino: DestinoElegido?,
         vehicleId: Int,
         motivoUso: String,
         fechaInicioSolicitada: Date,
@@ -565,7 +573,8 @@ final class VehiculosRepository {
         actividadId: Int? = nil
     ) async throws {
         struct Body: Encodable {
-            let destino: String
+            /// Hace falta si no hay `actividadId`.
+            let destino: String?
             let proyectoId: Int?
             let servicioClienteId: Int?
             let vehicleId: Int
@@ -577,9 +586,9 @@ final class VehiculosRepository {
         // Sin cola: lo que se pide depende de quién la tenga apartada en ese momento.
         try await CoreRepository.requireOnline()
         let body = Body(
-            destino: destino.destino.rawValue,
-            proyectoId: destino.proyectoId,
-            servicioClienteId: destino.servicioClienteId,
+            destino: destino?.destino.rawValue,
+            proyectoId: destino?.proyectoId,
+            servicioClienteId: destino?.servicioClienteId,
             vehicleId: vehicleId,
             actividadId: actividadId,
             motivoUso: motivoUso.nilSiVacio,

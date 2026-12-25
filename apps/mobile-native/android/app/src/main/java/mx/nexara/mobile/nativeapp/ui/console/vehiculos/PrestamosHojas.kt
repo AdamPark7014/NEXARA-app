@@ -20,7 +20,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -36,28 +35,15 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import mx.nexara.mobile.nativeapp.data.api.FilaVehiculoDto
-import mx.nexara.mobile.nativeapp.data.api.MyActivityItemDto
-import mx.nexara.mobile.nativeapp.data.api.VehiculoPedibleDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.vehicles.VehiclesRepository
-import mx.nexara.mobile.nativeapp.data.viaticos.ViaticosRepository
 import mx.nexara.mobile.nativeapp.ui.common.rememberCameraCapture
 import mx.nexara.mobile.nativeapp.ui.console.activities.DateTimePickerField
-import mx.nexara.mobile.nativeapp.ui.console.activities.PickerField
 import mx.nexara.mobile.nativeapp.ui.console.perfil.PerfilFoto
 import mx.nexara.mobile.nativeapp.ui.console.util.NxAvisoDeAccion
-import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoElegido
-import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoGasto
-import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoGastoRules
-import mx.nexara.mobile.nativeapp.ui.console.viaticos.HojaDeEleccion
-import mx.nexara.mobile.nativeapp.ui.console.viaticos.OpcionesDestino
-import mx.nexara.mobile.nativeapp.ui.console.viaticos.SeccionDestinoGasto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterPill
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
@@ -65,13 +51,13 @@ import retrofit2.HttpException
 
 /** Las hojas de un préstamo de vehículo. Espejo: `UI/Core/Vehiculos/PrestamosHojas.swift`. */
 
-private const val NOTA_MAX = 250
+internal const val NOTA_MAX = 250
 
 @Composable
-private fun Aviso(texto: String) = Text(texto, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+internal fun Aviso(texto: String) = Text(texto, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
 
 /** Corre [accion] y deja el error en palabras; sin señal, lo escrito sigue en la hoja. */
-private fun CoroutineScope.intentar(
+internal fun CoroutineScope.intentar(
     fallo: String,
     alEmpezar: () -> Unit,
     alFallar: (String, Throwable) -> Unit,
@@ -90,146 +76,6 @@ private fun CoroutineScope.intentar(
         }
     }
 }
-
-/** Para qué es la unidad, con lo que se elige de proyectos y clientes. Lo usan pedir y prestar. */
-private class ParaQue {
-    var destino by mutableStateOf<DestinoGasto?>(DestinoGasto.PROYECTO)
-    var eleccion by mutableStateOf<Pair<Long, String>?>(null)
-
-    val elegido: DestinoElegido?
-        get() = DestinoGastoRules.elegido(
-            destino,
-            proyectoId = eleccion?.first.takeIf { destino == DestinoGasto.PROYECTO },
-            clienteId = eleccion?.first.takeIf { destino == DestinoGasto.SERVICIO },
-            foraneo = false,
-        )
-
-    val falta: String?
-        get() = when {
-            elegido != null -> null
-            destino == DestinoGasto.SERVICIO -> "Elige el cliente de servicio."
-            else -> "Elige el proyecto."
-        }
-}
-
-@Composable
-private fun SeccionParaQue(para: ParaQue, opciones: OpcionesDestino?, habilitado: Boolean) = SeccionDestinoGasto(
-    destino = para.destino,
-    onDestino = { para.destino = it },
-    eleccion = para.eleccion,
-    onEleccion = { para.eleccion = it },
-    foraneo = false,
-    onForaneo = {},
-    opciones = opciones,
-    error = null,
-    habilitado = habilitado,
-    conForaneo = false,
-    titulo = "¿Para qué es?",
-)
-
-@Composable
-private fun rememberOpciones(): OpcionesDestino? {
-    val contexto = LocalContext.current
-    val opciones by produceState<OpcionesDestino?>(initialValue = null) {
-        value = ViaticosRepository(contexto.applicationContext).opcionesDestino()
-    }
-    return opciones
-}
-
-/**
- * Pedir un vehículo: cuál, para qué y cuándo. Se puede apartar para mañana uno que hoy anda afuera, y la actividad es opcional: quien no
- * tiene actividades (ventas, diseño, administración) también pide.
- */
-@Composable
-internal fun HojaPedirVehiculo(
-    flotilla: List<VehiculoPedibleDto>,
-    actividades: List<MyActivityItemDto>,
-    /** La unidad que ya se eligió en la lista. */
-    inicial: Long?,
-    onListo: () -> Unit,
-    onCerrar: () -> Unit,
-) {
-    val contexto = LocalContext.current
-    val repo = remember(contexto) { VehiclesRepository(contexto.applicationContext) }
-    val alcance = rememberCoroutineScope()
-    val opciones = rememberOpciones()
-    val ahora = NxReloj.ahora()
-    val para = remember { ParaQue() }
-    val orden = remember(flotilla) { PrestamosRules.ordenar(flotilla) }
-    var vehiculoId by remember { mutableStateOf(inicial) }
-    var sale by remember { mutableStateOf(PrestamosRules.salidaSugerida(NxReloj.ahora())) }
-    var regresa by remember { mutableStateOf(PrestamosRules.regresoSugerido(NxReloj.ahora())) }
-    var actividad by remember { mutableStateOf<Long?>(null) }
-    var nota by remember { mutableStateOf("") }
-    var enviando by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-
-    val vehiculo = flotilla.firstOrNull { it.id == vehiculoId }
-    val falta = when {
-        flotilla.isEmpty() -> "Aún no hay vehículos dados de alta."
-        vehiculo == null -> "Elige el vehículo."
-        else -> para.falta ?: PrestamosRules.fallaDePeriodo(sale, regresa, ahora)
-    }
-    NxSheet(
-        onDismiss = { if (!enviando) onCerrar() },
-        titulo = "Pedir vehículo",
-        fraccionDeAlto = 0.92f,
-        etiquetaAccion = "Enviar solicitud",
-        accionHabilitada = falta == null && !enviando,
-        accionCargando = enviando,
-        motivoDeshabilitada = falta,
-        onAccion = {
-            val destino = para.elegido
-            val desde = PrestamosRules.aIso(sale)
-            val hasta = PrestamosRules.aIso(regresa)
-            if (!enviando && vehiculo != null && destino != null && desde != null && hasta != null) {
-                alcance.intentar(
-                    fallo = "No se pudo enviar la solicitud",
-                    alEmpezar = { enviando = true; error = null },
-                    alFallar = { texto, _ -> enviando = false; error = texto },
-                    alTerminar = onListo,
-                ) { repo.solicitar(destino, vehiculo.id, nota, desde, hasta, actividad) }
-            }
-        },
-    ) {
-        error?.let { NxAvisoDeAccion(it) }
-        PickerField(
-            label = "Vehículo",
-            value = vehiculo?.let { PrestamosRules.opcion(it, ahora) },
-            placeholder = "Elige el vehículo",
-            options = orden,
-            optionText = { PrestamosRules.opcion(it, ahora) },
-            onPick = { vehiculoId = it?.id },
-            allowClear = false,
-        )
-        SeccionParaQue(para, opciones, habilitado = !enviando)
-        DateTimePickerField(label = "Sale", value = sale, onValueChange = { sale = it })
-        DateTimePickerField(label = "Regresa", value = regresa, onValueChange = { regresa = it })
-        PrestamosRules.avisoDeUnidad(vehiculo, sale, ahora)?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.WarningText)
-        }
-        if (actividades.isNotEmpty()) {
-            PickerField(
-                label = "Actividad (opcional)",
-                value = actividades.firstOrNull { it.id == actividad }?.let(::nombreDeActividad),
-                placeholder = "Sin actividad",
-                options = actividades,
-                optionText = ::nombreDeActividad,
-                onPick = { actividad = it?.id },
-            )
-            if (actividad != null) Aviso("El kilometraje se carga a ese trabajo.")
-        }
-        NxFormTextField(
-            value = nota,
-            onValueChange = { nota = it.take(NOTA_MAX) },
-            label = "Nota (opcional)",
-            imeAction = ImeAction.Done,
-        )
-    }
-}
-
-private fun nombreDeActividad(a: MyActivityItemDto): String =
-    listOfNotNull(a.titulo, a.anNumber).filter { it.isNotBlank() }.joinToString(" · ").ifEmpty { "Actividad ${a.id}" }
 
 /**
  * Mover el regreso. Quien lo trae ([gestiona] = false) lo pide y espera respuesta; quien gestiona lo extiende aquí mismo. Si otra persona
@@ -455,99 +301,3 @@ private fun FotoDelReporte(bytes: ByteArray, numero: Int, onQuitar: () -> Unit) 
         imagen?.let { Image(it, contentDescription = "Foto $numero", contentScale = ContentScale.Crop, modifier = Modifier.size(72.dp)) }
     }
 }
-
-/** Prestar sin que lo pidan: a quién, para qué y hasta cuándo. Sale aprobado; la persona registra la salida con sus fotos. */
-@Composable
-internal fun HojaPrestar(filas: List<FilaVehiculoDto>, onListo: (String) -> Unit, onCerrar: () -> Unit) {
-    val contexto = LocalContext.current
-    val repo = remember(contexto) { VehiclesRepository(contexto.applicationContext) }
-    val alcance = rememberCoroutineScope()
-    val opciones = rememberOpciones()
-    val ahora = NxReloj.ahora()
-    val para = remember { ParaQue() }
-    val libres = remember(filas) { PrestamosRules.prestables(filas) }
-    var vehiculoId by remember { mutableStateOf(libres.singleOrNull()?.id) }
-    var persona by remember { mutableStateOf<Pair<Long, String>?>(null) }
-    var eligiendo by remember { mutableStateOf(false) }
-    var hasta by remember { mutableStateOf(PrestamosRules.regresoSugerido(NxReloj.ahora())) }
-    var nota by remember { mutableStateOf("") }
-    var enviando by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-
-    if (eligiendo) {
-        HojaDeEleccion(
-            titulo = "¿A quién?",
-            opciones = opciones?.personas,
-            vacio = "No se pudo cargar a las personas. Cierra y vuelve a intentar.",
-            onElegir = { persona = it; eligiendo = false },
-            onCerrar = { eligiendo = false },
-        )
-    }
-
-    val vehiculo = libres.firstOrNull { it.id == vehiculoId }
-    val falta = when {
-        vehiculo == null -> "Elige el vehículo."
-        persona == null -> "Elige a la persona."
-        else -> para.falta ?: PrestamosRules.fallaDeExtension(hasta, null, ahora)
-    }
-    NxSheet(
-        onDismiss = { if (!enviando) onCerrar() },
-        titulo = "Prestar vehículo",
-        fraccionDeAlto = 0.92f,
-        etiquetaAccion = "Prestar",
-        accionHabilitada = falta == null && !enviando,
-        accionCargando = enviando,
-        motivoDeshabilitada = falta,
-        onAccion = {
-            val quien = persona
-            val destino = para.elegido
-            val iso = PrestamosRules.aIso(hasta)
-            if (!enviando && vehiculo != null && quien != null && destino != null && iso != null) {
-                alcance.intentar(
-                    fallo = "No se pudo prestar el vehículo",
-                    alEmpezar = { enviando = true; error = null },
-                    alFallar = { mensaje, _ -> enviando = false; error = mensaje },
-                    alTerminar = { onListo("${PrestamosRules.nombreDe(vehiculo)} queda para ${quien.second}. Al salir registra las fotos.") },
-                ) { repo.prestar(vehiculo.id, quien.first, destino, iso, nota) }
-            }
-        },
-    ) {
-        error?.let { NxAvisoDeAccion(it) }
-        PickerField(
-            label = "Vehículo",
-            value = vehiculo?.let(::opcionParaPrestar),
-            placeholder = "Elige el vehículo",
-            options = libres,
-            optionText = ::opcionParaPrestar,
-            onPick = { vehiculoId = it?.id },
-            allowClear = false,
-        )
-        vehiculo?.revision?.let {
-            Text(
-                "Está en revisión${it.motivo?.trim()?.takeIf { m -> m.isNotEmpty() }?.let { m -> ": $m" }.orEmpty()}. Préstalo solo si ya se puede manejar.",
-                style = MaterialTheme.typography.bodySmall,
-                color = NxColors.WarningText,
-            )
-        }
-        NxGrupo {
-            NxFila(
-                principal = persona?.second ?: "Elige a la persona",
-                secundario = "A quién",
-                onClick = { if (!enviando) eligiendo = true },
-                separador = false,
-            )
-        }
-        PrestamosRules.yaTrae(filas, vehiculo?.id, persona?.first)?.let { Aviso("${persona?.second} ya trae $it.") }
-        SeccionParaQue(para, opciones, habilitado = !enviando)
-        DateTimePickerField(label = "Hasta cuándo", value = hasta, onValueChange = { hasta = it })
-        NxFormTextField(
-            value = nota,
-            onValueChange = { nota = it.take(NOTA_MAX) },
-            label = "Nota (opcional)",
-            imeAction = ImeAction.Done,
-        )
-    }
-}
-
-private fun opcionParaPrestar(v: FilaVehiculoDto): String =
-    listOfNotNull(PrestamosRules.nombreDe(v), v.placas?.trim()?.takeIf { it.isNotEmpty() }, "en revisión".takeIf { v.revision != null }).joinToString(" · ")

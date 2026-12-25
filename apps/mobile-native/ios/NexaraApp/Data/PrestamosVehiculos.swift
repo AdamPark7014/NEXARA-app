@@ -1,6 +1,6 @@
 import Foundation
 
-/// Lo que se mueve entre pedir un vehículo y devolverlo: pedir con fecha, más tiempo, soltar, reportar, prestar y quién trae cada uno.
+/// Lo que se mueve entre pedir un vehículo y devolverlo: pedir con fecha, más tiempo, soltar, reportar, asignar y quién trae cada uno.
 /// Espejo de `VehiclesApi.kt` y `VehiclesRepository.kt`.
 
 /// El regreso nuevo que pidió quien trae la unidad. `motivo` solo le llega a quien gestiona.
@@ -73,23 +73,29 @@ extension VehiculosRepository {
         }
     }
 
-    /// `POST vehicles/prestamos/asignar`: prestar sin que lo pidan.
-    func prestar(vehicleId: Int, usuarioId: Int, destino: DestinoElegido, hasta: Date, nota: String) async throws {
+    /// `POST vehicles/prestamos/asignar`: sale aprobado y apartado. Con `actividadId` el destino sale de la actividad y `destino` va `nil`.
+    func asignar(
+        vehicleId: Int, usuarioId: Int, actividadId: Int?, destino: DestinoElegido?, desde: Date, hasta: Date, nota: String
+    ) async throws {
         struct Body: Encodable {
             let vehicleId: Int
             let usuarioId: Int
-            let destino: String
+            let actividadId: Int?
+            let destino: String?
             let proyectoId: Int?
             let servicioClienteId: Int?
+            let desde: String
             let hasta: String
             let motivo: String?
         }
         try await mandar("vehicles/prestamos/asignar", Body(
             vehicleId: vehicleId,
             usuarioId: usuarioId,
-            destino: destino.destino.rawValue,
-            proyectoId: destino.proyectoId,
-            servicioClienteId: destino.servicioClienteId,
+            actividadId: actividadId,
+            destino: destino?.destino.rawValue,
+            proyectoId: destino?.proyectoId,
+            servicioClienteId: destino?.servicioClienteId,
+            desde: CoreFormat.isoString(desde),
             hasta: CoreFormat.isoString(hasta),
             motivo: nota.nilSiVacio
         ))

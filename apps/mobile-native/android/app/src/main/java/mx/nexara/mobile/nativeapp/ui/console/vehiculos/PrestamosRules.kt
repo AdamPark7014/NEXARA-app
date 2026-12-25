@@ -14,6 +14,7 @@ import mx.nexara.mobile.nativeapp.data.api.FilaVehiculoDto
 import mx.nexara.mobile.nativeapp.data.api.SolicitudResumenDto
 import mx.nexara.mobile.nativeapp.data.api.VehiculoFlotaDto
 import mx.nexara.mobile.nativeapp.data.api.VehiculoPedibleDto
+import mx.nexara.mobile.nativeapp.ui.console.asignar.AsignarRules
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 
 /**
@@ -85,6 +86,11 @@ object PrestamosRules {
         return CAMPO.format(if (falta < Duration.ofHours(1)) hoy.plusDays(1) else hoy)
     }
 
+    /** Salida y regreso de entrada: el día de la actividad si es otro; si no, la siguiente media hora y las seis de la tarde. */
+    fun fechasSugeridas(fechaDeActividad: String?, ahora: Instant): Pair<String, String> =
+        AsignarRules.fechasDeActividad(fechaDeActividad, ahora)?.let { (a, b) -> CAMPO.format(a) to CAMPO.format(b) }
+            ?: (salidaSugerida(ahora) to regresoSugerido(ahora))
+
     /** Desde el regreso que tiene, o desde ahora si ya se pasó. */
     fun atajos(hasta: String?, ahora: Instant): List<Pair<String, String>> {
         val base = instante(hasta)?.takeIf { it > ahora } ?: ahora
@@ -137,6 +143,11 @@ object PrestamosRules {
         }
     }
 
+    /** «Te lo asignó Lizeth Antonio · «Lleva la escalera»». */
+    fun quienLoAsigno(por: String?, nota: String? = null): String? = por?.trim()?.takeIf { it.isNotEmpty() }?.let {
+        listOfNotNull("Te lo asignó $it", nota?.trim()?.takeIf { n -> n.isNotEmpty() }?.let { n -> "«$n»" }).joinToString(" · ")
+    }
+
     fun anteriores(filas: List<SolicitudResumenDto>): List<SolicitudResumenDto> = filas.filterNot { estadoDeSolicitud(it).viva }
 
     fun vaTarde(a: AsignacionActivaDto, ahora: Instant): Boolean = !a.pideSalida && (instante(a.fin)?.let { it < ahora } ?: false)
@@ -161,13 +172,16 @@ object PrestamosRules {
         return listOfNotNull(nombreDe(v), v.placas?.trim()?.takeIf { it.isNotEmpty() }, anda).joinToString(" · ")
     }
 
-    /** No impide pedir: avisa que quizá no se pueda. */
-    fun avisoDeUnidad(v: VehiculoPedibleDto?, sale: String, ahora: Instant): String? {
+    /** No lo impide: avisa que quizá no se pueda. */
+    fun avisoDeUnidad(v: VehiculoPedibleDto?, sale: String, ahora: Instant, asigna: Boolean = false): String? {
         if (v == null) return null
-        if (v.enRevision == true) return "${nombreDe(v)} está en revisión. Puedes pedirlo; quien autoriza te dice si ya estará listo."
+        if (v.enRevision == true) {
+            return if (asigna) "${nombreDe(v)} está en revisión. Asígnalo solo si ya se puede manejar."
+            else "${nombreDe(v)} está en revisión. Puedes pedirlo; quien autoriza te dice si ya estará listo."
+        }
         val libre = instante(v.ocupadoHasta) ?: return null
         val salida = deCampo(sale) ?: return null
-        return if (libre > salida) "${nombreDe(v)} anda afuera hasta ${momento(libre, ahora)}. Mueve tu salida o elige otro." else null
+        return if (libre > salida) "${nombreDe(v)} anda afuera hasta ${momento(libre, ahora)}. Mueve la salida o elige otro." else null
     }
 
     fun fallaDePeriodo(sale: String, regresa: String, ahora: Instant): String? {
@@ -223,9 +237,18 @@ object PrestamosRules {
         return filas.filter(::prestado).sortedWith(compareBy(::peso).thenBy { llano(it.nombre) })
     }
 
-    /** Lo que se puede prestar ahora; lo que está en el taller va al final. */
-    fun prestables(filas: List<FilaVehiculoDto>): List<FilaVehiculoDto> =
-        filas.filter { it.estado == "DISPONIBLE" }.sortedWith(compareBy<FilaVehiculoDto> { it.revision != null }.thenBy { llano(it.nombre) })
+    /** Todas las activas, como las ve quien pide: la que anda afuera se puede apartar para después. */
+    fun asignables(filas: List<FilaVehiculoDto>): List<VehiculoPedibleDto> = filas.filter { it.estado != "INACTIVO" }.map {
+        VehiculoPedibleDto(
+            id = it.id,
+            nombre = it.nombre,
+            placas = it.placas,
+            disponible = it.estado == "DISPONIBLE" && it.revision == null,
+            enRevision = it.revision != null,
+            ocupadoHasta = it.hasta.takeIf { _ -> afuera(it) },
+            apartadoDesde = it.desde.takeIf { _ -> it.estado == "APARTADO" },
+        )
+    }
 
     fun estadoDeFila(v: FilaVehiculoDto): Pair<String, NxTone> = when {
         v.atrasado == true -> "Va tarde" to NxTone.Danger

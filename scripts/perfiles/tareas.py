@@ -17,6 +17,10 @@ def iniciar(titulo):
 VIATICO = lambda motivo: MODULO("Viáticos") + [
     ("abajo", r"^Pedir viático$"), ("escribe", r"^¿Cuánto\?$", "120"), ("toca", r"^Operativo$"), ("toca", r"^Comidas$"),
     ("escribe", r"^¿Para qué es\?$", motivo), ("abajo", r"^Pedir viático$"), ("no", r"^¿Cuánto\?$"), ("ve", motivo)]
+# Asignar sin que lo pidan: el «+» abre el menú o, con una sola opción, directo el formulario.
+ASIGNAR_VEHICULO = MODULO("Vehículos") + [
+    ("toca", r"^(Agregar|Asignar vehículo)$"), ("si", r"^Asignar vehículo$"), ("toca", r"^Elige a la persona"), ("toca", r"^Marco Ruiz"), ("no", r"^¿A quién\?$"),
+    ("toca", r"^Vehículo(:|$)"), ("toca", r"^Nissan"), ("toca", r"^Operativo$"), ("abajo", r"^Asignar$"), ("ve", r"queda apartado para Marco")]
 REUNION = lambda titulo: MODULO("Reuniones") + [
     ("toca", r"^Nueva reunión$"), ("toca", r"^Extraordinaria$"), ("escribe", r"^Título", titulo), ("abajo", r"^Convocar$"), ("ve", titulo)]
 COMPRA = lambda que: MODULO("Almacén") + [
@@ -74,6 +78,7 @@ TAREAS = {
         ("Pedir un viático", VIATICO("Copias de planos")),
     ],
     "lizeth.antonio": [
+        ("Asignar un vehículo", ASIGNAR_VEHICULO),
         ("Aprobar un vehículo", MODULO("Aprobaciones") + [("toca", r"^Aprobar Chevrolet"), ("no", r"^Aprobar Chevrolet")]),
         ("Rechazar una compra con motivo", MODULO("Aprobaciones") + [("toca", r"^Rechazar REQ-"), ("escribe", r"[Mm]otivo|[Pp]or qué", "Ya hay en bodega"), ("abajo", r"^Rechazar"), ("no", r"^Rechazar REQ-")]),
         ("Dar de alta una unidad", MODULO("Vehículos") + [("toca", r"^Agregar$"), ("toca", r"^Dar de alta unidad$"), ("escribe", r"^Nombre", "Ford Ranger gris"), ("escribe", r"^Placas", "TRX-10-22"), ("abajo", r"^(Guardar|Dar de alta)"), ("no", r"^Placas"), ("ve", r"Ford Ranger")]),
@@ -96,6 +101,7 @@ TAREAS = {
     "gerencia": [
         # Ventas es de quien vende: dirección, el puesto de ventas o quien tenga «También vende».
         ("Registrar un prospecto", MODULO("Ventas") + [("toca", r"^Nuevo prospecto$"), ("escribe", r"^Nombre de la persona$", "Laura Campos"), ("escribe", r"^Empresa$", "Clinica Alba"), ("escribe", r"^Teléfono$", "2225550101"), ("abajo", r"^(Guardar|Registrar|Crear|Agregar)"), ("no", r"^Empresa$"), ("ve", r"Laura Campos|Clinica Alba")]),
+        ("Asignar un vehículo", ASIGNAR_VEHICULO),
         ("Autorizar un gasto", MODULO("Aprobaciones") + [("toca", r"^Autorizar Papelería"), ("no", r"^Autorizar Papelería")]),
         ("Rechazar un viático con motivo", MODULO("Aprobaciones") + [("toca", r"^Rechazar Comida"), ("escribe", r"[Mm]otivo|[Pp]or qué", "Falta el ticket"), ("abajo", r"^Rechazar"), ("no", r"^Rechazar Comida")]),
         ("Convocar una reunión", REUNION("Revision de cartera")),

@@ -117,6 +117,9 @@ export type AsignacionActiva = {
   requiereDevolucion: boolean;
   /** A qué trabajo se carga el viaje. */
   actividad?: { id: number; folio: string | null; titulo: string | null; proyecto: string | null } | null;
+  /** Quién se lo asignó sin que lo pidiera; null si lo pidió. */
+  asignadoPor?: string | null;
+  nota?: string | null;
   /** Ya pidió más tiempo y espera respuesta. */
   extension?: { hasta: string } | null;
 };
@@ -130,6 +133,8 @@ export type SolicitudResumen = {
   fechaInicioSolicitada: string | null;
   fechaFinSolicitada: string | null;
   motivo?: string | null;
+  /** Quién se lo asignó sin que lo pidiera; null si lo pidió. */
+  asignadoPor?: string | null;
   /** De quién espera firma, mientras siga pendiente. */
   espera?: string | null;
   /** Lo que escribió quien la rechazó o la canceló. */

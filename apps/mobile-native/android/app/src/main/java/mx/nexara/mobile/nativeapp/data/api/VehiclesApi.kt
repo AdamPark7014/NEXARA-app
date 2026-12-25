@@ -64,6 +64,9 @@ data class AsignacionActivaDto(
     val requiereDevolucion: Boolean? = null,
     /** Ya pidió más tiempo y espera respuesta. */
     val extension: ExtensionPedidaDto? = null,
+    /** Quién se lo asignó sin que lo pidiera, y su nota. */
+    val asignadoPor: String? = null,
+    val nota: String? = null,
 ) {
     val esInventario: Boolean get() = origen?.trim()?.lowercase() == "inventario"
     val pideSalida: Boolean get() = requiereSalida == true
@@ -84,6 +87,8 @@ data class SolicitudResumenDto(
     val respuesta: String? = null,
     /** Lo dice la API (24-12-2026); una más vieja no lo manda. */
     val puedeCancelar: Boolean? = null,
+    /** Quién se lo asignó sin que lo pidiera. */
+    val asignadoPor: String? = null,
 )
 
 /** El regreso nuevo que pidió quien trae la unidad. [motivo] solo le llega a quien gestiona. */
@@ -156,13 +161,15 @@ data class EstatusVehiculosDto(
     val acceso: AccesoVehiculosDto? = null,
 )
 
-/** `POST vehicles/prestamos/asignar`: prestar sin que lo pidan. */
-data class PrestarVehiculoBody(
+/** `POST vehicles/prestamos/asignar`: sale aprobado, sin que lo pidan. Con [actividadId] no hace falta [destino]. */
+data class AsignarVehiculoBody(
     val vehicleId: Long,
     val usuarioId: Long,
-    val destino: String,
+    val actividadId: Long? = null,
+    val destino: String? = null,
     val proyectoId: Long? = null,
     val servicioClienteId: Long? = null,
+    val desde: String,
     val hasta: String,
     val motivo: String? = null,
 )
@@ -181,7 +188,8 @@ data class NotaBody(val nota: String? = null)
 
 /** `POST vehicles` — solicitar un vehículo para un proyecto, un servicio u operativo (reestructura 14-12). */
 data class SolicitarVehiculoBody(
-    val destino: String,
+    /** Hace falta si no hay [actividadId]. */
+    val destino: String? = null,
     val proyectoId: Long? = null,
     val servicioClienteId: Long? = null,
     val vehicleId: Long,
@@ -542,7 +550,7 @@ interface VehiclesApi {
     suspend fun estatus(): EstatusVehiculosDto
 
     @POST("vehicles/prestamos/asignar")
-    suspend fun prestar(@Body body: PrestarVehiculoBody): ResponseBody
+    suspend fun asignar(@Body body: AsignarVehiculoBody): ResponseBody
 
     /** Quien trae la unidad pide regresarla más tarde. */
     @POST("vehicles/prestamos/{id}/pedir-extension")

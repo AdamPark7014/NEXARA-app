@@ -18,7 +18,7 @@ import mx.nexara.mobile.nativeapp.data.api.MantenimientoDeUnidadDto
 import mx.nexara.mobile.nativeapp.data.api.MisVehiculosDto
 import mx.nexara.mobile.nativeapp.data.api.NotaBody
 import mx.nexara.mobile.nativeapp.data.api.PedirExtensionBody
-import mx.nexara.mobile.nativeapp.data.api.PrestarVehiculoBody
+import mx.nexara.mobile.nativeapp.data.api.AsignarVehiculoBody
 import mx.nexara.mobile.nativeapp.data.api.ResolverExtensionBody
 import mx.nexara.mobile.nativeapp.data.api.SolicitarVehiculoBody
 import mx.nexara.mobile.nativeapp.data.api.SolicitudVehiculoDto
@@ -96,8 +96,9 @@ class VehiclesRepository(context: Context) {
         ).close()
     }
 
+    /** Con [actividadId] el destino sale de la actividad y [destino] va `null`. */
     suspend fun solicitar(
-        destino: DestinoElegido,
+        destino: DestinoElegido?,
         vehicleId: Long,
         motivoUso: String?,
         fechaInicioSolicitada: String,
@@ -107,9 +108,9 @@ class VehiclesRepository(context: Context) {
         // Sin cola: lo que se pide depende de quién la tenga apartada en ese momento.
         apiSinCola.solicitar(
             SolicitarVehiculoBody(
-                destino = destino.destino.clave,
-                proyectoId = destino.proyectoId,
-                servicioClienteId = destino.servicioClienteId,
+                destino = destino?.destino?.clave,
+                proyectoId = destino?.proyectoId,
+                servicioClienteId = destino?.servicioClienteId,
                 vehicleId = vehicleId,
                 actividadId = actividadId,
                 motivoUso = motivoUso.limpio(),
@@ -167,14 +168,25 @@ class VehiclesRepository(context: Context) {
 
     suspend fun estatus(): EstatusVehiculosDto = apiSinCola.estatus()
 
-    suspend fun prestar(vehicleId: Long, usuarioId: Long, destino: DestinoElegido, hasta: String, nota: String?) {
-        apiSinCola.prestar(
-            PrestarVehiculoBody(
+    /** Asignar sin que lo pidan: sale aprobado y apartado. Con [actividadId] el destino sale de la actividad y [destino] va `null`. */
+    suspend fun asignar(
+        vehicleId: Long,
+        usuarioId: Long,
+        actividadId: Long?,
+        destino: DestinoElegido?,
+        desde: String,
+        hasta: String,
+        nota: String?,
+    ) {
+        apiSinCola.asignar(
+            AsignarVehiculoBody(
                 vehicleId = vehicleId,
                 usuarioId = usuarioId,
-                destino = destino.destino.clave,
-                proyectoId = destino.proyectoId,
-                servicioClienteId = destino.servicioClienteId,
+                actividadId = actividadId,
+                destino = destino?.destino?.clave,
+                proyectoId = destino?.proyectoId,
+                servicioClienteId = destino?.servicioClienteId,
+                desde = desde,
                 hasta = hasta,
                 motivo = nota.limpio(),
             ),

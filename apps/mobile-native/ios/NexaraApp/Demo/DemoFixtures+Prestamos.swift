@@ -8,8 +8,24 @@ extension DemoStore {
             return (200, dj(["vehiculos": prestamosFilas(), "acceso": dj(["gestiona": true, "inventario": true])]))
         }
         if method == "POST", parts[1] == "prestamos", parts.last == "liberar", parts.contains("61") { vehicleAssigned = false }
-        // Pedir más tiempo, extender, prestar y reportar se aceptan; el demo no lleva su historial.
+        // Pedir más tiempo, extender, asignar y reportar se aceptan; el demo no lleva su historial.
         return method == "POST" && ["prestamos", "unidades"].contains(parts[1]) && parts.last != "gasolina" ? (200, dj(["ok": true])) : nil
+    }
+
+    /// `GET asignaciones/opciones` y `GET asignaciones/personas/:id/actividades`: a quién y a qué trabajo se le asigna.
+    func fxAsignaciones(_ parts: [String]) -> Any {
+        if parts.last == "actividades" {
+            return [
+                dj(["id": 9001, "folio": "NEX-AN-5154", "titulo": "Revisión de cámaras", "fecha": iso(180), "de": "Hotel Casa Azul"]),
+                dj(["id": 9002, "folio": "NEX-AN-5161", "titulo": "Instalar control de acceso", "fecha": iso(1620), "de": "Clínica Santa Elena"]),
+            ]
+        }
+        return dj([
+            "puede": dj(["vehiculo": true, "viatico": true, "herramienta": true, "material": true]),
+            "personas": [102, 103, 104].map { id -> DemoJSON in
+                dj(["id": id, "nombre": DemoData.person(id).nombre, "puesto": DemoData.person(id).puesto])
+            },
+        ])
     }
 
     func fxFlotillaPedible() -> [DemoJSON] {

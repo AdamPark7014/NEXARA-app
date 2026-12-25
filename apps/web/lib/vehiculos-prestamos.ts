@@ -3,7 +3,7 @@
  * fechas en corto y qué fotos faltan. Solo presentación; las reglas viven en `apps/api/src/vehicles`.
  */
 import type { EstatusVehiculos, FilaVehiculo } from "@/lib/gastos-panel-api";
-import { ETIQUETA_SLOT, SLOTS_CHECKLIST, type AsignacionHistorial, type FotoChecklist } from "@/lib/vehiculos-api";
+import { ETIQUETA_SLOT, SLOTS_CHECKLIST, type AsignacionHistorial, type FotoChecklist, type VehiculoPedible } from "@/lib/vehiculos-api";
 import { ETIQUETA_SLOT_GUIADO, VISTAS_VUELTA } from "@/lib/vehiculos-captura";
 
 export type TonoVehiculo = "success" | "info" | "warning" | "danger" | "neutral";
@@ -176,3 +176,22 @@ export function salidaSugerida(ahora: Date = new Date()): string {
   d.setMinutes(d.getMinutes() < 30 ? 30 : 60, 0, 0);
   return aCampoFecha(d);
 }
+
+/** Al elegir una actividad que toca otro día, la salida y el regreso caen ese día. Una de hoy o vencida no mueve nada. */
+export function fechasDeActividad(fecha: string | null | undefined, ahora: Date = new Date()): { sale: string; regresa: string } | null {
+  if (!fecha || Number.isNaN(Date.parse(fecha))) return null;
+  const dia = DIA.format(new Date(fecha));
+  if (dia <= DIA.format(ahora)) return null;
+  return { sale: `${dia}T09:00`, regresa: `${dia}T18:00` };
+}
+
+/** La flotilla como la ve quien asigna, en la misma forma en que la ve quien pide. */
+export const comoPedible = (v: FilaVehiculo): VehiculoPedible => ({
+  id: v.id,
+  nombre: v.nombre,
+  placas: v.placas,
+  disponible: estaDisponible(v),
+  enRevision: Boolean(v.revision),
+  ocupadoHasta: v.estado === "PRESTADO" ? v.hasta : null,
+  apartadoDesde: v.estado === "APARTADO" ? v.desde : null,
+});

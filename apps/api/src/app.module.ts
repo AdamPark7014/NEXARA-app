@@ -32,6 +32,7 @@ import { MeModule } from './me/me.module.js';
 import { ActivitiesModule } from './activities/activities.module';
 import { EvidencesModule } from './evidences/evidences.module';
 import { VehiclesModule } from './vehicles/vehicles.module';
+import { AsignacionesModule } from './asignaciones/asignaciones.module';
 import { ExpensesModule } from './expenses/expenses.module';
 import { GpsModule } from './gps/gps.module';
 import { VehicleGpsModule } from './vehicle-gps/vehicle-gps.module';
@@ -140,6 +141,7 @@ import { DocumentosModule } from './documentos/documentos.module.js';
     ActivitiesModule,
     EvidencesModule,
     VehiclesModule,
+    AsignacionesModule,
     ExpensesModule,
     GpsModule,
     VehicleGpsModule,

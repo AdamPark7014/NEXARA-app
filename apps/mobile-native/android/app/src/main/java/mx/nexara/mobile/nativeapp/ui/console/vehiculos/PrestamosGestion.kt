@@ -46,7 +46,9 @@ data class PrestamosUi(
     /** Registrar servicios, papeles y corregir unidades. */
     val inventario: Boolean = false,
     val error: String? = null,
-)
+) {
+    val sePuedeAsignar: Boolean get() = cargado && gestiona && PrestamosRules.asignables(filas).isNotEmpty()
+}
 
 class PrestamosViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = VehiclesRepository(app.applicationContext)
@@ -69,7 +71,7 @@ class PrestamosViewModel(app: Application) : AndroidViewModel(app) {
 }
 
 /**
- * «Prestados» para quien gestiona vehículos: quién trae cada unidad, hasta cuándo y quién pide más tiempo. De ahí se presta, se extiende,
+ * «Prestados» para quien gestiona vehículos: quién trae cada unidad, hasta cuándo y quién pide más tiempo. De ahí se asigna, se extiende,
  * se contesta, se cancela lo que nadie recogió y se registra la salida o el regreso por la persona. Espejo: `PrestamosGestionView.swift`.
  */
 @Composable
@@ -79,6 +81,8 @@ internal fun PrestamosDeQuienGestiona(
     onAviso: (String) -> Unit,
     onChecklist: (FlujoChecklist) -> Unit,
     onCambio: () -> Unit,
+    /** Abre «Asignar vehículo». */
+    onAsignar: () -> Unit,
 ) {
     val vm: PrestamosViewModel = viewModel()
     val state by vm.state.collectAsState()
@@ -102,15 +106,15 @@ internal fun PrestamosDeQuienGestiona(
 
     val ahora = NxReloj.ahora()
     val prestados = PrestamosRules.prestados(state.filas)
-    val sePuedePrestar = PrestamosRules.prestables(state.filas).isNotEmpty()
+    val sePuedeAsignar = state.sePuedeAsignar
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         state.error?.let { NxRefreshErrorBanner(it, onRetry = vm::cargar) }
         val daMantenimiento = state.inventario && state.filas.isNotEmpty()
-        if (state.cargado && (daMantenimiento || prestados.isNotEmpty() || sePuedePrestar)) {
+        if (state.cargado && (daMantenimiento || prestados.isNotEmpty() || sePuedeAsignar)) {
             NxSectionHeader(
                 title = "Prestados",
-                trailing = if (sePuedePrestar) {
-                    { NxTextButton("Prestar", onClick = { hoja = HojaDeGestion.Prestar }) }
+                trailing = if (sePuedeAsignar) {
+                    { NxTextButton("Asignar", onClick = onAsignar) }
                 } else {
                     null
                 },
@@ -164,7 +168,6 @@ internal fun PrestamosDeQuienGestiona(
     val prestamoId = fila?.prestamoId ?: 0L
     when (hoja) {
         null -> Unit
-        HojaDeGestion.Prestar -> HojaPrestar(state.filas, onListo = ::listo, onCerrar = { hoja = null })
         HojaDeGestion.Extender -> HojaMasTiempo(
             prestamoId = prestamoId,
             nombre = nombre,
@@ -201,7 +204,7 @@ internal fun PrestamosDeQuienGestiona(
     }
 }
 
-private enum class HojaDeGestion { Prestar, Extender, Negar, Cancelar, Reportar }
+private enum class HojaDeGestion { Extender, Negar, Cancelar, Reportar }
 
 /** Un préstamo de cerca: quién lo trae, cómo hablarle y lo que sigue. */
 @Composable

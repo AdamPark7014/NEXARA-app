@@ -139,3 +139,25 @@ export function errorDeExtension(hasta: Date | null, actual: Date | string | nul
   if (actual && hasta.getTime() <= new Date(actual).getTime()) return `Elige una hora después del regreso que ya tiene (${fechaHora(actual)})`;
   return null;
 }
+
+/** Quién lo asignó ya aprobado, según el rastro; null si la persona lo pidió. */
+export function quienAsigno(rastro: unknown): string | null {
+  const e = (Array.isArray(rastro) ? rastro : []).find((x: any) => x?.action === 'ASIGNADO') as { userName?: unknown } | undefined;
+  if (!e) return null;
+  return typeof e.userName === 'string' && e.userName.trim() ? e.userName.trim() : 'Administración';
+}
+
+/** Fechas de una asignación: sin salida empieza ahora; una salida que ya pasó también cuenta desde ahora. */
+export function fechasDeAsignacion(
+  d: { desde?: unknown; hasta?: unknown },
+  ahora: Date = new Date(),
+): { desde: Date; hasta: Date } | { error: string } {
+  const leer = (v: unknown) => (v == null || v === '' ? null : new Date(String(v)));
+  const sale = leer(d.desde);
+  const hasta = leer(d.hasta);
+  if (sale && Number.isNaN(sale.getTime())) return { error: 'La fecha de salida no se entiende' };
+  if (!hasta || Number.isNaN(hasta.getTime()) || hasta.getTime() < ahora.getTime() - 60_000) return { error: 'Di hasta cuándo lo trae' };
+  const desde = sale && sale.getTime() > ahora.getTime() ? sale : ahora;
+  if (sale && hasta.getTime() <= sale.getTime()) return { error: 'El regreso va después de la salida' };
+  return { desde, hasta };
+}
