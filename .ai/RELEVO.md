@@ -2,6 +2,16 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+## 2026-12-25 01:17 México (07:17 UTC) · claude-code (nube, hilo «Asignar vehículos y recursos sin solicitud»)
+
+- Un solo patrón en vehículos, viáticos, herramientas y material (Adam, 25-12): **pedir y que aprueben**, o **asignar** ya apartado con el mismo formulario; en los dos caminos la persona comprueba el uso. Quién puede asignar qué vive en la API: `GET asignaciones/opciones` (`src/asignaciones`).
+- En la ficha de cualquier actividad abierta sale «Asignar a esta actividad» con los cuatro, según lo que la API deje a quien mira; la persona y el trabajo ya van puestos.
+- Viáticos: lo que asigna dirección a otra persona nace «Aprobado» y pasa a «Por depositar» (`naceAutorizado`), con «Deshacer». Lo que asigna Liz conserva sus firmas; se le preguntó a Adam.
+- Material (nuevo): pedir, aprobar, entregar con foto, comprobar lo usado y devolver el sobrante a existencias (`stock/material`).
+- **Dos migraciones aditivas sin desplegar:** `20261225055208_herramienta_asignada_y_comprobada` y `20261225055830_material_para_personas`.
+- Suites completas: API 13,533 y web 4,898 en verde. Visto en navegador como dirección, Liz y campo. Tareas por toque nuevas en `scripts/perfiles/tareas.py`, sin correr todavía.
+- Plataformas: API, Web → hecho. Android, iOS → hecho, falta compilar en GitHub. No hay visto bueno para publicar.
+
 ## 2026-12-25 00:56 México (06:56 UTC) · claude-code (nube, hilo «Adaptar la app a tabletas»)
 
 - Cambia el corte de tableta: la barra de la web y el Inicio de cuadros entran desde 740 × 500 (antes 900 × 500), así la tableta parada se ve igual que acostada. Vale en Android y iPad.
