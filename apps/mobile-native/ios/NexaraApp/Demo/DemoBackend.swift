@@ -340,6 +340,11 @@ extension DemoStore {
                 }
                 if method == "POST", parts[2] == "sugerir" { return reply(fxSugerirComplejidad(json)) }
             }
+            // Alta por voz o texto («un arquitecto, pero sin diseño de cámaras»).
+            if method == "POST", parts.count >= 3, parts[1] == "perfil" {
+                return reply(["origen": "ia", "roleKey": "arquitecto", "puesto": "Arquitecto", "departmentId": 20, "ocultas": ["erp-videovigilancia"],
+                              "resumen": "Ve todo lo de Arquitecto (encargado de obra), menos Diseños de cámaras.", "avisos": [String]()] as DemoJSON)
+            }
             // Asignar con IA y por voz (`DemoFixtures+Asistente`): estado, interpretar y dictado.
             if let asistente = routeAsistente(method: method, parts: parts, json: json) { return reply(asistente.payload, status: asistente.status) }
             return empty()

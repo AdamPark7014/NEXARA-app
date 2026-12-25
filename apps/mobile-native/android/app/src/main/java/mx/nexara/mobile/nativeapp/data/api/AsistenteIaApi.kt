@@ -210,6 +210,10 @@ interface AsistenteIaApi {
     @POST("ai/voz/transcribir")
     suspend fun transcribir(@Part audio: MultipartBody.Part): TranscripcionDto
 
+    /** «Un arquitecto, pero sin diseño de cámaras» → el formulario de alta lleno. No crea nada. */
+    @POST("ai/perfil/proponer")
+    suspend fun proponerPerfil(@Body cuerpo: ProponerPerfilBody): PerfilPropuestoDto
+
     @GET("users/assignable")
     suspend fun personas(): List<PersonaAsignableDto>
 

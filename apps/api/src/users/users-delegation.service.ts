@@ -10,6 +10,7 @@ import {
 import { UsersService } from './users.service.js';
 import type { CreateUserDto } from './dto/create-user.dto.js';
 import type { UpdateUserDto } from './dto/update-user.dto.js';
+import { PARTES_DEL_PERFIL, limpiarPartesOcultas, partesDelRol } from '../common/rbac/partes-del-perfil.js';
 import { ROLE_LABELS, type RoleKey } from '../common/rbac/roles.v2.js';
 import {
   USER_CREATION_GRANTS_SETTING_KEY,
@@ -40,6 +41,10 @@ export type AltaDelegada = {
   telefono?: string | null;
   /** La pone el controlador a partir del archivo ya recortado. No llega del JSON. */
   avatarUrl?: string | null;
+  /** Cómo se le dice a su puesto. Solo dirección. */
+  puesto?: string | null;
+  /** Partes del perfil que no verá (`partes-del-perfil.ts`). Solo dirección. */
+  ocultas?: string[];
 };
 
 export type PersonaEquipo = {
@@ -53,6 +58,8 @@ export type PersonaEquipo = {
   employeeNumber: string | null;
   /** Dirección ve también a quien ya está desactivado, para poder reactivarlo. */
   activo: boolean;
+  /** Partes de su perfil que no ve. */
+  ocultas: string[];
 };
 
 type PersonaEquipoFila = {
@@ -64,12 +71,15 @@ type PersonaEquipoFila = {
   managerId?: number | null;
   employeeNumber?: string | null;
   isActive?: boolean | null;
+  partesOcultas?: string[] | null;
   perfil?: { telefono: string | null } | null;
 };
 
+export type TipoDeAlta = TipoUsuario & { partes?: string[] };
+
 export type ContextoAlta = {
   formulario: FormularioAlta;
-  tipos: TipoUsuario[];
+  tipos: TipoDeAlta[];
   /** Un solo tipo: el formulario no pregunta el rol. */
   rolAutomatico: boolean;
   /** El jefe es quien da de alta. En el completo se puede elegir otro. */
@@ -80,6 +90,8 @@ export type ContextoAlta = {
   departamentos: { id: number; nombre: string }[];
   jefes: { id: number; nombre: string }[];
   equipo: PersonaEquipo[];
+  /** Lo que se le puede quitar a un perfil, con el nombre del menú. Cada tipo dice cuáles trae. */
+  partes: { id: string; etiqueta: string; ayuda: string }[];
 };
 
 const CONTEXTO_VACIO: ContextoAlta = {
@@ -92,9 +104,16 @@ const CONTEXTO_VACIO: ContextoAlta = {
   departamentos: [],
   jefes: [],
   equipo: [],
+  partes: [],
 };
 
 const sinAcentos = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+/** Solo se quita lo que ese puesto trae. */
+const soloDelRol = (ocultas: unknown, roleKey: string | null | undefined): string[] => {
+  const suyas = new Set(partesDelRol(roleKey).map((p) => p.id));
+  return limpiarPartesOcultas(ocultas).filter((id) => suyas.has(id));
+};
 
 type UsuarioSesion = { id?: number | string | null; isClient?: boolean; isBranchUser?: boolean };
 
@@ -174,6 +193,7 @@ export class UsersDelegationService {
         departmentId: true,
         managerId: true,
         employeeNumber: true,
+        partesOcultas: true,
         perfil: { select: { telefono: true } },
       },
       orderBy: { nombre: 'asc' },
@@ -188,6 +208,7 @@ export class UsersDelegationService {
       managerId: f.managerId ?? null,
       employeeNumber: f.employeeNumber ?? null,
       activo: true,
+      ocultas: limpiarPartesOcultas(f.partesOcultas),
     }));
   }
 
@@ -208,6 +229,7 @@ export class UsersDelegationService {
         departmentId: true,
         managerId: true,
         employeeNumber: true,
+        partesOcultas: true,
         perfil: { select: { telefono: true } },
       },
       orderBy: [{ isActive: 'desc' }, { nombre: 'asc' }],
@@ -224,6 +246,7 @@ export class UsersDelegationService {
         managerId: f.managerId ?? null,
         employeeNumber: f.employeeNumber ?? null,
         activo: f.isActive !== false,
+        ocultas: limpiarPartesOcultas(f.partesOcultas),
       }));
   }
 
@@ -291,6 +314,7 @@ export class UsersDelegationService {
         departamentos: [],
         jefes: [],
         equipo,
+        partes: [],
       };
     }
     const [departamentos, jefes] = await Promise.all([
@@ -307,7 +331,7 @@ export class UsersDelegationService {
     ]);
     return {
       formulario: 'completo',
-      tipos,
+      tipos: tipos.map((t) => ({ ...t, partes: partesDelRol(t.roleKey).map((p) => p.id) })),
       rolAutomatico: false,
       jefeAutomatico: false,
       telefonoObligatorio: false,
@@ -315,6 +339,7 @@ export class UsersDelegationService {
       departamentos,
       jefes,
       equipo,
+      partes: PARTES_DEL_PERFIL.map(({ id, etiqueta, ayuda }) => ({ id, etiqueta, ayuda })),
     };
   }
 
@@ -377,6 +402,7 @@ export class UsersDelegationService {
     // La persona nueva queda «debajo» de quien la da de alta (organigrama). Dirección puede elegir otro jefe.
     const managerId = direccion && dto.managerId ? Number(dto.managerId) : actor.id;
     const avatarUrl = String(dto.avatarUrl ?? '').trim() || undefined;
+    const partesOcultas = direccion ? soloDelRol(dto.ocultas, roleKey) : [];
 
     const creado: any = await this.users.create(
       {
@@ -390,6 +416,7 @@ export class UsersDelegationService {
         avatarUrl,
       } as CreateUserDto,
       companyId,
+      direccion ? { puesto: String(dto.puesto ?? '').trim() || null, partesOcultas } : {},
     );
 
     if (telefono) {
@@ -407,7 +434,7 @@ export class UsersDelegationService {
           entityId: creado.id,
           action: 'CREATE_DELEGATED',
           // Sin la contraseña, jamás.
-          changes: { roleKey, email, managerId, creadoPor: actor.id, conFoto: Boolean(avatarUrl) },
+          changes: { roleKey, email, managerId, creadoPor: actor.id, conFoto: Boolean(avatarUrl), partesOcultas },
           companyId,
         },
         actor.id,
@@ -424,6 +451,7 @@ export class UsersDelegationService {
       managerId,
       avatarUrl: (creado.avatarUrl as string | null | undefined) ?? avatarUrl ?? null,
       telefono: telefono || null,
+      ocultas: partesOcultas,
     };
   }
 
@@ -444,6 +472,7 @@ export class UsersDelegationService {
       departmentId?: number;
       managerId?: number;
       employeeNumber?: string;
+      ocultas?: string[];
     },
     companyId: number,
   ) {
@@ -458,7 +487,7 @@ export class UsersDelegationService {
     }
     const destino = await this.prisma.user.findFirst({
       where: { id: userId, companyMemberships: { some: { companyId } } },
-      select: { id: true, nombre: true, email: true, managerId: true, avatarUrl: true, isActive: true },
+      select: { id: true, nombre: true, email: true, managerId: true, avatarUrl: true, isActive: true, roleKey: true, partesOcultas: true },
     });
     if (!destino || destino.isActive === false) throw new BadRequestException('No encontramos a esa persona.');
     if (isPlatformOwnerEmail(destino.email) || isDeveloperSuperAdminEmail(destino.email) || isCeoEquivalentEmail(destino.email)) {
@@ -471,7 +500,15 @@ export class UsersDelegationService {
     if (!direccion && destino.managerId !== actor.id) {
       throw new ForbiddenException('Solo puedes editar a quien te reporta.');
     }
-    const soloDireccion = ['roleKey', 'departmentId', 'managerId', 'employeeNumber'] as const;
+    const cambiaRol = cambio.roleKey !== undefined && cambio.roleKey !== destino.roleKey;
+    // Editar no reparte más de lo que se puede dar de alta: RH podía volver CEO a cualquiera desde aquí.
+    if (direccion && cambiaRol && !puedeCrearRol(actor, cambio.roleKey!, concesiones, PLATFORM_OWNER_EMAIL)) {
+      throw new ForbiddenException('Ese tipo de usuario no se puede asignar desde aquí.');
+    }
+    if (destino.id === actor.id && (cambiaRol || cambio.ocultas !== undefined)) {
+      throw new ForbiddenException('Tu propio perfil lo cambia otra persona de dirección.');
+    }
+    const soloDireccion = ['roleKey', 'departmentId', 'managerId', 'employeeNumber', 'ocultas'] as const;
     if (!direccion && soloDireccion.some((campo) => cambio[campo] !== undefined)) {
       throw new ForbiddenException('Rol, departamento, jefe y número de empleado solo los cambia dirección.');
     }
@@ -504,6 +541,14 @@ export class UsersDelegationService {
       data.employeeNumber = String(cambio.employeeNumber).trim();
     }
 
+    // Con otro puesto, lo quitado que ese puesto no trae se olvida: si no, reaparecería escondido al volver a cambiarlo.
+    let ocultas = limpiarPartesOcultas(destino.partesOcultas);
+    if (direccion && (cambio.ocultas !== undefined || cambiaRol)) {
+      const nuevas = soloDelRol(cambio.ocultas ?? ocultas, cambio.roleKey ?? destino.roleKey);
+      if (cambio.ocultas !== undefined || nuevas.length !== ocultas.length) data.partesOcultas = nuevas;
+      ocultas = nuevas;
+    }
+
     if (!Object.keys(data).length && telefono === undefined) {
       throw new BadRequestException('No hay nada que cambiar.');
     }
@@ -528,7 +573,7 @@ export class UsersDelegationService {
           entityType: 'User',
           entityId: destino.id,
           action: 'AVATAR_DELEGATED',
-          changes: { editadoPor: actor.id, campos: [...Object.keys(data), ...(telefono !== undefined ? ['telefono'] : [])] },
+          changes: { editadoPor: actor.id, campos: [...Object.keys(data), ...(telefono !== undefined ? ['telefono'] : [])], ...(data.partesOcultas ? { partesOcultas: ocultas } : {}) },
           companyId,
         },
         actor.id,
@@ -545,6 +590,7 @@ export class UsersDelegationService {
       departmentId: (actualizado.departmentId as number | null | undefined) ?? null,
       managerId: (actualizado.managerId as number | null | undefined) ?? null,
       employeeNumber: (actualizado.employeeNumber as string | null | undefined) ?? null,
+      ocultas,
     };
   }
 

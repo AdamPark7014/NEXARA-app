@@ -59,6 +59,8 @@ data class MeNavigationDto(
     val paths: List<String>? = null,
     val moduleKeys: List<String>? = null,
     val webModuleIds: List<String>? = null,
+    /** Lo que se le quitó a esta persona de su perfil (25-12-2026): hay módulos que aquí se enseñan por puesto. */
+    val modulosQuitados: List<String>? = null,
     /**
      * Parámetros de la empresa que la app usa sin red (`apps/api/src/parametros/catalogo.ts`): radio de la zona, foto, lote de evidencias, jornada.
      * Clave → número o texto. Una API vieja no lo manda: rigen los valores fijos de siempre ([mx.nexara.mobile.nativeapp.data.parametros.ParametrosEmpresa]).

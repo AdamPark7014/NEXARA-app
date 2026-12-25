@@ -8,15 +8,19 @@
  * David, Antonio y Luis ven el básico: nombre, correo, contraseña, teléfono y foto. El rol y el
  * jefe quedan fijos (el jefe es quien da de alta).
  *
+ * En el completo se pide el perfil por voz o texto («un arquitecto, pero sin diseño de cámaras») y el formulario
+ * queda lleno; «Qué puede ver» quita partes a la persona sin cambiarle el puesto.
+ *
  * La foto se recorta al centro, se guarda en `avatarUrl` y es la que ven la web y las apps.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Button from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
 import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog";
 import InlineAlert from "@/components/ui/InlineAlert";
 import { useUser } from "@/components/UserContext";
+import PerfilConIA, { QueVe } from "@/components/team/PerfilConIA";
 import FotoPerfilCampo from "@/components/team/FotoPerfilCampo";
 import { resolveUserAvatarUrl } from "@/lib/user-avatar";
 import s from "./AltaUsuarioPanel.module.css";
@@ -31,6 +35,7 @@ import {
   solicitarBaja,
   type ContextoAlta,
   type MotivoBaja,
+  type PerfilPropuesto,
   type PersonaEquipo,
   type UsuarioCreado,
 } from "@/lib/delegated-users-api";
@@ -65,6 +70,11 @@ export default function AltaUsuarioPanel() {
   const [departmentId, setDepartmentId] = useState("");
   const [managerId, setManagerId] = useState("");
   const [employeeNumber, setEmployeeNumber] = useState("");
+  const [puesto, setPuesto] = useState("");
+  const [ocultas, setOcultas] = useState<string[]>([]);
+  const [armando, setArmando] = useState(false);
+  const campoNombre = useRef<HTMLInputElement>(null);
+  const campoCorreo = useRef<HTMLInputElement>(null);
   const [password, setPassword] = useState("");
   const [verPassword, setVerPassword] = useState(false);
   const [foto, setFoto] = useState<File | null>(null);
@@ -82,6 +92,7 @@ export default function AltaUsuarioPanel() {
   const [departmentIdEquipo, setDepartmentIdEquipo] = useState("");
   const [managerIdEquipo, setManagerIdEquipo] = useState("");
   const [employeeNumberEquipo, setEmployeeNumberEquipo] = useState("");
+  const [ocultasEquipo, setOcultasEquipo] = useState<string[]>([]);
   const [errorEquipo, setErrorEquipo] = useState<string | null>(null);
   const [guardandoFoto, setGuardandoFoto] = useState(false);
   const [recarga, setRecarga] = useState(0);
@@ -132,6 +143,9 @@ export default function AltaUsuarioPanel() {
     setDepartmentId("");
     setManagerId("");
     setEmployeeNumber("");
+    setPuesto("");
+    setOcultas([]);
+    setArmando(false);
     setPassword(generarContrasena());
     setVerPassword(false);
     setFoto(null);
@@ -143,6 +157,26 @@ export default function AltaUsuarioPanel() {
   };
 
   const rolElegido = rolFijo?.roleKey || roleKey;
+  const partesDe = (rol: string) => ctx.tipos.find((t) => t.roleKey === rol)?.partes ?? [];
+  /** Lo quitado que el puesto nuevo no trae se olvida. */
+  const soloDe = (rol: string, lista: string[]) => lista.filter((id) => partesDe(rol).includes(id));
+
+  /** Lo que se pidió por voz o texto llena el formulario. Lo ya escrito a mano (nombre, correo, teléfono) no se borra. */
+  const ponerPerfil = (p: PerfilPropuesto) => {
+    if (!p.roleKey) return;
+    setRoleKey(p.roleKey);
+    setPuesto(p.puesto ?? "");
+    setOcultas(soloDe(p.roleKey, p.ocultas));
+    setDepartmentId(p.departmentId != null ? String(p.departmentId) : "");
+    setManagerId(p.managerId != null ? String(p.managerId) : "");
+    if (p.nombre) setNombre(p.nombre);
+    if (p.email) setEmail(p.email);
+    if (p.telefono) setTelefono(p.telefono);
+    // Lo que falta: el cursor queda ahí.
+    if (!(p.nombre || nombre.trim())) campoNombre.current?.focus();
+    else if (!(p.email || email.trim())) campoCorreo.current?.focus();
+  };
+
   const telefonoOk = ctx.telefonoObligatorio ? telefonoValido(telefono) : telefono.trim() === "" || telefonoValido(telefono);
   const valido =
     nombre.trim().length >= 3 &&
@@ -153,7 +187,7 @@ export default function AltaUsuarioPanel() {
 
   const enviar = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!valido || enviando) return;
+    if (!valido || enviando || armando) return;
     setEnviando(true);
     setError(null);
     try {
@@ -166,6 +200,8 @@ export default function AltaUsuarioPanel() {
         departmentId: completo && departmentId ? Number(departmentId) : undefined,
         managerId: completo && managerId ? Number(managerId) : undefined,
         employeeNumber: completo && employeeNumber.trim() ? employeeNumber.trim() : undefined,
+        puesto: completo && puesto.trim() ? puesto.trim() : undefined,
+        ocultas: completo ? soloDe(rolElegido, ocultas) : undefined,
         foto,
       });
       setCreado({ usuario, password, tipo: ctx.tipos.find((t) => t.roleKey === rolElegido)?.etiqueta ?? rolElegido });
@@ -188,6 +224,8 @@ export default function AltaUsuarioPanel() {
     }
   };
 
+  const ocultasCambiaron =
+    editando != null && [...ocultasEquipo].sort().join() !== [...(editando.ocultas ?? [])].sort().join();
   const nombreEquipoOk = nombreEquipo.trim().length >= 3;
   const telefonoEquipoOk = telefonoEquipo.trim() === "" || telefonoValido(telefonoEquipo);
 
@@ -204,6 +242,7 @@ export default function AltaUsuarioPanel() {
         departmentId: completo && departmentIdEquipo ? Number(departmentIdEquipo) : undefined,
         managerId: completo && managerIdEquipo ? Number(managerIdEquipo) : undefined,
         employeeNumber: completo && employeeNumberEquipo.trim() ? employeeNumberEquipo.trim() : undefined,
+        ocultas: completo && ocultasCambiaron ? ocultasEquipo : undefined,
       });
       setEditando(null);
       setFotoEquipo(null);
@@ -274,6 +313,7 @@ export default function AltaUsuarioPanel() {
                 setDepartmentIdEquipo(p.departmentId != null ? String(p.departmentId) : "");
                 setManagerIdEquipo(p.managerId != null ? String(p.managerId) : "");
                 setEmployeeNumberEquipo(p.employeeNumber ?? "");
+                setOcultasEquipo(p.ocultas ?? []);
                 setErrorEquipo(null);
               }}
             >
@@ -442,6 +482,24 @@ export default function AltaUsuarioPanel() {
           </div>
         ) : (
           <form onSubmit={enviar} style={{ display: "grid", gap: 12 }}>
+            {completo && ctx.partes.length > 0 ? (
+              <PerfilConIA
+                token={token}
+                actual={
+                  rolElegido
+                    ? {
+                        roleKey: rolElegido,
+                        puesto: puesto.trim(),
+                        departmentId: departmentId ? Number(departmentId) : null,
+                        managerId: managerId ? Number(managerId) : null,
+                        ocultas: soloDe(rolElegido, ocultas),
+                      }
+                    : null
+                }
+                onPerfil={ponerPerfil}
+                onOcupado={setArmando}
+              />
+            ) : null}
             <FotoPerfilCampo
               previewUrl={preview}
               onChange={(file, url) => {
@@ -451,11 +509,11 @@ export default function AltaUsuarioPanel() {
             />
             <label style={campo}>
               Nombre completo
-              <input style={entrada} value={nombre} onChange={(e) => setNombre(e.target.value)} autoComplete="off" required />
+              <input ref={campoNombre} style={entrada} value={nombre} onChange={(e) => setNombre(e.target.value)} autoComplete="off" required />
             </label>
             <label style={campo}>
               Correo
-              <input style={entrada} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" required />
+              <input ref={campoCorreo} style={entrada} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" required />
             </label>
             <label style={campo}>
               Teléfono
@@ -475,7 +533,15 @@ export default function AltaUsuarioPanel() {
             ) : (
               <label style={campo}>
                 Tipo de usuario
-                <select style={entrada} value={roleKey} onChange={(e) => setRoleKey(e.target.value)} required>
+                <select
+                  style={entrada}
+                  value={roleKey}
+                  onChange={(e) => {
+                    setRoleKey(e.target.value);
+                    setOcultas(soloDe(e.target.value, ocultas));
+                  }}
+                  required
+                >
                   <option value="" disabled>
                     Elige el tipo…
                   </option>
@@ -489,6 +555,18 @@ export default function AltaUsuarioPanel() {
             )}
             {completo ? (
               <>
+                <label style={campo}>
+                  Puesto
+                  <input
+                    style={entrada}
+                    value={puesto}
+                    maxLength={120}
+                    placeholder="Opcional: cómo se le dice, por ejemplo «Arquitecto»"
+                    onChange={(e) => setPuesto(e.target.value)}
+                    autoComplete="off"
+                  />
+                </label>
+                <QueVe partes={ctx.partes} delRol={partesDe(rolElegido)} ocultas={ocultas} onCambio={setOcultas} />
                 <label style={campo}>
                   Departamento
                   <select style={entrada} value={departmentId} onChange={(e) => setDepartmentId(e.target.value)}>
@@ -544,7 +622,7 @@ export default function AltaUsuarioPanel() {
               <Button type="button" variant="ghost" onClick={() => setAbierto(false)}>
                 Cancelar
               </Button>
-              <Button type="submit" variant="primary" loading={enviando} disabled={!valido || enviando}>
+              <Button type="submit" variant="primary" loading={enviando} disabled={!valido || enviando || armando}>
                 Crear usuario
               </Button>
             </div>
@@ -573,7 +651,14 @@ export default function AltaUsuarioPanel() {
             <>
               <label style={campo}>
                 Tipo de usuario
-                <select style={entrada} value={roleKeyEquipo} onChange={(e) => setRoleKeyEquipo(e.target.value)}>
+                <select
+                  style={entrada}
+                  value={roleKeyEquipo}
+                  onChange={(e) => {
+                    setRoleKeyEquipo(e.target.value);
+                    setOcultasEquipo(soloDe(e.target.value, ocultasEquipo));
+                  }}
+                >
                   <option value="">Sin cambio</option>
                   {ctx.tipos.map((t) => (
                     <option key={t.roleKey} value={t.roleKey}>
@@ -582,6 +667,7 @@ export default function AltaUsuarioPanel() {
                   ))}
                 </select>
               </label>
+              <QueVe partes={ctx.partes} delRol={partesDe(roleKeyEquipo)} ocultas={ocultasEquipo} onCambio={setOcultasEquipo} />
               <label style={campo}>
                 Departamento
                 <select style={entrada} value={departmentIdEquipo} onChange={(e) => setDepartmentIdEquipo(e.target.value)}>

@@ -50,6 +50,8 @@ const ETIQUETA_TIPO: Partial<Record<RoleKey, string>> = {
   [ROLES.ING_SOPORTE]: 'Soporte',
   [ROLES.ENC_SOPORTE]: 'Encargado de soporte',
   [ROLES.ING_CAMPO]: 'Instalador',
+  // Quien da de alta dice «arquitecto»; el organigrama dice «Encargado de Obra».
+  [ROLES.ARQUITECTO]: 'Arquitecto (encargado de obra)',
 };
 
 export type ActorAlta = {

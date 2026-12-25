@@ -18,7 +18,7 @@ describe('AiController: «Asignar con IA» para el equipo o solo para uno mismo'
       interpretar: jest.fn().mockResolvedValue({ propuestas: [] }),
     };
     const sinUso = {} as never;
-    const controller = new AiController(sinUso, asistente as never, sinUso, sinUso, sinUso, sinUso, sinUso, sinUso);
+    const controller = new AiController(sinUso, asistente as never, sinUso, sinUso, sinUso, sinUso, sinUso, sinUso, sinUso);
     return { controller, asistente };
   }
 

@@ -225,6 +225,7 @@ export class UsersController {
         departamentos: [],
         jefes: [],
         equipo: [],
+        partes: [],
       };
     }
     return this.delegation.contexto(user, companyId);
@@ -274,6 +275,7 @@ export class UsersController {
         departmentId: body.departmentId,
         managerId: body.managerId,
         employeeNumber: body.employeeNumber,
+        ocultas: body.ocultas,
       },
       companyId,
     );
@@ -287,6 +289,7 @@ export class UsersController {
       departmentId: resultado.departmentId,
       managerId: resultado.managerId,
       employeeNumber: resultado.employeeNumber,
+      ocultas: resultado.ocultas,
     };
   }
 

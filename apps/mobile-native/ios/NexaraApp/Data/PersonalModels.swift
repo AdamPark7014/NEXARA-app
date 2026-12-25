@@ -6,6 +6,39 @@ import Foundation
 struct TipoPersona: Decodable, Equatable {
     var roleKey: String
     var etiqueta: String
+    /// Lo que ese puesto trae y se le puede quitar a una persona (solo en el formulario completo).
+    var partes: [String]?
+}
+
+/// Una parte del menú que se le puede quitar a una persona sin cambiarle el puesto.
+struct ParteDelPerfil: Decodable, Equatable, Identifiable {
+    var id: String
+    var etiqueta: String
+    var ayuda: String?
+}
+
+/// El formulario como está, para corregirlo con otra frase.
+struct PerfilActual: Encodable, Equatable {
+    var roleKey: String
+    var puesto: String
+    var departmentId: Int?
+    var managerId: Int?
+    var ocultas: [String]
+}
+
+/// El formulario de alta que salió de una frase. `roleKey` nulo: no se entendió qué perfil se necesita.
+struct PerfilPropuesto: Decodable, Equatable {
+    var origen: String?
+    var roleKey: String?
+    var puesto: String?
+    var departmentId: Int?
+    var managerId: Int?
+    var nombre: String?
+    var email: String?
+    var telefono: String?
+    var ocultas: [String]?
+    var resumen: String?
+    var avisos: [String]?
 }
 
 struct EmpleadoRef: Decodable, Equatable, Identifiable {
@@ -38,6 +71,8 @@ struct PersonaDeEquipo: Decodable, Equatable, Identifiable {
     var managerId: Int?
     var employeeNumber: String?
     var activo: Bool?
+    /// Partes de su perfil que no ve.
+    var ocultas: [String]?
 }
 
 /// `formulario` completo = dirección y RH; básico = quien solo da de alta a su gente.
@@ -49,6 +84,8 @@ struct ContextoPersonal: Decodable, Equatable {
     var departamentos: [EmpleadoRef]?
     var jefes: [EmpleadoRef]?
     var equipo: [PersonaDeEquipo]?
+    /// Nombre de cada parte. Una API vieja no las manda: la sección no aparece.
+    var partes: [ParteDelPerfil]?
 
     var completo: Bool { formulario == "completo" }
 }

@@ -1,0 +1,144 @@
+/* Pedir un perfil por voz o texto, y «Qué puede ver». Solo tokens --ui-*. */
+.caja {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: 16px;
+  background: var(--ui-surface-2);
+}
+
+.cabeza {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.titulo {
+  margin: 0;
+  color: var(--ui-fg);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.pista {
+  margin: 0;
+  color: var(--ui-fg-2);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.ejemplos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ejemplo {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  background: var(--ui-surface);
+  color: var(--ui-fg-2);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ejemplo:hover {
+  border-color: var(--ui-border-strong);
+  color: var(--ui-fg);
+}
+
+.ejemplo:focus-visible,
+.queVe summary:focus-visible {
+  outline: none;
+  box-shadow: var(--ui-ring);
+}
+
+.fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.empuja {
+  margin-left: auto;
+}
+
+.respuesta {
+  display: grid;
+  gap: 8px;
+}
+
+.respuesta:empty {
+  display: none;
+}
+
+.queVe {
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+}
+
+.queVe summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-height: 28px;
+  border-radius: 8px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.queVe summary::-webkit-details-marker {
+  display: none;
+}
+
+.queVe summary > .pista {
+  margin-left: auto;
+}
+
+.queVe summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  margin: 0 4px 4px 0;
+  border-right: 1.6px solid var(--ui-fg-3);
+  border-bottom: 1.6px solid var(--ui-fg-3);
+  transform: rotate(45deg);
+}
+
+.queVe[open] summary::after {
+  margin: 4px 4px 0 0;
+  transform: rotate(-135deg);
+}
+
+.queVeTitulo {
+  color: var(--ui-fg);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.quitadas {
+  order: 1;
+  flex: 1 0 100%;
+  color: var(--ui-warning-text);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.partes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 4px 16px;
+  margin: 10px 0;
+}

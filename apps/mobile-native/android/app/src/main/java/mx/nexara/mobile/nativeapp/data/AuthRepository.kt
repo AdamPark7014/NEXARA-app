@@ -255,6 +255,7 @@ class AuthRepository(
             navModuleKeys = nav.moduleKeys?.takeIf { it.isNotEmpty() },
             navPanels = nav.panels?.takeIf { it.isNotEmpty() },
             navPaths = nav.paths?.takeIf { it.isNotEmpty() },
+            navQuitados = nav.modulosQuitados?.takeIf { it.isNotEmpty() },
         )
     }
 

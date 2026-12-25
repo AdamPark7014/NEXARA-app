@@ -34,6 +34,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mx.nexara.mobile.nativeapp.data.api.ContextoPersonalDto
 import mx.nexara.mobile.nativeapp.data.api.EmpleadoRefDto
+import mx.nexara.mobile.nativeapp.data.api.PerfilActualBody
 import mx.nexara.mobile.nativeapp.data.api.PersonaCreadaDto
 import mx.nexara.mobile.nativeapp.data.api.PersonaDeEquipoDto
 import mx.nexara.mobile.nativeapp.data.api.SolicitarBajaBody
@@ -110,6 +111,8 @@ internal fun HojaPersona(
     var rol by rememberSaveable(clave) { mutableStateOf(persona?.roleKey ?: tipos.singleOrNull()?.roleKey) }
     var area by rememberSaveable(clave) { mutableStateOf(persona?.departmentId) }
     var jefe by rememberSaveable(clave) { mutableStateOf(persona?.managerId) }
+    var puesto by rememberSaveable(clave) { mutableStateOf("") }
+    var ocultas by rememberSaveable(clave) { mutableStateOf(persona?.ocultas.orEmpty()) }
     var numero by rememberSaveable(clave) { mutableStateOf(persona?.employeeNumber.orEmpty()) }
     // La contraseña no se guarda con el estado de la pantalla: si Android la recrea, se propone otra.
     var contrasena by remember(clave) { mutableStateOf(PersonalRules.generarContrasena()) }
@@ -127,6 +130,9 @@ internal fun HojaPersona(
         },
         onDenegado = { envio.error = "Sin permiso de cámara. Actívalo en Ajustes o elige una foto." },
     )
+
+    val partes = contexto.partes.orEmpty()
+    val ia = if (alta && completo && partes.isNotEmpty()) recordarPerfilConIa() else null
 
     creada?.let { lista ->
         val cerrar = { creada = null; onGuardada() }
@@ -172,9 +178,9 @@ internal fun HojaPersona(
         titulo = if (alta) "Dar de alta" else "Editar a ${persona?.nombre.orEmpty()}",
         fraccionDeAlto = 0.92f,
         etiquetaAccion = if (alta) "Crear cuenta" else "Guardar",
-        accionHabilitada = falta == null,
+        accionHabilitada = falta == null && ia?.ocupada != true,
         accionCargando = envio.ocupado,
-        motivoDeshabilitada = falta,
+        motivoDeshabilitada = if (ia?.ocupada == true) "Espera a que se llene el formulario" else falta,
         onAccion = {
             envio.enviar(if (alta) "No se pudo dar de alta" else "No se pudo guardar") {
                 val datos = mapOf(
@@ -185,6 +191,9 @@ internal fun HojaPersona(
                     "departmentId" to area?.toString().takeIf { completo },
                     "managerId" to jefe?.toString().takeIf { completo },
                     "employeeNumber" to numero.takeIf { completo },
+                    "puesto" to puesto.takeIf { alta && completo },
+                    "ocultas" to PersonalRules.ocultasParaApi(PersonalRules.soloDelTipo(tipos, rol, ocultas))
+                        .takeIf { completo && partes.isNotEmpty() && (alta || ocultas.toSet() != persona?.ocultas.orEmpty().toSet()) },
                 )
                 if (persona == null) {
                     creada = repo.alta(datos, contrasena, foto)
@@ -197,6 +206,23 @@ internal fun HojaPersona(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             envio.error?.let { NxErrorBlock(it) }
+            if (ia != null) {
+                PerfilConIa(
+                    ia = ia,
+                    actual = rol?.let { PerfilActualBody(it, puesto.trim(), area, jefe, PersonalRules.soloDelTipo(tipos, it, ocultas)) },
+                    onPerfil = { p ->
+                        // Lo ya escrito a mano (nombre, correo, teléfono) solo cambia si la frase lo dice.
+                        rol = p.roleKey
+                        puesto = p.puesto.orEmpty()
+                        ocultas = PersonalRules.soloDelTipo(tipos, p.roleKey, p.ocultas.orEmpty())
+                        area = p.departmentId
+                        jefe = p.managerId
+                        p.nombre?.let { nombre = it }
+                        p.email?.let { correo = it }
+                        p.telefono?.let { telefono = it }
+                    },
+                )
+            }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 val elegida = remember(foto) { foto?.let { runCatching { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) }.getOrNull() } }
                 if (elegida != null) {
@@ -224,11 +250,18 @@ internal fun HojaPersona(
                     placeholder = if (alta) "Elige el tipo" else "Sin cambio",
                     options = tipos,
                     optionText = { it.etiqueta },
-                    onPick = { it?.let { t -> rol = t.roleKey } },
+                    onPick = {
+                        it?.let { t ->
+                            rol = t.roleKey
+                            ocultas = PersonalRules.soloDelTipo(tipos, t.roleKey, ocultas)
+                        }
+                    },
                     allowClear = false,
                 )
             }
             if (completo) {
+                if (alta) NxFormTextField(value = puesto, onValueChange = { puesto = it.take(120) }, label = "Puesto (opcional)")
+                QueVe(partes, PersonalRules.partesDe(tipos, rol), ocultas) { ocultas = it }
                 ElegirRef("Área", contexto.departamentos.orEmpty(), area, if (alta) "La del tipo de usuario" else "Sin cambio") { area = it }
                 ElegirRef("Jefe directo", contexto.jefes.orEmpty().filter { it.id != persona?.id }, jefe, if (alta) "Tú" else "Sin cambio") { jefe = it }
                 NxFormTextField(value = numero, onValueChange = { numero = it }, label = "Número de empleado (opcional)")

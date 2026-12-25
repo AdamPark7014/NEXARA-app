@@ -15,6 +15,7 @@ import { ROLES } from '../common/rbac/roles.v2';
 import { checkUrlAccess } from '../common/rbac/url-matrix';
 import { AiController } from './ai.controller';
 import { SaludIaService } from './salud/salud-ia.service';
+import { PerfilPropuestoService } from './perfil/perfil-propuesto.service.js';
 import { EvidenciaSugeridaService } from './evidencia/evidencia-sugerida.service';
 
 /**
@@ -30,7 +31,7 @@ describe('AiController: GET /ai/salud', () => {
   beforeEach(() => {
     estado = jest.fn().mockResolvedValue(RESPUESTA);
     const sinUso = {} as never;
-    controller = new AiController(sinUso, sinUso, sinUso, sinUso, sinUso, sinUso, { estado } as unknown as SaludIaService, sinUso);
+    controller = new AiController(sinUso, sinUso, sinUso, sinUso, sinUso, sinUso, { estado } as unknown as SaludIaService, sinUso, sinUso);
   });
 
   const conConsoleAdmin = (email: string | null, extra: Record<string, unknown> = {}) => ({
@@ -104,6 +105,7 @@ describe('AiController: GET /ai/salud', () => {
         { provide: EstandarService, ...sinUso },
         { provide: RevisionActividadService, ...sinUso },
         { provide: EvidenciaSugeridaService, ...sinUso },
+        { provide: PerfilPropuestoService, ...sinUso },
       ],
     })
       .overrideGuard(RbacGuard)

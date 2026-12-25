@@ -70,3 +70,36 @@ final class TereMenuYNominaTests: XCTestCase {
         XCTAssertTrue(NominaRules.vePagos(permisos: [], isSuperAdmin: true, demo: false))
     }
 }
+
+/// Lo que dirección o RH le quitó a una persona de su perfil (25-12-2026): sale del menú aunque su puesto lo enseñe.
+final class PartesQuitadasMenuTests: XCTestCase {
+    private func persona(claves: [String]?, quitados: [String]?) -> SessionUser {
+        var u = SessionUser(
+            id: "31", nombre: "Arquitecto", email: "obra@nexara.com.mx", role: nil, department: nil, token: "t", permissions: [],
+            isSuperAdmin: false, isClient: false, isBranchUser: false, clientId: nil, branchId: nil, roleKey: "arquitecto"
+        )
+        u.navModules = claves
+        u.navQuitados = quitados
+        return u
+    }
+
+    func testLoQuitadoSaleDelMenu() {
+        let eraDemo = DemoMode.isActive
+        DemoMode.isActive = false
+        defer { DemoMode.isActive = eraDemo }
+        let claves = ["activities", "erp-proyectos", "erp-vehiculos", "viatics"]
+        XCTAssertTrue(CoreNavigation.extraModules(for: persona(claves: claves, quitados: nil)).contains(.viaticos))
+        let recortado = CoreNavigation.extraModules(for: persona(claves: claves, quitados: ["viatics", "my-viatics"]))
+        XCTAssertFalse(recortado.contains(.viaticos))
+        XCTAssertTrue(recortado.contains(.vehiculos))
+    }
+
+    func testSinRedTampocoReapareceLoQuitado() {
+        let eraDemo = DemoMode.isActive
+        DemoMode.isActive = false
+        defer { DemoMode.isActive = eraDemo }
+        let modulos = CoreNavigation.extraModules(for: persona(claves: nil, quitados: ["erp-vehiculos"]))
+        XCTAssertFalse(modulos.contains(.vehiculos))
+        XCTAssertTrue(modulos.contains(.herramientas))
+    }
+}

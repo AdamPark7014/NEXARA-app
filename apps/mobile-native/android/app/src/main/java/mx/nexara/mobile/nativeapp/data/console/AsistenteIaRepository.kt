@@ -11,7 +11,10 @@ import mx.nexara.mobile.nativeapp.data.api.AsistenteIaApi
 import mx.nexara.mobile.nativeapp.data.api.EstadoAsistenteDto
 import mx.nexara.mobile.nativeapp.data.api.InterpretarRequest
 import mx.nexara.mobile.nativeapp.data.api.MensajeChatIaDto
+import mx.nexara.mobile.nativeapp.data.api.PerfilActualBody
+import mx.nexara.mobile.nativeapp.data.api.PerfilPropuestoDto
 import mx.nexara.mobile.nativeapp.data.api.PersonaAsignableDto
+import mx.nexara.mobile.nativeapp.data.api.ProponerPerfilBody
 import mx.nexara.mobile.nativeapp.data.api.RespuestaAsistenteIaDto
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
@@ -77,6 +80,10 @@ class AsistenteIaRepository(context: Context) {
         } finally {
             runCatching { audio.delete() }
         }
+    }
+
+    suspend fun proponerPerfil(texto: String, actual: PerfilActualBody?): PerfilPropuestoDto = withContext(Dispatchers.IO) {
+        apiIa.proponerPerfil(ProponerPerfilBody(texto, actual))
     }
 
     suspend fun personas(): List<PersonaAsignableDto> = withContext(Dispatchers.IO) { apiIa.personas() }

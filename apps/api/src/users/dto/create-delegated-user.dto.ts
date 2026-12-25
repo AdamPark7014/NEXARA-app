@@ -1,10 +1,17 @@
-import { IsEmail, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsArray, IsEmail, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 import { ALL_ROLES } from '../../common/rbac/roles.v2.js';
 
 const textoOpcional = ({ value }: { value: unknown }) => {
   const s = String(value ?? '').trim();
   return s ? s : undefined;
+};
+
+/** Va en `multipart`: «erp-proyectos,erp-costos». Las apps no mandan campos vacíos, por eso «ninguna» es la lista vacía. */
+const listaDePartes = ({ value }: { value: unknown }) => {
+  if (value === undefined || value === null) return undefined;
+  const partes = (Array.isArray(value) ? value : String(value).split(',')).map((v) => String(v).trim()).filter(Boolean);
+  return partes.filter((v) => v !== 'ninguna');
 };
 
 /** Alta de un usuario por quien tiene el permiso delegado (o por dirección). */
@@ -58,6 +65,20 @@ export class CreateDelegatedUserDto {
   @Type(() => Number)
   @IsInt()
   managerId?: number;
+
+  /** Cómo se le dice a su puesto («Arquitecto»). Solo lo respeta dirección. */
+  @IsOptional()
+  @Transform(textoOpcional)
+  @IsString()
+  @MaxLength(120)
+  puesto?: string;
+
+  /** Partes del perfil que no verá, separadas por comas. Solo las respeta dirección. */
+  @IsOptional()
+  @Transform(listaDePartes)
+  @IsArray()
+  @IsString({ each: true })
+  ocultas?: string[];
 }
 
 /**
@@ -98,4 +119,11 @@ export class UpdateDelegatedUserDto {
   @IsString()
   @MaxLength(40)
   employeeNumber?: string;
+
+  /** Partes del perfil que no verá, separadas por comas; «ninguna» se las regresa todas. */
+  @IsOptional()
+  @Transform(listaDePartes)
+  @IsArray()
+  @IsString({ each: true })
+  ocultas?: string[];
 }

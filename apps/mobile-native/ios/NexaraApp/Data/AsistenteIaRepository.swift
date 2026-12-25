@@ -376,6 +376,16 @@ final class AsistenteIaRepository {
         return try AsistenteIaRules.decodificarRespuesta(data)
     }
 
+    /// «Un arquitecto, pero sin diseño de cámaras» → el formulario de alta lleno. No crea nada.
+    func proponerPerfil(_ texto: String, actual: PerfilActual?) async throws -> PerfilPropuesto {
+        struct Cuerpo: Encodable {
+            let texto: String
+            let actual: PerfilActual?
+        }
+        try await exigirConexion()
+        return try ApiClient.decodeOne(try await api.postJSON("ai/perfil/proponer", body: Cuerpo(texto: texto, actual: actual), soloEnLinea: true))
+    }
+
     /// Sube el audio grabado (multipart `audio`) y devuelve el texto. El archivo temporal se borra siempre:
     /// el audio no se guarda en el servidor ni en el teléfono.
     func transcribir(archivo: URL) async throws -> String {

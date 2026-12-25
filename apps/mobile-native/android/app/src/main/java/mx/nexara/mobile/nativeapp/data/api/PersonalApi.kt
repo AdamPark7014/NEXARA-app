@@ -151,7 +151,37 @@ interface PersonalApi {
     suspend fun quitarDocumento(@Path("id") id: Long): ResponseBody
 }
 
-data class TipoPersonaDto(val roleKey: String = "", val etiqueta: String = "")
+/** [partes]: lo que ese puesto trae y se le puede quitar a una persona (solo en el formulario completo). */
+data class TipoPersonaDto(val roleKey: String = "", val etiqueta: String = "", val partes: List<String>? = null)
+
+/** Una parte del menú que se le puede quitar a una persona sin cambiarle el puesto. */
+data class ParteDelPerfilDto(val id: String = "", val etiqueta: String = "", val ayuda: String? = null)
+
+/** El formulario como está, para corregirlo con otra frase. */
+data class PerfilActualBody(
+    val roleKey: String,
+    val puesto: String?,
+    val departmentId: Long?,
+    val managerId: Long?,
+    val ocultas: List<String>,
+)
+
+data class ProponerPerfilBody(val texto: String, val actual: PerfilActualBody?)
+
+/** El formulario de alta que salió de una frase. `roleKey` nulo: no se entendió qué perfil se necesita. */
+data class PerfilPropuestoDto(
+    val origen: String? = null,
+    val roleKey: String? = null,
+    val puesto: String? = null,
+    val departmentId: Long? = null,
+    val managerId: Long? = null,
+    val nombre: String? = null,
+    val email: String? = null,
+    val telefono: String? = null,
+    val ocultas: List<String>? = null,
+    val resumen: String? = null,
+    val avisos: List<String>? = null,
+)
 
 data class EmpleadoRefDto(val id: Long = 0, val nombre: String? = null, val avatarUrl: String? = null, val isActive: Boolean? = null)
 
@@ -165,6 +195,8 @@ data class PersonaDeEquipoDto(
     val managerId: Long? = null,
     val employeeNumber: String? = null,
     val activo: Boolean? = null,
+    /** Partes de su perfil que no ve. */
+    val ocultas: List<String>? = null,
 )
 
 /** `formulario` completo = dirección y RH; básico = quien solo da de alta a su gente. */
@@ -176,6 +208,8 @@ data class ContextoPersonalDto(
     val departamentos: List<EmpleadoRefDto>? = null,
     val jefes: List<EmpleadoRefDto>? = null,
     val equipo: List<PersonaDeEquipoDto>? = null,
+    /** Nombre de cada parte. Una API vieja no las manda: la sección no aparece. */
+    val partes: List<ParteDelPerfilDto>? = null,
 )
 
 data class PersonaCreadaDto(val id: Long = 0, val nombre: String? = null, val email: String? = null, val roleKey: String? = null)

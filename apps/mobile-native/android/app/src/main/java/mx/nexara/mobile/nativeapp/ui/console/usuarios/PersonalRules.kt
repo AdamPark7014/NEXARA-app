@@ -6,6 +6,7 @@ import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
 import java.util.Random
 import mx.nexara.mobile.nativeapp.data.api.IncidenciaPersonalDto
+import mx.nexara.mobile.nativeapp.data.api.TipoPersonaDto
 
 /**
  * Personal en el teléfono (24-12-2026): altas, bajas, incidencias, medidas y cargos, con los mismos nombres y pasos que
@@ -141,6 +142,27 @@ object PersonalRules {
         contrasena != null && !contrasenaValida(contrasena) -> "La contraseña lleva 8 caracteres, con letras y números"
         else -> null
     }
+
+    // Qué puede ver: lo que trae el puesto, menos lo que se le quita a la persona.
+
+    const val MAX_PEDIDO = 1500
+
+    fun partesDe(tipos: List<TipoPersonaDto>, rol: String?): List<String> = tipos.firstOrNull { it.roleKey == rol }?.partes.orEmpty()
+
+    /** Lo quitado que ese puesto no trae se olvida. */
+    fun soloDelTipo(tipos: List<TipoPersonaDto>, rol: String?, ocultas: List<String>): List<String> =
+        partesDe(tipos, rol).let { suyas -> ocultas.filter { it in suyas } }
+
+    fun conParte(ocultas: List<String>, id: String, ve: Boolean): List<String> = if (ve) ocultas - id else (ocultas - id) + id
+
+    /** «Todo lo de su puesto» · «13 de 14». */
+    fun cuantoVe(suyas: Int, quitadas: Int): String = if (quitadas == 0) "Todo lo de su puesto" else "${suyas - quitadas} de $suyas"
+
+    /** Como viaja al guardar: los campos vacíos no se mandan, por eso «ninguna» regresa todo. */
+    fun ocultasParaApi(ocultas: List<String>): String = ocultas.joinToString(",").ifEmpty { "ninguna" }
+
+    /** El pedido, listo para mandarse; `null` si todavía no dice nada. */
+    fun pedidoDePerfil(texto: String): String? = texto.trim().take(MAX_PEDIDO).takeIf { it.length >= 3 }
 
     // Sin 0/O ni 1/l/I: se lee y se dicta sin confusiones.
     private const val MAYUSCULAS = "ABCDEFGHJKLMNPQRSTUVWXYZ"

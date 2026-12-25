@@ -13,7 +13,19 @@ extension DemoStore {
             if parts.count > 2, parts[2] == "contexto" {
                 return dj([
                     "formulario": "completo", "puede": true, "telefonoObligatorio": false,
-                    "tipos": [dj(["roleKey": "tecnico", "etiqueta": "Técnico"]), dj(["roleKey": "soporte", "etiqueta": "Soporte"])],
+                    "tipos": [
+                        dj(["roleKey": "arquitecto", "etiqueta": "Arquitecto (encargado de obra)",
+                            "partes": ["erp-proyectos", "erp-videovigilancia", "erp-cotizaciones", "erp-vehiculos", "viatics-admin"]]),
+                        dj(["roleKey": "tecnico", "etiqueta": "Técnico", "partes": ["erp-vehiculos", "viatics-admin"]]),
+                        dj(["roleKey": "soporte", "etiqueta": "Soporte", "partes": ["erp-vehiculos", "viatics-admin"]]),
+                    ],
+                    "partes": [
+                        dj(["id": "erp-proyectos", "etiqueta": "Proyectos", "ayuda": "Fechas, cronograma, equipo y documentos de cada proyecto"]),
+                        dj(["id": "erp-videovigilancia", "etiqueta": "Diseños de cámaras", "ayuda": "Cámaras sobre el plano, cobertura y propuesta"]),
+                        dj(["id": "erp-cotizaciones", "etiqueta": "Cotizaciones", "ayuda": "Hacer, enviar y seguir propuestas"]),
+                        dj(["id": "erp-vehiculos", "etiqueta": "Vehículos", "ayuda": "Pedir un vehículo, entregarlo y recibirlo"]),
+                        dj(["id": "viatics-admin", "etiqueta": "Viáticos", "ayuda": "Pedir, repartir y comprobar viáticos"]),
+                    ],
                     "departamentos": [dj(["id": 20, "nombre": "Operaciones"]), dj(["id": 21, "nombre": "Soporte"])],
                     "jefes": DemoData.people.map { fxEmpleado($0) },
                     "equipo": DemoData.people.dropFirst().map { p in

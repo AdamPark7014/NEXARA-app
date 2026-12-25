@@ -318,8 +318,11 @@ enum CoreNavigation {
         }
         if user.isSuperAdmin { return CoreExtraModule.allCases }
         let nav = Set((user.navModules ?? []).map { $0.lowercased() })
-        guard !nav.isEmpty else { return [.herramientas, .vehiculos, .viaticos] }
+        // Lo que se le quitó a la persona gana sobre todo lo que su puesto enseña (Viáticos, Usuarios, Aprobaciones).
+        let quitados = Set((user.navQuitados ?? []).map { $0.lowercased() })
+        guard !nav.isEmpty else { return [.herramientas, .vehiculos, .viaticos].filter { $0.claves.isDisjoint(with: quitados) } }
         return CoreExtraModule.allCases.filter { modulo in
+            if !modulo.claves.isDisjoint(with: quitados) { return false }
             // Usuarios va por rol, como en la web (`ADMIN_PLUS`): el CEO solo trae comodines de panel. El 403 del API manda.
             if modulo == .usuarios { return venUsuarios(user) }
             let concedido = modulo.paraTodoElPersonal || !modulo.claves.isDisjoint(with: nav)

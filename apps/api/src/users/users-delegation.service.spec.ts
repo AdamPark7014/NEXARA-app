@@ -335,13 +335,13 @@ describe('UsersDelegationService.crear', () => {
 
     const christian = await servicio.contexto({ id: 1 }, 7);
     expect(christian.equipo).toEqual([
-      { id: 2, nombre: 'Antonio', avatarUrl: '/uploads/users/a.jpg', telefono: '5511111111', roleKey: 'ing_soporte', departmentId: 20, managerId: 1, employeeNumber: 'NX-2', activo: true },
-      { id: 3, nombre: 'David', avatarUrl: null, telefono: null, roleKey: 'coord_operaciones', departmentId: 30, managerId: 1, employeeNumber: null, activo: true },
+      { id: 2, nombre: 'Antonio', avatarUrl: '/uploads/users/a.jpg', telefono: '5511111111', roleKey: 'ing_soporte', departmentId: 20, managerId: 1, employeeNumber: 'NX-2', activo: true, ocultas: [] },
+      { id: 3, nombre: 'David', avatarUrl: null, telefono: null, roleKey: 'coord_operaciones', departmentId: 30, managerId: 1, employeeNumber: null, activo: true, ocultas: [] },
     ]);
 
     const antonio = await servicio.contexto({ id: 2 }, 7);
     expect(antonio.equipo).toEqual([
-      { id: 60, nombre: 'Reporta a Antonio', avatarUrl: null, telefono: null, roleKey: 'ing_soporte', departmentId: 20, managerId: 2, employeeNumber: null, activo: true },
+      { id: 60, nombre: 'Reporta a Antonio', avatarUrl: null, telefono: null, roleKey: 'ing_soporte', departmentId: 20, managerId: 2, employeeNumber: null, activo: true, ocultas: [] },
     ]);
   });
 });
@@ -443,3 +443,55 @@ async function messageOf(run: Promise<unknown>): Promise<string> {
   }
   throw new Error('debio rechazar');
 }
+
+describe('lo que no verá cada persona (25-12-2026)', () => {
+  const conDestino = (destino: Record<string, unknown>, opts = {}) => {
+    const k = crear(opts);
+    k.prisma.user.findFirst = jest.fn(async () => ({ id: 57, email: 'x@nexara.com.mx', managerId: 2, isActive: true, roleKey: 'ing_soporte', partesOcultas: [], ...destino }));
+    return k;
+  };
+
+  it('dirección y RH ven las partes de cada tipo; quien solo da de alta a su gente, no', async () => {
+    const { servicio } = crear();
+    const c = await servicio.contexto({ id: 8 }, 7);
+    expect(c.partes.map((p) => p.etiqueta)).toContain('Diseños de cámaras');
+    expect(c.tipos.find((t) => t.roleKey === 'ing_campo')?.partes).not.toContain('erp-proyectos');
+    expect((await servicio.contexto({ id: 2 }, 7)).partes).toEqual([]);
+  });
+
+  it('el alta guarda solo lo que ese puesto trae, y el puesto', async () => {
+    const { servicio, create } = crear();
+    const r = await servicio.crear({ id: 1 }, alta('ing_soporte', { puesto: ' Soporte nocturno ', ocultas: ['erp-vehiculos', 'erp-contabilidad', 'x'] }), 7);
+    expect(r.ocultas).toEqual(['erp-vehiculos']);
+    expect((create.mock.calls[0] as unknown[])[2]).toEqual({ puesto: 'Soporte nocturno', partesOcultas: ['erp-vehiculos'] });
+  });
+
+  it('un encargado no quita ni pone partes: se ignora al crear y se niega al editar', async () => {
+    const { servicio, create } = crear();
+    await servicio.crear({ id: 2 }, alta('ing_soporte', { ocultas: ['erp-vehiculos'], puesto: 'Jefe' }), 7);
+    expect((create.mock.calls[0] as unknown[])[2]).toEqual({});
+    await expect(conDestino({}).servicio.actualizarFoto({ id: 2 }, 57, { ocultas: ['erp-vehiculos'] }, 7)).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('editar: pone, regresa todo con la lista vacía y no toca nada si no llega', async () => {
+    const a = conDestino({ partesOcultas: ['erp-vehiculos'] });
+    await expect(a.servicio.actualizarFoto({ id: 1 }, 57, { ocultas: ['erp-herramientas'] }, 7)).resolves.toMatchObject({ ocultas: ['erp-herramientas'] });
+    await expect(a.servicio.actualizarFoto({ id: 1 }, 57, { ocultas: [] }, 7)).resolves.toMatchObject({ ocultas: [] });
+    expect(a.update.mock.calls[1][1]).toMatchObject({ partesOcultas: [] });
+    await expect(a.servicio.actualizarFoto({ id: 1 }, 57, { nombre: 'Otro Nombre' }, 7)).resolves.toMatchObject({ ocultas: ['erp-vehiculos'] });
+    expect(a.update.mock.calls[2][1]).not.toHaveProperty('partesOcultas');
+  });
+
+  it('al cambiar de puesto se olvida lo que el nuevo no trae', async () => {
+    const { servicio } = conDestino({ roleKey: 'dir_admin', partesOcultas: ['users', 'erp-vehiculos'] });
+    await expect(servicio.actualizarFoto({ id: 1 }, 57, { roleKey: 'ing_soporte' }, 7)).resolves.toMatchObject({ ocultas: ['erp-vehiculos'] });
+  });
+
+  it('RH no puede volver directora general a una persona ni cambiarse a sí misma', async () => {
+    const k = conDestino({});
+    await expect(k.servicio.actualizarFoto({ id: 8 }, 57, { roleKey: 'ceo' }, 7)).rejects.toBeInstanceOf(ForbiddenException);
+    expect(k.update).not.toHaveBeenCalled();
+    const propia = conDestino({ id: 8, roleKey: 'rh' });
+    await expect(propia.servicio.actualizarFoto({ id: 8 }, 8, { ocultas: [] }, 7)).rejects.toBeInstanceOf(ForbiddenException);
+  });
+});

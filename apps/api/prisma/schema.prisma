@@ -1009,6 +1009,8 @@ model User {
   /// Accesos por persona (quién ve qué, 20-11-2026): `precios.ver`, `cotizaciones.ver_todas`.
   /// Solo superadmin los cambia desde Usuarios.
   accesos   String[] @default([])
+  /// Partes de su perfil que NO ve aunque su puesto las traiga (`common/rbac/partes-del-perfil.ts`). Solo restan.
+  partesOcultas String[] @default([])
 
   // === Jerarquía (organigrama) ===
   managerId Int?

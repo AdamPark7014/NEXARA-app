@@ -101,4 +101,41 @@ class PersonalRulesTest {
         assertEquals("Algo nuevo", PersonalRules.estado("ALGO_NUEVO"))
         assertEquals("Suspensión", PersonalRules.etiqueta(PersonalRules.MEDIDAS, "SUSPENSION"))
     }
+
+    // ── Qué puede ver (25-12-2026) ────────────────────────────────────────────
+
+    private val tiposConPartes = listOf(
+        mx.nexara.mobile.nativeapp.data.api.TipoPersonaDto("arquitecto", "Arquitecto", listOf("erp-proyectos", "erp-videovigilancia")),
+        mx.nexara.mobile.nativeapp.data.api.TipoPersonaDto("ing_campo", "Instalador", listOf("erp-vehiculos")),
+    )
+
+    @Test
+    fun `al cambiar de tipo se olvida lo que el nuevo no trae`() {
+        val ocultas = listOf("erp-videovigilancia", "erp-vehiculos")
+        assertEquals(listOf("erp-videovigilancia"), PersonalRules.soloDelTipo(tiposConPartes, "arquitecto", ocultas))
+        assertEquals(listOf("erp-vehiculos"), PersonalRules.soloDelTipo(tiposConPartes, "ing_campo", ocultas))
+        assertEquals(emptyList<String>(), PersonalRules.soloDelTipo(tiposConPartes, null, ocultas))
+    }
+
+    @Test
+    fun `cada interruptor quita o regresa una parte, sin repetirla`() {
+        assertEquals(listOf("a", "b"), PersonalRules.conParte(listOf("a"), "b", ve = false))
+        assertEquals(listOf("a", "b"), PersonalRules.conParte(listOf("a", "b"), "b", ve = false))
+        assertEquals(listOf("a"), PersonalRules.conParte(listOf("a", "b"), "b", ve = true))
+        assertEquals("Todo lo de su puesto", PersonalRules.cuantoVe(14, 0))
+        assertEquals("13 de 14", PersonalRules.cuantoVe(14, 1))
+    }
+
+    @Test
+    fun `la lista vacia viaja como ninguna, porque los campos vacios no se mandan`() {
+        assertEquals("ninguna", PersonalRules.ocultasParaApi(emptyList()))
+        assertEquals("a,b", PersonalRules.ocultasParaApi(listOf("a", "b")))
+    }
+
+    @Test
+    fun `un pedido vacio no se manda y uno largo se corta`() {
+        assertEquals(null, PersonalRules.pedidoDePerfil("  a "))
+        assertEquals("un arquitecto", PersonalRules.pedidoDePerfil(" un arquitecto "))
+        assertEquals(PersonalRules.MAX_PEDIDO, PersonalRules.pedidoDePerfil("a".repeat(5_000))?.length)
+    }
 }

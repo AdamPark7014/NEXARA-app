@@ -21,6 +21,7 @@ import { aplicarPoliticaANavegacion } from '../common/tenant/module-policy.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { TeamBoardService } from './team-board.service.js';
 import { puedeDisenarCctvSegunGente } from '../cctv-disenos/acceso-cctv.js';
+import { clavesDePartes } from '../common/rbac/partes-del-perfil.js';
 import { sinLectura } from './lectura-por-modulo.js';
 import { esDeTodaLaEmpresa } from './equipo-alcance.js';
 import { alcanceDeReportes } from '../exports/reportes/alcance.js';
@@ -163,6 +164,17 @@ export class MeService {
         recortada.hiddenModuleIds = [...new Set([...recortada.hiddenModuleIds, ...sin.web, ...sin.secciones])].sort();
       }
     }
+    // Lo que se le quitó a esta persona de su perfil (25-12-2026). Sin atrapar el error: si no se pudo leer, es mejor
+    // que el menú falle a que enseñe algo que dirección o RH le quitó.
+    const fila = await this.prisma.user.findUnique({ where: { id: userId }, select: { partesOcultas: true } });
+    const quitadas = roleKey === 'super_admin' ? { web: [], app: [] } : clavesDePartes(fila?.partesOcultas ?? []);
+    if (quitadas.web.length) {
+      const web = new Set(quitadas.web);
+      const app = new Set(quitadas.app);
+      recortada.webModuleIds = recortada.webModuleIds.filter((m) => !web.has(m));
+      recortada.moduleKeys = recortada.moduleKeys.filter((m) => !app.has(m));
+      recortada.hiddenModuleIds = [...new Set([...recortada.hiddenModuleIds, ...quitadas.web])].sort();
+    }
     const webModuleIds = recortada.webModuleIds;
     const moduleKeys = recortada.moduleKeys;
     const porEstrenar = (await this.modulosPorEstrenar(companyId ?? null)).filter((m) => webModuleIds.includes(m));
@@ -182,6 +194,8 @@ export class MeService {
        * descarta después del filtro por rutas; las apps ya los reciben recortados de `moduleKeys`.
        */
       hiddenModuleIds: recortada.hiddenModuleIds,
+      /** Lo que se le quitó a esta persona, con las claves de las apps: hay módulos que ellas enseñan por puesto. */
+      modulosQuitados: quitadas.app,
       porEstrenar,
       /**
        * Parámetros de la empresa que web y apps usan sin red (radio de la zona, tamaño de foto,

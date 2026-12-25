@@ -14,6 +14,7 @@ import {
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
+import { tieneOculta } from '../common/rbac/partes-del-perfil.js';
 import { Type } from 'class-transformer';
 import {
   IsBoolean,
@@ -172,6 +173,7 @@ export class CostosController {
   @Get('acceso')
   @RBAC({ permissions: [PERMISSIONS.CONSOLE_ACCESS] })
   async acceso(@CurrentUser() user: any) {
+    if (tieneOculta(user, 'erp-costos')) return { veTodo: false, puedeLigar: false };
     const actor = await this.actor(user);
     return { veTodo: veTodoCostos(actor), puedeLigar: puedeLigarHoras(actor) };
   }

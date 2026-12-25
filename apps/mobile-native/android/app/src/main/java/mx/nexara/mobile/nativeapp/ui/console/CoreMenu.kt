@@ -157,8 +157,11 @@ object CoreMenu {
         if (user == null || user.isClient || user.isBranchUser) return emptyList()
         if (user.isSuperAdmin) return CoreExtraModule.entries.toList()
         val keys = user.navModuleKeys?.map { it.trim().lowercase() }?.filter { it.isNotEmpty() }?.toSet()
-        if (keys.isNullOrEmpty()) return EVERYONE_EXTRAS
+        // Lo que se le quitó a la persona gana sobre todo lo que su puesto enseña (Viáticos, Usuarios, Aprobaciones).
+        val quitados = user.navQuitados.orEmpty().map { it.trim().lowercase() }.toSet()
+        if (keys.isNullOrEmpty()) return EVERYONE_EXTRAS.filter { m -> m.claves.none { it in quitados } }
         return CoreExtraModule.entries.filter { modulo ->
+            if (modulo.claves.any { it in quitados }) return@filter false
             // Centro de control: solo la plataforma, aunque la navegación lo nombrara.
             if (modulo == CoreExtraModule.CONTROL) return@filter false
             // Usuarios: los roles de la web (`ADMIN_PLUS` en access-matrix.ts: CEO, dirección administrativa y RH).

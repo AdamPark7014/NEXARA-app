@@ -164,6 +164,35 @@ enum PersonalRules {
         return nil
     }
 
+    // Qué puede ver: lo que trae el puesto, menos lo que se le quita a la persona.
+
+    static let maxPedido = 1500
+
+    static func partesDe(_ tipos: [TipoPersona], _ rol: String?) -> [String] { tipos.first { $0.roleKey == rol }?.partes ?? [] }
+
+    /// Lo quitado que ese puesto no trae se olvida.
+    static func soloDelTipo(_ tipos: [TipoPersona], _ rol: String?, _ ocultas: [String]) -> [String] {
+        let suyas = partesDe(tipos, rol)
+        return ocultas.filter { suyas.contains($0) }
+    }
+
+    static func conParte(_ ocultas: [String], _ id: String, ve: Bool) -> [String] {
+        let sin = ocultas.filter { $0 != id }
+        return ve ? sin : sin + [id]
+    }
+
+    /// «Todo lo de su puesto» · «13 de 14».
+    static func cuantoVe(suyas: Int, quitadas: Int) -> String { quitadas == 0 ? "Todo lo de su puesto" : "\(suyas - quitadas) de \(suyas)" }
+
+    /// Como viaja al guardar: los campos vacíos no se mandan, por eso «ninguna» regresa todo.
+    static func ocultasParaApi(_ ocultas: [String]) -> String { ocultas.isEmpty ? "ninguna" : ocultas.joined(separator: ",") }
+
+    /// El pedido, listo para mandarse; `nil` si todavía no dice nada.
+    static func pedidoDePerfil(_ texto: String) -> String? {
+        let pedido = String(limpio(texto).prefix(maxPedido))
+        return pedido.count >= 3 ? pedido : nil
+    }
+
     // Sin 0/O ni 1/l/I: se lee y se dicta sin confusiones.
     private static let mayusculas = Array("ABCDEFGHJKLMNPQRSTUVWXYZ")
     private static let minusculas = Array("abcdefghijkmnpqrstuvwxyz")

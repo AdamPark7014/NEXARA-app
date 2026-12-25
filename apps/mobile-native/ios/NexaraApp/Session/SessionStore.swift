@@ -29,6 +29,8 @@ struct SessionUser: Codable, Equatable {
     /// `navModules` para las pestañas, como en Android (`CoreMenu.routeAllows`): a dirección le
     /// llegan comodines (`/erp/**`) que no producen las claves `chat` ni `asistencias`.
     var navPaths: [String]? = nil
+    /// Lo que dirección o RH le quitó a esta persona (`modulosQuitados`): gana sobre lo que su puesto enseña.
+    var navQuitados: [String]? = nil
     /// Tenant activo — se manda como `X-Company-Id` (paridad Android).
     var companyId: Int64? = nil
     /// `parametros` de `GET /me/navigation`: los valores de la empresa que la app usa sin red (radio de la zona,

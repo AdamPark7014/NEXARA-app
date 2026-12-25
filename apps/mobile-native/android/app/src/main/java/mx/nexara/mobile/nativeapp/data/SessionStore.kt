@@ -34,6 +34,8 @@ data class SessionUser(
     val navPanels: List<String>? = null,
     /** Paths url-matrix para matching por webPath. */
     val navPaths: List<String>? = null,
+    /** Lo que dirección o RH le quitó a esta persona: gana sobre lo que su puesto enseña. */
+    val navQuitados: List<String>? = null,
 )
 
 data class QuickProfile(
@@ -94,6 +96,10 @@ class SessionStore(context: Context) {
             ?.split("\n")
             ?.map { it.trim() }
             ?.filter { it.isNotBlank() }
+        val navQuitados = prefs.getString("nav_quitados_csv", null)
+            ?.split(",")
+            ?.map { it.trim() }
+            ?.filter { it.isNotBlank() }
         return SessionUser(
             id = id,
             nombre = nombre,
@@ -115,6 +121,7 @@ class SessionStore(context: Context) {
             navModuleKeys = navKeys,
             navPanels = navPanels,
             navPaths = navPaths,
+            navQuitados = navQuitados,
         )
     }
 
@@ -140,6 +147,7 @@ class SessionStore(context: Context) {
             .putString("nav_module_keys_csv", user.navModuleKeys?.joinToString(","))
             .putString("nav_panels_csv", user.navPanels?.joinToString(","))
             .putString("nav_paths_csv", user.navPaths?.joinToString("\n"))
+            .putString("nav_quitados_csv", user.navQuitados?.joinToString(","))
             .apply()
 
         SessionRevision.subir()
@@ -212,6 +220,7 @@ class SessionStore(context: Context) {
             .remove("nav_module_keys_csv")
             .remove("nav_panels_csv")
             .remove("nav_paths_csv")
+            .remove("nav_quitados_csv")
             .apply()
 
         SessionRevision.subir()

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ParametrosModule } from './parametros/parametros.module.js';
 import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
+import { PartesOcultasInterceptor } from './common/rbac/partes-ocultas.interceptor.js';
 import { AllExceptionsFilter } from './common/errors/all-exception.filter';
 import { CajaNegraModule } from './common/caja-negra/caja-negra.module';
 import { CajaNegraService } from './common/caja-negra/caja-negra.service';
@@ -257,6 +258,11 @@ import { DocumentosModule } from './documentos/documentos.module.js';
     {
       provide: APP_INTERCEPTOR,
       useClass: JornadaAbiertaInterceptor,
+    },
+    // Lo que se le quitó a una persona de su perfil tampoco le contesta por la API (Adam, 25-12-2026).
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: PartesOcultasInterceptor,
     },
   ],
 })

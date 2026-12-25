@@ -91,4 +91,37 @@ final class PersonalRulesTests: XCTestCase {
             XCTAssertTrue(ApiClient.isNeverQueued(path: ruta), ruta)
         }
     }
+
+    // MARK: Qué puede ver (25-12-2026)
+
+    private let tiposConPartes = [
+        TipoPersona(roleKey: "arquitecto", etiqueta: "Arquitecto", partes: ["erp-proyectos", "erp-videovigilancia"]),
+        TipoPersona(roleKey: "ing_campo", etiqueta: "Instalador", partes: ["erp-vehiculos"]),
+    ]
+
+    func testAlCambiarDeTipoSeOlvidaLoQueElNuevoNoTrae() {
+        let ocultas = ["erp-videovigilancia", "erp-vehiculos"]
+        XCTAssertEqual(PersonalRules.soloDelTipo(tiposConPartes, "arquitecto", ocultas), ["erp-videovigilancia"])
+        XCTAssertEqual(PersonalRules.soloDelTipo(tiposConPartes, "ing_campo", ocultas), ["erp-vehiculos"])
+        XCTAssertEqual(PersonalRules.soloDelTipo(tiposConPartes, nil, ocultas), [])
+    }
+
+    func testCadaInterruptorQuitaORegresaUnaParte() {
+        XCTAssertEqual(PersonalRules.conParte(["a"], "b", ve: false), ["a", "b"])
+        XCTAssertEqual(PersonalRules.conParte(["a", "b"], "b", ve: false), ["a", "b"])
+        XCTAssertEqual(PersonalRules.conParte(["a", "b"], "b", ve: true), ["a"])
+        XCTAssertEqual(PersonalRules.cuantoVe(suyas: 14, quitadas: 0), "Todo lo de su puesto")
+        XCTAssertEqual(PersonalRules.cuantoVe(suyas: 14, quitadas: 1), "13 de 14")
+    }
+
+    func testLaListaVaciaViajaComoNinguna() {
+        XCTAssertEqual(PersonalRules.ocultasParaApi([]), "ninguna")
+        XCTAssertEqual(PersonalRules.ocultasParaApi(["a", "b"]), "a,b")
+    }
+
+    func testUnPedidoVacioNoSeMandaYUnoLargoSeCorta() {
+        XCTAssertNil(PersonalRules.pedidoDePerfil("  a "))
+        XCTAssertEqual(PersonalRules.pedidoDePerfil(" un arquitecto "), "un arquitecto")
+        XCTAssertEqual(PersonalRules.pedidoDePerfil(String(repeating: "a", count: 5_000))?.count, PersonalRules.maxPedido)
+    }
 }

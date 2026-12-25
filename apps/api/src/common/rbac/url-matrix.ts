@@ -689,6 +689,8 @@ export const SHARED_SESSION_URL_RULES: UrlRule[] = [
   { path: '/api/users/delegated/roles', methods: ['GET'], scope: 'read' },
   { path: '/api/users/delegated/contexto', methods: ['GET'], scope: 'read' },
   { path: '/api/users/delegated/*', methods: ['PATCH'], scope: 'write' },
+  // El formulario de alta lleno a partir de una frase: `PerfilPropuestoService` lo deja a dirección y Recursos Humanos.
+  { path: '/api/ai/perfil/proponer', methods: ['POST'], scope: 'read' },
   // Activar o desactivar un perfil: el servicio deja solo a dirección y a RH (Tere, 17-12-2026), nunca sobre
   // las cuentas de dirección ni de la plataforma.
   { path: '/api/users/delegated/*/activo', methods: ['PATCH'], scope: 'write' },

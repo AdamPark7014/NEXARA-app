@@ -7,7 +7,11 @@
  */
 import { buildApiUrl } from "@/lib/api-base";
 
-export type TipoUsuario = { roleKey: string; etiqueta: string };
+/** `partes`: lo que ese puesto trae y se le puede quitar a una persona. Solo llega en el formulario completo. */
+export type TipoUsuario = { roleKey: string; etiqueta: string; partes?: string[] };
+
+/** Una parte del menú que se le puede quitar a una persona sin cambiarle el puesto. */
+export type ParteDelPerfil = { id: string; etiqueta: string; ayuda: string };
 
 export type OpcionAlta = { id: number; nombre: string };
 
@@ -22,6 +26,8 @@ export type PersonaEquipo = {
   employeeNumber: string | null;
   /** Dirección ve también a quien está desactivado. Sin el dato (API vieja) cuenta como activo. */
   activo?: boolean;
+  /** Partes de su perfil que no ve. */
+  ocultas?: string[];
 };
 
 export type ContextoAlta = {
@@ -34,6 +40,8 @@ export type ContextoAlta = {
   departamentos: OpcionAlta[];
   jefes: OpcionAlta[];
   equipo: PersonaEquipo[];
+  /** Nombre de cada parte. Vacío con una API que todavía no las manda: la sección no aparece. */
+  partes: ParteDelPerfil[];
 };
 
 export type UsuarioCreado = {
@@ -57,6 +65,8 @@ export type AltaUsuario = {
   departmentId?: number;
   managerId?: number;
   employeeNumber?: string;
+  puesto?: string;
+  ocultas?: string[];
   foto?: File | null;
 };
 
@@ -70,6 +80,7 @@ const CONTEXTO_VACIO: ContextoAlta = {
   departamentos: [],
   jefes: [],
   equipo: [],
+  partes: [],
 };
 
 function esTipo(t: unknown): t is TipoUsuario {
@@ -118,6 +129,9 @@ export function interpretarContexto(data: unknown): ContextoAlta {
             Boolean(p) && typeof (p as PersonaEquipo).id === "number" && typeof (p as PersonaEquipo).nombre === "string",
         )
       : [],
+    partes: Array.isArray(d.partes)
+      ? d.partes.filter((p): p is ParteDelPerfil => Boolean(p) && typeof p.id === "string" && typeof p.etiqueta === "string")
+      : [],
   };
 }
 
@@ -157,6 +171,8 @@ export async function crearUsuarioDelegado(token: string, alta: AltaUsuario): Pr
   if (alta.departmentId) cuerpo.append("departmentId", String(alta.departmentId));
   if (alta.managerId) cuerpo.append("managerId", String(alta.managerId));
   if (alta.employeeNumber) cuerpo.append("employeeNumber", alta.employeeNumber);
+  if (alta.puesto) cuerpo.append("puesto", alta.puesto);
+  if (alta.ocultas?.length) cuerpo.append("ocultas", alta.ocultas.join(","));
   if (alta.foto) cuerpo.append("avatar", alta.foto, alta.foto.name || "avatar.jpg");
   const res = await fetch(buildApiUrl("users/delegated"), {
     method: "POST",
@@ -168,6 +184,36 @@ export async function crearUsuarioDelegado(token: string, alta: AltaUsuario): Pr
   return (await res.json()) as UsuarioCreado;
 }
 
+/** El formulario de alta que salió de una frase. Nada se guarda hasta «Crear usuario». */
+export type PerfilPropuesto = {
+  origen: "ia" | "regla";
+  /** `null`: no se entendió qué perfil se necesita. */
+  roleKey: string | null;
+  puesto: string | null;
+  departmentId: number | null;
+  managerId: number | null;
+  nombre: string | null;
+  email: string | null;
+  telefono: string | null;
+  ocultas: string[];
+  resumen: string;
+  avisos: string[];
+};
+
+export type PerfilActual = { roleKey: string; puesto: string; departmentId: number | null; managerId: number | null; ocultas: string[] };
+
+/** «Necesito un arquitecto, pero sin diseño de cámaras» → el formulario lleno. `actual`: corrige lo que ya está. */
+export async function proponerPerfil(token: string, texto: string, actual?: PerfilActual): Promise<PerfilPropuesto> {
+  const res = await fetch(buildApiUrl("ai/perfil/proponer"), {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify({ texto, actual }),
+  });
+  if (!res.ok) throw new Error(await mensajeDeError(res, "No se pudo armar el perfil. Intenta de nuevo o llena el formulario."));
+  return (await res.json()) as PerfilPropuesto;
+}
+
 export type EdicionPersona = {
   foto?: File | null;
   telefono?: string;
@@ -177,6 +223,8 @@ export type EdicionPersona = {
   departmentId?: number;
   managerId?: number;
   employeeNumber?: string;
+  /** Sin el dato no se toca; la lista vacía le regresa todo. */
+  ocultas?: string[];
 };
 
 export type PersonaEditada = {
@@ -199,6 +247,7 @@ export async function editarPersonaEquipo(token: string, userId: number, cambio:
   if (cambio.departmentId) cuerpo.append("departmentId", String(cambio.departmentId));
   if (cambio.managerId) cuerpo.append("managerId", String(cambio.managerId));
   if (cambio.employeeNumber) cuerpo.append("employeeNumber", cambio.employeeNumber);
+  if (cambio.ocultas) cuerpo.append("ocultas", cambio.ocultas.join(",") || "ninguna");
   if (cambio.foto) cuerpo.append("avatar", cambio.foto, cambio.foto.name || "avatar.jpg");
   const res = await fetch(buildApiUrl(`users/delegated/${userId}`), {
     method: "PATCH",

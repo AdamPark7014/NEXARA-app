@@ -27,6 +27,8 @@ import { SugerirComplejidadDto } from './complejidad/sugerir-complejidad.dto.js'
 import { EvidenciaSugeridaService } from './evidencia/evidencia-sugerida.service.js';
 import { SugerirEvidenciaDto } from './evidencia/sugerir-evidencia.dto.js';
 import { RellenoComplejidadDto, RellenoComplejidadService } from './complejidad/relleno-complejidad.service.js';
+import { PerfilPropuestoService } from './perfil/perfil-propuesto.service.js';
+import { ProponerPerfilDto } from './perfil/proponer-perfil.dto.js';
 import { EstandarService } from './estandar/estandar.service.js';
 import { RutaEstandarDto } from './estandar/ruta.dto.js';
 import { RevisionActividadService } from './revision/revision-actividad.service.js';
@@ -50,6 +52,7 @@ export class AiController {
     private readonly saludIa: SaludIaService,
     private readonly relleno: RellenoComplejidadService,
     private readonly evidencia: EvidenciaSugeridaService,
+    private readonly perfil: PerfilPropuestoService,
   ) {}
 
   /**
@@ -195,6 +198,12 @@ export class AiController {
   @RBAC({ anyPermissions: [PERMISSIONS.ACTIVITIES_MANAGE, PERMISSIONS.ACTIVITIES_VIEW, PERMISSIONS.CONSOLE_ACCESS] })
   rutaEstandar(@Body() body: RutaEstandarDto) {
     return this.estandar.ruta(body);
+  }
+
+  /** Alta por voz o texto: «necesito un arquitecto, pero sin diseño de cámaras» → el formulario lleno. No crea nada. */
+  @Post('perfil/proponer')
+  proponerPerfil(@CurrentUser() user: any, @Body() body: ProponerPerfilDto, @CurrentCompanyId() companyId: number | null) {
+    return this.perfil.proponer(user, companyId, body);
   }
 
   /** ¿Hay transcriptor propio? Si no, la web dicta con el reconocimiento del navegador. */

@@ -259,4 +259,25 @@ class CoreMenuTest {
         assertFalse(CoreMenu.ruleMatches("/erp/pizarra", "/erp/pizarra/33"))
         assertFalse(CoreMenu.ruleMatches("/erp/chatx/**", "/erp/chat"))
     }
+
+    // ── Lo que se le quitó a la persona (25-12-2026) ─────────────────────────
+
+    @Test
+    fun `lo quitado sale del menu aunque su puesto lo enseñe`() {
+        val claves = listOf("activities", "erp-proyectos", "erp-videovigilancia", "viatics")
+        val arquitecto = user(roleKey = "arquitecto", navModuleKeys = claves)
+        assertTrue(CoreExtraModule.VIATICOS in CoreMenu.extraModulesFor(arquitecto))
+        assertTrue(CoreExtraModule.APROBACIONES in CoreMenu.extraModulesFor(arquitecto))
+        val recortado = arquitecto.copy(navQuitados = listOf("viatics", "my-viatics", "approvals", "erp-aprobaciones"))
+        assertFalse(CoreExtraModule.VIATICOS in CoreMenu.extraModulesFor(recortado))
+        assertFalse(CoreExtraModule.APROBACIONES in CoreMenu.extraModulesFor(recortado))
+        assertTrue(CoreExtraModule.PROYECTOS in CoreMenu.extraModulesFor(recortado))
+    }
+
+    @Test
+    fun `sin red tampoco reaparece lo quitado`() {
+        val sinNavegacion = user(roleKey = "ing_campo", navModuleKeys = null).copy(navQuitados = listOf("erp-vehiculos"))
+        assertFalse(CoreExtraModule.VEHICULOS in CoreMenu.extraModulesFor(sinNavegacion))
+        assertTrue(CoreExtraModule.HERRAMIENTAS in CoreMenu.extraModulesFor(sinNavegacion))
+    }
 }

@@ -15,12 +15,15 @@ struct HojaPersona: View {
 
     @Environment(\.dismiss) private var dismiss
     @StateObject private var envio = EnvioPersonal()
+    @StateObject private var ia = PerfilIaModelo()
     @State private var nombre: String
     @State private var correo = ""
     @State private var telefono: String
     @State private var rol: String?
     @State private var area: Int?
     @State private var jefe: Int?
+    @State private var puesto = ""
+    @State private var ocultas: [String]
     @State private var numero: String
     @State private var contrasena = PersonalRules.generarContrasena()
     @State private var foto: UIImage?
@@ -37,6 +40,7 @@ struct HojaPersona: View {
         _rol = State(initialValue: persona?.roleKey ?? (tipos.count == 1 ? tipos[0].roleKey : nil))
         _area = State(initialValue: persona?.departmentId)
         _jefe = State(initialValue: persona?.managerId)
+        _ocultas = State(initialValue: persona?.ocultas ?? [])
         _numero = State(initialValue: persona?.employeeNumber ?? "")
     }
 
@@ -66,9 +70,9 @@ struct HojaPersona: View {
         NxSheet(
             title: alta ? "Dar de alta" : "Editar",
             actionLabel: alta ? "Crear cuenta" : "Guardar",
-            actionEnabled: falta == nil,
+            actionEnabled: falta == nil && !ia.ocupada,
             actionLoading: envio.ocupado,
-            disabledReason: falta,
+            disabledReason: ia.ocupada ? "Espera a que se llene el formulario" : falta,
             size: .alta,
             dismissDisabled: envio.ocupado,
             onCancel: { dismiss() },
@@ -76,16 +80,26 @@ struct HojaPersona: View {
         ) {
             VStack(alignment: .leading, spacing: 14) {
                 ErrorEnHoja(texto: envio.error)
+                if alta, contexto.completo, !partes.isEmpty {
+                    PerfilConIa(ia: ia, actual: actual, onPerfil: ponerPerfil)
+                }
                 FotoDePersona(nombre: nombre, url: persona?.avatarUrl, foto: $foto) { envio.error = $0 }
                 CampoDelineado(etiqueta: "Nombre completo", texto: $nombre)
                 if alta { CampoDelineado(etiqueta: "Correo", texto: $correo, teclado: .emailAddress) }
                 CampoDelineado(etiqueta: "Teléfono", texto: $telefono, teclado: .phonePad)
                 if contexto.completo || (alta && tipos.count > 1) {
                     ElegirEnMenu(etiqueta: "Tipo de usuario", valor: tipos.first { $0.roleKey == rol }?.etiqueta, vacio: alta ? "Elige el tipo" : "Sin cambio") {
-                        ForEach(tipos, id: \.roleKey) { t in Button(t.etiqueta) { rol = t.roleKey } }
+                        ForEach(tipos, id: \.roleKey) { t in 
+                            Button(t.etiqueta) {
+                                rol = t.roleKey
+                                ocultas = PersonalRules.soloDelTipo(tipos, t.roleKey, ocultas)
+                            }
+                        }
                     }
                 }
                 if contexto.completo {
+                    if alta { CampoDelineado(etiqueta: "Puesto (opcional)", texto: $puesto, maxLargo: 120) }
+                    QueVe(partes: partes, delTipo: PersonalRules.partesDe(tipos, rol), ocultas: $ocultas)
                     referencia("Área", contexto.departamentos, area, alta ? "La del tipo de usuario" : "Sin cambio") { area = $0 }
                     referencia("Jefe directo", contexto.jefes?.filter { $0.id != persona?.id }, jefe, alta ? "Tú" : "Sin cambio") { jefe = $0 }
                     CampoDelineado(etiqueta: "Número de empleado (opcional)", texto: $numero)
@@ -101,6 +115,32 @@ struct HojaPersona: View {
             .padding(.horizontal, NxSpacing.screenH)
             .padding(.vertical, 12)
         }
+    }
+
+    private var partes: [ParteDelPerfil] { contexto.partes ?? [] }
+
+    private var actual: PerfilActual? {
+        rol.map {
+            PerfilActual(
+                roleKey: $0,
+                puesto: puesto.trimmingCharacters(in: .whitespacesAndNewlines),
+                departmentId: area,
+                managerId: jefe,
+                ocultas: PersonalRules.soloDelTipo(tipos, $0, ocultas)
+            )
+        }
+    }
+
+    /// Lo ya escrito a mano (nombre, correo, teléfono) solo cambia si la frase lo dice.
+    private func ponerPerfil(_ p: PerfilPropuesto) {
+        rol = p.roleKey
+        puesto = p.puesto ?? ""
+        ocultas = PersonalRules.soloDelTipo(tipos, p.roleKey, p.ocultas ?? [])
+        area = p.departmentId
+        jefe = p.managerId
+        if let dicho = p.nombre { nombre = dicho }
+        if let dicho = p.email { correo = dicho }
+        if let dicho = p.telefono { telefono = dicho }
     }
 
     private func credenciales(_ lista: PersonaCreada) -> some View {
@@ -145,8 +185,9 @@ struct HojaPersona: View {
     }
 
     private func guardar() {
-        guard falta == nil else { return }
+        guard falta == nil, !ia.ocupada else { return }
         let completo = contexto.completo
+        let cambiaronPartes = alta || Set(ocultas) != Set(persona?.ocultas ?? [])
         let datos: [String: String?] = [
             "nombre": nombre,
             "telefono": telefono,
@@ -155,6 +196,9 @@ struct HojaPersona: View {
             "departmentId": completo ? area.map { String($0) } : nil,
             "managerId": completo ? jefe.map { String($0) } : nil,
             "employeeNumber": completo ? numero : nil,
+            "puesto": alta && completo ? puesto : nil,
+            "ocultas": completo && !partes.isEmpty && cambiaronPartes
+                ? PersonalRules.ocultasParaApi(PersonalRules.soloDelTipo(tipos, rol, ocultas)) : nil,
         ]
         envio.enviar(alta ? "No se pudo dar de alta" : "No se pudo guardar") {
             let jpeg = foto.flatMap { PerfilFotoPreparada.jpeg(de: $0) }

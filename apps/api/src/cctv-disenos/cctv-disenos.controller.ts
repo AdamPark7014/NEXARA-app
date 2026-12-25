@@ -15,6 +15,7 @@ import {
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
+import { tieneOculta } from '../common/rbac/partes-del-perfil.js';
 import { PERMISSIONS } from '../common/permissions.js';
 import { RBAC, RbacGuard } from '../common/rbac.guard.js';
 import { FileInterceptor, FilesInterceptor } from '../common/files/interceptores-subida.js';
@@ -57,6 +58,7 @@ export class CctvDisenosController {
   /** `{ puede }`: la web decide con esto si muestra el módulo. Antes de `:id`. */
   @Get('acceso')
   acceso(@Req() req: any) {
+    if (tieneOculta(req.user, 'erp-videovigilancia')) return { puede: false };
     return this.service.acceso(this.actor(req));
   }
 

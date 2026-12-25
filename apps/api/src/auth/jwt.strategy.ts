@@ -4,6 +4,7 @@ import { Strategy } from 'passport-jwt';
 import type { Request } from 'express';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthService } from './auth.service.js';
+import { limpiarPartesOcultas } from '../common/rbac/partes-del-perfil.js';
 import { isCeoEquivalentEmail, isSuperAdminEmail } from '../common/platform-accounts.js';
 import { sessionTokenFromHeaders } from '../common/security/session-cookie.js';
 
@@ -110,6 +111,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       rem: payload.rem === true,
       // Quién ve qué (20-11-2026): accesos por persona, se leen en cada petición.
       accesos: Array.isArray((user as any).accesos) ? ((user as any).accesos as string[]) : [],
+      // Lo que se le quitó de su perfil: `PartesOcultasInterceptor` lo niega desde la siguiente petición.
+      partesOcultas: limpiarPartesOcultas(user.partesOcultas),
     };
   }
 }

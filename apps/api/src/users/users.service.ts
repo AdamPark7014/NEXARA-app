@@ -620,7 +620,12 @@ export class UsersService {
     return ceo?.id ?? null;
   }
 
-  async create(createUserDto: CreateUserDto, companyId?: number | null) {
+  /** `perfil`: puesto y partes quitadas, que solo llegan del alta delegada (dirección y RH), nunca del cuerpo de `POST /users`. */
+  async create(
+    createUserDto: CreateUserDto,
+    companyId?: number | null,
+    perfil: { puesto?: string | null; partesOcultas?: string[] } = {},
+  ) {
     await this.clearEmployeeNumberForProtectedUsers();
     const tenantId = requireCompanyId(companyId);
 
@@ -677,6 +682,8 @@ export class UsersService {
             avatarUrl: createUserDto.avatarUrl,
             passwordHash: hash,
             passwordChangedAt: new Date(),
+            puesto: perfil.puesto || undefined,
+            partesOcultas: perfil.partesOcultas,
             managerId: await this.resolveManagerId(createUserDto.managerId, tx, tenantId),
             moduleAccess:
               createUserDto.moduleAccess === undefined
