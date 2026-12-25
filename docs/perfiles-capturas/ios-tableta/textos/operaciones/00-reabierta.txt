@@ -1,0 +1,98 @@
+NEXARA, ir a Inicio
+NEXARA
+Buscar módulo, cliente, folio o persona
+Buscar módulo, cliente, folio o persona…
+Asignar con IA
+Asignar
+Chat
+Cambiar a tema oscuro
+Notificaciones, 7 sin leer
+7
+Mi perfil
+DS
+Buenas noches, Diego
+Viernes 25 de diciembre
+Te toca decidir
+Ver las 4
+Gasolina al Plantel Norte. Pablo Nieto · $350.00 · Gasolina · Cámaras Plantel Norte
+Gasolina al Plantel Norte, Pablo Nieto · $350.00 · Viáticos por autorizar
+Gasolina al Plantel Norte
+Pablo Nieto · $350.00 · Viáticos por autorizar
+Autorizar Gasolina al Plantel Norte
+Permiso · Pablo Nieto. 5 ene · de 16:00 a 18:00 · Cita médica
+Permiso · Pablo Nieto, 5 ene · de 16:00 a 18:00 · Cita médica · Permisos y cambios de personal
+Permiso · Pablo Nieto
+5 ene · de 16:00 a 18:00 · Cita médica · Permisos y cambios de personal
+Aprobar Permiso · Pablo Nieto
+Vacaciones · Ana Solís. Del 13 ene al 17 ene · 3 días · Viaje familiar
+Vacaciones · Ana Solís, Del 13 ene al 17 ene · 3 días · Viaje familiar · Permisos y cambios de personal
+Vacaciones · Ana Solís
+Del 13 ene al 17 ene · 3 días · Viaje familiar · Permisos y cambios de personal
+Aprobar Vacaciones · Ana Solís
+Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
+Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1, en obra, 0, por cerrar, 0, en riesgo
+Proyectos
+Obra, instalaciones, CCTV, planeación, cronología y cierre
+1
+en obra
+0
+por cerrar
+0
+en riesgo
+Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
+Servicios, Clientes de servicio y sus sucursales, 0, clientes, 0, tickets abiertos, 0, anteriores
+Servicios
+Clientes de servicio y sus sucursales
+0
+clientes
+0
+tickets abiertos
+0
+anteriores
+Comercial, Clientes que solo piden suministro de equipo, 0 clientes finales, 0 ventas abiertas, 0 prospectos
+Comercial, Clientes que solo piden suministro de equipo, 0, clientes finales, 0, ventas abiertas, 0, prospectos
+Comercial
+Clientes que solo piden suministro de equipo
+0
+clientes finales
+0
+ventas abiertas
+0
+prospectos
+Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 0 tareas, 0 traslados, 0 van tarde
+Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 0, tareas, 0, traslados, 0, van tarde, Interna 3
+Operativo
+Lo interno: tareas, traslados y lo administrativo, sin cliente
+0
+tareas
+0
+traslados
+0
+van tarde
+Interna 3
+Resumen
+Resumen
+Actividades
+Actividades
+Asistencia
+Asistencia
+Cotizaciones
+Cotizaciones
+Documentos
+Documentos
+Aprobaciones
+Aprobaciones
+Supervisión
+Supervisión
+Desempeño
+Desempeño
+Almacén
+Almacén
+Herramientas
+Herramientas
+Vehículos
+Vehículos
+Reuniones
+Reuniones
+Viáticos
+Viáticos
