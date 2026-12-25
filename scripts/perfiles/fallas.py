@@ -37,6 +37,10 @@ MODULOS = {
 PESTANAS = [("Actividades", r"^Actividades(,|$)"), ("Asistencia", r"^Asistencia$"), ("Chat", r"^Chat(,|$)")]
 
 
+# En iPhone una decisión que no pasó se dice en una alerta: hay que cerrarla para seguir.
+DICE = [("dice", ""), ("si", r"^Entendido$")]
+
+
 def con_fallas(numero, nombre, pasos):
     if nombre in SOLO_LLEGAN:
         return [("averia", "vencida"), *pasos]
@@ -52,16 +56,20 @@ def con_fallas(numero, nombre, pasos):
     while fin < len(pasos) and pasos[fin][0] == "si":
         fin += 1
     confirma, comprueba = pasos[i + 1:fin], pasos[fin:]
-    abierta = next((p[1] for p in comprueba if p[0] == "no"), boton)
+    # «Cancelar» solo está con la hoja abierta: el error pudo dejar fuera de la vista el campo que se busca.
+    abierta = next((f"{p[1]}|^Cancelar$" for p in comprueba if p[0] == "no"), boton)
+    if nombre.startswith("Asignar "):
+        # Lo dice un aviso que se va a los segundos, y «Asignar» también está en la lista: cuenta que la hoja se cerró.
+        abierta, comprueba = r"^Cancelar$", [("no", r"^Cancelar$")]
     # Lo que se mandó antes con foto y ubicación tiene que haber salido: la falla es para el último toque.
     foto = [("espera", "25")] if any("Obturador" in p[1] for p in pasos[1:i]) else []
-    antes = [("averia", "vencida"), *pasos[:i], *foto, ("averia", "caido"), pasos[i], *confirma, ("dice", "")]
+    antes = [("averia", "vencida"), *pasos[:i], *foto, ("averia", "caido"), pasos[i], *confirma, *DICE]
     otra = [("otra", abierta, clase, boton), *confirma]
     falla = ("perdida", "doble", "corte")[(numero + VUELTA) % 3]
     if falla == "doble":
         medio = [("averia", "lento"), ("doble", clase, boton), *confirma, ("espera", "10"), ("averia", "bien")]
     else:
-        medio = [("averia", falla), pasos[i], *confirma, ("dice", ""), ("averia", "bien"), *otra, ("espera", "34")]
+        medio = [("averia", falla), pasos[i], *confirma, *DICE, ("averia", "bien"), *otra, ("espera", "34")]
     return [*antes, *medio, ("verifica", str(vista)), *comprueba]
 
 

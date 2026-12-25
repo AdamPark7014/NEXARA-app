@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.more
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -293,7 +294,7 @@ private fun HojaRecibir(
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            estado.error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+            estado.error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
             o.partidas.orEmpty().forEach { p ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),

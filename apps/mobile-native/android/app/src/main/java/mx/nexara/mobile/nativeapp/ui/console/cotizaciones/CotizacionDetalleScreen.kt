@@ -175,7 +175,7 @@ fun CotizacionDetalleScreen(
                 // El PDF ya no ocupa un bloque de la lista: sus botones están en el dock. Aquí solo su aviso si falló.
                 state.errorPdf?.let { error ->
                     item(key = "pdf-error") {
-                        NxErrorBlock(error, onRetry = { vm.limpiarErrorPdf(); vm.abrirPdf() })
+                        NxErrorBlock(error, onRetry = { vm.limpiarErrorPdf(); vm.abrirPdf() }, solo = false)
                     }
                 }
 

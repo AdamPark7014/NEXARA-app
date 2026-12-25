@@ -39,6 +39,7 @@ struct ErrorEnHoja: View {
                 .font(NxType.bodyMedium)
                 .foregroundStyle(NxColors.dangerText)
                 .fixedSize(horizontal: false, vertical: true)
+                .nxSeVe(texto)
         }
     }
 }

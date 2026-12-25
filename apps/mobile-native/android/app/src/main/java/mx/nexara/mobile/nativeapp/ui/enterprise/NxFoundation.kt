@@ -274,6 +274,7 @@ fun NxErrorState(
     title: String = "No se pudo cargar",
     onRetry: (() -> Unit)? = null,
 ) {
+    val reintentar = nxReintentar(onRetry)
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -302,11 +303,11 @@ fun NxErrorState(
             color = NxColors.Fg2,
             textAlign = TextAlign.Center,
         )
-        if (onRetry != null) {
+        if (reintentar != null) {
             Spacer(Modifier.size(4.dp))
             NxSecondaryButton(
                 text = "Reintentar",
-                onClick = onRetry,
+                onClick = reintentar,
                 icon = Icons.Default.Refresh,
                 modifier = Modifier,
             )
@@ -324,6 +325,7 @@ fun NxRefreshErrorBanner(
     onRetry: (() -> Unit)? = null,
     onDismiss: (() -> Unit)? = null,
 ) {
+    val reintentar = nxReintentar(onRetry)
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -344,8 +346,8 @@ fun NxRefreshErrorBanner(
                 color = NxColors.WarningText,
                 modifier = Modifier.weight(1f).padding(vertical = 8.dp),
             )
-            if (onRetry != null) {
-                TextButton(onClick = onRetry, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
+            if (reintentar != null) {
+                TextButton(onClick = reintentar, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
                     Text("Reintentar", fontWeight = FontWeight.Bold, color = NxColors.WarningText)
                 }
             }

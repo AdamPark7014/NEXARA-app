@@ -101,6 +101,9 @@ struct AsistenciaMiDiaFranja: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityElement(children: .combine)
             }
+            if vm.jornadaSinLeer, let error = vm.mineError {
+                NxRefreshErrorBanner(message: error, onRetry: { Task { await vm.loadMine() } })
+            }
             NxBotonMarca(
                 ChecadaEnCola.letrero("entrada", registrando: vm.checkInLoading, enCola: vm.entradaEnCola),
                 systemImage: AsisIcono.entrada,

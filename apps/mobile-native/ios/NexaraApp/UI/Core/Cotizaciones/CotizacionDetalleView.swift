@@ -564,7 +564,7 @@ struct CotizacionDetalleView: View {
                 self.errorPdf = nil
                 let interno = ultimoPdfInterno
                 Task { await bajarPdf(interno: interno) }
-            })
+            }, solo: false)
         }
 
         // Secciones de la ficha con pestañas subrayadas, igual que el detalle de una actividad (revisión estricta

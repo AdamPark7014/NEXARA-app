@@ -2,6 +2,15 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+## 2026-12-25 03:25 México (09:25 UTC) · Claude (nube, «Igualar la app con la web»): vuelta 2 de fallos en Android y 1 en iPhone
+
+- **Lo que no se pudo leer se vuelve a leer solo** al regresar la señal, y un «Reintentar» lee todo lo que falló en la pantalla: `NxReintento.kt/.swift`, ya dentro de `NxErrorBlock`, `NxErrorState` y `NxRefreshErrorBanner`. Para lo que cuesta o abre algo (minuta con IA, PDF): `solo = false`.
+- iPhone: `ErrorEnHoja` (134 hojas) quedaba bajo el botón y parecía que no pasaba nada; ahora la hoja baja hasta el error. Lo mismo en 8 hojas de Android. En Asistencia, «No se pudo leer tu jornada» ya trae «Reintentar».
+- Android: el aviso «Sin conexión: se enviará solo» de Evidencias se quita cuando ya salió.
+- La prueba cierra la alerta «Entendido» de iPhone y revisa mejor si la hoja sigue abierta.
+- CI 51755157385: Android, iPhone, web y API compilan con «Deshacer» y las listas que se releen; faltaban las pruebas unitarias de iPhone al escribir esto.
+- Web/API: no aplica. Android e iOS: hecho, falta compilar en CI.
+
 ## 2026-12-25 02:26 México (08:26 UTC) · Claude (nube, «Igualar la app con la web»): compilaciones y fallos
 
 - CI 51746207803 (0477d4a1) en verde completo: Android, iPhone (compilar y pruebas unitarias), web, API. Cubre las hojas que preguntan antes de cerrarse y la checada en cola.

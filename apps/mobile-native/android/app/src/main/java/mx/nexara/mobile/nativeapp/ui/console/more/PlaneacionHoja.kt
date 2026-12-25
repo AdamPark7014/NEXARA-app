@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.more
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -77,7 +78,7 @@ internal fun PlaneacionHoja(
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            (problema ?: envio.error)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+            (problema ?: envio.error)?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
             if (PlaneacionRules.sePuedeRepartir(plan)) {
                 NxGrupo {
                     NxFila(
@@ -190,7 +191,7 @@ private fun RepartoHoja(
         onAccion = { mandar(PlaneacionRules.cuerpoDelReparto(plan, celdas)) },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            (problema ?: envio.error)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+            (problema ?: envio.error)?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
             PlaneacionRules.porRepartir(plan, celdas).forEach {
                 Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.WarningText)
             }

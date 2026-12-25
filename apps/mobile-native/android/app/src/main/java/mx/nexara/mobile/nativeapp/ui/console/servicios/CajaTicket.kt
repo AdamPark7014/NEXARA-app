@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.servicios
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipDescription
@@ -186,7 +187,7 @@ internal fun CajaDelTicket(state: ServiciosUiState, vm: CajaAcciones) {
                 }
             }
         }
-        state.cajaError?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+        state.cajaError?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
         if (!abierta && vista.puedeAbrir == true) AbrirCaja(state, vm)
     }
 }

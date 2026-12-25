@@ -19,7 +19,7 @@ private const val ESPERA_MS = 800L
  * lo pedido sin red aparezca sin salir y volver a entrar. Gemelo de `nxRecargable` en iOS.
  */
 @Composable
-internal fun NxAlSalirLaCola(alSalir: () -> Unit) {
+internal fun NxAlSalirLaCola(alSalir: (quedan: Int) -> Unit) {
     val accion by rememberUpdatedState(alSalir)
     LaunchedEffect(Unit) {
         val cola = NexaraOffline.colaSiHay() ?: return@LaunchedEffect
@@ -34,7 +34,7 @@ internal fun NxAlSalirLaCola(alSalir: () -> Unit) {
             val quedan = withContext(Dispatchers.IO) { cola.load().size }
             val salieron = quedan < pendientes
             pendientes = quedan
-            if (salieron) accion()
+            if (salieron) accion(quedan)
         }
     }
 }

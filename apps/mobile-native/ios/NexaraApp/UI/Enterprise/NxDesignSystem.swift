@@ -601,8 +601,8 @@ struct NxErrorState: View {
                 .foregroundStyle(NxColors.muted)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-            if let retry {
-                NxPrimaryButton("Reintentar", systemImage: "arrow.clockwise", fullWidth: false, action: retry)
+            if retry != nil {
+                NxPrimaryButton("Reintentar", systemImage: "arrow.clockwise", fullWidth: false, action: NxReintento.pedir)
                     .padding(.top, 4)
             }
         }
@@ -610,6 +610,7 @@ struct NxErrorState: View {
         .padding(.vertical, 40)
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .contain)
+        .nxReintentaSolo(retry)
     }
 }
 

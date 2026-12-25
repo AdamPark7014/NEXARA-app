@@ -465,7 +465,7 @@ internal fun ReunionDeCerca(
                         PanelReunion.textoParaLector(s.leer)?.let { item(key = "en-que-va") { NotaDeReunion(it) } }
                     }
                     if (s.errorGrabacion != null) {
-                        item(key = "error-minuta") { NxErrorBlock(s.errorGrabacion, onRetry = acciones.reintentarMinuta) }
+                        item(key = "error-minuta") { NxErrorBlock(s.errorGrabacion, onRetry = acciones.reintentarMinuta, solo = false) }
                     } else if (s.buscandoMinuta && minuta == null && r.notas.isNullOrBlank() && !c.porVenir) {
                         item(key = "buscando") { NxSkeletonList(itemCount = 2, itemHeight = 56.dp) }
                     }

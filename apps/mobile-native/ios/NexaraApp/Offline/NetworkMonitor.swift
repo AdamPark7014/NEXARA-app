@@ -23,6 +23,7 @@ final class NetworkMonitor: ObservableObject {
                 self?.isOnline = online
                 if online && wasOffline {
                     await OfflineSyncCoordinator.shared.replay()
+                    NxReintento.pedir()
                 }
             }
         }

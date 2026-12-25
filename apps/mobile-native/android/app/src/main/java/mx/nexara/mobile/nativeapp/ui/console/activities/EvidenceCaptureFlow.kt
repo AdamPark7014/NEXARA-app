@@ -1,6 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
 import android.content.Context
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAlSalirLaCola
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxTinta
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -193,6 +194,16 @@ fun EvidenceCaptureFlow(
             loadError = e.toUserMessage("No se pudieron cargar tus evidencias")
         } finally {
             loading = false
+        }
+    }
+
+    // Ya salió lo guardado sin señal: el aviso de «sin conexión» se quita y se lee lo que quedó en el servidor.
+    // Con algo todavía en la cola se espera: el servidor iría un paso atrás de lo que la persona ya hizo.
+    NxAlSalirLaCola { quedan ->
+        if (quedan == 0 && success?.startsWith("Sin conexión") == true) {
+            success = null
+            reloadKey++
+            onFlowChanged()
         }
     }
 

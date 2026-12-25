@@ -136,7 +136,7 @@ struct ReunionDetalleView: View {
             NotaDeReunion(texto: texto)
         }
         if let error = modelo.errorGrabacion {
-            NxErrorBlock(message: error, onRetry: { Task { await modelo.reintentarMinuta() } })
+            NxErrorBlock(message: error, onRetry: { Task { await modelo.reintentarMinuta() } }, solo: false)
         } else if modelo.buscandoMinuta, modelo.minuta == nil, notas == nil, !c.porVenir {
             NxSkeletonList(itemCount: 2, itemHeight: 56)
         }

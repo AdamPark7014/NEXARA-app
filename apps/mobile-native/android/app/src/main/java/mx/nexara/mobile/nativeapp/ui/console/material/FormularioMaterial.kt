@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.material
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -56,7 +57,7 @@ internal fun CampoCantidad(unidad: String, valor: String, habilitado: Boolean, p
             )
             Text(unidad, style = MaterialTheme.typography.bodyLarge, color = NxColors.Slate)
         }
-        problema?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
+        problema?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
     }
 }
 

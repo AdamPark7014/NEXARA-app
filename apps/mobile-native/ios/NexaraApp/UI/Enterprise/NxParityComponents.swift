@@ -414,6 +414,8 @@ enum NxFriendlyError {
 struct NxErrorBlock: View {
     let message: String?
     var onRetry: (() -> Void)? = nil
+    /// `false`: solo con su botón (lo que cuesta o abre algo); lo demás también se reintenta al volver la señal.
+    var solo = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: NxSpacing.s) {
@@ -426,7 +428,7 @@ struct NxErrorBlock: View {
                 .foregroundStyle(NxColors.fg)
                 .fixedSize(horizontal: false, vertical: true)
             if let onRetry {
-                Button("Reintentar", action: onRetry)
+                Button("Reintentar", action: solo ? NxReintento.pedir : onRetry)
                     .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong))
             }
         }
@@ -436,6 +438,7 @@ struct NxErrorBlock: View {
         .accessibilityElement(children: .contain)
         // Lo que no se pudo leer sale en su lugar; solo se trae a la vista lo que se mandó y no pasó.
         .nxSeVe(onRetry == nil ? message : nil)
+        .nxReintentaSolo(solo ? onRetry : nil)
     }
 }
 
@@ -464,8 +467,8 @@ struct NxRefreshErrorBanner: View {
                 .padding(.vertical, 8)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
-            if let onRetry {
-                Button(action: onRetry) {
+            if onRetry != nil {
+                Button(action: NxReintento.pedir) {
                     Text("Reintentar")
                         .font(NxType.titleSmall)
                         .foregroundStyle(Self.tinta)
@@ -491,6 +494,7 @@ struct NxRefreshErrorBanner: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(NxColors.warningSoft, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
         .accessibilityElement(children: .contain)
+        .nxReintentaSolo(onRetry)
     }
 }
 

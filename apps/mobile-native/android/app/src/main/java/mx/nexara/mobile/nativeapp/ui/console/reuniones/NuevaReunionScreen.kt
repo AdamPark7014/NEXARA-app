@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.reuniones
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -300,7 +301,7 @@ private fun Dock(boton: String, guardando: Boolean, error: String?, onCrear: () 
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         // Junto al botón: al final de la lista no se veía y parecía que no pasaba nada.
-        error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+        error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
         NxPrimaryButton(text = boton, onClick = onCrear, loading = guardando, enabled = !guardando, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp))
     }
 }

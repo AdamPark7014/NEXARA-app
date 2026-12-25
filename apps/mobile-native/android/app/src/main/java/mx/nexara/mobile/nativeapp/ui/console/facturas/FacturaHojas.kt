@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.facturas
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -35,7 +36,7 @@ internal fun NotaDeHoja(texto: String) = Text(texto, style = MaterialTheme.typog
 
 @Composable
 internal fun ErrorDeHoja(texto: String?) {
-    texto?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+    texto?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
 }
 
 /** Una pregunta con sus opciones a la vista: con una mano es más rápido que un menú. */

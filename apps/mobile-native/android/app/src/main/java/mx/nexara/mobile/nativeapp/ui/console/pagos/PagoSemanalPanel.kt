@@ -562,7 +562,7 @@ private fun BloqueRecibo(ui: DetallePagoUi, vm: PagoSemanalViewModel, recibos: R
             if (recibo != null) NxStatusChip(RecibosNominaRules.etiquetaEstado(recibo.estado), RecibosNominaRules.tonoEstado(recibo.estado).aNx())
         }
         recibo?.folio?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted) }
-        ui.errorRecibo?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
+        ui.errorRecibo?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
         val reciboId = recibo?.id
         if (reciboId != null) {
             NxSecondaryButton(text = "Ver recibo", onClick = { onVerRecibo(reciboId) }, modifier = Modifier.fillMaxWidth())
