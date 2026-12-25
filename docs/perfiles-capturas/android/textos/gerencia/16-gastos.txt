@@ -8,13 +8,13 @@ Por aprobar
 Por pagar
 0
 Sin comprobante
-Por aprobar
 Papelería, $850.00, Por aprobar, 24 dic
 Papelería
 Otro · Carmen Ibarra
 $850.00
 24 dic
 Aprobar Papelería
+Aprobar
 Volver
 Gastos
 Inicio

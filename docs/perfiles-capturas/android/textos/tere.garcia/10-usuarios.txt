@@ -5,7 +5,6 @@ Medidas
 Filtro: Todas 11
 Todas 11
 Buscar
-Cuentas
 Ana Solís
 Ingeniero de Soporte · Operaciones
 Entró hoy
@@ -27,6 +26,7 @@ Entró hoy
 Jorge Luna
 Arquitecto · Operaciones
 Entró hoy
+Marco Ruiz
 Volver
 Usuarios
 Dar de alta

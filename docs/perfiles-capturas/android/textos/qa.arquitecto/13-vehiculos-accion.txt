@@ -2,13 +2,14 @@ Cerrar hoja
 Controlador de arrastre
 Pedir vehículo
 Cancelar
+Vehículo: Elige el vehículo
 ¿Para qué es?
 Proyecto
 Servicio
 Operativo
 Proyecto
 Elegir
-24 dic, 17:30
+24 dic, 18:30
 Sale
 Limpiar
 Seleccionar fecha
@@ -18,6 +19,7 @@ Regresa
 Limpiar
 Seleccionar fecha
 Regresa
+Actividad (opcional): Sin actividad
 Nota (opcional)
 Elige el vehículo.
 Enviar solicitud
