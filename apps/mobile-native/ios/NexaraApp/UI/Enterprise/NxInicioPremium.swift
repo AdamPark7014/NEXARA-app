@@ -62,30 +62,52 @@ enum NxProfundidad {
 /// izquierda). Claro y oscuro. No lleva `ignoresSafeArea`: quien lo usa lo pone (`.background(NxFondoProfundo().ignoresSafeArea())`).
 struct NxFondoProfundo: View {
     @Environment(\.colorScheme) private var esquema
+    /// iPad: la pantalla va en una columna centrada y el shell pinta la luz a todo lo ancho. Las dos la miden desde el
+    /// mismo punto, así no se nota la orilla de la columna.
+    @Environment(\.nxAnchoDelFondo) private var anchoDelFondo
 
     var body: some View {
+        GeometryReader { geo in
+            let propio = max(geo.size.width, 1)
+            let total = max(anchoDelFondo ?? propio, propio)
+            let margen = (total - propio) / 2
+            luz(derecha: (total - margen) / propio, izquierda: (-0.12 * min(total, 440) - margen) / propio)
+        }
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
+    }
+
+    private func luz(derecha: CGFloat, izquierda: CGFloat) -> some View {
         let oscuro = esquema == .dark
         let marca = oscuro ? NxProfundidad.marcaOscuro : NxProfundidad.marcaClaro
         let cielo = oscuro ? NxProfundidad.cieloOscuro : NxProfundidad.cieloClaro
         let alfaMarca = oscuro ? NxProfundidad.alfaMarcaOscuro : NxProfundidad.alfaMarcaClaro
         let alfaCielo = oscuro ? NxProfundidad.alfaCieloOscuro : NxProfundidad.alfaCieloClaro
-        ZStack {
+        return ZStack {
             NxColors.surface
             RadialGradient(
                 colors: [NxColors.rgb(marca, alpha: alfaMarca), NxColors.rgb(marca, alpha: 0)],
-                center: UnitPoint(x: 1.0, y: -0.04),
+                center: UnitPoint(x: derecha, y: -0.04),
                 startRadius: 0,
                 endRadius: 460
             )
             RadialGradient(
                 colors: [NxColors.rgb(cielo, alpha: alfaCielo), NxColors.rgb(cielo, alpha: 0)],
-                center: UnitPoint(x: -0.12, y: 0.02),
+                center: UnitPoint(x: izquierda, y: 0.02),
                 startRadius: 0,
                 endRadius: 340
             )
         }
-        .accessibilityHidden(true)
-        .allowsHitTesting(false)
+    }
+}
+
+private struct NxAnchoDelFondoKey: EnvironmentKey { static let defaultValue: CGFloat? = nil }
+
+extension EnvironmentValues {
+    /// El ancho sobre el que se pinta la luz del fondo cuando la pantalla no llega a las orillas. Lo pone `CoreShellView`.
+    var nxAnchoDelFondo: CGFloat? {
+        get { self[NxAnchoDelFondoKey.self] }
+        set { self[NxAnchoDelFondoKey.self] = newValue }
     }
 }
 
