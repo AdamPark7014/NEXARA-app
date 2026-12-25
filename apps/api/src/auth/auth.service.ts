@@ -699,6 +699,10 @@ export class AuthService {
       // CRM ya está en PAGE_MATRIX; hace falta para GET ventas/proyectos (viáticos).
       set.add(PERMISSIONS.SALES_VIEW);
       set.add(PERMISSIONS.CLIENTS_VIEW);
+      // Compras «Sí, sin aprobar» (Adam, 25-12-2026): ve, pide y arma órdenes; aprobar, rechazar y adjudicar no.
+      set.add(PERMISSIONS.PROCUREMENT_VIEW);
+      set.add(PERMISSIONS.PROCUREMENT_REQUEST);
+      set.add(PERMISSIONS.PROCUREMENT_MANAGE);
     }
 
     // ── Asistencia personal (ventas, studio y otros con check-in propio) ─

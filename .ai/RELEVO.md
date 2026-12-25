@@ -12,6 +12,13 @@
   - Apps: dar de alta una unidad depende solo de llevar el inventario de vehículos, como en la web. En las apps 1.5.8 el supervisor general lo pierde hasta la siguiente versión; en la web lo conserva.
   - Pendiente de Adam: el puesto administrativo ve «Compras» en la web pero nunca tuvo el permiso, y la pantalla contesta 403.
   - Pruebas: API completa 13,588 en verde; web, las de compras y perfiles. Web, API, Android, iOS → hecho; las apps compilan en GitHub con la siguiente corrida.
+### 2026-12-25 14:50 México (20:50 UTC) · Compras para el personal administrativo, sin aprobar
+- Adam eligió «Sí, sin aprobar»: el rol `administrativo` trae `procurement.view`, `procurement.request` y `procurement.manage`. La matriz de rutas ya se lo permitía y la web le pintaba el módulo, pero cada llamada contestaba 403.
+- Sigue sin `procurement.approve`: no aprueba ni rechaza requisiciones u órdenes, ni elige al proveedor ganador. Una orden que cree nace en borrador y espera a quien aprueba.
+- Con `procurement.manage` también registra lo que llega de una orden aprobada, lo que suma al almacén. No abre los movimientos sueltos de existencias.
+- Pruebas: API completa (13,590) y botones de la web por perfil.
+- Web: hecho (los botones ya eran los correctos) · API: hecho, sin migraciones, sin desplegar · Android e iOS: sin cambios de código, sus filas de Almacén salen del permiso y «elegir proveedor» se queda apagado con su motivo.
+
 ## 2026-12-25 14:43 México (20:43 UTC) · Facturas en dólares: cada una dice su moneda y no se suma a los pesos (hilo «Igualar la app con la web»)
 
 - Las facturas que entran del SAT conservan su moneda, pero Facturación, Buzón SAT, CFDI y Por contabilizar las pintaban con «$» de pesos y los tableros las sumaban. Ahora cada una dice su moneda y las sumas son solo en pesos.

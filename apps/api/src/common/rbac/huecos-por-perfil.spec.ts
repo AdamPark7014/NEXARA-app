@@ -174,6 +174,23 @@ describe('lo que cada perfil ve también lo puede hacer', () => {
       expect(sobran).toEqual([]);
     });
 
+    it('el personal administrativo lleva las compras sin aprobarlas', () => {
+      const suyos = permisos(ROLES.ADMINISTRATIVO);
+      expect(suyos).toEqual(expect.arrayContaining([PERMISSIONS.PROCUREMENT_VIEW, PERMISSIONS.PROCUREMENT_REQUEST, PERMISSIONS.PROCUREMENT_MANAGE]));
+      expect(suyos).not.toContain(PERMISSIONS.PROCUREMENT_APPROVE);
+      expect(suyos).not.toContain(PERMISSIONS.STOCK_MANAGE);
+      for (const [ruta, metodo] of [
+        ['/api/procurement/requisitions', 'GET'],
+        ['/api/procurement/requisitions', 'POST'],
+        ['/api/procurement/purchase-orders', 'POST'],
+        ['/api/procurement/purchase-orders/suppliers', 'POST'],
+        ['/api/procurement/rfq', 'POST'],
+        ['/api/procurement/goods-receipts', 'POST'],
+      ] as const) {
+        expect([ruta, checkUrlAccess(ROLES.ADMINISTRATIVO, ruta, metodo).allowed]).toEqual([ruta, true]);
+      }
+    });
+
     it('el supervisor general consulta almacén y compras, y sigue pidiendo lo que le falta', () => {
       const suyos = permisos(ROLES.DIR_OPERACIONES);
       expect(suyos).toEqual(expect.arrayContaining([PERMISSIONS.STOCK_VIEW, PERMISSIONS.WAREHOUSE_VIEW, PERMISSIONS.PROCUREMENT_VIEW, PERMISSIONS.PROCUREMENT_REQUEST]));
