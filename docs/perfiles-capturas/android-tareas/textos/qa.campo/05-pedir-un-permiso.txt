@@ -1,5 +1,4 @@
 Cerrar hoja
-Controlador de arrastre
 Pedir días o permiso
 Vacaciones
 Faltar uno o más días
