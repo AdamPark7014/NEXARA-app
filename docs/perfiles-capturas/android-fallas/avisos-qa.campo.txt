@@ -5,7 +5,6 @@ LISTA     qa.campo · Cancelar un vehículo pedido
 LISTA     qa.campo · Pedir un permiso
 LISTA     qa.campo · Subir la evidencia de una actividad
 LISTA     qa.campo · Mandar la actividad a revisión
-          · solo se ve al volver a entrar; antes se veía: Configurar el grabador | En curso | Actividad · Folio AN-0002 | Detalle | Evidencias | Historial | Indicaciones generales | Dejar el área limpia y tomar foto de cada equipo. | Evidencias enviadas a revisión | Tus pasos están guardados y tu superior la aprueba o te la devuelve con observaciones. | Hecho | Empezar | Evidencia de lo que hiciste | Formulario | Terminar | Evidencias del equipo | Actualizar | Diego Santillán › Pablo Nieto | Ves a toda la cadena. Solo lectura: puedes ver todo, no revisar. | Enviaron 1 de 1 · aprobadas 0 de 1 | Por validar | Pablo Nieto | La ejecuta | Por revisar | Volver | Detalle de actividad
 LISTA     qa.campo · Cerrar la jornada y reabrirla
 LISTA     qa.campo · Sin servidor: Actividades
 LISTA     qa.campo · Sin servidor: Asistencia
@@ -105,7 +104,7 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-     20 403 GET /api/gps/team · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team
+     19 403 GET /api/gps/team · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team
      10 403 GET /api/gps/team · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/gps/team
       9 403 GET /api/gps/team · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/gps/team
       1 403 GET /api/users/assignable · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/users/assignable

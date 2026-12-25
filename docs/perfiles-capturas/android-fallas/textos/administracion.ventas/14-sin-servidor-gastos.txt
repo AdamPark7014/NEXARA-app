@@ -17,7 +17,7 @@ $850.00
 Volver
 Gastos
 Registrar gasto
-En curso: Cotizar accesos del Colegio Montebello, llevas 11 minutos. Toca para abrir.
+En curso: Cotizar accesos del Colegio Montebello, llevas 12 minutos. Toca para abrir.
 Cotizar accesos del Colegio Montebello
 Pausar
 Inicio
