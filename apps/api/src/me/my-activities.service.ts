@@ -246,6 +246,8 @@ export type MyActivityItem = {
   proyecto: string | null;
   cliente: string | null;
   evidenceStatus: string | null;
+  /** De escritorio no se pide foto de entrada ni de salida: las apps no deben anunciarla. */
+  deEscritorio: boolean;
   orden: number | null;
   ordenJustificacion: string | null;
   ordenActualizadoAt: Date | null;
@@ -378,6 +380,11 @@ const SELECT_ASIGNACION = {
       estatus: true,
       prioridad: true,
       coreKind: true,
+      tipoClave: true,
+      ticketType: true,
+      projectId: true,
+      clientId: true,
+      clienteFinalId: true,
       ticketTypeCustom: true,
       sistema: true,
       assignmentCharge: true,
@@ -1469,6 +1476,7 @@ export class MyActivitiesService {
         proyecto: a.project?.title ?? null,
         cliente: a.client?.name ?? null,
         evidenceStatus: statusByUser.get(viewer.id) ?? null,
+        deEscritorio: esDeEscritorio(a),
         orden: row.ordenEjecucion,
         ordenJustificacion: row.ordenJustificacion,
         ordenActualizadoAt: row.ordenActualizadoAt,

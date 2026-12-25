@@ -115,7 +115,7 @@ struct HojaPedirCompra: View {
     var body: some View {
         NxSheet(
             title: "Pedir compra",
-            actionLabel: "Mandar",
+            actionLabel: "Mandar pedido",
             actionEnabled: !modelo.enviando && PedirCompraReglas.falta(f) == nil,
             actionLoading: modelo.enviando,
             disabledReason: PedirCompraReglas.falta(f),

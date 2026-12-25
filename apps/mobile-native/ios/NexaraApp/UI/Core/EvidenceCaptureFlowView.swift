@@ -188,7 +188,7 @@ struct EvidenceCaptureFlowView: View {
         return accion
     }
 
-    private var regresarAFotosEtiqueta: String? { isCorrection ? nil : "Regresar a fotos" }
+    private var regresarAFotosEtiqueta: String? { isCorrection ? nil : sinFotoDeEscritorio ? "Regresar a evidencia" : "Regresar a fotos" }
 
     /// Paso que manda el dock: el actual o, en corrección, el primero devuelto.
     private var dockStep: String? {
@@ -298,9 +298,11 @@ struct EvidenceCaptureFlowView: View {
             return EvidenceDockAction(
                 label: etiquetaFormulario,
                 enabled: !busy,
-                systemImage: isCorrection ? nil : "camera.fill",
+                systemImage: isCorrection || sinFotoDeEscritorio ? nil : "camera.fill",
                 hint: isCorrection
                     ? "Completa los datos de esta actividad y guarda."
+                    : sinFotoDeEscritorio
+                    ? "Completa los datos; después solo te falta «Terminar»."
                     : "Completa los datos y toma la foto final.",
                 onPrimary: { Task { await sendForm() } },
                 secondaryLabel: regresarAFotosEtiqueta,
@@ -331,7 +333,7 @@ struct EvidenceCaptureFlowView: View {
     /// El botón del formulario: fuera de corrección también abre la cámara de la foto final.
     private var etiquetaFormulario: String {
         if busy { return "Guardando…" }
-        if isCorrection { return "Guardar formulario" }
+        if isCorrection || sinFotoDeEscritorio { return "Guardar formulario" }
         return CoreEvidence.isComercial(coreKind) ? "Tomar foto de conclusión" : "Tomar foto de salida"
     }
 
@@ -960,7 +962,7 @@ struct EvidenceCaptureFlowView: View {
                 Button {
                     Task { await sendForm() }
                 } label: {
-                    Label(etiquetaFormulario, systemImage: isCorrection ? "checkmark" : "camera.fill")
+                    Label(etiquetaFormulario, systemImage: isCorrection || sinFotoDeEscritorio ? "checkmark" : "camera.fill")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(NxPrimaryButtonStyle())
@@ -1712,7 +1714,8 @@ struct EvidenceCaptureFlowView: View {
             )
             await afterSave(saved, step: CoreEvidence.serviceSheetData, correction: correction)
             // Formulario y foto final son un solo toque: al guardar, abre la cámara si nada la bloquea.
-            if !correction && currentStep == CoreEvidence.exitPhoto && camposBlockingExit == nil {
+            // De escritorio no hay foto: sigue «Terminar».
+            if !correction && !sinFotoDeEscritorio && currentStep == CoreEvidence.exitPhoto && camposBlockingExit == nil {
                 await openExitCamera()
             }
         } catch {

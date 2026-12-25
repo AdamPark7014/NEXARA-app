@@ -261,11 +261,14 @@ struct FilaDeDecision: View {
                         .contentShape(Rectangle())
                         .buttonStyle(.plain)
                         .disabled(ocupado)
+                        // Con varias solicitudes en la lista, el botón dice cuál (igual que Android).
+                        .accessibilityLabel("\(DecisionesRules.textoRechazar) \(DecisionesRules.tituloElemento(elemento))")
                 }
                 if let principal = botones.principal {
                     NxBotonDeFila(titulo: enCamino ? "Enviando…" : principal, habilitado: !ocupado && !enCamino) {
                         if elemento.confirmar != nil { confirmando = true } else { onAprobar() }
                     }
+                    .accessibilityLabel(enCamino ? "Enviando…" : "\(principal) \(DecisionesRules.tituloElemento(elemento))")
                 }
             }
         }

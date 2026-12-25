@@ -694,8 +694,8 @@ fun EvidenceCaptureFlow(
                     else if (comercial) "Formulario guardado. Siguiente: conclusión de actividad."
                     else "Formulario guardado. Siguiente: toma la foto de salida.",
                 )
-                // Formulario y foto final son un solo toque: al guardar, abre la cámara.
-                if (!isCorrection && CoreActivityRules.camposBloqueoSalida(campos) == null) cameraKind = KIND_EXIT
+                // Formulario y foto final son un solo toque: al guardar, abre la cámara. De escritorio no hay foto: sigue «Terminar».
+                if (!isCorrection && !sinFotoDeEscritorio && CoreActivityRules.camposBloqueoSalida(campos) == null) cameraKind = KIND_EXIT
             } catch (e: Exception) {
                 error = e.toUserMessage("No se pudo guardar el formulario")
             } finally {
@@ -883,15 +883,19 @@ fun EvidenceCaptureFlow(
             step == STEP_DATA -> EvidenceDockAction(
                 label = when {
                     busy -> "Guardando…"
-                    isCorrection -> "Guardar formulario"
+                    isCorrection || sinFotoDeEscritorio -> "Guardar formulario"
                     comercial -> "Tomar foto de conclusión"
                     else -> "Tomar foto de salida"
                 },
                 enabled = !busy,
-                icon = if (isCorrection) null else NxGlyph.PHOTO.icon,
-                hint = if (isCorrection) "Completa los datos de esta actividad y guarda." else "Completa los datos y toma la foto final.",
+                icon = if (isCorrection || sinFotoDeEscritorio) null else NxGlyph.PHOTO.icon,
+                hint = when {
+                    isCorrection -> "Completa los datos de esta actividad y guarda."
+                    sinFotoDeEscritorio -> "Completa los datos; después solo te falta «Terminar»."
+                    else -> "Completa los datos y toma la foto final."
+                },
                 onPrimary = { saveForm() },
-                secondaryLabel = if (isCorrection) null else "Regresar a fotos",
+                secondaryLabel = if (isCorrection) null else if (sinFotoDeEscritorio) "Regresar a evidencia" else "Regresar a fotos",
                 onSecondary = if (isCorrection) null else ({ regresarAFotos() }),
             )
             step == STEP_EXIT -> EvidenceDockAction(
@@ -1178,6 +1182,7 @@ fun EvidenceCaptureFlow(
                             when {
                                 busy -> "Guardando…"
                                 isCorrection -> "Siguiente paso"
+                                sinFotoDeEscritorio -> "Guardar formulario"
                                 comercial -> "Tomar foto de conclusión"
                                 else -> "Tomar foto de salida"
                             },

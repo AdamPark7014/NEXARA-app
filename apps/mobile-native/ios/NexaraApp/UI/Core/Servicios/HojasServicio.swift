@@ -368,7 +368,7 @@ struct ViaticoDeServicioView: View {
 
     var body: some View {
         HojaDeForma(
-            titulo: "Pedir viático", accion: "Pedir", falta: ServiciosGestionRules.faltaViatico(datos.monto), envio: envio,
+            titulo: "Pedir viático", accion: "Pedir viático", falta: ServiciosGestionRules.faltaViatico(datos.monto), envio: envio,
             onCerrar: { dismiss() }, onEnviar: pedir
         ) {
             CamposDeViatico(personas: personas, datos: $datos)

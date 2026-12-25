@@ -56,7 +56,7 @@ struct NuevoViaticoView: View {
     var body: some View {
         NxSheet(
             title: "Pedir viático",
-            actionLabel: "Pedir",
+            actionLabel: "Pedir viático",
             actionEnabled: completo && !enviando,
             actionLoading: enviando,
             disabledReason: falta,

@@ -203,6 +203,22 @@ final class ActivityDetailRulesTests: XCTestCase {
         XCTAssertFalse(ev.hasEntry)
     }
 
+    /// De escritorio no se pide foto de entrada ni de salida, y un archivo cuenta como evidencia.
+    func testEscritorio_noAnunciaFotosDeEntradaNiDeSalida() throws {
+        func dock(_ status: String, archivos: Int = 0) throws -> ActivityDockRules.Dock? {
+            let json = #"{"status":"\#(status)","deEscritorio":true,"archivos":\#(archivos)}"#
+            let flow = try JSONDecoder().decode(EvidenceFlowState.self, from: Data(json.utf8))
+            return ActivityDockRules.principal(
+                puedeIniciar: false, sesion: nil, despachador: false, estatus: "En Proceso",
+                captura: true, flow: flow, coreKind: "tarea", fotosRequeridas: 1
+            )
+        }
+        XCTAssertEqual(try dock("ENTRY_PHOTO")?.label, "Empezar")
+        XCTAssertEqual(try dock("EVIDENCE_PHOTOS")?.label, "Adjuntar evidencia")
+        XCTAssertEqual(try dock("EVIDENCE_PHOTOS", archivos: 1)?.label, "Continuar")
+        XCTAssertEqual(try dock("EXIT_PHOTO")?.label, "Terminar")
+    }
+
     func testPaso_indicadorPorEstado() {
         func paso(_ estado: ActivityDockRules.PasoEstado, corregir: Bool = false) -> ActivityDockRules.Paso {
             ActivityDockRules.Paso(step: "x", label: "X", estado: estado, detalle: "", porCorregir: corregir)

@@ -7,7 +7,7 @@ import json
 # Un paso es ("toca", patrón) · ("abajo", patrón): el que esté más abajo, para el botón que repite el título de su hoja
 # · ("escribe", patrón del campo, texto sin acentos) · ("si", patrón): lo toca solo si está · ("ve", patrón) · ("no", patrón).
 MODULO = lambda nombre: [("toca", r"^M[oó]dulos$"), ("toca", rf"^{nombre}$")]
-INICIAR = [("toca", r"^Actividades$"), ("toca", r"{}"), ("toca", r"^Iniciar( actividad)?$"), ("si", r"^(Iniciar|Sí, iniciar|Continuar)$"), ("ve", r"En curso|Pausar|Foto de inicio|Foto de entrada")]
+INICIAR = [("toca", r"^Actividades(,|$)"), ("toca", r"{}"), ("toca", r"^Iniciar( actividad)?$"), ("si", r"^(Iniciar|Sí, iniciar|Continuar)$"), ("ve", r"En curso|Pausar|Foto de inicio|Foto de entrada")]
 
 
 def iniciar(titulo):
@@ -16,14 +16,17 @@ def iniciar(titulo):
 
 VIATICO = lambda motivo: MODULO("Viáticos") + [
     ("abajo", r"^Pedir viático$"), ("escribe", r"^¿Cuánto\?$", "120"), ("toca", r"^Operativo$"), ("toca", r"^Comidas$"),
-    ("escribe", r"^¿Para qué es\?$", motivo), ("abajo", r"^Pedir viático$"), ("ve", motivo)]
+    ("escribe", r"^¿Para qué es\?$", motivo), ("abajo", r"^Pedir viático$"), ("no", r"^¿Cuánto\?$"), ("ve", motivo)]
 REUNION = lambda titulo: MODULO("Reuniones") + [
     ("toca", r"^Nueva reunión$"), ("toca", r"^Extraordinaria$"), ("escribe", r"^Título", titulo), ("abajo", r"^Convocar$"), ("ve", titulo)]
 COMPRA = lambda que: MODULO("Almacén") + [
-    ("toca", r"^Pedir compra$"), ("escribe", r"^¿Para qué es\?$", f"{que} de obra"), ("escribe", r"^Material$", que), ("abajo", r"^Mandar pedido$"), ("ve", r"enviado|Mis pedidos")]
+    ("toca", r"^Pedir compra$"), ("escribe", r"^¿Para qué es\?$", f"{que} de obra"), ("escribe", r"^Material$", que), ("abajo", r"^Mandar pedido$"), ("no", r"^Mandar pedido$"), ("ve", r"enviado|Mis pedidos")]
 
 # La cámara del teléfono (la de Android, no de la app): dispara y acepta. Con `boton`, primero la abre.
 FOTO = lambda boton: ([("toca", boton)] if boton else []) + [("no", r"^Abriendo cámara"), ("toca", r"^(Obturador|Shutter|Tomar foto|Capturar)$"), ("si", r"^(Listo|Done|Aceptar|OK|Usar esta foto|Enviar esta foto)$")]
+
+# Sigue a una tarea que usó la cámara: en el simulador de iPhone, que no tiene, no se puede llegar.
+CON_CAMARA = ("si", r"^Obturador$")
 
 TAREAS = {
     "qa.campo": [
@@ -31,18 +34,18 @@ TAREAS = {
         ("Pedir un viático", VIATICO("Agua para la cuadrilla")),
         ("Pedir una herramienta", MODULO("Herramientas") + [
             ("toca", r"^Pedir( préstamo| herramienta)?$"), ("escribe", r"^Buscar herramienta$", "Taladro"), ("toca", r"^Taladro"), ("toca", r"^Operativo$"),
-            ("escribe", r"^¿Por qué la necesitas\?$", "Fijar canaleta"), ("toca", r"^¿Cuándo la regresas\?$"), ("si", r"^(Aceptar|Listo|OK)$"),
-            ("abajo", r"^Pedir préstamo$"), ("ve", r"Taladro")]),
+            ("escribe", r"^¿Por qué la necesitas\?$", "Fijar canaleta"), ("toca", r"^¿Cuándo la regresas\?(:|$)"), ("si", r"^(Aceptar|Listo|OK)$"),
+            ("abajo", r"^Pedir préstamo$"), ("no", r"^¿Por qué la necesitas"), ("ve", r"Taladro")]),
         ("Cancelar un vehículo pedido", MODULO("Vehículos") + [("toca", r"^Cancelar solicitud$"), ("si", r"^(Sí, cancelar|Cancelar la solicitud|Cancelar solicitud)$"), ("no", r"^Espera a la gestora")]),
         ("Pedir un permiso", [("toca", r"^Asistencia$"), ("toca", r"^Pedir permiso o vacaciones$"), ("toca", r"^Pedir días o permiso$"), ("ve", r"^Motivo")]),
-        ("Subir la evidencia de una actividad", [("toca", r"^Actividades$"), ("toca", r"^En curso|Configurar el grabador"), ("toca", r"^Evidencias$"), ("toca", r"^Empezar$"), *FOTO(r"^Tomar foto"), ("ve", r"^Siguiente paso|Ya está tu evidencia")]),
-        ("Mandar la actividad a revisión", [("toca", r"^Actividades$"), ("toca", r"^En curso|Configurar el grabador"), ("toca", r"^Evidencias$"), ("si", r"^Siguiente paso"), ("ve", r"^Formulario"), ("escribe", r"^(Qué|Resultado|Descripción|Observaciones)", "Grabador listo con ocho canales"), ("abajo", r"^(Guardar|Enviar|Siguiente)"), ("toca", r"^Terminar$"), ("ve", r"revisión")]),
+        ("Subir la evidencia de una actividad", [("toca", r"^Actividades(,|$)"), ("toca", r"^En curso|Configurar el grabador"), ("toca", r"^Evidencias$"), ("toca", r"^Empezar$"), *FOTO(r"^Tomar foto"), ("ve", r"^Siguiente paso|Ya está tu evidencia")]),
+        ("Mandar la actividad a revisión", [CON_CAMARA, ("toca", r"^Actividades(,|$)"), ("toca", r"^En curso|Configurar el grabador"), ("toca", r"^Evidencias$"), ("si", r"^Siguiente paso"), ("ve", r"^Formulario"), ("escribe", r"^(Qué|Resultado|Descripción|Observaciones)", "Grabador listo con ocho canales"), ("abajo", r"^(Guardar|Enviar|Siguiente)"), ("abajo", r"^Terminar$"), ("ve", r"revisión")]),
         ("Cerrar la jornada y reabrirla", [("toca", r"^Inicio$"), ("toca", r"^Terminar jornada$"), ("toca", r"^Sí, terminar mi jornada$"), *FOTO(None), ("si", r"^(Usar esta foto|Enviar|Registrar salida)"), ("toca", r"Deshacer"), ("si", r"^(Sí, )?[Dd]eshacer"), ("ve", r"En jornada")]),
     ],
     "qa.soporte": [
         ("Pedir un viático", VIATICO("Pasaje a la bodega")),
         ("Llegar a comprobar un viático", MODULO("Viáticos") + [("toca", r"^Taxi con equipo"), ("toca", r"^(Comprobar|Subir ticket)"), ("ve", r"^Escanear ticket")]),
-        ("Asignarse una actividad", [("toca", r"^Actividades$"), ("toca", r"^Asignarme una actividad$"), ("toca", r"^Operativo$"), ("ve", r"Crear mi actividad|¿Qué")]),
+        ("Asignarse una actividad", [("toca", r"^Actividades(,|$)"), ("toca", r"^Asignarme una actividad$"), ("toca", r"^Operativo$"), ("ve", r"Crear mi actividad|¿Q[Uu]")]),
     ],
     "qa.diseno": [
         ("Iniciar una actividad", iniciar("Lámina de accesos")),
@@ -52,13 +55,14 @@ TAREAS = {
         ("Iniciar una actividad", iniciar("Revisar material")),
         ("Autorizar un viático", MODULO("Aprobaciones") + [("toca", r"^Autorizar Gasolina"), ("no", r"^Autorizar Gasolina")]),
         ("Aprobar una evidencia", MODULO("Aprobaciones") + [("toca", r"^(AN-0001 · )?Instalar 4 cámaras"), ("toca", r"^Aprobar"), ("no", r"^(AN-0001 · )?Instalar 4 cámaras")]),
-        ("Agregar al plan de mañana", MODULO("Supervisión") + [("toca", r"^Agregar al plan$|^Agregar$"), ("toca", r"^¿Quién lo hace\?$"), ("toca", r"^Marco Ruiz"), ("escribe", r"^¿Qué va a hacer\?$", "Probar enlaces"), ("toca", r"^Interna$"), ("abajo", r"^Agregar$"), ("ve", r"Probar enlaces")]),
-        ("Dar de alta un cliente final", MODULO("Comercial") + [("toca", r"^Nuevo cliente final$"), ("escribe", r"^Nombre o razón social$", "Taller Roble"), ("abajo", r"^Guardar$"), ("ve", r"Taller Roble")]),
+        ("Agregar al plan de mañana", MODULO("Supervisión") + [("toca", r"^Agregar al plan$|^Agregar$"), ("toca", r"^¿Quién lo hace\?$"), ("toca", r"^Marco Ruiz"), ("escribe", r"^¿Qué va a hacer\?$", "Probar enlaces"), ("toca", r"^Interna$"), ("abajo", r"^Agregar$"), ("no", r"^¿Qué va a hacer"), ("ve", r"Probar enlaces")]),
+        ("Dar de alta un cliente final", MODULO("Comercial") + [("toca", r"^Nuevo cliente final$"), ("escribe", r"^Nombre o razón social$", "Taller Roble"), ("abajo", r"^Guardar$"), ("no", r"^Nombre o razón social$"), ("ve", r"Taller Roble")]),
         ("Pedir una compra", COMPRA("Canaleta")),
-        ("Abrir un proyecto", MODULO("Proyectos") + [("toca", r"^Nuevo proyecto$|^Nuevo$"), ("toca", r"^Elige el cliente$"), ("toca", r"^Colegio Montebello"), ("escribe", r"^Nombre del proyecto$", "Red del auditorio"), ("abajo", r"^Crear proyecto$"), ("ve", r"Red del auditorio")]),
+        ("Abrir un proyecto", MODULO("Proyectos") + [("toca", r"^Nuevo proyecto$|^Nuevo$"), ("toca", r"^Elige el cliente$"), ("toca", r"^Colegio Montebello"), ("toca", r"^Tipo de proyecto: "), ("toca", r"^Redes y WiFi$"), ("escribe", r"^Nombre del proyecto$", "Red del auditorio"),
+            ("toca", r"^Empieza"), ("toca", r"^Aceptar$"), ("toca", r"^Termina"), ("toca", r"^Aceptar$"), ("abajo", r"^Crear proyecto$"), ("no", r"^Crear proyecto$"), ("ve", r"Red del auditorio")]),
         ("Convocar una reunión", REUNION("Cierre de obra")),
-        ("Dar de alta un cliente de servicio", MODULO("Servicios") + [("toca", r"^Clientes$"), ("toca", r"^Nuevo cliente$"), ("escribe", r"^Nombre del cliente$", "Hotel Mirador"), ("abajo", r"^(Guardar|Crear|Dar de alta)"), ("ve", r"Hotel Mirador")]),
-        ("Levantar un ticket", MODULO("Servicios") + [("toca", r"^Clientes$"), ("toca", r"^Hotel Mirador"), ("toca", r"^Tickets"), ("toca", r"^Nuevo ticket$"), ("escribe", r"^Qué pasa$", "No graba la camara 3"), ("abajo", r"^Levantar ticket$"), ("ve", r"No graba la camara 3")]),
+        ("Dar de alta un cliente de servicio", MODULO("Servicios") + [("toca", r"^Clientes$"), ("toca", r"^Nuevo cliente$"), ("escribe", r"^Nombre del cliente$", "Hotel Mirador"), ("abajo", r"^(Guardar|Crear|Dar de alta)"), ("no", r"^Nombre del cliente"), ("ve", r"Hotel Mirador")]),
+        ("Levantar un ticket", MODULO("Servicios") + [("toca", r"^Clientes$"), ("toca", r"^Hotel Mirador"), ("toca", r"^Tickets"), ("toca", r"^Nuevo ticket$"), ("escribe", r"^Qué pasa$", "No graba la camara 3"), ("abajo", r"^Levantar ticket$"), ("no", r"^Levantar ticket$"), ("ve", r"No graba la camara 3")]),
     ],
     "direccion.operaciones": [
         ("Iniciar una actividad", iniciar("Plan de trabajo")),
@@ -72,25 +76,26 @@ TAREAS = {
     "lizeth.antonio": [
         ("Aprobar un vehículo", MODULO("Aprobaciones") + [("toca", r"^Aprobar Chevrolet"), ("no", r"^Aprobar Chevrolet")]),
         ("Rechazar una compra con motivo", MODULO("Aprobaciones") + [("toca", r"^Rechazar REQ-"), ("escribe", r"[Mm]otivo|[Pp]or qué", "Ya hay en bodega"), ("abajo", r"^Rechazar"), ("no", r"^Rechazar REQ-")]),
-        ("Dar de alta una unidad", MODULO("Vehículos") + [("toca", r"^Agregar$"), ("toca", r"^Dar de alta unidad$"), ("escribe", r"^Nombre", "Ford Ranger gris"), ("escribe", r"^Placas", "TRX-10-22"), ("abajo", r"^(Guardar|Dar de alta)"), ("ve", r"Ford Ranger")]),
+        ("Dar de alta una unidad", MODULO("Vehículos") + [("toca", r"^Agregar$"), ("toca", r"^Dar de alta unidad$"), ("escribe", r"^Nombre", "Ford Ranger gris"), ("escribe", r"^Placas", "TRX-10-22"), ("abajo", r"^(Guardar|Dar de alta)"), ("no", r"^Placas"), ("ve", r"Ford Ranger")]),
     ],
     "tere.garcia": [
         ("Aprobar un permiso", MODULO("Aprobaciones") + [("toca", r"^Aprobar Permiso"), ("no", r"^Aprobar Permiso")]),
         ("Rechazar vacaciones con motivo", MODULO("Aprobaciones") + [("toca", r"^Rechazar Vacaciones"), ("escribe", r"[Mm]otivo|[Pp]or qué", "Se cruza con la obra"), ("abajo", r"^Rechazar"), ("no", r"^Rechazar Vacaciones")]),
         ("Convocar una reunión", REUNION("Induccion")),
-        ("Registrar una incidencia", MODULO("Usuarios") + [("toca", r"^Incidencias$"), ("toca", r"^Registrar$"), ("toca", r"^Persona: "), ("toca", r"^Pablo Nieto"), ("escribe", r"^Concepto$", "Llego tarde al sitio"), ("abajo", r"^Registrar$"), ("ve", r"Llego tarde al sitio")]),
+        ("Registrar una incidencia", MODULO("Usuarios") + [("toca", r"^Incidencias$"), ("toca", r"^Registrar$"), ("toca", r"^Persona[:,] "), ("toca", r"^Pablo Nieto"), ("escribe", r"^Concepto$", "Llego tarde al sitio"), ("abajo", r"^Registrar$"), ("no", r"^Concepto$"), ("ve", r"Llego tarde al sitio")]),
         ("Dar de alta a una persona", MODULO("Usuarios") + [("toca", r"^Dar de alta$"), ("ve", r"^Nombre")]),
     ],
     "administracion.ventas": [
         ("Iniciar una cotización asignada", iniciar("Cotizar accesos")),
         ("Aprobar una herramienta", MODULO("Aprobaciones") + [("toca", r"^Aprobar Escalera"), ("no", r"^Aprobar Escalera")]),
-        ("Dar de alta un cliente final", MODULO("Comercial") + [("toca", r"^Nuevo cliente final$"), ("escribe", r"^Nombre o razón social$", "Papeleria Sol"), ("abajo", r"^Guardar$"), ("ve", r"Papeleria Sol")]),
+        ("Dar de alta un cliente final", MODULO("Comercial") + [("toca", r"^Nuevo cliente final$"), ("escribe", r"^Nombre o razón social$", "Papeleria Sol"), ("abajo", r"^Guardar$"), ("no", r"^Nombre o razón social$"), ("ve", r"Papeleria Sol")]),
         ("Pedir una compra", COMPRA("Patch cord")),
-        ("Registrar un prospecto", MODULO("Comercial") + [("toca", r"^Ventas$"), ("toca", r"^Nuevo prospecto$"), ("escribe", r"^Nombre de la persona$", "Laura Campos"), ("escribe", r"^Empresa$", "Clinica Alba"), ("escribe", r"^Teléfono$", "2225550101"), ("abajo", r"^(Guardar|Registrar|Crear|Agregar)"), ("ve", r"Laura Campos|Clinica Alba")]),
         ("Empezar una cotización", MODULO("Cotizaciones") + [("toca", r"^Nueva cotización$|^Nueva$"), ("escribe", r"^Qué y para quién$", "Camaras para bodega"), ("abajo", r"^Empezar a cotizar$"), ("ve", r"Partidas|Cliente|Concepto")]),
         ("Guardar una factura en borrador", MODULO("Facturación") + [("toca", r"^Nueva factura$|^Nueva$"), ("escribe", r"^Razón social del cliente$", "Taller Roble"), ("toca", r"^Agregar concepto$"), ("ve", r"Descripción|Concepto")]),
     ],
     "gerencia": [
+        # Ventas es de quien vende: dirección, el puesto de ventas o quien tenga «También vende».
+        ("Registrar un prospecto", MODULO("Ventas") + [("toca", r"^Nuevo prospecto$"), ("escribe", r"^Nombre de la persona$", "Laura Campos"), ("escribe", r"^Empresa$", "Clinica Alba"), ("escribe", r"^Teléfono$", "2225550101"), ("abajo", r"^(Guardar|Registrar|Crear|Agregar)"), ("no", r"^Empresa$"), ("ve", r"Laura Campos|Clinica Alba")]),
         ("Autorizar un gasto", MODULO("Aprobaciones") + [("toca", r"^Autorizar Papelería"), ("no", r"^Autorizar Papelería")]),
         ("Rechazar un viático con motivo", MODULO("Aprobaciones") + [("toca", r"^Rechazar Comida"), ("escribe", r"[Mm]otivo|[Pp]or qué", "Falta el ticket"), ("abajo", r"^Rechazar"), ("no", r"^Rechazar Comida")]),
         ("Convocar una reunión", REUNION("Revision de cartera")),

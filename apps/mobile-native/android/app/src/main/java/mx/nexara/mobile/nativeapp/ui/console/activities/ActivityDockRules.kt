@@ -93,16 +93,20 @@ object ActivityDockRules {
         val fotos = flow?.evidencePhotos.orEmpty().size
         val faltan = (fotosRequeridas - fotos).coerceAtLeast(0)
         val comercial = CoreActivityRules.esComercial(coreKind)
+        // De escritorio no se pide foto de entrada ni de salida, y la evidencia puede ser un archivo.
+        val escritorio = flow?.deEscritorio == true && !porCampos
+        val conEvidencia = fotos + (flow?.archivos ?: 0) > 0
         val label = when (step) {
-            CoreActivityRules.STEP_ENTRY -> if (comercial) "Tomar foto de inicio" else "Tomar foto de entrada"
+            CoreActivityRules.STEP_ENTRY -> if (escritorio && !correccion) "Empezar" else if (comercial) "Tomar foto de inicio" else "Tomar foto de entrada"
             CoreActivityRules.STEP_PHOTOS -> when {
                 porCampos -> "Fotos por campo"
+                escritorio -> if (conEvidencia) "Continuar" else "Adjuntar evidencia"
                 faltan > 0 -> "Tomar fotos\n$fotos de $fotosRequeridas"
                 else -> "Enviar fotos\n$fotos de $fotosRequeridas"
             }
             CoreActivityRules.STEP_PDF -> "Cargar hoja de servicio"
             CoreActivityRules.STEP_DATA -> "Llenar formulario"
-            CoreActivityRules.STEP_EXIT -> if (comercial) "Tomar foto de conclusión" else "Tomar foto de salida"
+            CoreActivityRules.STEP_EXIT -> if (escritorio && !correccion) "Terminar" else if (comercial) "Tomar foto de conclusión" else "Tomar foto de salida"
             else -> "Continuar evidencias"
         }
         val numero = steps.indexOf(step) + 1
@@ -110,10 +114,13 @@ object ActivityDockRules {
             CoreActivityRules.STEP_PHOTOS -> when {
                 porCampos -> CoreActivityRules.camposBloqueoSalida(campos)
                     ?: "Ya documentaste todos los campos: sigue al siguiente paso."
+                escritorio -> if (conEvidencia) "Ya está tu evidencia: sigue al siguiente paso." else "Un archivo de lo que hiciste o una foto."
                 faltan > 0 -> "Faltan $faltan foto${if (faltan == 1) "" else "s"} para seguir."
                 else -> "Ya tienes las fotos: envíalas para seguir."
             }
-            CoreActivityRules.STEP_EXIT -> "Con la foto de salida mandas la actividad a revisión."
+            CoreActivityRules.STEP_EXIT ->
+                if (escritorio && !correccion) "Con esto mandas la actividad a revisión. No hace falta foto."
+                else "Con la foto de salida mandas la actividad a revisión."
             else -> if (numero > 0) "Paso $numero de ${steps.size}" else null
         }
         return Dock(Kind.EVIDENCIAS, if (correccion) "Corregir · $label" else label, hint, pausable)
@@ -134,6 +141,7 @@ object ActivityDockRules {
         val rejected = CoreActivityRules.rejectedStepsList(flow?.rejectedSteps, flow?.rejectedStep)
         val campos = CoreActivityRules.camposOrdenados(flow?.campos)
         val fotos = flow?.evidencePhotos.orEmpty().size
+        val escritorio = flow?.deEscritorio == true && campos.isEmpty()
         return steps.map { s ->
             val done = when (s) {
                 CoreActivityRules.STEP_ENTRY -> CoreActivityRules.pasoDeFotoHecho(flow?.entryPhotoUrl, flow?.entryPhotoUploadedAt)
@@ -152,16 +160,17 @@ object ActivityDockRules {
             val detalle = when {
                 locked && s == CoreActivityRules.STEP_EXIT -> "Enviada a revisión"
                 estado == PasoEstado.HECHO && s == CoreActivityRules.STEP_PHOTOS ->
-                    if (campos.isNotEmpty()) "Campos completos" else "$fotos foto${if (fotos == 1) "" else "s"}"
+                    if (campos.isNotEmpty()) "Campos completos" else if (escritorio) "Listo" else "$fotos foto${if (fotos == 1) "" else "s"}"
                 estado == PasoEstado.HECHO -> "Listo"
                 s in rejected && flow?.reviewStatus == "REJECTED" -> "Por corregir"
                 estado == PasoEstado.ACTUAL && s == CoreActivityRules.STEP_PHOTOS ->
                     if (campos.isNotEmpty()) CoreActivityRules.camposResumen(campos)
+                    else if (escritorio) "Sigue"
                     else "$fotos de $fotosRequeridas fotos"
                 estado == PasoEstado.ACTUAL -> "Sigue"
                 else -> "Pendiente"
             }
-            Paso(step = s, label = CoreActivityRules.stepLabel(s, coreKind), estado = estado, detalle = detalle)
+            Paso(step = s, label = CoreActivityRules.stepLabel(s, coreKind, escritorio), estado = estado, detalle = detalle)
         }
     }
 

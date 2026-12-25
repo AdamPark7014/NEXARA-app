@@ -133,4 +133,20 @@ class ActivityDockRulesTest {
         assertTrue(pasos.all { it.estado == PasoEstado.HECHO })
         assertEquals("Enviada a revisión", pasos.last().detalle)
     }
+
+    /** De escritorio no se pide foto de entrada ni de salida, y un archivo cuenta como evidencia. */
+    @Test
+    fun escritorioNoAnunciaFotosDeEntradaNiDeSalida() {
+        fun paso(status: String, archivos: Int? = null, review: String? = null) = dock(
+            flow = EvidenceFlowDto(status = status, deEscritorio = true, archivos = archivos, reviewStatus = review),
+        )
+        assertEquals("Empezar", paso("ENTRY_PHOTO")?.label)
+        assertEquals("Adjuntar evidencia", paso("EVIDENCE_PHOTOS")?.label)
+        assertEquals("Continuar", paso("EVIDENCE_PHOTOS", archivos = 1)?.label)
+        assertEquals("Terminar", paso("EXIT_PHOTO")?.label)
+        assertEquals("Con esto mandas la actividad a revisión. No hace falta foto.", paso("EXIT_PHOTO")?.hint)
+        val nombres = ActivityDockRules.pasos(EvidenceFlowDto(status = "EVIDENCE_PHOTOS", deEscritorio = true), "tarea", 1).map { it.label }
+        assertEquals("Empezar", nombres.first())
+        assertEquals("Terminar", nombres.last())
+    }
 }

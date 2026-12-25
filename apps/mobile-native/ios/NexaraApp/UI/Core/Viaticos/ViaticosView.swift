@@ -232,7 +232,7 @@ struct ViaticosView: View {
                                 title: "Todavía no pides viáticos",
                                 subtitle: "Pídelo antes de gastar: di cuánto y para qué. El ticket se sube después, cuando ya gastaste.",
                                 systemImage: "banknote",
-                                actionLabel: "Pedir un viático",
+                                actionLabel: "Pedir viático",
                                 accionPrimaria: true,
                                 onAction: { pidiendo = true }
                             )

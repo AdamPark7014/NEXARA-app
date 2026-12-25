@@ -136,12 +136,16 @@ enum ActivityDockRules {
         let fotos = flow?.photoList.count ?? 0
         let faltan = max(0, fotosRequeridas - fotos)
         let comercial = CoreEvidence.isComercial(coreKind)
+        // De escritorio no se pide foto de entrada ni de salida, y la evidencia puede ser un archivo.
+        let escritorio = flow?.deEscritorio == true && !porCampos
+        let conEvidencia = fotos + (flow?.archivos ?? 0) > 0
         let label: String
         switch step {
         case CoreEvidence.entryPhoto:
-            label = comercial ? "Tomar foto de inicio" : "Tomar foto de entrada"
+            label = escritorio && !correccion ? "Empezar" : comercial ? "Tomar foto de inicio" : "Tomar foto de entrada"
         case CoreEvidence.evidencePhotos:
             if porCampos { label = "Fotos por campo" }
+            else if escritorio { label = conEvidencia ? "Continuar" : "Adjuntar evidencia" }
             else if faltan > 0 { label = "Tomar fotos · \(fotos) de \(fotosRequeridas)" }
             else { label = "Enviar fotos · \(fotos) de \(fotosRequeridas)" }
         case CoreEvidence.serviceSheetPdf:
@@ -149,7 +153,7 @@ enum ActivityDockRules {
         case CoreEvidence.serviceSheetData:
             label = "Llenar formulario"
         case CoreEvidence.exitPhoto:
-            label = comercial ? "Tomar foto de conclusión" : "Tomar foto de salida"
+            label = escritorio && !correccion ? "Terminar" : comercial ? "Tomar foto de conclusión" : "Tomar foto de salida"
         default:
             label = "Continuar evidencias"
         }
@@ -159,13 +163,17 @@ enum ActivityDockRules {
         case CoreEvidence.evidencePhotos:
             if porCampos {
                 hint = CoreEvidence.exitBlockedByCampos(campos) ?? "Ya documentaste todos los campos: sigue al siguiente paso."
+            } else if escritorio {
+                hint = conEvidencia ? "Ya está tu evidencia: sigue al siguiente paso." : "Un archivo de lo que hiciste o una foto."
             } else if faltan > 0 {
                 hint = "Faltan \(faltan) foto\(faltan == 1 ? "" : "s") para seguir."
             } else {
                 hint = "Ya tienes las fotos: envíalas para seguir."
             }
         case CoreEvidence.exitPhoto:
-            hint = "Con la foto de salida mandas la actividad a revisión."
+            hint = escritorio && !correccion
+                ? "Con esto mandas la actividad a revisión. No hace falta foto."
+                : "Con la foto de salida mandas la actividad a revisión."
         default:
             hint = numero > 0 ? "Paso \(numero) de \(steps.count)" : nil
         }
@@ -184,6 +192,7 @@ enum ActivityDockRules {
         let fotos = flow?.photoList.count ?? 0
         // Todo lo que va ANTES del paso actual ya se hizo, aunque la respuesta no traiga la URL de esa
         // foto: así nunca sale «0 de 5» con el paso 2 en marcha (ronda 2: cronómetro con 0 pasos).
+        let escritorio = flow?.deEscritorio == true && campos.isEmpty
         let indiceActual = steps.firstIndex(of: current)
         return steps.enumerated().map { indice, s in
             let done: Bool
@@ -210,13 +219,13 @@ enum ActivityDockRules {
             if locked && s == CoreEvidence.exitPhoto {
                 detalle = "Enviada a revisión"
             } else if estado == .hecho && s == CoreEvidence.evidencePhotos {
-                detalle = campos.isEmpty ? "\(fotos) foto\(fotos == 1 ? "" : "s")" : "Campos completos"
+                detalle = escritorio ? "Listo" : campos.isEmpty ? "\(fotos) foto\(fotos == 1 ? "" : "s")" : "Campos completos"
             } else if estado == .hecho {
                 detalle = "Listo"
             } else if rejected.contains(s) && reviewStatus == "REJECTED" {
                 detalle = "Por corregir"
             } else if estado == .actual && s == CoreEvidence.evidencePhotos {
-                detalle = campos.isEmpty ? "\(fotos) de \(fotosRequeridas) fotos" : CoreEvidence.camposSummary(campos)
+                detalle = escritorio ? "Sigue" : campos.isEmpty ? "\(fotos) de \(fotosRequeridas) fotos" : CoreEvidence.camposSummary(campos)
             } else if estado == .actual {
                 detalle = "Sigue"
             } else {
@@ -224,7 +233,7 @@ enum ActivityDockRules {
             }
             return Paso(
                 step: s,
-                label: CoreEvidence.label(s, coreKind: coreKind),
+                label: CoreEvidence.label(s, coreKind: coreKind, deEscritorio: escritorio),
                 estado: estado,
                 detalle: detalle,
                 porCorregir: rejected.contains(s) && reviewStatus == "REJECTED"
