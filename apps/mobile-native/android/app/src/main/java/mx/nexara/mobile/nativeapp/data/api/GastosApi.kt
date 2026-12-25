@@ -61,6 +61,11 @@ interface GastosApi {
     @GET("expenses")
     suspend fun lista(): List<GastoDto>
 
+    /** El mismo PDF de la web: los gastos de un rango de días (`AAAA-MM-DD`). Pide `contabilidad.view`. */
+    @retrofit2.http.Streaming
+    @GET("expenses/report.pdf")
+    suspend fun reporte(@retrofit2.http.Query("from") desde: String, @retrofit2.http.Query("to") hasta: String): ResponseBody
+
     /**
      * `POST expenses` — alta con la foto del ticket.
      *

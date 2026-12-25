@@ -71,4 +71,18 @@ final class GastosTextoTests: XCTestCase {
     func testLosMesesCortosNoLlevanSeptConT() {
         XCTAssertEqual(GastosRules.mesesCortos[8], "sep")
     }
+
+    func testElReporteCubreLosDiasQueDice() {
+        func r(_ o: GastosRules.RangoReporte, _ hoy: String) -> String {
+            let x = GastosRules.rango(o, hoy: hoy)
+            return "\(x.desde) \(x.hasta)"
+        }
+        XCTAssertEqual(r(.esteMes, "2026-12-25"), "2026-12-01 2026-12-25")
+        XCTAssertEqual(r(.mesPasado, "2026-12-25"), "2026-11-01 2026-11-30")
+        XCTAssertEqual(r(.mesPasado, "2028-01-31"), "2027-12-01 2027-12-31")
+        XCTAssertEqual(r(.mesPasado, "2028-03-31"), "2028-02-01 2028-02-29")
+        XCTAssertEqual(r(.esteAnio, "2026-12-25"), "2026-01-01 2026-12-25")
+        XCTAssertEqual(GastosRules.faltaParaReporte(desde: "2026-12-25", hasta: "2026-12-01"), "La primera fecha va antes que la segunda.")
+        XCTAssertNil(GastosRules.faltaParaReporte(desde: "2026-12-01", hasta: "2026-12-01"))
+    }
 }

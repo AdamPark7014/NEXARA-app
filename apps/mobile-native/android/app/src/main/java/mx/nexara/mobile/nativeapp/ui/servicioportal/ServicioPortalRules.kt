@@ -101,6 +101,8 @@ object ServicioPortalRules {
         return listOfNotNull(s.clave?.ifBlank { null }, s.nombre?.ifBlank { null }).joinToString(" · ").ifEmpty { null }
     }
 
+    const val TODA_LA_CUENTA = "Toda la cuenta"
+
     fun sucursalLarga(s: ServicioPortalSucursalDto): String =
         (sucursalCorta(s) ?: "Sucursal") + (s.ciudad?.ifBlank { null }?.let { ", $it" } ?: "")
 
@@ -188,7 +190,18 @@ object ServicioPortalRules {
     fun etiquetaContrasena(esSucursal: Boolean): String =
         if (esSucursal) "Tu contraseña de entrada" else "Contraseña de tu caja fuerte"
 
-    /** Sin contraseña de caja puesta, la cuenta del cliente la pone en la web (es configuración de escritorio). */
+    /** Las mismas condiciones que la API (`contrasenaBovedaValida`): lo que falta para guardar, o `null`. */
+    fun faltaParaConfigurar(entrada: String, nueva: String, repetir: String, correo: String): String? = when {
+        entrada.isEmpty() -> "Escribe tu contraseña de entrada."
+        nueva.length < 10 -> "La contraseña de la caja lleva al menos 10 caracteres."
+        nueva.none { it in 'a'..'z' || it in 'A'..'Z' } || nueva.none { it in '0'..'9' } -> "Usa letras y números."
+        nueva == entrada -> "Usa una distinta a la de entrar al portal."
+        nueva != repetir -> "Las dos contraseñas nuevas no son iguales."
+        !Regex("""[^\s@]+@[^\s@]+\.[^\s@]{2,}""").matches(correo.trim()) -> "Escribe el correo donde quieres recuperarla."
+        else -> null
+    }
+
+    /** Sin contraseña de caja puesta, la cuenta del cliente la pone aquí mismo («Ponle contraseña a tu caja»). */
     fun faltaConfigurar(vista: CajaPortalVistaDto?, esSucursal: Boolean): Boolean =
         !esSucursal && vista?.configurada == false
 

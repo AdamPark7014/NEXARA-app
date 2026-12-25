@@ -264,6 +264,9 @@ enum FacturasReglas {
     ]
     static let metodosDePago: [Opcion] = [("SPEI", "SPEI / Transferencia"), ("CASH", "Efectivo"), ("CHECK", "Cheque"), ("CARD", "Tarjeta")]
     static let ivas: [Opcion] = [("16", "16 %"), ("8", "8 % (frontera)"), ("0", "0 %")]
+    /// Las que se usan en México: RESICO y honorarios o arrendamiento; en el IVA, autotransporte y dos terceras partes.
+    static let retencionesIsr: [Opcion] = [("", "Sin retención"), ("1.25", "1.25 % (RESICO)"), ("10", "10 %")]
+    static let retencionesIva: [Opcion] = [("", "Sin retención"), ("4", "4 % (fletes)"), ("10.6667", "10.6667 %")]
     static let motivos: [Opcion] = [
         ("02", "Emitida con errores, sin relación"), ("01", "Emitida con errores, con relación"),
         ("03", "No se llevó a cabo la operación"), ("04", "Operación en factura global"),
@@ -297,7 +300,7 @@ enum FacturasReglas {
         var claveProducto = "80101500"
         var claveUnidad = "E48"
         var unidad = "Servicio"
-        /// No se capturan en el teléfono, pero un borrador que los trae los conserva.
+        /// En pesos y sobre el concepto completo; las retenciones, en por ciento. `nil` = no lleva.
         var descuento: Double?
         var retIsr: Double?
         var retIva: Double?
@@ -344,10 +347,24 @@ enum FacturasReglas {
         }
     }
 
+    /// 10.0 → «10»; `nil` → «» (no lleva).
+    static func claveDeTasa(_ tasa: Double?) -> String {
+        guard let tasa else { return "" }
+        let t = String(tasa)
+        return t.hasSuffix(".0") ? String(t.dropLast(2)) : t
+    }
+
+    /// Las de siempre y, si el borrador trae otra, también esa: cambiarla es decisión de quien captura.
+    static func conLaActual(_ opciones: [Opcion], _ tasa: Double?) -> [Opcion] {
+        let clave = claveDeTasa(tasa)
+        return opciones.contains { $0.valor == clave } ? opciones : opciones + [(clave, "\(clave) %")]
+    }
+
     static func problemaDeConcepto(_ c: Concepto) -> String? {
         if limpio(c.descripcion) == nil { return "Escribe la descripción." }
         if (numero(c.cantidad) ?? 0) <= 0 { return "La cantidad debe ser mayor a cero." }
         if (numero(c.precio) ?? 0) <= 0 { return "El precio debe ser mayor a cero." }
+        if entero((c.descuento ?? 0) * 100) >= importe(c) { return "El descuento debe ser menor que el importe." }
         if !soloDigitos(c.claveProducto, 8) { return "La clave SAT de producto lleva 8 dígitos." }
         if limpio(c.claveUnidad) == nil { return "Escribe la clave SAT de unidad." }
         return nil

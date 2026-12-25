@@ -88,12 +88,22 @@ export function totalDeConceptos(conceptos: Concepto[]): number {
   );
 }
 
+const RETENCIONES_ISR = [["", "Sin retención"], ["1.25", "1.25 % (RESICO)"], ["10", "10 %"]];
+const RETENCIONES_IVA = [["", "Sin retención"], ["4", "4 % (fletes)"], ["10.6667", "10.6667 %"]];
+
+/** Las de siempre y, si el borrador trae otra, también esa. */
+export function conLaActual(opciones: string[][], tasa?: number): string[][] {
+  const clave = tasa ? String(tasa) : "";
+  return opciones.some(([v]) => v === clave) ? opciones : [...opciones, [clave, `${clave} %`]];
+}
+
 export function problemaDeConceptos(conceptos: Concepto[]): string | null {
   for (const [i, c] of conceptos.entries()) {
     const cual = conceptos.length > 1 ? ` del concepto ${i + 1}` : "";
     if (!c.description.trim()) return `Indica la descripción${cual || " del concepto"}.`;
     if (!(c.quantity > 0)) return `La cantidad${cual} debe ser mayor a cero.`;
     if (!(c.unitPrice > 0)) return `El precio unitario${cual} debe ser mayor a cero.`;
+    if (centavos(c.discount ?? 0) >= centavos(c.quantity * c.unitPrice)) return `El descuento${cual} debe ser menor que el importe.`;
     if (!/^\d{8}$/.test(c.satProductKey.trim())) return `La clave SAT de producto${cual} lleva 8 dígitos.`;
     if (!c.satUnitKey.trim()) return `Indica la clave SAT de unidad${cual}.`;
   }
@@ -124,6 +134,23 @@ export function ConceptosEditor({ conceptos, onChange }: { conceptos: Concepto[]
                 <option value="16">16 %</option>
                 <option value="8">8 % (frontera)</option>
                 <option value="0">0 %</option>
+              </Select>
+            </Field>
+            <Field label="Descuento" hint="En pesos, sobre todo el concepto. Opcional.">
+              <Input type="number" min={0} step="0.01" value={c.discount || ""} onChange={(e) => cambiar(c.clave, { discount: opcional(e.target.value) })} />
+            </Field>
+            <Field label="Retención de ISR">
+              <Select value={String(c.isrRetRate ?? "")} onChange={(e) => cambiar(c.clave, { isrRetRate: opcional(e.target.value) })}>
+                {conLaActual(RETENCIONES_ISR, c.isrRetRate).map(([v, t]) => (
+                  <option key={v} value={v}>{t}</option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Retención de IVA">
+              <Select value={String(c.ivaRetRate ?? "")} onChange={(e) => cambiar(c.clave, { ivaRetRate: opcional(e.target.value) })}>
+                {conLaActual(RETENCIONES_IVA, c.ivaRetRate).map(([v, t]) => (
+                  <option key={v} value={v}>{t}</option>
+                ))}
               </Select>
             </Field>
             <Field label="Clave SAT producto" hint="8 dígitos. 80101500 es consultoría.">

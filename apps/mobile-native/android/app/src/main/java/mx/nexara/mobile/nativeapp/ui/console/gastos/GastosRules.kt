@@ -497,13 +497,22 @@ object GastosRules {
     /** Contabilidad borra lo que no se ha pagado (`expenses.service.ts` → `remove`); lo pagado tiene póliza y se cancela allá. */
     fun puedeBorrar(row: GastoDto, puedeDecidir: Boolean): Boolean = puedeDecidir && row.id != null && estadoDe(row) != Estado.PAGADO
 
-    /**
-     * Qué no hace esta pantalla, al pie y sin botón que eche al navegador. Corregir y cancelar lo propio ya se hace aquí (tanda 2 de
-     * «funciones que faltan»); quedan los reportes por fechas y el borrado de contabilidad.
-     */
-    const val LIMITE = "Los reportes por fechas se sacan desde la computadora."
+    // ── Reporte por fechas ───────────────────────────────────────────────────
 
-    const val LIMITE_DIRECCION = "Los reportes por fechas se sacan desde la computadora."
+    enum class RangoReporte(val etiqueta: String) { ESTE_MES("Este mes"), MES_PASADO("Mes pasado"), ESTE_ANIO("Este año") }
+
+    /** De qué día a qué día cubre cada opción; lo que corre termina hoy. */
+    fun rango(opcion: RangoReporte, hoy: LocalDate): Pair<LocalDate, LocalDate> = when (opcion) {
+        RangoReporte.ESTE_MES -> hoy.withDayOfMonth(1) to hoy
+        RangoReporte.MES_PASADO -> hoy.withDayOfMonth(1).let { it.minusMonths(1) to it.minusDays(1) }
+        RangoReporte.ESTE_ANIO -> hoy.withDayOfYear(1) to hoy
+    }
+
+    fun faltaParaReporte(desde: String, hasta: String): String? = when {
+        desde.isBlank() || hasta.isBlank() -> "Elige desde y hasta qué día."
+        desde > hasta -> "La primera fecha va antes que la segunda."
+        else -> null
+    }
 
     // ── Por rol ──────────────────────────────────────────────────────────────
 

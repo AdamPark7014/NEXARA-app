@@ -191,6 +191,9 @@ object FacturasRules {
     val FORMAS_SAT = listOf("03" to "Transferencia", "01" to "Efectivo", "02" to "Cheque", "04" to "Tarjeta de crédito", "28" to "Tarjeta de débito")
     val METODOS_DE_PAGO = listOf("SPEI" to "SPEI / Transferencia", "CASH" to "Efectivo", "CHECK" to "Cheque", "CARD" to "Tarjeta")
     val IVAS = listOf("16" to "16 %", "8" to "8 % (frontera)", "0" to "0 %")
+    /** Las que se usan en México: RESICO y honorarios o arrendamiento; en el IVA, autotransporte y dos terceras partes. */
+    val RETENCIONES_ISR = listOf("" to "Sin retención", "1.25" to "1.25 % (RESICO)", "10" to "10 %")
+    val RETENCIONES_IVA = listOf("" to "Sin retención", "4" to "4 % (fletes)", "10.6667" to "10.6667 %")
     val MOTIVOS = listOf(
         "02" to "Emitida con errores, sin relación", "01" to "Emitida con errores, con relación",
         "03" to "No se llevó a cabo la operación", "04" to "Operación en factura global",
@@ -219,7 +222,7 @@ object FacturasRules {
         val claveProducto: String = "80101500",
         val claveUnidad: String = "E48",
         val unidad: String = "Servicio",
-        /** No se capturan en el teléfono, pero un borrador que los trae los conserva. */
+        /** En pesos y sobre el concepto completo; las retenciones, en por ciento. `null` = no lleva. */
         val descuento: Double? = null,
         val retIsr: Double? = null,
         val retIva: Double? = null,
@@ -253,10 +256,20 @@ object FacturasRules {
         base + parte(numero(c.iva) ?: 0.0) - parte(c.retIsr ?: 0.0) - parte(c.retIva ?: 0.0)
     }
 
+    /** 10.0 → «10»; `null` → «» (no lleva). */
+    fun claveDeTasa(tasa: Double?): String = tasa?.let { java.math.BigDecimal(it.toString()).stripTrailingZeros().toPlainString() } ?: ""
+
+    /** Las de siempre y, si el borrador trae otra, también esa: cambiarla es decisión de quien captura. */
+    fun conLaActual(opciones: List<Pair<String, String>>, tasa: Double?): List<Pair<String, String>> {
+        val clave = claveDeTasa(tasa)
+        return if (opciones.any { it.first == clave }) opciones else opciones + (clave to "$clave %")
+    }
+
     fun problemaDeConcepto(c: Concepto): String? = when {
         c.descripcion.isBlank() -> "Escribe la descripción."
         (numero(c.cantidad) ?: 0.0) <= 0.0 -> "La cantidad debe ser mayor a cero."
         (numero(c.precio) ?: 0.0) <= 0.0 -> "El precio debe ser mayor a cero."
+        redondo(c.descuento ?: 0.0) >= importe(c) -> "El descuento debe ser menor que el importe."
         !Regex("\\d{8}").matches(c.claveProducto.trim()) -> "La clave SAT de producto lleva 8 dígitos."
         c.claveUnidad.isBlank() -> "Escribe la clave SAT de unidad."
         else -> null

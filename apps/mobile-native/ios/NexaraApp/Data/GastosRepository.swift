@@ -385,4 +385,9 @@ final class GastosRepository {
         }
         if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
     }
+
+    /// El reporte de gastos en PDF, tal cual sale en la web. Pide `contabilidad.view`.
+    func reporte(desde: String, hasta: String) async throws -> Data {
+        try await api.getBinary("expenses/report.pdf", query: ["from": desde, "to": hasta])
+    }
 }

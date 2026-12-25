@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { conceptoNuevo, conceptosDe, problemaDeConceptos, totalDeConceptos } from "./_conceptos";
+import { conceptoNuevo, conceptosDe, conLaActual, problemaDeConceptos, totalDeConceptos } from "./_conceptos";
 import { separarCorreos, textoDeTimbrado, timbradoBloqueado, type ConexionTimbrado } from "./_entrega";
 import { estadoComercial } from "./_parts";
 
@@ -37,6 +37,16 @@ describe("conceptos de la factura", () => {
     expect(problemaDeConceptos([bueno])).toBeNull();
     expect(problemaDeConceptos([bueno, { ...bueno, unitPrice: 0 }])).toContain("concepto 2");
     expect(problemaDeConceptos([{ ...bueno, satProductKey: "801" }])).toContain("8 dígitos");
+    expect(problemaDeConceptos([{ ...bueno, discount: bueno.quantity * bueno.unitPrice }])).toContain("descuento");
+  });
+});
+
+describe("retenciones del concepto", () => {
+  const base = [["", "Sin retención"], ["10", "10 %"]];
+  it("ofrece las de siempre y conserva la que ya traía el borrador", () => {
+    expect(conLaActual(base, 10)).toEqual(base);
+    expect(conLaActual(base)).toEqual(base);
+    expect(conLaActual(base, 6)).toEqual([...base, ["6", "6 %"]]);
   });
 });
 

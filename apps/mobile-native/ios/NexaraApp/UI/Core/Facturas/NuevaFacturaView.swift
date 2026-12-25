@@ -280,7 +280,8 @@ private struct HojaConceptoDeFactura: View {
     let onQuitar: () -> Void
 
     @State private var c: FacturasReglas.Concepto
-    @State private var claves = false
+    @State private var textoDescuento: String
+    private let inicial: FacturasReglas.Concepto
 
     init(
         inicial: FacturasReglas.Concepto, nuevo: Bool, onCerrar: @escaping () -> Void,
@@ -290,11 +291,20 @@ private struct HojaConceptoDeFactura: View {
         self.onCerrar = onCerrar
         self.onListo = onListo
         self.onQuitar = onQuitar
+        self.inicial = inicial
         _c = State(initialValue: inicial)
+        _textoDescuento = State(initialValue: FacturasReglas.claveDeTasa(inicial.descuento))
     }
 
     private func decimal(_ texto: Binding<String>) -> Binding<String> {
         Binding(get: { texto.wrappedValue }, set: { texto.wrappedValue = FacturasReglas.decimal($0) })
+    }
+
+    private var descuento: Binding<String> {
+        Binding(get: { textoDescuento }, set: {
+            textoDescuento = FacturasReglas.decimal($0)
+            c.descuento = Double(textoDescuento).flatMap { $0 > 0 ? $0 : nil }
+        })
     }
 
     private var claveProducto: Binding<String> {
@@ -325,16 +335,16 @@ private struct HojaConceptoDeFactura: View {
                     CampoDelineado(etiqueta: "Cantidad", texto: decimal($c.cantidad), teclado: .decimalPad)
                     CampoDelineado(etiqueta: "Precio sin IVA", texto: decimal($c.precio), teclado: .decimalPad)
                 }
+                CampoDelineado(etiqueta: "Descuento en pesos (opcional)", texto: descuento, teclado: .decimalPad)
                 OpcionesDeFactura(titulo: "IVA", opciones: FacturasReglas.ivas, elegida: c.iva) { c.iva = $0 }
-                if claves {
-                    CampoDelineado(etiqueta: "Clave SAT de producto o servicio", texto: claveProducto, teclado: .numberPad)
-                    CampoDelineado(etiqueta: "Clave SAT de unidad", texto: claveUnidad, mayusculas: true)
-                } else {
-                    NxTextButton("Clave SAT \(c.claveProducto) · \(c.claveUnidad): cambiar") { claves = true }
+                OpcionesDeFactura(titulo: "Retención de ISR", opciones: FacturasReglas.conLaActual(FacturasReglas.retencionesIsr, inicial.retIsr), elegida: FacturasReglas.claveDeTasa(c.retIsr)) {
+                    c.retIsr = Double($0)
                 }
-                if c.descuento != nil || c.retIsr != nil || c.retIva != nil {
-                    NotaDeFactura(texto: "Este concepto trae descuento o retenciones: se conservan. Para cambiarlos, usa la computadora.")
+                OpcionesDeFactura(titulo: "Retención de IVA", opciones: FacturasReglas.conLaActual(FacturasReglas.retencionesIva, inicial.retIva), elegida: FacturasReglas.claveDeTasa(c.retIva)) {
+                    c.retIva = Double($0)
                 }
+                CampoDelineado(etiqueta: "Clave SAT de producto o servicio", texto: claveProducto, teclado: .numberPad)
+                CampoDelineado(etiqueta: "Clave SAT de unidad", texto: claveUnidad, mayusculas: true)
                 NotaDeFactura(texto: "Importe con impuestos: \(Dinero.pesos(FacturasReglas.total([c])))")
             }
         }

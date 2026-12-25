@@ -263,4 +263,17 @@ final class FacturasTests: XCTestCase {
         XCTAssertTrue(ApiClient.esperaAlSat(path: "accounting/invoices/7/sat-status", method: "GET"))
         XCTAssertFalse(ApiClient.esperaAlSat(path: "accounting/invoices/7", method: "GET"))
     }
+
+    func testElDescuentoYLasRetencionesSeCapturanEnElConcepto() {
+        XCTAssertEqual(FacturasReglas.claveDeTasa(nil), "")
+        XCTAssertEqual(FacturasReglas.claveDeTasa(10), "10")
+        XCTAssertEqual(FacturasReglas.claveDeTasa(10.6667), "10.6667")
+        XCTAssertEqual(FacturasReglas.conLaActual(FacturasReglas.retencionesIsr, 1.25).count, 3)
+        XCTAssertEqual(FacturasReglas.conLaActual(FacturasReglas.retencionesIva, 6).last?.texto, "6 %")
+        var c = FacturasReglas.Concepto(clave: 1, descripcion: "Servicio", precio: "100")
+        c.descuento = 99.99
+        XCTAssertNil(FacturasReglas.problemaDeConcepto(c))
+        c.descuento = 100
+        XCTAssertEqual(FacturasReglas.problemaDeConcepto(c), "El descuento debe ser menor que el importe.")
+    }
 }

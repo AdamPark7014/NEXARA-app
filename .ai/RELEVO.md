@@ -5,12 +5,25 @@
 
 
 
-- **2026-12-25 17:40 México (23:40 UTC) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · Centro de control embebido en las dos apps.** SIN DESPLEGAR. Sin migración.
+- **2026-12-25 17:26 México (23:26 UTC) · claude-code (nube + laptop, hilo «Retomar donde quedó la otra sesión») · DESPLEGADO e85e7477: servidor y web en producción.**
+  - OK de Adam (23:17 UTC): «Publica e85e7477 en producción de Nexara, servidor y web, aunque no tenga el 10/10 del capataz». Sin migraciones, sin corte.
+  - Comprobado a los 5 minutos: API y web contestan ese commit, `/api/health` 200, 0 reinicios, 0 errores 5xx en la API, las demás apps arriba. NO probado con sesión iniciada.
+  - Vuelta atrás: `:prev` = 760df037; copia `nexara-20261225-231951-antes-e85e7477.dump`. Disco 7.9 GB libres (89 %); el script vació la caché de construcción de Docker, que es de todas las apps.
+  - Pendiente visto en el registro: 404 de `seo_home`, `home_cta` y `seo_contacto` (textos del sitio público sin contenido; ya pasaba).
+
+- **2026-12-25 17:22 México (23:22 UTC) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · Caja fuerte, reporte de gastos y retenciones sin salir de la pantalla.** SIN DESPLEGAR. Sin migración.
+  - Portal del cliente: pone la contraseña de su caja fuerte y agrega o cambia equipos desde el teléfono (`caja/configurar`, `caja/equipos`).
+  - Gastos: «Reporte por fechas» en la barra (contabilidad y dirección), con este mes, mes pasado, este año o dos fechas; el PDF se lee y se comparte en el visor de la app.
+  - Facturas: descuento, retención de ISR y de IVA se capturan en cada concepto. La app mandaba a la computadora, pero la web tampoco los pedía: ahora los tres. Una tasa distinta que ya traiga el borrador se conserva como opción. Las claves SAT quedan a la vista, sin «cambiar».
+  - iPhone: mis viáticos sin la maleta repetida en cada renglón, como Android.
+  - Web: hecho. API: no aplica (ya recibía todo). Android, iOS: hecho; compila y prueba el CI.
+
+- **2026-12-25 17:10 México (23:10 UTC) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · Centro de control embebido en las dos apps.** SIN DESPLEGAR. Sin migración.
   - Cada fila se abre ahí mismo y enseña sus casos (`atoradas[].titulo/ruta` y `muestra`, que la API ya mandaba); el caso con pantalla en la app lleva a ella. Se quitó «Abrir en la web»: servidor y funciones automáticas se leen en la misma pantalla. Encender o apagar funciones sigue en la web a propósito.
   - Ligas `/erp/finance/expenses` y `/erp/finance/employee-payments` abren Gastos y Nómina (antes caían en Actividades); `viatics?id=` abre ese viático.
   - iPhone usa ya las mismas palabras que Android en este centro. Web, API: no aplica. Android: tipos revisados sin SDK; iOS: solo estructura; compila el CI.
 
-- **2026-12-25 17:10 México (23:10 UTC) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · «Que no sea botón en botones» (Adam, 22:15 UTC): web.** SIN DESPLEGAR. Sin migración.
+- **2026-12-25 17:03 México (23:03 UTC) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · «Que no sea botón en botones» (Adam, 22:15 UTC): web.** SIN DESPLEGAR. Sin migración.
   - Regla nueva: una opción elegible nunca va dentro de otra caja. `Segmented` son fichas sueltas; `FranjaVertiente` y `PestanasPersonas`, pestañas subrayadas (comparten hoja). El área ya no se repite sobre el título cuando hay pestañas.
   - `ModulePage`: vacía, su acción sale una sola vez (en el centro). En teléfono las acciones de la cabecera van en un renglón que se desliza, la principal primero.
   - Renglones que se abren enteros, sin «Abrir»/«Ver» al lado: lista de actividades, atrasadas, revisadas, diseños de cámaras, «Ahora» y Mis actividades.

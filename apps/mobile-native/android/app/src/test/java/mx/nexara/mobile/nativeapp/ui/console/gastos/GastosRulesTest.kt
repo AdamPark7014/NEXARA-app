@@ -449,10 +449,14 @@ class GastosRulesTest {
     }
 
     @Test
-    fun `el pie dice que se hace aqui y que en la computadora`() {
-        // Una sola frase corta: lo que se hace aquí ya lo dicen los botones. Corregir y cancelar lo propio ya NO es de la computadora.
-        assertEquals("Los reportes por fechas se sacan desde la computadora.", GastosRules.LIMITE)
-        assertFalse(GastosRules.LIMITE.contains("Corregir"))
-        assertFalse(GastosRules.LIMITE_DIRECCION.contains("Corregir"))
+    fun `el reporte cubre los dias que dice`() {
+        fun r(o: GastosRules.RangoReporte, hoy: String) = GastosRules.rango(o, java.time.LocalDate.parse(hoy)).let { "${it.first} ${it.second}" }
+        assertEquals("2026-12-01 2026-12-25", r(GastosRules.RangoReporte.ESTE_MES, "2026-12-25"))
+        assertEquals("2026-11-01 2026-11-30", r(GastosRules.RangoReporte.MES_PASADO, "2026-12-25"))
+        assertEquals("2027-12-01 2027-12-31", r(GastosRules.RangoReporte.MES_PASADO, "2028-01-31"))
+        assertEquals("2028-02-01 2028-02-29", r(GastosRules.RangoReporte.MES_PASADO, "2028-03-31"))
+        assertEquals("2026-01-01 2026-12-25", r(GastosRules.RangoReporte.ESTE_ANIO, "2026-12-25"))
+        assertEquals("La primera fecha va antes que la segunda.", GastosRules.faltaParaReporte("2026-12-25", "2026-12-01"))
+        assertEquals(null, GastosRules.faltaParaReporte("2026-12-01", "2026-12-01"))
     }
 }

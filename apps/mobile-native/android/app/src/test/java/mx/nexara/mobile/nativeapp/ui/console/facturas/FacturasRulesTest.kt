@@ -216,4 +216,16 @@ class FacturasRulesTest {
         assertTrue(PorRol.puedeCrearSeriesDeFactura(con("contabilidad")))
         assertFalse(PorRol.puedeFacturar(null))
     }
+
+    @Test
+    fun `el descuento y las retenciones se capturan en el concepto`() {
+        assertEquals("", FacturasRules.claveDeTasa(null))
+        assertEquals("10", FacturasRules.claveDeTasa(10.0))
+        assertEquals("10.6667", FacturasRules.claveDeTasa(10.6667))
+        assertEquals(FacturasRules.RETENCIONES_ISR, FacturasRules.conLaActual(FacturasRules.RETENCIONES_ISR, 1.25))
+        assertEquals("6" to "6 %", FacturasRules.conLaActual(FacturasRules.RETENCIONES_IVA, 6.0).last())
+        val c = FacturasRules.Concepto(clave = 1, descripcion = "Servicio", precio = "100")
+        assertNull(FacturasRules.problemaDeConcepto(c.copy(descuento = 99.99)))
+        assertEquals("El descuento debe ser menor que el importe.", FacturasRules.problemaDeConcepto(c.copy(descuento = 100.0)))
+    }
 }

@@ -4,15 +4,20 @@ import mx.nexara.mobile.nativeapp.ui.console.viaticos.RegresarDecisionRules
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import java.io.File
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import mx.nexara.mobile.nativeapp.data.api.GastoDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.GastosRepository
 import mx.nexara.mobile.nativeapp.ui.common.ComprobanteAdjunto
 import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
+import mx.nexara.mobile.nativeapp.ui.common.guardarEnCache
 import mx.nexara.mobile.nativeapp.ui.console.more.CargaUiState
 import mx.nexara.mobile.nativeapp.ui.console.util.SolicitudPropiaRules
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
@@ -29,6 +34,9 @@ data class GastoAccionUiState(
     val error: String? = null,
     val aviso: String? = null,
 )
+
+/** El reporte por fechas: se pide, se baja y se enseña en el visor de la app. */
+data class ReporteGastosUiState(val bajando: Boolean = false, val error: String? = null, val archivo: File? = null)
 
 /**
  * La pantalla de Gastos: la lista, sus filtros y las cuatro cosas que se pueden
@@ -122,6 +130,32 @@ class GastosViewModel(app: Application) : AndroidViewModel(app) {
     fun buscar(texto: String) { _consulta.value = texto }
 
     fun limpiarAccion() = _accion.update { it.copy(error = null, aviso = null) }
+
+    // ── Reporte por fechas ──────────────────────────────────────────────────
+
+    private val _reporte = MutableStateFlow(ReporteGastosUiState())
+    val reporte: StateFlow<ReporteGastosUiState> = _reporte
+
+    /** Contabilidad y dirección: los que en la web ven el reporte. El 403 del servidor manda. */
+    val puedeVerReporte: Boolean = puedeDecidir || esDireccion
+
+    fun limpiarReporte() { _reporte.value = ReporteGastosUiState() }
+
+    fun pedirReporte(desde: String, hasta: String) {
+        if (_reporte.value.bajando || GastosRules.faltaParaReporte(desde, hasta) != null) return
+        _reporte.value = ReporteGastosUiState(bajando = true)
+        viewModelScope.launch {
+            _reporte.value = try {
+                val bytes = repo.reporte(desde, hasta)
+                val nombre = "gastos-$desde-$hasta.pdf"
+                ReporteGastosUiState(archivo = withContext(Dispatchers.IO) { guardarEnCache(getApplication(), nombre, bytes, "pdf") })
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                ReporteGastosUiState(error = e.toUserMessage("No se pudo generar el reporte"))
+            }
+        }
+    }
 
     /** Autoriza el gasto. Solo tiene sentido sobre un pendiente. */
     fun autorizar(id: Long) = ejecutar(

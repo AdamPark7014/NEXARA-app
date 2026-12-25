@@ -70,7 +70,6 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxInfoNote
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
@@ -264,17 +263,23 @@ internal fun PortalCajaScreen(state: ServicioPortalUiState, vm: PortalAcciones) 
         return
     }
     val grupos = ServicioPortalRules.gruposCaja(vista)
+    val falta = ServicioPortalRules.faltaConfigurar(vista, state.esSucursal)
+    var configurando by rememberSaveable { mutableStateOf(false) }
+    var agregando by rememberSaveable { mutableStateOf(false) }
+    if (configurando) HojaConfigurarCaja(state, vm) { configurando = false }
+    if (agregando) HojaEquipoCaja(state, vm) { agregando = false }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(NxMedidas.MargenLateral).testTag("portal-caja"),
         verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas),
     ) {
-        if (ServicioPortalRules.faltaConfigurar(vista, state.esSucursal)) {
-            NxInfoNote("Tu caja fuerte todavía no tiene contraseña. Ponla desde la web del portal (Servicio › Caja fuerte) en tu computadora; después la abres aquí.")
-        }
         if (grupos.isEmpty()) {
             NxEmptyState(
                 title = "Tu caja está vacía",
-                subtitle = "Aquí verás las contraseñas de tus equipos y sistemas. Se dan de alta desde la web del portal.",
+                subtitle = when {
+                    falta -> "Ponle contraseña y guarda aquí las de tus equipos y sistemas."
+                    abierta -> "Guarda aquí las contraseñas de tus equipos y sistemas."
+                    else -> "Ábrela para guardar las contraseñas de tus equipos y sistemas."
+                },
                 icon = Icons.Outlined.Lock,
             )
         }
@@ -318,10 +323,13 @@ internal fun PortalCajaScreen(state: ServicioPortalUiState, vm: PortalAcciones) 
                 }
             }
         }
-        state.errorCaja?.let { Text(it, color = NxColors.DangerText, style = MaterialTheme.typography.bodyMedium) }
-        if (grupos.isNotEmpty() && !abierta && !ServicioPortalRules.faltaConfigurar(vista, state.esSucursal)) {
+        if (!configurando && !agregando) state.errorCaja?.let { Text(it, color = NxColors.DangerText, style = MaterialTheme.typography.bodyMedium) }
+        if (falta) {
+            NxPrimaryButton(text = "Ponle contraseña a tu caja", onClick = { vm.limpiarErrorCaja(); configurando = true }, modifier = Modifier.fillMaxWidth().testTag("portal-configurar-caja"))
+        } else if (!abierta) {
             AbrirCajaPortal(state, vm)
         }
+        if (abierta) NxPrimaryButton(text = "Agregar un equipo", onClick = { vm.limpiarErrorCaja(); agregando = true }, modifier = Modifier.fillMaxWidth().testTag("portal-agregar-equipo"))
         if (abierta) NxSecondaryButton(text = "Cerrar la caja", onClick = vm::cerrarCaja, modifier = Modifier.fillMaxWidth())
     }
 }

@@ -141,6 +141,21 @@ private struct ServicioPortalCajaFichaBody: Encodable {
     var ficha: String
 }
 
+private struct ServicioPortalCajaConfigurarBody: Encodable {
+    var contrasenaPortal: String
+    var nueva: String
+    var correo: String
+}
+
+private struct ServicioPortalCajaEquipoBody: Encodable {
+    var sucursalId: Int?
+    var etiqueta: String
+    var usuario: String?
+    var contrasena: String?
+    var generar: Bool
+    var ficha: String
+}
+
 // MARK: Repositorio
 
 final class ServicioPortalRepository {
@@ -224,5 +239,23 @@ final class ServicioPortalRepository {
 
     func verSecreto(id: Int, ficha: String) async throws -> CajaSecretoVisto {
         try decodificar(try await api.postJSON("servicios/portal/caja/secretos/\(id)/ver", body: ServicioPortalCajaFichaBody(ficha: ficha)))
+    }
+
+    /// La primera contraseña de la caja: la pone la cuenta del cliente, con la de su entrada como prueba.
+    func configurarCaja(entrada: String, nueva: String, correo: String) async throws {
+        _ = try await api.postJSON(
+            "servicios/portal/caja/configurar",
+            body: ServicioPortalCajaConfigurarBody(contrasenaPortal: entrada, nueva: nueva, correo: correo)
+        )
+    }
+
+    /// Guarda la contraseña de un equipo; sin contraseña, la genera el servidor. Pide la caja abierta.
+    func guardarEquipo(sucursalId: Int?, etiqueta: String, usuario: String?, contrasena: String?, ficha: String) async throws {
+        _ = try await api.postJSON(
+            "servicios/portal/caja/equipos",
+            body: ServicioPortalCajaEquipoBody(
+                sucursalId: sucursalId, etiqueta: etiqueta, usuario: usuario, contrasena: contrasena, generar: contrasena == nil, ficha: ficha
+            )
+        )
     }
 }

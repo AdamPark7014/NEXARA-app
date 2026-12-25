@@ -55,7 +55,26 @@ interface ServicioPortalApi {
 
     @POST("servicios/portal/caja/secretos/{id}/ver")
     suspend fun verSecreto(@Path("id") id: Long, @Body body: CajaFichaBody): CajaSecretoVistoDto
+
+    /** La primera contraseña de la caja: la pone la cuenta del cliente, con la de su entrada como prueba. */
+    @POST("servicios/portal/caja/configurar")
+    suspend fun configurarCaja(@Body body: CajaConfigurarBody)
+
+    /** Guarda la contraseña de un equipo. Con `generar`, la crea el servidor. Pide la caja abierta. */
+    @POST("servicios/portal/caja/equipos")
+    suspend fun guardarEquipo(@Body body: CajaEquipoBody)
 }
+
+data class CajaConfigurarBody(val contrasenaPortal: String, val nueva: String, val correo: String)
+
+data class CajaEquipoBody(
+    val sucursalId: Long?,
+    val etiqueta: String,
+    val usuario: String?,
+    val contrasena: String?,
+    val generar: Boolean,
+    val ficha: String,
+)
 
 data class ServicioPortalEntrarBody(val correo: String, val contrasena: String)
 

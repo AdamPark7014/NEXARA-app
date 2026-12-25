@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 /// El cliente ve las contraseñas de sus equipos y sistemas. Abrir la caja pide UNA contraseña (la de su caja, o la de
 /// entrada si es una sucursal) y da una ficha de 5 minutos que vive solo en memoria; cada contraseña que se ve queda en la
 /// bitácora del servidor, se tapa sola a los 30 s y se copia solo a este teléfono. Al salir de la pestaña o de la app, la
-/// caja se cierra. Poner la contraseña de la caja, dar de alta secretos y accesos siguen en la web.
+/// caja se cierra. La contraseña de la caja y los equipos se ponen aquí mismo (`ServicioPortalCajaHojas.swift`).
 struct ServicioPortalCajaView: View {
     @ObservedObject var modelo: ServicioPortalModel
     /// ¿Es la pestaña que se está viendo?
@@ -15,6 +15,7 @@ struct ServicioPortalCajaView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var pidiendo = false
     @State private var texto = ""
+    @State private var hoja: ServicioPortalCajaHoja?
 
     var body: some View {
         Group {
@@ -39,6 +40,12 @@ struct ServicioPortalCajaView: View {
             if fase != .active { cerrarTodo() }
         }
         .onDisappear { cerrarTodo() }
+        .sheet(item: $hoja) { cual in
+            switch cual {
+            case .configurar: ServicioPortalConfigurarCajaHoja(modelo: modelo) { hoja = nil }
+            case .equipo: ServicioPortalEquipoCajaHoja(modelo: modelo) { hoja = nil }
+            }
+        }
     }
 
     private func cerrarTodo() {
@@ -78,13 +85,10 @@ struct ServicioPortalCajaView: View {
         } else {
             let grupos = ServicioPortalRules.gruposCaja(modelo.caja)
             let falta = ServicioPortalRules.faltaConfigurar(modelo.caja, esSucursal: modelo.esSucursal)
-            if falta {
-                NxAlertBanner(alert: NxAlert(id: "caja-sin-contrasena", title: ServicioPortalRules.avisoFaltaConfigurar, tone: .warning))
-            }
             if grupos.isEmpty {
                 NxEmptyState(
                     title: "Tu caja está vacía",
-                    subtitle: "Aquí verás las contraseñas de tus equipos y sistemas. Se dan de alta desde la web del portal.",
+                    subtitle: ServicioPortalRules.textoVacia(falta: falta, abierta: abierta),
                     systemImage: "lock"
                 )
             } else {
@@ -99,20 +103,30 @@ struct ServicioPortalCajaView: View {
                         }
                     }
                 }
-                if let e = modelo.errorCaja {
-                    Text(e)
-                        .font(NxType.bodyMedium)
-                        .foregroundStyle(NxColors.dangerText)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                if abierta {
-                    NxSecondaryButton("Cerrar la caja", systemImage: "lock", fullWidth: true) { cerrarTodo() }
-                        .accessibilityIdentifier("portal-caja-cerrar")
-                } else if !falta {
-                    abrir
-                }
+            }
+            if hoja == nil, let e = modelo.errorCaja {
+                Text(e)
+                    .font(NxType.bodyMedium)
+                    .foregroundStyle(NxColors.dangerText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if falta {
+                NxPrimaryButton("Ponle contraseña a tu caja") { mostrar(.configurar) }
+                    .accessibilityIdentifier("portal-configurar-caja")
+            } else if abierta {
+                NxPrimaryButton("Agregar un equipo") { mostrar(.equipo) }
+                    .accessibilityIdentifier("portal-agregar-equipo")
+                NxSecondaryButton("Cerrar la caja", systemImage: "lock", fullWidth: true) { cerrarTodo() }
+                    .accessibilityIdentifier("portal-caja-cerrar")
+            } else {
+                abrir
             }
         }
+    }
+
+    private func mostrar(_ h: ServicioPortalCajaHoja) {
+        modelo.errorCaja = nil
+        hoja = h
     }
 
     private func pie(abierta: Bool, ahora: Date) -> String {

@@ -288,6 +288,43 @@ final class ServicioPortalModel: ObservableObject {
         }
     }
 
+    /// `true` si se guardó; si no, el motivo queda en `errorCaja`.
+    func configurarCaja(entrada: String, nueva: String, correo: String) async -> Bool {
+        await guardarEnCaja("No se pudo guardar la contraseña de tu caja") { [repo] in
+            try await repo.configurarCaja(entrada: entrada, nueva: nueva, correo: correo.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+    }
+
+    func guardarEquipo(sucursalId: Int?, etiqueta: String, usuario: String, contrasena: String) async -> Bool {
+        guard let ficha = cajaFicha else {
+            errorCaja = "La caja se cerró. Ábrela otra vez para guardar."
+            return false
+        }
+        let nombre = etiqueta.trimmingCharacters(in: .whitespacesAndNewlines)
+        let quien = usuario.trimmingCharacters(in: .whitespacesAndNewlines)
+        return await guardarEnCaja("No se pudo guardar el equipo") { [repo] in
+            try await repo.guardarEquipo(
+                sucursalId: sucursalId, etiqueta: nombre, usuario: quien.isEmpty ? nil : quien, contrasena: contrasena.isEmpty ? nil : contrasena, ficha: ficha
+            )
+        }
+    }
+
+    private func guardarEnCaja(_ siFalla: String, enviar: () async throws -> Void) async -> Bool {
+        guard !cajaOcupado else { return false }
+        cajaOcupado = true
+        errorCaja = nil
+        defer { cajaOcupado = false }
+        do {
+            try await enviar()
+            NxHaptics.tick()
+        } catch {
+            if !fueCancelada(error) { errorCaja = ServicioPortalRules.mensajeCaja(error, porOmision: siFalla) }
+            return false
+        }
+        await cargarCaja()
+        return true
+    }
+
     /// Cierra la caja y tapa todo: sin ficha, sin contraseñas a la vista.
     func cerrarCaja() {
         tapar.values.forEach { $0.cancel() }

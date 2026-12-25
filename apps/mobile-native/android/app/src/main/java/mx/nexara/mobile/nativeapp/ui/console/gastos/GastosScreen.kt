@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.gastos
 
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Add
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonDeFila
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -59,6 +61,10 @@ import mx.nexara.mobile.nativeapp.ui.console.util.NxCancelarSolicitudHoja
 import mx.nexara.mobile.nativeapp.ui.console.util.SolicitudPropiaRules
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.HojaRegresarDecision
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.RegresarDecisionRules
+import mx.nexara.mobile.nativeapp.ui.common.DocumentoDialog
+import mx.nexara.mobile.nativeapp.ui.enterprise.LocalNxCabeceraAcciones
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAccionCabecera
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraAcciones
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxDineroText
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
@@ -101,7 +107,7 @@ private val ANCHO_MONTO = 96.dp
  * **registrar el gasto con la foto del ticket** donde se pagó, y **autorizarlo
  * o marcarlo pagado** desde donde estés. Lo propio sin revisar también se
  * corrige o se cancela desde la ficha (tanda 2 de «funciones que faltan»);
- * los reportes por fechas siguen siendo trabajo de escritorio.
+ * el reporte por fechas sale de la barra y se lee en el visor de la app.
  *
  * Sigue el contrato de `.ai/DISENO-FINANZAS.md`: una tira de cifras en vez de
  * tarjetas con resplandor (1 y 7), filas densas con el monto a la derecha (2),
@@ -125,6 +131,7 @@ fun GastosScreen(vm: GastosViewModel = viewModel()) {
     // servidor, la hoja tiene que enseñar el gasto nuevo, no la copia vieja.
     var abiertoId by rememberSaveable { mutableStateOf<Long?>(null) }
     var altaAbierta by rememberSaveable { mutableStateOf(false) }
+    var reporteAbierto by rememberSaveable { mutableStateOf(false) }
     var porAprobar by remember { mutableStateOf<GastoDto?>(null) }
     // Lo mío sin revisar: la hoja de «Editar» y la confirmación de «Cancelar solicitud» (sobre la ficha del gasto).
     var editando by rememberSaveable { mutableStateOf(false) }
@@ -258,7 +265,13 @@ fun GastosScreen(vm: GastosViewModel = viewModel()) {
         }
 
         // «Registrar gasto»: el «+» de la barra, como en iPhone.
-        if (GastosRules.puedeRegistrar(vm.esDireccion)) {
+        val registra = GastosRules.puedeRegistrar(vm.esDireccion)
+        if (vm.puedeVerReporte && LocalNxCabeceraAcciones.current != null) {
+            NxCabeceraAcciones {
+                NxAccionCabecera(Icons.Outlined.Description, "Reporte por fechas", onClick = { reporteAbierto = true }, tinte = NxTheme.colors.brandText)
+                if (registra) NxAccionCabecera(Icons.Outlined.Add, "Registrar gasto", onClick = { altaAbierta = true }, tinte = NxTheme.colors.brandText)
+            }
+        } else if (registra) {
             MoreFab(text = "Registrar gasto", onClick = { altaAbierta = true })
         }
 
@@ -336,6 +349,14 @@ fun GastosScreen(vm: GastosViewModel = viewModel()) {
                 },
             )
         }
+    }
+
+    val reporte by vm.reporte.collectAsState()
+    val pdf = reporte.archivo
+    if (pdf != null) {
+        DocumentoDialog(archivo = pdf, titulo = "Reporte de gastos", mime = "application/pdf", onClose = { reporteAbierto = false; vm.limpiarReporte() })
+    } else if (reporteAbierto) {
+        HojaReporteGastos(reporte, onVer = vm::pedirReporte, onCerrar = { reporteAbierto = false; vm.limpiarReporte() })
     }
 
     porAprobar?.let { gasto ->

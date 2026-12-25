@@ -304,13 +304,35 @@ enum ServicioPortalRules {
         esSucursal ? "Tu contraseña de entrada" : "Contraseña de tu caja fuerte"
     }
 
-    /// Sin contraseña de caja puesta, la cuenta del cliente la pone en la web (es configuración de escritorio).
+    /// Las mismas condiciones que la API (`contrasenaBovedaValida`): lo que falta para guardar, o `nil`.
+    static func faltaParaConfigurar(entrada: String, nueva: String, repetir: String, correo: String) -> String? {
+        if entrada.isEmpty { return "Escribe tu contraseña de entrada." }
+        if nueva.count < 10 { return "La contraseña de la caja lleva al menos 10 caracteres." }
+        if nueva.range(of: "[A-Za-z]", options: .regularExpression) == nil || nueva.range(of: "[0-9]", options: .regularExpression) == nil {
+            return "Usa letras y números."
+        }
+        if nueva == entrada { return "Usa una distinta a la de entrar al portal." }
+        if nueva != repetir { return "Las dos contraseñas nuevas no son iguales." }
+        let limpio = correo.trimmingCharacters(in: .whitespacesAndNewlines)
+        if limpio.range(of: "^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$", options: .regularExpression) == nil {
+            return "Escribe el correo donde quieres recuperarla."
+        }
+        return nil
+    }
+
+    static let todaLaCuenta = "Toda la cuenta"
+
+    /// Sin contraseña de caja puesta, la cuenta del cliente la pone aquí mismo («Ponle contraseña a tu caja»).
     static func faltaConfigurar(_ vista: ServicioPortalCaja?, esSucursal: Bool) -> Bool {
         !esSucursal && vista?.configurada == false
     }
 
-    static let avisoFaltaConfigurar =
-        "Tu caja fuerte todavía no tiene contraseña. Ponla desde la web del portal (Servicio › Caja fuerte) en tu computadora; después la abres aquí."
+    static func textoVacia(falta: Bool, abierta: Bool) -> String {
+        if falta { return "Ponle contraseña y guarda aquí las de tus equipos y sistemas." }
+        return abierta
+            ? "Guarda aquí las contraseñas de tus equipos y sistemas."
+            : "Ábrela para guardar las contraseñas de tus equipos y sistemas."
+    }
 
     /// Cuándo se cierra la caja: la hora que manda el servidor (milisegundos) si todavía no pasa; si no viene, los 5 minutos.
     static func venceCaja(_ ficha: CajaFicha, ahora: Date) -> Date {

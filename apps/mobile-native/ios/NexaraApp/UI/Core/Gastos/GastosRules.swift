@@ -392,10 +392,35 @@ enum GastosRules {
         return nil
     }
 
-    /// Lo que esta pantalla no hace, en UNA línea al pie (13 `muted`) y sin botón que eche al navegador.
-    static let limite = "Lo tuyo se corrige o se cancela abriéndolo, mientras esté por aprobar. Reportes por fechas: en la computadora."
+    // MARK: Reporte por fechas
 
-    static let limiteDireccion = "Reportes por fechas: en la computadora."
+    enum RangoReporte: String, CaseIterable {
+        case esteMes = "Este mes"
+        case mesPasado = "Mes pasado"
+        case esteAnio = "Este año"
+    }
+
+    /// De qué día a qué día («AAAA-MM-DD») cubre cada opción; lo que corre termina hoy. `hoy` ya viene contado en México.
+    static func rango(_ opcion: RangoReporte, hoy: String) -> (desde: String, hasta: String) {
+        let p = hoy.split(separator: "-").compactMap { Int($0) }
+        guard p.count == 3 else { return (hoy, hoy) }
+        func iso(_ a: Int, _ m: Int, _ d: Int) -> String { String(format: "%04d-%02d-%02d", a, m, d) }
+        switch opcion {
+        case .esteMes: return (iso(p[0], p[1], 1), hoy)
+        case .esteAnio: return (iso(p[0], 1, 1), hoy)
+        case .mesPasado:
+            let a = p[1] == 1 ? p[0] - 1 : p[0]
+            let m = p[1] == 1 ? 12 : p[1] - 1
+            let bisiesto = (a % 4 == 0 && a % 100 != 0) || a % 400 == 0
+            let dias = [31, bisiesto ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+            return (iso(a, m, 1), iso(a, m, dias[m - 1]))
+        }
+    }
+
+    static func faltaParaReporte(desde: String, hasta: String) -> String? {
+        if desde.isEmpty || hasta.isEmpty { return "Elige desde y hasta qué día." }
+        return desde > hasta ? "La primera fecha va antes que la segunda." : nil
+    }
 
     // MARK: Por rol
 

@@ -41,10 +41,9 @@ class GastosPorRolTest {
     }
 
     @Test
-    fun `el vacio y el pie no le ofrecen registrar a direccion`() {
+    fun `el vacio no le ofrece registrar a direccion`() {
         assertFalse(GastosRules.vacio(esDireccion = true).contains("se registra con la foto"))
         assertTrue(GastosRules.vacio(esDireccion = true).contains("apruebas"))
         assertTrue(GastosRules.vacio(esDireccion = false).contains("se registra con la foto"))
-        assertFalse(GastosRules.LIMITE_DIRECCION.contains("registras"))
     }
 }

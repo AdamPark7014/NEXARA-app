@@ -36,6 +36,9 @@ final class GastosModelo: ObservableObject {
         roleKey: SessionStore.shared.currentUser?.roleKey
     )
 
+    /// Contabilidad y dirección: los que en la web ven el reporte por fechas. El 403 del servidor manda.
+    var puedeVerReporte: Bool { puedeDecidir || esDireccion }
+
     /// Quién soy: nadie aprueba un gasto suyo, y la hoja no ofrece «Aprobar» en uno mío.
     let miUsuarioId: Int? = SessionStore.shared.currentUser.flatMap { Int($0.id) }
 
@@ -274,7 +277,7 @@ final class GastosModelo: ObservableObject {
 ///
 /// Aquí se hace lo que se hace con el teléfono en la mano: **registrar el gasto
 /// con la foto del ticket**, **aprobarlo o marcarlo pagado** y, quien lo creó, **corregirlo o cancelarlo** mientras
-/// siga por aprobar (tanda 2, 20-12-2026). Los reportes por fechas siguen en la computadora.
+/// siga por aprobar (tanda 2, 20-12-2026). El reporte por fechas sale de la barra y se lee aquí.
 ///
 /// Orden (SISTEMA-APPS): el encabezado de módulo (cuánto hay por aprobar, por pagar y pagado; los chips con
 /// su recuento y la lupa) y las filas en UNA tarjeta, con el monto a la
@@ -291,6 +294,9 @@ struct GastosView: View {
     /// Capataz 13-12: aprobar desde la fila con una confirmación que dice cuánto (antes: abrir la hoja y aprobar).
     @State private var porAprobar: Gasto?
     @State private var altaAbierta = false
+    @State private var reporteAbierto = false
+    @State private var reporteListo: ReporteGastosPdf?
+    @State private var reporteVisto: ReporteGastosPdf?
     @State private var snackbar: String?
 
     var body: some View {
@@ -338,7 +344,34 @@ struct GastosView: View {
         .nxScreenBackground()
         // Registrar es la acción de esta pantalla: un «+» en la barra, no un botón flotante que tape la
         // última fila. Está siempre en el mismo lugar, también con la lista vacía (igual que Android).
+        .toolbar {
+            if modelo.puedeVerReporte {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { reporteAbierto = true } label: {
+                        Image(systemName: "doc.text")
+                            .font(.system(size: 17, weight: .semibold))
+                            .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("Reporte por fechas")
+                    .accessibilityIdentifier("gastos-reporte")
+                }
+            }
+        }
         .nxAddButton("Registrar gasto", visible: !modelo.esDireccion) { altaAbierta = true }
+        // El visor abre cuando la hoja ya se cerró: dos presentaciones a la vez se estorban.
+        .sheet(isPresented: $reporteAbierto, onDismiss: { reporteVisto = reporteListo; reporteListo = nil }) {
+            ReporteGastosHoja(onListo: { reporteListo = $0; reporteAbierto = false }, onCerrar: { reporteAbierto = false })
+        }
+        .fullScreenCover(item: $reporteVisto) { pdf in
+            NavigationStack {
+                PDFViewerScreen(title: pdf.titulo, data: pdf.data)
+                    .nxBrandNavBar(title: "Reporte de gastos", showsBell: false)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { reporteVisto = nil } }
+                    }
+            }
+        }
         .overlay(alignment: .bottom) {
             if let snackbar {
                 FinanzasSnackbar(mensaje: snackbar)

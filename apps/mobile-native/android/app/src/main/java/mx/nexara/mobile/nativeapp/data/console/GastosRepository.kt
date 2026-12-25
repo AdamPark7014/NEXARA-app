@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.data.console
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import android.content.Context
 import android.util.Base64
 import mx.nexara.mobile.nativeapp.data.AuthRepository
@@ -48,6 +50,9 @@ class GastosRepository(context: Context) {
 
     /** Dirección autoriza y paga; no registra gastos desde aquí. */
     fun esDireccion(): Boolean = PorRol.esDireccion(authRepo.loadSession())
+
+    /** El reporte de gastos en PDF, tal cual sale en la web. */
+    suspend fun reporte(desde: String, hasta: String): ByteArray = withContext(Dispatchers.IO) { api.reporte(desde, hasta).use { it.bytes() } }
 
     /** Quién soy: para separar «lo mío» de lo del resto del departamento. */
     fun miUsuarioId(): Long? = authRepo.loadSession()?.id

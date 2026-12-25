@@ -13,7 +13,9 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.ApiClient
+import mx.nexara.mobile.nativeapp.data.api.CajaConfigurarBody
 import mx.nexara.mobile.nativeapp.data.api.CajaContrasenaBody
+import mx.nexara.mobile.nativeapp.data.api.CajaEquipoBody
 import mx.nexara.mobile.nativeapp.data.api.CajaFichaBody
 import mx.nexara.mobile.nativeapp.data.api.CajaPortalVistaDto
 import mx.nexara.mobile.nativeapp.data.api.InvitacionPortalDto
@@ -79,6 +81,9 @@ interface PortalAcciones {
     fun escribir(texto: String, alEnviar: () -> Unit) {}
     fun cargarCaja() {}
     fun abrirCaja(contrasena: String) {}
+    fun configurarCaja(entrada: String, nueva: String, correo: String, alTerminar: () -> Unit) {}
+    fun guardarEquipo(sucursalId: Long?, etiqueta: String, usuario: String, contrasena: String, alTerminar: () -> Unit) {}
+    fun limpiarErrorCaja() {}
     fun cerrarCaja() {}
     fun verSecreto(id: Long) {}
     fun taparSecreto(id: Long) {}
@@ -306,6 +311,41 @@ class ServicioPortalViewModel(app: Application) : AndroidViewModel(app), PortalA
                 throw e
             } catch (e: Exception) {
                 _state.update { it.copy(cajaOcupado = false, errorCaja = e.toUserMessage("No se pudo abrir la caja")) }
+            }
+        }
+    }
+
+    override fun limpiarErrorCaja() = _state.update { it.copy(errorCaja = null) }
+
+    override fun configurarCaja(entrada: String, nueva: String, correo: String, alTerminar: () -> Unit) =
+        guardarEnCaja("No se pudo guardar la contraseña de tu caja", alTerminar) {
+            api.configurarCaja(CajaConfigurarBody(entrada, nueva, correo.trim()))
+        }
+
+    override fun guardarEquipo(sucursalId: Long?, etiqueta: String, usuario: String, contrasena: String, alTerminar: () -> Unit) {
+        val ficha = _state.value.cajaFicha
+        if (ficha == null) {
+            _state.update { it.copy(errorCaja = "La caja se cerró. Ábrela otra vez para guardar.") }
+            return
+        }
+        guardarEnCaja("No se pudo guardar el equipo", alTerminar) {
+            api.guardarEquipo(CajaEquipoBody(sucursalId, etiqueta.trim(), usuario.trim().ifEmpty { null }, contrasena.ifEmpty { null }, contrasena.isEmpty(), ficha))
+        }
+    }
+
+    private fun guardarEnCaja(siFalla: String, alTerminar: () -> Unit, enviar: suspend () -> Unit) {
+        if (_state.value.cajaOcupado) return
+        _state.update { it.copy(cajaOcupado = true, errorCaja = null) }
+        viewModelScope.launch {
+            try {
+                enviar()
+                _state.update { it.copy(cajaOcupado = false) }
+                alTerminar()
+                cargarCaja()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(cajaOcupado = false, errorCaja = e.toUserMessage(siFalla)) }
             }
         }
     }

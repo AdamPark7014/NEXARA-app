@@ -125,4 +125,15 @@ class ServicioPortalRulesTest {
         assertEquals(On401.PassThrough, d("/api/servicios/portal/caja/secretos/9/ver"))
         assertEquals(On401.PassThrough, d("/api/servicios/portal/entrar"))
     }
+
+    @Test
+    fun `la contrasena de la caja se pone aqui y dice que le falta`() {
+        assertEquals("Escribe tu contraseña de entrada.", ServicioPortalRules.faltaParaConfigurar("", "Segura2026x", "Segura2026x", "a@b.mx"))
+        assertEquals("La contraseña de la caja lleva al menos 10 caracteres.", ServicioPortalRules.faltaParaConfigurar("entrada1", "corta1", "corta1", "a@b.mx"))
+        assertEquals("Usa letras y números.", ServicioPortalRules.faltaParaConfigurar("entrada1", "solamenteletras", "solamenteletras", "a@b.mx"))
+        assertEquals("Usa una distinta a la de entrar al portal.", ServicioPortalRules.faltaParaConfigurar("Segura2026x", "Segura2026x", "Segura2026x", "a@b.mx"))
+        assertEquals("Las dos contraseñas nuevas no son iguales.", ServicioPortalRules.faltaParaConfigurar("entrada1", "Segura2026x", "otra", "a@b.mx"))
+        assertEquals("Escribe el correo donde quieres recuperarla.", ServicioPortalRules.faltaParaConfigurar("entrada1", "Segura2026x", "Segura2026x", "sin arroba"))
+        assertEquals(null, ServicioPortalRules.faltaParaConfigurar("entrada1", "Segura2026x", "Segura2026x", " a@b.mx "))
+    }
 }

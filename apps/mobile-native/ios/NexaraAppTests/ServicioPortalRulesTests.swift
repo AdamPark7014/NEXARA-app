@@ -430,4 +430,14 @@ final class ServicioPortalRulesTests: XCTestCase {
         XCTAssertEqual(t.eventos?.count, 1)
         XCTAssertEqual(t.calificacion, 4)
     }
+
+    func testLaContrasenaDeLaCajaSePoneAquiYDiceQueLeFalta() {
+        XCTAssertEqual(ServicioPortalRules.faltaParaConfigurar(entrada: "", nueva: "Segura2026x", repetir: "Segura2026x", correo: "a@b.mx"), "Escribe tu contraseña de entrada.")
+        XCTAssertEqual(ServicioPortalRules.faltaParaConfigurar(entrada: "entrada1", nueva: "corta1", repetir: "corta1", correo: "a@b.mx"), "La contraseña de la caja lleva al menos 10 caracteres.")
+        XCTAssertEqual(ServicioPortalRules.faltaParaConfigurar(entrada: "entrada1", nueva: "solamenteletras", repetir: "solamenteletras", correo: "a@b.mx"), "Usa letras y números.")
+        XCTAssertEqual(ServicioPortalRules.faltaParaConfigurar(entrada: "Segura2026x", nueva: "Segura2026x", repetir: "Segura2026x", correo: "a@b.mx"), "Usa una distinta a la de entrar al portal.")
+        XCTAssertEqual(ServicioPortalRules.faltaParaConfigurar(entrada: "entrada1", nueva: "Segura2026x", repetir: "otra", correo: "a@b.mx"), "Las dos contraseñas nuevas no son iguales.")
+        XCTAssertEqual(ServicioPortalRules.faltaParaConfigurar(entrada: "entrada1", nueva: "Segura2026x", repetir: "Segura2026x", correo: "sin arroba"), "Escribe el correo donde quieres recuperarla.")
+        XCTAssertNil(ServicioPortalRules.faltaParaConfigurar(entrada: "entrada1", nueva: "Segura2026x", repetir: "Segura2026x", correo: " a@b.mx "))
+    }
 }
