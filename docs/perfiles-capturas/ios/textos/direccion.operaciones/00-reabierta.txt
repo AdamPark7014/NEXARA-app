@@ -1,7 +1,7 @@
 Jueves 24 de diciembre
 Hola, Fernando
-Notificaciones, 17 sin leer
-17
+Notificaciones, 6 sin leer
+6
 Tu perfil
 FL
 Ahora · Por iniciar, Plan de trabajo de mañana, Evidencia 0 de 4, En tiempo
@@ -25,12 +25,12 @@ Tu equipo en el mapa
 Ver a todos
 Mapa del equipo: 6 en campo
 6 en campo · tu equipo, 6, en sitio
-DS
-JL
-AS
-MR
-HP
 PN
+DS
+MR
+JL
+HP
+AS
 6 en campo · tu equipo
 6
 en sitio
@@ -38,9 +38,9 @@ Tu día
 Tu meta de hoy
 0 de 1 actividades hechas
 0 %
-En jornada desde 19:20
+En jornada desde 20:41
 GPS activo
-19 min
+23 min
 hoy
 Comida
 Comida

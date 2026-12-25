@@ -5,17 +5,6 @@
 
 
 Un día de trabajo por la API:
-ok    foto de perfil (gerencia) 
-FALLA foto de perfil (direccion.operaciones) 409 Registra tu entrada para empezar a trabajar
-FALLA foto de perfil (operaciones) 409 Registra tu entrada para empezar a trabajar
-ok    foto de perfil (lizeth.antonio) 
-ok    foto de perfil (tere.garcia) 
-FALLA foto de perfil (administracion.ventas) 409 Registra tu entrada para empezar a trabajar
-FALLA foto de perfil (finanzas) 409 Registra tu entrada para empezar a trabajar
-FALLA foto de perfil (qa.arquitecto) 409 Registra tu entrada para empezar a trabajar
-FALLA foto de perfil (qa.campo) 409 Registra tu entrada para empezar a trabajar
-FALLA foto de perfil (qa.soporte) 409 Registra tu entrada para empezar a trabajar
-FALLA foto de perfil (qa.diseno) 409 Registra tu entrada para empezar a trabajar
 ok    checar entrada (operaciones) 
 ok    checar entrada (qa.arquitecto) 
 ok    checar entrada (qa.campo) 
@@ -25,6 +14,17 @@ ok    checar entrada (qa.diseno)
 ok    checar entrada (administracion.ventas) 
 ok    checar entrada (finanzas) 
 ok    checar entrada (direccion.operaciones) 
+ok    foto de perfil (direccion.operaciones) 
+ok    foto de perfil (operaciones) 
+ok    foto de perfil (lizeth.antonio) 
+ok    foto de perfil (tere.garcia) 
+ok    foto de perfil (administracion.ventas) 
+ok    foto de perfil (finanzas) 
+ok    foto de perfil (qa.arquitecto) 
+ok    foto de perfil (qa.campo) 
+ok    foto de perfil (qa.campo2) 
+ok    foto de perfil (qa.soporte) 
+ok    foto de perfil (qa.diseno) 
 ok    alta de cliente (administracion.ventas) 
 ok    alta rápida de proyecto (operaciones) 
 ok    asignar «Instalar 4 cámaras en el acceso» (operaciones) 
@@ -67,35 +67,16 @@ ok    registrar gasto (lizeth.antonio)
 ok    crear cotización (administracion.ventas) 
 ok    agendar reunión (tere.garcia) 
 
-8 no salieron:
-- foto de perfil (direccion.operaciones): 409 Registra tu entrada para empezar a trabajar
-- foto de perfil (operaciones): 409 Registra tu entrada para empezar a trabajar
-- foto de perfil (administracion.ventas): 409 Registra tu entrada para empezar a trabajar
-- foto de perfil (finanzas): 409 Registra tu entrada para empezar a trabajar
-- foto de perfil (qa.arquitecto): 409 Registra tu entrada para empezar a trabajar
-- foto de perfil (qa.campo): 409 Registra tu entrada para empezar a trabajar
-- foto de perfil (qa.soporte): 409 Registra tu entrada para empezar a trabajar
-- foto de perfil (qa.diseno): 409 Registra tu entrada para empezar a trabajar
+Todo salió.
 
 Respuestas con error que recibió la app:
-  41 404 GET /uploads/users/1798161780510-5a3f5db2f7.jpg · usuario - · Cannot GET /uploads/users/1798161780510-5a3f5db2f7.jpg
   21 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general
-  17 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
+  16 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
   15 403 GET /api/gps/team · usuario 24 · La ubicación del equipo la ven dirección, Recursos Humanos y el jefe de cada quien
   10 403 GET /api/gps/team · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/gps/team
-   9 403 GET /api/gps/team · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/gps/team
-   2 404 GET /uploads/users/1798161780692-8fa9f5d2ba.jpg · usuario - · Cannot GET /uploads/users/1798161780692-8fa9f5d2ba.jpg
+  10 403 GET /api/gps/team · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/gps/team
    2 403 GET /api/servicios/opciones · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/servicios/opciones
    1 503 GET /api/health · usuario - · Internal server error
-   1 409 POST /api/me/foto · usuario 8 · Registra tu entrada para empezar a trabajar
-   1 409 POST /api/me/foto · usuario 7 · Registra tu entrada para empezar a trabajar
-   1 409 POST /api/me/foto · usuario 28 · Registra tu entrada para empezar a trabajar
-   1 409 POST /api/me/foto · usuario 27 · Registra tu entrada para empezar a trabajar
-   1 409 POST /api/me/foto · usuario 25 · Registra tu entrada para empezar a trabajar
-   1 409 POST /api/me/foto · usuario 24 · Registra tu entrada para empezar a trabajar
-   1 409 POST /api/me/foto · usuario 23 · Registra tu entrada para empezar a trabajar
-   1 409 POST /api/me/foto · usuario 10 · Registra tu entrada para empezar a trabajar
-   1 404 GET /uploads/users/1798161780774-eade5a3fe9.jpg · usuario - · Cannot GET /uploads/users/1798161780774-eade5a3fe9.jpg
    1 403 GET /api/workflow/delegaciones/mias · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/workflow/delegaciones/mias
    1 403 GET /api/workflow/delegaciones/mias · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/workflow/delegaciones/mias
    1 403 GET /api/workflow/delegaciones/mias · usuario 24 · Tu rol (arquitecto) no puede acceder a GET /api/workflow/delegaciones/mias

@@ -1,7 +1,7 @@
 Jueves 24 de diciembre
 Hola, Andrés
-Notificaciones, 20 sin leer
-20
+Notificaciones, 5 sin leer
+5
 Tu perfil
 AV
 Proyectos, 1 en obra
@@ -22,15 +22,15 @@ Tu equipo en el mapa
 Ver a todos
 Mapa del equipo: 9 en campo
 9 en campo · todos, 8, en sitio, 1, sin actividad
-EC
-DS
-FL
-AS
-MR
 SV
-PN
+AS
 JL
+DS
 HP
+EC
+FL
+MR
+PN
 9 en campo · todos
 8
 en sitio

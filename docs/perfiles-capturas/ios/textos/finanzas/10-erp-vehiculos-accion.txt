@@ -14,7 +14,7 @@ Elegir
 Sale
 Selector de fecha y hora
 24 dic 2026
-20:00
+21:30
 Regresa
 Selector de fecha y hora
 25 dic 2026
