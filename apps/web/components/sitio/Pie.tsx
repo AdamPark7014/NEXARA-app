@@ -4,9 +4,12 @@ import base from "./sitio.module.css";
 import { ruta } from "./rutas";
 import PieAcciones from "./PieAcciones";
 import { Palabra } from "./Emblema";
-import { NEXARA_DOMICILIO, NEXARA_MAPS_LINK } from "@/lib/brand";
+import { NEXARA_DOMICILIO, NEXARA_MAPS_LINK, sucursalLista, sucursalMapa } from "@/lib/brand";
 
 const WHATSAPP = "https://wa.me/522226960350?text=Hola%2C%20me%20interesa%20informaci%C3%B3n%20de%20Nexara";
+
+/** La sucursal de la CDMX, solo con su dirección completa (lib/brand.ts). */
+const CDMX = sucursalLista();
 
 const COLUMNAS: { titulo: string; enlaces: { href: string; label: string; externo?: boolean }[] }[] = [
   {
@@ -57,6 +60,7 @@ const COLUMNAS: { titulo: string; enlaces: { href: string; label: string; extern
       { href: "mailto:gerencia@nexara.com.mx", label: "gerencia@nexara.com.mx" },
       { href: WHATSAPP, label: "WhatsApp", externo: true },
       { href: NEXARA_MAPS_LINK, label: `${NEXARA_DOMICILIO.calle}, ${NEXARA_DOMICILIO.municipio}, ${NEXARA_DOMICILIO.estado}`, externo: true },
+      ...(CDMX ? [{ href: sucursalMapa(CDMX), label: `${CDMX.calle}, ${CDMX.alcaldia}, ${CDMX.estado}`, externo: true }] : []),
     ],
   },
 ];

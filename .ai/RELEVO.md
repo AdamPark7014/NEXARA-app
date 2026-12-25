@@ -30,6 +30,11 @@ Adam (21:38 México): «Continúa». Se compararon las capturas de los otros per
 - La compilación 444a0db4 salió verde en todo. En Android, ese cambio borraba el aviso «¡Listo! Tu actividad quedó enviada a revisión» porque la pestaña se volvía a dibujar. Ahora el estado se actualiza sin quitar la pantalla. iPhone ya lo hacía así.
 - Verificado: revisión de tipos de Android. Falta la compilación de GitHub y repetir «Mandar la actividad a revisión».
 - Web: no aplica · API: no aplica · Android: hecho · iOS: no aplica (no tenía el fallo).
+- **24-12 23:12 México / 25-12 05:12 UTC (claude-code, nube, hilo «Resolver quejas del grupo de WhatsApp»). Web pública: la sucursal de la CDMX se lee completa junto a la de Puebla. En main, SIN DESPLEGAR. Sin migración.**
+  - Adam (25-12 05:06 UTC): los mismos datos de Puebla para la CDMX, con su dirección. La dirección ya estaba en producción desde 303301d1; faltaba que el teléfono y el horario se leyeran para las dos sedes.
+  - Contacto (Ubicación): dirección completa de cada sede con liga a Maps, teléfono y horario de las dos; la pregunta «¿Puedo visitar sus oficinas?» nombra ambas. Pie: segunda dirección. El mapa dibujado sigue siendo solo el de Puebla.
+  - Pruebas: tipos y 360 del sitio en verde; visto a 1440 y 390.
+  - Plataformas: web hecho; API, Android e iOS no aplican (es el sitio público).
 - **iPhone:** Inicio sin actividades es un renglón («Todo al día · Ver todas»), no una tarjeta grande; las hojas largas abren al alto de su contenido; sin franja gris en Cotizaciones; el botón de los vacíos es suave y el «+» no desaparece (Viáticos, Gastos); fechas de Nueva factura lado a lado; «Por recoger» en vehículos.
 - **Android:** botones de «¿Qué sigue?» como en iPhone; «1 tarea» en singular; Pedir viático apagado con su motivo hasta estar completo; tipos de documento en renglones; Tere sin Viáticos (como ya decían API e iPhone); Nómina dice qué semana es.
 - **Los dos:** foto de la persona en Viáticos, Asignar viático y el buscador; frases cortas en las áreas de Módulos; la semana de Nómina se escribe igual («14 al 20 dic · Semana pasada»).

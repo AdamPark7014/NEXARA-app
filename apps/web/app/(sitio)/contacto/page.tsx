@@ -17,7 +17,7 @@ import Preguntas, { type Pregunta } from "@/components/sitio/Preguntas";
 import BrandMap from "@/app/components/BrandMap";
 import PublicIcon from "@/app/components/PublicIcon";
 import { buildWhatsAppLeadUrl } from "@/lib/seo/money-pages";
-import { NEXARA_DOMICILIO, NEXARA_MAPS_LINK, sucursalLista, sucursalMapa } from "@/lib/brand";
+import { NEXARA_DOMICILIO_TEXTO, NEXARA_MAPS_LINK, sucursalLista, sucursalMapa, sucursalTexto } from "@/lib/brand";
 
 export async function generateMetadata(): Promise<Metadata> {
   return buildStudioPageMetadata("contacto");
@@ -38,7 +38,7 @@ const PREGUNTAS: Pregunta[] = [
   },
   {
     p: "¿Puedo visitar sus oficinas?",
-    r: "Sí, con cita previa, de lunes a viernes de 9:00 a 18:00, en Santiago Momoxpan, San Pedro Cholula, Puebla.",
+    r: "Sí, con cita previa, de lunes a viernes de 9:00 a 18:00, en nuestras dos sedes: Santiago Momoxpan, San Pedro Cholula, Puebla; y Plaza Polanco, Miguel Hidalgo, Ciudad de México.",
   },
   {
     p: "¿Atienden emergencias de soporte?",
@@ -183,24 +183,33 @@ export default async function PropuestaContacto({ searchParams }: { searchParams
             </p>
             <dl className={s.datos}>
               <div className={s.dato}>
-                <dt className={s.datoEtiqueta}>Dirección</dt>
-                <dd className={s.datoValor}>{NEXARA_DOMICILIO.calle}, {NEXARA_DOMICILIO.colonia}</dd>
+                <dt className={s.datoEtiqueta}>{cdmx ? "Puebla" : "Dirección"}</dt>
+                <dd className={s.datoValor}>
+                  <a href={MAPA_URL} target="_blank" rel="noopener noreferrer" className={s.enlace}>
+                    {NEXARA_DOMICILIO_TEXTO}
+                  </a>
+                </dd>
               </div>
               {cdmx ? (
                 <div className={s.dato}>
                   <dt className={s.datoEtiqueta}>Sucursal CDMX</dt>
                   <dd className={s.datoValor}>
                     <a href={sucursalMapa(cdmx)} target="_blank" rel="noopener noreferrer" className={s.enlace} data-track-conversion="contacto_mapa_cdmx">
-                      {cdmx.calle}, {cdmx.colonia}, {cdmx.alcaldia}
+                      {sucursalTexto(cdmx)}
                     </a>
-                    {/* Si comparte el teléfono de Puebla ya está en los canales de arriba. */}
-                    {cdmx.telefono && cdmx.telefono !== "+52 222 696 0350" ? <> · <a href={`tel:${cdmx.telefono.replace(/\s/g, "")}`}>{cdmx.telefono}</a></> : null}
                   </dd>
                 </div>
               ) : null}
               <div className={s.dato}>
-                <dt className={s.datoEtiqueta}>Visitas</dt>
-                <dd className={s.datoValor}>{cdmx ? "Con cita, lunes a viernes, en las dos sedes" : "Con cita, lunes a viernes"}</dd>
+                <dt className={s.datoEtiqueta}>Teléfono</dt>
+                <dd className={s.datoValor}>
+                  <a href="tel:+522226960350" className={s.enlace}>+52 222 696 0350</a>
+                  {cdmx ? ", para las dos sedes" : null}
+                </dd>
+              </div>
+              <div className={s.dato}>
+                <dt className={s.datoEtiqueta}>Horario</dt>
+                <dd className={s.datoValor}>{`Lunes a viernes, de 9:00 a 18:00${cdmx ? ", en las dos sedes" : ""}. Visitas con cita.`}</dd>
               </div>
               <div className={s.dato}>
                 <dt className={s.datoEtiqueta}>Cobertura</dt>
@@ -209,7 +218,7 @@ export default async function PropuestaContacto({ searchParams }: { searchParams
             </dl>
             <div className={s.acciones}>
               <a href={MAPA_URL} target="_blank" rel="noopener noreferrer" className={`${s.boton} ${s.botonPrimario}`}>
-                Cómo llegar
+                {cdmx ? "Cómo llegar a Puebla" : "Cómo llegar"}
                 <Flecha />
               </a>
               <Link href="/cobertura/puebla/camaras-cctv" className={s.enlace}>
