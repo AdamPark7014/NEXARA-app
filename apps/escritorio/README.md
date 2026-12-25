@@ -5,6 +5,9 @@ propias: cada mejora de la web llega sola. Aquí solo vive lo que un navegador h
 Windows, contador en la barra de tareas, compartir pantalla, descargas, pantalla sin conexión y actualizaciones.
 
 - `src/principal.js`: la app. `src/reglas.js`: decisiones puras, con pruebas (`npm test`).
+- `instalador/`: lo que ve la persona al instalar (WPF, .NET que Windows ya trae). Lleva adentro el paquete de
+  electron-builder y lo corre en silencio; las actualizaciones usan ese mismo paquete directo. Para ver el diseño sin
+  compilar la app: corre el flujo «Escritorio · Windows» con `solo_diseno`.
 - `scripts/imagenes.py`: íconos e imágenes del instalador.
 - Probar contra otra dirección (solo sin instalar): `NEXARA_ORIGEN=http://localhost:3000 npm start`.
 

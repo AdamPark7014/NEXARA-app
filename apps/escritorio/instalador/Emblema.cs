@@ -79,9 +79,11 @@ namespace Nexara
                     f.Turno = Math.Min(.86, vuelta / (Math.PI * 2) * .82 + r.NextDouble() * .06);
                     f.Vuelta.CenterX = f.Tamano.CenterX = f.Cx;
                     f.Vuelta.CenterY = f.Tamano.CenterY = f.Cy;
+                    Brush color = c[2] != "" ? grados[c[2]] : new SolidColorBrush(Tono(c[1]));
                     f.Forma = new Path
                     {
-                        Data = Geometry.Parse(c[5]), Fill = c[2] != "" ? grados[c[2]] : new SolidColorBrush(Tono(c[1])), Opacity = 0,
+                        // El filo del mismo color tapa la rendija entre dos fragmentos ya acomodados.
+                        Data = Geometry.Parse(c[5]), Fill = color, Stroke = color, StrokeThickness = .5, StrokeLineJoin = PenLineJoin.Round, Opacity = 0,
                         RenderTransform = new TransformGroup { Children = { f.Tamano, f.Vuelta, f.Lugar } },
                     };
                     fragmentos.Add(f);

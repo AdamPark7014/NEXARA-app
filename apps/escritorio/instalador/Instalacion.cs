@@ -86,7 +86,7 @@ namespace Nexara
                 var destino = ya?.Programa ?? (o.Carpeta != "" ? o.Carpeta : CarpetaDeSiempre(o.ParaTodos));
                 foreach (var disco in new[] { Path.GetPathRoot(destino), Path.GetPathRoot(temporal) }.Distinct())
                     if (disco.Length == 3 && new DriveInfo(disco).AvailableFreeSpace < EspacioNecesario)
-                        throw new NoSePudo("El disco " + disco.Substring(0, 2) + " no tiene espacio suficiente. Libera al menos 1 GB y vuelve a intentar.");
+                        throw new NoSePudo("El disco " + disco.Substring(0, 2) + " no tiene espacio suficiente. Libera al menos 1\u00a0GB y vuelve a intentar.");
 
                 Directory.CreateDirectory(temporal);
                 var paquete = Path.Combine(temporal, "Nexara-paquete.exe");

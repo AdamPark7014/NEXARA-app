@@ -1,0 +1,59 @@
+name: Escritorio · Mac
+
+# Compila Nexara para Mac, la instala como lo haría una persona, la abre con capturas y deja el archivo en un
+# BORRADOR de GitHub. Nada se publica aquí: ver apps/escritorio/README.md.
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: escritorio-mac
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    defaults:
+      run:
+        working-directory: apps/escritorio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm test
+      - run: npm run mac
+
+      - name: Instalar, abrir y revisar
+        run: |
+          mkdir -p capturas
+          foto() { screencapture -x "capturas/$1.png" || echo "sin captura $1"; }
+          hdiutil attach salida/Nexara-Instalador-Mac.dmg
+          open /Volumes/Nexara; sleep 5; foto mac-1-instalar
+          osascript -e 'tell app "System Events" to tell appearance preferences to set dark mode to true' || true
+          sleep 3; foto mac-1-instalar-oscuro
+          osascript -e 'tell app "System Events" to tell appearance preferences to set dark mode to false' || true
+          cp -R /Volumes/Nexara/Nexara.app /Applications/
+          hdiutil detach /Volumes/Nexara
+          codesign --verify --deep --strict --verbose=2 /Applications/Nexara.app
+          lipo -archs /Applications/Nexara.app/Contents/MacOS/Nexara
+          open /Applications/Nexara.app; sleep 20; foto mac-2-abierta
+          pgrep -x Nexara
+          plutil -extract CFBundleURLTypes json -o - /Applications/Nexara.app/Contents/Info.plist
+          open 'nexara://erp/inicio'; sleep 5
+          test "$(pgrep -x Nexara | wc -l)" -eq 1
+          osascript -e 'tell app "Nexara" to quit' || true
+          sleep 5; ! pgrep -x Nexara
+
+      - name: Dejar el borrador
+        if: always()
+        run: |
+          tag=escritorio-mac-v$(node -p "require('./package.json').version")
+          gh release delete $tag --yes 2>/dev/null || true
+          gh release create $tag --draft --title "Nexara para Mac (prueba)" --notes "Borrador de prueba, sin publicar." $(ls capturas/*.png salida/*.dmg)

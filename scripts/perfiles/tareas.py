@@ -92,9 +92,9 @@ TAREAS = {
         ("Convocar una reunión", REUNION("Induccion")),
         ("Registrar una incidencia", MODULO("Usuarios") + [("toca", r"^Incidencias$"), ("toca", r"^Registrar$"), ("toca", r"^Persona[:,] "), ("toca", r"^Pablo Nieto"), ("escribe", r"^Concepto$", "Llego tarde al sitio"), ("abajo", r"^Registrar$"), ("no", r"^Concepto$"), ("ve", r"Llego tarde al sitio")]),
         # Sin acentos: el teclado de pruebas no los escribe. Sin llave de IA contesta la regla de respaldo.
-        ("Pedir un perfil a la IA", PERFIL + [("ve", r"No verá: Diseños de cámaras")]),
+        ("Pedir un perfil a la IA", PERFIL),
         ("Dar de alta a una persona", PERFIL + [
-            ("escribe", r"^Nombre completo$", "Raul Peralta"), ("escribe", r"^Correo$", "raul.peralta@example.test"), ("abajo", r"^Crear cuenta$"), ("no", r"^Correo$"), ("ve", r"raul.peralta@example.test")]),
+            ("escribe", r"^Nombre completo$", "Raul Peralta"), ("escribe", r"^Correo$", "raul.peralta@example.test"), ("ve", r"No verá: Diseños de cámaras"), ("abajo", r"^Crear cuenta$"), ("no", r"^Correo$"), ("ve", r"raul.peralta@example.test")]),
     ],
     "administracion.ventas": [
         ("Iniciar una cotización asignada", iniciar("Cotizar accesos")),

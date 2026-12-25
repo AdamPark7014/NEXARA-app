@@ -115,7 +115,8 @@ function crearVentana() {
   ventana.contentView.addChildView(vista);
   acomodar();
   void ventana.loadFile(path.join(PAGINAS, 'ventana.html'));
-  if (process.argv.includes('--oculto')) ventana.hide();
+  const alEncender = process.argv.includes('--oculto') || (MAC && app.getLoginItemSettings().wasOpenedAtLogin);
+  if (alEncender) ventana.hide();
   else ventana.once('ready-to-show', () => ventana.show());
 
   ventana.on('resize', () => acomodar());

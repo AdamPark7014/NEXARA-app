@@ -141,8 +141,8 @@
           <TextBlock Style="{StaticResource Titulo}" FontSize="28" LineHeight="32" Text="A tu manera"/>
           <Grid Margin="0,20,0,0">
             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
-            <RadioButton x:Name="SoloYo" Style="{StaticResource Tarjeta}" GroupName="Quien" IsChecked="True" AutomationProperties.Name="Solo para mí"><StackPanel><TextBlock FontSize="15" FontWeight="Bold" Text="Solo para mí"/><TextBlock Margin="0,4,0,0" FontSize="13" Foreground="{StaticResource Tinta2}" TextWrapping="Wrap" Text="Nadie más la ve en esta computadora"/></StackPanel></RadioButton>
-            <RadioButton x:Name="Todos" Grid.Column="2" Style="{StaticResource Tarjeta}" GroupName="Quien" AutomationProperties.Name="Para todos"><StackPanel><TextBlock FontSize="15" FontWeight="Bold" Text="Para todos"/><TextBlock Margin="0,4,0,0" FontSize="13" Foreground="{StaticResource Tinta2}" TextWrapping="Wrap" Text="Windows va a pedir permiso de administrador"/></StackPanel></RadioButton>
+            <RadioButton x:Name="SoloYo" Style="{StaticResource Tarjeta}" GroupName="Quien" IsChecked="True" AutomationProperties.Name="Solo para mí"><StackPanel><TextBlock FontSize="15" FontWeight="Bold" Text="Solo para mí"/><TextBlock Margin="0,4,0,0" FontSize="13" Foreground="{StaticResource Tinta2}" TextWrapping="Wrap" Text="Aparece solo en tu usuario de Windows"/></StackPanel></RadioButton>
+            <RadioButton x:Name="Todos" Grid.Column="2" Style="{StaticResource Tarjeta}" GroupName="Quien" AutomationProperties.Name="Para todos"><StackPanel><TextBlock FontSize="15" FontWeight="Bold" Text="Para todos"/><TextBlock Margin="0,4,0,0" FontSize="13" Foreground="{StaticResource Tinta2}" TextWrapping="Wrap" Text="Pide permiso de administrador"/></StackPanel></RadioButton>
           </Grid>
           <Border Margin="0,12,0,0" CornerRadius="14" Padding="16,4" Background="{StaticResource Placa}" BorderBrush="{StaticResource Filo}" BorderThickness="1">
             <StackPanel>
@@ -178,7 +178,7 @@
       <Grid x:Name="Listo" Visibility="Collapsed">
         <StackPanel VerticalAlignment="Center" Margin="0,0,0,74">
           <Grid Width="48" Height="48" HorizontalAlignment="Left"><Ellipse Fill="#241FA98A" Stroke="#1FA98A" StrokeThickness="1.5"/><Path x:Name="Palomita" Data="M15,24.5 L21.5,31 L33.5,18" Stroke="#7FE0C8" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Grid>
-          <TextBlock x:Name="ListoTitulo" Style="{StaticResource Titulo}" Margin="0,22,0,0" Text="Nexara ya es parte de tu computadora"/>
+          <TextBlock x:Name="ListoTitulo" Style="{StaticResource Titulo}" Margin="0,22,0,0" Text="Nexara está lista"/>
           <TextBlock x:Name="ListoTexto" Style="{StaticResource Texto2}" Margin="0,14,0,0" Text="Entra con la misma cuenta que usas en la web y en el teléfono."/>
         </StackPanel>
         <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom">
