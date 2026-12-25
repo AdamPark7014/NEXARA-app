@@ -168,38 +168,20 @@ struct RegistrarPagoView: View {
         }
     }
 
-    /// «Periodo que cubre»: dos filas (desde y hasta), cada una con su selector de fecha, separadas por una línea.
+    /// «Periodo que cubre»: desde y hasta, lado a lado.
     private var periodo: some View {
-        NxFormGroup(header: "Periodo que cubre") {
-            filaDeFecha("Desde", seleccion: $desde, rango: nil)
-            NxInsetDivider()
-            filaDeFecha("Hasta", seleccion: $hasta, rango: desde...)
+        VStack(alignment: .leading, spacing: NxSpacing.s) {
+            Text("Periodo que cubre")
+                .font(NxType.labelMedium)
+                .foregroundStyle(NxColors.muted)
+            HStack(spacing: NxSpacing.s) {
+                NxFechaCampo(label: "Desde", value: $desde.comoDia, permitirLimpiar: false, fondoEtiqueta: NxColors.elevada)
+                NxFechaCampo(label: "Hasta", value: $hasta.comoDia, permitirLimpiar: false, desde: desde, fondoEtiqueta: NxColors.elevada)
+            }
+            .disabled(enviando)
         }
     }
 
-    private func filaDeFecha(_ titulo: String, seleccion: Binding<Date>, rango: PartialRangeFrom<Date>?) -> some View {
-        HStack(spacing: NxSpacing.s) {
-            Text(titulo)
-                .font(NxType.bodyMedium)
-                .foregroundStyle(NxColors.fg)
-            Spacer(minLength: 0)
-            Group {
-                if let rango {
-                    DatePicker(titulo, selection: seleccion, in: rango, displayedComponents: .date)
-                } else {
-                    DatePicker(titulo, selection: seleccion, displayedComponents: .date)
-                }
-            }
-            .labelsHidden()
-            .tint(NxColors.brand)
-            .environment(\.locale, Locale(identifier: "es_MX"))
-            .environment(\.timeZone, NxFormat.zone)
-            .disabled(enviando)
-        }
-        .padding(.horizontal, NxSpacing.screenH)
-        .padding(.vertical, 4)
-        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-    }
 
     /// El comprobante (opcional): tomar la foto, elegir una de la galería o adjuntar el PDF o la imagen del banco.
     private var comprobanteDelPago: some View {

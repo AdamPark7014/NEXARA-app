@@ -1,26 +1,17 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
-import androidx.compose.foundation.clickable
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFamilia
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.tinta
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.*
-import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusLabels
@@ -28,11 +19,11 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCampoFecha
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCampoFechaHora
 
 internal val ActivStatusColors: Map<String, NxFamilia> = mapOf(
     // Primero: «No cumplida» es un fallo (rojo), no un cierre neutro.
@@ -195,178 +186,15 @@ internal fun millisToLocalDate(millis: Long): LocalDate =
 /** «Hoy» es el de México, no el del reloj del teléfono. */
 internal fun todayInMexico(): LocalDate = NxReloj.hoyEn(CoreActivityKinds.MEXICO)
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** El día (`AAAA-MM-DD` o vacío), con el campo de toda la app y su «✕» para quitarlo. */
 @Composable
-fun DatePickerField(
-    label: String,
-    value: String,
-    onValueChange: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var showPicker by remember { mutableStateOf(false) }
-    val display = runCatching { parseIsoLocalDate(value) }.getOrNull()?.let(::fechaLegible) ?: ""
+fun DatePickerField(label: String, value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier) =
+    NxCampoFecha(label, value, onValueChange, modifier, limpiar = true)
 
-    Box(modifier.fillMaxWidth()) {
-        OutlinedTextField(
-            value = display,
-            onValueChange = {},
-            readOnly = true,
-            label = { Text(label) },
-            placeholder = { Text("Seleccionar fecha") },
-            modifier = Modifier.fillMaxWidth(),
-            trailingIcon = {
-                Row {
-                    if (value.isNotBlank()) {
-                        IconButton(onClick = { onValueChange("") }) {
-                            Icon(Icons.Default.Clear, contentDescription = "Limpiar")
-                        }
-                    }
-                    IconButton(onClick = { showPicker = true }) {
-                        Icon(Icons.Default.DateRange, contentDescription = "Seleccionar fecha")
-                    }
-                }
-            },
-        )
-        CapaQueAbreElCalendario(hayValor = value.isNotBlank(), etiqueta = label) { showPicker = true }
-    }
-
-    if (showPicker) {
-        val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = (parseIsoLocalDate(value) ?: todayInMexico()).toPickerMillis(),
-        )
-        DatePickerDialog(
-            onDismissRequest = { showPicker = false },
-            confirmButton = {
-                TextButton(
-                    modifier = Modifier.heightIn(min = 48.dp),
-                    onClick = {
-                        datePickerState.selectedDateMillis?.let { millis ->
-                            onValueChange(millisToLocalDate(millis).format(ISO_DATE_FMT))
-                        }
-                        showPicker = false
-                    },
-                ) { Text("Aceptar") }
-            },
-            dismissButton = {
-                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { showPicker = false }) { Text("Cancelar") }
-            },
-        ) {
-            DatePicker(state = datePickerState)
-        }
-    }
-}
-
-/**
- * Un campo de solo lectura se come el toque: un `clickable` puesto en el campo nunca se dispara, y el
- * calendario no abría. Sin él no se podía pedir préstamo, solicitar vehículo ni registrar un pago.
- * Esta capa va encima y deja libres los botones de la derecha.
- */
+/** Día y hora (`AAAA-MM-DDTHH:mm` o vacío) en un solo campo. */
 @Composable
-private fun BoxScope.CapaQueAbreElCalendario(hayValor: Boolean, etiqueta: String, onAbrir: () -> Unit) {
-    Box(
-        Modifier
-            .matchParentSize()
-            .padding(end = if (hayValor) 96.dp else 48.dp)
-            .semantics { contentDescription = etiqueta }
-            .clickable(onClickLabel = "Elegir fecha", onClick = onAbrir),
-    )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun DateTimePickerField(
-    label: String,
-    value: String,
-    onValueChange: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var showDatePicker by remember { mutableStateOf(false) }
-    var showTimePicker by remember { mutableStateOf(false) }
-    var pendingDate by remember { mutableStateOf<LocalDate?>(null) }
-
-    val parsed = parseIsoLocalDateTime(value)
-    val display = parsed?.let { (d, t) -> "${fechaLegible(d)}, ${HORA_LEGIBLE.format(t)}" } ?: ""
-
-    Box(modifier.fillMaxWidth()) {
-        OutlinedTextField(
-            value = display,
-            onValueChange = {},
-            readOnly = true,
-            label = { Text(label) },
-            placeholder = { Text("Seleccionar fecha y hora") },
-            modifier = Modifier.fillMaxWidth(),
-            trailingIcon = {
-                Row {
-                    if (value.isNotBlank()) {
-                        IconButton(onClick = { onValueChange("") }) {
-                            Icon(Icons.Default.Clear, contentDescription = "Limpiar")
-                        }
-                    }
-                    IconButton(onClick = { showDatePicker = true }) {
-                        Icon(Icons.Default.DateRange, contentDescription = "Seleccionar fecha")
-                    }
-                }
-            },
-        )
-        CapaQueAbreElCalendario(hayValor = value.isNotBlank(), etiqueta = label) { showDatePicker = true }
-    }
-
-    if (showDatePicker) {
-        val initial = parsed?.first ?: todayInMexico()
-        val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initial.toPickerMillis())
-        DatePickerDialog(
-            onDismissRequest = { showDatePicker = false },
-            confirmButton = {
-                TextButton(
-                    modifier = Modifier.heightIn(min = 48.dp),
-                    onClick = {
-                        datePickerState.selectedDateMillis?.let { millis ->
-                            pendingDate = millisToLocalDate(millis)
-                            showDatePicker = false
-                            showTimePicker = true
-                        }
-                    },
-                ) { Text("Siguiente") }
-            },
-            dismissButton = {
-                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { showDatePicker = false }) { Text("Cancelar") }
-            },
-        ) {
-            DatePicker(state = datePickerState)
-        }
-    }
-
-    if (showTimePicker) {
-        val initialTime = parsed?.second ?: LocalTime.of(9, 0)
-        val timePickerState = rememberTimePickerState(
-            initialHour = initialTime.hour,
-            initialMinute = initialTime.minute,
-            is24Hour = true,
-        )
-        AlertDialog(
-            onDismissRequest = { showTimePicker = false },
-            title = { Text("Hora") },
-            text = {
-                TimePicker(state = timePickerState)
-            },
-            confirmButton = {
-                TextButton(
-                    modifier = Modifier.heightIn(min = 48.dp),
-                    onClick = {
-                        val date = pendingDate ?: parsed?.first ?: todayInMexico()
-                        val time = LocalTime.of(timePickerState.hour, timePickerState.minute)
-                        onValueChange(ISO_DATE_TIME_FMT.format(date.atTime(time)))
-                        showTimePicker = false
-                        pendingDate = null
-                    },
-                ) { Text("Aceptar") }
-            },
-            dismissButton = {
-                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { showTimePicker = false; pendingDate = null }) { Text("Cancelar") }
-            },
-        )
-    }
-}
+fun DateTimePickerField(label: String, value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier) =
+    NxCampoFechaHora(label, value, onValueChange, modifier, limpiar = true)
 
 fun activityMapStr(m: Map<String, Any?>?, vararg keys: String): String {
     if (m == null) return ""

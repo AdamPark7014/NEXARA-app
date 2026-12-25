@@ -67,8 +67,13 @@ enum AusenciasReglas {
     static func tituloMes(_ mes: String) -> String {
         let p = mes.split(separator: "-").compactMap { Int($0) }
         guard p.count == 2, (1...12).contains(p[1]) else { return mes }
-        let nombre = meses[p[1] - 1]
-        return nombre.prefix(1).uppercased() + nombre.dropFirst() + " \(p[0])"
+        return "\(nombreMes(p[1])) \(p[0])"
+    }
+
+    /// «Diciembre».
+    static func nombreMes(_ numero: Int) -> String {
+        let nombre = meses[min(max(numero, 1), 12) - 1]
+        return nombre.prefix(1).uppercased() + nombre.dropFirst()
     }
 
     private static func numero(_ dia: String) -> Int { Int(dia.suffix(2)) ?? 0 }

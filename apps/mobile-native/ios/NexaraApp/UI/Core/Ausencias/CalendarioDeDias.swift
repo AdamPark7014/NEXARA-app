@@ -11,6 +11,11 @@ struct CalendarioDeDias: View {
     /// Antes de este día no se puede tocar.
     var minimo: String? = nil
     var ocupados: [String: String] = [:]
+    /// Después de este día no se puede tocar.
+    var maximo: String? = nil
+    /// Con `onElegirMes`, el mes se toca y salen las ruedas de mes y año.
+    var eligeMes: Bool = false
+    var onElegirMes: (() -> Void)? = nil
 
     private static let letras = ["L", "M", "M", "J", "V", "S", "D"]
     private static let columnas = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
@@ -22,10 +27,43 @@ struct CalendarioDeDias: View {
             NxPeriodNavigator(
                 titulo: AusenciasReglas.tituloMes(mes),
                 puedeIrAtras: minimo.map { mes > AusenciasReglas.mes(de: $0) } ?? true,
+                puedeIrAdelante: maximo.map { mes < AusenciasReglas.mes(de: $0) } ?? true,
                 motivoAtras: "Esos días ya pasaron",
+                motivoAdelante: "Todavía no se puede elegir",
+                elegible: onElegirMes != nil,
                 onAtras: { onMes(AusenciasReglas.sumarMeses(mes, -1)) },
                 onAdelante: { onMes(AusenciasReglas.sumarMeses(mes, 1)) }
             )
+            .overlay {
+                // El título, entre las dos flechas, abre las ruedas.
+                if let onElegirMes {
+                    Button(action: onElegirMes) { Color.clear.contentShape(Rectangle()) }
+                        .buttonStyle(.plain)
+                        .padding(.horizontal, 48)
+                        .accessibilityLabel("Elegir mes y año")
+                }
+            }
+            if eligeMes { ruedas } else { dias }
+        }
+    }
+
+    private var ruedas: some View {
+        let anio = Int(mes.prefix(4)) ?? 2000
+        let numero = Int(mes.suffix(2)) ?? 1
+        return HStack(spacing: 0) {
+            Picker("Mes", selection: Binding(get: { numero }, set: { onMes(String(format: "%04d-%02d", anio, $0)) })) {
+                ForEach(1...12, id: \.self) { Text(AusenciasReglas.nombreMes($0)).tag($0) }
+            }
+            Picker("Año", selection: Binding(get: { anio }, set: { onMes(String(format: "%04d-%02d", $0, numero)) })) {
+                ForEach(NxCuandoReglas.anios(hoy: hoy, desde: minimo, hasta: maximo), id: \.self) { Text(String($0)).tag($0) }
+            }
+        }
+        .pickerStyle(.wheel)
+        .frame(height: 200)
+    }
+
+    private var dias: some View {
+        VStack(spacing: NxSpacing.s) {
             LazyVGrid(columns: Self.columnas, spacing: 4) {
                 ForEach(Self.letras.indices, id: \.self) { i in
                     Text(Self.letras[i])
@@ -45,7 +83,7 @@ struct CalendarioDeDias: View {
     private func celda(_ dia: String) -> some View {
         let elegido = elegidos.contains(dia)
         let ocupado = ocupados[dia]
-        let habilitado = ocupado == nil && (minimo.map { dia >= $0 } ?? true)
+        let habilitado = ocupado == nil && (minimo.map { dia >= $0 } ?? true) && (maximo.map { dia <= $0 } ?? true)
         let esHoy = dia == hoy
         let forma = RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
         let fondo = elegido ? NxColors.brand : (ocupado != nil ? NxColors.brandSoft : Color.clear)
@@ -66,46 +104,5 @@ struct CalendarioDeDias: View {
         .disabled(!habilitado)
         .accessibilityLabel(HorariosReglas.dia(dia) + (ocupado.map { ", \($0)" } ?? ""))
         .accessibilityAddTraits(elegido ? .isSelected : [])
-    }
-}
-
-/// Una hora `HH:MM` en un renglón de formulario, con el selector del sistema.
-struct FilaDeHora: View {
-    let titulo: String
-    @Binding var hora: String
-    var habilitado: Bool = true
-
-    private static let utc = TimeZone(identifier: "UTC") ?? .current
-
-    private static var calendario: Calendar {
-        var c = Calendar(identifier: .gregorian)
-        c.timeZone = utc
-        return c
-    }
-
-    private var fecha: Binding<Date> {
-        Binding(
-            get: {
-                let p = hora.split(separator: ":").compactMap { Int($0) }
-                let minutos = p.count == 2 ? p[0] * 60 + p[1] : 0
-                return Date(timeIntervalSince1970: Double(minutos * 60))
-            },
-            set: { nueva in
-                let c = Self.calendario.dateComponents([.hour, .minute], from: nueva)
-                hora = String(format: "%02d:%02d", c.hour ?? 0, c.minute ?? 0)
-            }
-        )
-    }
-
-    var body: some View {
-        NxFormRow(titulo, trailing: {
-            DatePicker(titulo, selection: fecha, displayedComponents: .hourAndMinute)
-                .labelsHidden()
-                .tint(NxColors.brand)
-                .environment(\.timeZone, Self.utc)
-                // 24 horas, como se dicen los horarios en toda la app.
-                .environment(\.locale, Locale(identifier: "es_ES"))
-                .disabled(!habilitado)
-        })
     }
 }

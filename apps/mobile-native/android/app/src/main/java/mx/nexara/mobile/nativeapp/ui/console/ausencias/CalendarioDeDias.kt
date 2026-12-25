@@ -13,6 +13,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,10 +32,13 @@ import java.time.LocalDate
 import java.time.YearMonth
 import mx.nexara.mobile.nativeapp.ui.console.horarios.HorariosRules
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCuandoRules
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPeriodNavigator
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxRueda
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 
 private val LETRAS = listOf("L", "M", "M", "J", "V", "S", "D")
+private val MESES = listOf("Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre")
 
 /**
  * Un mes para tocar días sueltos o un rango. Lo usan vacaciones, permisos y el periodo de la nómina. [ocupados] son los días
@@ -48,6 +54,11 @@ fun CalendarioDeDias(
     minimo: LocalDate? = null,
     ocupados: Map<LocalDate, String> = emptyMap(),
     hoy: LocalDate = HorariosRules.hoy(),
+    /** Después de este día no se puede tocar. */
+    maximo: LocalDate? = null,
+    /** Con [onElegirMes], el mes se toca y salen las ruedas de mes y año. */
+    eligeMes: Boolean = false,
+    onElegirMes: (() -> Unit)? = null,
 ) {
     Column(modifier.fillMaxWidth()) {
         NxPeriodNavigator(
@@ -56,7 +67,19 @@ fun CalendarioDeDias(
             onSiguiente = { onMes(mes.plusMonths(1)) },
             anteriorHabilitado = minimo == null || mes.isAfter(YearMonth.from(minimo)),
             motivoAnterior = "esos días ya pasaron",
+            siguienteHabilitado = maximo == null || mes.isBefore(YearMonth.from(maximo)),
+            motivoSiguiente = "todavía no se puede elegir",
+            onEtiqueta = onElegirMes,
         )
+        if (eligeMes) {
+            val anios = remember(hoy, minimo, maximo) { NxCuandoRules.anios(hoy, minimo, maximo) }
+            val actual by rememberUpdatedState(mes)
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                NxRueda(MESES, mes.monthValue - 1, "Mes", Modifier.weight(1.4f)) { onMes(actual.withMonth(it + 1)) }
+                NxRueda(anios.map(Int::toString), anios.indexOf(mes.year).coerceAtLeast(0), "Año", Modifier.weight(1f)) { onMes(actual.withYear(anios[it])) }
+            }
+            return@Column
+        }
         Row(Modifier.fillMaxWidth().clearAndSetSemantics { }) {
             LETRAS.forEach {
                 Text(
@@ -81,7 +104,7 @@ fun CalendarioDeDias(
                             dia = dia,
                             elegido = dia in elegidos,
                             ocupado = ocupados[dia],
-                            habilitado = (minimo == null || !dia.isBefore(minimo)) && dia !in ocupados,
+                            habilitado = (minimo == null || !dia.isBefore(minimo)) && (maximo == null || !dia.isAfter(maximo)) && dia !in ocupados,
                             esHoy = dia == hoy,
                             onTocar = { onTocar(dia) },
                             modifier = Modifier.weight(1f),

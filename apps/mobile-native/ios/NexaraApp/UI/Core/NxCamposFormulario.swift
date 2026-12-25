@@ -39,6 +39,15 @@ enum NxHoraMexico {
     /// «yyyy-MM-dd» de una fecha, contada en México.
     static func dia(_ fecha: Date) -> String { formatoDia.string(from: fecha) }
 
+    /// «HH:mm» de un instante, contada en México.
+    static func hora(_ fecha: Date) -> String { formatoHora.string(from: fecha) }
+
+    static let calendario: Calendar = {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = zona
+        return c
+    }()
+
     /// «yyyy-MM-dd» (o un ISO que empiece así) → fecha a medianoche de México.
     static func fecha(_ texto: String) -> Date? {
         let limpio = String(texto.trimmingCharacters(in: .whitespacesAndNewlines).prefix(10))
@@ -140,140 +149,6 @@ struct NxOutlinedCampo: View {
         } else {
             TextField("", text: $text)
         }
-    }
-}
-
-// MARK: Campo de fecha
-
-/// `DatePickerField` de Android: campo de solo lectura con la fecha
-/// «yyyy-MM-dd», botón para limpiar y calendario. Al tocarlo abre el selector
-/// con «Aceptar» y «Cancelar». Las fechas se cuentan en hora de México.
-struct NxFechaCampo: View {
-    let label: String
-    /// «yyyy-MM-dd» o vacío.
-    @Binding var value: String
-    var permitirLimpiar: Bool = true
-    /// Última fecha elegible (p. ej. hoy para la fecha de nacimiento).
-    var hasta: Date? = nil
-    var fondoEtiqueta: Color = NxColors.card
-
-    @State private var eligiendo = false
-    @State private var seleccion = Date()
-
-    init(
-        label: String,
-        value: Binding<String>,
-        permitirLimpiar: Bool = true,
-        hasta: Date? = nil,
-        fondoEtiqueta: Color = NxColors.card
-    ) {
-        self.label = label
-        self._value = value
-        self.permitirLimpiar = permitirLimpiar
-        self.hasta = hasta
-        self.fondoEtiqueta = fondoEtiqueta
-    }
-
-    /// Lo que se ve: «12 abr 1988», nunca la fecha ISO (el valor guardado sigue siendo `AAAA-MM-DD`).
-    private var mostrado: String {
-        let iso = String(value.prefix(10))
-        return iso.isEmpty ? "" : NxFormat.fechaLegible(iso)
-    }
-
-    var body: some View {
-        let arriba = !mostrado.isEmpty
-        ZStack(alignment: .topLeading) {
-            HStack(spacing: 0) {
-                Text(mostrado.isEmpty ? " " : mostrado)
-                    .font(NxType.bodyLarge)
-                    .foregroundStyle(NxColors.fg)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if permitirLimpiar && !value.isEmpty {
-                    Button { value = "" } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 15, weight: .medium))
-                            .foregroundStyle(NxColors.muted)
-                            .frame(width: 40, height: 48)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Limpiar")
-                }
-                Image(systemName: "calendar")
-                    .font(.system(size: 17, weight: .regular))
-                    .foregroundStyle(NxColors.muted)
-                    .frame(width: 40, height: 48)
-                    .accessibilityHidden(true)
-            }
-            .padding(.leading, 16)
-            .padding(.trailing, 4)
-            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-
-            Text(label)
-                .font(.system(size: arriba ? 12 : 16, weight: .regular))
-                .foregroundStyle(NxColors.muted)
-                .lineLimit(1)
-                .padding(.horizontal, arriba ? 4 : 0)
-                .background(arriba ? fondoEtiqueta : Color.clear)
-                .padding(.leading, arriba ? 12 : 16)
-                .offset(y: arriba ? -8 : 18)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-        }
-        .background(
-            RoundedRectangle(cornerRadius: NxRadius.campo, style: .continuous)
-                .strokeBorder(NxColors.campo, lineWidth: 1)
-        )
-        .contentShape(Rectangle())
-        .onTapGesture { abrir() }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(label): \(mostrado.isEmpty ? "sin fecha" : mostrado)")
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { abrir() }
-        .sheet(isPresented: $eligiendo) { selector }
-    }
-
-    private func abrir() {
-        seleccion = NxHoraMexico.fecha(value) ?? NxHoraMexico.fecha(NxHoraMexico.hoy()) ?? Date()
-        if let hasta, seleccion > hasta { seleccion = hasta }
-        eligiendo = true
-    }
-
-    private var selector: some View {
-        NavigationStack {
-            VStack(spacing: 0) {
-                Group {
-                    if let hasta {
-                        DatePicker(label, selection: $seleccion, in: ...hasta, displayedComponents: .date)
-                    } else {
-                        DatePicker(label, selection: $seleccion, displayedComponents: .date)
-                    }
-                }
-                .datePickerStyle(.graphical)
-                .labelsHidden()
-                .tint(NxColors.brand)
-                .environment(\.timeZone, NxHoraMexico.zona)
-                .environment(\.locale, Locale(identifier: "es_MX"))
-                .padding(.horizontal, NxSpacing.l)
-                Spacer(minLength: 0)
-            }
-            .navigationTitle(label)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancelar") { eligiendo = false }
-                        .foregroundStyle(NxColors.brandText)
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Aceptar") {
-                        value = NxHoraMexico.dia(seleccion)
-                        eligiendo = false
-                    }
-                    .foregroundStyle(NxColors.brandText)
-                }
-            }
-        }
-        .presentationDetents([.medium, .large])
     }
 }
 

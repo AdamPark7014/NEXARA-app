@@ -162,26 +162,17 @@ struct CorreccionAsistenciaSheet: View {
         }
     }
 
-    /// La hora, en la hora de la empresa y en el día que se ve (el selector solo da hora y minuto).
+    /// La hora, en la hora de la empresa y en el día que se ve.
     private var filaHora: some View {
-        NxFormGroup {
-            NxFormRow(
-                CorreccionAsistenciaReglas.etiquetaHora(accion),
-                detalle: AttendanceClock.etiquetaDia(objetivo.fecha, esHoy: esHoy),
-                trailing: {
-                    DatePicker(
-                        CorreccionAsistenciaReglas.etiquetaHora(accion),
-                        selection: $hora,
-                        displayedComponents: .hourAndMinute
-                    )
-                    .labelsHidden()
-                    .tint(NxColors.brand)
-                    .environment(\.timeZone, AttendanceClock.zone)
-                    .environment(\.calendar, AttendanceClock.calendar)
-                    .environment(\.locale, Locale(identifier: "es_MX"))
-                    .disabled(enviando)
-                }
+        VStack(alignment: .leading, spacing: 4) {
+            NxHoraCampo(
+                label: CorreccionAsistenciaReglas.etiquetaHora(accion), value: $hora.comoHora, fondoEtiqueta: NxColors.elevada
             )
+            .disabled(enviando)
+            Text(AttendanceClock.etiquetaDia(objetivo.fecha, esHoy: esHoy))
+                .font(NxType.bodySmall)
+                .foregroundStyle(NxColors.muted)
+                .padding(.leading, 16)
         }
     }
 

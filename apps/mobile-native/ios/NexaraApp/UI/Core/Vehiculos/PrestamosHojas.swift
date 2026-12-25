@@ -3,23 +3,6 @@ import SwiftUI
 
 /// Las hojas de un préstamo de vehículo. Espejo: `PrestamosHojas.kt`.
 
-/// Una fecha con hora en una fila, en 24 horas (el locale `es_ES` las da así).
-private struct FilaFechaHora: View {
-    let titulo: String
-    @Binding var valor: Date
-    let habilitado: Bool
-
-    var body: some View {
-        DatePicker(titulo, selection: $valor)
-            .font(NxType.bodyMedium)
-            .tint(NxColors.brand)
-            .environment(\.locale, Locale(identifier: "es_ES"))
-            .padding(.horizontal, NxSpacing.screenH)
-            .frame(minHeight: 52)
-            .disabled(!habilitado)
-    }
-}
-
 private struct AvisoEnHoja: View {
     let texto: String
 
@@ -127,11 +110,8 @@ struct HojaPedirVehiculo: View {
                     ForEach(flotilla) { v in Button(Reglas.opcion(v, ahora: NxClock.now)) { vehiculoId = v.id } }
                 }
                 SeccionParaQue(para: $para, opciones: opciones, habilitado: !enviando)
-                NxFormGroup(header: "¿Cuándo?") {
-                    FilaFechaHora(titulo: "Sale", valor: $sale, habilitado: !enviando)
-                    NxInsetDivider()
-                    FilaFechaHora(titulo: "Regresa", valor: $regresa, habilitado: !enviando)
-                }
+                NxFechaHoraCampo(label: "Sale", fecha: $sale, fondoEtiqueta: NxColors.elevada).disabled(enviando)
+                NxFechaHoraCampo(label: "Regresa", fecha: $regresa, fondoEtiqueta: NxColors.elevada).disabled(enviando)
                 if let aviso = Reglas.aviso(vehiculo, sale: sale, ahora: NxClock.now) { AvisoEnHoja(texto: aviso) }
                 if !actividades.isEmpty {
                     ElegirEnMenu(
@@ -243,9 +223,7 @@ struct HojaMasTiempo: View {
                     .fixedSize(horizontal: false, vertical: true)
                 ErrorEnHoja(texto: choque ?? error)
                 OpcionesEnChips(opciones: atajos.map { (valor: $0.valor, texto: $0.texto) }, elegida: nueva, onElegir: { nueva = $0 })
-                NxFormGroup {
-                    FilaFechaHora(titulo: "Nuevo regreso", valor: $nueva, habilitado: !enviando)
-                }
+                NxFechaHoraCampo(label: "Nuevo regreso", fecha: $nueva, fondoEtiqueta: NxColors.elevada).disabled(enviando)
                 CampoDelineado(
                     etiqueta: gestiona ? "Nota para quien lo trae (opcional)" : "Por qué (opcional)",
                     texto: $nota,
@@ -565,9 +543,7 @@ struct HojaPrestarVehiculo: View {
                     NotaDeVentas(texto: "\(persona?.nombre ?? "") ya trae \(otra).")
                 }
                 SeccionParaQue(para: $para, opciones: opciones, habilitado: !enviando)
-                NxFormGroup {
-                    FilaFechaHora(titulo: "Hasta cuándo", valor: $hasta, habilitado: !enviando)
-                }
+                NxFechaHoraCampo(label: "Hasta cuándo", fecha: $hasta, fondoEtiqueta: NxColors.elevada).disabled(enviando)
                 CampoDelineado(etiqueta: "Nota (opcional)", texto: $nota, habilitado: !enviando, maxLargo: Reglas.maxNota)
             }
         }

@@ -238,57 +238,18 @@ struct PerfilHoraSheet: View {
     let onCancelar: () -> Void
     let onGuardar: (String) -> Void
 
-    @State private var fecha: Date
-
-    init(
-        titulo: String,
-        inicial: String,
-        otra: String,
-        esDesde: Bool,
-        onCancelar: @escaping () -> Void,
-        onGuardar: @escaping (String) -> Void
-    ) {
-        self.titulo = titulo
-        self.inicial = inicial
-        self.otra = otra
-        self.esDesde = esDesde
-        self.onCancelar = onCancelar
-        self.onGuardar = onGuardar
-        let base = Calendar.current.date(
-            bySettingHour: PerfilPremiumRules.horaDe(inicial),
-            minute: PerfilPremiumRules.minutoDe(inicial),
-            second: 0,
-            of: Date()
-        )
-        _fecha = State(initialValue: base ?? Date())
-    }
-
-    private var elegida: String {
-        let c = Calendar.current.dateComponents([.hour, .minute], from: fecha)
-        return PerfilPremiumRules.hhmm(hora: c.hour ?? 0, minuto: c.minute ?? 0)
-    }
-
-    private var error: String? {
-        esDesde
-            ? PerfilPremiumRules.errorHorario(desde: elegida, hasta: otra)
-            : PerfilPremiumRules.errorHorario(desde: otra, hasta: elegida)
-    }
-
     var body: some View {
-        NxSheet(
-            title: titulo,
-            actionLabel: "Guardar",
-            actionEnabled: error == nil,
-            disabledReason: error,
-            size: .corta,
-            onCancel: onCancelar,
-            onAction: { onGuardar(elegida) }
-        ) {
-            DatePicker("Hora", selection: $fecha, displayedComponents: .hourAndMinute)
-                .datePickerStyle(.wheel)
-                .labelsHidden()
-                .frame(maxWidth: .infinity)
-                .accessibilityIdentifier("perfil-hora-selector")
-        }
+        NxHojaCuando(
+            titulo: titulo,
+            dia: nil,
+            hora: inicial,
+            motivo: { _, elegida in
+                esDesde
+                    ? PerfilPremiumRules.errorHorario(desde: elegida, hasta: otra)
+                    : PerfilPremiumRules.errorHorario(desde: otra, hasta: elegida)
+            },
+            onCancelar: onCancelar,
+            onListo: { _, elegida in onGuardar(elegida) }
+        )
     }
 }

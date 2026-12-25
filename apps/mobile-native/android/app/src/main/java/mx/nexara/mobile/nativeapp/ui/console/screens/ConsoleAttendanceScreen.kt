@@ -119,6 +119,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.tinta
 import mx.nexara.mobile.nativeapp.ui.util.openExternalUrl
 import mx.nexara.mobile.nativeapp.util.DeviceLocation
 import mx.nexara.mobile.nativeapp.util.JornadaGps
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxHojaCuando
 
 /*
  * Asistencias — espejo de apps/web/app/(panels)/erp/asistencias/page.tsx.
@@ -985,31 +986,10 @@ private fun SelectorFecha(
     }
 
     if (abierto) {
-        val hoyUtc = hoy.toEpochDay() * 86_400_000L
-        val inicial = runCatching { LocalDate.parse(fecha, ISO_FECHA) }.getOrDefault(hoy)
-        val estado = rememberDatePickerState(
-            initialSelectedDateMillis = inicial.toEpochDay() * 86_400_000L,
-            selectableDates = object : SelectableDates {
-                // No hay asistencia del futuro: el máximo es hoy, como en la web.
-                override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= hoyUtc
-                override fun isSelectableYear(year: Int) = year <= hoy.year
-            },
-        )
-        DatePickerDialog(
-            onDismissRequest = { abierto = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    estado.selectedDateMillis?.let { millis ->
-                        onFecha(LocalDate.ofEpochDay(millis / 86_400_000L).format(ISO_FECHA))
-                    }
-                    abierto = false
-                }) { Text("Aceptar") }
-            },
-            dismissButton = {
-                TextButton(onClick = { abierto = false }) { Text("Cancelar") }
-            },
-        ) {
-            DatePicker(state = estado)
+        // No hay asistencia del futuro: el máximo es hoy, como en la web.
+        NxHojaCuando("Elegir día", dia = fecha, hora = null, hasta = hoy, onDismiss = { abierto = false }) { d, _ ->
+            abierto = false
+            onFecha(d)
         }
     }
 }

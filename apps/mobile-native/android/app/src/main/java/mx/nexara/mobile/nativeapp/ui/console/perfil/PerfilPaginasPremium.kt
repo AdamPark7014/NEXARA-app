@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -54,9 +53,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -66,7 +63,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -104,6 +100,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.fondo
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxFondoProfundo
 import mx.nexara.mobile.nativeapp.ui.enterprise.texto
 import mx.nexara.mobile.nativeapp.ui.theme.InterTight
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxHojaCuando
 
 /*
  * Perfil premium (20-12-2026), las páginas de «Preferencias»: Avisos, Seguridad (con Cambiar contraseña y Dispositivos con
@@ -366,15 +363,19 @@ fun PerfilAvisosContenido(
                 }
                 editando?.let { cual ->
                     val inicial = if (cual == "desde") dto.noMolestar?.desde ?: "21:00" else dto.noMolestar?.hasta ?: "07:00"
-                    PerfilHoraDialog(
+                    NxHojaCuando(
                         titulo = if (cual == "desde") "Silencio desde" else "Silencio hasta",
-                        inicial = inicial,
-                        onConfirm = { hhmm ->
-                            editando = null
-                            if (cual == "desde") onDesde(hhmm) else onHasta(hhmm)
+                        dia = null,
+                        hora = inicial,
+                        motivo = { _, elegida ->
+                            if (cual == "desde") PerfilPremiumRules.errorHorario(elegida, dto.noMolestar?.hasta ?: "07:00")
+                            else PerfilPremiumRules.errorHorario(dto.noMolestar?.desde ?: "21:00", elegida)
                         },
                         onDismiss = { editando = null },
-                    )
+                    ) { _, hhmm ->
+                        editando = null
+                        if (cual == "desde") onDesde(hhmm) else onHasta(hhmm)
+                    }
                 }
             }
         }
@@ -399,25 +400,6 @@ private fun HoraTile(etiqueta: String, hora: String, modifier: Modifier, onClick
         Text(etiqueta, fontSize = 14.sp, color = c.fg2)
         Text(hora, fontFamily = InterTight, fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold, color = c.fg, maxLines = 1)
     }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun PerfilHoraDialog(titulo: String, inicial: String, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
-    val estado = rememberTimePickerState(
-        initialHour = PerfilPremiumRules.horaDe(inicial),
-        initialMinute = PerfilPremiumRules.minutoDe(inicial),
-        is24Hour = true,
-    )
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(titulo) },
-        text = { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TimePicker(state = estado) } },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(PerfilPremiumRules.hhmm(estado.hour, estado.minute)) }) { Text("Aceptar") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
-    )
 }
 
 // ── Seguridad ───────────────────────────────────────────────────────────────

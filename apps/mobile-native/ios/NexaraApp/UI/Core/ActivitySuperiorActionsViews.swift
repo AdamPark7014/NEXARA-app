@@ -365,16 +365,8 @@ struct ActivityReprogramarSheet: View {
                     .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
 
-                NxFormGroup(header: "Nuevo inicio *") {
-                    DatePicker("Nuevo inicio", selection: $fecha, displayedComponents: [.date, .hourAndMinute])
-                        .labelsHidden()
-                        .tint(NxColors.brand)
-                        .environment(\.timeZone, CoreSchedule.mexico)
-                        .environment(\.locale, Locale(identifier: "es_MX"))
-                        .disabled(saving)
-                        .padding(NxSpacing.screenH)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
+                NxFechaHoraCampo(label: "Nuevo inicio *", fecha: $fecha, fondoEtiqueta: NxColors.elevada)
+                    .disabled(saving)
 
                 VStack(alignment: .leading, spacing: 6) {
                     ActivityOutlinedField(

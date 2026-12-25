@@ -137,8 +137,10 @@ struct ReporteViaticosView: View {
                 seleccion: porFechas
             ) { porFechas = $0 }
             if porFechas {
-                DatePicker("Desde", selection: $desde, in: ...hasta, displayedComponents: .date)
-                DatePicker("Hasta", selection: $hasta, in: desde..., displayedComponents: .date)
+                HStack(spacing: NxSpacing.s) {
+                    NxFechaCampo(label: "Desde", value: $desde.comoDia, permitirLimpiar: false, hasta: hasta, fondoEtiqueta: NxColors.surface)
+                    NxFechaCampo(label: "Hasta", value: $hasta.comoDia, permitirLimpiar: false, desde: desde, fondoEtiqueta: NxColors.surface)
+                }
             } else {
                 HStack {
                     Button { mes = ReporteViaticosReglas.moverMes(mes, -1) } label: {

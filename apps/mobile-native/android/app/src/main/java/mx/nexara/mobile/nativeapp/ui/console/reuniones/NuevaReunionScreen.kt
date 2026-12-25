@@ -146,7 +146,7 @@ fun NuevaReunionScreen(
                                 etiqueta = "Día",
                                 valor = f.fecha,
                                 onChange = { d -> vm.cambiar { it.copy(fecha = d) } },
-                                modifier = Modifier.weight(1.5f),
+                                modifier = Modifier.weight(1f),
                                 error = if (s.intentado && !ConvocarRules.fechaValida(f.fecha)) "Elige el día" else null,
                             )
                             CampoHora(

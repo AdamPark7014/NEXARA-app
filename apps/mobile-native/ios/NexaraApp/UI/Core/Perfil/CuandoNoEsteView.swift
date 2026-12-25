@@ -526,31 +526,18 @@ struct DelegarAprobacionesHoja: View {
             header: "Fechas",
             footer: CuandoNoEsteRules.resumenDeFechas(desde: claveDesde, hasta: claveHasta, hoy: NxHoraMexico.hoy())
         ) {
-            filaDeFecha("Desde", seleccion: $desde, rango: rangoDesde, id: "delegar-desde")
-            NxInsetDivider()
-            filaDeFecha("Hasta", seleccion: $hasta, rango: rangoHasta, id: "delegar-hasta")
+            HStack(spacing: NxSpacing.s) {
+                campoDeFecha("Desde", $desde, rangoDesde, id: "delegar-desde")
+                campoDeFecha("Hasta", $hasta, rangoHasta, id: "delegar-hasta")
+            }
+            .padding(NxSpacing.screenH)
         }
     }
 
-    private func filaDeFecha(_ titulo: String, seleccion: Binding<Date>, rango: ClosedRange<Date>, id: String) -> some View {
-        HStack(spacing: NxSpacing.s) {
-            Text(titulo)
-                .font(NxV2Type.cuerpo)
-                .foregroundStyle(NxColors.fg)
-            Spacer(minLength: 0)
-            DatePicker(titulo, selection: seleccion, in: rango, displayedComponents: .date)
-                .labelsHidden()
-                .datePickerStyle(.compact)
-                .tint(NxColors.brand)
-                .environment(\.locale, Locale(identifier: "es_MX"))
-                .environment(\.timeZone, NxFormat.zone)
-                .environment(\.calendar, NxFormat.calendar)
-                .disabled(enviando)
-                .accessibilityIdentifier(id)
-        }
-        .padding(.horizontal, NxSpacing.screenH)
-        .padding(.vertical, 6)
-        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+    private func campoDeFecha(_ titulo: String, _ valor: Binding<Date>, _ rango: ClosedRange<Date>, id: String) -> some View {
+        NxFechaCampo(label: titulo, value: valor.comoDia, permitirLimpiar: false, desde: rango.lowerBound, hasta: rango.upperBound)
+            .disabled(enviando)
+            .accessibilityIdentifier(id)
     }
 
     /// Si «desde» pasa a «hasta», «hasta» lo alcanza; si «hasta» quedó a más de 90 días, se acorta.

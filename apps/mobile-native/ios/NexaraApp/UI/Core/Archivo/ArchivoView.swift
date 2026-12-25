@@ -53,26 +53,26 @@ struct ArchivoView: View {
             }
         }
         .sheet(item: $pideFecha) { f in
-            NavigationStack {
-                Form {
-                    Text("Su fecha de fin ya pasó. ¿Para cuándo queda ahora?")
-                    DatePicker("Nueva fecha de fin", selection: $nuevaFecha, in: Date()..., displayedComponents: .date)
-                        .environment(\.locale, Locale(identifier: "es_MX"))
+            NxSheet(
+                title: "Nueva fecha de fin",
+                actionLabel: "Reactivar",
+                onCancel: { pideFecha = nil },
+                onAction: {
+                    let fin = ArchivoRules.hoyEnMexico(nuevaFecha)
+                    pideFecha = nil
+                    Task { await reactivar(f, fin: fin) }
                 }
-                .navigationTitle("Nueva fecha de fin")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { pideFecha = nil } }
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Reactivar") {
-                            let fin = ArchivoRules.hoyEnMexico(nuevaFecha)
-                            pideFecha = nil
-                            Task { await reactivar(f, fin: fin) }
-                        }
-                    }
+            ) {
+                VStack(alignment: .leading, spacing: NxSpacing.m) {
+                    Text("Su fecha de fin ya pasó. ¿Para cuándo queda ahora?")
+                        .font(NxType.bodyMedium)
+                        .foregroundStyle(NxColors.fg)
+                    NxFechaCampo(
+                        label: "Nueva fecha de fin", value: $nuevaFecha.comoDia,
+                        permitirLimpiar: false, desde: NxClock.now, fondoEtiqueta: NxColors.elevada
+                    )
                 }
             }
-            .presentationDetents([.medium])
         }
     }
 

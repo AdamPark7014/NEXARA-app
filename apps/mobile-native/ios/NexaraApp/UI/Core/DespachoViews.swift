@@ -363,11 +363,7 @@ struct ReprogramarDespachoInline: View {
             }
             if abierto {
                 VStack(alignment: .leading, spacing: 10) {
-                    DatePicker("Día y hora", selection: $fecha, displayedComponents: [.date, .hourAndMinute])
-                        .font(.system(size: 15))
-                        .tint(NxColors.brand)
-                        .environment(\.timeZone, CoreSchedule.mexico)
-                        .environment(\.locale, Locale(identifier: "es_MX"))
+                    NxFechaHoraCampo(label: "Día y hora", fecha: $fecha)
                     ActividadesCampoTexto(
                         etiqueta: "Motivo (opcional)",
                         placeholder: "Ej. El cliente pidió cambiar la visita",
@@ -684,17 +680,9 @@ struct ReprogramarSheet: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-                NxFormGroup(header: "Nueva fecha") {
-                    // Como la web y Android: se puede registrar una fecha pasada (se corrige lo que ya ocurrió).
-                    DatePicker("Día y hora", selection: $fecha, displayedComponents: [.date, .hourAndMinute])
-                        .font(NxType.bodyMedium)
-                        .tint(NxColors.brand)
-                        .environment(\.timeZone, CoreSchedule.mexico)
-                        .environment(\.locale, Locale(identifier: "es_MX"))
-                        .padding(.horizontal, NxSpacing.screenH)
-                        .frame(minHeight: 52)
-                        .disabled(saving)
-                }
+                // Como la web y Android: se puede registrar una fecha pasada (se corrige lo que ya ocurrió).
+                NxFechaHoraCampo(label: "Nueva fecha", fecha: $fecha, fondoEtiqueta: NxColors.elevada)
+                    .disabled(saving)
 
                 CampoDelineado(
                     etiqueta: "Motivo (opcional)",

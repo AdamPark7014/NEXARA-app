@@ -147,11 +147,10 @@ struct RenglonDePlanView: View {
                 r.horarioFin = nil
             }
         } else {
-            NxFormGroup {
-                FilaDeHora(titulo: "Desde", hora: texto(\.horarioEstimado))
+            HStack(spacing: NxSpacing.s) {
+                NxHoraCampo(label: "Desde", value: texto(\.horarioEstimado), fondoEtiqueta: NxColors.elevada)
                 if !(r.horarioFin ?? "").isEmpty {
-                    NxInsetDivider()
-                    FilaDeHora(titulo: "Hasta", hora: texto(\.horarioFin))
+                    NxHoraCampo(label: "Hasta", value: texto(\.horarioFin), fondoEtiqueta: NxColors.elevada)
                 }
             }
             if let mal = SupervisionReglas.horaMal(r) { ErrorEnHoja(texto: mal) }

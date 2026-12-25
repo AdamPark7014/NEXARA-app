@@ -295,33 +295,22 @@ private struct CorregirHoja: View {
         .onChange(of: borrador) { _, _ in error = nil }
     }
 
+    /// Sin dato va vacío: no se enseña la hora de ahora como si ya estuviera elegida.
+    @ViewBuilder
     private func filaDeCampo(_ campo: CampoCorreccion, clave: String) -> some View {
-        let esHora = campo.tipo == "hora"
-        let etiqueta = campo.etiqueta?.nilSiVacio ?? (esHora ? "Hora" : "Día")
-        let puesto = borrador.campos[clave] ?? ""
-        let actual = esHora ? CorregirReglas.fecha(deHora: puesto, ahora: NxClock.now) : AttendanceClock.date(fromDay: puesto)
-        let guardar: (Date) -> Void = {
-            borrador.campos[clave] = esHora ? CorregirReglas.hora($0) : AttendanceClock.dayString($0)
-        }
-        return NxFormGroup {
-            NxFormRow(etiqueta, trailing: {
-                if let actual {
-                    DatePicker(
-                        etiqueta,
-                        selection: Binding(get: { actual }, set: guardar),
-                        displayedComponents: esHora ? .hourAndMinute : .date
-                    )
-                    .labelsHidden()
-                    .tint(NxColors.brand)
-                    .environment(\.timeZone, AttendanceClock.zone)
-                    .environment(\.calendar, AttendanceClock.calendar)
-                    .environment(\.locale, Locale(identifier: "es_MX"))
-                    .disabled(ocupado)
-                } else {
-                    // Sin dato no se enseña la hora de ahora como si ya estuviera elegida.
-                    NxTextButton("Elegir") { guardar(NxClock.now) }
-                }
-            })
+        let valor = Binding(get: { borrador.campos[clave] ?? "" }, set: { borrador.campos[clave] = $0 })
+        if campo.tipo == "hora" {
+            NxHoraCampo(
+                label: campo.etiqueta?.nilSiVacio ?? "Hora", value: valor,
+                porOmision: NxHoraMexico.hora(NxClock.now), fondoEtiqueta: NxColors.elevada
+            )
+            .disabled(ocupado)
+        } else {
+            NxFechaCampo(
+                label: campo.etiqueta?.nilSiVacio ?? "Día", value: valor,
+                permitirLimpiar: false, fondoEtiqueta: NxColors.elevada
+            )
+            .disabled(ocupado)
         }
     }
 

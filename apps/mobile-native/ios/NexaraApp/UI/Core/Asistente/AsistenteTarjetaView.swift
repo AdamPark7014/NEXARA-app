@@ -225,80 +225,6 @@ struct AsistenteSelectorSheet: View {
     }
 }
 
-/// «¿Cuándo?»: el día en un calendario y la hora en dos ruedas de 24 h (como toda la app). Todo en hora de México.
-struct AsistenteCuandoSheet: View {
-    let onListo: (String, String) -> Void
-    let onCancelar: () -> Void
-
-    @State private var fecha: Date
-    @State private var horas: Int
-    @State private var minutos: Int
-
-    init(dia: String?, hora: String?, onListo: @escaping (String, String) -> Void, onCancelar: @escaping () -> Void) {
-        self.onListo = onListo
-        self.onCancelar = onCancelar
-        let hoy = NxHoraMexico.fecha(NxHoraMexico.hoy()) ?? NxClock.now
-        _fecha = State(initialValue: dia.flatMap { NxHoraMexico.fecha($0) } ?? hoy)
-        let partes = (hora ?? CoreActivityRules.horaPorOmision).split(separator: ":").compactMap { Int($0) }
-        let h = partes.count == 2 ? min(max(partes[0], 0), 23) : 10
-        let m = partes.count == 2 ? min(max(partes[1], 0), 59) : 0
-        _horas = State(initialValue: h)
-        _minutos = State(initialValue: m)
-    }
-
-    var body: some View {
-        NxSheet(
-            title: "¿Cuándo?",
-            actionLabel: "Listo",
-            size: .alta,
-            onCancel: onCancelar,
-            onAction: {
-                onListo(NxHoraMexico.dia(fecha), String(format: "%02d:%02d", horas, minutos))
-            }
-        ) {
-            VStack(alignment: .leading, spacing: 16) {
-                DatePicker("Día", selection: $fecha, displayedComponents: .date)
-                    .datePickerStyle(.graphical)
-                    .labelsHidden()
-                    .tint(NxColors.brand)
-                    .environment(\.timeZone, NxHoraMexico.zona)
-                    .environment(\.locale, Locale(identifier: "es_MX"))
-                Text("Hora de inicio")
-                    .font(NxType.titleSmall)
-                    .foregroundStyle(NxColors.fg2)
-                ruedas
-            }
-        }
-    }
-
-    private var ruedas: some View {
-        HStack(spacing: 0) {
-            Picker("Hora", selection: $horas) {
-                ForEach(0..<24, id: \.self) { valor in
-                    Text(String(format: "%02d", valor)).tag(valor)
-                }
-            }
-            .pickerStyle(.wheel)
-            .labelsHidden()
-            .frame(maxWidth: .infinity)
-            Text(":")
-                .font(NxType.titleMedium)
-                .foregroundStyle(NxColors.fg)
-                .accessibilityHidden(true)
-            Picker("Minutos", selection: $minutos) {
-                ForEach(0..<60, id: \.self) { valor in
-                    Text(String(format: "%02d", valor)).tag(valor)
-                }
-            }
-            .pickerStyle(.wheel)
-            .labelsHidden()
-            .frame(maxWidth: .infinity)
-        }
-        .frame(height: 130)
-        .clipped()
-    }
-}
-
 // MARK: - La tarjeta de una propuesta
 
 /// Una propuesta editable: persona, cliente, tipo, fecha, duración, complejidad y todos los campos de «Asignar
@@ -1005,14 +931,15 @@ struct AsistenteTarjeta: View {
                 onCancelar: { hojaAbierta = nil }
             )
         case .cuando:
-            AsistenteCuandoSheet(
-                dia: propuesta.dia,
-                hora: horaEfectiva ?? propuesta.hora,
+            NxHojaCuando(
+                titulo: "¿Cuándo?",
+                dia: propuesta.dia ?? "",
+                hora: horaEfectiva ?? propuesta.hora ?? CoreActivityRules.horaPorOmision,
+                onCancelar: { hojaAbierta = nil },
                 onListo: { dia, hora in
                     modelo.elegirCuando(propuesta.indice, dia: dia, hora: hora)
                     hojaAbierta = nil
-                },
-                onCancelar: { hojaAbierta = nil }
+                }
             )
         }
     }

@@ -2,7 +2,6 @@ package mx.nexara.mobile.nativeapp.ui.console.screens
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -10,15 +9,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -26,9 +21,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
-import androidx.compose.material3.TimeInput
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -39,7 +31,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -63,6 +54,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxUi
 import retrofit2.HttpException
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCampoHora
 
 /*
  * «Corregir» en la ficha de una persona del equipo (Adam, 20-12-2026: «que los más altos mandos puedan hacerlo tanto
@@ -284,12 +276,12 @@ private fun FormularioCorreccion(
         )
 
         if (pideHora) {
-            CampoHora(
+            NxCampoHora(
                 etiqueta = if (tipo == Tipo.CAMBIAR_ENTRADA || tipo == Tipo.CAMBIAR_SALIDA) "Hora correcta" else "Hora",
-                hora = hora,
+                valor = hora.orEmpty(),
                 error = errorDeHora,
                 habilitado = !guardando,
-                onHora = {
+                onChange = {
                     hora = it
                     error = null
                 },
@@ -367,87 +359,6 @@ private fun CasillaSalida(texto: String, marcada: Boolean, habilitada: Boolean, 
                 color = NxColors.Fg2,
             )
         }
-    }
-}
-
-/**
- * La hora, a un toque: un campo de solo lectura que abre el reloj de Material (24 h, como toda la app). Sin hora
- * elegida dice «Elige la hora».
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun CampoHora(
-    etiqueta: String,
-    hora: String?,
-    error: String?,
-    habilitado: Boolean,
-    onHora: (String) -> Unit,
-) {
-    var abierto by remember { mutableStateOf(false) }
-    Box(Modifier.fillMaxWidth()) {
-        OutlinedTextField(
-            value = hora.orEmpty(),
-            onValueChange = {},
-            readOnly = true,
-            enabled = habilitado,
-            label = { Text(etiqueta) },
-            placeholder = { Text("Elige la hora") },
-            trailingIcon = { Icon(Icons.Outlined.Schedule, contentDescription = null) },
-            singleLine = true,
-            isError = error != null,
-            supportingText = error?.let { { Text(it) } },
-            shape = NxShapes.Field,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = NxColors.Brand,
-                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                disabledTextColor = NxColors.Slate,
-                disabledBorderColor = NxColors.BorderStrong,
-                disabledLabelColor = NxColors.Muted,
-                disabledTrailingIconColor = NxColors.Muted,
-            ),
-            modifier = Modifier.fillMaxWidth(),
-        )
-        // El campo se traga el toque: una capa encima abre el reloj.
-        Box(
-            Modifier
-                .matchParentSize()
-                .clickable(enabled = habilitado, role = Role.Button, onClickLabel = "Elegir la hora") { abierto = true },
-        )
-    }
-    if (abierto) {
-        val partes = hora?.split(":").orEmpty()
-        val estado = rememberTimePickerState(
-            initialHour = partes.getOrNull(0)?.toIntOrNull()?.coerceIn(0, 23) ?: 9,
-            initialMinute = partes.getOrNull(1)?.toIntOrNull()?.coerceIn(0, 59) ?: 0,
-            is24Hour = true,
-        )
-        // En un teléfono horizontal el reloj de ruedas no cabe: se teclea.
-        val tecleado = LocalConfiguration.current.screenHeightDp < 480
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { abierto = false },
-            title = { Text(etiqueta) },
-            text = {
-                if (tecleado) {
-                    TimeInput(state = estado)
-                } else {
-                    TimePicker(state = estado)
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onHora("%02d:%02d".format(estado.hour, estado.minute))
-                        abierto = false
-                    },
-                    modifier = Modifier.heightIn(min = NxMedidas.Tactil),
-                ) { Text("Aceptar") }
-            },
-            dismissButton = {
-                TextButton(onClick = { abierto = false }, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
-                    Text("Cancelar", color = NxColors.Fg2)
-                }
-            },
-        )
     }
 }
 

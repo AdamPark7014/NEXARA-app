@@ -348,11 +348,11 @@ struct CambiarHorarioView: View {
     }
 
     private var horas: some View {
-        NxFormGroup {
-            FilaDeHora(titulo: "Entra", hora: $nuevaEntrada, habilitado: !enviando)
-            NxInsetDivider()
-            FilaDeHora(titulo: "Sale", hora: $nuevaSalida, habilitado: !enviando)
+        HStack(spacing: NxSpacing.s) {
+            NxHoraCampo(label: "Entra", value: $nuevaEntrada, fondoEtiqueta: NxColors.elevada)
+            NxHoraCampo(label: "Sale", value: $nuevaSalida, fondoEtiqueta: NxColors.elevada)
         }
+        .disabled(enviando)
     }
 
     @ViewBuilder

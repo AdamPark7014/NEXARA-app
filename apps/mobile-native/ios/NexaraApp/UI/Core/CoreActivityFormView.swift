@@ -604,8 +604,11 @@ struct CoreActivityFormView: View {
                         Toggle("Poner día y hora", isOn: $withSchedule)
                     }
                     if scheduled {
-                        DatePicker("Día", selection: $fecha, displayedComponents: .date)
-                        DatePicker("Hora", selection: $fecha, displayedComponents: .hourAndMinute)
+                        HStack(spacing: NxSpacing.s) {
+                            NxFechaCampo(label: "Día", value: $fecha.comoDia, permitirLimpiar: false)
+                            NxHoraCampo(label: "Hora", value: $fecha.comoHora)
+                        }
+                        .padding(.vertical, 6)
                         Text("Las actividades son de un solo día. Si el trabajo toma varios días, crea una actividad por día.")
                             .font(NxType.bodySmall)
                             .foregroundStyle(NxColors.muted)
@@ -622,7 +625,7 @@ struct CoreActivityFormView: View {
                                 .foregroundStyle(NxColors.muted)
                         }
                         if conCompromiso {
-                            DatePicker("Hora límite", selection: $compromiso, displayedComponents: .hourAndMinute)
+                            NxHoraCampo(label: "Hora límite", value: $compromiso.comoHora).padding(.vertical, 6)
                             if !compromisoOk {
                                 Text("Tiene que ser después de la hora de inicio.")
                                     .font(NxType.bodySmall)

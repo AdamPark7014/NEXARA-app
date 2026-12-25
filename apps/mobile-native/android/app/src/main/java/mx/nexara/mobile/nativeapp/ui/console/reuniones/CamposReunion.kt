@@ -2,7 +2,6 @@ package mx.nexara.mobile.nativeapp.ui.console.reuniones
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,20 +12,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
-import androidx.compose.material3.TimeInput
-import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,20 +26,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import mx.nexara.mobile.nativeapp.data.api.PersonaBreveDto
-import mx.nexara.mobile.nativeapp.ui.console.activities.CoreActivityKinds
 import mx.nexara.mobile.nativeapp.ui.console.util.BuscarRules
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCampoFecha
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCampoHora
 
 private val ES_MX: Locale = Locale.forLanguageTag("es-MX")
 
@@ -58,111 +47,15 @@ private val ES_MX: Locale = Locale.forLanguageTag("es-MX")
 internal fun diaLegible(fecha: String): String =
     runCatching { LocalDate.parse(fecha.trim()).format(DateTimeFormatter.ofPattern("d MMM yyyy", ES_MX)).replace(".", "") }.getOrDefault("")
 
-/** Campo de solo lectura que abre el calendario del sistema. El día se guarda como AAAA-MM-DD. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** El día (`AAAA-MM-DD`), con el campo de toda la app. */
 @Composable
-internal fun CampoDia(
-    etiqueta: String,
-    valor: String,
-    onChange: (String) -> Unit,
-    modifier: Modifier = Modifier,
-    error: String? = null,
-) {
-    var abierto by remember { mutableStateOf(false) }
-    Box(modifier) {
-        OutlinedTextField(
-            value = diaLegible(valor),
-            onValueChange = {},
-            readOnly = true,
-            label = { Text(etiqueta) },
-            placeholder = { Text("Elegir día") },
-            trailingIcon = { Icon(Icons.Default.DateRange, contentDescription = null) },
-            singleLine = true,
-            isError = error != null,
-            supportingText = error?.let { { Text(it, color = MaterialTheme.colorScheme.error) } },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Box(
-            Modifier
-                .matchParentSize()
-                .clickable(role = Role.Button) { abierto = true }
-                .semantics { contentDescription = "$etiqueta: ${diaLegible(valor).ifEmpty { "sin elegir" }}. Toca para cambiar" },
-        )
-    }
-    if (abierto) {
-        val estado = rememberDatePickerState(
-            initialSelectedDateMillis = CoreActivityKinds.dateToPickerMillis(valor.ifBlank { CoreActivityKinds.todayInMexico() }),
-        )
-        DatePickerDialog(
-            onDismissRequest = { abierto = false },
-            confirmButton = {
-                TextButton(
-                    modifier = Modifier.heightIn(min = NxMedidas.Tactil),
-                    onClick = {
-                        estado.selectedDateMillis?.let { onChange(CoreActivityKinds.pickerMillisToDate(it)) }
-                        abierto = false
-                    },
-                ) { Text("Aceptar") }
-            },
-            dismissButton = {
-                TextButton(modifier = Modifier.heightIn(min = NxMedidas.Tactil), onClick = { abierto = false }) { Text("Cancelar") }
-            },
-        ) { DatePicker(state = estado) }
-    }
-}
+internal fun CampoDia(etiqueta: String, valor: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, error: String? = null) =
+    NxCampoFecha(etiqueta, valor, onChange, modifier, error = error)
 
-/** Campo de solo lectura que abre la hora en formato de 24 horas. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** La hora (`HH:mm`), con el campo de toda la app. */
 @Composable
-internal fun CampoHora(
-    etiqueta: String,
-    valor: String,
-    onChange: (String) -> Unit,
-    modifier: Modifier = Modifier,
-    error: String? = null,
-) {
-    var abierto by remember { mutableStateOf(false) }
-    Box(modifier) {
-        OutlinedTextField(
-            value = valor,
-            onValueChange = {},
-            readOnly = true,
-            label = { Text(etiqueta) },
-            trailingIcon = { Icon(Icons.Default.Schedule, contentDescription = null) },
-            singleLine = true,
-            isError = error != null,
-            supportingText = error?.let { { Text(it, color = MaterialTheme.colorScheme.error) } },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Box(
-            Modifier
-                .matchParentSize()
-                .clickable(role = Role.Button) { abierto = true }
-                .semantics { contentDescription = "$etiqueta: $valor. Toca para cambiar" },
-        )
-    }
-    if (abierto) {
-        val (h, m) = CoreActivityKinds.parseHora(valor.ifBlank { ConvocarRules.HORA_POR_OMISION })
-        val estado = rememberTimePickerState(initialHour = h, initialMinute = m, is24Hour = true)
-        AlertDialog(
-            onDismissRequest = { abierto = false },
-            title = { Text(etiqueta) },
-            text = { TimeInput(state = estado) },
-            confirmButton = {
-                TextButton(
-                    modifier = Modifier.heightIn(min = NxMedidas.Tactil),
-                    onClick = {
-                        onChange(CoreActivityKinds.formatHora(estado.hour, estado.minute))
-                        abierto = false
-                    },
-                ) { Text("Aceptar") }
-            },
-            dismissButton = {
-                TextButton(modifier = Modifier.heightIn(min = NxMedidas.Tactil), onClick = { abierto = false }) { Text("Cancelar") }
-            },
-        )
-    }
-}
+internal fun CampoHora(etiqueta: String, valor: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, error: String? = null) =
+    NxCampoHora(etiqueta, valor, onChange, modifier, error = error, porOmision = ConvocarRules.HORA_POR_OMISION)
 
 /**
  * Hoja para elegir personas del equipo: buscador, una fila por persona con palomita. [varias] = false cierra al

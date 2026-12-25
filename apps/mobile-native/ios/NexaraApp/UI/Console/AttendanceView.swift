@@ -894,7 +894,18 @@ struct AsistenciasSelectorFecha: View {
             }
         }
         .sheet(isPresented: $abierto) {
-            AsistenciasHojaDia(fecha: fecha, onFecha: onFecha)
+            // Sin días futuros: no hay asistencia del futuro.
+            NxHojaCuando(
+                titulo: "Elegir día",
+                dia: fecha,
+                hora: nil,
+                hasta: AttendanceClock.dayString(NxClock.now),
+                onCancelar: { abierto = false },
+                onListo: { dia, _ in
+                    abierto = false
+                    onFecha(dia)
+                }
+            )
         }
     }
 }
@@ -924,47 +935,18 @@ struct AsistenciasBotonDia: View {
         .accessibilityLabel("Ver otro día")
         .accessibilityIdentifier("asistencias-otro-dia")
         .sheet(isPresented: $abierto) {
-            AsistenciasHojaDia(fecha: fecha, onFecha: onFecha)
-        }
-    }
-}
-
-/// La hoja «Elegir día»: calendario en la zona de la empresa, sin días futuros.
-private struct AsistenciasHojaDia: View {
-    let onFecha: (String) -> Void
-
-    @State private var elegido: Date
-    @Environment(\.dismiss) private var dismiss
-
-    init(fecha: String, onFecha: @escaping (String) -> Void) {
-        self.onFecha = onFecha
-        _elegido = State(initialValue: AttendanceClock.date(fromDay: fecha) ?? NxClock.now)
-    }
-
-    var body: some View {
-        NxSheet(
-            title: "Elegir día",
-            actionLabel: "Aceptar",
-            onCancel: { dismiss() },
-            onAction: {
-                onFecha(AttendanceClock.dayString(elegido))
-                dismiss()
-            }
-        ) {
-            DatePicker(
-                "Día",
-                selection: $elegido,
-                in: ...NxClock.now,
-                displayedComponents: .date
+            // Sin días futuros: no hay asistencia del futuro.
+            NxHojaCuando(
+                titulo: "Elegir día",
+                dia: fecha,
+                hora: nil,
+                hasta: AttendanceClock.dayString(NxClock.now),
+                onCancelar: { abierto = false },
+                onListo: { dia, _ in
+                    abierto = false
+                    onFecha(dia)
+                }
             )
-            .datePickerStyle(.graphical)
-            .labelsHidden()
-            .tint(NxColors.brand)
-            .environment(\.timeZone, AttendanceClock.zone)
-            .environment(\.calendar, AttendanceClock.calendar)
-            .environment(\.locale, Locale(identifier: "es_MX"))
-            .padding(NxSpacing.xs)
-            .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
         }
     }
 }

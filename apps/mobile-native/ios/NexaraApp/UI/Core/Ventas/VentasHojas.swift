@@ -429,8 +429,10 @@ private struct CamposDeSeguimiento: View {
         OpcionesEnChips(
             opciones: VentasReglas.atajos.map { (valor: VentasReglas.diaEn($0.valor, hoy: hoy), texto: $0.texto) }, elegida: dia
         ) { dia = $0 }
-        NxFechaCampo(label: "Día", value: $dia, permitirLimpiar: false)
-        NxFormGroup { FilaDeHora(titulo: "Hora", hora: $hora) }
+        HStack(spacing: NxSpacing.s) {
+            NxFechaCampo(label: "Día", value: $dia, permitirLimpiar: false, fondoEtiqueta: NxColors.elevada)
+            NxHoraCampo(label: "Hora", value: $hora, fondoEtiqueta: NxColors.elevada)
+        }
         CampoDelineado(etiqueta: "Qué hay que hablar (opcional)", texto: $nota, multilinea: true, maxLargo: 1000)
     }
 }

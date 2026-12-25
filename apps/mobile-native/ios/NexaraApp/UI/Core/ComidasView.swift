@@ -491,8 +491,7 @@ struct ComidasView: View {
             .padding(.top, NxSpacing.listGap)
             // Dentro de Asistencias manda el día de esa pantalla; suelta, el suyo.
             if externalFecha == nil {
-                DatePicker("Día", selection: $fecha, in: ...NxClock.now, displayedComponents: .date)
-                    .font(NxType.bodyMedium)
+                NxFechaCampo(label: "Día", value: $fecha.comoDia, permitirLimpiar: false, hasta: NxClock.now, fondoEtiqueta: NxColors.surface)
             }
             if let teamError {
                 NxStaleBanner(message: teamError) { Task { await loadTeam() } }

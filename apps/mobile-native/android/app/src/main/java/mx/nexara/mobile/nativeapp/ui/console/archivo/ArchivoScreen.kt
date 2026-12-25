@@ -2,14 +2,10 @@ package mx.nexara.mobile.nativeapp.ui.console.archivo
 
 import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -19,7 +15,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -37,12 +32,13 @@ import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCampoFecha
 
 data class ArchivoUiState(
     val filas: List<ArchivoRules.Fila>? = null,
@@ -153,35 +149,22 @@ fun ArchivoScreen(
     }
 
     pideFecha?.let { f ->
-        var texto by remember(f.id) { mutableStateOf("") }
         val hoy = LocalDate.now(ZoneId.of("America/Mexico_City"))
-        val problema = if (texto.isBlank()) null else ArchivoRules.problemaDeFecha(texto, hoy)
-        AlertDialog(
-            onDismissRequest = { pideFecha = null },
-            title = { Text("Nueva fecha de fin") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Su fecha de fin ya pasó. ¿Para cuándo queda ahora?", style = MaterialTheme.typography.bodyMedium)
-                    NxFormTextField(
-                        value = texto,
-                        onValueChange = { texto = it.take(10) },
-                        label = "AAAA-MM-DD",
-                        error = problema,
-                        imeAction = ImeAction.Done,
-                        modifier = Modifier.fillMaxWidth().testTag("archivo-fecha"),
-                    )
-                }
+        var texto by remember(f.id) { mutableStateOf(hoy.toString()) }
+        val problema = ArchivoRules.problemaDeFecha(texto, hoy)
+        NxSheet(
+            onDismiss = { pideFecha = null },
+            titulo = "Nueva fecha de fin",
+            etiquetaAccion = "Reactivar",
+            accionHabilitada = problema == null,
+            motivoDeshabilitada = problema,
+            onAccion = {
+                vm.reactivar(f, texto)
+                pideFecha = null
             },
-            confirmButton = {
-                TextButton(
-                    enabled = texto.isNotBlank() && problema == null,
-                    onClick = {
-                        vm.reactivar(f, texto.trim())
-                        pideFecha = null
-                    },
-                ) { Text("Reactivar") }
-            },
-            dismissButton = { TextButton(onClick = { pideFecha = null }) { Text("Cancelar") } },
-        )
+        ) {
+            Text("Su fecha de fin ya pasó. ¿Para cuándo queda ahora?", style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate)
+            NxCampoFecha("Nueva fecha de fin", texto, { texto = it }, Modifier.testTag("archivo-fecha"), desde = hoy)
+        }
     }
 }

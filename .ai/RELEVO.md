@@ -25,6 +25,12 @@
 - Verificado: tipos del API y pruebas de idempotencia (Jest), reglas de la cola en Kotlin y Swift, revisión de tipos de Android. Falta la compilación de GitHub.
 - Web: no aplica (no tiene cola con fotos) · API: hecho, sin migraciones · Android: hecho · iOS: hecho. Sin desplegar ni publicar.
 - Sigue: prueba de fallos (servidor caído, respuesta perdida, doble toque, sesión vencida) con los 11 perfiles en los dos teléfonos.
+## 24-12-2026 · 23:30 México (05:30 UTC del 25) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · Fecha y hora iguales en Android y iPhone
+
+- Adam (25-12 05:10 UTC): «necesito que estén igualitas iPhone y Android».
+- Un solo campo de fecha, hora o fecha y hora en toda la app: `NxFechaYHora.kt` y `NxFechaYHora.swift` (hoja con el calendario propio y rueda de 24 h; tocar el mes elige mes y año). Ya no queda ningún selector del sistema: no usar `DatePicker` ni `TimePicker`.
+- iPhone: `FilaDeHora` desapareció, las horas van lado a lado como en Android. Android: «Nueva fecha de fin» del Archivo es hoja con calendario.
+- Pendiente: CI en verde, repetir los recorridos por perfil y actualizar la galería. La 1.5.8 sigue detenida hasta que Adam dé el OK.
 
 ## 24-12-2026 · 23:10 México (05:10 UTC del 25) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · galería por perfil para Adam
 

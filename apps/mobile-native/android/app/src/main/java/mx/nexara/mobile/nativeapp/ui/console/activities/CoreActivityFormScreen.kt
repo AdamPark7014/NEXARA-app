@@ -25,30 +25,19 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimeInput
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -68,7 +57,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
@@ -101,6 +89,10 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPanelShell
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionHeader
 import mx.nexara.mobile.nativeapp.ui.enterprise.icon
+import mx.nexara.mobile.nativeapp.ui.enterprise.CampoQueAbre
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCampoFecha
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxHojaCuando
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCampoHora
 
 private val BorderGray: Color
     @Composable @ReadOnlyComposable get() = NxColors.Border
@@ -1332,15 +1324,16 @@ internal fun ActivityFormPanel(
 
         Gap()
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            DayField(
-                label = if (meta.requiresSchedule) "Día *" else "Día",
-                value = form.fecha,
+            NxCampoFecha(
+                etiqueta = if (meta.requiresSchedule) "Día *" else "Día",
+                valor = form.fecha,
                 onChange = { form = form.copy(fecha = it) },
                 modifier = Modifier.weight(1f),
+                limpiar = !meta.requiresSchedule,
             )
-            HourField(
-                label = if (meta.requiresSchedule) "Hora *" else "Hora",
-                value = form.hora,
+            NxCampoHora(
+                etiqueta = if (meta.requiresSchedule) "Hora *" else "Hora",
+                valor = form.hora,
                 onChange = {
                     horaTocada = true
                     form = form.copy(hora = it)
@@ -1809,168 +1802,24 @@ internal fun <T> PickerField(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun DayField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
-    var open by remember { mutableStateOf(false) }
-    Box(modifier) {
-        OutlinedTextField(
-            value = value,
-            onValueChange = {},
-            readOnly = true,
-            label = { Text(label) },
-            placeholder = { Text("Elegir día") },
-            trailingIcon = { Icon(Icons.Default.DateRange, contentDescription = null) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Box(Modifier.matchParentSize().clickable(role = Role.Button) { open = true }.semantics { contentDescription = "$label: ${value.ifBlank { "Elegir día" }}" })
-    }
-    if (open) {
-        val state = rememberDatePickerState(
-            initialSelectedDateMillis = CoreActivityKinds.dateToPickerMillis(
-                value.ifBlank { CoreActivityKinds.todayInMexico() },
-            ),
-        )
-        DatePickerDialog(
-            onDismissRequest = { open = false },
-            confirmButton = {
-                TextButton(
-                    modifier = Modifier.heightIn(min = 48.dp),
-                    onClick = {
-                        state.selectedDateMillis?.let { onChange(CoreActivityKinds.pickerMillisToDate(it)) }
-                        open = false
-                    },
-                ) { Text("Aceptar") }
-            },
-            dismissButton = {
-                Row {
-                    if (value.isNotBlank()) {
-                        TextButton(
-                            modifier = Modifier.heightIn(min = 48.dp),
-                            onClick = {
-                                onChange("")
-                                open = false
-                            },
-                        ) { Text("Quitar") }
-                    }
-                    TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { open = false }) { Text("Cancelar") }
-                }
-            },
-        ) {
-            DatePicker(state = state)
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun HourField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
-    var open by remember { mutableStateOf(false) }
-    Box(modifier) {
-        OutlinedTextField(
-            value = value,
-            onValueChange = {},
-            readOnly = true,
-            label = { Text(label) },
-            trailingIcon = { Icon(Icons.Default.Schedule, contentDescription = null) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Box(Modifier.matchParentSize().clickable(role = Role.Button) { open = true }.semantics { contentDescription = "$label: ${value.ifBlank { "Elegir hora" }}" })
-    }
-    if (open) {
-        val (h, m) = CoreActivityKinds.parseHora(value)
-        val state = rememberTimePickerState(initialHour = h, initialMinute = m, is24Hour = true)
-        AlertDialog(
-            onDismissRequest = { open = false },
-            title = { Text("Hora") },
-            text = { TimeInput(state = state) },
-            confirmButton = {
-                TextButton(
-                    modifier = Modifier.heightIn(min = 48.dp),
-                    onClick = {
-                        onChange(CoreActivityKinds.formatHora(state.hour, state.minute))
-                        open = false
-                    },
-                ) { Text("Aceptar") }
-            },
-            dismissButton = {
-                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { open = false }) { Text("Cancelar") }
-            },
-        )
-    }
-}
-
 /**
  * «Entregar a más tardar» (OpsActivityForm, 28-10): opcional, mismo día. Sin hora el límite es el
  * fin del día; con hora, la entrega cuenta a tiempo solo si llega antes.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CompromisoField(value: String, inicio: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
-    var open by remember { mutableStateOf(false) }
-    val invalido = value.isNotEmpty() && !CoreActivityKinds.compromisoValido(inicio, value)
-    Box(modifier) {
-        OutlinedTextField(
-            value = value,
-            onValueChange = {},
-            readOnly = true,
-            label = { Text("Entregar a más tardar (opcional)") },
-            placeholder = { Text("Fin del día") },
-            trailingIcon = { Icon(Icons.Default.Schedule, contentDescription = null) },
-            singleLine = true,
-            isError = invalido,
-            supportingText = {
-                Text(
-                    if (invalido) {
-                        "Tiene que ser después de la hora de inicio."
-                    } else {
-                        "Sin hora, el límite es el fin del día. Con hora, la entrega cuenta a tiempo solo si llega antes."
-                    },
-                )
-            },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Box(Modifier.matchParentSize().clickable(role = Role.Button) { open = true }.semantics { contentDescription = "Entregar a más tardar: ${value.ifBlank { "Fin del día" }}" })
-    }
-    if (open) {
+    val (h, m) = CoreActivityKinds.parseHora(inicio)
+    NxCampoHora(
+        etiqueta = "Entregar a más tardar (opcional)",
+        valor = value,
+        onChange = onChange,
+        modifier = modifier,
+        limpiar = true,
+        error = "Tiene que ser después de la hora de inicio.".takeIf { value.isNotEmpty() && !CoreActivityKinds.compromisoValido(inicio, value) },
+        ayuda = "Sin hora, el límite es el fin del día. Con hora, la entrega cuenta a tiempo solo si llega antes.",
         // Sin valor, la rueda abre una hora después del inicio.
-        val (h0, m0) = CoreActivityKinds.parseHora(value.ifEmpty { inicio })
-        val state = rememberTimePickerState(
-            initialHour = if (value.isEmpty()) (h0 + 1).coerceAtMost(23) else h0,
-            initialMinute = m0,
-            is24Hour = true,
-        )
-        AlertDialog(
-            onDismissRequest = { open = false },
-            title = { Text("Entregar a más tardar") },
-            text = { TimeInput(state = state) },
-            confirmButton = {
-                TextButton(
-                    modifier = Modifier.heightIn(min = 48.dp),
-                    onClick = {
-                        onChange(CoreActivityKinds.formatHora(state.hour, state.minute))
-                        open = false
-                    },
-                ) { Text("Aceptar") }
-            },
-            dismissButton = {
-                Row {
-                    if (value.isNotEmpty()) {
-                        TextButton(
-                            modifier = Modifier.heightIn(min = 48.dp),
-                            onClick = {
-                                onChange("")
-                                open = false
-                            },
-                        ) { Text("Quitar") }
-                    }
-                    TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { open = false }) { Text("Cancelar") }
-                }
-            },
-        )
-    }
+        porOmision = CoreActivityKinds.formatHora((h + 1).coerceAtMost(23), m),
+    )
 }
 
 /** «¿Cuánto tiempo toma?» cuando lo da el tiempo estándar: solo lectura (cambiarlo pide motivo). */
@@ -1991,11 +1840,7 @@ private fun EstandarFijoField(minutos: Int, modifier: Modifier = Modifier) {
     )
 }
 
-/**
- * Duración con el mismo TimePicker de Material (ruedas de hora y minuto).
- * Se guarda como minutos totales en el texto del formulario.
- */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Cuánto toma, con la misma rueda de horas y minutos. Se guarda como minutos totales en el texto del formulario. */
 @Composable
 private fun DurationField(
     label: String,
@@ -2007,66 +1852,25 @@ private fun DurationField(
     var open by remember { mutableStateOf(false) }
     val total = minutesText.toIntOrNull() ?: 0
     val parts = DurationParts.fromMinutes(total)
-    val shown = if (total <= 0 && optional) "" else DurationParts.label(parts.horas, parts.minutos)
-    Box(modifier) {
-        OutlinedTextField(
-            value = shown,
-            onValueChange = {},
-            readOnly = true,
-            label = { Text(label) },
-            trailingIcon = { Icon(Icons.Default.Schedule, contentDescription = null) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-            supportingText = {
-                Text("Gira horas y minutos; no hace falta contar solo en minutos.")
-            },
-        )
-        Box(Modifier.matchParentSize().clickable(role = Role.Button) { open = true }.semantics { contentDescription = "$label: ${shown.ifBlank { "Sin definir" }}" })
-    }
+    CampoQueAbre(
+        etiqueta = label,
+        mostrado = if (total <= 0 && optional) "" else DurationParts.label(parts.horas, parts.minutos),
+        icono = Icons.Outlined.Schedule,
+        vacio = "sin definir",
+        modifier = modifier,
+        onLimpiar = if (total > 0) ({ onMinutesText("") }) else null,
+    ) { open = true }
     if (open) {
-        val state = rememberTimePickerState(
-            initialHour = parts.horas.coerceIn(0, 23),
-            initialMinute = parts.minutos.coerceIn(0, 59),
-            is24Hour = true,
-        )
-        AlertDialog(
-            onDismissRequest = { open = false },
-            title = { Text(label) },
-            text = {
-                Column {
-                    Text(
-                        "Horas · Minutos",
-                        color = NxColors.Muted,
-                        fontSize = 13.sp,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    TimePicker(state = state)
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    modifier = Modifier.heightIn(min = 48.dp),
-                    onClick = {
-                        val mins = DurationParts.toMinutes(state.hour, state.minute)
-                        onMinutesText(if (mins <= 0) "" else mins.toString())
-                        open = false
-                    },
-                ) { Text("Aceptar") }
-            },
-            dismissButton = {
-                Row {
-                    if (optional || total > 0) {
-                        TextButton(
-                            modifier = Modifier.heightIn(min = 48.dp),
-                            onClick = {
-                                onMinutesText("")
-                                open = false
-                            },
-                        ) { Text("Quitar") }
-                    }
-                    TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { open = false }) { Text("Cancelar") }
-                }
-            },
-        )
+        NxHojaCuando(
+            titulo = label,
+            dia = null,
+            hora = "${parts.horas.coerceIn(0, 23)}:${parts.minutos}",
+            onDismiss = { open = false },
+        ) { _, hhmm ->
+            val (h, min) = hhmm.split(":").map(String::toInt)
+            val mins = DurationParts.toMinutes(h, min)
+            onMinutesText(if (mins <= 0) "" else mins.toString())
+            open = false
+        }
     }
 }

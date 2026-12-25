@@ -217,11 +217,11 @@ private struct HojaFestivo: View {
                 )
             }
             if b.modo == CalendarioFestivosReglas.horario {
-                NxFormGroup(header: "Horario") {
-                    FilaDeHora(titulo: "Entrada", hora: $b.horaEntrada, habilitado: !enviando)
-                    NxInsetDivider()
-                    FilaDeHora(titulo: "Salida", hora: $b.horaSalida, habilitado: !enviando)
+                HStack(spacing: NxSpacing.s) {
+                    NxHoraCampo(label: "Entrada", value: $b.horaEntrada, fondoEtiqueta: NxColors.elevada)
+                    NxHoraCampo(label: "Salida", value: $b.horaSalida, fondoEtiqueta: NxColors.elevada)
                 }
+                .disabled(enviando)
             }
         }
     }

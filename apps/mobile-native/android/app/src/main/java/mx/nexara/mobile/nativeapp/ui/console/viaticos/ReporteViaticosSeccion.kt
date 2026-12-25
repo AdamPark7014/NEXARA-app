@@ -41,7 +41,8 @@ import mx.nexara.mobile.nativeapp.data.viaticos.ReporteViaticosRepository
 import mx.nexara.mobile.nativeapp.data.viaticos.ReporteViaticosRules
 import mx.nexara.mobile.nativeapp.data.viaticos.ReporteViaticosRules.Periodo
 import mx.nexara.mobile.nativeapp.data.viaticos.TotalesReporteDto
-import mx.nexara.mobile.nativeapp.ui.console.activities.DatePickerField
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCampoFecha
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCuandoRules
 import mx.nexara.mobile.nativeapp.ui.console.activities.todayInMexico
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAlert
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAlertBanner
@@ -99,8 +100,8 @@ fun ReporteViaticosSeccion() {
                 )
                 if (porFechas) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        DatePickerField("Desde", desde, { if (it.isNotBlank()) desde = it }, Modifier.weight(1f))
-                        DatePickerField("Hasta", hasta, { if (it.isNotBlank()) hasta = it }, Modifier.weight(1f))
+                        NxCampoFecha("Desde", desde, { desde = it }, Modifier.weight(1f), hasta = NxCuandoRules.dia(hasta))
+                        NxCampoFecha("Hasta", hasta, { hasta = it }, Modifier.weight(1f), desde = NxCuandoRules.dia(desde))
                     }
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {

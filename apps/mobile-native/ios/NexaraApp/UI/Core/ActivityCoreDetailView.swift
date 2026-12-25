@@ -1355,75 +1355,20 @@ private struct ActivityEditPanels: View {
     }
 }
 
-/// Campo de fecha (o fecha y hora) en hora de México, con «Limpiar» y
-/// «Seleccionar fecha» cuando va vacío (Android `DatePickerField` / `DateTimePickerField`).
+/// Campo de fecha (o de fecha y hora) en hora de México, con su «✕» para quitarla
+/// (Android `DatePickerField` / `DateTimePickerField`).
 private struct ActivityDateField: View {
     let label: String
     @Binding var value: Date?
     let conHora: Bool
 
-    private var calendar: Calendar {
-        var c = Calendar(identifier: .gregorian)
-        c.timeZone = ActivityDetailFormat.mexico
-        return c
-    }
-
-    /// Hoy en México (a las 9:00 si lleva hora, como Android).
-    private var porOmision: Date {
-        let hoy = calendar.startOfDay(for: NxClock.now)
-        return conHora ? (calendar.date(bySettingHour: 9, minute: 0, second: 0, of: hoy) ?? hoy) : hoy
-    }
-
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(label)
-                .font(NxType.labelMedium)
-                .foregroundStyle(NxColors.muted)
-            HStack(spacing: 8) {
-                if value != nil {
-                    DatePicker(
-                        label,
-                        selection: Binding(get: { value ?? porOmision }, set: { value = $0 }),
-                        displayedComponents: conHora ? [.date, .hourAndMinute] : [.date]
-                    )
-                    .labelsHidden()
-                    .environment(\.timeZone, ActivityDetailFormat.mexico)
-                    .environment(\.locale, Locale(identifier: "es_MX"))
-                    .tint(NxColors.brand)
-                    Spacer(minLength: 0)
-                    Button {
-                        value = nil
-                    } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(NxColors.muted)
-                            .nxTapTarget()
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Limpiar")
-                } else {
-                    Button {
-                        value = porOmision
-                    } label: {
-                        HStack {
-                            Text(conHora ? "Seleccionar fecha y hora" : "Seleccionar fecha")
-                                .font(NxType.bodyLarge)
-                                .foregroundStyle(NxColors.muted)
-                            Spacer(minLength: 0)
-                            Image(systemName: "calendar")
-                                .foregroundStyle(NxColors.muted)
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(.horizontal, 12)
-            .frame(minHeight: 52)
-            .overlay(
-                RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
-                    .strokeBorder(NxColors.borderStrong, lineWidth: 1)
+        if conHora {
+            NxFechaHoraCampo(label: label, fecha: $value, permitirLimpiar: true)
+        } else {
+            NxFechaCampo(
+                label: label,
+                value: Binding(get: { value.map(NxHoraMexico.dia) ?? "" }, set: { value = NxHoraMexico.fecha($0) })
             )
         }
     }

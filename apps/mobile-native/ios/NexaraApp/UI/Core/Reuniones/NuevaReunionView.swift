@@ -261,22 +261,13 @@ struct NuevaReunionView: View {
 
     private var cuando: some View {
         VStack(alignment: .leading, spacing: 6) {
-            NxAgrupada(titulo: "Cuándo") {
-                renglon("Día") {
-                    DatePicker("Día", selection: dia, displayedComponents: .date).labelsHidden()
-                }
-                NxAgrupadaDivisor()
-                renglon("Hora") {
-                    if b.hora.isEmpty {
-                        NxTextButton("Poner hora") { modelo.b.hora = ReunionesAccionesRules.horaPorOmision }
-                    } else {
-                        DatePicker("Hora", selection: hora, displayedComponents: .hourAndMinute).labelsHidden()
-                    }
-                }
+            HStack(spacing: NxSpacing.s) {
+                NxFechaCampo(label: "Día", value: $modelo.b.fecha, permitirLimpiar: false, fondoEtiqueta: NxColors.surface)
+                NxHoraCampo(
+                    label: "Hora", value: $modelo.b.hora,
+                    porOmision: ReunionesAccionesRules.horaPorOmision, fondoEtiqueta: NxColors.surface
+                )
             }
-            .tint(NxColors.brand)
-            .environment(\.timeZone, NxHoraMexico.zona)
-            .environment(\.locale, Locale(identifier: "es_MX"))
             if modelo.intentado, modelo.aGuardar.video, b.hora.isEmpty {
                 rojo(ReunionesAccionesRules.faltaHoraDeVideo)
             } else if modelo.aGuardar.video {
@@ -288,14 +279,6 @@ struct NuevaReunionView: View {
                 chico("Esa hora ya pasó. Cámbiala si la junta todavía no empieza.", NxColors.warningText)
             }
         }
-    }
-
-    private var dia: Binding<Date> {
-        Binding(get: { NxHoraMexico.fecha(b.fecha) ?? NxClock.now }, set: { modelo.b.fecha = NxHoraMexico.dia($0) })
-    }
-
-    private var hora: Binding<Date> {
-        Binding(get: { ReunionesAccionesRules.fecha(hora: b.hora) }, set: { modelo.b.hora = ReunionesAccionesRules.hora(de: $0) })
     }
 
     @ViewBuilder

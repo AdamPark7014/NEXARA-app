@@ -48,10 +48,18 @@ private struct HorasView: View {
     let habilitado: Bool
 
     var body: some View {
-        NxFormGroup(footer: horas.hasta == "18:00" ? "18:00 es la salida: ya no regresa." : nil) {
-            FilaDeHora(titulo: "Se va", hora: $horas.desde, habilitado: habilitado)
-            NxInsetDivider()
-            FilaDeHora(titulo: "Regresa", hora: $horas.hasta, habilitado: habilitado)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: NxSpacing.s) {
+                NxHoraCampo(label: "Se va", value: $horas.desde, fondoEtiqueta: NxColors.elevada)
+                NxHoraCampo(label: "Regresa", value: $horas.hasta, fondoEtiqueta: NxColors.elevada)
+            }
+            .disabled(!habilitado)
+            if horas.hasta == "18:00" {
+                Text("18:00 es la salida: ya no regresa.")
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
+                    .padding(.leading, 16)
+            }
         }
     }
 }

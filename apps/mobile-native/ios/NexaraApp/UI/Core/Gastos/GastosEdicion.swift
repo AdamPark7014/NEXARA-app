@@ -116,9 +116,6 @@ struct HojaEditarGasto: View {
     @State private var error: String?
 
     /// Cualquier día de antes, sin ir a la computadora.
-    private var otraFecha: Binding<Date> {
-        Binding(get: { NxHoraMexico.fecha(diaElegido) ?? NxClock.now }, set: { diaElegido = NxHoraMexico.dia($0) })
-    }
 
     init(
         gasto: Gasto,
@@ -196,16 +193,11 @@ struct HojaEditarGasto: View {
                     habilitado: !enviando
                 ) { diaElegido = $0 }
 
-                NxFormGroup {
-                    NxFormRow("Otra fecha", trailing: {
-                        DatePicker("Otra fecha", selection: otraFecha, in: ...NxClock.now, displayedComponents: .date)
-                            .labelsHidden()
-                            .tint(NxColors.brand)
-                            .environment(\.timeZone, NxHoraMexico.zona)
-                            .environment(\.locale, Locale(identifier: "es_MX"))
-                            .disabled(enviando)
-                    })
-                }
+                NxFechaCampo(
+                    label: "Otra fecha", value: $diaElegido,
+                    permitirLimpiar: false, hasta: NxClock.now, fondoEtiqueta: NxColors.surface
+                )
+                .disabled(enviando)
 
                 NxFormGroup {
                     NxFormRow("Se repite cada mes", trailing: {

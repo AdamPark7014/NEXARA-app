@@ -41,17 +41,12 @@ import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.MicOff
 import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -88,9 +83,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneOffset
 import mx.nexara.mobile.nativeapp.data.api.PersonaAsignableDto
 import mx.nexara.mobile.nativeapp.data.api.ProyectoOpcionDto
 import mx.nexara.mobile.nativeapp.data.api.ReferenciaDto
@@ -120,6 +113,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxHaptics
 import mx.nexara.mobile.nativeapp.ui.theme.InterTight
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxHojaCuando
 
 /**
  * «Asignar con IA y por voz» (dirección v2, punto 4): una hoja con el micrófono grande (mantener para
@@ -1075,38 +1069,16 @@ internal fun TarjetaPropuesta(
     }
 
     if (fechaAbierta) {
-        val estado = rememberDatePickerState(
-            initialSelectedDateMillis = (p.dia?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: hoy)
-                .atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli(),
-        )
-        DatePickerDialog(
-            onDismissRequest = { fechaAbierta = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    estado.selectedDateMillis?.let { ms ->
-                        val d = Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalDate()
-                        vm.editar(p.indice) { it.copy(dia = d.toString()) }
-                    }
-                    fechaAbierta = false
-                }) { Text("Listo") }
-            },
-            dismissButton = { TextButton(onClick = { fechaAbierta = false }) { Text("Cancelar") } },
-        ) { DatePicker(state = estado) }
+        NxHojaCuando("¿Qué día?", dia = p.dia.orEmpty(), hora = null, onDismiss = { fechaAbierta = false }) { d, _ ->
+            vm.editar(p.indice) { it.copy(dia = d) }
+            fechaAbierta = false
+        }
     }
     if (horaAbierta) {
-        val (h, m) = (p.hora ?: CoreActivityKinds.horaDeOficina()).split(":").let { (it.getOrNull(0)?.toIntOrNull() ?: 10) to (it.getOrNull(1)?.toIntOrNull() ?: 0) }
-        val estado = rememberTimePickerState(initialHour = h, initialMinute = m, is24Hour = true)
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { horaAbierta = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    vm.editar(p.indice) { it.copy(hora = "%02d:%02d".format(estado.hour, estado.minute), horaDicha = true, dia = it.dia ?: hoy.toString()) }
-                    horaAbierta = false
-                }) { Text("Listo") }
-            },
-            dismissButton = { TextButton(onClick = { horaAbierta = false }) { Text("Cancelar") } },
-            text = { TimePicker(state = estado) },
-        )
+        NxHojaCuando("¿A qué hora?", dia = null, hora = p.hora ?: CoreActivityKinds.horaDeOficina(), onDismiss = { horaAbierta = false }) { _, h ->
+            vm.editar(p.indice) { it.copy(hora = h, horaDicha = true, dia = it.dia ?: hoy.toString()) }
+            horaAbierta = false
+        }
     }
 }
 
