@@ -20,6 +20,8 @@ class EvidenceDockAction(
     val secondaryLabel: String? = null,
     val secondaryIcon: ImageVector? = null,
     val onSecondary: (() -> Unit)? = null,
+    /** Por qué no se pudo: va junto al botón que se tocó, porque el aviso del flujo puede quedar arriba, fuera de la vista. */
+    val error: String? = null,
 ) {
     /** Mismo texto, estado y ayuda: no hace falta volver a pintar el dock. */
     fun sameLook(other: EvidenceDockAction?): Boolean =
@@ -27,6 +29,7 @@ class EvidenceDockAction(
             label == other.label &&
             enabled == other.enabled &&
             hint == other.hint &&
+            error == other.error &&
             secondaryLabel == other.secondaryLabel &&
             (onSecondary == null) == (other.onSecondary == null)
 }

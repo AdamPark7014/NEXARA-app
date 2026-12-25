@@ -932,6 +932,7 @@ fun EvidenceCaptureFlow(
                 } else {
                     null
                 },
+                error = error,
             )
         }
         SideEffect { dockHost(publicada) }

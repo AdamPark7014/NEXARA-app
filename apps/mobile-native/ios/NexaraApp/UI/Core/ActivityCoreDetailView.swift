@@ -954,7 +954,8 @@ struct ActivityCoreDetailView: View {
                             if accion == nil || !(accion?.sameLook(dockEvidencias) ?? false) {
                                 dockEvidencias = accion
                             }
-                        }
+                        },
+                        onFallo: { snack = $0 }
                     )
                 }
                 NxPanelShell {

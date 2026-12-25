@@ -323,6 +323,7 @@ fun ActivityDetailScreen(
                         enabled = d.enabled,
                         icon = d.icon,
                         hint = d.hint,
+                        error = d.error,
                         onPrimary = d.onPrimary,
                         secondary = buildList {
                             val sec = d.onSecondary

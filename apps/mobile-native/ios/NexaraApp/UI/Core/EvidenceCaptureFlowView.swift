@@ -57,6 +57,8 @@ struct EvidenceCaptureFlowView: View {
     /// Si viene, el botón principal de cada paso se publica al dock del detalle
     /// y no se pinta dentro de la tarjeta (Android `dockHost`).
     var dockHost: ((EvidenceDockAction?) -> Void)? = nil
+    /// Por qué no se pudo: el detalle lo dice abajo, junto al botón, porque el aviso de aquí puede quedar arriba, fuera de la vista.
+    var onFallo: ((String) -> Void)? = nil
 
     /// Tope de fotos libres por actividad (Android `MAX_EVIDENCE_PHOTOS`).
     private static let maxEvidencePhotos = 12
@@ -360,6 +362,7 @@ struct EvidenceCaptureFlowView: View {
         .onAppear { dockHost?(dockAction) }
         .onChange(of: dockAction?.look) { _, _ in dockHost?(dockAction) }
         .onDisappear { dockHost?(nil) }
+        .onChange(of: errorText) { _, nuevo in if let nuevo { onFallo?(nuevo) } }
         .fullScreenCover(item: $camera) { request in
             cameraView(for: request)
         }
@@ -1691,9 +1694,12 @@ struct EvidenceCaptureFlowView: View {
     private func sendForm() async {
         guard formComplete else {
             let faltan = camposDelFormulario.filter { $0.required && (form[$0.key] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-            errorText = formularioPorTipo
+            let falta = formularioPorTipo
                 ? "Falta llenar: " + faltan.map(\.label).joined(separator: ", ")
                 : "Cuenta qué se hizo para continuar."
+            // Otro toque con lo mismo por llenar: el texto no cambia, así que se avisa de nuevo aquí.
+            if errorText == falta { onFallo?(falta) }
+            errorText = falta
             return
         }
         busy = true
