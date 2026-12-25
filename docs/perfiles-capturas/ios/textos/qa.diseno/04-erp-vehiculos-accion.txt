@@ -13,8 +13,8 @@ Elegir
 ¿Cuándo?
 Sale
 Selector de fecha y hora
-24 dic 2026
-23:00
+25 dic 2026
+0:30
 Regresa
 Selector de fecha y hora
 25 dic 2026

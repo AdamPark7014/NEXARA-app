@@ -22,15 +22,15 @@ Tu equipo en el mapa
 Ver a todos
 Mapa del equipo: 9 en campo
 9 en campo · todos, 8, en sitio, 1, sin actividad
+HP
 DS
+MR
+EC
+FL
+SV
 AS
 PN
-FL
-MR
-SV
 JL
-EC
-HP
 9 en campo · todos
 8
 en sitio
@@ -78,11 +78,11 @@ Actividades a tiempo, 1 de 1 a tiempo, 100 %
 Actividades a tiempo
 1 de 1 a tiempo
 100 %
-Ana Solís, Sin actividad · 3 min
-Ana Solís, Sin actividad · 3 min
+Ana Solís, Sin actividad · 4 min
+Ana Solís, Sin actividad · 4 min
 AS
 Ana Solís
-Sin actividad · 3 min
+Sin actividad · 4 min
 Escribirle a Ana Solís
 Los 8 que van bien
 Los 8 que van bien

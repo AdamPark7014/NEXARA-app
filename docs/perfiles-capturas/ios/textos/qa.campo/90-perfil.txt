@@ -7,7 +7,7 @@ Ingeniero de campo
 Operaciones
 Perfil completo al 0 %
 Cambiar foto
-En jornada · 22:02
+En jornada · 23:34
 Lo tuyo hoy
 Actividades · 1
 Sigue: Configurar el grabador · Operativo
@@ -36,9 +36,9 @@ actividades
 de 1 con plazo
 Todo lo del mes, entregado a tiempo.
 Lo mío
-Asistencia y horas. 2 min esta semana
+Asistencia y horas. 5 min esta semana
 Asistencia y horas
-2 min esta semana
+5 min esta semana
 Mis viáticos. Pide y comprueba tus gastos
 Mis viáticos
 Pide y comprueba tus gastos
@@ -69,11 +69,11 @@ L
 M
 —
 M
-2 min
+5 min
 J
 —
 V
-2 min esta semana
+5 min esta semana
 Lo que puedes hacer
 Según tu puesto en la empresa.
 Actividades, Ver
