@@ -171,7 +171,14 @@ internal fun CampoQueAbre(
                             Icon(Icons.Outlined.Close, contentDescription = "Limpiar", tint = NxColors.Muted)
                         }
                     }
-                    Icon(icono, contentDescription = null, tint = NxColors.Muted, modifier = Modifier.padding(end = 14.dp))
+                    // Con «✕» la capa de encima no llega hasta aquí: el ícono abre por su cuenta.
+                    if (onLimpiar != null) {
+                        IconButton(onClick = onAbrir, enabled = habilitado) {
+                            Icon(icono, contentDescription = "Seleccionar ${vacio.removePrefix("sin ")}", tint = NxColors.Muted)
+                        }
+                    } else {
+                        Icon(icono, contentDescription = null, tint = NxColors.Muted, modifier = Modifier.padding(end = 14.dp))
+                    }
                 }
             },
             isError = error != null,
@@ -182,7 +189,7 @@ internal fun CampoQueAbre(
         Box(
             Modifier
                 .matchParentSize()
-                .padding(end = if (onLimpiar != null) 88.dp else 0.dp)
+                .padding(end = if (onLimpiar != null) 96.dp else 0.dp)
                 .semantics { contentDescription = "$etiqueta: ${mostrado.ifBlank { vacio }}" }
                 .clickable(enabled = habilitado, role = Role.Button, onClickLabel = "Elegir", onClick = onAbrir),
         )

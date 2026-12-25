@@ -32,7 +32,7 @@ class CamposDeFechaTest {
         compose.setContent {
             NexaraTheme { DatePickerField(label = "Periodo desde", value = "", onValueChange = {}) }
         }
-        compose.onNodeWithContentDescription("Periodo desde").performClick()
+        compose.onNodeWithContentDescription("Periodo desde: sin fecha").performClick()
         compose.onNodeWithText("Aceptar").assertExists()
     }
 
@@ -62,7 +62,7 @@ class CamposDeFechaTest {
         compose.setContent {
             NexaraTheme { DateTimePickerField(label = "Desde", value = "", onValueChange = {}) }
         }
-        compose.onNodeWithContentDescription("Desde").performClick()
-        compose.onNodeWithText("Siguiente").assertExists()
+        compose.onNodeWithContentDescription("Desde: sin fecha").performClick()
+        compose.onNodeWithText("Aceptar").assertExists()
     }
 }
