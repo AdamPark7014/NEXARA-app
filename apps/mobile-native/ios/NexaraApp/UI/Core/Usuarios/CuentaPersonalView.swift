@@ -228,7 +228,7 @@ private struct FotoDePersona: View {
             VStack(alignment: .leading, spacing: 0) {
                 NxTextButton("Tomar foto") { pedirCamara() }
                 PhotosPicker(selection: $elegido, matching: .images) {
-                    Text("Elegir foto").font(NxType.labelLarge).foregroundStyle(NxColors.brandText).frame(minHeight: 44)
+                    Text("Elegir foto").font(NxType.labelLarge).foregroundStyle(NxColors.brandText).padding(.horizontal, 12).frame(minHeight: 44)
                 }
             }
         }

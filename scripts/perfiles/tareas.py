@@ -105,7 +105,8 @@ TAREAS = {
         # Sin acentos: el teclado de pruebas no los escribe. Sin llave de IA contesta la regla de respaldo.
         ("Pedir un perfil a la IA", PERFIL),
         ("Dar de alta a una persona", PERFIL + [
-            ("escribe", r"^Nombre completo$", "Raul Peralta"), ("escribe", r"^Correo$", "raul.peralta@example.test"), ("ve", r"No verá: Diseños de cámaras"), ("abajo", r"^Crear cuenta$"), ("no", r"^Correo$"), ("ve", r"raul.peralta@example.test")]),
+            # El correo primero: con el teclado arriba, el campo de abajo queda tapado.
+            ("escribe", r"^Correo$", "raul.peralta@example.test"), ("escribe", r"^Nombre completo$", "Raul Peralta"), ("ve", r"No verá: Diseños de cámaras"), ("abajo", r"^Crear cuenta$"), ("no", r"^Correo$"), ("ve", r"raul.peralta@example.test")]),
     ],
     "administracion.ventas": [
         ("Iniciar una cotización asignada", iniciar("Cotizar accesos")),
