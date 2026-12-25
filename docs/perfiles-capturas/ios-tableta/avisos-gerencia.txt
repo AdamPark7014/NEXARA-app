@@ -1,3 +1,4 @@
+gerencia: no abrió Mi perfil
 
 Un día de trabajo por la API:
 ok    trabajar hoy, que es festivo (gerencia) 
@@ -69,4 +70,5 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
+  25 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general
    1 503 GET /api/health · usuario - · Internal server error

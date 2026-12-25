@@ -2,17 +2,39 @@ NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
-Asignar con IA
-Asignar
-Chat
+Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 1 sin leer
-1
+Notificaciones, 16 sin leer
+16
 Mi perfil
 AV
-Sin cotizaciones
-Todavía no hay ninguna cotización en esta empresa. Cuando el equipo arme la primera, aquí ves cómo va y marcas las que ganamos.
-Actualizar
+Módulos
+Cotizaciones
+Cotizaciones
+Archivo
+Nueva cotización
+Todas, 1
+Todas
+1
+Por cerrar, 0
+Por cerrar
+0
+Borradores, 1
+Borradores
+1
+Ganadas, 0
+Ganadas
+0
+Perdidas, 0
+Perdidas
+0
+Buscar
+Colegio Montebello, Accesos del Plantel Norte · Comercial, $20,893.92, Estado: Borrador
+Colegio Montebello
+Accesos del Plantel Norte · Comercial
+$20,893.92
+Borrador
+Esta semana
 Elige una cotización, Aquí ves sus partidas sin perder la lista.
 Elige una cotización
 Aquí ves sus partidas sin perder la lista.

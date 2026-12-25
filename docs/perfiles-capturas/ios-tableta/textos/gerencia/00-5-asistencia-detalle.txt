@@ -3,12 +3,10 @@ NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
-Asignar con IA
-Asignar
-Chat
+Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 1 sin leer
-1
+Notificaciones, 16 sin leer
+16
 Mi perfil
 AV
 Asistencia
@@ -20,47 +18,58 @@ Guardias
 Festivos
 Trayectoria
 Ver otro día
-Con entrada, 0
-0, con entrada
-0
-con entrada
-Sin entrada, 9
-9, sin entrada
+Con entrada, 9
+9, con entrada
 9
+con entrada
+Sin entrada, 0
+0, sin entrada
+0
 sin entrada
 En comida, 0
 0, en comida
 0
 en comida
-Sin entrada
+En jornada
 Ver los 9
-Ana Solís, Aún sin entrada hoy
+Ana Solís, Entrada 07:39 · Operaciones, 5 min
 AS
 Ana Solís
-Aún sin entrada hoy
+Entrada 07:39 · Operaciones
+5 min
 Ingeniero de Soporte
-Departamento: Operaciones
+Entrada
+07:39
+Salida
+Sin salida
+Fuera de sitio · 8362 m de Oficina
+Foto de entrada
+Entrada
+Uniforme
+Con uniforme
+Sin uniforme
+Sin revisar
+Mapa de entrada
 Escribir
 Corregir
-Justificar falta
 Ver qué está haciendo
-Diego Santillán, Aún sin entrada hoy
+Diego Santillán, Entrada 07:39 · Operaciones, 5 min
 DS
 Diego Santillán
-Aún sin entrada hoy
-Justificar falta de Diego Santillán
-Elena Castro, Con actividad en curso, sin entrada
+Entrada 07:39 · Operaciones
+5 min
+Elena Castro, Entrada 07:39 · Operaciones, 5 min
 EC
 Elena Castro
-Con actividad en curso, sin entrada
-Justificar falta de Elena Castro
-Fernando Lara, Con actividad en curso, sin entrada
+Entrada 07:39 · Operaciones
+5 min
+Fernando Lara, Entrada 07:39 · Operaciones, 5 min
 FL
 Fernando Lara
-Con actividad en curso, sin entrada
-Justificar falta de Fernando Lara
-Hugo Paredes, Aún sin entrada hoy
+Entrada 07:39 · Operaciones
+5 min
+Hugo Paredes, Entrada 07:39 · Operaciones, 5 min
 HP
 Hugo Paredes
-Aún sin entrada hoy
-Justificar falta de Hugo Paredes
+Entrada 07:39 · Operaciones
+5 min

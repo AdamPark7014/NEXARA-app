@@ -1,33 +1,65 @@
-Volver a Inicio
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
-Asignar con IA
-Asignar
-Chat
+Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 1 sin leer
-1
+Notificaciones, 16 sin leer
+16
 Mi perfil
 AV
-Todos, 2
-Todos
-2
-No leídos
-Directos
-Canales
-Favoritos
-@ Menciones
-Nexi, inteligencia artificial, fijado. Solo tú ves esta conversación
-Nexi
-Pregúntale lo que sea
-anuncios. Avisos importantes del equipo
-# anuncios
-Avisos importantes del equipo
-general. Conversación del equipo
-# general
-Conversación del equipo
-Elige una conversación, Aquí lees y contestas sin perder la lista.
-Elige una conversación
-Aquí lees y contestas sin perder la lista.
+Módulos
+Reuniones
+Reuniones
+Grabar
+Nueva reunión
+Mañana
+Arranque del día, En persona · 2 personas · la convocó Rosa, 10:00
+Arranque del día
+En persona · 2 personas · la convocó Rosa
+10:00
+Agenda
+Minutas
+Llamadas
+Atrás
+Nueva reunión
+Nueva reunión
+Tipo de reunión
+Reunión diaria, Todos los días · 10:00
+Reunión diaria
+Todos los días · 10:00
+Planeación semanal, Lunes
+Planeación semanal
+Lunes
+Revisión de avances, Miércoles
+Revisión de avances
+Miércoles
+Junta de cierre, Viernes
+Junta de cierre
+Viernes
+Extraordinaria, Cuando haga falta
+Extraordinaria
+Cuando haga falta
+Día: 25 dic
+25 dic
+Día
+Hora: 10:00
+10:00
+Hora
+¿De qué es?
+Interna
+Interna
+De un proyecto
+De un cliente de servicio
+De un cliente final
+Interna es una junta del equipo. Si es de un proyecto o de un cliente, se liga para que su minuta y acuerdos salgan ahí.
+Convocados
+Elegir personas
+Invitados de fuera
+Alguien de otra empresa. No necesita cuenta.
+Agregar invitado de fuera
+Agregar invitado de fuera
+Si la dejas vacía, se pone la del tipo de reunión.
+Avisarles en su teléfono
+Les llega con el día y la hora.
+Convocar

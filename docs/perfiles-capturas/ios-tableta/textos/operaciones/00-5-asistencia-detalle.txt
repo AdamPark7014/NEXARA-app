@@ -3,12 +3,10 @@ NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
-Asignar con IA
-Asignar
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 7 sin leer
-7
+Notificaciones, 11 sin leer
+11
 Mi perfil
 DS
 Asistencia
@@ -34,15 +32,14 @@ En comida, 0
 0
 en comida
 En jornada
-Ana Solís, Entrada 04:01 · Operaciones, 14 min
+Ana Solís, Entrada 07:11 · Operaciones, 25 min
 AS
 Ana Solís
-Entrada 04:01 · Operaciones
-14 min
+Entrada 07:11 · Operaciones
+25 min
 Ingeniero de Soporte
-Departamento: Operaciones
 Entrada
-04:01
+07:11
 Salida
 Sin salida
 Fuera de sitio · 8362 m de Oficina
@@ -56,13 +53,13 @@ Mapa de entrada
 Escribir
 Corregir
 Ver qué está haciendo
-Marco Ruiz, Entrada 04:01 · Operaciones, 14 min
+Marco Ruiz, Entrada 07:11 · Operaciones, 25 min
 MR
 Marco Ruiz
-Entrada 04:01 · Operaciones
-14 min
-Pablo Nieto, Entrada 04:01 · Operaciones, 14 min
+Entrada 07:11 · Operaciones
+25 min
+Pablo Nieto, Entrada 07:11 · Operaciones, 25 min
 PN
 Pablo Nieto
-Entrada 04:01 · Operaciones
-14 min
+Entrada 07:11 · Operaciones
+25 min

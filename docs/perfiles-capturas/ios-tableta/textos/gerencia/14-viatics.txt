@@ -2,16 +2,61 @@ NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
-Asignar con IA
-Asignar
-Chat
+Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 1 sin leer
-1
+Notificaciones, 16 sin leer
+16
 Mi perfil
 AV
-Tu equipo no tiene viáticos.
-Lo que pidan aparecerá aquí, en el paso en que vaya.
+Módulos
+Viáticos
+Viáticos
+Asignar viático
+Paso 1, Por autorizar: 2. $830.00. Te toca 1
+1, Por autorizar, Te toca 1, 2, $830.00
+1
+Por autorizar
+Te toca 1
+2
+$830.00
+Paso 2, Por depositar: 0. Administración
+2, Por depositar, Administración, 0
+2
+Por depositar
+Administración
+0
+Paso 3, Por comprobar: 1. $260.00. Quien gastó sube sus tickets
+3, Por comprobar, Quien gastó sube sus tickets, 1, $260.00
+3
+Por comprobar
+Quien gastó sube sus tickets
+1
+$260.00
+Paso 4, Tickets por revisar: 0. Administración
+4, Tickets por revisar, Administración, 0
+4
+Tickets por revisar
+Administración
+0
+Paso 5, Cerrados: 0. Comprobados o rechazados
+5, Cerrados, Comprobados o rechazados, 0
+5
+Cerrados
+Comprobados o rechazados
+0
+Por autorizar
+Marco Ruiz. Comida del equipo. $480.00. Cámaras Plantel Norte. Te toca a ti
+MR
+Comida del equipo
+Marco Ruiz · Cámaras Plantel Norte · Comidas · 25 dic
+$480.00
+Aprobar Comida del equipo
+Pablo Nieto. Gasolina al Plantel Norte. $350.00. Cámaras Plantel Norte. Con project manager
+PN
+Gasolina al Plantel Norte
+Pablo Nieto · Cámaras Plantel Norte · Gasolina · 25 dic
+Con project manager
+$350.00
 Solicitudes
 Reporte
 Elige un viático, Aquí ves sus tickets sin perder la lista.

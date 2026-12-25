@@ -3,19 +3,18 @@ NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
-Asignar con IA
-Asignar
-Chat
+Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 1 sin leer
-1
+Notificaciones, 16 sin leer
+16
 Mi perfil
 AV
 Módulos
 Módulos
-Proyectos, Obra y cotizaciones
+Proyectos, 1 en obra
 Proyectos
-Obra y cotizaciones
+1
+en obra
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
@@ -60,11 +59,10 @@ Centro de control
 Control
 Favoritos
 Editar
-Aprobaciones, 1 por aprobar, favorito
+Aprobaciones, 6 por aprobar, favorito
 Aprobaciones
-1
+6
 por aprobar
 Cotizaciones, favorito
 Cotizaciones
 Propuestas y seguimiento
-NEXARA · v1.0.0

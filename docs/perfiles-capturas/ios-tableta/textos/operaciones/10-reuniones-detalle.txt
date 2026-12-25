@@ -2,12 +2,10 @@ NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
-Asignar con IA
-Asignar
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 7 sin leer
-7
+Notificaciones, 11 sin leer
+11
 Mi perfil
 DS
 Módulos
@@ -25,21 +23,3 @@ Minutas
 Llamadas
 Reunión
 Reunión
-Reunión
-Programada
-Más de esta reunión
-Junta de cierre
-Hoy 10:00 · en persona
-Junta de cierre · Interna · la conduce Diego Santillán
-Convocados
-Nadie todavía. Agrégalos en «Editar la reunión» para que la vean y les llegue la minuta.
-Agregar invitados de fuera
-Agregar invitados de fuera
-Agenda
-• Resultados de la semana
-• Problemas encontrados
-• Lecciones aprendidas
-• Acuerdos para la semana entrante
-La minuta
-Pega o dicta tus notas y NEXARA escribe la minuta con sus acuerdos. Grabar no está disponible por ahora.
-Usar mis notas

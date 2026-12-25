@@ -1,48 +1,43 @@
-Volver a Inicio
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
-Asignar con IA
-Asignar
 Nexi y tus chats
 Cambiar a tema oscuro
 Notificaciones, 2 sin leer
 2
 Mi perfil
 PN
-Chat
-Chat
-Nueva conversación
-Nuevo
-Todos, 2
-Todos
-2
-No leídos
-Directos
-Canales
-Favoritos
-@ Menciones
-Nexi, inteligencia artificial, fijado. Solo tú ves esta conversación
-Nexi
-Pregúntale lo que sea
-anuncios. Avisos importantes del equipo
-# anuncios
-Avisos importantes del equipo
-general. Conversación del equipo
-# general
-Conversación del equipo
-Nexi
-Nexi, inteligencia artificial. Solo tú ves esta conversación
-Nexi
-inteligencia artificial
-Solo tú ves esta conversación
-Opciones del asistente
-Hola, soy Nexi
-Pregúntame cómo se hace algo en la plataforma o qué tienes pendiente. Si algo te falló, cuéntamelo: lo reviso contra los registros.
-¿Qué tengo pendiente hoy?
-Mi asistencia de hoy
-¿Cómo subo evidencias?
-¿Cómo pido viáticos?
-Por ahora contesto solo con lo que está en la plataforma: tus pendientes, la asistencia, los folios y cómo se hace cada cosa.
-Preguntar
+Módulos
+Reuniones
+Reuniones
+Mañana
+Arranque del día, En persona · 2 personas · la convocó Rosa, 10:00
+Arranque del día
+En persona · 2 personas · la convocó Rosa
+10:00
+Agenda
+Minutas
+Llamadas
+Reunión
+Reunión
+Reunión
+Mañana
+Más de esta reunión
+Arranque del día
+Mañana 10:00 · en persona
+DS
+PN
+Reunión diaria · Interna · la conduce Rosa Méndez
+Convocados
+Diego Santillán
+DS
+Diego Santillán
+Pablo Nieto
+PN
+Pablo Nieto
+Agenda
+• Prioridades del día
+• Servicios programados
+• Materiales y herramienta requeridos
+• Bloqueos e incidencias abiertas

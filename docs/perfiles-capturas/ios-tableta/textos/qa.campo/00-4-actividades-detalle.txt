@@ -3,8 +3,6 @@ NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
-Asignar con IA
-Asignar
 Nexi y tus chats
 Cambiar a tema oscuro
 Notificaciones, 2 sin leer
@@ -17,9 +15,9 @@ Hoy, 2
 Hoy
 2
 Ruta del día
-1, En revisión, Instalar 4 cámaras en el acceso, Inicia hoy 04:01, Plan 1 h · entrega antes de las 06:01, Evidencia 4 de 4, En tiempo
-En revisión · 04:01 · en tiempo, Instalar 4 cámaras en el acceso, AN-0001
-En revisión · 04:01 · en tiempo
+1, En revisión, Instalar 4 cámaras en el acceso, Inicia hoy 07:12, Plan 1 h · entrega antes de las 09:12, Evidencia 4 de 4, En tiempo
+En revisión · 07:12 · en tiempo, Instalar 4 cámaras en el acceso, AN-0001
+En revisión · 07:12 · en tiempo
 Instalar 4 cámaras en el acceso
 AN-0001
 Evidencia: 4 de 4 pasos

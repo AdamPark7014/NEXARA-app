@@ -1,48 +1,82 @@
-Volver a Inicio
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
-Asignar con IA
-Asignar
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 7 sin leer
-7
+Notificaciones, 11 sin leer
+11
 Mi perfil
 DS
-Chat
-Chat
-Nueva conversación
-Nuevo
-Todos, 2
-Todos
-2
-No leídos
-Directos
-Canales
-Favoritos
-@ Menciones
-Nexi, inteligencia artificial, fijado. Solo tú ves esta conversación
-Nexi
-Pregúntale lo que sea
-anuncios. Avisos importantes del equipo
-# anuncios
-Avisos importantes del equipo
-general. Conversación del equipo
-# general
-Conversación del equipo
-Nexi
-Nexi, inteligencia artificial. Solo tú ves esta conversación
-Nexi
-inteligencia artificial
-Solo tú ves esta conversación
-Opciones del asistente
-Hola, soy Nexi
-Pregúntame cómo se hace algo en la plataforma, qué tienes pendiente o quién está en jornada. Si algo te falló, cuéntamelo: lo reviso contra los registros.
-¿Qué tengo pendiente hoy?
-¿Quién está en jornada?
-¿Cómo reviso evidencias?
-¿Cómo subo evidencias?
-Por ahora contesto solo con lo que está en la plataforma: tus pendientes, la asistencia, los folios y cómo se hace cada cosa.
-Preguntar
+Aprobaciones
+Detalle de actividad
+Detalle de actividad
+Instalar 4 cámaras en el acceso
+En revisión
+Actividad · Folio AN-0001
+Acciones de la actividad
+Acciones
+Detalle
+Evidencias
+Historial
+Evidencias del equipo
+Actualizar
+Diego Santillán › Pablo Nieto
+Ves a toda la cadena.
+Enviaron 1 de 1 · aprobadas 0 de 1
+En revisión
+Tienes 1 evidencia por revisar. La actividad queda finalizada cuando se aprueba la de todos.
+Pablo Nieto
+La ejecuta
+Por revisar
+100 %
+Recibió vie 25 dic · 07:12 de Diego Santillán
+Envió vie 25 dic · 07:12
+Ya envió su evidencia: revísala, califícala y apruébala o devuélvela.
+Aprobar
+Aprobar
+Devolver
+Devolver
+Ocultar
+Foto de entrada
+vie 25 dic · 07:12
+Fotos en sitio
+vie 25 dic · 07:12
+Formulario
+vie 25 dic · 07:12
+Foto de salida
+vie 25 dic · 07:12
+Entrada
+vie 25 dic · 07:12
+Devolver este paso
+Devolver este paso
+Ver foto: Pablo Nieto · Entrada
+Entrada
+Ver en mapa
+Ver en mapa
+Salida
+vie 25 dic · 07:12
+Devolver este paso
+Devolver este paso
+Ver foto: Pablo Nieto · Salida
+Salida
+Ver en mapa
+Ver en mapa
+Fotos en sitio (2)
+vie 25 dic · 07:12
+Devolver este paso
+Devolver este paso
+Ver foto: Pablo Nieto · Evidencia 1
+Evidencia 1
+Ver en mapa
+Ver en mapa
+Ver foto: Pablo Nieto · Evidencia 2
+Evidencia 2
+Ver en mapa
+Ver en mapa
+Formulario
+vie 25 dic · 07:12
+Devolver este paso
+Devolver este paso
+Observaciones
+Cuatro cámaras funcionando y grabando.

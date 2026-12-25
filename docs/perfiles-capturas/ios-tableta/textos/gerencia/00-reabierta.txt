@@ -2,34 +2,46 @@ NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
-Asignar con IA
-Asignar
-Chat
+Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 1 sin leer
-1
+Notificaciones, 16 sin leer
+16
 Mi perfil
 AV
 Viernes 25 de diciembre
-Buenas noches, Andrés
-1 te toca decidir
-1
+Buenos días, Andrés
+6 te toca decidir
+6
 te toca decidir
-0 / 9 asistencia
-0 / 9
+9 / 9 asistencia
+9 / 9
 asistencia
-Una decisión te espera. Lo demás va en orden.
+1 evidencias por revisar
+1
+evidencias por revisar
+6 decisiones te esperan. Lo demás va en orden.
 Te toca decidir
+Ver las 6
 Papelería. Carmen Ibarra · $850.00 · Otro
 Papelería, Carmen Ibarra · $850.00 · Gastos por autorizar
 Papelería
 Carmen Ibarra · $850.00 · Gastos por autorizar
 Autorizar Papelería
-Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 0 en obra, 0 por cerrar, 0 en riesgo
-Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 0, en obra, 0, por cerrar, 0, en riesgo
+Comida del equipo. Marco Ruiz · $480.00 · Comidas · Cámaras Plantel Norte
+Comida del equipo, Marco Ruiz · $480.00 · Viáticos por autorizar
+Comida del equipo
+Marco Ruiz · $480.00 · Viáticos por autorizar
+Autorizar Comida del equipo
+Chevrolet Tornado · TSK-77-20. Pablo Nieto · Llevar cámaras y escalera
+Chevrolet Tornado · TSK-77-20, Pablo Nieto · Préstamos de vehículo
+Chevrolet Tornado · TSK-77-20
+Pablo Nieto · Préstamos de vehículo
+Aprobar Chevrolet Tornado · TSK-77-20
+Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
+Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1, en obra, 0, por cerrar, 0, en riesgo
 Proyectos
 Obra, instalaciones, CCTV, planeación, cronología y cierre
-0
+1
 en obra
 0
 por cerrar

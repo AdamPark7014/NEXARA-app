@@ -3,8 +3,6 @@ NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
-Asignar con IA
-Asignar
 Nexi y tus chats
 Cambiar a tema oscuro
 Notificaciones, 2 sin leer
@@ -18,9 +16,9 @@ Semana
 Comidas
 Horario
 Ver otro día
-En jornada, Desde las 04:01 · 3 min, Al terminar se guardan tu foto y el lugar
+En jornada, Desde las 07:11 · 14 min, Al terminar se guardan tu foto y el lugar
 En jornada
-Desde las 04:01 · 3 min
+Desde las 07:11 · 14 min
 Al terminar se guardan tu foto y el lugar
 Comida
 Comida
@@ -28,13 +26,13 @@ Terminar jornada
 No puedo iniciar una actividad: dejar motivo
 No puedo iniciar una actividad: dejar motivo
 Entrada
-04:01
+07:11
 Fuera de sitio · 8362 m de Oficina
 Hoy
-Entrada, Registrada a las 04:01, 04:01
+Entrada, Registrada a las 07:11, 07:11
 Entrada
-Registrada a las 04:01
-04:01
+Registrada a las 07:11
+07:11
 Comida, Te toca de 15:00 a 16:00, —
 Comida
 Te toca de 15:00 a 16:00
@@ -54,15 +52,3 @@ Pedir permiso o vacaciones
 Salir antes, unas horas o varios días
 Esta semana
 Ver historial
-Horas trabajadas, De 40 h de la semana, 0.1 h
-Horas trabajadas
-De 40 h de la semana
-0.1 h
-Días con jornada, De 5 días que van, 1 de 5
-Días con jornada
-De 5 días que van
-1 de 5
-Entrada promedio, Tu hora media de llegada, 04:01
-Entrada promedio
-Tu hora media de llegada
-04:01

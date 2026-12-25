@@ -1,26 +1,37 @@
-NEXARA, ir a Inicio
-NEXARA
-Buscar módulo, cliente, folio o persona
-Buscar módulo, cliente, folio o persona…
-Asignar con IA
-Asignar
+Inicio
+Inicio
+Actividades
+Actividades
 Chat
-Cambiar a tema oscuro
-Notificaciones, 1 sin leer
-1
-Mi perfil
-AV
-Nexi
-Nexi, inteligencia artificial. Solo tú ves esta conversación
-Nexi
-inteligencia artificial
-Solo tú ves esta conversación
-Opciones del asistente
-Hola, soy Nexi
-Pregúntame cómo se hace algo en la plataforma, quién está en jornada, o pídeme que asigne una actividad. Si algo te falló, cuéntamelo: lo reviso contra los registros.
-¿Quién está en jornada?
-¿Quién no ha checado?
-¿Cómo reviso evidencias?
-¿Cómo asigno una actividad?
-Por ahora contesto solo con lo que está en la plataforma: tus pendientes, la asistencia, los folios y cómo se hace cada cosa.
-Preguntar
+Chat
+Asistencia
+Asistencia
+Módulos
+Módulos
+Módulos
+Centro de control
+Centro de control
+Actualizado 25 dic, 07:58
+4
+por corregir
+Esperan tu aprobación
+Nada está detenido
+Los avisos automáticos están apagados: por ahora no se avisa a nadie. Cuenta solo horas de trabajo.
+Por corregir
+Activo y estado de RH de una persona dicen lo mismo (Baja = inactivo)., Importante · Personal · 9 registros
+Activo y estado de RH de una persona dicen lo mismo (Baja = inactivo).
+Importante · Personal · 9 registros
+La clave de rol de cada persona es la misma que la clave de organización de su rol., Importante · Personal · 6 registros
+La clave de rol de cada persona es la misma que la clave de organización de su rol.
+Importante · Personal · 6 registros
+Toda actividad Finalizada tiene aprobada la evidencia de cada persona que la ejecuta., Por revisar · Actividades · 1 registro
+Toda actividad Finalizada tiene aprobada la evidencia de cada persona que la ejecuta.
+Por revisar · Actividades · 1 registro
+Toda actividad Finalizada tiene su fecha de finalización., Por revisar · Actividades · 1 registro
+Toda actividad Finalizada tiene su fecha de finalización.
+Por revisar · Actividades · 1 registro
+Datos que Nexara encontró mal.
+Abrir en la web, Servidor y funciones automáticas
+Abrir en la web
+Servidor y funciones automáticas
+Nexara nunca cambia sola pagos, nómina, horas trabajadas ni facturas, y nunca escribe a clientes. Borrar datos y publicar las apps siempre pide tu aprobación.
