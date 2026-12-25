@@ -1,12 +1,14 @@
 LISTA     gerencia · Registrar un prospecto
-ATORADA   gerencia · Asignar un vehículo · paso 12 de 12: ('ve', 'queda apartado para Marco')
-ATORADA   gerencia · Asignar una herramienta · paso 13 de 13: ('ve', 'queda apartada para Marco')
+LISTA     gerencia · Asignar un vehículo
+LISTA     gerencia · Asignar una herramienta
 LISTA     gerencia · Asignar un viático
-ATORADA   gerencia · Asignar material desde la actividad · paso 2 de 10: ('toca', 'Lámina de accesos')
+ATORADA   gerencia · Asignar material desde la actividad · paso 3 de 10: ('toca', '^Asignar material$')
 LISTA     gerencia · Autorizar un gasto
 LISTA     gerencia · Rechazar un viático con motivo
 LISTA     gerencia · Convocar una reunión
 LISTA     gerencia · Llegar a corregir la asistencia de alguien
+LISTA     finanzas · Iniciar una actividad
+LISTA     finanzas · Pedir un viático
 
 Un día de trabajo por la API:
 ok    trabajar hoy, que es festivo (gerencia) 
@@ -78,5 +80,5 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
+      3 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
       2 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general
-      1 409 POST /api/vehicles/prestamos/asignar · usuario 1 · Ana Solís ya lo tiene apartado desde el 25 dic, 1:31 a.m..

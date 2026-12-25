@@ -1,5 +1,4 @@
 Cerrar hoja
-Controlador de arrastre
 Taller Roble
 Cerrar
 Cliente final desde diciembre

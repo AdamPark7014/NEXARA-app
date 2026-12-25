@@ -16,8 +16,9 @@ Comparar proveedores
 Pide precio a varios y elige
 Proveedores
 0 registrados
-Sin existencias
-Todavía no hay productos con existencia. Escanea el primero, dalo de alta y registra su entrada.
+Hace falta un conteo
+Nunca se ha contado
+Programar
 Volver
 Almacén
 En curso: Plan de trabajo de mañana, llevas 0 minutos. Toca para abrir.

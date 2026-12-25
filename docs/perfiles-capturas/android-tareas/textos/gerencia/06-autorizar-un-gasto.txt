@@ -1,10 +1,10 @@
 Préstamos de vehículo
 Uno espera tu respuesta.
-Chevrolet Tornado · TSK-77-20
+Toyota Hilux gris · TPD-52-31
 Pablo Nieto · Llevar cámaras y escalera
-Rechazar Chevrolet Tornado · TSK-77-20
+Rechazar Toyota Hilux gris · TPD-52-31
 Rechazar
-Aprobar Chevrolet Tornado · TSK-77-20
+Aprobar Toyota Hilux gris · TPD-52-31
 Aprobar
 Herramienta por aprobar
 Uno espera tu respuesta.

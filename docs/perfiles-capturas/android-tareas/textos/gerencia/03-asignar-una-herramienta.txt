@@ -4,6 +4,8 @@ Kits
 Mi kit
 Mis préstamos
 Código de barras o etiqueta
+Código de barras o etiqueta
+Escanear con la cámara
 Por aprobar · 1
 1 préstamo. Primero el que lleva más tiempo esperando.
 Escalera de tijera

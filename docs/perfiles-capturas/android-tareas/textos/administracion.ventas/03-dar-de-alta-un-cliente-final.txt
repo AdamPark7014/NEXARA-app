@@ -1,5 +1,4 @@
 Cerrar hoja
-Controlador de arrastre
 Papeleria Sol
 Cerrar
 Cliente final desde diciembre

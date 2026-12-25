@@ -1,26 +1,39 @@
-Cerrar hoja
-Asignar vehículo
-Cancelar
-Ana Solís ya lo tiene apartado desde el 25 dic, 1:31 a.m..
-A quién
-Marco Ruiz
-Ingeniero de campo
-Vehículo: Nissan NP300 blanca · TRB-41-08 · apartado desde hoy, 01:31
-Actividad (opcional)
-Sin actividad
-¿Para qué es?
-Proyecto
-Servicio
-Operativo
-25 dic, 02:00
-Sale
-Limpiar
-Seleccionar fecha
-Sale: 25 dic, 02:00
-25 dic, 18:00
-Regresa
-Limpiar
-Seleccionar fecha
-Regresa: 25 dic, 18:00
-Nota (opcional)
+Periodo anterior
+Diciembre 2026
+Periodo siguiente, no disponible: este es el mes actual
+Revisión de vehículos
+Revisión
+Nada por revisar
+Prestados
 Asignar
+Chevrolet Tornado
+Ana Solís · regresa hoy, 06:12
+Por salir
+Toyota Hilux gris
+Marco Ruiz · regresa hoy, 18:00
+Por salir
+Mantenimiento y papeles
+Servicios, seguro, verificación y datos de la unidad
+Solicitudes por aprobar · 1
+Toyota Hilux gris · TPD-52-31
+Pablo Nieto
+25 dic, 02:18 → 25 dic, 07:12
+«Llevar cámaras y escalera»
+Rechazar
+Aprobar
+Este mes
+Costo del mes
+$0.00
+Volver
+Vehículos
+Asignar vehículo
+Inicio
+Inicio
+Actividades
+Actividades
+Chat
+Chat
+Asistencia
+Asistencia
+Módulos
+Módulos

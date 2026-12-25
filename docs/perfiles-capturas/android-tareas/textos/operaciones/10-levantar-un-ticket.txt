@@ -1,5 +1,4 @@
 Cerrar hoja
-Controlador de arrastre
 No graba la camara 3
 HMI-0001 · Hotel Mirador
 Sin asignar
@@ -11,4 +10,5 @@ Antes
 Sin foto
 Tomar foto
 Después
+Sin foto
 Tomar foto
