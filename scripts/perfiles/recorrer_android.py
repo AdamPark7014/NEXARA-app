@@ -119,6 +119,10 @@ def entrar(cuenta):
     boton = buscar(arbol(), r"^Entrar$")
     if boton is not None:
         tocar(boton, 10)
+    else:
+        # En la tableta acostada el teclado tapa el botón: la persona entra con la tecla de ir.
+        sh("input keyevent 66")
+        time.sleep(10)
     # Lo que salga antes de la casa: huella, avisos, bienvenida.
     for _ in range(6):
         raiz = arbol()
