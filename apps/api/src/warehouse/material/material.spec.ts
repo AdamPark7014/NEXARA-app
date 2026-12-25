@@ -1,4 +1,4 @@
-import { almacenQueAlcanza, cantidadesPorRenglon, disponibleEn, enUnaFrase, exigirEnteros, renglones, usoDe } from './material-reglas.js';
+import { almacenQueAlcanza, cantidadesPorRenglon, disponibleEn, enUnaFrase, exigirEnteros, renglones, unidadDe, usoDe } from './material-reglas.js';
 import { MaterialService } from './material.service.js';
 import { checkUrlAccess } from '../../common/rbac/url-matrix.js';
 
@@ -13,6 +13,14 @@ describe('reglas del material', () => {
     const p = [{ id: 1, name: 'Conector', tipoArticulo: 'CONSUMIBLE' }, { id: 2, name: 'UTP', tipoArticulo: 'MEDIDA' }];
     expect(() => exigirEnteros([{ productId: 2, cantidad: 12.5 }], p)).not.toThrow();
     expect(() => exigirEnteros([{ productId: 1, cantidad: 1.5 }], p)).toThrow('Conector va por pieza completa');
+  });
+
+  it('dice la unidad de una sola forma, venga como venga del catálogo', () => {
+    expect(['metro', 'MTR', 'mts.', 'Metros'].map((unitName) => unidadDe({ unitName }))).toEqual(['m', 'm', 'm', 'm']);
+    expect(['pieza', 'PZA', '', null, 'H87'].map((unitName) => unidadDe({ unitName }))).toEqual(['pz', 'pz', 'pz', 'pz', 'pz']);
+    expect(unidadDe({ unitName: 'Caja' })).toBe('caja');
+    expect(unidadDe({ tipoArticulo: 'CONSUMIBLE', unitName: 'metro' })).toBe('pz');
+    expect(() => exigirEnteros([{ productId: 1, cantidad: 2.5 }], [{ id: 1, name: 'UTP', unitName: 'metro' }])).not.toThrow();
   });
 
   it('sale del almacén que alcanza solo, contando lo apartado', () => {

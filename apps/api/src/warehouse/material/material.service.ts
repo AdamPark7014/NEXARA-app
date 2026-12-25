@@ -21,6 +21,7 @@ import {
   exigirEnteros,
   renglones,
   textoCorto,
+  unidadDe,
   usoDe,
   type EstatusMaterial,
   type Renglon,
@@ -57,7 +58,6 @@ const INCLUYE = {
 type Fila = Prisma.MaterialSolicitudGetPayload<{ include: typeof INCLUYE }>;
 
 const num = (v: unknown) => (v == null ? null : Number(v));
-const unidadDe = (p: { tipoArticulo?: string | null; unitName?: string | null }) => (p.tipoArticulo === 'MEDIDA' ? 'm' : p.tipoArticulo ? 'pz' : p.unitName?.trim().toLowerCase() || 'pz');
 const urls = (v: unknown) => normalizarFotosMovimiento(v).map((f) => f.url);
 
 /** Lo que leen la web y las apps. Sin costos: también lo ve quien lo pide. */
@@ -247,6 +247,7 @@ export class MaterialService {
     if (s.usuarioId !== actor.id && !opera) throw new NotFoundException('No encontramos esa solicitud entre las tuyas');
     if (s.estatus === 'APARTADO' && !opera) throw new BadRequestException('Ya está apartado: pide al almacén que lo libere');
     if (!['PENDIENTE', 'APARTADO'].includes(s.estatus)) throw new BadRequestException('Ya se entregó: comprueba lo que usaste y lo demás regresa al almacén');
+    if (s.items.some((i) => i.salidaId)) throw new BadRequestException('Una parte ya salió: termina de entregarla y lo que sobre regresa al almacén');
     await this.prisma.$transaction(async (tx) => {
       await this.pasar(tx, id, s.estatus as EstatusMaterial, { estatus: 'CANCELADO', cerradoAt: new Date() });
       for (const i of s.items) if (i.reservaId) await this.almacen.releaseReservation(i.reservaId, cid, { tx });
@@ -269,10 +270,11 @@ export class MaterialService {
     if (!fotos.length) throw new BadRequestException('Toma al menos una foto de lo que sale');
     for (const i of s.items) {
       const n = Number(i.apartada ?? 0);
-      if (!(n > 0) || i.salidaId || !i.warehouseId) continue;
-      await this.almacen.createStockMovement(
+      const fromWarehouseId = i.warehouseId;
+      if (!(n > 0) || i.salidaId || !fromWarehouseId) continue;
+      const salir = async () => this.almacen.createStockMovement(
         {
-          type: 'DISPATCH', productId: i.productId, fromWarehouseId: i.warehouseId, quantity: n,
+          type: 'DISPATCH', productId: i.productId, fromWarehouseId, quantity: n,
           activityId: s.activityId ?? undefined, projectId: s.activityId ? undefined : (s.proyectoId ?? undefined),
           recibidoPorId: s.usuarioId, reference: `Material ${s.id}`, notes: s.nota ?? undefined, fotos,
         },
@@ -286,6 +288,11 @@ export class MaterialService {
           },
         },
       );
+      // Dos toques a la vez: el segundo encuentra la reserva ya usada. Se le dice lo que pasó, no lo que falló por dentro.
+      await salir().catch(async (e: unknown) => {
+        const ya = await this.prisma.materialSolicitudItem.findFirst({ where: { id: i.id, salidaId: { not: null } }, select: { id: true } });
+        throw ya ? new ConflictException('Este material ya se entregó: actualiza la pantalla') : e;
+      });
     }
     await this.pasar(this.prisma, id, 'APARTADO', { estatus: 'ENTREGADO', entregadoPorId: actor.id, entregadoAt: new Date(), entregaFotos: fotos as unknown as Prisma.InputJsonValue });
     if (s.usuarioId !== actor.id) {
@@ -432,7 +439,7 @@ export class MaterialService {
     const filas: Renglon[] = renglones(d.items);
     const productos = await this.prisma.product.findMany({
       where: { id: { in: filas.map((f) => f.productId) }, ...companyWhere(cid) },
-      select: { id: true, name: true, tipoArticulo: true },
+      select: { id: true, name: true, tipoArticulo: true, unitName: true },
     });
     if (productos.length !== filas.length) throw new BadRequestException('Uno de los artículos ya no está en el almacén');
     exigirEnteros(filas, productos);

@@ -60,6 +60,16 @@ async function cuentas() {
   for (const [nombre, placas] of [['Nissan NP300 blanca', 'TRB-41-08'], ['Chevrolet Tornado', 'TSK-77-20']]) {
     if (!(await p.vehicleAsset.findFirst({ where: { placas } }))) await p.vehicleAsset.create({ data: { nombre, placas, companyId: empresa.id } });
   }
+  const almacen = await p.warehouse.upsert({
+    where: { companyId_code: { companyId: empresa.id, code: 'CENTRAL' } },
+    update: { managerId: id['administracion.ventas'] },
+    create: { companyId: empresa.id, code: 'CENTRAL', name: 'Almacén central', managerId: id['administracion.ventas'] },
+  });
+  for (const [sku, name, unitName, quantity] of [['UTP-C6', 'Cable UTP Cat 6', 'metro', 610], ['RJ45-C6', 'Conector RJ45 Cat 6', 'pieza', 200], ['TUB-34', 'Tubo conduit 3/4', 'pieza', 45], ['CAM-4MP', 'Cámara domo 4 MP', 'pieza', 6]]) {
+    if (await p.product.findFirst({ where: { sku } })) continue;
+    const producto = await p.product.create({ data: { sku, name, unitName, companyId: empresa.id } });
+    await p.stockLevel.create({ data: { productId: producto.id, warehouseId: almacen.id, companyId: empresa.id, quantity } });
+  }
   console.log(JSON.stringify(id));
   await p.$disconnect();
 }
@@ -133,6 +143,9 @@ async function jornada() {
   for (const [cuenta] of PERSONAS) await sesion(cuenta);
   const id = numero;
   if (!id.gerencia) throw new Error('No pude leer a las personas');
+  // En un festivo nadie checa entrada: dirección marca que hoy sí se trabaja, como lo haría en Días festivos.
+  const festivo = await pide('gerencia', 'GET', '/festivos/mio');
+  if (festivo?.festivoHoy) await pide('gerencia', 'PUT', `/festivos/${dia(0)}`, { modo: 'COMPLETA', avisar: false }, 'trabajar hoy, que es festivo');
   for (const c of ['operaciones', 'qa.arquitecto', 'qa.campo', 'qa.campo2', 'qa.soporte', 'qa.diseno', 'administracion.ventas', 'finanzas', 'direccion.operaciones']) {
     await pide(c, 'POST', '/attendance', { type: 'entrada', capturedAt: hora(0), ...LUGAR, accuracyM: 12, fixAgeMs: 900, mockLocation: false, photoBase64: await selfie(c) }, 'checar entrada');
   }
@@ -190,6 +203,12 @@ async function jornada() {
   }
   const libres = await pide('qa.campo', 'GET', '/tool-requests/inventory/search?q=a');
   if (libres[0]) await pide('qa.campo', 'POST', '/tool-requests', { usuarioId: id['qa.campo'], inventoryItemId: libres[0].id, reason: 'Fijar las cámaras del acceso', startDate: hora(1), expectedReturnDate: hora(6), destino: 'PROYECTO', proyectoId }, 'pedir herramienta');
+  const encargado = 'administracion.ventas';
+  if (libres[1]) await pide(encargado, 'POST', '/tool-requests/asignar', { usuarioId: id['qa.campo2'], inventoryItemIds: [libres[1].id], actividadId: corriendo.id, startDate: hora(0.1), expectedReturnDate: hora(6) }, 'asignar herramienta');
+
+  const material = async (de, q, cantidad) => ({ productId: (await pide(de, 'GET', `/stock/material/catalogo?q=${encodeURIComponent(q)}`))[0]?.productId, cantidad });
+  await pide('qa.campo', 'POST', '/stock/material', { items: [await material('qa.campo', 'cable', 80), await material('qa.campo', 'conector', 20)], destino: 'PROYECTO', proyectoId, nota: 'Para el acceso' }, 'pedir material');
+  await pide(encargado, 'POST', '/stock/material/asignar', { usuarioId: id['qa.campo2'], items: [await material(encargado, 'tubo', 12)], actividadId: corriendo.id }, 'asignar material');
 
   await pide('qa.campo', 'POST', '/ausencias/solicitar', { tipo: 'PERSONAL', desde: dia(12), hasta: dia(12), motivo: 'Cita médica', horaDesde: '16:00', horaHasta: '18:00' }, 'pedir permiso');
   await pide('qa.soporte', 'POST', '/ausencias/solicitar', { tipo: 'VACATION', desde: dia(20), hasta: dia(24), motivo: 'Viaje familiar' }, 'pedir vacaciones');

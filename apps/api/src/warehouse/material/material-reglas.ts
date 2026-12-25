@@ -34,11 +34,20 @@ export function renglones(entrada: unknown): Renglon[] {
   return [...suma].map(([productId, n]) => ({ productId, cantidad: n }));
 }
 
+type ConUnidad = { tipoArticulo?: string | null; unitName?: string | null };
+/** El catálogo dice «metro», «Metros», «MTR» o «pieza» según quién lo dio de alta: aquí se dice de una sola forma. */
+export function unidadDe(p: ConUnidad): string {
+  if (p.tipoArticulo) return p.tipoArticulo === 'MEDIDA' ? 'm' : 'pz';
+  const u = p.unitName?.trim().toLowerCase() ?? '';
+  if (/^(m|mts?|mtr|metros?)\.?$/.test(u)) return 'm';
+  return !u || /^(pz|pza|pzas|pieza|piezas|h87|unidad|unidades)\.?$/.test(u) ? 'pz' : u;
+}
+
 /** Solo lo que se mide en metros admite fracciones. */
-export function exigirEnteros(filas: Renglon[], productos: ReadonlyArray<{ id: number; name: string; tipoArticulo?: string | null }>): void {
+export function exigirEnteros(filas: Renglon[], productos: ReadonlyArray<{ id: number; name: string } & ConUnidad>): void {
   for (const f of filas) {
     const p = productos.find((x) => x.id === f.productId);
-    if (p && p.tipoArticulo !== 'MEDIDA' && !Number.isInteger(f.cantidad)) throw new BadRequestException(`${p.name} va por pieza completa`);
+    if (p && unidadDe(p) !== 'm' && !Number.isInteger(f.cantidad)) throw new BadRequestException(`${p.name} va por pieza completa`);
   }
 }
 

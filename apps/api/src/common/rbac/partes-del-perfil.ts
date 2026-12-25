@@ -118,12 +118,13 @@ export const PARTES_DEL_PERFIL: readonly ParteDelPerfil[] = [
   {
     id: 'erp-herramientas',
     etiqueta: 'Herramientas',
-    ayuda: 'Pedir herramienta y ver su kit',
+    ayuda: 'Pedir herramienta o material y ver su kit',
     dichos: ['herramientas', 'herramienta', 'kit'],
     roles: TODOS,
     web: ['erp-herramientas', 'ops-tools'],
     app: ['erp-herramientas', 'tools'],
-    api: ['/api/tool-requests'],
+    // Pedir material vive en la misma página, aunque sea del almacén.
+    api: ['/api/tool-requests', '/api/stock/material'],
   },
   {
     id: 'erp-vehiculos',
