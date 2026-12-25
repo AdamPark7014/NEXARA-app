@@ -46,15 +46,21 @@ class NxSheetAltoTest {
         }
         for (llegan in 16L..400L step 32L) {
             compose.runOnUiThread { alto = 240; vuelta += 1 }
-            compose.mainClock.advanceTimeBy(llegan)
+            avanzar(llegan)
             compose.runOnUiThread { alto = 60 }
-            compose.mainClock.advanceTimeBy(32)
+            avanzar(32)
             compose.runOnUiThread { alto = 600 }
-            compose.mainClock.advanceTimeBy(48)
+            avanzar(48)
             compose.runOnUiThread { alto = 60 }
-            compose.mainClock.advanceTimeBy(2_500)
+            avanzar(1_500)
             compose.onNodeWithText("Elige $vuelta").assertIsDisplayed()
             compose.onNodeWithText("Buscar $vuelta").assertIsDisplayed()
         }
+    }
+
+    /** Cuadro por cuadro: Robolectric solo mide al soltar el hilo principal, y sin medir la hoja no sabe a dónde subir. */
+    private fun avanzar(ms: Long) = repeat((ms / 16).toInt()) {
+        compose.mainClock.advanceTimeByFrame()
+        compose.waitForIdle()
     }
 }
