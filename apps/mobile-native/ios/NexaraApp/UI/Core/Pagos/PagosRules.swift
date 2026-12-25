@@ -191,8 +191,6 @@ enum PagosRules {
         return c
     }()
 
-    /// Abreviaturas de día fijas (es-MX), de domingo (1) a sábado (7): «lun», «mié», «sáb».
-
     private static func fecha(_ dia: Dia) -> Date? {
         calendarioUtc.date(from: DateComponents(year: dia.anio, month: dia.mes, day: dia.dia, hour: 12))
     }
