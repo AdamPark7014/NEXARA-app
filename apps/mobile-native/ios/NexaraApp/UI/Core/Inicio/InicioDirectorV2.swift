@@ -1019,7 +1019,7 @@ private struct FilaExcepcion: View {
                     )
                     VStack(alignment: .leading, spacing: 2) {
                         Text(nombre)
-                            .font(NxV2Type.cuerpo)
+                            .font(NxV2Type.cuerpoFuerte)
                             .foregroundStyle(NxColors.fg)
                             .fixedSize(horizontal: false, vertical: true)
                         Text(motivo)

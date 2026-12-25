@@ -56,6 +56,12 @@ class NxCabeceraEstado(
     var alturaPx by mutableFloatStateOf(maxPx)
         private set
 
+    /** En la raíz de un módulo la barra es siempre la compacta (como en iPhone): se sabe si la lista se movió, pero no cambia de alto. */
+    var fija by mutableStateOf(false)
+        internal set
+
+    val altoPx: Float get() = if (fija) minPx else alturaPx
+
     /** 1 = expandida, 0 = colapsada. */
     val fraccion: Float get() = if (maxPx == minPx) 1f else ((alturaPx - minPx) / (maxPx - minPx)).coerceIn(0f, 1f)
 
@@ -69,7 +75,7 @@ class NxCabeceraEstado(
             if (dy < 0f && alturaPx > minPx) {
                 val antes = alturaPx
                 alturaPx = (alturaPx + dy).coerceIn(minPx, maxPx)
-                return Offset(0f, alturaPx - antes)
+                return if (fija) Offset.Zero else Offset(0f, alturaPx - antes)
             }
             return Offset.Zero
         }
@@ -79,7 +85,7 @@ class NxCabeceraEstado(
             if (dy > 0f && alturaPx < maxPx) {
                 val antes = alturaPx
                 alturaPx = (alturaPx + dy).coerceIn(minPx, maxPx)
-                return Offset(0f, alturaPx - antes)
+                return if (fija) Offset.Zero else Offset(0f, alturaPx - antes)
             }
             return Offset.Zero
         }
@@ -138,7 +144,7 @@ fun NxBotonArchivo(onClick: () -> Unit) {
  * La barra de las pestañas raíz y de la raíz de cada módulo en UNA sola fila (como la maqueta): el título a la izquierda
  * (28 que se encoge a 22 al desplazar, la misma fuente y posición que [NxTopBar]), las acciones de la pantalla y, en las pestañas,
  * la campana y el avatar de 40 (abre el perfil). En la raíz de un módulo lleva la flecha de volver y el cuadro de su ícono
- * ([moduloIcono]) y la barra se pinta con la tinta suave de ese módulo (Ola 1 de UI/UX, 19-12-2026, puntos 1 y 2).
+ * ([moduloIcono]), siempre en el tamaño compacto, y la barra se pinta con la tinta suave de ese módulo (Ola 1 de UI/UX, 19-12-2026, puntos 1 y 2).
  */
 @Composable
 fun NxLargeTopBar(
@@ -159,8 +165,10 @@ fun NxLargeTopBar(
     moduloClave: String? = null,
 ) {
     val f = estado.fraccion
-    val alto = with(LocalDensity.current) { estado.alturaPx.toDp() }
-    val tam = lerp(NxCabeceraMedidas.TituloChico, NxCabeceraMedidas.TituloGrande, f)
+    val enModulo = onBack != null
+    androidx.compose.runtime.SideEffect { estado.fija = enModulo }
+    val alto = if (enModulo) NxCabeceraMedidas.Colapsada else with(LocalDensity.current) { estado.altoPx.toDp() }
+    val tam = if (enModulo) NxCabeceraMedidas.TituloChico else lerp(NxCabeceraMedidas.TituloChico, NxCabeceraMedidas.TituloGrande, f)
     NxFilaDeCabecera(
         titulo = titulo,
         tamTitulo = tam,

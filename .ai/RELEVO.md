@@ -4,6 +4,14 @@
 
 ## 24-12-2026 12:50 México (18:50 UTC) · Apps: incidencias, actividad comercial y proyectos por papel (hilo «Igualar la app con la web»)
 
+## 24-12-2026 · 21:40 México (03:40 UTC del 25) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · Lo último que difería entre iPhone y Android
+
+- Android: dentro de un módulo la barra mide lo mismo que en iPhone (título compacto desde el principio).
+- iPhone: un favorito en cero dice lo que hace el módulo; la fila «Revisión» de Vehículos recupera su ícono; el nombre en «Hoy en el equipo» va en negrita.
+- Láminas de antes y después para Adam: `/mnt/project-files/a-10/apps/ahora-1224/noche/`.
+- Web: no aplica · API: no aplica · Android: hecho · iOS: hecho. Nada desplegado ni enviado a tiendas.
+- Siguiente: visto bueno de Adam; con su OK, despliegue y versión 1.5.8.
+
 ## 24-12-2026 · 19:55 México (01:55 UTC del 25) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · Recorridos con retratos
 
 - Los recorridos por perfil usan retratos ficticios (los de las pruebas de Android) en vez de fotos grises, y el día de México en los gastos.

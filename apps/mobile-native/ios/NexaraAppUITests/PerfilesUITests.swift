@@ -172,7 +172,7 @@ final class PerfilesUITests: XCTestCase {
         var vistos: [String] = []
         for e in todos.allElementsBoundByIndex {
             let id = e.identifier
-            let ajeno = ["modulos-editar", "modulos-ayuda", "modulos-elegir", "modulos-favorito-", "modulos-buscando", "modulos-vertiente-"].contains { id.hasPrefix($0) }
+            let ajeno = ["modulos-editar", "modulos-ayuda", "modulos-elegir", "modulos-favorito-", "modulos-buscar", "modulos-buscando", "modulos-vertiente-"].contains { id.hasPrefix($0) }
             if !ajeno, !vistos.contains(id) { vistos.append(id) }
         }
         return vistos

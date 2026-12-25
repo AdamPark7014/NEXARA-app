@@ -489,11 +489,17 @@ struct ModulosView: View {
         }
     }
 
+    /// La cifra del día de un favorito; en cero no se pinta (la tarjeta dice lo que hace el módulo), igual que en Android.
+    private func cifraViva(_ modulo: ModulosRules.Modulo) -> ModulosRules.Cifra? {
+        guard let cifra = modelo.cifras[modulo.clave], cifra.valor.contains(where: { $0.isNumber && $0 != "0" }) else { return nil }
+        return cifra
+    }
+
     /// Favorito: mosaico de 40 a la izquierda; a la derecha el nombre y su dato del día (17 seminegrita, centavos chicos) o,
     /// sin dato vivo, lo que hace el módulo. Todas del mismo alto.
     @ViewBuilder
     private func tarjetaFavorito(_ modulo: ModulosRules.Modulo) -> some View {
-        let cifra = modelo.cifras[modulo.clave]
+        let cifra = cifraViva(modulo)
         let forma = RoundedRectangle(cornerRadius: NxAgrupadaMedidas.radio, style: .continuous)
         Button {
             tocar(modulo)
@@ -527,7 +533,7 @@ struct ModulosView: View {
 
     @ViewBuilder
     private func datoDeFavorito(_ modulo: ModulosRules.Modulo) -> some View {
-        if let cifra = modelo.cifras[modulo.clave] {
+        if let cifra = cifraViva(modulo) {
             VStack(alignment: .leading, spacing: 0) {
                 NxDinero.total(cifra.valor)
                     .foregroundStyle(NxColors.fg)

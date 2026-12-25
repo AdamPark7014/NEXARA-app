@@ -33,7 +33,7 @@ struct RevisionVehiculosAcceso: View {
                     subtitulo: subtitulo,
                     chevron: true,
                     leading: {
-                        NxIconoColorCuadro(clave: "vehiculos", lado: 40)
+                        NxIconoColorCuadro(clave: "vehiculo", lado: 40)
                     },
                     trailing: { EmptyView() }
                 )
