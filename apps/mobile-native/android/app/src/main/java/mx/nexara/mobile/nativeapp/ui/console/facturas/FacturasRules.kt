@@ -22,6 +22,12 @@ object FacturasRules {
 
     fun pesos(monto: String?): String = Dinero.pesos(centavos(monto))
 
+    /** El importe de la factura; si no es en pesos, dice en qué moneda va («$1,200.00 USD»). */
+    fun importe(f: FacturaDto): String {
+        val moneda = f.currency?.trim()?.uppercase().orEmpty()
+        return pesos(f.totalAmount) + if (moneda.isEmpty() || moneda == "MXN") "" else " $moneda"
+    }
+
     fun esIngreso(f: FacturaDto): Boolean = f.type == "ACCOUNTS_RECEIVABLE" || f.type == "INCOME"
 
     fun esNota(f: FacturaDto): Boolean = f.esNotaCredito == true

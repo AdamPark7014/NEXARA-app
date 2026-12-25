@@ -57,7 +57,7 @@ internal fun HojaTimbrar(f: FacturaDto, state: FacturaDetalleUiState, onCerrar: 
     NxSheet(
         onDismiss = onCerrar,
         titulo = if (f.timbradoAtorado == true) "Retomar timbrado" else "¿Timbrar esta factura?",
-        subtitulo = "${FacturasRules.folio(f)} · ${FacturasRules.pesos(f.totalAmount)}",
+        subtitulo = "${FacturasRules.folio(f)} · ${FacturasRules.importe(f)}",
         etiquetaAccion = if (f.timbradoAtorado == true) "Retomar timbrado" else "Timbrar CFDI",
         accionCargando = state.ocupado,
         accionHabilitada = !FacturasRules.timbradoBloqueado(c),

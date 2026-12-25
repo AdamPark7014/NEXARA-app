@@ -2278,24 +2278,30 @@ export class AccountingService {
     const base: Prisma.InvoiceWhereInput = { deletedAt: null, type: 'ACCOUNTS_RECEIVABLE', ...companyWhere(companyId ?? null) };
     const esNota: Prisma.InvoiceWhereInput = { cfdiRelationType: '01', cfdiRelatedUuids: { not: null } };
     const vivas: Prisma.InvoiceWhereInput = { ...base, isCancelled: false, status: { notIn: ['DRAFT', 'STAMPING', 'CANCELLED'] } };
-    const [facturas, notas, porTimbrar, canceladas, vencidas] = await Promise.all([
-      this.prisma.invoice.aggregate({ where: { ...vivas, NOT: esNota }, _sum: { totalAmount: true, paidAmount: true }, _count: true }),
-      this.prisma.invoice.aggregate({ where: { ...vivas, ...esNota }, _sum: { totalAmount: true } }),
+    const [porMoneda, notas, porTimbrar, canceladas, vencidas] = await Promise.all([
+      this.prisma.invoice.groupBy({ by: ['currency'], where: { ...vivas, NOT: esNota }, _sum: { totalAmount: true, paidAmount: true }, _count: { _all: true } }),
+      this.prisma.invoice.aggregate({ where: { ...vivas, ...esNota, currency: 'MXN' }, _sum: { totalAmount: true } }),
       this.prisma.invoice.count({ where: { ...base, status: { in: ['DRAFT', 'STAMPING'] } } }),
       this.prisma.invoice.count({ where: { ...base, OR: [{ isCancelled: true }, { status: 'CANCELLED' }] } }),
       this.prisma.invoice.count({
         where: { ...vivas, NOT: esNota, status: { in: [...ABIERTAS] as any }, dueDate: { lt: workDateColumn(new Date()) } },
       }),
     ]);
-    const total = cents(Number(facturas._sum.totalAmount ?? 0));
-    const cubierto = cents(Number(facturas._sum.paidAmount ?? 0));
+    // Las cifras son en pesos; lo de otra moneda va aparte, porque sumarlo sería inventar un número.
+    const enPesos = porMoneda.find((g) => g.currency === 'MXN');
+    const total = cents(Number(enPesos?._sum.totalAmount ?? 0));
+    const cubierto = cents(Number(enPesos?._sum.paidAmount ?? 0));
     const acreditado = cents(Number(notas._sum.totalAmount ?? 0));
     return {
-      facturas: facturas._count,
+      facturas: porMoneda.reduce((n, g) => n + g._count._all, 0),
       facturado: cents(total - acreditado),
       // Lo cubierto incluye las notas de crédito, que no son dinero que entró.
       cobrado: cents(cubierto - acreditado),
       porCobrar: cents(total - cubierto),
+      otrasMonedas: porMoneda
+        .filter((g) => g.currency !== 'MXN')
+        .map((g) => ({ moneda: g.currency, porCobrar: cents(Number(g._sum.totalAmount ?? 0) - Number(g._sum.paidAmount ?? 0)) }))
+        .filter((g) => g.porCobrar > 0),
       porTimbrar,
       canceladas,
       vencidas,
@@ -3775,11 +3781,11 @@ export class AccountingService {
       ytdInvoiceCount,
     ] = await Promise.all([
       this.prisma.invoice.aggregate({
-        where: { deletedAt: null, type: 'ACCOUNTS_RECEIVABLE', status: { in: ['SENT', 'PARTIALLY_PAID'] }, isCancelled: false, ...companyWhere(tenantId) },
+        where: { currency: 'MXN', deletedAt: null, type: 'ACCOUNTS_RECEIVABLE', status: { in: ['SENT', 'PARTIALLY_PAID'] }, isCancelled: false, ...companyWhere(tenantId) },
         _sum: { totalAmount: true, paidAmount: true },
       }),
       this.prisma.invoice.aggregate({
-        where: { deletedAt: null, type: 'ACCOUNTS_PAYABLE', status: { in: ['SENT', 'PARTIALLY_PAID'] }, isCancelled: false, ...companyWhere(tenantId) },
+        where: { currency: 'MXN', deletedAt: null, type: 'ACCOUNTS_PAYABLE', status: { in: ['SENT', 'PARTIALLY_PAID'] }, isCancelled: false, ...companyWhere(tenantId) },
         _sum: { totalAmount: true, paidAmount: true },
       }),
       this.prisma.bankAccount.findMany({
@@ -3788,6 +3794,7 @@ export class AccountingService {
       }).catch(() => []),
       this.prisma.invoice.aggregate({
         where: {
+          currency: 'MXN',
           deletedAt: null,
           type: 'ACCOUNTS_RECEIVABLE',
           issueDate: { gte: startOfMonth },
@@ -3798,6 +3805,7 @@ export class AccountingService {
       }),
       this.prisma.invoice.aggregate({
         where: {
+          currency: 'MXN',
           deletedAt: null,
           type: 'ACCOUNTS_PAYABLE',
           issueDate: { gte: startOfMonth },
@@ -3807,15 +3815,16 @@ export class AccountingService {
         _sum: { subtotal: true, totalAmount: true },
       }),
       this.prisma.invoice.aggregate({
-        where: { deletedAt: null, type: 'ACCOUNTS_RECEIVABLE', issueDate: { gte: startOfYear }, isCancelled: false, ...companyWhere(tenantId) },
+        where: { currency: 'MXN', deletedAt: null, type: 'ACCOUNTS_RECEIVABLE', issueDate: { gte: startOfYear }, isCancelled: false, ...companyWhere(tenantId) },
         _sum: { subtotal: true, totalAmount: true },
       }),
       this.prisma.invoice.aggregate({
-        where: { deletedAt: null, type: 'ACCOUNTS_PAYABLE', issueDate: { gte: startOfYear }, isCancelled: false, ...companyWhere(tenantId) },
+        where: { currency: 'MXN', deletedAt: null, type: 'ACCOUNTS_PAYABLE', issueDate: { gte: startOfYear }, isCancelled: false, ...companyWhere(tenantId) },
         _sum: { subtotal: true, totalAmount: true },
       }),
       this.prisma.invoice.aggregate({
         where: {
+          currency: 'MXN',
           deletedAt: null,
           type: 'ACCOUNTS_RECEIVABLE',
           issueDate: { gte: startOfPrevMonth, lte: endOfPrevMonth },
@@ -3826,14 +3835,14 @@ export class AccountingService {
       }),
       this.prisma.invoice.groupBy({
         by: ['receptorName'],
-        where: { deletedAt: null, type: 'ACCOUNTS_RECEIVABLE', status: { in: ['SENT', 'PARTIALLY_PAID'] }, isCancelled: false, ...companyWhere(tenantId) },
+        where: { currency: 'MXN', deletedAt: null, type: 'ACCOUNTS_RECEIVABLE', status: { in: ['SENT', 'PARTIALLY_PAID'] }, isCancelled: false, ...companyWhere(tenantId) },
         _sum: { totalAmount: true, paidAmount: true },
         orderBy: { _sum: { totalAmount: 'desc' } },
         take: 5,
       }),
       this.prisma.invoice.groupBy({
         by: ['receptorName'],
-        where: { deletedAt: null, type: 'ACCOUNTS_PAYABLE', status: { in: ['SENT', 'PARTIALLY_PAID'] }, isCancelled: false, ...companyWhere(tenantId) },
+        where: { currency: 'MXN', deletedAt: null, type: 'ACCOUNTS_PAYABLE', status: { in: ['SENT', 'PARTIALLY_PAID'] }, isCancelled: false, ...companyWhere(tenantId) },
         _sum: { totalAmount: true, paidAmount: true },
         orderBy: { _sum: { totalAmount: 'desc' } },
         take: 5,
@@ -3858,7 +3867,8 @@ export class AccountingService {
     const ytdExp = Number(ytdExpenses._sum.subtotal || 0);
     const ytdProfit = ytdRev - ytdExp;
 
-    const cashBalance = (cashAccounts as any[]).reduce(
+    // Pesos y dólares no se suman entre sí: las cuentas en otra moneda van en `accounts`, con la suya.
+    const cashBalance = (cashAccounts as any[]).filter((a) => (a.currency || 'MXN') === 'MXN').reduce(
       (acc, a) => acc + Number(a.currentBalance || 0),
       0,
     );
@@ -3928,6 +3938,7 @@ export class AccountingService {
         deletedAt: null,
         isCancelled: false,
         status: { in: ['SENT', 'PARTIALLY_PAID', 'OVERDUE'] },
+        currency: 'MXN',
         ...companyWhere(tenantId),
       },
       select: {
@@ -3969,7 +3980,7 @@ export class AccountingService {
     }
 
     const payments = await this.prisma.payment.findMany({
-      where: { paymentDate: { gte: d90 }, invoice: companyWhere(tenantId) },
+      where: { paymentDate: { gte: d90 }, invoice: { currency: 'MXN', ...companyWhere(tenantId) } },
       select: {
         amount: true,
         paymentDate: true,
@@ -4003,6 +4014,7 @@ export class AccountingService {
     // DSO ≈ AR pendiente / (revenue 90d / 90)
     const rev90 = await this.prisma.invoice.aggregate({
       where: {
+        currency: 'MXN',
         deletedAt: null,
         type: 'ACCOUNTS_RECEIVABLE',
         issueDate: { gte: d90 },
@@ -4013,6 +4025,7 @@ export class AccountingService {
     });
     const ap90 = await this.prisma.invoice.aggregate({
       where: {
+        currency: 'MXN',
         deletedAt: null,
         type: 'ACCOUNTS_PAYABLE',
         issueDate: { gte: d90 },
@@ -4108,12 +4121,12 @@ export class AccountingService {
 
     const [totalAR, totalAP, overdueCount, monthInvoices, recentPayments] = await Promise.all([
       this.prisma.invoice.aggregate({
-        where: { deletedAt: null, type: 'ACCOUNTS_RECEIVABLE', status: { in: ['SENT', 'PARTIALLY_PAID'] }, isCancelled: false, ...companyWhere(tenantId) },
+        where: { currency: 'MXN', deletedAt: null, type: 'ACCOUNTS_RECEIVABLE', status: { in: ['SENT', 'PARTIALLY_PAID'] }, isCancelled: false, ...companyWhere(tenantId) },
         _sum: { totalAmount: true, paidAmount: true },
         _count: true,
       }),
       this.prisma.invoice.aggregate({
-        where: { deletedAt: null, type: 'ACCOUNTS_PAYABLE', status: { in: ['SENT', 'PARTIALLY_PAID'] }, isCancelled: false, ...companyWhere(tenantId) },
+        where: { currency: 'MXN', deletedAt: null, type: 'ACCOUNTS_PAYABLE', status: { in: ['SENT', 'PARTIALLY_PAID'] }, isCancelled: false, ...companyWhere(tenantId) },
         _sum: { totalAmount: true, paidAmount: true },
         _count: true,
       }),
@@ -4334,6 +4347,7 @@ export class AccountingService {
           type: 'ACCOUNTS_RECEIVABLE',
           status: { in: [...openStatuses] },
           isCancelled: false,
+          currency: 'MXN',
           ...companyWhere(tenantId),
         },
         select: { totalAmount: true, paidAmount: true, dueDate: true },
@@ -4344,6 +4358,7 @@ export class AccountingService {
           type: 'ACCOUNTS_PAYABLE',
           status: { in: [...openStatuses] },
           isCancelled: false,
+          currency: 'MXN',
           ...companyWhere(tenantId),
         },
         select: { totalAmount: true, paidAmount: true, dueDate: true },

@@ -153,8 +153,16 @@ conBaseDesechable('facturas con Facturama simulado', (base) => {
     await expect(s.createCreditNote(f.id, { amount: 1100 }, usuario, empresa)).rejects.toThrow(/1044\.00/);
     await crear(); // un borrador no es facturado
     expect(await s.getInvoicesResumen(empresa)).toEqual({
-      facturas: 1, facturado: 1044, cobrado: 0, porCobrar: 1044, porTimbrar: 1, canceladas: 0, vencidas: 0,
+      facturas: 1, facturado: 1044, cobrado: 0, porCobrar: 1044, porTimbrar: 1, canceladas: 0, vencidas: 0, otrasMonedas: [],
     });
+
+    // Una en dólares va aparte: no engorda los pesos.
+    const usd = await crear();
+    await base.prisma.invoice.update({ where: { id: usd.id }, data: { currency: 'USD', status: 'SENT' } });
+    expect(await s.getInvoicesResumen(empresa)).toMatchObject({
+      facturas: 2, facturado: 1044, porCobrar: 1044, otrasMonedas: [{ moneda: 'USD', porCobrar: 1160 }],
+    });
+    await base.prisma.invoice.update({ where: { id: usd.id }, data: { status: 'DRAFT' } });
 
     await s.registerPayment({ invoiceId: f.id, amount: 1044, paymentDate: HOY, satPaymentForm: 'FP03' }, usuario, empresa);
     const pagada = await leer(f.id);

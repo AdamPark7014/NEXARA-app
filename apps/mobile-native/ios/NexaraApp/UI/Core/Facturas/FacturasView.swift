@@ -80,7 +80,13 @@ struct FacturasView: View {
                     NxCifraCompacta(id: "por-cobrar", valor: R.pesos(r.porCobrar), etiqueta: "Por cobrar"),
                     NxCifraCompacta(id: "facturado", valor: R.pesos(r.facturado), etiqueta: "Facturado"),
                     NxCifraCompacta(id: "cobrado", valor: R.pesos(r.cobrado), etiqueta: "Cobrado"),
-                ]
+                ] + (r.otrasMonedas ?? []).map { otra in
+                    NxCifraCompacta(
+                        id: "por-cobrar-\(otra.moneda ?? "")",
+                        valor: R.pesos(otra.porCobrar),
+                        etiqueta: "Por cobrar · \(otra.moneda ?? "")"
+                    )
+                }
             } ?? [],
             pastillas: R.Filtro.allCases.map { opcion in
                 PastillaDeConsulta(
@@ -196,7 +202,7 @@ struct FilaDeFactura: View {
             onClick: onAbrir,
             trailing: {
                 VStack(alignment: .trailing, spacing: 4) {
-                    ImporteDeFactura(texto: FacturasReglas.pesos(factura.totalAmount))
+                    ImporteDeFactura(texto: FacturasReglas.importe(factura))
                     NxStatusChip(text: estado.texto, tone: estado.tono)
                 }
             }

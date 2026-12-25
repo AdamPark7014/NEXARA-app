@@ -12,6 +12,7 @@ import {
 import { erpFetch, formatApiError } from "@/lib/erp-api";
 import { useUser } from "@/components/UserContext";
 import { toast } from "@/components/Toast";
+import { importeEn } from "@/lib/contabilidad-hoy";
 
 type Pestana = "recibidos" | "emitidos" | "cancelados" | "alertas";
 
@@ -28,6 +29,7 @@ type Item = {
   emisorName?: string | null;
   emisorRfc?: string | null;
   totalAmount: number;
+  currency?: string | null;
   taxAmount: number;
   cfdiUuid?: string | null;
   satEstatus?: string | null;
@@ -155,7 +157,7 @@ export default function BuzonSatPage() {
                   <td>{r.emisorName}</td>
                   <td>{r.emisorRfc}</td>
                   <td align="right">
-                    {Number(r.totalAmount).toLocaleString("es-MX", { style: "currency", currency: "MXN" })}
+                    {importeEn(Number(r.totalAmount), r.currency || "MXN")}
                   </td>
                   <td title={r.cfdiUuid ?? ""}>{r.cfdiUuid ? `…${r.cfdiUuid.slice(-4)}` : ""}</td>
                   <td style={{ color: r.lista69B ? "#b91c1c" : undefined }}>{r.lista69B ?? ""}</td>

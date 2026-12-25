@@ -254,7 +254,7 @@ conBaseDesechable('hallazgos del vigilante contra Postgres real', (base) => {
       await prender(modo);
       const [r] = await revisar();
       expect(r).toMatchObject({ estado: 'rota', rotos: 1 });
-      expect(Object.keys(r!)).toEqual(['id', 'area', 'debe', 'importante', 'arregloSeguro', 'estado', 'rotos', 'hayMas', 'muestra', 'ms']);
+      expect(Object.keys(r!)).toEqual(['id', 'area', 'debe', 'importante', 'arregloSeguro', 'estado', 'rotos', 'hayMas', 'muestra', 'ms', 'pasa']);
       expect(await tabla()).toEqual([]);
     }
     expect(await servicio().hallazgos.listar({})).toMatchObject({ modo: 'observar', tablaDisponible: true, total: 0 });

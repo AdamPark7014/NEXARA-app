@@ -35,6 +35,13 @@ struct FacturasResumen: Decodable {
     var facturado: NumeroDeApi?
     var cobrado: NumeroDeApi?
     var porCobrar: NumeroDeApi?
+    /// Lo que falta cobrar en otra moneda: no se suma a los pesos.
+    var otrasMonedas: [PorCobrarEnMoneda]?
+}
+
+struct PorCobrarEnMoneda: Decodable {
+    var moneda: String?
+    var porCobrar: NumeroDeApi?
 }
 
 /// Una factura: la misma forma en la lista y en la ficha (la ficha trae además lo que se puede hacer con ella).

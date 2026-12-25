@@ -50,6 +50,12 @@ final class FacturasTests: XCTestCase {
         R.Concepto(clave: 1, descripcion: "Servicio", cantidad: cantidad, precio: precio)
     }
 
+    func testUnaFacturaEnDolaresDiceQueSonDolares() {
+        XCTAssertEqual(R.importe(borrador), "$1,160.00")
+        XCTAssertEqual(R.importe(con(borrador) { $0.currency = "MXN" }), "$1,160.00")
+        XCTAssertEqual(R.importe(con(borrador) { $0.currency = "usd" }), "$1,160.00 USD")
+    }
+
     func testElEstadoDiceLoFiscalHastaQueSeTimbraYLuegoElCobro() {
         XCTAssertEqual(R.estadoDeFila(borrador).texto, "Sin timbrar")
         XCTAssertEqual(R.estadoDeFila(timbrada).texto, "Enviada")

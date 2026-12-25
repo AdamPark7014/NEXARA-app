@@ -41,6 +41,12 @@ enum FacturasReglas {
 
     static func pesos(_ monto: NumeroDeApi?) -> String { Dinero.pesos(centavos(monto)) }
 
+    /// El importe de la factura; si no es en pesos, dice en qué moneda va («$1,200.00 USD»).
+    static func importe(_ f: Factura) -> String {
+        let moneda = (f.currency ?? "").trimmingCharacters(in: .whitespaces).uppercased()
+        return pesos(f.totalAmount) + (moneda.isEmpty || moneda == "MXN" ? "" : " \(moneda)")
+    }
+
     static func esIngreso(_ f: Factura) -> Bool { f.type == "ACCOUNTS_RECEIVABLE" || f.type == "INCOME" }
 
     static func esNota(_ f: Factura) -> Bool { f.esNotaCredito == true }

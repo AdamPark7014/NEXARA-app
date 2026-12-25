@@ -12,6 +12,15 @@
   - Apps: dar de alta una unidad depende solo de llevar el inventario de vehículos, como en la web. En las apps 1.5.8 el supervisor general lo pierde hasta la siguiente versión; en la web lo conserva.
   - Pendiente de Adam: el puesto administrativo ve «Compras» en la web pero nunca tuvo el permiso, y la pantalla contesta 403.
   - Pruebas: API completa 13,588 en verde; web, las de compras y perfiles. Web, API, Android, iOS → hecho; las apps compilan en GitHub con la siguiente corrida.
+## 2026-12-25 14:43 México (20:43 UTC) · Facturas en dólares: cada una dice su moneda y no se suma a los pesos (hilo «Igualar la app con la web»)
+
+- Las facturas que entran del SAT conservan su moneda, pero Facturación, Buzón SAT, CFDI y Por contabilizar las pintaban con «$» de pesos y los tableros las sumaban. Ahora cada una dice su moneda y las sumas son solo en pesos.
+- `GET accounting/invoices/resumen` trae además `otrasMonedas: [{ moneda, porCobrar }]`: la web lo dice bajo «Por cobrar» y las apps lo ponen en su propia cifra. Sin facturas en otra moneda nada cambia a la vista.
+- Pruebas contra Postgres (las que el CI se salta por no tener base): 20 archivos, 488 pruebas; una esperaba un campo viejo del vigilante y se puso al día.
+- El CI de 101ad14a falló en «Tests · Web» por dos pruebas: la huella de archivos en Node 20 y una de clientes que se adelantaba a la lista. Corregidas en el commit anterior.
+- El Excel del Buzón SAT ya dice la moneda de cada factura; su total de abajo todavía suma la columna completa (pendiente).
+- Web: hecho. API: hecho, sin migraciones, sin desplegar. Android: hecho. iOS: hecho (compilan en GitHub).
+
 ## 2026-12-25 14:34 México (20:34 UTC) · Dólares y pesos ya no se suman juntos (hilo «Igualar la app con la web»)
 
 - Una cotización puede ir en dólares (editor de la web). La web ya sumaba cada moneda aparte; las apps sumaban todo como pesos en la tira de Cotizaciones y en el favorito de Módulos. Ahora pesos primero y, si hay otra moneda, su propia cifra.

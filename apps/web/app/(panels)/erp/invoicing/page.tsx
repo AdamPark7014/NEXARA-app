@@ -59,6 +59,7 @@ import { textoDeTimbrado, useConexionTimbrado } from "./_entrega";
 import { ConceptosEditor, conceptoNuevo, conceptosDe, problemaDeConceptos, type Concepto } from "./_conceptos";
 import s from "./invoicing.module.css";
 import { aFechaLocal, formatoFechaLocal } from "@/lib/fecha-calendario";
+import { importeEn } from "@/lib/contabilidad-hoy";
 
 
 interface InvoiceRow {
@@ -68,6 +69,7 @@ interface InvoiceRow {
   status: "DRAFT" | "SENT" | "PARTIALLY_PAID" | "PAID" | "OVERDUE" | "CANCELLED" | string;
   issueDate: string;
   totalAmount: number | string;
+  currency?: string | null;
   paidAmount?: number | string;
   cfdiUuid?: string | null;
   satPaymentMethod?: string | null;
@@ -79,7 +81,7 @@ interface InvoiceRow {
   emisorName?: string | null;
 }
 
-const RESUMEN_VACIO = { facturas: 0, facturado: 0, cobrado: 0, porCobrar: 0, porTimbrar: 0, canceladas: 0, vencidas: 0 };
+const RESUMEN_VACIO = { otrasMonedas: [] as Array<{ moneda: string; porCobrar: number }>, facturas: 0, facturado: 0, cobrado: 0, porCobrar: 0, porTimbrar: 0, canceladas: 0, vencidas: 0 };
 
 /** Cliente con los datos de su constancia, que rellenan el receptor. */
 type ClienteFiscal = {
@@ -317,6 +319,8 @@ export default function InvoicingPage() {
 
   /** Las cifras las suma la API sobre todas las facturas: la lista llega de cien en cien. */
   const { facturado, facturas: incomeCount, cobrado, porCobrar: pendiente, porTimbrar, canceladas, vencidas } = resumen;
+  /** «y US$1,200»: lo que falta cobrar en otra moneda, que no se suma a los pesos. */
+  const enOtraMoneda = (resumen.otrasMonedas ?? []).map((o) => `y ${importeEn(o.porCobrar, o.moneda)} · `).join("");
 
   const stamp = (inv: InvoiceRow) => {
     if (!token) return;
@@ -635,10 +639,10 @@ export default function InvoicingPage() {
         const pending = Math.max(0, total - paid);
         return (
           <div className={`${s.celda} ${s.celdaDer}`}>
-            <Money value={total} />
+            <Money value={total} currency={f.currency === "USD" ? "USD" : "MXN"} />
             {paid > 0 && pending > 0 && (
               <span className={s.sub}>
-                pendiente {pending.toLocaleString("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 })}
+                pendiente {importeEn(Math.round(pending), f.currency || "MXN")}
               </span>
             )}
           </div>
@@ -827,7 +831,7 @@ export default function InvoicingPage() {
               <Stat
                 label="Por cobrar"
                 value={<Money value={pendiente} compact />}
-                hint={vencidas > 0 ? `${vencidas} vencida${vencidas === 1 ? "" : "s"}` : "sin vencidas"}
+                hint={enOtraMoneda + (vencidas > 0 ? `${vencidas} vencida${vencidas === 1 ? "" : "s"}` : "sin vencidas")}
                 icon={<AccountBalanceWalletOutlinedIcon />}
                 iconTone="neutral"
                 tone={vencidas > 0 ? "danger" : pendiente > 0 ? "warning" : "default"}
@@ -1121,7 +1125,7 @@ export default function InvoicingPage() {
           <>
             <p className={s.resumenPago}>
               {paymentTarget.invoiceNumber} · saldo pendiente{" "}
-              <Money value={Math.max(0, Number(paymentTarget.totalAmount) - Number(paymentTarget.paidAmount ?? 0))} />
+              <Money value={Math.max(0, Number(paymentTarget.totalAmount) - Number(paymentTarget.paidAmount ?? 0))} currency={paymentTarget.currency === "USD" ? "USD" : "MXN"} />
             </p>
             <FieldGrid>
               <Field label="Monto" hint="Pesos. Puede ser menor al saldo: queda como pago parcial.">

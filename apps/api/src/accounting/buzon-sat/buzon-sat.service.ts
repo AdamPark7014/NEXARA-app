@@ -39,6 +39,7 @@ export const COLUMNAS_BUZON_SAT: ColumnaReporte<any>[] = [
   { clave: 'satEstatus', titulo: 'Estatus SAT', etiquetas: ETIQUETA_ESTATUS_SAT, ancho: 14 },
   { clave: 'lista69B', titulo: 'Lista 69-B', etiquetas: ETIQUETA_LISTA_69B, ancho: 14 },
   // Los importes al final, juntos y a la derecha, como en cualquier hoja contable.
+  { clave: 'currency', titulo: 'Moneda', ancho: 10 },
   { clave: 'totalAmount', titulo: 'Total', tipo: 'dinero', total: 'suma' },
   { clave: 'taxAmount', titulo: 'IVA', tipo: 'dinero', total: 'suma' },
 ];
@@ -140,6 +141,7 @@ export class BuzonSatService implements OnModuleInit {
         status: r.status,
         issueDate: r.issueDate,
         totalAmount: Number(r.totalAmount),
+        currency: r.currency,
         taxAmount: Number(r.taxAmount),
         ivaRetenido: r.ivaRetenido != null ? Number(r.ivaRetenido) : null,
         isrRetenido: r.isrRetenido != null ? Number(r.isrRetenido) : null,

@@ -61,6 +61,7 @@ export class PolizaPropuestaService {
             id: true,
             invoiceNumber: true,
             issueDate: true,
+            currency: true,
             totalAmount: true,
             emisorRfc: true,
             emisorName: true,

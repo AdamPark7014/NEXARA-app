@@ -145,7 +145,7 @@ internal fun cifrasDeFacturas(r: FacturasResumenDto): List<NxMetric> = listOf(
     NxMetric("por-cobrar", "Por cobrar", FacturasRules.pesos(r.porCobrar)),
     NxMetric("facturado", "Facturado", FacturasRules.pesos(r.facturado)),
     NxMetric("cobrado", "Cobrado", FacturasRules.pesos(r.cobrado)),
-)
+) + r.otrasMonedas.orEmpty().map { NxMetric("por-cobrar-${it.moneda}", "Por cobrar · ${it.moneda}", FacturasRules.pesos(it.porCobrar)) }
 
 /** Si se puede timbrar o no, dicho antes de intentarlo. Conectado en producción no dice nada: no hay de qué avisar. */
 @Composable
@@ -204,7 +204,7 @@ private fun VacioDeFacturas(sinRegistros: Boolean, state: FacturasUiState, puede
 @Composable
 internal fun FilaDeFactura(f: FacturaDto, separador: Boolean, onAbrir: () -> Unit) {
     val (texto, tono) = FacturasRules.estadoDeFila(f)
-    val monto = FacturasRules.pesos(f.totalAmount)
+    val monto = FacturasRules.importe(f)
     val detalle = FacturasRules.secundario(f)
     NxFila(
         principal = FacturasRules.quien(f),

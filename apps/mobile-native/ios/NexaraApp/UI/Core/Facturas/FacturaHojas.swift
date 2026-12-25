@@ -42,7 +42,7 @@ struct HojaTimbrarFactura: View {
             onAction: { modelo.timbrar() }
         ) {
             VStack(alignment: .leading, spacing: NxSpacing.m) {
-                Text("\(FacturasReglas.folio(factura)) · \(FacturasReglas.pesos(factura.totalAmount))")
+                Text("\(FacturasReglas.folio(factura)) · \(FacturasReglas.importe(factura))")
                     .font(NxType.titleMedium)
                     .foregroundStyle(NxColors.fg)
                 NotaDeFactura(texto: "Se emite a nombre de \(FacturasReglas.quien(factura)). Ya timbrada no se edita: para corregirla hay que cancelarla ante el SAT.")

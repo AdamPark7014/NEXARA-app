@@ -6,6 +6,7 @@ import { descargarExcelContabilidad } from "@/lib/contabilidad-excel";
 import { erpFetch, formatApiError } from "@/lib/erp-api";
 import { useUser } from "@/components/UserContext";
 import { toast } from "@/components/Toast";
+import { importeEn } from "@/lib/contabilidad-hoy";
 
 type Item = {
   id: number;
@@ -19,6 +20,7 @@ type Item = {
     emisorName?: string | null;
     emisorRfc?: string | null;
     totalAmount: number;
+    currency?: string | null;
     issueDate: string;
   };
 };
@@ -152,7 +154,7 @@ export default function PorContabilizarPage() {
               <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
                 <strong>
                   {i.invoice.emisorName ?? i.invoice.emisorRfc} ·{" "}
-                  {Number(i.invoice.totalAmount).toLocaleString("es-MX", { style: "currency", currency: "MXN" })}
+                  {importeEn(Number(i.invoice.totalAmount), i.invoice.currency || "MXN")}
                 </strong>
                 <span>Confianza: {i.confianza}</span>
               </div>

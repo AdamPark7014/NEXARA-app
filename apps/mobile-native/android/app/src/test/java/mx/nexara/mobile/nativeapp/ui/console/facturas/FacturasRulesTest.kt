@@ -30,6 +30,13 @@ class FacturasRulesTest {
     private fun concepto(cantidad: String = "1", precio: String = "1000") = Concepto(clave = 1, descripcion = "Servicio", cantidad = cantidad, precio = precio)
 
     @Test
+    fun `una factura en dolares dice que son dolares`() {
+        assertEquals("$1,160.00", FacturasRules.importe(borrador))
+        assertEquals("$1,160.00", FacturasRules.importe(borrador.copy(currency = "MXN")))
+        assertEquals("$1,160.00 USD", FacturasRules.importe(borrador.copy(currency = "usd")))
+    }
+
+    @Test
     fun `el estado dice lo fiscal hasta que se timbra y luego el cobro`() {
         assertEquals("Sin timbrar", FacturasRules.estadoDeFila(borrador).first)
         assertEquals("Enviada", FacturasRules.estadoDeFila(timbrada).first)
