@@ -1,8 +1,7 @@
 import SwiftUI
 
 /// «Lo que puedes hacer»: los permisos del rol en lenguaje llano, agrupados por módulo. Una lista agrupada sin
-/// borde (`NxAgrupada`: título 17 y, debajo, «Según tu puesto…») con una fila por módulo; lo heredado de otros
-/// paneles va plegado bajo un botón de texto.
+/// borde (`NxAgrupada`) que se abre al tocarla, con una fila por módulo; lo heredado de otros paneles va plegado aparte.
 ///
 /// Por qué vive en el perfil y no en un ajuste escondido: cuando a alguien le sale
 /// «Sin permisos para esta acción» estando en campo, la pregunta siguiente siempre
@@ -19,6 +18,7 @@ struct MyProfilePermisosSection: View {
     private let core: [PermissionLabels.Grupo]
     private let otros: [PermissionLabels.Grupo]
 
+    @State private var abiertos = false
     @State private var verOtros = false
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
 
@@ -30,49 +30,57 @@ struct MyProfilePermisosSection: View {
     }
 
     var body: some View {
-        NxAgrupada(
-            titulo: "Lo que puedes hacer",
-            subtitulo: accesoTotal
-                ? "Tienes acceso completo de dirección a NEXARA."
-                : "Según tu puesto en la empresa."
-        ) {
-            ForEach(Array(core.enumerated()), id: \.element.id) { indice, grupo in
-                if indice > 0 { NxAgrupadaDivisor() }
-                fila(grupo)
-            }
-
-            // Lo heredado de paneles que ya no están en la app va plegado: es ruido
-            // para quien solo quiere saber qué puede hacer desde el teléfono.
-            if !otros.isEmpty {
-                if !core.isEmpty { NxAgrupadaDivisor() }
-                Button {
-                    alternar()
-                } label: {
-                    Text(textoDelPliegue)
-                        .font(NxV2Type.secundarioFuerte)
-                        .foregroundStyle(NxColors.brandText)
-                        .multilineTextAlignment(.leading)
-                        .padding(.horizontal, NxSpacing.screenH)
-                        .frame(maxWidth: .infinity, minHeight: NxMetrics.minTap, alignment: .leading)
-                        .contentShape(Rectangle())
+        // Va plegado, como «Mis datos»: a dirección le salían más de veinte renglones entre su foto y sus ajustes.
+        NxAgrupada {
+            NxFila(
+                titulo: "Lo que puedes hacer",
+                subtitulo: accesoTotal ? "Acceso completo de dirección" : "Según tu puesto en la empresa",
+                onClick: { cambiar($abiertos) },
+                trailing: {
+                    Image(systemName: abiertos ? "chevron.up" : "chevron.down")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(NxColors.muted)
+                        .accessibilityHidden(true)
                 }
-                .buttonStyle(.plain)
-                if verOtros {
-                    ForEach(Array(otros.enumerated()), id: \.element.id) { _, grupo in
-                        NxAgrupadaDivisor()
-                        fila(grupo)
+            )
+            .accessibilityValue(abiertos ? "Abierto" : "Cerrado")
+            if abiertos {
+                ForEach(core, id: \.id) { grupo in
+                    NxAgrupadaDivisor()
+                    fila(grupo)
+                }
+                // Lo heredado de paneles que ya no están en la app va plegado aparte.
+                if !otros.isEmpty {
+                    NxAgrupadaDivisor()
+                    Button {
+                        cambiar($verOtros)
+                    } label: {
+                        Text(textoDelPliegue)
+                            .font(NxV2Type.secundarioFuerte)
+                            .foregroundStyle(NxColors.brandText)
+                            .multilineTextAlignment(.leading)
+                            .padding(.horizontal, NxSpacing.screenH)
+                            .frame(maxWidth: .infinity, minHeight: NxMetrics.minTap, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    if verOtros {
+                        ForEach(otros, id: \.id) { grupo in
+                            NxAgrupadaDivisor()
+                            fila(grupo)
+                        }
                     }
                 }
             }
         }
     }
 
-    private func alternar() {
+    private func cambiar(_ valor: Binding<Bool>) {
         NxHaptics.tick()
         if reducirMovimiento {
-            verOtros.toggle()
+            valor.wrappedValue.toggle()
         } else {
-            withAnimation(.easeOut(duration: 0.2)) { verOtros.toggle() }
+            withAnimation(.easeOut(duration: 0.2)) { valor.wrappedValue.toggle() }
         }
     }
 
@@ -84,14 +92,9 @@ struct MyProfilePermisosSection: View {
             : "Ver \(otros.count) módulos que solo están en la web"
     }
 
-    /// Una fila por módulo: punto de 8 (de marca si el módulo vive en la app, gris si no), nombre
-    /// 15 seminegrita y las acciones en 13 gris. Alto mínimo 56; crece con la letra.
+    /// Una fila por módulo: nombre 15 seminegrita y las acciones en 13 gris. Alto mínimo 56; crece con la letra.
     private func fila(_ grupo: PermissionLabels.Grupo) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Circle()
-                .fill(grupo.modulo.core ? NxColors.brand : NxColors.muted)
-                .frame(width: 8, height: 8)
-                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(grupo.modulo.nombre)
                     .font(NxV2Type.secundarioFuerte)

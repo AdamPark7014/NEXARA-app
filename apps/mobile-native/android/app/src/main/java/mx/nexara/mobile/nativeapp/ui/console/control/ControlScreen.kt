@@ -179,7 +179,7 @@ private fun Contenido(r: ResumenControlDto, aviso: String?, onDescartarAviso: ()
                         NxGrupo(pie = pie, vidrio = true) {
                             if (h.filas.isEmpty()) NxFilaMaqueta("Nada por corregir")
                             h.filas.forEachIndexed { i, f ->
-                                val cuanto = "${f.registros} ${if (f.registros == "1") "registro" else "registros"}"
+                                val cuanto = if (f.registros.isEmpty()) "" else "${f.registros} ${if (f.registros == "1") "registro" else "registros"}"
                                 FilaDeControl(
                                     titulo = f.titulo,
                                     // «Importante» es ámbar (hay que ir a verlo); el rojo queda para la alarma.

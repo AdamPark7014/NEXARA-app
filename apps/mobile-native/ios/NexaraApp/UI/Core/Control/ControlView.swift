@@ -174,7 +174,7 @@ struct ControlView: View {
                     f.titulo,
                     estado: f.importante ? "Importante" : "Por revisar",
                     tinta: f.importante ? NxColors.warningText : NxColors.muted,
-                    detalle: "\(f.area) · \(f.registros) \(f.registros == "1" ? "registro" : "registros")"
+                    detalle: [f.area, f.registros.isEmpty ? "" : "\(f.registros) \(f.registros == "1" ? "registro" : "registros")", f.hace].filter { !$0.isEmpty }.joined(separator: " · ")
                 )
             }
         }

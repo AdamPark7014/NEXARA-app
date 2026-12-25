@@ -35,6 +35,8 @@ data class ReglaVigilanteDto(
     val id: String? = null,
     val area: String? = null,
     val debe: String? = null,
+    /** Lo que pasa, con su número («9 personas con un rol que no coincide con su puesto»). */
+    val pasa: String? = null,
     val importante: Boolean? = null,
     val estado: String? = null,
     val rotos: Int? = null,

@@ -16,7 +16,7 @@ final class ControlRulesTests: XCTestCase {
     {
       "generadoAt": "2026-11-30T15:00:00Z",
       "hallazgos": {"ok": true, "datos": {"modo": "activo", "revisadoAt": "2026-11-30T13:40:00Z", "sinDato": 1, "reglas": [
-        {"id": "R12", "area": "asistencia", "debe": "Toda jornada cerrada tiene salida", "importante": false, "estado": "rota", "rotos": 3, "hayMas": false, "abiertos": 3, "desde": "2026-11-29T13:40:00.000Z"},
+        {"id": "R12", "area": "asistencia", "debe": "Toda jornada cerrada tiene salida", "pasa": "3 jornadas no coinciden con sus checadas", "importante": false, "estado": "rota", "rotos": 3, "hayMas": false, "abiertos": 3, "desde": "2026-11-29T13:40:00.000Z"},
         {"id": "R2", "area": "dinero", "debe": "Todo pago tiene comprobante", "importante": true, "estado": "rota", "rotos": 50, "hayMas": true, "desde": null},
         {"id": "R3", "area": "ventas", "debe": "Toda cotización tiene cliente", "importante": true, "estado": "ok", "rotos": 0}
       ]}},
@@ -57,9 +57,13 @@ final class ControlRulesTests: XCTestCase {
         XCTAssertEqual(h.filas.map(\.id), ["R2", "R12"])
         XCTAssertEqual(h.filas[0].registros, "50+")
         XCTAssertEqual(h.filas[0].area, "Dinero")
-        XCTAssertEqual(h.filas[0].hace, "todavía no se guarda desde cuándo")
+        XCTAssertEqual(h.filas[0].hace, "")
+        XCTAssertEqual(h.filas[0].titulo, "Todo pago tiene comprobante")
+        // Lo que pasa, no lo que debería pasar; el número va en la frase.
+        XCTAssertEqual(h.filas[1].titulo, "3 jornadas no coinciden con sus checadas")
+        XCTAssertEqual(h.filas[1].registros, "")
         XCTAssertEqual(h.filas[1].desde, "29 nov")
-        XCTAssertEqual(h.filas[1].hace, "rota desde ayer")
+        XCTAssertEqual(h.filas[1].hace, "sin corregir desde ayer")
         XCTAssertEqual(h.reglas, 3)
         XCTAssertEqual(h.importantes, 1)
     }

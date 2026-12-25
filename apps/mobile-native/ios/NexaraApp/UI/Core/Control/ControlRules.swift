@@ -119,6 +119,8 @@ enum ControlRules {
             let n = max(g.abiertos ?? 0, rotos)
             let desde = instante(g.desde)
             let id = g.id ?? ""
+            // `debe` dice lo que tendría que ser cierto: en una lista de problemas se lee al revés.
+            let pasa = (g.pasa ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             var numero = id
             if numero.hasPrefix("R") || numero.hasPrefix("r") { numero.removeFirst() }
             return Hallazgo(
@@ -126,10 +128,11 @@ enum ControlRules {
                 regla: "Regla \(numero)",
                 area: areas[g.area ?? ""] ?? (g.area ?? ""),
                 importante: g.importante == true,
-                titulo: g.debe ?? "",
-                registros: g.hayMas == true ? "\(n)+" : "\(n)",
-                desde: desde != nil ? diaCorto(desde, ahora: ahora, zona: zona) : "Sin fecha",
-                hace: desde != nil ? "rota \(haceDias(diasDesde(desde, ahora: ahora, zona: zona)))" : "todavía no se guarda desde cuándo"
+                titulo: pasa.isEmpty ? (g.debe ?? "") : pasa,
+                // La frase ya trae el número: no se dice dos veces.
+                registros: !pasa.isEmpty ? "" : g.hayMas == true ? "\(n)+" : "\(n)",
+                desde: desde != nil ? diaCorto(desde, ahora: ahora, zona: zona) : "",
+                hace: desde != nil ? "sin corregir \(haceDias(diasDesde(desde, ahora: ahora, zona: zona)))" : ""
             )
         }.sorted { a, b in
             if a.importante != b.importante { return a.importante }

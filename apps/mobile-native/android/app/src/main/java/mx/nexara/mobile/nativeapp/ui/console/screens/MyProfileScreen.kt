@@ -615,7 +615,6 @@ fun MyProfileScreen(
                             faltan.isEmpty() -> "Perfil completo"
                             else -> "Faltan ${faltan.size}: " + faltan.take(3).joinToString(", ").lowercase().replaceFirstChar { it.uppercase() }
                         },
-                        inicio = { NxMosaico(mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.KPIS_EQUIPO.key, NxTheme.colors.isDark), Icons.Outlined.Badge, lado = 40.dp) },
                         fin = {
                             Icon(
                                 if (abiertos) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
@@ -749,9 +748,6 @@ fun MyProfileScreen(
                 PermisosAmigables(
                     permisos = user.permissions,
                     accesoTotal = user.isSuperAdmin || PlatformAccounts.isCeoEquivalentEmail(user.email),
-                    slate = Slate,
-                    sub = Sub,
-                    brand = Brand,
                 )
             }
         }
@@ -1110,63 +1106,58 @@ private fun ProfileCoreSummary(
     }
 }
 
-/** «Lo que puedes hacer»: permisos por módulo en lenguaje llano; lo heredado de otros paneles, plegado. */
+/**
+ * «Lo que puedes hacer»: permisos por módulo en lenguaje llano. Va plegado, como «Mis datos»: a dirección le salían más de
+ * veinte renglones entre su foto y sus ajustes. Lo heredado de otros paneles, plegado aparte. Igual que iOS.
+ */
 @Composable
-private fun PermisosAmigables(
-    permisos: List<String>,
-    accesoTotal: Boolean,
-    slate: Color,
-    sub: Color,
-    brand: Color,
-) {
+private fun PermisosAmigables(permisos: List<String>, accesoTotal: Boolean) {
     val grupos = remember(permisos) { PermissionLabels.agrupar(permisos) }
     val core = grupos.filter { it.modulo.core }
     val otros = grupos.filter { !it.modulo.core }
-    var verOtros by remember { mutableStateOf(false) }
-    NxCard(contentPadding = PaddingValues(0.dp)) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Lo que puedes hacer", fontWeight = FontWeight.SemiBold, color = slate)
-            Text(
-                if (accesoTotal) "Tienes acceso completo de dirección a NEXARA." else "Según tu puesto en la empresa.",
-                style = MaterialTheme.typography.bodySmall,
-                color = sub,
-            )
-            core.forEach { g -> PermisoFila(g, slate, sub, brand) }
-            if (otros.isNotEmpty()) {
-                TextButton(onClick = { verOtros = !verOtros }) {
-                    Text(
-                        if (verOtros) "Ocultar módulos fuera de la app" else "Ver módulos fuera de la app (${otros.size})",
-                        color = brand,
-                    )
+    var abiertos by rememberSaveable { mutableStateOf(false) }
+    var verOtros by rememberSaveable { mutableStateOf(false) }
+    NxGrupo(vidrio = true) {
+        NxFila(
+            principal = "Lo que puedes hacer",
+            secundario = if (accesoTotal) "Acceso completo de dirección" else "Según tu puesto en la empresa",
+            fin = {
+                Icon(
+                    if (abiertos) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                    contentDescription = if (abiertos) "Ocultar" else "Mostrar",
+                    tint = NxColors.Muted,
+                )
+            },
+            flecha = false,
+            separador = false,
+            onClick = { abiertos = !abiertos },
+        )
+        AnimatedVisibility(visible = abiertos) {
+            Column {
+                core.forEach { PermisoFila(it) }
+                if (otros.isNotEmpty()) {
+                    HorizontalDivider(color = NxColors.BorderSubtle, thickness = 0.5.dp)
+                    TextButton(onClick = { verOtros = !verOtros }, modifier = Modifier.padding(horizontal = 4.dp)) {
+                        Text(
+                            when {
+                                verOtros -> "Ocultar los de la web"
+                                otros.size == 1 -> "Ver 1 módulo que solo está en la web"
+                                else -> "Ver ${otros.size} módulos que solo están en la web"
+                            },
+                            color = NxTheme.colors.brandText,
+                        )
+                    }
+                    if (verOtros) otros.forEach { PermisoFila(it) }
                 }
-                if (verOtros) otros.forEach { g -> PermisoFila(g, slate, sub, brand) }
             }
         }
     }
 }
 
 @Composable
-private fun PermisoFila(grupo: PermissionLabels.Grupo, slate: Color, sub: Color, brand: Color) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .background(NxColors.Sunken)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Box(
-            Modifier
-                .size(8.dp)
-                .clip(CircleShape)
-                .background(if (grupo.modulo.core) brand else sub),
-        )
-        Column(Modifier.weight(1f)) {
-            Text(grupo.modulo.nombre, fontWeight = FontWeight.SemiBold, color = slate, fontSize = 15.sp)
-            Text(PermissionLabels.unirAcciones(grupo.acciones), style = MaterialTheme.typography.bodySmall, color = sub)
-        }
-    }
+private fun PermisoFila(grupo: PermissionLabels.Grupo) {
+    HorizontalDivider(color = NxColors.BorderSubtle, thickness = 0.5.dp)
+    NxFila(principal = grupo.modulo.nombre, secundario = PermissionLabels.unirAcciones(grupo.acciones), flecha = false, separador = false)
 }
 
 @Composable

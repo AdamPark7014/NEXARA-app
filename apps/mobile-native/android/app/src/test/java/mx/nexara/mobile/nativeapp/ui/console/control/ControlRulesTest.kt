@@ -24,7 +24,7 @@ class ControlRulesTest {
     {
       "generadoAt": "2026-11-30T15:00:00Z",
       "hallazgos": {"ok": true, "datos": {"modo": "activo", "revisadoAt": "2026-11-30T13:40:00Z", "sinDato": 1, "reglas": [
-        {"id": "R12", "area": "asistencia", "debe": "Toda jornada cerrada tiene salida", "importante": false, "estado": "rota", "rotos": 3, "hayMas": false, "abiertos": 3, "desde": "2026-11-29T13:40:00Z"},
+        {"id": "R12", "area": "asistencia", "debe": "Toda jornada cerrada tiene salida", "pasa": "3 jornadas no coinciden con sus checadas", "importante": false, "estado": "rota", "rotos": 3, "hayMas": false, "abiertos": 3, "desde": "2026-11-29T13:40:00Z"},
         {"id": "R2", "area": "dinero", "debe": "Todo pago tiene comprobante", "importante": true, "estado": "rota", "rotos": 50, "hayMas": true, "desde": null},
         {"id": "R3", "area": "ventas", "debe": "Toda cotización tiene cliente", "importante": true, "estado": "ok", "rotos": 0}
       ]}},
@@ -64,6 +64,10 @@ class ControlRulesTest {
         assertEquals("50+", h.filas[0].registros)
         assertEquals("Dinero", h.filas[0].area)
         assertEquals("", h.filas[0].hace)
+        assertEquals("Todo pago tiene comprobante", h.filas[0].titulo)
+        // Lo que pasa, no lo que debería pasar; el número va en la frase.
+        assertEquals("3 jornadas no coinciden con sus checadas", h.filas[1].titulo)
+        assertEquals("", h.filas[1].registros)
         assertEquals("", h.filas[0].desde)
         assertEquals("29 nov", h.filas[1].desde)
         // «rota» era jerga: ahora «sin corregir» (sistema de apps 03-12-2026).

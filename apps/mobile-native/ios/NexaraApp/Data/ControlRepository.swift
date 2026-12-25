@@ -50,6 +50,8 @@ struct ReglaVigilante: Decodable {
     var id: String?
     var area: String?
     var debe: String?
+    /// Lo que pasa, con su número («9 personas con un rol que no coincide con su puesto»).
+    var pasa: String?
     var importante: Bool?
     var estado: String?
     var rotos: Int?

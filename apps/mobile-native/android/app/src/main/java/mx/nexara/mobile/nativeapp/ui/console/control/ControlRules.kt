@@ -90,13 +90,16 @@ object ControlRules {
             val n = if ((g.abiertos ?: 0) > rotos) g.abiertos!! else rotos
             val desde = instante(g.desde)
             val id = g.id.orEmpty()
+            // `debe` dice lo que tendría que ser cierto: en una lista de problemas se lee al revés.
+            val pasa = g.pasa?.trim()?.takeIf { it.isNotEmpty() }
             Hallazgo(
                 id = id,
                 regla = id,
                 area = AREAS[g.area] ?: g.area.orEmpty(),
                 importante = g.importante == true,
-                titulo = g.debe.orEmpty(),
-                registros = if (g.hayMas == true) "$n+" else n.toString(),
+                titulo = pasa ?: g.debe.orEmpty(),
+                // La frase ya trae el número: no se dice dos veces.
+                registros = if (pasa != null) "" else if (g.hayMas == true) "$n+" else n.toString(),
                 // Sin fecha de inicio no se dice nada (nada de «todavía no se guarda desde cuándo»).
                 desde = if (desde != null) diaCorto(desde, ahora, zona) else "",
                 hace = if (desde != null) "sin corregir ${haceDias(diasDesde(desde, ahora, zona))}" else "",
