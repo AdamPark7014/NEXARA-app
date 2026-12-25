@@ -80,7 +80,7 @@ jobs:
       - name: Versión de prueba para la actualización
         run: |
           $p = [version]$env:V; $n = "$($p.Major).$($p.Minor).$($p.Build + 1)"
-          npx electron-builder --win --publish never "-c.extraMetadata.version=$n" -c.directories.output=salida-siguiente
+          npx electron-builder --win --publish never "-c.extraMetadata.version=$n" "-c.directories.output=salida-siguiente"
           if ($LASTEXITCODE) { exit 1 }
           "SIGUIENTE=$n" >> $env:GITHUB_ENV
 
