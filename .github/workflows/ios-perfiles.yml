@@ -144,8 +144,8 @@ jobs:
           fi
           # Cada 15 s, cuánto procesador gasta la app; si pasa de 70 %, qué está haciendo y qué se ve. Dice si una pantalla se trabó o la máquina va lenta.
           mkdir -p "$RUNNER_TEMP/pulso"
-          ( n=0; while sleep 15; do
-              L="$(ps -Ao pid,%cpu,rss,comm | grep '/NexaraApp$' | head -1)"
+          ( set +e; n=0; while sleep 15; do
+              L="$(ps -Ao pid,%cpu,rss,comm | grep '/NexaraApp$' | head -1 || true)"
               echo "$(date +%H:%M:%S) carga $(sysctl -n vm.loadavg) | $L" >> "$RUNNER_TEMP/pulso/pulso.txt"
               set -- $L; [ $# -ge 2 ] || continue
               if [ "${2%.*}" -ge 70 ] && [ $n -lt 20 ]; then
