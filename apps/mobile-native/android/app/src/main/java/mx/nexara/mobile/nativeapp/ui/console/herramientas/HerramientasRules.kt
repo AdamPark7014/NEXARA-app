@@ -550,6 +550,15 @@ object HerramientasRules {
 
     fun motivoValido(texto: String): Boolean = texto.trim().length >= MIN_MOTIVO
 
+    /** Los plazos de un toque al pedir (iOS `plazosParaPedir`); otra fecha se elige en el calendario. */
+    fun plazosParaPedir(hoy: LocalDate): List<Pair<String, LocalDate>> = listOf(
+        "Mañana" to hoy.plusDays(1),
+        "3 días" to hoy.plusDays(3),
+        "1 semana" to hoy.plusDays(7),
+        "2 semanas" to hoy.plusDays(14),
+        "1 mes" to hoy.plusDays(30),
+    )
+
     /** Qué le falta a «Pedir préstamo»; `null` si ya se puede mandar. */
     fun faltaParaPedir(piezaId: Long?, regreso: LocalDate?, motivo: String, hoy: LocalDate): String? = when {
         piezaId == null -> "Elige la herramienta."

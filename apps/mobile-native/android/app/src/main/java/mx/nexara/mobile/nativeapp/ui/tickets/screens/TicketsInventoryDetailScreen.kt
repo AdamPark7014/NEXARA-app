@@ -16,7 +16,7 @@ import androidx.compose.foundation.background
 
 import androidx.compose.foundation.selection.toggleable
 
-import androidx.compose.material3.Switch
+import mx.nexara.mobile.nativeapp.ui.enterprise.Switch
 
 import androidx.compose.ui.semantics.Role
 

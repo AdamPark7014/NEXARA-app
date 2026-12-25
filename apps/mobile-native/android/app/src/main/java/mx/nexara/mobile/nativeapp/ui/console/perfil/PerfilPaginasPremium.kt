@@ -50,8 +50,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
+import mx.nexara.mobile.nativeapp.ui.enterprise.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -227,14 +226,6 @@ fun PerfilFilaInterruptor(
             checked = checked,
             onCheckedChange = null,
             enabled = enabled,
-            colors = SwitchDefaults.colors(
-                checkedTrackColor = c.brand,
-                checkedThumbColor = Color.White,
-                checkedBorderColor = c.brand,
-                uncheckedTrackColor = c.border,
-                uncheckedThumbColor = Color.White,
-                uncheckedBorderColor = c.borderStrong,
-            ),
         )
     }
 }

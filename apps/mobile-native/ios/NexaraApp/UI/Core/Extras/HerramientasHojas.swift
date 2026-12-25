@@ -435,7 +435,8 @@ struct PedirPrestamoView: View {
     @State private var contesto = false
     @State private var errorBusqueda: String?
     @State private var pieza: PiezaDeInventario?
-    @State private var plazo = HerramientasReglas.plazoPorOmision
+    /// `AAAA-MM-DD` en que la regresa: un plazo de un toque o la del calendario.
+    @State private var regreso = ""
     @State private var motivo = ""
     @State private var actividades: [ActividadDeSolicitud] = []
     @State private var actividadId: Int?
@@ -449,9 +450,7 @@ struct PedirPrestamoView: View {
 
     private var plazos: [HerramientasReglas.OpcionPlazo] { HerramientasReglas.plazosParaPedir(hoy: hoy) }
 
-    private var fecha: HerramientasReglas.Dia? {
-        plazos.indices.contains(plazo) ? plazos[plazo].fecha : nil
-    }
+    private var fecha: HerramientasReglas.Dia? { HerramientasReglas.fecha(regreso) }
 
     private var escrito: String { consulta.trimmingCharacters(in: .whitespacesAndNewlines) }
 
@@ -481,6 +480,9 @@ struct PedirPrestamoView: View {
                     busqueda
                 }
             }
+        }
+        .onAppear {
+            if regreso.isEmpty { regreso = plazos[HerramientasReglas.plazoPorOmision].fecha.iso }
         }
         .task(id: consulta) { await buscar() }
         .task { await cargarActividades() }
@@ -547,20 +549,16 @@ struct PedirPrestamoView: View {
 
     @ViewBuilder
     private var formulario: some View {
-        NxFormGroup(header: "¿Cuándo la regresas?") {
-            NxChoiceList(
-                opciones: plazos.enumerated().map { indice, opcion in
-                    NxOpcion(
-                        id: indice,
-                        titulo: opcion.etiqueta,
-                        detalle: "Hasta el \(HerramientasReglas.fechaCorta(opcion.fecha, hoy: hoy))"
-                    )
-                },
-                seleccion: plazo,
-                habilitado: !enviando,
-                onSelect: { plazo = $0 }
-            )
-        }
+        OpcionesEnChips(
+            opciones: plazos.map { (valor: $0.fecha.iso, texto: $0.etiqueta) },
+            elegida: regreso,
+            onElegir: { if !enviando { regreso = $0 } }
+        )
+        NxFechaCampo(
+            label: "¿Cuándo la regresas?", value: $regreso,
+            permitirLimpiar: false, desde: NxHoraMexico.fecha(hoy.iso), fondoEtiqueta: NxColors.elevada
+        )
+        .disabled(enviando)
 
         CampoDelineado(
             etiqueta: "¿Por qué la necesitas?",

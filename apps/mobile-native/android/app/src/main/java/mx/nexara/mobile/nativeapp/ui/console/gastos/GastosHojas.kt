@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -31,7 +30,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -45,7 +43,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -69,6 +66,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxRowDivider
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusDot
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxUi
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilaInterruptor
 
 /**
  * Las dos hojas de Gastos: la ficha de uno y el alta de otro nuevo.
@@ -521,16 +519,7 @@ internal fun HojaDeAltaDeGasto(
             )
         }
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = AlturaToque)
-                .toggleable(value = recurrente, enabled = !enviando, role = Role.Switch) { recurrente = it },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text("Se repite cada mes", style = MaterialTheme.typography.bodyLarge, color = NxColors.Slate, modifier = Modifier.weight(1f))
-            Switch(checked = recurrente, onCheckedChange = null, enabled = !enviando)
-        }
+        NxFilaInterruptor("Se repite cada mes", recurrente, { recurrente = it }, habilitado = !enviando)
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             NxDenseSectionHeader(

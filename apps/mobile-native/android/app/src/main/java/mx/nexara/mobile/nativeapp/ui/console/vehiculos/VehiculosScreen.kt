@@ -882,7 +882,7 @@ internal fun DisponibleRow(
             vehiculo.combustibleUltimoPct?.let { "Combustible ${NxFormatoCampo.porcentaje(it.coerceIn(0, 100))}" },
         ).joinToString(" · ").ifBlank { null },
         inicio = { MosaicoVehiculo() },
-        extra = when {
+        fin = when {
             yaSolicitada -> { { NxStatusChip("Solicitud pendiente", NxTone.Warning) } }
             vehiculo.combustibleUltimoPct?.let { FlotillaRules.nivelCombustible(it) } == FlotillaRules.NivelCombustible.BAJO ->
                 { { NxStatusChip("Gasolina baja", NxTone.Danger) } }

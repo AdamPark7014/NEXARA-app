@@ -13,7 +13,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,6 +49,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilaInterruptor
 
 data class PedirCompraEstado(
     val puedePedir: Boolean = false,
@@ -242,14 +242,7 @@ internal fun HojaPedirCompra(
                 value = f.paraCuando,
                 onValueChange = { poner(f.copy(paraCuando = it)) },
             )
-            Row(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("Es urgente", style = MaterialTheme.typography.bodyLarge, color = NxColors.Slate)
-                Switch(checked = f.urgente, onCheckedChange = { poner(f.copy(urgente = it)) })
-            }
+            NxFilaInterruptor("Es urgente", f.urgente, { poner(f.copy(urgente = it)) })
             NxFormTextField(
                 value = f.detalle,
                 onValueChange = { poner(f.copy(detalle = it.take(1000))) },

@@ -3,10 +3,8 @@ package mx.nexara.mobile.nativeapp.ui.console.facturas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -14,7 +12,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -31,6 +28,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterPill
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilaInterruptor
 
 @Composable
 internal fun NotaDeHoja(texto: String) = Text(texto, style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2)
@@ -129,10 +127,7 @@ internal fun HojaPagar(f: FacturaDto, state: FacturaDetalleUiState, vm: FacturaD
         NxFormTextField(value = referencia, onValueChange = { referencia = it.take(100) }, label = "Referencia (opcional)")
         NxFormTextField(value = notas, onValueChange = { notas = it.take(500) }, label = "Notas (opcional)", singleLine = false, imeAction = ImeAction.Done)
         if (conComplemento) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Timbrar el complemento de pago", style = MaterialTheme.typography.bodyLarge, color = NxColors.Slate, modifier = Modifier.weight(1f))
-                Switch(checked = complemento, onCheckedChange = { complemento = it })
-            }
+            NxFilaInterruptor("Timbrar el complemento de pago", complemento, { complemento = it })
         }
         ErrorDeHoja(state.errorAccion)
     }

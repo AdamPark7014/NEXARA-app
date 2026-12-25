@@ -43,6 +43,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxUi
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilaInterruptor
 
 /**
  * «Editar» de MI gasto mientras nadie lo ha revisado (tanda 2 de «funciones que faltan», 20-12-2026): cuánto, en qué, categoría, de
@@ -161,13 +162,7 @@ internal fun HojaEditarGasto(
                 )
             }
 
-            NxFilterChip(
-                selected = recurrente,
-                onClick = { recurrente = !recurrente },
-                enabled = !enviando,
-                label = { Text("Se repite cada mes") },
-                modifier = Modifier.heightIn(min = AlturaToque),
-            )
+            NxFilaInterruptor("Se repite cada mes", recurrente, { recurrente = it }, habilitado = !enviando)
 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 NxDenseSectionHeader(

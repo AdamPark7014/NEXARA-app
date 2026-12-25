@@ -9,7 +9,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -54,6 +53,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilaInterruptor
 
 /** Lo que una hoja está guardando y por qué no se pudo; lo escrito se queda para reintentar. */
 internal class Envio(private val alcance: CoroutineScope) {
@@ -305,10 +305,7 @@ internal fun HojaBaja(repo: PersonalRepository, userId: Long, nombre: String, on
             )
             DatePickerField(label = "Fecha de baja", value = fecha, onValueChange = { fecha = it })
             NxFormTextField(value = comentario, onValueChange = { comentario = it }, label = "Comentario (opcional)", singleLine = false, minLines = 2)
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Dirección ya la autorizó", style = MaterialTheme.typography.bodyLarge, color = NxColors.Slate, modifier = Modifier.weight(1f))
-                Switch(checked = autorizada, onCheckedChange = { autorizada = it })
-            }
+            NxFilaInterruptor("Dirección ya la autorizó", autorizada, { autorizada = it })
             if (autorizada) {
                 NxFormTextField(value = justificacion, onValueChange = { justificacion = it }, label = "Quién la autorizó y cuándo", singleLine = false, minLines = 2)
             }

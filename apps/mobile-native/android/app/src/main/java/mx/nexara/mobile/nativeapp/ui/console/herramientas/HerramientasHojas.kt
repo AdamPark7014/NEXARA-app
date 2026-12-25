@@ -39,7 +39,6 @@ import mx.nexara.mobile.nativeapp.data.api.KitPiezaDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
 import mx.nexara.mobile.nativeapp.ui.common.LiveCameraCaptureDialog
-import mx.nexara.mobile.nativeapp.ui.console.activities.DatePickerField
 import mx.nexara.mobile.nativeapp.ui.console.activities.PickerField
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
@@ -56,6 +55,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxUi
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCampoFecha
 
 /** Lo que tarda en buscar desde la última letra: en campo, una petición por tecla es una pantalla parpadeando. */
 private const val ESPERA_BUSQUEDA_MS = 350L
@@ -82,7 +82,7 @@ internal fun HojaPedirPrestamo(
     var resultados by remember { mutableStateOf<List<KitPiezaDto>?>(null) }
     var errorBusqueda by remember { mutableStateOf<String?>(null) }
     var pieza by remember { mutableStateOf<KitPiezaDto?>(null) }
-    var regresoTexto by remember { mutableStateOf("") }
+    var regresoTexto by remember { mutableStateOf(hoy.plusDays(7).toString()) }
     var motivo by remember { mutableStateOf("") }
     var actividades by remember { mutableStateOf<List<HerramientaActividadDto>>(emptyList()) }
     var actividad by remember { mutableStateOf<HerramientaActividadDto?>(null) }
@@ -197,11 +197,18 @@ internal fun HojaPedirPrestamo(
 
         // Primero la pieza; lo demás se pregunta cuando ya hay una elegida (igual que iOS).
         if (elegida != null) {
-            DatePickerField(
-                label = "¿Cuándo la regresas?",
-                value = regresoTexto,
-                onValueChange = { regresoTexto = it },
-            )
+            FilaDeChips {
+                HerramientasRules.plazosParaPedir(hoy).forEach { (etiqueta, fecha) ->
+                    NxFilterChip(
+                        selected = fecha.toString() == regresoTexto,
+                        onClick = { regresoTexto = fecha.toString() },
+                        enabled = !enviando,
+                        label = { Text(etiqueta) },
+                        modifier = Modifier.heightIn(min = AlturaToque),
+                    )
+                }
+            }
+            NxCampoFecha("¿Cuándo la regresas?", regresoTexto, { regresoTexto = it }, habilitado = !enviando, desde = hoy)
 
             SeccionDestinoGasto(
                 destino = destino,

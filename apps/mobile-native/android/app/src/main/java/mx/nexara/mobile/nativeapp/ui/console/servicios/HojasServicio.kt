@@ -4,10 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -16,7 +14,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -35,6 +32,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilaInterruptor
 
 /** Un formulario: el error arriba, los campos y la acción fija abajo con el porqué cuando todavía no se puede. */
 @Composable
@@ -252,13 +250,10 @@ internal fun HojaSucursal(
         NxFormTextField(f.contactoNombre, { f = f.copy(contactoNombre = it.take(160)) }, label = "Contacto (opcional)")
         NxFormTextField(f.contactoTelefono, { f = f.copy(contactoTelefono = it.take(40)) }, label = "Teléfono (opcional)", keyboardType = KeyboardType.Phone)
         if (sucursal != null) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Column(Modifier.weight(1f)) {
-                    Text("Con servicio", style = MaterialTheme.typography.bodyLarge, color = NxColors.Slate)
-                    Nota("Apagada ya no se puede elegir al levantar un ticket y su acceso al portal se cierra. Lo anterior se conserva.")
-                }
-                Switch(checked = f.activa != false, onCheckedChange = { f = f.copy(activa = it) })
-            }
+            NxFilaInterruptor(
+                "Con servicio", f.activa != false, { f = f.copy(activa = it) },
+                detalle = "Apagada ya no se puede elegir al levantar un ticket y su acceso al portal se cierra. Lo anterior se conserva.",
+            )
         }
     }
 }

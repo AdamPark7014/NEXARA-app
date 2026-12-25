@@ -1,7 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.usuarios
 
 import mx.nexara.mobile.nativeapp.ui.console.incidencias.IncidenciasRhRules
-import androidx.compose.material3.Switch
+import mx.nexara.mobile.nativeapp.ui.enterprise.Switch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
