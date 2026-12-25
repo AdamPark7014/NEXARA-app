@@ -3,9 +3,6 @@ import SwiftUI
 
 /// Las hojas de un préstamo de vehículo. Espejo: `PrestamosHojas.kt`.
 
-    }
-}
-
 // MARK: - Más tiempo
 
 /// Mover el regreso. Quien lo trae (`gestiona` = false) lo pide y espera respuesta; quien gestiona lo extiende aquí mismo. Si otra persona
