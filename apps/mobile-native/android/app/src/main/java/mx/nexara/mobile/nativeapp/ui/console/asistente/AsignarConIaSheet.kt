@@ -858,7 +858,7 @@ internal fun TarjetaPropuesta(
             val traslado = AsistenteIaRules.textoTraslado(p)
             val conRenglonProyecto = AsistenteIaRules.muestraProyecto(p, proyectos)
             val conRenglonLugar = AsistenteIaRules.muestraLugar(p, sucursales)
-            NxGrupo(color = NxColors.Surface) {
+            NxGrupo {
                 if (!eligeTipo) {
                     NxFila(principal = "Tipo", secundario = tipoNombre, onClick = if (bloqueada) null else ({ cambiandoTipo = true }))
                 }

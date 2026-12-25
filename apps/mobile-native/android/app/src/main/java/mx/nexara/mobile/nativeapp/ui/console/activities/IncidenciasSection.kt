@@ -118,7 +118,7 @@ internal fun IncidenciasSection(
     if (!puedeRegistrar && lista.isEmpty() && recomendaciones.isEmpty()) return
 
     if (lista.isNotEmpty() || puedeRegistrar) {
-        NxGrupo(titulo = "Incidencias · ${lista.size}", color = NxColors.Surface) {
+        NxGrupo(titulo = "Incidencias · ${lista.size}") {
             lista.forEachIndexed { n, i ->
                 Renglon(
                     IncidenciasRules.nombre(IncidenciasRules.TIPOS_INCIDENCIA, i.tipo), i.descripcion, IncidenciasRules.marca(i),
@@ -129,7 +129,7 @@ internal fun IncidenciasSection(
         }
     }
     if (recomendaciones.isNotEmpty() || puedeGestionar) {
-        NxGrupo(titulo = "Recomendaciones · ${recomendaciones.size}", color = NxColors.Surface) {
+        NxGrupo(titulo = "Recomendaciones · ${recomendaciones.size}") {
             recomendaciones.forEachIndexed { n, r ->
                 Renglon(
                     IncidenciasRules.nombre(IncidenciasRules.TIPOS_RECOMENDACION, r.tipo), r.descripcion, IncidenciasRules.marca(r),

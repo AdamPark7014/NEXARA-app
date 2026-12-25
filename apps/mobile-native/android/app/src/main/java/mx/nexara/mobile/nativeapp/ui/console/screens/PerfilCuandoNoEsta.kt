@@ -139,7 +139,7 @@ private fun HojaDelegar(vm: DelegacionesViewModel, s: DelegacionesUiState) {
         accionCargando = s.enviando,
     ) {
         if (s.delegado != null) {
-            NxGrupo(color = NxColors.Surface) {
+            NxGrupo {
                 NxFila(
                     principal = s.delegado.nombre.orEmpty().ifBlank { "Persona" },
                     secundario = "Aprobará por ti",
@@ -170,7 +170,7 @@ private fun HojaDelegar(vm: DelegacionesViewModel, s: DelegacionesUiState) {
                     if (lista.isEmpty()) {
                         Text("Nadie coincide con lo que escribiste.", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
                     } else {
-                        NxGrupo(color = NxColors.Surface) {
+                        NxGrupo {
                             lista.forEachIndexed { i, p ->
                                 NxFila(
                                     principal = p.nombre.orEmpty().ifBlank { "Persona ${p.id}" },

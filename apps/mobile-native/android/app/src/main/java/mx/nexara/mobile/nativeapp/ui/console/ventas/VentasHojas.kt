@@ -295,7 +295,7 @@ private fun ContenidoDeOportunidad(
             ChipDeSeguimiento(o.seguimiento, hoy)
         }
         ContactoDeVentas(o.telefono, o.correo)
-        NxGrupo(color = NxColors.Surface) {
+        NxGrupo {
             NxFila(principal = quien, secundario = "De quién es", negrita = false)
             NxFila(principal = VentasRules.pesos(o.valor), secundario = "Monto estimado, sin IVA", negrita = false)
             NxFila(principal = VentasRules.etiquetaEtapa(etapa), secundario = "Etapa", negrita = false, separador = false)
@@ -313,7 +313,7 @@ private fun ContenidoDeOportunidad(
 @Composable
 private fun HojaMover(state: VentasUiState, actual: String, onVolver: () -> Unit, onElegir: (String) -> Unit) {
     NxSheet(onDismiss = onVolver, titulo = "Mover de etapa", fraccionDeAlto = ALTO_DE_HOJA, etiquetaCancelar = "Volver") {
-        NxGrupo(color = NxColors.Surface) {
+        NxGrupo {
             VentasRules.ETAPAS.forEachIndexed { i, (id, etiqueta) ->
                 NxFila(
                     principal = etiqueta,

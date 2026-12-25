@@ -2,6 +2,13 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+## 25-12-2026 · 05:58 México (11:58 UTC del 25) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · iPhone y Android: detalle de actividad y grupos dentro de hojas
+
+- Android: los `NxGrupo` con fondo `Surface` no se veían (las hojas y las pantallas ya son de ese gris); ahora son tarjeta blanca como en iPhone (Incidencias, Recomendaciones, hojas de factura, supervisión, clientes finales y otras). La barra de avance de evidencias es la misma de iPhone, con «0 %».
+- iPhone: «Adjuntar archivo», «Ver fotos, PDF y formularios» y los demás botones de contorno de Evidencias son el botón suave de siempre.
+- El rojo de «Android · assembleDebug» en 426bd517 fue una descarga rechazada por Maven (429), no el código: compiló y no llegó a correr pruebas.
+- Web y API: no aplica. Android: tipos revisados. iOS: revisión estática limpia. Falta compilar en GitHub.
+
 ## 25-12-2026 · 05:55 México (11:55 UTC) · claude-code (nube, hilo «Asignar vehículos y recursos sin solicitud») · hojas que se escondían y Material desde Almacén
 
 - **Android, falla real corregida (7a60d6a7):** si el contenido de una hoja cambiaba de alto mientras subía (llegaba la lista), la hoja podía

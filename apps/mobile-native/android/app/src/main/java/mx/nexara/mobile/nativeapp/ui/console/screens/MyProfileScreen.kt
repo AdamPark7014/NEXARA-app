@@ -1044,6 +1044,7 @@ private fun ProfileCoreSummary(
                         modifier = Modifier.weight(1f).height(8.dp).clip(NxShapes.Pill),
                         color = pctColor,
                         trackColor = NxColors.Border,
+                        drawStopIndicator = {},
                     )
                 }
             }

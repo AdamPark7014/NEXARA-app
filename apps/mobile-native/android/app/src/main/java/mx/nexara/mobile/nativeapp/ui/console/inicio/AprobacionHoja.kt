@@ -131,7 +131,7 @@ internal fun androidx.compose.foundation.layout.ColumnScope.AprobacionHojaConten
     )
     if (p?.cubresA != null) MarcaCubres(p.cubresA)
     if (p != null) {
-        NxGrupo(color = NxColors.Surface) {
+        NxGrupo {
             // El concepto que la lista ya enseña (cliente · proyecto, proveedor, categoría): la hoja no puede decir menos que la fila.
             p.detalle?.takeIf { it.isNotBlank() }?.let { NxFila(principal = "De qué", secundario = it, flecha = false, maxLineasSecundario = 3) }
             // Con su cara: quien autoriza decide sobre una persona, no sobre un nombre suelto.

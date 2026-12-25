@@ -75,7 +75,7 @@ fun NxAnilloEnVivo(
         }
         if (conPorcentaje) {
             Text(
-                "${(avance.coerceIn(0f, 9.99f) * 100).roundToInt()}%",
+                "${(avance.coerceIn(0f, 9.99f) * 100).roundToInt()} %",
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
                 color = if (excedida) c.warningText else c.brandText,
                 maxLines = 1,

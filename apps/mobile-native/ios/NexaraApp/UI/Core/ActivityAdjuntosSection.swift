@@ -143,40 +143,16 @@ struct ActivityAdjuntosSection: View {
         }
     }
 
-    /// «Adjuntar archivo» con el contorno de `NxSecondaryButton`. Solo documentos desde Archivos
+    /// «Adjuntar archivo», el botón suave de siempre. Solo documentos desde Archivos
     /// (Adam, 29-10): sin cámara ni Fotos; las fotos van en Evidencias.
     private var botonAdjuntar: some View {
-        Button {
+        NxSecondaryButton(
+            subiendo ? ActivityAdjuntosRules.subiendo : ActivityAdjuntosRules.adjuntar,
+            systemImage: "paperclip", loading: subiendo, fullWidth: true
+        ) {
             errorAccion = nil
             eligiendoArchivos = true
-        } label: {
-            HStack(spacing: 8) {
-                if subiendo {
-                    ProgressView()
-                        .controlSize(.small)
-                        .tint(NxColors.brand)
-                        .frame(width: 18, height: 18)
-                } else {
-                    Image(systemName: "paperclip")
-                        .font(.system(size: 17, weight: .semibold))
-                        .frame(width: 18, height: 18)
-                        .accessibilityHidden(true)
-                }
-                Text(subiendo ? ActivityAdjuntosRules.subiendo : ActivityAdjuntosRules.adjuntar)
-                    .font(NxType.labelLarge)
-                    .lineLimit(1)
-            }
-            .foregroundStyle(subiendo ? NxColors.muted : NxColors.brandText)
-            .padding(.horizontal, 18)
-            .padding(.vertical, 12)
-            .frame(maxWidth: .infinity, minHeight: NxMetrics.primaryButtonHeight)
-            .overlay(
-                RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-                    .strokeBorder(subiendo ? NxColors.border : NxColors.borderStrong, lineWidth: 1)
-            )
-            .contentShape(Rectangle())
         }
-        .disabled(subiendo)
         .accessibilityIdentifier("adjuntar-archivo")
     }
 
