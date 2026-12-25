@@ -1,11 +1,3 @@
-Préstamos de vehículo
-Uno espera tu respuesta.
-Toyota Hilux gris · TPD-52-31
-Pablo Nieto · Llevar cámaras y escalera
-Rechazar Toyota Hilux gris · TPD-52-31
-Rechazar
-Aprobar Toyota Hilux gris · TPD-52-31
-Aprobar
 Requisiciones por aprobar
 Uno espera tu respuesta.
 REQ-000001 · Cable para Plantel Norte
@@ -26,7 +18,7 @@ Evidencias por revisar
 1 la revisa su jefe
 Instalar 4 cámaras en el acceso
 Se ve bien
-Pablo Nieto · enviada hace 7 min
+Pablo Nieto · enviada hace 8 min
 Volver
 Aprobaciones
 Inicio

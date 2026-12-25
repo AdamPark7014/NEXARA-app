@@ -2,7 +2,7 @@ LISTA     gerencia · Registrar un prospecto
 LISTA     gerencia · Asignar un vehículo
 LISTA     gerencia · Asignar una herramienta
 LISTA     gerencia · Asignar un viático
-ATORADA   gerencia · Asignar material desde la actividad · paso 3 de 10: ('toca', '^Asignar material$')
+ATORADA   gerencia · Asignar material desde la actividad · paso 7 de 11: ('toca', '^Cable UTP')
 LISTA     gerencia · Autorizar un gasto
 LISTA     gerencia · Rechazar un viático con motivo
 LISTA     gerencia · Convocar una reunión
@@ -82,3 +82,4 @@ Todo salió.
 Respuestas con error que recibió la app:
       3 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
       2 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general
+      1 403 GET /api/me/activities/5/herramientas · usuario 1 · Esta actividad no está asignada a ti

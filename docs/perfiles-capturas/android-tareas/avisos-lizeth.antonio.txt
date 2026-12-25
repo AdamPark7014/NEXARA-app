@@ -1,5 +1,5 @@
 LISTA     lizeth.antonio · Asignar un vehículo
-ATORADA   lizeth.antonio · Aprobar un vehículo · paso 3 de 4: ('toca', '^Aprobar Chevrolet')
+LISTA     lizeth.antonio · Aprobar un vehículo
 LISTA     lizeth.antonio · Rechazar una compra con motivo
 LISTA     lizeth.antonio · Dar de alta una unidad
 LISTA     tere.garcia · Aprobar un permiso

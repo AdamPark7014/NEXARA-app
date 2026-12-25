@@ -1,4 +1,3 @@
-Ya la mandaste a revisión. Te avisamos cuando tu jefe la valide.
 Tu lugar, Campo y soporte · esta semana. Sin lugar aún. Llevas 1 de 3 actividades medidas esta semana; con 3 entras al ranking.
 Semana
 Semana
@@ -12,10 +11,10 @@ Tu meta de hoy: 0 de 2 actividades hechas
 Tu meta de hoy
 0 de 2 actividades hechas
 0 %
-En jornada desde 02:11, GPS activo, llevas 13 min
-En jornada desde 02:11
+En jornada desde 02:53, GPS activo, llevas 15 min
+En jornada desde 02:53
 GPS activo
-13 min
+15 min
 hoy
 Comida
 Terminar jornada
@@ -23,7 +22,11 @@ Tu jornada sigue abierta · se toma tu ubicación cada 30 min hasta tu salida
 Siguen hoy
 Ver todas
 Configurar el grabador
-02:17 · 1 h
+03:01 · 1 h
+Accesos rápidos
+Editar
+Pedir herramienta
+Sacar vehículo
 Inicio
 Inicio
 Actividades, 2 pendientes
