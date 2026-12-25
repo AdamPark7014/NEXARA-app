@@ -8,6 +8,14 @@
 - **Lo pedido sin señal aparece solo en su lista** cuando sale de la cola: `NxAlSalirLaCola` (dentro de `NxPullToRefreshBox`) en Android y `.nxRecargable` en iOS. En iOS usar `.nxRecargable`, no `.refreshable`.
 - Prueba: «Asignar un vehículo» chocaba con la Nissan ya prestada del sembrado (409 correcto); hay una Toyota libre. Lo que se atora ahora anota qué se veía.
 - Web/API: no aplica (la web no tiene cola sin señal). Android: hecho, falta compilar en CI. iOS: hecho, falta compilar en CI.
+## 2026-12-25 01:42 México (07:42 UTC) · claude-code (nube, hilo «Crear instalador de Nexara para computadora»)
+
+- Instalador propio de Windows (`apps/escritorio/instalador`, WPF): bienvenida, opciones, avance con el logotipo que se arma y cierre. Adam aprobó el diseño (06:40 UTC). Adentro lleva el paquete de electron-builder, que también usan las actualizaciones.
+- Probado en un Windows limpio (corrida de 953762f9, todo en verde): instala en 22 s, abre, la ventana se cierra y sigue corriendo, se actualiza sola de 1.0.0 a 1.0.1, reconoce la ya instalada y desinstala sin dejar rastros.
+- Mac: `Nexara-Instalador-Mac.dmg` (Apple e Intel), flujo «Escritorio · Mac». Instala y abre en una Mac limpia. Sin firma de Apple, macOS la detiene al bajarla y no se actualiza sola.
+- Sin probar: entrar con una cuenta, ver el aviso de Windows en pantalla (en la prueba el servidor estaba en «no molestar»), compartir pantalla.
+- Nada publicado: los dos archivos están en borradores de GitHub. Publicar, firmar y desplegar esperan el OK de Adam. Para que la descarga y «Continuar con Google» funcionen falta desplegar web (`next.config.js`) y API (90817b4).
+- Plataformas: Web hecho (sin desplegar) · API hecho (sin desplegar) · Android e iOS no aplica (es la app de computadora).
 
 ## 2026-12-25 01:25 México (07:25 UTC) · claude-code (nube, hilo «Adaptar la app a tabletas»)
 
