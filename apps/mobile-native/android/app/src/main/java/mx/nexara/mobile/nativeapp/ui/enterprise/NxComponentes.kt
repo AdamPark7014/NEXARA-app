@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.enterprise
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -29,27 +29,35 @@ import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
@@ -275,10 +283,9 @@ fun NxInfoNote(texto: String, modifier: Modifier = Modifier) {
 // ── Hoja modal única ────────────────────────────────────────────────────────
 
 /**
- * La hoja modal de TODA la app: esquinas superiores de 16, asa, título de 17 centrado, margen de 16 y,
- * si hay acción, el botón primario abajo a todo lo ancho con «Cancelar» como texto debajo. Se abre en
- * el detent medio cuando el contenido es corto (no obliga a expandir). Las hojas con formulario largo
- * hacen scroll dentro; el botón queda fijo al pie.
+ * La hoja modal de TODA la app, igual que la de iPhone (`NxSheet.swift`): fondo de pantalla con los grupos en blanco, asa
+ * corta, «Cancelar» a la izquierda, título de 17 centrado, un filo y, si hay acción, el botón primario fijo abajo. Abre al
+ * alto de su contenido y crece con él; el formulario largo se desplaza dentro.
  *
  * [titulo] `null` deja que el contenido ponga su propio encabezado (hojas con foto o ficha).
  */
@@ -289,13 +296,9 @@ fun NxSheet(
     modifier: Modifier = Modifier,
     titulo: String? = null,
     subtitulo: String? = null,
-    /** `true` para hojas con formulario largo que deben abrirse completas; por omisión, detent medio si el contenido es corto. */
-    abrirCompleta: Boolean = false,
-    /**
-     * Alto fijo como fracción de la pantalla (p. ej. 0.88) para formularios cuyo contenido cambia de tamaño al cargar o al elegir: la hoja de Material no
-     * vuelve a acomodarse cuando su contenido crece después de abrirse (el contenido se salía por abajo y la acción quedaba fuera de la vista). Con alto
-     * fijo la hoja siempre mide lo mismo, no llega a la barra de estado y la acción queda abajo. `null`: se ajusta al contenido.
-     */
+    /** `false` solo para la hoja que debe detenerse a media pantalla; las demás abren al alto de su contenido, como en iPhone. */
+    abrirCompleta: Boolean = true,
+    /** Tope de alto como fracción de la pantalla (p. ej. 0.88). Lo corto mide lo que ocupa; `null`: hasta casi toda la pantalla. */
     fraccionDeAlto: Float? = null,
     etiquetaAccion: String? = null,
     onAccion: (() -> Unit)? = null,
@@ -310,17 +313,32 @@ fun NxSheet(
     etiquetaCancelar: String? = if (onAccion != null) "Cancelar" else "Cerrar",
     /** Barra propia fija abajo, para la hoja que no cabe en una sola acción («Asignar con IA»). */
     pie: (@Composable ColumnScope.() -> Unit)? = null,
+    /** Con algo capturado, ni jalar ni tocar afuera la cierran; «Cancelar» y el gesto de atrás llaman a [onDismiss], que pregunta. */
+    protegida: Boolean = false,
+    /** `false` cuando el contenido trae su propia lista con desplazamiento y márgenes («Nueva cotización»). */
+    desplazable: Boolean = true,
     contenido: @Composable ColumnScope.() -> Unit,
 ) {
+    val sinCerrar by rememberUpdatedState(protegida || accionCargando)
+    val permitir = remember { { valor: SheetValue -> valor != SheetValue.Hidden || !sinCerrar } }
+    val estado = rememberModalBottomSheetState(skipPartiallyExpanded = abrirCompleta || fraccionDeAlto != null, confirmValueChange = permitir)
+    // Si el contenido crece mientras la hoja sube (llegaron los datos), Material se queda en el alto viejo y el botón cae fuera.
+    var alto by remember { mutableIntStateOf(0) }
+    LaunchedEffect(alto) {
+        if (alto > 0 && estado.targetValue == SheetValue.Expanded) estado.expand()
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = abrirCompleta || fraccionDeAlto != null),
-        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
-        containerColor = NxColors.Card,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = NxColors.BorderStrong) },
+        sheetState = estado,
+        shape = NxFormaHoja,
+        containerColor = nxColorDeHoja(),
+        dragHandle = { NxAsaDeHoja() },
         modifier = modifier,
     ) {
+        BackHandler(enabled = protegida || accionCargando) { if (!accionCargando) onDismiss() }
         NxHojaContenido(
+            modifier = Modifier.onSizeChanged { alto = it.height },
+            desplazable = desplazable,
             fraccionDeAlto = fraccionDeAlto,
             onDismiss = onDismiss,
             titulo = titulo,
@@ -345,6 +363,8 @@ fun NxSheet(
  */
 @Composable
 internal fun NxHojaContenido(
+    modifier: Modifier = Modifier,
+    desplazable: Boolean = true,
     fraccionDeAlto: Float? = null,
     onDismiss: () -> Unit,
     titulo: String?,
@@ -360,10 +380,11 @@ internal fun NxHojaContenido(
     motivoDeshabilitada: String? = null,
     contenido: @Composable ColumnScope.() -> Unit,
 ) {
+    CompositionLocalProvider(LocalNxVistaDeHoja provides LocalView.current) {
         Column(
-            modifier = Modifier
+            modifier = modifier
                 .fillMaxWidth()
-                .then(if (fraccionDeAlto != null) Modifier.fillMaxHeight(fraccionDeAlto) else Modifier)
+                .nxTopeDeAlto(fraccionDeAlto ?: TopeDeHoja)
                 .navigationBarsPadding(),
         ) {
             if (titulo != null) {
@@ -403,16 +424,22 @@ internal fun NxHojaContenido(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = NxMedidas.MargenLateral),
                     )
                 }
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(4.dp))
+                HorizontalDivider(color = NxColors.Border)
             }
-            Column(
-                modifier = Modifier
-                    .weight(1f, fill = fraccionDeAlto != null)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = NxMedidas.MargenLateral),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                content = contenido,
-            )
+            if (desplazable) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = NxMedidas.MargenLateral)
+                        .padding(top = if (titulo != null) 16.dp else 4.dp, bottom = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    content = contenido,
+                )
+            } else {
+                Column(Modifier.weight(1f).fillMaxWidth(), content = contenido)
+            }
             if (pie != null) {
                 HorizontalDivider(color = NxColors.Border)
                 Column(
@@ -423,7 +450,7 @@ internal fun NxHojaContenido(
                 )
             } else if (onAccion != null && etiquetaAccion != null) {
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = NxMedidas.MargenLateral).padding(top = 12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = NxMedidas.MargenLateral).padding(top = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     motivoDeshabilitada?.takeIf { it.isNotBlank() && !accionHabilitada && !accionCargando }?.let {
@@ -455,8 +482,38 @@ internal fun NxHojaContenido(
                     }
                 }
             }
-            Spacer(Modifier.height(16.dp))
+            if (desplazable || pie != null) Spacer(Modifier.height(12.dp))
         }
+    }
+}
+
+/** La vista de la hoja abierta. Un diálogo a pantalla completa que sale de ella (cámara, PDF) tiene otra: ahí ya no cuenta. */
+private val LocalNxVistaDeHoja = staticCompositionLocalOf<android.view.View?> { null }
+
+/** ¿Se pinta dentro de una hoja? Ahí el fondo lo pone la hoja y los grupos van en blanco con su filo ([NxGrupo]). */
+@Composable
+internal fun nxEnHoja(): Boolean = LocalNxVistaDeHoja.current.let { it != null && it === LocalView.current }
+
+private const val TopeDeHoja = 0.94f
+
+/** Las esquinas de la hoja, las mismas de iPhone (`NxRadius.l`). */
+internal val NxFormaHoja = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
+
+/** El fondo de toda hoja: el de la pantalla en claro y un peldaño sobre la tarjeta en oscuro (iOS `NxColors.elevada`). */
+@Composable
+fun nxColorDeHoja(): androidx.compose.ui.graphics.Color = if (NxTheme.colors.isDark) NxColors.Sunken else NxColors.Surface
+
+/** El asa corta de iPhone, sin los 44 dp de aire de la de Material. */
+@Composable
+internal fun NxAsaDeHoja() {
+    Box(Modifier.padding(top = 6.dp, bottom = 3.dp).size(width = 36.dp, height = 5.dp).clip(CircleShape).background(NxColors.BorderStrong.copy(alpha = 0.55f)))
+}
+
+/** Mide lo que ocupa el contenido, sin pasar de [fraccion] del alto disponible. */
+private fun Modifier.nxTopeDeAlto(fraccion: Float): Modifier = layout { medible, limites ->
+    val tope = if (limites.hasBoundedHeight) (limites.maxHeight * fraccion).toInt() else limites.maxHeight
+    val puesto = medible.measure(limites.copy(minHeight = 0, maxHeight = tope))
+    layout(puesto.width, puesto.height) { puesto.place(0, 0) }
 }
 
 // ── Estado vacío en su sitio ────────────────────────────────────────────────
@@ -495,11 +552,11 @@ fun NxModalSheet(
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
-        containerColor = NxColors.Card,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = NxColors.BorderStrong) },
+        shape = NxFormaHoja,
+        containerColor = nxColorDeHoja(),
+        dragHandle = { NxAsaDeHoja() },
         modifier = modifier,
-        content = content,
+        content = { CompositionLocalProvider(LocalNxVistaDeHoja provides LocalView.current) { content() } },
     )
 }
 

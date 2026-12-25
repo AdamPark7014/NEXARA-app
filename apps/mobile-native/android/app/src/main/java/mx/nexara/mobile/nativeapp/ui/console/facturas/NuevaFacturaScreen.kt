@@ -1,6 +1,5 @@
 package mx.nexara.mobile.nativeapp.ui.console.facturas
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -70,130 +69,115 @@ fun NuevaFacturaScreen(
     var ajustes by rememberSaveable { mutableStateOf(editarId != null) }
 
     LaunchedEffect(Unit) { vm.arrancar(editarId) }
-    BackHandler(enabled = s.hayCambios) { confirmaSalir = true }
 
-    NxScreenScaffold {
-        val errorCarga = s.errorCarga
-        if (s.cargando || errorCarga != null) {
-            Column(Modifier.fillMaxSize().padding(16.dp)) {
-                if (errorCarga != null) NxErrorBlock(errorCarga, onRetry = vm::abrirBorrador) else NxSkeletonList(itemCount = 4, itemHeight = 96.dp)
+    val b = s.borrador
+    val falta = FacturasRules.falta(b)
+    val abierto = !s.cargando && s.errorCarga == null
+    NxSheet(
+        onDismiss = { if (!s.guardando) { if (s.hayCambios) confirmaSalir = true else onSalir() } },
+        titulo = if (editarId == null) "Nueva factura" else "Editar factura",
+        protegida = s.hayCambios || s.guardando,
+        etiquetaCancelar = "Cancelar",
+        pie = if (!abierto) null else ({
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Total con IVA", style = MaterialTheme.typography.titleSmall, color = NxColors.Fg2, modifier = Modifier.weight(1f))
+                NxDineroText(Dinero.pesos(FacturasRules.total(b.conceptos)), style = MaterialTheme.typography.titleLarge, color = NxColors.Slate)
             }
-            return@NxScreenScaffold
-        }
-        val b = s.borrador
-        Column(Modifier.fillMaxSize().imePadding()) {
-            Column(
-                Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                if (editarId == null) {
-                    NxSegmented(
-                        options = listOf("La emitimos", "Nos la dieron"),
-                        selectedIndex = if (b.ingreso) 0 else 1,
-                        onSelect = { i -> vm.cambiar { if (it.ingreso == (i == 0)) it else it.copy(ingreso = i == 0, contraparteId = null, nombre = "", rfc = "") } },
-                    )
-                    NxGrupo {
-                        NxFila(
-                            principal = if (b.ingreso) "Elegir cliente" else "Elegir proveedor",
-                            secundario = if (b.ingreso) "Rellena los datos de su constancia" else "Rellena su nombre y RFC",
-                            onClick = { eligiendo = true },
-                            separador = false,
-                        )
-                    }
-                }
-                NxFormTextField(
-                    value = b.nombre,
-                    onValueChange = { t -> vm.cambiar { it.copy(nombre = t.take(254)) } },
-                    label = if (b.ingreso) "Razón social del cliente" else "Nombre del proveedor",
+            falta?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted) }
+            ErrorDeHoja(s.error)
+            NxPrimaryButton(
+                text = if (editarId == null) "Guardar borrador" else "Guardar cambios",
+                onClick = { vm.guardar(onGuardada) },
+                enabled = falta == null,
+                loading = s.guardando,
+            )
+        }),
+    ) {
+        val errorCarga = s.errorCarga
+        if (errorCarga != null) {
+            NxErrorBlock(errorCarga, onRetry = vm::abrirBorrador)
+        } else if (s.cargando) {
+            NxSkeletonList(itemCount = 4, itemHeight = 96.dp)
+        } else {
+            if (editarId == null) {
+                NxSegmented(
+                    options = listOf("La emitimos", "Nos la dieron"),
+                    selectedIndex = if (b.ingreso) 0 else 1,
+                    onSelect = { i -> vm.cambiar { if (it.ingreso == (i == 0)) it else it.copy(ingreso = i == 0, contraparteId = null, nombre = "", rfc = "") } },
                 )
-                var tuvoFoco by remember { mutableStateOf(false) }
-                NxFormTextField(
-                    value = b.rfc,
-                    onValueChange = { t -> vm.cambiar { it.copy(rfc = t.uppercase().filterNot(Char::isWhitespace).take(13)) } },
-                    label = "RFC",
-                    error = s.rfc?.takeIf { !s.rfcValido },
-                    modifier = Modifier.fillMaxWidth().onFocusChanged {
-                        if (tuvoFoco && !it.isFocused) vm.validarRfc()
-                        tuvoFoco = it.isFocused
-                    },
-                )
-                NxFormTextField(
-                    value = b.cp,
-                    onValueChange = { t -> vm.cambiar { it.copy(cp = t.filter(Char::isDigit).take(5)) } },
-                    label = "Código postal fiscal",
-                    keyboardType = KeyboardType.Number,
-                    imeAction = ImeAction.Done,
-                )
-
-                NxGrupo(titulo = "Conceptos") {
-                    b.conceptos.forEach { c ->
-                        NxFila(
-                            principal = c.descripcion,
-                            secundario = "${c.cantidad} × ${Dinero.pesos(FacturasRules.importe(c.copy(cantidad = "1")))} · IVA ${c.iva} %",
-                            fin = { NxDineroText(Dinero.pesos(FacturasRules.importe(c)), style = MaterialTheme.typography.titleSmall, color = NxColors.Slate) },
-                            onClick = { concepto = c },
-                        )
-                    }
+                NxGrupo {
                     NxFila(
-                        principal = if (b.conceptos.isEmpty()) "Agregar concepto" else "Agregar otro",
-                        onClick = { concepto = Concepto(clave = (b.conceptos.maxOfOrNull { it.clave } ?: 0L) + 1L) },
+                        principal = if (b.ingreso) "Elegir cliente" else "Elegir proveedor",
+                        secundario = if (b.ingreso) "Rellena los datos de su constancia" else "Rellena su nombre y RFC",
+                        onClick = { eligiendo = true },
                         separador = false,
                     )
                 }
+            }
+            NxFormTextField(
+                value = b.nombre,
+                onValueChange = { t -> vm.cambiar { it.copy(nombre = t.take(254)) } },
+                label = if (b.ingreso) "Razón social del cliente" else "Nombre del proveedor",
+            )
+            var tuvoFoco by remember { mutableStateOf(false) }
+            NxFormTextField(
+                value = b.rfc,
+                onValueChange = { t -> vm.cambiar { it.copy(rfc = t.uppercase().filterNot(Char::isWhitespace).take(13)) } },
+                label = "RFC",
+                error = s.rfc?.takeIf { !s.rfcValido },
+                modifier = Modifier.fillMaxWidth().onFocusChanged {
+                    if (tuvoFoco && !it.isFocused) vm.validarRfc()
+                    tuvoFoco = it.isFocused
+                },
+            )
+            NxFormTextField(
+                value = b.cp,
+                onValueChange = { t -> vm.cambiar { it.copy(cp = t.filter(Char::isDigit).take(5)) } },
+                label = "Código postal fiscal",
+                keyboardType = KeyboardType.Number,
+                imeAction = ImeAction.Done,
+            )
 
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    CampoDia("Emisión", b.emision, { d -> vm.cambiar { it.copy(emision = d) } }, Modifier.weight(1f))
-                    CampoDia("Vence", b.vencimiento, { d -> vm.cambiar { it.copy(vencimiento = d) } }, Modifier.weight(1f))
-                }
-                Opciones("Cómo se paga", FacturasRules.METODOS_SAT, b.metodo) { m -> vm.cambiar { it.copy(metodo = m) } }
-                if (b.metodo == "PUE") {
-                    Opciones("Forma de pago", FacturasRules.FORMAS_SAT, b.forma) { f -> vm.cambiar { it.copy(forma = f) } }
-                } else {
-                    NotaDeHoja("Cada pago que registres llevará su complemento ante el SAT.")
-                }
-                if (ajustes) {
-                    Opciones("Uso de CFDI", FacturasRules.USOS, b.uso, conClave = true) { u -> vm.cambiar { it.copy(uso = u) } }
-                    NxFormTextField(
-                        value = b.regimen,
-                        onValueChange = { t -> vm.cambiar { it.copy(regimen = t.filter(Char::isDigit).take(3)) } },
-                        label = "Clave de régimen fiscal",
-                        keyboardType = KeyboardType.Number,
-                        imeAction = ImeAction.Done,
+            NxGrupo(titulo = "Conceptos") {
+                b.conceptos.forEach { c ->
+                    NxFila(
+                        principal = c.descripcion,
+                        secundario = "${c.cantidad} × ${Dinero.pesos(FacturasRules.importe(c.copy(cantidad = "1")))} · IVA ${c.iva} %",
+                        fin = { NxDineroText(Dinero.pesos(FacturasRules.importe(c)), style = MaterialTheme.typography.titleSmall, color = NxColors.Slate) },
+                        onClick = { concepto = c },
                     )
-                } else {
-                    NxTextButton("Uso ${b.uso} y régimen ${b.regimen}: cambiar", onClick = { ajustes = true })
                 }
-                s.emisor?.emisorName?.takeIf { b.ingreso }?.let {
-                    Text("Emite $it · ${s.emisor?.emisorRfc.orEmpty()}", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
-                }
+                NxFila(
+                    principal = if (b.conceptos.isEmpty()) "Agregar concepto" else "Agregar otro",
+                    onClick = { concepto = Concepto(clave = (b.conceptos.maxOfOrNull { it.clave } ?: 0L) + 1L) },
+                    separador = false,
+                )
             }
 
-            val falta = FacturasRules.falta(b)
-            Column(Modifier.fillMaxWidth().background(NxColors.Card)) {
-                HorizontalDivider(color = NxColors.Border)
-                Column(
-                    Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Total con IVA", style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
-                        Spacer(Modifier.width(8.dp))
-                        NxDineroText(
-                            Dinero.pesos(FacturasRules.total(b.conceptos)),
-                            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                            color = NxColors.Slate,
-                        )
-                    }
-                    falta?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted) }
-                    ErrorDeHoja(s.error)
-                    NxPrimaryButton(
-                        text = if (editarId == null) "Guardar borrador" else "Guardar cambios",
-                        onClick = { vm.guardar(onGuardada) },
-                        enabled = falta == null,
-                        loading = s.guardando,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                    )
-                }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                CampoDia("Emisión", b.emision, { d -> vm.cambiar { it.copy(emision = d) } }, Modifier.weight(1f))
+                CampoDia("Vence", b.vencimiento, { d -> vm.cambiar { it.copy(vencimiento = d) } }, Modifier.weight(1f))
+            }
+            Opciones("Cómo se paga", FacturasRules.METODOS_SAT, b.metodo) { m -> vm.cambiar { it.copy(metodo = m) } }
+            if (b.metodo == "PUE") {
+                Opciones("Forma de pago", FacturasRules.FORMAS_SAT, b.forma) { f -> vm.cambiar { it.copy(forma = f) } }
+            } else {
+                NotaDeHoja("Cada pago que registres llevará su complemento ante el SAT.")
+            }
+            if (ajustes) {
+                Opciones("Uso de CFDI", FacturasRules.USOS, b.uso, conClave = true) { u -> vm.cambiar { it.copy(uso = u) } }
+                NxFormTextField(
+                    value = b.regimen,
+                    onValueChange = { t -> vm.cambiar { it.copy(regimen = t.filter(Char::isDigit).take(3)) } },
+                    label = "Clave de régimen fiscal",
+                    keyboardType = KeyboardType.Number,
+                    imeAction = ImeAction.Done,
+                )
+            } else {
+                NxTextButton("Uso ${b.uso} y régimen ${b.regimen}: cambiar", onClick = { ajustes = true })
+            }
+            s.emisor?.emisorName?.takeIf { b.ingreso }?.let {
+                Text("Emite $it · ${s.emisor?.emisorRfc.orEmpty()}", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
             }
         }
     }

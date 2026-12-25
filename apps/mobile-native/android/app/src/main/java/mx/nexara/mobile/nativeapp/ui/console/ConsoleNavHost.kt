@@ -408,6 +408,9 @@ internal object ConsoleRoutes {
         VehiculosRevision, MyProfile, Recibos, ReciboDetalle, Ausencias, Incidencias, MiGente, Organigrama,
     )
 
+    /** Los formularios que se abren como hoja sobre su lista o su ficha, igual que en iPhone. */
+    val HOJAS: Set<String?> = setOf(NuevoViatico, AsignarViatico, NuevaFactura, EditarFactura, NuevaCotizacion, EditarCotizacion)
+
     /** ¿Este módulo de «Más» ya se abre dentro de la app? */
     fun tienePantallaNativa(module: CoreExtraModule): Boolean =
         !forExtra(module).startsWith("console/more/")
@@ -643,7 +646,8 @@ fun ConsoleNavHost(
     val startRoute = ConsoleRoutes.Inicio
 
     val backStackEntry by navController.currentBackStackEntryAsState()
-    val currentDestination = backStackEntry?.destination
+    // Con un formulario abierto como hoja, la barra y el título son los de la pantalla que se ve debajo.
+    val currentDestination = (if (backStackEntry?.destination?.route in ConsoleRoutes.HOJAS) navController.previousBackStackEntry else backStackEntry)?.destination
     val currentRoute = currentDestination?.route
 
     // Campana: al entrar, cada 45 s y al volver de cualquier pantalla.
@@ -1514,7 +1518,7 @@ fun ConsoleNavHost(
                     )
                 }
             }
-            nxComposable(ConsoleRoutes.NuevaFactura, style = NxNavAnimStyle.Modal) {
+            nxHoja(ConsoleRoutes.NuevaFactura) {
                 if (CoreExtraModule.FACTURAS in extras) {
                     NuevaFacturaScreen(
                         onGuardada = { id ->
@@ -1529,7 +1533,7 @@ fun ConsoleNavHost(
                     )
                 }
             }
-            nxComposable(ConsoleRoutes.EditarFactura, style = NxNavAnimStyle.Modal) { entry ->
+            nxHoja(ConsoleRoutes.EditarFactura) { entry ->
                 val id = entry.arguments?.getString("id")?.toLongOrNull() ?: return@nxComposable
                 if (CoreExtraModule.FACTURAS in extras) {
                     NuevaFacturaScreen(
@@ -1589,7 +1593,7 @@ fun ConsoleNavHost(
                     )
                 }
             }
-            nxComposable(ConsoleRoutes.NuevaCotizacion, style = NxNavAnimStyle.Modal) {
+            nxHoja(ConsoleRoutes.NuevaCotizacion) {
                 if (CoreExtraModule.COTIZACIONES in extras) {
                     NuevaCotizacionScreen(
                         onCreada = { id ->
@@ -1605,7 +1609,7 @@ fun ConsoleNavHost(
                     )
                 }
             }
-            nxComposable(ConsoleRoutes.EditarCotizacion, style = NxNavAnimStyle.Modal) { entry ->
+            nxHoja(ConsoleRoutes.EditarCotizacion) { entry ->
                 val id = entry.arguments?.getString("id")?.toLongOrNull() ?: return@nxComposable
                 if (CoreExtraModule.COTIZACIONES in extras) {
                     NuevaCotizacionScreen(
@@ -1723,15 +1727,16 @@ fun ConsoleNavHost(
                     },
                 )
             }
-            nxComposable(ConsoleRoutes.AsignarViatico, style = NxNavAnimStyle.Modal) {
+            nxHoja(ConsoleRoutes.AsignarViatico) {
                 AsignarViaticoScreen(
+                    onCancelar = { navController.popBackStack() },
                     onCreado = {
                         marcarViaticosCambiaron(navController)
                         navController.popBackStack()
                     },
                 )
             }
-            nxComposable(ConsoleRoutes.NuevoViatico, style = NxNavAnimStyle.Modal) {
+            nxHoja(ConsoleRoutes.NuevoViatico) {
                 NuevoViaticoScreen(
                     onCancelar = { navController.popBackStack() },
                     onCreado = {

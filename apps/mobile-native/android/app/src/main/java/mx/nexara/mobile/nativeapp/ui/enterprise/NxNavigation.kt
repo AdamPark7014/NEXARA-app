@@ -39,6 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +55,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -62,9 +64,11 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.dialog
 
 private const val NxNavAnimMs = 220
 
@@ -226,6 +230,17 @@ object NxNavTransitions {
 }
 
 enum class NxNavAnimStyle { Tab, Push, Modal }
+
+/**
+ * Un formulario que se abre como hoja ([NxSheet]) sobre la pantalla de donde sale, igual que en iPhone. Es un destino con su
+ * propia ruta (conserva su estado y su `ViewModel`), pero debajo se sigue viendo la lista: la ventana que pone la
+ * navegación queda vacía y sin velo, porque el velo es el de la hoja.
+ */
+fun NavGraphBuilder.nxHoja(route: String, content: @Composable (NavBackStackEntry) -> Unit) = dialog(route) { entry ->
+    val ventana = (LocalView.current.parent as? DialogWindowProvider)?.window
+    SideEffect { ventana?.setDimAmount(0f) }
+    content(entry)
+}
 
 fun NavGraphBuilder.nxComposable(
     route: String,

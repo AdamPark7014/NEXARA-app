@@ -96,7 +96,7 @@ fun HojaAsignarPaso(
     val lista = responsable != null && titulo.trim().length >= 3 && (!pideTipo || tipo != null) &&
         (!pideSistema || SistemaActividadRules.validar(sistema) == null)
 
-    ModalBottomSheet(onDismissRequest = onCerrar, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    ModalBottomSheet(onDismissRequest = onCerrar, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = mx.nexara.mobile.nativeapp.ui.enterprise.nxColorDeHoja()) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
