@@ -1,0 +1,50 @@
+Asa de la hoja
+Pedir días o permiso
+Cancelar
+Vacaciones
+Faltar uno o más días
+Salir antes o unas horas
+Incapacidad
+Periodo anterior
+Diciembre 2026
+Periodo siguiente
+L
+M
+M
+J
+V
+S
+D
+martes 1
+miércoles 2
+jueves 3
+viernes 4
+sábado 5
+domingo 6
+lunes 7
+martes 8
+miércoles 9
+jueves 10
+viernes 11
+sábado 12
+domingo 13
+lunes 14
+martes 15
+miércoles 16
+jueves 17
+viernes 18
+sábado 19
+domingo 20
+lunes 21
+martes 22
+miércoles 23
+jueves 24
+viernes 25
+sábado 26
+domingo 27
+lunes 28
+martes 29
+miércoles 30
+jueves 31
+Toca en el calendario los días que necesitas.
+Enviar

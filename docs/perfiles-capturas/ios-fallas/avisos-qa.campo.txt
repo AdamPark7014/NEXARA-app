@@ -1,0 +1,136 @@
+LISTA     direccion.operaciones · Iniciar una actividad
+LISTA     direccion.operaciones · Pedir una compra
+LISTA     direccion.operaciones · Convocar una reunión
+LISTA     direccion.operaciones · Sin servidor: Actividades
+LISTA     direccion.operaciones · Sin servidor: Asistencia
+          · NO SE REPONE al volver el servidor: No se pudo leer tu jornada, Si ya registraste tu entrada, no la repitas.
+LISTA     direccion.operaciones · Sin servidor: Chat
+LISTA     direccion.operaciones · Sin servidor: Proyectos
+LISTA     direccion.operaciones · Sin servidor: Aprobaciones
+LISTA     direccion.operaciones · Sin servidor: Supervisión
+LISTA     direccion.operaciones · Sin servidor: Desempeño
+LISTA     operaciones · Iniciar una actividad
+operaciones/02-autorizar-un-viatico: ["Error del servidor, intenta más tarde."]
+ATORADA   operaciones · Autorizar un viático · paso 8 de 14: ["toca", "^Autorizar Gasolina"]
+LISTA     operaciones · Aprobar una evidencia
+LISTA     operaciones · Agregar al plan de mañana
+LISTA     operaciones · Dar de alta un cliente final
+LISTA     operaciones · Pedir una compra
+LISTA     operaciones · Abrir un proyecto
+          · NO AVISA con caido: []
+LISTA     operaciones · Convocar una reunión
+LISTA     operaciones · Dar de alta un cliente de servicio
+LISTA     operaciones · Levantar un ticket
+LISTA     operaciones · Sin servidor: Actividades
+LISTA     operaciones · Sin servidor: Asistencia
+          · NO SE REPONE al volver el servidor: No se pudo leer tu jornada, Si ya registraste tu entrada, no la repitas.
+LISTA     operaciones · Sin servidor: Chat
+LISTA     operaciones · Sin servidor: Proyectos
+LISTA     operaciones · Sin servidor: Servicios
+LISTA     operaciones · Sin servidor: Comercial
+LISTA     operaciones · Sin servidor: Cotizaciones
+LISTA     operaciones · Sin servidor: Documentos
+LISTA     operaciones · Sin servidor: Aprobaciones
+LISTA     operaciones · Sin servidor: Supervisión
+LISTA     operaciones · Sin servidor: Desempeño
+LISTA     operaciones · Sin servidor: Almacén
+LISTA     operaciones · Sin servidor: Herramientas
+operaciones/24-sin-servidor--vehiculos: ["Error del servidor, intenta más tarde.", "No se pudo cargar", "Reintentar"]
+LISTA     operaciones · Sin servidor: Vehículos
+          · NO SE REPONE al volver el servidor: No se pudo cargar
+LISTA     operaciones · Sin servidor: Reuniones
+LISTA     operaciones · Sin servidor: Viáticos
+LISTA     qa.campo · Iniciar una actividad
+LISTA     qa.campo · Pedir un viático
+          · solo se ve al volver a entrar
+LISTA     qa.campo · Pedir una herramienta
+LISTA     qa.campo · Cancelar un vehículo pedido
+LISTA     qa.campo · Pedir un permiso
+SIN CAMARA qa.campo · Subir la evidencia de una actividad
+SIN CAMARA qa.campo · Mandar la actividad a revisión
+SIN CAMARA qa.campo · Cerrar la jornada y reabrirla
+LISTA     qa.campo · Sin servidor: Actividades
+LISTA     qa.campo · Sin servidor: Asistencia
+LISTA     qa.campo · Sin servidor: Chat
+LISTA     qa.campo · Sin servidor: Servicios
+LISTA     qa.campo · Sin servidor: Operativo
+LISTA     qa.campo · Sin servidor: Desempeño
+LISTA     qa.campo · Sin servidor: Herramientas
+LISTA     qa.campo · Sin servidor: Vehículos
+LISTA     qa.campo · Sin servidor: Reuniones
+LISTA     qa.campo · Sin servidor: Viáticos
+
+Un día de trabajo por la API:
+ok    trabajar hoy, que es festivo (gerencia) 
+ok    checar entrada (operaciones) 
+ok    checar entrada (qa.arquitecto) 
+ok    checar entrada (qa.campo) 
+ok    checar entrada (qa.campo2) 
+ok    checar entrada (qa.soporte) 
+ok    checar entrada (qa.diseno) 
+ok    checar entrada (administracion.ventas) 
+ok    checar entrada (finanzas) 
+ok    checar entrada (direccion.operaciones) 
+ok    foto de perfil (direccion.operaciones) 
+ok    foto de perfil (operaciones) 
+ok    foto de perfil (lizeth.antonio) 
+ok    foto de perfil (tere.garcia) 
+ok    foto de perfil (administracion.ventas) 
+ok    foto de perfil (finanzas) 
+ok    foto de perfil (qa.arquitecto) 
+ok    foto de perfil (qa.campo) 
+ok    foto de perfil (qa.campo2) 
+ok    foto de perfil (qa.soporte) 
+ok    foto de perfil (qa.diseno) 
+ok    alta de cliente (administracion.ventas) 
+ok    alta rápida de proyecto (operaciones) 
+ok    asignar «Instalar 4 cámaras en el acceso» (operaciones) 
+ok    asignar «Configurar el grabador» (operaciones) 
+ok    asignar «Canalizar el pasillo B» (operaciones) 
+ok    asignar «Revisar material de la semana» (direccion.operaciones) 
+ok    asignar «Levantamiento del Plantel Norte» (direccion.operaciones) 
+ok    asignar «Plan de trabajo de mañana» (gerencia) 
+ok    asignar «Lámina de accesos para el cliente» (gerencia) 
+ok    asignar «Cotizar accesos del Colegio Montebello» (direccion.operaciones) 
+ok    asignar «Conciliar gastos de la semana» (gerencia) 
+ok    iniciar actividad (qa.campo) 
+ok    foto de entrada (qa.campo) 
+ok    foto de evidencia (qa.campo) 
+ok    foto de evidencia (qa.campo) 
+ok    enviar evidencias (qa.campo) 
+ok    hoja de servicio (qa.campo) 
+ok    foto final (qa.campo) 
+ok    iniciar actividad (qa.campo2) 
+ok    pedir viático de $350 (qa.campo) 
+ok    pedir viático de $480 (qa.campo2) 
+ok    pedir viático de $260 (qa.soporte) 
+ok    visto bueno del encargado (operaciones) 
+ok    visto bueno del encargado (operaciones) 
+ok    autorizar viático (gerencia) 
+ok    pagar viático (lizeth.antonio) 
+ok    ver unidades (qa.campo) 
+ok    pedir vehículo (qa.campo) 
+ok    pedir vehículo (qa.soporte) 
+ok    autorizar vehículo (lizeth.antonio) 
+ok    autorizar vehículo (gerencia) 
+ok    alta de herramienta Taladro inalámbrico (administracion.ventas) 
+ok    alta de herramienta Ponchadora de red (administracion.ventas) 
+ok    alta de herramienta Escalera de tijera (administracion.ventas) 
+ok    pedir herramienta (qa.campo) 
+ok    asignar herramienta (administracion.ventas) 
+ok    pedir material (qa.campo) 
+ok    asignar material (administracion.ventas) 
+ok    pedir permiso (qa.campo) 
+ok    pedir vacaciones (qa.soporte) 
+ok    pedir compra (administracion.ventas) 
+ok    registrar gasto (lizeth.antonio) 
+ok    crear cotización (administracion.ventas) 
+ok    agendar reunión (tere.garcia) 
+
+Todo salió.
+
+Respuestas con error que recibió la app:
+  17 403 GET /api/gps/team · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team
+   1 503 GET /api/health · usuario - · Internal server error
+   1 403 GET /api/stock/por-recibir · usuario 8 · No tienes permisos para esta acción
+   1 403 GET /api/ausencias/calendario?desde=2026-12-01&hasta=2026-12-31 · usuario 25 · Aquí solo entra quien tiene equipo a su cargo.

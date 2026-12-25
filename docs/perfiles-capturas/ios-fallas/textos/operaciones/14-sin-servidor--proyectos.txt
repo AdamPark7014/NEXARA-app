@@ -1,0 +1,53 @@
+Módulos
+Proyectos
+Proyectos
+Archivo
+Nuevo proyecto
+Vigentes, 2
+Vigentes
+2
+En riesgo, 0
+En riesgo
+0
+Atrasados, 0
+Atrasados
+0
+Datos por llenar, 1
+Datos por llenar
+1
+Terminados, 0
+Terminados
+0
+Todos, 2
+Todos
+2
+Clientes, 1
+Clientes
+1
+Obra
+Cámaras Plantel Norte, Faltan datos · Colegio Montebello · Diego Santillán, 0 de 1 actividad, Faltan 3 datos
+Cámaras Plantel Norte
+Faltan datos · Colegio Montebello · Diego Santillán
+0 de 1 actividad
+Faltan 3 datos
+Red del auditorio, Planeado · Colegio Montebello · Diego Santillán, Sin actividades ligadas, Todavía no arranca.
+Red del auditorio
+Planeado · Colegio Montebello · Diego Santillán
+Sin actividades ligadas
+Todavía no arranca.
+Inicio
+Inicio
+Inicio
+Actividades, 1 pendientes
+1, Actividades
+1
+Actividades
+Chat
+Chat
+Chat
+Asistencia
+Asistencia
+Asistencia
+Módulos
+Módulos
+Módulos

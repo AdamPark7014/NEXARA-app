@@ -1,0 +1,34 @@
+Módulos
+Almacén
+Almacén
+REQ-000002 enviado. Te avisamos cuando lo decidan.
+Ocultar el aviso
+Pedir compra, Dirección la aprueba y te avisamos
+Pedir compra
+Dirección la aprueba y te avisamos
+Mis pedidos, 1 por aprobar
+Mis pedidos
+1 por aprobar
+Hace falta un conteo
+Nunca se ha contado
+Nada bajo mínimo
+Ningún producto con punto de reorden está por acabarse.
+Ver el inventario
+Bajo mínimo
+Inventario
+Inicio
+Inicio
+Inicio
+Actividades, 1 pendientes
+1, Actividades
+1
+Actividades
+Chat
+Chat
+Chat
+Asistencia
+Asistencia
+Asistencia
+Módulos
+Módulos
+Módulos

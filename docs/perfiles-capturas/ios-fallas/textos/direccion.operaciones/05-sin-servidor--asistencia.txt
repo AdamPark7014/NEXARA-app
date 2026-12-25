@@ -1,0 +1,65 @@
+Asistencia
+Asistencia
+Mía
+Equipo
+Comidas
+Horarios
+Guardias
+Festivos
+Trayectoria
+Ver otro día
+Con entrada, 8
+8, con entrada
+8
+con entrada
+Sin entrada, 0
+0, sin entrada
+0
+sin entrada
+Ya salieron, 0
+0, ya salieron
+0
+ya salieron
+En jornada
+Ver los 8
+Ana Solís, Entrada 01:52 · Operaciones, 50 min
+AS
+Ana Solís
+Entrada 01:52 · Operaciones
+50 min
+Diego Santillán, Entrada 01:52 · Operaciones, 50 min
+DS
+Diego Santillán
+Entrada 01:52 · Operaciones
+50 min
+Elena Castro, Entrada 01:52 · Operaciones, 50 min
+EC
+Elena Castro
+Entrada 01:52 · Operaciones
+50 min
+Hugo Paredes, Entrada 01:52 · Operaciones, 50 min
+HP
+Hugo Paredes
+Entrada 01:52 · Operaciones
+50 min
+Jorge Luna, Entrada 01:52 · Operaciones, 50 min
+JL
+Jorge Luna
+Entrada 01:52 · Operaciones
+50 min
+Inicio
+Inicio
+Inicio
+Actividades, 1 pendientes
+1, Actividades
+1
+Actividades
+Chat
+Chat
+Chat
+Asistencia
+Asistencia
+Asistencia
+Módulos
+Módulos
+Módulos

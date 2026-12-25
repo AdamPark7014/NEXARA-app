@@ -1,0 +1,121 @@
+LISTA     administracion.ventas · Iniciar una cotización asignada
+administracion.ventas/02-aprobar-una-herramienta: ["Error del servidor, intenta más tarde."]
+ATORADA   administracion.ventas · Aprobar una herramienta · paso 8 de 14: ["toca", "^Aprobar Escalera"]
+LISTA     administracion.ventas · Dar de alta un cliente final
+          · solo se ve al volver a entrar
+LISTA     administracion.ventas · Pedir una compra
+LISTA     administracion.ventas · Empezar una cotización
+LISTA     administracion.ventas · Guardar una factura en borrador
+LISTA     administracion.ventas · Sin servidor: Actividades
+LISTA     administracion.ventas · Sin servidor: Asistencia
+LISTA     administracion.ventas · Sin servidor: Chat
+LISTA     administracion.ventas · Sin servidor: Comercial
+LISTA     administracion.ventas · Sin servidor: Cotizaciones
+LISTA     administracion.ventas · Sin servidor: Aprobaciones
+LISTA     administracion.ventas · Sin servidor: Facturación
+LISTA     administracion.ventas · Sin servidor: Gastos
+ATORADA   lizeth.antonio · Asignar un vehículo · paso 20 de 20: ["ve", "queda apartado para Marco"]
+lizeth.antonio/02-aprobar-un-vehiculo: ["Error del servidor, intenta más tarde."]
+ATORADA   lizeth.antonio · Aprobar un vehículo · paso 8 de 14: ["toca", "^Aprobar Chevrolet"]
+lizeth.antonio/03-rechazar-una-compra-con-motivo: ["Sin conexión con el servidor, revisa tu internet e inténtalo de nuevo."]
+LISTA     lizeth.antonio · Rechazar una compra con motivo
+LISTA     lizeth.antonio · Dar de alta una unidad
+LISTA     lizeth.antonio · Sin servidor: Chat
+LISTA     lizeth.antonio · Sin servidor: Aprobaciones
+lizeth.antonio/07-sin-servidor--vehiculos: ["Reintentar", "Error del servidor, intenta más tarde.", "No se pudo cargar"]
+LISTA     lizeth.antonio · Sin servidor: Vehículos
+          · NO SE REPONE al volver el servidor: No se pudo cargar
+lizeth.antonio/08-sin-servidor--viaticos: ["Error del servidor, intenta más tarde., Los tickets por revisar pueden no estar completos.", "Error del servidor, intenta más tarde.", "Reintentar"]
+LISTA     lizeth.antonio · Sin servidor: Viáticos
+          · NO SE REPONE al volver el servidor: Reintentar
+LISTA     lizeth.antonio · Sin servidor: Almacén
+tere.garcia/01-aprobar-un-permiso: ["Error del servidor, intenta más tarde."]
+ATORADA   tere.garcia · Aprobar un permiso · paso 8 de 12: ["doble", "toca", "^Aprobar Permiso"]
+tere.garcia/02-rechazar-vacaciones-con-motivo: ["Sin conexión con el servidor, revisa tu internet e inténtalo de nuevo."]
+LISTA     tere.garcia · Rechazar vacaciones con motivo
+LISTA     tere.garcia · Convocar una reunión
+LISTA     tere.garcia · Registrar una incidencia
+LISTA     tere.garcia · Pedir un perfil a la IA
+ATORADA   tere.garcia · Dar de alta a una persona · paso 12 de 13: ["no", "^Correo$"]
+LISTA     tere.garcia · Sin servidor: Chat
+LISTA     tere.garcia · Sin servidor: Aprobaciones
+LISTA     tere.garcia · Sin servidor: Supervisión
+LISTA     tere.garcia · Sin servidor: Desempeño
+LISTA     tere.garcia · Sin servidor: Nómina
+LISTA     tere.garcia · Sin servidor: Usuarios
+
+Un día de trabajo por la API:
+ok    trabajar hoy, que es festivo (gerencia) 
+ok    checar entrada (operaciones) 
+ok    checar entrada (qa.arquitecto) 
+ok    checar entrada (qa.campo) 
+ok    checar entrada (qa.campo2) 
+ok    checar entrada (qa.soporte) 
+ok    checar entrada (qa.diseno) 
+ok    checar entrada (administracion.ventas) 
+ok    checar entrada (finanzas) 
+ok    checar entrada (direccion.operaciones) 
+ok    foto de perfil (direccion.operaciones) 
+ok    foto de perfil (operaciones) 
+ok    foto de perfil (lizeth.antonio) 
+ok    foto de perfil (tere.garcia) 
+ok    foto de perfil (administracion.ventas) 
+ok    foto de perfil (finanzas) 
+ok    foto de perfil (qa.arquitecto) 
+ok    foto de perfil (qa.campo) 
+ok    foto de perfil (qa.campo2) 
+ok    foto de perfil (qa.soporte) 
+ok    foto de perfil (qa.diseno) 
+ok    alta de cliente (administracion.ventas) 
+ok    alta rápida de proyecto (operaciones) 
+ok    asignar «Instalar 4 cámaras en el acceso» (operaciones) 
+ok    asignar «Configurar el grabador» (operaciones) 
+ok    asignar «Canalizar el pasillo B» (operaciones) 
+ok    asignar «Revisar material de la semana» (direccion.operaciones) 
+ok    asignar «Levantamiento del Plantel Norte» (direccion.operaciones) 
+ok    asignar «Plan de trabajo de mañana» (gerencia) 
+ok    asignar «Lámina de accesos para el cliente» (gerencia) 
+ok    asignar «Cotizar accesos del Colegio Montebello» (direccion.operaciones) 
+ok    asignar «Conciliar gastos de la semana» (gerencia) 
+ok    iniciar actividad (qa.campo) 
+ok    foto de entrada (qa.campo) 
+ok    foto de evidencia (qa.campo) 
+ok    foto de evidencia (qa.campo) 
+ok    enviar evidencias (qa.campo) 
+ok    hoja de servicio (qa.campo) 
+ok    foto final (qa.campo) 
+ok    iniciar actividad (qa.campo2) 
+ok    pedir viático de $350 (qa.campo) 
+ok    pedir viático de $480 (qa.campo2) 
+ok    pedir viático de $260 (qa.soporte) 
+ok    visto bueno del encargado (operaciones) 
+ok    visto bueno del encargado (operaciones) 
+ok    autorizar viático (gerencia) 
+ok    pagar viático (lizeth.antonio) 
+ok    ver unidades (qa.campo) 
+ok    pedir vehículo (qa.campo) 
+ok    pedir vehículo (qa.soporte) 
+ok    autorizar vehículo (lizeth.antonio) 
+ok    autorizar vehículo (gerencia) 
+ok    alta de herramienta Taladro inalámbrico (administracion.ventas) 
+ok    alta de herramienta Ponchadora de red (administracion.ventas) 
+ok    alta de herramienta Escalera de tijera (administracion.ventas) 
+ok    pedir herramienta (qa.campo) 
+ok    asignar herramienta (administracion.ventas) 
+ok    pedir material (qa.campo) 
+ok    asignar material (administracion.ventas) 
+ok    pedir permiso (qa.campo) 
+ok    pedir vacaciones (qa.soporte) 
+ok    pedir compra (administracion.ventas) 
+ok    registrar gasto (lizeth.antonio) 
+ok    crear cotización (administracion.ventas) 
+ok    agendar reunión (tere.garcia) 
+
+Todo salió.
+
+Respuestas con error que recibió la app:
+  38 403 GET /api/gps/me · usuario 21 · Tu rol (rh) no puede acceder a GET /api/gps/me
+  14 403 GET /api/gps/team · usuario 10 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
+  11 403 GET /api/gps/team · usuario 20 · Tu rol (coord_admin) no puede acceder a GET /api/gps/team
+   1 503 GET /api/health · usuario - · Internal server error
+   1 409 POST /api/vehicles/prestamos/asignar · usuario 20 · Ana Solís ya lo tiene apartado desde el 25 dic, 2:18 a.m..

@@ -1,0 +1,37 @@
+Módulos
+Almacén
+Almacén
+Escanear con la cámara
+REQ-000002 enviado. Te avisamos cuando lo decidan.
+Ocultar el aviso
+Pedir compra, Dirección la aprueba y te avisamos
+Pedir compra
+Dirección la aprueba y te avisamos
+Mis pedidos, 1 por aprobar
+Mis pedidos
+1 por aprobar
+Hace falta un conteo
+Nunca se ha contado
+Programar
+Nada bajo mínimo
+Ningún producto con punto de reorden está por acabarse.
+Ver el inventario
+Bajo mínimo
+Inventario
+Movimientos
+Inicio
+Inicio
+Inicio
+Actividades, 2 pendientes
+2, Actividades
+2
+Actividades
+Chat
+Chat
+Chat
+Asistencia
+Asistencia
+Asistencia
+Módulos
+Módulos
+Módulos

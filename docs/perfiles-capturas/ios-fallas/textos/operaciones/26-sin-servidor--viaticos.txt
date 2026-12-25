@@ -1,0 +1,73 @@
+Módulos
+Viáticos
+Viáticos
+Asignar viático
+Paso 1, Por autorizar: 3. $950.00. Te tocan 2
+1, Por autorizar, Te tocan 2, 3, $950.00
+1
+Por autorizar
+Te tocan 2
+3
+$950.00
+Paso 2, Por depositar: 0. Administración
+2, Por depositar, Administración, 0
+2
+Por depositar
+Administración
+0
+Paso 3, Por comprobar: 1. $260.00. Quien gastó sube sus tickets
+3, Por comprobar, Quien gastó sube sus tickets, 1, $260.00
+3
+Por comprobar
+Quien gastó sube sus tickets
+1
+$260.00
+Paso 4, Tickets por revisar: 0. Administración
+4, Tickets por revisar, Administración, 0
+4
+Tickets por revisar
+Administración
+0
+Paso 5, Cerrados: 0. Comprobados o rechazados
+5, Cerrados, Comprobados o rechazados, 0
+5
+Cerrados
+Comprobados o rechazados
+0
+Por autorizar
+Pablo Nieto. Agua para la cuadrilla. $120.00. Operativo. Te toca a ti
+PN
+Agua para la cuadrilla
+Pablo Nieto · Operativo · Comidas · 25 dic
+$120.00
+Aprobar Agua para la cuadrilla
+Pablo Nieto. Gasolina al Plantel Norte. $350.00. Cámaras Plantel Norte. Te toca a ti
+PN
+Gasolina al Plantel Norte
+Pablo Nieto · Cámaras Plantel Norte · Gasolina · 25 dic
+$350.00
+Aprobar Gasolina al Plantel Norte
+Marco Ruiz. Comida del equipo. $480.00. Cámaras Plantel Norte. Con dirección
+MR
+Comida del equipo
+Marco Ruiz · Cámaras Plantel Norte · Comidas · 25 dic
+Con dirección
+$480.00
+Míos
+Solicitudes
+Inicio
+Inicio
+Inicio
+Actividades, 1 pendientes
+1, Actividades
+1
+Actividades
+Chat
+Chat
+Chat
+Asistencia
+Asistencia
+Asistencia
+Módulos
+Módulos
+Módulos

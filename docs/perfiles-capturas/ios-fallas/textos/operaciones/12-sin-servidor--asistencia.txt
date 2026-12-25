@@ -1,0 +1,54 @@
+Asistencia
+Asistencia
+Mía
+Equipo
+Comidas
+Horarios
+Guardias
+Festivos
+Trayectoria
+Ver otro día
+Con entrada, 3
+3, con entrada
+3
+con entrada
+Sin entrada, 0
+0, sin entrada
+0
+sin entrada
+Ya salieron, 0
+0, ya salieron
+0
+ya salieron
+En jornada
+Ana Solís, Entrada 01:52 · Operaciones, 32 min
+AS
+Ana Solís
+Entrada 01:52 · Operaciones
+32 min
+Marco Ruiz, Entrada 01:52 · Operaciones, 32 min
+MR
+Marco Ruiz
+Entrada 01:52 · Operaciones
+32 min
+Pablo Nieto, Entrada 01:52 · Operaciones, 32 min
+PN
+Pablo Nieto
+Entrada 01:52 · Operaciones
+32 min
+Inicio
+Inicio
+Inicio
+Actividades, 1 pendientes
+1, Actividades
+1
+Actividades
+Chat
+Chat
+Chat
+Asistencia
+Asistencia
+Asistencia
+Módulos
+Módulos
+Módulos

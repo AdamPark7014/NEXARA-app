@@ -1,0 +1,136 @@
+LISTA     finanzas · Iniciar una actividad
+LISTA     finanzas · Pedir un viático
+          · solo se ve al volver a entrar
+LISTA     finanzas · Sin servidor: Actividades
+LISTA     finanzas · Sin servidor: Asistencia
+LISTA     finanzas · Sin servidor: Chat
+LISTA     finanzas · Sin servidor: Facturación
+LISTA     finanzas · Sin servidor: Gastos
+LISTA     finanzas · Sin servidor: Viáticos
+LISTA     gerencia · Registrar un prospecto
+          · NO AVISA con caido: []
+ATORADA   gerencia · Asignar un vehículo · paso 6 de 22: ["toca", "^Elige a la persona"]
+gerencia/03-autorizar-un-gasto: ["Error del servidor, intenta más tarde."]
+ATORADA   gerencia · Autorizar un gasto · paso 8 de 14: ["toca", "^Autorizar Papelería"]
+LISTA     gerencia · Rechazar un viático con motivo
+LISTA     gerencia · Convocar una reunión
+LISTA     gerencia · Llegar a corregir la asistencia de alguien
+LISTA     gerencia · Sin servidor: Actividades
+LISTA     gerencia · Sin servidor: Asistencia
+LISTA     gerencia · Sin servidor: Chat
+LISTA     gerencia · Sin servidor: Ventas
+LISTA     gerencia · Sin servidor: Aprobaciones
+LISTA     gerencia · Sin servidor: Nómina
+LISTA     gerencia · Sin servidor: Gastos
+LISTA     gerencia · Sin servidor: Facturación
+LISTA     gerencia · Sin servidor: Usuarios
+LISTA     gerencia · Sin servidor: Control
+LISTA     qa.arquitecto · Iniciar una actividad
+LISTA     qa.arquitecto · Pedir un viático
+          · solo se ve al volver a entrar
+LISTA     qa.arquitecto · Sin servidor: Actividades
+LISTA     qa.arquitecto · Sin servidor: Asistencia
+          · NO SE REPONE al volver el servidor: No se pudo leer tu jornada, Si ya registraste tu entrada, no la repitas.
+LISTA     qa.arquitecto · Sin servidor: Chat
+LISTA     qa.arquitecto · Sin servidor: Proyectos
+LISTA     qa.arquitecto · Sin servidor: Operativo
+LISTA     qa.arquitecto · Sin servidor: Documentos
+LISTA     qa.arquitecto · Sin servidor: Cotizaciones
+LISTA     qa.diseno · Iniciar una actividad
+LISTA     qa.diseno · Pedir un viático
+          · solo se ve al volver a entrar
+LISTA     qa.diseno · Sin servidor: Actividades
+LISTA     qa.diseno · Sin servidor: Asistencia
+LISTA     qa.diseno · Sin servidor: Chat
+LISTA     qa.diseno · Sin servidor: Desempeño
+LISTA     qa.diseno · Sin servidor: Herramientas
+LISTA     qa.diseno · Sin servidor: Vehículos
+LISTA     qa.soporte · Pedir un viático
+LISTA     qa.soporte · Llegar a comprobar un viático
+LISTA     qa.soporte · Asignarse una actividad
+LISTA     qa.soporte · Sin servidor: Actividades
+qa.soporte/05-sin-servidor--asistencia: ["No se pudo leer tu jornada, Si ya registraste tu entrada, no la repitas.", "No se pudo leer tu jornada"]
+LISTA     qa.soporte · Sin servidor: Asistencia
+          · NO SE REPONE al volver el servidor: No se pudo leer tu jornada, Si ya registraste tu entrada, no la repitas.
+LISTA     qa.soporte · Sin servidor: Chat
+LISTA     qa.soporte · Sin servidor: Servicios
+LISTA     qa.soporte · Sin servidor: Herramientas
+LISTA     qa.soporte · Sin servidor: Viáticos
+
+Un día de trabajo por la API:
+ok    trabajar hoy, que es festivo (gerencia) 
+ok    checar entrada (operaciones) 
+ok    checar entrada (qa.arquitecto) 
+ok    checar entrada (qa.campo) 
+ok    checar entrada (qa.campo2) 
+ok    checar entrada (qa.soporte) 
+ok    checar entrada (qa.diseno) 
+ok    checar entrada (administracion.ventas) 
+ok    checar entrada (finanzas) 
+ok    checar entrada (direccion.operaciones) 
+ok    foto de perfil (direccion.operaciones) 
+ok    foto de perfil (operaciones) 
+ok    foto de perfil (lizeth.antonio) 
+ok    foto de perfil (tere.garcia) 
+ok    foto de perfil (administracion.ventas) 
+ok    foto de perfil (finanzas) 
+ok    foto de perfil (qa.arquitecto) 
+ok    foto de perfil (qa.campo) 
+ok    foto de perfil (qa.campo2) 
+ok    foto de perfil (qa.soporte) 
+ok    foto de perfil (qa.diseno) 
+ok    alta de cliente (administracion.ventas) 
+ok    alta rápida de proyecto (operaciones) 
+ok    asignar «Instalar 4 cámaras en el acceso» (operaciones) 
+ok    asignar «Configurar el grabador» (operaciones) 
+ok    asignar «Canalizar el pasillo B» (operaciones) 
+ok    asignar «Revisar material de la semana» (direccion.operaciones) 
+ok    asignar «Levantamiento del Plantel Norte» (direccion.operaciones) 
+ok    asignar «Plan de trabajo de mañana» (gerencia) 
+ok    asignar «Lámina de accesos para el cliente» (gerencia) 
+ok    asignar «Cotizar accesos del Colegio Montebello» (direccion.operaciones) 
+ok    asignar «Conciliar gastos de la semana» (gerencia) 
+ok    iniciar actividad (qa.campo) 
+ok    foto de entrada (qa.campo) 
+ok    foto de evidencia (qa.campo) 
+ok    foto de evidencia (qa.campo) 
+ok    enviar evidencias (qa.campo) 
+ok    hoja de servicio (qa.campo) 
+ok    foto final (qa.campo) 
+ok    iniciar actividad (qa.campo2) 
+ok    pedir viático de $350 (qa.campo) 
+ok    pedir viático de $480 (qa.campo2) 
+ok    pedir viático de $260 (qa.soporte) 
+ok    visto bueno del encargado (operaciones) 
+ok    visto bueno del encargado (operaciones) 
+ok    autorizar viático (gerencia) 
+ok    pagar viático (lizeth.antonio) 
+ok    ver unidades (qa.campo) 
+ok    pedir vehículo (qa.campo) 
+ok    pedir vehículo (qa.soporte) 
+ok    autorizar vehículo (lizeth.antonio) 
+ok    autorizar vehículo (gerencia) 
+ok    alta de herramienta Taladro inalámbrico (administracion.ventas) 
+ok    alta de herramienta Ponchadora de red (administracion.ventas) 
+ok    alta de herramienta Escalera de tijera (administracion.ventas) 
+ok    pedir herramienta (qa.campo) 
+ok    asignar herramienta (administracion.ventas) 
+ok    pedir material (qa.campo) 
+ok    asignar material (administracion.ventas) 
+ok    pedir permiso (qa.campo) 
+ok    pedir vacaciones (qa.soporte) 
+ok    pedir compra (administracion.ventas) 
+ok    registrar gasto (lizeth.antonio) 
+ok    crear cotización (administracion.ventas) 
+ok    agendar reunión (tere.garcia) 
+
+Todo salió.
+
+Respuestas con error que recibió la app:
+  17 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general
+  11 403 GET /api/gps/team · usuario 24 · La ubicación del equipo la ven dirección, Recursos Humanos y el jefe de cada quien
+  10 403 GET /api/gps/team · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/gps/team
+  10 403 GET /api/gps/team · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/gps/team
+  10 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
+   1 503 GET /api/health · usuario - · Internal server error
+   1 403 GET /api/servicios/opciones · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/servicios/opciones

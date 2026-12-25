@@ -1,0 +1,57 @@
+Proyectos
+Proyecto
+Proyecto
+Planeado
+Cambiar el estado del proyecto
+Red del auditorio
+Diego Santillán · Responsable
+Colegio Montebello
+Arrancar proyecto
+Editar el plan
+Editar el plan
+Lead
+Directo, sin lead
+Levantamiento
+Falta el levantamiento
+Cotización
+Falta la cotización
+Aprobación
+Falta que el cliente apruebe
+Planos
+Faltan los planos
+Cronología
+Faltan las etapas con sus fechas
+Cierre
+Falta cerrar el proyecto
+Anteriores
+Al cerrar
+Siguiente paso: programar el trabajo
+Falta decidir quién hace qué y cuándo.
+Nueva actividad
+Toca: levantamiento
+Asigna a la gente y diles qué documentar; la IA te ayuda a redactarlo.
+Asignar levantamiento
+Al plan le falta 6 cosas
+Objetivo y entregable, Define el objetivo o un resumen de alcance y al menos un entregable.
+Objetivo y entregable
+Define el objetivo o un resumen de alcance y al menos un entregable.
+Cronograma, Agrega al menos 2 hitos del cronograma con fecha dentro del proyecto.
+Cronograma
+Agrega al menos 2 hitos del cronograma con fecha dentro del proyecto.
+Actividad ligada, Liga al menos una actividad al proyecto.
+Actividad ligada
+Liga al menos una actividad al proyecto.
+Equipo con su papel, Suma a quienes van a trabajar en el proyecto y di qué hará cada quien: “Tira el cableado de planta alta”, “Coloca y configura las cámaras”.
+Equipo con su papel
+Suma a quienes van a trabajar en el proyecto y di qué hará cada quien: “Tira el cableado de planta alta”, “Coloca y configura las cámaras”.
+Trabajo cerrado, Cierra todas las actividades y marca los hitos cumplidos o cancelados.
+Trabajo cerrado
+Cierra todas las actividades y marca los hitos cumplidos o cancelados.
+Acta de entrega, Sube el acta o documento de entrega.
+Acta de entrega
+Sube el acta o documento de entrega.
+Resumen
+Inicio
+25 dic
+Entrega
+25 dic

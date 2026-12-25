@@ -1,0 +1,33 @@
+Asa de la hoja
+Asignarme una actividad
+Cancelar
+Queda solo a tu nombre, como ejecución directa. Ponle día, hora y cuánto te va a tomar; después la acomodas en tu cola.
+1 · ¿DE QUÉ ÁREA ES?
+Proyectos, Obra de un proyecto: levantamiento, planos, cableado, instalación, configuración y entrega.
+Proyectos
+Obra de un proyecto: levantamiento, planos, cableado, instalación, configuración y entrega.
+Servicios, Clientes de servicio: preventivos, correctivos y emergencias.
+Servicios
+Clientes de servicio: preventivos, correctivos y emergencias.
+Comercial, Solo suministro: equipo, consumibles o licencias. Si se instala o hay que ir a levantar, va en Proyectos.
+Comercial
+Solo suministro: equipo, consumibles o licencias. Si se instala o hay que ir a levantar, va en Proyectos.
+Operativo, Interno, sin cliente: oficina, compras, trámites y traslados.
+Operativo
+Interno, sin cliente: oficina, compras, trámites y traslados.
+¿QUÉ TIPO?
+Oficina o administrativa, Facturas, reportes, captura y pendientes de oficina.
+Oficina o administrativa
+Facturas, reportes, captura y pendientes de oficina.
+Compra de material, Comprar o pedir material al proveedor.
+Compra de material
+Comprar o pedir material al proveedor.
+Recolección o almacén, Recoger con el proveedor, acomodar bodega o preparar equipo.
+Recolección o almacén
+Recoger con el proveedor, acomodar bodega o preparar equipo.
+Trabajo en oficina o bodega, Instalar, cablear, reparar o dar mantenimiento en nuestras instalaciones.
+Trabajo en oficina o bodega
+Instalar, cablear, reparar o dar mantenimiento en nuestras instalaciones.
+Soporte o configuración, Equipos, redes y sistemas internos, en la computadora o a distancia.
+Soporte o configuración
+Equipos, redes y sistemas internos, en la computadora o a distancia.

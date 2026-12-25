@@ -1,0 +1,34 @@
+Módulos
+Operativo
+Comercial
+Nuevo cliente final
+Clientes, 1
+Clientes
+1
+Ventas, 1
+Ventas
+1
+Prospectos
+Vigentes
+Ver archivados
+Papeleria Sol, Sin contacto ni ventas todavía
+PS
+Papeleria Sol
+Sin contacto ni ventas todavía
+1 cliente
+Inicio
+Inicio
+Inicio
+Actividades, 3 pendientes
+3, Actividades
+3
+Actividades
+Chat
+Chat
+Chat
+Asistencia
+Asistencia
+Asistencia
+Módulos
+Módulos
+Módulos
