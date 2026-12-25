@@ -32,4 +32,13 @@ final class AsignarReglasTests: XCTestCase {
         XCTAssertNil(R.fechasDeActividad("2026-12-24T23:00:00Z", ahora: ahora))
         XCTAssertNil(R.fechasDeActividad("no es fecha", ahora: ahora))
     }
+
+    func testAUnaActividadAbiertaSeLeAsignaSoloLoQueLaApiDeja() {
+        let puede = PuedeAsignar(vehiculo: true, viatico: true, herramienta: false)
+        XCTAssertEqual(R.recursos(puede, estatus: "En Proceso"), [.vehiculo, .viatico])
+        XCTAssertEqual(R.recursos(nil, estatus: "En Proceso"), [])
+        for estatus in ["Cancelada", "No cumplida", "Por validar", "Finalizada"] {
+            XCTAssertEqual(R.recursos(puede, estatus: estatus), [], estatus)
+        }
+    }
 }

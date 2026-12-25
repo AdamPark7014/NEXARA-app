@@ -259,7 +259,7 @@ data class AsignarViaticoLoteBody(
 /** Es todo o nada: si una persona o actividad no vale, no se crea ninguno y el error dice cuál. */
 data class AsignacionLoteDto(val creados: Int? = null, val montoTotal: Double? = null, val viaticos: List<IdDeViaticoDto>? = null)
 
-data class IdDeViaticoDto(val id: Long? = null)
+data class IdDeViaticoDto(val id: Long? = null, val estatus: String? = null)
 
 /** `GET vehicles/inventory`: solo lo que hace falta para elegir la unidad. */
 data class VehiculoParaViaticoDto(val id: Long, val nombre: String? = null, val placas: String? = null)

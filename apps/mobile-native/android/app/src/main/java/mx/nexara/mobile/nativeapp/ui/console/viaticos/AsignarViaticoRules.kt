@@ -7,7 +7,8 @@ import java.time.temporal.TemporalAdjusters
 /** Lo que se manda a `viatics/assign/lote`. [centavos] es lo de cada persona; las fechas van `YYYY-MM-DD` o vacías. */
 data class AsignacionDeViatico(
     val personas: List<Long>,
-    val destino: DestinoElegido,
+    /** `null` cuando va ligado a una actividad: se carga a lo que diga ella. */
+    val destino: DestinoElegido?,
     val centavos: Long,
     val categoria: String,
     val motivo: String = "",
@@ -23,10 +24,17 @@ object AsignarViaticoRules {
     const val MAX_PERSONAS = 50
 
     /** Lo primero que falta, en una frase; `null` si ya se puede asignar. El concepto es opcional, como en la web. */
-    fun falta(personas: Collection<Long>, destino: DestinoElegido?, centavos: Long, desde: String = "", hasta: String = ""): String? = when {
+    fun falta(
+        personas: Collection<Long>,
+        destino: DestinoElegido?,
+        centavos: Long,
+        desde: String = "",
+        hasta: String = "",
+        conActividad: Boolean = false,
+    ): String? = when {
         personas.isEmpty() -> "Elige a quién se le asigna"
         personas.size > MAX_PERSONAS -> "Son demasiadas personas: hasta $MAX_PERSONAS a la vez"
-        destino == null -> "Di si es de un proyecto, de un servicio u operativo"
+        destino == null && !conActividad -> "Di si es de un proyecto, de un servicio u operativo"
         centavos <= 0L -> "Captura cuánto recibe cada quien"
         desde.isNotEmpty() && hasta.isNotEmpty() && hasta < desde -> "El periodo termina antes de empezar"
         else -> null
@@ -45,6 +53,13 @@ object AsignarViaticoRules {
 
     fun avisoAsignado(creados: Int, totalCentavos: Long): String =
         (if (creados == 1) "1 viático asignado" else "$creados viáticos asignados") + " · ${Dinero.pesos(totalCentavos)} en total"
+
+    /** Lo que asigna dirección ya sale autorizado; lo de la gestora espera sus firmas. */
+    fun detalleAsignado(estatus: List<String?>): String = when {
+        estatus.isNotEmpty() && estatus.all { it == "Aprobado" } -> "Ya va autorizado, falta depositarlo"
+        estatus.size == 1 -> "Le avisamos en unos segundos"
+        else -> "Les avisamos en unos segundos"
+    }
 
     /** Lunes a domingo de la semana de [hoy]. */
     fun semana(hoy: LocalDate): Pair<String, String> {

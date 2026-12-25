@@ -8,6 +8,8 @@ import java.time.OffsetDateTime
 import java.time.ZoneId
 import mx.nexara.mobile.nativeapp.data.api.ActividadAsignableDto
 import mx.nexara.mobile.nativeapp.data.api.PersonaParaAsignarDto
+import mx.nexara.mobile.nativeapp.data.api.PuedeAsignarDto
+import mx.nexara.mobile.nativeapp.ui.console.activities.TrayectoRules
 
 /** La actividad desde la que se abrió el formulario: ya no se elige. */
 data class ActividadFija(
@@ -17,6 +19,14 @@ data class ActividadFija(
     val fecha: String? = null,
     val responsableId: Long? = null,
 )
+
+/** Lo que se le puede apartar a una actividad; [icono] es la clave del dibujo de su módulo. */
+enum class Recurso(val texto: String, val icono: String) {
+    VEHICULO("Vehículo", "vehiculos"),
+    VIATICO("Viático", "viaticos"),
+    HERRAMIENTA("Herramienta", "herramientas"),
+    MATERIAL("Material", "almacen"),
+}
 
 /**
  * Lo que comparten los formularios de asignar: cómo se nombra una actividad, cómo se busca a una persona y qué día propone la actividad.
@@ -60,6 +70,17 @@ object AsignarRules {
     fun buscarActividades(actividades: List<ActividadAsignableDto>, consulta: String): List<ActividadAsignableDto> {
         val q = llano(consulta)
         return if (q.isEmpty()) actividades else actividades.filter { q in llano("${tituloDe(it)} ${detalleDe(it).orEmpty()}") }
+    }
+
+    /** Lo que la API le deja asignar a quien mira. A un trabajo ya cerrado o cancelado no se le aparta nada. */
+    fun recursos(puede: PuedeAsignarDto?, estatus: String?): List<Recurso> {
+        if (puede == null || TrayectoRules.cancelada(estatus) || TrayectoRules.entregada(estatus, fotoSalida = false)) return emptyList()
+        return listOfNotNull(
+            Recurso.VEHICULO.takeIf { puede.vehiculo == true },
+            Recurso.VIATICO.takeIf { puede.viatico == true },
+            Recurso.HERRAMIENTA.takeIf { puede.herramienta == true },
+            Recurso.MATERIAL.takeIf { puede.material == true },
+        )
     }
 
     /** Al elegir una actividad que toca otro día, el uso cae ese día de 9 a 18. Una de hoy o vencida no mueve nada. */

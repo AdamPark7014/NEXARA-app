@@ -410,7 +410,7 @@ final class ViaticosRepository {
     ///
     /// A una o varias personas. No lleva ticket: se comprueba después. Es todo o nada: si una persona o actividad no vale, no se crea
     /// ninguno y el error dice cuál. Solo con señal: encolado, alguien podría asignarlo otra vez creyendo que no quedó.
-    func asignar(_ a: AsignacionDeViatico) async throws -> (ids: [Int], totalCentavos: Int?) {
+    func asignar(_ a: AsignacionDeViatico) async throws -> (ids: [Int], estatus: [String?], totalCentavos: Int?) {
         struct Cuerpo: Encodable {
             let usuarioIds: [Int]
             let actividadIds: [Int]?
@@ -420,12 +420,15 @@ final class ViaticosRepository {
             let motivo: String?
             let desde: String?
             let hasta: String?
-            let destino: String
+            let destino: String?
             let proyectoId: Int?
             let servicioClienteId: Int?
-            let foraneo: Bool
+            let foraneo: Bool?
         }
-        struct Creado: Decodable { let id: Int? }
+        struct Creado: Decodable {
+            let id: Int?
+            let estatus: String?
+        }
         struct Respuesta: Decodable {
             let montoTotal: Double?
             let viaticos: [Creado]?
@@ -443,16 +446,17 @@ final class ViaticosRepository {
                 motivo: motivo.isEmpty ? nil : motivo,
                 desde: a.desde.isEmpty ? nil : a.desde,
                 hasta: a.hasta.isEmpty ? nil : a.hasta,
-                destino: a.destino.destino.rawValue,
-                proyectoId: a.destino.proyectoId,
-                servicioClienteId: a.destino.servicioClienteId,
-                foraneo: a.destino.foraneo
+                destino: a.destino?.destino.rawValue,
+                proyectoId: a.destino?.proyectoId,
+                servicioClienteId: a.destino?.servicioClienteId,
+                foraneo: a.destino?.foraneo
             )
         )
         if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
         // Ya se guardó: una respuesta rara solo quita el «Deshacer», no se cuenta como error.
         let r = try? JSONDecoder().decode(Respuesta.self, from: data)
-        return ((r?.viaticos ?? []).compactMap(\.id), r?.montoTotal.map { Dinero.deApi($0) })
+        let creados = r?.viaticos ?? []
+        return (creados.compactMap(\.id), creados.map(\.estatus), r?.montoTotal.map { Dinero.deApi($0) })
     }
 
     /// Vehículos y actividades para «Más datos». Lo que falle llega vacío: son opcionales.

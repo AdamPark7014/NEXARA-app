@@ -3,7 +3,8 @@ import Foundation
 /// Lo que se manda a `viatics/assign/lote`. `centavos` es lo de cada persona; las fechas van `yyyy-MM-dd` o vacías.
 struct AsignacionDeViatico: Equatable {
     var personas: [Int]
-    var destino: DestinoElegido
+    /// `nil` cuando va ligado a una actividad: se carga a lo que diga ella.
+    var destino: DestinoElegido?
     var centavos: Int
     var categoria: String
     var motivo = ""
@@ -19,10 +20,12 @@ enum AsignarViaticoRules {
     static let maxPersonas = 50
 
     /// Lo primero que falta, en una frase; `nil` si ya se puede asignar. El concepto es opcional, como en la web.
-    static func falta(personas: [Int], destino: DestinoElegido?, centavos: Int, desde: String = "", hasta: String = "") -> String? {
+    static func falta(
+        personas: [Int], destino: DestinoElegido?, centavos: Int, desde: String = "", hasta: String = "", conActividad: Bool = false
+    ) -> String? {
         if personas.isEmpty { return "Elige a quién se le asigna" }
         if personas.count > maxPersonas { return "Son demasiadas personas: hasta \(maxPersonas) a la vez" }
-        if destino == nil { return "Di si es de un proyecto, de un servicio u operativo" }
+        if destino == nil, !conActividad { return "Di si es de un proyecto, de un servicio u operativo" }
         if centavos <= 0 { return "Captura cuánto recibe cada quien" }
         if !desde.isEmpty, !hasta.isEmpty, hasta < desde { return "El periodo termina antes de empezar" }
         return nil
@@ -39,6 +42,12 @@ enum AsignarViaticoRules {
 
     static func avisoAsignado(creados: Int, totalCentavos: Int) -> String {
         (creados == 1 ? "1 viático asignado" : "\(creados) viáticos asignados") + " · \(Dinero.pesos(totalCentavos)) en total"
+    }
+
+    /// Lo que asigna dirección ya sale autorizado; lo de la gestora espera sus firmas.
+    static func detalleAsignado(_ estatus: [String?]) -> String {
+        if !estatus.isEmpty, estatus.allSatisfy({ $0 == "Aprobado" }) { return "Ya va autorizado, falta depositarlo" }
+        return estatus.count == 1 ? "Le avisamos en unos segundos" : "Les avisamos en unos segundos"
     }
 
     /// Lunes a domingo de la semana de `hoy` (`yyyy-MM-dd`).

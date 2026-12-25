@@ -2,11 +2,13 @@ import SwiftUI
 
 /// Asignar el mismo viático a una persona o a toda la cuadrilla, cargado a un proyecto, a un servicio u operativo.
 ///
+/// Abierto desde una actividad, la persona y el trabajo ya vienen puestos y no se pregunta a qué se carga.
 /// Es una `NxSheet` (SISTEMA-APPS, ronda 2): «Cancelar» arriba a la izquierda y «Asignar» arriba a la
 /// derecha, que dice qué falta mientras esté apagado. Persona, destino y tipo de gasto se eligen en una
 /// `NxChoiceList` (filas con separador, la elegida con paloma y fondo suave): nada de renglones de texto
 /// sueltos ni chips a todo lo ancho.
 struct AsignarViaticoView: View {
+    var actividad: ActividadFija?
     let onCreado: () -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -14,26 +16,38 @@ struct AsignarViaticoView: View {
     @State private var personas: [PersonaAsignable] = []
     @State private var cargandoPersonas = true
     @State private var consulta = ""
-    @State private var elegidas: [Int] = []
+    @State private var elegidas: [Int]
     /// Ya se eligió a la gente: la lista se recoge y sigue el resto.
-    @State private var genteLista = false
+    @State private var genteLista: Bool
     @State private var destino: DestinoGasto?
     @State private var eleccion: OpcionDestino?
     @State private var foraneo = false
     @State private var opciones: OpcionesDestino?
-    @State private var rubros = DestinoGastoRules.rubros(foraneo: false)
+    @State private var rubros: [(clave: String, etiqueta: String)]
     @State private var importe = ""
     @State private var categoriaElegida = "ALIMENTACION"
     @State private var motivo = ""
     @State private var masDatos = false
     @State private var actividades: [OpcionDestino] = []
-    @State private var actividadesElegidas: [Int] = []
+    @State private var actividadesElegidas: [Int]
     @State private var vehiculos: [OpcionDestino] = []
     @State private var vehiculo: OpcionDestino?
     @State private var desde = ""
     @State private var hasta = ""
     @State private var enviando = false
     @State private var error: String?
+
+    init(actividad: ActividadFija? = nil, onCreado: @escaping () -> Void) {
+        self.actividad = actividad
+        self.onCreado = onCreado
+        _elegidas = State(initialValue: [actividad?.responsableId].compactMap { $0 })
+        _genteLista = State(initialValue: actividad?.responsableId != nil)
+        _actividadesElegidas = State(initialValue: [actividad?.id].compactMap { $0 })
+        _rubros = State(initialValue: DestinoGastoRules.rubros(foraneo: actividad != nil))
+    }
+
+    /// Con la actividad puesta no se pregunta si es foráneo: se ofrecen todos los rubros.
+    private var todosLosRubros: Bool { foraneo || actividad != nil }
 
     private var centavos: Int { Dinero.parsearCentavos(importe) ?? 0 }
 
@@ -46,8 +60,8 @@ struct AsignarViaticoView: View {
 
     /// Lo primero que falta, en una frase: es lo que dice «Asignar» mientras esté apagado.
     private var falta: String? {
-        if !elegidas.isEmpty, let f = DestinoGastoRules.falta(destino, proyectoId: proyectoId, clienteId: clienteId) { return f }
-        return AsignarViaticoRules.falta(personas: elegidas, destino: elegido, centavos: centavos, desde: desde, hasta: hasta)
+        if actividad == nil, !elegidas.isEmpty, let f = DestinoGastoRules.falta(destino, proyectoId: proyectoId, clienteId: clienteId) { return f }
+        return AsignarViaticoRules.falta(personas: elegidas, destino: elegido, centavos: centavos, desde: desde, hasta: hasta, conActividad: actividad != nil)
     }
 
     var body: some View {
@@ -73,13 +87,17 @@ struct AsignarViaticoView: View {
                 quien
 
                 if genteLista {
-                    SeccionDestinoGasto(
-                        destino: $destino,
-                        eleccion: $eleccion,
-                        foraneo: $foraneo,
-                        opciones: opciones,
-                        habilitado: !enviando
-                    )
+                    if let actividad {
+                        CampoActividad(actividades: nil, elegida: AsignarReglas.asignable(actividad), habilitado: false, fija: true) { _ in }
+                    } else {
+                        SeccionDestinoGasto(
+                            destino: $destino,
+                            eleccion: $eleccion,
+                            foraneo: $foraneo,
+                            opciones: opciones,
+                            habilitado: !enviando
+                        )
+                    }
 
                     VStack(alignment: .leading, spacing: NxSpacing.m) {
                         CampoImporte(titulo: elegidas.count > 1 ? "¿Cuánto recibe cada quien?" : "¿Cuánto?", crudo: $importe, ayuda: nil, error: nil, habilitado: !enviando)
@@ -93,7 +111,7 @@ struct AsignarViaticoView: View {
                         habilitado: !enviando
                     ) { categoriaElegida = $0 }
 
-                    NxTextButton(masDatos ? "Ocultar más datos" : "Más datos: periodo, actividades y vehículo") { masDatos.toggle() }
+                    NxTextButton(textoMasDatos) { masDatos.toggle() }
                     if masDatos { opcionales }
 
                     if falta == nil {
@@ -119,10 +137,15 @@ struct AsignarViaticoView: View {
         .task { opciones = await ViaticosRepository.shared.opcionesDestino() }
         .task { vehiculos = await ViaticosRepository.shared.vehiculosParaAsignar() }
         .task { actividades = await ViaticosRepository.shared.actividadesParaAsignar() }
-        .task(id: foraneo) { rubros = await ViaticosRepository.shared.rubros(foraneo: foraneo) }
+        .task(id: foraneo) { rubros = await ViaticosRepository.shared.rubros(foraneo: todosLosRubros) }
     }
 
     // MARK: Piezas
+
+    private var textoMasDatos: String {
+        if masDatos { return "Ocultar más datos" }
+        return actividad == nil ? "Más datos: periodo, actividades y vehículo" : "Más datos: periodo y vehículo"
+    }
 
     /// La gente: mientras se elige, la búsqueda y la lista con palomas; ya elegida, una fila por persona.
     @ViewBuilder
@@ -200,21 +223,7 @@ struct AsignarViaticoView: View {
                 desde = semana.desde
                 hasta = semana.hasta
             }
-            ElegirEnMenu(etiqueta: "Actividades que cubre", valor: nil, vacio: actividades.isEmpty ? "No hay actividades a la vista" : "Agregar actividad") {
-                ForEach(actividades.filter { !actividadesElegidas.contains($0.id) }) { a in
-                    Button(a.nombre) { actividadesElegidas.append(a.id) }
-                }
-            }
-            if !actividadesElegidas.isEmpty {
-                NxFormGroup {
-                    ForEach(Array(actividadesElegidas.enumerated()), id: \.element) { indice, id in
-                        if indice > 0 { NxInsetDivider() }
-                        NxFormRow(actividades.first { $0.id == id }?.nombre ?? "Actividad \(id)") {
-                            NxTextButton("Quitar") { actividadesElegidas.removeAll { $0 == id } }
-                        }
-                    }
-                }
-            }
+            if actividad == nil { actividadesQueCubre }
             ElegirEnMenu(etiqueta: "Vehículo", valor: vehiculo?.nombre, vacio: "Sin vehículo") {
                 Button("Sin vehículo") { vehiculo = nil }
                 ForEach(vehiculos) { v in
@@ -225,8 +234,27 @@ struct AsignarViaticoView: View {
         .disabled(enviando)
     }
 
+    @ViewBuilder
+    private var actividadesQueCubre: some View {
+        ElegirEnMenu(etiqueta: "Actividades que cubre", valor: nil, vacio: actividades.isEmpty ? "No hay actividades a la vista" : "Agregar actividad") {
+            ForEach(actividades.filter { !actividadesElegidas.contains($0.id) }) { a in
+                Button(a.nombre) { actividadesElegidas.append(a.id) }
+            }
+        }
+        if !actividadesElegidas.isEmpty {
+            NxFormGroup {
+                ForEach(Array(actividadesElegidas.enumerated()), id: \.element) { indice, id in
+                    if indice > 0 { NxInsetDivider() }
+                    NxFormRow(actividades.first { $0.id == id }?.nombre ?? "Actividad \(id)") {
+                        NxTextButton("Quitar") { actividadesElegidas.removeAll { $0 == id } }
+                    }
+                }
+            }
+        }
+    }
+
     private func asignar() {
-        guard falta == nil, let elegido else { return }
+        guard falta == nil else { return }
         let asignacion = AsignacionDeViatico(
             personas: elegidas, destino: elegido, centavos: centavos, categoria: categoria, motivo: motivo,
             actividades: actividadesElegidas, vehiculoId: vehiculo?.id, desde: desde, hasta: hasta
@@ -243,7 +271,7 @@ struct AsignarViaticoView: View {
                             creados: r.ids.count, totalCentavos: r.totalCentavos ?? asignacion.centavos * asignacion.personas.count
                         ),
                         tipo: DeshacerCentro.tipoViatico, ids: r.ids,
-                        detalle: r.ids.count == 1 ? "Le avisamos en unos segundos" : "Les avisamos en unos segundos"
+                        detalle: AsignarViaticoRules.detalleAsignado(r.estatus)
                     )
                 }
                 onCreado()

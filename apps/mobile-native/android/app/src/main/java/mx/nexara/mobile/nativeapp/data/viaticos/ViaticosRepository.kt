@@ -151,10 +151,10 @@ class ViaticosRepository(context: Context) {
             motivo = a.motivo.trim().ifEmpty { null },
             desde = a.desde.ifEmpty { null },
             hasta = a.hasta.ifEmpty { null },
-            destino = a.destino.destino.clave,
-            proyectoId = a.destino.proyectoId,
-            servicioClienteId = a.destino.servicioClienteId,
-            foraneo = a.destino.foraneo,
+            destino = a.destino?.destino?.clave,
+            proyectoId = a.destino?.proyectoId,
+            servicioClienteId = a.destino?.servicioClienteId,
+            foraneo = a.destino?.foraneo,
         ),
     )
 

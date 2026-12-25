@@ -9,9 +9,40 @@ struct ActividadFija: Hashable {
     var responsableId: Int?
 }
 
+/// Lo que se le puede apartar a una actividad; `icono` es la clave del dibujo de su módulo.
+enum Recurso: String, CaseIterable, Identifiable {
+    case vehiculo = "Vehículo"
+    case viatico = "Viático"
+    case herramienta = "Herramienta"
+    case material = "Material"
+
+    var id: String { rawValue }
+    var icono: String {
+        switch self {
+        case .vehiculo: return "erp-vehiculos"
+        case .viatico: return "viatics"
+        case .herramienta: return "erp-herramientas"
+        case .material: return "erp-almacen"
+        }
+    }
+}
+
 /// Lo que comparten los formularios de asignar: cómo se nombra una actividad, cómo se busca a una persona y qué día propone la actividad.
 /// Web: `components/asignar/ParaQuien.tsx`; espejo Android: `AsignarRules.kt`.
 enum AsignarReglas {
+    /// Lo que la API le deja asignar a quien mira. A un trabajo ya cerrado o cancelado no se le aparta nada.
+    static func recursos(_ puede: PuedeAsignar?, estatus: String?) -> [Recurso] {
+        guard let puede, !TrayectoRules.cancelada(estatus), !TrayectoRules.entregada(estatus, fotoSalida: false) else { return [] }
+        return Recurso.allCases.filter { recurso in
+            switch recurso {
+            case .vehiculo: return puede.vehiculo == true
+            case .viatico: return puede.viatico == true
+            case .herramienta: return puede.herramienta == true
+            case .material: return puede.material == true
+            }
+        }
+    }
+
     private static let dias = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"]
     private static let meses = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
     private static let calendario: Calendar = {

@@ -80,6 +80,8 @@ struct ActivityCoreDetailView: View {
     /// «Vehículo»: la unidad que se usó en esta actividad. Vacío = no se pinta nada (sin unidad, sin permiso, sin señal
     /// o con la captura guiada apagada).
     @State private var vehiculoUsos: [UsoVehiculoActividad] = []
+    /// Qué puede asignar quien mira. Es un atajo: sin señal no se pinta, y los cuatro siguen en su módulo.
+    @State private var puedeAsignar: PuedeAsignar?
 
     // MARK: Datos derivados
 
@@ -105,6 +107,13 @@ struct ActivityCoreDetailView: View {
     /// Android `detail.responsable?.id ?: detail.responsableId`.
     private var responsableId: Int? {
         ActivityParse.int((raw["responsable"] as? [String: Any])?["id"]) ?? ActivityParse.int(raw["responsableId"])
+    }
+    /// La actividad ya puesta en los formularios de «Asignar a esta actividad».
+    private var actividadFija: ActividadFija {
+        let entrega = text("fechaEntregaEsperada")
+        return ActividadFija(
+            id: activityId, folio: folio, titulo: titulo, fecha: entrega.isEmpty ? text("fechaInicio") : entrega, responsableId: responsableId
+        )
     }
     private var assignees: [[String: Any]] { raw["assignees"] as? [[String: Any]] ?? [] }
 
@@ -751,6 +760,10 @@ struct ActivityCoreDetailView: View {
                     }
                     // Vehículo: la unidad que se usó, de la salida al regreso. No pinta nada (ni un hueco) si no hubo unidad.
                     VehiculoDeActividadBloque(usos: vehiculoUsos)
+                    AsignarAActividad(actividad: actividadFija, estatus: estatus, puede: puedeAsignar) { mensaje in
+                        recarga += 1
+                        if let mensaje { snack = mensaje }
+                    }
                     // Documentos en toda actividad (Adam, 29-10): PowerPoint, Excel, Word o PDF.
                     ActivityAdjuntosSection(
                         activityId: activityId,
@@ -788,6 +801,9 @@ struct ActivityCoreDetailView: View {
         // Se vuelve a leer al abrir la actividad y al recargarla.
         .task(id: "vehiculo-\(activityId)-\(recarga)") {
             vehiculoUsos = await VehiculoDeActividadCarga.usos(activityId: activityId)
+        }
+        .task(id: "asignar-\(activityId)-\(recarga)") {
+            if puedeAsignar == nil { puedeAsignar = try? await AsignacionesRepository.shared.opciones().puede }
         }
     }
 

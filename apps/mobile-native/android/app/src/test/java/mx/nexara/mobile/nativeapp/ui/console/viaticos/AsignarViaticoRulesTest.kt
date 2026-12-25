@@ -19,6 +19,19 @@ class AsignarViaticoRulesTest {
     }
 
     @Test
+    fun `desde una actividad no se pregunta a que se carga`() {
+        assertNull(AsignarViaticoRules.falta(listOf(1), null, 100, conActividad = true))
+        assertNotNull(AsignarViaticoRules.falta(listOf(1), null, 0, conActividad = true))
+    }
+
+    @Test
+    fun `lo que asigna direccion ya sale autorizado`() {
+        assertEquals("Ya va autorizado, falta depositarlo", AsignarViaticoRules.detalleAsignado(listOf("Aprobado", "Aprobado")))
+        assertEquals("Les avisamos en unos segundos", AsignarViaticoRules.detalleAsignado(listOf("Aprobado", "Pendiente")))
+        assertEquals("Le avisamos en unos segundos", AsignarViaticoRules.detalleAsignado(listOf(null)))
+    }
+
+    @Test
     fun `el periodo no termina antes de empezar`() {
         assertNotNull(AsignarViaticoRules.falta(listOf(1), op, 100, "2026-12-24", "2026-12-20"))
         assertNull(AsignarViaticoRules.falta(listOf(1), op, 100, "2026-12-24", "2026-12-24"))

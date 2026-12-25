@@ -17,6 +17,17 @@ final class AsignarYFacturarViaticosTests: XCTestCase {
         XCTAssertNil(AsignarViaticoRules.falta(personas: [1], destino: op, centavos: 100, desde: hoy, hasta: hoy))
     }
 
+    func testDesdeUnaActividadNoSePreguntaAQueSeCarga() {
+        XCTAssertNil(AsignarViaticoRules.falta(personas: [1], destino: nil, centavos: 100, conActividad: true))
+        XCTAssertNotNil(AsignarViaticoRules.falta(personas: [1], destino: nil, centavos: 0, conActividad: true))
+    }
+
+    func testLoQueAsignaDireccionYaSaleAutorizado() {
+        XCTAssertEqual(AsignarViaticoRules.detalleAsignado(["Aprobado", "Aprobado"]), "Ya va autorizado, falta depositarlo")
+        XCTAssertEqual(AsignarViaticoRules.detalleAsignado(["Aprobado", "Pendiente"]), "Les avisamos en unos segundos")
+        XCTAssertEqual(AsignarViaticoRules.detalleAsignado([nil]), "Le avisamos en unos segundos")
+    }
+
     func testLaCuentaMultiplicaLoDeCadaQuien() {
         XCTAssertEqual(AsignarViaticoRules.cuenta(personas: 3, centavos: 50_000, actividades: 0), "3 personas × $500.00 = $1,500.00")
         XCTAssertEqual(

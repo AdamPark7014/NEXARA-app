@@ -1119,7 +1119,7 @@ extension DemoStore {
             )
             viatico["fechaSolicitud"] = DemoClock.iso(now)
             viaticos.insert(viatico, at: 0)
-            return dj(["id": nextViaticoId])
+            return dj(["id": nextViaticoId, "estatus": "Aprobado"])
         }
         return reply(dj(["montoTotal": monto * Double(personas.count), "viaticos": creados]))
     }

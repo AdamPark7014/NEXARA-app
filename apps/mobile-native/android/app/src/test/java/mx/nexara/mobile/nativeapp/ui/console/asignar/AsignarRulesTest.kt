@@ -3,6 +3,7 @@ package mx.nexara.mobile.nativeapp.ui.console.asignar
 import java.time.Instant
 import mx.nexara.mobile.nativeapp.data.api.ActividadAsignableDto
 import mx.nexara.mobile.nativeapp.data.api.PersonaParaAsignarDto
+import mx.nexara.mobile.nativeapp.data.api.PuedeAsignarDto
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -34,5 +35,15 @@ class AsignarRulesTest {
         assertEquals("2026-12-28T09:00", AsignarRules.fechasDeActividad("2026-12-29T03:00:00Z", ahora)?.first.toString())
         assertNull(AsignarRules.fechasDeActividad("2026-12-24T23:00:00Z", ahora))
         assertNull(AsignarRules.fechasDeActividad("no es fecha", ahora))
+    }
+
+    @Test
+    fun `a una actividad abierta se le asigna solo lo que la API deja`() {
+        val puede = PuedeAsignarDto(vehiculo = true, viatico = true, herramienta = false)
+        assertEquals(listOf(Recurso.VEHICULO, Recurso.VIATICO), AsignarRules.recursos(puede, "En Proceso"))
+        assertEquals(emptyList<Recurso>(), AsignarRules.recursos(null, "En Proceso"))
+        listOf("Cancelada", "No cumplida", "Por validar", "Finalizada").forEach {
+            assertEquals(it, emptyList<Recurso>(), AsignarRules.recursos(puede, it))
+        }
     }
 }

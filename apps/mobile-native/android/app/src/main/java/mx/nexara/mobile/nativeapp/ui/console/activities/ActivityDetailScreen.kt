@@ -603,6 +603,21 @@ fun ActivityDetailScreen(
                                         refreshKey = recarga,
                                         onRegistrarRegreso = onRegistrarRegreso,
                                     )
+                                    mx.nexara.mobile.nativeapp.ui.console.asignar.AsignarAActividad(
+                                        actividad = mx.nexara.mobile.nativeapp.ui.console.asignar.ActividadFija(
+                                            id = detail.id,
+                                            folio = detail.anNumber,
+                                            titulo = detail.titulo,
+                                            fecha = detail.fechaEntregaEsperada ?: detail.fechaInicio,
+                                            responsableId = detail.responsable?.id ?: detail.responsableId,
+                                        ),
+                                        estatus = detail.estatus,
+                                        onListo = { mensaje ->
+                                            recargaCallada = true
+                                            recarga++
+                                            if (mensaje != null) scope.launch { snackbarHostState.showSnackbar(mensaje) }
+                                        },
+                                    )
                                     // Documentos en toda actividad (Adam, 29-10): PowerPoint, Excel, Word o PDF; las fotos van en Evidencias.
                                     if (ActividadAdjuntosRules.aplica(detail.coreKind)) {
                                         ActividadAdjuntosSection(
