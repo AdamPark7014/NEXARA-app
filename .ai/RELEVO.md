@@ -2,6 +2,14 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+## 24-12-2026 · 23:42 México (05:42 UTC del 25) · claude-code (nube, hilo «Adaptar la app a tabletas») · Las apps en tableta, como el escritorio
+
+- Adam (25-12 05:14 UTC): que la app esté hecha para tabletas y se vea como en escritorio. Mismos cortes en Android y iPad: barra abajo con menos de 600, riel desde 600, barra de la web e Inicio de cuadros desde 900 × 500, y lista con su detalle al lado desde 1000 × 600.
+- Lista y detalle lado a lado en Actividades, Clientes, Proyectos, Reuniones, Facturas, Cotizaciones, Viáticos y Chat. Android: `NxListaYDetalle.kt`. iPad: `NxListaYDetalle.swift` (`nxDetalle` en lugar de `navigationDestination`). Un módulo nuevo con lista y ficha usa esas piezas.
+- Inicio: las cuatro áreas en una fila, módulos con su frase y lo que te espera hoy junto al saludo, con las reglas de la web.
+- Entrar: con el teclado arriba, «Entrar» ya no queda tapado en la tableta acostada.
+- Web y API: no aplica, no cambian. Android: hecho, tipos revisados, falta la compilación de GitHub. iOS: hecho, estructura revisada, falta la compilación de GitHub. Faltan capturas de las dos. Nada publicado; falta que Adam decida si el iPad sale a la App Store.
+
 ## 24-12-2026 · 23:35 México (05:35 UTC del 25) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · Ícono negro e interruptores iguales
 
 - Adam (25-12 05:31 UTC): el ícono con fondo negro y «que toda la burbuja sea el logo». Hecho en Android, iPhone y ficha de Play con `scripts/gen-native-app-icons.py` (un solo dibujo; en Android cabe en la zona segura del recorte redondo). Muestra: https://claude.ai/artifact/BovwqrfF1dF6j72CPpp6wV
