@@ -1,0 +1,15 @@
+Inicio
+Actividades
+Chat
+Asistencia
+Módulos
+Míos
+Abiertos
+Terminados
+Clientes
+Buscar
+No tienes tickets abiertos
+Cuando te asignen uno, aparece aquí.
+Volver
+Servicios
+Nuevo ticket

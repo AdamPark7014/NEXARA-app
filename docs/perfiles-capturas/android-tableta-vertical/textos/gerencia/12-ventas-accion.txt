@@ -1,0 +1,20 @@
+Cerrar hoja
+Controlador de arrastre
+Nuevo prospecto
+Cancelar
+Queda a tu nombre. Con un teléfono o un correo basta para encontrarlo.
+Nombre de la persona
+Empresa
+Teléfono
+Correo
+¿Cómo llegó?
+Recomendación
+Visita
+Llamada
+Redes sociales
+Evento
+Cliente actual
+Otro
+Lo que busca (opcional)
+Escribe el nombre de la persona o de la empresa.
+Guardar

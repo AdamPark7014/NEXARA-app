@@ -1,0 +1,43 @@
+Inicio
+Actividades
+Chat
+Asistencia
+Módulos
+Míos
+Solicitudes
+Persona, motivo o monto
+Persona, motivo o monto
+Paso 1, Por autorizar: 2. $830.00. Te toca 1
+1
+Por autorizar
+Te toca 1
+2
+$830.00
+Paso 2, Por depositar: 0. Administración
+2
+Por depositar
+Administración
+0
+Paso 3, Por comprobar: 1. $260.00. Quien gastó sube sus tickets
+3
+Por comprobar
+Quien gastó sube sus tickets
+1
+$260.00
+Paso 4, Tickets por revisar: 0. Administración
+4
+Tickets por revisar
+Administración
+0
+Paso 5, Cerrados: 0. Comprobados o rechazados
+5
+Cerrados
+Comprobados o rechazados
+0
+Todos
+Ana Solís. Taxi con equipo. $260.00. Cámaras Plantel Norte. Paso 3 de 5 · Por comprobar. Falta comprobar. Aprobado $0.00 de $260.00 · Falta $260.00.
+Marco Ruiz. Comida del equipo. $480.00. Cámaras Plantel Norte. Paso 1 de 5 · Por autorizar. Con dirección.
+Pablo Nieto. Gasolina al Plantel Norte. $350.00. Cámaras Plantel Norte. Paso 1 de 5 · Por autorizar. Te toca a ti.
+Volver
+Viáticos
+Asignar viático

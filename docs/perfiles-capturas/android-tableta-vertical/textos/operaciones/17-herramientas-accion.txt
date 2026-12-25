@@ -1,0 +1,9 @@
+Cerrar hoja
+Controlador de arrastre
+Pedir préstamo
+Cancelar
+Buscar herramienta
+Buscar herramienta
+Escribe el nombre, el modelo o la serie. Solo salen las que están libres.
+Elige la herramienta.
+Pedir préstamo

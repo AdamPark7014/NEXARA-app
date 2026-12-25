@@ -1,0 +1,52 @@
+Inicio
+Actividades
+Chat
+Asistencia
+Módulos
+Gastos por autorizar
+Uno espera tu autorización · suman $850.00 MXN.
+Papelería
+Carmen Ibarra · $850.00 · Otro
+Rechazar Papelería
+Rechazar
+Autorizar Papelería
+Autorizar
+Préstamos de vehículo
+Uno espera tu respuesta.
+Chevrolet Tornado · TSK-77-20
+Pablo Nieto · Llevar cámaras y escalera
+Rechazar Chevrolet Tornado · TSK-77-20
+Rechazar
+Aprobar Chevrolet Tornado · TSK-77-20
+Aprobar
+Herramienta por aprobar
+Uno espera tu respuesta.
+Escalera de tijera
+Pablo Nieto
+Rechazar Escalera de tijera
+Rechazar
+Aprobar Escalera de tijera
+Aprobar
+Viáticos por autorizar
+Uno espera tu autorización · suman $480.00 MXN.
+Comida del equipo
+Marco Ruiz · $480.00 · Comidas · Cámaras Plantel Norte
+Rechazar Comida del equipo
+Rechazar
+Autorizar Comida del equipo
+Autorizar
+Requisiciones por aprobar
+Uno espera tu respuesta.
+REQ-000001 · Cable para Plantel Norte
+Hugo Paredes · 1 artículo
+Rechazar REQ-000001 · Cable para Plantel Norte
+Rechazar
+Aprobar REQ-000001 · Cable para Plantel Norte
+Aprobar
+Evidencias por revisar
+1 la revisa su jefe
+Instalar 4 cámaras en el acceso
+Se ve bien
+Pablo Nieto · enviada hace 13 min
+Volver
+Aprobaciones

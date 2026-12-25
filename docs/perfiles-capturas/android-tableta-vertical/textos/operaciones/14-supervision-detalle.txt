@@ -1,0 +1,20 @@
+Cerrar hoja
+Controlador de arrastre
+Agregar al plan
+Cancelar
+Ana Solís
+Ingeniera de soporte
+¿Qué va a hacer?
+Proyecto
+Servicio
+Interna
+Di de qué es: así las horas caen donde deben.
+Desde: . Toca para cambiar
+Hasta: . Toca para cambiar
+Prioridad alta
+Prioridad media
+Prioridad baja
+Cómo o hasta dónde (opcional)
+Para qué (opcional)
+Falta qué va a hacer y de qué es
+Agregar

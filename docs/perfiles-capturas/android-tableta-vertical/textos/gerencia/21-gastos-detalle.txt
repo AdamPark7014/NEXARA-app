@@ -1,0 +1,16 @@
+Cerrar hoja
+Controlador de arrastre
+Papelería
+$850.00
+Por aprobar
+Fecha del gasto
+24 dic 2026
+Categoría
+Otro
+De quién
+Carmen Ibarra
+Comprobante
+Comprobante del gasto
+Aprobar
+Rechazar
+Eliminar gasto

@@ -1,0 +1,31 @@
+Tipo de reunión
+Reunión diaria
+Todos los días · 10:00
+Planeación semanal
+Lunes
+Revisión de avances
+Miércoles
+Junta de cierre
+Viernes
+Elegido
+Extraordinaria
+Cuando haga falta
+Título (opcional)
+Día: 25 dic 2026. Toca para cambiar
+Hora: 10:00. Toca para cambiar
+¿De qué es?
+Interna
+Elegido
+De un proyecto
+De un cliente de servicio
+De un cliente final
+Interna es una junta del equipo. Si es de un proyecto o de un cliente, se liga para que su minuta y acuerdos salgan ahí.
+Convocados
+Elegir personas
+Invitados de fuera
+Alguien de otra empresa. No necesita cuenta.
+Agregar invitado de fuera
+Agenda (opcional)
+Convocar
+Volver
+Nueva reunión

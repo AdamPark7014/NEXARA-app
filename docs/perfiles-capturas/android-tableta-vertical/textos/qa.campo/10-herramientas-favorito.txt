@@ -1,0 +1,13 @@
+Inicio
+Actividades
+Chat
+Asistencia
+Módulos
+Mi kit
+Mis préstamos
+No traes herramienta asignada
+Tu kit está vacío: nadie te ha asignado una herramienta de forma permanente. Si necesitas una para un trabajo, pídela prestada.
+Ver mis préstamos
+Volver
+Herramientas
+Pedir préstamo

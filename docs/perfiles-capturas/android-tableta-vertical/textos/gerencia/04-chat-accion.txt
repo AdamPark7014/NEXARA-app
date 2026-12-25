@@ -1,0 +1,8 @@
+Cerrar hoja
+Controlador de arrastre
+Nueva conversación
+Cerrar
+Mensaje directo
+Escríbele a una persona del equipo.
+Canal
+Un espacio para un tema o un grupo.

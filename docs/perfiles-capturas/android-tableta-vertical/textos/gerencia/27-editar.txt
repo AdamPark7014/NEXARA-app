@@ -1,0 +1,60 @@
+Inicio
+Actividades
+Chat
+Asistencia
+Módulos
+Módulo, cliente, folio o persona
+Módulo, cliente, folio o persona
+Toca un módulo para marcarlo o quitarlo. Máximo 4 favoritos.
+Todos
+Cotizaciones, favorito
+Cotizaciones
+Proyectos
+Proyectos
+Servicios
+Servicios
+Operativo
+Operativo
+Ventas
+Ventas
+Documentos
+Documentos
+Aprobaciones, favorito
+Aprobaciones
+Supervisión
+Supervisión
+Desempeño
+Desempeño
+Almacén
+Almacén
+Herramientas
+Herramientas
+Vehículos
+Vehículos
+Reuniones
+Reuniones
+Gastos
+Gastos
+Nómina
+Nómina
+Viáticos
+Viáticos
+Facturación
+Facturación
+Usuarios
+Usuarios
+Centro de control
+Control
+Favoritos
+Listo
+Aprobaciones, 5 por aprobar, favorito
+Aprobaciones
+5
+por aprobar
+Cotizaciones, favorito
+Cotizaciones
+Propuestas y su aprobación
+Módulos
+Notificaciones, 5 sin leer
+5
+Mi perfil

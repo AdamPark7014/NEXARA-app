@@ -1,0 +1,38 @@
+Inicio
+Actividades
+Chat
+Asistencia
+Módulos
+Motivo, proyecto o monto
+Motivo, proyecto o monto
+Paso 1, Por autorizar: 1. $350.00. Project manager y luego Dirección
+1
+Por autorizar
+Project manager y luego Dirección
+1
+$350.00
+Paso 2, Por depositar: 0. Administración
+2
+Por depositar
+Administración
+0
+Paso 3, Por comprobar: 0. Quien gastó sube sus tickets
+3
+Por comprobar
+Quien gastó sube sus tickets
+0
+Paso 4, Tickets por revisar: 0. Administración
+4
+Tickets por revisar
+Administración
+0
+Paso 5, Cerrados: 0. Comprobados o rechazados
+5
+Cerrados
+Comprobados o rechazados
+0
+Nada por depositar.
+Toca otro paso para ver los demás.
+Volver
+Viáticos
+Pedir viático

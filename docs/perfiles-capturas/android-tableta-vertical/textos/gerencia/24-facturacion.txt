@@ -1,0 +1,25 @@
+Inicio
+Actividades
+Chat
+Asistencia
+Módulos
+Todas
+0
+Por timbrar
+0
+Por cobrar
+0
+Vencidas
+0
+Pagadas
+0
+Notas de crédito
+0
+Egresos
+Timbrado de prueba: las facturas no son fiscales
+Sin facturas
+Crea la primera: queda en borrador hasta que la timbres.
+Nueva factura
+Volver
+Facturación
+Nueva factura
