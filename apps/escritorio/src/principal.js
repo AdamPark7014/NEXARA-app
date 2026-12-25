@@ -131,7 +131,7 @@ function crearVentana() {
       ventana.hide();
       if (WINDOWS && !ajustes.avisoCerrar) {
         guardar({ avisoCerrar: true });
-        avisar('Nexara sigue abierto', 'Te van a seguir llegando avisos y llamadas. Para cerrarlo del todo, usa el ícono junto al reloj.');
+        avisar('Nexara sigue abierta', 'Te van a seguir llegando avisos y llamadas. Para cerrarla del todo, usa el ícono junto al reloj.');
       }
     } else salir();
   });

@@ -51,7 +51,7 @@ function Presionar($id) {
   else { $b.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle() }
   Start-Sleep 1
 }
-function Ventana { Get-Process Nexara -ErrorAction SilentlyContinue | Where-Object MainWindowHandle | Select-Object -First 1 }
+function Ventana { Get-Process Nexara -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1 }
 function Instalada { Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object { $_.DisplayName -match '^Nexara' } }
 function AlEncender { (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue).Nexara }
 $Escritorio = "$([Environment]::GetFolderPath('Desktop'))\Nexara.lnk"
@@ -88,6 +88,8 @@ Exigir (Esperar 15 { -not (Get-ChildItem $env:TEMP -Directory | Where-Object Nam
 if ($Actualizacion) { # la app busca su versión nueva en esta carpeta en lugar de internet
   "provider: generic`nurl: http://127.0.0.1:8099`nupdaterCacheDirName: nexara-escritorio-updater" | Set-Content (Join-Path (Split-Path $exe) 'resources\app-update.yml')
   $servidor = Start-Process python -ArgumentList '-m', 'http.server', '8099', '--bind', '127.0.0.1', '-d', "`"$Actualizacion`"" -PassThru -WindowStyle Hidden
+  Exigir (Esperar 10 { try { (Invoke-WebRequest http://127.0.0.1:8099/latest.yml -UseBasicParsing).StatusCode -eq 200 } catch { } }) 'la versión nueva se puede bajar'
+  Get-Content (Join-Path $Actualizacion 'latest.yml') | ForEach-Object { Write-Host "    $_" }
 }
 Presionar 'Abrir'
 Exigir (Esperar 40 { Ventana }) 'Nexara abre al terminar'
@@ -97,13 +99,19 @@ Start-Sleep 12; Capturar 'app-abierta'
 # ── Aviso de Windows: sale la primera vez que se cierra la ventana ──
 [void][Win.Api]::PostMessage((Ventana).MainWindowHandle, 0x10, [IntPtr]::Zero, [IntPtr]::Zero)
 Start-Sleep 2; Capturar 'aviso-de-windows'
+Exigir (-not (Ventana)) 'la ventana se cierra'
 Exigir (Get-Process Nexara -ErrorAction SilentlyContinue) 'sigue abierta al cerrar la ventana'
 Start-Process $exe
 Exigir (Esperar 15 { Ventana }) 'vuelve al abrirla otra vez'
 
 # ── Actualización de verdad ──
 if ($Actualizacion) {
+  # Se vuelve a abrir desde aquí para guardar lo que anota el actualizador.
+  Get-Process Nexara | Stop-Process -Force; Start-Sleep 2
+  $env:ELECTRON_ENABLE_LOGGING = '1'
+  Start-Process $exe -RedirectStandardOutput bitacora.txt -RedirectStandardError errores.txt
   Exigir (Esperar 90 { Get-ChildItem "$env:LOCALAPPDATA\nexara-escritorio-updater\pending\*.exe" -ErrorAction SilentlyContinue }) 'baja la versión nueva sola'
+  Get-Content bitacora.txt, errores.txt -Encoding UTF8 | Select-Object -First 40 | ForEach-Object { Write-Host "    $_" }
   Start-Sleep 6; Capturar 'actualizacion-lista'
   $r = New-Object Win.Api+RECT
   [void][Win.Api]::SetForegroundWindow((Ventana).MainWindowHandle)
