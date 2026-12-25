@@ -1,0 +1,46 @@
+# Instalador de Nexara para computadora. Cómo se compila y se publica: README.md
+appId: mx.nexara.escritorio
+productName: Nexara
+copyright: © NEXARA
+directories:
+  output: salida
+  buildResources: build
+files:
+  - src/**
+  - package.json
+electronLanguages: [es, es-419, en-US]
+protocols:
+  - name: Nexara
+    schemes: [nexara]
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+publish:
+  provider: generic
+  url: https://app.nexara.com.mx/descargas/escritorio
+win:
+  target: [{ target: nsis, arch: [x64] }]
+  icon: build/icono.png
+  legalTrademarks: NEXARA
+nsis:
+  artifactName: Nexara-Instalador-${version}.${ext}
+  oneClick: false
+  perMachine: false
+  allowElevation: true
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: Nexara
+  runAfterFinish: true
+  uninstallDisplayName: Nexara
+  installerLanguages: [es_ES]
+  displayLanguageSelector: false
+  installerIcon: build/icono.ico
+  uninstallerIcon: build/icono.ico
+  installerSidebar: build/instalador-lateral.bmp
+  uninstallerSidebar: build/instalador-lateral.bmp
+  installerHeader: build/instalador-encabezado.bmp
+  include: build/instalador.nsh

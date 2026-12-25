@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; font-src 'self'">
+<title>Nexara</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="ventana.css">
+</head>
+<body>
+<header>
+  <img src="marca.png" alt="" class="marca">
+  <span class="nombre">Nexara</span>
+  <nav>
+    <button data-accion="atras" id="atras" aria-label="Atrás" title="Atrás"><svg viewBox="0 0 20 20"><path d="M12 5l-5 5 5 5"/></svg></button>
+    <button data-accion="adelante" id="adelante" aria-label="Adelante" title="Adelante"><svg viewBox="0 0 20 20"><path d="M8 5l5 5-5 5"/></svg></button>
+    <button data-accion="recargar" aria-label="Volver a cargar" title="Volver a cargar"><svg viewBox="0 0 20 20"><path d="M15.5 10a5.5 5.5 0 1 1-1.6-3.9M15.5 3.5v3h-3"/></svg></button>
+  </nav>
+  <button class="actualizar" data-accion="actualizar" id="actualizar" hidden>Actualizar y reiniciar</button>
+  <span class="aire"></span>
+  <button class="mas" data-accion="menu" aria-label="Opciones" title="Opciones" aria-haspopup="menu"><svg viewBox="0 0 20 20"><circle cx="4.5" cy="10" r="1.3"/><circle cx="10" cy="10" r="1.3"/><circle cx="15.5" cy="10" r="1.3"/></svg></button>
+</header>
+<main>
+  <section id="cargando">
+    <img src="marca.png" alt="" class="grande">
+    <div class="avance" role="progressbar" aria-label="Abriendo Nexara"><i></i></div>
+  </section>
+  <section id="sin-conexion" hidden role="alert">
+    <img src="marca.png" alt="" class="grande quieta">
+    <h1 id="titulo"></h1>
+    <p id="detalle"></p>
+    <button class="boton" data-accion="reintentar">Reintentar ahora</button>
+  </section>
+</main>
+<script src="ventana.js"></script>
+</body>
+</html>

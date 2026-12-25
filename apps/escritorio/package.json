@@ -1,0 +1,22 @@
+{
+  "name": "nexara-escritorio",
+  "productName": "Nexara",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Nexara para computadora",
+  "author": "NEXARA",
+  "homepage": "https://nexara.com.mx",
+  "main": "src/principal.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.spec.js",
+    "windows": "electron-builder --win --publish never"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  }
+}

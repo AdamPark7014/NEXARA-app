@@ -1,0 +1,64 @@
+name: Escritorio · Windows
+
+# Compila el instalador de Nexara para computadora, lo instala y desinstala en un Windows limpio con capturas, y lo
+# deja como BORRADOR de versión en GitHub. Nada se publica aquí: ver apps/escritorio/README.md.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['apps/escritorio/**', '.github/workflows/escritorio-windows.yml']
+
+concurrency:
+  group: escritorio-windows
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Instalador
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/escritorio
+        shell: pwsh
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/escritorio/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run windows
+
+      - name: Instalar, revisar y desinstalar
+        run: |
+          try { Set-DisplayResolution -Width 1600 -Height 900 -Force } catch { Write-Host "Resolución de fábrica: $_" }
+          $exe = Get-ChildItem salida/Nexara-Instalador-*.exe | Select-Object -First 1
+          powershell -ExecutionPolicy Bypass -File scripts/probar-instalador.ps1 -Instalador $exe.FullName
+          exit $LASTEXITCODE
+
+      - name: Dejar el borrador de la versión
+        if: always()
+        run: |
+          $v = (Get-Content package.json | ConvertFrom-Json).version
+          $tag = "escritorio-v$v"
+          $lista = gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=50" | ConvertFrom-Json
+          $ya = $lista | Where-Object tag_name -eq $tag
+          if ($ya | Where-Object { -not $_.draft }) { Write-Host "::notice::La $v ya está publicada; sube la versión para sacar otra."; exit 0 }
+          $ya | ForEach-Object { gh api -X DELETE "repos/$env:GITHUB_REPOSITORY/releases/$($_.id)" }
+          $archivos = @(Get-ChildItem capturas/*.png -ErrorAction SilentlyContinue | ForEach-Object FullName)
+          $exe = Get-ChildItem salida/Nexara-Instalador-*.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($exe) {
+            Copy-Item $exe.FullName salida/Nexara-Instalador.exe
+            $archivos += $exe.FullName, "$($exe.FullName).blockmap", (Resolve-Path salida/latest.yml).Path, (Resolve-Path salida/Nexara-Instalador.exe).Path
+          }
+          gh release create $tag @archivos --draft --target $env:GITHUB_SHA --title "Nexara para computadora $v" --notes "Instalador de Windows."

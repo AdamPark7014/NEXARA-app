@@ -38,6 +38,16 @@
 - iPhone: `FilaDeHora` desapareció, las horas van lado a lado como en Android. Android: «Nueva fecha de fin» del Archivo es hoja con calendario.
 - Pendiente: CI en verde, repetir los recorridos por perfil y actualizar la galería. La 1.5.8 sigue detenida hasta que Adam dé el OK.
 
+## 24-12-2026 · 23:45 México (05:45 UTC del 25) · claude-code (nube, hilo «Crear instalador de Nexara para computadora») · app de Windows con instalador
+
+- Adam eligió «Sí, app con instalador» (construir y probar; publicar es aparte). Vive en `apps/escritorio` (Electron), fuera
+  de los workspaces: no toca `package-lock.json` de la raíz. Cómo se compila y se publica: su README.
+- Abre la plataforma en su ventana: avisos de Windows, contador, compartir pantalla, descargas, sin conexión, enlaces
+  `nexara://`, actualizaciones solas. El flujo «Escritorio · Windows» deja un BORRADOR de versión con capturas.
+- Web: `/descargas/windows` y `/descargas/escritorio/*` llevan a la última versión publicada en GitHub (404 hasta publicarla).
+- Pruebas: 5 de reglas y recorrido contra una página de prueba en verde. Sin desplegar ni publicar. Sin migración.
+- Plataformas: Web hecho (solo los enlaces); API, Android e iOS no aplican (es para computadora).
+
 ## 24-12-2026 · 23:10 México (05:10 UTC del 25) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · galería por perfil para Adam
 
 - CI de 1270c334 en verde completo. Recorridos de los 11 perfiles listos en las dos apps (docs/perfiles-capturas).

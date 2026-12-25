@@ -138,7 +138,12 @@ const nextConfig = {
   // El middleware se encarga de la reescritura de URLs
   
   async redirects() {
+    // Nexara para computadora: el instalador y las actualizaciones viven en la última versión publicada en
+    // GitHub, para no gastar disco ni red del servidor. Las apps instaladas solo conocen estas direcciones.
+    const instalador = "https://github.com/AdamPark7014/NEXARA-app/releases/latest/download";
     return [
+      { source: "/descargas/windows", destination: `${instalador}/Nexara-Instalador.exe`, permanent: false },
+      { source: "/descargas/escritorio/:archivo", destination: `${instalador}/:archivo`, permanent: false },
       // OPS: canónicas EN (evidences / viatics); aliases ES históricos
       { source: "/ops/evidencias", destination: "/ops/evidences", permanent: true },
       { source: "/ops/evidencias/:path*", destination: "/ops/evidences/:path*", permanent: true },
