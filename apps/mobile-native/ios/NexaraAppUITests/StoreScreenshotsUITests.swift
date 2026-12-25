@@ -131,6 +131,7 @@ final class StoreScreenshotsUITests: XCTestCase {
         if irAPestana(.actividades) {
             _ = tocarSiExiste([app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Mi equipo")).firstMatch], timeout: 3)
             Thread.sleep(forTimeInterval: 1.5)
+            abrirAlLadoEnTableta("Javier Morales")
             capturar(4, "actividades-equipo")
         } else {
             omitir("actividades-equipo: no se encontro la pestana Actividades")
@@ -152,6 +153,7 @@ final class StoreScreenshotsUITests: XCTestCase {
             capturar(7, "modulos")
             let raizMas = tituloActual()
             if abrirModuloDelHub("modulos-erp-cotizaciones", "Cotizaciones") {
+                abrirAlLadoEnTableta("Clínica Santa Elena")
                 capturar(6, "cotizaciones")
                 volver(a: raizMas)
             } else {
@@ -234,7 +236,7 @@ final class StoreScreenshotsUITests: XCTestCase {
             }
             tocar(fila)
             Thread.sleep(forTimeInterval: 1.5)
-            if tituloActual() == etiqueta { return true }
+            if tituloActual() == etiqueta || (enTableta && app.navigationBars[etiqueta].exists) { return true }
             volver(a: raiz)
         }
         return false
@@ -352,6 +354,19 @@ final class StoreScreenshotsUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 0.3)
         }
         return false
+    }
+
+    private var enTableta: Bool { app.buttons.matching(identifier: "escritorio-logo").firstMatch.exists }
+
+    /// En el iPad la lista lleva su detalle al lado: se abre un renglón para que la lámina no salga con medio panel vacío.
+    private func abrirAlLadoEnTableta(_ texto: String) {
+        guard enTableta else { return }
+        let renglon = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", texto)).firstMatch
+        if tocarSiExiste([renglon], timeout: 5) {
+            Thread.sleep(forTimeInterval: 2.5)
+        } else {
+            omitir("detalle al lado: no se encontro «\(texto)»")
+        }
     }
 
     /// Vuelve a la pantalla raiz (la que tenia ese titulo): boton de cerrar, boton
