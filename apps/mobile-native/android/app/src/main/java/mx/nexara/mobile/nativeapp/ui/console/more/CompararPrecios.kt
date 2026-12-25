@@ -114,6 +114,7 @@ private fun HojaNuevaComparacion(
 
     NxSheet(
         onDismiss = { if (!estado.enviando) { if (f.sucio) preguntaSalir = true else onCerrar() } },
+        protegida = f.sucio,
         titulo = "Nueva comparación",
         fraccionDeAlto = 0.88f,
         etiquetaAccion = "Empezar a comparar",
@@ -230,6 +231,7 @@ private fun HojaComparar(c: ComparacionPreciosDto, estado: OrdenCompraEstado, vm
 
     NxSheet(
         onDismiss = { if (!estado.enviando) { if (conCambios) preguntaSalir = true else onCerrar() } },
+        protegida = conCambios,
         titulo = CompararPreciosRules.titulo(c),
         abrirCompleta = true,
         etiquetaAccion = if (abierta) "Guardar precios" else null,

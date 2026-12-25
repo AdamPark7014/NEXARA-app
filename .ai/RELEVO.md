@@ -2,6 +2,13 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+## 2026-12-25 00:41 México (06:41 UTC) · claude-code (nube, hilo «Igualar la app con la web»)
+
+- Lo escrito en una hoja ya no se pierde por jalarla o tocar afuera: `NxSheet` lo detecta sola en las dos apps y «Cancelar» pregunta «¿Salir sin guardar?». Vale para todas las hojas con botón de guardar; las que ya preguntaban siguen igual. En Android, los campos de `ui/console` importan `ui.enterprise.OutlinedTextField` (no el de Material): úsalo también en pantallas nuevas.
+- Android: 13 hojas que preguntaban quedaban invisibles y trabadas si se jalaban y se tocaba «Seguir». Corregido (`protegida`).
+- Android: conectar un lector de códigos o teclado, cambiar solo a modo oscuro o el tamaño de letra reiniciaba la pantalla y borraba lo capturado. Corregido en el manifiesto.
+- Plataformas: Android e iOS → hecho, falta compilar en GitHub. Web y API → no aplica.
+
 ## 2026-12-25 00:36 México (06:36 UTC) · claude-code (nube, hilo «Igualar la app con la web»)
 
 - Checar sin señal: el botón dice «Registrando…» mientras manda y «Entrada por enviar» / «Salida por enviar» si quedó en el teléfono, también después de cerrar y abrir la app (se lee de la cola: `ChecadaEnCola`). Antes Android ofrecía checar otra vez.

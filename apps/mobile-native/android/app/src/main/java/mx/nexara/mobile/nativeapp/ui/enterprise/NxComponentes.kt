@@ -319,7 +319,12 @@ fun NxSheet(
     desplazable: Boolean = true,
     contenido: @Composable ColumnScope.() -> Unit,
 ) {
-    val sinCerrar by rememberUpdatedState(protegida || accionCargando)
+    // Con algo escrito tampoco se cierra sin querer. Las hojas de «Listo» no pierden nada: cambian lo de atrás al momento.
+    val escrita = remember { NxHojaEscrita() }
+    val pregunta = !protegida && onAccion != null && etiquetaAccion != "Listo" && escrita.conAlgo
+    var preguntando by remember { mutableStateOf(false) }
+    val salir: () -> Unit = { if (pregunta) preguntando = true else onDismiss() }
+    val sinCerrar by rememberUpdatedState(protegida || accionCargando || pregunta)
     val permitir = remember { { valor: SheetValue -> valor != SheetValue.Hidden || !sinCerrar } }
     val estado = rememberModalBottomSheetState(skipPartiallyExpanded = abrirCompleta || fraccionDeAlto != null, confirmValueChange = permitir)
     // Si el contenido crece mientras la hoja sube (llegaron los datos), Material se queda en el alto viejo y el botón cae fuera.
@@ -335,25 +340,28 @@ fun NxSheet(
         dragHandle = { NxAsaDeHoja() },
         modifier = modifier,
     ) {
-        BackHandler(enabled = protegida || accionCargando) { if (!accionCargando) onDismiss() }
-        NxHojaContenido(
-            modifier = Modifier.onSizeChanged { alto = it.height },
-            desplazable = desplazable,
-            fraccionDeAlto = fraccionDeAlto,
-            onDismiss = onDismiss,
-            titulo = titulo,
-            subtitulo = subtitulo,
-            etiquetaAccion = etiquetaAccion,
-            onAccion = onAccion,
-            accionHabilitada = accionHabilitada,
-            accionCargando = accionCargando,
-            motivoDeshabilitada = motivoDeshabilitada,
-            etiquetaDestructiva = etiquetaDestructiva,
-            onDestructiva = onDestructiva,
-            etiquetaCancelar = etiquetaCancelar,
-            pie = pie,
-            contenido = contenido,
-        )
+        BackHandler(enabled = protegida || accionCargando || pregunta) { if (!accionCargando) salir() }
+        if (preguntando) NxPreguntaSalir(onSalir = { preguntando = false; onDismiss() }, onSeguir = { preguntando = false })
+        CompositionLocalProvider(LocalNxHojaEscrita provides escrita) {
+            NxHojaContenido(
+                modifier = Modifier.onSizeChanged { alto = it.height },
+                desplazable = desplazable,
+                fraccionDeAlto = fraccionDeAlto,
+                onDismiss = salir,
+                titulo = titulo,
+                subtitulo = subtitulo,
+                etiquetaAccion = etiquetaAccion,
+                onAccion = onAccion,
+                accionHabilitada = accionHabilitada,
+                accionCargando = accionCargando,
+                motivoDeshabilitada = motivoDeshabilitada,
+                etiquetaDestructiva = etiquetaDestructiva,
+                onDestructiva = onDestructiva,
+                etiquetaCancelar = etiquetaCancelar,
+                pie = pie,
+                contenido = contenido,
+            )
+        }
     }
 }
 

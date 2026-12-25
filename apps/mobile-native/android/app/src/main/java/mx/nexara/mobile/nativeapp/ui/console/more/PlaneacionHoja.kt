@@ -60,6 +60,7 @@ internal fun PlaneacionHoja(
 
     NxSheet(
         onDismiss = { if (!envio.ocupado) { if (sucio) preguntaSalir = true else onCerrar() } },
+        protegida = sucio,
         titulo = "Planeación",
         subtitulo = PlaneacionRules.resumen(f),
         fraccionDeAlto = 0.92f,
@@ -179,6 +180,7 @@ private fun RepartoHoja(
 
     NxSheet(
         onDismiss = { if (!envio.ocupado) { if (sucio) preguntaSalir = true else onCerrar() } },
+        protegida = sucio,
         titulo = "Reparto por persona",
         subtitulo = plan.reparto?.let(ProyectoPlanRules::pieDelReparto),
         fraccionDeAlto = 0.92f,

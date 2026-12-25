@@ -62,6 +62,8 @@ struct NxSheet<Content: View>: View {
     var pieAlto: CGFloat
     /// Alto que mide el contenido (solo `.ajustada`).
     @State private var altoContenido: CGFloat = 0
+    @StateObject private var escrita = NxHojaEscrita()
+    @State private var preguntaSalir = false
 
     init(
         title: String,
@@ -100,6 +102,9 @@ struct NxSheet<Content: View>: View {
 
     /// `.ajustada`, `.corta` y `.alta` (con scroll propio de la hoja) abren al alto de su contenido, como en Android; el resto, a su detent fijo.
     private var midePorSuCuenta: Bool { size == .ajustada || ((size == .corta || size == .alta) && scrolls) }
+
+    /// Las hojas con `swipeDisabled` ya preguntan por su cuenta, y las de «Listo» no pierden nada: cambian lo de atrás al momento.
+    private var cuidaLoEscrito: Bool { onAction != nil && actionLabel != "Listo" && !swipeDisabled && !dismissDisabled }
 
     private var detentes: Set<PresentationDetent> {
         guard midePorSuCuenta else { return size.detents }
@@ -146,7 +151,14 @@ struct NxSheet<Content: View>: View {
             pieDeAccion
         }
         .background(NxColors.elevada.ignoresSafeArea())
-        .interactiveDismissDisabled(dismissDisabled || swipeDisabled)
+        .interactiveDismissDisabled(dismissDisabled || swipeDisabled || (cuidaLoEscrito && escrita.tocada))
+        .nxEscuchaEscritura(escrita)
+        .alert("¿Salir sin guardar?", isPresented: $preguntaSalir) {
+            Button("Salir", role: .destructive, action: onCancel)
+            Button("Seguir", role: .cancel) {}
+        } message: {
+            Text("Se pierde lo que escribiste.")
+        }
         .presentationDetents(detentes)
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(NxRadius.l)
@@ -196,7 +208,9 @@ struct NxSheet<Content: View>: View {
                 .padding(.horizontal, 96)
                 .accessibilityAddTraits(.isHeader)
             HStack(spacing: 0) {
-                Button(action: onCancel) {
+                Button {
+                    if cuidaLoEscrito && escrita.conAlgo { preguntaSalir = true } else { onCancel() }
+                } label: {
                     Text(cancelLabel)
                         .font(Font.system(.body))
                         .foregroundStyle(NxColors.brandText)

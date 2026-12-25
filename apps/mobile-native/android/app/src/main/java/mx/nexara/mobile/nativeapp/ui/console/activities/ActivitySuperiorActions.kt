@@ -30,7 +30,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import mx.nexara.mobile.nativeapp.ui.enterprise.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import mx.nexara.mobile.nativeapp.ui.enterprise.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton

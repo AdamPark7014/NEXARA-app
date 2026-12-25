@@ -206,6 +206,7 @@ internal fun HojaConvenio(proveedor: ProveedorDto, estado: ConvenioEstado, vm: C
 
     NxSheet(
         onDismiss = { if (!estado.enviando) { if (sucio) preguntaSalir = true else onCerrar() } },
+        protegida = sucio,
         titulo = proveedor.name.orEmpty(),
         subtitulo = "Condiciones y precios por volumen",
         fraccionDeAlto = 0.92f,
@@ -329,6 +330,7 @@ private fun HojaPrecioVolumen(
 
     NxSheet(
         onDismiss = { if (!estado.enviando) { if (p != antes) preguntaSalir = true else cerrar() } },
+        protegida = p != antes,
         titulo = if (antes.id == null) "Nuevo precio" else antes.nombre,
         etiquetaAccion = if (antes.retirado) "Volver a usarlo" else "Guardar",
         accionHabilitada = antes.retirado || p != antes,

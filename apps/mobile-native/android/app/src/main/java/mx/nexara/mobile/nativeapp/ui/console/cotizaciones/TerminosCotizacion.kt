@@ -46,6 +46,7 @@ internal fun HojaTerminos(cotizacion: CotizacionDetalleDto, repo: CotizacionesRe
     }
     NxSheet(
         onDismiss = { if (!envio.ocupado) { if (cuerpo == null) onCerrar() else saliendo = true } },
+        protegida = cuerpo != null,
         titulo = "Términos y condiciones",
         abrirCompleta = true,
         etiquetaAccion = "Guardar",

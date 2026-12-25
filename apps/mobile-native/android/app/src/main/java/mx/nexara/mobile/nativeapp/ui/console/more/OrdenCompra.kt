@@ -303,6 +303,7 @@ private fun HojaNuevaOrden(estado: OrdenCompraEstado, vm: OrdenCompraViewModel, 
 
     NxSheet(
         onDismiss = { if (!estado.enviando) { if (f.sucio) preguntaSalir = true else onCerrar() } },
+        protegida = f.sucio,
         titulo = "Nueva orden de compra",
         fraccionDeAlto = 0.88f,
         etiquetaAccion = "Crear orden",
@@ -458,6 +459,7 @@ private fun HojaProveedor(
 
     NxSheet(
         onDismiss = { if (!estado.enviando) { if (sucio) preguntaSalir = true else onCerrar() } },
+        protegida = sucio,
         titulo = p.name ?: "Nuevo proveedor",
         etiquetaAccion = "Guardar",
         accionHabilitada = sucio,

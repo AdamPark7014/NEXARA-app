@@ -198,6 +198,7 @@ internal fun HojaPedirCompra(
 
     NxSheet(
         onDismiss = { if (!estado.enviando) { if (f.sucio && f != inicial) preguntaSalir = true else onCerrar() } },
+        protegida = f.sucio && f != inicial,
         titulo = "Pedir compra",
         fraccionDeAlto = 0.88f,
         etiquetaAccion = "Mandar pedido",

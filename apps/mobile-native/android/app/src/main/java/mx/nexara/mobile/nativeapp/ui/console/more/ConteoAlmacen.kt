@@ -320,6 +320,7 @@ private fun HojaConteo(id: Long, estado: ConteoAlmacenEstado, vm: ConteoAlmacenV
     val abierto = estado.conteo != null
     NxSheet(
         onDismiss = { if (!estado.ocupado) { if (abierto && estado.sinGuardar) preguntaSalir = true else onSalir() } },
+        protegida = abierto && estado.sinGuardar,
         titulo = estado.conteo?.warehouse?.name?.let { "Conteo · $it" } ?: "Conteo",
         subtitulo = if (abierto) ResumenAlmacenRules.progreso(estado.items, estado.captura) else null,
         fraccionDeAlto = 0.92f,

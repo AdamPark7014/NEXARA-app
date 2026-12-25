@@ -181,6 +181,7 @@ private fun HojaCotizacionAbierta(
 
     NxSheet(
         onDismiss = { if (!guardando) { if (sucio) preguntaSalir = true else onCerrar() } },
+        protegida = sucio,
         titulo = abierta.folio ?: "Cotización",
         abrirCompleta = true,
         etiquetaAccion = "Guardar",

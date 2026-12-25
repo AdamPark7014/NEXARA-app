@@ -180,6 +180,7 @@ private fun HojaLote(repo: AlmacenExtrasRepository, antes: LoteDto, onCerrar: ()
     }
     NxSheet(
         onDismiss = { if (!guardando) { if (sucio) preguntaSalir = true else onCerrar() } },
+        protegida = sucio,
         titulo = if (corrige) "Corregir lote" else "Nuevo lote",
         abrirCompleta = true,
         etiquetaAccion = "Guardar",
@@ -288,6 +289,7 @@ private fun HojaAlmacen(repo: AlmacenExtrasRepository, antes: AlmacenDto, onCerr
     if (preguntaSalir) PreguntaSalir(onSalir = onCerrar, onSeguir = { preguntaSalir = false })
     NxSheet(
         onDismiss = { if (!guardando) { if (a != antes) preguntaSalir = true else onCerrar() } },
+        protegida = a != antes,
         titulo = if (antes.id == null) "Nuevo almacén" else "Corregir almacén",
         abrirCompleta = true,
         etiquetaAccion = "Guardar",
