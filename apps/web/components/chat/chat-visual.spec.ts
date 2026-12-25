@@ -154,9 +154,9 @@ describe("chat-visual · lista", () => {
   });
 
   it("la ficha filtra y la búsqueda mira nombre y vista previa", () => {
-    expect(agruparConversaciones(lista, { filtro: "noleidos", consulta: "", fijadosIds: [] }).recientes.map((x) => x.id)).toEqual([2, 4]);
-    expect(agruparConversaciones(lista, { filtro: "directos", consulta: "", fijadosIds: [] }).recientes.map((x) => x.id)).toEqual([4]);
-    expect(agruparConversaciones(lista, { filtro: "todos", consulta: "buenos", fijadosIds: [] }).recientes.map((x) => x.id)).toEqual([1]);
+    expect(agruparConversaciones(lista, { filtro: "noleidos", consulta: "", fijadosIds: [], ahora: hoy }).recientes.map((x) => x.id)).toEqual([2, 4]);
+    expect(agruparConversaciones(lista, { filtro: "directos", consulta: "", fijadosIds: [], ahora: hoy }).recientes.map((x) => x.id)).toEqual([4]);
+    expect(agruparConversaciones(lista, { filtro: "todos", consulta: "buenos", fijadosIds: [], ahora: hoy }).recientes.map((x) => x.id)).toEqual([1]);
   });
 
   it("la hora de la fila: hora hoy, «Ayer», día de la semana y fecha", () => {

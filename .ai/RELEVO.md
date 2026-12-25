@@ -4,6 +4,15 @@
 
 
 
+## 25-12-2026 · 10:25 México (16:25 UTC) · claude-code (nube, hilo «Asignar vehículos y recursos sin solicitud») · Android en verde y prueba del chat con fecha
+
+- `NxSheetAltoTest` pasa y Android queda en verde completo (CI 51805212846). Corre solo en debug, como las otras de Compose.
+- Ese CI salió rojo en «Tipos y tests» por `chat-visual.spec.ts`: usaba el reloj de verdad y sus fechas cumplieron tres semanas hoy.
+  Ahora recibe la fecha fija, como las de al lado. Es solo la prueba.
+- Por toque, el material asignado desde la actividad aparece en «Material para el personal» en Android (51779972413) y en iPhone.
+  Falta repetir en iPhone «Asignar un vehículo» con dirección: lanzado con solo esa cuenta.
+- Web, API, Android e iOS → sin cambios de producto en este registro. Sin desplegar.
+
 ## 2026-12-25 08:12 México (14:12 UTC) · claude-code (nube, hilo «Adaptar la app a tabletas»): iPad comprobado en capturas
 
 - 1637adeb visto en iPad acostado (ecb76b35) y parado (47787d87): barra de módulos sin recuadro, entrada de orilla a orilla, lista y detalle juntos. El recorrido ya no se va al chat de Nexi.
