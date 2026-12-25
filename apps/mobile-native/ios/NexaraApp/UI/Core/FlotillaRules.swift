@@ -293,10 +293,10 @@ enum FlotillaRules {
         solicitud.solicitante?.nombre.nilSiVacio ?? "Sin persona registrada"
     }
 
-    /// «Da de alta unidades»: quien lleva el inventario. `vehicles.inventory` no basta: también lo
-    /// traen operaciones y arquitectura, y a arquitectura el servidor se lo niega. Dirección ve su flotilla.
+    /// «Da de alta unidades»: quien lleva el inventario, como en la web. El permiso ya no llega a quien la ruta se lo
+    /// niega (arquitectura). Dirección ve su flotilla.
     static func daDeAltaUnidades(esDireccion: Bool, permisos: [String]) -> Bool {
-        !esDireccion && permisos.contains("vehicles.inventory") && permisos.contains("stock.manage")
+        !esDireccion && permisos.contains("vehicles.inventory")
     }
 
     /// El vacío de quien usa vehículos, según lo que puede hacer al respecto.

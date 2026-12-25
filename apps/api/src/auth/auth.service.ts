@@ -602,12 +602,16 @@ export class AuthService {
     if (V2_ERP_ADMIN_ROLES.has(roleKey)) {
       set.add(PERMISSIONS.PROCUREMENT_VIEW);
       set.add(PERMISSIONS.PROCUREMENT_REQUEST);
-      set.add(PERMISSIONS.PROCUREMENT_APPROVE);
-      set.add(PERMISSIONS.PROCUREMENT_MANAGE);
       set.add(PERMISSIONS.WAREHOUSE_VIEW);
-      set.add(PERMISSIONS.WAREHOUSE_MANAGE);
       set.add(PERMISSIONS.STOCK_VIEW);
-      set.add(PERMISSIONS.STOCK_MANAGE);
+      // Dirección de operaciones consulta el almacén y las compras, y pide lo que le falta: la matriz de rutas le niega
+      // mover existencias y decidir compras. Con el permiso puesto, web y apps le pintaban botones que contestaban 403.
+      if (roleKey !== 'dir_operaciones') {
+        set.add(PERMISSIONS.PROCUREMENT_APPROVE);
+        set.add(PERMISSIONS.PROCUREMENT_MANAGE);
+        set.add(PERMISSIONS.WAREHOUSE_MANAGE);
+        set.add(PERMISSIONS.STOCK_MANAGE);
+      }
       set.add(PERMISSIONS.DOCUMENTS_VIEW);
       set.add(PERMISSIONS.DOCUMENTS_MANAGE);
       set.add(PERMISSIONS.DOCUMENTS_APPROVE);
@@ -654,8 +658,11 @@ export class AuthService {
       // campo veía los vehículos y su coordinador —quien asigna personal y
       // controla materiales— no.
       set.add(PERMISSIONS.VEHICLES_VIEW);
-      set.add(PERMISSIONS.VEHICLES_REVIEW);
-      set.add(PERMISSIONS.VEHICLES_INVENTORY);
+      // El arquitecto consulta la flotilla y pide la suya: aprobar, prestar y dar de alta se lo niega la matriz.
+      if (roleKey !== 'arquitecto') {
+        set.add(PERMISSIONS.VEHICLES_REVIEW);
+        set.add(PERMISSIONS.VEHICLES_INVENTORY);
+      }
       // TOOLS_MANAGE solo Christian/Iván (applyToolsManageByEmail). Inventario de consulta para mandos.
       set.add(PERMISSIONS.TOOLS_VIEW);
       set.add(PERMISSIONS.TOOLS_INVENTORY);

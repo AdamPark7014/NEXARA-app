@@ -1,13 +1,20 @@
 import { armarDecisiones, CUBRE, DecisionesService, puedeDecidir, puedeDecidirExtra } from './decisiones.service';
 import { COMO_SE_DECIDE, deFirmas, deRh, resumenRh } from './decisiones-extra';
 
-const contadora = { id: 7, permissions: ['contabilidad.manage'], email: 'conta@x.mx' };
+const contadora = { id: 7, roleKey: 'coord_admin', permissions: ['contabilidad.manage'], email: 'conta@x.mx' };
 
 describe('«Lo que me toca decidir»', () => {
   it('cada grupo sale solo con su permiso; herramientas además exige dirección o Iván', () => {
     expect(puedeDecidir(contadora)).toEqual({ gastos: true, vehiculos: false, herramientas: false, cotizaciones: false });
     expect(puedeDecidir({ id: 1, isSuperAdmin: true }).vehiculos).toBe(true);
     expect(puedeDecidir({ id: 3, permissions: ['tools.manage'], email: 'alguien@x.mx' }).herramientas).toBe(false);
+  });
+
+  it('con el permiso pero sin paso en la matriz de rutas no se ofrece: contestaría 403', () => {
+    expect(puedeDecidir({ id: 4, roleKey: 'arquitecto', permissions: ['vehicles.review'] }).vehiculos).toBe(false);
+    expect(puedeDecidir({ id: 5, roleKey: 'coord_admin', permissions: ['vehicles.review'] }).vehiculos).toBe(true);
+    expect(puedeDecidirExtra({ id: 6, roleKey: 'dir_operaciones', permissions: ['procurement.approve', 'console.admin'] })).toMatchObject({ requisiciones: false, multas: false });
+    expect(puedeDecidirExtra({ id: 2, roleKey: 'coord_operaciones', permissions: ['activities.manage'] }).multas).toBe(true);
   });
 
   it('un gasto grande lo enseña pero sin aprobar aquí, con el motivo', () => {

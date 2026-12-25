@@ -4,10 +4,9 @@
  * guardas niegan: hace falta el permiso y, además, que la matriz de rutas deje pasar.
  */
 import { PERMISSIONS } from '../common/permissions.js';
-import { ALMACEN_POR_CORREO_URL_RULES, checkUrlAccess, checkUrlRules } from '../common/rbac/url-matrix.js';
+import { pasaRuta } from '../common/rbac/pasa-ruta.js';
 import { canManageTools } from '../tool-requests/tools-access.js';
 import { accesoVehiculos } from '../vehicles/acceso-vehiculos.js';
-import { canManageAlmacen } from '../warehouse/almacen-access.js';
 
 export type PuedeAsignar = { vehiculo: boolean; viatico: boolean; herramienta: boolean; material: boolean };
 
@@ -23,12 +22,8 @@ export type UsuarioQueAsigna = {
 export function puedeAsignar(user: UsuarioQueAsigna | null | undefined): PuedeAsignar {
   if (!user) return { vehiculo: false, viatico: false, herramienta: false, material: false };
   const sa = Boolean(user.isSuperAdmin);
-  const rol = (user.roleKey ?? user.role?.orgRoleKey ?? null) as Parameters<typeof checkUrlAccess>[0] | null;
   const tiene = (...p: string[]) => sa || p.some((x) => user.permissions?.includes(x));
-  const pasa = (url: string) =>
-    sa ||
-    Boolean(rol && checkUrlAccess(rol, url, 'POST').allowed) ||
-    (canManageAlmacen(user.email) && checkUrlRules(ALMACEN_POR_CORREO_URL_RULES, url, 'POST').allowed);
+  const pasa = (url: string) => pasaRuta(user, url, 'POST');
   return {
     vehiculo: accesoVehiculos(user).gestiona && pasa('/api/vehicles/prestamos/asignar'),
     viatico: tiene(PERMISSIONS.VIATICS_MANAGE, PERMISSIONS.CONSOLE_ADMIN) && pasa('/api/viatics/assign'),

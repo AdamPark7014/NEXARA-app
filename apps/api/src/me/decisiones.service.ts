@@ -17,6 +17,7 @@ import { TICKETS_DE_LIQUIDACION } from '../viaticos/viatico-reparto.js';
 import { WorkflowService } from '../workflow/workflow.service.js';
 import { PERMISOS_DECIDIR_FLUJO } from '../workflow/delegacion-aprobaciones.js';
 import { esDireccion as esDireccionQueDecide } from './equipo-alcance.js';
+import { pasaRuta } from '../common/rbac/pasa-ruta.js';
 import { puedeAsignar } from '../asignaciones/acceso-asignar.js';
 import { papelEnIncidencias } from '../hr/incidencias/incidencias-reglas.js';
 import { MyActivitiesService } from './my-activities.service.js';
@@ -118,12 +119,13 @@ export function esDireccionDecide(actor: any): boolean {
   return Boolean(actor?.isSuperAdmin || actor?.roleKey === 'ceo' || isCeoEquivalentEmail(actor?.email));
 }
 
+/** El permiso y, además, que la matriz de rutas deje pasar la ruta que decide: «Te toca decidir» no ofrece un 403. */
 export function puedeDecidir(actor: any) {
   const p: string[] = actor?.permissions ?? [];
   const sa = Boolean(actor?.isSuperAdmin);
   return {
-    gastos: sa || p.includes(PERMISSIONS.CONTABILIDAD_MANAGE),
-    vehiculos: sa || p.includes(PERMISSIONS.VEHICLES_REVIEW),
+    gastos: sa || (p.includes(PERMISSIONS.CONTABILIDAD_MANAGE) && pasaRuta(actor, '/api/expenses/1/approve', 'PATCH')),
+    vehiculos: sa || (p.includes(PERMISSIONS.VEHICLES_REVIEW) && pasaRuta(actor, '/api/vehicles/1/approve', 'PATCH')),
     // La ruta de aprobar exige tools.manage y además ser dirección o Iván.
     herramientas: (sa || p.includes(PERMISSIONS.TOOLS_MANAGE)) && canManageTools(actor?.email),
     cotizaciones: sa || p.includes(PERMISSIONS.COTIZACIONES_ACCESS),
@@ -138,16 +140,15 @@ export function puedeDecidirExtra(actor: any) {
   const externo = Boolean(actor?.isClient || actor?.isBranchUser);
   const rol = actor?.roleKey ?? null;
   return {
-    viaticos: !externo && alguno(PERMISSIONS.VIATICS_MANAGE, PERMISSIONS.CONSOLE_ADMIN),
+    viaticos: !externo && alguno(PERMISSIONS.VIATICS_MANAGE, PERMISSIONS.CONSOLE_ADMIN) && pasaRuta(actor, '/api/viatics/1/approve', 'PATCH'),
     // La misma regla de `revisarTicket`: administración y dirección.
     ticketsViaticos: !externo && esGestora(rol, sa),
-    multas: !externo && alguno(PERMISSIONS.CONSOLE_ADMIN, PERMISSIONS.ACTIVITIES_MANAGE),
+    multas: !externo && alguno(PERMISSIONS.CONSOLE_ADMIN, PERMISSIONS.ACTIVITIES_MANAGE) && pasaRuta(actor, '/api/fines/1/approve', 'PATCH'),
     firmas: !externo && alguno(...PERMISOS_DECIDIR_FLUJO),
     renovaciones: !externo && alguno(PERMISSIONS.TOOLS_MANAGE) && canManageTools(actor?.email),
     // Quien puede asignar material es quien lo aprueba: mismo permiso y misma puerta.
     materiales: !externo && puedeAsignar(actor).material,
-    // La matriz de rutas le niega compras a dirección de operaciones: no se le ofrece lo que daría error.
-    requisiciones: !externo && alguno(PERMISSIONS.PROCUREMENT_APPROVE) && (sa || rol !== 'dir_operaciones'),
+    requisiciones: !externo && alguno(PERMISSIONS.PROCUREMENT_APPROVE) && pasaRuta(actor, '/api/procurement/requisitions/1/approve', 'PATCH'),
     bajas: !externo && esDireccionDeBajas(actor, PLATFORM_OWNER_EMAIL),
     // `assertRhActor(..., true)` mira el rol guardado, no `isSuperAdmin`.
     cargos: !externo && ['ceo', 'dir_admin', 'super_admin'].includes(String(rol)),

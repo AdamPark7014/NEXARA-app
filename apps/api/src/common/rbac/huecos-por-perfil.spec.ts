@@ -1,3 +1,5 @@
+import { AuthService } from '../../auth/auth.service';
+import { PERMISSIONS } from '../permissions.js';
 import { checkUrlAccess } from './url-matrix';
 import { ROLES, type RoleKey } from './roles.v2';
 
@@ -149,5 +151,43 @@ describe('lo que cada perfil ve también lo puede hacer', () => {
   it.each([ROLES.COORD_VENTAS, ROLES.VENDEDOR, ROLES.DISENADOR, ROLES.CONTABILIDAD])('%s ve Desempeño, como todo el personal', (rol) => {
     expect(checkUrlAccess(rol, '/api/desempeno', 'GET').allowed).toBe(true);
     expect(checkUrlAccess(rol, '/api/desempeno/mi-lugar', 'GET').allowed).toBe(true);
+  });
+
+  describe('permiso y matriz dicen lo mismo: web y apps pintan sus botones con el permiso', () => {
+    const auth = new AuthService({} as never, {} as never);
+    const permisos = (rol: RoleKey) => auth.resolveUserPermissions({ email: 'alguien@ejemplo.test', roleKey: rol } as never, false);
+    const BOTONES: Array<[string, string, string]> = [
+      [PERMISSIONS.STOCK_MANAGE, '/api/stock/movements', 'POST'],
+      [PERMISSIONS.STOCK_MANAGE, '/api/stock/cycle-counts', 'POST'],
+      [PERMISSIONS.WAREHOUSE_MANAGE, '/api/warehouse', 'POST'],
+      [PERMISSIONS.PROCUREMENT_MANAGE, '/api/procurement/purchase-orders', 'POST'],
+      [PERMISSIONS.PROCUREMENT_APPROVE, '/api/procurement/requisitions/1/approve', 'PATCH'],
+      [PERMISSIONS.VEHICLES_REVIEW, '/api/vehicles/1/approve', 'PATCH'],
+      [PERMISSIONS.VEHICLES_INVENTORY, '/api/vehicles/inventory', 'POST'],
+    ];
+    // Dirección (`ceo`) no entra: su cuenta es superadministrador y no pasa por la matriz.
+    const REVISADOS = [...PERSONAL, ROLES.CONTABILIDAD, ROLES.COORD_VENTAS, ROLES.VENDEDOR, ROLES.DISENADOR];
+
+    it.each(REVISADOS)('%s no trae un permiso cuyo botón le contestaría 403', (rol) => {
+      const suyos = permisos(rol);
+      const sobran = BOTONES.filter(([permiso, ruta, metodo]) => suyos.includes(permiso) && !checkUrlAccess(rol, ruta, metodo as 'POST').allowed);
+      expect(sobran).toEqual([]);
+    });
+
+    it('el supervisor general consulta almacén y compras, y sigue pidiendo lo que le falta', () => {
+      const suyos = permisos(ROLES.DIR_OPERACIONES);
+      expect(suyos).toEqual(expect.arrayContaining([PERMISSIONS.STOCK_VIEW, PERMISSIONS.WAREHOUSE_VIEW, PERMISSIONS.PROCUREMENT_VIEW, PERMISSIONS.PROCUREMENT_REQUEST]));
+      expect(suyos).not.toContain(PERMISSIONS.STOCK_MANAGE);
+    });
+  });
+
+  it.each(JEFES)('%s ve el kit de la persona a la que asigna', (rol) => {
+    expect(checkUrlAccess(rol, '/api/tool-requests/kits/users', 'GET').allowed).toBe(true);
+  });
+
+  it('el project manager preautoriza la multa que la cadena le pone a él, sin llegar a crearlas ni editarlas', () => {
+    expect(checkUrlAccess(ROLES.COORD_OPERACIONES, '/api/fines/3/approve', 'PATCH').allowed).toBe(true);
+    expect(checkUrlAccess(ROLES.COORD_OPERACIONES, '/api/fines', 'POST').allowed).toBe(false);
+    expect(checkUrlAccess(ROLES.COORD_OPERACIONES, '/api/fines/3', 'PATCH').allowed).toBe(false);
   });
 });

@@ -1750,6 +1750,21 @@ export function getErpInventorySectionConfig(
       subtitle: copy.subtitle,
     };
   }
+  // El supervisor general consulta los dos: la API no le deja mover existencias ni decidir compras, y los botones que
+  // se le pintaban contestaban 403. Lo que le falta lo pide en Almacén, «Pedir compra».
+  if (v2 === ROLES.DIR_OPERACIONES) {
+    return {
+      viewMode: 'manage',
+      defaultScope: 'team',
+      canCreate: false,
+      canEdit: false,
+      canDelete: false,
+      canAssign: false,
+      canApprove: false,
+      title: copy.title,
+      subtitle: module === 'procurement' ? 'Consulta requisiciones y órdenes de compra.' : 'Consulta existencias y ubicaciones.',
+    };
+  }
   if (WAREHOUSE_ROLES.has(v2)) {
     return {
       viewMode: 'manage',

@@ -1,6 +1,5 @@
 import { PERMISSIONS } from '../common/permissions.js';
-import { ALMACEN_POR_CORREO_URL_RULES, checkUrlAccess, checkUrlRules } from '../common/rbac/url-matrix.js';
-import { canManageAlmacen } from '../warehouse/almacen-access.js';
+import { pasaRuta } from '../common/rbac/pasa-ruta.js';
 
 /**
  * Qué puede hacer de verdad esta persona en Vehículos (24-12-2026). El permiso solo no alcanza: la matriz de rutas
@@ -25,13 +24,9 @@ type Usuario = {
 export function accesoVehiculos(user: Usuario | null | undefined): AccesoVehiculos {
   if (!user) return { gestiona: false, inventario: false };
   if (user.isSuperAdmin) return { gestiona: true, inventario: true };
-  const rol = (user.roleKey ?? user.role?.orgRoleKey ?? null) as Parameters<typeof checkUrlAccess>[0] | null;
-  const pasa = (url: string, metodo: 'PATCH') =>
-    Boolean(rol && checkUrlAccess(rol, url, metodo).allowed) ||
-    (canManageAlmacen(user.email) && checkUrlRules(ALMACEN_POR_CORREO_URL_RULES, url, metodo).allowed);
   const tiene = (p: string) => Boolean(user.permissions?.includes(p));
   return {
-    gestiona: (tiene(PERMISSIONS.VEHICLES_REVIEW) || tiene(PERMISSIONS.CONSOLE_ADMIN)) && pasa('/api/vehicles/1/approve', 'PATCH'),
-    inventario: tiene(PERMISSIONS.VEHICLES_INVENTORY) && pasa('/api/vehicles/inventory/1', 'PATCH'),
+    gestiona: (tiene(PERMISSIONS.VEHICLES_REVIEW) || tiene(PERMISSIONS.CONSOLE_ADMIN)) && pasaRuta(user, '/api/vehicles/1/approve', 'PATCH'),
+    inventario: tiene(PERMISSIONS.VEHICLES_INVENTORY) && pasaRuta(user, '/api/vehicles/inventory/1', 'PATCH'),
   };
 }

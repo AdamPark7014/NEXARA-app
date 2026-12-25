@@ -846,6 +846,8 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
     { path: '/api/tool-requests', methods: ['GET'], scope: 'read' },
     { path: '/api/tool-requests/inventory', methods: ['GET'], scope: 'read' },
     { path: '/api/tool-requests/resumen', methods: ['GET'], scope: 'read' },
+    // Asigna actividades: ve qué herramienta trae la persona a la que asigna.
+    { path: '/api/tool-requests/kits/users', methods: ['GET'], scope: 'read' },
     // ERP parcial — ve lo operacional, no finanzas ni usuarios
     { path: '/erp',                         scope: 'read' },
     { path: '/erp/dashboard',               scope: 'read' },
@@ -1177,6 +1179,8 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
   // COORD OPERACIONES — supervisa ing. de campo, project manager
   // ─────────────────────────────────────────────────────────────────
   [ROLES.COORD_OPERACIONES]: [
+    // Preautoriza las multas (primer paso de la cadena `multas`); cuál le toca lo dice el servicio.
+    { path: '/api/fines/*/approve', methods: ['PATCH'], scope: 'approve' },
     ...SERVICIOS_CORE_URL_RULES,
     ...SUPERVISION_URL_RULES,
     ...REPORTES_URL_RULES,

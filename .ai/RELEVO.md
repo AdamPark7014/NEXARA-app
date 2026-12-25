@@ -5,6 +5,14 @@
 
 
 
+- **2026-12-25 14:27 México (20:27 UTC) · claude-code (nube, hilo «Igualar la app con la web») · Botones que el servidor rechazaba, por perfil.** Crucé las 1,715 rutas de la API con los permisos y la matriz de cada puesto. En main, SIN DESPLEGAR. Sin migración.
+  - Supervisor general: su cuenta traía permiso de mover existencias, dar de alta almacenes y decidir compras, y la matriz se lo niega; web y las dos apps le pintaban esos botones y contestaban 403. Ahora consulta, y lo que falta lo pide en «Pedir compra». El arreglo es del permiso: llega también a las apps ya publicadas.
+  - Arquitecto: lo mismo con aprobar, prestar y dar de alta vehículos. Y ya ve el kit de la persona a la que asigna.
+  - «Te toca decidir» pregunta también a la matriz (`common/rbac/pasa-ruta.ts`): no enseña gastos, vehículos, viáticos, multas ni compras que al aprobar darían 403. El project manager ya puede preautorizar la multa que la cadena le pone a él.
+  - Apps: dar de alta una unidad depende solo de llevar el inventario de vehículos, como en la web. En las apps 1.5.8 el supervisor general lo pierde hasta la siguiente versión; en la web lo conserva.
+  - Pendiente de Adam: el puesto administrativo ve «Compras» en la web pero nunca tuvo el permiso, y la pantalla contesta 403.
+  - Pruebas: API completa 13,588 en verde; web, las de compras y perfiles. Web, API, Android, iOS → hecho; las apps compilan en GitHub con la siguiente corrida.
+
 ## 2026-12-25 14:15 (México) / 20:15 UTC · Igualar la app con la web: envíos dobles desde la web y dos personas a la vez
 
 - Web: cada cambio sale con su clave de envío desde el primer intento (`lib/claves-de-envio.ts`, gemelo de las apps). Doble clic o respuesta perdida ya no registra dos veces un gasto, un cobro o una cotización.

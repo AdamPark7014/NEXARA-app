@@ -92,10 +92,10 @@ class PorRolTest {
     }
 
     @Test
-    fun `el permiso de vehiculos solo no da de alta unidades`() {
-        // Así llegan hoy operaciones y arquitectura; a arquitectura el servidor le contesta 403.
+    fun `quien lleva el inventario de unidades las da de alta sin operar el almacen`() {
         val operaciones = persona(permisos = listOf("vehicles.inventory", "tools.inventory"))
-        assertFalse(PorRol.daDeAltaUnidades(operaciones))
+        assertTrue(PorRol.daDeAltaUnidades(operaciones))
+        assertFalse(PorRol.operaAlmacen(operaciones))
         assertFalse(PorRol.administraHerramientas(operaciones))
     }
 

@@ -74,12 +74,11 @@ object PorRol {
     fun direccionQueConsulta(user: SessionUser?): Boolean = esDireccion(user) && !puedeBorrarDefinitivo(user)
 
     /**
-     * Iván: además de sacar y regresar, da de alta unidades. `vehicles.inventory` no basta: también lo traen
-     * operaciones y arquitectura, y a arquitectura el servidor se lo niega. Adam (04-11-2026): «el que debe
-     * dar de alta es Iván».
+     * Quien lleva el inventario de unidades, como en la web: Iván y los mandos que el servidor deja. El permiso ya no
+     * llega a quien la ruta se lo niega (arquitectura).
      */
     fun daDeAltaUnidades(user: SessionUser?): Boolean =
-        !esDireccion(user) && tiene(user, VEHICLES_INVENTORY) && tiene(user, STOCK_MANAGE)
+        !esDireccion(user) && tiene(user, VEHICLES_INVENTORY)
 
     private val FACTURAN = setOf(RoleKeys.SUPER_ADMIN, RoleKeys.CEO, RoleKeys.DIR_ADMIN, RoleKeys.CONTABILIDAD, RoleKeys.ADMINISTRATIVO)
 
