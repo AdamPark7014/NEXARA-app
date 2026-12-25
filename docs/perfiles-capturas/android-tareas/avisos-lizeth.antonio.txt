@@ -4,7 +4,7 @@ LISTA     lizeth.antonio · Dar de alta una unidad
 LISTA     tere.garcia · Aprobar un permiso
 LISTA     tere.garcia · Rechazar vacaciones con motivo
 LISTA     tere.garcia · Convocar una reunión
-ATORADA   tere.garcia · Registrar una incidencia · paso 5 de 5: ('ve', '[Qq]uién|Persona')
+LISTA     tere.garcia · Registrar una incidencia
 LISTA     tere.garcia · Dar de alta a una persona
 LISTA     administracion.ventas · Iniciar una cotización asignada
 LISTA     administracion.ventas · Aprobar una herramienta

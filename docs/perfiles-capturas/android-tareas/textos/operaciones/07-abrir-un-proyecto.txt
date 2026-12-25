@@ -1,18 +1,23 @@
-Cerrar hoja
-Controlador de arrastre
-Nuevo proyecto
-Cancelar
-Colegio Montebello
-Cliente
-Tipo de proyecto: Elige el tipo
+Planeado
+Retrasado 1 día
+Cambiar el estado del proyecto
 Red del auditorio
-Nombre del proyecto
-Seleccionar fecha
-Empieza
-Seleccionar fecha
-Termina
-Quién lo lleva: Diego Santillán
-Descripción (opcional)
-Número de sitios (opcional)
-Elige el tipo de proyecto.
-Crear proyecto
+Diego Santillán · Responsable
+Colegio Montebello
+Arrancar proyecto
+Editar el plan
+Siguiente paso: programar el trabajo
+Falta decidir quién hace qué y cuándo.
+Nueva actividad
+Toca: levantamiento
+Asigna a la gente y diles qué documentar; la IA te ayuda a redactarlo.
+Asignar levantamiento
+Resumen
+Cronograma
+0
+Alcance
+0
+Requerimientos
+Al plan le falta 6 cosas
+Volver
+Proyecto

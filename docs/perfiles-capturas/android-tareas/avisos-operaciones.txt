@@ -8,6 +8,11 @@ LISTA     operaciones · Abrir un proyecto
 LISTA     operaciones · Convocar una reunión
 LISTA     operaciones · Dar de alta un cliente de servicio
 LISTA     operaciones · Levantar un ticket
+LISTA     direccion.operaciones · Iniciar una actividad
+LISTA     direccion.operaciones · Pedir una compra
+LISTA     direccion.operaciones · Convocar una reunión
+LISTA     qa.arquitecto · Iniciar una actividad
+LISTA     qa.arquitecto · Pedir un viático
 
 Un día de trabajo por la API:
 ok    checar entrada (operaciones) 
@@ -64,4 +69,5 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
+      3 403 GET /api/gps/team · usuario 24 · La ubicación del equipo la ven dirección, Recursos Humanos y el jefe de cada quien
       1 403 GET /api/stock/por-recibir · usuario 8 · No tienes permisos para esta acción

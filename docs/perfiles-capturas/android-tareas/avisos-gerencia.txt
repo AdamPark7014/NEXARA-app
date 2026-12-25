@@ -1,7 +1,10 @@
+LISTA     gerencia · Registrar un prospecto
 LISTA     gerencia · Autorizar un gasto
 LISTA     gerencia · Rechazar un viático con motivo
 LISTA     gerencia · Convocar una reunión
 LISTA     gerencia · Llegar a corregir la asistencia de alguien
+LISTA     finanzas · Iniciar una actividad
+LISTA     finanzas · Pedir un viático
 
 Un día de trabajo por la API:
 ok    checar entrada (operaciones) 
@@ -58,3 +61,4 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
+      3 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
