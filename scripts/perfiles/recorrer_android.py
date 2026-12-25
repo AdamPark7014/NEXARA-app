@@ -3,6 +3,8 @@
 Por perfil: Inicio, Módulos, cada módulo que la app le ofrece (arriba y un pliegue abajo) y la hoja de su botón principal.
     PERFILES_CLAVE=… python recorrer_android.py <salida> <cuenta> [<cuenta> …]
 Deja PNG, los textos de cada pantalla y `avisos.txt` con lo que se vio mal.
+Con PANTALLA=tableta (acostada) o PANTALLA=tableta-vertical recorre una tableta: además abre Resumen, Actividades,
+Asistencia y Chat, y el primer renglón de cada lista, para ver la lista y el detalle lado a lado.
 """
 import os
 import re
@@ -18,7 +20,13 @@ APP = "mx.nexara.mobile.nativeapp"
 ACTIVIDAD = f"{APP}/.MainActivity"
 MALO = re.compile(r"HTTP \d{3}|Sin permiso|No tienes permiso|no puede acceder|Sesi[oó]n expirada|Error del servidor|Sin conexi[oó]n|No se pud|Reintentar"
                   r"|isn't responding|keeps stopping|se detuvo|\bnull\b|undefined|\bNaN\b|Parámetros de la petici[oó]n", re.I)
+# La casa: la pestaña «Módulos» en el teléfono; en la tableta, el buscador de la barra de arriba, que también lleva a Módulos.
+CASA = r"^M[oó]dulos$|^Buscar m[oó]dulo, cliente"
 PRINCIPAL = re.compile(r"^(Nuev[oa]|Solicitar|Pedir|Registrar|Asignar|Crear|Agregar|Cotizar|Programar|Subir|Alta)\b", re.I)
+TABLETA = os.environ.get("PANTALLA", "telefono").startswith("tableta")
+VERTICAL = os.environ.get("PANTALLA") == "tableta-vertical"
+# Lo que es una pantalla y no un cuadro: debajo de la barra de arriba y encima de la de abajo (Pixel 6 por omisión).
+AN, AL, TOPE, PISO = 1080, 2400, 230, 2180
 avisos = []
 
 
@@ -79,7 +87,7 @@ def buscar(raiz, patron):
 
 
 def bajar():
-    sh("input swipe 540 1750 540 650 500")
+    sh(f"input swipe {AN // 2} {AL * 73 // 100} {AN // 2} {AL * 27 // 100} 500")
     time.sleep(1.5)
 
 
@@ -114,7 +122,7 @@ def entrar(cuenta):
     # Lo que salga antes de la casa: huella, avisos, bienvenida.
     for _ in range(6):
         raiz = arbol()
-        if buscar(raiz, r"^M[oó]dulos$") is not None:
+        if buscar(raiz, CASA) is not None:
             return
         paso = buscar(raiz, r"^(Ahora no|Omitir|Saltar|M[aá]s tarde|No, gracias|Entendido|Permitir|Mientras se usa la app)$")
         if paso is not None:
@@ -126,7 +134,7 @@ def entrar(cuenta):
 
 def modulos():
     """Abre Módulos y devuelve el árbol, o nada si la app no trae esa pestaña."""
-    boton = buscar(arbol(), r"^M[oó]dulos$")
+    boton = buscar(arbol(), CASA)
     if boton is None:
         return None
     tocar(boton, 3)
@@ -138,12 +146,47 @@ def cuadros(raiz):
     salida = []
     for n in raiz.iter("node"):
         x1, y1, x2, y2 = caja(n)
-        if n.get("clickable") != "true" or y1 < 230 or y2 > 2180 or y2 - y1 < 60:
+        if n.get("clickable") != "true" or y1 < TOPE or y2 > PISO or y2 - y1 < 60:
             continue
         lista = textos(n)
         if lista and lista[0] not in salida:
             salida.append(lista[0])
     return salida
+
+
+def primer_renglon(raiz):
+    """El primer renglón de una lista: ancho, de alto normal y que no sea un botón de acción."""
+    for n in raiz.iter("node"):
+        x1, y1, x2, y2 = caja(n)
+        lista = textos(n)
+        if n.get("clickable") == "true" and y1 > TOPE + 160 and x2 - x1 > AN // 4 and 100 <= y2 - y1 <= 420 and len(lista) > 1 and not PRINCIPAL.search(lista[0]):
+            return n
+    return None
+
+
+def con_detalle(carpeta, nombre, raiz):
+    if TABLETA:
+        nodo = primer_renglon(raiz)
+        if nodo is not None:
+            tocar(nodo, 5)
+            capturar(carpeta, f"{nombre}-detalle")
+
+
+def pestanas_de_tableta(carpeta):
+    for i, (nombre, patron) in enumerate((("resumen", r"^Resumen$"), ("actividades", r"^(Actividades|Operativo)\b"), ("asistencia", r"^Asistencia$"), ("chat", r"^(Chat|Abrir)\b"))):
+        abrir()
+        nodo = None
+        for _ in range(4):
+            nodo = buscar(arbol(), patron)
+            if nodo is not None:
+                break
+            bajar()
+        if nodo is None:
+            avisos.append(f"{carpeta.name}: Inicio de tableta no trae {nombre}")
+            continue
+        tocar(nodo, 5)
+        raiz = capturar(carpeta, f"00-{i + 3}-{nombre}")
+        con_detalle(carpeta, f"00-{i + 3}-{nombre}", raiz)
 
 
 def recorrer(cuenta):
@@ -157,6 +200,8 @@ def recorrer(cuenta):
     for n in (1, 2):
         bajar()
         capturar(carpeta, f"00-inicio-{n}")
+    if TABLETA:
+        pestanas_de_tableta(carpeta)
     abrir()
     raiz = modulos()
     if raiz is None:
@@ -180,7 +225,7 @@ def recorrer(cuenta):
         nodo = None
         for _ in range(5):
             nodo = buscar(raiz, f"^{re.escape(cuadro)}$") if raiz is not None else None
-            if nodo is not None and caja(nodo)[3] < 2180:
+            if nodo is not None and caja(nodo)[3] < PISO:
                 break
             bajar()
             raiz = arbol()
@@ -197,13 +242,23 @@ def recorrer(cuenta):
             capturar(carpeta, f"{nombre}-accion")
             sh("input keyevent 4")
             time.sleep(2)
-        bajar()
-        capturar(carpeta, f"{nombre}-abajo")
+        if TABLETA:
+            con_detalle(carpeta, nombre, arbol())
+        else:
+            bajar()
+            capturar(carpeta, f"{nombre}-abajo")
 
 
 def preparar():
+    global AN, AL, TOPE, PISO
     adb("root")
     adb("wait-for-device")
+    if TABLETA:
+        # La tableta del emulador es acostada de fábrica: derecha es 0 y parada es 1.
+        sh("settings put system accelerometer_rotation 0")
+        sh(f"settings put system user_rotation {1 if VERTICAL else 0}")
+        AN, AL = (1600, 2560) if VERTICAL else (2560, 1600)
+        TOPE, PISO = 180, AL - 40
     for orden in ("cmd alarm set-timezone America/Mexico_City", "settings put global window_animation_scale 0", "settings put global transition_animation_scale 0",
                   "settings put secure immersive_mode_confirmations confirmed", "settings put global captive_portal_mode 0", "cmd uimode night no",
                   "cmd overlay enable com.android.internal.systemui.navbar.gestural"):

@@ -11,6 +11,9 @@ final class PerfilesUITests: XCTestCase {
     var avisos: [String] = []
     private let entorno = ProcessInfo.processInfo.environment
 
+    /// `tableta` (iPad acostado) o `tableta-vertical`; sin nada, el iPhone.
+    private var enTableta: Bool { (entorno["PERFILES_PANTALLA"] ?? "").hasPrefix("tableta") }
+
     private let malos = ["HTTP 4", "HTTP 5", "Sin permiso", "No tienes permiso", "no puede acceder", "Sesión expirada", "Error del servidor",
                          "Sin conexión", "No se pud", "Reintentar", "Parámetros de la petición", "undefined", "NaN"]
     private let principales = ["Nuev", "Solicitar", "Pedir", "Registrar", "Asignar", "Crear", "Agregar", "Cotizar", "Programar", "Subir", "Alta"]
@@ -50,11 +53,12 @@ final class PerfilesUITests: XCTestCase {
         }
         // Reabrir quita cualquier hoja del sistema que haya quedado encima de la entrada.
         abrir()
-        _ = pestana("tab-inicio", "Inicio").waitForExistence(timeout: 20)
+        _ = (enTableta ? app.buttons["escritorio-buscar"] : pestana("tab-inicio", "Inicio")).waitForExistence(timeout: 20)
         Thread.sleep(forTimeInterval: 4)
         capturar("00-inicio")
         guardarArbol("arbol-inicio")
         for n in 1...2 { app.swipeUp(); capturar("00-inicio-\(n)") }
+        if enTableta { recorrerPestanasDeTableta(cuenta) }
 
         abrir()
         capturar("00-reabierta")
@@ -98,14 +102,47 @@ final class PerfilesUITests: XCTestCase {
                 if cancelar.exists, cancelar.isHittable { cancelar.tap(); Thread.sleep(forTimeInterval: 1) }
             }
             guard app.state == .runningForeground else { avisos.append("\(cuenta): la app no quedó al frente en \(id)"); continue }
-            app.swipeUp()
-            capturar("\(nombre)-abajo")
+            if enTableta { capturarDetalle(nombre) } else {
+                app.swipeUp()
+                capturar("\(nombre)-abajo")
+            }
         }
+    }
+
+    // MARK: - Tableta
+
+    /// Lo que en el teléfono son pestañas, en la tableta se abre desde Inicio o desde la barra de arriba.
+    private func recorrerPestanasDeTableta(_ cuenta: String) {
+        let paradas = [("resumen", ["escritorio-resumen"]), ("actividades", ["escritorio-actividades", "escritorio-vertiente-operativo"]),
+                       ("asistencia", ["escritorio-asistencia"]), ("chat", ["escritorio-chat"])]
+        for (i, parada) in paradas.enumerated() {
+            abrir()
+            guard parada.1.contains(where: tocarCuadro) else { avisos.append("\(cuenta): Inicio de tableta no trae \(parada.0)"); continue }
+            Thread.sleep(forTimeInterval: 4)
+            let nombre = "00-\(i + 3)-\(parada.0)"
+            capturar(nombre)
+            capturarDetalle(nombre)
+        }
+    }
+
+    /// Toca el primer renglón de la lista, para ver la lista y el detalle.
+    private func capturarDetalle(_ nombre: String) {
+        let ancho = app.frame.width
+        let renglon = app.buttons.allElementsBoundByIndex.prefix(60).first { b in
+            let f = b.frame
+            return f.minY > 200 && f.width > ancho / 4 && (50...210).contains(f.height) && b.isHittable
+                && !principales.contains { b.label.hasPrefix($0) }
+        }
+        guard let renglon else { return }
+        renglon.tap()
+        Thread.sleep(forTimeInterval: 4)
+        capturar("\(nombre)-detalle")
     }
 
     // MARK: - Sesión
 
     func abrir() {
+        if enTableta { XCUIDevice.shared.orientation = entorno["PERFILES_PANTALLA"] == "tableta" ? .landscapeLeft : .portrait }
         if app.state != .notRunning { app.terminate() }
         app.launch()
         if !app.wait(for: .runningForeground, timeout: 30) { app.activate() }
@@ -145,7 +182,7 @@ final class PerfilesUITests: XCTestCase {
         for _ in 0..<12 {
             Thread.sleep(forTimeInterval: 2)
             permitir()
-            if pestana("tab-inicio", "Inicio").exists { Thread.sleep(forTimeInterval: 4); permitir(); return true }
+            if pestana("tab-inicio", "Inicio").exists || app.buttons["escritorio-buscar"].exists { Thread.sleep(forTimeInterval: 4); permitir(); return true }
             let paso = app.buttons.matching(NSPredicate(format: "label IN %@", ["Ahora no", "Omitir", "Saltar", "Más tarde", "Not Now", "Comenzar"])).firstMatch
             if paso.exists, paso.isHittable { paso.tap() }
         }
@@ -160,7 +197,8 @@ final class PerfilesUITests: XCTestCase {
     }
 
     private func irAModulos() -> Bool {
-        let boton = pestana("tab-mas", "Módulos")
+        let buscador = app.buttons["escritorio-buscar"]
+        let boton = buscador.exists ? buscador : pestana("tab-mas", "Módulos")
         guard boton.waitForExistence(timeout: 10) else { return false }
         boton.tap()
         Thread.sleep(forTimeInterval: 2)

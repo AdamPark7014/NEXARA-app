@@ -17,9 +17,14 @@ on:
         type: choice
         options: [recorrido, tareas]
         default: recorrido
+      pantalla:
+        description: "En qué se recorre (las tareas, solo en teléfono)"
+        type: choice
+        options: [telefono, tableta, tableta-vertical]
+        default: telefono
 
 concurrency:
-  group: android-perfiles-${{ inputs.modo }}
+  group: android-perfiles-${{ inputs.modo }}-${{ inputs.pantalla }}
   cancel-in-progress: false
 
 permissions:
@@ -53,6 +58,7 @@ jobs:
       DATABASE_URL: postgresql://prueba:solo-para-esta-corrida@localhost:5432/perfiles
       API: http://localhost:4000/api
       TZ: America/Mexico_City
+      PANTALLA: ${{ inputs.pantalla }}
     steps:
       - uses: actions/checkout@v4
 
@@ -97,7 +103,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           mkdir -p "$ANDROID_AVD_HOME"
-          echo no | "$BIN/avdmanager" create avd -n perfiles -k "system-images;android-35;google_apis;x86_64" -d pixel_6 --force
+          echo no | "$BIN/avdmanager" create avd -n perfiles -k "system-images;android-35;google_apis;x86_64" -d "$([ "$PANTALLA" = telefono ] && echo pixel_6 || echo pixel_tablet)" --force
           printf 'hw.keyboard=yes\nhw.ramSize=4096\n' >> "$ANDROID_AVD_HOME/perfiles.avd/config.ini"
           echo "$SDK/platform-tools" >> "$GITHUB_PATH"
 
@@ -202,7 +208,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           pattern: hojas-*
-          path: docs/perfiles-capturas/${{ inputs.modo == 'tareas' && 'android-tareas' || 'android' }}
+          path: docs/perfiles-capturas/${{ inputs.pantalla != 'telefono' && format('android-{0}', inputs.pantalla) || inputs.modo == 'tareas' && 'android-tareas' || 'android' }}
           merge-multiple: true
 
       - name: Guardar en main

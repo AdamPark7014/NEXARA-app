@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Crea y escribe el UDID de un simulador de iPhone para las pruebas unitarias de iOS.
 
-Uso:  elegir-simulador.py [nombre-del-simulador]      (por omisión: NEXARA-pruebas)
+Uso:  elegir-simulador.py [nombre-del-simulador] [iPhone|iPad]      (por omisión: NEXARA-pruebas iPhone)
+
+Con iPad se prefiere el de 11 pulgadas, que es el más común en la oficina.
 
 Salida: en stdout SOLO el UDID (para `UDID="$(python3 elegir-simulador.py)"`); todo lo demás va a
 stderr. Código 1 si no hay runtime de iOS o ningún iPhone se pudo crear.
@@ -64,7 +66,14 @@ def candidatos(nombres):
     return orden
 
 
+def candidatos_ipad(nombres):
+    """iPad Air o Pro de 11", luego cualquier otro iPad."""
+    ipads = [n for n in nombres if n.startswith("iPad")]
+    return sorted(ipads, key=lambda n: (not re.search(r"11|10\.9", n), "mini" in n, "Air" not in n, n))
+
+
 def main():
+    familia = sys.argv[2] if len(sys.argv) > 2 else "iPhone"
     nombre_nuevo = sys.argv[1] if len(sys.argv) > 1 else "NEXARA-pruebas"
 
     r = simctl("list", "--json", "runtimes")
@@ -86,7 +95,7 @@ def main():
         if t.get("name") and t.get("identifier"):
             tipos[t["name"]] = t["identifier"]
 
-    for nombre in candidatos(tipos):
+    for nombre in (candidatos_ipad if familia == "iPad" else candidatos)(tipos):
         r = simctl("create", nombre_nuevo, tipos[nombre], runtime)
         udid = r.stdout.strip()
         if r.returncode == 0 and udid:
@@ -95,7 +104,7 @@ def main():
             return 0
         print("  %s no se pudo crear con %s: %s" % (nombre, runtime, r.stderr.strip()), file=sys.stderr)
 
-    print("Ningun tipo de iPhone se pudo crear con " + runtime, file=sys.stderr)
+    print("Ningun tipo de " + familia + " se pudo crear con " + runtime, file=sys.stderr)
     return 1
 
 
