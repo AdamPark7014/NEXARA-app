@@ -72,6 +72,16 @@ final class NxShellChrome: ObservableObject {
         if visible { conAnchoCompleto.insert(token) } else { conAnchoCompleto.remove(token) }
     }
 
+    /// iPad: el detalle que va a la derecha de la lista a la vista (`nxDetalle`).
+    @Published private(set) var panel: NxPanelDerecho?
+
+    func ponerPanel(_ nuevo: NxPanelDerecho) { panel = nuevo }
+
+    /// Solo lo quita quien lo puso: al cambiar de pantalla, la nueva aparece antes de que se vaya la anterior.
+    func quitarPanel(_ token: UUID) {
+        if panel?.token == token { panel = nil }
+    }
+
     func ocultarBarraInferior(_ token: UUID) {
         guard !ocultanBarraInferior.contains(token) else { return }
         ocultanBarraInferior.insert(token)

@@ -2,6 +2,11 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+## 2026-12-25 02:20 México (08:20 UTC) · claude-code (nube, hilo «Adaptar la app a tabletas»)
+
+- iPad: visto en capturas, el detalle de un módulo se abría encima de la lista y la lista perdía su barra (título, flecha y «+»). El panel derecho ahora lo pinta `CoreShellView` al lado de la pestaña, con su propia pila (`NxPanelDerecho` en `NxShellChrome`). Quien use `nxDetalle` no cambia nada.
+- Plataformas: iOS → hecho, falta compilar en GitHub y verlo en capturas. Android ya lo hacía bien. Web y API → no aplica.
+
 ## 2026-12-25 01:40 México (07:40 UTC) · Claude (nube, «Igualar la app con la web»): segunda vuelta de fallos en Android
 
 - **Asistencia sin jornada abierta decía «Sin conexión»** y no ofrecía «Deshacer» tras la salida: `attendance/current` contesta un cuerpo vacío y Android lo leía como falta de red (entró con c9d8b054, nunca salió a tiendas). Ahora es «sin jornada abierta».

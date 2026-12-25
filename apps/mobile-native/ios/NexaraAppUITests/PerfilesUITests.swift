@@ -228,7 +228,8 @@ final class PerfilesUITests: XCTestCase {
 
     private func botonPrincipal() -> XCUIElement? {
         for palabra in principales {
-            let b = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", palabra)).firstMatch
+            // «Nueva conversación» es del chat, que sigue vivo en su pestaña: tocarlo sacaba del módulo.
+            let b = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label != 'Nueva conversación'", palabra)).firstMatch
             if b.exists, b.isHittable { return b }
         }
         return nil

@@ -187,7 +187,16 @@ struct CoreShellView: View {
 
     /// El Inicio de cuadros y los módulos con su detalle al lado llegan a las orillas, como la web.
     private var sinTopeDeAncho: Bool {
-        !conMenuLateral || !chrome.conAnchoCompleto.isEmpty
+        !conMenuLateral || !chrome.conAnchoCompleto.isEmpty || panelDerecho != nil
+    }
+
+    /// El detalle de la lista a la vista, si caben los dos.
+    private var panelDerecho: NxPanelDerecho? { anchoDePaneles == nil ? nil : chrome.panel }
+
+    /// El ancho de la pestaña: el de la lista con su detalle al lado, o el tope de la web.
+    private var anchoDePestana: CGFloat {
+        if panelDerecho != nil, let anchoDePaneles { return NxPaneles.anchoLista(anchoDePaneles) }
+        return sinTopeDeAncho ? .infinity : NxColumna.anchoContenido
     }
 
     /// Los destinos, iguales en la barra inferior y en el riel.
@@ -232,6 +241,7 @@ struct CoreShellView: View {
                         onPerfil: { present(.perfil) }
                     )
                 }
+                HStack(spacing: 0) {
                 TabView(selection: $selected) {
                     ForEach(tabs, id: \.self) { tab in
                         tabRoot(tab)
@@ -269,9 +279,15 @@ struct CoreShellView: View {
                     }
                 }
                 // En pantalla ancha el contenido no pasa de la columna de la web (tope como Android, 1000).
-                .frame(maxWidth: sinTopeDeAncho ? .infinity : NxColumna.anchoContenido)
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: anchoDePestana)
+                .frame(maxWidth: panelDerecho == nil ? .infinity : anchoDePestana)
                 .background { if !sinTopeDeAncho { NxFondoProfundo().ignoresSafeArea(edges: .bottom) } }
+                // Lista con su detalle al lado: cada panel lleva su pila y su barra, como en Android.
+                if let panelDerecho, let anchoDePaneles {
+                    NxPanelDerechoView(panel: panelDerecho, ancho: anchoDePaneles - anchoDePestana)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                }
             }
         }
         .background(NxColors.surface.ignoresSafeArea())

@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 
 // Lista a la izquierda y detalle a la derecha en el iPad acostado (Adam, 25-12-2026: que la tableta se vea como el
 // escritorio). En el iPhone no existe: ahí la lista empuja su detalle como siempre. Espejo de `NxListaYDetalle.kt`,
@@ -59,59 +58,71 @@ struct NxNadaAbierto: View {
     }
 }
 
-/// La lista y, a su derecha, una pila propia para lo que se abre. La raíz de esa pila es «nada abierto»: cerrar el
-/// detalle (`dismiss`) regresa ahí y nunca saca del módulo.
+/// Lo que va a la derecha de la lista. `CoreShellView` lo pinta AL LADO de la pestaña, no dentro: SwiftUI mezcla una pila metida
+/// en otra (abría el detalle encima de la lista y escondía su barra), aunque vaya en su propio controlador.
+struct NxPanelDerecho {
+    let token: UUID
+    let contenido: AnyView
+}
+
+/// La lista ocupa su pestaña y entrega su detalle al shell, que lo pinta a su derecha con su propia pila. La raíz de esa pila es
+/// «nada abierto»: cerrar el detalle (`dismiss`) regresa ahí y nunca saca del módulo.
 private struct NxPanelesView<Lista: View, Detalle: View>: View {
-    let ancho: CGFloat
     let abierto: Int?
+    /// Lo abierto, completo: al cambiar, el panel se vuelve a entregar.
+    let clave: AnyHashable?
     let lista: Lista
     @ViewBuilder let detalle: () -> Detalle
 
     @Environment(\.nxAcentoModulo) private var acento
     @Environment(\.nxDibujoModulo) private var dibujo
     @Environment(\.openURL) private var abrirLiga
-    @Environment(\.dynamicTypeSize) private var letra
-
-    private var anchoLista: CGFloat { NxPaneles.anchoLista(ancho) }
+    @Environment(\.nxShellChrome) private var chrome
+    @State private var token = UUID()
+    @State private var aLaVista = false
 
     var body: some View {
-        HStack(spacing: 0) {
-            lista
-                .frame(width: anchoLista)
-                .environment(\.nxDosColumnas, false)
-                .environment(\.nxAbierto, abierto)
-            Rectangle().fill(NxColors.border).frame(width: 1).ignoresSafeArea(edges: .bottom)
-            NxPilaAparte(
-                NavigationStack { detalle() }
-                    // Lo de afuera que sí necesita. El ancho de paneles y el cromo NO pasan: lo de adentro no parte la
-                    // pantalla otra vez ni le quita la flecha a la barra de arriba.
-                    .environmentObject(SessionStore.shared)
-                    .environment(\.nxAcentoModulo, acento)
-                    .environment(\.nxDibujoModulo, dibujo)
-                    .environment(\.openURL, abrirLiga)
-                    .environment(\.dynamicTypeSize, letra)
-                    .environment(\.nxDosColumnas, ancho - anchoLista >= 840)
-            )
-        }
-        .nxAnchoCompleto()
+        lista
+            .environment(\.nxDosColumnas, false)
+            .environment(\.nxAbierto, abierto)
+            .onAppear {
+                aLaVista = true
+                entregar()
+            }
+            .onDisappear {
+                aLaVista = false
+                chrome?.quitarPanel(token)
+            }
+            .onChange(of: clave) { _, _ in if aLaVista { entregar() } }
+            .onChange(of: dibujo) { _, _ in if aLaVista { entregar() } }
+    }
+
+    private func entregar() {
+        chrome?.ponerPanel(NxPanelDerecho(token: token, contenido: AnyView(
+            detalle()
+                .environment(\.nxAcentoModulo, acento)
+                .environment(\.nxDibujoModulo, dibujo)
+                .environment(\.openURL, abrirLiga)
+        )))
     }
 }
 
-/// Una pila de navegación dentro de otra: SwiftUI mezcla las rutas de las dos (y truena si son de tipos distintos). Con
-/// su propio controlador, la de la derecha no sabe de la de afuera, ni sus títulos y botones suben a la barra del módulo.
-private struct NxPilaAparte<Contenido: View>: UIViewControllerRepresentable {
-    let contenido: Contenido
+/// El panel derecho en el shell: su propia pila. El ancho de paneles y el cromo NO pasan: lo de adentro no parte la pantalla
+/// otra vez ni le quita la flecha a la barra de arriba.
+struct NxPanelDerechoView: View {
+    let panel: NxPanelDerecho
+    let ancho: CGFloat
 
-    init(_ contenido: Contenido) { self.contenido = contenido }
-
-    func makeUIViewController(context: Context) -> UIHostingController<Contenido> {
-        let controlador = UIHostingController(rootView: contenido)
-        controlador.view.backgroundColor = .clear
-        return controlador
-    }
-
-    func updateUIViewController(_ controlador: UIHostingController<Contenido>, context: Context) {
-        controlador.rootView = contenido
+    var body: some View {
+        HStack(spacing: 0) {
+            Rectangle().fill(NxColors.border).frame(width: 1).ignoresSafeArea(edges: .bottom)
+            NavigationStack { panel.contenido }
+                .id(panel.token)
+                .environmentObject(SessionStore.shared)
+                .environment(\.nxAnchoDePaneles, nil)
+                .environment(\.nxShellChrome, nil)
+                .environment(\.nxDosColumnas, ancho >= 840)
+        }
     }
 }
 
@@ -123,8 +134,8 @@ private struct NxDetalleDeItemModifier<Item: Hashable, Destino: View>: ViewModif
     @Environment(\.nxAnchoDePaneles) private var ancho
 
     func body(content: Content) -> some View {
-        if let ancho {
-            NxPanelesView(ancho: ancho, abierto: item.flatMap(id), lista: content) {
+        if ancho != nil {
+            NxPanelesView(abierto: item.flatMap(id), clave: item.map { AnyHashable($0) }, lista: content) {
                 // Con `.id`, tocar otro renglón estrena la pantalla en vez de reciclar la del anterior.
                 vacio.navigationDestination(item: $item) { abierto in
                     // La lista está a la vista: su detalle no lleva flecha de volver. Un formulario (sin id) sí.
@@ -145,8 +156,8 @@ private struct NxDetallePresentadoModifier<Destino: View>: ViewModifier {
     @Environment(\.nxAnchoDePaneles) private var ancho
 
     func body(content: Content) -> some View {
-        if let ancho {
-            NxPanelesView(ancho: ancho, abierto: abierto, lista: content) {
+        if ancho != nil {
+            NxPanelesView(abierto: abierto, clave: AnyHashable([presentado ? 1 : 0, abierto ?? 0]), lista: content) {
                 vacio.navigationDestination(isPresented: $presentado) { destino().id(abierto).navigationBarBackButtonHidden(true) }
             }
         } else {
