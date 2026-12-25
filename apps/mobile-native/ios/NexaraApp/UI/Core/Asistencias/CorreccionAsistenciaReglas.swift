@@ -252,8 +252,8 @@ enum CorreccionAsistenciaReglas {
         switch accion {
         case .ponerEntrada: return "Poner entrada"
         case .ponerSalida: return "Poner salida"
-        case .cambiarEntrada: return "Cambiar la hora de la entrada"
-        case .cambiarSalida: return "Cambiar la hora de la salida"
+        case .cambiarEntrada: return "Cambiar hora de la entrada"
+        case .cambiarSalida: return "Cambiar hora de la salida"
         case .deshacerSalida: return "Deshacer salida"
         case .quitarEntrada: return "Quitar entrada"
         }
@@ -262,8 +262,8 @@ enum CorreccionAsistenciaReglas {
     /// Una línea bajo el título que dice qué pasa con esa acción.
     static func detalle(_ accion: CorreccionAccion, objetivo: CorreccionObjetivo) -> String {
         switch accion {
-        case .ponerEntrada: return "No pudo checar: queda con tu nombre y tu motivo"
-        case .ponerSalida: return "Olvidó o no pudo checar su salida"
+        case .ponerEntrada: return "No pudo checar desde su teléfono"
+        case .ponerSalida: return "No checó su salida"
         case .cambiarEntrada: return "Ahora dice \(AttendanceClock.shortTime(objetivo.entradaIso))"
         case .cambiarSalida: return "Ahora dice \(AttendanceClock.shortTime(objetivo.salidaIso))"
         case .deshacerSalida: return "Su jornada vuelve a quedar abierta"
@@ -271,13 +271,25 @@ enum CorreccionAsistenciaReglas {
         }
     }
 
-    /// Texto de la acción de la barra de la hoja (corto: comparte renglón con el título).
-    static func textoBoton(_ accion: CorreccionAccion) -> String {
+    /// Título de la hoja ya con la acción elegida.
+    static func tituloHoja(_ accion: CorreccionAccion) -> String {
         switch accion {
-        case .ponerEntrada, .ponerSalida: return "Registrar"
-        case .cambiarEntrada, .cambiarSalida: return "Guardar"
-        case .deshacerSalida: return "Deshacer"
-        case .quitarEntrada: return "Quitar"
+        case .ponerEntrada: return "Registrar entrada"
+        case .ponerSalida: return "Registrar salida"
+        case .cambiarEntrada, .cambiarSalida: return "Corregir hora de la checada"
+        case .deshacerSalida: return "Deshacer la salida"
+        case .quitarEntrada: return "Quitar la entrada"
+        }
+    }
+
+    /// El botón que guarda. `conSalida`: al quitar una entrada, también se quita la salida de esa jornada.
+    static func textoBoton(_ accion: CorreccionAccion, conSalida: Bool = false) -> String {
+        switch accion {
+        case .ponerEntrada: return "Registrar entrada"
+        case .ponerSalida: return "Registrar salida"
+        case .cambiarEntrada, .cambiarSalida: return "Guardar corrección"
+        case .deshacerSalida: return "Deshacer salida"
+        case .quitarEntrada: return conSalida ? "Quitar entrada y salida" : "Quitar entrada"
         }
     }
 
@@ -300,8 +312,7 @@ enum CorreccionAsistenciaReglas {
     /// Etiqueta del selector de hora: «Hora de la entrada», «Hora correcta».
     static func etiquetaHora(_ accion: CorreccionAccion) -> String {
         switch accion {
-        case .ponerEntrada: return "Hora de la entrada"
-        case .ponerSalida: return "Hora de la salida"
+        case .ponerEntrada, .ponerSalida: return "Hora"
         case .cambiarEntrada, .cambiarSalida: return "Hora correcta"
         case .deshacerSalida, .quitarEntrada: return ""
         }

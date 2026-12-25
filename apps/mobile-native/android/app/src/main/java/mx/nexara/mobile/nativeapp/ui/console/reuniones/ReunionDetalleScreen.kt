@@ -31,7 +31,7 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.MailOutline
-import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -562,7 +562,7 @@ private fun Cabeza(r: ReunionDetalleDto, c: PanelReunion.Contexto, minuta: Minut
             ChipDeReunion(PanelReunion.insignia(c))
             if (acciones.isNotEmpty()) {
                 Box {
-                    IconButton(onClick = { menu = true }, modifier = Modifier.size(NxMedidas.Tactil)) { Icon(Icons.Outlined.MoreVert, contentDescription = "Más de esta reunión", tint = NxColors.Fg2) }
+                    IconButton(onClick = { menu = true }, modifier = Modifier.size(NxMedidas.Tactil)) { Icon(Icons.Outlined.MoreHoriz, contentDescription = "Más de esta reunión", tint = NxColors.Fg2) }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         acciones.forEach { a ->
                             val color = if (a.peligro) NxTone.Danger.fg() else NxColors.Slate

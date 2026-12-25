@@ -8,9 +8,10 @@ struct VentasView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
-                if modelo.seccion == .prospectos || !deQuien.isEmpty {
+                if modelo.seccion == .prospectos || !deQuien.isEmpty || cifras.contains(where: { !NxCifraCompacta.vacia($0.valor) }) {
                     VStack(alignment: .leading, spacing: 4) {
                         NxEncabezadoDeModulo(
+                            cifras: cifras,
                             consulta: modelo.seccion == .prospectos ? $modelo.buscar : nil,
                             placeholder: "Nombre, empresa, correo o teléfono"
                         )
@@ -73,19 +74,21 @@ struct VentasView: View {
         var lista: [PastillaDeConsulta] = []
         if vistas.count > 1 {
             lista = vistas.map { v in
-                let n: Int?
-                switch v {
-                case .mios: n = modelo.seccion == .embudo ? modelo.resumen?.oportunidades : modelo.resumen?.prospectosMios
-                case .sinDueno: n = modelo.resumen?.prospectosSinDueno
-                case .equipo: n = nil
-                }
-                return PastillaDeConsulta(
-                    etiqueta: v.etiqueta, conteo: (n ?? 0) > 0 ? n : nil, seleccionada: v == modelo.vistaActual,
-                    onClick: { modelo.cambiar(vista: v) }
-                )
+                PastillaDeConsulta(etiqueta: v.etiqueta, seleccionada: v == modelo.vistaActual, onClick: { modelo.cambiar(vista: v) })
             }
         }
         return lista
+    }
+
+    /// Las cifras van una sola vez, en la tira de arriba; las que están en cero no se pintan.
+    private var cifras: [NxCifraCompacta] {
+        guard let r = modelo.resumen else { return [] }
+        return [
+            NxCifraCompacta(id: "mios", valor: "\(r.prospectosMios ?? 0)", etiqueta: "Mis prospectos"),
+            NxCifraCompacta(id: "sin", valor: "\(r.prospectosSinDueno ?? 0)", etiqueta: "Sin dueño"),
+            NxCifraCompacta(id: "opo", valor: "\(r.oportunidades ?? 0)", etiqueta: "Oportunidades"),
+            NxCifraCompacta(id: "juego", valor: VentasReglas.pesos(r.valorAbierto), etiqueta: "En juego"),
+        ]
     }
 
     private var estados: [PastillaDeConsulta] {
@@ -106,7 +109,6 @@ struct VentasView: View {
                     NxFila(
                         titulo: s.quien ?? "Sin nombre",
                         subtitulo: [VentasReglas.limpio(s.nota) ?? VentasReglas.limpio(s.de), ajeno].compactMap { $0 }.joined(separator: " · "),
-                        chevron: true,
                         onClick: { modelo.hoja = .seguimiento(s) },
                         trailing: {
                             if let vence = VentasReglas.textoVence(s.cuando, ahora: NxClock.now) {
@@ -154,7 +156,6 @@ struct VentasView: View {
                     NxFila(
                         titulo: VentasReglas.quienEs(p),
                         subtitulo: VentasReglas.detalle(p),
-                        chevron: true,
                         onClick: { modelo.hoja = .prospecto(p) },
                         trailing: { ChipDeSeguimiento(s: p.seguimiento, hoy: modelo.hoy, estado: p.estado) }
                     )
@@ -196,7 +197,6 @@ struct VentasView: View {
                         titulo: o.titulo ?? "",
                         subtitulo: [VentasReglas.limpio(o.quien), VentasReglas.textoCierre(o.cierre, hoy: modelo.hoy).texto]
                             .compactMap { $0 }.joined(separator: " · "),
-                        chevron: true,
                         onClick: { modelo.hoja = .oportunidad(o, etapa: c.etapa ?? "") },
                         trailing: {
                             VStack(alignment: .trailing, spacing: 4) {

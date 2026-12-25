@@ -4,6 +4,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonDeFila
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,6 +34,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMosaico
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
@@ -209,15 +211,21 @@ internal fun FilaDeDecision(
             acciones?.invoke()
         }
     } else {
-        NxFila(
-            principal = elemento.titulo,
-            secundario = secundario,
-            inicio = { NxMosaico(tinta, icono, lado = 40.dp, clave = dibujoDeDecision(elemento.clave)) },
-            flecha = false,
-            separador = separador,
-            maxLineasSecundario = 3,
-            extra = acciones,
-        )
+        // Los botones van debajo de la fila, no dentro del texto: así el ícono queda a la altura del título, como en iPhone.
+        Column(Modifier.fillMaxWidth()) {
+            NxFila(
+                principal = elemento.titulo,
+                secundario = secundario,
+                inicio = { NxMosaico(tinta, icono, lado = 40.dp, clave = dibujoDeDecision(elemento.clave)) },
+                flecha = false,
+                separador = separador && acciones == null,
+                maxLineasSecundario = 3,
+            )
+            if (acciones != null) {
+                Box(Modifier.fillMaxWidth().padding(start = NxMedidas.MargenLateral, end = NxMedidas.MargenLateral, bottom = 4.dp)) { acciones() }
+                if (separador) HorizontalDivider(Modifier.padding(start = 68.dp), thickness = 0.5.dp, color = NxTheme.colors.borderSubtle)
+            }
+        }
     }
     if (confirmando) {
         AlertDialog(

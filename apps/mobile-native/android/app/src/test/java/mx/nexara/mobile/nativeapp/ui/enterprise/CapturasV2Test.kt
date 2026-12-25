@@ -78,7 +78,7 @@ import mx.nexara.mobile.nativeapp.ui.chat.ChatComposeBar
 import mx.nexara.mobile.nativeapp.ui.chat.ChatCabeceraTitulo
 import mx.nexara.mobile.nativeapp.ui.chat.ChatFormato
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Search
 import mx.nexara.mobile.nativeapp.ui.chat.ChatDateDivider
 import mx.nexara.mobile.nativeapp.ui.chat.ChatMessageCard
@@ -515,7 +515,7 @@ class CapturasV2Test {
             navigationIcon = { androidx.compose.material3.IconButton(onClick = {}) { androidx.compose.material3.Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver") } },
             actions = {
                 androidx.compose.material3.IconButton(onClick = {}) { androidx.compose.material3.Icon(Icons.Default.Search, "Buscar mensajes") }
-                androidx.compose.material3.IconButton(onClick = {}) { androidx.compose.material3.Icon(Icons.Default.MoreVert, "Opciones del canal") }
+                androidx.compose.material3.IconButton(onClick = {}) { androidx.compose.material3.Icon(Icons.Default.MoreHoriz, "Opciones del canal") }
             },
         )
         androidx.compose.material3.HorizontalDivider(color = NxColors.Border)

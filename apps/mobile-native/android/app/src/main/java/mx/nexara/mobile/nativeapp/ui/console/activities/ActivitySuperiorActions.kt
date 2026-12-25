@@ -61,7 +61,7 @@ import mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
-import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.MoreHoriz
 
 /**
  * «Cancelar actividad», «Pasar a otro compañero», «Registrar incumplimiento» y
@@ -100,7 +100,7 @@ internal fun ActivitySuperiorActions(
             onClick = { menu = true },
             modifier = Modifier.heightIn(min = NxMedidas.Tactil),
         ) {
-            Icon(Icons.Outlined.MoreVert, contentDescription = null, tint = NxColors.BrandDark, modifier = Modifier.size(20.dp))
+            Icon(Icons.Outlined.MoreHoriz, contentDescription = null, tint = NxColors.BrandDark, modifier = Modifier.size(20.dp))
             Text(
                 "Acciones",
                 style = androidx.compose.material3.MaterialTheme.typography.labelLarge,

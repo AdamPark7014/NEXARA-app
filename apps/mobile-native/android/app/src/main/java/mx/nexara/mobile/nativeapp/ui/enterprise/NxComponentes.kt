@@ -451,17 +451,12 @@ internal fun NxHojaContenido(
                         }
                     }
                 }
-                subtitulo?.takeIf { it.isNotBlank() }?.let {
-                    Text(
-                        it,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = NxColors.Muted,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = NxMedidas.MargenLateral),
-                    )
-                }
                 Spacer(Modifier.height(4.dp))
                 HorizontalDivider(color = NxColors.Border)
+            }
+            // El apoyo es la primera línea del contenido, a la izquierda, como en iPhone: la barra solo lleva la salida y el título.
+            val apoyo: (@Composable () -> Unit)? = subtitulo?.takeIf { it.isNotBlank() }?.let {
+                { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted) }
             }
             if (desplazable) {
                 Column(
@@ -471,10 +466,15 @@ internal fun NxHojaContenido(
                         .padding(horizontal = NxMedidas.MargenLateral)
                         .padding(top = if (titulo != null) 16.dp else 4.dp, bottom = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
-                    content = contenido,
-                )
+                ) {
+                    apoyo?.invoke()
+                    contenido()
+                }
             } else {
-                Column(Modifier.weight(1f).fillMaxWidth(), content = contenido)
+                Column(Modifier.weight(1f).fillMaxWidth()) {
+                    apoyo?.let { Box(Modifier.padding(horizontal = NxMedidas.MargenLateral).padding(top = 16.dp)) { it() } }
+                    contenido()
+                }
             }
             if (pie != null) {
                 HorizontalDivider(color = NxColors.Border)

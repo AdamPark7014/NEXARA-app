@@ -333,12 +333,6 @@ private struct PersonaRow: View {
                     .foregroundStyle(NxColors.fg2)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if !row.member.department.isEmpty {
-                Text("Departamento: \(row.member.department)")
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
 
             if row.estado == .justificada, let falta = row.justification {
                 // Ni «sin entrada» ni horas en cero: el día está justificado.

@@ -132,22 +132,22 @@ object CorreccionAsistenciaRules {
     }
 
     /** El texto de arriba del formulario: qué pasa al guardar. [hora] es la de la checada que se toca. */
-    fun nota(tipo: Tipo, nombre: String, hora: String?): String = when (tipo) {
+    fun nota(tipo: Tipo, hora: String?): String = when (tipo) {
         Tipo.PONER_ENTRADA, Tipo.PONER_SALIDA ->
             "Úsalo solo cuando la persona no pudo checar desde su teléfono. Queda registrado con tu nombre y el " +
                 "motivo, y la checada sale marcada para revisión: nadie midió su ubicación."
         Tipo.CAMBIAR_ENTRADA ->
-            "$nombre · Entrada de las ${hora ?: "—"}. La checada original no se borra: queda el antes, el después, " +
+            "Entrada de las ${hora ?: "—"}. La checada original no se borra: queda el antes, el después, " +
                 "tu motivo y tu nombre. Se avisa a la persona y a sus jefes."
         Tipo.CAMBIAR_SALIDA ->
-            "$nombre · Salida de las ${hora ?: "—"}. La checada original no se borra: queda el antes, el después, " +
+            "Salida de las ${hora ?: "—"}. La checada original no se borra: queda el antes, el después, " +
                 "tu motivo y tu nombre. Se avisa a la persona y a sus jefes."
         Tipo.DESHACER_SALIDA ->
-            "$nombre · Salida de las ${hora ?: "—"}. Su jornada vuelve a quedar abierta y regresa lo que quedó " +
+            "Salida de las ${hora ?: "—"}. Su jornada vuelve a quedar abierta y regresa lo que quedó " +
                 "«No cumplida» por esta salida. Sus relojes no se reabren: los reanuda en su actividad. Queda tu " +
                 "nombre y tu motivo, y se avisa a la persona y a sus jefes."
         Tipo.QUITAR_ENTRADA ->
-            "$nombre · Entrada de las ${hora ?: "—"}. Ese día queda sin jornada y deja de contar para la nómina. " +
+            "Entrada de las ${hora ?: "—"}. Ese día queda sin jornada y deja de contar para la nómina. " +
                 "Queda tu nombre y tu motivo, y se avisa a la persona."
     }
 
@@ -248,6 +248,16 @@ object CorreccionAsistenciaRules {
         if (pideHora(tipo) && (hora.isNullOrBlank() || errorHora(dia, hora, ahora) != null)) return false
         if (tipo == Tipo.QUITAR_ENTRADA && requiereSalida && !confirmoSalida) return false
         return true
+    }
+
+    /** Lo primero que falta para guardar, en el orden de la hoja; se lee sobre el botón apagado, como en iPhone. */
+    fun falta(tipo: Tipo, dia: String, hora: String?, motivo: String, ahora: Instant, pideConfirmar: Boolean, horaSalida: String?, enLinea: Boolean): String? = when {
+        !enLinea -> "Sin conexión: esta acción necesita señal."
+        pideHora(tipo) && hora.isNullOrBlank() -> "Elige la hora."
+        pideHora(tipo) && errorHora(dia, hora, ahora) != null -> errorHora(dia, hora, ahora)
+        pideConfirmar -> "Confirma que también se quita su salida${if (horaSalida.isNullOrBlank()) "" else " de las $horaSalida"}."
+        !motivoOk(motivo) -> "Escribe el motivo: mínimo $MOTIVO_MINIMO caracteres."
+        else -> null
     }
 
     /** La API contesta 409 al quitar una entrada cuya jornada tiene salida y no se mandó `conSalida`. */

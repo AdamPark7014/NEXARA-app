@@ -33,8 +33,8 @@ extension CorreccionObjetivo {
     }
 }
 
-/// Hoja única (`NxSheet`): elegir qué hacer (si aplica más de una cosa), la hora cuando toca y el motivo.
-/// «Cancelar» a la izquierda y la acción a la derecha; mientras falte algo, la hoja dice qué.
+/// Primero se elige qué corregir (con una sola opción se salta) y después su formulario: la hora cuando toca y el motivo.
+/// Mientras falte algo, la hoja dice qué. Espejo de `CorreccionAsistenciaHoja.kt`.
 struct CorreccionAsistenciaSheet: View {
     let objetivo: CorreccionObjetivo
     let acciones: [CorreccionAccion]
@@ -45,6 +45,8 @@ struct CorreccionAsistenciaSheet: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var red = NetworkMonitor.shared
     @State private var accion: CorreccionAccion
+    /// Con varias opciones, primero se elige cuál.
+    @State private var eligiendo: Bool
     @State private var hora: Date
     @State private var motivo = ""
     @State private var conSalida = false
@@ -60,6 +62,7 @@ struct CorreccionAsistenciaSheet: View {
         self.onListo = onListo
         let primera = acciones.first ?? .ponerEntrada
         _accion = State(initialValue: primera)
+        _eligiendo = State(initialValue: acciones.count != 1)
         _hora = State(initialValue: CorreccionAsistenciaReglas.horaInicial(
             primera, objetivo: objetivo, hoy: hoy, ahora: NxClock.now
         ))
@@ -96,9 +99,49 @@ struct CorreccionAsistenciaSheet: View {
     // MARK: Pantalla
 
     var body: some View {
+        if eligiendo { elegir } else { formulario }
+    }
+
+    /// Paso 1: qué se corrige.
+    private var elegir: some View {
+        NxSheet(title: "Corregir asistencia", onCancel: { dismiss() }) {
+            VStack(alignment: .leading, spacing: 12) {
+                encabezado
+                if acciones.isEmpty {
+                    Text("No hay correcciones disponibles para este día.")
+                        .font(NxType.bodyMedium)
+                        .foregroundStyle(NxColors.fg2)
+                } else {
+                    NxFormGroup {
+                        ForEach(Array(acciones.enumerated()), id: \.element.id) { i, opcion in
+                            if i > 0 { NxInsetDivider() }
+                            NxFila(
+                                titulo: CorreccionAsistenciaReglas.titulo(opcion),
+                                subtitulo: CorreccionAsistenciaReglas.detalle(opcion, objetivo: objetivo),
+                                tituloColor: opcion == .quitarEntrada ? NxColors.dangerText : NxColors.fg,
+                                chevron: true,
+                                onClick: { elegida(opcion) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func elegida(_ opcion: CorreccionAccion) {
+        accion = opcion
+        hora = CorreccionAsistenciaReglas.horaInicial(opcion, objetivo: objetivo, hoy: hoy, ahora: NxClock.now)
+        conSalida = false
+        error = nil
+        eligiendo = false
+    }
+
+    /// Paso 2: la hora y el motivo.
+    private var formulario: some View {
         NxSheet(
-            title: "Corregir asistencia",
-            actionLabel: CorreccionAsistenciaReglas.textoBoton(accion),
+            title: CorreccionAsistenciaReglas.tituloHoja(accion),
+            actionLabel: CorreccionAsistenciaReglas.textoBoton(accion, conSalida: pideConfirmarSalida),
             actionEnabled: falta == nil && !enviando,
             actionLoading: enviando,
             disabledReason: falta,
@@ -107,9 +150,8 @@ struct CorreccionAsistenciaSheet: View {
             onCancel: { dismiss() },
             onAction: { guardar() }
         ) {
-            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+            VStack(alignment: .leading, spacing: 12) {
                 encabezado
-                if acciones.count > 1 { elegirAccion }
                 Text(CorreccionAsistenciaReglas.nota(accion, objetivo: objetivo))
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
@@ -125,55 +167,21 @@ struct CorreccionAsistenciaSheet: View {
                 }
             }
         }
-        .onChange(of: accion) { _, nueva in
-            hora = CorreccionAsistenciaReglas.horaInicial(nueva, objetivo: objetivo, hoy: hoy, ahora: NxClock.now)
-            conSalida = false
-            error = nil
-        }
     }
 
     private var encabezado: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(objetivo.nombre)
-                .font(NxType.titleSmall)
-                .foregroundStyle(NxColors.fg)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(AttendanceClock.etiquetaDia(objetivo.fecha, esHoy: esHoy))
-                .font(NxType.bodySmall)
-                .foregroundStyle(NxColors.muted)
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    private var elegirAccion: some View {
-        NxFormGroup(header: "¿Qué quieres hacer?") {
-            NxChoiceList(
-                opciones: acciones.map {
-                    NxOpcion(
-                        id: $0,
-                        titulo: CorreccionAsistenciaReglas.titulo($0),
-                        detalle: CorreccionAsistenciaReglas.detalle($0, objetivo: objetivo)
-                    )
-                },
-                seleccion: accion,
-                habilitado: !enviando,
-                onSelect: { accion = $0 }
-            )
-        }
+        Text("\(objetivo.nombre) · \(AttendanceClock.etiquetaDia(objetivo.fecha, esHoy: esHoy))")
+            .font(NxType.bodyMedium)
+            .foregroundStyle(NxColors.muted)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     /// La hora, en la hora de la empresa y en el día que se ve.
     private var filaHora: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            NxHoraCampo(
-                label: CorreccionAsistenciaReglas.etiquetaHora(accion), value: $hora.comoHora, fondoEtiqueta: NxColors.elevada
-            )
-            .disabled(enviando)
-            Text(AttendanceClock.etiquetaDia(objetivo.fecha, esHoy: esHoy))
-                .font(NxType.bodySmall)
-                .foregroundStyle(NxColors.muted)
-                .padding(.leading, 16)
-        }
+        NxHoraCampo(
+            label: CorreccionAsistenciaReglas.etiquetaHora(accion), value: $hora.comoHora, fondoEtiqueta: NxColors.elevada
+        )
+        .disabled(enviando)
     }
 
     private var filaQuitarSalida: some View {

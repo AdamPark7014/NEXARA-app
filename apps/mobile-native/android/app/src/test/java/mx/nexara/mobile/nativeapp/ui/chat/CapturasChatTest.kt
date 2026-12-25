@@ -22,7 +22,7 @@ import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CheckBox
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Videocam
@@ -220,7 +220,7 @@ class CapturasChatTest {
             } else {
                 ChatBotonCircular(Icons.Default.Search, "Buscar en el chat", {})
             }
-            ChatBotonCircular(Icons.Default.MoreVert, "Opciones del canal", {})
+            ChatBotonCircular(Icons.Default.MoreHoriz, "Opciones del canal", {})
         }
         if (conFranja) ChatFranjaFijado(fijados = fijadosEjemplo, indice = 0, onIr = {}, onVerTodos = {})
         LazyColumn(

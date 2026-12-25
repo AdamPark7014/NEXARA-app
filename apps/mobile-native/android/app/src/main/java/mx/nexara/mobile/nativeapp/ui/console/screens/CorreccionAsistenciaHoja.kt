@@ -47,7 +47,6 @@ import mx.nexara.mobile.nativeapp.ui.console.screens.CorreccionAsistenciaRules.T
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconText
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxInfoNote
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
@@ -268,9 +267,12 @@ private fun FormularioCorreccion(
         onAccion = ::guardar,
         accionHabilitada = puedeGuardar,
         accionCargando = guardando,
+        motivoDeshabilitada = CorreccionAsistenciaRules.falta(
+            tipo, dia, hora, motivo, ahora, pideConfirmar = tipo == Tipo.QUITAR_ENTRADA && requiereSalida && !confirmoSalida, horaSalida = salidaAlAbrir, enLinea = enLinea,
+        ),
     ) {
         Text(
-            CorreccionAsistenciaRules.nota(tipo, persona.nombre, horaDeLaChecada),
+            CorreccionAsistenciaRules.nota(tipo, horaDeLaChecada),
             style = MaterialTheme.typography.bodySmall,
             color = NxColors.Fg2,
         )
@@ -318,9 +320,6 @@ private fun FormularioCorreccion(
             modifier = Modifier.fillMaxWidth(),
         )
 
-        if (!enLinea) {
-            NxInfoNote("Sin conexión. Esta corrección se guarda solo con señal.")
-        }
         error?.let {
             NxIconText(
                 text = it,

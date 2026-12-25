@@ -229,7 +229,9 @@ final class CorreccionAsistenciaReglasTests: XCTestCase {
     func testLosTextosSonLosDeLaWeb() {
         let o = objetivo(entrada: entrada, salida: salida)
         XCTAssertEqual(CorreccionAsistenciaReglas.titulo(.ponerEntrada), "Poner entrada")
-        XCTAssertEqual(CorreccionAsistenciaReglas.titulo(.cambiarSalida), "Cambiar la hora de la salida")
+        XCTAssertEqual(CorreccionAsistenciaReglas.tituloHoja(.ponerSalida), "Registrar salida")
+        XCTAssertEqual(CorreccionAsistenciaReglas.textoBoton(.quitarEntrada, conSalida: true), "Quitar entrada y salida")
+        XCTAssertEqual(CorreccionAsistenciaReglas.titulo(.cambiarSalida), "Cambiar hora de la salida")
         XCTAssertEqual(CorreccionAsistenciaReglas.titulo(.deshacerSalida), "Deshacer salida")
         XCTAssertEqual(CorreccionAsistenciaReglas.titulo(.quitarEntrada), "Quitar entrada")
         XCTAssertEqual(CorreccionAsistenciaReglas.detalle(.cambiarEntrada, objetivo: o), "Ahora dice 08:05")

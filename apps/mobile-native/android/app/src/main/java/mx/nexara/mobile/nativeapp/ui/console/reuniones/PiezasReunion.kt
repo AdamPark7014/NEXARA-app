@@ -20,7 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.Groups
-import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -211,7 +211,7 @@ internal fun FilaAcuerdo(
             if (enMenu.isNotEmpty() || suActividad != null) {
                 Box {
                     IconButton(onClick = { menu = true }, enabled = !bloqueado, modifier = Modifier.size(NxMedidas.Tactil)) {
-                        Icon(Icons.Outlined.MoreVert, contentDescription = "Opciones de: ${a.descripcion.orEmpty()}", tint = NxColors.Fg2)
+                        Icon(Icons.Outlined.MoreHoriz, contentDescription = "Opciones de: ${a.descripcion.orEmpty()}", tint = NxColors.Fg2)
                     }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         if (suActividad != null) {

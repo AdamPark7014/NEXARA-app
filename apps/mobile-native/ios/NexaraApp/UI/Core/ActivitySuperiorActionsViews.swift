@@ -106,26 +106,20 @@ struct ActivitySuperiorActionsBar: View {
                 }
             } label: {
                 HStack(spacing: 6) {
-                    Image(systemName: "ellipsis.circle")
-                        .font(.system(size: 15, weight: .medium))
+                    Image(systemName: "ellipsis")
+                        .font(.system(size: 15, weight: .semibold))
                         .frame(width: 18, height: 18)
                         .accessibilityHidden(true)
                     Text("Acciones")
                         .font(NxType.labelLarge)
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 12, weight: .semibold))
-                        .accessibilityHidden(true)
                 }
                 .foregroundStyle(NxColors.brandText)
-                .padding(.horizontal, 16)
+                .padding(.horizontal, 12)
                 .frame(minHeight: NxMetrics.minTap)
-                .overlay(
-                    RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-                        .strokeBorder(NxColors.campo, lineWidth: 1)
-                )
-                .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
+                .contentShape(Rectangle())
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            // Sin contorno y a la derecha, igual que en Android.
+            .frame(maxWidth: .infinity, alignment: .trailing)
             .accessibilityLabel("Acciones de la actividad")
         }
     }

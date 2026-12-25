@@ -357,14 +357,26 @@ class CorreccionAsistenciaRulesTest {
 
     @Test
     fun lasNotasDicenQueHoraYQuePasaAlGuardar() {
-        val quitar = CorreccionAsistenciaRules.nota(Tipo.QUITAR_ENTRADA, "Ana Pérez", "08:05")
-        assertTrue(quitar.startsWith("Ana Pérez · Entrada de las 08:05."))
+        val quitar = CorreccionAsistenciaRules.nota(Tipo.QUITAR_ENTRADA, "08:05")
+        assertTrue(quitar.startsWith("Entrada de las 08:05."))
         assertTrue(quitar.contains("deja de contar para la nómina"))
-        val deshacer = CorreccionAsistenciaRules.nota(Tipo.DESHACER_SALIDA, "Ana Pérez", "17:30")
-        assertTrue(deshacer.startsWith("Ana Pérez · Salida de las 17:30."))
+        val deshacer = CorreccionAsistenciaRules.nota(Tipo.DESHACER_SALIDA, "17:30")
+        assertTrue(deshacer.startsWith("Salida de las 17:30."))
         assertTrue(deshacer.contains("«No cumplida»"))
-        assertTrue(CorreccionAsistenciaRules.nota(Tipo.CAMBIAR_ENTRADA, "Ana", "08:05").contains("La checada original no se borra"))
-        assertTrue(CorreccionAsistenciaRules.nota(Tipo.PONER_SALIDA, "Ana", null).contains("nadie midió su ubicación"))
+        assertTrue(CorreccionAsistenciaRules.nota(Tipo.CAMBIAR_ENTRADA, "08:05").contains("La checada original no se borra"))
+        assertTrue(CorreccionAsistenciaRules.nota(Tipo.PONER_SALIDA, null).contains("nadie midió su ubicación"))
+    }
+
+    @Test
+    fun loQueFaltaSeDiceEnOrden() {
+        val ahora = java.time.Instant.parse("2026-12-20T18:00:00Z")
+        fun falta(tipo: Tipo, hora: String? = "08:05", motivo: String = "Se le descompuso el teléfono", confirmar: Boolean = false, enLinea: Boolean = true) =
+            CorreccionAsistenciaRules.falta(tipo, "2026-12-20", hora, motivo, ahora, confirmar, "17:30", enLinea)
+        assertEquals("Sin conexión: esta acción necesita señal.", falta(Tipo.PONER_SALIDA, enLinea = false))
+        assertEquals("Elige la hora.", falta(Tipo.PONER_SALIDA, hora = null))
+        assertEquals("Confirma que también se quita su salida de las 17:30.", falta(Tipo.QUITAR_ENTRADA, confirmar = true))
+        assertEquals("Escribe el motivo: mínimo 10 caracteres.", falta(Tipo.QUITAR_ENTRADA, motivo = "corto"))
+        assertEquals(null, falta(Tipo.PONER_ENTRADA))
     }
 
     // ── «Cambios de este día» ────────────────────────────────────────────────

@@ -81,7 +81,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.Person
@@ -2466,7 +2466,7 @@ fun ChatScreen(
                         })
                     }
                     Box {
-                        ChatBotonCircular(Icons.Default.MoreVert, "Opciones del canal", { channelMenuExpanded = true })
+                        ChatBotonCircular(Icons.Default.MoreHoriz, "Opciones del canal", { channelMenuExpanded = true })
                             DropdownMenu(
                                 expanded = channelMenuExpanded,
                                 onDismissRequest = { channelMenuExpanded = false },

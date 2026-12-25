@@ -31,7 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material3.AlertDialog
@@ -400,7 +400,7 @@ internal fun AsistentePrivadoScreen(
                     actions = {
                         Box {
                             IconButton(onClick = { menuAbierto = true }) {
-                                Icon(Icons.Default.MoreVert, "Opciones del asistente")
+                                Icon(Icons.Default.MoreHoriz, "Opciones del asistente")
                             }
                             DropdownMenu(expanded = menuAbierto, onDismissRequest = { menuAbierto = false }) {
                                 // Sin conversación no hay nada que borrar: la opción se queda a la vista, apagada.

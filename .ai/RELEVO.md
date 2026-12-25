@@ -2,6 +2,13 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+## 25-12-2026 · 04:59 México (10:59 UTC del 25) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · iPhone y Android: hojas, Aprobaciones, Ventas y «Corregir asistencia»
+
+- Android: el apoyo de toda hoja (`NxSheet(subtitulo)`) es la primera línea del contenido, a la izquierda, como en iPhone; antes iba centrado bajo el título en unas 90 hojas. Aprobaciones: ícono a la altura del título y botones debajo. «Corregir asistencia» dice qué falta sobre el botón apagado.
+- iPhone: «Corregir asistencia» en dos pasos (elegir y luego el formulario), con los textos de Android; Ventas trae la tira de cifras y ya no repite el conteo en el menú; la ficha del equipo no repite el departamento; «Acciones» de la actividad sin contorno y a la derecha.
+- Los dos: el menú de más acciones es siempre el de tres puntos horizontales.
+- Web y API: no aplica. Android: tipos revisados, falta compilar en GitHub. iOS: revisión estática limpia, falta compilar en GitHub.
+
 ## 2026-12-25 04:50 (México) · 10:50 UTC · claude-code (nube, hilo «Igualar la app con la web»)
 
 - Vuelta de fallas 0 en Android (51762636825): 11 perfiles, sin cerrarse. Salieron dos cosas: el encabezado de la actividad seguía «En curso» cuando la última evidencia salía de la cola (corregido en las dos), y «Asignar material desde la actividad» (la hoja escondida que corrigió 7a60d6a7; en la vuelta de tareas ya pasa de ahí).
