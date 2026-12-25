@@ -79,6 +79,12 @@
 - `scripts/perfiles/tareas.py` es más estricto: una tarea cuenta solo si la hoja se cierra. «Abrir un proyecto» y tres viáticos de iPhone salían como listos sin haberse mandado.
 - Verificado: tipos de la API y sus 725 pruebas de `src/me`; estructura de las apps. Falta la compilación de GitHub y repetir las vueltas.
 - Web: no aplica (ya no pedía foto) · API: hecho · Android: hecho · iOS: hecho.
+## 24-12-2026 · 19:00 México (01:00 UTC del 25) · claude-code (nube, hilo «Igualar la app con la web») · Lo que falta se dice junto al botón
+
+- Sexta vuelta de tareas en Android, ya con la revisión estricta (la hoja tiene que cerrarse): 48 de 49.
+- La que faltaba enseñó un error real: al tocar «Guardar formulario» sin «Equipo o sistema», el aviso «Falta llenar…» salía arriba, fuera de la vista, y parecía que el botón no hacía nada. Ahora Android lo dice bajo el botón y iPhone en el aviso de abajo. Aplica a todos los pasos de evidencia.
+- Verificado: revisión de tipos de Android y estructura de iPhone. Falta la compilación de GitHub y repetir esa tarea.
+- Web: no aplica (el navegador ya marca el campo que falta) · API: no aplica · Android: hecho · iOS: hecho.
 - **«¿Fue un error? Deshacer» de la salida no aparecía nunca** si el reloj del teléfono va atrasado respecto al servidor, aunque sea unos segundos: la salida quedaba «en el futuro» y la regla la descartaba. Corregido en Android e iOS (`TerminarJornadaRules.minutosParaDeshacer`), con prueba en Android. El servidor sigue decidiendo si se puede.
 - **Los campos de elegir (persona, tipo, día, hora, duración) no decían su nombre al lector de pantalla** en Android: solo se anunciaba un hueco. Ya dicen campo y valor. iOS no aplica.
 - Comprobado en la app real: tras «Empezar», el trabajo de escritorio pide una sola evidencia y sus pasos ya no mencionan fotos.
