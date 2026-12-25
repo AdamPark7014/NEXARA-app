@@ -4,8 +4,8 @@
     python subir-ficha-play.py --paquete mx.nexara.mobile.nativeapp --ver
     python subir-ficha-play.py --paquete mx.nexara.mobile.nativeapp --capturas <carpeta con nexara-01.png…> --respaldo <carpeta>
 
-Toca `phoneScreenshots` y, con `--textos docs/store/ficha`, la descripción corta y la completa: ni nombre, ni ícono, ni gráfico destacado, ni la versión en revisión. Guarda antes las que
-había. Usa la misma llave que `subir-play.py` (PLAY_JSON), que nunca va al repo.
+Toca `phoneScreenshots` y, con `--textos docs/store/ficha`, la descripción corta y la completa; con `--icono`, el ícono de la
+ficha. Ni nombre, ni gráfico destacado, ni la versión en revisión. Guarda antes lo que había. Usa la misma llave que `subir-play.py` (PLAY_JSON), que nunca va al repo.
 """
 from __future__ import annotations
 
@@ -49,18 +49,28 @@ def leer_textos(carpeta: Path) -> dict[str, str]:
     return out
 
 
+def leer_icono(ruta: Path) -> bytes:
+    """PNG de 512x512 y hasta 1 MB. Falla antes de tocar la ficha."""
+    b = ruta.read_bytes()
+    if b[:8] != b"\x89PNG\r\n\x1a\n" or (int.from_bytes(b[16:20], "big"), int.from_bytes(b[20:24], "big")) != (512, 512) or len(b) > 1_048_576:
+        sys.exit(f"{ruta.name}: Google pide un PNG de 512x512 y hasta 1 MB")
+    return b
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--paquete", required=True)
     p.add_argument("--capturas", type=Path)
     p.add_argument("--respaldo", type=Path, help="Carpeta donde se guardan las capturas que se quitan")
     p.add_argument("--textos", type=Path, help="Carpeta con play-corta.txt y descripcion.txt: también cambia los textos")
+    p.add_argument("--icono", type=Path, help="PNG de 512x512: también cambia el ícono de la ficha")
     p.add_argument("--ver", action="store_true", help="Solo muestra canales, idiomas y capturas")
     p.add_argument("--llave", type=Path, default=play.llave_por_omision())
     a = p.parse_args()
     nuevas = [] if a.ver else leer(a.capturas or sys.exit("Falta --capturas"))
 
     textos = {} if a.ver or not a.textos else leer_textos(a.textos)
+    icono = None if a.ver or not a.icono else leer_icono(a.icono)
 
     cred = play.service_account.Credentials.from_service_account_file(str(a.llave), scopes=[play.SCOPE])
     s = play.AuthorizedSession(cred)
@@ -114,6 +124,20 @@ def main() -> None:
         if len(imagenes(idioma)) != len(nuevas):
             sys.exit(f"{idioma}: quedaron {len(imagenes(idioma))} capturas y se subieron {len(nuevas)}. No se confirmó nada.")
         print(f"{idioma}: {len(nuevas)} capturas nuevas")
+        if icono:
+            url = f"{base}/{edit}/listings/{idioma}/icon"
+            viejos = play.revisar(s.get(url), "leer el ícono").get("images", [])
+            if a.respaldo and viejos:
+                r = play.requests.get(viejos[0]["url"] + "=s0", timeout=60)
+                r.raise_for_status()
+                (a.respaldo / idioma / "icono.png").write_bytes(r.content)
+            play.revisar(s.delete(url), "quitar el ícono anterior")
+            r = s.post(f"{play.UPLOAD}/{a.paquete}/edits/{edit}/listings/{idioma}/icon", params={"uploadType": "media"},
+                       data=icono, headers={"Content-Type": "image/png"}, timeout=300)
+            img = play.revisar(r, "subir el ícono")["image"]
+            if img.get("sha256") and img["sha256"] != hashlib.sha256(icono).hexdigest():
+                sys.exit("Ícono: Google recibió otra cosa (sha256 distinto). No se confirmó nada.")
+            print(f"{idioma}: ícono nuevo")
         if textos:
             anterior = play.revisar(s.get(f"{base}/{edit}/listings/{idioma}"), "leer los textos")
             if a.respaldo:
