@@ -112,7 +112,7 @@ export class PagosGastosService {
     const sinCfdi = todos.filter((i) => i.cfdi.estado === 'falta' || i.cfdi.estado === 'parcial');
     const porConciliar = todos.filter((i) => i.banco.estado === 'falta' || i.banco.estado === 'sugerencia');
     const saldo = await this.prisma.bankAccount.aggregate({
-      where: { companyId: tenantId, isActive: true },
+      where: { companyId: tenantId, isActive: true, currency: 'MXN' },
       _sum: { currentBalance: true },
       _count: { _all: true },
     });

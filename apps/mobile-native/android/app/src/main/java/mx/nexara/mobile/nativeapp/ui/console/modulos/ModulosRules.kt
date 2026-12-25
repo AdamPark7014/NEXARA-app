@@ -2,7 +2,9 @@ package mx.nexara.mobile.nativeapp.ui.console.modulos
 
 import java.text.Normalizer
 import mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule
+import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.CotizacionesRules
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreHubRules
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFamiliaModulo
 
 /**
@@ -170,7 +172,13 @@ object ModulosRules {
         if (pendientes <= 0) Cifra("0", "por aprobar") else Cifra(pendientes.toString(), "por aprobar")
 
     /** «$297,133.00» con su pie «por cerrar · MXN»: un solo formato de dinero en toda la app y la moneda dicha una vez, en el pie. */
-    fun cifraCotizaciones(porCerrar: String): Cifra = Cifra(porCerrar, "por cerrar · MXN")
+    fun cifraCotizaciones(porCerrar: String, moneda: String = "MXN"): Cifra = Cifra(porCerrar, "por cerrar · $moneda")
+
+    /** Lo que está por cerrar en pesos; si nada está en pesos, lo de la otra moneda con su nombre. */
+    fun cifraCotizaciones(cifras: CotizacionesRules.Cifras): Cifra {
+        val otra = cifras.otras.firstOrNull { it.porCerrarCentavos > 0 }.takeIf { cifras.porCerrarCentavos == 0L }
+        return cifraCotizaciones(Dinero.pesos(otra?.porCerrarCentavos ?: cifras.porCerrarCentavos), otra?.moneda ?: "MXN")
+    }
 
     /** Lo que dice el favorito sin dato vivo: lo que la persona hace ahí. */
     fun resumen(modulo: Modulo, rol: MoreHubRules.Rol): String =

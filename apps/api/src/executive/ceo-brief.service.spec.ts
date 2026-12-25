@@ -87,6 +87,15 @@ describe('CeoBriefService', () => {
     expect(llamadas.purchaseOrder[0].where.companyId).toBe(7);
   });
 
+  it('cuenta las cotizaciones de cualquier moneda, pero solo suma las que están en pesos', async () => {
+    const { prisma, llamadas } = prismaFalso({ cotizaciones: 2 });
+    await new CeoBriefService(prisma, workflowCon([]), politica(false)).resumen(7, { id: 1, roleKey: 'ceo' }, NOW);
+    const cuenta = llamadas.cotizacion.find((a) => a._count);
+    const suma = llamadas.cotizacion.find((a) => a._sum);
+    expect(cuenta.where.currency).toBeUndefined();
+    expect(suma.where.currency).toBe('MXN');
+  });
+
   it('la nómina solo aparece si quien lee ve «Pagos a personal»', async () => {
     const { prisma } = prismaFalso({ nomina: '{"frecuencia":"quincenal"}' });
     const s = new CeoBriefService(prisma, workflowCon([]), politica(false));

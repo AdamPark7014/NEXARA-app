@@ -639,6 +639,8 @@ export class PorFacturarService {
       ...this.receptor(cliente),
       cfdiUsage: 'G03',
       companyId: tenantId,
+      // En su moneda: una de dólares facturada como pesos saldría por la fracción de lo pactado.
+      currency: c.currency || 'MXN',
       cotizacionId: c.id,
       activityId: desdeServicio?.activityId,
     };

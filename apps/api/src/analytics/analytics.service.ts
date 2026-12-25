@@ -147,7 +147,7 @@ export class AnalyticsService {
       pendingMaintenanceOrders,
       lowStockCount,
     ] = await Promise.all([
-      this.prisma.cotizacion.aggregate({ _sum: { total: true }, where: { status: 'APPROVED', ...scope } }).catch(() => ({ _sum: { total: null } })),
+      this.prisma.cotizacion.aggregate({ _sum: { total: true }, where: { status: 'APPROVED', currency: 'MXN', ...scope } }).catch(() => ({ _sum: { total: null } })),
       this.prisma.expense.aggregate({ _sum: { montoSolicitado: true }, where: { estatusPago: 'Aprobado', ...scope } }).catch(() => ({ _sum: { montoSolicitado: null } })),
       this.prisma.purchaseOrder.count({ where: { status: { in: ['DRAFT', 'CONFIRMED', 'PARTIALLY_RECEIVED'] }, ...scope } }).catch(kpiFallback('analytics.service.ts:151', 0)),
       this.prisma.maintenanceOrder.count({ where: { status: { in: ['PLANNED', 'IN_PROGRESS'] }, ...scope } }).catch(kpiFallback('analytics.service.ts:152', 0)),
@@ -174,6 +174,7 @@ export class AnalyticsService {
     };
   }
 
+  /** Ventas por mes: solo cotizaciones ganadas, vivas y en pesos (dólares y pesos no se suman entre sí). */
   async getSalesTrend(companyId?: number | null, months: number = 12) {
     const tenantId = requireCompanyId(companyId);
     const since = new Date();
@@ -186,6 +187,9 @@ export class AnalyticsService {
       FROM "cotizaciones"
       WHERE "createdAt" >= ${since}
         AND "companyId" = ${tenantId}
+        AND "deletedAt" IS NULL
+        AND "status" = 'APPROVED'
+        AND "currency" = 'MXN'
       GROUP BY DATE_TRUNC('month', "createdAt")
       ORDER BY month ASC
     `;
@@ -237,7 +241,7 @@ export class AnalyticsService {
       this.prisma.cotizacion.count({ where: { createdAt: { gte: startOfMonth }, ...scope } }).catch(kpiFallback('analytics.service.ts:233', 0)),
       this.prisma.cotizacion.aggregate({
         _sum: { total: true },
-        where: { status: 'APPROVED', createdAt: { gte: startOfMonth }, ...scope },
+        where: { status: 'APPROVED', currency: 'MXN', createdAt: { gte: startOfMonth }, ...scope },
       }).catch(() => ({ _sum: { total: null } })),
       this.prisma.user.count({
         where: { companyMemberships: { some: { companyId: tenantId } } },

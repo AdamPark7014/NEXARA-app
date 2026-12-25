@@ -289,7 +289,7 @@ class CapturasV2Test {
     // La misma cifra que muestra la pantalla de Cotizaciones (una sola fuente), no un número escrito a mano.
     private val cifras get() = mapOf(
         CoreExtraModule.APROBACIONES.key to ModulosRules.cifraAprobaciones(InicioV2Rules.esperas(ceo.aprobaciones, ceo.revisiones, ceo.pagos).size),
-        CoreExtraModule.COTIZACIONES.key to ModulosRules.cifraCotizaciones(mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero.pesos(CotizacionesRules.cifras(cotizaciones).porCerrarCentavos)),
+        CoreExtraModule.COTIZACIONES.key to ModulosRules.cifraCotizaciones(CotizacionesRules.cifras(cotizaciones)),
     )
 
     @Composable
@@ -692,7 +692,7 @@ class CapturasV2Test {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones)) {
                 val conteos = CotizacionesRules.conteos(cotizaciones)
                 NxEncabezadoDeModulo(
-                    cifras = cifrasMetricas(CotizacionesRules.cifras(cotizaciones), enPesos = true),
+                    cifras = cifrasMetricas(CotizacionesRules.cifras(cotizaciones)),
                     pastillas = CotizacionesRules.Filtro.entries.mapIndexed { i, f -> NxPastilla(etiqueta = f.etiqueta, conteo = conteos[f], seleccionada = i == 0, onClick = {}) },
                     consulta = "",
                     placeholderBusqueda = "Cliente, folio o persona",

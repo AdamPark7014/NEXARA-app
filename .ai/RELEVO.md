@@ -12,6 +12,13 @@
   - Apps: dar de alta una unidad depende solo de llevar el inventario de vehículos, como en la web. En las apps 1.5.8 el supervisor general lo pierde hasta la siguiente versión; en la web lo conserva.
   - Pendiente de Adam: el puesto administrativo ve «Compras» en la web pero nunca tuvo el permiso, y la pantalla contesta 403.
   - Pruebas: API completa 13,588 en verde; web, las de compras y perfiles. Web, API, Android, iOS → hecho; las apps compilan en GitHub con la siguiente corrida.
+## 2026-12-25 14:34 México (20:34 UTC) · Dólares y pesos ya no se suman juntos (hilo «Igualar la app con la web»)
+
+- Una cotización puede ir en dólares (editor de la web). La web ya sumaba cada moneda aparte; las apps sumaban todo como pesos en la tira de Cotizaciones y en el favorito de Módulos. Ahora pesos primero y, si hay otra moneda, su propia cifra.
+- API con el mismo error, corregida: «Tu día» de dirección (cobranza vencida y cotizaciones por vencer: se cuentan todas, el importe es en pesos), tablero ejecutivo (facturado, por cobrar, por pagar, bancos), Inicio de dirección, analítica y saldo de bancos en Pagos y gastos. La tendencia de ventas contaba borradores y borradas: ahora solo ganadas.
+- «Preparar factura» desde una cotización conserva su moneda (antes una de dólares salía como pesos). Hoy no se llega ahí (sugerencias apagadas); si se encienden, falta un campo de tipo de cambio en «Preparar CFDI»: sin él, el timbrado se niega.
+- Web: no cambia pantalla. API: hecho, sin migraciones, sin desplegar. Android: hecho. iOS: hecho (compilan en GitHub).
+
 ## 2026-12-25 14:26 (México) / 20:26 UTC · Asignar vehículos y recursos: la pestaña que abre un enlace queda a la vista
 
 - «Material para el personal» desde Almacén (o un aviso) abría la última pestaña de Herramientas, pero la fila seguía en las primeras y ninguna se veía elegida. Ahora la fila se desliza sola hasta la elegida, en todas las pestañas de módulo.

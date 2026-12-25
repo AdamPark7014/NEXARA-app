@@ -20,7 +20,6 @@ import mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository
 import mx.nexara.mobile.nativeapp.data.console.CotizacionesRepository
 import mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.CotizacionesRules
-import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
 
 data class ModulosUiState(
     /** Dato vivo de los favoritos que lo tienen, por clave de módulo. */
@@ -72,7 +71,7 @@ class ModulosViewModel(app: Application) : AndroidViewModel(app) {
                             cotizacionesCache = lista
                             put(
                                 CoreExtraModule.COTIZACIONES.key,
-                                ModulosRules.cifraCotizaciones(Dinero.pesos(CotizacionesRules.cifras(lista).porCerrarCentavos)),
+                                ModulosRules.cifraCotizaciones(CotizacionesRules.cifras(lista)),
                             )
                         }
                     }

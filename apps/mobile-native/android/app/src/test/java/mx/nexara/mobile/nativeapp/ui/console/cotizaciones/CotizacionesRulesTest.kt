@@ -158,6 +158,21 @@ class CotizacionesRulesTest {
         assertEquals(1, cifras.aprobadas)
     }
 
+    @Test
+    fun dolaresYPesosNoSeSuman() {
+        val cifras = CotizacionesRules.cifras(
+            listOf(
+                cotizacion(id = 1L, estado = "ENVIADA", total = "1000", currency = "MXN"),
+                cotizacion(id = 2L, estado = "ENVIADA", total = "300", currency = "usd"),
+                cotizacion(id = 3L, estado = "APROBADA", total = "50", currency = "USD"),
+            ),
+        )
+        assertEquals(100_000L, cifras.porCerrarCentavos)
+        assertEquals(0L, cifras.aprobadoCentavos)
+        assertEquals(2, cifras.porCerrar)
+        assertEquals(listOf(CotizacionesRules.OtraMoneda("USD", 30_000L, 5_000L)), cifras.otras)
+    }
+
     // ── Filtros y búsqueda ───────────────────────────────────────────────────
 
     @Test

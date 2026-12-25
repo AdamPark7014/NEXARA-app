@@ -75,7 +75,8 @@ export function armarResumenCeo(d: DatosCeo, fecha: string): ResumenCeo {
     items.push({
       clave: 'cobranza',
       texto:
-        `${plural(d.cobranza.vencidas, 'factura vencida', 'facturas vencidas')} por cobrar (${dinero(d.cobranza.monto)})` +
+        `${plural(d.cobranza.vencidas, 'factura vencida', 'facturas vencidas')} por cobrar` +
+        (d.cobranza.monto > 0 ? ` (${dinero(d.cobranza.monto)})` : '') +
         (d.cobranza.diasMasAtrasada > 0 ? `, la más atrasada lleva ${dias(d.cobranza.diasMasAtrasada)}` : ''),
       url: '/erp/invoicing',
       tono: grave ? 'alerta' : 'atencion',

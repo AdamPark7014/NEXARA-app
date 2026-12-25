@@ -440,7 +440,7 @@ final class ModulosRulesTests: XCTestCase {
     func testLaCifraDeCotizacionesLlevaSiempreSusDosDecimales() {
         XCTAssertEqual(
             ModulosRules.cifraCotizaciones(porCerrar: "$297,133.00"),
-            ModulosRules.Cifra(valor: "$297,133.00", pie: "por cerrar")
+            ModulosRules.Cifra(valor: "$297,133.00", pie: "por cerrar · MXN")
         )
         // Con centavos de verdad se conservan.
         XCTAssertEqual(ModulosRules.cifraCotizaciones(porCerrar: "$297,133.50").valor, "$297,133.50")
@@ -455,7 +455,11 @@ final class ModulosRulesTests: XCTestCase {
             try cotizacion(#"{"id": 4, "estado": "APROBADA", "total": "5000"}"#),
         ]
         let cifra = ModulosRules.cifraCotizaciones(lista: filas)
-        XCTAssertEqual(cifra, ModulosRules.Cifra(valor: "$297,133.00", pie: "por cerrar"))
+        XCTAssertEqual(cifra, ModulosRules.Cifra(valor: "$297,133.00", pie: "por cerrar · MXN"))
+        // Los dólares no se suman a los pesos; si solo hay dólares, se dice.
+        let dolares = try cotizacion(#"{"id": 5, "estado": "ENVIADA", "total": "300", "currency": "USD"}"#)
+        XCTAssertEqual(ModulosRules.cifraCotizaciones(lista: filas + [dolares]).valor, "$297,133.00")
+        XCTAssertEqual(ModulosRules.cifraCotizaciones(lista: [dolares]), ModulosRules.Cifra(valor: "$300.00", pie: "por cerrar · USD"))
         // Sin enviadas no hay nada en la mesa.
         XCTAssertEqual(ModulosRules.cifraCotizaciones(lista: []).valor, "$0.00")
     }

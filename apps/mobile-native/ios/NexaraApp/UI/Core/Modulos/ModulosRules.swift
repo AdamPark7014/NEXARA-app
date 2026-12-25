@@ -379,15 +379,19 @@ enum ModulosRules {
         Cifra(valor: String(max(pendientes, 0)), pie: "por aprobar")
     }
 
-    /// «$297,133.00 por cerrar»: el dinero lleva SIEMPRE sus dos decimales (SISTEMA-APPS, ronda 5 de Android).
-    static func cifraCotizaciones(porCerrar: String) -> Cifra {
-        Cifra(valor: porCerrar, pie: "por cerrar")
+    /// «$297,133.00 por cerrar · MXN»: el dinero lleva SIEMPRE sus dos decimales (SISTEMA-APPS, ronda 5 de Android).
+    static func cifraCotizaciones(porCerrar: String, moneda: String = "MXN") -> Cifra {
+        Cifra(valor: porCerrar, pie: "por cerrar · \(moneda)")
     }
 
-    /// Lo «por cerrar» de la lista de Cotizaciones (la misma cifra que la tira de esa pantalla).
+    /// Lo «por cerrar» de la lista de Cotizaciones (la misma cifra que la tira de esa pantalla): en pesos;
+    /// si nada está en pesos, lo de la otra moneda con su nombre.
     static func cifraCotizaciones(lista: [CotizacionResumen]) -> Cifra {
-        let centavos = CotizacionesRules.cifras(lista).porCerrarCentavos
-        return cifraCotizaciones(porCerrar: Dinero.pesos(centavos))
+        let cifras = CotizacionesRules.cifras(lista)
+        if cifras.porCerrarCentavos == 0, let otra = cifras.otras.first(where: { $0.porCerrarCentavos > 0 }) {
+            return cifraCotizaciones(porCerrar: Dinero.pesos(otra.porCerrarCentavos), moneda: otra.moneda)
+        }
+        return cifraCotizaciones(porCerrar: Dinero.pesos(cifras.porCerrarCentavos))
     }
 
     /// Solo Aprobaciones y Cotizaciones traen un dato vivo; los demás dicen qué hace el módulo.

@@ -353,7 +353,8 @@ object CotizacionesRules {
      * con una tira de cuatro números. En el teléfono caben dos, así que van las
      * dos que mueven a hacer algo: llamar al cliente que no ha contestado, y
      * saber cuánto se cerró. Las cotizaciones sin importe legible no suman —
-     * antes una cifra corta que una inflada con ceros fingidos.
+     * antes una cifra corta que una inflada con ceros fingidos. Los importes son en pesos; lo de otra
+     * moneda va aparte en [otras], porque sumar dólares y pesos inventa un número (igual que `montosPorMoneda` del API).
      */
     data class Cifras(
         val porCerrarCentavos: Long,
@@ -361,16 +362,26 @@ object CotizacionesRules {
         val aprobadoCentavos: Long,
         /** Las ganadas (estado `APROBADA` del servidor). */
         val aprobadas: Int,
+        val otras: List<OtraMoneda> = emptyList(),
     )
+
+    data class OtraMoneda(val moneda: String, val porCerrarCentavos: Long, val aprobadoCentavos: Long)
+
+    private fun monedaDe(row: CotizacionResumenDto): String = row.currency?.trim()?.uppercase(ESPANOL)?.ifEmpty { null } ?: "MXN"
+
+    private fun sumaEn(moneda: String, filas: List<CotizacionResumenDto>): Long =
+        filas.filter { monedaDe(it) == moneda }.sumOf { centavos(it.total) ?: 0L }
 
     fun cifras(cotizaciones: List<CotizacionResumenDto>): Cifras {
         val enviadas = cotizaciones.filter { estadoDe(it) == Estado.ENVIADA }
         val aprobadas = cotizaciones.filter { estadoDe(it) == Estado.APROBADA }
         return Cifras(
-            porCerrarCentavos = enviadas.sumOf { centavos(it.total) ?: 0L },
+            porCerrarCentavos = sumaEn("MXN", enviadas),
             porCerrar = enviadas.size,
-            aprobadoCentavos = aprobadas.sumOf { centavos(it.total) ?: 0L },
+            aprobadoCentavos = sumaEn("MXN", aprobadas),
             aprobadas = aprobadas.size,
+            otras = (enviadas + aprobadas).map(::monedaDe).distinct().filter { it != "MXN" }.sorted()
+                .map { OtraMoneda(it, sumaEn(it, enviadas), sumaEn(it, aprobadas)) },
         )
     }
 

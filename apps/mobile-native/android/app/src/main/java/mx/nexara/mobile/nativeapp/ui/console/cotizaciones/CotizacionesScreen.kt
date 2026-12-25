@@ -115,7 +115,6 @@ fun CotizacionesScreen(
     val cifras = remember(todas) { CotizacionesRules.cifras(todas) }
     val hoy = remember { NxReloj.hoy() }
     val secciones = remember(visibles) { CotizacionesRules.porSemana(visibles) }
-    val enPesos = remember(visibles) { CotizacionesRules.todasEnPesos(visibles) }
 
     NxScreenScaffold(isRefreshing = state.refrescando, onRefresh = vm::refrescar) {
         LazyColumn(
@@ -127,7 +126,7 @@ fun CotizacionesScreen(
             // persona): el buscador se abre al tocarla y la primera cotización queda arriba del pliegue.
             item(key = "encabezado") {
                 NxEncabezadoDeModulo(
-                    cifras = if (state.hayDatos && todas.isNotEmpty()) cifrasMetricas(cifras, enPesos) else emptyList(),
+                    cifras = if (state.hayDatos && todas.isNotEmpty()) cifrasMetricas(cifras) else emptyList(),
                     pastillas = CotizacionesRules.Filtro.entries.map { opcion ->
                         NxPastilla(
                             etiqueta = opcion.etiqueta,
@@ -246,19 +245,22 @@ private fun VacioDeCotizaciones(
     }
 }
 
-/** Las dos cifras de la mesa en el formato del sistema ([NxMetric]): lo que está por cerrar y lo que ya se ganó. «MXN» una sola vez. */
-internal fun cifrasMetricas(cifras: CotizacionesRules.Cifras, enPesos: Boolean): List<NxMetric> {
-    val unidad = if (enPesos) " · MXN" else ""
-    return listOf(
-        NxMetric("por-cerrar", "Por cerrar$unidad", Dinero.pesos(cifras.porCerrarCentavos)),
-        NxMetric("ganadas", "Ganadas$unidad", Dinero.pesos(cifras.aprobadoCentavos)),
-    )
-}
+/** Las dos cifras de la mesa en el formato del sistema ([NxMetric]): lo que está por cerrar y lo que ya se ganó. Pesos primero; otra moneda, en su propia cifra. */
+internal fun cifrasMetricas(cifras: CotizacionesRules.Cifras): List<NxMetric> =
+    listOf(
+        NxMetric("por-cerrar", "Por cerrar · MXN", Dinero.pesos(cifras.porCerrarCentavos)),
+        NxMetric("ganadas", "Ganadas · MXN", Dinero.pesos(cifras.aprobadoCentavos)),
+    ) + cifras.otras.flatMap {
+        listOf(
+            NxMetric("por-cerrar-${it.moneda}", "Por cerrar · ${it.moneda}", Dinero.pesos(it.porCerrarCentavos)),
+            NxMetric("ganadas-${it.moneda}", "Ganadas · ${it.moneda}", Dinero.pesos(it.aprobadoCentavos)),
+        )
+    }
 
 /** La franja de cifras de Cotizaciones (compacta, una línea, sin ceros). Ver [NxCifrasCompactas]. */
 @Composable
-internal fun CifrasDeCotizaciones(cifras: CotizacionesRules.Cifras, enPesos: Boolean) {
-    NxCifrasCompactas(cifrasMetricas(cifras, enPesos))
+internal fun CifrasDeCotizaciones(cifras: CotizacionesRules.Cifras) {
+    NxCifrasCompactas(cifrasMetricas(cifras))
 }
 
 /**

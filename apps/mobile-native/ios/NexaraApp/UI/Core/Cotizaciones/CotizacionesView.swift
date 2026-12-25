@@ -186,15 +186,20 @@ struct CotizacionesView: View {
 
     // MARK: Cifras
 
-    /// Lo que está por cerrar y lo que ya se ganó; «MXN» en la etiqueta si todo va en pesos (Android `cifrasMetricas`).
+    /// Lo que está por cerrar y lo que ya se ganó. Pesos primero; otra moneda, en su propia cifra (Android `cifrasMetricas`).
     private func cifras(_ todas: [CotizacionResumen]) -> [NxCifraCompacta] {
         guard !todas.isEmpty else { return [] }
         let c = CotizacionesRules.cifras(todas)
-        let unidad = CotizacionesRules.todasEnPesos(todas) ? " · MXN" : ""
-        return [
-            NxCifraCompacta(id: "por-cerrar", valor: Dinero.pesos(c.porCerrarCentavos), etiqueta: "Por cerrar\(unidad)"),
-            NxCifraCompacta(id: "ganadas", valor: Dinero.pesos(c.ganadoCentavos), etiqueta: "Ganadas\(unidad)"),
+        let pesos = [
+            NxCifraCompacta(id: "por-cerrar", valor: Dinero.pesos(c.porCerrarCentavos), etiqueta: "Por cerrar · MXN"),
+            NxCifraCompacta(id: "ganadas", valor: Dinero.pesos(c.ganadoCentavos), etiqueta: "Ganadas · MXN"),
         ]
+        return pesos + c.otras.flatMap { otra in
+            [
+                NxCifraCompacta(id: "por-cerrar-\(otra.moneda)", valor: Dinero.pesos(otra.porCerrarCentavos), etiqueta: "Por cerrar · \(otra.moneda)"),
+                NxCifraCompacta(id: "ganadas-\(otra.moneda)", valor: Dinero.pesos(otra.ganadoCentavos), etiqueta: "Ganadas · \(otra.moneda)"),
+            ]
+        }
     }
 
     // MARK: Fila

@@ -1,6 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.modulos
 
 import mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule
+import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.CotizacionesRules
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreHubRules
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFamiliaModulo
 import org.junit.Assert.assertEquals
@@ -118,6 +119,14 @@ class ModulosRulesTest {
         assertEquals("$297,133.00", ModulosRules.cifraCotizaciones("$297,133.00").valor)
         assertEquals("$297,133.50", ModulosRules.cifraCotizaciones("$297,133.50").valor)
         assertEquals("por cerrar · MXN", ModulosRules.cifraCotizaciones("$1.00").pie)
+    }
+
+    @Test
+    fun conDolaresLaCifraNoLosHacePasarPorPesos() {
+        val usd = listOf(CotizacionesRules.OtraMoneda("USD", 30_000L, 0L))
+        val conPesos = CotizacionesRules.Cifras(100_000L, 2, 0L, 0, usd)
+        assertEquals(ModulosRules.Cifra("$1,000.00", "por cerrar · MXN"), ModulosRules.cifraCotizaciones(conPesos))
+        assertEquals(ModulosRules.Cifra("$300.00", "por cerrar · USD"), ModulosRules.cifraCotizaciones(conPesos.copy(porCerrarCentavos = 0L)))
     }
 
     @Test

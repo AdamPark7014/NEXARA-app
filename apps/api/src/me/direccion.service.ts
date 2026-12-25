@@ -173,7 +173,7 @@ export class DireccionService {
         this.prisma.cotizacion.count({ where: { ...twc, deletedAt: null, status: { in: ['DRAFT', 'SENT'] }, validUntil: { gte: hoyInicio, lt: porVencerHasta } } as never }),
       ),
       this.seguro<number | null>(null, async () => {
-        const r = await this.prisma.cotizacion.aggregate({ where: { ...twc, deletedAt: null, status: { in: ['DRAFT', 'SENT'] } } as never, _sum: { total: true } });
+        const r = await this.prisma.cotizacion.aggregate({ where: { ...twc, deletedAt: null, status: { in: ['DRAFT', 'SENT'] }, currency: 'MXN' } as never, _sum: { total: true } });
         return Number(r._sum.total ?? 0);
       }),
     ]);

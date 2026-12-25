@@ -227,6 +227,10 @@ final class CotizacionesV2Tests: XCTestCase {
             CotizacionesRules.cifras(filas),
             CotizacionesRules.Cifras(porCerrarCentavos: 100_000, porCerrar: 1, ganadoCentavos: 250_050, ganadas: 1)
         )
+        let dolares = try cotizacion(#"{"id": 4, "estado": "ENVIADA", "total": 300, "currency": "USD"}"#)
+        let mezcla = CotizacionesRules.cifras(filas + [dolares])
+        XCTAssertEqual(mezcla.porCerrarCentavos, 100_000)
+        XCTAssertEqual(mezcla.otras, [CotizacionesRules.OtraMoneda(moneda: "USD", porCerrarCentavos: 30_000, ganadoCentavos: 0)])
         // Dinero siempre con dos decimales, nunca «$297k».
         XCTAssertEqual(Dinero.pesos(250_050), "$2,500.50")
         XCTAssertEqual(CotizacionesRules.partesDeImporte(25_005_000).entero + CotizacionesRules.partesDeImporte(25_005_000).decimales, "$250,050.00")

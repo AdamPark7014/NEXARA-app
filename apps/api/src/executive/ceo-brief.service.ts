@@ -13,7 +13,7 @@ import {
   periodoRecienCerrado,
   proximoCorte,
 } from '../employee-payments/nomina-calendario.js';
-import { ESTATUS_ABIERTOS, FACTURA_CON_SALDO, saldoPendiente } from './executive.service.js';
+import { ESTATUS_ABIERTOS, FACTURA_CON_SALDO, SOLO_PESOS, saldoPendiente } from './executive.service.js';
 import { armarResumenCeo, type DatosCeo, type ResumenCeo } from './ceo-brief.js';
 
 /** Cotizaciones que vencen dentro de esta ventana entran al resumen. */
@@ -86,7 +86,7 @@ export class CeoBriefService {
         } as any;
         const [vencidas, suma, masAntigua] = await Promise.all([
           this.prisma.invoice.count({ where }),
-          this.prisma.invoice.aggregate({ where, _sum: { totalAmount: true, paidAmount: true } }),
+          this.prisma.invoice.aggregate({ where: { ...where, ...SOLO_PESOS }, _sum: { totalAmount: true, paidAmount: true } }),
           this.prisma.invoice.findFirst({ where, orderBy: { dueDate: 'asc' }, select: { dueDate: true } }),
         ]);
         const diasMasAtrasada = masAntigua?.dueDate
@@ -127,11 +127,12 @@ export class CeoBriefService {
 
       // Cotizaciones enviadas que vencen pronto.
       seguro<DatosCeo['cotizaciones']>({ porVencer: 0, monto: 0, dias: DIAS_COTIZACION_POR_VENCER }, async () => {
-        const r = await this.prisma.cotizacion.aggregate({
-          where: { ...tw, deletedAt: null, status: 'SENT', validUntil: { gte: hoyColumna, lt: vencenAntes } } as any,
-          _count: { _all: true },
-          _sum: { total: true },
-        });
+        const vencen = { ...tw, deletedAt: null, status: 'SENT', validUntil: { gte: hoyColumna, lt: vencenAntes } };
+        // Se cuentan todas; el importe es solo de las que están en pesos.
+        const [r, enPesos] = await Promise.all([
+          this.prisma.cotizacion.aggregate({ where: vencen as any, _count: { _all: true } }),
+          this.prisma.cotizacion.aggregate({ where: { ...vencen, ...SOLO_PESOS } as any, _sum: { total: true } }),
+        ]);
         const [porDecidir, ganadasSinProyecto] = await Promise.all([
           seguro(0, () => this.prisma.cotizacion.count({ where: { ...tw, deletedAt: null, status: 'SENT' } as any })),
           seguro(0, () =>
@@ -147,7 +148,7 @@ export class CeoBriefService {
         ]);
         return {
           porVencer: r._count._all,
-          monto: Number(r._sum.total ?? 0),
+          monto: Number(enPesos._sum.total ?? 0),
           dias: DIAS_COTIZACION_POR_VENCER,
           porDecidir,
           ganadasSinProyecto,

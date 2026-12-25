@@ -220,22 +220,42 @@ enum CotizacionesRules {
     }
 
     /// Las dos cifras de arriba: lo que está en la mesa y lo que ya se ganó.
-    /// Las cotizaciones sin importe legible no suman.
+    /// Las cotizaciones sin importe legible no suman. Los importes son en pesos; lo de otra moneda va aparte en
+    /// `otras`, porque sumar dólares y pesos inventa un número (igual que `montosPorMoneda` del API y Android).
     struct Cifras: Equatable {
         let porCerrarCentavos: Int
         let porCerrar: Int
         let ganadoCentavos: Int
         let ganadas: Int
+        var otras: [OtraMoneda] = []
+    }
+
+    struct OtraMoneda: Equatable {
+        let moneda: String
+        let porCerrarCentavos: Int
+        let ganadoCentavos: Int
+    }
+
+    private static func monedaDe(_ row: CotizacionResumen) -> String {
+        limpio(row.currency)?.uppercased() ?? "MXN"
+    }
+
+    private static func sumaEn(_ moneda: String, _ filas: [CotizacionResumen]) -> Int {
+        filas.filter { monedaDe($0) == moneda }.reduce(0) { $0 + (centavos($1.total) ?? 0) }
     }
 
     static func cifras(_ cotizaciones: [CotizacionResumen]) -> Cifras {
         let enviadas = cotizaciones.filter { estadoDe($0) == .enviada }
         let ganadas = cotizaciones.filter { estadoDe($0) == .aprobada }
+        let monedas = Set((enviadas + ganadas).map { monedaDe($0) }).subtracting(["MXN"]).sorted()
         return Cifras(
-            porCerrarCentavos: enviadas.reduce(0) { $0 + (centavos($1.total) ?? 0) },
+            porCerrarCentavos: sumaEn("MXN", enviadas),
             porCerrar: enviadas.count,
-            ganadoCentavos: ganadas.reduce(0) { $0 + (centavos($1.total) ?? 0) },
-            ganadas: ganadas.count
+            ganadoCentavos: sumaEn("MXN", ganadas),
+            ganadas: ganadas.count,
+            otras: monedas.map {
+                OtraMoneda(moneda: $0, porCerrarCentavos: sumaEn($0, enviadas), ganadoCentavos: sumaEn($0, ganadas))
+            }
         )
     }
 

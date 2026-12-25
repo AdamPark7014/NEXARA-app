@@ -30,6 +30,9 @@ export const ESTATUS_ABIERTOS = [
 /** Facturas que todavía se deben cobrar o pagar. `OVERDUE` casi nunca se escribe: se ve por fecha. */
 export const FACTURA_CON_SALDO = ['SENT', 'PARTIALLY_PAID', 'OVERDUE'] as const;
 
+/** Los importes de dirección son en pesos: lo de otra moneda no se suma como si lo fuera. */
+export const SOLO_PESOS = { currency: 'MXN' } as const;
+
 /** Saldo pendiente = importe menos lo ya cobrado/pagado. */
 export function saldoPendiente(suma: { totalAmount?: unknown; paidAmount?: unknown } | null | undefined): number {
   const saldo = Number(suma?.totalAmount || 0) - Number(suma?.paidAmount || 0);
@@ -147,16 +150,16 @@ export class ExecutiveService {
         where: { ...tw, ...FINISHED_ACTIVITY_WHERE, fechaFinalizacion: { gte: startOfMonth, lte: endOfMonth } },
       }).catch(kpiFallback('executive.service.ts:99', 0)),
       this.prisma.invoice.aggregate({
-        where: { ...tw, issueDate: facturadoEnElMes, status: { not: 'CANCELLED' }, type: 'ACCOUNTS_RECEIVABLE' },
+        where: { ...tw, issueDate: facturadoEnElMes, status: { not: 'CANCELLED' }, type: 'ACCOUNTS_RECEIVABLE', ...SOLO_PESOS },
         _sum: { totalAmount: true },
         _count: { _all: true },
       }).catch(() => ({ _sum: { totalAmount: 0 }, _count: { _all: 0 } } as any)),
       this.prisma.invoice.aggregate({
-        where: { ...tw, deletedAt: null, type: 'ACCOUNTS_RECEIVABLE', status: { in: [...FACTURA_CON_SALDO] } },
+        where: { ...tw, deletedAt: null, type: 'ACCOUNTS_RECEIVABLE', status: { in: [...FACTURA_CON_SALDO] }, ...SOLO_PESOS },
         _sum: { totalAmount: true, paidAmount: true },
       }).catch(kpiFallback('executive.service.ts:cxc', { _sum: { totalAmount: 0, paidAmount: 0 } } as any)),
       this.prisma.invoice.aggregate({
-        where: { ...tw, deletedAt: null, type: 'ACCOUNTS_PAYABLE', status: { in: [...FACTURA_CON_SALDO] } },
+        where: { ...tw, deletedAt: null, type: 'ACCOUNTS_PAYABLE', status: { in: [...FACTURA_CON_SALDO] }, ...SOLO_PESOS },
         _sum: { totalAmount: true, paidAmount: true },
       }).catch(kpiFallback('executive.service.ts:cxp', { _sum: { totalAmount: 0, paidAmount: 0 } } as any)),
       // Cobranza vencida: por fecha de vencimiento (el estado `OVERDUE` nunca se escribe, así que
@@ -171,7 +174,7 @@ export class ExecutiveService {
         },
       }).catch(kpiFallback('executive.service.ts:115', 0)),
       this.prisma.bankAccount.aggregate({
-        where: { ...tw, isActive: true },
+        where: { ...tw, isActive: true, ...SOLO_PESOS },
         _sum: { currentBalance: true },
       }).catch(() => ({ _sum: { currentBalance: 0 } } as any)),
       this.prisma.activity.count({
