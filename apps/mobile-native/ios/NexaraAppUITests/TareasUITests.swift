@@ -113,7 +113,9 @@ extension PerfilesUITests {
             Thread.sleep(forTimeInterval: 1)
             return true
         case "si":
-            if let nodo = elegir(visibles(), patron) { tocar(nodo) }
+            let nodos = visibles()
+            // Con tercer dato: si eso ya se ve, el toque anterior bastó y repetirlo cerraría la hoja.
+            if let nodo = elegir(nodos, patron), paso.count < 3 || elegir(nodos, paso[2]) == nil { tocar(nodo) }
             return true
         case "ve":
             Thread.sleep(forTimeInterval: 2)

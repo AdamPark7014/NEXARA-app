@@ -109,8 +109,9 @@ def hacer(paso):
     if que == "otra":
         return r.buscar(r.arbol(), patron) is None or hacer(paso[2:])
     if que == "si":
-        nodo = r.buscar(r.arbol(), patron)
-        if nodo is not None:
+        arbol = r.arbol()
+        nodo = r.buscar(arbol, patron)
+        if nodo is not None and not (len(paso) > 2 and r.buscar(arbol, paso[2]) is not None):
             r.tocar(nodo, 3)
         return True
     if que == "ve":

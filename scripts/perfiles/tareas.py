@@ -5,7 +5,7 @@
 import json
 
 # Un paso es ("toca", patrón) · ("abajo", patrón): el que esté más abajo, para el botón que repite el título de su hoja
-# · ("escribe", patrón del campo, texto sin acentos) · ("si", patrón): lo toca solo si está · ("ve", patrón) · ("no", patrón).
+# · ("escribe", patrón del campo, texto sin acentos) · ("si", patrón[, lo que ya se ve]): lo toca solo si está y no se ve lo otro · ("ve", patrón) · ("no", patrón).
 MODULO = lambda nombre: [("toca", r"^M[oó]dulos$"), ("toca", rf"^{nombre}$")]
 INICIAR = [("toca", r"^Actividades(,|$)"), ("toca", r"{}"), ("toca", r"^Iniciar( actividad)?$"), ("si", r"^(Iniciar|Sí, iniciar|Continuar)$"), ("ve", r"En curso|Pausar|Foto de inicio|Foto de entrada")]
 
@@ -19,7 +19,7 @@ VIATICO = lambda motivo: MODULO("Viáticos") + [
     ("escribe", r"^¿Para qué es\?$", motivo), ("abajo", r"^Pedir viático$"), ("no", r"^¿Cuánto\?$"), ("ve", motivo)]
 # Asignar sin que lo pidan: el «+» abre el menú o, con una sola opción, directo el formulario.
 ASIGNAR_VEHICULO = MODULO("Vehículos") + [
-    ("toca", r"^(Agregar|Asignar vehículo)$"), ("otra", r"^Elige a la persona", "toca", r"^Asignar vehículo$"), ("toca", r"^Elige a la persona"), ("toca", r"^Marco Ruiz"), ("no", r"^¿A quién\?$"),
+    ("toca", r"^(Agregar|Asignar vehículo)$"), ("si", r"^Asignar vehículo$", r"^Elige a la persona"), ("toca", r"^Elige a la persona"), ("toca", r"^Marco Ruiz"), ("no", r"^¿A quién\?$"),
     ("toca", r"^Vehículo(:|$)"), ("toca", r"^Toyota"), ("toca", r"^Operativo$"), ("abajo", r"^Asignar$"), ("no", r"^A quién$"), ("ve", r"queda apartado para Marco|^Marco Ruiz · regresa")]
 ASIGNAR_HERRAMIENTA = MODULO("Herramientas") + [
     ("toca", r"^Asignar herramienta$"), ("toca", r"^Elige a la persona"), ("toca", r"^Marco Ruiz"), ("no", r"^¿A quién\?$"),

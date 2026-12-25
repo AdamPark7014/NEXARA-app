@@ -42,7 +42,7 @@ DICE = [("dice", ""), ("si", r"^Entendido$")]
 
 
 def con_fallas(numero, nombre, pasos):
-    if nombre in SOLO_LLEGAN:
+    if nombre in SOLO_LLEGAN or nombre.startswith("Ver "):
         return [("averia", "vencida"), *pasos]
     # Cuántos pasos llevan a donde se ve el resultado; lo que siguió a la cámara se ve en las evidencias de la actividad.
     vista = 2 if pasos[0] == MODULO("")[0] else 4 if pasos[0] == CON_CAMARA else 1
