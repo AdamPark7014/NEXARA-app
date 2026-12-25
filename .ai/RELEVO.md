@@ -8,6 +8,7 @@
 - CI 51739451251: Android compila; sus 3 pruebas en rojo eran de `CamposDeFechaTest`, que ya no está en main. Tipos y tests, y la web, en verde.
 - Asistencia (Android) ya no exige la cola instalada: las capturas de prueba la abren sin ella.
 - Plataformas: Android → hecho. iOS, web → no aplica. API → solo su compilación.
+- Con este registro se lanza la verificación completa de lo subido desde las 06:26 UTC.
 ## 2026-12-25 00:43 México (06:43 UTC) · claude-code (nube, hilo «Corregir errores desde cada módulo»)
 
 - Android: la hoja para registrar lo que llegó (`PorRecibir.kt`) también lleva `protegida`: pregunta una sola vez y ya no queda invisible al tocar «Seguir». Falta compilar en GitHub. iOS ya estaba bien; web y API no aplica.
