@@ -317,12 +317,14 @@ struct NxCabeceraMarca: View {
     var persona: (nombre: String, url: String?)? = nil
     let onOpenNotifications: () -> Void
     var onAbrirPerfil: (() -> Void)? = nil
+    /// En iPad la barra de arriba ya trae el logo, la campana y la foto: aquí queda solo el saludo.
+    var soloSaludo: Bool = false
 
     @Environment(\.dynamicTypeSize) private var tamanoLetra
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
-            if !tamanoLetra.isAccessibilitySize {
+            if !soloSaludo && !tamanoLetra.isAccessibilitySize {
                 NxLogoMarca(lado: 40)
             }
             VStack(alignment: .leading, spacing: 2) {
@@ -342,9 +344,11 @@ struct NxCabeceraMarca: View {
                     .accessibilityAddTraits(.isHeader)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            NxBellButton(action: onOpenNotifications)
-                .nxVidrioCirculo()
-            if let persona {
+            if !soloSaludo {
+                NxBellButton(action: onOpenNotifications)
+                    .nxVidrioCirculo()
+            }
+            if !soloSaludo, let persona {
                 Button {
                     NxHaptics.tick()
                     onAbrirPerfil?()

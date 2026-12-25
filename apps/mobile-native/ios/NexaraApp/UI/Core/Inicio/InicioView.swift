@@ -34,6 +34,8 @@ struct InicioView: View {
     var tieneClientes: Bool = false
     /// En escritorio los cuadros grandes ya van arriba del «Resumen»: ahí no se repiten.
     var conVertientes: Bool = true
+    /// En escritorio el logo, la campana y la foto ya van en la barra: aquí queda solo el saludo.
+    var soloSaludo: Bool = false
     /// Dirección: abre el chat directo con una persona del equipo (nil = no se pinta «Chat»).
     var onOpenChat: ((Int) -> Void)? = nil
     /// La cápsula «Demostración · datos ficticios» va DENTRO de esta pantalla (inset inferior del `ScrollView`): un inset
@@ -108,7 +110,8 @@ struct InicioView: View {
                     grande: true,
                     persona: session.currentUser.map { (nombre: $0.nombre, url: $0.avatarUrl) },
                     onOpenNotifications: onOpenNotifications,
-                    onAbrirPerfil: { perfilAbierto = true }
+                    onAbrirPerfil: { perfilAbierto = true },
+                    soloSaludo: soloSaludo
                 )
                 // Las 3 vertientes bajo el saludo, como la web y la maqueta (21-12). Solo quien lleva Proyectos o Clientes.
                 // Maqueta v4: en dirección van arriba; los demás abren con lo suyo y las llevan al final.
@@ -618,6 +621,7 @@ private struct InicioHeader: View {
     var persona: (nombre: String, url: String?)? = nil
     let onOpenNotifications: () -> Void
     var onAbrirPerfil: (() -> Void)? = nil
+    var soloSaludo: Bool = false
 
     private var lineaFecha: String {
         let fecha = InicioRules.fechaLarga(NxClock.now)
@@ -631,7 +635,8 @@ private struct InicioHeader: View {
             subtitulo: lineaFecha,
             persona: persona,
             onOpenNotifications: onOpenNotifications,
-            onAbrirPerfil: onAbrirPerfil
+            onAbrirPerfil: onAbrirPerfil,
+            soloSaludo: soloSaludo
         )
     }
 }

@@ -908,6 +908,7 @@ fun ConsoleNavHost(
                 onOpenPerfil = { navController.navigate(ConsoleRoutes.MyProfile) { launchSingleTop = true } },
                 onRegistrarRegreso = if (CoreExtraModule.VEHICULOS in extras) registrarRegreso else null,
                 conVertientes = !escritorio,
+                soloSaludo = escritorio,
                 onAbrirVertiente = { cuadro ->
                     OperativoRules.areaPedida = OperativoRules.areaDeTarjeta(cuadro.vertiente)
                     val modulo = cuadro.modulo?.extra

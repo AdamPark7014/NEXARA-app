@@ -184,6 +184,8 @@ fun InicioScreen(
     onRegistrarRegreso: (() -> Unit)? = null,
     /** En tableta y pantalla grande las áreas ya van arriba del «Resumen»: ahí no se repiten. */
     conVertientes: Boolean = true,
+    /** En tableta y pantalla grande el logo, la campana y la foto ya van en la barra: aquí queda solo el saludo. */
+    soloSaludo: Boolean = false,
     /** Una de las tres áreas de arriba (Proyectos, Servicios, Operativo). */
     onAbrirVertiente: (ModulosRules.CuadroVertiente) -> Unit = {},
     /** «Te toca decidir»: «Revisar» una cotización; null = el rol no abre Cotizaciones y el botón no sale. */
@@ -273,6 +275,7 @@ fun InicioScreen(
                     nombre = user?.nombre,
                     fotoUrl = user?.avatarUrl,
                     onAvatar = onOpenPerfil,
+                    soloSaludo = soloSaludo,
                 )
             }
 
@@ -556,6 +559,7 @@ internal fun InicioHeader(
     nombre: String? = null,
     fotoUrl: String? = null,
     onAvatar: (() -> Unit)? = null,
+    soloSaludo: Boolean = false,
 ) {
     NxCabeceraMarca(
         saludo = titulo,
@@ -565,6 +569,7 @@ internal fun InicioHeader(
         nombre = nombre,
         fotoUrl = fotoUrl,
         onAvatar = onAvatar,
+        soloSaludo = soloSaludo,
     )
 }
 

@@ -351,11 +351,13 @@ fun NxCabeceraMarca(
     nombre: String? = null,
     fotoUrl: String? = null,
     onAvatar: (() -> Unit)? = null,
+    /** En tableta la barra de arriba ya trae el logo, la campana y la foto: aquí queda solo el saludo. */
+    soloSaludo: Boolean = false,
 ) {
     val c = NxTheme.colors
     val compacta = nxCabeceraCompacta()
     val acciones: @Composable () -> Unit = {
-        Row(Modifier.offset(x = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (!soloSaludo) Row(Modifier.offset(x = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             // El círculo de vidrio es de 44; la campana, su hueco de 48 con la insignia fuera del recorte.
             Box(Modifier.size(NxMedidas.Tactil), contentAlignment = Alignment.Center) {
                 Box(Modifier.size(44.dp).nxVidrio(CircleShape))
@@ -378,7 +380,7 @@ fun NxCabeceraMarca(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            LogoNexara(28.dp)
+            if (!soloSaludo) LogoNexara(28.dp)
             Text(
                 saludo,
                 fontFamily = InterTight,
@@ -399,7 +401,7 @@ fun NxCabeceraMarca(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        LogoNexara(40.dp)
+        if (!soloSaludo) LogoNexara(40.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(fecha, fontSize = 13.sp, color = c.fg2, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(

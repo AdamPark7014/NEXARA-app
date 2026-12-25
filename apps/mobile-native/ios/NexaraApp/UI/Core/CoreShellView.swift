@@ -397,6 +397,7 @@ struct CoreShellView: View {
             onOpenExtra: { modulo in abrirExtra(modulo)?() },
             tieneClientes: modules.contains(.clientes),
             conVertientes: !esEscritorio,
+            soloSaludo: esEscritorio,
             onOpenChat: { userId in abrirChatDirecto(userId: userId) },
             conAvisoDemo: !esEscritorio
         )
