@@ -5,6 +5,11 @@
 
 
 
+- **2026-12-26 · claude-code (laptop, hilo «Llevar los procesos de Nexara a un 10») · TOMO TRES PARTES del relevo.** Copia de trabajo: `C:\dev\temporal\nx-a10`.
+  (a) Supervisión de ventas, finanzas y arquitecto: no tienen gente a cargo y la pantalla dice «Tu gente: 1 de 1» con ellos mismos. Web, Android e iPhone.
+  (b) Técnico con «Nueva actividad» y «Auto-asignarme» a la vez: revisado, en las apps ya solo sale «Asignarme una actividad».
+  (c) Elegir en las apps a quién le suena cada área de llamadas (Centro de control › Empresa); hoy solo se puede en la web.
+
 - **2026-12-26 11:35 México (17:35 UTC) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · iPhone: Servicios ya no cierra la app.** En main (15f345c2), SIN PUBLICAR: va en la siguiente versión.
   Qué pasaba: al dar de alta un cliente de servicio, la app se cerraba a ratos (16 cierres en una corrida de 30 altas). La pila señala `ServiciosView.cargar()` y `swift_task_dealloc`: varios `async let` en una función, falla del compilador (swiftlang/swift#87571).
   Entró con 2c6eaedc, posterior a la 1.5.8. La 1.5.8 usa `async let` en otras pantallas; ahí no se le ha visto ningún cierre.
