@@ -24,7 +24,7 @@ struct NuevaCotizacionDesdeActividad: View {
                     ProgressView().frame(maxWidth: .infinity)
                 }
                 NxSeccionMaqueta((m.actividades ?? []).isEmpty ? "¿Qué vas a cotizar?" : "¿Otra cotización?") {
-                    NxOutlinedCampo(label: "Qué y para quién", text: Binding(get: { que }, set: { que = String($0.prefix(180)) }), fondoEtiqueta: NxColors.surface)
+                    NxOutlinedCampo(label: "Qué y para quién", text: Binding(get: { que }, set: { que = String($0.prefix(180)) }), fondoEtiqueta: NxColors.elevada)
                         .accessibilityIdentifier("cotizar-que")
                     Text("Ej.: cámaras para la bodega de IPADE")
                         .font(NxType.bodySmall)
@@ -45,7 +45,7 @@ struct NuevaCotizacionDesdeActividad: View {
             .padding(.bottom, NxSpacing.sectionGap)
         }
         .scrollDismissesKeyboard(.interactively)
-        .nxScreenBackground()
+        .frame(maxWidth: .infinity, maxHeight: .infinity).background(NxColors.elevada.ignoresSafeArea())
     }
 
     private func fila(_ a: ActividadParaCotizarDto) -> some View {

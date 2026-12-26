@@ -764,7 +764,7 @@ struct NuevaCotizacionView: View {
                     }
                     seccionCotizarConIa
                     seccionCliente
-                    NxOutlinedCampo(label: "Proyecto (opcional)", text: proyecto, fondoEtiqueta: NxColors.surface)
+                    NxOutlinedCampo(label: "Proyecto (opcional)", text: proyecto, fondoEtiqueta: NxColors.elevada)
                     seccionPartidas
                     SeccionTextos(borrador: m.borrador) { hoja = .textos }.disabled(m.guardando || m.creadaId != nil)
                     seccionCondiciones
@@ -776,7 +776,7 @@ struct NuevaCotizacionView: View {
                 .padding(.bottom, NxSpacing.sectionGap)
             }
             .scrollDismissesKeyboard(.interactively)
-            .nxScreenBackground()
+            .frame(maxWidth: .infinity, maxHeight: .infinity).background(NxColors.elevada.ignoresSafeArea())
             .safeAreaInset(edge: .bottom, spacing: 0) { dock }
             .navigationTitle(m.editando ? "Editar cotización" : "Nueva cotización")
             .navigationBarTitleDisplayMode(.inline)
@@ -858,7 +858,7 @@ struct NuevaCotizacionView: View {
                 ProgressView("Abriendo la cotización…").frame(maxWidth: .infinity).padding(.top, 48)
             }
         }
-        .nxScreenBackground()
+        .frame(maxWidth: .infinity, maxHeight: .infinity).background(NxColors.elevada.ignoresSafeArea())
         .navigationTitle("Editar cotización")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
