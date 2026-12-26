@@ -1757,6 +1757,11 @@
     color: var(--m-x, var(--ui-fg));
   }
 
+  /* La tinta del módulo está pensada para fondo blanco: en oscuro se aclara para que se lea. */
+  :global(body.dark) .vertientes[data-n] .vertienteResumen:not([data-vacio]) {
+    color: color-mix(in srgb, var(--m-x, var(--ui-fg)) 50%, var(--ui-fg));
+  }
+
   .vertientes[data-n] .vertienteResumen[data-vacio] {
     color: var(--ui-fg-3);
     font-weight: 500;
@@ -1807,7 +1812,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  padding-inline: 4px;
+  margin-top: 8px;
 }
 
 .bloqueCabeza h2 {

@@ -122,3 +122,15 @@
     transition: none;
   }
 }
+
+/* Acercar y alejar, en el tono del panel: en oscuro eran un cuadro blanco encima del mapa. */
+:global(body.dark) .marco :global(.maplibregl-ctrl-group) {
+  background: var(--ui-surface);
+  box-shadow: 0 0 0 1px var(--ui-border);
+}
+:global(body.dark) .marco :global(.maplibregl-ctrl-group button + button) {
+  border-top-color: var(--ui-border);
+}
+:global(body.dark) .marco :global(.maplibregl-ctrl-icon) {
+  filter: invert(1);
+}

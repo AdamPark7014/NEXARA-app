@@ -5,6 +5,12 @@
 
 
 
+- **2026-12-25 20:03 México (02:03 UTC del 26) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · Web: el orbe se queda en su esquina y detalles de Inicio.** SIN DESPLEGAR.
+  - Formularios: con ancho de sobra el pie le aparta el lugar al orbe (`--nx-barra-hueco`) y ya no sube a tapar el último campo; en teléfono sigue subiendo encima del pie.
+  - Inicio: «Módulos» lleva título y buscador a la derecha en todos los perfiles; el título del mapa alinea con el resto; en oscuro se leen «en obra» y «van tarde», y el acercar/alejar del mapa va en tono.
+  - Apps (a326d273): el reporte de gastos por fechas lo ve quien entra a Gastos, como en la web.
+  - Web: hecho, 4,917 pruebas en verde. API: no aplica. Android, iOS: hecho el reporte de gastos; lo demás no aplica.
+
 - **2026-12-25 18:27 México (00:27 UTC del 26) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · Web: renglones que se abren enteros en Aprobaciones y Centro de control, y el orbe en su lugar.** SIN DESPLEGAR. Sin migración.
   - Los 11 perfiles recorridos en 1366: ningún control dentro de otro.
   - Aprobaciones, «¿Qué sigue?» y Centro de control: lo que se decide en su pantalla se abre tocando el renglón, sin «Abrir». El nombre no se repite en el detalle.
