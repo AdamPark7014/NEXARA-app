@@ -76,6 +76,10 @@
 - iPhone: «Llegar a corregir la asistencia de alguien» se atoró dos corridas porque «Ver los 9» no abrió la lista. Causa sin confirmar. El enlace ahora se toca en 44 puntos y la prueba reintenta una vez y anota «no respondió al primer toque» si vuelve a pasar.
 - Web: no aplica (descarga el archivo del servidor) · API: hecho, sin desplegar · Android: no aplica (Compose ya amplía el toque a 48) · iOS: hecho, falta compilar en GitHub.
 
+## 2026-12-25 19:26 México (01:26 UTC) · claude-code (nube, hilo «Igualar la app con la web») · Compilación completa de main
+
+- Se lanza el CI completo sobre main con las correcciones de totales, fechas y partidas (df99730b) y lo de «Retomar…» hasta a326d273. Sin cambios de código. Web, API, Android, iOS: no aplica.
+
 ## 2026-12-25 18:08 México (00:08 UTC) · claude-code (nube, hilo «Igualar la app con la web») · Totales que no cuadraban: borrados, fechas y partidas de la orden
 
 - **Lo borrado seguía sumando.** `prisma.service.ts` quita lo borrado también en `aggregate` y `groupBy` (antes solo en listas). Las actividades borradas ya no salen en el proyecto ni en su avance; tampoco cuentan en clientes, portal, cotizaciones ni padrones. Los viáticos rechazados o cancelados no suman al costo del proyecto de ventas.
