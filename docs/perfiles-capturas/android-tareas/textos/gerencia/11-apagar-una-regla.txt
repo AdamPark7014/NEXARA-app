@@ -1,6 +1,11 @@
 Resumen
 Reglas
 Empresa
+Revisa las reglas de los datos cada mañana a las 7:40. Solo lee.
+Caja negra de errores
+Cuenta los errores que ve la gente, sin saber quién.
+Envíos repetidos
+Detecta el mismo envío dos veces: doble toque o cola sin señal.
 Escalación de aprobaciones
 Avisa a quien decide cuando algo lleva horas de jornada esperando.
 Cortacorriente de la IA
@@ -15,10 +20,6 @@ Cotizaciones, precios y evidencias: las propias, las de su gente y las compartid
 Captura guiada al sacar un vehículo
 Cinco pasos con fotos, y la actividad para la que sale.
 Historial que no se borra
-Guarda el Historial en su propia tabla, sin el borrado a los 90 días.
-Deshacer un cambio desde el Historial
-Devuelve un cambio a como estaba, solo en actividades, proyectos y vehículos.
-Historial de viáticos y gastos
 Volver
 Centro de control
 Inicio

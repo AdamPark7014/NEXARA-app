@@ -1,0 +1,25 @@
+Cerrar hoja
+Quién firma vehículos
+Cancelar
+Un paso con monto solo firma desde esa cantidad.
+Paso 1
+Subir el paso 1
+Bajar el paso 1
+Quitar el paso 1
+Quién firma: Coordinador Administrativo
+Gestión de vehículos (Liz)
+Nombre del paso
+$
+Desde (opcional)
+Paso 2
+Subir el paso 2
+Bajar el paso 2
+Quitar el paso 2
+Quién firma: CEO
+CEO — Autorización final
+Nombre del paso
+$
+Desde (opcional)
+Agregar paso
+Sigue igual que antes
+Guardar

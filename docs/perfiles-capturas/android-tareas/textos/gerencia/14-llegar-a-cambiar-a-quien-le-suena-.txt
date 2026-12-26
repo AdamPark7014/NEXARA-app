@@ -1,0 +1,38 @@
+Resumen
+Reglas
+Empresa
+Asistente
+Dónde contesta el asistente
+Chat privado del personal, @Nexi en los grupos
+Preguntas abiertas por persona al día
+20
+Preguntas por visitante al día
+25
+Preguntas de la página pública al día
+400
+Llamadas
+Llamar desde Nexara
+De fábrica: Apagado
+Prendido
+La IA contesta a los clientes
+Prendido
+Minuta de cada llamada
+Prendido
+Invitados con enlace
+Prendido
+Segundos que suena cada tanda
+20 s
+A quién le suena
+Soporte
+Volver
+Centro de control
+Inicio
+Inicio
+Actividades
+Actividades
+Chat
+Chat
+Asistencia
+Asistencia
+Módulos
+Módulos

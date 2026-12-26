@@ -11,10 +11,9 @@ LISTA     gerencia · Ver las reglas de la empresa
 LISTA     gerencia · Apagar una regla
 LISTA     gerencia · Llegar a cambiar un parámetro
 LISTA     gerencia · Prender las llamadas
+ATORADA   gerencia · Llegar a cambiar a quién le suena un área · paso 4 de 6: ('abajo', '^Clientes y cotizaciones')
 LISTA     gerencia · Llegar a cambiar quién firma
 LISTA     gerencia · Llegar a corregir la asistencia de alguien
-LISTA     finanzas · Iniciar una actividad
-LISTA     finanzas · Pedir un viático
 
 Un día de trabajo por la API:
 ok    checar entrada (operaciones) 
@@ -85,6 +84,5 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-      3 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
       2 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general
       1 403 GET /api/me/activities/5/herramientas · usuario 1 · Esta actividad no está asignada a ti

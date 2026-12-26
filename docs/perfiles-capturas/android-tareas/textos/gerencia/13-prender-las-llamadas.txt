@@ -1,10 +1,6 @@
 Resumen
 Reglas
 Empresa
-Primer seguimiento
-3 días
-Segundo seguimiento
-7 días
 Aviso de costo distinto en CT
 3%
 Traslados
@@ -23,6 +19,11 @@ Preguntas de la página pública al día
 400
 Llamadas
 Llamar desde Nexara
+De fábrica: Apagado
+Prendido
+La IA contesta a los clientes
+Prendido
+Minuta de cada llamada
 Prendido
 Volver
 Centro de control
