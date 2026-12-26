@@ -1,21 +1,24 @@
+Pedir herramienta
+Pedir herramienta
+Registrar viático
+Registrar viático
+Cargar gasolina
+Cargar gasolina
+Sacar vehículo
+Sacar vehículo
+Tu lugar, Campo y soporte · esta semana. Sin lugar aún. Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
+Semana
+Semana
+Mes
+Mes
 Tu día
-En jornada desde 02:41, GPS activo, llevas 14 min
-En jornada desde 02:41
+En jornada desde 16:20, GPS activo, llevas 12 min
+En jornada desde 16:20
 GPS activo
-14 min
+12 min
 hoy
 Comida
 Terminar jornada
-Accesos rápidos
-Editar
-Pedir herramienta
-Pedir herramienta
-Registrar viático
-Registrar viático
-Cargar gasolina
-Cargar gasolina
-Sacar vehículo
-Sacar vehículo
 ¿Qué sigue?
 Avanzar mi curso
 Soporte · 1 hora

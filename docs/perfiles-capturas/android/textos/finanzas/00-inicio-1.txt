@@ -1,6 +1,3 @@
-Iniciar
-Accesos rápidos
-Editar
 Pedir material
 Pedir material
 Pedir herramienta
@@ -19,10 +16,10 @@ Tu meta de hoy: 0 de 1 actividades hechas
 Tu meta de hoy
 0 de 1 actividades hechas
 0 %
-En jornada desde 15:10, GPS activo, llevas 24 min
-En jornada desde 15:10
+En jornada desde 16:21, GPS activo, llevas 20 min
+En jornada desde 16:21
 GPS activo
-24 min
+20 min
 hoy
 Comida
 Terminar jornada
@@ -36,6 +33,11 @@ Empezar
 Revisar gastos sin comprobante
 Contabilidad · 45 minutos
 Empezar
+Limpiar y ordenar el escritorio
+Contabilidad · 15 minutos
+Empezar
+Mis pendientes
+Anotar
 Inicio
 Inicio
 Actividades, 1 pendientes
