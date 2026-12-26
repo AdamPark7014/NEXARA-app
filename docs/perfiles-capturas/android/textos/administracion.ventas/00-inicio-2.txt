@@ -1,5 +1,3 @@
-Semana
-Mes
 Tu día
 Navidad · festivo trabajado
 Hoy te toca tu jornada completa
@@ -8,10 +6,10 @@ Tu meta de hoy: 0 de 2 actividades hechas
 Tu meta de hoy
 0 de 2 actividades hechas
 0 %
-En jornada desde 18:09, GPS activo, llevas 26 min
-En jornada desde 18:09
+En jornada desde 20:37, GPS activo, llevas 23 min
+En jornada desde 20:37
 GPS activo
-26 min
+23 min
 hoy
 Comida
 Terminar jornada
@@ -32,8 +30,14 @@ Cargar gasolina
 Mis pendientes
 Anotar
 Proyectos, 1 en obra
+Proyectos
+1
 Servicios, Pólizas y tickets
+Servicios
+Pólizas y tickets
 Operativo, 1 tarea
+Operativo
+1
 Inicio
 Inicio
 Actividades, 2 pendientes

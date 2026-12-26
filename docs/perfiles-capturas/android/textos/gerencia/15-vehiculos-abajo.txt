@@ -1,7 +1,7 @@
 Solicitudes por aprobar · 1
 Chevrolet Tornado · TSK-77-20
 Pablo Nieto
-25 dic, 18:15 → 25 dic, 23:09
+25 dic, 20:43 → 26 dic, 01:37
 «Llevar cámaras y escalera»
 Rechazar
 Aprobar
@@ -21,7 +21,6 @@ Súbele el manual y sus datos para sacarle costo y programa de servicio.
 Nissan NP300 blanca: sin ficha
 Súbele el manual y sus datos para sacarle costo y programa de servicio.
 Toyota Hilux gris: sin ficha
-Súbele el manual y sus datos para sacarle costo y programa de servicio.
 Volver
 Vehículos
 Asignar vehículo

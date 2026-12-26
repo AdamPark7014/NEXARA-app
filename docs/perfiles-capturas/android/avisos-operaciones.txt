@@ -1,5 +1,4 @@
-operaciones: no volví a encontrar «Operativo, Actividades y traslados»
-direccion.operaciones: no volví a encontrar «Operativo, Actividades y traslados»
+
 
 Un día de trabajo por la API:
 ok    trabajar hoy, que es festivo (gerencia) 

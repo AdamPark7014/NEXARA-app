@@ -2,8 +2,7 @@ Módulo, cliente, folio o persona
 Módulo, cliente, folio o persona
 Proyectos, 1 en obra
 Proyectos
-1
-en obra
+1 en obra
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
@@ -11,6 +10,8 @@ Comercial, Ventas y entregas
 Comercial
 Ventas y entregas
 Operativo, Actividades y traslados
+Operativo
+Actividades y traslados
 Todos
 Cotizaciones, favorito
 Cotizaciones
