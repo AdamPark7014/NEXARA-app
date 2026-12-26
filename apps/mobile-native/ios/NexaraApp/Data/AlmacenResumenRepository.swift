@@ -6,11 +6,18 @@ import Foundation
 struct ResumenAlmacen: Decodable, Equatable {
     struct Puede: Decodable, Equatable { var mover: Bool? }
 
+    /// Solo llega a quien ve precios. `sinCosto`: existencias con piezas y sin costo capturado, que el total no suma.
+    struct Valor: Decodable, Equatable {
+        var total: Double?
+        var sinCosto: Int?
+    }
+
     /// Día de México, `AAAA-MM-DD`.
     var hoy: String?
     var articulos: Int?
     var bajoMinimo: [FaltanteAlmacen]?
     var conteo: ResumenDeConteo?
+    var valor: Valor?
     var puede: Puede?
 }
 

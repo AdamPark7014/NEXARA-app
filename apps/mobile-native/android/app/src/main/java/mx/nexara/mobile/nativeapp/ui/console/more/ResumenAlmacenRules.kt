@@ -92,6 +92,15 @@ object ResumenAlmacenRules {
         )
     }
 
+    // ── Valor ────────────────────────────────────────────────────────────────
+
+    /** Lo que hay que saber para leer la cifra: cuántos artículos suma y cuántos no traen costo. */
+    fun detalleDelValor(r: ResumenAlmacenDto): String {
+        val n = r.articulos ?: 0
+        val sin = r.valor?.sinCosto ?: 0
+        return listOfNotNull(if (n == 1) "1 artículo" else "$n artículos", "$sin sin costo capturado".takeIf { sin > 0 }).joinToString(" · ")
+    }
+
     // ── Conteo ───────────────────────────────────────────────────────────────
 
     data class AvisoDeConteo(val titulo: String, val detalle: String, val boton: String)

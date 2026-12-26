@@ -643,7 +643,7 @@ private struct SupuestosKpi: View {
 /// cual. Sin ellos (un API anterior), se calculan aquí con los mismos cortes y la confianza
 /// de la web (provisional con menos de 10 entregas).
 enum KpisEquipoRules {
-    static let limite = "El Excel se descarga desde la computadora. Un extra que se decidió por error se regresa a pendiente en la tarjeta de la persona."
+    static let limite = "Un extra que se decidió por error se regresa a pendiente en la tarjeta de la persona."
     /// La nota de la web bajo la lectura: el índice ayuda, no decide.
     static let notaIndice = "El número lo calcula el sistema con reglas fijas. Es una ayuda para el jefe: ninguna decisión de pago o sanción sale sola de aquí."
 

@@ -94,10 +94,6 @@ final class AlmacenVehiculosReglasTests: XCTestCase {
         XCTAssertEqual(AlmacenReglas.tonoMovimiento(nil), .neutro)
     }
 
-    func testLimiteDeDireccionDiceQueSoloConsulta() {
-        XCTAssertTrue(AlmacenReglas.limite(.direccion).hasPrefix("Aquí solo consultas"))
-    }
-
     // MARK: Herramientas
 
     func testFechaCorta_sinAnioCuandoEsElActual() {
@@ -110,10 +106,6 @@ final class AlmacenVehiculosReglasTests: XCTestCase {
 
     func testHerramientas_sinNombresPropiosEnLosTextosDeInterfaz() {
         XCTAssertFalse(HerramientasReglas.vacioBusquedaTexto(consulta: "taladro").contains("Iván"))
-        for perfil in [HerramientasReglas.Perfil.direccion, .administra, .consulta, .personal] {
-            XCTAssertFalse(HerramientasReglas.limite(perfil).contains("Iván"))
-        }
-        XCTAssertTrue(HerramientasReglas.limite(.direccion).hasPrefix("Aquí solo consultas"))
     }
 
     func testHerramientas_nombresDeLasVistas() {

@@ -143,6 +143,22 @@ struct AlmacenView: View {
                             Task { await cargar() }
                         }
                     }
+                    if let resumen = conteo.resumen, let total = resumen.valor?.total {
+                        NxFormGroup {
+                            NxFila(
+                                titulo: "Valor del inventario",
+                                subtitulo: ResumenAlmacenReglas.detalleDelValor(resumen),
+                                trailing: {
+                                    NxDinero.texto(
+                                        Dinero.pesos(Dinero.deApi(total)),
+                                        fuente: .system(size: 15, weight: .bold),
+                                        centavos: .system(size: 12, weight: .bold)
+                                    )
+                                    .foregroundStyle(NxColors.fg)
+                                }
+                            )
+                        }
+                    }
 
                     if let aviso = avisoBorrado {
                         MoreAvisoHecho(mensaje: aviso, fallo: falloAlBorrar) { avisoBorrado = nil; falloAlBorrar = false }

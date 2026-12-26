@@ -76,19 +76,6 @@ enum AlmacenReglas {
         }
     }
 
-    /// Lo que la pantalla no hace, según quién la mira.
-    static func limite(_ perfil: Perfil) -> String {
-        switch perfil {
-        case .direccion:
-            return "Aquí solo consultas: toda la empresa. Registrar entradas, salidas y altas lo hace quien opera el almacén."
-        case .opera:
-            return "Los movimientos se registran con el escáner o tocando un producto en «Inventario». "
-                + "Los costos se ven en la computadora."
-        case .consulta:
-            return "Solo consulta. Registrar entradas, salidas y altas lo hace quien opera el almacén."
-        }
-    }
-
     /// El vacío de una empresa sin existencias, dicho con lo que sigue para quien mira.
     static func vacioExistencias(_ perfil: Perfil) -> String {
         switch perfil {

@@ -36,8 +36,13 @@ data class ResumenAlmacenDto(
     val articulos: Int? = null,
     val bajoMinimo: List<FaltanteDto>? = null,
     val conteo: ResumenConteoDto? = null,
+    /** Solo llega a quien ve precios; `null` para los demás. */
+    val valor: ValorAlmacenDto? = null,
     val puede: PuedeEnAlmacenDto? = null,
 )
+
+/** [sinCosto]: existencias con piezas y sin costo capturado, que el total no suma. */
+data class ValorAlmacenDto(val total: Double? = null, val sinCosto: Int? = null)
 
 data class FaltanteDto(
     val stockLevelId: Long? = null,

@@ -580,20 +580,6 @@ enum HerramientasReglas {
         }
     }
 
-    /// Lo que la pantalla no hace, según quién la mira.
-    static func limite(_ perfil: Perfil) -> String {
-        switch perfil {
-        case .direccion:
-            return "Aquí solo consultas: toda la empresa. Aprobar, entregar y dar de alta lo hace quien opera el almacén."
-        case .administra:
-            return "Imprimir etiquetas se hace desde la computadora."
-        case .consulta:
-            return "Aquí consultas quién trae cada herramienta y pides la tuya. Aprobar y entregar lo hace almacén."
-        case .personal:
-            return "Tú pides y reportas. Aprobar, entregar y recibir lo hace quien opera el almacén."
-        }
-    }
-
     // MARK: - Préstamos de la empresa
 
     /// El estado dicho por quien mira desde fuera: `IN_USE` ya no es «la traes tú».
