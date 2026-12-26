@@ -241,7 +241,7 @@ private fun HojaArea(a: Area, vista: VistaConfigLlamadasDto?, st: ControlUiState
     fun cambiar(i: Int, cambio: (List<Long>) -> List<Long>) { tandas = tandas.mapIndexed { j, t -> if (j == i) cambio(t) else t } }
     NxSheet(
         onDismiss = onCerrar,
-        titulo = "A quién le suena ${a.titulo}",
+        titulo = a.titulo,
         etiquetaAccion = if (puede) "Guardar" else null,
         onAccion = if (puede) ({ onGuardar(tandas) }) else null,
         accionHabilitada = falta == null && libre,

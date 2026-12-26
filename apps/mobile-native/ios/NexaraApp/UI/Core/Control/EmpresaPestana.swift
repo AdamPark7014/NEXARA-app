@@ -295,7 +295,7 @@ private struct HojaArea: View {
     var body: some View {
         let falta = ReglasControlRules.faltaTandas(modelo.llamadas, antes: inicial, ahora: tandas)
         NxSheet(
-            title: "A quién le suena \(a.titulo)",
+            title: a.titulo,
             cancelLabel: puede ? "Cancelar" : "Cerrar",
             actionLabel: puede ? "Guardar" : nil,
             actionEnabled: falta == nil && !modelo.guardando,
