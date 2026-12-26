@@ -94,6 +94,17 @@
 - iPhone: «Llegar a corregir la asistencia de alguien» se atoró dos corridas porque «Ver los 9» no abrió la lista. Causa sin confirmar. El enlace ahora se toca en 44 puntos y la prueba reintenta una vez y anota «no respondió al primer toque» si vuelve a pasar.
 - Web: no aplica (descarga el archivo del servidor) · API: hecho, sin desplegar · Android: no aplica (Compose ya amplía el toque a 48) · iOS: hecho, falta compilar en GitHub.
 
+## 2026-12-25 21:59 México (03:59 UTC) · claude-code (nube, hilo «Igualar la app con la web») · Listas y totales que se cortaban sin avisar
+
+- **Totales con parte de los datos:** la ficha del proveedor (200 facturas, 100 órdenes, 100 pagos) y el costo de un proyecto u obra (500 por concepto) sumaban solo lo último; ahora leen todo. Igual los clientes de los reportes de ventas.
+- **Facturación (web):** lee todas las páginas; antes traía 100 y el buscador no encontraba las anteriores. Las apps ya paginaban.
+- **Buzón SAT:** sin tope de 500 en lista y Excel, y «Alertas» respeta las fechas y la búsqueda (antes las ignoraba).
+- **Actividades:** la lista de 200 ahora agrega las que siguen abiertas aunque sean más viejas; de ahí se eligen para un viático en web, Android e iOS.
+- Gastos y viáticos (panel y «Mis viáticos»), evidencias por revisar y equipo de Costos: sin tope propio. «Por facturar» también ve las partidas de facturas borradas o canceladas.
+- Movimientos de almacén (web): avisa cuando solo enseña los 500 más recientes.
+- El tope general de 5,000 filas con aviso (`row-cap.ts`) sigue cubriendo estas consultas.
+- API completa: 13,611 en verde; web: 106 de las pantallas tocadas y tipos. Web: hecho. API: hecho. Android e iOS: órdenes de compra y requisiciones de 50 a 100; lo demás lo reciben de la API. Sin migraciones. NO desplegado.
+
 ## 2026-12-25 19:26 México (01:26 UTC) · claude-code (nube, hilo «Igualar la app con la web») · Compilación completa de main
 
 - Se lanza el CI completo sobre main con las correcciones de totales, fechas y partidas (df99730b) y lo de «Retomar…» hasta a326d273. Sin cambios de código. Web, API, Android, iOS: no aplica.
