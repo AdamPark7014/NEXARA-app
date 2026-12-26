@@ -334,7 +334,10 @@ final class NuevaCotizacionModelo: ObservableObject {
             try? await Task.sleep(nanoseconds: 300_000_000)
             guard !Task.isCancelled, let self else { return }
             do {
-                let r = try await self.repo.partidasFrecuentes(texto.trimmingCharacters(in: .whitespaces))
+                let r = try await self.repo.partidasFrecuentes(
+                    texto.trimmingCharacters(in: .whitespaces),
+                    moneda: R.condiciones(self.borrador, self.valores).moneda
+                )
                 guard !Task.isCancelled else { return }
                 self.sugerencias = r
             } catch {
@@ -419,7 +422,7 @@ final class NuevaCotizacionModelo: ObservableObject {
         clienteNuevoIa = nil; complementosIa = []; parecidaIa = nil; avisosIa = []
         defer { pensandoIa = false }
         do {
-            let r = try await repo.interpretar(String(texto.prefix(R.maxTextoIa)))
+            let r = try await repo.interpretar(String(texto.prefix(R.maxTextoIa)), moneda: R.condiciones(borrador, valores).moneda)
             var agregadas = 0, porRevisar = 0
             for p in r.partidas {
                 if let partida = R.partidaDePropuesta(p, clave: R.siguienteClave(borrador.partidas)) {
@@ -583,6 +586,8 @@ final class NuevaCotizacionModelo: ObservableObject {
     func cambiarAnticipo(_ pct: Int?) { borrador.anticipoPct = pct; recalcular() }
     func cambiarVigencia(_ dias: Int?) { borrador.vigenciaDias = dias; recalcular() }
     func cambiarIva(_ conIva: Bool) { borrador.conIva = conIva == valores.conIva ? nil : conIva; recalcular() }
+    func cambiarDolares(_ si: Bool) { borrador = R.conDolares(borrador, si, valores); recalcular() }
+    func cambiarTipoCambio(_ nota: String) { borrador = R.conTipoCambio(borrador, nota) }
     func restablecerCondiciones() {
         borrador.margenPct = nil; borrador.anticipoPct = nil; borrador.vigenciaDias = nil; borrador.conIva = nil
         recalcular()
@@ -713,13 +718,14 @@ struct NuevaCotizacionView: View {
 
     /// Lo que se cambia solo para esta cotización (como Android).
     private enum Condicion: String, Identifiable {
-        case margen, anticipo, vigencia
+        case margen, anticipo, vigencia, tipoCambio
         var id: String { rawValue }
         var titulo: String {
             switch self {
             case .margen: return "Margen"
             case .anticipo: return "Anticipo"
             case .vigencia: return "Vigencia"
+            case .tipoCambio: return "Tipo de cambio"
             }
         }
         var ayuda: String {
@@ -727,6 +733,7 @@ struct NuevaCotizacionView: View {
             case .margen: return "En porcentaje, de −50 a 300. Solo para esta cotización."
             case .anticipo: return "En porcentaje, de 0 a 100. Solo para esta cotización."
             case .vigencia: return "En días, de 1 a 365. Solo para esta cotización."
+            case .tipoCambio: return "Sale en el PDF. Por ejemplo: tipo de cambio DOF del día de pago."
             }
         }
     }
@@ -797,7 +804,7 @@ struct NuevaCotizacionView: View {
                 Text("Cambia el nombre, la cantidad o el precio.")
             }
             .alert(condicion?.titulo ?? "", isPresented: Binding(get: { condicion != nil }, set: { if !$0 { condicion = nil } })) {
-                TextField(condicion?.titulo ?? "", text: $textoCondicion).keyboardType(condicion == .margen ? .decimalPad : .numberPad)
+                TextField(condicion?.titulo ?? "", text: $textoCondicion).keyboardType(condicion == .tipoCambio ? .default : (condicion == .margen ? .decimalPad : .numberPad))
                 Button("Listo") {
                     if let c = condicion, !aplicarCondicion(c, textoCondicion) { condicionMala = true } else { NxHaptics.tick() }
                     condicion = nil
@@ -1097,7 +1104,7 @@ struct NuevaCotizacionView: View {
 
     @ViewBuilder private var totales: some View {
         if let filas = R.filasDeTotales(m.totales, R.condiciones(m.borrador, m.valores)) {
-            NxAgrupada(titulo: "Totales", pie: m.calculando ? "Calculando… · Montos en \(m.valores.moneda)" : "Montos en \(m.valores.moneda), calculados al momento") {
+            NxAgrupada(titulo: "Totales", pie: m.calculando ? "Calculando… · Montos en \(monedaActual)" : "Montos en \(monedaActual), calculados al momento") {
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(filas) { f in
                         if f.tenue {
@@ -1133,6 +1140,8 @@ struct NuevaCotizacionView: View {
     }
 
     /// Margen, anticipo, vigencia e IVA de esta cotización (la empresa pone los de siempre) y dónde se aplica el margen.
+    private var monedaActual: String { R.condiciones(m.borrador, m.valores).moneda }
+
     private var seccionCondiciones: some View {
         let c = R.condiciones(m.borrador, m.valores)
         let abierta = !m.guardando && m.creadaId == nil
@@ -1160,6 +1169,8 @@ struct NuevaCotizacionView: View {
                 .disabled(!abierta)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
+                NxAgrupadaDivisor()
+                filasDeMoneda(abierta: abierta)
                 if cambiadas {
                     NxAgrupadaDivisor()
                     Button(m.editando ? "Volver a las que tenía" : "Volver a las de la empresa") { NxHaptics.tick(); m.restablecerCondiciones() }
@@ -1186,6 +1197,29 @@ struct NuevaCotizacionView: View {
         }
     }
 
+    @ViewBuilder
+    private func filasDeMoneda(abierta: Bool) -> some View {
+        let dolares = R.enDolares(m.borrador, m.valores)
+        Toggle(isOn: Binding(get: { dolares }, set: { NxHaptics.tick(); m.cambiarDolares($0) })) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Cotizar en dólares (USD)").font(NxType.bodyLarge).foregroundStyle(NxColors.fg)
+                Text(R.textoDolares(m.borrador, m.valores)).font(NxType.bodySmall).foregroundStyle(NxColors.fg2)
+            }
+        }
+        .tint(NxColors.brand)
+        .disabled(!abierta)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .accessibilityIdentifier("nueva-cotizacion-dolares")
+        if dolares {
+            let nota = R.tipoCambio(m.borrador)
+            let accion: (() -> Void)? = abierta ? { abrirCondicion(.tipoCambio) } : nil
+            NxAgrupadaDivisor()
+            NxFila(titulo: Condicion.tipoCambio.titulo, subtitulo: nota.isEmpty ? "Anota cuál aplica al pagar" : nota, chevron: abierta, onClick: accion)
+                .accessibilityIdentifier("nueva-cotizacion-condicion-tipoCambio")
+        }
+    }
+
     private func filaCondicion(_ cond: Condicion, valor: String, habilitada: Bool) -> some View {
         let accion: (() -> Void)? = habilitada ? { abrirCondicion(cond) } : nil
         return NxFila(titulo: cond.titulo, chevron: habilitada, onClick: accion) {
@@ -1200,6 +1234,7 @@ struct NuevaCotizacionView: View {
         case .margen: textoCondicion = R.porcentaje(c.margenPct)
         case .anticipo: textoCondicion = String(c.anticipoPct)
         case .vigencia: textoCondicion = String(c.vigenciaDias)
+        case .tipoCambio: textoCondicion = R.tipoCambio(m.borrador)
         }
         condicion = cond
     }
@@ -1216,6 +1251,8 @@ struct NuevaCotizacionView: View {
         case .vigencia:
             guard let v = R.vigenciaDe(texto) else { return false }
             m.cambiarVigencia(v == m.valores.vigenciaDias ? nil : v)
+        case .tipoCambio:
+            m.cambiarTipoCambio(texto)
         }
         return true
     }
@@ -1257,7 +1294,7 @@ struct NuevaCotizacionView: View {
         return VStack(spacing: 8) {
             if let total {
                 HStack(alignment: .firstTextBaseline) {
-                    Text("Total · \(m.valores.moneda)").font(NxType.titleSmall).foregroundStyle(NxColors.fg2)
+                    Text("Total · \(monedaActual)").font(NxType.titleSmall).foregroundStyle(NxColors.fg2)
                     Spacer()
                     Text(Dinero.pesos(total)).font(NxType.titleLarge).monospacedDigit().foregroundStyle(NxColors.fg).lineLimit(1)
                 }

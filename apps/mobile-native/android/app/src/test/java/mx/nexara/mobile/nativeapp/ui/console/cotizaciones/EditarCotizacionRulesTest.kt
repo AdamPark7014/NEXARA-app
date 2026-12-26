@@ -63,10 +63,16 @@ class EditarCotizacionRulesTest {
         assertEquals("2026-12-30", EditarCotizacionRules.cuerpo(guardada, original, original.copy(vigenciaDias = 10), hoy).validUntil)
     }
 
-    @Test fun `una ganada o en dolares no se edita y una enviada avisa`() {
+    @Test fun `una ganada no se edita, una en dolares si y una enviada avisa`() {
         assertTrue(EditarCotizacionRules.puede(guardada))
         assertFalse(EditarCotizacionRules.puede(guardada.copy(estado = "APROBADA")))
-        assertFalse(EditarCotizacionRules.puede(guardada.copy(currency = "USD")))
+        assertFalse(EditarCotizacionRules.puede(guardada.copy(currency = "EUR")))
+        val usd = guardada.copy(currency = "USD")
+        assertTrue(EditarCotizacionRules.puede(usd))
+        assertEquals("USD", EditarCotizacionRules.valoresDe(usd).moneda)
+        assertNull("sin tocarla no viaja", EditarCotizacionRules.cuerpo(usd, original, original, hoy).currency)
+        val aPesos = NuevaCotizacionRules.conDolares(original, false, EditarCotizacionRules.valoresDe(usd))
+        assertEquals("MXN", EditarCotizacionRules.cuerpo(usd, original, aPesos, hoy).currency)
         assertNull(EditarCotizacionRules.avisoDeVersion(guardada))
         assertNotNull(EditarCotizacionRules.avisoDeVersion(guardada.copy(bloqueada = true)))
     }

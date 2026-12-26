@@ -185,6 +185,7 @@ fun NuevaCotizacionScreen(
             onEditarPartida = { editando = it; hoja = Hoja.EDITAR },
             onCondicion = { condicion = it; hoja = Hoja.CONDICION },
             onIva = { haptics.tick(); vm.cambiarIva(it) },
+            onDolares = { haptics.tick(); vm.cambiarDolares(it) },
             onRestablecerCondiciones = vm::restablecerCondiciones,
             onRevisada = { haptics.tick(); vm.marcarRevisada(it) },
             onPlantillas = { hoja = Hoja.PLANTILLA },
@@ -296,11 +297,13 @@ fun NuevaCotizacionScreen(
                 Condicion.MARGEN -> NuevaCotizacionRules.porcentaje(cond.margenPct)
                 Condicion.ANTICIPO -> cond.anticipoPct.toString()
                 Condicion.VIGENCIA -> cond.vigenciaDias.toString()
+                Condicion.TIPO_CAMBIO -> NuevaCotizacionRules.tipoCambio(b)
             }
             val empresa = when (condicion) {
                 Condicion.MARGEN -> "${NuevaCotizacionRules.porcentaje(s.valores.margenPct)} %"
                 Condicion.ANTICIPO -> "${s.valores.anticipoPct} %"
                 Condicion.VIGENCIA -> NuevaCotizacionRules.textoDias(s.valores.vigenciaDias)
+                Condicion.TIPO_CAMBIO -> ""
             }
             var texto by remember(condicion) { mutableStateOf(actual) }
             var intentado by remember(condicion) { mutableStateOf(false) }
@@ -315,6 +318,7 @@ fun NuevaCotizacionScreen(
                         Condicion.MARGEN -> NuevaCotizacionRules.margenDe(texto)?.let { v -> vm.cambiarMargen(v.takeIf { it != s.valores.margenPct }); true } ?: false
                         Condicion.ANTICIPO -> NuevaCotizacionRules.anticipoDe(texto)?.let { v -> vm.cambiarAnticipo(v.takeIf { it != s.valores.anticipoPct }); true } ?: false
                         Condicion.VIGENCIA -> NuevaCotizacionRules.vigenciaDe(texto)?.let { v -> vm.cambiarVigencia(v.takeIf { it != s.valores.vigenciaDias }); true } ?: false
+                        Condicion.TIPO_CAMBIO -> { vm.cambiarTipoCambio(texto); true }
                     }
                     if (ok) { haptics.tick(); hoja = Hoja.NINGUNA }
                 },
@@ -365,6 +369,7 @@ internal fun NuevaCotizacionContenido(
     onEditarPartida: (Long) -> Unit = {},
     onCondicion: (Condicion) -> Unit = {},
     onIva: (Boolean) -> Unit = {},
+    onDolares: (Boolean) -> Unit = {},
     onRestablecerCondiciones: () -> Unit = {},
     onRevisada: (Long) -> Unit = {},
     onPlantillas: () -> Unit = {},
@@ -416,7 +421,7 @@ internal fun NuevaCotizacionContenido(
                 item(key = "partidas") { SeccionPartidas(s = s, onAgregar = onAgregar, onCantidad = onCantidad, onQuitar = onQuitar, onEditar = onEditarPartida, onRevisada = onRevisada) }
                 item(key = "textos") { SeccionTextos(b, habilitada = abierta, onAbrir = onTextos) }
                 item(key = "condiciones") {
-                    SeccionCondiciones(s = s, onEditar = onCondicion, onIva = onIva, onModo = onModoMargen, onRestablecer = onRestablecerCondiciones)
+                    SeccionCondiciones(s = s, onEditar = onCondicion, onIva = onIva, onDolares = onDolares, onModo = onModoMargen, onRestablecer = onRestablecerCondiciones)
                 }
                 item(key = "revision") { SeccionRevision(s.revisores, b.revisorId, onElegir = onElegirRevisor) }
                 if (s.creadaId != null && s.errorRevision != null) {
@@ -446,7 +451,7 @@ internal fun NuevaCotizacionContenido(
                 reintentoRevision = s.creadaId != null,
                 total = NuevaCotizacionRules.filasDeTotales(s.totales, s.valores)?.firstOrNull { it.destacada }?.centavos,
                 calculando = s.calculando,
-                moneda = s.valores.moneda,
+                moneda = NuevaCotizacionRules.condiciones(b, s.valores).moneda,
                 editando = s.editando,
                 sinCambios = s.nadaQueGuardar,
                 onGuardar = onGuardar,
@@ -527,6 +532,7 @@ private fun TotalesEnVivo(s: NuevaCotizacionUiState) {
     val c = NxTheme.colors
     val b = s.borrador
     val filas = NuevaCotizacionRules.filasDeTotales(s.totales, s.valores)
+    val moneda = NuevaCotizacionRules.condiciones(s.borrador, s.valores).moneda
     if (filas == null) {
         Text(
             when {
@@ -567,7 +573,7 @@ private fun TotalesEnVivo(s: NuevaCotizacionUiState) {
                 }
             }
             Text(
-                if (s.calculando) "Calculando… · Montos en ${s.valores.moneda}" else "Montos en ${s.valores.moneda}, calculados al momento",
+                if (s.calculando) "Calculando… · Montos en $moneda" else "Montos en $moneda, calculados al momento",
                 style = MaterialTheme.typography.bodySmall,
                 color = c.muted,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },

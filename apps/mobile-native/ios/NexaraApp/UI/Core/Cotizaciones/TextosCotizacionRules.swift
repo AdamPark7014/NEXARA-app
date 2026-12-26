@@ -282,14 +282,13 @@ enum TextosCotizacionRules {
     // MARK: Plantillas
 
     static func detalleDePlantilla(_ p: PlantillaCotizacionDto) -> String {
-        [p.conPartidas == true ? R.textoPartidas(p.partidas ?? 0) : "Sin partidas", limpio(p.projectName)].compactMap { $0 }.joined(separator: " · ")
+        let partidas = p.conPartidas == true ? R.textoPartidas(p.partidas ?? 0) : "Sin partidas"
+        let moneda: String? = R.monedaDe(p.currency) == R.dolares ? "En dólares" : nil
+        return [partidas, moneda, limpio(p.projectName)].compactMap { $0 }.joined(separator: " · ")
     }
 
-    /// La app cotiza solo en pesos: una plantilla en dólares se usa en la computadora.
     static func problemaDePlantilla(_ p: PlantillaCompletaDto) -> String? {
-        guard let c = p.contenido else { return "La plantilla llegó vacía. Vuelve a intentarlo." }
-        if let moneda = limpio(c.currency)?.uppercased(), moneda != R.moneda { return "Esta plantilla está en dólares: úsala desde la computadora." }
-        return nil
+        p.contenido == nil ? "La plantilla llegó vacía. Vuelve a intentarlo." : nil
     }
 
     /// Lo que se pierde al usar una plantilla con algo ya capturado; `nil` = nada.
@@ -322,6 +321,8 @@ enum TextosCotizacionRules {
         }
         var n = b
         n.proyecto = limpio(c.projectName) ?? b.proyecto
+        // Sin partidas propias se quedan las ya capturadas, con la moneda en que se escribieron.
+        if !partidas.isEmpty || b.partidas.isEmpty { n.moneda = R.monedaDe(c.currency) ?? R.moneda }
         if !partidas.isEmpty { n.partidas = partidas }
         if let a = c.depositPercent { n.anticipoPct = Int(min(max(a, 0), 100)) }
         n.textos = leer(c.objetivo, c.alcanceBloques)

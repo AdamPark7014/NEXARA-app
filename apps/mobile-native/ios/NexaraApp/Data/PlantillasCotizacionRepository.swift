@@ -42,6 +42,8 @@ struct PlantillaCotizacionDto: Decodable, Identifiable, Equatable {
     var conPartidas: Bool?
     var partidas: Int?
     var projectName: String?
+    /// `MXN` · `USD`; `nil` si la API todavía no lo manda.
+    var currency: String?
 }
 
 struct PlantillaCompletaDto: Decodable {

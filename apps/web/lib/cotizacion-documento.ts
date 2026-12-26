@@ -771,7 +771,8 @@ export function documentoDesdePlantilla(
     partidas: contenido.items?.length ? partidasDesdeApi(contenido.items) : actual.partidas,
     terminos: terminosPropiosDeNota(contenido.note),
     opciones: conCondicionesSugeridas(opcionesDesdeApi(contenido.opciones), sugeridas),
-    moneda: contenido.currency === "USD" ? "USD" : "MXN",
+    // Sin partidas propias se quedan las ya capturadas, con la moneda en que se escribieron.
+    moneda: !contenido.items?.length && actual.partidas.some((p) => p.name.trim()) ? actual.moneda : contenido.currency === "USD" ? "USD" : "MXN",
   };
 }
 

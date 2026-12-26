@@ -418,7 +418,7 @@ class NuevaCotizacionViewModel(app: Application) : AndroidViewModel(app) {
         busqueda = viewModelScope.launch {
             delay(300)
             try {
-                val r = repo.partidasFrecuentes(texto.trim())
+                val r = repo.partidasFrecuentes(texto.trim(), _state.value.let { NuevaCotizacionRules.condiciones(it.borrador, it.valores).moneda })
                 _state.update { it.copy(buscandoPartidas = false, sugerencias = r) }
             } catch (e: CancellationException) {
                 throw e
@@ -608,6 +608,8 @@ class NuevaCotizacionViewModel(app: Application) : AndroidViewModel(app) {
     fun cambiarAnticipo(pct: Int?) = conCondicion { it.copy(anticipoPct = pct) }
     fun cambiarVigencia(dias: Long?) = conCondicion { it.copy(vigenciaDias = dias) }
     fun cambiarIva(conIva: Boolean) = conCondicion { it.copy(conIva = conIva) }
+    fun cambiarDolares(si: Boolean) = conCondicion { NuevaCotizacionRules.conDolares(it, si, _state.value.valores) }
+    fun cambiarTipoCambio(nota: String) = conCondicion { NuevaCotizacionRules.conTipoCambio(it, nota) }
     fun restablecerCondiciones() = conCondicion { it.copy(margenPct = null, anticipoPct = null, vigenciaDias = null, conIva = null) }
 
     // ── Cotizar con IA (dictar o escribir) ─────────────────────────────────
@@ -707,7 +709,7 @@ class NuevaCotizacionViewModel(app: Application) : AndroidViewModel(app) {
         jobIa?.cancel()
         jobIa = viewModelScope.launch {
             try {
-                val r = repo.interpretar(texto, s.valores.moneda)
+                val r = repo.interpretar(texto, NuevaCotizacionRules.condiciones(s.borrador, s.valores).moneda)
                 val antes = _state.value.borrador
                 val conPartidas = NuevaCotizacionRules.conPropuesta(antes, r)
                 val agregadas = conPartidas.partidas.size - antes.partidas.size

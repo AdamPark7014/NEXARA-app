@@ -40,6 +40,8 @@ enum NuevaCotizacionRules {
     static let segmento = "COMERCIAL"
     static let trabajo = "Ventas"
     static let moneda = "MXN"
+    static let dolares = "USD"
+    static let maxTipoCambio = 200
     static let unidad = "Pieza"
     static let minLetrasPartida = 2
     static let maxCantidad = 99_999
@@ -58,8 +60,15 @@ enum NuevaCotizacionRules {
         static let respaldo = Valores(margenPct: 20, anticipoPct: 50, vigenciaDias: 15, ivaPct: 16, conIva: true, moneda: "MXN")
     }
 
-    /// Lo que manda `valores-por-omision`, campo por campo: lo que falte o venga fuera de rango cae en su respaldo. Una
-    /// moneda desconocida no se acepta: la app solo cotiza en pesos.
+    /// La moneda de algo guardado: sin dato son pesos; `nil` si no es una de las dos con las que se cotiza.
+    static func monedaDe(_ texto: String?) -> String? {
+        let m = (texto ?? "").trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        if m.isEmpty { return moneda }
+        return m == moneda || m == dolares ? m : nil
+    }
+
+    /// Lo que manda `valores-por-omision`, campo por campo: lo que falte o venga fuera de rango cae en su respaldo. Se
+    /// abre en pesos; los dólares se eligen en cada cotización.
     static func valoresDe(_ dto: CotizacionValoresDto?) -> Valores {
         let base = Valores.respaldo
         guard let dto else { return base }
@@ -132,6 +141,8 @@ enum NuevaCotizacionRules {
         var anticipoPct: Int? = nil
         var vigenciaDias: Int? = nil
         var conIva: Bool? = nil
+        /// La moneda, si no es la de [Valores]. Cambiarla no convierte los precios (igual que la web).
+        var moneda: String? = nil
         /// Los textos de la propuesta; vacíos, el PDF lleva los generales.
         var textos = TextosCotizacionRules.Textos()
         /// Personalización del PDF, tal como la manda el servidor; `nil` = la de siempre.
@@ -149,11 +160,49 @@ enum NuevaCotizacionRules {
         if let a = b.anticipoPct { c.anticipoPct = a }
         if let d = b.vigenciaDias { c.vigenciaDias = d }
         if let i = b.conIva { c.conIva = i }
+        if let m = b.moneda { c.moneda = m }
         return c
     }
 
     /// ¿Alguna condición difiere de la de la empresa? (para ofrecer «Volver a las de la empresa»).
-    static func condicionesCambiadas(_ b: Borrador, _ v: Valores = .respaldo) -> Bool { condiciones(b, v) != v }
+    static func condicionesCambiadas(_ b: Borrador, _ v: Valores = .respaldo) -> Bool {
+        var c = condiciones(b, v)
+        c.moneda = v.moneda
+        return c != v
+    }
+
+    static func enDolares(_ b: Borrador, _ v: Valores = .respaldo) -> Bool { condiciones(b, v).moneda == dolares }
+
+    static func conDolares(_ b: Borrador, _ si: Bool, _ v: Valores = .respaldo) -> Borrador {
+        let elegida = si ? dolares : moneda
+        var n = b
+        n.moneda = elegida == v.moneda ? nil : elegida
+        return n
+    }
+
+    static func textoDolares(_ b: Borrador, _ v: Valores = .respaldo) -> String {
+        if !b.partidas.isEmpty && b.moneda != nil { return "Cambiar la moneda no convierte los precios" }
+        return enDolares(b, v) ? "Los precios van en dólares" : "Los precios van en pesos"
+    }
+
+    private static let claveTipoCambio = "tipoCambioNota"
+
+    /// La nota de tipo de cambio que sale en el PDF; vive en la personalización, como en la web.
+    static func tipoCambio(_ b: Borrador) -> String {
+        guard case .object(let o)? = b.opciones, case .string(let nota)? = o[claveTipoCambio] else { return "" }
+        return nota.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    static func conTipoCambio(_ b: Borrador, _ nota: String) -> Borrador {
+        let limpia = String(nota.split(whereSeparator: \.isWhitespace).joined(separator: " ").prefix(maxTipoCambio))
+        guard limpia != tipoCambio(b) else { return b }
+        var o: [String: AsistenteJson] = [:]
+        if case .object(let previas)? = b.opciones { o = previas }
+        o[claveTipoCambio] = .string(limpia)
+        var n = b
+        n.opciones = .object(o)
+        return n
+    }
 
     private static func numero(_ texto: String) -> Double? {
         var t = texto.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: ".")

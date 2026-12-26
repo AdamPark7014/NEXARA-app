@@ -66,10 +66,16 @@ final class EditarCotizacionRulesTests: XCTestCase {
         XCTAssertEqual(c.validUntil, "2026-12-30")
     }
 
-    func testUnaGanadaOEnDolaresNoSeEditaYUnaEnviadaAvisa() throws {
+    func testUnaGanadaNoSeEditaUnaEnDolaresSiYUnaEnviadaAvisa() throws {
         XCTAssertTrue(E.puede(try guardada()))
         XCTAssertFalse(E.puede(try guardada(estado: "APROBADA")))
-        XCTAssertFalse(E.puede(try guardada(moneda: "USD")))
+        XCTAssertFalse(E.puede(try guardada(moneda: "EUR")))
+        let usd = try guardada(moneda: "USD")
+        XCTAssertTrue(E.puede(usd))
+        XCTAssertEqual(E.valores(usd).moneda, "USD")
+        let original = E.borrador(usd)
+        XCTAssertNil(E.cuerpo(usd, original: original, original).currency, "Sin tocarla no viaja")
+        XCTAssertEqual(E.cuerpo(usd, original: original, R.conDolares(original, false, E.valores(usd))).currency, "MXN")
         XCTAssertNil(E.avisoDeVersion(try guardada()))
         XCTAssertNotNil(E.avisoDeVersion(try guardada(estado: "ENVIADA", bloqueada: true)))
     }

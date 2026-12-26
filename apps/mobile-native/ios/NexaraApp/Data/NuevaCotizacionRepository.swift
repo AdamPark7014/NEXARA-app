@@ -300,6 +300,7 @@ struct EditarCotizacionCuerpo: Encodable, Equatable {
     var depositPercent: Int? = nil
     var marginPercent: Double? = nil
     var conIva: Bool? = nil
+    var currency: String? = nil
     var marginMode: String? = nil
     var items: [CotizacionPartidaCuerpo]? = nil
     var objetivo: String? = nil
@@ -493,10 +494,10 @@ extension CotizacionesRepository {
         }
     }
 
-    func partidasFrecuentes(_ q: String) async throws -> [PartidaFrecuenteDto] {
+    func partidasFrecuentes(_ q: String, moneda: String) async throws -> [PartidaFrecuenteDto] {
         let data = try await ApiClient.shared.get(
             "cotizaciones/partidas-frecuentes",
-            query: ["q": q, "moneda": NuevaCotizacionRules.moneda]
+            query: ["q": q, "moneda": moneda]
         )
         if let filas = try? JSONDecoder().decode([PartidaFrecuenteDto].self, from: data) { return filas }
         throw NuevaErrorLegible(mensaje: "No se pudo leer el catálogo que mandó el servidor.")
@@ -509,10 +510,10 @@ extension CotizacionesRepository {
     }
 
     /// «Cotizar con IA»: de la frase a una propuesta (primero el código; a Claude solo si hace falta, menos de un centavo).
-    func interpretar(_ texto: String) async throws -> PropuestaCotizarDto {
+    func interpretar(_ texto: String, moneda: String) async throws -> PropuestaCotizarDto {
         struct Cuerpo: Encodable { let texto: String; let moneda: String }
         try await CoreRepository.requireOnline()
-        let data = try await ApiClient.shared.postJSON("cotizaciones/interpretar", body: Cuerpo(texto: texto, moneda: NuevaCotizacionRules.moneda))
+        let data = try await ApiClient.shared.postJSON("cotizaciones/interpretar", body: Cuerpo(texto: texto, moneda: moneda))
         if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
         return try JSONDecoder().decode(PropuestaCotizarDto.self, from: data)
     }

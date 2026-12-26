@@ -66,7 +66,7 @@ export default function ElegirPlantilla({
               <span className={styles.plantillaGuardadaTextos}>
                 <strong>{p.nombre}</strong>
                 <span className={styles.pista}>
-                  {[SEGMENTO_LABEL[p.segmento], p.conPartidas ? `${p.partidas} partidas` : "sin partidas", p.projectName]
+                  {[SEGMENTO_LABEL[p.segmento], p.conPartidas ? `${p.partidas} partidas` : "sin partidas", p.currency === "USD" ? "en dólares" : null, p.projectName]
                     .filter(Boolean)
                     .join(" · ")}
                 </span>

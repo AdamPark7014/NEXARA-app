@@ -8,10 +8,9 @@ import Foundation
 enum EditarCotizacionRules {
     typealias R = NuevaCotizacionRules
 
-    /// Una ganada ya no se cambia (la API la rechaza) y la app solo cotiza en pesos: esas no ofrecen «Editar».
+    /// Una ganada ya no se cambia (la API la rechaza) y aquí se cotiza en pesos o en dólares: otra moneda no ofrece «Editar».
     static func puede(_ d: CotizacionDetalle) -> Bool {
-        let moneda = (texto(d.currency) ?? R.moneda).uppercased()
-        return d.id != nil && d.items != nil && CotizacionesRules.estado(d.estado) != .aprobada && moneda == R.moneda
+        d.id != nil && d.items != nil && CotizacionesRules.estado(d.estado) != .aprobada && R.monedaDe(d.currency) != nil
     }
 
     /// Ya salió o se cerró: guardar conserva la versión que vio el cliente y la regresa a borrador.
@@ -97,7 +96,7 @@ enum EditarCotizacionRules {
             vigenciaDias: dias,
             ivaPct: iva ?? R.Valores.respaldo.ivaPct,
             conIva: d.conIva != false,
-            moneda: R.moneda,
+            moneda: R.monedaDe(d.currency) ?? R.moneda,
             modoMargen: CotizacionMargenModo.desdeApi(d.marginMode)
         )
     }
@@ -131,6 +130,7 @@ enum EditarCotizacionRules {
         c.depositPercent = b.anticipoPct
         c.marginPercent = b.margenPct
         c.conIva = b.conIva
+        if let moneda = b.moneda, moneda != valores(d).moneda { c.currency = moneda }
         c.marginMode = b.modoMargen?.rawValue
         let objetivo = TextosCotizacionRules.escribirObjetivo(b.textos)
         if objetivo != TextosCotizacionRules.escribirObjetivo(original.textos) { c.objetivo = objetivo }

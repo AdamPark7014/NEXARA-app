@@ -99,11 +99,36 @@ final class TextosCotizacionRulesTests: XCTestCase {
         XCTAssertEqual(c.items[0].grupo, "EQUIPOS")
         XCTAssertEqual(c.items[0].discount, 5)
         XCTAssertNil(T.problemaDePlantilla(try plantilla()))
-        XCTAssertNotNil(T.problemaDePlantilla(try plantilla(moneda: "USD")))
         let deSiempre = try XCTUnwrap(R.cuerpo(borrador()))
         XCTAssertNil(deSiempre.objetivo)
         XCTAssertNil(deSiempre.alcanceBloques)
         XCTAssertNil(deSiempre.opciones)
+    }
+
+    func testPlantillaEnDolares() throws {
+        let enDolares = try plantilla(moneda: "USD")
+        XCTAssertNil(T.problemaDePlantilla(enDolares))
+        let b = T.conPlantilla(borrador(), enDolares)
+        XCTAssertEqual(R.cuerpo(b)?.currency, "USD")
+        XCTAssertEqual(b.partidas[0].precioCentavos, 9_999)
+        XCTAssertEqual(R.cuerpo(T.conPlantilla(b, try plantilla()))?.currency, "MXN", "La de pesos regresa a pesos")
+        var sinPartidas = enDolares
+        sinPartidas.contenido?.items = []
+        XCTAssertEqual(R.cuerpo(T.conPlantilla(borrador(), sinPartidas))?.currency, "MXN", "Mis precios en pesos no se vuelven dólares")
+        XCTAssertEqual(T.conPlantilla(R.Borrador(), sinPartidas).moneda, "USD")
+        let fila = try leido(#"{"id":1,"currency":"USD"}"#, PlantillaCotizacionDto.self)
+        XCTAssertEqual(T.detalleDePlantilla(fila), "Sin partidas · En dólares")
+    }
+
+    func testCambiarDeMonedaYTipoDeCambio() {
+        let base = borrador()
+        let b = R.conDolares(base, true)
+        XCTAssertEqual(b.partidas, base.partidas)
+        XCTAssertFalse(R.condicionesCambiadas(b))
+        XCTAssertEqual(R.textoDolares(b), "Cambiar la moneda no convierte los precios")
+        XCTAssertNil(R.conDolares(b, false).moneda)
+        XCTAssertEqual(R.tipoCambio(R.conTipoCambio(b, "  DOF  del día de pago ")), "DOF del día de pago")
+        XCTAssertEqual(R.conTipoCambio(base, " "), base, "Sin cambio no inventa opciones")
     }
 
     func testLoQueReemplazaYNombres() {

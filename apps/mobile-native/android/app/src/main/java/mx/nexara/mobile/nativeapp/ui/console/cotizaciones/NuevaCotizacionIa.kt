@@ -314,6 +314,7 @@ internal enum class Condicion(val titulo: String, val etiqueta: String) {
     MARGEN("Margen general", "Margen (%)"),
     ANTICIPO("Anticipo", "Anticipo (%)"),
     VIGENCIA("Vigencia", "Días de vigencia"),
+    TIPO_CAMBIO("Tipo de cambio", "Nota para el cliente"),
 }
 
 /**
@@ -325,6 +326,7 @@ internal fun SeccionCondiciones(
     s: NuevaCotizacionUiState,
     onEditar: (Condicion) -> Unit,
     onIva: (Boolean) -> Unit,
+    onDolares: (Boolean) -> Unit,
     onModo: (MargenModo) -> Unit,
     onRestablecer: () -> Unit,
 ) {
@@ -345,9 +347,26 @@ internal fun SeccionCondiciones(
                 secundario = if (cond.conIva) "El total incluye el IVA" else "Sin IVA: el total va sin impuesto",
                 fin = { Switch(checked = cond.conIva, onCheckedChange = null, enabled = habilitado) },
                 flecha = false,
-                separador = false,
                 modifier = Modifier.toggleable(value = cond.conIva, enabled = habilitado, role = Role.Switch, onValueChange = onIva),
             )
+            val dolares = cond.moneda == NuevaCotizacionRules.DOLARES
+            NxFila(
+                principal = "Cotizar en dólares (USD)",
+                secundario = NuevaCotizacionRules.textoDolares(s.borrador, s.valores),
+                fin = { Switch(checked = dolares, onCheckedChange = null, enabled = habilitado) },
+                flecha = false,
+                separador = dolares,
+                modifier = Modifier.toggleable(value = dolares, enabled = habilitado, role = Role.Switch, onValueChange = onDolares),
+            )
+            if (dolares) {
+                NxFila(
+                    principal = Condicion.TIPO_CAMBIO.titulo,
+                    secundario = NuevaCotizacionRules.tipoCambio(s.borrador).ifEmpty { "Anota cuál aplica al pagar" },
+                    flecha = habilitado,
+                    onClick = if (habilitado) ({ onEditar(Condicion.TIPO_CAMBIO) }) else null,
+                    separador = false,
+                )
+            }
         }
         if (cambiadas && habilitado) {
             TextButton(onClick = onRestablecer, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
@@ -411,8 +430,14 @@ internal fun CondicionContenido(cual: Condicion, texto: String, onTexto: (String
         Condicion.MARGEN -> NuevaCotizacionRules.margenDe(texto) != null
         Condicion.ANTICIPO -> NuevaCotizacionRules.anticipoDe(texto) != null
         Condicion.VIGENCIA -> NuevaCotizacionRules.vigenciaDe(texto) != null
+        Condicion.TIPO_CAMBIO -> true
     }
     Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (cual == Condicion.TIPO_CAMBIO) {
+            NxFormTextField(value = texto, onValueChange = { onTexto(it.take(NuevaCotizacionRules.MAX_TIPO_CAMBIO)) }, label = cual.etiqueta, imeAction = ImeAction.Done)
+            Text("Sale en el PDF. Por ejemplo: tipo de cambio DOF del día de pago.", style = MaterialTheme.typography.bodySmall, color = NxTheme.colors.muted)
+            return@Column
+        }
         NxFormTextField(
             value = texto,
             onValueChange = { nuevo -> onTexto(nuevo.filter { it.isDigit() || it == '.' || it == ',' || (cual == Condicion.MARGEN && it == '-') }.take(7)) },
@@ -421,6 +446,7 @@ internal fun CondicionContenido(cual: Condicion, texto: String, onTexto: (String
                 Condicion.MARGEN -> "Entre −50 y 300 %"
                 Condicion.ANTICIPO -> "Entre 0 y 100 %"
                 Condicion.VIGENCIA -> "Entre 1 y 365 días"
+                Condicion.TIPO_CAMBIO -> null
             } else null,
             keyboardType = if (cual == Condicion.MARGEN) KeyboardType.Decimal else KeyboardType.Number,
             imeAction = ImeAction.Done,

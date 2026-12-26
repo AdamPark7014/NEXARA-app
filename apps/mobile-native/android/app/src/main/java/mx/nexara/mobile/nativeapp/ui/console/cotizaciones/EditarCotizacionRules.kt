@@ -18,11 +18,9 @@ import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionRules.V
  */
 object EditarCotizacionRules {
 
-    /** Una ganada ya no se cambia (la API la rechaza) y la app solo cotiza en pesos: esas no ofrecen «Editar». */
-    fun puede(d: CotizacionDetalleDto): Boolean {
-        val moneda = d.currency?.trim()?.uppercase().orEmpty()
-        return d.id != null && d.items != null && d.estado?.trim()?.uppercase() != "APROBADA" && (moneda.isEmpty() || moneda == NuevaCotizacionRules.MONEDA)
-    }
+    /** Una ganada ya no se cambia (la API la rechaza) y aquí se cotiza en pesos o en dólares: otra moneda no ofrece «Editar». */
+    fun puede(d: CotizacionDetalleDto): Boolean =
+        d.id != null && d.items != null && d.estado?.trim()?.uppercase() != "APROBADA" && NuevaCotizacionRules.monedaDe(d.currency) != null
 
     /** Ya salió o se cerró: guardar conserva la versión que vio el cliente y la regresa a borrador. */
     fun avisoDeVersion(d: CotizacionDetalleDto): String? =
@@ -74,7 +72,7 @@ object EditarCotizacionRules {
             vigenciaDias = dias ?: NuevaCotizacionRules.VIGENCIA_DIAS,
             ivaPct = d.items.orEmpty().firstNotNullOfOrNull { p -> entero(p.tax)?.takeIf { it > 0 } } ?: NuevaCotizacionRules.IVA_PCT,
             conIva = d.conIva != false,
-            moneda = NuevaCotizacionRules.MONEDA,
+            moneda = NuevaCotizacionRules.monedaDe(d.currency) ?: NuevaCotizacionRules.MONEDA,
             modoMargen = MargenModo.deApi(d.marginMode),
         )
     }
@@ -102,6 +100,7 @@ object EditarCotizacionRules {
             depositPercent = b.anticipoPct,
             marginPercent = b.margenPct,
             conIva = b.conIva,
+            currency = b.moneda?.takeIf { it != valoresDe(d).moneda },
             marginMode = b.modoMargen?.clave,
             items = if (b.partidas != original.partidas) NuevaCotizacionRules.partidasDeApi(b.partidas, valores) else null,
             objetivo = TextosCotizacionRules.escribirObjetivo(b.textos).takeIf { it != TextosCotizacionRules.escribirObjetivo(original.textos) },

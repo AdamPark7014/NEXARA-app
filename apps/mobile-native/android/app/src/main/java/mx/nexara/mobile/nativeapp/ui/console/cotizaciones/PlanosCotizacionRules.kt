@@ -24,7 +24,8 @@ object PlanosCotizacionRules {
     fun editable(d: CotizacionDetalleDto): Boolean = d.id != null && d.bloqueada == false
 
     /** Los precios de los paquetes están en pesos. */
-    fun admitePaquetes(d: CotizacionDetalleDto): Boolean = editable(d) && EditarCotizacionRules.puede(d)
+    fun admitePaquetes(d: CotizacionDetalleDto): Boolean = 
+        editable(d) && EditarCotizacionRules.puede(d) && NuevaCotizacionRules.monedaDe(d.currency) == NuevaCotizacionRules.MONEDA
 
     fun esPropio(p: PlanoCotizacionDto): Boolean = p.origen != "actividad"
 

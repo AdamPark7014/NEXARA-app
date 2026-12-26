@@ -468,6 +468,7 @@ data class EditarCotizacionBody(
     val depositPercent: Int? = null,
     val marginPercent: Double? = null,
     val conIva: Boolean? = null,
+    val currency: String? = null,
     val marginMode: String? = null,
     val items: List<CotizacionPartidaBody>? = null,
     val objetivo: String? = null,
@@ -545,6 +546,8 @@ data class PlantillaCotizacionDto(
     val conPartidas: Boolean? = null,
     val partidas: Int? = null,
     val projectName: String? = null,
+    /** `MXN` · `USD`; null si la API todavía no lo manda. */
+    val currency: String? = null,
 )
 
 data class PlantillaCompletaDto(val id: Long = 0, val nombre: String? = null, val contenido: PlantillaContenidoDto? = null)

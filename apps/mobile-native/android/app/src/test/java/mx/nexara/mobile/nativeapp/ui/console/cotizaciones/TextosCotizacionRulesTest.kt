@@ -138,14 +138,42 @@ class TextosCotizacionRulesTest {
     }
 
     @Test
-    fun `una plantilla sin partidas conserva las mias y una en dolares no se usa`() {
+    fun `una plantilla sin partidas conserva las mias`() {
         val sin = plantilla.copy(contenido = plantilla.contenido!!.copy(items = emptyList(), projectName = ""))
         val b = TextosCotizacionRules.conPlantilla(borrador.copy(proyecto = "Mío"), sin)
         assertEquals("Cámara", b.partidas[0].nombre)
         assertEquals("Mío", b.proyecto)
         assertNull(TextosCotizacionRules.problemaDePlantilla(sin))
-        assertNotNull(TextosCotizacionRules.problemaDePlantilla(plantilla.copy(contenido = plantilla.contenido!!.copy(currency = "USD"))))
         assertNotNull(TextosCotizacionRules.problemaDePlantilla(PlantillaCompletaDto(1)))
+    }
+
+    @Test
+    fun `una plantilla en dolares deja la cotizacion en dolares`() {
+        val enDolares = plantilla.copy(contenido = plantilla.contenido!!.copy(currency = "USD"))
+        assertNull(TextosCotizacionRules.problemaDePlantilla(enDolares))
+        val b = TextosCotizacionRules.conPlantilla(borrador, enDolares)
+        assertEquals("USD", NuevaCotizacionRules.cuerpo(b, hoy).currency)
+        assertEquals(9_999L, b.partidas[0].precioCentavos)
+        assertEquals("la de pesos regresa a pesos", "MXN", NuevaCotizacionRules.cuerpo(TextosCotizacionRules.conPlantilla(b, plantilla), hoy).currency)
+        val sinPartidas = enDolares.copy(contenido = enDolares.contenido!!.copy(items = emptyList()))
+        assertEquals("mis precios en pesos no se vuelven dólares", "MXN", NuevaCotizacionRules.cuerpo(TextosCotizacionRules.conPlantilla(borrador, sinPartidas), hoy).currency)
+        assertEquals("USD", TextosCotizacionRules.conPlantilla(Borrador(), sinPartidas).moneda)
+        assertEquals("Sin partidas · En dólares", TextosCotizacionRules.detalleDePlantilla(PlantillaCotizacionDto(1, currency = "USD")))
+        assertEquals("Sin partidas", TextosCotizacionRules.detalleDePlantilla(PlantillaCotizacionDto(1)))
+    }
+
+    @Test
+    fun `cambiar de moneda no toca precios ni condiciones y el tipo de cambio se guarda aparte`() {
+        val r = NuevaCotizacionRules
+        val b = r.conDolares(borrador.copy(opciones = mapOf("carta" to "x")), true)
+        assertEquals(borrador.partidas, b.partidas)
+        assertFalse(r.condicionesCambiadas(b))
+        assertEquals("Cambiar la moneda no convierte los precios", r.textoDolares(b))
+        assertNull(r.conDolares(b, false).moneda)
+        val n = r.conTipoCambio(b, "  DOF  del día de pago ")
+        assertEquals("DOF del día de pago", r.tipoCambio(n))
+        assertEquals(mapOf("carta" to "x", "tipoCambioNota" to "DOF del día de pago"), r.cuerpo(n, hoy).opciones)
+        assertEquals("sin cambio no inventa opciones", borrador, r.conTipoCambio(borrador, " "))
     }
 
     @Test

@@ -2355,6 +2355,7 @@ export class CotizacionesService {
         conPartidas: Boolean(f.conPartidas),
         partidas: contenido.items.length,
         projectName: contenido.projectName,
+        currency: contenido.currency,
         createdById: f.createdById ?? null,
         updatedAt: f.updatedAt,
       };

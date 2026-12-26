@@ -118,6 +118,9 @@ describe("el documento con personalización", () => {
     expect(doc.partidas[0]).toMatchObject({ name: "Cámara", qty: 3, unitPrice: 800, brand: "Hikvision" });
     expect(doc.terminos).toEqual({ noIncluye: "Obra civil.", otras: "Precios en USD." });
     expect(doc.moneda).toBe("USD");
+    // Sin partidas propias, los precios ya capturados en pesos no se vuelven dólares.
+    expect(documentoDesdePlantilla({ ...contenido, items: [] }, { ...doc, moneda: "MXN" }).moneda).toBe("MXN");
+    expect(documentoDesdePlantilla({ ...contenido, items: [] }).moneda).toBe("USD");
     expect(doc.depositPercent).toBe(60);
     expect(doc.opciones.columnas.marcaModelo).toBe(true);
     expect(doc.opciones.condiciones.formaPago).toBe("Transferencia");

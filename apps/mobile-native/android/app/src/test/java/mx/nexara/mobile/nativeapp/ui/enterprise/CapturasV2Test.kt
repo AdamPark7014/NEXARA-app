@@ -837,6 +837,15 @@ class CapturasV2Test {
     private val nuevaLlenaConTotal get() = nuevaConTotales(nuevaLlena.borrador.modoMargen ?: mx.nexara.mobile.nativeapp.ui.console.cotizaciones.MargenModo.NUEVA)
     @Test fun nuevaCotizacionLlenaClaro() = capturar("5-nueva-cotizacion", false, completa = true) { NuevaCotizacion(nuevaLlenaConTotal) }
     @Test fun nuevaCotizacionLlenaOscuro() = capturar("5-nueva-cotizacion", true) { NuevaCotizacion(nuevaLlenaConTotal) }
+    @Composable private fun CondicionesEnDolares() {
+        val r = mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionRules
+        val s = nuevaLlenaConTotal.copy(borrador = r.conTipoCambio(r.conDolares(nuevaLlenaConTotal.borrador, true), "Tipo de cambio DOF del día de pago"))
+        Column(Modifier.fillMaxSize().padding(16.dp)) {
+            mx.nexara.mobile.nativeapp.ui.console.cotizaciones.SeccionCondiciones(s, onEditar = {}, onIva = {}, onDolares = {}, onModo = {}, onRestablecer = {})
+        }
+    }
+    @Test fun nuevaCotizacionDolaresClaro() = capturar("5-nueva-cotizacion-dolares", false) { CondicionesEnDolares() }
+    @Test fun nuevaCotizacionDolaresOscuro() = capturar("5-nueva-cotizacion-dolares", true) { CondicionesEnDolares() }
     @Test fun nuevaCotizacionLetraGrande() = capturar("12-letra-grande-nueva-cotizacion", false, letra = 1.3f) { NuevaCotizacion(nuevaLlenaConTotal) }
 
     /** Lo que deja «Cotizar con IA»: partidas con lo dudoso marcado, cliente fuera del padrón, complementos, aviso y condiciones cambiadas. */

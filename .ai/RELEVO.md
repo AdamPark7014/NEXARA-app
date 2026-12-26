@@ -5,6 +5,14 @@
 
 
 
+- **2026-12-26 15:05 México (21:05 UTC) · claude-code (laptop, hilo «Mejorar crear cotizaciones en el teléfono») · Cotizaciones en dólares desde los dos teléfonos.** SIN DESPLEGAR Y SIN PUBLICAR.
+  Tomé del relevo del 26-12 la pendiente «Plantillas de cotización en dólares». Adam (20-12): «sigue desde donde lo deje la otra cuenta de Claude».
+  Android e iPhone: una plantilla en dólares ya se usa (antes mandaba a la computadora); «Cotizar en dólares (USD)» en Condiciones; nota de tipo de cambio, que sale en el PDF; una cotización en dólares ya se puede editar. La búsqueda de partidas y «Cotizar con IA» piden precios en la moneda de la cotización. Cambiar de moneda no convierte precios (igual que la web) y la pantalla lo dice. Los paquetes siguen solo en pesos.
+  Web y apps: una plantilla en dólares sin partidas ya no vuelve dólares los precios capturados en pesos. API y web: la lista de plantillas dice la moneda (`currency`); sin desplegar la API, las apps funcionan pero no muestran «En dólares» en la lista.
+  Archivos: `NuevaCotizacionRules`, `TextosCotizacionRules`, `EditarCotizacionRules` y `PlanosCotizacionRules` (Kotlin y Swift), `NuevaCotizacionIa.kt`, `NuevaCotizacionView.swift`, `cotizacion-documento.ts`, `ElegirPlantilla.tsx`, `cotizaciones.service.ts`.
+  Verificado: 191 pruebas de Android en verde y capturas de Condiciones. API, web e iPhone los comprueba el CI de este commit. Sin migraciones. Falta: capataz y teléfono real; publicar pide el OK de Adam.
+  Web: hecho. API: hecho. Android: hecho, sin publicar. iOS: hecho, sin publicar.
+
 - **2026-12-26 14:56 México (20:56 UTC) · claude-code (laptop, hilo «Llevar los procesos de Nexara a un 10») · A quién le suena cada área, dentro de las apps; Supervisión sin gente a cargo.** SIN DESPLEGAR.
   Centro de control › Empresa › «A quién le suena» (Android e iPhone): Soporte, Clientes y cotizaciones y Dirección, hasta 4 tandas de 6 personas. Guarda solo esa área, sobre lo que hay en el servidor; no se encola sin señal.
   A quien ya no está activo se le marca y pide quitarlo: antes, con alguien dado de baja en un área, no se podía guardar nada de llamadas y no se decía quién era.

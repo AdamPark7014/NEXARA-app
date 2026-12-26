@@ -219,18 +219,12 @@ object TextosCotizacionRules {
 
     fun detalleDePlantilla(p: PlantillaCotizacionDto): String = listOfNotNull(
         if (p.conPartidas == true) NuevaCotizacionRules.textoPartidas(p.partidas ?: 0) else "Sin partidas",
+        "En dólares".takeIf { NuevaCotizacionRules.monedaDe(p.currency) == NuevaCotizacionRules.DOLARES },
         p.projectName?.trim()?.takeIf { it.isNotEmpty() },
     ).joinToString(" · ")
 
-    /** La app cotiza solo en pesos: una plantilla en dólares se usa en la computadora. */
-    fun problemaDePlantilla(p: PlantillaCompletaDto): String? {
-        val moneda = p.contenido?.currency?.trim()?.uppercase().orEmpty()
-        return when {
-            p.contenido == null -> "La plantilla llegó vacía. Vuelve a intentarlo."
-            moneda.isNotEmpty() && moneda != NuevaCotizacionRules.MONEDA -> "Esta plantilla está en dólares: úsala desde la computadora."
-            else -> null
-        }
-    }
+    fun problemaDePlantilla(p: PlantillaCompletaDto): String? =
+        if (p.contenido == null) "La plantilla llegó vacía. Vuelve a intentarlo." else null
 
     /** Lo que se pierde al usar una plantilla con algo ya capturado; null = nada. */
     fun loQueReemplaza(b: Borrador, conPartidas: Boolean): String? {
@@ -267,6 +261,8 @@ object TextosCotizacionRules {
             proyecto = c.projectName?.trim()?.takeIf { it.isNotEmpty() } ?: b.proyecto,
             partidas = partidas.ifEmpty { b.partidas },
             anticipoPct = c.depositPercent?.toInt()?.coerceIn(0, 100) ?: b.anticipoPct,
+            // Sin partidas propias se quedan las ya capturadas, con la moneda en que se escribieron.
+            moneda = if (partidas.isEmpty() && b.partidas.isNotEmpty()) b.moneda else NuevaCotizacionRules.monedaDe(c.currency) ?: NuevaCotizacionRules.MONEDA,
             textos = leer(c.objetivo, c.alcanceBloques),
             opciones = c.opciones,
             plantilla = Plantilla(

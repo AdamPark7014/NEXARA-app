@@ -197,8 +197,8 @@ class CotizacionesRepository internal constructor(
 
     suspend fun clientes(): List<CotizacionClienteDto> = withContext(Dispatchers.IO) { apiSinCola.clientes("COMERCIAL") }
 
-    suspend fun partidasFrecuentes(q: String): List<PartidaFrecuenteDto> =
-        withContext(Dispatchers.IO) { apiSinCola.partidasFrecuentes(q, "MXN") }
+    suspend fun partidasFrecuentes(q: String, moneda: String): List<PartidaFrecuenteDto> =
+        withContext(Dispatchers.IO) { apiSinCola.partidasFrecuentes(q, moneda) }
 
     suspend fun revisores(): List<RevisorDto> = withContext(Dispatchers.IO) { apiSinCola.revisores() }
 

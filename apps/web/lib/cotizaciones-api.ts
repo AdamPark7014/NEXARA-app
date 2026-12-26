@@ -989,6 +989,7 @@ export type PlantillaGuardadaResumen = {
   conPartidas: boolean;
   partidas: number;
   projectName?: string | null;
+  currency?: Moneda | null;
   updatedAt?: string | null;
 };
 

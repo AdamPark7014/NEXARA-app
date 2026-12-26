@@ -17,7 +17,9 @@ enum PlanosCotizacionRules {
     static func editable(_ d: CotizacionDetalle) -> Bool { d.id != nil && d.bloqueada == false }
 
     /// Los precios de los paquetes están en pesos.
-    static func admitePaquetes(_ d: CotizacionDetalle) -> Bool { editable(d) && EditarCotizacionRules.puede(d) }
+    static func admitePaquetes(_ d: CotizacionDetalle) -> Bool {
+        editable(d) && EditarCotizacionRules.puede(d) && NuevaCotizacionRules.monedaDe(d.currency) == NuevaCotizacionRules.moneda
+    }
 
     static func esPropio(_ p: PlanoCotizacion) -> Bool { p.origen != "actividad" }
 

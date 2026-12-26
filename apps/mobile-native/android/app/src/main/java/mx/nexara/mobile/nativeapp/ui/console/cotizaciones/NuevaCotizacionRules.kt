@@ -40,6 +40,8 @@ object NuevaCotizacionRules {
     const val MARGEN_PCT = 20
     const val IVA_PCT = 16
     const val MONEDA = "MXN"
+    const val DOLARES = "USD"
+    const val MAX_TIPO_CAMBIO = 200
     const val UNIDAD = "Pieza"
 
     /**
@@ -70,7 +72,7 @@ object NuevaCotizacionRules {
 
     /**
      * Lo que manda `valores-por-omision`, campo por campo: el que falte o venga fuera de rango (margen de −100 a 1000, anticipo de 0 a 100, vigencia de
-     * 1 a 365 días, IVA de 0 a 100) cae en su valor de [Valores.RESPALDO]. Una moneda desconocida no se acepta: la app solo cotiza en pesos.
+     * 1 a 365 días, IVA de 0 a 100) cae en su valor de [Valores.RESPALDO]. Se abre en pesos; los dólares se eligen en cada cotización.
      */
     fun valoresDe(dto: ValoresPorOmisionDto?): Valores {
         val base = Valores.RESPALDO
@@ -84,6 +86,13 @@ object NuevaCotizacionRules {
             moneda = dto.currency?.trim()?.uppercase()?.takeIf { it == MONEDA } ?: base.moneda,
             modoMargen = MargenModo.conocido(dto.marginMode),
         )
+    }
+
+    /** La moneda de algo guardado: sin dato son pesos; null si no es una de las dos con las que se cotiza. */
+    fun monedaDe(texto: String?): String? = when (val m = texto?.trim()?.uppercase().orEmpty()) {
+        "", MONEDA -> MONEDA
+        DOLARES -> m
+        else -> null
     }
 
     /** El catálogo se consulta con 2 letras o más (`MIN_LETRAS_BUSQUEDA` de la API); con menos casi todo coincide. */
@@ -151,6 +160,8 @@ object NuevaCotizacionRules {
         val anticipoPct: Int? = null,
         val vigenciaDias: Long? = null,
         val conIva: Boolean? = null,
+        /** La moneda, si no es la de [Valores]. Cambiarla no convierte los precios (igual que la web). */
+        val moneda: String? = null,
         /** Los textos de la propuesta; vacíos, el PDF lleva los generales. */
         val textos: TextosCotizacionRules.Textos = TextosCotizacionRules.Textos(),
         /** Personalización del PDF, tal como la manda el servidor; null = la de siempre. */
@@ -182,10 +193,33 @@ object NuevaCotizacionRules {
         anticipoPct = b.anticipoPct ?: v.anticipoPct,
         vigenciaDias = b.vigenciaDias ?: v.vigenciaDias,
         conIva = b.conIva ?: v.conIva,
+        moneda = b.moneda ?: v.moneda,
     )
 
     /** ¿Alguna condición difiere de la de la empresa? (para decir «cambiaste las condiciones» y ofrecer volver). */
-    fun condicionesCambiadas(b: Borrador, v: Valores = Valores.RESPALDO): Boolean = condiciones(b, v) != v
+    fun condicionesCambiadas(b: Borrador, v: Valores = Valores.RESPALDO): Boolean = condiciones(b, v).copy(moneda = v.moneda) != v
+
+    fun enDolares(b: Borrador, v: Valores = Valores.RESPALDO): Boolean = condiciones(b, v).moneda == DOLARES
+
+    fun conDolares(b: Borrador, si: Boolean, v: Valores = Valores.RESPALDO): Borrador =
+        b.copy(moneda = (if (si) DOLARES else MONEDA).takeIf { it != v.moneda })
+
+    fun textoDolares(b: Borrador, v: Valores = Valores.RESPALDO): String = when {
+        !enDolares(b, v) && b.moneda == null -> "Los precios van en pesos"
+        b.partidas.isNotEmpty() && b.moneda != null -> "Cambiar la moneda no convierte los precios"
+        enDolares(b, v) -> "Los precios van en dólares"
+        else -> "Los precios van en pesos"
+    }
+
+    /** La nota de tipo de cambio que sale en el PDF; vive en la personalización, como en la web. */
+    fun tipoCambio(b: Borrador): String = (b.opciones?.get(TIPO_CAMBIO) as? String)?.trim().orEmpty()
+
+    fun conTipoCambio(b: Borrador, nota: String): Borrador {
+        val limpia = nota.trim().replace(Regex("\\s+"), " ").take(MAX_TIPO_CAMBIO)
+        return if (limpia == tipoCambio(b)) b else b.copy(opciones = b.opciones.orEmpty() + (TIPO_CAMBIO to limpia))
+    }
+
+    private const val TIPO_CAMBIO = "tipoCambioNota"
 
     /** Margen escrito: de −50 a 300 % (lo de afuera suele ser un dedazo); null si no se entiende. */
     fun margenDe(texto: String): Double? =
