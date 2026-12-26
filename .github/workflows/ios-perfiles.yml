@@ -175,12 +175,16 @@ jobs:
       - name: Si la app se cerró sola, dónde
         if: always() && env.TOCAN != ''
         run: |
+          # La prueba puede salir en verde aunque la app se haya cerrado a la mitad: aquí se dice y la corrida queda en rojo.
+          cat "$GITHUB_WORKSPACE"/build/perfiles/avisos-*.txt || true
+          cierres=0
           # Un .ips trae un renglón de encabezado y luego el reporte: el motivo y los primeros cuadros del hilo que falló.
           for f in "$HOME"/Library/Logs/DiagnosticReports/NexaraApp-*.ips; do
             [ -f "$f" ] || continue
-            echo "== $(basename "$f")"
+            echo "== $(basename "$f")"; cierres=$((cierres+1))
             tail -n +2 "$f" | jq -r '. as $r | (.exception | tostring), (.termination | tostring), (.asi | tostring), (.lastExceptionBacktrace // [] | .[:25][] | "  ex \($r.usedImages[.imageIndex].name // "?") \(.symbol // "?") \(.sourceFile // ""):\(.sourceLine // "")"), (.threads[.faultingThread].frames[:40][] | "  \($r.usedImages[.imageIndex].name // "?") \(.symbol // "?") \(.sourceFile // ""):\(.sourceLine // "")")' || head -c 4000 "$f"
           done
+          [ "$cierres" -eq 0 ] || { echo "::error::La app se cerró sola $cierres veces"; exit 1; }
 
       - name: Láminas
         if: always() && env.TOCAN != ''

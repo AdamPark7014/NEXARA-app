@@ -9,7 +9,8 @@
   Qué pasaba: al dar de alta un cliente de servicio, la app se cerraba a ratos (16 cierres en una corrida de 30 altas). La pila señala `ServiciosView.cargar()` y `swift_task_dealloc`: varios `async let` en una función, falla del compilador (swiftlang/swift#87571).
   Entró con 2c6eaedc, posterior a la 1.5.8. La 1.5.8 usa `async let` en otras pantallas; ahí no se le ha visto ningún cierre.
   Arreglo: todos los `async let` de la app pasan a `Task { … }` con `.value`, y `scripts/ios-static-check.py` los rechaza. Con el arreglo, otra corrida de 30 altas sin ningún cierre; CI en verde con las pruebas de iPhone. Android no aplica (es del compilador de Swift).
-  `ios-perfiles.yml` ahora dice dónde se cerró la app y puede repetir una tarea: `inputs[tarea]` (expresión regular) e `inputs[veces]`.
+  12:50 México (18:50 UTC): tareas de los 11 perfiles en iPhone con el arreglo, sin cierres y sin ninguna atorada.
+  `ios-perfiles.yml` ahora dice dónde se cerró la app y puede repetir una tarea: `inputs[tarea]` (expresión regular) e `inputs[veces]`. Si la app se cierra, la corrida queda en rojo (antes podía salir en verde).
 
 - **2026-12-26 04:45 México (10:45 UTC) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · Las apps, vistas en capturas de los 11 perfiles.** SIN DESPLEGAR.
   CI de 96a6c00e en verde, con las pruebas de iPhone. En Android ninguna tarea se atoró, tampoco convocar una reunión en su hoja nueva. En iPhone se vieron las pantallas; sus tareas no se repitieron después de 96a6c00e.
