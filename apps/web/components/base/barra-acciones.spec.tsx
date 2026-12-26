@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { useRef } from "react";
 import { render } from "@testing-library/react";
-import { subidaPorBarra, useAltoDeBarraDeAcciones } from "./barra-acciones";
+import { huecoParaBurbuja, subidaPorBarra, useAltoDeBarraDeAcciones } from "./barra-acciones";
 
 /** Una barra que solo a veces se pega abajo (Mi perfil: solo con cambios por guardar). */
 function Barra({ pegada }: { pegada: boolean }) {
@@ -45,5 +45,12 @@ describe("subidaPorBarra", () => {
     expect(subidaPorBarra(900, { top: 790, bottom: 850 })).toBe(110);
     expect(subidaPorBarra(900, { top: 721, bottom: 781 })).toBe(0);
     expect(subidaPorBarra(900, { top: 960, bottom: 1020 })).toBe(0);
+  });
+});
+
+describe("huecoParaBurbuja", () => {
+  it("aparta el lugar de la burbuja solo si el pie llega hasta ella", () => {
+    expect(huecoParaBurbuja(1366, 1334)).toBe(56);
+    expect(huecoParaBurbuja(1920, 1500)).toBe(0);
   });
 });

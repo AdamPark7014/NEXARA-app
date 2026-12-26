@@ -497,7 +497,7 @@ export default function InicioDeCuadros() {
         </section>
       ) : null}
 
-      {vertientes.length > 0 ? (
+      {vertientes.length > 0 || conBuscador ? (
         <div className={styles.seccion}>
           <h2>Módulos</h2>
           {conBuscador ? buscador : null}
@@ -510,7 +510,6 @@ export default function InicioDeCuadros() {
         data-familias={grupos.length > 1 ? grupos.length : undefined}
         data-listo={ancho > 0 && listo ? "true" : undefined}
       >
-        {conBuscador && vertientes.length === 0 ? buscador : null}
         {grupos.length === 0 && busca ? <p className={styles.sinModulos}>Ningún módulo se llama así.</p> : null}
         {grupos.map((g) => (
           <section key={g.titulo} className={styles.familia} aria-label={grupos.length > 1 ? g.titulo : "Módulos"}>

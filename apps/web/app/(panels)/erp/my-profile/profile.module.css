@@ -115,6 +115,8 @@
 .saveBarFija {
   position: sticky;
   bottom: calc(var(--nx-tabbar-alto, 0px) + var(--nx-avisos-alto, 0px));
+  /* El lugar de la burbuja (barra-acciones.ts). */
+  padding-right: var(--nx-barra-hueco, 0px);
 }
 
 .saveNote {

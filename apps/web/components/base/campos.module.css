@@ -599,7 +599,8 @@
   gap: var(--ui-s3);
   flex-wrap: wrap;
   margin-top: var(--ui-s5);
-  padding: 12px 20px;
+  /* --nx-barra-hueco (barra-acciones.ts): el lugar de la burbuja, para que no quede encima de los botones. */
+  padding: 12px max(20px, var(--nx-barra-hueco, 0px)) 12px 20px;
   background: color-mix(in srgb, var(--ui-surface) 94%, transparent);
   /* Tarjeta como las secciones de arriba: suelta en un formulario corto y pegada abajo en uno largo. */
   border: 1px solid var(--ui-border);

@@ -16,6 +16,9 @@ const VARIABLE = "--nx-barra-acciones-alto";
 const SUBE = "--nx-barra-acciones-sube";
 /** La burbuja mide 56 y se despega 20 del borde. */
 const ESQUINA = 80;
+/** Con ancho de sobra la burbuja no sube (tapaba el último campo): el pie le aparta su lugar a la derecha. */
+const HUECO = "--nx-barra-hueco";
+const ANCHO_CON_HUECO = 641;
 const barras = new Map<HTMLElement, number>();
 
 /** Lo que hay que subir desde el borde de abajo (`base`) para quedar encima de la barra; 0 si no se cruzan. */
@@ -23,11 +26,23 @@ export function subidaPorBarra(base: number, barra: { top: number; bottom: numbe
   return barra.top < base && barra.bottom > base - ESQUINA ? Math.round(base - barra.top) : 0;
 }
 
+/** Lo que el pie deja libre a su derecha para que sus botones terminen antes de la burbuja; 0 si no la alcanza. */
+export function huecoParaBurbuja(ancho: number, derecha: number): number {
+  return Math.max(0, Math.round(derecha - (ancho - ESQUINA - 8)));
+}
+
 function publicarSubida() {
-  const sube = Math.max(
-    0,
-    ...[...barras.keys()].map((b) => subidaPorBarra(window.innerHeight - (parseFloat(getComputedStyle(b).bottom) || 0), b.getBoundingClientRect())),
-  );
+  const ancho = document.documentElement.clientWidth;
+  let sube = 0;
+  for (const b of barras.keys()) {
+    const caja = b.getBoundingClientRect();
+    const cruce = subidaPorBarra(window.innerHeight - (parseFloat(getComputedStyle(b).bottom) || 0), caja);
+    if (ancho >= ANCHO_CON_HUECO) b.style.setProperty(HUECO, `${huecoParaBurbuja(ancho, caja.right)}px`);
+    else {
+      b.style.removeProperty(HUECO);
+      sube = Math.max(sube, cruce);
+    }
+  }
   const raiz = document.documentElement.style;
   if (sube > 0) raiz.setProperty(SUBE, `${sube}px`);
   else raiz.removeProperty(SUBE);
@@ -66,6 +81,7 @@ export function useAltoDeBarraDeAcciones(ref: RefObject<HTMLElement | null>, act
       window.removeEventListener("scroll", publicarSubida, { capture: true });
       window.removeEventListener("resize", publicarSubida);
       barras.delete(barra);
+      barra.style.removeProperty(HUECO);
       publicar();
     };
   }, [ref, activa]);
