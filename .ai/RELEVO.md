@@ -33,6 +33,13 @@
   Supervisión: a quien no tiene gente a cargo le dice «Tu día» y «No tienes gente a cargo. Puedes planear lo tuyo.», sin contarse a sí mismo. Web, Android e iPhone.
   Pruebas: API 58 (12 con base de datos no corrieron en la laptop), web 63, Android en verde, tipos limpios. iPhone lo compila el CI. Tarea nueva de gerencia en `scripts/perfiles/tareas.py`. Falta verlo en capturas.
 
+- **2026-12-26 15:47 México (21:47 UTC) · claude-code (laptop, hilo «Terminar pendientes de la otra cuenta») · CFDI en dólares y web pública.** SIN DESPLEGAR.
+  Dos rojos del CI de 74ac2df46, míos, corregidos: estilos de «Pasar a otro carril» (la web no compilaba) y un botón de Material en Android.
+  «Preparar CFDI»: si la factura no va en pesos pide el tipo de cambio (4 decimales, como el DOF), enseña lo que dice la cotización y no deja timbrar sin él. También se captura al editar el borrador en Android y iPhone. `PATCH accounting/invoices/:id` acepta `exchangeRate`; la revisión lo devuelve con `notaTipoCambio`.
+  La póliza de una factura en dólares se registraba con los dólares como si fueran pesos: ahora va en pesos a su tipo de cambio, y el cobro usa el mismo para que la cuenta del cliente quede en cero. Falta que la contadora diga a qué cuenta va la diferencia cambiaria cuando el cobro entra a otro tipo de cambio.
+  Web pública: Soluciones abre con los servicios de cada industria a la mano y Cobertura con el mapa de la ciudad al lado del texto. Se borraron las seis `campo-*-nexara` y `render-sala-monitoreo`, que ninguna página usaba (regla de Adam del 06-12: donde se habla de trabajo real, solo fotos reales); se quedan los cinco `render-*` que ilustran servicios. Los 404 de `seo_home`, `home_cta` y `seo_contacto` eran secciones sin nada publicado: la API contesta vacío y la página usa sus textos.
+  Sin migraciones. Web, API: hecho. Android y iOS: hecho el tipo de cambio; la web pública no aplica. Falta: capataz.
+
 - **2026-12-26 15:29 México (21:29 UTC) · claude-code (laptop, hilo «Terminar pendientes de la otra cuenta») · Portal y salas completo; Usuarios y Plantilla sin selectores del navegador.** SIN DESPLEGAR.
   Pasar un mensaje a otro carril (API, web, Android, iPhone): entre carriles del equipo se mueve con sus respuestas; hacia el cliente sale una copia que la IA redacta y la persona revisa antes de enviar. Eval 27/27, US$0.00007 por mensaje.
   En «Todo», cada mensaje dice su carril y si lo ve el cliente. Los adjuntos del portal ya abren (daban 404) y solo los de un carril que ese cliente ve: antes, el portal de proyectos abría cualquier archivo del chat con tener la liga.
