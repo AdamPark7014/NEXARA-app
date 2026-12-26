@@ -3474,7 +3474,6 @@ export class VentasService {
           select: { stage: true, value: true, closedAt: true, createdAt: true },
         },
       },
-      take: 500,
     });
 
     const customerRows = clients.map((c) => {

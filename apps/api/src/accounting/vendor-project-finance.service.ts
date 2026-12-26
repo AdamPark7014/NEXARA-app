@@ -441,7 +441,6 @@ export class VendorProjectFinanceService {
           },
         },
         orderBy: { issueDate: 'desc' },
-        take: 200,
       }),
       this.prisma.purchaseOrder.findMany({
         where: { ...scope, deletedAt: null, supplierId },
@@ -456,7 +455,6 @@ export class VendorProjectFinanceService {
           _count: { select: { items: true, invoices: { where: { deletedAt: null } } } },
         },
         orderBy: { orderDate: 'desc' },
-        take: 100,
       }),
       this.prisma.payment.findMany({
         where: { ...scope, invoice: { supplierId, ...scope } },
@@ -470,7 +468,6 @@ export class VendorProjectFinanceService {
           invoice: { select: { invoiceNumber: true } },
         },
         orderBy: { paymentDate: 'desc' },
-        take: 100,
       }),
       this.prisma.supplierEvaluation.findMany({
         where: { ...scope, supplierId },
@@ -1096,7 +1093,6 @@ export class VendorProjectFinanceService {
           activity: { select: { id: true, anNumber: true, titulo: true } },
         },
         orderBy: { issueDate: 'desc' },
-        take: 500,
       }),
       this.prisma.expense.findMany({
         where: {
@@ -1117,7 +1113,6 @@ export class VendorProjectFinanceService {
           actividad: { select: { anNumber: true } },
         },
         orderBy: { fechaSolicitud: 'desc' },
-        take: 500,
       }),
       this.prisma.viatico.findMany({
         where: {
@@ -1151,7 +1146,6 @@ export class VendorProjectFinanceService {
           },
         },
         orderBy: { fechaSolicitud: 'desc' },
-        take: 500,
       }),
       this.prisma.stockMovement.findMany({
         where: { ...scope, type: 'DISPATCH', activity: { projectId } },
@@ -1166,7 +1160,6 @@ export class VendorProjectFinanceService {
           activity: { select: { anNumber: true } },
         },
         orderBy: { createdAt: 'desc' },
-        take: 500,
       }),
     ]);
 
@@ -1365,13 +1358,11 @@ export class VendorProjectFinanceService {
         where: { ...scope, projectId },
         select: { id: true, category: true, amount: true, incurredAt: true, note: true },
         orderBy: { incurredAt: 'desc' },
-        take: 500,
       }),
       this.prisma.workProjectPayroll.findMany({
         where: { ...scope, projectId },
         select: { id: true, employee: true, amount: true, paidAt: true, note: true },
         orderBy: { paidAt: 'desc' },
-        take: 500,
       }),
       this.prisma.workProjectLog.findMany({
         where: { ...scope, projectId },

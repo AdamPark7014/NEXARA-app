@@ -133,7 +133,7 @@ final class OrdenesCompraRepository {
 
     func ordenes() async throws -> [OrdenCompra] {
         let pagina: OrdenesCompraPagina = try ApiClient.decodeOne(
-            try await api.get("procurement/purchase-orders", query: ["page": "1", "limit": "50"])
+            try await api.get("procurement/purchase-orders", query: ["page": "1", "limit": "100"])
         )
         return pagina.data ?? []
     }
@@ -153,7 +153,7 @@ final class OrdenesCompraRepository {
 
     func requisiciones() async throws -> [RequisicionCompra] {
         let pagina: RequisicionesPagina = try ApiClient.decodeOne(
-            try await api.get("procurement/requisitions", query: ["page": "1", "limit": "50"])
+            try await api.get("procurement/requisitions", query: ["page": "1", "limit": "100"])
         )
         return pagina.data ?? []
     }

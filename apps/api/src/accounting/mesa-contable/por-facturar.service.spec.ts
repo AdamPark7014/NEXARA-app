@@ -127,4 +127,26 @@ describe('PorFacturarService.listar', () => {
     expect(r.items[0].pendientes.map((p) => p.clave)).toEqual(['precio']);
     expect(r.items[0].detalle).toContain('Carolina M.');
   });
+
+  it('una partida cuya factura se borró o se canceló vuelve a estar por facturar', async () => {
+    const linea = (id: number, invoice: unknown) => ({
+      id, qty: 1, unitPrice: 100, tax: 0, discount: 0, invoiceItem: invoice ? { invoice } : null,
+    });
+    const svc = crear({
+      pedidos: [
+        {
+          id: 1, orderId: 'OV-1', projectId: 9, createdAt: hace(3),
+          lines: [
+            linea(1, { id: 5, status: 'DRAFT', deletedAt: new Date(), isCancelled: false }),
+            linea(2, { id: 6, status: 'CANCELLED', deletedAt: null, isCancelled: true }),
+            linea(3, { id: 7, status: 'SENT', deletedAt: null, isCancelled: false }),
+          ],
+          project: { name: 'Obra', opportunity: { client: cliente(1) } },
+        },
+      ],
+    });
+    const r = await svc.listar(1);
+    expect(r.items[0]).toMatchObject({ importe: 200, facturaBorradorId: null });
+    expect(r.items[0].detalle).toContain('2 de 3');
+  });
 });

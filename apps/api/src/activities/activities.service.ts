@@ -44,7 +44,7 @@ import { generateTicketReportPdf } from './ticket-report-pdf.js';
 import { generateActivitiesReportPdf } from './activities-report-pdf.js';
 import { pdfFecha, pdfFechaHora, pdfPeriodo } from '../common/pdf/nexara-pdf-theme.js';
 import { assertCompanyAccess, companyWhere, resolveRequiredCompanyId } from '../common/tenant/tenant-scope.js';
-import { ACTIVITY_STATUS, isClosedStatus, isFinishedStatus, normalizeActivityStatus } from './activity-status.js';
+import { ACTIVITY_STATUS, isClosedStatus, isFinishedStatus, normalizeActivityStatus, OPEN_ACTIVITY_WHERE } from './activity-status.js';
 import { isCeoEquivalentEmail } from '../common/platform-accounts.js';
 import { esNoCumplida } from './incumplimiento.js';
 import { leerIncumplimientos } from './incumplimiento-lectura.js';
@@ -784,12 +784,7 @@ export class ActivitiesService {
       ]);
       return buildPaginatedResponse(data, total, query);
     }
-    return this.prisma['activity'].findMany({
-      where,
-      include,
-      orderBy: { fechaAsignacion: 'desc' },
-      take,
-    });
+    return this.recientesYAbiertas(where, include, take);
   }
 
   async findAllDetailed() {
@@ -875,10 +870,30 @@ export class ActivitiesService {
     });
   }
 
+  /**
+   * Las más recientes y, si no cupieron todas, también las que siguen abiertas: con el tope solo, una actividad de hace
+   * semanas todavía viva dejaba de salir en la lista y no se podía elegir para un viático.
+   */
+  private async recientesYAbiertas<I extends Prisma.ActivityInclude>(
+    where: Prisma.ActivityWhereInput,
+    include: I,
+    take: number,
+  ): Promise<Array<Prisma.ActivityGetPayload<{ include: I }>>> {
+    const recientes = await this.prisma.activity.findMany({ where, include, orderBy: { fechaAsignacion: 'desc' }, take });
+    if (recientes.length < take) return recientes as never;
+    const abiertas = await this.prisma.activity.findMany({
+      where: { AND: [where, { id: { notIn: recientes.map((a) => a.id) } }, OPEN_ACTIVITY_WHERE] },
+      include,
+      orderBy: { fechaAsignacion: 'desc' },
+      take: 500,
+    });
+    return [...recientes, ...abiertas] as never;
+  }
+
   async findByResponsible(userId: number, companyId?: number | null, autores?: number[] | null, take = DEFAULT_LIST_TAKE) {
-    return this.prisma['activity'].findMany({
-      where: { responsableId: userId, deletedAt: null, ...companyWhere(companyId ?? null) },
-      include: {
+    return this.recientesYAbiertas(
+      { responsableId: userId, deletedAt: null, ...companyWhere(companyId ?? null) },
+      {
         creador: PERSONA_ACTIVIDAD,
         responsable: PERSONA_ACTIVIDAD,
         client: true,
@@ -896,17 +911,16 @@ export class ActivitiesService {
           },
         },
       },
-      orderBy: { fechaAsignacion: 'desc' },
       take,
-    });
+    );
   }
 
   async findByAllowedUsers(userIds: number[], companyId?: number | null, autores?: number[] | null, take = DEFAULT_LIST_TAKE) {
     // Actividades cuyo responsable está en la lista (p. ej. alcance de consola para admin)
     if (!userIds || userIds.length === 0) return [];
-    return this.prisma['activity'].findMany({
-      where: { responsableId: { in: userIds }, deletedAt: null, ...companyWhere(companyId ?? null) },
-      include: {
+    return this.recientesYAbiertas(
+      { responsableId: { in: userIds }, deletedAt: null, ...companyWhere(companyId ?? null) },
+      {
         creador: PERSONA_ACTIVIDAD,
         responsable: PERSONA_ACTIVIDAD,
         client: true,
@@ -925,9 +939,8 @@ export class ActivitiesService {
           },
         },
       },
-      orderBy: { fechaAsignacion: 'desc' },
       take,
-    });
+    );
   }
 
   /** CEO / plataforma: company-wide. Managers: árbol managerId (subtree). */

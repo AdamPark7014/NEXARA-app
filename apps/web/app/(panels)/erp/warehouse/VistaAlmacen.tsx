@@ -2427,7 +2427,13 @@ export function VistaAlmacen({
               <Button size="sm" variant="primary" onClick={abrirEntrada}>Registrar movimiento</Button>
             ) : undefined,
           }}
-          footer={visibleMovements.length > 0 ? <ListFooter total={visibleMovements.length} unit="movimientos" /> : undefined}
+          footer={
+            movements.length >= 500 ? (
+              <ListFooter>Los 500 movimientos más recientes. Para ver anteriores, elige fechas o un producto.</ListFooter>
+            ) : visibleMovements.length > 0 ? (
+              <ListFooter total={visibleMovements.length} unit="movimientos" />
+            ) : undefined
+          }
         >
           <DataTable
             columns={movementColumns}

@@ -212,7 +212,6 @@ export class CostosTarifasService {
         where: { companyId: tenantId },
         select: { id: true, toolName: true, model: true, codigoInterno: true },
         orderBy: { toolName: 'asc' },
-        take: 300,
       }),
     ]);
 

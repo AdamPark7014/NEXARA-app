@@ -165,6 +165,7 @@ export default function InvoicingPage() {
   const invoiceRef = searchParams.get("invoiceRef");
 
   const [items, setItems] = useState<InvoiceRow[]>([]);
+  const [facturasParciales, setFacturasParciales] = useState<Parcial | null>(null);
   const [confirmState, setConfirmState] = useState<ConfirmState | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -232,14 +233,14 @@ export default function InvoicingPage() {
     setLoading(true); setError(null);
     try {
       const apiType = apiTypeParam(filter);
-      const params = new URLSearchParams({ limit: "100" });
-      if (apiType) params.set("type", apiType);
-      const [data, cifras] = await Promise.all([
-        apiFetch(`accounting/invoices?${params}`, token),
+      // Página por página: con solo las 100 últimas, el buscador y «Vencida» no encontraban las anteriores.
+      const [{ filas, parcial }, cifras] = await Promise.all([
+        fetchCatalogo<InvoiceRow>(`accounting/invoices${apiType ? `?type=${apiType}` : ""}`, token),
         apiFetch("accounting/invoices/resumen", token),
       ]);
       setResumen(cifras);
-      setItems(Array.isArray(data) ? data : (data?.data ?? []));
+      setItems(filas);
+      setFacturasParciales(parcial);
       loadedFilterRef.current = filter;
     } catch (e) {
       // El cuerpo crudo de Nest («{"message":["…"],"statusCode":400}») no es
@@ -937,6 +938,14 @@ export default function InvoicingPage() {
             ariaLabel="Facturas CFDI"
           />
         </ListCard>
+
+        {facturasParciales && (
+          <FootNote>
+            <span>
+              Se muestran las {facturasParciales.cargados} facturas más recientes de {facturasParciales.total}.
+            </span>
+          </FootNote>
+        )}
 
         {/* Configuración y metadatos, al final y en gris. */}
         {(conexion || canceladas > 0) && (

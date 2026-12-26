@@ -1288,7 +1288,8 @@ export class MyActivitiesService {
           },
         },
       },
-      take: 500,
+      // Sin tope propio: con 500 al azar, quien tenía más por revisar no veía todas ni sabía que faltaban.
+      orderBy: { completedAt: 'desc' },
     });
 
     const pendientes: RevisionPendienteItem[] = [];

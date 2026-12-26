@@ -10,7 +10,7 @@ import retrofit2.http.Query
 /** Órdenes de compra y proveedores (`apps/api/src/procurement/purchase-orders.controller.ts`): solo `procurement.manage`. */
 interface OrdenesCompraApi {
     @GET("procurement/purchase-orders")
-    suspend fun ordenes(@Query("page") page: Int = 1, @Query("limit") limit: Int = 50): OrdenesCompraDto
+    suspend fun ordenes(@Query("page") page: Int = 1, @Query("limit") limit: Int = 100): OrdenesCompraDto
 
     @POST("procurement/purchase-orders")
     suspend fun crear(@Body body: CrearOrdenCompraRequest): OrdenCompraDto
@@ -24,7 +24,7 @@ interface OrdenesCompraApi {
 
     /** Lo pedido que se puede cotizar (`requisitions.controller.ts`). */
     @GET("procurement/requisitions")
-    suspend fun requisiciones(@Query("page") page: Int = 1, @Query("limit") limit: Int = 50): RequisicionesDto
+    suspend fun requisiciones(@Query("page") page: Int = 1, @Query("limit") limit: Int = 100): RequisicionesDto
 
     // Comparar precios entre proveedores (`rfq.controller.ts`).
     @GET("procurement/rfq")

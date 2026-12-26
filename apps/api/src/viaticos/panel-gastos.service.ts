@@ -201,7 +201,6 @@ export class PanelGastosService {
       },
       select: this.seleccion(),
       orderBy: { fechaSolicitud: 'desc' },
-      take: 400,
     });
     const todas = await this.conNomina(await this.conFirma(rows, rows.map((r) => this.fila(r)), actor, cid), cid);
     const resumen = { porAprobar: 0, porPagar: 0, porComprobar: 0, montoPorPagar: 0, ticketsPorRevisar: 0 };
@@ -245,7 +244,6 @@ export class PanelGastosService {
         },
         select: this.seleccion(),
         orderBy: { fechaSolicitud: 'desc' },
-        take: 60,
       }),
       this.prisma.vehicleControl.findFirst({
         where: { companyId: cid, solicitanteId: usuarioId, entregaEstatus: { in: ['Pendiente', 'En uso'] }, estatusAprobacion: { notIn: ['Rechazado', 'Cancelado'] } },
@@ -268,14 +266,12 @@ export class PanelGastosService {
         where: { companyId: cid, status: { in: ['ACTIVE', 'PLANNED'] } },
         select: { id: true, title: true },
         orderBy: { title: 'asc' },
-        take: 300,
       }),
       // NEXARA es una sola empresa (29-11): la plantilla activa es la gente a quien se le asigna.
       this.prisma.user.findMany({
         where: { isActive: true },
         select: { id: true, nombre: true },
         orderBy: { nombre: 'asc' },
-        take: 400,
       }),
     ]);
     return {

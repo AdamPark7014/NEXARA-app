@@ -103,9 +103,8 @@ export class BuzonSatService implements OnModuleInit {
     }
 
     const rows = await this.prisma.invoice.findMany({
-      where: pestana === 'alertas' ? { companyId, deletedAt: null, origenSat: true } : where,
+      where,
       orderBy: { issueDate: 'desc' },
-      take: 500,
       include: {
         supplier: { select: { id: true, name: true, rfc: true, lista69B: true } },
         polizaPropuesta: { select: { id: true, estado: true, confianza: true } },

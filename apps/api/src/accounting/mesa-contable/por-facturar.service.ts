@@ -1,3 +1,4 @@
+import { partidaFacturada } from '../partida-facturada.js';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
@@ -396,7 +397,7 @@ export class PorFacturarService {
       where: {
         companyId: tenantId,
         status: { notIn: ['CANCELLED', 'CANCELED', 'CANCELADA', 'CANCELADO'] },
-        lines: { some: { OR: [{ invoiceItem: { is: null } }, { invoiceItem: { is: { invoice: { status: 'DRAFT', deletedAt: null } } } }] } },
+        lines: { some: { OR: [{ invoiceItem: { is: null } }, { invoiceItem: { is: { invoice: { OR: [{ status: 'DRAFT' }, { deletedAt: { not: null } }, { isCancelled: true }] } } } }] } },
       },
       select: {
         id: true,
@@ -410,7 +411,7 @@ export class PorFacturarService {
             unitPrice: true,
             tax: true,
             discount: true,
-            invoiceItem: { select: { invoice: { select: { id: true, status: true, deletedAt: true } } } },
+            invoiceItem: { select: { invoice: { select: { id: true, status: true, deletedAt: true, isCancelled: true } } } },
           },
         },
         project: { select: { name: true, opportunity: { select: { client: { select: CLIENTE_FACTURACION } } } } },
@@ -419,8 +420,8 @@ export class PorFacturarService {
     });
 
     return pedidos.map((p) => {
-      const sinFactura = p.lines.filter((l) => !l.invoiceItem);
-      const borrador = p.lines.find((l) => l.invoiceItem?.invoice.status === 'DRAFT' && !l.invoiceItem.invoice.deletedAt)
+      const sinFactura = p.lines.filter((l) => !partidaFacturada(l));
+      const borrador = p.lines.find((l) => partidaFacturada(l) && l.invoiceItem?.invoice.status === 'DRAFT')
         ?.invoiceItem?.invoice.id;
       const importe = cents(
         sinFactura.reduce((s, l) => {
