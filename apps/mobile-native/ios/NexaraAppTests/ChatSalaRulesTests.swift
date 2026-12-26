@@ -21,6 +21,28 @@ final class ChatSalaRulesTests: XCTestCase {
         XCTAssertFalse(ChatSalaRules.esSala(nil))
     }
 
+    // MARK: Pasar a otro carril
+
+    func testSoloElMensajePrincipalYConOtroCarrilADondeIr() {
+        let carriles = [carril(4, "cliente"), carril(5, "campo")]
+        let raiz = ChatMessageRow(raw: ["id": 50, "body": "ya quedo", "audienciaId": 5])
+        let respuesta = ChatMessageRow(raw: ["id": 51, "body": "va", "audienciaId": 5, "parentId": 50])
+        XCTAssertTrue(ChatPaseRules.sePuede(raiz, carriles))
+        XCTAssertFalse(ChatPaseRules.sePuede(raiz, [carril(5, "campo")]))
+        XCTAssertFalse(ChatPaseRules.sePuede(respuesta, carriles))
+        XCTAssertEqual(ChatPaseRules.destinos(raiz, carriles).map(\.id), [4])
+    }
+
+    func testAlClienteNoSaleVacioYElGuardiaCambiaElBoton() {
+        let copia = ChatPropuestaPase(raw: ["modo": "copia", "via": "interno", "original": "ya quedo"])
+        XCTAssertFalse(ChatPaseRules.puedePasar(nil, texto: "hola", conAdjunto: false))
+        XCTAssertFalse(ChatPaseRules.puedePasar(copia, texto: "  ", conAdjunto: false))
+        XCTAssertTrue(ChatPaseRules.puedePasar(copia, texto: "", conAdjunto: true))
+        XCTAssertEqual(ChatPaseRules.accion(copia, hayMotivos: false), "Enviar")
+        XCTAssertEqual(ChatPaseRules.accion(copia, hayMotivos: true), "Enviar así")
+        XCTAssertEqual(ChatPaseRules.accion(ChatPropuestaPase(raw: ["modo": "mueve"]), hayMotivos: false), "Mover")
+    }
+
     func testAbreEnClienteDirecto() {
         XCTAssertEqual(ChatSalaRules.carrilInicial([carril(5, "campo"), carril(4, "cliente")]), 4)
         XCTAssertEqual(ChatSalaRules.carrilInicial([carril(5, "campo")]), 5)

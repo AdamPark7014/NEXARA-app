@@ -315,6 +315,23 @@ final class ChatStore: ObservableObject {
         return carriles.first(where: { $0.id == id })
     }
 
+    /// Leyendo «Todo», el carril del mensaje (para su etiqueta); con un carril elegido ya se sabe cuál es.
+    func carrilEtiqueta(_ mensaje: ChatMessageRow) -> ChatCarril? {
+        guard esSala, carrilActivo == nil else { return nil }
+        return carriles.first(where: { $0.id == mensaje.audienciaId })
+    }
+
+    /// Mueve el mensaje o manda la copia revisada (`ChatPasarCarrilSheet`). Devuelve «mueve» o «copia».
+    func pasarDeCarril(
+        _ mensaje: ChatMessageRow, a carrilId: Int64, texto: String?, conAdjunto: Bool?, confirmarGuardia: Bool
+    ) async throws -> String {
+        let r = try await ChatRepository.shared.pasarDeCarril(
+            messageId: mensaje.id, carrilId: carrilId, texto: texto, conAdjunto: conAdjunto, confirmarGuardia: confirmarGuardia
+        )
+        if r.mensaje.id > 0, selectedChannel?.id == mensaje.channelId { messages = merge(messages, [r.mensaje]) }
+        return r.modo
+    }
+
     private func cargarCarriles(channelId: Int64) async {
         guard let lista = try? await ChatRepository.shared.audiencias(channelId: channelId),
               selectedChannel?.id == channelId else { return }

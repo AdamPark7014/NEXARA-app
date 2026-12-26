@@ -63,12 +63,16 @@ class MensajesProyectoViewModel(app: Application) : AndroidViewModel(app), Porta
         if (sondeo?.isActive == true) return
         sondeo = viewModelScope.launch {
             cargar()
+            var vuelta = 0
             while (isActive) {
                 delay(ServicioPortalRules.SONDEO_MS)
+                vuelta++
                 val id = proyectoId ?: continue
                 try {
-                    val r = api.salaProyecto(id, _state.value.mensajes.lastOrNull()?.id)
-                    if (id == proyectoId) _state.update { it.copy(mensajes = ServicioPortalRules.juntar(it.mensajes, r.mensajes.orEmpty())) }
+                    val hasta = _state.value.mensajes.lastOrNull()?.id
+                    val desde = if (ServicioPortalRules.tocaCompleta(vuelta)) null else hasta
+                    val r = api.salaProyecto(id, desde)
+                    if (id == proyectoId) _state.update { it.copy(mensajes = ServicioPortalRules.alDia(it.mensajes, r.mensajes.orEmpty(), hasta, completa = desde == null)) }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {

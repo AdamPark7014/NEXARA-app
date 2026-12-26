@@ -177,6 +177,29 @@ data class ChatMotivoGuardiaDto(
 
 data class ChatGuardiaDto(val motivos: List<ChatMotivoGuardiaDto> = emptyList())
 
+/** Pasar un mensaje a otro carril (`ui/chat/ChatPasarCarril.kt`): qué pasaría, sin escribir nada. */
+data class ChatPropuestaPaseBody(val audienciaId: Long)
+
+data class ChatPropuestaPaseDto(
+    /** «mueve» (entre carriles del equipo) o «copia» (hacia uno que ve el cliente, o de algo que escribió el cliente). */
+    val modo: String = "",
+    /** «ia», «original» o «interno» (la IA no vio nada que decirle al cliente). */
+    val via: String = "",
+    val texto: String = "",
+    val original: String = "",
+    val adjunto: String? = null,
+    val motivos: List<ChatMotivoGuardiaDto> = emptyList(),
+)
+
+data class ChatPaseBody(
+    val audienciaId: Long,
+    val texto: String? = null,
+    val conAdjunto: Boolean? = null,
+    val confirmarGuardia: Boolean? = null,
+)
+
+data class ChatPaseDto(val modo: String = "", val mensaje: ChatMessageDto? = null)
+
 data class PostChatReactionBody(
     val emoji: String,
 )
@@ -587,6 +610,12 @@ interface ChatApi {
         @Path("id") messageId: Long,
         @Body body: PatchChatMessageBody,
     ): ChatMessageDto
+
+    @POST("chat/messages/{id}/carril/propuesta")
+    suspend fun proponerPase(@Path("id") messageId: Long, @Body body: ChatPropuestaPaseBody): ChatPropuestaPaseDto
+
+    @POST("chat/messages/{id}/carril")
+    suspend fun pasarDeCarril(@Path("id") messageId: Long, @Body body: ChatPaseBody): ChatPaseDto
 
     @POST("chat/messages/{id}/pin")
     suspend fun pinMessage(@Path("id") messageId: Long): ChatMessageDto

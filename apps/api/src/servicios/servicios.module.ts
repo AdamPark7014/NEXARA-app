@@ -5,6 +5,7 @@ import { AiModule } from '../ai/ai.module.js';
 import { ServiciosController } from './servicios.controller.js';
 import { ServiciosPortalController } from './servicios-portal.controller.js';
 import { ServiciosSlaService } from './servicios-sla.service.js';
+import { RevisionSalasService } from './revision-salas.service.js';
 import { ServiciosService } from './servicios.service.js';
 import { ServiciosPortalService } from './servicios-portal.service.js';
 import { ServicioPortalGuard } from './servicio-portal.guard.js';
@@ -21,7 +22,7 @@ if (!jwtSecret) throw new Error('JWT_SECRET environment variable is required');
 @Module({
   imports: [PrismaModule, AiModule, ChatModule, NotificationsModule, JwtModule.register({ secret: jwtSecret })],
   controllers: [ServiciosController, ServiciosPortalController, BovedaController, BovedaPortalController, SalaController, SalaPortalController],
-  providers: [ServiciosService, ServiciosPortalService, ServicioPortalGuard, BovedaService, SalaService, ServiciosSlaService],
+  providers: [ServiciosService, ServiciosPortalService, ServicioPortalGuard, BovedaService, SalaService, ServiciosSlaService, RevisionSalasService],
   exports: [ServiciosService, ServiciosPortalService, ServicioPortalGuard, SalaService],
 })
 export class ServiciosModule {}

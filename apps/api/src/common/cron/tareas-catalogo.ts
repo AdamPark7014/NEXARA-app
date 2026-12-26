@@ -54,6 +54,10 @@ export const TAREAS_CATALOGO: Record<string, TareaCatalogo> = {
     cron: '*/15 * * * *', zona: 'UTC', grupo: 'servicios',
     que: 'Avisa una vez a quien atiende y al encargado cuando un ticket de servicio pasa su tiempo límite.',
   },
+  'salas:revision': {
+    cron: '5 8 * * *', zona: 'MX', grupo: 'servicios',
+    que: 'Revisa las salas de clientes y sus cajas fuertes: sin respuesta, datos delicados, archivos que no abren.',
+  },
   'actividades:tiempo-excedido': {
     cron: '*/15 * * * *', zona: 'UTC', grupo: 'actividades',
     que: 'Avisa cuando una actividad en curso lleva más tiempo del estimado.',

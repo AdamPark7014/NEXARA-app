@@ -149,6 +149,15 @@ object ServicioPortalRules {
         return (previos + nuevos.filter { it.id !in ya }).sortedBy { it.id }
     }
 
+    /** Cada quinta vuelta (30 s) se pide toda la conversación: así se quita lo que el equipo borró o movió. */
+    fun tocaCompleta(vuelta: Int): Boolean = vuelta % 5 == 0
+
+    /** [completa]: [nuevos] es toda la conversación y manda sobre lo de antes; lo que llegó mientras contestaba ([hasta]) se queda. */
+    fun alDia(previos: List<ServicioPortalMensajeDto>, nuevos: List<ServicioPortalMensajeDto>, hasta: Long?, completa: Boolean): List<ServicioPortalMensajeDto> =
+        if (!completa || hasta == null) juntar(previos, nuevos) else juntar(previos.filter { it.id > hasta }, nuevos)
+
+    fun esImagen(nombre: String): Boolean = Regex("\\.(jpe?g|png|webp|gif|heic)$", RegexOption.IGNORE_CASE).containsMatchIn(nombre)
+
     fun delCarril(mensajes: List<ServicioPortalMensajeDto>, carrilId: Long?): List<ServicioPortalMensajeDto> =
         if (carrilId == null) emptyList() else mensajes.filter { it.carrilId == carrilId }
 

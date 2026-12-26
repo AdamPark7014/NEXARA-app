@@ -429,6 +429,8 @@ struct ChatConversationView: View {
     /// y la alerta de «Compartir ubicación».
     @State private var menuMensaje: ChatMessageRow?
     @State private var reenviarOrigen: ChatMessageRow?
+    /// «Pasar a otro carril» (salas).
+    @State private var paseOrigen: ChatMessageRow?
     @State private var indiceFijado = 0
     @State private var alertaUbicacion: ChatUbicacionAlerta?
     @State private var leyendoUbicacion = false
@@ -581,6 +583,9 @@ struct ChatConversationView: View {
             }
             .sheet(item: $reenviarOrigen) { origen in
                 ChatReenviarSheet(store: store, mensaje: origen, onCerrar: { reenviarOrigen = nil })
+            }
+            .sheet(item: $paseOrigen) { origen in
+                ChatPasarCarrilSheet(store: store, mensaje: origen, onCerrar: { paseOrigen = nil })
             }
             .sheet(isPresented: inviteBinding) {
                 ChatColleaguesSheet(
@@ -916,7 +921,8 @@ struct ChatConversationView: View {
                     miId: store.currentUserId,
                     conActividad: true,
                     conEliminar: true,
-                    conReenviar: true
+                    conReenviar: true,
+                    conPasarCarril: store.esSala && ChatPaseRules.sePuede(msg, store.carriles)
                 ),
                 onReaccion: { emoji in
                     menuMensaje = nil
@@ -938,6 +944,8 @@ struct ChatConversationView: View {
             store.replyToMessage(msg)
         case .reenviar:
             reenviarOrigen = msg
+        case .pasarCarril:
+            paseOrigen = msg
         case .copiar:
             if let texto = ChatAtajos.textoParaCopiar(cuerpo: msg.body, nombreAdjunto: msg.attachmentName) {
                 UIPasteboard.general.string = texto
@@ -1211,6 +1219,7 @@ private struct ChatMessageList: View {
                     msg: msg,
                     currentUserId: store.currentUserId,
                     mostrarAutor: !(store.selectedChannel?.isDirect ?? false),
+                    carril: store.carrilEtiqueta(msg),
                     actions: actions
                 )
             }

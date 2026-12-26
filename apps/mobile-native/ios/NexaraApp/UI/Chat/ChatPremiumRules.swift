@@ -654,7 +654,7 @@ enum ChatMenuGuarda {
 
 enum ChatMenuRules {
     enum Accion: Equatable {
-        case responder, reenviar, copiar, fijar, desfijar, verHilo, crearActividad, editar, verReacciones, eliminar
+        case responder, reenviar, copiar, fijar, desfijar, verHilo, crearActividad, pasarCarril, editar, verReacciones, eliminar
     }
 
     /// Las seis reacciones de la barra del menú (maqueta) y las que salen con «más».
@@ -672,7 +672,8 @@ enum ChatMenuRules {
         puedeCrearActividad: Bool,
         puedeEliminar: Bool,
         tieneReacciones: Bool,
-        puedeReenviar: Bool
+        puedeReenviar: Bool,
+        puedePasarCarril: Bool = false
     ) -> [Accion] {
         var lista: [Accion] = [.responder]
         if puedeReenviar { lista.append(.reenviar) }
@@ -680,6 +681,7 @@ enum ChatMenuRules {
         if esRaiz { lista.append(fijado ? .desfijar : .fijar) }
         if esRaiz && respuestas > 0 { lista.append(.verHilo) }
         if puedeCrearActividad { lista.append(.crearActividad) }
+        if puedePasarCarril { lista.append(.pasarCarril) }
         if esPropio && !esNota { lista.append(.editar) }
         if tieneReacciones { lista.append(.verReacciones) }
         if puedeEliminar { lista.append(.eliminar) }
@@ -693,7 +695,8 @@ enum ChatMenuRules {
         miId: Int64,
         conActividad: Bool,
         conEliminar: Bool,
-        conReenviar: Bool
+        conReenviar: Bool,
+        conPasarCarril: Bool = false
     ) -> [Accion] {
         let propio = !mensaje.asistente && mensaje.authorId == miId
         let nota = ChatV2Rules.esNotaDeVoz(nombre: mensaje.attachmentName)
@@ -711,7 +714,8 @@ enum ChatMenuRules {
             puedeCrearActividad: actividad,
             puedeEliminar: conEliminar && ChatAtajos.puedeEliminar(mensaje, miId: miId),
             tieneReacciones: !mensaje.reactions.isEmpty,
-            puedeReenviar: conReenviar && ChatReenvio.puedeReenviar(mensaje)
+            puedeReenviar: conReenviar && ChatReenvio.puedeReenviar(mensaje),
+            puedePasarCarril: conPasarCarril
         )
     }
 
@@ -724,6 +728,7 @@ enum ChatMenuRules {
         case .desfijar: return "Desfijar"
         case .verHilo: return respuestas > 0 ? "Ver hilo (\(respuestas))" : "Ver hilo"
         case .crearActividad: return "Crear actividad desde este mensaje"
+        case .pasarCarril: return "Pasar a otro carril"
         case .editar: return "Editar"
         case .verReacciones: return "Ver reacciones"
         case .eliminar: return "Eliminar"
@@ -739,6 +744,7 @@ enum ChatMenuRules {
         case .desfijar: return "pin.slash"
         case .verHilo: return "bubble.left.and.bubble.right"
         case .crearActividad: return "sparkles"
+        case .pasarCarril: return "arrow.left.arrow.right"
         case .editar: return "pencil"
         case .verReacciones: return "person.2"
         case .eliminar: return "trash"
@@ -755,6 +761,7 @@ enum ChatMenuRules {
         case .desfijar: return "desfijar"
         case .verHilo: return "hilo"
         case .crearActividad: return "actividad"
+        case .pasarCarril: return "carril"
         case .editar: return "editar"
         case .verReacciones: return "reacciones"
         case .eliminar: return "eliminar"

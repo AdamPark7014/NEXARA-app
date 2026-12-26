@@ -246,6 +246,30 @@ final class ChatRepository {
         return ((raw["motivos"] as? [[String: Any]]) ?? []).map(ChatMotivoGuardia.init(raw:))
     }
 
+    /// POST `chat/messages/:id/carril/propuesta`: qué pasaría al pasarlo a ese carril (no escribe nada).
+    func proponerPase(messageId: Int64, carrilId: Int64) async throws -> ChatPropuestaPase {
+        struct Body: Encodable { let audienciaId: Int64 }
+        let data = try await api.postJSON("chat/messages/\(messageId)/carril/propuesta", body: Body(audienciaId: carrilId))
+        return ChatPropuestaPase(raw: ConsoleHelpers.decodeMap(data))
+    }
+
+    /// POST `chat/messages/:id/carril`: lo mueve o manda la copia revisada. Devuelve el modo y el mensaje resultante.
+    func pasarDeCarril(
+        messageId: Int64, carrilId: Int64, texto: String?, conAdjunto: Bool?, confirmarGuardia: Bool
+    ) async throws -> (modo: String, mensaje: ChatMessageRow) {
+        struct Body: Encodable {
+            let audienciaId: Int64
+            let texto: String?
+            let conAdjunto: Bool?
+            let confirmarGuardia: Bool?
+        }
+        let raw = ConsoleHelpers.decodeMap(try await api.postJSON(
+            "chat/messages/\(messageId)/carril",
+            body: Body(audienciaId: carrilId, texto: texto, conAdjunto: conAdjunto, confirmarGuardia: confirmarGuardia ? true : nil)
+        ))
+        return (StockParse.str(raw["modo"]), ChatMessageRow(raw: (raw["mensaje"] as? [String: Any]) ?? [:]))
+    }
+
     /// POST `chat/messages/:id/reactions`: pone o quita la reacción y devuelve el
     /// mensaje ya actualizado (id 0 si la respuesta no lo trae).
     func toggleReaction(messageId: Int64, emoji: String) async throws -> ChatMessageRow {

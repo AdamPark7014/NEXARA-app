@@ -227,6 +227,21 @@ enum ServicioPortalRules {
         !esSucursal && carriles.count > 1
     }
 
+    /// Cada quinta vuelta (30 s) se pide toda la conversación: así se quita lo que el equipo borró o movió.
+    static func tocaCompleta(_ vuelta: Int) -> Bool { vuelta % 5 == 0 }
+
+    /// `completa`: `nuevos` es toda la conversación y manda sobre lo de antes; lo que llegó mientras contestaba (`hasta`) se queda.
+    static func alDia(
+        _ previos: [ServicioPortalMensaje], _ nuevos: [ServicioPortalMensaje], hasta: Int?, completa: Bool
+    ) -> [ServicioPortalMensaje] {
+        guard completa, let hasta else { return juntar(previos, nuevos) }
+        return juntar(previos.filter { $0.id > hasta }, nuevos)
+    }
+
+    static func esImagen(_ nombre: String) -> Bool {
+        ["jpg", "jpeg", "png", "webp", "gif", "heic"].contains((nombre as NSString).pathExtension.lowercased())
+    }
+
     /// Une lo nuevo sin repetir y en orden; el último id sirve para preguntar solo por lo nuevo.
     static func juntar(_ previos: [ServicioPortalMensaje], _ nuevos: [ServicioPortalMensaje]) -> [ServicioPortalMensaje] {
         if nuevos.isEmpty { return previos }

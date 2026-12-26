@@ -267,6 +267,8 @@ final class ApiClient {
         if path.hasPrefix("stock/lots/") { return true }
         // Caja fuerte: tu contraseña, el código y la ficha valen minutos; encolados, la contraseña quedaría en el
         // teléfono. El guardia de la sala revisa el texto en el momento de mandarlo.
+        // Pasar un mensaje a otro carril: quien lo pasa revisa el texto y ve si salió; no se manda horas después.
+        if path.hasPrefix("chat/messages/"), path.hasSuffix("/carril") || path.hasSuffix("/carril/propuesta") { return true }
         if path.hasPrefix("servicios/caja/") || path == "chat/guardia-cliente" { return true }
         // Servicios para quien gestiona (24-12-2026): el acceso al portal lleva una contraseña, que no debe quedar en el teléfono, y
         // asignar, cerrar, reabrir o cancelar los decide el servidor según cómo esté el ticket. La entrada, la salida, las fotos y el

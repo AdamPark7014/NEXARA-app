@@ -34,6 +34,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -84,6 +85,7 @@ private fun AccionMensaje.icono(): ImageVector = when (this) {
     AccionMensaje.FIJAR, AccionMensaje.DESFIJAR -> Icons.Outlined.PushPin
     AccionMensaje.VER_HILO -> Icons.Outlined.Forum
     AccionMensaje.CREAR_ACTIVIDAD -> Icons.Outlined.AutoAwesome
+    AccionMensaje.PASAR_CARRIL -> Icons.Outlined.SwapHoriz
     AccionMensaje.EDITAR -> Icons.Outlined.Edit
     AccionMensaje.ELIMINAR -> Icons.Outlined.Delete
 }

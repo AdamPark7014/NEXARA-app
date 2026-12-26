@@ -16,6 +16,10 @@ import mx.nexara.mobile.nativeapp.data.api.ChatMessageDto
 import mx.nexara.mobile.nativeapp.data.api.ChatMessageIdsBody
 import mx.nexara.mobile.nativeapp.data.api.ChatGuardiaBody
 import mx.nexara.mobile.nativeapp.data.api.ChatMotivoGuardiaDto
+import mx.nexara.mobile.nativeapp.data.api.ChatPaseBody
+import mx.nexara.mobile.nativeapp.data.api.ChatPaseDto
+import mx.nexara.mobile.nativeapp.data.api.ChatPropuestaPaseBody
+import mx.nexara.mobile.nativeapp.data.api.ChatPropuestaPaseDto
 import mx.nexara.mobile.nativeapp.data.api.ChatSearchHitDto
 import mx.nexara.mobile.nativeapp.data.api.ChatUploadResponse
 import mx.nexara.mobile.nativeapp.data.api.SetChatMutedBody
@@ -152,6 +156,10 @@ class ChatRepository(context: Context) {
 
     /** Carriles de la sala del cliente que la persona ve. */
     suspend fun carriles(channelId: Long): List<ChatCarrilDto> = api.audiencias(channelId).filter { it.id > 0 }
+
+    suspend fun proponerPase(messageId: Long, carrilId: Long): ChatPropuestaPaseDto = api.proponerPase(messageId, ChatPropuestaPaseBody(carrilId))
+
+    suspend fun pasarDeCarril(messageId: Long, body: ChatPaseBody): ChatPaseDto = api.pasarDeCarril(messageId, body)
 
     /** Qué detendría el guardia en este texto (vacío = puede salir). */
     suspend fun guardiaCliente(texto: String): List<ChatMotivoGuardiaDto> = api.guardiaCliente(ChatGuardiaBody(texto)).motivos

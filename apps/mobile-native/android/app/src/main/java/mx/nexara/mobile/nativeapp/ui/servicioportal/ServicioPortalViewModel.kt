@@ -227,11 +227,14 @@ class ServicioPortalViewModel(app: Application) : AndroidViewModel(app), PortalA
         if (sondeo?.isActive == true) return
         sondeo = viewModelScope.launch {
             cargarSala()
+            var vuelta = 0
             while (isActive) {
                 delay(ServicioPortalRules.SONDEO_MS)
-                val desde = _state.value.mensajes.lastOrNull()?.id
+                vuelta++
+                val hasta = _state.value.mensajes.lastOrNull()?.id
+                val desde = if (ServicioPortalRules.tocaCompleta(vuelta)) null else hasta
                 runCatching { api.sala(desde) }.onSuccess { r ->
-                    _state.update { it.copy(mensajes = ServicioPortalRules.juntar(it.mensajes, r.mensajes.orEmpty())) }
+                    _state.update { it.copy(mensajes = ServicioPortalRules.alDia(it.mensajes, r.mensajes.orEmpty(), hasta, completa = desde == null)) }
                 }
             }
         }

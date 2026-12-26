@@ -6,6 +6,7 @@ import SwiftUI
 struct ServicioPortalMensajesView: View {
     @ObservedObject var modelo: ServicioPortalModel
     @State private var texto = ""
+    @StateObject private var visor = ChatAttachmentViewer()
 
     var body: some View {
         Group {
@@ -30,6 +31,7 @@ struct ServicioPortalMensajesView: View {
             }
         }
         .nxScreenBackground()
+        .modifier(ChatAttachmentPresenter(viewer: visor, uploading: false))
     }
 
     private var carril: ServicioPortalCarril? {
@@ -131,7 +133,7 @@ struct ServicioPortalMensajesView: View {
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 4)
                             }
-                            ServicioPortalBurbuja(mensaje: fila.mensaje)
+                            ServicioPortalBurbuja(mensaje: fila.mensaje) { url, nombre in visor.open(url: url, name: nombre) }
                         }
                         .id(fila.id)
                     }
@@ -211,6 +213,7 @@ struct ServicioPortalMensajesView: View {
 /// Un mensaje: el tuyo a la derecha en verde suave, el de NEXARA a la izquierda con su nombre de pila.
 private struct ServicioPortalBurbuja: View {
     let mensaje: ServicioPortalMensaje
+    let onAbrir: (_ url: String, _ nombre: String) -> Void
 
     private var mio: Bool { mensaje.deNexara != true }
 
@@ -225,10 +228,8 @@ private struct ServicioPortalBurbuja: View {
                     .font(NxType.bodyLarge)
                     .foregroundStyle(NxColors.fg)
                     .fixedSize(horizontal: false, vertical: true)
-                if let adjunto = mensaje.adjunto?.nombre?.nilSiVacio {
-                    Text("📎 \(adjunto)")
-                        .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.brandText)
+                if let url = mensaje.adjunto?.url?.nilSiVacio {
+                    adjunto(url: url, nombre: mensaje.adjunto?.nombre?.nilSiVacio ?? "Archivo")
                 }
                 if let hora = ServicioPortalRules.horaMensaje(mensaje.at) {
                     Text(hora)
@@ -244,6 +245,29 @@ private struct ServicioPortalBurbuja: View {
             if !mio { Spacer(minLength: 40) }
         }
         .frame(maxWidth: .infinity, alignment: mio ? .trailing : .leading)
-        .accessibilityElement(children: .combine)
+        // Con un archivo que abrir, cada pieza se queda por su cuenta: combinada, VoiceOver no llegaría al botón.
+        .accessibilityElement(children: mensaje.adjunto?.url?.nilSiVacio == nil ? .combine : .contain)
+    }
+
+    /// El archivo que mandó NEXARA: la foto se ve aquí mismo; cualquiera se abre al tocarlo, con la sesión del cliente.
+    private func adjunto(url: String, nombre: String) -> some View {
+        Button { onAbrir(url, nombre) } label: {
+            if ServicioPortalRules.esImagen(nombre) {
+                AuthenticatedImage(url: url)
+                    .frame(width: 240, height: 180)
+                    .clipShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
+                    .padding(.vertical, 4)
+            } else {
+                HStack(spacing: 6) {
+                    Image(systemName: "paperclip")
+                    Text(nombre).multilineTextAlignment(.leading)
+                }
+                .font(NxType.bodyMedium)
+                .foregroundStyle(NxColors.brandText)
+                .frame(minHeight: NxMetrics.minTap)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Abrir \(nombre)")
     }
 }

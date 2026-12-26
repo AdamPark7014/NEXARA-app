@@ -158,6 +158,8 @@ struct ChatMessageCard: View {
     var mostrarAutor = true
     /// El mensaje al que responde este (se ve dentro de la burbuja, en el hilo).
     var cita: ChatV2Rules.Cita? = nil
+    /// Leyendo «Todo» en una sala: el carril del mensaje.
+    var carril: ChatCarril? = nil
     let actions: ChatMessageActions
 
     /// Una respuesta que Nexi publicó en el grupo no es de nadie del canal: nunca «mía».
@@ -290,6 +292,7 @@ struct ChatMessageCard: View {
     private var bubbleCuerpo: some View {
         VStack(alignment: .leading, spacing: 4) {
             VStack(alignment: .leading, spacing: 4) {
+                if let carril { ChatEtiquetaCarril(carril: carril, color: metaText) }
                 header
                 if let cita {
                     citaView(cita)

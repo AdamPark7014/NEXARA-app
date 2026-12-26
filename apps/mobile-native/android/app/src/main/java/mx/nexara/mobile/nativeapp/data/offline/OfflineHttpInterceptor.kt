@@ -193,6 +193,8 @@ class OfflineHttpInterceptor(
             "/chat/mesa-clientes/",
             // Sala del cliente: el guardia revisa el texto en el momento de mandarlo.
             "/chat/guardia-cliente",
+            // Pasar un mensaje a otro carril: quien lo pasa revisa el texto y ve si salió; no se manda horas después.
+            "/carril",
             // Caja fuerte: tu contraseña, el código y la ficha valen minutos; encolados, la contraseña quedaría
             // guardada en el teléfono.
             "/servicios/caja/",

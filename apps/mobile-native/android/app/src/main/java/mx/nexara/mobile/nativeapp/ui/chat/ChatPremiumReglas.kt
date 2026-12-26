@@ -443,6 +443,7 @@ enum class AccionMensaje(val etiqueta: String) {
     DESFIJAR("Quitar de fijados"),
     VER_HILO("Ver hilo"),
     CREAR_ACTIVIDAD("Crear actividad"),
+    PASAR_CARRIL("Pasar a otro carril"),
     EDITAR("Editar"),
     ELIMINAR(ChatMensajeRules.ELIMINAR),
 }
@@ -458,6 +459,7 @@ internal object ChatMenuMensaje {
         puedeCopiar: Boolean,
         puedeCrearActividad: Boolean,
         puedeEliminar: Boolean,
+        puedePasarCarril: Boolean = false,
     ): List<AccionMensaje> = buildList {
         val enHilo = msg.parentId == null
         add(AccionMensaje.RESPONDER)
@@ -467,6 +469,7 @@ internal object ChatMenuMensaje {
         if (enHilo && msg.replyCount > 0) add(AccionMensaje.VER_HILO)
         // La actividad se crea con lo que dice el mensaje: la línea «↪ Reenviado de…» no cuenta (un reenvío de solo un archivo no ofrece crearla).
         if (puedeCrearActividad && ChatReenvio.sinEncabezado(msg.body).isNotBlank()) add(AccionMensaje.CREAR_ACTIVIDAD)
+        if (puedePasarCarril) add(AccionMensaje.PASAR_CARRIL)
         if (esPropio) add(AccionMensaje.EDITAR)
         if (puedeEliminar) add(AccionMensaje.ELIMINAR)
     }

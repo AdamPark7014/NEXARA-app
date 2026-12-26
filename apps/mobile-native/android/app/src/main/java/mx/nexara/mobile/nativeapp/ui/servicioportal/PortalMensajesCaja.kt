@@ -1,6 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.servicioportal
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
@@ -9,6 +10,7 @@ import android.os.Build
 import android.os.PersistableBundle
 import android.view.WindowManager
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -30,6 +33,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.FilterChip
@@ -47,11 +51,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.testTag
@@ -61,9 +68,15 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import mx.nexara.mobile.nativeapp.data.api.ServicioPortalMensajeDto
+import mx.nexara.mobile.nativeapp.data.api.resolveProtectedUploadUrl
 import mx.nexara.mobile.nativeapp.llamadas.LlamadaClienteActivity
+import mx.nexara.mobile.nativeapp.ui.common.NxAsyncImage
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorState
@@ -73,6 +86,8 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
+import mx.nexara.mobile.nativeapp.ui.util.downloadAuthedToCache
+import mx.nexara.mobile.nativeapp.ui.util.openFile
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 
 // ── Mensajes ────────────────────────────────────────────────────────────────────────────────────────
@@ -221,11 +236,62 @@ private fun Burbuja(m: ServicioPortalMensajeDto) {
                     color = NxColors.Muted,
                 )
                 Text(m.cuerpo ?: "", style = MaterialTheme.typography.bodyLarge, color = NxColors.Slate)
-                m.adjunto?.nombre?.let { Text("📎 $it", style = MaterialTheme.typography.bodySmall, color = NxColors.Brand) }
+                m.adjunto?.url?.takeIf { it.isNotBlank() }?.let { AdjuntoPortal(it, m.adjunto.nombre?.ifBlank { null } ?: "Archivo") }
                 NxFormat.hora(m.at)?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = NxColors.Muted, modifier = Modifier.align(Alignment.End)) }
             }
         }
     }
+}
+
+/** El archivo que mandó NEXARA: la foto se ve aquí mismo; cualquiera se abre al tocarlo, con la sesión del cliente. */
+@Composable
+private fun AdjuntoPortal(url: String, nombre: String) {
+    val contexto = LocalContext.current
+    val alcance = rememberCoroutineScope()
+    var abriendo by remember(url) { mutableStateOf(false) }
+    var error by remember(url) { mutableStateOf<String?>(null) }
+    val abrir: () -> Unit = {
+        if (!abriendo) {
+            abriendo = true
+            error = null
+            alcance.launch {
+                try {
+                    val archivo = withContext(Dispatchers.IO) { downloadAuthedToCache(contexto, resolveProtectedUploadUrl(url), nombre) }
+                    openFile(contexto, archivo)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: ActivityNotFoundException) {
+                    error = "No tienes una app para abrir este archivo."
+                } catch (_: Exception) {
+                    error = "No se pudo abrir el archivo. Intenta de nuevo."
+                } finally {
+                    abriendo = false
+                }
+            }
+        }
+    }
+    if (ServicioPortalRules.esImagen(nombre)) {
+        NxAsyncImage(
+            model = resolveProtectedUploadUrl(url),
+            contentDescription = nombre,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .padding(vertical = 4.dp)
+                .size(width = 240.dp, height = 180.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(onClickLabel = "Abrir la foto", onClick = abrir),
+        )
+    } else {
+        Row(
+            Modifier.heightIn(min = NxMedidas.Tactil).clickable(onClickLabel = "Abrir el archivo", onClick = abrir),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(Icons.Outlined.AttachFile, contentDescription = null, tint = NxColors.BrandDark, modifier = Modifier.size(20.dp))
+            Text(if (abriendo) "Abriendo…" else nombre, style = MaterialTheme.typography.bodyMedium, color = NxColors.BrandDark)
+        }
+    }
+    error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
 }
 
 // ── Caja fuerte ─────────────────────────────────────────────────────────────────────────────────────

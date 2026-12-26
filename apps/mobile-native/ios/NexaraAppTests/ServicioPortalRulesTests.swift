@@ -4,6 +4,18 @@ import XCTest
 /// Reglas puras del portal de servicio del cliente (18-12-2026): las mismas palabras, el mismo orden y la misma decisión de
 /// 401 que Android (`ServicioPortalRulesTest`). Sin red ni pantallas.
 final class ServicioPortalRulesTests: XCTestCase {
+
+    /// Lo que el equipo borró o movió sale de la pantalla del cliente sin perder lo recién llegado.
+    func testLaVueltaCompletaQuitaLoBorrado() {
+        func m(_ id: Int) -> ServicioPortalMensaje { ServicioPortalMensaje(id: id) }
+        let antes = [m(1), m(2), m(3), m(4)]
+        XCTAssertEqual(ServicioPortalRules.alDia(antes, [m(1), m(3)], hasta: 3, completa: true).map(\.id), [1, 3, 4])
+        XCTAssertEqual(ServicioPortalRules.alDia(antes, [m(5)], hasta: 4, completa: false).map(\.id), [1, 2, 3, 4, 5])
+        XCTAssertTrue(ServicioPortalRules.tocaCompleta(5))
+        XCTAssertFalse(ServicioPortalRules.tocaCompleta(6))
+        XCTAssertTrue(ServicioPortalRules.esImagen("Foto 1.JPG"))
+        XCTAssertFalse(ServicioPortalRules.esImagen("reporte.pdf"))
+    }
     // MARK: Sesión
 
     private func sesion(rol: String?) -> SessionUser {

@@ -193,13 +193,16 @@ final class ServicioPortalModel: ObservableObject {
     /// detiene sola cuando la tarea que la llama se cancela (la pantalla se fue o la app pasó a segundo plano).
     func sondear() async {
         await cargarSala()
+        var vuelta = 0
         while !Task.isCancelled {
             try? await Task.sleep(nanoseconds: UInt64(ServicioPortalRules.sondeoSegundos * 1_000_000_000))
             if Task.isCancelled { break }
-            let desde = mensajes.last?.id
+            vuelta += 1
+            let hasta = mensajes.last?.id
+            let desde = ServicioPortalRules.tocaCompleta(vuelta) ? nil : hasta
             guard let r = try? await pedirSala(desde: desde) else { continue }
             if Task.isCancelled { break }
-            mensajes = ServicioPortalRules.juntar(mensajes, r.mensajes ?? [])
+            mensajes = ServicioPortalRules.alDia(mensajes, r.mensajes ?? [], hasta: hasta, completa: desde == nil)
         }
     }
 

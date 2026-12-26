@@ -185,6 +185,7 @@ import mx.nexara.mobile.nativeapp.navigation.PendingDeepLink
 import mx.nexara.mobile.nativeapp.push.ActiveConversation
 import mx.nexara.mobile.nativeapp.data.api.ChatChannelDetailDto
 import mx.nexara.mobile.nativeapp.data.api.ChatCarrilDto
+import mx.nexara.mobile.nativeapp.data.api.ChatPaseBody
 import mx.nexara.mobile.nativeapp.data.api.ChatChannelDto
 import mx.nexara.mobile.nativeapp.data.api.ChatColleagueDto
 import mx.nexara.mobile.nativeapp.data.api.ChatMentionDto
@@ -532,6 +533,8 @@ data class ChatUiState(
     // ── Chat premium (20-12-2026, `ChatPremiumReglas.kt`) ───────────────────
     /** Mensaje que se está reenviando: la hoja «Reenviar a…» está abierta con él. */
     val reenviarMsg: ChatMessageDto? = null,
+    /** Hoja «Pasar a otro carril» abierta (solo en salas). */
+    val pase: ChatPaseEstado? = null,
     /** Conversación a la que ya se está mandando el reenvío (su fila muestra el avance). */
     val reenviandoA: Long? = null,
     val reenviarError: String? = null,
@@ -1148,6 +1151,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                 carriles = emptyList(),
                 carrilActivo = null,
                 guardiaPendiente = null,
+                pase = null,
             )
         }
         refreshMessages(ch.id, markRead = true)
@@ -1324,6 +1328,69 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             }.onFailure { e ->
                 _state.update { it.copy(reenviandoA = null, reenviarError = e.toUserMessage("No se pudo reenviar el mensaje")) }
             }
+        }
+    }
+
+    // ── Pasar un mensaje a otro carril de la sala (`ChatPasarCarril.kt`) ─────
+
+    fun abrirPase(msg: ChatMessageDto) = _state.update { it.copy(pase = ChatPaseEstado(msg)) }
+
+    fun cerrarPase() = _state.update { s -> if (s.pase?.enviando == true) s else s.copy(pase = null) }
+
+    /** Cambia la hoja solo si sigue abierta con el mismo mensaje y el mismo destino: una respuesta tardía no la pisa. */
+    private fun enPase(msgId: Long, destinoId: Long, cambio: (ChatPaseEstado) -> ChatPaseEstado) = _state.update { s ->
+        val p = s.pase
+        if (p == null || p.mensaje.id != msgId || p.destinoId != destinoId) s else s.copy(pase = cambio(p))
+    }
+
+    fun elegirDestinoPase(carrilId: Long) {
+        val p = _state.value.pase ?: return
+        if (p.enviando || p.cargando && p.destinoId == carrilId) return
+        _state.update { it.copy(pase = ChatPaseEstado(p.mensaje, destinoId = carrilId, cargando = true)) }
+        viewModelScope.launch {
+            runCatching { withContext(Dispatchers.IO) { repo.proponerPase(p.mensaje.id, carrilId) } }
+                .onSuccess { r ->
+                    // El archivo no sale por omisión: lo decide quien lo pasa.
+                    enPase(p.mensaje.id, carrilId) { it.copy(cargando = false, propuesta = r, texto = r.texto, motivos = r.motivos) }
+                }
+                .onFailure { e -> enPase(p.mensaje.id, carrilId) { it.copy(cargando = false, error = e.toUserMessage("No se pudo preparar el mensaje.")) } }
+        }
+    }
+
+    fun textoPase(texto: String) = _state.update { s -> s.copy(pase = s.pase?.copy(texto = texto.take(4000), motivos = emptyList(), error = null)) }
+
+    fun adjuntoPase(si: Boolean) = _state.update { s -> s.copy(pase = s.pase?.copy(conAdjunto = si)) }
+
+    fun pasar() {
+        val p = _state.value.pase ?: return
+        val destino = _state.value.carriles.firstOrNull { it.id == p.destinoId } ?: return
+        if (!p.puedePasar) return
+        val confirmado = p.motivos.isNotEmpty()
+        _state.update { it.copy(pase = p.copy(enviando = true, error = null)) }
+        viewModelScope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    val motivos = if (p.esCopia && destino.externa && !confirmado && p.texto.isNotBlank()) repo.guardiaCliente(p.texto) else emptyList()
+                    if (motivos.isNotEmpty()) motivos to null
+                    else motivos to repo.pasarDeCarril(
+                        p.mensaje.id,
+                        if (p.esCopia) ChatPaseBody(destino.id, p.texto.trim(), p.conAdjunto, if (confirmado) true else null) else ChatPaseBody(destino.id),
+                    )
+                }
+            }.onSuccess { (motivos, r) ->
+                if (r == null) {
+                    enPase(p.mensaje.id, destino.id) { it.copy(enviando = false, motivos = motivos) }
+                    return@onSuccess
+                }
+                _state.update { s ->
+                    val m = r.mensaje
+                    s.copy(
+                        pase = null,
+                        aviso = ChatPase.hecho(r.modo, destino.nombre),
+                        messages = if (m == null || s.selectedChannel?.id != p.mensaje.channelId) s.messages else mergeMessages(s.messages, listOf(m)),
+                    )
+                }
+            }.onFailure { e -> enPase(p.mensaje.id, destino.id) { it.copy(enviando = false, error = e.toUserMessage("No se pudo pasar el mensaje.")) } }
         }
     }
 
@@ -2724,6 +2791,8 @@ fun ChatScreen(
                                     onCrearActividad = onCrearActividad,
                                     onEliminar = pedirEliminar,
                                     onReenviar = { vm.abrirReenviar(it) },
+                                    onPasarCarril = if (state.esSala && ChatPase.sePuede(item.msg, state.carriles)) ({ vm.abrirPase(it) }) else null,
+                                    carril = if (state.esSala && state.carrilActivo == null) state.carriles.firstOrNull { it.id == item.msg.audienciaId } else null,
                                 )
                             }
                         }
@@ -2778,6 +2847,26 @@ fun ChatScreen(
                         onActividad = { verAdjuntar = false; entityMentionTarget = EntityMentionTarget.Main; vm.openEntityPicker("ACTIVITY") },
                         onEvidencia = { verAdjuntar = false; entityMentionTarget = EntityMentionTarget.Main; vm.openEntityPicker("EVIDENCE") },
                         onMasLigas = { verAdjuntar = false; entityMentionTarget = EntityMentionTarget.Main; vm.openEntityPicker("PROJECT") },
+                    )
+                    Spacer(Modifier.height(12.dp))
+                }
+            }
+            state.pase?.let { pase ->
+                NxSheet(
+                    onDismiss = { vm.cerrarPase() },
+                    titulo = "Pasar a otro carril",
+                    etiquetaAccion = pase.accion,
+                    onAccion = { vm.pasar() },
+                    accionHabilitada = pase.puedePasar,
+                    accionCargando = pase.enviando,
+                ) {
+                    ChatPasarCarrilContenido(
+                        estado = pase,
+                        carriles = state.carriles,
+                        onDestino = { vm.elegirDestinoPase(it) },
+                        onTexto = { vm.textoPase(it) },
+                        onAdjunto = { vm.adjuntoPase(it) },
+                        onReintentar = { pase.destinoId?.let { vm.elegirDestinoPase(it) } },
                     )
                     Spacer(Modifier.height(12.dp))
                 }
@@ -4145,6 +4234,10 @@ internal fun ChatMessageCard(
     onEliminar: ((ChatMessageDto) -> Unit)? = null,
     /** «Reenviar» (abre la hoja de destinos); null = el menú no lo ofrece. */
     onReenviar: ((ChatMessageDto) -> Unit)? = null,
+    /** «Pasar a otro carril» (salas); null = el menú no lo ofrece. */
+    onPasarCarril: ((ChatMessageDto) -> Unit)? = null,
+    /** Leyendo «Todo» en una sala: el carril del mensaje. */
+    carril: ChatCarrilDto? = null,
 ) {
     val contexto = LocalContext.current
     var menuExpanded by remember { mutableStateOf(false) }
@@ -4197,6 +4290,7 @@ internal fun ChatMessageCard(
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
+            carril?.let { ChatEtiquetaCarril(it, metaTextColor) }
             if (!isOwn) {
                 val nombreRemitente = msg.author?.nombre ?: "Usuario"
                 val oscuroTema = NxTheme.colors.isDark
@@ -4369,6 +4463,7 @@ internal fun ChatMessageCard(
                     puedeCopiar = textoCopiar != null,
                     puedeCrearActividad = onCrearActividad != null,
                     puedeEliminar = onEliminar != null && ChatMensajeRules.puedeEliminar(currentUserId, msg),
+                    puedePasarCarril = onPasarCarril != null,
                 ).filter { it != AccionMensaje.REENVIAR || onReenviar != null }
                 ChatMenuMensajeDialogo(
                     msg = msg,
@@ -4388,6 +4483,7 @@ internal fun ChatMessageCard(
                             AccionMensaje.FIJAR, AccionMensaje.DESFIJAR -> onPin(msg)
                             AccionMensaje.VER_HILO -> onOpenThread(msg)
                             AccionMensaje.CREAR_ACTIVIDAD -> onCrearActividad?.invoke(readableChatText(ChatReenvio.sinEncabezado(msg.body)))
+                            AccionMensaje.PASAR_CARRIL -> onPasarCarril?.invoke(msg)
                             AccionMensaje.EDITAR -> onEdit(msg)
                             AccionMensaje.ELIMINAR -> onEliminar?.invoke(msg)
                         }
