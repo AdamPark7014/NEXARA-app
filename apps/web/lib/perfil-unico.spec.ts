@@ -82,6 +82,7 @@ describe("tarjetasDelPerfil", () => {
   it("vehículo: cuál trae, sus placas y hasta cuándo; o que no trae", () => {
     expect(tarjeta(perfil(), "vehiculo")).toMatchObject({ valor: "Nissan NP300", detalle: "TXY-12-34 · En uso hasta el 17 dic" });
     expect(tarjeta(perfil({ vehiculo: { nombre: "Versa", placas: null, estado: "POR_RECOGER", hasta: null } }), "vehiculo").detalle).toBe("Aprobado, por recoger");
+    expect(tarjeta(perfil({ vehiculo: { nombre: "Versa", placas: null, estado: "POR_RECOGER", hasta: null, porAutorizar: true } }), "vehiculo").detalle).toBe("Pedido, espera autorización");
     expect(tarjeta(perfil({ vehiculo: { nombre: "Hilux", placas: "ABC-1", estado: "ASIGNADO", hasta: null } }), "vehiculo").detalle).toBe("ABC-1 · Asignado a su nombre");
     expect(tarjeta(perfil({ vehiculo: null }), "vehiculo")).toMatchObject({ valor: "Ninguno", detalle: "Sin vehículo a su nombre" });
   });

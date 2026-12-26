@@ -313,6 +313,14 @@ struct VehiculosView: View {
         return opciones
     }
 
+    /// El mismo «+» de los demás módulos (`nxAddButton`).
+    private var signoDeMas: some View {
+        Image(systemName: "plus")
+            .font(.system(size: 17, weight: .semibold))
+            .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
+            .contentShape(Rectangle())
+    }
+
     /// El «+» de la barra; con una sola opción la abre directo.
     @ViewBuilder
     private var mas: some View {
@@ -321,11 +329,11 @@ struct VehiculosView: View {
             Menu {
                 ForEach(opciones) { o in Button(o.texto, action: o.abrir) }
             } label: {
-                Image(systemName: "plus")
+                signoDeMas
             }
             .accessibilityLabel("Agregar")
         } else if let unica = opciones.first {
-            Button(action: unica.abrir) { Image(systemName: "plus") }
+            Button(action: unica.abrir) { signoDeMas }
                 .accessibilityLabel(unica.texto)
         }
     }

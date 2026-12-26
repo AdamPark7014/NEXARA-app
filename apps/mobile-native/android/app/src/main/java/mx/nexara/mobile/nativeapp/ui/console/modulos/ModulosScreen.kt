@@ -269,15 +269,21 @@ internal fun ModulosContenido(
                             )
                         }
                         // Maqueta v4 (21-12, igual que iOS): las áreas como tarjetas de vidrio con su dibujo, nombre y frase.
-                        if (vertientes.size <= 3) {
+                        // Con cuatro en un teléfono van de dos en dos: en una tira de lado, «Operativo» quedaba fuera de la vista.
+                        if (vertientes.size > 3 && LocalConfiguration.current.screenWidthDp < 600) {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                vertientes.chunked(2).forEach { par ->
+                                    Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        par.forEach { c -> TarjetaAreaCorta(c, cifraDe(c), onClick = { onAbrirVertiente(c) }, modifier = Modifier.weight(1f).fillMaxHeight()) }
+                                        if (par.size == 1) Spacer(Modifier.weight(1f))
+                                    }
+                                }
+                            }
+                        } else {
                             Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 vertientes.forEach { c ->
                                     TarjetaArea(c, cifraDe(c), onClick = { onAbrirVertiente(c) }, modifier = Modifier.weight(1f).fillMaxHeight())
                                 }
-                            }
-                        } else {
-                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                vertientes.forEach { c -> TarjetaArea(c, cifraDe(c), onClick = { onAbrirVertiente(c) }, modifier = Modifier.width(118.dp).fillMaxHeight()) }
                             }
                         }
                     }
@@ -640,6 +646,49 @@ private fun FilaModulo(
     )
 }
 
+/** El color de la cifra de cada área (el mismo del dibujo). */
+private fun colorDeArea(v: ModulosRules.Vertiente): Color = when (v) {
+    ModulosRules.Vertiente.PROYECTOS, ModulosRules.Vertiente.COMERCIAL -> Color(0xFF3B7DD8)
+    ModulosRules.Vertiente.SERVICIOS -> Color(0xFF7C62C9)
+    ModulosRules.Vertiente.OPERATIVO -> Color(0xFFE67828)
+}
+
+/** La tarjeta cuando son cuatro: dibujo a la izquierda; nombre y su cifra («1 en obra») a la derecha. iOS: `tarjetaAreaCorta`. */
+@Composable
+private fun TarjetaAreaCorta(
+    cuadro: ModulosRules.CuadroVertiente,
+    cifra: mx.nexara.mobile.nativeapp.ui.console.InicioCifrasRules.Cifra?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = NxTheme.colors
+    val texto = cifra?.let { "${it.valor} ${it.etiqueta}" } ?: InicioVertientesRules.frase(cuadro.vertiente)
+    Row(
+        modifier
+            .heightIn(min = 72.dp)
+            .clip(NxFormaGrupo)
+            .background(c.card)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = "${cuadro.vertiente.titulo}, $texto" }
+            .padding(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoTintado(cuadro.vertiente.name.lowercase(), lado = 40.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(cuadro.vertiente.titulo, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.fg, maxLines = 1)
+            Text(
+                texto,
+                fontSize = 13.sp,
+                lineHeight = 16.sp,
+                fontWeight = if (cifra != null) FontWeight.SemiBold else FontWeight.Normal,
+                color = if (cifra != null) colorDeArea(cuadro.vertiente) else c.muted,
+                maxLines = 2,
+            )
+        }
+    }
+}
+
 /** Una tarjeta de área (maqueta v4): dibujo de color, nombre y lo que se hace ahí. */
 @Composable
 private fun TarjetaArea(
@@ -666,12 +715,7 @@ private fun TarjetaArea(
         Text(cuadro.vertiente.titulo, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.fg, maxLines = 1)
         if (cifra != null) {
             // Maqueta v4 (igual que iOS): la primera cifra que no vale cero, grande y en el color del dibujo del área.
-            val tinta = when (cuadro.vertiente) {
-                ModulosRules.Vertiente.PROYECTOS, ModulosRules.Vertiente.COMERCIAL -> Color(0xFF3B7DD8)
-                ModulosRules.Vertiente.SERVICIOS -> Color(0xFF7C62C9)
-                ModulosRules.Vertiente.OPERATIVO -> Color(0xFFE67828)
-            }
-            Text(cifra.valor.toString(), style = MaterialTheme.typography.titleLarge.copy(fontSize = 28.sp, lineHeight = 32.sp, fontFeatureSettings = "tnum"), color = tinta, maxLines = 1)
+            Text(cifra.valor.toString(), style = MaterialTheme.typography.titleLarge.copy(fontSize = 28.sp, lineHeight = 32.sp, fontFeatureSettings = "tnum"), color = colorDeArea(cuadro.vertiente), maxLines = 1)
             Text(cifra.etiqueta, fontSize = 13.sp, color = c.muted, maxLines = 1)
         } else {
             Text(InicioVertientesRules.frase(cuadro.vertiente), fontSize = 13.sp, lineHeight = 17.sp, color = c.muted, maxLines = 3)

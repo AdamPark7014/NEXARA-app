@@ -107,6 +107,13 @@ describe('armarPerfilUnico', () => {
     expect(armarPerfilUnico(datos, AHORA).vehiculo).toEqual({ nombre: 'Versa', placas: null, estado: 'POR_RECOGER', hasta: null });
   });
 
+  it('vehículo: pedido y sin aprobar lo dice aparte, y el estado de siempre no cambia', () => {
+    const prestamo = { nombreVehiculo: 'Versa', placasVehiculo: null, estatusAprobacion: 'Pendiente', entregaEstatus: 'Pendiente', fechaFinAprobada: null };
+    const leer = (p: typeof prestamo) => armarPerfilUnico({ ...completo, viaticos: { filas: [], prestamo: p } }, AHORA).vehiculo;
+    expect(leer(prestamo)).toEqual({ nombre: 'Versa', placas: null, estado: 'POR_RECOGER', hasta: null, porAutorizar: true });
+    expect(leer({ ...prestamo, estatusAprobacion: 'Aprobado' })?.porAutorizar).toBeUndefined();
+  });
+
   it('vehículo: sin préstamo, el que tiene asignado del inventario; sin ninguno, nada', () => {
     const sinPrestamo = { ...completo, viaticos: { filas: [], prestamo: null } };
     expect(armarPerfilUnico({ ...sinPrestamo, vehiculoAsignado: { nombre: 'Hilux', placas: 'ABC-1' } }, AHORA).vehiculo).toEqual({

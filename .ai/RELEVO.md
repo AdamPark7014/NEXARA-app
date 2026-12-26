@@ -5,6 +5,12 @@
 
 
 
+- **2026-12-25 20:33 México (02:33 UTC del 26) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · iPhone contra Android, perfil por perfil: lo que no cuadraba.** SIN DESPLEGAR.
+  - Módulos: con cuatro áreas van de dos en dos; en la tira de lado «Operativo» quedaba fuera de la vista (Android ni lo asomaba).
+  - Mi perfil: un vehículo pedido y sin aprobar decía «Aprobado, por recoger». La API manda `vehiculo.porAutorizar` (campo aparte: las apps instaladas no cambian) y las tres pantallas dicen «Pedido, espera autorización».
+  - iPhone: quien no checa (dirección, Tere, Liz) ya no ve «Tu semana» cargando para siempre; el «+» de Vehículos y Reuniones mide lo mismo que los demás.
+  - Web, API, Android, iOS: hecho.
+
 - **2026-12-25 20:03 México (02:03 UTC del 26) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · Web: el orbe se queda en su esquina y detalles de Inicio.** SIN DESPLEGAR.
   - Formularios: con ancho de sobra el pie le aparta el lugar al orbe (`--nx-barra-hueco`) y ya no sube a tapar el último campo; en teléfono sigue subiendo encima del pie.
   - Inicio: «Módulos» lleva título y buscador a la derecha en todos los perfiles; el título del mapa alinea con el resto; en oscuro se leen «en obra» y «van tarde», y el acercar/alejar del mapa va en tono.

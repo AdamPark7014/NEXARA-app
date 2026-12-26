@@ -159,8 +159,9 @@ struct MyProfileView: View {
         // Capataz 13-12: el perfil abría con analítica. Primero lo tuyo (datos y ajustes); después cómo apruebas,
         // quién te cubre y la semana.
         cuerpoDelPerfil(user, direccion: direccion)
+        // Quien no checa (dirección y las externas) no tiene semana que enseñar: se quedaba cargando para siempre.
         if PerfilV2Rules.muestraSemana(
-            cuentaDireccion: direccion,
+            cuentaDireccion: !Self.checa(user),
             esCliente: user.isClient,
             esSucursal: user.isBranchUser
         ) {

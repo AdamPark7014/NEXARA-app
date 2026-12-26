@@ -32,7 +32,7 @@ export type DatosPerfil = {
   /** Lo que devuelve `GET viatics/panel/mio`: sus viáticos con etapa y el vehículo que trae prestado. */
   viaticos?: {
     filas: Array<{ etapa: string; monto: number }>;
-    prestamo: { nombreVehiculo: string | null; placasVehiculo: string | null; entregaEstatus: string | null; fechaFinAprobada: Date | null } | null;
+    prestamo: { nombreVehiculo: string | null; placasVehiculo: string | null; estatusAprobacion?: string | null; entregaEstatus: string | null; fechaFinAprobada: Date | null } | null;
   };
   /** Vehículo del inventario que salió a su nombre. `undefined`: no se leyó. */
   vehiculoAsignado?: { nombre: string; placas: string | null } | null;
@@ -64,7 +64,7 @@ export type PerfilUnico = {
   campo: boolean;
   actividades: { abiertas: number; vencidas: number; enCurso: ActividadDelPerfil | null; proximas: ActividadDelPerfil[] } | null;
   viaticos: { porComprobar: number; porComprobarCuantos: number; enTramite: number } | null;
-  vehiculo: { nombre: string; placas: string | null; estado: 'EN_USO' | 'POR_RECOGER' | 'ASIGNADO'; hasta: string | null } | null;
+  vehiculo: { nombre: string; placas: string | null; estado: 'EN_USO' | 'POR_RECOGER' | 'ASIGNADO'; hasta: string | null; /** Lo pidió y nadie lo ha aprobado: aparte del estado, para que las apps ya instaladas no lo lean como otra cosa. */ porAutorizar?: boolean } | null;
   herramienta: { enMiPoder: number; vencidas: number; piezas: Array<{ id: number; nombre: string; devolverEl: string; vencida: boolean }> } | null;
   kit: { piezas: number; nombres: string[]; proximaInspeccion: string | null; inspeccionVencida: boolean } | null;
   rendimiento: { desde: string; hasta: string; nivel: string | null; indice: number | null; medidas: number; noCumplidas: number } | null;
@@ -106,6 +106,7 @@ function vehiculo(datos: DatosPerfil): PerfilUnico['vehiculo'] {
       placas: prestamo.placasVehiculo ?? null,
       estado: prestamo.entregaEstatus === 'En uso' ? 'EN_USO' : 'POR_RECOGER',
       hasta: prestamo.fechaFinAprobada ? prestamo.fechaFinAprobada.toISOString() : null,
+      ...(prestamo.entregaEstatus !== 'En uso' && prestamo.estatusAprobacion != null && prestamo.estatusAprobacion !== 'Aprobado' ? { porAutorizar: true } : {}),
     };
   }
   if (datos.vehiculoAsignado) {

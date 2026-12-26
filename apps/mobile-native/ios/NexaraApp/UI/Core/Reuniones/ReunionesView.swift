@@ -82,7 +82,7 @@ struct ReunionesView: View {
                         .disabled(grabacion.activa)
                         .accessibilityLabel(grabacion.activa ? "Grabando" : "Grabar")
                         .accessibilityIdentifier("reuniones-grabar")
-                    Button { destino = .nueva } label: { Image(systemName: "plus") }
+                    Button { destino = .nueva } label: { Image(systemName: "plus").font(.system(size: 17, weight: .semibold)) }
                         .accessibilityLabel("Nueva reunión")
                         .accessibilityIdentifier("reuniones-nueva")
                 }

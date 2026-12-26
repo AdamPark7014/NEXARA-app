@@ -29,7 +29,14 @@ data class PerfilActividadesDto(
 data class PerfilViaticosDto(val porComprobar: Double? = null, val porComprobarCuantos: Int? = null, val enTramite: Int? = null)
 
 /** `estado`: EN_USO, POR_RECOGER o ASIGNADO. */
-data class PerfilVehiculoDto(val nombre: String? = null, val placas: String? = null, val estado: String? = null, val hasta: String? = null)
+data class PerfilVehiculoDto(
+    val nombre: String? = null,
+    val placas: String? = null,
+    val estado: String? = null,
+    val hasta: String? = null,
+    /** Lo pidió y todavía nadie lo aprueba. */
+    val porAutorizar: Boolean? = null,
+)
 
 data class PerfilPiezaDto(val id: Long? = null, val nombre: String? = null, val devolverEl: String? = null, val vencida: Boolean? = null)
 

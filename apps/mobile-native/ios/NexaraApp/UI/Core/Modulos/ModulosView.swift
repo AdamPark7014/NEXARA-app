@@ -40,6 +40,7 @@ struct ModulosView: View {
     @StateObject private var favoritosStore = ModulosFavoritosStore()
     @StateObject private var modelo = ModulosModelo()
     @Environment(\.dynamicTypeSize) private var tamanoLetra
+    @Environment(\.horizontalSizeClass) private var anchoClase
     @Environment(\.accessibilityReduceMotion) private var sinMovimiento
 
     @State private var consulta = ""
@@ -247,21 +248,61 @@ struct ModulosView: View {
         .accessibilityHint("Abre \(cuadro.vertiente.titulo)")
     }
 
+    /// La tarjeta cuando son cuatro: dibujo a la izquierda; nombre y su cifra («1 en obra») a la derecha. Android: `TarjetaAreaCorta`.
+    private func tarjetaAreaCorta(_ cuadro: ModulosRules.CuadroVertiente) -> some View {
+        let cifra = modelo.cifrasVertientes[cuadro.vertiente].flatMap { CifrasDeVertientes.sinCeros($0.linea).first }
+        let texto = cifra ?? InicioVertientesRules.frase(cuadro.vertiente)
+        return Button {
+            abrirArea(cuadro)
+        } label: {
+            HStack(spacing: 10) {
+                NxIconoTintado(clave: cuadro.vertiente.rawValue, lado: 40)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(cuadro.vertiente.titulo)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(NxColors.fg)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    Text(texto)
+                        .font(.system(size: 13, weight: cifra == nil ? .regular : .semibold))
+                        .foregroundStyle(cifra == nil ? NxColors.muted : colorDeArea(cuadro.vertiente))
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, minHeight: 72, maxHeight: .infinity)
+            .nxVidrio()
+            .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        }
+        .buttonStyle(NxPressableStyle())
+        .disabled(editando)
+        .opacity(editando ? 0.4 : 1)
+        .accessibilityIdentifier("modulos-vertiente-\(cuadro.vertiente.rawValue)")
+        .accessibilityLabel("\(cuadro.vertiente.titulo), \(texto)")
+        .accessibilityHint("Abre \(cuadro.vertiente.titulo)")
+    }
+
     @ViewBuilder
     private var filaDeAreas: some View {
         if !vertientes.isEmpty {
-            if vertientes.count <= 3 {
+            if vertientes.count <= 3 || anchoClase == .regular {
                 HStack(alignment: .top, spacing: 10) {
                     ForEach(vertientes) { tarjetaArea($0) }
                 }
                 .fixedSize(horizontal: false, vertical: true)
             } else {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: 10) {
-                        ForEach(vertientes) { tarjetaArea($0).frame(width: 118) }
+                // Con cuatro en un teléfono van de dos en dos: en una tira de lado, «Operativo» quedaba fuera de la vista.
+                VStack(spacing: 10) {
+                    ForEach(ModulosRules.partir(vertientes, de: 2), id: \.first?.id) { par in
+                        HStack(spacing: 10) {
+                            ForEach(par) { tarjetaAreaCorta($0) }
+                            if par.count == 1 { Color.clear.frame(maxWidth: .infinity) }
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
                     }
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.vertical, 2)
                 }
             }
         }

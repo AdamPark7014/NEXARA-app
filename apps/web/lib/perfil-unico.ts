@@ -27,7 +27,7 @@ export type PerfilUnico = {
   campo: boolean;
   actividades: { abiertas: number; vencidas: number; enCurso: ActividadDelPerfil | null; proximas: ActividadDelPerfil[] } | null;
   viaticos: { porComprobar: number; porComprobarCuantos: number; enTramite: number } | null;
-  vehiculo: { nombre: string; placas: string | null; estado: "EN_USO" | "POR_RECOGER" | "ASIGNADO"; hasta: string | null } | null;
+  vehiculo: { nombre: string; placas: string | null; estado: "EN_USO" | "POR_RECOGER" | "ASIGNADO"; hasta: string | null; porAutorizar?: boolean } | null;
   herramienta: { enMiPoder: number; vencidas: number; piezas: Array<{ id: number; nombre: string; devolverEl: string; vencida: boolean }> } | null;
   kit: { piezas: number; nombres: string[]; proximaInspeccion: string | null; inspeccionVencida: boolean } | null;
   rendimiento: { desde: string; hasta: string; nivel: string | null; indice: number | null; medidas: number; noCumplidas: number } | null;
@@ -121,7 +121,9 @@ function vehiculo(v: PerfilUnico["vehiculo"]): Cuerpo {
         ? `En uso hasta el ${diaMes(v.hasta)}`
         : "En uso"
       : v.estado === "POR_RECOGER"
-        ? "Aprobado, por recoger"
+        ? v.porAutorizar
+          ? "Pedido, espera autorización"
+          : "Aprobado, por recoger"
         : "Asignado a su nombre";
   return { valor: v.nombre, detalle: [v.placas, estado].filter(Boolean).join(" · ") };
 }

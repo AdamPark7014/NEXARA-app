@@ -38,6 +38,8 @@ struct PerfilUnico: Decodable, Equatable {
         var placas: String?
         var estado: String?
         var hasta: String?
+        /// Lo pidió y todavía nadie lo aprueba.
+        var porAutorizar: Bool?
     }
 
     struct Pieza: Decodable, Equatable {
@@ -163,7 +165,7 @@ enum PerfilUnicoRules {
             let estado: String
             switch v.estado {
             case "EN_USO": estado = v.hasta.map { "En uso hasta el \(diaMes($0))" } ?? "En uso"
-            case "POR_RECOGER": estado = "Aprobado, por recoger"
+            case "POR_RECOGER": estado = v.porAutorizar == true ? "Pedido, espera autorización" : "Aprobado, por recoger"
             default: estado = "Asignado a tu nombre"
             }
             return Renglon(parte: parte, valor: v.nombre ?? "Vehículo", detalle: unir([v.placas, estado]))
