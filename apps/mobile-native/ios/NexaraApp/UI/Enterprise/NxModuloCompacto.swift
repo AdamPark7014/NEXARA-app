@@ -64,6 +64,23 @@ struct NxCifrasCompactas: View {
             ScrollView(.horizontal, showsIndicators: false) { fila }
                 .clipShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
                 .nxVidrio()
+        } else if visibles.count == 1, visibles[0].onTap == nil {
+            // Una sola cifra va en un renglón, sin tarjeta: a todo lo ancho quedaba un recuadro casi vacío.
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                NxDinero.texto(
+                    visibles[0].valor,
+                    fuente: Font.system(.headline, weight: .bold),
+                    centavos: Font.system(.caption, weight: .bold)
+                )
+                .foregroundStyle(visibles[0].color ?? NxColors.fg)
+                Text(visibles[0].etiqueta)
+                    .font(NxV2Type.secundario)
+                    .foregroundStyle(NxColors.muted)
+            }
+            .padding(.horizontal, 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(visibles[0].etiqueta): \(visibles[0].valor)")
         } else if !visibles.isEmpty {
             fila
                 .clipShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))

@@ -440,6 +440,9 @@ final class DecisionesTests: XCTestCase {
         XCTAssertEqual(DecisionesRules.mensajeListo(grupo: grupo, elemento: viatico, aprobar: false), "Rechazaste «Casetas».")
         let fila = DecisionesRules.Fila(grupo: grupo, elemento: viatico)
         XCTAssertEqual(DecisionesRules.lineaEnInicio(fila), "Viáticos por autorizar · Persona Uno · $1,800.00 · Transporte")
+        // Cerrada, la fila dice el asunto en corto: el título entero se cortaba.
+        XCTAssertEqual(DecisionesRules.lineaCorta(fila), "Persona Uno · $1,800.00 · Viáticos")
+        XCTAssertEqual(DecisionesRules.grupoCorto("Solicitudes de RH"), "Solicitudes de RH")
     }
 
     func testElCuerpoConservaLosBooleanosYLaBajaTraeLoQueHayQueConfirmar() throws {

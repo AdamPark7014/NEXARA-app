@@ -341,6 +341,8 @@ struct GastosView: View {
         .nxScreenBackground()
         // Registrar es la acción de esta pantalla: un «+» en la barra, no un botón flotante que tape la
         // última fila. Está siempre en el mismo lugar, también con la lista vacía (igual que Android).
+        // Antes de `toolbar`: el «+» queda a la derecha, como en los demás módulos.
+        .nxAddButton("Registrar gasto", visible: !modelo.esDireccion) { altaAbierta = true }
         .toolbar {
             // Lo ve quien entra a Gastos, como «Exportar PDF» en la web: el servidor acota de quién son.
             ToolbarItem(placement: .topBarTrailing) {
@@ -354,7 +356,6 @@ struct GastosView: View {
                 .accessibilityIdentifier("gastos-reporte")
             }
         }
-        .nxAddButton("Registrar gasto", visible: !modelo.esDireccion) { altaAbierta = true }
         // El visor abre cuando la hoja ya se cerró: dos presentaciones a la vez se estorban.
         .sheet(isPresented: $reporteAbierto, onDismiss: { reporteVisto = reporteListo; reporteListo = nil }) {
             ReporteGastosHoja(onListo: { reporteListo = $0; reporteAbierto = false }, onCerrar: { reporteAbierto = false })

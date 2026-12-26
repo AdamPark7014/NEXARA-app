@@ -27,13 +27,13 @@ enum BandejaRules {
         )
     }
 
-    /// «28 te tocan · 27 las revisan sus jefes». Solo dice lo que no es cero.
+    /// «28 te tocan · 27 de otros jefes». Solo dice lo que no es cero.
     static func resumen(_ e: Evidencias) -> String {
         var partes: [String] = []
         if e.teTocan.count == 1 { partes.append("1 te toca") }
         if e.teTocan.count > 1 { partes.append("\(NxFormat.integer(e.teTocan.count)) te tocan") }
-        if e.deOtros.count == 1 { partes.append("1 la revisa su jefe") }
-        if e.deOtros.count > 1 { partes.append("\(NxFormat.integer(e.deOtros.count)) las revisan sus jefes") }
+        if e.deOtros.count == 1 { partes.append("1 de otro jefe") }
+        if e.deOtros.count > 1 { partes.append("\(NxFormat.integer(e.deOtros.count)) de otros jefes") }
         return partes.joined(separator: " · ")
     }
 

@@ -94,6 +94,12 @@ enum ResumenAlmacenReglas {
         let boton: String
     }
 
+    /// Sin ningún costo capturado, $0.00 no es lo que vale el inventario: es que no se sabe, y no se pinta como cero.
+    static func seSabeElValor(_ r: ResumenAlmacen) -> Bool {
+        guard let total = r.valor?.total else { return false }
+        return total > 0 || (r.valor?.sinCosto ?? 0) == 0
+    }
+
     /// Lo que hay que saber para leer la cifra: cuántos artículos suma y cuántos no traen costo.
     static func detalleDelValor(_ r: ResumenAlmacen) -> String {
         let n = r.articulos ?? 0

@@ -33,14 +33,14 @@ object BandejaRules {
         return Evidencias(teTocan = teTocan, deOtros = deOtros)
     }
 
-    /** «28 te tocan · 27 las revisan sus jefes». Solo dice lo que no es cero. */
+    /** «28 te tocan · 27 de otros jefes». Solo dice lo que no es cero. */
     fun resumen(e: Evidencias): String = listOfNotNull(
         when (e.teTocan.size) {
             0 -> null
             1 -> "1 te toca"
             else -> "${e.teTocan.size} te tocan"
         },
-        e.deOtros.size.takeIf { it > 0 }?.let { if (it == 1) "1 la revisa su jefe" else "$it las revisan sus jefes" },
+        e.deOtros.size.takeIf { it > 0 }?.let { if (it == 1) "1 de otro jefe" else "$it de otros jefes" },
     ).joinToString(" · ")
 
     /**

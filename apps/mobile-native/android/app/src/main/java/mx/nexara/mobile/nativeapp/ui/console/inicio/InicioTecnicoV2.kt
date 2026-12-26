@@ -577,7 +577,7 @@ fun AccesosRapidos(
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         // Título compacto (26 dp de alto); «Editar» conserva su zona táctil de 48 dp saliéndose del renglón (los mosaicos, que van encima, ganan el toque).
-        Row(Modifier.fillMaxWidth().heightIn(min = 26.dp).padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 26.dp).padding(start = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "Accesos rápidos",
                 style = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp),

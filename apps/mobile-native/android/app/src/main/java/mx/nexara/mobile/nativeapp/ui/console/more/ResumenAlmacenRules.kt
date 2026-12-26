@@ -94,6 +94,13 @@ object ResumenAlmacenRules {
 
     // ── Valor ────────────────────────────────────────────────────────────────
 
+    /** Sin ningún costo capturado, $0.00 no es lo que vale el inventario: es que no se sabe, y no se pinta como cero. */
+    fun seSabeElValor(r: ResumenAlmacenDto): Boolean {
+        val valor = r.valor ?: return false
+        val total = valor.total ?: return false
+        return total > 0.0 || (valor.sinCosto ?: 0) == 0
+    }
+
     /** Lo que hay que saber para leer la cifra: cuántos artículos suma y cuántos no traen costo. */
     fun detalleDelValor(r: ResumenAlmacenDto): String {
         val n = r.articulos ?: 0

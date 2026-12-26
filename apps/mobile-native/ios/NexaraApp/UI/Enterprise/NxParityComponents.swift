@@ -1208,6 +1208,14 @@ struct NxUnderlineTabs<ID: Hashable>: View {
                 .padding(.horizontal, NxSpacing.screenH)
                 .padding(.vertical, 2)
             }
+            // La que no cabe se desvanece, como en los filtros; cortada en seco parecía un error.
+            .mask {
+                HStack(spacing: 0) {
+                    Rectangle().fill(Color.black)
+                    LinearGradient(colors: [Color.black, Color.black.opacity(0)], startPoint: .leading, endPoint: .trailing)
+                        .frame(width: 24)
+                }
+            }
             .onAppear { lector.scrollTo(selection, anchor: .center) }
             .onChange(of: selection) { _, nueva in
                 withAnimation(.snappy) { lector.scrollTo(nueva, anchor: .center) }

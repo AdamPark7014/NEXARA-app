@@ -110,7 +110,7 @@ internal fun PrestamosDeQuienGestiona(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         state.error?.let { NxRefreshErrorBanner(it, onRetry = vm::cargar) }
         val daMantenimiento = state.inventario && state.filas.isNotEmpty()
-        if (state.cargado && (daMantenimiento || prestados.isNotEmpty() || sePuedeAsignar)) {
+        if (state.cargado && (prestados.isNotEmpty() || sePuedeAsignar)) {
             NxSectionHeader(
                 title = "Prestados",
                 trailing = if (sePuedeAsignar) {
@@ -120,7 +120,7 @@ internal fun PrestamosDeQuienGestiona(
                 },
             )
             NxGrupo {
-                if (prestados.isEmpty()) NxFila(principal = "Nadie trae vehículo", separador = daMantenimiento, negrita = false)
+                if (prestados.isEmpty()) NxFila(principal = "Nadie trae vehículo", separador = false, negrita = false)
                 prestados.forEachIndexed { i, v ->
                     val (texto, tono) = PrestamosRules.estadoDeFila(v)
                     NxFila(
@@ -128,17 +128,20 @@ internal fun PrestamosDeQuienGestiona(
                         secundario = PrestamosRules.resumenDeFila(v, ahora),
                         fin = { NxStatusChip(texto, tono) },
                         onClick = { abierto = v.id },
-                        separador = i < prestados.lastIndex || daMantenimiento,
+                        separador = i < prestados.lastIndex,
                     )
                 }
-                if (daMantenimiento) {
-                    NxFila(
-                        principal = "Mantenimiento y papeles",
-                        secundario = "Servicios, seguro, verificación y datos de la unidad",
-                        onClick = { mantenimiento = true },
-                        separador = false,
-                    )
-                }
+            }
+        }
+        // Aparte: es de toda la flotilla, no de lo prestado.
+        if (state.cargado && daMantenimiento) {
+            NxGrupo {
+                NxFila(
+                    principal = "Mantenimiento y papeles",
+                    secundario = "Servicios, seguro, verificación y datos de la unidad",
+                    onClick = { mantenimiento = true },
+                    separador = false,
+                )
             }
         }
     }

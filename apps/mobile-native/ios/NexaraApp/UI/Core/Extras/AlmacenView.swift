@@ -118,48 +118,9 @@ struct AlmacenView: View {
                     if let aviso = ordenes.aviso {
                         MoreAvisoHecho(mensaje: aviso) { ordenes.aviso = nil }
                     }
-                    // Lo que se pide, se asigna o se compra: una sola lista, no una tarjeta por renglón. El material vive junto a
-                    // Herramientas.
-                    NxFormGroup {
-                        NxFila(titulo: "Material para el personal", subtitulo: "Pedir, asignar, entregar y comprobar", chevron: true, onClick: {
-                            PestanaDeHerramientas.shared.pedida = .material
-                            verMaterial = true
-                        })
-                        if compras.puedePedir {
-                            NxInsetDivider()
-                            PedirCompraFilas(modelo: compras)
-                        }
-                        if ordenes.visible {
-                            NxInsetDivider()
-                            OrdenCompraFilas(modelo: ordenes)
-                        }
-                    }
-
                     if let aviso = conteo.aviso {
                         MoreAvisoHecho(mensaje: aviso) { conteo.aviso = nil }
                     }
-                    if let resumen = conteo.resumen, let aviso = ResumenAlmacenReglas.avisoDeConteo(resumen) {
-                        ConteoBloque(modelo: conteo, resumen: resumen, aviso: aviso, niveles: estado.datos?.niveles ?? []) {
-                            Task { await cargar() }
-                        }
-                    }
-                    if let resumen = conteo.resumen, let total = resumen.valor?.total {
-                        NxFormGroup {
-                            NxFila(
-                                titulo: "Valor del inventario",
-                                subtitulo: ResumenAlmacenReglas.detalleDelValor(resumen),
-                                trailing: {
-                                    NxDinero.texto(
-                                        Dinero.pesos(Dinero.deApi(total)),
-                                        fuente: .system(size: 15, weight: .bold),
-                                        centavos: .system(size: 12, weight: .bold)
-                                    )
-                                    .foregroundStyle(NxColors.fg)
-                                }
-                            )
-                        }
-                    }
-
                     if let aviso = avisoBorrado {
                         MoreAvisoHecho(mensaje: aviso, fallo: falloAlBorrar) { avisoBorrado = nil; falloAlBorrar = false }
                     }
@@ -183,6 +144,8 @@ struct AlmacenView: View {
                             contenido(datos)
                         }
                     }
+                    // Primero lo que falta y luego qué hacer: estas filas iban arriba y dejaban la lista del módulo fuera de la vista.
+                    if vista == .bajoMinimo { comprasYConteo }
                 }
                 .padding(.horizontal, NxSpacing.screenH)
                 .padding(.top, NxSpacing.listGap)
@@ -348,6 +311,51 @@ struct AlmacenView: View {
         }
     }
 
+    /// Lo que se pide y se compra, el conteo que toca y cuánto vale lo que hay.
+    @ViewBuilder
+    private var comprasYConteo: some View {
+        // Lo que se pide, se asigna o se compra: una sola lista, no una tarjeta por renglón. El material vive junto a
+        // Herramientas.
+        NxFormGroup {
+            NxFila(titulo: "Material para el personal", subtitulo: "Pedir, asignar, entregar y comprobar", chevron: true, onClick: {
+                PestanaDeHerramientas.shared.pedida = .material
+                verMaterial = true
+            })
+            if compras.puedePedir {
+                NxInsetDivider()
+                PedirCompraFilas(modelo: compras)
+            }
+            if ordenes.visible {
+                NxInsetDivider()
+                OrdenCompraFilas(modelo: ordenes)
+            }
+        }
+
+        if let resumen = conteo.resumen, let aviso = ResumenAlmacenReglas.avisoDeConteo(resumen) {
+            ConteoBloque(modelo: conteo, resumen: resumen, aviso: aviso, niveles: estado.datos?.niveles ?? []) {
+                Task { await cargar() }
+            }
+        }
+        if let resumen = conteo.resumen, let total = resumen.valor?.total {
+            NxFormGroup {
+                NxFila(
+                    titulo: "Valor del inventario",
+                    subtitulo: ResumenAlmacenReglas.detalleDelValor(resumen),
+                    trailing: {
+                        if ResumenAlmacenReglas.seSabeElValor(resumen) {
+                            NxDinero.texto(
+                                Dinero.pesos(Dinero.deApi(total)),
+                                fuente: .system(size: 15, weight: .bold),
+                                centavos: .system(size: 12, weight: .bold)
+                            )
+                            .foregroundStyle(NxColors.fg)
+                        }
+                    }
+                )
+            }
+        }
+    }
+
     private var lotesYAlmacenes: some View {
         NxFormGroup {
             NxFila(titulo: "Lotes y caducidad", chevron: true, onClick: { verLotes = true })
@@ -369,13 +377,15 @@ struct AlmacenView: View {
                 onAction: { consulta = "" }
             )
         } else if vista == .bajoMinimo && total > 0 {
-            NxEmptyState(
-                title: "Nada bajo mínimo",
-                subtitle: "Ningún producto con punto de reorden está por acabarse.",
-                systemImage: "shippingbox",
-                actionLabel: "Ver el inventario",
-                onAction: { vista = .todo }
-            )
+            // Es buena noticia, no una pantalla vacía: un renglón, y debajo lo que se pide y se compra.
+            NxFormGroup {
+                NxFila(
+                    titulo: "Nada bajo mínimo",
+                    subtitulo: "Ningún producto está por acabarse. Toca para ver el inventario.",
+                    chevron: true,
+                    onClick: { vista = .todo }
+                )
+            }
         } else {
             NxEmptyState(
                 title: "Sin existencias",

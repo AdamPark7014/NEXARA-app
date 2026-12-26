@@ -327,8 +327,11 @@ object DecisionesRules {
     /** Lo mismo en un renglón: quién, cuánto y de qué. El detalle completo sale al abrirlo. */
     fun lineaCorta(e: Elemento): String {
         val partes = listOfNotNull(personaSiFalta(e), e.montoCentavos?.let { Dinero.pesos(it) })
-        return (partes.ifEmpty { listOfNotNull(e.detalle) } + e.grupo).filter { it.isNotBlank() }.joinToString(" · ")
+        return (partes.ifEmpty { listOfNotNull(e.detalle) } + grupoCorto(e.grupo)).filter { it.isNotBlank() }.joinToString(" · ")
     }
+
+    /** «Gastos por autorizar» → «Gastos»: el botón de la fila ya dice qué falta y el título entero no cabía («Gastos p…»). */
+    fun grupoCorto(titulo: String): String = titulo.replace(Regex(" (por (autorizar|aprobar|revisar|decidir)|pendientes)$"), "")
 
     // ── Decidir ──────────────────────────────────────────────────────────────
 

@@ -113,6 +113,23 @@ fun NxCifrasCompactas(
 ) {
     val visibles = nxCifrasVisibles(cifras)
     if (visibles.isEmpty()) return
+    // Una sola cifra va en un renglón, sin tarjeta: a todo lo ancho quedaba un recuadro casi vacío.
+    if (visibles.size == 1 && onSelect == null) {
+        val m = visibles.first()
+        Row(
+            modifier.fillMaxWidth().padding(horizontal = 4.dp).semantics(mergeDescendants = true) { contentDescription = "${m.etiqueta}: ${m.valor}" },
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            NxDineroText(
+                m.valor,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = m.color?.let { nxTinta(it) } ?: NxColors.Slate,
+                modifier = Modifier.alignByBaseline(),
+            )
+            Text(m.etiqueta, style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted, modifier = Modifier.alignByBaseline())
+        }
+        return
+    }
     val cabe = visibles.size <= 3
     val scroll = rememberScrollState()
     Row(

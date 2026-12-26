@@ -51,7 +51,7 @@ struct NuevaFacturaView: View {
                 .padding(NxSpacing.screenH)
             }
             .scrollDismissesKeyboard(.interactively)
-            .nxScreenBackground()
+            .background(NxColors.elevada.ignoresSafeArea())
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if !modelo.cargando { dock }
             }

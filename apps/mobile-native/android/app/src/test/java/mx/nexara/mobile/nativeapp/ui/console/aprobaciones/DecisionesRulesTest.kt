@@ -410,6 +410,9 @@ class DecisionesRulesTest {
         )
         assertEquals(null, DecisionesRules.resumen(nuevos()[0]))
         assertEquals("Viáticos por autorizar · Persona Uno · $1,800.00 · Transporte", DecisionesRules.lineaEnInicio(e))
+        // Cerrada, la fila dice el asunto en corto: el título entero se cortaba.
+        assertEquals("Persona Uno · $1,800.00 · Viáticos", DecisionesRules.lineaCorta(e))
+        assertEquals("Solicitudes de RH", DecisionesRules.grupoCorto("Solicitudes de RH"))
         assertEquals("Autorizaste «Casetas».", DecisionesRules.mensajeDecidido(e, true))
         assertEquals("Rechazaste «Casetas».", DecisionesRules.mensajeDecidido(e, false))
     }

@@ -113,5 +113,9 @@ class ResumenAlmacenRulesTest {
         val r = ResumenAlmacenDto(articulos = 40, valor = mx.nexara.mobile.nativeapp.data.api.ValorAlmacenDto(1500.0, 3))
         assertEquals("40 artículos · 3 sin costo capturado", ResumenAlmacenRules.detalleDelValor(r))
         assertEquals("1 artículo", ResumenAlmacenRules.detalleDelValor(r.copy(articulos = 1, valor = null)))
+        // Nadie ha capturado un costo: $0.00 sería mentira.
+        assertTrue(ResumenAlmacenRules.seSabeElValor(r))
+        assertTrue(!ResumenAlmacenRules.seSabeElValor(r.copy(valor = mx.nexara.mobile.nativeapp.data.api.ValorAlmacenDto(0.0, 4))))
+        assertTrue(ResumenAlmacenRules.seSabeElValor(r.copy(valor = mx.nexara.mobile.nativeapp.data.api.ValorAlmacenDto(0.0, 0))))
     }
 }

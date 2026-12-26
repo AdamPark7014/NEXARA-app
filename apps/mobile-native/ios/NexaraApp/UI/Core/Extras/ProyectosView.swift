@@ -538,6 +538,8 @@ enum ProyectosRules {
     /// repetirlos en otro renglón) o, en los demás casos, la etiqueta («En riesgo», «En tiempo»…).
     static func etiquetaChip(_ proyecto: ProyectoResumenFila) -> String {
         let etiqueta = etiquetaSalud(proyecto)
+        // «Faltan 3 datos» en vez de «Faltan datos» arriba y «Faltan 3 datos» abajo.
+        if salud(proyecto.resumen?.salud) == .incompleto { return proyecto.resumen?.motivo.nilSiVacio ?? etiqueta }
         guard salud(proyecto.resumen?.salud) == .retrasado,
               let dias = proyecto.resumen?.diasDeRetraso, dias > 0 else { return etiqueta }
         return "\(etiqueta) \(dias) \(dias == 1 ? "día" : "días")"
@@ -551,7 +553,8 @@ enum ProyectosRules {
         let retrasado = (proyecto.resumen?.diasDeRetraso ?? 0) > 0
         let cerrado = s == .terminado || s == .cancelado
         var partes: [String] = []
-        if !retrasado && !cerrado { partes.append(plazoTexto(proyecto)) }
+        let plazo = plazoTexto(proyecto)
+        if !retrasado && !cerrado && plazo != etiquetaChip(proyecto) { partes.append(plazo) }
         if let hito = proximoHitoTexto(proyecto) { partes.append(hito) }
         return partes.isEmpty ? nil : partes.joined(separator: " · ")
     }

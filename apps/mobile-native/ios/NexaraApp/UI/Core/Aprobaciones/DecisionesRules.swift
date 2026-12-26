@@ -332,9 +332,18 @@ enum DecisionesRules {
     static func lineaCorta(_ fila: Fila) -> String {
         let e = fila.elemento
         let partes = [personaSiFalta(e), montoTexto(e.montoCentavos)].compactMap { $0 }
-        return (partes.isEmpty ? [limpio(e.detalle), limpio(fila.grupo.titulo)] : partes + [limpio(fila.grupo.titulo)])
+        let grupo = limpio(fila.grupo.titulo).map(grupoCorto)
+        return (partes.isEmpty ? [limpio(e.detalle), grupo] : partes + [grupo])
             .compactMap { $0 }
             .joined(separator: " · ")
+    }
+
+    /// «Gastos por autorizar» → «Gastos»: el botón de la fila ya dice qué falta y el título entero no cabía («Gastos por…»).
+    static func grupoCorto(_ titulo: String) -> String {
+        for cola in [" por autorizar", " por aprobar", " por revisar", " por decidir", " pendientes"] where titulo.hasSuffix(cola) {
+            return String(titulo.dropLast(cola.count))
+        }
+        return titulo
     }
 
     // MARK: Datos

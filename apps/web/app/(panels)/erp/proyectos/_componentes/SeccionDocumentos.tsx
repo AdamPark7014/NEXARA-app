@@ -3,9 +3,8 @@
 import { useRef, useState, type FormEvent } from "react";
 import CloudUploadOutlinedIcon from "@mui/icons-material/CloudUploadOutlined";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
-import OpenInNewRoundedIcon from "@mui/icons-material/OpenInNewRounded";
 import DownloadRoundedIcon from "@mui/icons-material/DownloadRounded";
-import { Alert, Badge, Button, Field, FilterChip, FilterChips, Input, RecordSection, Select, buttonClass } from "@/components/base";
+import { Alert, Badge, Button, Field, FilterChip, FilterChips, Input, RecordSection, Select } from "@/components/base";
 import { resolveAssetUrl } from "@/lib/evidence-display";
 import { triggerFileDownload } from "@/lib/file-download";
 import {
@@ -79,7 +78,7 @@ export default function SeccionDocumentos({ proyecto: p, token, ocupado, mutar, 
         mimeType: doc.mimeType ?? undefined,
       });
     } catch {
-      setErrorDescarga(`No se pudo descargar «${doc.nombre}». Prueba con «Abrir».`);
+      setErrorDescarga(`No se pudo descargar «${doc.nombre}». Ábrelo tocando su nombre.`);
     }
   }
 
@@ -121,10 +120,11 @@ export default function SeccionDocumentos({ proyecto: p, token, ocupado, mutar, 
               <li key={d.id} className={styles.fila}>
                 <div className={styles.principal}>
                   <span className={styles.tituloFila}>
-                    <span className={styles.nombreFila}>
+                    {/* El nombre abre el archivo (Adam, 25-12-2026: el renglón abre, sin «Abrir» al lado). */}
+                    <a className={`${styles.nombreFila} ${styles.abreFila}`} href={resolveAssetUrl(d.fileUrl)} target="_blank" rel="noopener noreferrer">
                       <DescriptionOutlinedIcon fontSize="small" aria-hidden="true" />
                       {d.nombre}
-                    </span>
+                    </a>
                     <Badge tone="outline" size="sm">
                       {TIPO_DOCUMENTO_LABEL[d.kind] ?? "Otro documento"}
                     </Badge>
@@ -136,10 +136,6 @@ export default function SeccionDocumentos({ proyecto: p, token, ocupado, mutar, 
                   </span>
                 </div>
                 <div className={styles.acciones}>
-                  <a className={buttonClass("ghost", { size: "sm" })} href={resolveAssetUrl(d.fileUrl)} target="_blank" rel="noopener noreferrer">
-                    <OpenInNewRoundedIcon fontSize="small" aria-hidden="true" />
-                    Abrir
-                  </a>
                   <Button size="sm" variant="ghost" iconStart={<DownloadRoundedIcon />} onClick={() => void descargar(d)}>
                     Descargar
                   </Button>

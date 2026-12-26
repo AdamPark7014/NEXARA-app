@@ -48,6 +48,13 @@ class DesempenoProyectosPresentacionTest {
         )
 
     @Test
+    fun `lo que falta por llenar se dice una vez y en el chip`() {
+        val p = ProyectoResumenDto(id = 1, title = "Cableado", resumen = ProyectoResumenSaludDto(salud = "INCOMPLETO", motivo = "Faltan 3 datos"))
+        assertEquals("Faltan 3 datos", ProyectosRules.etiquetaChip(p))
+        assertNull(ProyectosRules.lineaDeFechas(p))
+    }
+
+    @Test
     fun `Retrasado se dice una vez y en el chip`() {
         assertEquals("Retrasado 6 días", ProyectosRules.etiquetaChip(proyecto(retraso = 6)))
         assertEquals("Retrasado 1 día", ProyectosRules.etiquetaChip(proyecto(retraso = 1)))

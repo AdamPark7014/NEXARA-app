@@ -281,53 +281,9 @@ fun AlmacenScreen(
             ordenes.aviso?.let { aviso ->
                 item(key = "aviso-orden") { MoreAvisoHecho(aviso, onCerrar = ordenesVm::descartarAviso) }
             }
-            // Lo que se pide, se asigna o se compra: una sola lista, no una tarjeta por renglón.
-            if (onMaterial != null || compras.puedePedir || ordenes.visible) {
-                item(key = "pedir-y-comprar") {
-                    NxGrupo {
-                        if (onMaterial != null) {
-                            NxFila(
-                                principal = "Material para el personal",
-                                secundario = "Pedir, asignar, entregar y comprobar",
-                                onClick = onMaterial,
-                                separador = compras.puedePedir || ordenes.visible,
-                            )
-                        }
-                        if (compras.puedePedir) PedirCompraFilas(compras, comprasVm, separador = ordenes.visible)
-                        if (ordenes.visible) OrdenCompraFilas(ordenes, ordenesVm)
-                    }
-                }
-            }
-
             conteo.aviso?.let { aviso ->
                 item(key = "aviso-conteo") { MoreAvisoHecho(aviso, onCerrar = conteoVm::descartarAviso) }
             }
-            conteo.resumen?.let { resumen ->
-                ResumenAlmacenRules.avisoDeConteo(resumen)?.let { aviso ->
-                    item(key = "conteo") {
-                        ConteoBloque(aviso, resumen, datos?.niveles.orEmpty(), conteo, conteoVm, onAjustado = vm::refrescar)
-                    }
-                }
-                resumen.valor?.total?.let { total ->
-                    item(key = "valor") {
-                        NxGrupo {
-                            NxFila(
-                                principal = "Valor del inventario",
-                                secundario = ResumenAlmacenRules.detalleDelValor(resumen),
-                                fin = {
-                                    NxDineroText(
-                                        Dinero.pesos(Dinero.deApi(total)),
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = NxTheme.colors.fg,
-                                    )
-                                },
-                                separador = false,
-                            )
-                        }
-                    }
-                }
-            }
-
             avisoBorrado?.let { aviso ->
                 item(key = "aviso-borrado") { MoreAvisoHecho(aviso, onCerrar = vm::descartarAvisoBorrado, fallo = vm.falloAlBorrar) }
             }
@@ -454,6 +410,52 @@ fun AlmacenScreen(
                 }
             }
 
+            // Primero lo que falta y luego qué hacer: estas filas iban arriba y dejaban la lista del módulo fuera de la vista.
+            if (vista == AlmacenRules.Vista.BAJO_MINIMO) {
+                // Lo que se pide, se asigna o se compra: una sola lista, no una tarjeta por renglón.
+                if (onMaterial != null || compras.puedePedir || ordenes.visible) {
+                    item(key = "pedir-y-comprar") {
+                        NxGrupo {
+                            if (onMaterial != null) {
+                                NxFila(
+                                    principal = "Material para el personal",
+                                    secundario = "Pedir, asignar, entregar y comprobar",
+                                    onClick = onMaterial,
+                                    separador = compras.puedePedir || ordenes.visible,
+                                )
+                            }
+                            if (compras.puedePedir) PedirCompraFilas(compras, comprasVm, separador = ordenes.visible)
+                            if (ordenes.visible) OrdenCompraFilas(ordenes, ordenesVm)
+                        }
+                    }
+                }
+
+                conteo.resumen?.let { resumen ->
+                    ResumenAlmacenRules.avisoDeConteo(resumen)?.let { aviso ->
+                        item(key = "conteo") {
+                            ConteoBloque(aviso, resumen, datos?.niveles.orEmpty(), conteo, conteoVm, onAjustado = vm::refrescar)
+                        }
+                    }
+                    resumen.valor?.total?.let { total ->
+                        item(key = "valor") {
+                            NxGrupo {
+                                NxFila(
+                                    principal = "Valor del inventario",
+                                    secundario = ResumenAlmacenRules.detalleDelValor(resumen),
+                                    fin = if (!ResumenAlmacenRules.seSabeElValor(resumen)) null else ({
+                                        NxDineroText(
+                                            Dinero.pesos(Dinero.deApi(total)),
+                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                            color = NxTheme.colors.fg,
+                                        )
+                                    }),
+                                    separador = false,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -477,13 +479,15 @@ private fun VacioDeAlmacen(
             onAction = { vm.buscar("") },
             icon = IconosModulo.Almacen,
         )
-        vista == AlmacenRules.Vista.BAJO_MINIMO && totalNiveles > 0 -> NxEmptyState(
-            title = "Nada bajo mínimo",
-            subtitle = "Ningún producto con punto de reorden está por acabarse.",
-            actionLabel = "Ver el inventario",
-            onAction = { vm.cambiarVista(AlmacenRules.Vista.TODO) },
-            icon = IconosModulo.Almacen,
-        )
+        // Es buena noticia, no una pantalla vacía: un renglón, y debajo lo que se pide y se compra.
+        vista == AlmacenRules.Vista.BAJO_MINIMO && totalNiveles > 0 -> NxGrupo {
+            NxFila(
+                principal = "Nada bajo mínimo",
+                secundario = "Ningún producto está por acabarse. Toca para ver el inventario.",
+                onClick = { vm.cambiarVista(AlmacenRules.Vista.TODO) },
+                separador = false,
+            )
+        }
         else -> NxEmptyState(
             title = "Sin existencias",
             subtitle = AlmacenRules.vacioSinExistencias(perfil),

@@ -391,7 +391,7 @@ struct InicioView: View {
                 abreAlDecidir: abreAlDecidir
             )
         } else if tieneActividades {
-            // Maqueta v4: primero lo de ahora; luego lo que decide, su lugar, el mapa, su día y lo que sigue.
+            // Maqueta v4: primero lo de ahora; luego lo que decide, los accesos rápidos, su lugar, el mapa, su día y lo que sigue.
             if store.loading && store.data == nil {
                 InicioTecnicoEsqueleto()
             } else if let error = store.error, store.open.isEmpty {
@@ -403,6 +403,8 @@ struct InicioView: View {
             } else {
                 ahora
                 teTocaDecidir
+                // A la vista sin bajar (Adam, 20-12-2026: «también debería tener accesos rápidos»).
+                InicioAccesosRapidos(extras: extras, onAbrir: { abrirAcceso($0) })
                 InicioTuLugar(refreshToken: refreshToken, onAbrir: onOpenDesempeno)
                 recorrido
                 mapaDelEquipo
@@ -415,7 +417,6 @@ struct InicioView: View {
                         onAbrir: { onOpenActivity($0.id, nil) }
                     )
                 }
-                InicioAccesosRapidos(extras: extras, onAbrir: { abrirAcceso($0) })
             }
             // Ola 6: lo que puede hacer si no trae nada corriendo, y su lista de pendientes.
             if store.data != nil, DemoMode.verQueSigue || QueSigueRules.mostrar(algoCorriendo: store.open.contains { $0.enCurso == true }) {

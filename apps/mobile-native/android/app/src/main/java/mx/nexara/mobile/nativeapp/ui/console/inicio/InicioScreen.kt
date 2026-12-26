@@ -395,7 +395,7 @@ fun InicioScreen(
                     }
                 }
             } else if (state.tieneActividades) {
-                // Maqueta v4: primero lo de ahora; luego lo que decide, su lugar, el mapa, su día y lo que sigue.
+                // Maqueta v4: primero lo de ahora; luego lo que decide, los accesos rápidos, su lugar, el mapa, su día y lo que sigue.
                 // El mapa solo con coordenadas del lugar de ESTA actividad (el detalle trae `destino`).
                 val destinoAhora = state.destinoAhora?.takeIf { it.actividadId == actual?.id }?.punto
                 when {
@@ -447,6 +447,8 @@ fun InicioScreen(
                     item(key = "te-toca-decidir") { teTocaDecidir() }
                 }
                 if (!state.isLoading) {
+                    // A la vista sin bajar (Adam, 20-12-2026: «también debería tener accesos rápidos»).
+                    item(key = "accesos") { AccesosRapidos(extras = extras, onAbrir = onAbrirAcceso, puedePedirMaterial = puedePedirMaterial) }
                     // «Tu lugar»: solo si la API dice que se mide a esta persona (si no, ni espacio).
                     if (MiLugarRules.lectura(state.miLugar) != null) {
                         item(key = "tu-lugar") {
@@ -489,7 +491,6 @@ fun InicioScreen(
                             }
                         }
                     }
-                    item(key = "accesos") { AccesosRapidos(extras = extras, onAbrir = onAbrirAcceso, puedePedirMaterial = puedePedirMaterial) }
                 }
                 // Ola 6: lo que puede hacer si no trae nada corriendo, y su lista de pendientes.
                 if (!state.isLoading && QueSigueRules.mostrar(state.esDireccion, state.open.any { it.enCurso == true })) {

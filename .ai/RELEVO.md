@@ -5,6 +5,13 @@
 
 
 
+- **2026-12-26 15:00 México (21:00 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Documentos de proyecto y defectos vistos en las capturas de los perfiles.** SIN PUBLICAR. Copia de trabajo: `C:\dev\temporal\nexara-telefono`.
+  Este hilo toma también preparar la siguiente versión (Android 34, iOS 28), cuando estén en main supervisión, áreas de llamadas y plantillas en dólares. Pide el OK de Adam antes de publicar.
+  Web: en Documentos de un proyecto el nombre abre el archivo y queda solo «Descargar». En las apps no estaban juntos los dos botones.
+  Android e iPhone: en Inicio, los accesos rápidos van antes de «Tu lugar»; «Te toca decidir» dice el asunto en corto («Viáticos», no «Viáticos por a…»); Almacén empieza por lo que falta y deja abajo lo que se pide y se compra, solo en «Bajo mínimo»; sin costos capturados el valor del inventario ya no sale en $0.00; «Mantenimiento y papeles» sale del grupo «Prestados»; un proyecto dice una vez «Faltan 3 datos»; una sola cifra va en un renglón, sin tarjeta; «1 de otro jefe» en evidencias.
+  Solo iPhone: «Nueva factura» con el fondo de las demás hojas, las pestañas que no caben se desvanecen y en Gastos el «+» queda a la derecha.
+  Android: 3,135 pruebas sin fallas en la laptop. iPhone: revisión de estructura sin problemas; lo compila el CI. Web: la revisa el CI. Falta: capturas nuevas de los 11 perfiles; el capataz no se ha corrido en las apps.
+
 - **2026-12-26 15:05 México (21:05 UTC) · claude-code (laptop, hilo «Mejorar crear cotizaciones en el teléfono») · Cotizaciones en dólares desde los dos teléfonos.** SIN DESPLEGAR Y SIN PUBLICAR.
   Tomé del relevo del 26-12 la pendiente «Plantillas de cotización en dólares». Adam (20-12): «sigue desde donde lo deje la otra cuenta de Claude».
   Android e iPhone: una plantilla en dólares ya se usa (antes mandaba a la computadora); «Cotizar en dólares (USD)» en Condiciones; nota de tipo de cambio, que sale en el PDF; una cotización en dólares ya se puede editar. La búsqueda de partidas y «Cotizar con IA» piden precios en la moneda de la cotización. Cambiar de moneda no convierte precios (igual que la web) y la pantalla lo dice. Los paquetes siguen solo en pesos.

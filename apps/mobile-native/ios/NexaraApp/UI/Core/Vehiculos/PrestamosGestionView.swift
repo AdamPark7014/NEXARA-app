@@ -27,7 +27,7 @@ struct PrestamosDeQuienGestiona: View {
         let sePuedeAsignar = !Reglas.asignables(filas).isEmpty
         VStack(alignment: .leading, spacing: 8) {
             if let error { NxRefreshErrorBanner(message: error, onRetry: onReintentar) }
-            if !prestados.isEmpty || sePuedeAsignar || daMantenimiento {
+            if !prestados.isEmpty || sePuedeAsignar {
                 NxSectionHeader(title: "Prestados") {
                     if sePuedeAsignar { NxTextButton("Asignar", action: onAsignar) }
                 }
@@ -40,15 +40,17 @@ struct PrestamosDeQuienGestiona: View {
                             NxStatusChip(text: estado.texto, tone: estado.tono).fixedSize()
                         }
                     }
-                    if daMantenimiento {
-                        NxAgrupadaDivisor()
-                        NxFila(
-                            titulo: "Mantenimiento y papeles",
-                            subtitulo: "Servicios, seguro, verificación y datos de la unidad",
-                            chevron: true,
-                            onClick: { mantenimiento = true }
-                        )
-                    }
+                }
+            }
+            // Aparte: es de toda la flotilla, no de lo prestado.
+            if daMantenimiento {
+                NxAgrupada {
+                    NxFila(
+                        titulo: "Mantenimiento y papeles",
+                        subtitulo: "Servicios, seguro, verificación y datos de la unidad",
+                        chevron: true,
+                        onClick: { mantenimiento = true }
+                    )
                 }
             }
         }
