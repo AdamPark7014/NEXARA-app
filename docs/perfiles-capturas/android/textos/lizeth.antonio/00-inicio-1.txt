@@ -9,11 +9,11 @@ Pablo Nieto · Préstamos de vehículo
 Aprobar Chevrolet Tornado · TSK-77-20
 Aprobar
 REQ-000001 · Cable para Plantel Norte
-Hugo Paredes · Requisiciones por aprobar
+Hugo Paredes · Requisiciones
 Aprobar REQ-000001 · Cable para Plantel Norte
 Aprobar
 80 Cable UTP Cat 6 y 20 Conector RJ45 Cat 6
-Pablo Nieto · Material por aprobar
+Pablo Nieto · Material
 Aprobar 80 Cable UTP Cat 6 y 20 Conector RJ45 Cat 6
 Aprobar
 Accesos rápidos

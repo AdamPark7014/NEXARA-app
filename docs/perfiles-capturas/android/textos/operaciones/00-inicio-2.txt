@@ -14,23 +14,20 @@ Tu meta de hoy: 0 de 1 actividades hechas
 Tu meta de hoy
 0 de 1 actividades hechas
 0 %
-En jornada desde 02:41, GPS activo, llevas 7 min
-En jornada desde 02:41
+En jornada desde 15:10, GPS activo, llevas 10 min
+En jornada desde 15:10
 GPS activo
-7 min
+10 min
 hoy
 Comida
 Terminar jornada
-Accesos rápidos
-Editar
-Pedir material
-Pedir material
-Pedir herramienta
-Pedir herramienta
-Registrar viático
-Registrar viático
-Cargar gasolina
-Cargar gasolina
+¿Qué sigue?
+Retomar AN-0004
+Revisar material de la semana
+Abrir
+1 evidencia de tu equipo espera
+Apruébalas en lote. A las 24 horas le suben a tu jefe.
+Abrir
 Inicio
 Inicio
 Actividades, 1 pendientes

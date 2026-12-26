@@ -10,7 +10,7 @@ Servicio
 Operativo
 Proyecto
 Elegir
-Sale: 26 dic, 03:30
+Sale: 26 dic, 16:00
 Regresa: 26 dic, 18:00
 Nota (opcional)
 Elige el vehículo.

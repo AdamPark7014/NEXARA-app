@@ -1,6 +1,7 @@
 Resumen
 Reglas
 Empresa
+Nada está detenido
 Los avisos automáticos están apagados: por ahora no se avisa a nadie. Cuenta solo horas de trabajo.
 Por corregir
 9 personas con acceso que no coincide con su estado en RH

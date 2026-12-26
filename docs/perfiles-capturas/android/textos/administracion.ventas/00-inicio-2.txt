@@ -1,12 +1,22 @@
+Pedir material
+Pedir herramienta
+Pedir herramienta
+Registrar viático
+Registrar viático
+Cargar gasolina
+Cargar gasolina
+Tu lugar, Administración y mandos · esta semana. Sin lugar aún. Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
 Semana
+Semana
+Mes
 Mes
 Tu día
 Tu meta de hoy: 0 de 2 actividades hechas
 Tu meta de hoy
 0 de 2 actividades hechas
 0 %
-En jornada desde 02:42, GPS activo, llevas 25 min
-En jornada desde 02:42
+En jornada desde 15:09, GPS activo, llevas 25 min
+En jornada desde 15:09
 GPS activo
 25 min
 hoy
@@ -16,16 +26,6 @@ Siguen hoy
 Ver todas
 Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
 45 min
-Accesos rápidos
-Editar
-Pedir material
-Pedir material
-Pedir herramienta
-Pedir herramienta
-Registrar viático
-Registrar viático
-Cargar gasolina
-Cargar gasolina
 Mis pendientes
 Anotar
 Proyectos, 1 en obra

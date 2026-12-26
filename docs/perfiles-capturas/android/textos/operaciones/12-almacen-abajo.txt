@@ -1,15 +1,13 @@
 Bajo mínimo
 Inventario
+Nada bajo mínimo
+Ningún producto está por acabarse. Toca para ver el inventario.
 Material para el personal
 Pedir, asignar, entregar y comprobar
 Pedir compra
 Dirección la aprueba y te avisamos
 Valor del inventario
 4 artículos · 4 sin costo capturado
-$0.00
-Nada bajo mínimo
-Ningún producto con punto de reorden está por acabarse.
-Ver el inventario
 Volver
 Almacén
 Inicio

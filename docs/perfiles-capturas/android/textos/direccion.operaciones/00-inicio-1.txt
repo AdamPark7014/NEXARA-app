@@ -1,3 +1,13 @@
+Accesos rápidos
+Editar
+Pedir material
+Pedir material
+Pedir herramienta
+Pedir herramienta
+Registrar viático
+Registrar viático
+Cargar gasolina
+Cargar gasolina
 Tu lugar, Administración y mandos · esta semana. Sin lugar aún. Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
 Semana
 Semana
@@ -14,23 +24,13 @@ Tu meta de hoy: 0 de 1 actividades hechas
 Tu meta de hoy
 0 de 1 actividades hechas
 0 %
-En jornada desde 02:41, GPS activo, llevas 20 min
-En jornada desde 02:41
+En jornada desde 15:10, GPS activo, llevas 23 min
+En jornada desde 15:10
 GPS activo
-20 min
+23 min
 hoy
 Comida
 Terminar jornada
-Accesos rápidos
-Editar
-Pedir material
-Pedir material
-Pedir herramienta
-Pedir herramienta
-Registrar viático
-Registrar viático
-Cargar gasolina
-Cargar gasolina
 Inicio
 Inicio
 Actividades, 1 pendientes

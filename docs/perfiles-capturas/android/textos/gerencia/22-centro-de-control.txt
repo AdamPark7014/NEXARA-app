@@ -1,7 +1,7 @@
 Resumen
 Reglas
 Empresa
-Actualizado 26 dic, 03:01
+Actualizado 26 dic, 15:32
 por corregir: 4
 4
 por corregir
@@ -20,6 +20,8 @@ Por revisar · Actividades
 Datos que Nexara encontró mal.
 Cómo está Nexara
 Servidor y servicios
+3 por revisar
+Nexara nunca cambia sola pagos, nómina, horas trabajadas ni facturas, y nunca escribe a clientes. Borrar datos y publicar las apps siempre pide tu aprobación.
 Volver
 Centro de control
 Inicio
