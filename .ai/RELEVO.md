@@ -5,6 +5,13 @@
 
 
 
+- **2026-12-26 02:20 México (08:20 UTC) · claude-code (nube, hilo «Preparar relevo para la otra cuenta») · RELEVO COMPLETO PARA LA OTRA CUENTA.**
+  Pedido de Adam (08:05 UTC): dejar escrito dónde quedó todo, qué falta y en qué archivos. Está en `.ai/RELEVO-OTRA-CUENTA-2026-12-26.md`: leerlo antes de seguir.
+  Lo privado (nombres, nómina, planes) está en la laptop: `C:\dev\.ai\conversaciones\nexara\relevo-2026-12-26\LEEME.md`.
+  La primera cuenta sigue trabajando: anotar aquí qué parte toma cada quien antes de tocar código.
+  Siguiente paso exacto: ver en verde el CI 51919495708 (96a6c00e), capturas nuevas de las apps y comparar Android con iPhone.
+  Solo documentos. Web, API, Android, iOS: no aplica.
+
 - **2026-12-26 02:10 México (08:10 UTC) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · «Nueva reunión» y «Editar la reunión» son hoja en Android e iPhone.** SIN DESPLEGAR.
   Eran las dos únicas de Reuniones a pantalla completa. Se abren sobre la lista o la ficha, con Cancelar arriba y un solo botón abajo; con algo capturado preguntan antes de salir.
   El aviso de lo que falta sale arriba y la hoja se desplaza hasta él. Web y API: no aplica.
