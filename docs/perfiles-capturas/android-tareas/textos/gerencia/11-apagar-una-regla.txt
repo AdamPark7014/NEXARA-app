@@ -1,7 +1,6 @@
 Resumen
 Reglas
 Empresa
-Revisa las reglas de los datos cada mañana a las 7:40. Solo lee.
 Caja negra de errores
 Cuenta los errores que ve la gente, sin saber quién.
 Envíos repetidos

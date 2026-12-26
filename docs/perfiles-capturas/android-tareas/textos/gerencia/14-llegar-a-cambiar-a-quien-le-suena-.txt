@@ -1,6 +1,8 @@
 Resumen
 Reglas
 Empresa
+Aviso de desvío
+300 m
 Asistente
 Dónde contesta el asistente
 Chat privado del personal, @Nexi en los grupos
@@ -12,8 +14,7 @@ Preguntas de la página pública al día
 400
 Llamadas
 Llamar desde Nexara
-De fábrica: Apagado
-Prendido
+Apagado
 La IA contesta a los clientes
 Prendido
 Minuta de cada llamada
@@ -23,7 +24,6 @@ Prendido
 Segundos que suena cada tanda
 20 s
 A quién le suena
-Soporte
 Volver
 Centro de control
 Inicio
