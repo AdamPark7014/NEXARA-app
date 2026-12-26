@@ -15,8 +15,8 @@ Operativo
 Proyecto, Elegir
 Proyecto
 Elegir
-Sale: 25 dic, 20:00
-25 dic, 20:00
+Sale: 25 dic, 22:00
+25 dic, 22:00
 Sale
 Regresa: 26 dic, 18:00
 26 dic, 18:00
