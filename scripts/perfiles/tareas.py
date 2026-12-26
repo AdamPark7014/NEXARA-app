@@ -3,6 +3,8 @@
     python tareas.py > tareas.json
 """
 import json
+import os
+import re
 
 # Un paso es ("toca", patrón) · ("abajo", patrón): el que esté más abajo, para el botón que repite el título de su hoja
 # · ("escribe", patrón del campo, texto sin acentos) · ("si", patrón[, lo que ya se ve]): lo toca solo si está y no se ve lo otro · ("ve", patrón) · ("no", patrón).
@@ -144,5 +146,20 @@ TAREAS = {
 }
 
 
+def repetidas(lista, cual, veces):
+    """Solo las tareas cuyo nombre casa con `cual`, `veces` seguidas y con un nombre distinto cada una: para dar con lo que falla de vez en cuando."""
+    salida = []
+    for n in range(veces):
+        for nombre, pasos in lista:
+            if not re.search(cual, nombre):
+                continue
+            texto = next((p[2] for p in pasos if p[0] == "escribe"), None)
+            otro = f"{texto} {chr(65 + n // 26)} {chr(65 + n % 26)}"
+            salida.append((f"{nombre} {n + 1}", [tuple(x.replace(texto, otro) if texto else x for x in p) for p in pasos]))
+    return salida
+
+
 if __name__ == "__main__":
-    print(json.dumps({cuenta: [{"nombre": n, "pasos": [list(p) for p in pasos]} for n, pasos in lista] for cuenta, lista in TAREAS.items()}, ensure_ascii=False))
+    cual, veces = os.environ.get("TAREA", ""), int(os.environ.get("VECES") or 1)
+    print(json.dumps({cuenta: [{"nombre": n, "pasos": [list(p) for p in pasos]} for n, pasos in (repetidas(lista, cual, veces) if cual else lista)]
+                      for cuenta, lista in TAREAS.items()}, ensure_ascii=False))
