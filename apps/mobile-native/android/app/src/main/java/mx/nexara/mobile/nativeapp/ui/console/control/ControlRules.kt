@@ -143,7 +143,7 @@ object ControlRules {
 
     // ───────────────────────── Reglas aprendiendo ─────────────────────────
 
-    private val TITULOS_REGLA = mapOf(
+    internal val TITULOS_REGLA = mapOf(
         "idempotencia_checada" to "Segundo toque de entrada o salida",
         "idempotencia_evidencia" to "Foto o formulario enviado dos veces",
         "idempotencia_comida" to "Salida o regreso de comida repetido",
@@ -155,7 +155,7 @@ object ControlRules {
     data class Regla(val clave: String, val titulo: String, val modo: String, val cuenta: String, val avance: String, val lista: Boolean)
     data class Reglas(val botonRojo: Boolean, val filas: List<Regla>, val aprendiendo: Int, val listas: Int)
 
-    private fun miles(n: Int): String = String.format(Locale.US, "%,d", n)
+    internal fun miles(n: Int): String = String.format(Locale.US, "%,d", n)
 
     fun reglas(r: ResumenReglasDto, ahora: Instant, zona: ZoneId = ZONA): Reglas {
         val hoy = ahora.atZone(zona).toLocalDate()
@@ -291,17 +291,6 @@ object ControlRules {
         }
     }
 
-    /** Funciones de Nexara y reglas en prueba, en una sola lista: su nombre y cómo van. */
-    fun automaticas(r: ResumenControlDto, ahora: Instant, zona: ZoneId = ZONA): List<Caso> {
-        val funciones = (bloque(r.funciones) as? Bloque.Listo)?.datos?.funciones.orEmpty().map {
-            Caso("f-${it.clave}", it.titulo.orEmpty(), palabraPosicion(it.posicion), null)
-        }
-        val enPrueba = (bloque(r.reglas) as? Bloque.Listo)?.let { reglas(it.datos, ahora, zona).filas }.orEmpty().map {
-            Caso("r-${it.clave}", it.titulo, listOf(if (it.modo == "aprendizaje") "En prueba" else "", it.avance, it.cuenta).filter(String::isNotBlank).joinToString(" · "), null)
-        }
-        return (funciones + enPrueba).filter { it.titulo.isNotBlank() }
-    }
-
     // ───────────────────────── Las tres preguntas ─────────────────────────
 
     /**
@@ -386,9 +375,6 @@ object ControlRules {
     /** ¿El botón rojo está oprimido? Lo dicen los dos bloques que lo leen; basta con uno. */
     fun botonRojo(r: ResumenControlDto): Boolean =
         r.funciones?.datos?.botonRojo == true || r.reglas?.datos?.todasApagadas == true
-
-    private val POSICIONES = mapOf("apagado" to "Apagado", "observar" to "Observar", "activo" to "Activo")
-    fun palabraPosicion(p: String?): String = POSICIONES[p] ?: "Apagado"
 
     /** Fecha de un «pide tu sí» (AAAA-MM-DD). */
     fun desdeDia(dia: String?, hoy: LocalDate = NxFormat.hoyMexico()): String =

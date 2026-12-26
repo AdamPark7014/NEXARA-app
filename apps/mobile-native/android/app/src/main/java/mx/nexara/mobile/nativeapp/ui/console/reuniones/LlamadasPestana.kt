@@ -40,7 +40,7 @@ internal fun LazyListScope.llamadas(
     onMas: () -> Unit,
     onReintentar: () -> Unit,
 ) {
-    if (s.encendidas == false) item(key = "apagadas") { NxInfoNote("Las llamadas están apagadas. Dirección las enciende en Parámetros, desde la web.") }
+    if (s.encendidas == false) item(key = "apagadas") { NxInfoNote("Las llamadas están apagadas. Dirección las prende en Centro de control, en Empresa.") }
     val filas = s.filas
     if (filas == null) {
         item(key = "ll-carga") {

@@ -341,6 +341,8 @@ final class ApiClient {
         if path.hasPrefix("crm/") || path.hasPrefix("operativo/prospectos/") { return true }
         // Clientes finales: el servidor dice si ya existe; encolado, saldría repetido o rechazado sin que nadie lo vea.
         if path.hasPrefix("operativo/clientes") { return true }
+        // Reglas de la empresa: movidas horas después, cambiarían cómo trabaja la gente sin que nadie lo note.
+        if path == "control/ajuste" || path == "llamadas/config" || path.hasPrefix("parametros/") || path.hasPrefix("reglas-aprobacion/") { return true }
         // Horas extra: es dinero, y puede haberlo decidido alguien más o estar ya pagado.
         if path == "me/kpis/horas-extra" { return true }
         // Supervisión: el plan y el cierre valen en el momento.

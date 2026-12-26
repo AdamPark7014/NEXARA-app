@@ -126,10 +126,6 @@ class ControlRulesTest {
         assertTrue(h.filas[1].casos.isEmpty())
         val salud = ControlRules.salud((ControlRules.bloque(r.salud) as ControlRules.Bloque.Listo).datos)
         assertEquals("1 con falla" to true, ControlRules.resumenSalud(salud))
-        val auto = ControlRules.automaticas(r, ahora, zona)
-        assertEquals("Contar reglas", auto[0].titulo)
-        assertEquals("Activo", auto[0].detalle)
-        assertEquals("En prueba · 1 de 14 días · todavía no hay nada contado", auto[1].detalle)
     }
 
     @Test
@@ -169,8 +165,6 @@ class ControlRulesTest {
         )
         assertEquals("30 nov", ControlRules.diaCorto(ahora, ahora, zona))
         assertEquals("3 ene 2027", ControlRules.diaCorto(Instant.parse("2027-01-03T18:00:00Z"), ahora, zona))
-        assertEquals("Observar", ControlRules.palabraPosicion("observar"))
-        assertEquals("Apagado", ControlRules.palabraPosicion("raro"))
         assertEquals("desde el 29 nov", ControlRules.desdeDia("2026-11-29", java.time.LocalDate.of(2026, 12, 3)))
         assertEquals("", ControlRules.desdeDia(null))
         assertFalse(ControlRules.botonRojo(r))

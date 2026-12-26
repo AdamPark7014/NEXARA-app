@@ -8,9 +8,8 @@ import Foundation
 /// opcionales a propósito: una versión vieja de la app contra una API nueva (o al revés) enseña lo que
 /// entiende y no se cae.
 ///
-/// **Solo lectura en el teléfono.** Mover una función, activar una regla o el botón rojo se hace en la web:
-/// rigen para todas las empresas y llevan un aviso largo de qué cambia. No hay cola sin conexión: no hay
-/// nada que escribir.
+/// También mueve las reglas y guarda lo que en la web es «Reglas de la empresa» (parámetros, quién firma y llamadas). Nada de eso
+/// se encola sin señal (`ApiClient.isOnlineOnly`): una regla que se mueve horas después cambiaría cómo trabaja la empresa sin que se note.
 
 // MARK: - DTOs
 
@@ -43,6 +42,7 @@ struct ResumenControl: Decodable {
     var escalacion: SeccionControl<ResumenEscalacion>?
     var salud: SeccionControl<[String: CheckSalud]>?
     var funciones: SeccionControl<FuncionesPiloto>?
+    var interruptores: SeccionControl<[InterruptorControl]>?
     var pendientes: SeccionControl<[DecisionPendiente]>?
 }
 
@@ -128,10 +128,27 @@ struct CheckSalud: Decodable {
     var detalle: String?
 }
 
+/// Una regla de la empresa que se prende o se apaga; `fija` siempre está activa.
+struct InterruptorControl: Decodable {
+    var clave: String?
+    var tipo: String?
+    var titulo: String?
+    var descripcion: String?
+    var alSubir: String?
+    var alBajar: String?
+    var aviso: String?
+    var posicion: String?
+    var desde: String?
+}
+
 struct FuncionPiloto: Decodable {
     var clave: String?
     var titulo: String?
     var descripcion: String?
+    var alSubir: String?
+    var alBajar: String?
+    var aviso: String?
+    var desde: String?
     var posicion: String?
     var ilegible: Bool?
 }
@@ -147,6 +164,95 @@ struct DecisionPendiente: Decodable {
     var detalle: String?
     var nota: String?
     var desde: String?
+}
+
+struct AjusteControlBody: Encodable {
+    let clave: String
+    let posicion: String
+}
+
+/// Un valor que llega como texto (hora, lista) o como número: «15», «0.05», «10:00».
+struct ValorDeParametro: Decodable, Equatable {
+    let texto: String
+
+    init(_ texto: String) { self.texto = texto }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        if let n = try? c.decode(Double.self) {
+            texto = ReglasControlRules.numero(n)
+        } else {
+            texto = (try? c.decode(String.self)) ?? ""
+        }
+    }
+}
+
+struct OpcionDeParametro: Decodable {
+    var valor: String?
+    var etiqueta: String?
+}
+
+struct ParametroEmpresa: Decodable {
+    var clave: String?
+    var etiqueta: String?
+    var ayuda: String?
+    var grupo: String?
+    var tipo: String?
+    var opciones: [OpcionDeParametro]?
+    var porOmision: ValorDeParametro?
+    var min: Double?
+    var max: Double?
+    var unidad: String?
+    var valor: ValorDeParametro?
+    var esPorOmision: Bool?
+    var activo: Bool?
+}
+
+struct ValorParametroBody: Encodable { let valor: String }
+
+struct ParametroGuardado: Decodable {
+    var clave: String?
+    var valor: ValorDeParametro?
+    var esPorOmision: Bool?
+}
+
+struct PasoFirma: Decodable {
+    var paso: Int?
+    var rolKey: String?
+    var etiqueta: String?
+    var montoDesde: Double?
+}
+
+struct FlujoFirma: Decodable {
+    var flujo: String?
+    var etiqueta: String?
+    var esPorOmision: Bool?
+    var pasos: [PasoFirma]?
+}
+
+struct PasoFirmaBody: Encodable, Equatable {
+    let rolKey: String
+    let etiqueta: String
+    let montoDesde: Double?
+}
+
+struct PasosFirmaBody: Encodable { let pasos: [PasoFirmaBody] }
+
+struct TandaLlamadas: Codable, Equatable { var userIds: [Int]? }
+
+/// Se guarda entera: lo que esta pantalla no cambia (a quién le suena cada área) viaja como llegó.
+struct ConfigLlamadas: Codable, Equatable {
+    var activo: Bool?
+    var iaRecepcion: Bool?
+    var minuta: Bool?
+    var invitadosPorLink: Bool?
+    var timbreSeg: Int?
+    var carriles: [String: [TandaLlamadas]]?
+}
+
+struct VistaConfigLlamadas: Decodable {
+    var config: ConfigLlamadas?
+    var puedeEditar: Bool?
 }
 
 extension ResumenControl {
@@ -168,5 +274,41 @@ final class ControlRepository {
 
     func resumen() async throws -> ResumenControl {
         try ResumenControl.leer(try await api.get("control/resumen"))
+    }
+
+    private func leer<T: Decodable>(_ tipo: T.Type, _ data: Data) throws -> T {
+        do { return try JSONDecoder().decode(tipo, from: data) } catch { throw ApiError.decoding(error) }
+    }
+
+    func mover(clave: String, posicion: String) async throws {
+        _ = try await api.putJSON("control/ajuste", body: AjusteControlBody(clave: clave, posicion: posicion), soloEnLinea: true)
+    }
+
+    func parametros() async throws -> [ParametroEmpresa] {
+        try leer([ParametroEmpresa].self, try await api.get("parametros"))
+    }
+
+    /// Vacío = valor de fábrica.
+    func guardarParametro(clave: String, valor: String) async throws -> ParametroGuardado {
+        try leer(ParametroGuardado.self, try await api.putJSON("parametros/\(clave)", body: ValorParametroBody(valor: valor), soloEnLinea: true))
+    }
+
+    func firmas() async throws -> [FlujoFirma] {
+        try leer([FlujoFirma].self, try await api.get("reglas-aprobacion"))
+    }
+
+    /// Sin pasos = la cadena de fábrica.
+    func guardarFirma(flujo: String, pasos: [PasoFirmaBody]) async throws -> FlujoFirma {
+        try leer(FlujoFirma.self, try await api.putJSON("reglas-aprobacion/\(flujo)", body: PasosFirmaBody(pasos: pasos), soloEnLinea: true))
+    }
+
+    func llamadas() async throws -> VistaConfigLlamadas {
+        try leer(VistaConfigLlamadas.self, try await api.get("llamadas/config"))
+    }
+
+    /// Se cambia sobre lo que hay AHORA en el servidor: así no se pisa lo que alguien ajustó mientras tanto en la web.
+    func cambiarLlamadas(_ cambio: (ConfigLlamadas) -> ConfigLlamadas) async throws -> VistaConfigLlamadas {
+        guard let actual = try await llamadas().config else { throw ApiError.decoding(URLError(.cannotParseResponse)) }
+        return try leer(VistaConfigLlamadas.self, try await api.putJSON("llamadas/config", body: cambio(actual), soloEnLinea: true))
     }
 }

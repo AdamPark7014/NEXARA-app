@@ -7,6 +7,8 @@ import json
 # Un paso es ("toca", patrón) · ("abajo", patrón): el que esté más abajo, para el botón que repite el título de su hoja
 # · ("escribe", patrón del campo, texto sin acentos) · ("si", patrón[, lo que ya se ve]): lo toca solo si está y no se ve lo otro · ("ve", patrón) · ("no", patrón).
 MODULO = lambda nombre: [("toca", r"^M[oó]dulos$"), ("toca", rf"^{nombre}$")]
+# Centro de control: el resumen, las reglas y los parámetros de la empresa, cada uno en su pestaña.
+CONTROL = lambda pestana: MODULO("Centro de control") + [("toca", rf"^{pestana}$")]
 INICIAR = [("toca", r"^Actividades(,|$)"), ("toca", r"{}"), ("toca", r"^Iniciar( actividad)?$"), ("si", r"^(Iniciar|Sí, iniciar|Continuar)$"), ("ve", r"En curso|Pausar|Foto de inicio|Foto de entrada")]
 
 
@@ -128,6 +130,11 @@ TAREAS = {
         ("Autorizar un gasto", MODULO("Aprobaciones") + [("toca", r"^Autorizar Papelería"), ("no", r"^Autorizar Papelería")]),
         ("Rechazar un viático con motivo", MODULO("Aprobaciones") + [("toca", r"^Comida"), ("toca", r"^Rechazar Comida"), ("escribe", r"[Mm]otivo|[Pp]or qué", "Falta el ticket"), ("abajo", r"^Rechazar"), ("no", r"^Comida")]),
         ("Convocar una reunión", REUNION("Revision de cartera")),
+        ("Ver las reglas de la empresa", CONTROL("Reglas") + [("ve", r"^Activas$")]),
+        ("Apagar una regla", CONTROL("Reglas") + [("toca", r"^Mirar las evidencias"), ("toca", r"^Apagada$"), ("ve", r"^Qué cambia$"), ("abajo", r"^Apagar$"), ("no", r"^Posición$"), ("ve", r"^Mirar las evidencias")]),
+        ("Llegar a cambiar un parámetro", CONTROL("Empresa") + [("toca", r"^Tolerancia de entrada"), ("ve", r"^Sigue igual que antes$")]),
+        ("Prender las llamadas", CONTROL("Empresa") + [("toca", r"^Llamar desde Nexara"), ("toca", r"^Apagado$"), ("abajo", r"^Guardar$"), ("no", r"^Cancelar$"), ("ve", r"^Llamar desde Nexara")]),
+        ("Llegar a cambiar quién firma", CONTROL("Empresa") + [("toca", r"^Vehículos"), ("ve", r"^Paso 1$")]),
         ("Llegar a corregir la asistencia de alguien", [("toca", r"^Asistencia$"), ("ve", r"[Cc]on entrada"), ("si", r"^Ver los \d+"), ("toca", r"^Pablo Nieto"), ("toca", r"^Corregir"), ("ve", r"^Corregir asistencia$|^Motivo")]),
     ],
     "finanzas": [

@@ -61,18 +61,18 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSeccionMaqueta
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSnackbarHost
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusDot
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
+import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxSnackbarHostState
 
 // ARGB de las reglas: se pintan con `nxTinta` (tokens `*-text`, claro y oscuro).
-private const val ROJO = 0xFFB42020L
-private const val NARANJA = 0xFF9A5B06L
+internal const val NARANJA = 0xFF9A5B06L
 
 /**
- * Centro de control en el teléfono, para dirección: lo que Nexara encontró, hizo sola y espera tu decisión.
- *
- * Solo LECTURA, a propósito (ver `ControlRepository`): mover una función, activar una regla o soltar el
- * botón rojo se hace en la web. Todo lo demás se ve aquí: cada fila se abre y enseña sus casos, el servidor
- * y las funciones automáticas (Adam, 25-12-2026: nada que solo sirva para mandar a otro lado).
+ * Centro de control en el teléfono, para dirección, completo: el resumen, las reglas que se prenden y se apagan, y los
+ * parámetros de la empresa con quién firma y las llamadas (Adam, 25-12-2026: «que todos los parámetros los contenga la
+ * aplicación embebidos»). Cada fila abre su propia hoja; nada manda a la computadora.
  *
  * API (`GET /api/control/resumen`): el bloque `pendientes` mezcla pendientes de ingeniería con decisiones de
  * dirección y no trae un campo para distinguirlos; mientras no exista `audiencia` ('direccion' | 'ingenieria')
@@ -81,9 +81,27 @@ private const val NARANJA = 0xFF9A5B06L
 @Composable
 fun ControlScreen(vm: ControlViewModel = viewModel()) {
     val st by vm.state.collectAsState()
+    val empresa by vm.empresa.collectAsState()
+    var pestana by rememberSaveable { mutableStateOf(0) }
+    val snackbar = rememberNxSnackbarHostState()
     LaunchedEffect(Unit) { vm.arrancar() }
+    LaunchedEffect(st.hecho) {
+        val hecho = st.hecho ?: return@LaunchedEffect
+        snackbar.showSnackbar(hecho)
+        vm.descartarHecho()
+    }
+    LaunchedEffect(pestana, st.sinPermiso) { if (pestana == EMPRESA && !st.sinPermiso) vm.abrirEmpresa() }
 
-    NxScreenScaffold(isRefreshing = st.refrescando, onRefresh = { vm.refrescar() }) {
+    val enEmpresa = pestana == EMPRESA && !st.sinPermiso
+    NxScreenScaffold(
+        isRefreshing = if (enEmpresa) empresa.cargando && empresa.parametros != null else st.refrescando,
+        onRefresh = { if (enEmpresa) vm.cargarEmpresa() else vm.refrescar() },
+        cabeceraFija = if (st.resumen == null || st.sinPermiso) {
+            null
+        } else {
+            { NxTabs(listOf("Resumen", "Reglas", "Empresa"), selectedIndex = pestana, onSelect = { pestana = it }) }
+        },
+    ) {
         val r = st.resumen
         when {
             st.sinPermiso -> Box(Modifier.fillMaxSize().padding(NxMedidas.MargenLateral)) {
@@ -97,10 +115,16 @@ fun ControlScreen(vm: ControlViewModel = viewModel()) {
             r == null -> Column(Modifier.padding(NxMedidas.MargenLateral)) {
                 NxErrorBlock(st.error ?: "No pudimos leer el estado de Nexara.", onRetry = { vm.refrescar() })
             }
+            pestana == EMPRESA -> EmpresaPestana(vm, st, empresa, r)
+            pestana == REGLAS -> ReglasPestana(vm, st, r)
             else -> Contenido(r, st.avisoRefresco, onDescartarAviso = vm::descartarAviso)
         }
+        NxSnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(NxMedidas.MargenLateral))
     }
 }
+
+private const val REGLAS = 1
+private const val EMPRESA = 2
 
 @Composable
 private fun Contenido(r: ResumenControlDto, aviso: String?, onDescartarAviso: () -> Unit) {
@@ -128,9 +152,9 @@ private fun Contenido(r: ResumenControlDto, aviso: String?, onDescartarAviso: ()
                 color = NxColors.Muted,
             )
         }
-        if (aviso != null) item { Aviso(aviso, NARANJA, accion = "Entendido", onAccion = onDescartarAviso) }
+        if (aviso != null) item { AvisoDeControl(aviso, NARANJA, accion = "Entendido", onAccion = onDescartarAviso) }
         if (rojo) item {
-            Aviso("Nexara está en pausa: las funciones automáticas nuevas están apagadas. Se reanudan desde la web.", NARANJA)
+            AvisoDeControl("Nexara está en pausa: las funciones automáticas nuevas están apagadas. Se reanudan en Reglas.", NARANJA)
         }
         item {
             NxCifrasCompactas(
@@ -211,7 +235,7 @@ private fun Contenido(r: ResumenControlDto, aviso: String?, onDescartarAviso: ()
         item {
             NxSeccionMaqueta("Cómo está Nexara") {
                 NxGrupo(
-                    pie = "Las funciones se encienden y apagan en la computadora. Nexara nunca cambia sola pagos, nómina, horas trabajadas ni facturas, y nunca escribe a clientes. " +
+                    pie = "Nexara nunca cambia sola pagos, nómina, horas trabajadas ni facturas, y nunca escribe a clientes. " +
                         "Borrar datos y publicar las apps siempre pide tu aprobación.",
                     vidrio = true,
                 ) {
@@ -226,17 +250,6 @@ private fun Contenido(r: ResumenControlDto, aviso: String?, onDescartarAviso: ()
                         casos = salud.map { ControlRules.Caso(it.id, it.titulo, listOf(it.palabra, it.detalle).filter(String::isNotBlank).joinToString(" · "), null) },
                         abierta = abierta == "salud",
                         onAlternar = { alternar("salud") },
-                    )
-                    val automaticas = ControlRules.automaticas(r, ahora)
-                    FilaDeControl(
-                        titulo = "Funciones automáticas",
-                        estado = if (rojo) "En pausa" else tres.hizo?.let { "${it.cifra} ${it.unidad}" } ?: "Sin datos",
-                        tinta = if (rojo) NxColors.WarningText else NxColors.Muted,
-                        detalle = tres.hizo?.detalle?.takeIf { !rojo }.orEmpty(),
-                        separador = true,
-                        casos = automaticas,
-                        abierta = abierta == "automaticas",
-                        onAlternar = { alternar("automaticas") },
                     )
                 }
             }
@@ -323,7 +336,7 @@ private fun CasoDeControl(caso: ControlRules.Caso) {
 }
 
 @Composable
-private fun Aviso(texto: String, color: Long, accion: String? = null, onAccion: (() -> Unit)? = null) {
+internal fun AvisoDeControl(texto: String, color: Long, accion: String? = null, onAccion: (() -> Unit)? = null) {
     NxCard {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             NxStatusDot(texto, color = color, maxLines = 4)

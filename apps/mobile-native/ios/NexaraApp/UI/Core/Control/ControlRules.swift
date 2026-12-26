@@ -76,7 +76,7 @@ enum ControlRules {
     }
 
     /// Día AAAA-MM-DD como fecha a mediodía en México (para contar días sin saltos de horario).
-    private static func dia(_ s: String?, zona: TimeZone) -> Date? {
+    static func dia(_ s: String?, zona: TimeZone) -> Date? {
         guard let s, s.count >= 10 else { return nil }
         let partes = s.prefix(10).split(separator: "-").compactMap { Int($0) }
         guard partes.count == 3 else { return nil }
@@ -189,7 +189,7 @@ enum ControlRules {
 
     // MARK: Reglas aprendiendo
 
-    private static let titulosRegla = [
+    static let titulosRegla = [
         "idempotencia_checada": "Segundo toque de entrada o salida",
         "idempotencia_evidencia": "Foto o formulario enviado dos veces",
         "idempotencia_comida": "Salida o regreso de comida repetido",
@@ -402,18 +402,6 @@ enum ControlRules {
         return ("Todo bien", false)
     }
 
-    /// Funciones de Nexara y reglas en prueba, en una sola lista: su nombre y cómo van.
-    static func automaticas(_ r: ResumenControl, ahora: Date, zona: TimeZone = ControlRules.zonaMexico) -> [Caso] {
-        let funciones = (bloque(r.funciones).datos?.funciones ?? []).map {
-            Caso(id: "f-\($0.clave ?? "")", titulo: $0.titulo ?? "", detalle: palabraPosicion($0.posicion), ruta: nil)
-        }
-        let enPrueba = (bloque(r.reglas).datos.map { reglas($0, ahora: ahora, zona: zona).filas } ?? []).map { g in
-            Caso(id: "r-\(g.clave)", titulo: g.titulo,
-                 detalle: [g.modo == "aprendizaje" ? "En prueba" : "", g.avance, g.cuenta].filter { !$0.isEmpty }.joined(separator: " · "), ruta: nil)
-        }
-        return (funciones + enPrueba).filter { !$0.titulo.isEmpty }
-    }
-
     // MARK: Las tres preguntas
 
     struct Respuesta: Equatable {
@@ -490,14 +478,6 @@ enum ControlRules {
     /// ¿El botón rojo está oprimido? Lo dicen los dos bloques que lo leen; basta con uno.
     static func botonRojo(_ r: ResumenControl) -> Bool {
         r.funciones?.datos?.botonRojo == true || r.reglas?.datos?.todasApagadas == true
-    }
-
-    static func palabraPosicion(_ p: String?) -> String {
-        switch p {
-        case "observar": return "Observar"
-        case "activo": return "Activo"
-        default: return "Apagado"
-        }
     }
 
     /// Fecha de un pendiente que espera tu aprobación (AAAA-MM-DD).

@@ -5,6 +5,14 @@
 
 
 
+- **2026-12-26 00:15 México (06:15 UTC) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · Las reglas de la empresa, completas dentro de las apps.** SIN DESPLEGAR.
+  Pedido de Adam (25-12, 22:15 UTC): que la app contenga todos los parámetros, bien hechos y para el teléfono. El Centro de control solo se leía y mandaba a la computadora.
+  Ahora tiene tres pestañas, iguales en Android e iPhone: **Resumen**; **Reglas** (prender, apagar, poner a aprender, y pausar o reanudar las nuevas, diciendo antes qué cambia);
+  **Empresa** (quién firma viáticos, vehículos y multas; todos los parámetros con su control; y encender y ajustar las llamadas).
+  Nada se encola sin señal. Las llamadas se guardan sobre lo que hay en ese momento en el servidor, para no pisar lo que se cambió en la web.
+  Lo que ya se mueve en Reglas no se repite en Empresa. Cinco tareas nuevas de dirección en `scripts/perfiles/tareas.py`.
+  Web: ya lo tenía. API: no cambia. Android e iOS: hecho, falta verlo en capturas. Pendiente en las apps: elegir a quién le suena cada área de llamadas (sigue en la web).
+
 - **2026-12-25 21:24 México (03:24 UTC del 26) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · DESPLEGADO 61ddd546, servidor y web.**
   Con la frase escrita de Adam (03:15 UTC). Sin migraciones ni corte; a los 5 minutos: salud 200, 0 reinicios, 0 errores 5xx.
   Incluye las entradas de abajo marcadas «SIN DESPLEGAR» en lo que toca a web y API; las apps siguen en 1.5.8.

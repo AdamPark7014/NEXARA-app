@@ -112,10 +112,6 @@ final class ControlRulesTests: XCTestCase {
         let salud = ControlRules.resumenSalud(ControlRules.salud(try XCTUnwrap(ControlRules.bloque(r.salud).datos)))
         XCTAssertEqual(salud.texto, "1 con falla")
         XCTAssertTrue(salud.alerta)
-        let auto = ControlRules.automaticas(r, ahora: ahora, zona: zona)
-        XCTAssertEqual(auto.first?.titulo, "Contar reglas")
-        XCTAssertEqual(auto.first?.detalle, "Activo")
-        XCTAssertEqual(auto[1].detalle, "En prueba · 1 de 14 días · todavía no hay nada contado")
     }
 
     func testLasLigasDeGastosYNominaAbrenSuModulo() {
@@ -149,8 +145,6 @@ final class ControlRulesTests: XCTestCase {
         XCTAssertEqual(ControlRules.horaCorta(f.date(from: "2026-11-30T18:05:00Z"), zona: zona), "12:05")
         XCTAssertEqual(ControlRules.diaCorto(ahora, ahora: ahora, zona: zona), "30 nov")
         XCTAssertEqual(ControlRules.diaCorto(f.date(from: "2027-01-03T18:00:00Z"), ahora: ahora, zona: zona), "3 ene 2027")
-        XCTAssertEqual(ControlRules.palabraPosicion("observar"), "Observar")
-        XCTAssertEqual(ControlRules.palabraPosicion("raro"), "Apagado")
         XCTAssertEqual(ControlRules.desdeDia("2026-11-29"), "desde el 29 nov")
         XCTAssertEqual(ControlRules.desdeDia(nil), "")
         XCTAssertFalse(ControlRules.botonRojo(try leer()))

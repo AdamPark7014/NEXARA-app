@@ -302,7 +302,7 @@ internal object ConsoleRoutes {
     /** Viáticos: mis anticipos y, para quien autoriza, los de su gente. */
     const val Viaticos = "console/viaticos"
 
-    /** Centro de control de Nexara Piloto (solo lectura; los cambios, en la web). */
+    /** Centro de control: resumen, reglas y parámetros de la empresa. */
     const val Control = "console/control"
 
     /**
