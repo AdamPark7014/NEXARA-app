@@ -156,9 +156,9 @@ Aviso de costo distinto en CT, 3%
 Aviso de costo distinto en CT
 3%
 Traslados
-Pasaje de un camión, $8.5
+Pasaje de un camión, $8.50
 Pasaje de un camión
-$8.5
+$8.50
 Aviso de desvío, 300 m
 Aviso de desvío
 300 m

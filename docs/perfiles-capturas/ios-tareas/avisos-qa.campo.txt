@@ -1,16 +1,3 @@
-LISTA     direccion.operaciones · Iniciar una actividad
-LISTA     direccion.operaciones · Pedir una compra
-LISTA     direccion.operaciones · Convocar una reunión
-LISTA     operaciones · Iniciar una actividad
-LISTA     operaciones · Autorizar un viático
-LISTA     operaciones · Aprobar una evidencia
-LISTA     operaciones · Agregar al plan de mañana
-LISTA     operaciones · Dar de alta un cliente final
-LISTA     operaciones · Pedir una compra
-LISTA     operaciones · Abrir un proyecto
-LISTA     operaciones · Convocar una reunión
-LISTA     operaciones · Dar de alta un cliente de servicio
-LISTA     operaciones · Levantar un ticket
 LISTA     qa.campo · Iniciar una actividad
 LISTA     qa.campo · Pedir un viático
 LISTA     qa.campo · Pedir una herramienta
@@ -20,8 +7,9 @@ SIN CAMARA qa.campo · Subir la evidencia de una actividad
 SIN CAMARA qa.campo · Mandar la actividad a revisión
 SIN CAMARA qa.campo · Cerrar la jornada y reabrirla
 
+Lo que tardó más de 3 segundos:
+
 Un día de trabajo por la API:
-ok    trabajar hoy, que es festivo (gerencia) 
 ok    checar entrada (operaciones) 
 ok    checar entrada (qa.arquitecto) 
 ok    checar entrada (qa.campo) 
@@ -90,7 +78,7 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-   6 403 GET /api/gps/team · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team
+   5 403 GET /api/gps/team · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team
    1 503 GET /api/health · usuario - · Internal server error
    1 403 GET /api/stock/por-recibir · usuario 8 · No tienes permisos para esta acción
    1 403 GET /api/ausencias/calendario?hasta=2026-12-31&desde=2026-12-01 · usuario 25 · Aquí solo entra quien tiene equipo a su cargo.
