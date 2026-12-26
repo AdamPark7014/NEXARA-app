@@ -5,6 +5,11 @@
 
 
 
+- **2026-12-26 00:46 México (06:46 UTC) · claude-code (nube y laptop, hilo «Retomar donde quedó la otra sesión») · DESPLEGADO 23ad5ef3, servidor y web.** OK escrito de Adam a las 06:32 UTC.
+  Sin migraciones. API y web contestan 23ad5ef3, salud 200, 0 reinicios y 0 errores 5xx en 5 minutos. Para regresar: `:prev` = 61ddd546; respaldo `nexara-20261226-063402-antes-23ad5ef3.dump` (se lee; no se probó restaurarlo).
+  Disco: 8.1 GB libres (90 %). Sin probar con sesión iniciada: conviene ver los totales de Facturación, buzón del SAT, saldo de proveedores y costo de proyectos.
+  Lo de e26f1e2b (Centro de control en las apps) va aparte, en la siguiente versión de las apps.
+
 - **2026-12-26 00:15 México (06:15 UTC) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · Las reglas de la empresa, completas dentro de las apps.** SIN DESPLEGAR.
   Pedido de Adam (25-12, 22:15 UTC): que la app contenga todos los parámetros, bien hechos y para el teléfono. El Centro de control solo se leía y mandaba a la computadora.
   Ahora tiene tres pestañas, iguales en Android e iPhone: **Resumen**; **Reglas** (prender, apagar, poner a aprender, y pausar o reanudar las nuevas, diciendo antes qué cambia);
