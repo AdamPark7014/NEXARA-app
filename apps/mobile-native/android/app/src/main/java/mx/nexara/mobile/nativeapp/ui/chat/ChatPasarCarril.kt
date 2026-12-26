@@ -19,7 +19,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +33,7 @@ import mx.nexara.mobile.nativeapp.data.api.ChatMotivoGuardiaDto
 import mx.nexara.mobile.nativeapp.data.api.ChatPropuestaPaseDto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
+import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 
 /**
  * Pasar un mensaje a otro carril (26-12-2026; web `PasarCarrilDialog.tsx`, iOS `ChatPasarCarril.swift`). Entre carriles del

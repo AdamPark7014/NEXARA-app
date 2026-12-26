@@ -113,5 +113,5 @@
 .paseMotivo { display: block; }
 
 @media (pointer: coarse) {
-  .paseOriginal,
-  }
+  .paseOriginal { min-height: 44px; }
+}
