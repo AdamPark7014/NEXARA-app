@@ -162,6 +162,16 @@ jobs:
           done
           test -d "$GITHUB_WORKSPACE/build/perfiles"
 
+      - name: Si la app se cerró sola, dónde
+        if: always() && env.TOCAN != ''
+        run: |
+          # Un .ips trae un renglón de encabezado y luego el reporte: el motivo y los primeros cuadros del hilo que falló.
+          for f in "$HOME"/Library/Logs/DiagnosticReports/NexaraApp-*.ips; do
+            [ -f "$f" ] || continue
+            echo "== $(basename "$f")"
+            tail -n +2 "$f" | jq -r '. as $r | (.exception | tostring), (.termination | tostring), (.asi | tostring), (.lastExceptionBacktrace // [] | .[:25][] | "  ex \($r.usedImages[.imageIndex].name // "?") \(.symbol // "?") \(.sourceFile // ""):\(.sourceLine // "")"), (.threads[.faultingThread].frames[:40][] | "  \($r.usedImages[.imageIndex].name // "?") \(.symbol // "?") \(.sourceFile // ""):\(.sourceLine // "")")' || head -c 4000 "$f"
+          done
+
       - name: Láminas
         if: always() && env.TOCAN != ''
         run: |
