@@ -74,7 +74,7 @@
 - **Lo borrado seguía sumando.** `prisma.service.ts` quita lo borrado también en `aggregate` y `groupBy` (antes solo en listas). Las actividades borradas ya no salen en el proyecto ni en su avance; tampoco cuentan en clientes, portal, cotizaciones ni padrones. Los viáticos rechazados o cancelados no suman al costo del proyecto de ventas.
 - **Gastos y nómina de la tarde.** Reportes y Libro usan el día de México, no el del servidor (UTC): lo pagado el 31 a las 7 pm caía en el mes siguiente. Igual el día por omisión del GPS de vehículos y el mes de los tableros de ventas.
 - **Orden de venta a factura** (`accounting/partida-facturada.ts`): si la factura se borra o se cancela, sus partidas vuelven a «por facturar» (antes quedaban trabadas). Y corregir un borrador ya no suelta la liga con la orden ni el producto: se podía facturar dos veces la misma partida.
-- Pruebas: `borrados-no-suman.spec.ts` (incluye guardia sobre las consultas de proyectos), `partida-facturada.spec.ts`, `workspace-reports.spec.ts`. API completa 13,606 en verde. Sin probar contra una base real.
+- Pruebas: `borrados-no-suman.spec.ts` (incluye guardia sobre las consultas de proyectos), `partida-facturada.spec.ts`, `workspace-reports.spec.ts`. API completa 13,606 en verde, más 468 con Postgres desechable. Sin probar el flujo de facturar con una sesión real.
 - Web, Android, iOS: no aplica, leen estos datos de la API. API: hecho. Sin migraciones. NO desplegado: pide un OK nuevo de Adam.
 
 ## 2026-12-25 14:43 México (20:43 UTC) · Facturas en dólares: cada una dice su moneda y no se suma a los pesos (hilo «Igualar la app con la web»)
