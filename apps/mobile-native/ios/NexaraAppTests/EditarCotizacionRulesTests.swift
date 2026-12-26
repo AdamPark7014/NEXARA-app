@@ -75,7 +75,7 @@ final class EditarCotizacionRulesTests: XCTestCase {
         XCTAssertEqual(E.valores(usd).moneda, "USD")
         let original = E.borrador(usd)
         XCTAssertNil(E.cuerpo(usd, original: original, original).currency, "Sin tocarla no viaja")
-        XCTAssertEqual(E.cuerpo(usd, original: original, R.conDolares(original, false, E.valores(usd))).currency, "MXN")
+        XCTAssertEqual(E.cuerpo(usd, original: original, NuevaCotizacionRules.conDolares(original, false, E.valores(usd))).currency, "MXN")
         XCTAssertNil(E.avisoDeVersion(try guardada()))
         XCTAssertNotNil(E.avisoDeVersion(try guardada(estado: "ENVIADA", bloqueada: true)))
     }
