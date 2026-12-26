@@ -179,8 +179,8 @@ struct EscribirBoton: View {
         if permitido {
             Group {
                 if contorno {
-                    Button(action: abrir) { etiquetaContorno }
-                        .buttonStyle(.plain)
+                    Button(action: abrir) { etiquetaPildora }
+                        .buttonStyle(NxBotonCompactoStyle())
                 } else {
                     Button(action: abrir) { etiquetaPildora }
                         .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong))
@@ -210,23 +210,6 @@ struct EscribirBoton: View {
             }
             Text(titulo)
         }
-    }
-
-    private var etiquetaContorno: some View {
-        HStack(spacing: 6) {
-            if abriendo { ProgressView().controlSize(.small) }
-            Text(titulo)
-        }
-        .font(NxType.labelLarge)
-        .foregroundStyle(NxColors.brandText)
-        .lineLimit(1)
-        .padding(.horizontal, 16)
-        .frame(minHeight: NxMetrics.minTap)
-        .overlay(
-            RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-                .strokeBorder(NxColors.borderStrong, lineWidth: 1)
-        )
-        .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
     }
 
     private func abrir() {

@@ -293,10 +293,8 @@ internal fun mapPersonas(
                 ?: "Usuario #${raw.userId}",
             avatarUrl = raw.avatarUrl?.trim()?.takeIf { it.isNotEmpty() },
             telefono = raw.telefono?.trim()?.takeIf { it.isNotEmpty() },
-            subtitulo = listOfNotNull(
-                raw.roleName?.takeIf { it.isNotBlank() },
-                raw.department?.takeIf { it.isNotBlank() },
-            ).joinToString(" · ").ifBlank { "—" },
+            // Solo el puesto: el área ya va en la línea de la fila.
+            subtitulo = raw.roleName?.trim().orEmpty(),
             departamento = raw.department?.trim().orEmpty(),
             estado = estado,
             entradaIso = entrada?.timestamp,
@@ -762,6 +760,8 @@ fun ConsoleAttendanceScreen(
     onVerActividades: (() -> Unit)? = null,
     /** «Vacaciones y permisos», desde «Hoy» y Horarios. */
     onAusencias: (() -> Unit)? = null,
+    /** «Ver qué está haciendo»: el día de esa persona. */
+    onVerDia: ((Long) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val vm: ConsoleAttendanceViewModel = viewModel()
@@ -884,6 +884,7 @@ fun ConsoleAttendanceScreen(
                     onHistorial = { if (pestanas.any { it.first == TAB_SEMANA }) tab = TAB_SEMANA else verHistorial = true },
                     onAusencias = onAusencias,
                     onAbrir = { url -> openExternalUrl(context, url) },
+                    onVerDia = onVerDia,
                 )
             }
         }
@@ -1071,6 +1072,7 @@ private fun EquipoTab(
     onHistorial: () -> Unit,
     onAusencias: (() -> Unit)?,
     onAbrir: (String) -> Unit,
+    onVerDia: ((Long) -> Unit)?,
 ) {
     val esHoy = state.fecha == hoyIso()
     val contexto = androidx.compose.ui.platform.LocalContext.current
@@ -1297,6 +1299,7 @@ private fun EquipoTab(
                                         { UniformeControl(persona.uniformeOk, entradaId) { ok -> vm.marcarUniforme(entradaId, ok) } }
                                     },
                                     onCorregir = if (hayCorreccion) ({ corrigiendoId = persona.userId }) else null,
+                                    onVerDia = onVerDia?.let { ver -> { ver(persona.userId) } },
                                     bitacoraDia = if (expandida == persona.userId) {
                                         {
                                             CorreccionBitacoraDia(
@@ -1719,6 +1722,8 @@ internal fun PersonaRow(
     onCorregir: (() -> Unit)? = null,
     /** «Quitar justificación» del día (los mismos que justifican). */
     onQuitarJustificacion: (() -> Unit)? = null,
+    /** «Ver qué está haciendo»: abre el día de la persona. */
+    onVerDia: (() -> Unit)? = null,
     /** «Uniforme: sí / no» junto a la foto de entrada; null = no se ofrece. */
     uniforme: (@Composable () -> Unit)? = null,
     /** «Cambios de este día» de la persona; solo se pasa con la fila abierta. */
@@ -1760,24 +1765,17 @@ internal fun PersonaRow(
                 Modifier.fillMaxWidth().padding(start = NxMedidas.MargenLateral, end = NxMedidas.MargenLateral, bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                persona.subtitulo.takeIf { it.isNotBlank() && it != "—" }?.let {
+                persona.subtitulo.takeIf { it.isNotBlank() }?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2)
                 }
-                NxPersonaAcciones(
-                    personaId = persona.userId,
-                    yoId = yoId,
-                    nombre = persona.nombre,
-                    telefono = persona.telefono,
-                    borrador = if (sinEntradaHoy) ContactoRules.borradorSinEntrada(persona.nombre) else null,
-                )
                 val justificacion = persona.justificacion
                 if (persona.estado == AttendanceEstado.JUSTIFICADA && justificacion != null) {
                     // Ni «sin checada» ni horas en cero: el día está justificado.
                     FaltaJustificadaNota(justificacion)
                 } else {
                     Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                        HoraDetalle("Entrada", persona.entradaIso)
-                        HoraDetalle("Salida", persona.salidaIso)
+                        HoraDetalle("Entrada", persona.entradaIso, vacio = "Sin entrada")
+                        HoraDetalle("Salida", persona.salidaIso, vacio = "Sin salida")
                     }
                 }
 
@@ -1802,41 +1800,40 @@ internal fun PersonaRow(
 
                 uniforme?.invoke()
 
-                if (persona.mapaEntrada != null || persona.mapaSalida != null || onJustificar != null || onQuitarJustificacion != null || onCorregir != null) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                        persona.mapaEntrada?.let { url -> AccionTexto("Mapa de entrada", NxColors.BrandDark) { onAbrir(url) } }
-                        persona.mapaSalida?.let { url -> AccionTexto("Mapa de salida", NxColors.BrandDark) { onAbrir(url) } }
-                        onJustificar?.let { justificar ->
-                            AccionTexto("Justificar falta", AttendanceEstado.JUSTIFICADA.tono(), onClick = justificar)
-                        }
-                        onQuitarJustificacion?.let { quitar -> AccionTexto("Quitar justificación", NxColors.DangerText, onClick = quitar) }
-                        onCorregir?.let { corregir ->
-                            AccionTexto("Corregir", NxColors.BrandDark, onClick = corregir)
-                        }
-                    }
+                // Mismo orden y mismos botones que en iPhone.
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    persona.mapaEntrada?.let { url -> AccionDePersona("Mapa de entrada") { onAbrir(url) } }
+                    persona.mapaSalida?.let { url -> AccionDePersona("Mapa de salida") { onAbrir(url) } }
+                    NxPersonaAcciones(
+                        personaId = persona.userId,
+                        yoId = yoId,
+                        nombre = persona.nombre,
+                        telefono = persona.telefono,
+                        borrador = if (sinEntradaHoy) ContactoRules.borradorSinEntrada(persona.nombre) else null,
+                    )
+                    onCorregir?.let { AccionDePersona("Corregir", onClick = it) }
+                    onJustificar?.let { AccionDePersona("Justificar falta", onClick = it) }
+                    onQuitarJustificacion?.let { AccionDePersona("Quitar justificación", onClick = it) }
+                    onVerDia?.let { AccionDePersona("Ver qué está haciendo", onClick = it) }
                 }
             }
         }
     }
 }
 
-/** Un botón de texto con el área táctil de 48 dp. */
 @Composable
-private fun AccionTexto(texto: String, color: Color, onClick: () -> Unit) {
-    TextButton(onClick = onClick, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
-        Text(texto, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold), color = color)
-    }
-}
+private fun AccionDePersona(texto: String, onClick: () -> Unit) = NxSecondaryButton(text = texto, onClick = onClick, compacto = true)
 
-/** «Entrada 08:15» dentro del detalle desplegado. */
+/** «Entrada» y debajo la hora («08:15») o, si no hay, «Sin entrada» / «Sin salida» en palabras. */
 @Composable
-private fun HoraDetalle(etiqueta: String, iso: String?) {
+private fun HoraDetalle(etiqueta: String, iso: String?, vacio: String) {
+    val hay = parseInstante(iso) != null
     Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
         Text(etiqueta, style = MaterialTheme.typography.labelSmall, color = NxColors.Muted)
         Text(
-            fmtHora(iso),
+            if (hay) fmtHora(iso) else vacio,
             style = MaterialTheme.typography.titleSmall.cifras(),
-            color = NxColors.Slate,
+            color = if (hay) NxColors.Slate else NxColors.Muted,
         )
     }
 }

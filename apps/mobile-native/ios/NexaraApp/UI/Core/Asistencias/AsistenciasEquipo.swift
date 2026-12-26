@@ -439,7 +439,7 @@ private struct PersonaRow: View {
     }
 
     /// «Mapa de entrada», «Mapa de salida», «Justificar falta» y, como en la web, «Ver qué está haciendo»
-    /// (la pizarra de la persona). Todas son botones de contorno de 44 pt.
+    /// (la pizarra de la persona). Todas son el secundario compacto de 44 pt.
     private var acciones: some View {
         let entrada = AttendanceClock.mapUrl(lat: row.entryPunch?.coords?.lat, lng: row.entryPunch?.coords?.lng)
         let salida = AttendanceClock.mapUrl(lat: row.exitPunch?.coords?.lat, lng: row.exitPunch?.coords?.lng)
@@ -451,7 +451,11 @@ private struct PersonaRow: View {
                 botonContorno("Mapa de salida") { openURL(salida) }
             }
             if puedeEscribir {
-                EscribirBoton(userId: row.member.userId, contorno: true)
+                EscribirBoton(
+                    userId: row.member.userId,
+                    borrador: esHoy && row.estado == .ausente ? ContactoRules.borradorSinEntrada(row.member.displayName) : nil,
+                    contorno: true
+                )
             }
             // «Llamar» (tanda 2): solo si el API mandó un teléfono marcable; sin él no se dibuja nada.
             if ContactoRules.urlLlamar(row.member.telefono) != nil {
@@ -473,33 +477,16 @@ private struct PersonaRow: View {
                 TeamMemberDetailView(userId: row.member.userId, nombre: row.member.displayName)
                     .nxBrandNavBar()
             } label: {
-                etiquetaContorno("Ver qué está haciendo")
+                Text("Ver qué está haciendo")
             }
-            .buttonStyle(.plain)
+            .buttonStyle(NxBotonCompactoStyle())
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func botonContorno(_ titulo: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            etiquetaContorno(titulo)
-        }
-        .buttonStyle(.plain)
-    }
-
-    /// Botón de contorno compacto (radio 12, 44 de alto, letra 15 SemiBold `brand-text`).
-    private func etiquetaContorno(_ titulo: String) -> some View {
-        Text(titulo)
-            .font(NxType.labelLarge)
-            .foregroundStyle(NxColors.brandText)
-            .lineLimit(1)
-            .padding(.horizontal, 16)
-            .frame(minHeight: NxMetrics.minTap)
-            .overlay(
-                RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-                    .strokeBorder(NxColors.campo, lineWidth: 1)
-            )
-            .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
+        Button(titulo, action: action)
+            .buttonStyle(NxBotonCompactoStyle())
     }
 }
 

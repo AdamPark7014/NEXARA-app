@@ -216,12 +216,12 @@ object ReglasControlRules {
 
     fun elegidas(valor: String): List<String> = valor.split(',').map { it.trim() }.filter { it.isNotEmpty() }
 
-    /** El valor como se lee: «15 min», «$8.5», «Prendido», «Ingeniero de Campo, Ingeniero de Soporte». */
+    /** El valor como se lee: «15 min», «$8.50», «Prendido», «Ingeniero de Campo, Ingeniero de Soporte». */
     fun visible(p: Parametro, valor: String = p.valor): String = when {
         valor.isBlank() -> "Sin valor"
         p.siNo -> if (valor == "0") "Apagado" else "Prendido"
         p.tipo == "lista" -> elegidas(valor).joinToString(", ") { v -> p.opciones.firstOrNull { it.first == v }?.second ?: v }
-        p.unidad == "$" -> "$$valor"
+        p.unidad == "$" -> "$" + (valor.toDoubleOrNull()?.takeIf { it % 1.0 != 0.0 }?.let { "%.2f".format(java.util.Locale.US, it) } ?: valor)
         p.unidad == "%" -> "$valor%"
         p.unidad.isNotBlank() -> "$valor ${p.unidad}"
         else -> valor

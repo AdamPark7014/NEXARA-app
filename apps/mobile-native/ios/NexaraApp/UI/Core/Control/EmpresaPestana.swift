@@ -171,8 +171,9 @@ private struct HojaParametro: View {
             }
         } else {
             CampoDelineado(
-                etiqueta: p.unidad.isEmpty ? p.etiqueta : "\(p.etiqueta) (\(p.unidad))", texto: $valor, ayuda: ReglasControlRules.rango(p),
-                teclado: p.tipo == "entero" ? .numberPad : .decimalPad, maxLargo: 12
+                etiqueta: p.etiqueta, texto: $valor, ayuda: ReglasControlRules.rango(p),
+                teclado: p.tipo == "entero" ? .numberPad : .decimalPad, maxLargo: 12,
+                prefijo: p.unidad == "$" ? "$" : nil, sufijo: p.unidad == "$" || p.unidad.isEmpty ? nil : p.unidad
             )
         }
     }

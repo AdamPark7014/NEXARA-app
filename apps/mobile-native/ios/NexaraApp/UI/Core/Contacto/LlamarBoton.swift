@@ -17,8 +17,8 @@ struct LlamarBoton: View {
         if let url = ContactoRules.urlLlamar(telefono) {
             Group {
                 if contorno {
-                    Button { llamar(url) } label: { etiquetaContorno }
-                        .buttonStyle(.plain)
+                    Button { llamar(url) } label: { etiquetaPildora }
+                        .buttonStyle(NxBotonCompactoStyle())
                 } else {
                     Button { llamar(url) } label: { etiquetaPildora }
                         .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong))
@@ -36,20 +36,6 @@ struct LlamarBoton: View {
                 .accessibilityHidden(true)
             Text(titulo)
         }
-    }
-
-    private var etiquetaContorno: some View {
-        Text(titulo)
-            .font(NxType.labelLarge)
-            .foregroundStyle(NxColors.brandText)
-            .lineLimit(1)
-            .padding(.horizontal, 16)
-            .frame(minHeight: NxMetrics.minTap)
-            .overlay(
-                RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-                    .strokeBorder(NxColors.borderStrong, lineWidth: 1)
-            )
-            .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
     }
 
     private func llamar(_ url: URL) {

@@ -69,7 +69,7 @@ final class ReglasControlRulesTests: XCTestCase {
         XCTAssertEqual(p.count, 4)
         XCTAssertEqual(Reglas.visible(try XCTUnwrap(p["jornada.gracia_min"])), "20 min")
         XCTAssertEqual(Reglas.rango(try XCTUnwrap(p["jornada.gracia_min"])), "De 0 min a 60 min")
-        XCTAssertEqual(Reglas.visible(try XCTUnwrap(p["traslados.pasaje_tarifa"])), "$8.5")
+        XCTAssertEqual(Reglas.visible(try XCTUnwrap(p["traslados.pasaje_tarifa"])), "$8.50")
         XCTAssertEqual(Reglas.visible(try XCTUnwrap(p["asistente.donde"])), "Chat privado")
         let exigir = try XCTUnwrap(p["cotizaciones.exigir_destino"])
         XCTAssertTrue(exigir.siNo)

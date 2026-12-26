@@ -88,7 +88,7 @@ class ReglasControlRulesTest {
         assertEquals(4, p.size)
         assertEquals("20 min", ReglasControlRules.visible(p.getValue("jornada.gracia_min")))
         assertEquals("De 0 min a 60 min", ReglasControlRules.rango(p.getValue("jornada.gracia_min")))
-        assertEquals("$8.5", ReglasControlRules.visible(p.getValue("traslados.pasaje_tarifa")))
+        assertEquals("$8.50", ReglasControlRules.visible(p.getValue("traslados.pasaje_tarifa")))
         assertEquals("Chat privado", ReglasControlRules.visible(p.getValue("asistente.donde")))
         val exigir = p.getValue("cotizaciones.exigir_destino")
         assertTrue(exigir.siNo)

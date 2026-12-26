@@ -1331,6 +1331,7 @@ fun ConsoleNavHost(
                         openActivity(id, ActividadesUx.TAB_EVIDENCIAS)
                     },
                     onVerActividades = if (CoreModule.ACTIVIDADES in modules) ({ selectTab(ConsoleRoutes.Activities) }) else null,
+                    onVerDia = openPerson,
                 )
                 // Se consume una vez: al volver a Asistencias después, abre en su pestaña normal.
                 LaunchedEffect(tab) { if (tab != null) attendanceTab = null }

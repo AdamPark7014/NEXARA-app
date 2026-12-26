@@ -231,7 +231,7 @@ enum ReglasControlRules {
         valor.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
     }
 
-    /// El valor como se lee: «15 min», «$8.5», «Prendido», «Ingeniero de Campo, Ingeniero de Soporte».
+    /// El valor como se lee: «15 min», «$8.50», «Prendido», «Ingeniero de Campo, Ingeniero de Soporte».
     static func visible(_ p: Parametro, _ otro: String? = nil) -> String {
         let valor = otro ?? p.valor
         if valor.trimmingCharacters(in: .whitespaces).isEmpty { return "Sin valor" }
@@ -239,7 +239,9 @@ enum ReglasControlRules {
         if p.tipo == "lista" { return elegidas(valor).map { v in p.opciones.first { $0.id == v }?.titulo ?? v }.joined(separator: ", ") }
         switch p.unidad {
         case "": return valor
-        case "$": return "$\(valor)"
+        case "$": 
+            guard let n = Double(valor), n.truncatingRemainder(dividingBy: 1) != 0 else { return "$\(valor)" }
+            return "$" + String(format: "%.2f", n)
         case "%": return "\(valor)%"
         default: return "\(valor) \(p.unidad)"
         }

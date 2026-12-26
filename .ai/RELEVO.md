@@ -5,6 +5,11 @@
 
 
 
+- **2026-12-26 01:45 México (07:45 UTC) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · Centro de control visto en capturas y ficha de Asistencia emparejada.** SIN DESPLEGAR.
+  Capturas de dirección en Android e iPhone: 15 de 15 tareas en cada uno, incluidas apagar una regla, prender las llamadas, parámetros y quién firma.
+  Ficha de la persona en Asistencia, ahora igual en las dos: mismas acciones, orden y botones. Android gana «Ver qué está haciendo»; iPhone, el saludo ya escrito al preguntar a quien no ha checado.
+  Los importes con centavos se leen «$8.50» y la unidad del parámetro va dentro del campo también en iPhone. Web y API: no aplica.
+
 - **2026-12-26 00:46 México (06:46 UTC) · claude-code (nube y laptop, hilo «Retomar donde quedó la otra sesión») · DESPLEGADO 23ad5ef3, servidor y web.** OK escrito de Adam a las 06:32 UTC.
   Sin migraciones. API y web contestan 23ad5ef3, salud 200, 0 reinicios y 0 errores 5xx en 5 minutos. Para regresar: `:prev` = 61ddd546; respaldo `nexara-20261226-063402-antes-23ad5ef3.dump` (se lee; no se probó restaurarlo).
   Disco: 8.1 GB libres (90 %). Sin probar con sesión iniciada: conviene ver los totales de Facturación, buzón del SAT, saldo de proveedores y costo de proyectos.

@@ -70,6 +70,12 @@ enum ContactoRules {
         }
     }
 
+    /// El borrador que queda escrito al preguntarle a quien no ha checado entrada: se puede cambiar antes de enviar, no sale solo.
+    static func borradorSinEntrada(_ nombre: String?) -> String {
+        let primero = nombre?.split(separator: " ").first.map { " \($0)" } ?? ""
+        return "Hola\(primero), hoy no veo tu entrada registrada. ¿Todo bien?"
+    }
+
     static func urlLlamar(_ telefono: String?) -> URL? {
         guard let texto = OperativoRules.marcar(telefono) else { return nil }
         return URL(string: texto)

@@ -485,6 +485,22 @@ struct NxSecondaryButtonStyle: ButtonStyle {
     }
 }
 
+/// El secundario compacto (Android `NxSecondaryButton(compacto = true)`): varias acciones en un renglón, 44 pt de toque.
+struct NxBotonCompactoStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        let forma = RoundedRectangle(cornerRadius: NxRadius.boton, style: .continuous)
+        return configuration.label
+            .font(NxType.labelLarge)
+            .lineLimit(1)
+            .foregroundStyle(NxColors.brandText)
+            .padding(.horizontal, 16)
+            .frame(minHeight: NxMetrics.minTap)
+            .background(configuration.isPressed ? NxColors.border : NxColors.sunken, in: forma)
+            .overlay(forma.strokeBorder(NxColors.border, lineWidth: 0.75))
+            .contentShape(Rectangle())
+    }
+}
+
 private struct NxSecondaryButtonBody: View {
     let configuration: ButtonStyleConfiguration
     let tint: Color

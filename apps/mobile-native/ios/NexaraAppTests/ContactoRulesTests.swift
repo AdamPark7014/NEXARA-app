@@ -9,6 +9,11 @@ import XCTest
 
 final class ContactoRulesTests: XCTestCase {
 
+    func testBorradorSinEntrada() {
+        XCTAssertEqual(ContactoRules.borradorSinEntrada("Ana María Pérez"), "Hola Ana, hoy no veo tu entrada registrada. ¿Todo bien?")
+        XCTAssertEqual(ContactoRules.borradorSinEntrada(nil), "Hola, hoy no veo tu entrada registrada. ¿Todo bien?")
+    }
+
     func testSinDatosNoSeOfreceNada() {
         XCTAssertEqual(ContactoRules.acciones(ContactoDatos()), [])
         XCTAssertFalse(ContactoRules.hayAcciones(ContactoDatos()))

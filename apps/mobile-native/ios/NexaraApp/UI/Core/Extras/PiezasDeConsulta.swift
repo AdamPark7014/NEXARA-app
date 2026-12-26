@@ -380,6 +380,9 @@ struct CampoDelineado: View {
     var fondo: Color = NxColors.surface
     /// Tope de caracteres, como el `take(n)` de Android.
     var maxLargo: Int? = nil
+    /// «$» antes de lo escrito y la unidad («min») al final; se ven con el campo enfocado o lleno, como en Android.
+    var prefijo: String? = nil
+    var sufijo: String? = nil
 
     @FocusState private var enfocado: Bool
 
@@ -405,15 +408,19 @@ struct CampoDelineado: View {
                 error: error != nil,
                 fondo: fondo
             ) {
-                campo
-                    .font(NxType.bodyLarge)
-                    .foregroundStyle(NxColors.fg)
-                    .tint(NxColors.brand)
-                    .keyboardType(teclado)
-                    .textInputAutocapitalization(mayusculas ? .characters : .sentences)
-                    .focused($enfocado)
-                    .disabled(!habilitado)
-                    .accessibilityLabel(etiqueta)
+                HStack(spacing: 4) {
+                    adorno(prefijo)
+                    campo
+                        .font(NxType.bodyLarge)
+                        .foregroundStyle(NxColors.fg)
+                        .tint(NxColors.brand)
+                        .keyboardType(teclado)
+                        .textInputAutocapitalization(mayusculas ? .characters : .sentences)
+                        .focused($enfocado)
+                        .disabled(!habilitado)
+                        .accessibilityLabel(sufijo.map { "\(etiqueta), \($0)" } ?? etiqueta)
+                    adorno(sufijo)
+                }
             }
             .contentShape(Rectangle())
             .onTapGesture { if habilitado { enfocado = true } }
@@ -432,6 +439,16 @@ struct CampoDelineado: View {
                     .padding(.horizontal, 16)
                     .fixedSize(horizontal: false, vertical: true)
             }
+        }
+    }
+
+    @ViewBuilder
+    private func adorno(_ texto: String?) -> some View {
+        if let texto, enfocado || !self.texto.isEmpty {
+            Text(texto)
+                .font(NxType.bodyLarge)
+                .foregroundStyle(NxColors.muted)
+                .accessibilityHidden(true)
         }
     }
 
