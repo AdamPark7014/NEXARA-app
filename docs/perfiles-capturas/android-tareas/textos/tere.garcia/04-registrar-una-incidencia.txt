@@ -2,6 +2,7 @@ Cuentas
 Organigrama
 Incidencias
 Medidas
+Cargos
 Filtro: Por decidir
 Por decidir
 Registrar

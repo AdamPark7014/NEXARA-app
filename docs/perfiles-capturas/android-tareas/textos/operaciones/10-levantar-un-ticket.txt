@@ -1,4 +1,3 @@
-Cerrar hoja
 No graba la camara 3
 HMI-0001 · Hotel Mirador
 Sin asignar
@@ -6,3 +5,28 @@ Asignar
 Pedir viático
 Cancelar ticket
 Fotos
+Antes
+Sin foto
+Tomar foto
+Después
+Sin foto
+Tomar foto
+Historia
+Levantado
+Diego Santillán · hoy 2:59 a.m.
+Volver
+Ticket
+En curso: Revisar material de la semana, llevas 8 minutos. Toca para abrir.
+Revisar material de la semana
+Pausar
+Inicio
+Inicio
+Actividades, 1 pendientes
+1
+Actividades
+Chat
+Chat
+Asistencia
+Asistencia
+Módulos
+Módulos

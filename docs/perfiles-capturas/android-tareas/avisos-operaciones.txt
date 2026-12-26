@@ -15,7 +15,6 @@ LISTA     qa.arquitecto · Iniciar una actividad
 LISTA     qa.arquitecto · Pedir un viático
 
 Un día de trabajo por la API:
-ok    trabajar hoy, que es festivo (gerencia) 
 ok    checar entrada (operaciones) 
 ok    checar entrada (qa.arquitecto) 
 ok    checar entrada (qa.campo) 
@@ -86,3 +85,4 @@ Todo salió.
 Respuestas con error que recibió la app:
       3 403 GET /api/gps/team · usuario 24 · La ubicación del equipo la ven dirección, Recursos Humanos y el jefe de cada quien
       1 403 GET /api/stock/por-recibir · usuario 8 · No tienes permisos para esta acción
+      1 403 GET /api/stock/por-recibir · usuario 7 · No tienes permisos para esta acción

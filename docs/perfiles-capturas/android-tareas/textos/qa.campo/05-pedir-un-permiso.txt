@@ -1,5 +1,6 @@
 Cerrar hoja
 Pedir días o permiso
+Cancelar
 Vacaciones
 Faltar uno o más días
 Salir antes o unas horas
@@ -39,4 +40,5 @@ martes 29
 miércoles 30
 jueves 31
 Motivo (opcional)
-Enviar solicitud
+Toca en el calendario los días que necesitas.
+Enviar

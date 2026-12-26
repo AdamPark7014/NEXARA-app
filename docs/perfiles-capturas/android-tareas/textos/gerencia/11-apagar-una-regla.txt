@@ -1,7 +1,6 @@
 Resumen
 Reglas
 Empresa
-Detecta el mismo envío dos veces: doble toque o cola sin señal.
 Escalación de aprobaciones
 Avisa a quien decide cuando algo lleva horas de jornada esperando.
 Cortacorriente de la IA

@@ -1,5 +1,6 @@
 Cerrar hoja
 Comprobar con tickets
+Cerrar
 $0.00
 de $260.00
 Te faltan $260.00 por comprobar. Sube la foto de cada ticket.
