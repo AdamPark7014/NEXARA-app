@@ -14,7 +14,7 @@ import Modal from "@/components/ui/Modal";
 import { FormField, FormGrid } from "@/components/ui/FormField";
 import { Tag } from "@/components/ui/DataTable";
 import { SkeletonList, Skeleton } from "@/components/PageState";
-import { Avatar } from "@/components/base";
+import { Avatar, Selector, SelectorFecha } from "@/components/base";
 import { useUser } from "@/components/UserContext";
 import { buildApiUrl } from "@/lib/api-base";
 import { formatApiError } from "@/lib/erp-api";
@@ -77,7 +77,7 @@ const TIPO_CONTRATO = ["Planta", "Honorarios", "Contratista"] as const;
 const ESTADOS_RRHH = ["Activo", "Vacaciones", "Incidencia", "Baja"] as const;
 
 const inp: React.CSSProperties = {
-  width: "100%", minHeight: 40, padding: "8px 12px", borderRadius: 8,
+  width: "100%", minHeight: "var(--ui-control-h)", padding: "7px 12px", borderRadius: 8,
   border: "1px solid var(--border)", background: "var(--surface)",
   color: "var(--foreground)", boxSizing: "border-box",
 };
@@ -420,17 +420,17 @@ export default function EmployeeDetailPage() {
             <p>Para cambiar el puesto, envía una solicitud desde el expediente. Dirección debe aprobarla.</p>
           </FormField>
           <FormField label="Tipo de contrato">
-            <select value={form.tipoContrato} onChange={(e) => patchForm({ tipoContrato: e.target.value })} style={inp}>
+            <Selector value={form.tipoContrato} onChange={(e) => patchForm({ tipoContrato: e.target.value })}>
               {TIPO_CONTRATO.map((t) => <option key={t} value={t}>{t}</option>)}
-            </select>
+            </Selector>
           </FormField>
           <FormField label="Situación laboral">
-            <select value={form.estadoRRHH} onChange={(e) => patchForm({ estadoRRHH: e.target.value })} style={inp}>
+            <Selector value={form.estadoRRHH} onChange={(e) => patchForm({ estadoRRHH: e.target.value })}>
               {ESTADOS_RRHH.map((s) => <option key={s} value={s}>{s}</option>)}
-            </select>
+            </Selector>
           </FormField>
           <FormField label="Fecha de ingreso" optional>
-            <input type="date" value={form.fechaIngreso} onChange={(e) => patchForm({ fechaIngreso: e.target.value })} style={inp} />
+            <SelectorFecha value={form.fechaIngreso} onChange={(e) => patchForm({ fechaIngreso: e.target.value })} />
           </FormField>
         </FormGrid>
         {saveErr && <InlineAlert message={saveErr} style={{ marginTop: 14 }} />}

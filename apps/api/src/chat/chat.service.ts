@@ -31,6 +31,7 @@ import { AUTOR_ASISTENTE, NOMBRE_ASISTENTE } from './asistente-autor.js';
 import { duracionParaGuardar, esAdjuntoDeAudio, leerDuracionMs } from './nota-de-voz.js';
 import { revisarParaCliente } from './guardia-cliente.js';
 import { audienciaParaGuardar, destinatariosDeAudiencia, filtroAudiencia, vistaPreviaPublica } from './chat-audiencias.js';
+import { modoDePase, peticionParaCliente, revisarPropuesta, sePuedeProponer, sinMenciones, textoDeCopia } from './pasar-de-carril.js';
 import { conversacionConCliente } from './conversacion-con-cliente.js';
 import { SIN_HILO_EN_MESA, exigeHilo } from '../ai/mesa-clientes/mesa-clientes.js';
 import { carrilPorOmision, esSlugDeSala } from '../servicios/sala-reglas.js';
@@ -1952,6 +1953,149 @@ export class ChatService {
     const payload = this.serializeMessage(updated);
     await this.emitirMensaje(updated.channelId, 'chat:message-updated', payload, updated.audienciaId);
     return payload;
+  }
+
+  /** El mensaje, su sala y el carril destino, si esta persona puede pasarlo ahí. */
+  private async paraPasarDeCarril(messageId: number, userId: number, audienciaId: unknown, companyId?: number | null) {
+    const cid = requireCompanyId(companyId);
+    const message = await this.prisma.chatMessage.findFirst({ where: { id: messageId, deletedAt: null, companyId: cid } });
+    if (!message) throw new NotFoundException('Mensaje no encontrado');
+    const { channel } = await this.assertChannelAccess(message.channelId, userId, { write: true }, cid);
+    await this.exigirMensajeVisible(message, userId, cid);
+    if (!esSlugDeSala(channel.slug)) throw new BadRequestException('Este chat no tiene carriles');
+    if (message.parentId) throw new BadRequestException('Una respuesta va con su mensaje. Pasa el mensaje principal del hilo.');
+    const destinoId = Number(audienciaId);
+    const destino = Number.isInteger(destinoId) && destinoId > 0 ? await this.audienciaDe(destinoId) : null;
+    if (!destino || destino.channelId !== message.channelId) throw new BadRequestException('Ese carril no es de este canal');
+    if (destino.id === message.audienciaId) throw new BadRequestException('El mensaje ya está en ese carril');
+    if (!destino.miembros.includes(userId) && !(await this.veTodoElChat(userId, channel.companyId))) {
+      throw new ForbiddenException('No estás en ese carril');
+    }
+    return { cid, message, channel, destino, modo: modoDePase(message, destino) };
+  }
+
+  /**
+   * Qué pasaría al pasar el mensaje a otro carril (`pasar-de-carril.ts`): si se mueve o sale una copia y con qué texto.
+   * Para un carril que ve el cliente, la IA propone la redacción; si no está o su texto no sirve, va el original.
+   * No escribe nada.
+   */
+  async proponerPase(messageId: number, userId: number, audienciaId: unknown, companyId?: number | null) {
+    const { cid, message, destino, modo } = await this.paraPasarDeCarril(messageId, userId, audienciaId, companyId);
+    const original = sinMenciones(textoDeCopia(message, destino));
+    let texto = original;
+    let via: 'ia' | 'original' | 'interno' = 'original';
+    if (destino.externa && !message.portalAutor && sePuedeProponer(original)) {
+      try {
+        const claude = this.moduleRef?.get(ClaudeService, { strict: false }) ?? null;
+        if (claude?.disponible()) {
+          const r = await claude.json<{ hayAlgoParaElCliente?: unknown; texto?: unknown }>({ ...peticionParaCliente(original), proceso: 'chat-pasar-carril', companyId: cid });
+          const propuesta = revisarPropuesta(r.datos?.texto, original);
+          if (r.datos?.hayAlgoParaElCliente === false) {
+            // Es del equipo: se dice, y el texto queda vacío para que nadie lo mande sin querer.
+            texto = '';
+            via = 'interno';
+          } else if (propuesta) {
+            texto = propuesta;
+            via = 'ia';
+          }
+        }
+      } catch (error) {
+        this.logger.warn(`[chat-pasar-carril] sin IA, va el texto original: ${error instanceof Error ? error.message : 'error'}`);
+      }
+    }
+    return {
+      modo,
+      via,
+      texto,
+      original,
+      adjunto: message.attachmentUrl ? (message.attachmentName ?? 'Archivo') : null,
+      motivos: destino.externa ? revisarParaCliente(texto) : [],
+    };
+  }
+
+  /** Pasa el mensaje: lo mueve con sus respuestas, o publica una copia con el texto que la persona revisó. */
+  async pasarDeCarril(
+    messageId: number,
+    userId: number,
+    input: { audienciaId?: unknown; texto?: unknown; conAdjunto?: unknown; confirmarGuardia?: unknown },
+    companyId?: number | null,
+  ) {
+    const { cid, message, channel, destino, modo } = await this.paraPasarDeCarril(messageId, userId, input?.audienciaId, companyId);
+    if (modo === 'copia') {
+      const texto = typeof input.texto === 'string' ? input.texto : null;
+      // Al cliente solo sale lo que alguien vio escrito: sin texto revisado no se manda el interno por omisión.
+      if (texto == null && destino.externa) throw new BadRequestException('Revisa el texto antes de mandarlo al cliente');
+      const lleva = input.conAdjunto === true && Boolean(message.attachmentUrl);
+      const mensaje = await this.postMessage(
+        message.channelId,
+        userId,
+        {
+          body: texto ?? textoDeCopia(message, destino),
+          audienciaId: destino.id,
+          attachmentUrl: lleva ? message.attachmentUrl : null,
+          attachmentName: lleva ? message.attachmentName : null,
+          duracionMs: lleva ? message.duracionMs : null,
+          confirmarGuardia: input.confirmarGuardia === true,
+        },
+        cid,
+      );
+      return { modo, mensaje };
+    }
+
+    const origen = await this.audienciaDe(message.audienciaId);
+    // Condicionado al carril de origen: si alguien más lo movió mientras tanto, no se pisa.
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const movido = await tx.chatMessage.updateMany({
+        where: { id: message.id, companyId: cid, deletedAt: null, audienciaId: message.audienciaId },
+        data: { audienciaId: destino.id },
+      });
+      if (movido.count !== 1) throw new ConflictException('Alguien ya movió o borró este mensaje');
+      await tx.chatMessage.updateMany({ where: { parentId: message.id, companyId: cid }, data: { audienciaId: destino.id } });
+      return tx.chatMessage.findUniqueOrThrow({ where: { id: message.id }, include: { ...messageGraph } });
+    });
+
+    const ultimo = await this.prisma.chatMessage.findFirst({
+      where: { channelId: message.channelId, deletedAt: null, parentId: null, companyId: cid },
+      orderBy: { createdAt: 'desc' },
+      select: { id: true },
+    });
+    if (ultimo?.id === message.id) {
+      await this.prisma.chatChannel.update({
+        where: { id: message.channelId },
+        data: { lastMessagePreview: this.preview(vistaPreviaPublica(updated.body, destino.id, destino.nombre)) },
+      });
+    }
+
+    const mensaje = this.serializeMessage(updated);
+    const delCanal = (
+      await this.prisma.chatChannelMember.findMany({
+        where: { channelId: message.channelId, user: { isActive: true } },
+        select: { userId: true },
+      })
+    ).map((m) => m.userId);
+    const antes = new Set(destinatariosDeAudiencia(delCanal, origen));
+    const ahora = new Set(destinatariosDeAudiencia(delCanal, destino));
+    const retiro = { id: message.id, channelId: message.channelId, parentId: null, authorId: mensaje.authorId, createdAt: message.createdAt.toISOString() };
+    for (const uid of antes) {
+      if (ahora.has(uid) || (await this.veTodoElChat(uid, channel.companyId))) {
+        this.realtime.emitToUser(uid, 'chat:message-updated', mensaje);
+      } else {
+        this.realtime.emitToUser(uid, 'chat:message-deleted', retiro);
+        this.realtime.emitToUser(uid, 'chat:message:deleted', retiro);
+      }
+    }
+    const nuevos = new Set([...ahora].filter((uid) => !antes.has(uid)));
+    for (const uid of nuevos) this.realtime.emitToUser(uid, 'chat:message', mensaje);
+    if (nuevos.size) {
+      void this.pushNewMessage({
+        channel,
+        message: updated,
+        authorId: updated.authorId,
+        excluir: new Set([userId]),
+        soloA: nuevos,
+      }).catch(() => undefined);
+    }
+    return { modo, mensaje };
   }
 
   async updateTopic(

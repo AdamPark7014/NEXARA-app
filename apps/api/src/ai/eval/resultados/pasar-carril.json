@@ -1,0 +1,9 @@
+{
+  "fecha": "2026-12-26T21:14:04.058Z",
+  "modelo": "claude-haiku-5-5",
+  "corridas": 27,
+  "bien": 27,
+  "msP95": 8544,
+  "usdPorLlamada": 0.000074,
+  "fallas": []
+}

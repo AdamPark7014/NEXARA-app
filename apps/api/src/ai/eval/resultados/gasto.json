@@ -140,6 +140,11 @@
       "fecha": "2026-12-18",
       "concepto": "entendimiento",
       "usd": 0.004823
+    },
+    {
+      "fecha": "2026-12-26",
+      "concepto": "pasar-carril",
+      "usd": 0.005494
     }
   ]
 }

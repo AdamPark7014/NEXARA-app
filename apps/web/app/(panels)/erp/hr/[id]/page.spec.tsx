@@ -44,7 +44,8 @@ describe("ficha de personal: acceso al expediente", () => {
     fireEvent.click(screen.getByRole("button", { name: "Editar ficha" }));
     expect(screen.getByDisplayValue("Puesto anterior")).toHaveAttribute("readonly");
     expect(screen.getByText(/Dirección debe aprobarla/)).toBeInTheDocument();
-    fireEvent.change(screen.getAllByRole("combobox")[0], { target: { value: "Honorarios" } });
+    fireEvent.click(screen.getByLabelText("Tipo de contrato"));
+    fireEvent.click(screen.getByRole("option", { name: "Honorarios" }));
     fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
     await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PATCH")).toBe(true));
     const [, init] = fetchMock.mock.calls.find(([, init]) => init?.method === "PATCH")!;

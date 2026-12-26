@@ -28,7 +28,10 @@ import {
 import { duracionDeMensaje } from "./chat-duracion";
 import { isJumboEmoji } from "@/lib/chat-emoji";
 import Presencia from "@/components/asistente/Presencia";
+import { colorDeCarril, type Carril } from "@/lib/sala-cliente";
 import a from "./asistente-chat.module.css";
+import sala from "./sala.module.css";
+import { Ojo } from "./SalaCarriles";
 import type { Message } from "./types";
 
 export type MessageListCtx = {
@@ -60,6 +63,10 @@ export type MessageListCtx = {
   onTogglePin: (id: number) => void;
   onOpenReadInfo: (id: number) => void;
   onAskDelete: (m: Message) => void;
+  /** Salas con carriles: pasar el mensaje a otro. Sin él, el menú no lo ofrece. */
+  onPasarCarril?: (m: Message) => void;
+  /** Leyendo «Todo»: de qué carril es cada mensaje. */
+  carrilDe?: (m: Message) => Carril | null;
   /** Hilo abierto en el panel derecho, para marcar su resumen. */
   openThreadId?: number | null;
 };
@@ -169,6 +176,8 @@ function MessageRow({ m, ctx, compact }: { m: Message; ctx: MessageListCtx; comp
   const showEdit = !readOnly && canEdit;
   const showInfo = !readOnly && mine && !m.pending && m.id > 0;
   const showDelete = canDeleteMessages && !m.pending && m.id > 0;
+  const showPasar = Boolean(ctx.onPasarCarril) && !readOnly && !m.parentId && !m.pending && m.id > 0;
+  const carril = m.parentId ? null : (ctx.carrilDe?.(m) ?? null);
   const toolbarOpen = moreOpen || ctx.emojiPickerFor === m.id;
   const esImagen = Boolean(m.attachmentUrl) && isImageAttachment(m.attachmentName ?? "");
   const esVoz = Boolean(m.attachmentUrl) && !esImagen && esNotaDeVoz(m.attachmentName);
@@ -287,7 +296,7 @@ function MessageRow({ m, ctx, compact }: { m: Message; ctx: MessageListCtx; comp
                 <ChatIcon name="pushpin" size={16} />
               </button>
             ) : null}
-            {showEdit || showInfo || showDelete ? (
+            {showEdit || showInfo || showPasar || showDelete ? (
               <span className={styles.menuAnchor}>
                 <button
                   ref={moreBtnRef}
@@ -307,6 +316,7 @@ function MessageRow({ m, ctx, compact }: { m: Message; ctx: MessageListCtx; comp
                         title: "Disponible durante 1 hora después de enviar",
                       })}
                     {showInfo && moreItem("Visto por", () => ctx.onOpenReadInfo(m.id))}
+                    {showPasar && moreItem("Pasar a otro carril", () => ctx.onPasarCarril?.(m))}
                     {showDelete && moreItem("Eliminar para todos", () => ctx.onAskDelete(m), { danger: true })}
                   </div>
                 ) : null}
@@ -320,6 +330,13 @@ function MessageRow({ m, ctx, compact }: { m: Message; ctx: MessageListCtx; comp
             <ChatIcon name="pushpin" size={12} />
             Fijado
           </div>
+        ) : null}
+        {carril ? (
+          <span className={sala.etiquetaCarril} style={{ ["--carril" as string]: colorDeCarril(carril.clave) }}>
+            <span className={sala.punto} aria-hidden="true" />
+            {carril.nombre}
+            {carril.externa ? <Ojo /> : null}
+          </span>
         ) : null}
         {mostrarAutor ? (
           delAsistente ? (

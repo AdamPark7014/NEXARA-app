@@ -19,7 +19,7 @@ import InlineAlert from "@/components/ui/InlineAlert";
 import DataTable, { Tag, type Column } from "@/components/ui/DataTable";
 import { FormField, FormGrid } from "@/components/ui/FormField";
 import { SkeletonList } from "@/components/PageState";
-import { Avatar, Badge, Stat, StatRow, StatusBadge } from "@/components/base";
+import { Avatar, Badge, Selector, Stat, StatRow, StatusBadge } from "@/components/base";
 import LoginOutlinedIcon from "@mui/icons-material/LoginOutlined";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import HourglassEmptyRoundedIcon from "@mui/icons-material/HourglassEmptyRounded";
@@ -182,9 +182,9 @@ async function apiFetch(path: string, token: string, opts?: RequestInit) {
 
 /** Sin fontSize: FormField fija 16 px (evita el zoom de iOS). */
 const inp: React.CSSProperties = {
-  width: "100%", padding: "9px 11px", border: "1px solid var(--border)",
+  width: "100%", padding: "7px 12px", border: "1px solid var(--border)",
   borderRadius: 8, background: "var(--surface)", color: "var(--foreground)",
-  boxSizing: "border-box", minHeight: 40,
+  boxSizing: "border-box", minHeight: "var(--ui-control-h)",
 };
 
 const checkRow: React.CSSProperties = {
@@ -1864,34 +1864,32 @@ export default function UsersPage() {
             </div>
           )}
           <FormField label="Rol">
-            <select
+            <Selector
               value={form.roleId}
               onChange={(e) => {
                 const roleId = e.target.value;
                 setForm((f) => ({ ...f, roleId, moduleAccess: null }));
                 void loadRoleNavPreview(roleId);
               }}
-              style={inp}
               disabled={roles.length === 0}
             >
               <option value="">Selecciona un rol</option>
               {roles.map((r) => (
                 <option key={r.id} value={String(r.id)}>{friendlyRole(r.nombre, r.orgRoleKey)}</option>
               ))}
-            </select>
+            </Selector>
           </FormField>
           <FormField label="Departamento">
-            <select
+            <Selector
               value={form.departmentId}
               onChange={(e) => setForm((f) => ({ ...f, departmentId: e.target.value }))}
-              style={inp}
               disabled={depts.length === 0}
             >
               <option value="">Selecciona un departamento</option>
               {depts.map((d) => (
                 <option key={d.id} value={String(d.id)}>{d.nombre}</option>
               ))}
-            </select>
+            </Selector>
           </FormField>
           {modal === "edit" && currentUser?.isSuperAdmin && accesos ? (
             <FormField label="Accesos" optional fullWidth hint="Solo dirección general los cambia.">
@@ -1918,16 +1916,15 @@ export default function UsersPage() {
           ) : null}
           {modal === "edit" && (
             <FormField label="Reporta a" optional fullWidth>
-              <select
+              <Selector
                 value={form.managerId}
                 onChange={(e) => setForm((f) => ({ ...f, managerId: e.target.value }))}
-                style={inp}
               >
                 <option value="">Sin jefe directo</option>
                 {activeManagers.filter((u) => u.id !== target?.id).map((u) => (
                   <option key={u.id} value={String(u.id)}>{u.nombre} · {userRoleLabel(u)}</option>
                 ))}
-              </select>
+              </Selector>
             </FormField>
           )}
           <div style={{ gridColumn: "1 / -1" }}>
@@ -2056,12 +2053,12 @@ export default function UsersPage() {
             />
           </FormField>
           <FormField label="Basar en un rol existente" optional fullWidth hint="Copia los permisos iniciales del rol elegido.">
-            <select value={roleForm.templateKey} onChange={(e) => setRoleForm((f) => ({ ...f, templateKey: e.target.value }))} style={inp}>
+            <Selector value={roleForm.templateKey} onChange={(e) => setRoleForm((f) => ({ ...f, templateKey: e.target.value }))}>
               <option value="">Empezar sin permisos</option>
               {roleTemplates.map((t) => (
                 <option key={t.orgRoleKey} value={t.orgRoleKey}>{t.label || friendlyRole(t.nombre, t.orgRoleKey)}</option>
               ))}
-            </select>
+            </Selector>
           </FormField>
         </FormGrid>
         {saveErr && <InlineAlert message={saveErr} style={{ marginTop: 14 }} />}

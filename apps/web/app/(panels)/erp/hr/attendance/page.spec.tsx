@@ -89,6 +89,7 @@ describe("AttendancePage", () => {
     expect(await screen.findByText("Persona de prueba")).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Fecha"), { target: { value: ayer() } });
+    fireEvent.blur(screen.getByLabelText("Fecha"));
 
     expect(
       await screen.findByText(`${ERROR_SERVIDOR}. Mostramos la asistencia del ${diaLargo(hoy())}.`),

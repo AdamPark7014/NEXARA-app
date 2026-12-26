@@ -54,6 +54,8 @@ import AsistentePanel, { type ItemAsistente } from "./chat/AsistentePanel";
 import AsistenteChat from "./chat/AsistenteChat";
 import MesaClientes from "./chat/MesaClientes";
 import SalaCarriles, { DondeEscribes } from "./chat/SalaCarriles";
+import { toast } from "@/components/Toast";
+import PasarCarrilDialog from "@/components/chat/PasarCarrilDialog";
 import { carrilInicial, esSalaConCarriles, mensajesDelCarril, type Carril, type MotivoGuardia } from "@/lib/sala-cliente";
 import { esMesaDeClientes } from "@/lib/mesa-clientes";
 import Presencia from "@/components/asistente/Presencia";
@@ -100,6 +102,7 @@ export default function WorkspaceChat({
   const esSala = esSalaConCarriles(detail?.slug);
   const [carriles, setCarriles] = useState<Carril[]>([]);
   const [carril, setCarril] = useState<number | null>(null);
+  const [porPasar, setPorPasar] = useState<Message | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [draft, setDraft] = useState("");
@@ -1903,6 +1906,8 @@ export default function WorkspaceChat({
     onTogglePin: (id) => void togglePin(id),
     onOpenReadInfo: openReadInfo,
     onAskDelete: askDelete,
+    onPasarCarril: esSala && carriles.length > 1 ? setPorPasar : undefined,
+    carrilDe: esSala && carril == null ? (m) => carriles.find((c) => c.id === m.audienciaId) ?? null : undefined,
     openThreadId: threadRoot?.id ?? null,
   };
 
@@ -2446,6 +2451,25 @@ export default function WorkspaceChat({
           onClose={() => setReactionsDialog(null)}
         />
       )}
+      {porPasar ? (
+        <PasarCarrilDialog
+          mensaje={porPasar}
+          carriles={carriles}
+          token={token}
+          onCerrar={() => setPorPasar(null)}
+          onHecho={(r, destino) => {
+            setPorPasar(null);
+            setMessages((prev) =>
+              r.mensaje.channelId !== activeIdRef.current
+                ? prev
+                : prev.some((m) => m.id === r.mensaje.id)
+                  ? prev.map((m) => (m.id === r.mensaje.id ? mergeMessage(m, r.mensaje) : m))
+                  : [...prev, r.mensaje],
+            );
+            toast.success(r.modo === "mueve" ? `Mensaje movido a «${destino.nombre}».` : `Mensaje enviado a «${destino.nombre}».`);
+          }}
+        />
+      ) : null}
       <ConfirmDialog state={confirmAction} onClose={() => setConfirmAction(null)} />
     </>
   );

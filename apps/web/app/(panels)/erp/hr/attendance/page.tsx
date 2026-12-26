@@ -6,6 +6,7 @@ import PageHeader from "@/components/ui/PageHeader";
 import Section from "@/components/ui/Section";
 import MetricStrip from "@/components/ui/MetricStrip";
 import Button from "@/components/ui/Button";
+import { SelectorFecha } from "@/components/base";
 import DataTable, { Tag, type Column } from "@/components/ui/DataTable";
 import EmptyState from "@/components/ui/EmptyState";
 import InlineAlert from "@/components/ui/InlineAlert";
@@ -861,21 +862,11 @@ export default function AttendancePage() {
         actions={isManager ? (
           <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "var(--text-secondary)" }}>
             Fecha
-            <input
-              type="date"
+            <SelectorFecha
               value={dateFilter}
               onChange={e => e.target.value && setDateFilter(e.target.value)}
               max={new Date().toLocaleDateString("sv-SE")}
-              style={{
-                minHeight: 40,
-                padding: "7px 10px",
-                border: "1px solid var(--nx-panel-hairline)",
-                borderRadius: 8,
-                background: "var(--nx-panel-surface-overlay)",
-                color: "var(--text-primary)",
-                fontSize: 16,
-                fontFamily: "inherit",
-              }}
+              style={{ width: 160 }}
             />
           </label>
         ) : undefined}

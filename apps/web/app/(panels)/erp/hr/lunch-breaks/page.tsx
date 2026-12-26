@@ -11,6 +11,7 @@ import PageHeader from "@/components/ui/PageHeader";
 import Simbolo from "@/components/ui/Simbolo";
 import Section from "@/components/ui/Section";
 import Button from "@/components/ui/Button";
+import { SelectorFecha } from "@/components/base";
 import MetricStrip from "@/components/ui/MetricStrip";
 import DataTable, { Tag, type Column } from "@/components/ui/DataTable";
 import EmptyState from "@/components/ui/EmptyState";
@@ -684,21 +685,11 @@ export default function LunchBreaksPage() {
           isManager ? (
             <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "var(--text-secondary)" }}>
               Fecha
-              <input
-                type="date"
+              <SelectorFecha
                 value={dateFilter}
                 max={todayIso()}
                 onChange={(e) => e.target.value && setDateFilter(e.target.value)}
-                style={{
-                  minHeight: 40,
-                  padding: "6px 12px",
-                  borderRadius: 8,
-                  border: "1px solid var(--border)",
-                  background: "var(--surface)",
-                  color: "var(--text-primary)",
-                  fontSize: 16,
-                  cursor: "pointer",
-                }}
+                style={{ width: 160 }}
               />
             </label>
           ) : (

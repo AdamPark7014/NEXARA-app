@@ -224,6 +224,29 @@ export class ChatController {
     return { motivos: revisarParaCliente(String(body?.texto ?? '').slice(0, 8000)) };
   }
 
+  /** Pasar un mensaje a otro carril: qué pasaría y, si lo ve el cliente, la redacción que propone la IA. No envía. */
+  @Post('messages/:id/carril/propuesta')
+  @HttpCode(200)
+  proponerPase(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: { id: number },
+    @CurrentCompanyId() companyId: number | null,
+    @Body() body: { audienciaId?: number },
+  ) {
+    return this.chat.proponerPase(id, user.id, body?.audienciaId, companyId);
+  }
+
+  @Post('messages/:id/carril')
+  @HttpCode(200)
+  pasarDeCarril(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: { id: number },
+    @CurrentCompanyId() companyId: number | null,
+    @Body() body: { audienciaId?: number; texto?: string; conAdjunto?: boolean; confirmarGuardia?: boolean },
+  ) {
+    return this.chat.pasarDeCarril(id, user.id, body ?? {}, companyId);
+  }
+
   /** Carriles e hilos del canal que la persona ve (sala del cliente). */
   @Get('channels/:id/audiencias')
   audiencias(

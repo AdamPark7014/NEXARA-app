@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { Selector } from "@/components/base";
 import { colorDeCarril, grupoDeCarril, type Carril } from "@/lib/sala-cliente";
 import styles from "./sala.module.css";
 
@@ -41,14 +42,14 @@ export default function SalaCarriles(props: {
       </button>
       {fijos.filter((c) => c.clave === "cliente").map(pastilla)}
       {sucursales.length > 0 ? (
-        <label
+        <span
           className={styles.pastilla}
           data-activa={sucActiva ? "true" : undefined}
           style={{ ["--carril" as string]: colorDeCarril("sucursal:0") }}
         >
           <span className={styles.punto} aria-hidden="true" />
-          <span className="ui-sr-only">Sucursal</span>
-          <select
+          <Selector
+            aria-label="Sucursal"
             className={styles.selector}
             value={sucActiva?.id ?? ""}
             onChange={(e) => onCambiar(e.target.value ? Number(e.target.value) : null)}
@@ -59,9 +60,9 @@ export default function SalaCarriles(props: {
                 {s.nombre}
               </option>
             ))}
-          </select>
+          </Selector>
           <Ojo />
-        </label>
+        </span>
       ) : null}
       {fijos.filter((c) => c.clave !== "cliente").map(pastilla)}
     </div>
@@ -83,7 +84,7 @@ export function DondeEscribes(props: { carril: Carril | null; todo: boolean }) {
   );
 }
 
-function Ojo() {
+export function Ojo() {
   return (
     <svg className={styles.ojo} width="13" height="13" viewBox="0 0 24 24" aria-label="Lo ve el cliente" role="img">
       <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z" fill="none" stroke="currentColor" strokeWidth="1.8" />

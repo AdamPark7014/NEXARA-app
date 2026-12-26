@@ -1,14 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { isImageAttachment } from "@/components/chat/chat-utils";
 import { colorDeCarril } from "@/lib/sala-cliente";
+import { DescargaPortal, ImagenPortal } from "./ArchivoPortal";
 import styles from "./sala-portal.module.css";
 
 /**
  * Mensajes del portal de servicio (16-12-2026): el cliente escribe en «Cliente directo» o en el hilo de cualquiera de
  * sus sucursales; una sucursal, solo en el suyo. Contesta el equipo de NEXARA desde Chat › Clientes. Lo que el equipo
  * habla entre sí (Campo, Administración) no llega aquí: lo decide la API, no esta pantalla.
- * Sin socket en el portal: se pregunta por lo nuevo cada 6 s mientras la pestaña está a la vista.
+ * Sin socket en el portal: se pregunta por lo nuevo cada 6 s mientras la pestaña está a la vista, y cada 30 s por toda la
+ * conversación, para que lo que el equipo borró o movió también se quite de aquí.
  */
 export type CarrilPortal = { id: number; clave: string; nombre: string };
 export type MensajePortal = {
@@ -32,6 +35,7 @@ const dia = (iso: string) =>
 
 export default function SalaPortal({
   api,
+  token,
   fallo,
   esSucursal,
   accion,
@@ -40,6 +44,8 @@ export default function SalaPortal({
   compacta = false,
 }: {
   api: SalaPortalApi;
+  /** Sesión del portal, para abrir los archivos. */
+  token: string;
   fallo: (e: unknown) => string;
   esSucursal: boolean;
   /** A la derecha del encabezado: el botón «Llamar a NEXARA» cuando las llamadas están encendidas. */
@@ -82,9 +88,24 @@ export default function SalaPortal({
       })
       .catch((e) => vivo && setError(fallo(e)))
       .finally(() => vivo && setCargando(false));
+    let vuelta = 0;
     const t = window.setInterval(() => {
       if (document.visibilityState !== "visible") return;
-      api.ver(ultimo.current || undefined).then((r) => vivo && juntar(r.mensajes)).catch(() => undefined);
+      vuelta += 1;
+      if (vuelta % 5) {
+        api.ver(ultimo.current || undefined).then((r) => vivo && juntar(r.mensajes)).catch(() => undefined);
+        return;
+      }
+      const hasta = ultimo.current;
+      api
+        .ver()
+        .then((r) => {
+          if (!vivo) return;
+          // Lo que llegó o se escribió mientras contestaba no se pierde.
+          setMensajes((prev) => [...r.mensajes.filter((m) => m.id <= hasta), ...prev.filter((m) => m.id > hasta)]);
+          juntar(r.mensajes);
+        })
+        .catch(() => undefined);
     }, 6000);
     return () => {
       vivo = false;
@@ -189,9 +210,11 @@ export default function SalaPortal({
                   </span>
                   <p>{m.cuerpo}</p>
                   {m.adjunto ? (
-                    <a className={styles.adjunto} href={m.adjunto.url} target="_blank" rel="noreferrer">
-                      {m.adjunto.nombre}
-                    </a>
+                    isImageAttachment(m.adjunto.nombre) ? (
+                      <ImagenPortal token={token} url={m.adjunto.url} alt={m.adjunto.nombre} className={styles.foto} />
+                    ) : (
+                      <DescargaPortal token={token} url={m.adjunto.url} nombre={m.adjunto.nombre} className={styles.adjunto} />
+                    )
                   ) : null}
                   <time dateTime={m.at}>{hora(m.at)}</time>
                 </div>

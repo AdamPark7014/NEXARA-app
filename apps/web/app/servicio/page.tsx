@@ -9,9 +9,9 @@ import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Alert, Badge, Button, Field, Input, Select, SkeletonRows, Textarea } from "@/components/base";
 import { apiRequest } from "@/lib/api-base";
-import { resolveAssetUrl } from "@/lib/evidence-display";
 import { CATEGORIA_ETIQUETA, ESTADO_TONO, PRIORIDAD_ETIQUETA, cuando, type Categoria, type EstadoTicket, type Prioridad } from "@/lib/servicios-api";
 import CajaFuerte from "@/components/servicios/CajaFuerte";
+import { ImagenPortal } from "@/components/servicios/ArchivoPortal";
 import SalaPortal, { type SalaPortalApi } from "@/components/servicios/SalaPortal";
 import salaEstilos from "@/components/servicios/sala-portal.module.css";
 import { BotonLlamarNexara } from "@/components/llamadas/LlamadaCliente";
@@ -277,6 +277,7 @@ function MensajesPortal({ token, esSucursal, fallo }: { token: string; esSucursa
   return (
     <SalaPortal
       api={api}
+      token={token}
       fallo={falla}
       esSucursal={esSucursal}
       accion={llamadas ? <BotonLlamarNexara token={token} className={salaEstilos.llamar} /> : null}
@@ -646,11 +647,9 @@ function DetallePortal({
           <h2>Fotos</h2>
           <div className={s.fotos}>
             {t.evidencias.map((f) => (
-              <a key={f.id} href={resolveAssetUrl(f.url)} target="_blank" rel="noreferrer" className={s.foto}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={resolveAssetUrl(f.url)} alt={`Foto de ${f.momento === "ANTES" ? "antes" : "después"}`} loading="lazy" />
+              <ImagenPortal key={f.id} token={token} url={f.url} alt={`Foto de ${f.momento === "ANTES" ? "antes" : "después"}`} className={s.foto}>
                 <span>{f.momento === "ANTES" ? "Antes" : "Después"}</span>
-              </a>
+              </ImagenPortal>
             ))}
           </div>
         </div>

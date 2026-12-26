@@ -13,7 +13,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog";
 import BotonArchivoRh from "@/components/hr/BotonArchivoRh";
 import { puedeAnularse, siguientePaso } from "@/lib/medidas-rh";
-import { Alert, Badge, Button, ButtonLink, Card, CardHead, Field, Input, Select, Textarea } from "@/components/base";
+import { Alert, Badge, Button, ButtonLink, Card, CardHead, Field, Input, Selector, Textarea } from "@/components/base";
 import s from "@/components/hr/rh-legal.module.css";
 
 type Medida = {
@@ -193,18 +193,18 @@ export default function MedidasDisciplinariasPage() {
         <CardHead title="Registrar medida" subtitle="Queda en el expediente de la persona." />
         <div className={s.form}>
           <Field label="Persona" required>
-            <Select value={form.userId} onChange={(e) => setForm({ ...form, userId: e.target.value })}>
+            <Selector value={form.userId} onChange={(e) => setForm({ ...form, userId: e.target.value })}>
               <option value="">Elige…</option>
               {personas.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
-            </Select>
+            </Selector>
           </Field>
           <Field label="Tipo" required>
-            <Select value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value })}>
+            <Selector value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value })}>
               <option value="AMONESTACION_VERBAL">Amonestación verbal</option>
               <option value="AMONESTACION_ESCRITA">Amonestación escrita</option>
               <option value="ACTA_ADMINISTRATIVA">Acta administrativa</option>
               <option value="SUSPENSION">Suspensión (1 a 8 días)</option>
-            </Select>
+            </Selector>
           </Field>
           <div className={s.ancho}>
             <Field label="Hechos" required hint="Qué pasó, cuándo y dónde. Mínimo 10 letras.">

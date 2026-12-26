@@ -47,18 +47,20 @@
 
 .ojo { color: color-mix(in srgb, var(--carril) 60%, var(--ui-fg, #fff)); opacity: 0.9; }
 
-.selector {
-  appearance: none;
+.selector { width: auto; max-width: 220px; }
+.selector button {
+  width: auto;
+  height: 30px;
+  min-height: 0;
+  padding: 0 22px 0 2px;
   border: 0;
   background: transparent;
+  box-shadow: none;
   color: inherit;
   font: inherit;
-  padding: 0 2px;
-  cursor: pointer;
-  field-sizing: content;
-  max-width: 200px;
 }
-.selector:focus { outline: none; }
+.selector button:focus-visible { outline: 2px solid var(--carril); outline-offset: 2px; box-shadow: none; }
+.selector > svg { right: 2px; }
 
 .donde {
   --carril: #8a94a6;
@@ -81,3 +83,35 @@
 @media (prefers-reduced-motion: reduce) {
   .pastilla { transition: none; }
 }
+
+/* Etiqueta del carril en cada mensaje cuando se lee «Todo». */
+.etiquetaCarril {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 3px;
+  color: var(--ui-fg-3);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* Hoja «Pasar a otro carril». */
+.pase { display: grid; gap: 14px; }
+.pase p { margin: 0; color: var(--ui-fg-2); }
+.paseOriginal {
+  justify-self: start;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ui-brand-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.paseMotivo { display: block; }
+
+@media (pointer: coarse) {
+  .paseOriginal,
+  }

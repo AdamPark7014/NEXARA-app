@@ -113,6 +113,8 @@ export {
   type SelectProps,
   type TextareaProps,
 } from "./campos";
+export { Selector, type SelectorProps } from "./Selector";
+export { SelectorFecha, fechaCorta, leerFecha, type SelectorFechaProps } from "./SelectorFecha";
 export { Historial, type HistorialProps } from "./Historial";
 export { default as tabla } from "./tabla.module.css";
 export { useAltoDeBarraDeAcciones } from "./barra-acciones";

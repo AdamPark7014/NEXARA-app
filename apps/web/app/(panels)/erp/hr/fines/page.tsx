@@ -6,6 +6,7 @@ import PageHeader from "@/components/ui/PageHeader";
 import PestanasPersonas from "@/components/personas/PestanasPersonas";
 import Section from "@/components/ui/Section";
 import Button from "@/components/ui/Button";
+import { Selector } from "@/components/base";
 import MetricStrip from "@/components/ui/MetricStrip";
 import DataTable, { Tag, Money, PersonCell, type Column } from "@/components/ui/DataTable";
 import InlineAlert from "@/components/ui/InlineAlert";
@@ -415,8 +416,8 @@ export default function FinesPage() {
   const initialLoading = loading && !loaded;
   const inp: React.CSSProperties = {
     width: "100%",
-    minHeight: 40,
-    padding: "8px 12px",
+    minHeight: "var(--ui-control-h)",
+    padding: "7px 12px",
     border: "1px solid var(--border)",
     borderRadius: 8,
     background: "var(--surface)",
@@ -578,7 +579,7 @@ export default function FinesPage() {
             {editing ? (
               <input value={staff.find((s) => String(s.id) === form.usuarioId)?.nombre ?? editing.usuario?.nombre ?? "—"} disabled style={{ ...inp, opacity: 0.7 }} />
             ) : (
-              <select value={form.usuarioId} onChange={(e) => patchForm({ usuarioId: e.target.value })} style={inp} required>
+              <Selector value={form.usuarioId} onChange={(e) => patchForm({ usuarioId: e.target.value })} required>
                 <option value="">Elige a la persona</option>
                 {staff.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -586,23 +587,23 @@ export default function FinesPage() {
                     {s.department?.nombre ? ` · ${s.department.nombre}` : ""}
                   </option>
                 ))}
-              </select>
+              </Selector>
             )}
           </FormField>
           <FormField label="Motivo">
-            <select value={form.motivoKey} onChange={(e) => patchForm({ motivoKey: e.target.value })} style={inp}>
+            <Selector value={form.motivoKey} onChange={(e) => patchForm({ motivoKey: e.target.value })}>
               {MOTIVOS.map((m) => (
                 <option key={m.key} value={m.key}>{m.label}</option>
               ))}
-            </select>
+            </Selector>
           </FormField>
           {editing && (
             <FormField label="Estado">
-              <select value={form.estatusPago} onChange={(e) => patchForm({ estatusPago: e.target.value })} style={inp}>
+              <Selector value={form.estatusPago} onChange={(e) => patchForm({ estatusPago: e.target.value })}>
                 {ESTATUS_PAGO.map((s) => (
                   <option key={s.value} value={s.value}>{s.label}</option>
                 ))}
-              </select>
+              </Selector>
             </FormField>
           )}
           <FormField label="Monto a descontar (MXN)" error={montoError} hint="Escribe 0 si solo es una amonestación.">

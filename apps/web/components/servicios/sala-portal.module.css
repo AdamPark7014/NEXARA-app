@@ -190,7 +190,40 @@
   color: #8fe0cd;
 }
 .mensaje time { align-self: flex-end; font: 500 10.5px/1 var(--font-mono, ui-monospace, monospace); color: var(--tenue); }
-.adjunto { color: var(--carril); font-size: 13px; }
+/* La clase propia va antes que `.mensaje p`: son botones y enlaces, no texto. */
+.adjunto {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.foto {
+  display: grid;
+  place-items: center;
+  width: min(260px, 100%);
+  min-height: 120px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--carril) 12%, transparent);
+  color: var(--tinta);
+  font: inherit;
+  font-size: 13px;
+}
+.foto[data-estado="error"] { padding: 12px; cursor: pointer; }
+.foto img { display: block; width: 100%; max-height: 320px; object-fit: cover; }
+.adjunto:focus-visible,
+.foto:focus-visible { outline: 2px solid var(--carril); outline-offset: 2px; }
 
 .vacio {
   margin: auto;

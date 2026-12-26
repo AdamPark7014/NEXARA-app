@@ -18,7 +18,7 @@ import PanelTabs from "@/components/ui/PanelTabs";
 import HrModuleRail from "@/components/hr/HrModuleRail";
 import ImportarPersonalExcel from "@/components/hr/ImportarPersonalExcel";
 import { SkeletonList } from "@/components/PageState";
-import { Avatar } from "@/components/base";
+import { Avatar, Selector, SelectorFecha } from "@/components/base";
 import { MenuFila } from "@/components/mesa-contable/piezas";
 import { exportToExcel } from "@/lib/export-excel";
 import ExcelExportadorDinamico from "@/components/excel/ExcelExportadorDinamico";
@@ -200,7 +200,7 @@ async function apiFetch(path: string, token: string, init: RequestInit = {}) {
 
 const emptyCreateForm = { nombre: "", email: "", password: "", roleId: "", departmentId: "", puesto: "", tipoContrato: "Planta" as string };
 
-const selectStyle: React.CSSProperties = { width: "100%", minHeight: 40, padding: "8px 12px", borderRadius: 8, border: "1px solid var(--border)", background: "var(--surface-2)", color: "var(--foreground)" };
+const selectStyle: React.CSSProperties = { width: "100%", minHeight: "var(--ui-control-h)", padding: "7px 12px", borderRadius: 8, border: "1px solid var(--border)", background: "var(--surface)", color: "var(--foreground)" };
 const muted: React.CSSProperties = { fontSize: 12, color: "var(--text-tertiary)" };
 
 export default function HrPage() {
@@ -1228,21 +1228,19 @@ export default function HrPage() {
                 />
               </FormField>
               <FormField label="Tipo de contrato">
-                <select value={editForm.tipoContrato ?? "Planta"} onChange={(e) => patchEdit({ tipoContrato: e.target.value })} style={selectStyle}>
+                <Selector value={editForm.tipoContrato ?? "Planta"} onChange={(e) => patchEdit({ tipoContrato: e.target.value })}>
                   {TIPO_CONTRATO.map((t) => <option key={t} value={t}>{t}</option>)}
-                </select>
+                </Selector>
               </FormField>
               <FormField label="Situación laboral">
-                <select value={editForm.estadoRRHH ?? "Activo"} onChange={(e) => patchEdit({ estadoRRHH: e.target.value })} style={selectStyle}>
+                <Selector value={editForm.estadoRRHH ?? "Activo"} onChange={(e) => patchEdit({ estadoRRHH: e.target.value })}>
                   {ESTADOS_RRHH.map((s) => <option key={s} value={s}>{s}</option>)}
-                </select>
+                </Selector>
               </FormField>
               <FormField label="Fecha de ingreso" optional>
-                <input
-                  type="date"
+                <SelectorFecha
                   value={(editForm.fechaIngreso as string | undefined) ?? ""}
                   onChange={(e) => patchEdit({ fechaIngreso: e.target.value })}
-                  style={selectStyle}
                 />
               </FormField>
             </FormGrid>
@@ -1287,25 +1285,25 @@ export default function HrPage() {
               autoComplete="new-password" style={selectStyle} />
           </FormField>
           <FormField label="Rol" error={createFieldErr("roleId")} hint="Define a qué partes del sistema tendrá acceso.">
-            <select value={createForm.roleId} onChange={(e) => setCreateForm((f) => ({ ...f, roleId: e.target.value }))} style={selectStyle}>
+            <Selector value={createForm.roleId} onChange={(e) => setCreateForm((f) => ({ ...f, roleId: e.target.value }))}>
               <option value="">Elige un rol</option>
               {roles.map((r) => <option key={r.id} value={String(r.id)}>{r.nombre}</option>)}
-            </select>
+            </Selector>
           </FormField>
           <FormField label="Departamento" error={createFieldErr("departmentId")}>
-            <select value={createForm.departmentId} onChange={(e) => setCreateForm((f) => ({ ...f, departmentId: e.target.value }))} style={selectStyle}>
+            <Selector value={createForm.departmentId} onChange={(e) => setCreateForm((f) => ({ ...f, departmentId: e.target.value }))}>
               <option value="">Elige un departamento</option>
               {depts.map((d) => <option key={d.id} value={String(d.id)}>{d.nombre}</option>)}
-            </select>
+            </Selector>
           </FormField>
           <FormField label="Puesto" optional>
             <input value={createForm.puesto} onChange={(e) => setCreateForm((f) => ({ ...f, puesto: e.target.value }))}
               placeholder="Ej. Ingeniero de campo" style={selectStyle} />
           </FormField>
           <FormField label="Tipo de contrato">
-            <select value={createForm.tipoContrato} onChange={(e) => setCreateForm((f) => ({ ...f, tipoContrato: e.target.value }))} style={selectStyle}>
+            <Selector value={createForm.tipoContrato} onChange={(e) => setCreateForm((f) => ({ ...f, tipoContrato: e.target.value }))}>
               {TIPO_CONTRATO.map((t) => <option key={t} value={t}>{t}</option>)}
-            </select>
+            </Selector>
           </FormField>
         </FormGrid>
         {createErr && <InlineAlert message={createErr} style={{ marginTop: 14 }} />}
@@ -1326,21 +1324,21 @@ export default function HrPage() {
       >
         <FormGrid>
           <FormField label="Persona">
-            <select value={leaveForm.userId} onChange={(e) => setLeaveForm((f) => ({ ...f, userId: e.target.value }))} style={selectStyle}>
+            <Selector value={leaveForm.userId} onChange={(e) => setLeaveForm((f) => ({ ...f, userId: e.target.value }))}>
               <option value="">Elige a la persona</option>
               {staffOptions}
-            </select>
+            </Selector>
           </FormField>
           <FormField label="Tipo de permiso">
-            <select value={leaveForm.type} onChange={(e) => setLeaveForm((f) => ({ ...f, type: e.target.value }))} style={selectStyle}>
+            <Selector value={leaveForm.type} onChange={(e) => setLeaveForm((f) => ({ ...f, type: e.target.value }))}>
               {LEAVE_TYPES.map((t) => <option key={t} value={t}>{LEAVE_TYPE_LABEL[t]}</option>)}
-            </select>
+            </Selector>
           </FormField>
           <FormField label="Desde">
-            <input type="date" value={leaveForm.startDate} onChange={(e) => setLeaveForm((f) => ({ ...f, startDate: e.target.value }))} style={selectStyle} />
+            <SelectorFecha value={leaveForm.startDate} onChange={(e) => setLeaveForm((f) => ({ ...f, startDate: e.target.value }))} />
           </FormField>
           <FormField label="Hasta" error={leaveRangeError}>
-            <input type="date" min={leaveForm.startDate || undefined} value={leaveForm.endDate} onChange={(e) => setLeaveForm((f) => ({ ...f, endDate: e.target.value }))} style={selectStyle} />
+            <SelectorFecha min={leaveForm.startDate || undefined} value={leaveForm.endDate} onChange={(e) => setLeaveForm((f) => ({ ...f, endDate: e.target.value }))} />
           </FormField>
           <FormField label="Motivo" fullWidth optional>
             <input value={leaveForm.reason} onChange={(e) => setLeaveForm((f) => ({ ...f, reason: e.target.value }))} style={selectStyle} />
@@ -1364,18 +1362,18 @@ export default function HrPage() {
       >
         <FormGrid>
           <FormField label="Persona">
-            <select value={reviewForm.userId} onChange={(e) => setReviewForm((f) => ({ ...f, userId: e.target.value }))} style={selectStyle}>
+            <Selector value={reviewForm.userId} onChange={(e) => setReviewForm((f) => ({ ...f, userId: e.target.value }))}>
               <option value="">Elige a la persona</option>
               {staffOptions}
-            </select>
+            </Selector>
           </FormField>
           <FormField label="Periodo">
-            <select value={reviewForm.period} onChange={(e) => setReviewForm((f) => ({ ...f, period: e.target.value }))} style={selectStyle}>
+            <Selector value={reviewForm.period} onChange={(e) => setReviewForm((f) => ({ ...f, period: e.target.value }))}>
               {REVIEW_PERIODS.map((p) => <option key={p} value={p}>{REVIEW_PERIOD_LABEL[p]}</option>)}
-            </select>
+            </Selector>
           </FormField>
           <FormField label="Fecha de evaluación">
-            <input type="date" value={reviewForm.reviewDate} onChange={(e) => setReviewForm((f) => ({ ...f, reviewDate: e.target.value }))} style={selectStyle} />
+            <SelectorFecha value={reviewForm.reviewDate} onChange={(e) => setReviewForm((f) => ({ ...f, reviewDate: e.target.value }))} />
           </FormField>
           <FormField label="Calificación general" hint="De 1 a 5; admite medios puntos." error={ratingError}>
             <input type="number" inputMode="decimal" min={1} max={5} step="0.5" value={reviewForm.overallRating} onChange={(e) => setReviewForm((f) => ({ ...f, overallRating: +e.target.value }))} style={selectStyle} />

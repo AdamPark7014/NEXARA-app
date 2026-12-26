@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Button from "@/components/ui/Button";
+import { Selector, SelectorFecha } from "@/components/base";
 import InlineAlert from "@/components/ui/InlineAlert";
 import Modal from "@/components/ui/Modal";
 import { FormField, FormGrid } from "@/components/ui/FormField";
@@ -21,7 +22,7 @@ import {
 import { agregarDocumentoRh, guardarPerfilLaboral, guardarSensibles, listarPersonalRh, solicitarCambioRh } from "@/lib/hr-expediente-api";
 
 const inp: React.CSSProperties = {
-  width: "100%", minHeight: 40, padding: "8px 12px", borderRadius: 8,
+  width: "100%", minHeight: "var(--ui-control-h)", padding: "7px 12px", borderRadius: 8,
   border: "1px solid var(--border)", background: "var(--surface)",
   color: "var(--foreground)", boxSizing: "border-box",
 };
@@ -91,7 +92,7 @@ export function HojaDatos({ token, userId, sensibles, contratoVenceAt, onCerrar,
           </FormField>
         ))}
         <FormField label="Fin de contrato" hint="Vacío si es por tiempo indeterminado.">
-          <input style={inp} type="date" value={fin} aria-label="Fin de contrato" onChange={(e) => setFin(e.target.value)} />
+          <SelectorFecha value={fin} aria-label="Fin de contrato" onChange={(e) => setFin(e.target.value)} />
         </FormField>
       </FormGrid>
     </Modal>
@@ -130,16 +131,16 @@ export function HojaCambio({ token, userId, onCerrar, onHecho }: Hoja) {
       {error && <InlineAlert variant="danger" message={error} style={{ marginBottom: 12 }} />}
       <FormGrid>
         <FormField label="Qué cambia" fullWidth>
-          <select style={inp} value={tipo} aria-label="Qué cambia" onChange={(e) => { setTipo(e.target.value as TipoCambioRh); setValor(""); }}>
+          <Selector value={tipo} aria-label="Qué cambia" onChange={(e) => { setTipo(e.target.value as TipoCambioRh); setValor(""); }}>
             {CAMBIOS_RH.map((c) => <option key={c.clave} value={c.clave}>{c.etiqueta}</option>)}
-          </select>
+          </Selector>
         </FormField>
         <FormField label={tipo === "CAMBIO_JEFE" ? "Nuevo jefe" : tipo === "CAMBIO_PUESTO" ? "Puesto nuevo" : "Sueldo semanal nuevo"} fullWidth>
           {tipo === "CAMBIO_JEFE" ? (
-            <select style={inp} value={valor} aria-label="Nuevo jefe" onChange={(e) => setValor(e.target.value)}>
+            <Selector value={valor} aria-label="Nuevo jefe" onChange={(e) => setValor(e.target.value)}>
               <option value="">{personas ? "Elige a la persona" : "Cargando…"}</option>
               {personas?.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
-            </select>
+            </Selector>
           ) : (
             <input style={inp} value={valor} aria-label={tipo === "CAMBIO_PUESTO" ? "Puesto nuevo" : "Sueldo semanal nuevo"}
               inputMode={tipo === "AJUSTE_SUELDO" ? "decimal" : undefined} onChange={(e) => setValor(e.target.value)} />
@@ -172,9 +173,9 @@ export function HojaDocumento({ token, userId, onCerrar, onHecho }: Hoja) {
       {error && <InlineAlert variant="danger" message={error} style={{ marginBottom: 12 }} />}
       <FormGrid>
         <FormField label="Documento" fullWidth>
-          <select style={inp} value={tipo} aria-label="Documento" onChange={(e) => setTipo(e.target.value)}>
+          <Selector value={tipo} aria-label="Documento" onChange={(e) => setTipo(e.target.value)}>
             {Object.entries(DOCUMENTOS_RH).map(([clave, etiqueta]) => <option key={clave} value={clave}>{etiqueta}</option>)}
-          </select>
+          </Selector>
         </FormField>
         <FormField label="Archivo" hint={archivoUrl ? "Archivo listo. Puedes cambiarlo." : "Foto o PDF, hasta 15 MB."}>
           <BotonArchivoRh token={token} disabled={guardando} onError={setError} onListo={(url) => { setError(null); setArchivoUrl(url); }}>
@@ -182,7 +183,7 @@ export function HojaDocumento({ token, userId, onCerrar, onHecho }: Hoja) {
           </BotonArchivoRh>
         </FormField>
         <FormField label="Vence" optional hint="Avisamos 30 días antes.">
-          <input style={inp} type="date" value={vence} aria-label="Vence" onChange={(e) => setVence(e.target.value)} />
+          <SelectorFecha value={vence} aria-label="Vence" onChange={(e) => setVence(e.target.value)} />
         </FormField>
       </FormGrid>
     </Modal>

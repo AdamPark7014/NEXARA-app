@@ -13,7 +13,7 @@ import PageHeader from "@/components/ui/PageHeader";
 import EmptyState from "@/components/ui/EmptyState";
 import BotonArchivoRh from "@/components/hr/BotonArchivoRh";
 import PedirTexto, { type PedirTextoEstado } from "@/components/ui/PedirTexto";
-import { Alert, Badge, Button, ButtonLink, Card, CardHead, Field, Input, Select, Textarea } from "@/components/base";
+import { Alert, Badge, Button, ButtonLink, Card, CardHead, Field, Input, Selector, Textarea } from "@/components/base";
 import s from "@/components/hr/rh-legal.module.css";
 
 const pesos = (n: number | string) =>
@@ -219,10 +219,10 @@ export default function CargosPerdidaPage() {
             </div>
           ) : null}
           <Field label="Persona" required>
-            <Select value={form.userId} onChange={(e) => setForm({ ...form, userId: e.target.value })}>
+            <Selector value={form.userId} onChange={(e) => setForm({ ...form, userId: e.target.value })}>
               <option value="">Elige…</option>
               {personas.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
-            </Select>
+            </Selector>
           </Field>
           <Field label="Monto de la pérdida" required hint="En pesos.">
             <Input type="number" min={1} step="0.01" inputMode="decimal" value={form.montoTotal} onChange={(e) => setForm({ ...form, montoTotal: e.target.value })} />

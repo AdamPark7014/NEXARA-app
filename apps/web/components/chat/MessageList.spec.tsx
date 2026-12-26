@@ -134,3 +134,24 @@ describe("MessageList · respuesta de Nexi publicada en un grupo", () => {
     expect(screen.queryByText("IA")).not.toBeInTheDocument();
   });
 });
+
+describe("MessageList · carriles de la sala", () => {
+  const cliente = { id: 7, tipo: "CLIENTE", clave: "cliente", nombre: "Cliente directo", externa: true, miembros: 2 };
+
+  it("leyendo «Todo» cada mensaje dice su carril y se ofrece pasarlo a otro", () => {
+    const onPasarCarril = vi.fn();
+    const m = mensaje({ id: 100, replyCount: 0 });
+    render(<MessageList list={[m]} ctx={{ ...ctx(() => {}), readOnly: false, onPasarCarril, carrilDe: () => cliente }} />);
+    expect(screen.getByText("Cliente directo")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Lo ve el cliente" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Más acciones" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Pasar a otro carril" }));
+    expect(onPasarCarril).toHaveBeenCalledWith(m);
+  });
+
+  it("fuera de una sala no hay etiqueta ni opción", () => {
+    render(<MessageList list={[mensaje({ id: 100, replyCount: 0 })]} ctx={{ ...ctx(() => {}), readOnly: false }} />);
+    expect(screen.queryByText("Cliente directo")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Más acciones" })).toBeNull();
+  });
+});

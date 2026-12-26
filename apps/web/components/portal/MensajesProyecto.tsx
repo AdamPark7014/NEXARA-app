@@ -23,5 +23,5 @@ export default function MensajesProyecto({ token, proyecto }: { token: string; p
     };
   }, [token, proyecto.id]);
   const fallo = useCallback((e: unknown) => (e instanceof Error && e.message !== "Failed to fetch" ? e.message : "Sin conexión. Intenta de nuevo."), []);
-  return <SalaPortal api={api} fallo={fallo} esSucursal={false} titulo={proyecto.title} nota="" compacta />;
+  return <SalaPortal api={api} token={token} fallo={fallo} esSucursal={false} titulo={proyecto.title} nota="" compacta />;
 }

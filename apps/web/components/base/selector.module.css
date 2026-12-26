@@ -1,0 +1,174 @@
+/* NEXARA · Base (v2): selector y calendario propios. El control usa las clases de `campos.module.css`. */
+
+.control {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-align: left;
+}
+.control[data-vacio="true"] { color: var(--ui-fg-3); }
+
+.valida {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.velo { display: none; }
+
+.flotante {
+  position: fixed;
+  z-index: calc(var(--ui-z-modal, 1000) + 20);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  background: var(--ui-surface-3);
+  box-shadow: var(--ui-elev-pop);
+  color: var(--ui-fg);
+  font-family: var(--ui-font);
+  font-size: var(--ui-text-base);
+}
+
+.buscador {
+  flex: none;
+  box-sizing: border-box;
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-bottom: 1px solid var(--ui-border);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+.buscador::placeholder { color: var(--ui-fg-3); }
+
+.lista {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+.lista:empty { display: none; }
+
+.grupo {
+  padding: 8px 12px 4px;
+  color: var(--ui-fg-3);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.opcion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  line-height: 1.35;
+  cursor: pointer;
+}
+.opcion > span { min-width: 0; overflow-wrap: anywhere; }
+.opcion svg { flex: none; }
+.opcion[data-activa="true"] { background: var(--ui-hover); }
+.opcion[aria-selected="true"] { color: var(--ui-brand-text); font-weight: 600; }
+.opcion[aria-disabled="true"] { color: var(--ui-fg-4); cursor: not-allowed; }
+
+.nada { margin: 0; padding: 16px 12px; color: var(--ui-fg-3); font-size: var(--ui-text-sm); }
+
+.abrirCalendario {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  min-height: 0;
+  margin-right: -6px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ui-fg-3);
+  cursor: pointer;
+}
+.abrirCalendario:hover:not(:disabled) { background: var(--ui-hover); color: var(--ui-fg); }
+
+.calendario { padding: 12px; overflow-y: auto; }
+
+.mes { display: flex; align-items: center; gap: 4px; margin-bottom: 8px; }
+.mes strong { flex: 1; font-size: var(--ui-text-base); font-weight: 600; text-align: center; }
+.mes strong::first-letter { text-transform: uppercase; }
+.mes button { width: 32px; height: 32px; font-size: 18px; line-height: 1; }
+
+.dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.semana { padding: 4px 0; color: var(--ui-fg-3); font-size: 12px; font-weight: 600; text-align: center; }
+.dias button { height: 36px; font-variant-numeric: tabular-nums; }
+
+.mes button,
+.dias button,
+.pieFecha button {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ui-fg);
+  font: inherit;
+  cursor: pointer;
+}
+.mes button { font-size: 18px; }
+.mes button:hover,
+.dias button:hover:not(:disabled),
+.pieFecha button:hover:not(:disabled) { background: var(--ui-hover); }
+.dias button[aria-current="date"] { color: var(--ui-brand-text); font-weight: 700; }
+.dias button[aria-pressed="true"] { background: var(--ui-brand-soft-2); color: var(--ui-brand-text); font-weight: 700; }
+.dias button:disabled,
+.pieFecha button:disabled { color: var(--ui-fg-4); cursor: not-allowed; }
+
+.pieFecha { display: flex; justify-content: space-between; margin-top: 8px; }
+.pieFecha button { height: 32px; padding: 0 12px; color: var(--ui-brand-text); font-size: var(--ui-text-sm); font-weight: 600; }
+
+.mes button:focus-visible,
+.dias button:focus-visible,
+.pieFecha button:focus-visible,
+.abrirCalendario:focus-visible { outline: 2px solid var(--ui-brand); outline-offset: 1px; }
+
+@media (pointer: coarse), (max-width: 640px) {
+  .opcion { min-height: 44px; }
+  .dias button { height: 44px; }
+  .mes button,
+  .pieFecha button { height: 44px; min-width: 44px; }
+  .buscador { height: 48px; font-size: 16px; }
+}
+
+/* Teléfono: hoja desde abajo, sobre un velo. */
+@media (max-width: 640px) {
+  .velo {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--ui-z-modal, 1000) + 19);
+    background: rgba(9, 14, 22, 0.5);
+  }
+  .flotante {
+    inset: auto 0 0;
+    max-height: 70dvh;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-width: 1px 0 0;
+    border-radius: 16px 16px 0 0;
+  }
+}

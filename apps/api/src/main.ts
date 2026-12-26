@@ -29,6 +29,8 @@ import {
 } from './common/security/security.utils';
 import { isPrivateUploadPath, isPublicUploadPath, readUploadToken } from './common/security/uploads-access';
 import { esTokenDelPortalServicio, portalServicioPuedeVer, type SesionPortalUploads } from './common/security/uploads-portal-servicio';
+import { esCarpetaDelChat, portalProyectosPuedeVerAdjunto, portalServicioPuedeVerAdjunto } from './common/security/uploads-chat-portal';
+import type { Prisma } from '@prisma/client';
 import { uploadHeadersFor } from './common/security/upload-content-type.js';
 import { PrismaService } from './prisma/prisma.service';
 import { VisibilidadService } from './common/visibilidad/visibilidad.service.js';
@@ -540,6 +542,9 @@ async function bootstrap() {
     return visibilidadUploads.puedeAbrirArchivo(ruta, actor, null);
   };
 
+  const buscarAdjuntoDeChat = (where: Prisma.ChatMessageWhereInput) =>
+    prismaUploads.chatMessage.findFirst({ where, select: { channel: { select: { slug: true } } } });
+
   // Proteger /uploads con autenticación JWT (lecturas incluidas)
   app.use('/uploads', async (req: express.Request, res: express.Response, next: express.NextFunction) => {
     if (req.method.toUpperCase() === 'OPTIONS') {
@@ -568,20 +573,21 @@ async function bootstrap() {
       res.status(500).json({ statusCode: 500, message: 'Server configuration error' });
       return;
     }
-    let payload: { sub?: number | string; jti?: string; isClient?: boolean; isBranchUser?: boolean };
+    let payload: { sub?: number | string; jti?: string; isClient?: boolean; isBranchUser?: boolean; clientId?: unknown };
     try {
       payload = require('jsonwebtoken').verify(token, secret);
     } catch {
       res.status(401).json({ statusCode: 401, message: 'Invalid or expired token' });
       return;
     }
-    // Portal de servicio (cliente o sucursal): solo las fotos de sus tickets, y solo para leer.
+    // Portal de servicio (cliente o sucursal): solo las fotos de sus tickets y los archivos de sus mensajes, y solo para leer.
     if (esTokenDelPortalServicio(payload as SesionPortalUploads)) {
       const permitido =
         isRead &&
-        (await portalServicioPuedeVer(req.path || req.url || '', payload as SesionPortalUploads, (where) =>
+        ((await portalServicioPuedeVer(req.path || req.url || '', payload as SesionPortalUploads, (where) =>
           prismaUploads.servicioEvidencia.findFirst({ where, select: { id: true } }),
-        ).catch(() => false));
+        ).catch(() => false)) ||
+          (await portalServicioPuedeVerAdjunto(req.path || req.url || '', payload as SesionPortalUploads, buscarAdjuntoDeChat).catch(() => false)));
       if (!permitido) {
         res.status(404).json({ statusCode: 404, message: 'Not found' });
         return;
@@ -594,6 +600,19 @@ async function bootstrap() {
     if ((payload.isClient || payload.isBranchUser) && /^\/(user-docs|employee-payments|cvs)\//.test(ruta)) {
       res.status(403).json({ statusCode: 403, message: 'Forbidden' });
       return;
+    }
+    // Archivos del chat: el cliente de un proyecto abre los de su carril; nadie más de fuera.
+    if ((payload.isClient || payload.isBranchUser) && esCarpetaDelChat(req.path || req.url || '')) {
+      const permitido =
+        isRead &&
+        payload.isClient === true &&
+        (await portalProyectosPuedeVerAdjunto(req.path || req.url || '', payload.clientId, buscarAdjuntoDeChat, async (id, clientId) =>
+          Boolean(await prismaUploads.operationalProject.findFirst({ where: { id, clientId, deletedAt: null, client: { isActive: true } }, select: { id: true } })),
+        ).catch(() => false));
+      if (!permitido) {
+        res.status(404).json({ statusCode: 404, message: 'Not found' });
+        return;
+      }
     }
     // Personal: además de la firma, cuenta activa y sesión sin cerrar (baja, «cerrar sesiones»).
     if (!payload.isClient && !payload.isBranchUser) {
