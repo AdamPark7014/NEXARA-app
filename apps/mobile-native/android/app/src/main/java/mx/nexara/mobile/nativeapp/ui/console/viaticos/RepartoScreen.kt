@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.viaticos
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvisoDeApoyo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
@@ -301,7 +302,8 @@ fun RepartoViaticoScreen(
         val yaPuestas = filas.map { it.actividadId }.toSet()
         val candidatas = state.actividades.filter { it.id !in yaPuestas }
         NxSheet(onDismiss = { agregando = false }, titulo = "Elegir actividad") {
-            NxGrupo(titulo = "¿Qué actividad cubrió el viaje?") {
+            NxAvisoDeApoyo(if (state.actividadesNoCargaron) listOf("las actividades") else emptyList()) { vm.cargarActividades() }
+            if (!state.actividadesNoCargaron) NxGrupo(titulo = "¿Qué actividad cubrió el viaje?") {
                 if (candidatas.isEmpty()) {
                     Text(
                         if (state.cargandoActividades) "Buscando tus actividades…" else "No te quedan actividades abiertas por agregar.",

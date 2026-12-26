@@ -18,6 +18,7 @@ import mx.nexara.mobile.nativeapp.data.api.ServicioTicketFilaDto
 import mx.nexara.mobile.nativeapp.data.api.ServicioTicketNuevoBody
 import mx.nexara.mobile.nativeapp.data.api.ServicioViaticoBody
 import mx.nexara.mobile.nativeapp.data.api.ServiciosResumenDto
+import mx.nexara.mobile.nativeapp.data.api.leerDeApoyo
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.ServiciosGestionRepository
 import mx.nexara.mobile.nativeapp.data.console.ServiciosRepository
@@ -36,6 +37,8 @@ data class ServiciosUiState(
     val archivados: List<ServicioArchivadoDto>? = null,
     val resumen: ServiciosResumenDto? = null,
     val personas: List<ServicioPersonaDto> = emptyList(),
+    /** No se pudieron leer y no hay de antes. */
+    val personasNoCargaron: Boolean = false,
     val cifra: ServiciosGestionRules.Cifra? = null,
     val consulta: String = "",
     /** Alta de ticket o de cliente en curso y por qué no se pudo. */
@@ -183,10 +186,17 @@ class ServiciosViewModel(app: Application) : AndroidViewModel(app) {
     private fun cargarExtras() {
         viewModelScope.launch {
             val r = runCatching { gestion.resumen() }.getOrNull()
-            val p = runCatching { gestion.personas() }.getOrNull()
-            _state.update { it.copy(resumen = r ?: it.resumen, personas = p ?: it.personas) }
+            _state.update { it.copy(resumen = r ?: it.resumen) }
         }
+        cargarPersonas()
         if (_state.value.terminados != null || _state.value.vista == ServiciosRules.Vista.TERMINADOS) cargarTerminados()
+    }
+
+    fun cargarPersonas() {
+        viewModelScope.launch {
+            val p = leerDeApoyo { gestion.personas() }
+            _state.update { it.copy(personas = p ?: it.personas, personasNoCargaron = p == null && it.personas.isEmpty()) }
+        }
     }
 
     fun abrir(id: Long?) {

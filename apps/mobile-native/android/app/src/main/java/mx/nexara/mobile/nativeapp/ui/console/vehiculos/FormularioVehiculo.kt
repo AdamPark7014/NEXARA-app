@@ -5,6 +5,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -146,7 +147,8 @@ private fun FormularioVehiculo(
 ) {
     val contexto = LocalContext.current
     val alcance = rememberCoroutineScope()
-    val opciones by produceState<OpcionesDestino?>(initialValue = null) {
+    var intentoOpciones by remember { mutableIntStateOf(0) }
+    val opciones by produceState<OpcionesDestino?>(initialValue = null, intentoOpciones) {
         value = ViaticosRepository(contexto.applicationContext).opcionesDestino()
     }
     val ahora = NxReloj.ahora()
@@ -235,6 +237,7 @@ private fun FormularioVehiculo(
                 habilitado = !enviando,
                 fija = quien.fija != null,
                 esperaPersona = quien.personaId == null,
+                onReintentar = ({ quien.intentoActividades++; Unit }).takeIf { quien.actividadesNoCargaron },
             )
         } else if (misActividades.isNotEmpty()) {
             CampoActividad(
@@ -244,7 +247,7 @@ private fun FormularioVehiculo(
                 habilitado = !enviando,
             )
         }
-        if (actividad == null) SeccionParaQue(para, opciones, habilitado = !enviando)
+        if (actividad == null) SeccionParaQue(para, opciones, habilitado = !enviando) { intentoOpciones++ }
         NxCampoFechaHora("Sale", sale, { sale = it; tocoFechas = true })
         NxCampoFechaHora("Regresa", regresa, { regresa = it; tocoFechas = true })
         PrestamosRules.avisoDeUnidad(vehiculo, sale, ahora, asigna)?.let {

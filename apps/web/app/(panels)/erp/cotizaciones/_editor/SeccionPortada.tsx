@@ -6,12 +6,15 @@ import PersonAddAlt1OutlinedIcon from "@mui/icons-material/PersonAddAlt1Outlined
 import { Badge, Button, DateInput, Input } from "@/components/base";
 import { DatosClienteOpcionales } from "@/components/erp/DatosCliente";
 import { AvisoParecidos, useAltaCliente, useParecidosEnVivo } from "@/components/erp/ClienteRapido";
+import AvisoDeApoyo from "@/components/ui/AvisoDeApoyo";
 import { useUser } from "@/components/UserContext";
 import { clientSectorsForUser } from "@/lib/client-sectors";
 import { getClientPermissions, listSalesClients, type SalesClient } from "@/lib/sales-api";
 import { SEGMENTOS, SEGMENTO_LABEL, type Segmento } from "@/lib/cotizaciones-api";
 import type { DocumentoCotizacion } from "@/lib/cotizacion-documento";
 import { CAMPOS_REFERENCIA } from "@/lib/cotizacion-personalizacion";
+import { useListaDeApoyo } from "@/lib/lista-de-apoyo";
+import { vaciaSinPermiso } from "@/lib/sin-permiso";
 import { Ayuda, Campo, Hoja, Segmentado, TextoAuto } from "./campos";
 import PuntosPortada from "./PuntosPortada";
 import type { BloqueAlcance } from "@/lib/cotizaciones-api";
@@ -46,27 +49,21 @@ export function ClienteCombo({
   autoFocus?: boolean;
 }) {
   const { user } = useUser();
-  const [clientes, setClientes] = useState<SalesClient[] | null>(null);
+  /** El padrón se pide al entrar al campo, no al abrir la cotización. */
+  const [entro, setEntro] = useState(Boolean(autoFocus));
+  const deClientes = useListaDeApoyo<SalesClient>(
+    entro ? token : null,
+    () => vaciaSinPermiso(listSalesClients(token!, { sector: "COMERCIAL" })),
+    "los clientes",
+  );
+  const clientes = deClientes.estado === "lista" ? deClientes.lista : null;
+  const ponerClientes = deClientes.poner;
   const [puedeAltaRapida, setPuedeAltaRapida] = useState(false);
   const [puedeEditar, setPuedeEditar] = useState(false);
   const [abierto, setAbierto] = useState(false);
   const [activo, setActivo] = useState(0);
   const listaId = useId();
-  const pedido = useRef(false);
   const porTeclado = useRef(false);
-
-  const cargar = () => {
-    if (pedido.current || !token) return;
-    pedido.current = true;
-    listSalesClients(token, { sector: "COMERCIAL" })
-      .then(setClientes)
-      .catch(() => setClientes([]));
-  };
-
-  useEffect(() => {
-    if (autoFocus) cargar();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoFocus, token]);
 
   useEffect(() => {
     if (!token) return;
@@ -117,13 +114,11 @@ export function ClienteCombo({
   );
   const alListo = useCallback(
     (creado: SalesClient) => {
-      setClientes((prev) => {
-        const lista = (prev ?? []).filter((c) => c.id !== creado.id);
-        return [...lista, creado].sort((a, b) => a.name.localeCompare(b.name, "es"));
-      });
+      // Sin el padrón a la vista no se pone uno solo: parecería que no hay más clientes.
+      if (clientes) ponerClientes([...clientes.filter((c) => c.id !== creado.id), creado].sort((a, b) => a.name.localeCompare(b.name, "es")));
       elegir(creado);
     },
-    [elegir],
+    [elegir, clientes, ponerClientes],
   );
   const alta = useAltaCliente({ token, armar: armarAlta, onListo: alListo });
 
@@ -194,7 +189,8 @@ export function ClienteCombo({
         aria-activedescendant={mostrar ? `${listaId}-${activo}` : undefined}
         disabled={!editable}
         onFocus={() => {
-          cargar();
+          setEntro(true);
+          if (deClientes.estado === "fallo") void deClientes.recargar();
           setAbierto(true);
         }}
         onBlur={() => setTimeout(() => setAbierto(false), 150)}
@@ -271,6 +267,7 @@ export function ClienteCombo({
           ) : null}
         </ul>
       ) : null}
+      <AvisoDeApoyo de={[deClientes]} style={{ marginTop: 8 }} />
       {hayQueCrear && !alta.aviso && !mostrar ? (
         puedeAltaRapida ? (
           <Button

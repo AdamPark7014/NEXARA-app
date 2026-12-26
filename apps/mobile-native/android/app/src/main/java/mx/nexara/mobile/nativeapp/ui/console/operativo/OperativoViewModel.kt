@@ -21,6 +21,7 @@ import mx.nexara.mobile.nativeapp.data.api.ClienteReconocidoDto
 import mx.nexara.mobile.nativeapp.data.api.ProspectoDto
 import mx.nexara.mobile.nativeapp.data.api.ProspectoMandadoDto
 import mx.nexara.mobile.nativeapp.data.api.ProspectosDto
+import mx.nexara.mobile.nativeapp.data.api.leerDeApoyo
 import mx.nexara.mobile.nativeapp.ui.console.ventas.VentasRules
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.OperativoRepository
@@ -56,6 +57,8 @@ data class OperativoUiState(
     val nueva: OperativoRules.Nueva? = null,
     /** null = todavía no se sabe a quién se le puede dar. */
     val gente: List<OperativoPersonaDto>? = null,
+    /** No se pudo leer: [gente] vacía por una falla, no porque nadie más la pueda llevar. */
+    val genteNoCargo: Boolean = false,
     /** Los vigentes, para elegir en una venta; null = no se han leído. */
     val vigentes: List<ClienteFinalFilaDto>? = null,
     val parecidos: List<ClienteFinalParecidoDto> = emptyList(),
@@ -277,14 +280,20 @@ class OperativoViewModel(app: Application) : AndroidViewModel(app) {
             it.copy(
                 nueva = OperativoRules.Nueva(comercial, hoyMexico(), clienteId = cliente?.id, clienteNombre = cliente?.nombre),
                 gente = null,
+                genteNoCargo = false,
             )
         }
         abrir(HojaOperativo.Nueva)
-        viewModelScope.launch {
-            val gente = runCatching { repo.asignables() }.getOrElse { if (it is CancellationException) throw it else emptyList() }
-            _state.update { s -> s.copy(gente = gente, nueva = s.nueva?.copy(responsableId = s.nueva.responsableId ?: OperativoRules.responsableInicial(gente, yo))) }
-        }
+        cargarGente()
         if (comercial) cargarVigentes()
+    }
+
+    fun cargarGente() {
+        viewModelScope.launch {
+            val leida = leerDeApoyo { repo.asignables() }
+            val gente = leida.orEmpty()
+            _state.update { s -> s.copy(gente = gente, genteNoCargo = leida == null, nueva = s.nueva?.copy(responsableId = s.nueva.responsableId ?: OperativoRules.responsableInicial(gente, yo))) }
+        }
     }
 
     fun cargarVigentes() {

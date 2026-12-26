@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.viaticos
 
+import mx.nexara.mobile.nativeapp.data.api.leerDeApoyo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvisoDeApoyo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
@@ -55,9 +57,15 @@ data class AsignarViaticoUiState(
     val opciones: OpcionesDestino? = null,
     val vehiculos: List<Pair<Long, String>> = emptyList(),
     val actividades: List<Pair<Long, String>> = emptyList(),
+    /** Las listas que no se pudieron leer: «las personas», «los vehículos», «las actividades». */
+    val noCargaron: Set<String> = emptySet(),
     val enviando: Boolean = false,
     val error: String? = null,
 )
+
+private const val PERSONAS = "las personas"
+private const val VEHICULOS = "los vehículos"
+private const val ACTIVIDADES = "las actividades"
 
 class AsignarViaticoViewModel(app: Application) : AndroidViewModel(app) {
     private val usuarios = ConsoleRepository(app.applicationContext)
@@ -67,37 +75,41 @@ class AsignarViaticoViewModel(app: Application) : AndroidViewModel(app) {
     val state: StateFlow<AsignarViaticoUiState> = _state
 
     init {
+        cargar()
+    }
+
+    private fun <T> leer(nombre: String, pedir: suspend () -> List<T>, poner: (AsignarViaticoUiState, List<T>) -> AsignarViaticoUiState) {
         viewModelScope.launch {
-            try {
-                val lista = withContext(Dispatchers.IO) { usuarios.usersFetch() }
-                _state.update { s ->
-                    s.copy(
-                        personas = lista.map { it.id to it.nombre }.sortedBy { it.second },
-                        fotos = lista.mapNotNull { p -> p.avatarUrl?.let { p.id to it } }.toMap(),
-                    )
-                }
-            } catch (e: Throwable) {
-                _state.update { it.copy(error = e.toUserMessage("No se pudo cargar al personal")) }
+            val lista = leerDeApoyo(pedir)
+            _state.update { s -> if (lista == null) s.copy(noCargaron = s.noCargaron + nombre) else poner(s, lista).copy(noCargaron = s.noCargaron - nombre) }
+        }
+    }
+
+    /** Todo, o solo lo que no llegó. */
+    fun cargar(soloLoQueFalta: Boolean = false) {
+        val s = _state.value
+        fun toca(nombre: String) = !soloLoQueFalta || nombre in s.noCargaron
+        if (toca(PERSONAS)) {
+            leer(PERSONAS, { usuarios.usersFetch() }) { e, lista ->
+                e.copy(
+                    personas = lista.map { it.id to it.nombre }.sortedBy { it.second },
+                    fotos = lista.mapNotNull { p -> p.avatarUrl?.let { p.id to it } }.toMap(),
+                )
             }
         }
-        viewModelScope.launch {
+        if (!soloLoQueFalta || s.opciones?.noCargaron?.isNotEmpty() == true) viewModelScope.launch {
             val opciones = withContext(Dispatchers.IO) { viaticos.opcionesDestino() }
             _state.update { it.copy(opciones = opciones) }
         }
         // «Más datos» es opcional: si no cargan, se asigna sin ellos.
-        viewModelScope.launch {
-            val autos = withContext(Dispatchers.IO) { runCatching { viaticos.vehiculos() }.getOrDefault(emptyList()) }
-            _state.update { it.copy(vehiculos = autos) }
-        }
-        viewModelScope.launch {
-            val actividades = withContext(Dispatchers.IO) { runCatching { viaticos.actividades() }.getOrDefault(emptyList()) }
-            _state.update { it.copy(actividades = actividades) }
-        }
+        if (toca(VEHICULOS)) leer(VEHICULOS, { viaticos.vehiculos() }) { e, autos -> e.copy(vehiculos = autos) }
+        if (toca(ACTIVIDADES)) leer(ACTIVIDADES, { viaticos.actividades() }) { e, actividades -> e.copy(actividades = actividades) }
     }
 
     /** Al volver a abrir la hoja, el error del intento anterior ya no dice nada. */
     fun abrir() {
-        if (_state.value.personas.isNotEmpty()) _state.update { it.copy(error = null) }
+        _state.update { it.copy(error = null) }
+        cargar(soloLoQueFalta = true)
     }
 
     suspend fun rubros(foraneo: Boolean): List<Pair<String, String>> = viaticos.rubros(foraneo)
@@ -193,6 +205,7 @@ fun AsignarViaticoScreen(
             NxSectionHeader(title = aQuien)
             NxSearchField(value = consulta, onValueChange = { consulta = it }, placeholder = "Buscar persona")
             val lista = AsignarViaticoRules.filtrarPersonas(state.personas, consulta)
+            NxAvisoDeApoyo(listOf(PERSONAS).filter { it in state.noCargaron }) { vm.cargar(soloLoQueFalta = true) }
             if (lista.isNotEmpty()) {
                 NxGrupo {
                     lista.forEachIndexed { i, (id, nombre) ->
@@ -238,6 +251,7 @@ fun AsignarViaticoScreen(
                     opciones = state.opciones,
                     error = null,
                     habilitado = !state.enviando,
+                    onReintentar = { vm.cargar(soloLoQueFalta = true) },
                 )
             }
             CampoImporte(
@@ -264,6 +278,7 @@ fun AsignarViaticoScreen(
                 onClick = { masDatos = !masDatos },
             )
             if (masDatos) {
+                NxAvisoDeApoyo(state.noCargaron.filter { it == VEHICULOS || (it == ACTIVIDADES && actividad == null) }) { vm.cargar(soloLoQueFalta = true) }
                 DatePickerField(label = "Desde", value = desde, onValueChange = { desde = it })
                 DatePickerField(label = "Hasta", value = hasta, onValueChange = { hasta = it })
                 NxTextButton(
@@ -274,7 +289,7 @@ fun AsignarViaticoScreen(
                     PickerField(
                         label = "Actividades que cubre",
                         value = "",
-                        placeholder = if (state.actividades.isEmpty()) "No hay actividades a la vista" else "Agregar actividad",
+                        placeholder = if (state.actividades.isEmpty() && ACTIVIDADES !in state.noCargaron) "No hay actividades a la vista" else "Agregar actividad",
                         options = state.actividades.filter { it.first !in actividades },
                         optionText = { it.second },
                         onPick = { a -> a?.let { actividades = actividades + it.first } },

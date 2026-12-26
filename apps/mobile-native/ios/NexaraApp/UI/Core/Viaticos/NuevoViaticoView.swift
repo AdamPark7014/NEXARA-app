@@ -53,6 +53,9 @@ struct NuevoViaticoView: View {
         return nil
     }
 
+    @MainActor
+    private func leerOpciones() async { opciones = await ViaticosRepository.shared.opcionesDestino() }
+
     var body: some View {
         NxSheet(
             title: "Pedir viático",
@@ -89,7 +92,7 @@ struct NuevoViaticoView: View {
                     foraneo: $foraneo,
                     opciones: opciones,
                     habilitado: !enviando
-                )
+                ) { Task { await leerOpciones() } }
 
                 NxFormChips(
                     header: "¿En qué?",
@@ -117,7 +120,7 @@ struct NuevoViaticoView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .task { opciones = await ViaticosRepository.shared.opcionesDestino() }
+        .task { await leerOpciones() }
         .task(id: foraneo) { rubros = await ViaticosRepository.shared.rubros(foraneo: foraneo) }
         .fullScreenCover(isPresented: $camara) {
             GeoPhotoCaptureView(

@@ -204,6 +204,13 @@ struct CotizacionDetalleView: View {
         return nil
     }
 
+    /// Una lista que no llegó se vuelve a pedir; las que ya están no.
+    @MainActor
+    private func leerOpcionesEnvio() async {
+        if let opcionesEnvio, opcionesEnvio.noCargaron.isEmpty { return }
+        opcionesEnvio = await CotizacionesRepository.shared.opcionesDestino()
+    }
+
     private var hojaComoSalio: some View {
         NxSheet(
             title: "¿Cómo salió?",
@@ -230,8 +237,8 @@ struct CotizacionDetalleView: View {
                         conForaneo: false,
                         titulo: "¿Para qué es?",
                         operativoConClienteFinal: true
-                    )
-                    .task { if opcionesEnvio == nil { opcionesEnvio = await CotizacionesRepository.shared.opcionesDestino() } }
+                    ) { Task { await leerOpcionesEnvio() } }
+                    .task { await leerOpcionesEnvio() }
                 }
                 Text("Con eso le damos seguimiento y te avisamos antes de que venza.")
                     .font(NxType.bodySmall)
@@ -277,8 +284,8 @@ struct CotizacionDetalleView: View {
                         conForaneo: false,
                         titulo: "¿Para qué es?",
                         operativoConClienteFinal: true
-                    )
-                    .task { if opcionesEnvio == nil { opcionesEnvio = await CotizacionesRepository.shared.opcionesDestino() } }
+                    ) { Task { await leerOpcionesEnvio() } }
+                    .task { await leerOpcionesEnvio() }
                 }
                 CampoDelineado(etiqueta: "Para", texto: $correoPara, teclado: .emailAddress, maxLargo: 200)
                 CampoDelineado(etiqueta: "Con copia (opcional)", texto: $correoCopias, ayuda: "Separa varios correos con coma.", teclado: .emailAddress, maxLargo: 1_000)

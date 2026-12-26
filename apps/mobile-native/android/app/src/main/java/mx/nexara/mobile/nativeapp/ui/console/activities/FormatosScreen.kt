@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvisoDeApoyo
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -84,6 +85,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxFondoDePantalla
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
+import mx.nexara.mobile.nativeapp.ui.enterprise.rememberListaDeApoyo
 
 /** Reglas de los formatos en la app, espejo de `lib/formatos-actividad.ts` en la web. */
 object FormatosRules {
@@ -198,9 +200,12 @@ fun FormatosScreen(
 
     var formatos by remember { mutableStateOf<List<FormatoActividadDto>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
-    var personas by remember { mutableStateOf<List<VisibleUserDto>>(emptyList()) }
-    var clientes by remember { mutableStateOf<List<SalesClientDto>>(emptyList()) }
-    var clientesCargados by remember { mutableStateOf(false) }
+    val dePersonas = rememberListaDeApoyo("las personas") { if (formatosDePrueba != null) emptyList() else consola.usersFetch() }
+    val deClientes = rememberListaDeApoyo("los clientes") {
+        if (formatosDePrueba != null) emptyList() else repo.salesClientsTodos()
+    }
+    val personas = dePersonas.lista
+    val clientes = deClientes.lista
     /** El catálogo de tipos (20-12-2026): dice qué renglones preguntan «Sistema» y trae la lista de sistemas. */
     var catalogo by remember { mutableStateOf<CatalogoTiposDto?>(null) }
 
@@ -237,9 +242,6 @@ fun FormatosScreen(
             formatos = lista
             lista.firstOrNull()?.let { elegir(it) }
             if (formatosDePrueba != null) return@LaunchedEffect
-            personas = withContext(Dispatchers.IO) { runCatching { consola.usersFetch() }.getOrDefault(emptyList()) }
-            clientes = withContext(Dispatchers.IO) { runCatching { repo.salesClientsTodos() }.getOrDefault(emptyList()) }
-            clientesCargados = true
             catalogo = withContext(Dispatchers.IO) { runCatching { repo.tiposActividad() }.getOrNull() }
         } catch (e: Exception) {
             error = e.toUserMessage("No se pudieron cargar los formatos")
@@ -351,6 +353,7 @@ fun FormatosScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            NxAvisoDeApoyo(dePersonas, deClientes)
             if (onAsignarA != null) {
                 NxSectionTitle(
                     title = "Asignar actividad",
@@ -450,7 +453,7 @@ fun FormatosScreen(
                         modifier = Modifier.fillMaxWidth(),
                     )
                     // Sin escribir ya salen los recientes de las tres listas, con su etiqueta (Adam, 18-12-2026).
-                    BuscadorClientesRules.vacio(clientes, buscaCliente)?.takeIf { clientesCargados }?.let {
+                    BuscadorClientesRules.vacio(clientes, buscaCliente)?.takeIf { deClientes.leida }?.let {
                         Text(it, fontSize = 13.sp, color = c.muted, modifier = Modifier.padding(vertical = 8.dp))
                     }
                     run {

@@ -11,7 +11,9 @@
  *   el servidor escribe la minuta en la reunión de la llamada. Se avisa a todos que se graba.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import AvisoDeApoyo from "@/components/ui/AvisoDeApoyo";
 import { useUser } from "@/components/UserContext";
+import { useListaDeApoyo } from "@/lib/lista-de-apoyo";
 import { getSocketBaseUrl } from "@/lib/api-base";
 import { createRealtimeSocket } from "@/lib/realtime-socket";
 import {
@@ -598,8 +600,11 @@ function ElegirPersona({
   /** «Clientes» en «Agregar»: solo los que quien llama puede invitar (Adam, 18-12-2026). Devuelve el aviso. */
   onInvitarCliente?: (clienteId: number) => Promise<string>;
 }) {
-  const [equipo, setEquipo] = useState<ColegaLlamada[] | null>(null);
-  const [clientes, setClientes] = useState<ClienteInvitable[]>([]);
+  const conClientes = !!onInvitarCliente;
+  const deEquipo = useListaDeApoyo<ColegaLlamada>(token, () => llamadasApi.equipo(token), "las personas");
+  const deClientes = useListaDeApoyo<ClienteInvitable>(conClientes ? token : null, () => llamadasApi.clientesInvitables(token), "los clientes");
+  const equipo = deEquipo.estado === "lista" ? deEquipo.lista : null;
+  const clientes = deClientes.lista;
   const [q, setQ] = useState("");
   const [elegido, setElegido] = useState<ColegaLlamada | null>(null);
   const [cliente, setCliente] = useState<ClienteInvitable | null>(null);
@@ -607,14 +612,6 @@ function ElegirPersona({
   const [nota, setNota] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
-  useEffect(() => {
-    void llamadasApi.equipo(token).then(setEquipo).catch(() => setEquipo([]));
-  }, [token]);
-  const conClientes = !!onInvitarCliente;
-  useEffect(() => {
-    if (!conClientes) return;
-    void llamadasApi.clientesInvitables(token).then(setClientes).catch(() => setClientes([]));
-  }, [token, conClientes]);
   useEffect(() => {
     const tecla = (ev: KeyboardEvent) => ev.key === "Escape" && onCancelar();
     window.addEventListener("keydown", tecla);
@@ -687,7 +684,8 @@ function ElegirPersona({
           />
         </div>
         <div className={s.lista} role="listbox" aria-label="Personas">
-          {equipo == null ? <p className={s.aviso}>Cargando…</p> : null}
+          <AvisoDeApoyo de={[deEquipo, deClientes]} />
+          {deEquipo.estado === "cargando" ? <p className={s.aviso}>Cargando…</p> : null}
           {equipo && !lista.length && !clientesVisibles.length ? (
             <p className={s.aviso}>{filtro ? "Nadie con ese nombre." : "Todo el equipo ya está en la llamada."}</p>
           ) : null}

@@ -23,21 +23,7 @@ import { decideApproval, listMyPendingApprovals } from "@/lib/workflow-api";
 const callado = <T,>(p: Promise<T>): Promise<T | null> => p.catch(() => null);
 const sinEnvoltura = (r: unknown) => (r && typeof r === "object" && "data" in (r as object) ? (r as { data: unknown }).data : r);
 
-/** ¿El error es «no tienes permiso»? Así el bloque dice «sin acceso» en vez de ofrecer un «Reintentar» inútil. */
-export function esSinPermiso(e: unknown): boolean {
-  const status = (e as { status?: unknown } | null)?.status;
-  if (status === 403) return true;
-  const raw = (e instanceof Error ? e.message : typeof e === "string" ? e : "").trim();
-  if (!raw) return false;
-  if (/^HTTP 403\b/.test(raw)) return true;
-  try {
-    const j = JSON.parse(raw) as { statusCode?: unknown };
-    if (j?.statusCode === 403) return true;
-  } catch {
-    /* texto plano */
-  }
-  return /forbidden|no tienes permiso|no puede acceder/i.test(raw);
-}
+export { esSinPermiso } from "@/lib/sin-permiso";
 
 /**
  * Los grupos de la bandeja que no son una firma de flujo (evidencias, viáticos, solicitudes, bajas, cambios de

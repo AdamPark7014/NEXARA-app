@@ -41,6 +41,8 @@ final class OperativoModelo: ObservableObject {
     @Published var nueva: OperativoRules.Nueva?
     /// nil = todavía no se sabe a quién se le puede dar.
     @Published private(set) var gente: [PersonaAsignable]?
+    /// No se pudo leer: `gente` vacía por una falla, no porque nadie más la pueda llevar.
+    @Published private(set) var genteNoCargo = false
     /// Los vigentes, para elegir en una venta; nil = no se han leído.
     @Published private(set) var vigentes: [ClienteFinalFila]?
     @Published private(set) var parecidos: [ClienteFinalParecido] = []
@@ -249,13 +251,20 @@ final class OperativoModelo: ObservableObject {
     func nueva(comercial: Bool, cliente c: ClienteFinal? = nil) {
         nueva = OperativoRules.Nueva(comercial: comercial, fecha: OperativoRules.hoyMexico(), clienteId: c?.id, clienteNombre: c?.nombre)
         gente = nil
+        genteNoCargo = false
         abrir(.nueva)
+        cargarGente()
+        if comercial { cargarVigentes() }
+    }
+
+    func cargarGente() {
         Task {
-            let lista = (try? await repo.asignables()) ?? []
+            let leida = await leerDeApoyo { try await repo.asignables() }
+            let lista = leida ?? []
             gente = lista
+            genteNoCargo = leida == nil
             if nueva?.responsableId == nil { nueva?.responsableId = OperativoRules.responsableInicial(lista, yo: yo) }
         }
-        if comercial { cargarVigentes() }
     }
 
     func cargarVigentes() {

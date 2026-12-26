@@ -3,6 +3,7 @@ package mx.nexara.mobile.nativeapp.data.viaticos
 import mx.nexara.mobile.nativeapp.data.api.AsignacionLoteDto
 import mx.nexara.mobile.nativeapp.data.api.AsignarViaticoLoteBody
 import mx.nexara.mobile.nativeapp.data.api.PorFacturarDto
+import mx.nexara.mobile.nativeapp.data.api.leerDeApoyo
 import mx.nexara.mobile.nativeapp.data.console.ArchivoPorSubir
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.AsignacionDeViatico
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.FacturarTicketRules
@@ -180,14 +181,19 @@ class ViaticosRepository(context: Context) {
         archivos.mapNotNull { it.archivo.parentFile }.toSet().forEach { it.deleteRecursively() }
     }
 
-    /** Proyectos activos y clientes de servicio para elegir a qué se carga. Lo que falle llega vacío. */
+    /** Proyectos activos y clientes de servicio para elegir a qué se carga. Lo que falle llega vacío y dicho en `noCargaron`. */
     suspend fun opcionesDestino(): OpcionesDestino = coroutineScope {
-        val destinos = async { runCatching { api.destinos() }.getOrNull() }
-        val clientes = async { runCatching { api.opcionesServicio().clientes.orEmpty() }.getOrDefault(emptyList()) }
+        val destinos = async { leerDeApoyo { listOf(api.destinos()) } }
+        val clientes = async { leerDeApoyo { api.opcionesServicio().clientes.orEmpty() } }
+        val d = destinos.await()?.firstOrNull()
         OpcionesDestino(
-            proyectos = destinos.await()?.proyectos.orEmpty().map { it.id to (it.title?.trim()?.ifEmpty { null } ?: "Proyecto ${it.id}") },
-            clientes = clientes.await().map { it.id to (it.nombre?.trim()?.ifEmpty { null } ?: "Cliente ${it.id}") },
-            personas = destinos.await()?.personas.orEmpty().map { it.id to (it.nombre?.trim()?.ifEmpty { null } ?: "Persona ${it.id}") },
+            proyectos = d?.proyectos.orEmpty().map { it.id to (it.title?.trim()?.ifEmpty { null } ?: "Proyecto ${it.id}") },
+            clientes = clientes.await().orEmpty().map { it.id to (it.nombre?.trim()?.ifEmpty { null } ?: "Cliente ${it.id}") },
+            personas = d?.personas.orEmpty().map { it.id to (it.nombre?.trim()?.ifEmpty { null } ?: "Persona ${it.id}") },
+            noCargaron = listOfNotNull(
+                OpcionesDestino.PROYECTOS.takeIf { destinos.await() == null },
+                OpcionesDestino.CLIENTES.takeIf { clientes.await() == null },
+            ),
         )
     }
 

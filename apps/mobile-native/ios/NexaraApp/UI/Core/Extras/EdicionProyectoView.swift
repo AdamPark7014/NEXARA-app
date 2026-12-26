@@ -50,6 +50,7 @@ final class EdicionProyectoModelo: ObservableObject {
     /// Lo que pasó con lo último que se hizo; se lee arriba de la lista.
     @Published private(set) var aviso: String?
     @Published private(set) var personas: [PersonaAsignable] = []
+    @Published private(set) var personasNoCargaron = false
 
     var id: Int { p.id ?? 0 }
 
@@ -65,7 +66,10 @@ final class EdicionProyectoModelo: ObservableObject {
     func avisar(_ texto: String) { aviso = texto }
 
     func cargarPersonas() async {
-        if personas.isEmpty { personas = await CoreRepository.shared.personasAsignables() }
+        guard personas.isEmpty else { return }
+        let leidas = await CoreRepository.shared.personasDeApoyo()
+        personasNoCargaron = leidas == nil
+        personas = leidas ?? []
     }
 
     func aplicar(_ c: EdicionProyectoReglas.Cambio?) {
@@ -419,6 +423,7 @@ private struct RenglonDelPlanView: View {
         }
         if s != .alcance {
             NxFechaCampo(label: s == .etapas ? "Fecha planeada" : "Para cuándo", value: $f.dia)
+            NxAvisoDeApoyo(modelo.personasNoCargaron ? [ListaDeApoyoRules.personas] : []) { Task { await modelo.cargarPersonas() } }
             ElegirPersonaDelProyecto(etiqueta: "Responsable", personas: modelo.personas, elegida: $f.persona)
         }
         if !esNuevo, s != .alcance {
@@ -434,6 +439,7 @@ private struct RenglonDelPlanView: View {
     private var camposDeEquipo: some View {
         if esNuevo {
             let yaEstan = Set((modelo.p.members ?? []).compactMap { $0.userId ?? $0.user?.id })
+            NxAvisoDeApoyo(modelo.personasNoCargaron ? [ListaDeApoyoRules.personas] : []) { Task { await modelo.cargarPersonas() } }
             ElegirPersonaDelProyecto(etiqueta: "Persona", personas: modelo.personas.filter { !yaEstan.contains($0.id) }, elegida: $f.persona)
         } else {
             Text(f.titulo).font(NxType.titleSmall).foregroundStyle(NxColors.fg)
@@ -518,6 +524,7 @@ private struct FichaDelProyectoView: View {
                 CampoDelineado(etiqueta: "Descripción", texto: $f.descripcion, multilinea: true, minLineas: 2, maxLargo: 4000)
                 NxFechaCampo(label: "Empieza", value: $f.inicio)
                 NxFechaCampo(label: "Termina", value: $f.fin)
+                NxAvisoDeApoyo(modelo.personasNoCargaron ? [ListaDeApoyoRules.personas] : []) { Task { await modelo.cargarPersonas() } }
                 ElegirPersonaDelProyecto(etiqueta: "Quién lo lleva", personas: quienes, elegida: $f.responsable, permitirNadie: false)
                 if f.responsable != antes.responsable {
                     NotaDeVentas(texto: "Quien lo llevaba se queda en el equipo como coordinador.")

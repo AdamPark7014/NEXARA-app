@@ -9,6 +9,8 @@ final class ParaQuien: ObservableObject {
     @Published private(set) var personaId: Int?
     /// Las abiertas de la persona elegida; `nil` mientras cargan.
     @Published private(set) var actividades: [ActividadAsignable]?
+    /// Sus actividades no se pudieron leer: no es que no tenga.
+    @Published private(set) var actividadesNoCargaron = false
     @Published private(set) var actividad: ActividadAsignable?
     @Published private(set) var error: String?
 
@@ -27,6 +29,7 @@ final class ParaQuien: ObservableObject {
         if fija == nil {
             actividad = nil
             actividades = nil
+            actividadesNoCargaron = false
         }
     }
 
@@ -48,8 +51,10 @@ final class ParaQuien: ObservableObject {
     func cargarActividades() async {
         guard fija == nil, let id = personaId else { return }
         // Sin sus actividades se puede seguir: la actividad es opcional.
-        let suyas = (try? await AsignacionesRepository.shared.actividades(de: id)) ?? []
-        if id == personaId, !Task.isCancelled { actividades = suyas }
+        let suyas = await leerDeApoyo { try await AsignacionesRepository.shared.actividades(de: id) }
+        guard id == personaId, !Task.isCancelled else { return }
+        actividadesNoCargaron = suyas == nil
+        actividades = suyas ?? []
     }
 }
 
@@ -134,6 +139,8 @@ struct CampoActividad: View {
     /// La actividad ya viene puesta y no se cambia.
     var fija = false
     var esperaPersona = false
+    /// Presente cuando no se pudieron leer.
+    var onReintentar: (() -> Void)?
     let onElegir: (ActividadAsignable?) -> Void
 
     @State private var eligiendo = false
@@ -142,10 +149,12 @@ struct CampoActividad: View {
         if let elegida { return AsignarReglas.titulo(elegida) }
         if esperaPersona { return "Primero elige a la persona" }
         guard let actividades else { return "Cargando…" }
+        if onReintentar != nil { return "Sin actividad" }
         return actividades.isEmpty ? "No tiene actividades abiertas" : "Sin actividad"
     }
 
     var body: some View {
+        if let onReintentar { NxAvisoDeApoyo([ListaDeApoyoRules.actividades], onReintentar: onReintentar) }
         let sePuede = habilitado && !fija && !esperaPersona && !(actividades ?? []).isEmpty
         NxFormGroup(header: fija ? "Actividad" : "Actividad (opcional)") {
             NxFila(

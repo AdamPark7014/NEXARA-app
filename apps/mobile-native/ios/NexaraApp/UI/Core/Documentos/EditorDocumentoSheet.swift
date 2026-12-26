@@ -93,11 +93,17 @@ struct EditorDocumentoSheet: View {
         } message: {
             Text("Los cambios que no guardaste se pierden.")
         }
-        .task { opciones = await CotizacionesRepository.shared.opcionesDestino() }
+        .task { await leerOpciones() }
     }
+
+    @MainActor
+    private func leerOpciones() async { opciones = await CotizacionesRepository.shared.opcionesDestino() }
 
     @ViewBuilder
     private var liga: some View {
+        if let destino = DestinoGasto(rawValue: datos.destino), opciones.fallo(destino) {
+            NxAvisoDeApoyo([destino.lista]) { Task { await leerOpciones() } }
+        }
         switch datos.destino {
         case "PROYECTO": selector("Proyecto", opciones.proyectos, $datos.proyectoId)
         case "SERVICIO": selector("Cliente de servicio", opciones.clientes, $datos.servicioClienteId)

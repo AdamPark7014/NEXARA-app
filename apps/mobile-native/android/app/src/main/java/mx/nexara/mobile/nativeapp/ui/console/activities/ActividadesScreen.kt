@@ -37,6 +37,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import mx.nexara.mobile.nativeapp.data.api.leerDeApoyo
 import mx.nexara.mobile.nativeapp.ui.enterprise.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -190,6 +191,8 @@ fun ActividadesScreen(
     var rango by rememberSaveable { mutableStateOf(BoardRange.HOY) }
     var asignadasPorMi by remember { mutableStateOf<List<BoardAsignadaPorMiDto>>(emptyList()) }
     var porRevisar by remember { mutableStateOf<List<RevisionPendienteDto>>(emptyList()) }
+    /** De qué rango son [asignadasPorMi]: las de «Hoy» no se quedan puestas en «Mes». */
+    var rangoLeido by remember { mutableStateOf(rango) }
 
     // Se deshizo una asignación desde el aviso de abajo: la pizarra se vuelve a leer.
     LaunchedEffect(Unit) {
@@ -209,11 +212,12 @@ fun ActividadesScreen(
             boardLoading = false
         }
         // El endpoint puede no existir todavía: sin lista, la sección no aparece.
-        asignadasPorMi = runCatching {
-            withContext(Dispatchers.IO) { repo.boardAsignadasPorMi(desde = desde, hasta = hasta) }
-        }.getOrDefault(emptyList())
+        // Si no se pudo leer se queda lo que ya se veía: desaparecer diría que ya no hay nada.
+        val repartidas = leerDeApoyo { repo.boardAsignadasPorMi(desde = desde, hasta = hasta) }
+        if (repartidas != null || rangoLeido != rango) asignadasPorMi = repartidas.orEmpty()
+        rangoLeido = rango
         // «En espera de revisión» no depende del rango: es todo lo enviado sin aprobar ni devolver.
-        porRevisar = runCatching { withContext(Dispatchers.IO) { repo.revisionesPendientes() } }.getOrDefault(emptyList())
+        leerDeApoyo { repo.revisionesPendientes() }?.let { porRevisar = it }
     }
 
     val users = board?.users.orEmpty().let { list ->

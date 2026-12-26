@@ -946,7 +946,7 @@ private struct HojaCargo: View {
         }
         .task(id: eligiendo) {
             // Si falló la señal, se vuelve a pedir al abrir la lista.
-            if (actividades ?? []).isEmpty { actividades = await ViaticosRepository.shared.actividadesParaAsignar() }
+            if (actividades ?? []).isEmpty { actividades = await ViaticosRepository.shared.actividadesParaAsignar() ?? [] }
         }
         .sheet(isPresented: $eligiendo) {
             HojaElegirDestino(titulo: "Actividad", opciones: actividades, textoVacio: "No se encontraron actividades. Revisa tu señal y vuelve a abrir.") {

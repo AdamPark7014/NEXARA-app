@@ -334,6 +334,7 @@ struct DelegarAprobacionesHoja: View {
     @ObservedObject private var red = NetworkMonitor.shared
     @State private var personas: [PersonaAsignable] = []
     @State private var cargandoPersonas = true
+    @State private var personasNoCargaron = false
     @State private var persona: PersonaAsignable?
     @State private var consulta = ""
     @State private var desde: Date
@@ -456,11 +457,13 @@ struct DelegarAprobacionesHoja: View {
     private var listaDePersonas: some View {
         let coinciden = CuandoNoEsteRules.filtrarPersonas(personas, consulta: consulta, miId: miId)
         return NxFormGroup(header: "Quién te cubre", footer: CuandoNoEsteRules.pieDeLista(total: coinciden.count)) {
-            if cargandoPersonas {
+            if personasNoCargaron {
+                NxAvisoDeApoyo([ListaDeApoyoRules.personas]) { Task { await cargarPersonas() } }
+            } else if cargandoPersonas {
                 NxSkeletonList(itemCount: 3, itemHeight: 40)
                     .padding(NxSpacing.s)
             } else if personas.isEmpty {
-                textoDeLista("No se pudo leer la lista de personas. Cierra esta hoja e inténtalo de nuevo.")
+                textoDeLista("Sin personas que mostrar.")
             } else if coinciden.isEmpty {
                 textoDeLista("Nadie coincide con «\(consulta)».")
             } else {
@@ -613,7 +616,11 @@ struct DelegarAprobacionesHoja: View {
             // Primero los candidatos que la API ya filtró (activos que sí aprueban, sin mí); si el servidor es viejo
             // o no contesta, la lista de personas asignables de siempre.
             var lista = (try? await DelegacionesRepository.shared.candidatos()) ?? []
-            if lista.isEmpty { lista = await CoreRepository.shared.personasAsignables() }
+            if lista.isEmpty {
+                let leidas = await CoreRepository.shared.personasDeApoyo()
+                personasNoCargaron = leidas == nil
+                lista = leidas ?? []
+            }
             personas = lista.sorted { $0.nombre.localizedCaseInsensitiveCompare($1.nombre) == .orderedAscending }
         }
         cargandoPersonas = false

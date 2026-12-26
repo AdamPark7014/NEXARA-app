@@ -270,6 +270,7 @@ struct NuevaOperativaHoja: View {
                         )
                     }
                 }
+                NxAvisoDeApoyo(modelo.genteNoCargo ? [ListaDeApoyoRules.personas] : []) { modelo.cargarGente() }
                 ElegirEnMenu(
                     etiqueta: "Quién la lleva",
                     valor: gente?.first { $0.id == nueva.responsableId }?.nombre,

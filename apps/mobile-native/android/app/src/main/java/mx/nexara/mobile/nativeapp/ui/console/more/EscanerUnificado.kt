@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.more
 
+import mx.nexara.mobile.nativeapp.data.api.leerDeApoyo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvisoDeApoyo
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Column
@@ -58,6 +60,7 @@ internal fun EscanerDeCodigos(
     var aviso by remember { mutableStateOf<String?>(null) }
     var resultado by remember { mutableStateOf<ResultadoEscaneo?>(null) }
     var almacenes by remember { mutableStateOf<List<StockAlmacenDto>?>(null) }
+    var almacenesNoCargaron by remember { mutableStateOf(false) }
 
     val titulo = EscaneoRules.tituloEscaner(enAlmacen, puedeAlmacen)
     val accionConsulta = if (enAlmacen) "consultar el almacén" else "consultar herramientas"
@@ -82,7 +85,8 @@ internal fun EscanerDeCodigos(
                 )
                 resultado = r
                 if (r is ResultadoEscaneo.Articulo && almacenes == null) {
-                    almacenes = runCatching { repo.almacenes() }.getOrDefault(emptyList())
+                    almacenes = leerDeApoyo { repo.almacenes() }
+                    almacenesNoCargaron = almacenes == null
                 }
             } catch (e: Exception) {
                 resultado = null
@@ -129,6 +133,12 @@ internal fun EscanerDeCodigos(
                 val r = actual.r
                 HorizontalDivider()
                 ProductoEscaneado(r)
+                NxAvisoDeApoyo(if (almacenesNoCargaron) listOf("los almacenes") else emptyList()) {
+                    scope.launch {
+                        almacenes = leerDeApoyo { repo.almacenes() }
+                        almacenesNoCargaron = almacenes == null
+                    }
+                }
                 MovimientoPorCodigo(
                     r = r,
                     almacenes = almacenes,

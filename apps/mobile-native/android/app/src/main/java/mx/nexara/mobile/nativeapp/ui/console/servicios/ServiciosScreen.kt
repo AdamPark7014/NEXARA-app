@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.servicios
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvisoDeApoyo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraTitulo
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
@@ -108,6 +109,7 @@ fun ServiciosScreen(vm: ServiciosViewModel = viewModel()) {
                     clienteId = id,
                     caja = { CajaDelTicket(state, vm) },
                     personas = state.personas,
+                    avisoDePersonas = if (state.personasNoCargaron) ({ NxAvisoDeApoyo(listOf("las personas"), vm::cargarPersonas) }) else null,
                     onVolver = { clienteId = null; vm.refrescar() },
                     onAbrirTicket = vm::abrir,
                     onNuevoTicket = { vm.limpiarAlta(); alta = "ticket" },
@@ -205,6 +207,9 @@ private fun ListaDeServicios(state: ServiciosUiState, vm: ServiciosViewModel, on
                         placeholderBusqueda = if (deClientes) "Buscar cliente" else "Folio, cliente, sucursal o persona",
                     )
                 }
+            }
+            if (state.gestion && state.personasNoCargaron) {
+                item(key = "personas") { NxAvisoDeApoyo(listOf("las personas"), vm::cargarPersonas) }
             }
             state.aviso?.let { aviso -> item(key = "aviso") { MoreAvisoDesactualizado(aviso, onCerrar = vm::descartarAviso) } }
 

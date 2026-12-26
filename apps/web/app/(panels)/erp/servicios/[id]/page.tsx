@@ -24,7 +24,10 @@ import {
   SkeletonRows,
   Tabs,
 } from "@/components/base";
+import AvisoDeApoyo from "@/components/ui/AvisoDeApoyo";
 import { useUser } from "@/components/UserContext";
+import { useListaDeApoyo } from "@/lib/lista-de-apoyo";
+import { vaciaSinPermiso } from "@/lib/sin-permiso";
 import {
   mensajeError,
   pesos,
@@ -66,7 +69,8 @@ export default function FichaClienteServicio() {
   const [c, setC] = useState<ClienteFicha | null>(null);
   const [tickets, setTickets] = useState<TicketFila[] | null>(null);
   const [viaticos, setViaticos] = useState<{ viaticos: ViaticoFila[]; estancias: Estancia[] } | null>(null);
-  const [personas, setPersonas] = useState<Persona[]>([]);
+  const dePersonas = useListaDeApoyo(token || null, () => vaciaSinPermiso<Persona>(serviciosApi.personas(token!)), "las personas");
+  const personas = dePersonas.lista;
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [pestana, setPestana] = useState<Pestana>("tickets");
@@ -105,9 +109,6 @@ export default function FichaClienteServicio() {
   useEffect(() => {
     if (pestana === "viaticos" && !viaticos) void cargarViaticos();
   }, [pestana, viaticos, cargarViaticos]);
-  useEffect(() => {
-    if (token) serviciosApi.personas(token).then(setPersonas).catch(() => setPersonas([]));
-  }, [token]);
 
   const terminar = (mensaje: string) => {
     setForma(null);
@@ -305,6 +306,7 @@ export default function FichaClienteServicio() {
               </Button>
             </div>
           ) : null}
+          {forma === "viatico" || forma === "estancia" ? <AvisoDeApoyo de={[dePersonas]} /> : null}
           {forma === "viatico" ? <FormViatico token={token!} clienteId={c.id} personas={personas} alCancelar={() => setForma(null)} alTerminar={terminar} /> : null}
           {forma === "estancia" ? <FormEstancia token={token!} clienteId={c.id} personas={personas} alCancelar={() => setForma(null)} alTerminar={terminar} /> : null}
           {viaticos === null ? (
@@ -339,6 +341,7 @@ export default function FichaClienteServicio() {
 
       {pestana === "caja" ? <CajaDelCliente token={token!} clienteId={c.id} /> : null}
 
+      {pestana === "datos" ? <AvisoDeApoyo de={[dePersonas]} /> : null}
       {pestana === "datos" ? <Datos token={token!} c={c} personas={personas} alTerminar={terminar} alBorrar={() => router.replace("/erp/servicios")} /> : null}
     </RecordPage>
   );

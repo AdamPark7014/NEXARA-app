@@ -25,6 +25,7 @@ struct SeccionParaQue: View {
     @Binding var para: ParaQue
     let opciones: OpcionesDestino?
     let habilitado: Bool
+    let onReintentar: () -> Void
 
     var body: some View {
         SeccionDestinoGasto(
@@ -34,7 +35,8 @@ struct SeccionParaQue: View {
             opciones: opciones,
             habilitado: habilitado,
             conForaneo: false,
-            titulo: "¿Para qué es?"
+            titulo: "¿Para qué es?",
+            onReintentar: onReintentar
         )
     }
 }
@@ -46,6 +48,8 @@ final class Trabajo: ObservableObject {
     let quien: ParaQuien?
     @Published var para = ParaQue()
     @Published private(set) var misActividades: [ActividadAsignable] = []
+    /// Mis actividades no se pudieron leer.
+    @Published private(set) var actividadesNoCargaron = false
     @Published private(set) var destinos: OpcionesDestino?
     @Published private var miActividad: ActividadAsignable?
     private var escucha: AnyCancellable?
@@ -78,12 +82,15 @@ final class Trabajo: ObservableObject {
         if let quien {
             await quien.cargar()
         } else {
-            let mias = (try? await HerramientasRepository.shared.misActividades()) ?? []
-            misActividades = mias.map {
-                ActividadAsignable(id: $0.id, folio: $0.anNumber, titulo: $0.titulo, fecha: $0.fechaMaxima, de: $0.client?.name)
+            let mias = await leerDeApoyo { try await HerramientasRepository.shared.misActividades() }
+            actividadesNoCargaron = mias == nil
+            if let mias {
+                misActividades = mias.map {
+                    ActividadAsignable(id: $0.id, folio: $0.anNumber, titulo: $0.titulo, fecha: $0.fechaMaxima, de: $0.client?.name)
+                }
             }
         }
-        destinos = await opciones ?? OpcionesDestino()
+        destinos = await opciones
     }
 }
 
@@ -101,13 +108,24 @@ struct CamposTrabajo: View {
                 habilitado: habilitado,
                 fija: quien.fija != nil,
                 esperaPersona: quien.personaId == nil,
+                onReintentar: quien.actividadesNoCargaron ? { Task { await quien.cargarActividades() } } : nil,
                 onElegir: elegir
             )
-        } else if !t.misActividades.isEmpty {
-            CampoActividad(actividades: t.misActividades, elegida: t.actividad, habilitado: habilitado, onElegir: elegir)
+        } else if !t.misActividades.isEmpty || t.actividadesNoCargaron {
+            CampoActividad(
+                actividades: t.misActividades,
+                elegida: t.actividad,
+                habilitado: habilitado,
+                onReintentar: t.actividadesNoCargaron && t.misActividades.isEmpty ? reintentar : nil,
+                onElegir: elegir
+            )
         }
-        if t.actividad == nil { SeccionParaQue(para: $t.para, opciones: t.destinos, habilitado: habilitado) }
+        if t.actividad == nil {
+            SeccionParaQue(para: $t.para, opciones: t.destinos, habilitado: habilitado, onReintentar: reintentar)
+        }
     }
+
+    private func reintentar() { Task { await t.cargar() } }
 
     private func elegir(_ a: ActividadAsignable?) {
         t.elegir(actividad: a)

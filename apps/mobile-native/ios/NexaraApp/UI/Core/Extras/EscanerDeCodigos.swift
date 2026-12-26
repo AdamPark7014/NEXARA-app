@@ -22,6 +22,7 @@ struct EscanerDeCodigos: View {
     @State private var aviso: String?
     @State private var resultado: ResultadoEscaneo?
     @State private var almacenes: [StockAlmacenRef]?
+    @State private var almacenesNoCargaron = false
 
     /// En Almacén, por estar ahí (el shell solo la abre así); en Herramientas, si su rol
     /// también abre Almacén. Se relee con la sesión: el menú se actualiza solo.
@@ -91,6 +92,7 @@ struct EscanerDeCodigos: View {
         case .articulo(let r):
             HerrDivisor()
             ProductoEscaneadoVista(r: r)
+            NxAvisoDeApoyo(almacenesNoCargaron ? [ListaDeApoyoRules.almacenes] : []) { Task { await cargarAlmacenes() } }
             MovimientoPorCodigoVista(r: r, almacenes: almacenes) { mensaje in
                 onMovimiento()
                 Task { await buscar(r.codigoBarras ?? r.product?.sku ?? "", avisoPrevio: mensaje) }
@@ -134,6 +136,12 @@ struct EscanerDeCodigos: View {
     }
 
     @MainActor
+    private func cargarAlmacenes() async {
+        almacenes = await leerDeApoyo { try await EscaneoRepository.shared.almacenes() }
+        almacenesNoCargaron = almacenes == nil
+    }
+
+    @MainActor
     private func buscar(_ valor: String, avisoPrevio: String? = nil) async {
         let puedeAlmacen = puedeAbrirAlmacen
         if let motivo = EscaneoReglas.motivoInvalido(valor, puedeAbrirAlmacen: puedeAlmacen) {
@@ -148,7 +156,7 @@ struct EscanerDeCodigos: View {
             let nuevo = try await EscaneoRepository.shared.resolver(valor, puedeAbrirAlmacen: puedeAlmacen)
             resultado = nuevo
             if case .articulo = nuevo, almacenes == nil {
-                almacenes = (try? await EscaneoRepository.shared.almacenes()) ?? []
+                await cargarAlmacenes()
             }
         } catch {
             resultado = nil

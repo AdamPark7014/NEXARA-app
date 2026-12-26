@@ -18,9 +18,11 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import mx.nexara.mobile.nativeapp.data.api.ActividadAsignableDto
 import mx.nexara.mobile.nativeapp.data.api.PersonaParaAsignarDto
+import mx.nexara.mobile.nativeapp.data.api.leerDeApoyo
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.asignaciones.AsignacionesRepository
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvisoDeApoyo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
@@ -48,6 +50,10 @@ class ParaQuien(val fija: ActividadFija?) {
     var error by mutableStateOf<String?>(null)
         internal set
     internal var intento by mutableStateOf(0)
+    /** Sus actividades no se pudieron leer: no es que no tenga. */
+    var actividadesNoCargaron by mutableStateOf(false)
+        internal set
+    internal var intentoActividades by mutableStateOf(0)
 
     val persona: PersonaParaAsignarDto? get() = personas?.firstOrNull { it.id == personaId }
 
@@ -58,6 +64,7 @@ class ParaQuien(val fija: ActividadFija?) {
         if (fija == null) {
             actividad = null
             actividades = null
+            actividadesNoCargaron = false
         }
     }
 
@@ -84,16 +91,12 @@ fun rememberParaQuien(fija: ActividadFija? = null, activo: Boolean = true): Para
             }
         }
         val personaId = q.personaId
-        LaunchedEffect(q, personaId) {
+        LaunchedEffect(q, personaId, q.intentoActividades) {
             if (fija != null || personaId == null) return@LaunchedEffect
-            q.actividades = try {
-                repo.actividadesDe(personaId)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Throwable) {
-                // Sin sus actividades se puede seguir: la actividad es opcional.
-                emptyList()
-            }
+            // Sin sus actividades se puede seguir: la actividad es opcional.
+            val suyas = leerDeApoyo { repo.actividadesDe(personaId) }
+            q.actividadesNoCargaron = suyas == null
+            q.actividades = suyas.orEmpty()
         }
     }
     return q
@@ -167,6 +170,8 @@ fun CampoActividad(
     /** La actividad ya viene puesta y no se cambia. */
     fija: Boolean = false,
     esperaPersona: Boolean = false,
+    /** Presente cuando no se pudieron leer. */
+    onReintentar: (() -> Unit)? = null,
 ) {
     var eligiendo by remember { mutableStateOf(false) }
     val sePuede = habilitado && !fija && !esperaPersona && !actividades.isNullOrEmpty()
@@ -176,6 +181,7 @@ fun CampoActividad(
                 elegida != null -> AsignarRules.tituloDe(elegida)
                 esperaPersona -> "Primero elige a la persona"
                 actividades == null -> "Cargando…"
+                actividades.isEmpty() && onReintentar != null -> "Sin actividad"
                 actividades.isEmpty() -> "No tiene actividades abiertas"
                 else -> "Sin actividad"
             },
@@ -185,6 +191,7 @@ fun CampoActividad(
             separador = false,
         )
     }
+    if (onReintentar != null) NxAvisoDeApoyo(listOf("las actividades"), onReintentar)
     if (eligiendo) {
         HojaElegirActividad(
             actividades = actividades.orEmpty(),

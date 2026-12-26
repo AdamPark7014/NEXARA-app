@@ -2,6 +2,7 @@ package mx.nexara.mobile.nativeapp.ui.console.viaticos
 
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.toggleable
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvisoDeApoyo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
@@ -48,6 +49,8 @@ fun SeccionDestinoGasto(
     conForaneo: Boolean = true,
     /** Herramientas pregunta «¿Para qué es?»; viáticos y vehículos, «¿De qué es?». */
     titulo: String = "¿De qué es?",
+    /** Vuelve a pedir [opciones] cuando alguna no se pudo leer. */
+    onReintentar: () -> Unit = {},
 ) {
     var eligiendo by remember { mutableStateOf(false) }
 
@@ -94,6 +97,8 @@ fun SeccionDestinoGasto(
                 }
             }
         }
+        val deEste = if (destino == DestinoGasto.PROYECTO) OpcionesDestino.PROYECTOS else OpcionesDestino.CLIENTES
+        if (llevaLiga) NxAvisoDeApoyo(opciones?.noCargaron.orEmpty().filter { it == deEste }, onReintentar)
         if (error != null) {
             Text(error, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText)
         }
@@ -105,10 +110,16 @@ fun SeccionDestinoGasto(
             DestinoGasto.SERVICIO -> opciones?.clientes
             DestinoGasto.OPERATIVO -> emptyList()
         }
+        val fallo = (if (destino == DestinoGasto.PROYECTO) OpcionesDestino.PROYECTOS else OpcionesDestino.CLIENTES)
+            .takeIf { it in opciones?.noCargaron.orEmpty() }
         HojaDeEleccion(
             titulo = if (destino == DestinoGasto.PROYECTO) "¿De qué proyecto?" else "¿De qué cliente de servicio?",
             opciones = lista,
-            vacio = if (destino == DestinoGasto.PROYECTO) "No hay proyectos activos." else "No hay clientes de servicio.",
+            vacio = when {
+                fallo != null -> "No se pudieron cargar $fallo."
+                destino == DestinoGasto.PROYECTO -> "No hay proyectos activos."
+                else -> "No hay clientes de servicio."
+            },
             onElegir = {
                 onEleccion(it)
                 eligiendo = false

@@ -75,6 +75,8 @@ struct ActividadesHomeView: View {
     @State private var asignadasPorMi: [BoardAsignadaPorMi] = []
     /// «En espera de revisión»: no depende del rango, es todo lo enviado sin aprobar ni devolver.
     @State private var porRevisar: [RevisionPendiente] = []
+    /// De qué rango son `asignadasPorMi`: las de «Hoy» no se quedan puestas en «Mes».
+    @State private var rangoLeido: ActividadesRango = .hoy
     @State private var ruta: ActividadesRuta?
 
     private var myId: Int? { session.currentUser.flatMap { Int($0.id) } }
@@ -242,8 +244,11 @@ struct ActividadesHomeView: View {
         }
         boardLoading = false
         // El endpoint puede no existir todavía: sin lista, la sección no aparece.
-        asignadasPorMi = (try? await CoreRepository.shared.boardAsignadasPorMi(desde: desde, hasta: hasta)) ?? []
-        porRevisar = (try? await CoreRepository.shared.revisionesPendientes()) ?? []
+        // Si no se pudo leer se queda lo que ya se veía: desaparecer diría que ya no hay nada.
+        let repartidas = await leerDeApoyo { try await CoreRepository.shared.boardAsignadasPorMi(desde: desde, hasta: hasta) }
+        if repartidas != nil || rangoLeido != rango { asignadasPorMi = repartidas ?? [] }
+        rangoLeido = rango
+        if let pendientes = await leerDeApoyo({ try await CoreRepository.shared.revisionesPendientes() }) { porRevisar = pendientes }
     }
 
     /// Refresco silencioso: sin red se queda la última pizarra.

@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { Checkbox, Field, Segmented, Select } from "@/components/base";
-import { ETIQUETA_DESTINO, fetchOpcionesDestino, fetchRubros, fetchServiciosOpciones, type DestinoGasto, type OpcionServicio, type Rubro } from "@/lib/gastos-panel-api";
-import { formatApiError } from "@/lib/erp-api";
+import { ETIQUETA_DESTINO, fetchOpcionesDestino, fetchRubros, fetchServiciosOpciones, type DestinoGasto, type Rubro } from "@/lib/gastos-panel-api";
+import AvisoDeApoyo from "@/components/ui/AvisoDeApoyo";
+import { rotuloDeApoyo, useListaDeApoyo } from "@/lib/lista-de-apoyo";
+import { vaciaSinPermiso } from "@/lib/sin-permiso";
 import type { CargoViatico as Cargo } from "@/lib/viatics-api";
 import { categoriaLabel } from "./_parts";
 import s from "./viatics.module.css";
@@ -20,17 +22,11 @@ export const cargoVacio = (): CargoForm => ({ destino: "", proyectoId: "", servi
 
 /** Proyectos, clientes de servicio y rubros. Se piden al abrir el formulario, no con la pantalla. */
 export function useCatalogosDeCargo() {
-  const [proyectos, setProyectos] = useState<Array<{ id: number; title: string }>>([]);
-  const [servicios, setServicios] = useState<OpcionServicio[]>([]);
+  const proyectos = useListaDeApoyo("proyectos", () => vaciaSinPermiso(fetchOpcionesDestino().then((o) => o?.proyectos ?? [])), "los proyectos");
+  const servicios = useListaDeApoyo("servicios", () => vaciaSinPermiso(fetchServiciosOpciones()), "los clientes de servicio");
   const [rubros, setRubros] = useState<Rubro[]>(RUBROS_DE_RESPALDO);
-  const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let vivo = true;
-    void fetchOpcionesDestino().then(
-      (o) => vivo && setProyectos(o?.proyectos ?? []),
-      (e) => vivo && setError(formatApiError(e, "No se pudieron cargar los proyectos")),
-    );
-    void fetchServiciosOpciones().then((x) => vivo && setServicios(x));
     void fetchRubros(true).then(
       (x) => vivo && x.length > 0 && setRubros(x),
       () => undefined,
@@ -39,7 +35,7 @@ export function useCatalogosDeCargo() {
       vivo = false;
     };
   }, []);
-  return { proyectos, servicios, rubros, error };
+  return { proyectos, servicios, rubros };
 }
 
 export type CatalogosDeCargo = ReturnType<typeof useCatalogosDeCargo>;
@@ -95,11 +91,15 @@ export default function CargoViatico({
           </div>
         ) : null}
       </div>
+      <AvisoDeApoyo
+        de={valor.destino === "PROYECTO" ? [catalogos.proyectos] : valor.destino === "SERVICIO" ? [catalogos.servicios] : []}
+        style={{ gridColumn: "1 / -1", marginBottom: 0 }}
+      />
       {valor.destino === "PROYECTO" ? (
-        <Field label="Proyecto" fullWidth hint={catalogos.error ?? undefined}>
+        <Field label="Proyecto" fullWidth>
           <Select value={valor.proyectoId} disabled={disabled} onChange={(e) => onChange({ ...valor, proyectoId: e.target.value })}>
-            <option value="">Elige el proyecto</option>
-            {catalogos.proyectos.map((p) => (
+            <option value="">{rotuloDeApoyo(catalogos.proyectos, { elige: "Elige el proyecto", vacia: "No hay proyectos activos", fallo: "No cargaron" })}</option>
+            {catalogos.proyectos.lista.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.title}
               </option>
@@ -111,11 +111,11 @@ export default function CargoViatico({
         <Field label="Cliente de servicio" fullWidth>
           <Select
             value={valor.servicioClienteId}
-            disabled={disabled || catalogos.servicios.length === 0}
+            disabled={disabled || catalogos.servicios.lista.length === 0}
             onChange={(e) => onChange({ ...valor, servicioClienteId: e.target.value })}
           >
-            <option value="">{catalogos.servicios.length ? "Elige el cliente" : "Aún no hay clientes de servicio"}</option>
-            {catalogos.servicios.map((c) => (
+            <option value="">{rotuloDeApoyo(catalogos.servicios, { elige: "Elige el cliente", vacia: "Aún no hay clientes de servicio", fallo: "No cargaron" })}</option>
+            {catalogos.servicios.lista.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.nombre}
               </option>

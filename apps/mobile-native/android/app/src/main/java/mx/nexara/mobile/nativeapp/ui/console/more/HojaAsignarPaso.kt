@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.more
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvisoDeApoyo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.layout.Arrangement
@@ -41,6 +42,7 @@ import mx.nexara.mobile.nativeapp.ui.console.reuniones.CampoDia
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
+import mx.nexara.mobile.nativeapp.ui.enterprise.rememberListaDeApoyo
 
 /**
  * «Asignar <paso>» del proyecto (paridad de la web, 18-12-2026): responsable, «Van también», «¿Qué deben documentar?»
@@ -68,7 +70,8 @@ fun HojaAsignarPaso(
     var sistema by remember { mutableStateOf("") }
     var fecha by remember { mutableStateOf("") }
 
-    var personas by remember { mutableStateOf<List<VisibleUserDto>>(emptyList()) }
+    val dePersonas = rememberListaDeApoyo("las personas") { consola.usersFetch() }
+    val personas = dePersonas.lista
     var titulo by remember { mutableStateOf(paso?.let { PasoAsignableRules.tituloInicial(it, proyecto) }.orEmpty()) }
     var responsable by remember { mutableStateOf<VisibleUserDto?>(null) }
     var vanTambien by remember { mutableStateOf<List<VisibleUserDto>>(emptyList()) }
@@ -80,7 +83,6 @@ fun HojaAsignarPaso(
     var enviando by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(Unit) { personas = runCatching { consola.usersFetch() }.getOrDefault(emptyList()) }
     // Si no cargan los tipos se puede crear igual: la API lo deduce del título.
     LaunchedEffect(Unit) { catalogo = runCatching { actividades.tiposActividad() }.getOrNull() }
 
@@ -156,6 +158,7 @@ fun HojaAsignarPaso(
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
+        NxAvisoDeApoyo(dePersonas)
         Text("Responsable *", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.fg)
         Column {
             NxSecondaryButton(

@@ -156,6 +156,7 @@ struct CoreActivityFormView: View {
     @State private var cotizacionId: Int?
     @State private var cotizacionesLigables: [CotizacionResumen]?
     @State private var loaded = false
+    @State private var proyectosNoCargaron = false
     @State private var saving = false
     @State private var error: String?
     /// Tiempo estándar al asignar a otro: la tabla (`GET ai/estandar/tabla`), lo que se cuenta y,
@@ -437,7 +438,9 @@ struct CoreActivityFormView: View {
                         }
                     }
                     LabeledContent("Cliente", value: selectedProject.map { $0.clientName.isEmpty ? "—" : $0.clientName } ?? "Automático")
-                    if loaded && activeProjects.isEmpty {
+                    if proyectosNoCargaron && projects.isEmpty {
+                        NxAvisoDeApoyo([ListaDeApoyoRules.proyectos]) { Task { await cargarProyectos() } }
+                    } else if loaded && activeProjects.isEmpty {
                         Text("No hay proyectos activos de tus clientes.")
                             .font(NxType.bodySmall)
                             .foregroundStyle(NxColors.muted)
@@ -1283,12 +1286,19 @@ struct CoreActivityFormView: View {
     }
 
     @MainActor
+    private func cargarProyectos() async {
+        let leidos = await leerDeApoyo { try await CoreRepository.shared.operationalProjects() }
+        proyectosNoCargaron = leidos == nil
+        // El que se acaba de crear aquí mismo se queda aunque la lista llegue después.
+        if let leidos { projects = leidos + projects.filter { p in !leidos.contains { $0.id == p.id } } }
+    }
+
+    @MainActor
     private func loadMeta() async {
         async let an = CoreRepository.shared.nextActivityNumber()
         async let clientes: Void = cargarClientes()
         // Un encargado sin permiso de OT recibe 403 aquí: no tumba el formulario.
-        let loadedProjects = (try? await CoreRepository.shared.operationalProjects()) ?? []
-        projects = loadedProjects
+        await cargarProyectos()
         await clientes
         nextAn = await an
         loaded = true

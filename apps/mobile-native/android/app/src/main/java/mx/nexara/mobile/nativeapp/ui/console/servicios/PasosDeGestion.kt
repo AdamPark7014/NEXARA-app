@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import java.time.Instant
 import mx.nexara.mobile.nativeapp.data.api.ServicioTicketDto
 import mx.nexara.mobile.nativeapp.ui.console.servicios.ServiciosGestionRules.Paso
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvisoDeApoyo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
@@ -38,6 +39,7 @@ internal fun PasosDeGestion(t: ServicioTicketDto, state: ServiciosUiState, vm: S
     var persona by rememberSaveable(t.id, t.atiende?.id) { mutableStateOf(t.atiende?.id) }
     var motivo by rememberSaveable(t.id, t.estado) { mutableStateOf("") }
     val ancho = Modifier.fillMaxWidth()
+    val sinPersonas = if (state.personasNoCargaron) listOf("las personas") else emptyList()
 
     when (forma) {
         "asignar" -> Formulario(
@@ -48,6 +50,7 @@ internal fun PasosDeGestion(t: ServicioTicketDto, state: ServiciosUiState, vm: S
             onCancelar = { forma = null },
             onEnviar = { persona?.let { vm.asignar(it) { forma = null } } },
         ) {
+            NxAvisoDeApoyo(sinPersonas, vm::cargarPersonas)
             CampoPersona("¿Quién lo atiende?", "Elige a la persona", state.personas.filter { it.atiende != false }, persona, conNadie = false) { persona = it }
         }
         "reabrir", "cancelar" -> {
@@ -81,6 +84,7 @@ internal fun PasosDeGestion(t: ServicioTicketDto, state: ServiciosUiState, vm: S
                 onCancelar = { forma = null },
                 onEnviar = { ServiciosGestionRules.monto(monto)?.let { vm.pedirViatico(usuarioId, categoria, it, para) { forma = null } } },
             ) {
+                NxAvisoDeApoyo(sinPersonas, vm::cargarPersonas)
                 CamposDeViatico(state.personas, usuarioId, { usuarioId = it }, categoria, { categoria = it }, monto, { monto = it }, para, { para = it })
                 Text("Queda pendiente de aprobar, como cualquier viático.", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
             }

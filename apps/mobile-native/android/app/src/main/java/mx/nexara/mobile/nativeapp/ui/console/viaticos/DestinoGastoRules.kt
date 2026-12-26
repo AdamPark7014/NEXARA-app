@@ -25,7 +25,15 @@ data class OpcionesDestino(
     val clientes: List<Pair<Long, String>> = emptyList(),
     /** A quién se le puede prestar o asignar (solo lo usan los préstamos de vehículo). */
     val personas: List<Pair<Long, String>> = emptyList(),
-)
+    /** Las que no se pudieron leer ([PROYECTOS], [CLIENTES]): vacías por una falla, no porque no haya. */
+    val noCargaron: List<String> = emptyList(),
+) {
+    companion object {
+        const val PROYECTOS = "los proyectos"
+        const val CLIENTES = "los clientes de servicio"
+        val NADA = OpcionesDestino(noCargaron = listOf(PROYECTOS, CLIENTES))
+    }
+}
 
 object DestinoGastoRules {
     /** Los rubros por omisión, en el orden de la API; hospedaje y casetas solo fuera de la ciudad. */

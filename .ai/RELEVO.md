@@ -94,6 +94,13 @@
 - iPhone: «Llegar a corregir la asistencia de alguien» se atoró dos corridas porque «Ver los 9» no abrió la lista. Causa sin confirmar. El enlace ahora se toca en 44 puntos y la prueba reintenta una vez y anota «no respondió al primer toque» si vuelve a pasar.
 - Web: no aplica (descarga el archivo del servidor) · API: hecho, sin desplegar · Android: no aplica (Compose ya amplía el toque a 48) · iOS: hecho, falta compilar en GitHub.
 
+- **2026-12-26 00:18 México (06:18 UTC) · claude-code (nube, hilo «Igualar la app con la web») · Una lista que no cargó ya no se enseña como lista vacía.** SIN DESPLEGAR. Sin migración.
+  - Antes, con mala señal, los formularios decían «Aún no hay clientes de servicio», «No tiene actividades abiertas» o dejaban la lista en blanco. Ahora dicen «No se pudieron cargar los proyectos ni las personas» y dejan reintentar sin cerrar la hoja ni perder lo escrito.
+  - Viáticos (pedir, asignar, reparto), vehículos, herramienta y material, tickets y clientes de servicio, proyectos (nuevo, plan, equipo, asignar paso, programar), actividades y formatos, operativo, cotizaciones y escáner de almacén; en iPhone también pagos y «Cuando no esté».
+  - A quien su puesto no le enseña una lista le llega vacía, sin aviso: reintentar no la va a traer.
+  - Piezas: web `useListaDeApoyo` + `AvisoDeApoyo` + `vaciaSinPermiso`; Android `leerDeApoyo` + `NxAvisoDeApoyo`; iOS iguales. Nada de `catch → []` en una lista que alimenta un formulario.
+  - Web, Android, iOS: hecho (web 2,676 pruebas en verde; las apps compilan en el CI). API: no aplica.
+
 ## 2026-12-25 21:59 México (03:59 UTC) · claude-code (nube, hilo «Igualar la app con la web») · Listas y totales que se cortaban sin avisar
 
 - **Totales con parte de los datos:** la ficha del proveedor (200 facturas, 100 órdenes, 100 pagos) y el costo de un proyecto u obra (500 por concepto) sumaban solo lo último; ahora leen todo. Igual los clientes de los reportes de ventas.

@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mx.nexara.mobile.nativeapp.data.api.MyActivityItemDto
 import mx.nexara.mobile.nativeapp.data.api.ViaticoDto
+import mx.nexara.mobile.nativeapp.data.api.leerDeApoyo
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository
 import mx.nexara.mobile.nativeapp.data.viaticos.ViaticosRepository
@@ -40,6 +41,7 @@ data class ViaticoDetalleUiState(
     /** Actividades abiertas, para repartir el gasto entre ellas. */
     val actividades: List<MyActivityItemDto> = emptyList(),
     val cargandoActividades: Boolean = false,
+    val actividadesNoCargaron: Boolean = false,
     val enviando: Boolean = false,
     val accionError: String? = null,
     val mensaje: String? = null,
@@ -154,10 +156,8 @@ class ViaticoDetalleViewModel(app: Application) : AndroidViewModel(app) {
         if (_state.value.cargandoActividades || _state.value.actividades.isNotEmpty()) return
         _state.update { it.copy(cargandoActividades = true) }
         viewModelScope.launch {
-            val abiertas = withContext(Dispatchers.IO) {
-                runCatching { actividadesRepo.myActivities().open.orEmpty() }.getOrDefault(emptyList())
-            }
-            _state.update { it.copy(cargandoActividades = false, actividades = abiertas) }
+            val abiertas = leerDeApoyo { actividadesRepo.myActivities().open.orEmpty() }
+            _state.update { it.copy(cargandoActividades = false, actividades = abiertas.orEmpty(), actividadesNoCargaron = abiertas == null) }
         }
     }
 

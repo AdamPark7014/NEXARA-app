@@ -1,13 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { avisoDeshacer } from "@/components/AvisoDeshacer";
 import type { ActividadFija } from "@/components/asignar/ParaQuien";
 import { Alert, Button, DateInput, Field, FieldGrid, Input, LinkButton, Select, Textarea } from "@/components/base";
 import { toast } from "@/components/Toast";
+import AvisoDeApoyo from "@/components/ui/AvisoDeApoyo";
 import Modal from "@/components/ui/Modal";
 import { deshacerAlta } from "@/lib/deshacer-api";
-import { errorSeguidoDe, formatApiError } from "@/lib/erp-api";
+import { formatApiError } from "@/lib/erp-api";
+import { useListaDeApoyo } from "@/lib/lista-de-apoyo";
+import { vaciaSinPermiso } from "@/lib/sin-permiso";
 import { assignViaticoLote } from "@/lib/viatics-api";
 import { centavosViatico as centavos, pesosViatico as dinero } from "@/lib/viatics-display";
 import { SelectorMultiple } from "./_parts";
@@ -57,37 +60,20 @@ export default function AsignarViatico({
   const [vehicleId, setVehicleId] = useState("");
   const [desde, setDesde] = useState("");
   const [hasta, setHasta] = useState("");
-  const [personas, setPersonas] = useState<Persona[]>([]);
-  const [actividades, setActividades] = useState<Actividad[]>([]);
-  const [vehiculos, setVehiculos] = useState<Vehiculo[]>([]);
-  const [cargando, setCargando] = useState(true);
-  const [avisoCatalogo, setAvisoCatalogo] = useState<string | null>(null);
+  const dePersonas = useListaDeApoyo(
+    token,
+    async () => (await pedirLista<Persona>("users/assignable", token)).map((u) => ({ ...u, nombre: u.nombre || `Persona #${u.id}` })),
+    "las personas",
+  );
+  // Desde una actividad ya se sabe cuál es: no hace falta la lista.
+  const deActividades = useListaDeApoyo(actividad ? null : token, () => vaciaSinPermiso(pedirLista<Actividad>("activities", token)), "las actividades");
+  const deVehiculos = useListaDeApoyo(token, () => vaciaSinPermiso(pedirLista<Vehiculo>("vehicles/inventory", token)), "los vehículos");
+  const personas = dePersonas.lista;
+  const actividades = deActividades.lista;
+  const vehiculos = deVehiculos.lista;
+  const cargando = dePersonas.estado === "cargando";
   const [falla, setFalla] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
-
-  useEffect(() => {
-    let vivo = true;
-    // Si falla un catálogo se puede seguir con lo que sí cargó.
-    void Promise.allSettled([
-      pedirLista<Persona>("users/assignable", token),
-      // Desde una actividad ya se sabe cuál es: no hace falta la lista.
-      actividad ? Promise.resolve<Actividad[]>([]) : pedirLista<Actividad>("activities", token),
-      pedirLista<Vehiculo>("vehicles/inventory", token),
-    ]).then(([gente, actos, autos]) => {
-      if (!vivo) return;
-      const fallos: string[] = [];
-      if (gente.status === "fulfilled") setPersonas(gente.value.map((u) => ({ ...u, nombre: u.nombre || `Persona #${u.id}` })));
-      else fallos.push(formatApiError(gente.reason, "no se pudo cargar la lista de personas"));
-      if (actos.status === "fulfilled") setActividades(actos.value);
-      else fallos.push(formatApiError(actos.reason, "no se pudo cargar la lista de actividades"));
-      if (autos.status === "fulfilled") setVehiculos(autos.value);
-      setAvisoCatalogo(fallos.length ? fallos.join(" · ") : null);
-      setCargando(false);
-    });
-    return () => {
-      vivo = false;
-    };
-  }, [token, actividad]);
 
   const cuenta = useMemo(() => {
     const porPersona = centavos(monto);
@@ -165,13 +151,7 @@ export default function AsignarViatico({
       }
     >
       <FieldGrid>
-        {avisoCatalogo ? (
-          <div className={s.completo}>
-            <Alert tone="warning" role="alert" onDismiss={() => setAvisoCatalogo(null)}>
-              {errorSeguidoDe(avisoCatalogo, "Puedes seguir con lo que sí cargó.")}
-            </Alert>
-          </div>
-        ) : null}
+        <AvisoDeApoyo de={[dePersonas, deActividades, deVehiculos]} style={{ gridColumn: "1 / -1", marginBottom: 0 }} />
         <Field label="A quién" fullWidth hint={cargando ? "Cargando el equipo…" : "Cada persona recibe su propio viático por el monto de abajo."}>
           <SelectorMultiple
             opciones={personas}
@@ -182,7 +162,7 @@ export default function AsignarViatico({
             placeholder={actividad ? "Agregar a alguien más…" : "Buscar por nombre, puesto o correo…"}
             plegada={Boolean(actividad)}
             etiqueta="beneficiarios"
-            vacio="No hay personas a las que puedas asignarles un viático."
+            vacio={dePersonas.noCargo ? "Las personas no cargaron." : "No hay personas a las que puedas asignarles un viático."}
             disabled={guardando}
           />
         </Field>
@@ -223,7 +203,7 @@ export default function AsignarViatico({
                   detalleDe={(a) => a.titulo || null}
                   placeholder="Buscar por folio o título…"
                   etiqueta="actividades"
-                  vacio="No hay actividades a la vista para ligar el viático."
+                  vacio={deActividades.noCargo ? "Las actividades no cargaron." : "No hay actividades a la vista para ligar el viático."}
                   disabled={guardando}
                 />
               </Field>

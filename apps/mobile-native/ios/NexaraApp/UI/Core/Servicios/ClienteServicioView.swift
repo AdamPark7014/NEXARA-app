@@ -6,6 +6,8 @@ struct ClienteServicioView: View {
     let clienteId: Int
     let personas: [ServicioPersona]
     var alCambiar: () -> Void = {}
+    /// Presente si las personas no se pudieron leer: las hojas de viático, estancia y datos las necesitan.
+    var releerPersonas: (() -> Void)?
 
     private enum Seccion: String, CaseIterable { case tickets = "Tickets", sucursales = "Sucursales", viaticos = "Viáticos", datos = "Datos" }
 
@@ -43,6 +45,7 @@ struct ClienteServicioView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                if let releerPersonas { NxAvisoDeApoyo([ListaDeApoyoRules.personas], onReintentar: releerPersonas) }
                 if let cliente {
                     contenido(cliente)
                 } else if let error {

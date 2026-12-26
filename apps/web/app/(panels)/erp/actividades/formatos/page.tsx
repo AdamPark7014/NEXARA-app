@@ -21,6 +21,7 @@ import {
   SkeletonRows,
 } from "@/components/base";
 import { ClienteRapido } from "@/components/erp/ClienteRapido";
+import AvisoDeApoyo from "@/components/ui/AvisoDeApoyo";
 import { useUser } from "@/components/UserContext";
 import { formatMinutes, shortName } from "@/lib/activity-labels";
 import { useCronometroProceso } from "@/lib/cronometro-proceso";
@@ -54,6 +55,8 @@ import {
   provisionSalesServiceClient,
   type SalesClient,
 } from "@/lib/sales-api";
+import { useListaDeApoyo } from "@/lib/lista-de-apoyo";
+import { vaciaSinPermiso } from "@/lib/sin-permiso";
 import AtajoEscrito from "./AtajoEscrito";
 import DetalleRenglon from "./DetalleRenglon";
 import EditorFormato from "./EditorFormato";
@@ -97,11 +100,22 @@ function FormatosActividad() {
 
   const [formatos, setFormatos] = useState<FormatoActividad[] | null>(null);
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
-  const [personas, setPersonas] = useState<AssignableUserOption[]>([]);
-  const [clientes, setClientes] = useState<SalesClient[]>([]);
+  const dePersonas = useListaDeApoyo<AssignableUserOption>(token || null, () => vaciaSinPermiso(listAssignableUsers(token!)), "las personas");
+  const deClientes = useListaDeApoyo<SalesClient>(
+    token || null,
+    () => vaciaSinPermiso(listSalesClients(token!).then((c) => [...c].sort((a, b) => a.name.localeCompare(b.name, "es")))),
+    "los clientes",
+  );
+  const deProyectos = useListaDeApoyo<OperationalProjectRow>(
+    token || null,
+    () => vaciaSinPermiso(listOperationalProjects(token!).then((p) => p.filter((x) => x.status === "ACTIVE"))),
+    "los proyectos",
+  );
+  const personas = dePersonas.lista;
+  const clientes = deClientes.lista;
+  const proyectos = deProyectos.lista;
   /** Los que están en Servicios; null mientras no se sabe (el servidor revisa igual). */
   const [idsDeServicios, setIdsDeServicios] = useState<Set<number> | null>(null);
-  const [proyectos, setProyectos] = useState<OperationalProjectRow[]>([]);
   const [puedeCrearCliente, setPuedeCrearCliente] = useState(false);
 
   const [elegidoId, setElegidoId] = useState<number | null>(null);
@@ -180,16 +194,9 @@ function FormatosActividad() {
   useEffect(() => {
     if (!token) return;
     void cargarFormatos();
-    void listAssignableUsers(token).then(setPersonas).catch(() => setPersonas([]));
-    void listSalesClients(token)
-      .then((c) => setClientes([...c].sort((a, b) => a.name.localeCompare(b.name, "es"))))
-      .catch(() => setClientes([]));
     void listSalesClients(token, { sector: "CORPORATIVO" })
       .then((c) => setIdsDeServicios(new Set(c.map((x) => x.id))))
       .catch(() => setIdsDeServicios(null));
-    void listOperationalProjects(token)
-      .then((p) => setProyectos(p.filter((x) => x.status === "ACTIVE")))
-      .catch(() => setProyectos([]));
     void getClientPermissions(token)
       .then((p) => setPuedeCrearCliente(Boolean(p.puedeAltaRapida)))
       .catch(() => setPuedeCrearCliente(false));
@@ -423,6 +430,7 @@ function FormatosActividad() {
               </div>
             ) : null}
 
+            <AvisoDeApoyo de={[dePersonas, deClientes, deProyectos]} />
             <FieldGrid>
               <Grupo label="Cliente" required={requiereCliente} optional={!requiereCliente}>
                 <ClienteRapido

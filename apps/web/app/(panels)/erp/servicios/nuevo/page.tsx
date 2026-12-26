@@ -4,8 +4,11 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Field, FieldGrid, FormPage, FormSection, Input, Select } from "@/components/base";
+import AvisoDeApoyo from "@/components/ui/AvisoDeApoyo";
 import { useUser } from "@/components/UserContext";
-import { mensajeError, serviciosApi, type Persona } from "@/lib/servicios-api";
+import { useListaDeApoyo } from "@/lib/lista-de-apoyo";
+import { mensajeError, serviciosApi } from "@/lib/servicios-api";
+import { vaciaSinPermiso } from "@/lib/sin-permiso";
 
 const sugerirPrefijo = (nombre: string) => {
   const p = nombre
@@ -25,16 +28,12 @@ const sugerirPrefijo = (nombre: string) => {
 export default function NuevoClienteServicio() {
   const router = useRouter();
   const { token, user } = useUser();
-  const [personas, setPersonas] = useState<Persona[]>([]);
+  const dePersonas = useListaDeApoyo(token || null, () => vaciaSinPermiso(serviciosApi.personas(token!)), "las personas");
+  const personas = dePersonas.lista;
   const [f, setF] = useState({ nombre: "", prefijo: "", encargadoId: "", razonSocial: "", rfc: "", contactoNombre: "", contactoCorreo: "", contactoTelefono: "" });
   const [prefijoTocado, setPrefijoTocado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
-
-  useEffect(() => {
-    if (!token) return;
-    serviciosApi.personas(token).then(setPersonas).catch(() => setPersonas([]));
-  }, [token]);
 
   useEffect(() => {
     if (user?.id && !f.encargadoId) setF((x) => ({ ...x, encargadoId: String(user.id) }));
@@ -70,6 +69,7 @@ export default function NuevoClienteServicio() {
       loading={guardando}
     >
       <FormSection title="Cliente" step={1}>
+        <AvisoDeApoyo de={[dePersonas]} />
         <FieldGrid columns={2}>
           <Field label="Nombre" required>
             <Input value={f.nombre} onChange={cambiar("nombre")} placeholder="Ej. Hotel Las Palmas" autoFocus maxLength={160} />

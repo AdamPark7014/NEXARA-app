@@ -1,12 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { CampoActividad, CampoPersona, useParaQuien, type ActividadFija } from "@/components/asignar/ParaQuien";
 import { Alert, Button, Field, Input, Select } from "@/components/base";
 import { toast } from "@/components/Toast";
+import AvisoDeApoyo from "@/components/ui/AvisoDeApoyo";
 import Modal from "@/components/ui/Modal";
 import { asList, erpFetch, formatApiError } from "@/lib/erp-api";
-import { asignarVehiculo, fetchEstatusVehiculos, fetchOpcionesDestino, fetchServiciosOpciones, type OpcionServicio, type OpcionesDestino } from "@/lib/gastos-panel-api";
+import { asignarVehiculo, fetchEstatusVehiculos, fetchOpcionesDestino, fetchServiciosOpciones } from "@/lib/gastos-panel-api";
+import { rotuloDeApoyo, useListaDeApoyo } from "@/lib/lista-de-apoyo";
+import { vaciaSinPermiso } from "@/lib/sin-permiso";
 import { solicitarVehiculo, type VehiculoPedible } from "@/lib/vehiculos-api";
 import { aCampoFecha, comoPedible, conPunto, fechasDeActividad, momentoDe, regresoSugerido, salidaSugerida } from "@/lib/vehiculos-prestamos";
 import ParaQue, { DESTINO_VACIO, destinoListo, destinoParaApi } from "@/components/asignar/ParaQue";
@@ -41,11 +44,20 @@ export default function FormularioVehiculo({
 }) {
   const asigna = modo === "asignar";
   const q = useParaQuien({ activo: asigna, actividad });
-  const [propia, setPropia] = useState<VehiculoPedible[] | null>(dada ?? null);
-  const flotilla = useMemo(() => dada ?? propia ?? [], [dada, propia]);
-  const [opciones, setOpciones] = useState<OpcionesDestino | null>(null);
-  const [servicios, setServicios] = useState<OpcionServicio[] | null>(null);
-  const [mias, setMias] = useState<MiActividad[]>([]);
+  const deFlotilla = useListaDeApoyo(
+    dada ? null : token,
+    async () => (await fetchEstatusVehiculos()).vehiculos.filter((x) => x.estado !== "INACTIVO").map(comoPedible),
+    "los vehículos",
+  );
+  const flotilla = dada ?? deFlotilla.lista;
+  const proyectos = useListaDeApoyo(token, () => vaciaSinPermiso(fetchOpcionesDestino().then((o) => o?.proyectos ?? [])), "los proyectos");
+  const servicios = useListaDeApoyo(token, () => vaciaSinPermiso(fetchServiciosOpciones()), "los clientes de servicio");
+  const deMias = useListaDeApoyo(
+    asigna ? null : token,
+    () => vaciaSinPermiso(erpFetch<unknown>("tool-requests/mis-actividades", token).then((d) => asList<MiActividad>(d))),
+    "tus actividades",
+  );
+  const mias = deMias.lista;
   const [vehicleId, setVehicleId] = useState(() => (inicial ? String(inicial) : ""));
   const [para, setPara] = useState(DESTINO_VACIO);
   const [miActividad, setMiActividad] = useState("");
@@ -55,39 +67,6 @@ export default function FormularioVehiculo({
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
   const { sale, regresa } = fechas;
-
-  useEffect(() => {
-    let vivo = true;
-    fetchOpcionesDestino().then(
-      (o) => vivo && setOpciones(o),
-      () => vivo && setOpciones({ destinos: [], proyectos: [], personas: [] }),
-    );
-    void fetchServiciosOpciones().then((x) => vivo && setServicios(x));
-    if (!asigna) {
-      erpFetch<unknown>("tool-requests/mis-actividades", token).then(
-        (d) => vivo && setMias(asList<MiActividad>(d)),
-        () => undefined,
-      );
-    }
-    return () => {
-      vivo = false;
-    };
-  }, [token, asigna]);
-  useEffect(() => {
-    if (dada) return;
-    let vivo = true;
-    fetchEstatusVehiculos().then(
-      (d) => vivo && setPropia(d.vehiculos.filter((x) => x.estado !== "INACTIVO").map(comoPedible)),
-      (e) => {
-        if (!vivo) return;
-        setPropia([]);
-        setError(formatApiError(e, "No se pudieron cargar los vehículos"));
-      },
-    );
-    return () => {
-      vivo = false;
-    };
-  }, [dada]);
 
   const actividadId = asigna ? q.actividadId : miActividad;
   /** Una actividad de otro día mueve la salida y el regreso a ese día, mientras nadie los haya tocado. */
@@ -139,7 +118,7 @@ export default function FormularioVehiculo({
     }
   };
 
-  const cargandoFlotilla = !dada && !propia;
+  const enQueQuedo = dada ? { estado: "lista" as const, lista: dada } : deFlotilla;
   return (
     <Modal
       open
@@ -158,15 +137,16 @@ export default function FormularioVehiculo({
       }
     >
       <div className={s.campos}>
-        {error || q.error ? (
+        {error ? (
           <Alert tone="danger" role="alert">
-            {error ?? q.error}
+            {error}
           </Alert>
         ) : null}
+        <AvisoDeApoyo de={[deFlotilla, deMias]} style={{ marginBottom: 0 }} />
         {asigna ? <CampoPersona q={q} disabled={guardando} /> : null}
-        <Field label="Vehículo" required hint={flotilla.length || cargandoFlotilla ? undefined : "Aún no hay vehículos dados de alta."}>
+        <Field label="Vehículo" required hint={flotilla.length || enQueQuedo.estado !== "lista" ? undefined : "Aún no hay vehículos dados de alta."}>
           <Select value={vehicleId} onChange={(e) => setVehicleId(e.target.value)} disabled={!flotilla.length}>
-            <option value="">{cargandoFlotilla ? "Cargando…" : "Elige el vehículo"}</option>
+            <option value="">{rotuloDeApoyo(enQueQuedo, { elige: "Elige el vehículo", vacia: "Sin vehículos", fallo: "No cargaron" })}</option>
             {orden.map((x) => (
               <option key={x.id} value={x.id}>
                 {[x.nombre, x.placas, comoAnda(x)].filter(Boolean).join(" · ")}
@@ -188,7 +168,7 @@ export default function FormularioVehiculo({
             </Select>
           </Field>
         ) : null}
-        {actividadId ? null : <ParaQue valor={para} onChange={setPara} proyectos={opciones?.proyectos ?? null} servicios={servicios} />}
+        {actividadId ? null : <ParaQue valor={para} onChange={setPara} proyectos={proyectos} servicios={servicios} />}
         <div className={s.par}>
           <Field label="Sale" required>
             <Input type="datetime-local" value={sale} onChange={(e) => cambiarFecha({ sale: e.target.value })} />

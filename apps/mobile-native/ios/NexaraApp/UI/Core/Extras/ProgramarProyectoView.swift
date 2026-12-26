@@ -105,6 +105,7 @@ private struct ProgramarEtapaView: View {
             VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 NxFechaCampo(label: "Primer día", value: $f.inicio, permitirLimpiar: false)
                 NxFechaCampo(label: "Último día", value: $f.fin, permitirLimpiar: false)
+                NxAvisoDeApoyo(modelo.personasNoCargaron ? [ListaDeApoyoRules.personas] : []) { Task { await modelo.cargarPersonas() } }
                 ElegirPersonaDelProyecto(etiqueta: "Quién la lleva", personas: modelo.personas, elegida: $f.persona, permitirNadie: false)
                 apoyo
                 porSitio

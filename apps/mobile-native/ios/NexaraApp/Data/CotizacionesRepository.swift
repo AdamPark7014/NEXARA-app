@@ -759,17 +759,22 @@ final class CotizacionesRepository {
             struct C: Decodable { let id: Int; let nombre: String? }
             let clientes: [C]?
         }
-        async let d = ApiClient.shared.get("documentos/opciones")
-        async let s = ApiClient.shared.get("servicios/opciones")
-        let doc = (try? await d).flatMap { try? JSONDecoder().decode(Documento.self, from: $0) }
-        let ser = (try? await s).flatMap { try? JSONDecoder().decode(Servicio.self, from: $0) }
+        async let d = leerDeApoyo(vacio: Documento(proyectos: nil, clientesFinales: nil)) {
+            try JSONDecoder().decode(Documento.self, from: try await ApiClient.shared.get("documentos/opciones"))
+        }
+        async let s = leerDeApoyo(vacio: Servicio(clientes: nil)) {
+            try JSONDecoder().decode(Servicio.self, from: try await ApiClient.shared.get("servicios/opciones"))
+        }
+        let (doc, ser) = await (d, s)
         return OpcionesDestino(
             proyectos: (doc?.proyectos ?? []).map { p in
                 let titulo = p.titulo?.nilSiVacio ?? "Proyecto \(p.id)"
                 return OpcionDestino(id: p.id, nombre: p.cliente?.nilSiVacio.map { "\(titulo) · \($0)" } ?? titulo)
             },
             clientes: (ser?.clientes ?? []).map { OpcionDestino(id: $0.id, nombre: $0.nombre?.nilSiVacio ?? "Cliente \($0.id)") },
-            clientesFinales: (doc?.clientesFinales ?? []).map { OpcionDestino(id: $0.id, nombre: $0.nombre?.nilSiVacio ?? "Cliente \($0.id)") }
+            clientesFinales: (doc?.clientesFinales ?? []).map { OpcionDestino(id: $0.id, nombre: $0.nombre?.nilSiVacio ?? "Cliente \($0.id)") },
+            noCargaron: (doc == nil ? [ListaDeApoyoRules.proyectos, ListaDeApoyoRules.clientesFinales] : [])
+                + (ser == nil ? [ListaDeApoyoRules.clientesDeServicio] : [])
         )
     }
 

@@ -17,6 +17,15 @@ enum DestinoGasto: String, CaseIterable, Identifiable {
         case .operativo: return "Operativo"
         }
     }
+
+    /// Cómo se llama su lista en «No se pudieron cargar …».
+    var lista: String {
+        switch self {
+        case .proyecto: return ListaDeApoyoRules.proyectos
+        case .servicio: return ListaDeApoyoRules.clientesDeServicio
+        case .operativo: return ListaDeApoyoRules.clientesFinales
+        }
+    }
 }
 
 /// Lo que el formulario manda: destino, su liga (si la lleva) y si el viaje es foráneo.
@@ -47,6 +56,10 @@ struct OpcionesDestino: Equatable {
     var clientesFinales: [OpcionDestino] = []
     /// A quién se le puede asignar algo (prestar un vehículo).
     var personas: [OpcionDestino] = []
+    /// Lo que no se pudo leer: su lista vacía es una falla, no que no haya.
+    var noCargaron: [String] = []
+
+    func fallo(_ destino: DestinoGasto) -> Bool { noCargaron.contains(destino.lista) }
 }
 
 enum DestinoGastoRules {
@@ -120,8 +133,16 @@ struct SeccionDestinoGasto: View {
     var titulo: String = "¿De qué es?"
     /// Cotizaciones (8.2): «Operativo» es un cliente final y hay que elegirlo; la opción se llama «Cliente final».
     var operativoConClienteFinal: Bool = false
+    /// Vuelve a leer las opciones que no llegaron.
+    let onReintentar: () -> Void
 
     @State private var eligiendo = false
+
+    /// La lista del destino elegido no se pudo leer.
+    private var fallo: Bool {
+        guard let destino, llevaLiga else { return false }
+        return opciones?.fallo(destino) == true
+    }
 
     /// Si lo elegido se liga a un proyecto o a un cliente concreto.
     private var llevaLiga: Bool {
@@ -143,6 +164,8 @@ struct SeccionDestinoGasto: View {
                 destino = nuevo
             }
             .accessibilityIdentifier("viatico-destino")
+
+            if fallo, let destino { NxAvisoDeApoyo([destino.lista], onReintentar: onReintentar) }
 
             if llevaLiga || conForaneo {
                 NxFormGroup {
@@ -179,7 +202,7 @@ struct SeccionDestinoGasto: View {
             HojaElegirDestino(
                 titulo: destino == .proyecto ? "¿De qué proyecto?" : destino == .servicio ? "¿De qué cliente de servicio?" : "¿Qué cliente final?",
                 opciones: destino == .proyecto ? opciones?.proyectos : destino == .servicio ? opciones?.clientes : opciones?.clientesFinales,
-                textoVacio: destino == .proyecto ? "No hay proyectos activos." : destino == .servicio ? "No hay clientes de servicio." : "No hay clientes finales."
+                textoVacio: fallo ? "\(ListaDeApoyoRules.titulo([destino?.lista ?? ""]))." : destino == .proyecto ? "No hay proyectos activos." : destino == .servicio ? "No hay clientes de servicio." : "No hay clientes finales."
             ) { op in
                 eleccion = op
                 eligiendo = false

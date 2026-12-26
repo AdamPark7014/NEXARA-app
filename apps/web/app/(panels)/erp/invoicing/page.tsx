@@ -41,10 +41,13 @@ import { deshacerPago } from "@/lib/contabilidad-hoy";
 import { getErpFinanceSectionConfig } from "@/lib/section-views";
 import { buildApiUrl } from "@/lib/api-base";
 import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog";
+import AvisoDeApoyo from "@/components/ui/AvisoDeApoyo";
 import Modal from "@/components/ui/Modal";
 import { toast } from "@/components/Toast";
 import FinanceModuleRail from "@/components/erp/FinanceModuleRail";
 import { formatApiError } from "@/lib/erp-api";
+import { useListaDeApoyo } from "@/lib/lista-de-apoyo";
+import { vaciaSinPermiso } from "@/lib/sin-permiso";
 import {
   COMMERCIAL_LABEL,
   CopyableRef,
@@ -183,7 +186,12 @@ export default function InvoicingPage() {
    * siempre. Quien solo tiene permiso de facturar no ve bancos: en ese caso la
    * lista llega vacía y el campo no se pinta, en vez de reventar la pantalla.
    */
-  const [bankAccounts, setBankAccounts] = useState<Array<{ id: number; name: string; bankName: string; currency: string }>>([]);
+  const deCuentas = useListaDeApoyo<{ id: number; name: string; bankName: string; currency: string }>(
+    token || null,
+    () => vaciaSinPermiso(apiFetch("accounting/invoices/cuentas-de-cobro", token!)),
+    "las cuentas de destino",
+  );
+  const bankAccounts = deCuentas.lista;
   /**
    * La contraparte de la factura. Cuentas por pagar y el expediente del
    * proveedor se agrupan por `Invoice.supplierId`, y cuentas por cobrar por
@@ -192,10 +200,26 @@ export default function InvoicingPage() {
    * porque viven en otros módulos; si el rol no los ve, llegan vacías y el
    * campo no estorba.
    */
-  const [suppliers, setSuppliers] = useState<Array<{ id: number; name: string; rfc?: string | null }>>([]);
-  const [salesClients, setSalesClients] = useState<ClienteFiscal[]>([]);
+  const deProveedores = useListaDeApoyo<{ id: number; name: string; rfc?: string | null }>(
+    showForm ? token || null : null,
+    () => vaciaSinPermiso(apiFetch("procurement/purchase-orders/suppliers", token!).then((d) => (Array.isArray(d) ? d : (d?.data ?? [])))),
+    "los proveedores",
+  );
+  const suppliers = deProveedores.lista;
   /** Clientes que no cupieron en el recorrido: se avisa, no se recorta callando. */
   const [clientesParciales, setClientesParciales] = useState<Parcial | null>(null);
+  const deClientes = useListaDeApoyo<ClienteFiscal>(
+    showForm ? token || null : null,
+    () =>
+      vaciaSinPermiso(
+        fetchCatalogo<ClienteFiscal>("ventas/clientes", token!).then(({ filas, parcial }) => {
+          setClientesParciales(parcial);
+          return filas;
+        }),
+      ),
+    "los clientes",
+  );
+  const salesClients = deClientes.lista;
   /** Errores de timbrar/cancelar que mueren con el ConfirmDialog si solo hay toast. */
   const [actionError, setActionError] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
@@ -251,29 +275,6 @@ export default function InvoicingPage() {
   }, [token, filter]);
 
   useEffect(() => { void load(); }, [load]);
-
-  useEffect(() => {
-    if (!token) return;
-    void apiFetch("accounting/invoices/cuentas-de-cobro", token)
-      .then((data) => setBankAccounts(Array.isArray(data) ? data : []))
-      .catch(() => setBankAccounts([]));
-  }, [token]);
-
-  useEffect(() => {
-    if (!showForm || !token) return;
-    void apiFetch("procurement/purchase-orders/suppliers", token)
-      .then((data) => setSuppliers(Array.isArray(data) ? data : (data?.data ?? [])))
-      .catch(() => setSuppliers([]));
-    void fetchCatalogo<ClienteFiscal>("ventas/clientes", token)
-      .then(({ filas, parcial }) => {
-        setSalesClients(filas);
-        setClientesParciales(parcial);
-      })
-      .catch(() => {
-        setSalesClients([]);
-        setClientesParciales(null);
-      });
-  }, [showForm, token]);
 
   const [searchQ, setSearchQ] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
@@ -1004,6 +1005,7 @@ export default function InvoicingPage() {
               <option value="EXPENSE">Egreso (proveedor)</option>
             </Select>
           </Field>
+          {!editingInvoice ? <AvisoDeApoyo de={[form.type === "INCOME" ? deClientes : deProveedores]} style={{ gridColumn: "1 / -1", marginBottom: 0 }} /> : null}
           {!editingInvoice && (form.type === "INCOME" ? salesClients.length > 0 : suppliers.length > 0) && (
             <Field
               label={form.type === "INCOME" ? "Cliente" : "Proveedor"}
@@ -1155,6 +1157,7 @@ export default function InvoicingPage() {
               <Field label="Referencia" optional hint="Clave de rastreo del SPEI o folio del cheque.">
                 <Input value={paymentForm.reference} onChange={(e) => setPaymentForm((f) => ({ ...f, reference: e.target.value }))} placeholder="Clave de rastreo, folio…" />
               </Field>
+              <AvisoDeApoyo de={[deCuentas]} style={{ gridColumn: "1 / -1", marginBottom: 0 }} />
               {bankAccounts.length > 0 && (
                 <Field
                   label="Cuenta de destino"

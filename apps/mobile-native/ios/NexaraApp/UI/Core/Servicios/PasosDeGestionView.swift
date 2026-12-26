@@ -16,13 +16,14 @@ struct PasosDeGestionView: View {
     @State private var motivo = ""
     @State private var viatico = CamposDeViatico.Datos()
     @State private var personas: [ServicioPersona] = []
+    @State private var personasNoCargaron = false
 
     private var libre: Bool { ocupado == nil }
 
     var body: some View {
         if ticket.puedeGestionar == true {
             contenido
-                .task { if personas.isEmpty { personas = (try? await ServiciosRepository.shared.personas()) ?? [] } }
+                .task { if personas.isEmpty { await cargarPersonas() } }
                 // Al cambiar el estado, el formulario que quedaba abierto ya no aplica.
                 .onChange(of: ticket.estado) { _, _ in cerrar() }
         }
@@ -37,6 +38,17 @@ struct PasosDeGestionView: View {
 
     private func cerrar() { forma = nil }
 
+    @MainActor
+    private func cargarPersonas() async {
+        let leidas = await leerDeApoyo { try await ServiciosRepository.shared.personas() }
+        personasNoCargaron = leidas == nil
+        if let leidas { personas = leidas }
+    }
+
+    private var avisoDePersonas: some View {
+        NxAvisoDeApoyo(personasNoCargaron ? [ListaDeApoyoRules.personas] : []) { Task { await cargarPersonas() } }
+    }
+
     @ViewBuilder
     private var contenido: some View {
         switch forma {
@@ -46,6 +58,7 @@ struct PasosDeGestionView: View {
                 guard let persona else { return }
                 correr("asignar", "No se pudo asignar el ticket", { try await ServiciosRepository.shared.asignar(ticket.id, a: persona) }, cerrar)
             } campos: {
+                avisoDePersonas
                 ElegirPersonaDeServicio(
                     etiqueta: "¿Quién lo atiende?", vacio: "Elige a la persona", personas: personas.filter { $0.atiende != false }, elegida: $persona, conNadie: false
                 )
@@ -71,6 +84,7 @@ struct PasosDeGestionView: View {
                 guard let body = CamposDeViatico.cuerpo(viatico, ticketId: ticket.id) else { return }
                 correr("viatico", "No se pudo pedir el viático", { try await ServiciosRepository.shared.crearViatico(body) }, cerrar)
             } campos: {
+                avisoDePersonas
                 CamposDeViatico(personas: personas, datos: $viatico)
             }
         case nil:

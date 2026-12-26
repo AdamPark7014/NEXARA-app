@@ -112,6 +112,8 @@ struct FormatosView: View {
     @State private var personas: [PersonaAsignable] = []
     @State private var clientes: [CoreSalesClient] = []
     @State private var clientesCargados = false
+    /// Las listas que no se pudieron leer.
+    @State private var noCargaron: [String] = []
 
     @State private var elegido: FormatoActividad?
     @State private var cantidad = 1
@@ -194,6 +196,7 @@ struct FormatosView: View {
                 .foregroundStyle(NxColors.dangerText)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        NxAvisoDeApoyo(noCargaron) { Task { await cargarListas() } }
         // Primero el camino de la web: la persona, luego el tipo que puede recibir y su proyecto, servicio o cliente.
         Text("Elige a la persona: verás los tipos que puede recibir y el proyecto, servicio o cliente, igual que en la web.")
             .font(.system(size: 13))
@@ -551,12 +554,30 @@ struct FormatosView: View {
             let lista = try await CoreRepository.shared.formatosActividad()
             formatos = lista
             if let primero = lista.first { elegir(primero) }
-            personas = await CoreRepository.shared.personasAsignables()
-            clientes = (try? await ClientesRepository.shared.listAll()) ?? []
-            clientesCargados = true
+            await cargarListas()
         } catch {
             fallo = error.toUserMessage(fallback: "No se pudieron cargar los formatos")
         }
+    }
+
+    /// Lo que no llegó se dice y se vuelve a pedir; lo que ya está, no.
+    @MainActor
+    private func cargarListas() async {
+        var fallaron: [String] = []
+        if personas.isEmpty {
+            let leidas = await CoreRepository.shared.personasDeApoyo()
+            if let leidas { personas = leidas } else { fallaron.append(ListaDeApoyoRules.personas) }
+        }
+        if !clientesCargados {
+            let leidos = await leerDeApoyo { try await ClientesRepository.shared.listAll() }
+            if let leidos {
+                clientes = leidos
+                clientesCargados = true
+            } else {
+                fallaron.append(ListaDeApoyoRules.clientes)
+            }
+        }
+        noCargaron = fallaron
     }
 
     private func elegir(_ formato: FormatoActividad) {

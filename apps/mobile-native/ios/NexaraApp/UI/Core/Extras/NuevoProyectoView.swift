@@ -15,6 +15,7 @@ struct NuevoProyectoView: View {
     @State private var clientes: [Reglas.Cliente]?
     @State private var errorClientes: String?
     @State private var personas: [PersonaAsignable] = []
+    @State private var personasNoCargaron = false
     @State private var cotizaciones: [CotizacionResumen] = []
     @State private var guardando = false
     @State private var error: String?
@@ -71,6 +72,7 @@ struct NuevoProyectoView: View {
                 }
                 NxFechaCampo(label: "Empieza", value: $b.inicio)
                 NxFechaCampo(label: "Termina", value: $b.fin)
+                NxAvisoDeApoyo(personasNoCargaron ? [ListaDeApoyoRules.personas] : []) { Task { await cargarPersonas() } }
                 ElegirPersonaDelProyecto(etiqueta: "Quién lo lleva", personas: personas, elegida: $b.responsable, permitirNadie: false)
                 CampoDelineado(
                     etiqueta: b.tipo == "OTRO" ? "Descripción" : "Descripción (opcional)", texto: $b.descripcion, multilinea: true, minLineas: 2,
@@ -122,7 +124,9 @@ struct NuevoProyectoView: View {
     }
 
     private func cargarPersonas() async {
-        let visibles = await CoreRepository.shared.personasAsignables()
+        let leidas = await CoreRepository.shared.personasDeApoyo()
+        personasNoCargaron = leidas == nil
+        let visibles = leidas ?? []
         guard let yo = SessionStore.shared.currentUser, let id = Int(yo.id) else {
             personas = visibles
             return

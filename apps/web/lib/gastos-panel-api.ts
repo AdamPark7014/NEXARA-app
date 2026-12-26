@@ -101,24 +101,16 @@ export async function fetchOpcionesDestino(): Promise<OpcionesDestino> {
 }
 
 /**
- * Clientes de servicio para elegir destino. Vienen del módulo Servicios; si todavía no responde, la lista queda vacía
- * y el formulario lo dice en vez de tronar.
+ * Clientes de servicio para elegir destino. Vienen del módulo Servicios. Si no se pudieron leer, falla: una lista vacía
+ * diría que no hay.
  */
 export async function fetchServiciosOpciones(): Promise<OpcionServicio[]> {
-  try {
-    const res = await apiRequest("servicios/opciones");
-    if (!res.ok) return [];
-    const j = (await parseResponseJson<unknown>(res)) as
-      | { clientes?: Array<{ id: number; nombre?: string; name?: string }> }
-      | Array<{ id: number; nombre?: string; name?: string }>
-      | null;
-    const lista = Array.isArray(j) ? j : (j?.clientes ?? []);
-    return lista
-      .filter((c) => typeof c?.id === "number")
-      .map((c) => ({ id: c.id, nombre: String(c.nombre ?? c.name ?? `Cliente ${c.id}`) }));
-  } catch {
-    return [];
-  }
+  type Fila = { id: number; nombre?: string; name?: string };
+  const j = await leer<{ clientes?: Fila[] } | Fila[] | null>(await apiRequest("servicios/opciones"), "No se pudieron cargar los clientes de servicio");
+  const lista = Array.isArray(j) ? j : (j?.clientes ?? []);
+  return lista
+    .filter((c) => typeof c?.id === "number")
+    .map((c) => ({ id: c.id, nombre: String(c.nombre ?? c.name ?? `Cliente ${c.id}`) }));
 }
 
 export type AsignarViatico = {

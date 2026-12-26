@@ -170,7 +170,7 @@ private struct FormularioVehiculo: View {
                     ForEach(flotilla ?? []) { v in Button(Reglas.opcion(v, ahora: NxClock.now)) { vehiculoId = v.id } }
                 }
                 campoActividad
-                if actividad == nil { SeccionParaQue(para: $para, opciones: opciones, habilitado: !enviando) }
+                if actividad == nil { SeccionParaQue(para: $para, opciones: opciones, habilitado: !enviando) { Task { await leerOpciones() } } }
                 NxFechaHoraCampo(label: "Sale", fecha: tocando($sale), fondoEtiqueta: NxColors.elevada).disabled(enviando)
                 NxFechaHoraCampo(label: "Regresa", fecha: tocando($regresa), fondoEtiqueta: NxColors.elevada).disabled(enviando)
                 if let aviso = Reglas.aviso(vehiculo, sale: sale, ahora: NxClock.now, asigna: asigna) {
@@ -182,7 +182,7 @@ private struct FormularioVehiculo: View {
                 CampoDelineado(etiqueta: "Nota (opcional)", texto: $nota, habilitado: !enviando, maxLargo: Reglas.maxNota)
             }
         }
-        .task { opciones = await ViaticosRepository.shared.opcionesDestino() }
+        .task { await leerOpciones() }
         .task {
             guard asigna else { return }
             moverFechas(quien.fija?.fecha)
@@ -208,7 +208,8 @@ private struct FormularioVehiculo: View {
                 elegida: quien.actividad,
                 habilitado: !enviando,
                 fija: quien.fija != nil,
-                esperaPersona: quien.personaId == nil
+                esperaPersona: quien.personaId == nil,
+                onReintentar: quien.actividadesNoCargaron ? { Task { await quien.cargarActividades() } } : nil
             ) { a in
                 quien.elegir(actividad: a)
                 moverFechas(a?.fecha)
@@ -239,6 +240,9 @@ private struct FormularioVehiculo: View {
         sale = fechas.sale
         regresa = fechas.regresa
     }
+
+    @MainActor
+    private func leerOpciones() async { opciones = await ViaticosRepository.shared.opcionesDestino() }
 
     @MainActor
     private func cargarFlotilla() async {

@@ -119,6 +119,7 @@ struct HojaAsignarPaso: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var personas: [PersonaAsignable] = []
+    @State private var personasNoCargaron = false
     @State private var titulo = ""
     @State private var responsable: PersonaAsignable?
     @State private var vanTambien: [PersonaAsignable] = []
@@ -184,6 +185,7 @@ struct HojaAsignarPaso: View {
                 }
                 if pideTipo { campoTipo }
                 NxOutlinedCampo(label: paso == nil ? "¿Qué hay que hacer? *" : "Título", text: $titulo)
+                NxAvisoDeApoyo(personasNoCargaron ? [ListaDeApoyoRules.personas] : []) { Task { await cargarPersonas() } }
                 etiqueta("Responsable *")
                 Menu {
                     ForEach(personas) { p in
@@ -203,12 +205,18 @@ struct HojaAsignarPaso: View {
         }
         .task {
             if let paso, titulo.isEmpty { titulo = PasoAsignableRules.tituloInicial(paso, proyecto: proyecto) }
-            async let gente = CoreRepository.shared.personasAsignables()
             // Si no cargan los tipos se puede crear igual: la API lo deduce del título.
             async let tiposLeidos = TiposActividadRules.cargar()
-            personas = await gente
+            await cargarPersonas()
             catalogo = await tiposLeidos
         }
+    }
+
+    @MainActor
+    private func cargarPersonas() async {
+        let leidas = await CoreRepository.shared.personasDeApoyo()
+        personasNoCargaron = leidas == nil
+        if let leidas { personas = leidas }
     }
 
     @ViewBuilder

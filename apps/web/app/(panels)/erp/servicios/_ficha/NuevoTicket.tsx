@@ -2,8 +2,11 @@
 
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { Alert, Button, Field, Input, Select, SkeletonRows, Textarea } from "@/components/base";
+import AvisoDeApoyo from "@/components/ui/AvisoDeApoyo";
 import Cajon from "@/components/ui/Cajon";
 import { useUser } from "@/components/UserContext";
+import { useListaDeApoyo } from "@/lib/lista-de-apoyo";
+import { vaciaSinPermiso } from "@/lib/sin-permiso";
 import {
   CATEGORIAS,
   CATEGORIA_ETIQUETA,
@@ -13,7 +16,6 @@ import {
   serviciosApi,
   type ClienteFicha,
   type ClienteFila,
-  type PersonaDeServicio,
 } from "@/lib/servicios-api";
 import s from "./ficha.module.css";
 
@@ -39,18 +41,15 @@ export default function NuevoTicket({
   const forma = useId();
   const [clienteId, setClienteId] = useState(fijo ? String(fijo) : clientes.length === 1 ? String(clientes[0]!.id) : "");
   const [cliente, setCliente] = useState<ClienteFicha | null>(null);
-  const [personas, setPersonas] = useState<PersonaDeServicio[]>([]);
+  const dePersonas = useListaDeApoyo(
+    token || null,
+    async () => (await vaciaSinPermiso(serviciosApi.personas(token!))).filter((x) => x.atiende !== false),
+    "las personas",
+  );
+  const personas = dePersonas.lista;
   const [f, setF] = useState(VACIO);
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
-
-  useEffect(() => {
-    if (!token) return;
-    serviciosApi
-      .personas(token)
-      .then((p) => setPersonas(p.filter((x) => x.atiende !== false)))
-      .catch(() => undefined);
-  }, [token]);
 
   useEffect(() => {
     setCliente(null);
@@ -146,6 +145,7 @@ export default function NuevoTicket({
         <Field label="Detalle" optional>
           <Textarea rows={3} {...poner("descripcion")} maxLength={4000} />
         </Field>
+        <AvisoDeApoyo de={[dePersonas]} style={{ marginBottom: 0 }} />
         <Field label="Quién lo atiende" optional hint="Sin elegir, queda sin asignar">
           <Select {...poner("atiendeId")}>
             <option value="">Todavía no sé</option>

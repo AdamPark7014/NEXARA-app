@@ -4,36 +4,27 @@
  * A quién, a qué actividad o para qué: la parte que comparten pedir y asignar herramienta o material. Con actividad el
  * recurso se carga a ese trabajo y ya no se pregunta para qué.
  */
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { CampoActividad, CampoPersona, useParaQuien, type ActividadFija } from "@/components/asignar/ParaQuien";
 import ParaQue, { DESTINO_VACIO, destinoListo, destinoParaApi } from "@/components/asignar/ParaQue";
 import { Field, Select } from "@/components/base";
-import { listarMisActividadesParaHerramienta, type ActividadSolicitable } from "@/lib/almacen-api";
-import { fetchDestinosHerramienta, type DestinosHerramienta } from "@/lib/tool-requests-api";
+import AvisoDeApoyo from "@/components/ui/AvisoDeApoyo";
+import { listarMisActividadesParaHerramienta } from "@/lib/almacen-api";
+import { useListaDeApoyo } from "@/lib/lista-de-apoyo";
+import { vaciaSinPermiso } from "@/lib/sin-permiso";
+import { fetchDestinosHerramienta } from "@/lib/tool-requests-api";
 
 export type ModoRecurso = "pedir" | "asignar";
 
 export function useTrabajo({ modo, token, actividad }: { modo: ModoRecurso; token: string; actividad?: ActividadFija | null }) {
   const asigna = modo === "asignar";
   const q = useParaQuien({ activo: asigna, actividad });
-  const [mias, setMias] = useState<ActividadSolicitable[]>([]);
+  const deMias = useListaDeApoyo(asigna ? null : token, () => vaciaSinPermiso(listarMisActividadesParaHerramienta(token)), "tus actividades");
+  const mias = deMias.lista;
+  // Proyectos y clientes llegan en una sola respuesta.
+  const deDestinos = useListaDeApoyo(token, () => vaciaSinPermiso(fetchDestinosHerramienta(token).then((d) => [d])), "los proyectos");
   const [miActividad, setMiActividad] = useState("");
-  const [destinos, setDestinos] = useState<DestinosHerramienta | null>(null);
   const [para, setPara] = useState(DESTINO_VACIO);
-
-  useEffect(() => {
-    let vivo = true;
-    void fetchDestinosHerramienta(token).then((d) => vivo && setDestinos(d));
-    if (!asigna) {
-      listarMisActividadesParaHerramienta(token).then(
-        (a) => vivo && setMias(a),
-        () => undefined,
-      );
-    }
-    return () => {
-      vivo = false;
-    };
-  }, [token, asigna]);
 
   const actividadId = asigna ? q.actividadId : miActividad;
   return {
@@ -41,7 +32,9 @@ export function useTrabajo({ modo, token, actividad }: { modo: ModoRecurso; toke
     fija: actividad ?? null,
     q,
     mias,
-    destinos,
+    deMias,
+    proyectos: { ...deDestinos, lista: deDestinos.lista[0]?.proyectos ?? [] },
+    servicios: { ...deDestinos, nombre: "los clientes de servicio", lista: deDestinos.lista[0]?.servicios ?? [] },
     para,
     setPara,
     actividadId,
@@ -85,7 +78,8 @@ export function CamposTrabajo({ t, disabled, onActividad }: { t: Trabajo; disabl
           </Select>
         </Field>
       ) : null}
-      {t.actividadId ? null : <ParaQue valor={t.para} onChange={t.setPara} proyectos={t.destinos?.proyectos ?? null} servicios={t.destinos?.servicios ?? null} />}
+      <AvisoDeApoyo de={[t.deMias]} style={{ marginBottom: 0 }} />
+      {t.actividadId ? null : <ParaQue valor={t.para} onChange={t.setPara} proyectos={t.proyectos} servicios={t.servicios} />}
     </>
   );
 }

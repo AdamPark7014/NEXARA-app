@@ -34,6 +34,8 @@ struct AsignarViaticoView: View {
     @State private var vehiculo: OpcionDestino?
     @State private var desde = ""
     @State private var hasta = ""
+    /// Las listas que no se pudieron leer.
+    @State private var noCargaron: [String] = []
     @State private var enviando = false
     @State private var error: String?
 
@@ -96,7 +98,7 @@ struct AsignarViaticoView: View {
                             foraneo: $foraneo,
                             opciones: opciones,
                             habilitado: !enviando
-                        )
+                        ) { Task { await leerOpciones() } }
                     }
 
                     VStack(alignment: .leading, spacing: NxSpacing.m) {
@@ -127,17 +129,53 @@ struct AsignarViaticoView: View {
                 }
             }
         }
-        .task {
-            if personas.isEmpty {
-                personas = await CoreRepository.shared.personasAsignables()
-                    .sorted { $0.nombre.localizedCaseInsensitiveCompare($1.nombre) == .orderedAscending }
-            }
-            cargandoPersonas = false
-        }
-        .task { opciones = await ViaticosRepository.shared.opcionesDestino() }
-        .task { vehiculos = await ViaticosRepository.shared.vehiculosParaAsignar() }
-        .task { actividades = await ViaticosRepository.shared.actividadesParaAsignar() }
+        .task { await leerPersonas() }
+        .task { await leerOpciones() }
+        .task { await leerVehiculos() }
+        .task { await leerActividades() }
         .task(id: foraneo) { rubros = await ViaticosRepository.shared.rubros(foraneo: todosLosRubros) }
+    }
+
+    // MARK: Listas
+
+    @MainActor
+    private func leerPersonas() async {
+        if personas.isEmpty {
+            let leidas = await CoreRepository.shared.personasDeApoyo()
+            anotar(ListaDeApoyoRules.personas, llego: leidas != nil)
+            personas = (leidas ?? []).sorted { $0.nombre.localizedCaseInsensitiveCompare($1.nombre) == .orderedAscending }
+        }
+        cargandoPersonas = false
+    }
+
+    @MainActor
+    private func leerOpciones() async { opciones = await ViaticosRepository.shared.opcionesDestino() }
+
+    @MainActor
+    private func leerVehiculos() async {
+        let leidos = await ViaticosRepository.shared.vehiculosParaAsignar()
+        anotar(ListaDeApoyoRules.vehiculos, llego: leidos != nil)
+        if let leidos { vehiculos = leidos }
+    }
+
+    @MainActor
+    private func leerActividades() async {
+        let leidas = await ViaticosRepository.shared.actividadesParaAsignar()
+        anotar(ListaDeApoyoRules.actividades, llego: leidas != nil)
+        if let leidas { actividades = leidas }
+    }
+
+    private func anotar(_ lista: String, llego: Bool) {
+        noCargaron.removeAll { $0 == lista }
+        if !llego { noCargaron.append(lista) }
+    }
+
+    /// Solo lo que no llegó.
+    private func reintentar() {
+        let faltan = noCargaron
+        if faltan.contains(ListaDeApoyoRules.personas) { Task { await leerPersonas() } }
+        if faltan.contains(ListaDeApoyoRules.vehiculos) { Task { await leerVehiculos() } }
+        if faltan.contains(ListaDeApoyoRules.actividades) { Task { await leerActividades() } }
     }
 
     // MARK: Piezas
@@ -171,6 +209,7 @@ struct AsignarViaticoView: View {
                     .font(NxV2Type.seccion)
                     .foregroundStyle(NxColors.fg)
                     .accessibilityAddTraits(.isHeader)
+                NxAvisoDeApoyo(noCargaron.filter { $0 == ListaDeApoyoRules.personas }, onReintentar: reintentar)
                 NxSearchField(text: $consulta, placeholder: "Buscar persona")
                 NxFormGroup {
                     let coinciden = AsignarViaticoRules.filtrar(personas, consulta: consulta)
@@ -178,7 +217,7 @@ struct AsignarViaticoView: View {
                         NxSkeletonList(itemCount: 3, itemHeight: 40)
                             .padding(NxSpacing.s)
                     } else if personas.isEmpty {
-                        Text("No se pudo leer la lista de personas. Cierra esta hoja e intenta de nuevo.")
+                        Text("Sin personas que mostrar.")
                             .font(NxType.bodySmall)
                             .foregroundStyle(NxColors.muted)
                             .fixedSize(horizontal: false, vertical: true)
@@ -216,6 +255,10 @@ struct AsignarViaticoView: View {
     @ViewBuilder
     private var opcionales: some View {
         VStack(alignment: .leading, spacing: NxSpacing.m) {
+            NxAvisoDeApoyo(
+                noCargaron.filter { $0 == ListaDeApoyoRules.vehiculos || ($0 == ListaDeApoyoRules.actividades && actividad == nil) },
+                onReintentar: reintentar
+            )
             NxFechaCampo(label: "Desde", value: $desde)
             NxFechaCampo(label: "Hasta", value: $hasta)
             NxTextButton("Esta semana") {
@@ -236,7 +279,7 @@ struct AsignarViaticoView: View {
 
     @ViewBuilder
     private var actividadesQueCubre: some View {
-        ElegirEnMenu(etiqueta: "Actividades que cubre", valor: nil, vacio: actividades.isEmpty ? "No hay actividades a la vista" : "Agregar actividad") {
+        ElegirEnMenu(etiqueta: "Actividades que cubre", valor: nil, vacio: actividades.isEmpty && !noCargaron.contains(ListaDeApoyoRules.actividades) ? "No hay actividades a la vista" : "Agregar actividad") {
             ForEach(actividades.filter { !actividadesElegidas.contains($0.id) }) { a in
                 Button(a.nombre) { actividadesElegidas.append(a.id) }
             }

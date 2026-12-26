@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { Alert, Button, DateInput, Field, Input, Select, Textarea } from "@/components/base";
+import AvisoDeApoyo from "@/components/ui/AvisoDeApoyo";
 import Cajon from "@/components/ui/Cajon";
 import { toast } from "@/components/Toast";
 import { useUser } from "@/components/UserContext";
 import { formatApiError } from "@/lib/erp-api";
+import { useListaDeApoyo } from "@/lib/lista-de-apoyo";
 import {
   crearActividadOperativa,
   crearClienteFinal,
@@ -15,9 +17,9 @@ import {
   listarClientesFinales,
   parecidosDeClienteFinal,
   type ClienteFinalParecido,
-  type PersonaAsignable,
   type TipoOperativo,
 } from "@/lib/operativo-api";
+import { vaciaSinPermiso } from "@/lib/sin-permiso";
 import AvisoParecido from "./AvisoParecido";
 import s from "./formularios.module.css";
 
@@ -44,26 +46,18 @@ export default function NuevaActividad({
   const [responsableId, setResponsableId] = useState<string>(user?.id ? String(user.id) : "");
   const [fecha, setFecha] = useState(hoyMexico());
   const [nota, setNota] = useState("");
-  const [personas, setPersonas] = useState<PersonaAsignable[] | null>(null);
-  const [clientes, setClientes] = useState<Array<{ id: number; nombre: string }>>(cliente ? [cliente] : []);
+  const dePersonas = useListaDeApoyo(token || null, () => vaciaSinPermiso(listarAsignables(token!)), "las personas");
+  const deClientes = useListaDeApoyo<{ id: number; nombre: string }>(comercial ? token || null : null, () => listarClientesFinales(token!), "los clientes finales");
+  const personas = dePersonas.estado === "espera" || dePersonas.estado === "cargando" ? null : dePersonas.lista;
+  const clientes: Array<{ id: number; nombre: string }> = deClientes.lista.length || !cliente ? deClientes.lista : [cliente];
   const [parecidos, setParecidos] = useState<ClienteFinalParecido[] | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Quien no lleva actividades propias (no viene en la lista) tiene que elegir a alguien.
   useEffect(() => {
-    if (!token) return;
-    listarAsignables(token)
-      .then((lista) => {
-        setPersonas(lista);
-        // Quien no lleva actividades propias (no viene en la lista) tiene que elegir a alguien.
-        if (lista.length) setResponsableId((id) => (lista.some((x) => String(x.id) === id) ? id : ""));
-      })
-      .catch(() => setPersonas([]));
-    if (comercial)
-      listarClientesFinales(token)
-        .then((c) => setClientes(c.map(({ id, nombre }) => ({ id, nombre }))))
-        .catch(() => setError("No se pudo traer la lista de clientes finales. Cierra y vuelve a abrir."));
-  }, [token, comercial]);
+    if (dePersonas.lista.length) setResponsableId((id) => (dePersonas.lista.some((x) => String(x.id) === id) ? id : ""));
+  }, [dePersonas.lista]);
 
   // Sin lista de personas (no gestionas actividades) la venta o la tarea es tuya.
   const yo = user?.id ? { id: user.id, nombre: "Yo" } : null;
@@ -108,7 +102,7 @@ export default function NuevaActividad({
           }
           // Si la venta falla, el cliente ya quedó: al reintentar no se da de alta otra vez.
           const listo = elegido;
-          setClientes((c) => (c.some((x) => x.id === listo.id) ? c : [listo, ...c]));
+          if (!clientes.some((x) => x.id === listo.id)) deClientes.poner([listo, ...clientes]);
           setClienteId(String(listo.id));
           setParecidos(null);
         }
@@ -151,6 +145,7 @@ export default function NuevaActividad({
           {error}
         </Alert>
       ) : null}
+      <AvisoDeApoyo de={[deClientes, dePersonas]} />
       <Field label={comercial ? "Qué se vende" : "Qué hay que hacer"} required>
         <Input
           autoFocus

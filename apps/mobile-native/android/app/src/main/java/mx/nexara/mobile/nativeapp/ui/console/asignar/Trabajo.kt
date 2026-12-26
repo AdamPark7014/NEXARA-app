@@ -3,14 +3,13 @@ package mx.nexara.mobile.nativeapp.ui.console.asignar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import mx.nexara.mobile.nativeapp.data.api.ActividadAsignableDto
+import mx.nexara.mobile.nativeapp.data.api.leerDeApoyo
 import mx.nexara.mobile.nativeapp.data.tools.HerramientasRepository
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoElegido
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoGasto
@@ -40,7 +39,7 @@ internal class ParaQue {
 }
 
 @Composable
-internal fun SeccionParaQue(para: ParaQue, opciones: OpcionesDestino?, habilitado: Boolean) = SeccionDestinoGasto(
+internal fun SeccionParaQue(para: ParaQue, opciones: OpcionesDestino?, habilitado: Boolean, onReintentar: () -> Unit) = SeccionDestinoGasto(
     destino = para.destino,
     onDestino = { para.destino = it },
     eleccion = para.eleccion,
@@ -52,6 +51,7 @@ internal fun SeccionParaQue(para: ParaQue, opciones: OpcionesDestino?, habilitad
     habilitado = habilitado,
     conForaneo = false,
     titulo = "¿Para qué es?",
+    onReintentar = onReintentar,
 )
 
 /**
@@ -65,6 +65,9 @@ internal class Trabajo(
     val para = ParaQue()
     var misActividades by mutableStateOf<List<ActividadAsignableDto>>(emptyList())
     var destinos by mutableStateOf<OpcionesDestino?>(null)
+    /** Mis actividades no se pudieron leer. */
+    var actividadesNoCargaron by mutableStateOf(false)
+    internal var intento by mutableIntStateOf(0)
     private var miActividad by mutableStateOf<ActividadAsignableDto?>(null)
 
     val asigna: Boolean get() = quien != null
@@ -87,34 +90,32 @@ internal fun rememberTrabajo(asigna: Boolean, fija: ActividadFija? = null): Trab
     val contexto = LocalContext.current
     val quien = rememberParaQuien(fija, activo = asigna)
     val trabajo = remember(quien) { Trabajo(quien.takeIf { asigna }) }
-    LaunchedEffect(trabajo) {
+    LaunchedEffect(trabajo, trabajo.intento) {
         val repo = HerramientasRepository(contexto.applicationContext)
         // Si algo no llega se puede seguir: «Operativo» no necesita proyectos y la actividad es opcional.
-        trabajo.destinos = sinTumbar(OpcionesDestino()) { repo.destinos() }
+        trabajo.destinos = leerDeApoyo { listOf(repo.destinos()) }.let { if (it == null) OpcionesDestino.NADA else it.firstOrNull() ?: OpcionesDestino() }
         if (!asigna) {
-            trabajo.misActividades = sinTumbar(emptyList()) {
+            val mias = leerDeApoyo {
                 repo.misActividades().mapNotNull { a ->
                     a.id?.let { ActividadAsignableDto(id = it, folio = a.anNumber, titulo = a.titulo, fecha = a.fechaMaxima, de = a.client?.name) }
                 }
             }
+            trabajo.actividadesNoCargaron = mias == null
+            if (mias != null) trabajo.misActividades = mias
         }
     }
     return trabajo
-}
-
-private suspend fun <T> sinTumbar(omision: T, leer: suspend () -> T): T = try {
-    withContext(Dispatchers.IO) { leer() }
-} catch (e: CancellationException) {
-    throw e
-} catch (_: Throwable) {
-    omision
 }
 
 /** [onActividad] recibe el día de la elegida, para proponer las fechas. */
 @Composable
 internal fun CamposTrabajo(t: Trabajo, habilitado: Boolean, onActividad: (String?) -> Unit) {
     val quien = t.quien
-    if (quien != null || t.misActividades.isNotEmpty()) {
+    val reintentar: (() -> Unit)? = when {
+        quien != null -> ({ quien.intentoActividades++; Unit }).takeIf { quien.actividadesNoCargaron }
+        else -> ({ t.intento++; Unit }).takeIf { t.actividadesNoCargaron && t.misActividades.isEmpty() }
+    }
+    if (quien != null || t.misActividades.isNotEmpty() || reintentar != null) {
         CampoActividad(
             actividades = if (quien != null) quien.actividades else t.misActividades,
             elegida = t.actividad,
@@ -125,7 +126,8 @@ internal fun CamposTrabajo(t: Trabajo, habilitado: Boolean, onActividad: (String
             habilitado = habilitado,
             fija = quien?.fija != null,
             esperaPersona = quien != null && quien.personaId == null,
+            onReintentar = reintentar,
         )
     }
-    if (t.actividad == null) SeccionParaQue(t.para, t.destinos, habilitado)
+    if (t.actividad == null) SeccionParaQue(t.para, t.destinos, habilitado) { t.intento++ }
 }

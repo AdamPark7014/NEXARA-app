@@ -9,6 +9,7 @@
  *   internacional si es un UPC/EAN) o ligarlo a un producto que ya existe.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import AvisoDeApoyo from "@/components/ui/AvisoDeApoyo";
 import { useUser } from "@/components/UserContext";
 import {
   MAX_FOTOS_MOVIMIENTO,
@@ -24,6 +25,7 @@ import {
 import { SelectorFotos } from "@/components/herramientas/EvidenciaPrestamo";
 import { listCatalogProducts, type CatalogProduct } from "@/lib/catalog-api";
 import { formatApiError } from "@/lib/erp-api";
+import { rotuloDeApoyo, useListaDeApoyo } from "@/lib/lista-de-apoyo";
 import {
   altaProductoPorCodigo,
   asignarCodigoAProducto,
@@ -115,13 +117,17 @@ export default function ScannerAlmacenPanel() {
   const [porReemplazar, setPorReemplazar] = useState<CatalogProduct | null>(null);
   const [okMsg, setOkMsg] = useState<string | null>(null);
   const [hit, setHit] = useState<HallazgoDeCodigo | null>(null);
-  const [warehouses, setWarehouses] = useState<Array<{ id: number; name: string }>>([]);
+  const deAlmacenes = useListaDeApoyo(
+    token || null,
+    async () => (await listWarehouses(token!)).map((w) => ({ id: w.id, name: w.name })),
+    "los almacenes",
+  );
+  const warehouses = deAlmacenes.lista;
   const [opType, setOpType] = useState<OpType>("RECEIPT");
   const [fromWarehouseId, setFromWarehouseId] = useState<number | "">("");
   const [toWarehouseId, setToWarehouseId] = useState<number | "">("");
   const [qty, setQty] = useState("1");
   // Evidencia de la salida (21-11): quién se lo lleva, a qué actividad, fotos y series.
-  const [receptores, setReceptores] = useState<ReceptorDeMaterial[]>([]);
   const [recibidoPorId, setRecibidoPorId] = useState<number | "">("");
   const [actividades, setActividades] = useState<ActividadDeReceptor[]>([]);
   const [activityId, setActivityId] = useState<number | "">("");
@@ -154,37 +160,18 @@ export default function ScannerAlmacenPanel() {
   }, []);
 
   useEffect(() => {
-    if (!token) return;
-    void listWarehouses(token)
-      .then((rows) => {
-        const list = rows.map((w) => ({ id: w.id, name: w.name }));
-        setWarehouses(list);
-        if (list[0]) {
-          setFromWarehouseId(list[0].id);
-          setToWarehouseId(list[0].id);
-        }
-      })
-      .catch(() => setWarehouses([]));
-  }, [token]);
+    const primero = deAlmacenes.lista[0];
+    if (!primero) return;
+    setFromWarehouseId(primero.id);
+    setToWarehouseId(primero.id);
+  }, [deAlmacenes.lista]);
 
   const esSalida = opType === "DISPATCH";
   /** Series al recibir, devolver o sacar: es cuando una pieza cambia de manos. */
   const admiteSeries = opType === "DISPATCH" || opType === "RECEIPT" || opType === "RETURN";
 
-  useEffect(() => {
-    if (!token || !esSalida || receptores.length > 0) return;
-    let vigente = true;
-    void listarReceptores(token)
-      .then((res) => {
-        if (vigente) setReceptores(res);
-      })
-      .catch(() => {
-        if (vigente) setReceptores([]);
-      });
-    return () => {
-      vigente = false;
-    };
-  }, [token, esSalida, receptores.length]);
+  const deReceptores = useListaDeApoyo<ReceptorDeMaterial>(esSalida ? token || null : null, () => listarReceptores(token!), "las personas");
+  const receptores = deReceptores.lista;
 
   useEffect(() => {
     if (!token || recibidoPorId === "") {
@@ -540,6 +527,7 @@ export default function ScannerAlmacenPanel() {
             </Alert>
           </div>
         )}
+        <AvisoDeApoyo de={[deAlmacenes, deReceptores]} />
         {okMsg && (
           <Alert tone="success" role="status" onDismiss={() => setOkMsg(null)}>
             {okMsg}
@@ -798,7 +786,14 @@ export default function ScannerAlmacenPanel() {
                         setActivityId("");
                       }}
                     >
-                      <option value="">{receptores.length ? "Elige a la persona…" : "Cargando personal…"}</option>
+                      <option value="">
+                        {rotuloDeApoyo(deReceptores, {
+                          elige: "Elige a la persona…",
+                          vacia: "No hay a quién entregarle",
+                          fallo: "No se pudo cargar",
+                          cargando: "Cargando personal…",
+                        })}
+                      </option>
                       {receptores.map((r) => (
                         <option key={r.id} value={r.id}>
                           {r.nombre}

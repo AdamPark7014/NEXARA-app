@@ -1,11 +1,13 @@
 "use client";
 import { buildApiUrl, getSocketBaseUrl } from "@/lib/api-base";
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useUser } from './UserContext';
 import styles from './EvidenceUploader.module.css';
 import { Socket } from 'socket.io-client';
 import { createRealtimeSocket } from '@/lib/realtime-socket';
 import { contar } from "@/lib/plural";
+import { useListaDeApoyo } from "@/lib/lista-de-apoyo";
+import AvisoDeApoyo from "@/components/ui/AvisoDeApoyo";
 
 interface ActivityOption {
   id: number;
@@ -28,25 +30,22 @@ const EvidenceUploader = ({ actividadId }: { actividadId?: number }) => {
   const [tipo, setTipo] = useState('Hoja de Servicio');
   const [comentarios, setComentarios] = useState('');
   const [actividadSeleccionada, setActividadSeleccionada] = useState<number | ''>(actividadId || '');
-  const [actividades, setActividades] = useState<ActivityOption[]>([]);
+  const deActividades = useListaDeApoyo<ActivityOption>(
+    actividadId ? null : user?.token || null,
+    async () => {
+      const res = await fetch(buildApiUrl('activities'), { headers: { Authorization: `Bearer ${user?.token}` } });
+      if (!res.ok) throw new Error((await res.text().catch(() => '')) || `HTTP ${res.status}`);
+      return normalizeActivitiesPayload(await res.json());
+    },
+    'las actividades',
+  );
+  const actividades = deActividades.lista;
+  const recargarActividades = useRef(deActividades.recargar);
+  recargarActividades.current = deActividades.recargar;
   const [loading, setLoading] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
-
-  const fetchActivities = useCallback(() => {
-    if (!user?.token || actividadId) return;
-    fetch(buildApiUrl('activities'), {
-      headers: { Authorization: `Bearer ${user.token}` },
-    })
-      .then((res) => res.ok ? res.json() : null)
-      .then((data) => setActividades(normalizeActivitiesPayload(data)))
-      .catch(() => setActividades([]));
-  }, [user?.token, actividadId]);
-
-  useEffect(() => {
-    fetchActivities();
-  }, [fetchActivities]);
 
   useEffect(() => {
     if (!user?.token || actividadId) return;
@@ -58,7 +57,7 @@ const EvidenceUploader = ({ actividadId }: { actividadId?: number }) => {
     const scheduleRefresh = () => {
       if (refreshTimer) clearTimeout(refreshTimer);
       refreshTimer = setTimeout(() => {
-        fetchActivities();
+        void recargarActividades.current();
       }, 300);
     };
 
@@ -73,7 +72,7 @@ const EvidenceUploader = ({ actividadId }: { actividadId?: number }) => {
       if (refreshTimer) clearTimeout(refreshTimer);
       socket.disconnect();
     };
-  }, [user?.token, actividadId, fetchActivities]);
+  }, [user?.token, actividadId]);
 
   useEffect(() => () => {
     files.forEach((entry) => URL.revokeObjectURL(entry.url));
@@ -169,6 +168,7 @@ const EvidenceUploader = ({ actividadId }: { actividadId?: number }) => {
 
   return (
     <form className={`card ${styles.form}`} onSubmit={handleSubmit}>
+      <AvisoDeApoyo de={[deActividades]} />
       {!actividadId && (
         <label className={styles.fieldLabel}>
           Actividad:

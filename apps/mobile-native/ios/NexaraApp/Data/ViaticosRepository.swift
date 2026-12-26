@@ -459,27 +459,27 @@ final class ViaticosRepository {
         return (creados.compactMap(\.id), creados.map(\.estatus), r?.montoTotal.map { Dinero.deApi($0) })
     }
 
-    /// Vehículos y actividades para «Más datos». Lo que falle llega vacío: son opcionales.
-    func vehiculosParaAsignar() async -> [OpcionDestino] {
+    /// Vehículos y actividades para «Más datos». Son opcionales; `nil` si no se pudieron leer.
+    func vehiculosParaAsignar() async -> [OpcionDestino]? {
         struct Fila: Decodable {
             let id: Int
             let nombre: String?
             let placas: String?
         }
-        guard let data = try? await api.get("vehicles/inventory"), let filas = try? JSONDecoder().decode([Fila].self, from: data) else { return [] }
-        return filas.map { f in
+        let filas = await leerDeApoyo { try JSONDecoder().decode([Fila].self, from: try await self.api.get("vehicles/inventory")) }
+        return filas?.map { f in
             OpcionDestino(id: f.id, nombre: Self.unir(f.nombre ?? "Vehículo \(f.id)", f.placas))
         }
     }
 
-    func actividadesParaAsignar() async -> [OpcionDestino] {
+    func actividadesParaAsignar() async -> [OpcionDestino]? {
         struct Fila: Decodable {
             let id: Int
             let anNumber: String?
             let titulo: String?
         }
-        guard let data = try? await api.get("activities"), let filas = try? JSONDecoder().decode([Fila].self, from: data) else { return [] }
-        return filas.map { f in
+        let filas = await leerDeApoyo { try JSONDecoder().decode([Fila].self, from: try await self.api.get("activities")) }
+        return filas?.map { f in
             let texto = Self.unir(f.anNumber, f.titulo)
             return OpcionDestino(id: f.id, nombre: texto.isEmpty ? "Actividad \(f.id)" : texto)
         }
@@ -508,7 +508,7 @@ final class ViaticosRepository {
     }
 
     /// Proyectos activos (`viatics/panel/destinos`) y clientes de servicio (`servicios/opciones`) para elegir a qué
-    /// se carga. Lo que falle llega vacío: el formulario sigue sirviendo para «Operativo».
+    /// se carga. Lo que falle llega vacío y dicho en `noCargaron`: el formulario sigue sirviendo para «Operativo».
     func opcionesDestino() async -> OpcionesDestino {
         struct Proyectos: Decodable {
             struct P: Decodable { let id: Int; let title: String? }
@@ -520,13 +520,18 @@ final class ViaticosRepository {
             struct C: Decodable { let id: Int; let nombre: String? }
             let clientes: [C]?
         }
-        async let p = leer(Proyectos.self, "viatics/panel/destinos")
-        async let c = leer(Clientes.self, "servicios/opciones")
+        async let p = leerDeApoyo(vacio: Proyectos(proyectos: nil, personas: nil)) {
+            try JSONDecoder().decode(Proyectos.self, from: try await self.api.get("viatics/panel/destinos"))
+        }
+        async let c = leerDeApoyo(vacio: Clientes(clientes: nil)) {
+            try JSONDecoder().decode(Clientes.self, from: try await self.api.get("servicios/opciones"))
+        }
         let (proyectos, clientes) = await (p, c)
         return OpcionesDestino(
             proyectos: (proyectos?.proyectos ?? []).map { OpcionDestino(id: $0.id, nombre: $0.title?.nilSiVacio ?? "Proyecto \($0.id)") },
             clientes: (clientes?.clientes ?? []).map { OpcionDestino(id: $0.id, nombre: $0.nombre?.nilSiVacio ?? "Cliente \($0.id)") },
-            personas: (proyectos?.personas ?? []).map { OpcionDestino(id: $0.id, nombre: $0.nombre?.nilSiVacio ?? "Persona \($0.id)") }
+            personas: (proyectos?.personas ?? []).map { OpcionDestino(id: $0.id, nombre: $0.nombre?.nilSiVacio ?? "Persona \($0.id)") },
+            noCargaron: (proyectos == nil ? [ListaDeApoyoRules.proyectos] : []) + (clientes == nil ? [ListaDeApoyoRules.clientesDeServicio] : [])
         )
     }
 

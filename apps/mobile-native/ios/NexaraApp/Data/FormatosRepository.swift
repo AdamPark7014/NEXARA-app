@@ -238,15 +238,21 @@ extension CoreRepository {
     }
 
     /// Quien se puede asignar: `users/assignable` y, si falla, `users`. Sin las cuentas que no son
-    /// de personal (Android `usersFetch`). Sin datos, la lista vacía.
-    func personasAsignables() async -> [PersonaAsignable] {
-        let data: Data?
+    /// de personal (Android `usersFetch`). Quien no las puede ver recibe la lista vacía; `nil` si no se pudo leer.
+    func personasDeApoyo() async -> [PersonaAsignable]? {
+        await leerDeApoyo { try await self.leerPersonas() }
+    }
+
+    /// Sin datos, la lista vacía.
+    func personasAsignables() async -> [PersonaAsignable] { await personasDeApoyo() ?? [] }
+
+    private func leerPersonas() async throws -> [PersonaAsignable] {
+        let data: Data
         if let asignables = try? await ApiClient.shared.get("users/assignable") {
             data = asignables
         } else {
-            data = try? await ApiClient.shared.get("users")
+            data = try await ApiClient.shared.get("users")
         }
-        guard let data else { return [] }
         return ApiClient.decodeMapList(data).compactMap { fila -> PersonaAsignable? in
             guard let id = ActivityParse.int(fila["id"]),
                   !CoreOrg.isNonEmployee(ActivityParse.str(fila["email"])) else { return nil }

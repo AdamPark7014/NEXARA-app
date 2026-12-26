@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
+import mx.nexara.mobile.nativeapp.data.api.leerDeApoyo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvisoDeApoyo
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.ui.semantics.Role
 import mx.nexara.mobile.nativeapp.data.deshacer.Deshacer
@@ -764,6 +766,8 @@ internal fun ActivityFormPanel(
         if (!horaTocada && horaEntrada != null) form = form.copy(hora = k.horaDeEntrada(horaEntrada))
     }
     var projects by remember { mutableStateOf<List<OperationalProjectDto>>(emptyList()) }
+    var proyectosNoCargaron by remember { mutableStateOf(false) }
+    var proyectosIntento by remember { mutableIntStateOf(0) }
     var sectorClients by remember { mutableStateOf<List<ClienteActividadRules.Opcion>>(emptyList()) }
     var clientesError by remember { mutableStateOf<String?>(null) }
     var clientesLeidos by remember { mutableStateOf(false) }
@@ -787,14 +791,14 @@ internal fun ActivityFormPanel(
     /** Lo fija el estándar mientras nadie lo cambie con motivo; null = «¿Cuánto tiempo toma?» libre. */
     val estandarFijo = if (autoasignacion) null else TiempoEstandar.minutosFijos(estandar)
 
+    LaunchedEffect(meta.id, proyectosIntento) {
+        val leidos = leerDeApoyo { repo.operationalProjects() }
+        proyectosNoCargaron = leidos == null
+        // El que se acaba de crear aquí mismo se queda aunque la lista llegue después.
+        if (leidos != null) projects = leidos + projects.filter { p -> leidos.none { it.id == p.id } }
+    }
     LaunchedEffect(meta.id) {
-        val (projs, an) = withContext(Dispatchers.IO) {
-            val p = runCatching { repo.operationalProjects() }.getOrDefault(emptyList())
-            val n = runCatching { repo.nextAnNumber() }.getOrDefault("")
-            p to n
-        }
-        projects = projs
-        nextAn = an
+        nextAn = withContext(Dispatchers.IO) { runCatching { repo.nextAnNumber() }.getOrDefault("") }
         nextAnLoaded = true
     }
     LaunchedEffect(meta.id, clientesIntento) {
@@ -1072,6 +1076,10 @@ internal fun ActivityFormPanel(
         }
 
         if (form.projectMode == k.WITH_PROJECT) {
+            if (proyectosNoCargaron && projects.isEmpty()) {
+                NxAvisoDeApoyo(listOf("los proyectos")) { proyectosIntento++ }
+                Gap()
+            }
             PickerField(
                 label = "¿De qué proyecto es?",
                 value = selectedProject?.let { ProyectoEtiquetaRules.etiqueta(it.title, it.client?.let { c -> c.name ?: c.nombre ?: c.razonSocial }) },

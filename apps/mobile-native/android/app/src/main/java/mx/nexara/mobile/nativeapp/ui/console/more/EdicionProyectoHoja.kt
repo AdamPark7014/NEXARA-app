@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.more
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.ListaDeApoyo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvisoDeApoyo
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -47,6 +49,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.rememberListaDeApoyo
 import retrofit2.HttpException
 
 private const val ALTO = 0.92f
@@ -69,6 +72,8 @@ private class Guardado(
     val avisar: (String) -> Unit,
     /** Corre la llamada; si sale bien el proyecto queda al día y se regresa a la lista. */
     val correr: (suspend (EdicionProyectoRepository) -> ProyectoDetalleDto) -> Unit,
+    /** A quién se le puede encargar algo: si no se pudo leer, cada hoja lo dice. */
+    val gente: ListaDeApoyo<VisibleUserDto>,
 )
 
 /**
@@ -92,9 +97,8 @@ fun EdicionProyectoHoja(
     var guardando by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var aviso by remember { mutableStateOf<String?>(null) }
-    var personas by remember { mutableStateOf<List<VisibleUserDto>>(emptyList()) }
-
-    LaunchedEffect(Unit) { personas = runCatching { ConsoleRepository(context).usersFetch() }.getOrDefault(emptyList()) }
+    val gente = rememberListaDeApoyo("las personas") { ConsoleRepository(context).usersFetch() }
+    val personas = gente.lista
 
     fun ir(a: PasoEdicion) {
         error = null
@@ -102,7 +106,7 @@ fun EdicionProyectoHoja(
         paso = a
     }
 
-    val guardado = Guardado(guardando, error, aviso, { aviso = it }) { llamada ->
+    val guardado = Guardado(guardando, error, aviso, { aviso = it }, gente = gente, correr = { llamada ->
         if (!guardando) {
             guardando = true
             error = null
@@ -128,7 +132,7 @@ fun EdicionProyectoHoja(
                 guardando = false
             }
         }
-    }
+    })
     val volver = { if (!guardando) ir(PasoEdicion.Lista) }
 
     when (val actual = paso) {
@@ -378,6 +382,7 @@ private fun HojaProgramarEtapa(
     ) {
         DatePickerField(label = "Primer día", value = f.inicio, onValueChange = { f = f.copy(inicio = it) })
         DatePickerField(label = "Último día", value = f.fin, onValueChange = { f = f.copy(fin = it) })
+        NxAvisoDeApoyo(g.gente)
         QuienLoLleva("Quién la lleva", f.persona, personas, limpiar = false) { f = f.copy(persona = it, apoyo = f.apoyo - setOfNotNull(it)) }
         val nombres = personas.associate { it.id to it.nombre }
         if (f.apoyo.isNotEmpty()) {
@@ -526,6 +531,7 @@ private fun HojaRenglon(
         },
         etiquetaCancelar = "Volver",
     ) {
+        if (s != Seccion.ALCANCE && (s != Seccion.EQUIPO || esNuevo)) NxAvisoDeApoyo(g.gente)
         if (s == Seccion.EQUIPO) {
             CamposDeEquipo(p, f, esNuevo, lleva, personas, ocupacion, sale, { f = it }, { sale = it })
         } else {
@@ -675,6 +681,7 @@ private fun HojaFicha(p: ProyectoDetalleDto, personas: List<VisibleUserDto>, g: 
         CampoLargo(f.descripcion, "Descripción") { f = f.copy(descripcion = it) }
         DatePickerField(label = "Empieza", value = f.inicio, onValueChange = { f = f.copy(inicio = it) })
         DatePickerField(label = "Termina", value = f.fin, onValueChange = { f = f.copy(fin = it) })
+        NxAvisoDeApoyo(g.gente)
         QuienLoLleva("Quién lo lleva", f.responsable, quienes, limpiar = false) { f = f.copy(responsable = it) }
         if (f.responsable != antes.responsable) Nota("Quien lo llevaba se queda en el equipo como coordinador.")
         ErrorDeLaHoja(g.error)

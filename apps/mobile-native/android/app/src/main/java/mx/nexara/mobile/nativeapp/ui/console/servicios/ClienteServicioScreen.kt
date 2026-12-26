@@ -59,6 +59,8 @@ private enum class SeccionCliente(val etiqueta: String) { TICKETS("Tickets"), SU
 internal fun ClienteServicioScreen(
     clienteId: Long,
     personas: List<ServicioPersonaDto>,
+    /** Si las personas no se pudieron leer, se dice aquí: las hojas de viático, estancia y datos las necesitan. */
+    avisoDePersonas: (@Composable () -> Unit)?,
     onVolver: () -> Unit,
     onAbrirTicket: (Long) -> Unit,
     onNuevoTicket: () -> Unit,
@@ -129,6 +131,7 @@ internal fun ClienteServicioScreen(
                     if (c?.archivadoEn != null) NxStatusChip("Archivado", NxTone.Neutral)
                 }
             }
+            avisoDePersonas?.let { item(key = "personas") { it() } }
             state.hecho?.let { item(key = "hecho") { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.SuccessText) } }
             state.aviso?.let { item(key = "aviso") { MoreAvisoDesactualizado(it, onCerrar = vm::descartarAviso) } }
             if (c == null) {

@@ -19,6 +19,7 @@ struct RegistrarPagoView: View {
 
     @State private var personas: [PersonaAsignable] = []
     @State private var cargandoPersonas = true
+    @State private var personasNoCargaron = false
     @State private var consulta = ""
     @State private var persona: PersonaAsignable?
     @State private var importe = ""
@@ -95,13 +96,7 @@ struct RegistrarPagoView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .task {
-            if personas.isEmpty {
-                personas = await CoreRepository.shared.personasAsignables()
-                    .sorted { $0.nombre.localizedCaseInsensitiveCompare($1.nombre) == .orderedAscending }
-            }
-            cargandoPersonas = false
-        }
+        .task { await cargarPersonas() }
         .fullScreenCover(isPresented: $camara) {
             GeoPhotoCaptureView(
                 title: "Comprobante",
@@ -116,6 +111,16 @@ struct RegistrarPagoView: View {
                 onCancel: { camara = false }
             )
         }
+    }
+
+    @MainActor
+    private func cargarPersonas() async {
+        if personas.isEmpty {
+            let leidas = await CoreRepository.shared.personasDeApoyo()
+            personasNoCargaron = leidas == nil
+            personas = (leidas ?? []).sorted { $0.nombre.localizedCaseInsensitiveCompare($1.nombre) == .orderedAscending }
+        }
+        cargandoPersonas = false
     }
 
     // MARK: Piezas
@@ -137,11 +142,13 @@ struct RegistrarPagoView: View {
             VStack(alignment: .leading, spacing: NxSpacing.s) {
                 NxSearchField(text: $consulta, placeholder: "Buscar persona")
                 NxFormGroup(header: "¿A quién?") {
-                    if cargandoPersonas {
+                    if personasNoCargaron {
+                        NxAvisoDeApoyo([ListaDeApoyoRules.personas]) { Task { await cargarPersonas() } }
+                    } else if cargandoPersonas {
                         NxSkeletonList(itemCount: 3, itemHeight: 40)
                             .padding(NxSpacing.s)
                     } else if personas.isEmpty {
-                        Text("No se pudo leer la lista de personas. Cierra esta hoja e intenta de nuevo.")
+                        Text("Sin personas que mostrar.")
                             .font(NxType.bodySmall)
                             .foregroundStyle(NxColors.muted)
                             .fixedSize(horizontal: false, vertical: true)

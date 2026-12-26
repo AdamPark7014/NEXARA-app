@@ -184,6 +184,7 @@ describe("Herramienta con propósito (punto 10.5, 14-12-2026)", () => {
     expect(r.servicios).toEqual([{ id: 4, nombre: "TASK US" }]);
 
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 404 })));
-    expect(await fetchDestinosHerramienta("tok")).toEqual({ proyectos: [], servicios: [] });
+    // Si no se pudo leer, falla: una lista vacía diría que no hay proyectos.
+    await expect(fetchDestinosHerramienta("tok")).rejects.toThrow();
   });
 });

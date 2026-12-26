@@ -15,6 +15,8 @@ struct ServiciosView: View {
     @State private var archivados: [ServicioArchivado]?
     @State private var resumen: ServiciosResumen?
     @State private var personas: [ServicioPersona] = []
+    /// No se pudieron leer y no hay de antes.
+    @State private var personasNoCargaron = false
     @State private var gestion = false
     @State private var vista: ServiciosRules.Vista = .mios
     @State private var cifra: ServiciosGestionRules.Cifra?
@@ -55,6 +57,7 @@ struct ServiciosView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 if gestion { encabezado }
+                NxAvisoDeApoyo(personasNoCargaron ? [ListaDeApoyoRules.personas] : []) { Task { await cargarPersonas() } }
                 if let aviso {
                     MoreAvisoDesactualizado(mensaje: aviso) { self.aviso = nil }
                 }
@@ -109,7 +112,7 @@ struct ServiciosView: View {
     }
 
     private func fichaDeCliente(_ id: Int) -> some View {
-        ClienteServicioView(clienteId: id, personas: personas, alCambiar: recargar)
+        ClienteServicioView(clienteId: id, personas: personas, alCambiar: recargar, releerPersonas: personasNoCargaron ? { Task { await cargarPersonas() } } : nil)
             .nxBrandNavBar(title: "Cliente", modulo: CoreExtraModule.servicios.rawValue)
     }
 
@@ -253,7 +256,7 @@ struct ServiciosView: View {
     /// Los abiertos avisan si fallan; sin cifras ni personas la lista se sigue viendo.
     private func cargarGestion() async {
         async let cifras = try? await ServiciosRepository.shared.resumen()
-        async let gente = try? await ServiciosRepository.shared.personas()
+        async let gente: Void = cargarPersonas()
         do {
             abiertos = try await ServiciosRepository.shared.abiertos()
         } catch {
@@ -261,8 +264,15 @@ struct ServiciosView: View {
             if abiertos == nil { abiertos = [] }
         }
         if let r = await cifras { resumen = r }
-        if let p = await gente { personas = p }
+        await gente
         if terminados != nil || vista == .terminados { await cargarTerminados() }
+    }
+
+    @MainActor
+    private func cargarPersonas() async {
+        let leidas = await leerDeApoyo { try await ServiciosRepository.shared.personas() }
+        if let leidas { personas = leidas }
+        personasNoCargaron = leidas == nil && personas.isEmpty
     }
 
     private func cargarTerminados() async {

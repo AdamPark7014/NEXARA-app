@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.operativo
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvisoDeApoyo
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
@@ -246,6 +247,7 @@ internal fun HojaNuevaOperativa(vm: OperativoViewModel, state: OperativoUiState,
                 )
             }
         }
+        NxAvisoDeApoyo(if (state.genteNoCargo) listOf("las personas") else emptyList(), vm::cargarGente)
         PickerField(
             label = "Quién la lleva",
             value = gente?.firstOrNull { it.first == n.responsableId }?.second,

@@ -116,9 +116,9 @@ export default function FormularioHerramienta({
       }
     >
       <div className={s.campos}>
-        {error || t.q.error ? (
+        {error ? (
           <Alert tone="danger" role="alert">
-            {error ?? t.q.error}
+            {error}
           </Alert>
         ) : null}
         <CampoAQuien t={t} disabled={guardando} />

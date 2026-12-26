@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.runtime.mutableIntStateOf
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -71,7 +72,8 @@ fun NuevoViaticoScreen(
 
     val contexto = LocalContext.current
     val repo = remember { ViaticosRepository(contexto.applicationContext) }
-    val opciones by produceState<OpcionesDestino?>(initialValue = null) { value = repo.opcionesDestino() }
+    var intentoOpciones by remember { mutableIntStateOf(0) }
+    val opciones by produceState<OpcionesDestino?>(initialValue = null, intentoOpciones) { value = repo.opcionesDestino() }
     val rubros by produceState(DestinoGastoRules.rubros(foraneo), foraneo) { value = repo.rubros(foraneo) }
     var categoriaElegida by rememberSaveable { mutableStateOf("ALIMENTACION") }
     val categoria = DestinoGastoRules.rubroVigente(categoriaElegida, rubros)
@@ -126,6 +128,7 @@ fun NuevoViaticoScreen(
             opciones = opciones,
             error = null,
             habilitado = !state.enviando,
+            onReintentar = { intentoOpciones++ },
         )
         RubrosDeGasto(rubros, categoria, habilitado = !state.enviando) { categoriaElegida = it }
         FotoDelTicket(ticket = ticket, habilitado = !state.enviando, onTomar = { camaraAbierta = true })

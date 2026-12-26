@@ -607,16 +607,20 @@ final class HerramientasRepository {
     }
 
     /// `GET tool-requests/destinos` (reestructura 10.5): proyectos vivos y clientes de servicio vigentes para decir
-    /// para qué se pide. nil si no se pudo leer.
-    func destinosParaPedir() async -> OpcionesDestino? {
+    /// para qué se pide. Si no se pudo leer, vacío y dicho en `noCargaron`.
+    func destinosParaPedir() async -> OpcionesDestino {
         struct Respuesta: Decodable {
             struct P: Decodable { let id: Int; let title: String? }
             struct S: Decodable { let id: Int; let nombre: String? }
             let proyectos: [P]?
             let servicios: [S]?
         }
-        guard let data = try? await api.get("tool-requests/destinos"),
-              let r = try? JSONDecoder().decode(Respuesta.self, from: data) else { return nil }
+        let leido = await leerDeApoyo(vacio: Respuesta(proyectos: nil, servicios: nil)) {
+            try JSONDecoder().decode(Respuesta.self, from: try await self.api.get("tool-requests/destinos"))
+        }
+        guard let r = leido else {
+            return OpcionesDestino(noCargaron: [ListaDeApoyoRules.proyectos, ListaDeApoyoRules.clientesDeServicio])
+        }
         return OpcionesDestino(
             proyectos: (r.proyectos ?? []).map { OpcionDestino(id: $0.id, nombre: $0.title?.nilSiVacio ?? "Proyecto \($0.id)") },
             clientes: (r.servicios ?? []).map { OpcionDestino(id: $0.id, nombre: $0.nombre?.nilSiVacio ?? "Cliente \($0.id)") }

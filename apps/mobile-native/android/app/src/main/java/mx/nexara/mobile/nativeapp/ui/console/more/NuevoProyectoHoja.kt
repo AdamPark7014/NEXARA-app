@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.more
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvisoDeApoyo
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +36,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.rememberListaDeApoyo
 
 /**
  * «Nuevo proyecto»: lo indispensable en una hoja (cliente, tipo, nombre, fechas y quién lo lleva). Al crearlo se abre su ficha y ahí
@@ -55,15 +57,14 @@ fun NuevoProyectoHoja(
     var clientes by remember { mutableStateOf<List<NuevoProyectoRules.Cliente>?>(null) }
     var errorClientes by remember { mutableStateOf<String?>(null) }
     var intento by remember { mutableIntStateOf(0) }
-    var personas by remember { mutableStateOf<List<VisibleUserDto>>(emptyList()) }
     var cotizaciones by remember { mutableStateOf<List<CotizacionResumenDto>>(emptyList()) }
     var guardando by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(Unit) {
-        val visibles = runCatching { ConsoleRepository(context).usersFetch() }.getOrDefault(emptyList())
-        val yo = repo.yo
-        personas = if (yo == null || visibles.any { it.id == yo.first }) visibles else listOf(VisibleUserDto(id = yo.first, nombre = yo.second)) + visibles
+    val dePersonas = rememberListaDeApoyo("las personas") { ConsoleRepository(context).usersFetch() }
+    val yo = repo.yo
+    val personas = dePersonas.lista.let { visibles ->
+        if (yo == null || visibles.any { it.id == yo.first }) visibles else listOf(VisibleUserDto(id = yo.first, nombre = yo.second)) + visibles
     }
     // Quien no ve cotizaciones simplemente no la puede ligar aquí.
     LaunchedEffect(Unit) { cotizaciones = runCatching { repo.cotizaciones() }.getOrDefault(emptyList()) }
@@ -143,6 +144,7 @@ fun NuevoProyectoHoja(
         }
         DatePickerField(label = "Empieza", value = b.inicio, onValueChange = { b = b.copy(inicio = it) })
         DatePickerField(label = "Termina", value = b.fin, onValueChange = { b = b.copy(fin = it) })
+        NxAvisoDeApoyo(dePersonas)
         PickerField(
             label = "Quién lo lleva",
             value = personas.firstOrNull { it.id == b.responsable }?.nombre,

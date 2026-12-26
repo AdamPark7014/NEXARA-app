@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Alert, Button, Field, FieldGrid, Input, LinkButton, Select } from "@/components/base";
+import AvisoDeApoyo from "@/components/ui/AvisoDeApoyo";
 import Modal from "@/components/ui/Modal";
 import ReceiptCapture from "@/components/finance/ReceiptCapture";
 import { formatApiError } from "@/lib/erp-api";
+import { useListaDeApoyo } from "@/lib/lista-de-apoyo";
+import { vaciaSinPermiso } from "@/lib/sin-permiso";
 import { patchViatico, postViatico, type ViaticoRespuesta } from "@/lib/viatics-api";
 import { revisarCuadreReparto, type ParteForm } from "@/lib/viatics-display";
 import { RepartoEditor } from "./_parts";
@@ -58,20 +61,13 @@ export default function FormularioViatico({
   );
   const [archivo, setArchivo] = useState<File | null>(null);
   const [liga, setLiga] = useState(viatico?.comprobante ?? "");
-  const [actividades, setActividades] = useState<Actividad[]>([]);
-  const [vehiculos, setVehiculos] = useState<Vehiculo[]>([]);
+  const deActividades = useListaDeApoyo(token, () => vaciaSinPermiso(pedirLista<Actividad>("activities", token)), "las actividades");
+  const deVehiculos = useListaDeApoyo(token, () => vaciaSinPermiso(pedirLista<Vehiculo>("vehicles/inventory", token)), "los vehículos");
+  const actividades = deActividades.lista;
+  const vehiculos = deVehiculos.lista;
   const [errores, setErrores] = useState<Errores>({});
   const [falla, setFalla] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
-
-  useEffect(() => {
-    let vivo = true;
-    void pedirLista<Actividad>("activities", token).then((x) => vivo && setActividades(x), () => undefined);
-    void pedirLista<Vehiculo>("vehicles/inventory", token).then((x) => vivo && setVehiculos(x), () => undefined);
-    return () => {
-      vivo = false;
-    };
-  }, [token]);
 
   /** Un viático de antes, ligado solo a un proyecto comercial, ya tiene a qué cargarse. */
   const conActividad = Boolean(actividadId) || partes.length > 0 || Boolean(viatico?.projectId);
@@ -154,6 +150,7 @@ export default function FormularioViatico({
         <CargoViatico valor={cargo} onChange={setCargo} catalogos={catalogos} categoria={categoria} error={errores.cargo} disabled={guardando} />
         <details className={s.mas} open={conMas || Boolean(errores.reparto) || undefined}>
           <summary>Más datos: actividad, vehículo, reparto o un ticket que ya tengas</summary>
+          <AvisoDeApoyo de={[deActividades, deVehiculos]} />
           <FieldGrid>
             <Field label="Actividad" optional>
               <Select value={actividadId} onChange={(e) => setActividadId(e.target.value)} disabled={guardando}>

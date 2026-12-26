@@ -234,6 +234,13 @@ struct CotizacionesView: View {
 
     // MARK: Ya la envié
 
+    /// Una lista que no llegó se vuelve a pedir; las que ya están no.
+    @MainActor
+    private func leerOpcionesEnvio() async {
+        if let opcionesEnvio, opcionesEnvio.noCargaron.isEmpty { return }
+        opcionesEnvio = await CotizacionesRepository.shared.opcionesDestino()
+    }
+
     private func hojaDeEnvio(_ item: CotizacionPorEnviar) -> some View {
         let falta = medioElegido == nil
             ? "Elige cómo se la mandaste al cliente"
@@ -263,8 +270,8 @@ struct CotizacionesView: View {
                     conForaneo: false,
                     titulo: "¿Para qué es?",
                     operativoConClienteFinal: true
-                )
-                .task { if opcionesEnvio == nil { opcionesEnvio = await CotizacionesRepository.shared.opcionesDestino() } }
+                ) { Task { await leerOpcionesEnvio() } }
+                .task { await leerOpcionesEnvio() }
                 Text("\(item.cliente): con eso le damos seguimiento y te avisamos antes de que venza.")
                     .font(NxV2Type.secundario)
                     .foregroundStyle(NxColors.muted)

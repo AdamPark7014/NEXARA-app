@@ -38,6 +38,7 @@ struct RepartoViaticoView: View {
     @State private var actividades: [MyActivityItem] = []
     @State private var cargando = true
     @State private var cargandoActividades = true
+    @State private var actividadesNoCargaron = false
     @State private var precargado = false
     @State private var agregando = false
     @State private var enviando = false
@@ -102,6 +103,7 @@ struct RepartoViaticoView: View {
                         )
                     }
 
+                    NxAvisoDeApoyo(actividadesNoCargaron ? [ListaDeApoyoRules.actividades] : []) { Task { await cargarActividades() } }
                     NxSecondaryButton(
                         "Agregar actividad",
                         systemImage: "plus",
@@ -145,6 +147,7 @@ struct RepartoViaticoView: View {
                 actividades: candidatas,
                 textoVacio: cargandoActividades
                     ? "Buscando tus actividades…"
+                    : actividadesNoCargaron ? "\(ListaDeApoyoRules.titulo([ListaDeApoyoRules.actividades]))."
                     : "No te quedan actividades abiertas por agregar."
             ) { item in
                 filas.append(
@@ -211,13 +214,16 @@ struct RepartoViaticoView: View {
         cargando = false
         // Las actividades se piden aparte: sin ellas todavía se puede ver y
         // ajustar el reparto que ya existe.
-        if actividades.isEmpty {
-            cargandoActividades = true
-            if let abiertas = try? await CoreRepository.shared.myActivities().open {
-                actividades = abiertas
-            }
-            cargandoActividades = false
-        }
+        if actividades.isEmpty { await cargarActividades() }
+    }
+
+    @MainActor
+    private func cargarActividades() async {
+        cargandoActividades = true
+        let abiertas = await leerDeApoyo { try await CoreRepository.shared.myActivities().open }
+        actividadesNoCargaron = abiertas == nil
+        if let abiertas { actividades = abiertas }
+        cargandoActividades = false
     }
 
     /// Se precarga una sola vez: un refresco no puede borrar lo que la persona

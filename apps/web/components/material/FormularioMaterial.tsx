@@ -120,9 +120,9 @@ export default function FormularioMaterial({
       }
     >
       <div className={f.campos}>
-        {error || t.q.error ? (
+        {error ? (
           <Alert tone="danger" role="alert">
-            {error ?? t.q.error}
+            {error}
           </Alert>
         ) : null}
         <CampoAQuien t={t} disabled={guardando} />

@@ -191,15 +191,11 @@ export type DestinosHerramienta = {
 
 /** Proyectos y clientes de servicio que se pueden elegir. Si falla, listas vacías: «Operativo» sigue sirviendo. */
 export async function fetchDestinosHerramienta(token: string): Promise<DestinosHerramienta> {
-  try {
-    const j = (await apiJson(token, "tool-requests/destinos")) as Partial<DestinosHerramienta> | null;
-    return {
-      proyectos: Array.isArray(j?.proyectos) ? j.proyectos : [],
-      servicios: Array.isArray(j?.servicios) ? j.servicios : [],
-    };
-  } catch {
-    return { proyectos: [], servicios: [] };
-  }
+  const j = (await apiJson(token, "tool-requests/destinos")) as Partial<DestinosHerramienta> | null;
+  return {
+    proyectos: Array.isArray(j?.proyectos) ? j.proyectos : [],
+    servicios: Array.isArray(j?.servicios) ? j.servicios : [],
+  };
 }
 
 export function normalizeToolRequestRow(raw: Record<string, unknown>): ToolRequestRow {
