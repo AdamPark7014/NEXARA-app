@@ -192,6 +192,17 @@ Prendido
 Segundos que suena cada tanda, 20 s
 Segundos que suena cada tanda
 20 s
+A quién le suena
+Soporte, Sin nadie, las llamadas de esta área se pierden.
+Soporte
+Sin nadie, las llamadas de esta área se pierden.
+Clientes y cotizaciones, Sin nadie, las llamadas de esta área se pierden.
+Clientes y cotizaciones
+Sin nadie, las llamadas de esta área se pierden.
+Dirección, Sin nadie, las llamadas de esta área se pierden.
+Dirección
+Sin nadie, las llamadas de esta área se pierden.
+Los de una tanda suenan juntos. Si nadie contesta, suena la siguiente.
 Resumen
 Reglas
 Empresa
@@ -207,6 +218,3 @@ Chat
 Asistencia
 Asistencia
 Asistencia
-Módulos
-Módulos
-Módulos
