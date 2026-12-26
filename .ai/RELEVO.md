@@ -28,7 +28,7 @@
   Supervisión: a quien no tiene gente a cargo le dice «Tu día» y «No tienes gente a cargo. Puedes planear lo tuyo.», sin contarse a sí mismo. Web, Android e iPhone.
   Pruebas: API 58 (12 con base de datos no corrieron en la laptop), web 63, Android en verde, tipos limpios. iPhone lo compila el CI. Tarea nueva de gerencia en `scripts/perfiles/tareas.py`. Falta verlo en capturas.
 
-- **2026-12-26 17:10 México (23:10 UTC) · claude-code (laptop, hilo «Terminar pendientes de la otra cuenta») · Portal y salas completo; Usuarios y Plantilla sin selectores del navegador.** SIN DESPLEGAR.
+- **2026-12-26 15:29 México (21:29 UTC) · claude-code (laptop, hilo «Terminar pendientes de la otra cuenta») · Portal y salas completo; Usuarios y Plantilla sin selectores del navegador.** SIN DESPLEGAR.
   Pasar un mensaje a otro carril (API, web, Android, iPhone): entre carriles del equipo se mueve con sus respuestas; hacia el cliente sale una copia que la IA redacta y la persona revisa antes de enviar. Eval 27/27, US$0.00007 por mensaje.
   En «Todo», cada mensaje dice su carril y si lo ve el cliente. Los adjuntos del portal ya abren (daban 404) y solo los de un carril que ese cliente ve: antes, el portal de proyectos abría cualquier archivo del chat con tener la liga.
   Autorrevisión (`servicios/revision-salas*.ts`, tarea `salas:revision`, 8:05 México): cliente sin respuesta 12 h, costos o notas internas que le llegaron, contraseñas escritas en el chat, mensajes fuera de su carril, archivos que no abren y contraseñas de la caja fuerte que no se leen. Solo lee y avisa al encargado, una tarjeta por sala. Alcance deducido por encargo de Adam («Deduce ambas cosas tú, porfa»).
