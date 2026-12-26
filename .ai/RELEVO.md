@@ -5,6 +5,12 @@
 
 
 
+- **2026-12-25 21:24 México (03:24 UTC del 26) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · DESPLEGADO 61ddd546, servidor y web.**
+  Con la frase escrita de Adam (03:15 UTC). Sin migraciones ni corte; a los 5 minutos: salud 200, 0 reinicios, 0 errores 5xx.
+  Incluye las entradas de abajo marcadas «SIN DESPLEGAR» en lo que toca a web y API; las apps siguen en 1.5.8.
+  Vuelta atrás: imágenes `:prev` = e85e7477 y respaldo `nexara-20261226-031647-antes-61ddd546.dump`. Disco: 10 GB libres.
+  Falta: ver las pantallas nuevas con una sesión real.
+
 - **2026-12-25 20:33 México (02:33 UTC del 26) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · iPhone contra Android, perfil por perfil: lo que no cuadraba.** SIN DESPLEGAR.
   - Módulos: con cuatro áreas van de dos en dos; en la tira de lado «Operativo» quedaba fuera de la vista (Android ni lo asomaba).
   - Mi perfil: un vehículo pedido y sin aprobar decía «Aprobado, por recoger». La API manda `vehiculo.porAutorizar` (campo aparte: las apps instaladas no cambian) y las tres pantallas dicen «Pedido, espera autorización».
