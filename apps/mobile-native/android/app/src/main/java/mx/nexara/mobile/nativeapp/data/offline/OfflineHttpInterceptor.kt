@@ -138,6 +138,8 @@ class OfflineHttpInterceptor(
          * foto de entrada es la que marca el inicio al subirse.
          */
         private val SOLO_EN_LINEA = listOf(
+            // Reglas de la empresa: movidas horas después, cambiarían cómo trabaja la gente sin que nadie lo note.
+            "/control/ajuste", "/api/parametros/", "/reglas-aprobacion/", "/llamadas/config",
             // Pedir una compra: encolada, saldría horas después o dos veces.
             "/me/pedidos-compra",
             // Recibir una orden de compra: encolada entraría dos veces, o cuando otro ya la recibió.

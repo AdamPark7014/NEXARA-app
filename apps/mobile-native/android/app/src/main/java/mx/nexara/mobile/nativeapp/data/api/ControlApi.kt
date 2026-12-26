@@ -1,6 +1,9 @@
 package mx.nexara.mobile.nativeapp.data.api
 
+import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.PUT
+import retrofit2.http.Path
 
 /**
  * Centro de control de Nexara Piloto (`GET control/resumen`, `apps/api/src/common/control`).
@@ -13,7 +16,84 @@ import retrofit2.http.GET
 interface ControlApi {
     @GET("control/resumen")
     suspend fun resumen(): ResumenControlDto
+
+    /** Mueve una regla o el botón rojo (`reglas.todas.apagadas`) y contesta de dónde a dónde. */
+    @PUT("control/ajuste")
+    suspend fun ajustar(@Body cuerpo: AjusteControlBody): AjusteControlDto
+
+    // Lo que en la web vive en «Reglas de la empresa»: parámetros, quién firma y llamadas.
+
+    @GET("parametros")
+    suspend fun parametros(): List<ParametroEmpresaDto>
+
+    /** Vacío = valor de fábrica. */
+    @PUT("parametros/{clave}")
+    suspend fun guardarParametro(@Path("clave") clave: String, @Body cuerpo: ValorParametroBody): ParametroGuardadoDto
+
+    @GET("reglas-aprobacion")
+    suspend fun firmas(): List<FlujoFirmaDto>
+
+    /** Sin pasos = la cadena de fábrica. */
+    @PUT("reglas-aprobacion/{flujo}")
+    suspend fun guardarFirma(@Path("flujo") flujo: String, @Body cuerpo: PasosFirmaBody): FlujoFirmaDto
+
+    @GET("llamadas/config")
+    suspend fun llamadas(): VistaConfigLlamadasDto
+
+    @PUT("llamadas/config")
+    suspend fun guardarLlamadas(@Body config: ConfigLlamadasDto): VistaConfigLlamadasDto
 }
+
+data class AjusteControlBody(val clave: String, val posicion: String)
+data class AjusteControlDto(val clave: String? = null, val antes: String? = null, val ahora: String? = null)
+
+data class OpcionParametroDto(val valor: String? = null, val etiqueta: String? = null)
+
+/** `porOmision` y `valor` llegan como texto (hora, lista) o como número: se leen con `ReglasControlRules.texto`. */
+data class ParametroEmpresaDto(
+    val clave: String? = null,
+    val etiqueta: String? = null,
+    val ayuda: String? = null,
+    val grupo: String? = null,
+    val tipo: String? = null,
+    val opciones: List<OpcionParametroDto>? = null,
+    val porOmision: Any? = null,
+    val min: Double? = null,
+    val max: Double? = null,
+    val unidad: String? = null,
+    val valor: Any? = null,
+    val esPorOmision: Boolean? = null,
+    val activo: Boolean? = null,
+)
+
+data class ValorParametroBody(val valor: String)
+data class ParametroGuardadoDto(val clave: String? = null, val valor: Any? = null, val esPorOmision: Boolean? = null)
+
+data class PasoFirmaDto(val paso: Int? = null, val rolKey: String? = null, val etiqueta: String? = null, val montoDesde: Double? = null)
+
+data class FlujoFirmaDto(
+    val flujo: String? = null,
+    val etiqueta: String? = null,
+    val esPorOmision: Boolean? = null,
+    val pasos: List<PasoFirmaDto>? = null,
+)
+
+data class PasoFirmaBody(val rolKey: String, val etiqueta: String, val montoDesde: Double? = null)
+data class PasosFirmaBody(val pasos: List<PasoFirmaBody>)
+
+data class TandaLlamadasDto(val userIds: List<Long>? = null)
+
+/** Se guarda entera: lo que esta pantalla no cambia (a quién le suena cada área) viaja como llegó. */
+data class ConfigLlamadasDto(
+    val activo: Boolean? = null,
+    val iaRecepcion: Boolean? = null,
+    val minuta: Boolean? = null,
+    val invitadosPorLink: Boolean? = null,
+    val timbreSeg: Int? = null,
+    val carriles: Map<String, List<TandaLlamadasDto>>? = null,
+)
+
+data class VistaConfigLlamadasDto(val config: ConfigLlamadasDto? = null, val puedeEditar: Boolean? = null)
 
 data class SeccionDto<T>(
     val ok: Boolean? = null,
@@ -28,6 +108,7 @@ data class ResumenControlDto(
     val escalacion: SeccionDto<ResumenEscalacionDto>? = null,
     val salud: SeccionDto<Map<String, CheckSaludDto>>? = null,
     val funciones: SeccionDto<FuncionesDto>? = null,
+    val interruptores: SeccionDto<List<InterruptorDto>>? = null,
     val pendientes: SeccionDto<List<DecisionPendienteDto>>? = null,
 )
 
@@ -94,10 +175,27 @@ data class ResumenEscalacionDto(
 
 data class CheckSaludDto(val estado: String? = null, val detalle: String? = null)
 
+/** Una regla de la empresa que se prende o se apaga; `fija` siempre está activa. */
+data class InterruptorDto(
+    val clave: String? = null,
+    val tipo: String? = null,
+    val titulo: String? = null,
+    val descripcion: String? = null,
+    val alSubir: String? = null,
+    val alBajar: String? = null,
+    val aviso: String? = null,
+    val posicion: String? = null,
+    val desde: String? = null,
+)
+
 data class FuncionPilotoDto(
     val clave: String? = null,
     val titulo: String? = null,
     val descripcion: String? = null,
+    val alSubir: String? = null,
+    val alBajar: String? = null,
+    val aviso: String? = null,
+    val desde: String? = null,
     val posicion: String? = null,
     val ilegible: Boolean? = null,
 )

@@ -9,6 +9,19 @@ final class ControlModelo: ObservableObject {
     @Published private(set) var error: String?
     @Published private(set) var sinPermiso = false
     @Published var avisoRefresco: String?
+    /// Lo que se acaba de cambiar («Hora de entrada: 09:00»): sale abajo, sin importar hasta dónde se había bajado.
+    @Published var hecho: String?
+    /// Guardando desde una hoja: apaga su botón y evita el doble toque.
+    @Published private(set) var guardando = false
+    @Published var errorAlGuardar: String?
+
+    // «Empresa»: parámetros, quién firma y llamadas. Cada parte puede faltar sin tumbar a las demás.
+    @Published private(set) var parametros: [ParametroEmpresa]?
+    @Published private(set) var firmas: [FlujoFirma]?
+    @Published private(set) var llamadas: VistaConfigLlamadas?
+    @Published private(set) var errorEmpresa: String?
+    /// Alguna parte no se pudo leer.
+    @Published private(set) var empresaIncompleta = false
 
     private let repo = ControlRepository.shared
     private var arrancado = false
@@ -22,6 +35,93 @@ final class ControlModelo: ObservableObject {
     func refrescar() async { await cargar() }
 
     func reintentar() { Task { await cargar() } }
+
+    // MARK: Mover y guardar
+
+    func mover(_ regla: ReglasControlRules.Regla, a: ReglasControlRules.Posicion) async -> Bool {
+        await guardar("No se pudo mover la regla.") {
+            try await self.repo.mover(clave: regla.clave, posicion: a.rawValue)
+            return ReglasControlRules.hecho(regla.titulo, a: a) + (await self.releer())
+        }
+    }
+
+    func pausar(_ si: Bool) async -> Bool {
+        await guardar("No se pudo cambiar. Vuelve a intentarlo.") {
+            try await self.repo.mover(clave: ReglasControlRules.botonRojo, posicion: si ? "activo" : "apagado")
+            let hecho = si ? "Las reglas nuevas quedaron en pausa" : "Las reglas nuevas volvieron a su posición"
+            return hecho + (await self.releer())
+        }
+    }
+
+    func guardarParametro(_ p: ReglasControlRules.Parametro, valor: String) async -> Bool {
+        await guardar("No se pudo guardar.") {
+            if ReglasControlRules.esDeLlamadas(p.clave) {
+                self.llamadas = try await self.repo.cambiarLlamadas { ReglasControlRules.conCambio($0, clave: p.clave, valor: valor) }
+            } else {
+                // De fábrica se manda vacío: el servidor quita el ajuste en vez de guardar el mismo número.
+                let r = try await self.repo.guardarParametro(clave: p.clave, valor: valor == p.fabrica ? "" : valor)
+                if let i = self.parametros?.firstIndex(where: { $0.clave == p.clave }) {
+                    self.parametros?[i].valor = r.valor ?? ValorDeParametro(valor)
+                    self.parametros?[i].esPorOmision = r.esPorOmision
+                }
+            }
+            return "\(p.etiqueta): \(ReglasControlRules.visible(p, valor))"
+        }
+    }
+
+    /// Sin `pasos`, la cadena de fábrica.
+    func guardarFirma(_ flujo: FlujoFirma, pasos: [ReglasControlRules.Paso]?) async -> Bool {
+        await guardar("No se pudo guardar quién firma.") {
+            let r = try await self.repo.guardarFirma(flujo: flujo.flujo ?? "", pasos: pasos.map(ReglasControlRules.cuerpo) ?? [])
+            if let i = self.firmas?.firstIndex(where: { $0.flujo == flujo.flujo }) { self.firmas?[i] = r }
+            let nombre = flujo.etiqueta ?? ""
+            return pasos == nil ? "\(nombre): firman los de fábrica" : "\(nombre): aplica a lo que se pida desde ahora"
+        }
+    }
+
+    /// `true` si quedó: la hoja se cierra. Si no, el porqué se lee en la misma hoja.
+    private func guardar(_ fallo: String, _ trabajo: @MainActor () async throws -> String) async -> Bool {
+        guard !guardando else { return false }
+        guardando = true
+        errorAlGuardar = nil
+        defer { guardando = false }
+        do {
+            hecho = try await trabajo()
+            return true
+        } catch {
+            errorAlGuardar = error.toUserMessage(fallback: fallo)
+            return false
+        }
+    }
+
+    /// El cambio ya quedó: si releer falla, se agrega al aviso y no se dice como si no se hubiera guardado.
+    private func releer() async -> String {
+        guard let r = try? await repo.resumen() else { return ". Jala hacia abajo para actualizar la lista" }
+        resumen = r
+        avisoRefresco = nil
+        return ""
+    }
+
+    // MARK: Empresa
+
+    func abrirEmpresa() async {
+        if parametros == nil { await cargarEmpresa() }
+    }
+
+    func cargarEmpresa() async {
+        errorEmpresa = nil
+        async let f = try? repo.firmas()
+        async let l = try? repo.llamadas()
+        do {
+            parametros = try await repo.parametros()
+        } catch {
+            errorEmpresa = error.toUserMessage(fallback: "No pudimos leer las reglas de la empresa.")
+        }
+        let (nuevasFirmas, nuevasLlamadas) = await (f, l)
+        firmas = nuevasFirmas ?? firmas
+        llamadas = nuevasLlamadas ?? llamadas
+        empresaIncompleta = errorEmpresa == nil && (nuevasFirmas == nil || nuevasLlamadas == nil)
+    }
 
     private func cargar() async {
         let habia = resumen != nil
@@ -45,14 +145,14 @@ final class ControlModelo: ObservableObject {
     }
 }
 
-/// Centro de control en el teléfono: lo que Nexara encontró, lo que hizo sola y lo que espera decisión.
-///
-/// Solo LECTURA, a propósito (ver `ControlRepository.swift`): las funciones se encienden y apagan en la web. Todo lo demás se
-/// ve aquí: cada fila se abre y enseña sus casos, el servidor y las funciones (Adam, 25-12-2026). Mismas secciones y palabras que Android (`ControlScreen.kt`).
+/// Centro de control en el teléfono, completo: el resumen, las reglas que se prenden y se apagan, y los parámetros de la empresa
+/// con quién firma y las llamadas (Adam, 25-12-2026: «que todos los parámetros los contenga la aplicación embebidos»). Cada fila
+/// abre su propia hoja; nada manda a la computadora. Mismas secciones y palabras que Android (`ControlScreen.kt`).
 struct ControlView: View {
     @StateObject private var modelo = ControlModelo()
     /// Una fila abierta a la vez: enseña sus casos debajo, sin salir de aquí.
     @State private var abierta: String?
+    @State private var pestana = 0
 
     var body: some View {
         ScrollView {
@@ -64,7 +164,11 @@ struct ControlView: View {
                         systemImage: CoreExtraModule.control.systemImage
                     )
                 } else if let r = modelo.resumen {
-                    contenido(r)
+                    switch pestana {
+                    case 1: ReglasPestana(modelo: modelo, r: r)
+                    case 2: EmpresaPestana(modelo: modelo, r: r)
+                    default: contenido(r)
+                    }
                 } else if modelo.cargando {
                     NxSkeletonList(itemCount: 6)
                 } else {
@@ -73,8 +177,17 @@ struct ControlView: View {
             }
             .padding(NxSpacing.screenH)
         }
-        .nxRecargable { await modelo.refrescar() }
+        .nxRecargable { if pestana == 2 { await modelo.cargarEmpresa() } else { await modelo.refrescar() } }
         .nxScreenBackground()
+        .nxEncabezadoFijo {
+            if modelo.resumen != nil, !modelo.sinPermiso {
+                NxSegmented(options: ["Resumen", "Reglas", "Empresa"], selection: $pestana)
+                    .padding(.horizontal, NxSpacing.screenH)
+                    .padding(.top, 4)
+                    .padding(.bottom, NxSpacing.xs)
+            }
+        }
+        .avisoSnackbar($modelo.hecho, abajo: NxSpacing.screenH)
         .navigationTitle("Centro de control")
         .task { await modelo.arrancar() }
     }
@@ -97,7 +210,7 @@ struct ControlView: View {
             NxAlertBanner(alert: NxAlert(
                 id: "boton-rojo",
                 title: "Nexara está en pausa",
-                subtitle: "Las funciones automáticas nuevas están apagadas. Se reanudan desde la web.",
+                subtitle: "Las funciones automáticas nuevas están apagadas. Se reanudan en Reglas.",
                 tone: .warning
             ))
         }
@@ -120,17 +233,16 @@ struct ControlView: View {
             case .listo(let datos): hallazgos(ControlRules.hallazgos(datos, ahora: ahora), apagado: datos.modo == "apagado")
             }
         }
-        NxSeccionMaqueta("Cómo está Nexara") { comoEsta(r, ahora: ahora, hizo: tres.hizo) }
+        NxSeccionMaqueta("Cómo está Nexara") { comoEsta(r) }
     }
 
     // MARK: Piezas
 
-    private func comoEsta(_ r: ResumenControl, ahora: Date, hizo: ControlRules.Respuesta?) -> some View {
+    private func comoEsta(_ r: ResumenControl) -> some View {
         let salud = ControlRules.bloque(r.salud).datos.map { ControlRules.salud($0) } ?? []
         let resumen = ControlRules.resumenSalud(salud)
-        let rojo = ControlRules.botonRojo(r)
         return NxAgrupada(
-            pie: "Las funciones se encienden y apagan en la computadora. Nexara nunca cambia sola pagos, nómina, horas trabajadas ni facturas, y nunca escribe a clientes. Borrar datos y publicar las apps siempre pide tu aprobación.",
+            pie: "Nexara nunca cambia sola pagos, nómina, horas trabajadas ni facturas, y nunca escribe a clientes. Borrar datos y publicar las apps siempre pide tu aprobación.",
             vidrio: true
         ) {
             fila(
@@ -142,15 +254,6 @@ struct ControlView: View {
                 casos: salud.map {
                     ControlRules.Caso(id: $0.id, titulo: $0.titulo, detalle: [$0.palabra, $0.detalle].filter { !$0.isEmpty }.joined(separator: " · "), ruta: nil)
                 }
-            )
-            NxAgrupadaDivisor()
-            fila(
-                "Funciones automáticas",
-                estado: rojo ? "En pausa" : (hizo.map { "\($0.cifra) \($0.unidad)" } ?? "Sin datos"),
-                tinta: rojo ? NxColors.warningText : NxColors.muted,
-                detalle: rojo ? "" : (hizo?.detalle ?? ""),
-                clave: "automaticas",
-                casos: ControlRules.automaticas(r, ahora: ahora)
             )
         }
     }

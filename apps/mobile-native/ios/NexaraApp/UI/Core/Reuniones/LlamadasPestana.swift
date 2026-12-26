@@ -52,7 +52,7 @@ struct LlamadasPestana: View {
 
     var body: some View {
         if modelo.encendidas == false {
-            NotaDeReunion(texto: "Las llamadas están apagadas. Dirección las enciende en Parámetros, desde la web.")
+            NotaDeReunion(texto: "Las llamadas están apagadas. Dirección las prende en Centro de control, en Empresa.")
         }
         if let filas = modelo.filas {
             if let error = modelo.error { NxErrorBlock(message: error, onRetry: reintentar) }
