@@ -38,7 +38,7 @@ export async function armarClientes(prisma: PrismaService, a: AlcanceClientes, d
       where: { ...deEmpresa },
       orderBy: { nombre: 'asc' },
       take: TOPE_FILAS,
-      select: { nombre: true, contacto: true, correo: true, telefono: true, rfc: true, notas: true, archivadoAt: true, createdAt: true, _count: { select: { cotizaciones: true, actividades: true } } },
+      select: { nombre: true, contacto: true, correo: true, telefono: true, rfc: true, notas: true, archivadoAt: true, createdAt: true, _count: { select: { cotizaciones: { where: { deletedAt: null } }, actividades: { where: { deletedAt: null } } } } },
     }),
     a.servicios
       ? prisma.servicioCliente.findMany({

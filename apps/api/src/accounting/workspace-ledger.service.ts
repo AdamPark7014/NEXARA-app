@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { companyWhere, requireCompanyId } from '../common/tenant/tenant-scope.js';
-import { workDateParts } from '../common/time/workday.js';
+import { parseWorkDate, parseWorkDateEnd, workDateKeyOf, workMonth } from '../common/time/workday.js';
 
 /**
  * NEXARA · Libro de movimientos del workspace de Contabilidad
@@ -214,7 +214,7 @@ const isoLocalDay = (value: Date | string | null | undefined): string => {
   if (!value) return '';
   const d = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(d.getTime())) return '';
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  return workDateKeyOf(d);
 };
 
 const clean = (value: unknown): string | null => {
@@ -231,7 +231,7 @@ const toPositiveInt = (value: unknown): number | null => {
 };
 
 type NormalizedFilters = {
-  /** Límites en hora local — para columnas `DateTime` con hora real. */
+  /** Límites en hora de la empresa — para columnas `DateTime` con hora real. */
   fromDate: Date;
   toDate: Date;
   /** Límites en UTC — para columnas `@db.Date`, que Prisma guarda a medianoche UTC. */
@@ -294,28 +294,23 @@ export class AccountingWorkspaceLedgerService {
 
   private normalize(query: LedgerQuery): NormalizedFilters {
     // Sin fechas, el mes en curso de la empresa (no el del reloj del servidor).
-    const mes = workDateParts(new Date());
+    const mes = workMonth(new Date());
     const rawFrom = clean(query.from);
     const rawTo = clean(query.to);
 
-    const fromDate = rawFrom
-      ? new Date(`${rawFrom}T00:00:00`)
-      : new Date(mes.year, mes.month - 1, 1);
-    const toDate = rawTo
-      ? new Date(`${rawTo}T23:59:59.999`)
-      : new Date(mes.year, mes.month, 0, 23, 59, 59, 999);
-
-    if (Number.isNaN(fromDate.getTime()) || Number.isNaN(toDate.getTime())) {
+    const from = rawFrom ?? workDateKeyOf(mes.start);
+    const to = rawTo ?? workDateKeyOf(mes.end);
+    const fromDay = new Date(`${from}T00:00:00.000Z`);
+    const toDay = new Date(`${to}T23:59:59.999Z`);
+    if (Number.isNaN(fromDay.getTime()) || Number.isNaN(toDay.getTime())) {
       throw new BadRequestException('Rango de fechas inválido');
     }
+    // El servidor corre en UTC: con su reloj, un gasto de las 7 de la tarde del día 31 caía en el mes siguiente.
+    const fromDate = parseWorkDate(from);
+    const toDate = parseWorkDateEnd(to);
     if (fromDate > toDate) {
       throw new BadRequestException('La fecha inicial es posterior a la final');
     }
-
-    const from = isoLocalDay(fromDate);
-    const to = isoLocalDay(toDate);
-    const fromDay = new Date(`${from}T00:00:00.000Z`);
-    const toDay = new Date(`${to}T23:59:59.999Z`);
 
     const tipoRaw = clean(query.tipo)?.toUpperCase() ?? null;
     if (tipoRaw && !['INGRESO', 'EGRESO', 'TRANSFERENCIA', 'AJUSTE'].includes(tipoRaw)) {

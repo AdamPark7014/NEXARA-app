@@ -305,6 +305,7 @@ export class OperationalProjectsService {
           },
         },
         activities: {
+          where: { deletedAt: null },
           select: {
             id: true,
             anNumber: true,
@@ -463,6 +464,7 @@ export class OperationalProjectsService {
           },
         },
         activities: {
+          where: { deletedAt: null },
           select: {
             id: true,
             anNumber: true,
@@ -502,6 +504,7 @@ export class OperationalProjectsService {
           },
         },
         activities: {
+          where: { deletedAt: null },
           select: {
             id: true,
             anNumber: true,
@@ -548,6 +551,7 @@ export class OperationalProjectsService {
           },
         },
         activities: {
+          where: { deletedAt: null },
           select: {
             id: true,
             anNumber: true,
@@ -622,7 +626,7 @@ export class OperationalProjectsService {
           client: { select: { id: true, name: true } },
           scopeItems: { select: { kind: true } },
           milestones: { select: { plannedDate: true, status: true } },
-          activities: { select: { estatus: true } },
+          activities: { where: { deletedAt: null }, select: { estatus: true } },
           documents: { select: { kind: true, nombre: true } },
           members: { select: { role: true, notas: true, user: { select: { nombre: true } } } },
         },
@@ -697,6 +701,7 @@ export class OperationalProjectsService {
           },
         },
         activities: {
+          where: { deletedAt: null },
           select: {
             id: true,
             anNumber: true,
@@ -958,8 +963,8 @@ export class OperationalProjectsService {
         maintenanceContract: { select: { id: true } },
         _count: {
           select: {
-            facturas: true,
-            viaticosDestino: true,
+            facturas: { where: { deletedAt: null } },
+            viaticosDestino: { where: { deletedAt: null } },
             prestamosVehiculo: true,
             prestamosHerramienta: true,
             stockMovements: true,

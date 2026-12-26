@@ -978,7 +978,7 @@ export class CotizacionesService {
           orderBy: { at: 'asc' },
           include: { user: { select: { id: true, nombre: true, avatarUrl: true } } },
         },
-        actividades: { select: { id: true, anNumber: true }, take: 3 },
+        actividades: { where: { deletedAt: null }, select: { id: true, anNumber: true }, take: 3 },
         proyectos: { where: { deletedAt: null, status: { not: 'CANCELLED' } }, select: { id: true, title: true }, take: 1 },
         items: { select: SELECT_PARTIDA_MARGEN },
         ...(cual === 'mandadas'

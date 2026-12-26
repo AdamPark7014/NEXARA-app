@@ -690,7 +690,8 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
           }
         }
         // Auto-filter soft-deleted records on reads
-        if (['findFirst', 'findMany', 'count'].includes(params.action)) {
+        // Las sumas también: sin `aggregate` y `groupBy`, lo borrado desaparecía de la lista y seguía en el total.
+        if (['findFirst', 'findMany', 'count', 'aggregate', 'groupBy'].includes(params.action)) {
           if (!params.args) params.args = {};
           if (!params.args['where']) params.args['where'] = {};
           if (params.args['where']['deletedAt'] === undefined) {

@@ -1,3 +1,4 @@
+import { conceptosPrevios, FACTURA_DE_PARTIDA, partidaFacturada } from './partida-facturada.js';
 import { contarEs } from '../common/contar-es.js';
 import { separarDuplicados } from './banco/estado-cuenta-parsers.js';
 import { Injectable, BadRequestException, NotFoundException, Logger } from '@nestjs/common';
@@ -1950,9 +1951,9 @@ export class AccountingService {
       include: {
         lines: {
           orderBy: { sortOrder: 'asc' },
-          include: { product: true, invoiceItem: { select: { id: true, invoiceId: true } } },
+          include: { product: true, invoiceItem: { select: FACTURA_DE_PARTIDA } },
         },
-        invoices: { select: { id: true, invoiceNumber: true, status: true, totalAmount: true } },
+        invoices: { where: { deletedAt: null }, select: { id: true, invoiceNumber: true, status: true, totalAmount: true } },
         project: { include: { opportunity: { include: { client: true } } } },
       },
     });
@@ -1969,7 +1970,7 @@ export class AccountingService {
       throw new BadRequestException('Cliente comercial no encontrado para facturar');
     }
 
-    const uninvoicedLines = order.lines.filter((line) => !line.invoiceItem);
+    const uninvoicedLines = order.lines.filter((line) => !partidaFacturada(line));
     const selectedLines = options?.lineIds?.length
       ? uninvoicedLines.filter((line) => options.lineIds!.includes(line.id))
       : uninvoicedLines;
@@ -2033,6 +2034,11 @@ export class AccountingService {
     const createdItems = await this.prisma.invoiceItem.findMany({
       where: { invoiceId: invoice.id },
       orderBy: { id: 'asc' },
+    });
+    // La partida solo admite una liga: se suelta la de la factura que se borró o se canceló.
+    await this.prisma.invoiceItem.updateMany({
+      where: { salesOrderLineId: { in: selectedLines.map((l) => l.id) }, invoiceId: { not: invoice.id } },
+      data: { salesOrderLineId: null },
     });
     for (let i = 0; i < createdItems.length && i < selectedLines.length; i += 1) {
       await this.prisma.invoiceItem.update({
@@ -2381,9 +2387,10 @@ export class AccountingService {
     if (dto.items?.length) {
       // Quien edita desde una pantalla que no enseña descuento ni retenciones no los manda: si el concepto es el
       // mismo de antes, se conservan (antes se perdían y el total cambiaba sin avisar).
+      const previos = conceptosPrevios(dto.items, invoice.items);
       const { items, subtotal, taxAmount, totalAmount } = calcularConceptos(
         dto.items.map((item, idx) => {
-          const previo = invoice.items[idx];
+          const previo = previos[idx];
           const mismo = previo && previo.description.trim() === item.description.trim() ? previo : null;
           return {
             ...item,
@@ -2393,6 +2400,9 @@ export class AccountingService {
             ivaRetRate: item.ivaRetRate ?? (mismo?.ivaRetRate != null ? Number(mismo.ivaRetRate) : undefined),
             purchaseOrderItemId: item.purchaseOrderItemId ?? previo?.purchaseOrderItemId ?? null,
             goodsReceiptItemId: item.goodsReceiptItemId ?? previo?.goodsReceiptItemId ?? null,
+            // Sin esto, corregir el borrador soltaba la partida de la orden y se podía facturar dos veces.
+            salesOrderLineId: previo?.salesOrderLineId ?? null,
+            productId: previo?.productId ?? null,
           };
         }),
       );
@@ -2443,6 +2453,8 @@ export class AccountingService {
                 unitName: i.unitName?.trim() || 'Servicio',
                 purchaseOrderItemId: i.purchaseOrderItemId,
                 goodsReceiptItemId: i.goodsReceiptItemId,
+                salesOrderLineId: i.salesOrderLineId,
+                productId: i.productId,
               })),
             },
           },

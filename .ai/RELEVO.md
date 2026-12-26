@@ -63,6 +63,14 @@
 - iPhone: «Llegar a corregir la asistencia de alguien» se atoró dos corridas porque «Ver los 9» no abrió la lista. Causa sin confirmar. El enlace ahora se toca en 44 puntos y la prueba reintenta una vez y anota «no respondió al primer toque» si vuelve a pasar.
 - Web: no aplica (descarga el archivo del servidor) · API: hecho, sin desplegar · Android: no aplica (Compose ya amplía el toque a 48) · iOS: hecho, falta compilar en GitHub.
 
+## 2026-12-25 18:08 México (00:08 UTC) · claude-code (nube, hilo «Igualar la app con la web») · Totales que no cuadraban: borrados, fechas y partidas de la orden
+
+- **Lo borrado seguía sumando.** `prisma.service.ts` quita lo borrado también en `aggregate` y `groupBy` (antes solo en listas). Las actividades borradas ya no salen en el proyecto ni en su avance; tampoco cuentan en clientes, portal, cotizaciones ni padrones. Los viáticos rechazados o cancelados no suman al costo del proyecto de ventas.
+- **Gastos y nómina de la tarde.** Reportes y Libro usan el día de México, no el del servidor (UTC): lo pagado el 31 a las 7 pm caía en el mes siguiente. Igual el día por omisión del GPS de vehículos y el mes de los tableros de ventas.
+- **Orden de venta a factura** (`accounting/partida-facturada.ts`): si la factura se borra o se cancela, sus partidas vuelven a «por facturar» (antes quedaban trabadas). Y corregir un borrador ya no suelta la liga con la orden ni el producto: se podía facturar dos veces la misma partida.
+- Pruebas: `borrados-no-suman.spec.ts` (incluye guardia sobre las consultas de proyectos), `partida-facturada.spec.ts`, `workspace-reports.spec.ts`. API completa 13,606 en verde. Sin probar contra una base real.
+- Web, Android, iOS: no aplica, leen estos datos de la API. API: hecho. Sin migraciones. NO desplegado: pide un OK nuevo de Adam.
+
 ## 2026-12-25 14:43 México (20:43 UTC) · Facturas en dólares: cada una dice su moneda y no se suma a los pesos (hilo «Igualar la app con la web»)
 
 - Las facturas que entran del SAT conservan su moneda, pero Facturación, Buzón SAT, CFDI y Por contabilizar las pintaban con «$» de pesos y los tableros las sumaban. Ahora cada una dice su moneda y las sumas son solo en pesos.

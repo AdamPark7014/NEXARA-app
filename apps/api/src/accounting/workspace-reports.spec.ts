@@ -271,6 +271,27 @@ describe('totales de los reportes', () => {
     expect(r.totales).toEqual({ entradas: 12000, salidas: 7000, neto: 5000 });
   });
 
+  it('lo pagado el día 30 a las 7 de la tarde (hora de México) es de ese mes, no del siguiente', async () => {
+    const enLaTarde = new Date('2026-10-01T01:00:00.000Z');
+    const { service, prisma } = build({
+      expense: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ montoSolicitado: 1500, fechaGasto: enLaTarde, fechaSolicitud: enLaTarde }]),
+        groupBy: jest.fn().mockResolvedValue([]),
+      },
+      employeePayment: { findMany: jest.fn().mockResolvedValue([{ amount: 2500, paidAt: enLaTarde }]) },
+    });
+
+    const r = await service.ejecutar('flujo-efectivo', PERIODO, EMPRESA);
+
+    expect(r.filas).toHaveLength(1);
+    expect(r.totales).toMatchObject({ salidas: 4000 });
+    const { where } = prisma.employeePayment.findMany.mock.calls[0][0];
+    expect(JSON.stringify(where)).toContain('2026-09-01T06:00:00.000Z');
+    expect(JSON.stringify(where)).toContain('2026-10-01T05:59:59.999Z');
+  });
+
   it('comparación con el periodo anterior: toma el rango inmediato del mismo largo', async () => {
     const getIncomeStatement = jest
       .fn()

@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AccountingService } from './accounting.service.js';
 import { companyWhere, requireCompanyId } from '../common/tenant/tenant-scope.js';
-import { workDateKey } from '../common/time/workday.js';
+import { parseWorkDate, parseWorkDateEnd, workDateKey, workDateKeyOf } from '../common/time/workday.js';
 import {
   ETIQUETA_CATEGORIA_VIATICO,
   ETIQUETA_ESTATUS_VIATICO,
@@ -623,7 +623,7 @@ export class AccountingWorkspaceReportsService {
     ]);
 
     type Cubo = { cobros: number; proveedores: number; gastos: number; nomina: number };
-    const meses = this.mesesDelRango(desde, hasta);
+    const meses = this.mesesDelRango(f.from, f.to);
     const cubos = new Map<string, Cubo>(
       meses.map((m) => [m.clave, { cobros: 0, proveedores: 0, gastos: 0, nomina: 0 }]),
     );
@@ -963,7 +963,7 @@ export class AccountingWorkspaceReportsService {
 
     const filas: FilaReporte[] = lineas.map((l) => ({
       clave: `linea:${l.id}`,
-      fecha: isoDay(new Date(l.journalEntry.date)),
+      fecha: workDateKeyOf(l.journalEntry.date),
       poliza: l.journalEntry.entryNumber,
       concepto: l.description || l.journalEntry.description || '—',
       debe: round2(num(l.debit)),
@@ -997,12 +997,11 @@ export class AccountingWorkspaceReportsService {
     if (!Number.isInteger(anio) || !Number.isInteger(mes) || mes < 1 || mes > 12) {
       throw new BadRequestException('Mes inválido');
     }
-    const desde = new Date(anio, mes - 1, 1, 0, 0, 0, 0);
-    const hasta = new Date(anio, mes, 0, 23, 59, 59, 999);
     // `paymentDate` es `@db.Date` → el mes se acota en UTC; `fechaGasto` y
-    // `paidAt` llevan hora real → esos siguen en hora local.
+    // `paidAt` llevan hora real → esos van en la hora de la empresa.
     const desdeUtc = new Date(Date.UTC(anio, mes - 1, 1));
     const hastaUtc = new Date(Date.UTC(anio, mes, 0, 23, 59, 59, 999));
+    const { desde, hasta } = this.limites(workDateKeyOf(desdeUtc), hastaUtc.toISOString().slice(0, 10));
 
     const [pagos, gastos, nomina] = await Promise.all([
       this.prisma.payment.findMany({
@@ -1044,7 +1043,7 @@ export class AccountingWorkspaceReportsService {
         const entrada = p.invoice?.type === 'ACCOUNTS_RECEIVABLE';
         return {
           clave: `pago:${p.id}`,
-          fecha: isoDay(new Date(p.paymentDate)),
+          fecha: workDateKeyOf(p.paymentDate),
           movimiento: entrada ? 'Cobro de cliente' : 'Pago a proveedor',
           concepto: p.invoice?.invoiceNumber || p.reference || '—',
           entradas: entrada ? round2(num(p.amount)) : 0,
@@ -1053,7 +1052,7 @@ export class AccountingWorkspaceReportsService {
       }),
       ...gastos.map((g) => ({
         clave: `gasto:${g.id}`,
-        fecha: isoDay(new Date(g.fechaGasto ?? g.fechaSolicitud)),
+        fecha: workDateKeyOf(g.fechaGasto ?? g.fechaSolicitud),
         movimiento: 'Gasto pagado',
         concepto: g.concepto || g.razonGasto || '—',
         entradas: 0,
@@ -1064,7 +1063,7 @@ export class AccountingWorkspaceReportsService {
       ...(verNomina
         ? nomina.map((n) => ({
             clave: `nomina:${n.id}`,
-            fecha: n.paidAt ? isoDay(new Date(n.paidAt)) : '—',
+            fecha: n.paidAt ? workDateKeyOf(n.paidAt) : '—',
             movimiento: 'Nómina',
             concepto: n.concepto || 'Pago a empleado',
             entradas: 0,
@@ -1144,7 +1143,7 @@ export class AccountingWorkspaceReportsService {
 
     const filas: FilaReporte[] = rows.map((r) => ({
       clave: `gasto:${r.id}`,
-      fecha: isoDay(new Date(r.fechaGasto ?? r.fechaSolicitud)),
+      fecha: workDateKeyOf(r.fechaGasto ?? r.fechaSolicitud),
       concepto: r.concepto || r.razonGasto || '—',
       categoria: etiquetaCategoriaGasto(r.categoria),
       actividad: r.actividad ? `${r.actividad.anNumber} · ${r.actividad.titulo}` : '—',
@@ -1218,8 +1217,8 @@ export class AccountingWorkspaceReportsService {
         return {
           clave: `factura:${inv.id}`,
           folio: inv.invoiceNumber,
-          emision: isoDay(new Date(inv.issueDate)),
-          vencimiento: isoDay(new Date(inv.dueDate)),
+          emision: workDateKeyOf(inv.issueDate),
+          vencimiento: workDateKeyOf(inv.dueDate),
           atraso: atraso > 0 ? atraso : 0,
           saldo: round2(saldo),
         };
@@ -1260,9 +1259,8 @@ export class AccountingWorkspaceReportsService {
   ) {
     const tenantId = requireCompanyId(companyId);
     const { from, to } = this.rangoPeriodo(filtros.from, filtros.to);
-    const { desde, hasta } = this.limites(from, to);
-    const anioDesde = desde.getFullYear();
-    const anioHasta = hasta.getFullYear();
+    const anioDesde = Number(from.slice(0, 4));
+    const anioHasta = Number(to.slice(0, 4));
 
     const combinaciones = await this.prisma.budget.findMany({
       where: {
@@ -1299,7 +1297,7 @@ export class AccountingWorkspaceReportsService {
     for (const combo of combinaciones) {
       const filas = await this.accounting.getBudgetVsActual(combo.costCenterId, combo.year, tenantId);
       for (const b of filas) {
-        if (!this.dentroDelRango(b.year, b.month, desde, hasta)) continue;
+        if (!this.dentroDelRango(b.year, b.month, from, to)) continue;
         lineas.push({
           clave: `presupuesto:${b.id}`,
           costCenterId: b.costCenterId,
@@ -1409,7 +1407,7 @@ export class AccountingWorkspaceReportsService {
 
     const filas: FilaReporte[] = lineas.map((l) => ({
       clave: `linea:${l.id}`,
-      fecha: isoDay(new Date(l.journalEntry.date)),
+      fecha: workDateKeyOf(l.journalEntry.date),
       poliza: l.journalEntry.entryNumber,
       cuenta: `${l.debitAccount.code} · ${l.debitAccount.name}`,
       concepto: l.description || l.journalEntry.description || '—',
@@ -1549,12 +1547,10 @@ export class AccountingWorkspaceReportsService {
   }
 
   private limites(from: string, to: string): { desde: Date; hasta: Date } {
-    const desde = this.parseDia(from)!;
-    const hasta = this.parseDia(to)!;
-    return {
-      desde: new Date(desde.getFullYear(), desde.getMonth(), desde.getDate(), 0, 0, 0, 0),
-      hasta: new Date(hasta.getFullYear(), hasta.getMonth(), hasta.getDate(), 23, 59, 59, 999),
-    };
+    this.parseDia(from);
+    this.parseDia(to);
+    // Días de la empresa, no del servidor (UTC): lo de la tarde del 31 pertenece a ese mes.
+    return { desde: parseWorkDate(from), hasta: parseWorkDateEnd(to) };
   }
 
   /** El gasto fecha por `fechaGasto`; si viene vacía, por la de solicitud. */
@@ -1568,32 +1564,32 @@ export class AccountingWorkspaceReportsService {
   }
 
   private claveMes(d: Date): string {
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    return workDateKeyOf(d).slice(0, 7);
   }
 
-  private mesesDelRango(desde: Date, hasta: Date): Array<{ clave: string; etiqueta: string }> {
+  private mesesDelRango(from: string, to: string): Array<{ clave: string; etiqueta: string }> {
     const salida: Array<{ clave: string; etiqueta: string }> = [];
-    const cursor = new Date(desde.getFullYear(), desde.getMonth(), 1);
-    const limite = new Date(hasta.getFullYear(), hasta.getMonth(), 1);
+    let [anio, mes] = from.split('-').map(Number);
+    const limite = to.slice(0, 7);
     // Tope de seguridad: 120 meses. Un rango absurdo no debe tumbar la respuesta.
-    let guardia = 0;
-    while (cursor.getTime() <= limite.getTime() && guardia < 120) {
-      salida.push({
-        clave: this.claveMes(cursor),
-        etiqueta: `${MESES[cursor.getMonth()]} ${cursor.getFullYear()}`,
-      });
-      cursor.setMonth(cursor.getMonth() + 1);
-      guardia += 1;
+    while (salida.length < 120) {
+      const clave = `${anio}-${String(mes).padStart(2, '0')}`;
+      if (clave > limite) break;
+      salida.push({ clave, etiqueta: `${MESES[mes - 1]} ${anio}` });
+      mes += 1;
+      if (mes > 12) {
+        mes = 1;
+        anio += 1;
+      }
     }
     return salida;
   }
 
   /** Un presupuesto mensual entra si su mes cae dentro; uno anual, si su ejercicio toca el rango. */
-  private dentroDelRango(year: number, month: number | null | undefined, desde: Date, hasta: Date): boolean {
-    if (month == null) return year >= desde.getFullYear() && year <= hasta.getFullYear();
-    const inicio = new Date(year, month - 1, 1);
-    const fin = new Date(year, month, 0, 23, 59, 59, 999);
-    return fin.getTime() >= desde.getTime() && inicio.getTime() <= hasta.getTime();
+  private dentroDelRango(year: number, month: number | null | undefined, from: string, to: string): boolean {
+    if (month == null) return year >= Number(from.slice(0, 4)) && year <= Number(to.slice(0, 4));
+    const clave = `${year}-${String(month).padStart(2, '0')}`;
+    return clave >= from.slice(0, 7) && clave <= to.slice(0, 7);
   }
 }
 

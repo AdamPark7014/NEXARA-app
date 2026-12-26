@@ -417,8 +417,8 @@ export class ServiceClientsService {
         _count: {
           select: {
             branches: true,
-            activities: true,
-            operationalProjects: true,
+            activities: { where: { deletedAt: null } },
+            operationalProjects: { where: { deletedAt: null } },
             maintenanceContracts: true,
             ticketRequests: true,
           },
@@ -470,7 +470,7 @@ export class ServiceClientsService {
           siteCount: true,
           salesProjectId: true,
           vendor: { select: { id: true, nombre: true, avatarUrl: true } },
-          _count: { select: { activities: true } },
+          _count: { select: { activities: { where: { deletedAt: null } } } },
         },
       }),
       this.db.maintenanceContract.findMany({

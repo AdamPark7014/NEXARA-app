@@ -166,7 +166,7 @@ export class ProyectosIncompletosService {
         client: { select: { id: true, name: true } },
         scopeItems: { select: { kind: true } },
         milestones: { select: { plannedDate: true, status: true } },
-        activities: { select: { estatus: true } },
+        activities: { where: { deletedAt: null }, select: { estatus: true } },
         documents: { select: { kind: true, nombre: true } },
       },
 

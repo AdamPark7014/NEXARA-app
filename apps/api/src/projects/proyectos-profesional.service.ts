@@ -115,6 +115,7 @@ const detalleInclude = {
     orderBy: { createdAt: 'desc' as const },
   },
   activities: {
+    where: { deletedAt: null },
     select: {
       id: true,
       anNumber: true,
@@ -143,7 +144,7 @@ const listaInclude = {
   responsable: { select: personaSelect },
   client: { select: { id: true, name: true } },
   cotizacion: { select: { id: true, quoteNumber: true } },
-  activities: { select: { id: true, estatus: true } },
+  activities: { where: { deletedAt: null }, select: { id: true, estatus: true } },
   milestones: {
     select: { id: true, name: true, orden: true, plannedDate: true, actualDate: true, status: true },
   },

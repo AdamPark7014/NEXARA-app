@@ -3,6 +3,7 @@ import { RbacGuard } from '../common/rbac.guard.js';
 import { CurrentUser } from '../common/current-user.decorator.js';
 import { CurrentCompanyId } from '../common/tenant/current-company.decorator.js';
 import { VehicleGpsService } from './vehicle-gps.service.js';
+import { workDateKey } from '../common/time/workday.js';
 
 /**
  * GPS de la flotilla. Toda la puerta la cuida el servicio con
@@ -37,7 +38,7 @@ export class VehicleGpsController {
     @Query('fecha') fecha: string,
     @CurrentCompanyId() companyId: number | null,
   ) {
-    const dia = fecha || new Date().toISOString().slice(0, 10);
+    const dia = fecha || workDateKey(new Date());
     return this.gps.recorrido(user, +id, dia, companyId);
   }
 }

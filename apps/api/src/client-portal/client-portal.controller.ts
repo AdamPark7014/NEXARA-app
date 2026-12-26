@@ -658,7 +658,7 @@ export class ClientPortalController {
         scopeSummary: true,
         startDate: true,
         endDate: true,
-        _count: { select: { activities: true } },
+        _count: { select: { activities: { where: { deletedAt: null } } } },
       },
       orderBy: { startDate: 'desc' },
     });

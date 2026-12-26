@@ -453,7 +453,7 @@ export class VendorProjectFinanceService {
           expectedDate: true,
           totalAmount: true,
           currency: true,
-          _count: { select: { items: true, invoices: true } },
+          _count: { select: { items: true, invoices: { where: { deletedAt: null } } } },
         },
         orderBy: { orderDate: 'desc' },
         take: 100,

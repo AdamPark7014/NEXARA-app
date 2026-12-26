@@ -1,3 +1,4 @@
+import { FACTURA_DE_PARTIDA, partidaFacturada } from '../accounting/partida-facturada.js';
 import { puedeAltaRapidaDeProyecto } from '../projects/alta-rapida-access.js';
 import { contarEs } from '../common/contar-es.js';
 import { ProyectosIncompletosService } from '../projects/proyectos-incompletos.service.js';
@@ -80,7 +81,7 @@ import { clientesParecidos } from './clientes-parecidos.js';
 import { padronParaComparar } from './clientes-parecidos.service.js';
 import { checkUrlAccess } from '../common/rbac/url-matrix.js';
 import { puedeCotizar, type RoleKey } from '../common/rbac/roles.v2.js';
-import { workClock, workDayStart, workMonthStart, workYearStart } from '../common/time/workday.js';
+import { workClock, workDateKey, workDayStart, workMonthStart, workYearStart } from '../common/time/workday.js';
 import { whereCotizacionesVisibles, type Actor } from '../common/visibilidad/visibilidad.js';
 import { pdfFecha } from '../common/pdf/nexara-pdf-theme.js';
 
@@ -103,6 +104,9 @@ function conBlancosComoNulos(fila: Record<string, any>): Record<string, any> {
   }
   return copia;
 }
+
+/** El viático que cuenta como costo: ni borrado ni rechazado. */
+const VIATICO_CUENTA = { deletedAt: null, estatus: { notIn: ['Rechazado', 'Cancelado'] } };
 
 @Injectable()
 export class VentasService {
@@ -1937,7 +1941,7 @@ export class VentasService {
       stageMap.set(stage, stageEntry);
 
       if (opp.createdAt) {
-        const key = opp.createdAt.toISOString().slice(0, 7);
+        const key = workDateKey(opp.createdAt).slice(0, 7);
         const monthEntry = monthMap.get(key) || { value: 0, wonValue: 0, count: 0 };
         monthEntry.value += value;
         if (stage === 'WON') monthEntry.wonValue += value;
@@ -2081,12 +2085,12 @@ export class VentasService {
         : Promise.resolve({ _sum: { montoSolicitado: null } }),
       activityIds.length
         ? this.prisma.viatico.aggregate({
-            where: { actividadId: { in: activityIds } },
+            where: { actividadId: { in: activityIds }, ...VIATICO_CUENTA },
             _sum: { montoSolicitado: true },
           })
         : Promise.resolve({ _sum: { montoSolicitado: null } }),
       this.prisma.viatico.aggregate({
-        where: { projectId: salesProjectId },
+        where: { projectId: salesProjectId, ...VIATICO_CUENTA },
         _sum: { montoSolicitado: true },
       }),
     ]);
@@ -2248,7 +2252,7 @@ export class VentasService {
    */
   async syncViaticosToProject(projectId: number, user?: any, companyId?: number | null) {
     const project = await this.loadSalesProject(projectId, companyId ?? user?.companyId, {
-      viaticos: true,
+      viaticos: { where: VIATICO_CUENTA },
       opportunity: true,
     });
 
@@ -2517,12 +2521,13 @@ export class VentasService {
               select: {
                 id: true,
                 invoiceId: true,
-                invoice: { select: { id: true, invoiceNumber: true, status: true } },
+                invoice: { select: { id: true, invoiceNumber: true, status: true, isCancelled: true, deletedAt: true } },
               },
             },
           },
         },
         invoices: {
+          where: { deletedAt: null },
           select: { id: true, invoiceNumber: true, status: true, totalAmount: true, cfdiUuid: true },
           orderBy: { createdAt: 'desc' },
         },
@@ -2531,7 +2536,8 @@ export class VentasService {
     if (!order) return null;
     assertCompanyAccess(order.project, project.companyId, 'Proyecto');
     this.assertOwnerAccess(order.project?.opportunity?.ownerId, user, 'proyecto');
-    return order;
+    // Una partida cuya factura se borró o se canceló vuelve a estar por facturar.
+    return { ...order, lines: order.lines.map((l) => (partidaFacturada(l) ? l : { ...l, invoiceItem: null })) };
   }
 
   /**
@@ -2548,8 +2554,9 @@ export class VentasService {
       },
       closureOrder: {
         include: {
-          lines: { orderBy: { sortOrder: 'asc' }, include: { invoiceItem: { select: { id: true } } } },
+          lines: { orderBy: { sortOrder: 'asc' }, include: { invoiceItem: { select: FACTURA_DE_PARTIDA } } },
           invoices: {
+            where: { deletedAt: null },
             select: {
               id: true,
               invoiceNumber: true,
@@ -2634,7 +2641,7 @@ export class VentasService {
             orderId: project.closureOrder.orderId,
             status: project.closureOrder.status,
             lineCount: project.closureOrder.lines.length,
-            invoicedLineCount: project.closureOrder.lines.filter((l: any) => l.invoiceItem).length,
+            invoicedLineCount: project.closureOrder.lines.filter((l: any) => partidaFacturada(l)).length,
             invoices: project.closureOrder.invoices,
           }
         : null,
@@ -2755,7 +2762,7 @@ export class VentasService {
 
     // Get all project viaticos and recalculate total cost
     const viaticos = await this.prisma.viatico.findMany({
-      where: { projectId },
+      where: { projectId, ...VIATICO_CUENTA },
     });
 
     const totalViaticoCost = viaticos.reduce(
@@ -2775,7 +2782,7 @@ export class VentasService {
           costOperativo: Number(project.costOperativo),
         }),
       },
-      include: { viaticos: { include: { User: true } }, opportunity: true },
+      include: { viaticos: { where: { deletedAt: null }, include: { User: true } }, opportunity: true },
     });
 
     return updatedProject;
@@ -2804,7 +2811,7 @@ export class VentasService {
       this.assertOwnerAccess(project.opportunity?.ownerId, user, 'proyecto');
 
       const viaticos = await this.prisma.viatico.findMany({
-        where: { projectId },
+        where: { projectId, ...VIATICO_CUENTA },
       });
 
       const totalViaticoCost = viaticos.reduce(
@@ -2823,14 +2830,14 @@ export class VentasService {
             costOperativo: Number(project.costOperativo),
           }),
         },
-        include: { viaticos: { include: { User: true } }, opportunity: true },
+        include: { viaticos: { where: { deletedAt: null }, include: { User: true } }, opportunity: true },
       });
     }
   }
 
   async getProjectExpensesSummary(projectId: number, user?: any, companyId?: number | null) {
     const project = await this.loadSalesProject(projectId, companyId ?? user?.companyId, {
-      viaticos: true,
+      viaticos: { where: VIATICO_CUENTA },
       opportunity: true,
     });
 
@@ -3488,7 +3495,7 @@ export class VentasService {
         lostDeals: lost.length,
         lastWonAt: lastWon?.toISOString() ?? null,
         churnRisk: inactive180 && won.length > 0,
-        cohortMonth: c.createdAt.toISOString().slice(0, 7),
+        cohortMonth: workDateKey(c.createdAt).slice(0, 7),
       };
     });
 
