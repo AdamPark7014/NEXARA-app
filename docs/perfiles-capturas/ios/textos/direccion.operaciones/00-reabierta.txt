@@ -1,7 +1,7 @@
 Sábado 26 de diciembre
 Hola, Fernando
-Notificaciones, 6 sin leer
-6
+Notificaciones, 17 sin leer
+17
 Tu perfil
 FL
 Ahora · Por iniciar, Plan de trabajo de mañana, Evidencia 0 de 4, En tiempo
@@ -14,6 +14,16 @@ Evidencia: 0 de 4 pasos
 Sigue: Empezar
 Iniciar
 Iniciar
+Accesos rápidos
+Editar
+Pedir material
+Pedir material
+Pedir herramienta
+Pedir herramienta
+Registrar viático
+Registrar viático
+Cargar gasolina
+Cargar gasolina
 Tu lugar, Administración y mandos, esta semana: Sin lugar aún. Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
 Tu lugar esta semana, Sin lugar aún
 Tu lugar esta semana
@@ -26,8 +36,8 @@ Ver a todos
 Mapa del equipo: 6 en campo
 6 en campo · tu equipo, 6, en sitio
 JL
-AS
 HP
+AS
 MR
 PN
 DS
@@ -38,23 +48,13 @@ Tu día
 Tu meta de hoy
 0 de 1 actividades hechas
 0 %
-En jornada desde 03:12
+En jornada desde 15:32
 GPS activo
-19 min
+15 min
 hoy
 Comida
 Comida
 Terminar jornada
-Accesos rápidos
-Editar
-Pedir material
-Pedir material
-Pedir herramienta
-Pedir herramienta
-Registrar viático
-Registrar viático
-Cargar gasolina
-Cargar gasolina
 Proyectos, 1 en obra
 Proyectos, 1, en obra
 Proyectos

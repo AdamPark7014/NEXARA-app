@@ -7,21 +7,6 @@ AS
 Todo al día
 Lo que te asignen aparece aquí.
 Ver todas mis actividades
-Tu lugar, Campo y soporte, esta semana: Sin lugar aún. Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
-Tu lugar esta semana, Sin lugar aún
-Tu lugar esta semana
-Sin lugar aún
-Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
-Semana
-Mes
-Tu día
-En jornada desde 03:07
-GPS activo
-46 min
-hoy
-Comida
-Comida
-Terminar jornada
 Accesos rápidos
 Editar
 Pedir herramienta
@@ -32,6 +17,21 @@ Cargar gasolina
 Cargar gasolina
 Sacar vehículo
 Sacar vehículo
+Tu lugar, Campo y soporte, esta semana: Sin lugar aún. Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
+Tu lugar esta semana, Sin lugar aún
+Tu lugar esta semana
+Sin lugar aún
+Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
+Semana
+Mes
+Tu día
+En jornada desde 16:07
+GPS activo
+39 min
+hoy
+Comida
+Comida
+Terminar jornada
 ¿Qué sigue?
 Avanzar mi curso
 Soporte · 1 hora

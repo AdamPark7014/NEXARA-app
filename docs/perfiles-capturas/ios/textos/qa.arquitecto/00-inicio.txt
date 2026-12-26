@@ -14,6 +14,16 @@ Evidencia: 0 de 4 pasos
 Sigue: Foto de inicio
 Iniciar
 Iniciar
+Accesos rápidos
+Editar
+Pedir herramienta
+Pedir herramienta
+Registrar viático
+Registrar viático
+Cargar gasolina
+Cargar gasolina
+Sacar vehículo
+Sacar vehículo
 Tu lugar, Administración y mandos, esta semana: Sin lugar aún. Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
 Tu lugar esta semana, Sin lugar aún
 Tu lugar esta semana
@@ -25,23 +35,13 @@ Tu día
 Tu meta de hoy
 0 de 1 actividades hechas
 0 %
-En jornada desde 03:07
+En jornada desde 16:07
 GPS activo
-33 min
+31 min
 hoy
 Comida
 Comida
 Terminar jornada
-Accesos rápidos
-Editar
-Pedir herramienta
-Pedir herramienta
-Registrar viático
-Registrar viático
-Cargar gasolina
-Cargar gasolina
-Sacar vehículo
-Sacar vehículo
 ¿Qué sigue?
 Retomar AN-0005
 Levantamiento del Plantel Norte

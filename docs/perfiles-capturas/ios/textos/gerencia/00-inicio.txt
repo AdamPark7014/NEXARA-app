@@ -1,7 +1,7 @@
 Sábado 26 de diciembre
 Hola, Andrés
-Notificaciones, 6 sin leer
-6
+Notificaciones, 21 sin leer
+21
 Tu perfil
 AV
 Proyectos, 1 en obra
@@ -22,15 +22,15 @@ Tu equipo en el mapa
 Ver a todos
 Mapa del equipo: 9 en campo
 9 en campo · todos, 8, en sitio, 1, sin actividad
-EC
-MR
-DS
-AS
-FL
-PN
-HP
 JL
+FL
 SV
+EC
+AS
+HP
+PN
+DS
+MR
 9 en campo · todos
 8
 en sitio
@@ -39,14 +39,14 @@ sin actividad
 Te toca decidir
 Ver las 6
 Papelería. Carmen Ibarra · $850.00 · Otro
-Papelería, Carmen Ibarra · $850.00 · Gastos por autorizar
+Papelería, Carmen Ibarra · $850.00 · Gastos
 Papelería
-Carmen Ibarra · $850.00 · Gastos por autorizar
+Carmen Ibarra · $850.00 · Gastos
 Autorizar Papelería
 Comida del equipo. Marco Ruiz · $480.00 · Comidas · Cámaras Plantel Norte
-Comida del equipo, Marco Ruiz · $480.00 · Viáticos por autorizar
+Comida del equipo, Marco Ruiz · $480.00 · Viáticos
 Comida del equipo
-Marco Ruiz · $480.00 · Viáticos por autorizar
+Marco Ruiz · $480.00 · Viáticos
 Autorizar Comida del equipo
 Chevrolet Tornado · TSK-77-20. Pablo Nieto · Llevar cámaras y escalera
 Chevrolet Tornado · TSK-77-20, Pablo Nieto · Préstamos de vehículo

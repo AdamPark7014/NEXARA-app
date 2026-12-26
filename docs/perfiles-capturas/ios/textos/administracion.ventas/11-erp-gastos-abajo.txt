@@ -1,8 +1,8 @@
 Módulos
 Gastos
 Gastos
-Registrar gasto
 Reporte por fechas
+Registrar gasto
 $850.00
 Por aprobar
 Todos, 1

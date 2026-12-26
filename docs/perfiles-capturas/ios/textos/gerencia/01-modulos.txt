@@ -1,12 +1,12 @@
 Módulos
 Módulos
-Notificaciones, 6 sin leer
-6
+Notificaciones, 21 sin leer
+21
 Tu perfil
 AV
-Proyectos, 1 en obra
+Proyectos, Obra y cotizaciones
 Proyectos
-1 en obra
+Obra y cotizaciones
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
@@ -51,13 +51,10 @@ Centro de control
 Control
 Favoritos
 Editar
-Aprobaciones, 6 por aprobar, favorito
+Aprobaciones, favorito
 Aprobaciones
-6
-por aprobar
 Cotizaciones, favorito
 Cotizaciones
-Propuestas y seguimiento
 Inicio
 Inicio
 Inicio
