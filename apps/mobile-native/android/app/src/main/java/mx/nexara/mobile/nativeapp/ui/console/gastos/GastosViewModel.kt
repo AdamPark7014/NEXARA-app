@@ -136,9 +136,6 @@ class GastosViewModel(app: Application) : AndroidViewModel(app) {
     private val _reporte = MutableStateFlow(ReporteGastosUiState())
     val reporte: StateFlow<ReporteGastosUiState> = _reporte
 
-    /** Contabilidad y dirección: los que en la web ven el reporte. El 403 del servidor manda. */
-    val puedeVerReporte: Boolean = puedeDecidir || esDireccion
-
     fun limpiarReporte() { _reporte.value = ReporteGastosUiState() }
 
     fun pedirReporte(desde: String, hasta: String) {

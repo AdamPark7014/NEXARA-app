@@ -36,9 +36,6 @@ final class GastosModelo: ObservableObject {
         roleKey: SessionStore.shared.currentUser?.roleKey
     )
 
-    /// Contabilidad y dirección: los que en la web ven el reporte por fechas. El 403 del servidor manda.
-    var puedeVerReporte: Bool { puedeDecidir || esDireccion }
-
     /// Quién soy: nadie aprueba un gasto suyo, y la hoja no ofrece «Aprobar» en uno mío.
     let miUsuarioId: Int? = SessionStore.shared.currentUser.flatMap { Int($0.id) }
 
@@ -345,17 +342,16 @@ struct GastosView: View {
         // Registrar es la acción de esta pantalla: un «+» en la barra, no un botón flotante que tape la
         // última fila. Está siempre en el mismo lugar, también con la lista vacía (igual que Android).
         .toolbar {
-            if modelo.puedeVerReporte {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { reporteAbierto = true } label: {
-                        Image(systemName: "doc.text")
-                            .font(.system(size: 17, weight: .semibold))
-                            .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
-                            .contentShape(Rectangle())
-                    }
-                    .accessibilityLabel("Reporte por fechas")
-                    .accessibilityIdentifier("gastos-reporte")
+            // Lo ve quien entra a Gastos, como «Exportar PDF» en la web: el servidor acota de quién son.
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { reporteAbierto = true } label: {
+                    Image(systemName: "doc.text")
+                        .font(.system(size: 17, weight: .semibold))
+                        .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
+                        .contentShape(Rectangle())
                 }
+                .accessibilityLabel("Reporte por fechas")
+                .accessibilityIdentifier("gastos-reporte")
             }
         }
         .nxAddButton("Registrar gasto", visible: !modelo.esDireccion) { altaAbierta = true }

@@ -266,7 +266,7 @@ fun GastosScreen(vm: GastosViewModel = viewModel()) {
 
         // «Registrar gasto»: el «+» de la barra, como en iPhone.
         val registra = GastosRules.puedeRegistrar(vm.esDireccion)
-        if (vm.puedeVerReporte && LocalNxCabeceraAcciones.current != null) {
+        if (LocalNxCabeceraAcciones.current != null) {
             NxCabeceraAcciones {
                 NxAccionCabecera(Icons.Outlined.Description, "Reporte por fechas", onClick = { reporteAbierto = true }, tinte = NxTheme.colors.brandText)
                 if (registra) NxAccionCabecera(Icons.Outlined.Add, "Registrar gasto", onClick = { altaAbierta = true }, tinte = NxTheme.colors.brandText)
