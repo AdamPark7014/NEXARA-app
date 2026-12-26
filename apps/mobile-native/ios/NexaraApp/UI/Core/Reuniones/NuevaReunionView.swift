@@ -45,9 +45,9 @@ final class NuevaReunionModelo: ObservableObject {
     }
 
     func arrancar() async {
-        async let video = LlamadasRepository.shared.activo()
+        let video = Task { await LlamadasRepository.shared.activo() }
         if editando, reunion == nil { await cargarReunion() }
-        hayVideo = await video
+        hayVideo = await video.value
     }
 
     /// Se pide al servidor (no a lo guardado en el teléfono): se corrige lo que hay ahora.

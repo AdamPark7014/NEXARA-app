@@ -78,7 +78,7 @@ final class Trabajo: ObservableObject {
     /// Si algo no llega se puede seguir: «Operativo» no necesita proyectos y la actividad es opcional.
     @MainActor
     func cargar() async {
-        async let opciones = HerramientasRepository.shared.destinosParaPedir()
+        let opciones = Task { await HerramientasRepository.shared.destinosParaPedir() }
         if let quien {
             await quien.cargar()
         } else {
@@ -90,7 +90,7 @@ final class Trabajo: ObservableObject {
                 }
             }
         }
-        destinos = await opciones
+        destinos = await opciones.value
     }
 }
 

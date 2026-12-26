@@ -1295,12 +1295,12 @@ struct CoreActivityFormView: View {
 
     @MainActor
     private func loadMeta() async {
-        async let an = CoreRepository.shared.nextActivityNumber()
-        async let clientes: Void = cargarClientes()
+        let an = Task { await CoreRepository.shared.nextActivityNumber() }
+        let clientes = Task { await cargarClientes() }
         // Un encargado sin permiso de OT recibe 403 aquí: no tumba el formulario.
         await cargarProyectos()
-        await clientes
-        nextAn = await an
+        await clientes.value
+        nextAn = await an.value
         loaded = true
         // Tabla del tiempo estándar (solo al asignar a otro). Si falla, el tiempo se captura a mano.
         if !autoasignacion && tablaEstandar == nil {

@@ -57,11 +57,11 @@ final class VentasModelo: ObservableObject {
     func cargar() async {
         // Las cifras y lo de hoy acompañan: si fallan, la lista dice qué pasó.
         let alcance = VentasReglas.vistaDelEmbudo(vista).rawValue
-        async let cifras = try? await VentasRepository.shared.resumen()
-        async let deHoy = try? await VentasRepository.shared.seguimientos(vista: alcance)
+        let cifras = Task { try? await VentasRepository.shared.resumen() }
+        let deHoy = Task { try? await VentasRepository.shared.seguimientos(vista: alcance) }
         await cargarLista()
-        if let r = await cifras { resumen = r }
-        if let filas = await deHoy, alcance == VentasReglas.vistaDelEmbudo(vista).rawValue { pendientes = filas }
+        if let r = await cifras.value { resumen = r }
+        if let filas = await deHoy.value, alcance == VentasReglas.vistaDelEmbudo(vista).rawValue { pendientes = filas }
     }
 
     func cargarLista() async {

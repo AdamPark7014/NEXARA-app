@@ -148,16 +148,16 @@ final class InicioStore: ObservableObject {
         ceoCargadoEn = ahora
         if ceo == nil { ceoCargando = true }
         let rango = InicioCeoRules.rangoSieteDias(hoy: ahora)
-        async let tablero = try? await CoreRepository.shared.teamBoard()
-        async let porValidar = try? await CoreRepository.shared.revisionesPendientes()
-        async let firmas = try? await AprobacionesRepository.shared.pendientes()
-        async let nomina = try? await PagosEmpleadosRepository.shared.lista()
-        async let kpis = try? await CoreExtrasRepository.shared.kpisEquipo(desde: rango.desde, hasta: rango.hasta)
-        let equipo = await tablero
-        let revisiones = await porValidar
-        let aprobaciones = await firmas
-        let pagos = await nomina
-        let desempeno = await kpis
+        let tablero = Task { try? await CoreRepository.shared.teamBoard() }
+        let porValidar = Task { try? await CoreRepository.shared.revisionesPendientes() }
+        let firmas = Task { try? await AprobacionesRepository.shared.pendientes() }
+        let nomina = Task { try? await PagosEmpleadosRepository.shared.lista() }
+        let kpis = Task { try? await CoreExtrasRepository.shared.kpisEquipo(desde: rango.desde, hasta: rango.hasta) }
+        let equipo = await tablero.value
+        let revisiones = await porValidar.value
+        let aprobaciones = await firmas.value
+        let pagos = await nomina.value
+        let desempeno = await kpis.value
         let nuevo = CeoInicio(
             equipo: equipo?.users,
             revisiones: revisiones,

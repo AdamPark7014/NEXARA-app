@@ -184,7 +184,7 @@ struct UsuariosView: View {
 
     private func cargar() async {
         cargando = true
-        async let personal = leerPersonal()
+        let personal = Task { await leerPersonal() }
         do {
             usuarios = try await UsuariosRepository.shared.usuarios()
             error = nil
@@ -193,7 +193,7 @@ struct UsuariosView: View {
             if usuarios == nil { self.error = mensaje } else { aviso = mensaje }
         }
         cargando = false
-        await personal
+        await personal.value
     }
 
     private func leerPersonal() async {

@@ -783,11 +783,11 @@ struct TeamMemberDetailView: View {
         defer { loading = false }
         let (desde, hasta) = ActividadesRango.fechas(rango)
         do {
-            async let memberTask = CoreRepository.shared.teamBoardUser(userId: userId, desde: desde, hasta: hasta)
-            async let historyTask = CoreRepository.shared.teamBoardHistory(userId: userId, desde: desde, hasta: hasta)
-            member = try await memberTask
+            let memberTask = Task { try await CoreRepository.shared.teamBoardUser(userId: userId, desde: desde, hasta: hasta) }
+            let historyTask = Task { try await CoreRepository.shared.teamBoardHistory(userId: userId, desde: desde, hasta: hasta) }
+            member = try await memberTask.value
             // Si el historial falla en un refresco, se queda el que ya se veía.
-            if let nuevo = try? await historyTask {
+            if let nuevo = try? await historyTask.value {
                 history = nuevo
             }
             error = nil

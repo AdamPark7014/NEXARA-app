@@ -110,14 +110,14 @@ final class ControlModelo: ObservableObject {
 
     func cargarEmpresa() async {
         errorEmpresa = nil
-        async let f = try? repo.firmas()
-        async let l = try? repo.llamadas()
+        let f = Task { try? await repo.firmas() }
+        let l = Task { try? await repo.llamadas() }
         do {
             parametros = try await repo.parametros()
         } catch {
             errorEmpresa = error.toUserMessage(fallback: "No pudimos leer las reglas de la empresa.")
         }
-        let (nuevasFirmas, nuevasLlamadas) = await (f, l)
+        let (nuevasFirmas, nuevasLlamadas) = await (f.value, l.value)
         firmas = nuevasFirmas ?? firmas
         llamadas = nuevasLlamadas ?? llamadas
         empresaIncompleta = errorEmpresa == nil && (nuevasFirmas == nil || nuevasLlamadas == nil)

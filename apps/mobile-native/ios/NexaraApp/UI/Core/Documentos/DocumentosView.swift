@@ -432,13 +432,13 @@ struct DocumentosView: View {
 
     private func cargar() async {
         estado.empezar()
-        async let cuantos = DocumentosRepository.resumen(estado: filtro, buscar: buscar)
+        let cuantos = Task { await DocumentosRepository.resumen(estado: filtro, buscar: buscar) }
         do {
             estado.exito(try await DocumentosRepository.listar(cuales, estado: filtro, buscar: buscar, limite: limite))
         } catch {
             estado.fallo(error.toUserMessage(fallback: "No se pudieron cargar los documentos"))
         }
-        if let cuantos = await cuantos { resumen = cuantos }
+        if let cuantos = await cuantos.value { resumen = cuantos }
     }
 }
 

@@ -190,6 +190,7 @@ def analyze():
     files = list(swift_files())
 
     desbalanceados = []
+    async_let = []
 
     for path in files:
         with open(path, encoding='utf-8', errors='ignore') as handle:
@@ -205,6 +206,8 @@ def analyze():
                 detalle.append("falta cerrar '%s' abierto en la linea %d"
                                % (ch, linea_de(src, pos)))
             desbalanceados.append((rel(path), detalle))
+        async_let += ['%s:%d' % (rel(path), linea_de(src, m.start()))
+                      for m in re.finditer(r'\basync let\b', limpio)]
 
         for modifiers, _kind, name in TOP_DECL.findall(src):
             file_scoped = 'private' in modifiers or 'fileprivate' in modifiers
@@ -249,6 +252,17 @@ def analyze():
                 'msg': "`extension %s` pero '%s' no se declara en el proyecto"
                        % (name, name),
             })
+
+    # Compila, pero cierra la app: con el Swift de Xcode 26 varios `async let` en una misma funcion pueden liberar su
+    # memoria en desorden y abortar en `swift_task_dealloc` (swiftlang/swift#87571). El 26-12-2026 cerro Servicios 16 veces en
+    # 30 altas. Lo mismo a la par, sin ese riesgo: `let x = Task { await f() }` y luego `await x.value`.
+    if async_let:
+        problems.append({
+            'kind': 'async-let',
+            'symbol': 'async let',
+            'files': async_let,
+            'msg': '`async let` cierra la app a ratos; usa `Task { … }` y `.value`',
+        })
 
     problems.extend(modulos_huerfanos())
 

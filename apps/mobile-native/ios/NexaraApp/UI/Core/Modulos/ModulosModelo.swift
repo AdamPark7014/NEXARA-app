@@ -90,10 +90,10 @@ final class ModulosModelo: ObservableObject {
         guard quiereAprobaciones || quiereCotizaciones else { return }
 
         cargandoCifras = true
-        async let pendientes = ModulosFuentes.pendientesDeAprobacion(consultar: quiereAprobaciones)
-        async let cotizaciones = ModulosFuentes.cotizaciones(consultar: quiereCotizaciones, previo: nil)
-        let conteo = await pendientes
-        let lista = await cotizaciones
+        let pendientes = Task { await ModulosFuentes.pendientesDeAprobacion(consultar: quiereAprobaciones) }
+        let cotizaciones = Task { await ModulosFuentes.cotizaciones(consultar: quiereCotizaciones, previo: nil) }
+        let conteo = await pendientes.value
+        let lista = await cotizaciones.value
         cargandoCifras = false
         if Task.isCancelled { return }
 
@@ -111,19 +111,29 @@ final class ModulosModelo: ObservableObject {
     /// error deja ese cuadro sin cifras, nunca en cero.
     func cargarVertientes(_ vertientes: [ModulosRules.Vertiente]) async {
         guard !vertientes.isEmpty else { return }
-        async let proyectos: [ProyectoResumenFila]? = vertientes.contains(.proyectos)
-            ? (try? await CoreExtrasRepository.shared.proyectos()) : nil
-        async let panel: ServiciosPanel? = vertientes.contains(.servicios)
-            ? (try? await ServiciosRepository.shared.panel()) : nil
-        async let tablero: TeamBoardResponse? = vertientes.contains(.operativo)
-            ? (try? await CoreRepository.shared.teamBoard()) : nil
-        async let resumen: OperativoResumen? = vertientes.contains(.comercial)
-            ? (try? await OperativoRepository.shared.resumen()) : nil
+        let proyectos = Task { () -> [ProyectoResumenFila]? in
+            vertientes.contains(.proyectos)
+                ? (try? await CoreExtrasRepository.shared.proyectos()) : nil
+        }
+        let panel = Task { () -> ServiciosPanel? in
+            vertientes.contains(.servicios)
+                ? (try? await ServiciosRepository.shared.panel()) : nil
+        }
+        let tablero = Task { () -> TeamBoardResponse? in
+            vertientes.contains(.operativo)
+                ? (try? await CoreRepository.shared.teamBoard()) : nil
+        }
+        let resumen = Task { () -> OperativoResumen? in
+            vertientes.contains(.comercial)
+                ? (try? await OperativoRepository.shared.resumen()) : nil
+        }
         // Las que esta persona puede revisar: el tablero contaba también las suyas y las de otros jefes.
-        async let revisiones: [RevisionPendiente]? = vertientes.contains(.operativo)
-            ? (try? await CoreRepository.shared.revisionesPendientes()) : nil
-        let (p, s, t, r) = await (proyectos, panel, tablero, resumen)
-        let mias = await revisiones
+        let revisiones = Task { () -> [RevisionPendiente]? in
+            vertientes.contains(.operativo)
+                ? (try? await CoreRepository.shared.revisionesPendientes()) : nil
+        }
+        let (p, s, t, r) = await (proyectos.value, panel.value, tablero.value, resumen.value)
+        let mias = await revisiones.value
         if Task.isCancelled { return }
         var nuevas = cifrasVertientes
         if let p { nuevas[.proyectos] = CifrasDeVertientes.proyectos(p) }
@@ -167,14 +177,14 @@ final class ModulosModelo: ObservableObject {
 
         let previaPersonas = vigente(personasMemo)
         let previaClientes = vigente(clientesMemo)
-        async let personas = ModulosFuentes.personas(previo: previaPersonas)
-        async let clientes = ModulosFuentes.clientes(consultar: conClientes, previo: previaClientes)
+        let personas = Task { await ModulosFuentes.personas(previo: previaPersonas) }
+        let clientes = Task { await ModulosFuentes.clientes(consultar: conClientes, previo: previaClientes) }
         // Los folios y clientes de las cotizaciones los busca el servidor con lo tecleado (no se guardan: cada texto
         // es otra pregunta).
-        async let cotizaciones = ModulosFuentes.buscarCotizaciones(consultar: conCotizaciones, texto: consulta)
-        let listaPersonas = await personas
-        let listaClientes = await clientes
-        let listaCotizaciones = await cotizaciones
+        let cotizaciones = Task { await ModulosFuentes.buscarCotizaciones(consultar: conCotizaciones, texto: consulta) }
+        let listaPersonas = await personas.value
+        let listaClientes = await clientes.value
+        let listaCotizaciones = await cotizaciones.value
         if Task.isCancelled { return }
 
         if previaPersonas == nil, let listaPersonas {

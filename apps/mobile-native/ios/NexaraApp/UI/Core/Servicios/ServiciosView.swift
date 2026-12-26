@@ -255,16 +255,16 @@ struct ServiciosView: View {
 
     /// Los abiertos avisan si fallan; sin cifras ni personas la lista se sigue viendo.
     private func cargarGestion() async {
-        async let cifras = try? await ServiciosRepository.shared.resumen()
-        async let gente: Void = cargarPersonas()
+        let cifras = Task { try? await ServiciosRepository.shared.resumen() }
+        let gente = Task { await cargarPersonas() }
         do {
             abiertos = try await ServiciosRepository.shared.abiertos()
         } catch {
             aviso = error.toUserMessage(fallback: "No se pudieron cargar los tickets abiertos")
             if abiertos == nil { abiertos = [] }
         }
-        if let r = await cifras { resumen = r }
-        await gente
+        if let r = await cifras.value { resumen = r }
+        await gente.value
         if terminados != nil || vista == .terminados { await cargarTerminados() }
     }
 

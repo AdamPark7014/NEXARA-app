@@ -74,15 +74,15 @@ final class AprobacionesModelo: ObservableObject {
     func arrancar() async {
         guard !arrancado else { return }
         arrancado = true
-        async let lista: Void = cargarNoCumplidas()
+        let lista = Task { await cargarNoCumplidas() }
         await cargar(refresco: false)
-        await lista
+        await lista.value
     }
 
     func refrescar() async {
-        async let lista: Void = cargarNoCumplidas()
+        let lista = Task { await cargarNoCumplidas() }
         await cargar(refresco: true)
-        await lista
+        await lista.value
     }
 
     /// Lee «No cumplidas por reprogramar» aparte de la bandeja: si falla, esa sección simplemente no sale.
@@ -128,9 +128,9 @@ final class AprobacionesModelo: ObservableObject {
         let refresco = !filas.isEmpty
         // Si falló una parte, casi siempre fallaron las demás: se vuelve a leer todo.
         Task {
-            async let lista: Void = cargarNoCumplidas()
+            let lista = Task { await cargarNoCumplidas() }
             await cargar(refresco: refresco)
-            await lista
+            await lista.value
         }
     }
 
@@ -167,7 +167,7 @@ final class AprobacionesModelo: ObservableObject {
         do {
             // A varios mandos el flujo de aprobaciones les contesta 403 y aun así tienen evidencias o decisiones que
             // revisar: la bandeja solo falla si no se pudo leer ninguna.
-            async let porDecidir = cargarDecisiones()
+            let porDecidir = Task { await cargarDecisiones() }
             let revisiones = try? await CoreRepository.shared.revisionesPendientes()
             var pendientes: [AprobacionPendiente]?
             var fallaFirmas: Error?
@@ -176,7 +176,7 @@ final class AprobacionesModelo: ObservableObject {
             } catch let problema {
                 fallaFirmas = problema
             }
-            let respuesta = await porDecidir
+            let respuesta = await porDecidir.value
             let leidas = respuesta.map { DecisionesRules.paraBandeja($0.grupos) }
             if let fallaFirmas,
                BandejaRules.fallaTodo(

@@ -1191,12 +1191,12 @@ final class CoreExtrasRepository {
     /// igual: el bajo mínimo se deduce de los propios niveles con la regla del
     /// servidor. Al revés no: sin existencias no hay nada que enseñar.
     func almacen() async throws -> AlmacenConsulta {
-        async let nivelesData = api.get("stock/levels")
+        let nivelesData = Task { try await api.get("stock/levels") }
         // Las alertas son un extra: si fallan, no se llevan la pantalla por delante.
-        async let alertasData = try? await api.get("stock/alerts/low-stock")
+        let alertasData = Task { try? await api.get("stock/alerts/low-stock") }
 
-        let niveles: [StockNivel] = try ApiClient.decodeList(try await nivelesData)
-        let crudoAlertas = await alertasData
+        let niveles: [StockNivel] = try ApiClient.decodeList(try await nivelesData.value)
+        let crudoAlertas = await alertasData.value
 
         let bajoMinimo: [StockNivel]
         if let crudoAlertas, let decodificadas: [StockNivel] = try? ApiClient.decodeList(crudoAlertas) {

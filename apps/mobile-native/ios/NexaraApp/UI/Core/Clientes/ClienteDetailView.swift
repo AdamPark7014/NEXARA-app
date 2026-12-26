@@ -447,7 +447,7 @@ struct ClienteDetailView: View {
         loading = true
         error = nil
         // Sin permisos no hay menú ⋮; un fallo aquí no tumba la ficha.
-        async let permisosTask = try? ClientesRepository.shared.permissions()
+        let permisosTask = Task { try? await ClientesRepository.shared.permissions() }
         do {
             let c = try await ClientesRepository.shared.detail(id: clientId)
             client = c
@@ -460,7 +460,7 @@ struct ClienteDetailView: View {
         } catch {
             self.error = error.toUserMessage(fallback: "No se pudo cargar el cliente")
         }
-        if let fresh = await permisosTask { permisos = fresh }
+        if let fresh = await permisosTask.value { permisos = fresh }
         loading = false
     }
 

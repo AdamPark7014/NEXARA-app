@@ -25,8 +25,8 @@ final class FacturasModelo: ObservableObject {
     func cargar() async {
         error = nil
         aviso = nil
-        async let cifras = try? repo.resumen()
-        async let timbrado = try? repo.conexion()
+        let cifras = Task { try? await repo.resumen() }
+        let timbrado = Task { try? await repo.conexion() }
         do {
             let r = try await repo.lista()
             let datos = r.data ?? []
@@ -39,9 +39,9 @@ final class FacturasModelo: ObservableObject {
             let mensaje = error.mensajeDeFactura("No se pudieron cargar las facturas")
             if facturas == nil { self.error = mensaje } else { aviso = mensaje }
         }
-        if let cifras = await cifras { resumen = cifras }
+        if let cifras = await cifras.value { resumen = cifras }
         // Un fallo al preguntar por el timbrado no estorba: no se dice nada.
-        if let timbrado = await timbrado { conexion = timbrado }
+        if let timbrado = await timbrado.value { conexion = timbrado }
     }
 
     func cargarMas() {

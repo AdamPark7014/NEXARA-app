@@ -206,9 +206,9 @@ struct HojaAsignarPaso: View {
         .task {
             if let paso, titulo.isEmpty { titulo = PasoAsignableRules.tituloInicial(paso, proyecto: proyecto) }
             // Si no cargan los tipos se puede crear igual: la API lo deduce del título.
-            async let tiposLeidos = TiposActividadRules.cargar()
+            let tiposLeidos = Task { await TiposActividadRules.cargar() }
             await cargarPersonas()
-            catalogo = await tiposLeidos
+            catalogo = await tiposLeidos.value
         }
     }
 

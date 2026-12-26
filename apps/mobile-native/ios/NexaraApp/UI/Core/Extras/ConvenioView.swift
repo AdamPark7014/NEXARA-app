@@ -28,9 +28,9 @@ final class ConvenioModelo: ObservableObject {
             precios = []
         }
         do {
-            async let condiciones = repo.convenio(proveedor)
-            async let lista = repo.precios(proveedor)
-            let r = try await (condiciones, lista)
+            let condiciones = Task { try await repo.convenio(proveedor) }
+            let lista = Task { try await repo.precios(proveedor) }
+            let r = try await (condiciones.value, lista.value)
             guard !Task.isCancelled else { return }
             convenio = r.0
             precios = r.1

@@ -23,17 +23,17 @@ final class OrdenCompraModelo: ObservableObject {
     /// Si falla, Almacén se ve como siempre: esto es un extra.
     func cargar() async {
         guard AlmacenReglas.creaOrdenes(SessionStore.shared.currentUser) else { return }
-        async let lista = OrdenesCompraRepository.shared.ordenes()
-        async let registrados = OrdenesCompraRepository.shared.proveedores()
-        if let r = try? await (lista, registrados) {
+        let lista = Task { try await OrdenesCompraRepository.shared.ordenes() }
+        let registrados = Task { try await OrdenesCompraRepository.shared.proveedores() }
+        if let r = try? await (lista.value, registrados.value) {
             ordenes = r.0
             proveedores = r.1
             visible = true
         }
         // Aparte de las órdenes: si esto falla, crear una orden sigue sirviendo.
-        async let abiertas = OrdenesCompraRepository.shared.comparaciones()
-        async let pedidos = OrdenesCompraRepository.shared.requisiciones()
-        if let c = try? await (abiertas, pedidos) {
+        let abiertas = Task { try await OrdenesCompraRepository.shared.comparaciones() }
+        let pedidos = Task { try await OrdenesCompraRepository.shared.requisiciones() }
+        if let c = try? await (abiertas.value, pedidos.value) {
             comparaciones = c.0
             requisiciones = c.1
             comparacionesListas = true

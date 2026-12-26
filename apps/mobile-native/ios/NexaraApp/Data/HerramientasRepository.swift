@@ -464,21 +464,21 @@ final class HerramientasRepository {
         let deEmpresa = perfil != .personal
         let decide = perfil == .administra
 
-        async let kit: Result<[KitAsignacion], Error> = leer("tool-requests/kits/my", si: propio)
-        async let prestamos: Result<[PrestamoHerramienta], Error> = leer("tool-requests/my-requests", si: propio)
-        async let empresa: Result<[PrestamoHerramienta], Error> = leer("tool-requests", si: deEmpresa)
-        async let renovaciones: Result<[RenovacionHerramienta], Error> = leer("tool-requests/renewals/pending", si: decide)
-        async let inventario: Result<[PiezaDeInventario], Error> = leer("tool-requests/inventory", si: deEmpresa)
-        async let kits: Result<[KitAsignacion], Error> = leer("tool-requests/kits/users", si: deEmpresa)
+        let kit = Task { () -> Result<[KitAsignacion], Error> in await leer("tool-requests/kits/my", si: propio) }
+        let prestamos = Task { () -> Result<[PrestamoHerramienta], Error> in await leer("tool-requests/my-requests", si: propio) }
+        let empresa = Task { () -> Result<[PrestamoHerramienta], Error> in await leer("tool-requests", si: deEmpresa) }
+        let renovaciones = Task { () -> Result<[RenovacionHerramienta], Error> in await leer("tool-requests/renewals/pending", si: decide) }
+        let inventario = Task { () -> Result<[PiezaDeInventario], Error> in await leer("tool-requests/inventory", si: deEmpresa) }
+        let kits = Task { () -> Result<[KitAsignacion], Error> in await leer("tool-requests/kits/users", si: deEmpresa) }
 
-        async let resumen: ResumenDeHerramientas? = leerResumen(si: deEmpresa)
+        let resumen = Task { () -> ResumenDeHerramientas? in await leerResumen(si: deEmpresa) }
 
-        let resultadoKit = await kit
-        let resultadoPrestamos = await prestamos
-        let resultadoEmpresa = await empresa
-        let resultadoRenovaciones = await renovaciones
-        let resultadoInventario = await inventario
-        let resultadoKits = await kits
+        let resultadoKit = await kit.value
+        let resultadoPrestamos = await prestamos.value
+        let resultadoEmpresa = await empresa.value
+        let resultadoRenovaciones = await renovaciones.value
+        let resultadoInventario = await inventario.value
+        let resultadoKits = await kits.value
 
         var datos = Datos()
         datos.pedidas = (propio ? 2 : 0) + (deEmpresa ? 2 : 0) + (decide ? 1 : 0)
@@ -506,7 +506,7 @@ final class HerramientasRepository {
         case .success(let lista): datos.kitsEmpresa = lista
         case .failure(let error): datos.falloKits = error
         }
-        datos.resumen = await resumen
+        datos.resumen = await resumen.value
         return datos
     }
 

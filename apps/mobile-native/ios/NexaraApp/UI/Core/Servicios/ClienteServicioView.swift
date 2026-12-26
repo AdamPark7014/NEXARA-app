@@ -123,13 +123,13 @@ struct ClienteServicioView: View {
 
     private func cargar() async {
         let repo = ServiciosRepository.shared
-        async let ficha = repo.cliente(clienteId)
-        async let lista = repo.ticketsDe(cliente: clienteId)
-        async let dinero = repo.viaticos(cliente: clienteId)
+        let ficha = Task { try await repo.cliente(clienteId) }
+        let lista = Task { try await repo.ticketsDe(cliente: clienteId) }
+        let dinero = Task { try await repo.viaticos(cliente: clienteId) }
         var falla: String?
-        do { cliente = try await ficha } catch { falla = error.toUserMessage(fallback: "No se pudo cargar el cliente") }
-        do { tickets = try await lista } catch { falla = falla ?? error.toUserMessage(fallback: "No se pudieron cargar los tickets") }
-        do { viaticos = try await dinero } catch { falla = falla ?? error.toUserMessage(fallback: "No se pudieron cargar los viáticos") }
+        do { cliente = try await ficha.value } catch { falla = error.toUserMessage(fallback: "No se pudo cargar el cliente") }
+        do { tickets = try await lista.value } catch { falla = falla ?? error.toUserMessage(fallback: "No se pudieron cargar los tickets") }
+        do { viaticos = try await dinero.value } catch { falla = falla ?? error.toUserMessage(fallback: "No se pudieron cargar los viáticos") }
         error = cliente == nil ? falla : nil
         aviso = cliente == nil ? nil : falla
     }

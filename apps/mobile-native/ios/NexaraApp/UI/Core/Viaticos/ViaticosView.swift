@@ -377,11 +377,11 @@ struct ViaticosView: View {
 
     private func recargarTodo() async {
         guard ViaticoSesion.veMesa else { return await cargar() }
-        async let deMesa: Void = mesa.cargar()
-        async let deFacturas: Void = facturas.cargar()
+        let deMesa = Task { await mesa.cargar() }
+        let deFacturas = Task { await facturas.cargar() }
         await cargar()
-        await deMesa
-        await deFacturas
+        await deMesa.value
+        await deFacturas.value
     }
 
     private func cargar() async {

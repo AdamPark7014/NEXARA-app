@@ -759,13 +759,17 @@ final class CotizacionesRepository {
             struct C: Decodable { let id: Int; let nombre: String? }
             let clientes: [C]?
         }
-        async let d = leerDeApoyo(vacio: Documento(proyectos: nil, clientesFinales: nil)) {
-            try JSONDecoder().decode(Documento.self, from: try await ApiClient.shared.get("documentos/opciones"))
+        let d = Task {
+            await leerDeApoyo(vacio: Documento(proyectos: nil, clientesFinales: nil)) {
+                try JSONDecoder().decode(Documento.self, from: try await ApiClient.shared.get("documentos/opciones"))
+            }
         }
-        async let s = leerDeApoyo(vacio: Servicio(clientes: nil)) {
-            try JSONDecoder().decode(Servicio.self, from: try await ApiClient.shared.get("servicios/opciones"))
+        let s = Task {
+            await leerDeApoyo(vacio: Servicio(clientes: nil)) {
+                try JSONDecoder().decode(Servicio.self, from: try await ApiClient.shared.get("servicios/opciones"))
+            }
         }
-        let (doc, ser) = await (d, s)
+        let (doc, ser) = await (d.value, s.value)
         return OpcionesDestino(
             proyectos: (doc?.proyectos ?? []).map { p in
                 let titulo = p.titulo?.nilSiVacio ?? "Proyecto \(p.id)"

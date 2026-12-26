@@ -520,13 +520,17 @@ final class ViaticosRepository {
             struct C: Decodable { let id: Int; let nombre: String? }
             let clientes: [C]?
         }
-        async let p = leerDeApoyo(vacio: Proyectos(proyectos: nil, personas: nil)) {
-            try JSONDecoder().decode(Proyectos.self, from: try await self.api.get("viatics/panel/destinos"))
+        let p = Task {
+            await leerDeApoyo(vacio: Proyectos(proyectos: nil, personas: nil)) {
+                try JSONDecoder().decode(Proyectos.self, from: try await self.api.get("viatics/panel/destinos"))
+            }
         }
-        async let c = leerDeApoyo(vacio: Clientes(clientes: nil)) {
-            try JSONDecoder().decode(Clientes.self, from: try await self.api.get("servicios/opciones"))
+        let c = Task {
+            await leerDeApoyo(vacio: Clientes(clientes: nil)) {
+                try JSONDecoder().decode(Clientes.self, from: try await self.api.get("servicios/opciones"))
+            }
         }
-        let (proyectos, clientes) = await (p, c)
+        let (proyectos, clientes) = await (p.value, c.value)
         return OpcionesDestino(
             proyectos: (proyectos?.proyectos ?? []).map { OpcionDestino(id: $0.id, nombre: $0.title?.nilSiVacio ?? "Proyecto \($0.id)") },
             clientes: (clientes?.clientes ?? []).map { OpcionDestino(id: $0.id, nombre: $0.nombre?.nilSiVacio ?? "Cliente \($0.id)") },

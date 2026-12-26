@@ -431,9 +431,9 @@ struct CoreAssignActivityView: View {
     @MainActor
     private func load() async {
         do {
-            async let personTask = CoreRepository.shared.teamBoardUser(userId: targetId)
+            let personTask = Task { try await CoreRepository.shared.teamBoardUser(userId: targetId) }
             let board = try? await CoreRepository.shared.teamBoard()
-            person = try await personTask
+            person = try await personTask.value
             boardUsers = board?.users ?? []
             loadError = nil
             syncKind(allowedKinds)

@@ -14,7 +14,7 @@ final class HistorialLlamadasModelo: ObservableObject {
     private let repo = LlamadasRepository.shared
 
     func cargar() async {
-        async let activas = repo.encendidas()
+        let activas = Task { await repo.encendidas() }
         do {
             let nuevas = try await repo.historial()
             let juntas = ReunionesTablero.juntarLlamadas(filas ?? [], nuevas)
@@ -25,7 +25,7 @@ final class HistorialLlamadasModelo: ObservableObject {
         } catch {
             self.error = error.toUserMessage(fallback: "No se pudieron cargar las llamadas.")
         }
-        encendidas = await activas
+        encendidas = await activas.value
     }
 
     func masAntiguas() async {

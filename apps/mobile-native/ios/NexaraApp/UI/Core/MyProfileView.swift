@@ -875,8 +875,8 @@ struct MyProfileView: View {
         if !refresco { loading = true }
         error = nil
         saveMessage = nil
-        async let identityTask = MyProfileRepository.shared.identity()
-        async let hybridTask = MyProfileRepository.shared.hybridToday()
+        let identityTask = Task { await MyProfileRepository.shared.identity() }
+        let hybridTask = Task { await MyProfileRepository.shared.hybridToday() }
         do {
             let snapshot = try await MyProfileRepository.shared.load()
             profile = snapshot
@@ -891,8 +891,8 @@ struct MyProfileView: View {
             }
         }
         // Integra y el contraste híbrido son opcionales: si no contestan, el perfil sale igual.
-        identity = await identityTask
-        hybrid = await hybridTask
+        identity = await identityTask.value
+        hybrid = await hybridTask.value
         loading = false
     }
 
