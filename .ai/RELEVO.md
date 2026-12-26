@@ -5,6 +5,13 @@
 
 
 
+- **2026-12-26 14:55 México (20:55 UTC) · claude-code (laptop, hilo «Terminar pendientes de la otra cuenta») · TOMO CINCO PARTES del relevo.** Copia de trabajo: `C:\dev\temporal\nx-pendientes`. En este orden:
+  (a) los 79 archivos sin subir de `C:\dev\apps\NEXARA-app`, pieza por pieza contra main (la carpeta no se limpia);
+  (b) portal y salas: autorrevisión nocturna, mover un mensaje de carril, etiqueta del carril en «Todo» y adjuntos del portal;
+  (c) web, Usuarios y Plantilla: selectores de Nexara en vez de los del navegador;
+  (d) «Preparar CFDI»: tipo de cambio;
+  (e) web pública: `campo-*-nexara`, `render-*`, primera vista de Soluciones y Cobertura, y 404 de `seo_home`, `home_cta` y `seo_contacto`.
+
 - **2026-12-26 · claude-code (laptop, hilo «Llevar los procesos de Nexara a un 10») · TOMO TRES PARTES del relevo.** Copia de trabajo: `C:\dev\temporal\nx-a10`.
   (a) Supervisión de ventas, finanzas y arquitecto: no tienen gente a cargo y la pantalla dice «Tu gente: 1 de 1» con ellos mismos. Web, Android e iPhone.
   (b) Técnico con «Nueva actividad» y «Auto-asignarme» a la vez: revisado, en las apps ya solo sale «Asignarme una actividad».
