@@ -80,7 +80,7 @@ fun NuevaFacturaScreen(
         etiquetaCancelar = "Cancelar",
         pie = if (!abierto) null else ({
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Total con IVA", style = MaterialTheme.typography.titleSmall, color = NxColors.Fg2, modifier = Modifier.weight(1f))
+                Text(if (b.moneda == "MXN") "Total con IVA" else "Total con IVA · ${b.moneda}", style = MaterialTheme.typography.titleSmall, color = NxColors.Fg2, modifier = Modifier.weight(1f))
                 NxDineroText(Dinero.pesos(FacturasRules.total(b.conceptos)), style = MaterialTheme.typography.titleLarge, color = NxColors.Slate)
             }
             falta?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted) }
@@ -157,6 +157,15 @@ fun NuevaFacturaScreen(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 CampoDia("Emisión", b.emision, { d -> vm.cambiar { it.copy(emision = d) } }, Modifier.weight(1f))
                 CampoDia("Vence", b.vencimiento, { d -> vm.cambiar { it.copy(vencimiento = d) } }, Modifier.weight(1f))
+            }
+            if (b.moneda != "MXN") {
+                NxFormTextField(
+                    value = b.tipoCambio,
+                    onValueChange = { t -> vm.cambiar { it.copy(tipoCambio = decimal(t)) } },
+                    label = "Tipo de cambio del DOF (pesos por ${b.moneda})",
+                    keyboardType = KeyboardType.Decimal,
+                    imeAction = ImeAction.Done,
+                )
             }
             Opciones("Cómo se paga", FacturasRules.METODOS_SAT, b.metodo) { m -> vm.cambiar { it.copy(metodo = m) } }
             if (b.metodo == "PUE") {

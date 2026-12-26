@@ -56,6 +56,23 @@ function limpiar(r: RenglonPoliza[]): RenglonPoliza[] {
   return sinCeros;
 }
 
+/**
+ * La contabilidad se lleva en pesos: una factura en otra moneda se registra a su tipo de cambio. Se convierte renglón
+ * por renglón y el centavo que deje el redondeo se carga al renglón más grande del haber, para que siga cuadrando.
+ * En pesos, o sin tipo de cambio capturado, los renglones quedan como están.
+ */
+export function enPesos(
+  renglones: RenglonPoliza[],
+  f: { currency?: string | null; exchangeRate?: unknown },
+): RenglonPoliza[] {
+  const tc = Number(f.exchangeRate ?? 0);
+  if (String(f.currency || 'MXN').toUpperCase() === 'MXN' || !(tc > 0)) return renglones;
+  const r = renglones.map((x) => ({ ...x, debe: cents(x.debe * tc), haber: cents(x.haber * tc) }));
+  const mayor = r.reduce<RenglonPoliza | null>((m, x) => (x.haber > (m?.haber ?? 0) ? x : m), null);
+  if (mayor) mayor.haber = cents(mayor.haber + sumaDebe(r) - sumaHaber(r));
+  return limpiar(r);
+}
+
 export interface ConceptoFactura {
   taxBase?: number | null;
   ivaAmount?: number | null;

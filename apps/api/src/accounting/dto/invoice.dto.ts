@@ -11,6 +11,7 @@ import {
   IsOptional,
   IsString,
   MaxLength,
+  Max,
   Min,
   MinLength,
   ValidateNested,
@@ -218,6 +219,14 @@ export class UpdateInvoiceDraftDto {
   @IsOptional()
   @IsString()
   satPaymentForm?: string;
+
+  /** Pesos por unidad de la moneda de la factura, como lo publica el DOF (4 decimales). Solo si no va en pesos. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 4 }, { message: 'El tipo de cambio lleva hasta 4 decimales.' })
+  @Min(0.0001, { message: 'El tipo de cambio debe ser mayor a cero.' })
+  @Max(99999, { message: 'El tipo de cambio es demasiado grande.' })
+  exchangeRate?: number;
 
   @IsOptional()
   @IsString()

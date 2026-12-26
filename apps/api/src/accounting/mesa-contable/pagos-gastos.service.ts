@@ -10,6 +10,7 @@ import {
   cents,
   polizaComprobacionViatico,
   polizaGastoPagado,
+  enPesos,
   polizaPagoFactura,
   repartirDeducible,
   type RenglonPoliza,
@@ -628,7 +629,7 @@ export class PagosGastosService {
     } else if (origen === 'PAGO') {
       const p = await this.prisma.payment.findFirstOrThrow({
         where: { id: origenId, companyId: tenantId },
-        select: { amount: true, invoice: { select: { type: true, totalAmount: true, taxAmount: true, satPaymentMethod: true } } },
+        select: { amount: true, invoice: { select: { type: true, totalAmount: true, taxAmount: true, satPaymentMethod: true, currency: true, exchangeRate: true } } },
       });
       montos.push({ etiqueta: 'Importe', importe: cents(Number(p.amount)) });
       propuesta = polizaPagoFactura({
@@ -638,6 +639,7 @@ export class PagosGastosService {
         facturaIva: Number(p.invoice.taxAmount),
         metodoPago: p.invoice.satPaymentMethod,
       });
+      if (p.invoice.type === 'ACCOUNTS_RECEIVABLE') propuesta = enPesos(propuesta, p.invoice);
       puedeRegistrar = item.poliza.estado === 'falta';
     } else {
       montos.push({ etiqueta: 'Importe', importe: Math.abs(item.importe) });
@@ -965,7 +967,7 @@ export class PagosGastosService {
     } else if (origen === 'PAGO') {
       const p = await this.prisma.payment.findFirstOrThrow({
         where: { id: origenId, companyId: tenantId },
-        select: { amount: true, paymentDate: true, invoice: { select: { type: true, invoiceNumber: true, totalAmount: true, taxAmount: true, satPaymentMethod: true } } },
+        select: { amount: true, paymentDate: true, invoice: { select: { type: true, invoiceNumber: true, totalAmount: true, taxAmount: true, satPaymentMethod: true, currency: true, exchangeRate: true } } },
       });
       renglones = polizaPagoFactura({
         tipo: p.invoice.type,
@@ -974,6 +976,7 @@ export class PagosGastosService {
         facturaIva: Number(p.invoice.taxAmount),
         metodoPago: p.invoice.satPaymentMethod,
       });
+      if (p.invoice.type === 'ACCOUNTS_RECEIVABLE') renglones = enPesos(renglones, p.invoice);
       referencia = `PAY-${origenId}`;
       descripcion = `${p.invoice.type === 'ACCOUNTS_RECEIVABLE' ? 'Cobro' : 'Pago proveedor'} factura ${p.invoice.invoiceNumber}`;
       fecha = ymd(p.paymentDate);

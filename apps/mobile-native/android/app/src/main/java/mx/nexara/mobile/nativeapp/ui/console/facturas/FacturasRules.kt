@@ -240,6 +240,8 @@ object FacturasRules {
         val forma: String = "03",
         val emision: String = "",
         val vencimiento: String = "",
+        val moneda: String = "MXN",
+        val tipoCambio: String = "",
         val conceptos: List<Concepto> = emptyList(),
     )
 
@@ -275,10 +277,18 @@ object FacturasRules {
         else -> null
     }
 
+    private val TIPO_DE_CAMBIO = Regex("\\d{1,5}(\\.\\d{1,4})?")
+
+    /** Hasta cuatro decimales, como lo publica el DOF; `null` = no sirve. */
+    fun tipoDeCambio(texto: String): Double? =
+        texto.trim().takeIf { TIPO_DE_CAMBIO.matches(it) }?.toDoubleOrNull()?.takeIf { it > 0.0 }
+
     /** Lo primero que falta, en una frase; `null` = se puede guardar. */
     fun falta(b: Borrador): String? = when {
         b.nombre.isBlank() -> if (b.ingreso) "Elige el cliente o escribe su razón social" else "Elige el proveedor o escribe su nombre"
         !Regex("\\d{5}").matches(b.cp.trim()) -> "Escribe el código postal fiscal (5 dígitos)"
+        // Vacío se puede guardar: el servidor lo pide al timbrar.
+        b.moneda != "MXN" && b.tipoCambio.isNotBlank() && tipoDeCambio(b.tipoCambio) == null -> "El tipo de cambio lleva hasta 4 decimales"
         b.conceptos.isEmpty() -> "Agrega al menos un concepto"
         else -> b.conceptos.withIndex().firstNotNullOfOrNull { (i, c) ->
             problemaDeConcepto(c)?.let { if (b.conceptos.size > 1) "Concepto ${i + 1}: $it" else it }
@@ -299,6 +309,7 @@ object FacturasRules {
         satPaymentMethod = b.metodo,
         // PPD siempre va con «99 · Por definir»: el SAT rechaza otra cosa.
         satPaymentForm = if (b.metodo == "PPD") "99" else b.forma,
+        exchangeRate = if (nueva || b.moneda == "MXN") null else tipoDeCambio(b.tipoCambio),
         items = b.conceptos.map { c ->
             FacturaConceptoBody(
                 description = c.descripcion.trim(),
@@ -349,6 +360,8 @@ object FacturasRules {
         forma = if (f.satPaymentMethod == "PPD") "03" else f.satPaymentForm?.removePrefix("FP") ?: "03",
         emision = f.issueDate?.take(10).orEmpty(),
         vencimiento = f.dueDate?.take(10).orEmpty(),
+        moneda = f.currency?.trim()?.uppercase()?.ifEmpty { null } ?: "MXN",
+        tipoCambio = corto(f.exchangeRate, ""),
         conceptos = conceptosDe(f.items),
     )
 }

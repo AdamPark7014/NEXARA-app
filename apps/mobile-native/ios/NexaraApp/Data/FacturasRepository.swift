@@ -56,6 +56,8 @@ struct Factura: Decodable, Hashable {
     var totalAmount: NumeroDeApi?
     var paidAmount: NumeroDeApi?
     var currency: String?
+    /// Pesos por unidad de la moneda; vacío si va en pesos o falta capturarlo.
+    var exchangeRate: NumeroDeApi?
     var cfdiUuid: String?
     var cfdiUsage: String?
     var satPaymentMethod: String?
@@ -215,6 +217,8 @@ struct FacturaCuerpo: Encodable {
     var cfdiUsage: String
     var satPaymentMethod: String
     var satPaymentForm: String
+    /// Solo al corregir una que no va en pesos.
+    var exchangeRate: Double?
     var items: [FacturaConceptoCuerpo]
 }
 

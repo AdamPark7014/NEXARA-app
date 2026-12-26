@@ -1,7 +1,9 @@
 import {
   CUENTAS,
   PolizaDescuadradaError,
+  cents,
   cuadra,
+  enPesos,
   polizaComprobacionViatico,
   polizaFacturaEmitida,
   polizaGastoPagado,
@@ -159,5 +161,30 @@ describe('gastos', () => {
   it('repartirDeducible no deja que los CFDI cubran más de lo gastado', () => {
     expect(repartirDeducible(1000, [{ total: 2000, iva: 275.86 }])).toEqual({ base: 862.07, iva: 137.93, noDeducible: 0 });
     expect(repartirDeducible(1000, [])).toEqual({ base: 0, iva: 0, noDeducible: 1000 });
+  });
+});
+
+describe('enPesos', () => {
+  const factura = polizaFacturaEmitida({ total: 1160.33, subtotal: 1000.28, taxAmount: 160.05, metodoPago: 'PPD' });
+
+  it('convierte la factura en dólares y sigue cuadrando al centavo', () => {
+    const r = enPesos(factura, { currency: 'USD', exchangeRate: 18.4321 });
+    expect(cuadra(r)).toBe(true);
+    expect(r[0].debe).toBe(cents(1160.33 * 18.4321));
+  });
+
+  it('en pesos o sin tipo de cambio no toca nada', () => {
+    expect(enPesos(factura, { currency: 'MXN', exchangeRate: 18 })).toEqual(factura);
+    expect(enPesos(factura, { currency: 'USD', exchangeRate: null })).toEqual(factura);
+  });
+
+  it('el cobro completo deja en cero la cuenta del cliente', () => {
+    const f = { currency: 'USD', exchangeRate: 18.4321 };
+    const cobro = enPesos(
+      polizaPagoFactura({ tipo: 'ACCOUNTS_RECEIVABLE', importe: 1160.33, facturaTotal: 1160.33, facturaIva: 160.05, metodoPago: 'PPD' }),
+      f,
+    );
+    const clientes = (r: typeof cobro) => r.filter((x) => x.codigo === CUENTAS.clientes).reduce((s, x) => s + x.debe - x.haber, 0);
+    expect(cents(clientes(enPesos(factura, f)) + clientes(cobro))).toBe(0);
   });
 });

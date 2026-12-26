@@ -276,4 +276,18 @@ final class FacturasTests: XCTestCase {
         c.descuento = 100
         XCTAssertEqual(FacturasReglas.problemaDeConcepto(c), "El descuento debe ser menor que el importe.")
     }
+
+    func testUnaFacturaEnDolaresLlevaSuTipoDeCambioYUnaEnPesosNo() throws {
+        let json = #"{"id":1,"type":"ACCOUNTS_RECEIVABLE","status":"DRAFT","currency":"USD","exchangeRate":"18.4300","receptorName":"Cliente","receptorZipCode":"72000"}"#
+        var b = R.borrador(de: try JSONDecoder().decode(Factura.self, from: Data(json.utf8)))
+        XCTAssertEqual(b.moneda, "USD")
+        XCTAssertEqual(b.tipoCambio, "18.43")
+        b.tipoCambio = "18.4321"
+        XCTAssertEqual(R.cuerpo(b, nueva: false).exchangeRate, 18.4321)
+        b.tipoCambio = "18.43215"
+        XCTAssertEqual(R.falta(b), "El tipo de cambio lleva hasta 4 decimales")
+        b.moneda = "MXN"
+        XCTAssertNil(R.cuerpo(b, nueva: false).exchangeRate)
+        XCTAssertNil(R.tipoDeCambio("0"))
+    }
 }

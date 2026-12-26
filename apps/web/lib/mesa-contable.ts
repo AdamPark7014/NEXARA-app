@@ -90,6 +90,10 @@ export interface RevisionFactura {
     satPaymentMethod: "PUE" | "PPD" | null;
     satPaymentForm: string | null;
     currency: string;
+    /** Pesos por unidad; `null` si va en pesos o falta capturarlo. */
+    exchangeRate?: number | null;
+    /** Lo que dice la cotización sobre el tipo de cambio. */
+    notaTipoCambio?: string | null;
     receptor: {
       nombre: string | null;
       rfc: string | null;
@@ -124,6 +128,7 @@ export type CambiosFactura = Partial<{
   satPaymentMethod: "PUE" | "PPD";
   satPaymentForm: string | null;
   dueDate: string;
+  exchangeRate: number;
   receptorRfc: string;
   receptorName: string;
   receptorRegime: string;
@@ -719,6 +724,14 @@ export function formaBloqueada(metodo: "PUE" | "PPD" | null | undefined): boolea
 }
 
 /** Por qué no se puede timbrar todavía (texto visible junto al botón). `null` = se puede. */
+/** «18.4321» o «18,4321» → 18.4321; `null` si no es un tipo de cambio válido (hasta 4 decimales, como el DOF). */
+export function leerTipoCambio(texto: string): number | null {
+  const t = texto.trim().replace(/^\$\s*/, "").replace(",", ".");
+  if (!/^\d{1,5}(\.\d{1,4})?$/.test(t)) return null;
+  const n = Number(t);
+  return n > 0 ? n : null;
+}
+
 export function motivoNoTimbrar(r: Pick<RevisionFactura, "puedeTimbrar" | "revisiones" | "timbrado">): string | null {
   if (r.puedeTimbrar) return null;
   const errores = r.revisiones.filter((x) => x.nivel === "error");

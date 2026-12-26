@@ -228,4 +228,15 @@ class FacturasRulesTest {
         assertNull(FacturasRules.problemaDeConcepto(c.copy(descuento = 99.99)))
         assertEquals("El descuento debe ser menor que el importe.", FacturasRules.problemaDeConcepto(c.copy(descuento = 100.0)))
     }
+
+    @Test
+    fun `una factura en dolares lleva su tipo de cambio y una en pesos no`() {
+        val usd = FacturasRules.borradorDe(borrador.copy(currency = "USD", exchangeRate = "18.4300", receptorZipCode = "72000"))
+        assertEquals("USD", usd.moneda)
+        assertEquals("18.43", usd.tipoCambio)
+        assertEquals(18.4321, FacturasRules.cuerpo(usd.copy(tipoCambio = "18.4321"), nueva = false).exchangeRate!!, 0.0)
+        assertEquals("El tipo de cambio lleva hasta 4 decimales", FacturasRules.falta(usd.copy(tipoCambio = "18.43215")))
+        assertNull(FacturasRules.cuerpo(usd.copy(moneda = "MXN"), nueva = false).exchangeRate)
+        assertNull(FacturasRules.tipoDeCambio("0"))
+    }
 }

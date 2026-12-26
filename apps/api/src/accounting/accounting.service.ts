@@ -16,7 +16,7 @@ import { validarCfdiParaTimbrar, validarComplementoPago } from '../pac/validacio
 import type { PacPaymentComplementInput, PacStampInput } from '../pac/pac.types.js';
 import { DomainEventBusService } from '../domain-events/domain-event-bus.service.js';
 import { BASE_CHART_OF_ACCOUNTS } from './base-chart-of-accounts.js';
-import { polizaFacturaEmitida, polizaPagoFactura, type RenglonPoliza } from './mesa-contable/polizas-mesa.js';
+import { enPesos, polizaFacturaEmitida, polizaPagoFactura, type RenglonPoliza } from './mesa-contable/polizas-mesa.js';
 import { celdaCsv } from '../common/security/celda-csv.js';
 import { addDaysToKey, ultimosDiasLaborales, workDateColumn, workDateKey, workDateKeyOf, workDateParts } from '../common/time/workday.js';
 import { resolverProyectoDeFactura } from './factura-proyecto.js';
@@ -1449,6 +1449,8 @@ export class AccountingService {
       esAnticipo?: boolean;
       cfdiRelationType?: string | null;
       cfdiRelatedUuids?: string | null;
+      currency?: string | null;
+      exchangeRate?: Prisma.Decimal | null;
       items?: Array<{
         taxBase: Prisma.Decimal | null;
         ivaAmount: Prisma.Decimal | null;
@@ -1472,7 +1474,7 @@ export class AccountingService {
           select: { satPaymentMethod: true },
         })
       : null;
-    const renglones = polizaFacturaEmitida({
+    const emitida = polizaFacturaEmitida({
       total: Number(invoice.totalAmount),
       subtotal: Number(invoice.subtotal),
       taxAmount: Number(invoice.taxAmount),
@@ -1486,6 +1488,7 @@ export class AccountingService {
         ivaRetAmount: Number(i.ivaRetAmount ?? 0),
       })),
     });
+    const renglones = enPesos(emitida, invoice);
 
     return this.registrarPolizaMesa(
       `INV-STAMP-${invoice.id}`,
@@ -1506,6 +1509,8 @@ export class AccountingService {
       totalAmount?: Prisma.Decimal | number;
       taxAmount?: Prisma.Decimal | number;
       satPaymentMethod?: string | null;
+      currency?: string | null;
+      exchangeRate?: Prisma.Decimal | null;
     },
     userId: number,
     companyId?: number | null,
@@ -1516,13 +1521,15 @@ export class AccountingService {
 
     // Cobro: Debe bancos · Haber clientes, y en PPD el IVA de lo cobrado pasa a «cobrado».
     // Pago a proveedor: Debe proveedores · Haber bancos.
-    const renglones = polizaPagoFactura({
+    const pago = polizaPagoFactura({
       tipo: invoice.type,
       importe: amount,
       facturaTotal: Number(invoice.totalAmount ?? 0),
       facturaIva: Number(invoice.taxAmount ?? 0),
       metodoPago: invoice.satPaymentMethod,
     });
+    // Al mismo tipo de cambio con que se registró la factura, para que la cuenta del cliente quede en cero.
+    const renglones = invoice.type === 'ACCOUNTS_RECEIVABLE' ? enPesos(pago, invoice) : pago;
     return this.registrarPolizaMesa(
       `PAY-${payment.id}`,
       `${invoice.type === 'ACCOUNTS_RECEIVABLE' ? 'Cobro' : 'Pago proveedor'} factura ${invoice.invoiceNumber}`,
@@ -2350,6 +2357,7 @@ export class AccountingService {
       cfdiUsage?: string;
       satPaymentMethod?: string;
       satPaymentForm?: string;
+      exchangeRate?: number;
       notes?: string;
       items?: Array<{
         description: string;
@@ -2383,6 +2391,10 @@ export class AccountingService {
     if (invoice.status !== 'DRAFT' || invoice.cfdiUuid) {
       throw new BadRequestException('Solo borradores sin timbrar pueden editarse');
     }
+    if (dto.exchangeRate != null && (invoice.currency || 'MXN').toUpperCase() === 'MXN') {
+      throw new BadRequestException('Esta factura va en pesos: no lleva tipo de cambio.');
+    }
+    const exchangeRate = dto.exchangeRate != null ? new Prisma.Decimal(dto.exchangeRate) : undefined;
 
     if (dto.items?.length) {
       // Quien edita desde una pantalla que no enseña descuento ni retenciones no los manda: si el concepto es el
@@ -2423,6 +2435,7 @@ export class AccountingService {
               ? (this.normalizeSatPaymentMethod(dto.satPaymentMethod) as any)
               : undefined,
             satPaymentForm: dto.satPaymentForm ? (this.normalizeSatPaymentForm(dto.satPaymentForm) as any) : undefined,
+            exchangeRate,
             notes: dto.notes !== undefined ? (dto.notes?.trim() || null) : undefined,
             subtotal: new Prisma.Decimal(subtotal),
             taxAmount: new Prisma.Decimal(taxAmount),
@@ -2475,6 +2488,7 @@ export class AccountingService {
             ? (this.normalizeSatPaymentMethod(dto.satPaymentMethod) as any)
             : undefined,
           satPaymentForm: dto.satPaymentForm ? (this.normalizeSatPaymentForm(dto.satPaymentForm) as any) : undefined,
+          exchangeRate,
           notes: dto.notes !== undefined ? (dto.notes?.trim() || null) : undefined,
         },
       });

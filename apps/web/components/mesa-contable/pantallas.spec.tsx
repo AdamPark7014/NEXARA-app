@@ -250,6 +250,33 @@ describe("Preparar y timbrar", () => {
     );
     expect(screen.getByLabelText("Forma de pago")).toBeDisabled();
     expect(screen.getByLabelText("Forma de pago")).toHaveValue("99");
+    expect(screen.queryByLabelText("Tipo de cambio")).not.toBeInTheDocument();
+  });
+
+  it("en dólares pide el tipo de cambio y solo guarda uno válido", async () => {
+    nav.pathname = "/erp/contabilidad/por-facturar/232";
+    servir(
+      {
+        incluye: "mesa/facturas/232/revision",
+        body: { ...REVISION, factura: { ...REVISION.factura, currency: "USD", exchangeRate: null, notaTipoCambio: "DOF del día de pago" } },
+      },
+      { incluye: "accounting/invoices/232", metodo: "PATCH", body: { ok: true } },
+    );
+    render(<PrepararCfdiPage />);
+
+    const campo = await screen.findByLabelText("Tipo de cambio");
+    expect(screen.getByText("La cotización dice: DOF del día de pago")).toBeInTheDocument();
+    expect(screen.getByText("Total USD")).toBeInTheDocument();
+
+    await userEvent.type(campo, "18.43215");
+    await userEvent.tab();
+    expect(screen.getByText("Escribe un número con hasta 4 decimales")).toBeInTheDocument();
+    expect(llamadas.filter((l) => l.metodo === "PATCH")).toHaveLength(0);
+
+    await userEvent.clear(campo);
+    await userEvent.type(campo, "18.4321");
+    await userEvent.tab();
+    await waitFor(() => expect(llamadas.find((l) => l.metodo === "PATCH")?.body).toEqual({ exchangeRate: 18.4321 }));
   });
 });
 

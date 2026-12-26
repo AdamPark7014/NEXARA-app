@@ -25,6 +25,9 @@ export interface FacturaARevisar {
   totalAmount: number;
   esAnticipo: boolean;
   cfdiRelationType: string | null;
+  /** Sin moneda es pesos. */
+  currency?: string | null;
+  exchangeRate?: number | null;
   conceptos: Array<{ unitPrice: number; quantity: number; total: number }>;
 }
 
@@ -79,6 +82,15 @@ export function revisarFactura(f: FacturaARevisar, timbradoConectado: boolean): 
   if (f.conceptos.length && Math.abs(suma - f.totalAmount) > 0.01) {
     add('cuadre', 'error', `Los conceptos suman ${suma.toFixed(2)} y la factura dice ${f.totalAmount.toFixed(2)}`);
   } else if (f.conceptos.length) add('cuadre', 'ok', 'Los impuestos cuadran al centavo con los conceptos');
+
+  const moneda = String(f.currency || 'MXN').toUpperCase();
+  const tc = Number(f.exchangeRate ?? 0);
+  if (moneda !== 'MXN') {
+    if (!(tc > 0)) add('tipo-cambio', 'error', `Falta el tipo de cambio: la factura va en ${moneda}`);
+    else if (moneda === 'USD' && (tc < 10 || tc > 40)) {
+      add('tipo-cambio', 'aviso', `El tipo de cambio ${tc} se ve raro para dólares`, 'Confírmalo con el que publica el DOF.');
+    } else add('tipo-cambio', 'ok', `Tipo de cambio ${tc} pesos por ${moneda}`);
+  }
 
   const metodo = String(f.satPaymentMethod ?? '').toUpperCase();
   const forma = claveSat(f.satPaymentForm);

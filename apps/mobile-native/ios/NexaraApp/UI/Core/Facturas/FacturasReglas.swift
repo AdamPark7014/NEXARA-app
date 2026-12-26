@@ -320,6 +320,8 @@ enum FacturasReglas {
         var forma = "03"
         var emision = ""
         var vencimiento = ""
+        var moneda = "MXN"
+        var tipoCambio = ""
         var conceptos: [Concepto] = []
     }
 
@@ -374,12 +376,23 @@ enum FacturasReglas {
         texto.trimmingCharacters(in: .whitespacesAndNewlines).range(of: "^[0-9]{\(cuantos)}$", options: .regularExpression) != nil
     }
 
+    /// Hasta cuatro decimales, como lo publica el DOF; `nil` = no sirve.
+    static func tipoDeCambio(_ texto: String) -> Double? {
+        let t = texto.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard t.range(of: "^[0-9]{1,5}(\\.[0-9]{1,4})?$", options: .regularExpression) != nil, let n = Double(t), n > 0 else { return nil }
+        return n
+    }
+
     /// Lo primero que falta, en una frase; `nil` = se puede guardar.
     static func falta(_ b: Borrador) -> String? {
         if limpio(b.nombre) == nil {
             return b.ingreso ? "Elige el cliente o escribe su razón social" : "Elige el proveedor o escribe su nombre"
         }
         if !soloDigitos(b.cp, 5) { return "Escribe el código postal fiscal (5 dígitos)" }
+        // Vacío se puede guardar: el servidor lo pide al timbrar.
+        if b.moneda != "MXN", limpio(b.tipoCambio) != nil, tipoDeCambio(b.tipoCambio) == nil {
+            return "El tipo de cambio lleva hasta 4 decimales"
+        }
         if b.conceptos.isEmpty { return "Agrega al menos un concepto" }
         for (i, c) in b.conceptos.enumerated() {
             if let problema = problemaDeConcepto(c) { return b.conceptos.count > 1 ? "Concepto \(i + 1): \(problema)" : problema }
@@ -402,6 +415,7 @@ enum FacturasReglas {
             satPaymentMethod: b.metodo,
             // PPD siempre va con «99 · Por definir»: el SAT rechaza otra cosa.
             satPaymentForm: b.metodo == "PPD" ? "99" : b.forma,
+            exchangeRate: nueva || b.moneda == "MXN" ? nil : tipoDeCambio(b.tipoCambio),
             items: b.conceptos.map { c in
                 FacturaConceptoCuerpo(
                     description: limpio(c.descripcion) ?? "",
@@ -471,6 +485,8 @@ enum FacturasReglas {
             forma: parcialidades ? "03" : sinPrefijo(f.satPaymentForm, "FP") ?? "03",
             emision: String((f.issueDate ?? "").prefix(10)),
             vencimiento: String((f.dueDate ?? "").prefix(10)),
+            moneda: limpio(f.currency)?.uppercased() ?? "MXN",
+            tipoCambio: corto(f.exchangeRate, ""),
             conceptos: conceptos(de: f.items)
         )
     }

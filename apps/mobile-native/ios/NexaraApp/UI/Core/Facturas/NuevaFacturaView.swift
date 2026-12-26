@@ -167,6 +167,9 @@ struct NuevaFacturaView: View {
             NxFechaCampo(label: "Emisión", value: $modelo.borrador.emision, permitirLimpiar: false, fondoEtiqueta: NxColors.surface)
             NxFechaCampo(label: "Vence", value: $modelo.borrador.vencimiento, permitirLimpiar: false, fondoEtiqueta: NxColors.surface)
         }
+        if modelo.borrador.moneda != "MXN" {
+            CampoDelineado(etiqueta: "Tipo de cambio del DOF (pesos por \(modelo.borrador.moneda))", texto: tipoCambio, teclado: .decimalPad)
+        }
         OpcionesDeFactura(titulo: "Cómo se paga", opciones: R.metodosSat, elegida: modelo.borrador.metodo) { modelo.borrador.metodo = $0 }
         if modelo.borrador.metodo == "PUE" {
             OpcionesDeFactura(titulo: "Forma de pago", opciones: R.formasSat, elegida: modelo.borrador.forma) { modelo.borrador.forma = $0 }
@@ -187,9 +190,13 @@ struct NuevaFacturaView: View {
         }
     }
 
+    private var tipoCambio: Binding<String> {
+        Binding(get: { modelo.borrador.tipoCambio }, set: { modelo.borrador.tipoCambio = R.decimal($0) })
+    }
+
     private var dock: some View {
         let falta = R.falta(modelo.borrador)
-        return DockDeFactura(etiqueta: "Total con IVA", importe: Dinero.pesos(R.total(modelo.borrador.conceptos))) {
+        return DockDeFactura(etiqueta: modelo.borrador.moneda == "MXN" ? "Total con IVA" : "Total con IVA · \(modelo.borrador.moneda)", importe: Dinero.pesos(R.total(modelo.borrador.conceptos))) {
             if let falta {
                 Text(falta)
                     .font(NxType.bodySmall)

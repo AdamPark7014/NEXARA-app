@@ -42,6 +42,7 @@ import {
   formaBloqueada,
   formaParaMetodo,
   getRevision,
+  leerTipoCambio,
   motivoNoTimbrar,
   opcionesCon,
   plural,
@@ -54,7 +55,7 @@ import {
 } from "@/lib/mesa-contable";
 import { usePuedeAbrir } from "../../_arranque";
 
-type Form = { uso: string; metodo: "PUE" | "PPD" | ""; forma: string; vence: string };
+type Form = { uso: string; metodo: "PUE" | "PPD" | ""; forma: string; vence: string; tc: string };
 
 function formDe(r: RevisionFactura): Form {
   const f = r.factura;
@@ -63,6 +64,7 @@ function formDe(r: RevisionFactura): Form {
     metodo: f.satPaymentMethod ?? "",
     forma: f.satPaymentForm ?? "",
     vence: (f.dueDate ?? "").slice(0, 10),
+    tc: f.exchangeRate ? String(f.exchangeRate) : "",
   };
 }
 
@@ -75,7 +77,7 @@ export default function PrepararCfdiPage() {
   const puedeAbrir = usePuedeAbrir();
 
   const [rev, setRev] = useState<RevisionFactura | null>(null);
-  const [form, setForm] = useState<Form>({ uso: "", metodo: "", forma: "", vence: "" });
+  const [form, setForm] = useState<Form>({ uso: "", metodo: "", forma: "", vence: "", tc: "" });
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState<string | null>(null);
@@ -88,7 +90,8 @@ export default function PrepararCfdiPage() {
   const idMetodo = useId();
   const idForma = useId();
   const idVence = useId();
-  const ids = { uso: idUso, metodo: idMetodo, forma: idForma, vence: idVence };
+  const idTc = useId();
+  const ids = { uso: idUso, metodo: idMetodo, forma: idForma, vence: idVence, tc: idTc };
 
   const cargar = useCallback(
     async (reiniciarForm = true) => {
@@ -169,12 +172,20 @@ export default function PrepararCfdiPage() {
     void guardar("vence", { dueDate: form.vence });
   };
 
+  const confirmarTipoCambio = () => {
+    const tc = leerTipoCambio(form.tc);
+    if (!rev || tc == null || tc === rev.factura.exchangeRate) return;
+    void guardar("tc", { exchangeRate: tc });
+  };
+
   const guardarBorrador = async () => {
     const cambios: CambiosFactura = {};
     if (form.uso) cambios.cfdiUsage = form.uso;
     if (form.metodo) cambios.satPaymentMethod = form.metodo;
     if (form.forma) cambios.satPaymentForm = form.forma;
     if (/^\d{4}-\d{2}-\d{2}$/.test(form.vence)) cambios.dueDate = form.vence;
+    const tc = rev && (rev.factura.currency || "MXN") !== "MXN" ? leerTipoCambio(form.tc) : null;
+    if (tc != null) cambios.exchangeRate = tc;
     const ok = await guardar("todo", cambios);
     if (ok) setAviso({ tono: "success", texto: "Borrador guardado. Sigue en «Por facturar» hasta que se timbre." });
   };
@@ -256,6 +267,9 @@ export default function PrepararCfdiPage() {
   const f = rev.factura;
   const rc = f.receptor;
   const editable = esBorrador(f.status);
+  const moneda = f.currency || "MXN";
+  const enPesos = moneda === "MXN";
+  const tcMalo = form.tc.trim() !== "" && leerTipoCambio(form.tc) == null;
   const motivo = editable ? motivoNoTimbrar(rev) : null;
   const avisoT = avisoTimbrado(rev.timbrado);
   const plazo = diasEntre(f.issueDate?.slice(0, 10), form.vence || f.dueDate?.slice(0, 10));
@@ -463,6 +477,34 @@ export default function PrepararCfdiPage() {
                   ) : null}
                 </span>
               </div>
+              {!enPesos ? (
+                <div className={m.field}>
+                  <label htmlFor={ids.tc}>Tipo de cambio</label>
+                  <input
+                    id={ids.tc}
+                    className={m.control}
+                    inputMode="decimal"
+                    autoComplete="off"
+                    placeholder="El del DOF"
+                    value={form.tc}
+                    disabled={bloqueado}
+                    onChange={(e) => setForm((x) => ({ ...x, tc: e.target.value }))}
+                    onBlur={confirmarTipoCambio}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") confirmarTipoCambio();
+                    }}
+                    aria-invalid={!form.tc.trim() || tcMalo || undefined}
+                    aria-describedby={`${ids.tc}-ayuda`}
+                  />
+                  <span id={`${ids.tc}-ayuda`} className={m.fieldHint}>
+                    {tcMalo
+                      ? "Escribe un número con hasta 4 decimales"
+                      : f.notaTipoCambio
+                        ? `La cotización dice: ${f.notaTipoCambio}`
+                        : `Pesos por cada ${moneda}`}
+                  </span>
+                </div>
+              ) : null}
             </div>
             <div className={m.metaLine}>
               <span>Tipo I · Ingreso{f.esAnticipo ? " · anticipo" : ""}</span>
@@ -564,7 +606,7 @@ export default function PrepararCfdiPage() {
                     <dd>{dinero(-f.retenciones)}</dd>
                   </>
                 ) : null}
-                <dt className={m.dtTotal}>Total</dt>
+                <dt className={m.dtTotal}>{enPesos ? "Total" : `Total ${moneda}`}</dt>
                 <dd className={m.totalBig}>{dinero(f.total)}</dd>
               </dl>
             </div>

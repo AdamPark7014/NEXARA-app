@@ -57,6 +57,16 @@ describe('revisarFactura', () => {
     expect(puedeTimbrar(r, false)).toBe(false);
   });
 
+  it('en dólares pide el tipo de cambio; en pesos ni lo menciona', () => {
+    expect(niveles({})['tipo-cambio']).toBeUndefined();
+    expect(niveles({ currency: 'MXN' })['tipo-cambio']).toBeUndefined();
+    const sin = revisarFactura({ ...base, currency: 'USD', exchangeRate: null }, true);
+    expect(sin.find((x) => x.clave === 'tipo-cambio')?.nivel).toBe('error');
+    expect(puedeTimbrar(sin, true)).toBe(false);
+    expect(niveles({ currency: 'USD', exchangeRate: 18.4321 })['tipo-cambio']).toBe('ok');
+    expect(niveles({ currency: 'USD', exchangeRate: 1.84 })['tipo-cambio']).toBe('aviso');
+  });
+
   it('claveSat quita el prefijo de los enums', () => {
     expect(claveSat('R601')).toBe('601');
     expect(claveSat('FP03')).toBe('03');

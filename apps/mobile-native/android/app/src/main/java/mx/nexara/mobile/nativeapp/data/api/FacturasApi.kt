@@ -133,6 +133,8 @@ data class FacturaDto(
     val totalAmount: String? = null,
     val paidAmount: String? = null,
     val currency: String? = null,
+    /** Pesos por unidad de la moneda; vacío si va en pesos o falta capturarlo. */
+    val exchangeRate: String? = null,
     val cfdiUuid: String? = null,
     val cfdiUsage: String? = null,
     val satPaymentMethod: String? = null,
@@ -258,6 +260,8 @@ data class FacturaBody(
     val cfdiUsage: String,
     val satPaymentMethod: String,
     val satPaymentForm: String,
+    /** Solo al corregir una que no va en pesos. */
+    val exchangeRate: Double? = null,
     val items: List<FacturaConceptoBody>,
 )
 
