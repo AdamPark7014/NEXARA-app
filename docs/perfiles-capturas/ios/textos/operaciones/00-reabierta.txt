@@ -42,9 +42,9 @@ Tu equipo en el mapa
 Ver a todos
 Mapa del equipo: 3 en campo
 3 en campo · tu equipo, 3, en sitio
+PN
 AS
 MR
-PN
 3 en campo · tu equipo
 3
 en sitio
@@ -55,7 +55,7 @@ Se paga doble, como festivo trabajado.
 Tu meta de hoy
 0 de 1 actividades hechas
 0 %
-En jornada desde 15:27
+En jornada desde 19:29
 GPS activo
 11 min
 hoy

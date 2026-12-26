@@ -25,11 +25,11 @@ Tu equipo en el mapa
 Ver a todos
 Mapa del equipo: 6 en campo
 6 en campo · tu equipo, 6, en sitio
-PN
-DS
 AS
-HP
 MR
+DS
+HP
+PN
 JL
 6 en campo · tu equipo
 6
@@ -41,9 +41,9 @@ Se paga doble, como festivo trabajado.
 Tu meta de hoy
 0 de 1 actividades hechas
 0 %
-En jornada desde 15:27
+En jornada desde 19:29
 GPS activo
-20 min
+22 min
 hoy
 Comida
 Comida

@@ -7,6 +7,9 @@ Pedir, asignar, entregar y comprobar
 Pedir compra, Dirección la aprueba y te avisamos
 Pedir compra
 Dirección la aprueba y te avisamos
+Valor del inventario
+$0.00
+4 artículos · 4 sin costo capturado
 Nada bajo mínimo
 Ningún producto con punto de reorden está por acabarse.
 Ver el inventario

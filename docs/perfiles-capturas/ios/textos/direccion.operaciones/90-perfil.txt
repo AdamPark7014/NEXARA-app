@@ -5,21 +5,32 @@ Fernando Lara, Administrativo, Operaciones
 Fernando Lara
 Administrativo
 Operaciones
+Perfil completo al 0 %
 Cambiar foto
+En jornada · 19:29
 Mis números
 Mes anterior
 Mes: diciembre
 Mes siguiente
+0.4 h
+horas
+trabajadas en el mes
+—
+puntualidad
+aún sin días que medir
+0
+actividades
+sin plazos este mes
 Lo mío
-Asistencia y horas. Tu semana, día por día
+Asistencia y horas. 23 min esta semana
 Asistencia y horas
-Tu semana, día por día
+23 min esta semana
 Mis viáticos. Pide y comprueba tus gastos
 Mis viáticos
 Pide y comprueba tus gastos
-Mis recibos de nómina. Tus pagos de nómina, firmados
+Mis recibos de nómina. Estás al corriente
 Mis recibos de nómina
-Tus pagos de nómina, firmados
+Estás al corriente
 Vacaciones y permisos. Pide días o salir antes
 Vacaciones y permisos
 Pide días o salir antes
@@ -29,14 +40,37 @@ Lo registrado a tu nombre y tu versión
 Organigrama. Quién reporta a quién
 Organigrama
 Quién reporta a quién
+Perfil completo
+0 %
+Falta: teléfono, fecha de nacimiento, CURP, RFC, número de seguro social, ciudad y estado.
+Completar perfil
+Completar perfil
+Mis datos, Te faltan 7 datos
+Mis datos
+Te faltan 7 datos
 Tu semana
+—
+L
+—
+M
+—
+M
+—
+J
+23 min
+V
+23 min esta semana
+Cuando no esté
+No hay nadie cubriéndote. Cuando salgas de viaje, delega tus aprobaciones.
+Delegar mis aprobaciones
+Delegar mis aprobaciones
 Lo que puedes hacer, Según tu puesto en la empresa
 Lo que puedes hacer
 Según tu puesto en la empresa
 Preferencias
-Avisos, Actividades, chat y aprobaciones
+Avisos, Todos encendidos
 Avisos
-Actividades, chat y aprobaciones
+Todos encendidos
 Seguridad, Face ID activado · pide a los 5 min
 Seguridad
 Face ID activado · pide a los 5 min

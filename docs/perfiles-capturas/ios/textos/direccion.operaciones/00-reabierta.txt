@@ -1,7 +1,6 @@
 Viernes 25 de diciembre
 Hola, Fernando
-Notificaciones, 17 sin leer
-17
+Notificaciones
 Tu perfil
 FL
 Ahora · Por iniciar, Plan de trabajo de mañana, Evidencia 0 de 4, En tiempo
@@ -14,64 +13,32 @@ Evidencia: 0 de 4 pasos
 Sigue: Empezar
 Iniciar
 Iniciar
-Tu lugar, Administración y mandos, esta semana: Sin lugar aún. Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
-Tu lugar esta semana, Sin lugar aún
-Tu lugar esta semana
-Sin lugar aún
-Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
-Semana
-Mes
-Tu equipo en el mapa
-Ver a todos
-Mapa del equipo: 6 en campo
-6 en campo · tu equipo, 6, en sitio
-DS
-HP
-JL
-MR
-PN
-AS
-6 en campo · tu equipo
-6
-en sitio
 Tu día
-Navidad · festivo trabajado
-Hoy te toca tu jornada completa
-Se paga doble, como festivo trabajado.
 Tu meta de hoy
 0 de 1 actividades hechas
 0 %
-En jornada desde 15:27
-GPS activo
-20 min
-hoy
-Comida
-Comida
-Terminar jornada
 Accesos rápidos
 Editar
-Pedir material
-Pedir material
 Pedir herramienta
 Pedir herramienta
 Registrar viático
 Registrar viático
 Cargar gasolina
 Cargar gasolina
-Proyectos, 1 en obra
-Proyectos, 1, en obra
+Sacar vehículo
+Sacar vehículo
+Proyectos, Obra y cotizaciones
+Proyectos, Obra y cotizaciones
 Proyectos
-1
-en obra
+Obra y cotizaciones
 Servicios, Pólizas y tickets
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
-Operativo, 7 tareas
-Operativo, 7, tareas
+Operativo, Actividades y traslados
+Operativo, Actividades y traslados
 Operativo
-7
-tareas
+Actividades y traslados
 Inicio
 Inicio
 Inicio

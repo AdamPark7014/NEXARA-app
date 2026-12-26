@@ -15,11 +15,11 @@ Operativo
 Proyecto, Elegir
 Proyecto
 Elegir
-Sale: 25 dic, 15:30
-25 dic, 15:30
+Sale: 25 dic, 19:30
+25 dic, 19:30
 Sale
-Regresa: 25 dic, 18:00
-25 dic, 18:00
+Regresa: 26 dic, 18:00
+26 dic, 18:00
 Regresa
 Elige a la persona.
 Asignar

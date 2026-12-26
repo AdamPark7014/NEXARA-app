@@ -4,9 +4,6 @@ Notificaciones, 2 sin leer
 2
 Tu perfil
 RM
-Todo al día
-Lo que te asignen aparece aquí.
-Ver todas mis actividades
 Te toca decidir
 Ver las 2
 Permiso · Pablo Nieto. 6 ene · de 16:00 a 18:00 · Cita médica
@@ -24,13 +21,13 @@ Ver a todos
 Mapa del equipo: 9 en campo
 9 en campo · todos, 9, en sitio
 JL
-AS
-FL
-SV
-MR
-DS
 EC
+AS
+DS
+FL
 HP
+MR
+SV
 PN
 9 en campo · todos
 9
