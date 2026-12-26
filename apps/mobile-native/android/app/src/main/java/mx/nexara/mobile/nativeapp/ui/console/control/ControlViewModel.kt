@@ -98,6 +98,14 @@ class ControlViewModel(app: Application) : AndroidViewModel(app) {
             "${p.etiqueta}: ${ReglasControlRules.visible(p, valor)}"
         }
 
+    /** A quién le suena un área, por tandas. Las demás áreas quedan como estén en el servidor. */
+    fun guardarArea(area: ReglasControlRules.Area, tandas: List<List<Long>>, onListo: () -> Unit) =
+        guardar("No se pudo guardar a quién le suena.", onListo) {
+            val vista = repo.cambiarLlamadas { ReglasControlRules.conTandas(it, area.clave, tandas) }
+            _empresa.update { it.copy(llamadas = vista) }
+            "${area.titulo}: ${ReglasControlRules.resumenTandas(vista, tandas)}"
+        }
+
     /** Sin [pasos], la cadena de fábrica. */
     fun guardarFirma(flujo: FlujoFirmaDto, pasos: List<ReglasControlRules.Paso>?, onListo: () -> Unit) =
         guardar("No se pudo guardar quién firma.", onListo) {

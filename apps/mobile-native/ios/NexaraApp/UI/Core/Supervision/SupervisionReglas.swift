@@ -306,6 +306,15 @@ enum SupervisionReglas {
         return todos.filter { $0.libre } + todos.filter { !$0.libre }
     }
 
+    /// Encargado de un área sin nadie a su cargo: la lista es solo él, y no se cuenta como gente.
+    static func soloYo(_ gente: [GenteDelDia], yo: Int?) -> Bool { gente.allSatisfy { $0.persona.id == yo } }
+
+    static func titulo(deGente gente: [GenteDelDia], yo: Int?) -> String { soloYo(gente, yo: yo) ? "Tu día" : "Tu gente" }
+
+    static func pie(deGente gente: [GenteDelDia], yo: Int?) -> String {
+        soloYo(gente, yo: yo) ? "No tienes gente a cargo. Puedes planear lo tuyo." : resumen(deGente: gente)
+    }
+
     static func resumen(deGente gente: [GenteDelDia]) -> String {
         let libres = gente.filter { $0.libre }.count
         return libres == 0 ? "Todos tienen algo para ese día" : "\(libres) de \(gente.count) sin nada para ese día"

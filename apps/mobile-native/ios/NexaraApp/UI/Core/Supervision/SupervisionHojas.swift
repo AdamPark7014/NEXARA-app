@@ -176,7 +176,7 @@ struct RenglonDePlanView: View {
                     if suyos.isEmpty && otros.isEmpty {
                         Nota(texto: buscado.isEmpty ? "No tienes a quién asignarle." : "Nadie se llama así.")
                     }
-                    grupo("Tu gente", suyos)
+                    grupo((equipo.equipo ?? []).count > 1 ? "Tu gente" : "Tú", suyos)
                     grupo("De otras áreas", otros)
                 } else {
                     sinEquipo

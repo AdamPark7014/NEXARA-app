@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
@@ -32,6 +33,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import mx.nexara.mobile.nativeapp.data.api.FlujoFirmaDto
 import mx.nexara.mobile.nativeapp.data.api.ResumenControlDto
+import mx.nexara.mobile.nativeapp.data.api.VistaConfigLlamadasDto
+import mx.nexara.mobile.nativeapp.ui.console.control.ReglasControlRules.Area
 import mx.nexara.mobile.nativeapp.ui.console.control.ReglasControlRules.Parametro
 import mx.nexara.mobile.nativeapp.ui.console.control.ReglasControlRules.Paso
 import mx.nexara.mobile.nativeapp.ui.console.servicios.CampoDeLista
@@ -56,6 +59,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.OutlinedTextField
 internal fun EmpresaPestana(vm: ControlViewModel, st: ControlUiState, e: EmpresaUiState, r: ResumenControlDto) {
     var abierto by rememberSaveable { mutableStateOf<String?>(null) }
     var flujo by rememberSaveable { mutableStateOf<String?>(null) }
+    var area by rememberSaveable { mutableStateOf<String?>(null) }
     val lista = e.parametros
     if (lista == null) {
         Column(Modifier.padding(NxMedidas.MargenLateral)) {
@@ -88,6 +92,16 @@ internal fun EmpresaPestana(vm: ControlViewModel, st: ControlUiState, e: Empresa
                 }
             }
         }
+        if (e.llamadas?.config?.carriles != null) item(key = "areas") {
+            NxSeccionMaqueta("A quién le suena") {
+                NxGrupo(pie = "Los de una tanda suenan juntos. Si nadie contesta, suena la siguiente.", vidrio = true) {
+                    ReglasControlRules.AREAS.forEachIndexed { i, a ->
+                        val tandas = ReglasControlRules.tandas(e.llamadas.config, a.clave).orEmpty()
+                        FilaQueAbre(a.titulo, ReglasControlRules.resumenTandas(e.llamadas, tandas), separador = i > 0) { vm.limpiarError(); area = a.clave }
+                    }
+                }
+            }
+        }
     }
 
     (parametros + llamadas).firstOrNull { it.clave == abierto }?.let { p ->
@@ -96,6 +110,9 @@ internal fun EmpresaPestana(vm: ControlViewModel, st: ControlUiState, e: Empresa
     }
     e.firmas?.firstOrNull { it.flujo == flujo }?.let { f ->
         HojaFirma(f, st, onCerrar = { flujo = null }) { pasos -> vm.guardarFirma(f, pasos) { flujo = null } }
+    }
+    ReglasControlRules.AREAS.firstOrNull { it.clave == area }?.let { a ->
+        HojaArea(a, e.llamadas, st, onCerrar = { area = null }) { tandas -> vm.guardarArea(a, tandas) { area = null } }
     }
 }
 
@@ -206,6 +223,60 @@ private fun HojaFirma(f: FlujoFirmaDto, st: ControlUiState, onCerrar: () -> Unit
                 NxSecondaryButton("Agregar paso", onClick = { pasos = pasos + Paso((pasos.maxOfOrNull { it.id } ?: 0) + 1, "ceo", "Autorización", "") }, enabled = libre)
             }
             if (f.esPorOmision == false) NxSecondaryButton("Volver a los de fábrica", onClick = { onGuardar(null) }, enabled = libre)
+        }
+    }
+}
+
+/** A quién le suena un área: hasta cuatro tandas de seis personas. Quien no es de dirección solo la consulta. */
+@Composable
+private fun HojaArea(a: Area, vista: VistaConfigLlamadasDto?, st: ControlUiState, onCerrar: () -> Unit, onGuardar: (List<List<Long>>) -> Unit) {
+    val inicial = remember(a.clave) { ReglasControlRules.tandas(vista?.config, a.clave).orEmpty() }
+    // Sin nadie, se abre con la primera tanda lista para llenarse.
+    var tandas by remember(a.clave) { mutableStateOf(inicial.ifEmpty { listOf(emptyList()) }) }
+    val sinLista = vista?.equipo.isNullOrEmpty()
+    val puede = vista?.puedeEditar == true && !sinLista
+    val libre = !st.guardando
+    val falta = ReglasControlRules.faltaTandas(vista, inicial, tandas)
+    val opciones = ReglasControlRules.porAgregar(vista, tandas).map { (id, nombre) -> id.toString() to nombre }
+    fun cambiar(i: Int, cambio: (List<Long>) -> List<Long>) { tandas = tandas.mapIndexed { j, t -> if (j == i) cambio(t) else t } }
+    NxSheet(
+        onDismiss = onCerrar,
+        titulo = "A quién le suena ${a.titulo}",
+        etiquetaAccion = if (puede) "Guardar" else null,
+        onAccion = if (puede) ({ onGuardar(tandas) }) else null,
+        accionHabilitada = falta == null && libre,
+        accionCargando = st.guardando,
+        motivoDeshabilitada = falta,
+    ) {
+        CuerpoDeHoja(st.errorAlGuardar) {
+            Text(a.ayuda, style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2)
+            if (!puede) NxInfoNote(if (vista?.puedeEditar == true) "No se pudo leer la lista del equipo. Cierra y jala hacia abajo para volver a intentar." else "Lo cambia dirección.")
+            tandas.forEachIndexed { i, t ->
+                Column {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) { Rotulo(ReglasControlRules.rotuloTanda(i)) }
+                        if (puede && tandas.size > 1) Accion(Icons.Outlined.Close, "Quitar la tanda ${i + 1}", libre) { tandas = tandas.filterIndexed { j, _ -> j != i } }
+                    }
+                    t.forEach { id ->
+                        val nombre = ReglasControlRules.nombreEnLlamadas(vista, id)
+                        val baja = ReglasControlRules.dadoDeBaja(vista, id)
+                        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                if (baja) "$nombre (ya no está activo)" else nombre,
+                                style = MaterialTheme.typography.bodyLarge, color = if (baja) NxColors.DangerText else NxColors.Slate, modifier = Modifier.weight(1f),
+                            )
+                            if (puede) Accion(Icons.Outlined.Close, "Quitar a $nombre", libre) { cambiar(i) { it - id } }
+                        }
+                    }
+                    if (puede && libre && t.size < ReglasControlRules.MAX_POR_TANDA && opciones.isNotEmpty()) {
+                        CampoDeLista("Agregar persona", "Elige", opciones, null, conNada = false) { e -> e?.toLongOrNull()?.let { id -> cambiar(i) { it + id } } }
+                    }
+                }
+            }
+            if (ReglasControlRules.tandasLimpias(tandas).isEmpty()) NxInfoNote(ReglasControlRules.AREA_SIN_NADIE)
+            if (puede && tandas.size < ReglasControlRules.MAX_TANDAS && tandas.none { it.isEmpty() }) {
+                NxSecondaryButton("Agregar tanda", onClick = { tandas = tandas + listOf(emptyList()) }, enabled = libre)
+            }
         }
     }
 }

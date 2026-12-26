@@ -5,6 +5,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import mx.nexara.mobile.nativeapp.data.api.ConfigLlamadasDto
+import mx.nexara.mobile.nativeapp.data.api.TandaLlamadasDto
+import mx.nexara.mobile.nativeapp.data.api.VistaConfigLlamadasDto
 import mx.nexara.mobile.nativeapp.data.api.FlujoFirmaDto
 import mx.nexara.mobile.nativeapp.data.api.ParametroEmpresaDto
 import mx.nexara.mobile.nativeapp.data.api.PasoFirmaBody
@@ -286,6 +288,54 @@ object ReglasControlRules {
         "invitadosPorLink" -> c.copy(invitadosPorLink = valor == "1")
         "timbreSeg" -> c.copy(timbreSeg = valor.toIntOrNull() ?: c.timbreSeg)
         else -> c
+    }
+
+    // ───────────────────────── A quién le suena cada área ─────────────────────────
+
+    data class Area(val clave: String, val titulo: String, val ayuda: String)
+
+    /** Los mismos nombres y ayudas de la web. */
+    val AREAS = listOf(
+        Area("SOPORTE", "Soporte", "Fallas, tickets y equipos que no funcionan."),
+        Area("COMERCIAL", "Clientes y cotizaciones", "Cotizaciones, compras, proyectos nuevos y pagos."),
+        Area("DIRECCION", "Dirección", "Solo clientes marcados como cuenta clave que piden a la gerencia."),
+    )
+    const val MAX_TANDAS = 4
+    const val MAX_POR_TANDA = 6
+    const val AREA_SIN_NADIE = "Sin nadie, las llamadas de esta área se pierden."
+
+    /** Las tandas de un área, o `null` si no se pudieron leer: no es lo mismo que no tener a nadie. */
+    fun tandas(c: ConfigLlamadasDto?, area: String): List<List<Long>>? = c?.carriles?.let { a -> a[area].orEmpty().map { it.userIds.orEmpty() } }
+
+    /** Una tanda vacía no se guarda. */
+    fun tandasLimpias(tandas: List<List<Long>>): List<List<Long>> = tandas.filter { it.isNotEmpty() }
+
+    fun conTandas(c: ConfigLlamadasDto, area: String, tandas: List<List<Long>>): ConfigLlamadasDto =
+        c.copy(carriles = c.carriles.orEmpty() + (area to tandasLimpias(tandas).map { TandaLlamadasDto(it) }))
+
+    fun nombreEnLlamadas(v: VistaConfigLlamadasDto?, id: Long): String =
+        (v?.personas.orEmpty() + v?.equipo.orEmpty()).firstOrNull { it.id == id }?.nombre?.takeIf { it.isNotBlank() } ?: "Persona $id"
+
+    fun dadoDeBaja(v: VistaConfigLlamadasDto?, id: Long): Boolean = v?.personas.orEmpty().any { it.id == id && it.isActive == false }
+
+    fun rotuloTanda(i: Int): String = if (i == 0) "Suenan primero" else "Si nadie contesta (tanda ${i + 1})"
+
+    /** «Ana y Beto, luego Caro». */
+    fun resumenTandas(v: VistaConfigLlamadasDto?, tandas: List<List<Long>>): String =
+        tandasLimpias(tandas).joinToString(", luego ") { t ->
+            val n = t.map { nombreEnLlamadas(v, it) }
+            if (n.size == 1) n[0] else n.dropLast(1).joinToString(", ") + " y " + n.last()
+        }.ifEmpty { AREA_SIN_NADIE }
+
+    /** A quién se puede agregar: quien ya está en el área no se repite. */
+    fun porAgregar(v: VistaConfigLlamadasDto?, tandas: List<List<Long>>): List<Pair<Long, String>> {
+        val ya = tandas.flatten().toSet()
+        return v?.equipo.orEmpty().mapNotNull { p -> p.id?.takeIf { it !in ya }?.let { it to p.nombre.orEmpty() } }
+    }
+
+    fun faltaTandas(v: VistaConfigLlamadasDto?, antes: List<List<Long>>, ahora: List<List<Long>>): String? {
+        ahora.flatten().firstOrNull { dadoDeBaja(v, it) }?.let { return "Quita a ${nombreEnLlamadas(v, it)}: ya no está activo" }
+        return if (tandasLimpias(ahora) == tandasLimpias(antes)) "Sigue igual que antes" else null
     }
 
     // ───────────────────────── Quién firma ─────────────────────────

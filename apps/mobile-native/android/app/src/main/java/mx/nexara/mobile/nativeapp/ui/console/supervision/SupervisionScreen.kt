@@ -333,7 +333,7 @@ private fun TuGente(vm: SupervisionViewModel, plan: PlanDiarioDto?, onHoja: (Hoj
     val datos = equipo ?: return
     val gente = SupervisionRules.gente(datos, plan?.takeIf { it.estado != "DEVUELTO" }?.renglones.orEmpty() + mias)
     if (gente.isEmpty()) return
-    NxGrupo(titulo = "Tu gente", pie = SupervisionRules.resumenDeGente(gente)) {
+    NxGrupo(titulo = SupervisionRules.tituloDeGente(gente, vm.yo), pie = SupervisionRules.pieDeGente(gente, vm.yo)) {
         gente.forEachIndexed { i, g ->
             NxFila(
                 principal = g.persona.nombre.orEmpty() + if (g.persona.id == vm.yo) " (tú)" else "",

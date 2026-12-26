@@ -260,6 +260,14 @@ object SupervisionRules {
         }.sortedBy { !it.libre }
     }
 
+    /** Encargado de un área sin nadie a su cargo: la lista es solo él, y no se cuenta como gente. */
+    fun soloYo(gente: List<GenteDelDia>, yo: Long?): Boolean = gente.all { it.persona.id == yo }
+
+    fun tituloDeGente(gente: List<GenteDelDia>, yo: Long?): String = if (soloYo(gente, yo)) "Tu día" else "Tu gente"
+
+    fun pieDeGente(gente: List<GenteDelDia>, yo: Long?): String =
+        if (soloYo(gente, yo)) "No tienes gente a cargo. Puedes planear lo tuyo." else resumenDeGente(gente)
+
     fun resumenDeGente(gente: List<GenteDelDia>): String {
         val libres = gente.count { it.libre }
         return if (libres == 0) "Todos tienen algo para ese día" else "$libres de ${gente.size} sin nada para ese día"

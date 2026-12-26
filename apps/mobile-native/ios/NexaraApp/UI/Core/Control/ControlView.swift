@@ -69,6 +69,15 @@ final class ControlModelo: ObservableObject {
         }
     }
 
+    /// A quién le suena un área, por tandas. Las demás áreas quedan como estén en el servidor.
+    func guardarArea(_ area: ReglasControlRules.Area, tandas: [[Int]]) async -> Bool {
+        await guardar("No se pudo guardar a quién le suena.") {
+            let vista = try await self.repo.cambiarLlamadas { ReglasControlRules.conTandas($0, area: area.clave, tandas: tandas) }
+            self.llamadas = vista
+            return "\(area.titulo): \(ReglasControlRules.resumenTandas(vista, tandas))"
+        }
+    }
+
     /// Sin `pasos`, la cadena de fábrica.
     func guardarFirma(_ flujo: FlujoFirma, pasos: [ReglasControlRules.Paso]?) async -> Bool {
         await guardar("No se pudo guardar quién firma.") {

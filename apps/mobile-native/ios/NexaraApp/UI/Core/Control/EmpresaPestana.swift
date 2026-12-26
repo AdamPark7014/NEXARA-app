@@ -9,11 +9,13 @@ struct EmpresaPestana: View {
     private enum Hoja: Identifiable {
         case parametro(ReglasControlRules.Parametro)
         case firma(FlujoFirma)
+        case area(ReglasControlRules.Area)
 
         var id: String {
             switch self {
             case .parametro(let p): return p.clave
             case .firma(let f): return "firma-\(f.flujo ?? "")"
+            case .area(let a): return "area-\(a.clave)"
             }
         }
     }
@@ -49,6 +51,7 @@ struct EmpresaPestana: View {
                         }
                     }
                 }
+                aQuienLeSuena
             }
         }
         .task { await modelo.abrirEmpresa() }
@@ -57,6 +60,7 @@ struct EmpresaPestana: View {
             case .parametro(let p):
                 HojaParametro(modelo: modelo, p: p, puede: p.activo && (!ReglasControlRules.esDeLlamadas(p.clave) || modelo.llamadas?.puedeEditar == true))
             case .firma(let f): HojaFirma(modelo: modelo, f: f)
+            case .area(let a): HojaArea(modelo: modelo, a: a)
             }
         }
     }
@@ -69,6 +73,20 @@ struct EmpresaPestana: View {
                     ForEach(Array(firmas.enumerated()), id: \.offset) { i, f in
                         if i > 0 { NxAgrupadaDivisor() }
                         FilaQueAbre(titulo: f.etiqueta ?? "", detalle: ReglasControlRules.resumenFirma(f.pasos)) { abrir(.firma(f)) }
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var aQuienLeSuena: some View {
+        if modelo.llamadas?.config?.carriles != nil {
+            NxSeccionMaqueta("A quién le suena") {
+                NxAgrupada(pie: "Los de una tanda suenan juntos. Si nadie contesta, suena la siguiente.", vidrio: true) {
+                    ForEach(Array(ReglasControlRules.areas.enumerated()), id: \.element.id) { i, a in
+                        if i > 0 { NxAgrupadaDivisor() }
+                        FilaQueAbre(titulo: a.titulo, detalle: ReglasControlRules.resumenTandas(modelo.llamadas, ReglasControlRules.tandas(modelo.llamadas?.config, area: a.clave) ?? [])) { abrir(.area(a)) }
                     }
                 }
             }
@@ -249,6 +267,106 @@ private struct HojaFirma: View {
     }
 
     private func accion(_ icono: String, _ nombre: String, activa: Bool, _ hacer: @escaping () -> Void) -> some View {
+        AccionDeIcono(icono: icono, nombre: nombre, activa: activa, hacer: hacer)
+    }
+}
+
+/// A quién le suena un área: hasta cuatro tandas de seis personas. Quien no es de dirección solo la consulta.
+private struct HojaArea: View {
+    @ObservedObject var modelo: ControlModelo
+    let a: ReglasControlRules.Area
+
+    @Environment(\.dismiss) private var cerrar
+    @State private var tandas: [[Int]]
+    private let inicial: [[Int]]
+
+    init(modelo: ControlModelo, a: ReglasControlRules.Area) {
+        self.modelo = modelo
+        self.a = a
+        let actuales = ReglasControlRules.tandas(modelo.llamadas?.config, area: a.clave) ?? []
+        inicial = actuales
+        // Sin nadie, se abre con la primera tanda lista para llenarse.
+        _tandas = State(initialValue: actuales.isEmpty ? [[]] : actuales)
+    }
+
+    private var esDireccion: Bool { modelo.llamadas?.puedeEditar == true }
+    private var puede: Bool { esDireccion && !(modelo.llamadas?.equipo ?? []).isEmpty }
+
+    var body: some View {
+        let falta = ReglasControlRules.faltaTandas(modelo.llamadas, antes: inicial, ahora: tandas)
+        NxSheet(
+            title: "A quién le suena \(a.titulo)",
+            cancelLabel: puede ? "Cancelar" : "Cerrar",
+            actionLabel: puede ? "Guardar" : nil,
+            actionEnabled: falta == nil && !modelo.guardando,
+            actionLoading: modelo.guardando,
+            disabledReason: falta,
+            size: .alta,
+            onCancel: { cerrar() },
+            onAction: puede ? { guardar() } : nil
+        ) {
+            VStack(alignment: .leading, spacing: 16) {
+                ErrorEnHoja(texto: modelo.errorAlGuardar)
+                TextoDeHoja(a.ayuda)
+                if !puede {
+                    MoreNotaDeAlcance(texto: esDireccion ? "No se pudo leer la lista del equipo. Cierra y jala hacia abajo para volver a intentar." : "Lo cambia dirección.")
+                }
+                ForEach(Array(tandas.enumerated()), id: \.offset) { i, t in tanda(i, t) }
+                if ReglasControlRules.tandasLimpias(tandas).isEmpty { MoreNotaDeAlcance(texto: ReglasControlRules.areaSinNadie) }
+                if puede, tandas.count < ReglasControlRules.maxTandas, !tandas.contains(where: \.isEmpty) {
+                    NxSecondaryButton("Agregar tanda") { tandas.append([]) }
+                }
+            }
+            .disabled(modelo.guardando)
+        }
+    }
+
+    private func guardar() {
+        let nuevas = tandas
+        Task { if await modelo.guardarArea(a, tandas: nuevas) { cerrar() } }
+    }
+
+    private func tanda(_ i: Int, _ t: [Int]) -> some View {
+        let opciones = ReglasControlRules.porAgregar(modelo.llamadas, tandas)
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 0) {
+                RotuloDeHoja(ReglasControlRules.rotuloTanda(i)).frame(maxWidth: .infinity, alignment: .leading)
+                if puede && tandas.count > 1 {
+                    AccionDeIcono(icono: "xmark", nombre: "Quitar la tanda \(i + 1)", activa: true) { tandas.remove(at: i) }
+                }
+            }
+            ForEach(t, id: \.self) { id in persona(id, en: i) }
+            if puede && t.count < ReglasControlRules.maxPorTanda && !opciones.isEmpty {
+                ElegirEnMenu(etiqueta: "Agregar persona", valor: nil, vacio: "Elige") {
+                    ForEach(opciones) { o in Button(o.titulo) { if let id = Int(o.id) { tandas[i].append(id) } } }
+                }
+                .padding(.top, 8)
+            }
+        }
+    }
+
+    private func persona(_ id: Int, en i: Int) -> some View {
+        let nombre = ReglasControlRules.nombreEnLlamadas(modelo.llamadas, id)
+        let baja = ReglasControlRules.dadoDeBaja(modelo.llamadas, id)
+        return HStack(spacing: 0) {
+            Text(baja ? "\(nombre) (ya no está activo)" : nombre)
+                .font(NxType.bodyLarge)
+                .foregroundStyle(baja ? NxColors.dangerText : NxColors.fg)
+                .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+            if puede {
+                AccionDeIcono(icono: "xmark", nombre: "Quitar a \(nombre)", activa: true) { tandas[i].removeAll { $0 == id } }
+            }
+        }
+    }
+}
+
+private struct AccionDeIcono: View {
+    let icono: String
+    let nombre: String
+    let activa: Bool
+    let hacer: () -> Void
+
+    var body: some View {
         Button(action: hacer) {
             Image(systemName: icono)
                 .font(.system(size: 15, weight: .semibold))

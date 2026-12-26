@@ -5,12 +5,22 @@
 
 
 
+<<<<<<< HEAD
 - **2026-12-26 14:55 México (20:55 UTC) · claude-code (laptop, hilo «Terminar pendientes de la otra cuenta») · TOMO CINCO PARTES del relevo.** Copia de trabajo: `C:\dev\temporal\nx-pendientes`. En este orden:
   (a) los 79 archivos sin subir de `C:\dev\apps\NEXARA-app`, pieza por pieza contra main (la carpeta no se limpia);
   (b) portal y salas: autorrevisión nocturna, mover un mensaje de carril, etiqueta del carril en «Todo» y adjuntos del portal;
   (c) web, Usuarios y Plantilla: selectores de Nexara en vez de los del navegador;
   (d) «Preparar CFDI»: tipo de cambio;
   (e) web pública: `campo-*-nexara`, `render-*`, primera vista de Soluciones y Cobertura, y 404 de `seo_home`, `home_cta` y `seo_contacto`.
+=======
+- **2026-12-26 15:05 México (21:05 UTC) · claude-code (laptop, hilo «Llevar los procesos de Nexara a un 10») · A quién le suena cada área, dentro de las apps; Supervisión sin gente a cargo.** SIN DESPLEGAR.
+  Centro de control › Empresa › «A quién le suena» (Android e iPhone): Soporte, Clientes y cotizaciones y Dirección, hasta 4 tandas de 6 personas. Guarda solo esa área, sobre lo que hay en el servidor; no se encola sin señal.
+  A quien ya no está activo se le marca y pide quitarlo: antes, con alguien dado de baja en un área, no se podía guardar nada de llamadas y no se decía quién era.
+  API: `GET llamadas/config` trae `equipo` (personal activo, también quien lo cambia; nunca clientes) y al guardar rechaza a un cliente. La web usa esa misma lista. Sin migraciones.
+  **Orden:** publicar el servidor antes que las apps; con un API anterior, la hoja solo se consulta.
+  Supervisión: a quien no tiene gente a cargo le dice «Tu día» y «No tienes gente a cargo. Puedes planear lo tuyo.», sin contarse a sí mismo. Web, Android e iPhone.
+  Pruebas: API 58 (12 con base de datos no corrieron en la laptop), web 63, Android en verde, tipos limpios. iPhone lo compila el CI. Tarea nueva de gerencia en `scripts/perfiles/tareas.py`. Falta verlo en capturas.
+>>>>>>> 826be66da (feat(llamadas,supervision): elegir en las apps a quién le suena cada área; «Tu día» sin gente a cargo)
 
 - **2026-12-26 · claude-code (laptop, hilo «Llevar los procesos de Nexara a un 10») · TOMO TRES PARTES del relevo.** Copia de trabajo: `C:\dev\temporal\nx-a10`.
   (a) Supervisión de ventas, finanzas y arquitecto: no tienen gente a cargo y la pantalla dice «Tu gente: 1 de 1» con ellos mismos. Web, Android e iPhone.

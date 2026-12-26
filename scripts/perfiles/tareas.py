@@ -136,6 +136,7 @@ TAREAS = {
         ("Apagar una regla", CONTROL("Reglas") + [("toca", r"^Mirar las evidencias"), ("toca", r"^Apagada$"), ("ve", r"^Qué cambia$"), ("abajo", r"^Apagar$"), ("no", r"^Posición$"), ("ve", r"^Mirar las evidencias")]),
         ("Llegar a cambiar un parámetro", CONTROL("Empresa") + [("toca", r"^Tolerancia de entrada"), ("ve", r"^Sigue igual que antes$")]),
         ("Prender las llamadas", CONTROL("Empresa") + [("toca", r"^Llamar desde Nexara"), ("toca", r"^Apagado$"), ("abajo", r"^Guardar$"), ("no", r"^Cancelar$"), ("ve", r"^Llamar desde Nexara")]),
+        ("Llegar a cambiar a quién le suena un área", CONTROL("Empresa") + [("abajo", r"^Clientes y cotizaciones"), ("ve", r"^Suenan primero$"), ("ve", r"^Sigue igual que antes$")]),
         ("Llegar a cambiar quién firma", CONTROL("Empresa") + [("toca", r"^Vehículos"), ("ve", r"^Paso 1$")]),
         ("Llegar a corregir la asistencia de alguien", [("toca", r"^Asistencia$"), ("ve", r"[Cc]on entrada"), ("si", r"^Ver los \d+"), ("toca", r"^Pablo Nieto"), ("toca", r"^Corregir"), ("ve", r"^Corregir asistencia$|^Motivo")]),
     ],

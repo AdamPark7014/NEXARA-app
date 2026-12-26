@@ -186,7 +186,7 @@ private fun ElegirPersona(vm: SupervisionViewModel, elegida: Long?, onElegir: (L
     val equipo by vm.equipo.collectAsState()
     var busca by rememberSaveable { mutableStateOf("") }
     val datos = equipo ?: return SinEquipo(vm)
-    val grupos = listOf("Tu gente" to datos.equipo.orEmpty(), "De otras áreas" to datos.otros.orEmpty())
+    val grupos = listOf((if (datos.equipo.orEmpty().size > 1) "Tu gente" else "Tú") to datos.equipo.orEmpty(), "De otras áreas" to datos.otros.orEmpty())
         .map { (titulo, gente) -> titulo to gente.filter { it.id != null && it.nombre.orEmpty().contains(busca.trim(), ignoreCase = true) } }
         .filter { it.second.isNotEmpty() }
     if (datos.equipo.orEmpty().size + datos.otros.orEmpty().size > 8) NxSearchField(value = busca, onValueChange = { busca = it }, placeholder = "Buscar por nombre")

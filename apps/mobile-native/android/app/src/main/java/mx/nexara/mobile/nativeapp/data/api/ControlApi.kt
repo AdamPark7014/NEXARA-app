@@ -83,7 +83,7 @@ data class PasosFirmaBody(val pasos: List<PasoFirmaBody>)
 
 data class TandaLlamadasDto(val userIds: List<Long>? = null)
 
-/** Se guarda entera: lo que esta pantalla no cambia (a quién le suena cada área) viaja como llegó. */
+/** Se guarda entera: lo que no se cambia viaja como llegó. */
 data class ConfigLlamadasDto(
     val activo: Boolean? = null,
     val iaRecepcion: Boolean? = null,
@@ -93,7 +93,15 @@ data class ConfigLlamadasDto(
     val carriles: Map<String, List<TandaLlamadasDto>>? = null,
 )
 
-data class VistaConfigLlamadasDto(val config: ConfigLlamadasDto? = null, val puedeEditar: Boolean? = null)
+data class PersonaDeLlamadasDto(val id: Long? = null, val nombre: String? = null, val isActive: Boolean? = null)
+
+/** [personas]: quienes ya están en un área, también si se dieron de baja. [equipo]: a quién se puede agregar. */
+data class VistaConfigLlamadasDto(
+    val config: ConfigLlamadasDto? = null,
+    val puedeEditar: Boolean? = null,
+    val personas: List<PersonaDeLlamadasDto>? = null,
+    val equipo: List<PersonaDeLlamadasDto>? = null,
+)
 
 data class SeccionDto<T>(
     val ok: Boolean? = null,

@@ -10,7 +10,9 @@ import mx.nexara.mobile.nativeapp.data.api.FlujoFirmaDto
 import mx.nexara.mobile.nativeapp.data.api.ParametroEmpresaDto
 import mx.nexara.mobile.nativeapp.data.api.PasoFirmaDto
 import mx.nexara.mobile.nativeapp.data.api.ResumenControlDto
+import mx.nexara.mobile.nativeapp.data.api.PersonaDeLlamadasDto
 import mx.nexara.mobile.nativeapp.data.api.TandaLlamadasDto
+import mx.nexara.mobile.nativeapp.data.api.VistaConfigLlamadasDto
 import mx.nexara.mobile.nativeapp.data.offline.OfflineHttpInterceptor
 import mx.nexara.mobile.nativeapp.ui.console.control.ReglasControlRules.Posicion
 import org.junit.Assert.assertEquals
@@ -121,6 +123,29 @@ class ReglasControlRulesTest {
         assertEquals(true, nueva.activo)
         assertEquals(c.carriles, nueva.carriles)
         assertEquals(30, ReglasControlRules.conCambio(c, filas[4].clave, "30").timbreSeg)
+    }
+
+    @Test
+    fun seEligeAQuienLeSuenaCadaArea() {
+        val c = ConfigLlamadasDto(activo = true, carriles = mapOf("SOPORTE" to listOf(TandaLlamadasDto(listOf(3, 4)), TandaLlamadasDto(listOf(5))), "DIRECCION" to listOf(TandaLlamadasDto(listOf(9)))))
+        val v = VistaConfigLlamadasDto(
+            c, true,
+            personas = listOf(PersonaDeLlamadasDto(3, "Ana", true), PersonaDeLlamadasDto(4, "Beto", true), PersonaDeLlamadasDto(5, "Caro", false), PersonaDeLlamadasDto(9, "Dani", true)),
+            equipo = listOf(PersonaDeLlamadasDto(3, "Ana"), PersonaDeLlamadasDto(4, "Beto"), PersonaDeLlamadasDto(9, "Dani")),
+        )
+        val antes = ReglasControlRules.tandas(c, "SOPORTE")!!
+        assertEquals("Ana y Beto, luego Caro", ReglasControlRules.resumenTandas(v, antes))
+        assertEquals(ReglasControlRules.AREA_SIN_NADIE, ReglasControlRules.resumenTandas(v, ReglasControlRules.tandas(c, "COMERCIAL")!!))
+        assertNull(ReglasControlRules.tandas(ConfigLlamadasDto(), "SOPORTE"))
+        assertEquals(listOf(9L to "Dani"), ReglasControlRules.porAgregar(v, antes))
+        assertEquals("Quita a Caro: ya no está activo", ReglasControlRules.faltaTandas(v, antes, antes))
+        val nuevas = listOf(listOf(3L, 4L), listOf(9L), emptyList())
+        assertNull(ReglasControlRules.faltaTandas(v, antes, nuevas))
+        assertEquals("Sigue igual que antes", ReglasControlRules.faltaTandas(v, listOf(listOf(3L)), listOf(listOf(3L), emptyList())))
+        val guardada = ReglasControlRules.conTandas(c, "SOPORTE", nuevas)
+        assertEquals(listOf(TandaLlamadasDto(listOf(3, 4)), TandaLlamadasDto(listOf(9))), guardada.carriles!!["SOPORTE"])
+        assertEquals(c.carriles!!["DIRECCION"], guardada.carriles!!["DIRECCION"])
+        assertEquals(true, guardada.activo)
     }
 
     @Test

@@ -323,6 +323,81 @@ enum ReglasControlRules {
         return n
     }
 
+    // MARK: A quién le suena cada área
+
+    struct Area: Identifiable, Equatable {
+        let clave: String
+        let titulo: String
+        let ayuda: String
+        var id: String { clave }
+    }
+
+    /// Los mismos nombres y ayudas de la web.
+    static let areas = [
+        Area(clave: "SOPORTE", titulo: "Soporte", ayuda: "Fallas, tickets y equipos que no funcionan."),
+        Area(clave: "COMERCIAL", titulo: "Clientes y cotizaciones", ayuda: "Cotizaciones, compras, proyectos nuevos y pagos."),
+        Area(clave: "DIRECCION", titulo: "Dirección", ayuda: "Solo clientes marcados como cuenta clave que piden a la gerencia."),
+    ]
+    static let maxTandas = 4
+    static let maxPorTanda = 6
+    static let areaSinNadie = "Sin nadie, las llamadas de esta área se pierden."
+
+    /// Las tandas de un área, o `nil` si no se pudieron leer: no es lo mismo que no tener a nadie.
+    static func tandas(_ c: ConfigLlamadas?, area: String) -> [[Int]]? {
+        guard let carriles = c?.carriles else { return nil }
+        return (carriles[area] ?? []).map { $0.userIds ?? [] }
+    }
+
+    /// Una tanda vacía no se guarda.
+    static func tandasLimpias(_ tandas: [[Int]]) -> [[Int]] { tandas.filter { !$0.isEmpty } }
+
+    static func conTandas(_ c: ConfigLlamadas, area: String, tandas: [[Int]]) -> ConfigLlamadas {
+        var n = c
+        var carriles = c.carriles ?? [:]
+        carriles[area] = tandasLimpias(tandas).map { TandaLlamadas(userIds: $0) }
+        n.carriles = carriles
+        return n
+    }
+
+    static func nombreEnLlamadas(_ v: VistaConfigLlamadas?, _ id: Int) -> String {
+        let todos = (v?.personas ?? []) + (v?.equipo ?? [])
+        if let nombre = todos.first(where: { $0.id == id })?.nombre, !nombre.isEmpty { return nombre }
+        return "Persona \(id)"
+    }
+
+    static func dadoDeBaja(_ v: VistaConfigLlamadas?, _ id: Int) -> Bool {
+        (v?.personas ?? []).contains { $0.id == id && $0.isActive == false }
+    }
+
+    static func rotuloTanda(_ i: Int) -> String { i == 0 ? "Suenan primero" : "Si nadie contesta (tanda \(i + 1))" }
+
+    /// «Ana y Beto, luego Caro».
+    static func resumenTandas(_ v: VistaConfigLlamadas?, _ tandas: [[Int]]) -> String {
+        let limpias = tandasLimpias(tandas)
+        if limpias.isEmpty { return areaSinNadie }
+        let partes = limpias.map { t -> String in
+            let n = t.map { nombreEnLlamadas(v, $0) }
+            return n.count == 1 ? n[0] : n.dropLast().joined(separator: ", ") + " y " + n[n.count - 1]
+        }
+        return partes.joined(separator: ", luego ")
+    }
+
+    /// A quién se puede agregar: quien ya está en el área no se repite.
+    static func porAgregar(_ v: VistaConfigLlamadas?, _ tandas: [[Int]]) -> [NxOpcion<String>] {
+        let ya = Set(tandas.flatMap { $0 })
+        return (v?.equipo ?? []).compactMap { p in
+            guard let id = p.id, !ya.contains(id) else { return nil }
+            return NxOpcion(id: String(id), titulo: p.nombre ?? "")
+        }
+    }
+
+    static func faltaTandas(_ v: VistaConfigLlamadas?, antes: [[Int]], ahora: [[Int]]) -> String? {
+        if let baja = ahora.flatMap({ $0 }).first(where: { dadoDeBaja(v, $0) }) {
+            return "Quita a \(nombreEnLlamadas(v, baja)): ya no está activo"
+        }
+        return tandasLimpias(ahora) == tandasLimpias(antes) ? "Sigue igual que antes" : nil
+    }
+
     // MARK: Quién firma
 
     static let maxPasos = 6

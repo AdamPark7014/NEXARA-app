@@ -150,12 +150,22 @@ export class LlamadasService implements OnModuleDestroy {
       where: { id: { in: ids }, companyMemberships: { some: { companyId } } },
       select: { id: true, nombre: true, puesto: true, avatarUrl: true, isActive: true },
     });
+    const puedeEditar = esDireccion(actor);
     return {
       config,
       personas,
+      // A quién se puede poner en un área: el personal activo, también quien lo está cambiando, y nunca un cliente.
+      equipo: puedeEditar
+        ? await this.prisma.user.findMany({
+            where: { companyMemberships: { some: { companyId } }, isActive: true, ...SOLO_PERSONAL },
+            select: { id: true, nombre: true, puesto: true },
+            orderBy: { nombre: 'asc' },
+            take: 300,
+          })
+        : [],
       etiquetas: ETIQUETA_CARRIL,
       video: configVideo() != null,
-      puedeEditar: esDireccion(actor),
+      puedeEditar,
     };
   }
 
@@ -163,8 +173,8 @@ export class LlamadasService implements OnModuleDestroy {
     if (!esDireccion(actor)) throw new ForbiddenException('Solo dirección cambia las llamadas.');
     const config = configDesde(cuerpo);
     const ids = [...new Set(CARRILES.flatMap((c) => config.carriles[c].flatMap((t) => t.userIds)))];
-    const validos = await this.prisma.user.count({ where: { id: { in: ids }, companyMemberships: { some: { companyId } }, isActive: true } });
-    if (validos !== ids.length) throw new BadRequestException('Alguien de las rutas ya no está activo.');
+    const validos = await this.prisma.user.count({ where: { id: { in: ids }, companyMemberships: { some: { companyId } }, isActive: true, ...SOLO_PERSONAL } });
+    if (validos !== ids.length) throw new BadRequestException('Alguien de las áreas de llamadas ya no está activo en el equipo.');
     const value = JSON.stringify(config);
     const existente = await this.prisma.systemSetting.findFirst({ where: { key: CLAVE_CONFIG, companyId } });
     if (existente) await this.prisma.systemSetting.update({ where: { id: existente.id }, data: { value } });

@@ -17,7 +17,6 @@ import {
   ETIQUETA_CARRIL,
   llamadasApi,
   type Carril,
-  type Colega,
   type ConfigLlamadas,
   type CuentaClave,
   type FilaHistorial,
@@ -55,7 +54,6 @@ export default function LlamadasConfigPage() {
   const token = user?.token ?? "";
   const [vista, setVista] = useState<VistaConfig | null>(null);
   const [borrador, setBorrador] = useState<ConfigLlamadas | null>(null);
-  const [colegas, setColegas] = useState<Colega[]>([]);
   const [historial, setHistorial] = useState<FilaHistorial[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
@@ -65,10 +63,9 @@ export default function LlamadasConfigPage() {
   const cargar = useCallback(async () => {
     if (!token) return;
     try {
-      const [v, c, h] = await Promise.all([llamadasApi.config(token), llamadasApi.colegas(token).catch(() => []), llamadasApi.historial(token).catch(() => [])]);
+      const [v, h] = await Promise.all([llamadasApi.config(token), llamadasApi.historial(token).catch(() => [])]);
       setVista(v);
       setBorrador(v.config);
-      setColegas(c);
       setHistorial(h);
       llamadasApi
         .cuentasClave(token)
@@ -85,10 +82,10 @@ export default function LlamadasConfigPage() {
 
   const nombres = useMemo(() => {
     const m = new Map<number, string>();
-    for (const p of vista?.personas ?? []) m.set(p.id, p.nombre);
-    for (const c of colegas) m.set(c.id, c.nombre);
+    for (const p of vista?.equipo ?? []) m.set(p.id, p.nombre);
+    for (const p of vista?.personas ?? []) m.set(p.id, p.isActive ? p.nombre : `${p.nombre} (ya no está activo)`);
     return m;
-  }, [vista, colegas]);
+  }, [vista]);
 
   const editable = !!vista?.puedeEditar;
   const cambiado = !!borrador && !!vista && JSON.stringify(borrador) !== JSON.stringify(vista.config);
@@ -229,7 +226,7 @@ export default function LlamadasConfigPage() {
                             style={{ minHeight: 40 }}
                           >
                             <option value="">Agregar persona…</option>
-                            {colegas
+                            {(vista?.equipo ?? [])
                               .filter((c) => !ids.includes(c.id))
                               .map((c) => (
                                 <option key={c.id} value={c.id}>

@@ -240,7 +240,7 @@ struct PasosFirmaBody: Encodable { let pasos: [PasoFirmaBody] }
 
 struct TandaLlamadas: Codable, Equatable { var userIds: [Int]? }
 
-/// Se guarda entera: lo que esta pantalla no cambia (a quién le suena cada área) viaja como llegó.
+/// Se guarda entera: lo que no se cambia viaja como llegó.
 struct ConfigLlamadas: Codable, Equatable {
     var activo: Bool?
     var iaRecepcion: Bool?
@@ -250,9 +250,18 @@ struct ConfigLlamadas: Codable, Equatable {
     var carriles: [String: [TandaLlamadas]]?
 }
 
+struct PersonaDeLlamadas: Decodable, Equatable {
+    var id: Int?
+    var nombre: String?
+    var isActive: Bool?
+}
+
+/// `personas`: quienes ya están en un área, también si se dieron de baja. `equipo`: a quién se puede agregar.
 struct VistaConfigLlamadas: Decodable {
     var config: ConfigLlamadas?
     var puedeEditar: Bool?
+    var personas: [PersonaDeLlamadas]?
+    var equipo: [PersonaDeLlamadas]?
 }
 
 extension ResumenControl {

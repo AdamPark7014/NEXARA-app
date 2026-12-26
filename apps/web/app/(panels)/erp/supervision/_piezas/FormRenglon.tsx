@@ -127,7 +127,7 @@ export default function FormRenglon({
             {fuera ? <option value={fuera}>{r.personaNombre}</option> : null}
             {datos?.otros.length ? (
               <>
-                <optgroup label="Tu gente">{datos.equipo.map(opcion)}</optgroup>
+                <optgroup label={datos.equipo.length > 1 ? "Tu gente" : "Tú"}>{datos.equipo.map(opcion)}</optgroup>
                 <optgroup label="De otras áreas">{datos.otros.map(opcion)}</optgroup>
               </>
             ) : (

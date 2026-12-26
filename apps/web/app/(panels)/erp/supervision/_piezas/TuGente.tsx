@@ -28,13 +28,15 @@ export default function TuGente({
     ya: datos.yaTienen.filter((t) => t.personaId === p.id && !filas.some((r) => r.actividadCreadaId === t.id)),
   }));
   const libres = deCadaQuien.filter((x) => !x.enPlan.length && !x.ya.length);
+  // Encargado de un área sin nadie a su cargo: la lista es solo él, y no se cuenta como gente.
+  const soloYo = datos.equipo.every((p) => p.id === yo);
   const orden = [...libres, ...deCadaQuien.filter((x) => x.enPlan.length || x.ya.length)];
   return (
     <div className={s.panel}>
       <header className={s.texto}>
-        <h2 className={s.titulo}>Tu gente el {diaDe(fecha)}</h2>
+        <h2 className={s.titulo}>{soloYo ? "Tu día" : "Tu gente"} el {diaDe(fecha)}</h2>
         <p className={s.pista}>
-          {!datos.equipo.length
+          {soloYo
             ? "No tienes gente a cargo. Puedes planear lo tuyo."
             : libres.length
               ? `${libres.length} de ${datos.equipo.length} sin nada para ese día`

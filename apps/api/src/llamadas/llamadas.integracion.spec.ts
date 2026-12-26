@@ -86,6 +86,9 @@ d('Llamadas de punta a punta (base desechable)', () => {
     const c = await ll.config(EMP);
     await expect(ll.guardarConfig(carolina, EMP, { ...c, activo: true })).rejects.toThrow('Solo dirección');
     const r = await ll.guardarConfig(christian, EMP, { ...c, activo: true });
+    // Dirección puede ponerse a sí misma en un área; quien solo consulta no recibe la lista.
+    expect(r.equipo.map((p) => p.id)).toContain(christian.id);
+    expect((await ll.verConfig(carolina, EMP)).equipo).toEqual([]);
     expect(r.config.activo).toBe(true);
     expect((await ll.estado(carolina, EMP)).activo).toBe(true);
     expect(await ll.estadoPortal(sesion())).toEqual({ activas: true });

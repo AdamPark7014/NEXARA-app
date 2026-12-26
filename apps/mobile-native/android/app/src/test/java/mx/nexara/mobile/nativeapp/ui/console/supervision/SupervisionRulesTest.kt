@@ -140,6 +140,11 @@ class SupervisionRulesTest {
         assertEquals(listOf("Instalar cámaras"), gente[1].tiene)
         assertEquals(listOf("Ya tiene: Revisar NVR"), gente[2].tiene)
         assertEquals("1 de 3 sin nada para ese día", SupervisionRules.resumenDeGente(gente))
+        assertEquals("Tu gente", SupervisionRules.tituloDeGente(gente, 1))
+        assertEquals("1 de 3 sin nada para ese día", SupervisionRules.pieDeGente(gente, 1))
+        val sola = SupervisionRules.gente(EquipoSupervisionDto(equipo = listOf(PersonaSupervisionDto(1, "Ana"))), emptyList())
+        assertEquals("Tu día", SupervisionRules.tituloDeGente(sola, 1))
+        assertEquals("No tienes gente a cargo. Puedes planear lo tuyo.", SupervisionRules.pieDeGente(sola, 1))
         assertEquals("Ese día ya tiene: Revisar NVR.", SupervisionRules.yaTiene(2, equipo))
         assertNull(SupervisionRules.yaTiene(null, equipo))
     }

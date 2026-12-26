@@ -102,6 +102,28 @@ final class ReglasControlRulesTests: XCTestCase {
         XCTAssertEqual(Reglas.conCambio(c, clave: filas[4].clave, valor: "30").timbreSeg, 30)
     }
 
+    func testSeEligeAQuienLeSuenaCadaArea() throws {
+        let c = ConfigLlamadas(activo: true, carriles: ["SOPORTE": [TandaLlamadas(userIds: [3, 4]), TandaLlamadas(userIds: [5])], "DIRECCION": [TandaLlamadas(userIds: [9])]])
+        let v = VistaConfigLlamadas(
+            config: c, puedeEditar: true,
+            personas: [PersonaDeLlamadas(id: 3, nombre: "Ana", isActive: true), PersonaDeLlamadas(id: 4, nombre: "Beto", isActive: true), PersonaDeLlamadas(id: 5, nombre: "Caro", isActive: false)],
+            equipo: [PersonaDeLlamadas(id: 3, nombre: "Ana"), PersonaDeLlamadas(id: 4, nombre: "Beto"), PersonaDeLlamadas(id: 9, nombre: "Dani")]
+        )
+        let antes = try XCTUnwrap(Reglas.tandas(c, area: "SOPORTE"))
+        XCTAssertEqual(Reglas.resumenTandas(v, antes), "Ana y Beto, luego Caro")
+        XCTAssertEqual(Reglas.resumenTandas(v, Reglas.tandas(c, area: "COMERCIAL") ?? [[1]]), Reglas.areaSinNadie)
+        XCTAssertNil(Reglas.tandas(ConfigLlamadas(), area: "SOPORTE"))
+        XCTAssertEqual(Reglas.porAgregar(v, antes).map(\.titulo), ["Dani"])
+        XCTAssertEqual(Reglas.faltaTandas(v, antes: antes, ahora: antes), "Quita a Caro: ya no está activo")
+        let nuevas = [[3, 4], [9], []]
+        XCTAssertNil(Reglas.faltaTandas(v, antes: antes, ahora: nuevas))
+        XCTAssertEqual(Reglas.faltaTandas(v, antes: [[3]], ahora: [[3], []]), "Sigue igual que antes")
+        let guardada = Reglas.conTandas(c, area: "SOPORTE", tandas: nuevas)
+        XCTAssertEqual(guardada.carriles?["SOPORTE"], [TandaLlamadas(userIds: [3, 4]), TandaLlamadas(userIds: [9])])
+        XCTAssertEqual(guardada.carriles?["DIRECCION"], c.carriles?["DIRECCION"])
+        XCTAssertEqual(guardada.activo, true)
+    }
+
     func testLaCadenaSeEditaYSiempreFirmaAlguien() {
         let f = FlujoFirma(flujo: "viaticos", etiqueta: "Viáticos", esPorOmision: true, pasos: [
             PasoFirma(paso: 1, rolKey: "arquitecto", etiqueta: "Revisión", montoDesde: nil),

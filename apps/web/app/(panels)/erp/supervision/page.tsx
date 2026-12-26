@@ -404,7 +404,7 @@ export default function SupervisionPage() {
             <SkeletonRows rows={6} label="Cargando los planes" />
           )
         ) : (
-          <MaestroDetalle etiqueta={delDia.puedeCerrar ? "Cierre de hoy" : "Tu gente"} className={s.maestro} detalle={conDetalle ? panelPlan : null}>
+          <MaestroDetalle etiqueta={delDia.puedeCerrar ? "Cierre de hoy" : equipo?.equipo.every((p) => p.id === yo) ? "Tu día" : "Tu gente"} className={s.maestro} detalle={conDetalle ? panelPlan : null}>
             <div className={s.columna}>
               <Decidir token={token} fecha={fecha} pendientes={delDia.porDecidir.filter((x) => x.planId !== abierto?.id)} onCambio={recargar} />
               {delDia.puedeEnviar && !delDia.puedeCerrar ? (
