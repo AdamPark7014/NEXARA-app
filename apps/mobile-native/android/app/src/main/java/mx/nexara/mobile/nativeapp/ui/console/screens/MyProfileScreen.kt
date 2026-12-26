@@ -1104,7 +1104,7 @@ private fun ProfileCoreSummary(
 
 /**
  * «Lo que puedes hacer»: permisos por módulo en lenguaje llano. Va plegado, como «Mis datos»: a dirección le salían más de
- * veinte renglones entre su foto y sus ajustes. Lo heredado de otros paneles, plegado aparte. Igual que iOS.
+ * veinte renglones entre su foto y sus ajustes. Lo heredado de otros paneles va al final, bajo «Solo en la web». Igual que iOS.
  */
 @Composable
 private fun PermisosAmigables(permisos: List<String>, accesoTotal: Boolean) {
@@ -1112,7 +1112,6 @@ private fun PermisosAmigables(permisos: List<String>, accesoTotal: Boolean) {
     val core = grupos.filter { it.modulo.core }
     val otros = grupos.filter { !it.modulo.core }
     var abiertos by rememberSaveable { mutableStateOf(false) }
-    var verOtros by rememberSaveable { mutableStateOf(false) }
     NxGrupo(vidrio = true) {
         NxFila(
             principal = "Lo que puedes hacer",
@@ -1133,17 +1132,13 @@ private fun PermisosAmigables(permisos: List<String>, accesoTotal: Boolean) {
                 core.forEach { PermisoFila(it) }
                 if (otros.isNotEmpty()) {
                     HorizontalDivider(color = NxColors.BorderSubtle, thickness = 0.5.dp)
-                    TextButton(onClick = { verOtros = !verOtros }, modifier = Modifier.padding(horizontal = 4.dp)) {
-                        Text(
-                            when {
-                                verOtros -> "Ocultar los de la web"
-                                otros.size == 1 -> "Ver 1 módulo que solo está en la web"
-                                else -> "Ver ${otros.size} módulos que solo están en la web"
-                            },
-                            color = NxTheme.colors.brandText,
-                        )
-                    }
-                    if (verOtros) otros.forEach { PermisoFila(it) }
+                    Text(
+                        "Solo en la web",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = NxColors.Muted,
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
+                    )
+                    otros.forEach { PermisoFila(it) }
                 }
             }
         }

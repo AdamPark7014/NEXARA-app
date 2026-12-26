@@ -1,5 +1,8 @@
 package mx.nexara.mobile.nativeapp.ui.console.more
 
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxDineroText
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -303,6 +306,24 @@ fun AlmacenScreen(
                 ResumenAlmacenRules.avisoDeConteo(resumen)?.let { aviso ->
                     item(key = "conteo") {
                         ConteoBloque(aviso, resumen, datos?.niveles.orEmpty(), conteo, conteoVm, onAjustado = vm::refrescar)
+                    }
+                }
+                resumen.valor?.total?.let { total ->
+                    item(key = "valor") {
+                        NxGrupo {
+                            NxFila(
+                                principal = "Valor del inventario",
+                                secundario = ResumenAlmacenRules.detalleDelValor(resumen),
+                                fin = {
+                                    NxDineroText(
+                                        Dinero.pesos(Dinero.deApi(total)),
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = NxTheme.colors.fg,
+                                    )
+                                },
+                                separador = false,
+                            )
+                        }
                     }
                 }
             }

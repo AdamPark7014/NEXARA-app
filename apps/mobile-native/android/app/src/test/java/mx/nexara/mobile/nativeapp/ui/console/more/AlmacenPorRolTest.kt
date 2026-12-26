@@ -127,16 +127,6 @@ class AlmacenPorRolTest {
     }
 
     @Test
-    fun `el pie no le ofrece el escaner a quien no lo tiene`() {
-        assertTrue(AlmacenRules.limite(Perfil.DIRECCION).startsWith("Aquí solo consultas"))
-        assertTrue(AlmacenRules.limite(Perfil.OPERA).contains("computadora"))
-        assertTrue(AlmacenRules.limite(Perfil.CONSULTA).startsWith("Aquí solo consultas"))
-        assertFalse(AlmacenRules.limite(Perfil.CONSULTA).contains("escáner"))
-        assertFalse(AlmacenRules.limite(Perfil.DIRECCION).contains("Iván"))
-        assertFalse(AlmacenRules.limite(Perfil.CONSULTA).contains("Iván"))
-    }
-
-    @Test
     fun `la cantidad llega como numero o como texto`() {
         val moshi = Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
         val tipo = Types.newParameterizedType(List::class.java, MovimientoStockDto::class.java)

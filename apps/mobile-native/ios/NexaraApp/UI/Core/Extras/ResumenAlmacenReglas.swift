@@ -94,6 +94,13 @@ enum ResumenAlmacenReglas {
         let boton: String
     }
 
+    /// Lo que hay que saber para leer la cifra: cuántos artículos suma y cuántos no traen costo.
+    static func detalleDelValor(_ r: ResumenAlmacen) -> String {
+        let n = r.articulos ?? 0
+        let sin = r.valor?.sinCosto ?? 0
+        return (n == 1 ? "1 artículo" : "\(n) artículos") + (sin > 0 ? " · \(sin) sin costo capturado" : "")
+    }
+
     /// `nil` si se contó hace poco y no hay nada programado: no hay nada que decir.
     static func avisoDeConteo(_ r: ResumenAlmacen) -> AvisoDeConteo? {
         guard let conteo = r.conteo else { return nil }

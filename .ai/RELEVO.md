@@ -5,6 +5,12 @@
 
 
 
+- **2026-12-25 17:40 México (23:40 UTC) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · Almacén dice cuánto vale y Mi perfil sin botón dentro del pliegue (apps).** SIN DESPLEGAR. Sin migración.
+  - Almacén: «Valor del inventario» con cuántos artículos suma y cuántos no traen costo (`stock/resumen.valor`; el servidor solo lo manda a quien ve precios).
+  - Mi perfil › Lo que puedes hacer: al abrirlo se ve todo; se quitó «Ver N módulos que solo están en la web».
+  - Se borraron textos que nadie pintaba y mandaban a la computadora (Almacén, Herramientas) y el del Excel de KPI, que tampoco existe en la web.
+  - Web, API: no aplica (la web ya lo enseña). Android, iOS: hecho.
+
 - **2026-12-25 17:26 México (23:26 UTC) · claude-code (nube + laptop, hilo «Retomar donde quedó la otra sesión») · DESPLEGADO e85e7477: servidor y web en producción.**
   - OK de Adam (23:17 UTC): «Publica e85e7477 en producción de Nexara, servidor y web, aunque no tenga el 10/10 del capataz». Sin migraciones, sin corte.
   - Comprobado a los 5 minutos: API y web contestan ese commit, `/api/health` 200, 0 reinicios, 0 errores 5xx en la API, las demás apps arriba. NO probado con sesión iniciada.

@@ -119,4 +119,11 @@ final class ResumenAlmacenTests: XCTestCase {
         XCTAssertEqual(conteo.items?.map(\.esperado), [12.5, 4])
         XCTAssertEqual(conteo.items?.map(\.contado), [nil, 0])
     }
+
+    func testElValorDiceCuantosArticulosSumaYCuantosNoTraenCosto() throws {
+        let r = try JSONDecoder().decode(ResumenAlmacen.self, from: Data(#"{"articulos":40,"valor":{"total":1500,"sinCosto":3}}"#.utf8))
+        XCTAssertEqual(r.valor?.total, 1500)
+        XCTAssertEqual(R.detalleDelValor(r), "40 artículos · 3 sin costo capturado")
+        XCTAssertEqual(R.detalleDelValor(try JSONDecoder().decode(ResumenAlmacen.self, from: Data(#"{"articulos":1,"valor":null}"#.utf8))), "1 artículo")
+    }
 }

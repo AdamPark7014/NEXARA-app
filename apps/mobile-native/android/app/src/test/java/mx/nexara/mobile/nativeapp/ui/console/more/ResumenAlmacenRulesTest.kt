@@ -107,4 +107,11 @@ class ResumenAlmacenRulesTest {
         assertTrue("Falta 1 artículo por contar: se queda como está." in ResumenAlmacenRules.avisoDeCierre(items, mapOf(1L to "1", 2L to "2")))
         assertTrue("Falta" !in ResumenAlmacenRules.avisoDeCierre(items, mapOf(1L to "1", 2L to "2", 3L to "0")))
     }
+
+    @Test
+    fun `el valor dice cuantos articulos suma y cuantos no traen costo`() {
+        val r = ResumenAlmacenDto(articulos = 40, valor = mx.nexara.mobile.nativeapp.data.api.ValorAlmacenDto(1500.0, 3))
+        assertEquals("40 artículos · 3 sin costo capturado", ResumenAlmacenRules.detalleDelValor(r))
+        assertEquals("1 artículo", ResumenAlmacenRules.detalleDelValor(r.copy(articulos = 1, valor = null)))
+    }
 }

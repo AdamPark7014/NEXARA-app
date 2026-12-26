@@ -342,15 +342,6 @@ class HerramientasPorRolTest {
         )
     }
 
-    @Test
-    fun `el pie dice lo que hace cada quien`() {
-        assertTrue(HerramientasRules.limite(Perfil.DIRECCION).startsWith("Aquí solo consultas"))
-        assertFalse(HerramientasRules.limite(Perfil.DIRECCION).contains("Iván"))
-        assertTrue(HerramientasRules.limite(Perfil.PERSONAL).contains("pides"))
-        assertTrue(HerramientasRules.limite(Perfil.ADMINISTRA).contains("computadora"))
-        assertFalse(HerramientasRules.limite(Perfil.PERSONAL).contains("computadora"))
-    }
-
     // ── Lo que manda el servidor ─────────────────────────────────────────────
 
     private val moshi = Moshi.Builder().add(KotlinJsonAdapterFactory()).build()

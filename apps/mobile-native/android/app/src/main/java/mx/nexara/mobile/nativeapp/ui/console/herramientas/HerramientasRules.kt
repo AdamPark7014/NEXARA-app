@@ -684,12 +684,4 @@ object HerramientasRules {
         "Pide una, busca la herramienta y di hasta cuándo la ocupas. " +
             "Aquí verás si te la aprueban, su fecha de devolución y su código para recogerla.",
     )
-
-    /** Lo que esta pantalla no hace, dicho al pie sin mandar a nadie al navegador. */
-    fun limite(perfil: Perfil): String = when (perfil) {
-        Perfil.DIRECCION -> "Aquí solo consultas. Aprobar, entregar y dar de alta lo hace quien opera el almacén."
-        Perfil.ADMINISTRA -> "Imprimir etiquetas se hace desde la computadora."
-        Perfil.CONSULTA -> "Aquí consultas quién trae cada herramienta y pides la tuya. Aprobar y entregar lo hace almacén."
-        Perfil.PERSONAL -> "Aquí pides, renuevas y reportas daños. Aprobar y entregar lo hace almacén."
-    }
 }

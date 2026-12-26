@@ -42,6 +42,7 @@ extension DemoStore {
             "articulos": DemoData.stock.count,
             "bajoMinimo": faltantes,
             "conteo": dj(["abiertos": estado.abierto ? 1 : 0, "diasDesdeElUltimo": estado.abierto ? 34 : 0, "toca": toca]),
+            "valor": dj(["total": 184_350.5, "sinCosto": 2]),
             "puede": dj(["mover": true, "recibirHerramientas": true]),
         ])
     }

@@ -261,11 +261,4 @@ object AlmacenRules {
     /** Orden del inventario completo: alfabético, que es como se busca a ojo. */
     fun ordenarPorNombre(niveles: List<StockLevelDto>): List<StockLevelDto> =
         niveles.sortedWith(compareBy({ titulo(it).lowercase() }, { ubicacionTexto(it).lowercase() }))
-
-    /** Qué no hace esta pantalla. */
-    fun limite(perfil: Perfil): String = when (perfil) {
-        Perfil.DIRECCION -> "Aquí solo consultas. Las altas y los movimientos los hace quien opera el almacén."
-        Perfil.OPERA -> "Los costos se ven en la computadora."
-        Perfil.CONSULTA -> "Aquí solo consultas. Las altas y los movimientos los hace quien opera el almacén."
-    }
 }
