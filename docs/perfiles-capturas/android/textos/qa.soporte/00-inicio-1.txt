@@ -1,14 +1,6 @@
-Tu lugar, Campo y soporte · esta semana. Sin lugar aún. Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
-Semana
-Semana
-Mes
-Mes
 Tu día
-Navidad · festivo trabajado
-Hoy te toca tu jornada completa
-Se paga doble, como festivo trabajado.
-En jornada desde 20:37, GPS activo, llevas 14 min
-En jornada desde 20:37
+En jornada desde 02:41, GPS activo, llevas 14 min
+En jornada desde 02:41
 GPS activo
 14 min
 hoy
@@ -32,7 +24,16 @@ Documentar el último servicio
 Soporte · 30 minutos
 Empezar
 Ordenar el equipo de soporte
+Soporte · 20 minutos
 Empezar
+Mis pendientes
+Anotar
+Servicios, Pólizas y tickets
+Servicios
+Pólizas y tickets
+Operativo, Actividades y traslados
+Operativo
+Actividades y traslados
 Inicio
 Inicio
 Actividades

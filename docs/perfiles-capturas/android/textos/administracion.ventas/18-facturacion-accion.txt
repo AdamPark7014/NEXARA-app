@@ -10,8 +10,8 @@ RFC
 Código postal fiscal
 Conceptos
 Agregar concepto
-Emisión: 25 dic
-Vence: 24 ene 2027
+Emisión: 26 dic
+Vence: 25 ene 2027
 Cómo se paga
 Pago en una sola exhibición
 Pago en parcialidades

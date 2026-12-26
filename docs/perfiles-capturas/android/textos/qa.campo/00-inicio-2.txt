@@ -1,11 +1,12 @@
-Hoy te toca tu jornada completa
-Se paga doble, como festivo trabajado.
+Semana
+Mes
+Tu día
 Tu meta de hoy: 0 de 2 actividades hechas
 Tu meta de hoy
 0 de 2 actividades hechas
 0 %
-En jornada desde 20:37, GPS activo, llevas 7 min
-En jornada desde 20:37
+En jornada desde 02:41, GPS activo, llevas 7 min
+En jornada desde 02:41
 GPS activo
 7 min
 hoy
@@ -14,7 +15,7 @@ Terminar jornada
 Siguen hoy
 Ver todas
 Instalar 4 cámaras en el acceso
-20:37 · 1 h
+02:41 · 1 h
 Accesos rápidos
 Editar
 Pedir herramienta

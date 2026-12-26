@@ -1,3 +1,6 @@
+Resumen
+Reglas
+Empresa
 Los avisos automáticos están apagados: por ahora no se avisa a nadie. Cuenta solo horas de trabajo.
 Por corregir
 9 personas con acceso que no coincide con su estado en RH
@@ -12,9 +15,7 @@ Datos que Nexara encontró mal.
 Cómo está Nexara
 Servidor y servicios
 3 por revisar
-Funciones automáticas
-0 funciones activas · 6 en prueba
-Las funciones se encienden y apagan en la computadora. Nexara nunca cambia sola pagos, nómina, horas trabajadas ni facturas, y nunca escribe a clientes. Borrar datos y publicar las apps siempre pide tu aprobación.
+Nexara nunca cambia sola pagos, nómina, horas trabajadas ni facturas, y nunca escribe a clientes. Borrar datos y publicar las apps siempre pide tu aprobación.
 Volver
 Centro de control
 Inicio

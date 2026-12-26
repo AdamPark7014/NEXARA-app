@@ -18,8 +18,8 @@ Otro
 ¿Cuándo?
 Hoy
 Ayer
+24 dic
 23 dic
-22 dic
 Otra fecha: sin fecha
 Se repite cada mes
 Foto del ticket

@@ -1,3 +1,6 @@
+Cerrar hoja
+Nueva reunión
+Cancelar
 Tipo de reunión
 Reunión diaria
 Planeación semanal
@@ -5,7 +8,7 @@ Revisión de avances
 Junta de cierre
 Extraordinaria
 Título (opcional)
-Día: 28 dic
+Día: 26 dic
 Hora: 10:00
 ¿De qué es?
 Interna
@@ -18,5 +21,3 @@ Invitados de fuera
 Alguien de otra empresa. No necesita cuenta.
 Agregar invitado de fuera
 Convocar
-Volver
-Nueva reunión

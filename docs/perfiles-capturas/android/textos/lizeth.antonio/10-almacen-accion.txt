@@ -3,6 +3,6 @@ Programar conteo
 Cancelar
 Almacén
 Almacén central
-¿Qué día se cuenta?: 25 dic
+¿Qué día se cuenta?: 26 dic
 Notas (opcional)
 Programar

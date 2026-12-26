@@ -13,8 +13,8 @@ Servicio
 Operativo
 Proyecto
 Elegir
-La recoge: 25 dic
-La devuelve: 25 dic
+La recoge: 26 dic
+La devuelve: 26 dic
 Nota (opcional)
 Elige a quién.
 Asignar
