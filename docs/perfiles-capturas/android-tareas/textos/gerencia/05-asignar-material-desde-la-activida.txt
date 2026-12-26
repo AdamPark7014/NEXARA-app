@@ -5,12 +5,19 @@ Acciones
 Detalle
 Evidencias
 Historial
+Responsable
+Jorge Luna
+Creador
+Fernando Lara
+Tiempo estándar
+1 h
+Tiempo por omisión 1 h · Supuesto: sin historial del tipo: 1 h
 Tipo
 Preventivo
 Asignación
-25 dic, 14:30
+26 dic, 00:45
 Entrega esperada
-25 dic
+26 dic
 ¿De qué es?
 Interna (oficina) · de campo
 Cambiar
@@ -25,8 +32,5 @@ Opcional: PowerPoint, Excel, Word o PDF
 Aún no hay archivos
 Adjuntar archivo
 Evidencias del equipo
-En curso
-Aprobadas 0 de 1
-Fernando Lara › Jorge Luna
 Volver
 Detalle de actividad

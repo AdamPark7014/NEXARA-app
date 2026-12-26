@@ -7,10 +7,14 @@ LISTA     gerencia · Ver en Almacén el material asignado
 LISTA     gerencia · Autorizar un gasto
 LISTA     gerencia · Rechazar un viático con motivo
 LISTA     gerencia · Convocar una reunión
+LISTA     gerencia · Ver las reglas de la empresa
+LISTA     gerencia · Apagar una regla
+LISTA     gerencia · Llegar a cambiar un parámetro
+LISTA     gerencia · Prender las llamadas
+LISTA     gerencia · Llegar a cambiar quién firma
 LISTA     gerencia · Llegar a corregir la asistencia de alguien
 
 Un día de trabajo por la API:
-ok    trabajar hoy, que es festivo (gerencia) 
 ok    checar entrada (operaciones) 
 ok    checar entrada (qa.arquitecto) 
 ok    checar entrada (qa.campo) 

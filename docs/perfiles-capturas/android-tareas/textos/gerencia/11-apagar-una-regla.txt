@@ -1,0 +1,34 @@
+Resumen
+Reglas
+Empresa
+Detecta el mismo envío dos veces: doble toque o cola sin señal.
+Escalación de aprobaciones
+Avisa a quien decide cuando algo lleva horas de jornada esperando.
+Cortacorriente de la IA
+Cuenta fallos seguidos y deja una tarjeta a desarrollo.
+Relleno de la complejidad sugerida
+Llena la complejidad sugerida de las actividades que no la tienen.
+Apagadas
+Mirar las evidencias antes que el jefe
+Desde 26 dic
+Cada quien ve solo lo suyo
+Cotizaciones, precios y evidencias: las propias, las de su gente y las compartidas.
+Captura guiada al sacar un vehículo
+Cinco pasos con fotos, y la actividad para la que sale.
+Historial que no se borra
+Guarda el Historial en su propia tabla, sin el borrado a los 90 días.
+Deshacer un cambio desde el Historial
+Devuelve un cambio a como estaba, solo en actividades, proyectos y vehículos.
+Historial de viáticos y gastos
+Volver
+Centro de control
+Inicio
+Inicio
+Actividades
+Actividades
+Chat
+Chat
+Asistencia
+Asistencia
+Módulos
+Módulos

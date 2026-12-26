@@ -1,0 +1,35 @@
+Resumen
+Reglas
+Empresa
+Activas
+Cierre de actividades al terminar el día
+Desde 20 nov
+Avisos de asistencia y actividad
+Desde 16 dic
+Pedir destino al enviar una cotización
+Proyecto, servicio o cliente final.
+Pedir de qué proyecto es cada traslado
+El título propone uno; si no hay a cuál, se pide.
+Mandar el pasaje a Viáticos
+Al terminar un trayecto en transporte, su pasaje queda como solicitud por aprobar.
+Pedir el papel de cada persona en el proyecto
+Sin equipo ni papeles, un proyecto no pasa a En curso.
+Mirar las evidencias antes que el jefe
+La IA señala fotos borrosas o que no corresponden. Aprueba el jefe.
+Historial de cada registro
+Guarda quién cambió qué, con su antes y su después.
+Reporte diario de la IA
+Avisa a dirección si ayer la IA se portó raro.
+Aprendiendo
+Volver
+Centro de control
+Inicio
+Inicio
+Actividades
+Actividades
+Chat
+Chat
+Asistencia
+Asistencia
+Módulos
+Módulos
