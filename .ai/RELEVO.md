@@ -103,7 +103,7 @@
 - Gastos y viáticos (panel y «Mis viáticos»), evidencias por revisar y equipo de Costos: sin tope propio. «Por facturar» también ve las partidas de facturas borradas o canceladas.
 - Movimientos de almacén (web): avisa cuando solo enseña los 500 más recientes.
 - El tope general de 5,000 filas con aviso (`row-cap.ts`) sigue cubriendo estas consultas.
-- API completa: 13,611 en verde; web: 106 de las pantallas tocadas y tipos. Web: hecho. API: hecho. Android e iOS: órdenes de compra y requisiciones de 50 a 100; lo demás lo reciben de la API. Sin migraciones. NO desplegado.
+- API completa: 13,611 en verde; web: 106 de las pantallas tocadas y tipos. Web: hecho. API: hecho. Android e iOS: órdenes de compra y requisiciones de 50 a 100; lo demás lo reciben de la API. Sin migraciones. NO desplegado: falta el CI completo y el OK de Adam.
 
 ## 2026-12-25 19:26 México (01:26 UTC) · claude-code (nube, hilo «Igualar la app con la web») · Compilación completa de main
 
