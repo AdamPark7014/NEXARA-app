@@ -397,8 +397,10 @@ export default function PizarraPage() {
   // Contadores reales de las pestañas: lo abierto de quien mira, la gente a su cargo y lo
   // que espera su revisión.
   const misAbiertas = users.find((u) => u.id === user?.id)?.openActivities?.length;
+  // Sin equipo solo queda «Mías»: ahí «Solicitudes» va de pestaña junto a ella, no como palabra suelta sin nada al lado.
+  const todasDePestana = (ids: readonly Vista[]) => ids.filter((v) => PRINCIPALES.has(v)).length < 2;
   const pestanasVisibles = (ids: readonly Vista[]): TabItem<Vista>[] =>
-    PESTANAS.filter((t) => ids.includes(t.id) && (PRINCIPALES.has(t.id) || t.id === vistaActiva)).map((t) => ({
+    PESTANAS.filter((t) => ids.includes(t.id) && (todasDePestana(ids) || PRINCIPALES.has(t.id) || t.id === vistaActiva)).map((t) => ({
       ...t,
       count:
         t.id === "equipo"
@@ -422,7 +424,7 @@ export default function PizarraPage() {
     />
   );
 
-  const secundarias = (ids: readonly Vista[]) => ids.filter((v) => !PRINCIPALES.has(v) && v !== vistaActiva);
+  const secundarias = (ids: readonly Vista[]) => (todasDePestana(ids) ? [] : ids.filter((v) => !PRINCIPALES.has(v) && v !== vistaActiva));
   const pestanasNodo = (ids: readonly Vista[]) => (
     <div className={p.pestanasSimples}>
       {/* Una sola pestaña no es una elección: sin control segmentado de uno (capataz 19-12, teléfono). */}

@@ -1,6 +1,7 @@
 "use client";
 
 /** Tarjetas de la bandeja única: una por tipo de pendiente, con su botón para resolverlo (15-11). */
+import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useUser } from "@/components/UserContext";
@@ -200,12 +201,20 @@ export default function BandejaUnica({
           ) : g.decisiones?.length ? (
             <ul className={s.renglones}>
               {g.decisiones.map((e) => (
-                <li key={e.id} className={s.renglon}>
+                <li key={e.id} className={s.renglon} data-abre={e.aprobable ? undefined : "true"}>
                   <Avatar name={e.persona ?? e.titulo} avatarUrl={e.avatarUrl} size={36} />
                   <div className={s.renglonTexto}>
-                    <span className={s.renglonTitulo}>{e.titulo}</span>
+                    {/* Lo que se decide en su pantalla se abre tocando el renglón entero, sin un «Abrir» al lado. */}
+                    {e.aprobable ? (
+                      <span className={s.renglonTitulo}>{e.titulo}</span>
+                    ) : (
+                      <Link href={e.href} className={`${s.renglonTitulo} ${s.renglonLiga}`}>
+                        {e.titulo}
+                      </Link>
+                    )}
                     <span className={s.renglonDetalle}>
-                      {[e.persona, e.monto != null ? MXN.format(e.monto) : null, e.detalle || null].filter(Boolean).join(" · ")}
+                      {/* «Permiso · Ana Solís» ya dice quién. */}
+                      {[e.persona && !e.titulo.includes(e.persona) ? e.persona : null, e.monto != null ? MXN.format(e.monto) : null, e.detalle || null].filter(Boolean).join(" · ")}
                     </span>
                     {e.motivoNo ? <span className={s.renglonDetalle}>{e.motivoNo}</span> : null}
                   </div>
@@ -220,9 +229,7 @@ export default function BandejaUnica({
                         </Button>
                       </>
                     ) : (
-                      <Link href={e.href} className={s.boton}>
-                        {g.clave === "cotizaciones" ? "Revisar" : "Abrir"}
-                      </Link>
+                      <ChevronRightRoundedIcon className={s.flecha} aria-hidden="true" />
                     )}
                   </div>
                 </li>

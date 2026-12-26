@@ -601,8 +601,10 @@
   margin-top: var(--ui-s5);
   padding: 12px 20px;
   background: color-mix(in srgb, var(--ui-surface) 94%, transparent);
-  border-top: 1px solid var(--ui-border);
-  box-shadow: 0 -4px 12px rgba(16, 24, 40, 0.04);
+  /* Tarjeta como las secciones de arriba: suelta en un formulario corto y pegada abajo en uno largo. */
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-card-radius, 16px);
+  box-shadow: var(--ui-card-shadow, var(--ui-elev-1));
   backdrop-filter: blur(8px);
 }
 

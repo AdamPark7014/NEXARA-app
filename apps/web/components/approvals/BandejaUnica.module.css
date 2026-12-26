@@ -254,12 +254,50 @@
   gap: 4px;
 }
 
+/* El renglón entero es la liga: su zona cubre la fila. */
+.renglon[data-abre] {
+  position: relative;
+}
+
+.renglon[data-abre]:hover {
+  background: var(--ui-hover);
+}
+
+.renglonLiga {
+  color: inherit;
+  text-decoration: none;
+}
+
+.renglonLiga::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.renglonLiga:focus-visible {
+  outline: none;
+}
+
+.renglonLiga:focus-visible::after {
+  outline: var(--ui-focus-outline);
+  outline-offset: -2px;
+}
+
+.flecha {
+  color: var(--ui-fg-3);
+  font-size: 20px;
+}
+
 @media (max-width: 640px) {
   .renglon {
     grid-template-columns: auto minmax(0, 1fr);
   }
 
-  .renglonBotones {
+  .renglon[data-abre] {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .renglon:not([data-abre]) .renglonBotones {
     grid-column: 2;
     justify-content: flex-end;
   }

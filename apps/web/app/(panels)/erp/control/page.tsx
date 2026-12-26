@@ -287,7 +287,13 @@ export default function CentroDeControlPage() {
                 <>
                   <Lista vacio={vista.esperas.faltan ? null : "Nada espera tu decisión."} otros={(n) => `Ver ${palabra(n, "la otra", `las otras ${n}`)}`}>
                     {vista.esperas.filas.map((e) => (
-                      <Fila key={e.clave} tono={e.tono} titulo={e.titulo} detalle={e.detalle}>
+                      <Fila
+                        key={e.clave}
+                        tono={e.tono}
+                        titulo={e.titulo}
+                        detalle={e.detalle}
+                        href={e.regla && filas.some((f) => f.clave === e.regla) ? undefined : (e.ruta ?? undefined)}
+                      >
                         {e.regla && filas.some((f) => f.clave === e.regla) ? (
                           <>
                             <Button size="sm" onClick={() => setAbierto({ que: "regla", clave: e.regla! })} aria-label={`Ver cómo va: ${e.titulo}`}>
@@ -297,10 +303,6 @@ export default function CentroDeControlPage() {
                               Activar
                             </Button>
                           </>
-                        ) : e.ruta ? (
-                          <ButtonLink size="sm" href={e.ruta} aria-label={`Abrir: ${e.titulo}`}>
-                            Abrir
-                          </ButtonLink>
                         ) : null}
                       </Fila>
                     ))}

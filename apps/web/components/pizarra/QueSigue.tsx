@@ -4,6 +4,7 @@
  * «¿Qué sigue?» y Mis pendientes (Velocidad Core, Ola 6): en Mis actividades, cuando no traes nada corriendo.
  * Las sugerencias las arma la API. «Empezar» crea la actividad a tu nombre y arranca el reloj, sin escribir nada.
  */
+import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
@@ -99,15 +100,19 @@ export default function QueSigue({ token, onCambio }: { token: string; onCambio?
           {error ? <Alert tone="danger">{error}</Alert> : null}
           <ul className={s.lista}>
             {datos.sugerencias.map((q) => (
-              <li key={q.clave} className={s.fila}>
+              <li key={q.clave} className={s.fila} data-abre={q.accion === "abrir" && q.href ? "true" : undefined}>
                 <div className={s.texto}>
-                  <strong>{q.titulo}</strong>
+                  {q.accion === "abrir" && q.href ? (
+                    <Link href={q.href} className={s.liga}>
+                      {q.titulo}
+                    </Link>
+                  ) : (
+                    <strong>{q.titulo}</strong>
+                  )}
                   {q.detalle ? <small>{q.detalle}</small> : null}
                 </div>
                 {q.accion === "abrir" && q.href ? (
-                  <Link href={q.href} className={s.abrir}>
-                    Abrir
-                  </Link>
+                  <ChevronRightRoundedIcon className={s.flecha} aria-hidden="true" />
                 ) : (
                   <Button
                     size="sm"

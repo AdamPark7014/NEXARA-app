@@ -214,9 +214,9 @@
 /* Encima de un aviso de permiso abierto (--nx-avisos-alto lo pone AvisoPermiso) y con aire abajo en la página
    para que el último botón no quede debajo de la burbuja. */
 .burbuja {
-  /* También encima del pie pegado de un formulario (--nx-barra-acciones-alto lo pone FormFooter): las burbujas
+  /* También encima del pie pegado de un formulario (--nx-barra-acciones-sube lo pone FormFooter): las burbujas
      tapaban «Siguiente» en «Nuevo proyecto». Sin pie la variable no existe y vale 0. */
-  margin-bottom: calc(var(--nx-avisos-alto, 0px) + var(--nx-barra-acciones-alto, 0px));
+  margin-bottom: calc(var(--nx-avisos-alto, 0px) + var(--nx-barra-acciones-sube, 0px));
 }
 :global(html):has(.burbuja) :global(#nx-main) {
   /* Con un pie pegado las burbujas suben su alto: el final de la página también, para que al llegar abajo el pie

@@ -11,13 +11,34 @@
 import { useEffect, type RefObject } from "react";
 
 const VARIABLE = "--nx-barra-acciones-alto";
+/** Cuánto sube la burbuja: solo si la barra está ahora mismo en su esquina. En un formulario corto la barra queda a media
+    pantalla, y subir «su alto» era justo lo que ponía el orbe encima de «Dar de alta». */
+const SUBE = "--nx-barra-acciones-sube";
+/** La burbuja mide 56 y se despega 20 del borde. */
+const ESQUINA = 80;
 const barras = new Map<HTMLElement, number>();
+
+/** Lo que hay que subir desde el borde de abajo (`base`) para quedar encima de la barra; 0 si no se cruzan. */
+export function subidaPorBarra(base: number, barra: { top: number; bottom: number }): number {
+  return barra.top < base && barra.bottom > base - ESQUINA ? Math.round(base - barra.top) : 0;
+}
+
+function publicarSubida() {
+  const sube = Math.max(
+    0,
+    ...[...barras.keys()].map((b) => subidaPorBarra(window.innerHeight - (parseFloat(getComputedStyle(b).bottom) || 0), b.getBoundingClientRect())),
+  );
+  const raiz = document.documentElement.style;
+  if (sube > 0) raiz.setProperty(SUBE, `${sube}px`);
+  else raiz.removeProperty(SUBE);
+}
 
 function publicar() {
   const alto = Math.max(0, ...barras.values());
   const raiz = document.documentElement.style;
   if (alto > 0) raiz.setProperty(VARIABLE, `${alto}px`);
   else raiz.removeProperty(VARIABLE);
+  publicarSubida();
 }
 
 /**
@@ -35,9 +56,15 @@ export function useAltoDeBarraDeAcciones(ref: RefObject<HTMLElement | null>, act
     };
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(medir) : null;
     ro?.observe(barra);
+    // La página que crece o se desplaza mueve la barra sin cambiarle el alto.
+    ro?.observe(document.body);
+    window.addEventListener("scroll", publicarSubida, { passive: true, capture: true });
+    window.addEventListener("resize", publicarSubida);
     medir();
     return () => {
       ro?.disconnect();
+      window.removeEventListener("scroll", publicarSubida, { capture: true });
+      window.removeEventListener("resize", publicarSubida);
       barras.delete(barra);
       publicar();
     };

@@ -5,6 +5,13 @@
 
 
 
+- **2026-12-25 18:27 México (00:27 UTC del 26) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · Web: renglones que se abren enteros en Aprobaciones y Centro de control, y el orbe en su lugar.** SIN DESPLEGAR. Sin migración.
+  - Los 11 perfiles recorridos en 1366: ningún control dentro de otro.
+  - Aprobaciones, «¿Qué sigue?» y Centro de control: lo que se decide en su pantalla se abre tocando el renglón, sin «Abrir». El nombre no se repite en el detalle.
+  - `barra-acciones.ts` publica `--nx-barra-acciones-sube`: la burbuja sube solo si el pie del formulario está en su esquina (antes, en un formulario corto, quedaba encima de «Dar de alta»). El pie es una tarjeta como las secciones.
+  - Actividades sin equipo: «Mías» y «Solicitudes» son dos pestañas; antes «Solicitudes» salía sola.
+  - Web: hecho, 4,916 pruebas en verde. API: no aplica. Android, iOS: no aplica (ya abren el renglón entero).
+
 - **2026-12-25 17:40 México (23:40 UTC) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · Almacén dice cuánto vale y Mi perfil sin botón dentro del pliegue (apps).** SIN DESPLEGAR. Sin migración.
   - Almacén: «Valor del inventario» con cuántos artículos suma y cuántos no traen costo (`stock/resumen.valor`; el servidor solo lo manda a quien ve precios).
   - Mi perfil › Lo que puedes hacer: al abrirlo se ve todo; se quitó «Ver N módulos que solo están en la web».

@@ -148,7 +148,7 @@ describe("Centro de control", () => {
     servir(() => json(resumen()));
     abrir();
     const espera = await tarjeta("¿Qué espera tu decisión?");
-    expect(await within(espera).findByRole("link", { name: "Abrir: 1 viático espera respuesta" })).toHaveAttribute("href", "/erp/finance/viatics?id=9");
+    expect(await within(espera).findByRole("link", { name: /1 viático espera respuesta/ })).toHaveAttribute("href", "/erp/finance/viatics?id=9");
     expect(within(espera).getByRole("button", { name: "Activar: Que cada quien vea solo lo suyo" })).toBeInTheDocument();
     expect(within(espera).getByRole("button", { name: "Activar: Activar «Aviso antes del cierre de jornada»" })).toBeInTheDocument();
     const tablas = within(espera).getByText("Dos listas nuevas").closest("li")!;

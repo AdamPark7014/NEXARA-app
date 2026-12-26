@@ -72,7 +72,7 @@ export default function NuevoClienteServicio() {
       <FormSection title="Cliente" step={1}>
         <FieldGrid columns={2}>
           <Field label="Nombre" required>
-            <Input value={f.nombre} onChange={cambiar("nombre")} placeholder="TASK US" autoFocus maxLength={160} />
+            <Input value={f.nombre} onChange={cambiar("nombre")} placeholder="Ej. Hotel Las Palmas" autoFocus maxLength={160} />
           </Field>
           <Field label="Prefijo del folio" hint={`Sus tickets saldrán como ${ejemplo}`}>
             <Input

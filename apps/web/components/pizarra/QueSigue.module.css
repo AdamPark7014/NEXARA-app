@@ -56,15 +56,39 @@
   font-size: var(--ui-text-sm, 13px);
 }
 
-.abrir {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 44px;
+/* Retomar una actividad: el renglón entero es la liga. */
+.fila[data-abre] {
+  position: relative;
   min-height: 44px;
-  color: var(--ui-primary);
+  flex-wrap: nowrap;
+}
+
+.liga {
+  color: inherit;
   font-weight: 600;
-  white-space: nowrap;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.liga::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--ui-radius);
+}
+
+.liga:focus-visible {
+  outline: none;
+}
+
+.liga:focus-visible::after {
+  outline: var(--ui-focus-outline);
+}
+
+.flecha {
+  flex: none;
+  color: var(--ui-fg-3);
+  font-size: 20px;
 }
 
 .nota {

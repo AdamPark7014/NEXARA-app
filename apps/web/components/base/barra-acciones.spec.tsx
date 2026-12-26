@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { useRef } from "react";
 import { render } from "@testing-library/react";
-import { useAltoDeBarraDeAcciones } from "./barra-acciones";
+import { subidaPorBarra, useAltoDeBarraDeAcciones } from "./barra-acciones";
 
 /** Una barra que solo a veces se pega abajo (Mi perfil: solo con cambios por guardar). */
 function Barra({ pegada }: { pegada: boolean }) {
@@ -36,5 +36,14 @@ describe("useAltoDeBarraDeAcciones con interruptor", () => {
     } finally {
       if (original) Object.defineProperty(HTMLElement.prototype, "offsetHeight", original);
     }
+  });
+});
+
+describe("subidaPorBarra", () => {
+  it("la burbuja sube encima del pie pegado y se queda en su esquina si el pie está más arriba", () => {
+    expect(subidaPorBarra(900, { top: 840, bottom: 900 })).toBe(60);
+    expect(subidaPorBarra(900, { top: 790, bottom: 850 })).toBe(110);
+    expect(subidaPorBarra(900, { top: 721, bottom: 781 })).toBe(0);
+    expect(subidaPorBarra(900, { top: 960, bottom: 1020 })).toBe(0);
   });
 });

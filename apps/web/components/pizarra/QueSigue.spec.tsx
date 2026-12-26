@@ -38,7 +38,7 @@ describe("¿Qué sigue?", () => {
   it("enseña lo que sigue, con su liga o su botón, y el resumen", async () => {
     render(<QueSigue token="t" />);
     expect(await screen.findByText("Seguir cotización de Grupo Villagrana")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Abrir" })).toHaveAttribute("href", "/erp/actividades/9");
+    expect(screen.getByRole("link")).toHaveAttribute("href", "/erp/actividades/9");
     expect(screen.getByText(/9 cotizaciones que vencen/)).toBeInTheDocument();
     expect(screen.getByText("Pedir la fianza")).toBeInTheDocument();
   });
