@@ -5,6 +5,11 @@
 
 
 
+- **2026-12-26 04:45 México (10:45 UTC) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · Las apps, vistas en capturas de los 11 perfiles.** SIN DESPLEGAR.
+  CI de 96a6c00e en verde, con las pruebas de iPhone. En Android ninguna tarea se atoró, tampoco convocar una reunión en su hoja nueva. En iPhone se vieron las pantallas; sus tareas no se repitieron después de 96a6c00e.
+  Página al día, con las reglas, quién firma, los parámetros y «Nueva reunión» en los dos teléfonos: https://claude.ai/artifact/6k79QcpQzmN5njPf7CHExK
+  Siguiente versión lista para pedir el OK de Adam: Android 34, iOS 28 (la 1.5.8 sigue en revisión).
+
 - **2026-12-26 02:20 México (08:20 UTC) · claude-code (nube, hilo «Preparar relevo para la otra cuenta») · RELEVO COMPLETO PARA LA OTRA CUENTA.**
   Pedido de Adam (08:05 UTC): dejar escrito dónde quedó todo, qué falta y en qué archivos. Está en `.ai/RELEVO-OTRA-CUENTA-2026-12-26.md`: leerlo antes de seguir.
   Lo privado (nombres, nómina, planes) está en la laptop: `C:\dev\.ai\conversaciones\nexara\relevo-2026-12-26\LEEME.md`.
