@@ -1,7 +1,7 @@
 Módulos
 Centro de control
 Centro de control
-Actualizado 25 dic, 21:18
+Actualizado 26 dic, 03:23
 4
 por corregir
 Esperan tu aprobación
@@ -25,10 +25,10 @@ Cómo está Nexara
 Servidor y servicios, 1 con falla
 Servidor y servicios
 1 con falla
-Funciones automáticas, 0 funciones activas · 6 en prueba
-Funciones automáticas
-0 funciones activas · 6 en prueba
-Las funciones se encienden y apagan en la computadora. Nexara nunca cambia sola pagos, nómina, horas trabajadas ni facturas, y nunca escribe a clientes. Borrar datos y publicar las apps siempre pide tu aprobación.
+Nexara nunca cambia sola pagos, nómina, horas trabajadas ni facturas, y nunca escribe a clientes. Borrar datos y publicar las apps siempre pide tu aprobación.
+Resumen
+Reglas
+Empresa
 Inicio
 Inicio
 Inicio

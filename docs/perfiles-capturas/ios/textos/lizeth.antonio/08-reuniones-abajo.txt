@@ -1,30 +1,22 @@
+Módulos
 Reuniones
+Reuniones
+Grabar
 Nueva reunión
-Nueva reunión
-Tipo de reunión
-Reunión diaria
-Planeación semanal
-Revisión de avances
-Junta de cierre
-Extraordinaria
-Día: 28 dic
-28 dic
-Día
-Hora: 10:00
-10:00
-Hora
-¿De qué es?
-Interna
-Proyecto
-Servicio
-Comercial
-Convocados
-Elegir personas
-Invitados de fuera
-Alguien de otra empresa. No necesita cuenta.
-Agregar invitado de fuera
-Agregar invitado de fuera
-Si la dejas vacía, se pone la del tipo de reunión.
-Avisarles en su teléfono
-Les llega con el día y la hora.
-Convocar
+Nada en la agenda
+Convoca una reunión o graba la que está pasando: al concluir, NEXARA escribe la minuta.
+Agenda
+Minutas
+Llamadas
+Inicio
+Inicio
+Inicio
+Actividades
+Actividades
+Actividades
+Chat
+Chat
+Chat
+Módulos
+Módulos
+Módulos

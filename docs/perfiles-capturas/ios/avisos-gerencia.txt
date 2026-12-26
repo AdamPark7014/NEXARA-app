@@ -7,7 +7,6 @@
 Lo que tardó más de 3 segundos:
 
 Un día de trabajo por la API:
-ok    trabajar hoy, que es festivo (gerencia) 
 ok    checar entrada (operaciones) 
 ok    checar entrada (qa.arquitecto) 
 ok    checar entrada (qa.campo) 
@@ -78,9 +77,9 @@ Todo salió.
 Respuestas con error que recibió la app:
   20 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general
   15 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
-  14 403 GET /api/gps/team · usuario 24 · La ubicación del equipo la ven dirección, Recursos Humanos y el jefe de cada quien
+  11 403 GET /api/gps/team · usuario 24 · La ubicación del equipo la ven dirección, Recursos Humanos y el jefe de cada quien
    9 403 GET /api/gps/team · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/gps/team
-   8 403 GET /api/gps/team · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/gps/team
+   9 403 GET /api/gps/team · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/gps/team
    2 403 GET /api/servicios/opciones · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/servicios/opciones
    1 503 GET /api/health · usuario - · Internal server error
    1 403 GET /api/workflow/delegaciones/mias · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/workflow/delegaciones/mias

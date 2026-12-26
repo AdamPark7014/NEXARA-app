@@ -1,14 +1,14 @@
-Reuniones
+Asa de la hoja
 Nueva reunión
-Nueva reunión
+Cancelar
 Tipo de reunión
 Reunión diaria
 Planeación semanal
 Revisión de avances
 Junta de cierre
 Extraordinaria
-Día: 28 dic
-28 dic
+Día: 26 dic
+26 dic
 Día
 Hora: 10:00
 10:00

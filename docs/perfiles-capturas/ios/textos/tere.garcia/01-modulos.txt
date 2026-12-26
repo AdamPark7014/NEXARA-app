@@ -21,9 +21,9 @@ Usuarios
 Usuarios
 Favoritos
 Editar
-Aprobaciones, 9 por aprobar, favorito
+Aprobaciones, 2 por aprobar, favorito
 Aprobaciones
-9
+2
 por aprobar
 Inicio
 Inicio

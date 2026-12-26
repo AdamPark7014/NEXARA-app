@@ -1,4 +1,4 @@
-Viernes 25 de diciembre
+Sábado 26 de diciembre
 Hola, Andrés
 Notificaciones, 6 sin leer
 6
@@ -22,15 +22,15 @@ Tu equipo en el mapa
 Ver a todos
 Mapa del equipo: 9 en campo
 9 en campo · todos, 8, en sitio, 1, sin actividad
-PN
-SV
 EC
-AS
-DS
-FL
-JL
-HP
 MR
+DS
+AS
+FL
+PN
+HP
+JL
+SV
 9 en campo · todos
 8
 en sitio
@@ -66,10 +66,10 @@ En jornada
 Checaron entrada y siguen dentro
 9
 de 9
-Índice del equipo, Últimos 7 días, con pocas entregas, 80, de 100
+Índice del equipo, Últimos 7 días, con pocas entregas, 0, de 100
 Índice del equipo
 Últimos 7 días, con pocas entregas
-80
+0
 de 100
 Actividades a tiempo, 1 de 1 a tiempo, 100 %
 Actividades a tiempo
