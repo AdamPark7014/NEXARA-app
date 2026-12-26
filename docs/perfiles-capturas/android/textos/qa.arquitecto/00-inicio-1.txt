@@ -11,10 +11,10 @@ Tu meta de hoy: 0 de 1 actividades hechas
 Tu meta de hoy
 0 de 1 actividades hechas
 0 %
-En jornada desde 14:38, GPS activo, llevas 36 min
-En jornada desde 14:38
+En jornada desde 18:09, GPS activo, llevas 30 min
+En jornada desde 18:09
 GPS activo
-36 min
+30 min
 hoy
 Comida
 Terminar jornada
@@ -33,7 +33,9 @@ Retomar AN-0005
 Levantamiento del Plantel Norte
 Abrir
 Revisar los tiempos de la semana de mi equipo
+Encargado · 30 minutos
 Empezar
+Avanzar mi curso
 Inicio
 Inicio
 Actividades, 1 pendientes

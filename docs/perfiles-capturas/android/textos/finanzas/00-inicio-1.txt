@@ -11,29 +11,32 @@ Tu meta de hoy: 0 de 1 actividades hechas
 Tu meta de hoy
 0 de 1 actividades hechas
 0 %
-En jornada desde 14:38, GPS activo, llevas 21 min
-En jornada desde 14:38
+En jornada desde 18:08, GPS activo, llevas 20 min
+En jornada desde 18:08
 GPS activo
-21 min
+20 min
 hoy
 Comida
 Terminar jornada
 Accesos rápidos
 Editar
+Pedir material
+Pedir material
 Pedir herramienta
 Pedir herramienta
 Registrar viático
 Registrar viático
 Cargar gasolina
 Cargar gasolina
-Sacar vehículo
-Sacar vehículo
 ¿Qué sigue?
 Retomar AN-0009
 Conciliar gastos de la semana
 Abrir
-Buscar 5 prospectos nuevos
-Comercial · 1 hora
+Archivar comprobantes del mes
+Contabilidad · 1 hora
+Empezar
+Revisar gastos sin comprobante
+Contabilidad · 45 minutos
 Empezar
 Inicio
 Inicio

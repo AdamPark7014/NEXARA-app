@@ -10,12 +10,18 @@ Pedir compra
 Dirección la aprueba y te avisamos
 Mis pedidos
 1 por aprobar
+Nueva orden de compra
+Con proveedor y precios
+Comparar proveedores
+Pide precio a varios y elige
+Proveedores
+0 registrados
 Hace falta un conteo
 Nunca se ha contado
 Programar
-Nada bajo mínimo
-Ningún producto con punto de reorden está por acabarse.
-Ver el inventario
+Valor del inventario
+4 artículos · 4 sin costo capturado
+$0.00
 Volver
 Almacén
 Inicio

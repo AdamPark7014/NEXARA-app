@@ -1,8 +1,6 @@
 Bajo mínimo
 Inventario
 Movimientos
-Pedir, asignar, entregar y comprobar
-Pedir compra
 Dirección la aprueba y te avisamos
 Nueva orden de compra
 Con proveedor y precios
@@ -13,6 +11,9 @@ Proveedores
 Hace falta un conteo
 Nunca se ha contado
 Programar
+Valor del inventario
+4 artículos · 4 sin costo capturado
+$0.00
 Nada bajo mínimo
 Ningún producto con punto de reorden está por acabarse.
 Ver el inventario

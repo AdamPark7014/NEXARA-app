@@ -8,8 +8,8 @@ Servicio
 Operativo
 Proyecto
 Elegir
-Sale: 25 dic, 15:00
-Regresa: 25 dic, 18:00
+Sale: 25 dic, 18:30
+Regresa: 26 dic, 18:00
 Nota (opcional)
 Elige el vehículo.
 Enviar solicitud

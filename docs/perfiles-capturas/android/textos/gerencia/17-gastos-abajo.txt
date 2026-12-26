@@ -17,6 +17,7 @@ Aprobar Papelería
 Aprobar
 Volver
 Gastos
+Reporte por fechas
 Inicio
 Inicio
 Actividades

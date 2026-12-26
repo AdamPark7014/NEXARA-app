@@ -1,20 +1,13 @@
-Mi kit
-Mis préstamos
-Material
-No tienes material pedido
-Pide lo que necesitas y aquí ves si ya está apartado, qué te entregaron y qué falta comprobar.
-Pedir material
-Volver
-Herramientas
-Pedir material
-Inicio
-Inicio
-Actividades, 1 pendientes
+Cerrar hoja
+Pedir compra
+Cancelar
+¿Para qué es?
 1
-Actividades
-Chat
-Chat
-Asistencia
-Asistencia
-Módulos
-Módulos
+Cant.
+Material
+Otro material
+¿Para cuándo? (opcional): sin fecha
+Es urgente
+Algo más que deban saber (opcional)
+Escribe para qué es la compra
+Mandar pedido
