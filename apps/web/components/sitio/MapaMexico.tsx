@@ -36,8 +36,8 @@ const SEDE_DE: Record<string, string> = { "San Andrés Cholula": "Puebla", "Esta
 const CAJA = { x: 35, y: 18, w: 935, h: 595 };
 
 /**
- * Encuadre que contiene la base y la ciudad destacada con aire para las etiquetas, en la proporción del marco del
- * hero (21:9). Si no cabe en el país (Monterrey, Cancún…), se ajusta al borde; si es más grande, el país entero.
+ * Encuadre que contiene la base y la ciudad destacada con aire para las etiquetas, en la proporción del marco
+ * (21:9 a lo ancho, 5:4 al lado del texto). Si no cabe en el país (Monterrey, Cancún…), se ajusta al borde; si es más grande, el país entero.
  */
 function encuadre(puntos: { x: number; y: number }[], aspecto = 21 / 9): string {
   const xs = puntos.map((p) => p.x);
@@ -69,6 +69,15 @@ function encuadre(puntos: { x: number; y: number }[], aspecto = 21 / 9): string 
   return `${x0.toFixed(0)} ${y0.toFixed(0)} ${w.toFixed(0)} ${h.toFixed(0)}`;
 }
 
+/** Al acercar, una ciudad cuyo punto o nombre quedaría cortado por la orilla no se dibuja. */
+function cabe(c: Ciudad, caja: string) {
+  const [x, y, w, h] = caja.split(" ").map(Number);
+  const nombre = 20 + c.nombre.length * 9;
+  const x0 = c.lado === "izq" ? c.x - nombre : c.x - 6;
+  const x1 = c.lado === "izq" ? c.x + 6 : c.x + nombre;
+  return x0 >= x && x1 <= x + w && c.y - 14 >= y && c.y + 14 <= y + h;
+}
+
 /** Curva suave de Puebla a un punto del mapa, abombada hacia arriba (la usan este mapa y el interactivo). */
 export function curvaDesdeBase(c: { x: number; y: number }) {
   return ruta(c);
@@ -93,16 +102,16 @@ function ruta(c: { x: number; y: number }) {
  * Mapa vectorial de México: estados, base en Puebla y CDMX, y rutas animadas a las ciudades atendidas. Con
  * `destacar` (el nombre de una ciudad de cobertura) deja esa ruta encendida y atenúa las demás.
  */
-export default function MapaMexico({ destacar, acercar }: { destacar?: string; acercar?: boolean }) {
+export default function MapaMexico({ destacar, acercar, aspecto }: { destacar?: string; acercar?: boolean; aspecto?: number }) {
   const activa = destacar ? (SEDE_DE[destacar] ?? destacar) : undefined;
   const extra = EXTRAS.find((c) => c.nombre === activa);
-  const ciudades = extra ? [...CIUDADES_MAPA, extra] : CIUDADES_MAPA;
   const marca = (nombre: string) => (nombre === activa ? { "data-activa": "" } : {});
-  const destino = ciudades.find((c) => c.nombre === activa);
+  const destino = [...CIUDADES_MAPA, ...EXTRAS].find((c) => c.nombre === activa);
   const caja =
     acercar && activa
-      ? encuadre([ORIGEN, { x: 598, y: 458 }, ...(destino ? [destino] : [])])
+      ? encuadre([ORIGEN, { x: 598, y: 458 }, ...(destino ? [destino] : [])], aspecto)
       : `${CAJA.x} ${CAJA.y} ${CAJA.w} ${CAJA.h}`;
+  const ciudades = (extra ? [...CIUDADES_MAPA, extra] : CIUDADES_MAPA).filter((c) => c.nombre === activa || cabe(c, caja));
   return (
     <figure className={s.mapaMx} data-hay-activa={activa ? "" : undefined}>
       <svg viewBox={caja} role="img" aria-labelledby="mapa-mx-titulo">

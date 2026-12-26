@@ -35,7 +35,7 @@ export default function HeroInterior({ id, migas, antetitulo, titulo, lead, acci
               </>
             ) : null}
           </div>}>
-      {migas ? <Migas migas={migas} /> : null}
+      {migas ? <Migas migas={migas} alinear={lado ? "izq" : "centro"} /> : null}
       <p className={s.antetitulo}>{antetitulo}</p>
       <h1 id={id} className={`${p.heroTitulo} ${tituloLargo ? i.tituloLargo : ""}`}>
         {titulo}

@@ -3191,7 +3191,8 @@ button.cvTema:hover {
 
   /* «Visto por» con dedo: 44 px de alto REALES en el pie del globo (sin márgenes negativos que lo subían sobre el texto o
      lo bajaban sobre el mensaje de abajo). */
-  .receiptBtn {
+  /* En el teléfono las palomitas son texto, no botón: medir 44 px dejaba un hueco bajo la hora. */
+  button.receiptBtn {
     min-width: 44px;
     min-height: 44px;
     justify-content: center;

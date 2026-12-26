@@ -202,7 +202,7 @@ export default async function CoberturaCityPage(props: { params: Promise<Params>
         }
         lado={
           <div className={`${i.heroVisual} ${i.heroVisualMapa} ${i.heroMapaLado}`}>
-            <MapaMexico destacar={city.name} acercar />
+            <MapaMexico destacar={city.name} acercar aspecto={5 / 4} />
           </div>
         }
       />

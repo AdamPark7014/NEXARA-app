@@ -19,13 +19,15 @@
  * acción principal a la derecha.
  */
 
+import { Selector } from "@/components/base/Selector";
+import { SelectorFecha } from "@/components/base/SelectorFecha";
 import Simbolo from "@/components/ui/Simbolo";
 import type { CSSProperties, ReactNode } from "react";
 
 export type FilterSelectOption = { value: string; label: string };
 
 /** Alto único de la fila: el mismo `sm` (32px) que fija .ai/DISENO-FINANZAS.md. */
-const H = 32;
+const H = 36;
 
 const CONTROL: CSSProperties = {
   height: H,
@@ -160,24 +162,24 @@ export default function FilterToolbar({
           }}
         >
           <span>{date.label}</span>
-          <input
-            type="date"
+          <SelectorFecha
             value={date.value}
             onChange={(e) => date.onChange(e.target.value)}
             aria-label={date.label}
-            style={{ ...CONTROL, padding: "0 8px", fontSize: 13 }}
+            style={{ minWidth: 150 }}
           />
         </label>
       ))}
 
       {selects.map((sel, i) => (
-        <select
+        <Selector
           key={i}
           value={sel.value}
           onChange={(e) => sel.onChange(e.target.value)}
           title={sel.label}
           aria-label={sel.label}
-          style={{ ...CONTROL, padding: "0 8px", minWidth: 140 }}
+          // Dos por renglón en el teléfono; en escritorio, sin estirarse más que su texto.
+          style={{ flex: "1 1 140px", minWidth: 140, maxWidth: 220 }}
         >
           {sel.allowAll !== false && (
             <option value="">{sel.allLabel || `Todos · ${sel.label}`}</option>
@@ -187,7 +189,7 @@ export default function FilterToolbar({
               {opt.label}
             </option>
           ))}
-        </select>
+        </Selector>
       ))}
 
       {toggles.map((t, i) => (
@@ -263,7 +265,6 @@ export default function FilterToolbar({
 
       <style jsx>{`
         .nx-ft input:focus-visible,
-        .nx-ft select:focus-visible,
         .nx-ft button:focus-visible,
         .nx-ft label:focus-within {
           outline: var(--ui-focus-outline, 2px solid var(--primary));
@@ -272,8 +273,7 @@ export default function FilterToolbar({
         /* Teléfono: buscador a lo ancho, controles de 40 px y texto de 16 px
            (con menos, iOS hace zoom al enfocar y descuadra la pantalla). */
         @media (max-width: 900px), (pointer: coarse) {
-          .nx-ft input,
-          .nx-ft select {
+          .nx-ft input {
             font-size: 16px !important;
             height: 40px !important;
             min-height: 40px;
@@ -288,12 +288,8 @@ export default function FilterToolbar({
             flex-basis: 100% !important;
             max-width: none !important;
           }
-          .nx-ft select {
-            flex: 1 1 140px;
-          }
         }
-        .nx-ft input:hover:not(:focus),
-        .nx-ft select:hover:not(:focus) {
+        .nx-ft input:hover:not(:focus) {
           border-color: var(--border-strong);
         }
         .nx-ft button:hover {
@@ -302,7 +298,6 @@ export default function FilterToolbar({
         }
         @media (prefers-reduced-motion: reduce) {
           .nx-ft input,
-          .nx-ft select,
           .nx-ft label,
           .nx-ft button {
             transition: none;

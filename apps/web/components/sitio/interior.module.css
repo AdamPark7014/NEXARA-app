@@ -51,6 +51,8 @@
   .migas a {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    min-width: 44px;
     min-height: 44px;
   }
 }
@@ -86,7 +88,7 @@
  * (hero más alto y títulos largos a 84 px).
  */
 .hero.hero {
-  padding-top: calc(var(--bajo-barra, 0px) + clamp(40px, 6vw, 88px));
+  padding-top: calc(var(--bajo-barra, 0px) + clamp(16px, 8vw - 16px, 88px));
 }
 
 .tituloLargo.tituloLargo {
@@ -122,6 +124,17 @@
 .heroMapaLado.heroMapaLado {
   margin-top: 0;
   aspect-ratio: 5 / 4;
+}
+
+/* La foto de la industria sobre sus servicios: juntas caben en la primera pantalla. */
+.ladoIndustria {
+  display: grid;
+  gap: 12px;
+}
+
+.heroFotoLado.heroFotoLado {
+  margin-top: 0;
+  aspect-ratio: 2 / 1;
 }
 
 .heroVisualMapa > figure {

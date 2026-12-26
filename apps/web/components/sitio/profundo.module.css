@@ -26,6 +26,12 @@
   gap: 4px;
 }
 
+@media (pointer: coarse) {
+  .lista {
+    gap: 8px;
+  }
+}
+
 .lista button {
   position: relative;
   display: flex;

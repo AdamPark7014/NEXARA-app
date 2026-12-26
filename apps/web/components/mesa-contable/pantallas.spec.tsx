@@ -253,6 +253,17 @@ describe("Preparar y timbrar", () => {
     expect(screen.queryByLabelText("Tipo de cambio")).not.toBeInTheDocument();
   });
 
+  it("con PUE y la forma 99 guardada pide elegir, sin enseñar «Efectivo» como si alguien lo hubiera puesto", async () => {
+    nav.pathname = "/erp/contabilidad/por-facturar/232";
+    servir({ incluye: "mesa/facturas/232/revision", body: { ...REVISION, factura: { ...REVISION.factura, satPaymentForm: "99" } } });
+    render(<PrepararCfdiPage />);
+
+    const forma = await screen.findByLabelText("Forma de pago");
+    expect(forma).toHaveValue("");
+    expect(forma).toHaveAttribute("aria-invalid", "true");
+    expect(forma).toHaveDisplayValue("Elige la forma");
+  });
+
   it("en dólares pide el tipo de cambio y solo guarda uno válido", async () => {
     nav.pathname = "/erp/contabilidad/por-facturar/232";
     servir(

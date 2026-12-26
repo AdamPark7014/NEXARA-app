@@ -665,7 +665,9 @@ export function avisoTimbrado(t: Timbrado | null | undefined): { tono: "info" | 
     };
   }
   if ((t.proveedor ?? "").trim().toLowerCase() === "mock") {
-    return { tono: "warning", titulo: "Timbrado de prueba: el UUID no es real.", texto: t.mensaje?.trim() || "" };
+    const titulo = "Timbrado de prueba: el UUID no es real.";
+    const texto = t.mensaje?.trim() || "";
+    return { tono: "warning", titulo, texto: texto === titulo ? "" : texto };
   }
   return null;
 }

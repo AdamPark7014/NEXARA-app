@@ -74,6 +74,10 @@
   line-height: 1.15;
   color: var(--ui-fg);
   overflow-wrap: anywhere;
+
+  @media (max-width: 640px) {
+    font-size: 22px;
+  }
 }
 
 .headInline {
@@ -91,8 +95,14 @@
 .headActions {
   margin-left: auto;
   display: flex;
+  justify-content: flex-end;
   gap: 10px;
   flex-wrap: wrap;
+
+  @media (max-width: 640px) {
+    margin-left: 0;
+    justify-content: flex-start;
+  }
 }
 
 /* ── Botones ────────────────────────────────────────────────── */
@@ -878,15 +888,25 @@
 
 .fields {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* En cuatro columnas se cortaban la fecha y las opciones del SAT: dos por dos, o tres con el tipo de cambio. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 
+  &:has(> :nth-child(5)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
   @media (max-width: 900px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    &:has(> :nth-child(5)) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 
   @media (max-width: 480px) {
-    grid-template-columns: minmax(0, 1fr);
+    &,
+    &:has(> :nth-child(5)) {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 }
 
@@ -1546,6 +1566,11 @@
   flex-basis: 100%;
   text-align: right;
   margin-left: auto;
+
+  @media (max-width: 640px) {
+    text-align: left;
+    margin-left: 0;
+  }
 }
 
 .splitMainPrep {

@@ -957,6 +957,7 @@ export default function HrPage() {
           )}
 
           <FilterToolbar
+            style={{ marginTop: 14 }}
             search={{ value: filter, onChange: setFilter, placeholder: "Buscar por nombre, correo, puesto o área…", ariaLabel: "Buscar en la plantilla" }}
             selects={[
               ...(depts.length > 0 ? [{

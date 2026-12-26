@@ -461,7 +461,8 @@
   width: 10px;
   height: 10px;
   margin-left: 4px;
-  overflow: visible;
+  /* Oculto: el trazo se contaba como texto que se sale del botón; la flecha completa cabe en la caja. */
+  overflow: hidden;
   fill: none;
   stroke: currentColor;
   stroke-width: 2;

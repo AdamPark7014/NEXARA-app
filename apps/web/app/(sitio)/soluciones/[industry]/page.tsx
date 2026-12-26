@@ -325,20 +325,24 @@ export default async function IndustryHubPage(props: { params: Promise<Params> }
             </a>
           </>
         }
-        lado={<DirectorioFilas etiqueta={`Lo que más pide ${hub.name.toLowerCase()}`} filas={filas} />}
-        visual={
-          <>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              {...foto(visual.foto ?? "campo-instalacion-rack", "(max-width: 1260px) 100vw, 1200px")}
-              alt={`Instalación de NEXARA para ${hub.name.toLowerCase()}`}
-              fetchPriority="high"
-              decoding="async"
-            />
-            <span className={s.chip} style={{ left: 20, bottom: 20 }}>
-              <PublicIcon name="check" size={14} /> Instalación de NEXARA
-            </span>
-          </>
+        lado={
+          <div className={i.ladoIndustria}>
+            <div className={`${i.heroVisual} ${i.heroFotoLado}`} data-luz="">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                {...foto(visual.foto ?? "campo-instalacion-rack", "(max-width: 899px) 100vw, 600px")}
+                alt={`Instalación de NEXARA para ${hub.name.toLowerCase()}`}
+                width={1200}
+                height={600}
+                fetchPriority="high"
+                decoding="async"
+              />
+              <span className={s.chip} style={{ left: 16, bottom: 16 }}>
+                <PublicIcon name="check" size={14} /> Instalación de NEXARA
+              </span>
+            </div>
+            <DirectorioFilas etiqueta={`Lo que más pide ${hub.name.toLowerCase()}`} filas={filas} />
+          </div>
         }
       />
 

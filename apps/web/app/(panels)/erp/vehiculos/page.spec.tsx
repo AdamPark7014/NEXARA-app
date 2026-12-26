@@ -95,6 +95,8 @@ beforeEach(() => {
   api.fetchEstatusVehiculos.mockResolvedValue(estatus());
   replace.mockReset();
   ocultos.actual = new Set();
+  // Elegir un vehículo lo escribe en la dirección: cada caso empieza sin el del anterior.
+  window.history.replaceState(null, "", "/");
   vi.stubGlobal(
     "fetch",
     vi.fn(

@@ -279,6 +279,9 @@ export default function PrepararCfdiPage() {
   const datosCompletos = Boolean(rc.nombre && rc.rfc && rc.regimen && rc.cp);
   const bloqueado = !editable || guardando != null || timbrando;
 
+  // Con PUE la 99 no vale: se pide elegir. Sin esto el campo enseñaba «01 · Efectivo» sin que nadie lo hubiera elegido.
+  const forma = form.metodo === "PUE" && form.forma === "99" ? "" : form.forma;
+
   const acciones = (
     <>
       <button type="button" className={m.btn} onClick={() => void verPdf()} disabled={abriendoPdf} aria-busy={abriendoPdf || undefined}>
@@ -439,13 +442,13 @@ export default function PrepararCfdiPage() {
                 <select
                   id={ids.forma}
                   className={m.control}
-                  value={form.forma}
+                  value={forma}
                   disabled={bloqueado || formaBloqueada(form.metodo || null)}
                   onChange={(e) => cambiarForma(e.target.value)}
-                  aria-invalid={!form.forma || undefined}
+                  aria-invalid={!forma || undefined}
                   aria-describedby={formaBloqueada(form.metodo || null) ? `${ids.forma}-ppd` : undefined}
                 >
-                  {!form.forma ? <option value="">Elige la forma</option> : null}
+                  {!forma ? <option value="">Elige la forma</option> : null}
                   {opcionesCon(FORMAS_PAGO, form.forma)
                     .filter((o) => form.metodo !== "PUE" || o.valor !== "99")
                     .map((o) => (
@@ -643,7 +646,7 @@ export default function PrepararCfdiPage() {
             <h2 className={m.cardTitle}>Póliza que se registra al timbrar</h2>
             {rev.poliza.length ? (
               <TablaPoliza lineas={rev.poliza} caption={`Póliza de ingreso de ${f.folio}`} />
-            ) : (
+            ) : rev.notaPoliza ? null : (
               <p className={m.note}>La póliza se arma en cuanto el borrador tenga conceptos con precio.</p>
             )}
             {rev.notaPoliza ? (

@@ -197,7 +197,7 @@ export default function PortalServicio() {
           </Button>
         </div>
       </header>
-      <main className={vista === "caja" || vista === "mensajes" ? `${s.cuerpo} ${s.cuerpoAncho}` : s.cuerpo}>
+      <main className={vista === "caja" ? `${s.cuerpo} ${s.cuerpoAncho}` : s.cuerpo}>
         {aviso ? (
           <Alert tone="success" role="status" onDismiss={() => setAviso(null)}>
             {aviso}
