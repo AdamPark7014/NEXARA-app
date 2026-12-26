@@ -74,7 +74,7 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-   9 403 GET /api/gps/team · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team
+   8 403 GET /api/gps/team · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team
    1 503 GET /api/health · usuario - · Internal server error
    1 403 GET /api/workflow/delegaciones/mias · usuario 8 · Tu rol (coord_operaciones) no puede acceder a GET /api/workflow/delegaciones/mias
    1 403 GET /api/workflow/delegaciones/mias · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/workflow/delegaciones/mias
