@@ -84,12 +84,11 @@ struct ReunionDetalleView: View {
         .navigationDestination(isPresented: Binding(get: { modelo.pdf != nil }, set: { if !$0 { modelo.pdf = nil } })) {
             if let pdf = modelo.pdf { PDFViewerScreen(title: modelo.reunion?.titulo?.nilSiVacio ?? "Reunión", data: pdf) }
         }
-        .navigationDestination(isPresented: $editando) {
+        .sheet(isPresented: $editando) {
             NuevaReunionView(editar: modelo.id) { _ in
                 editando = false
                 Task { await modelo.refrescar() }
             }
-            .nxBrandNavBar(title: "Editar la reunión")
         }
         .navigationDestination(item: $actividad) { ActivityCoreDetailView(activityId: $0, initialTab: nil) }
         .nxAvisoCorto($modelo.mensaje)

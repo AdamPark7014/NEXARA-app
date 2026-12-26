@@ -450,7 +450,10 @@ class CapturasReunionesTest {
     }
 
     @Test @Config(sdk = [35], qualifiers = "w412dp-h1600dp-xxhdpi", application = Application::class)
-    fun nueva() = capturar("41-nueva-reunion-completa.png", tema = false) { Marco("Nueva reunión", raiz = false) { NuevaReunionScreen(onCreada = {}, onSalir = {}) } }
+    fun nueva() = capturar("41-nueva-reunion-completa.png", tema = false) {
+        Raiz(lista)
+        NuevaReunionScreen(onCreada = {}, onSalir = {})
+    }
 
     // ── El teléfono ─────────────────────────────────────────────────────────────────────────────
 

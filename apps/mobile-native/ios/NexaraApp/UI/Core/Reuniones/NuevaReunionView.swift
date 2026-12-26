@@ -140,28 +140,35 @@ struct NuevaReunionView: View {
     private var b: ReunionesAccionesRules.Borrador { modelo.b }
 
     var body: some View {
-        ScrollView {
+        NxSheet(
+            title: modelo.editando ? "Editar la reunión" : "Nueva reunión",
+            actionLabel: lista ? (modelo.editando ? "Guardar" : "Convocar") : nil,
+            actionLoading: modelo.guardando,
+            size: .alta,
+            dismissDisabled: modelo.guardando,
+            // Con algo capturado, salir pregunta antes de tirarlo.
+            swipeDisabled: modelo.hayCambios,
+            onCancel: {
+                guard !modelo.guardando else { return }
+                if modelo.hayCambios { confirmaSalir = true } else { salir() }
+            },
+            onAction: guardar
+        ) {
             VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
-                if !modelo.editando || modelo.reunion != nil {
+                if lista {
+                    if let error = modelo.error {
+                        Text(error).nxSeVe(error)
+                            .font(NxType.bodyMedium)
+                            .foregroundStyle(NxColors.dangerText)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("reunion-error")
+                    }
                     formulario
                 } else if let error = modelo.errorReunion {
                     NxErrorBlock(message: error, onRetry: { Task { await modelo.cargarReunion() } })
                 } else {
                     NxSkeletonList(itemCount: 5, itemHeight: 64)
                 }
-            }
-            .padding(.horizontal, NxSpacing.screenH)
-            .padding(.top, 8)
-            .padding(.bottom, 24)
-        }
-        .scrollDismissesKeyboard(.interactively)
-        .safeAreaInset(edge: .bottom, spacing: 0) { if !modelo.editando || modelo.reunion != nil { dock } }
-        .nxScreenBackground()
-        // Con algo capturado, salir pregunta antes de tirarlo.
-        .navigationBarBackButtonHidden(modelo.hayCambios)
-        .toolbar {
-            if modelo.hayCambios {
-                ToolbarItem(placement: .topBarLeading) { Button("Cancelar") { confirmaSalir = true }.disabled(modelo.guardando) }
             }
         }
         .task { await modelo.arrancar() }
@@ -199,27 +206,14 @@ struct NuevaReunionView: View {
         }
     }
 
-    private var dock: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            // Junto al botón: al final del formulario no se veía y parecía que no pasaba nada.
-            if let error = modelo.error {
-                Text(error).font(NxType.bodyMedium).foregroundStyle(NxColors.dangerText)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("reunion-error")
-            }
-            NxPrimaryButton(modelo.editando ? "Guardar" : "Convocar", loading: modelo.guardando, enabled: !modelo.guardando) {
-                NxHaptics.tick()
-                Task {
-                    guard await modelo.guardar(), modelo.avisoAlGuardar == nil, let id = modelo.guardadaId else { return }
-                    onAbrir(id)
-                }
-            }
-            .accessibilityIdentifier("reunion-guardar")
+    private var lista: Bool { !modelo.editando || modelo.reunion != nil }
+
+    private func guardar() {
+        NxHaptics.tick()
+        Task {
+            guard await modelo.guardar(), modelo.avisoAlGuardar == nil, let id = modelo.guardadaId else { return }
+            onAbrir(id)
         }
-        .padding(.horizontal, NxSpacing.screenH)
-        .padding(.vertical, 12)
-        .background(NxColors.card)
-        .overlay(alignment: .top) { Rectangle().fill(NxColors.border).frame(height: 0.5) }
     }
 
     // MARK: Los campos

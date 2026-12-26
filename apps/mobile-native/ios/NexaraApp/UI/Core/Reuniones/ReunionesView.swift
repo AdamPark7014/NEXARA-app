@@ -18,10 +18,11 @@ enum VistaReuniones: Int, CaseIterable {
 /// siguen abiertos. Lo que se puede hacer lo dice el servidor (`acceso`).
 struct ReunionesView: View {
     private enum Hoja: Identifiable {
-        case quienes, acuerdos, lecciones, llamada(LlamadaHistorial)
+        case nueva, quienes, acuerdos, lecciones, llamada(LlamadaHistorial)
 
         var id: String {
             switch self {
+            case .nueva: return "nueva"
             case .quienes: return "quienes"
             case .acuerdos: return "acuerdos"
             case .lecciones: return "lecciones"
@@ -31,7 +32,7 @@ struct ReunionesView: View {
     }
 
     private enum Destino: Hashable, Identifiable {
-        case ficha(Int, grabar: Bool), nueva, actividad(Int)
+        case ficha(Int, grabar: Bool), actividad(Int)
         var id: Self { self }
     }
 
@@ -82,7 +83,7 @@ struct ReunionesView: View {
                         .disabled(grabacion.activa)
                         .accessibilityLabel(grabacion.activa ? "Grabando" : "Grabar")
                         .accessibilityIdentifier("reuniones-grabar")
-                    Button { destino = .nueva } label: { Image(systemName: "plus").font(.system(size: 17, weight: .semibold)) }
+                    Button { hoja = .nueva } label: { Image(systemName: "plus").font(.system(size: 17, weight: .semibold)) }
                         .accessibilityLabel("Nueva reunión")
                         .accessibilityIdentifier("reuniones-nueva")
                 }
@@ -301,6 +302,8 @@ struct ReunionesView: View {
                 }
             )
             .nxAvisoCorto($modelo.mensaje)
+        case .nueva:
+            NuevaReunionView(onAbrir: { salirDeLaHoja(a: .ficha($0, grabar: false)) })
         case .acuerdos:
             HojaAcuerdosAbiertos(
                 onCerrar: { hoja = nil },
@@ -332,8 +335,6 @@ struct ReunionesView: View {
         switch d {
         case .ficha(let id, let grabar):
             ReunionDetalleView(reunionId: id, empezarAGrabar: grabar).nxBrandNavBar(title: "Reunión")
-        case .nueva:
-            NuevaReunionView(onAbrir: { destino = .ficha($0, grabar: false) }).nxBrandNavBar(title: "Nueva reunión")
         case .actividad(let id):
             ActivityCoreDetailView(activityId: id, initialTab: nil)
         }

@@ -415,7 +415,7 @@ internal object ConsoleRoutes {
     )
 
     /** Los formularios que se abren como hoja sobre su lista o su ficha, igual que en iPhone. */
-    val HOJAS: Set<String?> = setOf(NuevoViatico, AsignarViatico, NuevaFactura, EditarFactura, NuevaCotizacion, EditarCotizacion)
+    val HOJAS: Set<String?> = setOf(NuevoViatico, AsignarViatico, NuevaFactura, EditarFactura, NuevaCotizacion, EditarCotizacion, NuevaReunion, EditarReunion)
 
     /** ¿Este módulo de «Más» ya se abre dentro de la app? */
     fun tienePantallaNativa(module: CoreExtraModule): Boolean =
@@ -1551,7 +1551,7 @@ fun ConsoleNavHost(
                     }
                 }
             }
-            nxComposable(ConsoleRoutes.NuevaReunion, style = NxNavAnimStyle.Modal) {
+            nxHoja(ConsoleRoutes.NuevaReunion) {
                 if (CoreExtraModule.REUNIONES in extras) {
                     NuevaReunionScreen(
                         onCreada = { id ->
@@ -1567,7 +1567,7 @@ fun ConsoleNavHost(
                     )
                 }
             }
-            nxComposable(ConsoleRoutes.EditarReunion, style = NxNavAnimStyle.Modal) { entry ->
+            nxHoja(ConsoleRoutes.EditarReunion) { entry ->
                 val id = entry.arguments?.getString("id")?.toLongOrNull()
                 if (CoreExtraModule.REUNIONES in extras && id != null) {
                     NuevaReunionScreen(

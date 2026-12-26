@@ -5,6 +5,10 @@
 
 
 
+- **2026-12-26 02:10 México (08:10 UTC) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · «Nueva reunión» y «Editar la reunión» son hoja en Android e iPhone.** SIN DESPLEGAR.
+  Eran las dos únicas de Reuniones a pantalla completa. Se abren sobre la lista o la ficha, con Cancelar arriba y un solo botón abajo; con algo capturado preguntan antes de salir.
+  El aviso de lo que falta sale arriba y la hoja se desplaza hasta él. Web y API: no aplica.
+
 - **2026-12-26 01:45 México (07:45 UTC) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · Centro de control visto en capturas y ficha de Asistencia emparejada.** SIN DESPLEGAR.
   Capturas de dirección en Android e iPhone: 15 de 15 tareas en cada uno, incluidas apagar una regla, prender las llamadas, parámetros y quién firma.
   Ficha de la persona en Asistencia, ahora igual en las dos: mismas acciones, orden y botones. Android gana «Ver qué está haciendo»; iPhone, el saludo ya escrito al preguntar a quien no ha checado.
