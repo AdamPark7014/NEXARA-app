@@ -12,6 +12,10 @@
   Siguiente paso exacto: ver en verde el CI 51919495708 (96a6c00e), capturas nuevas de las apps y comparar Android con iPhone.
   Solo documentos. Web, API, Android, iOS: no aplica.
 
+- **2026-12-26 02:18 México (08:18 UTC) · claude-code (nube y laptop, hilo «Retomar donde quedó la otra sesión») · DESPLEGADO c77a9aeb, servidor y web.** OK escrito de Adam a las 08:09 UTC.
+  Sin migraciones; salud 200, 0 reinicios. Un solo 503 de la revisión de salud hacia las 08:19, por el disco recién compilado; se quitó solo. Para regresar: `:prev` = 23ad5ef3; respaldo `nexara-20261226-081039-antes-c77a9aeb.dump` (se lee; no se probó restaurarlo).
+  Disco: 7.9 GB libres (90 %). Sin probar con sesión iniciada ni con capataz. Las apps no van en esta publicación.
+
 - **2026-12-26 02:10 México (08:10 UTC) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · «Nueva reunión» y «Editar la reunión» son hoja en Android e iPhone.** SIN DESPLEGAR.
   Eran las dos únicas de Reuniones a pantalla completa. Se abren sobre la lista o la ficha, con Cancelar arriba y un solo botón abajo; con algo capturado preguntan antes de salir.
   El aviso de lo que falta sale arriba y la hoja se desplaza hasta él. Web y API: no aplica.
