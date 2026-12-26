@@ -200,8 +200,11 @@ export default async function CoberturaCityPage(props: { params: Promise<Params>
             </a>
           </>
         }
-        tipoVisual="mapa"
-        visual={<MapaMexico destacar={city.name} acercar />}
+        lado={
+          <div className={`${i.heroVisual} ${i.heroVisualMapa} ${i.heroMapaLado}`}>
+            <MapaMexico destacar={city.name} acercar />
+          </div>
+        }
       />
 
       <SubNav

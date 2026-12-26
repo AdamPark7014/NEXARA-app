@@ -118,6 +118,12 @@
   background: var(--bg-alt);
 }
 
+/* Al lado del texto, dentro de la noche: sin el aire de arriba y más cuadrado, para que quepa en la primera pantalla. */
+.heroMapaLado.heroMapaLado {
+  margin-top: 0;
+  aspect-ratio: 5 / 4;
+}
+
 .heroVisualMapa > figure {
   width: 100%;
   height: 100%;

@@ -9,7 +9,7 @@ import { GenteEscena, PasosEscena } from "./Escenas";
  *
  * Estas seis escenas de campo son generadas, con el logotipo pegado en la playera. Estuvieron en «Trabajo en
  * sitio» y en «Cuatro pasos» como si fueran obra de NEXARA, y el diagnóstico las señaló como lo que más resta
- * confianza. Los archivos siguen en `public/fotos`; lo que no puede volver es su uso en una página.
+ * confianza. Se borraron el 26-12-2026 junto con `render-sala-monitoreo`; no pueden volver.
  */
 const ESCENAS_GENERADAS = [
   "campo-camara-domo-nexara",
@@ -47,12 +47,12 @@ describe("el trabajo en sitio se enseña con fotos reales", () => {
   });
 
   it("ninguna página del sitio usa una escena de campo generada", () => {
-    // El catálogo las sigue nombrando para poder decir cuáles son; lo demás del sitio, no.
     const culpables = fuentesDelSitio()
-      .filter((f) => f.ruta !== "components/sitio/fotos.ts" && esGenerada(f.texto))
+      .filter((f) => esGenerada(f.texto))
       .map((f) => f.ruta);
 
     expect(culpables).toEqual([]);
+    expect(readdirSync(join(RAIZ, "public", "fotos")).filter(esGenerada)).toEqual([]);
   });
 
   it("cada foto de las dos secciones existe en public/, en todos sus tamaños", () => {

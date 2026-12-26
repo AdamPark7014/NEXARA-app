@@ -63,7 +63,12 @@ export class PageContentService {
         where: { companyId_section: { companyId, section } },
       });
     });
-    if (!row) throw new NotFoundException(`Sección "${section}" no tiene contenido publicado todavía.`);
+    // Sin nada publicado la página usa sus textos de fábrica: es lo normal, no un error que llene el registro.
+    // Una sección que no existe sí es un 404.
+    if (!row) {
+      if ((VALID_SECTIONS as readonly string[]).includes(section)) return { section, content: null };
+      throw new NotFoundException(`La sección "${section}" no existe.`);
+    }
     return { section: row.section, content: row.content };
   }
 

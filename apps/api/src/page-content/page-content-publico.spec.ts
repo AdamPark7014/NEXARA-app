@@ -42,8 +42,12 @@ describe('PageContentService.findPublished, lo que ve el público', () => {
     expect(texto).not.toContain('hasUnpublishedChanges');
   });
 
-  it('sin fila sigue siendo 404, y fetchPageSection cae a sus textos de respaldo', async () => {
-    await expect(servicio(null).findPublished('page_home')).rejects.toBeInstanceOf(NotFoundException);
+  it('sin nada publicado contesta vacío, y fetchPageSection cae a sus textos de respaldo', async () => {
+    await expect(servicio(null).findPublished('seo_home')).resolves.toEqual({ section: 'seo_home', content: null });
+  });
+
+  it('una sección que no existe sigue siendo 404', async () => {
+    await expect(servicio(null).findPublished('inventada')).rejects.toBeInstanceOf(NotFoundException);
   });
 });
 

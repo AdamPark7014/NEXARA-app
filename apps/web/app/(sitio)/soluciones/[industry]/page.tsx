@@ -13,6 +13,7 @@ import s from "@/components/sitio/sitio.module.css";
 import p from "@/components/sitio/paginas.module.css";
 import i from "@/components/sitio/interior.module.css";
 import HeroInterior from "@/components/sitio/HeroInterior";
+import { DirectorioFilas } from "@/components/sitio/DirectorioServicios";
 import SubNav from "@/components/sitio/SubNav";
 import Rutas, { type Ruta } from "@/components/sitio/TarjetasRuta";
 import MapaMexico from "@/components/sitio/MapaMexico";
@@ -28,6 +29,14 @@ import { visualIndustria, visualServicio } from "@/components/sitio/visuales";
 type Params = { industry: string };
 
 const siteUrl = (process.env.NEXT_PUBLIC_BASE_URL || "https://nexara.com.mx").replace(/\/+$/, "");
+
+/** La página de servicio que le toca a cada línea. */
+const PAGINA_DE_LINEA = {
+  cctv: "camaras-cctv",
+  redes: "redes-y-conectividad",
+  computo: "equipo-de-computo",
+  soporte: "soporte-ti-pyme",
+} as const;
 
 type Linea = { id: "cctv" | "redes" | "computo" | "soporte"; label: string; text: string };
 
@@ -242,6 +251,17 @@ export default async function IndustryHubPage(props: { params: Promise<Params> }
     path: hubPath,
   });
 
+  // Lo que más pide la industria, a la mano desde la primera pantalla; sin página propia va a su sección de Servicios.
+  const filas = hub.services.map((l) => {
+    const propia = getProgrammaticLandings().some((x) => x.industry.slug === params.industry && x.service.slug === PAGINA_DE_LINEA[l.id]);
+    return {
+      id: l.id,
+      nombre: l.label,
+      linea: l.text,
+      href: propia ? `${hubPath}/${PAGINA_DE_LINEA[l.id]}` : `/servicios#${l.id}`,
+    };
+  });
+
   const secciones = [
     { id: "riesgo", label: "El riesgo" },
     { id: "alcance", label: "Alcance" },
@@ -305,6 +325,7 @@ export default async function IndustryHubPage(props: { params: Promise<Params> }
             </a>
           </>
         }
+        lado={<DirectorioFilas etiqueta={`Lo que más pide ${hub.name.toLowerCase()}`} filas={filas} />}
         visual={
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}

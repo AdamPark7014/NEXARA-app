@@ -55,24 +55,13 @@ const PARES = new Set([
   "tecnico-ensamble-chasis-pc-taller",
   "tecnico-nexara-entrega-equipo-sitio",
   "tecnicos-mantenimiento-pc-colaboracion",
-  // Renders de servicio (modelo local, lenguaje del hero) y escenas de campo hechas en Higgsfield (12-2026).
+  // Renders de servicio (modelo local, lenguaje del hero, 12-2026): ilustran el servicio, nunca trabajo real.
   // Origen y cómo rehacerlas: C:\dev\datos\proyectos-claude\nexara\web-renders\LEEME.md
   "render-cctv",
   "render-redes",
   "render-computo",
   "render-soporte",
   "render-software",
-  "render-sala-monitoreo",
-  // Las seis escenas de campo que siguen son generadas y, desde el 06-12-2026, ninguna página las usa: donde el
-  // sitio habla de trabajo real solo van fotos reales (imagen-real.spec.tsx). Se quedan en el catálogo hasta que
-  // la regla de imagen cubra todo el sitio y se puedan borrar junto con sus archivos.
-  "campo-camara-domo-nexara",
-  "campo-rack-patch-nexara",
-  "campo-wifi-oficina-nexara",
-  // Escenas de campo hechas en la laptop (Z-Image) con el logo real puesto en la playera (pon_logo.py), 04-12-2026.
-  "campo-tecnico-site-nexara",
-  "campo-levantamiento-nexara",
-  "campo-monitoreo-nexara",
 ]);
 
 /** De estas también hay una de 640: son las que la portada carga en el teléfono. */

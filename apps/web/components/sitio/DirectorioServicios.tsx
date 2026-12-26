@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import PublicIcon from "@/app/components/PublicIcon";
-import { SENALES, type Senal } from "./senales";
+import { SENALES, senal, type Senal } from "./senales";
 import Flecha from "./Flecha";
 import d from "./directorio-servicios.module.css";
 
@@ -13,31 +13,46 @@ const LINEA: Record<Senal["id"], string> = {
   software: "Sistemas a la medida que ordenan tu operación.",
 };
 
+export type FilaDirectorio = { id: Senal["id"]; nombre: string; linea: string; href: string };
+
+/** Servicios a la mano en la primera pantalla: cada fila con su señal, qué resuelve y a dónde lleva. */
+export function DirectorioFilas({ etiqueta, filas }: { etiqueta: string; filas: FilaDirectorio[] }) {
+  return (
+    <nav aria-label={etiqueta}>
+      <ol className={d.lista}>
+        {filas.map((f) => {
+          const sv = senal(f.id);
+          return (
+            <li key={f.id} className={d.pieza} style={{ "--c": sv.color } as CSSProperties} data-luz="">
+              <a href={f.href} className={d.liga}>
+                <span className={d.icono} aria-hidden="true">
+                  <PublicIcon name={sv.icono} size={20} />
+                </span>
+                <span className={d.texto}>
+                  <span className={d.nombre}>{f.nombre}</span>
+                  <span className={d.linea} data-linea="">
+                    {f.linea}
+                  </span>
+                </span>
+                <Flecha />
+              </a>
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}
+
 /**
  * La primera pantalla de Servicios: la página es para escoger un servicio, así que abre con los cinco a la mano.
  * Cada uno lleva su señal (el mismo icono y color que en la portada) y baja a su sección.
  */
 export default function DirectorioServicios() {
   return (
-    <nav aria-label="Los cinco servicios">
-      <ol className={d.lista}>
-        {SENALES.map((sv) => (
-          <li key={sv.id} className={d.pieza} style={{ "--c": sv.color } as CSSProperties} data-luz="">
-            <a href={`#${sv.id}`} className={d.liga}>
-              <span className={d.icono} aria-hidden="true">
-                <PublicIcon name={sv.icono} size={20} />
-              </span>
-              <span className={d.texto}>
-                <span className={d.nombre}>{sv.nombre}</span>
-                <span className={d.linea} data-linea="">
-                  {LINEA[sv.id]}
-                </span>
-              </span>
-              <Flecha />
-            </a>
-          </li>
-        ))}
-      </ol>
-    </nav>
+    <DirectorioFilas
+      etiqueta="Los cinco servicios"
+      filas={SENALES.map((sv) => ({ id: sv.id, nombre: sv.nombre, linea: LINEA[sv.id], href: `#${sv.id}` }))}
+    />
   );
 }

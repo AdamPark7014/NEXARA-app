@@ -18,13 +18,15 @@ type Props = {
   tipoVisual?: "foto" | "mapa" | "libre";
   /** Títulos de más de ~30 caracteres (servicio × industria, servicio × ciudad) bajan un paso de tamaño. */
   tituloLargo?: boolean;
+  /** Pieza propia de la página al lado del texto (los servicios de la industria, el mapa de la ciudad). */
+  lado?: React.ReactNode;
 };
 
 /** Hero de las páginas de detalle: migas, título centrado, dos acciones y un visual ancho montado en el corte. */
-export default function HeroInterior({ id, migas, antetitulo, titulo, lead, acciones, visual, tipoVisual = "foto", tituloLargo }: Props) {
+export default function HeroInterior({ id, migas, antetitulo, titulo, lead, acciones, visual, tipoVisual = "foto", tituloLargo, lado }: Props) {
   const marco = tipoVisual === "mapa" ? `${i.heroVisual} ${i.heroVisualMapa}` : i.heroVisual;
   return (
-    <HeroPagina id={id} className={i.hero} visual={!visual ? undefined : tipoVisual === "libre" ? visual : <div className={marco} data-luz="">
+    <HeroPagina id={id} className={i.hero} lado={lado} visual={!visual ? undefined : tipoVisual === "libre" ? visual : <div className={marco} data-luz="">
             {visual}
             {tipoVisual === "foto" ? (
               <>

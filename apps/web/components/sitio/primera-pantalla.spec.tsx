@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import HeroPagina from "./HeroPagina";
-import DirectorioServicios from "./DirectorioServicios";
+import DirectorioServicios, { DirectorioFilas } from "./DirectorioServicios";
 import { SENALES } from "./senales";
 
 /**
@@ -34,6 +34,14 @@ describe("La primera pantalla propia de las páginas interiores", () => {
       expect(ligas[i].closest("li")).toHaveAttribute("data-luz");
       expect((ligas[i].closest("li") as HTMLElement).style.getPropertyValue("--c")).toBe(sv.color);
     });
+  });
+
+  it("una industria abre con sus líneas, cada una con la señal de su servicio", () => {
+    render(<DirectorioFilas etiqueta="Lo que más pide retail" filas={[{ id: "redes", nombre: "Redes y Wi‑Fi", linea: "Enlace estable.", href: "/soluciones/retail/redes-y-conectividad" }]} />);
+    const liga = within(screen.getByRole("navigation", { name: "Lo que más pide retail" })).getByRole("link");
+
+    expect(liga).toHaveAttribute("href", "/soluciones/retail/redes-y-conectividad");
+    expect((liga.closest("li") as HTMLElement).style.getPropertyValue("--c")).toBe(SENALES[1].color);
   });
 
   it("cada servicio dice en una línea qué resuelve", () => {
