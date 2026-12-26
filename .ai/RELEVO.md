@@ -112,7 +112,7 @@
   - Viáticos (pedir, asignar, reparto), vehículos, herramienta y material, tickets y clientes de servicio, proyectos (nuevo, plan, equipo, asignar paso, programar), actividades y formatos, operativo, cotizaciones y escáner de almacén; en iPhone también pagos y «Cuando no esté».
   - A quien su puesto no le enseña una lista le llega vacía, sin aviso: reintentar no la va a traer.
   - Piezas: web `useListaDeApoyo` + `AvisoDeApoyo` + `vaciaSinPermiso`; Android `leerDeApoyo` + `NxAvisoDeApoyo`; iOS iguales. Nada de `catch → []` en una lista que alimenta un formulario.
-  - Web, Android, iOS: hecho (web 2,676 pruebas en verde; las apps compilan en el CI). API: no aplica.
+  - Web, Android, iOS: hecho (web 2,676 pruebas en verde; las apps compilan en el CI). API: no aplica. Código: 2c6eaedc.
 
 ## 2026-12-25 21:59 México (03:59 UTC) · claude-code (nube, hilo «Igualar la app con la web») · Listas y totales que se cortaban sin avisar
 
