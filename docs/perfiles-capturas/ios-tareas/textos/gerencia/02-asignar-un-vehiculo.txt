@@ -10,9 +10,9 @@ Revisión
 Nada por revisar
 Prestados
 Asignar
-Nissan NP300 blanca, Ana Solís · regresa hoy, 09:05, Estado: Por salir
+Nissan NP300 blanca, Ana Solís · regresa hoy, 15:52, Estado: Por salir
 Nissan NP300 blanca
-Ana Solís · regresa hoy, 09:05
+Ana Solís · regresa hoy, 15:52
 Por salir
 Toyota Hilux gris, Marco Ruiz · regresa hoy, 18:00, Estado: Por salir
 Toyota Hilux gris
@@ -22,10 +22,10 @@ Mantenimiento y papeles, Servicios, seguro, verificación y datos de la unidad
 Mantenimiento y papeles
 Servicios, seguro, verificación y datos de la unidad
 Solicitudes por aprobar · 1
-Chevrolet Tornado · TSK-77-20, Pablo Nieto, 26 dic, 05:11 → 26 dic, 10:05, «Llevar cámaras y escalera»
+Chevrolet Tornado · TSK-77-20, Pablo Nieto, 26 dic, 11:58 → 26 dic, 16:52, «Llevar cámaras y escalera»
 Chevrolet Tornado · TSK-77-20
 Pablo Nieto
-26 dic, 05:11 → 26 dic, 10:05
+26 dic, 11:58 → 26 dic, 16:52
 «Llevar cámaras y escalera»
 Rechazar
 Aprobar
