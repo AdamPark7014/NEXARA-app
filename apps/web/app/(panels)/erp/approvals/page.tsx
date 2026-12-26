@@ -390,7 +390,7 @@ export default function ApprovalsPage() {
       {notice && <InlineAlert variant="success" message={notice} onDismiss={() => setNotice(null)} />}
 
       {!listo && token && !todoCaido ? (
-        <div className={s.list} aria-busy="true" aria-label="Cargando aprobaciones">
+        <div className={s.list} role="status" aria-busy="true" aria-label="Cargando aprobaciones">
           <div className={s.skeletonCard} />
           <div className={s.skeletonCard} />
         </div>

@@ -212,7 +212,7 @@ export default function EmployeeDetailPage() {
   }
   if (loading && !employee) {
     return (
-      <div aria-busy="true" aria-label="Cargando ficha">
+      <div role="status" aria-busy="true" aria-label="Cargando ficha">
         <div style={{ display: "flex", alignItems: "center", gap: 16, margin: "8px 0 24px" }}>
           <Skeleton width={56} height={56} radius={999} />
           <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 8 }}>

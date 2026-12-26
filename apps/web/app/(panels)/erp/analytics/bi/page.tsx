@@ -257,7 +257,7 @@ export default function BiPage() {
       )}
 
       {!loaded && loading && (
-        <div aria-busy="true" aria-label="Cargando analítica">
+        <div role="status" aria-busy="true" aria-label="Cargando analítica">
           <div className={s.kpis}>
             {[0, 1, 2, 3].map((i) => <div key={i} className={s.skeleton} style={{ height: 104 }} />)}
           </div>

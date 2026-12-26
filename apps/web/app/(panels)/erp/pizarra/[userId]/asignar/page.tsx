@@ -650,7 +650,7 @@ export default function AsignarActividadPage() {
             description={person ? `Solo ves los tipos que ${nombreCorto} puede recibir.` : undefined}
           >
             {!person && !loadError ? (
-              <div className={a.esqueletos} aria-busy="true" aria-label="Cargando tipos">
+              <div className={a.esqueletos} role="status" aria-busy="true" aria-label="Cargando tipos">
                 <Skeleton height={112} radius={16} />
                 <Skeleton height={112} radius={16} />
                 <Skeleton height={112} radius={16} />

@@ -88,7 +88,7 @@ const DESCRIPCION: Record<Vista, string> = {
 
 function TarjetasCargando() {
   return (
-    <div className={[rejillaEquipo, p.relleno].join(" ")} aria-busy="true" aria-label="Cargando al equipo">
+    <div className={[rejillaEquipo, p.relleno].join(" ")} role="status" aria-busy="true" aria-label="Cargando al equipo">
       {Array.from({ length: 8 }, (_, i) => (
         <div key={i} className={p.esqueleto}>
           <Skeleton width={74} height={74} radius={37} />

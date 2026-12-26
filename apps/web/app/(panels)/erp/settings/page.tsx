@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import PageChrome from "@/components/ui/PageChrome";
 import Section from "@/components/ui/Section";
 import Button from "@/components/ui/Button";
@@ -91,6 +91,14 @@ export default function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [searchQ, setSearchQ] = useState("");
   const deferredQ = useDeferredValue(searchQ);
+  /** «Sin nombre visible» abre solo esos parámetros: cada cifra lleva a su lista. */
+  const [soloSinNombre, setSoloSinNombre] = useState(false);
+  const anclaLista = useRef<HTMLDivElement>(null);
+  const verLista = useCallback((sinNombre: boolean) => {
+    setSoloSinNombre(sinNombre);
+    setSearchQ("");
+    anclaLista.current?.scrollIntoView({ block: "start" });
+  }, []);
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -106,25 +114,23 @@ export default function SettingsPage() {
 
   useEffect(() => { void load(); }, [load]);
 
-  const filteredCount = useMemo(() => {
+  const visibles = useMemo(() => {
     const q = deferredQ.trim().toLowerCase();
-    if (!q) return settings.length;
-    return settings.filter((s) => s.key.toLowerCase().includes(q) || (s.label ?? "").toLowerCase().includes(q) || s.value.toLowerCase().includes(q)).length;
-  }, [settings, deferredQ]);
+    const base = soloSinNombre ? settings.filter((s) => !s.label) : settings;
+    if (!q) return base;
+    return base.filter((s) => s.key.toLowerCase().includes(q) || (s.label ?? "").toLowerCase().includes(q) || s.value.toLowerCase().includes(q));
+  }, [settings, deferredQ, soloSinNombre]);
+  const filteredCount = visibles.length;
 
   const grouped = useMemo(() => {
-    const q = deferredQ.trim().toLowerCase();
-    const filtered = q
-      ? settings.filter((s) => s.key.toLowerCase().includes(q) || (s.label ?? "").toLowerCase().includes(q) || s.value.toLowerCase().includes(q))
-      : settings;
     const map = new Map<string, SettingRow[]>();
-    for (const s of filtered) {
+    for (const s of visibles) {
       const list = map.get(s.category);
       if (list) list.push(s);
       else map.set(s.category, [s]);
     }
     return Array.from(map.entries()).sort((a, b) => categoryLabel(a[0]).localeCompare(categoryLabel(b[0]), "es"));
-  }, [settings, deferredQ]);
+  }, [visibles]);
 
   const stats = useMemo(() => ({
     total: settings.length,
@@ -238,22 +244,25 @@ export default function SettingsPage() {
           <MetricStrip
             ariaLabel="Resumen de parámetros"
             metrics={[
-              { label: "Parámetros", value: stats.total },
-              { label: "Categorías", value: stats.categories },
+              { label: "Parámetros", value: stats.total, onClick: () => verLista(false) },
+              { label: "Categorías", value: stats.categories, onClick: () => verLista(false) },
               {
                 label: "Sin nombre visible",
                 value: stats.unnamed,
                 tone: stats.unnamed > 0 ? "warning" : "success",
                 hint: stats.unnamed > 0 ? "Agrega un nombre para identificarlos" : "Todos tienen nombre",
+                onClick: stats.unnamed > 0 ? () => verLista(true) : undefined,
               },
             ]}
           />
         </div>
       )}
 
+      <div ref={anclaLista} aria-hidden="true" style={{ scrollMarginTop: 80 }} />
       <FilterToolbar
         search={{ value: searchQ, onChange: setSearchQ, placeholder: "Buscar por nombre, clave o valor…", ariaLabel: "Buscar parámetros" }}
-        onClear={() => setSearchQ("")}
+        toggles={stats.unnamed > 0 || soloSinNombre ? [{ label: "Solo sin nombre visible", value: soloSinNombre, onChange: setSoloSinNombre }] : undefined}
+        onClear={() => { setSearchQ(""); setSoloSinNombre(false); }}
         resultCount={initialLoading ? null : filteredCount}
       />
 
@@ -277,12 +286,12 @@ export default function SettingsPage() {
         />
       )}
       {loaded && grouped.length === 0 && (
-        searchQ ? (
+        searchQ || soloSinNombre ? (
           <EmptyState
             icon="🔎"
             title="Sin coincidencias"
             description="Ningún parámetro coincide con la búsqueda."
-            action={<Button size="sm" variant="secondary" onClick={() => setSearchQ("")}>Limpiar búsqueda</Button>}
+            action={<Button size="sm" variant="secondary" onClick={() => { setSearchQ(""); setSoloSinNombre(false); }}>Limpiar búsqueda</Button>}
           />
         ) : (
           <EmptyState

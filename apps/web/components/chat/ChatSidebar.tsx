@@ -204,7 +204,7 @@ export default function ChatSidebar({
           </span>
           <span className={styles.filaTxt}>
             <span className={styles.filaNombre}>
-              <span>
+              <span title={c.name}>
                 {c.kind === "DIRECT" ? null : <span aria-hidden="true"># </span>}
                 {c.name}
               </span>

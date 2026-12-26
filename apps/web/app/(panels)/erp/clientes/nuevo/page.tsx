@@ -108,7 +108,7 @@ export default function NuevoClientePage() {
   }
   if (puedeAgregar === null) {
     return (
-      <div className={styles.pagina} aria-busy="true" aria-label="Cargando formulario">
+      <div className={styles.pagina} role="status" aria-busy="true" aria-label="Cargando formulario">
         <div className={styles.skeletonHead}>
           <Skeleton width={120} height={12} />
           <Skeleton width={240} height={26} />

@@ -71,7 +71,7 @@ function FilaEspera({ e, ahora, onAprobar }: { e: Espera; ahora: Date; onAprobar
 
 function Esqueleto() {
   return (
-    <div aria-busy="true" aria-label="Cargando lo que espera tu aprobación">
+    <div role="status" aria-busy="true" aria-label="Cargando lo que espera tu aprobación">
       <div className={s.subcab}>
         <span className={s.sk} style={{ width: 180, height: 13 }} />
       </div>

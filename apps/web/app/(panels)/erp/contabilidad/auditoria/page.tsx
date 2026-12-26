@@ -157,6 +157,8 @@ export default function AuditoriaPage() {
   const [fDesde, setFDesde] = useState("");
   const [fHasta, setFHasta] = useState("");
   const [busqueda, setBusqueda] = useState("");
+  /** «Bajas y rechazos» deja a la vista solo esos eventos de la página: la cifra lleva a su lista. */
+  const [soloBajas, setSoloBajas] = useState(false);
 
   /**
    * No hay endpoint de catálogos, así que las opciones salen de lo cargado —
@@ -281,15 +283,16 @@ export default function AuditoriaPage() {
 
   const filtradas = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
-    if (!q) return rows;
-    return rows.filter((r) =>
+    const base = soloBajas ? rows.filter((r) => tonoAccion(r.action) === "danger") : rows;
+    if (!q) return base;
+    return base.filter((r) =>
       `${r.user?.nombre ?? "Sistema"} ${r.user?.email ?? ""} ${r.action} ${auditActionLabel(
         r.action,
       )} ${r.entityType} ${auditEntityLabel(r.entityType)} ${r.entityId}`
         .toLowerCase()
         .includes(q),
     );
-  }, [rows, busqueda]);
+  }, [rows, busqueda, soloBajas]);
 
   const columns: Column<AuditRow>[] = [
     {
@@ -360,11 +363,12 @@ export default function AuditoriaPage() {
    * resuelve de otra manera.
    */
   const hayFiltros = Boolean(
-    fUsuario || fEntidad || fAccion || fDesde || fHasta || busqueda.trim(),
+    fUsuario || fEntidad || fAccion || fDesde || fHasta || busqueda.trim() || soloBajas,
   );
 
   const limpiarFiltros = useCallback(() => {
     setBusqueda("");
+    setSoloBajas(false);
     setFUsuario("");
     setFEntidad("");
     setFAccion("");
@@ -414,9 +418,11 @@ export default function AuditoriaPage() {
         tone: borrados > 0 ? "danger" : "default",
         icon: <DeleteOutlineOutlinedIcon />,
         iconTone: "neutral",
+        onClick: borrados > 0 || soloBajas ? () => setSoloBajas((v) => !v) : undefined,
+        pressed: soloBajas,
       },
     ];
-  }, [filtradas, loading, rows.length, total]);
+  }, [filtradas, loading, rows.length, total, soloBajas]);
 
   const antes = abierta && esObjeto(abierta.previousData) ? (abierta.previousData as Record<string, unknown>) : null;
   const despues = abierta ? datosDespues(abierta) : null;

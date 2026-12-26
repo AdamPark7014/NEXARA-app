@@ -58,7 +58,7 @@ function FilaPersona({ x, abriendo, errorChat, onChat }: { x: Excepcion; abriend
 
 function Esqueleto() {
   return (
-    <div aria-busy="true" aria-label="Cargando el equipo">
+    <div role="status" aria-busy="true" aria-label="Cargando el equipo">
       {[0, 1].map((i) => (
         <div className={s.persona} key={i}>
           <span className={s.sk} style={{ width: 36, height: 36, borderRadius: "50%" }} />

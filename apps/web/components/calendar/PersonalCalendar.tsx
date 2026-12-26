@@ -226,7 +226,7 @@ export default function PersonalCalendar({ embedded = false }: { embedded?: bool
         />
 
         {events === null && loading ? (
-          <div className={styles.events} aria-busy="true" aria-label="Cargando agenda">
+          <div className={styles.events} role="status" aria-busy="true" aria-label="Cargando agenda">
             {[0, 1, 2, 3].map((i) => <div key={i} className={styles.skeleton} />)}
           </div>
         ) : events === null ? null : grouped.length === 0 ? (

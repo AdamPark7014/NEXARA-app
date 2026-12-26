@@ -164,7 +164,7 @@ function aviso(texto?: string) {
 
 function Cargando() {
   return (
-    <div className={styles.pagina} aria-busy="true" aria-label="Cargando cliente">
+    <div className={styles.pagina} role="status" aria-busy="true" aria-label="Cargando cliente">
       <div className={styles.skeletonHead}>
         <Skeleton width={120} height={12} />
         <Skeleton width="42%" height={26} />

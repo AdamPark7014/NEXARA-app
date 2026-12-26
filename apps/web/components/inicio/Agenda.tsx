@@ -20,7 +20,7 @@ export default function Agenda({ carga, items }: { carga: Carga<unknown>; items:
       {carga.sinPermiso ? (
         <p className={s.estadoLado}>Tu rol no tiene agenda de reuniones.</p>
       ) : carga.cargando && !items ? (
-        <div aria-busy="true" aria-label="Cargando la agenda">
+        <div role="status" aria-busy="true" aria-label="Cargando la agenda">
           {[0, 1].map((i) => (
             <div className={s.agenda} key={i}>
               <span className={s.sk} style={{ width: 40, height: 13 }} />

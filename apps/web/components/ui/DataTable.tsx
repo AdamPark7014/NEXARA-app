@@ -532,7 +532,7 @@ export function PersonCell({
     <span className={styles.person} title={title}>
       <Avatar name={name} avatarUrl={avatarUrl} size={size} presence={presence} />
       <span className={styles.personText}>
-        <span className={styles.personName}>{name}</span>
+        <span className={styles.personName} title={title ? undefined : name}>{name}</span>
         {subtitle ? (
           <span className={styles.personSub} title={typeof subtitle === "string" ? subtitle : undefined}>
             {subtitle}
@@ -658,6 +658,8 @@ export function Tag({
   const fs = size === "sm" ? 11 : 12;
   const padY = size === "sm" ? 2 : 3;
   const padX = size === "sm" ? 7 : 9;
+  // Mayúsculas solo en etiquetas cortas («ACTIVA»): «Coordinador de operaciones» en mayúsculas se lee peor.
+  const largo = typeof children === "string" && children.trim().length > 14;
 
   return (
     <span
@@ -673,8 +675,8 @@ export function Tag({
         color,
         border: `1px solid ${ring}`,
         whiteSpace: "nowrap",
-        letterSpacing: "0.03em",
-        textTransform: "uppercase",
+        letterSpacing: largo ? "0.01em" : "0.03em",
+        textTransform: largo ? "none" : "uppercase",
         lineHeight: 1.1,
       }}
     >

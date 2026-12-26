@@ -57,7 +57,7 @@ export default function TuFirma({ token }: { token: string }) {
       </div>
 
       {estado.fase === "cargando" ? (
-        <div aria-busy="true" aria-label="Cargando tu firma">
+        <div role="status" aria-busy="true" aria-label="Cargando tu firma">
           <SkeletonRows rows={3} label="Cargando tu firma" />
         </div>
       ) : estado.fase === "error" ? (

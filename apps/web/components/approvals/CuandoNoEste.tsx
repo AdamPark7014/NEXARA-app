@@ -136,7 +136,7 @@ export default function CuandoNoEste({ token, miId }: { token: string; miId: num
       </div>
 
       {estado.fase === "cargando" ? (
-        <div aria-busy="true" aria-label="Cargando tus delegaciones">
+        <div role="status" aria-busy="true" aria-label="Cargando tus delegaciones">
           <SkeletonRows rows={2} label="Cargando tus delegaciones" />
         </div>
       ) : estado.fase === "no-aplica" ? (

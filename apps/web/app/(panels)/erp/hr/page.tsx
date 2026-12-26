@@ -1185,13 +1185,14 @@ export default function HrPage() {
             <SkeletonList rows={2} />
           ) : dashboard ? (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 14 }}>
-              <KpiCard label="Permisos por aprobar" value={dashboard.pendingLeaves} variant={dashboard.pendingLeaves > 0 ? "warning" : "positive"} />
-              <KpiCard label="Aprobados este mes" value={dashboard.approvedLeavesThisMonth} variant="positive" />
-              <KpiCard label="Evaluaciones registradas" value={dashboard.totalReviews} />
+              <KpiCard label="Permisos por aprobar" value={dashboard.pendingLeaves} variant={dashboard.pendingLeaves > 0 ? "warning" : "positive"} hint="Ver y resolver" onClick={() => setTab("permisos")} />
+              <KpiCard label="Aprobados este mes" value={dashboard.approvedLeavesThisMonth} variant="positive" hint="Ver permisos" onClick={() => setTab("permisos")} />
+              <KpiCard label="Evaluaciones registradas" value={dashboard.totalReviews} hint="Ver evaluaciones" onClick={() => setTab("evaluaciones")} />
               <KpiCard
                 label="Calificación promedio"
                 value={Number(dashboard.avgRating ?? 0).toLocaleString("es-MX", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
-                hint="De 1 a 5"
+                hint="De 1 a 5 · ver evaluaciones"
+                onClick={() => setTab("evaluaciones")}
                 variant={dashboard.avgRating >= 4 ? "positive" : dashboard.avgRating >= 3 ? "default" : "warning"}
               />
             </div>

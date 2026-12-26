@@ -70,7 +70,7 @@ function CeldaDinero({ cifra, actualizando }: { cifra: CifraDeDinero; actualizan
 
 function CeldaEsqueleto({ etiqueta }: { etiqueta: string }) {
   return (
-    <div className={s.celda} aria-busy="true" aria-label={`Cargando ${etiqueta}`}>
+    <div className={s.celda} role="status" aria-busy="true" aria-label={`Cargando ${etiqueta}`}>
       <div className={s.etiqueta}>{etiqueta}</div>
       <span className={s.sk} style={{ width: "70%", height: 31, margin: "4px 0 8px" }} />
       <span className={s.sk} style={{ width: "85%", height: 13, marginBottom: 6 }} />

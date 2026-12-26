@@ -71,7 +71,7 @@ const FOTO_MINIATURA: CSSProperties = { width: "100%", height: "100%", objectFit
 
 function FichaCargando() {
   return (
-    <div className={f.cargando} aria-busy="true" aria-label="Cargando perfil">
+    <div className={f.cargando} role="status" aria-busy="true" aria-label="Cargando perfil">
       <Skeleton width={180} height={14} />
       <Card>
         <div className={f.cargandoCabeza}>

@@ -126,7 +126,7 @@ const byPriorityThenDate = (a: Notif, b: Notif) => {
 
 function SkeletonList() {
   return (
-    <div className={s.list} aria-busy="true" aria-label="Cargando">
+    <div className={s.list} role="status" aria-busy="true" aria-label="Cargando">
       {[0, 1, 2, 3].map((i) => <div key={i} className={s.skeleton} />)}
     </div>
   );
@@ -337,7 +337,7 @@ export default function NotificationsCenterPage() {
             metrics={[
               { label: "sin leer", value: stats.unread, onClick: () => changeView("notifications") },
               { label: "para atender ahora", value: actionable.length, tone: actionable.length ? "warning" : "default", onClick: () => changeView("action") },
-              { label: "prioridad alta", value: stats.high, tone: stats.high ? "danger" : "default" },
+              { label: "prioridad alta", value: stats.high, tone: stats.high ? "danger" : "default", onClick: () => changeView("action") },
             ]}
           />
         </div>

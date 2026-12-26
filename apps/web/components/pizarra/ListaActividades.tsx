@@ -154,7 +154,7 @@ export default function ListaActividades({
 
       {visibles == null ? (
         cargando ? (
-          <div aria-busy="true" aria-label="Cargando actividades">
+          <div role="status" aria-busy="true" aria-label="Cargando actividades">
             {Array.from({ length: 5 }, (_, i) => (
               <div key={i} className={s.renglon}>
                 <div className={s.texto}>

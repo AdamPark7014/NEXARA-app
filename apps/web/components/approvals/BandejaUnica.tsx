@@ -143,7 +143,7 @@ export default function BandejaUnica({
   }
   if (grupos === null) {
     return (
-      <div className={s.rejilla} aria-busy="true" aria-label="Juntando lo que espera tu firma">
+      <div className={s.rejilla} role="status" aria-busy="true" aria-label="Juntando lo que espera tu firma">
         <div className={s.esqueleto} />
       </div>
     );
