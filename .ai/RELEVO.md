@@ -5,6 +5,11 @@
 
 
 
+- **2026-12-26 15:55 México (21:55 UTC) · claude-code (laptop, hilo «Retomar Nexara desde la otra cuenta») · AN-1149 ligada y AN-1150 en espera.** Solo datos de producción; sin código.
+  Adam (26-12): el cliente de la AN-1149 es de tipo servicio. No existía en ningún catálogo: se dio de alta en Servicios (prefijo TML, encargado Luis) con su cliente de operación y su ficha en el padrón, y la actividad quedó como «Servicios · Cotización». Su estatus no cambió.
+  AN-1150 (110 lectores): Adam pidió dejarla en espera. Sigue sin cliente a propósito; no asignarle uno sin que él lo diga.
+  Falta: RFC, razón social y contacto del cliente. AN-1147: que Adam diga si lleva instalación o es solo suministro. SQL, ensayo y reversa en `C:\dev\temporal\actividades-1226`.
+
 - **2026-12-26 15:00 México (21:00 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Documentos de proyecto y defectos vistos en las capturas de los perfiles.** SIN PUBLICAR. Copia de trabajo: `C:\dev\temporal\nexara-telefono`.
   Este hilo toma también preparar la siguiente versión (Android 34, iOS 28), cuando estén en main supervisión, áreas de llamadas y plantillas en dólares. Pide el OK de Adam antes de publicar.
   Web: en Documentos de un proyecto el nombre abre el archivo y queda solo «Descargar». En las apps no estaban juntos los dos botones.
