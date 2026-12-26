@@ -1,0 +1,117 @@
+Módulos
+Centro de control
+Centro de control
+Activas
+Cierre de actividades al terminar el día, Desde 20 nov
+Cierre de actividades al terminar el día
+Desde 20 nov
+Avisos de asistencia y actividad, Desde 16 dic
+Avisos de asistencia y actividad
+Desde 16 dic
+Pedir destino al enviar una cotización, Proyecto, servicio o cliente final.
+Pedir destino al enviar una cotización
+Proyecto, servicio o cliente final.
+Pedir de qué proyecto es cada traslado, El título propone uno; si no hay a cuál, se pide.
+Pedir de qué proyecto es cada traslado
+El título propone uno; si no hay a cuál, se pide.
+Mandar el pasaje a Viáticos, Al terminar un trayecto en transporte, su pasaje queda como solicitud por aprobar.
+Mandar el pasaje a Viáticos
+Al terminar un trayecto en transporte, su pasaje queda como solicitud por aprobar.
+Pedir el papel de cada persona en el proyecto, Sin equipo ni papeles, un proyecto no pasa a En curso.
+Pedir el papel de cada persona en el proyecto
+Sin equipo ni papeles, un proyecto no pasa a En curso.
+Mirar las evidencias antes que el jefe, La IA señala fotos borrosas o que no corresponden. Aprueba el jefe.
+Mirar las evidencias antes que el jefe
+La IA señala fotos borrosas o que no corresponden. Aprueba el jefe.
+Historial de cada registro, Guarda quién cambió qué, con su antes y su después.
+Historial de cada registro
+Guarda quién cambió qué, con su antes y su después.
+Reporte diario de la IA, Avisa a dirección si ayer la IA se portó raro.
+Reporte diario de la IA
+Avisa a dirección si ayer la IA se portó raro.
+Aprendiendo
+Foto o formulario enviado dos veces, Sin fecha de inicio
+Foto o formulario enviado dos veces
+Sin fecha de inicio
+Salida o regreso de comida repetido, Sin fecha de inicio
+Salida o regreso de comida repetido
+Sin fecha de inicio
+Segundo toque de entrada o salida, Sin fecha de inicio
+Segundo toque de entrada o salida
+Sin fecha de inicio
+Dos personas editan lo mismo, Sin fecha de inicio
+Dos personas editan lo mismo
+Sin fecha de inicio
+Aviso antes del cierre de jornada, Sin fecha de inicio
+Aviso antes del cierre de jornada
+Sin fecha de inicio
+Folio de actividad sin choques, Sin fecha de inicio
+Folio de actividad sin choques
+Sin fecha de inicio
+Vigilante de datos, Revisa las reglas de los datos cada mañana a las 7:40. Solo lee.
+Vigilante de datos
+Revisa las reglas de los datos cada mañana a las 7:40. Solo lee.
+Caja negra de errores, Cuenta los errores que ve la gente, sin saber quién.
+Caja negra de errores
+Cuenta los errores que ve la gente, sin saber quién.
+Envíos repetidos, Detecta el mismo envío dos veces: doble toque o cola sin señal.
+Envíos repetidos
+Detecta el mismo envío dos veces: doble toque o cola sin señal.
+Escalación de aprobaciones, Avisa a quien decide cuando algo lleva horas de jornada esperando.
+Escalación de aprobaciones
+Avisa a quien decide cuando algo lleva horas de jornada esperando.
+Cortacorriente de la IA, Cuenta fallos seguidos y deja una tarjeta a desarrollo.
+Cortacorriente de la IA
+Cuenta fallos seguidos y deja una tarjeta a desarrollo.
+Relleno de la complejidad sugerida, Llena la complejidad sugerida de las actividades que no la tienen.
+Relleno de la complejidad sugerida
+Llena la complejidad sugerida de las actividades que no la tienen.
+Apagadas
+Cada quien ve solo lo suyo, Cotizaciones, precios y evidencias: las propias, las de su gente y las compartidas.
+Cada quien ve solo lo suyo
+Cotizaciones, precios y evidencias: las propias, las de su gente y las compartidas.
+Captura guiada al sacar un vehículo, Cinco pasos con fotos, y la actividad para la que sale.
+Captura guiada al sacar un vehículo
+Cinco pasos con fotos, y la actividad para la que sale.
+Historial que no se borra, Guarda el Historial en su propia tabla, sin el borrado a los 90 días.
+Historial que no se borra
+Guarda el Historial en su propia tabla, sin el borrado a los 90 días.
+Deshacer un cambio desde el Historial, Devuelve un cambio a como estaba, solo en actividades, proyectos y vehículos.
+Deshacer un cambio desde el Historial
+Devuelve un cambio a como estaba, solo en actividades, proyectos y vehículos.
+Historial de viáticos y gastos, Hoy solo lo ven los administradores de la consola.
+Historial de viáticos y gastos
+Hoy solo lo ven los administradores de la consola.
+Memoria del vigilante, Guarda cada cosa rota con desde cuándo lo está.
+Memoria del vigilante
+Guarda cada cosa rota con desde cuándo lo está.
+Memoria de las reglas en aprendizaje, Guarda cuántas veces habría actuado cada regla, día por día.
+Memoria de las reglas en aprendizaje
+Guarda cuántas veces habría actuado cada regla, día por día.
+Aviso a dirección si la IA cae, Hoy el aviso solo llega a la cuenta de desarrollo.
+Aviso a dirección si la IA cae
+Hoy el aviso solo llega a la cuenta de desarrollo.
+Vigilante de tareas programadas, Revisa cada 5 minutos que las tareas sigan corriendo.
+Vigilante de tareas programadas
+Revisa cada 5 minutos que las tareas sigan corriendo.
+Pausar las reglas nuevas, Para detener de una vez todo lo que se está probando
+Pausar las reglas nuevas
+Para detener de una vez todo lo que se está probando
+Resumen
+Reglas
+Empresa
+Inicio
+Inicio
+Inicio
+Actividades
+Actividades
+Actividades
+Chat
+Chat
+Chat
+Asistencia
+Asistencia
+Asistencia
+Módulos
+Módulos
+Módulos

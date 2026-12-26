@@ -16,13 +16,13 @@ de 1 h planeadas
 va en tiempo
 Estándar: 1 h
 Tope: 1 h 15 min (plan + 25 %)
-Plan, 1 h, Real, —, Entrega, 25 dic
+Plan, 1 h, Real, —, Entrega, 26 dic
 Plan
 1 h
 Real
 —
 Entrega
-25 dic
+26 dic
 Herramientas a ocupar
 Nadie ha dicho qué hay que llevar.
 Definir herramientas
@@ -47,12 +47,12 @@ Tiempo por omisión 1 h · Supuesto: sin historial del tipo: 1 h
 Tipo, Preventivo
 Tipo
 Preventivo
-Asignación, 25 dic, 15:55
+Asignación, 26 dic, 01:06
 Asignación
-25 dic, 15:55
-Entrega esperada, 25 dic
+26 dic, 01:06
+Entrega esperada, 26 dic
 Entrega esperada
-25 dic
+26 dic
 Asignar a esta actividad
 Queda apartado para la persona; al terminar, comprueba su uso.
 Asignar vehículo

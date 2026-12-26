@@ -1,0 +1,212 @@
+Módulos
+Centro de control
+Centro de control
+Quién firma
+Viáticos, Coordinador de Operaciones, luego CEO
+Viáticos
+Coordinador de Operaciones, luego CEO
+Vehículos, Coordinador Administrativo, luego CEO
+Vehículos
+Coordinador Administrativo, luego CEO
+Multas, Coordinador de Operaciones, luego Administrativo, luego CEO
+Multas
+Coordinador de Operaciones, luego Administrativo, luego CEO
+Se firma en orden. Lo que ya iba en camino termina con la cadena con la que se pidió.
+Jornada
+Hora de entrada, 10:00
+Hora de entrada
+10:00
+Hora de salida, 18:00
+Hora de salida
+18:00
+Tolerancia de entrada, 15 min
+Tolerancia de entrada
+15 min
+Asistencia
+Radio del sitio al checar, 300 m
+Radio del sitio al checar
+300 m
+Actividades
+Radio de la zona de la actividad, 500 m
+Radio de la zona de la actividad
+500 m
+Recordar una actividad atrasada, 0 h
+Recordar una actividad atrasada
+0 h
+Evidencias
+Tamaño máximo de foto, Aún fijo en el sistema, 1280 px
+Tamaño máximo de foto
+Aún fijo en el sistema
+1280 px
+Calidad de foto, Aún fijo en el sistema, 0.6
+Calidad de foto
+Aún fijo en el sistema
+0.6
+Tramo máximo de cable y tubería, 30 m
+Tramo máximo de cable y tubería
+30 m
+Evidencias por lote al aprobar, 100
+Evidencias por lote al aprobar
+100
+Herramientas
+Vigencia del código de recogida, 48 h
+Vigencia del código de recogida
+48 h
+Avisos
+Aviso del plan del día siguiente, 17:00
+Aviso del plan del día siguiente
+17:00
+Repetir «sin actividad», 60 min
+Repetir «sin actividad»
+60 min
+Repetir «sin entrada», 60 min
+Repetir «sin entrada»
+60 min
+Tope de avisos «sin actividad» al día, 60
+Tope de avisos «sin actividad» al día
+60
+Repetir «por vencer», 30 min
+Repetir «por vencer»
+30 min
+Avisar al jefe: sin actividad, 4 avisos
+Avisar al jefe: sin actividad
+4 avisos
+Avisar al jefe: sin entrada, 30 min
+Avisar al jefe: sin entrada
+30 min
+Avisos que suenan al día por persona, 15
+Avisos que suenan al día por persona
+15
+Aviso de cierre del día, 18:30
+Aviso de cierre del día
+18:30
+Desempeño
+Peso de Confiabilidad, 30%
+Peso de Confiabilidad
+30%
+Peso de Calidad, 25%
+Peso de Calidad
+25%
+Peso de Rendimiento, 30%
+Peso de Rendimiento
+30%
+Peso de Disciplina, 15%
+Peso de Disciplina
+15%
+Meta de Rendimiento en campo, 60%
+Meta de Rendimiento en campo
+60%
+Meta de Rendimiento en oficina, 70%
+Meta de Rendimiento en oficina
+70%
+Holgura de «en tiempo», 10%
+Holgura de «en tiempo»
+10%
+Actividades para entrar al ranking, 3
+Actividades para entrar al ranking
+3
+Peso de una «No cumplida», 2 veces
+Peso de una «No cumplida»
+2 veces
+Tope por actividad, 3 veces
+Tope por actividad
+3 veces
+Quién compite en «Campo y soporte», Ingeniero de Campo, Ingeniero de Soporte
+Quién compite en «Campo y soporte»
+Ingeniero de Campo, Ingeniero de Soporte
+Proyectos
+Jornada de un proyecto, 8 h
+Jornada de un proyecto
+8 h
+Tope de horas por día, 12 h
+Tope de horas por día
+12 h
+Días de trabajo por semana, 6 días
+Días de trabajo por semana
+6 días
+Horas por cámara, 1.5 h
+Horas por cámara
+1.5 h
+Horas por metro de tubería, 0.2 h
+Horas por metro de tubería
+0.2 h
+Horas por metro de cable, 0.05 h
+Horas por metro de cable
+0.05 h
+Horas por monitor, 1 h
+Horas por monitor
+1 h
+Horas por grabador o rack, 4 h
+Horas por grabador o rack
+4 h
+Margen crítico de un proyecto, 10%
+Margen crítico de un proyecto
+10%
+Cotizaciones
+Preguntar por un borrador, 48 h
+Preguntar por un borrador
+48 h
+Primer seguimiento, 3 días
+Primer seguimiento
+3 días
+Segundo seguimiento, 7 días
+Segundo seguimiento
+7 días
+Aviso de costo distinto en CT, 3%
+Aviso de costo distinto en CT
+3%
+Traslados
+Pasaje de un camión, $8.5
+Pasaje de un camión
+$8.5
+Aviso de desvío, 300 m
+Aviso de desvío
+300 m
+Asistente
+Dónde contesta el asistente, Chat privado del personal, @Nexi en los grupos
+Dónde contesta el asistente
+Chat privado del personal, @Nexi en los grupos
+Preguntas abiertas por persona al día, 20
+Preguntas abiertas por persona al día
+20
+Preguntas por visitante al día, 25
+Preguntas por visitante al día
+25
+Preguntas de la página pública al día, 400
+Preguntas de la página pública al día
+400
+Llamadas
+Llamar desde Nexara, De fábrica: Apagado, Prendido
+Llamar desde Nexara
+De fábrica: Apagado
+Prendido
+La IA contesta a los clientes, Prendido
+La IA contesta a los clientes
+Prendido
+Minuta de cada llamada, Prendido
+Minuta de cada llamada
+Prendido
+Invitados con enlace, Prendido
+Invitados con enlace
+Prendido
+Segundos que suena cada tanda, 20 s
+Segundos que suena cada tanda
+20 s
+Resumen
+Reglas
+Empresa
+Inicio
+Inicio
+Inicio
+Actividades
+Actividades
+Actividades
+Chat
+Chat
+Chat
+Asistencia
+Asistencia
+Asistencia
+Módulos
+Módulos
+Módulos
