@@ -78,9 +78,9 @@ final class PerfilesUITests: XCTestCase {
             capturar("01-modulos-\(n)")
         }
         // «Mi perfil» se abre con tu foto de la cabecera.
-        let foto = app.descendants(matching: .any).matching(identifier: "cabecera-perfil").firstMatch
+        let foto = app.descendants(matching: .any).matching(identifier: enTableta ? "escritorio-perfil" : "cabecera-perfil").firstMatch
         abrir()
-        if irAModulos(), foto.waitForExistence(timeout: 6) {
+        if enTableta || irAModulos(), foto.waitForExistence(timeout: 6) {
             foto.tap()
             Thread.sleep(forTimeInterval: 4)
             capturar("90-perfil")

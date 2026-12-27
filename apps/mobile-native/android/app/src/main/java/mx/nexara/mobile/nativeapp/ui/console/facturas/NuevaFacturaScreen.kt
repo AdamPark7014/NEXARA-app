@@ -257,6 +257,8 @@ private fun HojaContraparte(s: NuevaFacturaUiState, vm: NuevaFacturaViewModel, o
 private fun HojaConcepto(inicial: Concepto, nuevo: Boolean, onCerrar: () -> Unit, onListo: (Concepto) -> Unit, onQuitar: () -> Unit) {
     var c by remember(inicial.clave) { mutableStateOf(inicial) }
     var descuento by remember(inicial.clave) { mutableStateOf(FacturasRules.claveDeTasa(inicial.descuento)) }
+    // Lo de siempre a la vista; lo fiscal se abre si hace falta. Una clave SAT mal escrita no se queda escondida.
+    var fiscal by remember(inicial.clave) { mutableStateOf(inicial.descuento != null || inicial.retIsr != null || inicial.retIva != null) }
     val problema = FacturasRules.problemaDeConcepto(c)
     NxSheet(
         onDismiss = onCerrar,
@@ -264,7 +266,7 @@ private fun HojaConcepto(inicial: Concepto, nuevo: Boolean, onCerrar: () -> Unit
         fraccionDeAlto = 0.88f,
         etiquetaAccion = "Listo",
         accionHabilitada = problema == null,
-        motivoDeshabilitada = problema.takeIf { c.descripcion.isNotBlank() && c.precio.isNotEmpty() },
+        motivoDeshabilitada = problema,
         onAccion = { onListo(c) },
         etiquetaDestructiva = if (nuevo) null else "Quitar concepto",
         onDestructiva = if (nuevo) null else onQuitar,
@@ -275,16 +277,26 @@ private fun HojaConcepto(inicial: Concepto, nuevo: Boolean, onCerrar: () -> Unit
             NxFormTextField(value = c.cantidad, onValueChange = { c = c.copy(cantidad = decimal(it)) }, label = "Cantidad", keyboardType = KeyboardType.Decimal, modifier = Modifier.weight(1f))
             NxFormTextField(value = c.precio, onValueChange = { c = c.copy(precio = decimal(it)) }, label = "Precio sin IVA", keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done, modifier = Modifier.weight(1.4f))
         }
+        Opciones("IVA", FacturasRules.IVAS, c.iva) { c = c.copy(iva = it) }
+        NotaDeHoja("Importe con impuestos: ${Dinero.pesos(FacturasRules.total(listOf(c)))}")
+        if (!fiscal) {
+            NxGrupo {
+                NxFila(
+                    principal = "Descuento, retenciones y claves SAT",
+                    secundario = "Sin descuento ni retención · ${c.claveProducto} · ${c.claveUnidad}",
+                    onClick = { fiscal = true },
+                    separador = false,
+                )
+            }
+            return@NxSheet
+        }
         NxFormTextField(value = descuento, onValueChange = {
             descuento = decimal(it)
             c = c.copy(descuento = descuento.toDoubleOrNull()?.takeIf { n -> n > 0.0 })
         }, label = "Descuento en pesos (opcional)", keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done)
-        Opciones("IVA", FacturasRules.IVAS, c.iva) { c = c.copy(iva = it) }
         Opciones("Retención de ISR", FacturasRules.conLaActual(FacturasRules.RETENCIONES_ISR, inicial.retIsr), FacturasRules.claveDeTasa(c.retIsr)) { c = c.copy(retIsr = it.toDoubleOrNull()) }
         Opciones("Retención de IVA", FacturasRules.conLaActual(FacturasRules.RETENCIONES_IVA, inicial.retIva), FacturasRules.claveDeTasa(c.retIva)) { c = c.copy(retIva = it.toDoubleOrNull()) }
         NxFormTextField(value = c.claveProducto, onValueChange = { c = c.copy(claveProducto = it.filter(Char::isDigit).take(8)) }, label = "Clave SAT de producto o servicio", keyboardType = KeyboardType.Number)
         NxFormTextField(value = c.claveUnidad, onValueChange = { c = c.copy(claveUnidad = it.uppercase().take(4)) }, label = "Clave SAT de unidad", imeAction = ImeAction.Done)
-        if (c.descripcion.isNotBlank() && c.precio.isNotBlank()) problema?.let { NotaDeHoja(it) }
-        NotaDeHoja("Importe con impuestos: ${Dinero.pesos(FacturasRules.total(listOf(c)))}")
     }
 }

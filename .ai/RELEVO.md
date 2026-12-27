@@ -5,6 +5,10 @@
 
 
 
+- **2026-12-27 14:27 México (27-12 20:27 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Factura: agregar un concepto pide cuatro datos, no nueve.** SOLO EN LOCAL, junto con Desempeño en tableta; falta su CI (aquí solo la revisión estructural de iOS).
+  Agregar concepto: descripción, cantidad, precio e IVA, con el importe a la vista. Descuento, retenciones y claves SAT quedan en un renglón que dice qué llevan y se abre al tocarlo; si el concepto ya trae descuento o retención sale abierto. «Listo» apagado siempre dice qué falta.
+  Robot de capturas del iPad: «Mi perfil» se busca por su botón de tableta (por eso faltaba en todos los perfiles).
+  Web: no aplica. API: no aplica. Android: hecho. iOS: hecho.
 - **2026-12-27 13:03 México (27-12 19:03 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Desempeño en tableta: el ranking a la izquierda y la persona a la derecha.** SOLO EN LOCAL: no se sube hasta que pase el turno de los commits del login de clientes. Falta su CI (aquí solo la revisión estructural de iOS).
   Desempeño (tableta Android acostada y iPad): se abre sola la primera persona, tocar otra cambia el panel y al cambiar de semana se vuelve a leer. Sin nadie que abrir, la lista usa todo el ancho. En el teléfono no cambia.
   Textos: «Nada por aprobar.» en vez de «Nada te espera por decidir.», el vacío de Desempeño ya no habla en primera persona y los acuerdos de una reunión dicen «se creó 1 actividad».

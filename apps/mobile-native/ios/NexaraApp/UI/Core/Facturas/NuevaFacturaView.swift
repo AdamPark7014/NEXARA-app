@@ -288,6 +288,8 @@ private struct HojaConceptoDeFactura: View {
 
     @State private var c: FacturasReglas.Concepto
     @State private var textoDescuento: String
+    /// Lo de siempre a la vista; descuento, retenciones y claves SAT se abren si hacen falta.
+    @State private var fiscal: Bool
     private let inicial: FacturasReglas.Concepto
 
     init(
@@ -300,6 +302,7 @@ private struct HojaConceptoDeFactura: View {
         self.onQuitar = onQuitar
         self.inicial = inicial
         _c = State(initialValue: inicial)
+        _fiscal = State(initialValue: inicial.descuento != nil || inicial.retIsr != nil || inicial.retIva != nil)
         _textoDescuento = State(initialValue: FacturasReglas.claveDeTasa(inicial.descuento))
     }
 
@@ -324,12 +327,11 @@ private struct HojaConceptoDeFactura: View {
 
     var body: some View {
         let problema = FacturasReglas.problemaDeConcepto(c)
-        let empezado = FacturasReglas.limpio(c.descripcion) != nil && !c.precio.isEmpty
         NxSheet(
             title: nuevo ? "Agregar concepto" : "Concepto",
             actionLabel: "Listo",
             actionEnabled: problema == nil,
-            disabledReason: empezado ? problema : nil,
+            disabledReason: problema,
             destructiveLabel: nuevo ? nil : "Quitar concepto",
             onDestructive: onQuitar,
             size: .alta,
@@ -342,18 +344,34 @@ private struct HojaConceptoDeFactura: View {
                     CampoDelineado(etiqueta: "Cantidad", texto: decimal($c.cantidad), teclado: .decimalPad)
                     CampoDelineado(etiqueta: "Precio sin IVA", texto: decimal($c.precio), teclado: .decimalPad)
                 }
-                CampoDelineado(etiqueta: "Descuento en pesos (opcional)", texto: descuento, teclado: .decimalPad)
                 OpcionesDeFactura(titulo: "IVA", opciones: FacturasReglas.ivas, elegida: c.iva) { c.iva = $0 }
-                OpcionesDeFactura(titulo: "Retención de ISR", opciones: FacturasReglas.conLaActual(FacturasReglas.retencionesIsr, inicial.retIsr), elegida: FacturasReglas.claveDeTasa(c.retIsr)) {
-                    c.retIsr = Double($0)
-                }
-                OpcionesDeFactura(titulo: "Retención de IVA", opciones: FacturasReglas.conLaActual(FacturasReglas.retencionesIva, inicial.retIva), elegida: FacturasReglas.claveDeTasa(c.retIva)) {
-                    c.retIva = Double($0)
-                }
-                CampoDelineado(etiqueta: "Clave SAT de producto o servicio", texto: claveProducto, teclado: .numberPad)
-                CampoDelineado(etiqueta: "Clave SAT de unidad", texto: claveUnidad, mayusculas: true)
                 NotaDeFactura(texto: "Importe con impuestos: \(Dinero.pesos(FacturasReglas.total([c])))")
+                if fiscal {
+                    datosFiscales
+                } else {
+                    NxAgrupada {
+                        NxFila(
+                            titulo: "Descuento, retenciones y claves SAT",
+                            subtitulo: "Sin descuento ni retención · \(c.claveProducto) · \(c.claveUnidad)",
+                            chevron: true,
+                            onClick: { fiscal = true }
+                        )
+                    }
+                }
             }
         }
+    }
+
+    @ViewBuilder
+    private var datosFiscales: some View {
+        CampoDelineado(etiqueta: "Descuento en pesos (opcional)", texto: descuento, teclado: .decimalPad)
+        OpcionesDeFactura(titulo: "Retención de ISR", opciones: FacturasReglas.conLaActual(FacturasReglas.retencionesIsr, inicial.retIsr), elegida: FacturasReglas.claveDeTasa(c.retIsr)) {
+            c.retIsr = Double($0)
+        }
+        OpcionesDeFactura(titulo: "Retención de IVA", opciones: FacturasReglas.conLaActual(FacturasReglas.retencionesIva, inicial.retIva), elegida: FacturasReglas.claveDeTasa(c.retIva)) {
+            c.retIva = Double($0)
+        }
+        CampoDelineado(etiqueta: "Clave SAT de producto o servicio", texto: claveProducto, teclado: .numberPad)
+        CampoDelineado(etiqueta: "Clave SAT de unidad", texto: claveUnidad, mayusculas: true)
     }
 }
