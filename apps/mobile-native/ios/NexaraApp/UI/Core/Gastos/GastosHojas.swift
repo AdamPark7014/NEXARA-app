@@ -409,6 +409,9 @@ struct HojaDeAltaDeGasto: View {
             onAction: registrar
         ) {
             VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
+                // Va primero: es obligatoria y al final quedaba escondida bajo el botón.
+                fotoDelTicket(enviando: enviando)
+
                 VStack(alignment: .leading, spacing: NxSpacing.m) {
                     FinanzasCampoImporte(
                         etiqueta: "¿Cuánto?",
@@ -455,8 +458,6 @@ struct HojaDeAltaDeGasto: View {
                             .disabled(enviando)
                     })
                 }
-
-                fotoDelTicket(enviando: enviando)
 
                 if let error = modelo.errorAccion {
                     NxStatusDot(text: error, color: NxColors.dangerText, fontSize: 13, fontWeight: .semibold, maxLines: 4)

@@ -174,14 +174,17 @@ struct PagoPeriodoView: View {
             grupo("Por pagar", sinPago.filter { HorariosReglas.centavos($0.total) > 0 })
             grupo("Pagados en parte", conPago.filter { PagoPeriodoReglas.loQueFalta(periodo, $0.pagado) != nil })
             grupo("Ya pagados", conPago.filter { PagoPeriodoReglas.loQueFalta(periodo, $0.pagado) == nil })
-            grupo("Sin monto", sinPago.filter { HorariosReglas.centavos($0.total) <= 0 })
+            let sinMonto = sinPago.filter { HorariosReglas.centavos($0.total) <= 0 }
+            grupo("Sin monto", sinMonto.filter { $0.sinSueldo != true })
+            // El título lo dice una vez para todos; cada renglón ya no lo repite.
+            grupo("Sin sueldo capturado", sinMonto.filter { $0.sinSueldo == true }, pie: "Se captura en Usuarios, en la ficha de cada quien.")
         }
     }
 
     @ViewBuilder
-    private func grupo(_ titulo: String, _ filas: [FilaPeriodo]) -> some View {
+    private func grupo(_ titulo: String, _ filas: [FilaPeriodo], pie: String? = nil) -> some View {
         if !filas.isEmpty {
-            NxAgrupada(titulo: titulo) {
+            NxAgrupada(titulo: titulo, pie: pie) {
                 ForEach(Array(filas.enumerated()), id: \.element.id) { i, f in
                     if i > 0 { NxInsetDivider() }
                     fila(f)
@@ -192,7 +195,7 @@ struct PagoPeriodoView: View {
 
     private func fila(_ f: FilaPeriodo) -> some View {
         let detalle = f.pagado?.texto
-            ?? (f.sinSueldo == true ? "Sin sueldo capturado" : PagoPeriodoReglas.asistenciaCorta(f.asistencia))
+            ?? PagoPeriodoReglas.asistenciaCorta(f.asistencia)
         let sugeridos = f.sugeridos ?? 0
         return NxFila(
             titulo: f.nombre ?? "",

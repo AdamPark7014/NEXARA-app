@@ -9,6 +9,7 @@
  */
 import { categoriaDe, type AvisoConMotivo } from '../attendance/motivos-aviso.js';
 import { saleEnSuBandeja } from '../correcciones/correcciones-reglas.js';
+import { diaDePrestamo } from '../tool-requests/plazo-prestamo.js';
 import { RUBROS_GASTO } from '../viaticos/destino-gasto.js';
 import { resumenLiquidacion } from '../viaticos/viatico-reparto.js';
 import type { ElementoDecision, GrupoDecision } from './decisiones.service.js';
@@ -114,13 +115,33 @@ const iso = (v: unknown) => {
   const d = v ? new Date(v as string) : null;
   return d && !Number.isNaN(d.getTime()) ? d.toISOString() : null;
 };
-const juntar = (...partes: Array<string | null | undefined>) => partes.map((p) => (p ?? '').trim()).filter(Boolean).join(' · ');
+export const juntar = (...partes: Array<string | null | undefined>) => partes.map((p) => (p ?? '').trim()).filter(Boolean).join(' · ');
 const pesos = (n: number) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(n);
 /** «21 dic»: las fechas de un permiso son días, no horas, y se leen tal cual se guardaron. */
 const dia = (v: unknown) => {
   const t = iso(v);
   return t ? new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(t)) : null;
 };
+const enMexico = (v: unknown, opciones: Intl.DateTimeFormatOptions) => {
+  const t = iso(v);
+  return t ? new Intl.DateTimeFormat('es-MX', { ...opciones, timeZone: 'America/Mexico_City' }).format(new Date(t)) : null;
+};
+const DIA: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' };
+const HORA: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
+
+/** «27 dic al 30 dic»: los días de un préstamo, tal cual se guardaron. */
+export function diasDePrestamo(desde: unknown, hasta: unknown): string | null {
+  const [a, b] = [dia(diaDePrestamo(desde)), dia(diaDePrestamo(hasta))];
+  return a && b && a !== b ? `${a} al ${b}` : (a ?? b);
+}
+
+/** «27 dic 09:00 a 18:00» o «27 dic 09:00 a 28 dic 10:00»: cuándo sale y cuándo regresa la unidad. */
+export function horarioDeVehiculo(sale: unknown, regresa: unknown): string | null {
+  const [d1, h1, d2, h2] = [enMexico(sale, DIA), enMexico(sale, HORA), enMexico(regresa, DIA), enMexico(regresa, HORA)];
+  if (!d1) return null;
+  if (!d2) return `${d1} ${h1}`;
+  return `${d1} ${h1} a ${d1 === d2 ? h2 : `${d2} ${h2}`}`;
+}
 const enPalabras = (clave: unknown) => {
   const t = String(clave ?? '').replace(/_/g, ' ').trim().toLowerCase();
   return t ? t[0]!.toUpperCase() + t.slice(1) : '';
@@ -232,7 +253,7 @@ export function resumenRh(tipo: string, payload: any): string {
 
 export function deRh(filas: any[]): GrupoExtra {
   return [
-    { clave: 'rhSolicitudes', titulo: 'Permisos y cambios de personal', importe: null, href: '/erp/approvals#personal' },
+    { clave: 'rhSolicitudes', titulo: 'Permisos y cambios', importe: null, href: '/erp/approvals#personal' },
     filas.map((s) => ({
       id: s.id,
       titulo: juntar(NOMBRE_RH[s.tipo] ?? enPalabras(s.tipo), nombre(s.user)),
@@ -343,13 +364,26 @@ export function deMateriales(filas: any[]): GrupoExtra {
   ];
 }
 
+/** «40 Bobina UTP, 2 Rack y 3 más»: qué se compra, para no aprobar a ciegas. */
+export function resumenDeArticulos(cosas: string[], total: number): string | null {
+  const cuantos = Math.max(total, cosas.length);
+  if (!cuantos) return null;
+  if (!cosas.length) return `${cuantos} ${cuantos === 1 ? 'artículo' : 'artículos'}`;
+  const vistas = cosas.slice(0, 2);
+  return cuantos > vistas.length ? `${vistas.join(', ')} y ${cuantos - vistas.length} más` : vistas.join(' y ');
+}
+
 export function deRequisiciones(filas: any[]): GrupoExtra {
   return [
     { clave: 'requisiciones', titulo: 'Requisiciones por aprobar', importe: null, href: '/erp/procurement' },
     filas.map((r) => ({
       id: r.id,
       titulo: juntar(r.reqNumber, r.title) || `Requisición ${r.id}`,
-      detalle: juntar(r._count?.items ? `${r._count.items} ${r._count.items === 1 ? 'artículo' : 'artículos'}` : null, r.description),
+      detalle: juntar(
+        resumenDeArticulos((r.items ?? []).map((i: any) => `${Number(i.quantity)} ${i.description ?? ''}`.trim()), r._count?.items ?? 0),
+        r.requiredDate ? `Para el ${dia(r.requiredDate)}` : null,
+        r.description,
+      ),
       ...quien(r.requestedBy),
       monto: null,
       fecha: iso(r.createdAt),

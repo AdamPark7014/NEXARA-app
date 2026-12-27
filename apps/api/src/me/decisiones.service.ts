@@ -23,6 +23,9 @@ import { papelEnIncidencias } from '../hr/incidencias/incidencias-reglas.js';
 import { MyActivitiesService } from './my-activities.service.js';
 import {
   COMO_SE_DECIDE,
+  diasDePrestamo,
+  horarioDeVehiculo,
+  juntar,
   deBajas,
   deCargos,
   deIncidencias,
@@ -344,7 +347,17 @@ export class DecisionesService {
           where: { ...empresa, status: { in: ['DRAFT', 'SUBMITTED'] }, NOT: { requestedById: yo } },
           orderBy: { createdAt: 'asc' },
           take: 100,
-          select: { id: true, reqNumber: true, title: true, description: true, createdAt: true, requestedBy: usuario, _count: { select: { items: true } } },
+          select: {
+            id: true,
+            reqNumber: true,
+            title: true,
+            description: true,
+            requiredDate: true,
+            createdAt: true,
+            requestedBy: usuario,
+            items: { orderBy: { id: 'asc' }, take: 2, select: { description: true, quantity: true } },
+            _count: { select: { items: true } },
+          },
         }),
       ),
       si(puede.requisiciones, 'órdenes de compra', () =>
@@ -461,7 +474,7 @@ export class DecisionesService {
             where: { ...empresa, estatusAprobacion: 'Pendiente', NOT: { solicitanteId: yo } },
             orderBy: { fechaSolicitud: 'asc' },
             take: 200,
-            select: { id: true, nombreVehiculo: true, placasVehiculo: true, motivoUso: true, fechaSolicitud: true, fechaInicioSolicitada: true, approvalStep: true, solicitante: usuario },
+            select: { id: true, nombreVehiculo: true, placasVehiculo: true, motivoUso: true, fechaSolicitud: true, fechaInicioSolicitada: true, fechaFinSolicitada: true, approvalStep: true, solicitante: usuario, proyecto: { select: { title: true } }, servicioCliente: { select: { nombre: true } } },
           })
         : [],
       puede.herramientas
@@ -469,7 +482,17 @@ export class DecisionesService {
             where: { ...empresa, status: 'PENDING', NOT: { usuarioId: yo } },
             orderBy: { requestDate: 'asc' },
             take: 200,
-            select: { id: true, toolName: true, requestDate: true, usuario },
+            select: {
+              id: true,
+              toolName: true,
+              reason: true,
+              startDate: true,
+              expectedReturnDate: true,
+              requestDate: true,
+              usuario,
+              proyecto: { select: { title: true } },
+              servicioCliente: { select: { nombre: true } },
+            },
           })
         : [],
       puede.cotizaciones && yo
@@ -534,7 +557,7 @@ export function armarDecisiones(d: { actor: any; gastos: any[]; vehiculos: any[]
     d.vehiculos.map((v) => ({
       id: v.id,
       titulo: [v.nombreVehiculo, v.placasVehiculo].filter(Boolean).join(' · ') || `Solicitud ${v.id}`,
-      detalle: v.motivoUso || '',
+      detalle: juntar(horarioDeVehiculo(v.fechaInicioSolicitada, v.fechaFinSolicitada), v.proyecto?.title ?? v.servicioCliente?.nombre, v.motivoUso),
       ...quienPide(v.solicitante),
       monto: null,
       fecha: (v.fechaInicioSolicitada ?? v.fechaSolicitud) ? new Date(v.fechaInicioSolicitada ?? v.fechaSolicitud).toISOString() : null,
@@ -548,7 +571,7 @@ export function armarDecisiones(d: { actor: any; gastos: any[]; vehiculos: any[]
     d.herramientas.map((h) => ({
       id: h.id,
       titulo: h.toolName || `Solicitud ${h.id}`,
-      detalle: '',
+      detalle: juntar(diasDePrestamo(h.startDate, h.expectedReturnDate), h.proyecto?.title ?? h.servicioCliente?.nombre, h.reason),
       ...quienPide(h.usuario),
       monto: null,
       fecha: h.requestDate ? new Date(h.requestDate).toISOString() : null,

@@ -216,7 +216,14 @@ struct NxEncabezadoDeModulo: View {
                     } else if consulta == nil {
                         FilaDePastillasDeConsulta(pastillas: pastillas, alBorde: true)
                     } else {
+                        // El chip que no cabe se desvanece junto a la lupa: cortado a cuchillo parecía un error.
                         FilaDePastillasDeConsulta(pastillas: pastillas)
+                            .mask {
+                                HStack(spacing: 0) {
+                                    Color.black
+                                    LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 28)
+                                }
+                            }
                     }
                     if let consulta {
                         NxLupa(abierta: buscando) {

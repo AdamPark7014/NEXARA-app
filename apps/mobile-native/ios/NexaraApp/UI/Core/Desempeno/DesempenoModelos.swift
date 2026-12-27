@@ -384,6 +384,17 @@ enum DesempenoRules {
         return partes.joined(separator: " · ")
     }
 
+    /// No ha terminado nada en el periodo: ni cuenta ni hay de qué hablar.
+    static func sinNada(_ f: DesempenoFila) -> Bool {
+        !f.soyYo && f.resumen.medidas == 0 && f.resumen.noCumplidas == 0 && (f.forma?.total ?? 0) == 0
+    }
+
+    /// «6 personas» o, bajo quienes ya entregaron algo, «6 más».
+    static func sinNadaTexto(_ cuantos: Int, hayOtros: Bool) -> String {
+        if hayOtros { return "\(cuantos) más" }
+        return cuantos == 1 ? "1 persona" : "\(cuantos) personas"
+    }
+
     /// «Vas en el lugar 2 de 9» o «Te faltan 2 actividades para entrar».
     static func tuLugar(_ f: DesempenoFila, total: Int, minimo: Int) -> String {
         if let lugar = f.lugar { return "Vas en el lugar \(lugar) de \(total)" }

@@ -249,24 +249,51 @@ object InicioV2Rules {
     enum class Acceso(val clave: String, val etiqueta: String, val modulo: CoreExtraModule) {
         PEDIR_MATERIAL("pedir-material", "Pedir material", CoreExtraModule.ALMACEN),
         PEDIR_HERRAMIENTA("pedir-herramienta", "Pedir herramienta", CoreExtraModule.HERRAMIENTAS),
-        REGISTRAR_VIATICO("registrar-viatico", "Registrar viático", CoreExtraModule.VIATICOS),
+        REGISTRAR_VIATICO("registrar-viatico", "Pedir viático", CoreExtraModule.VIATICOS),
         CARGAR_GASOLINA("cargar-gasolina", "Cargar gasolina", CoreExtraModule.VEHICULOS),
         SACAR_VEHICULO("sacar-vehiculo", "Sacar vehículo", CoreExtraModule.VEHICULOS),
         REGISTRAR_GASTO("registrar-gasto", "Registrar gasto", CoreExtraModule.GASTOS),
+        COTIZAR("cotizar", "Cotizar", CoreExtraModule.COTIZACIONES),
+        FACTURAR("facturar", "Facturar", CoreExtraModule.FACTURAS),
+        REVISAR_NOMINA("revisar-nomina", "Revisar nómina", CoreExtraModule.PAGOS_EMPLEADOS),
     }
+
+    /** En oficina se viene a vender, cobrar y pagar; la gasolina y el material van al final. */
+    private val ORDEN_OFICINA = listOf(
+        Acceso.COTIZAR, Acceso.FACTURAR, Acceso.REVISAR_NOMINA, Acceso.REGISTRAR_GASTO, Acceso.REGISTRAR_VIATICO,
+        Acceso.PEDIR_HERRAMIENTA, Acceso.PEDIR_MATERIAL, Acceso.SACAR_VEHICULO, Acceso.CARGAR_GASOLINA,
+    )
 
     const val MAX_ACCESOS = 4
 
     /**
      * Los accesos que el rol puede abrir (su módulo está en «Módulos»). «Pedir material» además pide que el servidor lo deje pedir
-     * ([puedePedirMaterial]): ver Almacén no es poder pedir compras.
+     * ([puedePedirMaterial]) y «Facturar», que su puesto facture ([puedeFacturar]): ver el módulo no es poder hacerlo.
+     * El orden es el del trabajo de cada quien: campo primero lo de la obra; oficina, lo de oficina.
      */
-    fun accesosDisponibles(extras: List<CoreExtraModule>, puedePedirMaterial: Boolean = true): List<Acceso> =
-        Acceso.entries.filter { it.modulo in extras && (it != Acceso.PEDIR_MATERIAL || puedePedirMaterial) }
+    fun accesosDisponibles(
+        extras: List<CoreExtraModule>,
+        puedePedirMaterial: Boolean = true,
+        puedeFacturar: Boolean = true,
+    ): List<Acceso> {
+        val oficina = Acceso.entries.any { it.modulo in extras && it in listOf(Acceso.COTIZAR, Acceso.FACTURAR, Acceso.REVISAR_NOMINA) }
+        return (if (oficina) ORDEN_OFICINA else Acceso.entries.toList()).filter {
+            it.modulo in extras && when (it) {
+                Acceso.PEDIR_MATERIAL -> puedePedirMaterial
+                Acceso.FACTURAR -> puedeFacturar
+                else -> true
+            }
+        }
+    }
 
     /** Los elegidos (o los de omisión: los cuatro primeros) que siguen disponibles. */
-    fun accesosEfectivos(guardados: List<String>?, extras: List<CoreExtraModule>, puedePedirMaterial: Boolean = true): List<Acceso> {
-        val disp = accesosDisponibles(extras, puedePedirMaterial)
+    fun accesosEfectivos(
+        guardados: List<String>?,
+        extras: List<CoreExtraModule>,
+        puedePedirMaterial: Boolean = true,
+        puedeFacturar: Boolean = true,
+    ): List<Acceso> {
+        val disp = accesosDisponibles(extras, puedePedirMaterial, puedeFacturar)
         val base = guardados?.mapNotNull { c -> disp.firstOrNull { it.clave == c } } ?: disp
         return base.distinct().take(MAX_ACCESOS)
     }

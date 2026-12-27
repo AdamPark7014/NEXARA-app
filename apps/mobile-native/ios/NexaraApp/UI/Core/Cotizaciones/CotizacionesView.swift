@@ -151,6 +151,11 @@ struct CotizacionesView: View {
         .sheet(item: $porEnviar) { item in
             hojaDeEnvio(item)
         }
+        .task {
+            guard NuevaCotizacionRules.nuevaAlAbrir else { return }
+            NuevaCotizacionRules.nuevaAlAbrir = false
+            nueva = true
+        }
         .nxAddButton("Nueva cotización") {
             NxHaptics.tick()
             nueva = true

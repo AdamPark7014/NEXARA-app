@@ -10,6 +10,7 @@ struct DesempenoView: View {
     @State private var estado = CoreExtrasEstado<DesempenoRanking>()
     @State private var atencion: [AtencionSolicitudes] = []
     @State private var verComo = false
+    @State private var verSinNada = false
     @State private var consulta = ""
 
     /// A partir de cuántas personas con lugar aparece la búsqueda.
@@ -149,7 +150,7 @@ struct DesempenoView: View {
                 .font(NxV2Type.nota)
                 .foregroundStyle(NxColors.fg2)
         }
-        if let e = d.equipoForma, e.total > 0 { NxCifrasCompactas(cifras: Self.cifras(e)) }
+        if let e = d.equipoForma, e.total >= max(1, d.minimoMedidas) { NxCifrasCompactas(cifras: Self.cifras(e)) }
         if let yo = d.yo {
             TuLugarCard(fila: yo, total: d.conLugar.count, minimo: d.minimoMedidas)
         }
@@ -189,20 +190,49 @@ struct DesempenoView: View {
         }
         if !d.sinLugar.isEmpty {
             NxSeccionMaqueta("Sin lugar todavía") {
-                NxAgrupadaLista(d.sinLugar, pie: "Para entrar hacen falta \(d.minimoMedidas) terminadas que tengan horas planeadas; las demás no cuentan aquí.", vidrio: true) { f in
-                    NavigationLink(value: f.persona) {
-                        NxFilaMaqueta(
-                            .persona(nombre: f.persona.nombre, url: f.persona.avatarUrl, punto: nil),
-                            titulo: f.persona.nombre + (f.soyYo ? " (tú)" : ""),
-                            subtitulo: DesempenoForma.hechas(f.forma) ?? DesempenoRules.lectura(f.resumen)
-                        ) {
-                            ValorDeFila(texto: "cuentan \(f.resumen.medidas) de \(d.minimoMedidas)")
-                        }
+                // Quien no ha entregado nada no gasta un renglón: van juntos en uno solo, que se abre.
+                let sinNada = d.sinLugar.filter(DesempenoRules.sinNada)
+                let conAlgo = d.sinLugar.filter { !DesempenoRules.sinNada($0) }
+                let visibles = verSinNada ? d.sinLugar : conAlgo
+                NxAgrupada(pie: "Para entrar hacen falta \(d.minimoMedidas) terminadas que tengan horas planeadas; las demás no cuentan aquí.", vidrio: true) {
+                    ForEach(Array(visibles.enumerated()), id: \.element.id) { indice, f in
+                        if indice > 0 { NxAgrupadaDivisor() }
+                        filaSinLugar(f, minimo: d.minimoMedidas)
                     }
-                    .buttonStyle(.plain)
+                    if !verSinNada, !sinNada.isEmpty {
+                        if !conAlgo.isEmpty { NxAgrupadaDivisor() }
+                        Button { verSinNada = true } label: {
+                            NxFilaMaqueta(
+                                .ninguna,
+                                titulo: DesempenoRules.sinNadaTexto(sinNada.count, hayOtros: !conAlgo.isEmpty),
+                                subtitulo: "Sin actividades terminadas"
+                            ) {
+                                Image(systemName: "chevron.down")
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(NxColors.muted)
+                                    .accessibilityHidden(true)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Muestra a cada persona")
+                    }
                 }
             }
         }
+    }
+
+    /// Sin porcentaje: lo que aún no cuenta no se califica.
+    private func filaSinLugar(_ f: DesempenoFila, minimo: Int) -> some View {
+        NavigationLink(value: f.persona) {
+            NxFilaMaqueta(
+                .persona(nombre: f.persona.nombre, url: f.persona.avatarUrl, punto: nil),
+                titulo: f.persona.nombre + (f.soyYo ? " (tú)" : ""),
+                subtitulo: DesempenoForma.cuenta(f.forma) ?? DesempenoRules.lectura(f.resumen)
+            ) {
+                ValorDeFila(texto: "\(f.resumen.medidas) de \(minimo)")
+            }
+        }
+        .buttonStyle(.plain)
     }
 
     /// Las cifras del grupo: lo mismo que encabeza la web. Sin estrellas para quien no debe verlas.

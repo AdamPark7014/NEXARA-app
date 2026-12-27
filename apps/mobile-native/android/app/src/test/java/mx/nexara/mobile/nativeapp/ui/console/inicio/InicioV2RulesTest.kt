@@ -91,6 +91,17 @@ class InicioV2RulesTest {
     }
 
     @Test
+    fun enOficinaLosAccesosSonDeOficina() {
+        val conta = listOf(CoreExtraModule.VIATICOS, CoreExtraModule.GASTOS, CoreExtraModule.FACTURAS, CoreExtraModule.HERRAMIENTAS, CoreExtraModule.VEHICULOS)
+        assertEquals(
+            listOf(InicioV2Rules.Acceso.FACTURAR, InicioV2Rules.Acceso.REGISTRAR_GASTO, InicioV2Rules.Acceso.REGISTRAR_VIATICO, InicioV2Rules.Acceso.PEDIR_HERRAMIENTA),
+            InicioV2Rules.accesosEfectivos(null, conta),
+        )
+        // Ver Facturación no es poder facturar.
+        assertTrue(InicioV2Rules.Acceso.FACTURAR !in InicioV2Rules.accesosDisponibles(conta, puedeFacturar = false))
+    }
+
+    @Test
     fun laJornadaEnUnaLinea() {
         assertEquals("En jornada desde 08:52" to "GPS activo", InicioV2Rules.filaJornada(true, "08:52", null, true))
         assertEquals("En jornada desde 08:52" to "GPS apagado", InicioV2Rules.filaJornada(true, "08:52", null, false))

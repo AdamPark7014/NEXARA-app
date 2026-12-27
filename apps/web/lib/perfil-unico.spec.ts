@@ -77,6 +77,9 @@ describe("tarjetasDelPerfil", () => {
       detalle: "Nada por comprobar",
       tono: "default",
     });
+    const pedido = tarjeta(perfil({ viaticos: { porComprobar: 0, porComprobarCuantos: 0, enTramite: 1, enTramiteMonto: 350 } }), "viaticos");
+    expect(pedido.valor).toMatch(/350\.00/);
+    expect(pedido).toMatchObject({ detalle: "1 en trámite", tono: "default" });
   });
 
   it("vehículo: cuál trae, sus placas y hasta cuándo; o que no trae", () => {

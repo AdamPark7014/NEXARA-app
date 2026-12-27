@@ -62,6 +62,22 @@ struct VehiculosView: View {
         return disponibles.filter { $0.titulo.localizedCaseInsensitiveContains(texto) }
     }
 
+    /// Lo que ya pidió alguien no está disponible: va aparte y no suma en la cuenta.
+    private func apartada(_ v: VehiculoFlota) -> Bool {
+        v.pedidaPorOtro || FlotillaRules.estadoDeUnidad(v, solicitudes: datos.solicitudes).texto == "Solicitud pendiente"
+    }
+
+    private func unidades(_ lista: [VehiculoFlota]) -> some View {
+        ForEach(Array(lista.enumerated()), id: \.element.id) { indice, vehiculo in
+            if indice > 0 { NxAgrupadaDivisor() }
+            DisponibleVehiculoRow(
+                vehiculo: vehiculo,
+                estado: FlotillaRules.estadoDeUnidad(vehiculo, solicitudes: datos.solicitudes),
+                onElegir: { elegida = vehiculo }
+            )
+        }
+    }
+
     private var vacio: Bool {
         datos.activa == nil && datos.solicitudes.isEmpty && disponibles.isEmpty && datos.flotilla.isEmpty
     }
@@ -235,10 +251,13 @@ struct VehiculosView: View {
                     }
                 }
                 if !disponibles.isEmpty {
+                    let libres = disponibles.filter { !apartada($0) }.count
+                    let libresVistas = disponiblesVisibles.filter { !apartada($0) }
+                    let apartadasVistas = disponiblesVisibles.filter { apartada($0) }
                     VStack(alignment: .leading, spacing: 8) {
                         NxTituloConLupa(
-                            titulo: "Disponibles · \(disponibles.count)",
-                            subtitulo: "Toca una para sacarla o pedirla",
+                            titulo: "Disponibles · \(libres)",
+                            subtitulo: libres > 0 ? "Toca una para sacarla o pedirla" : "Las que hay ya están apartadas",
                             consulta: disponibles.count > 6 ? $consulta : nil,
                             placeholder: "Buscar por nombre o placas"
                         )
@@ -251,17 +270,11 @@ struct VehiculosView: View {
                                 onAction: { consulta = "" }
                             )
                         } else {
-                            NxAgrupada {
-                                ForEach(Array(disponiblesVisibles.enumerated()), id: \.element.id) { indice, vehiculo in
-                                    if indice > 0 { NxAgrupadaDivisor() }
-                                    DisponibleVehiculoRow(
-                                        vehiculo: vehiculo,
-                                        estado: FlotillaRules.estadoDeUnidad(vehiculo, solicitudes: datos.solicitudes),
-                                        onElegir: { elegida = vehiculo }
-                                    )
-                                }
-                            }
+                            if !libresVistas.isEmpty { NxAgrupada { unidades(libresVistas) } }
                         }
+                    }
+                    if !apartadasVistas.isEmpty {
+                        NxAgrupada(titulo: "Apartadas · \(apartadasVistas.count)") { unidades(apartadasVistas) }
                     }
                 }
                 if !anteriores.isEmpty {

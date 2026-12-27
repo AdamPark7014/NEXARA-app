@@ -55,19 +55,30 @@ final class MiLugarModelo: ObservableObject {
 }
 
 struct InicioTuLugar: View {
+    /// Lo comparten los dos sitios de la tarjeta: arriba con lugar, después de «Tu día» sin él.
+    @ObservedObject var modelo: MiLugarModelo
     /// Sube con cada recarga de Inicio (jalar para refrescar, regresar a la app).
     let refreshToken: Int
     /// Abre Desempeño. nil si el rol no lo tiene: la tarjeta se lee pero no se toca.
     let onAbrir: (() -> Void)?
-
-    @StateObject private var modelo = MiLugarModelo()
+    /// El sitio de abajo: solo el renglón de quien aún no tiene lugar; no carga nada.
+    var sinLugar = false
 
     private struct Clave: Equatable {
         let periodo: DesempenoRules.Periodo
         let token: Int
     }
 
+    @ViewBuilder
     var body: some View {
+        if sinLugar {
+            if let actual = modelo.actual, let lectura = MiLugarReglas.lectura(actual), !lectura.conLugar { compacta(lectura) }
+        } else {
+            arriba
+        }
+    }
+
+    private var arriba: some View {
         // La tarea cuelga de un ancla que SIEMPRE existe (de alto 0): en un `Group` sin hijos —la tarjeta aún sin datos— SwiftUI
         // no la correría nunca y no habría quien cargara el primer dato.
         VStack(spacing: 0) {
@@ -78,8 +89,7 @@ struct InicioTuLugar: View {
                     await modelo.cargar()
                 }
             if let actual = modelo.actual, let lectura = MiLugarReglas.lectura(actual) {
-                // Sin lugar todavía no hay nada que presumir: un renglón, para no empujar la jornada debajo de la barra.
-                if lectura.conLugar { tarjeta(actual, lectura) } else { compacta(lectura) }
+                if lectura.conLugar { tarjeta(actual, lectura) }
             }
         }
     }

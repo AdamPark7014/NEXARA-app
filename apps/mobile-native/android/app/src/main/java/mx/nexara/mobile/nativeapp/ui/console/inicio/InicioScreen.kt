@@ -234,6 +234,12 @@ fun InicioScreen(
 
     val actual = state.actual
     val siguientes = state.siguientes
+    val puedeFacturar = remember(context) { mx.nexara.mobile.nativeapp.ui.console.PorRol.puedeFacturar(AuthRepository(context).loadSession()) }
+    // null: la API no mide a esta persona.
+    val conLugar = MiLugarRules.lectura(state.miLugar)?.conLugar
+    val tuLugar: @Composable () -> Unit = {
+        TuLugarTarjeta(lugar = state.miLugar, periodo = state.periodoLugar, onPeriodo = vm::cambiarPeriodoLugar, onAbrir = onOpenDesempeno)
+    }
     val aviso = remember(state.open, user?.id) { InicioRules.aviso(state.open, user?.id) }
     // El tablero de dirección ya trae las firmas del flujo y las evidencias, con su hoja: ahí no se repiten.
     val conTablero = state.esDireccion && state.ceo != null && state.error == null &&
@@ -307,7 +313,8 @@ fun InicioScreen(
                 (attendance?.current?.isOpen == true || attendance?.misChecadas.orEmpty().any { it.type.equals("entrada", true) })
             // «Tu meta de hoy»: cuántas de hoy van terminadas; solo si hoy hay algo que medir.
             val totalHoy = state.hechasHoy + state.open.size
-            val meta = (state.hechasHoy to totalHoy).takeIf { state.tieneActividades && !state.esDireccion && !state.isLoading && totalHoy > 0 }
+            // La ya entregada cuenta como hecha: solo falta que su jefe la revise (igual que Desempeño).
+            val meta = (state.hechasHoy + state.open.count(InicioRules::yaEnviada) to totalHoy).takeIf { state.tieneActividades && !state.esDireccion && !state.isLoading && totalHoy > 0 }
             val conEntrada = attendance?.current?.isOpen == true || attendance?.misChecadas.orEmpty().any { it.type.equals("entrada", true) }
             val jornadaHero: (@Composable () -> Unit)? =
                 if (puedeChecar && attendanceVm != null && attendance != null) {
@@ -448,13 +455,9 @@ fun InicioScreen(
                 }
                 if (!state.isLoading) {
                     // A la vista sin bajar (Adam, 20-12-2026: «también debería tener accesos rápidos»).
-                    item(key = "accesos") { AccesosRapidos(extras = extras, onAbrir = onAbrirAcceso, puedePedirMaterial = puedePedirMaterial) }
-                    // «Tu lugar»: solo si la API dice que se mide a esta persona (si no, ni espacio).
-                    if (MiLugarRules.lectura(state.miLugar) != null) {
-                        item(key = "tu-lugar") {
-                            TuLugarTarjeta(lugar = state.miLugar, periodo = state.periodoLugar, onPeriodo = vm::cambiarPeriodoLugar, onAbrir = onOpenDesempeno)
-                        }
-                    }
+                    item(key = "accesos") { AccesosRapidos(extras = extras, onAbrir = onAbrirAcceso, puedePedirMaterial = puedePedirMaterial, puedeFacturar = puedeFacturar) }
+                    // «Tu lugar»: solo si la API dice que se mide a esta persona (si no, ni espacio). Sin lugar todavía, va después de «Tu día».
+                    if (conLugar == true) item(key = "tu-lugar") { tuLugar() }
                     if (destinoAhora != null && actual != null) {
                         item(key = "a-donde-vas") {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -483,6 +486,7 @@ fun InicioScreen(
                     }
                 }
                 if (!state.isLoading) {
+                    if (conLugar == false) item(key = "tu-lugar") { tuLugar() }
                     if (actual != null && siguientes.isNotEmpty()) {
                         item(key = "despues") {
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -1229,7 +1233,7 @@ internal fun SiguientesCard(items: List<MyActivityItemDto>, onOpen: (MyActivityI
             NxFilaMaqueta(
                 titulo = InicioRules.titulo(a),
                 subtitulo = listOfNotNull(
-                    InicioRules.horaDe(a.fechaInicio) ?: a.periodo?.dia?.let { "Día $it" },
+                    "En revisión".takeIf { InicioRules.yaEnviada(a) } ?: InicioRules.horaDe(a.fechaInicio) ?: a.periodo?.dia?.let { "Día $it" },
                     InicioRules.detalleSinRepetir(a),
                 ).filter { it.isNotBlank() }.joinToString(" · "),
                 izquierda = { NxIconoTintado(mx.nexara.mobile.nativeapp.ui.console.activities.ActividadesPremiumRules.dibujo(a)) },

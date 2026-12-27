@@ -157,6 +157,10 @@ struct NxSheet<Content: View>: View {
                 content
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
+            // El filo dice que arriba hay más por bajar: sin él, el último campo parecía cortado por el botón.
+            if scrolls && (conAccion || conDestructiva) {
+                Rectangle().fill(NxColors.border).frame(height: 1).accessibilityHidden(true)
+            }
             pieDeAccion
         }
         .background(NxColors.elevada.ignoresSafeArea())

@@ -155,6 +155,18 @@ class InicioMapaRulesTest {
         GpsLocationDto(id = id, usuarioId = usuarioId, latitud = lat, longitud = lng, usuario = nombre?.let { GpsUserDto(usuarioId, it) })
 
     @Test
+    fun quienesEstanEnElMismoLugarSonUnSoloPinConCuantosSon() {
+        fun persona(id: Long, lat: Double, lng: Double) = InicioMapaRules.Persona(id, "P $id", NxPuntoMapa(lat, lng))
+        val oficina = listOf(persona(1, 19.0400, -98.2000), persona(2, 19.0401, -98.2001), persona(3, 19.0402, -98.2000))
+        assertEquals(listOf(3), InicioMapaRules.grupos(oficina).map { it.personas.size })
+        val conObra = InicioMapaRules.grupos(oficina + persona(4, 19.0900, -98.2500))
+        assertEquals(listOf(3, 1), conObra.map { it.personas.size })
+        assertEquals(InicioMapaRules.Atencion.ATRASADA, InicioMapaRules.atencionDe(conObra[0], mapOf(2L to InicioMapaRules.Atencion.ATRASADA, 3L to InicioMapaRules.Atencion.SIN_ACTIVIDAD)))
+        assertEquals(InicioMapaRules.Atencion.NORMAL, InicioMapaRules.atencionDe(conObra[1], emptyMap()))
+        assertTrue(InicioMapaRules.grupos(emptyList()).isEmpty())
+    }
+
+    @Test
     fun elEquipoEnCampoDescartaPuntosInvalidosRepetidosYAQuienConsulta() {
         val filas = listOf(
             fila(1, 10, 19.04, -98.20),
@@ -192,10 +204,10 @@ class InicioMapaRulesTest {
 
     @Test
     fun losTextosDelMapa() {
-        assertEquals("6 en campo", InicioMapaRules.enCampoTexto(6))
-        assertEquals("6 en campo", InicioMapaRules.resumenEquipo(6, 0))
-        assertEquals("6 en campo · 1 atrasada", InicioMapaRules.resumenEquipo(6, 1))
-        assertEquals("6 en campo · 2 atrasadas", InicioMapaRules.resumenEquipo(6, 2))
+        assertEquals("6 en jornada", InicioMapaRules.enCampoTexto(6))
+        assertEquals("6 en jornada", InicioMapaRules.resumenEquipo(6, 0))
+        assertEquals("6 en jornada · 1 atrasada", InicioMapaRules.resumenEquipo(6, 1))
+        assertEquals("6 en jornada · 2 atrasadas", InicioMapaRules.resumenEquipo(6, 2))
         assertEquals("Cómo llegar a Clínica Santa Elena", InicioMapaRules.etiquetaComoLlegar("Clínica Santa Elena"))
         assertEquals("Cómo llegar", InicioMapaRules.etiquetaComoLlegar(null))
         assertEquals("DP", InicioMapaRules.iniciales("Diego Pérez Luna"))

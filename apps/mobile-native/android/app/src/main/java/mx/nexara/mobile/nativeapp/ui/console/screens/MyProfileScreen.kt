@@ -556,7 +556,7 @@ fun MyProfileScreen(
                         PerfilTileUi(
                             "Mis recibos de nómina",
                             when (recibosEstado.pendientes) {
-                                0 -> "Estás al corriente"
+                                0 -> "Nada por firmar"
                                 1 -> "1 recibo por firmar"
                                 else -> "${recibosEstado.pendientes} recibos por firmar"
                             },

@@ -133,7 +133,8 @@ struct UsuariosView: View {
     private func fila(_ u: UsuarioCuenta, ahora: Date) -> some View {
         let estado = UsuariosRules.estado(u, ahora: ahora)
         let riesgo = estado == .activa && u.riskLevel == "high"
-        let lineas = [UsuariosRules.subtitulo(u), UsuariosRules.ultimoAcceso(u, ahora: ahora)].filter { !$0.isEmpty }
+        // «Entró hoy» es lo normal y se repetía en cada renglón: solo se dice cuando alguien lleva días sin entrar.
+        let lineas = [UsuariosRules.subtitulo(u), UsuariosRules.ultimoAcceso(u, ahora: ahora)].filter { !$0.isEmpty && $0 != "Entró hoy" }
         return NxFila(
             titulo: u.nombre?.nilSiVacio ?? "Sin nombre",
             subtitulo: lineas.joined(separator: "\n"),

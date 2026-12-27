@@ -37,6 +37,9 @@ extension CotizacionMargenModo {
 }
 
 enum NuevaCotizacionRules {
+    /// «Cotizar» de los accesos rápidos: Cotizaciones abre con el formulario puesto (se consume al abrir).
+    static var nuevaAlAbrir = false
+
     static let segmento = "COMERCIAL"
     static let trabajo = "Ventas"
     static let moneda = "MXN"

@@ -137,7 +137,7 @@ fun PedirCompraFilas(estado: PedirCompraEstado, vm: PedirCompraViewModel, separa
 
     NxFila(
         principal = "Pedir compra",
-        secundario = "Dirección la aprueba y te avisamos",
+        secundario = "Te avisamos cuando se apruebe",
         onClick = {
             vm.limpiarError()
             pidiendo = true

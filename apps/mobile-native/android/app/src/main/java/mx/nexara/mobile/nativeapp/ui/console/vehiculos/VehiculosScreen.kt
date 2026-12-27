@@ -326,6 +326,10 @@ fun VehiculosScreen(
     val buscandoAbierto = buscando || consulta.isNotEmpty()
     val ofreceBuscar = VehiculosBuscarRules.ofreceBuscar(state.disponibles.size)
     val disponiblesVistos = remember(state.disponibles, consulta) { VehiculosBuscarRules.buscar(state.disponibles, consulta) }
+    // Lo que ya pidió alguien no está disponible: va aparte y no suma en la cuenta.
+    val apartada: (VehiculoFlotaDto) -> Boolean = { it.pedidaPorOtro == true || PrestamosRules.tieneSolicitudPendiente(it, state.solicitudes) }
+    val libres = state.disponibles.count { !apartada(it) }
+    val (apartadasVistas, libresVistas) = disponiblesVistos.partition(apartada)
 
     NxScreenScaffold(isRefreshing = state.refreshing, onRefresh = { vm.load(refresh = true) }) {
         AccionesDeVehiculos(
@@ -387,8 +391,8 @@ fun VehiculosScreen(
             if (state.disponibles.isNotEmpty()) {
                 item {
                     NxSectionHeader(
-                        title = "Disponibles · ${state.disponibles.size}",
-                        subtitle = "Toca una para sacarla o pedirla",
+                        title = "Disponibles · $libres",
+                        subtitle = if (libres > 0) "Toca una para sacarla o pedirla" else "Las que hay ya están apartadas",
                         trailing = if (ofreceBuscar) {
                             {
                                 NxLupa(
@@ -420,13 +424,15 @@ fun VehiculosScreen(
                 }
                 // Ola 2 (punto 5): UNA fila por unidad en un solo grupo (nombre, placas · km y el combustible como barra fina); el toque abre
                 // la hoja con «Registrar salida» y «Solicitar». Antes cada unidad era una tarjeta con sus dos botones repetidos.
-                if (disponiblesVistos.isNotEmpty()) item(key = "disponibles") {
+                listOf("disponibles" to libresVistas, "apartadas" to apartadasVistas).filter { it.second.isNotEmpty() }.forEach { (clave, unidades) ->
+                  if (clave == "apartadas") item(key = "titulo-apartadas") { NxSectionHeader(title = "Apartadas · ${unidades.size}") }
+                  item(key = clave) {
                     NxGrupo {
-                        disponiblesVistos.forEachIndexed { i, v ->
+                        unidades.forEachIndexed { i, v ->
                             DisponibleRow(
                                 vehiculo = v,
                                 yaSolicitada = PrestamosRules.tieneSolicitudPendiente(v, state.solicitudes),
-                                separador = i < disponiblesVistos.lastIndex,
+                                separador = i < unidades.lastIndex,
                                 onSolicitar = { pidiendo = PedirVehiculo(v.id) },
                                 onSalida = {
                                     vm.abrirChecklist(
@@ -441,6 +447,7 @@ fun VehiculosScreen(
                             )
                         }
                     }
+                  }
                 }
             }
             if (anteriores.isNotEmpty()) {

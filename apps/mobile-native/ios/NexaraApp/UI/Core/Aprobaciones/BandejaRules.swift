@@ -27,13 +27,14 @@ enum BandejaRules {
         )
     }
 
-    /// «28 te tocan · 27 de otros jefes». Solo dice lo que no es cero.
+    /// «28 te tocan · 27 de otros equipos» o «Nada te toca · 3 de otros equipos».
     static func resumen(_ e: Evidencias) -> String {
         var partes: [String] = []
+        if e.teTocan.isEmpty, !e.deOtros.isEmpty { partes.append("Nada te toca") }
         if e.teTocan.count == 1 { partes.append("1 te toca") }
         if e.teTocan.count > 1 { partes.append("\(NxFormat.integer(e.teTocan.count)) te tocan") }
-        if e.deOtros.count == 1 { partes.append("1 de otro jefe") }
-        if e.deOtros.count > 1 { partes.append("\(NxFormat.integer(e.deOtros.count)) de otros jefes") }
+        if e.deOtros.count == 1 { partes.append("1 de otro equipo") }
+        if e.deOtros.count > 1 { partes.append("\(NxFormat.integer(e.deOtros.count)) de otros equipos") }
         return partes.joined(separator: " · ")
     }
 
@@ -74,7 +75,7 @@ enum BandejaRules {
     /// La línea de cada fila: «Revísalo · Falta la foto de salida.» o «Se ve bien». nil sin revisión previa.
     static func lineaPrevia(_ r: RevisionPendiente) -> String? {
         guard let p = r.prerevision else { return nil }
-        if estadoPrevio(r) == bien { return "Se ve bien" }
+        if estadoPrevio(r) == bien { return "Se ve bien, falta el visto bueno" }
         let primero = (p.motivos ?? []).first { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
         return ["Revísalo", primero].compactMap { $0 }.joined(separator: " · ")
     }

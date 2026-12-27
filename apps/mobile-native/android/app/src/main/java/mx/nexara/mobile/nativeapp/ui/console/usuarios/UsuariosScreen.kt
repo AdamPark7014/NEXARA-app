@@ -234,7 +234,8 @@ private fun FilaDeCuenta(u: UsuarioCuentaDto, ahora: java.time.Instant, separado
     }
     NxFila(
         principal = u.nombre?.trim().orEmpty().ifEmpty { "Sin nombre" },
-        secundario = listOf(UsuariosRules.subtitulo(u), UsuariosRules.ultimoAcceso(u, ahora)).filter { it.isNotBlank() }.joinToString("\n"),
+        // «Entró hoy» es lo normal y se repetía en cada renglón: solo se dice cuando alguien lleva días sin entrar.
+        secundario = listOf(UsuariosRules.subtitulo(u), UsuariosRules.ultimoAcceso(u, ahora)).filter { it.isNotBlank() && it != "Entró hoy" }.joinToString("\n"),
         inicio = { NxAvatar(u.nombre, fotoUrl = u.avatarUrl, lado = 40.dp, semilla = u.id.toString()) },
         fin = marca?.let { (texto, tono) -> { NxStatusChip(texto, tono) } },
         onClick = onOpen,

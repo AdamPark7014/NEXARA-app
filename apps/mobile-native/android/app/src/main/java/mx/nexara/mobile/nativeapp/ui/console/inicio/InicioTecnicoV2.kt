@@ -56,7 +56,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -73,7 +75,6 @@ import mx.nexara.mobile.nativeapp.data.api.MyActivityItemDto
 import mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule
 import mx.nexara.mobile.nativeapp.ui.console.activities.SesionActividadRules
 import mx.nexara.mobile.nativeapp.ui.console.activities.sesion
-import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonMarca
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxChipMapa
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
@@ -89,7 +90,6 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTarjetaVidrio
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxTinta
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxPresion
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxVidrio
 import mx.nexara.mobile.nativeapp.ui.enterprise.punto
@@ -528,20 +528,20 @@ fun MiniReproductor(
 
 // ── Accesos rápidos ─────────────────────────────────────────────────────────
 
-internal fun InicioV2Rules.Acceso.icono() = when (this) {
-    InicioV2Rules.Acceso.PEDIR_MATERIAL -> IconosModulo.Almacen
-    InicioV2Rules.Acceso.PEDIR_HERRAMIENTA -> IconosModulo.Herramientas
-    InicioV2Rules.Acceso.REGISTRAR_VIATICO -> IconosModulo.Viaticos
-    InicioV2Rules.Acceso.CARGAR_GASOLINA -> Icons.Outlined.LocalGasStation
-    InicioV2Rules.Acceso.SACAR_VEHICULO -> Icons.Outlined.DirectionsCar
-    InicioV2Rules.Acceso.REGISTRAR_GASTO -> IconosModulo.Gastos
-}
-
-/** Cada acceso lleva la tinta de SU módulo (la misma de la lanzadera): «Almacén» no se parece a «Herramientas». */
-private fun InicioV2Rules.Acceso.tinta(oscuro: Boolean): NxTinta = when (modulo) {
-    CoreExtraModule.GASTOS, CoreExtraModule.VIATICOS, CoreExtraModule.ALMACEN, CoreExtraModule.HERRAMIENTAS ->
-        mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(modulo.key, oscuro)
-    else -> mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(CoreExtraModule.VEHICULOS.key, oscuro)
+/** El dibujo del módulo de cada acceso; la gasolina lleva su bomba, para no confundirse con «Sacar vehículo». */
+@Composable
+private fun DibujoDeAcceso(acceso: InicioV2Rules.Acceso, lado: androidx.compose.ui.unit.Dp) {
+    if (acceso != InicioV2Rules.Acceso.CARGAR_GASOLINA) {
+        mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColorCuadro(acceso.modulo.name, lado = lado)
+        return
+    }
+    val forma = RoundedCornerShape(lado * 0.3f)
+    Box(
+        Modifier.size(lado).shadow(6.dp, forma, ambientColor = Color(0x33101828), spotColor = Color(0x33101828)).clip(forma).background(NxColors.Card),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(Icons.Outlined.LocalGasStation, contentDescription = null, tint = Color(0xFFF08A3C), modifier = Modifier.size(lado * 0.66f))
+    }
 }
 
 /** Alto mínimo de cada acceso: ícono de 34 + dos renglones de 12 sp + márgenes. */
@@ -565,15 +565,15 @@ fun AccesosRapidos(
     onAbrir: (InicioV2Rules.Acceso) -> Unit,
     modifier: Modifier = Modifier,
     puedePedirMaterial: Boolean = true,
+    puedeFacturar: Boolean = true,
 ) {
     val context = LocalContext.current
     val store = remember(context) { AccesosRapidosStore(context) }
     var guardados by remember { mutableStateOf(store.leer()) }
     var editando by remember { mutableStateOf(false) }
-    val oscuro = NxTheme.colors.isDark
     val haptics = rememberNxHaptics()
-    val accesos = remember(guardados, extras, puedePedirMaterial) { InicioV2Rules.accesosEfectivos(guardados, extras, puedePedirMaterial) }
-    val disponibles = remember(extras, puedePedirMaterial) { InicioV2Rules.accesosDisponibles(extras, puedePedirMaterial) }
+    val accesos = remember(guardados, extras, puedePedirMaterial, puedeFacturar) { InicioV2Rules.accesosEfectivos(guardados, extras, puedePedirMaterial, puedeFacturar) }
+    val disponibles = remember(extras, puedePedirMaterial, puedeFacturar) { InicioV2Rules.accesosDisponibles(extras, puedePedirMaterial, puedeFacturar) }
     if (disponibles.isEmpty()) return
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -618,7 +618,7 @@ fun AccesosRapidos(
                         // Arriba, no al centro: los cuatro íconos quedan a la misma altura aunque un verbo ocupe un solo renglón.
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        if (mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColor.tiene(acceso.modulo.name)) mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColorCuadro(acceso.modulo.name, lado = 30.dp) else NxMosaico(acceso.tinta(oscuro), acceso.icono(), lado = 30.dp)
+                        DibujoDeAcceso(acceso, 30.dp)
                         Text(
                             acceso.etiqueta,
                             style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, lineHeight = 14.sp),
@@ -638,7 +638,7 @@ fun AccesosRapidos(
                 accesos.forEachIndexed { i, acceso ->
                     NxFila(
                         principal = acceso.etiqueta,
-                        inicio = { if (mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColor.tiene(acceso.modulo.name)) mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColorCuadro(acceso.modulo.name, lado = 40.dp) else NxMosaico(acceso.tinta(oscuro), acceso.icono(), lado = 40.dp) },
+                        inicio = { DibujoDeAcceso(acceso, 40.dp) },
                         onClick = { haptics.tick(); onAbrir(acceso) },
                         separador = i < accesos.lastIndex,
                     )
@@ -676,7 +676,7 @@ fun AccesosRapidos(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    if (mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColor.tiene(acceso.modulo.name)) mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColorCuadro(acceso.modulo.name, lado = 46.dp) else NxMosaico(acceso.tinta(oscuro), acceso.icono(), lado = 40.dp)
+                    DibujoDeAcceso(acceso, 46.dp)
                     Text(acceso.etiqueta, style = MaterialTheme.typography.bodyLarge, color = NxColors.Slate, modifier = Modifier.weight(1f))
                     Checkbox(checked = marcado, onCheckedChange = null)
                 }

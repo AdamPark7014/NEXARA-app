@@ -152,19 +152,50 @@ enum InicioMapaReglas {
         return salida
     }
 
+    /// Varias personas en el mismo lugar: un solo pin con cuántas son.
+    struct Grupo: Identifiable {
+        let personas: [MapaEquipoRules.Persona]
+        var id: Int { personas[0].id }
+    }
+
+    /// Junta a quienes quedarían encimados en el mapa chico: nueve personas en la oficina se veían como una sola cara. Cerca
+    /// es ~60 m o el 12 % de lo que abarca el mapa, lo que sea mayor. Igual que Android.
+    static func grupos(_ personas: [MapaEquipoRules.Persona]) -> [Grupo] {
+        let lats = personas.map { $0.lat }
+        let lngs = personas.map { $0.lng }
+        guard let minLat = lats.min(), let maxLat = lats.max(), let minLng = lngs.min(), let maxLng = lngs.max() else { return [] }
+        let cerca = max(0.0006, max(maxLat - minLat, maxLng - minLng) * 0.12)
+        var salida: [[MapaEquipoRules.Persona]] = []
+        for p in personas {
+            if let i = salida.firstIndex(where: { abs($0[0].lat - p.lat) <= cerca && abs($0[0].lng - p.lng) <= cerca }) {
+                salida[i].append(p)
+            } else {
+                salida.append([p])
+            }
+        }
+        return salida.map { Grupo(personas: $0) }
+    }
+
+    /// Lo más urgente del grupo manda en su pin.
+    static func atencionDe(_ grupo: Grupo, atencion: [Int: Atencion]) -> Atencion? {
+        let todas = grupo.personas.compactMap { atencion[$0.id] }
+        if todas.contains(.atrasada) { return .atrasada }
+        return todas.contains(.sinActividad) ? .sinActividad : nil
+    }
+
     // MARK: Textos
 
     static let tituloComoLlegar = "Cómo llegar"
 
-    /// «3 en campo».
-    static func enCampoTexto(_ cantidad: Int) -> String { "\(cantidad) en campo" }
+    /// «3 en jornada»: el servidor manda a quien tiene la jornada abierta, también a los de oficina.
+    static func enCampoTexto(_ cantidad: Int) -> String { "\(cantidad) en jornada" }
 
     /// Sin nadie en campo (domingo, de noche) el mapa igual sale, centrado en Puebla (maqueta 21-12: el mapa siempre va).
     static let encuadrePorOmision = Encuadre(centroLat: 19.0414, centroLng: -98.2063, deltaLat: 0.09, deltaLng: 0.09)
 
     /// El chip del mapa: «13 en campo · todos», «8 en campo · tu equipo» o «Nadie en campo ahora».
     static func chipMapa(_ cantidad: Int, alcance: String?) -> String {
-        guard cantidad > 0 else { return "Nadie en campo ahora" }
+        guard cantidad > 0 else { return "Nadie en jornada ahora" }
         guard let alcance, !alcance.isEmpty else { return enCampoTexto(cantidad) }
         return "\(enCampoTexto(cantidad)) · \(alcance)"
     }
@@ -180,7 +211,7 @@ enum InicioMapaReglas {
             }
         }
         var salida: [(clave: String, cantidad: Int, texto: String)] = []
-        if bien > 0 { salida.append(("bien", bien, "en sitio")) }
+        if bien > 0 { salida.append(("bien", bien, "al día")) }
         if tarde > 0 { salida.append(("tarde", tarde, tarde == 1 ? "atrasado" : "atrasados")) }
         if sin > 0 { salida.append(("sin", sin, "sin actividad")) }
         return salida

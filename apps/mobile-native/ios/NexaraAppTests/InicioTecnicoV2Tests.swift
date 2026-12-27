@@ -70,10 +70,20 @@ final class InicioTecnicoV2Tests: XCTestCase {
             Reglas.accesosEfectivos(guardados: nil, extras: tecnico),
             [.pedirHerramienta, .registrarViatico, .cargarGasolina, .sacarVehiculo]
         )
-        // Quien abre todo tiene seis: salen cuatro.
+        // Quien abre todo tiene nueve: salen cuatro, y en oficina primero lo de oficina.
         let todo = Reglas.accesosEfectivos(guardados: nil, extras: CoreExtraModule.allCases)
-        XCTAssertEqual(todo, [.pedirMaterial, .pedirHerramienta, .registrarViatico, .cargarGasolina])
+        XCTAssertEqual(todo, [.cotizar, .facturar, .revisarNomina, .registrarGasto])
         XCTAssertEqual(todo.count, Reglas.maxAccesos)
+    }
+
+    func testEnOficinaLosAccesosSonDeOficina() {
+        let conta: [CoreExtraModule] = [.viaticos, .gastos, .facturas, .herramientas, .vehiculos]
+        XCTAssertEqual(
+            Reglas.accesosEfectivos(guardados: nil, extras: conta),
+            [.facturar, .registrarGasto, .registrarViatico, .pedirHerramienta]
+        )
+        // Ver Facturación no es poder facturar.
+        XCTAssertFalse(Reglas.accesosDisponibles(extras: conta, puedeFacturar: false).contains(.facturar))
     }
 
     func testLoGuardadoRespetaElOrdenYSeCaeLoQueElRolYaNoAbre() {
@@ -109,9 +119,9 @@ final class InicioTecnicoV2Tests: XCTestCase {
     }
 
     func testCadaAccesoEsUnVerboConSuModuloYSuGlifo() {
-        XCTAssertEqual(Reglas.Acceso.allCases.count, 6)
-        XCTAssertEqual(Set(Reglas.Acceso.allCases.map { $0.clave }).count, 6)
-        XCTAssertEqual(Set(Reglas.Acceso.allCases.map { $0.etiqueta }).count, 6)
+        XCTAssertEqual(Reglas.Acceso.allCases.count, 9)
+        XCTAssertEqual(Set(Reglas.Acceso.allCases.map { $0.clave }).count, 9)
+        XCTAssertEqual(Set(Reglas.Acceso.allCases.map { $0.etiqueta }).count, 9)
         XCTAssertTrue(Reglas.Acceso.allCases.allSatisfy { $0.etiqueta.first?.isUppercase == true })
         XCTAssertTrue(Reglas.Acceso.allCases.allSatisfy { !$0.systemImage.isEmpty })
         XCTAssertEqual(Reglas.Acceso.pedirMaterial.modulo, .almacen)
@@ -120,7 +130,7 @@ final class InicioTecnicoV2Tests: XCTestCase {
         XCTAssertEqual(Reglas.Acceso.cargarGasolina.modulo, .vehiculos)
         XCTAssertEqual(Reglas.Acceso.sacarVehiculo.modulo, .vehiculos)
         XCTAssertEqual(Reglas.Acceso.registrarGasto.modulo, .gastos)
-        XCTAssertEqual(Reglas.Acceso.registrarViatico.etiqueta, "Registrar viático")
+        XCTAssertEqual(Reglas.Acceso.registrarViatico.etiqueta, "Pedir viático")
         XCTAssertEqual(Reglas.Acceso.cargarGasolina.clave, "cargar-gasolina")
     }
 

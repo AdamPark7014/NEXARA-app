@@ -101,6 +101,14 @@ internal fun pinDePersona(p: InicioMapaRules.Persona, atencion: InicioMapaRules.
     alpha = alpha,
 )
 
+/** Una persona sola es su retrato; varias en el mismo lugar, un círculo de marca con cuántas son. */
+internal fun pinDeGrupo(g: InicioMapaRules.Grupo, atencion: Map<Long, InicioMapaRules.Atencion>, oscuro: Boolean): NxPinMapa {
+    val peor = InicioMapaRules.atencionDe(g, atencion)
+    val pin = pinDePersona(g.personas.first(), peor, oscuro)
+    if (g.personas.size == 1) return pin
+    return pin.copy(titulo = "${g.personas.size} personas", iniciales = g.personas.size.toString(), fotoUrl = null, tinta = 0xFF168570.toInt())
+}
+
 /** Lo que se sabe del recorrido de la persona elegida. */
 internal sealed interface RecorridoEstado {
     data object Cargando : RecorridoEstado

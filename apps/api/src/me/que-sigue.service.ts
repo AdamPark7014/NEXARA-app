@@ -49,7 +49,7 @@ export class QueSigueService {
     const hace7 = new Date(ahora.getTime() - 7 * 86_400_000);
     const hoy = workDateKey(ahora);
     const comercial = area === 'comercial';
-    const [filas, pendientes, cotizaciones, contactos, recientes, porRevisar, obraSinLigar, bancoSinConciliar] = await Promise.all([
+    const [filas, pendientes, cotizaciones, contactos, recientes, porRevisar, obraSinLigar, bancoSinConciliar, tieneEquipo] = await Promise.all([
       this.prisma.activityAssignee.findMany({
         where: { userId: viewer.id, retiradoAt: null, companyId, activity: { deletedAt: null } },
         orderBy: { asignadoAt: 'desc' },
@@ -136,6 +136,9 @@ export class QueSigueService {
           })
         : 0,
       area === 'contabilidad' ? this.seguro(0, () => this.prisma.bankTransaction.count({ where: { companyId, reconciliation: null } })) : 0,
+      area === 'encargado'
+        ? this.seguro(true, async () => (await this.prisma.user.count({ where: { managerId: viewer.id, isActive: true } })) > 0)
+        : true,
     ]);
 
     const abiertas = filas
@@ -156,6 +159,7 @@ export class QueSigueService {
       cotizaciones,
       contactos,
       porRevisar,
+      tieneEquipo,
       obraSinLigar,
       bancoSinConciliar,
       ultima: ultima && ultima.fechaAsignacion.getTime() >= limiteSeguir ? ultima : null,

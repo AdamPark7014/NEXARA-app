@@ -98,6 +98,7 @@ object PerfilUnicoRules {
             detalle = when {
                 a.enCurso != null -> "En curso: ${lugar(a.enCurso.titulo, a.enCurso.lugar)}"
                 sigue != null -> "Sigue: ${lugar(sigue.titulo, sigue.lugar)}"
+                (a.enRevision ?: 0) > 0 -> "${a.enRevision} en revisión"
                 else -> "Sin actividades abiertas"
             },
             aviso = if (vencidas > 0) plural(vencidas, "vencida", "vencidas") else null,
@@ -111,7 +112,8 @@ object PerfilUnicoRules {
             v.enTramite?.takeIf { it > 0 }?.let { "$it en trámite" },
         )
         return Cuerpo(
-            valor = SaldoViaticosRules.pesos(v.porComprobar),
+            // Sin nada por comprobar, «$0.00» junto a «1 en trámite» parecía que pidió cero.
+            valor = SaldoViaticosRules.pesos(v.porComprobar?.takeIf { it > 0 } ?: v.enTramiteMonto ?: v.porComprobar),
             detalle = if (partes.isEmpty()) "Nada por comprobar" else partes.joinToString(" · "),
             color = if (SaldoViaticosRules.centavos(v.porComprobar) > 0) AMBAR else null,
         )

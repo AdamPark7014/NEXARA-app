@@ -145,7 +145,8 @@ struct AlmacenView: View {
                         }
                     }
                     // Primero lo que falta y luego qué hacer: estas filas iban arriba y dejaban la lista del módulo fuera de la vista.
-                    if vista == .bajoMinimo { comprasYConteo }
+                    // También en «Inventario»: quien no tiene nada bajo mínimo no encontraba cómo pedir ni comprar.
+                    if vista == .bajoMinimo || vista == .todo { comprasYConteo }
                 }
                 .padding(.horizontal, NxSpacing.screenH)
                 .padding(.top, NxSpacing.listGap)

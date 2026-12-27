@@ -209,7 +209,8 @@ struct RenglonDeDecision: View {
                             .foregroundStyle(NxColors.fg)
                             .lineLimit(abierto ? nil : 2)
                         if !linea.isEmpty {
-                            Text(linea)
+                            // La fila se abre: ahí están el detalle completo y «Rechazar».
+                            (seAbre ? Text("\(linea) ") + Text(Image(systemName: "chevron.down")) : Text(linea))
                                 .font(NxV2Type.secundario)
                                 .foregroundStyle(NxColors.muted)
                                 .lineLimit(abierto ? nil : 2)
@@ -230,6 +231,10 @@ struct RenglonDeDecision: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+    }
+
+    private var seAbre: Bool {
+        !abierto && elemento.confirmar == nil && DecisionesRules.botones(grupo: grupo, elemento: elemento, abre: abre).principal != nil
     }
 
     /// Lo que no tiene vuelta o no se puede hacer aquí solo lleva su flecha.

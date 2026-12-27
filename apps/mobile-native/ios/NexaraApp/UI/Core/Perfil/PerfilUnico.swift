@@ -25,12 +25,15 @@ struct PerfilUnico: Decodable, Equatable {
         var vencidas: Int?
         var enCurso: Actividad?
         var proximas: [Actividad]?
+        /// Entregadas que esperan a su jefe; no cuentan como abiertas.
+        var enRevision: Int?
     }
 
     struct Viaticos: Decodable, Equatable {
         var porComprobar: Double?
         var porComprobarCuantos: Int?
         var enTramite: Int?
+        var enTramiteMonto: Double?
     }
 
     struct Vehiculo: Decodable, Equatable {
@@ -145,6 +148,8 @@ enum PerfilUnicoRules {
                 detalle = unir(["En curso: \(c.titulo ?? "")", c.lugar])
             } else if let s = a.proximas?.first {
                 detalle = unir(["Sigue: \(s.titulo ?? "")", s.lugar])
+            } else if let n = a.enRevision, n > 0 {
+                detalle = "\(n) en revisión"
             } else {
                 detalle = "Sin actividades abiertas"
             }
@@ -158,7 +163,8 @@ enum PerfilUnicoRules {
             let tramite = v.enTramite ?? 0
             let partes = [cuantos > 0 ? "\(cuantos) por comprobar" : nil, tramite > 0 ? "\(tramite) en trámite" : nil]
             let detalle = unir(partes)
-            return Renglon(parte: parte, valor: Dinero.pesos(Dinero.deApi(monto)), detalle: detalle.isEmpty ? "Nada por comprobar" : detalle,
+            // Sin nada por comprobar, «$0.00» junto a «1 en trámite» parecía que pidió cero.
+            return Renglon(parte: parte, valor: Dinero.pesos(Dinero.deApi(monto > 0 ? monto : v.enTramiteMonto ?? 0)), detalle: detalle.isEmpty ? "Nada por comprobar" : detalle,
                            tono: monto > 0 ? .warning : .neutral)
         case .vehiculo:
             guard let v = p.vehiculo else { return Renglon(parte: parte, valor: "Ninguno", detalle: "Sin vehículo a tu nombre") }

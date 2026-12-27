@@ -109,7 +109,7 @@ enum ServiciosGestionRules {
         if minutos < 60 { return Plazo(texto: "Vence en \(max(1, Int(minutos.rounded()))) min", tono: .danger) }
         if minutos <= 360 { return Plazo(texto: "Vence en \(Int((minutos / 60).rounded())) h", tono: .danger) }
         switch diasEntre(ahora, fin) {
-        case 0: return Plazo(texto: "Vence hoy \(hora(fin).replacingOccurrences(of: ":00", with: ""))", tono: .warning)
+        case 0: return Plazo(texto: "Vence hoy \(hora(fin))", tono: .warning)
         case 1: return Plazo(texto: "Vence mañana", tono: .info)
         default: return Plazo(texto: "Vence \(diaYNumero(fin))", tono: .neutral)
         }

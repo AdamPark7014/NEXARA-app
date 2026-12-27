@@ -47,6 +47,10 @@ struct FacturasView: View {
             // La primera carga, una sola vez: volver de la ficha no lo pide todo otra vez.
             guard !arrancado else { return }
             arrancado = true
+            if R.nuevaAlAbrir {
+                R.nuevaAlAbrir = false
+                if edita { nueva = true }
+            }
             if let abrirId { destino = abrirId }
             await modelo.cargar()
         }

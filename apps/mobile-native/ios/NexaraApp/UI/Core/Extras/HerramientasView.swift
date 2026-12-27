@@ -465,7 +465,16 @@ struct HerramientasView: View {
             let texto = "Tu kit está vacío: nadie te ha asignado una herramienta de forma "
                 + "permanente. Si necesitas una para un trabajo, pídela prestada."
             if vm.estado.prestamos.isEmpty {
-                NxEmptyState(title: titulo, subtitle: texto, systemImage: "wrench.and.screwdriver")
+                // Dirección administra, no pide para sí.
+                let puedePedir = HerramientasReglas.puedePedir(vm.perfil)
+                let accionPedir: (() -> Void)? = puedePedir ? { hoja = .pedir } : nil
+                NxEmptyState(
+                    title: titulo,
+                    subtitle: texto,
+                    systemImage: "wrench.and.screwdriver",
+                    actionLabel: puedePedir ? HerramientasReglas.BotonPrincipal.pedirPrestamo.etiqueta : nil,
+                    onAction: accionPedir
+                )
             } else {
                 NxEmptyState(
                     title: titulo,

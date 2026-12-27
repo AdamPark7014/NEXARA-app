@@ -3,6 +3,9 @@ import Foundation
 /// Lo que se lee y lo que se puede hacer con una factura — espejo de `FacturasRules.kt`. Mismos textos que la web
 /// (`erp/invoicing`); los saldos y estados los da la API.
 enum FacturasReglas {
+    /// «Facturar» de los accesos rápidos: Facturación abre con el formulario puesto (se consume al abrir).
+    static var nuevaAlAbrir = false
+
     struct Estado: Equatable {
         let texto: String
         let tono: NxTone

@@ -2,7 +2,7 @@ import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nest
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { requireCompanyId } from '../common/tenant/tenant-scope.js';
-import { ACTIVITY_STATUS, statusVariants } from '../activities/activity-status.js';
+import { ACTIVITY_STATUS, normalizeActivityStatus, statusVariants } from '../activities/activity-status.js';
 import { alcanzaA, type Alcanzador } from '../me/equipo-alcance.js';
 import { PanelGastosService } from '../viaticos/panel-gastos.service.js';
 import { ToolRequestsService } from '../tool-requests/tool-requests.service.js';
@@ -93,6 +93,7 @@ export class PerfilUnicoService {
             cctvDisenoId: true,
             project: { select: { title: true } },
             client: { select: { name: true } },
+            activityEvidences: { where: { userId, status: 'COMPLETED' }, select: { status: true }, take: 1 },
           } satisfies Prisma.ActivitySelect,
           orderBy: { id: 'asc' },
           take: TOPE_ACTIVIDADES,
@@ -117,7 +118,11 @@ export class PerfilUnicoService {
       persona: { id: persona.id, nombre: persona.nombre, puesto: persona.puesto ?? null, avatarUrl: persona.avatarUrl ?? null },
       // Instaladores y soporte: el mismo rango «campo» con el que Desempeño los compara entre sí.
       campo: grupoDeRol(persona.roleKey) === 'campo',
-      actividades: actividades as ActividadCruda[] | undefined,
+      // Si se la rechazaron, vuelve a ser suya aunque la evidencia siga completa.
+      actividades: actividades?.map((a) => ({
+        ...a,
+        enRevision: Boolean(a.activityEvidences?.length) && normalizeActivityStatus(a.estatus) !== ACTIVITY_STATUS.RECHAZADA,
+      })) as ActividadCruda[] | undefined,
       viaticos: panel ? { filas: panel.filas, prestamo: panel.vehiculo ?? null } : undefined,
       vehiculoAsignado: asignado,
       herramientas: prestadas,

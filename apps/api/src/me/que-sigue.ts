@@ -131,6 +131,8 @@ export type DatosQueSigue = {
     esTuyo?: boolean;
   }>;
   porRevisar: number;
+  /** `false`: nadie le reporta, y no se le pide revisar a su equipo. */
+  tieneEquipo?: boolean;
   obraSinLigar: number;
   bancoSinConciliar: number;
   ultima: { id: number; titulo: string | null; coreKind?: string | null; ticketTypeCustom?: string | null; tiempoEstandarMin?: number | null } | null;
@@ -305,6 +307,7 @@ export function armarSugerencias(d: DatosQueSigue): { sugerencias: Sugerencia[];
 
   for (const f of LISTA_FIJA[d.area]) {
     if (d.hechasHoy.has(normalizarTitulo(f.titulo))) continue;
+    if (f.clave === 'tiempos' && d.tieneEquipo === false) continue;
     lista.push({
       clave: `fija:${f.clave}`,
       tipo: 'fija',

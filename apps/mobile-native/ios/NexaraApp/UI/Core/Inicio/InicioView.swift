@@ -49,6 +49,7 @@ struct InicioView: View {
     @StateObject private var attendance = AttendanceVM()
     /// «Te toca decidir»: lo que espera la decisión de quien mira, con sus botones aquí mismo.
     @StateObject private var decidir = TeTocaDecidirModelo()
+    @StateObject private var miLugar = MiLugarModelo()
     @Environment(\.scenePhase) private var scenePhase
     @State private var photoType: String?
     /// Checada que espera a que se resuelva el aviso de ubicación (permiso o ubicación apagada).
@@ -272,7 +273,9 @@ struct InicioView: View {
     /// «1 de 5 actividades hechas»; `nil` si hoy no hay ninguna.
     private var metaDeHoy: (hechas: Int, total: Int)? {
         let total = store.hechasHoy + store.open.count
-        return tieneActividades && total > 0 ? (store.hechasHoy, total) : nil
+        // La ya entregada cuenta como hecha: solo falta que su jefe la revise (igual que Desempeño).
+        let hechas = store.hechasHoy + store.open.filter(InicioRules.yaEnviada).count
+        return tieneActividades && total > 0 ? (hechas, total) : nil
     }
 
     /// Las 3 vertientes. Solo salen a quien lleva Proyectos o Clientes.
@@ -363,6 +366,8 @@ struct InicioView: View {
     private func abrirAcceso(_ acceso: InicioTecnicoV2Rules.Acceso) {
         PedirCompraReglas.pedirAlAbrir = acceso == .pedirMaterial
         HerramientasReglas.pedirAlAbrir = acceso == .pedirHerramienta
+        NuevaCotizacionRules.nuevaAlAbrir = acceso == .cotizar
+        FacturasReglas.nuevaAlAbrir = acceso == .facturar
         if let onOpenExtra {
             onOpenExtra(acceso.modulo)
         } else {
@@ -405,10 +410,12 @@ struct InicioView: View {
                 teTocaDecidir
                 // A la vista sin bajar (Adam, 20-12-2026: «también debería tener accesos rápidos»).
                 InicioAccesosRapidos(extras: extras, onAbrir: { abrirAcceso($0) })
-                InicioTuLugar(refreshToken: refreshToken, onAbrir: onOpenDesempeno)
+                InicioTuLugar(modelo: miLugar, refreshToken: refreshToken, onAbrir: onOpenDesempeno)
                 recorrido
                 mapaDelEquipo
                 tuDia
+                // Sin lugar todavía no hay nada que presumir: va después de «Tu día».
+                InicioTuLugar(modelo: miLugar, refreshToken: refreshToken, onAbrir: onOpenDesempeno, sinLugar: true)
                 let siguientes = store.siguientes
                 if store.actual != nil, !siguientes.isEmpty {
                     InicioSiguientesLista(

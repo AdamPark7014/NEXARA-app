@@ -127,7 +127,9 @@ enum PerfilPremiumRules {
             }
         }
         if let p = r.puntualidad {
-            if let pct = p.pct {
+            // Sin una sola hora registrada no hay puntualidad que medir: «0 %» acusaba a quien no checa.
+            let sinChecadas = p.puntuales == 0 && (r.horas.map { $0.trabajadas <= 0 } ?? false)
+            if let pct = p.pct, !sinChecadas {
                 salida.append(
                     NumeroMes(
                         clave: "puntualidad",

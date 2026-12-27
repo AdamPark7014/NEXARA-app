@@ -411,7 +411,8 @@ fun AlmacenScreen(
             }
 
             // Primero lo que falta y luego qué hacer: estas filas iban arriba y dejaban la lista del módulo fuera de la vista.
-            if (vista == AlmacenRules.Vista.BAJO_MINIMO) {
+            // También en «Inventario»: quien no tiene nada bajo mínimo no encontraba cómo pedir ni comprar.
+            if (vista == AlmacenRules.Vista.BAJO_MINIMO || vista == AlmacenRules.Vista.TODO) {
                 // Lo que se pide, se asigna o se compra: una sola lista, no una tarjeta por renglón.
                 if (onMaterial != null || compras.puedePedir || ordenes.visible) {
                     item(key = "pedir-y-comprar") {

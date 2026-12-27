@@ -412,6 +412,10 @@ class DecisionesRulesTest {
         assertEquals("Viáticos por autorizar · Persona Uno · $1,800.00 · Transporte", DecisionesRules.lineaEnInicio(e))
         // Cerrada, la fila dice el asunto en corto: el título entero se cortaba.
         assertEquals("Persona Uno · $1,800.00 · Viáticos", DecisionesRules.lineaCorta(e))
+        // Sin importe, lo primero del detalle: cuándo sale el vehículo, qué días pide.
+        val vehiculo = e.copy(montoCentavos = null, detalle = "27 dic 09:00 a 18:00 · Plantel Norte")
+        assertEquals("Persona Uno · 27 dic 09:00 a 18:00", DecisionesRules.lineaCorta(vehiculo))
+        assertEquals("Persona Uno · Viáticos", DecisionesRules.lineaCorta(vehiculo.copy(detalle = "")))
         assertEquals("Solicitudes de RH", DecisionesRules.grupoCorto("Solicitudes de RH"))
         assertEquals("Autorizaste «Casetas».", DecisionesRules.mensajeDecidido(e, true))
         assertEquals("Rechazaste «Casetas».", DecisionesRules.mensajeDecidido(e, false))

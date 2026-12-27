@@ -392,6 +392,13 @@ enum HerramientasReglas {
             ?? "Herramienta sin nombre"
     }
 
+    /// La serie que ya va dentro del código («ESC-ES-0014» y «ES-0014») no se dice dos veces.
+    private static func serieSinRepetir(_ serie: String?, codigo: String?) -> String? {
+        guard let serie = serie?.nilSiVacio else { return nil }
+        if let codigo, codigo.localizedCaseInsensitiveContains(serie) { return nil }
+        return "Serie \(serie)"
+    }
+
     /// Código, modelo y serie, cada uno listo para su renglón y en ese orden.
     /// Vacío si no hay nada: la pantalla pone entonces «Sin identificación registrada».
     static func renglonesPieza(_ asignacion: KitAsignacion) -> [String] {
@@ -399,7 +406,7 @@ enum HerramientasReglas {
         return [
             item?.codigoInterno?.nilSiVacio,
             item?.model?.nilSiVacio,
-            item?.serialNumber?.nilSiVacio.map { "Serie \($0)" },
+            serieSinRepetir(item?.serialNumber, codigo: item?.codigoInterno),
         ].compactMap { $0 }
     }
 
@@ -673,7 +680,7 @@ enum HerramientasReglas {
         [
             pieza.codigoInterno?.nilSiVacio,
             pieza.model?.nilSiVacio,
-            pieza.serialNumber?.nilSiVacio.map { "Serie \($0)" },
+            serieSinRepetir(pieza.serialNumber, codigo: pieza.codigoInterno),
         ].compactMap { $0 }
     }
 

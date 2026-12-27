@@ -157,6 +157,40 @@ object InicioMapaRules {
         return salida
     }
 
+    /** Varias personas en el mismo lugar: un solo pin con cuántas son, en [punto]. */
+    data class Grupo(val personas: List<Persona>, val punto: NxPuntoMapa)
+
+    /**
+     * Junta a quienes quedarían encimados en el mapa chico: nueve personas en la oficina se veían como una sola cara. Cerca es ~60 m
+     * o el 12 % de lo que abarca el mapa, lo que sea mayor. Mismo orden de siempre; quien está solo es un grupo de uno.
+     */
+    fun grupos(personas: List<Persona>): List<Grupo> {
+        if (personas.isEmpty()) return emptyList()
+        val abarca = maxOf(
+            personas.maxOf { it.punto.lat } - personas.minOf { it.punto.lat },
+            personas.maxOf { it.punto.lng } - personas.minOf { it.punto.lng },
+        )
+        val cerca = maxOf(0.0006, abarca * 0.12)
+        val salida = ArrayList<MutableList<Persona>>()
+        for (p in personas) {
+            val junto = salida.firstOrNull { g ->
+                Math.abs(g.first().punto.lat - p.punto.lat) <= cerca && Math.abs(g.first().punto.lng - p.punto.lng) <= cerca
+            }
+            if (junto != null) junto += p else salida += mutableListOf(p)
+        }
+        return salida.map { Grupo(it, it.first().punto) }
+    }
+
+    /** Lo más urgente del grupo manda en su pin. */
+    fun atencionDe(grupo: Grupo, atencion: Map<Long, Atencion>): Atencion {
+        val todas = grupo.personas.map { atencion[it.id] }
+        return when {
+            Atencion.ATRASADA in todas -> Atencion.ATRASADA
+            Atencion.SIN_ACTIVIDAD in todas -> Atencion.SIN_ACTIVIDAD
+            else -> Atencion.NORMAL
+        }
+    }
+
     // ── Textos ──────────────────────────────────────────────────────────────
 
     /** Hasta dos iniciales del nombre («Diego Pérez» → «DP»); «?» si no hay nombre. */
@@ -178,12 +212,12 @@ object InicioMapaRules {
 
     const val TITULO_COMO_LLEGAR = "Cómo llegar"
 
-    /** «3 en campo». */
-    fun enCampoTexto(cantidad: Int) = "$cantidad en campo"
+    /** «3 en jornada»: el servidor manda a quien tiene la jornada abierta, también a los de oficina. */
+    fun enCampoTexto(cantidad: Int) = "$cantidad en jornada"
 
     /** El chip del mapa: «13 en campo · todos», «8 en campo · tu equipo» o «Nadie en campo ahora» (igual que iOS). */
     fun chipMapa(cantidad: Int, alcance: String?): String {
-        if (cantidad <= 0) return "Nadie en campo ahora"
+        if (cantidad <= 0) return "Nadie en jornada ahora"
         if (alcance.isNullOrBlank()) return enCampoTexto(cantidad)
         return "${enCampoTexto(cantidad)} · $alcance"
     }
@@ -201,7 +235,7 @@ object InicioMapaRules {
             else -> bien++
         }
         return buildList {
-            if (bien > 0) add(Leyenda("bien", bien, "en sitio"))
+            if (bien > 0) add(Leyenda("bien", bien, "al día"))
             if (tarde > 0) add(Leyenda("tarde", tarde, if (tarde == 1) "atrasado" else "atrasados"))
             if (sin > 0) add(Leyenda("sin", sin, "sin actividad"))
         }

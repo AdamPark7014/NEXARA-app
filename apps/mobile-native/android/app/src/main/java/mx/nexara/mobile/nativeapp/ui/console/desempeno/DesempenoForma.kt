@@ -32,10 +32,16 @@ object DesempenoForma {
     }
 
     /** «7 de 8 hechas · 88 % en tiempo y forma»; `null` sin actividades o con un servidor anterior. */
+    fun cuenta(f: ResumenFormaDto?): String? = when {
+        f == null || f.total == 0 -> null
+        f.noCumplidas > 0 -> "${f.hechas} de ${f.total} hechas"
+        f.hechas == 1 -> "1 hecha"
+        else -> "${f.hechas} hechas"
+    }
+
     fun hechas(f: ResumenFormaDto?): String? {
         if (f == null || f.total == 0) return null
-        val cuenta = if (f.noCumplidas > 0) "${f.hechas} de ${f.total} hechas" else if (f.hechas == 1) "1 hecha" else "${f.hechas} hechas"
-        return listOfNotNull(cuenta, f.enFormaPct?.let { "${pct(it)} en tiempo y forma" }).joinToString(" · ")
+        return listOfNotNull(cuenta(f), f.enFormaPct?.let { "${pct(it)} en tiempo y forma" }).joinToString(" · ")
     }
 
     /** «Evidencia 92 % · 4.5 estrellas · +6 contra el anterior»: solo lo que hay. */

@@ -295,7 +295,7 @@ struct MyProfileView: View {
 
     private var subtituloDeRecibos: String {
         guard let n = recibosPorFirmar else { return "Tus pagos de nómina, firmados" }
-        if n == 0 { return "Estás al corriente" }
+        if n == 0 { return "Nada por firmar" }
         return n == 1 ? "1 recibo por firmar" : "\(n) recibos por firmar"
     }
 

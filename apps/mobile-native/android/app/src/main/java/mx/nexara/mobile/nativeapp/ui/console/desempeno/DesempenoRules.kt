@@ -104,6 +104,14 @@ object DesempenoRules {
         return partes.joinToString(" · ")
     }
 
+    /** No ha terminado nada en el periodo: ni cuenta ni hay de qué hablar. */
+    fun sinNada(f: DesempenoFilaDto): Boolean =
+        !f.soyYo && f.resumen.medidas == 0 && f.resumen.noCumplidas == 0 && (f.forma?.total ?: 0) == 0
+
+    /** «6 personas» o, bajo quienes ya entregaron algo, «6 más». */
+    fun sinNadaTexto(cuantos: Int, hayOtros: Boolean): String =
+        if (hayOtros) "$cuantos más" else if (cuantos == 1) "1 persona" else "$cuantos personas"
+
     fun tuLugarTitulo(lugar: Int?, total: Int, minimo: Int, medidas: Int): String =
         if (lugar != null) "Vas en el lugar $lugar de $total" else {
             val faltan = (minimo - medidas).coerceAtLeast(0)

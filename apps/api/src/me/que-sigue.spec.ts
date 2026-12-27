@@ -101,6 +101,12 @@ describe('el orden de las sugerencias', () => {
     expect(sugerencias.map((s) => s.titulo)).toEqual(LISTA_FIJA.instalacion.map((f) => f.titulo));
   });
 
+  it('sin nadie a cargo no le pide revisar los tiempos de su equipo', () => {
+    const claves = (tieneEquipo: boolean) => armarSugerencias(datos({ area: 'encargado', tieneEquipo })).sugerencias.map((s) => s.clave);
+    expect(claves(true)).toContain('fija:tiempos');
+    expect(claves(false)).not.toContain('fija:tiempos');
+  });
+
   it('a los encargados les dice lo que espera de su gente, y a Josué la obra sin ligar', () => {
     const { sugerencias } = armarSugerencias(datos({ area: 'encargado', porRevisar: 14, obraSinLigar: 76 }));
     expect(sugerencias[0]).toMatchObject({ tipo: 'revisar', titulo: '14 evidencias de tu equipo esperan', href: '/erp/pizarra?vista=revision' });

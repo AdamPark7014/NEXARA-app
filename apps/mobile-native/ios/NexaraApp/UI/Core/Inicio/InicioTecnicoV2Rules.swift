@@ -22,6 +22,9 @@ enum InicioTecnicoV2Rules {
         case cargarGasolina = "cargar-gasolina"
         case sacarVehiculo = "sacar-vehiculo"
         case registrarGasto = "registrar-gasto"
+        case cotizar
+        case facturar
+        case revisarNomina = "revisar-nomina"
 
         var id: String { rawValue }
 
@@ -32,10 +35,13 @@ enum InicioTecnicoV2Rules {
             switch self {
             case .pedirMaterial: return "Pedir material"
             case .pedirHerramienta: return "Pedir herramienta"
-            case .registrarViatico: return "Registrar viático"
+            case .registrarViatico: return "Pedir viático"
             case .cargarGasolina: return "Cargar gasolina"
             case .sacarVehiculo: return "Sacar vehículo"
             case .registrarGasto: return "Registrar gasto"
+            case .cotizar: return "Cotizar"
+            case .facturar: return "Facturar"
+            case .revisarNomina: return "Revisar nómina"
             }
         }
 
@@ -48,6 +54,9 @@ enum InicioTecnicoV2Rules {
             case .cargarGasolina: return .vehiculos
             case .sacarVehiculo: return .vehiculos
             case .registrarGasto: return .gastos
+            case .cotizar: return .cotizaciones
+            case .facturar: return .facturas
+            case .revisarNomina: return .pagosEmpleados
             }
         }
 
@@ -60,6 +69,9 @@ enum InicioTecnicoV2Rules {
             case .cargarGasolina: return "fuelpump"
             case .sacarVehiculo: return "car"
             case .registrarGasto: return "creditcard"
+            case .cotizar: return "doc.text"
+            case .facturar: return "doc.plaintext"
+            case .revisarNomina: return "banknote"
             }
         }
     }
@@ -67,16 +79,40 @@ enum InicioTecnicoV2Rules {
     /// Máximo de accesos: más de cuatro dejan de ser «lo de todos los días».
     static let maxAccesos = 4
 
-    /// Los accesos que el rol puede abrir (su módulo está en «Módulos»), en el orden de `Acceso`.
-    /// «Pedir material» además pide que el servidor lo deje pedir: ver Almacén no es poder pedir compras.
-    static func accesosDisponibles(extras: [CoreExtraModule], puedePedirMaterial: Bool = true) -> [Acceso] {
-        Acceso.allCases.filter { extras.contains($0.modulo) && ($0 != .pedirMaterial || puedePedirMaterial) }
+    /// En oficina se viene a vender, cobrar y pagar; la gasolina y el material van al final.
+    private static let ordenOficina: [Acceso] = [
+        .cotizar, .facturar, .revisarNomina, .registrarGasto, .registrarViatico,
+        .pedirHerramienta, .pedirMaterial, .sacarVehiculo, .cargarGasolina,
+    ]
+
+    /// Los accesos que el rol puede abrir (su módulo está en «Módulos»). «Pedir material» además pide que el servidor lo deje pedir
+    /// y «Facturar», que su puesto facture: ver el módulo no es poder hacerlo.
+    /// El orden es el del trabajo de cada quien: campo primero lo de la obra; oficina, lo de oficina.
+    static func accesosDisponibles(
+        extras: [CoreExtraModule],
+        puedePedirMaterial: Bool = true,
+        puedeFacturar: Bool = true
+    ) -> [Acceso] {
+        let oficina = [Acceso.cotizar, .facturar, .revisarNomina].contains { extras.contains($0.modulo) }
+        return (oficina ? ordenOficina : Acceso.allCases).filter { acceso in
+            guard extras.contains(acceso.modulo) else { return false }
+            switch acceso {
+            case .pedirMaterial: return puedePedirMaterial
+            case .facturar: return puedeFacturar
+            default: return true
+            }
+        }
     }
 
     /// Los elegidos (o, si nunca los tocó, los de omisión: los primeros cuatro) que el rol todavía puede abrir, sin
     /// repetir y con tope. `guardados == nil` = nunca los editó; una lista vacía es «no quiero ninguno».
-    static func accesosEfectivos(guardados: [String]?, extras: [CoreExtraModule], puedePedirMaterial: Bool = true) -> [Acceso] {
-        let disponibles = accesosDisponibles(extras: extras, puedePedirMaterial: puedePedirMaterial)
+    static func accesosEfectivos(
+        guardados: [String]?,
+        extras: [CoreExtraModule],
+        puedePedirMaterial: Bool = true,
+        puedeFacturar: Bool = true
+    ) -> [Acceso] {
+        let disponibles = accesosDisponibles(extras: extras, puedePedirMaterial: puedePedirMaterial, puedeFacturar: puedeFacturar)
         var base: [Acceso] = disponibles
         if let guardados {
             base = guardados.compactMap { clave in disponibles.first { $0.clave == clave } }

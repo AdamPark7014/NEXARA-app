@@ -345,7 +345,7 @@ enum ClaveDecision: String, Hashable, CaseIterable {
         case .viaticos: return "Viáticos por autorizar"
         case .multas: return "Multas por aprobar"
         case .firmas: return "Firmas pendientes"
-        case .rhSolicitudes: return "Permisos y cambios de personal"
+        case .rhSolicitudes: return "Permisos y cambios"
         case .bajas: return "Bajas por aprobar"
         case .solicitudes: return "Peticiones de tus compañeros"
         case .renovaciones: return "Renovaciones de herramienta"

@@ -49,7 +49,7 @@ struct NuevoViaticoView: View {
     private var falta: String? {
         if importe.trimmingCharacters(in: .whitespaces).isEmpty || centavos <= 0 { return "Captura cuánto necesitas" }
         if let f = DestinoGastoRules.falta(destino, proyectoId: proyectoId, clienteId: clienteId) { return f }
-        if motivo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "Di para qué es" }
+        if motivo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "Escribe el motivo" }
         return nil
     }
 
@@ -78,7 +78,7 @@ struct NuevoViaticoView: View {
                         habilitado: !enviando
                     )
                     CampoDelineado(
-                        etiqueta: "¿Para qué es?",
+                        etiqueta: "Motivo",
                         texto: $motivo,
                         multilinea: true,
                         minLineas: 2,
@@ -91,11 +91,12 @@ struct NuevoViaticoView: View {
                     eleccion: $eleccion,
                     foraneo: $foraneo,
                     opciones: opciones,
-                    habilitado: !enviando
+                    habilitado: !enviando,
+                    titulo: "Cargo a"
                 ) { Task { await leerOpciones() } }
 
                 NxFormChips(
-                    header: "¿En qué?",
+                    header: "Tipo de gasto",
                     opciones: rubros.map { NxOpcion(id: $0.clave, titulo: $0.etiqueta) },
                     seleccion: categoria,
                     habilitado: !enviando
@@ -114,7 +115,7 @@ struct NuevoViaticoView: View {
                     NxErrorBlock(message: error)
                 }
 
-                Text("Lo autorizan project manager y dirección; después administración te deposita. Sin señal, queda en la cola y sale solo.")
+                Text("Lo autorizan coordinación y dirección; después administración te deposita. Sin señal, queda en la cola y sale solo.")
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)

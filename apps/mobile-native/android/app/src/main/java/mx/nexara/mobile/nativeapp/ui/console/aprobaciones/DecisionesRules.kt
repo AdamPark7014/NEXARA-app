@@ -71,7 +71,7 @@ object DecisionesRules {
         VIATICOS("viaticos", "Autorizar", "Viáticos por autorizar"),
         MULTAS("multas", "Aprobar", "Multas por aprobar"),
         FIRMAS("firmas", "Aprobar", "Firmas pendientes"),
-        RH_SOLICITUDES("rhSolicitudes", "Aprobar", "Permisos y cambios de personal"),
+        RH_SOLICITUDES("rhSolicitudes", "Aprobar", "Permisos y cambios"),
         BAJAS("bajas", "Aprobar", "Bajas por aprobar"),
         SOLICITUDES("solicitudes", "Aceptar", "Peticiones de tus compañeros"),
         RENOVACIONES("renovaciones", "Aprobar", "Renovaciones de herramienta"),
@@ -324,10 +324,14 @@ object DecisionesRules {
     /** «Viáticos por autorizar · Ana · $1,250.00 · Transporte»: en Inicio la fila dice además de qué se trata. */
     fun lineaEnInicio(e: Elemento): String = listOf(e.grupo, linea(e)).filter { it.isNotBlank() }.joinToString(" · ")
 
-    /** Lo mismo en un renglón: quién, cuánto y de qué. El detalle completo sale al abrirlo. */
+    /**
+     * Lo mismo en un renglón: quién y cuánto; sin importe, lo primero del detalle (cuándo o qué), que es con lo que se decide.
+     * El detalle completo sale al abrirlo.
+     */
     fun lineaCorta(e: Elemento): String {
         val partes = listOfNotNull(personaSiFalta(e), e.montoCentavos?.let { Dinero.pesos(it) })
-        return (partes.ifEmpty { listOfNotNull(e.detalle) } + grupoCorto(e.grupo)).filter { it.isNotBlank() }.joinToString(" · ")
+        val clave = e.detalle.split(" · ").first().takeIf { e.montoCentavos == null && it.isNotBlank() }
+        return (partes + (clave ?: grupoCorto(e.grupo))).filter { it.isNotBlank() }.joinToString(" · ")
     }
 
     /** «Gastos por autorizar» → «Gastos»: el botón de la fila ya dice qué falta y el título entero no cabía («Gastos p…»). */

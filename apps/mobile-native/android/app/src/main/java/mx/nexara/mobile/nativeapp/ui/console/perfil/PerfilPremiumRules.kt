@@ -107,7 +107,8 @@ object PerfilPremiumRules {
             }
         }
         r.puntualidad?.let { p ->
-            val pct = p.pct
+            // Sin una sola hora registrada no hay puntualidad que medir: «0 %» acusaba a quien no checa.
+            val pct = p.pct.takeUnless { (p.puntuales ?: 0) == 0 && r.horas != null && (r.horas.trabajadas ?: 0.0) <= 0.0 }
             salida += if (pct == null) {
                 NumeroMes("puntualidad", "—", "Puntualidad", "aún sin días que medir", 0f)
             } else {

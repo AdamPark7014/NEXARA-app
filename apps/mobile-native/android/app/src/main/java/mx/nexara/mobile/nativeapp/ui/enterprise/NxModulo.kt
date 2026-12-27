@@ -39,6 +39,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -233,7 +235,7 @@ fun NxEncabezadoDeModulo(
             if (consulta != null) NxSearchField(value = consulta, onValueChange = onConsulta, placeholder = placeholderBusqueda)
         } else {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) {
+                Box(Modifier.weight(1f).then(if (consulta != null && !comoMenu) Modifier.desvanecerAlFinal() else Modifier)) {
                     if (comoMenu) {
                         NxFiltroEnMenu(pastillas)
                     } else {
@@ -261,6 +263,25 @@ fun NxEncabezadoDeModulo(
         }
     }
 }
+
+/** El chip que no cabe se desvanece junto a la lupa: cortado a cuchillo parecía un error y no una fila que sigue. */
+private fun Modifier.desvanecerAlFinal(): Modifier = this
+    .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val ancho = 28.dp.toPx().coerceAtMost(size.width)
+        val inicio = size.width - ancho
+        drawRect(
+            brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
+                listOf(androidx.compose.ui.graphics.Color.Black, androidx.compose.ui.graphics.Color.Transparent),
+                startX = inicio,
+                endX = size.width,
+            ),
+            topLeft = androidx.compose.ui.geometry.Offset(inicio, 0f),
+            size = androidx.compose.ui.geometry.Size(ancho, size.height),
+            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+        )
+    }
 
 /** El filtro de una lista que ya tiene pestañas arriba: un botón con lo elegido y su cuenta; al tocarlo, las opciones. */
 @Composable

@@ -407,6 +407,34 @@ internal fun HojaDeAltaDeGasto(
             }
         },
     ) {
+        // Va primero: es obligatoria y al final quedaba escondida bajo el botón.
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            NxDenseSectionHeader(
+                title = "Foto del ticket",
+                hint = "Obligatoria: sin ella el gasto no se puede deducir.",
+            )
+            ticket?.let { foto ->
+                Image(
+                    bitmap = foto.preview.asImageBitmap(),
+                    contentDescription = "Ticket fotografiado",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(180.dp)
+                        .clip(RoundedCornerShape(NxUi.RadiusLg)),
+                )
+            }
+            MoreBotonContorno(
+                onClick = { camaraAbierta = true },
+                enabled = !enviando,
+                modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
+            ) {
+                Icon(Icons.Default.PhotoCamera, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.size(8.dp))
+                Text(if (ticket == null) "Tomar foto del ticket" else "Tomar otra")
+            }
+        }
+
         CampoImporte(
             valor = importe,
             onValorChange = { importe = it },
@@ -464,32 +492,6 @@ internal fun HojaDeAltaDeGasto(
 
         NxFilaInterruptor("Se repite cada mes", recurrente, { recurrente = it }, habilitado = !enviando)
 
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            NxDenseSectionHeader(
-                title = "Foto del ticket",
-                hint = "Obligatoria: sin ella el gasto no se puede deducir.",
-            )
-            ticket?.let { foto ->
-                Image(
-                    bitmap = foto.preview.asImageBitmap(),
-                    contentDescription = "Ticket fotografiado",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(180.dp)
-                        .clip(RoundedCornerShape(NxUi.RadiusLg)),
-                )
-            }
-            MoreBotonContorno(
-                onClick = { camaraAbierta = true },
-                enabled = !enviando,
-                modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
-            ) {
-                Icon(Icons.Default.PhotoCamera, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.size(8.dp))
-                Text(if (ticket == null) "Tomar foto del ticket" else "Tomar otra")
-            }
-        }
         Text("Sin señal se guarda en la cola con su foto y sale solo al volver la red.", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
     }
 

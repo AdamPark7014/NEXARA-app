@@ -64,7 +64,7 @@ struct PedirCompraFilas: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            NxFila(titulo: "Pedir compra", subtitulo: "Dirección la aprueba y te avisamos", chevron: true, onClick: { abrir(.pedir) })
+            NxFila(titulo: "Pedir compra", subtitulo: "Te avisamos cuando se apruebe", chevron: true, onClick: { abrir(.pedir) })
             if !modelo.pedidos.isEmpty {
                 NxInsetDivider()
                 NxFila(

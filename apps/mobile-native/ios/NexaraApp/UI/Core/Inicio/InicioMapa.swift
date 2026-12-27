@@ -274,6 +274,37 @@ struct InicioMapaEquipo: View {
 
     private var encuadre: InicioMapaReglas.Encuadre? { InicioMapaReglas.encuadreEquipo(personas) }
 
+    /// Una persona sola es su retrato; varias en el mismo lugar, un círculo de marca con cuántas son.
+    @ViewBuilder
+    private func pin(_ grupo: InicioMapaReglas.Grupo) -> some View {
+        let color = InicioMapaReglas.atencionDe(grupo, atencion: atencion)?.color
+        if grupo.personas.count == 1 {
+            let persona = grupo.personas[0]
+            NxAvatar(
+                nombre: persona.nombre,
+                url: persona.avatarUrl,
+                size: 30,
+                estilo: .persona,
+                borde: Color.white,
+                punto: color,
+                imagen: fotos.foto(persona.avatarUrl)
+            )
+        } else {
+            Text("\(grupo.personas.count)")
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(Color.white)
+                .frame(width: 34, height: 34)
+                .background(NxColors.brand, in: Circle())
+                .overlay(Circle().strokeBorder(Color.white, lineWidth: 2))
+                .overlay(alignment: .bottomTrailing) {
+                    if let color {
+                        Circle().fill(color).frame(width: 10, height: 10)
+                            .overlay(Circle().strokeBorder(Color.white, lineWidth: 1.5))
+                    }
+                }
+        }
+    }
+
     var body: some View {
         Button {
             NxHaptics.tick()
@@ -282,17 +313,9 @@ struct InicioMapaEquipo: View {
             VStack(spacing: 0) {
             ZStack(alignment: .topLeading) {
                 Map(position: $camara, interactionModes: []) {
-                    ForEach(personas) { persona in
-                        Annotation("", coordinate: CLLocationCoordinate2D(latitude: persona.lat, longitude: persona.lng), anchor: .center) {
-                            NxAvatar(
-                                nombre: persona.nombre,
-                                url: persona.avatarUrl,
-                                size: 30,
-                                estilo: .persona,
-                                borde: Color.white,
-                                punto: atencion[persona.id]?.color,
-                                imagen: fotos.foto(persona.avatarUrl)
-                            )
+                    ForEach(InicioMapaReglas.grupos(personas)) { grupo in
+                        Annotation("", coordinate: CLLocationCoordinate2D(latitude: grupo.personas[0].lat, longitude: grupo.personas[0].lng), anchor: .center) {
+                            pin(grupo)
                         }
                     }
                 }

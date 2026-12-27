@@ -300,11 +300,12 @@ fun PagoPeriodoPanel(modifier: Modifier = Modifier, onVerRecibo: (Long) -> Unit 
                     val (conPago, sinPago) = datos.filas.partition { it.pagado != null }
                     val (sinMonto, porPagar) = sinPago.partition { PagoSemanalRules.centavos(it.total) <= 0 }
                     val (aMedias, pagados) = conPago.partition { PagoPeriodoRules.loQueFalta(periodo, it.pagado) != null }
-                    listOf("Por pagar" to porPagar, "Pagados en parte" to aMedias, "Ya pagados" to pagados, "Sin monto" to sinMonto)
+                    val (sinSueldo, enCero) = sinMonto.partition { it.sinSueldo == true }
+                    listOf("Por pagar" to porPagar, "Pagados en parte" to aMedias, "Ya pagados" to pagados, "Sin monto" to enCero, SIN_SUELDO to sinSueldo)
                         .filter { it.second.isNotEmpty() }
                         .forEach { (titulo, filas) ->
                             item(key = titulo) {
-                                NxGrupo(titulo = titulo) {
+                                NxGrupo(titulo = titulo, pie = "Se captura en Usuarios, en la ficha de cada quien.".takeIf { titulo == SIN_SUELDO }) {
                                     filas.forEachIndexed { i, f -> FilaPersona(f, i < filas.lastIndex) { vm.abrir(f) } }
                                 }
                             }
@@ -323,13 +324,16 @@ fun PagoPeriodoPanel(modifier: Modifier = Modifier, onVerRecibo: (Long) -> Unit 
     persona?.let { HojaPagarPersona(it, periodo, vm, onVerRecibo) }
 }
 
+/** El título lo dice una vez para todos; cada renglón ya no lo repite. */
+private const val SIN_SUELDO = "Sin sueldo capturado"
+
 @Composable
 private fun FilaPersona(f: FilaPeriodoDto, separador: Boolean, onTocar: () -> Unit) {
     val recibo = f.pago?.recibo
     val sugeridos = f.sugeridos ?: 0
     NxFila(
         principal = f.nombre.orEmpty(),
-        secundario = f.pagado?.texto ?: if (f.sinSueldo == true) "Sin sueldo capturado" else PagoPeriodoRules.asistenciaCorta(f.asistencia),
+        secundario = f.pagado?.texto ?: PagoPeriodoRules.asistenciaCorta(f.asistencia),
         inicio = { NxAvatar(f.nombre, fotoUrl = f.avatarUrl) },
         fin = {
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {

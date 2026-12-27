@@ -466,7 +466,7 @@ internal fun NxHojaContenido(
                         .weight(1f, fill = false)
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = NxMedidas.MargenLateral)
-                        .padding(top = if (titulo != null) 16.dp else 4.dp, bottom = 8.dp),
+                        .padding(top = if (titulo != null) 16.dp else 4.dp, bottom = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     apoyo?.invoke()
@@ -488,8 +488,10 @@ internal fun NxHojaContenido(
                 )
             } else if ((onAccion != null && etiquetaAccion != null) || (onDestructiva != null && etiquetaDestructiva != null)) {
                 // Sin primaria, la de peligro va sola: antes no salía («Quitar» de un documento, «Anular», «Quitar del plan»).
+                // El filo dice que arriba hay más por bajar: sin él, el último campo parecía cortado por el botón.
+                if (desplazable) HorizontalDivider(color = NxColors.Border)
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = NxMedidas.MargenLateral).padding(top = 8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = NxMedidas.MargenLateral).padding(top = 12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     motivoDeshabilitada?.takeIf { etiquetaAccion != null && it.isNotBlank() && !accionHabilitada && !accionCargando }?.let {

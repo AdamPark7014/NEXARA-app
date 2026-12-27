@@ -506,7 +506,7 @@ struct InicioSiguientesLista: View {
             NxFilaMaqueta(
                 .dibujo(ActividadesPremiumReglas.dibujo(item)),
                 titulo: InicioRules.titulo(item),
-                subtitulo: [InicioRules.horaFila(item), detalle].filter { !$0.isEmpty }.joined(separator: " · ")
+                subtitulo: [InicioRules.yaEnviada(item) ? "En revisión" : InicioRules.horaFila(item), detalle].filter { !$0.isEmpty }.joined(separator: " · ")
             )
         }
         .buttonStyle(NxPressableStyle())
@@ -521,7 +521,16 @@ private struct InicioAccesoMosaico: View {
     var lado: CGFloat = 36
 
     var body: some View {
-        if NxIconoColor.tiene(acceso.modulo.rawValue) {
+        if acceso == .cargarGasolina {
+            // Su bomba, para no confundirse con «Sacar vehículo» (mismo módulo).
+            Image(systemName: acceso.systemImage)
+                .font(.system(size: lado * 0.5, weight: .medium))
+                .foregroundStyle(Color(red: 0xF0 / 255, green: 0x8A / 255, blue: 0x3C / 255))
+                .frame(width: lado, height: lado)
+                .background(NxColors.card, in: RoundedRectangle(cornerRadius: lado * 0.3, style: .continuous))
+                .shadow(color: Color.black.opacity(0.10), radius: 8, x: 0, y: 4)
+                .accessibilityHidden(true)
+        } else if NxIconoColor.tiene(acceso.modulo.rawValue) {
             // El mismo dibujo que en Módulos y en Android.
             NxIconoColorCuadro(clave: acceso.modulo.rawValue, lado: lado)
         } else {
@@ -540,7 +549,7 @@ private struct InicioAccesoMosaico: View {
     }
 }
 
-/// Los accesos del día como verbos: «Pedir material», «Pedir herramienta», «Registrar viático»… en una fila de 4
+/// Los accesos del día como verbos: «Pedir material», «Pedir herramienta», «Pedir viático»… en una fila de 4
 /// mosaicos (desde la letra de accesibilidad, una lista). Solo los que el rol puede abrir; hasta 4; se editan con «Editar» y
 /// se guardan en el teléfono (`AccesosRapidosStore`).
 struct InicioAccesosRapidos: View {
@@ -553,14 +562,17 @@ struct InicioAccesosRapidos: View {
     @Environment(\.dynamicTypeSize) private var tamanoLetra
 
     private var disponibles: [InicioTecnicoV2Rules.Acceso] {
-        InicioTecnicoV2Rules.accesosDisponibles(extras: extras, puedePedirMaterial: compras.puedePedir)
+        InicioTecnicoV2Rules.accesosDisponibles(extras: extras, puedePedirMaterial: compras.puedePedir, puedeFacturar: puedeFacturar)
     }
+
+    private var puedeFacturar: Bool { FacturasReglas.puedeFacturar(SessionStore.shared.currentUser) }
 
     private var accesos: [InicioTecnicoV2Rules.Acceso] {
         InicioTecnicoV2Rules.accesosEfectivos(
             guardados: store.claves,
             extras: extras,
-            puedePedirMaterial: compras.puedePedir
+            puedePedirMaterial: compras.puedePedir,
+            puedeFacturar: puedeFacturar
         )
     }
 

@@ -21,6 +21,8 @@ export type ActividadCruda = ActividadConLugar & {
   titulo: string;
   estatus: string;
   fechaEntregaEsperada: Date | null;
+  /** Ya mandó su evidencia y espera a su jefe: no le queda nada por hacer, no cuenta como abierta ni como vencida. */
+  enRevision?: boolean;
 };
 
 export type DatosPerfil = {
@@ -62,8 +64,8 @@ export type PerfilUnico = {
   persona: PersonaPerfil;
   /** Instalador o soporte: la pantalla lo pone como su perfil; a los demás no les estorba. */
   campo: boolean;
-  actividades: { abiertas: number; vencidas: number; enCurso: ActividadDelPerfil | null; proximas: ActividadDelPerfil[] } | null;
-  viaticos: { porComprobar: number; porComprobarCuantos: number; enTramite: number } | null;
+  actividades: { abiertas: number; vencidas: number; enCurso: ActividadDelPerfil | null; proximas: ActividadDelPerfil[]; /** Entregadas que esperan a su jefe; solo si hay. */ enRevision?: number } | null;
+  viaticos: { porComprobar: number; porComprobarCuantos: number; enTramite: number; /** Lo que suman las que están en trámite; solo si hay. */ enTramiteMonto?: number } | null;
   vehiculo: { nombre: string; placas: string | null; estado: 'EN_USO' | 'POR_RECOGER' | 'ASIGNADO'; hasta: string | null; /** Lo pidió y nadie lo ha aprobado: aparte del estado, para que las apps ya instaladas no lo lean como otra cosa. */ porAutorizar?: boolean } | null;
   herramienta: { enMiPoder: number; vencidas: number; piezas: Array<{ id: number; nombre: string; devolverEl: string; vencida: boolean }> } | null;
   kit: { piezas: number; nombres: string[]; proximaInspeccion: string | null; inspeccionVencida: boolean } | null;
@@ -80,7 +82,8 @@ const centavos = (n: number) => Math.round(n * 100) / 100;
 const esEnProceso = (estatus: string) => estatus.trim().toLowerCase().replace(/\s+/g, ' ') === 'en proceso';
 
 function actividades(lista: ActividadCruda[], ahora: Date): NonNullable<PerfilUnico['actividades']> {
-  const filas = lista.map((a) => ({
+  const enRevision = lista.filter((a) => a.enRevision).length;
+  const filas = lista.filter((a) => !a.enRevision).map((a) => ({
     id: a.id,
     folio: a.anNumber,
     titulo: a.titulo,
@@ -95,7 +98,7 @@ function actividades(lista: ActividadCruda[], ahora: Date): NonNullable<PerfilUn
     .filter((a) => a !== enCurso)
     .sort((x, y) => (x.entrega ?? '9999').localeCompare(y.entrega ?? '9999') || x.id - y.id)
     .slice(0, TOPE_LISTA);
-  return { abiertas: filas.length, vencidas: filas.filter((a) => a.vencida).length, enCurso, proximas };
+  return { abiertas: filas.length, vencidas: filas.filter((a) => a.vencida).length, enCurso, proximas, ...(enRevision ? { enRevision } : {}) };
 }
 
 function vehiculo(datos: DatosPerfil): PerfilUnico['vehiculo'] {
@@ -156,11 +159,13 @@ export function armarPerfilUnico(datos: DatosPerfil, ahora: Date): PerfilUnico {
 
   const filas = datos.viaticos?.filas;
   const porComprobar = (filas ?? []).filter((f) => f.etapa === 'POR_COMPROBAR');
+  const enTramite = (filas ?? []).filter((f) => f.etapa === 'POR_APROBAR' || f.etapa === 'POR_PAGAR');
   const susViaticos = filas
     ? {
         porComprobar: centavos(porComprobar.reduce((suma, f) => suma + f.monto, 0)),
         porComprobarCuantos: porComprobar.length,
-        enTramite: filas.filter((f) => f.etapa === 'POR_APROBAR' || f.etapa === 'POR_PAGAR').length,
+        enTramite: enTramite.length,
+        ...(enTramite.length ? { enTramiteMonto: centavos(enTramite.reduce((suma, f) => suma + f.monto, 0)) } : {}),
       }
     : falta('viaticos');
 

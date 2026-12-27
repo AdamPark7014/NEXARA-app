@@ -319,10 +319,14 @@ object HerramientasRules {
      */
     fun renglonesPieza(asignacion: KitAsignacionDto): List<String> = renglonesPieza(asignacion.inventoryItem)
 
+    /** La serie que ya va dentro del código («ESC-ES-0014» y «ES-0014») no se dice dos veces. */
+    private fun serieSinRepetir(serie: String?, codigo: String?): String? =
+        serie?.trim()?.takeIf { it.isNotEmpty() && codigo?.contains(it, ignoreCase = true) != true }?.let { "Serie $it" }
+
     fun renglonesPieza(item: KitPiezaDto?): List<String> = listOfNotNull(
         item?.codigoInterno?.trim()?.ifEmpty { null },
         item?.model?.trim()?.ifEmpty { null },
-        item?.serialNumber?.trim()?.ifEmpty { null }?.let { "Serie $it" },
+        serieSinRepetir(item?.serialNumber, item?.codigoInterno),
     )
 
     /** «MUL-12345 · Makita HP1640 · Serie 4419B» — la misma identificación, dicha de un tirón. */

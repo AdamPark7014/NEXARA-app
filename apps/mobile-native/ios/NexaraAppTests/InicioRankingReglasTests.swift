@@ -29,8 +29,8 @@ final class InicioRankingReglasTests: XCTestCase {
     }
 
     func testChipDelMapa() {
-        XCTAssertEqual(InicioMapaReglas.chipMapa(0, alcance: "todos"), "Nadie en campo ahora")
-        XCTAssertEqual(InicioMapaReglas.chipMapa(13, alcance: "todos"), "13 en campo · todos")
-        XCTAssertEqual(InicioMapaReglas.chipMapa(2, alcance: nil), "2 en campo")
+        XCTAssertEqual(InicioMapaReglas.chipMapa(0, alcance: "todos"), "Nadie en jornada ahora")
+        XCTAssertEqual(InicioMapaReglas.chipMapa(13, alcance: "todos"), "13 en jornada · todos")
+        XCTAssertEqual(InicioMapaReglas.chipMapa(2, alcance: nil), "2 en jornada")
     }
 }

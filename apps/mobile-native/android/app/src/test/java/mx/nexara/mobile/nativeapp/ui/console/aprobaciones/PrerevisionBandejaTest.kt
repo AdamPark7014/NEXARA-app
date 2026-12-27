@@ -36,6 +36,6 @@ class PrerevisionBandejaTest {
     @Test
     fun `la linea de cada fila dice el primer motivo`() {
         assertEquals("Revísalo · Falta la foto de salida.", BandejaRules.lineaPrevia(rev(1, "revisalo")))
-        assertEquals("Se ve bien", BandejaRules.lineaPrevia(rev(1, "bien")))
+        assertEquals("Se ve bien, falta el visto bueno", BandejaRules.lineaPrevia(rev(1, "bien")))
     }
 }

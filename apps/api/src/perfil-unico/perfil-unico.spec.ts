@@ -89,8 +89,18 @@ describe('armarPerfilUnico', () => {
     expect(actividades?.proximas.map((a) => a.id)).toEqual([1, 2, 3, 4, 5]);
   });
 
+  it('actividades: la ya entregada no cuenta como abierta ni como vencida; se dice que está en revisión', () => {
+    const lista = [
+      actividad(1, { enRevision: true, estatus: 'En Proceso', fechaEntregaEsperada: new Date('2026-12-01T00:00:00.000Z') }),
+      actividad(2, { fechaEntregaEsperada: null }),
+    ];
+    const { actividades } = armarPerfilUnico({ ...completo, actividades: lista }, AHORA);
+    expect(actividades).toMatchObject({ abiertas: 1, vencidas: 0, enCurso: null, enRevision: 1 });
+    expect(actividades?.proximas.map((a) => a.id)).toEqual([2]);
+  });
+
   it('viáticos: lo que falta comprobar (monto y cuántos) y lo que sigue en trámite', () => {
-    expect(armarPerfilUnico(completo, AHORA).viaticos).toEqual({ porComprobar: 750.5, porComprobarCuantos: 2, enTramite: 2 });
+    expect(armarPerfilUnico(completo, AHORA).viaticos).toEqual({ porComprobar: 750.5, porComprobarCuantos: 2, enTramite: 2, enTramiteMonto: 400 });
   });
 
   it('vehículo: el préstamo vivo, con hasta cuándo', () => {

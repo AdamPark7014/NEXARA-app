@@ -220,8 +220,8 @@ final class InicioMapaReglasTests: XCTestCase {
     // MARK: Textos
 
     func testTextosDelMapa() {
-        XCTAssertEqual(InicioMapaReglas.enCampoTexto(3), "3 en campo")
-        XCTAssertEqual(InicioMapaReglas.etiquetaMapaEquipo(1), "Mapa del equipo: 1 en campo")
+        XCTAssertEqual(InicioMapaReglas.enCampoTexto(3), "3 en jornada")
+        XCTAssertEqual(InicioMapaReglas.etiquetaMapaEquipo(1), "Mapa del equipo: 1 en jornada")
         XCTAssertEqual(InicioMapaReglas.etiquetaComoLlegar(lugar: "Clínica Santa Elena"), "Cómo llegar a Clínica Santa Elena")
         XCTAssertEqual(InicioMapaReglas.etiquetaComoLlegar(lugar: nil), "Cómo llegar")
         XCTAssertEqual(InicioMapaReglas.etiquetaComoLlegar(lugar: "  "), "Cómo llegar")

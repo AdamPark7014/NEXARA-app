@@ -1,5 +1,5 @@
 import { armarDecisiones, CUBRE, DecisionesService, puedeDecidir, puedeDecidirExtra } from './decisiones.service';
-import { COMO_SE_DECIDE, deFirmas, deRh, resumenRh } from './decisiones-extra';
+import { COMO_SE_DECIDE, deFirmas, deRequisiciones, deRh, diasDePrestamo, horarioDeVehiculo, resumenRh } from './decisiones-extra';
 
 const contadora = { id: 7, roleKey: 'coord_admin', permissions: ['contabilidad.manage'], email: 'conta@x.mx' };
 
@@ -58,6 +58,25 @@ describe('«Lo que me toca decidir»', () => {
     });
     expect(r.grupos.map((g) => g.clave)).toEqual(['cotizaciones']);
     expect(r.grupos[0].elementos[0]).toMatchObject({ titulo: 'NEX-1 · Acme', detalle: 'CCTV', monto: 1200.5, aprobable: false, href: '/erp/cotizaciones/8' });
+  });
+
+  it('lo que se aprueba trae cuándo, para qué y qué', () => {
+    const { grupos } = armarDecisiones({
+      actor: { id: 1, isSuperAdmin: true },
+      gastos: [],
+      vehiculos: [
+        { id: 3, nombreVehiculo: 'Tornado', fechaInicioSolicitada: new Date('2026-12-27T15:00:00Z'), fechaFinSolicitada: new Date('2026-12-28T00:30:00Z'), proyecto: { title: 'Plantel Norte' }, motivoUso: 'Llevar cable' },
+      ],
+      herramientas: [{ id: 4, toolName: 'Escalera', startDate: new Date('2026-12-27T00:00:00Z'), expectedReturnDate: new Date('2026-12-30T00:00:00Z'), servicioCliente: { nombre: 'Acme' }, reason: 'Subir cámaras' }],
+      cotizaciones: [],
+    });
+    expect(grupos[0]!.elementos[0]!.detalle).toBe('27 dic 09:00 a 18:30 · Plantel Norte · Llevar cable');
+    expect(grupos[1]!.elementos[0]!.detalle).toBe('27 dic al 30 dic · Acme · Subir cámaras');
+    expect(horarioDeVehiculo('2026-12-27T15:00:00Z', '2026-12-28T16:00:00Z')).toBe('27 dic 09:00 a 28 dic 10:00');
+    expect(horarioDeVehiculo(null, null)).toBeNull();
+    expect(diasDePrestamo('2026-12-27', '2026-12-27')).toBe('27 dic');
+    const [, compras] = deRequisiciones([{ id: 1, items: [{ quantity: '2', description: 'Bobina' }, { quantity: '1', description: 'Rack' }], _count: { items: 5 } }]);
+    expect(compras[0]!.detalle).toBe('2 Bobina, 1 Rack y 3 más');
   });
 
   it('préstamos de vehículo: solo los del paso que la persona firma; sin empresa no hay bandeja', async () => {

@@ -177,7 +177,7 @@ struct PerfilFilaRecibos: View {
 
     private var subtitulo: String {
         guard let n = porFirmar else { return "Tus pagos de nómina, firmados" }
-        if n == 0 { return "Estás al corriente" }
+        if n == 0 { return "Nada por firmar" }
         return n == 1 ? "Tienes 1 recibo por firmar" : "Tienes \(n) recibos por firmar"
     }
 }

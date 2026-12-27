@@ -41,11 +41,11 @@ class InicioRankingReglasTest {
 
     @Test
     fun chipYLeyendaDelMapa() {
-        assertEquals("Nadie en campo ahora", InicioMapaRules.chipMapa(0, "todos"))
-        assertEquals("13 en campo · todos", InicioMapaRules.chipMapa(13, "todos"))
+        assertEquals("Nadie en jornada ahora", InicioMapaRules.chipMapa(0, "todos"))
+        assertEquals("13 en jornada · todos", InicioMapaRules.chipMapa(13, "todos"))
         val p = NxPuntoMapa(19.0, -98.0)
         val personas = listOf(InicioMapaRules.Persona(1, "A", p), InicioMapaRules.Persona(2, "B", p), InicioMapaRules.Persona(3, "C", p))
         val l = InicioMapaRules.leyenda(personas, mapOf(2L to InicioMapaRules.Atencion.ATRASADA))
-        assertEquals(listOf("2 en sitio", "1 atrasado"), l.map { "${it.cantidad} ${it.texto}" })
+        assertEquals(listOf("2 al día", "1 atrasado"), l.map { "${it.cantidad} ${it.texto}" })
     }
 }

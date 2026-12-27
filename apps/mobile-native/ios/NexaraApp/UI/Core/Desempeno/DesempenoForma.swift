@@ -81,10 +81,15 @@ enum DesempenoForma {
     }
 
     /// «7 de 8 hechas · 88 % en tiempo y forma»; `nil` sin actividades o con un servidor anterior.
+    static func cuenta(_ f: ResumenForma?) -> String? {
+        guard let f, f.total > 0 else { return nil }
+        if f.noCumplidas > 0 { return "\(f.hechas) de \(f.total) hechas" }
+        return f.hechas == 1 ? "1 hecha" : "\(f.hechas) hechas"
+    }
+
     static func hechas(_ f: ResumenForma?) -> String? {
         guard let f, f.total > 0 else { return nil }
-        let cuenta = f.noCumplidas > 0 ? "\(f.hechas) de \(f.total) hechas" : f.hechas == 1 ? "1 hecha" : "\(f.hechas) hechas"
-        return [cuenta, f.enFormaPct.map { "\(pct($0)) en tiempo y forma" }].compactMap { $0 }.joined(separator: " · ")
+        return [cuenta(f), f.enFormaPct.map { "\(pct($0)) en tiempo y forma" }].compactMap { $0 }.joined(separator: " · ")
     }
 
     /// «Evidencia 92 % · 4.5 estrellas · +6 contra el anterior»: solo lo que hay.

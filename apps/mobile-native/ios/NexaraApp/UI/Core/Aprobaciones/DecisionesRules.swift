@@ -328,12 +328,13 @@ enum DecisionesRules {
         [limpio(fila.grupo.titulo), limpio(lineaSecundaria(fila.elemento))].compactMap { $0 }.joined(separator: " · ")
     }
 
-    /// Lo mismo en un renglón: quién, cuánto y de qué. El detalle completo sale al abrirlo.
+    /// Lo mismo en un renglón: quién y cuánto; sin importe, lo primero del detalle (cuándo o qué), que es con lo que se decide.
+    /// El detalle completo sale al abrirlo.
     static func lineaCorta(_ fila: Fila) -> String {
         let e = fila.elemento
         let partes = [personaSiFalta(e), montoTexto(e.montoCentavos)].compactMap { $0 }
-        let grupo = limpio(fila.grupo.titulo).map(grupoCorto)
-        return (partes.isEmpty ? [limpio(e.detalle), grupo] : partes + [grupo])
+        let clave = e.montoCentavos == nil ? limpio(e.detalle)?.components(separatedBy: " · ").first : nil
+        return (partes + [clave ?? limpio(fila.grupo.titulo).map(grupoCorto)])
             .compactMap { $0 }
             .joined(separator: " · ")
     }

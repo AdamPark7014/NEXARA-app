@@ -13,6 +13,13 @@
   Pruebas: la primera mitad pasó tipos, 395 pruebas y compilación local; lo del portal, salas, tabla de Plantilla y título de la mesa contable lo revisa el CI de este envío.
   Adam aprobó el 26-12 el diseño de Soluciones y Cobertura; no autorizó desplegar. La web pública la lleva otro hilo.
   Web: hecho. API, Android y iOS: no aplica (solo estilos y textos de la web).
+- **2026-12-26 21:22 México (27-12 03:22 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Segunda ronda del capataz en las apps y sus correcciones.** SIN PUBLICAR Y SIN DESPLEGAR. El corte de la 1.5.9 será el commit de esta entrada cuando su CI pase completo.
+  Ronda 2 con revisores nuevos: Android de 5 a 6.5, iPhone de 5 a 6.5, tableta Android 6 acostada y 5 de pie (capturas de 381c2de82). Ningún perfil listo.
+  Corregido en los dos teléfonos: lo que se aprueba dice cuándo, para qué y qué, y enseña que la fila se abre; Desempeño junta en un renglón a quien no ha terminado nada; accesos rápidos según el puesto (Cotizar, Facturar, Revisar nómina); «Tu lugar» va después de «Tu día» si aún no hay lugar; la actividad ya entregada dice «En revisión» y cuenta como hecha en Inicio, y deja de contar como abierta en Perfil; el mapa junta en un solo punto a quienes están en el mismo lugar y dice «en jornada»; Perfil sin «0 %» de puntualidad a quien no checa y con el monto del viático en trámite; la foto del ticket va primero en Gastos; Almacén enseña pedir y comprar también en Inventario; vehículos apartados fuera de «Disponibles»; las hojas llevan un filo sobre el botón; el filtro que no cabe se desvanece junto a la lupa.
+  API (sin migraciones): `me/decisiones` con fechas y artículos, `me/que-sigue` no pide revisar equipo a quien no tiene, `me/perfil` con `enRevision` y `enTramiteMonto`. Las apps funcionan con la API anterior, sin esos datos.
+  Notado, no tocado: verbos distintos para aprobar, autorizar y revisar; embudo de viáticos con ceros; vehículos por autorizar solo salen en «Te toca decidir»; montos ajenos que ve el arquitecto (falta confirmar el permiso).
+  Pruebas: solo la revisión estructural de iOS en la laptop, por memoria; lo demás lo corre el CI. Falta: capturas del corte nuevo (teléfono, tableta, fallas, tareas) y la ronda 3.
+  Web: hecho (Perfil). API: hecho. Android: hecho. iOS: hecho.
 
 - **2026-12-26 20:05 México (27-12 02:05 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Capataz: lo que salió con sesión vencida, sin servidor y sin señal (Android).** SIN PUBLICAR Y SIN DESPLEGAR.
   La corrida 52035610231 (9d5fe1718) pasó servidor, web y pruebas de iPhone; en Android falló una prueba de 3,143, la del borde de los filtros. El borde ahora abre su capa a mano y la prueba mide franjas.

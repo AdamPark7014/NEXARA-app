@@ -33,14 +33,14 @@ object BandejaRules {
         return Evidencias(teTocan = teTocan, deOtros = deOtros)
     }
 
-    /** «28 te tocan · 27 de otros jefes». Solo dice lo que no es cero. */
+    /** «28 te tocan · 27 de otros equipos» o «Nada te toca · 3 de otros equipos». */
     fun resumen(e: Evidencias): String = listOfNotNull(
         when (e.teTocan.size) {
-            0 -> null
+            0 -> "Nada te toca".takeIf { e.deOtros.isNotEmpty() }
             1 -> "1 te toca"
             else -> "${e.teTocan.size} te tocan"
         },
-        e.deOtros.size.takeIf { it > 0 }?.let { if (it == 1) "1 de otro jefe" else "$it de otros jefes" },
+        e.deOtros.size.takeIf { it > 0 }?.let { if (it == 1) "1 de otro equipo" else "$it de otros equipos" },
     ).joinToString(" · ")
 
     /**
@@ -76,11 +76,11 @@ object BandejaRules {
         ).joinToString(" · ").ifEmpty { null }
     }
 
-    /** La línea de cada fila: «Revísalo · Falta la foto de salida.» o «Se ve bien». Null sin revisión previa. */
+    /** La línea de cada fila: «Revísalo · Falta la foto de salida.» o «Se ve bien, falta el visto bueno». Null sin revisión previa. */
     fun lineaPrevia(r: RevisionPendienteDto): String? {
         val p = r.prerevision ?: return null
         val primero = p.motivos.orEmpty().firstOrNull()?.takeIf { it.isNotBlank() }
-        return if (estadoPrevio(r) == BIEN) "Se ve bien" else listOfNotNull("Revísalo", primero).joinToString(" · ")
+        return if (estadoPrevio(r) == BIEN) "Se ve bien, falta el visto bueno" else listOfNotNull("Revísalo", primero).joinToString(" · ")
     }
 
     fun textoBotonLote(cuantas: Int, soloBien: Boolean = false): String = when {

@@ -92,7 +92,7 @@ fun NuevoViaticoScreen(
         accionCargando = state.enviando,
         motivoDeshabilitada = when {
             centavos <= 0L -> "Captura cuánto necesitas"
-            motivo.isBlank() -> "Di para qué es"
+            motivo.isBlank() -> "Escribe el motivo"
             else -> DestinoGastoRules.falta(destino, proyectoId, clienteId)
         },
         onAccion = {
@@ -113,12 +113,13 @@ fun NuevoViaticoScreen(
         NxFormTextField(
             value = motivo,
             onValueChange = { motivo = it },
-            label = "¿Para qué es?",
+            label = "Motivo",
             singleLine = false,
             minLines = 2,
             imeAction = ImeAction.Done,
         )
         SeccionDestinoGasto(
+            titulo = "Cargo a",
             destino = destino,
             onDestino = { destino = it },
             eleccion = eleccion,
@@ -134,7 +135,7 @@ fun NuevoViaticoScreen(
         FotoDelTicket(ticket = ticket, habilitado = !state.enviando, onTomar = { camaraAbierta = true })
         state.accionError?.let { NxErrorBlock(it) }
         Text(
-            "Lo autorizan project manager y dirección; después administración te deposita. Sin señal, queda en la cola y sale solo.",
+            "Lo autorizan coordinación y dirección; después administración te deposita. Sin señal, queda en la cola y sale solo.",
             style = MaterialTheme.typography.bodySmall,
             color = NxColors.Muted,
         )
@@ -161,7 +162,7 @@ fun NuevoViaticoScreen(
 @Composable
 internal fun RubrosDeGasto(rubros: List<Pair<String, String>>, elegido: String, habilitado: Boolean, onElegir: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        NxSectionHeader(title = "¿En qué?")
+        NxSectionHeader(title = "Tipo de gasto")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             rubros.forEach { (clave, etiqueta) ->
                 NxFilterChip(

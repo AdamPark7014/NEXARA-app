@@ -24,9 +24,11 @@ data class PerfilActividadesDto(
     val vencidas: Int? = null,
     val enCurso: PerfilActividadDto? = null,
     val proximas: List<PerfilActividadDto>? = null,
+    /** Entregadas que esperan a su jefe; no cuentan como abiertas. */
+    val enRevision: Int? = null,
 )
 
-data class PerfilViaticosDto(val porComprobar: Double? = null, val porComprobarCuantos: Int? = null, val enTramite: Int? = null)
+data class PerfilViaticosDto(val porComprobar: Double? = null, val porComprobarCuantos: Int? = null, val enTramite: Int? = null, val enTramiteMonto: Double? = null)
 
 /** `estado`: EN_USO, POR_RECOGER o ASIGNADO. */
 data class PerfilVehiculoDto(

@@ -677,7 +677,7 @@ internal fun EquipoEnCampoMapa(
     val personas = remember(ubicaciones, miId) { InicioMapaRules.equipoEnCampo(ubicaciones, miId) }
     val c = NxTheme.colors
     val atencion = remember(excepciones) { InicioMapaRules.atencion(excepciones) }
-    val pines = remember(personas, atencion, c.isDark) { personas.map { pinDePersona(it, atencion[it.id], c.isDark) } }
+    val pines = remember(personas, atencion, c.isDark) { InicioMapaRules.grupos(personas).map { pinDeGrupo(it, atencion, c.isDark) } }
     var mapaAbierto by remember { mutableStateOf(false) }
     if (mapaAbierto) {
         MapaEquipoPantalla(

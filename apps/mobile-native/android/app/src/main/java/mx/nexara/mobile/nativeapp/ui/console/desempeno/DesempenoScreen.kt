@@ -107,6 +107,7 @@ fun DesempenoScreen(onOpenActivity: (Long) -> Unit = {}) {
     var periodo by rememberSaveable { mutableStateOf(Periodo.SEMANA) }
     var desde by rememberSaveable { mutableStateOf(DesempenoRules.periodoDe(Periodo.SEMANA, hoy).desde.toString()) }
     var grupo by rememberSaveable { mutableStateOf<String?>(null) }
+    var verSinNada by rememberSaveable(periodo, desde, grupo) { mutableStateOf(false) }
     var personaId by rememberSaveable { mutableStateOf<Long?>(null) }
     var recarga by remember { mutableIntStateOf(0) }
 
@@ -164,6 +165,8 @@ fun DesempenoScreen(onOpenActivity: (Long) -> Unit = {}) {
         val d = datos
         val conLugar = d?.filas.orEmpty().filter { it.lugar != null }
         val sinLugar = d?.filas.orEmpty().filter { it.lugar == null }
+        // Quien no ha entregado nada no gasta un renglón: van juntos en uno solo, que se abre.
+        val (sinNada, conAlgo) = sinLugar.partition { DesempenoRules.sinNada(it) }
         val yo = d?.filas.orEmpty().firstOrNull { it.soyYo }
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -193,7 +196,7 @@ fun DesempenoScreen(onOpenActivity: (Long) -> Unit = {}) {
                     Text("Solo tu gente; el lugar es entre todos los de su rango.", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
                 }
             }
-            d?.equipoForma?.takeIf { it.total > 0 }?.let { e -> item(key = "equipo") { NxCifrasCompactas(cifrasDeForma(e)) } }
+            d?.equipoForma?.takeIf { it.total >= d.minimoMedidas.coerceAtLeast(1) }?.let { e -> item(key = "equipo") { NxCifrasCompactas(cifrasDeForma(e)) } }
             if (d != null && yo != null) item(key = "yo") { TuLugar(yo, conLugar.size, d.minimoMedidas) }
             if (d != null && conLugar.isNotEmpty()) {
                 item(key = "ranking") {
@@ -224,14 +227,24 @@ fun DesempenoScreen(onOpenActivity: (Long) -> Unit = {}) {
                 item(key = "sin-lugar") {
                     NxSeccionMaqueta("Sin lugar todavía") {
                         NxGrupo(pie = "Para entrar hacen falta ${d.minimoMedidas} terminadas que tengan horas planeadas; las demás no cuentan aquí.", vidrio = true) {
-                            sinLugar.forEachIndexed { i, f ->
+                            (if (verSinNada) sinLugar else conAlgo).forEachIndexed { i, f ->
                                 if (i > 0) HorizontalDivider(Modifier.padding(start = 62.dp), color = NxColors.BorderSubtle)
                                 NxFilaMaqueta(
                                     titulo = f.persona.nombre.orEmpty() + if (f.soyYo) " (tú)" else "",
                                     modifier = Modifier.clickable(role = Role.Button) { personaId = f.persona.id },
-                                    subtitulo = DesempenoForma.hechas(f.forma) ?: DesempenoRules.lecturaFila(f.resumen),
+                                    // Sin porcentaje: lo que aún no cuenta no se califica.
+                                    subtitulo = DesempenoForma.cuenta(f.forma) ?: DesempenoRules.lecturaFila(f.resumen),
                                     izquierda = { PersonAvatar(f.persona.nombre, f.persona.avatarUrl, size = 36.dp) },
-                                    derecha = { ValorDeFila("cuentan ${f.resumen.medidas} de ${d.minimoMedidas}") },
+                                    derecha = { ValorDeFila("${f.resumen.medidas} de ${d.minimoMedidas}") },
+                                )
+                            }
+                            if (!verSinNada && sinNada.isNotEmpty()) {
+                                if (conAlgo.isNotEmpty()) HorizontalDivider(Modifier.padding(start = 62.dp), color = NxColors.BorderSubtle)
+                                NxFilaMaqueta(
+                                    titulo = DesempenoRules.sinNadaTexto(sinNada.size, conAlgo.isNotEmpty()),
+                                    subtitulo = "Sin actividades terminadas",
+                                    modifier = Modifier.clickable(role = Role.Button, onClickLabel = "Ver a cada persona") { verSinNada = true },
+                                    derecha = { Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null, tint = NxTheme.colors.muted, modifier = Modifier.size(20.dp)) },
                                 )
                             }
                         }

@@ -25,8 +25,8 @@ export type PerfilUnico = {
   persona: { id: number; nombre: string; puesto: string | null; avatarUrl: string | null };
   /** Instalador o soporte: a ellos se les enseña como su perfil. */
   campo: boolean;
-  actividades: { abiertas: number; vencidas: number; enCurso: ActividadDelPerfil | null; proximas: ActividadDelPerfil[] } | null;
-  viaticos: { porComprobar: number; porComprobarCuantos: number; enTramite: number } | null;
+  actividades: { abiertas: number; vencidas: number; enCurso: ActividadDelPerfil | null; proximas: ActividadDelPerfil[]; enRevision?: number } | null;
+  viaticos: { porComprobar: number; porComprobarCuantos: number; enTramite: number; enTramiteMonto?: number } | null;
   vehiculo: { nombre: string; placas: string | null; estado: "EN_USO" | "POR_RECOGER" | "ASIGNADO"; hasta: string | null; porAutorizar?: boolean } | null;
   herramienta: { enMiPoder: number; vencidas: number; piezas: Array<{ id: number; nombre: string; devolverEl: string; vencida: boolean }> } | null;
   kit: { piezas: number; nombres: string[]; proximaInspeccion: string | null; inspeccionVencida: boolean } | null;
@@ -95,7 +95,9 @@ function actividades(a: NonNullable<PerfilUnico["actividades"]>): Cuerpo {
       ? `En curso: ${a.enCurso.titulo} · ${a.enCurso.lugar}`
       : sigue
         ? `Sigue: ${sigue.titulo} · ${sigue.lugar}`
-        : "Sin actividades abiertas",
+        : a.enRevision
+          ? `${a.enRevision} en revisión`
+          : "Sin actividades abiertas",
     aviso: a.vencidas ? plural(a.vencidas, "vencida", "vencidas") : null,
     tono: a.vencidas ? "danger" : "default",
   };
@@ -107,7 +109,8 @@ function viaticos(v: NonNullable<PerfilUnico["viaticos"]>): Cuerpo {
     v.enTramite ? `${v.enTramite} en trámite` : null,
   ].filter(Boolean);
   return {
-    valor: pesos2(v.porComprobar),
+    // Sin nada por comprobar, «$0.00» junto a «1 en trámite» parecía que pidió cero.
+    valor: pesos2(v.porComprobar || v.enTramiteMonto || 0),
     detalle: partes.length ? partes.join(" · ") : "Nada por comprobar",
     tono: v.porComprobar > 0 ? "warning" : "default",
   };

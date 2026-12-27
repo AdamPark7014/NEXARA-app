@@ -21,7 +21,7 @@ final class PrerevisionBandejaTests: XCTestCase {
         XCTAssertEqual(BandejaRules.resumenPrevio(e), "2 revísalo primero · 2 se ven bien")
         XCTAssertEqual(BandejaRules.ordenPrevio(e.teTocan).map(\.activityId), [2, 3, 1, 4])
         XCTAssertEqual(BandejaRules.lineaPrevia(l[1]), "Revísalo · Falta la foto de salida.")
-        XCTAssertEqual(BandejaRules.lineaPrevia(l[0]), "Se ve bien")
+        XCTAssertEqual(BandejaRules.lineaPrevia(l[0]), "Se ve bien, falta el visto bueno")
         XCTAssertEqual(BandejaRules.tituloHojaLote(2, soloBien: true), "Aprobar las 2 que se ven bien")
     }
 

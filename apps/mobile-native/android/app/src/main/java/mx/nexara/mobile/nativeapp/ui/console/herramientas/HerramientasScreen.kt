@@ -261,6 +261,7 @@ fun HerramientasScreen(
                         hoy = hoy,
                         hayPrestamos = state.prestamos.isNotEmpty(),
                         onVerPrestamos = { vm.cambiarVista(HerramientasRules.Vista.PRESTAMOS) },
+                        onPedir = { formulario = HerramientasRules.BotonPrincipal.PEDIR_PRESTAMO }.takeIf { HerramientasRules.puedePedir(perfil) },
                         onReportar = { reportando = it },
                     )
 
@@ -545,6 +546,8 @@ private fun LazyListScope.seccionKit(
     hoy: LocalDate,
     hayPrestamos: Boolean,
     onVerPrestamos: () -> Unit,
+    /** null = quien no pide para sí (dirección). */
+    onPedir: (() -> Unit)?,
     onReportar: (KitAsignacionDto) -> Unit,
 ) {
     if (resumen != null) {
@@ -567,8 +570,8 @@ private fun LazyListScope.seccionKit(
                 title = "No traes herramienta asignada",
                 subtitle = "Tu kit está vacío: nadie te ha asignado una herramienta de forma " +
                     "permanente. Si necesitas una para un trabajo, pídela prestada.",
-                actionLabel = if (hayPrestamos) "Ver mis préstamos" else null,
-                onAction = if (hayPrestamos) onVerPrestamos else null,
+                actionLabel = if (hayPrestamos) "Ver mis préstamos" else HerramientasRules.BotonPrincipal.PEDIR_PRESTAMO.etiqueta.takeIf { onPedir != null },
+                onAction = if (hayPrestamos) onVerPrestamos else onPedir,
                 icon = IconosModulo.Herramientas,
             )
         }
