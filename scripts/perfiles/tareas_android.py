@@ -68,7 +68,7 @@ class Averia:
         return len(archivo.read_text(encoding="utf-8").splitlines()) if archivo.exists() else 0
 
 
-def hallar(patron, ultimo=False, vueltas=9):
+def hallar(patron, ultimo=False, vueltas=18):
     """Busca en lo que se ve y, si no está, baja. Con `ultimo`, el que quede más abajo en la pantalla."""
     antes, esperas = None, 1
     for _ in range(vueltas):
