@@ -130,6 +130,13 @@
   Visto en las capturas de fallas de 381c2de82: nadie perdió datos ni mandó doble. Sin resolver: con qa.campo, «Viáticos» sin servidor abrió Actividades; se revisa en la siguiente corrida. Faltan tableta, tareas y la ronda 2.
   Web y API: no aplica. Android: hecho. iOS: hecho (las dos primeras no existían ahí).
 
+- **2026-12-27 12:35 México (18:35 UTC) · claude-code (laptop, hilo de la web pública) · Web pública rehecha y portada filmada.** Adam (27-12, 18:05 UTC): «Si pública todo se ve bien y continúa con todo porfa».
+  Portada: película de 232 cuadros por formato en `apps/web/public/portada/1/{h,v}` (Blender), la dibuja `components/sitio/tienda/pelicula.ts`. La caché es inmutable: cada filmación nueva estrena carpeta.
+  Interiores: fotos reales, escenas ilustrativas con rótulo, espacios parejos, tiras laterales y pie desplegable en el teléfono.
+  Verificado: tipos en 0, 4,954 pruebas web (la de `design-tokens` no corre en este clon porque no trae las apps), 9 páginas a 390 y 1536 sin errores ni desborde. Capataz antes de los últimos arreglos: sitio 1.8, legales 9.6; **no llega a 10**, se publica porque Adam lo pidió.
+  Falta: seguir hasta 10 con la matriz completa; retirar `escena.ts`, `surtido.ts`, `gente.ts`, `brillo.ts` y `cintas.ts` (ya sin uso).
+  Web: hecho. API, Android e iOS: no aplica (solo sitio público).
+
 - **2026-12-26 19:05 México (01:05 UTC) · claude-code (laptop, hilo «Terminar pendientes de la otra cuenta») · Revisión visual de CFDI, filtros, salas, portal, Soluciones y Cobertura.** SIN DESPLEGAR. Solo `apps/web`, sin migraciones.
   «Preparar CFDI»: con PUE y forma 99 enseñaba «01 · Efectivo» sin que nadie lo eligiera; ahora pide elegir. Un solo aviso de timbrado de prueba y uno de póliza, campos sin texto cortado, botones alineados.
   `FilterToolbar` (Usuarios, Plantilla y otras once pantallas): selectores y fechas de Nexara, ya no los del navegador; en el teléfono se leen completos.
