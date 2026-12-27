@@ -455,5 +455,7 @@ struct InicioMapaDelEquipo: View {
                 }
             }
         }
+        // Sin mapa la vista mide cero, pero su separación con la siguiente se quedaba como un hueco.
+        .padding(.bottom, modelo.permitido ? 0 : -NxSpacing.sectionGap)
     }
 }

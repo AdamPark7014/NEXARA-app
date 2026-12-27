@@ -50,6 +50,9 @@ internal fun EscanerDeCodigos(
     puedeAlmacen: Boolean,
     onMovimiento: () -> Unit,
     modifier: Modifier = Modifier,
+    texto: String? = null,
+    onTexto: (String) -> Unit = {},
+    yaEsta: (String) -> Boolean = { false },
 ) {
     val context = LocalContext.current
     val repo = remember(context) { EscaneoRepository(context) }
@@ -105,8 +108,11 @@ internal fun EscanerDeCodigos(
             formatos = if (puedeAlmacen) FormatosDeEscaneo.PRODUCTO else FormatosDeEscaneo.ETIQUETA_HERRAMIENTA,
             buscando = buscando,
             onCodigo = { buscar(it) },
-            etiquetaCampo = if (puedeAlmacen) "Código de barras o etiqueta" else "Código de la etiqueta",
+            etiquetaCampo = if (texto != null) "Producto, clave o código" else if (puedeAlmacen) "Código de barras o etiqueta" else "Código de la etiqueta",
             mayusculas = !enAlmacen,
+            texto = texto,
+            onTexto = onTexto,
+            yaEsta = yaEsta,
         )
         if (error != null || aviso != null || resultado != null) MoreTarjeta {
         error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }

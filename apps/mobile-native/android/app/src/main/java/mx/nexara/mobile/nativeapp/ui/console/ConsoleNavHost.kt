@@ -1145,7 +1145,7 @@ fun ConsoleNavHost(
                 NxBarraSuperiorEscritorio(
                     onInicio = { selectTab(ConsoleRoutes.Inicio) },
                     onBack = null,
-                    onBuscar = { selectTab(ConsoleRoutes.More) },
+                    onBuscar = if (currentRoute == ConsoleRoutes.More) null else ({ selectTab(ConsoleRoutes.More) }),
                     onAsignar = if (asistenteDisponible) ({ asistenteAbierto = true }) else null,
                     unreadCount = unreadCount,
                     onCampana = { navController.navigate(ConsoleRoutes.Notifications) { launchSingleTop = true } },

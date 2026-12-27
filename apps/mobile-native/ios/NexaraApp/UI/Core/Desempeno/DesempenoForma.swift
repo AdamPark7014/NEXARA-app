@@ -141,7 +141,7 @@ enum DesempenoForma {
     /// 0 = lunes.
     private static func diaDeSemana(_ d: Date) -> Int { (cal.component(.weekday, from: d) + 5) % 7 }
 
-    /// La semana día por día (sábado y domingo solo si hubo algo) o el mes semana por semana.
+    /// La semana día por día (sábado y domingo solo si hubo algo; con domingo sale también el sábado, sin saltarse un día) o el mes semana por semana.
     static func columnas(_ p: DesempenoRules.Periodo, _ rango: DesempenoRules.Rango, _ actividades: [DesempenoActividad]) -> [Columna] {
         guard var d = fecha(rango.desde), let fin = fecha(rango.hasta) else { return [] }
         var cols: [Columna] = []
@@ -166,7 +166,7 @@ enum DesempenoForma {
             default: cols[i].noCumplidas += 1
             }
         }
-        return p == .mes ? cols : cols.filter { $0.id < 5 || $0.total > 0 }
+        return p == .mes ? cols : Array(cols.prefix(max(5, (cols.lastIndex { $0.total > 0 } ?? -1) + 1)))
     }
 
     // MARK: Qué bajó el periodo

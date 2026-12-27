@@ -15,7 +15,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,7 +48,6 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSoloLista
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
@@ -102,6 +105,7 @@ fun AlmacenScreen(
     var ocupada by remember { mutableStateOf(false) }
     var verLotes by remember { mutableStateOf(false) }
     var verAlmacenes by remember { mutableStateOf(false) }
+    var masAbierto by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     if (verLotes) HojaLotes(registra = AlmacenRules.muestraEscaner(vm.perfil), onCerrar = { verLotes = false })
     if (verAlmacenes) HojaAlmacenes(onCambio = vm::refrescar, onCerrar = { verAlmacenes = false })
     porMinimo?.let { nivel -> key(nivel.id) {
@@ -224,6 +228,7 @@ fun AlmacenScreen(
     }
 
     val perfil = vm.perfil
+    val opera = AlmacenRules.muestraEscaner(perfil)
     val vistas = remember(perfil) { AlmacenRules.vistas(perfil) }
     val datos = state.datos
     val visibles = remember(datos, vista, consulta) {
@@ -280,10 +285,62 @@ fun AlmacenScreen(
             verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas),
         ) {
             if (AlmacenRules.muestraEscaner(perfil)) {
-                item(key = "escaner") { EscanerDeAlmacen(onMovimiento = {
-                    vm.refrescar()
-                    conteoVm.cargar()
-                }) }
+                item(key = "escaner") {
+                    EscanerDeAlmacen(
+                        texto = consulta,
+                        onTexto = vm::buscar,
+                        yaEsta = { t ->
+                            when {
+                                visibles.isNotEmpty() -> true
+                                vista == AlmacenRules.Vista.MOVIMIENTOS -> AlmacenRules.filtrarMovimientos(movimientos.datos.orEmpty(), t).isNotEmpty()
+                                // Existe, pero no está bajo mínimo: se abre en Inventario con lo mismo escrito.
+                                AlmacenRules.filtrar(datos?.niveles.orEmpty(), t).isNotEmpty() -> {
+                                    vm.cambiarVista(AlmacenRules.Vista.TODO)
+                                    vm.buscar(t)
+                                    true
+                                }
+                                else -> false
+                            }
+                        },
+                        onMovimiento = {
+                            vm.refrescar()
+                            conteoVm.cargar()
+                        },
+                    )
+                }
+            }
+
+            // Quien opera el almacén busca y revisa todo el día; pedir, comprar y administrar van juntos en un renglón que se abre aquí mismo.
+            if (opera && vista != AlmacenRules.Vista.MOVIMIENTOS) {
+                item(key = "acciones") {
+                    NxGrupo {
+                        NxFila(
+                            principal = "Pedir, comprar y más",
+                            secundario = if (masAbierto) null else "Material, órdenes, proveedores y almacenes",
+                            onClick = { masAbierto = !masAbierto },
+                            fin = {
+                                Icon(
+                                    if (masAbierto) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                                    contentDescription = if (masAbierto) "Cerrar" else "Abrir",
+                                    tint = NxTheme.colors.muted,
+                                )
+                            },
+                            separador = masAbierto,
+                        )
+                        if (masAbierto) {
+                            if (onMaterial != null) {
+                                NxFila(principal = "Material para el personal", secundario = "Pedir, asignar, entregar y comprobar", onClick = onMaterial)
+                            }
+                            if (compras.puedePedir) PedirCompraFilas(compras, comprasVm, separador = true)
+                            if (vm.corrigeArticulos) NxFila(principal = "Nuevo artículo", onClick = { articulo = ArticuloAbierto(null) })
+                            NxFila(principal = "Lotes y caducidad", onClick = { verLotes = true }, separador = vm.administraAlmacenes || ordenes.visible)
+                            if (vm.administraAlmacenes) {
+                                NxFila(principal = "Almacenes", onClick = { verAlmacenes = true }, separador = ordenes.visible)
+                            }
+                            if (ordenes.visible) OrdenCompraFilas(ordenes, ordenesVm)
+                        }
+                    }
+                }
             }
 
             if (porRecibir.visible) {
@@ -341,7 +398,7 @@ fun AlmacenScreen(
                         )
                     }
                     else -> {
-                        if (movimientos.datos.orEmpty().size > 6) {
+                        if (!opera && movimientos.datos.orEmpty().size > 6) {
                             item(key = "buscar-movimientos") {
                                 NxSearchField(
                                     value = consulta,
@@ -372,23 +429,13 @@ fun AlmacenScreen(
                     }
                 }
             } else if (datos != null) {
-                if (vm.corrigeArticulos && vista == AlmacenRules.Vista.TODO) {
-                    item(key = "nuevo-articulo") {
-                        NxSecondaryButton("Nuevo artículo", onClick = { articulo = ArticuloAbierto(null) }, modifier = Modifier.fillMaxWidth())
-                    }
-                }
-                if (vista == AlmacenRules.Vista.TODO) {
-                    item(key = "lotes-y-almacenes") {
-                        NxGrupo {
-                            NxFila(principal = "Lotes y caducidad", onClick = { verLotes = true }, separador = vm.administraAlmacenes)
-                            if (vm.administraAlmacenes) {
-                                NxFila(principal = "Almacenes", onClick = { verAlmacenes = true }, separador = false)
-                            }
-                        }
+                if (!opera && vista == AlmacenRules.Vista.TODO) {
+                    item(key = "lotes") {
+                        NxGrupo { NxFila(principal = "Lotes y caducidad", onClick = { verLotes = true }, separador = false) }
                     }
                 }
                 val faltantes = conteo.resumen?.bajoMinimo?.takeIf { vista == AlmacenRules.Vista.BAJO_MINIMO }
-                if (vista == AlmacenRules.Vista.TODO || (faltantes ?: datos.bajoMinimo).size > 6) {
+                if (!opera && (vista == AlmacenRules.Vista.TODO || (faltantes ?: datos.bajoMinimo).size > 6)) {
                     item(key = "buscar") {
                         NxSearchField(
                             value = consulta,
@@ -434,7 +481,7 @@ fun AlmacenScreen(
             // También en «Inventario»: quien no tiene nada bajo mínimo no encontraba cómo pedir ni comprar.
             if (vista == AlmacenRules.Vista.BAJO_MINIMO || vista == AlmacenRules.Vista.TODO) {
                 // Lo que se pide, se asigna o se compra: una sola lista, no una tarjeta por renglón.
-                if (onMaterial != null || compras.puedePedir || ordenes.visible) {
+                if (!opera && (onMaterial != null || compras.puedePedir || ordenes.visible)) {
                     item(key = "pedir-y-comprar") {
                         NxGrupo {
                             if (onMaterial != null) {

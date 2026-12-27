@@ -153,7 +153,8 @@ struct NxBarraSuperiorEscritorio: View {
     /// Con el chat privado de Nexi encendido va su orbe (Adam, 16-12-2026: «en lugar del ícono de mensajes»); sin él, el ícono.
     let conAsistente: Bool
     let onInicio: () -> Void
-    let onBuscar: () -> Void
+    /// nil = la pantalla ya trae ese mismo buscador (Módulos): arriba no se repite.
+    let onBuscar: (() -> Void)?
     let onChat: () -> Void
     let onCampana: () -> Void
     let onPerfil: () -> Void
@@ -197,7 +198,7 @@ struct NxBarraSuperiorEscritorio: View {
             // Buscar: abre Módulos con su búsqueda (módulo, cliente, folio o persona), como Ctrl K en la web.
             HStack {
                 Spacer(minLength: 0)
-                Button(action: onBuscar) {
+                if let onBuscar { Button(action: onBuscar) {
                     HStack(spacing: 10) {
                         Image(systemName: "magnifyingglass")
                             .font(.system(size: 16, weight: .regular))
@@ -216,7 +217,7 @@ struct NxBarraSuperiorEscritorio: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Buscar módulo, cliente, folio o persona")
-                .accessibilityIdentifier("escritorio-buscar")
+                .accessibilityIdentifier("escritorio-buscar") }
             }
 
             // «Asignar» con IA y voz: solo se pinta si la cuenta puede usarlo.

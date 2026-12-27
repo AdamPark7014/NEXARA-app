@@ -458,6 +458,12 @@ struct FichaPartidasContenido: View {
                     systemImage: "list.bullet.rectangle"
                 )
             } else {
+                if let nota = CotizacionEtapasRules.notaDeImportes(CotizacionEtapasRules.desglose(cotizacion)) {
+                    Text(nota)
+                        .font(NxV2Type.secundario)
+                        .foregroundStyle(NxColors.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 ForEach(grupos) { grupo in
                     FichaGrupoDePartidas(
                         grupo: grupo,

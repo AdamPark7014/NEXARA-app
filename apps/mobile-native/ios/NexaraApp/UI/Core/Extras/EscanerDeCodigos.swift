@@ -14,6 +14,10 @@ import SwiftUI
 /// Una tarjeta blanca (`MoreTarjeta`). Espejo de `EscanerUnificado.kt` en Android.
 struct EscanerDeCodigos: View {
     let enAlmacen: Bool
+    /// Lo escrito, cuando el mismo campo también filtra una lista (Almacén); `nil`: el campo guarda lo suyo.
+    var texto: Binding<String>? = nil
+    /// Lo escrito ya se ve en la lista: «Buscar» solo baja el teclado, no lo busca como código.
+    var yaEsta: (String) -> Bool = { _ in false }
     let onMovimiento: () -> Void
 
     @ObservedObject private var session = SessionStore.shared
@@ -47,8 +51,10 @@ struct EscanerDeCodigos: View {
                 titulo: titulo,
                 formatos: formatos,
                 buscando: buscando,
-                etiquetaCampo: EscaneoReglas.etiquetaCampoEscaner(puedeAbrirAlmacen: puedeAbrirAlmacen),
-                mayusculas: !enAlmacen
+                etiquetaCampo: texto != nil ? "Producto, clave o código" : EscaneoReglas.etiquetaCampoEscaner(puedeAbrirAlmacen: puedeAbrirAlmacen),
+                mayusculas: !enAlmacen,
+                texto: texto,
+                yaEsta: yaEsta
             ) { valor in
                 Task { await buscar(valor) }
             }
@@ -182,6 +188,8 @@ struct HerrEscanearOEscribir: View {
     let buscando: Bool
     var etiquetaCampo: String = "Código de barras"
     var mayusculas: Bool = false
+    var texto: Binding<String>? = nil
+    var yaEsta: (String) -> Bool = { _ in false }
     let onCodigo: (String) -> Void
 
     @State private var escaneando = false
@@ -190,9 +198,10 @@ struct HerrEscanearOEscribir: View {
     var body: some View {
         // Un solo renglón: el código a mano y, a un toque, la cámara. Igual que en Android.
         HStack(spacing: NxSpacing.s) {
-            NxSearchField(text: $manual, placeholder: buscando ? "Buscando…" : etiquetaCampo, enabled: !buscando)
+            NxSearchField(text: texto ?? $manual, placeholder: buscando ? "Buscando…" : etiquetaCampo, enabled: !buscando)
                 .textInputAutocapitalization(mayusculas ? .characters : .never)
-                .keyboardType(.asciiCapable)
+                // En Almacén también se escriben nombres, con ñ y acentos.
+                .keyboardType(texto == nil ? .asciiCapable : .default)
                 .onSubmit { enviar() }
             Button {
                 NxHaptics.tick()
@@ -214,7 +223,7 @@ struct HerrEscanearOEscribir: View {
                 formatos: formatos,
                 onCodigo: { codigo in
                     escaneando = false
-                    manual = codigo
+                    if let texto { texto.wrappedValue = "" } else { manual = codigo }
                     onCodigo(codigo)
                 },
                 onCancel: { escaneando = false }
@@ -223,8 +232,10 @@ struct HerrEscanearOEscribir: View {
     }
 
     private func enviar() {
-        let valor = manual.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !valor.isEmpty, !buscando else { return }
+        let valor = (texto?.wrappedValue ?? manual).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !valor.isEmpty, !buscando, !yaEsta(valor) else { return }
         onCodigo(valor)
+        // El resultado sale en su tarjeta; con el código puesto la lista de abajo se quedaba vacía.
+        texto?.wrappedValue = ""
     }
 }

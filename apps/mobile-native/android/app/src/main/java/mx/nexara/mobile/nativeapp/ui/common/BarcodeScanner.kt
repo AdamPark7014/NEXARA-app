@@ -105,20 +105,35 @@ fun EscanearOEscribirCodigo(
     modifier: Modifier = Modifier,
     etiquetaCampo: String = "Código de barras",
     mayusculas: Boolean = false,
+    /** Lo escrito, cuando el mismo campo también filtra una lista (Almacén); `null`: el campo guarda lo suyo. */
+    texto: String? = null,
+    onTexto: (String) -> Unit = {},
+    /** Lo escrito ya se ve en la lista: «Buscar» solo baja el teclado, no lo busca como código. */
+    yaEsta: (String) -> Boolean = { false },
 ) {
     var manual by remember { mutableStateOf("") }
+    val foco = androidx.compose.ui.platform.LocalFocusManager.current
     var escaneando by remember { mutableStateOf(false) }
 
     fun enviar() {
-        val valor = manual.trim()
-        if (valor.isNotEmpty() && !buscando) onCodigo(valor)
+        val valor = (texto ?: manual).trim()
+        if (valor.isEmpty() || buscando) return
+        foco.clearFocus()
+        if (yaEsta(valor)) return
+        onCodigo(valor)
+        // El resultado sale en su tarjeta; con el código puesto la lista de abajo se quedaba vacía.
+        onTexto("")
     }
 
     // Un solo renglón: el código a mano (se manda con «Buscar» del teclado) y, a un toque, la cámara. Igual que en iPhone.
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         NxSearchField(
-            value = manual,
-            onValueChange = { manual = it.take(CodigoBarrasRules.LARGO_MAXIMO + 8) },
+            value = texto ?: manual,
+            onValueChange = {
+                val nuevo = it.take(CodigoBarrasRules.LARGO_MAXIMO + 8)
+                manual = nuevo
+                onTexto(nuevo)
+            },
             placeholder = if (buscando) "Buscando…" else etiquetaCampo,
             enabled = !buscando,
             keyboardOptions = KeyboardOptions(
@@ -146,7 +161,7 @@ fun EscanearOEscribirCodigo(
             formatos = formatos,
             onCodigo = { valor ->
                 escaneando = false
-                manual = valor
+                if (texto != null) onTexto("") else manual = valor
                 onCodigo(valor)
             },
             onDismiss = { escaneando = false },

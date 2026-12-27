@@ -806,6 +806,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.partidasDeCotizacion
     item(key = "partidas-cabecera") {
         MoreCabecera(
             titulo = "Partidas",
+            subtitulo = CotizacionesRules.notaDeImportes(cotizacion).takeIf { grupos.isNotEmpty() },
             trailing = CotizacionesRules.totalPartidas(cotizacion).takeIf { it > 0 }?.toString(),
         )
     }

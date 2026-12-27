@@ -164,9 +164,10 @@ function cifrasDe(clave: CuadroDeVertiente["clave"], c: Cifras): Cifra[] | null 
       { valor: c.servicios.anteriores, etiqueta: "anteriores", uno: "anterior" },
     ];
   }
-  if (clave === "operativo" && c.operativo) {
+  // Sin el conteo del módulo no hay número: el de la pizarra es otro y no cuadra con la lista.
+  if (clave === "operativo" && c.operativo && c.resumen) {
     return [
-      { valor: c.resumen?.tareasAbiertas ?? c.operativo.porTipo.TAREA, etiqueta: "tareas", uno: "tarea", href: `${EQUIPO}&de=TAREA` },
+      { valor: c.resumen.tareasAbiertas ?? c.operativo.porTipo.TAREA, etiqueta: "tareas", uno: "tarea", href: `${EQUIPO}&de=TAREA` },
       { valor: c.operativo.trasladosInternos, etiqueta: "traslados", uno: "traslado", href: `${EQUIPO}&de=TRASLADO` },
       { valor: c.operativo.vanTarde, etiqueta: "van tarde", uno: "va tarde", tono: c.operativo.vanTarde ? "peligro" : undefined, href: `${EQUIPO}&ver=tarde` },
     ];

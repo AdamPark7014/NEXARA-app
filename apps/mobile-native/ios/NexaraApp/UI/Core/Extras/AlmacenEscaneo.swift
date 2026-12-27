@@ -10,10 +10,13 @@ import SwiftUI
 /// Espejo de `AlmacenEscaneo.kt` en Android. Va como primera fila de la lista de
 /// `AlmacenView`. Aquí siguen las piezas del artículo (producto, movimiento y alta).
 struct EscanerDeAlmacen: View {
+    /// Lo escrito filtra la lista de abajo y, si nada coincide, «Buscar» lo busca como código.
+    let texto: Binding<String>
+    let yaEsta: (String) -> Bool
     let onMovimiento: () -> Void
 
     var body: some View {
-        EscanerDeCodigos(enAlmacen: true, onMovimiento: onMovimiento)
+        EscanerDeCodigos(enAlmacen: true, texto: texto, yaEsta: yaEsta, onMovimiento: onMovimiento)
     }
 }
 

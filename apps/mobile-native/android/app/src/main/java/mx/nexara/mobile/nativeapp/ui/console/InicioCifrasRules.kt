@@ -90,7 +90,8 @@ object InicioCifrasRules {
             listOf(Cifra(it.clientes, "clientes"), Cifra(it.ticketsAbiertos, "tickets abiertos"), Cifra(it.anteriores, "anteriores"))
         }
         // Como la web desde el 18-12: lo interno cuenta tareas y traslados, no todas las actividades del equipo.
-        ModulosRules.Vertiente.OPERATIVO -> o?.let {
+        // Sin el conteo del módulo no hay número: el de la pizarra es otro y decía «9 tareas» sobre una lista vacía.
+        ModulosRules.Vertiente.OPERATIVO -> o?.takeIf { r != null }?.let {
             val tareas = r?.tareasAbiertas ?: it.porTipo["TAREA"] ?: 0
             listOf(
                 Cifra(tareas, if (tareas == 1) "tarea" else "tareas"),

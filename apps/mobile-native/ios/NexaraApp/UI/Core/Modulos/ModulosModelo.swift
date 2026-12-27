@@ -139,7 +139,8 @@ final class ModulosModelo: ObservableObject {
         var nuevas = cifrasVertientes
         if let p { nuevas[.proyectos] = CifrasDeVertientes.proyectos(p) }
         if let s, let cifras = CifrasDeVertientes.servicios(s) { nuevas[.servicios] = cifras }
-        if let t { nuevas[.operativo] = CifrasDeVertientes.operativo(t, tareasAbiertas: r?.tareasAbiertas) }
+        // Sin el conteo del módulo no hay número: el del tablero es otro y decía «9 tareas» sobre una lista vacía.
+        if let t, let r { nuevas[.operativo] = CifrasDeVertientes.operativo(t, tareasAbiertas: r.tareasAbiertas) }
         if let r, vertientes.contains(.comercial) { nuevas[.comercial] = CifrasDeVertientes.comercial(r) }
         cifrasVertientes = nuevas
         if let mias { evidenciasPorRevisar = mias.filter { $0.paraTi != false }.count }

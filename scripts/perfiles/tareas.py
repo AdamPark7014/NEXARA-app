@@ -37,7 +37,7 @@ ASIGNAR_EN_ACTIVIDAD = lambda titulo: [
     ("toca", r"^Actividades(,|$)"), ("toca", titulo), ("toca", r"^Abrir actividad$"), ("toca", r"^Asignar material$"), ("toca", r"^Elige el material"),
     ("escribe", r"^Nombre o código$", "Cable"), ("toca", r"^Cable UTP"), ("toca", r"^Listo$"), ("escribe", r"^Cantidad", "15"),
     ("abajo", r"^Asignar$"), ("no", r"^Cancelar$"), ("ve", titulo)]
-MATERIAL_DE = lambda persona: MODULO("Almacén") + [("toca", r"^Material para el personal"), ("ve", persona)]
+MATERIAL_DE = lambda persona: MODULO("Almacén") + [("si", r"^Pedir, comprar y más", r"^Material para el personal"), ("toca", r"^Material para el personal"), ("ve", persona)]
 # Usuarios: el perfil se pide con una frase y el formulario queda lleno.
 PERFIL = MODULO("Usuarios") + [
     ("toca", r"^Dar de alta$"), ("escribe", r"^Qué perfil necesitas$", "Un arquitecto sin camaras"), ("toca", r"^Llenar formulario$"), ("ve", r"^¿Le cambiamos algo")]
@@ -45,7 +45,7 @@ REUNION = lambda titulo: MODULO("Reuniones") + [
     ("toca", r"^Nueva reunión$"), ("toca", r"^Extraordinaria$"), ("escribe", r"^Título", titulo),
     ("toca", r"^Elegir personas"), ("toca", r"^Marco Ruiz"), ("toca", r"^Listo \(1\)$"), ("abajo", r"^Convocar$"), ("ve", titulo)]
 COMPRA = lambda que: MODULO("Almacén") + [
-    ("toca", r"^Pedir compra$"), ("escribe", r"^¿Para qué es\?$", f"{que} de obra"), ("escribe", r"^Material$", que), ("abajo", r"^Mandar pedido$"), ("no", r"^Mandar pedido$"), ("ve", r"enviado|Mis pedidos")]
+    ("si", r"^Pedir, comprar y más", r"^Pedir compra$"), ("toca", r"^Pedir compra$"), ("escribe", r"^¿Para qué es\?$", f"{que} de obra"), ("escribe", r"^Material$", que), ("abajo", r"^Mandar pedido$"), ("no", r"^Mandar pedido$"), ("ve", r"enviado|Mis pedidos")]
 
 # La cámara del teléfono (la de Android, no de la app): dispara y acepta. Con `boton`, primero la abre.
 FOTO = lambda boton: ([("toca", boton)] if boton else []) + [("no", r"^Abriendo cámara"), ("toca", r"^(Obturador|Shutter|Tomar foto|Capturar)$"), ("si", r"^(Listo|Done|Aceptar|OK|Usar esta foto|Enviar esta foto)$")]

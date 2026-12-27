@@ -63,9 +63,16 @@ private fun Throwable.mensajeAlmacen(accion: String, fallback: String): String =
  * entregar/recibir: es el mismo escáner que el de Herramientas ([EscanerDeCodigos]).
  */
 @Composable
-fun EscanerDeAlmacen(onMovimiento: () -> Unit, modifier: Modifier = Modifier) {
+internal fun EscanerDeAlmacen(
+    /** Lo escrito filtra la lista de abajo y, si nada coincide, «Buscar» lo busca como código. */
+    texto: String,
+    onTexto: (String) -> Unit,
+    yaEsta: (String) -> Boolean,
+    onMovimiento: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     // Quien ve esta pantalla puede abrir Almacén (ConsoleNavHost solo la monta así).
-    EscanerDeCodigos(enAlmacen = true, puedeAlmacen = true, onMovimiento = onMovimiento, modifier = modifier)
+    EscanerDeCodigos(enAlmacen = true, puedeAlmacen = true, onMovimiento = onMovimiento, modifier = modifier, texto = texto, onTexto = onTexto, yaEsta = yaEsta)
 }
 
 /**

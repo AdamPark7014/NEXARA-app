@@ -5,6 +5,14 @@
 
 
 
+- **2026-12-27 12:54 México (27-12 18:54 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Almacén con un solo buscador, «Aprobar» en la web y cifras que no se contradicen.** SIN PUBLICAR Y SIN DESPLEGAR. Falta su CI (en la laptop solo la revisión estructural de iOS; ni Kotlin, ni Swift, ni las pruebas web se corrieron aquí).
+  Ronda 5, notas de revisores nuevos, tomadas ANTES de las tandas séptima a novena: iPhone entre 6 y 7 (qa.soporte sin calificar: el robot no pasó del login); tableta Android parada gerencia 5, dirección 5.5, finanzas 5, ventas 5, arquitecto 5.5, lizeth 7, tere 7, campo 7, diseño 7.5, soporte 8 (operaciones era captura vieja). Ninguna llega a 10.
+  Almacén (las dos apps): tocar un producto abre su ficha (ad487eb90). Quien opera tiene un solo campo que filtra y busca códigos; si lo escrito existe pero no está bajo mínimo, abre Inventario. Pedir, comprar, lotes, almacenes y artículo nuevo van en un renglón que se abre ahí mismo.
+  Inicio: Operativo no pinta número sin el conteo del módulo (decía «9 tareas» sobre una lista vacía; también en la web); en Android las cifras se quedan con lo último leído de esa persona; en iPhone se quitó el hueco del mapa sin permiso.
+  Cotizaciones: la ficha dice que cada importe lleva IVA y que el margen va en el total (4 × $1,890 daba $8,769.60 sin explicarlo). El PDF y la web no se tocaron: es de la sesión de cotizaciones.
+  Gastos: en vez de «Aprobar y pagar los hace contabilidad», dice qué falta y de quién. Desempeño ya no salta el sábado. Módulos en tableta: un solo buscador.
+  Falta: un solo catálogo de puestos, un estado por vehículo, desempeño con tiempo real, actividad de oficina sin trayecto, chips y pies de hoja cortados, lista y detalle en Vehículos, Herramientas, Desempeño, Supervisión y Asistencia.
+  Web: hecho. API: no aplica. Android: hecho. iOS: hecho.
 - **2026-12-27 12:42 México (27-12 18:42 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Tableta: un solo inicio, primer renglón abierto y aprobar viendo el comprobante.** SIN PUBLICAR Y SIN DESPLEGAR. Falta su CI (en la laptop solo la revisión estructural de iOS).
   Ronda 5, tableta Android acostada (dos revisores nuevos): entre 3.5 y 5 de 10. Causas atacadas aquí: dos inicios distintos, dos tercios de pantalla que solo decían «Elige…» y aprobar un gasto sin ver su ticket.
   Inicio acostado (Android y iPad): los módulos a la izquierda y «tu día» a la derecha; ya no hay cuadro «Resumen». Parada sigue igual.

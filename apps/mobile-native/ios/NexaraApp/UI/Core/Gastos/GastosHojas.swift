@@ -228,8 +228,8 @@ struct HojaDeGasto: View {
             if gasto.idServidor != nil {
                 if modelo.puedeDecidir {
                     acciones(gasto)
-                } else {
-                    Text("Aprobar y pagar los hace contabilidad.")
+                } else if let sigue = GastosRules.quienSigue(gasto) {
+                    Text(sigue)
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
                 }

@@ -135,6 +135,13 @@ object GastosRules {
     /** Solo un autorizado se marca pagado (`markPagado` lo exige). */
     fun puedePagar(row: GastoDto): Boolean = estadoDe(row) == Estado.APROBADO
 
+    /** Para quien solo lo mira: qué falta y quién lo hace. Lo pagado o rechazado no espera a nadie. */
+    fun quienSigue(row: GastoDto): String? = when {
+        puedeAutorizar(row) -> "Falta que Dirección o la contadora lo apruebe."
+        puedePagar(row) -> "Ya está aprobado. Falta que Dirección o la contadora lo pague."
+        else -> null
+    }
+
     // ── Filtros ──────────────────────────────────────────────────────────────
 
     /**

@@ -58,7 +58,8 @@ class InicioCifrasRulesTest {
         assertEquals(1, o.vanTarde)
         assertEquals(mapOf("PROYECTO" to 1, "SERVICIO" to 0, "TRASLADO" to 1, "TAREA" to 1), o.porTipo)
         // Operativo cuenta lo interno, como la web: tareas, traslados y lo que va tarde.
-        val cifras = InicioCifrasRules.cifrasDe(ModulosRules.Vertiente.OPERATIVO, null, null, o)!!
+        val cifras = InicioCifrasRules.cifrasDe(ModulosRules.Vertiente.OPERATIVO, null, null, o, InicioCifrasRules.Resumen(1, 0, 0, 0))!!
+        assertNull(InicioCifrasRules.cifrasDe(ModulosRules.Vertiente.OPERATIVO, null, null, o))
         // En singular cuando hay una sola: «1 tarea», «1 traslado».
         assertEquals(listOf("tarea", "traslado", "van tarde"), cifras.map { it.etiqueta })
         assertEquals(listOf(1, 1, 1), cifras.map { it.valor })

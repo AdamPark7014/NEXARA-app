@@ -616,6 +616,21 @@ object CotizacionesRules {
         return if (unidad.first().isUpperCase()) plural else plural.lowercase()
     }
 
+    /**
+     * Qué trae el importe de cada partida: el servidor lo guarda con sus impuestos y sin el margen general. Sin decirlo,
+     * «4 pza × $1,890.00» con importe $8,769.60 y un subtotal distinto parecían una suma mal hecha.
+     */
+    fun notaDeImportes(d: CotizacionDetalleDto): String? {
+        val conIva = d.conIva != false && (centavos(d.taxTotal) ?: 0L) != 0L
+        val conMargen = (d.marginPercent?.trim()?.toBigDecimalOrNull()?.signum() ?: 0) != 0
+        return when {
+            conIva && conMargen -> "Cada importe lleva IVA; el margen se suma en el total."
+            conIva -> "Cada importe lleva IVA."
+            conMargen -> "El margen se suma en el total, no en cada importe."
+            else -> null
+        }
+    }
+
     /** Importe de la partida, o `"—"` cuando el servidor no lo mandó. */
     fun partidaImporteTexto(partida: CotizacionPartidaDto): String = pesos(partida.lineTotal)
 

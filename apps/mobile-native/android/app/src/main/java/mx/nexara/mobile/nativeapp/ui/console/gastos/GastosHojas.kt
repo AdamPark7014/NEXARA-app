@@ -227,11 +227,7 @@ internal fun HojaDeGasto(
                 motivoNoAutorizar = motivoNoAutorizar,
             )
         } else if (id != null) {
-            Text(
-                "Aprobar y pagar los hace contabilidad.",
-                fontSize = 13.sp,
-                color = NxColors.Muted,
-            )
+            GastosRules.quienSigue(gasto)?.let { Text(it, fontSize = 13.sp, color = NxColors.Muted) }
         }
 
         if (RegresarDecisionRules.puede(gasto.puedeRegresar) && id != null) {

@@ -242,7 +242,7 @@ struct CoreShellView: View {
                         conChat: tabs.contains(.chat),
                         conAsistente: asistentePrivado,
                         onInicio: { selected = .inicio },
-                        onBuscar: { if tabs.contains(.mas) { selected = .mas } },
+                        onBuscar: selected == .mas && !chrome.traeSuFlecha ? nil : { if tabs.contains(.mas) { selected = .mas } },
                         onChat: abrirChatDeLaBarra,
                         onCampana: { present(.notifications) },
                         onPerfil: { present(.perfil) }

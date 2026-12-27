@@ -77,7 +77,7 @@ object DesempenoForma {
 
     private fun fecha(iso: String?): LocalDate? = runCatching { LocalDate.parse(iso.orEmpty().take(10)) }.getOrNull()
 
-    /** La semana día por día (sábado y domingo solo si hubo algo) o el mes semana por semana. */
+    /** La semana día por día (sábado y domingo solo si hubo algo; con domingo sale también el sábado, sin saltarse un día) o el mes semana por semana. */
     fun columnas(p: Periodo, rango: DesempenoRules.Rango, actividades: List<DesempenoActividadDto>): List<Columna> {
         val cols = mutableListOf<Columna>()
         val donde = mutableMapOf<LocalDate, Int>()
@@ -100,7 +100,7 @@ object DesempenoForma {
                 else -> cols[i].copy(noCumplidas = cols[i].noCumplidas + 1)
             }
         }
-        return if (p == Periodo.MES) cols else cols.filterIndexed { i, c -> i < 5 || c.total > 0 }
+        return if (p == Periodo.MES) cols else cols.take(maxOf(5, cols.indexOfLast { it.total > 0 } + 1))
     }
 
     // ── Qué bajó el periodo ──────────────────────────────────────────────────

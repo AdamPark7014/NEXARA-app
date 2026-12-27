@@ -49,7 +49,23 @@ struct AlmacenView: View {
     @State private var falloAlBorrar = false
     @State private var borrando = false
 
+    @State private var masAbierto = false
+
     private var perfil: AlmacenReglas.Perfil { AlmacenReglas.perfil(de: session.currentUser) }
+    private var opera: Bool { AlmacenReglas.muestraEscaner(perfil) }
+
+    /// Lo escrito ya sale en la lista: no hace falta buscarlo como código.
+    private func yaEsta(_ texto: String) -> Bool {
+        if vista == .movimientos {
+            return !AlmacenReglas.buscarMovimientos(movimientos.datos ?? [], consulta: texto).isEmpty
+        }
+        if !visibles.isEmpty { return true }
+        guard !Self.filtrar(estado.datos?.niveles ?? [], texto).isEmpty else { return false }
+        // Existe, pero no está bajo mínimo: se abre en Inventario con lo mismo escrito.
+        cambiarVista(.todo)
+        consulta = texto
+        return true
+    }
 
     private var visibles: [StockNivel] {
         guard let datos = estado.datos else { return [] }
@@ -72,9 +88,13 @@ struct AlmacenView: View {
                 return a.ubicacionTexto.lowercased() < b.ubicacionTexto.lowercased()
             }
         }
+        return Self.filtrar(base, consulta)
+    }
+
+    private static func filtrar(_ niveles: [StockNivel], _ consulta: String) -> [StockNivel] {
         let q = consulta.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard !q.isEmpty else { return base }
-        return base.filter { nivel in
+        guard !q.isEmpty else { return niveles }
+        return niveles.filter { nivel in
             [nivel.product?.name, nivel.product?.sku, nivel.warehouse?.name, nivel.warehouse?.code]
                 .compactMap { $0?.lowercased() }
                 .contains { $0.contains(q) }
@@ -107,8 +127,12 @@ struct AlmacenView: View {
                 VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                     // El escáner es una tarjeta más, arriba de todo (Android `item(key = "escaner")`).
                     if AlmacenReglas.muestraEscaner(perfil) {
-                        EscanerDeAlmacen(onMovimiento: { Task { await recargarTodo() } })
+                        EscanerDeAlmacen(texto: $consulta, yaEsta: yaEsta, onMovimiento: { Task { await recargarTodo() } })
                     }
+
+                    // Quien opera el almacén busca y revisa todo el día; pedir, comprar y administrar van juntos en un
+                    // renglón que se abre aquí mismo.
+                    if opera, vista != .movimientos { acciones }
 
                     if porRecibir.visible {
                         PorRecibirBloque(modelo: porRecibir) { Task { await recargarTodo() } }
@@ -308,11 +332,10 @@ struct AlmacenView: View {
     @ViewBuilder
     private func contenido(_ datos: AlmacenConsulta) -> some View {
         let faltantes = vista == .bajoMinimo ? conteo.resumen?.bajoMinimo : nil
-        if corrigeArticulos && vista == .todo {
-            NxSecondaryButton("Nuevo artículo", fullWidth: true) { nuevoArticulo = true }
+        if !opera, vista == .todo {
+            NxFormGroup { NxFila(titulo: "Lotes y caducidad", chevron: true, onClick: { verLotes = true }) }
         }
-        if vista == .todo { lotesYAlmacenes }
-        if vista == .todo || (faltantes?.count ?? datos.bajoMinimo.count) > 6 {
+        if !opera, vista == .todo || (faltantes?.count ?? datos.bajoMinimo.count) > 6 {
             NxSearchField(text: $consulta, placeholder: "Buscar por producto, SKU o almacén")
         }
 
@@ -350,17 +373,19 @@ struct AlmacenView: View {
     private var comprasYConteo: some View {
         // Lo que se pide, se asigna o se compra: una sola lista, no una tarjeta por renglón. El material vive junto a
         // Herramientas.
-        NxFormGroup {
-            NxFila(titulo: "Material para el personal", subtitulo: "Pedir, asignar, entregar y comprobar", chevron: true, onClick: {
-                verMaterial = true
-            })
-            if compras.puedePedir {
-                NxInsetDivider()
-                PedirCompraFilas(modelo: compras)
-            }
-            if ordenes.visible {
-                NxInsetDivider()
-                OrdenCompraFilas(modelo: ordenes)
+        if !opera {
+            NxFormGroup {
+                NxFila(titulo: "Material para el personal", subtitulo: "Pedir, asignar, entregar y comprobar", chevron: true, onClick: {
+                    verMaterial = true
+                })
+                if compras.puedePedir {
+                    NxInsetDivider()
+                    PedirCompraFilas(modelo: compras)
+                }
+                if ordenes.visible {
+                    NxInsetDivider()
+                    OrdenCompraFilas(modelo: ordenes)
+                }
             }
         }
 
@@ -389,13 +414,46 @@ struct AlmacenView: View {
         }
     }
 
-    private var lotesYAlmacenes: some View {
+    private var acciones: some View {
         NxFormGroup {
-            NxFila(titulo: "Lotes y caducidad", chevron: true, onClick: { verLotes = true })
-            if AlmacenReglas.administraAlmacenes(session.currentUser) {
-                NxInsetDivider()
-                NxFila(titulo: "Almacenes", chevron: true, onClick: { verAlmacenes = true })
-            }
+            NxFila(
+                titulo: "Pedir, comprar y más",
+                subtitulo: masAbierto ? nil : "Material, órdenes, proveedores y almacenes",
+                onClick: { withAnimation(.snappy) { masAbierto.toggle() } },
+                trailing: {
+                    Image(systemName: masAbierto ? "chevron.up" : "chevron.down")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(NxColors.muted)
+                        .accessibilityHidden(true)
+                }
+            )
+            if masAbierto { filasDeAcciones }
+        }
+    }
+
+    @ViewBuilder
+    private var filasDeAcciones: some View {
+        NxInsetDivider()
+        NxFila(titulo: "Material para el personal", subtitulo: "Pedir, asignar, entregar y comprobar", chevron: true, onClick: {
+            verMaterial = true
+        })
+        if compras.puedePedir {
+            NxInsetDivider()
+            PedirCompraFilas(modelo: compras)
+        }
+        if corrigeArticulos {
+            NxInsetDivider()
+            NxFila(titulo: "Nuevo artículo", chevron: true, onClick: { nuevoArticulo = true })
+        }
+        NxInsetDivider()
+        NxFila(titulo: "Lotes y caducidad", chevron: true, onClick: { verLotes = true })
+        if AlmacenReglas.administraAlmacenes(session.currentUser) {
+            NxInsetDivider()
+            NxFila(titulo: "Almacenes", chevron: true, onClick: { verAlmacenes = true })
+        }
+        if ordenes.visible {
+            NxInsetDivider()
+            OrdenCompraFilas(modelo: ordenes)
         }
     }
 
@@ -443,7 +501,7 @@ struct AlmacenView: View {
             NxErrorBlock(message: error, onRetry: { Task { await cargarMovimientos() } })
         }
         if let lista = movimientos.datos {
-            if lista.count > 6 {
+            if !opera, lista.count > 6 {
                 NxSearchField(text: $consulta, placeholder: "Buscar por producto, persona o almacén")
             }
             let filas = AlmacenReglas.buscarMovimientos(lista, consulta: consulta)

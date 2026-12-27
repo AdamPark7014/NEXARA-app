@@ -205,6 +205,8 @@ final class PerfilesUITests: XCTestCase {
 
     private func irAModulos() -> Bool {
         let buscador = app.buttons["escritorio-buscar"]
+        // En tableta, ya dentro de Módulos, el buscador de arriba no sale: la pantalla trae el suyo.
+        if enTableta, !buscador.exists, !cuadros().isEmpty { return true }
         let boton = buscador.exists ? buscador : pestana("tab-mas", "Módulos")
         guard boton.waitForExistence(timeout: 10) else { return false }
         boton.tap()

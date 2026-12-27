@@ -193,7 +193,8 @@ data class MosaicoInicio(
 internal fun NxBarraSuperiorEscritorio(
     onInicio: () -> Unit,
     onBack: (() -> Unit)?,
-    onBuscar: () -> Unit,
+    /** null = la pantalla ya trae ese mismo buscador (Módulos): arriba no se repite. */
+    onBuscar: (() -> Unit)?,
     onAsignar: (() -> Unit)?,
     unreadCount: Int,
     onCampana: () -> Unit,
@@ -238,7 +239,7 @@ internal fun NxBarraSuperiorEscritorio(
         // Buscar: abre Módulos con su búsqueda (módulo, cliente, folio o persona), como Ctrl K en la web. Ocupa lo que
         // sobra hasta 460 dp, pegado a los botones: la barra llega a la orilla derecha como la de la web.
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-        Row(
+        if (onBuscar != null) Row(
             Modifier
                 .widthIn(max = 460.dp)
                 .fillMaxWidth()
@@ -671,30 +672,35 @@ private fun asistenciaDeInicio(): AsistenciaDeInicio {
     return datos
 }
 
+/** Las últimas cifras leídas y de quién son. */
+private var ultimasCifras: Pair<Any?, DatosDeInicio>? = null
+
 /** Como `useCifras` de la web: solo pide lo de los cuadros que la persona ve, más sus decisiones pendientes. */
 @Composable
 internal fun cifrasDeInicio(cuadros: Set<ModulosRules.Vertiente>, conDecidir: Boolean = true, /** Sube para volver a pedirlas. */ recarga: Int = 0): DatosDeInicio {
     if (LocalInspectionMode.current) return DatosDeInicio()
     val app = LocalContext.current.applicationContext
-    var datos by remember { mutableStateOf(DatosDeInicio()) }
+    // Lo último leído de esta persona sale de inmediato y se corrige al contestar: las cifras aparecían y desaparecían al volver.
+    val quien = remember { AuthRepository(app).loadSession()?.id }
+    var datos by remember { mutableStateOf(ultimasCifras?.takeIf { it.first == quien }?.second ?: DatosDeInicio()) }
     LaunchedEffect(cuadros, recarga) {
         coroutineScope {
             if (ModulosRules.Vertiente.PROYECTOS in cuadros) launch {
                 val filas = runCatching { CoreExtrasRepository(app).proyectos() }.getOrNull()
-                datos = datos.copy(proyectos = InicioCifrasRules.deProyectos(filas))
+                if (filas != null) datos = datos.copy(proyectos = InicioCifrasRules.deProyectos(filas))
             }
             if (ModulosRules.Vertiente.SERVICIOS in cuadros) launch {
                 val panel = runCatching { ServiciosRepository(app).panel() }.getOrNull()
-                datos = datos.copy(servicios = InicioCifrasRules.deServicios(panel))
+                if (panel != null) datos = datos.copy(servicios = InicioCifrasRules.deServicios(panel))
             }
             // Operativo también lo pide: sin este conteo, su cuadro contaba todas las actividades del equipo y no las del módulo.
             if (ModulosRules.Vertiente.COMERCIAL in cuadros || ModulosRules.Vertiente.OPERATIVO in cuadros) launch {
                 val r = runCatching { OperativoRepository(app).resumen() }.getOrNull()
-                datos = datos.copy(resumen = InicioCifrasRules.deResumen(r))
+                if (r != null) datos = datos.copy(resumen = InicioCifrasRules.deResumen(r))
             }
             if (ModulosRules.Vertiente.OPERATIVO in cuadros) launch {
                 val pizarra = runCatching { CoreActivitiesRepository(app).board() }.getOrNull()
-                datos = datos.copy(operativo = InicioCifrasRules.deOperativo(pizarra))
+                if (pizarra != null) datos = datos.copy(operativo = InicioCifrasRules.deOperativo(pizarra))
             }
             if (ModulosRules.Vertiente.OPERATIVO in cuadros) launch {
                 val mias = runCatching { CoreActivitiesRepository(app).revisionesPendientes() }.getOrNull()
@@ -704,6 +710,8 @@ internal fun cifrasDeInicio(cuadros: Set<ModulosRules.Vertiente>, conDecidir: Bo
                 datos = datos.copy(decidir = AprobacionesRepository(app).cuantasEsperan())
             }
         }
+        // Lo que está por decidir y por revisar no se guarda: cambia con cada toque y viejo engaña.
+        ultimasCifras = quien to datos.copy(decidir = null, porRevisar = null)
     }
     return datos
 }

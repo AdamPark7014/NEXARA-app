@@ -629,6 +629,18 @@ enum CotizacionEtapasRules {
         }
     }
 
+    /// Qué trae el importe de cada partida: el servidor lo guarda con sus impuestos y sin el margen general. Sin decirlo,
+    /// «4 pza × $1,890.00» con importe $8,769.60 y un subtotal distinto parecían una suma mal hecha.
+    static func notaDeImportes(_ d: Desglose) -> String? {
+        let conIva = d.conIva && (d.ivaCentavos ?? 0) != 0
+        switch (conIva, d.margenTexto != nil) {
+        case (true, true): return "Cada importe lleva IVA; el margen se suma en el total."
+        case (true, false): return "Cada importe lleva IVA."
+        case (false, true): return "El margen se suma en el total, no en cada importe."
+        case (false, false): return nil
+        }
+    }
+
     struct GrupoDeRenglones: Identifiable, Equatable {
         let id: String
         let titulo: String

@@ -82,6 +82,13 @@ enum GastosRules {
     /// Solo un aprobado se marca pagado (`markPagado` lo exige).
     static func puedePagar(_ gasto: Gasto) -> Bool { estadoDe(gasto) == .aprobado }
 
+    /// Para quien solo lo mira: qué falta y quién lo hace. Lo pagado o rechazado no espera a nadie.
+    static func quienSigue(_ gasto: Gasto) -> String? {
+        if puedeAutorizar(gasto) { return "Falta que Dirección o la contadora lo apruebe." }
+        if puedePagar(gasto) { return "Ya está aprobado. Falta que Dirección o la contadora lo pague." }
+        return nil
+    }
+
     /// Contabilidad borra lo que no se ha pagado (`expenses.service.ts` → `remove`); lo pagado tiene póliza y se cancela allá.
     static func puedeBorrar(_ gasto: Gasto, puedeDecidir: Bool) -> Bool {
         puedeDecidir && gasto.idServidor != nil && estadoDe(gasto) != .pagado
