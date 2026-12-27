@@ -278,7 +278,7 @@ struct HerramientasView: View {
                 subtitulo: "\(composicion). Primero el que lleva más tiempo esperando.",
                 trailing: "\(pendientes.count + renovaciones.count)"
             )
-            NxAgrupadaLista(pendientes) { prestamo in
+            NxAgrupadaLista(pendientes, enParejas: true) { prestamo in
                 let detalles = vm.estado.resumen?.porAprobar?.first { $0.id == prestamo.id }
                 TarjetaPorAprobar(
                     prestamo: prestamo,
@@ -291,7 +291,7 @@ struct HerramientasView: View {
                     onOtraFecha: { abrir(.otraFecha(prestamo)) }
                 )
             }
-            NxAgrupadaLista(renovaciones) { renovacion in
+            NxAgrupadaLista(renovaciones, enParejas: true) { renovacion in
                 TarjetaRenovacion(
                     renovacion: renovacion,
                     esMio: renovacion.toolRequest.map { SeguimientoHerramientas.esMio($0, miId: vm.miId) } ?? false,
@@ -359,7 +359,7 @@ struct HerramientasView: View {
                 )
             }
         } else {
-            NxAgrupadaLista(prestamos) { prestamo in
+            NxAgrupadaLista(prestamos, enParejas: true) { prestamo in
                 let tarde = vm.estado.resumen?.tarde?.first { $0.id == prestamo.id }
                 let puedeAvisar = vm.opera && SeguimientoHerramientas.puedeAvisar(prestamo, miId: vm.miId, hoy: vm.hoy)
                 let puedeMover = vm.opera && SeguimientoHerramientas.puedeMoverFecha(prestamo, miId: vm.miId)
@@ -427,7 +427,7 @@ struct HerramientasView: View {
                 titulo: piezas.count == 1 ? "1 herramienta" : "\(piezas.count) herramientas",
                 subtitulo: "Cada pieza y quién la trae"
             )
-            NxAgrupadaLista(piezas) { pieza in
+            NxAgrupadaLista(piezas, enParejas: true) { pieza in
                 TarjetaInventario(
                     pieza: pieza,
                     quien: HerramientasReglas.quienLaTrae(
@@ -490,7 +490,7 @@ struct HerramientasView: View {
             MoreCabecera(
                 titulo: kit.count == 1 ? "1 herramienta asignada" : "\(kit.count) herramientas asignadas"
             )
-            NxAgrupadaLista(kit) { asignacion in
+            NxAgrupadaLista(kit, enParejas: true) { asignacion in
                 TarjetaKit(
                     asignacion: asignacion,
                     hoy: vm.hoy,
@@ -561,7 +561,7 @@ struct HerramientasView: View {
                 )
             }
         } else {
-            NxAgrupadaLista(prestamos) { prestamo in
+            NxAgrupadaLista(prestamos, enParejas: true) { prestamo in
                 TarjetaPrestamo(
                     prestamo: prestamo,
                     hoy: vm.hoy,

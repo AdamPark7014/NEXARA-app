@@ -44,6 +44,7 @@ import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxParejas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
@@ -76,12 +77,7 @@ internal fun FilaDeHerramienta(modifier: Modifier = Modifier, contenido: @Compos
 /** Las filas de una lista en una sola tarjeta, con separador fino entre ellas. */
 @Composable
 internal fun <T> ListaDeHerramientas(elementos: List<T>, fila: @Composable (T) -> Unit) {
-    NxGrupo {
-        elementos.forEachIndexed { i, elemento ->
-            if (i > 0) HorizontalDivider(color = NxColors.BorderSubtle, modifier = Modifier.padding(start = 14.dp))
-            fila(elemento)
-        }
-    }
+    NxGrupo { NxParejas(elementos) { fila(it) } }
 }
 
 /** Chips en una fila; si no caben, bajan al siguiente renglón: nunca se cortan. */

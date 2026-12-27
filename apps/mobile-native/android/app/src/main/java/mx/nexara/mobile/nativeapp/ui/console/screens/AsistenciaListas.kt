@@ -58,7 +58,7 @@ internal object AsistenciaEquipoListas {
     const val SALIERON = "salieron"
 
     /** Cuántas personas se ven por sección antes de «Ver los N». */
-    const val LIMITE = 5
+    const val LIMITE = 6
 
     /** El orden de las secciones: primero lo que pide atención. */
     enum class Seccion(val titulo: String) {

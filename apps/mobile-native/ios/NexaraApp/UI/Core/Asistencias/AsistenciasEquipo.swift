@@ -165,8 +165,7 @@ struct AsistenciasEquipoTab: View {
             onAccion: { completas.insert(sec.id) }
         ) {
             NxAgrupada(vidrio: true) {
-                ForEach(Array(visibles.enumerated()), id: \.element.id) { index, row in
-                    if index > 0 { NxAgrupadaDivisor() }
+                NxParejas(visibles) { row in
                     PersonaRow(
                         row: row,
                         esHoy: vm.isToday,

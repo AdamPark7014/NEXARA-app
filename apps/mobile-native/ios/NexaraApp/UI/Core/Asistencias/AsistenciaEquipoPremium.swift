@@ -15,7 +15,7 @@ enum AsistenciaEquipoListas {
     static let salieron = "salieron"
 
     /// Cuántas personas se ven por sección antes de «Ver los N».
-    static let limite = 5
+    static let limite = 6
 
     struct Seccion: Identifiable, Equatable {
         let estado: AttendanceEstado

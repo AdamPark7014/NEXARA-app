@@ -11,6 +11,9 @@
   Retirada la animación three.js que ya no se usaba; sus tipos quedaron en `tienda/contrato.ts`.
   Capataz rápido: sitio 5.7, 5.7 y 4.9 (rondas 4 a 6; el 4.9 por un pie de foto ilegible en Contacto, ya quitado); legales 9.9. Falta la ronda 7 y la matriz completa.
   Web: hecho. API, Android e iOS: no aplica (solo el sitio público).
+- **2026-12-27 16:06 México (27-12 22:06 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Herramientas, Material y Asistencia del equipo usan todo el ancho de la tableta.** SOLO EN LOCAL, en turno para subir después de la web pública. Sin compilar aquí.
+  Con la tableta acostada los renglones van de dos en dos (`NxParejas`, en las dos apps); antes una sola columna con medio renglón en blanco. En el teléfono y con la tableta parada no cambia. Asistencia enseña 6 por sección antes de «Ver los N», para cerrar parejo.
+  Web: no aplica. API: no aplica. Android: hecho. iOS: hecho.
 - **2026-12-27 15:22 México (27-12 21:22 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · La actividad dice su tiempo una sola vez y el robot de tableta ya no se corta.** SOLO EN LOCAL hasta que termine el CI 52168996592 (1a55d297d). Sin compilar ni probar aquí.
   Tiempo: una actividad sin empezar decía «0 min · dentro de lo planeado» y repetía el plan en «Estándar», «Tope» y la tira de abajo. Sin empezar no lleva calificación; el estándar solo sale si difiere del plan; el tope, al correr o si es propio; la tira deja la entrega (y desde cuándo corre).
   Asistencia de hoy: el aviso de la checada ya no repite su hora, que está arriba y en la lista «Hoy».

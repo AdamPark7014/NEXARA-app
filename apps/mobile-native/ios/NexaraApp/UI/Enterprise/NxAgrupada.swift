@@ -149,6 +149,54 @@ struct NxAgrupadaDivisor: View {
     }
 }
 
+/// Las filas de un grupo: una debajo de otra en el iPhone y de dos en dos en el iPad acostado, donde una sola columna dejaba medio
+/// renglón en blanco y la mitad de la lista fuera de la pantalla. Para renglones con acciones, que no abren una ficha (Android `NxParejas`).
+struct NxParejas<Item: Identifiable, Fila: View>: View {
+    let items: [Item]
+    let fila: (Item) -> Fila
+    @Environment(\.nxAnchoDePaneles) private var ancho
+
+    init(_ items: [Item], @ViewBuilder fila: @escaping (Item) -> Fila) {
+        self.items = items
+        self.fila = fila
+    }
+
+    private struct Renglon: Identifiable {
+        let primero: Item
+        let segundo: Item?
+        var id: Item.ID { primero.id }
+    }
+
+    private var renglones: [Renglon] {
+        guard ancho != nil, items.count > 1 else { return items.map { Renglon(primero: $0, segundo: nil) } }
+        return stride(from: 0, to: items.count, by: 2).map { i in
+            Renglon(primero: items[i], segundo: i + 1 < items.count ? items[i + 1] : nil)
+        }
+    }
+
+    var body: some View {
+        let juntos = ancho != nil && items.count > 1
+        ForEach(Array(renglones.enumerated()), id: \.element.id) { indice, renglon in
+            if indice > 0 { NxAgrupadaDivisor() }
+            if juntos {
+                HStack(alignment: .top, spacing: 0) {
+                    fila(renglon.primero)
+                        .frame(maxWidth: .infinity, alignment: .topLeading)
+                    if let segundo = renglon.segundo {
+                        fila(segundo)
+                            .id(segundo.id)
+                            .frame(maxWidth: .infinity, alignment: .topLeading)
+                    } else {
+                        Color.clear.frame(maxWidth: .infinity, maxHeight: 0)
+                    }
+                }
+            } else {
+                fila(renglon.primero)
+            }
+        }
+    }
+}
+
 /// Una lista de elementos como grupo agrupado, con los separadores puestos.
 struct NxAgrupadaLista<Item: Identifiable, Fila: View>: View {
     let items: [Item]
@@ -156,6 +204,8 @@ struct NxAgrupadaLista<Item: Identifiable, Fila: View>: View {
     var subtitulo: String?
     var pie: String?
     var vidrio: Bool
+    /// De dos en dos en el iPad acostado (`NxParejas`).
+    var enParejas: Bool
     let fila: (Item) -> Fila
 
     init(
@@ -164,6 +214,7 @@ struct NxAgrupadaLista<Item: Identifiable, Fila: View>: View {
         subtitulo: String? = nil,
         pie: String? = nil,
         vidrio: Bool = false,
+        enParejas: Bool = false,
         @ViewBuilder fila: @escaping (Item) -> Fila
     ) {
         self.items = items
@@ -171,14 +222,19 @@ struct NxAgrupadaLista<Item: Identifiable, Fila: View>: View {
         self.subtitulo = subtitulo
         self.pie = pie
         self.vidrio = vidrio
+        self.enParejas = enParejas
         self.fila = fila
     }
 
     var body: some View {
         NxAgrupada(titulo: titulo, subtitulo: subtitulo, pie: pie, vidrio: vidrio) {
-            ForEach(Array(items.enumerated()), id: \.element.id) { indice, item in
-                if indice > 0 { NxAgrupadaDivisor() }
-                fila(item)
+            if enParejas {
+                NxParejas(items, fila: fila)
+            } else {
+                ForEach(Array(items.enumerated()), id: \.element.id) { indice, item in
+                    if indice > 0 { NxAgrupadaDivisor() }
+                    fila(item)
+                }
             }
         }
     }

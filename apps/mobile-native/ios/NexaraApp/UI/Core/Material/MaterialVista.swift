@@ -33,7 +33,7 @@ struct SeccionMaterial: View {
             if filas.isEmpty {
                 vacio
             } else {
-                NxAgrupadaLista(filas) { x in
+                NxAgrupadaLista(filas, enParejas: true) { x in
                     FilaDeMaterial(
                         x: x,
                         enLoMio: vm.vista == .mio,

@@ -1299,8 +1299,10 @@ private fun EquipoTab(
                             onAccion = { completas = completas + sec.name },
                         ) {
                             NxGrupo(vidrio = true) {
-                                (if (todas) gente else gente.take(AsistenciaEquipoListas.LIMITE)).forEachIndexed { i, persona ->
-                                if (i > 0) HorizontalDivider(color = NxUi.BorderSubtle)
+                                mx.nexara.mobile.nativeapp.ui.enterprise.NxParejas(
+                                    if (todas) gente else gente.take(AsistenciaEquipoListas.LIMITE),
+                                    separador = { HorizontalDivider(color = NxUi.BorderSubtle) },
+                                ) { persona ->
                                 val hayCorreccion = CorreccionAsistenciaRules.opciones(
                                     permisosCorreccion, persona, correcciones.yoId, correcciones.sobreMi, state.fecha, hoyIso(),
                                 ).isNotEmpty()

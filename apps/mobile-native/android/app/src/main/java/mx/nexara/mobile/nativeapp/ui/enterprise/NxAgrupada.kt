@@ -5,9 +5,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -91,6 +93,37 @@ fun NxGrupo(
                 color = NxColors.Muted,
                 modifier = Modifier.padding(start = NxMedidas.MargenLateral, end = NxMedidas.MargenLateral, top = 8.dp),
             )
+        }
+    }
+}
+
+/** Desde este ancho dos filas caben cómodas una junto a otra (tableta acostada). */
+private val AnchoDeParejas = 760.dp
+
+/**
+ * Las filas de un grupo: una debajo de otra en el teléfono y de dos en dos en la tableta acostada, donde una sola columna dejaba
+ * medio renglón en blanco y la mitad de la lista fuera de la pantalla. Para renglones con acciones, que no abren una ficha.
+ */
+@Composable
+fun <T> NxParejas(
+    items: List<T>,
+    separador: @Composable () -> Unit = { HorizontalDivider(color = NxColors.BorderSubtle, modifier = Modifier.padding(start = 14.dp)) },
+    fila: @Composable (T) -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val porRenglon = if (maxWidth >= AnchoDeParejas && items.size > 1) 2 else 1
+        Column(Modifier.fillMaxWidth()) {
+            items.chunked(porRenglon).forEachIndexed { i, juntos ->
+                if (i > 0) separador()
+                if (porRenglon == 1) {
+                    fila(juntos.first())
+                } else {
+                    Row(Modifier.fillMaxWidth()) {
+                        juntos.forEach { Box(Modifier.weight(1f)) { fila(it) } }
+                        if (juntos.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+            }
         }
     }
 }

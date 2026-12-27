@@ -32,7 +32,7 @@ struct SeccionKits: View {
                     subtitulo: "Lo atrasado y lo de la próxima semana",
                     trailing: "\(porRevisar.count)"
                 )
-                NxAgrupadaLista(porRevisar) { asignacion in
+                NxAgrupadaLista(porRevisar, enParejas: true) { asignacion in
                     FilaDeKit(
                         asignacion: asignacion,
                         chip: KitsDeEmpresa.cuandoToca(asignacion, hoy: hoy),
@@ -46,7 +46,7 @@ struct SeccionKits: View {
                     titulo: persona.nombre,
                     subtitulo: persona.piezas.count == 1 ? "1 herramienta" : "\(persona.piezas.count) herramientas"
                 )
-                NxAgrupadaLista(persona.piezas) { asignacion in
+                NxAgrupadaLista(persona.piezas, enParejas: true) { asignacion in
                     FilaDeKit(
                         asignacion: asignacion,
                         chip: KitsDeEmpresa.chip(asignacion, hoy: hoy),
