@@ -40,7 +40,7 @@ Plan
 Real
 —
 Entrega
-26 dic
+27 dic
 ¿Vas al sitio?
 «Iniciar trayecto» mide el camino; se cierra solo al iniciar la actividad.
 Iniciar actividad
@@ -50,6 +50,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 12 sin leer
-12
+Notificaciones, 5 sin leer
+5
 Mi perfil

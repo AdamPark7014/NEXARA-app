@@ -1,13 +1,7 @@
 Cerrar hoja
-Pedir compra
+Nueva cotización
 Cancelar
-¿Para qué es?
-1
-Cant.
-Material
-Otro material
-¿Para cuándo? (opcional): sin fecha
-Es urgente
-Algo más que deban saber (opcional)
-Escribe para qué es la compra
-Mandar pedido
+¿Qué vas a cotizar?
+Qué y para quién
+Ej.: cámaras para la bodega de Plaza Norte
+Empezar a cotizar

@@ -3,23 +3,25 @@ Hola, Rosa
 Te toca decidir
 Ver las 2
 Permiso · Pablo Nieto
-Permisos y cambios de personal · 7 ene · de 16:00 a 18:00 · Cita médica
+Permisos y cambios · 7 ene · de 16:00 a 18:00 · Cita médica
 Rechazar Permiso · Pablo Nieto
 Rechazar
 Aprobar Permiso · Pablo Nieto
 Aprobar
 Vacaciones · Ana Solís
-Del 15 ene al 19 ene · 3 días · Viaje familiar · Permisos y cambios de personal
+Del 15 ene al 19 ene
 Aprobar Vacaciones · Ana Solís
 Aprobar
 Accesos rápidos
 Editar
+Revisar nómina
+Revisar nómina
 Pedir herramienta
 Pedir herramienta
 Tu equipo en el mapa
 Ver a todos
-Mapa del equipo: 9 en campo. Toca para abrir el mapa.
-9 en campo · todos
+Mapa del equipo: 9 en jornada. Toca para abrir el mapa.
+9 en jornada · todos
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…

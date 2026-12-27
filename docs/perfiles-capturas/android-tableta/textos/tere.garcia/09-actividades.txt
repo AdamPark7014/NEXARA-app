@@ -5,11 +5,11 @@ Mi equipo
 Semana
 Mes
 Traslados
-Trabajando, 7, de 9 en el equipo
-7
+Trabajando, 6, de 9 en el equipo
+6
 trabajando
-Atrasados, 1, con actividad atrasada
-1
+Atrasados, 2, con actividad atrasada
+2
 atrasados
 Sin actividad, 1, con jornada abierta
 1
@@ -23,11 +23,16 @@ Qué actividades ver: Todas
 Necesitan algo
 Atrasado
 Hugo Paredes
-Atrasada 10 min · Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
+Atrasada 21 min · Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
 Escribir a Hugo Paredes
+Atrasado
+Marco Ruiz
+Atrasada 6 min · Canalizar el pasillo B
+Escribir a Marco Ruiz
++ Ligar a cliente o proyecto
 Sin actividad
 Ana Solís
-Sin actividad hace 55 min
+Sin actividad hace 1 h 6 min
 Escribir a Ana Solís
 Trabajando
 Ver tiempos
@@ -38,10 +43,6 @@ Revisar material de la semana
 Trabajando
 Elena Castro
 Conciliar gastos de la semana
-+ Ligar a cliente o proyecto
-Trabajando
-Fernando Lara
-Plan de trabajo de mañana
 Elige una actividad
 Aquí ves su detalle sin perder la lista.
 NEXARA, ir a Inicio

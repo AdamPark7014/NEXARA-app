@@ -8,27 +8,31 @@ Evidencia: 0 de 4 pasos, Sigue: Foto de inicio
 Iniciar
 Accesos rápidos
 Editar
+Cotizar
+Cotizar
+Pedir viático
+Pedir viático
 Pedir herramienta
 Pedir herramienta
-Registrar viático
-Registrar viático
-Cargar gasolina
-Cargar gasolina
 Sacar vehículo
 Sacar vehículo
+Tu día
+Tu meta de hoy: 0 de 1 actividad hecha
+Tu meta de hoy
+0 de 1 actividad hecha
+0 %
+En jornada desde 22:16, GPS activo, llevas 1 h 05 min
+En jornada desde 22:16
+GPS activo
+1 h 05 min
+hoy
+Comida
+Terminar jornada
 Tu lugar, Administración y mandos · esta semana. Sin lugar aún. Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
 Semana
 Semana
 Mes
 Mes
-Tu día
-Tu meta de hoy: 0 de 1 actividades hechas
-Tu meta de hoy
-0 de 1 actividades hechas
-0 %
-En jornada desde 18:17, GPS activo, llevas 1 h 53 min
-En jornada desde 18:17
-1 h 53 min
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…

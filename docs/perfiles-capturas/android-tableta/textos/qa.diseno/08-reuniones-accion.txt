@@ -18,5 +18,5 @@ Comercial
 Convocados
 Elegir personas
 Invitados de fuera
-Alguien de otra empresa. No necesita cuenta.
+Elige a quién convocar.
 Convocar

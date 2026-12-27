@@ -1,5 +1,5 @@
 Sábado, 26 de diciembre
-Buenas tardes, Carmen
+Buenas noches, Carmen
 Una decisión te espera. Lo demás va en orden.
 Lo que te espera hoy
 1 te toca decidir
@@ -15,9 +15,15 @@ en obra
 por cerrar
 0
 en riesgo
-Servicios, Clientes de servicio y sus sucursales
+Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
 Servicios
 Clientes de servicio y sus sucursales
+0
+clientes
+0
+tickets abiertos
+0
+anteriores
 Comercial, Clientes que solo piden suministro de equipo
 Comercial
 Clientes que solo piden suministro de equipo

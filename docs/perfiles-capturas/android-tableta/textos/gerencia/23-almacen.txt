@@ -9,7 +9,7 @@ Ningún producto está por acabarse. Toca para ver el inventario.
 Material para el personal
 Pedir, asignar, entregar y comprobar
 Pedir compra
-Dirección la aprueba y te avisamos
+Te avisamos cuando se apruebe
 Nueva orden de compra
 Con proveedor y precios
 Comparar proveedores
@@ -26,8 +26,8 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 19 sin leer
-19
+Notificaciones, 4 sin leer
+4
 Mi perfil
 Volver
 Almacén

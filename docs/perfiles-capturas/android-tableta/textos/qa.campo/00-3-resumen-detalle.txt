@@ -16,7 +16,7 @@ Plan
 Real
 —
 Entrega
-26 dic
+27 dic
 ¿Vas al sitio?
 «Iniciar trayecto» mide el camino; se cierra solo al iniciar la actividad.
 Iniciar actividad

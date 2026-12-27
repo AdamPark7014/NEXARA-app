@@ -1,24 +1,27 @@
 Sábado, 26 de diciembre
-Buenas tardes, Diego
+Buenas noches, Diego
 3 decisiones te esperan. Lo demás va en orden.
 Lo que te espera hoy
 3 te toca decidir
 3
 te toca decidir
+1 evidencia por revisar
+1
+evidencia por revisar
 Te toca decidir
 Ver las 3
 Permiso · Pablo Nieto
-Permisos y cambios de personal · 7 ene · de 16:00 a 18:00 · Cita médica
+Permisos y cambios · 7 ene · de 16:00 a 18:00 · Cita médica
 Rechazar Permiso · Pablo Nieto
 Rechazar
 Aprobar Permiso · Pablo Nieto
 Aprobar
 Vacaciones · Ana Solís
-Del 15 ene al 19 ene · 3 días · Viaje familiar · Permisos y cambios de personal
+Del 15 ene al 19 ene
 Aprobar Vacaciones · Ana Solís
 Aprobar
 Instalar 4 cámaras en el acceso
-Pablo Nieto · Evidencias
+Pablo Nieto · Evidencia
 Revisar Instalar 4 cámaras en el acceso
 Revisar
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
@@ -30,9 +33,15 @@ en obra
 por cerrar
 0
 en riesgo
-Servicios, Clientes de servicio y sus sucursales
+Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
 Servicios
 Clientes de servicio y sus sucursales
+0
+clientes
+0
+tickets abiertos
+0
+anteriores
 Comercial, Clientes que solo piden suministro de equipo
 Comercial
 Clientes que solo piden suministro de equipo
@@ -53,6 +62,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 14 sin leer
-14
+Notificaciones, 7 sin leer
+7
 Mi perfil

@@ -14,5 +14,5 @@ Redes sociales
 Evento
 Cliente actual
 Otro
-Lo que busca (opcional)
+Escribe el nombre de la persona o de la empresa.
 Guardar
