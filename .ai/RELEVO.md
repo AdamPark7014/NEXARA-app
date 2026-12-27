@@ -47,7 +47,7 @@
   **Orden:** publicar el servidor antes que las apps; con un API anterior, la hoja solo se consulta.
   Supervisión: a quien no tiene gente a cargo le dice «Tu día» y «No tienes gente a cargo. Puedes planear lo tuyo.», sin contarse a sí mismo. Web, Android e iPhone.
   Pruebas: API 58 (12 con base de datos no corrieron en la laptop), web 63, Android en verde, tipos limpios. iPhone lo compila el CI. Tarea nueva de gerencia en `scripts/perfiles/tareas.py`.
-  Visto en capturas (22:15 UTC): en iPhone la hoja abre bien; su título se cortaba y ahora es solo el nombre del área, en las dos apps. En Android sale la lista; el recorrido no alcanzó a bajar hasta el renglón (tope de 9 pasadas) y se le agregó un paso.
+  Visto en capturas (22:15 UTC): en iPhone la hoja abre bien; su título se cortaba y ahora es solo el nombre del área, en las dos apps. En Android también abre bien (recorrido 52029304042; `hallar` ahora baja hasta 18 pasadas, con 9 no llegaba). CI 52023345570 de a28b493f2 completo en verde, pruebas de iPhone incluidas. El recorrido solo llega a la hoja: agregar a una persona y guardar no se ha probado tocando la app. Notado, sin tocar: el aviso «Sin nadie…» lleva recuadro azul en Android y en iPhone es texto simple. Falta: capataz, y publicar con el OK de Adam.
 
 - **2026-12-26 15:47 México (21:47 UTC) · claude-code (laptop, hilo «Terminar pendientes de la otra cuenta») · CFDI en dólares y web pública.** SIN DESPLEGAR.
   Dos rojos del CI de 74ac2df46, míos, corregidos: estilos de «Pasar a otro carril» (la web no compilaba) y un botón de Material en Android.
