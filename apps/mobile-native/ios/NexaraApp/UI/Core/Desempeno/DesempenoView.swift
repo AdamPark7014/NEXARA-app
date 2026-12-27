@@ -4,6 +4,14 @@ import SwiftUI
 /// quien («Campo y soporte» / «Administración y mandos»; dirección y RH ven los dos), «Vas en el lugar…», el ranking con
 /// su barra contra lo planeado, los que aún no tienen lugar y, al final, «Atención a solicitudes» (Liz).
 struct DesempenoView: View {
+    /// La persona abierta con el periodo que se mira: al cambiar de semana, el panel del iPad se vuelve a leer.
+    private struct Ficha: Hashable {
+        let persona: DesempenoPersona
+        let periodo: DesempenoRules.Periodo
+        let rango: DesempenoRules.Rango
+    }
+
+    @State private var ficha: Ficha?
     @State private var periodo: DesempenoRules.Periodo = .semana
     @State private var rango = DesempenoRules.periodoDe(.semana, DesempenoRules.hoyMx())
     @State private var grupo: String?
@@ -41,9 +49,14 @@ struct DesempenoView: View {
         .nxRecargable { await cargar() }
         .nxEncabezadoFijo { cabecera }
         .background(NxFondoProfundo().ignoresSafeArea())
-        .navigationDestination(for: DesempenoPersona.self) { p in
-            DesempenoPersonaView(persona: p, periodo: periodo, rango: rango)
+        .nxAbrirPrimero(primera?.id) { _ in
+            if let primera { abrir(primera) }
         }
+        // En el iPad acostado el ranking se queda a la izquierda y la persona abre a su derecha.
+        .nxDetalle(item: $ficha, id: { $0.persona.id }, activo: !sinNadie, vacio: "Elige a una persona", "Aquí ves sus actividades medidas sin perder la lista.") { f in
+            DesempenoPersonaView(persona: f.persona, periodo: f.periodo, rango: f.rango)
+        }
+        .onChange(of: rango) { _, _ in if let persona = ficha?.persona { abrir(persona) } }
         .task(id: "\(rango.desde)|\(grupo ?? "")") { await cargar() }
         .task { atencion = (try? await DesempenoRepository.atencion()) ?? [] }
         .sheet(isPresented: $verComo) {
@@ -68,6 +81,16 @@ struct DesempenoView: View {
             }
         }
     }
+
+    private func abrir(_ persona: DesempenoPersona) { ficha = Ficha(persona: persona, periodo: periodo, rango: rango) }
+
+    private var primera: DesempenoPersona? {
+        guard let d = estado.datos else { return nil }
+        return (d.conLugar.first ?? d.sinLugar.first { !DesempenoRules.sinNada($0) })?.persona
+    }
+
+    /// Sin nadie que abrir, la lista usa todo el ancho.
+    private var sinNadie: Bool { estado.datos.map { $0.conLugar.isEmpty && $0.sinLugar.isEmpty } ?? false }
 
     private var cabecera: some View {
         // Ronda 3: segmentado + navegador de periodo pegados (el navegador mide 40 y no suma una fila holgada).
@@ -181,8 +204,9 @@ struct DesempenoView: View {
                 )
             } else {
                 NxAgrupadaLista(filas, vidrio: true) { fila in
-                    NavigationLink(value: fila.persona) { FilaRankingView(fila: fila) }
+                    Button { abrir(fila.persona) } label: { FilaRankingView(fila: fila) }
                         .buttonStyle(.plain)
+                        .nxRenglonAbierto(fila.persona.id)
                         // Pulsación larga: escribirle sin abrir su desempeño.
                         .escribirMenu(userId: fila.persona.id)
                 }
@@ -223,7 +247,7 @@ struct DesempenoView: View {
 
     /// Sin porcentaje: lo que aún no cuenta no se califica.
     private func filaSinLugar(_ f: DesempenoFila, minimo: Int) -> some View {
-        NavigationLink(value: f.persona) {
+        Button { abrir(f.persona) } label: {
             NxFilaMaqueta(
                 .persona(nombre: f.persona.nombre, url: f.persona.avatarUrl, punto: nil),
                 titulo: f.persona.nombre + (f.soyYo ? " (tú)" : ""),
@@ -233,6 +257,7 @@ struct DesempenoView: View {
             }
         }
         .buttonStyle(.plain)
+        .nxRenglonAbierto(f.persona.id)
     }
 
     /// Las cifras del grupo: lo mismo que encabeza la web. Sin estrellas para quien no debe verlas.
@@ -472,7 +497,7 @@ struct DesempenoPersonaView: View {
                         if !d.actividades.isEmpty { comoLeFue(d) }
                     }
                     if d.actividades.isEmpty {
-                        NxEmptyState(title: "Sin actividades terminadas en este periodo", subtitle: "Cuando termine actividades con horas planeadas, salen aquí.", systemImage: "checklist")
+                        NxEmptyState(title: "Sin actividades terminadas en este periodo", subtitle: "Aquí salen las que se terminen con horas planeadas.", systemImage: "checklist")
                     } else {
                         VStack(spacing: 0) {
                             ForEach(Array(d.actividades.enumerated()), id: \.element.id) { i, a in

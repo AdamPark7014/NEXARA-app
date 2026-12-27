@@ -111,7 +111,7 @@ class InicioCifrasRulesTest {
     fun asistenciaYFraseComoLaWeb() {
         val a = InicioCifrasRules.deAsistencia(listOf("2026-12-16T14:00:00Z", null))
         assertEquals(InicioCifrasRules.Asistencia(presentes = 1, total = 2), a)
-        assertEquals("Nada te espera por decidir.", InicioCifrasRules.fraseDelDia(0))
+        assertEquals("Nada por aprobar.", InicioCifrasRules.fraseDelDia(0))
         assertEquals("Una decisión te espera.", InicioCifrasRules.fraseDelDia(1))
         assertEquals("3 decisiones te esperan.", InicioCifrasRules.fraseDelDia(3))
     }

@@ -71,10 +71,13 @@ import mx.nexara.mobile.nativeapp.ui.console.activities.PersonAvatar
 import mx.nexara.mobile.nativeapp.ui.console.desempeno.DesempenoRules.Periodo
 import mx.nexara.mobile.nativeapp.ui.console.desempeno.DesempenoRules.Tono
 import mx.nexara.mobile.nativeapp.ui.console.util.NxPersonaAcciones
+import mx.nexara.mobile.nativeapp.ui.enterprise.LocalNxMuelle
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAbrirPrimero
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCifrasCompactas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxEnMuelle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilaMaqueta
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
@@ -87,10 +90,12 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSeccionMaqueta
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSegmented
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSoloLista
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxFondoDePantalla
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxRenglonAbierto
 
 /**
  * Desempeño por rango contra lo planeado (12.3), como `/erp/desempeno` de la web: «Campo y soporte» y
@@ -132,7 +137,15 @@ fun DesempenoScreen(onOpenActivity: (Long) -> Unit = {}) {
     }
     LaunchedEffect(recarga) { atencion = repo.atencion() }
 
+    val muelle = LocalNxMuelle.current
     personaId?.let { id ->
+        // En tableta acostada el ranking se queda a la izquierda y la persona abre a su derecha.
+        if (muelle != null) {
+            NxEnMuelle(muelle, id, onCerrar = { personaId = null }) {
+                DetallePersona(repo = repo, id = id, periodo = periodo, rango = rango, hoy = hoy, onOpenActivity = onOpenActivity)
+            }
+            return@let
+        }
         BackHandler { personaId = null }
         DetallePersona(repo = repo, id = id, periodo = periodo, rango = rango, hoy = hoy, onOpenActivity = onOpenActivity)
         return
@@ -168,6 +181,9 @@ fun DesempenoScreen(onOpenActivity: (Long) -> Unit = {}) {
         // Quien no ha entregado nada no gasta un renglón: van juntos en uno solo, que se abre.
         val (sinNada, conAlgo) = sinLugar.partition { DesempenoRules.sinNada(it) }
         val yo = d?.filas.orEmpty().firstOrNull { it.soyYo }
+        NxAbrirPrimero((conLugar.firstOrNull() ?: conAlgo.firstOrNull())?.persona?.id) { personaId = it }
+        // Sin nadie que abrir, la lista usa todo el ancho.
+        NxSoloLista(d != null && conLugar.isEmpty() && sinLugar.isEmpty())
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 32.dp),
@@ -231,7 +247,7 @@ fun DesempenoScreen(onOpenActivity: (Long) -> Unit = {}) {
                                 if (i > 0) HorizontalDivider(Modifier.padding(start = 62.dp), color = NxColors.BorderSubtle)
                                 NxFilaMaqueta(
                                     titulo = f.persona.nombre.orEmpty() + if (f.soyYo) " (tú)" else "",
-                                    modifier = Modifier.clickable(role = Role.Button) { personaId = f.persona.id },
+                                    modifier = Modifier.nxRenglonAbierto(f.persona.id).clickable(role = Role.Button) { personaId = f.persona.id },
                                     // Sin porcentaje: lo que aún no cuenta no se califica.
                                     subtitulo = DesempenoForma.cuenta(f.forma) ?: DesempenoRules.lecturaFila(f.resumen),
                                     izquierda = { PersonAvatar(f.persona.nombre, f.persona.avatarUrl, size = 36.dp) },
@@ -355,7 +371,8 @@ private fun FilaRanking(f: DesempenoFilaDto, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .background(if (f.soyYo) c.brandSoft else Color.Transparent)
+            .background(if (f.soyYo && LocalNxMuelle.current == null) c.brandSoft else Color.Transparent)
+            .nxRenglonAbierto(f.persona.id)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -452,7 +469,7 @@ private fun DetallePersona(
     var recarga by remember { mutableIntStateOf(0) }
     val contexto = androidx.compose.ui.platform.LocalContext.current
     val yoId = remember(contexto) { mx.nexara.mobile.nativeapp.data.AuthRepository(contexto).loadSession()?.id }
-    LaunchedEffect(id, recarga) {
+    LaunchedEffect(id, rango, recarga) {
         error = null
         try {
             datos = repo.detalle(id, rango.desde.toString(), rango.hasta.toString())
@@ -527,7 +544,7 @@ private fun DetallePersona(
                 }
             }
             if (acts.isEmpty()) {
-                item(key = "vacio") { NxEmptyState(title = "Sin actividades terminadas en este periodo", subtitle = "Cuando termine actividades con horas planeadas, salen aquí.") }
+                item(key = "vacio") { NxEmptyState(title = "Sin actividades terminadas en este periodo", subtitle = "Aquí salen las que se terminen con horas planeadas.") }
             } else {
                 item(key = "acts") {
                     NxGrupo {

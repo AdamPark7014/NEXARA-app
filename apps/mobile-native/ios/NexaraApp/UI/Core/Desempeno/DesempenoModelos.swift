@@ -270,7 +270,7 @@ enum DesempenoRules {
         var etiqueta: String { self == .semana ? "Semana" : "Mes" }
     }
 
-    struct Rango: Equatable {
+    struct Rango: Hashable {
         let desde: String
         let hasta: String
     }

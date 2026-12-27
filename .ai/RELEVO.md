@@ -5,6 +5,11 @@
 
 
 
+- **2026-12-27 13:03 México (27-12 19:03 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Desempeño en tableta: el ranking a la izquierda y la persona a la derecha.** SOLO EN LOCAL: no se sube hasta que pase el turno de los commits del login de clientes. Falta su CI (aquí solo la revisión estructural de iOS).
+  Desempeño (tableta Android acostada y iPad): se abre sola la primera persona, tocar otra cambia el panel y al cambiar de semana se vuelve a leer. Sin nadie que abrir, la lista usa todo el ancho. En el teléfono no cambia.
+  Textos: «Nada por aprobar.» en vez de «Nada te espera por decidir.», el vacío de Desempeño ya no habla en primera persona y los acuerdos de una reunión dicen «se creó 1 actividad».
+  Supervisión se queda con hojas a propósito: tocar a alguien abre un formulario, no una ficha, y cambiar de renglón perdería lo escrito. Faltan Vehículos, Herramientas y Asistencia, que no tienen ficha que acoplar.
+  Web: no aplica (ya enseña las dos cosas). API: no aplica. Android: hecho. iOS: hecho.
 - **2026-12-27 13:00 México (27-12 19:00 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Un solo puesto por persona y la actividad de oficina con un solo botón.** SIN PUBLICAR Y SIN DESPLEGAR. Falta su CI (aquí solo la revisión estructural de iOS).
   Puesto: Usuarios, Asistencia del equipo y el perfil enseñaban el nombre del rol («Administrativo») y «¿Quién va?» el puesto («Contabilidad»). Ahora todos el puesto; sin puesto capturado, el rol. En la API solo cambia `roleName` de la asistencia del equipo, que es texto para leer.
   Actividad: antes de iniciar hay un solo botón (en Evidencias salían «Iniciar actividad» y «Empezar»). La API deja hecho el primer paso al iniciar algo de escritorio; en campo la foto de entrada sigue obligatoria. Lo de escritorio ya no pregunta «¿Vas al sitio?». «Evidencias del equipo» no sale si la hace una sola persona y sigue abierta.

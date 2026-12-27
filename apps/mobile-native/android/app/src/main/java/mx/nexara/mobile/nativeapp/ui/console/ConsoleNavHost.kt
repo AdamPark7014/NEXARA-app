@@ -490,7 +490,7 @@ internal object ConsoleRoutes {
     fun boardPerson(userId: Long): String = "console/board/$userId"
 
     /** Las listas que en tableta acostada llevan su detalle al lado ([mx.nexara.mobile.nativeapp.ui.enterprise.NxListaConDetalle]). */
-    val CON_DETALLE_AL_LADO: Set<String?> = setOf(Activities, Clients, Proyectos, Cotizaciones, Facturas, Viaticos, Reuniones, Gastos, Aprobaciones, Usuarios, PagosEmpleados, Almacen)
+    val CON_DETALLE_AL_LADO: Set<String?> = setOf(Activities, Clients, Proyectos, Cotizaciones, Facturas, Viaticos, Reuniones, Gastos, Aprobaciones, Usuarios, PagosEmpleados, Almacen, KpisEquipo)
 
     fun forModule(module: CoreModule): String = when (module) {
         CoreModule.ACTIVIDADES -> Activities
@@ -1510,9 +1510,19 @@ fun ConsoleNavHost(
             }
             // Los tres de solo consulta. Cada uno comprueba su permiso igual que
             // el resto de «Más»: sin el módulo en el rol, de vuelta a la casa.
-            nxComposable(ConsoleRoutes.KpisEquipo, style = NxNavAnimStyle.Push) {
-                if (CoreExtraModule.KPIS_EQUIPO in extras) {
-                    mx.nexara.mobile.nativeapp.ui.console.desempeno.DesempenoScreen(onOpenActivity = { id -> openActivity(id, null) })
+            nxComposable(ConsoleRoutes.KpisEquipo, style = NxNavAnimStyle.Push) { entry ->
+                NxListaConDetalle(
+                    entrada = entry,
+                    irA = irA,
+                    nada = NxTextoNada("Elige a una persona", "Aquí ves sus actividades medidas sin perder la lista."),
+                    dibujo = dibujoDeModulo,
+                    tituloDe = ::tituloDeRuta,
+                    barraDeLista = barraDeLista,
+                    rutas = rutasDeDetalle,
+                ) {
+                    if (CoreExtraModule.KPIS_EQUIPO in extras) {
+                        mx.nexara.mobile.nativeapp.ui.console.desempeno.DesempenoScreen(onOpenActivity = { id -> openActivity(id, null) })
+                    }
                 }
             }
             nxComposable(ConsoleRoutes.Proyectos, style = NxNavAnimStyle.Push) { entry ->

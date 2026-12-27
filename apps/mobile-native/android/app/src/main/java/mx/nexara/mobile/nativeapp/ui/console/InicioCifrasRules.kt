@@ -110,7 +110,7 @@ object InicioCifrasRules {
     /** La frase bajo el saludo; vacía mientras no se sabe. Solo habla de decisiones: «Todo va en orden» salía con trabajo sin empezar. */
     fun fraseDelDia(decidir: Int?): String = when (decidir) {
         null -> ""
-        0 -> "Nada te espera por decidir."
+        0 -> "Nada por aprobar."
         1 -> "Una decisión te espera."
         else -> "$decidir decisiones te esperan."
     }

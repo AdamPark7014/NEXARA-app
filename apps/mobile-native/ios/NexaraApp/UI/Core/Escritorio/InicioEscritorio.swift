@@ -99,7 +99,7 @@ enum InicioEscritorioRules {
     static func fraseDelDia(porDecidir: Int?) -> String {
         guard let n = porDecidir else { return "" }
         switch n {
-        case 0: return "Nada te espera por decidir."
+        case 0: return "Nada por aprobar."
         case 1: return "Una decisión te espera."
         default: return "\(n) decisiones te esperan."
         }

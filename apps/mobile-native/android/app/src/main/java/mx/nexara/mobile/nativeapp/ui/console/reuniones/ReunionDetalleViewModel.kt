@@ -538,7 +538,7 @@ class ReunionDetalleViewModel(app: Application) : AndroidViewModel(app) {
             val errores = r.errores.orEmpty()
             val texto = buildString {
                 append("Se guardaron ${r.guardados ?: 0}")
-                if ((r.actividades ?: 0) > 0) append(" y se crearon ${r.actividades} actividades")
+                if ((r.actividades ?: 0) > 0) append(if (r.actividades == 1) " y se creó 1 actividad" else " y se crearon ${r.actividades} actividades")
                 if (errores.isNotEmpty()) append(". No se pudo: ${errores.joinToString("; ")}")
             }
             _state.update { it.copy(mensaje = texto, avisoError = if (errores.isNotEmpty()) texto else null) }
