@@ -1,4 +1,4 @@
-Sábado 26 de diciembre
+Domingo 27 de diciembre
 Hola, Fernando
 Notificaciones, 6 sin leer
 6
@@ -16,44 +16,39 @@ Iniciar
 Iniciar
 Accesos rápidos
 Editar
-Pedir material
-Pedir material
+Cotizar
+Cotizar
+Pedir viático
+Pedir viático
 Pedir herramienta
 Pedir herramienta
-Registrar viático
-Registrar viático
-Cargar gasolina
-Cargar gasolina
+Pedir material
+Pedir material
+Tu equipo en el mapa
+Ver a todos
+Mapa del equipo: 6 en jornada
+6 en jornada · tu equipo, 6, al día
+6
+6 en jornada · tu equipo
+6
+al día
+Tu día
+Tu meta de hoy
+0 de 1 actividad hecha
+0 %
+En jornada desde 03:48
+GPS activo
+16 min
+hoy
+Comida
+Comida
+Terminar jornada
 Tu lugar, Sin lugar aún
 Tu lugar
 Sin lugar aún
 Semana
 Mes
 Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
-Tu equipo en el mapa
-Ver a todos
-Mapa del equipo: 6 en campo
-6 en campo · tu equipo, 6, en sitio
-AS
-MR
-PN
-DS
-HP
-JL
-6 en campo · tu equipo
-6
-en sitio
-Tu día
-Tu meta de hoy
-0 de 1 actividad hecha
-0 %
-En jornada desde 20:05
-GPS activo
-24 min
-hoy
-Comida
-Comida
-Terminar jornada
 Proyectos, 1 en obra
 Proyectos, 1, en obra
 Proyectos
@@ -63,14 +58,14 @@ Servicios, Pólizas y tickets
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
-Operativo, Actividades y traslados
-Operativo, Actividades y traslados
+Operativo, Tareas de la oficina
+Operativo, Tareas de la oficina
 Operativo
-Actividades y traslados
+Tareas de la oficina
 Inicio
 Inicio
 Inicio
-Actividades, 1 pendientes
+Actividades, 1 pendiente
 1, Actividades
 1
 Actividades

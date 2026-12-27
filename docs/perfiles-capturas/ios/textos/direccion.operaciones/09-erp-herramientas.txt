@@ -6,15 +6,15 @@ Pedir herramienta
 Cada pieza y quién la trae
 Escalera de tijera
 Disponible
-ESC-ES-0014 · 6 peldaños · Serie ES-0014
+ESC-ES-0014 · 6 peldaños
 Ponchadora de red
 Reservada
-PON-PN-0233 · RJ45 Pro · Serie PN-0233
+PON-PN-0233 · RJ45 Pro
 Reservada para Marco Ruiz
 Actividad: AN-0003 · Canalizar el pasillo B
 Taladro inalámbrico
 Disponible
-TAL-TL-0091 · DCD771 · Serie TL-0091
+TAL-TL-0091 · DCD771
 Inventario
 Préstamos
 Mi kit
@@ -23,7 +23,7 @@ Material
 Inicio
 Inicio
 Inicio
-Actividades, 1 pendientes
+Actividades, 1 pendiente
 1, Actividades
 1
 Actividades

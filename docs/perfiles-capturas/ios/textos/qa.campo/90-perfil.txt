@@ -5,7 +5,9 @@ Pablo Nieto, Ingeniero de campo, Operaciones
 Pablo Nieto
 Ingeniero de campo
 Operaciones
+Perfil completo al 0 %
 Cambiar foto
+En jornada · 03:48
 Lo tuyo hoy
 Actividades · 1
 Sigue: Configurar el grabador · Operativo
@@ -34,9 +36,9 @@ actividades
 de 1 con plazo
 Todo lo del mes, entregado a tiempo.
 Lo mío
-Asistencia y horas. 5 min esta semana
+Asistencia y horas. 3 min esta semana
 Asistencia y horas
-5 min esta semana
+3 min esta semana
 Mis viáticos. Pide y comprueba tus gastos
 Mis viáticos
 Pide y comprueba tus gastos
@@ -52,6 +54,14 @@ Lo registrado a tu nombre y tu versión
 Organigrama. Quién reporta a quién
 Organigrama
 Quién reporta a quién
+Perfil completo
+0 %
+Falta: teléfono, fecha de nacimiento, CURP, RFC, número de seguro social, ciudad y estado.
+Completar perfil
+Completar perfil
+Mis datos, Te faltan 7 datos
+Mis datos
+Te faltan 7 datos
 Tu semana
 —
 L
@@ -63,9 +73,9 @@ M
 J
 —
 V
-5 min
-S
-5 min esta semana
+3 min
+D
+3 min esta semana
 Lo que puedes hacer, Según tu puesto en la empresa
 Lo que puedes hacer
 Según tu puesto en la empresa

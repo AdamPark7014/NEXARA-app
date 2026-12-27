@@ -13,9 +13,9 @@ Pólizas y tickets
 Comercial, Ventas y entregas
 Comercial
 Ventas y entregas
-Operativo, 1 van tarde
+Operativo, Tareas de la oficina
 Operativo
-1 van tarde
+Tareas de la oficina
 Todos
 Cotizaciones, favorito
 Cotizaciones

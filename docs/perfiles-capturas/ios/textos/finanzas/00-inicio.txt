@@ -1,4 +1,4 @@
-Sábado 26 de diciembre
+Domingo 27 de diciembre
 Hola, Elena
 Notificaciones, 1 sin leer
 1
@@ -28,9 +28,9 @@ Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 23:20
+En jornada desde 04:05
 GPS activo
-19 min
+16 min
 hoy
 Comida
 Comida
@@ -43,13 +43,13 @@ Mes
 Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
 ¿Qué sigue?
 Archivar comprobantes del mes
-Contabilidad · 1 hora
+1 hora
 Empezar
 Revisar gastos sin comprobante
-Contabilidad · 45 minutos
+45 minutos
 Empezar
 Limpiar y ordenar el escritorio
-Contabilidad · 15 minutos
+15 minutos
 Empezar
 Mis pendientes
 Anotar
@@ -63,14 +63,14 @@ Servicios, Pólizas y tickets
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
-Operativo, Actividades y traslados
-Operativo, Actividades y traslados
+Operativo, Tareas de la oficina
+Operativo, Tareas de la oficina
 Operativo
-Actividades y traslados
+Tareas de la oficina
 Inicio
 Inicio
 Inicio
-Actividades, 1 pendientes
+Actividades, 1 pendiente
 1, Actividades
 1
 Actividades

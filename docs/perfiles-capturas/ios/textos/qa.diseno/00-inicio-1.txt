@@ -28,9 +28,9 @@ Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 23:20
-GPS apagado
-50 min
+En jornada desde 04:05
+GPS activo
+44 min
 hoy
 Comida
 Comida
@@ -43,10 +43,10 @@ Mes
 Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
 ¿Qué sigue?
 Ordenar y archivar papeles
-Oficina · 30 minutos
+30 minutos
 Empezar
 Limpiar y ordenar el escritorio
-Oficina · 15 minutos
+15 minutos
 Empezar
 Mis pendientes
 Anotar
@@ -54,7 +54,7 @@ Anotar
 Inicio
 Inicio
 Inicio
-Actividades, 1 pendientes
+Actividades, 1 pendiente
 1, Actividades
 1
 Actividades

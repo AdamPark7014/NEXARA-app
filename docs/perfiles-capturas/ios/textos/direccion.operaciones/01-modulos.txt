@@ -13,9 +13,9 @@ Pólizas y tickets
 Comercial, Ventas y entregas
 Comercial
 Ventas y entregas
-Operativo, Actividades y traslados
+Operativo, Tareas de la oficina
 Operativo
-Actividades y traslados
+Tareas de la oficina
 Todos
 Cotizaciones, favorito
 Cotizaciones
@@ -50,7 +50,7 @@ Propuestas y seguimiento
 Inicio
 Inicio
 Inicio
-Actividades, 1 pendientes
+Actividades, 1 pendiente
 1, Actividades
 1
 Actividades

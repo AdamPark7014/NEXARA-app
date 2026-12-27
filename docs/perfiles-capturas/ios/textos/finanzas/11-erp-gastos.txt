@@ -24,17 +24,17 @@ Rechazados, 0
 Rechazados
 0
 Todos los gastos
-Papelería, $850.00, Por aprobar, 26 dic
-Papelería, Otro · Carmen Ibarra, $850.00, 26 dic, Estado: Por aprobar
+Papelería, $850.00, Por aprobar, 27 dic
+Papelería, Otro · Carmen Ibarra, $850.00, 27 dic, Estado: Por aprobar
 Papelería
 Otro · Carmen Ibarra
 $850.00
-26 dic
+27 dic
 Por aprobar
 Inicio
 Inicio
 Inicio
-Actividades, 1 pendientes
+Actividades, 1 pendiente
 1, Actividades
 1
 Actividades

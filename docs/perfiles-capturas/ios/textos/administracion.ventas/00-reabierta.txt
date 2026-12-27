@@ -1,4 +1,4 @@
-Sábado 26 de diciembre
+Domingo 27 de diciembre
 Hola, Hugo
 Notificaciones, 3 sin leer
 3
@@ -17,15 +17,17 @@ Iniciar
 Te toca decidir
 Ver las 2
 Escalera de tijera. Pablo Nieto · 27 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
-Escalera de tijera, Pablo Nieto · 27 dic 
+Escalera de tijera, Pablo Nieto · 27 dic, Ver o rechazar
 Escalera de tijera
-Pablo Nieto · 27 dic 
+Pablo Nieto · 27 dic
+Ver o rechazar
 Aprobar Escalera de tijera
-80 Cable UTP Cat 6 y 20 Conector RJ45 Cat 6. Pablo Nieto · Para el acceso
-80 Cable UTP Cat 6 y 20 Conector RJ45 Cat 6, Pablo Nieto · Para el acceso 
-80 Cable UTP Cat 6 y 20 Conector RJ45 Cat 6
-Pablo Nieto · Para el acceso 
-Aprobar 80 Cable UTP Cat 6 y 20 Conector RJ45 Cat 6
+80 m de Cable UTP Cat 6 y 20 Conector RJ45 Cat 6. Pablo Nieto · Para el acceso
+80 m de Cable UTP Cat 6 y 20 Conector RJ45 Cat 6, Pablo Nieto · Para el acceso, Ver o rechazar
+80 m de Cable UTP Cat 6 y 20 Conector RJ45 Cat 6
+Pablo Nieto · Para el acceso
+Ver o rechazar
+Aprobar 80 m de Cable UTP Cat 6 y 20 Conector RJ45 Cat 6
 Accesos rápidos
 Editar
 Cotizar
@@ -40,9 +42,9 @@ Tu día
 Tu meta de hoy
 0 de 2 actividades hechas
 0 %
-En jornada desde 23:39
+En jornada desde 04:01
 GPS activo
-19 min
+22 min
 hoy
 Comida
 Comida
@@ -70,10 +72,10 @@ Servicios, Pólizas y tickets
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
-Operativo, Actividades y traslados
-Operativo, Actividades y traslados
+Operativo, Tareas de la oficina
+Operativo, Tareas de la oficina
 Operativo
-Actividades y traslados
+Tareas de la oficina
 Inicio
 Inicio
 Inicio

@@ -2,32 +2,20 @@ Módulos
 Desempeño
 Desempeño
 Campo y soporte
-· contra lo planeado
 ¿Cómo se calcula?
-100 %
-en tiempo y forma
-100 %
-con evidencia
 Te faltan 3 actividades para entrar, Cuentan las terminadas con horas planeadas.
 Te faltan 3 actividades para entrar
 Cuentan las terminadas con horas planeadas.
 Sin lugar todavía
-Ana Solís, 0 actividades, 0 de 3
-AS
-Ana Solís
-0 actividades
-0 de 3
-Marco Ruiz, 0 actividades, 0 de 3
-MR
-Marco Ruiz
-0 actividades
-0 de 3
-Pablo Nieto (tú), 1 hecha · 100 % en tiempo y forma, 0 de 3
+Pablo Nieto (tú), 1 hecha, Faltan 3
 PN
 Pablo Nieto (tú)
-1 hecha · 100 % en tiempo y forma
-0 de 3
-Hacen falta 3 actividades medidas para entrar al ranking.
+1 hecha
+Faltan 3
+2 más, Sin actividades terminadas
+2 más
+Sin actividades terminadas
+Para entrar hacen falta 3 terminadas que tengan horas planeadas; las demás no cuentan aquí.
 Semana
 Mes
 Periodo anterior
@@ -39,9 +27,9 @@ Periodo siguiente
 Inicio
 Inicio
 Inicio
-Actividades, 2 pendientes
-2, Actividades
-2
+Actividades, 1 pendiente
+1, Actividades
+1
 Actividades
 Chat
 Chat

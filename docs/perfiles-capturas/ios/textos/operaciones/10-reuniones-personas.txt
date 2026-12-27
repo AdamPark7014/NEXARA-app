@@ -1,0 +1,51 @@
+Asa de la hoja
+¿Quién va?
+Cancelar
+Ana Solís, Ingeniera de soporte
+AS
+Ana Solís
+Ingeniera de soporte
+Andrés Villalba, Director general
+AV
+Andrés Villalba
+Director general
+Carmen Ibarra, Viáticos y vehículos
+CI
+Carmen Ibarra
+Viáticos y vehículos
+Diego Santillán (tú)
+DS
+Diego Santillán (tú)
+Elena Castro, Contabilidad
+EC
+Elena Castro
+Contabilidad
+Fernando Lara, Supervisor general
+FL
+Fernando Lara
+Supervisor general
+Hugo Paredes, Ventas
+HP
+Hugo Paredes
+Ventas
+Jorge Luna, Arquitecto de obra
+JL
+Jorge Luna
+Arquitecto de obra
+Marco Ruiz, Ingeniero de campo
+MR
+Marco Ruiz
+Ingeniero de campo
+Pablo Nieto, Ingeniero de campo
+PN
+Pablo Nieto
+Ingeniero de campo
+Rosa Méndez, Recursos Humanos
+RM
+Rosa Méndez
+Recursos Humanos
+Sofía Vega, Diseño
+SV
+Sofía Vega
+Diseño
+Listo (0)

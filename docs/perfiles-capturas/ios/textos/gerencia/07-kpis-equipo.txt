@@ -5,11 +5,11 @@ Grupo: Campo y soporte
 Campo y soporte
 ¿Cómo se calcula?
 Sin lugar todavía
-Pablo Nieto, 1 hecha, 0 de 3
+Pablo Nieto, 1 hecha, Faltan 3
 PN
 Pablo Nieto
 1 hecha
-0 de 3
+Faltan 3
 2 más, Sin actividades terminadas
 2 más
 Sin actividades terminadas
@@ -27,10 +27,10 @@ Atendidas, 1 aprobada · 0 rechazadas, 1
 Atendidas
 1 aprobada · 0 rechazadas
 1
-Esperando, la más vieja 6 min, 2
+Esperando, la más vieja 6 min, 1
 Esperando
 la más vieja 6 min
-2
+1
 Viáticos y vehículos: qué tan rápido los aprueba o rechaza. Meta: 4 h.
 Semana
 Mes

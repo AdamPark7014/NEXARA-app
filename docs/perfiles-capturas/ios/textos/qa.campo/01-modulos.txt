@@ -4,14 +4,9 @@ Notificaciones, 2 sin leer
 2
 Tu perfil
 PN
-Servicios, Pólizas y tickets
-Servicios
-Pólizas y tickets
-Operativo, 2 tareas
-Operativo
-2
-tareas
 Todos
+Servicios
+Servicios
 Desempeño
 Desempeño
 Herramientas, favorito
@@ -33,9 +28,9 @@ Pide y comprueba con tu ticket
 Inicio
 Inicio
 Inicio
-Actividades, 2 pendientes
-2, Actividades
-2
+Actividades, 1 pendiente
+1, Actividades
+1
 Actividades
 Chat
 Chat

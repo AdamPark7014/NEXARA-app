@@ -2,14 +2,18 @@ Módulos
 Vehículos
 Vehículos
 Pedir vehículo
-Lo que pediste
-Chevrolet Tornado · TSK-77-20, De hoy, 20:48 a mañana, 01:42, Espera a la gestora de vehículos
+Lo que sigue
+Chevrolet Tornado · TSK-77-20, Hoy, de 03:54 a 08:48, Espera a la gestora de vehículos
 Chevrolet Tornado · TSK-77-20
-De hoy, 20:48 a mañana, 01:42
+Hoy, de 03:54 a 08:48
 Espera a la gestora de vehículos
 Cancelar solicitud
 Disponibles · 1
 Toca una para sacarla o pedirla
+Toyota Hilux gris, TPD-52-31
+Toyota Hilux gris
+TPD-52-31
+Apartadas · 1
 Chevrolet Tornado, TSK-77-20, Estado: Solicitud pendiente
 Chevrolet Tornado
 TSK-77-20
@@ -17,9 +21,9 @@ Solicitud pendiente
 Inicio
 Inicio
 Inicio
-Actividades, 2 pendientes
-2, Actividades
-2
+Actividades, 1 pendiente
+1, Actividades
+1
 Actividades
 Chat
 Chat

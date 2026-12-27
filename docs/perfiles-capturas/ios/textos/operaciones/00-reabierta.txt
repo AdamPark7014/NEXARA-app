@@ -1,4 +1,4 @@
-Sábado 26 de diciembre
+Domingo 27 de diciembre
 Hola, Diego
 Notificaciones, 7 sin leer
 7
@@ -17,19 +17,22 @@ Iniciar
 Te toca decidir
 Ver las 4
 Gasolina al Plantel Norte. Pablo Nieto · $350.00 · Gasolina · Cámaras Plantel Norte
-Gasolina al Plantel Norte, Pablo Nieto · $350.00 · Viáticos 
+Gasolina al Plantel Norte, Pablo Nieto · $350.00 · Viáticos, Ver o rechazar
 Gasolina al Plantel Norte
-Pablo Nieto · $350.00 · Viáticos 
+Pablo Nieto · $350.00 · Viáticos
+Ver o rechazar
 Autorizar Gasolina al Plantel Norte
-Permiso · Pablo Nieto. 7 ene · de 16:00 a 18:00 · Cita médica
-Permiso · Pablo Nieto, 7 ene 
+Permiso · Pablo Nieto. 8 ene · de 16:00 a 18:00 · Cita médica
+Permiso · Pablo Nieto, 8 ene, Ver o rechazar
 Permiso · Pablo Nieto
-7 ene 
+8 ene
+Ver o rechazar
 Aprobar Permiso · Pablo Nieto
-Vacaciones · Ana Solís. Del 15 ene al 19 ene · 3 días · Viaje familiar
-Vacaciones · Ana Solís, Del 15 ene al 19 ene 
+Vacaciones · Ana Solís. Del 16 ene al 20 ene · 3 días · Viaje familiar
+Vacaciones · Ana Solís, Del 16 ene al 20 ene, Ver o rechazar
 Vacaciones · Ana Solís
-Del 15 ene al 19 ene 
+Del 16 ene al 20 ene
+Ver o rechazar
 Aprobar Vacaciones · Ana Solís
 Accesos rápidos
 Editar
@@ -53,9 +56,9 @@ Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 23:36
+En jornada desde 03:48
 GPS activo
-12 min
+8 min
 hoy
 Comida
 Comida
@@ -71,10 +74,10 @@ Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
 A las 24 horas pasa a tu jefe.
 Abrir
 Revisar los tiempos de la semana de mi equipo
-Encargado · 30 minutos
+30 minutos
 Empezar
 Avanzar mi curso
-Encargado · 1 hora
+1 hora
 Empezar
 Mis pendientes
 Anotar
@@ -88,14 +91,14 @@ Servicios, Pólizas y tickets
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
-Operativo, Actividades y traslados
-Operativo, Actividades y traslados
+Operativo, Tareas de la oficina
+Operativo, Tareas de la oficina
 Operativo
-Actividades y traslados
+Tareas de la oficina
 Inicio
 Inicio
 Inicio
-Actividades, 1 pendientes
+Actividades, 1 pendiente
 1, Actividades
 1
 Actividades

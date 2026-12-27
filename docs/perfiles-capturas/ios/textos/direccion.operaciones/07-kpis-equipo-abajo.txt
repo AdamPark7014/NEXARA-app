@@ -8,36 +8,14 @@ Te faltan 3 actividades para entrar, Cuentan las terminadas con horas planeadas.
 Te faltan 3 actividades para entrar
 Cuentan las terminadas con horas planeadas.
 Sin lugar todavía
-Diego Santillán, 0 actividades, cuentan 0 de 3
-DS
-Diego Santillán
-0 actividades
-cuentan 0 de 3
-Elena Castro, 0 actividades, cuentan 0 de 3
-EC
-Elena Castro
-0 actividades
-cuentan 0 de 3
-Fernando Lara (tú), 0 actividades, cuentan 0 de 3
+Fernando Lara (tú), 0 actividades, Faltan 3
 FL
 Fernando Lara (tú)
 0 actividades
-cuentan 0 de 3
-Hugo Paredes, 0 actividades, cuentan 0 de 3
-HP
-Hugo Paredes
-0 actividades
-cuentan 0 de 3
-Jorge Luna, 0 actividades, cuentan 0 de 3
-JL
-Jorge Luna
-0 actividades
-cuentan 0 de 3
-Sofía Vega, 0 actividades, cuentan 0 de 3
-SV
-Sofía Vega
-0 actividades
-cuentan 0 de 3
+Faltan 3
+5 más, Sin actividades terminadas
+5 más
+Sin actividades terminadas
 Para entrar hacen falta 3 terminadas que tengan horas planeadas; las demás no cuentan aquí.
 Semana
 Mes
@@ -50,7 +28,7 @@ Periodo siguiente
 Inicio
 Inicio
 Inicio
-Actividades, 1 pendientes
+Actividades, 1 pendiente
 1, Actividades
 1
 Actividades

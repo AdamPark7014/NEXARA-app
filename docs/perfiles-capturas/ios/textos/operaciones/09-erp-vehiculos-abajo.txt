@@ -7,9 +7,9 @@ Revisión
 Nada por revisar
 Prestados
 Asignar
-Nissan NP300 blanca, Ana Solís · regresa mañana, 03:36, Estado: Por salir
+Nissan NP300 blanca, Ana Solís · regresa hoy, 07:48, Estado: Por salir
 Nissan NP300 blanca
-Ana Solís · regresa mañana, 03:36
+Ana Solís · regresa hoy, 07:48
 Por salir
 Mantenimiento y papeles, Servicios, seguro, verificación y datos de la unidad
 Mantenimiento y papeles
@@ -27,7 +27,7 @@ Ya la pidieron
 Inicio
 Inicio
 Inicio
-Actividades, 1 pendientes
+Actividades, 1 pendiente
 1, Actividades
 1
 Actividades
