@@ -6,10 +6,10 @@ Tu perfil
 CI
 Te toca decidir
 Ver las 3
-Chevrolet Tornado · TSK-77-20. Pablo Nieto · 27 dic 04:07 a 09:01 · Cámaras Plantel Norte · Llevar cámaras y escalera
-Chevrolet Tornado · TSK-77-20, Pablo Nieto · 27 dic 04:07 a 09:01, Ver o rechazar
+Chevrolet Tornado · TSK-77-20. Pablo Nieto · 27 dic 11:38 a 16:32 · Cámaras Plantel Norte · Llevar cámaras y escalera
+Chevrolet Tornado · TSK-77-20, Pablo Nieto · 27 dic 11:38 a 16:32 · Cámaras Plantel Norte, Ver o rechazar
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 27 dic 04:07 a 09:01
+Pablo Nieto · 27 dic 11:38 a 16:32 · Cámaras Plantel Norte
 Ver o rechazar
 Aprobar Chevrolet Tornado · TSK-77-20
 REQ-000001 · Cable para Plantel Norte. Hugo Paredes · 2 Bobina UTP Cat 6
@@ -18,12 +18,12 @@ REQ-000001 · Cable para Plantel Norte
 Hugo Paredes · 2 Bobina UTP Cat 6
 Ver o rechazar
 Aprobar REQ-000001 · Cable para Plantel Norte
-80 m de Cable UTP Cat 6 y 20 Conector RJ45 Cat 6. Pablo Nieto · Para el acceso
-80 m de Cable UTP Cat 6 y 20 Conector RJ45 Cat 6, Pablo Nieto · Para el acceso, Ver o rechazar
-80 m de Cable UTP Cat 6 y 20 Conector RJ45 Cat 6
+80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6. Pablo Nieto · Para el acceso
+80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6, Pablo Nieto · Para el acceso, Ver o rechazar
+80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
 Pablo Nieto · Para el acceso
 Ver o rechazar
-Aprobar 80 m de Cable UTP Cat 6 y 20 Conector RJ45 Cat 6
+Aprobar 80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
 Accesos rápidos
 Editar
 Depositar viáticos

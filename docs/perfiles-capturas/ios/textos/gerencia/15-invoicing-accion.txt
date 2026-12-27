@@ -1,7 +1,7 @@
 Cancelar
 Nueva factura
 La emitimos
-Nos la dieron
+La recibimos
 Elegir cliente, Rellena los datos de su constancia
 Elegir cliente
 Rellena los datos de su constancia

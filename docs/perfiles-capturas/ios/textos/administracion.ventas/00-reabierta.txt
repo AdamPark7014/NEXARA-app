@@ -17,17 +17,17 @@ Iniciar
 Te toca decidir
 Ver las 2
 Escalera de tijera. Pablo Nieto · 27 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
-Escalera de tijera, Pablo Nieto · 27 dic, Ver o rechazar
+Escalera de tijera, Pablo Nieto · 27 dic · Cámaras Plantel Norte, Ver o rechazar
 Escalera de tijera
-Pablo Nieto · 27 dic
+Pablo Nieto · 27 dic · Cámaras Plantel Norte
 Ver o rechazar
 Aprobar Escalera de tijera
-80 m de Cable UTP Cat 6 y 20 Conector RJ45 Cat 6. Pablo Nieto · Para el acceso
-80 m de Cable UTP Cat 6 y 20 Conector RJ45 Cat 6, Pablo Nieto · Para el acceso, Ver o rechazar
-80 m de Cable UTP Cat 6 y 20 Conector RJ45 Cat 6
+80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6. Pablo Nieto · Para el acceso
+80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6, Pablo Nieto · Para el acceso, Ver o rechazar
+80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
 Pablo Nieto · Para el acceso
 Ver o rechazar
-Aprobar 80 m de Cable UTP Cat 6 y 20 Conector RJ45 Cat 6
+Aprobar 80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
 Accesos rápidos
 Editar
 Cotizar
@@ -42,9 +42,9 @@ Tu día
 Tu meta de hoy
 0 de 2 actividades hechas
 0 %
-En jornada desde 04:01
+En jornada desde 11:32
 GPS activo
-22 min
+19 min
 hoy
 Comida
 Comida

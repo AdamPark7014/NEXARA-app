@@ -21,7 +21,6 @@ Tu equipo en el mapa
 Ver a todos
 Mapa del equipo: 9 en jornada
 9 en jornada · todos, 8, al día, 1, sin actividad
-9
 9 en jornada · todos
 8
 al día
@@ -41,10 +40,10 @@ Comida del equipo
 Marco Ruiz · $480.00 · Viáticos
 Ver o rechazar
 Autorizar Comida del equipo
-Chevrolet Tornado · TSK-77-20. Pablo Nieto · 27 dic 04:11 a 09:05 · Cámaras Plantel Norte · Llevar cámaras y escalera
-Chevrolet Tornado · TSK-77-20, Pablo Nieto · 27 dic 04:11 a 09:05, Ver o rechazar
+Chevrolet Tornado · TSK-77-20. Pablo Nieto · 27 dic 11:59 a 16:53 · Cámaras Plantel Norte · Llevar cámaras y escalera
+Chevrolet Tornado · TSK-77-20, Pablo Nieto · 27 dic 11:59 a 16:53 · Cámaras Plantel Norte, Ver o rechazar
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 27 dic 04:11 a 09:05
+Pablo Nieto · 27 dic 11:59 a 16:53 · Cámaras Plantel Norte
 Ver o rechazar
 Aprobar Chevrolet Tornado · TSK-77-20
 Cómo va cada puesto

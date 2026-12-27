@@ -10,35 +10,23 @@ Revisión
 Nada por revisar
 Prestados
 Asignar
-Nissan NP300 blanca, Ana Solís · regresa hoy, 08:05, Estado: Por salir
+Nissan NP300 blanca, Ana Solís · regresa hoy, 15:53, Estado: Por salir
 Nissan NP300 blanca
-Ana Solís · regresa hoy, 08:05
+Ana Solís · regresa hoy, 15:53
 Por salir
 Mantenimiento y papeles, Servicios, seguro, verificación y datos de la unidad
 Mantenimiento y papeles
 Servicios, seguro, verificación y datos de la unidad
 Solicitudes por aprobar · 1
-Chevrolet Tornado · TSK-77-20, Pablo Nieto, 27 dic, 04:11 → 27 dic, 09:05, «Llevar cámaras y escalera»
+Chevrolet Tornado · TSK-77-20, Pablo Nieto, 27 dic, 11:59 → 27 dic, 16:53, «Llevar cámaras y escalera»
 Chevrolet Tornado · TSK-77-20
 Pablo Nieto
-27 dic, 04:11 → 27 dic, 09:05
+27 dic, 11:59 → 27 dic, 16:53
 «Llevar cámaras y escalera»
 Rechazar
 Aprobar
 Este mes
-Costo del mes, —
-Costo del mes
-—
-Recorridos, —
-Recorridos
-—
-Por kilómetro, —
-Por kilómetro
-—
-Gastos generales, La parte del costo que no es de un proyecto: oficina y vehículos parados., $0.00
-Gastos generales
-La parte del costo que no es de un proyecto: oficina y vehículos parados.
-$0.00
+Todavía no hay gastos ni recorridos
 Por atender · 3
 Chevrolet Tornado: sin ficha, Súbele el manual y sus datos para sacarle costo y programa de servicio.
 Chevrolet Tornado: sin ficha

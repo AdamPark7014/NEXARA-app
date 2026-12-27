@@ -1,10 +1,10 @@
 Asa de la hoja
-Nueva orden de compra
+Pedir compra
 Cancelar
-Otro artículo
-¿Cuándo llega? (opcional): sin fecha
+Otro material
+¿Para cuándo? (opcional): sin fecha
  
-¿Cuándo llega? (opcional)
-Total $0.00
-Escribe el proveedor
-Crear orden
+¿Para cuándo? (opcional)
+Es urgente
+Escribe para qué es la compra
+Mandar pedido

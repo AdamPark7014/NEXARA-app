@@ -7,7 +7,7 @@ Administrativo
 Operaciones
 Perfil completo al 0 %
 Cambiar foto
-En jornada · 04:05
+En jornada · 11:52
 Mis números
 Mes anterior
 Mes: diciembre
@@ -22,9 +22,9 @@ puntualidad
 actividades
 sin plazos este mes
 Lo mío
-Asistencia y horas. 18 min esta semana
+Asistencia y horas. 20 min esta semana
 Asistencia y horas
-18 min esta semana
+20 min esta semana
 Mis viáticos. Pide y comprueba tus gastos
 Mis viáticos
 Pide y comprueba tus gastos
@@ -40,14 +40,14 @@ Lo registrado a tu nombre y tu versión
 Organigrama. Quién reporta a quién
 Organigrama
 Quién reporta a quién
-Perfil completo
+Completa tu perfil
 0 %
 Falta: teléfono, fecha de nacimiento, CURP, RFC, número de seguro social, ciudad y estado.
 Completar perfil
 Completar perfil
-Mis datos, Te faltan 7 datos
+Mis datos, Contacto, datos personales y trabajo
 Mis datos
-Te faltan 7 datos
+Contacto, datos personales y trabajo
 Tu semana
 —
 L
@@ -59,9 +59,9 @@ M
 J
 —
 V
-18 min
+20 min
 D
-18 min esta semana
+20 min esta semana
 Cuando no esté
 No hay nadie cubriéndote. Cuando salgas de viaje, delega tus aprobaciones.
 Delegar mis aprobaciones
