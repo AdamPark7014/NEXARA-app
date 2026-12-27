@@ -6,7 +6,6 @@ Evidencias
 Historial
 Indicaciones generales
 Dejar el área limpia y tomar foto de cada equipo.
-Actividad empezada. Siguiente: adjunta el archivo de lo que hiciste o una foto.
 Hecho
 Empezar
 2
@@ -17,6 +16,8 @@ Aún no hay archivos
 Adjuntar archivo
 3
 Formulario
+4
+Terminar
 Tomar foto
 Adjuntar foto
 Pausar

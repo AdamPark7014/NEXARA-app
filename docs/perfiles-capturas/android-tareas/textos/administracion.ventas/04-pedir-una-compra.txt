@@ -1,30 +1,25 @@
 Bajo mínimo
 Inventario
 Movimientos
-Cable UTP Cat 6
-En existencia
-Hay 610 · Almacén central
-Conector RJ45 Cat 6
-En existencia
-Hay 200 · Almacén central
-Cámara domo 4 MP
-En existencia
-Hay 6 · Almacén central
-Tubo conduit 3/4
-En existencia
-Hay 45 · 12 reservados · Almacén central
+Producto, clave o código
+Producto, clave o código
+Escanear con la cámara
+Pedir, comprar y más
+Cerrar
 Material para el personal
 Pedir, asignar, entregar y comprobar
 Pedir compra
 Te avisamos cuando se apruebe
 Mis pedidos
 1 por aprobar
+Nuevo artículo
+Lotes y caducidad
+Almacenes
 Nueva orden de compra
 Con proveedor y precios
 Comparar proveedores
 Pide precio a varios y elige
 Proveedores
-0 registrados
 Volver
 Almacén
 En curso: Cotizar accesos del Colegio Montebello, llevas 1 minutos. Toca para abrir.

@@ -1,5 +1,5 @@
 LISTA     operaciones · Iniciar una actividad
-LISTA     operaciones · Autorizar un viático
+LISTA     operaciones · Aprobar un viático
 LISTA     operaciones · Aprobar una evidencia
 LISTA     operaciones · Agregar al plan de mañana
 LISTA     operaciones · Dar de alta un cliente final

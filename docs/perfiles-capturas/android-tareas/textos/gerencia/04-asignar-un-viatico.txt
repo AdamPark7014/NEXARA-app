@@ -2,25 +2,22 @@ Solicitudes
 Reporte
 Persona, motivo o monto
 Persona, motivo o monto
-Paso 1, Por autorizar: 2. $830.00. Te toca 1
-1
-Por autorizar
+Por aprobar: 2. $830.00. Te toca 1
+Por aprobar
 Te toca 1
 2
 $830.00
-Paso 2, Por depositar: 1. $150.00. Te toca 1
-2
+Por depositar: 1. $150.00. Te toca 1
 Por depositar
 Te toca 1
 1
 $150.00
-Paso 3, Por comprobar: 1. $260.00. Quien gastó sube sus tickets
-3
+Por comprobar: 1. $260.00. Quien gastó sube sus tickets
 Por comprobar
 Quien gastó sube sus tickets
 1
 $260.00
-Por autorizar
+Por aprobar
 Marco Ruiz. Comida del equipo. $480.00. Cámaras Plantel Norte. Te toca a ti.
 Pablo Nieto. Gasolina al Plantel Norte. $350.00. Cámaras Plantel Norte. Con project manager.
 Volver

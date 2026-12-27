@@ -1,9 +1,6 @@
 Resumen
 Reglas
 Empresa
-Aviso de costo distinto en CT
-3%
-Traslados
 Pasaje de un camión
 $8.50
 Aviso de desvío
@@ -23,6 +20,12 @@ De fábrica: Apagado
 Prendido
 La IA contesta a los clientes
 Prendido
+Minuta de cada llamada
+Prendido
+Invitados con enlace
+Prendido
+Segundos que suena cada tanda
+20 s
 Volver
 Centro de control
 Inicio
