@@ -41,3 +41,6 @@ Otro · Carmen Ibarra
 $850.00
 27 dic
 Por aprobar
+Elige un gasto, Aquí ves su comprobante sin perder la lista.
+Elige un gasto
+Aquí ves su comprobante sin perder la lista.

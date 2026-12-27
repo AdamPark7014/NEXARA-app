@@ -1,4 +1,5 @@
 finanzas: no abrió Mi perfil
+gerencia/00-3-resumen: ["Reintentar", "Sin conexión con el servidor, revisa tu internet e inténtalo de nuevo."]
 gerencia: no abrió Mi perfil
 qa.arquitecto: no abrió Mi perfil
 qa.diseno: no abrió Mi perfil
@@ -75,8 +76,8 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-  25 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general
-   2 403 GET /api/servicios/opciones · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/servicios/opciones
+  23 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general
+   3 403 GET /api/servicios/opciones · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/servicios/opciones
    1 503 GET /api/health · usuario - · Internal server error
    1 403 GET /api/stock/por-recibir · usuario 24 · No tienes permisos para esta acción
    1 403 GET /api/stock/por-recibir · usuario 23 · No tienes permisos para esta acción

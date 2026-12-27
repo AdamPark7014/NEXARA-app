@@ -8,7 +8,63 @@ Notificaciones, 2 sin leer
 2
 Mi perfil
 RM
+Módulos
 Usuarios
+Usuarios
+Dar de alta
+Cuentas
+Organigrama
+Incidencias
+Medidas
+Cargos
+Evaluaciones
+Filtro: Todas 11
+Todas 11
+Buscar
+Ana Solís, Ingeniero de Soporte · Operaciones
+AS
+Ana Solís
+Ingeniero de Soporte · Operaciones
+Carmen Ibarra, Coordinador Administrativo · Operaciones
+CI
+Carmen Ibarra
+Coordinador Administrativo · Operaciones
+Diego Santillán, Coordinador de Operaciones · Operaciones
+DS
+Diego Santillán
+Coordinador de Operaciones · Operaciones
+Elena Castro, Administrativo · Operaciones
+EC
+Elena Castro
+Administrativo · Operaciones
+Fernando Lara, Administrativo · Operaciones
+FL
+Fernando Lara
+Administrativo · Operaciones
+Hugo Paredes, Administrativo · Operaciones
+HP
+Hugo Paredes
+Administrativo · Operaciones
+Jorge Luna, Arquitecto · Operaciones
+JL
+Jorge Luna
+Arquitecto · Operaciones
+Marco Ruiz, Ingeniero de Campo · Operaciones
+MR
+Marco Ruiz
+Ingeniero de Campo · Operaciones
+Pablo Nieto, Ingeniero de Campo · Operaciones
+PN
+Pablo Nieto
+Ingeniero de Campo · Operaciones
+Rosa Méndez, Administrativo · Operaciones
+RM
+Rosa Méndez
+Administrativo · Operaciones
+Sofía Vega, Líder de Diseño · Operaciones
+SV
+Sofía Vega
+Líder de Diseño · Operaciones
 Cuenta
 Cuenta
 Ana Solís

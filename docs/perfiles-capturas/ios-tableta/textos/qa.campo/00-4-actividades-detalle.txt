@@ -15,7 +15,7 @@ Hoy, 2
 Hoy
 2
 Ruta del día
-2, Por empezar, Configurar el grabador, Entrega hoy 08:25, Plan 1 h, Evidencia 0 de 4, Sigue: Empezar, En tiempo
+2, Por empezar, Configurar el grabador, Entrega hoy 15:11, Plan 1 h, Evidencia 0 de 4, Sigue: Empezar, En tiempo
 Por empezar · en tiempo, Configurar el grabador, AN-0002
 Por empezar · en tiempo
 Configurar el grabador

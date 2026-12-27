@@ -17,9 +17,9 @@ Revisión
 Nada por revisar
 Prestados
 Asignar
-Nissan NP300 blanca, Ana Solís · regresa hoy, 09:25, Estado: Por salir
+Nissan NP300 blanca, Ana Solís · regresa hoy, 15:49, Estado: Por salir
 Nissan NP300 blanca
-Ana Solís · regresa hoy, 09:25
+Ana Solís · regresa hoy, 15:49
 Por salir
 Mantenimiento y papeles, Servicios, seguro, verificación y datos de la unidad
 Mantenimiento y papeles
@@ -34,3 +34,7 @@ Chevrolet Tornado, TSK-77-20, Estado: Ya la pidieron
 Chevrolet Tornado
 TSK-77-20
 Ya la pidieron
+No disponibles · 1
+Nissan NP300 blanca, TRB-41-08 · apartado desde hoy, 11:55
+Nissan NP300 blanca
+TRB-41-08 · apartado desde hoy, 11:55

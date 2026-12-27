@@ -18,6 +18,3 @@ Convoca una reunión o graba la que está pasando: al concluir, NEXARA escribe l
 Agenda
 Minutas
 Llamadas
-Elige una reunión, Aquí ves sus acuerdos sin perder la lista.
-Elige una reunión
-Aquí ves sus acuerdos sin perder la lista.

@@ -11,9 +11,10 @@ Mi perfil
 EC
 Módulos
 Módulos
-Proyectos, Obra y cotizaciones
+Proyectos, 1 en obra
 Proyectos
-Obra y cotizaciones
+1
+en obra
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
@@ -52,5 +53,7 @@ Favoritos
 Editar
 Aprobaciones, favorito
 Aprobaciones
+Lo que espera tu aprobación
 Cotizaciones, favorito
 Cotizaciones
+Propuestas y seguimiento

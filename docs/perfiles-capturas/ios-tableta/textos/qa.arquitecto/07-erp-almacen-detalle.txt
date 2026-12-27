@@ -1,35 +1,4 @@
-NEXARA, ir a Inicio
-NEXARA
-Buscar módulo, cliente, folio o persona
-Buscar módulo, cliente, folio o persona…
-Nexi y tus chats
-Cambiar a tema oscuro
-Notificaciones, 1 sin leer
-1
-Mi perfil
-JL
-Módulos
-Almacén
-Almacén
+Asa de la hoja
 Lotes y caducidad
-Lotes y caducidad
-4 productos
-Cable UTP Cat 6
-En existencia
-Hay 610 · Almacén central
-Conector RJ45 Cat 6
-En existencia
-Hay 200 · Almacén central
-Cámara domo 4 MP
-En existencia
-Hay 6 · Almacén central
-Tubo conduit 3/4
-En existencia
-Hay 45 · 12 reservados · Almacén central
-Material para el personal, Pedir, asignar, entregar y comprobar
-Material para el personal
-Pedir, asignar, entregar y comprobar
-Valor del inventario
-4 artículos · 4 sin costo capturado
-Bajo mínimo
-Inventario
+Cerrar
+Todavía no hay lotes. Sirven para saber qué material caduca y cuándo.

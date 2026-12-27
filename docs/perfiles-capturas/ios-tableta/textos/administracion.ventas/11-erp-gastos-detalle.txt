@@ -1,4 +1,46 @@
-Asa de la hoja
+NEXARA, ir a Inicio
+NEXARA
+Buscar módulo, cliente, folio o persona
+Buscar módulo, cliente, folio o persona…
+Nexi y tus chats
+Cambiar a tema oscuro
+Notificaciones, 3 sin leer
+3
+Mi perfil
+HP
+Módulos
+Gastos
+Gastos
+Reporte por fechas
+Registrar gasto
+$850.00
+Por aprobar
+Todos, 1
+Todos
+1
+Por aprobar, 1
+Por aprobar
+1
+Por pagar, 0
+Por pagar
+0
+Sin comprobante, 0
+Sin comprobante
+0
+Pagados, 0
+Pagados
+0
+Rechazados, 0
+Rechazados
+0
+Todos los gastos
+Papelería, $850.00, Por aprobar, 27 dic
+Papelería, Otro · Carmen Ibarra, $850.00, 27 dic, Estado: Por aprobar
+Papelería
+Otro · Carmen Ibarra
+$850.00
+27 dic
+Por aprobar
 Gasto
 Cerrar
 Papelería

@@ -29,15 +29,15 @@ Viáticos por autorizar · Pablo Nieto · $350.00 · Gasolina · Cámaras Plante
 Rechazar Gasolina al Plantel Norte
 Autorizar Gasolina al Plantel Norte
 Permiso · Pablo Nieto. 8 ene · de 16:00 a 18:00 · Cita médica
-Permiso · Pablo Nieto, 8 ene, Ver o rechazar
+Permiso · Pablo Nieto, 8 ene · de 16:00 a 18:00, Ver o rechazar
 Permiso · Pablo Nieto
-8 ene
+8 ene · de 16:00 a 18:00
 Ver o rechazar
 Aprobar Permiso · Pablo Nieto
 Vacaciones · Ana Solís. Del 16 ene al 20 ene · 3 días · Viaje familiar
-Vacaciones · Ana Solís, Del 16 ene al 20 ene, Ver o rechazar
+Vacaciones · Ana Solís, Del 16 ene al 20 ene · 3 días, Ver o rechazar
 Vacaciones · Ana Solís
-Del 16 ene al 20 ene
+Del 16 ene al 20 ene · 3 días
 Ver o rechazar
 Aprobar Vacaciones · Ana Solís
 Accesos rápidos
@@ -61,9 +61,9 @@ Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 05:25
+En jornada desde 12:11
 GPS activo
-23 min
+15 min
 hoy
 Comida
 Comida

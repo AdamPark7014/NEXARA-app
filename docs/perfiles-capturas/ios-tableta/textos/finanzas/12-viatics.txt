@@ -18,6 +18,3 @@ Pedir viático
 Míos
 Solicitudes
 Reporte
-Elige un viático, Aquí ves sus tickets sin perder la lista.
-Elige un viático
-Aquí ves sus tickets sin perder la lista.

@@ -16,34 +16,5 @@ Semana
 Comidas
 Horario
 Ver otro día
-Aún no registras tu entrada, Se guardan tu foto y el lugar
-Aún no registras tu entrada
-Se guardan tu foto y el lugar
-Registrar entrada
-Registrar entrada
-Hoy no entro: dejar motivo
-Hoy no entro: dejar motivo
-Hoy
-Entrada, Aún sin registrar, —
-Entrada
-Aún sin registrar
-—
-Comida, Sin registrar todavía, —
-Comida
-Sin registrar todavía
-—
-Salida, Después de tu entrada, —
-Salida
-Después de tu entrada
-—
-Compartiendo tu ubicación
-Se apaga sola al terminar
-Detener
-Corregir mi jornada, Si algo quedó mal registrado
-Corregir mi jornada
-Si algo quedó mal registrado
-Pedir permiso o vacaciones, Salir antes, unas horas o varios días
-Pedir permiso o vacaciones
-Salir antes, unas horas o varios días
 Esta semana
 Ver historial

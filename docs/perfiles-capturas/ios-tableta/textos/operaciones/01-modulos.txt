@@ -11,10 +11,9 @@ Mi perfil
 DS
 Módulos
 Módulos
-Proyectos, 1 en obra
+Proyectos, Obra y cotizaciones
 Proyectos
-1
-en obra
+Obra y cotizaciones
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets

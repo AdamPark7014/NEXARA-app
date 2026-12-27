@@ -15,7 +15,7 @@ Hoy, 1
 Hoy
 1
 Ruta del día
-1, Por empezar, Conciliar gastos de la semana, Entrega hoy 09:30, Plan 1 h, Evidencia 0 de 4, Sigue: Empezar, En tiempo
+1, Por empezar, Conciliar gastos de la semana, Entrega hoy 14:59, Plan 1 h, Evidencia 0 de 4, Sigue: Empezar, En tiempo
 Por empezar · en tiempo, Conciliar gastos de la semana, AN-0009
 Por empezar · en tiempo
 Conciliar gastos de la semana

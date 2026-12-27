@@ -62,7 +62,12 @@ SV
 Sofía Vega
 1 día trabajado · 4 faltas
 —
-Se captura en Usuarios, en la ficha de cada quien.
+Capturar sueldos en Usuarios, En la ficha de cada quien
+Capturar sueldos en Usuarios
+En la ficha de cada quien
 Pagar
 Semana
 Lista de pagos
+Elige a una persona, Aquí ves su cuenta sin perder la lista.
+Elige a una persona
+Aquí ves su cuenta sin perder la lista.

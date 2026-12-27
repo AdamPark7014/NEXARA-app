@@ -12,10 +12,10 @@ Módulos
 Aprobaciones
 Aprobaciones
 Préstamos de vehículo · 1
-Chevrolet Tornado · TSK-77-20. Pablo Nieto · 27 dic 05:31 a 10:25 · Cámaras Plantel Norte · Llevar cámaras y escalera
-Chevrolet Tornado · TSK-77-20, Pablo Nieto · 27 dic 05:31 a 10:25 · Cámaras Plantel Norte · Llevar cámaras y escalera, Ver o rechazar
+Chevrolet Tornado · TSK-77-20. Pablo Nieto · 27 dic 11:55 a 16:49 · Cámaras Plantel Norte · Llevar cámaras y escalera
+Chevrolet Tornado · TSK-77-20, Pablo Nieto · 27 dic 11:55 a 16:49 · Cámaras Plantel Norte · Llevar cámaras y escalera, Ver o rechazar
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 27 dic 05:31 a 10:25 · Cámaras Plantel Norte · Llevar cámaras y escalera
+Pablo Nieto · 27 dic 11:55 a 16:49 · Cámaras Plantel Norte · Llevar cámaras y escalera
 Ver o rechazar
 Aprobar Chevrolet Tornado · TSK-77-20
 Requisiciones por aprobar · 1
@@ -26,16 +26,19 @@ Hugo Paredes · 2 Bobina UTP Cat 6
 Ver o rechazar
 Aprobar REQ-000001 · Cable para Plantel Norte
 Material por aprobar · 1
-80 m de Cable UTP Cat 6 y 20 Conector RJ45 Cat 6. Pablo Nieto · Para el acceso
-80 m de Cable UTP Cat 6 y 20 Conector RJ45 Cat 6, Pablo Nieto · Para el acceso, Ver o rechazar
-80 m de Cable UTP Cat 6 y 20 Conector RJ45 Cat 6
+80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6. Pablo Nieto · Para el acceso
+80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6, Pablo Nieto · Para el acceso, Ver o rechazar
+80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
 Pablo Nieto · Para el acceso
 Ver o rechazar
-Aprobar 80 m de Cable UTP Cat 6 y 20 Conector RJ45 Cat 6
+Aprobar 80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
 Evidencias por revisar
-Nada te toca · 1 de otro equipo
+1 de otro equipo
 Instalar 4 cámaras en el acceso, Se ve bien, falta el visto bueno
-Pablo Nieto · enviada hace 9 min
+Pablo Nieto · enviada hace 14 min
 Instalar 4 cámaras en el acceso
 Se ve bien, falta el visto bueno
-Pablo Nieto · enviada hace 9 min
+Pablo Nieto · enviada hace 14 min
+Elige qué revisar, Aquí ves el detalle sin perder la lista.
+Elige qué revisar
+Aquí ves el detalle sin perder la lista.

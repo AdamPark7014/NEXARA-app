@@ -11,10 +11,6 @@ JL
 Módulos
 Reuniones
 Reuniones
-Grabar
-Nueva reunión
-Nada en la agenda
-Convoca una reunión o graba la que está pasando: al concluir, NEXARA escribe la minuta.
 Agenda
 Minutas
 Llamadas

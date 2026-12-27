@@ -33,14 +33,14 @@ En comida, 0
 en comida
 En jornada
 Ver los 8
-Ana Solís, Entrada 05:25 · Operaciones, 40 min
+Ana Solís, Entrada 12:11 · Operaciones, 31 min
 AS
 Ana Solís
-Entrada 05:25 · Operaciones
-40 min
+Entrada 12:11 · Operaciones
+31 min
 Ingeniero de Soporte
 Entrada
-05:25
+12:11
 Salida
 Sin salida
 Fuera de sitio · 8.4 km de Oficina
@@ -55,23 +55,23 @@ Escribir
 Escribir
 Corregir
 Ver qué está haciendo
-Diego Santillán, Entrada 05:25 · Operaciones, 40 min
+Diego Santillán, Entrada 12:11 · Operaciones, 31 min
 DS
 Diego Santillán
-Entrada 05:25 · Operaciones
-40 min
-Elena Castro, Entrada 05:25 · Operaciones, 40 min
+Entrada 12:11 · Operaciones
+31 min
+Elena Castro, Entrada 12:11 · Operaciones, 31 min
 EC
 Elena Castro
-Entrada 05:25 · Operaciones
-40 min
-Hugo Paredes, Entrada 05:25 · Operaciones, 40 min
+Entrada 12:11 · Operaciones
+31 min
+Hugo Paredes, Entrada 12:11 · Operaciones, 31 min
 HP
 Hugo Paredes
-Entrada 05:25 · Operaciones
-40 min
-Jorge Luna, Entrada 05:25 · Operaciones, 40 min
+Entrada 12:11 · Operaciones
+31 min
+Jorge Luna, Entrada 12:11 · Operaciones, 31 min
 JL
 Jorge Luna
-Entrada 05:25 · Operaciones
-40 min
+Entrada 12:11 · Operaciones
+31 min

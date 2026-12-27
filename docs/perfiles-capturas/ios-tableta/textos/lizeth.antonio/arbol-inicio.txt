@@ -1,169 +1,169 @@
-Optional(Attributes: Application, 0x101a46290, pid: 74788, label: 'NEXARA'
+Optional(Attributes: Application, 0x105480ee0, pid: 78990, label: 'NEXARA'
 Element subtree:
- →Application, 0x101a46290, pid: 74788, label: 'NEXARA'
-    Window (Main), 0x101d40f10, {{0.0, 0.0}, {1180.0, 820.0}}
-      Other, 0x101d3ee10, {{0.0, 0.0}, {1180.0, 820.0}}
-        Other, 0x101d43120, {{0.0, 0.0}, {1180.0, 820.0}}
-          Other, 0x101d33520, {{0.0, 0.0}, {1180.0, 820.0}}
-            Other, 0x101d342a0, {{0.0, 0.0}, {1180.0, 820.0}}
-              Other, 0x101d59b80, {{0.0, 0.0}, {1180.0, 820.0}}
-                Other, 0x101d327d0, {{0.0, 0.0}, {1180.0, 96.0}}
-                  Button, 0x101d5f6e0, {{16.0, 42.0}, {124.5, 44.0}}, identifier: 'escritorio-logo', label: 'NEXARA, ir a Inicio'
-                    Image, 0x101d3c1f0, {{25.0, 51.0}, {26.0, 26.0}}, label: 'LogoNexara'
-                    StaticText, 0x101d408d0, {{64.0, 54.2}, {70.5, 19.5}}, label: 'NEXARA'
-                  Button, 0x101d3b550, {{488.0, 42.0}, {460.0, 44.0}}, identifier: 'escritorio-buscar', label: 'Buscar módulo, cliente, folio o persona'
-                    Image, 0x101d3b970, {{504.0, 56.5}, {15.5, 15.5}}, identifier: 'magnifyingglass', label: 'Buscar'
-                    StaticText, 0x101d404b0, {{531.5, 56.0}, {245.5, 16.0}}, label: 'Buscar módulo, cliente, folio o persona…'
-                  Other, 0x101d3bd90, {{956.0, 64.0}, {0.0, 0.0}}
-                  Button, 0x101d347e0, {{964.0, 42.0}, {44.0, 44.0}}, identifier: 'escritorio-chat', label: 'Nexi y tus chats'
-                    Other, 0x101d60180, {{964.0, 42.0}, {44.0, 44.0}}
-                  Button, 0x101d602a0, {{1016.0, 42.0}, {44.0, 44.0}}, identifier: 'escritorio-tema', label: 'Cambiar a tema oscuro'
-                  Button, 0x101d603c0, {{1068.0, 42.0}, {44.0, 44.0}}, identifier: 'bell-button', label: 'Notificaciones, 3 sin leer'
-                    Image, 0x101d604e0, {{1068.0, 42.0}, {44.0, 44.0}}, identifier: 'bell', label: 'Notificaciones'
-                    StaticText, 0x101d60600, {{1092.0, 46.0}, {18.0, 18.0}}, label: '3'
-                  Button, 0x101d60720, {{1120.0, 42.0}, {44.0, 44.0}}, identifier: 'escritorio-perfil', label: 'Mi perfil'
-                    StaticText, 0x101d60840, {{1135.5, 56.8}, {13.0, 14.5}}, label: 'CI'
-                    Image, 0x101d60960, {{1123.0, 45.0}, {38.0, 38.0}}
-                Other, 0x101d60a80, {{0.0, 96.0}, {1180.0, 724.0}}
-                  Other, 0x101d60ba0, {{0.0, 96.0}, {1180.0, 724.0}}
-                  Other, 0x101d60cc0, {{0.0, 96.0}, {1180.0, 724.0}}
-                    Other, 0x101d60de0, {{0.0, 96.0}, {1180.0, 724.0}}
-                      Other, 0x101d60f00, {{0.0, 96.0}, {1180.0, 724.0}}
-                        Other, 0x101d61020, {{0.0, 96.0}, {1180.0, 724.0}}
-                          Other, 0x101d61140, {{0.0, 96.0}, {1180.0, 724.0}}
-                            Other, 0x101d61260, {{0.0, 96.0}, {1180.0, 699.0}}
-                            Other, 0x101d61380, {{0.0, 96.0}, {1180.0, 724.0}}, identifier: 'inicio-escritorio'
-                              Other, 0x101d614a0, {{0.0, 96.0}, {1180.0, 724.0}}
-                                Other, 0x101d615c0, {{0.0, 96.0}, {1180.0, 724.0}}
-                                  Other, 0x101d616e0, {{0.0, 96.0}, {1180.0, 724.0}}
-                                    Other, 0x101d61800, {{0.0, 96.0}, {1180.0, 724.0}}
-                                      Other, 0x101d61920, {{0.0, 96.0}, {1180.0, 724.0}}
-                                      ScrollView, 0x101d61a40, {{0.0, 96.0}, {1180.0, 724.0}}
-                                        Other, 0x101d61b60, {{0.0, 96.0}, {1180.0, 1001.0}}
-                                          StaticText, 0x101a73520, {{24.0, 120.0}, {155.5, 16.0}}, label: 'Domingo 27 de diciembre'
-                                          StaticText, 0x101d61c80, {{24.0, 138.0}, {260.0, 34.0}}, label: 'Buenos días, Carmen'
-                                          Button, 0x101d61da0, {{997.5, 133.0}, {158.5, 44.0}}, identifier: 'escritorio-chip-decidir', label: '3 te toca decidir', Selected
-                                            Image, 0x101c5a160, {{1013.0, 147.5}, {15.5, 15.5}}, identifier: 'checkmark.circle', label: 'Seleccionado', Selected
-                                            StaticText, 0x101c5a500, {{1038.0, 147.0}, {8.5, 16.0}}, label: '3'
-                                            StaticText, 0x101c59a70, {{1054.5, 147.0}, {87.5, 16.0}}, label: 'te toca decidir'
-                                          StaticText, 0x101c59e00, {{24.0, 174.0}, {148.0, 16.0}}, label: '3 decisiones te esperan.'
-                                          StaticText, 0x101c596f0, {{28.0, 216.5}, {121.0, 23.0}}, identifier: 'te-toca-decidir', label: 'Te toca decidir'
-                                          Button, 0x101c58990, {{1089.0, 206.0}, {63.0, 44.0}}, identifier: 'te-toca-decidir', label: 'Ver las 3'
-                                          Button, 0x101c59390, {{38.0, 268.0}, {1020.5, 52.0}}, identifier: 'te-toca-decidir', label: 'Chevrolet Tornado · TSK-77-20. Pablo Nieto · 27 dic 05:31 a 10:25 · Cámaras Plantel Norte · Llevar cámaras y escalera'
-                                            Button, 0x101a74180, {{38.0, 268.0}, {1020.5, 52.0}}, label: 'Chevrolet Tornado · TSK-77-20, Pablo Nieto · 27 dic 05:31 a 10:25, Ver o rechazar'
-                                              Other, 0x101c59030, {{38.0, 274.0}, {40.0, 40.0}}
-                                              StaticText, 0x101c58ce0, {{90.0, 268.0}, {223.0, 18.0}}, label: 'Chevrolet Tornado · TSK-77-20'
-                                              StaticText, 0x101d61ec0, {{90.0, 287.0}, {203.0, 16.0}}, label: 'Pablo Nieto · 27 dic 05:31 a 10:25'
-                                              StaticText, 0x101c57c30, {{90.0, 304.0}, {91.5, 16.0}}, label: 'Ver o rechazar'
-                                          Button, 0x101c58640, {{1066.5, 272.0}, {75.5, 44.0}}, identifier: 'te-toca-decidir', label: 'Aprobar Chevrolet Tornado · TSK-77-20'
-                                          Button, 0x101c582d0, {{38.0, 341.0}, {1020.5, 52.0}}, identifier: 'te-toca-decidir', label: 'REQ-000001 · Cable para Plantel Norte. Hugo Paredes · 2 Bobina UTP Cat 6'
-                                            Button, 0x101c57f90, {{38.0, 341.0}, {1020.5, 52.0}}, label: 'REQ-000001 · Cable para Plantel Norte, Hugo Paredes · 2 Bobina UTP Cat 6, Ver o rechazar'
-                                              Other, 0x101c56e80, {{38.0, 347.0}, {40.0, 40.0}}
-                                              StaticText, 0x101c578c0, {{90.0, 341.0}, {279.5, 18.0}}, label: 'REQ-000001 · Cable para Plantel Norte'
-                                              StaticText, 0x101c57530, {{90.0, 360.0}, {215.0, 16.0}}, label: 'Hugo Paredes · 2 Bobina UTP Cat 6'
-                                              StaticText, 0x101c571d0, {{90.0, 377.0}, {91.5, 16.0}}, label: 'Ver o rechazar'
-                                          Button, 0x101c560c0, {{1066.5, 345.0}, {75.5, 44.0}}, identifier: 'te-toca-decidir', label: 'Aprobar REQ-000001 · Cable para Plantel Norte'
-                                          Button, 0x101c56b00, {{38.0, 414.0}, {1020.5, 52.0}}, identifier: 'te-toca-decidir', label: '80 m de Cable UTP Cat 6 y 20 Conector RJ45 Cat 6. Pablo Nieto · Para el acceso'
-                                            Button, 0x101a745a0, {{38.0, 414.0}, {1020.5, 52.0}}, label: '80 m de Cable UTP Cat 6 y 20 Conector RJ45 Cat 6, Pablo Nieto · Para el acceso, Ver o rechazar'
-                                              Other, 0x101a73d60, {{38.0, 420.0}, {40.0, 40.0}}
-                                              StaticText, 0x101a73940, {{90.0, 414.0}, {368.0, 18.0}}, label: '80 m de Cable UTP Cat 6 y 20 Conector RJ45 Cat 6'
-                                              StaticText, 0x101a73100, {{90.0, 433.0}, {168.5, 16.0}}, label: 'Pablo Nieto · Para el acceso'
-                                              StaticText, 0x101a722d0, {{90.0, 450.0}, {91.5, 16.0}}, label: 'Ver o rechazar'
-                                          Button, 0x101c56780, {{1066.5, 418.0}, {75.5, 44.0}}, identifier: 'te-toca-decidir', label: 'Aprobar 80 m de Cable UTP Cat 6 y 20 Conector RJ45 Cat 6'
-                                          Button, 0x101a71670, {{24.0, 500.0}, {271.0, 175.0}}, identifier: 'escritorio-vertiente-proyectos', label: 'Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo'
-                                            Button, 0x101a71eb0, {{24.0, 500.0}, {271.0, 175.0}}, label: 'Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1, en obra, 0, por cerrar, 0, en riesgo'
-                                              Other, 0x101a71a90, {{40.0, 516.0}, {48.0, 48.0}}
-                                              StaticText, 0x101a726f0, {{100.0, 516.0}, {82.0, 22.0}}, label: 'Proyectos'
-                                              StaticText, 0x101a6fb30, {{100.0, 540.0}, {165.0, 34.0}}, label: 'Obra, instalaciones, CCTV, planeación, cronología y cierre'
-                                              StaticText, 0x101a518f0, {{40.0, 588.0}, {13.0, 24.5}}, label: '1'
-                                              StaticText, 0x101a74de0, {{40.0, 614.5}, {43.0, 14.5}}, label: 'en obra'
-                                              StaticText, 0x101a74f00, {{126.7, 588.0}, {13.0, 24.5}}, label: '0'
-                                              StaticText, 0x101a75020, {{126.7, 614.5}, {56.5, 14.5}}, label: 'por cerrar'
-                                              StaticText, 0x101a75140, {{213.3, 588.0}, {13.0, 24.5}}, label: '0'
-                                              StaticText, 0x101a75260, {{213.3, 614.5}, {52.5, 14.5}}, label: 'en riesgo'
-                                          Button, 0x101c56410, {{311.0, 500.0}, {271.0, 175.0}}, identifier: 'escritorio-vertiente-servicios', label: 'Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores'
-                                            Button, 0x101c55280, {{311.0, 500.0}, {271.0, 175.0}}, label: 'Servicios, Clientes de servicio y sus sucursales, 0, clientes, 0, tickets abiertos, 0, anteriores'
-                                              Other, 0x101c55d40, {{327.0, 516.0}, {48.0, 48.0}}
-                                              StaticText, 0x101a75380, {{387.0, 516.0}, {75.0, 22.0}}, label: 'Servicios'
-                                              StaticText, 0x101a754a0, {{387.0, 540.0}, {133.0, 34.0}}, label: 'Clientes de servicio y sus sucursales'
-                                              StaticText, 0x101a755c0, {{327.0, 588.0}, {13.0, 24.5}}, label: '0'
-                                              StaticText, 0x101a756e0, {{327.0, 614.5}, {44.0, 14.5}}, label: 'clientes'
-                                              StaticText, 0x101c559a0, {{413.7, 588.0}, {13.0, 24.5}}, label: '0'
-                                              StaticText, 0x101d61fe0, {{413.7, 614.5}, {46.5, 30.5}}, label: 'tickets abiertos'
-                                              StaticText, 0x101d62100, {{500.3, 588.0}, {13.0, 24.5}}, label: '0'
-                                              StaticText, 0x101d62220, {{500.3, 614.5}, {57.0, 14.5}}, label: 'anteriores'
-                                          Button, 0x101a75800, {{598.0, 500.0}, {271.0, 175.0}}, identifier: 'escritorio-vertiente-comercial', label: 'Comercial, Clientes que solo piden suministro de equipo, 0 clientes finales, 0 ventas abiertas, 0 prospectos'
-                                            Button, 0x101d62340, {{598.0, 500.0}, {271.0, 175.0}}, label: 'Comercial, Clientes que solo piden suministro de equipo, 0, clientes finales, 0, ventas abiertas, 0, prospectos'
-                                              Other, 0x101d62460, {{614.0, 516.0}, {48.0, 48.0}}
-                                              StaticText, 0x101d62580, {{674.0, 516.0}, {82.5, 22.0}}, label: 'Comercial'
-                                              StaticText, 0x101d626a0, {{674.0, 540.0}, {145.5, 34.0}}, label: 'Clientes que solo piden suministro de equipo'
-                                              StaticText, 0x101d627c0, {{614.0, 588.0}, {13.0, 24.5}}, label: '0'
-                                              StaticText, 0x101d628e0, {{614.0, 614.5}, {47.5, 30.5}}, label: 'clientes finales'
-                                              StaticText, 0x101d62a00, {{700.7, 588.0}, {13.0, 24.5}}, label: '0'
-                                              StaticText, 0x101d62b20, {{700.7, 614.5}, {46.0, 30.5}}, label: 'ventas abiertas'
-                                              StaticText, 0x101d62c40, {{787.3, 588.0}, {13.0, 24.5}}, label: '0'
-                                              StaticText, 0x101d62d60, {{787.3, 614.5}, {64.0, 14.5}}, label: 'prospectos'
-                                          Button, 0x101d62e80, {{885.0, 500.0}, {271.0, 175.0}}, identifier: 'escritorio-vertiente-operativo', label: 'Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 0 tareas, 0 traslados, 0 van tarde'
-                                            Button, 0x101d62fa0, {{885.0, 500.0}, {271.0, 175.0}}, label: 'Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 0, tareas, 0, traslados, 0, van tarde'
-                                              Other, 0x101d630c0, {{901.0, 516.0}, {48.0, 48.0}}
-                                              StaticText, 0x101d631e0, {{961.0, 516.0}, {80.0, 22.0}}, label: 'Operativo'
-                                              StaticText, 0x101d63300, {{961.0, 540.0}, {166.0, 34.0}}, label: 'Lo interno: tareas, traslados y lo administrativo, sin cliente'
-                                              StaticText, 0x101d63420, {{901.0, 588.0}, {13.0, 24.5}}, label: '0'
-                                              StaticText, 0x101d63540, {{901.0, 614.5}, {35.5, 14.5}}, label: 'tareas'
-                                              StaticText, 0x101d63660, {{987.7, 588.0}, {13.0, 24.5}}, label: '0'
-                                              StaticText, 0x101d63780, {{987.7, 614.5}, {52.5, 14.5}}, label: 'traslados'
-                                              StaticText, 0x101d638a0, {{1074.3, 588.0}, {13.0, 24.5}}, label: '0'
-                                              StaticText, 0x101d639c0, {{1074.3, 614.5}, {53.0, 14.5}}, label: 'van tarde'
-                                          StaticText, 0x101d63ae0, {{24.0, 699.0}, {66.5, 21.0}}, label: 'Módulos'
-                                          Button, 0x101d63c00, {{24.0, 744.0}, {131.0, 114.5}}, identifier: 'escritorio-resumen', label: 'Resumen'
-                                            Other, 0x101d63d20, {{61.5, 752.0}, {56.0, 56.0}}
-                                            StaticText, 0x101d63e40, {{60.2, 818.0}, {58.5, 16.0}}, label: 'Resumen'
-                                            StaticText, 0x101d63f60, {{39.0, 836.0}, {101.0, 14.5}}, label: 'Tu día y tu equipo'
-                                          Button, 0x101d64080, {{167.0, 744.0}, {131.0, 114.5}}, identifier: 'escritorio-actividades', label: 'Actividades'
-                                            Other, 0x101d641a0, {{204.5, 752.0}, {56.0, 56.0}}
-                                            StaticText, 0x101a75920, {{195.2, 818.0}, {74.5, 16.0}}, label: 'Actividades'
-                                            StaticText, 0x101c55600, {{173.0, 836.0}, {119.0, 14.5}}, label: 'Qué hace cada quien'
-                                          Button, 0x101c53d10, {{310.0, 744.0}, {131.0, 114.5}}, identifier: 'escritorio-erp-documentos', label: 'Documentos'
-                                            Other, 0x101d642c0, {{347.5, 752.0}, {56.0, 56.0}}
-                                            StaticText, 0x101d643e0, {{335.5, 818.0}, {80.0, 16.0}}, label: 'Documentos'
-                                            StaticText, 0x101d64500, {{318.8, 836.0}, {113.5, 14.5}}, label: 'Con portada Nexara'
-                                          Button, 0x101d64620, {{453.0, 744.0}, {131.0, 130.5}}, identifier: 'escritorio-erp-aprobaciones', label: 'Aprobaciones'
-                                            Other, 0x101d64740, {{490.5, 752.0}, {56.0, 56.0}}
-                                            StaticText, 0x101d64860, {{474.8, 818.0}, {87.5, 16.0}}, label: 'Aprobaciones'
-                                            StaticText, 0x101d64980, {{473.5, 836.0}, {90.0, 30.5}}, label: 'Lo que esperas decidir'
-                                          Button, 0x101d64aa0, {{596.0, 744.0}, {131.0, 130.5}}, identifier: 'escritorio-kpis-equipo', label: 'Desempeño'
-                                            Other, 0x101d64bc0, {{633.5, 752.0}, {56.0, 56.0}}
-                                            StaticText, 0x101d64ce0, {{623.8, 818.0}, {75.5, 16.0}}, label: 'Desempeño'
-                                            StaticText, 0x101d64e00, {{624.5, 836.0}, {74.0, 30.5}}, label: 'Rendimiento por rango'
-                                          Button, 0x101d64f20, {{739.0, 744.0}, {131.0, 114.5}}, identifier: 'escritorio-erp-almacen', label: 'Almacén'
-                                            Other, 0x101d65040, {{776.5, 752.0}, {56.0, 56.0}}
-                                            StaticText, 0x101d65160, {{777.0, 818.0}, {55.0, 16.0}}, label: 'Almacén'
-                                            StaticText, 0x101d65280, {{750.2, 836.0}, {108.5, 14.5}}, label: 'Inventario y salidas'
-                                          Button, 0x101d653a0, {{882.0, 744.0}, {131.0, 130.5}}, identifier: 'escritorio-erp-herramientas', label: 'Herramientas'
-                                            Other, 0x101d654c0, {{919.5, 752.0}, {56.0, 56.0}}
-                                            StaticText, 0x101d655e0, {{904.5, 818.0}, {86.0, 16.0}}, label: 'Herramientas'
-                                            StaticText, 0x101d65700, {{899.0, 836.0}, {97.0, 30.5}}, label: 'Lo que traes y lo que hay'
-                                          Button, 0x101d65820, {{1025.0, 744.0}, {131.0, 114.5}}, identifier: 'escritorio-erp-vehiculos', label: 'Vehículos'
-                                            Other, 0x101d65940, {{1062.5, 752.0}, {56.0, 56.0}}
-                                            StaticText, 0x101d65a60, {{1059.8, 818.0}, {61.5, 16.0}}, label: 'Vehículos'
-                                            StaticText, 0x101d65b80, {{1034.5, 836.0}, {112.0, 14.5}}, label: 'Estado y préstamos'
-                                          Button, 0x101d65ca0, {{24.0, 894.5}, {131.0, 130.5}}, identifier: 'escritorio-reuniones', label: 'Reuniones'
-                                            Other, 0x101d65dc0, {{61.5, 902.5}, {56.0, 56.0}}
-                                            StaticText, 0x101d65ee0, {{56.5, 968.5}, {66.0, 16.0}}, label: 'Reuniones'
-                                            StaticText, 0x101d66000, {{55.2, 986.5}, {68.5, 30.5}}, label: 'Internas y con clientes'
-                                          Button, 0x101d66120, {{167.0, 894.5}, {131.0, 114.5}}, identifier: 'escritorio-viatics', label: 'Viáticos'
-                                            Other, 0x101d66240, {{204.5, 902.5}, {56.0, 56.0}}
-                                            StaticText, 0x101d66360, {{207.0, 968.5}, {51.0, 16.0}}, label: 'Viáticos'
-                                            StaticText, 0x101d66480, {{186.2, 986.5}, {92.5, 14.5}}, label: 'Dinero para salir'
-                                        Other, 0x101d668f0, {{1147.0, 101.5}, {30.0, 700.5}}, label: 'Barra de desplazamiento vertical, 2 páginas', value: 0%
-                                          Other, 0x101d66a10, {{1174.0, 177.5}, {3.0, 621.5}}
-                                        Other, 0x101d66b30, {{1147.0, 101.5}, {30.0, 700.5}}, label: 'Barra de desplazamiento vertical, 2 páginas', value: 0%
-                                          Other, 0x101d66c50, {{1174.0, 177.5}, {3.0, 621.5}}
+ →Application, 0x105480ee0, pid: 78990, label: 'NEXARA'
+    Window (Main), 0x10542f1f0, {{0.0, 0.0}, {1180.0, 820.0}}
+      Other, 0x10543e960, {{0.0, 0.0}, {1180.0, 820.0}}
+        Other, 0x10543ecd0, {{0.0, 0.0}, {1180.0, 820.0}}
+          Other, 0x1054419e0, {{0.0, 0.0}, {1180.0, 820.0}}
+            Other, 0x105441670, {{0.0, 0.0}, {1180.0, 820.0}}
+              Other, 0x105441300, {{0.0, 0.0}, {1180.0, 820.0}}
+                Other, 0x105440fb0, {{0.0, 0.0}, {1180.0, 96.0}}
+                  Button, 0x105440c70, {{16.0, 42.0}, {124.5, 44.0}}, identifier: 'escritorio-logo', label: 'NEXARA, ir a Inicio'
+                    Image, 0x105440900, {{25.0, 51.0}, {26.0, 26.0}}, label: 'LogoNexara'
+                    StaticText, 0x1054405b0, {{64.0, 54.2}, {70.5, 19.5}}, label: 'NEXARA'
+                  Button, 0x10543faa0, {{488.0, 42.0}, {460.0, 44.0}}, identifier: 'escritorio-buscar', label: 'Buscar módulo, cliente, folio o persona'
+                    Image, 0x10543f750, {{504.0, 56.5}, {15.5, 15.5}}, identifier: 'magnifyingglass', label: 'Buscar'
+                    StaticText, 0x10543f3f0, {{531.5, 56.0}, {245.5, 16.0}}, label: 'Buscar módulo, cliente, folio o persona…'
+                  Other, 0x10543f070, {{956.0, 64.0}, {0.0, 0.0}}
+                  Button, 0x10543d7e0, {{964.0, 42.0}, {44.0, 44.0}}, identifier: 'escritorio-chat', label: 'Nexi y tus chats'
+                    Other, 0x10543db60, {{964.0, 42.0}, {44.0, 44.0}}
+                  Button, 0x10543e5e0, {{1016.0, 42.0}, {44.0, 44.0}}, identifier: 'escritorio-tema', label: 'Cambiar a tema oscuro'
+                  Button, 0x10543e260, {{1068.0, 42.0}, {44.0, 44.0}}, identifier: 'bell-button', label: 'Notificaciones, 3 sin leer'
+                    Image, 0x10543df00, {{1068.0, 42.0}, {44.0, 44.0}}, identifier: 'bell', label: 'Notificaciones'
+                    StaticText, 0x10543b8a0, {{1092.0, 46.0}, {18.0, 18.0}}, label: '3'
+                  Button, 0x10543a410, {{1120.0, 42.0}, {44.0, 44.0}}, identifier: 'escritorio-perfil', label: 'Mi perfil'
+                    StaticText, 0x10543d440, {{1135.5, 56.8}, {13.0, 14.5}}, label: 'CI'
+                    Image, 0x10543cd30, {{1123.0, 45.0}, {38.0, 38.0}}
+                Other, 0x10543d0b0, {{0.0, 96.0}, {1180.0, 724.0}}
+                  Other, 0x10543c9d0, {{0.0, 96.0}, {1180.0, 724.0}}
+                  Other, 0x10543c630, {{0.0, 96.0}, {1180.0, 724.0}}
+                    Other, 0x10543bf70, {{0.0, 96.0}, {1180.0, 724.0}}
+                      Other, 0x10543c2c0, {{0.0, 96.0}, {1180.0, 724.0}}
+                        Other, 0x10543bc00, {{0.0, 96.0}, {1180.0, 724.0}}
+                          Other, 0x10543b540, {{0.0, 96.0}, {1180.0, 724.0}}
+                            Other, 0x105664750, {{0.0, 96.0}, {1180.0, 699.0}}
+                            Other, 0x105525780, {{0.0, 96.0}, {1180.0, 724.0}}, identifier: 'inicio-escritorio'
+                              Other, 0x105546890, {{0.0, 96.0}, {1180.0, 724.0}}
+                                Other, 0x105557de0, {{0.0, 96.0}, {1180.0, 724.0}}
+                                  Other, 0x105543d30, {{0.0, 96.0}, {1180.0, 724.0}}
+                                    Other, 0x105546420, {{0.0, 96.0}, {1180.0, 724.0}}
+                                      Other, 0x105544fa0, {{0.0, 96.0}, {1180.0, 724.0}}
+                                      ScrollView, 0x105555ad0, {{0.0, 96.0}, {1180.0, 724.0}}
+                                        Other, 0x1055aa870, {{0.0, 96.0}, {1180.0, 1001.0}}
+                                          StaticText, 0x1055aa990, {{24.0, 120.0}, {155.5, 16.0}}, label: 'Domingo 27 de diciembre'
+                                          StaticText, 0x1055aaab0, {{24.0, 138.0}, {260.0, 34.0}}, label: 'Buenos días, Carmen'
+                                          Button, 0x1055aabd0, {{997.5, 133.0}, {158.5, 44.0}}, identifier: 'escritorio-chip-decidir', label: '3 te toca decidir', Selected
+                                            Image, 0x1055aacf0, {{1013.0, 147.5}, {15.5, 15.5}}, identifier: 'checkmark.circle', label: 'Seleccionado', Selected
+                                            StaticText, 0x10563a4c0, {{1038.0, 147.0}, {8.5, 16.0}}, label: '3'
+                                            StaticText, 0x105643c80, {{1054.5, 147.0}, {87.5, 16.0}}, label: 'te toca decidir'
+                                          StaticText, 0x10543b1d0, {{24.0, 174.0}, {148.0, 16.0}}, label: '3 decisiones te esperan.'
+                                          StaticText, 0x105434e10, {{28.0, 216.5}, {121.0, 23.0}}, identifier: 'te-toca-decidir', label: 'Te toca decidir'
+                                          Button, 0x1055aae10, {{1089.0, 206.0}, {63.0, 44.0}}, identifier: 'te-toca-decidir', label: 'Ver las 3'
+                                          Button, 0x10543a0c0, {{38.0, 268.0}, {1020.5, 52.0}}, identifier: 'te-toca-decidir', label: 'Chevrolet Tornado · TSK-77-20. Pablo Nieto · 27 dic 11:55 a 16:49 · Cámaras Plantel Norte · Llevar cámaras y escalera'
+                                            Button, 0x10543ab10, {{38.0, 268.0}, {1020.5, 52.0}}, label: 'Chevrolet Tornado · TSK-77-20, Pablo Nieto · 27 dic 11:55 a 16:49 · Cámaras Plantel Norte, Ver o rechazar'
+                                              Other, 0x10543ae60, {{38.0, 274.0}, {40.0, 40.0}}
+                                              StaticText, 0x1055aaf30, {{90.0, 268.0}, {223.0, 18.0}}, label: 'Chevrolet Tornado · TSK-77-20'
+                                              StaticText, 0x1055ab050, {{90.0, 287.0}, {348.5, 16.0}}, label: 'Pablo Nieto · 27 dic 11:55 a 16:49 · Cámaras Plantel Norte'
+                                              StaticText, 0x1055ab170, {{90.0, 304.0}, {91.5, 16.0}}, label: 'Ver o rechazar'
+                                          Button, 0x1055ab290, {{1066.5, 272.0}, {75.5, 44.0}}, identifier: 'te-toca-decidir', label: 'Aprobar Chevrolet Tornado · TSK-77-20'
+                                          Button, 0x1055ab3b0, {{38.0, 341.0}, {1020.5, 52.0}}, identifier: 'te-toca-decidir', label: 'REQ-000001 · Cable para Plantel Norte. Hugo Paredes · 2 Bobina UTP Cat 6'
+                                            Button, 0x1055ab4d0, {{38.0, 341.0}, {1020.5, 52.0}}, label: 'REQ-000001 · Cable para Plantel Norte, Hugo Paredes · 2 Bobina UTP Cat 6, Ver o rechazar'
+                                              Other, 0x1055ab5f0, {{38.0, 347.0}, {40.0, 40.0}}
+                                              StaticText, 0x1055ab710, {{90.0, 341.0}, {279.5, 18.0}}, label: 'REQ-000001 · Cable para Plantel Norte'
+                                              StaticText, 0x1055ab830, {{90.0, 360.0}, {215.0, 16.0}}, label: 'Hugo Paredes · 2 Bobina UTP Cat 6'
+                                              StaticText, 0x10543a790, {{90.0, 377.0}, {91.5, 16.0}}, label: 'Ver o rechazar'
+                                          Button, 0x1054354e0, {{1066.5, 345.0}, {75.5, 44.0}}, identifier: 'te-toca-decidir', label: 'Aprobar REQ-000001 · Cable para Plantel Norte'
+                                          Button, 0x105432520, {{38.0, 414.0}, {1020.5, 52.0}}, identifier: 'te-toca-decidir', label: '80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6. Pablo Nieto · Para el acceso'
+                                            Button, 0x1054332b0, {{38.0, 414.0}, {1020.5, 52.0}}, label: '80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6, Pablo Nieto · Para el acceso, Ver o rechazar'
+                                              Other, 0x105437020, {{38.0, 420.0}, {40.0, 40.0}}
+                                              StaticText, 0x105435840, {{90.0, 414.0}, {410.5, 18.0}}, label: '80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6'
+                                              StaticText, 0x105432be0, {{90.0, 433.0}, {168.5, 16.0}}, label: 'Pablo Nieto · Para el acceso'
+                                              StaticText, 0x1055ab950, {{90.0, 450.0}, {91.5, 16.0}}, label: 'Ver o rechazar'
+                                          Button, 0x1055aba70, {{1066.5, 418.0}, {75.5, 44.0}}, identifier: 'te-toca-decidir', label: 'Aprobar 80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6'
+                                          Button, 0x1055abb90, {{24.0, 500.0}, {271.0, 175.0}}, identifier: 'escritorio-vertiente-proyectos', label: 'Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo'
+                                            Button, 0x1055abcb0, {{24.0, 500.0}, {271.0, 175.0}}, label: 'Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1, en obra, 0, por cerrar, 0, en riesgo'
+                                              Other, 0x1055abdd0, {{40.0, 516.0}, {48.0, 48.0}}
+                                              StaticText, 0x1055abef0, {{100.0, 516.0}, {82.0, 22.0}}, label: 'Proyectos'
+                                              StaticText, 0x1055ac010, {{100.0, 540.0}, {165.0, 34.0}}, label: 'Obra, instalaciones, CCTV, planeación, cronología y cierre'
+                                              StaticText, 0x1055ac130, {{40.0, 588.0}, {13.0, 24.5}}, label: '1'
+                                              StaticText, 0x1055ac250, {{40.0, 614.5}, {43.0, 14.5}}, label: 'en obra'
+                                              StaticText, 0x1055ac370, {{126.7, 588.0}, {13.0, 24.5}}, label: '0'
+                                              StaticText, 0x1055ac490, {{126.7, 614.5}, {56.5, 14.5}}, label: 'por cerrar'
+                                              StaticText, 0x1055ac5b0, {{213.3, 588.0}, {13.0, 24.5}}, label: '0'
+                                              StaticText, 0x1055ac6d0, {{213.3, 614.5}, {52.5, 14.5}}, label: 'en riesgo'
+                                          Button, 0x1055ac7f0, {{311.0, 500.0}, {271.0, 175.0}}, identifier: 'escritorio-vertiente-servicios', label: 'Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores'
+                                            Button, 0x1055ac910, {{311.0, 500.0}, {271.0, 175.0}}, label: 'Servicios, Clientes de servicio y sus sucursales, 0, clientes, 0, tickets abiertos, 0, anteriores'
+                                              Other, 0x1055aca30, {{327.0, 516.0}, {48.0, 48.0}}
+                                              StaticText, 0x10563ac80, {{387.0, 516.0}, {75.0, 22.0}}, label: 'Servicios'
+                                              StaticText, 0x1055acb50, {{387.0, 540.0}, {133.0, 34.0}}, label: 'Clientes de servicio y sus sucursales'
+                                              StaticText, 0x1055acc70, {{327.0, 588.0}, {13.0, 24.5}}, label: '0'
+                                              StaticText, 0x1055ad180, {{327.0, 614.5}, {44.0, 14.5}}, label: 'clientes'
+                                              StaticText, 0x1055ad2a0, {{413.7, 588.0}, {13.0, 24.5}}, label: '0'
+                                              StaticText, 0x1055ad3c0, {{413.7, 614.5}, {46.5, 30.5}}, label: 'tickets abiertos'
+                                              StaticText, 0x1055ad4e0, {{500.3, 588.0}, {13.0, 24.5}}, label: '0'
+                                              StaticText, 0x1055ad600, {{500.3, 614.5}, {57.0, 14.5}}, label: 'anteriores'
+                                          Button, 0x1055ad720, {{598.0, 500.0}, {271.0, 175.0}}, identifier: 'escritorio-vertiente-comercial', label: 'Comercial, Clientes que solo piden suministro de equipo, 0 clientes finales, 0 ventas abiertas, 0 prospectos'
+                                            Button, 0x1055ad840, {{598.0, 500.0}, {271.0, 175.0}}, label: 'Comercial, Clientes que solo piden suministro de equipo, 0, clientes finales, 0, ventas abiertas, 0, prospectos'
+                                              Other, 0x1055ad960, {{614.0, 516.0}, {48.0, 48.0}}
+                                              StaticText, 0x1055ada80, {{674.0, 516.0}, {82.5, 22.0}}, label: 'Comercial'
+                                              StaticText, 0x1055adba0, {{674.0, 540.0}, {145.5, 34.0}}, label: 'Clientes que solo piden suministro de equipo'
+                                              StaticText, 0x1055adcc0, {{614.0, 588.0}, {13.0, 24.5}}, label: '0'
+                                              StaticText, 0x1055adde0, {{614.0, 614.5}, {47.5, 30.5}}, label: 'clientes finales'
+                                              StaticText, 0x1055adf00, {{700.7, 588.0}, {13.0, 24.5}}, label: '0'
+                                              StaticText, 0x1055ae020, {{700.7, 614.5}, {46.0, 30.5}}, label: 'ventas abiertas'
+                                              StaticText, 0x1055ae140, {{787.3, 588.0}, {13.0, 24.5}}, label: '0'
+                                              StaticText, 0x1055ae260, {{787.3, 614.5}, {64.0, 14.5}}, label: 'prospectos'
+                                          Button, 0x1055ae380, {{885.0, 500.0}, {271.0, 175.0}}, identifier: 'escritorio-vertiente-operativo', label: 'Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 0 tareas, 0 traslados, 0 van tarde'
+                                            Button, 0x1055ae4a0, {{885.0, 500.0}, {271.0, 175.0}}, label: 'Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 0, tareas, 0, traslados, 0, van tarde'
+                                              Other, 0x1055ae5c0, {{901.0, 516.0}, {48.0, 48.0}}
+                                              StaticText, 0x105433610, {{961.0, 516.0}, {80.0, 22.0}}, label: 'Operativo'
+                                              StaticText, 0x105432f60, {{961.0, 540.0}, {166.0, 34.0}}, label: 'Lo interno: tareas, traslados y lo administrativo, sin cliente'
+                                              StaticText, 0x105662d20, {{901.0, 588.0}, {13.0, 24.5}}, label: '0'
+                                              StaticText, 0x105662900, {{901.0, 614.5}, {35.5, 14.5}}, label: 'tareas'
+                                              StaticText, 0x105664330, {{987.7, 588.0}, {13.0, 24.5}}, label: '0'
+                                              StaticText, 0x10563bce0, {{987.7, 614.5}, {52.5, 14.5}}, label: 'traslados'
+                                              StaticText, 0x10563b8c0, {{1074.3, 588.0}, {13.0, 24.5}}, label: '0'
+                                              StaticText, 0x105664f10, {{1074.3, 614.5}, {53.0, 14.5}}, label: 'van tarde'
+                                          StaticText, 0x105665030, {{24.0, 699.0}, {66.5, 21.0}}, label: 'Módulos'
+                                          Button, 0x105665150, {{24.0, 744.0}, {131.0, 114.5}}, identifier: 'escritorio-resumen', label: 'Resumen'
+                                            Other, 0x105665270, {{61.5, 752.0}, {56.0, 56.0}}
+                                            StaticText, 0x105665390, {{60.2, 818.0}, {58.5, 16.0}}, label: 'Resumen'
+                                            StaticText, 0x1056654b0, {{39.0, 836.0}, {101.0, 14.5}}, label: 'Tu día y tu equipo'
+                                          Button, 0x1056655d0, {{167.0, 744.0}, {131.0, 114.5}}, identifier: 'escritorio-actividades', label: 'Actividades'
+                                            Other, 0x1056656f0, {{204.5, 752.0}, {56.0, 56.0}}
+                                            StaticText, 0x105665810, {{195.2, 818.0}, {74.5, 16.0}}, label: 'Actividades'
+                                            StaticText, 0x105665930, {{173.0, 836.0}, {119.0, 14.5}}, label: 'Qué hace cada quien'
+                                          Button, 0x105665a50, {{310.0, 744.0}, {131.0, 114.5}}, identifier: 'escritorio-erp-documentos', label: 'Documentos'
+                                            Other, 0x105665b70, {{347.5, 752.0}, {56.0, 56.0}}
+                                            StaticText, 0x105665c90, {{335.5, 818.0}, {80.0, 16.0}}, label: 'Documentos'
+                                            StaticText, 0x105665db0, {{318.8, 836.0}, {113.5, 14.5}}, label: 'Con portada Nexara'
+                                          Button, 0x105665ed0, {{453.0, 744.0}, {131.0, 130.5}}, identifier: 'escritorio-erp-aprobaciones', label: 'Aprobaciones'
+                                            Other, 0x105665ff0, {{490.5, 752.0}, {56.0, 56.0}}
+                                            StaticText, 0x105666110, {{474.8, 818.0}, {87.5, 16.0}}, label: 'Aprobaciones'
+                                            StaticText, 0x105666230, {{473.5, 836.0}, {90.0, 30.5}}, label: 'Lo que esperas decidir'
+                                          Button, 0x105666350, {{596.0, 744.0}, {131.0, 130.5}}, identifier: 'escritorio-kpis-equipo', label: 'Desempeño'
+                                            Other, 0x105666470, {{633.5, 752.0}, {56.0, 56.0}}
+                                            StaticText, 0x105666590, {{623.8, 818.0}, {75.5, 16.0}}, label: 'Desempeño'
+                                            StaticText, 0x1056666b0, {{624.5, 836.0}, {74.0, 30.5}}, label: 'Rendimiento por rango'
+                                          Button, 0x1056667d0, {{739.0, 744.0}, {131.0, 114.5}}, identifier: 'escritorio-erp-almacen', label: 'Almacén'
+                                            Other, 0x1056668f0, {{776.5, 752.0}, {56.0, 56.0}}
+                                            StaticText, 0x105666a10, {{777.0, 818.0}, {55.0, 16.0}}, label: 'Almacén'
+                                            StaticText, 0x105666b30, {{750.2, 836.0}, {108.5, 14.5}}, label: 'Inventario y salidas'
+                                          Button, 0x105666c50, {{882.0, 744.0}, {131.0, 130.5}}, identifier: 'escritorio-erp-herramientas', label: 'Herramientas'
+                                            Other, 0x105666d70, {{919.5, 752.0}, {56.0, 56.0}}
+                                            StaticText, 0x105666e90, {{904.5, 818.0}, {86.0, 16.0}}, label: 'Herramientas'
+                                            StaticText, 0x105666fb0, {{899.0, 836.0}, {97.0, 30.5}}, label: 'Lo que traes y lo que hay'
+                                          Button, 0x1056670d0, {{1025.0, 744.0}, {131.0, 114.5}}, identifier: 'escritorio-erp-vehiculos', label: 'Vehículos'
+                                            Other, 0x1056671f0, {{1062.5, 752.0}, {56.0, 56.0}}
+                                            StaticText, 0x105667310, {{1059.8, 818.0}, {61.5, 16.0}}, label: 'Vehículos'
+                                            StaticText, 0x105667430, {{1034.5, 836.0}, {112.0, 14.5}}, label: 'Estado y préstamos'
+                                          Button, 0x105667550, {{24.0, 894.5}, {131.0, 130.5}}, identifier: 'escritorio-reuniones', label: 'Reuniones'
+                                            Other, 0x105667670, {{61.5, 902.5}, {56.0, 56.0}}
+                                            StaticText, 0x105667790, {{56.5, 968.5}, {66.0, 16.0}}, label: 'Reuniones'
+                                            StaticText, 0x1056678b0, {{55.2, 986.5}, {68.5, 30.5}}, label: 'Internas y con clientes'
+                                          Button, 0x1056679d0, {{167.0, 894.5}, {131.0, 114.5}}, identifier: 'escritorio-viatics', label: 'Viáticos'
+                                            Other, 0x105667af0, {{204.5, 902.5}, {56.0, 56.0}}
+                                            StaticText, 0x105667c10, {{207.0, 968.5}, {51.0, 16.0}}, label: 'Viáticos'
+                                            StaticText, 0x105667d30, {{186.2, 986.5}, {92.5, 14.5}}, label: 'Dinero para salir'
+                                        Other, 0x1056681a0, {{1147.0, 101.5}, {30.0, 700.5}}, label: 'Barra de desplazamiento vertical, 2 páginas', value: 0%
+                                          Other, 0x1056682c0, {{1174.0, 177.5}, {3.0, 621.5}}
+                                        Other, 0x1056683e0, {{1147.0, 101.5}, {30.0, 700.5}}, label: 'Barra de desplazamiento vertical, 2 páginas', value: 0%
+                                          Other, 0x105668500, {{1174.0, 177.5}, {3.0, 621.5}}
 Path to element:
- →Application, 0x101a46290, pid: 74788, label: 'NEXARA'
+ →Application, 0x105480ee0, pid: 78990, label: 'NEXARA'
 Query chain:
  →Find: Target Application 'mx.nexara.mobile.NexaraApp'
   Output: {
-    Application, 0x101c41780, pid: 74788, label: 'NEXARA'
+    Application, 0x105434040, pid: 78990, label: 'NEXARA'
   }
 )
