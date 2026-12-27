@@ -36,7 +36,7 @@ export default function SalaCarriles(props: {
     </button>
   );
   return (
-    <div className={styles.barra} role="tablist" aria-label="Carriles de la sala">
+    <div className={styles.barra} role="tablist" aria-label="Carriles de la sala" data-scroll-x="">
       <button type="button" role="tab" aria-selected={activo == null} className={styles.pastilla} onClick={() => onCambiar(null)}>
         Todo
       </button>
@@ -79,7 +79,7 @@ export function DondeEscribes(props: { carril: Carril | null; todo: boolean }) {
       <span>
         {todo ? "Escribes en " : "En "}«{carril.nombre}»
       </span>
-      <span className={styles.quien}>{carril.externa ? "lo ve el cliente" : "solo el equipo"}</span>
+      <span className={styles.quien}>{carril.externa ? "Lo ve el cliente" : "Solo el equipo"}</span>
     </div>
   );
 }

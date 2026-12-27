@@ -381,7 +381,7 @@ export default function PrepararCfdiPage() {
                 valor={rc.regimen ? [rc.regimen, rc.regimenTexto].filter(Boolean).join(" · ") : null}
               />
               <Dato etiqueta="Código postal fiscal" valor={rc.cp} />
-              <Dato etiqueta="Enviar a" valor={rc.correo} faltante="Sin correo: no se manda solo" />
+              <Dato etiqueta="Enviar a" valor={rc.correo} faltante="Falta el correo: no se manda solo" />
               <div className={m.fact}>
                 <span className={m.factLabel}>Origen</span>
                 <span className={m.factValue}>
@@ -542,7 +542,7 @@ export default function PrepararCfdiPage() {
                 </Link>
               ) : null}
             </div>
-            <table className={cx(m.table, m.tableCompact, m.tableBordes20, m.minW720)}>
+            <table className={cx(m.table, m.tableCompact, m.tableBordes20, m.minW720, m.tablaFichas)}>
               <caption className={m.srOnly}>Conceptos de la factura {f.folio}</caption>
               <thead>
                 <tr>
@@ -576,14 +576,14 @@ export default function PrepararCfdiPage() {
                   f.conceptos.map((c) => (
                     <tr key={c.id}>
                       <td>{c.descripcion}</td>
-                      <td>{c.claveSat ?? <span data-tinta="warning">Falta</span>}</td>
-                      <td>{c.unidadClave ? [c.unidadClave, c.unidad].filter(Boolean).join(" · ") : <span data-tinta="warning">Falta</span>}</td>
-                      <td className={m.r}>{c.cantidad.toLocaleString("es-MX")}</td>
-                      <td className={m.r} data-tinta={c.precio <= 0 ? "warning" : undefined} data-fuerte={c.precio <= 0 ? "true" : undefined}>
+                      <td data-rotulo="Clave SAT">{c.claveSat ?? <span data-tinta="warning">Falta</span>}</td>
+                      <td data-rotulo="Unidad">{c.unidadClave ? [c.unidadClave, c.unidad].filter(Boolean).join(" · ") : <span data-tinta="warning">Falta</span>}</td>
+                      <td className={m.r} data-rotulo="Cantidad">{c.cantidad.toLocaleString("es-MX")}</td>
+                      <td className={m.r} data-rotulo="Precio" data-tinta={c.precio <= 0 ? "warning" : undefined} data-fuerte={c.precio <= 0 ? "true" : undefined}>
                         {dinero(c.precio)}
                       </td>
-                      <td className={m.r}>{c.ivaPct} %</td>
-                      <td className={m.r}>
+                      <td className={m.r} data-rotulo="IVA">{c.ivaPct} %</td>
+                      <td className={m.r} data-rotulo="Importe">
                         {dinero(c.importe)}
                       </td>
                     </tr>

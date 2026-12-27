@@ -149,7 +149,7 @@ export function PageHead({
           {meta ? <div className={s.headMeta}>{meta}</div> : null}
         </div>
         {hayAcciones ? (
-          <div className={s.headActions}>
+          <div className={s.headActions} data-scroll-x="">
             {tertiaryActions ? <div className={s.headActionsGroup}>{tertiaryActions}</div> : null}
             {tertiaryActions && restoDeAcciones ? <span className={s.headDivider} aria-hidden="true" /> : null}
             {secondaryActions}

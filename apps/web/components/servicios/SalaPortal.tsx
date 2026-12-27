@@ -150,6 +150,8 @@ export default function SalaPortal({
 
   const conLista = !esSucursal && carriles.length > 1;
   let diaAnterior = "";
+  // Suelta es la pantalla entera y lleva el título principal; dentro de la tarjeta de un proyecto es una sección.
+  const Titulo = compacta ? "h2" : "h1";
 
   return (
     <section className={styles.sala} data-con-lista={conLista ? "true" : undefined} data-compacta={compacta ? "true" : undefined} aria-label="Mensajes con NEXARA">
@@ -182,7 +184,7 @@ export default function SalaPortal({
         <header className={styles.cabeza}>
           <span className={styles.punto} aria-hidden="true" />
           <div>
-            <h2>{titulo ? titulo : carril ? (carril.clave === "cliente" ? "Tu cuenta con NEXARA" : carril.nombre) : "Mensajes"}</h2>
+            <Titulo>{titulo ? titulo : carril ? (carril.clave === "cliente" ? "Tu cuenta con NEXARA" : carril.nombre) : "Mensajes"}</Titulo>
             <p>Te contesta tu equipo de NEXARA. {nota != null ? nota : esSucursal ? "Solo tu sucursal y tu cuenta ven esta conversación." : "Cada sucursal ve solo la suya."}</p>
           </div>
           {accion ? <div className={styles.accion}>{accion}</div> : null}

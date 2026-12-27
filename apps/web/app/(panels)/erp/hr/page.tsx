@@ -712,11 +712,11 @@ export default function HrPage() {
             <Link
               href={`/erp/hr/${e.id}`}
               onClick={(ev) => ev.stopPropagation()}
-              style={{ fontWeight: 700, fontSize: 14, color: "var(--primary)", textDecoration: "none" }}
+              style={{ fontWeight: 700, fontSize: 14, color: "var(--ui-brand-text)", textDecoration: "none" }}
             >
               {e.nombre}
             </Link>
-            <div style={{ fontSize: 12, color: "var(--text-secondary)" }}>{e.puesto || e.role?.nombre || "Sin puesto asignado"}</div>
+            <div style={{ fontSize: 13, color: "var(--text-secondary)" }}>{e.puesto || e.role?.nombre || "Sin puesto asignado"}</div>
             <div style={{ ...muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.email}</div>
           </div>
         </div>
@@ -724,7 +724,7 @@ export default function HrPage() {
     },
     {
       key: "id", label: "No. empleado",
-      render: (e) => <span style={{ fontSize: 12, fontVariantNumeric: "tabular-nums", color: "var(--text-secondary)" }}>{e.employeeNumber ?? `EMP-${String(e.id).padStart(3, "0")}`}</span>,
+      render: (e) => <span style={{ fontSize: 13, fontVariantNumeric: "tabular-nums", color: "var(--text-secondary)" }}>{e.employeeNumber ?? `EMP-${String(e.id).padStart(3, "0")}`}</span>,
       width: 120,
     },
     {
@@ -766,7 +766,7 @@ export default function HrPage() {
     {
       key: "acciones", label: "Acciones", align: "right",
       render: (e) => (
-        <div style={{ display: "flex", gap: 6, justifyContent: "flex-end", alignItems: "center" }} onClick={(ev) => ev.stopPropagation()}>
+        <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", alignItems: "center" }} onClick={(ev) => ev.stopPropagation()}>
           <Button size="sm" variant="ghost" onClick={() => openEdit(e)} aria-label={`Editar ficha de ${e.nombre}`}>Editar</Button>
           {cfg.canEdit && (
             <MenuFila
@@ -801,13 +801,13 @@ export default function HrPage() {
       : <strong style={{ fontSize: 13, fontVariantNumeric: "tabular-nums" }}>{l.days}</strong>, width: 70, numeric: true, align: "right" },
     { key: "reason", label: "Motivo", render: (l) => l.reason ? <span style={{ fontSize: 13 }}>{l.reason}</span> : <span style={muted}>Sin motivo</span> },
     { key: "status", label: "Estado", width: 300, render: (l) => (
-      <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         <Tag size="sm" dot variant={l.status === "APPROVED" ? "positive" : l.status === "REJECTED" ? "danger" : l.status === "CANCELLED" ? "neutral" : "warning"}>
           {LEAVE_STATUS_LABEL[l.status] ?? "Sin estado"}
         </Tag>
         {l.puedeDecidir && (
           <>
-            <Button size="sm" variant="primary" loading={busyId === `leave-${l.id}`} onClick={() => void approveLeave(l)}>Aprobar</Button>
+            <Button size="sm" variant="secondary" loading={busyId === `leave-${l.id}`} onClick={() => void approveLeave(l)}>Aprobar</Button>
             <Button size="sm" variant="ghost" onClick={() => rejectLeave(l)}>Rechazar</Button>
           </>
         )}
@@ -844,12 +844,12 @@ export default function HrPage() {
       );
     }, width: 160 },
     { key: "status", label: "Estado", width: 260, render: (r) => (
-      <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         <Tag size="sm" dot variant={r.status === "ACKNOWLEDGED" ? "positive" : r.status === "SUBMITTED" ? "accent" : "default"}>
           {REVIEW_STATUS_LABEL[r.status] ?? "Sin estado"}
         </Tag>
         {r.status === "DRAFT" && cfg.canEdit && (
-          <Button size="sm" variant="primary" loading={busyId === `review-${r.id}`} onClick={() => void submitReview(r)}>Enviar</Button>
+          <Button size="sm" variant="secondary" loading={busyId === `review-${r.id}`} onClick={() => void submitReview(r)}>Enviar</Button>
         )}
         {r.status === "SUBMITTED" && (
           <Button size="sm" variant="secondary" loading={busyId === `review-${r.id}`} onClick={() => void acknowledgeReview(r)}>Confirmar recibido</Button>
@@ -879,7 +879,7 @@ export default function HrPage() {
             <Button variant="ghost" onClick={() => void fetchStaff()} loading={loading && loaded}>Actualizar</Button>
             {user?.token ? <ImportarPersonalExcel token={user.token} /> : null}
             {cfg.canCreate && (
-              <Button variant="primary" onClick={openCreate}>Alta de personal</Button>
+              <Button variant={tab === "plantilla" ? "primary" : "secondary"} onClick={openCreate}>Alta de personal</Button>
             )}
           </>
         }
@@ -920,21 +920,22 @@ export default function HrPage() {
             />
           )}
 
-          {loaded && (
+          {/* Las cifras existen desde la carga, con su alto, para que la lista no brinque (capataz 26-12: salto 0.20). */}
+          {(loaded || !loadError) && (
             <>
               <MetricStrip
                 ariaLabel="Resumen de plantilla"
                 metrics={[
-                  { label: "Plantilla total", value: stats.total, hint: `${stats.activos} activas`, onClick: () => setFilterEstado("") },
-                  { label: "De vacaciones", value: stats.vac, hint: "Según su ficha", onClick: () => setFilterEstado("Vacaciones") },
+                  { label: "Plantilla total", value: loaded ? stats.total : "—", hint: loaded ? `${stats.activos} activas` : "Cargando", onClick: () => setFilterEstado("") },
+                  { label: "De vacaciones", value: loaded ? stats.vac || "Nadie" : "—", hint: "Según su ficha", onClick: () => setFilterEstado("Vacaciones") },
                   {
                     label: "Con incidencia",
-                    value: stats.incidencias,
-                    tone: stats.incidencias > 0 ? "warning" : "success",
-                    hint: stats.incidencias > 0 ? "Ver quiénes" : "Ninguna abierta",
+                    value: loaded ? stats.incidencias || "Nadie" : "—",
+                    tone: !loaded ? undefined : stats.incidencias > 0 ? "warning" : "success",
+                    hint: stats.incidencias > 0 ? "Ver quiénes" : "Al día",
                     onClick: () => setFilterEstado("Incidencia"),
                   },
-                  { label: "Por honorarios", value: stats.honorarios, hint: "Sin prestaciones" },
+                  { label: "Por honorarios", value: loaded ? stats.honorarios || "Nadie" : "—", hint: "Cobran con recibo", onClick: () => setFilterContrato("Honorarios") },
                 ]}
               />
               {stats.byDept.length > 0 && (
@@ -1061,7 +1062,7 @@ export default function HrPage() {
                 emptyTitle={items.length === 0 ? "Aún no hay personas registradas" : "Nadie coincide con los filtros"}
                 emptyDescription={items.length === 0 ? "Da de alta a la primera persona para empezar." : "Prueba con otro nombre o quita los filtros."}
                 emptyAction={items.length === 0 && cfg.canCreate
-                  ? <Button size="sm" variant="primary" onClick={openCreate}>Alta de personal</Button>
+                  ? <Button size="sm" variant="secondary" onClick={openCreate}>Alta de personal</Button>
                   : items.length > 0
                     ? <Button size="sm" variant="secondary" onClick={() => { setFilter(""); setFilterDept(""); setFilterEstado(""); setFilterJefe(""); setFilterContrato(""); }}>Quitar filtros</Button>
                     : undefined}

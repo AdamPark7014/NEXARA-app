@@ -1,7 +1,7 @@
 /* Sala del cliente: barra de carriles y «dónde escribes». Colores por carril vía --carril (ver lib/sala-cliente.ts). */
 .barra {
   display: flex;
-  gap: 6px;
+  gap: 8px;
   align-items: center;
   padding: 8px 16px;
   overflow-x: auto;
@@ -23,7 +23,7 @@
   border: 1px solid var(--ui-border, rgba(127, 127, 127, 0.22));
   background: transparent;
   color: var(--ui-fg, inherit);
-  font: 600 12.5px/1 var(--font-sans, inherit);
+  font: 600 13px/1 var(--font-sans, inherit);
   letter-spacing: -0.01em;
   cursor: pointer;
   transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
@@ -68,16 +68,14 @@
   align-items: center;
   gap: 8px;
   padding: 0 4px 6px;
-  font: 600 11.5px/1.2 var(--font-sans, inherit);
+  font: 600 12px/1.3 var(--font-sans, inherit);
   color: var(--ui-fg, inherit);
 }
 .quien {
   font-family: var(--font-mono, ui-monospace, monospace);
   font-weight: 500;
-  font-size: 10.5px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--carril) 55%, var(--ui-fg, #fff));
+  font-size: 12px;
+  color: color-mix(in srgb, var(--carril) 40%, var(--ui-fg, #fff));
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -89,8 +87,8 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-bottom: 3px;
-  color: var(--ui-fg-3);
+  margin-bottom: 4px;
+  color: var(--ui-fg-2);
   font-size: 12px;
   font-weight: 600;
   line-height: 1.3;

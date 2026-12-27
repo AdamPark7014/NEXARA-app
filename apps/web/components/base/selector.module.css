@@ -78,7 +78,7 @@
   gap: 8px;
   min-height: 36px;
   padding: 6px 12px;
-  border-radius: 6px;
+  border-radius: 8px;
   line-height: 1.35;
   cursor: pointer;
 }
@@ -100,7 +100,7 @@
   margin-right: -6px;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
   color: var(--ui-fg-3);
   cursor: pointer;
@@ -124,7 +124,7 @@
   min-height: 0;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
   color: var(--ui-fg);
   font: inherit;

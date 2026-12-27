@@ -308,7 +308,7 @@
   margin: 1px 0 0 -4px;
   padding: 1px 4px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
   color: var(--sb-fg-2);
   font: inherit;
@@ -334,7 +334,7 @@
   margin-left: auto;
   flex: 0 0 auto;
   border: 0;
-  border-radius: 7px;
+  border-radius: 8px;
   background: transparent;
   color: var(--sb-fg-2);
   cursor: pointer;
@@ -522,7 +522,7 @@
   padding: 0 12px;
   min-height: 18px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
   font-family: inherit;
   /* En minúsculas, como en el sitio público y en la propuesta aprobada (28-10). 13 como el resto del texto de
@@ -888,7 +888,7 @@
   min-height: 34px;
   padding: 0 8px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 8px;
   background: transparent;
   color: var(--ui-fg-2);
   font-family: inherit;
@@ -1552,7 +1552,7 @@
 .switcherPill {
   font-size: 12px;
   padding: 2px 8px;
-  border-radius: 6px;
+  border-radius: 8px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -2449,7 +2449,7 @@
 }
 
 .menuItem {
-  border-radius: 9px;
+  border-radius: 8px;
   font-weight: 450;
 }
 
@@ -3375,7 +3375,7 @@
 
 .crumbArea {
   flex: 0 0 auto;
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--ui-fg);
 }
@@ -3416,7 +3416,7 @@
 
   .shell[data-cuadros="true"] .breadcrumbs .crumbCurrent {
     padding: 0;
-    font-size: 14.5px;
+    font-size: 14px;
 
     &[data-tenue] {
       font-weight: 400;
@@ -3443,7 +3443,7 @@
 
   .shell[data-cuadros="true"] .kbd {
     font-family: var(--ui-font-mono);
-    font-size: 10.5px;
+    font-size: 12px;
   }
 
   .shell[data-cuadros="true"] .asignar {
@@ -3471,6 +3471,14 @@
   .shell[data-cuadros="true"] .cuentaBtn {
     width: 40px;
     height: 40px;
+  }
+
+  /* Tablet: 44 px para el dedo; el círculo se queda igual (capataz 26-12). */
+  @media (pointer: coarse) {
+    .shell[data-cuadros="true"] .cuentaBtn {
+      width: 44px;
+      height: 44px;
+    }
   }
 }
 

@@ -1395,7 +1395,7 @@ export default function UsersPage() {
             emptyDescription={users.length === 0 ? "Da de alta la primera cuenta para empezar." : "Ninguna cuenta coincide con la búsqueda o los filtros."}
             emptyAction={
               users.length === 0
-                ? (cfg.canAssign ? <Button size="sm" variant="primary" onClick={openCreate}>Nuevo usuario</Button> : undefined)
+                ? (cfg.canAssign ? <Button size="sm" variant="secondary" onClick={openCreate}>Nuevo usuario</Button> : undefined)
                 : <Button size="sm" variant="secondary" onClick={clearFilters}>Limpiar filtros</Button>
             }
           />

@@ -264,7 +264,7 @@
   height: 30px;
   padding: 0 8px;
   border: none;
-  border-radius: 7px;
+  border-radius: 8px;
   background: transparent;
   color: var(--ui-fg-2);
   font: inherit;
@@ -414,7 +414,7 @@
 .chipN,
 .chip[aria-pressed="true"] .chipN {
   font-family: var(--ui-font-mono);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--ui-fg-3);
 }

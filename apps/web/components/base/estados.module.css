@@ -225,7 +225,7 @@
 
 .skeleton {
   display: block;
-  border-radius: 6px;
+  border-radius: 8px;
   background: linear-gradient(90deg, var(--ui-hover) 0%, var(--ui-surface-2) 50%, var(--ui-hover) 100%);
   background-size: 200% 100%;
   animation: brillo 1.4s ease-in-out infinite;
@@ -336,7 +336,7 @@
   margin: -2px -4px 0 0;
   padding: 0;
   border: none;
-  border-radius: 6px;
+  border-radius: 8px;
   background: none;
   color: inherit;
   opacity: 0.65;
