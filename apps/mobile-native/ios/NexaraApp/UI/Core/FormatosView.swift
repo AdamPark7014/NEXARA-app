@@ -554,7 +554,7 @@ struct FormatosView: View {
         do {
             let lista = try await CoreRepository.shared.formatosActividad()
             formatos = lista
-            if let primero = lista.first { elegir(primero) }
+            // Sin elegir uno por la persona: salía «Asignar 2 actividades» de un atajo que nadie tocó.
             await cargarListas()
         } catch {
             fallo = error.toUserMessage(fallback: "No se pudieron cargar los formatos")

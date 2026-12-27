@@ -15,7 +15,7 @@ class OfflineBannerTextoTest {
             lineasOfflineBanner(isOffline = true, pendingMutations = 3),
         )
         assertEquals(
-            listOf("Sin conexión", "tus cambios y fotos se enviarán al volver la señal"),
+            listOf("Sin conexión", "Tus cambios y fotos se enviarán al volver la señal"),
             lineasOfflineBanner(isOffline = true, pendingMutations = 0),
         )
         assertEquals(listOf("Pendientes de enviar: 3"), lineasOfflineBanner(isOffline = false, pendingMutations = 3))

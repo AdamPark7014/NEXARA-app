@@ -5,6 +5,13 @@
 
 
 
+- **2026-12-27 05:50 México (27-12 11:50 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · «Deshacer» de 5 s al aprobar y segunda tanda de la ronda 4.** SIN PUBLICAR Y SIN DESPLEGAR. Falta su CI (en la laptop solo la revisión estructural de iOS).
+  Ronda 4, capturas de 4e64ac652. iPhone: gerencia 6, direccion.operaciones 6.5, operaciones 6, administracion.ventas 6, finanzas 6.5, lizeth 6, tere 6.5, qa.arquitecto 6.5, qa.campo 7, qa.diseno 7.5, qa.soporte 7. Tableta Android: gerencia 5, lizeth 5.5, finanzas 6, administracion.ventas 5.5, tere 6, qa.campo 6, qa.diseno 6.5, qa.soporte 6.5, operaciones 5.5, direccion.operaciones 5.5, qa.arquitecto 6. Ninguna llega a 10.
+  Android e iPhone: «Aprobar» o «Autorizar» en Inicio y Aprobaciones ya no sale al instante: el renglón queda 5 s en «Deshacer» y luego se manda; si la persona se va de la pantalla o de la app, sale en ese momento; abrir el renglón lo cancela. Sin importe, el renglón dice dos datos (días y para qué). El tiempo dice «dentro de lo planeado» (salía «va en tiempo» junto a «Atrasada»; también en la web). Fuera «Nada te toca · 1 de otro equipo». Asignar ya no llega con un atajo elegido. «Borrar para siempre» de Almacén y Herramientas pasa a «⋯». Vehículos no repite el que pediste tú. Perfil dice una sola vez lo que falta. Los resultados de búsqueda de módulos dicen para qué sirve cada uno.
+  Solo iPhone: las pantallas que tapan todo se cierran deslizando desde el borde y las tarjetas del Inicio se desvanecen bajo la hora. Solo Android en tableta: el campo del Chat ya no queda bajo la barra de gestos y «Te toca decidir» tiene tope de ancho.
+  Robots: esperan a que pasen los 5 s antes de dar por hecha una aprobación. Se canceló la corrida propia de fallas en iPhone (código viejo) para soltar las Mac; se repite con este código.
+  Falta: lista y detalle en tableta para más módulos, «Quién» dos veces al asignar, Nómina sin camino para capturar el sueldo, «Faltan 3 datos» contra «le faltan 8 cosas» en proyectos.
+  Web: hecho (un texto). API: no aplica. Android: hecho. iOS: hecho.
 - **2026-12-27 05:38 México (27-12 11:38 UTC) · claude-code (laptop, hilo «Terminar pendientes de la otra cuenta») · Calificación de Usuarios y el Chat, y dos ajustes.** SIN DESPLEGAR. Solo `apps/web`, sin migraciones.
   Capataz del panel y las salas, 11 tamaños, claro y oscuro: 4.6 a 5.1, sin bloqueos. Usuarios ya no sale saturada ni el Chat del teléfono con demasiados controles.
   Chat: el lugar de los carriles se aparta desde que se abre la sala, con lo que ya dice la lista; el brinco pasó del límite solo a 360 px (0.128; el límite es 0.1). Antes pasaba en los demás tamaños. A qué carril se escribe no cambió.

@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.automirrored.outlined.Assignment
@@ -1212,6 +1214,8 @@ fun ConsoleNavHost(
                     )
                 }
                 if (!horizontal && !escritorio) NxBottomTabBar(tabs = tabsConInsignias, isSelected = { route -> ConsoleRoutes.pestanaDe(currentRoute) == route }, onTabSelected = selectTab)
+                // Sin pestañas abajo, esta barra vacía le quitaba a la pantalla el margen de los gestos: tapaban el campo del Chat.
+                else androidx.compose.foundation.layout.Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
               }
             }
         },
@@ -1241,7 +1245,8 @@ fun ConsoleNavHost(
                             navController.navigate(ruta) { launchSingleTop = true }
                         },
                         decidir = { alDecidir ->
-                            Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)) {
+                            // Con tope: en una tableta «Aprobar» quedaba a un metro de su título.
+                            Column(Modifier.nxTopeLegible(), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)) {
                             mx.nexara.mobile.nativeapp.ui.console.inicio.TeTocaDecidirSuelta(
                                 onOpenActivity = openActivity,
                                 onOpenCotizacion = if (CoreExtraModule.COTIZACIONES in extras) {

@@ -34,6 +34,20 @@ object DecisionesRules {
     const val MINIMO_MOTIVO = 5
 
 
+    /** Lo que dice el renglón mientras se puede deshacer: todavía no ha salido nada. */
+    const val SE_MANDA_ENSEGUIDA = "Se manda en 5 segundos"
+
+    /** Pasados los 5 s, cuánto se espera a que haya señal o termine otra decisión antes de soltar el botón. */
+    const val ESPERA_TURNO_MS = 15_000L
+
+    /** El segundo golpe de un doble toque llega antes de esto: no es que alguien quiera deshacer. */
+    fun yaSePuedeDeshacer(transcurridoMs: Long): Boolean = transcurridoMs >= 600L
+
+    /** Una decisión ya tomada tiene que salir aunque la pantalla se cierre: no depende de ella. */
+    internal val envios = kotlinx.coroutines.CoroutineScope(
+        kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main.immediate,
+    )
+
     const val SIN_CONEXION =
         "Sin conexión. Estas decisiones se toman solo con señal: inténtalo de nuevo cuando la tengas."
 
@@ -325,12 +339,12 @@ object DecisionesRules {
     fun lineaEnInicio(e: Elemento): String = listOf(e.grupo, linea(e)).filter { it.isNotBlank() }.joinToString(" · ")
 
     /**
-     * Lo mismo en un renglón: quién y cuánto; sin importe, lo primero del detalle (cuándo o qué), que es con lo que se decide.
+     * Lo mismo en un renglón: quién y cuánto; sin importe, los dos primeros datos del detalle (cuándo y cuánto tiempo o para qué).
      * El detalle completo sale al abrirlo.
      */
     fun lineaCorta(e: Elemento): String {
         val partes = listOfNotNull(personaSiFalta(e), e.montoCentavos?.let { Dinero.pesos(it) })
-        val clave = e.detalle.split(" · ").first().takeIf { e.montoCentavos == null && it.isNotBlank() }
+        val clave = e.detalle.split(" · ").take(2).joinToString(" · ").takeIf { e.montoCentavos == null && it.isNotBlank() }
         return (partes + (clave ?: grupoCorto(e.grupo))).filter { it.isNotBlank() }.joinToString(" · ")
     }
 

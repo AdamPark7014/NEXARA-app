@@ -502,7 +502,7 @@ private fun DetallePersona(
                             (forma?.noCumplidas ?: r.noCumplidas).let { n -> NxMetric("no", if (n == 1) "no cumplida" else "no cumplidas", "$n") },
                         ),
                     )
-                    if (forma != null) {
+                    if (forma != null && ((r.horasPlan ?: 0.0) > 0.0 || (r.horasReales ?: 0.0) > 0.0)) {
                         Text(
                             "${DesempenoRules.horas(r.horasPlan)} h planeadas, ${DesempenoRules.horas(r.horasReales)} h reales",
                             style = MaterialTheme.typography.bodySmall,

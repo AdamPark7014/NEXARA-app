@@ -140,7 +140,7 @@ internal object AsistenciaEquipoListas {
         val hasta = parseInstante(comida?.registro?.checkoutTime)
         return listOf(
             if (entrada != null) {
-                Fila("asistencia", "Entrada", "Registrada a las ${AttendanceUx.hora(entrada)}", AttendanceUx.hora(entrada), Tono.MARCA)
+                Fila("asistencia", "Entrada", "Registrada", AttendanceUx.hora(entrada), Tono.MARCA)
             } else {
                 Fila("asistencia", "Entrada", "Aún sin registrar", "—", Tono.APAGADO)
             },
@@ -158,7 +158,7 @@ internal object AsistenciaEquipoListas {
                 else -> Fila("pagos", "Comida", "Sin registrar todavía", "—", Tono.APAGADO)
             },
             if (salida != null) {
-                Fila("operativo", "Salida", "Registrada a las ${AttendanceUx.hora(salida)}", AttendanceUx.hora(salida), Tono.NORMAL)
+                Fila("operativo", "Salida", "Registrada", AttendanceUx.hora(salida), Tono.NORMAL)
             } else {
                 Fila("operativo", "Salida", if (entrada == null) "Después de tu entrada" else "Al terminar tu jornada", "—", Tono.APAGADO)
             },

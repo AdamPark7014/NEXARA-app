@@ -443,6 +443,9 @@ final class DecisionesTests: XCTestCase {
         // Cerrada, la fila dice el asunto en corto: el título entero se cortaba.
         XCTAssertEqual(DecisionesRules.lineaCorta(fila), "Persona Uno · $1,800.00 · Viáticos")
         XCTAssertEqual(DecisionesRules.grupoCorto("Solicitudes de RH"), "Solicitudes de RH")
+        // El segundo golpe de un doble toque no deshace.
+        XCTAssertFalse(DecisionesRules.yaSePuedeDeshacer(0.59))
+        XCTAssertTrue(DecisionesRules.yaSePuedeDeshacer(0.6))
     }
 
     func testElCuerpoConservaLosBooleanosYLaBajaTraeLoQueHayQueConfirmar() throws {

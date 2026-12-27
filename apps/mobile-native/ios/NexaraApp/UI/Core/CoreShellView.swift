@@ -525,6 +525,7 @@ struct CoreShellView: View {
                     .toolbar { closeItem }
                     // Raíz de cubierta: sin el «volver» del sistema (salía junto a la flecha propia).
                     .navigationBarBackButtonHidden(true)
+                    .volverDeslizando { overlay = nil }
             }
         case .activity(let id, let tab):
             NavigationStack {
@@ -533,6 +534,7 @@ struct CoreShellView: View {
                     .toolbar { closeItem }
                     // Raíz de cubierta: sin el «volver» del sistema (salía junto a la flecha propia).
                     .navigationBarBackButtonHidden(true)
+                    .volverDeslizando { overlay = nil }
             }
         case .person(let userId):
             NavigationStack {
@@ -541,6 +543,7 @@ struct CoreShellView: View {
                     .toolbar { closeItem }
                     // Raíz de cubierta: sin el «volver» del sistema (salía junto a la flecha propia).
                     .navigationBarBackButtonHidden(true)
+                    .volverDeslizando { overlay = nil }
             }
         case .comidas:
             NavigationStack {
@@ -549,6 +552,7 @@ struct CoreShellView: View {
                     .toolbar { closeItem }
                     // Raíz de cubierta: sin el «volver» del sistema (salía junto a la flecha propia).
                     .navigationBarBackButtonHidden(true)
+                    .volverDeslizando { overlay = nil }
             }
         case .extra(let module):
             NavigationStack {
@@ -559,6 +563,7 @@ struct CoreShellView: View {
                     .toolbar { closeItem }
                     // Raíz de cubierta: sin el «volver» del sistema (salía junto a la flecha propia).
                     .navigationBarBackButtonHidden(true)
+                    .volverDeslizando { overlay = nil }
             }
         case .proyecto(let id):
             NavigationStack {
@@ -567,6 +572,7 @@ struct CoreShellView: View {
                     .toolbar { closeItem }
                     // Raíz de cubierta: sin el «volver» del sistema (salía junto a la flecha propia).
                     .navigationBarBackButtonHidden(true)
+                    .volverDeslizando { overlay = nil }
             }
         case .factura(let id):
             NavigationStack {
@@ -575,6 +581,7 @@ struct CoreShellView: View {
                     .toolbar { closeItem }
                     // Raíz de cubierta: sin el «volver» del sistema (salía junto a la flecha propia).
                     .navigationBarBackButtonHidden(true)
+                    .volverDeslizando { overlay = nil }
             }
         case .viatico(let id):
             NavigationStack {
@@ -583,6 +590,7 @@ struct CoreShellView: View {
                     .toolbar { closeItem }
                     // Raíz de cubierta: sin el «volver» del sistema (salía junto a la flecha propia).
                     .navigationBarBackButtonHidden(true)
+                    .volverDeslizando { overlay = nil }
             }
         case .clientes(let id, let sector):
             NavigationStack {
@@ -591,6 +599,7 @@ struct CoreShellView: View {
                     .toolbar { closeItem }
                     // Raíz de cubierta: sin el «volver» del sistema (salía junto a la flecha propia).
                     .navigationBarBackButtonHidden(true)
+                    .volverDeslizando { overlay = nil }
             }
             .environmentObject(session)
         case .perfil:
@@ -600,6 +609,7 @@ struct CoreShellView: View {
                     .toolbar { closeItem }
                     // Raíz de cubierta: sin el «volver» del sistema (salía junto a la flecha propia).
                     .navigationBarBackButtonHidden(true)
+                    .volverDeslizando { overlay = nil }
             }
             .environmentObject(session)
         case .reciboNomina(let id):
@@ -609,6 +619,7 @@ struct CoreShellView: View {
                     .toolbar { closeItem }
                     // Raíz de cubierta: sin el «volver» del sistema (salía junto a la flecha propia).
                     .navigationBarBackButtonHidden(true)
+                    .volverDeslizando { overlay = nil }
             }
             .environmentObject(session)
         case .ausencias:
@@ -618,6 +629,7 @@ struct CoreShellView: View {
                     .toolbar { closeItem }
                     // Raíz de cubierta: sin el «volver» del sistema (salía junto a la flecha propia).
                     .navigationBarBackButtonHidden(true)
+                    .volverDeslizando { overlay = nil }
             }
             .environmentObject(session)
         case .incidencias(let todas, let id):
@@ -636,6 +648,7 @@ struct CoreShellView: View {
                 .toolbar { closeItem }
                 // Raíz de cubierta: sin el «volver» del sistema (salía junto a la flecha propia).
                 .navigationBarBackButtonHidden(true)
+                .volverDeslizando { overlay = nil }
             }
             .environmentObject(session)
         case .recibosNomina:
@@ -645,6 +658,7 @@ struct CoreShellView: View {
                     .toolbar { closeItem }
                     // Raíz de cubierta: sin el «volver» del sistema (salía junto a la flecha propia).
                     .navigationBarBackButtonHidden(true)
+                    .volverDeslizando { overlay = nil }
             }
             .environmentObject(session)
         }
@@ -833,5 +847,18 @@ struct CoreShellView: View {
             }
             try? await Task.sleep(nanoseconds: 45_000_000_000)
         }
+    }
+}
+
+private extension View {
+    /// Una cubierta no trae el gesto de volver del sistema: deslizar desde el borde izquierdo la cierra igual que su flecha. Va en la
+    /// raíz y no en el `NavigationStack`, para que una pantalla abierta encima siga regresando un solo paso.
+    func volverDeslizando(_ cerrar: @escaping () -> Void) -> some View {
+        simultaneousGesture(
+            DragGesture(minimumDistance: 24, coordinateSpace: .global).onEnded { gesto in
+                let avance = gesto.translation
+                if gesto.startLocation.x < 28, avance.width > 90, abs(avance.height) < avance.width / 2 { cerrar() }
+            }
+        )
     }
 }

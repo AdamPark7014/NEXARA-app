@@ -24,7 +24,7 @@ object ActividadTiempoRules {
         /** real ÷ plan, de 0 a 1: el anillo da una vuelta en el plan. `null` sin plan. */
         val avance: Float?,
         val estado: Estado,
-        /** «va en tiempo», «le quedan 40 min para el tope», «se pasó 25 min del tope». */
+        /** «dentro de lo planeado», «le quedan 40 min para el tope», «se pasó 25 min del tope». */
         val texto: String,
     )
 
@@ -75,7 +75,8 @@ object ActividadTiempoRules {
             val texto = if (tope != null) "le quedan ${formatoMinutos(tope - real)} para el tope" else "ya pasó lo planeado"
             return Medidor(real, plan, tope, avance, Estado.CERCA, texto)
         }
-        return Medidor(real, plan, tope, avance, Estado.EN_TIEMPO, "va en tiempo")
+        // Mide lo trabajado, no la fecha: «va en tiempo» salía junto a «Atrasada».
+        return Medidor(real, plan, tope, avance, Estado.EN_TIEMPO, "dentro de lo planeado")
     }
 
     /**

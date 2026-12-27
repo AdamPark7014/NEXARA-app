@@ -28,6 +28,14 @@ enum DecisionesRules {
 
     static var faltaMotivoTexto: String { "Escribe el motivo del rechazo (al menos \(motivoMinimo) letras)." }
     static let seDecideAbriendola = "Esto se decide abriéndolo."
+    /// Lo que dice el renglón mientras se puede deshacer: todavía no ha salido nada.
+    static let seMandaEnseguida = "Se manda en 5 segundos"
+    /// Pasados los 5 s, cuánto se espera a que termine otra decisión antes de soltar el botón.
+    static let esperaTurnoMs = 15_000
+
+    /// El segundo golpe de un doble toque llega antes de esto: no es que alguien quiera deshacer.
+    static func yaSePuedeDeshacer(_ transcurrido: TimeInterval) -> Bool { transcurrido >= 0.6 }
+
     static let sinSenalAlDecidir = "Sin conexión: la decisión no se registró, inténtalo cuando regrese la señal."
     static let otraDecisionEnCamino = "Hay otra decisión en camino. Espera un momento."
 
@@ -328,12 +336,12 @@ enum DecisionesRules {
         [limpio(fila.grupo.titulo), limpio(lineaSecundaria(fila.elemento))].compactMap { $0 }.joined(separator: " · ")
     }
 
-    /// Lo mismo en un renglón: quién y cuánto; sin importe, lo primero del detalle (cuándo o qué), que es con lo que se decide.
+    /// Lo mismo en un renglón: quién y cuánto; sin importe, los dos primeros datos del detalle (cuándo y cuánto tiempo o para qué).
     /// El detalle completo sale al abrirlo.
     static func lineaCorta(_ fila: Fila) -> String {
         let e = fila.elemento
         let partes = [personaSiFalta(e), montoTexto(e.montoCentavos)].compactMap { $0 }
-        let clave = e.montoCentavos == nil ? limpio(e.detalle)?.components(separatedBy: " · ").first : nil
+        let clave = e.montoCentavos == nil ? limpio(e.detalle)?.components(separatedBy: " · ").prefix(2).joined(separator: " · ") : nil
         return (partes + [clave ?? limpio(fila.grupo.titulo).map(grupoCorto)])
             .compactMap { $0 }
             .joined(separator: " · ")

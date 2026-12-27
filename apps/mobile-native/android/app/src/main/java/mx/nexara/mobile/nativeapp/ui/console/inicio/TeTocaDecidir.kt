@@ -19,12 +19,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,10 +47,13 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.AprobacionesRepository
 import mx.nexara.mobile.nativeapp.data.offline.NetworkMonitor
@@ -123,7 +130,7 @@ class TeTocaDecidirViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         _state.update { it.copy(decidiendo = elemento.llave, error = null, aviso = null) }
-        viewModelScope.launch {
+        DecisionesRules.envios.launch {
             try {
                 val yaEstaba = repo.decidirElemento(elemento, aprobar, motivo)
                 _state.update {
@@ -217,41 +224,43 @@ internal fun TeTocaDecidirSeccion(
             val visibles = if (abierta) lista else lista.take(DecisionesRules.EN_INICIO)
             NxGrupo(vidrio = true) {
                 visibles.forEachIndexed { i, elemento ->
-                    if (i > 0) HorizontalDivider(Modifier.padding(start = 62.dp), color = c.borderSubtle, thickness = 0.5.dp)
-                    val botones = DecisionesRules.botones(elemento, abre)
-                    val abiertaAqui = elegida == elemento.llave
-                    val bloqueada = !DecisionesRules.puedeDecidir(enLinea, state.decidiendo != null)
-                    val aprobar = {
-                        vm.decidir(elemento, aprobar = true) {
-                            elegida = null
-                            onDecidida()
+                    key(elemento.llave) {
+                        if (i > 0) HorizontalDivider(Modifier.padding(start = 62.dp), color = c.borderSubtle, thickness = 0.5.dp)
+                        val botones = DecisionesRules.botones(elemento, abre)
+                        val abiertaAqui = elegida == elemento.llave
+                        val bloqueada = !DecisionesRules.puedeDecidir(enLinea, state.decidiendo != null)
+                        val aprobar = {
+                            vm.decidir(elemento, aprobar = true) {
+                                elegida = null
+                                onDecidida()
+                            }
                         }
-                    }
-                    RenglonDeDecision(
-                        elemento = elemento,
-                        abierto = abiertaAqui,
-                        botones = botones,
-                        enCamino = state.decidiendo == elemento.llave,
-                        bloqueada = bloqueada,
-                        onAprobar = aprobar,
-                        onRevisar = { onRevisar(elemento) },
-                        onTocar = { if (state.decidiendo == null) elegida = if (abiertaAqui) null else elemento.llave },
-                    )
-                    if (abiertaAqui) {
-                        FilaDeDecision(
+                        RenglonDeDecision(
                             elemento = elemento,
-                            separador = false,
+                            abierto = abiertaAqui,
                             botones = botones,
                             enCamino = state.decidiendo == elemento.llave,
                             bloqueada = bloqueada,
-                            soloAcciones = true,
                             onAprobar = aprobar,
-                            onRechazar = {
-                                vm.limpiarError()
-                                rechazando = elemento
-                            },
                             onRevisar = { onRevisar(elemento) },
+                            onTocar = { if (state.decidiendo == null) elegida = if (abiertaAqui) null else elemento.llave },
                         )
+                        if (abiertaAqui) {
+                            FilaDeDecision(
+                                elemento = elemento,
+                                separador = false,
+                                botones = botones,
+                                enCamino = state.decidiendo == elemento.llave,
+                                bloqueada = bloqueada,
+                                soloAcciones = true,
+                                onAprobar = aprobar,
+                                onRechazar = {
+                                    vm.limpiarError()
+                                    rechazando = elemento
+                                },
+                                onRevisar = { onRevisar(elemento) },
+                            )
+                        }
                     }
                 }
             }
@@ -276,6 +285,63 @@ internal fun TeTocaDecidirSeccion(
     }
 }
 
+/** El «Deshacer» de un renglón que se aprobó de un toque: mientras [activa], nada ha salido al servidor. */
+internal class EsperaParaAprobar {
+    var activa by mutableStateOf(false)
+        private set
+    private var desde = 0L
+
+    fun empezar() {
+        desde = android.os.SystemClock.elapsedRealtime()
+        activa = true
+    }
+
+    fun deshacer() {
+        activa = false
+    }
+
+    /** El segundo golpe de un doble toque cae en «Deshacer»: ese no cuenta. */
+    fun deshacerATiempo() {
+        if (DecisionesRules.yaSePuedeDeshacer(android.os.SystemClock.elapsedRealtime() - desde)) deshacer()
+    }
+}
+
+/**
+ * Aprobar sigue siendo un toque, pero hay 5 s para arrepentirse (como al deslizar en el Inicio de dirección). Si la persona se va de la
+ * pantalla o de la app, sale en ese momento. Con otra decisión en camino o sin señal espera un poco; si no se libera, el botón vuelve y
+ * no se manda nada. El renglón va dentro de `key(elemento.llave)`: al salir otro de la lista, la espera se queda con el suyo.
+ */
+@Composable
+private fun rememberEsperaParaAprobar(libre: Boolean, onEnviar: () -> Unit): EsperaParaAprobar {
+    val espera = remember { EsperaParaAprobar() }
+    val estaLibre by rememberUpdatedState(libre)
+    val enviar by rememberUpdatedState(onEnviar)
+    if (espera.activa) {
+        LaunchedEffect(espera) {
+            delay(InicioV2Rules.PLAZO_DESHACER_MS)
+            val seLibero = withTimeoutOrNull(DecisionesRules.ESPERA_TURNO_MS) { snapshotFlow { estaLibre }.first { it } } == true
+            espera.deshacer()
+            if (seLibero) enviar()
+        }
+    }
+    val ciclo = LocalLifecycleOwner.current
+    DisposableEffect(espera, ciclo) {
+        val yaSeVa = {
+            if (espera.activa) {
+                espera.deshacer()
+                if (estaLibre) enviar()
+            }
+        }
+        val observador = LifecycleEventObserver { _, evento -> if (evento == Lifecycle.Event.ON_STOP) yaSeVa() }
+        ciclo.lifecycle.addObserver(observador)
+        onDispose {
+            ciclo.lifecycle.removeObserver(observador)
+            yaSeVa()
+        }
+    }
+    return espera
+}
+
 /** Un renglón de «Te toca decidir»: dibujo, título y una línea; a la derecha lo que se decide sin más, o la flecha de lo que hay que abrir. */
 @Composable
 internal fun RenglonDeDecision(
@@ -291,10 +357,16 @@ internal fun RenglonDeDecision(
     linea: String = if (abierto) DecisionesRules.lineaEnInicio(elemento) else DecisionesRules.lineaCorta(elemento),
 ) {
     val c = NxTheme.colors
+    val espera = rememberEsperaParaAprobar(libre = !bloqueada, onEnviar = onAprobar)
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable(onClickLabel = if (abierto) "Cierra el detalle" else "Abre el detalle para aprobar o rechazar", role = Role.Button, onClick = onTocar)
+            .clickable(
+                onClickLabel = if (abierto) "Cierra el detalle" else "Abre el detalle para aprobar o rechazar",
+                role = Role.Button,
+                // Abrirla para leerla mejor es pensarlo dos veces: lo que esperaba no se manda.
+                onClick = { espera.deshacer(); onTocar() },
+            )
             .heightIn(min = 60.dp)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -305,16 +377,28 @@ internal fun RenglonDeDecision(
             Text(elemento.titulo, style = MaterialTheme.typography.titleSmall, color = c.fg, maxLines = if (abierto) 4 else 2, overflow = TextOverflow.Ellipsis)
             Text(linea, style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = if (abierto) 6 else 2, overflow = TextOverflow.Ellipsis)
             // Con palabras y no con una flecha: ahí están el detalle completo y «Rechazar». La fila entera es el botón.
-            if (!abierto && botones == DecisionesRules.Botones.DECIDIR && elemento.confirmar == null) {
+            if (espera.activa) {
+                Text(
+                    DecisionesRules.SE_MANDA_ENSEGUIDA,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = c.successText,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            } else if (!abierto && botones == DecisionesRules.Botones.DECIDIR && elemento.confirmar == null) {
                 Text("Ver o rechazar", style = MaterialTheme.typography.labelMedium, color = c.brandText)
             }
         }
         when {
             abierto -> Unit
             enCamino -> CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = c.brandText)
+            espera.activa -> NxBotonDeFila(
+                "Deshacer",
+                onClick = espera::deshacerATiempo,
+                modifier = Modifier.semantics { contentDescription = "Deshacer ${elemento.titulo}" },
+            )
             botones == DecisionesRules.Botones.DECIDIR && elemento.confirmar == null -> NxBotonDeFila(
                 DecisionesRules.textoAccion(elemento),
-                onClick = onAprobar,
+                onClick = espera::empezar,
                 habilitado = !bloqueada,
                 modifier = Modifier.semantics { contentDescription = "${DecisionesRules.textoAccion(elemento)} ${elemento.titulo}" },
             )

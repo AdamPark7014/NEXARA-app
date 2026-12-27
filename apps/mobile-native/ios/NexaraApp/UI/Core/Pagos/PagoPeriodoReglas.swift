@@ -144,7 +144,7 @@ enum PagoPeriodoReglas {
         if ajuste != nil, motivo.trimmingCharacters(in: .whitespacesAndNewlines).count < 5 {
             return "Escribe el motivo del ajuste (al menos 5 letras)."
         }
-        if total <= 0 { return "No hay nada que pagar con estos descuentos." }
+        if total <= 0 { return "El total queda en cero: no hay nada que pagar." }
         if forma != efectivo && !conComprobante { return "Adjunta el comprobante de la transferencia o del depósito." }
         return nil
     }

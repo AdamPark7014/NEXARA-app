@@ -332,7 +332,9 @@ fun VehiculosScreen(
     // Lo que ya pidió alguien no está disponible: va aparte y no suma en la cuenta.
     val apartada: (VehiculoFlotaDto) -> Boolean = { it.pedidaPorOtro == true || PrestamosRules.tieneSolicitudPendiente(it, state.solicitudes) }
     val libres = state.disponibles.count { !apartada(it) }
-    val (apartadasVistas, libresVistas) = disponiblesVistos.partition(apartada)
+    val (conDuenio, libresVistas) = disponiblesVistos.partition(apartada)
+    // La que pediste tú ya está en «Lo que sigue», con su «Cancelar».
+    val apartadasVistas = conDuenio.filterNot { PrestamosRules.tieneSolicitudPendiente(it, state.solicitudes) }
 
     NxScreenScaffold(isRefreshing = state.refreshing, onRefresh = { vm.load(refresh = true) }) {
         AccionesDeVehiculos(

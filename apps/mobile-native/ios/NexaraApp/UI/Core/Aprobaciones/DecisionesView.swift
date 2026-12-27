@@ -73,7 +73,7 @@ struct SeccionDecisiones: View {
         }
     }
 
-    /// Un toque y listo: sin diálogo de confirmación (el botón dice lo que hace y el servidor vuelve a validar).
+    /// Sin diálogo de confirmación: el renglón ya esperó 5 s con «Deshacer» y el servidor vuelve a validar.
     private func aprobar(_ grupo: GrupoDecision, _ elemento: ElementoDecision) {
         guard !ocupado else { return }
         Task { @MainActor in
@@ -194,11 +194,67 @@ struct RenglonDeDecision: View {
     let onRevisar: () -> Void
     let onTocar: () -> Void
 
+    /// Aprobar sigue siendo un toque, pero hay 5 s para arrepentirse (como al deslizar en el Inicio de dirección).
+    private enum Espera { case ninguna, corriendo, vencida }
+
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var espera: Espera = .ninguna
+    @State private var desde = Date.distantPast
+    @State private var reloj: Task<Void, Never>?
+
+    private var esperando: Bool { espera != .ninguna }
+
     var body: some View {
+        contenido
+            // Pasó el plazo: sale en cuanto no haya otra decisión en camino.
+            .onChange(of: espera == .vencida && !ocupado) { _, listo in
+                if listo { mandar() }
+            }
+            // Si la persona se va de la pantalla o de la app, sale en ese momento.
+            .onChange(of: scenePhase) { _, fase in
+                if fase == .background { mandarAlIrse() }
+            }
+            .onDisappear { mandarAlIrse() }
+    }
+
+    private func empezar() {
+        desde = Date()
+        espera = .corriendo
+        reloj?.cancel()
+        reloj = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: UInt64(InicioV2Rules.plazoDeshacerMs) * 1_000_000)
+            if Task.isCancelled { return }
+            espera = .vencida
+            try? await Task.sleep(nanoseconds: UInt64(DecisionesRules.esperaTurnoMs) * 1_000_000)
+            if Task.isCancelled { return }
+            // No se liberó: el botón vuelve y no se manda nada.
+            espera = .ninguna
+        }
+    }
+
+    private func deshacer() {
+        reloj?.cancel()
+        reloj = nil
+        espera = .ninguna
+    }
+
+    private func mandar() {
+        deshacer()
+        onAprobar()
+    }
+
+    private func mandarAlIrse() {
+        guard esperando else { return }
+        if ocupado { deshacer() } else { mandar() }
+    }
+
+    private var contenido: some View {
         HStack(spacing: 8) {
             Button {
                 guard !ocupado else { return }
                 NxHaptics.tick()
+                // Abrirla para leerla mejor es pensarlo dos veces: lo que esperaba no se manda.
+                deshacer()
                 onTocar()
             } label: {
                 HStack(alignment: .center, spacing: 12) {
@@ -215,7 +271,11 @@ struct RenglonDeDecision: View {
                                 .lineLimit(abierto ? nil : 2)
                         }
                         // Con palabras y no con una flecha: ahí están el detalle completo y «Rechazar». La fila entera es el botón.
-                        if seAbre {
+                        if esperando {
+                            Text(DecisionesRules.seMandaEnseguida)
+                                .font(NxV2Type.secundarioFuerte)
+                                .foregroundStyle(NxColors.successText)
+                        } else if seAbre {
                             Text("Ver o rechazar")
                                 .font(NxV2Type.secundarioFuerte)
                                 .foregroundStyle(NxColors.brandText)
@@ -248,8 +308,14 @@ struct RenglonDeDecision: View {
         let botones = DecisionesRules.botones(grupo: grupo, elemento: elemento, abre: abre)
         if enCamino {
             ProgressView().controlSize(.small).frame(width: 60)
+        } else if esperando {
+            NxBotonDeFila(titulo: "Deshacer") {
+                // El segundo golpe de un doble toque cae aquí: ese no cuenta.
+                if DecisionesRules.yaSePuedeDeshacer(Date().timeIntervalSince(desde)) { deshacer() }
+            }
+            .accessibilityLabel("Deshacer \(DecisionesRules.tituloElemento(elemento))")
         } else if let principal = botones.principal, elemento.confirmar == nil {
-            NxBotonDeFila(titulo: principal, habilitado: !ocupado, accion: onAprobar)
+            NxBotonDeFila(titulo: principal, habilitado: !ocupado, accion: empezar)
                 .accessibilityLabel("\(principal) \(DecisionesRules.tituloElemento(elemento))")
         } else if botones.revisar, grupo.clave != .cotizaciones {
             NxBotonDeFila(titulo: DecisionesRules.textoRevisar, accion: onRevisar)

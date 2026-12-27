@@ -27,10 +27,9 @@ enum BandejaRules {
         )
     }
 
-    /// «28 te tocan · 27 de otros equipos» o «Nada te toca · 3 de otros equipos».
+    /// «28 te tocan · 27 de otros equipos» o «3 de otros equipos».
     static func resumen(_ e: Evidencias) -> String {
         var partes: [String] = []
-        if e.teTocan.isEmpty, !e.deOtros.isEmpty { partes.append("Nada te toca") }
         if e.teTocan.count == 1 { partes.append("1 te toca") }
         if e.teTocan.count > 1 { partes.append("\(NxFormat.integer(e.teTocan.count)) te tocan") }
         if e.deOtros.count == 1 { partes.append("1 de otro equipo") }

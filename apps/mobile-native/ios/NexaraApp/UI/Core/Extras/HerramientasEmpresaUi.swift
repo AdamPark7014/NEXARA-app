@@ -314,10 +314,7 @@ struct TarjetaInventario: View {
                         .accessibilityLabel("Editar \(HerramientasReglas.tituloPieza(pieza))")
                 }
                 if let onBorrar {
-                    Button("Borrar para siempre", role: .destructive, action: onBorrar)
-                        .font(NxType.bodySmall.weight(.semibold))
-                        .foregroundStyle(NxColors.dangerText)
-                        .frame(minHeight: 44)
+                    NxMasDeFila(de: HerramientasReglas.tituloPieza(pieza), titulo: "Borrar para siempre", accion: onBorrar)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

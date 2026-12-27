@@ -240,8 +240,11 @@ fun FormatosScreen(
         try {
             val lista = formatosDePrueba ?: withContext(Dispatchers.IO) { repo.formatosActividad() }
             formatos = lista
-            lista.firstOrNull()?.let { elegir(it) }
-            if (formatosDePrueba != null) return@LaunchedEffect
+            // Sin elegir uno por la persona: salía «Asignar 2 actividades» de un atajo que nadie tocó.
+            if (formatosDePrueba != null) {
+                lista.firstOrNull()?.let { elegir(it) }
+                return@LaunchedEffect
+            }
             catalogo = withContext(Dispatchers.IO) { runCatching { repo.tiposActividad() }.getOrNull() }
         } catch (e: Exception) {
             error = e.toUserMessage("No se pudieron cargar los formatos")
@@ -407,7 +410,7 @@ fun FormatosScreen(
                 )
                 elegido?.let { Text(FormatosRules.usos(it.usos), fontSize = 12.sp, color = c.muted) }
                 // «Quién» sirve al atajo de la lista y al escrito: va antes de los dos.
-                Etiqueta("Quién *")
+                Etiqueta(if (onAsignarA != null) "Quién lleva el atajo *" else "Quién *")
                 Column {
                     NxSecondaryButton(
                         text = responsable?.nombre ?: "Elige a la persona",

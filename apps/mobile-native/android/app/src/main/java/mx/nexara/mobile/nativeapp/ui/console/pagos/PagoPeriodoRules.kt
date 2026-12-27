@@ -121,7 +121,7 @@ object PagoPeriodoRules {
     fun faltaParaPagar(total: Long, forma: String, conComprobante: Boolean, ajuste: Long?, motivo: String): String? = when {
         ajuste == 0L -> "Escribe cuánto sumar o restar en el ajuste."
         ajuste != null && motivo.trim().length < 5 -> "Escribe el motivo del ajuste (al menos 5 letras)."
-        total <= 0L -> "No hay nada que pagar con estos descuentos."
+        total <= 0L -> "El total queda en cero: no hay nada que pagar."
         forma != EFECTIVO && !conComprobante -> "Adjunta el comprobante de la transferencia o del depósito."
         else -> null
     }

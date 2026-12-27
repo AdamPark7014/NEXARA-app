@@ -244,3 +244,23 @@ struct NxSeccionMaqueta<Contenido: View>: View {
         .accessibilityIdentifier(identificador ?? "")
     }
 }
+
+/// «⋯» de un renglón con lo que casi nunca se usa y no tiene vuelta: en rojo en cada fila gritaba más que el dato.
+struct NxMasDeFila: View {
+    let de: String
+    let titulo: String
+    let accion: () -> Void
+
+    var body: some View {
+        Menu {
+            Button(titulo, systemImage: "trash", role: .destructive, action: accion)
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(NxColors.muted)
+                .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel("Más opciones de \(de)")
+    }
+}

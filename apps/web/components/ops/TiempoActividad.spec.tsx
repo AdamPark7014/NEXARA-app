@@ -8,10 +8,10 @@ describe("TiempoActividad", () => {
     render(<TiempoActividad minutosPlan={450} minutosReales={340} enCurso />);
     expect(screen.getByText("5 h 40 min")).toBeTruthy();
     expect(screen.getByText("de 7 h 30 min planeadas")).toBeTruthy();
-    expect(screen.getByText("va en tiempo")).toBeTruthy();
+    expect(screen.getByText("dentro de lo planeado")).toBeTruthy();
     expect(screen.getByText(/Tope: 9 h 23 min \(plan \+ 25 %\)/)).toBeTruthy();
     expect(screen.getByText("en curso")).toBeTruthy();
-    expect(screen.getByRole("img").getAttribute("aria-label")).toMatch(/de 7 h 30 min planeadas: va en tiempo/);
+    expect(screen.getByRole("img").getAttribute("aria-label")).toMatch(/de 7 h 30 min planeadas: dentro de lo planeado/);
   });
 
   it("marca cuando se pasa del tope", () => {

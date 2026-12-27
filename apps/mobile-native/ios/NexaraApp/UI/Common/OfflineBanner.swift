@@ -77,13 +77,13 @@ struct OfflineBanner: View {
             return ["Sin conexión", "\(pending) por enviar (con fotos)"]
         }
         if !online {
-            return ["Sin conexión", "tus cambios y fotos se enviarán al volver la señal"]
+            return ["Sin conexión", "Tus cambios y fotos se enviarán al volver la señal"]
         }
         // Lo que el servidor negó va antes que lo que está por salir: eso no se arregla solo.
         if rechazadas > 0 {
             return [
                 rechazadas == 1 ? "Un cambio no se pudo enviar" : "\(rechazadas) cambios no se pudieron enviar",
-                "siguen guardados en tu teléfono"
+                "Siguen guardados en tu teléfono"
             ]
         }
         if pending > 0 {

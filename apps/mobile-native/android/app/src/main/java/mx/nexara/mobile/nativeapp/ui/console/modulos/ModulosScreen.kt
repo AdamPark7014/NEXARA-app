@@ -411,7 +411,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.resultados(
     onCliente: (Long) -> Unit,
 ) {
     val locales = visibles.filter { ModulosRules.coincide(it, consulta, ModulosRules.resumen(it, rol)) }
-        .map { ModulosRules.Resultado(ModulosRules.TipoResultado.MODULO, 0L, it.clave, it.etiqueta, it.familia.titulo) }
+        .map { ModulosRules.Resultado(ModulosRules.TipoResultado.MODULO, 0L, it.clave, it.etiqueta, ModulosRules.resumen(it, rol)) }
     val grupos = ModulosRules.agruparResultados(locales + state.remotos)
     if (grupos.isEmpty()) {
         item(key = "sin-resultados") {

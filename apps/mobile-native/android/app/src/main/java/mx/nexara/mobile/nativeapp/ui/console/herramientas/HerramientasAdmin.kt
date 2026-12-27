@@ -514,14 +514,14 @@ internal fun LazyListScope.seccionInventario(
                     SeguimientoHerramientas.paraQue(pieza.poseedor?.para)?.let {
                         Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    if (onEditar != null && pieza.id != null) {
-                        TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { onEditar(pieza) }) {
-                            Text("Editar", fontWeight = FontWeight.SemiBold)
+                    if (pieza.id != null) Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (onEditar != null) {
+                            TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { onEditar(pieza) }) {
+                                Text("Editar", fontWeight = FontWeight.SemiBold)
+                            }
                         }
-                    }
-                    if (onBorrar != null && pieza.id != null) {
-                        TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { onBorrar(pieza) }) {
-                            Text("Borrar para siempre", color = NxColors.DangerText, fontWeight = FontWeight.SemiBold)
+                        if (onBorrar != null) {
+                            mx.nexara.mobile.nativeapp.ui.enterprise.NxMasDeFila("esta herramienta", "Borrar para siempre") { onBorrar(pieza) }
                         }
                     }
                 }

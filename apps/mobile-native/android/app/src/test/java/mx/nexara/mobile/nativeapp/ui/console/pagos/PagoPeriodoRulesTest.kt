@@ -59,7 +59,7 @@ class PagoPeriodoRulesTest {
         assertNull(r.faltaParaPagar(100, "efectivo", false, null, ""))
         assertNull(r.faltaParaPagar(100, "transferencia", true, 500, "Bono de obra"))
         assertEquals("Escribe cuánto sumar o restar en el ajuste.", r.faltaParaPagar(100, "efectivo", false, 0, "Bono"))
-        assertEquals("No hay nada que pagar con estos descuentos.", r.faltaParaPagar(0, "efectivo", false, null, ""))
+        assertEquals("El total queda en cero: no hay nada que pagar.", r.faltaParaPagar(0, "efectivo", false, null, ""))
     }
 
     @Test

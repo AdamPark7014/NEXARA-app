@@ -412,13 +412,20 @@ class DecisionesRulesTest {
         assertEquals("Viáticos por autorizar · Persona Uno · $1,800.00 · Transporte", DecisionesRules.lineaEnInicio(e))
         // Cerrada, la fila dice el asunto en corto: el título entero se cortaba.
         assertEquals("Persona Uno · $1,800.00 · Viáticos", DecisionesRules.lineaCorta(e))
-        // Sin importe, lo primero del detalle: cuándo sale el vehículo, qué días pide.
-        val vehiculo = e.copy(montoCentavos = null, detalle = "27 dic 09:00 a 18:00 · Plantel Norte")
-        assertEquals("Persona Uno · 27 dic 09:00 a 18:00", DecisionesRules.lineaCorta(vehiculo))
+        // Sin importe, los dos primeros datos: cuándo sale y a dónde. Con uno solo no se podía decidir.
+        val vehiculo = e.copy(montoCentavos = null, detalle = "27 dic 09:00 a 18:00 · Plantel Norte · Entregar equipo")
+        assertEquals("Persona Uno · 27 dic 09:00 a 18:00 · Plantel Norte", DecisionesRules.lineaCorta(vehiculo))
         assertEquals("Persona Uno · Viáticos", DecisionesRules.lineaCorta(vehiculo.copy(detalle = "")))
         assertEquals("Solicitudes de RH", DecisionesRules.grupoCorto("Solicitudes de RH"))
         assertEquals("Autorizaste «Casetas».", DecisionesRules.mensajeDecidido(e, true))
         assertEquals("Rechazaste «Casetas».", DecisionesRules.mensajeDecidido(e, false))
+    }
+
+    @Test
+    fun `el segundo golpe de un doble toque no deshace`() {
+        assertEquals(false, DecisionesRules.yaSePuedeDeshacer(0L))
+        assertEquals(false, DecisionesRules.yaSePuedeDeshacer(599L))
+        assertEquals(true, DecisionesRules.yaSePuedeDeshacer(600L))
     }
 
     @Test

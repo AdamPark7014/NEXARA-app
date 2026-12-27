@@ -21,7 +21,7 @@ enum ActividadTiempoRules {
         /// real ÷ plan, de 0 a 1: el anillo da una vuelta en el plan. nil sin plan.
         let avance: Double?
         let estado: Estado
-        /// «va en tiempo», «le quedan 40 min para el tope», «se pasó 25 min del tope».
+        /// «dentro de lo planeado», «le quedan 40 min para el tope», «se pasó 25 min del tope».
         let texto: String
     }
 
@@ -81,7 +81,8 @@ enum ActividadTiempoRules {
             }
             return Medidor(real: real, plan: plan, tope: tope, avance: avance, estado: .cerca, texto: texto)
         }
-        return Medidor(real: real, plan: plan, tope: tope, avance: avance, estado: .enTiempo, texto: "va en tiempo")
+        // Mide lo trabajado, no la fecha: «va en tiempo» salía junto a «Atrasada».
+        return Medidor(real: real, plan: plan, tope: tope, avance: avance, estado: .enTiempo, texto: "dentro de lo planeado")
     }
 
     /// Sin plan y sin nada trabajado no hay nada que contar: la tarjeta no se pinta.

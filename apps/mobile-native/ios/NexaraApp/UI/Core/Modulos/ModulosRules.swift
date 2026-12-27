@@ -297,7 +297,7 @@ enum ModulosRules {
     static func resultadosDeModulos(_ visibles: [Modulo], consulta: String, rol: RolDelMenu) -> [Resultado] {
         visibles
             .filter { coincide($0, consulta: consulta, resumen: resumen($0, rol: rol)) }
-            .map { Resultado(tipo: .modulo, idNumero: 0, clave: $0.clave, titulo: $0.etiqueta, detalle: $0.familia.titulo) }
+            .map { Resultado(tipo: .modulo, idNumero: 0, clave: $0.clave, titulo: $0.etiqueta, detalle: resumen($0, rol: rol)) }
     }
 
     static func resultadosDePersonas(_ personas: [PersonaAsignable], consulta: String) -> [Resultado] {

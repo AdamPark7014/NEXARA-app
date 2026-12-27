@@ -64,7 +64,11 @@ struct VehiculosView: View {
 
     /// Lo que ya pidió alguien no está disponible: va aparte y no suma en la cuenta.
     private func apartada(_ v: VehiculoFlota) -> Bool {
-        v.pedidaPorOtro || FlotillaRules.estadoDeUnidad(v, solicitudes: datos.solicitudes).texto == "Solicitud pendiente"
+        v.pedidaPorOtro || laPediste(v)
+    }
+
+    private func laPediste(_ v: VehiculoFlota) -> Bool {
+        FlotillaRules.estadoDeUnidad(v, solicitudes: datos.solicitudes).texto == "Solicitud pendiente"
     }
 
     private func unidades(_ lista: [VehiculoFlota]) -> some View {
@@ -253,7 +257,8 @@ struct VehiculosView: View {
                 if !disponibles.isEmpty {
                     let libres = disponibles.filter { !apartada($0) }.count
                     let libresVistas = disponiblesVisibles.filter { !apartada($0) }
-                    let apartadasVistas = disponiblesVisibles.filter { apartada($0) }
+                    // La que pediste tú ya está en «Lo que sigue», con su «Cancelar».
+                    let apartadasVistas = disponiblesVisibles.filter { apartada($0) && !laPediste($0) }
                     VStack(alignment: .leading, spacing: 8) {
                         NxTituloConLupa(
                             titulo: "Disponibles · \(libres)",

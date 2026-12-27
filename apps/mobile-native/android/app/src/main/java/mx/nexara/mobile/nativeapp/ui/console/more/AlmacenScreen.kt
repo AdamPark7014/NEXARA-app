@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -583,7 +584,14 @@ private fun FilaDeExistencia(nivel: StockLevelDto, onBorrar: (() -> Unit)? = nul
     }
     val toque = if (onMinimo != null) Modifier.clickable(onClickLabel = "Cambiar el mínimo", onClick = onMinimo) else Modifier
     Column(Modifier.fillMaxWidth().then(toque).padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        TituloConChip(AlmacenRules.titulo(nivel), estado, tono)
+        if (onBorrar == null) {
+            TituloConChip(AlmacenRules.titulo(nivel), estado, tono)
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { TituloConChip(AlmacenRules.titulo(nivel), estado, tono) }
+                mx.nexara.mobile.nativeapp.ui.enterprise.NxMasDeFila(AlmacenRules.titulo(nivel), "Borrar para siempre", onBorrar)
+            }
+        }
         Text(
             AlmacenRules.detalleTexto(nivel),
             style = MaterialTheme.typography.bodySmall,
@@ -594,11 +602,6 @@ private fun FilaDeExistencia(nivel: StockLevelDto, onBorrar: (() -> Unit)? = nul
         AlmacenRules.progreso(nivel)?.let { avance ->
             // El valor ya se dice con palabras en la línea de arriba.
             BarraConPorcentaje(avance, tono.punto(), Modifier.padding(top = 4.dp))
-        }
-        if (onBorrar != null) {
-            TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = onBorrar) {
-                Text("Borrar para siempre", color = NxColors.DangerText, fontWeight = FontWeight.SemiBold)
-            }
         }
     }
 }

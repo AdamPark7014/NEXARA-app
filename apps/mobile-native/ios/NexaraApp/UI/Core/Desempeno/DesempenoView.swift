@@ -464,9 +464,11 @@ struct DesempenoPersonaView: View {
                     let r = d.resumen
                     NxCifrasCompactas(cifras: cifras(d))
                     if d.forma != nil {
-                        Text("\(horas(r.horasPlan)) h planeadas, \(horas(r.horasReales)) h reales")
-                            .font(NxV2Type.nota)
-                            .foregroundStyle(NxColors.fg2)
+                        if r.horasPlan > 0 || r.horasReales > 0 {
+                            Text("\(horas(r.horasPlan)) h planeadas, \(horas(r.horasReales)) h reales")
+                                .font(NxV2Type.nota)
+                                .foregroundStyle(NxColors.fg2)
+                        }
                         if !d.actividades.isEmpty { comoLeFue(d) }
                     }
                     if d.actividades.isEmpty {

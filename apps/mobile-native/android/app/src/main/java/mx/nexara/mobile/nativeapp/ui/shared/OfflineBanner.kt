@@ -29,9 +29,9 @@ internal fun lineasOfflineBanner(isOffline: Boolean, pendingMutations: Int, rech
     isOffline && pendingMutations > 0 ->
         listOf("Sin conexión", "$pendingMutations por enviar (con fotos)")
     isOffline ->
-        listOf("Sin conexión", "tus cambios y fotos se enviarán al volver la señal")
+        listOf("Sin conexión", "Tus cambios y fotos se enviarán al volver la señal")
     rechazadas > 0 ->
-        listOf(if (rechazadas == 1) "Un cambio no se pudo enviar" else "$rechazadas cambios no se pudieron enviar", "siguen guardados en tu teléfono")
+        listOf(if (rechazadas == 1) "Un cambio no se pudo enviar" else "$rechazadas cambios no se pudieron enviar", "Siguen guardados en tu teléfono")
     pendingMutations > 0 ->
         listOf("Pendientes de enviar: $pendingMutations")
     else -> emptyList()

@@ -609,7 +609,8 @@ fun MyProfileScreen(
                             profileState.loading -> "Cargando…"
                             cuentaDireccion -> "Teléfono y contacto de emergencia"
                             faltan.isEmpty() -> "Perfil completo"
-                            else -> "Faltan ${faltan.size}: " + faltan.take(3).joinToString(", ").lowercase().replaceFirstChar { it.uppercase() }
+                            // Lo que falta ya lo dice la tarjeta de arriba, con sus nombres.
+                            else -> "Contacto, domicilio y documentos"
                         },
                         fin = {
                             Icon(
@@ -1024,7 +1025,7 @@ private fun ProfileCoreSummary(
     NxCard(contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (conCabecera) {
-                Text("Perfil completo", style = MaterialTheme.typography.titleMedium, color = slate)
+                Text(if (state.camposQueFaltan.isEmpty()) "Perfil completo" else "Completa tu perfil", style = MaterialTheme.typography.titleMedium, color = slate)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
                         NxFormatoCampo.porcentaje(pct),

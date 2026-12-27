@@ -307,9 +307,8 @@ struct MyProfileView: View {
 
     private func subtituloDeMisDatos(direccion: Bool) -> String {
         guard !direccion, profile != nil, !loading, error == nil else { return "Contacto, datos personales y trabajo" }
-        let faltan = Self.camposFaltantes(form).count
-        if faltan == 0 { return "Todo al día" }
-        return faltan == 1 ? "Te falta 1 dato" : "Te faltan \(faltan) datos"
+        // Lo que falta ya lo dice la tarjeta de arriba, con sus nombres.
+        return Self.camposFaltantes(form).isEmpty ? "Todo al día" : "Contacto, datos personales y trabajo"
     }
 
     /// «Tus aprobaciones» y «Cuando no esté». Cada uno decide solo si se dibuja con el estado de su carga; las cuentas
@@ -500,7 +499,7 @@ struct MyProfileView: View {
         return NxAgrupada {
             VStack(alignment: .leading, spacing: NxSpacing.s) {
                 // El título no repite la cifra: la dice la barra («86 %»).
-                Text("Perfil completo")
+                Text(faltan.isEmpty ? "Perfil completo" : "Completa tu perfil")
                     .font(NxV2Type.seccion)
                     .foregroundStyle(NxColors.fg)
                     .accessibilityAddTraits(.isHeader)

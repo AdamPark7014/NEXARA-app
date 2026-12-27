@@ -661,7 +661,7 @@ enum AsistenciaPremiumReglas {
         var filas: [FilaLista] = []
         if let entrada {
             filas.append(FilaLista(id: "entrada", dibujo: "asistencia", titulo: "Entrada",
-                                   subtitulo: "Registrada a las \(AttendanceClock.shortTime(entrada))",
+                                   subtitulo: "Registrada",
                                    valor: AttendanceClock.shortTime(entrada), tono: .marca))
         } else {
             filas.append(FilaLista(id: "entrada", dibujo: "asistencia", titulo: "Entrada",
@@ -686,7 +686,7 @@ enum AsistenciaPremiumReglas {
         }
         if let salida {
             filas.append(FilaLista(id: "salida", dibujo: "operativo", titulo: "Salida",
-                                   subtitulo: "Registrada a las \(AttendanceClock.shortTime(salida))",
+                                   subtitulo: "Registrada",
                                    valor: AttendanceClock.shortTime(salida), tono: .normal))
         } else {
             filas.append(FilaLista(id: "salida", dibujo: "operativo", titulo: "Salida",

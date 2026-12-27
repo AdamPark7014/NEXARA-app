@@ -136,7 +136,7 @@ fun NuevoViaticoScreen(
         FotoDelTicket(ticket = ticket, habilitado = !state.enviando, onTomar = { camaraAbierta = true })
         state.accionError?.let { NxErrorBlock(it) }
         Text(
-            "Lo autorizan project manager y dirección; después administración te deposita. Sin señal, queda en la cola y sale solo.",
+            "Lo autorizan project manager y dirección; después administración te deposita. Sin señal, se guarda en el teléfono y se manda solo.",
             style = MaterialTheme.typography.bodySmall,
             color = NxColors.Muted,
         )

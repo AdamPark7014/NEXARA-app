@@ -252,7 +252,7 @@ export type MedidorTiempo = {
   /** real ÷ plan, de 0 a 1.5 (el anillo da una vuelta en el plan). null sin plan. */
   avance: number | null;
   estado: "sin_plan" | "en_tiempo" | "cerca" | "excedida";
-  /** «va en tiempo», «le quedan 40 min para el tope», «se pasó 25 min del tope». */
+  /** «dentro de lo planeado», «le quedan 40 min para el tope», «se pasó 25 min del tope». */
   texto: string;
 };
 
@@ -286,7 +286,7 @@ export function medidorDeTiempo(e: {
       texto: tope != null ? `le quedan ${formatoMinutos(tope - real)} para el tope` : "ya pasó lo planeado",
     };
   }
-  return { real, plan, tope, avance, estado: "en_tiempo", texto: "va en tiempo" };
+  return { real, plan, tope, avance, estado: "en_tiempo", texto: "dentro de lo planeado" };
 }
 
 /** La única acción de quien recibe una actividad (regla del dueño, 18-09). */

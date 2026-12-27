@@ -28,7 +28,7 @@ class ActividadTiempoRulesTest {
     fun enTiempoMientrasNoPasaElPlan() {
         val m = ActividadTiempoRules.medidor(minutosPlan = 120.0, minutosReales = 60.0, tiempoMaximoMin = null)
         assertEquals(Estado.EN_TIEMPO, m.estado)
-        assertEquals("va en tiempo", m.texto)
+        assertEquals("dentro de lo planeado", m.texto)
         assertEquals(150, m.tope) // plan + 25 %
         assertEquals(0.5f, m.avance!!, 0.0001f)
         assertEquals("1 h", ActividadTiempoRules.realTexto(m))

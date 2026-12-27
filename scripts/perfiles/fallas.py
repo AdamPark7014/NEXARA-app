@@ -58,18 +58,20 @@ def con_fallas(numero, nombre, pasos):
     confirma, comprueba = pasos[i + 1:fin], pasos[fin:]
     # «Cancelar» solo está con la hoja abierta: el error pudo dejar fuera de la vista el campo que se busca.
     abierta = next((f"{p[1]}|^Cancelar$" for p in comprueba if p[0] == "no"), boton)
+    # Aprobar espera 5 s por si alguien lo deshace: la falla se ve cuando sale.
+    sale = [("espera", "6")] if any("|Deshacer)" in p[1] for p in comprueba) else []
     if nombre.startswith("Asignar "):
         # Lo dice un aviso que se va a los segundos, y «Asignar» también está en la lista: cuenta que la hoja se cerró.
         abierta, comprueba = r"^Cancelar$", [("no", r"^Cancelar$")]
     # Lo que se mandó antes con foto y ubicación tiene que haber salido: la falla es para el último toque.
     foto = [("espera", "25")] if any("Obturador" in p[1] for p in pasos[1:i]) else []
-    antes = [("averia", "vencida"), *pasos[:i], *foto, ("averia", "caido"), pasos[i], *confirma, *DICE]
+    antes = [("averia", "vencida"), *pasos[:i], *foto, ("averia", "caido"), pasos[i], *confirma, *sale, *DICE]
     otra = [("otra", abierta, clase, boton), *confirma]
     falla = ("perdida", "doble", "corte")[(numero + VUELTA) % 3]
     if falla == "doble":
-        medio = [("averia", "lento"), ("doble", clase, boton), *confirma, ("espera", "10"), ("averia", "bien")]
+        medio = [("averia", "lento"), ("doble", clase, boton), *confirma, *sale, ("espera", "10"), ("averia", "bien")]
     else:
-        medio = [("averia", falla), pasos[i], *confirma, *DICE, ("averia", "bien"), *otra, ("espera", "34")]
+        medio = [("averia", falla), pasos[i], *confirma, *sale, *DICE, ("averia", "bien"), *otra, ("espera", "34")]
     return [*antes, *medio, ("verifica", str(vista)), *comprueba]
 
 

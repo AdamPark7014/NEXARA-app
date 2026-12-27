@@ -29,7 +29,7 @@ class BandejaRulesTest {
         fun r(n: Int, m: Int) = BandejaRules.Evidencias(List(n) { rev(it.toLong()) }, List(m) { rev(it.toLong()) })
         assertEquals("28 te tocan · 27 de otros equipos", BandejaRules.resumen(r(28, 27)))
         assertEquals("1 te toca", BandejaRules.resumen(r(1, 0)))
-        assertEquals("Nada te toca · 3 de otros equipos", BandejaRules.resumen(r(0, 3)))
+        assertEquals("3 de otros equipos", BandejaRules.resumen(r(0, 3)))
         assertEquals("", BandejaRules.resumen(r(0, 0)))
     }
 

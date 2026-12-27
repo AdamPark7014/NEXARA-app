@@ -164,6 +164,19 @@ struct InicioView: View {
         }
         // Fase 0 del Inicio premium (20-12): el fondo con profundidad sutil (dos halos de marca) en vez del gris plano.
         .background(NxFondoProfundo().ignoresSafeArea())
+        // Al subir, las tarjetas se desvanecen bajo la hora en vez de cortarse en seco.
+        .overlay(alignment: .top) {
+            Color.clear
+                .frame(height: 10)
+                .background {
+                    Rectangle()
+                        .fill(.ultraThinMaterial)
+                        .mask(LinearGradient(colors: [.black, .black, .clear], startPoint: .top, endPoint: .bottom))
+                        .ignoresSafeArea(edges: .top)
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
         // (Fase 0: se quitó la franja plana de `NxColors.surface` de 0 pt que iba aquí: con el halo de marca arriba a la
         // derecha, una franja del color liso bajo la hora habría cortado el degradado.)
         .toolbar(.hidden, for: .navigationBar)

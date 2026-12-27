@@ -482,13 +482,16 @@ private struct FilaDeExistencia: View {
         let estado = nivel.agotado ? "Agotado" : (nivel.bajoMinimo ? "Bajo mínimo" : "En existencia")
         MoreTarjeta(onClick: onMinimo) {
             VStack(alignment: .leading, spacing: NxSpacing.xs) {
-                HStack(alignment: .firstTextBaseline, spacing: NxSpacing.s) {
+                HStack(spacing: NxSpacing.s) {
                     Text(nivel.titulo)
                         .font(NxType.titleSmall)
                         .foregroundStyle(NxColors.fg)
                         .lineLimit(2)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     NxStatusChip(text: estado, tone: tono)
+                    if let onBorrar {
+                        NxMasDeFila(de: nivel.titulo, titulo: "Borrar para siempre", accion: onBorrar)
+                    }
                 }
                 Text(AlmacenReglas.detalleExistencia(nivel))
                     .font(NxType.bodySmall)
@@ -497,12 +500,6 @@ private struct FilaDeExistencia: View {
                 if let progreso = nivel.progreso {
                     NxProgressBar(valor: progreso, tint: tono.solid)
                         .padding(.top, NxSpacing.xxs)
-                }
-                if let onBorrar {
-                    Button("Borrar para siempre", role: .destructive, action: onBorrar)
-                        .font(NxType.bodySmall.weight(.semibold))
-                        .foregroundStyle(NxColors.dangerText)
-                        .frame(minHeight: 44)
                 }
             }
         }

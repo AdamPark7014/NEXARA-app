@@ -210,7 +210,7 @@ class AprobacionesViewModel(app: Application) : AndroidViewModel(app) {
         _state.update {
             it.copy(decidiendoElemento = elemento.llave, errorDecision = null, avisoDecision = null, avisoElemento = null)
         }
-        viewModelScope.launch {
+        DecisionesRules.envios.launch {
             try {
                 val yaEstaba = repo.decidirElemento(elemento, aprobar, motivo)
                 _state.update {

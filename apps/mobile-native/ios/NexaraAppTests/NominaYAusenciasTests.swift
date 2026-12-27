@@ -131,7 +131,7 @@ final class NominaYAusenciasTests: XCTestCase {
         XCTAssertNil(falta(100, "efectivo", false, nil, ""))
         XCTAssertNil(falta(100, "transferencia", true, 500, "Bono de obra"))
         XCTAssertEqual(falta(100, "efectivo", false, 0, "Bono"), "Escribe cuánto sumar o restar en el ajuste.")
-        XCTAssertEqual(falta(0, "efectivo", false, nil, ""), "No hay nada que pagar con estos descuentos.")
+        XCTAssertEqual(falta(0, "efectivo", false, nil, ""), "El total queda en cero: no hay nada que pagar.")
         XCTAssertEqual(HorariosReglas.forma("deposito"), "Depósito")
     }
 
