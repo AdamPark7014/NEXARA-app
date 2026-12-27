@@ -6,7 +6,7 @@
 
 
 - **2026-12-26 18:15 México (27-12 00:15 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · CORTE DE LA 1.5.9: a28b493f2.** SIN PUBLICAR, espera el OK de Adam.
-  Android 1.5.9 (34), iPhone y iPad 1.5.9 (28). CI 52023345570 completo en verde. La versión se pasa al lanzar `android-play.yml` e `ios-testflight.yml` (`soloIphone=false`), con la etiqueta `apps-1.5.9` para no llevarse lo que entre después a main.
+  Android 1.5.9 (34), iPhone y iPad 1.5.9 (28). CI 52023345570 completo en verde. La versión se pasa al lanzar `android-play.yml` e `ios-testflight.yml` (`soloIphone=false`) desde main: antes de lanzarlos, `git diff a28b493f2 origin/main -- apps/mobile-native` solo debe traer láminas. Hasta publicar no entran cambios de las apps. App Store: 1.5.8 aprobada (27-12 00:10 UTC).
   Láminas nuevas en las dos tiendas (`play-assets/screenshots/phone`, `docs/store/app-store`), vistas una por una. Novedades: `docs/store/ficha/novedades-1.5.9.txt`.
   Orden al publicar: 1) servidor y web, con respaldo; 2) apps. Con la API anterior no funciona del todo: a quién le suena, moneda de las plantillas, mover mensajes de carril y tipo de cambio de CFDI.
   Capturas de los 11 perfiles en Android (52016788427) e iPhone (52008651482, de ac3828e42). Falta: el capataz no se ha corrido en las apps; probar en teléfono real.
