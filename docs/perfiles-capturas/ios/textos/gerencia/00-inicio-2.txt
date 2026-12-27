@@ -1,7 +1,7 @@
 Sábado 26 de diciembre
 Hola, Andrés
-Notificaciones, 21 sin leer
-21
+Notificaciones, 6 sin leer
+6
 Tu perfil
 AV
 Proyectos, 1 en obra
@@ -19,38 +19,30 @@ Operativo
 Actividades y traslados
 Tu equipo en el mapa
 Ver a todos
-Mapa del equipo: 9 en campo
-9 en campo · todos, 8, en sitio, 1, sin actividad
-JL
-HP
-DS
-AS
-FL
-PN
-MR
-SV
-EC
-9 en campo · todos
+Mapa del equipo: 9 en jornada
+9 en jornada · todos, 8, al día, 1, sin actividad
+9
+9 en jornada · todos
 8
-en sitio
+al día
 1
 sin actividad
 Te toca decidir
 Ver las 6
 Papelería. Carmen Ibarra · $850.00 · Otro
-Papelería, Carmen Ibarra · $850.00 · Gastos
+Papelería, Carmen Ibarra · $850.00 · Gastos 
 Papelería
-Carmen Ibarra · $850.00 · Gastos
+Carmen Ibarra · $850.00 · Gastos 
 Autorizar Papelería
 Comida del equipo. Marco Ruiz · $480.00 · Comidas · Cámaras Plantel Norte
-Comida del equipo, Marco Ruiz · $480.00 · Viáticos
+Comida del equipo, Marco Ruiz · $480.00 · Viáticos 
 Comida del equipo
-Marco Ruiz · $480.00 · Viáticos
+Marco Ruiz · $480.00 · Viáticos 
 Autorizar Comida del equipo
-Chevrolet Tornado · TSK-77-20. Pablo Nieto · Llevar cámaras y escalera
-Chevrolet Tornado · TSK-77-20, Pablo Nieto · Préstamos de vehículo
+Chevrolet Tornado · TSK-77-20. Pablo Nieto · 26 dic 23:26 a 27 dic 04:20 · Cámaras Plantel Norte · Llevar cámaras y escalera
+Chevrolet Tornado · TSK-77-20, Pablo Nieto · 26 dic 23:26 a 27 dic 04:20 
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · Préstamos de vehículo
+Pablo Nieto · 26 dic 23:26 a 27 dic 04:20 
 Aprobar Chevrolet Tornado · TSK-77-20
 Cómo va cada puesto
 Ranking completo

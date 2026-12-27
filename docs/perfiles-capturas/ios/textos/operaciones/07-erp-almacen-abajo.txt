@@ -1,32 +1,10 @@
-Módulos
-Almacén
-Almacén
-Nada bajo mínimo, Ningún producto está por acabarse. Toca para ver el inventario.
-Nada bajo mínimo
-Ningún producto está por acabarse. Toca para ver el inventario.
-Material para el personal, Pedir, asignar, entregar y comprobar
-Material para el personal
-Pedir, asignar, entregar y comprobar
-Pedir compra, Dirección la aprueba y te avisamos
+Asa de la hoja
 Pedir compra
-Dirección la aprueba y te avisamos
-Valor del inventario
-4 artículos · 4 sin costo capturado
-Bajo mínimo
-Inventario
-Inicio
-Inicio
-Inicio
-Actividades, 1 pendientes
-1, Actividades
-1
-Actividades
-Chat
-Chat
-Chat
-Asistencia
-Asistencia
-Asistencia
-Módulos
-Módulos
-Módulos
+Cancelar
+Otro material
+¿Para cuándo? (opcional): sin fecha
+ 
+¿Para cuándo? (opcional)
+Es urgente
+Escribe para qué es la compra
+Mandar pedido

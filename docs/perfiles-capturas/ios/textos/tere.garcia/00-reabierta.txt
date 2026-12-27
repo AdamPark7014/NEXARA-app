@@ -7,35 +7,29 @@ RM
 Te toca decidir
 Ver las 2
 Permiso · Pablo Nieto. 7 ene · de 16:00 a 18:00 · Cita médica
-Permiso · Pablo Nieto, 7 ene · de 16:00 a 18:00 · Cita médica · Permisos y cambios de personal
+Permiso · Pablo Nieto, 7 ene 
 Permiso · Pablo Nieto
-7 ene · de 16:00 a 18:00 · Cita médica · Permisos y cambios de personal
+7 ene 
 Aprobar Permiso · Pablo Nieto
 Vacaciones · Ana Solís. Del 15 ene al 19 ene · 3 días · Viaje familiar
-Vacaciones · Ana Solís, Del 15 ene al 19 ene · 3 días · Viaje familiar · Permisos y cambios de personal
+Vacaciones · Ana Solís, Del 15 ene al 19 ene 
 Vacaciones · Ana Solís
-Del 15 ene al 19 ene · 3 días · Viaje familiar · Permisos y cambios de personal
+Del 15 ene al 19 ene 
 Aprobar Vacaciones · Ana Solís
 Accesos rápidos
 Editar
+Revisar nómina
+Revisar nómina
 Pedir herramienta
 Pedir herramienta
 Tu equipo en el mapa
 Ver a todos
-Mapa del equipo: 9 en campo
-9 en campo · todos, 9, en sitio
-JL
-SV
-EC
-FL
-HP
-PN
-AS
-MR
-DS
-9 en campo · todos
+Mapa del equipo: 9 en jornada
+9 en jornada · todos, 9, al día
 9
-en sitio
+9 en jornada · todos
+9
+al día
 Inicio
 Inicio
 Inicio

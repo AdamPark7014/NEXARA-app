@@ -4,18 +4,19 @@ Vehículos
 Pedir vehículo
 Nissan NP300 blanca · TRB-41-08
 Por recoger
-26 dic, 20:03 → 26 dic, 23:57
+26 dic, 23:26 → 27 dic, 03:20
 Registrar salida
 Ya no lo ocupo
-Disponibles · 2
+Disponibles · 1
 Toca una para sacarla o pedirla
+Toyota Hilux gris, TPD-52-31
+Toyota Hilux gris
+TPD-52-31
+Apartadas · 1
 Chevrolet Tornado, TSK-77-20, Estado: Ya la pidieron
 Chevrolet Tornado
 TSK-77-20
 Ya la pidieron
-Toyota Hilux gris, TPD-52-31
-Toyota Hilux gris
-TPD-52-31
 Inicio
 Inicio
 Inicio

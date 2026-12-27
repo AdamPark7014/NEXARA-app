@@ -1,6 +1,10 @@
 Asa de la hoja
 Registrar un gasto
 Cancelar
+Foto del ticket
+Tomar foto del ticket
+Tomar foto del ticket
+Obligatoria: sin ella el gasto no se puede deducir.
 Pesos, con IVA incluido.
 ¿En qué se gastó?
 Categoría
@@ -22,10 +26,6 @@ Otra fecha: sin fecha
  
 Otra fecha
 Se repite cada mes
-Foto del ticket
-Tomar foto del ticket
-Tomar foto del ticket
-Obligatoria: sin ella el gasto no se puede deducir.
 Sin señal se guarda en la cola con su foto y sale solo al volver la red.
 Captura cuánto se gastó
 Registrar gasto

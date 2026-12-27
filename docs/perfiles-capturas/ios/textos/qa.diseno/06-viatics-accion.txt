@@ -2,13 +2,13 @@ Asa de la hoja
 Pedir viático
 Cancelar
 Lo que necesitas, con centavos.
-¿De qué es?
+Cargo a
 Proyecto
 Servicio
 Operativo
 Fuera de la ciudad
 Abre hospedaje y casetas.
-¿En qué?
+Tipo de gasto
 Comidas
 Gasolina
 Herramienta y material
@@ -18,6 +18,6 @@ Foto del ticket (opcional)
 Tomar foto del ticket
 Tomar foto del ticket
 Solo si ya gastaste. Si no, súbelo cuando compruebes.
-Lo autorizan project manager y dirección; después administración te deposita. Sin señal, queda en la cola y sale solo.
+Lo autorizan coordinación y dirección; después administración te deposita. Sin señal, queda en la cola y sale solo.
 Captura cuánto necesitas
 Pedir viático

@@ -4,6 +4,7 @@ Herramientas
 Pedir herramienta
 No traes herramienta asignada
 Tu kit está vacío: nadie te ha asignado una herramienta de forma permanente. Si necesitas una para un trabajo, pídela prestada.
+Pedir herramienta
 Mi kit
 Mis préstamos
 Material

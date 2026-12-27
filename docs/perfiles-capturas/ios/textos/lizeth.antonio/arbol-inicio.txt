@@ -1,114 +1,114 @@
-Optional(Attributes: Application, 0x103b43430, pid: 66520, label: 'NEXARA'
+Optional(Attributes: Application, 0x10353b630, pid: 68137, label: 'NEXARA'
 Element subtree:
- →Application, 0x103b43430, pid: 66520, label: 'NEXARA'
-    Window (Main), 0x103b4c750, {{0.0, 0.0}, {440.0, 956.0}}
-      Other, 0x103b493f0, {{0.0, 0.0}, {440.0, 956.0}}
-        Other, 0x103b49e90, {{0.0, 0.0}, {440.0, 956.0}}
-          Other, 0x103b4d160, {{0.0, 0.0}, {440.0, 956.0}}
-            Other, 0x103b3eb40, {{0.0, 0.0}, {440.0, 956.0}}
-              Other, 0x103b4a9f0, {{0.0, 0.0}, {440.0, 956.0}}
-                Other, 0x103b49810, {{0.0, 0.0}, {440.0, 956.0}}
-                  Other, 0x103b3c720, {{0.0, 0.0}, {440.0, 956.0}}
-                    Other, 0x103b4a5d0, {{0.0, 0.0}, {440.0, 956.0}}
-                      Other, 0x103b4ae10, {{0.0, 0.0}, {440.0, 956.0}}
-                        Other, 0x103b50220, {{0.0, 0.0}, {440.0, 956.0}}
-                          Other, 0x103b50340, {{0.0, 62.0}, {440.0, 802.0}}
-                          Other, 0x103b50460, {{0.0, 0.0}, {440.0, 956.0}}
-                            Other, 0x103b50580, {{0.0, 0.0}, {440.0, 956.0}}
-                              Other, 0x103b506a0, {{0.0, 0.0}, {440.0, 956.0}}
-                                Other, 0x103b507c0, {{0.0, 0.0}, {440.0, 956.0}}
-                                  Other, 0x103b508e0, {{0.0, 0.0}, {440.0, 956.0}}
-                                    Other, 0x103b50a00, {{0.0, 0.0}, {440.0, 956.0}}
-                                    ScrollView, 0x103b50b20, {{0.0, 0.0}, {440.0, 956.0}}
-                                      Other, 0x103b50c40, {{0.0, 62.0}, {440.0, 733.3}}
-                                        StaticText, 0x103b50d60, {{68.0, 78.0}, {138.0, 14.3}}, label: 'Sábado 26 de diciembre'
-                                        StaticText, 0x103b50e80, {{68.0, 94.3}, {166.7, 34.0}}, label: 'Hola, Carmen'
-                                        Button, 0x103b50fa0, {{324.0, 81.3}, {44.0, 44.0}}, identifier: 'bell-button', label: 'Notificaciones, 3 sin leer'
-                                          Image, 0x103b510c0, {{324.0, 81.3}, {44.0, 44.0}}, identifier: 'bell', label: 'Notificaciones'
-                                          StaticText, 0x103b511e0, {{348.0, 85.3}, {18.0, 17.7}}, label: '3'
-                                        Button, 0x103b51300, {{380.0, 81.3}, {44.0, 44.0}}, identifier: 'inicio-perfil-avatar', label: 'Tu perfil'
-                                          StaticText, 0x103b51420, {{395.3, 95.8}, {13.3, 15.0}}, label: 'CI'
-                                          Image, 0x103b51540, {{382.0, 83.3}, {40.0, 40.0}}
-                                        StaticText, 0x103b51660, {{20.0, 160.8}, {120.7, 23.0}}, identifier: 'te-toca-decidir', label: 'Te toca decidir'
-                                        Button, 0x103b51780, {{357.3, 150.3}, {62.7, 44.0}}, identifier: 'te-toca-decidir', label: 'Ver las 3'
-                                        Button, 0x103b518a0, {{30.0, 214.3}, {296.7, 40.0}}, identifier: 'te-toca-decidir', label: 'Chevrolet Tornado · TSK-77-20. Pablo Nieto · Llevar cámaras y escalera'
-                                          Button, 0x103b519c0, {{30.0, 214.3}, {296.7, 40.0}}, label: 'Chevrolet Tornado · TSK-77-20, Pablo Nieto · Préstamos de vehículo'
-                                            Other, 0x103b51ae0, {{30.0, 214.3}, {40.0, 40.0}}
-                                            StaticText, 0x103b51c00, {{82.0, 217.0}, {222.7, 18.0}}, label: 'Chevrolet Tornado · TSK-77-20'
-                                            StaticText, 0x103b51d20, {{82.0, 236.0}, {217.7, 15.7}}, label: 'Pablo Nieto · Préstamos de vehículo'
-                                        Button, 0x103b51e40, {{334.7, 212.3}, {75.3, 44.0}}, identifier: 'te-toca-decidir', label: 'Aprobar Chevrolet Tornado · TSK-77-20'
-                                        Button, 0x103b51f60, {{30.0, 277.3}, {296.7, 54.7}}, identifier: 'te-toca-decidir', label: 'REQ-000001 · Cable para Plantel Norte. Hugo Paredes · 1 artículo'
-                                          Button, 0x103b52080, {{30.0, 277.3}, {296.7, 54.7}}, label: 'REQ-000001 · Cable para Plantel Norte, Hugo Paredes · Requisiciones'
-                                            Other, 0x103b521a0, {{30.0, 284.7}, {40.0, 40.0}}
-                                            StaticText, 0x103b522c0, {{82.0, 277.3}, {186.0, 38.0}}, label: 'REQ-000001 · Cable para Plantel Norte'
-                                            StaticText, 0x103b523e0, {{82.0, 316.3}, {179.7, 15.7}}, label: 'Hugo Paredes · Requisiciones'
-                                        Button, 0x103b52640, {{334.7, 282.7}, {75.3, 44.0}}, identifier: 'te-toca-decidir', label: 'Aprobar REQ-000001 · Cable para Plantel Norte'
-                                        Button, 0x103b52760, {{30.0, 353.0}, {296.7, 54.7}}, identifier: 'te-toca-decidir', label: '80 Cable UTP Cat 6 y 20 Conector RJ45 Cat 6. Pablo Nieto · Para el acceso'
-                                          Button, 0x103b52880, {{30.0, 353.0}, {296.7, 54.7}}, label: '80 Cable UTP Cat 6 y 20 Conector RJ45 Cat 6, Pablo Nieto · Material'
-                                            Other, 0x103b529a0, {{30.0, 360.3}, {40.0, 40.0}}
-                                            StaticText, 0x103b52ac0, {{82.0, 353.0}, {179.3, 38.0}}, label: '80 Cable UTP Cat 6 y 20 Conector RJ45 Cat 6'
-                                            StaticText, 0x103b52be0, {{82.0, 392.0}, {129.3, 15.7}}, label: 'Pablo Nieto · Material'
-                                        Button, 0x103b52d00, {{334.7, 358.3}, {75.3, 44.0}}, identifier: 'te-toca-decidir', label: 'Aprobar 80 Cable UTP Cat 6 y 20 Conector RJ45 Cat 6'
-                                        Other, 0x103b52e20, {{16.0, 435.7}, {408.0, 136.0}}, identifier: 'inicio-accesos'
-                                          StaticText, 0x103b52f40, {{20.0, 446.2}, {142.0, 23.0}}, label: 'Accesos rápidos'
-                                          Button, 0x103b53060, {{374.3, 435.7}, {45.7, 44.0}}, label: 'Editar'
-                                          Button, 0x103b53180, {{16.0, 487.7}, {96.0, 84.0}}, identifier: 'inicio-acceso-pedir-material', label: 'Pedir material'
-                                            Other, 0x103b532a0, {{49.0, 495.7}, {30.0, 30.0}}
-                                            StaticText, 0x103b533c0, {{16.0, 487.7}, {96.0, 84.0}}, label: 'Pedir material'
-                                          Button, 0x103b534e0, {{120.0, 487.7}, {96.0, 84.0}}, identifier: 'inicio-acceso-pedir-herramienta', label: 'Pedir herramienta'
-                                            Other, 0x103b53600, {{153.0, 495.7}, {30.0, 30.0}}
-                                            StaticText, 0x103b53720, {{120.0, 487.7}, {96.0, 84.0}}, label: 'Pedir herramienta'
-                                          Button, 0x103b53840, {{224.0, 487.7}, {96.0, 84.0}}, identifier: 'inicio-acceso-registrar-viatico', label: 'Registrar viático'
-                                            Other, 0x103b53960, {{257.0, 495.7}, {30.0, 30.0}}
-                                            StaticText, 0x103b53a80, {{224.0, 487.7}, {96.0, 84.0}}, label: 'Registrar viático'
-                                          Button, 0x103b53ba0, {{328.0, 487.7}, {96.0, 84.0}}, identifier: 'inicio-acceso-cargar-gasolina', label: 'Cargar gasolina'
-                                            Other, 0x103b53cc0, {{361.0, 495.7}, {30.0, 30.0}}
-                                            StaticText, 0x103b53de0, {{328.0, 487.7}, {96.0, 84.0}}, label: 'Cargar gasolina'
-                                        Other, 0x103b53f00, {{16.0, 643.7}, {408.0, 127.7}}, identifier: 'inicio-vertientes'
-                                          Button, 0x103b54020, {{16.0, 643.7}, {130.7, 127.7}}, identifier: 'inicio-vertiente-proyectos', label: 'Proyectos, 1 en obra'
-                                            Button, 0x103b54140, {{16.0, 643.7}, {130.7, 127.7}}, label: 'Proyectos, 1, en obra'
-                                              Other, 0x103b54260, {{28.0, 655.7}, {34.0, 34.0}}
-                                              StaticText, 0x103b54380, {{28.0, 697.7}, {63.7, 15.7}}, label: 'Proyectos'
-                                              StaticText, 0x103b544a0, {{28.0, 713.3}, {16.7, 31.7}}, label: '1'
-                                              StaticText, 0x103b545c0, {{28.0, 745.0}, {43.0, 14.3}}, label: 'en obra'
-                                          Button, 0x103b546e0, {{154.7, 643.7}, {130.7, 127.7}}, identifier: 'inicio-vertiente-servicios', label: 'Servicios, Pólizas y tickets'
-                                            Button, 0x103b54800, {{154.7, 643.7}, {130.7, 127.7}}, label: 'Servicios, Pólizas y tickets'
-                                              Other, 0x103b54920, {{166.7, 655.7}, {34.0, 34.0}}
-                                              StaticText, 0x103b54a40, {{166.7, 697.7}, {58.3, 15.7}}, label: 'Servicios'
-                                              StaticText, 0x103b54b60, {{166.7, 715.3}, {91.0, 14.3}}, label: 'Pólizas y tickets'
-                                          Button, 0x103b54c80, {{293.3, 643.7}, {130.7, 127.7}}, identifier: 'inicio-vertiente-operativo', label: 'Operativo, Actividades y traslados'
-                                            Button, 0x103b54da0, {{293.3, 643.7}, {130.7, 127.7}}, label: 'Operativo, Actividades y traslados'
-                                              Other, 0x103b54ec0, {{305.3, 655.7}, {34.0, 34.0}}
-                                              StaticText, 0x103b54fe0, {{305.3, 697.7}, {62.0, 15.7}}, label: 'Operativo'
-                                              StaticText, 0x103b55100, {{305.3, 715.3}, {69.3, 30.3}}, label: 'Actividades y traslados'
-                                      Other, 0x103b55220, {{407.0, 62.0}, {30.0, 802.0}}, label: 'Barra de desplazamiento vertical, 1 página', value: 0%
-                                        Other, 0x103b55340, {{434.0, 165.7}, {3.0, 695.3}}
-                                      Other, 0x103b55460, {{407.0, 62.0}, {30.0, 802.0}}, label: 'Barra de desplazamiento vertical, 1 página', value: 0%
-                                        Other, 0x103b55580, {{434.0, 165.7}, {3.0, 695.3}}
-                                    Other, 0x103b556a0, {{0.0, 0.0}, {440.0, 956.0}}
-              Other, 0x103b557c0, {{0.0, 852.0}, {440.0, 104.0}}, identifier: 'barra-inferior'
-                Other, 0x103b558e0, {{0.0, 852.0}, {440.0, 104.0}}
-                Button, 0x103b55a00, {{18.0, 874.0}, {101.0, 66.0}}, identifier: 'tab-inicio', label: 'Inicio', Selected
-                  Button, 0x103b55b20, {{18.0, 874.0}, {101.0, 66.0}}, label: 'Inicio'
-                    Other, 0x103b55c40, {{55.7, 886.0}, {26.0, 26.0}}
-                    StaticText, 0x103b55d60, {{18.0, 874.0}, {101.0, 66.0}}, label: 'Inicio'
-                Button, 0x103b47e30, {{119.0, 874.0}, {101.0, 66.0}}, identifier: 'tab-actividades', label: 'Actividades'
-                  Button, 0x103b47f50, {{119.0, 874.0}, {101.0, 66.0}}, label: 'Actividades'
-                    Other, 0x103b48070, {{156.7, 886.0}, {26.0, 26.0}}
-                    StaticText, 0x103b48690, {{119.0, 874.0}, {101.0, 66.0}}, label: 'Actividades'
-                Button, 0x103b487b0, {{220.0, 874.0}, {101.0, 66.0}}, identifier: 'tab-chat', label: 'Chat'
-                  Button, 0x103b488d0, {{220.0, 874.0}, {101.0, 66.0}}, label: 'Chat'
-                    Other, 0x103b489f0, {{257.7, 886.0}, {26.0, 26.0}}
-                    StaticText, 0x103b48b10, {{220.0, 874.0}, {101.0, 66.0}}, label: 'Chat'
-                Button, 0x103b48c30, {{321.0, 874.0}, {101.0, 66.0}}, identifier: 'tab-mas', label: 'Módulos'
-                  Button, 0x103b48d50, {{321.0, 874.0}, {101.0, 66.0}}, label: 'Módulos'
-                    Other, 0x103b48e70, {{358.7, 886.0}, {26.0, 26.0}}
-                    StaticText, 0x103b48f90, {{321.0, 874.0}, {101.0, 66.0}}, label: 'Módulos'
+ →Application, 0x10353b630, pid: 68137, label: 'NEXARA'
+    Window (Main), 0x1035415a0, {{0.0, 0.0}, {440.0, 956.0}}
+      Other, 0x103541c70, {{0.0, 0.0}, {440.0, 956.0}}
+        Other, 0x103541ff0, {{0.0, 0.0}, {440.0, 956.0}}
+          Other, 0x103540ec0, {{0.0, 0.0}, {440.0, 956.0}}
+            Other, 0x10353ac30, {{0.0, 0.0}, {440.0, 956.0}}
+              Other, 0x103542340, {{0.0, 0.0}, {440.0, 956.0}}
+                Other, 0x103542d70, {{0.0, 0.0}, {440.0, 956.0}}
+                  Other, 0x1035430e0, {{0.0, 0.0}, {440.0, 956.0}}
+                    Other, 0x1035426a0, {{0.0, 0.0}, {440.0, 956.0}}
+                      Other, 0x103543440, {{0.0, 0.0}, {440.0, 956.0}}
+                        Other, 0x1035437b0, {{0.0, 0.0}, {440.0, 956.0}}
+                          Other, 0x103543b40, {{0.0, 62.0}, {440.0, 802.0}}
+                          Other, 0x103543ec0, {{0.0, 0.0}, {440.0, 956.0}}
+                            Other, 0x103542a00, {{0.0, 0.0}, {440.0, 956.0}}
+                              Other, 0x103544590, {{0.0, 0.0}, {440.0, 956.0}}
+                                Other, 0x103544230, {{0.0, 0.0}, {440.0, 956.0}}
+                                  Other, 0x103544920, {{0.0, 0.0}, {440.0, 956.0}}
+                                    Other, 0x103544c70, {{0.0, 0.0}, {440.0, 956.0}}
+                                    ScrollView, 0x103544fe0, {{0.0, 0.0}, {440.0, 956.0}}
+                                      Other, 0x103545350, {{0.0, 62.0}, {440.0, 742.0}}
+                                        StaticText, 0x1035456c0, {{68.0, 78.0}, {138.0, 14.3}}, label: 'Sábado 26 de diciembre'
+                                        StaticText, 0x103545a40, {{68.0, 94.3}, {166.7, 34.0}}, label: 'Hola, Carmen'
+                                        Button, 0x103545d80, {{324.0, 81.3}, {44.0, 44.0}}, identifier: 'bell-button', label: 'Notificaciones, 3 sin leer'
+                                          Image, 0x1035460d0, {{324.0, 81.3}, {44.0, 44.0}}, identifier: 'bell', label: 'Notificaciones'
+                                          StaticText, 0x103546440, {{348.0, 85.3}, {18.0, 17.7}}, label: '3'
+                                        Button, 0x1035467a0, {{380.0, 81.3}, {44.0, 44.0}}, identifier: 'inicio-perfil-avatar', label: 'Tu perfil'
+                                          StaticText, 0x103546b10, {{395.3, 95.8}, {13.3, 15.0}}, label: 'CI'
+                                          Image, 0x103546e90, {{382.0, 83.3}, {40.0, 40.0}}
+                                        StaticText, 0x1035471f0, {{20.0, 160.8}, {120.7, 23.0}}, identifier: 'te-toca-decidir', label: 'Te toca decidir'
+                                        Button, 0x103547550, {{357.3, 150.3}, {62.7, 44.0}}, identifier: 'te-toca-decidir', label: 'Ver las 3'
+                                        Button, 0x1035478b0, {{30.0, 212.3}, {296.7, 52.7}}, identifier: 'te-toca-decidir', label: 'Chevrolet Tornado · TSK-77-20. Pablo Nieto · 26 dic 23:46 a 27 dic 04:40 · Cámaras Plantel Norte · Llevar cámaras y escalera'
+                                          Button, 0x103547f90, {{30.0, 212.3}, {296.7, 52.7}}, label: 'Chevrolet Tornado · TSK-77-20, Pablo Nieto · 26 dic 23:46 a 27 dic 04:40 '
+                                            Other, 0x103548310, {{30.0, 218.7}, {40.0, 40.0}}
+                                            StaticText, 0x103548660, {{82.0, 212.3}, {222.7, 18.0}}, label: 'Chevrolet Tornado · TSK-77-20'
+                                            StaticText, 0x1035489b0, {{82.0, 231.3}, {213.0, 33.7}}, label: 'Pablo Nieto · 26 dic 23:46 a 27 dic 04:40 '
+                                        Button, 0x103548d00, {{334.7, 216.7}, {75.3, 44.0}}, identifier: 'te-toca-decidir', label: 'Aprobar Chevrolet Tornado · TSK-77-20'
+                                        Button, 0x103549070, {{30.0, 286.0}, {296.7, 54.7}}, identifier: 'te-toca-decidir', label: 'REQ-000001 · Cable para Plantel Norte. Hugo Paredes · 2 Bobina UTP Cat 6'
+                                          Button, 0x1035493c0, {{30.0, 286.0}, {296.7, 54.7}}, label: 'REQ-000001 · Cable para Plantel Norte, Hugo Paredes · 2 Bobina UTP Cat 6 '
+                                            Other, 0x103549700, {{30.0, 293.3}, {40.0, 40.0}}
+                                            StaticText, 0x103549a50, {{82.0, 286.0}, {186.0, 38.0}}, label: 'REQ-000001 · Cable para Plantel Norte'
+                                            StaticText, 0x103549db0, {{82.0, 325.0}, {233.3, 15.7}}, label: 'Hugo Paredes · 2 Bobina UTP Cat 6 '
+                                        Button, 0x10354a130, {{334.7, 291.3}, {75.3, 44.0}}, identifier: 'te-toca-decidir', label: 'Aprobar REQ-000001 · Cable para Plantel Norte'
+                                        Button, 0x10354a4c0, {{30.0, 361.7}, {296.7, 54.7}}, identifier: 'te-toca-decidir', label: '80 Cable UTP Cat 6 y 20 Conector RJ45 Cat 6. Pablo Nieto · Para el acceso'
+                                          Button, 0x10354a810, {{30.0, 361.7}, {296.7, 54.7}}, label: '80 Cable UTP Cat 6 y 20 Conector RJ45 Cat 6, Pablo Nieto · Para el acceso '
+                                            Other, 0x10354b320, {{30.0, 369.0}, {40.0, 40.0}}
+                                            StaticText, 0x10354b6a0, {{82.0, 361.7}, {179.3, 38.0}}, label: '80 Cable UTP Cat 6 y 20 Conector RJ45 Cat 6'
+                                            StaticText, 0x10354ba10, {{82.0, 400.7}, {186.7, 15.7}}, label: 'Pablo Nieto · Para el acceso '
+                                        Button, 0x10354bd70, {{334.7, 367.0}, {75.3, 44.0}}, identifier: 'te-toca-decidir', label: 'Aprobar 80 Cable UTP Cat 6 y 20 Conector RJ45 Cat 6'
+                                        Other, 0x10354c0e0, {{16.0, 444.3}, {408.0, 136.0}}, identifier: 'inicio-accesos'
+                                          StaticText, 0x10354c450, {{20.0, 454.8}, {142.0, 23.0}}, label: 'Accesos rápidos'
+                                          Button, 0x10354c7d0, {{374.3, 444.3}, {45.7, 44.0}}, label: 'Editar'
+                                          Button, 0x10354cb50, {{16.0, 496.3}, {96.0, 84.0}}, identifier: 'inicio-acceso-pedir-material', label: 'Pedir material'
+                                            Other, 0x10354cea0, {{49.0, 504.3}, {30.0, 30.0}}
+                                            StaticText, 0x10354d210, {{16.0, 496.3}, {96.0, 84.0}}, label: 'Pedir material'
+                                          Button, 0x10354d560, {{120.0, 496.3}, {96.0, 84.0}}, identifier: 'inicio-acceso-pedir-herramienta', label: 'Pedir herramienta'
+                                            Other, 0x10354d900, {{153.0, 504.3}, {30.0, 30.0}}
+                                            StaticText, 0x10354dc50, {{120.0, 496.3}, {96.0, 84.0}}, label: 'Pedir herramienta'
+                                          Button, 0x10354dfa0, {{224.0, 496.3}, {96.0, 84.0}}, identifier: 'inicio-acceso-registrar-viatico', label: 'Pedir viático'
+                                            Other, 0x10354e300, {{257.0, 504.3}, {30.0, 30.0}}
+                                            StaticText, 0x10354e660, {{224.0, 496.3}, {96.0, 84.0}}, label: 'Pedir viático'
+                                          Button, 0x10354e9d0, {{328.0, 496.3}, {96.0, 84.0}}, identifier: 'inicio-acceso-cargar-gasolina', label: 'Cargar gasolina'
+                                            Image, 0x10354ed10, {{361.0, 504.3}, {30.0, 30.0}}, identifier: 'fuelpump', label: 'fuelpump'
+                                            StaticText, 0x10354f060, {{328.0, 496.3}, {96.0, 84.0}}, label: 'Cargar gasolina'
+                                        Other, 0x10354f400, {{16.0, 652.3}, {408.0, 127.7}}, identifier: 'inicio-vertientes'
+                                          Button, 0x10354f770, {{16.0, 652.3}, {130.7, 127.7}}, identifier: 'inicio-vertiente-proyectos', label: 'Proyectos, 1 en obra'
+                                            Button, 0x10354fac0, {{16.0, 652.3}, {130.7, 127.7}}, label: 'Proyectos, 1, en obra'
+                                              Other, 0x10354fe40, {{28.0, 664.3}, {34.0, 34.0}}
+                                              StaticText, 0x1035501b0, {{28.0, 706.3}, {63.7, 15.7}}, label: 'Proyectos'
+                                              StaticText, 0x103550510, {{28.0, 722.0}, {16.7, 31.7}}, label: '1'
+                                              StaticText, 0x103550890, {{28.0, 753.7}, {43.0, 14.3}}, label: 'en obra'
+                                          Button, 0x103550c00, {{154.7, 652.3}, {130.7, 127.7}}, identifier: 'inicio-vertiente-servicios', label: 'Servicios, Pólizas y tickets'
+                                            Button, 0x103551c40, {{154.7, 652.3}, {130.7, 127.7}}, label: 'Servicios, Pólizas y tickets'
+                                              Other, 0x103551fb0, {{166.7, 664.3}, {34.0, 34.0}}
+                                              StaticText, 0x103552320, {{166.7, 706.3}, {58.3, 15.7}}, label: 'Servicios'
+                                              StaticText, 0x1035526a0, {{166.7, 724.0}, {91.0, 14.3}}, label: 'Pólizas y tickets'
+                                          Button, 0x1035538c0, {{293.3, 652.3}, {130.7, 127.7}}, identifier: 'inicio-vertiente-operativo', label: 'Operativo, Actividades y traslados'
+                                            Button, 0x103553c50, {{293.3, 652.3}, {130.7, 127.7}}, label: 'Operativo, Actividades y traslados'
+                                              Other, 0x103553fd0, {{305.3, 664.3}, {34.0, 34.0}}
+                                              StaticText, 0x103554360, {{305.3, 706.3}, {62.0, 15.7}}, label: 'Operativo'
+                                              StaticText, 0x103554700, {{305.3, 724.0}, {69.3, 30.3}}, label: 'Actividades y traslados'
+                                      Other, 0x103554a80, {{407.0, 62.0}, {30.0, 802.0}}, label: 'Barra de desplazamiento vertical, 1 página', value: 0%
+                                        Other, 0x103554df0, {{434.0, 165.7}, {3.0, 695.3}}
+                                      Other, 0x103555160, {{407.0, 62.0}, {30.0, 802.0}}, label: 'Barra de desplazamiento vertical, 1 página', value: 0%
+                                        Other, 0x103555ba0, {{434.0, 165.7}, {3.0, 695.3}}
+                                    Other, 0x103555f40, {{0.0, 0.0}, {440.0, 956.0}}
+              Other, 0x1035562c0, {{0.0, 852.0}, {440.0, 104.0}}, identifier: 'barra-inferior'
+                Other, 0x103556620, {{0.0, 852.0}, {440.0, 104.0}}
+                Button, 0x103557110, {{18.0, 874.0}, {101.0, 66.0}}, identifier: 'tab-inicio', label: 'Inicio', Selected
+                  Button, 0x103557490, {{18.0, 874.0}, {101.0, 66.0}}, label: 'Inicio'
+                    Other, 0x1035577e0, {{55.7, 886.0}, {26.0, 26.0}}
+                    StaticText, 0x103557b30, {{18.0, 874.0}, {101.0, 66.0}}, label: 'Inicio'
+                Button, 0x103557e90, {{119.0, 874.0}, {101.0, 66.0}}, identifier: 'tab-actividades', label: 'Actividades'
+                  Button, 0x103558210, {{119.0, 874.0}, {101.0, 66.0}}, label: 'Actividades'
+                    Other, 0x103558580, {{156.7, 886.0}, {26.0, 26.0}}
+                    StaticText, 0x1035588e0, {{119.0, 874.0}, {101.0, 66.0}}, label: 'Actividades'
+                Button, 0x103558c70, {{220.0, 874.0}, {101.0, 66.0}}, identifier: 'tab-chat', label: 'Chat'
+                  Button, 0x103558fe0, {{220.0, 874.0}, {101.0, 66.0}}, label: 'Chat'
+                    Other, 0x103559340, {{257.7, 886.0}, {26.0, 26.0}}
+                    StaticText, 0x103559690, {{220.0, 874.0}, {101.0, 66.0}}, label: 'Chat'
+                Button, 0x10355a730, {{321.0, 874.0}, {101.0, 66.0}}, identifier: 'tab-mas', label: 'Módulos'
+                  Button, 0x10355aa80, {{321.0, 874.0}, {101.0, 66.0}}, label: 'Módulos'
+                    Other, 0x10355ae10, {{358.7, 886.0}, {26.0, 26.0}}
+                    StaticText, 0x10355b190, {{321.0, 874.0}, {101.0, 66.0}}, label: 'Módulos'
 Path to element:
- →Application, 0x103b43430, pid: 66520, label: 'NEXARA'
+ →Application, 0x10353b630, pid: 68137, label: 'NEXARA'
 Query chain:
  →Find: Target Application 'mx.nexara.mobile.NexaraApp'
   Output: {
-    Application, 0x10384ff80, pid: 66520, label: 'NEXARA'
+    Application, 0x1037088e0, pid: 68137, label: 'NEXARA'
   }
 )
