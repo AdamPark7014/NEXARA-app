@@ -41,6 +41,7 @@ import mx.nexara.mobile.nativeapp.data.api.QueSigueDto
 import mx.nexara.mobile.nativeapp.data.api.SugerenciaDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.QueSigueRepository
+import mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonDeFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxFlotante
@@ -57,6 +58,9 @@ internal fun QueSigueSection(
     hayAgenda: Boolean = false,
     /** La actividad de la tarjeta grande: aquí no se repite. */
     actualId: Long? = null,
+    /** Los módulos que abre: con ellos, lo que debe (vehículo por recoger, viático por comprobar) lleva su botón. */
+    modulos: List<CoreExtraModule> = emptyList(),
+    onAbrirModulo: (CoreExtraModule) -> Unit = {},
 ) {
     val context = LocalContext.current
     val repo = remember { QueSigueRepository(context.applicationContext) }
@@ -125,14 +129,15 @@ internal fun QueSigueSection(
     val c = NxTheme.colors
     val shape = RoundedCornerShape(16.dp)
     val trabado = ocupado != null
-    val sugerencias = d.sugerencias.filter { actualId == null || QueSigueRules.actividadDe(it.href) != actualId }
+    // Con agenda arriba solo queda lo que ya debe: las ideas para llenar el rato estorban.
+    val sugerencias = d.sugerencias.filter { (actualId == null || QueSigueRules.actividadDe(it.href) != actualId) && (!hayAgenda || QueSigueRules.esSuya(it)) }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (!hayAgenda && sugerencias.isNotEmpty()) Column(
+        if (sugerencias.isNotEmpty()) Column(
             modifier = Modifier.fillMaxWidth().nxFlotante(shape).clip(shape).background(c.card).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text("¿Qué sigue?", style = MaterialTheme.typography.titleMedium, color = c.fg)
+            Text(if (hayAgenda) "Te toca" else "¿Qué sigue?", style = MaterialTheme.typography.titleMedium, color = c.fg)
             error?.let { Text(it, modifier = Modifier.nxSeVe(it), fontSize = 13.sp, color = c.danger) }
             sugerencias.forEach { s ->
                 SugerenciaFila(
@@ -141,9 +146,11 @@ internal fun QueSigueSection(
                     onEmpezar = { arrancar(s.clave) { repo.empezar(s.clave) } },
                     onActividad = { QueSigueRules.actividadDe(s.href)?.let(onOpenActivity) },
                     onActividades = onOpenActividades,
+                    modulos = modulos,
+                    onModulo = { QueSigueRules.moduloDe(s.href, modulos)?.let(onAbrirModulo) },
                 )
             }
-            d.resumen?.let { Text(it, fontSize = 13.sp, color = c.muted) }
+            d.resumen?.takeIf { !hayAgenda }?.let { Text(it, fontSize = 13.sp, color = c.muted) }
         }
 
         Column(
@@ -158,7 +165,7 @@ internal fun QueSigueSection(
                     Text("Anotar")
                 }
             }
-            if (hayAgenda) error?.let { Text(it, modifier = Modifier.nxSeVe(it), fontSize = 13.sp, color = c.danger) }
+            if (sugerencias.isEmpty()) error?.let { Text(it, modifier = Modifier.nxSeVe(it), fontSize = 13.sp, color = c.danger) }
             if (anotando) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = texto,
@@ -205,6 +212,8 @@ private fun SugerenciaFila(
     onEmpezar: () -> Unit,
     onActividad: () -> Unit,
     onActividades: () -> Unit,
+    modulos: List<CoreExtraModule>,
+    onModulo: () -> Unit,
 ) {
     val c = NxTheme.colors
     Row(
@@ -216,10 +225,11 @@ private fun SugerenciaFila(
             Text(s.titulo, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.fg)
             s.detalle?.let { Text(it, fontSize = 13.sp, color = c.muted) }
         }
-        when (QueSigueRules.botonDe(s)) {
+        when (QueSigueRules.botonDe(s, modulos)) {
             QueSigueRules.Boton.EMPEZAR -> NxBotonDeFila("Empezar", onEmpezar, habilitado = enabled)
             QueSigueRules.Boton.ABRIR_ACTIVIDAD -> NxBotonDeFila("Abrir", onActividad, habilitado = enabled)
             QueSigueRules.Boton.ABRIR_ACTIVIDADES -> NxBotonDeFila("Abrir", onActividades, habilitado = enabled)
+            QueSigueRules.Boton.ABRIR_MODULO -> NxBotonDeFila("Abrir", onModulo, habilitado = enabled)
             QueSigueRules.Boton.NINGUNO -> Unit
         }
     }

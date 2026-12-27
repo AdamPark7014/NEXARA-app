@@ -41,7 +41,7 @@ object InicioVertientesRules {
         ModulosRules.Vertiente.PROYECTOS -> "Obra y cotizaciones"
         ModulosRules.Vertiente.SERVICIOS -> "Pólizas y tickets"
         ModulosRules.Vertiente.COMERCIAL -> "Ventas y entregas"
-        ModulosRules.Vertiente.OPERATIVO -> "Actividades y traslados"
+        ModulosRules.Vertiente.OPERATIVO -> "Tareas de la oficina"
     }
 
     /** Las de Módulos sin Comercial (vive dentro de Operativo), máximo tres, y solo las que tienen pantalla que abrir. */

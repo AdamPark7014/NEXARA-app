@@ -9,7 +9,7 @@ export const QUE_SIGUE_VISIBLE = true;
 
 export type Sugerencia = {
   clave: string;
-  tipo: "abierta" | "pendiente" | "cotizacion" | "contacto" | "revisar" | "obra" | "banco" | "seguir" | "fija";
+  tipo: "abierta" | "viatico" | "vehiculo" | "pendiente" | "cotizacion" | "contacto" | "revisar" | "obra" | "banco" | "seguir" | "fija";
   titulo: string;
   detalle: string | null;
   accion: "abrir" | "empezar";

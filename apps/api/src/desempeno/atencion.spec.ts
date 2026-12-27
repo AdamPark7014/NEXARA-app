@@ -48,10 +48,11 @@ describe('medirAtencion (Liz se califica por qué tan rápido atiende, Adam 17-1
   it('lo que espera en su paso cuenta como pendiente, con la más antigua', () => {
     const r = medirAtencion(
       [
-        sol({ id: 1, solicitadoAt: h('2026-12-16T20:00:00Z') }),
-        sol({ id: 2, solicitadoAt: h('2026-12-17T18:00:00Z') }),
+        sol({ id: 1, tipo: 'vehiculo', solicitadoAt: h('2026-12-16T20:00:00Z') }),
+        sol({ id: 2, tipo: 'vehiculo', solicitadoAt: h('2026-12-17T18:00:00Z') }),
         sol({ id: 3, estatus: 'Aprobado', approvalStep: 2 }),
-        sol({ id: 4 }), // pedida a las 8:00: 6 h esperando
+        sol({ id: 4, tipo: 'vehiculo' }), // pedida a las 8:00: 6 h esperando
+        sol({ id: 5 }), // un viático: lo firma el project manager, no ella
       ],
       { userId: LIZ, ahora: AHORA, metaHoras: 4 },
     );

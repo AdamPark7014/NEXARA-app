@@ -42,9 +42,10 @@ class MapaEquipoRulesTest {
 
     @Test fun `las tres areas van sin Comercial y solo para quien lleva proyectos o servicios`() {
         fun areas(vararg extras: CoreExtraModule) =
-            InicioVertientesRules.cuadros(ModulosRules.vertientes(ModulosRules.visibles(extras.toList(), tieneClientes = false), tieneActividades = true)).map { it.vertiente.titulo }
+            InicioVertientesRules.cuadros(ModulosRules.vertientes(ModulosRules.visibles(extras.toList(), tieneClientes = false))).map { it.vertiente.titulo }
         assertEquals(listOf("Proyectos", "Servicios", "Operativo"), areas(CoreExtraModule.PROYECTOS, CoreExtraModule.SERVICIOS, CoreExtraModule.OPERATIVO))
-        assertEquals(listOf("Proyectos", "Operativo"), areas(CoreExtraModule.PROYECTOS))
+        assertEquals(listOf("Proyectos", "Servicios"), areas(CoreExtraModule.PROYECTOS, CoreExtraModule.SERVICIOS))
+        assertTrue(areas(CoreExtraModule.PROYECTOS).isEmpty())
         assertTrue(areas(CoreExtraModule.VIATICOS).isEmpty())
     }
 

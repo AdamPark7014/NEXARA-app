@@ -471,9 +471,6 @@ object GastosRules {
         "Otro",
     )
 
-    /** Con la que abre el alta: es la más frecuente en la operación. */
-    const val CATEGORIA_POR_OMISION = "Servicios"
-
     /**
      * Qué le falta al alta para poder mandarse, en el orden en que se lee el
      * formulario. `null` = está completo.

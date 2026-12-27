@@ -105,7 +105,10 @@ fun ViaticosScreen(
     }
     // Por nombre y no por número: «Por facturar» aparece y se va, y no debe mover a nadie de pestaña.
     var elegida by rememberSaveable { mutableStateOf<Pestana?>(null) }
-    val actual = elegida?.takeIf { it in pestanas } ?: pestanas.first()
+    // Sin viáticos propios, «Míos» no dice nada: quien factura abre en lo que le falta por facturar.
+    val actual = elegida?.takeIf { it in pestanas }
+        ?: Pestana.FACTURAR.takeIf { it in pestanas && state.mios.isEmpty() }
+        ?: pestanas.first()
     /** Cuántos ha pedido desde aquí: cada uno vuelve a abrir la lista en «Todos». */
     var pedidos by rememberSaveable { mutableStateOf(0) }
 
@@ -124,7 +127,7 @@ fun ViaticosScreen(
     // Quien atiende abre en lo que le espera. Se decide una vez, al leer del servidor: al resolver el último no lo mueve de pestaña.
     LaunchedEffect(state.loading) {
         if (state.loading || elegida != null || state.vacio) return@LaunchedEffect
-        elegida = if (hayEquipo && PasosViaticosRules.abreEnSolicitudes(state.mios, state.delEquipo, state.quien)) Pestana.EQUIPO else pestanas.first()
+        elegida = if (hayEquipo && PasosViaticosRules.abreEnSolicitudes(state.mios, state.delEquipo, state.quien)) Pestana.EQUIPO else pestanas.first().takeIf { state.mios.isNotEmpty() }
     }
 
     val base = if (enEquipo) state.delEquipo else state.mios

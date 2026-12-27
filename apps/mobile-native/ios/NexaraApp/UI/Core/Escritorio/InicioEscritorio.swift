@@ -305,7 +305,7 @@ struct InicioEscritorioView<Resumen: View>: View {
     }
 
     private var vertientes: [ModulosRules.CuadroVertiente] {
-        ModulosRules.vertientes(visibles: visibles, tieneActividades: tieneActividades)
+        ModulosRules.vertientes(visibles: visibles)
     }
 
     private struct Mosaico: Identifiable {

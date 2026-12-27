@@ -13,7 +13,7 @@ import retrofit2.http.Path
  */
 data class SugerenciaDto(
     val clave: String = "",
-    /** abierta | pendiente | cotizacion | contacto | revisar | obra | banco | seguir | fija */
+    /** abierta | viatico | vehiculo | pendiente | cotizacion | contacto | revisar | obra | banco | seguir | fija */
     val tipo: String? = null,
     val titulo: String = "",
     val detalle: String? = null,

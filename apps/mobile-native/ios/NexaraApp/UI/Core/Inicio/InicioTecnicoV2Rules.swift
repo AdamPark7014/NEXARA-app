@@ -25,6 +25,9 @@ enum InicioTecnicoV2Rules {
         case cotizar
         case facturar
         case revisarNomina = "revisar-nomina"
+        case depositarViaticos = "depositar-viaticos"
+        case verVehiculos = "ver-vehiculos"
+        case verPersonal = "ver-personal"
 
         var id: String { rawValue }
 
@@ -42,6 +45,9 @@ enum InicioTecnicoV2Rules {
             case .cotizar: return "Cotizar"
             case .facturar: return "Facturar"
             case .revisarNomina: return "Revisar nómina"
+            case .depositarViaticos: return "Depositar viáticos"
+            case .verVehiculos: return "Ver vehículos"
+            case .verPersonal: return "Ver al personal"
             }
         }
 
@@ -57,6 +63,9 @@ enum InicioTecnicoV2Rules {
             case .cotizar: return .cotizaciones
             case .facturar: return .facturas
             case .revisarNomina: return .pagosEmpleados
+            case .depositarViaticos: return .viaticos
+            case .verVehiculos: return .vehiculos
+            case .verPersonal: return .usuarios
             }
         }
 
@@ -72,6 +81,9 @@ enum InicioTecnicoV2Rules {
             case .cotizar: return "doc.text"
             case .facturar: return "doc.plaintext"
             case .revisarNomina: return "banknote"
+            case .depositarViaticos: return "banknote"
+            case .verVehiculos: return "car"
+            case .verPersonal: return "person.2"
             }
         }
     }
@@ -82,23 +94,29 @@ enum InicioTecnicoV2Rules {
     /// En oficina se viene a vender, cobrar y pagar; la gasolina y el material van al final.
     private static let ordenOficina: [Acceso] = [
         .cotizar, .facturar, .revisarNomina, .registrarGasto, .registrarViatico,
-        .pedirHerramienta, .pedirMaterial, .sacarVehiculo, .cargarGasolina,
+        .verPersonal, .pedirHerramienta, .pedirMaterial, .sacarVehiculo, .cargarGasolina,
     ]
+
+    /// Quien lleva viáticos y vehículos: primero lo que atiende y al final lo que pide para sí.
+    private static let ordenGestora: [Acceso] = [.depositarViaticos, .verVehiculos, .pedirMaterial] + ordenOficina.filter { $0 != .pedirMaterial }
 
     /// Los accesos que el rol puede abrir (su módulo está en «Módulos»). «Pedir material» además pide que el servidor lo deje pedir
     /// y «Facturar», que su puesto facture: ver el módulo no es poder hacerlo.
+    /// `gestora` es quien lleva viáticos y vehículos: solo a ella le salen los de atender a los demás.
     /// El orden es el del trabajo de cada quien: campo primero lo de la obra; oficina, lo de oficina.
     static func accesosDisponibles(
         extras: [CoreExtraModule],
         puedePedirMaterial: Bool = true,
-        puedeFacturar: Bool = true
+        puedeFacturar: Bool = true,
+        gestora: Bool = false
     ) -> [Acceso] {
         let oficina = [Acceso.cotizar, .facturar, .revisarNomina].contains { extras.contains($0.modulo) }
-        return (oficina ? ordenOficina : Acceso.allCases).filter { acceso in
+        return (gestora ? ordenGestora : oficina ? ordenOficina : Acceso.allCases).filter { acceso in
             guard extras.contains(acceso.modulo) else { return false }
             switch acceso {
             case .pedirMaterial: return puedePedirMaterial
             case .facturar: return puedeFacturar
+            case .depositarViaticos, .verVehiculos: return gestora
             default: return true
             }
         }
@@ -110,9 +128,12 @@ enum InicioTecnicoV2Rules {
         guardados: [String]?,
         extras: [CoreExtraModule],
         puedePedirMaterial: Bool = true,
-        puedeFacturar: Bool = true
+        puedeFacturar: Bool = true,
+        gestora: Bool = false
     ) -> [Acceso] {
-        let disponibles = accesosDisponibles(extras: extras, puedePedirMaterial: puedePedirMaterial, puedeFacturar: puedeFacturar)
+        let disponibles = accesosDisponibles(
+            extras: extras, puedePedirMaterial: puedePedirMaterial, puedeFacturar: puedeFacturar, gestora: gestora
+        )
         var base: [Acceso] = disponibles
         if let guardados {
             base = guardados.compactMap { clave in disponibles.first { $0.clave == clave } }

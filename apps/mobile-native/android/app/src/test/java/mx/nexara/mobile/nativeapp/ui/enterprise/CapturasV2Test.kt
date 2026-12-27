@@ -316,7 +316,7 @@ class CapturasV2Test {
                 onAbrirCotizacion = {},
                 onAbrirPersona = {},
                 onAbrirCliente = {},
-                vertientes = ModulosRules.vertientes(todosLosModulos, tieneActividades = true),
+                vertientes = ModulosRules.vertientes(todosLosModulos),
             )
         }
         BarraInferior("mas")

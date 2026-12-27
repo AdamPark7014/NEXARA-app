@@ -373,7 +373,7 @@ fun NxBottomTabBar(
                     val badge = tab.badge
                     if (badge != null && badge > 0) {
                         BadgedBox(badge = { NxInsigniaPestana(badge, tab.badgeNeutro) }) {
-                            NxIconoDePestana(tab, selected, "${tab.label}, $badge pendientes")
+                            NxIconoDePestana(tab, selected, tab.leida(badge))
                         }
                     } else {
                         NxIconoDePestana(tab, selected, tab.label)
@@ -424,7 +424,10 @@ data class NxBottomTab(
     val badgeNeutro: Boolean = false,
     /** Dibujo de color de [NxIconoColor] (p. ej. «tab-inicio»): si lo hay, va en vez del ícono de Material (21-12). */
     val dibujo: String? = null,
-)
+) {
+    /** Cómo la lee TalkBack con su insignia: «Actividades, 1 pendiente», «Chat, 3 sin leer». */
+    fun leida(cuantos: Int): String = "$label, $cuantos " + if (!badgeNeutro) "sin leer" else if (cuantos == 1) "pendiente" else "pendientes"
+}
 
 /** El ícono de la pestaña: el dibujo de color si lo trae (mismo estilo que los módulos), o el de Material. */
 @Composable
@@ -467,7 +470,7 @@ fun NxRailTabs(
                     if (badge != null && badge > 0) {
                         BadgedBox(badge = {
                             NxInsigniaPestana(badge, tab.badgeNeutro)
-                        }) { NxIconoDePestana(tab, selected, "${tab.label}, $badge pendientes") }
+                        }) { NxIconoDePestana(tab, selected, tab.leida(badge)) }
                     } else {
                         NxIconoDePestana(tab, selected, tab.label)
                     }

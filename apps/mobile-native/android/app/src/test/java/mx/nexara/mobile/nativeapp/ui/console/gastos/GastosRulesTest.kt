@@ -445,7 +445,6 @@ class GastosRulesTest {
             ),
             GastosRules.CATEGORIAS,
         )
-        assertTrue(GastosRules.CATEGORIA_POR_OMISION in GastosRules.CATEGORIAS)
     }
 
     @Test

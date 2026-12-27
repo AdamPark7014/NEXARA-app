@@ -566,14 +566,15 @@ fun AccesosRapidos(
     modifier: Modifier = Modifier,
     puedePedirMaterial: Boolean = true,
     puedeFacturar: Boolean = true,
+    gestora: Boolean = false,
 ) {
     val context = LocalContext.current
     val store = remember(context) { AccesosRapidosStore(context) }
     var guardados by remember { mutableStateOf(store.leer()) }
     var editando by remember { mutableStateOf(false) }
     val haptics = rememberNxHaptics()
-    val accesos = remember(guardados, extras, puedePedirMaterial, puedeFacturar) { InicioV2Rules.accesosEfectivos(guardados, extras, puedePedirMaterial, puedeFacturar) }
-    val disponibles = remember(extras, puedePedirMaterial, puedeFacturar) { InicioV2Rules.accesosDisponibles(extras, puedePedirMaterial, puedeFacturar) }
+    val accesos = remember(guardados, extras, puedePedirMaterial, puedeFacturar, gestora) { InicioV2Rules.accesosEfectivos(guardados, extras, puedePedirMaterial, puedeFacturar, gestora) }
+    val disponibles = remember(extras, puedePedirMaterial, puedeFacturar, gestora) { InicioV2Rules.accesosDisponibles(extras, puedePedirMaterial, puedeFacturar, gestora) }
     if (disponibles.isEmpty()) return
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {

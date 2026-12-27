@@ -64,7 +64,8 @@ export function medirAtencion(
       else aprobadas += 1;
       continue;
     }
-    const enSuPaso = String(s.estatus).toLowerCase() === 'pendiente' && s.approvalStep === 0 && cadena.length === 0;
+    // Desde el 21-12-2026 el primer paso de un viático lo firma el project manager: a ella ya no le espera ahí.
+    const enSuPaso = s.tipo === 'vehiculo' && String(s.estatus).toLowerCase() === 'pendiente' && s.approvalStep === 0 && cadena.length === 0;
     if (enSuPaso) esperas.push(Math.max(0, (opts.ahora.getTime() - s.solicitadoAt.getTime()) / HORA));
   }
 

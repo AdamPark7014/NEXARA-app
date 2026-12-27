@@ -21,6 +21,7 @@ import {
   type DatosQueSigue,
   type PlanDeActividad,
 } from './que-sigue.js';
+import { pagadosSinCubrir } from '../viaticos/destino-gasto.js';
 
 type Viewer = TeamEvidenceViewer;
 
@@ -49,7 +50,7 @@ export class QueSigueService {
     const hace7 = new Date(ahora.getTime() - 7 * 86_400_000);
     const hoy = workDateKey(ahora);
     const comercial = area === 'comercial';
-    const [filas, pendientes, cotizaciones, contactos, recientes, porRevisar, obraSinLigar, bancoSinConciliar, tieneEquipo] = await Promise.all([
+    const [filas, pendientes, cotizaciones, contactos, recientes, porRevisar, obraSinLigar, bancoSinConciliar, tieneEquipo, viaticosPorComprobar, vehiculoPorRecoger] = await Promise.all([
       this.prisma.activityAssignee.findMany({
         where: { userId: viewer.id, retiradoAt: null, companyId, activity: { deletedAt: null } },
         orderBy: { asignadoAt: 'desc' },
@@ -139,6 +140,27 @@ export class QueSigueService {
       area === 'encargado'
         ? this.seguro(true, async () => (await this.prisma.user.count({ where: { managerId: viewer.id, isActive: true } })) > 0)
         : true,
+      this.seguro([] as NonNullable<DatosQueSigue['viaticosPorComprobar']>, async () => {
+        const ids = await pagadosSinCubrir(this.prisma, companyId, viewer.id);
+        if (!ids.length) return [];
+        return this.prisma.viatico.findMany({ where: { id: { in: ids } }, orderBy: { fechaSolicitud: 'desc' }, take: 100, select: { id: true, motivo: true } });
+      }),
+      this.seguro(null as { id: number; unidad: string } | null, async () => {
+        // Desde el día anterior: antes de eso no hay nada que recoger, y vencido ya no es suyo.
+        const v = await this.prisma.vehicleControl.findFirst({
+          where: {
+            companyId,
+            solicitanteId: viewer.id,
+            estatusAprobacion: 'Aprobado',
+            entregaEstatus: 'Pendiente',
+            fechaInicioAprobada: { lte: new Date(ahora.getTime() + 86_400_000) },
+            fechaFinAprobada: { gt: ahora },
+          },
+          orderBy: { fechaInicioAprobada: 'asc' },
+          select: { id: true, nombreVehiculo: true },
+        });
+        return v ? { id: v.id, unidad: v.nombreVehiculo?.trim() || 'tu vehículo' } : null;
+      }),
     ]);
 
     const abiertas = filas
@@ -160,6 +182,8 @@ export class QueSigueService {
       contactos,
       porRevisar,
       tieneEquipo,
+      viaticosPorComprobar,
+      vehiculoPorRecoger,
       obraSinLigar,
       bancoSinConciliar,
       ultima: ultima && ultima.fechaAsignacion.getTime() >= limiteSeguir ? ultima : null,

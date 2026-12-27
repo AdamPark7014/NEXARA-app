@@ -69,7 +69,7 @@ struct ModulosView: View {
 
     /// Los cuadros grandes (Proyectos, Servicios, Operativo) de quien lleva Proyectos o Clientes.
     private var vertientes: [ModulosRules.CuadroVertiente] {
-        ModulosRules.vertientes(visibles: visibles, tieneActividades: tieneActividades)
+        ModulosRules.vertientes(visibles: visibles)
     }
 
     private var rol: RolDelMenu { RolDelMenu.de(session.currentUser) }

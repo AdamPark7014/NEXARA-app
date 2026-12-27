@@ -4,7 +4,7 @@ import Foundation
 enum QueSigueRules {
     static let largoPendiente = 200
 
-    enum Boton { case empezar, abrirActividad, abrirActividades, ninguno }
+    enum Boton { case empezar, abrirActividad, abrirActividades, abrirModulo, ninguno }
 
     /// Solo cuando no trae nada corriendo: con el reloj andando, estorba.
     static func mostrar(algoCorriendo: Bool) -> Bool { !algoCorriendo }
@@ -15,11 +15,20 @@ enum QueSigueRules {
         return Int(resto.prefix { $0.isNumber })
     }
 
+    /// El módulo del teléfono que abre la liga («/erp/vehiculos»); una pantalla más adentro que solo está en la web, no.
+    static func modulo(de href: String?, modulos: [CoreExtraModule]) -> CoreExtraModule? {
+        modulos.first { $0.webPath == href }
+    }
+
+    /// Lo que ya debe la persona (recoger su vehículo, comprobar su viático), no una idea para llenar el rato.
+    static func esSuya(_ s: SugerenciaQueSigue) -> Bool { s.tipo == "viatico" || s.tipo == "vehiculo" }
+
     /// Lo de Mesa contable y Obra vive en la web: en el teléfono se lee, sin botón que no lleve a ningún lado.
-    static func boton(de s: SugerenciaQueSigue) -> Boton {
+    static func boton(de s: SugerenciaQueSigue, modulos: [CoreExtraModule] = []) -> Boton {
         if s.accion == "empezar" { return .empezar }
         if actividadDe(s.href) != nil { return .abrirActividad }
         if s.href?.hasPrefix("/erp/pizarra") == true { return .abrirActividades }
+        if modulo(de: s.href, modulos: modulos) != nil { return .abrirModulo }
         return .ninguno
     }
 

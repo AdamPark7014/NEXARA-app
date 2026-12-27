@@ -14,7 +14,7 @@ enum InicioVertientesRules {
         case .proyectos: return "Obra y cotizaciones"
         case .servicios: return "Pólizas y tickets"
         case .comercial: return "Ventas y entregas"
-        case .operativo: return "Actividades y traslados"
+        case .operativo: return "Tareas de la oficina"
         }
     }
 
@@ -52,7 +52,7 @@ struct InicioVertientes: View {
 
     private var cuadros: [ModulosRules.CuadroVertiente] {
         let visibles = ModulosRules.visibles(extras: extras, tieneClientes: tieneClientes)
-        return InicioVertientesRules.cuadros(ModulosRules.vertientes(visibles: visibles, tieneActividades: tieneActividades))
+        return InicioVertientesRules.cuadros(ModulosRules.vertientes(visibles: visibles))
     }
 
     var body: some View {

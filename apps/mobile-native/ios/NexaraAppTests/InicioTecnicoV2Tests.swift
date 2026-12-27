@@ -70,7 +70,7 @@ final class InicioTecnicoV2Tests: XCTestCase {
             Reglas.accesosEfectivos(guardados: nil, extras: tecnico),
             [.pedirHerramienta, .registrarViatico, .cargarGasolina, .sacarVehiculo]
         )
-        // Quien abre todo tiene nueve: salen cuatro, y en oficina primero lo de oficina.
+        // Quien abre todo tiene más de cuatro: salen cuatro, y en oficina primero lo de oficina.
         let todo = Reglas.accesosEfectivos(guardados: nil, extras: CoreExtraModule.allCases)
         XCTAssertEqual(todo, [.cotizar, .facturar, .revisarNomina, .registrarGasto])
         XCTAssertEqual(todo.count, Reglas.maxAccesos)
@@ -84,6 +84,20 @@ final class InicioTecnicoV2Tests: XCTestCase {
         )
         // Ver Facturación no es poder facturar.
         XCTAssertFalse(Reglas.accesosDisponibles(extras: conta, puedeFacturar: false).contains(.facturar))
+    }
+
+    func testAQuienAtiendeViaticosYVehiculosLeSalePrimeroLoQueAtiende() {
+        let liz: [CoreExtraModule] = [.viaticos, .vehiculos, .almacen, .herramientas]
+        XCTAssertEqual(
+            Reglas.accesosEfectivos(guardados: nil, extras: liz, gestora: true),
+            [.depositarViaticos, .verVehiculos, .pedirMaterial, .registrarViatico]
+        )
+        XCTAssertFalse(Reglas.accesosDisponibles(extras: liz).contains { $0 == .depositarViaticos || $0 == .verVehiculos })
+        // Recursos Humanos: la nómina y su gente antes que pedir una herramienta.
+        XCTAssertEqual(
+            Reglas.accesosEfectivos(guardados: nil, extras: [.herramientas, .pagosEmpleados, .usuarios]),
+            [.revisarNomina, .verPersonal, .pedirHerramienta]
+        )
     }
 
     func testLoGuardadoRespetaElOrdenYSeCaeLoQueElRolYaNoAbre() {

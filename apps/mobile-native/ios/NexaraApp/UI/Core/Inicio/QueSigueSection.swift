@@ -10,6 +10,9 @@ struct QueSigueSection: View {
     var hayAgenda: Bool = false
     /// La actividad de la tarjeta grande: aquí no se repite.
     var actualId: Int? = nil
+    /// Los módulos que abre: con ellos, lo que debe (vehículo por recoger, viático por comprobar) lleva su botón.
+    var modulos: [CoreExtraModule] = []
+    var onAbrirModulo: (CoreExtraModule) -> Void = { _ in }
 
     @State private var datos: QueSigueRespuesta?
     @State private var pendientes: [PendientePersonal] = []
@@ -23,8 +26,8 @@ struct QueSigueSection: View {
         // Un `Group` vacío no aparece y su `.task` no corre: nunca llegaban los datos.
         VStack(alignment: .leading, spacing: 12) {
             if let datos, datos.aplica {
-                let sugerencias = datos.sugerencias.filter { actualId == nil || QueSigueRules.actividadDe($0.href) != actualId }
-                if !hayAgenda, !sugerencias.isEmpty {
+                let sugerencias = visibles(datos.sugerencias)
+                if !sugerencias.isEmpty {
                     tarjetaSugerencias(datos, sugerencias)
                 }
                 tarjetaPendientes
@@ -32,6 +35,14 @@ struct QueSigueSection: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .task { await recargar() }
+    }
+
+    /// El error sale una vez: en la tarjeta de arriba si la hay, o en los pendientes.
+    private var haySugerencias: Bool { !visibles(datos?.sugerencias ?? []).isEmpty }
+
+    /// Con agenda arriba solo queda lo que ya debe: las ideas para llenar el rato estorban.
+    private func visibles(_ todas: [SugerenciaQueSigue]) -> [SugerenciaQueSigue] {
+        todas.filter { (actualId == nil || QueSigueRules.actividadDe($0.href) != actualId) && (!hayAgenda || QueSigueRules.esSuya($0)) }
     }
 
     private func recargar() async {
@@ -73,7 +84,7 @@ struct QueSigueSection: View {
 
     private func tarjetaSugerencias(_ d: QueSigueRespuesta, _ sugerencias: [SugerenciaQueSigue]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("¿Qué sigue?")
+            Text(hayAgenda ? "Te toca" : "¿Qué sigue?")
                 .font(NxType.titleMedium)
                 .foregroundStyle(NxColors.fg)
             if let error {
@@ -84,7 +95,7 @@ struct QueSigueSection: View {
             ForEach(sugerencias) { s in
                 filaSugerencia(s)
             }
-            if let resumen = d.resumen {
+            if !hayAgenda, let resumen = d.resumen {
                 Text(resumen)
                     .font(.system(size: 13))
                     .foregroundStyle(NxColors.muted)
@@ -116,7 +127,7 @@ struct QueSigueSection: View {
 
     @ViewBuilder
     private func botonSugerencia(_ s: SugerenciaQueSigue) -> some View {
-        switch QueSigueRules.boton(de: s) {
+        switch QueSigueRules.boton(de: s, modulos: modulos) {
         case .empezar:
             NxBotonDeFila(titulo: "Empezar", habilitado: !ocupado) { arrancar { try await QueSigueRepository.shared.empezar(clave: s.clave) } }
         case .abrirActividad:
@@ -125,6 +136,10 @@ struct QueSigueSection: View {
             }
         case .abrirActividades:
             NxBotonDeFila(titulo: "Abrir", habilitado: !ocupado) { onOpenActividades() }
+        case .abrirModulo:
+            NxBotonDeFila(titulo: "Abrir", habilitado: !ocupado) {
+                if let m = QueSigueRules.modulo(de: s.href, modulos: modulos) { onAbrirModulo(m) }
+            }
         case .ninguno:
             EmptyView()
         }
@@ -151,7 +166,7 @@ struct QueSigueSection: View {
                     .accessibilityIdentifier("pendientes-anotar")
                 }
             }
-            if hayAgenda, let error {
+            if !haySugerencias, let error {
                 Text(error)
                     .font(.system(size: 13))
                     .foregroundStyle(NxColors.dangerText)

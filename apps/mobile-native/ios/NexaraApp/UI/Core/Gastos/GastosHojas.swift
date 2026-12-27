@@ -367,7 +367,7 @@ struct HojaDeAltaDeGasto: View {
 
     @State private var importe = ""
     @State private var concepto = ""
-    @State private var categoria = GastosRules.categoriaPorOmision
+    @State private var categoria = ""
     @State private var recurrente = false
     @State private var ticket: CapturedGeoPhoto?
     @State private var camaraAbierta = false
@@ -393,6 +393,7 @@ struct HojaDeAltaDeGasto: View {
 
     private var falta: String? {
         GastosRules.faltaParaRegistrar(concepto: concepto, importe: importe, tieneTicket: ticket != nil)
+            ?? (categoria.isEmpty ? "Elige la categoría" : nil)
     }
 
     var body: some View {

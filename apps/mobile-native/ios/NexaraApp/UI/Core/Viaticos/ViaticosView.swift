@@ -89,6 +89,8 @@ struct ViaticosView: View {
     /// «Por facturar» aparece y se va: si la elegida ya no está, la primera.
     private var actual: PestanaViaticos {
         let ids = pestanas.map(\.id)
+        // Sin viáticos propios, «Míos» no dice nada: quien factura abre en lo que le falta por facturar.
+        if !pestanaPuesta, mios.isEmpty, ids.contains(.facturar) { return .facturar }
         return ids.contains(pestana) ? pestana : (ids.first ?? .mios)
     }
 
@@ -395,8 +397,9 @@ struct ViaticosView: View {
             error = nil
             cargado = true
             if !pestanaPuesta, !todos.isEmpty {
-                pestanaPuesta = true
-                if hayEquipo, PasosViaticosRules.abreEnSolicitudes(mios: mios, delEquipo: delEquipo, quien) { pestana = .equipo }
+                let enEquipo = hayEquipo && PasosViaticosRules.abreEnSolicitudes(mios: mios, delEquipo: delEquipo, quien)
+                if enEquipo { pestana = .equipo }
+                pestanaPuesta = enEquipo || !mios.isEmpty
             }
         } catch {
             // Se conserva lo que ya estaba: el aviso va arriba, no en su lugar.

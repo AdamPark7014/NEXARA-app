@@ -21,7 +21,8 @@ struct NuevoViaticoView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var importe = ""
-    @State private var categoriaElegida = "ALIMENTACION"
+    /// Sin elegir al abrir: con «Comidas» puesta de antemano, el taxi se iba a comidas.
+    @State private var categoriaElegida = ""
     @State private var motivo = ""
     @State private var destino: DestinoGasto?
     @State private var eleccion: OpcionDestino?
@@ -34,7 +35,7 @@ struct NuevoViaticoView: View {
     @State private var error: String?
 
     private var centavos: Int { Dinero.parsearCentavos(importe) ?? 0 }
-    private var categoria: String { DestinoGastoRules.rubroVigente(categoriaElegida, en: rubros) }
+    private var categoria: String { rubros.contains { $0.clave == categoriaElegida } ? categoriaElegida : "" }
     private var proyectoId: Int? { destino == .proyecto ? eleccion?.id : nil }
     private var clienteId: Int? { destino == .servicio ? eleccion?.id : nil }
     private var elegido: DestinoElegido? {
@@ -42,7 +43,7 @@ struct NuevoViaticoView: View {
     }
 
     private var completo: Bool {
-        centavos > 0 && !motivo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && elegido != nil
+        centavos > 0 && !motivo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && elegido != nil && !categoria.isEmpty
     }
 
     /// Lo primero que falta, en una frase: es lo que dice «Pedir» mientras esté apagado.
@@ -50,6 +51,7 @@ struct NuevoViaticoView: View {
         if importe.trimmingCharacters(in: .whitespaces).isEmpty || centavos <= 0 { return "Captura cuánto necesitas" }
         if let f = DestinoGastoRules.falta(destino, proyectoId: proyectoId, clienteId: clienteId) { return f }
         if motivo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "Escribe el motivo" }
+        if categoria.isEmpty { return "Elige el tipo de gasto" }
         return nil
     }
 
@@ -115,7 +117,7 @@ struct NuevoViaticoView: View {
                     NxErrorBlock(message: error)
                 }
 
-                Text("Lo autorizan coordinación y dirección; después administración te deposita. Sin señal, queda en la cola y sale solo.")
+                Text("Lo autorizan project manager y dirección; después administración te deposita. Sin señal, queda en la cola y sale solo.")
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)

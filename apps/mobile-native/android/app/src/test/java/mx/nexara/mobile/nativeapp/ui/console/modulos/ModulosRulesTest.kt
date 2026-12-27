@@ -131,7 +131,7 @@ class ModulosRulesTest {
 
     @Test
     fun quienLlevaProyectosYClientesVeLasCuatroAreasYNoSeRepitenAbajo() {
-        val v = ModulosRules.vertientes(todos, tieneActividades = true)
+        val v = ModulosRules.vertientes(todos)
         // Mismo orden y frases que la web (18-12-2026).
         assertEquals(
             listOf(ModulosRules.Vertiente.PROYECTOS, ModulosRules.Vertiente.SERVICIOS, ModulosRules.Vertiente.COMERCIAL, ModulosRules.Vertiente.OPERATIVO),
@@ -159,19 +159,17 @@ class ModulosRulesTest {
     @Test
     fun elPersonalDeCampoNoVeVertientesYConservaSusModulos() {
         val tecnico = ModulosRules.visibles(listOf(CoreExtraModule.HERRAMIENTAS, CoreExtraModule.VEHICULOS, CoreExtraModule.VIATICOS), tieneClientes = false)
-        val v = ModulosRules.vertientes(tecnico, tieneActividades = true)
+        val v = ModulosRules.vertientes(tecnico)
         assertTrue(v.isEmpty())
         assertEquals(tecnico, ModulosRules.sinVertientes(tecnico, v))
     }
 
     @Test
-    fun conProyectosPeroSinClientesSalenDosVertientes() {
+    fun unCuadroSoloNoAgrupaNadaYSuModuloVaConLosDemas() {
         val soloProyectos = ModulosRules.visibles(listOf(CoreExtraModule.PROYECTOS, CoreExtraModule.GASTOS), tieneClientes = false)
-        assertEquals(
-            listOf(ModulosRules.Vertiente.PROYECTOS, ModulosRules.Vertiente.OPERATIVO),
-            ModulosRules.vertientes(soloProyectos, tieneActividades = true).map { it.vertiente },
-        )
-        assertEquals(listOf(ModulosRules.Vertiente.PROYECTOS), ModulosRules.vertientes(soloProyectos, tieneActividades = false).map { it.vertiente })
+        assertTrue(ModulosRules.vertientes(soloProyectos).isEmpty())
+        val conOperativo = ModulosRules.visibles(listOf(CoreExtraModule.PROYECTOS, CoreExtraModule.SERVICIOS), tieneClientes = false)
+        assertEquals(listOf(ModulosRules.Vertiente.PROYECTOS, ModulosRules.Vertiente.SERVICIOS), ModulosRules.vertientes(conOperativo).map { it.vertiente })
     }
 
     @Test
@@ -179,7 +177,7 @@ class ModulosRulesTest {
         val conClientes = ModulosRules.visibles(listOf(CoreExtraModule.PROYECTOS), tieneClientes = true)
         assertEquals(
             listOf(CoreExtraModule.PROYECTOS.key, ModulosRules.CLAVE_CLIENTES),
-            ModulosRules.vertientes(conClientes, tieneActividades = false).map { it.modulo?.clave },
+            ModulosRules.vertientes(conClientes).map { it.modulo?.clave },
         )
     }
 }

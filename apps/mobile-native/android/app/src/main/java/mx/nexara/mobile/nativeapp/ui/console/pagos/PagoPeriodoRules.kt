@@ -69,6 +69,13 @@ object PagoPeriodoRules {
 
     private fun veces(n: Int, uno: String, varios: String) = "$n ${if (n == 1) uno else varios}"
 
+    /** «9 de 11» solo si cuadra: lo trabajado hoy o en descanso no está en los esperados, y «1 de 4» junto a 4 faltas no se entiende. */
+    private fun diasDe(a: AsistenciaNominaDto): String {
+        val esperados = a.diasEsperados ?: 0
+        val trabajados = a.diasTrabajados ?: 0
+        return if (trabajados + (a.faltasInjustificadas ?: 0) <= esperados) "$trabajados de $esperados" else "$trabajados"
+    }
+
     /** «9 de 11 días · 2 faltas · 1 retardo»: solo lo que hay. */
     fun asistenciaCorta(a: AsistenciaNominaDto?): String {
         if (a == null) return "Sin asistencia"
@@ -77,7 +84,7 @@ object PagoPeriodoRules {
         if (esperados == 0 && trabajados == 0) return "Sin días por checar"
         fun si(n: Int?, texto: (Int) -> String) = n?.takeIf { it > 0 }?.let(texto)
         return listOfNotNull(
-            "$trabajados de $esperados días",
+            diasDe(a).let { d -> if (" de " in d) "$d días" else "$d ${if (trabajados == 1) "día trabajado" else "días trabajados"}" },
             si(a.faltasInjustificadas) { veces(it, "falta", "faltas") },
             si(a.faltasJustificadas) { veces(it, "justificada", "justificadas") },
             si(a.vacaciones) { "$it de vacaciones" },
@@ -90,7 +97,7 @@ object PagoPeriodoRules {
     fun asistenciaEnDatos(a: AsistenciaNominaDto): List<Pair<String, String>> {
         fun cuanto(n: Int?, min: Int?) = if ((n ?: 0) > 0) "${veces(n ?: 0, "vez", "veces")}, ${HorariosRules.horas(min)}" else "Nunca"
         return listOf(
-            "Días trabajados" to "${a.diasTrabajados ?: 0} de ${a.diasEsperados ?: 0}",
+            "Días trabajados" to diasDe(a),
             "Faltas sin justificar" to "${a.faltasInjustificadas ?: 0}",
             "Faltas justificadas" to "${a.faltasJustificadas ?: 0}",
             "Vacaciones y permisos" to "${(a.vacaciones ?: 0) + (a.permisos ?: 0)}",

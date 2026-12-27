@@ -92,7 +92,7 @@ export const LISTA_FIJA: Record<AreaDeTrabajo, Fija[]> = {
   oficina: [{ clave: 'archivo', titulo: 'Ordenar y archivar papeles', minutos: 30 }, ESCRITORIO],
 };
 
-export type TipoSugerencia = 'abierta' | 'pendiente' | 'cotizacion' | 'contacto' | 'revisar' | 'obra' | 'banco' | 'seguir' | 'fija';
+export type TipoSugerencia = 'abierta' | 'viatico' | 'vehiculo' | 'pendiente' | 'cotizacion' | 'contacto' | 'revisar' | 'obra' | 'banco' | 'seguir' | 'fija';
 
 export type Sugerencia = {
   /** Con ella «Empezar» vuelve a buscar la sugerencia: el navegador no decide qué se crea. */
@@ -118,6 +118,10 @@ export type PlanDeActividad = {
 export type DatosQueSigue = {
   area: AreaDeTrabajo;
   abiertas: Array<{ id: number; anNumber: string | null; titulo: string | null; empezada?: boolean }>;
+  /** Viáticos ya depositados a los que les faltan tickets, del más reciente al más viejo. */
+  viaticosPorComprobar?: Array<{ id: number; motivo: string | null }>;
+  /** El vehículo que ya le aprobaron y está por recoger. */
+  vehiculoPorRecoger?: { id: number; unidad: string } | null;
   pendientes: Array<{ id: number; texto: string }>;
   cotizaciones: Array<{ id: number; folio: string; cliente: string | null; proyecto: string | null; validUntil: Date; total: number }>;
   contactos: Array<{
@@ -193,7 +197,7 @@ function ultimaParaSeguir(d: DatosQueSigue) {
   return esDeObra({ coreKind: u.coreKind, ticketTypeCustom: u.ticketTypeCustom, titulo: u.titulo }) || (u.tiempoEstandarMin ?? 0) >= MINUTOS_TRABAJO_LARGO ? u : null;
 }
 
-/** En orden: lo abierto, sus pendientes, lo que sabe el sistema, seguir con lo último y la lista fija. */
+/** En orden: lo abierto, lo que debe (vehículo por recoger, viáticos por comprobar), sus pendientes, lo que sabe el sistema, seguir con lo último y la lista fija. */
 export function armarSugerencias(d: DatosQueSigue): { sugerencias: Sugerencia[]; resumen: string | null } {
   const lista: Sugerencia[] = [];
 
@@ -207,6 +211,34 @@ export function armarSugerencias(d: DatosQueSigue): { sugerencias: Sugerencia[];
       accion: 'abrir',
       href: `/erp/actividades/${a.id}`,
       aviso: { title: a.empezada ? `Retoma ${nombre}` : `Empieza ${nombre}`, message: a.titulo ? `${a.titulo}. Sigue abierta.` : 'Sigue abierta.' },
+    });
+  }
+
+  if (d.vehiculoPorRecoger) {
+    const { id, unidad } = d.vehiculoPorRecoger;
+    lista.push({
+      clave: `vehiculo:${id}`,
+      tipo: 'vehiculo',
+      titulo: `Recoger ${unidad}`,
+      detalle: 'Ya te lo aprobaron. Falta registrar la salida.',
+      accion: 'abrir',
+      href: '/erp/vehiculos',
+      aviso: { title: `Recoge ${unidad}`, message: 'Ya te lo aprobaron. Registra la salida con sus fotos.' },
+    });
+  }
+
+  const [viatico, ...masViaticos] = d.viaticosPorComprobar ?? [];
+  if (viatico) {
+    const titulo = masViaticos.length ? `Comprobar ${masViaticos.length + 1} viáticos` : 'Comprobar tu viático';
+    const motivo = viatico.motivo?.trim();
+    lista.push({
+      clave: `viatico:${viatico.id}`,
+      tipo: 'viatico',
+      titulo,
+      detalle: !masViaticos.length && motivo ? `${motivo}. Faltan tickets.` : 'Faltan tickets.',
+      accion: 'abrir',
+      href: '/erp/finance/viatics',
+      aviso: { title: titulo, message: 'Ya te lo depositaron. Sube los tickets que faltan.' },
     });
   }
 

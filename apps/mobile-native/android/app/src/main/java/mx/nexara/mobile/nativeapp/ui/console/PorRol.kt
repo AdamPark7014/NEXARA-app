@@ -84,6 +84,9 @@ object PorRol {
 
     private fun rol(user: SessionUser): String? = RoleKeys.canonicalRoleKey(user.roleKey, user.orgRoleKey, user.role)
 
+    /** Quien atiende los viáticos y los vehículos de los demás (coordinación administrativa). */
+    fun gestionaViaticosYVehiculos(user: SessionUser?): Boolean = user != null && rol(user) == RoleKeys.COORD_ADMIN
+
     /** Emite y cobra facturas: los mismos puestos que la web (Adam, 24-12-2026: todo administrativo; Tere y Liz no). */
     fun puedeFacturar(user: SessionUser?): Boolean = user != null && (user.isSuperAdmin || rol(user) in FACTURAN)
 

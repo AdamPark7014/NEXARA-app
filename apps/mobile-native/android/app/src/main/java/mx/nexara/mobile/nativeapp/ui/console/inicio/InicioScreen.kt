@@ -188,6 +188,8 @@ fun InicioScreen(
     soloSaludo: Boolean = false,
     /** Una de las tres áreas de arriba (Proyectos, Servicios, Operativo). */
     onAbrirVertiente: (ModulosRules.CuadroVertiente) -> Unit = {},
+    /** «Te toca» y «¿Qué sigue?»: abre el módulo de lo que la persona debe. */
+    onAbrirModulo: (mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule) -> Unit = {},
     /** «Te toca decidir»: «Revisar» una cotización; null = el rol no abre Cotizaciones y el botón no sale. */
     onOpenCotizacion: ((Long) -> Unit)? = null,
 ) {
@@ -211,9 +213,9 @@ fun InicioScreen(
     val decidir by decidirVm.state.collectAsState()
 
     // Las tres áreas bajo el saludo, igual que iOS y la web. Sin Clientes: ya no es un módulo del menú (13-12).
-    val areas = remember(extras, state.tieneActividades, conVertientes) {
+    val areas = remember(extras, conVertientes) {
         if (!conVertientes) emptyList()
-        else InicioVertientesRules.cuadros(ModulosRules.vertientes(ModulosRules.visibles(extras, tieneClientes = false), state.tieneActividades))
+        else InicioVertientesRules.cuadros(ModulosRules.vertientes(ModulosRules.visibles(extras, tieneClientes = false)))
     }
     var recargaDeAreas by remember { mutableIntStateOf(0) }
     val cifrasDeAreas = cifrasDeInicio(remember(areas) { areas.map { it.vertiente }.toSet() }, conDecidir = false, recarga = recargaDeAreas)
@@ -455,7 +457,7 @@ fun InicioScreen(
                 }
                 if (!state.isLoading) {
                     // A la vista sin bajar (Adam, 20-12-2026: «también debería tener accesos rápidos»).
-                    item(key = "accesos") { AccesosRapidos(extras = extras, onAbrir = onAbrirAcceso, puedePedirMaterial = puedePedirMaterial, puedeFacturar = puedeFacturar) }
+                    item(key = "accesos") { AccesosRapidos(extras = extras, onAbrir = onAbrirAcceso, puedePedirMaterial = puedePedirMaterial, puedeFacturar = puedeFacturar, gestora = mx.nexara.mobile.nativeapp.ui.console.PorRol.gestionaViaticosYVehiculos(user)) }
                     // «Tu lugar»: solo si la API dice que se mide a esta persona (si no, ni espacio). Sin lugar todavía, va después de «Tu día».
                     if (conLugar == true) item(key = "tu-lugar") { tuLugar() }
                     if (destinoAhora != null && actual != null) {
@@ -504,6 +506,8 @@ fun InicioScreen(
                             onOpenActividades = onOpenActividades,
                             hayAgenda = siguientes.isNotEmpty(),
                             actualId = actual?.id,
+                            onAbrirModulo = onAbrirModulo,
+                            modulos = extras,
                         )
                     }
                 }

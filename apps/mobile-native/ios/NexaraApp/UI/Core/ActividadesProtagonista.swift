@@ -304,7 +304,7 @@ private struct ActividadesProtagonistaContenido: View {
                         Capsule().fill(NxColors.sunken)
                         Capsule()
                             .fill(NxColors.brand)
-                            .frame(width: max(8, geo.size.width * avance))
+                            .frame(width: avance > 0 ? max(8, geo.size.width * avance) : 0)
                     }
                 }
                 .frame(height: 6)

@@ -559,6 +559,11 @@ enum HerramientasReglas {
         vistas(perfil).first ?? .kit
     }
 
+    /// Con el kit vacío y algo prestado, abre en los préstamos: es lo que la persona trae o le falta recoger.
+    static func vistaConAlgo(_ vista: Vista, kitVacio: Bool, conPrestamosAbiertos: Bool) -> Vista {
+        vista == .kit && kitVacio && conPrestamosAbiertos ? .prestamos : vista
+    }
+
     /// Solo quien lleva el inventario escanea: registrar salidas y entradas es suyo.
     static func muestraEscaner(_ perfil: Perfil) -> Bool { perfil == .administra }
 

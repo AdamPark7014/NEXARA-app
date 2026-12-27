@@ -242,8 +242,8 @@ object InicioRules {
             .joinToString(" · ")
     }
 
-    /** Insignia de la pestaña Actividades: lo que falta por hacer. */
-    fun pendientes(open: List<MyActivityItemDto>): Int = open.size
+    /** Insignia de la pestaña Actividades: lo que falta por hacer; lo ya entregado espera a otra persona. */
+    fun pendientes(open: List<MyActivityItemDto>): Int = open.count { !yaEnviada(it) }
 
     // ── Banda oscura de la actividad de ahora (canvas «App · Mi día», 28-10) ──
 

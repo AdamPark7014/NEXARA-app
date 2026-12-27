@@ -5,6 +5,13 @@
 
 
 
+- **2026-12-26 23:24 México (27-12 05:24 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Tercera ronda del capataz en Android y sus correcciones en los dos teléfonos.** SIN PUBLICAR Y SIN DESPLEGAR. El corte de la 1.5.9 pasa a ser el commit de esta entrada cuando su CI pase completo.
+  Ronda 3, Android en teléfono (capturas de 4f1c20993): de 5 a 7.5. Ningún perfil listo. iPhone, tableta, tareas y fallas: capturas en curso, sin calificar.
+  Corregido en Android e iPhone: lo entregado ya no cuenta como pendiente y su renglón dice «En revisión»; Nómina ya no dice «1 de 4 días · 4 faltas» ni «1 de 0»; el cuadro Operativo solo sale a quien tiene ese módulo; «Te toca» en Inicio avisa del vehículo por recoger y del viático por comprobar, con su botón; accesos rápidos para quien lleva viáticos y vehículos y para RH; el gasto y el viático ya no traen categoría puesta; Herramientas abre en Préstamos si el kit está vacío; Viáticos abre en «Por facturar» si no hay propios; barra de avance vacía en 0; «1 pendiente» en singular.
+  API (sin migraciones): `me/que-sigue` agrega los tipos `viatico` y `vehiculo`; `desempeno/atencion` ya no le cuenta a la gestora los viáticos que firma el project manager. Las apps funcionan con la API anterior, sin esos avisos.
+  Falta: rechazo escondido y motivo cortado en Aprobaciones; Desempeño «1 de 1 a tiempo» junto a «0 de 3»; chips cortados; Autorizar o Aprobar, un solo verbo; editor de favoritos. Decide Adam: si contabilidad ve Nómina, si quien lleva viáticos ve Gastos, si diseño ve Proyectos y Documentos, Ventas frente a Comercial.
+  Pruebas: solo la revisión estructural de iOS en la laptop, por memoria; lo demás lo corre el CI.
+  Web: hecho (las sugerencias nuevas salen en su tarjeta). API: hecho. Android: hecho. iOS: hecho.
 - **2026-12-26 20:57 México (02:57 UTC) · claude-code (laptop, hilo «Terminar pendientes de la otra cuenta») · Diseño del panel, las salas y los mensajes del portal, según el capataz.** SIN DESPLEGAR. Solo `apps/web`, sin migraciones.
   Capataz antes de estos arreglos, 11 tamaños: portal 8.9, mensajes del portal 4.7, panel y salas 0/10 (claro y oscuro). Falta la ronda que diga cuánto subió: la laptop no tenía memoria.
   Portal: el campo de mensaje ya se ve, letra de 12 px o más, 16 px al escribir en el teléfono, botones de 44 px y título principal. Salas: nombre y tema en dos renglones en vez de «…», carriles separados, contraste en oscuro.

@@ -244,8 +244,8 @@ enum InicioRules {
         return ""
     }
 
-    /// Insignia de la pestaña Actividades: lo que falta por hacer.
-    static func pendientes(_ open: [MyActivityItem]) -> Int { open.count }
+    /// Insignia de la pestaña Actividades: lo que falta por hacer; lo ya entregado espera a otra persona.
+    static func pendientes(_ open: [MyActivityItem]) -> Int { open.filter { !yaEnviada($0) }.count }
 
     /// Tiempo planeado en minutos: `minutosPlan` del contrato B o, si no llega, el estimado.
     static func planMinutos(_ a: MyActivityItem) -> Double? {

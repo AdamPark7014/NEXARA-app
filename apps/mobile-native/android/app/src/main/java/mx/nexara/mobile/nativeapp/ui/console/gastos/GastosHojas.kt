@@ -375,7 +375,7 @@ internal fun HojaDeAltaDeGasto(
 ) {
     var importe by remember { mutableStateOf("") }
     var concepto by remember { mutableStateOf("") }
-    var categoria by remember { mutableStateOf(GastosRules.CATEGORIA_POR_OMISION) }
+    var categoria by remember { mutableStateOf("") }
     var recurrente by remember { mutableStateOf(false) }
     var ticket by remember { mutableStateOf<GeoPhoto?>(null) }
     var camaraAbierta by remember { mutableStateOf(false) }
@@ -390,7 +390,7 @@ internal fun HojaDeAltaDeGasto(
         concepto = concepto,
         importe = importe,
         tieneTicket = ticket != null,
-    )
+    ) ?: "Elige la categoría".takeIf { categoria.isEmpty() }
 
     NxSheet(
         onDismiss = { if (!enviando) onCerrar() },

@@ -377,9 +377,6 @@ enum GastosRules {
         "Equipo", "Nómina", "Impuestos", "Otro",
     ]
 
-    /// Con la que abre el alta: la más frecuente en la operación.
-    static let categoriaPorOmision = "Servicios"
-
     /// Qué le falta al alta para poder mandarse, en el orden del formulario.
     /// `nil` = completo. Son las condiciones de `createAdministrative`.
     static func faltaParaRegistrar(concepto: String, importe: String, tieneTicket: Bool) -> String? {

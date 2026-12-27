@@ -1,12 +1,13 @@
 package mx.nexara.mobile.nativeapp.ui.console.inicio
 
 import mx.nexara.mobile.nativeapp.data.api.SugerenciaDto
+import mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule
 
 /** Lo que decide «¿Qué sigue?» en el teléfono. Espejo: `QueSigueRules.swift`. Las sugerencias vienen de la API. */
 object QueSigueRules {
     const val LARGO_PENDIENTE = 200
 
-    enum class Boton { EMPEZAR, ABRIR_ACTIVIDAD, ABRIR_ACTIVIDADES, NINGUNO }
+    enum class Boton { EMPEZAR, ABRIR_ACTIVIDAD, ABRIR_ACTIVIDADES, ABRIR_MODULO, NINGUNO }
 
     private val RUTA_ACTIVIDAD = Regex("^/erp/actividades/(\\d+)")
 
@@ -15,11 +16,18 @@ object QueSigueRules {
 
     fun actividadDe(href: String?): Long? = href?.let { RUTA_ACTIVIDAD.find(it)?.groupValues?.get(1)?.toLongOrNull() }
 
+    /** El módulo del teléfono que abre la liga («/erp/vehiculos»); una pantalla más adentro que solo está en la web, no. */
+    fun moduloDe(href: String?, modulos: List<CoreExtraModule>): CoreExtraModule? = modulos.firstOrNull { it.webPath == href }
+
+    /** Lo que ya debe la persona (recoger su vehículo, comprobar su viático), no una idea para llenar el rato. */
+    fun esSuya(s: SugerenciaDto): Boolean = s.tipo == "viatico" || s.tipo == "vehiculo"
+
     /** Lo de Mesa contable y Obra vive en la web: en el teléfono se lee, sin botón que no lleve a ningún lado. */
-    fun botonDe(s: SugerenciaDto): Boton = when {
+    fun botonDe(s: SugerenciaDto, modulos: List<CoreExtraModule> = emptyList()): Boton = when {
         s.accion == "empezar" -> Boton.EMPEZAR
         actividadDe(s.href) != null -> Boton.ABRIR_ACTIVIDAD
         s.href?.startsWith("/erp/pizarra") == true -> Boton.ABRIR_ACTIVIDADES
+        moduloDe(s.href, modulos) != null -> Boton.ABRIR_MODULO
         else -> Boton.NINGUNO
     }
 

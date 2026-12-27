@@ -395,7 +395,7 @@ final class InicioDirectorV2Tests: XCTestCase {
     func testLasVertientesDelInicioSonTresSinComercial() {
         XCTAssertEqual(InicioVertientesRules.cifra("0 en obra · 2 por cerrar"), "2 por cerrar")
         XCTAssertNil(InicioVertientesRules.cifra("0 en obra"))
-        XCTAssertEqual(InicioVertientesRules.frase(.operativo), "Actividades y traslados")
+        XCTAssertEqual(InicioVertientesRules.frase(.operativo), "Tareas de la oficina")
     }
 
     func testElMotivoDelEquipoSeDiceUnaSolaVez() {

@@ -203,15 +203,14 @@ object ModulosRules {
 
     /**
      * Los cuadros grandes de la persona. Solo salen cuando lleva Proyectos o Clientes: quien nada más tiene sus
-     * actividades (instaladores, soporte) ve directo sus módulos, sin cuadros que abran lo mismo que su pestaña.
+     * actividades (instaladores, soporte) ve directo sus módulos, sin cuadros que abran lo mismo que su pestaña. Por lo
+     * mismo, sin el módulo Operativo no hay cuadro Operativo, y un cuadro solo no agrupa nada: su módulo va con los demás.
      */
-    fun vertientes(visibles: List<Modulo>, tieneActividades: Boolean): List<CuadroVertiente> {
+    fun vertientes(visibles: List<Modulo>): List<CuadroVertiente> {
         val proyectos = visibles.firstOrNull { it.clave == CoreExtraModule.PROYECTOS.key }
         // Como la web (`destinos: ["erp-servicios", "erp-clients"]`): el módulo Servicios nuevo y, si no lo lleva, Clientes.
         val servicios = visibles.firstOrNull { it.clave == CoreExtraModule.SERVICIOS.key }
             ?: visibles.firstOrNull { it.clave == CLAVE_CLIENTES }
-        // Como la web (`destinos: ["erp-operativo", "pizarra", "mis-actividades"]`): el módulo Operativo y, si no lo
-        // lleva, Mis actividades (modulo null).
         val operativo = visibles.firstOrNull { it.clave == CoreExtraModule.OPERATIVO.key }
         if (proyectos == null && servicios == null) return emptyList()
         return buildList {
@@ -219,9 +218,8 @@ object ModulosRules {
             servicios?.let { add(CuadroVertiente(Vertiente.SERVICIOS, it)) }
             // Comercial vive dentro del módulo Operativo (área Comercial): sin ese módulo no hay dónde abrirlo.
             operativo?.let { add(CuadroVertiente(Vertiente.COMERCIAL, it)) }
-            if (operativo != null) add(CuadroVertiente(Vertiente.OPERATIVO, operativo))
-            else if (tieneActividades) add(CuadroVertiente(Vertiente.OPERATIVO, null))
-        }
+            operativo?.let { add(CuadroVertiente(Vertiente.OPERATIVO, it)) }
+        }.takeIf { it.size > 1 }.orEmpty()
     }
 
     /** Los módulos de abajo: los visibles menos los que ya abre un cuadro grande. */

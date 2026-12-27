@@ -1,6 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.inicio
 
 import mx.nexara.mobile.nativeapp.data.api.SugerenciaDto
+import mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -36,6 +37,15 @@ class QueSigueRulesTest {
     fun loQueViveEnLaWebSeLeeSinBotonQueNoLleveANingunLado() {
         val obra = SugerenciaDto(clave = "obra", accion = "abrir", href = "/erp/proyectos/obra")
         assertEquals(QueSigueRules.Boton.NINGUNO, QueSigueRules.botonDe(obra))
+    }
+
+    @Test
+    fun loQueDebeAbreSuModuloSiLoTiene() {
+        val vehiculo = SugerenciaDto(clave = "vehiculo:7", tipo = "vehiculo", accion = "abrir", href = "/erp/vehiculos")
+        assertTrue(QueSigueRules.esSuya(vehiculo))
+        assertEquals(QueSigueRules.Boton.ABRIR_MODULO, QueSigueRules.botonDe(vehiculo, listOf(CoreExtraModule.VEHICULOS)))
+        assertEquals(QueSigueRules.Boton.NINGUNO, QueSigueRules.botonDe(vehiculo, listOf(CoreExtraModule.VIATICOS)))
+        assertFalse(QueSigueRules.esSuya(SugerenciaDto(clave = "fija:escritorio", tipo = "fija")))
     }
 
     @Test

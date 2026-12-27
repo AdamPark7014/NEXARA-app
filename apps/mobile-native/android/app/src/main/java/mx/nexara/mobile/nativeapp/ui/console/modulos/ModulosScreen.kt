@@ -115,7 +115,7 @@ fun ModulosScreen(
 
     val visibles = remember(extras, tieneClientes) { ModulosRules.visibles(extras, tieneClientes) }
     val favoritos = remember(guardados, visibles) { ModulosRules.favoritos(guardados, visibles) }
-    val vertientes = remember(visibles, tieneActividades) { ModulosRules.vertientes(visibles, tieneActividades) }
+    val vertientes = remember(visibles) { ModulosRules.vertientes(visibles) }
     var editando by rememberSaveable { mutableStateOf(false) }
     var consulta by rememberSaveable { mutableStateOf("") }
     val rol = remember(context) {

@@ -136,7 +136,11 @@ class HerramientasViewModel(app: Application) : AndroidViewModel(app) {
 
     fun descartarAviso() = _state.update { it.copy(avisoRefresco = null) }
 
+    /** La persona ya eligió pestaña: la carga no se la cambia. */
+    private var vistaElegida = false
+
     fun cambiarVista(nueva: HerramientasRules.Vista) {
+        vistaElegida = true
         _vista.value = nueva
         // Cada pestaña busca en lo suyo: una búsqueda vieja escondería filas sin caja a la vista.
         _consulta.value = ""
@@ -186,6 +190,9 @@ class HerramientasViewModel(app: Application) : AndroidViewModel(app) {
                     else it.copy(cargando = false, refrescando = false, error = mensaje)
                 }
                 return@launch
+            }
+            if (propios != null && propios.falloKit == null && !vistaElegida && !_state.value.cargado) {
+                _vista.value = HerramientasRules.vistaConAlgo(_vista.value, propios.kit.isEmpty(), propios.prestamos.any(HerramientasRules::estaAbierto))
             }
             _state.update {
                 it.copy(

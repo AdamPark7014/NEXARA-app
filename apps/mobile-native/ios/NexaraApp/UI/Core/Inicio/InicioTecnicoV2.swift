@@ -562,8 +562,13 @@ struct InicioAccesosRapidos: View {
     @Environment(\.dynamicTypeSize) private var tamanoLetra
 
     private var disponibles: [InicioTecnicoV2Rules.Acceso] {
-        InicioTecnicoV2Rules.accesosDisponibles(extras: extras, puedePedirMaterial: compras.puedePedir, puedeFacturar: puedeFacturar)
+        InicioTecnicoV2Rules.accesosDisponibles(
+            extras: extras, puedePedirMaterial: compras.puedePedir, puedeFacturar: puedeFacturar, gestora: gestora
+        )
     }
+
+    /// Quien atiende los viáticos y los vehículos de los demás (coordinación administrativa).
+    private var gestora: Bool { SessionStore.shared.currentUser?.roleKey == "coord_admin" }
 
     private var puedeFacturar: Bool { FacturasReglas.puedeFacturar(SessionStore.shared.currentUser) }
 
@@ -572,7 +577,8 @@ struct InicioAccesosRapidos: View {
             guardados: store.claves,
             extras: extras,
             puedePedirMaterial: compras.puedePedir,
-            puedeFacturar: puedeFacturar
+            puedeFacturar: puedeFacturar,
+            gestora: gestora
         )
     }
 

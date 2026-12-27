@@ -215,7 +215,7 @@ struct CoreShellView: View {
                 systemImage: tab.systemImage,
                 selectedSystemImage: tab.selectedSystemImage,
                 badge: badgeCount(tab),
-                badgeNoun: tab == .chat ? "sin leer" : "pendientes",
+                badgeNoun: tab == .chat ? "sin leer" : (badgeCount(tab) == 1 ? "pendiente" : "pendientes"),
                 badgeNeutra: tab == .actividades,
                 dibujo: tab.dibujo
             )

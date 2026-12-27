@@ -101,6 +101,16 @@ describe('el orden de las sugerencias', () => {
     expect(sugerencias.map((s) => s.titulo)).toEqual(LISTA_FIJA.instalacion.map((f) => f.titulo));
   });
 
+  it('lo que debe va antes que las ideas: recoger el vehículo aprobado y comprobar sus viáticos', () => {
+    const uno = armarSugerencias(datos({ vehiculoPorRecoger: { id: 7, unidad: 'Nissan NP300' }, viaticosPorComprobar: [{ id: 4, motivo: 'Taxi con equipo' }] })).sugerencias;
+    expect(uno.slice(0, 2)).toMatchObject([
+      { clave: 'vehiculo:7', titulo: 'Recoger Nissan NP300', accion: 'abrir', href: '/erp/vehiculos' },
+      { clave: 'viatico:4', titulo: 'Comprobar tu viático', detalle: 'Taxi con equipo. Faltan tickets.', href: '/erp/finance/viatics' },
+    ]);
+    const dos = armarSugerencias(datos({ viaticosPorComprobar: [{ id: 5, motivo: null }, { id: 4, motivo: 'Taxi' }] })).sugerencias;
+    expect(dos[0]).toMatchObject({ titulo: 'Comprobar 2 viáticos', detalle: 'Faltan tickets.' });
+  });
+
   it('sin nadie a cargo no le pide revisar los tiempos de su equipo', () => {
     const claves = (tieneEquipo: boolean) => armarSugerencias(datos({ area: 'encargado', tieneEquipo })).sugerencias.map((s) => s.clave);
     expect(claves(true)).toContain('fija:tiempos');

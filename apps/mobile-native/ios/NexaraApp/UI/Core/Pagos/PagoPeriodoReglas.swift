@@ -78,13 +78,21 @@ enum PagoPeriodoReglas {
 
     private static func veces(_ n: Int, _ uno: String, _ varios: String) -> String { "\(n) \(n == 1 ? uno : varios)" }
 
+    /// «9 de 11» solo si cuadra: lo trabajado hoy o en descanso no está en los esperados, y «1 de 4» junto a 4 faltas no se entiende.
+    private static func diasDe(_ a: AsistenciaNomina) -> String {
+        let esperados = a.diasEsperados ?? 0
+        let trabajados = a.diasTrabajados ?? 0
+        return trabajados + (a.faltasInjustificadas ?? 0) <= esperados ? "\(trabajados) de \(esperados)" : "\(trabajados)"
+    }
+
     /// «9 de 11 días · 2 faltas · 1 retardo»: solo lo que hay.
     static func asistenciaCorta(_ a: AsistenciaNomina?) -> String {
         guard let a else { return "Sin asistencia" }
         let esperados = a.diasEsperados ?? 0
         let trabajados = a.diasTrabajados ?? 0
         if esperados == 0 && trabajados == 0 { return "Sin días por checar" }
-        var partes = ["\(trabajados) de \(esperados) días"]
+        let dias = diasDe(a)
+        var partes = [dias.contains(" de ") ? "\(dias) días" : veces(trabajados, "día trabajado", "días trabajados")]
         func si(_ n: Int?, _ texto: (Int) -> String) {
             if let n, n > 0 { partes.append(texto(n)) }
         }
@@ -104,7 +112,7 @@ enum PagoPeriodoReglas {
         }
         let extra = a.minutosExtraAprobados ?? 0
         return [
-            ("Días trabajados", "\(a.diasTrabajados ?? 0) de \(a.diasEsperados ?? 0)"),
+            ("Días trabajados", diasDe(a)),
             ("Faltas sin justificar", "\(a.faltasInjustificadas ?? 0)"),
             ("Faltas justificadas", "\(a.faltasJustificadas ?? 0)"),
             ("Vacaciones y permisos", "\((a.vacaciones ?? 0) + (a.permisos ?? 0))"),

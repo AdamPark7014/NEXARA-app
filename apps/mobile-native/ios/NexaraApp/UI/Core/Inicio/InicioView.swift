@@ -431,7 +431,11 @@ struct InicioView: View {
                     onOpenActivity: { onOpenActivity($0, nil) },
                     onOpenActividades: onOpenActividades,
                     hayAgenda: !store.siguientes.isEmpty,
-                    actualId: store.actual?.id
+                    actualId: store.actual?.id,
+                    modulos: extras,
+                    onAbrirModulo: { modulo in
+                        if let onOpenExtra { onOpenExtra(modulo) } else { extraAbierto = modulo }
+                    }
                 )
             }
         } else if !tieneAsistencia {

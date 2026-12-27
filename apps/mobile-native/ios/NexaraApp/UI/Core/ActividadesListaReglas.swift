@@ -55,9 +55,9 @@ enum ActividadesListaReglas {
         return ActividadesTexto.cuandoMx(a.fechaInicio, ahora: ahora)
     }
 
-    /// «10:30 · IPADE Santa Fe»: cuándo y dónde, sin folio.
+    /// «10:30 · IPADE Santa Fe»: cuándo y dónde, sin folio. Ya entregada, «En revisión · IPADE Santa Fe»: la hora ya no importa.
     static func detalle(_ a: MyActivityItem, ahora: Date = NxClock.now) -> String {
-        [cuando(a, ahora: ahora), ActividadesPremiumReglas.lugar(a)].compactMap { $0 }.joined(separator: " · ")
+        [InicioRules.yaEnviada(a) ? "En revisión" : cuando(a, ahora: ahora), ActividadesPremiumReglas.lugar(a)].compactMap { $0 }.joined(separator: " · ")
     }
 
     /// La palabra del botón chico de la primera de la cola cuando otra va corriendo; nil = solo se abre.

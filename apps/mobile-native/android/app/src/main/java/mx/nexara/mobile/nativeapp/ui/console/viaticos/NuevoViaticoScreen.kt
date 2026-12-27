@@ -75,14 +75,15 @@ fun NuevoViaticoScreen(
     var intentoOpciones by remember { mutableIntStateOf(0) }
     val opciones by produceState<OpcionesDestino?>(initialValue = null, intentoOpciones) { value = repo.opcionesDestino() }
     val rubros by produceState(DestinoGastoRules.rubros(foraneo), foraneo) { value = repo.rubros(foraneo) }
-    var categoriaElegida by rememberSaveable { mutableStateOf("ALIMENTACION") }
-    val categoria = DestinoGastoRules.rubroVigente(categoriaElegida, rubros)
+    // Sin elegir al abrir: con «Comidas» puesta de antemano, el taxi se iba a comidas.
+    var categoriaElegida by rememberSaveable { mutableStateOf("") }
+    val categoria = categoriaElegida.takeIf { clave -> rubros.any { it.first == clave } }.orEmpty()
     val proyectoId = eleccion?.first.takeIf { destino == DestinoGasto.PROYECTO }
     val clienteId = eleccion?.first.takeIf { destino == DestinoGasto.SERVICIO }
     val elegido = DestinoGastoRules.elegido(destino, proyectoId, clienteId, foraneo)
 
     val centavos = Dinero.parsearCentavos(importe) ?: 0L
-    val completo = centavos > 0L && motivo.isNotBlank() && elegido != null
+    val completo = centavos > 0L && motivo.isNotBlank() && elegido != null && categoria.isNotEmpty()
 
     NxSheet(
         onDismiss = onCancelar,
@@ -93,7 +94,7 @@ fun NuevoViaticoScreen(
         motivoDeshabilitada = when {
             centavos <= 0L -> "Captura cuánto necesitas"
             motivo.isBlank() -> "Escribe el motivo"
-            else -> DestinoGastoRules.falta(destino, proyectoId, clienteId)
+            else -> DestinoGastoRules.falta(destino, proyectoId, clienteId) ?: "Elige el tipo de gasto".takeIf { categoria.isEmpty() }
         },
         onAccion = {
             val dest = elegido
@@ -135,7 +136,7 @@ fun NuevoViaticoScreen(
         FotoDelTicket(ticket = ticket, habilitado = !state.enviando, onTomar = { camaraAbierta = true })
         state.accionError?.let { NxErrorBlock(it) }
         Text(
-            "Lo autorizan coordinación y dirección; después administración te deposita. Sin señal, queda en la cola y sale solo.",
+            "Lo autorizan project manager y dirección; después administración te deposita. Sin señal, queda en la cola y sale solo.",
             style = MaterialTheme.typography.bodySmall,
             color = NxColors.Muted,
         )

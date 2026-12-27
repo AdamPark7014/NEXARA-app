@@ -102,6 +102,21 @@ class InicioV2RulesTest {
     }
 
     @Test
+    fun aQuienAtiendeViaticosYVehiculosLeSalePrimeroLoQueAtiende() {
+        val liz = listOf(CoreExtraModule.VIATICOS, CoreExtraModule.VEHICULOS, CoreExtraModule.ALMACEN, CoreExtraModule.HERRAMIENTAS)
+        assertEquals(
+            listOf(InicioV2Rules.Acceso.DEPOSITAR_VIATICOS, InicioV2Rules.Acceso.VER_VEHICULOS, InicioV2Rules.Acceso.PEDIR_MATERIAL, InicioV2Rules.Acceso.REGISTRAR_VIATICO),
+            InicioV2Rules.accesosEfectivos(null, liz, gestora = true),
+        )
+        assertTrue(InicioV2Rules.accesosDisponibles(liz).none { it == InicioV2Rules.Acceso.DEPOSITAR_VIATICOS || it == InicioV2Rules.Acceso.VER_VEHICULOS })
+        // Recursos Humanos: la nómina y su gente antes que pedir una herramienta.
+        assertEquals(
+            listOf(InicioV2Rules.Acceso.REVISAR_NOMINA, InicioV2Rules.Acceso.VER_PERSONAL, InicioV2Rules.Acceso.PEDIR_HERRAMIENTA),
+            InicioV2Rules.accesosEfectivos(null, listOf(CoreExtraModule.HERRAMIENTAS, CoreExtraModule.PAGOS_EMPLEADOS, CoreExtraModule.USUARIOS)),
+        )
+    }
+
+    @Test
     fun laJornadaEnUnaLinea() {
         assertEquals("En jornada desde 08:52" to "GPS activo", InicioV2Rules.filaJornada(true, "08:52", null, true))
         assertEquals("En jornada desde 08:52" to "GPS apagado", InicioV2Rules.filaJornada(true, "08:52", null, false))

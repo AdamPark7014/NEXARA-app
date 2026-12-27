@@ -419,7 +419,7 @@ internal fun ProtagonistaActividad(
                     }
                     val avance = pasos?.let { (hechos, total) -> if (total > 0) hechos.toFloat() / total else 0f } ?: 0f
                     Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(c.sunken)) {
-                        Box(Modifier.fillMaxWidth(avance.coerceIn(0.03f, 1f)).fillMaxHeight().clip(CircleShape).background(NxColors.Brand))
+                        if (avance > 0f) Box(Modifier.fillMaxWidth(avance.coerceIn(0.03f, 1f)).fillMaxHeight().clip(CircleShape).background(NxColors.Brand))
                     }
                 }
             }

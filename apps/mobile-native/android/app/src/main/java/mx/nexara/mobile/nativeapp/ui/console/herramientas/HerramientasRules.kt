@@ -91,6 +91,10 @@ object HerramientasRules {
         Perfil.PERSONAL -> listOf(Vista.KIT, Vista.PRESTAMOS, Vista.MATERIAL)
     }
 
+    /** Con el kit vacío y algo prestado, abre en los préstamos: es lo que la persona trae o le falta recoger. */
+    fun vistaConAlgo(vista: Vista, kitVacio: Boolean, conPrestamosAbiertos: Boolean): Vista =
+        if (vista == Vista.KIT && kitVacio && conPrestamosAbiertos) Vista.PRESTAMOS else vista
+
     /** Solo quien entrega y recibe con la herramienta en la mano. */
     fun muestraEscaner(perfil: Perfil): Boolean = perfil == Perfil.ADMINISTRA
 

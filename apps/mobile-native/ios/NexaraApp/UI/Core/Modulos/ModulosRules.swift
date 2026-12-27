@@ -517,14 +517,13 @@ enum ModulosRules {
     }
 
     /// Los cuadros grandes de la persona. Solo salen cuando lleva Proyectos o Clientes: quien nada más tiene sus
-    /// actividades (instaladores, soporte) ve directo sus módulos, sin cuadros que abran lo mismo que su pestaña.
-    static func vertientes(visibles: [Modulo], tieneActividades: Bool) -> [CuadroVertiente] {
+    /// actividades (instaladores, soporte) ve directo sus módulos, sin cuadros que abran lo mismo que su pestaña. Por lo
+    /// mismo, sin el módulo Operativo no hay cuadro Operativo, y un cuadro solo no agrupa nada: su módulo va con los demás.
+    static func vertientes(visibles: [Modulo]) -> [CuadroVertiente] {
         let proyectos = visibles.first { $0.clave == CoreExtraModule.proyectos.rawValue }
         // Como la web (`destinos: ["erp-servicios", "erp-clients"]`): el módulo Servicios nuevo y, si no lo lleva, Clientes.
         let servicios = visibles.first { $0.clave == CoreExtraModule.servicios.rawValue }
             ?? visibles.first { $0.clave == claveClientes }
-        // Como la web (`destinos: ["erp-operativo", "pizarra", "mis-actividades"]`): el módulo Operativo y, si no lo
-        // lleva, Mis actividades (modulo nil).
         let operativo = visibles.first { $0.clave == CoreExtraModule.operativo.rawValue }
         if proyectos == nil && servicios == nil { return [] }
         var salida: [CuadroVertiente] = []
@@ -532,12 +531,8 @@ enum ModulosRules {
         if let servicios { salida.append(CuadroVertiente(vertiente: .servicios, modulo: servicios)) }
         // Comercial vive dentro del módulo Operativo (área Comercial): sin ese módulo no hay dónde abrirlo.
         if let operativo { salida.append(CuadroVertiente(vertiente: .comercial, modulo: operativo)) }
-        if let operativo {
-            salida.append(CuadroVertiente(vertiente: .operativo, modulo: operativo))
-        } else if tieneActividades {
-            salida.append(CuadroVertiente(vertiente: .operativo, modulo: nil))
-        }
-        return salida
+        if let operativo { salida.append(CuadroVertiente(vertiente: .operativo, modulo: operativo)) }
+        return salida.count > 1 ? salida : []
     }
 
     /// Los módulos de abajo: los visibles menos los que ya abre un cuadro grande.

@@ -136,8 +136,12 @@ final class HerramientasViewModel: ObservableObject {
 
     func descartarAviso() { estado.avisoRefresco = nil }
 
+    /// La persona ya eligió pestaña: la carga no se la cambia.
+    private var vistaElegida = false
+
     /// La búsqueda es de la pestaña en que se escribió: en otra lista no significa nada.
     func cambiarVista(_ nueva: HerramientasReglas.Vista) {
+        vistaElegida = true
         if nueva != vista { consulta = "" }
         vista = nueva
     }
@@ -180,6 +184,11 @@ final class HerramientasViewModel: ObservableObject {
             return
         }
 
+        if !vistaElegida, !estado.cargado, datos.falloKit == nil {
+            vista = HerramientasReglas.vistaConAlgo(
+                vista, kitVacio: datos.kit.isEmpty, conPrestamosAbiertos: datos.prestamos.contains { HerramientasReglas.estaAbierto($0) }
+            )
+        }
         estado.cargando = false
         estado.refrescando = false
         estado.error = nil
