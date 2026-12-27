@@ -120,7 +120,7 @@ export default function EquipoAusencias({
     const festivo = festivos.get(f);
     const descansa = !p.diasLaborables.includes(diaSemana(f)) || Boolean(festivo);
     const elegido = eleccion[p.id]?.includes(f) ?? false;
-    const que = a ? (a.estado === "PENDING" ? `${a.etiqueta}, por autorizar` : a.etiqueta) : (festivo ?? (descansa ? "descansa" : "trabaja"));
+    const que = a ? (a.estado === "PENDING" ? `${a.etiqueta}, por aprobar` : a.etiqueta) : (festivo ?? (descansa ? "descansa" : "trabaja"));
     const etiqueta = `${p.nombre}, ${diaLargo(f)}: ${que}`;
     if (!a && !p.puedeAsignar) return <span className={s.celda} data-descansa={descansa ? "" : undefined} title={festivo} />;
     return (
@@ -161,12 +161,12 @@ export default function EquipoAusencias({
   return (
     <div className={s.pila}>
       {porDecidir.length ? (
-        <section className={s.pila} aria-label="Por autorizar">
-          <h2 className={s.titulo}>Por autorizar</h2>
+        <section className={s.pila} aria-label="Por aprobar">
+          <h2 className={s.titulo}>Por aprobar</h2>
           <Card>
             <ul className={s.lista}>
               {porDecidir.map((a) => (
-                <Decision key={a.id} a={a} nombre={nombreDe(a.userId)} avatarUrl={datos.personas.find((p) => p.id === a.userId)?.avatarUrl ?? null} ocupado={ocupado} onDecidir={(ok, motivo) => void correr(() => decidirAusencia(token, a.id, ok, motivo), ok ? "Autorizado. Ya le avisamos." : "Rechazado. Ya le avisamos.")} />
+                <Decision key={a.id} a={a} nombre={nombreDe(a.userId)} avatarUrl={datos.personas.find((p) => p.id === a.userId)?.avatarUrl ?? null} ocupado={ocupado} onDecidir={(ok, motivo) => void correr(() => decidirAusencia(token, a.id, ok, motivo), ok ? "Aprobado. Ya le avisamos." : "Rechazado. Ya le avisamos.")} />
               ))}
             </ul>
           </Card>
@@ -280,7 +280,7 @@ export default function EquipoAusencias({
             {(["vacaciones", "permiso", "incapacidad", "pendiente"] as const).map((t) => (
               <span key={t}>
                 <i className={s.punto} data-tipo={t} />
-                {{ vacaciones: "Vacaciones", permiso: "Permiso", incapacidad: "Incapacidad", pendiente: "Por autorizar" }[t]}
+                {{ vacaciones: "Vacaciones", permiso: "Permiso", incapacidad: "Incapacidad", pendiente: "Por aprobar" }[t]}
               </span>
             ))}
             {datos.administra ? <span>Toca los días de cada persona; pueden ser distintos</span> : null}
@@ -380,7 +380,7 @@ export default function EquipoAusencias({
               {eleccion[abierta.id]?.length ? <p className={s.nota}>{fechasEnPalabras(eleccion[abierta.id])}</p> : null}
             </>
           ) : datos.administra ? (
-            <p className={s.nota}>Tus propios días los autoriza dirección. Pídelos en «Lo mío».</p>
+            <p className={s.nota}>Tus propios días los aprueba dirección. Pídelos en «Lo mío».</p>
           ) : null}
         </Cajon>
       ) : null}
@@ -418,7 +418,7 @@ export default function EquipoAusencias({
           <p className={s.grande}>{cuandoEs(ficha.a)}</p>
           {ficha.a.motivo ? <p className={s.nota}>{ficha.a.motivo}</p> : null}
           <p className={s.nota}>
-            {ficha.a.estado === "PENDING" ? "Falta que lo autoricen." : ficha.a.estado === "REJECTED" ? (ficha.a.motivoRechazo ? `No se autorizó: ${ficha.a.motivoRechazo}` : "No se autorizó.") : ficha.a.decidio ? `Lo autorizó ${ficha.a.decidio}.` : "Autorizado."}
+            {ficha.a.estado === "PENDING" ? "Falta que lo aprueben." : ficha.a.estado === "REJECTED" ? (ficha.a.motivoRechazo ? `No se aprobó: ${ficha.a.motivoRechazo}` : "No se aprobó.") : ficha.a.decidio ? `Lo aprobó ${ficha.a.decidio}.` : "Aprobado."}
           </p>
           {ficha.a.puedeDecidir ? null : (
             <div>
@@ -434,7 +434,7 @@ export default function EquipoAusencias({
           )}
           {ficha.a.puedeDecidir ? (
             <ul className={s.lista}>
-              <Decision a={ficha.a} nombre={nombreDe(ficha.a.userId)} avatarUrl={null} ocupado={ocupado} onDecidir={(ok, motivo) => void correr(() => decidirAusencia(token, ficha.a.id, ok, motivo), ok ? "Autorizado. Ya le avisamos." : "Rechazado. Ya le avisamos.")} />
+              <Decision a={ficha.a} nombre={nombreDe(ficha.a.userId)} avatarUrl={null} ocupado={ocupado} onDecidir={(ok, motivo) => void correr(() => decidirAusencia(token, ficha.a.id, ok, motivo), ok ? "Aprobado. Ya le avisamos." : "Rechazado. Ya le avisamos.")} />
             </ul>
           ) : null}
         </Cajon>
@@ -471,7 +471,7 @@ function Decision({ a, nombre, avatarUrl, ocupado, onDecidir }: { a: Ausencia; n
             if (motivo.trim().length >= 3) onDecidir(false, motivo.trim());
           }}
         >
-          <input className={s.entrada} autoFocus aria-label="Por qué no" placeholder="Por qué no se autoriza" value={motivo} maxLength={300} onChange={(e) => setMotivo(e.target.value)} />
+          <input className={s.entrada} autoFocus aria-label="Por qué no" placeholder="Por qué no se aprueba" value={motivo} maxLength={300} onChange={(e) => setMotivo(e.target.value)} />
           <Button type="button" variant="ghost" size="sm" onClick={() => setRechazando(false)}>
             Volver
           </Button>
@@ -485,7 +485,7 @@ function Decision({ a, nombre, avatarUrl, ocupado, onDecidir }: { a: Ausencia; n
             Rechazar
           </Button>
           <Button variant="primary" size="sm" disabled={ocupado} onClick={() => onDecidir(true)}>
-            Autorizar
+            Aprobar
           </Button>
         </span>
       )}

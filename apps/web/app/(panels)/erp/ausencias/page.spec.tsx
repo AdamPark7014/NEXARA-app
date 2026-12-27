@@ -65,10 +65,10 @@ describe("Vacaciones y permisos", () => {
     expect(await screen.findByText("28 dic: Ya tiene vacaciones")).toBeInTheDocument();
   });
 
-  it("autoriza con un toque y rechaza solo con motivo", async () => {
+  it("aprueba con un toque y rechaza solo con motivo", async () => {
     m.calendarioAusencias.mockResolvedValue(calendario({ ausencias: [pedida], pendientes: 1 }));
     render(<AusenciasPage />);
-    const seccion = await screen.findByRole("region", { name: "Por autorizar" });
+    const seccion = await screen.findByRole("region", { name: "Por aprobar" });
     expect(within(seccion).getByText(/Lunes 28 dic, de 16:00 a 18:00/)).toBeInTheDocument();
     fireEvent.click(within(seccion).getByRole("button", { name: "Rechazar" }));
     expect(within(seccion).getByRole("button", { name: "Rechazar" })).toBeDisabled();

@@ -318,12 +318,12 @@ export const MODULE_GUIDES: Record<ModuleId, ModuleGuide> = {
   },
   'gestion-viaticos': {
     id: 'gestion-viaticos',
-    summary: `Viáticos de principio a fin, en cinco pasos: por autorizar, por depositar, por comprobar, tickets por revisar y cerrados.`,
+    summary: `Viáticos de principio a fin, en cinco pasos: por aprobar, por depositar, por comprobar, tickets por revisar y cerrados.`,
     audience: `Todo el personal ve los suyos; project manager, administración, contadora y dirección ven los del equipo.`,
     how: `Se pide el dinero antes de gastar, sin ticket. Firma primero el project manager (o el arquitecto, si él lleva el proyecto) y después Dirección. Administración deposita y sube el comprobante de la transferencia. Quien gastó sube sus tickets y administración los revisa. Arriba se ve cuántos hay en cada paso y la pantalla abre en el primero que te toca. API /api/viatics y /api/gestion-viaticos.`,
     steps: [
       `Quien va a gastar: «Solicitar viático», di para qué, cuánto y si es de un proyecto, un servicio u operativo.`,
-      `Project manager y Dirección: en «Por autorizar», elige la solicitud y firma o rechaza con su motivo.`,
+      `Project manager y Dirección: en «Por aprobar», elige la solicitud y firma o rechaza con su motivo.`,
       `Administración: en «Por depositar» adjunta la transferencia y marca depositado.`,
       `Quien gastó: en «Por comprobar» sube cada ticket hasta cubrir lo que recibió.`,
       `Administración: en «Tickets por revisar» abre la foto y la aprueba o rechaza. La contadora factura en «Por facturar».`,
@@ -332,12 +332,12 @@ export const MODULE_GUIDES: Record<ModuleId, ModuleGuide> = {
   },
   'viatics-admin': {
     id: 'viatics-admin',
-    summary: `Viáticos de principio a fin, en cinco pasos: por autorizar, por depositar, por comprobar, tickets por revisar y cerrados.`,
+    summary: `Viáticos de principio a fin, en cinco pasos: por aprobar, por depositar, por comprobar, tickets por revisar y cerrados.`,
     audience: `Todo el personal ve los suyos; project manager, administración, contadora y dirección ven los del equipo.`,
     how: `Se pide el dinero antes de gastar, sin ticket. Firma primero el project manager (o el arquitecto, si él lleva el proyecto) y después Dirección. Administración deposita y sube el comprobante de la transferencia. Quien gastó sube sus tickets y administración los revisa. Arriba se ve cuántos hay en cada paso y la pantalla abre en el primero que te toca. API /api/viatics y /api/gestion-viaticos.`,
     steps: [
       `Quien va a gastar: «Solicitar viático», di para qué, cuánto y si es de un proyecto, un servicio u operativo.`,
-      `Project manager y Dirección: en «Por autorizar», elige la solicitud y firma o rechaza con su motivo.`,
+      `Project manager y Dirección: en «Por aprobar», elige la solicitud y firma o rechaza con su motivo.`,
       `Administración: en «Por depositar» adjunta la transferencia y marca depositado.`,
       `Quien gastó: en «Por comprobar» sube cada ticket hasta cubrir lo que recibió.`,
       `Administración: en «Tickets por revisar» abre la foto y la aprueba o rechaza. La contadora factura en «Por facturar».`,
@@ -348,7 +348,7 @@ export const MODULE_GUIDES: Record<ModuleId, ModuleGuide> = {
     id: 'expenses-admin',
     summary: `Gastos generales: captura, autorización y pago con póliza.`,
     audience: `Finanzas / admin.`,
-    how: `Mismo patrón que viáticos: autorizar → pagar → JournalEntry.`,
+    how: `Mismo patrón que viáticos: aprobar → pagar → JournalEntry.`,
     steps: [
       `Captura o revisa gasto`,
       `Aprueba`,
@@ -364,7 +364,7 @@ export const MODULE_GUIDES: Record<ModuleId, ModuleGuide> = {
     steps: [
       `Elige periodo`,
       `Usa Calcular desde asistencia si aplica`,
-      `Autoriza y paga`,
+      `Aprueba y paga`,
     ],
     connects: `attendance, accounting, hr`,
   },
@@ -406,12 +406,12 @@ export const MODULE_GUIDES: Record<ModuleId, ModuleGuide> = {
   'fines': {
     id: 'fines',
     summary: `Lo que pasó con cada quien (retardos, faltas, herramienta sin entregar) y qué procede.`,
-    audience: `Recursos Humanos decide; un descuento solo lo autoriza Dirección. Cada quien ve las suyas en «Mis incidencias».`,
+    audience: `Recursos Humanos decide; un descuento solo lo aprueba Dirección. Cada quien ve las suyas en «Mis incidencias».`,
     how: `Llegan solas desde Asistencia, Almacén y Actividades. Las leves se quedan en el expediente y a la tercera en 30 días alguien decide.`,
     steps: [
       `Abre la que está por decidir y lee la versión de la persona`,
       `Elige qué procede: registro, amonestación, descuento o cargo por pérdida`,
-      `Si es descuento, Dirección lo autoriza y entra a la nómina de esa semana`,
+      `Si es descuento, Dirección lo aprueba y entra a la nómina de esa semana`,
     ],
     connects: `hr, attendance, erp-almacen, employee-payments`,
   },
@@ -667,7 +667,7 @@ export const MODULE_GUIDES: Record<ModuleId, ModuleGuide> = {
     id: 'erp-vehiculos',
     summary: `Vehículos: pide un vehículo, entrégalo y recíbelo con fotos, kilometraje y tanque.`,
     audience: `Todo el personal pide; administración y coordinadores autorizan y llevan la flotilla.`,
-    how: `Quien gestiona la flotilla ve el inventario y las solicitudes por autorizar; los demás ven sus vehículos. El GPS de las unidades es solo para Dirección General.`,
+    how: `Quien gestiona la flotilla ve el inventario y las solicitudes por aprobar; los demás ven sus vehículos. El GPS de las unidades es solo para Dirección General.`,
     steps: [
       `Pide el vehículo para tu actividad`,
       `Al recogerlo, toma las fotos de salida`,

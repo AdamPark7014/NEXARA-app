@@ -119,7 +119,7 @@ export default function AsignarViatico({
       // Lo que asigna dirección ya sale autorizado; lo de la gestora espera sus firmas.
       const autorizado = viaticos.length > 0 && viaticos.every((v) => v?.estatus === "Aprobado");
       if (ids.length > 0) {
-        avisoDeshacer({ mensaje: resumen, detalle: autorizado ? "Ya va autorizado, falta depositarlo" : "Les avisamos en unos segundos", deshacer: () => deshacerAlta(token, "viatico", ids), alDeshacer: onListo });
+        avisoDeshacer({ mensaje: resumen, detalle: autorizado ? "Ya va aprobado, falta depositarlo" : "Les avisamos en unos segundos", deshacer: () => deshacerAlta(token, "viatico", ids), alDeshacer: onListo });
       } else {
         toast.success(resumen);
       }

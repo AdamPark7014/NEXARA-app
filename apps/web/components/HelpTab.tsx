@@ -35,8 +35,8 @@ const helpContent: Record<string, Record<string, string>> = {
     vendedor: `Si tu perfil tiene acceso, aquí puedes registrar y consultar tus breaks de comida. Si no ves el flujo de captura o historial, solicita apoyo de permisos a tu administrador.`
   },
   fines: {
-    superadmin: `Aquí llegan solas las incidencias de Asistencia, Almacén y Actividades. Recursos Humanos decide qué procede y tú autorizas los descuentos.`,
-    admin: `Aquí decides qué procede con cada incidencia. Un descuento lo propones tú y lo autoriza Dirección.`,
+    superadmin: `Aquí llegan solas las incidencias de Asistencia, Almacén y Actividades. Recursos Humanos decide qué procede y tú apruebas los descuentos.`,
+    admin: `Aquí decides qué procede con cada incidencia. Un descuento lo propones tú y lo aprueba Dirección.`,
     ingeniero: `Las tuyas están en el menú de tu cuenta, en «Mis incidencias». Antes de que se decida puedes contar qué pasó.`,
     vendedor: `Las tuyas están en el menú de tu cuenta, en «Mis incidencias». Antes de que se decida puedes contar qué pasó.`
   },

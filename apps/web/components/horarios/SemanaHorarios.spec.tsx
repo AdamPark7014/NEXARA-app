@@ -149,7 +149,7 @@ describe("MiHorario", () => {
     render(<MiHorario token="t" />);
     expect(await screen.findByText("10:00 a 20:00")).toBeInTheDocument();
     expect(screen.getByText("Extendido por Luis: Cerrar rack")).toBeInTheDocument();
-    expect(screen.getByText(/Entraste 09:56\. Extra prevista: 2 h, por autorizar/)).toBeInTheDocument();
+    expect(screen.getByText(/Entraste 09:56\. Extra prevista: 2 h, por aprobar/)).toBeInTheDocument();
     expect(screen.getByText("Descansas")).toBeInTheDocument();
   });
 });

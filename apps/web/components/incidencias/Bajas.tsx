@@ -26,7 +26,7 @@ function insignia(b: Fila): { texto: string; tono: Tone } {
   if (b.estado === "PENDIENTE") return { texto: "Con Dirección", tono: "info" };
   if (porConfirmar(b)) return { texto: "Falta confirmarla", tono: "warning" };
   if (b.estado === "APROBADA") return { texto: "Dada de baja", tono: "neutral" };
-  if (b.estado === "RECHAZADA") return { texto: "No autorizada", tono: "neutral" };
+  if (b.estado === "RECHAZADA") return { texto: "Rechazada", tono: "neutral" };
   return { texto: "Revertida", tono: "success" };
 }
 
@@ -114,7 +114,7 @@ export default function Bajas({ token, autoriza, pedir, onPedir }: { token: stri
                   {[
                     b.comentario,
                     b.justificacion ? `Visto bueno: ${b.justificacion}` : null,
-                    b.motivoRechazo ? `No se autorizó: ${b.motivoRechazo}` : null,
+                    b.motivoRechazo ? `No se aprobó: ${b.motivoRechazo}` : null,
                     `La pidió ${nombreCorto(b.solicitadoPor?.nombre ?? "Recursos Humanos")}${b.decididoPor && b.decididoPor.id !== b.solicitadoPor?.id ? ` y la decidió ${nombreCorto(b.decididoPor.nombre)}` : ""}.`,
                   ]
                     .filter(Boolean)
@@ -130,20 +130,20 @@ export default function Bajas({ token, autoriza, pedir, onPedir }: { token: stri
                           disabled={sin}
                           onClick={() =>
                             setTexto({
-                              titulo: "No autorizar la baja",
+                              titulo: "Rechazar la baja",
                               etiqueta: "Por qué no",
                               descripcion: "Quien la pidió verá este motivo.",
-                              confirmar: "No autorizar",
+                              confirmar: "Rechazar",
                               minimo: 3,
                               fn: async (motivo) => {
                                 await decidirBaja(token, b.id, "rechazar", motivo);
-                                toast.success("No se autorizó. Su cuenta sigue activa.");
+                                toast.success("No se aprobó. Su cuenta sigue activa.");
                                 await cargar();
                               },
                             })
                           }
                         >
-                          No autorizar
+                          Rechazar
                         </Button>
                         <Button
                           data-principal=""
@@ -152,15 +152,15 @@ export default function Bajas({ token, autoriza, pedir, onPedir }: { token: stri
                           disabled={sin}
                           onClick={() =>
                             setConfirmar({
-                              title: `Autorizar la baja de ${nombre}`,
+                              title: `Aprobar la baja de ${nombre}`,
                               message: "Ya no podrá entrar a la plataforma. Sus registros se conservan y la baja se puede revertir.",
-                              confirmLabel: "Autorizar baja",
+                              confirmLabel: "Aprobar baja",
                               danger: true,
-                              fn: () => hacer(b, "aprobar", `La baja de ${nombre} quedó autorizada.`),
+                              fn: () => hacer(b, "aprobar", `La baja de ${nombre} quedó aprobada.`),
                             })
                           }
                         >
-                          Autorizar
+                          Aprobar
                         </Button>
                       </>
                     ) : (
@@ -208,7 +208,7 @@ export default function Bajas({ token, autoriza, pedir, onPedir }: { token: stri
           tone="neutral"
           title="Sin bajas"
           description={
-            autoriza ? "Las que pida Recursos Humanos llegan aquí para autorizarlas." : "La que pidas se manda a Dirección; su cuenta sigue activa mientras."
+            autoriza ? "Las que pida Recursos Humanos llegan aquí para aprobarlas." : "La que pidas se manda a Dirección; su cuenta sigue activa mientras."
           }
           action={<Button onClick={() => onPedir(true)}>Registrar una baja</Button>}
         />

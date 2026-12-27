@@ -79,7 +79,7 @@ export default function MiHorario({ token }: { token: string }) {
           {quienYPorQue(primero) ? <p className={s.nota}>{quienYPorQue(primero)}</p> : null}
           <p className={s.nota}>
             {datos.entradaHoyAt ? `Entraste ${hora(datos.entradaHoyAt)}. ` : ""}
-            {primero.extraMin && !faltaTodoElDia(primero) ? `Extra prevista: ${minutosAHorasTexto(primero.extraMin)}, por autorizar.` : ""}
+            {primero.extraMin && !faltaTodoElDia(primero) ? `Extra prevista: ${minutosAHorasTexto(primero.extraMin)}, por aprobar.` : ""}
           </p>
         </div>
       </Card>

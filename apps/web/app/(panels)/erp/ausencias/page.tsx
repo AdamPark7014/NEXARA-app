@@ -34,7 +34,7 @@ export default function AusenciasPage() {
     <div className={`${s.pagina} ${s.pila}`}>
       <PageHead
         title="Vacaciones y permisos"
-        description={vista === "equipo" && conEquipo ? "Quién descansa y qué días. Los días autorizados cuentan como justificados." : "Pide tus días y mira si ya los autorizaron."}
+        description={vista === "equipo" && conEquipo ? "Quién descansa y qué días. Los días aprobados cuentan como justificados." : "Pide tus días y mira si ya los aprobaron."}
         primaryAction={
           pide ? (
             <Button variant={vista === "mio" ? "primary" : "secondary"} onClick={() => setPidiendo(true)}>

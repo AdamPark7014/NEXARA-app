@@ -129,7 +129,7 @@ export default function HorasExtraPorAprobar({
               </p>
               <ul>
                 <li>A la pre-nómina solo llegan los minutos aprobados.</li>
-                <li>Se puede autorizar menos de lo que salió: escribe los minutos antes de aprobar.</li>
+                <li>Se puede aprobar menos de lo que salió: escribe los minutos antes de aprobar.</li>
                 <li>Lo aprobado se queda como se aprobó; corregir después una checada no lo cambia solo.</li>
                 <li>Si te equivocaste, «Corregir» lo regresa a pendiente mientras no se haya pagado.</li>
                 <li>Un día rechazado ya se miró: deja de contar como pendiente y no se paga.</li>
@@ -181,7 +181,7 @@ export default function HorasExtraPorAprobar({
                       className={`${fieldClass} ${estilo.campo} ${estilo.campoCorto}`}
                       placeholder={String(d.minutosExtra)}
                       value={minutos[d.fecha] ?? ""}
-                      aria-label={`Minutos a autorizar del ${diaLegible(d.fecha)}`}
+                      aria-label={`Minutos a aprobar del ${diaLegible(d.fecha)}`}
                       onChange={(e) => setMinutos((p) => ({ ...p, [d.fecha]: e.target.value }))}
                     />
                   )}

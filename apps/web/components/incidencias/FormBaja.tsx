@@ -43,7 +43,7 @@ export default function FormBaja({ token, autoriza, onCerrar, onListo }: { token
 
   const nombre = personas?.find((p) => String(p.id) === userId)?.nombre ?? "";
   const inmediata = autoriza || yaAutorizada;
-  const falta = !userId ? "Falta la persona" : yaAutorizada && justificacion.trim().length < 10 ? "Falta cómo la autorizó" : null;
+  const falta = !userId ? "Falta la persona" : yaAutorizada && justificacion.trim().length < 10 ? "Falta cómo la aprobó" : null;
   const guardar = async () => {
     if (guardando || falta) return;
     setGuardando(true);
@@ -68,7 +68,7 @@ export default function FormBaja({ token, autoriza, onCerrar, onListo }: { token
   return (
     <Cajon
       titulo="Registrar baja"
-      subtitulo={inmediata ? "Su cuenta se cierra al guardar" : "Su cuenta sigue activa hasta que Dirección la autorice"}
+      subtitulo={inmediata ? "Su cuenta se cierra al guardar" : "Su cuenta sigue activa hasta que Dirección la apruebe"}
       onCerrar={onCerrar}
       pie={
         <>
@@ -116,11 +116,11 @@ export default function FormBaja({ token, autoriza, onCerrar, onListo }: { token
         <Checkbox
           checked={yaAutorizada}
           onChange={(e) => setYaAutorizada(e.target.checked)}
-          label="Dirección ya la autorizó: se aplica ahora y queda por confirmar"
+          label="Dirección ya la aprobó: se aplica ahora y queda por confirmar"
         />
       )}
       {yaAutorizada ? (
-        <Field label="Cómo la autorizó" required hint="Quién y cuándo te lo dijo. Mínimo 10 letras.">
+        <Field label="Cómo la aprobó" required hint="Quién y cuándo te lo dijo. Mínimo 10 letras.">
           <Textarea rows={2} maxLength={500} value={justificacion} onChange={(e) => setJustificacion(e.target.value)} />
         </Field>
       ) : null}

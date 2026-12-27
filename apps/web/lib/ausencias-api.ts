@@ -63,8 +63,8 @@ export const TIPOS: Array<{ id: TipoAusencia; nombre: string; nota: string }> = 
 ];
 
 export const ESTADO_AUSENCIA = {
-  PENDING: { texto: "Por autorizar", tono: "warning" },
-  APPROVED: { texto: "Autorizado", tono: "success" },
+  PENDING: { texto: "Por aprobar", tono: "warning" },
+  APPROVED: { texto: "Aprobado", tono: "success" },
   REJECTED: { texto: "No autorizado", tono: "danger" },
   CANCELLED: { texto: "Cancelado", tono: "neutral" },
 } as const;

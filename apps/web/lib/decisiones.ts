@@ -69,7 +69,7 @@ const CUBRE_ANTES: ClaveDecision[] = ["gastos", "vehiculos", "herramientas", "co
 
 export function leerDecisiones(r: { grupos?: GrupoDecision[]; cubre?: ClaveDecision[] } | null | undefined): Decisiones {
   return {
-    grupos: Array.isArray(r?.grupos) ? r.grupos : [],
+    grupos: Array.isArray(r?.grupos) ? r.grupos.map((g) => ({ ...g, titulo: conUnVerbo(g.titulo ?? "") })) : [],
     cubre: Array.isArray(r?.cubre) ? r.cubre : r ? CUBRE_ANTES : [],
   };
 }
@@ -80,13 +80,19 @@ export async function cargarDecisiones(token: string): Promise<GrupoDecision[]> 
 
 /** Texto del botón principal cuando la API no lo dice. */
 export const ACCION_DECISION: Partial<Record<ClaveDecision, string>> = {
-  gastos: "Autorizar",
+  gastos: "Aprobar",
   vehiculos: "Aprobar",
   herramientas: "Aprobar",
   cotizaciones: "Revisar",
 };
 
-export const accionDe = (g: Pick<GrupoDecision, "clave" | "accion">): string => g.accion ?? ACCION_DECISION[g.clave] ?? "Aprobar";
+/**
+ * Un solo verbo para decidir (27-12-2026, igual que en las apps): la API todavía dice «Autorizar» y «por autorizar» en algunos grupos
+ * y las apps viejas lo leen así; aquí se enseña «Aprobar».
+ */
+export const conUnVerbo = (texto: string): string => texto.replace(/\bAutorizar\b/g, "Aprobar").replace(/\bautorizar\b/g, "aprobar");
+
+export const accionDe = (g: Pick<GrupoDecision, "clave" | "accion">): string => (g.accion ? conUnVerbo(g.accion) : null) ?? ACCION_DECISION[g.clave] ?? "Aprobar";
 
 /** Solo rutas de la propia API: relativas, sin salirse de ella y con el lugar del id. */
 const RUTA_VALIDA = /^[a-z][a-z0-9-]*(\/[a-z0-9-]+)*\/\{id\}(\/[a-z0-9-]+)*$/;

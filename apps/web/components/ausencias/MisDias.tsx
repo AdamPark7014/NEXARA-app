@@ -54,7 +54,7 @@ export default function MisDias({ token, version, onPedir }: { token: string; ve
     return (
       <EmptyState
         title="No tienes días pedidos"
-        description="Pide vacaciones, un día o permiso para salir antes. Dirección o Recursos Humanos lo autoriza y te avisamos."
+        description="Pide vacaciones, un día o permiso para salir antes. Dirección o Recursos Humanos lo aprueba y te avisamos."
         action={<Button variant="primary" onClick={onPedir}>Pedir días</Button>}
       />
     );

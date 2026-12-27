@@ -88,9 +88,9 @@ export default function ReportesViaticos({ token, conComprobado }: { token: stri
       {t && t.count > 0 ? (
         <StatRow variant="strip" ariaLabel="Resumen del periodo">
           <Stat label="Registros" value={t.count} hint="en el periodo" icon={<ReceiptLongOutlinedIcon />} iconTone="neutral" />
-          <Stat label="Por autorizar" value={t.pendientes} hint={plural(t.pendientes, "solicitud esperando", "solicitudes esperando")} tone={t.pendientes > 0 ? "warning" : "default"} icon={<PendingActionsOutlinedIcon />} iconTone="neutral" />
+          <Stat label="Por aprobar" value={t.pendientes} hint={plural(t.pendientes, "solicitud esperando", "solicitudes esperando")} tone={t.pendientes > 0 ? "warning" : "default"} icon={<PendingActionsOutlinedIcon />} iconTone="neutral" />
           <Stat label="Solicitado" value={<Money value={t.totalSolicitado} />} hint="pedido en el periodo" icon={<RequestQuoteOutlinedIcon />} iconTone="neutral" />
-          <Stat label="Autorizado" value={<Money value={t.totalAprobado} />} hint="sin depositar aún" icon={<CheckCircleOutlineRoundedIcon />} iconTone="neutral" />
+          <Stat label="Aprobado" value={<Money value={t.totalAprobado} />} hint="sin depositar aún" icon={<CheckCircleOutlineRoundedIcon />} iconTone="neutral" />
           <Stat label="Depositado" value={<Money value={t.totalPagado} />} hint="en el periodo" icon={<PaymentsOutlinedIcon />} iconTone="neutral" />
         </StatRow>
       ) : null}

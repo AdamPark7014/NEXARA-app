@@ -16,7 +16,7 @@ const v = {
 const firma = { id: 1, puedeAutorizar: true, puedeDepositar: false, revisaTickets: false };
 
 describe("DetalleViatico", () => {
-  it("enseña la solicitud, su cadena, a qué se carga y deja autorizar o rechazar a quien le toca", () => {
+  it("enseña la solicitud, su cadena, a qué se carga y deja aprobar o rechazar a quien le toca", () => {
     const onAutorizar = vi.fn();
     const onRechazar = vi.fn();
     render(<DetalleViatico viatico={v} quien={firma} onAutorizar={onAutorizar} onRechazar={onRechazar} />);
@@ -32,7 +32,7 @@ describe("DetalleViatico", () => {
     ]);
     expect(within(panel).getByText("Se carga a: Biblioteca Tlaxcala")).toBeTruthy();
     expect(within(panel).getByText("Hospedaje")).toBeTruthy();
-    fireEvent.click(within(panel).getByRole("button", { name: "Autorizar" }));
+    fireEvent.click(within(panel).getByRole("button", { name: "Aprobar" }));
     expect(onAutorizar).toHaveBeenCalledWith(v);
     fireEvent.click(within(panel).getByRole("button", { name: "Rechazar" }));
     expect(onRechazar).toHaveBeenCalledWith(v);
@@ -51,17 +51,17 @@ describe("DetalleViatico", () => {
 
   it("si no le toca a quien mira, dice con quién está y no ofrece botones", () => {
     render(<DetalleViatico viatico={{ ...v, estatus: "Aprobado_Coordinador" }} quien={firma} onAutorizar={vi.fn()} onRechazar={vi.fn()} />);
-    expect(screen.queryByRole("button", { name: /Autorizar/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Aprobar/ })).toBeNull();
     expect(screen.getByText("Está con Dirección.")).toBeTruthy();
   });
 });
 
 describe("dice en qué paso va y qué sigue (24-12-2026)", () => {
   const ver = (mas: object) => render(<DetalleViatico viatico={{ ...v, ...mas }} quien={firma} onAutorizar={vi.fn()} onRechazar={vi.fn()} />);
-  it("autorizado: falta que administración deposite", () => {
+  it("aprobado: falta que administración deposite", () => {
     ver({ estatus: "Aprobado" });
     expect(screen.getByText("Paso 2 de 5 · Por depositar")).toBeTruthy();
-    expect(screen.getByText("Autorizado: administración hace el depósito.")).toBeTruthy();
+    expect(screen.getByText("Aprobado: administración hace el depósito.")).toBeTruthy();
   });
   it("depositado: le toca a quien gastó", () => {
     ver({ estatus: "Pagado" });
@@ -72,7 +72,7 @@ describe("dice en qué paso va y qué sigue (24-12-2026)", () => {
     ver({ project: null, cargo: { destino: "SERVICIO", nombre: "Tekserve" } });
     expect(screen.getByText("Se carga a: Tekserve")).toBeTruthy();
   });
-  it("lo autorizado sin depositar no se anuncia como «Falta comprobar» en la lista", () => {
+  it("lo aprobado sin depositar no se anuncia como «Falta comprobar» en la lista", () => {
     expect(estadoEnBandeja({ ...v, estatus: "Aprobado" }, firma).etiqueta).toBe("Falta depositar");
   });
 });

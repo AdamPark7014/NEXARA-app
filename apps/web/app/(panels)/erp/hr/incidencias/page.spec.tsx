@@ -108,31 +108,31 @@ describe("Incidencias y sanciones", () => {
     expect(within(p).getByRole("textbox")).toHaveValue("Debió avisar");
   });
 
-  it("Recursos Humanos no autoriza descuentos ni los pasa a la nómina; Dirección sí", async () => {
+  it("Recursos Humanos no aprueba descuentos ni los pasa a la nómina; Dirección sí", async () => {
     abrir("?id=2");
     api.abrirIncidencia.mockResolvedValue(detalle(2, { puede: { ...NADA, reabrir: true }, decision: PENDIENTE }));
     expect(await within(await panel()).findByText(/Falta que Dirección lo autorice/)).toBeInTheDocument();
-    expect(within(await panel()).queryByRole("button", { name: "Autorizar descuento" })).toBeNull();
+    expect(within(await panel()).queryByRole("button", { name: "Aprobar descuento" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Más opciones" }));
     expect(await screen.findByText("Importar de Excel")).toBeInTheDocument();
     expect(screen.queryByText("Pasar una semana a la nómina")).toBeNull();
   });
 
-  it("Dirección autoriza y puede deshacerlo; para no autorizar dice por qué", async () => {
+  it("Dirección aprueba y puede deshacerlo; para no aprobar dice por qué", async () => {
     api.cargarTablero.mockResolvedValue(tablero({ autoriza: true, bajas: "AUTORIZA" }));
     api.abrirIncidencia.mockResolvedValue(detalle(2, { puede: { ...NADA, autorizar: true, reabrir: true }, decision: PENDIENTE, autoriza: true }));
     api.responderDescuento.mockResolvedValue(detalle(2, { puede: { ...NADA, reabrir: true }, situacion: { clave: "CERRADA", texto: "En la nómina", tono: "success" } }));
     abrir("?id=2");
-    fireEvent.click(await within(await panel()).findByRole("button", { name: "No autorizar" }));
+    fireEvent.click(await within(await panel()).findByRole("button", { name: "Rechazar" }));
     const d = await screen.findByRole("dialog");
     fireEvent.change(within(d).getByRole("textbox"), { target: { value: "Sí avisó" } });
-    fireEvent.click(within(d).getByRole("button", { name: "No autorizar" }));
+    fireEvent.click(within(d).getByRole("button", { name: "Rechazar" }));
     await waitFor(() => expect(api.responderDescuento).toHaveBeenCalledWith("t", 2, "rechazar", "Sí avisó"));
     api.responderDescuento.mockClear();
     api.abrirIncidencia.mockResolvedValue(detalle(2, { puede: { ...NADA, autorizar: true }, decision: PENDIENTE, autoriza: true }));
   });
 
-  it("un préstamo capturado no se «autoriza»: pasa a la nómina", async () => {
+  it("un préstamo capturado no se «aprueba»: pasa a la nómina", async () => {
     api.abrirIncidencia.mockResolvedValue(detalle(2, { monto: 500, puede: { ...NADA, autorizar: true }, decision: { ...PENDIENTE, clave: "SOLO_REGISTRO", direccion: null, causa: null }, autoriza: true }));
     api.responderDescuento.mockResolvedValue(detalle(2));
     abrir("?id=2");
@@ -156,18 +156,18 @@ describe("Incidencias y sanciones", () => {
     ]);
     abrir("?vista=bajas");
     expect(await screen.findByText("Falta confirmarla")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Autorizar" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Aprobar" })).toBeNull();
   });
 
-  it("Dirección autoriza la baja solo después de leer qué pasa con la cuenta", async () => {
+  it("Dirección aprueba la baja solo después de leer qué pasa con la cuenta", async () => {
     api.cargarTablero.mockResolvedValue(tablero({ autoriza: true, bajas: "AUTORIZA" }));
     bajas.listarBajas.mockResolvedValue([{ id: 7, estado: "PENDIENTE", modo: "SOLICITUD", motivo: "RENUNCIA", fechaBaja: "2026-12-23T00:00:00Z", user: { id: 10, nombre: "Rubén Ayala" }, solicitadoPor: { id: 24, nombre: "Ana Ruiz" } }]);
     bajas.decidirBaja.mockResolvedValue({});
     abrir("?vista=bajas");
-    fireEvent.click(await screen.findByRole("button", { name: "Autorizar" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Aprobar" }));
     expect(bajas.decidirBaja).not.toHaveBeenCalled();
     expect(await screen.findByText(/Ya no podrá entrar a la plataforma/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Autorizar baja" }));
+    fireEvent.click(screen.getByRole("button", { name: "Aprobar baja" }));
     await waitFor(() => expect(bajas.decidirBaja).toHaveBeenCalledWith("t", 7, "aprobar"));
   });
 });

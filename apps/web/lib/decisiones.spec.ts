@@ -18,7 +18,8 @@ describe("Lo que me toca decidir", () => {
     expect(rutaDecision({ clave: "vehiculos" }, 5, "rechazar", "Sin unidad")).toMatchObject({ path: "vehicles/5/approve", body: { action: "reject", note: "Sin unidad" } });
     expect(rutaDecision({ clave: "herramientas" }, 6, "rechazar", "No hay")).toEqual({ path: "tool-requests/6/reject", method: "POST", body: { adminNotes: "No hay" } });
     expect(rutaDecision({ clave: "cotizaciones" }, 7, "aprobar")).toBeNull();
-    expect(accionDe({ clave: "gastos" })).toBe("Autorizar");
+    expect(accionDe({ clave: "gastos" })).toBe("Aprobar");
+    expect(accionDe({ clave: "viaticos", accion: "Autorizar" })).toBe("Aprobar");
     expect(accionDe({ clave: "solicitudes", accion: "Aceptar" })).toBe("Aceptar");
   });
 

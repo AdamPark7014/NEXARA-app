@@ -53,7 +53,7 @@ export default function RevisarViatico({
     setFalla(null);
     try {
       await approveViatico(token, viatico.id, accion, comentario.trim() || undefined, accion === "approve" && monto.trim() ? Number(monto) : undefined);
-      toast.success(accion === "reject" ? "Viático rechazado" : "Viático autorizado");
+      toast.success(accion === "reject" ? "Viático rechazado" : "Viático aprobado");
       onListo();
       onCerrar();
     } catch (e) {
@@ -75,7 +75,7 @@ export default function RevisarViatico({
             Cancelar
           </Button>
           <Button variant={accion === "reject" ? "danger" : "primary"} onClick={() => void guardar()} disabled={guardando} loading={guardando}>
-            {guardando ? "Guardando…" : accion === "reject" ? "Confirmar rechazo" : "Autorizar"}
+            {guardando ? "Guardando…" : accion === "reject" ? "Confirmar rechazo" : "Aprobar"}
           </Button>
         </>
       }
@@ -127,7 +127,7 @@ export default function RevisarViatico({
             <div className={s.opciones} role="group" aria-labelledby="resolucion-viatico">
               {(
                 [
-                  ["approve", "Autorizar"],
+                  ["approve", "Aprobar"],
                   ["reject", "Rechazar"],
                 ] as const
               ).map(([valor, texto]) => (
@@ -147,11 +147,11 @@ export default function RevisarViatico({
           </div>
         ) : null}
         {accion === "approve" ? (
-          <Field label="Monto autorizado" optional hint={`Vacío autoriza los ${dinero(centavos(Number(viatico.montoSolicitado) || 0))} solicitados. Puedes recortar, no subir.`}>
+          <Field label="Monto aprobado" optional hint={`Vacío aprueba los ${dinero(centavos(Number(viatico.montoSolicitado) || 0))} solicitados. Puedes recortar, no subir.`}>
             <Input type="number" inputMode="decimal" min={0} step="0.01" value={monto} onChange={(e) => setMonto(e.target.value)} placeholder={(Number(viatico.montoSolicitado) || 0).toFixed(2)} className={s.monto} />
           </Field>
         ) : null}
-        <Field label={accion === "reject" ? "Motivo del rechazo" : "Comentarios"} fullWidth optional={accion !== "reject"} hint="Queda en la cadena de autorización.">
+        <Field label={accion === "reject" ? "Motivo del rechazo" : "Comentarios"} fullWidth optional={accion !== "reject"} hint="Queda en la cadena de aprobación.">
           <Textarea value={comentario} onChange={(e) => setComentario(e.target.value)} rows={3} />
         </Field>
         {falla ? (

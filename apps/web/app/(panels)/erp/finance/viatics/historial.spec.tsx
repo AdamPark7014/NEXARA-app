@@ -131,7 +131,7 @@ function conceptos(): string[] {
 /** Toca un viático de la lista y, en su ventana, «Autorizar». */
 async function abrirRevision(user: ReturnType<typeof userEvent.setup>, concepto: RegExp) {
   await user.click(await screen.findByRole("button", { name: concepto }));
-  await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Autorizar" }));
+  await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Aprobar" }));
 }
 
 const PREGUNTA = "/api/expediente/Viatico/7?limite=1";
@@ -172,7 +172,7 @@ describe("viáticos · Historial en el panel de revisión", () => {
     const resolver = within(panel).getByRole("group", { name: "Resolución" });
     expect(resolver.compareDocumentPosition(historial) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // Las acciones de autorizar siguen enteras.
-    expect(within(panel).getByRole("button", { name: "Autorizar" })).toBeEnabled();
+    expect(within(panel).getByRole("button", { name: "Aprobar" })).toBeEnabled();
     expect(within(panel).getByRole("button", { name: "Cancelar" })).toBeEnabled();
     expect(within(panel).getByRole("button", { name: /Rechazar/ })).toBeInTheDocument();
   });
@@ -219,7 +219,7 @@ describe("viáticos · Historial en el panel de revisión", () => {
     // Solo se hizo la pregunta: la lista completa no se pidió.
     expect(api.expediente).toHaveLength(1);
     // Y el panel sigue siendo el de siempre.
-    expect(within(panel).getByRole("button", { name: "Autorizar" })).toBeEnabled();
+    expect(within(panel).getByRole("button", { name: "Aprobar" })).toBeEnabled();
   });
 
   it("si no se puede saber (el servidor falla), el bloque sale y deja reintentar", async () => {
@@ -312,7 +312,7 @@ describe("viáticos · el enlace ?id= de la bandeja de aprobaciones", () => {
     expect(within(panel).getByText("Casetas Puebla")).toBeInTheDocument();
     expect(within(panel).getByText(/V-0007/)).toBeInTheDocument();
     // Es el mismo panel de «Autorizar»: con la resolución en «Autorizar» y sin nada escrito.
-    expect(within(panel).getByRole("button", { name: "✓ Autorizar" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(panel).getByRole("button", { name: "✓ Aprobar" })).toHaveAttribute("aria-pressed", "true");
     expect(await within(panel).findByRole("heading", { level: 2, name: "Historial" })).toBeInTheDocument();
     expect(api.expediente[0]).toContain(PREGUNTA);
   });
@@ -406,7 +406,7 @@ describe("viáticos · el enlace ?id= de la bandeja de aprobaciones", () => {
       await new Promise((r) => setTimeout(r, 30));
     });
     expect(screen.queryByRole("dialog", { name: "Revisar viático" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Autorizar" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Aprobar" })).not.toBeInTheDocument();
     expect(api.expediente).toHaveLength(0);
   });
 });

@@ -94,7 +94,7 @@ const OPS_UNIFIED_COPY: Record<OpsNavPair, { team: { label: string; description:
     self: { label: 'Actividades', description: 'Sube evidencias desde cada actividad.' },
   },
   viatics: {
-    team: { label: 'Viáticos', description: 'Revisar y autorizar solicitudes del equipo.' },
+    team: { label: 'Viáticos', description: 'Revisar y aprobar solicitudes del equipo.' },
     self: { label: 'Viáticos', description: 'Solicitar y comprobar tus gastos de campo.' },
   },
   vehicles: {
@@ -519,7 +519,7 @@ export function adaptModulePresentation(
     },
     'ops-viatics': {
       label: 'Viáticos',
-      description: 'Revisar y autorizar solicitudes del equipo de campo.',
+      description: 'Revisar y aprobar solicitudes del equipo de campo.',
     },
     'ops-my-viatics': {
       label: 'Mis viáticos',
@@ -1357,7 +1357,7 @@ export function getErpViaticsAdminSectionConfig(user: UserAccessInput | null | u
       canAssign: true,
       canApprove: true,
       title: 'Viáticos',
-      subtitle: 'Autoriza y asigna los viáticos del equipo.',
+      subtitle: 'Aprueba y asigna los viáticos del equipo.',
     };
   }
   if (ERP_VIATICS_APPROVERS.has(v2)) {
@@ -1437,7 +1437,7 @@ export function getErpExpensesSectionConfig(user: UserAccessInput | null | undef
       canAssign: false,
       canApprove: true,
       title: 'Gastos',
-      subtitle: 'Autoriza gastos del equipo: renta, servicios, suscripciones y recurrentes.',
+      subtitle: 'Aprueba gastos del equipo: renta, servicios, suscripciones y recurrentes.',
     };
   }
   return {

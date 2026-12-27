@@ -61,7 +61,7 @@ export default function PedirDias({ token, onCerrar, onGuardado }: { token: stri
         await solicitarAusencia(token, { tipo, ...r, ...(que === "horas" ? { horaDesde: desde, horaHasta: hasta } : {}), motivo: motivo.trim() });
         faltan = faltan.filter((f) => f < r.desde || f > r.hasta);
       }
-      toast.success("Solicitud enviada. Te avisamos en cuanto la autoricen.");
+      toast.success("Solicitud enviada. Te avisamos en cuanto la aprueben.");
       onGuardado();
     } catch (e) {
       // Lo que ya se mandó no se repite al reintentar.

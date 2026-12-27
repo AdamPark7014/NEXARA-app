@@ -122,10 +122,10 @@ export function armarBandeja(d: {
     const total = viaticos.reduce((a, v) => a + n(v.montoSolicitado ?? v.monto), 0);
     grupos.push({
       clave: "viaticos",
-      titulo: "Viáticos por autorizar",
+      titulo: "Viáticos por aprobar",
       cantidad: viaticos.length,
       resumen: `${MXN.format(total)} pedidos en ${viaticos.length === 1 ? "una solicitud" : `${viaticos.length} solicitudes`}.`,
-      accion: "Autorizar viáticos",
+      accion: "Aprobar viáticos",
       href: "/erp/finance/viatics",
       importe: total,
       ejemplos: viaticos.slice(0, 3).map((v) => ({ titulo: v.user?.nombre || v.destino || "Solicitud", detalle: MXN.format(n(v.montoSolicitado ?? v.monto)) })),
@@ -179,8 +179,8 @@ export function armarBandeja(d: {
       titulo: "Bajas por aprobar",
       cantidad: bajasPendientes.length,
       resumen: bajasPendientes.length === 1
-        ? "Una baja espera tu autorización para desactivar la cuenta."
-        : `${bajasPendientes.length} bajas esperan tu autorización.`,
+        ? "Una baja espera tu aprobación para desactivar la cuenta."
+        : `${bajasPendientes.length} bajas esperan tu aprobación.`,
       accion: "Revisar bajas",
       href: "/erp/approvals",
       ejemplos: bajasPendientes.slice(0, 3).map((x) => ({
@@ -196,7 +196,7 @@ export function armarBandeja(d: {
       clave: "bajasRevisar",
       titulo: "Bajas por confirmar",
       cantidad: bajasVoBo.length,
-      resumen: "RH las aplicó diciendo que tú las autorizaste: confírmalas o reviértelas.",
+      resumen: "RH las aplicó diciendo que tú las aprobaste: confírmalas o reviértelas.",
       accion: "Revisar",
       href: "/erp/approvals",
       ejemplos: bajasVoBo.slice(0, 3).map((x) => ({
@@ -213,8 +213,8 @@ export function armarBandeja(d: {
       titulo: "Cambios de personal",
       cantidad: rhSolicitudes.length,
       resumen: rhSolicitudes.length === 1
-        ? "Una solicitud de RH espera tu autorización."
-        : `${rhSolicitudes.length} solicitudes de RH esperan tu autorización.`,
+        ? "Una solicitud de RH espera tu aprobación."
+        : `${rhSolicitudes.length} solicitudes de RH esperan tu aprobación.`,
       accion: "Revisar cambios",
       href: "/erp/approvals#personal",
       ejemplos: rhSolicitudes.slice(0, 3).map((x) => ({

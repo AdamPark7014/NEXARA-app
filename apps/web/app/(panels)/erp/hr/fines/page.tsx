@@ -65,8 +65,8 @@ const ESTATUS_PAGO = [
 const ESTATUS_PAGO_LABEL: Record<string, string> = Object.fromEntries(ESTATUS_PAGO.map((s) => [s.value, s.label]));
 
 const APROBACION_LABEL: Record<string, string> = {
-  Pendiente: "Por autorizar",
-  Aprobado: "Autorizada",
+  Pendiente: "Por aprobar",
+  Aprobado: "Aprobada",
   Rechazado: "Rechazada",
 };
 
@@ -270,10 +270,10 @@ export default function FinesPage() {
     setBusyId(id);
     try {
       await apiFetch(`fines/${id}/approve`, token, { method: "PATCH", body: JSON.stringify({ action }) });
-      toast.success(action === "approve" ? "Sanción autorizada" : "Sanción rechazada");
+      toast.success(action === "approve" ? "Sanción aprobada" : "Sanción rechazada");
       void load();
     } catch (e) {
-      toast.error(formatApiError(e, "No se pudo registrar la autorización."));
+      toast.error(formatApiError(e, "No se pudo registrar la aprobación."));
     } finally {
       setBusyId(null);
     }
@@ -371,7 +371,7 @@ export default function FinesPage() {
     },
     {
       key: "estatusAprobacion",
-      label: "Autorización",
+      label: "Aprobación",
       render: (f) => (
         <Tag size="sm" dot variant={f.estatusAprobacion === "Aprobado" ? "positive" : f.estatusAprobacion === "Rechazado" ? "danger" : "warning"}>
           {APROBACION_LABEL[f.estatusAprobacion ?? "Pendiente"] ?? f.estatusAprobacion}
@@ -397,7 +397,7 @@ export default function FinesPage() {
         <div style={{ display: "flex", gap: 6, justifyContent: "flex-end", flexWrap: "wrap" }}>
           {cfg.canApprove && f.estatusAprobacion === "Pendiente" && (
             <>
-              <Button size="sm" variant="primary" loading={busyId === f.id} onClick={() => void approveFine(f.id, "approve")}>Autorizar</Button>
+              <Button size="sm" variant="primary" loading={busyId === f.id} onClick={() => void approveFine(f.id, "approve")}>Aprobar</Button>
               <Button size="sm" variant="ghost" disabled={busyId === f.id} onClick={() => void approveFine(f.id, "reject")}>Rechazar</Button>
             </>
           )}
@@ -441,7 +441,7 @@ export default function FinesPage() {
                 { key: "descripcion", label: "Descripción" },
                 { key: "monto", label: "Monto (MXN)" },
                 { key: "estatusPago", label: "Estado", format: (v) => ESTATUS_PAGO_LABEL[String(v ?? "Pendiente")] ?? String(v ?? "") },
-                { key: "estatusAprobacion", label: "Autorización", format: (v) => APROBACION_LABEL[String(v ?? "Pendiente")] ?? String(v ?? "") },
+                { key: "estatusAprobacion", label: "Aprobación", format: (v) => APROBACION_LABEL[String(v ?? "Pendiente")] ?? String(v ?? "") },
                 { key: "fechaCreacion", label: "Fecha", format: (v) => v ? String(v).slice(0, 10) : "" },
               ], "sanciones")}>Exportar a Excel</Button>
             )}
@@ -469,7 +469,7 @@ export default function FinesPage() {
             metrics={[
               { label: "Sanciones", value: items.length, onClick: clearFilters },
               {
-                label: "Por autorizar",
+                label: "Por aprobar",
                 value: stats.pendingApproval,
                 tone: stats.pendingApproval > 0 ? "warning" : "success",
                 onClick: () => setFilterAprobacion("Pendiente"),
@@ -516,7 +516,7 @@ export default function FinesPage() {
             allowAll: true,
           },
           {
-            label: "Autorización",
+            label: "Aprobación",
             value: filterAprobacion,
             onChange: setFilterAprobacion,
             options: Object.entries(APROBACION_LABEL).map(([value, label]) => ({ value, label })),

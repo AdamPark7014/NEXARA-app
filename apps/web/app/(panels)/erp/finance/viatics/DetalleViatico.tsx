@@ -42,7 +42,7 @@ function queSigue(v: ViaticoDetalle): string {
   if (v.estatus === "Rechazado") return "Se rechazó.";
   const paso = pasosDe(v)[0];
   if (paso === "autorizar") return `Está con ${conQuienEsta(v).replace("project manager", "el project manager")}.`;
-  if (paso === "depositar") return "Autorizado: administración hace el depósito.";
+  if (paso === "depositar") return "Aprobado: administración hace el depósito.";
   if (paso === "comprobar") return `Depositado: ${v.usuario?.nombre?.split(" ")[0] || "quien gastó"} sube sus tickets.`;
   if (paso === "revisar") return "Ya subió sus tickets: administración los revisa.";
   return "Comprobado. No falta nada.";
@@ -131,7 +131,7 @@ export default function DetalleViatico({
         ) : null}
         {v.montoAprobado != null && v.montoAprobado !== "" ? (
           <div>
-            <dt>Autorizado</dt>
+            <dt>Aprobado</dt>
             <dd>{pesos(v.montoAprobado)}</dd>
           </div>
         ) : null}
@@ -159,7 +159,7 @@ export default function DetalleViatico({
               Rechazar
             </Button>
             <Button variant="primary" iconStart={<CheckRoundedIcon />} onClick={() => onAutorizar(v)}>
-              Autorizar
+              Aprobar
             </Button>
           </div>
           <p className={d.nota}>Rechazar pide un motivo que {nombre.split(" ")[0] || "la persona"} ve.</p>

@@ -456,7 +456,7 @@ export function LiquidacionResumen({ liquidacion }: { liquidacion?: ViaticoLiqui
 export function ApprovalTrail({ trail, step }: { trail: ApprovalTrailEntry[]; step?: number }) {
   return (
     <div>
-      <span className={s.etiqueta}>Cadena de autorización</span>
+      <span className={s.etiqueta}>Cadena de aprobación</span>
       {trail.length === 0 ? (
         <div className={s.cadenaVacia}>
           — Nadie la ha revisado todavía{typeof step === "number" ? ` (paso ${step})` : ""}.

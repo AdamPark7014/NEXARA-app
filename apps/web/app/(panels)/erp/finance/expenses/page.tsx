@@ -507,8 +507,8 @@ export default function ExpensesPage() {
 
   const runApprove = (e: Expense) => {
     setConfirmState({
-      message: `¿Autorizar el gasto "${e.concepto}"?`,
-      confirmLabel: "Autorizar",
+      message: `¿Aprobar el gasto "${e.concepto}"?`,
+      confirmLabel: "Aprobar",
       danger: false,
       fn: async () => {
         setActionError(null);
@@ -517,10 +517,10 @@ export default function ExpensesPage() {
           setItems((prev) =>
             prev.map((x) => (x.id === e.id ? mapExpenseRow(updated as Record<string, unknown>) : x)),
           );
-          toast.success("Gasto autorizado");
+          toast.success("Gasto aprobado");
         } catch (err) {
           setActionError(
-            `No se pudo autorizar "${e.concepto}": ${formatApiError(err, "el servidor no respondió")}`,
+            `No se pudo aprobar "${e.concepto}": ${formatApiError(err, "el servidor no respondió")}`,
           );
         }
       },
@@ -769,8 +769,8 @@ export default function ExpensesPage() {
           <>
             {/* La API dice por gasto si lo puedes autorizar (lo tuyo o más de $5,000 sin ser dirección, no). */}
             {e.puedeAutorizar !== false ? (
-              <Button size="sm" variant="secondary" aria-label={`Autorizar ${nombre}`} onClick={() => runApprove(e)}>
-                Autorizar
+              <Button size="sm" variant="secondary" aria-label={`Aprobar ${nombre}`} onClick={() => runApprove(e)}>
+                Aprobar
               </Button>
             ) : (
               <small style={{ color: "var(--ui-fg-2)", maxWidth: 220 }}>{e.motivoNoAutorizar}</small>
@@ -1012,7 +1012,7 @@ export default function ExpensesPage() {
                     iconTone="neutral"
                   />
                   <Stat
-                    label="Por autorizar"
+                    label="Por aprobar"
                     value={analytics.pendientes}
                     hint={plural(analytics.pendientes, "gasto esperando", "gastos esperando")}
                     tone={analytics.pendientes > 0 ? "warning" : "default"}
@@ -1027,7 +1027,7 @@ export default function ExpensesPage() {
                     iconTone="neutral"
                   />
                   <Stat
-                    label="Autorizado"
+                    label="Aprobado"
                     value={<Money value={analytics.totalAprobado} />}
                     hint="sin pagar aún"
                     icon={<TaskAltOutlinedIcon />}
@@ -1078,7 +1078,7 @@ export default function ExpensesPage() {
             {showMetrics && (
               <StatRow variant="strip" ariaLabel="Resumen de gastos">
                 <Stat
-                  label="Por autorizar"
+                  label="Por aprobar"
                   value={<Money value={resumen.porAutorizar.total} />}
                   hint={plural(resumen.porAutorizar.n, "gasto esperando", "gastos esperando")}
                   tone={resumen.porAutorizar.n > 0 ? "warning" : "default"}
@@ -1088,7 +1088,7 @@ export default function ExpensesPage() {
                   pressed={filterEstado === "Pendiente"}
                 />
                 <Stat
-                  label="Autorizado sin pagar"
+                  label="Aprobado sin pagar"
                   value={<Money value={resumen.autorizados.total} />}
                   hint={plural(resumen.autorizados.n, "gasto listo para pago", "gastos listos para pago")}
                   icon={<AccountBalanceWalletOutlinedIcon />}
@@ -1198,7 +1198,7 @@ export default function ExpensesPage() {
                       icon: <ReceiptLongOutlinedIcon />,
                       title: "Todavía no hay gastos",
                       description: cfg.canCreate
-                        ? "Aquí van los pagos de la operación que no se cargan a un cliente: renta, internet, licencias, papelería. Registra el primero y queda listo para autorizar."
+                        ? "Aquí van los pagos de la operación que no se cargan a un cliente: renta, internet, licencias, papelería. Registra el primero y queda listo para aprobar."
                         : "Aquí van los pagos de la operación que no se cargan a un cliente: renta, internet, licencias, papelería. Los captura el equipo administrativo.",
                       action: cfg.canCreate ? (
                         // Un solo primario por pantalla: el de «Registrar gasto» ya está en la cabeza; aquí va como secundario y

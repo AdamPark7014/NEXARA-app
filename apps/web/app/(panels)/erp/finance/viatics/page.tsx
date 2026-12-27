@@ -218,7 +218,7 @@ export default function ViaticosPage() {
       etiqueta: "Motivo",
       descripcion: pagado
         ? "Vuelve a «Por depositar» y se revierte su póliza de pago. Si ya tiene comprobantes no se puede."
-        : "Vuelve a «Por autorizar» y empieza sus firmas otra vez. Queda en la bitácora con tu nombre.",
+        : "Vuelve a «Por aprobar» y empieza sus firmas otra vez. Queda en la bitácora con tu nombre.",
       confirmar: pagado ? "Reabrir depósito" : "Regresar",
       minimo: 10,
       peligro: true,
@@ -234,7 +234,7 @@ export default function ViaticosPage() {
     setPedirTexto({
       titulo: "Retirar la solicitud",
       etiqueta: "Motivo (opcional)",
-      descripcion: `${folioViatico(v.id)} · ${v.concepto ?? "viático"}. Ya no se va a autorizar.`,
+      descripcion: `${folioViatico(v.id)} · ${v.concepto ?? "viático"}. Ya no se va a aprobar.`,
       confirmar: "Retirar solicitud",
       peligro: true,
       fn: async (motivo) => {

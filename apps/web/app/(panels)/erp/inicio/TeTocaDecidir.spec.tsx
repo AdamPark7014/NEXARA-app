@@ -20,7 +20,7 @@ const por = (ruta: string) => ({
   rechazar: { metodo: "PATCH" as const, ruta, cuerpo: { action: "reject" }, campoMotivo: "note" },
 });
 const VIATICOS: GrupoDecision = {
-  clave: "viaticos", titulo: "Viáticos por autorizar", cantidad: 2, importe: 1700, href: "/erp/finance/viatics", accion: "Autorizar",
+  clave: "viaticos", titulo: "Viáticos por aprobar", cantidad: 2, importe: 1700, href: "/erp/finance/viatics", accion: "Aprobar",
   decision: por("viatics/{id}/approve"), elementos: [el(1, 1200), el(2, 500)],
 };
 const BAJAS: GrupoDecision = {
@@ -50,21 +50,21 @@ describe("Te toca decidir en Inicio", () => {
 
   it("dice lo que se hizo con las palabras del botón", () => {
     const [d] = ordenarDecisiones([VIATICOS]);
-    expect(hecho(d, "aprobar")).toBe("Autorizaste «T1».");
+    expect(hecho(d, "aprobar")).toBe("Aprobaste «T1».");
     expect(hecho({ ...d, accion: "Aprobar" }, "aprobar")).toBe("Aprobaste «T1».");
     expect(hecho({ ...d, accion: "Aceptar" }, "aprobar")).toBe("Aceptaste «T1».");
     expect(hecho(d, "rechazar")).toBe("Rechazaste «T1».");
   });
 
-  it("un viático se autoriza ahí mismo, con la ruta de su módulo; dos toques seguidos mandan una sola", async () => {
+  it("un viático se aprueba ahí mismo, con la ruta de su módulo; dos toques seguidos mandan una sola", async () => {
     conGrupos([VIATICOS]);
     const onCantidad = vi.fn();
     render(<TeTocaDecidir token="t" onCantidad={onCantidad} />);
-    const boton = await screen.findByRole("button", { name: "Autorizar" });
+    const boton = await screen.findByRole("button", { name: "Aprobar" });
     await waitFor(() => expect(onCantidad).toHaveBeenLastCalledWith(2));
     fireEvent.click(boton);
     fireEvent.click(boton);
-    await screen.findByText("Autorizaste «T1».");
+    await screen.findByText("Aprobaste «T1».");
     expect(decisionesMandadas()).toEqual([["viatics/1/approve", "t", { method: "PATCH", body: JSON.stringify({ action: "approve" }) }]]);
   });
 
@@ -77,7 +77,7 @@ describe("Te toca decidir en Inicio", () => {
     // Lo que se decide viendo sus fotos se abre.
     fireEvent.click(screen.getByRole("button", { name: /T4/ }));
     expect(screen.getByRole("link", { name: "Revisar" }).getAttribute("href")).toBe("/x/4");
-    expect(screen.queryByRole("button", { name: "Autorizar" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Aprobar" })).toBeNull();
   });
 
   it("una baja pide confirmar antes de aprobarla", async () => {
@@ -93,11 +93,11 @@ describe("Te toca decidir en Inicio", () => {
   it("si la API dice que no, enseña su motivo y vuelve a leer la lista", async () => {
     erpFetch.mockImplementation(async (ruta: string) => {
       if (ruta === "me/decisiones") return { grupos: [VIATICOS] };
-      throw new Error("Primero lo autoriza Project manager.");
+      throw new Error("Primero lo aprueba Project manager.");
     });
     render(<TeTocaDecidir token="t" />);
-    fireEvent.click(await screen.findByRole("button", { name: "Autorizar" }));
-    expect(await screen.findByText(/Primero lo autoriza Project manager/)).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: "Aprobar" }));
+    expect(await screen.findByText(/Primero lo aprueba Project manager/)).toBeTruthy();
     await waitFor(() => expect(erpFetch.mock.calls.filter(([r]) => r === "me/decisiones").length).toBeGreaterThan(1));
   });
 

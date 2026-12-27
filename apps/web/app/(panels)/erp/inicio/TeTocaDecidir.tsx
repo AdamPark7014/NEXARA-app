@@ -44,7 +44,7 @@ const pesos = (n: number) =>
 /** Texto corto de lo que se hizo, para el aviso que queda en su lugar. */
 export function hecho(d: Decision, accion: "aprobar" | "rechazar"): string {
   if (accion === "rechazar") return `Rechazaste «${d.titulo}».`;
-  const verbo = d.accion === "Autorizar" ? "Autorizaste" : d.accion === "Aceptar" ? "Aceptaste" : "Aprobaste";
+  const verbo = d.accion === "Aceptar" ? "Aceptaste" : "Aprobaste";
   return `${verbo} «${d.titulo}».`;
 }
 
@@ -159,7 +159,7 @@ export default function TeTocaDecidir({
       titulo: `Rechazar «${d.titulo}»`,
       etiqueta: "Motivo",
       descripcion: d.persona ? `Le llega a ${d.persona} con tu motivo.` : undefined,
-      placeholder: "Por qué no se autoriza",
+      placeholder: "Por qué no se aprueba",
       confirmar: "Rechazar",
       minimo: 3,
       peligro: true,

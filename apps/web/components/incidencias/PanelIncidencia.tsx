@@ -35,7 +35,7 @@ import s from "./incidencias.module.css";
 const HECHO: Record<Medida, string> = {
   SOLO_REGISTRO: "Queda en su expediente.",
   LLAMADA_ATENCION: "La hoja quedó lista en «Medidas» para que la firme de enterado.",
-  DESCUENTO: "Dirección ya tiene el descuento por autorizar.",
+  DESCUENTO: "Dirección ya tiene el descuento por aprobar.",
   JUSTIFICADA: "Quedó justificada también en Asistencia.",
   SIN_EFECTO: "Quedó sin efecto.",
 };
@@ -124,7 +124,7 @@ export default function PanelIncidencia({
       llego(await responderDescuento(token, id, "autorizar"));
       toast.success({ message: "Ya está en su nómina.", onUndo: () => void reabrir() });
     } catch (e) {
-      toast.error(formatApiError(e, "No se pudo autorizar."));
+      toast.error(formatApiError(e, "No se pudo aprobar."));
     } finally {
       setOcupado(false);
     }
@@ -241,11 +241,11 @@ export default function PanelIncidencia({
               ? `${nombreCorto(d.decision.por)}${d.decision.at ? `, ${momento(d.decision.at).toLowerCase()}` : ""}.`
               : "Quedó así al llegar; nadie tuvo que decidirla."}
             {d.decision.direccion?.por
-              ? ` Lo autorizó ${nombreCorto(d.decision.direccion.por)}.`
+              ? ` Lo aprobó ${nombreCorto(d.decision.direccion.por)}.`
               : d.situacion.clave === "CON_DIRECCION"
                 ? capturado
                   ? " Falta que Dirección lo pase a la nómina."
-                  : " Falta que Dirección lo autorice."
+                  : " Falta que Dirección lo apruebe."
                 : ""}
           </p>
           {d.medida ? (
@@ -313,10 +313,10 @@ export default function PanelIncidencia({
                 disabled={ocupado}
                 onClick={() =>
                   setPedir({
-                    titulo: capturado ? "No pasarlo a la nómina" : "No autorizar el descuento",
+                    titulo: capturado ? "No pasarlo a la nómina" : "Rechazar el descuento",
                     etiqueta: "Por qué no",
                     descripcion: "Vuelve a quedar por decidir, con tu motivo a la vista.",
-                    confirmar: "No autorizar",
+                    confirmar: "Rechazar",
                     minimo: 3,
                     fn: async (motivo) => {
                       llego(await responderDescuento(token, id, "rechazar", motivo));
@@ -325,10 +325,10 @@ export default function PanelIncidencia({
                   })
                 }
               >
-                No autorizar
+                Rechazar
               </Button>
               <Button data-principal="" variant="primary" loading={ocupado} iconStart={<Ico nombre="check" size={17} />} onClick={() => void autorizar()}>
-                {capturado ? "Pasar a la nómina" : "Autorizar descuento"}
+                {capturado ? "Pasar a la nómina" : "Aprobar descuento"}
               </Button>
             </>
           ) : null}
