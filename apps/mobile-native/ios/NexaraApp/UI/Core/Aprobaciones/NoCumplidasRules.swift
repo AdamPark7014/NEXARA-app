@@ -44,7 +44,7 @@ enum NoCumplidasRules {
         let f = DateFormatter()
         f.locale = Locale(identifier: "es_MX")
         f.timeZone = zona
-        f.dateFormat = "EEE d MMM, h:mm a"
+        f.dateFormat = "EEE d MMM, HH:mm"
         return f
     }()
 

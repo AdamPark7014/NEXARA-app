@@ -23,7 +23,7 @@ object NoCumplidasRules {
     const val SIN_CONEXION = "Sin conexión. Reprogramar se hace solo con señal."
 
     private val ZONA: ZoneId = ZoneId.of("America/Mexico_City")
-    private val FORMATO: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE d MMM, h:mm a", Locale.forLanguageTag("es-MX"))
+    private val FORMATO: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE d MMM, HH:mm", Locale.forLanguageTag("es-MX"))
 
     data class Item(
         val id: Long,

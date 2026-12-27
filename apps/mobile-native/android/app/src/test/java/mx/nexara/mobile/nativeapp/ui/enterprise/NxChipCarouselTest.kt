@@ -83,11 +83,12 @@ class NxChipCarouselTest {
         val bmp = captura()
         val y = (24 * 3) // centro de la fila (48 dp en xxhdpi)
         assertTrue("el borde derecho debe ser del color de fondo", esRojo(bmp.getPixel(bmp.width - 1, y)))
-        // A 40 dp del borde ya no hay degradado: se ve el chip normal, no el color de fondo.
-        assertTrue("fuera de los 24 dp no se pinta el degradado", !esRojo(bmp.getPixel(bmp.width - 40 * 3, y)))
-        // A media banda (12 dp) el degradado va a medias: ni transparente ni opaco.
-        val medio = bmp.getPixel(bmp.width - 12 * 3, y)
-        assertTrue("a media banda el degradado es parcial", ((medio shr 16) and 0xFF) > 150 && !esRojo(medio))
+        // Por franjas y no por un solo píxel: entre chip y chip hay un hueco por donde se ve el fondo.
+        fun rojos(desdeDp: Int, hastaDp: Int) = (desdeDp * 3 until hastaDp * 3).count { esRojo(bmp.getPixel(bmp.width - 1 - it, y)) }
+        assertTrue("fuera de los 24 dp no se pinta el degradado", rojos(30, 60) < 30 * 3 / 2)
+        // Hacia el borde el chip se mezcla cada vez más con el fondo: el verde (que el rojo no tiene) va bajando.
+        fun verde(desdeDp: Int, hastaDp: Int) = (desdeDp * 3 until hastaDp * 3).maxOf { (bmp.getPixel(bmp.width - 1 - it, y) shr 8) and 0xFF }
+        assertTrue("a media banda el degradado es parcial", verde(0, 6) < verde(10, 16) && verde(10, 16) < verde(30, 60))
     }
 
     @Test

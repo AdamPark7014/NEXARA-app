@@ -5,6 +5,14 @@
 
 
 
+- **2026-12-26 20:05 México (27-12 02:05 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Capataz: lo que salió con sesión vencida, sin servidor y sin señal (Android).** SIN PUBLICAR Y SIN DESPLEGAR.
+  La corrida 52035610231 (9d5fe1718) pasó servidor, web y pruebas de iPhone; en Android falló una prueba de 3,143, la del borde de los filtros. El borde ahora abre su capa a mano y la prueba mide franjas.
+  Corregido en Android: al subir en ráfaga la última foto de evidencia salía en rojo «Adjunta el archivo…» aunque la foto ya estaba, y dos veces; el botón «Nuevo» de Chat quedaba pegado a la orilla.
+  Android e iPhone: «Empezar» y «Adjuntar evidencia» de escritorio ya no llevan cámara; Supervisión, Servicios, No cumplidas y motivos dicen la hora en 24 h; «Fuera de sitio · 8.4 km» desde un kilómetro.
+  Recorridos (`scripts/perfiles`): convocar elige a una persona, porque sin convocados el botón está apagado; las tres hojas de Centro de control que no mandan nada ya no se marcan como «NO AVISA».
+  Visto en las capturas de fallas de 381c2de82: nadie perdió datos ni mandó doble. Sin resolver: con qa.campo, «Viáticos» sin servidor abrió Actividades; se revisa en la siguiente corrida. Faltan tableta, tareas y la ronda 2.
+  Web y API: no aplica. Android: hecho. iOS: hecho (las dos primeras no existían ahí).
+
 - **2026-12-26 19:05 México (01:05 UTC) · claude-code (laptop, hilo «Terminar pendientes de la otra cuenta») · Revisión visual de CFDI, filtros, salas, portal, Soluciones y Cobertura.** SIN DESPLEGAR. Solo `apps/web`, sin migraciones.
   «Preparar CFDI»: con PUE y forma 99 enseñaba «01 · Efectivo» sin que nadie lo eligiera; ahora pide elegir. Un solo aviso de timbrado de prueba y uno de póliza, campos sin texto cortado, botones alineados.
   `FilterToolbar` (Usuarios, Plantilla y otras once pantallas): selectores y fechas de Nexara, ya no los del navegador; en el teléfono se leen completos.

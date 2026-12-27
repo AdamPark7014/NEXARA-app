@@ -34,9 +34,9 @@ final class SupervisionTests: XCTestCase {
         XCTAssertEqual(SupervisionReglas.horario(PlanRenglon(id: "a", horarioEstimado: "08:30")), "8:30")
         XCTAssertEqual(SupervisionReglas.horario(PlanRenglon(id: "a", horarioEstimado: "en la mañana")), "en la mañana")
         XCTAssertNil(SupervisionReglas.horario(PlanRenglon(id: "a", horarioEstimado: "")))
-        XCTAssertEqual(SupervisionReglas.enDoce("17:00"), "5:00 p.m.")
-        XCTAssertEqual(SupervisionReglas.enDoce("00:15"), "12:15 a.m.")
-        XCTAssertEqual(SupervisionReglas.horaDelDia("2026-12-16T22:52:00Z"), "4:52 p.m.")
+        XCTAssertEqual(SupervisionReglas.enHoras("17:00"), "17:00")
+        XCTAssertEqual(SupervisionReglas.enHoras("00:15"), "00:15")
+        XCTAssertEqual(SupervisionReglas.horaDelDia("2026-12-16T22:52:00Z"), "16:52")
         XCTAssertEqual(SupervisionReglas.horaDelDia("nada"), "")
     }
 
@@ -71,7 +71,7 @@ final class SupervisionTests: XCTestCase {
         XCTAssertEqual(autores.map { $0.id }, [7, 8])
         XCTAssertEqual(autores.map { $0.nombre }, ["Mi gente directa", "David"])
         let faltan = SupervisionReglas.faltanPorMandar(p, yo: 7)
-        XCTAssertEqual(faltan.map { SupervisionReglas.detalle(deQuienFalta: $0) }, ["Aún no manda su plan. Se le avisó a las 4:52 p.m."])
+        XCTAssertEqual(faltan.map { SupervisionReglas.detalle(deQuienFalta: $0) }, ["Aún no manda su plan. Se le avisó a las 16:52"])
         let planes = [PlanDiario(id: 1, estado: "PROGRAMADO"), PlanDiario(id: 2, estado: "ENVIADO")]
         XCTAssertEqual(SupervisionReglas.abierto(planes, elegido: nil)?.id, 2)
         XCTAssertEqual(SupervisionReglas.abierto(planes, elegido: 1)?.id, 1)
@@ -162,8 +162,8 @@ final class SupervisionTests: XCTestCase {
         XCTAssertEqual(SupervisionReglas.porProgramar(parte).count, 1)
         XCTAssertEqual(SupervisionReglas.detalle(del: parte, mio: false), "2 actividades · 1 ya programada")
         let nuevo = PlanDiario(id: 2, estado: "ENVIADO", renglones: [renglon()], createdAt: "2026-12-16T22:52:00Z")
-        XCTAssertEqual(SupervisionReglas.detalle(del: nuevo, mio: false), "1 actividad · llegó a las 4:52 p.m.")
-        XCTAssertEqual(SupervisionReglas.detalle(del: nuevo, mio: true), "1 actividad · anotado a las 4:52 p.m.")
+        XCTAssertEqual(SupervisionReglas.detalle(del: nuevo, mio: false), "1 actividad · llegó a las 16:52")
+        XCTAssertEqual(SupervisionReglas.detalle(del: nuevo, mio: true), "1 actividad · anotado a las 16:52")
     }
 
     func testProgramarTodoCuentaLoQueSalioYLoQueNo() {

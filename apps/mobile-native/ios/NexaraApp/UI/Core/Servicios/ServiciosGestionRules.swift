@@ -53,13 +53,13 @@ enum ServiciosGestionRules {
 
     // MARK: Plazo y orden de los tickets
 
-    /// «9:05 a.m.» en hora de México.
+    /// «09:05», en 24 h y hora de México, como toda la app.
     static func hora(_ d: Date) -> String {
         let h = mx.component(.hour, from: d), m = mx.component(.minute, from: d)
-        return "\(h % 12 == 0 ? 12 : h % 12):\(m < 10 ? "0" : "")\(m) \(h < 12 ? "a.m." : "p.m.")"
+        return String(format: "%02d:%02d", h, m)
     }
 
-    /// «hoy 9:05 a.m.», «ayer 5:40 p.m.», «vie 18 dic 10:00 a.m.».
+    /// «hoy 09:05», «ayer 17:40», «vie 18 dic 10:00».
     static func cuando(_ iso: String?, ahora: Date) -> String? {
         guard let d = instante(iso) else { return nil }
         let texto: String

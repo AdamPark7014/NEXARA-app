@@ -567,7 +567,7 @@ private struct ActividadesRutaTarjeta: View {
             HStack(spacing: 8) {
                 NxBotonMarca(
                     accion.label,
-                    systemImage: ActividadesPremiumReglas.iconoDeAccion(accion.kind),
+                    systemImage: ActividadesPremiumReglas.iconoDeAccion(accion.kind, etiqueta: accion.label),
                     loading: iniciando,
                     enabled: !iniciando,
                     compacto: true,

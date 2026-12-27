@@ -388,6 +388,8 @@ final class ActividadesPremiumTests: XCTestCase {
     func testCadaAccionTieneSuIcono() {
         XCTAssertEqual(Reglas.iconoDeAccion(.iniciar), "play.fill")
         XCTAssertEqual(Reglas.iconoDeAccion(.continuar), "camera")
+        XCTAssertEqual(Reglas.iconoDeAccion(.continuar, etiqueta: "Empezar"), "play.fill")
+        XCTAssertEqual(Reglas.iconoDeAccion(.continuar, etiqueta: "Adjuntar evidencia"), "paperclip")
         XCTAssertEqual(Reglas.iconoDeAccion(.corregir), "camera")
         XCTAssertEqual(Reglas.iconoDeAccion(.repartir), "paperplane")
         XCTAssertEqual(Reglas.iconoDeAccion(.ver), "info.circle")

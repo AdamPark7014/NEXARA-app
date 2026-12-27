@@ -212,9 +212,14 @@ enum AttendanceBadges {
         return m.isEmpty ? "Revisar" : "Revisar: \(m)"
     }
 
+    /// «450 m»; desde un kilómetro, «8.4 km».
+    static func metros(_ m: Int) -> String {
+        m < 1000 ? "\(m) m" : String(format: "%.1f km", locale: Locale(identifier: "en_US_POSIX"), Double(m) / 1000)
+    }
+
     /// «Fuera de sitio · 450 m» · «Fuera de sitio · 450 m de Oficina».
     static func fueraDeSitioTexto(_ distanciaM: Int?, sitioNombre: String?) -> String {
-        let distancia = distanciaM.flatMap { $0 >= 0 ? " · \($0) m" : nil } ?? ""
+        let distancia = distanciaM.flatMap { $0 >= 0 ? " · \(metros($0))" : nil } ?? ""
         let nombre = (sitioNombre ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let sitio = (!nombre.isEmpty && !distancia.isEmpty) ? " de \(nombre)" : ""
         return "Fuera de sitio\(distancia)\(sitio)"

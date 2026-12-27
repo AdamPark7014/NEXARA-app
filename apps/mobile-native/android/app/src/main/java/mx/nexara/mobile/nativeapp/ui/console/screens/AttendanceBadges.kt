@@ -35,9 +35,12 @@ object AttendanceBadges {
         return if (m.isEmpty()) "Revisar" else "Revisar: $m"
     }
 
+    /** «450 m»; desde un kilómetro, «8.4 km». */
+    fun metros(m: Int): String = if (m < 1000) "$m m" else String.format(java.util.Locale.US, "%.1f km", m / 1000.0)
+
     /** «Fuera de sitio · 450 m» · «Fuera de sitio · 450 m de Oficina». */
     fun fueraDeSitioTexto(distanciaM: Int?, sitioNombre: String? = null): String {
-        val distancia = distanciaM?.takeIf { it >= 0 }?.let { " · $it m" }.orEmpty()
+        val distancia = distanciaM?.takeIf { it >= 0 }?.let { " · ${metros(it)}" }.orEmpty()
         val sitio = sitioNombre?.trim()?.takeIf { it.isNotEmpty() && distancia.isNotEmpty() }
             ?.let { " de $it" }
             .orEmpty()

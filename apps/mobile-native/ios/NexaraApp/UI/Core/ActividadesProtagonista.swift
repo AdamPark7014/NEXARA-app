@@ -381,7 +381,7 @@ private struct ActividadesProtagonistaContenido: View {
     private var boton: some View {
         NxBotonMarca(
             accion.label,
-            systemImage: ActividadesPremiumReglas.iconoDeAccion(accion.kind),
+            systemImage: ActividadesPremiumReglas.iconoDeAccion(accion.kind, etiqueta: accion.label),
             loading: iniciando,
             enabled: !iniciando,
             // Mientras guarda el inicio, un segundo toque (o VoiceOver) no repite la petición.

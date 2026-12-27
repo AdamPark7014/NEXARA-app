@@ -40,9 +40,9 @@ class SupervisionRulesTest {
         assertEquals("8:30", SupervisionRules.horario(PlanRenglonDto(horarioEstimado = "08:30")))
         assertEquals("en la mañana", SupervisionRules.horario(PlanRenglonDto(horarioEstimado = "en la mañana")))
         assertNull(SupervisionRules.horario(PlanRenglonDto(horarioEstimado = "")))
-        assertEquals("5:00 p.m.", SupervisionRules.enDoce("17:00"))
-        assertEquals("12:15 a.m.", SupervisionRules.enDoce("00:15"))
-        assertEquals("4:52 p.m.", SupervisionRules.horaDelDia("2026-12-16T22:52:00Z"))
+        assertEquals("17:00", SupervisionRules.enHoras("17:00"))
+        assertEquals("00:15", SupervisionRules.enHoras("00:15"))
+        assertEquals("16:52", SupervisionRules.horaDelDia("2026-12-16T22:52:00Z"))
         assertEquals("", SupervisionRules.horaDelDia("nada"))
     }
 
@@ -72,7 +72,7 @@ class SupervisionRulesTest {
         )
         assertEquals(listOf(7L to "Mi gente directa", 8L to "David"), SupervisionRules.autores(p, 7))
         val falta = SupervisionRules.faltanPorMandar(p, 7).single()
-        assertEquals("Aún no manda su plan. Se le avisó a las 4:52 p.m.", SupervisionRules.detalleDeQuienFalta(falta))
+        assertEquals("Aún no manda su plan. Se le avisó a las 16:52", SupervisionRules.detalleDeQuienFalta(falta))
         val planes = listOf(PlanDiarioDto(id = 1, estado = "PROGRAMADO"), PlanDiarioDto(id = 2, estado = "ENVIADO"))
         assertEquals(2L, SupervisionRules.abierto(planes, null)?.id)
         assertEquals(1L, SupervisionRules.abierto(planes, 1)?.id)
@@ -156,8 +156,8 @@ class SupervisionRulesTest {
         assertEquals(1, SupervisionRules.porProgramar(parte).size)
         assertEquals("2 actividades · 1 ya programada", SupervisionRules.detalleDelPlan(parte, mio = false))
         val nuevo = PlanDiarioDto(estado = "ENVIADO", renglones = listOf(renglon()), createdAt = "2026-12-16T22:52:00Z")
-        assertEquals("1 actividad · llegó a las 4:52 p.m.", SupervisionRules.detalleDelPlan(nuevo, mio = false))
-        assertEquals("1 actividad · anotado a las 4:52 p.m.", SupervisionRules.detalleDelPlan(nuevo, mio = true))
+        assertEquals("1 actividad · llegó a las 16:52", SupervisionRules.detalleDelPlan(nuevo, mio = false))
+        assertEquals("1 actividad · anotado a las 16:52", SupervisionRules.detalleDelPlan(nuevo, mio = true))
     }
 
     @Test

@@ -26,7 +26,8 @@ enum InicioRules {
         var systemImage: String {
             switch kind {
             case .iniciar, .reanudar: return "play.fill"
-            case .continuar, .corregir: return "camera"
+            case .continuar: return ActividadesPremiumReglas.iconoDeContinuar(label)
+            case .corregir: return "camera"
             case .repartir: return "paperplane"
             case .ver, .abrir: return "info.circle"
             }

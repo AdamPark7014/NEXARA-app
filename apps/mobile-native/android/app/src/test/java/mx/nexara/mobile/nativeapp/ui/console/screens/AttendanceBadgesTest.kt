@@ -133,6 +133,6 @@ class AttendanceBadgesTest {
                 sitioNombre = "Sucursal Centro",
             ),
         )
-        assertEquals(listOf("Fuera de sitio · 1200 m de Sucursal Centro"), badges.map { it.texto })
+        assertEquals(listOf("Fuera de sitio · 1.2 km de Sucursal Centro"), badges.map { it.texto })
     }
 }

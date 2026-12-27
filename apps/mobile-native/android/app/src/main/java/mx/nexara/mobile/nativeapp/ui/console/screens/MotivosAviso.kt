@@ -93,7 +93,7 @@ object MotivosAvisoRules {
     fun minimo(c: CategoriaMotivoDto?): Int = c?.detalleMinimo ?: DETALLE_MINIMO
 }
 
-private val HORA = DateTimeFormatter.ofPattern("h:mm a", Locale.forLanguageTag("es-MX"))
+private val HORA = DateTimeFormatter.ofPattern("HH:mm", Locale.forLanguageTag("es-MX"))
 private fun horaCorta(iso: String): String =
     runCatching { Instant.parse(iso).atZone(ZoneId.of("America/Mexico_City")).format(HORA) }.getOrDefault("")
 

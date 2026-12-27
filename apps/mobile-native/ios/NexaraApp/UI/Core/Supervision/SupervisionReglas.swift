@@ -87,11 +87,10 @@ enum SupervisionReglas {
         return escrito.count <= 5 ? corta(desde) : escrito
     }
 
-    /// «17:00» → «5:00 p.m.»
-    static func enDoce(_ hhmm: String?) -> String {
+    /// «9:05» → «09:05»: en 24 h, como toda la app.
+    static func enHoras(_ hhmm: String?) -> String {
         guard let m = minutos(hhmm) else { return "" }
-        let h = m / 60
-        return String(format: "%d:%02d ", h % 12 == 0 ? 12 : h % 12, m % 60) + (h < 12 ? "a.m." : "p.m.")
+        return String(format: "%02d:%02d", m / 60, m % 60)
     }
 
     /// La hora de México de un momento: «4:52 p.m.»
@@ -100,7 +99,7 @@ enum SupervisionReglas {
         let conMs = ISO8601DateFormatter()
         conMs.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         guard let d = conMs.date(from: iso) ?? ISO8601DateFormatter().date(from: iso) else { return "" }
-        return enDoce(formato("HH:mm", "en_US_POSIX", zona: "America/Mexico_City").string(from: d))
+        return enHoras(formato("HH:mm", "en_US_POSIX", zona: "America/Mexico_City").string(from: d))
     }
 
     // MARK: Qué ve cada quien

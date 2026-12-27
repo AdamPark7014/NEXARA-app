@@ -46,14 +46,13 @@ object ServiciosGestionRules {
 
     // ── Plazo y orden de los tickets ─────────────────────────────────────────
 
-    /** «9:05 a.m.» en hora de México. */
+    /** «09:05», en 24 h y hora de México, como toda la app. */
     fun hora(i: Instant): String {
         val t = i.atZone(MX)
-        val h = if (t.hour % 12 == 0) 12 else t.hour % 12
-        return "$h:%02d ${if (t.hour < 12) "a.m." else "p.m."}".format(Locale.US, t.minute)
+        return "%02d:%02d".format(Locale.US, t.hour, t.minute)
     }
 
-    /** «hoy 9:05 a.m.», «ayer 5:40 p.m.», «vie 18 dic 10:00 a.m.». */
+    /** «hoy 09:05», «ayer 17:40», «vie 18 dic 10:00». */
     fun cuando(iso: String?, ahora: Instant): String? {
         val i = instante(iso) ?: return null
         val dia = i.atZone(MX).toLocalDate()
@@ -98,7 +97,7 @@ object ServiciosGestionRules {
         val dia = fin.atZone(MX).toLocalDate()
         val hoy = ahora.atZone(MX).toLocalDate()
         return when (dia) {
-            hoy -> "Vence hoy ${hora(fin).replace(":00", "")}" to NxTone.Warning
+            hoy -> "Vence hoy ${hora(fin)}" to NxTone.Warning
             hoy.plusDays(1) -> "Vence mañana" to NxTone.Info
             else -> "Vence ${DIAS[dia.dayOfWeek.value - 1]} ${dia.dayOfMonth}" to NxTone.Neutral
         }

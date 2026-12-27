@@ -42,7 +42,8 @@ MATERIAL_DE = lambda persona: MODULO("Almacén") + [("toca", r"^Material para el
 PERFIL = MODULO("Usuarios") + [
     ("toca", r"^Dar de alta$"), ("escribe", r"^Qué perfil necesitas$", "Un arquitecto sin camaras"), ("toca", r"^Llenar formulario$"), ("ve", r"^¿Le cambiamos algo")]
 REUNION = lambda titulo: MODULO("Reuniones") + [
-    ("toca", r"^Nueva reunión$"), ("toca", r"^Extraordinaria$"), ("escribe", r"^Título", titulo), ("abajo", r"^Convocar$"), ("ve", titulo)]
+    ("toca", r"^Nueva reunión$"), ("toca", r"^Extraordinaria$"), ("escribe", r"^Título", titulo),
+    ("toca", r"^Elegir personas"), ("toca", r"^Marco Ruiz"), ("toca", r"^Listo \(1\)$"), ("abajo", r"^Convocar$"), ("ve", titulo)]
 COMPRA = lambda que: MODULO("Almacén") + [
     ("toca", r"^Pedir compra$"), ("escribe", r"^¿Para qué es\?$", f"{que} de obra"), ("escribe", r"^Material$", que), ("abajo", r"^Mandar pedido$"), ("no", r"^Mandar pedido$"), ("ve", r"enviado|Mis pedidos")]
 

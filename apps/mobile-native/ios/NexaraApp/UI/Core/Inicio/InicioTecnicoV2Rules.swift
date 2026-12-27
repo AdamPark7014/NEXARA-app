@@ -273,7 +273,8 @@ enum InicioTecnicoV2Rules {
                     cierre: nil
                 )
             }
-            let foto = boton(base, base.label, "camera.fill", "inicio-ahora-foto")
+            let icono = ActividadesPremiumReglas.iconoDeContinuar(base.label)
+            let foto = boton(base, base.label, icono == "camera" ? "camera.fill" : icono, "inicio-ahora-foto")
             guard paso == CoreEvidence.evidencePhotos else {
                 return AccionesAhora(principal: foto, pausar: pausable, cierre: nil)
             }

@@ -179,7 +179,7 @@ struct SupervisionView: View {
                 NxFormGroup(header: "Tu plan") {
                     NxFila(
                         titulo: "Todavía no lo mandas",
-                        subtitulo: "Una actividad por persona. A las \(SupervisionReglas.enDoce(datos.horaPlan)) se avisa a quien no lo ha mandado."
+                        subtitulo: "Una actividad por persona. A las \(SupervisionReglas.enHoras(datos.horaPlan)) se avisa a quien no lo ha mandado."
                     )
                 }
             }
@@ -411,7 +411,7 @@ struct SupervisionView: View {
                 NxSecondaryButton("Corregir", fullWidth: true) { modelo.abrir(.entregar(comentario)) }
             }
         } else if datos.puedeEntregar == true {
-            if esHoy { pista("Se entrega a las \(SupervisionReglas.enDoce(datos.horaCierre)).") }
+            if esHoy { pista("Se entrega a las \(SupervisionReglas.enHoras(datos.horaCierre)).") }
             NxPrimaryButton("Entregar a dirección") { modelo.abrir(.entregar(nil)) }
         }
     }
@@ -436,7 +436,7 @@ struct SupervisionView: View {
         ForEach(Array(pendientes.enumerated()), id: \.offset) { _, p in
             cabeza(
                 p.supervisor,
-                esHoy ? "Así va el día. Lo entrega a las \(SupervisionReglas.enDoce(datos.horaCierre))." : "No entregó su cierre.",
+                esHoy ? "Así va el día. Lo entrega a las \(SupervisionReglas.enHoras(datos.horaCierre))." : "No entregó su cierre.",
                 (esHoy ? "En curso" : "Sin entregar", .warning)
             )
             resumen(personas: p.personas ?? [], totales: p.totales ?? [:], plan: nil)

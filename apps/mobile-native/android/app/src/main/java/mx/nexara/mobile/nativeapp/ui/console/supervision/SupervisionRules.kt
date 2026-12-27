@@ -82,14 +82,14 @@ object SupervisionRules {
         }
     }
 
-    /** «17:00» → «5:00 p.m.» */
-    fun enDoce(hhmm: String?): String = horaDe(hhmm)?.let { h ->
-        "${if (h.hour % 12 == 0) 12 else h.hour % 12}:${h.minute.toString().padStart(2, '0')} ${if (h.hour < 12) "a.m." else "p.m."}"
+    /** «17:0» o «9:05» → «17:00», «09:05»: en 24 h, como toda la app. */
+    fun enHoras(hhmm: String?): String = horaDe(hhmm)?.let { h ->
+        "${h.hour.toString().padStart(2, '0')}:${h.minute.toString().padStart(2, '0')}"
     }.orEmpty()
 
-    /** La hora de México de un momento: «4:52 p.m.» */
+    /** La hora de México de un momento: «16:52» */
     fun horaDelDia(iso: String?): String =
-        runCatching { enDoce(Instant.parse(iso).atZone(MEXICO).toLocalTime().toString()) }.getOrDefault("")
+        runCatching { enHoras(Instant.parse(iso).atZone(MEXICO).toLocalTime().toString()) }.getOrDefault("")
 
     // ── Qué ve cada quien ────────────────────────────────────────────────────
 

@@ -55,7 +55,6 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -482,24 +481,29 @@ fun NxChipCarousel(
         modifier = modifier
             .nxSangrado(sangrado)
             .fillMaxWidth()
-            // Capa propia: el borde se vuelve transparente y se ve el fondo que haya, liso o con degradado.
-            .graphicsLayer(compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen)
             .drawWithContent {
-                drawContent()
-                if (desvanece && scroll.canScrollForward) {
-                    val w = ancho.toPx().coerceAtMost(size.width)
-                    val x0 = size.width - w
-                    drawRect(
-                        brush = Brush.horizontalGradient(
-                            colors = listOf(Color.Black, Color.Transparent),
-                            startX = x0,
-                            endX = size.width,
-                        ),
-                        topLeft = androidx.compose.ui.geometry.Offset(x0, 0f),
-                        size = androidx.compose.ui.geometry.Size(w, size.height),
-                        blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
-                    )
+                if (!desvanece || !scroll.canScrollForward) {
+                    drawContent()
+                    return@drawWithContent
                 }
+                // Capa propia: el borde se vuelve transparente y se ve el fondo que haya, liso o con degradado.
+                // Se abre a mano: `graphicsLayer(Offscreen)` no la hace en un lienzo por software.
+                val lienzo = drawContext.canvas
+                lienzo.saveLayer(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height), androidx.compose.ui.graphics.Paint())
+                drawContent()
+                val w = ancho.toPx().coerceAtMost(size.width)
+                val x0 = size.width - w
+                drawRect(
+                    brush = Brush.horizontalGradient(
+                        colors = listOf(Color.Black, Color.Transparent),
+                        startX = x0,
+                        endX = size.width,
+                    ),
+                    topLeft = androidx.compose.ui.geometry.Offset(x0, 0f),
+                    size = androidx.compose.ui.geometry.Size(w, size.height),
+                    blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                )
+                lienzo.restore()
             }
             .horizontalScroll(scroll)
             .padding(contentPadding),

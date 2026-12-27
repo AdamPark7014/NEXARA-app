@@ -32,7 +32,7 @@ class ServiciosGestionRulesTest {
         assertEquals("Sin asignar" to NxTone.Warning, p("ABIERTO", "2026-12-24T19:00:00Z"))
         assertEquals("Vence en 30 min", p("ASIGNADO", "2026-12-24T18:30:00Z")?.first)
         assertEquals("Vence en 4 h", p("EN_SITIO", "2026-12-24T22:00:00Z")?.first)
-        assertEquals("Vence hoy 7 p.m.", p("ASIGNADO", "2026-12-25T01:00:00Z")?.first)
+        assertEquals("Vence hoy 19:00", p("ASIGNADO", "2026-12-25T01:00:00Z")?.first)
         assertEquals("Vence mañana", p("ASIGNADO", "2026-12-25T18:00:00Z")?.first)
         assertEquals("Vence lun 28", p("ASIGNADO", "2026-12-28T18:00:00Z")?.first)
         assertEquals("Espera visto bueno", p("RESUELTO", null)?.first)
@@ -153,7 +153,7 @@ class ServiciosGestionRulesTest {
         assertEquals("Reasignado a Diego", r.evento("REASIGNADO", "Diego"))
         assertEquals("Salió del sitio", r.evento("SALIDA", "x"))
         assertEquals("Paso nuevo", r.evento("PASO_NUEVO", null))
-        assertEquals("ayer 9:05 a.m.", r.cuando("2026-12-23T15:05:00Z", ahora))
+        assertEquals("ayer 09:05", r.cuando("2026-12-23T15:05:00Z", ahora))
         assertEquals("Sin dirección", r.datos(ServicioSucursalFichaDto(id = 1, direccion = " ")))
         assertEquals("Reforma 1, Puebla · Ana", r.datos(ServicioSucursalFichaDto(id = 1, direccion = "Reforma 1", ciudad = "Puebla", contactoNombre = "Ana")))
     }

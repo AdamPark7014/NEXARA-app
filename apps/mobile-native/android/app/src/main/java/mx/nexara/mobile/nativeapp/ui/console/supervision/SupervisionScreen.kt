@@ -305,7 +305,7 @@ private fun MiPlan(vm: SupervisionViewModel, datos: PlanesSupervisionDto, onHoja
             NxGrupo(titulo = "Tu plan") {
                 NxFila(
                     principal = "Todavía no lo mandas",
-                    secundario = "Una actividad por persona. A las ${SupervisionRules.enDoce(datos.horaPlan)} se avisa a quien no lo ha mandado.",
+                    secundario = "Una actividad por persona. A las ${SupervisionRules.enHoras(datos.horaPlan)} se avisa a quien no lo ha mandado.",
                     separador = false,
                     maxLineasSecundario = 3,
                 )
@@ -539,7 +539,7 @@ private fun CierrePropio(datos: CierreSupervisionDto, esHoy: Boolean, onHoja: (H
             }
         }
         datos.puedeEntregar == true -> {
-            if (esHoy) Text("Se entrega a las ${SupervisionRules.enDoce(datos.horaCierre)}.", style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2)
+            if (esHoy) Text("Se entrega a las ${SupervisionRules.enHoras(datos.horaCierre)}.", style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2)
             NxPrimaryButton("Entregar a dirección", onClick = { onHoja(HojaSupervision.Entregar(null)) })
         }
     }
@@ -562,7 +562,7 @@ private fun CierresRecibidos(datos: CierreSupervisionDto, esHoy: Boolean, onHoja
         CabezaDeCierre(
             p.supervisor?.nombre,
             p.supervisor?.avatarUrl,
-            if (esHoy) "Así va el día. Lo entrega a las ${SupervisionRules.enDoce(datos.horaCierre)}." else "No entregó su cierre.",
+            if (esHoy) "Así va el día. Lo entrega a las ${SupervisionRules.enHoras(datos.horaCierre)}." else "No entregó su cierre.",
             Marca(if (esHoy) "En curso" else "Sin entregar", Tono.AVISO),
         )
         ResumenDelCierre(p.personas.orEmpty(), p.totales.orEmpty(), SupervisionRules.lineaDelDia(p.totales.orEmpty(), null), onHoja)

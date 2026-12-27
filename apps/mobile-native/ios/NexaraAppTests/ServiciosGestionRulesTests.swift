@@ -16,7 +16,7 @@ final class ServiciosGestionRulesTests: XCTestCase {
         XCTAssertEqual(p("ABIERTO", "2026-12-24T19:00:00Z"), R.Plazo(texto: "Sin asignar", tono: .warning))
         XCTAssertEqual(p("ASIGNADO", "2026-12-24T18:30:00Z")?.texto, "Vence en 30 min")
         XCTAssertEqual(p("EN_SITIO", "2026-12-24T22:00:00Z")?.texto, "Vence en 4 h")
-        XCTAssertEqual(p("ASIGNADO", "2026-12-25T01:00:00Z")?.texto, "Vence hoy 7 p.m.")
+        XCTAssertEqual(p("ASIGNADO", "2026-12-25T01:00:00Z")?.texto, "Vence hoy 19:00")
         XCTAssertEqual(p("ASIGNADO", "2026-12-25T18:00:00Z")?.texto, "Vence mañana")
         XCTAssertEqual(p("ASIGNADO", "2026-12-28T18:00:00Z")?.texto, "Vence lun 28")
         XCTAssertEqual(p("RESUELTO", nil)?.texto, "Espera visto bueno")
@@ -130,7 +130,7 @@ final class ServiciosGestionRulesTests: XCTestCase {
         XCTAssertEqual(R.evento("REASIGNADO", detalle: "Diego"), "Reasignado a Diego")
         XCTAssertEqual(R.evento("SALIDA", detalle: "x"), "Salió del sitio")
         XCTAssertEqual(R.evento("PASO_NUEVO", detalle: nil), "Paso nuevo")
-        XCTAssertEqual(R.cuando("2026-12-23T15:05:00Z", ahora: ahora), "ayer 9:05 a.m.")
+        XCTAssertEqual(R.cuando("2026-12-23T15:05:00Z", ahora: ahora), "ayer 09:05")
         XCTAssertEqual(R.datos(ServicioSucursalFicha(id: 1, direccion: " ")), "Sin dirección")
         XCTAssertEqual(R.datos(ServicioSucursalFicha(id: 1, direccion: "Reforma 1", ciudad: "Puebla", contactoNombre: "Ana")), "Reforma 1, Puebla · Ana")
     }

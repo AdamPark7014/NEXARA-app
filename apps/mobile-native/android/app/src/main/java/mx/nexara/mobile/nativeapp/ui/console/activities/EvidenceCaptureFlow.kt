@@ -607,7 +607,8 @@ fun EvidenceCaptureFlow(
 
     fun savePhotos() {
         // Con campos las fotos ya viajaron una por una: aquí solo se avanza el paso.
-        if (!porCampos && hechas < photoRequired) {
+        // Se cuenta aquí, no con `hechas`: en ráfaga este cierre nació antes de la última foto y la daba por faltante.
+        if (!porCampos && drafts.size + (if (deEscritorio) archivos else 0) < photoRequired) {
             error = if (deEscritorio) {
                 "Adjunta el archivo de lo que hiciste (PDF, Excel, Word) o una foto."
             } else {
@@ -1021,7 +1022,8 @@ fun EvidenceCaptureFlow(
                     fontWeight = FontWeight.SemiBold,
                 )
             }
-            error?.let {
+            // Con el dock puesto el aviso va ahí, junto al botón: no se dice dos veces.
+            error?.takeIf { dockHost == null || step == STEP_COMPLETED || locked }?.let {
                 NxIconText(text = it, icon = Icons.Outlined.ErrorOutline, fontSize = 13.sp, color = NxColors.DangerText)
             }
 

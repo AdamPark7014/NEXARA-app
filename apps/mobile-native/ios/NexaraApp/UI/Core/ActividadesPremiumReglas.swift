@@ -311,12 +311,22 @@ enum ActividadesPremiumReglas {
     }
 
     /// El icono del botón principal según la acción (los mismos de Inicio: ▶ iniciar, cámara, avión, información).
-    static func iconoDeAccion(_ tipo: ActividadesUx.PrimaryKind) -> String {
+    static func iconoDeAccion(_ tipo: ActividadesUx.PrimaryKind, etiqueta: String = "") -> String {
         switch tipo {
         case .iniciar: return "play.fill"
-        case .continuar, .corregir: return "camera"
+        case .continuar: return iconoDeContinuar(etiqueta)
+        case .corregir: return "camera"
         case .repartir: return "paperplane"
         case .ver, .abrir: return "info.circle"
+        }
+    }
+
+    /// En trabajo de escritorio no hay foto de inicio y la evidencia puede ser un archivo: sin cámara en el botón.
+    static func iconoDeContinuar(_ etiqueta: String) -> String {
+        switch etiqueta {
+        case "Empezar": return "play.fill"
+        case "Adjuntar evidencia": return "paperclip"
+        default: return "camera"
         }
     }
 

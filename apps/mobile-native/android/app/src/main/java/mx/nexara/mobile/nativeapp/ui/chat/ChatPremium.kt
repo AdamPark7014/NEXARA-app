@@ -531,6 +531,8 @@ internal fun ChatBotonNuevo(onClick: () -> Unit, modifier: Modifier = Modifier) 
     val c = NxTheme.colors
     Box(
         modifier
+            // El mismo margen derecho que el contenido, como «Asignar» en Actividades.
+            .padding(end = 12.dp)
             .heightIn(min = NxMedidas.Tactil)
             .clip(NxShapes.Pill)
             .clickable(role = Role.Button, onClickLabel = "Nueva conversación", onClick = onClick),

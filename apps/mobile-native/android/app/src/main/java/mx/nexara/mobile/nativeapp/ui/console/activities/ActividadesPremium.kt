@@ -31,6 +31,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Navigation
 import androidx.compose.material.icons.outlined.Pause
+import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.filled.PlayArrow
@@ -303,10 +304,18 @@ internal fun estadoDeCola(a: MyActivityItemDto): Pair<String, NxTone> {
 
 private val AltoMapaProtagonista = 112.dp
 
+/** En trabajo de escritorio no hay foto de inicio y la evidencia puede ser un archivo: sin cámara en el botón. */
+internal fun iconoDeContinuar(etiqueta: String) = when (etiqueta) {
+    "Empezar" -> Icons.Filled.PlayArrow
+    "Adjuntar evidencia" -> Icons.Outlined.AttachFile
+    else -> Icons.Outlined.PhotoCamera
+}
+
 /** El ícono del botón según lo que hace, los mismos que iOS (`iconoDeAccion`). */
-private fun iconoDeAccion(tipo: ActividadesUx.PrimaryKind) = when (tipo) {
+internal fun iconoDeAccion(tipo: ActividadesUx.PrimaryKind, etiqueta: String = "") = when (tipo) {
     ActividadesUx.PrimaryKind.INICIAR -> Icons.Filled.PlayArrow
-    ActividadesUx.PrimaryKind.CONTINUAR, ActividadesUx.PrimaryKind.CORREGIR -> Icons.Outlined.PhotoCamera
+    ActividadesUx.PrimaryKind.CONTINUAR -> iconoDeContinuar(etiqueta)
+    ActividadesUx.PrimaryKind.CORREGIR -> Icons.Outlined.PhotoCamera
     ActividadesUx.PrimaryKind.VER -> Icons.Outlined.PhotoLibrary
     ActividadesUx.PrimaryKind.REPARTIR -> Icons.AutoMirrored.Outlined.Send
     else -> Icons.Outlined.Info
@@ -419,7 +428,7 @@ internal fun ProtagonistaActividad(
                     text = accion.label,
                     onClick = onAccion,
                     loading = iniciando,
-                    icon = iconoDeAccion(accion.kind),
+                    icon = iconoDeAccion(accion.kind, accion.label),
                     modifier = Modifier.weight(1f),
                 )
                 if (ActividadesPremiumRules.pausaEnTarjeta(a)) {

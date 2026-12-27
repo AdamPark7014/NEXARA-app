@@ -317,7 +317,8 @@ internal fun AhoraTarjeta(
                     loading = accionEnCurso,
                     icon = when (accion.kind) {
                         InicioRules.AccionKind.INICIAR, InicioRules.AccionKind.REANUDAR -> Icons.Filled.PlayArrow
-                        InicioRules.AccionKind.CONTINUAR, InicioRules.AccionKind.CORREGIR -> Icons.Outlined.PhotoCamera
+                        InicioRules.AccionKind.CONTINUAR -> mx.nexara.mobile.nativeapp.ui.console.activities.iconoDeContinuar(accion.label)
+                        InicioRules.AccionKind.CORREGIR -> Icons.Outlined.PhotoCamera
                         InicioRules.AccionKind.VER -> Icons.Outlined.PhotoLibrary
                         else -> null
                     },
