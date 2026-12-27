@@ -24,4 +24,5 @@ Agenda (opcional)
 Si la dejas vacía, se pone la del tipo de reunión.
 Avisarles en su teléfono
 Les llega con el día y la hora.
+Elige a quién convocar.
 Convocar

@@ -15,15 +15,15 @@ real 0 min
 Productividad
 0 %
 0 min
-de 43 min
+de 36 min
 Cerradas
 0/0
 ninguna rechazada
 Entrada hoy
-18:17
+22:28
 Entrada registrada
 Tiempo en sitio
-43 min
+36 min
 Desde la entrada
 En actividad
 —
@@ -39,8 +39,8 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 19 sin leer
-19
+Notificaciones, 4 sin leer
+4
 Mi perfil
 Volver
 Equipo

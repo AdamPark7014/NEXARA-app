@@ -3,11 +3,11 @@ Mi equipo
 Semana
 Mes
 Traslados
-Trabajando, 8, de 9 en el equipo
-8
+Trabajando, 7, de 9 en el equipo
+7
 trabajando
-Atrasados, 0, nadie va tarde
-0
+Atrasados, 1, con actividad atrasada
+1
 atrasados
 Sin actividad, 1, con jornada abierta
 1
@@ -19,9 +19,13 @@ Buscar persona
 Buscar persona
 Qué actividades ver: Todas
 Necesitan algo
+Atrasado
+Hugo Paredes
+Atrasada · Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
+Escribir a Hugo Paredes
 Sin actividad
 Ana Solís
-Sin actividad hace 13 min
+Sin actividad hace 45 min
 Escribir a Ana Solís
 Trabajando
 Ver tiempos
@@ -38,14 +42,15 @@ Fernando Lara
 Plan de trabajo de mañana
 + Ligar a cliente o proyecto
 Trabajando
-Hugo Paredes
-Cotizar accesos del Colegio Montebello
-+ Ligar a cliente o proyecto
-Trabajando
 Jorge Luna
 Levantamiento del Plantel Norte
 + Ligar a cliente o proyecto
-Ver 3 más
+Trabajando
+Marco Ruiz
+Canalizar el pasillo B
+en curso
++ Ligar a cliente o proyecto
+Ver 2 más
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…

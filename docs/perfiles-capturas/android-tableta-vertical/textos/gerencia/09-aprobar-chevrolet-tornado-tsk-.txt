@@ -1,5 +1,5 @@
 Sábado, 26 de diciembre
-Buenas tardes, Andrés
+Buenas noches, Andrés
 4 decisiones te esperan. Lo demás va en orden.
 Lo que te espera hoy
 4 te toca decidir
@@ -9,35 +9,23 @@ Te toca decidir
 Ver las 4
 Préstamo de vehículo aprobado.
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · Préstamos de vehículo
+Pablo Nieto · 26 dic 22:34 a 27 dic 03:28
 Aprobar Chevrolet Tornado · TSK-77-20
 Aprobar
 Escalera de tijera
-Pablo Nieto · Herramienta
+Pablo Nieto · 26 dic al 27 dic
 Aprobar Escalera de tijera
 Aprobar
 REQ-000001 · Cable para Plantel Norte
-Hugo Paredes · Requisiciones
+Hugo Paredes · 2 Bobina UTP Cat 6
 Aprobar REQ-000001 · Cable para Plantel Norte
 Aprobar
-Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
+Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
 Proyectos
 Obra, instalaciones, CCTV, planeación, cronología y cierre
-1
-en obra
-0
-por cerrar
-0
-en riesgo
-Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
+Servicios, Clientes de servicio y sus sucursales
 Servicios
 Clientes de servicio y sus sucursales
-0
-clientes
-0
-tickets abiertos
-0
-anteriores
 Comercial, Clientes que solo piden suministro de equipo
 Comercial
 Clientes que solo piden suministro de equipo
@@ -77,19 +65,24 @@ Almacén
 Inventario y salidas
 Herramientas
 Herramientas
+Lo que traes y lo que hay
 Vehículos
 Vehículos
+Estado y préstamos
 Reuniones
 Reuniones
+Internas y con clientes
 Gastos
 Gastos
+Gastos de campo
 Nómina
 Nómina
+Pagos al personal
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 19 sin leer
-19
+Notificaciones, 4 sin leer
+4
 Mi perfil

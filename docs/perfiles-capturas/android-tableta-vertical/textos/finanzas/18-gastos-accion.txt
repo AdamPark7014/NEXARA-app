@@ -1,6 +1,9 @@
 Cerrar hoja
 Registrar un gasto
 Cancelar
+Foto del ticket
+Obligatoria: sin ella el gasto no se puede deducir.
+Tomar foto del ticket
 $
 ¿Cuánto?
 Pesos, con IVA incluido.
@@ -18,13 +21,10 @@ Otro
 ¿Cuándo?
 Hoy
 Ayer
+25 dic
 24 dic
-23 dic
 Otra fecha: sin fecha
 Se repite cada mes
-Foto del ticket
-Obligatoria: sin ella el gasto no se puede deducir.
-Tomar foto del ticket
 Sin señal se guarda en la cola con su foto y sale solo al volver la red.
 Captura cuánto se gastó
 Registrar gasto

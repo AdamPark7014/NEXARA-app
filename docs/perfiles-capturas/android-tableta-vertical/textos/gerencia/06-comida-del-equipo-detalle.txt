@@ -1,5 +1,5 @@
 Sábado, 26 de diciembre
-Buenas tardes, Andrés
+Buenas noches, Andrés
 5 decisiones te esperan. Lo demás va en orden.
 Lo que te espera hoy
 5 te toca decidir
@@ -12,11 +12,11 @@ Marco Ruiz · $480.00 · Viáticos
 Autorizar Comida del equipo
 Autorizar
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · Préstamos de vehículo
+Pablo Nieto · 26 dic 22:34 a 27 dic 03:28
 Aprobar Chevrolet Tornado · TSK-77-20
 Aprobar
 Escalera de tijera
-Pablo Nieto · Herramienta
+Pablo Nieto · 26 dic al 27 dic
 Aprobar Escalera de tijera
 Aprobar
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
@@ -28,9 +28,15 @@ en obra
 por cerrar
 0
 en riesgo
-Servicios, Clientes de servicio y sus sucursales
+Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
 Servicios
 Clientes de servicio y sus sucursales
+0
+clientes
+0
+tickets abiertos
+0
+anteriores
 Comercial, Clientes que solo piden suministro de equipo
 Comercial
 Clientes que solo piden suministro de equipo
@@ -88,6 +94,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 20 sin leer
-20
+Notificaciones, 5 sin leer
+5
 Mi perfil
