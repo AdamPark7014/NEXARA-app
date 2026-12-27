@@ -1,12 +1,11 @@
-Instalar 4 cámaras en el acceso
-En revisión
-Actividad · Folio AN-0001
-Corregir
+Configurar el grabador
+Por empezar
+Actividad · Folio AN-0002
 Detalle
 Evidencias
 Historial
 Tiempo
-0 min de 1 h planeadas: va en tiempo. Evidencia 4/4
+0 min de 1 h planeadas: va en tiempo. Evidencia 0/4
 0 min
 de 1 h planeadas
 va en tiempo
@@ -17,36 +16,37 @@ Plan
 Real
 —
 Entrega
-25 dic
+26 dic
+¿Vas al sitio?
+«Iniciar trayecto» mide el camino; se cierra solo al iniciar la actividad.
+Transporte
+Auto
+Ver la ruta y el pasaje
+Iniciar trayecto
 Pasos de evidencia
-4 de 4
-Hecho
-Foto de entrada
-Listo
-Hecho
-Fotos en sitio
-2 fotos
-Hecho
+0 de 4
+1
+Empezar
+Sigue
+Sigue
+2
+Evidencia de lo que hiciste
+Pendiente
+3
 Formulario
-Listo
-Hecho
-Foto de salida
-Enviada a revisión
-Datos de la actividad
-Editar
-Qué hay que hacer
-Indicaciones
-Dejar el área limpia y tomar foto de cada equipo.
-Folio
-AN-0001
-Responsable
-Pablo Nieto
-Creador
-Diego Santillán
-Tiempo estándar
-1 h
-Tiempo por omisión 1 h · Supuesto: sin historial del tipo: 1 h
-Ver evidencias
-Enviada: tu superior la aprueba o te la devuelve.
+Pendiente
+4
+Terminar
+Pendiente
+Iniciar actividad
+Queda registrada tu hora real de inicio.
+NEXARA, ir a Inicio
+NEXARA
+Buscar módulo, cliente, folio o persona…
+Nexi y tus chats
+Cambiar a tema oscuro
+Notificaciones, 2 sin leer
+2
+Mi perfil
 Volver
 Detalle de actividad

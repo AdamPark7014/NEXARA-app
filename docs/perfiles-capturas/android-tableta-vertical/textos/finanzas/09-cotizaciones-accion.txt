@@ -1,0 +1,7 @@
+Cerrar hoja
+Nueva cotización
+Cancelar
+¿Qué vas a cotizar?
+Qué y para quién
+Ej.: cámaras para la bodega de IPADE
+Empezar a cotizar

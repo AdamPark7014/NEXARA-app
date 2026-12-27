@@ -5,25 +5,50 @@ Guardias
 Festivos
 Trayectoria
 Ver otro día
-Con entrada, 0
-0
-con entrada
-Sin entrada, 9
+Con entrada, 9
 9
+con entrada
+Sin entrada, 0
+0
 sin entrada
 En comida, 0
 0
 en comida
-Nadie por aquí
-Toca otra vez la cifra para ver a todos.
-Ver a todos
+En jornada
+Ana Solís
+Entrada 18:17 · Operaciones
+12 min
+Diego Santillán
+Entrada 18:17 · Operaciones
+12 min
+Elena Castro
+Entrada 18:17 · Operaciones
+12 min
+Fernando Lara
+Entrada 18:17 · Operaciones
+12 min
+Hugo Paredes
+Entrada 18:17 · Operaciones
+12 min
+Jorge Luna
+Entrada 18:17 · Operaciones
+12 min
+Marco Ruiz
+Entrada 18:17 · Operaciones
+12 min
+Pablo Nieto
+Entrada 18:17 · Operaciones
+12 min
+Sofía Vega
+Entrada 18:17 · Operaciones
+12 min
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
-Chat
+Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 1 sin leer
-1
+Notificaciones, 21 sin leer
+21
 Mi perfil
 Volver
 Asistencia

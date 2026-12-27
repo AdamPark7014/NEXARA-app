@@ -1,14 +1,13 @@
 Cerrar hoja
-Controlador de arrastre
 Mi jornada de hoy
 Cerrar
 Hoy
 Ayer
+Jue 24
+Mié 23
 Mar 22
 Lun 21
 Dom 20
-Sáb 19
-Vie 18
 Mi hora de entrada está mal
 Se lo pides a Rosa Méndez
 Hoy no trabajo

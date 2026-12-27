@@ -1,37 +1,39 @@
-Inicio
-Actividades
-Chat
-Asistencia
-Módulos
-Módulo, cliente, folio o persona
-Módulo, cliente, folio o persona
-Servicios, Pólizas y tickets
+Sábado, 26 de diciembre
+Buenas tardes, Pablo
+Nada te espera por decidir. Todo va en orden.
+Servicios, Clientes de servicio y sus sucursales
 Servicios
-Pólizas y tickets
-Operativo, 2 tareas
+Clientes de servicio y sus sucursales
+Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente
 Operativo
-2
-tareas
-Todos
-Desempeño
-Desempeño
-Herramientas, favorito
-Herramientas
-Vehículos
-Vehículos
-Reuniones
-Reuniones
-Viáticos, favorito
-Viáticos
-Favoritos
-Editar
-Herramientas, favorito
-Herramientas
-Tu kit y tus préstamos
-Viáticos, favorito
-Viáticos
-Pide y comprueba con tu ticket
+Lo interno: tareas, traslados y lo administrativo, sin cliente
 Módulos
+Resumen
+Resumen
+Tu día y tu equipo
+Asistencia
+Asistencia
+Entradas y salidas
+Desempeño
+Desempeño
+Rendimiento por rango
+Herramientas
+Herramientas
+Lo que traes y lo que hay
+Vehículos
+Vehículos
+Estado y préstamos
+Reuniones
+Reuniones
+Internas y con clientes
+Viáticos
+Viáticos
+Dinero para salir
+NEXARA, ir a Inicio
+NEXARA
+Buscar módulo, cliente, folio o persona…
+Nexi y tus chats
+Cambiar a tema oscuro
 Notificaciones, 2 sin leer
 2
 Mi perfil
