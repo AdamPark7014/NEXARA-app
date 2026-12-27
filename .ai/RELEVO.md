@@ -5,6 +5,15 @@
 
 
 
+- **2026-12-26 20:57 México (02:57 UTC) · claude-code (laptop, hilo «Terminar pendientes de la otra cuenta») · Diseño del panel, las salas y los mensajes del portal, según el capataz.** SIN DESPLEGAR. Solo `apps/web`, sin migraciones.
+  Capataz antes de estos arreglos, 11 tamaños: portal 8.9, mensajes del portal 4.7, panel y salas 0/10 (claro y oscuro). Falta la ronda que diga cuánto subió: la laptop no tenía memoria.
+  Portal: el campo de mensaje ya se ve, letra de 12 px o más, 16 px al escribir en el teléfono, botones de 44 px y título principal. Salas: nombre y tema en dos renglones en vez de «…», carriles separados, contraste en oscuro.
+  Plantilla: las cifras salen desde la carga (la página brincaba), «Por honorarios» filtra, un solo botón principal y nombres legibles en oscuro. «Preparar CFDI»: en el teléfono cada concepto es una ficha. Base común: menos tamaños de letra y esquinas distintas; el título de la mesa contable usa la escala del resto del panel.
+  Se quedan el título de 30 a 40 px y los botones de 44 px: maquetas que Adam aprobó el 24-12.
+  Pruebas: la primera mitad pasó tipos, 395 pruebas y compilación local; lo del portal, salas, tabla de Plantilla y título de la mesa contable lo revisa el CI de este envío.
+  Adam aprobó el 26-12 el diseño de Soluciones y Cobertura; no autorizó desplegar. La web pública la lleva otro hilo.
+  Web: hecho. API, Android y iOS: no aplica (solo estilos y textos de la web).
+
 - **2026-12-26 20:05 México (27-12 02:05 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Capataz: lo que salió con sesión vencida, sin servidor y sin señal (Android).** SIN PUBLICAR Y SIN DESPLEGAR.
   La corrida 52035610231 (9d5fe1718) pasó servidor, web y pruebas de iPhone; en Android falló una prueba de 3,143, la del borde de los filtros. El borde ahora abre su capa a mano y la prueba mide franjas.
   Corregido en Android: al subir en ráfaga la última foto de evidencia salía en rojo «Adjunta el archivo…» aunque la foto ya estaba, y dos veces; el botón «Nuevo» de Chat quedaba pegado a la orilla.
