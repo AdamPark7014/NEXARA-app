@@ -522,12 +522,13 @@ struct FormatosView: View {
     @ViewBuilder
     private var barraInferior: some View {
         if elegido != nil {
-            let aviso: String? = intento ? faltante : nil
+            // Lo que falta se dice desde el principio: el botón parecía listo sin persona ni cliente.
+            let aviso: String? = faltante
             let linea: String = aviso.map { "\(FormatosRules.total(total)) · \($0)" } ?? FormatosRules.total(total)
             VStack(alignment: .leading, spacing: 6) {
                 Text(linea)
                     .font(.system(size: 13))
-                    .foregroundStyle(aviso != nil ? NxColors.dangerText : NxColors.fg2)
+                    .foregroundStyle(intento && aviso != nil ? NxColors.dangerText : NxColors.fg2)
                     .fixedSize(horizontal: false, vertical: true)
                 NxPrimaryButton(
                     enviando ? "Asignando…" : FormatosRules.etiqueta(renglones.count),

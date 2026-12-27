@@ -458,6 +458,7 @@ struct CoreShellView: View {
                     onAsistencia: { if modules.contains(.asistencias) { selected = .asistencias } },
                     onOpenActivity: { id in present(.activity(id: id, tab: InicioRules.tabEvidencias)) },
                     onOpenAprobaciones: abrirExtra(.aprobaciones),
+                    onOpenTrabajo: { id in present(.activity(id: id, tab: nil)) },
                     resumen: { inicioDeSiempre }
                 )
             } else {

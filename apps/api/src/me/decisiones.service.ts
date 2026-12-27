@@ -374,7 +374,7 @@ export class DecisionesService {
           where: { ...empresa, estatus: 'PENDIENTE', NOT: { usuarioId: yo } },
           orderBy: { createdAt: 'asc' },
           take: 100,
-          select: { id: true, createdAt: true, nota: true, usuario, activity: { select: { titulo: true } }, items: { select: { pedida: true, product: { select: { name: true } } } } },
+          select: { id: true, createdAt: true, nota: true, usuario, activity: { select: { titulo: true } }, items: { select: { pedida: true, product: { select: { name: true, tipoArticulo: true, unitName: true } } } } },
         }),
       ),
       si(puede.renovaciones, 'renovaciones de herramienta', () =>

@@ -22,6 +22,9 @@ object QueSigueRules {
     /** Lo que ya debe la persona (recoger su vehículo, comprobar su viático), no una idea para llenar el rato. */
     fun esSuya(s: SugerenciaDto): Boolean = s.tipo == "viatico" || s.tipo == "vehiculo"
 
+    /** Todo lo que ya es suyo: además, su actividad abierta y lo que anotó en sus pendientes. */
+    fun esTrabajoSuyo(s: SugerenciaDto): Boolean = esSuya(s) || s.tipo == "abierta" || s.tipo == "pendiente"
+
     /** Lo de Mesa contable y Obra vive en la web: en el teléfono se lee, sin botón que no lleve a ningún lado. */
     fun botonDe(s: SugerenciaDto, modulos: List<CoreExtraModule> = emptyList()): Boton = when {
         s.accion == "empezar" -> Boton.EMPEZAR

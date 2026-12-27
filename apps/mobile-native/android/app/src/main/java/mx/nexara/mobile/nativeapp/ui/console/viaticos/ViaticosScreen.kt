@@ -290,7 +290,8 @@ fun ViaticosScreen(
                     }
                 }
 
-                if (!state.loading && lista.isEmpty() && tickets.isEmpty()) {
+                // Sin lista leída no se dice «Todavía no pides viáticos»: quien ya pidió pediría otra vez.
+                if (!state.loading && !(state.error != null && state.vacio) && lista.isEmpty() && tickets.isEmpty()) {
                     item {
                         if (consulta.isNotBlank() && base.isNotEmpty()) {
                             NxEmptyState(

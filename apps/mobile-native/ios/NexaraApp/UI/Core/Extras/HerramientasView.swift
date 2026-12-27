@@ -460,7 +460,9 @@ struct HerramientasView: View {
             ))
         }
 
-        if kit.isEmpty {
+        if kit.isEmpty, !vm.estado.kitLeido {
+            EmptyView()
+        } else if kit.isEmpty {
             let titulo = "No traes herramienta asignada"
             let texto = "Tu kit está vacío: nadie te ha asignado una herramienta de forma "
                 + "permanente. Si necesitas una para un trabajo, pídela prestada."

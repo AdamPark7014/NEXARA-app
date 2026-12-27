@@ -61,6 +61,8 @@ internal fun QueSigueSection(
     /** Los módulos que abre: con ellos, lo que debe (vehículo por recoger, viático por comprobar) lleva su botón. */
     modulos: List<CoreExtraModule> = emptyList(),
     onAbrirModulo: (CoreExtraModule) -> Unit = {},
+    /** Inicio de tableta: solo lo que ya es de la persona, sin ideas ni la lista de pendientes. */
+    soloLoSuyo: Boolean = false,
 ) {
     val context = LocalContext.current
     val repo = remember { QueSigueRepository(context.applicationContext) }
@@ -130,14 +132,15 @@ internal fun QueSigueSection(
     val shape = RoundedCornerShape(16.dp)
     val trabado = ocupado != null
     // Con agenda arriba solo queda lo que ya debe: las ideas para llenar el rato estorban.
-    val sugerencias = d.sugerencias.filter { (actualId == null || QueSigueRules.actividadDe(it.href) != actualId) && (!hayAgenda || QueSigueRules.esSuya(it)) }
+    val sugerencias = if (soloLoSuyo) d.sugerencias.filter(QueSigueRules::esTrabajoSuyo) else d.sugerencias.filter { (actualId == null || QueSigueRules.actividadDe(it.href) != actualId) && (!hayAgenda || QueSigueRules.esSuya(it)) }
+    if (soloLoSuyo && sugerencias.isEmpty()) return
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (sugerencias.isNotEmpty()) Column(
             modifier = Modifier.fillMaxWidth().nxFlotante(shape).clip(shape).background(c.card).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text(if (hayAgenda) "Te toca" else "¿Qué sigue?", style = MaterialTheme.typography.titleMedium, color = c.fg)
+            Text(if (hayAgenda || soloLoSuyo) "Te toca" else "¿Qué sigue?", style = MaterialTheme.typography.titleMedium, color = c.fg)
             error?.let { Text(it, modifier = Modifier.nxSeVe(it), fontSize = 13.sp, color = c.danger) }
             sugerencias.forEach { s ->
                 SugerenciaFila(
@@ -150,10 +153,10 @@ internal fun QueSigueSection(
                     onModulo = { QueSigueRules.moduloDe(s.href, modulos)?.let(onAbrirModulo) },
                 )
             }
-            d.resumen?.takeIf { !hayAgenda }?.let { Text(it, fontSize = 13.sp, color = c.muted) }
+            d.resumen?.takeIf { !hayAgenda && !soloLoSuyo }?.let { Text(it, fontSize = 13.sp, color = c.muted) }
         }
 
-        Column(
+        if (!soloLoSuyo) Column(
             modifier = Modifier.fillMaxWidth().nxFlotante(shape).clip(shape).background(c.card).padding(horizontal = 16.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {

@@ -65,6 +65,8 @@ struct ReglaVigilante: Decodable {
 struct RegistroRoto: Decodable {
     var id: Int?
     var ruta: String?
+    /// Solo personas.
+    var nombre: String?
 }
 
 struct RevisionVigilante: Decodable {

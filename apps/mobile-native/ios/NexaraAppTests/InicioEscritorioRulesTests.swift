@@ -44,8 +44,8 @@ final class InicioEscritorioRulesTests: XCTestCase {
             InicioEscritorioRules.Asistencia(presentes: 1, total: 3)
         )
         XCTAssertEqual(InicioEscritorioRules.fraseDelDia(porDecidir: nil), "")
-        XCTAssertEqual(InicioEscritorioRules.fraseDelDia(porDecidir: 1), "Una decisión te espera. Lo demás va en orden.")
-        XCTAssertEqual(InicioEscritorioRules.fraseDelDia(porDecidir: 4), "4 decisiones te esperan. Lo demás va en orden.")
+        XCTAssertEqual(InicioEscritorioRules.fraseDelDia(porDecidir: 1), "Una decisión te espera.")
+        XCTAssertEqual(InicioEscritorioRules.fraseDelDia(porDecidir: 4), "4 decisiones te esperan.")
     }
 
     func testCifrasDeUnaLineaConSuTono() {

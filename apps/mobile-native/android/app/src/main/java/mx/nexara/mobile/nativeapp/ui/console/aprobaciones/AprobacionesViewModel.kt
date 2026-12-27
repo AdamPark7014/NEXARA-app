@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import mx.nexara.mobile.nativeapp.data.api.AprobarLoteRequest
+import mx.nexara.mobile.nativeapp.data.api.isForbidden
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.AprobacionesRepository
 import mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository
@@ -18,6 +19,7 @@ import mx.nexara.mobile.nativeapp.data.console.GastosRepository
 import mx.nexara.mobile.nativeapp.data.offline.NetworkMonitor
 import mx.nexara.mobile.nativeapp.data.viaticos.ViaticosRepository
 import mx.nexara.mobile.nativeapp.ui.console.gastos.GastosRules
+import retrofit2.HttpException
 
 /**
  * El estado de la bandeja.
@@ -291,13 +293,19 @@ class AprobacionesViewModel(app: Application) : AndroidViewModel(app) {
                 val falloDecisiones = decisiones.exceptionOrNull()
                 // Si `me/decisiones` falló pero ya había una lista en pantalla, esa se queda (un fallo suelto no la borra).
                 val grupos = if (falloDecisiones != null) _state.value.decisiones else DecisionesRules.paraBandeja(DecisionesRules.grupos(dto))
-                val filasNuevas = AprobacionesRules.ordenadas(DecisionesRules.sinRepetir(firmas.getOrNull().orEmpty(), grupos))
-                val evidencias = BandejaRules.separar(revisiones.getOrNull().orEmpty())
-                // Si `me/decisiones` falló y no hay NADA más que enseñar, «No hay nada esperándote» sería mentira: error con Reintentar.
-                if (falloDecisiones != null &&
+                // Sin permiso (403) o sin la ruta (404) no hay nada que leer. Otro fallo no vacía la lista: se queda la anterior y se avisa.
+                val falloFirmas = firmas.exceptionOrNull()?.takeUnless(::nadaQueLeer)
+                val falloRevisiones = revisiones.exceptionOrNull()?.takeUnless(::nadaQueLeer)
+                val filasNuevas = if (falloFirmas != null) _state.value.filas
+                    else AprobacionesRules.ordenadas(DecisionesRules.sinRepetir(firmas.getOrNull().orEmpty(), grupos))
+                val evidencias = if (falloRevisiones != null) _state.value.evidencias else BandejaRules.separar(revisiones.getOrNull().orEmpty())
+                val falloSuelto = falloFirmas ?: falloRevisiones
+                // Si algo falló y no hay NADA más que enseñar, «No hay nada esperándote» sería mentira: error con Reintentar.
+                val fallo = falloDecisiones ?: falloSuelto
+                if (fallo != null &&
                     !BandejaRules.hayAlgo(filasNuevas.size, evidencias, viaticos, gastos, DecisionesRules.total(grupos))
                 ) {
-                    throw falloDecisiones
+                    throw fallo
                 }
                 _state.update {
                     it.copy(
@@ -312,7 +320,7 @@ class AprobacionesViewModel(app: Application) : AndroidViewModel(app) {
                         // Un fallo suelto no borra lo que ya se veía: se conserva la lista anterior y se avisa en su sección.
                         errorDecisiones = falloDecisiones?.toUserMessage("No se pudo leer lo que te toca decidir"),
                         error = null,
-                        avisoRefresco = null,
+                        avisoRefresco = falloSuelto?.toUserMessage("No se pudo leer todo lo que te toca aprobar"),
                     )
                 }
             } catch (e: CancellationException) {
@@ -331,6 +339,8 @@ class AprobacionesViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
     }
+
+    private fun nadaQueLeer(e: Throwable): Boolean = e.isForbidden() || (e as? HttpException)?.code() == 404
 
     /** Lo de otras pantallas es un extra: si falla, esa fila no sale y la bandeja sigue. */
     private suspend fun contar(aplica: Boolean, cuenta: suspend () -> Int): Int =

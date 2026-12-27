@@ -229,7 +229,7 @@ struct DesempenoView: View {
                 titulo: f.persona.nombre + (f.soyYo ? " (tú)" : ""),
                 subtitulo: DesempenoForma.cuenta(f.forma) ?? DesempenoRules.lectura(f.resumen)
             ) {
-                ValorDeFila(texto: "\(f.resumen.medidas) de \(minimo)")
+                ValorDeFila(texto: DesempenoRules.faltanParaLugar(minimo: minimo, medidas: f.resumen.medidas))
             }
         }
         .buttonStyle(.plain)

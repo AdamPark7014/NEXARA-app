@@ -130,7 +130,7 @@ enum PasosViaticosRules {
     }
 
     /// Estados que repiten el nombre del paso: «Paso 1 de 5 · Por autorizar · Por aprobar» decía lo mismo dos veces.
-    static let yaLoDiceElPaso: Set<String> = ["Por aprobar", "Falta comprobar"]
+    static let yaLoDiceElPaso: Set<String> = ["Por aprobar", "Por depositar", "Falta comprobar"]
 
     /// «Paso 3 de 5 · Por comprobar»: en qué va un viático, sin tener que saberse la secuencia.
     static func enQueVa(_ v: Viatico) -> String {

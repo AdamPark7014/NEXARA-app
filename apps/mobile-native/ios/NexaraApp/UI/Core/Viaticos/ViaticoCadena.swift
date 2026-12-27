@@ -77,7 +77,9 @@ enum ViaticoCadena {
         if va == "COMPLETA" { return ("Comprobado", .success) }
         // Quien gastó ya subió todo: falta que administración lo abra y lo apruebe.
         if va == "EN_REVISION" { return ("Por revisar", .warning) }
-        if v.estatus == "Aprobado" || v.estatus == "Pagado" { return ("Falta comprobar", .danger) }
+        if v.estatus == "Pagado" { return ("Falta comprobar", .danger) }
+        // Sin depositar todavía no hay nada que comprobar.
+        if v.estatus == "Aprobado" { return ("Por depositar", .info) }
         return (NxStatusText.label(v.estatus), .neutral)
     }
 }

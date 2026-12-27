@@ -112,8 +112,8 @@ struct AsistenciasEquipoTab: View {
                 title: "Nadie en tu equipo",
                 subtitle: "No hay personas a tu cargo para \(Self.minuscula(AttendanceClock.etiquetaDia(vm.dateString, esHoy: vm.isToday))).",
                 systemImage: "person.2",
-                actionLabel: "Actualizar",
-                onAction: { Task { await vm.loadTeam(initial: true) } }
+                actionLabel: vm.canRegisterSelf ? "Ver mi asistencia" : "Actualizar",
+                onAction: { if vm.canRegisterSelf { vm.tab = .mia } else { Task { await vm.loadTeam(initial: true) } } }
             )
         }
     }

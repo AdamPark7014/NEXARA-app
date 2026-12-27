@@ -175,7 +175,7 @@ enum ControlRules {
                 desde: desde != nil ? diaCorto(desde, ahora: ahora, zona: zona) : "",
                 hace: desde != nil ? "sin corregir \(haceDias(diasDesde(desde, ahora: ahora, zona: zona)))" : "",
                 casos: (g.muestra ?? []).compactMap { m in
-                    m.id.map { Caso(id: "\(id)-\($0)", titulo: nombreDeRegistro($0, ruta: m.ruta), detalle: "", ruta: rutaEnApp(m.ruta)) }
+                    m.id.map { Caso(id: "\(id)-\($0)", titulo: m.nombre ?? nombreDeRegistro($0, ruta: m.ruta), detalle: "", ruta: rutaEnApp(m.ruta)) }
                 }
             )
         }.sorted { a, b in

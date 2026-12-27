@@ -373,7 +373,9 @@ export function armaJornadas(
       out.push({ ...base(abierta), salida: null, fin, abierta: true, sinSalida: false, cierreAutomatico: false });
     } else {
       const fin = horaCierreAutomatico(abierta.at, tz);
-      out.push({ ...base(abierta), salida: null, fin, abierta: false, sinSalida: true, cierreAutomatico: false });
+      // Turno de noche que cruzó las 12: sigue corriendo. A los 43 minutos ya contaba 9 h y «sin salida».
+      const corriendo = fin.getTime() > ahora.getTime();
+      out.push({ ...base(abierta), salida: null, fin: corriendo ? ahora : fin, abierta: corriendo, sinSalida: !corriendo, cierreAutomatico: false });
     }
   }
   return out;

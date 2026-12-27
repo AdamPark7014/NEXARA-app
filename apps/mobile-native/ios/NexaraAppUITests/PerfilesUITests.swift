@@ -98,6 +98,13 @@ final class PerfilesUITests: XCTestCase {
                 boton.tap()
                 Thread.sleep(forTimeInterval: 2.5)
                 capturar("\(nombre)-accion")
+                // «¿Quién va?» salió vacía en Android y nadie la había abierto aquí.
+                let personas = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Elegir personas")).firstMatch
+                if personas.exists, personas.isHittable {
+                    personas.tap()
+                    Thread.sleep(forTimeInterval: 3)
+                    capturar("\(nombre)-personas")
+                }
                 let cancelar = app.buttons.matching(NSPredicate(format: "label IN %@", ["Cancelar", "Cerrar"])).firstMatch
                 if cancelar.exists, cancelar.isHittable { cancelar.tap(); Thread.sleep(forTimeInterval: 1) }
             }

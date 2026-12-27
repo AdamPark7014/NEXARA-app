@@ -25,6 +25,8 @@ struct HerramientasEstado {
     /// Los kits de la gente: quién trae cada pieza del inventario y, para quien administra, la vista «Kits».
     var kitsEmpresa: [KitAsignacion] = []
     var kitsLeidos = true
+    /// `false` = no se pudo leer mi kit: vacío no quiere decir que no traiga nada.
+    var kitLeido = true
     /// Lo que las listas no dicen: estorbos, para qué y a quién ya se le avisó.
     var resumen: ResumenDeHerramientas?
     var cargado = false
@@ -194,8 +196,10 @@ final class HerramientasViewModel: ObservableObject {
         estado.error = nil
         estado.avisoRefresco = nil
         estado.avisoParcial = Self.avisoParcial(datos, perfil: perfil)
-        estado.kit = datos.kit
-        estado.prestamos = datos.prestamos
+        // Lo que no se pudo leer no borra lo que ya se veía.
+        if datos.falloKit == nil { estado.kit = datos.kit }
+        estado.kitLeido = datos.falloKit == nil
+        if datos.falloPrestamos == nil { estado.prestamos = datos.prestamos }
         estado.empresa = datos.empresa
         estado.renovaciones = datos.renovaciones
         estado.inventario = datos.inventario

@@ -91,12 +91,12 @@ object InicioRules {
         return porHacer.firstOrNull() ?: open.first()
     }
 
-    /** Lo que sigue después de [actual], en el orden de la cola (las ya enviadas, al final), como mucho [max]. */
+    /** Lo que sigue después de [actual], en el orden de la cola y sin las ya enviadas (esperan a su jefe, no a la persona), como mucho [max]. */
     fun siguientes(
         open: List<MyActivityItemDto>,
         actual: MyActivityItemDto?,
         max: Int = SIGUIENTES_MAX,
-    ): List<MyActivityItemDto> = open.filter { it.id != actual?.id }.sortedBy(::yaEnviada).take(max)
+    ): List<MyActivityItemDto> = open.filter { it.id != actual?.id && !yaEnviada(it) }.take(max)
 
     /**
      * Botón grande de la tarjeta «Ahora». En pausa → «Reanudar» (llama al API

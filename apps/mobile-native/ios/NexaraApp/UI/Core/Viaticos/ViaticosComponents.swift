@@ -173,7 +173,10 @@ enum ViaticoTextos {
         // Ya subió todo: no le falta comprobar, falta que administración lo revise (22-12-2026).
         if liquidacion.comprobacion == "EN_REVISION" { return ("\(base) · en revisión", .info) }
         switch estado {
-        case .sinComprobar: return ("\(base) · falta comprobar", .warning)
+        case .sinComprobar:
+            // Sin depositar todavía no hay nada que comprobar.
+            if !viatico.estaPagado { return ("\(base) · por depositar", .info) }
+            return ("\(base) · falta comprobar", .warning)
         case .cuadrado: return ("Comprobado", .success)
         case .porDevolver: return ("Falta comprobar \(saldo)", .warning)
         case .porReembolsar: return ("Por reembolsar \(saldo)", .brand)

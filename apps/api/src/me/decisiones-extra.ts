@@ -12,6 +12,7 @@ import { saleEnSuBandeja } from '../correcciones/correcciones-reglas.js';
 import { diaDePrestamo } from '../tool-requests/plazo-prestamo.js';
 import { RUBROS_GASTO } from '../viaticos/destino-gasto.js';
 import { resumenLiquidacion } from '../viaticos/viatico-reparto.js';
+import { cantidad, unidadDe } from '../warehouse/material/material-reglas.js';
 import type { ElementoDecision, GrupoDecision } from './decisiones.service.js';
 
 /** Con qué ruta se decide un grupo. `{id}` se cambia por el del elemento; el motivo va en `campoMotivo`. */
@@ -349,7 +350,7 @@ export function deMateriales(filas: any[]): GrupoExtra {
   return [
     { clave: 'materiales', titulo: 'Material por aprobar', importe: null, href },
     filas.map((m) => {
-      const cosas = (m.items ?? []).map((i: any) => `${Number(i.pedida)} ${i.product?.name ?? ''}`.trim());
+      const cosas = (m.items ?? []).map((i: any) => `${cantidad(i.pedida)} ${i.product && unidadDe(i.product) === 'm' ? 'm de ' : ''}${i.product?.name ?? ''}`.trim());
       return {
         id: m.id,
         titulo: cosas.length > 2 ? `${cosas.slice(0, 2).join(', ')} y ${cosas.length - 2} más` : cosas.join(' y ') || `Material ${m.id}`,

@@ -217,6 +217,8 @@ struct TeTocaDecidirSuelta: View {
     let extras: [CoreExtraModule]
     let onOpenActivity: (Int) -> Void
     let onOpenAprobaciones: (() -> Void)?
+    /// Se decidió algo: la frase y la cifra del saludo se releen.
+    var onDecidida: () -> Void = {}
 
     @StateObject private var modelo = TeTocaDecidirModelo()
     @Environment(\.scenePhase) private var scenePhase
@@ -228,7 +230,8 @@ struct TeTocaDecidirSuelta: View {
                 modelo: modelo,
                 abre: Self.abre(extras: extras, firmas: onOpenAprobaciones != nil),
                 onOpenActivity: onOpenActivity,
-                onOpenAprobaciones: onOpenAprobaciones
+                onOpenAprobaciones: onOpenAprobaciones,
+                onDecidida: onDecidida
             )
             .padding(.top, 16)
         }

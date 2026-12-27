@@ -78,10 +78,9 @@ enum InicioRules {
         return porHacer.first(where: { empezada($0) }) ?? porHacer.first ?? open.first
     }
 
-    /// Lo que sigue después de `actual`, en el orden de la cola (las ya enviadas, al final), como mucho `max`.
+    /// Lo que sigue después de `actual`, en el orden de la cola y sin las ya enviadas (esperan a su jefe, no a la persona), como mucho `max`.
     static func siguientes(_ open: [MyActivityItem], actual: MyActivityItem?, max: Int = siguientesMax) -> [MyActivityItem] {
-        let resto = open.filter { $0.id != actual?.id }
-        return Array((resto.filter { !yaEnviada($0) } + resto.filter { yaEnviada($0) }).prefix(max))
+        Array(open.filter { $0.id != actual?.id && !yaEnviada($0) }.prefix(max))
     }
 
     /// Botón grande de la tarjeta «Ahora». En pausa → «Reanudar» (llama al API

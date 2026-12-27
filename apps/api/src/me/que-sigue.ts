@@ -52,15 +52,6 @@ export function areaDeTrabajo(p: { roleKey?: string | null; puesto?: string | nu
   }
 }
 
-export const NOMBRE_DE_AREA: Record<AreaDeTrabajo, string> = {
-  comercial: 'Comercial',
-  contabilidad: 'Contabilidad',
-  soporte: 'Soporte',
-  instalacion: 'Instalación',
-  encargado: 'Encargado',
-  oficina: 'Oficina',
-};
-
 type Fija = { clave: string; titulo: string; minutos: number };
 
 const ESCRITORIO: Fija = { clave: 'escritorio', titulo: 'Limpiar y ordenar el escritorio', minutos: 15 };
@@ -344,7 +335,7 @@ export function armarSugerencias(d: DatosQueSigue): { sugerencias: Sugerencia[];
       clave: `fija:${f.clave}`,
       tipo: 'fija',
       titulo: f.titulo,
-      detalle: `${NOMBRE_DE_AREA[d.area]} · ${duracion(f.minutos)}`,
+      detalle: duracion(f.minutos),
       accion: 'empezar',
       href: null,
       aviso: { title: f.titulo, message: `${duracion(f.minutos)}. Toca para arrancarla.` },

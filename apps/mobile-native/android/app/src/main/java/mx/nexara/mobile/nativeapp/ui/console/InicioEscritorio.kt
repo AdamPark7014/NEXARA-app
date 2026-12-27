@@ -535,8 +535,8 @@ internal fun InicioDeEscritorio(
     onModulo: (ModulosRules.Modulo) -> Unit,
     /** Cifras ya armadas (capturas); sin ellas se piden a la API. */
     datosFijos: DatosDeInicio? = null,
-    /** «Te toca decidir» con sus botones, ahí mismo. */
-    decidir: (@Composable () -> Unit)? = null,
+    /** «Te toca decidir» con sus botones, ahí mismo; recibe a quién avisar cuando se decide algo. */
+    decidir: (@Composable (alDecidir: () -> Unit) -> Unit)? = null,
 ) {
     val oscuro = NxTheme.colors.isDark
     val zona = java.time.ZoneId.of("America/Mexico_City")
@@ -555,7 +555,9 @@ internal fun InicioDeEscritorio(
         }
         abajo.forEach { m -> add(MosaicoInicio(m.clave, m.etiqueta, m.icono(), ModulosRules.tintaDe(m.clave, oscuro)) { onModulo(m) }) }
     }
-    val datos = datosFijos ?: cifrasDeInicio(vertientes.map { it.vertiente }.toSet())
+    // Al decidir ahí mismo, la frase y la cifra del saludo se releen: decían «Una decisión te espera» con la lista vacía.
+    var recarga by remember { mutableStateOf(0) }
+    val datos = datosFijos ?: cifrasDeInicio(vertientes.map { it.vertiente }.toSet(), recarga = recarga)
     val aprobaciones = visibles.firstOrNull { it.clave == CoreExtraModule.APROBACIONES.key }
     val chips = buildList {
         datos.decidir?.takeIf { it > 0 }?.let { n ->
@@ -579,7 +581,7 @@ internal fun InicioDeEscritorio(
         mosaicos = mosaicos,
         frase = InicioCifrasRules.fraseDelDia(datos.decidir),
         chips = chips,
-        decidir = decidir,
+        decidir = decidir?.let { seccion -> { seccion { recarga++ } } },
         cifras = { v -> InicioCifrasRules.cifrasDe(v, datos.proyectos, datos.servicios, datos.operativo, datos.resumen) },
     )
 }

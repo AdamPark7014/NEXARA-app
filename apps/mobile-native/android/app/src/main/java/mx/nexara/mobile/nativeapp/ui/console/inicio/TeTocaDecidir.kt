@@ -356,6 +356,7 @@ internal fun TeTocaDecidirSuelta(
     onOpenActivity: (Long, String?) -> Unit,
     onOpenCotizacion: ((Long) -> Unit)?,
     onOpenAprobaciones: (() -> Unit)?,
+    onDecidida: () -> Unit = {},
 ) {
     val vm: TeTocaDecidirViewModel = viewModel()
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -368,5 +369,6 @@ internal fun TeTocaDecidirSuelta(
         vm = vm,
         abre = abreAlDecidir(cotizacion = onOpenCotizacion != null, firmas = onOpenAprobaciones != null),
         onRevisar = { revisarDecision(it, onOpenActivity, onOpenCotizacion, onOpenAprobaciones) },
+        onDecidida = onDecidida,
     )
 }

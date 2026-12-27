@@ -68,7 +68,7 @@ final class ViaticoCadenaTests: XCTestCase {
         XCTAssertEqual(ViaticoCadena.estadoEnBandeja(try v(#"{"id":1,"estatus":"Pendiente"}"#), puedeAutorizar: true).texto, "Te toca a ti")
         XCTAssertEqual(ViaticoCadena.estadoEnBandeja(try v(#"{"id":1,"estatus":"Pendiente"}"#), puedeAutorizar: false).texto, "Con project manager")
         XCTAssertEqual(ViaticoCadena.estadoEnBandeja(try v(#"{"id":1,"estatus":"Aprobado_Coordinador"}"#), puedeAutorizar: true).texto, "Con dirección")
-        XCTAssertEqual(ViaticoCadena.estadoEnBandeja(try v(#"{"id":1,"estatus":"Aprobado"}"#), puedeAutorizar: true).texto, "Falta comprobar")
+        XCTAssertEqual(ViaticoCadena.estadoEnBandeja(try v(#"{"id":1,"estatus":"Aprobado"}"#), puedeAutorizar: true).texto, "Por depositar")
         XCTAssertEqual(ViaticoCadena.estadoEnBandeja(try v(#"{"id":1,"estatus":"Pagado","comprobante":"c.pdf"}"#), puedeAutorizar: true).texto, "Comprobado")
         XCTAssertEqual(ViaticoCadena.estadoEnBandeja(try v(#"{"id":1,"estatus":"Rechazado"}"#), puedeAutorizar: true).texto, "Rechazado")
     }

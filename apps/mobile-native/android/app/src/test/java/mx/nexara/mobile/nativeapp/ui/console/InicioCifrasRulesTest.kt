@@ -105,9 +105,9 @@ class InicioCifrasRulesTest {
             TeamBoardResponseDto(users = listOf(TeamBoardUserDto(id = 1, entradaHoyAtJson = "2026-12-16T14:00:00Z"), TeamBoardUserDto(id = 2, entradaHoyAtJson = null))),
         )
         assertEquals(InicioCifrasRules.Asistencia(presentes = 1, total = 2), a)
-        assertEquals("Nada te espera por decidir. Todo va en orden.", InicioCifrasRules.fraseDelDia(0))
-        assertEquals("Una decisión te espera. Lo demás va en orden.", InicioCifrasRules.fraseDelDia(1))
-        assertEquals("3 decisiones te esperan. Lo demás va en orden.", InicioCifrasRules.fraseDelDia(3))
+        assertEquals("Nada te espera por decidir.", InicioCifrasRules.fraseDelDia(0))
+        assertEquals("Una decisión te espera.", InicioCifrasRules.fraseDelDia(1))
+        assertEquals("3 decisiones te esperan.", InicioCifrasRules.fraseDelDia(3))
     }
 
     @Test

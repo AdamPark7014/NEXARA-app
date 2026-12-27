@@ -85,13 +85,13 @@ enum InicioEscritorioRules {
         return Asistencia(presentes: entradas.filter { !($0 ?? "").isEmpty }.count, total: entradas.count)
     }
 
-    /// La frase bajo el saludo, igual que la web; vacía mientras no se sabe.
+    /// La frase bajo el saludo; vacía mientras no se sabe. Solo habla de decisiones: «Todo va en orden» salía con trabajo sin empezar.
     static func fraseDelDia(porDecidir: Int?) -> String {
         guard let n = porDecidir else { return "" }
         switch n {
-        case 0: return "Nada te espera por decidir. Todo va en orden."
-        case 1: return "Una decisión te espera. Lo demás va en orden."
-        default: return "\(n) decisiones te esperan. Lo demás va en orden."
+        case 0: return "Nada te espera por decidir."
+        case 1: return "Una decisión te espera."
+        default: return "\(n) decisiones te esperan."
         }
     }
 
@@ -293,6 +293,8 @@ struct InicioEscritorioView<Resumen: View>: View {
     /// «Te toca decidir»: abrir las fotos de una evidencia y la bandeja de Aprobaciones.
     var onOpenActivity: (Int) -> Void = { _ in }
     var onOpenAprobaciones: (() -> Void)?
+    /// «Te toca»: el trabajo que ya es suyo.
+    var onOpenTrabajo: (Int) -> Void = { _ in }
     @ViewBuilder let resumen: () -> Resumen
 
     @ObservedObject private var session = SessionStore.shared
@@ -346,7 +348,16 @@ struct InicioEscritorioView<Resumen: View>: View {
                     // Junto al saludo: sin pendientes no deja un hueco.
                     VStack(alignment: .leading, spacing: 0) {
                         cabecera
-                        TeTocaDecidirSuelta(extras: extras, onOpenActivity: onOpenActivity, onOpenAprobaciones: onOpenAprobaciones)
+                        TeTocaDecidirSuelta(extras: extras, onOpenActivity: onOpenActivity, onOpenAprobaciones: onOpenAprobaciones) {
+                            Task { await modelo.cargarPorDecidir() }
+                        }
+                        QueSigueSection(
+                            onOpenActivity: onOpenTrabajo,
+                            onOpenActividades: onActividades,
+                            modulos: extras,
+                            onAbrirModulo: { camino.append(.modulo($0)) },
+                            soloLoSuyo: true
+                        )
                     }
                     if !vertientes.isEmpty { cuadrosGrandes }
                     Text("Módulos")

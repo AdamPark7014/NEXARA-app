@@ -243,7 +243,14 @@ def recorrer(cuenta):
         accion = buscar(raiz, PRINCIPAL)
         if accion is not None:
             tocar(accion, 4)
-            capturar(carpeta, f"{nombre}-accion")
+            hoja = capturar(carpeta, f"{nombre}-accion")
+            # «¿Quién va?» salió vacía en la 1.5.8 y nadie la había abierto.
+            personas = buscar(hoja, r"^Elegir personas")
+            if personas is not None:
+                tocar(personas, 4)
+                capturar(carpeta, f"{nombre}-personas")
+                sh("input keyevent 4")
+                time.sleep(1)
             sh("input keyevent 4")
             time.sleep(2)
         if TABLETA:

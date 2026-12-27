@@ -235,7 +235,7 @@ fun DesempenoScreen(onOpenActivity: (Long) -> Unit = {}) {
                                     // Sin porcentaje: lo que aún no cuenta no se califica.
                                     subtitulo = DesempenoForma.cuenta(f.forma) ?: DesempenoRules.lecturaFila(f.resumen),
                                     izquierda = { PersonAvatar(f.persona.nombre, f.persona.avatarUrl, size = 36.dp) },
-                                    derecha = { ValorDeFila("${f.resumen.medidas} de ${d.minimoMedidas}") },
+                                    derecha = { ValorDeFila(DesempenoRules.faltanParaLugar(d.minimoMedidas, f.resumen.medidas)) },
                                 )
                             }
                             if (!verSinNada && sinNada.isNotEmpty()) {

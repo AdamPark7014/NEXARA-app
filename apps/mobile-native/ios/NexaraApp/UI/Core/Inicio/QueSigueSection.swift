@@ -13,6 +13,8 @@ struct QueSigueSection: View {
     /// Los módulos que abre: con ellos, lo que debe (vehículo por recoger, viático por comprobar) lleva su botón.
     var modulos: [CoreExtraModule] = []
     var onAbrirModulo: (CoreExtraModule) -> Void = { _ in }
+    /// Inicio de iPad: solo lo que ya es de la persona, sin ideas ni la lista de pendientes.
+    var soloLoSuyo: Bool = false
 
     @State private var datos: QueSigueRespuesta?
     @State private var pendientes: [PendientePersonal] = []
@@ -29,8 +31,9 @@ struct QueSigueSection: View {
                 let sugerencias = visibles(datos.sugerencias)
                 if !sugerencias.isEmpty {
                     tarjetaSugerencias(datos, sugerencias)
+                        .padding(.top, soloLoSuyo ? 16 : 0)
                 }
-                tarjetaPendientes
+                if !soloLoSuyo { tarjetaPendientes }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -42,7 +45,8 @@ struct QueSigueSection: View {
 
     /// Con agenda arriba solo queda lo que ya debe: las ideas para llenar el rato estorban.
     private func visibles(_ todas: [SugerenciaQueSigue]) -> [SugerenciaQueSigue] {
-        todas.filter { (actualId == nil || QueSigueRules.actividadDe($0.href) != actualId) && (!hayAgenda || QueSigueRules.esSuya($0)) }
+        if soloLoSuyo { return todas.filter(QueSigueRules.esTrabajoSuyo) }
+        return todas.filter { (actualId == nil || QueSigueRules.actividadDe($0.href) != actualId) && (!hayAgenda || QueSigueRules.esSuya($0)) }
     }
 
     private func recargar() async {
@@ -84,7 +88,7 @@ struct QueSigueSection: View {
 
     private func tarjetaSugerencias(_ d: QueSigueRespuesta, _ sugerencias: [SugerenciaQueSigue]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(hayAgenda ? "Te toca" : "¿Qué sigue?")
+            Text(hayAgenda || soloLoSuyo ? "Te toca" : "¿Qué sigue?")
                 .font(NxType.titleMedium)
                 .foregroundStyle(NxColors.fg)
             if let error {
@@ -95,7 +99,7 @@ struct QueSigueSection: View {
             ForEach(sugerencias) { s in
                 filaSugerencia(s)
             }
-            if !hayAgenda, let resumen = d.resumen {
+            if !hayAgenda, !soloLoSuyo, let resumen = d.resumen {
                 Text(resumen)
                     .font(.system(size: 13))
                     .foregroundStyle(NxColors.muted)

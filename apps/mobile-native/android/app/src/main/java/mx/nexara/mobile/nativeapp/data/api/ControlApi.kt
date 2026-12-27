@@ -136,7 +136,7 @@ data class ReglaVigilanteDto(
     val muestra: List<RegistroRotoDto>? = null,
 )
 
-data class RegistroRotoDto(val id: Long? = null, val ruta: String? = null)
+data class RegistroRotoDto(val id: Long? = null, val ruta: String? = null, /** Solo personas. */ val nombre: String? = null)
 
 data class RevisionVigilanteDto(
     val modo: String? = null,

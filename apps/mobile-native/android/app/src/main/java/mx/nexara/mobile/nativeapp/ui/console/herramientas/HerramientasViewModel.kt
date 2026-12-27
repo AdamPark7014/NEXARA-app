@@ -55,6 +55,8 @@ data class HerramientasUiState(
     /** Los kits de la empresa: quién trae cada pieza del inventario y, para quien administra, la vista «Kits». */
     val kitsEmpresa: List<KitAsignacionDto> = emptyList(),
     val kitsLeidos: Boolean = true,
+    /** `false` = no se pudo leer mi kit: vacío no quiere decir que no traiga nada. */
+    val kitLeido: Boolean = true,
     /** Lo que las listas no dicen: estorbos, para qué y a quién ya se le avisó. */
     val resumen: ResumenHerramientasDto? = null,
     val cargado: Boolean = false,
@@ -201,8 +203,10 @@ class HerramientasViewModel(app: Application) : AndroidViewModel(app) {
                     error = null,
                     avisoRefresco = null,
                     avisoParcial = avisoParcial(propios, empresa),
-                    kit = propios?.kit.orEmpty(),
-                    prestamos = propios?.prestamos.orEmpty(),
+                    // Lo que no se pudo leer no borra lo que ya se veía.
+                    kit = if (propios?.falloKit != null) it.kit else propios?.kit.orEmpty(),
+                    kitLeido = propios?.falloKit == null,
+                    prestamos = if (propios?.falloPrestamos != null) it.prestamos else propios?.prestamos.orEmpty(),
                     empresa = empresa?.prestamos.orEmpty(),
                     renovaciones = empresa?.renovaciones.orEmpty(),
                     inventario = empresa?.inventario.orEmpty(),

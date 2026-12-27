@@ -134,7 +134,7 @@ object ControlRules {
                 desde = if (desde != null) diaCorto(desde, ahora, zona) else "",
                 hace = if (desde != null) "sin corregir ${haceDias(diasDesde(desde, ahora, zona))}" else "",
                 casos = g.muestra.orEmpty().mapNotNull { m ->
-                    m.id?.let { Caso("$id-$it", nombreDeRegistro(it, m.ruta), "", rutaEnApp(m.ruta)) }
+                    m.id?.let { Caso("$id-$it", m.nombre?.trim()?.ifEmpty { null } ?: nombreDeRegistro(it, m.ruta), "", rutaEnApp(m.ruta)) }
                 },
             )
         }.sortedWith(compareByDescending<Hallazgo> { it.importante }.thenBy { it.id.filter(Char::isDigit).toIntOrNull() ?: Int.MAX_VALUE }.thenBy { it.id })

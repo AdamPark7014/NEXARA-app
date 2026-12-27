@@ -100,9 +100,10 @@ export function usoDe(items: readonly Entregado[], dicho: Map<number, number>): 
   return { filas, sobra: filas.some((f) => f.sobra > 0) };
 }
 
-/** «20 Conector RJ45 y 1 Bobina UTP», «20 Conector RJ45, 1 Bobina UTP y 3 más». */
-export function enUnaFrase(items: ReadonlyArray<{ cantidad: unknown; nombre: string }>): string {
-  const t = items.map((i) => `${cantidad(i.cantidad)} ${i.nombre}`);
+/** Lo que va por metro lo dice («80 m de Cable UTP»): «80 Cable UTP» parecían 80 rollos.
+ * «20 Conector RJ45 y 1 Bobina UTP», «20 Conector RJ45, 1 Bobina UTP y 3 más». */
+export function enUnaFrase(items: ReadonlyArray<{ cantidad: unknown; nombre: string; unidad?: string }>): string {
+  const t = items.map((i) => `${cantidad(i.cantidad)} ${i.unidad === 'm' ? 'm de ' : ''}${i.nombre}`);
   if (t.length <= 2) return t.join(' y ');
   return t.length === 3 ? `${t[0]}, ${t[1]} y ${t[2]}` : `${t[0]}, ${t[1]} y ${t.length - 2} más`;
 }

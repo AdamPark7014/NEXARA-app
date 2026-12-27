@@ -1240,7 +1240,8 @@ fun ConsoleNavHost(
                             val ruta = modulo.extra?.let { ConsoleRoutes.forExtra(it) } ?: ConsoleRoutes.Clients
                             navController.navigate(ruta) { launchSingleTop = true }
                         },
-                        decidir = {
+                        decidir = { alDecidir ->
+                            Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)) {
                             mx.nexara.mobile.nativeapp.ui.console.inicio.TeTocaDecidirSuelta(
                                 onOpenActivity = openActivity,
                                 onOpenCotizacion = if (CoreExtraModule.COTIZACIONES in extras) {
@@ -1253,7 +1254,17 @@ fun ConsoleNavHost(
                                 } else {
                                     null
                                 },
+                                onDecidida = alDecidir,
                             )
+                            // Lo propio, como en el teléfono: el saludo decía «Todo va en orden» con trabajo sin empezar.
+                            mx.nexara.mobile.nativeapp.ui.console.inicio.QueSigueSection(
+                                onOpenActivity = { id -> openActivity(id, null) },
+                                onOpenActividades = { selectTab(ConsoleRoutes.Activities) },
+                                modulos = extras,
+                                onAbrirModulo = { m -> navController.navigate(ConsoleRoutes.forExtra(m)) { launchSingleTop = true } },
+                                soloLoSuyo = true,
+                            )
+                            }
                         },
                     )
                 } else {

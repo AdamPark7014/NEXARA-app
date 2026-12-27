@@ -46,6 +46,8 @@ class QueSigueRulesTest {
         assertEquals(QueSigueRules.Boton.ABRIR_MODULO, QueSigueRules.botonDe(vehiculo, listOf(CoreExtraModule.VEHICULOS)))
         assertEquals(QueSigueRules.Boton.NINGUNO, QueSigueRules.botonDe(vehiculo, listOf(CoreExtraModule.VIATICOS)))
         assertFalse(QueSigueRules.esSuya(SugerenciaDto(clave = "fija:escritorio", tipo = "fija")))
+        assertTrue(QueSigueRules.esTrabajoSuyo(SugerenciaDto(clave = "abierta:1", tipo = "abierta")))
+        assertFalse(QueSigueRules.esTrabajoSuyo(SugerenciaDto(clave = "fija:escritorio", tipo = "fija")))
     }
 
     @Test

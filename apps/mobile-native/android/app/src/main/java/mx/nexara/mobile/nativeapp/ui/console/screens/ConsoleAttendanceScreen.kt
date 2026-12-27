@@ -881,6 +881,7 @@ fun ConsoleAttendanceScreen(
                     contentPadding = contentPadding,
                     soloLoMio = vm.viewMode.canRegisterSelf && (tab == TAB_MIA || !vm.viewMode.canManageTeam),
                     onComidas = { tab = TAB_COMIDAS },
+                    onMia = if (vm.viewMode.canRegisterSelf) ({ tab = TAB_MIA }) else null,
                     onHistorial = { if (pestanas.any { it.first == TAB_SEMANA }) tab = TAB_SEMANA else verHistorial = true },
                     onAusencias = onAusencias,
                     onAbrir = { url -> openExternalUrl(context, url) },
@@ -1069,6 +1070,8 @@ private fun EquipoTab(
     /** «Mía» / «Hoy»: solo lo propio, sin la lista del equipo. */
     soloLoMio: Boolean,
     onComidas: () -> Unit,
+    /** null = quien no checa. */
+    onMia: (() -> Unit)?,
     onHistorial: () -> Unit,
     onAusencias: (() -> Unit)?,
     onAbrir: (String) -> Unit,
@@ -1240,6 +1243,20 @@ private fun EquipoTab(
                 }
                 // Las cifras y la gente en listas por estado (maqueta v4). Sin contarme: lo mío vive en «Mía».
                 val equipo = state.personas.filter { it.userId != yoId }
+                if (equipo.isEmpty()) {
+                    // Sin nadie a cargo no hay cifras: «Toca otra vez la cifra» no decía nada.
+                    item(key = "sin-equipo") {
+                        NxEmptyState(
+                            icon = NxGlyph.ATTENDANCE.icon,
+                            title = "Nadie en tu equipo",
+                            subtitle = "No hay personas a tu cargo para ${etiquetaDia(state.fecha, esHoy).replaceFirstChar { it.lowercase() }}.",
+                            actionLabel = if (onMia != null) "Ver mi asistencia" else null,
+                            onAction = onMia,
+                        )
+                    }
+                    item { Spacer(Modifier.height(NxMedidas.EntreSecciones)) }
+                    return@LazyColumn
+                }
                 val ahora = Instant.ofEpochMilli(ahoraMs)
                 val porEstado = equipo.groupBy { AsistenciaEquipoListas.seccionDe(it, ahora) }
                 item(key = "equipo-cifras") {

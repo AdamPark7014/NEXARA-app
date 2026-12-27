@@ -399,57 +399,73 @@ internal fun DockDeCotizacion(
             porQueAprobacion?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(end = 8.dp)) }
             falta?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.WarningText, modifier = Modifier.padding(end = 8.dp)) }
             errorAprobacion?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText, modifier = Modifier.padding(end = 8.dp)) }
-            Box(Modifier.padding(end = 8.dp)) {
-                // Un borrador listo se manda desde aquí; «Ya la envié» (salió por fuera) queda abajo.
-                if (aprobacion != CotizacionAprobacionRules.Paso.LIBRE) {
-                    val pedir = aprobacion == CotizacionAprobacionRules.Paso.PEDIR
-                    NxPrimaryButton(
-                        text = if (pedir) "Pedir aprobación" else "La tiene dirección",
-                        onClick = onPedirAprobacion,
-                        enabled = pedir && !enviando,
-                        loading = pedir && enviando,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                    )
-                } else if (accion == CotizacionesRules.Accion.MARCAR_ENVIADA && onCorreo != null) {
-                    NxPrimaryButton(
-                        text = "Enviar por correo",
-                        onClick = onCorreo,
+            val esBorrador = accion == CotizacionesRules.Accion.MARCAR_ENVIADA
+            val secundarios: @Composable androidx.compose.foundation.layout.RowScope.(Modifier) -> Unit = { m ->
+                if (onCorreo != null) {
+                    NxTextButton(
+                        text = if (esBorrador) "Ya la envié" else "Reenviar por correo",
+                        onClick = if (esBorrador) onAccion else onCorreo,
                         enabled = falta == null,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                    )
-                } else if (accion != null) {
-                    NxPrimaryButton(
-                        text = when (accion) {
-                            CotizacionesRules.Accion.MARCAR_ENVIADA -> "Marcar como enviada"
-                            CotizacionesRules.Accion.GANAR -> "La ganamos"
-                        },
-                        onClick = onAccion,
-                        enabled = falta == null,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                    )
-                } else {
-                    NxPrimaryButton(
-                        text = if (descargando) "Bajando…" else "PDF final",
-                        onClick = onPdf,
-                        enabled = !descargando,
-                        loading = descargando,
-                        icon = Icons.Default.PictureAsPdf,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                        modifier = m,
                     )
                 }
+                if (onEditar != null) NxTextButton(text = "Editar", onClick = onEditar, modifier = m)
             }
-            val esBorrador = accion == CotizacionesRules.Accion.MARCAR_ENVIADA
-            if (onEditar != null || onCorreo != null) {
-                Row(Modifier.fillMaxWidth().padding(end = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (onCorreo != null) {
-                        NxTextButton(
-                            text = if (esBorrador) "Ya la envié" else "Reenviar por correo",
-                            onClick = if (esBorrador) onAccion else onCorreo,
+            val principal: @Composable (Modifier) -> Unit = { m ->
+                Box(m) {
+                    // Un borrador listo se manda desde aquí; «Ya la envié» (salió por fuera) queda abajo.
+                    if (aprobacion != CotizacionAprobacionRules.Paso.LIBRE) {
+                        val pedir = aprobacion == CotizacionAprobacionRules.Paso.PEDIR
+                        NxPrimaryButton(
+                            text = if (pedir) "Pedir aprobación" else "La tiene dirección",
+                            onClick = onPedirAprobacion,
+                            enabled = pedir && !enviando,
+                            loading = pedir && enviando,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                        )
+                    } else if (accion == CotizacionesRules.Accion.MARCAR_ENVIADA && onCorreo != null) {
+                        NxPrimaryButton(
+                            text = "Enviar por correo",
+                            onClick = onCorreo,
                             enabled = falta == null,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                        )
+                    } else if (accion != null) {
+                        NxPrimaryButton(
+                            text = when (accion) {
+                                CotizacionesRules.Accion.MARCAR_ENVIADA -> "Marcar como enviada"
+                                CotizacionesRules.Accion.GANAR -> "La ganamos"
+                            },
+                            onClick = onAccion,
+                            enabled = falta == null,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                        )
+                    } else {
+                        NxPrimaryButton(
+                            text = if (descargando) "Bajando…" else "PDF final",
+                            onClick = onPdf,
+                            enabled = !descargando,
+                            loading = descargando,
+                            icon = Icons.Default.PictureAsPdf,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                         )
                     }
-                    if (onEditar != null) NxTextButton(text = "Editar", onClick = onEditar, modifier = Modifier.weight(1f))
+                }
+            }
+            // En tableta caben en un renglón: en dos, el dock tapaba «¿Para qué es?» y las partidas.
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(end = 8.dp)) {
+                if (maxWidth >= 560.dp) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        secundarios(Modifier)
+                        principal(Modifier.weight(1f))
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        principal(Modifier.fillMaxWidth())
+                        if (onEditar != null || onCorreo != null) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) { secundarios(Modifier.weight(1f)) }
+                        }
+                    }
                 }
             }
         }

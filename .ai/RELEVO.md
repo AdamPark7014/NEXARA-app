@@ -5,6 +5,18 @@
 
 
 
+- **2026-12-27 02:43 México (27-12 08:43 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Tanda siguiente a la 1.5.9: tableta, fallas de conexión e iPhone.** SIN PUBLICAR Y SIN DESPLEGAR. Falta su CI.
+  Capataz ronda 3: Android con fallas de conexión 7 a 8.5; tableta Android 5.5 a 7; iPhone 7 a 8 (capturas anteriores a 988e91cee; direccion.operaciones sin calificar). Nada llega a 10.
+  Android e iPhone: el Inicio de tableta enseña «Te toca» con lo propio y relee la cifra al decidir; sin «Todo va en orden»; Aprobaciones, Herramientas y Viáticos ya no dicen «no tienes nada» si falló la lectura; viático aprobado sin depositar dice «Por depositar»; Asignar dice qué falta desde el principio; Desempeño «Faltan 2» en vez de «1 de 3»; «Siguen hoy» sin lo ya enviado. Asistencia sin gente a cargo lleva a la propia. Solo Android: el pie de la cotización en un renglón en tableta y el correo del login sin autocorrección (iPhone ya lo tenía).
+  API (sin migraciones): turno de noche que cruza medianoche sigue abierto (contaba 9 h y «sin salida»); la primera firma de un vehículo dice que falta la de dirección; material «80 m de Cable UTP»; Centro de control con nombre de la persona; sugerencias sin el nombre interno del área.
+  Robots: abren «Elegir personas» y lo capturan.
+  Falta: tableta a una columna, «Lo tuyo hoy» sin renglones que se toquen, unidad aprobada para otro que no sale en Vehículos, accesos rápidos que cambian al cargar, un solo verbo para aprobar, doble regreso.
+  Pruebas: solo la revisión estructural de iOS en la laptop; lo demás lo corre el CI.
+  Web: hecho (textos que manda la API). API: hecho. Android: hecho. iOS: hecho.
+- **2026-12-27 02:43 México (27-12 08:43 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · DESPLEGADO b8f081112 y 1.5.9 ENVIADA A LAS DOS TIENDAS.** OK escrito de Adam a las 07:09 UTC, avisado de que no es un 10.
+  Servidor y web desde las 07:18 UTC, sin migraciones; salud 200, 0 reinicios, 0 errores al arrancar. Para regresar: imágenes `:prev` (c77a9aeb) y respaldo `nexara-20261227-071055-antes-b8f08111.dump` (se lee; no se probó restaurarlo). Disco 87 % tras vaciar la caché de compilación.
+  Google Play: 1.5.9 (34) en producción, la revisa Google; ficha con 8 láminas. App Store: 1.5.9 (28) para iPhone y iPad, WAITING_FOR_REVIEW, sale sola al aprobarse. Compiladas desde 1dd7f27f8, que solo agrega capturas en `docs/` a b8f081112. Próximos números: Android 35, iOS 29.
+  Sin probar: guardar en «A quién le suena» de principio a fin; convocar reunión en un teléfono real; con sesión iniciada en producción.
 - **2026-12-27 00:09 México (27-12 06:09 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Capataz: el trabajo del día en Android, y convocar reuniones que no dejaba elegir a nadie.** SIN PUBLICAR Y SIN DESPLEGAR. El corte de la 1.5.9 pasa a ser el commit de esta entrada cuando su CI pase completo.
   Revisión del trabajo del día en Android (capturas de 4f1c20993): de 5 a 8. En 988e91cee falló solo una prueba de iPhone, la que contaba 9 accesos rápidos y ahora son 12.
   Falla importante, solo Android: «¿Quién va?» y «Elegir proyecto, servicio o cliente» en Nueva reunión salían sin nadie, porque la lista iba dentro de una hoja que también se desplaza y medía cero de alto. El mismo código está en la 1.5.8 publicada (f03d75399). Lleva prueba nueva. Otras hojas: buscadas, no hay más con ese armado.

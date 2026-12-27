@@ -614,7 +614,8 @@ export class VehiclesService {
         body?.note,
       );
     }
-    return pendiente;
+    // Quien firma el primer paso leía «aprobado» y la solicitud seguía ahí: falta la firma final.
+    return { ...pendiente, avisoDecision: direccion ? 'Primera firma registrada. Falta la firma final: también puedes darla tú.' : 'Tu firma quedó registrada. Falta la de dirección.' };
   }
 
   /**

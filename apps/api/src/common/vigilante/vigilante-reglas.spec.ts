@@ -94,6 +94,7 @@ describe('VigilanteReglasService', () => {
       $queryRawUnsafe: consulta,
       $executeRawUnsafe: ajuste,
       $transaction: transaccion,
+      user: { findMany: jest.fn(async () => (respuestas.personas as unknown[]) ?? []) },
     };
     return { svc: new VigilanteReglasService(prisma as never), consulta, ajuste, transaccion, eventos, contextos };
   };
@@ -111,6 +112,12 @@ describe('VigilanteReglasService', () => {
     expect(r.reglas[3]).toMatchObject({ estado: 'sin_dato' });
     expect(JSON.stringify(r)).not.toContain('secreta');
     expect(consulta.mock.calls[0]![0]).toMatch(new RegExp(`LIMIT ${MUESTRA_VIGILANTE + 1}$`));
+  });
+
+  it('una persona sale con su nombre; sin nombre queda solo su número', async () => {
+    const { svc } = armar(null, { '1 = 1': [{ id: 16 }, { id: 13 }], personas: [{ id: 16, nombre: ' Ana Prueba ' }] });
+    const r = await svc.resumen(1_000, true, [regla('R1', { tipo: 'User' })]);
+    expect(r.reglas[0]!.muestra).toEqual([{ id: 16, ruta: '/erp/hr/16', nombre: 'Ana Prueba' }, { id: 13, ruta: '/erp/hr/13' }]);
   });
 
   it('no repite las consultas dentro de 10 minutos; apagado no consulta nada', async () => {

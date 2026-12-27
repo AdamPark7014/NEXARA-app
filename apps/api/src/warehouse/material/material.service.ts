@@ -342,7 +342,7 @@ export class MaterialService {
       await this.avisos.notifyMaterial({
         userId: interesado, solicitudId: id, type: 'USER_ACTION_CONFIRMED', title: uso.sobra ? 'Va a regresar material' : 'Material comprobado',
         message: uso.sobra
-          ? `${s.usuario.nombre} regresa ${enUnaFrase(uso.filas.filter((f) => f.sobra > 0).map((f) => ({ cantidad: f.sobra, nombre: s.items.find((i) => i.id === f.id)!.product.name })))}.`
+          ? `${s.usuario.nombre} regresa ${enUnaFrase(uso.filas.filter((f) => f.sobra > 0).map((f) => { const p = s.items.find((i) => i.id === f.id)!.product; return { cantidad: f.sobra, nombre: p.name, unidad: unidadDe(p) }; }))}.`
           : `${s.usuario.nombre} comprobó ${this.frase(s, 'apartada')}.`,
       });
     }
@@ -393,7 +393,7 @@ export class MaterialService {
   }
 
   private frase(s: Fila, que: 'pedida' | 'apartada') {
-    return enUnaFrase(s.items.filter((i) => Number(i[que] ?? 0) > 0).map((i) => ({ cantidad: i[que], nombre: i.product.name })));
+    return enUnaFrase(s.items.filter((i) => Number(i[que] ?? 0) > 0).map((i) => ({ cantidad: i[que], nombre: i.product.name, unidad: unidadDe(i.product) })));
   }
 
   private async viva(id: number, cid: number): Promise<Fila> {

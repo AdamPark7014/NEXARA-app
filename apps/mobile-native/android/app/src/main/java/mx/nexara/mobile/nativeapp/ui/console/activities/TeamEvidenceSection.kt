@@ -240,7 +240,7 @@ fun TeamEvidenceSection(
 
         if (porRevisarMias > 0) {
             SoftNote(
-                text = "Tienes $porRevisarMias evidencia${if (porRevisarMias == 1) "" else "s"} por revisar. " +
+                text = "$porRevisarMias evidencia${if (porRevisarMias == 1) "" else "s"} por revisar en esta actividad. " +
                     "La actividad queda finalizada cuando se aprueba la de todos.",
                 color = NARANJA,
                 icon = NxGlyph.TO_REVIEW.icon,

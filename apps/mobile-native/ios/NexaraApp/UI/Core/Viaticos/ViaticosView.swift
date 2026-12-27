@@ -204,7 +204,8 @@ struct ViaticosView: View {
                         if !lista.isEmpty { seccion(lista) }
                     }
 
-                    if enLista, !cargando, lista.isEmpty, tickets.isEmpty {
+                    // Sin lista leída no se dice «Todavía no pides viáticos»: quien ya pidió pediría otra vez.
+                    if enLista, !cargando, !(error != nil && vacio), lista.isEmpty, tickets.isEmpty {
                         if !textoBusqueda.isEmpty {
                             NxEmptyState(
                                 title: "Sin coincidencias",

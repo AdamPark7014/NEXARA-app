@@ -23,6 +23,9 @@ enum QueSigueRules {
     /// Lo que ya debe la persona (recoger su vehículo, comprobar su viático), no una idea para llenar el rato.
     static func esSuya(_ s: SugerenciaQueSigue) -> Bool { s.tipo == "viatico" || s.tipo == "vehiculo" }
 
+    /// Todo lo que ya es suyo: además, su actividad abierta y lo que anotó en sus pendientes.
+    static func esTrabajoSuyo(_ s: SugerenciaQueSigue) -> Bool { esSuya(s) || s.tipo == "abierta" || s.tipo == "pendiente" }
+
     /// Lo de Mesa contable y Obra vive en la web: en el teléfono se lee, sin botón que no lleve a ningún lado.
     static func boton(de s: SugerenciaQueSigue, modulos: [CoreExtraModule] = []) -> Boton {
         if s.accion == "empezar" { return .empezar }

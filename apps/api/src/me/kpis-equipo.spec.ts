@@ -165,6 +165,12 @@ describe('armaJornadas', () => {
     expect(noche.fin).toEqual(M('15', '05:00'));
   });
 
+  it('turno de noche que cruzó medianoche: sigue abierto y cuenta hasta ahora', () => {
+    const [j] = armaJornadas([entrada('14', '23:20')], M('15', '00:03'));
+    expect(j).toMatchObject({ dia: '2026-09-14', abierta: true, sinSalida: false, salida: null });
+    expect(j.fin).toEqual(M('15', '00:03'));
+  });
+
   it('cruza medianoche: la jornada es del día de la entrada', () => {
     const [j] = armaJornadas([entrada('14', '22:00'), salida('15', '02:00')], ahora);
     expect(j.dia).toBe('2026-09-14');

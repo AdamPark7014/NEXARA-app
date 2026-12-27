@@ -667,7 +667,7 @@ struct TeamEvidenceView: View {
             header(data)
             if porRevisar > 0 {
                 TeSoftNote(
-                    text: "Tienes \(porRevisar) evidencia\(porRevisar == 1 ? "" : "s") por revisar. "
+                    text: "\(porRevisar) evidencia\(porRevisar == 1 ? "" : "s") por revisar en esta actividad. "
                         + "La actividad queda finalizada cuando se aprueba la de todos.",
                     color: CorePalette.orange,
                     icon: TeGlyph.toReview

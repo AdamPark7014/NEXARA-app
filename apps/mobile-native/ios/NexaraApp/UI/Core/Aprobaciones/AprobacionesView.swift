@@ -167,8 +167,16 @@ final class AprobacionesModelo: ObservableObject {
         do {
             // A varios mandos el flujo de aprobaciones les contesta 403 y aun así tienen evidencias o decisiones que
             // revisar: la bandeja solo falla si no se pudo leer ninguna.
-            let porDecidir = Task { await cargarDecisiones() }
-            let revisiones = try? await CoreRepository.shared.revisionesPendientes()
+            let porDecidir = Task { try await repo.decisiones() }
+            // Sin permiso (403) o sin la ruta (404) no hay nada que leer. Otro fallo no vacía la lista: se queda la anterior y se avisa.
+            var falloSuelto: Error?
+            var revisiones: [RevisionPendiente]?
+            do {
+                revisiones = try await CoreRepository.shared.revisionesPendientes()
+            } catch let problema {
+                if !Self.nadaQueLeer(problema) { falloSuelto = problema }
+            }
+            let evidenciasSinLeer = falloSuelto != nil
             var pendientes: [AprobacionPendiente]?
             var fallaFirmas: Error?
             do {
@@ -176,7 +184,15 @@ final class AprobacionesModelo: ObservableObject {
             } catch let problema {
                 fallaFirmas = problema
             }
-            let respuesta = await porDecidir.value
+            let firmasSinLeer = fallaFirmas.map { !Self.nadaQueLeer($0) } ?? false
+            if firmasSinLeer { falloSuelto = fallaFirmas }
+            // `me/decisiones` ya trae el 403 y el 404 como «cero grupos»: si falla, es que no se pudo leer.
+            var respuesta: DecisionesRespuesta?
+            do {
+                respuesta = try await porDecidir.value
+            } catch let problema {
+                falloSuelto = problema
+            }
             let leidas = respuesta.map { DecisionesRules.paraBandeja($0.grupos) }
             if let fallaFirmas,
                BandejaRules.fallaTodo(
@@ -201,10 +217,12 @@ final class AprobacionesModelo: ObservableObject {
             } else {
                 gastos = await contarGastos()
             }
-            evidencias = BandejaRules.separar(revisiones ?? [])
+            if !evidenciasSinLeer { evidencias = BandejaRules.separar(revisiones ?? []) }
             // La firma de un gasto que ya sale con sus botones no se repite como firma del flujo.
             let repetidas = DecisionesRules.firmasRepetidas(pendientes ?? [], decisiones)
-            filas = AprobacionesRules.ordenadas((pendientes ?? []).filter { !repetidas.contains($0.id) })
+            if !firmasSinLeer { filas = AprobacionesRules.ordenadas((pendientes ?? []).filter { !repetidas.contains($0.id) }) }
+            // Algo falló: con lista en pantalla se avisa; sin nada que enseñar, «No hay nada esperándote» sería mentira.
+            if let falloSuelto, !Task.isCancelled { throw falloSuelto }
             cargando = false
             refrescando = false
             error = nil
@@ -236,10 +254,9 @@ final class AprobacionesModelo: ObservableObject {
         return lista.filter(GastosRules.puedeAutorizar).count
     }
 
-    /// `me/decisiones`. Sin permiso (403) o sin la ruta (404) son «cero grupos» y no un fallo (`AprobacionesRepository`);
-    /// otro fallo (sin señal, 5xx) devuelve `nil` y la bandeja sigue con lo que ya tenía: es un extra, nunca tumba la pantalla.
-    private func cargarDecisiones() async -> DecisionesRespuesta? {
-        try? await repo.decisiones()
+    private static func nadaQueLeer(_ problema: Error) -> Bool {
+        guard case ApiError.http(let codigo, _) = problema else { return false }
+        return DecisionesRules.sinGrupos(codigoHttp: codigo)
     }
 
     /// Aprobar («Autorizar» en gastos) o rechazar (con motivo) un elemento de «Lo que me toca decidir», con la ruta de su

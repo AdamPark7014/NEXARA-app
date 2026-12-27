@@ -604,7 +604,8 @@ fun FormatosScreen(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(
-                    FormatosRules.total(total) + if (intento && faltante != null) " · $faltante" else "",
+                    // Lo que falta se dice desde el principio: el botón parecía listo sin persona ni cliente.
+                    FormatosRules.total(total) + if (faltante != null) " · $faltante" else "",
                     fontSize = 13.sp,
                     color = if (intento && faltante != null) c.dangerText else c.fg2,
                 )

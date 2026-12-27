@@ -213,7 +213,7 @@ fun LoginContenido(
                         onValor = onEmail,
                         etiqueta = "Correo de empresa",
                         habilitado = camposActivos,
-                        teclado = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+                        teclado = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
                         etiquetaDePrueba = "login_email",
                     )
                     Spacer(Modifier.height(10.dp))

@@ -72,7 +72,7 @@ class InicioRulesTest {
         val enviada = act(1, evidenceStatus = "COMPLETED", inicioRealAt = "2026-12-25T15:00:00Z")
         val open = listOf(enviada, act(2), act(3))
         assertEquals(2L, InicioRules.actividadActual(open)?.id)
-        assertEquals(listOf(3L, 1L), InicioRules.siguientes(open, open[1]).map { it.id })
+        assertEquals(listOf(3L), InicioRules.siguientes(open, open[1]).map { it.id })
         assertEquals(1L, InicioRules.actividadActual(listOf(enviada))?.id)
         val devuelta = act(1, evidenceStatus = "COMPLETED", inicioRealAt = "2026-12-25T15:00:00Z", estatus = "Rechazada")
         assertEquals(1L, InicioRules.actividadActual(listOf(devuelta, act(2)))?.id)

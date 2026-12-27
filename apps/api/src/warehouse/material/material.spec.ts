@@ -44,6 +44,7 @@ describe('reglas del material', () => {
 
   it('lo dice en una frase', () => {
     expect(enUnaFrase([{ cantidad: '20.0000', nombre: 'Conector' }, { cantidad: 1, nombre: 'Bobina' }])).toBe('20 Conector y 1 Bobina');
+    expect(enUnaFrase([{ cantidad: 80, nombre: 'Cable UTP', unidad: 'm' }, { cantidad: 2, nombre: 'Conector', unidad: 'pz' }])).toBe('80 m de Cable UTP y 2 Conector');
   });
 });
 

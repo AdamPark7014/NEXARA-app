@@ -38,7 +38,8 @@ export type ResultadoRegla = {
   /** Cuántos registros la rompen (tope `MUESTRA_VIGILANTE`; `hayMas` dice si son más). */
   rotos: number;
   hayMas: boolean;
-  muestra: Array<{ id: number; ruta: string | null }>;
+  /** `nombre`: solo en registros de persona. */
+  muestra: Array<{ id: number; ruta: string | null; nombre?: string }>;
   ms: number;
   /**
    * Solo con `piloto.vigilante_hallazgos` en `activo`: cuántos hallazgos de esta regla siguen abiertos en la tabla
@@ -190,7 +191,26 @@ export class VigilanteReglasService {
         lecturas.push({ reglaId: regla.id, tipo: regla.tipo, estado: 'sin_dato', vistos: [], completa: false });
       }
     }
+    await this.ponerNombres(salida, new Set(reglas.filter((r) => r.tipo === 'User').map((r) => r.id)));
     return { resultados: salida, lecturas };
+  }
+
+  /** «Persona #16» no le dice nada a nadie. Sin nombres la revisión sigue igual. */
+  private async ponerNombres(resultados: ResultadoRegla[], dePersonas: ReadonlySet<string>): Promise<void> {
+    const muestras = resultados.filter((r) => dePersonas.has(r.id)).flatMap((r) => r.muestra);
+    if (!muestras.length) return;
+    try {
+      const personas = await withTenantBypassAsync(
+        async () => await this.prisma.user.findMany({ where: { id: { in: [...new Set(muestras.map((m) => m.id))] } }, select: { id: true, nombre: true } }),
+      );
+      const nombres = new Map(personas.map((p) => [p.id, p.nombre?.trim()]));
+      for (const m of muestras) {
+        const nombre = nombres.get(m.id);
+        if (nombre) m.nombre = nombre;
+      }
+    } catch (e) {
+      this.logger.warn(`sin nombres de personas: ${(e as Error)?.name ?? 'error'}`);
+    }
   }
 
   /**

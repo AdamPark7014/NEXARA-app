@@ -257,6 +257,7 @@ fun HerramientasScreen(
                 when (vista) {
                     HerramientasRules.Vista.KIT -> seccionKit(
                         kit = kitVisible,
+                        leido = state.kitLeido,
                         resumen = HerramientasRules.resumenKit(state.kit, hoy),
                         hoy = hoy,
                         hayPrestamos = state.prestamos.isNotEmpty(),
@@ -542,6 +543,8 @@ fun HerramientasScreen(
  */
 private fun LazyListScope.seccionKit(
     kit: List<KitAsignacionDto>,
+    /** false = no se pudo leer: el aviso de arriba ya lo dice, y «No traes herramienta» sería mentira. */
+    leido: Boolean,
     resumen: String?,
     hoy: LocalDate,
     hayPrestamos: Boolean,
@@ -564,6 +567,7 @@ private fun LazyListScope.seccionKit(
         }
     }
 
+    if (kit.isEmpty() && !leido) return
     if (kit.isEmpty()) {
         item(key = "kit-vacio") {
             NxEmptyState(

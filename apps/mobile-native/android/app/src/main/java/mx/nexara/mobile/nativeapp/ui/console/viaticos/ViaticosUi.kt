@@ -330,7 +330,8 @@ fun estadoDeTarjeta(v: ViaticoDto, enEquipo: Boolean, puedeAutorizar: Boolean): 
             "COMPLETA" -> "Comprobado" to NxTone.Success
             // Quien gastó ya subió todo: falta que administración lo abra y lo apruebe.
             "EN_REVISION" -> "Por revisar" to NxTone.Warning
-            else -> if (v.estaAprobado() || v.estaPagado()) "Falta comprobar" to NxTone.Danger else (v.estatus?.let { NxStatusLabels.label(it) } ?: "—") to NxTone.Neutral
+            // Sin depositar todavía no hay nada que comprobar.
+            else -> if (v.estaPagado()) "Falta comprobar" to NxTone.Danger else if (v.estaAprobado()) "Por depositar" to NxTone.Info else (v.estatus?.let { NxStatusLabels.label(it) } ?: "—") to NxTone.Neutral
         }
     }
     if (v.estatus == "Pendiente") return "Por aprobar" to NxTone.Warning
@@ -340,7 +341,7 @@ fun estadoDeTarjeta(v: ViaticoDto, enEquipo: Boolean, puedeAutorizar: Boolean): 
     // Ya subió todo: no le falta comprobar, falta que administración lo revise (22-12-2026).
     if (v.liquidacion?.estado != null && v.liquidacion.comprobacion == "EN_REVISION") return "$base · en revisión" to NxTone.Info
     return when (v.liquidacion?.estado?.trim()?.uppercase()) {
-        "SIN_COMPROBAR" -> "$base · falta comprobar" to NxTone.Warning
+        "SIN_COMPROBAR" -> if (v.estaPagado()) "$base · falta comprobar" to NxTone.Warning else "$base · por depositar" to NxTone.Info
         "CUADRADO" -> "Comprobado" to NxTone.Success
         "POR_DEVOLVER" -> "Falta comprobar $saldo" to NxTone.Warning
         "POR_REEMBOLSAR" -> "Por reembolsar $saldo" to NxTone.Brand
@@ -356,7 +357,7 @@ fun ChipsDeViatico(viatico: ViaticoDto) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         NxStatusChip(viatico.estatus?.let { NxStatusLabels.label(it) } ?: "—", tonoEstatus(viatico.estatus))
-        resumenLiquidacion(viatico.liquidacion)?.let { (texto, tono) ->
+        resumenLiquidacion(viatico.liquidacion)?.takeIf { viatico.estaPagado() || viatico.liquidacion?.estado?.trim()?.uppercase() != "SIN_COMPROBAR" }?.let { (texto, tono) ->
             NxStatusChip(texto, tono)
         }
         if (!viatico.repartos.isNullOrEmpty()) {

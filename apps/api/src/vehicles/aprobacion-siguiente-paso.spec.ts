@@ -42,6 +42,7 @@ describe('solicitud de vehículo · aviso al siguiente aprobador', () => {
     const res: any = await service.approveOrReject(9, liz, 'approve', { note: 'va a Puebla centro' }, 1);
 
     expect(res.estatusAprobacion).toBe('Pendiente');
+    expect(res.avisoDecision).toBe('Tu firma quedó registrada. Falta la de dirección.');
     expect(res.approvalStep).toBe(1);
     expect(hierarchy.notifyVehicleNextStep).toHaveBeenCalledWith(9, ROLES.CEO, 'Liz', 'Nissan Frontier', 'va a Puebla centro');
     expect(hierarchy.notifyVehicleApproved).not.toHaveBeenCalled();
