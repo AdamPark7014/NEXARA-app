@@ -264,6 +264,7 @@ private fun HojaConcepto(inicial: Concepto, nuevo: Boolean, onCerrar: () -> Unit
         fraccionDeAlto = 0.88f,
         etiquetaAccion = "Listo",
         accionHabilitada = problema == null,
+        motivoDeshabilitada = problema.takeIf { c.descripcion.isNotBlank() && c.precio.isNotEmpty() },
         onAccion = { onListo(c) },
         etiquetaDestructiva = if (nuevo) null else "Quitar concepto",
         onDestructiva = if (nuevo) null else onQuitar,

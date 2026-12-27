@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -304,19 +303,10 @@ internal fun RenglonDeDecision(
         NxIconoTintado(dibujoDeDecision(elemento.clave))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(elemento.titulo, style = MaterialTheme.typography.titleSmall, color = c.fg, maxLines = if (abierto) 4 else 2, overflow = TextOverflow.Ellipsis)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    linea,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = c.muted,
-                    maxLines = if (abierto) 6 else 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                // La fila se abre: ahí están el detalle completo y «Rechazar».
-                if (!abierto && botones == DecisionesRules.Botones.DECIDIR && elemento.confirmar == null) {
-                    Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null, tint = c.muted, modifier = Modifier.padding(start = 2.dp).size(16.dp))
-                }
+            Text(linea, style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = if (abierto) 6 else 2, overflow = TextOverflow.Ellipsis)
+            // Con palabras y no con una flecha: ahí están el detalle completo y «Rechazar». La fila entera es el botón.
+            if (!abierto && botones == DecisionesRules.Botones.DECIDIR && elemento.confirmar == null) {
+                Text("Ver o rechazar", style = MaterialTheme.typography.labelMedium, color = c.brandText)
             }
         }
         when {

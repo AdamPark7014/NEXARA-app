@@ -177,8 +177,7 @@ struct TarjetaPrestamoEmpresa: View {
 
     var body: some View {
         let renglones = HerramientasReglas.renglonesPrestamo(prestamo)
-        let abierto = HerramientasReglas.estaAbierto(prestamo)
-        let plazo = abierto ? HerramientasReglas.textoPlazo(prestamo.expectedReturnDate, hoy: hoy) : nil
+        let plazo = HerramientasReglas.correPlazo(prestamo) ? HerramientasReglas.textoPlazo(prestamo.expectedReturnDate, hoy: hoy) : nil
         let notas = [prestamo.damageDescription?.nilSiVacio, prestamo.adminNotes?.nilSiVacio].compactMap { $0 }
 
         MoreTarjeta {

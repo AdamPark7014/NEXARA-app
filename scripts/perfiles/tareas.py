@@ -20,7 +20,7 @@ def iniciar(titulo):
 
 VIATICO = lambda motivo: MODULO("Viáticos") + [
     ("abajo", r"^Pedir viático$"), ("escribe", r"^¿Cuánto\?$", "120"), ("toca", r"^Operativo$"), ("toca", r"^Comidas$"),
-    ("escribe", r"^¿Para qué es\?$", motivo), ("abajo", r"^Pedir viático$"), ("no", r"^¿Cuánto\?$"), ("ve", motivo)]
+    ("escribe", r"^Motivo$", motivo), ("abajo", r"^Pedir viático$"), ("no", r"^¿Cuánto\?$"), ("ve", motivo)]
 # Asignar sin que lo pidan: el «+» abre el menú o, con una sola opción, directo el formulario.
 ASIGNAR_VEHICULO = MODULO("Vehículos") + [
     ("toca", r"^(Agregar|Asignar vehículo)$"), ("si", r"^Asignar vehículo$", r"^Elige a la persona"), ("toca", r"^Elige a la persona"), ("toca", r"^Marco Ruiz"), ("no", r"^¿A quién\?$"),
@@ -62,7 +62,7 @@ TAREAS = {
             ("escribe", r"^Para qué la necesitas$", "Fijar canaleta"), ("abajo", r"^Enviar solicitud$"), ("no", r"^Para qué la necesitas$"), ("ve", r"Taladro")]),
         ("Cancelar un vehículo pedido", MODULO("Vehículos") + [("toca", r"^Cancelar solicitud$"), ("si", r"^(Sí, cancelar|Cancelar la solicitud|Cancelar solicitud)$"), ("no", r"^Espera a la gestora")]),
         ("Pedir un permiso", [("toca", r"^Asistencia$"), ("toca", r"^Pedir permiso o vacaciones$"), ("toca", r"^Pedir días o permiso$"), ("ve", r"^Motivo")]),
-        ("Subir la evidencia de una actividad", [("toca", r"^Actividades(,|$)"), ("toca", r"^En curso|Configurar el grabador"), ("toca", r"^Evidencias$"), ("toca", r"^Empezar$"), *FOTO(r"^Tomar foto"), ("ve", r"^Siguiente paso|Ya está tu evidencia")]),
+        ("Subir la evidencia de una actividad", [("toca", r"^Actividades(,|$)"), ("toca", r"^En curso|Configurar el grabador"), ("toca", r"^Evidencias$"), ("si", r"^Empezar$"), *FOTO(r"^Tomar foto"), ("ve", r"^Siguiente paso|^Guardar formulario|Ya está tu evidencia")]),
         ("Mandar la actividad a revisión", [CON_CAMARA, ("toca", r"^Actividades(,|$)"), ("toca", r"^En curso|Configurar el grabador"), ("toca", r"^Evidencias$"), ("si", r"^Siguiente paso"), ("ve", r"^Formulario"), ("escribe", r"^Equipo o sistema", "Grabador"), ("escribe", r"^(Qué|Resultado|Descripción|Observaciones)", "Grabador listo con ocho canales"), ("abajo", r"^(Guardar|Enviar|Siguiente)"), ("abajo", r"^Terminar$"), ("ve", r"enviadas? a revisión"), ("no", r"^En curso$")]),
         ("Cerrar la jornada y reabrirla", [("toca", r"^Inicio$"), ("toca", r"^Terminar jornada$"), ("toca", r"^Cerrar jornada$"), *FOTO(None), ("si", r"^(Usar esta foto|Enviar|Registrar salida)"), ("toca", r"Deshacer"), ("si", r"^(Sí, )?[Dd]eshacer"), ("ve", r"En jornada")]),
     ],

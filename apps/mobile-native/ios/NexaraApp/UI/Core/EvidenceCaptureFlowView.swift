@@ -1191,8 +1191,9 @@ struct EvidenceCaptureFlowView: View {
         // respiro que `CoreShellView.present`).
         try? await Task.sleep(nanoseconds: 450_000_000)
         let paso = currentStep
-        // De escritorio no hay cámara de entrada ni de salida: se toca «Empezar» o «Terminar».
-        if sinFotoDeEscritorio && (paso == CoreEvidence.entryPhoto || paso == CoreEvidence.exitPhoto) { return }
+        // De escritorio no hay cámara: «Iniciar» ya fue el toque, y pedir además «Empezar» era iniciar dos veces.
+        if sinFotoDeEscritorio && paso == CoreEvidence.entryPhoto { return empezarOTerminarSinFoto(paso) }
+        if sinFotoDeEscritorio && paso == CoreEvidence.exitPhoto { return }
         if paso == CoreEvidence.entryPhoto {
             camera = CameraRequest(step: paso)
         } else if paso == CoreEvidence.evidencePhotos {

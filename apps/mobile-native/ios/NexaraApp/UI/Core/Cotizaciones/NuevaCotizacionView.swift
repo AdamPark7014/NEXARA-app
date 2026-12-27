@@ -211,7 +211,8 @@ final class NuevaCotizacionModelo: ObservableObject {
                 intento?.creada = id
                 try await CoreRepository.shared.iniciarActividad(activityId: id)
                 intento = nil
-                if borrador.proyecto.isEmpty { borrador.proyecto = String(texto.trimmingCharacters(in: .whitespacesAndNewlines).prefix(160)) }
+                // Lo que ya dijo va a «Dime qué cotizar»: de ahí salen partidas, cliente y proyecto sin escribirlo dos veces.
+                if textoIa.isEmpty { textoIa = String(limpio.prefix(R.maxTextoIa)) }
                 borrador.activityId = id
             }
         } catch {

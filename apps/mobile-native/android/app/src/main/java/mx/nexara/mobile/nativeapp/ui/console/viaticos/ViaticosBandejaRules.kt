@@ -118,7 +118,7 @@ object ViaticoCadenaRules {
             "coordinacion" to primerNombre(firmas.getOrNull(0)).ifEmpty { arquitectoQueFalta(v) }.ifEmpty { "Project manager" },
             "direccion" to primerNombre(firmas.getOrNull(1)).ifEmpty { "Dirección" },
             "deposito" to "Depósito",
-            "comprobacion" to "Comprobación",
+            "comprobacion" to "Tickets",
         )
         if (st == "Rechazado") {
             val donde = (v.approvalStep ?: 0).coerceIn(0, 1) + 1

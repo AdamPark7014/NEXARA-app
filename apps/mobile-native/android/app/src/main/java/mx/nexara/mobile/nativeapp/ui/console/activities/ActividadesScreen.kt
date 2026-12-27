@@ -782,6 +782,7 @@ private fun MisActividadesContent(
                                     iniciarError = null
                                     try {
                                         withContext(Dispatchers.IO) { repo.iniciarActividad(a.id) }
+                                        EvidenciaApertura.pedirCamara(a.id)
                                         reload++
                                         onOpenActivity(a.id, tab)
                                     } catch (e: CancellationException) {

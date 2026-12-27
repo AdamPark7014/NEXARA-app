@@ -21,6 +21,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -447,6 +450,15 @@ class CapturasReunionesTest {
     fun quienesEstan() = capturar("40-quienes-estan.png", tema = false) {
         Raiz(lista)
         HojaPersonas(titulo = "¿Quién está en la reunión?", subtitulo = "Solo ellos y sus jefes verán la reunión, la minuta y los acuerdos. Dirección las ve todas.", personas = paraElegir, elegidas = setOf(2, 4), varias = true, onDismiss = {}, onConfirmar = {}, etiqueta = { "Empezar a grabar" }, nota = "A los de fuera los agregas después, en los datos de la reunión.")
+    }
+
+    /** La hoja salía sin nadie: no se podía convocar (26-12-2026). */
+    @Test
+    fun laHojaDePersonasEnsenaALaGente() {
+        capturar("40-quien-va.png", tema = false) {
+            HojaPersonas(titulo = "¿Quién va?", personas = paraElegir, elegidas = emptySet(), varias = true, onDismiss = {}, onConfirmar = {})
+        }
+        compose.onNode(hasText(paraElegir.first().nombre.orEmpty()) and hasClickAction()).assertIsDisplayed()
     }
 
     @Test @Config(sdk = [35], qualifiers = "w412dp-h1600dp-xxhdpi", application = Application::class)

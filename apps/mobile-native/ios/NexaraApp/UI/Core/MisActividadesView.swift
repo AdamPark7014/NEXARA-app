@@ -423,6 +423,7 @@ struct MisActividadesView: View {
         defer { iniciandoId = nil }
         do {
             try await CoreRepository.shared.iniciarActividad(activityId: a.id)
+            EvidenciaApertura.pedirCamara(a.id)
             onOpenActivity(a.id, tab)
             await load()
         } catch {

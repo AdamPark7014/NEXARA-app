@@ -50,7 +50,7 @@ enum ViaticoCadena {
             ("coordinacion", firma(0).isEmpty ? primero : firma(0)),
             ("direccion", firma(1).isEmpty ? "Dirección" : firma(1)),
             ("deposito", "Depósito"),
-            ("comprobacion", "Comprobación"),
+            ("comprobacion", "Tickets"),
         ]
         if st == "Rechazado" {
             let donde = min(max(v.approvalStep ?? 0, 0), 1) + 1

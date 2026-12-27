@@ -272,7 +272,7 @@ class NuevaCotizacionViewModel(app: Application) : AndroidViewModel(app) {
                 este.creada = id
                 actividadesRepo.iniciarActividad(id)
                 intento = null
-                _state.update { it.copy(iniciando = null, borrador = it.borrador.copy(activityId = id, proyecto = it.borrador.proyecto.ifBlank { texto.trim().take(160) })) }
+                _state.update { it.copy(iniciando = null, borrador = it.borrador.copy(activityId = id), ia = it.ia.copy(texto = it.ia.texto.ifBlank { texto.trim() })) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {

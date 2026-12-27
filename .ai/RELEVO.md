@@ -5,6 +5,14 @@
 
 
 
+- **2026-12-27 00:09 México (27-12 06:09 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Capataz: el trabajo del día en Android, y convocar reuniones que no dejaba elegir a nadie.** SIN PUBLICAR Y SIN DESPLEGAR. El corte de la 1.5.9 pasa a ser el commit de esta entrada cuando su CI pase completo.
+  Revisión del trabajo del día en Android (capturas de 4f1c20993): de 5 a 8. En 988e91cee falló solo una prueba de iPhone, la que contaba 9 accesos rápidos y ahora son 12.
+  Falla importante, solo Android: «¿Quién va?» y «Elegir proyecto, servicio o cliente» en Nueva reunión salían sin nadie, porque la lista iba dentro de una hoja que también se desplaza y medía cero de alto. El mismo código está en la 1.5.8 publicada (f03d75399). Lleva prueba nueva. Otras hojas: buscadas, no hay más con ese armado.
+  Corregido en Android e iPhone: en trabajo de escritorio «Iniciar» ya no pide además «Empezar», y también desde la lista y el detalle abre la cámara del paso; lo escrito para cotizar pasa a «Dime qué cotizar»; la ficha del proyecto deja un solo botón lleno; «Ver o rechazar» con palabras; motivo en dos líneas en Aprobaciones; el plazo de la herramienta sale solo ya entregada; «Tickets» en la cadena del viático. Solo Android: «Cuenta creada» no se cierra por accidente y el concepto de factura dice qué falta (iPhone ya lo hacía).
+  Recorrido (`scripts/perfiles/tareas.py`): el campo del viático es «Motivo» y «Empezar» es opcional.
+  Falta: unidad del material («80 Cable UTP»), «Interna (oficina) · de campo», doble regreso, un solo verbo para aprobar; tercera revisión de iPhone, tableta y fallas.
+  Pruebas: solo la revisión estructural de iOS en la laptop, por memoria; lo demás lo corre el CI.
+  Web y API: no aplica (la web no tiene estas fallas; no se revisó el verbo). Android: hecho. iOS: hecho.
 - **2026-12-26 23:24 México (27-12 05:24 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Tercera ronda del capataz en Android y sus correcciones en los dos teléfonos.** SIN PUBLICAR Y SIN DESPLEGAR. El corte de la 1.5.9 pasa a ser el commit de esta entrada cuando su CI pase completo.
   Ronda 3, Android en teléfono (capturas de 4f1c20993): de 5 a 7.5. Ningún perfil listo. iPhone, tableta, tareas y fallas: capturas en curso, sin calificar.
   Corregido en Android e iPhone: lo entregado ya no cuenta como pendiente y su renglón dice «En revisión»; Nómina ya no dice «1 de 4 días · 4 faltas» ni «1 de 0»; el cuadro Operativo solo sale a quien tiene ese módulo; «Te toca» en Inicio avisa del vehículo por recoger y del viático por comprobar, con su botón; accesos rápidos para quien lleva viáticos y vehículos y para RH; el gasto y el viático ya no traen categoría puesta; Herramientas abre en Préstamos si el kit está vacío; Viáticos abre en «Por facturar» si no hay propios; barra de avance vacía en 0; «1 pendiente» en singular.

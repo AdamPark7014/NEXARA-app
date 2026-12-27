@@ -261,6 +261,9 @@ object HerramientasRules {
         }
     }
 
+    /** Solo corre el plazo de lo que ya se entregó: «Vence mañana» junto a «Lista para recoger» se contradecía. */
+    fun correPlazo(prestamo: PrestamoHerramientaDto): Boolean = clave(prestamo.status) == "IN_USE"
+
     /** Rojo pasado el plazo, ámbar en los tres días previos, gris el resto. */
     fun tonoPlazo(iso: String?, hoy: LocalDate): Tono {
         val dias = diasPara(iso, hoy) ?: return Tono.NEUTRO

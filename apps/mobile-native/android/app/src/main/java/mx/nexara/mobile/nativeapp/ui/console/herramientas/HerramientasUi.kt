@@ -243,7 +243,7 @@ internal fun TarjetaPrestamo(
     val identificacion = HerramientasRules.identificacionPrestamo(prestamo)
     val estado = HerramientasRules.etiquetaEstado(prestamo.status)
     val plazo = HerramientasRules.textoPlazo(prestamo.expectedReturnDate, hoy)
-        ?.takeIf { HerramientasRules.estaAbierto(prestamo) }
+        ?.takeIf { HerramientasRules.correPlazo(prestamo) }
     val codigo = prestamo.pickupCode?.trim().orEmpty()
     val codigoVigente = HerramientasRules.codigoVigente(prestamo, ahora)
     val devolver = HerramientasRules.fechaCorta(prestamo.expectedReturnDate)

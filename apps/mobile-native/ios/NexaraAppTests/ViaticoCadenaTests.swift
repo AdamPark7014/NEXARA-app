@@ -12,7 +12,7 @@ final class ViaticoCadenaTests: XCTestCase {
 
     func testPendienteVaConElProjectManager() throws {
         let p = ViaticoCadena.pasos(try v(#"{"id":1,"estatus":"Pendiente","usuario":{"nombre":"Mariana López Herrera"}}"#))
-        XCTAssertEqual(p.map(\.etiqueta), ["Lo pidió Mariana", "Project manager", "Dirección", "Depósito", "Comprobación"])
+        XCTAssertEqual(p.map(\.etiqueta), ["Lo pidió Mariana", "Project manager", "Dirección", "Depósito", "Tickets"])
         XCTAssertEqual(estados(p), [.hecho, .actual, .pendiente, .pendiente, .pendiente])
     }
 

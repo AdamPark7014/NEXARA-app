@@ -375,7 +375,7 @@ struct ProyectoDetalleView: View {
         // Sin gestionar no se ve el plan: ni lo que le falta, ni el cierre, ni equipo, cronograma, alcance o historial.
         let faltan = gestiona ? ProyectoDetalleRules.faltantes(p) : []
         if !faltan.isEmpty {
-            NxAgrupada(titulo: faltan.count == 1 ? "Al plan le falta 1 cosa" : "Al plan le falta \(faltan.count) cosas") {
+            NxAgrupada(titulo: faltan.count == 1 ? "Al plan le falta 1 cosa" : "Al plan le faltan \(faltan.count) cosas") {
                 ForEach(Array(faltan.enumerated()), id: \.element.id) { i, f in
                     if i > 0 { NxAgrupadaDivisor() }
                     NxFila(titulo: f.etiqueta, subtitulo: f.ayuda, chevron: true, onClick: {
@@ -550,6 +550,11 @@ struct ProyectoDetalleView: View {
         if gestiona { historialDelProyecto(p) }
     }
 
+    /// Un solo botón lleno en la ficha: el del paso que toca.
+    private func hayPasoAsignable(_ p: ProyectoDetalle) -> Bool {
+        ProyectoDetalleRules.gestiona(p) && PasoAsignableRules.pasoActual(flujo) != nil
+    }
+
     /// Estado, nombre, quién lo lleva, cliente, botones de estado y las etapas (como la cabecera de la web).
     private func cabecera(_ p: ProyectoDetalle) -> some View {
         let acciones = puedeEditar(p) ? ProyectoDetalleRules.accionesDeEstado(p.status) : []
@@ -598,7 +603,9 @@ struct ProyectoDetalleView: View {
                     Text(cliente).font(NxV2Type.cuerpo).foregroundStyle(NxColors.fg2)
                 }
             }
-            if let principal {
+            if let principal, hayPasoAsignable(p) {
+                NxSecondaryButton(principal.etiqueta, fullWidth: true) { if !ocupado { accionPedida = principal } }
+            } else if let principal {
                 NxPrimaryButton(principal.etiqueta, loading: ocupado, enabled: !ocupado) { accionPedida = principal }
             }
             if puedeEditar(p) {
@@ -621,8 +628,13 @@ struct ProyectoDetalleView: View {
                 .fixedSize(horizontal: false, vertical: true)
             switch paso.accion {
             case .actividad:
-                NxPrimaryButton("Nueva actividad") { nuevaActividad = true }
-                    .padding(.top, 4)
+                if hayPasoAsignable(p) {
+                    NxSecondaryButton("Nueva actividad", fullWidth: true) { nuevaActividad = true }
+                        .padding(.top, 4)
+                } else {
+                    NxPrimaryButton("Nueva actividad") { nuevaActividad = true }
+                        .padding(.top, 4)
+                }
             case .facturar:
                 if let cotizacionId = p.cotizacion?.id {
                     NavigationLink {

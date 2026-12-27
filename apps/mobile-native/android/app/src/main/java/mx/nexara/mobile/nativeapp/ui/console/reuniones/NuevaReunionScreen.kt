@@ -301,15 +301,17 @@ private fun HojaDestino(
         }
     }
     val lista = remember(opciones, busqueda) { opciones.filter { busqueda.isBlank() || it.second.lowercase().contains(busqueda.trim().lowercase()) } }
-    NxSheet(onDismiss = onDismiss, titulo = "Elegir ${destino.etiqueta.replaceFirst("De ", "")}", fraccionDeAlto = 0.85f) {
-        NxSearchField(value = busqueda, onValueChange = { busqueda = it }, placeholder = "Buscar")
-        when {
-            s.cargandoOpciones && s.opciones == null -> Text("Cargando…", style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted, modifier = Modifier.padding(vertical = 16.dp))
-            s.errorOpciones != null && s.opciones == null -> NxErrorBlock(s.errorOpciones, onRetry = onReintentar)
-            lista.isEmpty() -> NxInfoNote(if (busqueda.isBlank()) "No hay nada que elegir aquí todavía." else "Nada se llama así.")
-            else -> LazyColumn(Modifier.weight(1f, fill = false)) {
-                items(lista, key = { it.first }) { (id, nombre) ->
-                    NxFila(principal = nombre, onClick = { onElegir(id) }, maxLineasPrincipal = 2)
+    NxSheet(onDismiss = onDismiss, titulo = "Elegir ${destino.etiqueta.replaceFirst("De ", "")}", fraccionDeAlto = 0.85f, desplazable = false) {
+        Column(Modifier.weight(1f).padding(horizontal = NxMedidas.MargenLateral).padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            NxSearchField(value = busqueda, onValueChange = { busqueda = it }, placeholder = "Buscar")
+            when {
+                s.cargandoOpciones && s.opciones == null -> Text("Cargando…", style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted, modifier = Modifier.padding(vertical = 16.dp))
+                s.errorOpciones != null && s.opciones == null -> NxErrorBlock(s.errorOpciones, onRetry = onReintentar)
+                lista.isEmpty() -> NxInfoNote(if (busqueda.isBlank()) "No hay nada que elegir aquí todavía." else "Nada se llama así.")
+                else -> LazyColumn(Modifier.weight(1f, fill = false)) {
+                    items(lista, key = { it.first }) { (id, nombre) ->
+                        NxFila(principal = nombre, onClick = { onElegir(id) }, maxLineasPrincipal = 2)
+                    }
                 }
             }
         }

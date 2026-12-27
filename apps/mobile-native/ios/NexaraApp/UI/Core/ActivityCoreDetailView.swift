@@ -1145,6 +1145,7 @@ struct ActivityCoreDetailView: View {
         defer { iniciando = false }
         do {
             try await CoreRepository.shared.iniciarActividad(activityId: activityId)
+            EvidenciaApertura.pedirCamara(activityId)
             recarga += 1
             tab = .evidencias
             snack = "Actividad iniciada"

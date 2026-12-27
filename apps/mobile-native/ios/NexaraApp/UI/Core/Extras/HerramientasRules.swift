@@ -341,6 +341,9 @@ enum HerramientasReglas {
         }
     }
 
+    /// Solo corre el plazo de lo que ya se entregó: «Vence mañana» junto a «Lista para recoger» se contradecía.
+    static func correPlazo(_ prestamo: PrestamoHerramienta) -> Bool { clave(prestamo.status) == "IN_USE" }
+
     /// Rojo pasado el plazo, ámbar en los tres días previos, gris el resto.
     static func tonoPlazo(_ iso: String?, hoy: Dia) -> Tono {
         guard let dias = diasPara(iso, hoy: hoy) else { return .neutro }

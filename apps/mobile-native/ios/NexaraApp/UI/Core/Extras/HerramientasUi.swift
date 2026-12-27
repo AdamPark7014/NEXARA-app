@@ -424,7 +424,7 @@ struct TarjetaPrestamo: View {
         let identificacion = HerramientasReglas.identificacionPrestamo(prestamo)
         let estado = HerramientasReglas.etiquetaEstado(prestamo.status)
         let abierto = HerramientasReglas.estaAbierto(prestamo)
-        let plazo = abierto ? HerramientasReglas.textoPlazo(prestamo.expectedReturnDate, hoy: hoy) : nil
+        let plazo = HerramientasReglas.correPlazo(prestamo) ? HerramientasReglas.textoPlazo(prestamo.expectedReturnDate, hoy: hoy) : nil
         let codigo = prestamo.pickupCode?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let codigoVigente = HerramientasReglas.codigoVigente(prestamo, ahora: ahora)
         let devolver = HerramientasReglas.fechaCorta(prestamo.expectedReturnDate)

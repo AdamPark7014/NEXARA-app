@@ -92,40 +92,44 @@ internal fun HojaPersonas(
         onDismiss = onDismiss,
         titulo = titulo,
         fraccionDeAlto = 0.85f,
+        desplazable = false,
         etiquetaAccion = if (varias) etiqueta(marcadas.size) else null,
         onAccion = if (varias) ({ onConfirmar(marcadas) }) else null,
         accionHabilitada = marcadas.isNotEmpty() || motivoSinNadie == null,
         accionCargando = guardando,
         motivoDeshabilitada = motivoSinNadie.takeIf { marcadas.isEmpty() },
     ) {
-        val explicacion = listOfNotNull(subtitulo, nota)
-        if (explicacion.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                explicacion.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted) }
-            }
-        }
-        NxSearchField(value = busqueda, onValueChange = { busqueda = it }, placeholder = "Buscar por nombre")
-        when {
-            cargando && personas.isEmpty() -> Text("Cargando al equipo…", style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted, modifier = Modifier.padding(vertical = 16.dp))
-            error != null && personas.isEmpty() -> Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 16.dp)) {
-                Text(error, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText)
-                if (onReintentar != null) TextButton(onClick = onReintentar) { Text("Reintentar") }
-            }
-            lista.isEmpty() -> Text(
-                if (busqueda.isBlank()) sinPersonas else "Nadie se llama así.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = NxColors.Muted,
-                modifier = Modifier.padding(vertical = 16.dp),
-            )
-            else -> LazyColumn(Modifier.weight(1f, fill = false)) {
-                val tocar: (Long) -> Unit = { id -> if (varias) marcadas = if (id in marcadas) marcadas - id else marcadas + id else onConfirmar(setOf(id)) }
-                val primero = quiza.takeIf { busqueda.isBlank() }.orEmpty()
-                if (primero.isNotEmpty()) {
-                    item(key = "quiza") { Rotulo("Quizá") }
-                    items(primero, key = { "q${it.id}" }) { p -> FilaPersona(p, p.id in marcadas, tocar) }
-                    item(key = "los-demas") { Rotulo("Todo el equipo") }
+        // La lista ya se desplaza sola: dentro de otra que también se desplaza medía cero de alto y no salía nadie (26-12-2026).
+        Column(Modifier.weight(1f).padding(horizontal = NxMedidas.MargenLateral).padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            val explicacion = listOfNotNull(subtitulo, nota)
+            if (explicacion.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    explicacion.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted) }
                 }
-                items(lista.filter { p -> primero.none { it.id == p.id } }, key = { it.id ?: 0L }) { p -> FilaPersona(p, p.id in marcadas, tocar) }
+            }
+            NxSearchField(value = busqueda, onValueChange = { busqueda = it }, placeholder = "Buscar por nombre")
+            when {
+                cargando && personas.isEmpty() -> Text("Cargando al equipo…", style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted, modifier = Modifier.padding(vertical = 16.dp))
+                error != null && personas.isEmpty() -> Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 16.dp)) {
+                    Text(error, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText)
+                    if (onReintentar != null) TextButton(onClick = onReintentar) { Text("Reintentar") }
+                }
+                lista.isEmpty() -> Text(
+                    if (busqueda.isBlank()) sinPersonas else "Nadie se llama así.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = NxColors.Muted,
+                    modifier = Modifier.padding(vertical = 16.dp),
+                )
+                else -> LazyColumn(Modifier.weight(1f, fill = false)) {
+                    val tocar: (Long) -> Unit = { id -> if (varias) marcadas = if (id in marcadas) marcadas - id else marcadas + id else onConfirmar(setOf(id)) }
+                    val primero = quiza.takeIf { busqueda.isBlank() }.orEmpty()
+                    if (primero.isNotEmpty()) {
+                        item(key = "quiza") { Rotulo("Quizá") }
+                        items(primero, key = { "q${it.id}" }) { p -> FilaPersona(p, p.id in marcadas, tocar) }
+                        item(key = "los-demas") { Rotulo("Todo el equipo") }
+                    }
+                    items(lista.filter { p -> primero.none { it.id == p.id } }, key = { it.id ?: 0L }) { p -> FilaPersona(p, p.id in marcadas, tocar) }
+                }
             }
         }
     }

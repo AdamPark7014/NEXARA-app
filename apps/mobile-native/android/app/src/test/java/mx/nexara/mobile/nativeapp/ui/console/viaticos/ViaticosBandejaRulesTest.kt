@@ -56,7 +56,7 @@ class ViaticosBandejaRulesTest {
             approvalTrail = listOf(mapOf("action" to "aprobado", "userName" to "Lizeth Antonio")),
         )
         val c = ViaticoCadenaRules.cadena(v)
-        assertEquals(listOf("Lo pidió Óscar", "Lizeth", "Dirección", "Depósito", "Comprobación"), c.map { it.etiqueta })
+        assertEquals(listOf("Lo pidió Óscar", "Lizeth", "Dirección", "Depósito", "Tickets"), c.map { it.etiqueta })
         assertEquals(listOf(EstadoPaso.HECHO, EstadoPaso.HECHO, EstadoPaso.ACTUAL, EstadoPaso.PENDIENTE, EstadoPaso.PENDIENTE), c.map { it.estado })
 
         val r = ViaticoCadenaRules.cadena(v.copy(estatus = "Rechazado", approvalStep = 1, approvalTrail = "no es lista"))

@@ -209,11 +209,16 @@ struct RenglonDeDecision: View {
                             .foregroundStyle(NxColors.fg)
                             .lineLimit(abierto ? nil : 2)
                         if !linea.isEmpty {
-                            // La fila se abre: ahí están el detalle completo y «Rechazar».
-                            (seAbre ? Text("\(linea) ") + Text(Image(systemName: "chevron.down")) : Text(linea))
+                            Text(linea)
                                 .font(NxV2Type.secundario)
                                 .foregroundStyle(NxColors.muted)
                                 .lineLimit(abierto ? nil : 2)
+                        }
+                        // Con palabras y no con una flecha: ahí están el detalle completo y «Rechazar». La fila entera es el botón.
+                        if seAbre {
+                            Text("Ver o rechazar")
+                                .font(NxV2Type.secundarioFuerte)
+                                .foregroundStyle(NxColors.brandText)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)

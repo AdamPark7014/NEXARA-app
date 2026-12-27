@@ -801,7 +801,9 @@ fun EvidenceCaptureFlow(
     LaunchedEffect(flow?.status, loading) {
         if (flow == null || loading || !EvidenciaApertura.tomar(activity.id) || locked) return@LaunchedEffect
         when {
-            sinFotoDeEscritorio && (step == STEP_ENTRY || step == STEP_EXIT) -> Unit
+            // De escritorio, «Iniciar» ya fue el toque: pedir además «Empezar» era iniciar dos veces.
+            sinFotoDeEscritorio && step == STEP_ENTRY -> empezarOTerminarSinFoto(KIND_ENTRY)
+            sinFotoDeEscritorio && step == STEP_EXIT -> Unit
             step == STEP_ENTRY -> cameraKind = KIND_ENTRY
             step == STEP_PHOTOS && !porCampos && !deEscritorio && flow?.evidencePhotos.orEmpty().size < photoRequired ->
                 cameraKind = KIND_EVIDENCE

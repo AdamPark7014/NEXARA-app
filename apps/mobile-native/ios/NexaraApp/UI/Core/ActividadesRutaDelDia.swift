@@ -493,6 +493,7 @@ struct ActividadesRutaDelDiaView: View {
         defer { iniciandoId = nil }
         do {
             try await CoreRepository.shared.iniciarActividad(activityId: a.id)
+            EvidenciaApertura.pedirCamara(a.id)
             ruta = .actividad(id: a.id, tab: tab)
             if let siguiente = try? await CoreRepository.shared.myActivities() { data = siguiente }
         } catch {

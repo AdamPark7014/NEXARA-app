@@ -302,6 +302,8 @@ fun ProyectoDetalleScreen(
                     // Editar pide lo mismo que cambiar el estado, y además llevar el proyecto.
                     val puedeEditar = vm.puedeCambiar(p)
                     val seccion = secciones.firstOrNull { it.name == seccionNombre } ?: ProyectoDetalleRules.Seccion.RESUMEN
+                    // Un solo botón lleno en la ficha: el del paso que toca.
+                    val hayPasoAsignable = gestiona && PasoAsignableRules.pasoActual(state.expediente?.flujo) != null
                     item(key = "cabecera") {
                         Cabecera(
                             p = p,
@@ -312,6 +314,7 @@ fun ProyectoDetalleScreen(
                             onAccion = { accionPedida = it },
                             onComercial = if (state.puedePasarAComercial) ({ preguntaComercial = true }) else null,
                             onEditar = if (puedeEditar) ({ seccionAEditar = null; editando = true }) else null,
+                            discreta = hayPasoAsignable,
                         )
                     }
                     ProyectoDetalleRules.siguientePaso(p)?.takeIf { gestiona }?.let { paso ->
@@ -319,6 +322,7 @@ fun ProyectoDetalleScreen(
                             val cotizacionId = p.cotizacion?.id
                             SiguientePasoTarjeta(
                                 paso = paso,
+                                discreta = hayPasoAsignable,
                                 onAccion = when (paso.accion) {
                                     ProyectoDetalleRules.AccionDePaso.ACTIVIDAD -> onNuevaActividad
                                     ProyectoDetalleRules.AccionDePaso.FACTURAR ->
@@ -387,7 +391,7 @@ fun ProyectoDetalleScreen(
                                 item(key = "falta") {
                                     MoreTarjeta {
                                         Text(
-                                            if (faltan.size == 1) "Al plan le falta 1 cosa" else "Al plan le falta ${faltan.size} cosas",
+                                            if (faltan.size == 1) "Al plan le falta 1 cosa" else "Al plan le faltan ${faltan.size} cosas",
                                             fontSize = 14.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = NxColors.Slate,
@@ -630,6 +634,8 @@ private fun Cabecera(
     onComercial: (() -> Unit)? = null,
     /** «Editar el plan»; `null` = quien mira no lo lleva. */
     onEditar: (() -> Unit)? = null,
+    /** Ya hay un botón lleno abajo, el del paso que toca. */
+    discreta: Boolean = false,
 ) {
     MoreTarjeta {
         val principal = ProyectoDetalleRules.accionPrincipal(acciones)
@@ -669,7 +675,10 @@ private fun Cabecera(
         )
         val quien = listOfNotNull(p.responsable?.nombre?.let { "$it · Responsable" }, p.client?.name)
         quien.forEach { Text(it, fontSize = 14.sp, color = NxUi.Fg2) }
-        principal?.let { a -> NxPrimaryButton(text = a.etiqueta, onClick = { onAccion(a) }, enabled = !ocupado, loading = ocupado) }
+        principal?.let { a ->
+            if (discreta) NxSecondaryButton(text = a.etiqueta, onClick = { onAccion(a) }, enabled = !ocupado, modifier = Modifier.fillMaxWidth())
+            else NxPrimaryButton(text = a.etiqueta, onClick = { onAccion(a) }, enabled = !ocupado, loading = ocupado)
+        }
         onEditar?.let {
             NxSecondaryButton(text = "Editar el plan", onClick = it, icon = Icons.Outlined.Edit, modifier = Modifier.fillMaxWidth())
         }
@@ -753,7 +762,7 @@ private fun Cronologia(pasos: List<ProyectoDetalleRules.PasoCronologia>) {
 }
 
 @Composable
-private fun SiguientePasoTarjeta(paso: ProyectoDetalleRules.SiguientePaso, onAccion: (() -> Unit)?) {
+private fun SiguientePasoTarjeta(paso: ProyectoDetalleRules.SiguientePaso, discreta: Boolean, onAccion: (() -> Unit)?) {
     MoreTarjeta {
         Column(
             Modifier.fillMaxWidth().background(NxColors.BrandTint, RoundedCornerShape(12.dp)).padding(14.dp),
@@ -766,7 +775,8 @@ private fun SiguientePasoTarjeta(paso: ProyectoDetalleRules.SiguientePaso, onAcc
                     ProyectoDetalleRules.AccionDePaso.FACTURAR -> "Abrir cotización"
                     else -> "Nueva actividad"
                 }
-                NxPrimaryButton(text = etiqueta, onClick = onAccion, modifier = Modifier.padding(top = 4.dp))
+                if (discreta) NxSecondaryButton(text = etiqueta, onClick = onAccion, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+                else NxPrimaryButton(text = etiqueta, onClick = onAccion, modifier = Modifier.padding(top = 4.dp))
             }
         }
     }

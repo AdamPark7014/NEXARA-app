@@ -260,6 +260,7 @@ fun ActivityDetailScreen(
             iniciarError = null
             try {
                 withContext(Dispatchers.IO) { coreRepo.iniciarActividad(detail.id) }
+                EvidenciaApertura.pedirCamara(detail.id)
                 recarga++
                 // Lo siguiente es la foto de entrada.
                 selectedTab = ACTIVITY_TAB_EVIDENCIAS

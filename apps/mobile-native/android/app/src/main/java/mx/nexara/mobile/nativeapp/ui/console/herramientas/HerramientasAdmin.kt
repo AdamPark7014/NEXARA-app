@@ -349,7 +349,7 @@ private fun TarjetaPrestamoEmpresa(
     onOtraFecha: (() -> Unit)? = null,
     onCorregido: (() -> Unit)? = null,
 ) {
-    val plazo = HerramientasRules.textoPlazo(prestamo.expectedReturnDate, hoy)?.takeIf { HerramientasRules.estaAbierto(prestamo) }
+    val plazo = HerramientasRules.textoPlazo(prestamo.expectedReturnDate, hoy)?.takeIf { HerramientasRules.correPlazo(prestamo) }
     FilaDeHerramienta {
         // Dos líneas, igual que en iPhone: la pieza con su plazo a la derecha, y quién la trae con su identificación.
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

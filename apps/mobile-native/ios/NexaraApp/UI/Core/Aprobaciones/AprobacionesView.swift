@@ -845,7 +845,7 @@ private struct FilaDeAprobacion: View {
 
     private var textos: some View {
         VStack(alignment: .leading, spacing: 2) {
-            // Ronda 3 (19-12-2026): cada renglón en UNA línea (antes hasta 2 cada uno, filas de 5-6 líneas): título, concepto y
+            // Ronda 3 (19-12-2026): cada renglón en UNA línea (antes hasta 2 cada uno, filas de 5-6 líneas), salvo el concepto: título, concepto y
             // quién la pide con su folio. El texto completo va en el detalle y en la etiqueta de VoiceOver.
             Text(fila.titulo)
                 .font(NxV2Type.cuerpoFuerte)
@@ -856,7 +856,8 @@ private struct FilaDeAprobacion: View {
                 Text(concepto)
                     .font(NxV2Type.secundario)
                     .foregroundStyle(NxColors.muted)
-                    .lineLimit(1)
+                    // Dos: el motivo cortado a media frase no deja decidir desde la fila.
+                    .lineLimit(2)
                     .multilineTextAlignment(.leading)
             }
             if !fila.solicitaYFolio.isEmpty {

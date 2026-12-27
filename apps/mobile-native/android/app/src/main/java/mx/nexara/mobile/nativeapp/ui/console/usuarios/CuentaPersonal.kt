@@ -139,6 +139,8 @@ internal fun HojaPersona(
         NxSheet(
             onDismiss = cerrar,
             titulo = "Cuenta creada",
+            // La contraseña no se vuelve a ver: solo se cierra con «Listo».
+            protegida = true,
             etiquetaAccion = "Copiar correo y contraseña",
             onAccion = { copiarAlPortapapeles(context, "Acceso", "Usuario: ${lista.email.orEmpty()}\nContraseña: $contrasena") },
             etiquetaCancelar = "Listo",
