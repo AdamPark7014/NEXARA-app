@@ -5,6 +5,12 @@
 
 
 
+- **2026-12-27 15:14 México (21:14 UTC) · claude-code (laptop, hilo «Terminar pendientes de la otra cuenta») · DESPLEGADO 56da303ad: login de clientes y ranking completo.**
+  Producción: API y web en 56da303ad desde las 21:13 UTC, con `deploy/publicar.sh`, sin migraciones, sin corte y 0 errores. OK escrito de Adam a las 21:05 UTC para todo junto, avisado de lo que traía además: primer paso automático en actividades de oficina, «Aprobar» en vez de «Autorizar» y el puesto en la asistencia del equipo. CI 52159272263 en verde completo.
+  NO incluye lo que main tiene después de 56da303ad (tableta, iPad, factura).
+  Para regresar: `nexara-api:prev` y `nexara-web:prev` (87afd9213) y `/root/respaldos-predeploy/nexara-20261227-210544-antes-56da303a.dump` (no se probó restaurarlo). Disco del servidor: 89 %, 8.8 GB libres.
+  Sin probar en producción: pantallas con sesión y el login de un cliente real (aún no hay ninguno con acceso). El capataz no se corrió de nuevo; panel y salas siguen en 5.1.
+  Web: hecho. API: hecho. Android e iOS: sin publicar (van por tiendas).
 - **2026-12-27 14:32 México (27-12 20:32 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Las hojas del iPad miden lo que su contenido.** SOLO EN LOCAL, junto con Documentos, Vehículos, Desempeño y la hoja de concepto; falta su CI (aquí solo la revisión estructural de iOS).
   En el iPad toda hoja salía del mismo tamaño: los formularios cortados con media pantalla libre y los avisos casi vacíos. Ahora toman el alto de su contenido, con tope en la pantalla (`NxAltoDeHojaEnTableta`, con prueba). Necesita iPadOS 18; en 17 queda como estaba. Las hojas con lista propia abren a 760.
   Web: no aplica. API: no aplica. Android: no aplica (allá la hoja ya mide su contenido). iOS: hecho, por ver en capturas.
