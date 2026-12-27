@@ -6,7 +6,7 @@ Autorizar Papelería
 Autorizar
 Préstamos de vehículo · 1
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 27 dic 03:43 a 08:37 · Cámaras Plantel Norte · Llevar cámaras y escalera
+Pablo Nieto · 27 dic 10:23 a 15:17 · Cámaras Plantel Norte · Llevar cámaras y escalera
 Ver o rechazar
 Aprobar Chevrolet Tornado · TSK-77-20
 Aprobar
@@ -29,7 +29,9 @@ Ver o rechazar
 Aprobar REQ-000001 · Cable para Plantel Norte
 Aprobar
 Material por aprobar · 1
-80 m de Cable UTP Cat 6 y 20 Conector RJ45 Cat 6
+80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
+Aprobar 80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
+Aprobar
 Volver
 Aprobaciones
 Inicio

@@ -1,5 +1,3 @@
-Evidencia: 0 de 4 pasos, Sigue: Empezar
-Iniciar
 Accesos rápidos
 Editar
 Cotizar
@@ -15,10 +13,10 @@ Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 03:37, GPS activo, llevas 23 min
-En jornada desde 03:37
+En jornada desde 10:17, GPS activo, llevas 21 min
+En jornada desde 10:17
 GPS activo
-23 min
+21 min
 hoy
 Comida
 Terminar jornada
@@ -37,6 +35,11 @@ Empezar
 Limpiar y ordenar el escritorio
 15 minutos
 Empezar
+Mis pendientes
+Anotar
+Proyectos, 1 en obra
+Servicios, Pólizas y tickets
+Operativo, Tareas de la oficina
 Inicio
 Inicio
 Actividades, 1 sin leer

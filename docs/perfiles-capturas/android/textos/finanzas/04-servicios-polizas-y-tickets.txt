@@ -3,8 +3,7 @@ Abiertos
 Terminados
 Clientes
 Buscar
-No tienes tickets abiertos
-Cuando te asignen uno, aparece aquí.
+Sin tickets abiertos
 Volver
 Servicios
 Nuevo ticket

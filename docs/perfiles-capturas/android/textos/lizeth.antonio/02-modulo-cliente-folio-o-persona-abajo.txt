@@ -3,11 +3,11 @@ Módulo, cliente, folio o persona
 Limpiar búsqueda
 Módulos
 Operativo
-Clientes y obra
+Tareas de oficina y clientes finales
 Desempeño
-Equipo
+Cumplimiento y horas del equipo
 Viáticos
-Dinero
+Pide y comprueba con tu ticket
 Personas
 Hugo Paredes
 Persona

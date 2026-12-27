@@ -3,9 +3,9 @@ Módulo, cliente, folio o persona
 Limpiar búsqueda
 Módulos
 Supervisión
-Equipo
+Plan de mañana y cierre del día
 Desempeño
-Equipo
+Cumplimiento y horas del equipo
 Personas
 Hugo Paredes
 Persona

@@ -2,7 +2,7 @@ Cerrar hoja
 Nueva factura
 Cancelar
 La emitimos
-Nos la dieron
+La recibimos
 Elegir cliente
 Rellena los datos de su constancia
 Razón social del cliente

@@ -1,5 +1,4 @@
 Mapa del equipo: 9 en jornada. Toca para abrir el mapa.
-9 en jornada · todos
 8
 al día
 1
@@ -17,7 +16,7 @@ Ver o rechazar
 Autorizar Comida del equipo
 Autorizar
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 27 dic 03:43 a 08:37
+Pablo Nieto · 27 dic 10:23 a 15:17 · Cámaras Plantel Norte
 Ver o rechazar
 Aprobar Chevrolet Tornado · TSK-77-20
 Aprobar
@@ -34,6 +33,8 @@ Checaron entrada y siguen dentro
 9
 de 9
 Actividades a tiempo
+1 de 1 a tiempo
+100 %
 Inicio
 Inicio
 Actividades

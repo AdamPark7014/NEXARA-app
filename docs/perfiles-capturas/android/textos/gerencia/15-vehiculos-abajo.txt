@@ -1,19 +1,12 @@
+Solicitudes por aprobar · 1
 Chevrolet Tornado · TSK-77-20
 Pablo Nieto
-27 dic, 03:43 → 27 dic, 08:37
+27 dic, 10:23 → 27 dic, 15:17
 «Llevar cámaras y escalera»
 Rechazar
 Aprobar
 Este mes
-Costo del mes
-—
-Recorridos
-—
-Por kilómetro
-—
-Gastos generales
-La parte del costo que no es de un proyecto: oficina y vehículos parados.
-$0.00
+Todavía no hay gastos ni recorridos
 Por atender · 3
 Chevrolet Tornado: sin ficha
 Súbele el manual y sus datos para sacarle costo y programa de servicio.
@@ -21,6 +14,14 @@ Nissan NP300 blanca: sin ficha
 Súbele el manual y sus datos para sacarle costo y programa de servicio.
 Toyota Hilux gris: sin ficha
 Súbele el manual y sus datos para sacarle costo y programa de servicio.
+Flotilla
+3 en total, 0 afuera
+Chevrolet Tornado · TSK-77-20
+La pidió Pablo Nieto
+Pedida
+Nissan NP300 blanca · TRB-41-08
+Apartada para Ana Solís
+Apartada
 Volver
 Vehículos
 Asignar vehículo

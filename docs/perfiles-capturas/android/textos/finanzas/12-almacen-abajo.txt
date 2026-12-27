@@ -1,7 +1,14 @@
 Bajo mínimo
 Inventario
-Nada bajo mínimo
-Ningún producto está por acabarse. Toca para ver el inventario.
+Conector RJ45 Cat 6
+En existencia
+Hay 200 · Almacén central
+Cámara domo 4 MP
+En existencia
+Hay 6 · Almacén central
+Tubo conduit 3/4
+En existencia
+Hay 45 · 12 reservados · Almacén central
 Material para el personal
 Pedir, asignar, entregar y comprobar
 Pedir compra
@@ -12,7 +19,7 @@ Comparar proveedores
 Pide precio a varios y elige
 Proveedores
 0 registrados
-Valor del inventario
+Faltan costos para saber cuánto vale el inventario
 4 artículos · 4 sin costo capturado
 Volver
 Almacén
