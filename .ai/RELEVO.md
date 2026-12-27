@@ -5,6 +5,14 @@
 
 
 
+- **2026-12-26 19:05 México (01:05 UTC) · claude-code (laptop, hilo «Terminar pendientes de la otra cuenta») · Revisión visual de CFDI, filtros, salas, portal, Soluciones y Cobertura.** SIN DESPLEGAR. Solo `apps/web`, sin migraciones.
+  «Preparar CFDI»: con PUE y forma 99 enseñaba «01 · Efectivo» sin que nadie lo eligiera; ahora pide elegir. Un solo aviso de timbrado de prueba y uno de póliza, campos sin texto cortado, botones alineados.
+  `FilterToolbar` (Usuarios, Plantilla y otras once pantallas): selectores y fechas de Nexara, ya no los del navegador; en el teléfono se leen completos.
+  Salas: sin hueco bajo la hora en el teléfono. Portal: la conversación ya no ocupa todo el monitor. Soluciones y Cobertura: foto y mapa en la primera vista, sin ciudades cortadas ni texto sobre foto clara.
+  Verificado: tipos limpios, 555 pruebas de lo tocado y compilación local. Capataz en 11 tamaños, tema claro, dos rondas: **0/10** en sitio y en ERP. Queda lo general: pocas fotos reales en la web pública, tamaños de letra y botones del panel, tabla de conceptos de 7 columnas en el teléfono, salto al cargar Plantilla, acciones que se deslizan en el encabezado. No se vio tema oscuro ni capataz de salas con mensajes y portal (esos, a ojo).
+  Con 0/10 no se despliega sin que Adam lo apruebe por escrito. Falta su visto bueno a Soluciones y Cobertura.
+  Web: hecho. API, Android y iOS: no aplica.
+
 - **2026-12-26 18:40 México (27-12 00:40 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Primera ronda del capataz en las apps y sus correcciones.** SIN PUBLICAR Y SIN DESPLEGAR. El corte a28b493f2 queda reemplazado por el commit de esta entrada cuando su CI pase completo.
   Ronda 1 con revisores aparte, sobre las capturas de los 11 perfiles: Android de 5 a 7.5 (1 bloqueo) e iPhone de 5 a 7.5 (13 graves). Ningún perfil listo.
   Corregido en los dos teléfonos: Inicio decía «9 tareas» y Operativo «Sin tareas abiertas»; la actividad de ahora ya no se repite en «¿Qué sigue?» y «Retomar» solo sale si ya se empezó; lo que se aprueba se lee en dos renglones; índice del equipo en 0 con pocas entregas ya no sale; sin sueldo capturado sale «—»; costo y recorridos sin datos, «—»; «Tu semana» del Perfil incluye sábado y domingo si son hoy o se trabajaron; «Tu lugar» sin lugar es un renglón; «Sin actividades pendientes» en vez de «Todo al día»; «Convocar» se apaga sin convocados; Almacén › Material abre solo el material; Centro de control distingue sus aprobaciones de las demás.
