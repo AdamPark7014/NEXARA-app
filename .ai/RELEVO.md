@@ -5,6 +5,9 @@
 
 
 
+- **2026-12-27 14:32 México (27-12 20:32 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Las hojas del iPad miden lo que su contenido.** SOLO EN LOCAL, junto con Documentos, Vehículos, Desempeño y la hoja de concepto; falta su CI (aquí solo la revisión estructural de iOS).
+  En el iPad toda hoja salía del mismo tamaño: los formularios cortados con media pantalla libre y los avisos casi vacíos. Ahora toman el alto de su contenido, con tope en la pantalla (`NxAltoDeHojaEnTableta`, con prueba). Necesita iPadOS 18; en 17 queda como estaba. Las hojas con lista propia abren a 760.
+  Web: no aplica. API: no aplica. Android: no aplica (allá la hoja ya mide su contenido). iOS: hecho, por ver en capturas.
 - **2026-12-27 14:31 México (27-12 20:31 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Documentos en tableta: la lista a la izquierda y el documento a la derecha.** SOLO EN LOCAL, junto con Vehículos, Desempeño y la hoja de concepto; falta su CI (aquí solo la revisión estructural de iOS).
   Abre solo el primero; editar, emitir, PDF y «Otro igual» siguen igual. En el teléfono no cambia. Faltan Herramientas y Asistencia, donde cada renglón es una acción y no una ficha.
   Web: no aplica. API: no aplica. Android: hecho. iOS: hecho.

@@ -16,4 +16,13 @@ final class NxPanelesTests: XCTestCase {
         XCTAssertEqual(NxPaneles.anchoLista(1024), 360)
         XCTAssertEqual(NxPaneles.anchoLista(1366), 440)
     }
+
+    /// La hoja del iPad mide lo que su contenido: ni cortada con pantalla libre abajo, ni vacía con dos renglones.
+    func testLaHojaMideLoQueSuContenido() {
+        XCTAssertEqual(NxAltoDeHojaEnTableta.de(contenido: 700, pantalla: 1180), 700)
+        XCTAssertEqual(NxAltoDeHojaEnTableta.de(contenido: 1500, pantalla: 1180), 1084)
+        XCTAssertEqual(NxAltoDeHojaEnTableta.de(contenido: 120, pantalla: 1180), 260)
+        XCTAssertEqual(NxAltoDeHojaEnTableta.de(contenido: nil, pantalla: 1180), 760)
+        XCTAssertEqual(NxAltoDeHojaEnTableta.de(contenido: nil, pantalla: 820), 724)
+    }
 }

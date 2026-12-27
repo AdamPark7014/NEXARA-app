@@ -38,6 +38,45 @@ enum NxSheetSize {
     }
 }
 
+/// En el iPad la hoja va al centro y no hace caso de los detents: siempre medía lo mismo, así que un formulario salía cortado con
+/// media pantalla libre abajo y un aviso de dos renglones, casi vacío. Aquí toma el alto de su contenido, sin pasarse de la pantalla.
+struct NxTamanoEnTableta: ViewModifier {
+    let alto: CGFloat?
+
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *), UIDevice.current.userInterfaceIdiom == .pad {
+            content.presentationSizing(NxMedidaDeTableta(
+                alto: NxAltoDeHojaEnTableta.de(contenido: alto, pantalla: UIScreen.main.bounds.height)
+            ))
+        } else {
+            content
+        }
+    }
+}
+
+@available(iOS 18.0, *)
+private struct NxMedidaDeTableta: PresentationSizing {
+    let alto: CGFloat
+
+    func proposedSize(for root: PresentationSizingRoot, context: PresentationSizingContext) -> ProposedViewSize {
+        ProposedViewSize(width: NxAltoDeHojaEnTableta.ancho, height: alto)
+    }
+}
+
+/// Las medidas, aparte para probarlas.
+enum NxAltoDeHojaEnTableta {
+    static let ancho: CGFloat = 600
+    static let minimo: CGFloat = 260
+    /// Lista propia o sin medir todavía.
+    static let sinMedir: CGFloat = 760
+    /// Lo que se deja ver de la pantalla de atrás, arriba y abajo.
+    static let margen: CGFloat = 96
+
+    static func de(contenido: CGFloat?, pantalla: CGFloat) -> CGFloat {
+        min(max(contenido ?? sinMedir, minimo), max(pantalla - margen, minimo))
+    }
+}
+
 /// La hoja modal de toda la app. Ver el comentario de arriba.
 struct NxSheet<Content: View>: View {
     let title: String
@@ -116,8 +155,17 @@ struct NxSheet<Content: View>: View {
 
     private var detentes: Set<PresentationDetent> {
         guard midePorSuCuenta else { return size.detents }
-        guard altoContenido > 0 else { return [.medium] }
-        return [.height(altoContenido + Self.marcoDeHoja + pieAlto + altoDeAccion + (motivoVisible == nil ? 0 : 36)), .large]
+        guard let alto = altoMedido else { return [.medium] }
+        return [.height(alto), .large]
+    }
+
+    /// En el iPad también se miden las que en el iPhone abren a toda la pantalla.
+    private var seMide: Bool { midePorSuCuenta || (scrolls && UIDevice.current.userInterfaceIdiom == .pad) }
+
+    /// Lo que mide la hoja completa; `nil` mientras no se sabe o si trae su propia lista.
+    private var altoMedido: CGFloat? {
+        guard seMide, altoContenido > 0 else { return nil }
+        return altoContenido + Self.marcoDeHoja + pieAlto + altoDeAccion + (motivoVisible == nil ? 0 : 36)
     }
 
     /// Botón (54) y sus márgenes.
@@ -142,11 +190,14 @@ struct NxSheet<Content: View>: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(NxSpacing.screenH)
                             .background {
-                                if midePorSuCuenta {
+                                if seMide {
                                     GeometryReader { g in
                                         Color.clear
                                             .onAppear { altoContenido = g.size.height }
-                                            .onChange(of: g.size.height) { _, alto in altoContenido = alto }
+                                            .onChange(of: g.size.height) { _, alto in
+                                                // Las de lista larga no se encogen mientras se busca en ellas.
+                                                altoContenido = size == .completa ? max(altoContenido, alto) : alto
+                                            }
                                     }
                                 }
                             }
@@ -174,6 +225,7 @@ struct NxSheet<Content: View>: View {
             Text("Se pierde lo que escribiste.")
         }
         .presentationDetents(detentes)
+        .modifier(NxTamanoEnTableta(alto: altoMedido))
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(NxRadius.l)
         .presentationBackground(NxColors.elevada)

@@ -75,6 +75,8 @@ struct NuevaFacturaView: View {
             }
         }
         .interactiveDismissDisabled(modelo.hayCambios || modelo.guardando)
+        // En el iPad, alta: el formulario entero se ve sin que el total corte los conceptos.
+        .modifier(NxTamanoEnTableta(alto: 1000))
         .task { await modelo.arrancar() }
         .sheet(item: $hoja) { cual in
             switch cual {
