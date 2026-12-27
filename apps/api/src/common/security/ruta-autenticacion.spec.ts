@@ -27,6 +27,13 @@ describe('esRutaDeAutenticacion · qué rutas usan el limitador estricto de logi
     }
   });
 
+  it('la entrada del portal de servicio también; lo demás de ese portal no', () => {
+    expect(esRutaDeAutenticacion('/api/servicios/portal/entrar')).toBe(true);
+    expect(esRutaDeAutenticacion('/API/Servicios/Portal/Entrar/')).toBe(true);
+    expect(esRutaDeAutenticacion('/api/servicios/portal/tickets')).toBe(false);
+    expect(esRutaDeAutenticacion('/api/servicios/portal/entrar/otra')).toBe(false);
+  });
+
   it('el resto de me/ y de la API sigue en el limitador global', () => {
     for (const ruta of [
       '/api/me/avisos',

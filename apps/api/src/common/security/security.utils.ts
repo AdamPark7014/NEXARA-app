@@ -238,7 +238,7 @@ export const isRateLimitExemptPath = (pathValue?: string | null): boolean => {
  * el inicio de sesión de cada tipo de cuenta y `me/contrasena`, que pide la contraseña actual y por eso es otra
  * puerta para adivinarla con una sesión robada. Sin distinguir mayúsculas ni la barra final (Express tampoco).
  */
-const RUTAS_DE_AUTENTICACION = /^\/api\/(?:(?:auth|client-auth|branch-auth|portal)\b|me\/contrasena\/*$)/i;
+const RUTAS_DE_AUTENTICACION = /^\/api\/(?:(?:auth|client-auth|branch-auth|portal)\b|(?:me\/contrasena|servicios\/portal\/entrar)\/*$)/i;
 
 export const esRutaDeAutenticacion = (pathValue?: string | null): boolean => {
   if (!pathValue) {

@@ -11,6 +11,7 @@ import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Alert, Badge, Button, EmptyState, Field, Input, Select, SkeletonRows, Textarea } from "@/components/base";
 import { apiRequest } from "@/lib/api-base";
+import { LLAVE_PORTAL_SERVICIO } from "@/lib/entrada-cliente";
 import { CATEGORIA_ETIQUETA, ESTADO_TONO, PRIORIDAD_ETIQUETA, cuando, type Categoria, type EstadoTicket, type Prioridad } from "@/lib/servicios-api";
 import CajaFuerte from "@/components/servicios/CajaFuerte";
 import { ImagenPortal } from "@/components/servicios/ArchivoPortal";
@@ -22,7 +23,7 @@ import type { EntradaPortal, InvitacionPortal } from "@/lib/llamadas-api";
 import type { CajaApi } from "@/lib/caja-fuerte";
 import s from "./portal.module.css";
 
-const LLAVE = "nexara_servicio_portal";
+const LLAVE = LLAVE_PORTAL_SERVICIO;
 
 type Yo = {
   tipo: "cliente" | "sucursal";

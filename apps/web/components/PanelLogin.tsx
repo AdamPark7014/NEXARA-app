@@ -8,6 +8,7 @@ import { Socket } from "socket.io-client";
 import { useUser } from "./UserContext";
 import { hasPermission, PERMISSIONS } from "../lib/permissions";
 import { getDeviceIdentityHeaders, getLocalDeviceLabel } from "@/lib/device-identity";
+import { CREDENCIALES_INVALIDAS, entrarComoCliente } from "@/lib/entrada-cliente";
 import { getUserHomeUrl, getUserHomeUrlAbsolute } from "@/lib/panel-home";
 import { canUserAccessPanel } from "@/lib/user-access";
 import {
@@ -362,6 +363,15 @@ export default function PanelLogin({ redirectTo, requiredPermission, mode = "con
           setMfaRequired(true);
           setError("");
           return;
+        }
+        if (mode === "console" && smartRedirect && res.status === 401 && msg === CREDENCIALES_INVALIDAS) {
+          // No es del personal: puede ser un cliente. `?next=` no se sigue, porque apunta a páginas internas.
+          const portal = await entrarComoCliente(email, password).catch(() => null);
+          if (portal) {
+            navegando.current = true;
+            window.location.assign(portal);
+            return;
+          }
         }
         throw new Error(msg || data.error || "Credenciales incorrectas");
       }

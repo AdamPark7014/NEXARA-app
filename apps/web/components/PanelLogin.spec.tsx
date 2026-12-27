@@ -103,3 +103,35 @@ describe("PanelLogin · botones de Google y Microsoft", () => {
     expect(screen.queryByRole("button", { name: "Continuar con SSO / OIDC" })).not.toBeInTheDocument();
   });
 });
+
+describe("PanelLogin · cuentas de cliente", () => {
+  const entrar = async (mensaje: string, smartRedirect = true) => {
+    window.history.pushState({}, "", "/login");
+    const rutas: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+        if (init?.method === "POST") {
+          rutas.push(String(url).replace(/^.*\/api\//, ""));
+          return new Response(JSON.stringify({ message: mensaje }), { status: 401 });
+        }
+        return new Response(JSON.stringify({ enabled: false }), { status: 200 });
+      }),
+    );
+    render(<PanelLogin redirectTo="/dashboard" smartRedirect={smartRedirect} />);
+    fireEvent.change(screen.getByLabelText("Correo de empresa"), { target: { value: "ana@tienda.mx" } });
+    fireEvent.change(screen.getByLabelText("Contraseña"), { target: { value: "secreta123" } });
+    fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
+    const aviso = await screen.findByRole("alert");
+    expect(aviso.textContent).toContain(mensaje);
+    return rutas;
+  };
+
+  it("si no es del personal prueba los dos portales y, si tampoco, dice lo mismo de siempre", async () => {
+    expect(await entrar("Credenciales inválidas")).toEqual(["auth/login", "servicios/portal/entrar", "portal/login"]);
+  });
+
+  it("una cuenta del personal bloqueada o inactiva no se prueba como cliente", async () => {
+    expect(await entrar("Cuenta bloqueada temporalmente: reintenta en 15 min.")).toEqual(["auth/login"]);
+  });
+});

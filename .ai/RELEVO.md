@@ -31,6 +31,13 @@
   Android: «Ver o rechazar» más grande en cada decisión. Robot de tareas ajustado al texto nuevo.
   No se tocó: «la autoriza dirección» en Cotizaciones, los motivos que escribe la API ni el portal.
   Web: pendiente (Viáticos, Gastos y Ausencias todavía dicen «Autorizar»). API: no aplica. Android: hecho. iOS: hecho.
+- **2026-12-27 12:56 México (18:56 UTC) · claude-code (laptop, hilo «Terminar pendientes de la otra cuenta») · El cliente entra por el login normal de app.** SIN DESPLEGAR. Sin migraciones.
+  Adam (27-12 18:39 UTC): «Debe abrir desde app normal sin el /tickets o por lo menos el login sabes ya si los dirige a esa plataforma». No lo hacía: el login solo probaba cuentas del personal y a un cliente le decía «Credenciales inválidas».
+  Ahora, si la cuenta no es del personal, el mismo login prueba los dos portales: cliente de servicio va a /servicio, cliente con proyectos a /tickets y sucursal a la suya. No crea sesión del ERP ni sigue el `?next=` interno. Una cuenta del personal bloqueada, inactiva o con código pendiente no se prueba como cliente. Las ligas de los correos siguen igual.
+  API: la entrada del portal de servicio usa ya el tope estricto de intentos por IP, como los demás logins.
+  Probado en navegador con dos clientes inventados en la base local: cada uno llega a su portal; /erp los regresa al login y la API interna contesta 401 o 403. En producción hay 0 clientes con acceso dado de alta, así que nadie lo ha sufrido.
+  Pendiente de decidir: son dos portales con cuentas separadas; el de /tickets es el diseño viejo.
+  Web: hecho. API: hecho. Android e iOS: no aplica (son del personal).
 - **2026-12-27 12:16 México (18:16 UTC) · claude-code (laptop, hilo «Terminar pendientes de la otra cuenta») · DESPLEGADO b96d01bc3 y portal del cliente en app.**
   Producción: API y web en b96d01bc3 desde las 18:14 UTC, con `deploy/publicar.sh`, sin migraciones, sin corte y 0 errores al arrancar. OK escrito de Adam a las 18:05 UTC, avisado de que panel y salas están en 5.1 y no en 10. No incluye lo que las apps subieron después.
   Para regresar: `nexara-api:prev` y `nexara-web:prev` (b8f081112) y el respaldo `nexara-20261227-180706-antes-b96d01bc.dump` (se lee; no se probó restaurarlo). Disco del servidor: 89 %, 8.8 GB libres.
