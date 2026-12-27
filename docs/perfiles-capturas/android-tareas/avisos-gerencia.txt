@@ -2,11 +2,11 @@ LISTA     gerencia · Registrar un prospecto
 LISTA     gerencia · Asignar un vehículo
 LISTA     gerencia · Asignar una herramienta
 LISTA     gerencia · Asignar un viático
-LISTA     gerencia · Asignar material desde la actividad
-LISTA     gerencia · Ver en Almacén el material asignado
+ATORADA   gerencia · Asignar material desde la actividad · paso 5 de 12: ('toca', '^Elige el material')
+ATORADA   gerencia · Ver en Almacén el material asignado · paso 4 de 4: ('ve', '^Jorge Luna')
 LISTA     gerencia · Autorizar un gasto
 LISTA     gerencia · Rechazar un viático con motivo
-ATORADA   gerencia · Convocar una reunión · paso 7 de 10: ('toca', '^Marco Ruiz')
+LISTA     gerencia · Convocar una reunión
 LISTA     gerencia · Ver las reglas de la empresa
 LISTA     gerencia · Apagar una regla
 LISTA     gerencia · Llegar a cambiar un parámetro
@@ -15,7 +15,7 @@ LISTA     gerencia · Llegar a cambiar a quién le suena un área
 LISTA     gerencia · Llegar a cambiar quién firma
 LISTA     gerencia · Llegar a corregir la asistencia de alguien
 LISTA     finanzas · Iniciar una actividad
-ATORADA   finanzas · Pedir un viático · paso 7 de 10: ('escribe', '^¿Para qué es\\?$', 'Mensajeria')
+LISTA     finanzas · Pedir un viático
 
 Un día de trabajo por la API:
 ok    checar entrada (operaciones) 

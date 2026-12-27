@@ -3,8 +3,8 @@ Mis préstamos
 Material
 Filtro: Abiertos
 Abiertos
-Taladro inalámbrico. DCD771 · Serie TL-0091. Por aprobar. Devolver el 26 dic. Vence hoy.
-Escalera de tijera. 6 peldaños · Serie ES-0014. Por aprobar. Devolver el 27 dic. Vence mañana.
+Taladro inalámbrico. DCD771 · Serie TL-0091. Por aprobar. Devolver el 27 dic.
+Escalera de tijera. 6 peldaños · Serie ES-0014. Por aprobar. Devolver el 27 dic.
 Volver
 Herramientas
 Pedir herramienta
@@ -13,8 +13,8 @@ Configurar el grabador
 Pausar
 Inicio
 Inicio
-Actividades, 2 pendientes
-2
+Actividades, 1 sin leer
+1
 Actividades
 Chat
 Chat

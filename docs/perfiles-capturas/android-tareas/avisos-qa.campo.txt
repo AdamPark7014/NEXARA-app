@@ -1,16 +1,16 @@
 LISTA     qa.campo · Iniciar una actividad
-ATORADA   qa.campo · Pedir un viático · paso 7 de 10: ('escribe', '^¿Para qué es\\?$', 'Agua para la cuadrilla')
+LISTA     qa.campo · Pedir un viático
 LISTA     qa.campo · Pedir una herramienta
 LISTA     qa.campo · Cancelar un vehículo pedido
 LISTA     qa.campo · Pedir un permiso
-ATORADA   qa.campo · Subir la evidencia de una actividad · paso 9 de 9: ('ve', '^Siguiente paso|Ya está tu evidencia')
+LISTA     qa.campo · Subir la evidencia de una actividad
 LISTA     qa.campo · Mandar la actividad a revisión
 LISTA     qa.campo · Cerrar la jornada y reabrirla
-ATORADA   qa.soporte · Pedir un viático · paso 7 de 10: ('escribe', '^¿Para qué es\\?$', 'Pasaje a la bodega')
+LISTA     qa.soporte · Pedir un viático
 LISTA     qa.soporte · Llegar a comprobar un viático
 LISTA     qa.soporte · Asignarse una actividad
 LISTA     qa.diseno · Iniciar una actividad
-ATORADA   qa.diseno · Pedir un viático · paso 7 de 10: ('escribe', '^¿Para qué es\\?$', 'Impresion de planos')
+LISTA     qa.diseno · Pedir un viático
 
 Un día de trabajo por la API:
 ok    checar entrada (operaciones) 
@@ -81,9 +81,7 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-     12 403 GET /api/operativo/resumen · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/operativo/resumen
       9 403 GET /api/gps/team · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team
-      6 403 GET /api/operativo/resumen · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/operativo/resumen
       4 403 GET /api/gps/team · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/gps/team
       3 403 GET /api/gps/team · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/gps/team
       1 403 GET /api/users/assignable · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/users/assignable
