@@ -76,6 +76,11 @@ enum AlmacenReglas {
         }
     }
 
+    /// Abre en lo que falta; si no falta nada, en el inventario y no en una pestaña vacía.
+    static func vistaInicial(bajoMinimo: Int, existencias: Int) -> Vista {
+        bajoMinimo == 0 && existencias > 0 ? .todo : .bajoMinimo
+    }
+
     /// El vacío de una empresa sin existencias, dicho con lo que sigue para quien mira.
     static func vacioExistencias(_ perfil: Perfil) -> String {
         switch perfil {

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,12 +48,18 @@ internal fun HojaMinimo(
     /** Null: el artículo no tiene clave con qué registrar. */
     onMovimiento: (() -> Unit)? = null,
     onApartar: (() -> Unit)? = null,
+    /** `true` mientras guarda: quien pinta la lista no deja abrir otro renglón. */
+    alOcupar: (Boolean) -> Unit = {},
     onCerrar: () -> Unit,
 ) {
     val alcance = rememberCoroutineScope()
     var texto by rememberSaveable(nivel.id) { mutableStateOf(MinimoRules.inicial(AlmacenRules.numero(nivel.reorderPoint))) }
     var guardando by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    DisposableEffect(guardando) {
+        alOcupar(guardando)
+        onDispose { alOcupar(false) }
+    }
     val minimo = MinimoRules.leer(texto)
     val mandar: () -> Unit = {
         if (minimo != null && !guardando) {
@@ -74,6 +81,7 @@ internal fun HojaMinimo(
     }
     NxSheet(
         onDismiss = { if (!guardando) onCerrar() },
+        idEnPanel = nivel.id,
         titulo = "Mínimo de stock",
         abrirCompleta = true,
         etiquetaAccion = "Guardar",

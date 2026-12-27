@@ -103,7 +103,7 @@ struct NuevaFacturaView: View {
     private var receptor: some View {
         let ingreso = modelo.borrador.ingreso
         if !editando {
-            NxSegmented(options: ["La emitimos", "Nos la dieron"], selectedIndex: ingreso ? 0 : 1) { modelo.cambiarLado(ingreso: $0 == 0) }
+            NxSegmented(options: ["La emitimos", "La recibimos"], selectedIndex: ingreso ? 0 : 1) { modelo.cambiarLado(ingreso: $0 == 0) }
             NxFormGroup {
                 NxFila(
                     titulo: ingreso ? "Elegir cliente" : "Elegir proveedor",

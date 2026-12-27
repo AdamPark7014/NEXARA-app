@@ -5,6 +5,13 @@
 
 
 
+- **2026-12-27 09:34 México (27-12 15:34 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Almacén con su detalle al lado y sin abrir vacío.** SIN PUBLICAR Y SIN DESPLEGAR. Falta su CI (en la laptop solo la revisión estructural de iOS).
+  Tableta y iPad acostados: tocar una existencia o un movimiento lo abre a la derecha de la lista; «Bajo mínimo», que no abre nada, usa todo el ancho. En Android, mientras se guarda no se cambia de renglón. En el teléfono siguen siendo hojas.
+  Android e iPhone: Almacén abre en «Inventario» si no hay nada bajo mínimo; después manda la persona. Sin costos capturados dice «Faltan costos para saber cuánto vale el inventario» en vez de un título sin cifra. En facturas, «Nos la dieron» ahora es «La recibimos».
+  Pruebas nuevas en las dos apps: en qué pestaña abre y el título del valor.
+  Vehículos se dejó igual a propósito: dirección tiene dos detalles (la ficha de la unidad y el préstamo) que pelearían por el mismo panel; se decide con capturas.
+  Falta: Vehículos, Herramientas, Desempeño, Supervisión y Asistencia en tableta; volver a capturar y calificar.
+  Web y API: no aplica. Android: hecho. iOS: hecho.
 - **2026-12-27 08:13 México (27-12 14:13 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Inicio de tableta con tu entrada y nómina con la cuenta al lado.** SIN PUBLICAR Y SIN DESPLEGAR. Falta su CI (en la laptop solo la revisión estructural de iOS).
   Inicio en tableta y iPad: quien checa ve arriba «Registrar tu entrada», su hora de entrada o su jornada, y se toca para ir a Asistencia; con falta justificada, o si no se pudo leer, no sale. «7 / 7 con entrada» se cuenta con la misma lectura que Asistencia y sin contarse uno mismo; antes salía de la pizarra de actividades y no cuadraba.
   Nómina («Pagar» y «Semana») abre la cuenta de cada persona al lado de la lista en tableta; en el teléfono sigue como hoja. Cambiar de fechas la cierra; en Android, con un pago en camino no se cambia de fechas ni de persona. «Lista de pagos» y quien no ve montos usan todo el ancho.

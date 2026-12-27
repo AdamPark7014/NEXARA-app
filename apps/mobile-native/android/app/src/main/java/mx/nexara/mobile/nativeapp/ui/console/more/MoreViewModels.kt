@@ -326,8 +326,16 @@ class AlmacenViewModel(app: Application) : CargaViewModel<CoreExtrasRepository.A
     override suspend fun cargar(): CoreExtrasRepository.Almacen {
         // Un refresco también trae lo último que se movió, si ya se abrió esa pestaña.
         if (_movimientos.value.hayDatos || _movimientos.value.error != null) cargarMovimientos()
-        return repo.almacen()
+        val leido = repo.almacen()
+        // Solo la primera vez: abre donde hay algo que ver, y después manda la persona.
+        if (!vistaElegida) {
+            vistaElegida = true
+            _vista.value = AlmacenRules.vistaInicial(leido.bajoMinimo.size, leido.niveles.size)
+        }
+        return leido
     }
+
+    private var vistaElegida = false
 
     private val _vista = MutableStateFlow(AlmacenRules.Vista.BAJO_MINIMO)
     val vista: StateFlow<AlmacenRules.Vista> = _vista
@@ -339,6 +347,7 @@ class AlmacenViewModel(app: Application) : CargaViewModel<CoreExtrasRepository.A
     val movimientos: StateFlow<CargaUiState<List<MovimientoStockDto>>> = _movimientos
 
     fun cambiarVista(nueva: AlmacenRules.Vista) {
+        vistaElegida = true
         _vista.value = nueva
         // Cada pestaña busca en lo suyo: una búsqueda vieja escondería filas sin caja a la vista.
         _consulta.value = ""

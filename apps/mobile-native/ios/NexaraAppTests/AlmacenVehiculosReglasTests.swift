@@ -114,6 +114,12 @@ final class AlmacenVehiculosReglasTests: XCTestCase {
         XCTAssertEqual(HerramientasReglas.Vista.inventario.etiqueta, "Inventario")
     }
 
+    func testAlmacen_abreEnElInventarioCuandoNoHayNadaBajoMinimo() {
+        XCTAssertEqual(AlmacenReglas.vistaInicial(bajoMinimo: 0, existencias: 12), .todo)
+        XCTAssertEqual(AlmacenReglas.vistaInicial(bajoMinimo: 3, existencias: 12), .bajoMinimo)
+        XCTAssertEqual(AlmacenReglas.vistaInicial(bajoMinimo: 0, existencias: 0), .bajoMinimo)
+    }
+
     func testHerramientas_laCuentaDePrestamosEsUnaSolaParaDireccionYQuienAdministra() {
         // El «Por aprobar» de quien administra vive arriba de «Préstamos»; «Kits» es solo suyo.
         XCTAssertEqual(

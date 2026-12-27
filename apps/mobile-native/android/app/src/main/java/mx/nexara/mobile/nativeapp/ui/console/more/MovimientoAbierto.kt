@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,7 +34,14 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 
 /** Un movimiento ya registrado: quién, a dónde, para qué, sus series y sus fotos. A una salida se le agrega la que faltó. */
 @Composable
-internal fun HojaDeMovimientoHecho(m: MovimientoStockDto, opera: Boolean, onHecho: (String) -> Unit, onCerrar: () -> Unit) {
+internal fun HojaDeMovimientoHecho(
+    m: MovimientoStockDto,
+    opera: Boolean,
+    onHecho: (String) -> Unit,
+    /** `true` mientras sube las fotos: quien pinta la lista no deja abrir otro renglón. */
+    alOcupar: (Boolean) -> Unit = {},
+    onCerrar: () -> Unit,
+) {
     val contexto = LocalContext.current
     val repo = remember { EscaneoRepository(contexto.applicationContext) }
     val alcance = rememberCoroutineScope()
@@ -42,6 +50,10 @@ internal fun HojaDeMovimientoHecho(m: MovimientoStockDto, opera: Boolean, onHech
     var guardando by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val agrega = EvidenciaSalidaRules.agregaFotos(m, opera)
+    DisposableEffect(guardando) {
+        alOcupar(guardando)
+        onDispose { alOcupar(false) }
+    }
 
     fun guardar() {
         val id = m.id ?: return
@@ -64,6 +76,8 @@ internal fun HojaDeMovimientoHecho(m: MovimientoStockDto, opera: Boolean, onHech
 
     NxSheet(
         onDismiss = { if (!guardando) onCerrar() },
+        // En negativo: un movimiento y una existencia pueden llevar el mismo número.
+        idEnPanel = m.id?.let { -it },
         titulo = AlmacenRules.etiquetaMovimiento(m.type),
         abrirCompleta = true,
         etiquetaAccion = if (agrega && nuevas.isNotEmpty()) "Guardar" else null,

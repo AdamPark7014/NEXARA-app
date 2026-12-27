@@ -130,7 +130,7 @@ object AlmacenRules {
         Vista.MOVIMIENTOS -> "Del más reciente al más viejo"
     }
 
-    /** Las vistas de la pantalla. La primera de [vistas] es la que se abre. */
+    /** Las vistas de la pantalla. Cuál se abre lo dice [vistaInicial]. */
     enum class Vista(val etiqueta: String) {
         BAJO_MINIMO("Bajo mínimo"),
         TODO("Inventario"),
@@ -155,6 +155,10 @@ object AlmacenRules {
         Perfil.CONSULTA -> listOf(Vista.BAJO_MINIMO, Vista.TODO)
         Perfil.DIRECCION, Perfil.OPERA -> listOf(Vista.BAJO_MINIMO, Vista.TODO, Vista.MOVIMIENTOS)
     }
+
+    /** Abre en lo que falta; si no falta nada, en el inventario y no en una pestaña vacía. */
+    fun vistaInicial(bajoMinimo: Int, existencias: Int): Vista =
+        if (bajoMinimo == 0 && existencias > 0) Vista.TODO else Vista.BAJO_MINIMO
 
     // ── Movimientos ──────────────────────────────────────────────────────────
 

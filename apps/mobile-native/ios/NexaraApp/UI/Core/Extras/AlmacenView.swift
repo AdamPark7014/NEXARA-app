@@ -37,8 +37,10 @@ struct AlmacenView: View {
     @State private var consulta = ""
     /// «Borrar para siempre» (solo nivel alto): la existencia por confirmar y el resultado.
     @State private var porBorrar: StockNivel?
-    @State private var porMinimo: StockNivel?
-    @State private var movimientoAbierto: MovimientoDeAlmacen?
+    /// Lo que se toca en la lista: hoja en el iPhone, panel derecho en el iPad acostado.
+    @State private var abierto: AbiertoEnAlmacen?
+    /// Con la primera lectura se decide en qué pestaña abre; después manda la persona.
+    @State private var vistaElegida = false
     @State private var nuevoArticulo = false
     @State private var verLotes = false
     @State private var verMaterial = false
@@ -188,31 +190,13 @@ struct AlmacenView: View {
                 Task { await conteo.cargar() }
             }
         }
-        .sheet(item: $porMinimo) { nivel in
-            HojaMinimo(
-                nivel: nivel,
-                corrige: corrigeArticulos,
-                onGuardado: { aviso in
-                    porMinimo = nil
-                    falloAlBorrar = false
-                    avisoBorrado = aviso
-                    Task { await recargarTodo() }
-                },
-                onCerrar: { porMinimo = nil }
-            )
-        }
-        .sheet(item: $movimientoAbierto) { abierto in
-            HojaDeMovimientoHecho(
-                movimiento: abierto,
-                opera: AlmacenReglas.muestraEscaner(perfil),
-                onHecho: { aviso in
-                    movimientoAbierto = nil
-                    falloAlBorrar = false
-                    avisoBorrado = aviso
-                    Task { await cargarMovimientos() }
-                },
-                onCerrar: { movimientoAbierto = nil }
-            )
+        .nxHojaODetalle(
+            item: $abierto,
+            id: { $0.id },
+            activo: abreRenglones,
+            vacio: "Elige un producto o un movimiento", "Aquí ves su detalle sin perder la lista."
+        ) { cual in
+            detalle(cual)
         }
         .sheet(isPresented: $verLotes) {
             HojaLotes(registra: AlmacenReglas.muestraEscaner(perfil), onCerrar: { verLotes = false })
@@ -237,6 +221,50 @@ struct AlmacenView: View {
         } message: { nivel in
             Text("«\(nivel.titulo)» desaparece del almacén con sus existencias y todos sus movimientos. No se puede deshacer.")
         }
+    }
+
+    /// Sin renglones que abrir, la lista usa todo el ancho del iPad.
+    private var abreRenglones: Bool {
+        switch vista {
+        case .bajoMinimo: return false
+        case .todo: return AlmacenReglas.muestraEscaner(perfil) && estado.datos?.niveles.isEmpty != true
+        case .movimientos: return movimientos.datos?.isEmpty != true
+        }
+    }
+
+    @ViewBuilder
+    private func detalle(_ cual: AbiertoEnAlmacen) -> some View {
+        switch cual {
+        case .existencia(let nivel):
+            HojaMinimo(
+                nivel: nivel,
+                corrige: corrigeArticulos,
+                onGuardado: { aviso in
+                    cerrar(cual)
+                    falloAlBorrar = false
+                    avisoBorrado = aviso
+                    Task { await recargarTodo() }
+                },
+                onCerrar: { cerrar(cual) }
+            )
+        case .movimiento(let movimiento):
+            HojaDeMovimientoHecho(
+                movimiento: movimiento,
+                opera: AlmacenReglas.muestraEscaner(perfil),
+                onHecho: { aviso in
+                    cerrar(cual)
+                    falloAlBorrar = false
+                    avisoBorrado = aviso
+                    Task { await cargarMovimientos() }
+                },
+                onCerrar: { cerrar(cual) }
+            )
+        }
+    }
+
+    /// Si mientras guardaba se abrió otro renglón, ese se queda.
+    private func cerrar(_ cual: AbiertoEnAlmacen) {
+        if abierto?.id == cual.id { abierto = nil }
     }
 
     private func pedir(_ faltantes: [FaltanteAlmacen]) {
@@ -270,6 +298,7 @@ struct AlmacenView: View {
     /// La búsqueda es de la pestaña en que se escribió: en otra lista no significa nada.
     private func cambiarVista(_ nueva: AlmacenReglas.Vista) {
         if nueva != vista { consulta = "" }
+        vistaElegida = true
         vista = nueva
     }
 
@@ -306,8 +335,9 @@ struct AlmacenView: View {
                 FilaDeExistencia(
                     nivel: nivel,
                     onBorrar: conBorrar && (nivel.product?.id ?? 0) > 0 ? { porBorrar = nivel } : nil,
-                    onMinimo: conMinimo && nivel.id > 0 ? { porMinimo = nivel } : nil
+                    onMinimo: conMinimo && nivel.id > 0 ? { abierto = .existencia(nivel) } : nil
                 )
+                .nxRenglonAbierto(nivel.id)
             }
         }
     }
@@ -339,7 +369,7 @@ struct AlmacenView: View {
         if let resumen = conteo.resumen, let total = resumen.valor?.total {
             NxFormGroup {
                 NxFila(
-                    titulo: "Valor del inventario",
+                    titulo: ResumenAlmacenReglas.tituloDelValor(resumen),
                     subtitulo: ResumenAlmacenReglas.detalleDelValor(resumen),
                     trailing: {
                         if ResumenAlmacenReglas.seSabeElValor(resumen) {
@@ -434,7 +464,8 @@ struct AlmacenView: View {
                     subtitulo: AlmacenReglas.subtituloLista(.movimientos, agotados: 0)
                 )
                 NxAgrupadaLista(filas) { fila in
-                    FilaDeMovimiento(movimiento: fila, onAbrir: { movimientoAbierto = fila })
+                    FilaDeMovimiento(movimiento: fila, onAbrir: { abierto = .movimiento(fila) })
+                        .nxRenglonAbierto(-fila.id)
                 }
             }
         }
@@ -450,7 +481,12 @@ struct AlmacenView: View {
     private func cargar() async {
         estado.empezar()
         do {
-            estado.exito(try await CoreExtrasRepository.shared.almacen())
+            let leido = try await CoreExtrasRepository.shared.almacen()
+            if !vistaElegida {
+                vistaElegida = true
+                vista = AlmacenReglas.vistaInicial(bajoMinimo: leido.bajoMinimo.count, existencias: leido.niveles.count)
+            }
+            estado.exito(leido)
         } catch {
             estado.fallo(error.toUserMessage(fallback: "No se pudo cargar el almacén"))
         }
@@ -465,6 +501,19 @@ struct AlmacenView: View {
             movimientos.exito(try await CoreExtrasRepository.shared.movimientosAlmacen())
         } catch {
             movimientos.fallo(error.toUserMessage(fallback: "No se pudieron cargar los movimientos"))
+        }
+    }
+}
+
+/// Lo abierto desde la lista. El movimiento lleva su número en negativo: puede ser el mismo de una existencia.
+private enum AbiertoEnAlmacen: Identifiable, Hashable {
+    case existencia(StockNivel)
+    case movimiento(MovimientoDeAlmacen)
+
+    var id: Int {
+        switch self {
+        case .existencia(let nivel): return nivel.id
+        case .movimiento(let movimiento): return -movimiento.id
         }
     }
 }

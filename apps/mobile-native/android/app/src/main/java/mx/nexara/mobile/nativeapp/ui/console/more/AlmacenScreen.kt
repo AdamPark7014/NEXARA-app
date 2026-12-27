@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -45,10 +46,12 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSoloLista
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxRenglonAbierto
 import mx.nexara.mobile.nativeapp.ui.enterprise.punto
 
 /**
@@ -95,13 +98,16 @@ fun AlmacenScreen(
     var claveDeMovimiento by remember { mutableStateOf<String?>(null) }
     var porApartar by remember { mutableStateOf<StockLevelDto?>(null) }
     var movimientoAbierto by remember { mutableStateOf<MovimientoStockDto?>(null) }
+    // En tableta la lista sigue a la vista: con algo guardándose a la derecha no se cambia de renglón.
+    var ocupada by remember { mutableStateOf(false) }
     var verLotes by remember { mutableStateOf(false) }
     var verAlmacenes by remember { mutableStateOf(false) }
     if (verLotes) HojaLotes(registra = AlmacenRules.muestraEscaner(vm.perfil), onCerrar = { verLotes = false })
     if (verAlmacenes) HojaAlmacenes(onCambio = vm::refrescar, onCerrar = { verAlmacenes = false })
-    porMinimo?.let { nivel ->
+    porMinimo?.let { nivel -> key(nivel.id) {
         HojaMinimo(
             nivel,
+            alOcupar = { ocupada = it },
             guardar = { minimo ->
                 vm.cambiarMinimo(nivel, minimo)
                 conteoVm.cargar()
@@ -126,7 +132,7 @@ fun AlmacenScreen(
             },
             onCerrar = { porMinimo = null },
         )
-    }
+    } }
     porApartar?.let { nivel ->
         HojaApartar(
             nivel = nivel,
@@ -137,8 +143,9 @@ fun AlmacenScreen(
             onCerrar = { porApartar = null },
         )
     }
-    movimientoAbierto?.let { abierto ->
+    movimientoAbierto?.let { abierto -> key(abierto.id) {
         HojaDeMovimientoHecho(
+            alOcupar = { ocupada = it },
             m = abierto,
             opera = AlmacenRules.muestraEscaner(vm.perfil),
             onHecho = { aviso ->
@@ -147,7 +154,7 @@ fun AlmacenScreen(
             },
             onCerrar = { movimientoAbierto = null },
         )
-    }
+    } }
     claveDeMovimiento?.let { clave ->
         HojaMovimiento(
             clave = clave,
@@ -230,6 +237,15 @@ fun AlmacenScreen(
     val movimientosVisibles = remember(movimientos.datos, consulta) {
         AlmacenRules.filtrarMovimientos(movimientos.datos.orEmpty(), consulta)
     }
+
+    // Sin renglones que abrir, la lista usa todo el ancho de la tableta.
+    NxSoloLista(
+        when (vista) {
+            AlmacenRules.Vista.BAJO_MINIMO -> true
+            AlmacenRules.Vista.TODO -> !AlmacenRules.muestraEscaner(perfil) || datos?.niveles?.isEmpty() == true
+            AlmacenRules.Vista.MOVIMIENTOS -> movimientos.datos?.isEmpty() == true
+        },
+    )
 
     NxScreenScaffold(
         isRefreshing = state.refrescando,
@@ -348,7 +364,7 @@ fun AlmacenScreen(
                                     subtitulo = AlmacenRules.subtituloLista(vista, agotados = 0),
                                 )
                             }
-                            item(key = "movimientos") { ListaDeAlmacen(movimientosVisibles) { m -> FilaDeMovimiento(m, onAbrir = { movimientoAbierto = m }) } }
+                            item(key = "movimientos") { ListaDeAlmacen(movimientosVisibles) { m -> FilaDeMovimiento(m, onAbrir = { if (!ocupada) { porMinimo = null; movimientoAbierto = m } }) } }
                         }
                     }
                 }
@@ -404,7 +420,7 @@ fun AlmacenScreen(
                             FilaDeExistencia(
                                 nivel,
                                 onBorrar = if (conBorrar && nivel.product?.id != null) ({ porBorrar = nivel }) else null,
-                                onMinimo = if (conMinimo && nivel.id != null) ({ porMinimo = nivel }) else null,
+                                onMinimo = if (conMinimo && nivel.id != null) ({ if (!ocupada) { movimientoAbierto = null; porMinimo = nivel } }) else null,
                             )
                         }
                     }
@@ -442,7 +458,7 @@ fun AlmacenScreen(
                         item(key = "valor") {
                             NxGrupo {
                                 NxFila(
-                                    principal = "Valor del inventario",
+                                    principal = ResumenAlmacenRules.tituloDelValor(resumen),
                                     secundario = ResumenAlmacenRules.detalleDelValor(resumen),
                                     fin = if (!ResumenAlmacenRules.seSabeElValor(resumen)) null else ({
                                         NxDineroText(
@@ -533,7 +549,7 @@ internal fun TituloConChip(titulo: String, chip: String, tono: NxTone) {
 @Composable
 private fun FilaDeMovimiento(m: MovimientoStockDto, onAbrir: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().clickable(onClickLabel = "Ver el movimiento", onClick = onAbrir).padding(14.dp),
+        Modifier.fillMaxWidth().nxRenglonAbierto(m.id?.let { -it }).clickable(onClickLabel = "Ver el movimiento", onClick = onAbrir).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         TituloConChip(
@@ -583,7 +599,7 @@ private fun FilaDeExistencia(nivel: StockLevelDto, onBorrar: (() -> Unit)? = nul
         else -> "En existencia" to NxTone.Success
     }
     val toque = if (onMinimo != null) Modifier.clickable(onClickLabel = "Cambiar el mínimo", onClick = onMinimo) else Modifier
-    Column(Modifier.fillMaxWidth().then(toque).padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.fillMaxWidth().nxRenglonAbierto(nivel.id).then(toque).padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (onBorrar == null) {
             TituloConChip(AlmacenRules.titulo(nivel), estado, tono)
         } else {

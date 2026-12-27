@@ -101,7 +101,7 @@ fun NuevaFacturaScreen(
         } else {
             if (editarId == null) {
                 NxSegmented(
-                    options = listOf("La emitimos", "Nos la dieron"),
+                    options = listOf("La emitimos", "La recibimos"),
                     selectedIndex = if (b.ingreso) 0 else 1,
                     onSelect = { i -> vm.cambiar { if (it.ingreso == (i == 0)) it else it.copy(ingreso = i == 0, contraparteId = null, nombre = "", rfc = "") } },
                 )

@@ -490,7 +490,7 @@ internal object ConsoleRoutes {
     fun boardPerson(userId: Long): String = "console/board/$userId"
 
     /** Las listas que en tableta acostada llevan su detalle al lado ([mx.nexara.mobile.nativeapp.ui.enterprise.NxListaConDetalle]). */
-    val CON_DETALLE_AL_LADO: Set<String?> = setOf(Activities, Clients, Proyectos, Cotizaciones, Facturas, Viaticos, Reuniones, Gastos, Aprobaciones, Usuarios, PagosEmpleados)
+    val CON_DETALLE_AL_LADO: Set<String?> = setOf(Activities, Clients, Proyectos, Cotizaciones, Facturas, Viaticos, Reuniones, Gastos, Aprobaciones, Usuarios, PagosEmpleados, Almacen)
 
     fun forModule(module: CoreModule): String = when (module) {
         CoreModule.ACTIVIDADES -> Activities
@@ -1657,12 +1657,23 @@ fun ConsoleNavHost(
                     mx.nexara.mobile.nativeapp.ui.console.supervision.SupervisionScreen(onAbrirActividad = { openActivity(it, null) })
                 }
             }
-            nxComposable(ConsoleRoutes.Almacen, style = NxNavAnimStyle.Push) {
+            nxComposable(ConsoleRoutes.Almacen, style = NxNavAnimStyle.Push) { entry ->
                 if (CoreExtraModule.ALMACEN in extras) {
                     val verMaterial = {
                         navController.navigate(ConsoleRoutes.Material) { launchSingleTop = true }
                     }
-                    AlmacenScreen(onMaterial = verMaterial.takeIf { CoreExtraModule.HERRAMIENTAS in extras })
+                    NxListaConDetalle(
+                        entrada = entry,
+                        irA = irA,
+                        nada = NxTextoNada("Elige un producto o un movimiento", "Aquí ves su detalle sin perder la lista."),
+                        dibujo = dibujoDeModulo,
+                        tituloDe = ::tituloDeRuta,
+                        barraDeLista = barraDeLista,
+                        rutas = rutasDeDetalle,
+                        idDe = { null },
+                    ) {
+                        AlmacenScreen(onMaterial = verMaterial.takeIf { CoreExtraModule.HERRAMIENTAS in extras })
+                    }
                 }
             }
             // Herramientas: según quién mira. Comprueba el módulo igual que el resto de

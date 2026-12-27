@@ -17,6 +17,13 @@ import org.junit.Test
  */
 class AlmacenRulesTest {
 
+    @Test
+    fun `abre en el inventario cuando no hay nada bajo minimo`() {
+        assertEquals(AlmacenRules.Vista.TODO, AlmacenRules.vistaInicial(bajoMinimo = 0, existencias = 12))
+        assertEquals(AlmacenRules.Vista.BAJO_MINIMO, AlmacenRules.vistaInicial(bajoMinimo = 3, existencias = 12))
+        assertEquals(AlmacenRules.Vista.BAJO_MINIMO, AlmacenRules.vistaInicial(bajoMinimo = 0, existencias = 0))
+    }
+
     private fun nivel(
         id: Long = 1L,
         cantidad: String? = "10",
