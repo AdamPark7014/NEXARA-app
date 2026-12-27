@@ -1,20 +1,15 @@
-Permisos y cambios de personal
-2 esperan tu respuesta.
+Permisos y cambios de personal · 2
 Permiso · Pablo Nieto
-6 ene · de 16:00 a 18:00 · Cita médica
-Rechazar Permiso · Pablo Nieto
-Rechazar
+7 ene · de 16:00 a 18:00 · Cita médica
 Aprobar Permiso · Pablo Nieto
 Aprobar
 Vacaciones · Ana Solís
-Del 14 ene al 18 ene · 3 días · Viaje familiar
-Rechazar Vacaciones · Ana Solís
-Rechazar
+Del 15 ene al 19 ene · 3 días · Viaje familiar
 Aprobar Vacaciones · Ana Solís
 Aprobar
 Volver
 Aprobaciones
-En curso: Revisar material de la semana, llevas 20 minutos. Toca para abrir.
+En curso: Revisar material de la semana, llevas 21 minutos. Toca para abrir.
 Revisar material de la semana
 Pausar
 Inicio

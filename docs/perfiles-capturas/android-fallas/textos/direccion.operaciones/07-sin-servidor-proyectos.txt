@@ -6,9 +6,8 @@ Atrasados
 0
 Datos por llenar
 Cámaras Plantel Norte
-Faltan datos · Colegio Montebello · Diego Santillán
+Faltan 3 datos · Colegio Montebello · Diego Santillán
 0 de 1 actividad
-Faltan 3 datos
 Red del auditorio
 Planeado · Colegio Montebello · Diego Santillán
 Sin actividades ligadas
@@ -17,7 +16,7 @@ Volver
 Proyectos
 Archivo
 Nuevo proyecto
-En curso: Plan de trabajo de mañana, llevas 5 minutos. Toca para abrir.
+En curso: Plan de trabajo de mañana, llevas 6 minutos. Toca para abrir.
 Plan de trabajo de mañana
 Pausar
 Inicio

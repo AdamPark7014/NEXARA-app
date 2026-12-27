@@ -1,4 +1,4 @@
-Por pagar: $850.00, 1 aprobado sin pagar
+Por pagar: $850.00
 $850.00
 Por pagar
 Todos
@@ -9,13 +9,14 @@ Por pagar
 1
 Sin comprobante
 Todos los gastos
-Papelería, $850.00, Aprobado, 25 dic
+Papelería, $850.00, Aprobado, 26 dic
 Papelería
 Otro · Carmen Ibarra
 $850.00
-25 dic
+26 dic
 Volver
 Gastos
+Reporte por fechas
 Registrar gasto
 En curso: Conciliar gastos de la semana, llevas 5 minutos. Toca para abrir.
 Conciliar gastos de la semana

@@ -5,15 +5,12 @@ Acciones
 Detalle
 Evidencias
 Historial
-Tiempo estándar
-1 h
-Tiempo por omisión 1 h · Supuesto: sin historial del tipo: 1 h
 Tipo
 Preventivo
 Asignación
-25 dic, 09:11
+26 dic, 18:18
 Entrega esperada
-25 dic
+26 dic
 ¿De qué es?
 Interna (oficina) · de campo
 Cambiar
@@ -30,5 +27,6 @@ Adjuntar archivo
 Evidencias del equipo
 En curso
 Aprobadas 0 de 1
+Fernando Lara › Jorge Luna
 Volver
 Detalle de actividad

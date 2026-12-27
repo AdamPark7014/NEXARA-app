@@ -10,7 +10,7 @@ Levanta el primero con el «+» de arriba.
 Volver
 Servicios
 Nuevo ticket
-En curso: Revisar material de la semana, llevas 11 minutos. Toca para abrir.
+En curso: Revisar material de la semana, llevas 12 minutos. Toca para abrir.
 Revisar material de la semana
 Pausar
 Inicio

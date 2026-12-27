@@ -11,13 +11,13 @@ Empezar
 Pausar
 Siguen hoy
 Cotización Camaras para bodega
-07:44
+18:58
 Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
 Por vencer · Colegio Montebello
-Pedirle algo a un compañero
-Si acepta, la actividad queda a su nombre
 Asignarme una actividad
 Eliges qué y cuándo
+Pedirle algo a un compañero
+Si acepta, la actividad queda a su nombre
 Anteriores
 Lo que ya terminaste, por fecha
 Actividades

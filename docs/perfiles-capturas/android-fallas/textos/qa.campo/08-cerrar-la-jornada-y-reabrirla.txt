@@ -1,21 +1,28 @@
 Ya la mandaste a revisión. Te avisamos cuando tu jefe la valide.
+Accesos rápidos
+Editar
+Pedir herramienta
+Pedir herramienta
+Registrar viático
+Registrar viático
+Cargar gasolina
+Cargar gasolina
+Sacar vehículo
+Sacar vehículo
 Tu lugar, Campo y soporte · esta semana. Sin lugar aún. Llevas 1 de 3 actividades medidas esta semana; con 3 entras al ranking.
 Semana
 Semana
 Mes
 Mes
 Tu día
-Navidad · festivo trabajado
-Hoy te toca tu jornada completa
-Se paga doble, como festivo trabajado.
 Tu meta de hoy: 0 de 2 actividades hechas
 Tu meta de hoy
 0 de 2 actividades hechas
 0 %
-En jornada desde 07:09, GPS activo, llevas 21 min
-En jornada desde 07:09
+En jornada desde 18:17, GPS activo, llevas 20 min
+En jornada desde 18:17
 GPS activo
-21 min
+20 min
 hoy
 Comida
 Terminar jornada
@@ -23,7 +30,9 @@ Tu jornada sigue abierta · se toma tu ubicación cada 30 min hasta tu salida
 Siguen hoy
 Ver todas
 Configurar el grabador
-07:17 · 1 h
+18:26 · 1 h
+Mis pendientes
+Anotar
 Inicio
 Inicio
 Actividades, 2 pendientes
