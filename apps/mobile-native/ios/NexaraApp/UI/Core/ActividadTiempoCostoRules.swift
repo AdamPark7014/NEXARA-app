@@ -82,7 +82,7 @@ enum ActividadTiempoRules {
             return Medidor(real: real, plan: plan, tope: tope, avance: avance, estado: .cerca, texto: texto)
         }
         // Mide lo trabajado, no la fecha: «va en tiempo» salía junto a «Atrasada».
-        return Medidor(real: real, plan: plan, tope: tope, avance: avance, estado: .enTiempo, texto: "dentro de lo planeado")
+        return Medidor(real: real, plan: plan, tope: tope, avance: avance, estado: .enTiempo, texto: real > 0 ? "dentro de lo planeado" : "aún sin tiempo")
     }
 
     /// Sin plan y sin nada trabajado no hay nada que contar: la tarjeta no se pinta.
@@ -113,12 +113,16 @@ enum ActividadTiempoRules {
     static func pieTope(_ m: Medidor, tiempoMaximoMin: Double?) -> String? {
         guard let tope = m.tope else { return nil }
         let propio = (tiempoMaximoMin ?? 0) > 0
+        // Sin empezar, el plan + 25 % es la tercera vez que se dice el mismo tiempo.
+        guard propio || m.real > 0 else { return nil }
         return "Tope: \(formatoMinutos(tope) ?? "")" + (propio ? "" : " (plan + 25 %)")
     }
 
     /// «Estándar: 4 h · lleva el 35 % del estándar».
     static func pieEstandar(_ minutosEstandar: Double?, _ m: Medidor) -> String? {
         guard let estandar = minutosEstandar, estandar.isFinite, estandar > 0 else { return nil }
+        // Igual al plan ya está dicho arriba («de 1 h planeadas»).
+        if let plan = m.plan, Double(plan) == estandar.rounded() { return nil }
         let base = "Estándar: \(formatoMinutos(estandar) ?? "")"
         guard m.real > 0 else { return base }
         let porcentaje = Int((Double(m.real) / estandar * 100).rounded())

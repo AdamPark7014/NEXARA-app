@@ -20,6 +20,12 @@ describe("TiempoActividad", () => {
     expect(container.querySelector("[data-estado='excedida']")).toBeTruthy();
   });
 
+  it("sin empezar dice el plan una sola vez", () => {
+    const { container } = render(<TiempoActividad minutosPlan={60} minutosEstandar={60} />);
+    expect(screen.getByText("de 1 h planeadas")).toBeTruthy();
+    expect(container.textContent).not.toMatch(/dentro de lo planeado|Estándar|Tope/);
+  });
+
   it("sin plan ni tiempo no se pinta", () => {
     const { container } = render(<TiempoActividad />);
     expect(container.firstChild).toBeNull();

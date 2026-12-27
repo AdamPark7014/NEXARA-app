@@ -535,7 +535,11 @@ fun ActivityDetailScreen(
                                         pasosTexto = pasosFicha.takeIf { captura && it.isNotEmpty() }
                                             ?.let { l -> "${l.count { it.estado == ActivityDockRules.PasoEstado.HECHO }}/${l.size}" },
                                     )
-                                    ActivityFactsStrip(detail = detail, sesion = sesion)
+                                    ActivityFactsStrip(
+                                        detail = detail,
+                                        sesion = sesion,
+                                        conTiempo = ActividadTiempoRules.visible(ActividadTiempoRules.medidorDe(detail, miFila)),
+                                    )
                                     // «Pedirle apoyo solo en esta»: la cotización que se trabaja en esta actividad.
                                     CotizacionAbiertaSection(
                                         activityId = detail.id,

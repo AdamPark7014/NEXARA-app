@@ -36,6 +36,9 @@ class ActividadTiempoRulesTest {
         assertEquals("Tope: 2 h 30 min (plan + 25 %)", ActividadTiempoRules.pieTope(m, null))
         // Justo en el plan sigue en tiempo.
         assertEquals(Estado.EN_TIEMPO, ActividadTiempoRules.medidor(120.0, 120.0, null).estado)
+        val sinEmpezar = ActividadTiempoRules.medidor(120.0, 0.0, null)
+        assertEquals("aún sin tiempo", sinEmpezar.texto)
+        assertNull(ActividadTiempoRules.pieTope(sinEmpezar, null))
     }
 
     @Test
@@ -86,6 +89,7 @@ class ActividadTiempoRulesTest {
         val m = ActividadTiempoRules.medidor(120.0, 60.0, null)
         assertEquals("Estándar: 4 h · lleva el 25 % del estándar", ActividadTiempoRules.pieEstandar(240.0, m))
         assertEquals("Estándar: 4 h", ActividadTiempoRules.pieEstandar(240.0, ActividadTiempoRules.medidor(120.0, 0.0, null)))
+        assertNull(ActividadTiempoRules.pieEstandar(120.0, m)) // igual al plan: ya está dicho
         assertNull(ActividadTiempoRules.pieEstandar(null, m))
         assertNull(ActividadTiempoRules.pieEstandar(0.0, m))
     }

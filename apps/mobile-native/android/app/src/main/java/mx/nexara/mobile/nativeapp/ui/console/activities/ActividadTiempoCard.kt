@@ -150,7 +150,8 @@ fun ActividadTiempoCard(
                     maxLines = 1,
                 )
                 Text(ActividadTiempoRules.contraTexto(m), fontSize = 13.sp, color = TiempoTenue)
-                Text(
+                // Sin empezar no hay nada que calificar: «0 min · dentro de lo planeado» sonaba a trabajo hecho.
+                if (m.real > 0) Text(
                     m.texto,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,

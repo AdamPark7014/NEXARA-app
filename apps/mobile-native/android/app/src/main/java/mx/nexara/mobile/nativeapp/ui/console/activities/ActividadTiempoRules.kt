@@ -76,7 +76,7 @@ object ActividadTiempoRules {
             return Medidor(real, plan, tope, avance, Estado.CERCA, texto)
         }
         // Mide lo trabajado, no la fecha: «va en tiempo» salía junto a «Atrasada».
-        return Medidor(real, plan, tope, avance, Estado.EN_TIEMPO, "dentro de lo planeado")
+        return Medidor(real, plan, tope, avance, Estado.EN_TIEMPO, if (real > 0) "dentro de lo planeado" else "aún sin tiempo")
     }
 
     /**
@@ -108,12 +108,16 @@ object ActividadTiempoRules {
     fun pieTope(m: Medidor, tiempoMaximoMin: Double?): String? {
         val tope = m.tope ?: return null
         val propio = tiempoMaximoMin != null && tiempoMaximoMin.isFinite() && tiempoMaximoMin > 0
+        // Sin empezar, el plan + 25 % es la tercera vez que se dice el mismo tiempo.
+        if (!propio && m.real <= 0) return null
         return "Tope: ${formatoMinutos(tope)}" + if (propio) "" else " (plan + 25 %)"
     }
 
     /** «Estándar: 4 h · lleva el 35 % del estándar». */
     fun pieEstandar(minutosEstandar: Double?, m: Medidor): String? {
         val estandar = minutosEstandar?.takeIf { it.isFinite() && it > 0 } ?: return null
+        // Igual al plan ya está dicho arriba («de 1 h planeadas»).
+        if (estandar.roundToInt() == m.plan) return null
         val base = "Estándar: ${formatoMinutos(estandar)}"
         if (m.real <= 0) return base
         return "$base · lleva el ${(m.real / estandar * 100).roundToInt()} % del estándar"

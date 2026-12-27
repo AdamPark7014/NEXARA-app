@@ -286,7 +286,7 @@ export function medidorDeTiempo(e: {
       texto: tope != null ? `le quedan ${formatoMinutos(tope - real)} para el tope` : "ya pasó lo planeado",
     };
   }
-  return { real, plan, tope, avance, estado: "en_tiempo", texto: "dentro de lo planeado" };
+  return { real, plan, tope, avance, estado: "en_tiempo", texto: real > 0 ? "dentro de lo planeado" : "aún sin tiempo" };
 }
 
 /** La única acción de quien recibe una actividad (regla del dueño, 18-09). */

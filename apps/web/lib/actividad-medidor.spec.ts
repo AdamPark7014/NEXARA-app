@@ -8,6 +8,7 @@ describe("medidorDeTiempo", () => {
     expect(m.tope).toBe(563);
     expect(m.avance).toBeCloseTo(340 / 450);
     expect(m.texto).toBe("dentro de lo planeado");
+    expect(medidorDeTiempo({ minutosPlan: 60 }).texto).toBe("aún sin tiempo");
   });
 
   it("cerca: pasó el plan sin llegar al tope (el máximo manda sobre el +25 %)", () => {

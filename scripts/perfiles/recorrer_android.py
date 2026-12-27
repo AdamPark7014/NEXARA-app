@@ -112,8 +112,16 @@ def entrar(cuenta):
             avisos.append(f"{cuenta}: la pantalla de entrada no trae {campo}")
             return
         tocar(nodo, 2)
-        sh(f"input text '{valor}'")
-        time.sleep(1.5)
+        # Recién prendido, el emulador se come letras («…@nexara.com.») y ese perfil salía sin una sola pantalla.
+        for _ in range(3):
+            sh(f"input text '{valor}'")
+            time.sleep(1.5)
+            escrito = next((n.get("text") or "" for n in arbol().iter("node") if n.get("focused") == "true" and "EditText" in (n.get("class") or "")), None)
+            # La contraseña se lee en puntos: se compara el largo.
+            if escrito is None or len(escrito) == len(valor):
+                break
+            sh("input keyevent 123")
+            sh("input keyevent " + " ".join(["67"] * (len(valor) + 5)))
         sh("input keyevent 111")
         time.sleep(1.5)
     boton = buscar(arbol(), r"^Entrar$")
@@ -153,6 +161,10 @@ def cuadros(raiz):
     for n in raiz.iter("node"):
         x1, y1, x2, y2 = caja(n)
         if n.get("clickable") != "true" or y1 < TOPE or y2 > PISO or y2 - y1 < 60:
+            continue
+        # Acostada, a la derecha de los módulos va «tu día» (mapa, decisiones, ranking): recorrerlo como módulos aprobaba uno
+        # por uno los pendientes y se comía las dos horas de la corrida.
+        if TABLETA and not VERTICAL and x1 > AN * 65 // 100:
             continue
         lista = textos(n)
         if lista and lista[0] not in salida:

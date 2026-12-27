@@ -56,16 +56,18 @@ export default function TiempoActividad({
         <div className={s.cifras}>
           <span className={s.real}>{formatoMinutos(m.real) ?? "0 min"}</span>
           <span className={s.contra}>{m.plan != null ? `de ${formatoMinutos(m.plan)} planeadas` : "trabajadas"}</span>
-          <span className={s.estado}>{m.texto}</span>
+          {/* Sin empezar no hay nada que calificar. */}
+          {m.real > 0 ? <span className={s.estado}>{m.texto}</span> : null}
         </div>
       </div>
-      {minutosEstandar && minutosEstandar > 0 ? (
+      {/* Igual al plan ya está dicho arriba. */}
+      {minutosEstandar && minutosEstandar > 0 && Math.round(minutosEstandar) !== m.plan ? (
         <p className={s.pie}>
           Estándar: {formatoMinutos(minutosEstandar)}
           {m.real > 0 ? ` · lleva el ${Math.round((m.real / minutosEstandar) * 100)} % del estándar` : ""}
         </p>
       ) : null}
-      {m.tope != null ? <p className={s.pie}>Tope: {formatoMinutos(m.tope)}{tiempoMaximoMin ? "" : " (plan + 25 %)"}</p> : null}
+      {m.tope != null && (m.real > 0 || tiempoMaximoMin) ? <p className={s.pie}>Tope: {formatoMinutos(m.tope)}{tiempoMaximoMin ? "" : " (plan + 25 %)"}</p> : null}
       {children}
     </section>
   );

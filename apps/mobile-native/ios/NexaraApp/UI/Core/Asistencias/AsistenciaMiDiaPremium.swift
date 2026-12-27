@@ -491,10 +491,13 @@ struct AsistenciaPieDelDia: View {
                     iconSize: 16
                 )
                 Spacer(minLength: 8)
-                Text(AttendanceClock.shortTime(punch.timestamp))
-                    .font(NxType.bodySmall)
-                    .monospacedDigit()
-                    .foregroundStyle(NxColors.fg)
+                // Hoy la hora ya está arriba y en la lista «Hoy»: aquí solo de cuál checada es el aviso.
+                if !vm.isToday {
+                    Text(AttendanceClock.shortTime(punch.timestamp))
+                        .font(NxType.bodySmall)
+                        .monospacedDigit()
+                        .foregroundStyle(NxColors.fg)
+                }
             }
             let avisos = AttendanceBadges.de(punch)
             if !avisos.isEmpty {

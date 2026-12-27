@@ -365,11 +365,17 @@ struct ActivityCoreDetailView: View {
         let desdeRaw = ActivityDetailFormat.clock(sesion?.sesionAbiertaDesde)
         let desde: String? = desdeRaw == "—" ? nil : desdeRaw
         let corriendo = sesion?.enCurso == true && desde != nil
-        return [
-            ActivityFact(etiqueta: "Plan", valor: plan),
-            ActivityFact(etiqueta: corriendo ? "Desde" : "Real", valor: corriendo ? (desde ?? "—") : real),
-            ActivityFact(etiqueta: "Entrega", valor: entrega ?? "—"),
-        ]
+        // La tarjeta «Tiempo» ya enseña plan y real: aquí queda desde cuándo corre y la entrega.
+        let conTiempo = ActividadTiempoRules.visible(medidorTiempo)
+        var celdas: [ActivityFact] = []
+        if !conTiempo { celdas.append(ActivityFact(etiqueta: "Plan", valor: plan)) }
+        if corriendo {
+            celdas.append(ActivityFact(etiqueta: "Desde", valor: desde ?? "—"))
+        } else if !conTiempo {
+            celdas.append(ActivityFact(etiqueta: "Real", valor: real))
+        }
+        celdas.append(ActivityFact(etiqueta: "Entrega", valor: entrega ?? "—"))
+        return celdas
     }
 
     private func superiorTarget(_ acciones: ActivitySuperiorActions) -> ActivitySuperiorTarget {

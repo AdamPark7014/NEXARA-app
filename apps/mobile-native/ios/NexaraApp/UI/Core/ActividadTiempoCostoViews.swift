@@ -194,13 +194,16 @@ struct ActivityTiempoCard: View {
                         .font(.system(size: 13))
                         .foregroundStyle(Self.tenue)
                         .lineLimit(2)
-                    Text(medidor.texto)
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(colores.texto)
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 2)
-                        .background(colores.pildora, in: Capsule())
-                        .padding(.top, 4)
+                    // Sin empezar no hay nada que calificar: «0 min · dentro de lo planeado» sonaba a trabajo hecho.
+                    if medidor.real > 0 {
+                        Text(medidor.texto)
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(colores.texto)
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 2)
+                            .background(colores.pildora, in: Capsule())
+                            .padding(.top, 4)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }

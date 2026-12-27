@@ -1683,7 +1683,10 @@ private fun MiJornadaCard(
                 aLaVista.forEach { ev ->
                     val esEntrada = ev.type.equals("entrada", true)
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        mx.nexara.mobile.nativeapp.ui.enterprise.NxFilaMaqueta(
+                        // Hoy la hora ya está arriba y en la lista «Hoy»: aquí solo de cuál checada es el aviso (como en iPhone).
+                        if (esHoy) {
+                            Text(if (esEntrada) "Entrada" else "Salida", style = MaterialTheme.typography.labelMedium, color = colores.fg2)
+                        } else mx.nexara.mobile.nativeapp.ui.enterprise.NxFilaMaqueta(
                             titulo = if (esEntrada) "Entrada" else "Salida",
                             subtitulo = "Registrada a las ${fmtHora(ev.timestamp)}",
                             izquierda = { mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoTintado(if (esEntrada) "asistencia" else "operativo") },

@@ -11,6 +11,11 @@
   Retirada la animación three.js que ya no se usaba; sus tipos quedaron en `tienda/contrato.ts`.
   Capataz rápido: sitio 5.7, 5.7 y 4.9 (rondas 4 a 6; el 4.9 por un pie de foto ilegible en Contacto, ya quitado); legales 9.9. Falta la ronda 7 y la matriz completa.
   Web: hecho. API, Android e iOS: no aplica (solo el sitio público).
+- **2026-12-27 15:22 México (27-12 21:22 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · La actividad dice su tiempo una sola vez y el robot de tableta ya no se corta.** SOLO EN LOCAL hasta que termine el CI 52168996592 (1a55d297d). Sin compilar ni probar aquí.
+  Tiempo: una actividad sin empezar decía «0 min · dentro de lo planeado» y repetía el plan en «Estándar», «Tope» y la tira de abajo. Sin empezar no lleva calificación; el estándar solo sale si difiere del plan; el tope, al correr o si es propio; la tira deja la entrega (y desde cuándo corre).
+  Asistencia de hoy: el aviso de la checada ya no repite su hora, que está arriba y en la lista «Hoy».
+  Robot (Android tableta): dos grupos llegaron al tope de 120 min porque recorría «tu día» como si fueran módulos (y aprobaba los pendientes uno a uno); ahora son cinco grupos y solo módulos. Verifica el correo que escribe: el emulador se comía letras y operaciones y lizeth.antonio salieron sin capturas. NO es falla del login de la app.
+  Web: hecho (tarjeta Tiempo). API: no aplica. Android: hecho. iOS: hecho.
 - **2026-12-27 15:14 México (21:14 UTC) · claude-code (laptop, hilo «Terminar pendientes de la otra cuenta») · DESPLEGADO 56da303ad: login de clientes y ranking completo.**
   Producción: API y web en 56da303ad desde las 21:13 UTC, con `deploy/publicar.sh`, sin migraciones, sin corte y 0 errores. OK escrito de Adam a las 21:05 UTC para todo junto, avisado de lo que traía además: primer paso automático en actividades de oficina, «Aprobar» en vez de «Autorizar» y el puesto en la asistencia del equipo. CI 52159272263 en verde completo.
   NO incluye lo que main tiene después de 56da303ad (tableta, iPad, factura).

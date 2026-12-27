@@ -296,6 +296,8 @@ fun ActivityFactsStrip(
     detail: ActivityDto,
     sesion: SesionActividad?,
     modifier: Modifier = Modifier,
+    /** La tarjeta «Tiempo» ya enseña plan y real: aquí queda desde cuándo corre y la entrega. */
+    conTiempo: Boolean = false,
 ) {
     val c = NxTheme.colors
     val plan = CoreActivityRules.formatMinutes(detail.minutosPlan)
@@ -306,10 +308,10 @@ fun ActivityFactsStrip(
         ?: detail.fechaEntregaEsperada?.takeIf { it.isNotBlank() }?.let { NxFormat.date(it) }
         ?: detail.fechaMaxima?.takeIf { it.isNotBlank() }?.let { CoreActivityRules.formatWhen(it) }
     val desde = sesion?.sesionAbiertaDesde?.let { CoreActivityRules.formatClock(it) }?.takeIf { it != "—" }
-    val celdas = listOf(
-        "Plan" to plan,
-        (if (sesion?.enCurso == true && desde != null) "Desde" else "Real") to
-            (if (sesion?.enCurso == true && desde != null) desde else real),
+    val corriendo = desde.takeIf { sesion?.enCurso == true }
+    val celdas = listOfNotNull(
+        ("Plan" to plan).takeIf { !conTiempo },
+        if (corriendo != null) "Desde" to corriendo else ("Real" to real).takeIf { !conTiempo },
         "Entrega" to (entrega ?: "—"),
     )
     if (celdas.all { it.second == "—" }) return
