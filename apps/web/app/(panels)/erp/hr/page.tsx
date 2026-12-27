@@ -4,6 +4,7 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "rea
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import PageHeader from "@/components/ui/PageHeader";
+import { useAnchoMenorQue } from "@/lib/use-ancho-menor";
 import PestanasPersonas from "@/components/personas/PestanasPersonas";
 import Section from "@/components/ui/Section";
 import KpiCard from "@/components/ui/KpiCard";
@@ -861,6 +862,7 @@ export default function HrPage() {
     ) },
   ];
 
+  const enTelefono = useAnchoMenorQue(768);
   if (!cfg.canAccess) return null;
 
   const initialLoading = loading && !loaded;
@@ -879,9 +881,12 @@ export default function HrPage() {
         density="ops"
         actions={
           <>
-            <Button variant="ghost" onClick={() => void fetchStaff()} loading={loading && loaded}>Actualizar</Button>
+            {/* En el teléfono queda la acción del día: un Excel se importa desde la computadora y la lista se relee al entrar. */}
+            {enTelefono ? null : (
+              <Button variant="ghost" onClick={() => void fetchStaff()} loading={loading && loaded}>Actualizar</Button>
+            )}
             {/* Las altas viven en «Personas»; en las demás pestañas manda la acción de esa pestaña. */}
-            {tab === "plantilla" && user?.token ? <ImportarPersonalExcel token={user.token} /> : null}
+            {!enTelefono && tab === "plantilla" && user?.token ? <ImportarPersonalExcel token={user.token} /> : null}
             {tab === "plantilla" && cfg.canCreate && (
               <Button variant="primary" onClick={openCreate}>Alta de personal</Button>
             )}

@@ -290,7 +290,11 @@ export default function WorkspaceChat({
       vivo = false;
     };
   }, [salaCanalId, token]);
-  const cargandoCarriles = salaCanalId != null && carrilesDe !== salaCanalId;
+  // La lista ya dice si el canal es una sala: su lugar se aparta desde que se abre, sin esperar al detalle. Solo es el
+  // dibujo; a qué carril se escribe lo sigue decidiendo el detalle.
+  const abriendoSala =
+    loadingMessages && detail?.id !== activeId && esSalaConCarriles(channels.find((c) => c.id === activeId)?.slug);
+  const cargandoCarriles = abriendoSala || (salaCanalId != null && carrilesDe !== salaCanalId);
 
   const refrescarEstadoAsistente = useCallback(async () => {
     if (!token) return;

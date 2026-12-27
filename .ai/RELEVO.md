@@ -5,6 +5,14 @@
 
 
 
+- **2026-12-27 05:38 México (27-12 11:38 UTC) · claude-code (laptop, hilo «Terminar pendientes de la otra cuenta») · Calificación de Usuarios y el Chat, y dos ajustes.** SIN DESPLEGAR. Solo `apps/web`, sin migraciones.
+  Capataz del panel y las salas, 11 tamaños, claro y oscuro: 4.6 a 5.1, sin bloqueos. Usuarios ya no sale saturada ni el Chat del teléfono con demasiados controles.
+  Chat: el lugar de los carriles se aparta desde que se abre la sala, con lo que ya dice la lista; el brinco pasó del límite solo a 360 px (0.128; el límite es 0.1). Antes pasaba en los demás tamaños. A qué carril se escribe no cambió.
+  Recursos Humanos en el teléfono: solo «Alta de personal» en el encabezado; importar Excel y Actualizar quedan en computadora.
+  Un tachón es falso: «pantalla sin salida» en Recursos Humanos a 390 px; la captura enseña sus botones.
+  Falta: brinco a 360 px, íconos grises del Chat, espacios de Preparar CFDI. Los tamaños del encabezado vienen de las maquetas aprobadas el 24-12; la letra Inter se queda por decisión de coordinación, no de Adam.
+  Pruebas: tipos, compilación local y 187 pruebas de Recursos Humanos y el Chat.
+  Web: hecho. API, Android e iOS: no aplica (solo pantallas de la web).
 - **2026-12-27 04:39 México (27-12 10:39 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Arreglos de la ronda 4 del capataz.** SIN PUBLICAR Y SIN DESPLEGAR. Falta su CI (en la laptop solo la revisión estructural de iOS).
   Ronda 4, Android en teléfono y tareas, capturas de 4e64ac652: qa.campo 6.5, qa.soporte 6, qa.diseno 6.5, qa.arquitecto 6, operaciones 5.5, lizeth 6.5, gerencia 6.5, direccion.operaciones 7, finanzas 6.5, tere 7, administracion.ventas 6.5. Ninguna llega a 10. iPhone, iPad y tableta Android: sin calificar.
   Android e iPhone: el paso de evidencia ya no repite «Tomar foto» y «Adjuntar» (los del pie bastan) y en trabajo de escritorio el archivo no dice «Opcional». Viáticos pinta solo los pasos con algo. El proyecto no pide «programar el trabajo» encima de «Asignar levantamiento». Inicio dice «Sin actividades asignadas» si hoy no hubo ninguna, y tras mandar a revisión «Evidencias» deja de ser el botón fuerte. Servicios abre en «Abiertos» a quien gestiona y no atiende. Nómina de RH: una línea en lugar del vacío «Montos ocultos». Alta con IA: sin palomita cuando la IA no contestó. «Listo (0)» queda en «Listo».
