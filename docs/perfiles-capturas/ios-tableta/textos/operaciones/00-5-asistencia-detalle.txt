@@ -5,8 +5,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 11 sin leer
-11
+Notificaciones, 7 sin leer
+7
 Mi perfil
 DS
 Asistencia
@@ -32,17 +32,17 @@ En comida, 0
 0
 en comida
 En jornada
-Ana Solís, Entrada 07:11 · Operaciones, 25 min
+Ana Solís, Entrada 00:38 · Operaciones, 16 min
 AS
 Ana Solís
-Entrada 07:11 · Operaciones
-25 min
+Entrada 00:38 · Operaciones
+16 min
 Ingeniero de Soporte
 Entrada
-07:11
+00:38
 Salida
 Sin salida
-Fuera de sitio · 8362 m de Oficina
+Fuera de sitio · 8.4 km de Oficina
 Foto de entrada
 Entrada
 Uniforme
@@ -51,15 +51,16 @@ Sin uniforme
 Sin revisar
 Mapa de entrada
 Escribir
+Escribir
 Corregir
 Ver qué está haciendo
-Marco Ruiz, Entrada 07:11 · Operaciones, 25 min
+Marco Ruiz, Entrada 00:38 · Operaciones, 16 min
 MR
 Marco Ruiz
-Entrada 07:11 · Operaciones
-25 min
-Pablo Nieto, Entrada 07:11 · Operaciones, 25 min
+Entrada 00:38 · Operaciones
+16 min
+Pablo Nieto, Entrada 00:38 · Operaciones, 16 min
 PN
 Pablo Nieto
-Entrada 07:11 · Operaciones
-25 min
+Entrada 00:38 · Operaciones
+16 min

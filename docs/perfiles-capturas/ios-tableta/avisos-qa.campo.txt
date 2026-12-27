@@ -1,8 +1,9 @@
 operaciones: no abrió Mi perfil
 qa.campo: no abrió Mi perfil
 
+Lo que tardó más de 3 segundos:
+
 Un día de trabajo por la API:
-ok    trabajar hoy, que es festivo (gerencia) 
 ok    checar entrada (operaciones) 
 ok    checar entrada (qa.arquitecto) 
 ok    checar entrada (qa.campo) 
@@ -71,6 +72,7 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
+  20 403 GET /api/operativo/resumen · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/operativo/resumen
    1 503 GET /api/health · usuario - · Internal server error
    1 403 GET /api/stock/por-recibir · usuario 8 · No tienes permisos para esta acción
    1 403 GET /api/gps/team · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team

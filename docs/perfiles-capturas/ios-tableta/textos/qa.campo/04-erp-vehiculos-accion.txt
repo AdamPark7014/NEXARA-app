@@ -13,11 +13,11 @@ Operativo
 Proyecto, Elegir
 Proyecto
 Elegir
-Sale: 25 dic, 08:00
-25 dic, 08:00
+Sale: 27 dic, 01:00
+27 dic, 01:00
 Sale
-Regresa: 25 dic, 18:00
-25 dic, 18:00
+Regresa: 27 dic, 18:00
+27 dic, 18:00
 Regresa
 Elige el vehículo.
 Enviar solicitud

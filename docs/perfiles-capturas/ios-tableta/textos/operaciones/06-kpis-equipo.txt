@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 11 sin leer
-11
+Notificaciones, 7 sin leer
+7
 Mi perfil
 DS
 Módulos
@@ -23,32 +23,10 @@ DS
 Diego Santillán (tú)
 0 actividades
 0 de 3
-Elena Castro, 0 actividades, 0 de 3
-EC
-Elena Castro
-0 actividades
-0 de 3
-Fernando Lara, 0 actividades, 0 de 3
-FL
-Fernando Lara
-0 actividades
-0 de 3
-Hugo Paredes, 0 actividades, 0 de 3
-HP
-Hugo Paredes
-0 actividades
-0 de 3
-Jorge Luna, 0 actividades, 0 de 3
-JL
-Jorge Luna
-0 actividades
-0 de 3
-Sofía Vega, 0 actividades, 0 de 3
-SV
-Sofía Vega
-0 actividades
-0 de 3
-Hacen falta 3 actividades medidas para entrar al ranking.
+5 más, Sin actividades terminadas
+5 más
+Sin actividades terminadas
+Para entrar hacen falta 3 terminadas que tengan horas planeadas; las demás no cuentan aquí.
 Semana
 Mes
 Periodo anterior

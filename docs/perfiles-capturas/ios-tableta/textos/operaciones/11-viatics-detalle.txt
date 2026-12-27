@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 11 sin leer
-11
+Notificaciones, 7 sin leer
+7
 Mi perfil
 DS
 Módulos
@@ -45,26 +45,26 @@ Cerrados
 Comprobados o rechazados
 0
 Todos
-Ana Solís. Taxi con equipo. $260.00. Cámaras Plantel Norte. Paso 3 de 5 · Por comprobar. Falta comprobar. Aprobado $0.00 de $260.00 · Falta $260.00
+Ana Solís. Taxi con equipo. $260.00. Cámaras Plantel Norte. Paso 3 de 5 · Por comprobar. Falta comprobar. Comprobado $0.00 de $260.00 · Falta $260.00
 AS
 Taxi con equipo
-Ana Solís · Cámaras Plantel Norte · Transporte · 25 dic
+Ana Solís · Cámaras Plantel Norte · Transporte · 27 dic
 Paso 3 de 5 · Por comprobar
-Aprobado $0.00 de $260.00 · Falta $260.00
+Comprobado $0.00 de $260.00 · Falta $260.00
 $260.00
 Marco Ruiz. Comida del equipo. $480.00. Cámaras Plantel Norte. Paso 1 de 5 · Por autorizar. Con dirección
 MR
 Comida del equipo
-Marco Ruiz · Cámaras Plantel Norte · Comidas · 25 dic
+Marco Ruiz · Cámaras Plantel Norte · Comidas · 27 dic
 Paso 1 de 5 · Por autorizar · Con dirección
 $480.00
 Pablo Nieto. Gasolina al Plantel Norte. $350.00. Cámaras Plantel Norte. Paso 1 de 5 · Por autorizar. Te toca a ti
 PN
 Gasolina al Plantel Norte
-Pablo Nieto · Cámaras Plantel Norte · Gasolina · 25 dic
+Pablo Nieto · Cámaras Plantel Norte · Gasolina · 27 dic
 Paso 1 de 5 · Por autorizar
 $350.00
-Aprobar Gasolina al Plantel Norte
+Autorizar Gasolina al Plantel Norte
 Míos
 Solicitudes
 Elige un viático, Aquí ves sus tickets sin perder la lista.

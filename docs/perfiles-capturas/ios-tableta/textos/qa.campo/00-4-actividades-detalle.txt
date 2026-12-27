@@ -15,23 +15,25 @@ Hoy, 2
 Hoy
 2
 Ruta del día
-1, En revisión, Instalar 4 cámaras en el acceso, Inicia hoy 07:12, Plan 1 h · entrega antes de las 09:12, Evidencia 4 de 4, En tiempo
-En revisión · 07:12 · en tiempo, Instalar 4 cámaras en el acceso, AN-0001
-En revisión · 07:12 · en tiempo
-Instalar 4 cámaras en el acceso
-AN-0001
-Evidencia: 4 de 4 pasos
-Ver evidencias
-Ver evidencias
+2, Por empezar, Configurar el grabador, Entrega hoy 03:38, Plan 1 h, Evidencia 0 de 4, Sigue: Empezar, En tiempo
+Por empezar · en tiempo, Configurar el grabador, AN-0002
+Por empezar · en tiempo
+Configurar el grabador
+AN-0002
+Evidencia: 0 de 4 pasos
+Sigue: Empezar
+Iniciar actividad
+Iniciar actividad
 Siguen hoy
-Configurar el grabador
-Configurar el grabador
-Pedirle algo a un compañero, Si acepta, la actividad queda a su nombre
-Pedirle algo a un compañero
-Si acepta, la actividad queda a su nombre
+Instalar 4 cámaras en el acceso, 00:38
+Instalar 4 cámaras en el acceso
+00:38
 Asignarme una actividad, Eliges qué y cuándo
 Asignarme una actividad
 Eliges qué y cuándo
+Pedirle algo a un compañero, Si acepta, la actividad queda a su nombre
+Pedirle algo a un compañero
+Si acepta, la actividad queda a su nombre
 Anteriores, Lo que cerraste en los últimos 30 días
 Anteriores
 Lo que cerraste en los últimos 30 días

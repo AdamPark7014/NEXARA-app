@@ -4,20 +4,23 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 11 sin leer
-11
+Notificaciones, 7 sin leer
+7
 Mi perfil
 DS
 Módulos
 Almacén
 Almacén
-Pedir compra, Dirección la aprueba y te avisamos
-Pedir compra
-Dirección la aprueba y te avisamos
-Hace falta un conteo
-Nunca se ha contado
+Nada bajo mínimo, Ningún producto está por acabarse. Toca para ver el inventario.
 Nada bajo mínimo
-Ningún producto con punto de reorden está por acabarse.
-Ver el inventario
+Ningún producto está por acabarse. Toca para ver el inventario.
+Material para el personal, Pedir, asignar, entregar y comprobar
+Material para el personal
+Pedir, asignar, entregar y comprobar
+Pedir compra, Te avisamos cuando se apruebe
+Pedir compra
+Te avisamos cuando se apruebe
+Valor del inventario
+4 artículos · 4 sin costo capturado
 Bajo mínimo
 Inventario

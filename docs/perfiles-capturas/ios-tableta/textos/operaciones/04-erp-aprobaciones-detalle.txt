@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 11 sin leer
-11
+Notificaciones, 7 sin leer
+7
 Mi perfil
 DS
 Aprobaciones
@@ -30,8 +30,8 @@ Pablo Nieto
 La ejecuta
 Por revisar
 100 %
-Recibió vie 25 dic · 07:12 de Diego Santillán
-Envió vie 25 dic · 07:12
+Recibió dom 27 dic · 00:38 de Diego Santillán
+Envió dom 27 dic · 00:38
 Ya envió su evidencia: revísala, califícala y apruébala o devuélvela.
 Aprobar
 Aprobar
@@ -39,15 +39,15 @@ Devolver
 Devolver
 Ocultar
 Foto de entrada
-vie 25 dic · 07:12
+dom 27 dic · 00:38
 Fotos en sitio
-vie 25 dic · 07:12
+dom 27 dic · 00:38
 Formulario
-vie 25 dic · 07:12
+dom 27 dic · 00:38
 Foto de salida
-vie 25 dic · 07:12
+dom 27 dic · 00:38
 Entrada
-vie 25 dic · 07:12
+dom 27 dic · 00:38
 Devolver este paso
 Devolver este paso
 Ver foto: Pablo Nieto · Entrada
@@ -55,7 +55,7 @@ Entrada
 Ver en mapa
 Ver en mapa
 Salida
-vie 25 dic · 07:12
+dom 27 dic · 00:38
 Devolver este paso
 Devolver este paso
 Ver foto: Pablo Nieto · Salida
@@ -63,7 +63,7 @@ Salida
 Ver en mapa
 Ver en mapa
 Fotos en sitio (2)
-vie 25 dic · 07:12
+dom 27 dic · 00:38
 Devolver este paso
 Devolver este paso
 Ver foto: Pablo Nieto · Evidencia 1
@@ -75,7 +75,7 @@ Evidencia 2
 Ver en mapa
 Ver en mapa
 Formulario
-vie 25 dic · 07:12
+dom 27 dic · 00:38
 Devolver este paso
 Devolver este paso
 Observaciones
