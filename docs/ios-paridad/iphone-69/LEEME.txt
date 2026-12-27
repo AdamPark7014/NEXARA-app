@@ -1,9 +1,9 @@
 Dispositivo: iPhone 17 Pro Max
 Runtime: com.apple.CoreSimulator.SimRuntime.iOS-26-2
 Xcode: Xcode 26.3 Build version 17C529 
-Commit de la app: b8f081112c2ac6693a3407900d30a5afaaca3ec1
+Commit de la app: 4e64ac652b28455ca6ef3eaa304f49ab531b416b
 Fecha (UTC): 2026-12-27
 Codigo de xcodebuild test: 65
-Capturas: 157
+Capturas: 153
 Medidas: 1320x2868
 Verificacion: ok
