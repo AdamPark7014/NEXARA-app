@@ -69,6 +69,25 @@ export default function SalaCarriles(props: {
   );
 }
 
+/** Mientras llegan los carriles: el mismo alto, vacío. */
+export function LugarDeCarriles() {
+  return (
+    <div className={styles.barra} aria-hidden="true">
+      {/* Un botón, no un tramo: con el dedo los botones miden 44 px y el lugar tiene que medir lo mismo. */}
+      <button type="button" disabled tabIndex={-1} className={styles.pastilla} style={{ visibility: "hidden" }}>
+        Todo
+      </button>
+    </div>
+  );
+}
+export function LugarDeDonde() {
+  return (
+    <div className={styles.donde} style={{ visibility: "hidden" }} aria-hidden="true">
+      <span>Todo</span>
+    </div>
+  );
+}
+
 /** Debajo del texto que se escribe: en qué carril cae y quién lo verá. */
 export function DondeEscribes(props: { carril: Carril | null; todo: boolean }) {
   const { carril, todo } = props;

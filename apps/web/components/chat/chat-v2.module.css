@@ -783,7 +783,7 @@
 }
 .cvSub {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 8px;
   min-width: 0;
   font-size: var(--ui-text-sm);
@@ -813,6 +813,7 @@ button.cvTema {
    la caja; sin él el tema se salía de su botón y se encimaba con «Buscar». */
 .cvTemaTxt {
   min-width: 0;
+  white-space: normal;
   overflow: hidden;
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -3338,4 +3339,19 @@ button.cvTema:hover {
 .nuevoBtn:focus-visible {
   outline: 2px solid var(--ui-brand);
   outline-offset: 2px;
+}
+
+/* Redactor en el teléfono: adjuntar, emojis y enviar a la vista; formato, mencionar y ligar salen con «Más». */
+.toolBtn.composerMas {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .toolBtn.composerMas {
+    display: inline-grid;
+  }
+
+  .composerBarLeft:not(.composerMasAbierto) .composerExtra {
+    display: none;
+  }
 }

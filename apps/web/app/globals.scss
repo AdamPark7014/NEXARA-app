@@ -546,6 +546,11 @@ body::before {
   animation: nexara-float 14s ease-in-out infinite;
 }
 
+/* El resplandor flota encima del contenido: fuera de las pantallas con fondo propio. */
+body:has([data-ancho-propio])::before {
+  content: none;
+}
+
 @keyframes nexara-float {
   0% {
     transform: translate3d(0, 0, 0) scale(1);
@@ -863,8 +868,9 @@ textarea:disabled {
 
   /* NO limitar sitio público ni paneles AppShell:
      max-width 1380px en <main> del shell rompía el grid y cortaba la derecha. */
-  body:not(:has(.public-friendly)):not(:has(.nx-app-shell)) :where(main, section, article),
-  body:not(:has(.public-friendly)):not(:has(.nx-app-shell)) .public-layout-content {
+  /* `data-ancho-propio`: la pantalla define su ancho (portal de servicio); aquí se le estiraba o encogía. */
+  body:not(:has(.public-friendly)):not(:has(.nx-app-shell)):where(:not(:has([data-ancho-propio]))) :where(main, section, article),
+  body:not(:has(.public-friendly)):not(:has(.nx-app-shell)):where(:not(:has([data-ancho-propio]))) .public-layout-content {
     max-width: var(--content-max);
     margin-inline: auto;
   }

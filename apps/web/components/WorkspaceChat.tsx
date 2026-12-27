@@ -53,7 +53,7 @@ import { esNotaDeVoz, horaMensaje, type FiltroLista } from "./chat/chat-visual";
 import AsistentePanel, { type ItemAsistente } from "./chat/AsistentePanel";
 import AsistenteChat from "./chat/AsistenteChat";
 import MesaClientes from "./chat/MesaClientes";
-import SalaCarriles, { DondeEscribes } from "./chat/SalaCarriles";
+import SalaCarriles, { DondeEscribes, LugarDeCarriles, LugarDeDonde } from "./chat/SalaCarriles";
 import { toast } from "@/components/Toast";
 import PasarCarrilDialog from "@/components/chat/PasarCarrilDialog";
 import { carrilInicial, esSalaConCarriles, mensajesDelCarril, type Carril, type MotivoGuardia } from "@/lib/sala-cliente";
@@ -101,6 +101,8 @@ export default function WorkspaceChat({
   // Sala del cliente (servicio-<id>) o del proyecto (proyecto-<id>): carriles con quién ve qué. La API filtra; aquí se elige dónde leer y escribir.
   const esSala = esSalaConCarriles(detail?.slug);
   const [carriles, setCarriles] = useState<Carril[]>([]);
+  // Canal cuyos carriles ya contestaron: mientras tanto se aparta su lugar para que los mensajes no brinquen.
+  const [carrilesDe, setCarrilesDe] = useState<number | null>(null);
   const [carril, setCarril] = useState<number | null>(null);
   const [porPasar, setPorPasar] = useState<Message | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -277,14 +279,18 @@ export default function WorkspaceChat({
         const l = Array.isArray(lista) ? lista : [];
         setCarriles(l);
         setCarril(carrilInicial(l));
+        setCarrilesDe(salaCanalId);
       })
       .catch(() => {
-        if (vivo) setCarriles([]);
+        if (!vivo) return;
+        setCarriles([]);
+        setCarrilesDe(salaCanalId);
       });
     return () => {
       vivo = false;
     };
   }, [salaCanalId, token]);
+  const cargandoCarriles = salaCanalId != null && carrilesDe !== salaCanalId;
 
   const refrescarEstadoAsistente = useCallback(async () => {
     if (!token) return;
@@ -2132,7 +2138,7 @@ export default function WorkspaceChat({
                   </div>
                 )}
 
-                {esSala && carriles.length > 0 ? <SalaCarriles carriles={carriles} activo={carril} onCambiar={setCarril} /> : null}
+                {cargandoCarriles ? <LugarDeCarriles /> : esSala && carriles.length > 0 ? <SalaCarriles carriles={carriles} activo={carril} onCambiar={setCarril} /> : null}
 
                 <div
                   className={styles.messages}
@@ -2244,7 +2250,7 @@ export default function WorkspaceChat({
                         onCerrar={() => setAsistente((prev) => prev.filter((it) => it.canalId !== activeId))}
                         onAbrirDm={(userId) => void openDm(userId)}
                       />
-                      {esSala ? <DondeEscribes carril={carrilDeEnvio} todo={carril == null} /> : null}
+                      {cargandoCarriles ? <LugarDeDonde /> : esSala ? <DondeEscribes carril={carrilDeEnvio} todo={carril == null} /> : null}
                       <Composer
                         variant="main"
                         textareaRef={composerRef}

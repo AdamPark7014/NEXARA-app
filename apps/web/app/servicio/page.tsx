@@ -5,9 +5,11 @@
  * levanta uno nuevo y da el visto bueno cuando queda resuelto. Sesión propia (no es la de Nexara):
  * el token vive en este navegador y la API lo revisa en cada petición.
  */
+import CheckCircleOutlined from "@mui/icons-material/CheckCircleOutlined";
+import ConfirmationNumberOutlined from "@mui/icons-material/ConfirmationNumberOutlined";
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Alert, Badge, Button, Field, Input, Select, SkeletonRows, Textarea } from "@/components/base";
+import { Alert, Badge, Button, EmptyState, Field, Input, Select, SkeletonRows, Textarea } from "@/components/base";
 import { apiRequest } from "@/lib/api-base";
 import { CATEGORIA_ETIQUETA, ESTADO_TONO, PRIORIDAD_ETIQUETA, cuando, type Categoria, type EstadoTicket, type Prioridad } from "@/lib/servicios-api";
 import CajaFuerte from "@/components/servicios/CajaFuerte";
@@ -166,7 +168,7 @@ export default function PortalServicio() {
   };
 
   return (
-    <div className={s.app}>
+    <div className={vista === "caja" ? `${s.app} ${s.appAncha}` : s.app} data-ancho-propio>
       <header className={s.barra}>
         <div className={s.marca}>
           <Image src="/logo-nexara-platform.png" alt="" width={32} height={32} priority />
@@ -197,7 +199,7 @@ export default function PortalServicio() {
           </Button>
         </div>
       </header>
-      <main className={vista === "caja" ? `${s.cuerpo} ${s.cuerpoAncho}` : s.cuerpo}>
+      <main className={s.cuerpo}>
         {aviso ? (
           <Alert tone="success" role="status" onDismiss={() => setAviso(null)}>
             {aviso}
@@ -343,10 +345,23 @@ function Entrar({ aviso, alEntrar }: { aviso: string | null; alEntrar: (token: s
   }
 
   return (
-    <div className={s.entrada}>
+    <div className={s.entrada} data-ancho-propio>
       <section className={s.entradaArte} aria-hidden="true">
         <h2>Tus tickets de servicio, en un solo lugar.</h2>
-        <p>Levanta una falla, sigue al técnico y da el visto bueno cuando quede resuelta.</p>
+        <ol className={s.pasos}>
+          <li>
+            <strong>Levantas el ticket</strong>
+            <span>Dices qué falla y en qué sucursal.</span>
+          </li>
+          <li>
+            <strong>Sigues al técnico</strong>
+            <span>Ves quién va y a qué hora llegó.</span>
+          </li>
+          <li>
+            <strong>Das el visto bueno</strong>
+            <span>Con fotos de antes y después.</span>
+          </li>
+        </ol>
       </section>
       <section className={s.entradaForma}>
         <form className={s.caja} onSubmit={enviar}>
@@ -423,10 +438,13 @@ function Lista({ token, yo, fallo, abrir }: { token: string; yo: Yo; fallo: (e: 
         </ul>
       ) : (
         <div className={s.panel}>
-          <h2>{verTerminados ? "Aún no hay tickets cerrados" : "No tienes tickets abiertos"}</h2>
-          <p className={s.tenue} style={{ margin: 0 }}>
-            Si algo falla, levanta un ticket y te asignamos un técnico.
-          </p>
+          <EmptyState
+            titleAs="h2"
+            tone={verTerminados ? "neutral" : "success"}
+            icon={verTerminados ? <ConfirmationNumberOutlined /> : <CheckCircleOutlined />}
+            title={verTerminados ? "Aún no hay tickets cerrados" : "No tienes tickets abiertos"}
+            description={verTerminados ? "Aquí quedan los que ya diste por buenos." : "Si algo falla, levanta un ticket y te asignamos un técnico."}
+          />
         </div>
       )}
       <div>

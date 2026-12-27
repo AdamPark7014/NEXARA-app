@@ -291,14 +291,7 @@
   }
 }
 
-/* Teléfono: el botón sin fondo queda con su texto en la misma columna que las tarjetas (32 px, no 33). */
 @media (max-width: 767px) {
-  .enlaceFisico {
-    display: flex;
-    flex-basis: 100%;
-    margin-left: -1px;
-  }
-
   /* Las cuatro cifras en renglones bajos: la frase de apoyo se guarda para pantallas con espacio. */
   .cifras [class*="statFoot"] {
     display: none;

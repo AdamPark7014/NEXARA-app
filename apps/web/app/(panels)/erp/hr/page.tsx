@@ -18,7 +18,7 @@ import PanelTabs from "@/components/ui/PanelTabs";
 import HrModuleRail from "@/components/hr/HrModuleRail";
 import ImportarPersonalExcel from "@/components/hr/ImportarPersonalExcel";
 import { SkeletonList } from "@/components/PageState";
-import { Avatar, Selector, SelectorFecha } from "@/components/base";
+import { Avatar, EmptyState, Selector, SelectorFecha } from "@/components/base";
 import { MenuFila } from "@/components/mesa-contable/piezas";
 import { exportToExcel } from "@/lib/export-excel";
 import ExcelExportadorDinamico from "@/components/excel/ExcelExportadorDinamico";
@@ -201,7 +201,7 @@ async function apiFetch(path: string, token: string, init: RequestInit = {}) {
 const emptyCreateForm = { nombre: "", email: "", password: "", roleId: "", departmentId: "", puesto: "", tipoContrato: "Planta" as string };
 
 const selectStyle: React.CSSProperties = { width: "100%", minHeight: "var(--ui-control-h)", padding: "7px 12px", borderRadius: 8, border: "1px solid var(--border)", background: "var(--surface)", color: "var(--foreground)" };
-const muted: React.CSSProperties = { fontSize: 12, color: "var(--text-tertiary)" };
+const muted: React.CSSProperties = { fontSize: "var(--ui-text-sm)", color: "var(--text-tertiary)" };
 
 export default function HrPage() {
   const { user } = useUser();
@@ -701,6 +701,9 @@ export default function HrPage() {
     return { pending, approved, rejected };
   }, [leaves]);
   const pendingLeavesCount = leaveStats.pending;
+  // Sin una sola solicitud, ni tres ceros ni filtros: basta el aviso. Con un filtro puesto se quedan, para poder quitarlo.
+  const hayPermisos = leavesLoaded && (leaves.length > 0 || Boolean(leaveStatusFilter || leaveTypeFilter));
+  const resumenVacio = dashboard != null && !dashboard.pendingLeaves && !dashboard.approvedLeavesThisMonth && !dashboard.totalReviews;
 
   const columns: Column<HrEmpleado>[] = [
     {
@@ -716,7 +719,7 @@ export default function HrPage() {
             >
               {e.nombre}
             </Link>
-            <div style={{ fontSize: 13, color: "var(--text-secondary)" }}>{e.puesto || e.role?.nombre || "Sin puesto asignado"}</div>
+            <div style={{ fontSize: "var(--ui-text-sm)", color: "var(--text-secondary)" }}>{e.puesto || e.role?.nombre || "Sin puesto asignado"}</div>
             <div style={{ ...muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.email}</div>
           </div>
         </div>
@@ -724,7 +727,7 @@ export default function HrPage() {
     },
     {
       key: "id", label: "No. empleado",
-      render: (e) => <span style={{ fontSize: 13, fontVariantNumeric: "tabular-nums", color: "var(--text-secondary)" }}>{e.employeeNumber ?? `EMP-${String(e.id).padStart(3, "0")}`}</span>,
+      render: (e) => <span style={{ fontSize: "var(--ui-text-sm)", fontVariantNumeric: "tabular-nums", color: "var(--text-secondary)" }}>{e.employeeNumber ?? `EMP-${String(e.id).padStart(3, "0")}`}</span>,
       width: 120,
     },
     {
@@ -748,8 +751,8 @@ export default function HrPage() {
         const months = Math.max(0, Math.floor((Date.now() - new Date(d).getTime()) / (1000 * 60 * 60 * 24 * 30.44)));
         return (
           <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-            <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}>{tenureLabel(months)}</span>
-            <span style={{ fontSize: 12, color: "var(--text-tertiary)" }}>Desde {shortDate(d)}</span>
+            <span style={{ fontSize: "var(--ui-text-sm)", fontWeight: 600, color: "var(--text-primary)" }}>{tenureLabel(months)}</span>
+            <span style={{ fontSize: "var(--ui-text-sm)", color: "var(--text-tertiary)" }}>Desde {shortDate(d)}</span>
           </div>
         );
       },
@@ -786,20 +789,20 @@ export default function HrPage() {
   const leaveColumns: Column<LeaveRequest>[] = [
     { key: "user", label: "Persona", render: (l) => (
       <div>
-        <div style={{ fontWeight: 700, fontSize: 13 }}>{l.user?.nombre ?? "Sin asignar"}</div>
+        <div style={{ fontWeight: 700, fontSize: "var(--ui-text-sm)" }}>{l.user?.nombre ?? "Sin asignar"}</div>
         <div style={muted}>{LEAVE_TYPE_LABEL[l.type] ?? "Otro"}</div>
       </div>
     ) },
     { key: "range", label: "Fechas", render: (l) => (
-      <div style={{ fontSize: 13, fontVariantNumeric: "tabular-nums" }}>
+      <div style={{ fontSize: "var(--ui-text-sm)", fontVariantNumeric: "tabular-nums" }}>
         {l.startDate.slice(0, 10) === l.endDate.slice(0, 10) ? shortDate(l.startDate) : `${shortDate(l.startDate)} – ${shortDate(l.endDate)}`}
         {l.horaDesde && l.horaHasta ? <div style={muted}>De {l.horaDesde} a {l.horaHasta}</div> : null}
       </div>
     ), width: 210 },
     { key: "days", label: "Días", render: (l) => l.horaDesde && l.horaHasta
       ? <span style={muted}>Horas</span>
-      : <strong style={{ fontSize: 13, fontVariantNumeric: "tabular-nums" }}>{l.days}</strong>, width: 70, numeric: true, align: "right" },
-    { key: "reason", label: "Motivo", render: (l) => l.reason ? <span style={{ fontSize: 13 }}>{l.reason}</span> : <span style={muted}>Sin motivo</span> },
+      : <strong style={{ fontSize: "var(--ui-text-sm)", fontVariantNumeric: "tabular-nums" }}>{l.days}</strong>, width: 70, numeric: true, align: "right" },
+    { key: "reason", label: "Motivo", render: (l) => l.reason ? <span style={{ fontSize: "var(--ui-text-sm)" }}>{l.reason}</span> : <span style={muted}>Sin motivo</span> },
     { key: "status", label: "Estado", width: 300, render: (l) => (
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         <Tag size="sm" dot variant={l.status === "APPROVED" ? "positive" : l.status === "REJECTED" ? "danger" : l.status === "CANCELLED" ? "neutral" : "warning"}>
@@ -821,7 +824,7 @@ export default function HrPage() {
   const reviewColumns: Column<PerformanceReview>[] = [
     { key: "user", label: "Persona", render: (r) => (
       <div>
-        <div style={{ fontWeight: 700, fontSize: 13 }}>{r.user?.nombre ?? "Sin asignar"}</div>
+        <div style={{ fontWeight: 700, fontSize: "var(--ui-text-sm)" }}>{r.user?.nombre ?? "Sin asignar"}</div>
         <div style={muted}>Evaluó: {r.reviewer?.nombre ?? "Sin registrar"}</div>
       </div>
     ) },
@@ -836,7 +839,7 @@ export default function HrPage() {
       return (
         <span
           aria-label={`${r.overallRating} de 5`}
-          style={{ fontSize: 13, fontWeight: 700, color: r.overallRating >= 4 ? "var(--success)" : r.overallRating >= 3 ? "var(--text-primary)" : "var(--danger)" }}
+          style={{ fontSize: "var(--ui-text-sm)", fontWeight: 700, color: r.overallRating >= 4 ? "var(--success)" : r.overallRating >= 3 ? "var(--text-primary)" : "var(--danger)" }}
         >
           <span aria-hidden="true">{"★".repeat(rounded)}{"☆".repeat(5 - rounded)}</span>{" "}
           <span style={{ fontWeight: 500, color: "var(--text-tertiary)", fontVariantNumeric: "tabular-nums" }}>{r.overallRating}</span>
@@ -877,9 +880,10 @@ export default function HrPage() {
         actions={
           <>
             <Button variant="ghost" onClick={() => void fetchStaff()} loading={loading && loaded}>Actualizar</Button>
-            {user?.token ? <ImportarPersonalExcel token={user.token} /> : null}
-            {cfg.canCreate && (
-              <Button variant={tab === "plantilla" ? "primary" : "secondary"} onClick={openCreate}>Alta de personal</Button>
+            {/* Las altas viven en «Personas»; en las demás pestañas manda la acción de esa pestaña. */}
+            {tab === "plantilla" && user?.token ? <ImportarPersonalExcel token={user.token} /> : null}
+            {tab === "plantilla" && cfg.canCreate && (
+              <Button variant="primary" onClick={openCreate}>Alta de personal</Button>
             )}
           </>
         }
@@ -939,16 +943,16 @@ export default function HrPage() {
                 ]}
               />
               {stats.byDept.length > 0 && (
-                <details style={{ margin: "12px 0 14px", fontSize: 13, color: "var(--text-secondary)" }}>
+                <details style={{ margin: "12px 0 14px", fontSize: "var(--ui-text-sm)", color: "var(--text-secondary)" }}>
                   <summary style={{ cursor: "pointer", fontWeight: 600 }}>Ver personas por área</summary>
                   <ul style={{ listStyle: "none", margin: "10px 0 0", padding: 0, display: "flex", flexDirection: "column", gap: 8 }}>
                     {stats.byDept.map(({ nombre, count }) => (
                       <li key={nombre} style={{ display: "grid", gridTemplateColumns: "minmax(90px, 160px) 1fr 36px", gap: 10, alignItems: "center" }}>
-                        <span style={{ fontSize: 13, color: "var(--text-secondary)", fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={nombre}>{nombre}</span>
+                        <span style={{ fontSize: "var(--ui-text-sm)", color: "var(--text-secondary)", fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={nombre}>{nombre}</span>
                         <div style={{ height: 6, borderRadius: 3, background: "var(--surface)", overflow: "hidden" }} aria-hidden="true">
                           <div style={{ height: "100%", width: `${(count / Math.max(stats.total, 1)) * 100}%`, background: "var(--primary)", borderRadius: 3 }} />
                         </div>
-                        <span style={{ fontSize: 12, color: "var(--text-tertiary)", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{count}</span>
+                        <span style={{ fontSize: "var(--ui-text-sm)", color: "var(--text-tertiary)", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{count}</span>
                       </li>
                     ))}
                   </ul>
@@ -1082,7 +1086,7 @@ export default function HrPage() {
             </Button>
           ) : undefined}
         >
-          {leavesLoaded && (
+          {hayPermisos && (
             <MetricStrip
               ariaLabel="Resumen de permisos"
               metrics={[
@@ -1092,7 +1096,7 @@ export default function HrPage() {
               ]}
             />
           )}
-          <div style={{ marginTop: 14 }}>
+          {hayPermisos && <div style={{ marginTop: 14 }}>
             <FilterToolbar
               selects={[
                 {
@@ -1113,7 +1117,7 @@ export default function HrPage() {
               onClear={() => { setLeaveStatusFilter(""); setLeaveTypeFilter(""); }}
               resultCount={leavesLoaded ? leaves.length : null}
             />
-          </div>
+          </div>}
           {leavesError && (
             <InlineAlert
               variant={leavesLoaded ? "warning" : "danger"}
@@ -1185,6 +1189,8 @@ export default function HrPage() {
           )}
           {dashboardLoading && !dashboard ? (
             <SkeletonList rows={2} />
+          ) : resumenVacio ? (
+            <EmptyState title="Aún no hay movimientos" description="Aquí se suman los permisos y las evaluaciones en cuanto registres el primero." />
           ) : dashboard ? (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 14 }}>
               <KpiCard label="Permisos por aprobar" value={dashboard.pendingLeaves} variant={dashboard.pendingLeaves > 0 ? "warning" : "positive"} hint="Ver y resolver" onClick={() => setTab("permisos")} />

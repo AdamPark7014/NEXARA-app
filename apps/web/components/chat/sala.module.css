@@ -72,7 +72,6 @@
   color: var(--ui-fg, inherit);
 }
 .quien {
-  font-family: var(--font-mono, ui-monospace, monospace);
   font-weight: 500;
   font-size: 12px;
   color: color-mix(in srgb, var(--carril) 40%, var(--ui-fg, #fff));
@@ -88,7 +87,7 @@
   align-items: center;
   gap: 6px;
   margin-bottom: 4px;
-  color: var(--ui-fg-2);
+  color: color-mix(in srgb, var(--ui-fg) 35%, var(--ui-fg-2)); /* en oscuro, sobre la burbuja propia, --ui-fg-2 da 4.42:1 */
   font-size: 12px;
   font-weight: 600;
   line-height: 1.3;

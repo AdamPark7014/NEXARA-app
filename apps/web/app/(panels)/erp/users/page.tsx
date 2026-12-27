@@ -1134,7 +1134,8 @@ export default function UsersPage() {
             <span className={`${styles.sub} ${styles.soloTelefono}`}>
               {enFrase(userRoleLabel(u))}{u.department?.nombre ? ` · ${u.department.nombre}` : ""}
             </span>
-            <span className={styles.sub}>{resumenDeAccesos(u.accesos)}</span>
+            {/* Solo la excepción: «Solo los de su puesto» en cada fila era el mismo renglón repetido por cada cuenta. */}
+            {tieneAccesosPropios(u) ? <span className={styles.sub}>{resumenDeAccesos(u.accesos)}</span> : null}
           </div>
         </div>
       ),
@@ -1200,6 +1201,10 @@ export default function UsersPage() {
   const anchoDeAcceso = hayIniciosDeSesion && hayIntentosFallidos ? 4 : hayIniciosDeSesion || hayIntentosFallidos ? 6 : 4;
   // Sin ninguna gráfica, riesgo, áreas y dispositivos comparten un solo renglón de tres.
   const anchoDeReparto = hayIniciosDeSesion || hayIntentosFallidos ? 6 : 4;
+  // «Nunca han entrado» ya es la primera cifra de arriba, y ahí sí filtra la lista: no se repite como aviso.
+  const avisosDeSeguridad = (insights?.alerts ?? []).filter((a) => !/nunca han? entrado/i.test(a.message));
+  // Una cuenta de riesgo bajo no es «mayor riesgo»: solo salen las que de verdad conviene revisar.
+  const conRiesgo = (insights?.riskTop ?? []).filter((r) => r.riskLevel !== "low").slice(0, 6);
   const initialLoading = loading && !loaded;
   const clearFilters = () => { setUserSearch(""); setFilterActive(""); setFilterRisk(""); };
 
@@ -1209,7 +1214,7 @@ export default function UsersPage() {
         eyebrow="Gobierno · Seguridad"
         title="Usuarios y roles"
         actions={cfg.canAssign ? (
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <>
             {/* Solo el dueño lo ve: restablecer la contraseña de cualquier cuenta volviendo a escribir la suya. */}
             <AccesoCuentasEnlace />
             <span className={styles.enlaceFisico}>
@@ -1219,7 +1224,7 @@ export default function UsersPage() {
             </span>
             <Button variant="secondary" onClick={() => void openRoleCreate()}>Nuevo rol</Button>
             <Button variant="primary" iconLeft="+" onClick={openCreate} disabled={initialLoading}>Nuevo usuario</Button>
-          </div>
+          </>
         ) : undefined}
       />
       <PestanasPersonas grupo="usuarios" activa="cuentas" />
@@ -1441,7 +1446,7 @@ export default function UsersPage() {
             )}
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               {!myMfa?.mfaEnabled && !mfaSetup && (
-                <Button variant="primary" loading={mfaBusy} onClick={() => void startMfaSetup()}>
+                <Button variant="secondary" loading={mfaBusy} onClick={() => void startMfaSetup()}>
                   Activar verificación
                 </Button>
               )}
@@ -1461,9 +1466,9 @@ export default function UsersPage() {
       )}
 
       {/* Los avisos de seguridad llegan después que la lista: aquí abajo no la empujan al aparecer. */}
-      {insights?.alerts && insights.alerts.length > 0 && (
+      {avisosDeSeguridad.length > 0 && (
         <div style={{ display: "flex", flexDirection: "column", gap: 8, margin: "24px 0 0" }}>
-          {insights.alerts.map((a) => (
+          {avisosDeSeguridad.map((a) => (
             <InlineAlert key={a.message} variant={a.severity} message={a.message} dense />
           ))}
         </div>
@@ -1522,7 +1527,7 @@ export default function UsersPage() {
           <DashCol span={anchoDeAcceso}>
             <DashPanel title="Mayor riesgo" subtitle="Cuentas que conviene revisar primero">
               <div style={{ display: "flex", flexDirection: "column" }}>
-                {insights.riskTop.slice(0, 6).map((r) => (
+                {conRiesgo.map((r) => (
                   <button
                     key={r.id}
                     type="button"
@@ -1539,8 +1544,8 @@ export default function UsersPage() {
                     <RiskTag level={r.riskLevel} score={r.riskScore} />
                   </button>
                 ))}
-                {!insights.riskTop.length && (
-                  <span style={{ fontSize: "var(--ui-text-sm)", color: "var(--text-tertiary)" }}>Ninguna cuenta con riesgo alto.</span>
+                {!conRiesgo.length && (
+                  <span style={{ fontSize: "var(--ui-text-sm)", color: "var(--text-tertiary)" }}>Ninguna cuenta con riesgo medio o alto.</span>
                 )}
               </div>
             </DashPanel>
@@ -1574,17 +1579,6 @@ export default function UsersPage() {
                   <DashPill key={d.name} tone="accent">{d.name}: {d.count}</DashPill>
                 ))}
               </div>
-              <div style={{ marginTop: 14, display: "flex", gap: 12, flexWrap: "wrap" }}>
-                <DashPill tone={insights.kpis.neverLoggedIn ? "warning" : "positive"}>
-                  Nunca han entrado: {insights.kpis.neverLoggedIn}
-                </DashPill>
-                <DashPill tone={insights.kpis.stale30d ? "warning" : "neutral"}>
-                  Sin entrar en 30 días: {insights.kpis.stale30d}
-                </DashPill>
-                <DashPill tone={insights.kpis.locked ? "danger" : "neutral"}>
-                  Bloqueadas: {insights.kpis.locked}
-                </DashPill>
-              </div>
             </DashPanel>
           </DashCol>
         </DashGrid>
@@ -1593,7 +1587,7 @@ export default function UsersPage() {
       {/* Qué alcanza cada rol: lo que el sistema aplica de verdad, no las casillas. */}
       {/* Espera a la lista: si sale antes, brinca cuando la tabla reemplaza al esqueleto (CLS). */}
       {loaded ? (
-        <Section className={styles.seccion}>
+        <Section className={styles.seccion} style={{ marginTop: 32 }}>
           <RoleAccessMatrix token={token} />
         </Section>
       ) : null}

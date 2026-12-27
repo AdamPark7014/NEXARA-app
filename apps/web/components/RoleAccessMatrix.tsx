@@ -156,8 +156,7 @@ export default function RoleAccessMatrix({ token }: { token?: string | null }) {
       <header>
         <h3 style={{ margin: 0, fontSize: "var(--ui-section-title, 16px)", fontWeight: 650 }}>Qué alcanza cada rol</h3>
         <p style={{ margin: "4px 0 0", color: "var(--ui-fg-2)", fontSize: 14 }}>
-          Resuelto contra la matriz de permisos. Es lo que el sistema aplica de verdad,
-          no lo que dicen las casillas del formulario.
+          Lo que el sistema aplica de verdad. Abre un rol para ver sus módulos.
         </p>
       </header>
 
@@ -206,7 +205,7 @@ export default function RoleAccessMatrix({ token }: { token?: string | null }) {
                   <span>
                     {role.acceso.isSuperAdmin
                       ? "Acceso total a todos los módulos"
-                      : `${role.acceso.resolvedRoleKey ?? "Sin plantilla"} · ${contar(total, "módulo", "módulos")}`}
+                      : `${role.acceso.resolvedRoleKey ? "" : "Sin plantilla · "}${contar(total, "módulo", "módulos")}`}
                   </span>
                 </span>
                 {!role.acceso.isSuperAdmin ? (

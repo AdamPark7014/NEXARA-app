@@ -1,6 +1,7 @@
 /* Portal de servicio para clientes y sucursales. Solo tokens --ui-*. */
 
 .entrada {
+  --ui-fs-meta: var(--ui-text-sm); /* 13 px: el cliente lee esto en su teléfono y en la recepción */
   font-family: var(--ui-font);
   min-height: 100dvh;
   display: grid;
@@ -12,27 +13,84 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  gap: var(--ui-s3);
+  justify-content: center;
+  gap: var(--ui-s6, 32px);
   padding: clamp(24px, 5vw, 64px);
   background: var(--ui-brand);
   color: var(--ui-fg-on-brand);
   overflow: hidden;
 }
 
+/* Los títulos y párrafos globales traen su color: aquí van en claro sobre la marca. */
+.entrada .entradaArte :where(h2, strong, span) {
+  color: inherit;
+}
+
 .entradaArte h2 {
   margin: 0;
+  color: inherit;
   font-size: clamp(24px, 2.6vw, 36px);
   line-height: 1.15;
   font-weight: var(--ui-fw-semibold);
   max-width: 18ch;
 }
 
-.entradaArte p {
+/* El recorrido de un ticket: tres pasos unidos por una línea. */
+.pasos {
+  list-style: none;
   margin: 0;
+  padding: 0;
+  counter-reset: paso;
+  display: flex;
+  flex-direction: column;
   max-width: 40ch;
-  opacity: 0.86;
+}
+
+.pasos li {
+  counter-increment: paso;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 0 var(--ui-s5) 48px;
   font-size: var(--ui-fs-body);
+  line-height: 1.4;
+}
+
+.pasos li:last-child {
+  padding-bottom: 0;
+}
+
+.pasos li::before {
+  content: counter(paso);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: var(--ui-fw-semibold);
+}
+
+.pasos li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 15.5px;
+  top: 36px;
+  bottom: 4px;
+  width: 1px;
+  background: currentColor;
+  opacity: 0.5;
+}
+
+.pasos strong {
+  font-size: 16px;
+  font-weight: var(--ui-fw-semibold);
 }
 
 .entradaForma {
@@ -75,6 +133,8 @@
 /* ─── Dentro ─── */
 
 .app {
+  --ui-fs-meta: var(--ui-text-sm);
+  --ancho: 960px;
   font-family: var(--ui-font);
   min-height: 100dvh;
   background: var(--ui-bg);
@@ -89,7 +149,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--ui-s3);
-  padding: var(--ui-s3) max(var(--ui-s4), calc((100vw - 960px) / 2));
+  padding: var(--ui-s3) max(var(--ui-s4), calc((100% - var(--ancho)) / 2 + var(--ui-s4)));
   background: var(--ui-surface);
   border-bottom: 1px solid var(--ui-border);
 }
@@ -102,9 +162,8 @@
 
 .barraQuien strong {
   font-size: var(--ui-fs-body);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
 .barraQuien span {
@@ -113,7 +172,9 @@
 }
 
 .cuerpo {
-  max-width: 960px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--ancho);
   margin: 0 auto;
   padding: var(--ui-s5) var(--ui-s4) var(--ui-s8);
   display: flex;
@@ -162,6 +223,7 @@
   text-align: left;
   cursor: pointer;
   min-height: var(--ui-touch-min);
+  transition: background 140ms ease;
 }
 
 .tickets li:first-child .ticket {
@@ -170,6 +232,10 @@
 
 .ticket:hover {
   background: var(--ui-hover);
+}
+
+.ticket:active {
+  background: var(--ui-border-subtle);
 }
 
 .ticket:focus-visible {
@@ -258,7 +324,7 @@
 
 .estrellas {
   display: flex;
-  gap: var(--ui-s1);
+  gap: var(--ui-s2);
 }
 
 .estrella {
@@ -278,6 +344,10 @@
   color: var(--ui-warning-text);
 }
 
+.estrella:active {
+  transform: scale(0.94);
+}
+
 .estrella:focus-visible {
   outline: none;
   box-shadow: var(--ui-focus-ring);
@@ -294,8 +364,8 @@
 }
 
 /* Caja fuerte (16-12-2026): necesita más ancho que los tickets para su rejilla y su columna lateral. */
-.cuerpoAncho {
-  max-width: 1320px;
+.appAncha {
+  --ancho: 1320px;
 }
 
 .barraAcciones {
@@ -328,6 +398,7 @@
   transition: background 160ms ease, color 160ms ease, box-shadow 160ms ease;
 }
 .pestana:hover { color: var(--ui-fg, #0f172a); }
+.pestana:active { transform: scale(0.97); }
 .pestana:focus-visible { outline: 2px solid var(--ui-accent, #2fbf9f); outline-offset: 2px; }
 .pestana[aria-current="page"] {
   background: var(--ui-surface, #fff);
@@ -344,7 +415,8 @@
   .barraAcciones > button { height: 44px; min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pestana { transition: none; }
+  .pestana, .ticket { transition: none; }
+  .pestana:active, .estrella:active { transform: none; }
 }
 /* En el teléfono la marca va arriba y las secciones abajo, a todo el ancho: nada se encima. */
 @media (max-width: 640px) {

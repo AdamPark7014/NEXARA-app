@@ -68,6 +68,8 @@ export default function Composer({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const emojiBtnRef = useRef<HTMLButtonElement | null>(null);
   const [formatOpen, setFormatOpen] = useState(false);
+  /** En el teléfono quedan a la vista adjuntar, emojis y enviar; lo demás sale con «Más». */
+  const [masAbierto, setMasAbierto] = useState(false);
 
   const format = (accion: AccionFormato) => {
     const handle = textareaRef.current;
@@ -134,7 +136,7 @@ export default function Composer({
         }}
       />
       <div className={styles.composerBar}>
-        <div className={styles.composerBarLeft}>
+        <div className={`${styles.composerBarLeft} ${masAbierto ? styles.composerMasAbierto : ""}`}>
           <button
             type="button"
             className={`${styles.toolBtn} ${styles.tipUp}`}
@@ -156,7 +158,7 @@ export default function Composer({
           />
           <button
             type="button"
-            className={`${styles.toolBtn} ${formatOpen ? styles.toolBtnOn : ""} ${styles.tipUp}`}
+            className={`${styles.toolBtn} ${styles.composerExtra} ${formatOpen ? styles.toolBtnOn : ""} ${styles.tipUp}`}
             aria-label="Formato del texto"
             aria-pressed={formatOpen}
             data-tip="Formato del texto"
@@ -166,7 +168,7 @@ export default function Composer({
           </button>
           <button
             type="button"
-            className={`${styles.toolBtn} ${styles.tipUp}`}
+            className={`${styles.toolBtn} ${styles.composerExtra} ${styles.tipUp}`}
             aria-label="Mencionar persona"
             data-tip="Mencionar persona"
             onClick={() => onOpenEntityPicker("USER")}
@@ -202,12 +204,21 @@ export default function Composer({
           </span>
           <button
             type="button"
-            className={styles.entityBtn}
+            className={`${styles.entityBtn} ${styles.composerExtra}`}
             title="Ligar una actividad, cotización, asistencia, cliente, proyecto, viático, factura o recibo de nómina"
             onClick={() => onOpenEntityPicker("ACTIVITY")}
           >
             <ChatIcon name="link" size={16} />
             <span className={styles.entityTxt}>Ligar a actividad</span>
+          </button>
+          <button
+            type="button"
+            className={`${styles.toolBtn} ${styles.composerMas} ${masAbierto ? styles.toolBtnOn : ""}`}
+            aria-label={masAbierto ? "Menos opciones" : "Más opciones: formato, mencionar y ligar"}
+            aria-expanded={masAbierto}
+            onClick={() => setMasAbierto((v) => !v)}
+          >
+            <ChatIcon name={masAbierto ? "x" : "plus"} size={18} />
           </button>
         </div>
         <span className={styles.composerHint}>{hint}</span>
