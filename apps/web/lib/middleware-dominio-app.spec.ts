@@ -30,4 +30,20 @@ describe("middleware · el ERP vive solo en app.nexara.com.mx", () => {
     expect(res.status).toBe(308);
     expect(res.headers.get("location")).toBe("https://app.nexara.com.mx/erp/actividades/12/evidencias");
   });
+
+  it("las páginas del cliente abren en app. y no se buscan bajo /erp", () => {
+    for (const ruta of ["/tickets", "/tickets/ayuda", "/tickets/12", "/servicio", "/sala/abc"]) {
+      const res = pedir(`https://app.nexara.com.mx${ruta}`);
+      expect(res.headers.get("x-middleware-rewrite"), ruta).toBeNull();
+      expect(res.headers.get("location"), ruta).toBeNull();
+      expect(res.headers.get("x-middleware-next"), ruta).toBe("1");
+    }
+  });
+
+  it("lo que solo se parece sigue siendo del ERP", () => {
+    for (const ruta of ["/servicios", "/salas"]) {
+      const res = pedir(`https://app.nexara.com.mx${ruta}`);
+      expect(new URL(res.headers.get("x-middleware-rewrite") ?? "").pathname, ruta).toMatch(/^\/erp\//);
+    }
+  });
 });

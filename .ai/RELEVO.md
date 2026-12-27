@@ -31,6 +31,12 @@
   Android: «Ver o rechazar» más grande en cada decisión. Robot de tareas ajustado al texto nuevo.
   No se tocó: «la autoriza dirección» en Cotizaciones, los motivos que escribe la API ni el portal.
   Web: pendiente (Viáticos, Gastos y Ausencias todavía dicen «Autorizar»). API: no aplica. Android: hecho. iOS: hecho.
+- **2026-12-27 12:16 México (18:16 UTC) · claude-code (laptop, hilo «Terminar pendientes de la otra cuenta») · DESPLEGADO b96d01bc3 y portal del cliente en app.**
+  Producción: API y web en b96d01bc3 desde las 18:14 UTC, con `deploy/publicar.sh`, sin migraciones, sin corte y 0 errores al arrancar. OK escrito de Adam a las 18:05 UTC, avisado de que panel y salas están en 5.1 y no en 10. No incluye lo que las apps subieron después.
+  Para regresar: `nexara-api:prev` y `nexara-web:prev` (b8f081112) y el respaldo `nexara-20261227-180706-antes-b96d01bc.dump` (se lee; no se probó restaurarlo). Disco del servidor: 89 %, 8.8 GB libres.
+  Falla encontrada al revisar, anterior a este despliegue: `app.nexara.com.mx/tickets`, `/servicio` y `/sala` contestaban 404, porque se buscaban bajo /erp. También le pasa al cliente que entra por el login de app. Las ligas de los correos van a nexara.com.mx y sí abren. Corregido en este commit, SIN DESPLEGAR.
+  Sin probar: pantallas con sesión iniciada en producción.
+  Pruebas: tipos y toda la web, con dos pruebas nuevas del dominio. Web: hecho. API, Android e iOS: no aplica.
 - **2026-12-27 12:16 México (27-12 18:16 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · «Cómo va cada puesto» sin saltos y completo, y causas de la ronda 5.** SIN PUBLICAR Y SIN DESPLEGAR. Falta su CI (en la laptop solo la revisión estructural de iOS).
   Adam (27-12, captura de su iPhone): «Aquí se salta lugares» y «no enseña todos, no hay un ver completo que baje el ranking completo existente de cada uno». La causa: Inicio enseñaba a propósito los tres primeros y el último (1, 2, 3 y 6). Ahora salen los cinco primeros, seguidos, y «Ver completo · N personas» despliega ahí mismo a todos los del rango, también a quien aún no tiene lugar, con cuántas actividades le faltan. El enlace de arriba se llama «Desempeño» (en la web abre la misma pestaña). Android, iPhone y web.
   «Hoy en el equipo» decía «Todo el equipo va bien» en domingo, con 0 de 17 en jornada e índice 49: ahora «Nadie en jornada ahora» o «Nadie necesita atención ahora». El 33 % a tiempo salía en verde: verde desde 90, rojo abajo de 70.

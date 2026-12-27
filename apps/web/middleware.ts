@@ -582,6 +582,13 @@ export function middleware(request: NextRequest) {
       return applyNoStoreForHtml(request, response);
     }
 
+    // Las páginas del cliente (portal, servicio y sala de llamada) no viven bajo /erp: sin esto, app.nexara.com.mx/tickets
+    // se buscaba en /erp/tickets y contestaba 404, también al cliente que entraba por el login de app.
+    if (/^\/(tickets|servicio|sala)(\/|$)/.test(pathname)) {
+      const response = applySecurityHeaders(NextResponse.next());
+      return applyNoStoreForHtml(request, response);
+    }
+
     // Reescribir a <internalPrefix><pathname>
     //   erp.localhost/          → /erp
     //   erp.localhost/dashboard → /erp/dashboard
