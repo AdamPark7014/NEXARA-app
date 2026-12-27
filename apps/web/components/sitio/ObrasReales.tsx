@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import Ampliar from "./Ampliar";
-import { foto } from "./fotos";
+import { foto, sizesCubre } from "./fotos";
 import { OBRAS } from "./obras";
 import { SENALES } from "./senales";
 import s from "./sitio.module.css";
@@ -52,9 +52,9 @@ export default function ObrasReales() {
                   ))}
                 </ul>
               </div>
-              <div className={o.fotos}>
+              <div className={`${o.fotos} ${s.deslizable}`} data-scroll-x="" tabIndex={0} role="group" aria-label={`Fotos de ${obra.titulo}`}>
                 {obra.fotosObra.map((f, i) => {
-                  const img = foto(f.nombre, i === 0 ? "(max-width: 899px) 100vw, 560px" : "(max-width: 899px) 50vw, 270px");
+                  const img = foto(f.nombre, i === 0 ? sizesCubre(f, { telefono: 4 / 3, escritorio: 0.44 }, 100, 330) : sizesCubre(f, { telefono: 4 / 3, escritorio: 0.44 }, 82, 170));
                   return (
                     <figure key={f.nombre} className={i === 0 ? o.principal : o.chica} data-aparecer>
                       <Ampliar src={img.src} pie={f.alt}>

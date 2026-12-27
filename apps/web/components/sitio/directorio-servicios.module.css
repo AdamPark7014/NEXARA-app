@@ -4,7 +4,7 @@
  */
 .lista {
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
 
 .pieza {
@@ -15,9 +15,9 @@
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   min-height: 72px;
-  padding: 12px 18px 12px 14px;
+  padding: 12px 20px 12px 16px;
   border-radius: inherit;
   border: 1px solid var(--line);
   background: color-mix(in srgb, var(--tile) 82%, transparent);
@@ -58,5 +58,29 @@
   .liga:hover {
     border-color: color-mix(in srgb, var(--c) 50%, var(--line));
     background: var(--tile-alt);
+  }
+}
+
+/* A lo ancho, al pie de un hero con escena: tres filas en una sola línea. */
+@media (min-width: 900px) {
+  .enFila {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
+.enFila .liga {
+  height: 100%;
+  background: rgb(10 17 28 / 0.82);
+}
+
+/* En el teléfono, al pie del hero, cada servicio es un renglón: el detalle está justo abajo. */
+@media (max-width: 734px) {
+  .liga {
+    min-height: 60px;
+    padding-block: 8px;
+  }
+  .linea {
+    display: none;
   }
 }

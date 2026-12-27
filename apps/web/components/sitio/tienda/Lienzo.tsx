@@ -25,15 +25,9 @@ const VISTA = "nx:intro";
 const NOTAS: { id: Rotulo; color?: string; texto: string }[] = [
   { id: "sitio", texto: "Sitio de ejemplo: una tienda" },
   { id: "cam1", color: "var(--senal-cian)", texto: "CAM 01 · Acceso" },
-  { id: "cam4", color: "var(--senal-cian)", texto: "CAM 04 · Piso de venta" },
+  { id: "cam4", color: "var(--senal-cian)", texto: "CAM 04 · Fachada" },
   { id: "ap1", color: "var(--senal-teal)", texto: "AP 01 · Piso de venta" },
   { id: "rack", color: "var(--senal-ambar)", texto: "Rack principal" },
-];
-const ESTADOS = [
-  { color: "var(--senal-cian)", nombre: "Videovigilancia", estado: "Todas en línea" },
-  { color: "var(--senal-teal)", nombre: "Red y Wi‑Fi", estado: "Estable" },
-  { color: "var(--senal-ambar)", nombre: "Respaldos", estado: "Completado" },
-  { color: "var(--senal-magenta)", nombre: "Soporte", estado: "Sin pendientes" },
 ];
 const color = (c?: string) => (c ? ({ "--c": c } as CSSProperties) : undefined);
 
@@ -174,7 +168,7 @@ export default function Lienzo() {
           cajas,
           velo,
           notas,
-          tablero: uno("[data-tienda-tablero]"),
+          tablero: null,
           avisoTitulo: uno("[data-tienda-aviso]"),
           avisoTexto: uno("[data-tienda-aviso-2]"),
           piezas: Array.from(raiz.querySelectorAll<HTMLElement>("[data-tienda-pieza]")),
@@ -236,20 +230,6 @@ export default function Lienzo() {
             <span data-tienda-aviso="">Cámara de acceso sin señal</span>
             <small data-tienda-aviso-2="">Ticket recibido. Técnico asignado.</small>
           </b>
-        </div>
-        <div className={t.tablero} data-tienda-tablero="">
-          <div className={t.tableroCabeza}>
-            <span>Centro de monitoreo</span>
-            <span>Ejemplo</span>
-          </div>
-          <ul>
-            {ESTADOS.map((e) => (
-              <li key={e.nombre} style={color(e.color)}>
-                <span>{e.nombre}</span>
-                <span>{e.estado}</span>
-              </li>
-            ))}
-          </ul>
         </div>
       </div>
       {viva ? (

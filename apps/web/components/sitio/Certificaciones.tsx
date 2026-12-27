@@ -7,16 +7,16 @@ import s from "./sitio.module.css";
  * misma carpeta). `alto` marca los logos más altos que anchos, que necesitan más altura para pesar lo mismo.
  */
 const CERTIFICACIONES = [
-  { clave: "hikvision", alt: "Hikvision" },
-  { clave: "dell", alt: "Dell Technologies Authorized Partner" },
-  { clave: "lenovo-dispositivos", alt: "Lenovo 360 Intelligent Devices, 2025 Silver", alto: true },
-  { clave: "sophos", alt: "Sophos", alto: true },
-  { clave: "linksys", alt: "Linksys" },
-  { clave: "belden", alt: "Belden" },
-  { clave: "intellinet", alt: "Intellinet" },
-  { clave: "grandstream", alt: "Grandstream", alto: true },
-  { clave: "mimosa", alt: "Mimosa" },
-  { clave: "lenovo-infraestructura", alt: "Lenovo 360 Infrastructure Solutions, 2025 Authorized", alto: true },
+  { clave: "hikvision", w: 639, h: 83, alt: "Hikvision" },
+  { clave: "dell", w: 640, h: 128, alt: "Dell Technologies Authorized Partner" },
+  { clave: "lenovo-dispositivos", w: 491, h: 220, alt: "Lenovo 360 Intelligent Devices, 2025 Silver", alto: true },
+  { clave: "sophos", w: 320, h: 220, alt: "Sophos", alto: true },
+  { clave: "linksys", w: 636, h: 181, alt: "Linksys" },
+  { clave: "belden", w: 617, h: 178, alt: "Belden" },
+  { clave: "intellinet", w: 640, h: 116, alt: "Intellinet" },
+  { clave: "grandstream", w: 349, h: 220, alt: "Grandstream", alto: true },
+  { clave: "mimosa", w: 640, h: 139, alt: "Mimosa" },
+  { clave: "lenovo-infraestructura", w: 491, h: 220, alt: "Lenovo 360 Infrastructure Solutions, 2025 Authorized", alto: true },
 ];
 
 export default function Certificaciones({ gris = false }: { gris?: boolean }) {
@@ -34,7 +34,7 @@ export default function Certificaciones({ gris = false }: { gris?: boolean }) {
             <li key={c.clave} style={{ "--i": i } as CSSProperties}>
               <span className={`${v.celda} ${v.celdaMono}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/certificaciones/mono/${c.clave}.png`} alt={c.alt} loading="lazy" decoding="async" data-alto={c.alto ? "" : undefined} />
+                <img src={`/certificaciones/mono/${c.clave}.png`} alt={c.alt} width={c.w} height={c.h} loading="lazy" decoding="async" data-alto={c.alto ? "" : undefined} />
               </span>
             </li>
           ))}

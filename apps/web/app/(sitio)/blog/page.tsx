@@ -10,6 +10,9 @@ import x from "@/components/sitio/profundo.module.css";
 import { SENALES } from "@/components/sitio/senales";
 import HeroInterior from "@/components/sitio/HeroInterior";
 import Directorio from "@/components/sitio/Directorio";
+import Rutas from "@/components/sitio/TarjetasRuta";
+import TrabajoReal from "@/components/sitio/TrabajoReal";
+import { evidenciaDeVarias } from "@/components/sitio/evidencia";
 import Cierre from "@/components/sitio/Cierre";
 import { foto, type Foto } from "@/components/sitio/fotos";
 
@@ -138,6 +141,7 @@ export default async function BlogPage() {
           </>
         }
         lead="Guías prácticas y aprendizajes de obra, escritos por el equipo que instala, para decidir mejor antes de cotizar."
+        fotoFondo={{ nombre: "cableado-interno-pc-guantes-taller", posicion: "center 40%" }}
         tipoVisual="libre"
         visual={hayNotas ? <Destacada e={notas[0]} antetitulo="Lo más reciente" /> : <Destacada e={guias[0]} antetitulo="Guía destacada" />}
       />
@@ -169,6 +173,27 @@ export default async function BlogPage() {
         </div>
       </section>
 
+      <TrabajoReal fotos={evidenciaDeVarias(["redes", "cctv", "computo"])} alterno={!(hayNotas && notas.length > 1)} />
+
+      <section className={s.seccion} aria-labelledby="servicios-blog-titulo">
+        <div className={s.contenedor}>
+          <div data-aparecer>
+            <p className={s.antetitulo}>Servicios</p>
+            <h2 id="servicios-blog-titulo" className={s.titulo}>
+              Ve directo <span className={s.tenue}>a lo que necesitas resolver.</span>
+            </h2>
+          </div>
+          <Rutas
+            ir="Ver el servicio"
+            rutas={[
+              { href: "/servicios#cctv", titulo: "Videovigilancia", texto: "Cobertura por zona de riesgo y grabación verificada.", imagen: "render-cctv" },
+              { href: "/servicios#redes", titulo: "Redes y Wi‑Fi", texto: "Cableado certificado, switching y Wi‑Fi que no se cae.", imagen: "render-redes" },
+              { href: "/servicios#soporte", titulo: "Soporte TI", texto: "Mesa de ayuda con tiempos de respuesta e historial.", imagen: "render-soporte" },
+            ]}
+          />
+        </div>
+      </section>
+
       <Directorio
         actual="/blog"
         titulo="De la guía a la cotización"
@@ -176,9 +201,10 @@ export default async function BlogPage() {
       />
 
       <Cierre
+        imagen="sala-monitoreo-videowall-nexara"
         titulo={
           <>
-            ¿Tienes un caso parecido? <span className={s.tenue}>Cuéntanos.</span>
+            ¿Tienes un caso parecido? <span className={s.tenue}>Lo vemos contigo.</span>
           </>
         }
         texto="Diagnóstico corto en Puebla o CDMX. Te decimos qué instalar, qué posponer y qué presupuesto tiene sentido."

@@ -71,6 +71,10 @@ html body :where([data-sitio]) :is(h1, h2, h3, h4, p, figure, figcaption, ul, ol
   font-family: inherit;
 }
 
+html body :where([data-sitio]) :is(h1, h2, h3, h4) {
+  text-wrap: balance;
+}
+
 html body :where([data-sitio]) :is(ul, ol) {
   padding: 0;
   list-style: none;
@@ -79,6 +83,8 @@ html body :where([data-sitio]) :is(ul, ol) {
 html body :where([data-sitio]) :is(img) {
   display: block;
   max-width: 100%;
+  /* `foto()` manda width y height para reservar el hueco; el alto lo sigue decidiendo la hoja de estilos. */
+  height: auto;
 }
 
 html body :where([data-sitio]) :is(a) {

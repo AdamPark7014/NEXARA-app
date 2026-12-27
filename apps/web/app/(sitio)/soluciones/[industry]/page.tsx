@@ -15,7 +15,7 @@ import i from "@/components/sitio/interior.module.css";
 import HeroInterior from "@/components/sitio/HeroInterior";
 import { DirectorioFilas } from "@/components/sitio/DirectorioServicios";
 import SubNav from "@/components/sitio/SubNav";
-import Rutas, { type Ruta } from "@/components/sitio/TarjetasRuta";
+import Rutas from "@/components/sitio/TarjetasRuta";
 import MapaMexico from "@/components/sitio/MapaMexico";
 import Directorio from "@/components/sitio/Directorio";
 import FondoNoche from "@/components/sitio/FondoNoche";
@@ -23,7 +23,9 @@ import Explorador from "@/components/sitio/Explorador";
 import { SENALES } from "@/components/sitio/senales";
 import Cierre from "@/components/sitio/Cierre";
 import Flecha from "@/components/sitio/Flecha";
-import { foto, fotoOg } from "@/components/sitio/fotos";
+import { fotoOg } from "@/components/sitio/fotos";
+import TrabajoReal from "@/components/sitio/TrabajoReal";
+import { evidenciaDeVarias } from "@/components/sitio/evidencia";
 import { visualIndustria, visualServicio } from "@/components/sitio/visuales";
 
 type Params = { industry: string };
@@ -164,21 +166,7 @@ const INDUSTRY_HUBS: Record<
   },
 };
 
-const ICONO_LINEA: Record<Linea["id"], PublicIconName> = {
-  cctv: "camera",
-  redes: "wifi",
-  computo: "server",
-  soporte: "headset",
-};
-
 /** Para las industrias que aún no tienen soluciones por servicio: las cinco líneas de /servicios. */
-const LINEAS_SERVICIOS: Ruta[] = [
-  { href: "/servicios#cctv", titulo: "Videovigilancia", texto: "Cámaras IP, grabación y monitoreo.", icono: "camera" },
-  { href: "/servicios#redes", titulo: "Redes y Wi‑Fi", texto: "Cableado certificado y Wi‑Fi estable.", icono: "wifi" },
-  { href: "/servicios#computo", titulo: "Infraestructura y cómputo", texto: "Racks, servidores y respaldos.", icono: "server" },
-  { href: "/servicios#soporte", titulo: "Soporte y gestión TI", texto: "Mesa de ayuda con SLA, remota y en sitio.", icono: "headset" },
-];
-
 export function generateStaticParams() {
   return INDUSTRY_HUB_SLUGS.map((industry) => ({ industry }));
 }
@@ -194,7 +182,7 @@ export async function generateMetadata(props: { params: Promise<Params> }): Prom
   const description = recortarDescripcion(
     `${hub.lead} Cotiza soluciones NEXARA para ${hub.name.toLowerCase()} en Puebla, CDMX y todo México.`,
   );
-  const imagen = fotoOg(visualIndustria(params.industry).foto ?? "campo-instalacion-rack");
+  const imagen = fotoOg(visualIndustria(params.industry).escena);
   return {
     title: { absolute: title },
     description,
@@ -264,8 +252,9 @@ export default async function IndustryHubPage(props: { params: Promise<Params> }
 
   const secciones = [
     { id: "riesgo", label: "El riesgo" },
-    { id: "alcance", label: "Alcance" },
-    { id: "soluciones", label: "Soluciones" },
+    ...(relacionadas.length ? [] : [{ id: "alcance", label: "Alcance" }]),
+    { id: "trabajo", label: "Trabajo real" },
+    ...(relacionadas.length ? [{ id: "soluciones", label: "Soluciones" }] : []),
     { id: "cobertura", label: "Cobertura" },
   ];
 
@@ -325,32 +314,15 @@ export default async function IndustryHubPage(props: { params: Promise<Params> }
             </a>
           </>
         }
-        lado={
-          <div className={i.ladoIndustria}>
-            <div className={`${i.heroVisual} ${i.heroFotoLado}`} data-luz="">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                {...foto(visual.foto ?? "campo-instalacion-rack", "(max-width: 899px) 100vw, 600px")}
-                alt={`Instalación de NEXARA para ${hub.name.toLowerCase()}`}
-                width={1200}
-                height={600}
-                fetchPriority="high"
-                decoding="async"
-              />
-              <span className={s.chip} style={{ left: 16, bottom: 16 }}>
-                <PublicIcon name="check" size={14} /> Instalación de NEXARA
-              </span>
-            </div>
-            <DirectorioFilas etiqueta={`Lo que más pide ${hub.name.toLowerCase()}`} filas={filas} />
-          </div>
-        }
+        escena={visual.escena}
+        pie={<DirectorioFilas enFila etiqueta={`Lo que más pide ${hub.name.toLowerCase()}`} filas={filas} />}
       />
 
       <SubNav titulo={hub.name} secciones={secciones} cta={{ href: contactoHref, label: "Cotizar" }} />
 
       {/* El riesgo y lo que dejamos resuelto */}
       <section id="riesgo" className={`${s.noche} ${s.seccion} ${s.seccionNoche} ${p.ancla}`} data-noche-zona="" aria-labelledby="riesgo-titulo">
-        <FondoNoche hilo="ninguno" />
+        <FondoNoche hilo="ninguno" imagen="muro-video-ancho" />
         <div className={s.contenedor}>
           <div className={i.dos}>
             <div data-aparecer>
@@ -389,6 +361,7 @@ export default async function IndustryHubPage(props: { params: Promise<Params> }
       </section>
 
       {/* Las tres líneas que suelen entrar */}
+{relacionadas.length ? null : (
       <section id="alcance" className={`${s.seccion} ${p.ancla}`} aria-labelledby="alcance-titulo">
         <div className={s.contenedor}>
           <div className={s.cabeza} data-aparecer>
@@ -402,13 +375,17 @@ export default async function IndustryHubPage(props: { params: Promise<Params> }
           </div>
           <Rutas
             ir="Ver el servicio"
-            rutas={hub.services.map((l) => ({ href: `/servicios#${l.id}`, titulo: l.label, texto: l.text, icono: ICONO_LINEA[l.id] }))}
+            rutas={hub.services.map((l) => ({ href: `/servicios#${l.id}`, titulo: l.label, texto: l.text, imagen: `render-${l.id}` }))}
           />
         </div>
       </section>
+)}
+
+      <TrabajoReal id="trabajo" fotos={evidenciaDeVarias(hub.services.map((l) => l.id))} alterno />
 
       {/* Soluciones servicio por servicio */}
-      <section id="soluciones" className={`${s.seccion} ${s.seccionAlt} ${p.ancla}`} aria-labelledby="soluciones-titulo">
+{relacionadas.length ? (
+      <section id="soluciones" className={`${s.seccion} ${p.ancla}`} aria-labelledby="soluciones-titulo">
         <div className={s.contenedor}>
           <div className={s.cabeza} data-aparecer>
             <div>
@@ -418,13 +395,10 @@ export default async function IndustryHubPage(props: { params: Promise<Params> }
               </h2>
             </div>
             <p className={s.lead}>
-              {relacionadas.length > 0
-                ? "Cada solución trae su alcance, lo que entregamos y las preguntas antes de cotizar."
-                : `Las mismas líneas de servicio, con el riesgo de ${hub.name.toLowerCase()} ya considerado.`}
+              Cada solución trae su alcance, lo que entregamos y las preguntas antes de cotizar.
             </p>
           </div>
-          {relacionadas.length > 0 ? (
-            <Explorador
+                      <Explorador
               ir="Ver solución"
               rutas={relacionadas.map((item) => ({
                 href: `/soluciones/${item.industry.slug}/${item.service.slug}`,
@@ -434,14 +408,12 @@ export default async function IndustryHubPage(props: { params: Promise<Params> }
                 foto: visualServicio(item.service.slug).foto,
               }))}
             />
-          ) : (
-            <Rutas columnas={4} ir="Ver el servicio" rutas={LINEAS_SERVICIOS} />
-          )}
         </div>
       </section>
+) : null}
 
       {/* Cobertura */}
-      <section id="cobertura" className={`${s.seccion} ${p.ancla}`} aria-labelledby="cobertura-titulo">
+      <section id="cobertura" className={`${s.seccion} ${s.seccionAlt} ${p.ancla}`} aria-labelledby="cobertura-titulo">
         <div className={`${s.contenedor} ${i.dos}`}>
           <div data-aparecer>
             <p className={s.antetitulo}>Cobertura</p>

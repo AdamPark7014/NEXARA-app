@@ -17,7 +17,7 @@ type Props = {
   /** Sin el hilo de color al pie: lo pone la sección que sigue (por ejemplo, un `PuenteNoche`). */
   sinHilo?: boolean;
   /** Escena a sangre detrás del texto (render o foto de public/fotos): el texto pasa a la izquierda, como el hero. */
-  fondo?: { nombre: string; posicion?: string };
+  fondo?: { nombre: string; posicion?: string; rotulo?: string; /** La foto se recorre a la derecha: el título no tapa a la gente. */ corrido?: boolean };
   /** Pieza al lado del texto (los cinco servicios en Servicios): el texto pasa a la izquierda y la pieza a su derecha. */
   lado?: ReactNode;
   className?: string;
@@ -30,7 +30,7 @@ type Props = {
  * viste de noche mientras tiene detrás una sección con `data-hero-noche` (Encabezado.tsx).
  */
 export default function HeroPagina({ id, children, visual, pieHero, sinHilo, fondo, lado, className, style }: Props) {
-  const clases = [s.noche, p.hero, n.escena, visual ? n.conVisual : "", fondo ? n.conFondo : "", lado ? n.conLado : "", className ?? ""];
+  const clases = [s.noche, p.hero, n.escena, visual ? n.conVisual : "", fondo ? n.conFondo : "", lado ? n.conLado : "", pieHero ? n.conPie : "", className ?? ""];
   const img = fondo ? foto(fondo.nombre, "100vw") : null;
   return (
     <>
@@ -43,10 +43,11 @@ export default function HeroPagina({ id, children, visual, pieHero, sinHilo, fon
       >
         <FondoNoche hilo={visual || sinHilo ? "ninguno" : "abajo"} />
         {img ? (
-          <div className={n.escenaFondo} aria-hidden="true">
-            <img src={img.src} srcSet={img.srcSet} sizes={img.sizes} alt="" fetchPriority="high" decoding="async" style={{ objectPosition: fondo?.posicion }} />
+          <div className={`${n.escenaFondo} ${fondo?.corrido ? n.fondoCorrido : ""}`} aria-hidden="true">
+            <img {...img} alt="" fetchPriority="high" decoding="async" style={{ objectPosition: fondo?.posicion }} />
           </div>
         ) : null}
+        {fondo?.rotulo ? <span className={n.rotuloEscena}>{fondo.rotulo}</span> : null}
         {lado ? (
           <div className={`${s.contenedor} ${n.dosColumnas}`}>
             <div className={n.textoEscena}>{children}</div>

@@ -312,8 +312,7 @@ describe("portada «del plano a la operación»", () => {
     const container = pintar();
 
     expect(container.querySelector("canvas")).toHaveAttribute("aria-hidden", "true");
-    // Los rótulos y el tablero de la escena repiten lo que el texto ya dice.
-    expect(screen.getByText("Centro de monitoreo").closest('[aria-hidden="true"]')).not.toBeNull();
+    // Los rótulos de la escena repiten lo que el texto ya dice.
     expect(screen.getByText("Rack principal").closest('[aria-hidden="true"]')).not.toBeNull();
     for (const svg of container.querySelectorAll("svg")) expect(svg.closest('[aria-hidden="true"]')).not.toBeNull();
     expect(screen.queryByRole("button")).toBeNull();

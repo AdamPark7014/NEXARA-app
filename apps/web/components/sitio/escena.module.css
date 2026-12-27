@@ -7,7 +7,7 @@
 .seccion {
   position: relative;
   isolation: isolate;
-  padding-block: clamp(80px, 9vw, 136px);
+  padding-block: clamp(56px, 8vw, 120px);
   background:
     radial-gradient(60% 42% at 50% 0%, rgba(26, 62, 110, 0.36), transparent 72%),
     var(--bg);
@@ -99,7 +99,7 @@
 
 .texto {
   position: relative;
-  padding: 24px 28px 30px;
+  padding: 24px 28px 32px;
 }
 
 .icono {
@@ -125,7 +125,7 @@
 .descripcion {
   margin-top: 8px;
   max-width: 38ch;
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   line-height: 1.5;
   color: var(--fg-2);
 }
@@ -133,9 +133,9 @@
 .mas {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  margin-top: 18px;
-  font-size: 16px;
+  gap: 8px;
+  margin-top: 20px;
+  font-size: var(--t-cuerpo);
   font-weight: 600;
   color: var(--c);
 }
@@ -212,7 +212,7 @@
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   grid-auto-rows: clamp(150px, 14vw, 220px);
-  gap: 14px;
+  gap: 16px;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -320,7 +320,7 @@
 .numero {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   margin-bottom: 12px;
   font-size: 14px;
   font-weight: 600;
@@ -340,7 +340,7 @@
 
 .pasoTitulo {
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: 24px;
   line-height: 1.15;
   font-weight: 600;
   letter-spacing: -0.02em;
@@ -348,7 +348,7 @@
 
 .pasoTexto {
   margin-top: 8px;
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   line-height: 1.5;
   color: var(--fg-2);
 }
@@ -385,11 +385,11 @@
   .p2, .p3, .p4, .p5 { grid-column: span 3; }
 }
 
-/* Teléfono: una columna con aire; nada de carruseles que escondan servicios. */
+/* Teléfono: los servicios en una columna; las fotos y los pasos, en tira. */
 @media (max-width: 734px) {
   .rejilla {
     grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
+    gap: 16px;
   }
 
   .rejilla > li,
@@ -408,44 +408,38 @@
     padding: 0 20px 24px;
   }
 
-  .mosaico {
-    grid-template-columns: minmax(0, 1fr);
-    grid-auto-rows: 116px;
-    gap: 12px;
+  /* Fotos y pasos van en tira: se recorren de lado y la página no crece una pantalla por cada uno. */
+  .pieza {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
   }
 
-  .p1, .p2, .p3, .p4, .p5 { grid-column: auto; grid-row: span 2; }
+  .pieza img {
+    height: 240px;
+  }
+
+  /* El pie va debajo de la foto: ahí se lee sin taparla, y el degradado ya no hace falta. */
+  .pieza::after {
+    content: none;
+  }
 
   .pieza figcaption {
-    left: 14px;
-    right: 14px;
-    bottom: 12px;
+    position: static;
+    padding: 12px 16px 16px;
     font-size: 14px;
   }
 
   .pieza figcaption strong {
-    font-size: 16px;
-  }
-
-  .pasos {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
-  }
-
-  .paso {
-    display: grid;
-    grid-template-columns: 120px minmax(0, 1fr);
-    align-items: stretch;
+    font-size: var(--t-cuerpo);
   }
 
   .paso .foto {
-    aspect-ratio: auto;
-    min-height: 148px;
-    margin: 8px 0 8px 8px;
+    aspect-ratio: 16 / 10;
   }
 
   .paso .texto {
-    padding: 16px 18px 16px 16px;
+    padding: 16px 20px 24px;
   }
 
   .accionesCentro > * {
@@ -497,40 +491,4 @@
   border-radius: inherit;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
   pointer-events: none;
-}
-
-/* Con mini interfaz, el render se corre a la derecha para que el objeto no quede debajo de la tarjeta. */
-.fondoRender {
-  position: absolute;
-  inset: 0;
-  background-color: #0a111c;
-  background-repeat: no-repeat;
-  background-size: 135% auto;
-  background-position: 88% 50%;
-}
-
-.arteFlota {
-  position: absolute;
-  left: 20px;
-  bottom: 20px;
-  z-index: 1;
-  width: min(50%, 320px);
-  height: 54%;
-  overflow: hidden;
-  border-radius: var(--radius-lg);
-  background: var(--card);
-  box-shadow: var(--sombra-xl);
-}
-
-.arteFlota > :is(svg, [class*="ticket"], [class*="grafica"]) {
-  inset: 16px;
-}
-
-@media (max-width: 734px) {
-  .arteFlota {
-    left: 12px;
-    bottom: 12px;
-    width: 56%;
-    height: 58%;
-  }
 }

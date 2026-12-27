@@ -20,6 +20,8 @@ type Props = {
    * lleva «primary», así que las landings conservan los suyos (`landing_primary_cta`…).
    */
   medicion?: { primario: string; whatsapp: string; ruta?: string };
+  /** Foto real a lo ancho detrás del llamado. */
+  imagen?: string;
 };
 
 /**
@@ -33,13 +35,14 @@ export default function Cierre({
   origen,
   whatsapp,
   medicion,
+  imagen = "campo-enlace-antena-ciudad",
 }: Props) {
   const enlaceWhatsapp =
     whatsapp ?? buildWhatsAppLeadUrl({ industryName: "mi empresa", serviceName: "CCTV, redes o soporte TI", path: origen });
   const clave = origen.replace(/\W+/g, "_").replace(/^_|_$/g, "") || "inicio";
   return (
     <section className={`${s.noche} ${s.final}`} aria-labelledby={`cierre-${clave}`} data-cierre="" data-noche-zona="">
-      <FondoNoche hilo="arriba" luz="centro" />
+      <FondoNoche hilo="arriba" luz="centro" imagen={imagen} />
       <div className={s.contenedor}>
         <div className={s.finalTarjeta} data-aparecer>
           <h2 id={`cierre-${clave}`} className={s.titulo}>

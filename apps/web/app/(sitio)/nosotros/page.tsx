@@ -43,15 +43,15 @@ const COMPROMISOS = [
 const PRINCIPIOS = [
   {
     titulo: "Claridad",
-    texto: "Alcances, tiempos, costos y riesgos se definen desde el inicio. Decisiones informadas, sin sorpresas a mitad del proyecto.",
+    texto: "Alcance, tiempos y costos se definen desde el inicio.",
   },
   {
     titulo: "Ingeniería basada en la realidad",
-    texto: "Cada solución nace del análisis del sitio. Diseñamos pensando en la instalación, el mantenimiento y el desempeño, no solo en la teoría.",
+    texto: "Cada solución nace del sitio: se diseña para instalarse y mantenerse.",
   },
   {
     titulo: "Compromiso continuo",
-    texto: "La entrega es el inicio de la relación: seguimiento, soporte y mejora para que cada instalación se mantenga estable.",
+    texto: "Entregar es el inicio: seguimiento, soporte y mejora.",
   },
 ];
 
@@ -73,7 +73,7 @@ export default function Nosotros() {
           },
         }}
       />
-      <HeroPagina id="nosotros-hero" pieHero={<EquipoVivo prioridad />}>
+      <HeroPagina id="nosotros-hero" fondo={{ nombre: "equipo-taller-ensamble-pc-nexara", posicion: "center 24%", corrido: true }} pieHero={<EquipoVivo prioridad />}>
         <p className={s.antetitulo}>Nosotros</p>
         <h1 id="nosotros-hero" className={p.heroTitulo}>
           Las personas detrás <span className={s.degradado}>de cada solución.</span>
@@ -138,7 +138,7 @@ export default function Nosotros() {
 
       {/* Principios */}
       <section className={`${s.noche} ${s.seccion} ${s.seccionNoche}`} data-noche-zona="" aria-labelledby="principios-titulo">
-        <FondoNoche hilo="ninguno" />
+        <FondoNoche hilo="ninguno" imagen="equipo-nexara-polos" />
         <div className={s.contenedor}>
           <header className={s.centro} data-aparecer>
             <p className={s.antetitulo}>Principios</p>
@@ -172,7 +172,7 @@ export default function Nosotros() {
             </h2>
             <p className={s.lead}>Ingeniería, operación e instalación: las personas detrás de cada entrega.</p>
           </header>
-          <ul className={p.equipo}>
+          <ul className={`${p.equipo} ${s.deslizable}`} data-scroll-x="" tabIndex={0} aria-label="Integrantes del equipo">
             {EQUIPO.map((x, i) => (
               <li key={x.clave} className={p.persona} data-aparecer data-inclina="9" style={{ "--c": SENALES[i % 5].color } as CSSProperties}>
                 <div className={p.retrato} data-luz="">
@@ -193,6 +193,7 @@ export default function Nosotros() {
       <Certificaciones />
 
       <Cierre
+        imagen="equipo-taller-ensamble-pc-nexara"
         titulo={
           <>
             ¿Trabajamos juntos? <span className={s.tenue}>Empecemos por tu sitio.</span>

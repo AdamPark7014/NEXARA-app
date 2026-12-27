@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type CSSProperties } from "react";
 import { usePathname } from "next/navigation";
-import { HEXAGONO } from "./senales";
+import { HEXAGONO, SENALES } from "./senales";
 import v from "./vivo.module.css";
 
 type Parada = { el: HTMLElement; nombre: string };
@@ -68,6 +68,7 @@ export default function Recorrido() {
         <button
           key={`${i}-${p.nombre}`}
           type="button"
+          style={{ "--c": SENALES[i % SENALES.length].color } as CSSProperties}
           data-estado={i === activa ? "aqui" : i < activa ? "visto" : undefined}
           aria-current={i === activa ? "location" : undefined}
           onClick={() =>

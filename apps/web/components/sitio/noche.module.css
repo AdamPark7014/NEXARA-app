@@ -68,6 +68,40 @@
   inset: 0 0 auto;
 }
 
+/* Foto real a lo ancho: ella pone el ambiente y la rejilla se retira para no competir. */
+.fondoFoto {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 22%, #000 74%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 22%, #000 74%, transparent 100%);
+}
+
+.fondo.conFoto {
+  isolation: isolate;
+}
+
+.conFoto::before {
+  display: none;
+}
+
+/* El velo va en su propia capa, encima de la foto: como fondo del recuadro quedaba debajo de ella. */
+.velo {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(75% 90% at 50% 48%, rgba(7, 11, 18, 0.9), rgba(7, 11, 18, 0.68) 100%);
+}
+
+@media (max-width: 734px) {
+  .velo {
+    background: rgba(7, 11, 18, 0.86);
+  }
+}
+
 /* ── Pistas de circuito a los costados ──────────────────────────────────── */
 
 .trazas {
@@ -184,12 +218,27 @@
   overflow: hidden;
 }
 
+/* Con gente a la izquierda de la foto: la foto se recorre a la derecha para que el título no les tape la cara. */
+@media (min-width: 1069px) {
+  .escenaFondo.fondoCorrido img {
+    width: 68%;
+    margin-left: 32%;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 34%);
+    mask-image: linear-gradient(90deg, transparent, #000 34%);
+  }
+}
+
 .escenaFondo img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
   animation: respira 24s ease-in-out infinite alternate;
+}
+
+/* Con la foto montada en el corte o con una pieza al lado, la escena no necesita llenar la pantalla. */
+.escena.conFondo:is(.conVisual, .conLado) {
+  min-height: 0;
 }
 
 /* Sombra que deja leer el texto a la izquierda y funde la escena con la página. */
@@ -209,6 +258,15 @@
 
 /* Clase doble: le gana a .heroTitulo y .heroLead de paginas.module.css sin depender del orden de las hojas. */
 .textoEscena.textoEscena > * {
+  max-width: 640px;
+}
+
+/* El título tiene su propio ancho: a 640 la letra de respaldo partía en otra línea y la página saltaba al llegar la buena. */
+.textoEscena.textoEscena > h1 {
+  max-width: 800px;
+}
+
+.dosColumnas .textoEscena.textoEscena > h1 {
   max-width: 640px;
 }
 
@@ -259,5 +317,28 @@
 @media (prefers-reduced-motion: reduce) {
   .escenaFondo img {
     animation: none;
+  }
+}
+
+/* Rótulo de la escena de fondo: quien la ve sabe que ilustra y que no es una obra. */
+.rotuloEscena {
+  position: absolute;
+  top: calc(var(--bajo-barra, 0px) + 20px);
+  right: max(var(--gutter), calc((100vw - var(--wide)) / 2));
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgb(7 11 18 / 0.72);
+  font-size: 12px;
+  line-height: 1.4;
+  color: #dbe4ef;
+}
+
+/* Con el equipo al pie, la foto se apaga antes de llegar a los retratos: detrás de ellos queda la noche. */
+@media (min-width: 735px) {
+  .conPie .escenaFondo::after {
+    background:
+      linear-gradient(90deg, rgba(7, 11, 18, 0.95) 0%, rgba(7, 11, 18, 0.74) 36%, rgba(7, 11, 18, 0.12) 74%),
+      linear-gradient(0deg, var(--bg) 30%, rgba(7, 11, 18, 0.6) 48%, transparent 68%),
+      linear-gradient(180deg, rgba(7, 11, 18, 0.7) 0%, transparent 22%);
   }
 }

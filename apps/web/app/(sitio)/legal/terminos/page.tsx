@@ -5,13 +5,13 @@ import styles from "../legal.module.css";
 export const metadata: Metadata = {
   title: "Términos y condiciones",
   description:
-    "Términos y condiciones de uso de los servicios y plataformas de NEW ENGINEERING EXPERTISE AND RESOURCE ADVANCEMENT S.A. DE C.V. (Nexara).",
+    "Términos y condiciones de uso de los servicios y plataformas de New Engineering Expertise and Resource Advancement S.A. de C.V. (Nexara).",
   alternates: { canonical: "/legal/terminos" },
   robots: { index: true, follow: true },
 };
 
 const COMPANY =
-  "NEW ENGINEERING EXPERTISE AND RESOURCE ADVANCEMENT S.A. DE C.V.";
+  "New Engineering Expertise and Resource Advancement S.A. de C.V.";
 
 const ADDRESS =
   "Ignacio Allende 512 local 2, Santiago Momoxpan, San Pedro Cholula, Puebla C.P. 72775";

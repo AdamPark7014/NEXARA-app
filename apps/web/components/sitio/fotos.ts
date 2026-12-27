@@ -3,6 +3,8 @@
  * baja la variante que necesita en vez del JPG original de 1–1.6 MP.
  */
 
+import MEDIDAS from "./fotos-medidas.json";
+
 /** Ancho real de cada JPG original: las variantes nunca son más grandes que él. */
 const ORIGINAL: Record<string, number> = {
   "campo-enlace-antena-ciudad": 1600,
@@ -62,12 +64,37 @@ const PARES = new Set([
   "render-computo",
   "render-soporte",
   "render-software",
+  // Escenas ilustrativas por industria (modelo local, 26-12-2026). Son lugares inventados: van con el rótulo
+  // «Escena ilustrativa» y nunca en secciones de trabajo real (lo cuida imagen-real.spec.tsx).
+  "escena-retail",
+  "escena-manufactura",
+  "escena-hospitalidad",
+  "escena-salud",
+  "escena-educacion",
+  "escena-gobierno",
+  "escena-logistica",
+  "escena-seguridad",
+  "escena-pymes",
+  "escena-servicios",
+  "escena-falla-camara",
+  "escena-falla-wifi",
+  "escena-falla-rack",
+  "escena-falla-soporte",
 ]);
 
 /** De estas también hay una de 640: son las que la portada carga en el teléfono. */
 const CON_640 = new Set(["muro-video-ancho", "rack-nexara-led"]);
 
-export type Foto = { src: string; srcSet?: string; sizes?: string };
+/** Las escenas ilustrativas traen siempre su versión de 640: abren páginas en el teléfono. */
+const con640 = (nombre: string) => CON_640.has(nombre) || nombre.startsWith("escena-");
+
+export type Foto = { src: string; srcSet?: string; sizes?: string; width?: number; height?: number };
+
+/** Tamaño real de la foto: el navegador le reserva su hueco y la página no salta al cargar. */
+function medidas(nombre: string): { width?: number; height?: number } {
+  const m = (MEDIDAS as Record<string, number[]>)[nombre];
+  return m ? { width: m[0], height: m[1] } : {};
+}
 
 /** De estas fotos en webp también hay un JPG de 1600 para las vistas previas que no leen webp. */
 const CON_JPG = new Set(["muro-video-ancho"]);
@@ -77,17 +104,27 @@ export function fotoOg(nombre: string): string {
   return PARES.has(nombre) && !CON_JPG.has(nombre) ? `/fotos/${nombre}-1200.webp` : `/fotos/${nombre}.jpg`;
 }
 
+/**
+ * `sizes` para una foto recortada con `object-fit: cover`: si el hueco es más alto que la foto, el navegador la agranda
+ * por el alto, así que hay que pedir más ancho del que se ve. `hueco` es la proporción (ancho / alto) del recuadro.
+ */
+export function sizesCubre(f: { w: number; h: number }, hueco: { telefono: number; escritorio: number }, vw: number, px: number, corte = 734): string {
+  const pide = (h: number) => Math.max(1, f.w / f.h / h);
+  return `(max-width: ${corte}px) ${Math.ceil(vw * pide(hueco.telefono))}vw, ${Math.ceil(px * pide(hueco.escritorio))}px`;
+}
+
 /** `src` + `srcSet` + `sizes` de una foto de public/fotos (por su nombre sin extensión). */
 export function foto(nombre: string, sizes = "(max-width: 734px) 100vw, 50vw"): Foto {
   if (PARES.has(nombre)) {
     return {
       src: `/fotos/${nombre}-1200.webp`,
-      srcSet: `${CON_640.has(nombre) ? `/fotos/${nombre}-640.webp 640w, ` : ""}/fotos/${nombre}-1200.webp 1200w, /fotos/${nombre}-1920.webp 1920w`,
+      srcSet: `${con640(nombre) ? `/fotos/${nombre}-640.webp 640w, ` : ""}/fotos/${nombre}-1200.webp 1200w, /fotos/${nombre}-1920.webp 1920w`,
       sizes,
+      ...medidas(nombre),
     };
   }
   const original = ORIGINAL[nombre];
-  if (!original) return { src: `/fotos/${nombre}.jpg`, sizes };
+  if (!original) return { src: `/fotos/${nombre}.jpg`, sizes, ...medidas(nombre) };
   const variantes = ANCHOS.map((w) => ({ archivo: w, real: Math.min(w, original) })).filter(
     (v, i, todas) => todas.findIndex((o) => o.real === v.real) === i,
   );
@@ -95,5 +132,6 @@ export function foto(nombre: string, sizes = "(max-width: 734px) 100vw, 50vw"): 
     src: `/fotos/v/${nombre}-${variantes[Math.min(1, variantes.length - 1)].archivo}.webp`,
     srcSet: variantes.map((v) => `/fotos/v/${nombre}-${v.archivo}.webp ${v.real}w`).join(", "),
     sizes,
+    ...medidas(nombre),
   };
 }

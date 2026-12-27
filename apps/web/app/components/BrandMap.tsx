@@ -132,10 +132,12 @@ type BrandMapProps = {
   compact?: boolean;
   /** Muestra la tarjeta de dirección y el CTA sobre el mapa (false cuando el copy vive al lado). */
   overlay?: boolean;
+  /** El crédito de OpenStreetMap lo pinta quien usa el mapa, debajo de él: encima le tapaba una orilla en el teléfono. */
+  creditoFuera?: boolean;
   className?: string;
 };
 
-export default function BrandMap({ compact = false, overlay = true, className }: BrandMapProps) {
+export default function BrandMap({ compact = false, overlay = true, creditoFuera = false, className }: BrandMapProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const [state, setState] = useState<"idle" | "ready" | "failed">("idle");
 
@@ -162,7 +164,7 @@ export default function BrandMap({ compact = false, overlay = true, className }:
           zoom: compact ? 14.4 : 15.1,
           minZoom: 11,
           maxZoom: 18,
-          attributionControl: { compact: true },
+          attributionControl: creditoFuera ? false : { compact: true },
           cooperativeGestures: true,
           dragRotate: false,
           pitchWithRotate: false,

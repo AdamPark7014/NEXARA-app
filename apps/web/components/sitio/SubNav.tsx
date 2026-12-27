@@ -32,7 +32,12 @@ export default function SubNav({ titulo, secciones, cta }: Props) {
       const linea = (window.innerHeight * LINEA) / 100;
       const pasadas = destinos.filter((el) => el.getBoundingClientRect().top <= linea);
       const dentro = pasadas.length > 0 && destinos[destinos.length - 1].getBoundingClientRect().bottom > linea;
-      setActiva(dentro ? pasadas[pasadas.length - 1].id : undefined);
+      // En el teléfono los servicios van en tira: varios comparten altura y manda el que está pegado a la orilla.
+      const tope = pasadas.length ? pasadas[pasadas.length - 1].getBoundingClientRect().top : 0;
+      const alineadas = pasadas.filter((el) => Math.abs(el.getBoundingClientRect().top - tope) < 8);
+      const orilla = (el: HTMLElement) => Math.abs(el.getBoundingClientRect().left);
+      const elegida = alineadas.length > 1 ? alineadas.reduce((a, b) => (orilla(b) < orilla(a) ? b : a)) : pasadas[pasadas.length - 1];
+      setActiva(dentro ? elegida.id : undefined);
     };
     const obs = new IntersectionObserver(decidir, { rootMargin: `-${LINEA}% 0px -${99 - LINEA}% 0px` });
     destinos.forEach((el) => obs.observe(el));

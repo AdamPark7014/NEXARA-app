@@ -59,7 +59,7 @@ export function ServiciosEscena() {
               <li key={sv.id} className={sv.grande ? e.grande : undefined} data-aparecer>
                 <Link href={ruta(`/servicios#${sv.id}`)} className={e.tarjeta} style={{ "--c": sn.color } as CSSProperties}>
                   <div className={e.foto}>
-                    <img src={img.src} srcSet={img.srcSet} sizes={img.sizes} alt="" loading="lazy" decoding="async" />
+                    <img {...img} alt="" loading="lazy" decoding="async" />
                   </div>
                   <span className={e.dato}>{sv.dato}</span>
                   <div className={e.texto}>
@@ -110,13 +110,13 @@ export function GenteEscena() {
           }
           lead="Cuadrillas propias que instalan, prueban y documentan cada punto antes de entregar."
         />
-        <ul className={e.mosaico}>
+        <ul className={`${e.mosaico} ${s.deslizable}`} data-scroll-x="" tabIndex={0} aria-label="El trabajo en sitio">
           {PIEZAS.map((p) => {
-            const img = foto(p.nombre, "(max-width: 734px) 100vw, 720px");
+            const img = foto(p.nombre, "(max-width: 734px) 132vw, 720px");
             return (
               <li key={p.nombre} className={p.clase} data-aparecer>
                 <figure className={e.pieza} style={{ height: "100%" }}>
-                  <img src={img.src} srcSet={img.srcSet} sizes={img.sizes} alt={p.alt} loading="lazy" decoding="async" style={{ objectPosition: p.pos }} />
+                  <img {...img} alt={p.alt} loading="lazy" decoding="async" style={{ objectPosition: p.pos }} />
                   <figcaption>
                     <strong>{p.titulo}</strong>
                     {p.pie}
@@ -163,13 +163,13 @@ export function PasosEscena() {
             </>
           }
         />
-        <ol className={e.pasos}>
+        <ol className={`${e.pasos} ${s.deslizable}`} data-scroll-x="" tabIndex={0} aria-label="Los cuatro pasos">
           {PASOS.map((p) => {
-            const img = foto(p.nombre, "(max-width: 734px) 240px, (max-width: 1100px) 50vw, 400px");
+            const img = foto(p.nombre, "(max-width: 734px) 82vw, (max-width: 1100px) 50vw, 400px");
             return (
               <li key={p.etiqueta} className={e.paso} style={{ "--c": senal(p.id).color } as CSSProperties} data-aparecer data-luz="">
                 <div className={e.foto}>
-                  <img src={img.src} srcSet={img.srcSet} sizes={img.sizes} alt="" loading="lazy" decoding="async" style={{ objectPosition: p.pos }} />
+                  <img {...img} alt="" loading="lazy" decoding="async" style={{ objectPosition: p.pos }} />
                 </div>
                 <div className={e.texto}>
                   <span className={e.numero}>{p.etiqueta}</span>

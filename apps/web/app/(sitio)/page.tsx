@@ -15,6 +15,7 @@ import Marcas from "@/components/sitio/Marcas";
 import Cifra from "@/components/sitio/Cifra";
 import Industrias, { type Industria } from "@/components/sitio/Industrias";
 import MapaInteractivo from "@/components/sitio/MapaInteractivo";
+import FotoLateral from "@/components/sitio/FotoLateral";
 import Preguntas, { type Pregunta } from "@/components/sitio/Preguntas";
 import pn from "@/components/sitio/portada.module.css";
 import { SENALES } from "@/components/sitio/senales";
@@ -58,7 +59,7 @@ const INDUSTRIAS: Industria[] = [
     nombre: "Retail",
     icono: "store",
     riesgo: "Muchas sucursales, un mismo estándar",
-    texto: "Cada apertura sale con la misma videovigilancia, la misma red y el mismo soporte, sin reinventar nada.",
+    texto: "Cada apertura sale con la misma videovigilancia, red y soporte.",
     incluye: ["Videovigilancia por sucursal con acceso remoto", "Wi‑Fi de clientes separado del de caja", "Soporte al punto de venta", "Un mismo estándar en cada apertura"],
   },
   {
@@ -194,7 +195,7 @@ export default async function Inicio({ searchParams }: Props) {
       {nueva ? null : <ServiciosEscena />}
 
       <section className={`${s.noche} ${v.equipo}`} aria-labelledby="equipo-inicio" data-noche-zona="">
-        <FondoNoche hilo="arriba" />
+        <FondoNoche hilo="arriba" imagen="campo-enlace-antena-ciudad" />
         <div className={`${s.contenedor} ${v.cabeza}`} data-aparecer>
           <h2 id="equipo-inicio" className={s.titulo}>
             Un solo equipo. <span className={s.degradado}>Con nombre y cara.</span>
@@ -262,6 +263,7 @@ export default async function Inicio({ searchParams }: Props) {
               Lo que todos <span className={s.tenue}>nos preguntan.</span>
             </h2>
             <p className={s.lead}>¿Tienes otra duda? Escríbenos y te contesta una persona del equipo.</p>
+            <FotoLateral nombre="tecnico-nexara-entrega-equipo-sitio" alt="Técnico de NEXARA entregando equipo en sitio" />
           </div>
           <div data-aparecer>
             <Preguntas preguntas={PREGUNTAS} />

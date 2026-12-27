@@ -1,9 +1,11 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import PublicIcon, { type PublicIconName } from "@/app/components/PublicIcon";
+import s from "./sitio.module.css";
 import i from "./interior.module.css";
 import { SENALES } from "./senales";
 import Flecha from "./Flecha";
+import { foto } from "./fotos";
 
 export type Ruta = {
   href: string;
@@ -11,6 +13,8 @@ export type Ruta = {
   texto?: string;
   etiqueta?: string;
   icono?: PublicIconName;
+  /** Imagen de public/fotos que abre la tarjeta (sin ella, la tarjeta va con su ícono). */
+  imagen?: string;
 };
 
 type Props = {
@@ -24,11 +28,20 @@ type Props = {
 /** Rejilla de tarjetas que llevan a otra página (soluciones, servicios por ciudad, industrias). */
 export default function Rutas({ rutas, ir = "Ver detalle", columnas = 3, nivel = 3 }: Props) {
   const Titulo = nivel === 2 ? "h2" : "h3";
+  // Con foto y tres o más, en el teléfono se desliza de lado.
+  const desliza = rutas.length > 2 && rutas.some((r) => r.imagen);
   return (
-    <ul className={`${i.rutas} ${columnas === 4 ? i.rutasCuatro : ""}`}>
+    <ul className={`${i.rutas} ${columnas === 4 ? i.rutasCuatro : ""} ${desliza ? s.deslizable : ""}`} data-scroll-x={desliza ? "" : undefined}>
       {rutas.map((r, n) => (
         <li key={r.href} data-aparecer style={{ "--c": SENALES[n % 5].color } as CSSProperties}>
-          <Link href={r.href} className={i.ruta} data-flecha data-luz="">
+          <Link href={r.href} className={`${i.ruta} ${r.imagen ? i.rutaConImagen : ""}`} data-flecha data-luz="">
+            {r.imagen ? (
+              <span className={i.rutaImagen}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img {...foto(r.imagen, "(max-width: 734px) 100vw, (max-width: 1068px) 50vw, 400px")} alt="" loading="lazy" decoding="async" />
+                {r.imagen.startsWith("escena-") ? <span className={i.rutaRotulo}>Escena ilustrativa</span> : null}
+              </span>
+            ) : null}
             {r.icono ? (
               <span className={i.rutaIcono}>
                 <PublicIcon name={r.icono} size={20} />

@@ -247,6 +247,11 @@ const nextConfig = {
         headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
       },
       {
+        // Los cuadros de la portada no cambian nunca: cada filmación estrena carpeta (/portada/<versión>/).
+        source: '/portada/:path*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      },
+      {
         // Service worker: sin caché agresiva para que los clientes reciban actualizaciones;
         // en producción el sitio debe ser HTTPS (requisito del navegador para SW y push).
         source: '/sw.js',

@@ -15,7 +15,7 @@
 }
 
 .folio {
-  margin-top: 6px;
+  margin-top: 8px;
   font-family: var(--font-display);
   font-size: clamp(30px, 3.4vw, 42px);
   line-height: 1.05;
@@ -25,7 +25,7 @@
 }
 
 .cliente {
-  margin-top: 6px;
+  margin-top: 8px;
   font-size: 16px;
   color: var(--fg-2);
 }
@@ -34,7 +34,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 12px;
+  padding: 8px 12px;
   border-radius: 999px;
   background: var(--control);
   font-size: 13px;
@@ -72,7 +72,7 @@
 }
 
 .datos > div {
-  padding: 14px 16px;
+  padding: 16px 16px;
   background: var(--tile);
 }
 
@@ -100,7 +100,7 @@
   display: flex;
   justify-content: space-between;
   gap: 16px;
-  padding: 14px 0;
+  padding: 16px 0;
   border-bottom: 1px solid var(--line-soft);
 }
 
@@ -124,7 +124,7 @@
 .totales {
   display: grid;
   gap: 8px;
-  margin-top: 18px;
+  margin-top: 20px;
   margin-left: auto;
   width: min(320px, 100%);
   font-size: 14.5px;
@@ -139,7 +139,7 @@
 }
 
 .total {
-  margin-top: 6px;
+  margin-top: 8px;
   padding-top: 12px;
   border-top: 1px solid var(--line);
   font-size: 18px;

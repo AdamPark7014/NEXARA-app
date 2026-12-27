@@ -3,6 +3,9 @@ import { join, relative } from "node:path";
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { GenteEscena, PasosEscena } from "./Escenas";
+import { evidenciaDe } from "./evidencia";
+import TrabajoReal from "./TrabajoReal";
+import { NOMBRE_LINEA } from "./visuales";
 
 /**
  * Donde el sitio habla de trabajo real solo van fotos reales (Adam, 06-12-2026).
@@ -53,6 +56,19 @@ describe("el trabajo en sitio se enseña con fotos reales", () => {
 
     expect(culpables).toEqual([]);
     expect(readdirSync(join(RAIZ, "public", "fotos")).filter(esGenerada)).toEqual([]);
+  });
+
+  it("«Así trabajamos» no enseña ni renders ni escenas ilustrativas, y todas sus fotos existen", () => {
+    for (const linea of Object.keys(NOMBRE_LINEA) as Array<keyof typeof NOMBRE_LINEA>) {
+      const fotos = evidenciaDe(linea);
+      const { container, unmount } = render(<TrabajoReal fotos={fotos} />);
+      const pedidas = imagenes(container);
+
+      expect(new Set(fotos.map((f) => f.nombre)).size).toBe(5);
+      expect(pedidas.filter((url) => esGenerada(url) || /\/(v\/)?(render|escena)-/.test(url))).toEqual([]);
+      expect(pedidas.filter((url) => !existsSync(join(RAIZ, "public", url)))).toEqual([]);
+      unmount();
+    }
   });
 
   it("cada foto de las dos secciones existe en public/, en todos sus tamaños", () => {

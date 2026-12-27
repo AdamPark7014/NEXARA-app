@@ -5,14 +5,14 @@ import styles from "../legal.module.css";
 export const metadata: Metadata = {
   title: "Aviso de Privacidad Integral",
   description:
-    "Aviso de Privacidad Integral de NEW ENGINEERING EXPERTISE AND RESOURCE ADVANCEMENT S.A. DE C.V. (Nexara).",
+    "Aviso de Privacidad Integral de New Engineering Expertise and Resource Advancement S.A. de C.V. (Nexara).",
   alternates: { canonical: "/legal/privacidad" },
   robots: { index: true, follow: true },
 };
 
-/** Texto alineado al aviso oficial (DOCX) de NEW ENGINEERING EXPERTISE AND RESOURCE ADVANCEMENT S.A. DE C.V. */
+/** Texto alineado al aviso oficial (DOCX) de New Engineering Expertise and Resource Advancement S.A. de C.V. */
 const COMPANY =
-  "NEW ENGINEERING EXPERTISE AND RESOURCE ADVANCEMENT S.A. DE C.V.";
+  "New Engineering Expertise and Resource Advancement S.A. de C.V.";
 
 const ADDRESS =
   "Ignacio Allende 512 local 2, Santiago Momoxpan, San Pedro Cholula Puebla C.P. 72775";

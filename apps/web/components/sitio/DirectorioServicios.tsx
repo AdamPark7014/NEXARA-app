@@ -16,10 +16,10 @@ const LINEA: Record<Senal["id"], string> = {
 export type FilaDirectorio = { id: Senal["id"]; nombre: string; linea: string; href: string };
 
 /** Servicios a la mano en la primera pantalla: cada fila con su señal, qué resuelve y a dónde lleva. */
-export function DirectorioFilas({ etiqueta, filas }: { etiqueta: string; filas: FilaDirectorio[] }) {
+export function DirectorioFilas({ etiqueta, filas, enFila }: { etiqueta: string; filas: FilaDirectorio[]; enFila?: boolean }) {
   return (
     <nav aria-label={etiqueta}>
-      <ol className={d.lista}>
+      <ol className={`${d.lista} ${enFila ? d.enFila : ""}`}>
         {filas.map((f) => {
           const sv = senal(f.id);
           return (

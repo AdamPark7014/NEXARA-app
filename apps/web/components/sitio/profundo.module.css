@@ -10,7 +10,7 @@
   grid-template-columns: minmax(260px, 4fr) minmax(0, 8fr);
   gap: 16px;
   margin-top: clamp(36px, 4.4vw, 60px);
-  padding: 14px;
+  padding: 16px;
   border-radius: 28px;
   background:
     radial-gradient(60% 80% at 90% 0%, color-mix(in srgb, var(--c) 22%, transparent), transparent 70%),
@@ -36,16 +36,16 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   width: 100%;
   min-height: 56px;
-  padding: 6px 16px 6px 10px;
+  padding: 8px 16px 8px 12px;
   border: 0;
   border-radius: 16px;
   background: none;
   color: #a9b5c5;
   font: inherit;
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   font-weight: 600;
   text-align: left;
   cursor: pointer;
@@ -160,14 +160,14 @@
 .ficha .fichaTexto a {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-height: 46px;
   margin-top: 20px;
-  padding: 0 22px;
+  padding: 0 24px;
   border-radius: 999px;
   background: #fff;
   color: #070b12;
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   font-weight: 600;
 }
 
@@ -232,8 +232,8 @@
   position: relative;
   display: grid;
   gap: 4px;
-  margin-top: 14px;
-  padding-left: 26px;
+  margin-top: 16px;
+  padding-left: 24px;
 }
 
 .indice ol::before,
@@ -381,7 +381,7 @@
 }
 
 .notaTexto h3 {
-  margin-top: 10px;
+  margin-top: 12px;
   font-family: var(--font-display);
   font-size: var(--t-h3);
   line-height: 1.14;
@@ -400,7 +400,7 @@
 .notaTexto p:last-child {
   display: grid;
   grid-template-rows: 0fr;
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   line-height: 1.5;
   color: #cbd4df;
   opacity: 0;
@@ -413,7 +413,7 @@
 
 .nota:is(:hover, :focus-within, [data-encendida]) .notaTexto p:last-child {
   grid-template-rows: 1fr;
-  margin-top: 10px;
+  margin-top: 12px;
   opacity: 1;
 }
 
@@ -422,7 +422,7 @@
 @media (hover: none), (max-width: 734px) {
   .notaTexto p:last-child {
     grid-template-rows: 1fr;
-    margin-top: 10px;
+    margin-top: 12px;
     opacity: 1;
     transition: none;
   }
@@ -540,12 +540,12 @@
   align-items: center;
   gap: 12px;
   min-height: 148px;
-  padding: 22px 14px;
+  padding: 24px 16px;
   border-radius: 20px;
   background: rgb(14 24 38 / 0.82);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 26%, transparent);
   color: #cbd4df;
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   font-weight: 600;
   line-height: 1.25;
   transition: translate 0.3s var(--ease-out), box-shadow 0.3s var(--ease), color 0.3s var(--ease);
@@ -599,7 +599,7 @@
   /* Tantas columnas como quepan con «Infraestructura» completa (5 en escritorio ancho, 2 en un teléfono de 360). */
   grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
   gap: 8px;
-  margin: 26px 0 4px;
+  margin: 24px 0 4px;
   padding: 0;
   border: 0;
 }
@@ -617,7 +617,7 @@
   align-items: center;
   gap: 8px;
   min-height: 106px;
-  padding: 12px 4px 10px;
+  padding: 12px 4px 12px;
   border: 0;
   border-radius: 16px;
   background: transparent;
@@ -789,4 +789,30 @@
 .estelar {
   outline: 1px solid rgb(127 208 226 / 0.34);
   outline-offset: -1px;
+}
+
+/* A lo ancho, la foto del equipo acompaña al formulario; en una columna sobra: la página ya trae fotos arriba y abajo. */
+.fotoCanales figure {
+  max-width: none;
+  aspect-ratio: 4 / 5;
+}
+
+@media (max-width: 1068px) {
+  .fotoCanales {
+    display: none;
+  }
+}
+
+/* Crédito obligatorio del mapa, debajo de él y del lado del mapa. */
+.creditoMapa {
+  margin-top: 16px;
+  font-size: 14px;
+  color: var(--fg-3);
+}
+
+.creditoMapa a {
+  display: inline-block;
+  padding-block: 4px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }

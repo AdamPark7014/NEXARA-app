@@ -40,12 +40,14 @@
 .indice ul {
   display: grid;
   gap: 2px;
-  margin-top: 10px;
+  margin-top: 12px;
 }
 
 .indice a {
-  display: block;
-  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 4px 12px;
   border-radius: 8px;
   font-size: 14px;
   line-height: 1.35;
@@ -79,28 +81,29 @@
 }
 
 .eyebrow {
-  margin-bottom: 14px;
-  font-size: 15px;
+  margin-bottom: 16px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--accent);
 }
 
 .title {
   font-family: var(--font-display);
-  font-size: var(--t-display, clamp(44px, 6vw, 84px));
-  line-height: 1.05;
+  font-size: clamp(28px, 2.4vw, 32px);
+  line-height: 1.15;
   font-weight: 600;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.03em;
   text-wrap: balance;
 }
 
 .updated {
-  margin-top: 14px;
+  margin-top: 16px;
   font-size: 14px;
   color: var(--fg-3);
 }
 
 .lead {
+  max-width: 62ch;
   margin-top: 28px;
   font-size: clamp(18px, 1.5vw, 20px);
   line-height: 1.6;
@@ -121,7 +124,7 @@
 }
 
 .sectionTitle {
-  margin-bottom: 14px;
+  margin-bottom: 16px;
   font-family: var(--font-display);
   font-size: clamp(22px, 2vw, 26px);
   line-height: 1.2;
@@ -131,7 +134,8 @@
 }
 
 .p {
-  font-size: 16.5px;
+  max-width: 58ch;
+  font-size: 16px;
   line-height: 1.7;
   color: var(--fg-2);
 }
@@ -140,14 +144,15 @@
 .list + .p,
 .p + .list,
 .list + .list {
-  margin-top: 14px;
+  margin-top: 16px;
 }
 
 .list {
   display: grid;
-  gap: 10px;
+  gap: 12px;
+  max-width: 58ch;
   padding-left: 1.2em;
-  font-size: 16.5px;
+  font-size: 16px;
   line-height: 1.6;
   color: var(--fg-2);
   list-style: disc;
@@ -164,7 +169,7 @@
 
 .contactBox {
   display: grid;
-  gap: 6px;
+  gap: 8px;
   margin-top: 8px;
   padding: clamp(20px, 2.6vw, 28px);
   border-radius: var(--radius-lg);
@@ -173,7 +178,7 @@
 }
 
 .contactBox p {
-  font-size: 15.5px;
+  font-size: 16px;
   line-height: 1.55;
   color: var(--fg-2);
 }
@@ -192,7 +197,7 @@
 }
 
 .note {
-  margin-top: 18px;
+  margin-top: 20px;
   font-size: 14px;
   line-height: 1.55;
   color: var(--fg-3);
@@ -202,7 +207,7 @@
 .paleta {
   display: grid;
   gap: 12px;
-  font-size: 16.5px;
+  font-size: 16px;
   line-height: 1.5;
   color: var(--fg-2);
 }
@@ -210,7 +215,7 @@
 .paleta li {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
 }
 
 .muestra {
@@ -242,7 +247,7 @@
   }
   .indiceDocumentos ul {
     display: flex;
-    gap: 6px;
+    gap: 8px;
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -250,7 +255,7 @@
     white-space: nowrap;
     box-shadow: inset 0 0 0 1px var(--line);
     border-radius: 999px;
-    padding: 6px 14px;
+    padding: 8px 16px;
   }
 }
 
@@ -284,7 +289,7 @@
 .sectionTitle {
   display: flex;
   align-items: baseline;
-  gap: 14px;
+  gap: 16px;
 }
 
 .sectionTitle::before {

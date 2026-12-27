@@ -26,7 +26,7 @@
 }
 
 .lugar {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--accent);
 }
@@ -44,7 +44,7 @@
 .descripcion {
   margin-top: 12px;
   max-width: 48ch;
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   line-height: 1.55;
   color: var(--fg-2);
 }
@@ -70,7 +70,7 @@
 }
 
 .cifras dd {
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   font-weight: 600;
   color: var(--fg);
 }
@@ -83,7 +83,7 @@
 }
 
 .chips li {
-  padding: 6px 12px;
+  padding: 8px 12px;
   border-radius: 999px;
   background: var(--tile);
   font-size: 14px;
@@ -95,7 +95,7 @@
 .fotos {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
 }
 
 .fotos figure,
@@ -124,7 +124,21 @@
   aspect-ratio: 1;
 }
 
-@media (min-width: 600px) {
+/* En el teléfono las cinco fotos van en una tira pareja, todas del mismo tamaño. */
+@media (max-width: 734px) {
+  .fotos > .principal,
+  .fotos > .chica {
+    height: auto;
+    aspect-ratio: 4 / 3;
+  }
+
+  .cifras {
+    margin-top: 16px;
+    padding-top: 16px;
+  }
+}
+
+@media (min-width: 735px) {
   .fotos {
     grid-template-columns: 2fr 1fr 1fr;
     grid-template-rows: repeat(2, minmax(0, 1fr));
