@@ -64,11 +64,17 @@ object InicioCifrasRules {
         return Servicios(clientes.size, clientes.sumOf { it.abiertos ?: 0 }, panel.archivados ?: 0)
     }
 
-    /** Como la web: solo con pizarra y alguien en ella; presentes = quien ya checó entrada hoy. */
-    fun deAsistencia(pizarra: TeamBoardResponseDto?): Asistencia? {
-        val usuarios = pizarra?.users.orEmpty()
-        if (pizarra == null || usuarios.isEmpty()) return null
-        return Asistencia(usuarios.count { it.entradaHoyAt != null }, usuarios.size)
+    /** Las entradas de hoy del equipo, las mismas personas que Asistencia (sin contarse uno mismo); sin equipo no hay dato. */
+    fun deAsistencia(entradas: List<String?>): Asistencia? =
+        if (entradas.isEmpty()) null else Asistencia(entradas.count { !it.isNullOrBlank() }, entradas.size)
+
+    /** Lo propio en el saludo: «Registrar tu entrada», «05:25 tu entrada» o «05:25 a 14:00 tu jornada». Las horas ya vienen cortas. */
+    fun deMiJornada(entrada: String?, salida: String?, abierta: Boolean): Pair<String, String> = when {
+        // Abierta y sin entrada de hoy: es la de otro día.
+        abierta && entrada == null -> "Cerrar" to "tu jornada de otro día"
+        entrada == null -> "Registrar" to "tu entrada"
+        abierta || salida == null -> entrada to "tu entrada"
+        else -> "$entrada a $salida" to "tu jornada"
     }
 
     /** Las tres cifras de un cuadro grande, con las mismas etiquetas y tonos que la web; `null` sin datos. */

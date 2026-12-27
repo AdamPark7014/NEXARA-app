@@ -5,6 +5,13 @@
 
 
 
+- **2026-12-27 08:13 México (27-12 14:13 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Inicio de tableta con tu entrada y nómina con la cuenta al lado.** SIN PUBLICAR Y SIN DESPLEGAR. Falta su CI (en la laptop solo la revisión estructural de iOS).
+  Inicio en tableta y iPad: quien checa ve arriba «Registrar tu entrada», su hora de entrada o su jornada, y se toca para ir a Asistencia; con falta justificada, o si no se pudo leer, no sale. «7 / 7 con entrada» se cuenta con la misma lectura que Asistencia y sin contarse uno mismo; antes salía de la pizarra de actividades y no cuadraba.
+  Nómina («Pagar» y «Semana») abre la cuenta de cada persona al lado de la lista en tableta; en el teléfono sigue como hoja. Cambiar de fechas la cierra; en Android, con un pago en camino no se cambia de fechas ni de persona. «Lista de pagos» y quien no ve montos usan todo el ancho.
+  Solo Android: el comprobante del pago de un gasto ya no se llama igual que el ticket. Solo iPhone e iPad: las miniaturas sin archivo ya no cortan «Archivo no disp…».
+  Pruebas nuevas: una en Android y cuatro comprobaciones en iOS para lo que dice tu jornada.
+  Falta: lista y detalle en Vehículos, Herramientas, Almacén, Desempeño y Asistencia; volver a capturar y calificar.
+  Web y API: no aplica. Android: hecho. iOS: hecho.
 - **2026-12-27 08:02 México (27-12 14:02 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · iPad calificado y arreglos de su revisión.** SIN PUBLICAR Y SIN DESPLEGAR. Falta su CI (en la laptop solo la revisión estructural de iOS).
   Ronda 4, iPad acostado, capturas de 4e64ac652: gerencia 7, direccion.operaciones 7, operaciones 7, finanzas 6.5, administracion.ventas 6.5, lizeth 7, tere 7, qa.campo 5.5, qa.arquitecto 6, qa.diseno 6.5, qa.soporte 6. Ninguna llega a 10. iPad parado: sin calificar (capturas del 25-12).
   Android e iPhone: Asistencia ya no dice «Aún no registras tu entrada» con su botón antes de leer al servidor; quien no tiene gente a cargo abre en «Mía»; «Rechazar» de un gasto va fijo abajo (quedaba bajo el comprobante) y su motivo sale junto al importe. En tableta, Facturación, Viáticos, Reuniones y Aprobaciones vacías usan todo el ancho en vez de un «Elige…» sin nada que elegir.

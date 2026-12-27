@@ -93,6 +93,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSegmented
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxRenglonAbierto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 
 /** La persona abierta: su cuenta se carga aparte y su error no tapa la lista. */
@@ -126,11 +127,20 @@ class PagoPeriodoViewModel(app: Application) : AndroidViewModel(app) {
 
     fun descartarAviso() { _aviso.value = null }
 
-    fun elegir(tipo: PagoPeriodoRules.Tipo) = cambiar(tipo, PagoPeriodoRules.periodoDe(tipo, HorariosRules.hoy()))
+    /** Otras fechas desde la lista: la cuenta abierta al lado (tableta) era de las anteriores. A medio pago no se cambia. */
+    private fun desdeLaLista(cambio: () -> Unit) {
+        if (_persona.value?.enviando == true) return
+        _persona.value = null
+        cambio()
+    }
+
+    fun elegir(tipo: PagoPeriodoRules.Tipo) = desdeLaLista { cambiar(tipo, PagoPeriodoRules.periodoDe(tipo, HorariosRules.hoy())) }
+
+    fun elegirEnCalendario(p: Periodo) = desdeLaLista { elegirFechas(p) }
 
     fun elegirFechas(p: Periodo) = cambiar(PagoPeriodoRules.Tipo.FECHAS, p)
 
-    fun mover(hacia: Int) = cambiar(_tipo.value, PagoPeriodoRules.mover(_tipo.value, _periodo.value, hacia))
+    fun mover(hacia: Int) = desdeLaLista { cambiar(_tipo.value, PagoPeriodoRules.mover(_tipo.value, _periodo.value, hacia)) }
 
     private fun cambiar(tipo: PagoPeriodoRules.Tipo, p: Periodo) {
         _tipo.value = tipo
@@ -159,6 +169,8 @@ class PagoPeriodoViewModel(app: Application) : AndroidViewModel(app) {
 
     fun abrir(fila: FilaPeriodoDto) {
         val id = fila.userId ?: return
+        // Al lado de la lista se puede tocar otro renglón mientras un pago va en camino.
+        if (_persona.value?.enviando == true) return
         _persona.value = PersonaPeriodoUi(id, fila.nombre.orEmpty())
         cargarPersona()
     }
@@ -321,7 +333,7 @@ fun PagoPeriodoPanel(modifier: Modifier = Modifier, onVerRecibo: (Long) -> Unit 
     if (eligiendo) {
         HojaFechas(periodo, onCerrar = { eligiendo = false }) {
             eligiendo = false
-            vm.elegirFechas(it)
+            vm.elegirEnCalendario(it)
         }
     }
     persona?.let { HojaPagarPersona(it, periodo, vm, onVerRecibo) }
@@ -335,6 +347,7 @@ private fun FilaPersona(f: FilaPeriodoDto, separador: Boolean, onTocar: () -> Un
     val recibo = f.pago?.recibo
     val sugeridos = f.sugeridos ?: 0
     NxFila(
+        modifier = Modifier.nxRenglonAbierto(f.userId),
         principal = f.nombre.orEmpty(),
         secundario = f.pagado?.texto ?: PagoPeriodoRules.asistenciaCorta(f.asistencia),
         inicio = { NxAvatar(f.nombre, fotoUrl = f.avatarUrl) },
@@ -448,6 +461,7 @@ private fun HojaPagarPersona(ui: PersonaPeriodoUi, periodo: Periodo, vm: PagoPer
         onDismiss = vm::cerrar,
         titulo = ui.nombre,
         abrirCompleta = true,
+        idEnPanel = ui.userId,
         etiquetaAccion = porPagar?.let { "Pagar ${Dinero.pesos(cuenta.total(it).coerceAtLeast(0L))}" },
         onAccion = porPagar?.let { persona ->
             fun() {

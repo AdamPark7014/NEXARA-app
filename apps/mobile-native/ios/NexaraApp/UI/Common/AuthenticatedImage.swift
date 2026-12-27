@@ -151,15 +151,22 @@ struct AuthenticatedImage: View {
                     .resizable()
                     .aspectRatio(contentMode: contentMode)
             } else if missing {
-                VStack(spacing: 4) {
+                // En una miniatura el texto salía cortado («Archivo no disp…»): ahí va solo el ícono.
+                ViewThatFits {
+                    VStack(spacing: 4) {
+                        Image(systemName: "exclamationmark.triangle")
+                            .font(.title3)
+                        Text("Archivo no disponible")
+                            .font(.caption.weight(.semibold))
+                            .lineLimit(1)
+                    }
                     Image(systemName: "exclamationmark.triangle")
                         .font(.title3)
-                    Text("Archivo no disponible")
-                        .font(.caption.weight(.semibold))
-                        .multilineTextAlignment(.center)
                 }
                 .foregroundStyle(.secondary)
                 .padding(6)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Archivo no disponible")
             } else if failed {
                 Image(systemName: "photo")
                     .font(.title3)

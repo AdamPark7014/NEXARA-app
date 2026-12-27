@@ -170,6 +170,7 @@ extension EnvironmentValues {
 private struct NxHojaODetalleModifier<Item: Hashable & Identifiable, Hoja: View>: ViewModifier {
     @Binding var item: Item?
     let id: (Item) -> Int?
+    let activo: Bool
     let vacio: NxNadaAbierto
     let alCerrar: () -> Void
     @ViewBuilder let hoja: (Item) -> Hoja
@@ -180,7 +181,7 @@ private struct NxHojaODetalleModifier<Item: Hashable & Identifiable, Hoja: View>
 
     func body(content: Content) -> some View {
         if ancho != nil {
-            NxPanelesView(abierto: item.flatMap(id), clave: item.map { AnyHashable($0) }, lista: content) {
+            NxPanelesView(abierto: item.flatMap(id), clave: item.map { AnyHashable($0) }, activo: activo || item != nil, lista: content) {
                 vacio.navigationDestination(item: $item) { abierto in
                     hoja(abierto)
                         .id(abierto)
@@ -255,12 +256,13 @@ extension View {
     func nxHojaODetalle<Item: Hashable & Identifiable, Hoja: View>(
         item: Binding<Item?>,
         id: @escaping (Item) -> Int?,
+        activo: Bool = true,
         vacio titulo: String,
         _ detalle: String,
         alCerrar: @escaping () -> Void = {},
         @ViewBuilder hoja: @escaping (Item) -> Hoja
     ) -> some View {
-        modifier(NxHojaODetalleModifier(item: item, id: id, vacio: NxNadaAbierto(titulo: titulo, detalle: detalle), alCerrar: alCerrar, hoja: hoja))
+        modifier(NxHojaODetalleModifier(item: item, id: id, activo: activo, vacio: NxNadaAbierto(titulo: titulo, detalle: detalle), alCerrar: alCerrar, hoja: hoja))
     }
 
     /// Lo mismo para quien abre con un interruptor (la conversación del chat).

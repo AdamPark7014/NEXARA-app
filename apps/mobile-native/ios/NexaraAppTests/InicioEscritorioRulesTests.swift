@@ -39,6 +39,10 @@ final class InicioEscritorioRulesTests: XCTestCase {
 
     func testAsistenciaYFraseDelDia() {
         XCTAssertNil(InicioEscritorioRules.asistencia(entradas: []))
+        XCTAssertEqual(InicioEscritorioRules.miJornada(entrada: nil, salida: nil, abierta: false).valor, "Registrar")
+        XCTAssertEqual(InicioEscritorioRules.miJornada(entrada: "05:25", salida: nil, abierta: true).valor, "05:25")
+        XCTAssertEqual(InicioEscritorioRules.miJornada(entrada: "05:25", salida: "14:00", abierta: false).valor, "05:25 a 14:00")
+        XCTAssertTrue(InicioEscritorioRules.miJornada(entrada: nil, salida: nil, abierta: true).falta)
         XCTAssertEqual(
             InicioEscritorioRules.asistencia(entradas: ["2026-12-25T16:00:00Z", nil, ""]),
             InicioEscritorioRules.Asistencia(presentes: 1, total: 3)

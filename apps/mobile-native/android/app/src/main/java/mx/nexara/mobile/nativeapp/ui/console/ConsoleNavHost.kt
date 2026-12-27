@@ -490,7 +490,7 @@ internal object ConsoleRoutes {
     fun boardPerson(userId: Long): String = "console/board/$userId"
 
     /** Las listas que en tableta acostada llevan su detalle al lado ([mx.nexara.mobile.nativeapp.ui.enterprise.NxListaConDetalle]). */
-    val CON_DETALLE_AL_LADO: Set<String?> = setOf(Activities, Clients, Proyectos, Cotizaciones, Facturas, Viaticos, Reuniones, Gastos, Aprobaciones, Usuarios)
+    val CON_DETALLE_AL_LADO: Set<String?> = setOf(Activities, Clients, Proyectos, Cotizaciones, Facturas, Viaticos, Reuniones, Gastos, Aprobaciones, Usuarios, PagosEmpleados)
 
     fun forModule(module: CoreModule): String = when (module) {
         CoreModule.ACTIVIDADES -> Activities
@@ -1820,13 +1820,25 @@ fun ConsoleNavHost(
             // Pagos a empleados: comprueba el módulo igual que el resto de «Más»
             // (solo dirección lo tiene); el permiso de verdad y hasta dónde llega
             // el alcance los decide el API, y su 403 se enseña tal cual.
-            nxComposable(ConsoleRoutes.PagosEmpleados, style = NxNavAnimStyle.Push) {
+            nxComposable(ConsoleRoutes.PagosEmpleados, style = NxNavAnimStyle.Push) { entry ->
                 if (CoreExtraModule.PAGOS_EMPLEADOS in extras) {
-                    PagosEmpleadosConSemana(
-                        veLista = PagosRules.veListaDePagos(userAlDia?.permissions.orEmpty(), userAlDia?.isSuperAdmin == true),
-                        puedePagar = mx.nexara.mobile.nativeapp.access.PlatformAccounts.puedePagarNomina(userAlDia?.email, userAlDia?.isSuperAdmin == true),
-                        onVerRecibo = { id -> navController.navigate(ConsoleRoutes.reciboDetalle(id)) { launchSingleTop = true } },
-                    )
+                    NxListaConDetalle(
+                        entrada = entry,
+                        irA = irA,
+                        nada = NxTextoNada("Elige a una persona", "Aquí ves su cuenta sin perder la lista."),
+                        dibujo = dibujoDeModulo,
+                        tituloDe = ::tituloDeRuta,
+                        barraDeLista = barraDeLista,
+                        rutas = rutasDeDetalle,
+                        // Lo que abre navegando es de otro módulo: su id no es el de un renglón de aquí.
+                        idDe = { null },
+                    ) {
+                        PagosEmpleadosConSemana(
+                            veLista = PagosRules.veListaDePagos(userAlDia?.permissions.orEmpty(), userAlDia?.isSuperAdmin == true),
+                            puedePagar = mx.nexara.mobile.nativeapp.access.PlatformAccounts.puedePagarNomina(userAlDia?.email, userAlDia?.isSuperAdmin == true),
+                            onVerRecibo = { id -> navController.navigate(ConsoleRoutes.reciboDetalle(id)) { launchSingleTop = true } },
+                        )
+                    }
                 }
             }
             // Vacaciones y permisos: las cuentas que no son de personal no piden días; a quién se le dan lo decide el API.

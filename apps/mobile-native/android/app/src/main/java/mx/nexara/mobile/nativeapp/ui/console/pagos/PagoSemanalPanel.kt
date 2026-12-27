@@ -78,7 +78,9 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPeriodNavigator
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSoloLista
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxRenglonAbierto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSegmented
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
@@ -141,6 +143,9 @@ class PagoSemanalViewModel(app: Application) : AndroidViewModel(app) {
     fun mover(semanas: Long) {
         val nuevo = _lunes.value.plusWeeks(semanas)
         if (nuevo.isAfter(HorariosRules.hoy())) return
+        // En la tableta la cuenta abierta al lado era de la otra semana; a medio pago no se cambia.
+        if (_detalle.value?.let { it.enviando || it.emitiendo } == true) return
+        _detalle.value = null
         _lunes.value = nuevo
         // Otra semana, otros montos: lo anterior no se queda en pantalla.
         _state.value = CargaUiState()
@@ -212,6 +217,8 @@ class PagoSemanalViewModel(app: Application) : AndroidViewModel(app) {
 
     fun abrir(fila: PagoFilaDto) {
         val id = fila.userId ?: return
+        // Al lado de la lista se puede tocar otro renglón mientras un pago va en camino.
+        if (_detalle.value?.let { it.enviando || it.emitiendo } == true) return
         _detalle.value = DetallePagoUi(id, fila.nombre.orEmpty(), estadoFila = fila.estado)
         cargarDetalle()
     }
@@ -281,6 +288,8 @@ fun PagosEmpleadosConSemana(veLista: Boolean = true, puedePagar: Boolean = false
             selectedIndex = vistas.indexOf(vista).coerceAtLeast(0),
             onSelect = { vista = vistas[it] },
         )
+        // «Lista de pagos» no abre detalle: usa todo el ancho de la tableta.
+        NxSoloLista(vista == "Lista de pagos")
         when (vista) {
             "Pagar" -> PagoPeriodoPanel(Modifier.weight(1f).fillMaxWidth(), onVerRecibo = onVerRecibo)
             "Semana" -> PagoSemanalPanel(Modifier.weight(1f).fillMaxWidth(), onVerRecibo = onVerRecibo)
@@ -302,6 +311,8 @@ fun PagoSemanalPanel(modifier: Modifier = Modifier, onVerRecibo: (Long) -> Unit 
     /** «Control de la semana»: `0` = toda la gente; otro = directo en esa persona. */
     var control by remember { mutableStateOf<Long?>(null) }
     LaunchedEffect(Unit) { vm.cargar() }
+    // Sin montos no hay cuentas que abrir.
+    if (state.datos?.montosOcultos == true) NxSoloLista(true)
 
     NxPullToRefreshBox(isRefreshing = state.refrescando, onRefresh = vm::cargar, modifier = modifier) {
         LazyColumn(
@@ -437,6 +448,7 @@ private fun Fila(f: PagoFilaDto, etiquetaRecibo: String?, onTocar: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
+            .nxRenglonAbierto(f.userId)
             .clickable(onClickLabel = "Ver cómo se calculó", onClick = onTocar)
             .heightIn(min = 56.dp)
             .padding(horizontal = 16.dp, vertical = 10.dp),
@@ -490,6 +502,7 @@ private fun HojaDetallePago(ui: DetallePagoUi, vm: PagoSemanalViewModel, recibos
     NxSheet(
         onDismiss = { if (!ui.enviando) vm.cerrar() },
         titulo = ui.nombre.ifBlank { "Pago" },
+        idEnPanel = ui.userId,
         etiquetaCancelar = if (pagando) "Cancelar" else "Cerrar",
         etiquetaAccion = if (pagando) "Registrar" else null,
         onAccion = if (pagando) ({ vm.registrar(importe, forma, comprobante) }) else null,

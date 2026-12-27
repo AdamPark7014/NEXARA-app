@@ -39,8 +39,7 @@ class InicioCifrasRulesTest {
         assertNull(InicioCifrasRules.deProyectos(null))
         assertNull(InicioCifrasRules.deServicios(null))
         assertNull(InicioCifrasRules.deOperativo(null))
-        assertNull(InicioCifrasRules.deAsistencia(null))
-        assertNull(InicioCifrasRules.deAsistencia(TeamBoardResponseDto(users = emptyList())))
+        assertNull(InicioCifrasRules.deAsistencia(emptyList()))
         assertNull(InicioCifrasRules.cifrasDe(ModulosRules.Vertiente.PROYECTOS, null, null, null))
         assertEquals("", InicioCifrasRules.fraseDelDia(null))
     }
@@ -100,10 +99,16 @@ class InicioCifrasRulesTest {
     }
 
     @Test
+    fun miJornadaDiceLoQueSigue() {
+        assertEquals("Registrar" to "tu entrada", InicioCifrasRules.deMiJornada(null, null, abierta = false))
+        assertEquals("05:25" to "tu entrada", InicioCifrasRules.deMiJornada("05:25", null, abierta = true))
+        assertEquals("05:25 a 14:00" to "tu jornada", InicioCifrasRules.deMiJornada("05:25", "14:00", abierta = false))
+        assertEquals("Cerrar" to "tu jornada de otro día", InicioCifrasRules.deMiJornada(null, null, abierta = true))
+    }
+
+    @Test
     fun asistenciaYFraseComoLaWeb() {
-        val a = InicioCifrasRules.deAsistencia(
-            TeamBoardResponseDto(users = listOf(TeamBoardUserDto(id = 1, entradaHoyAtJson = "2026-12-16T14:00:00Z"), TeamBoardUserDto(id = 2, entradaHoyAtJson = null))),
-        )
+        val a = InicioCifrasRules.deAsistencia(listOf("2026-12-16T14:00:00Z", null))
         assertEquals(InicioCifrasRules.Asistencia(presentes = 1, total = 2), a)
         assertEquals("Nada te espera por decidir.", InicioCifrasRules.fraseDelDia(0))
         assertEquals("Una decisión te espera.", InicioCifrasRules.fraseDelDia(1))

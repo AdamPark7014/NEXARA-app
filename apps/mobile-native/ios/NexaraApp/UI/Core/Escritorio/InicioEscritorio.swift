@@ -79,10 +79,20 @@ enum InicioEscritorioRules {
         let total: Int
     }
 
-    /// Como la web: presentes = quien ya checó entrada hoy; sin nadie en la pizarra no hay dato.
+    /// Presentes = quien ya checó entrada hoy; sin equipo no hay dato.
     static func asistencia(entradas: [String?]) -> Asistencia? {
         guard !entradas.isEmpty else { return nil }
         return Asistencia(presentes: entradas.filter { !($0 ?? "").isEmpty }.count, total: entradas.count)
+    }
+
+    /// Lo propio en el saludo: «Registrar tu entrada», «05:25 tu entrada» o «05:25 a 14:00 tu jornada». Las horas ya vienen cortas.
+    static func miJornada(entrada: String?, salida: String?, abierta: Bool) -> (valor: String, etiqueta: String, falta: Bool) {
+        guard let entrada else {
+            // Abierta y sin entrada de hoy: es la de otro día.
+            return abierta ? ("Cerrar", "tu jornada de otro día", true) : ("Registrar", "tu entrada", true)
+        }
+        guard !abierta, let salida else { return (entrada, "tu entrada", false) }
+        return ("\(entrada) a \(salida)", "tu jornada", false)
     }
 
     /// La frase bajo el saludo; vacía mientras no se sabe. Solo habla de decisiones: «Todo va en orden» salía con trabajo sin empezar.
@@ -299,6 +309,7 @@ struct InicioEscritorioView<Resumen: View>: View {
 
     @ObservedObject private var session = SessionStore.shared
     @StateObject private var modelo = ModulosModelo()
+    @StateObject private var jornada = AttendanceVM(cargaResumenDelDia: false)
     @State private var camino: [EscritorioDestino] = []
     @State private var anchoCuadricula: CGFloat = 900
 
@@ -380,7 +391,10 @@ struct InicioEscritorioView<Resumen: View>: View {
             .nxRecargable {
                 await modelo.cargarVertientes(vertientes.map(\.vertiente))
                 await modelo.cargarPorDecidir()
+                await cargarAsistencia()
             }
+            // Al volver de registrar la entrada ya no la pide.
+            .onAppear { Task { await cargarAsistencia() } }
             .nxAnchoCompleto()
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: EscritorioDestino.self) { destino in
@@ -401,6 +415,21 @@ struct InicioEscritorioView<Resumen: View>: View {
         }
         .task { await modelo.cargarPorDecidir() }
         .accessibilityIdentifier("inicio-escritorio")
+    }
+
+    private func cargarAsistencia() async {
+        guard tieneAsistencia else { return }
+        await jornada.loadMine()
+        await modelo.cargarAsistencia(de: session.currentUser)
+    }
+
+    /// `nil` si no checa, si aún no contesta el servidor o si hoy tiene falta justificada.
+    private var miJornada: (valor: String, etiqueta: String, falta: Bool)? {
+        guard tieneAsistencia, jornada.canRegisterSelf, jornada.jornadaConsultada, !jornada.jornadaSinLeer, jornada.miFalta == nil else { return nil }
+        let hora = { (entrada: Bool) -> String? in
+            jornada.myPunches.filter { $0.isEntry == entrada }.map(\.timestamp).max().map { AttendanceClock.shortTime($0) }
+        }
+        return InicioEscritorioRules.miJornada(entrada: hora(true), salida: hora(false), abierta: jornada.isOpen)
     }
 
     private func destino(de modulo: ModulosRules.Modulo) -> EscritorioDestino {
@@ -439,8 +468,12 @@ struct InicioEscritorioView<Resumen: View>: View {
             if let n = modelo.porDecidir, n > 0 {
                 chip("decidir", "\(n)", "te toca decidir", icono: "checkmark.circle", color: NxColors.warningText, abrir: onOpenAprobaciones)
             }
+            // Lo propio primero: quien checa ve aquí si ya registró su entrada.
+            if let mia = miJornada {
+                chip("mi-jornada", mia.valor, mia.etiqueta, icono: "clock", color: mia.falta ? NxColors.warningText : NxColors.brandText, abrir: onAsistencia)
+            }
             if let a = modelo.asistencia {
-                chip("asistencia", "\(a.presentes) / \(a.total)", "asistencia", icono: "clock", abrir: tieneAsistencia ? onAsistencia : nil)
+                chip("asistencia", "\(a.presentes) / \(a.total)", "con entrada", icono: "clock", abrir: tieneAsistencia ? onAsistencia : nil)
             }
             if modelo.evidenciasPorRevisar > 0 {
                 chip("revisar", "\(modelo.evidenciasPorRevisar)", modelo.evidenciasPorRevisar == 1 ? "evidencia por revisar" : "evidencias por revisar", icono: "eye", abrir: tieneActividades ? onActividades : nil)

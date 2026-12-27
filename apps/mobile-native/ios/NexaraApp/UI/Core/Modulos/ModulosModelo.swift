@@ -142,10 +142,17 @@ final class ModulosModelo: ObservableObject {
         if let t { nuevas[.operativo] = CifrasDeVertientes.operativo(t, tareasAbiertas: r?.tareasAbiertas) }
         if let r, vertientes.contains(.comercial) { nuevas[.comercial] = CifrasDeVertientes.comercial(r) }
         cifrasVertientes = nuevas
-        if let t {
-            asistencia = InicioEscritorioRules.asistencia(entradas: t.users.map(\.entradaHoyAt))
-        }
         if let mias { evidenciasPorRevisar = mias.filter { $0.paraTi != false }.count }
+    }
+
+    /// Las entradas de hoy del equipo, con la misma lectura que Asistencia (sin contarse uno mismo): contadas del tablero no cuadraban.
+    func cargarAsistencia(de user: SessionUser?) async {
+        guard let user, AsistenciasAccess.mode(for: user).canManageTeam,
+              let equipo = try? await AsistenciasRepository.shared.teamDay(
+                  date: AttendanceClock.today(), companyWide: AsistenciasAccess.companyWide(user)
+              ), !Task.isCancelled else { return }
+        let yo = Int(user.id)
+        asistencia = InicioEscritorioRules.asistencia(entradas: equipo.filter { $0.userId != yo }.map { $0.latest("entrada")?.timestamp })
     }
 
     /// Cuántas decisiones esperan a esta persona; si no se pudo leer, se queda lo que ya había.

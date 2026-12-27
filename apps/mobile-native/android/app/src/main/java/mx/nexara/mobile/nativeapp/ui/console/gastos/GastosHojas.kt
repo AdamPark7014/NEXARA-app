@@ -304,7 +304,7 @@ private fun AccionesDeGasto(
             }
 
             GastosRules.puedePagar(gasto) -> {
-                CampoDeComprobante(comprobante = comprobante, enabled = !enviando, onCambio = onComprobante)
+                CampoDeComprobante(comprobante = comprobante, enabled = !enviando, onCambio = onComprobante, titulo = "Comprobante del pago (opcional)")
                 Text("Al marcarlo, queda registrado en contabilidad con su folio.", fontSize = 13.sp, color = NxColors.Muted)
             }
 

@@ -107,7 +107,12 @@ struct PagoSemanalView: View {
         .sheet(isPresented: $control) {
             ControlSemanaView(lunes: lunes, onCambio: { Task { await cargar() } })
         }
-        .sheet(item: $abierta) { fila in
+        .nxHojaODetalle(
+            item: $abierta,
+            id: { $0.userId },
+            activo: datos?.montosOcultos != true,
+            vacio: "Elige a una persona", "Aquí ves su cuenta sin perder la lista."
+        ) { fila in
             DetallePagoView(
                 lunes: lunes,
                 fila: fila,
@@ -272,6 +277,7 @@ struct PagoSemanalView: View {
             .padding(.horizontal, NxSpacing.screenH)
             .padding(.vertical, NxSpacing.s)
             .frame(minHeight: NxMetrics.minTap)
+            .nxRenglonAbierto(fila.userId)
             .background(NxColors.card)
             .contentShape(Rectangle())
         }
@@ -288,6 +294,8 @@ struct PagoSemanalView: View {
         datos = nil
         recibos = nil
         error = nil
+        // En el iPad la cuenta abierta al lado era de la otra semana.
+        abierta = nil
         lunes = HorariosReglas.sumar(lunes, dias)
     }
 

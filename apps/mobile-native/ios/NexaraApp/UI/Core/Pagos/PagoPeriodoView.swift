@@ -5,13 +5,11 @@ import SwiftUI
 struct PagoPeriodoView: View {
     private enum Hoja: Identifiable {
         case fechas
-        case persona(FilaPeriodo)
         case recibo(Int)
 
         var id: String {
             switch self {
             case .fechas: return "fechas"
-            case .persona(let f): return "persona-\(f.id)"
             case .recibo(let id): return "recibo-\(id)"
             }
         }
@@ -22,6 +20,10 @@ struct PagoPeriodoView: View {
     @State private var datos: EquipoPeriodo?
     @State private var error: String?
     @State private var hoja: Hoja?
+    @State private var persona: FilaPeriodo?
+    /// El recibo que se pidió desde la cuenta: en el iPhone sale cuando esa hoja ya bajó.
+    @State private var reciboPedido: Int?
+    @Environment(\.nxAnchoDePaneles) private var anchoDePaneles
     @State private var aviso: String?
     /// El pago quedó, pero falta algo: se lee con calma, no en una cinta que se va sola.
     @State private var pendiente: String?
@@ -52,21 +54,8 @@ struct PagoPeriodoView: View {
             case .fechas:
                 ElegirFechasView(actual: periodo, onCerrar: { self.hoja = nil }) { elegido in
                     self.hoja = nil
-                    cambiar(.fechas, elegido)
+                    desdeLaLista(.fechas, elegido)
                 }
-            case .persona(let fila):
-                PagarPersonaView(
-                    fila: fila,
-                    periodo: periodo,
-                    onCerrar: { self.hoja = nil },
-                    onPeriodo: { cambiar(.fechas, $0) },
-                    onCambio: { Task { await cargar() } },
-                    onHecho: { texto, falta in
-                        self.hoja = nil
-                        if falta { pendiente = texto } else { aviso = texto }
-                    },
-                    onRecibo: { self.hoja = .recibo($0) }
-                )
             case .recibo(let id):
                 NavigationStack {
                     ReciboNominaDetalleView(reciboId: id, onCambio: { Task { await cargar() } })
@@ -78,6 +67,36 @@ struct PagoPeriodoView: View {
                         }
                 }
             }
+        }
+        .nxHojaODetalle(
+            item: $persona,
+            id: { $0.userId },
+            vacio: "Elige a una persona", "Aquí ves su cuenta sin perder la lista.",
+            alCerrar: {
+                if let id = reciboPedido { hoja = .recibo(id) }
+                reciboPedido = nil
+            }
+        ) { fila in
+            PagarPersonaView(
+                fila: fila,
+                periodo: periodo,
+                onCerrar: { persona = nil },
+                onPeriodo: { cambiar(.fechas, $0) },
+                onCambio: { Task { await cargar() } },
+                onHecho: { texto, falta in
+                    // Al lado de la lista se pudo abrir a otra persona mientras se registraba este pago.
+                    if persona?.userId == fila.userId { persona = nil }
+                    if falta { pendiente = texto } else { aviso = texto }
+                },
+                onRecibo: { id in
+                    if anchoDePaneles != nil {
+                        hoja = .recibo(id)
+                    } else {
+                        reciboPedido = id
+                        persona = nil
+                    }
+                }
+            )
         }
     }
 
@@ -99,8 +118,8 @@ struct PagoPeriodoView: View {
             NxPeriodNavigator(
                 titulo: tipo == .fechas ? PagoPeriodoReglas.titulo(periodo) : "\(tipo.rawValue) · \(PagoPeriodoReglas.titulo(periodo))",
                 elegible: true,
-                onAtras: { cambiar(tipo, PagoPeriodoReglas.mover(tipo, periodo, hacia: -1)) },
-                onAdelante: { cambiar(tipo, PagoPeriodoReglas.mover(tipo, periodo, hacia: 1)) }
+                onAtras: { desdeLaLista(tipo, PagoPeriodoReglas.mover(tipo, periodo, hacia: -1)) },
+                onAdelante: { desdeLaLista(tipo, PagoPeriodoReglas.mover(tipo, periodo, hacia: 1)) }
             )
             // «Semana · 30 nov – 6 dic ▾»: el tipo de periodo y las fechas se eligen en el mismo lugar, igual que en Android.
             .overlay {
@@ -110,7 +129,7 @@ struct PagoPeriodoView: View {
                             if t == .fechas {
                                 hoja = .fechas
                             } else {
-                                cambiar(t, PagoPeriodoReglas.periodo(t, dia: AttendanceClock.dayString(NxClock.now)))
+                                desdeLaLista(t, PagoPeriodoReglas.periodo(t, dia: AttendanceClock.dayString(NxClock.now)))
                             }
                         } label: {
                             let nombre = t == .fechas ? "Elegir fechas" : t.rawValue
@@ -125,6 +144,12 @@ struct PagoPeriodoView: View {
                 .accessibilityIdentifier("nomina-periodo")
             }
         }
+    }
+
+    /// Otras fechas desde la lista: en el iPad, la cuenta abierta al lado era de las anteriores.
+    private func desdeLaLista(_ nuevoTipo: PagoPeriodoReglas.Tipo, _ nuevo: PeriodoNomina) {
+        persona = nil
+        cambiar(nuevoTipo, nuevo)
     }
 
     private func cambiar(_ nuevoTipo: PagoPeriodoReglas.Tipo, _ nuevo: PeriodoNomina) {
@@ -204,7 +229,7 @@ struct PagoPeriodoView: View {
             NxAgrupada(titulo: titulo, pie: pie) {
                 ForEach(Array(filas.enumerated()), id: \.element.id) { i, f in
                     if i > 0 { NxInsetDivider() }
-                    fila(f)
+                    fila(f).nxRenglonAbierto(f.userId)
                 }
             }
         }
@@ -217,7 +242,7 @@ struct PagoPeriodoView: View {
         return NxFila(
             titulo: f.nombre ?? "",
             subtitulo: detalle,
-            onClick: { hoja = .persona(f) },
+            onClick: { persona = f },
             leading: { NxAvatar(nombre: f.nombre ?? "", url: f.avatarUrl, size: 40) },
             trailing: {
                 VStack(alignment: .trailing, spacing: 4) {

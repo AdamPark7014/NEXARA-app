@@ -52,7 +52,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.console.AprobacionesRepository
+import mx.nexara.mobile.nativeapp.data.console.ConsoleRepository
 import mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository
 import mx.nexara.mobile.nativeapp.data.console.CoreExtrasRepository
 import mx.nexara.mobile.nativeapp.data.console.ServiciosRepository
@@ -76,6 +78,12 @@ import mx.nexara.mobile.nativeapp.R
 import mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules
 import mx.nexara.mobile.nativeapp.ui.console.modulos.icono
 import mx.nexara.mobile.nativeapp.ui.console.operativo.OperativoRules
+import mx.nexara.mobile.nativeapp.ui.console.screens.FaltasJustificadas
+import mx.nexara.mobile.nativeapp.ui.console.screens.attendanceScopeParam
+import mx.nexara.mobile.nativeapp.ui.console.screens.attendanceViewMode
+import mx.nexara.mobile.nativeapp.ui.console.screens.fmtHoraCorta
+import mx.nexara.mobile.nativeapp.ui.console.screens.hoyIso
+import mx.nexara.mobile.nativeapp.ui.console.screens.mapPersonas
 import mx.nexara.mobile.nativeapp.data.console.OperativoRepository
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBellButton
@@ -558,13 +566,19 @@ internal fun InicioDeEscritorio(
     // Al decidir ahí mismo, la frase y la cifra del saludo se releen: decían «Una decisión te espera» con la lista vacía.
     var recarga by remember { mutableStateOf(0) }
     val datos = datosFijos ?: cifrasDeInicio(vertientes.map { it.vertiente }.toSet(), recarga = recarga)
+    val asistencia = if (datosFijos != null || ConsoleRoutes.Attendance !in tabs) AsistenciaDeInicio(datosFijos?.asistencia) else asistenciaDeInicio()
     val aprobaciones = visibles.firstOrNull { it.clave == CoreExtraModule.APROBACIONES.key }
     val chips = buildList {
         datos.decidir?.takeIf { it > 0 }?.let { n ->
             add(ChipDeInicio("decidir", n.toString(), "te toca decidir", Icons.Outlined.TaskAlt, InicioCifrasRules.Tono.ALERTA, aprobaciones?.let { m -> { onModulo(m) } }))
         }
-        datos.asistencia?.let { a ->
-            add(ChipDeInicio("asistencia", "${a.presentes} / ${a.total}", "asistencia", Icons.Outlined.Schedule, onClick = if (ConsoleRoutes.Attendance in tabs) ({ onPestana(ConsoleRoutes.Attendance) }) else null))
+        // Lo propio primero: quien checa ve aquí si ya registró su entrada.
+        asistencia.mia?.let { (valor, etiqueta) ->
+            val falta = valor == "Registrar" || valor == "Cerrar"
+            add(ChipDeInicio("mi-jornada", valor, etiqueta, Icons.Outlined.Schedule, if (falta) InicioCifrasRules.Tono.ALERTA else InicioCifrasRules.Tono.NORMAL) { onPestana(ConsoleRoutes.Attendance) })
+        }
+        asistencia.equipo?.let { a ->
+            add(ChipDeInicio("asistencia", "${a.presentes} / ${a.total}", "con entrada", Icons.Outlined.Schedule, onClick = if (ConsoleRoutes.Attendance in tabs) ({ onPestana(ConsoleRoutes.Attendance) }) else null))
         }
         datos.porRevisar?.takeIf { it > 0 }?.let { n ->
             add(ChipDeInicio("revisar", n.toString(), if (n == 1) "evidencia por revisar" else "evidencias por revisar", Icons.Outlined.Visibility, onClick = if (ConsoleRoutes.Activities in tabs) ({ onPestana(ConsoleRoutes.Activities) }) else null))
@@ -598,6 +612,42 @@ internal data class DatosDeInicio(
     val porRevisar: Int? = null,
 )
 
+/** Las entradas del equipo y la jornada propia, con las mismas lecturas que Asistencia: contadas de la pizarra no cuadraban. */
+private data class AsistenciaDeInicio(val equipo: InicioCifrasRules.Asistencia? = null, val mia: Pair<String, String>? = null)
+
+@Composable
+private fun asistenciaDeInicio(): AsistenciaDeInicio {
+    if (LocalInspectionMode.current) return AsistenciaDeInicio()
+    val app = LocalContext.current.applicationContext
+    var datos by remember { mutableStateOf(AsistenciaDeInicio()) }
+    LaunchedEffect(Unit) {
+        val sesion = AuthRepository(app).loadSession()
+        val modo = attendanceViewMode(sesion)
+        val repo = ConsoleRepository(app)
+        val hoy = hoyIso()
+        coroutineScope {
+            if (modo.canManageTeam) launch {
+                val equipo = runCatching { repo.attendanceRange(from = hoy, to = hoy, scope = attendanceScopeParam(sesion)) }.getOrNull() ?: return@launch
+                val personas = mapPersonas(equipo.users.orEmpty(), hoy, sesion?.id).filter { it.userId != sesion?.id }
+                datos = datos.copy(equipo = InicioCifrasRules.deAsistencia(personas.map { it.entradaIso }))
+            }
+            if (modo.canRegisterSelf) launch {
+                // Si algo no se pudo leer no se afirma nada.
+                val mia = runCatching {
+                    val abierta = repo.attendanceCurrent()?.isOpen == true
+                    val checadas = repo.attendanceHistory(hoy)
+                    val hora = { tipo: String -> checadas.filter { it.type.equals(tipo, true) }.maxOfOrNull { it.timestamp }?.let(::fmtHoraCorta) }
+                    val entrada = hora("entrada")
+                    val conFalta = entrada == null && !abierta && FaltasJustificadas.delDia(repo.myAttendanceJustifications(from = hoy, to = hoy), hoy) != null
+                    if (conFalta) null else InicioCifrasRules.deMiJornada(entrada, hora("salida"), abierta)
+                }.getOrNull()
+                datos = datos.copy(mia = mia)
+            }
+        }
+    }
+    return datos
+}
+
 /** Como `useCifras` de la web: solo pide lo de los cuadros que la persona ve, más sus decisiones pendientes. */
 @Composable
 internal fun cifrasDeInicio(cuadros: Set<ModulosRules.Vertiente>, conDecidir: Boolean = true, /** Sube para volver a pedirlas. */ recarga: Int = 0): DatosDeInicio {
@@ -621,7 +671,7 @@ internal fun cifrasDeInicio(cuadros: Set<ModulosRules.Vertiente>, conDecidir: Bo
             }
             if (ModulosRules.Vertiente.OPERATIVO in cuadros) launch {
                 val pizarra = runCatching { CoreActivitiesRepository(app).board() }.getOrNull()
-                datos = datos.copy(operativo = InicioCifrasRules.deOperativo(pizarra), asistencia = InicioCifrasRules.deAsistencia(pizarra))
+                datos = datos.copy(operativo = InicioCifrasRules.deOperativo(pizarra))
             }
             if (ModulosRules.Vertiente.OPERATIVO in cuadros) launch {
                 val mias = runCatching { CoreActivitiesRepository(app).revisionesPendientes() }.getOrNull()
