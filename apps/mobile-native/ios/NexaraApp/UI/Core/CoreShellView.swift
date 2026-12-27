@@ -420,7 +420,8 @@ struct CoreShellView: View {
     // MARK: Pestañas
 
     /// El Inicio de siempre («Mi día»): en el iPhone es la pestaña; en escritorio, el mosaico «Resumen».
-    private var inicioDeSiempre: some View {
+    /// `enPanel`: junto a los módulos en el iPad acostado, donde el saludo ya está al lado.
+    private func inicioDeSiempre(enPanel: Bool = false) -> some View {
         InicioView(
             store: inicio,
             tieneActividades: modules.contains(.actividades),
@@ -438,6 +439,7 @@ struct CoreShellView: View {
             tieneClientes: modules.contains(.clientes),
             conVertientes: !esEscritorio,
             soloSaludo: esEscritorio,
+            sinCabecera: enPanel,
             onOpenChat: { userId in abrirChatDirecto(userId: userId) },
             conAvisoDemo: !esEscritorio
         )
@@ -459,11 +461,11 @@ struct CoreShellView: View {
                     onOpenActivity: { id in present(.activity(id: id, tab: InicioRules.tabEvidencias)) },
                     onOpenAprobaciones: abrirExtra(.aprobaciones),
                     onOpenTrabajo: { id in present(.activity(id: id, tab: nil)) },
-                    resumen: { inicioDeSiempre }
+                    resumen: { enPanel in inicioDeSiempre(enPanel: enPanel) }
                 )
             } else {
                 // Inicio pinta su propia cabecera («Mi día», fecha y campana): sin barra superior.
-                NavigationStack { inicioDeSiempre }
+                NavigationStack { inicioDeSiempre() }
             }
         case .chat:
             // `ChatView` trae su propio NavigationStack y pone su barra superior dentro.

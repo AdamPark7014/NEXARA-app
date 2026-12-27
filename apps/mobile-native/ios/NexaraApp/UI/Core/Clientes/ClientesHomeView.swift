@@ -214,6 +214,7 @@ struct ClientesHomeView: View {
             }
         } else {
             NxAgrupadaLista(visible) { c in fila(c) }
+                .nxAbrirPrimero(visible.first?.id) { openClientId = $0 }
         }
     }
 

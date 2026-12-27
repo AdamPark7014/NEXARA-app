@@ -231,6 +231,7 @@ fun ClientsListScreen(
                         }
                     }
                     else -> items(state.visible, key = { it.id }) { client ->
+                        if (client.id == state.visible.first().id) mx.nexara.mobile.nativeapp.ui.enterprise.NxAbrirPrimero(client.id, onOpenClient)
                         val inactivo = ClientRules.isInactive(client.status)
                         val encargado = client.owner?.nombre?.split(Regex("\\s+"))?.take(2)?.joinToString(" ")
                             ?: "Sin encargado"

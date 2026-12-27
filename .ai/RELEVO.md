@@ -5,6 +5,14 @@
 
 
 
+- **2026-12-27 12:42 México (27-12 18:42 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Tableta: un solo inicio, primer renglón abierto y aprobar viendo el comprobante.** SIN PUBLICAR Y SIN DESPLEGAR. Falta su CI (en la laptop solo la revisión estructural de iOS).
+  Ronda 5, tableta Android acostada (dos revisores nuevos): entre 3.5 y 5 de 10. Causas atacadas aquí: dos inicios distintos, dos tercios de pantalla que solo decían «Elige…» y aprobar un gasto sin ver su ticket.
+  Inicio acostado (Android y iPad): los módulos a la izquierda y «tu día» a la derecha; ya no hay cuadro «Resumen». Parada sigue igual.
+  Actividades, Clientes, Cotizaciones, Proyectos, Facturas, Gastos, Usuarios y Viáticos abren solos el primer renglón, una vez por visita. Con la actividad abierta al lado ya no salen dos «Iniciar actividad».
+  Aprobaciones: cada solicitud se abre a la derecha con comprobante, detalle y las dos decisiones; al decidir pasa a la siguiente. En el teléfono el comprobante se ve al abrir el renglón, que ahora dice «Ver el comprobante».
+  API: `GET` de decisiones manda `comprobante` en los gastos y dice «Sin comprobante» cuando falta. Las apps viejas lo ignoran.
+  Falta: Almacén (abre la hoja de mínimo, no la ficha), Vehículos, Herramientas, Desempeño, Supervisión y Asistencia en tableta.
+  Web: solo el texto «Lo que te toca decidir»; el comprobante en su bandeja queda pendiente. API: hecho. Android: hecho. iOS: hecho.
 - **2026-12-27 12:20 México (27-12 18:20 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Un solo verbo para decidir: «Aprobar».** SIN PUBLICAR Y SIN DESPLEGAR. Falta su CI (en la laptop solo la revisión estructural de iOS).
   Android e iPhone: Aprobaciones, Inicio, Viáticos, Gastos, Vacaciones e Incidencias mezclaban «Autorizar» y «Aprobar» para lo mismo. Ahora todo dice «Aprobar», «Por aprobar» y «Rechazar» (antes «No autorizar»). Lo que la API manda como «Autorizar» o «por autorizar» se traduce al leerlo; el cuerpo que se envía no cambió. Horas extra: la fila del tiempo dice «Tiempo por aprobar».
   Android: «Ver o rechazar» más grande en cada decisión. Robot de tareas ajustado al texto nuevo.

@@ -147,6 +147,8 @@ data class ElementoDecisionDto(
     val motivoNo: String? = null,
     /** Lo que pasa al aprobar, cuando hay que confirmarlo antes. */
     val confirmar: String? = null,
+    /** La foto del ticket de un gasto. */
+    val comprobante: String? = null,
 )
 
 /**

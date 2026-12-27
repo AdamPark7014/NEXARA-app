@@ -385,7 +385,7 @@ internal fun RenglonDeDecision(
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             } else if (!abierto && botones == DecisionesRules.Botones.DECIDIR && elemento.confirmar == null) {
-                Text("Ver o rechazar", style = MaterialTheme.typography.labelLarge, color = c.brandText)
+                Text(DecisionesRules.invitacion(elemento), style = MaterialTheme.typography.labelLarge, color = c.brandText)
             }
         }
         when {

@@ -24,6 +24,7 @@ struct MisActividadesView: View {
     var onOpenRuta: () -> Void = {}
 
     @ObservedObject private var session = SessionStore.shared
+    @Environment(\.nxAnchoDePaneles) private var anchoDePaneles
     @State private var data: MyActivitiesResponse?
     @State private var loading = true
     @State private var error: String?
@@ -96,8 +97,9 @@ struct MisActividadesView: View {
         ActividadesPremiumReglas.filtrar(ActividadesFiltro.buscar(done, busqueda), de: .hechas, filtros: filtros)
     }
     /// La protagonista: la «de ahora» de Inicio, mientras la cola se vea y ella siga a la vista con la búsqueda y los filtros.
+    /// En el iPad acostado no hay: su detalle está abierto al lado y habría dos «Iniciar actividad» a la vez.
     private var protagonista: MyActivityItem? {
-        guard partes.cola else { return nil }
+        guard partes.cola, anchoDePaneles == nil else { return nil }
         return ActividadesPremiumReglas.protagonista(cola: open, visibles: colaVisible.map { $0.element })
     }
     /// Las demás de la cola, con su lugar real.
@@ -153,6 +155,7 @@ struct MisActividadesView: View {
             }
             .padding(.horizontal, NxSpacing.screenH)
         }
+        .nxAbrirPrimero(ActividadesPremiumReglas.protagonista(cola: open, visibles: open)?.id ?? open.first?.id) { onOpenActivity($0, nil) }
         .nxRecargable {
             vueltas += 1
             await load()
@@ -368,7 +371,8 @@ struct MisActividadesView: View {
                         highlighted: highlightId == a.id,
                         canReorder: canReorder && !buscando && !filtrando,
                         // La acción llena siempre fue de la #1: si otra va corriendo (la protagonista), la #1 la conserva aquí.
-                        conAccion: ActividadesPremiumReglas.muestraAccionEnFila(
+                        // Con el detalle al lado, la acción vive allá.
+                        conAccion: anchoDePaneles == nil && ActividadesPremiumReglas.muestraAccionEnFila(
                             index: index,
                             id: a.id,
                             protagonistaId: protagonista?.id

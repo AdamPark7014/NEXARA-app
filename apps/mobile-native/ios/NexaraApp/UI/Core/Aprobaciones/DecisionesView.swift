@@ -31,6 +31,8 @@ struct SeccionDecisiones: View {
     let onFallo: (String) -> Void
     /// Una incidencia cambió en su hoja: se vuelve a leer la lista.
     var onCambio: () -> Void = {}
+    /// En el iPad acostado, abre el detalle a la derecha; `nil` = se abre en su renglón.
+    var onAbrir: ((GrupoDecision, ElementoDecision) -> Void)?
 
     @State private var rechazando: RechazoPendiente?
     @State private var incidencia: IncidenciaAbierta?
@@ -47,7 +49,8 @@ struct SeccionDecisiones: View {
                     onRechazar: { elemento in rechazando = RechazoPendiente(grupo: grupo, elemento: elemento) },
                     onRevisar: { elemento in
                         if grupo.clave == .cargos { cargo = IncidenciaAbierta(id: elemento.id) } else { incidencia = IncidenciaAbierta(id: elemento.id) }
-                    }
+                    },
+                    onAbrir: onAbrir.map { abrir in { elemento in abrir(grupo, elemento) } }
                 )
             }
         }
@@ -95,6 +98,7 @@ private struct GrupoDeDecisiones: View {
     let onAprobar: (ElementoDecision) -> Void
     let onRechazar: (ElementoDecision) -> Void
     let onRevisar: (ElementoDecision) -> Void
+    let onAbrir: ((ElementoDecision) -> Void)?
 
     private static let abre: Set<DecisionesRules.Destino> = [.cotizacion, .incidencia]
 
@@ -117,10 +121,14 @@ private struct GrupoDeDecisiones: View {
                     enCamino: enCamino,
                     linea: DecisionesRules.lineaSecundaria(elemento),
                     abre: Self.abre,
+                    soloElige: onAbrir != nil,
                     onAprobar: { onAprobar(elemento) },
                     onRevisar: { onRevisar(elemento) },
-                    onTocar: { elegida = abierto ? nil : elemento.id }
+                    onTocar: {
+                        if let onAbrir { onAbrir(elemento) } else { elegida = abierto ? nil : elemento.id }
+                    }
                 )
+                .nxRenglonAbierto(DecisionesRules.idEnPanel(DecisionesRules.llave(grupo, elemento.id)))
                 if abierto {
                     FilaDeDecision(
                         grupo: grupo,
@@ -190,6 +198,8 @@ struct RenglonDeDecision: View {
     let enCamino: Bool
     let linea: String
     let abre: Set<DecisionesRules.Destino>
+    /// Con el detalle al lado, el renglón solo elige: se decide allá, viendo el comprobante y el motivo.
+    var soloElige = false
     let onAprobar: () -> Void
     let onRevisar: () -> Void
     let onTocar: () -> Void
@@ -276,7 +286,7 @@ struct RenglonDeDecision: View {
                                 .font(NxV2Type.secundarioFuerte)
                                 .foregroundStyle(NxColors.successText)
                         } else if seAbre {
-                            Text("Ver o rechazar")
+                            Text(DecisionesRules.invitacion(elemento))
                                 .font(NxV2Type.secundarioFuerte)
                                 .foregroundStyle(NxColors.brandText)
                         }
@@ -299,7 +309,7 @@ struct RenglonDeDecision: View {
     }
 
     private var seAbre: Bool {
-        !abierto && elemento.confirmar == nil && DecisionesRules.botones(grupo: grupo, elemento: elemento, abre: abre).principal != nil
+        !soloElige && !abierto && elemento.confirmar == nil && DecisionesRules.botones(grupo: grupo, elemento: elemento, abre: abre).principal != nil
     }
 
     /// Lo que no tiene vuelta o no se puede hacer aquí solo lleva su flecha.
@@ -308,6 +318,8 @@ struct RenglonDeDecision: View {
         let botones = DecisionesRules.botones(grupo: grupo, elemento: elemento, abre: abre)
         if enCamino {
             ProgressView().controlSize(.small).frame(width: 60)
+        } else if soloElige {
+            NxChevronMaqueta()
         } else if esperando {
             NxBotonDeFila(titulo: "Deshacer") {
                 // El segundo golpe de un doble toque cae aquí: ese no cuenta.
@@ -379,6 +391,7 @@ struct FilaDeDecision: View {
 
         VStack(alignment: .leading, spacing: 0) {
             if soloAcciones {
+                ComprobanteDeDecision(elemento: elemento).padding(.bottom, NxSpacing.s)
                 if let motivoNo = botones.motivoNo {
                     Text(motivoNo)
                         .font(NxV2Type.nota)
@@ -455,6 +468,157 @@ struct FilaDeDecision: View {
                     }
                     .accessibilityLabel(enCamino ? "Enviando…" : "\(principal) \(DecisionesRules.tituloElemento(elemento))")
                 }
+            }
+        }
+    }
+}
+
+// MARK: - El detalle, en el iPad acostado
+
+/// La foto del ticket, completa: quien aprueba la mira antes.
+private struct ComprobanteDeDecision: View {
+    let elemento: ElementoDecision
+    var alto: CGFloat = 200
+
+    var body: some View {
+        if let url = elemento.comprobante {
+            AuthenticatedImage(url: url, contentMode: .fit, background: NxColors.sunken)
+                .frame(maxWidth: .infinity)
+                .frame(height: alto)
+                .clipShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
+                .accessibilityLabel("Comprobante de \(DecisionesRules.tituloElemento(elemento))")
+        }
+    }
+}
+
+/// La solicitud completa a la derecha de la bandeja, con su comprobante y las dos decisiones (Android `DetalleDeDecision`).
+struct DecisionDetalleView: View {
+    @ObservedObject var modelo: AprobacionesModelo
+    let llave: String
+    let onFallo: (String) -> Void
+
+    @State private var confirmando = false
+    @State private var rechazando: RechazoPendiente?
+    @State private var incidencia: IncidenciaAbierta?
+    @State private var cargo: IncidenciaAbierta?
+
+    var body: some View {
+        Group {
+            if let (grupo, elemento) = DecisionesRules.buscar(modelo.decisiones, llave: llave) {
+                ficha(grupo, elemento)
+            } else {
+                Color.clear
+            }
+        }
+        .nxScreenBackground()
+        .sheet(item: $incidencia) { cual in HojaDeIncidenciaRh(id: cual.id) { _ in Task { await modelo.refrescar() } } }
+        .sheet(item: $cargo) { cual in
+            HojaCargoPorDecidir(id: cual.id) { _ in
+                cargo = nil
+                Task { await modelo.refrescar() }
+            }
+        }
+        .sheet(item: $rechazando) { pendiente in
+            HojaDeRechazoDecision(
+                grupo: pendiente.grupo,
+                elemento: pendiente.elemento,
+                onCancelar: { rechazando = nil },
+                onRechazar: { motivo in
+                    let falla = await modelo.decidirElemento(pendiente.grupo, pendiente.elemento, aprobar: false, motivo: motivo)
+                    if falla == nil { rechazando = nil }
+                    return falla
+                }
+            )
+        }
+    }
+
+    private func ficha(_ grupo: GrupoDecision, _ elemento: ElementoDecision) -> some View {
+        let botones = DecisionesRules.botones(grupo: grupo, elemento: elemento, abre: [.cotizacion, .incidencia])
+        let enCamino = modelo.decidiendoDecision == llave
+        return ScrollView {
+            VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(DecisionesRules.tituloElemento(elemento))
+                        .font(NxType.titleLarge)
+                        .foregroundStyle(NxColors.fg)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                    if let monto = DecisionesRules.montoTexto(elemento.montoCentavos) {
+                        Text(monto)
+                            .font(.system(size: 28, weight: .bold))
+                            .monospacedDigit()
+                            .foregroundStyle(NxColors.fg)
+                    }
+                }
+                NxFormGroup {
+                    if let persona = elemento.persona, !persona.isEmpty { NxFormRow(persona, detalle: "Lo pide") }
+                    if !elemento.detalle.isEmpty { NxFormRow(elemento.detalle, detalle: "Detalle") }
+                }
+                ComprobanteDeDecision(elemento: elemento, alto: 320)
+                ForEach([botones.motivoNo, elemento.confirmar].compactMap { $0 }, id: \.self) { texto in
+                    Text(texto)
+                        .font(NxV2Type.secundario)
+                        .foregroundStyle(NxColors.fg2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(NxSpacing.screenH)
+            .frame(maxWidth: 680)
+            .frame(maxWidth: .infinity)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if botones.hayAccion {
+                pie(grupo, elemento, botones, enCamino: enCamino)
+                    .frame(maxWidth: 680)
+                    .padding(NxSpacing.screenH)
+                    .frame(maxWidth: .infinity)
+                    .background(NxColors.surface)
+            }
+        }
+        .alert(DecisionesRules.tituloElemento(elemento), isPresented: $confirmando) {
+            Button("Cancelar", role: .cancel) {}
+            Button(botones.principal ?? "Aprobar") { aprobar(grupo, elemento) }
+        } message: {
+            Text(elemento.confirmar ?? "")
+        }
+    }
+
+    @ViewBuilder
+    private func pie(_ grupo: GrupoDecision, _ elemento: ElementoDecision, _ botones: DecisionesRules.Botones, enCamino: Bool) -> some View {
+        if botones.revisar && grupo.clave == .cotizaciones {
+            RevisarCotizacionEnlace(id: elemento.id).frame(maxWidth: .infinity, alignment: .trailing)
+        } else if botones.revisar {
+            NxPrimaryButton(DecisionesRules.textoRevisar) {
+                if grupo.clave == .cargos { cargo = IncidenciaAbierta(id: elemento.id) } else { incidencia = IncidenciaAbierta(id: elemento.id) }
+            }
+        } else {
+            HStack(spacing: NxSpacing.m) {
+                if botones.rechazar {
+                    Button(DecisionesRules.textoRechazar) { rechazando = RechazoPendiente(grupo: grupo, elemento: elemento) }
+                        .font(NxV2Type.secundarioFuerte)
+                        .foregroundStyle(modelo.ocupado ? NxColors.fg2 : NxColors.dangerText)
+                        .padding(.horizontal, NxSpacing.m)
+                        .frame(minHeight: NxMetrics.minTap)
+                        .contentShape(Rectangle())
+                        .buttonStyle(.plain)
+                }
+                if let principal = botones.principal {
+                    NxPrimaryButton(enCamino ? "Enviando…" : principal) {
+                        if elemento.confirmar != nil { confirmando = true } else { aprobar(grupo, elemento) }
+                    }
+                }
+            }
+            .disabled(modelo.ocupado)
+        }
+    }
+
+    private func aprobar(_ grupo: GrupoDecision, _ elemento: ElementoDecision) {
+        guard !modelo.ocupado else { return }
+        Task { @MainActor in
+            if let falla = await modelo.decidirElemento(grupo, elemento, aprobar: true) {
+                onFallo(falla)
+            } else {
+                NxHaptics.exito()
             }
         }
     }

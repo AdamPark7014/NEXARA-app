@@ -161,7 +161,7 @@ object InicioEscritorioRules {
         CoreExtraModule.PAGOS_EMPLEADOS.key to "Pagos al personal",
         CoreExtraModule.FACTURAS.key to "Emitidas y por emitir",
         CoreExtraModule.USUARIOS.key to "Perfiles y permisos",
-        CoreExtraModule.APROBACIONES.key to "Lo que esperas decidir",
+        CoreExtraModule.APROBACIONES.key to "Lo que te toca decidir",
         CoreExtraModule.SUPERVISION.key to "Plan y cierre del día",
         CoreExtraModule.CONTROL.key to "Parámetros",
     )
@@ -321,6 +321,27 @@ internal data class ChipDeInicio(
     val tono: InicioCifrasRules.Tono = InicioCifrasRules.Tono.NORMAL,
     val onClick: (() -> Unit)? = null,
 )
+
+/** Lo que mide «tu día» junto a los módulos: como un teléfono ancho. */
+private const val ANCHO_TU_DIA = 420
+
+/**
+ * Un solo Inicio en tableta acostada: los módulos a la izquierda y tu día a la derecha, lo mismo que el teléfono. Antes eran dos
+ * pantallas («Inicio» y «Resumen») con los mismos pendientes. Parada no caben: ahí sigue el mosaico «Resumen».
+ */
+@Composable
+internal fun InicioConTuDia(conPanel: Boolean, tuDia: @Composable () -> Unit, contenido: @Composable () -> Unit) {
+    if (!conPanel) {
+        contenido()
+        return
+    }
+    val total = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+    Row(Modifier.fillMaxSize()) {
+        mx.nexara.mobile.nativeapp.ui.enterprise.NxPanel(total - ANCHO_TU_DIA - 1, Modifier.weight(1f).fillMaxHeight()) { contenido() }
+        Box(Modifier.width(1.dp).fillMaxHeight().background(NxTheme.colors.border))
+        mx.nexara.mobile.nativeapp.ui.enterprise.NxPanel(ANCHO_TU_DIA, Modifier.width(ANCHO_TU_DIA.dp).fillMaxHeight()) { tuDia() }
+    }
+}
 
 /** Inicio de tableta y pantalla grande: saludo, los tres cuadros grandes con sus cifras y la cuadrícula de módulos. */
 @Composable
@@ -543,6 +564,8 @@ internal fun InicioDeEscritorio(
     onModulo: (ModulosRules.Modulo) -> Unit,
     /** Cifras ya armadas (capturas); sin ellas se piden a la API. */
     datosFijos: DatosDeInicio? = null,
+    /** Con tu día al lado ([InicioConTuDia]) no se repiten aquí «Resumen», lo que decides, lo tuyo ni tu entrada. */
+    conPanel: Boolean = false,
     /** «Te toca decidir» con sus botones, ahí mismo; recibe a quién avisar cuando se decide algo. */
     decidir: (@Composable (alDecidir: () -> Unit) -> Unit)? = null,
 ) {
@@ -554,7 +577,7 @@ internal fun InicioDeEscritorio(
     val abajo = remember(visibles, vertientes) { ModulosRules.sinVertientes(visibles, vertientes) }
     val actividadesArriba = vertientes.any { it.modulo == null }
     val mosaicos = buildList {
-        add(MosaicoInicio("resumen", "Resumen", Icons.Outlined.Dashboard, NxTintas.deModulo(NxFamiliaModulo.PLATAFORMA, 40.0, oscuro), dibujo = "inicio", onClick = onResumen))
+        if (!conPanel) add(MosaicoInicio("resumen", "Resumen", Icons.Outlined.Dashboard, NxTintas.deModulo(NxFamiliaModulo.PLATAFORMA, 40.0, oscuro), dibujo = "inicio", onClick = onResumen))
         if (ConsoleRoutes.Activities in tabs && !actividadesArriba) {
             add(MosaicoInicio("actividades", "Actividades", Icons.Outlined.CheckBox, NxTintas.deModulo(NxFamiliaModulo.EQUIPO, -50.0, oscuro)) { onPestana(ConsoleRoutes.Activities) })
         }
@@ -569,11 +592,11 @@ internal fun InicioDeEscritorio(
     val asistencia = if (datosFijos != null || ConsoleRoutes.Attendance !in tabs) AsistenciaDeInicio(datosFijos?.asistencia) else asistenciaDeInicio()
     val aprobaciones = visibles.firstOrNull { it.clave == CoreExtraModule.APROBACIONES.key }
     val chips = buildList {
-        datos.decidir?.takeIf { it > 0 }?.let { n ->
+        datos.decidir?.takeIf { it > 0 && !conPanel }?.let { n ->
             add(ChipDeInicio("decidir", n.toString(), "te toca decidir", Icons.Outlined.TaskAlt, InicioCifrasRules.Tono.ALERTA, aprobaciones?.let { m -> { onModulo(m) } }))
         }
         // Lo propio primero: quien checa ve aquí si ya registró su entrada.
-        asistencia.mia?.let { (valor, etiqueta) ->
+        asistencia.mia?.takeIf { !conPanel }?.let { (valor, etiqueta) ->
             val falta = valor == "Registrar" || valor == "Cerrar"
             add(ChipDeInicio("mi-jornada", valor, etiqueta, Icons.Outlined.Schedule, if (falta) InicioCifrasRules.Tono.ALERTA else InicioCifrasRules.Tono.NORMAL) { onPestana(ConsoleRoutes.Attendance) })
         }
@@ -593,9 +616,9 @@ internal fun InicioDeEscritorio(
             cuadro.modulo?.let(onModulo) ?: onPestana(ConsoleRoutes.Activities)
         },
         mosaicos = mosaicos,
-        frase = InicioCifrasRules.fraseDelDia(datos.decidir),
+        frase = if (conPanel) "" else InicioCifrasRules.fraseDelDia(datos.decidir),
         chips = chips,
-        decidir = decidir?.let { seccion -> { seccion { recarga++ } } },
+        decidir = decidir?.takeIf { !conPanel }?.let { seccion -> { seccion { recarga++ } } },
         cifras = { v -> InicioCifrasRules.cifrasDe(v, datos.proyectos, datos.servicios, datos.operativo, datos.resumen) },
     )
 }

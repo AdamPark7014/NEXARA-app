@@ -445,6 +445,8 @@ struct ElementoDecision: Decodable, Hashable, Identifiable {
     var motivoNo: String?
     /// Lo que pasa al aprobar, cuando hay que confirmarlo antes (una baja cierra la cuenta).
     var confirmar: String?
+    /// La foto del ticket de un gasto: se mira antes de aprobar.
+    var comprobante: String?
 
     init(
         id: Int = 0,
@@ -456,7 +458,8 @@ struct ElementoDecision: Decodable, Hashable, Identifiable {
         href: String = "",
         aprobable: Bool = false,
         motivoNo: String? = nil,
-        confirmar: String? = nil
+        confirmar: String? = nil,
+        comprobante: String? = nil
     ) {
         self.id = id
         self.titulo = titulo
@@ -468,10 +471,11 @@ struct ElementoDecision: Decodable, Hashable, Identifiable {
         self.aprobable = aprobable
         self.motivoNo = motivoNo
         self.confirmar = confirmar
+        self.comprobante = comprobante
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, titulo, detalle, persona, monto, fecha, href, aprobable, motivoNo, confirmar
+        case id, titulo, detalle, persona, monto, fecha, href, aprobable, motivoNo, confirmar, comprobante
     }
 
     init(from decoder: Decoder) throws {
@@ -489,6 +493,7 @@ struct ElementoDecision: Decodable, Hashable, Identifiable {
         aprobable = (try? c.decode(Bool.self, forKey: .aprobable)) ?? false
         motivoNo = try? c.decode(String.self, forKey: .motivoNo)
         confirmar = try? c.decode(String.self, forKey: .confirmar)
+        comprobante = (try? c.decode(String.self, forKey: .comprobante)).flatMap { $0.isEmpty ? nil : $0 }
     }
 }
 

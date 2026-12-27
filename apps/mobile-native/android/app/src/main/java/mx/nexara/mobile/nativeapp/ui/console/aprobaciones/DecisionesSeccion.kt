@@ -7,7 +7,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import mx.nexara.mobile.nativeapp.ui.common.ProtectedImage
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxRenglonAbierto
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.AlertDialog
@@ -73,6 +81,8 @@ internal fun LazyListScope.seccionDecisiones(
     onAprobar: (DecisionesRules.Elemento) -> Unit,
     onRechazar: (DecisionesRules.Elemento) -> Unit,
     onRevisar: (DecisionesRules.Elemento) -> Unit,
+    /** En tableta acostada, abre el detalle a la derecha; `null` = se abre en su renglón. */
+    onAbrir: ((DecisionesRules.Elemento) -> Unit)? = null,
 ) {
     if (grupos.isEmpty() && errorDeLectura == null) return
 
@@ -93,6 +103,7 @@ internal fun LazyListScope.seccionDecisiones(
                 onAprobar = onAprobar,
                 onRechazar = onRechazar,
                 onRevisar = onRevisar,
+                onAbrir = onAbrir,
             )
         }
     }
@@ -118,6 +129,7 @@ private fun GrupoDeDecisiones(
     onAprobar: (DecisionesRules.Elemento) -> Unit,
     onRechazar: (DecisionesRules.Elemento) -> Unit,
     onRevisar: (DecisionesRules.Elemento) -> Unit,
+    onAbrir: ((DecisionesRules.Elemento) -> Unit)?,
 ) {
     // Los mismos renglones de «Te toca decidir» del Inicio: se aprueba de un toque y, al tocar el renglón, se lee completo o se rechaza.
     var elegida by rememberSaveable(grupo.claveApi) { mutableStateOf<String?>(null) }
@@ -128,6 +140,21 @@ private fun GrupoDeDecisiones(
                 key(elemento.llave) {
                     if (i > 0) HorizontalDivider(Modifier.padding(start = 62.dp), thickness = 0.5.dp, color = NxTheme.colors.borderSubtle)
                     val botones = DecisionesRules.botones(elemento, abre)
+                    if (onAbrir != null) {
+                        // Con el detalle al lado, el renglón solo elige: se decide allá, viendo el comprobante y el motivo.
+                        Box(Modifier.nxRenglonAbierto(elemento.idEnPanel)) {
+                            RenglonDeDecision(
+                                elemento = elemento,
+                                abierto = false,
+                                botones = DecisionesRules.Botones.NINGUNO,
+                                enCamino = decidiendo == elemento.llave,
+                                bloqueada = bloqueada,
+                                onAprobar = {},
+                                onRevisar = {},
+                                onTocar = { if (decidiendo == null) onAbrir(elemento) },
+                            )
+                        }
+                    } else {
                     val abierto = elegida == elemento.llave
                     RenglonDeDecision(
                         elemento = elemento,
@@ -152,6 +179,7 @@ private fun GrupoDeDecisiones(
                             onRechazar = { onRechazar(elemento) },
                             onRevisar = { onRevisar(elemento) },
                         )
+                    }
                     }
                 }
             }
@@ -231,6 +259,7 @@ internal fun FilaDeDecision(
         }
     if (soloAcciones) {
         Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 12.dp)) {
+            ComprobanteDeDecision(elemento, Modifier.padding(bottom = 8.dp))
             DecisionesRules.motivoNoSeDecide(elemento)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxTheme.colors.fg2) }
             acciones?.invoke()
         }
@@ -249,6 +278,83 @@ internal fun FilaDeDecision(
                 Box(Modifier.fillMaxWidth().padding(start = NxMedidas.MargenLateral, end = NxMedidas.MargenLateral, bottom = 4.dp)) { acciones() }
                 if (separador) HorizontalDivider(Modifier.padding(start = 68.dp), thickness = 0.5.dp, color = NxTheme.colors.borderSubtle)
             }
+        }
+    }
+    if (confirmando) {
+        AlertDialog(
+            onDismissRequest = { confirmando = false },
+            title = { Text("¿${DecisionesRules.textoAccion(elemento)}: ${elemento.titulo}?") },
+            text = { Text(elemento.confirmar.orEmpty()) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmando = false
+                    onAprobar()
+                }) { Text(DecisionesRules.textoAccion(elemento), color = NxTheme.colors.brandText) }
+            },
+            dismissButton = { TextButton(onClick = { confirmando = false }) { Text("Cancelar") } },
+        )
+    }
+}
+
+/** La foto del ticket, completa: quien aprueba la mira antes. */
+@Composable
+private fun ComprobanteDeDecision(elemento: DecisionesRules.Elemento, modifier: Modifier = Modifier, alto: Int = 200) {
+    val url = elemento.comprobante ?: return
+    ProtectedImage(
+        url = url,
+        contentDescription = "Comprobante de ${elemento.titulo}",
+        contentScale = ContentScale.Fit,
+        modifier = modifier.fillMaxWidth().height(alto.dp).clip(RoundedCornerShape(12.dp)).background(NxTheme.colors.sunken),
+    )
+}
+
+/** Tableta acostada: la solicitud completa a la derecha de la bandeja, con su comprobante y las dos decisiones fijas abajo. */
+@Composable
+internal fun DetalleDeDecision(
+    elemento: DecisionesRules.Elemento,
+    botones: DecisionesRules.Botones,
+    enCamino: Boolean,
+    bloqueada: Boolean,
+    onAprobar: () -> Unit,
+    onRechazar: () -> Unit,
+    onRevisar: () -> Unit,
+    onCerrar: () -> Unit,
+) {
+    var confirmando by remember(elemento.llave) { mutableStateOf(false) }
+    val decide = botones == DecisionesRules.Botones.DECIDIR
+    NxSheet(
+        onDismiss = onCerrar,
+        idEnPanel = elemento.idEnPanel,
+        titulo = elemento.titulo,
+        subtitulo = DecisionesRules.grupoCorto(elemento.grupo),
+        etiquetaAccion = if (botones == DecisionesRules.Botones.NINGUNO) null else DecisionesRules.textoAccion(elemento),
+        onAccion = when {
+            botones == DecisionesRules.Botones.NINGUNO -> null
+            !decide -> onRevisar
+            elemento.confirmar != null -> ({ confirmando = true })
+            else -> onAprobar
+        },
+        accionHabilitada = !decide || !bloqueada,
+        accionCargando = enCamino,
+        etiquetaDestructiva = if (decide) "Rechazar" else null,
+        onDestructiva = if (decide) ({ if (!bloqueada) onRechazar() }) else null,
+        etiquetaCancelar = "Cerrar",
+    ) {
+        elemento.montoCentavos?.let {
+            Text(Dinero.pesos(it), style = MaterialTheme.typography.headlineMedium, color = NxTheme.colors.fg)
+        }
+        NxGrupo {
+            val datos = listOfNotNull(
+                elemento.persona?.let { "Lo pide" to it },
+                elemento.detalle.takeIf { it.isNotBlank() }?.let { "Detalle" to it },
+            )
+            datos.forEachIndexed { i, (nombre, valor) ->
+                NxFila(principal = valor, secundario = nombre, flecha = false, separador = i < datos.lastIndex)
+            }
+        }
+        ComprobanteDeDecision(elemento, alto = 320)
+        listOfNotNull(DecisionesRules.motivoNoSeDecide(elemento), elemento.confirmar.takeIf { decide }).forEach {
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = NxTheme.colors.fg2)
         }
     }
     if (confirmando) {

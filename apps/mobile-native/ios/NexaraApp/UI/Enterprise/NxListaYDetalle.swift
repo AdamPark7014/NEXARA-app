@@ -228,6 +228,31 @@ private struct NxAnchoCompletoModifier: ViewModifier {
     }
 }
 
+private struct NxAbrirPrimeroModifier: ViewModifier {
+    let id: Int?
+    let abrir: (Int) -> Void
+    @Environment(\.nxAnchoDePaneles) private var ancho
+    @Environment(\.nxAbierto) private var abierto
+    @State private var hecho = false
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear(perform: intentar)
+            .onChange(of: id) { _, _ in intentar() }
+            .onChange(of: ancho != nil) { _, _ in intentar() }
+    }
+
+    private func intentar() {
+        guard ancho != nil, !hecho else { return }
+        if abierto != nil {
+            hecho = true
+        } else if let id {
+            hecho = true
+            abrir(id)
+        }
+    }
+}
+
 private struct NxRenglonAbiertoModifier: ViewModifier {
     let id: Int
     @Environment(\.nxAbierto) private var abierto
@@ -278,6 +303,10 @@ extension View {
 
     /// Esta pantalla usa todo el ancho del iPad, sin el tope de lectura de `CoreShellView`.
     func nxAnchoCompleto() -> some View { modifier(NxAnchoCompletoModifier()) }
+
+    /// Al entrar, el panel derecho abre el primer renglón, como el correo en el iPad: dos tercios de pantalla que solo decían «Elige…»
+    /// no servían de nada. Una vez por visita. En el iPhone no hace nada.
+    func nxAbrirPrimero(_ id: Int?, _ abrir: @escaping (Int) -> Void) -> some View { modifier(NxAbrirPrimeroModifier(id: id, abrir: abrir)) }
 
     /// El renglón de lo que está abierto a la derecha, en el verde suave de la marca.
     func nxRenglonAbierto(_ id: Int) -> some View { modifier(NxRenglonAbiertoModifier(id: id)) }

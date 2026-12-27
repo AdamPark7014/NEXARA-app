@@ -128,6 +128,7 @@ struct UsuariosView: View {
                         }
                     }
                 }
+                .nxAbrirPrimero(visibles.first?.id) { id in abierta = visibles.first { $0.id == id } }
             }
         }
     }

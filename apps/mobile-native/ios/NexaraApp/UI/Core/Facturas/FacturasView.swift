@@ -147,6 +147,7 @@ struct FacturasView: View {
                 .nxRenglonAbierto(f.id ?? 0)
             }
         }
+        .nxAbrirPrimero(visibles.first?.id) { destino = $0 }
     }
 
     private func cargarMas(_ cuantas: Int) -> some View {

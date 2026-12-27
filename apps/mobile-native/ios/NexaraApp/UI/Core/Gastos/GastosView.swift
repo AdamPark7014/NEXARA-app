@@ -448,6 +448,7 @@ struct GastosView: View {
                     )
                 }
             }
+            .nxAbrirPrimero(visibles.first?.idServidor) { id in abierto = visibles.first { $0.idServidor == id }.map { GastoHojaClave(id: $0.id) } }
             .clipShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
             .nxCardSurface()
         }

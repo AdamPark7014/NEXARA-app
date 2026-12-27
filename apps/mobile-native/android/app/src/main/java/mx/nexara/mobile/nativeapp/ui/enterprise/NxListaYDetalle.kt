@@ -112,6 +112,9 @@ class NxAcoplada(val id: Long, val titulo: String?, val cerrar: () -> Unit, val 
 class NxMuelle {
     var puesta by mutableStateOf<NxAcoplada?>(null)
 
+    /** Lo que se abrió solo al entrar ([NxAbrirPrimero]): el gesto de atrás sale del módulo en vez de vaciar el panel. */
+    var idAutomatico by mutableStateOf<Long?>(null)
+
     /** Lo que se ve ahora no tiene detalle (el organigrama de Usuarios): la lista toma todo el ancho. */
     var soloLista by mutableStateOf(false)
 }
@@ -129,7 +132,28 @@ fun NxEnMuelle(muelle: NxMuelle, id: Long, onCerrar: () -> Unit, titulo: String?
         muelle.puesta = puesta
         onDispose { if (muelle.puesta === puesta) muelle.puesta = null }
     }
-    BackHandler { cerrar() }
+    BackHandler(enabled = muelle.idAutomatico != id) { cerrar() }
+}
+
+/**
+ * Al entrar, el panel derecho abre el primer renglón, como el correo en una tableta: dos tercios de pantalla que solo decían «Elige…»
+ * no servían de nada. Una vez por visita: si la persona lo cierra, no vuelve a abrirse solo. En el teléfono no hace nada.
+ */
+@Composable
+fun NxAbrirPrimero(id: Long?, abrir: (Long) -> Unit) {
+    val muelle = LocalNxMuelle.current ?: return
+    val abierto = LocalNxAbierto.current
+    val alAbrir by rememberUpdatedState(abrir)
+    var hecho by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(id, abierto) {
+        if (abierto != null) {
+            hecho = true
+        } else if (!hecho && id != null) {
+            hecho = true
+            muelle.idAutomatico = id
+            alAbrir(id)
+        }
+    }
 }
 
 /** Con [activo], la lista usa todo el ancho y el panel derecho no se ve. Si algo está abierto a la derecha, el panel se queda. */

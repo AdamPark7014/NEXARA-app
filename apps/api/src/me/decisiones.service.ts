@@ -71,6 +71,8 @@ export type ElementoDecision = {
   motivoNo?: string | null;
   /** Lo que pasa al aprobar, cuando hay que confirmarlo antes (una baja cierra la cuenta). */
   confirmar?: string;
+  /** La foto o el PDF del ticket: se mira antes de aprobar. */
+  comprobante?: string;
 };
 
 export type GrupoDecision = {
@@ -466,7 +468,7 @@ export class DecisionesService {
             where: { ...empresa, deletedAt: null, isAdministrative: true, estatusPago: 'Pendiente', NOT: [{ usuarioId: yo }, { createdById: yo }] },
             orderBy: { fechaSolicitud: 'asc' },
             take: 200,
-            select: { id: true, concepto: true, categoria: true, montoSolicitado: true, fechaSolicitud: true, usuarioId: true, createdById: true, usuario },
+            select: { id: true, concepto: true, categoria: true, montoSolicitado: true, fechaSolicitud: true, ticketEvidenciaUrl: true, usuarioId: true, createdById: true, usuario },
           })
         : [],
       puede.vehiculos
@@ -538,7 +540,8 @@ export function armarDecisiones(d: { actor: any; gastos: any[]; vehiculos: any[]
     return {
       id: g.id,
       titulo: g.concepto || g.categoria || `Gasto ${g.id}`,
-      detalle: g.categoria && g.concepto ? g.categoria : '',
+      detalle: juntar(g.categoria && g.concepto ? g.categoria : null, g.ticketEvidenciaUrl ? null : 'Sin comprobante'),
+      ...(g.ticketEvidenciaUrl ? { comprobante: g.ticketEvidenciaUrl } : {}),
       ...quienPide(g.usuario),
       monto: num(g.montoSolicitado),
       fecha: g.fechaSolicitud ? new Date(g.fechaSolicitud).toISOString() : null,

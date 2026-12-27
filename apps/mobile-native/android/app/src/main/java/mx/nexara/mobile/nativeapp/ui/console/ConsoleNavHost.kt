@@ -859,7 +859,8 @@ fun ConsoleNavHost(
     val enRaizDeModulo = !escritorio && ConsoleRoutes.esRaizDeModulo(currentRoute)
     val conCabeceraGrande = !escritorio && (esRaiz || enRaizDeModulo) && !enInicio && !(currentRoute == ConsoleRoutes.Chat && chatEnConversacion)
     // El Inicio de siempre (jornada, aviso, actividad de ahora). En tableta y pantalla grande abre como «Resumen».
-    val pantallaResumen: @Composable () -> Unit = {
+    // En tableta acostada va junto a los módulos ([enPanel]): ahí el saludo ya lo puso el Inicio.
+    val pantallaResumen: @Composable (enPanel: Boolean) -> Unit = { enPanel ->
             InicioScreen(
                 vm = inicioVm,
                 unreadCount = unreadCount,
@@ -913,6 +914,7 @@ fun ConsoleNavHost(
                 onRegistrarRegreso = if (CoreExtraModule.VEHICULOS in extras) registrarRegreso else null,
                 conVertientes = !escritorio,
                 soloSaludo = escritorio,
+                sinCabecera = enPanel,
                 onAbrirModulo = { navController.navigate(ConsoleRoutes.forExtra(it)) { launchSingleTop = true } },
                 onAbrirVertiente = { cuadro ->
                     OperativoRules.areaPedida = OperativoRules.areaDeTarjeta(cuadro.vertiente)
@@ -1235,7 +1237,10 @@ fun ConsoleNavHost(
         ) {
             nxComposable(ConsoleRoutes.Inicio) {
                 if (escritorio) {
+                    val conPanel = mx.nexara.mobile.nativeapp.ui.enterprise.nxDosPaneles()
+                    InicioConTuDia(conPanel = conPanel, tuDia = { pantallaResumen(true) }) {
                     InicioDeEscritorio(
+                        conPanel = conPanel,
                         nombre = userAlDia?.nombre,
                         extras = extras,
                         tieneActividades = CoreModule.ACTIVIDADES in modules,
@@ -1274,11 +1279,12 @@ fun ConsoleNavHost(
                             }
                         },
                     )
+                    }
                 } else {
-                    pantallaResumen()
+                    pantallaResumen(false)
                 }
             }
-            nxComposable(ConsoleRoutes.Resumen, style = NxNavAnimStyle.Push) { pantallaResumen() }
+            nxComposable(ConsoleRoutes.Resumen, style = NxNavAnimStyle.Push) { pantallaResumen(false) }
             nxComposable(ConsoleRoutes.Activities) { entry ->
                 NxListaConDetalle(
                     entrada = entry,

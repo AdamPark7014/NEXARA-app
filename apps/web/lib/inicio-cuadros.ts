@@ -198,7 +198,7 @@ export const FRASE_DE_MODULO: Readonly<Record<string, string>> = {
   hr: "Perfiles y permisos",
   "erp-organigrama": "Quién reporta a quién",
   orgchart: "Quién reporta a quién",
-  approvals: "Lo que esperas decidir",
+  approvals: "Lo que te toca decidir",
   fines: "Qué pasó y qué procede",
   chat: "Equipo y clientes",
   settings: "Parámetros",

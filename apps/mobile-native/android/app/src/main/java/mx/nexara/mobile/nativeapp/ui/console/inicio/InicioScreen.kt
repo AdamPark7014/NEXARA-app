@@ -186,6 +186,8 @@ fun InicioScreen(
     conVertientes: Boolean = true,
     /** En tableta y pantalla grande el logo, la campana y la foto ya van en la barra: aquí queda solo el saludo. */
     soloSaludo: Boolean = false,
+    /** Junto a los módulos en tableta acostada: el saludo y la fecha ya están al lado. */
+    sinCabecera: Boolean = false,
     /** Una de las tres áreas de arriba (Proyectos, Servicios, Operativo). */
     onAbrirVertiente: (ModulosRules.CuadroVertiente) -> Unit = {},
     /** «Te toca» y «¿Qué sigue?»: abre el módulo de lo que la persona debe. */
@@ -274,7 +276,7 @@ fun InicioScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones),
         ) {
-            item(key = "header") {
+            if (sinCabecera) item(key = "header") { Spacer(Modifier.height(4.dp)) } else item(key = "header") {
                 InicioHeader(
                     titulo = user?.nombre?.let { "Hola, ${CoreActivityRules.firstName(it)}" } ?: if (state.esDireccion) "Tu equipo hoy" else "Mi día",
                     fecha = InicioRules.fechaLarga(hoy),

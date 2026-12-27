@@ -206,6 +206,7 @@ fun UsuariosScreen(vm: UsuariosViewModel = viewModel()) {
                             item(key = "cuentas") {
                                 // Sin título: la pestaña y el filtro de arriba ya dicen qué lista es.
                                 NxGrupo(vidrio = true) {
+                                    mx.nexara.mobile.nativeapp.ui.enterprise.NxAbrirPrimero(visibles.firstOrNull()?.id) { vm.abrir(it) }
                                     visibles.forEachIndexed { i, u -> FilaDeCuenta(u, ahora, separador = i < visibles.lastIndex, onOpen = { vm.abrir(u.id) }) }
                                 }
                             }

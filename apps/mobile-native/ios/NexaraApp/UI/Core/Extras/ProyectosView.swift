@@ -113,6 +113,7 @@ struct ProyectosView: View {
                             .nxRenglonAbierto(proyecto.id)
                             .accessibilityIdentifier("proyecto-tarjeta")
                         }
+                        .nxAbrirPrimero(visibles.first?.id) { abierto = $0 }
                     }
                 }
                 }

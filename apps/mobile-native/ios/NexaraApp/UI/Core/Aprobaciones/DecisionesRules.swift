@@ -361,6 +361,26 @@ enum DecisionesRules {
     static func sinGrupos(codigoHttp: Int) -> Bool { codigoHttp == 403 || codigoHttp == 404 }
 
     /// Clave única de un elemento entre todos los grupos: marca cuál decisión va en camino.
+    /// Su id en el panel derecho del iPad: muy negativo, para no marcar el renglón de una firma o una actividad con el mismo número.
+    static func idEnPanel(_ llave: String) -> Int {
+        let suma = llave.unicodeScalars.reduce(7) { ($0 &* 31 &+ Int($1.value)) & 0xffff_ffff }
+        return -(1 << 40) - suma
+    }
+
+    static func buscar(_ grupos: [GrupoDecision], llave buscada: String) -> (GrupoDecision, ElementoDecision)? {
+        for grupo in grupos {
+            if let elemento = grupo.elementos.first(where: { llave(grupo, $0.id) == buscada }) { return (grupo, elemento) }
+        }
+        return nil
+    }
+
+    static func primeraLlave(_ grupos: [GrupoDecision]) -> String? {
+        grupos.first { !$0.elementos.isEmpty }.flatMap { grupo in grupo.elementos.first.map { llave(grupo, $0.id) } }
+    }
+
+    /// Lo que se ve al abrir el renglón, dicho en él: con foto, que se vea la foto antes de aprobar.
+    static func invitacion(_ e: ElementoDecision) -> String { e.comprobante == nil ? "Ver o rechazar" : "Ver el comprobante" }
+
     static func llave(_ clave: ClaveDecision, _ id: Int) -> String { "\(clave.rawValue)-\(id)" }
     static func llave(_ grupo: GrupoDecision, _ id: Int) -> String { "\(grupo.claveApi)-\(id)" }
 

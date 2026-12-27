@@ -36,6 +36,8 @@ struct InicioView: View {
     var conVertientes: Bool = true
     /// En escritorio el logo, la campana y la foto ya van en la barra: aquí queda solo el saludo.
     var soloSaludo: Bool = false
+    /// Junto a los módulos en el iPad acostado: el saludo y la fecha ya están al lado.
+    var sinCabecera: Bool = false
     /// Dirección: abre el chat directo con una persona del equipo (nil = no se pinta «Chat»).
     var onOpenChat: ((Int) -> Void)? = nil
     /// La cápsula «Demostración · datos ficticios» va DENTRO de esta pantalla (inset inferior del `ScrollView`): un inset
@@ -106,14 +108,18 @@ struct InicioView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
                 // «Hola, Valeria» y la fecha, para todos y en las dos apps (Adam, 24-12-2026: «que sean igualitos»).
-                InicioHeader(
-                    titulo: InicioRules.saludo(session.currentUser?.nombre),
-                    grande: true,
-                    persona: session.currentUser.map { (nombre: $0.nombre, url: $0.avatarUrl) },
-                    onOpenNotifications: onOpenNotifications,
-                    onAbrirPerfil: { perfilAbierto = true },
-                    soloSaludo: soloSaludo
-                )
+                if sinCabecera {
+                    Color.clear.frame(height: 4)
+                } else {
+                    InicioHeader(
+                        titulo: InicioRules.saludo(session.currentUser?.nombre),
+                        grande: true,
+                        persona: session.currentUser.map { (nombre: $0.nombre, url: $0.avatarUrl) },
+                        onOpenNotifications: onOpenNotifications,
+                        onAbrirPerfil: { perfilAbierto = true },
+                        soloSaludo: soloSaludo
+                    )
+                }
                 // Las 3 vertientes bajo el saludo, como la web y la maqueta (21-12). Solo quien lleva Proyectos o Clientes.
                 // Maqueta v4: en dirección van arriba; los demás abren con lo suyo y las llevan al final.
                 if esDireccion { vertientes }

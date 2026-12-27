@@ -393,6 +393,9 @@ internal fun TeamBoardContent(
     val ahora = remember(users) { NxReloj.ahora() }
     // Las tres listas solo hablan de hoy y de todos: con un filtro, una búsqueda u otro periodo se ve una.
     val porGrupos = rango == BoardRange.HOY && filtro == null && ver == null && consulta.isBlank()
+    // El renglón de una persona se marca con su id en negativo.
+    val primera = remember(users, ahora) { ActividadesListaRules.grupos(users, ahora).let { it.necesitan + it.trabajando + it.demas }.firstOrNull() }
+    mx.nexara.mobile.nativeapp.ui.enterprise.NxAbrirPrimero(primera?.id?.let { -it }.takeIf { porGrupos }) { onOpenPerson(-it) }
     val fila: @Composable (TeamBoardUserDto) -> Unit = { u ->
         EquipoPersonaFila(user = u, meId = meId, ahora = ahora, onClick = { onOpenPerson(u.id) }, onLigar = if (ligarRepo != null) ({ ligando = it }) else null)
     }
@@ -651,7 +654,10 @@ private fun MisActividadesContent(
     val seguimientoVista = ActividadesPremiumRules.aplicar(ActividadesUx.buscarMias(seguimiento, consulta), filtros, hoy)
     val hechasVista = ActividadesPremiumRules.aplicar(ActividadesUx.buscarMias(done, consulta), filtros, hoy)
     // La actividad de ahora (la misma que el Inicio): el reloj corriendo, si no la pausada, si no la empezada, si no la #1.
-    val ahoraActividad = InicioRules.actividadActual(open)?.takeIf { p -> abiertasVista.any { it.id == p.id } }
+    // En tableta acostada no hay protagonista: su detalle está abierto al lado y habría dos «Iniciar actividad» a la vez.
+    val conDetalleAlLado = mx.nexara.mobile.nativeapp.ui.enterprise.LocalNxMuelle.current != null
+    val ahoraActividad = InicioRules.actividadActual(open)?.takeIf { p -> !conDetalleAlLado && abiertasVista.any { it.id == p.id } }
+    mx.nexara.mobile.nativeapp.ui.enterprise.NxAbrirPrimero((InicioRules.actividadActual(open) ?: open.firstOrNull())?.id) { onOpenActivity(it, null) }
     val idAhora = ahoraActividad?.id
     LaunchedEffect(idAhora, reload) {
         if (idAhora != null && destinos.asegurar(listOf(idAhora))) versionDestinos++
@@ -1019,7 +1025,9 @@ internal fun OpenActivityCard(
     val contexto = LocalContext.current
     val ordena = canReorder && total > 1
     // La acción llena siempre fue de la #1: si otra va corriendo (la protagonista), la #1 la conserva aquí.
-    val boton = if (index == 0) ActividadesListaRules.botonDeFila(accion.kind) else null
+    // Con el detalle al lado, la acción vive allá; «Repartir» solo está aquí.
+    val conBoton = index == 0 && (mx.nexara.mobile.nativeapp.ui.enterprise.LocalNxMuelle.current == null || accion.kind == ActividadesUx.PrimaryKind.REPARTIR)
+    val boton = if (conBoton) ActividadesListaRules.botonDeFila(accion.kind) else null
     val alerta = ActividadesListaRules.alerta(a)
     val detalle = ActividadesListaRules.detalle(a)
     // La lista solo trae el nombre del cliente o del proyecto: Maps busca por ese nombre (las coordenadas vienen en el detalle).

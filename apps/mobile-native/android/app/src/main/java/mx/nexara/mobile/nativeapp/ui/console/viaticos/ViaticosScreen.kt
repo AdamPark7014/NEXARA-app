@@ -277,6 +277,7 @@ fun ViaticosScreen(
                             onAccion = { completa = true },
                         ) {
                             NxGrupo(vidrio = true) {
+                                mx.nexara.mobile.nativeapp.ui.enterprise.NxAbrirPrimero(aLaVista.firstOrNull()?.id, onAbrirViatico)
                                 aLaVista.forEachIndexed { i, viatico ->
                                     if (i > 0) HorizontalDivider(color = NxColors.BorderSubtle)
                                     TarjetaViatico(

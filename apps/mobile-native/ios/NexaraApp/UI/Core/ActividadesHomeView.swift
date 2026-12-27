@@ -328,6 +328,10 @@ struct TeamBoardView: View {
             .padding(.horizontal, NxSpacing.screenH)
             .padding(.bottom, NxSpacing.sectionGap)
         }
+        // El renglón de una persona se marca con su id en negativo.
+        .nxAbrirPrimero(porGrupos ? primera.map { -$0.id } : nil) { _ in
+            if let primera { onOpenPerson(primera) }
+        }
         .nxRecargable { await onRefresh() }
     }
 
@@ -359,6 +363,11 @@ struct TeamBoardView: View {
                 personas
             }
         }
+    }
+
+    private var primera: TeamBoardUser? {
+        let g = ActividadesListaReglas.grupos(users)
+        return g.necesitan.first ?? g.trabajando.first ?? g.demas.first
     }
 
     @ViewBuilder

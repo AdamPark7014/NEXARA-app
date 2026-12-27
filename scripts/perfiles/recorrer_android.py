@@ -177,7 +177,9 @@ def con_detalle(carpeta, nombre, raiz):
 
 
 def pestanas_de_tableta(carpeta):
-    for i, (nombre, patron) in enumerate((("resumen", r"^Resumen$"), ("actividades", r"^(Actividades|Operativo)\b"), ("asistencia", r"^Asistencia$"), ("chat", r"^(Chat|Nexi y tus chats)\b"))):
+    # Acostada, «tu día» ya va al lado de los módulos: el cuadro «Resumen» solo existe en la parada.
+    resumen = (("resumen", r"^Resumen$"),) if VERTICAL else ()
+    for i, (nombre, patron) in enumerate(resumen + (("actividades", r"^(Actividades|Operativo)\b"), ("asistencia", r"^Asistencia$"), ("chat", r"^(Chat|Nexi y tus chats)\b"))):
         abrir()
         nodo = None
         for _ in range(4):

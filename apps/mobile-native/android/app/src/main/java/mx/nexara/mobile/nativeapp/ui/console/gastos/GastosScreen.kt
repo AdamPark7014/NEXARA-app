@@ -248,6 +248,7 @@ fun GastosScreen(vm: GastosViewModel = viewModel()) {
                                 visibles,
                                 key = { _, gasto -> gasto.id ?: gasto.hashCode().toLong() },
                             ) { indice, gasto ->
+                                if (indice == 0) mx.nexara.mobile.nativeapp.ui.enterprise.NxAbrirPrimero(gasto.id) { abiertoId = it }
                                 FilaDeGasto(
                                     gasto = gasto,
                                     primera = indice == 0,

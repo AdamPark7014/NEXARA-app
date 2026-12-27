@@ -69,7 +69,7 @@ enum InicioEscritorioRules {
         CoreExtraModule.pagosEmpleados.rawValue: "Pagos al personal",
         CoreExtraModule.facturas.rawValue: "Emitidas y por emitir",
         CoreExtraModule.usuarios.rawValue: "Perfiles y permisos",
-        CoreExtraModule.aprobaciones.rawValue: "Lo que esperas decidir",
+        CoreExtraModule.aprobaciones.rawValue: "Lo que te toca decidir",
         CoreExtraModule.supervision.rawValue: "Plan y cierre del día",
         CoreExtraModule.control.rawValue: "Parámetros",
     ]
@@ -305,7 +305,8 @@ struct InicioEscritorioView<Resumen: View>: View {
     var onOpenAprobaciones: (() -> Void)?
     /// «Te toca»: el trabajo que ya es suyo.
     var onOpenTrabajo: (Int) -> Void = { _ in }
-    @ViewBuilder let resumen: () -> Resumen
+    /// El Inicio de siempre. `true` = junto a los módulos (iPad acostado); `false` = su propia pantalla, desde «Resumen».
+    @ViewBuilder let resumen: (Bool) -> Resumen
 
     @ObservedObject private var session = SessionStore.shared
     @StateObject private var modelo = ModulosModelo()
@@ -331,8 +332,8 @@ struct InicioEscritorioView<Resumen: View>: View {
         let abrir: () -> Void
     }
 
-    private var mosaicos: [Mosaico] {
-        var lista: [Mosaico] = [
+    private func mosaicos(conPanel: Bool) -> [Mosaico] {
+        var lista: [Mosaico] = conPanel ? [] : [
             Mosaico(id: "resumen", etiqueta: "Resumen", simbolo: "square.grid.2x2",
                     tinta: NxTintas.deModulo(.plataforma, variacion: 40), clave: "inicio") { camino.append(.resumen) },
         ]
@@ -354,53 +355,25 @@ struct InicioEscritorioView<Resumen: View>: View {
 
     var body: some View {
         NavigationStack(path: $camino) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    // Junto al saludo: sin pendientes no deja un hueco.
-                    VStack(alignment: .leading, spacing: 0) {
-                        cabecera
-                        TeTocaDecidirSuelta(extras: extras, onOpenActivity: onOpenActivity, onOpenAprobaciones: onOpenAprobaciones) {
-                            Task { await modelo.cargarPorDecidir() }
-                        }
-                        QueSigueSection(
-                            onOpenActivity: onOpenTrabajo,
-                            onOpenActividades: onActividades,
-                            modulos: extras,
-                            onAbrirModulo: { camino.append(.modulo($0)) },
-                            soloLoSuyo: true
-                        )
-                    }
-                    if !vertientes.isEmpty { cuadrosGrandes }
-                    Text("Módulos")
-                        .font(NxFont.titulo(17, relativeTo: .headline))
-                        .foregroundStyle(NxColors.fg)
-                        .accessibilityAddTraits(.isHeader)
-                    cuadricula
-                }
-                .background {
-                    GeometryReader { geo in
-                        Color.clear
-                            .onAppear { anchoCuadricula = geo.size.width }
-                            .onChange(of: geo.size.width) { _, nuevo in anchoCuadricula = nuevo }
+            // Un solo Inicio en el iPad acostado: los módulos y, al lado, tu día, lo mismo que en el iPhone. Antes eran dos pantallas
+            // («Inicio» y «Resumen») con los mismos pendientes. Parado no caben: ahí sigue el mosaico «Resumen».
+            GeometryReader { geo in
+                let conPanel = NxPaneles.dos(ancho: geo.size.width, alto: geo.size.height)
+                HStack(spacing: 0) {
+                    cuadros(conPanel: conPanel)
+                    if conPanel {
+                        Rectangle().fill(NxColors.border).frame(width: 1)
+                        resumen(true).frame(width: Self.anchoTuDia)
                     }
                 }
-                .padding(24)
-                .padding(.bottom, 48)
             }
             .nxScreenBackground()
-            .nxRecargable {
-                await modelo.cargarVertientes(vertientes.map(\.vertiente))
-                await modelo.cargarPorDecidir()
-                await cargarAsistencia()
-            }
-            // Al volver de registrar la entrada ya no la pide.
-            .onAppear { Task { await cargarAsistencia() } }
             .nxAnchoCompleto()
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: EscritorioDestino.self) { destino in
                 switch destino {
                 case .resumen:
-                    resumen()
+                    resumen(false)
                 case .modulo(let modulo):
                     CoreExtraDestination(module: modulo)
                         .nxBrandNavBar(title: modulo.title, modulo: modulo.rawValue)
@@ -415,6 +388,55 @@ struct InicioEscritorioView<Resumen: View>: View {
         }
         .task { await modelo.cargarPorDecidir() }
         .accessibilityIdentifier("inicio-escritorio")
+    }
+
+    /// Lo que mide «tu día» junto a los módulos: como un iPhone ancho.
+    private static var anchoTuDia: CGFloat { 420 }
+
+    /// El saludo, las áreas y los módulos. Con tu día al lado no repite «Resumen», lo que decides, lo tuyo ni tu entrada.
+    private func cuadros(conPanel: Bool) -> some View {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    // Junto al saludo: sin pendientes no deja un hueco.
+                    VStack(alignment: .leading, spacing: 0) {
+                        cabecera(conPanel: conPanel)
+                        if !conPanel {
+                            TeTocaDecidirSuelta(extras: extras, onOpenActivity: onOpenActivity, onOpenAprobaciones: onOpenAprobaciones) {
+                                Task { await modelo.cargarPorDecidir() }
+                            }
+                            QueSigueSection(
+                                onOpenActivity: onOpenTrabajo,
+                                onOpenActividades: onActividades,
+                                modulos: extras,
+                                onAbrirModulo: { camino.append(.modulo($0)) },
+                                soloLoSuyo: true
+                            )
+                        }
+                    }
+                    if !vertientes.isEmpty { cuadrosGrandes }
+                    Text("Módulos")
+                        .font(NxFont.titulo(17, relativeTo: .headline))
+                        .foregroundStyle(NxColors.fg)
+                        .accessibilityAddTraits(.isHeader)
+                    cuadricula(conPanel: conPanel)
+                }
+                .background {
+                    GeometryReader { geo in
+                        Color.clear
+                            .onAppear { anchoCuadricula = geo.size.width }
+                            .onChange(of: geo.size.width) { _, nuevo in anchoCuadricula = nuevo }
+                    }
+                }
+                .padding(24)
+                .padding(.bottom, 48)
+            }
+            .nxRecargable {
+                await modelo.cargarVertientes(vertientes.map(\.vertiente))
+                await modelo.cargarPorDecidir()
+                await cargarAsistencia()
+            }
+            // Al volver de registrar la entrada ya no la pide.
+            .onAppear { Task { await cargarAsistencia() } }
     }
 
     private func cargarAsistencia() async {
@@ -437,9 +459,9 @@ struct InicioEscritorioView<Resumen: View>: View {
         return .clientes
     }
 
-    private var cabecera: some View {
+    private func cabecera(conPanel: Bool) -> some View {
         let hora = Calendar.current.component(.hour, from: NxClock.now)
-        let frase = InicioEscritorioRules.fraseDelDia(porDecidir: modelo.porDecidir)
+        let frase = conPanel ? "" : InicioEscritorioRules.fraseDelDia(porDecidir: modelo.porDecidir)
         let acomodo = anchoCuadricula >= InicioEscritorioRules.anchoChipsAlLado
             ? AnyLayout(HStackLayout(alignment: .center, spacing: 24))
             : AnyLayout(VStackLayout(alignment: .leading, spacing: 14))
@@ -459,17 +481,17 @@ struct InicioEscritorioView<Resumen: View>: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            chips
+            chips(conPanel: conPanel)
         }
     }
 
-    private var chips: some View {
+    private func chips(conPanel: Bool) -> some View {
         HStack(spacing: 10) {
-            if let n = modelo.porDecidir, n > 0 {
+            if !conPanel, let n = modelo.porDecidir, n > 0 {
                 chip("decidir", "\(n)", "te toca decidir", icono: "checkmark.circle", color: NxColors.warningText, abrir: onOpenAprobaciones)
             }
             // Lo propio primero: quien checa ve aquí si ya registró su entrada.
-            if let mia = miJornada {
+            if !conPanel, let mia = miJornada {
                 chip("mi-jornada", mia.valor, mia.etiqueta, icono: "clock", color: mia.falta ? NxColors.warningText : NxColors.brandText, abrir: onAsistencia)
             }
             if let a = modelo.asistencia {
@@ -527,8 +549,8 @@ struct InicioEscritorioView<Resumen: View>: View {
         }
     }
 
-    private var cuadricula: some View {
-        let lista = mosaicos
+    private func cuadricula(conPanel: Bool) -> some View {
+        let lista = mosaicos(conPanel: conPanel)
         let cols = InicioEscritorioRules.columnas(n: lista.count, ancho: anchoCuadricula)
         let filas = stride(from: 0, to: lista.count, by: cols).map { Array(lista[$0..<min($0 + cols, lista.count)]) }
         return VStack(spacing: 20) {

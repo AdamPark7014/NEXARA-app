@@ -129,8 +129,13 @@ object DecisionesRules {
         val claveApi: String = clave.clave,
         /** Título de su grupo («Viáticos por autorizar»): en Inicio van todos juntos y la fila tiene que decir qué es. */
         val grupo: String = clave.tituloPorOmision,
+        /** La foto del ticket: se mira antes de aprobar. */
+        val comprobante: String? = null,
     ) {
         val llave: String get() = "$claveApi:$id"
+
+        /** Su id en el panel derecho de la tableta: muy negativo, para no marcar el renglón de una firma con el mismo número. */
+        val idEnPanel: Long get() = -(1L shl 40) - (llave.hashCode().toLong() and 0xffffffffL)
     }
 
     data class Grupo(
@@ -188,6 +193,7 @@ object DecisionesRules {
             confirmar = e.confirmar?.trim()?.takeIf { it.isNotEmpty() },
             claveApi = claveApi,
             grupo = titulo,
+            comprobante = e.comprobante?.trim()?.takeIf { it.isNotEmpty() },
         )
     }
 
@@ -264,6 +270,9 @@ object DecisionesRules {
         e.clave == Clave.INCIDENCIAS -> e.motivoNo ?: "Se decide en Usuarios, en Incidencias."
         else -> e.motivoNo ?: NO_SE_DECIDE_AQUI
     }
+
+    /** Lo que se ve al abrir el renglón, dicho en él: con foto, que se vea la foto antes de aprobar. */
+    fun invitacion(e: Elemento): String = if (e.comprobante != null) "Ver el comprobante" else "Ver o rechazar"
 
     enum class Botones {
         /** «Autorizar»/«Aprobar» de un toque y «Rechazar» con motivo. */

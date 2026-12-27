@@ -193,6 +193,32 @@ fun AprobacionesScreen(
     // Sin nada por aprobar no hay qué elegir: en tableta la pantalla usa todo el ancho.
     NxSoloLista(estado == NxEstadoPantalla.VACIO)
 
+    // Tableta acostada: lo que se decide se abre a la derecha, con su comprobante. Al decidirlo pasa a la siguiente.
+    val enPaneles = mx.nexara.mobile.nativeapp.ui.enterprise.LocalNxMuelle.current != null
+    val porDecidir = if (enPaneles && (todas.isEmpty() || filtro == AprobacionesRules.Filtro.TODAS)) state.decisiones.flatMap { it.elementos } else emptyList()
+    var decisionElegida by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(porDecidir) {
+        if (decisionElegida != null && porDecidir.none { it.llave == decisionElegida }) decisionElegida = porDecidir.firstOrNull()?.llave
+    }
+    if (estado == NxEstadoPantalla.CONTENIDO) {
+        val firma = visibles.firstOrNull()
+        val decision = porDecidir.firstOrNull()
+        mx.nexara.mobile.nativeapp.ui.enterprise.NxAbrirPrimero(firma?.aprobacionId ?: decision?.idEnPanel) {
+            if (firma != null) revisando = firma else decisionElegida = decision?.llave
+        }
+    }
+    val abreDesdeAqui = setOfNotNull(
+        DecisionesRules.Destino.COTIZACION.takeIf { onOpenCotizacion != null },
+        DecisionesRules.Destino.INCIDENCIA.takeIf { onOpenIncidencia != null },
+    )
+    val revisarDecision: (DecisionesRules.Elemento) -> Unit = {
+        when (it.clave) {
+            DecisionesRules.Clave.INCIDENCIAS -> onOpenIncidencia?.invoke(it.id)
+            DecisionesRules.Clave.CARGOS -> cargoAbierto = it.id
+            else -> onOpenCotizacion?.invoke(it.id)
+        }
+    }
+
     // Cualquier «Reintentar» lo vuelve a leer todo: si falló una parte, casi siempre fallaron las demás.
     val releer = { vm.reintentar(); vm.cargarNoCumplidas() }
 
@@ -323,7 +349,7 @@ fun AprobacionesScreen(
                                         FilaDeAprobacion(
                                             fila = fila,
                                             separador = i < visibles.lastIndex,
-                                            onRevisar = { revisando = fila },
+                                            onRevisar = { decisionElegida = null; revisando = fila },
                                             bloqueada = state.decidiendo != null,
                                             onAprobar = { porAprobar = fila },
                                         )
@@ -341,23 +367,18 @@ fun AprobacionesScreen(
                             decidiendo = state.decidiendoElemento,
                             hayDecisionEnCamino = state.decidiendoElemento != null || state.decidiendo != null || state.aprobandoLote,
                             enLinea = enLinea,
-                            abre = setOfNotNull(
-                                DecisionesRules.Destino.COTIZACION.takeIf { onOpenCotizacion != null },
-                                DecisionesRules.Destino.INCIDENCIA.takeIf { onOpenIncidencia != null },
-                            ),
+                            abre = abreDesdeAqui,
                             onReintentar = releer,
                             onAprobar = { vm.decidirElemento(it, aprobar = true) },
                             onRechazar = {
                                 vm.descartarAvisoDecision()
                                 rechazandoDecision = it
                             },
-                            onRevisar = {
-                                when (it.clave) {
-                                    DecisionesRules.Clave.INCIDENCIAS -> onOpenIncidencia?.invoke(it.id)
-                                    DecisionesRules.Clave.CARGOS -> cargoAbierto = it.id
-                                    else -> onOpenCotizacion?.invoke(it.id)
-                                }
-                            },
+                            onRevisar = revisarDecision,
+                            onAbrir = if (enPaneles) ({
+                                revisando = null
+                                decisionElegida = it.llave
+                            }) else null,
                         )
                         seccionNoCumplidas(
                             items = state.noCumplidas,
@@ -477,6 +498,22 @@ fun AprobacionesScreen(
                 }) { Text("Aprobar", color = NxTheme.colors.brandText) }
             },
             dismissButton = { TextButton(onClick = { porAprobar = null }) { Text("Cancelar") } },
+        )
+    }
+
+    porDecidir.firstOrNull { it.llave == decisionElegida }?.takeIf { revisando == null }?.let { elemento ->
+        DetalleDeDecision(
+            elemento = elemento,
+            botones = DecisionesRules.botones(elemento, abreDesdeAqui),
+            enCamino = state.decidiendoElemento == elemento.llave,
+            bloqueada = !DecisionesRules.puedeDecidir(enLinea, state.decidiendoElemento != null || state.decidiendo != null || state.aprobandoLote),
+            onAprobar = { vm.decidirElemento(elemento, aprobar = true) },
+            onRechazar = {
+                vm.descartarAvisoDecision()
+                rechazandoDecision = elemento
+            },
+            onRevisar = { revisarDecision(elemento) },
+            onCerrar = { decisionElegida = null },
         )
     }
 

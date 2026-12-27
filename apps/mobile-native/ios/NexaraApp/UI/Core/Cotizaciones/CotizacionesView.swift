@@ -131,6 +131,7 @@ struct CotizacionesView: View {
             .padding(.top, NxSpacing.s)
             .padding(.bottom, NxSpacing.sectionGap)
         }
+        .nxAbrirPrimero(grupos.first?.filas.first?.id) { destino = CotizacionDestino(id: $0) }
         .nxScreenBackground()
         .nxRecargable { await cargar(refresco: true) }
         .task {
