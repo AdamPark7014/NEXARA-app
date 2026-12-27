@@ -12,9 +12,39 @@ Módulos
 Almacén
 Almacén
 Escanear con la cámara
-Pedir compra, Dirección la aprueba y te avisamos
+Nuevo artículo
+Lotes y caducidad
+Lotes y caducidad
+Almacenes
+Almacenes
+4 productos
+Toca un producto para registrar un movimiento, cambiar su mínimo o corregirlo.
+Cable UTP Cat 6, Estado: En existencia, Hay 610 · Almacén central
+Cable UTP Cat 6
+En existencia
+Más opciones de Cable UTP Cat 6
+Hay 610 · Almacén central
+Conector RJ45 Cat 6, Estado: En existencia, Hay 200 · Almacén central
+Conector RJ45 Cat 6
+En existencia
+Más opciones de Conector RJ45 Cat 6
+Hay 200 · Almacén central
+Cámara domo 4 MP, Estado: En existencia, Hay 6 · Almacén central
+Cámara domo 4 MP
+En existencia
+Más opciones de Cámara domo 4 MP
+Hay 6 · Almacén central
+Tubo conduit 3/4, Estado: En existencia, Hay 45 · 12 reservados · Almacén central
+Tubo conduit 3/4
+En existencia
+Más opciones de Tubo conduit 3/4
+Hay 45 · 12 reservados · Almacén central
+Material para el personal, Pedir, asignar, entregar y comprobar
+Material para el personal
+Pedir, asignar, entregar y comprobar
+Pedir compra, Te avisamos cuando se apruebe
 Pedir compra
-Dirección la aprueba y te avisamos
+Te avisamos cuando se apruebe
 Nueva orden de compra, Con proveedor y precios
 Nueva orden de compra
 Con proveedor y precios
@@ -27,9 +57,8 @@ Proveedores
 Hace falta un conteo
 Nunca se ha contado
 Programar
-Nada bajo mínimo
-Ningún producto con punto de reorden está por acabarse.
-Ver el inventario
+Faltan costos para saber cuánto vale el inventario
+4 artículos · 4 sin costo capturado
 Bajo mínimo
 Inventario
 Movimientos

@@ -1,31 +1,31 @@
-NEXARA, ir a Inicio
-NEXARA
-Buscar módulo, cliente, folio o persona
-Buscar módulo, cliente, folio o persona…
-Nexi y tus chats
-Cambiar a tema oscuro
-Notificaciones, 6 sin leer
-6
-Mi perfil
-AV
-Reuniones
-Reunión
-Reunión
-Reunión
-Programada
-Más de esta reunión
+Asa de la hoja
+Nueva reunión
+Cancelar
+Tipo de reunión
+Reunión diaria
+Planeación semanal
+Revisión de avances
 Junta de cierre
-Hoy 10:00 · en persona
-Junta de cierre · Interna · la conduce Andrés Villalba
+Extraordinaria
+Día: 27 dic
+27 dic
+Día
+Hora: 14:00
+14:00
+Hora
+¿De qué es?
+Interna
+Proyecto
+Servicio
+Comercial
 Convocados
-Nadie todavía. Agrégalos en «Editar la reunión» para que la vean y les llegue la minuta.
-Agregar invitados de fuera
-Agregar invitados de fuera
-Agenda
-• Resultados de la semana
-• Problemas encontrados
-• Lecciones aprendidas
-• Acuerdos para la semana entrante
-La minuta
-Pega o dicta tus notas y NEXARA escribe la minuta con sus acuerdos. Grabar no está disponible por ahora.
-Usar mis notas
+Elegir personas
+Invitados de fuera
+Alguien de otra empresa. No necesita cuenta.
+Agregar invitado de fuera
+Agregar invitado de fuera
+Si la dejas vacía, se pone la del tipo de reunión.
+Avisarles en su teléfono
+Les llega con el día y la hora.
+Elige a quién convocar.
+Convocar

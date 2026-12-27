@@ -5,25 +5,24 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 11 sin leer
-11
+Notificaciones, 8 sin leer
+8
 Mi perfil
 DS
 Módulos
 Módulos
-Proyectos, 1 en obra
+Proyectos, Obra y cotizaciones
 Proyectos
-1
-en obra
+Obra y cotizaciones
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
 Comercial, Ventas y entregas
 Comercial
 Ventas y entregas
-Operativo, Actividades y traslados
+Operativo, Tareas de la oficina
 Operativo
-Actividades y traslados
+Tareas de la oficina
 Todos
 Cotizaciones, favorito
 Cotizaciones
@@ -47,16 +46,7 @@ Viáticos
 Viáticos
 Favoritos
 Editar
-Aprobaciones, 4 por aprobar, favorito
+Aprobaciones, favorito
 Aprobaciones
-4
-por aprobar
 Cotizaciones, favorito
 Cotizaciones
-Propuestas y seguimiento
-En curso: Revisar material de la semana, llevas 1 minuto. Toca para abrir.
-Revisar material de la semana
-Revisar material de la semana
-1 min
-Pausar Revisar material de la semana
-Pausar

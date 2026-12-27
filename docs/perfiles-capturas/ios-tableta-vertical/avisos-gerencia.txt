@@ -1,7 +1,12 @@
+finanzas: no abrió Mi perfil
 gerencia: no abrió Mi perfil
+qa.arquitecto: no abrió Mi perfil
+qa.diseno: no abrió Mi perfil
+qa.soporte: no abrió Mi perfil
+
+Lo que tardó más de 3 segundos:
 
 Un día de trabajo por la API:
-ok    trabajar hoy, que es festivo (gerencia) 
 ok    checar entrada (operaciones) 
 ok    checar entrada (qa.arquitecto) 
 ok    checar entrada (qa.campo) 
@@ -71,4 +76,12 @@ Todo salió.
 
 Respuestas con error que recibió la app:
   25 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general
+   3 403 GET /api/servicios/opciones · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/servicios/opciones
    1 503 GET /api/health · usuario - · Internal server error
+   1 403 GET /api/stock/por-recibir · usuario 24 · No tienes permisos para esta acción
+   1 403 GET /api/stock/por-recibir · usuario 23 · No tienes permisos para esta acción
+   1 403 GET /api/gps/team · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/gps/team
+   1 403 GET /api/gps/team · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/gps/team
+   1 403 GET /api/gps/team · usuario 24 · La ubicación del equipo la ven dirección, Recursos Humanos y el jefe de cada quien
+   1 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
+   1 403 GET /api/attendance/correccion/bitacora?userId=*&fecha=* · usuario 24 · Solo su jefe, dirección o Recursos Humanos pueden verlo

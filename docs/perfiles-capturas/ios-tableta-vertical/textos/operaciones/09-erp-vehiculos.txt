@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 11 sin leer
-11
+Notificaciones, 8 sin leer
+8
 Mi perfil
 DS
 Módulos
@@ -17,18 +17,24 @@ Revisión
 Nada por revisar
 Prestados
 Asignar
-Nissan NP300 blanca, Ana Solís · regresa hoy, 11:02, Estado: Por salir
+Nissan NP300 blanca, Ana Solís · regresa hoy, 17:39, Estado: Por salir
 Nissan NP300 blanca
-Ana Solís · regresa hoy, 11:02
+Ana Solís · regresa hoy, 17:39
 Por salir
 Mantenimiento y papeles, Servicios, seguro, verificación y datos de la unidad
 Mantenimiento y papeles
 Servicios, seguro, verificación y datos de la unidad
-Disponibles · 2
+Disponibles · 1
 Toca una para sacarla o pedirla
-Chevrolet Tornado, TSK-77-20
-Chevrolet Tornado
-TSK-77-20
 Toyota Hilux gris, TPD-52-31
 Toyota Hilux gris
 TPD-52-31
+Apartadas · 1
+Chevrolet Tornado, TSK-77-20, Estado: Ya la pidieron
+Chevrolet Tornado
+TSK-77-20
+Ya la pidieron
+No disponibles · 1
+Nissan NP300 blanca, TRB-41-08 · apartado desde hoy, 13:45
+Nissan NP300 blanca
+TRB-41-08 · apartado desde hoy, 13:45

@@ -11,14 +11,9 @@ Mi perfil
 PN
 Módulos
 Módulos
-Servicios, Pólizas y tickets
-Servicios
-Pólizas y tickets
-Operativo, 2 tareas
-Operativo
-2
-tareas
 Todos
+Servicios
+Servicios
 Desempeño
 Desempeño
 Herramientas, favorito
@@ -37,3 +32,9 @@ Tu kit y tus préstamos
 Viáticos, favorito
 Viáticos
 Pide y comprueba con tu ticket
+En curso: Preparar la herramienta de mañana, llevas 1 minuto. Toca para abrir.
+Preparar la herramienta de mañana
+Preparar la herramienta de mañana
+1 min
+Pausar Preparar la herramienta de mañana
+Pausar

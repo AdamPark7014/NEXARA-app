@@ -11,27 +11,33 @@ Mi perfil
 PN
 Actividades
 Actividades
-Hoy, 2
+Hoy, 3
 Hoy
-2
+3
 Ruta del día
-1, En revisión, Instalar 4 cámaras en el acceso, Inicia hoy 07:02, Plan 1 h · entrega antes de las 09:02, Evidencia 4 de 4, En tiempo
-En revisión · 07:02 · en tiempo, Instalar 4 cámaras en el acceso, AN-0001
-En revisión · 07:02 · en tiempo
-Instalar 4 cámaras en el acceso
-AN-0001
-Evidencia: 4 de 4 pasos
-Ver evidencias
-Ver evidencias
+2, En curso, Preparar la herramienta de mañana, llevas 0 minutos, Plan 20 min · entrega antes de las 14:03, Evidencia 0 de 4, Sigue: Empezar, Por vencer
+Ahora · 0 min · por vencer, Preparar la herramienta de mañana, AN-0011
+Ahora · 0 min · por vencer
+Preparar la herramienta de mañana
+AN-0011
+Evidencia: 0 de 4 pasos
+Sigue: Empezar
+Empezar
+Empezar
+Pausar
+Pausar
 Siguen hoy
+Instalar 4 cámaras en el acceso, En revisión
+Instalar 4 cámaras en el acceso
+En revisión
 Configurar el grabador
 Configurar el grabador
-Pedirle algo a un compañero, Si acepta, la actividad queda a su nombre
-Pedirle algo a un compañero
-Si acepta, la actividad queda a su nombre
 Asignarme una actividad, Eliges qué y cuándo
 Asignarme una actividad
 Eliges qué y cuándo
+Pedirle algo a un compañero, Si acepta, la actividad queda a su nombre
+Pedirle algo a un compañero
+Si acepta, la actividad queda a su nombre
 Anteriores, Lo que cerraste en los últimos 30 días
 Anteriores
 Lo que cerraste en los últimos 30 días

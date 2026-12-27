@@ -1,0 +1,21 @@
+Asa de la hoja
+Nuevo documento
+Cancelar
+Tipo
+Carta
+Oficio
+Informe técnico
+Constancia
+Contrato
+Otro
+Va ligado a
+Proyecto
+Servicio
+Cliente
+Interno
+No es de ningún cliente: queda como documento interno.
+La portada, el folio y la firma se ponen solos. Un renglón que empieza con guion sale como viñeta.
+Vista previa
+Vista previa
+Escribe el asunto
+Guardar borrador

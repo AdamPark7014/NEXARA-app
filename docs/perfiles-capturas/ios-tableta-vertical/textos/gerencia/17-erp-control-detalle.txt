@@ -11,27 +11,40 @@ AV
 Módulos
 Centro de control
 Centro de control
-Actualizado 25 dic, 07:16
+Actualizado 27 dic, 13:16
 4
 por corregir
-Esperan tu aprobación
-Nada está detenido
+Aprobaciones detenidas
+Ninguna pasó de su plazo
 Los avisos automáticos están apagados: por ahora no se avisa a nadie. Cuenta solo horas de trabajo.
 Por corregir
-Activo y estado de RH de una persona dicen lo mismo (Baja = inactivo)., Importante · Personal · 9 registros
-Activo y estado de RH de una persona dicen lo mismo (Baja = inactivo).
-Importante · Personal · 9 registros
-La clave de rol de cada persona es la misma que la clave de organización de su rol., Importante · Personal · 6 registros
-La clave de rol de cada persona es la misma que la clave de organización de su rol.
-Importante · Personal · 6 registros
-Toda actividad Finalizada tiene aprobada la evidencia de cada persona que la ejecuta., Por revisar · Actividades · 1 registro
-Toda actividad Finalizada tiene aprobada la evidencia de cada persona que la ejecuta.
-Por revisar · Actividades · 1 registro
-Toda actividad Finalizada tiene su fecha de finalización., Por revisar · Actividades · 1 registro
-Toda actividad Finalizada tiene su fecha de finalización.
-Por revisar · Actividades · 1 registro
+9 personas con acceso que no coincide con su estado en RH, Importante · Personal
+9 personas con acceso que no coincide con su estado en RH
+Importante · Personal
+Sin uso 16
+Sin uso 13
+Sin uso 2
+Sin uso 3
+Sin uso 4
+Sin uso 5
+Sin uso 6
+Sin uso 12
+Sin uso 15
+6 personas con un rol que no coincide con su puesto, Importante · Personal
+6 personas con un rol que no coincide con su puesto
+Importante · Personal
+1 actividad finalizada con evidencia sin aprobar, Por revisar · Actividades
+1 actividad finalizada con evidencia sin aprobar
+Por revisar · Actividades
+1 actividad finalizada sin fecha de término, Por revisar · Actividades
+1 actividad finalizada sin fecha de término
+Por revisar · Actividades
 Datos que Nexara encontró mal.
-Abrir en la web, Servidor y funciones automáticas
-Abrir en la web
-Servidor y funciones automáticas
+Cómo está Nexara
+Servidor y servicios, 1 con falla
+Servidor y servicios
+1 con falla
 Nexara nunca cambia sola pagos, nómina, horas trabajadas ni facturas, y nunca escribe a clientes. Borrar datos y publicar las apps siempre pide tu aprobación.
+Resumen
+Reglas
+Empresa
