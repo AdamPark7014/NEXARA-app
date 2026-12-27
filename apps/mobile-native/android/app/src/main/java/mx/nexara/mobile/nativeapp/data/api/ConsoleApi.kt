@@ -1103,6 +1103,7 @@ data class UserProfileMeDto(
     /** Nº de empleado ERP; la web lo usa como último recurso para la ficha ACS. */
     val employeeNumber: String? = null,
     val perfil: UserProfileDataDto? = null,
+    val puesto: String? = null,
     val role: UserRoleRefDto? = null,
     val department: UserDepartmentRefDto? = null,
 )

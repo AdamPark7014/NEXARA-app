@@ -125,6 +125,13 @@ struct ActivityCoreDetailView: View {
         ActivityParse.str(row["retiradoAt"]).trimmingCharacters(in: .whitespaces).isEmpty
     }
 
+    /// La hace una sola persona, es quien mira y sigue abierta: «Evidencias del equipo» repetiría sus propios pasos.
+    /// Al mandarla a revisión sí sale, con lo que entregó y lo que le contesten.
+    private var laHaceSolo: Bool {
+        assignees.filter { isActive($0) }.count == 1 && miFila != nil
+            && estatus.range(of: "^\\s*(pendiente|en proceso)", options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
     /// Mi fila activa del equipo (Android `miFila`).
     private var miFila: [String: Any]? {
         guard let myId else { return nil }
@@ -681,7 +688,8 @@ struct ActivityCoreDetailView: View {
                                     iniciada: trayectoIniciada,
                                     entregada: TrayectoRules.entregada(estatus, fotoSalida: tieneFotoSalida),
                                     cancelada: TrayectoRules.cancelada(estatus),
-                                    deOficina: TrayectoRules.deOficina(coreKind: text("coreKind"), ticketTypeCustom: text("ticketTypeCustom")),
+                                    // La API ya dice qué tipo se hace en la computadora (cotizar, conciliar, planos): ahí no se sale al sitio.
+                                    deOficina: flow?.deEscritorio == true || TrayectoRules.deOficina(coreKind: text("coreKind"), ticketTypeCustom: text("ticketTypeCustom")),
                                     refreshToken: "\(recarga)-\(estatus)-\(inicioRealPropio)-\(flowTick)",
                                     separacionArriba: separacionTrayecto,
                                     onAviso: { snack = $0 }
@@ -772,14 +780,16 @@ struct ActivityCoreDetailView: View {
                         refreshToken: recarga,
                         onAviso: { snack = $0 }
                     )
-                    NxAgrupada {
-                        NxPanelShell(spacing: 8) {
-                            Text("Evidencias del equipo")
-                                .font(NxType.titleMedium)
-                                .foregroundStyle(NxColors.fg)
-                                .accessibilityAddTraits(.isHeader)
-                            TeamEvidenceCompactView(activityId: activityId, refreshToken: teamRefresh) {
-                                tab = .evidencias
+                    if !laHaceSolo {
+                        NxAgrupada {
+                            NxPanelShell(spacing: 8) {
+                                Text("Evidencias del equipo")
+                                    .font(NxType.titleMedium)
+                                    .foregroundStyle(NxColors.fg)
+                                    .accessibilityAddTraits(.isHeader)
+                                TeamEvidenceCompactView(activityId: activityId, refreshToken: teamRefresh) {
+                                    tab = .evidencias
+                                }
                             }
                         }
                     }
@@ -962,6 +972,7 @@ struct ActivityCoreDetailView: View {
                         fallbackPhotoRequired: ActivityParse.int(raw["evidencePhotoRequired"]),
                         fallbackIndicaciones: text("indicaciones"),
                         fallbackPrioridad: text("prioridad"),
+                        sinIniciar: estatus.lowercased().hasPrefix("pendiente"),
                         embedded: true,
                         onChanged: {
                             teamRefresh += 1
@@ -976,8 +987,10 @@ struct ActivityCoreDetailView: View {
                         onFallo: { snack = $0 }
                     )
                 }
-                NxPanelShell {
-                    TeamEvidenceView(activityId: activityId, refreshToken: teamRefresh, onRevisada: { recarga += 1 })
+                if !laHaceSolo {
+                    NxPanelShell {
+                        TeamEvidenceView(activityId: activityId, refreshToken: teamRefresh, onRevisada: { recarga += 1 })
+                    }
                 }
                 Spacer().frame(height: NxSpacing.xl)
             }
@@ -1111,7 +1124,8 @@ struct ActivityCoreDetailView: View {
     private func secundariasDetalle(_ dock: ActivityDockRules.Dock) -> [ActivityDockSecondary] {
         var lista: [ActivityDockSecondary] = []
         if dock.pausable { lista.append(pausarSecundaria) }
-        if tab == .evidencias, let capturaDock = dockEvidencias, capturaDock.enabled {
+        // Sin iniciar hay un solo botón: la captura sale en cuanto corre el reloj.
+        if dock.kind != .iniciar, tab == .evidencias, let capturaDock = dockEvidencias, capturaDock.enabled {
             lista.append(ActivityDockSecondary(label: capturaDock.label, systemImage: capturaDock.systemImage, action: capturaDock.onPrimary))
         }
         return lista

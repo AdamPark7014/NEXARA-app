@@ -5,6 +5,11 @@
 
 
 
+- **2026-12-27 13:00 México (27-12 19:00 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Un solo puesto por persona y la actividad de oficina con un solo botón.** SIN PUBLICAR Y SIN DESPLEGAR. Falta su CI (aquí solo la revisión estructural de iOS).
+  Puesto: Usuarios, Asistencia del equipo y el perfil enseñaban el nombre del rol («Administrativo») y «¿Quién va?» el puesto («Contabilidad»). Ahora todos el puesto; sin puesto capturado, el rol. En la API solo cambia `roleName` de la asistencia del equipo, que es texto para leer.
+  Actividad: antes de iniciar hay un solo botón (en Evidencias salían «Iniciar actividad» y «Empezar»). La API deja hecho el primer paso al iniciar algo de escritorio; en campo la foto de entrada sigue obligatoria. Lo de escritorio ya no pregunta «¿Vas al sitio?». «Evidencias del equipo» no sale si la hace una sola persona y sigue abierta.
+  Robots: la siembra asigna lo de oficina con su tipo e indicaciones propias; antes conciliar gastos pedía fotos de cada equipo.
+  Web: no se tocó (toma el puesto de asistencia de la API). API: hecho. Android: hecho. iOS: hecho.
 - **2026-12-27 12:54 México (27-12 18:54 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Almacén con un solo buscador, «Aprobar» en la web y cifras que no se contradicen.** SIN PUBLICAR Y SIN DESPLEGAR. Falta su CI (en la laptop solo la revisión estructural de iOS; ni Kotlin, ni Swift, ni las pruebas web se corrieron aquí).
   Ronda 5, notas de revisores nuevos, tomadas ANTES de las tandas séptima a novena: iPhone entre 6 y 7 (qa.soporte sin calificar: el robot no pasó del login); tableta Android parada gerencia 5, dirección 5.5, finanzas 5, ventas 5, arquitecto 5.5, lizeth 7, tere 7, campo 7, diseño 7.5, soporte 8 (operaciones era captura vieja). Ninguna llega a 10.
   Almacén (las dos apps): tocar un producto abre su ficha (ad487eb90). Quien opera tiene un solo campo que filtra y busca códigos; si lo escrito existe pero no está bajo mínimo, abre Inventario. Pedir, comprar, lotes, almacenes y artículo nuevo van en un renglón que se abre ahí mismo.

@@ -185,7 +185,9 @@ fun EvidenceCaptureFlow(
     var success by remember { mutableStateOf<String?>(null) }
     var successIcon by remember { mutableStateOf<ImageVector>(NxGlyph.DONE.icon) }
 
-    LaunchedEffect(activity.id, reloadKey) {
+    // Al iniciar desde esta misma pestaña el paso avanza en el servidor: se vuelve a leer y no se ofrece «Empezar» otra vez.
+    val sinIniciar = activity.estatus.startsWith("pendiente", ignoreCase = true)
+    LaunchedEffect(activity.id, sinIniciar, reloadKey) {
         loading = true
         loadError = null
         try {

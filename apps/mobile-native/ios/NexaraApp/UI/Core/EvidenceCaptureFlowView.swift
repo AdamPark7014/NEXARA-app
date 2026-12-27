@@ -51,6 +51,8 @@ struct EvidenceCaptureFlowView: View {
     var fallbackIndicaciones: String? = nil
     /// Prioridad del detalle, por si `me/activities` no trae esta actividad.
     var fallbackPrioridad: String? = nil
+    /// Al iniciar desde esta misma pestaña el paso avanza en el servidor: se vuelve a leer y no se ofrece «Empezar» otra vez.
+    var sinIniciar: Bool = false
     /// Dentro de otro ScrollView (no pone el suyo).
     var embedded: Bool = false
     var onChanged: (() -> Void)? = nil
@@ -353,7 +355,7 @@ struct EvidenceCaptureFlowView: View {
                 }
             }
         }
-        .task {
+        .task(id: sinIniciar) {
             await load()
             await abrirCamaraPedida()
         }

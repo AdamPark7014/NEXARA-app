@@ -165,15 +165,17 @@ async function jornada() {
     titulo, indicaciones: 'Dejar el área limpia y tomar foto de cada equipo.', activityType: 'INTERNAL', creadoPorId: id[de], responsableId: id[a],
     tiempoEstimadoMin: 60, fechaAsignacion: hora(0), fechaEntregaEsperada: hora(fin), fechaMaxima: hora(fin), evidencePhotoRequired: 2, ...mas,
   }, `asignar «${titulo}»`);
+  // Lo de escritorio va con su tipo, como al asignar desde la app: sin él, conciliar gastos pedía fotos de cada equipo.
+  const OFICINA = { tipoClave: 'operativo.oficina', coreKind: 'administrativa', ticketType: 'OTRO', ticketTypeCustom: 'ADMINISTRATIVA', indicaciones: 'Dejarlo listo hoy y avisar si falta algo.', evidencePhotoRequired: undefined };
   const revisada = await asigna('operaciones', 'qa.campo', 'Instalar 4 cámaras en el acceso', 2);
   await asigna('operaciones', 'qa.campo', 'Configurar el grabador', 3);
   const corriendo = await asigna('operaciones', 'qa.campo2', 'Canalizar el pasillo B', 2);
-  await asigna('direccion.operaciones', 'operaciones', 'Revisar material de la semana', 3);
-  await asigna('direccion.operaciones', 'qa.arquitecto', 'Levantamiento del Plantel Norte', 3);
-  await asigna('gerencia', 'direccion.operaciones', 'Plan de trabajo de mañana', 3);
-  await asigna('gerencia', 'qa.diseno', 'Lámina de accesos para el cliente', 3);
-  await asigna('direccion.operaciones', 'administracion.ventas', 'Cotizar accesos del Colegio Montebello', 3);
-  await asigna('gerencia', 'finanzas', 'Conciliar gastos de la semana', 3);
+  await asigna('direccion.operaciones', 'operaciones', 'Revisar material de la semana', 3, OFICINA);
+  await asigna('direccion.operaciones', 'qa.arquitecto', 'Levantamiento del Plantel Norte', 3, { indicaciones: 'Medir recorridos y ubicar cada cámara.' });
+  await asigna('gerencia', 'direccion.operaciones', 'Plan de trabajo de mañana', 3, OFICINA);
+  await asigna('gerencia', 'qa.diseno', 'Lámina de accesos para el cliente', 3, { ...OFICINA, indicaciones: 'Una lámina por acceso, con medidas.' });
+  await asigna('direccion.operaciones', 'administracion.ventas', 'Cotizar accesos del Colegio Montebello', 3, { ...OFICINA, indicaciones: 'Con el precio de esta semana.' });
+  await asigna('gerencia', 'finanzas', 'Conciliar gastos de la semana', 3, { ...OFICINA, indicaciones: 'Cada gasto con su comprobante.' });
 
   const e = `/activity-evidence/${revisada.id}`;
   await pide('qa.campo', 'POST', `/me/activities/${revisada.id}/iniciar`, {}, 'iniciar actividad');

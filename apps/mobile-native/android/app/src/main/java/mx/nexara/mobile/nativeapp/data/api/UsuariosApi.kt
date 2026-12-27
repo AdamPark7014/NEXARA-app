@@ -28,6 +28,8 @@ data class UsuarioCuentaDto(
     val isActive: Boolean? = null,
     val employeeNumber: String? = null,
     val role: UsuarioRefDto? = null,
+    /** Cómo se le dice a su puesto («Encargado de proyectos»); el rol es el permiso. */
+    val puesto: String? = null,
     val department: UsuarioRefDto? = null,
     val manager: UsuarioRefDto? = null,
     val lastLoginAt: String? = null,

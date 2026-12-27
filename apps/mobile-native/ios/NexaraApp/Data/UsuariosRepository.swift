@@ -28,6 +28,8 @@ struct UsuarioCuenta: Decodable, Hashable, Identifiable {
     /// Va al final a propósito (valor `nil` por omisión): el inicializador de siempre sigue sirviendo.
     var telefono: String?
     var avatarUrl: String?
+    /// Cómo se le dice a su puesto («Encargado de proyectos»); el rol es el permiso.
+    var puesto: String?
 }
 
 final class UsuariosRepository {

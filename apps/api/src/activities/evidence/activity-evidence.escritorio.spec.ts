@@ -49,6 +49,20 @@ describe('trabajo de escritorio: empezar y terminar sin foto', () => {
     expect(prisma.activityEvidence.update).not.toHaveBeenCalled();
   });
 
+  it('«Iniciar» algo de escritorio ya deja hecho su primer paso', async () => {
+    const { service, prisma } = armar('operativo.oficina', 'ENTRY_PHOTO');
+    await expect(service.empezarDeEscritorio({ activityId: 5, userId: 9, companyId: 7, at: new Date() })).resolves.toBe(true);
+    expect(prisma.activityEvidence.update.mock.calls[0][0].data.status).toBe('EVIDENCE_PHOTOS');
+  });
+
+  it('«Iniciar» en campo no se salta la foto de entrada, ni repite un paso ya hecho', async () => {
+    for (const [tipo, estado] of [['proyectos.instalacion', 'ENTRY_PHOTO'], ['operativo.oficina', 'EXIT_PHOTO']]) {
+      const { service, prisma } = armar(tipo, estado);
+      await expect(service.empezarDeEscritorio({ activityId: 5, userId: 9, companyId: 7, at: new Date() })).resolves.toBe(false);
+      expect(prisma.activityEvidence.update).not.toHaveBeenCalled();
+    }
+  });
+
   it('una instalación sin foto de salida no termina', async () => {
     const { service } = armar('proyectos.instalacion', 'EXIT_PHOTO');
     await expect(service.saveExitPhoto(5, 9, '', 19, -98, 7)).rejects.toThrow('foto de salida');

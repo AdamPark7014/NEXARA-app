@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
+import mx.nexara.mobile.nativeapp.data.api.ActivityDto
 import mx.nexara.mobile.nativeapp.data.api.EvidenceCampoDto
 import mx.nexara.mobile.nativeapp.data.api.EvidenceFlowDto
 
@@ -172,6 +173,16 @@ object ActivityDockRules {
             }
             Paso(step = s, label = CoreActivityRules.stepLabel(s, coreKind, escritorio), estado = estado, detalle = detalle)
         }
+    }
+
+    /**
+     * La hace una sola persona, es quien mira y sigue abierta: «Evidencias del equipo» repetiría sus propios pasos.
+     * Al mandarla a revisión sí sale, con lo que entregó y lo que le contesten.
+     */
+    fun laHaceSolo(activity: ActivityDto, miId: Long?): Boolean {
+        val activos = activity.assignees.orEmpty().filter { it.retiradoAt.isNullOrBlank() }
+        return miId != null && activos.size == 1 && activos.first().user?.id == miId &&
+            Regex("^(pendiente|en proceso)", RegexOption.IGNORE_CASE).containsMatchIn(activity.estatus.trim())
     }
 
     /** «3 de 5» para el encabezado de la lista de pasos. */

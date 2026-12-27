@@ -3397,7 +3397,8 @@ export class AttendanceService {
           /** Teléfono del perfil (`UserProfile.telefono`) para llamar o escribir desde la tarjeta; `null` si no lo capturó. */
           telefono: user.perfil?.telefono?.trim() || null,
           department: user.department?.nombre,
-          roleName: user.role.nombre,
+          /** Su puesto, como en «¿Quién va?» y el organigrama; sin puesto capturado, el nombre de su rol. */
+          roleName: user.puesto?.trim() || user.role.nombre,
           roleFlags: {
             accesoConsole: Boolean(user.role?.accesoConsole),
             accesoConsoleAdmin: Boolean(user.role?.accesoConsoleAdmin),

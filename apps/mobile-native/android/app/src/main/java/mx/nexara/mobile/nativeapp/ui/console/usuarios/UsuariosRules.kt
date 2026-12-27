@@ -60,7 +60,9 @@ object UsuariosRules {
     fun conteos(lista: List<UsuarioCuentaDto>, ahora: Instant): Map<Foco, Int> =
         Foco.entries.associateWith { f -> lista.count { cumple(it, f, ahora) } }
 
-    fun puesto(u: UsuarioCuentaDto): String? = u.role?.nombre?.trim()?.takeIf { it.isNotEmpty() }
+    /** Su puesto, el mismo que en «¿Quién va?» y el organigrama; sin puesto capturado, el nombre de su rol. */
+    fun puesto(u: UsuarioCuentaDto): String? =
+        listOf(u.puesto, u.role?.nombre).firstNotNullOfOrNull { t -> t?.trim()?.takeIf { it.isNotEmpty() } }
 
     fun area(u: UsuarioCuentaDto): String? = u.department?.nombre?.trim()?.takeIf { it.isNotEmpty() }
 

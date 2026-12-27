@@ -361,7 +361,8 @@ fun ActivityDetailScreen(
                         secondary = buildList {
                             if (d.pausable) add(pausar)
                             val captura = dockEvidencias
-                            if (selectedTab == ACTIVITY_TAB_EVIDENCIAS && captura != null && captura.enabled) {
+                            // Sin iniciar hay un solo botón: la captura sale en cuanto corre el reloj.
+                            if (d.kind != ActivityDockRules.Kind.INICIAR && selectedTab == ACTIVITY_TAB_EVIDENCIAS && captura != null && captura.enabled) {
                                 add(DockSecondary(label = captura.label, icon = captura.icon, onClick = captura.onPrimary))
                             }
                         },
@@ -550,7 +551,8 @@ fun ActivityDetailScreen(
                                                 detail.estatus.contains("proceso", ignoreCase = true),
                                             entregada = TrayectoRules.entregada(detail.estatus, !flow?.exitPhotoUrl.isNullOrBlank()),
                                             cancelada = TrayectoRules.cancelada(detail.estatus),
-                                            deOficina = TrayectoRules.deOficina(detail.coreKind, detail.ticketTypeCustom),
+                                            // La API ya dice qué tipo se hace en la computadora (cotizar, conciliar, planos): ahí no se sale al sitio.
+                                            deOficina = flow?.deEscritorio == true || TrayectoRules.deOficina(detail.coreKind, detail.ticketTypeCustom),
                                             refreshKey = listOf(recarga, detail.estatus, miFila?.inicioRealAt, flowTick),
                                             onAviso = { mensaje -> scope.launch { snackbarHostState.showSnackbar(mensaje) } },
                                         )
@@ -627,17 +629,19 @@ fun ActivityDetailScreen(
                                             onAviso = { mensaje -> scope.launch { snackbarHostState.showSnackbar(mensaje) } },
                                         )
                                     }
-                                    NxPanelShell {
-                                        Text(
-                                            "Evidencias del equipo",
-                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                            color = c.fg,
-                                        )
-                                        TeamEvidenceSection(
-                                            activityId = detail.id,
-                                            compact = true,
-                                            onOpenFull = { selectedTab = ACTIVITY_TAB_EVIDENCIAS },
-                                        )
+                                    if (!ActivityDockRules.laHaceSolo(detail, user?.id)) {
+                                        NxPanelShell {
+                                            Text(
+                                                "Evidencias del equipo",
+                                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                                color = c.fg,
+                                            )
+                                            TeamEvidenceSection(
+                                                activityId = detail.id,
+                                                compact = true,
+                                                onOpenFull = { selectedTab = ACTIVITY_TAB_EVIDENCIAS },
+                                            )
+                                        }
                                     }
                                     IncidenciasSection(
                                         activityId = detail.id,

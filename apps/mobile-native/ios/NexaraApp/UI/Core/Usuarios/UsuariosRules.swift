@@ -70,8 +70,10 @@ enum UsuariosRules {
         Dictionary(uniqueKeysWithValues: Foco.allCases.map { f in (f, lista.filter { cumple($0, foco: f, ahora: ahora) }.count) })
     }
 
+    /// Su puesto, el mismo que en «¿Quién va?» y el organigrama; sin puesto capturado, el nombre de su rol.
     static func puesto(_ u: UsuarioCuenta) -> String? {
-        u.role?.nombre?.trimmingCharacters(in: .whitespaces).nilSiVacio
+        u.puesto?.trimmingCharacters(in: .whitespaces).nilSiVacio
+            ?? u.role?.nombre?.trimmingCharacters(in: .whitespaces).nilSiVacio
     }
 
     static func area(_ u: UsuarioCuenta) -> String? {

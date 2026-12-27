@@ -87,7 +87,9 @@ final class MyProfileRepository {
             nombre: ConsoleHelpers.mapStr(map, "nombre"),
             email: ConsoleHelpers.mapStr(map, "email"),
             employeeNumber: ConsoleHelpers.mapStr(map, "employeeNumber"),
-            roleName: ConsoleHelpers.mapStr(map["role"] as? [String: Any] ?? [:], "nombre"),
+            // El puesto como lo ven los demás; sin puesto capturado, el nombre del rol.
+            roleName: ConsoleHelpers.mapStr(map, "puesto").nilSiVacio
+                ?? ConsoleHelpers.mapStr(map["role"] as? [String: Any] ?? [:], "nombre"),
             departmentName: ConsoleHelpers.mapStr(map["department"] as? [String: Any] ?? [:], "nombre"),
             estatus: ConsoleHelpers.mapStr(perfil, "estatus"),
             fields: fields

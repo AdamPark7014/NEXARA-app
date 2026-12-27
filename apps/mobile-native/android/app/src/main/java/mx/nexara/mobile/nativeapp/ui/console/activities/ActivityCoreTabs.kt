@@ -109,8 +109,10 @@ fun ActivityEvidenciasTab(
         if (role == CoreActivityRules.CaptureRole.CAPTURA) {
             EvidenceCaptureFlow(activity = activity, onFlowChanged = { refreshKey++ }, onEnviada = onCambioDeEstado, dockHost = dockHost)
         }
-        NxPanelShell {
-            TeamEvidenceSection(activityId = activity.id, refreshKey = refreshKey, onRevisada = onCambioDeEstado)
+        if (!ActivityDockRules.laHaceSolo(activity, viewerId)) {
+            NxPanelShell {
+                TeamEvidenceSection(activityId = activity.id, refreshKey = refreshKey, onRevisada = onCambioDeEstado)
+            }
         }
         Spacer(Modifier.height(24.dp))
     }

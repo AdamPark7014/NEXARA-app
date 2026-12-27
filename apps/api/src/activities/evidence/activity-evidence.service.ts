@@ -749,6 +749,21 @@ export class ActivityEvidenceService {
     return Boolean(act && esDeEscritorio(act));
   }
 
+  /**
+   * «Iniciar» en algo de escritorio ya es su «Empezar»: no hay foto que tomar, así que el paso queda hecho y sigue
+   * adjuntar la evidencia. En campo no hace nada: la foto de entrada sigue siendo obligatoria. Nunca tumba el inicio.
+   */
+  async empezarDeEscritorio(p: { activityId: number; userId: number; companyId?: number | null; at: Date }): Promise<boolean> {
+    if (!(await this.esDeEscritorioPorId(p.activityId))) return false;
+    const evidence = await this.getOrCreateActivityEvidence(p.activityId, p.userId, p.companyId);
+    if (evidence.status !== 'ENTRY_PHOTO') return false;
+    await this.prisma.activityEvidence.update({
+      where: { id: evidence.id },
+      data: { entryPhotoUploadedAt: p.at, status: 'EVIDENCE_PHOTOS' },
+    });
+    return true;
+  }
+
   async saveEntryPhoto(
     activityId: number,
     userId: number,

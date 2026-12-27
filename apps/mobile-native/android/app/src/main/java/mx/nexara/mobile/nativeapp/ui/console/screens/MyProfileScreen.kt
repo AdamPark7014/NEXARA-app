@@ -150,6 +150,8 @@ data class MyProfileUiState(
     val hybrid: HybridItemDto? = null,
     val employeeNumber: String? = null,
     val roleName: String? = null,
+    /** Su puesto, el mismo que ven los demás; vacío = se usa el rol. */
+    val puesto: String? = null,
     val departmentName: String? = null,
 ) {
     /** «Perfil completo»: los mismos 7 campos que cuenta la web. */
@@ -263,6 +265,7 @@ class MyProfileViewModel(app: android.app.Application) : AndroidViewModel(app) {
                         hybrid = hybrid?.items?.firstOrNull(),
                         employeeNumber = me.employeeNumber,
                         roleName = me.role?.nombre,
+                        puesto = me.puesto?.trim()?.ifEmpty { null },
                         departmentName = me.department?.nombre,
                     )
                 }
@@ -490,7 +493,7 @@ fun MyProfileScreen(
                 when {
                     user.isClient -> "Portal de clientes"
                     user.isBranchUser -> "Portal de sucursal"
-                    else -> PerfilV2Rules.puestoLegible(user.role, isSuperAdmin)
+                    else -> PerfilV2Rules.puestoLegible(profileState.puesto ?: user.role, isSuperAdmin)
                 },
                 user.department,
             )

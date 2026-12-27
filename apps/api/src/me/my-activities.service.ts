@@ -532,6 +532,12 @@ export class MyActivitiesService {
     // Su reloj empieza a correr (o se reanuda, si lo había detenido su salida de ayer).
     if (!despachador) {
       await this.sesiones?.abrir({ activityId, userId: viewer.id, at: ahora, companyId });
+      // De escritorio no hay foto de entrada: iniciar ya es su «Empezar» y no se pide otro toque.
+      try {
+        await this.evidence.empezarDeEscritorio({ activityId, userId: viewer.id, companyId, at: ahora });
+      } catch (error) {
+        this.logger.warn(`Empezar de escritorio ${activityId}/${viewer.id}: ${error instanceof Error ? error.message : String(error)}`);
+      }
     }
     // Llegó: si venía en camino a esta actividad, la ida termina aquí (el trayecto no es su reloj).
     await this.trayectos?.cerrarAbiertos({ userId: viewer.id, companyId, at: ahora, motivo: 'INICIO', activityId, tipo: 'IDA' });
