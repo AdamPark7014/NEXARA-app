@@ -51,7 +51,7 @@ describe('misVehiculos · actividad del viaje en curso', () => {
     const libre = { id: 11, nombre: 'Nissan Frontier', placas: 'TXA-12-34' };
     const { service, prisma } = build([], [libre, { ...libre, id: 12 }]);
     jest.spyOn(service as any, 'filaFlotilla').mockImplementation((a: any) => ({ id: a.id, disponible: true }));
-    prisma.vehicleControl.findMany.mockResolvedValueOnce([]).mockResolvedValueOnce([{ vehiculoId: 11 }]);
+    prisma.vehicleControl.findMany.mockResolvedValueOnce([]).mockResolvedValueOnce([{ vehicleId: 11 }]);
     const { disponibles } = await service.misVehiculos(5, 1);
     expect(disponibles.map((v: any) => [v.id, v.pedidaPorOtro])).toEqual([[11, true], [12, false]]);
     expect(prisma.vehicleControl.findMany.mock.calls[1][0].where).toMatchObject({ companyId: 1, estatusAprobacion: 'Pendiente' });

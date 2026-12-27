@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.control
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -273,7 +274,17 @@ private fun HojaArea(a: Area, vista: VistaConfigLlamadasDto?, st: ControlUiState
                     }
                 }
             }
-            if (ReglasControlRules.tandasLimpias(tandas).isEmpty()) NxInfoNote(ReglasControlRules.AREA_SIN_NADIE)
+            if (ReglasControlRules.tandasLimpias(tandas).isEmpty()) {
+                // Se pierden llamadas: es un aviso, no una nota informativa. Igual en iPhone.
+                androidx.compose.material3.Text(
+                    ReglasControlRules.AREA_SIN_NADIE,
+                    style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                    color = mx.nexara.mobile.nativeapp.ui.enterprise.NxColors.WarningText,
+                    modifier = Modifier.fillMaxWidth()
+                        .background(mx.nexara.mobile.nativeapp.ui.enterprise.NxColors.WarningSoft, androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                )
+            }
             if (puede && tandas.size < ReglasControlRules.MAX_TANDAS && tandas.none { it.isEmpty() }) {
                 NxSecondaryButton("Agregar tanda", onClick = { tandas = tandas + listOf(emptyList()) }, enabled = libre)
             }

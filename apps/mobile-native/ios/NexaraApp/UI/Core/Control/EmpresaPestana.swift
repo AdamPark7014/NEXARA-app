@@ -312,7 +312,17 @@ private struct HojaArea: View {
                     MoreNotaDeAlcance(texto: esDireccion ? "No se pudo leer la lista del equipo. Cierra y jala hacia abajo para volver a intentar." : "Lo cambia dirección.")
                 }
                 ForEach(Array(tandas.enumerated()), id: \.offset) { i, t in tanda(i, t) }
-                if ReglasControlRules.tandasLimpias(tandas).isEmpty { MoreNotaDeAlcance(texto: ReglasControlRules.areaSinNadie) }
+                if ReglasControlRules.tandasLimpias(tandas).isEmpty {
+                    // Se pierden llamadas: es un aviso, no una nota informativa. Igual en Android.
+                    Text(ReglasControlRules.areaSinNadie)
+                        .font(NxV2Type.secundario)
+                        .foregroundStyle(NxColors.warningText)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 12)
+                        .background(NxColors.warningSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                }
                 if puede, tandas.count < ReglasControlRules.maxTandas, !tandas.contains(where: \.isEmpty) {
                     NxSecondaryButton("Agregar tanda") { tandas.append([]) }
                 }

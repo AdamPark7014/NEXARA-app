@@ -6,7 +6,9 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -21,6 +23,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.unit.dp
 import mx.nexara.mobile.nativeapp.ui.console.more.MorePastilla
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreSelectorDeVista
 import mx.nexara.mobile.nativeapp.ui.theme.NexaraTheme
@@ -35,8 +38,8 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * El degradado del carrusel de chips tiene que PINTARSE de verdad (la ronda 2 no lo veía en ninguna
- * captura): con más chips a la derecha, el borde derecho de la fila es del color de fondo; sin más
- * chips, no hay degradado. Se mide en píxeles reales del Robolectric nativo.
+ * captura): con más chips a la derecha, el borde se vuelve transparente y se ve el fondo que haya detrás; sin
+ * más chips, no hay degradado. Se mide en píxeles reales del Robolectric nativo.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w360dp-h640dp-xxhdpi", application = android.app.Application::class)
@@ -45,13 +48,13 @@ class NxChipCarouselTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private fun pantalla(chips: Int) {
+    private fun pantalla(chips: Int, anchoDelChip: Modifier = Modifier) {
         compose.setContent {
             NexaraTheme {
-                Box(Modifier.fillMaxSize().background(Color.White).testTag("raiz")) {
-                    NxChipCarousel(modifier = Modifier.testTag("carrusel"), fade = Color.Red) {
+                Box(Modifier.fillMaxSize().background(Color.Red).testTag("raiz")) {
+                    NxChipCarousel(modifier = Modifier.testTag("carrusel"), contentPadding = PaddingValues(0.dp)) {
                         repeat(chips) { i ->
-                            NxFilterChip(selected = i == 0, onClick = {}, label = { Text("Filtro número $i") })
+                            NxFilterChip(selected = i == 0, onClick = {}, modifier = anchoDelChip, label = { Text("Filtro número $i") })
                         }
                     }
                 }
@@ -98,7 +101,8 @@ class NxChipCarouselTest {
 
     @Test
     fun `con pocos chips no hay degradado`() {
-        pantalla(chips = 2)
+        // Un solo chip del ancho exacto de la pantalla (360 dp): llega al borde y no hay más a la derecha.
+        pantalla(chips = 1, anchoDelChip = Modifier.width(360.dp))
         val bmp = captura()
         assertEquals(false, esRojo(bmp.getPixel(bmp.width - 1, 24 * 3)))
     }

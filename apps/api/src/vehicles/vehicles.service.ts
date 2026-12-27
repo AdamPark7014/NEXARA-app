@@ -1757,12 +1757,12 @@ export class VehiclesService {
       this.enElTaller(companyId),
       // Pedidas por otra persona y sin decidir: siguen libres, pero se avisa (sin decir quién) para no ofrecerlas como si nada.
       this.prisma['vehicleControl'].findMany({
-        where: { ...where, estatusAprobacion: 'Pendiente', vehiculoId: { not: null }, solicitanteId: { not: userId } },
-        select: { vehiculoId: true },
+        where: { ...where, estatusAprobacion: 'Pendiente', vehicleId: { not: null }, solicitanteId: { not: userId } },
+        select: { vehicleId: true },
         take: 200,
       }),
     ]);
-    const pedidasPorOtros = new Set((pedidas ?? []).map((c: any) => c.vehiculoId));
+    const pedidasPorOtros = new Set((pedidas ?? []).map((c: any) => c.vehicleId));
 
     // Lo que se puede tomar ahora y, para pedir con fecha, todas: cuál anda afuera y hasta cuándo (sin decir con quién).
     const flotilla = assets.map((a: any) => {
