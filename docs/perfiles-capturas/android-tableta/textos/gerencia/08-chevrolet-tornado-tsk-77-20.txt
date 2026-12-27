@@ -1,12 +1,12 @@
-Viernes, 25 de diciembre
-Buenas noches, Andrés
-3 decisiones te esperan. Lo demás va en orden.
+Sábado, 26 de diciembre
+Buenas tardes, Andrés
+4 decisiones te esperan. Lo demás va en orden.
 Lo que te espera hoy
-3 te toca decidir
-3
+4 te toca decidir
+4
 te toca decidir
 Te toca decidir
-Ver las 3
+Ver las 4
 Chevrolet Tornado · TSK-77-20
 Préstamos de vehículo · Pablo Nieto · Llevar cámaras y escalera
 Rechazar Chevrolet Tornado · TSK-77-20
@@ -14,11 +14,11 @@ Rechazar
 Aprobar Chevrolet Tornado · TSK-77-20
 Aprobar
 Escalera de tijera
-Pablo Nieto · Herramienta por aprobar
+Pablo Nieto · Herramienta
 Aprobar Escalera de tijera
 Aprobar
 REQ-000001 · Cable para Plantel Norte
-Hugo Paredes · Requisiciones por aprobar
+Hugo Paredes · Requisiciones
 Aprobar REQ-000001 · Cable para Plantel Norte
 Aprobar
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
@@ -30,9 +30,15 @@ en obra
 por cerrar
 0
 en riesgo
-Servicios, Clientes de servicio y sus sucursales
+Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
 Servicios
 Clientes de servicio y sus sucursales
+0
+clientes
+0
+tickets abiertos
+0
+anteriores
 Comercial, Clientes que solo piden suministro de equipo
 Comercial
 Clientes que solo piden suministro de equipo
@@ -51,8 +57,8 @@ Supervisión
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
+Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 3 sin leer
-3
+Notificaciones, 19 sin leer
+19
 Mi perfil
-Abrir Nexi y tus chats

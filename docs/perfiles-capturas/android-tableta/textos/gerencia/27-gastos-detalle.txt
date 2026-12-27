@@ -1,19 +1,18 @@
 Cerrar hoja
+Gasto
+Cancelar
 Papelería
 $850.00
 Aprobado
 Fecha del gasto
-24 dic 2026
+26 dic 2026
 Categoría
 Otro
 De quién
 Carmen Ibarra
 Folio contable
-GAS-1-2026-12-25
+GAS-1-2026-12-26
 Comprobante
 Comprobante del gasto
 Comprobante (opcional)
-Tomar foto
-Adjuntar archivo (PDF o imagen)
-Marcar como pagado
-Al marcarlo, el sistema levanta la póliza contable con su folio.
+Marcar pagado

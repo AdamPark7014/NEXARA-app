@@ -5,10 +5,7 @@ Nueva reunión
 Agenda
 Minutas
 Llamadas
-reunión hoy: 1
-1
-reunión hoy
-Hoy
+Mañana
 Arranque del día
 En persona · 2 personas · la convocó Rosa
 10:00
@@ -17,8 +14,8 @@ Aquí ves sus acuerdos sin perder la lista.
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
-Chat
+Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 5 sin leer
-5
+Notificaciones, 13 sin leer
+13
 Mi perfil

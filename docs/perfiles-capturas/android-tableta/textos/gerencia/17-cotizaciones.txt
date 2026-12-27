@@ -1,7 +1,7 @@
 Volver
 Cotizaciones
-Nueva cotización
 Archivo
+Nueva cotización
 Todas
 1
 Por cerrar
@@ -21,8 +21,8 @@ Aquí ves sus partidas sin perder la lista.
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
-Chat
+Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 3 sin leer
-3
+Notificaciones, 19 sin leer
+19
 Mi perfil

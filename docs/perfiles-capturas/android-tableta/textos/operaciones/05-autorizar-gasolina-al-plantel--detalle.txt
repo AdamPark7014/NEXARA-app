@@ -1,28 +1,27 @@
-Viernes, 25 de diciembre
-Buenas noches, Diego
+Sábado, 26 de diciembre
+Buenas tardes, Diego
 4 decisiones te esperan. Lo demás va en orden.
 Lo que te espera hoy
 4 te toca decidir
 4
 te toca decidir
-0 / 4 asistencia
-0 / 4
-asistencia
 Te toca decidir
 Ver las 3
 Autorizaste «Gasolina al Plantel Norte».
 Permiso · Pablo Nieto
-Permisos y cambios de personal · 5 ene · de 16:00 a 18:00 · Cita médica
+Permisos y cambios de personal · 7 ene · de 16:00 a 18:00 · Cita médica
 Rechazar Permiso · Pablo Nieto
 Rechazar
 Aprobar Permiso · Pablo Nieto
 Aprobar
 Vacaciones · Ana Solís
-Del 13 ene al 17 ene · 3 días · Viaje familiar · Permisos y cambios de personal
+Del 15 ene al 19 ene · 3 días · Viaje familiar · Permisos y cambios de personal
 Aprobar Vacaciones · Ana Solís
 Aprobar
 Instalar 4 cámaras en el acceso
-Pablo Nieto · Evidencias por revisar
+Pablo Nieto · Evidencias
+Revisar Instalar 4 cámaras en el acceso
+Revisar
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos
 Obra, instalaciones, CCTV, planeación, cronología y cierre
@@ -32,33 +31,29 @@ en obra
 por cerrar
 0
 en riesgo
-Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
+Servicios, Clientes de servicio y sus sucursales
 Servicios
 Clientes de servicio y sus sucursales
-0
-clientes
-0
-tickets abiertos
-0
-anteriores
 Comercial, Clientes que solo piden suministro de equipo
 Comercial
 Clientes que solo piden suministro de equipo
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 3 tareas, 0 traslados, 0 van tarde
+Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente
 Operativo
 Lo interno: tareas, traslados y lo administrativo, sin cliente
-3
-tareas
-0
-traslados
-0
-van tarde
 Módulos
+Resumen
+Actividades
+Asistencia
+Cotizaciones
+Documentos
+Aprobaciones
+Supervisión
+Desempeño
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
+Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 7 sin leer
-7
+Notificaciones, 14 sin leer
+14
 Mi perfil
-Abrir Nexi y tus chats

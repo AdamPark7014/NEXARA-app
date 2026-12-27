@@ -18,5 +18,5 @@ No es de ningún cliente: queda como documento interno.
 Para (empresa o persona, opcional)
 Atención (opcional)
 Contenido
-Para guardar, escribe el asunto
+Escribe el asunto
 Guardar borrador

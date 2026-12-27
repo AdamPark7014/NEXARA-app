@@ -7,13 +7,13 @@ Mi equipo
 Semana
 Mes
 Traslados
-Trabajando, 7, de 9 en el equipo
-7
+Trabajando, 8, de 9 en el equipo
+8
 trabajando
-Atrasados, 1, con actividad atrasada
-1
+Atrasados, 0, nadie va tarde
+0
 atrasados
-Sin actividad, 1, 0 en jornada · 1 fuera
+Sin actividad, 1, con jornada abierta
 1
 sin actividad
 Libres, 0, nadie por ahora
@@ -23,13 +23,9 @@ Buscar persona
 Buscar persona
 Qué actividades ver: Todas
 Necesitan algo
-Atrasado
-Hugo Paredes
-Atrasada 25 min · Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
-Escribir a Hugo Paredes
 Sin actividad
 Ana Solís
-Sin entrada hoy
+Sin actividad hace 31 min
 Escribir a Ana Solís
 Trabajando
 Ver tiempos
@@ -44,13 +40,14 @@ Conciliar gastos de la semana
 Trabajando
 Fernando Lara
 Plan de trabajo de mañana
++ Ligar a cliente o proyecto
 Elige una actividad
 Aquí ves su detalle sin perder la lista.
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
-Chat
+Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 3 sin leer
-3
+Notificaciones, 19 sin leer
+19
 Mi perfil
