@@ -6,7 +6,7 @@ Atrasados
 0
 Datos por llenar
 Cámaras Plantel Norte
-Faltan 3 datos · Colegio Montebello · Diego Santillán
+Faltan 8 cosas · Colegio Montebello · Diego Santillán
 0 de 1 actividad
 Red del auditorio
 Planeado · Colegio Montebello · Diego Santillán
@@ -21,7 +21,7 @@ Levantamiento del Plantel Norte
 Pausar
 Inicio
 Inicio
-Actividades, 1 pendientes
+Actividades, 1 sin leer
 1
 Actividades
 Chat

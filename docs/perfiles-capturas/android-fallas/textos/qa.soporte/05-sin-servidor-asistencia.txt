@@ -4,9 +4,30 @@ Comidas
 Horarios
 Guardias
 Ver otro día
-Nadie por aquí
-Toca otra vez la cifra para ver a todos.
-Ver a todos
+En jornada
+Desde las 11:05 · 30 min
+Al terminar se guardan tu foto y el lugar
+Comida
+Terminar jornada
+No puedo iniciar una actividad: dejar motivo
+Entrada
+Registrada a las 11:05
+11:05
+Fuera de sitio · 8.4 km de Oficina
+Hoy
+Entrada
+Registrada
+11:05
+Comida
+Te toca de 15:00 a 16:00
+—
+Salida
+Al terminar tu jornada
+—
+Compartiendo tu ubicación
+Se apaga sola al terminar
+Detener
+Corregir mi jornada
 Asistencia
 Inicio
 Inicio

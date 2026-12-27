@@ -4,29 +4,34 @@ Comidas
 Horarios
 Guardias
 Ver otro día
-Con entrada, 3
-3
-con entrada
-Sin entrada, 0
-0
-sin entrada
-Ya salieron, 0
-0
-ya salieron
 En jornada
-Ana Solís
-Entrada 22:50 · Operaciones
-22 min
-Marco Ruiz
-Entrada 22:50 · Operaciones
-22 min
-Pablo Nieto
-Entrada 22:50 · Operaciones
-22 min
+Desde las 11:04 · 25 min
+Al terminar se guardan tu foto y el lugar
+Comida
+Terminar jornada
+No puedo iniciar una actividad: dejar motivo
+Entrada
+Registrada a las 11:04
+11:04
+Fuera de sitio · 8.4 km de Oficina
+Hoy
+Entrada
+Registrada
+11:04
+Comida
+Te toca de 15:00 a 16:00
+—
+Salida
+Al terminar tu jornada
+—
+Compartiendo tu ubicación
+Se apaga sola al terminar
+Detener
+Corregir mi jornada
 Asistencia
 Inicio
 Inicio
-Actividades, 1 pendientes
+Actividades, 1 sin leer
 1
 Actividades
 Chat

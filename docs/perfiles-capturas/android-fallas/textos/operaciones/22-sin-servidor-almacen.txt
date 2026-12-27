@@ -1,17 +1,33 @@
 Bajo mínimo
 Inventario
-Nada bajo mínimo
-Ningún producto está por acabarse. Toca para ver el inventario.
+Lotes y caducidad
+Buscar por producto, SKU o almacén
+Buscar por producto, SKU o almacén
+4 productos
+Cable UTP Cat 6
+En existencia
+Hay 610 · Almacén central
+Conector RJ45 Cat 6
+En existencia
+Hay 200 · Almacén central
+Cámara domo 4 MP
+En existencia
+Hay 6 · Almacén central
+Tubo conduit 3/4
+En existencia
+Hay 45 · 12 reservados · Almacén central
 Material para el personal
 Pedir, asignar, entregar y comprobar
+Pedir compra
+Te avisamos cuando se apruebe
 Volver
 Almacén
-En curso: Revisar material de la semana, llevas 22 minutos. Toca para abrir.
+En curso: Revisar material de la semana, llevas 24 minutos. Toca para abrir.
 Revisar material de la semana
 Pausar
 Inicio
 Inicio
-Actividades, 1 pendientes
+Actividades, 1 sin leer
 1
 Actividades
 Chat

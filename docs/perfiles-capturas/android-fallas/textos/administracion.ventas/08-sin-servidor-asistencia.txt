@@ -4,19 +4,19 @@ Comidas
 Horario
 Ver otro día
 En jornada
-Desde las 22:53 · 40 min
+Desde las 11:01 · 44 min
 Al terminar se guardan tu foto y el lugar
 Comida
 Terminar jornada
 No puedo iniciar una actividad: dejar motivo
 Entrada
-Registrada a las 22:53
-22:53
+Registrada a las 11:01
+11:01
 Fuera de sitio · 8.4 km de Oficina
 Hoy
 Entrada
-Registrada a las 22:53
-22:53
+Registrada
+11:01
 Comida
 Te toca de 15:00 a 16:00
 —
@@ -30,7 +30,7 @@ Corregir mi jornada
 Asistencia
 Inicio
 Inicio
-Actividades, 3 pendientes
+Actividades, 3 sin leer
 3
 Actividades
 Chat

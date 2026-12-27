@@ -4,36 +4,34 @@ Comidas
 Horarios
 Guardias
 Ver otro día
-Con entrada, 8
-8
-con entrada
-Sin entrada, 0
-0
-sin entrada
-Ya salieron, 0
-0
-ya salieron
 En jornada
-Ver los 8
-Ana Solís
-Entrada 22:50 · Operaciones
-37 min
-Diego Santillán
-Entrada 22:50 · Operaciones
-37 min
-Elena Castro
-Entrada 22:50 · Operaciones
-37 min
-Hugo Paredes
-Entrada 22:50 · Operaciones
-37 min
-Jorge Luna
-Entrada 22:50 · Operaciones
-37 min
+Desde las 11:04 · 42 min
+Al terminar se guardan tu foto y el lugar
+Comida
+Terminar jornada
+No puedo iniciar una actividad: dejar motivo
+Entrada
+Registrada a las 11:04
+11:04
+Fuera de sitio · 8.4 km de Oficina
+Hoy
+Entrada
+Registrada
+11:04
+Comida
+Te toca de 15:00 a 16:00
+—
+Salida
+Al terminar tu jornada
+—
+Compartiendo tu ubicación
+Se apaga sola al terminar
+Detener
+Corregir mi jornada
 Asistencia
 Inicio
 Inicio
-Actividades, 1 pendientes
+Actividades, 1 sin leer
 1
 Actividades
 Chat

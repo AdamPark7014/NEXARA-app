@@ -5,9 +5,7 @@ LISTA     operaciones · Agregar al plan de mañana
 LISTA     operaciones · Dar de alta un cliente final
 LISTA     operaciones · Pedir una compra
 LISTA     operaciones · Abrir un proyecto
-ATORADA   operaciones · Convocar una reunión · paso 8 de 19: ('toca', '^Marco Ruiz')
-          · mandó: nada
-          · se veía: Cerrar hoja | ¿Quién va? | Cancelar | Buscar por nombre | Listo (0)
+LISTA     operaciones · Convocar una reunión
 LISTA     operaciones · Dar de alta un cliente de servicio
 LISTA     operaciones · Levantar un ticket
 LISTA     operaciones · Sin servidor: Actividades
@@ -28,9 +26,7 @@ LISTA     operaciones · Sin servidor: Reuniones
 LISTA     operaciones · Sin servidor: Viáticos
 LISTA     direccion.operaciones · Iniciar una actividad
 LISTA     direccion.operaciones · Pedir una compra
-ATORADA   direccion.operaciones · Convocar una reunión · paso 8 de 22: ('toca', '^Marco Ruiz')
-          · mandó: nada
-          · se veía: Cerrar hoja | ¿Quién va? | Cancelar | Buscar por nombre | Listo (0)
+LISTA     direccion.operaciones · Convocar una reunión
 LISTA     direccion.operaciones · Sin servidor: Actividades
 LISTA     direccion.operaciones · Sin servidor: Asistencia
 LISTA     direccion.operaciones · Sin servidor: Chat
@@ -39,9 +35,7 @@ LISTA     direccion.operaciones · Sin servidor: Aprobaciones
 LISTA     direccion.operaciones · Sin servidor: Supervisión
 LISTA     direccion.operaciones · Sin servidor: Desempeño
 LISTA     qa.arquitecto · Iniciar una actividad
-ATORADA   qa.arquitecto · Pedir un viático · paso 8 de 19: ('escribe', '^¿Para qué es\\?$', 'Copias de planos')
-          · mandó: nada
-          · se veía: Cerrar hoja | Pedir viático | Cancelar | 120 | $ | Lo que necesitas, con centavos. | Motivo | Cargo a | Proyecto | Servicio | Operativo | Fuera de la ciudad | Abre hospedaje y casetas. | Tipo de gasto | Comidas | Gasolina | Herramienta y material | Transporte | Otros | Foto del ticket (opcional) | Tomar foto del ticket | Solo si ya gastaste. Si no, súbelo cuando compruebes. | Lo autorizan coordinación y dirección; después administración te deposita. Sin señal, queda en la cola y sale solo. | Escribe el motivo
+LISTA     qa.arquitecto · Pedir un viático
 LISTA     qa.arquitecto · Sin servidor: Actividades
 LISTA     qa.arquitecto · Sin servidor: Asistencia
 LISTA     qa.arquitecto · Sin servidor: Chat

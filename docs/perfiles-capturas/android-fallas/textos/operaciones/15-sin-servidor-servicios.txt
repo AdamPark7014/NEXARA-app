@@ -7,17 +7,19 @@ Abiertos
 Terminados
 Clientes
 Buscar
-No tienes tickets abiertos
-Cuando te asignen uno, aparece aquí.
+Abiertos · 1
+No graba la camara 3
+Sin asignar
+HMI-0001 · Hotel Mirador
 Volver
 Servicios
 Nuevo ticket
-En curso: Revisar material de la semana, llevas 17 minutos. Toca para abrir.
+En curso: Revisar material de la semana, llevas 18 minutos. Toca para abrir.
 Revisar material de la semana
 Pausar
 Inicio
 Inicio
-Actividades, 1 pendientes
+Actividades, 1 sin leer
 1
 Actividades
 Chat

@@ -1,9 +1,16 @@
 Míos
 Solicitudes
 Reporte
-Todavía no pides viáticos
-Pídelo antes de gastar: di cuánto y para qué. El ticket se sube después, cuando ya gastaste.
-Pedir viático
+Motivo, proyecto o monto
+Motivo, proyecto o monto
+Paso 1, Por autorizar: 1. $120.00. Project manager y luego Dirección
+1
+Por autorizar
+Project manager y luego Dirección
+1
+$120.00
+Todos
+Mensajeria. $120.00. Operativo. Paso 1 de 5 · Por autorizar. Por aprobar.
 Volver
 Viáticos
 Pedir viático
@@ -12,7 +19,7 @@ Conciliar gastos de la semana
 Pausar
 Inicio
 Inicio
-Actividades, 1 pendientes
+Actividades, 1 sin leer
 1
 Actividades
 Chat

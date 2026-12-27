@@ -7,13 +7,13 @@ Envíos repetidos
 Detecta el mismo envío dos veces: doble toque o cola sin señal.
 Escalación de aprobaciones
 Avisa a quien decide cuando algo lleva horas de jornada esperando.
-Cortacorriente de la IA
+Pausa automática de la IA cuando falla
 Cuenta fallos seguidos y deja una tarjeta a desarrollo.
-Relleno de la complejidad sugerida
+Completar la complejidad que falta
 Llena la complejidad sugerida de las actividades que no la tienen.
 Apagadas
 Mirar las evidencias antes que el jefe
-Desde 26 dic
+Desde 27 dic
 Cada quien ve solo lo suyo
 Cotizaciones, precios y evidencias: las propias, las de su gente y las compartidas.
 Captura guiada al sacar un vehículo

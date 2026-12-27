@@ -1,25 +1,27 @@
-Cerrar hoja
+Motivo, proyecto o monto
+Motivo, proyecto o monto
+Paso 1, Por autorizar: 1. $120.00. Project manager y luego Dirección
+1
+Por autorizar
+Project manager y luego Dirección
+1
+$120.00
+Todos
+Impresion de planos. $120.00. Operativo. Paso 1 de 5 · Por autorizar. Por aprobar.
+Volver
+Viáticos
 Pedir viático
-Cancelar
-120
-$
-Lo que necesitas, con centavos.
-Motivo
-Cargo a
-Proyecto
-Servicio
-Operativo
-Fuera de la ciudad
-Abre hospedaje y casetas.
-Tipo de gasto
-Comidas
-Gasolina
-Herramienta y material
-Transporte
-Otros
-Foto del ticket (opcional)
-Tomar foto del ticket
-Solo si ya gastaste. Si no, súbelo cuando compruebes.
-Lo autorizan coordinación y dirección; después administración te deposita. Sin señal, queda en la cola y sale solo.
-Escribe el motivo
-Pedir viático
+En curso: Lámina de accesos para el cliente, llevas 2 minutos. Toca para abrir.
+Lámina de accesos para el cliente
+Pausar
+Inicio
+Inicio
+Actividades, 1 sin leer
+1
+Actividades
+Chat
+Chat
+Asistencia
+Asistencia
+Módulos
+Módulos

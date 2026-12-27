@@ -3,15 +3,15 @@ Hoy
 Actividad, cliente o folio
 Actividad, cliente o folio
 Ruta del día
-Ahora · 7 min · en tiempo
+Ahora · 8 min · en tiempo
 Cotizar accesos del Colegio Montebello
 AN-0008
-Evidencia: 0 de 4 pasos, Sigue: Empezar
-Empezar
+Evidencia: 1 de 4 pasos, Sigue: Evidencia de lo que hiciste
+Adjuntar evidencia
 Pausar
 Siguen hoy
 Cotización Camaras para bodega
-Por vencer · 23:31
+11:43
 Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
 Por vencer · Colegio Montebello
 Asignarme una actividad
@@ -23,7 +23,7 @@ Lo que ya terminaste, por fecha
 Actividades
 Inicio
 Inicio
-Actividades, 3 pendientes
+Actividades, 3 sin leer
 3
 Actividades
 Chat

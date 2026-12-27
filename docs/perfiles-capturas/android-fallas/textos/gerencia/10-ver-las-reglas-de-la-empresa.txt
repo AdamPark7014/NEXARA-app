@@ -19,7 +19,7 @@ La IA señala fotos borrosas o que no corresponden. Aprueba el jefe.
 Historial de cada registro
 Guarda quién cambió qué, con su antes y su después.
 Reporte diario de la IA
-Avisa a dirección si ayer la IA se portó raro.
+Avisa a dirección si ayer el uso de la IA se salió de lo normal.
 Volver
 Centro de control
 Inicio

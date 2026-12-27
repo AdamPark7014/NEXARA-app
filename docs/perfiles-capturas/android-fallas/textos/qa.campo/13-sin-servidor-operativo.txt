@@ -1,27 +1,33 @@
-Hoy
-2
-Actividad, cliente o folio
-Actividad, cliente o folio
-Ruta del día
-En revisión · 22:54 · en tiempo
-Instalar 4 cámaras en el acceso
-AN-0001
-Evidencia: 4 de 4 pasos
-Ver evidencias
-Siguen hoy
-Configurar el grabador
-23:02
-Asignarme una actividad
-Eliges qué y cuándo
-Pedirle algo a un compañero
-Si acepta, la actividad queda a su nombre
-Anteriores
-Lo que ya terminaste, por fecha
+Módulo, cliente, folio o persona
+Módulo, cliente, folio o persona
+Todos
+Servicios
+Servicios
+Desempeño
+Desempeño
+Herramientas, favorito
+Herramientas
+Vehículos
+Vehículos
+Reuniones
+Reuniones
+Viáticos, favorito
+Viáticos
+Favoritos
+Editar
+Herramientas, favorito
+Herramientas
+Tu kit y tus préstamos
+Viáticos, favorito
+Viáticos
+Pide y comprueba con tu ticket
+Módulos
+Notificaciones, 1 sin leer
+1
+Mi perfil
+Inicio
+Inicio
 Actividades
-Inicio
-Inicio
-Actividades, 2 pendientes
-2
 Actividades
 Chat
 Chat

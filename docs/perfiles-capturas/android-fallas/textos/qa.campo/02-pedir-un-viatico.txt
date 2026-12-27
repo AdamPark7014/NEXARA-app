@@ -1,25 +1,28 @@
-Cerrar hoja
+Motivo, proyecto o monto
+Motivo, proyecto o monto
+Paso 1, Por autorizar: 2. $470.00. Project manager y luego Dirección
+1
+Por autorizar
+Project manager y luego Dirección
+2
+$470.00
+Todos
+Agua para la cuadrilla. $120.00. Operativo. Paso 1 de 5 · Por autorizar. Por aprobar.
+Gasolina al Plantel Norte. $350.00. Cámaras Plantel Norte. Paso 1 de 5 · Por autorizar. Por aprobar.
+Volver
+Viáticos
 Pedir viático
-Cancelar
-120
-$
-Lo que necesitas, con centavos.
-Motivo
-Cargo a
-Proyecto
-Servicio
-Operativo
-Fuera de la ciudad
-Abre hospedaje y casetas.
-Tipo de gasto
-Comidas
-Gasolina
-Herramienta y material
-Transporte
-Otros
-Foto del ticket (opcional)
-Tomar foto del ticket
-Solo si ya gastaste. Si no, súbelo cuando compruebes.
-Lo autorizan coordinación y dirección; después administración te deposita. Sin señal, queda en la cola y sale solo.
-Escribe el motivo
-Pedir viático
+En curso: Configurar el grabador, llevas 2 minutos. Toca para abrir.
+Configurar el grabador
+Pausar
+Inicio
+Inicio
+Actividades, 1 sin leer
+1
+Actividades
+Chat
+Chat
+Asistencia
+Asistencia
+Módulos
+Módulos

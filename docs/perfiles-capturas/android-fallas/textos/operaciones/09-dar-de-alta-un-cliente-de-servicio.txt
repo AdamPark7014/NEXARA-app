@@ -1,4 +1,3 @@
-Volver a Servicios
 Hotel Mirador
 HMI · lo lleva Diego Santillán
 Tickets
@@ -10,12 +9,12 @@ Levanta el primero con el «+» de arriba.
 Volver
 Servicios
 Nuevo ticket
-En curso: Revisar material de la semana, llevas 12 minutos. Toca para abrir.
+En curso: Revisar material de la semana, llevas 13 minutos. Toca para abrir.
 Revisar material de la semana
 Pausar
 Inicio
 Inicio
-Actividades, 1 pendientes
+Actividades, 1 sin leer
 1
 Actividades
 Chat
