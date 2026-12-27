@@ -41,7 +41,7 @@ export default function Explorador({ rutas, ir }: { rutas: Exploracion[]; ir: st
         {rutas.map((r, i) => (
           <article key={r.href} className={x.ficha} data-activa={i === activa ? "" : undefined} inert={i !== activa}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img {...foto(r.foto, "(max-width: 900px) 200vw, 760px")} alt="" loading="lazy" decoding="async" />
+            <img {...foto(r.foto, "(max-width: 900px) 200vw, 1080px")} alt="" loading="lazy" decoding="async" />
             <div className={x.fichaTexto}>
               {r.etiqueta ? <p className={x.fichaEtiqueta}>{r.etiqueta}</p> : null}
               <h3>{r.titulo}</h3>

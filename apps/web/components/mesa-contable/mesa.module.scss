@@ -74,6 +74,7 @@
   line-height: 1.15;
   color: var(--ui-fg);
   overflow-wrap: anywhere;
+  text-wrap: balance;
 
   @media (max-width: 640px) {
     font-size: 22px;
@@ -925,7 +926,7 @@
   box-sizing: border-box;
   width: 100%;
   border-radius: 10px;
-  border: 1px solid var(--mc-control);
+  border: 1px solid var(--ui-field-border);
   background: var(--ui-surface);
   padding: 0 10px;
   font: 400 14px var(--ui-font);
@@ -939,7 +940,7 @@
   }
 
   &[aria-invalid="true"] {
-    border-color: var(--ui-warning);
+    border-color: var(--mc-warn-ink);
   }
 }
 
@@ -955,7 +956,7 @@
   height: 40px;
   box-sizing: border-box;
   border-radius: 10px;
-  border: 1px solid var(--mc-control);
+  border: 1px solid var(--ui-field-border);
   background: var(--ui-surface);
   padding: 0 10px;
   font: 400 14px var(--ui-font);

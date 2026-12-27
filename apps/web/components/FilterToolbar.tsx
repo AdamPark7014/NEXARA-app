@@ -176,10 +176,11 @@ export default function FilterToolbar({
           key={i}
           value={sel.value}
           onChange={(e) => sel.onChange(e.target.value)}
+          className="nx-ft-sel"
           title={sel.label}
           aria-label={sel.label}
           // Dos por renglón en el teléfono; en escritorio, sin estirarse más que su texto.
-          style={{ flex: "1 1 140px", minWidth: 140, maxWidth: 220 }}
+          style={{ flex: "1 1 auto", width: "auto", minWidth: 140, maxWidth: 220 }}
         >
           {sel.allowAll !== false && (
             <option value="">{sel.allLabel || `Todos · ${sel.label}`}</option>
@@ -286,6 +287,10 @@ export default function FilterToolbar({
         @media (max-width: 640px) {
           .nx-ft-search {
             flex-basis: 100% !important;
+            max-width: none !important;
+          }
+          /* Llenan su renglón: con tope quedaban a medio ancho, uno debajo de otro. */
+          .nx-ft :global(.nx-ft-sel) {
             max-width: none !important;
           }
         }

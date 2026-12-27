@@ -194,6 +194,11 @@
   .pantalla {
     min-height: 420px;
   }
+
+  /* El texto ocupa más alto que en el escritorio: el velo sube con él para que no quede sobre la foto clara. */
+  .ficha::after {
+    background: linear-gradient(0deg, rgb(7 11 18 / 0.97) 0%, rgb(7 11 18 / 0.9) 50%, rgb(7 11 18 / 0.74) 70%, transparent);
+  }
 }
 
 /* ── Índice de la guía ──────────────────────────────────────────────────── */

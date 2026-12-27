@@ -355,7 +355,7 @@
 .filtros {
   display: flex;
   flex-wrap: nowrap;
-  gap: 6px;
+  gap: 8px;
   padding: 12px 16px 8px;
   overflow-x: auto;
   scrollbar-width: none;
