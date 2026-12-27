@@ -6,18 +6,9 @@ import PublicIcon, { type PublicIconName } from "@/app/components/PublicIcon";
 import v from "./vivo.module.css";
 import Flecha from "./Flecha";
 import { foto } from "./fotos";
+import { visualIndustria } from "./visuales";
 import { SENALES } from "./senales";
 import { enCalma } from "./pausa";
-
-/** Foto de trabajo real de NEXARA detrás de cada industria. */
-const FOTOS: Record<string, { nombre: string; posicion: string }> = {
-  retail: { nombre: "muro-video-ancho", posicion: "center 40%" },
-  manufactura: { nombre: "campo-instalacion-rack", posicion: "center 35%" },
-  hospitalidad: { nombre: "tecnico-nexara-entrega-equipo-sitio", posicion: "center 30%" },
-  salud: { nombre: "rack-nexara-led", posicion: "center 45%" },
-  educacion: { nombre: "control-acceso-torniquetes", posicion: "center 60%" },
-  gobierno: { nombre: "sala-monitoreo-videowall-nexara", posicion: "center 25%" },
-};
 
 export type Industria = {
   slug: string;
@@ -31,7 +22,7 @@ export type Industria = {
 const CADA_MS = 5200;
 
 /**
- * Las industrias como puertas: la elegida se abre a lo ancho con su foto y lo que se instala; las demás quedan como
+ * Las industrias como puertas: la elegida se abre a lo ancho con una escena ilustrativa y lo que se instala; las demás quedan como
  * lomos. Avanza sola mientras está a la vista y se detiene en cuanto la persona elige.
  */
 export default function Industrias({ industrias }: { industrias: Industria[] }) {
@@ -66,7 +57,7 @@ export default function Industrias({ industrias }: { industrias: Industria[] }) 
   return (
     <div ref={raiz} className={v.puertas}>
       {industrias.map((ind, i) => {
-        const imagen = FOTOS[ind.slug];
+        const { escena } = visualIndustria(ind.slug);
         const abierta = i === activa;
         return (
           <article
@@ -75,10 +66,8 @@ export default function Industrias({ industrias }: { industrias: Industria[] }) 
             data-abierta={abierta ? "" : undefined}
             style={{ "--c": SENALES[i % 5].color } as CSSProperties}
           >
-            {imagen ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img {...foto(imagen.nombre, "(max-width: 900px) 100vw, 900px")} alt="" loading="lazy" decoding="async" style={{ objectPosition: imagen.posicion }} />
-            ) : null}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img {...foto(escena, "(max-width: 900px) 100vw, 900px")} alt="" loading="lazy" decoding="async" />
             <h3>
               <button
                 type="button"
@@ -112,6 +101,7 @@ export default function Industrias({ industrias }: { industrias: Industria[] }) 
                 </Link>
               </div>
             </div>
+            {abierta ? <span className={v.puertaRotulo}>Escena ilustrativa</span> : null}
             {abierta && solo ? <i className={v.puertaReloj} style={{ animationPlayState: corre ? "running" : "paused" }} aria-hidden="true" /> : null}
           </article>
         );

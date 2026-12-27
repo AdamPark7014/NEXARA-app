@@ -15,10 +15,9 @@
     --tinta: 91 107 128;
     position: fixed;
     top: 50%;
-    left: 26px;
+    left: 20px;
     z-index: 45;
     display: grid;
-    gap: 10px;
     translate: 0 -50%;
   }
   .recorrido[data-noche],
@@ -29,7 +28,7 @@
 
 .recorridoPista {
   position: absolute;
-  inset: 14px auto 14px 13px;
+  inset: 20px auto 20px 19px;
   width: 2px;
   border-radius: 2px;
   background: rgb(var(--tinta) / 0.28);
@@ -50,8 +49,8 @@
   position: relative;
   display: flex;
   align-items: center;
-  width: 28px;
-  height: 28px;
+  width: 40px;
+  height: 40px;
   padding: 0;
   border: 0;
   background: none;
@@ -68,7 +67,7 @@
 
 .recorrido path {
   fill: var(--bg);
-  stroke: rgb(var(--tinta));
+  stroke: color-mix(in srgb, var(--c) 72%, rgb(var(--tinta)));
   stroke-width: 5;
   transition: fill 0.3s var(--ease), stroke 0.3s var(--ease);
 }
@@ -95,8 +94,8 @@
 
 .recorrido button span {
   position: absolute;
-  left: 34px;
-  padding: 6px 12px;
+  left: 44px;
+  padding: 8px 12px;
   border-radius: 999px;
   background: #070b12;
   box-shadow: inset 0 0 0 1px rgb(127 208 226 / 0.4), 0 10px 30px -10px rgb(0 0 0 / 0.5);
@@ -121,7 +120,7 @@
   position: relative;
   isolation: isolate;
   overflow: clip;
-  padding-block: clamp(80px, 9vw, 136px) clamp(48px, 5vw, 72px);
+  padding-block: clamp(56px, 8vw, 120px) clamp(48px, 5vw, 72px);
   background: var(--bg);
 }
 
@@ -275,7 +274,7 @@
 }
 
 .quien span {
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   font-weight: 500;
   color: var(--c);
 }
@@ -305,7 +304,7 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 12px;
-  margin-top: 22px;
+  margin-top: 24px;
 }
 
 @media (max-width: 859px) {
@@ -341,7 +340,7 @@
 
 .puertas {
   display: flex;
-  gap: 10px;
+  gap: 12px;
   height: 560px;
   margin-top: clamp(40px, 4.4vw, 60px);
 }
@@ -439,7 +438,7 @@
 .puerta:not([data-abierta]) button {
   flex-direction: column-reverse;
   justify-content: flex-start;
-  padding: 0 0 26px;
+  padding: 0 0 24px;
 }
 
 .puerta[data-abierta] button {
@@ -507,21 +506,21 @@
 }
 
 .puertaRiesgo {
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   font-weight: 600;
   color: color-mix(in srgb, var(--c) 78%, #fff);
 }
 
 .puertaTexto {
   margin-top: 8px;
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   line-height: 1.5;
   color: rgb(255 255 255 / 0.88);
 }
 
 .puertaLista {
   display: grid;
-  gap: 9px;
+  gap: 8px;
   margin-top: 20px;
 }
 
@@ -529,7 +528,7 @@
   display: flex;
   align-items: center;
   gap: 11px;
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   font-weight: 500;
 }
 
@@ -541,7 +540,7 @@
 .puerta .puertaEnlace {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-height: 44px;
   margin-top: 16px;
   font-weight: 600;
@@ -584,7 +583,7 @@
   .puerta:not([data-abierta]) button,
   .puerta[data-abierta] button {
     flex-direction: row;
-    padding: 12px 18px;
+    padding: 12px 20px;
   }
   .puerta:not([data-abierta]) .puertaNombre {
     writing-mode: initial;
@@ -661,7 +660,7 @@
     inset: auto;
     display: block;
     width: 100%;
-    height: 180px;
+    height: 132px;
     border-radius: 20px 20px 0 0;
   }
   .puerta[data-abierta] h3 {
@@ -672,6 +671,9 @@
   }
   .puerta[data-abierta] .puertaCuerpo {
     padding-block: 4px 20px;
+  }
+  .puertaCuerpo ul {
+    display: none;
   }
 }
 
@@ -684,7 +686,7 @@
   justify-content: center;
   column-gap: 5px;
   row-gap: 5px;
-  margin-top: 34px;
+  margin-top: 32px;
   padding-bottom: calc(var(--lado) * 0.28);
 }
 
@@ -769,18 +771,16 @@
 }
 
 @media (max-width: 734px) {
+  /* Catorce marcas en 4-3-4-3: el panal cierra parejo y ocupa menos alto. */
   .panal {
-    --lado: min(112px, 29.5vw);
-    grid-template-columns: repeat(6, calc(var(--lado) / 2));
+    --lado: min(104px, 21.6vw);
+    grid-template-columns: repeat(8, calc(var(--lado) / 2 - 2.5px));
   }
-  .panal li:nth-child(6) {
+  .panal li:nth-child(n) {
     grid-column: span 2;
   }
-  .panal li:nth-child(5n + 4) {
+  .panal li:nth-child(7n + 5) {
     grid-column: 2 / span 2;
-  }
-  .panal li:last-child {
-    grid-column: 3 / span 2;
   }
 }
 
@@ -1085,7 +1085,7 @@
 .dialogo.dialogo figcaption {
   padding: 0;
   color: inherit;
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   text-align: center;
 }
 
@@ -1113,17 +1113,17 @@
 .interruptor {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   min-height: 48px;
   margin: clamp(28px, 3vw, 40px) auto 0;
   padding: 0 20px;
   border: 0;
   border-radius: 999px;
-  background: var(--card);
+  background: var(--btn-2);
   box-shadow: var(--sombra-md), inset 0 0 0 1px var(--line);
   color: var(--fg);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   font-weight: 600;
   cursor: pointer;
 }
@@ -1186,6 +1186,46 @@
   -webkit-backface-visibility: hidden;
 }
 
+/* La falla se ve antes de leerla: imagen arriba, a sangre en la tarjeta. */
+.volteoFoto {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  margin: -28px -28px 20px;
+  aspect-ratio: 16 / 10;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: #0b1220;
+}
+
+.volteoFoto img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.volteoFoto span {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgb(7 11 18 / 0.72);
+  font-size: 12px;
+  line-height: 1.4;
+  color: #dbe4ef;
+}
+
+@media (max-width: 734px) {
+  .volteoCuerpo .cara {
+    padding: 20px;
+  }
+  .volteoFoto {
+    margin: -20px -20px 16px;
+    aspect-ratio: 2 / 1;
+  }
+}
+
 .volteoCuerpo .caraAtras {
   justify-content: center;
   background: linear-gradient(150deg, color-mix(in srgb, var(--c) 30%, #070b12), #070b12 70%);
@@ -1204,7 +1244,7 @@
 }
 
 .caraSolucion {
-  margin-top: 14px;
+  margin-top: 16px;
   font-family: var(--font-display);
   font-size: var(--t-h3);
   line-height: 1.22;
@@ -1266,7 +1306,135 @@
   grid-column: 2 / span 2;
 }
 
+/* Ya vienen a una tinta: sin filtro de grises encima. */
+:global(html[data-public-theme="dark"]) .celdaMono img {
+  filter: invert(1) contrast(1.05);
+}
+
 .celdaMono img {
+  filter: none;
+  opacity: 0.86;
+  width: 66%;
+  aspect-ratio: auto;
+  max-height: 34%;
+}
+
+.celdaMono img[data-alto] {
+  max-height: 46%;
+}
+
+@media (max-width: 734px) {
+  /* Diez en 3-4-3. */
+  .panal.panalDiez {
+    --lado: min(104px, 21.6vw);
+    grid-template-columns: repeat(8, calc(var(--lado) / 2 - 2.5px));
+  }
+  .panal.panalDiez li:nth-child(n) {
+    grid-column: span 2;
+  }
+  .panal.panalDiez li:is(:nth-child(1), :nth-child(8)) {
+    grid-column: 2 / span 2;
+  }
+}
+
+@media (max-width: 734px) {
+  .volteoCuerpo .cara {
+    padding: 20px;
+  }
+  .volteoFoto {
+    margin: -20px -20px 16px;
+    aspect-ratio: 2 / 1;
+  }
+}
+
+.volteoCuerpo .caraAtras {
+  justify-content: center;
+  background: linear-gradient(150deg, color-mix(in srgb, var(--c) 30%, #070b12), #070b12 70%);
+  box-shadow: inset 0 0 0 1.5px var(--c), 0 24px 60px -24px var(--c);
+  color: #fff;
+  transform: rotateY(180deg);
+}
+
+.caraEtiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--c) 75%, #fff);
+}
+
+.caraSolucion {
+  margin-top: 16px;
+  font-family: var(--font-display);
+  font-size: var(--t-h3);
+  line-height: 1.22;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.volteoBoton {
+  align-self: flex-start;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .volteoCuerpo,
+  .fila img,
+  .puerta,
+  .hex {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .recorrido,
+  .visor,
+  .ondas,
+  .barrido {
+    display: none;
+  }
+}
+
+/* Diez certificaciones: 3, 4 y 3 en escritorio. */
+.panalDiez {
+  --lado: clamp(128px, 13.4vw, 184px);
+  grid-template-columns: repeat(8, calc(var(--lado) / 2));
+}
+
+.panalDiez li:nth-child(1) {
+  grid-column: 2 / span 2;
+}
+
+.panalDiez li:nth-child(4) {
+  grid-column: 1 / span 2;
+}
+
+.panalDiez li:nth-child(6) {
+  grid-column: span 2;
+}
+
+.panalDiez li:nth-child(8) {
+  grid-column: 2 / span 2;
+}
+
+/* Ya vienen a una tinta: sin filtro de grises encima. */
+:global(html[data-public-theme="dark"]) .celdaMono img {
+  filter: invert(1) contrast(1.05);
+}
+
+.celdaMono img {
+  filter: none;
+  opacity: 0.86;
   width: 66%;
   aspect-ratio: auto;
   max-height: 34%;
@@ -1339,7 +1507,7 @@
 
   .puertaLista {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px 12px;
+    gap: 8px 12px;
   }
 
   .puertaLista li {
@@ -1356,4 +1524,17 @@
   background: linear-gradient(to top, color-mix(in srgb, var(--fg) 7%, transparent), color-mix(in srgb, var(--fg) 2%, transparent));
   outline: 1px solid color-mix(in srgb, var(--fg) 16%, transparent);
   outline-offset: -1px;
+}
+
+/* La puerta abierta dice que su imagen ilustra. */
+.puertaRotulo {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgb(7 11 18 / 0.72);
+  font-size: 12px;
+  line-height: 1.4;
+  color: #dbe4ef;
 }

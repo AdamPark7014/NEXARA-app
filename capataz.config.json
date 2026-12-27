@@ -63,7 +63,10 @@
         "/nosotros",
         "/contacto",
         "/blog",
-        "/legal/privacidad"
+        "/legal/privacidad",
+        "/soluciones/retail",
+        "/soluciones/manufactura/camaras-cctv",
+        "/cobertura/puebla"
       ],
       "temas": {
         "claro": "localStorage.setItem('nexara:public-theme','light'); document.documentElement.setAttribute('data-public-theme','light')",

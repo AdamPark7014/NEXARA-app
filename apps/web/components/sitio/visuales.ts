@@ -11,6 +11,8 @@ export type Arte = "red" | "soporte" | "grafica";
 type VisualServicio = {
   /** Foto del hero (horizontal). */
   foto: string;
+  /** Lo que se ve en `foto` (y en `fotoBloque`, si la hay). */
+  alt: string;
   icono: PublicIconName;
   /** Sección de /servicios que le corresponde. */
   ancla: "cctv" | "redes" | "computo" | "soporte" | "software";
@@ -20,16 +22,16 @@ type VisualServicio = {
 };
 
 const SERVICIOS: Record<string, VisualServicio> = {
-  "erp-industrial": { foto: "sala-monitoreo-videowall-nexara", icono: "layers", ancla: "software", arte: "grafica" },
-  "camaras-cctv": { foto: "muro-video-ancho", icono: "camera", ancla: "cctv", fotoBloque: "monitoreo-sala-videowall" },
-  "equipo-de-computo": { foto: "cableado-interno-pc-guantes-taller", icono: "monitor", ancla: "computo", fotoBloque: "tecnico-ensamble-chasis-pc-taller" },
-  "redes-y-conectividad": { foto: "campo-enlace-antena-ciudad", icono: "wifi", ancla: "redes", arte: "red" },
-  "soporte-ti-pyme": { foto: "tecnico-nexara-entrega-equipo-sitio", icono: "headset", ancla: "soporte", arte: "soporte" },
-  "ciberseguridad-empresas": { foto: "control-acceso-torniquetes", icono: "lock", ancla: "redes", arte: "red" },
-  "infraestructura-ti": { foto: "campo-instalacion-rack", icono: "server", ancla: "computo", arte: "red" },
-  "mesa-de-ayuda-ti": { foto: "equipo-tecnico-nexara-uniforme", icono: "headset", ancla: "soporte", arte: "soporte" },
-  "automatizacion-de-procesos": { foto: "sala-monitoreo-videowall-nexara", icono: "code", ancla: "software", arte: "grafica" },
-  "servicios-gestionados-ti": { foto: "sala-monitoreo-videowall-nexara", icono: "refresh", ancla: "soporte", arte: "soporte" },
+  "erp-industrial": { foto: "sala-monitoreo-videowall-nexara", alt: "Sala de monitoreo con muro de video", icono: "layers", ancla: "software", arte: "grafica" },
+  "camaras-cctv": { foto: "muro-video-ancho", alt: "Muro de video de un centro de monitoreo", icono: "camera", ancla: "cctv", fotoBloque: "monitoreo-sala-videowall" },
+  "equipo-de-computo": { foto: "cableado-interno-pc-guantes-taller", alt: "Técnicos de NEXARA armando un equipo de cómputo", icono: "monitor", ancla: "computo", fotoBloque: "tecnico-ensamble-chasis-pc-taller" },
+  "redes-y-conectividad": { foto: "campo-enlace-antena-ciudad", alt: "Antena de radioenlace en lo alto, con la ciudad al fondo", icono: "wifi", ancla: "redes", arte: "red" },
+  "soporte-ti-pyme": { foto: "tecnico-nexara-entrega-equipo-sitio", alt: "Técnico de NEXARA descargando equipo en sitio", icono: "headset", ancla: "soporte", arte: "soporte" },
+  "ciberseguridad-empresas": { foto: "control-acceso-torniquetes", alt: "Torniquetes de control de acceso", icono: "lock", ancla: "redes", arte: "red" },
+  "infraestructura-ti": { foto: "campo-instalacion-rack", alt: "Dos técnicos con casco y chaleco arman un rack", icono: "server", ancla: "computo", arte: "red" },
+  "mesa-de-ayuda-ti": { foto: "equipo-tecnico-nexara-uniforme", alt: "Tres técnicos de NEXARA con el uniforme de la empresa", icono: "headset", ancla: "soporte", arte: "soporte" },
+  "automatizacion-de-procesos": { foto: "sala-monitoreo-videowall-nexara", alt: "Sala de monitoreo con muro de video", icono: "code", ancla: "software", arte: "grafica" },
+  "servicios-gestionados-ti": { foto: "sala-monitoreo-videowall-nexara", alt: "Sala de monitoreo con muro de video", icono: "refresh", ancla: "soporte", arte: "soporte" },
 };
 
 /** Cómo se nombra cada sección de /servicios en el enlace «Ver … en Servicios». */
@@ -42,27 +44,27 @@ export const NOMBRE_LINEA: Record<VisualServicio["ancla"], string> = {
 };
 
 export function visualServicio(slug: string): VisualServicio {
-  return SERVICIOS[slug] ?? { foto: "campo-instalacion-rack", icono: "layers", ancla: "cctv", arte: "red" };
+  return SERVICIOS[slug] ?? { foto: "campo-instalacion-rack", alt: "Dos técnicos con casco y chaleco arman un rack", icono: "layers", ancla: "cctv", arte: "red" };
 }
 
-type VisualIndustria = { icono: PublicIconName; foto?: string };
+/** `escena`: lugar ilustrativo de la industria (generado; lleva su rótulo). El trabajo real va en `evidencia.ts`. */
+type VisualIndustria = { icono: PublicIconName; escena: string };
 
 const INDUSTRIAS: Record<string, VisualIndustria> = {
-  retail: { icono: "store", foto: "muro-video-ancho" },
-  manufactura: { icono: "factory", foto: "campo-enlace-antena-ciudad" },
-  hospitalidad: { icono: "hotel", foto: "tecnico-nexara-entrega-equipo-sitio" },
-  salud: { icono: "hospital", foto: "campo-instalacion-rack" },
-  educacion: { icono: "school", foto: "control-acceso-torniquetes" },
-  gobierno: { icono: "landmark", foto: "sala-monitoreo-videowall-nexara" },
-  "seguridad-electronica": { icono: "shield" },
-  "pymes-y-startups": { icono: "building" },
-  // La camioneta descargando equipo dice «distribución» mejor que la foto del servicio.
-  logistica: { icono: "network", foto: "descarga-equipo-camioneta-nexara" },
-  servicios: { icono: "users" },
+  retail: { icono: "store", escena: "escena-retail" },
+  manufactura: { icono: "factory", escena: "escena-manufactura" },
+  hospitalidad: { icono: "hotel", escena: "escena-hospitalidad" },
+  salud: { icono: "hospital", escena: "escena-salud" },
+  educacion: { icono: "school", escena: "escena-educacion" },
+  gobierno: { icono: "landmark", escena: "escena-gobierno" },
+  "seguridad-electronica": { icono: "shield", escena: "escena-seguridad" },
+  "pymes-y-startups": { icono: "building", escena: "escena-pymes" },
+  logistica: { icono: "network", escena: "escena-logistica" },
+  servicios: { icono: "users", escena: "escena-servicios" },
 };
 
 export function visualIndustria(slug: string): VisualIndustria {
-  return INDUSTRIAS[slug] ?? { icono: "building" };
+  return INDUSTRIAS[slug] ?? { icono: "building", escena: "escena-servicios" };
 }
 
 /** Cómo se atiende cada ciudad según su distancia a la base (Puebla y CDMX). */
@@ -71,8 +73,3 @@ export const MODO_CIUDAD: Record<GeoCity["mode"], { etiqueta: string; enSitio: s
   campo: { etiqueta: "Campo cercano", enSitio: "Visitas programadas desde Puebla o CDMX", faq: "de campo cercano" },
   extendida: { etiqueta: "Cobertura extendida", enSitio: "Proyecto por fases con viaje programado", faq: "extendido por fases" },
 };
-
-/** Foto del hero de una solución servicio × industria: la de la industria cuando la tiene propia, si no la del servicio. */
-export function fotoSolucion(industria: string, servicio: string): string {
-  return industria === "logistica" ? INDUSTRIAS.logistica.foto! : visualServicio(servicio).foto;
-}

@@ -10,6 +10,7 @@
 import * as THREE from "three";
 import { azar } from "../azar";
 import { DEGRADADOS, EMBLEMA_ALTO, EMBLEMA_ANCHO, FRAGMENTOS, PIEZAS, type Pieza } from "../emblema-datos";
+import { crearBrillo } from "./brillo";
 import { Cintas, desplazar, type Punto2 } from "./cintas";
 import {
   APILADO,
@@ -39,6 +40,7 @@ import {
 } from "./guion";
 import * as plano from "./plano";
 import { borrarRastro } from "./rastro";
+import { surtir } from "./surtido";
 
 export type Montaje = {
   lienzo: HTMLCanvasElement;
@@ -115,6 +117,12 @@ const VS_CONO = `attribute float aR; uniform vec2 uNiebla; varying float vR; var
 void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; vR = aR; vNiebla = 1.0 - smoothstep(uNiebla.x, uNiebla.y, -mv.z); }`;
 const FS_CONO = `uniform vec3 uCol; uniform float uAbre; uniform float uOp; varying float vR; varying float vNiebla;
 void main(){ if (vR > uAbre) discard; float a = (1.0 - vR) * (1.0 - vR) * 0.78 + 0.13; float borde = smoothstep(uAbre - 0.07, uAbre, vR) * 0.55 * step(uAbre, 0.999); gl_FragColor = vec4(uCol * (a + borde) * uOp * vNiebla, 1.0); }`;
+const VS_CHISPA = `attribute vec3 aDato; attribute vec3 aCol; uniform float uT; uniform float uGolpe; uniform float uArriba; uniform float uPx; varying vec3 vCol;
+void main(){ vec3 p; float a;
+  if (aDato.x > 0.5) { float f = fract(uT * 0.16 * aDato.z + aDato.y); p = vec3(position.x + sin(uT * 0.8 + aDato.y * 40.0) * 0.05, f * 2.1, position.z); a = uArriba * smoothstep(0.0, 0.08, f) * (1.0 - f) * (1.0 - f); }
+  else { float k = max(uGolpe, 0.0); p = vec3(0.0, 1.75, 0.0) + position * (1.0 - exp(-k * 2.6)) * 0.8 + normalize(position) * 0.7; p.y -= k * k * 0.42 * aDato.z; a = uGolpe < 0.0 ? 0.0 : (1.0 - smoothstep(0.5 * aDato.z, 1.7 * aDato.z, k)) * smoothstep(0.0, 0.05, k); if (p.y < 0.02) a = 0.0; }
+  vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = a > 0.001 ? uPx * (0.5 + aDato.z * 0.5) / -mv.z : 0.0; vCol = aCol * a; }`;
+const FS_CHISPA = `varying vec3 vCol; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; float n = 1.0 - smoothstep(0.0, 1.0, d); gl_FragColor = vec4(vCol * n * n * 2.6, 1.0); }`;
 const VS_REJILLA = `varying vec3 vW; varying float vZ; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 mv = viewMatrix * w; vZ = -mv.z; gl_Position = projectionMatrix * mv; }`;
 const FS_REJILLA = `uniform vec2 uNiebla; varying vec3 vW; varying float vZ;
 float rejilla(vec2 p, float celda, float grosor){ vec2 q = p / celda; vec2 g = abs(fract(q - 0.5) - 0.5) / fwidth(q); return 1.0 - clamp(min(g.x, g.y) / grosor, 0.0, 1.0); }
@@ -164,6 +172,37 @@ const SUJETOS: { lado?: number[]; pila?: number[]; despiece?: boolean; lleno: [n
   { lado: TIENDA, lleno: [0.94, 0.97] },
 ];
 
+/**
+ * El estudio que se refleja en el emblema: un cuarto oscuro con tres pantallas de luz. Son seis dibujos chicos (las seis
+ * caras de un cubo), sin gestión de color como todo lo demás.
+ */
+function estudio() {
+  const cara = (pinta: (g: CanvasRenderingContext2D) => void) => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 128;
+    const g = c.getContext("2d");
+    if (g) {
+      const fondo = g.createLinearGradient(0, 0, 0, 128);
+      fondo.addColorStop(0, "#141d2b");
+      fondo.addColorStop(1, "#05080e");
+      g.fillStyle = fondo;
+      g.fillRect(0, 0, 128, 128);
+      g.filter = "blur(4px)";
+      pinta(g);
+    }
+    return c;
+  };
+  const caja = (color: string, x: number, y: number, w: number, h: number) => (g: CanvasRenderingContext2D) => {
+    g.fillStyle = color;
+    g.fillRect(x, y, w, h);
+  };
+  const nada = () => {};
+  // Orden de three.js: derecha, izquierda, arriba, abajo, atrás (+Z, de donde mira la cámara) y fondo (−Z).
+  const t = new THREE.CubeTexture([cara(caja("#5fa9c8", 40, 10, 26, 96)), cara(caja("#d8e6f5", 30, 18, 44, 80)), cara(caja("#ffffff", 22, 34, 84, 40)), cara(nada), cara((g) => { caja("#c9d8ea", 8, 14, 22, 84)(g); caja("#8a6b4a", 92, 40, 16, 60)(g); }), cara(nada)]);
+  t.needsUpdate = true;
+  return t;
+}
+
 function discoTextura(tam: number, paradas: [number, string][]) {
   const c = document.createElement("canvas");
   c.width = c.height = tam;
@@ -208,6 +247,9 @@ export function crearEscena(m: Montaje): Escena {
   const renderer = new THREE.WebGLRenderer({ canvas: m.lienzo, antialias: true, alpha: false, powerPreference: "high-performance" });
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   renderer.setClearColor(crudo(FONDO), 1);
+  renderer.info.autoReset = false;
+  /** Las luces que derraman; al equipo que va lento es lo primero que se le quita. */
+  let brillo = crearBrillo(renderer);
   /** Lo que el vigilante de ritmo le ha quitado a la resolución en esta visita. */
   let rebaja = 0;
   let razon = resolucion(window.devicePixelRatio, rebaja);
@@ -362,6 +404,46 @@ export function crearEscena(m: Montaje): Escena {
   })();
   scene.add(polvo);
 
+  // Chispas: el golpe de luz cuando el emblema cierra, y las que suben de la base mientras está armado.
+  const chispas = (() => {
+    const N = 420;
+    const SUBEN = 130;
+    const dir = new Float32Array(N * 3);
+    const dato = new Float32Array(N * 3);
+    const col = new Float32Array(N * 3);
+    const tintas = [senal.cian, senal.teal, senal.ambar, senal.magenta, senal.coral, crudo(0xffffff)];
+    for (let i = 0; i < N; i++) {
+      const a = rnd() * Math.PI * 2;
+      const sube = i < SUBEN;
+      const r = sube ? 0.35 + rnd() * 0.5 : 1.2 + rnd() * rnd() * 5.5;
+      dir.set([Math.cos(a) * r, sube ? 0 : Math.sin(a) * r, sube ? Math.sin(a) * r : (rnd() - 0.4) * 3.2], i * 3);
+      dato.set([sube ? 1 : 0, rnd(), 0.5 + rnd()], i * 3);
+      tintas[Math.floor(rnd() * tintas.length)].toArray(col, i * 3);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(dir, 3));
+    g.setAttribute("aDato", new THREE.BufferAttribute(dato, 3));
+    g.setAttribute("aCol", new THREE.BufferAttribute(col, 3));
+    const mat = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uGolpe: { value: -1 }, uArriba: { value: 0 }, uPx: { value: 1 } }, vertexShader: VS_CHISPA, fragmentShader: FS_CHISPA, ...luz });
+    const p = new THREE.Points(g, mat);
+    p.frustumCulled = false;
+    return p;
+  })();
+  scene.add(chispas);
+  // El haz que sale de la base y sostiene al emblema.
+  const haz = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.08, 0.84, 1.5, 72, 1, true),
+    new THREE.ShaderMaterial({
+      uniforms: { uOp: { value: 0 }, uCol: { value: crudo(0x6fb4ff) } },
+      vertexShader: "varying float vY; void main(){ vY = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+      fragmentShader: "uniform float uOp; uniform vec3 uCol; varying float vY; void main(){ gl_FragColor = vec4(uCol * pow(max(1.0 - vY, 0.0), 2.4) * uOp, 1.0); }",
+      side: THREE.DoubleSide,
+      ...luz,
+    }),
+  );
+  haz.position.y = 0.76;
+  scene.add(haz);
+
   // ── Emblema en relieve ──────────────────────────────────────────────────────────────────────────────────────
   const K = 2.4 / EMBLEMA_ALTO;
   const CX = EMBLEMA_ANCHO / 2;
@@ -408,7 +490,30 @@ export function crearEscena(m: Montaje): Escena {
   scene.add(emblema);
   const matArista = new THREE.LineBasicMaterial({ color: crudo(0xffffff), opacity: 0.2, fog: false, ...luz });
   const QI = new THREE.Quaternion();
+  const reflejos = estudio();
+  // El piso pulido: el mismo emblema de cabeza, debajo de una capa oscura que lo deja a medias y lo apaga con la distancia.
+  const espejo = new THREE.Group();
+  espejo.scale.y = -1;
+  const alReves = new THREE.Group();
+  espejo.add(alReves);
+  scene.add(espejo);
+  const pulido = new THREE.Mesh(
+    new THREE.PlaneGeometry(60, 60),
+    new THREE.ShaderMaterial({
+      uniforms: { uCol: { value: crudo(FONDO) } },
+      vertexShader: "varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+      fragmentShader: "uniform vec3 uCol; varying vec2 vP; void main(){ gl_FragColor = vec4(uCol, mix(0.7, 1.0, smoothstep(0.2, 3.4, length(vP)))); }",
+      transparent: true,
+      depthWrite: false,
+    }),
+  );
+  pulido.rotation.x = -Math.PI / 2;
+  pulido.position.y = 0.002;
+  pulido.renderOrder = -3;
+  scene.add(pulido);
   type Trozo = {
+    /** Su reflejo en el piso. */
+    eco: THREE.Mesh;
     malla: THREE.Mesh<THREE.ExtrudeGeometry, THREE.MeshPhongMaterial>;
     casa: THREE.Vector3;
     capa: number;
@@ -435,12 +540,15 @@ export function crearEscena(m: Montaje): Escena {
       vertexColors: true,
       emissive: crudo(esPlaca ? 0x0b1017 : hexDe(f.color)),
       emissiveIntensity: esPlaca ? 0.7 : 0.3,
-      specular: crudo(esPlaca ? 0x42566e : 0x6f8196),
+      specular: crudo(esPlaca ? 0x1e2935 : 0x56657a),
       shininess: esPlaca ? 36 : 48,
       flatShading: true,
       transparent: true,
       opacity: 0,
       fog: false,
+      envMap: reflejos,
+      combine: THREE.AddOperation,
+      reflectivity: esPlaca ? 0.2 : 0.26,
     });
     const malla = new THREE.Mesh(geo, mat);
     malla.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 28), matArista));
@@ -457,7 +565,12 @@ export function crearEscena(m: Montaje): Escena {
     const t0 = esPlaca ? 0.1 : 0.35 + 1.05 * (0.42 * (capa / 4) + 0.43 * angulo + 0.15 * rnd());
     malla.visible = false;
     emblema.add(malla);
-    trozos.push({ malla, casa, capa, ini, qIni, t0, dur: esPlaca ? 0.9 : 0.95 + rnd() * 0.35, dirB: V(dir.x, dir.y, (rnd() - 0.5) * 1.4).normalize(), alc: 0.8 + rnd() * 1.7, ejeB: eje, giroB: (rnd() - 0.5) * 4.4, brillo: mat.emissiveIntensity, destello: 0, llego: false });
+    const eco = new THREE.Mesh(geo, mat);
+    eco.matrix = malla.matrix;
+    eco.matrixAutoUpdate = false;
+    eco.renderOrder = -4;
+    alReves.add(eco);
+    trozos.push({ malla, eco, casa, capa, ini, qIni, t0, dur: esPlaca ? 0.9 : 0.95 + rnd() * 0.35, dirB: V(dir.x, dir.y, (rnd() - 0.5) * 1.4).normalize(), alc: 0.8 + rnd() * 1.7, ejeB: eje, giroB: (rnd() - 0.5) * 4.4, brillo: mat.emissiveIntensity, destello: 0, llego: false });
   }
   for (const p of PIEZAS) {
     if (p.clase !== "oscuro") continue;
@@ -539,7 +652,16 @@ export function crearEscena(m: Montaje): Escena {
   plano.EXHIBIDORES.forEach((r) => mueble(r, 0.22));
   mueble(plano.MOSTRADOR, 0.24);
 
+  const vida = surtir(sitio, alzado, { E, mx, mz, crudo, rnd, senal });
+
   // Cámaras, cada una con lo que de verdad alcanza a ver (los muebles y los muros le tapan, como en el simulador).
+  // Cuerpo de bala con su visera, el aro oscuro y el lente encendido, mirando hacia +Z.
+  const geoCamara = new THREE.CylinderGeometry(0.052, 0.052, 0.19, 20).rotateX(Math.PI / 2);
+  const geoAro = new THREE.CylinderGeometry(0.057, 0.057, 0.05, 20).rotateX(Math.PI / 2).translate(0, 0, 0.08);
+  const geoLente = new THREE.CircleGeometry(0.03, 18).translate(0, 0, 0.107);
+  const matCamara = new THREE.MeshPhongMaterial({ color: crudo(0xe6eef7), emissive: crudo(0x4a5868), specular: crudo(0xffffff), shininess: 60 });
+  const matAro = new THREE.MeshPhongMaterial({ color: crudo(0x18222f), specular: crudo(0x8fb4d8), shininess: 60 });
+  const matLente = new THREE.MeshBasicMaterial({ color: crudo(0x9beeff) });
   const camaras = plano.CAMARAS.map((c) => {
     const orilla = plano.conoDeVision(c);
     const pos = [mx(c.x), 0.03, mz(c.y)];
@@ -563,9 +685,10 @@ export function crearEscena(m: Montaje): Escena {
     cono.frustumCulled = false;
     sitio.add(cono);
     const dir = (c.dir * Math.PI) / 180;
-    const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 0.17), new THREE.MeshBasicMaterial({ color: crudo(0xdff6ff) }));
+    const cuerpo = new THREE.Mesh(geoCamara, matCamara);
+    cuerpo.add(new THREE.Mesh(geoAro, matAro), new THREE.Mesh(geoLente, matLente));
     cuerpo.position.set(mx(c.x), 0.56, mz(c.y));
-    cuerpo.rotation.y = Math.atan2(Math.cos(dir), Math.sin(dir));
+    cuerpo.rotation.set(0.32, Math.atan2(Math.cos(dir), Math.sin(dir)), 0, "YXZ");
     cuerpo.scale.setScalar(0.001);
     sitio.add(cuerpo);
     const contorno = new THREE.Line(new THREE.BufferGeometry().setFromPoints(borde), new THREE.LineBasicMaterial({ color: senal.cian, transparent: true, opacity: 0 }));
@@ -900,7 +1023,7 @@ export function crearEscena(m: Montaje): Escena {
     niebla.far = NIEBLA.y;
 
     // Emblema
-    emblema.visible = c.emblema;
+    emblema.visible = espejo.visible = chispas.visible = haz.visible = c.emblema;
     if (c.emblema) {
       const e = c.despiece;
       const pieza = piezaFija < 0 ? piezaAuto : piezaFija;
@@ -917,7 +1040,7 @@ export function crearEscena(m: Montaje): Escena {
       for (const o of trozos) {
         const a = limitar((ti - o.t0) / o.dur, 0, 1);
         if (a <= 0) {
-          o.malla.visible = false;
+          o.malla.visible = o.eco.visible = false;
           o.llego = false;
           continue;
         }
@@ -930,6 +1053,8 @@ export function crearEscena(m: Montaje): Escena {
         q.copy(o.qIni).slerp(QI, saleCubo(a));
         if (B > 0) q.multiply(qb.setFromAxisAngle(o.ejeB, B * o.giroB));
         o.malla.quaternion.copy(q);
+        // Lo que todavía viene de abajo del piso no tiene reflejo: saldría por encima.
+        o.eco.visible = tmp2.y > -1.6;
         if (a >= 1 && !o.llego) {
           o.llego = true;
           o.destello = reloj.fijo ? 0 : 1;
@@ -942,12 +1067,19 @@ export function crearEscena(m: Montaje): Escena {
           mat.transparent = op < 1;
           mat.needsUpdate = true;
         }
-        mat.emissiveIntensity = o.brillo * (1 - 0.6 * hayResalte * (1 - res)) + res * 0.5 + o.destello * 0.9 + cierre * 0.55 + B * 0.3;
+        mat.emissiveIntensity = o.brillo * (1 - 0.6 * hayResalte * (1 - res)) + res * 0.24 + o.destello * 0.5 + cierre * 0.22 + B * 0.3;
       }
       const flota = reloj.pausa ? 0 : 1;
       emblema.position.y = 1.75 + Math.sin(t * 0.9) * 0.035 * flota * (1 - e);
       emblema.rotation.y = raton.sx * 0.42 * (1 - e * 0.6) + Math.sin(t * 0.42) * 0.1 * flota;
       emblema.rotation.x = raton.sy * 0.16 * (1 - e) + Math.sin(t * 0.31 + 2) * 0.03 * flota;
+      alReves.position.copy(emblema.position);
+      alReves.rotation.copy(emblema.rotation);
+      chispas.material.uniforms.uT.value = t;
+      chispas.material.uniforms.uGolpe.value = reloj.pausa ? -1 : ti - T_LISTO + 0.05;
+      chispas.material.uniforms.uArriba.value = suave(1.9, T_LISTO + 0.6, ti) * (1 - suave(0.1, 0.8, s));
+      chispas.material.uniforms.uPx.value = H * razon * 0.055;
+      haz.material.uniforms.uOp.value = (0.2 + cierre * 0.5) * suave(1.7, T_LISTO + 0.4, ti) * (1 - suave(0.05, 0.6, s));
       ejeDespiece.material.opacity = e * 0.55;
       matArista.opacity = 0.2 + cierre * 0.5;
       const prende = suave(1.7, T_LISTO + 0.4, ti);
@@ -997,6 +1129,7 @@ export function crearEscena(m: Montaje): Escena {
       zonas[0].material.opacity = 0.1 * c.plano + 0.05 * a1;
       zonas[1].material.opacity = 0.1 * c.plano;
       zonas[2].material.opacity = 0.09 * c.plano + 0.09 * a3;
+      vida.mover(t, { alzado: saleCubo(c.alzado), camaras: a1, otras: Math.max(a2 * (1 - a4), a5) });
       const ciclo = a4 > 0.01 ? cicloSoporte(t, reloj.pausa) : { alerta: false, resuelto: false, viaje: -1 };
       const fase = (t % 6) / 6;
       camaras.forEach((o, i) => {
@@ -1060,7 +1193,10 @@ export function crearEscena(m: Montaje): Escena {
       for (const n of rotulos) ponerRotulo(n, 0);
       if (m.tablero && opTablero !== 0) m.tablero.style.opacity = String((opTablero = 0));
     }
-    renderer.render(scene, camera);
+    // Con el acabado hay varias pasadas por cuadro: la cuenta de `datos()` las suma todas.
+    renderer.info.reset();
+    if (brillo) brillo.pintar(scene, camera);
+    else renderer.render(scene, camera);
   }
 
   /** Lo que depende del paso y vive en el documento: el aviso del paso, la pieza encendida y el texto de la portada. */
@@ -1087,7 +1223,11 @@ export function crearEscena(m: Montaje): Escena {
     if (reloj.fijo) return;
     const juicio = juzgar(real, razon);
     if (!juicio) return;
-    if (juicio === "bajar") {
+    if (juicio !== "bien" && brillo) {
+      // Lo primero que se quita es el derrame de luz: es lo que más cuesta y lo que menos se extraña.
+      brillo.destruir();
+      brillo = null;
+    } else if (juicio === "bajar") {
       rebaja += 0.5;
       razon = resolucion(window.devicePixelRatio, rebaja);
       renderer.setPixelRatio(razon);
@@ -1194,6 +1334,9 @@ export function crearEscena(m: Montaje): Escena {
       for (const uno of Array.isArray(mat) ? mat : mat ? [mat] : []) uno.dispose();
     });
     texHalo.dispose();
+    reflejos.dispose();
+    vida.destruir();
+    brillo?.destruir();
     texPunto.dispose();
     // Otra escena puede nacer después en este mismo lienzo (la pantalla gira y regresa): el contexto se entrega sin
     // el volteo de imagen que piden las texturas; si se queda puesto, el siguiente renderizador llena la consola de avisos.

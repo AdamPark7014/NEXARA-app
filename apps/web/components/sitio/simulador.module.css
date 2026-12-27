@@ -224,8 +224,8 @@
 }
 
 .insignia {
-  fill: var(--fg);
-  stroke: var(--card);
+  fill: var(--card);
+  stroke: var(--fg);
   stroke-width: 1.5;
 }
 
@@ -234,7 +234,7 @@
   font-size: 12px;
   font-weight: 700;
   text-anchor: middle;
-  fill: var(--card);
+  fill: var(--fg);
   pointer-events: none;
 }
 
@@ -243,8 +243,8 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 6px 18px;
-  margin-top: 14px;
+  gap: 8px 20px;
+  margin-top: 16px;
   font-size: 14px;
   font-weight: 500;
   color: var(--fg-2);
@@ -301,7 +301,7 @@
 .medida {
   display: grid;
   gap: 2px;
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   color: var(--fg-2);
 }
 
@@ -339,11 +339,11 @@
   display: grid;
   grid-template-columns: 20px 1fr auto;
   align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
+  gap: 12px;
+  padding: 12px 16px;
   border-radius: 12px;
   background: color-mix(in srgb, var(--rec) 7%, var(--tile));
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   font-weight: 600;
 }
 
@@ -366,7 +366,7 @@
 }
 
 .veredicto {
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   line-height: 1.5;
   color: var(--fg-2);
 }
@@ -375,7 +375,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 14px;
+  gap: 8px 16px;
 }
 
 .botones button:disabled {
@@ -384,7 +384,8 @@
 }
 
 .textoBoton {
-  padding: 8px 4px;
+  min-height: 46px;
+  padding: 8px;
   border: 0;
   background: none;
   color: var(--fg-2);
@@ -399,7 +400,7 @@
 }
 
 .cta {
-  padding-top: 14px;
+  padding-top: 16px;
   border-top: 1px solid var(--line-soft);
 }
 

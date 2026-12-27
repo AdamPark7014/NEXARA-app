@@ -20,13 +20,19 @@ type Props = {
   tituloLargo?: boolean;
   /** Pieza propia de la página al lado del texto (los servicios de la industria, el mapa de la ciudad). */
   lado?: React.ReactNode;
+  /** Escena a sangre detrás del texto; lleva el rótulo «Escena ilustrativa». */
+  escena?: string;
+  /** Foto real a sangre detrás del texto (sin rótulo: es trabajo de NEXARA). */
+  fotoFondo?: { nombre: string; posicion?: string };
+  /** Pieza a lo ancho debajo del texto, dentro del hero (los servicios de la industria). */
+  pie?: React.ReactNode;
 };
 
 /** Hero de las páginas de detalle: migas, título centrado, dos acciones y un visual ancho montado en el corte. */
-export default function HeroInterior({ id, migas, antetitulo, titulo, lead, acciones, visual, tipoVisual = "foto", tituloLargo, lado }: Props) {
+export default function HeroInterior({ id, migas, antetitulo, titulo, lead, acciones, visual, tipoVisual = "foto", tituloLargo, lado, escena, fotoFondo, pie }: Props) {
   const marco = tipoVisual === "mapa" ? `${i.heroVisual} ${i.heroVisualMapa}` : i.heroVisual;
   return (
-    <HeroPagina id={id} className={i.hero} lado={lado} visual={!visual ? undefined : tipoVisual === "libre" ? visual : <div className={marco} data-luz="">
+    <HeroPagina id={id} className={i.hero} lado={lado} fondo={escena ? { nombre: escena, rotulo: "Escena ilustrativa" } : fotoFondo} pieHero={pie ? <div className={`${s.contenedor} ${i.heroPie}`}>{pie}</div> : undefined} visual={!visual ? undefined : tipoVisual === "libre" ? visual : <div className={marco} data-luz="">
             {visual}
             {tipoVisual === "foto" ? (
               <>
@@ -35,7 +41,7 @@ export default function HeroInterior({ id, migas, antetitulo, titulo, lead, acci
               </>
             ) : null}
           </div>}>
-      {migas ? <Migas migas={migas} alinear={lado ? "izq" : "centro"} /> : null}
+      {migas ? <Migas migas={migas} alinear={lado || escena || fotoFondo ? "izq" : "centro"} /> : null}
       <p className={s.antetitulo}>{antetitulo}</p>
       <h1 id={id} className={`${p.heroTitulo} ${tituloLargo ? i.tituloLargo : ""}`}>
         {titulo}

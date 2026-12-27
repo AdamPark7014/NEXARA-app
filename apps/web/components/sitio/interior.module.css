@@ -14,7 +14,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 4px 10px;
+  gap: 4px 12px;
   font-size: 14px;
   color: var(--fg-3);
 }
@@ -26,7 +26,7 @@
 .migas li {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 
 .migas li + li::before {
@@ -177,7 +177,7 @@
 }
 
 .tarjetaTitulo {
-  margin-top: 10px;
+  margin-top: 12px;
   font-family: var(--font-display);
   font-size: var(--t-h3);
   line-height: 1.15;
@@ -257,7 +257,7 @@
 }
 
 .rutaTitulo {
-  margin-top: 6px;
+  margin-top: 8px;
   font-family: var(--font-display);
   font-size: 22px;
   line-height: 1.2;
@@ -268,7 +268,7 @@
 
 .rutaTexto {
   margin-top: 8px;
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   line-height: 1.5;
   color: var(--fg-2);
 }
@@ -286,7 +286,7 @@
 /* ── Servicios: industrias por servicio, entregables y modalidades ──────── */
 
 .porIndustria {
-  margin-top: 14px;
+  margin-top: 16px;
   font-size: 14px;
   color: var(--fg-3);
 }
@@ -357,7 +357,7 @@
 .fichasTitulo {
   align-self: center;
   margin-right: 6px;
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   font-weight: 600;
   color: var(--fg);
 }
@@ -403,8 +403,8 @@
 }
 
 .directorioLead {
-  margin-top: 6px;
-  font-size: 16px;
+  margin-top: 8px;
+  font-size: var(--t-cuerpo);
   color: var(--fg-2);
 }
 
@@ -415,9 +415,20 @@
   margin-top: 32px;
 }
 
+.directorioIcono {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 52px;
+  margin-bottom: 16px;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  background: color-mix(in srgb, var(--c) 20%, transparent);
+  color: color-mix(in srgb, var(--c) 72%, var(--fg));
+}
+
 /* Encabezado con su filete y lista corta debajo, como las columnas del pie de Apple. */
 .directorioGrupo h3 {
-  padding-bottom: 10px;
+  padding-bottom: 12px;
   border-bottom: 1px solid var(--line-soft);
   font-size: 14px;
   font-weight: 600;
@@ -427,7 +438,7 @@
 
 .directorioGrupo ul {
   display: grid;
-  gap: 9px;
+  gap: 8px;
   margin-top: 12px;
 }
 
@@ -510,8 +521,8 @@ a.portada:hover img,
 }
 
 .resumen {
-  margin-top: 14px;
-  font-size: 16px;
+  margin-top: 16px;
+  font-size: var(--t-cuerpo);
   line-height: 1.55;
   color: var(--fg-2);
 }
@@ -519,12 +530,12 @@ a.portada:hover img,
 .etiquetas {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 18px;
+  gap: 8px;
+  margin-top: 20px;
 }
 
 .etiquetas span {
-  padding: 4px 10px;
+  padding: 4px 12px;
   border-radius: 999px;
   background: var(--control);
   font-size: 12px;
@@ -545,11 +556,11 @@ a.portada:hover img,
 }
 
 .entrada .fecha {
-  margin-top: 18px;
+  margin-top: 20px;
 }
 
 .entradaTitulo {
-  margin-top: 6px;
+  margin-top: 8px;
   font-family: var(--font-display);
   font-size: 22px;
   line-height: 1.2;
@@ -560,7 +571,7 @@ a.portada:hover img,
 
 .entrada .resumen {
   margin-top: 8px;
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
 }
 
 .vacio {
@@ -587,7 +598,7 @@ a.portada:hover img,
 }
 
 .articuloTitulo {
-  margin-top: 14px;
+  margin-top: 16px;
   font-family: var(--font-display);
   font-size: var(--t-display);
   line-height: 1.05;
@@ -675,7 +686,7 @@ a.portada:hover img,
   display: grid;
   gap: 12px;
   margin-top: 20px;
-  padding: 22px 24px;
+  padding: 24px 24px;
   border-radius: var(--radius-lg);
   background: var(--tile);
   box-shadow: inset 0 0 0 1px var(--line-soft);
@@ -685,7 +696,7 @@ a.portada:hover img,
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   line-height: 1.5;
 }
 
@@ -709,14 +720,14 @@ a.portada:hover img,
 }
 
 .siguiente p {
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   font-weight: 600;
 }
 
 .siguiente span {
   display: block;
   margin-top: 2px;
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   font-weight: 400;
   color: var(--fg-2);
 }
@@ -737,7 +748,7 @@ a.portada:hover img,
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   font-weight: 600;
   color: var(--fg-2);
 }
@@ -806,7 +817,7 @@ a.portada:hover img,
   width: 52px;
   height: 52px;
   margin-bottom: 20px;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--accent) 10%, transparent);
   color: var(--accent);
 }
@@ -822,7 +833,7 @@ a.portada:hover img,
 
 .panelTexto {
   margin-top: 12px;
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   line-height: 1.5;
   color: var(--fg-2);
 }
@@ -986,6 +997,7 @@ a.portada:hover img,
 
 .fichas a.ficha::before {
   content: "";
+  flex: none;
   width: 11px;
   height: 12px;
   clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
@@ -1021,13 +1033,13 @@ a.portada:hover img,
   background: linear-gradient(150deg, #1fb89a, #3aa9cc 50%, #a64ca6);
   color: #fff;
   font-family: var(--font);
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   letter-spacing: 0;
 }
 
 .prosa section:first-child > p:first-of-type::first-letter {
   float: left;
-  margin: 6px 12px 0 0;
+  margin: 8px 12px 0 0;
   font-family: var(--font-display);
   font-size: 4.1em;
   line-height: 0.76;
@@ -1060,18 +1072,19 @@ a.portada:hover img,
 
 .directorioGrupo h3 {
   border: 0;
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
 }
 
 .directorioGrupo li a {
   display: inline-flex;
   align-items: center;
   min-height: 28px;
-  gap: 10px;
+  gap: 12px;
 }
 
 .directorioGrupo li a::before {
   content: "";
+  flex: none;
   width: 9px;
   height: 10px;
   clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
@@ -1104,4 +1117,152 @@ a.portada:hover img,
   padding: 0;
   background: none;
   box-shadow: none;
+}
+
+/* ── Tarjeta con imagen: la foto abre a sangre y el texto va debajo ─────── */
+
+.rutas .rutaConImagen {
+  padding: 0 0 24px;
+}
+
+.rutas .rutaConImagen::before {
+  content: none;
+}
+
+.rutas .rutaConImagen > :not(.rutaImagen) {
+  margin-inline: 26px;
+}
+
+.rutaImagen {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  margin-bottom: 24px;
+  background: #0b1220;
+}
+
+.rutaImagen img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: scale 0.9s var(--ease-out);
+}
+
+.rutas .ruta:hover .rutaImagen img {
+  scale: 1.04;
+}
+
+/* Con foto, el ícono sobra: la imagen ya dice de qué va. */
+.rutaConImagen .rutaIcono {
+  display: none;
+}
+
+.heroPie {
+  margin-top: clamp(32px, 4vw, 56px);
+}
+
+/* ── Entregables con la foto de la obra ─────────────────────────────────── */
+
+.entregableFoto {
+  overflow: hidden;
+  padding: 0 0 24px;
+}
+
+.entregableFoto > :not(figure) {
+  margin-inline: 26px;
+}
+
+.pasoNumero {
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+/* En el carrusel del teléfono la tarjeta no pasa de media pantalla. */
+@media (max-width: 734px) {
+  .rutas .rutaConImagen {
+    min-height: 0;
+    padding-bottom: 20px;
+  }
+  .rutas .rutaConImagen > :not(.rutaImagen) {
+    margin-inline: 20px;
+  }
+  .rutaConImagen .rutaImagen,
+  .entregables .entregableFoto figure {
+    aspect-ratio: 2 / 1;
+    margin-bottom: 16px;
+  }
+  .entregables .entregableFoto {
+    padding-bottom: 20px;
+  }
+  .entregables .entregableFoto > :not(figure) {
+    margin-inline: 20px;
+  }
+}
+
+.entregableFoto figure {
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  margin: 0 0 24px;
+}
+
+.entregableFoto img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rutaImagen img {
+    transition: none;
+  }
+}
+
+.rutaRotulo {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgb(7 11 18 / 0.72);
+  font-size: 12px;
+  line-height: 1.4;
+  color: #dbe4ef;
+}
+
+/* En oscuro la tarjeta es un velo sobre la noche: el único relleno de color es el del botón de acción. */
+:global(html[data-public-theme="dark"]) .rutas .ruta {
+  background: rgba(255, 255, 255, 0.045);
+}
+
+/* En el teléfono las industrias ya salen en su propia sección. */
+@media (max-width: 734px) {
+  .porIndustria {
+    display: none;
+  }
+}
+
+/* Formas de contratar en el teléfono: ícono y título en un renglón, para que el carrusel no pase de media pantalla. */
+@media (max-width: 734px) {
+  .modalidades .tarjeta {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    align-content: start;
+    column-gap: 16px;
+    padding: 20px;
+  }
+  .modalidades .tarjeta > .rutaIcono {
+    margin: 0;
+  }
+  .modalidades .tarjeta > :not(.rutaIcono, .tarjetaTitulo) {
+    grid-column: 1 / -1;
+  }
+  .modalidades .tarjeta > ul {
+    margin-top: 16px;
+  }
 }

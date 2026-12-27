@@ -14,7 +14,9 @@
   --t-display: clamp(44px, 6vw, 84px);
   --t-h2: clamp(32px, 3.4vw, 50px);
   --t-h3: clamp(24px, 2.2vw, 30px);
-  --t-lead: clamp(18px, 1.4vw, 20px);
+  --t-lead: 18px;
+  /* Lectura en tarjetas, listas y párrafos: a 1 px de la entradilla, para que ninguna página cambie de escala. */
+  --t-cuerpo: 17px;
   /* Borde de campos de formulario: 3:1 contra el fondo (WCAG 1.4.11). */
   --campo-borde: #7c8799;
   --bg: #ffffff;
@@ -82,7 +84,7 @@
   background: var(--bg);
   color: var(--fg);
   font-family: var(--font);
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   line-height: 1.55;
   letter-spacing: -0.006em;
   font-feature-settings: "cv11", "ss01";
@@ -96,7 +98,7 @@
   --bg: #060b14;
   --bg-alt: #09111d;
   --tile: #0d1625;
-  --tile-alt: #101b2c;
+  --tile-alt: #0f1a2b;
   --card: #0f1a2b;
   --sobre-tile: #16233a;
   --mapa-estado: #15223a;
@@ -110,7 +112,7 @@
   --accent: #4da3ff;
   --btn: #0a5fe0;
   --btn-hover: #1a6ff0;
-  --btn-2: #111c2e;
+  --btn-2: rgba(255, 255, 255, 0.07);
   --btn-2-fg: #f2f5f9;
   --ok: #3dd68c;
   --fijado: #2fbf9f;
@@ -150,8 +152,8 @@
   --bg: #070b12;
   --bg-alt: #0a111c;
   --tile: #0d1624;
-  --tile-alt: #101b2c;
-  --card: #0e1826;
+  --tile-alt: #0f1a2b;
+  --card: #0f1a2b;
   --sobre-tile: #16233a;
   --fg: #f2f5f9;
   --fg-2: #a9b5c5;
@@ -257,7 +259,7 @@
 
 .seccion {
   position: relative;
-  padding-block: clamp(72px, 8vw, 120px);
+  padding-block: clamp(56px, 8vw, 120px);
 }
 
 /* En las secciones gris niebla las tarjetas pasan a la superficie clara (y lo que va sobre ellas, a gris). */
@@ -279,8 +281,8 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 18px;
-  font-size: 16px;
+  margin-bottom: 20px;
+  font-size: var(--t-cuerpo);
   font-weight: 600;
   letter-spacing: 0;
   color: var(--accent);
@@ -332,7 +334,7 @@
 }
 
 .lead {
-  margin-top: 18px;
+  margin-top: 20px;
   max-width: 50ch;
   font-size: var(--t-lead);
   line-height: 1.5;
@@ -365,7 +367,7 @@
   justify-content: center;
   gap: 4px;
   min-height: 46px;
-  padding: 0 20px 0 22px;
+  padding: 0 20px 0 24px;
   border-radius: 999px;
   border: 0;
   font: inherit;
@@ -392,6 +394,12 @@
   background: var(--btn-2);
   color: var(--btn-2-fg);
   box-shadow: var(--sombra-sm), inset 0 0 0 1px var(--line);
+}
+
+/* Al presionar cambia el relleno, no solo la escala: en la portada la entrada animada manda sobre `transform`. */
+.sitio .botonSecundario:active,
+.sitio .noche .botonSecundario:active {
+  background: color-mix(in srgb, var(--fg) 22%, transparent);
 }
 
 .sitio .botonSecundario:hover {
@@ -435,6 +443,13 @@
   :is(.boton, .sitio [data-trazo]):not(:disabled, [aria-disabled="true"]):hover::after {
     --trazo-giro: 180deg;
     opacity: 1;
+  }
+}
+
+/* Sin cursor, el anillo en reposo no se sale del botón (contaba como texto cortado en la sub-barra). */
+@media (hover: none) {
+  :is(.boton, .sitio [data-trazo])::after {
+    inset: 0;
   }
 }
 
@@ -674,7 +689,7 @@
   align-items: center;
   gap: 12px;
   height: 40px;
-  padding: 0 14px;
+  padding: 0 16px;
   border-bottom: 1px solid var(--line-soft);
   font-size: 12px;
   color: var(--fg-2);
@@ -682,7 +697,7 @@
 
 .puntos {
   display: inline-flex;
-  gap: 6px;
+  gap: 8px;
 }
 
 .puntos i {
@@ -810,7 +825,7 @@
 }
 
 .estado {
-  padding: 10px 12px;
+  padding: 12px 12px;
   border-radius: 10px;
   background: var(--tile);
   font-size: 12px;
@@ -821,7 +836,7 @@
 .estado b {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   margin-top: 3px;
   font-size: 14px;
   font-weight: 600;
@@ -841,7 +856,7 @@
   display: block;
   width: 100%;
   height: 34px;
-  margin-top: 6px;
+  margin-top: 8px;
 }
 
 .linea path {
@@ -877,7 +892,7 @@
   left: 0;
   bottom: 0;
   width: 250px;
-  padding: 14px 16px;
+  padding: 16px 16px;
   animation: flota 9s -3s ease-in-out infinite;
 }
 
@@ -892,7 +907,7 @@
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 4px;
-  margin-top: 10px;
+  margin-top: 12px;
 }
 
 .pasitos i {
@@ -960,8 +975,8 @@
 
 .visualGrande .ventanaCuerpo {
   grid-template-columns: minmax(0, 1fr) 210px;
-  gap: 14px;
-  padding: 14px;
+  gap: 16px;
+  padding: 16px;
 }
 
 .visualGrande .camaras {
@@ -1009,7 +1024,7 @@
   top: -72px;
   right: -26px;
   width: 200px;
-  padding: 12px 14px;
+  padding: 12px 16px;
   animation: flota 9s -6s ease-in-out infinite;
 }
 
@@ -1064,7 +1079,7 @@
   position: relative;
   overflow: hidden;
   min-height: 36px;
-  padding: 6px 12px 8px;
+  padding: 8px 12px 8px;
   border: 0;
   border-radius: 8px 8px 0 0;
   background: transparent;
@@ -1193,7 +1208,7 @@
   justify-content: center;
   align-items: center;
   gap: clamp(2px, 0.6vw, 8px) clamp(14px, 2.2vw, 34px);
-  margin-top: 18px;
+  margin-top: 20px;
 }
 
 .marca {
@@ -1393,7 +1408,7 @@
   inset: 0 24px 24px;
   display: flex;
   flex-direction: column;
-  padding: 18px;
+  padding: 20px;
   border-radius: 16px;
   background: var(--tile);
   font-size: 14px;
@@ -1467,14 +1482,14 @@
 
 .ticketSla {
   margin-top: auto;
-  padding-top: 14px;
+  padding-top: 16px;
   font-size: 12px;
   color: var(--fg-3);
 }
 
 .ticketBarra {
   height: 6px;
-  margin-top: 6px;
+  margin-top: 8px;
   overflow: hidden;
   border-radius: 6px;
   background: var(--line-soft);
@@ -1494,7 +1509,7 @@
   inset: 0 24px 24px;
   display: flex;
   flex-direction: column;
-  padding: 18px;
+  padding: 20px;
   border-radius: 16px;
   background: var(--tile);
   font-size: 12px;
@@ -1526,7 +1541,7 @@
 
 .graficaChip {
   flex: 0 0 auto;
-  padding: 4px 10px;
+  padding: 4px 12px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--ok) 12%, transparent);
   color: var(--ok-texto);
@@ -1538,7 +1553,7 @@
   position: relative;
   flex: 1;
   min-height: 80px;
-  margin-top: 14px;
+  margin-top: 16px;
 }
 
 .graficaLienzo svg {
@@ -1590,7 +1605,7 @@
 .graficaEjes {
   display: flex;
   justify-content: space-between;
-  margin-top: 10px;
+  margin-top: 12px;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
@@ -1620,7 +1635,7 @@
   align-items: center;
   gap: 16px;
   width: 100%;
-  padding: 14px 0;
+  padding: 16px 0;
   border: 0;
   border-top: 1px solid var(--line);
   /* Los botones de la app llevan esquinas redondas, sombra y salto al pasar el cursor: aquí es un filete recto. */
@@ -1695,7 +1710,7 @@
 }
 
 .metodoTitulo {
-  margin-top: 6px;
+  margin-top: 8px;
   font-family: var(--font-display);
   font-size: var(--t-h3);
   line-height: 1.12;
@@ -1704,7 +1719,7 @@
 }
 
 .metodoCopia {
-  margin-top: 10px;
+  margin-top: 12px;
   color: var(--fg-2);
   text-wrap: pretty;
 }
@@ -1755,7 +1770,7 @@
   background: transparent;
   color: var(--fg-2);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -1862,13 +1877,13 @@
 
 .panelRiesgo {
   margin-top: 28px;
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   font-weight: 600;
   color: var(--accent);
 }
 
 .panelTitulo {
-  margin-top: 6px;
+  margin-top: 8px;
   font-family: var(--font-display);
   font-size: var(--t-h2);
   line-height: 1.05;
@@ -1877,15 +1892,15 @@
 }
 
 .panelCopia {
-  margin-top: 14px;
+  margin-top: 16px;
   max-width: 34ch;
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   line-height: 1.5;
   color: var(--fg-2);
 }
 
 .panelEnlace {
-  margin-top: 26px;
+  margin-top: 24px;
 }
 
 .panelLista {
@@ -1919,19 +1934,19 @@
 
 .incluye {
   display: grid;
-  gap: 10px;
-  margin-top: 18px;
+  gap: 12px;
+  margin-top: 20px;
 }
 
 .incluye li {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 14px 16px;
+  gap: 16px;
+  padding: 16px 16px;
   border-radius: 14px;
   background: var(--sobre-tile);
   box-shadow: var(--sombra-sm);
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   font-weight: 500;
   animation: panelEntra 0.6s var(--ease-out) both;
 }
@@ -2025,7 +2040,7 @@
 .tarjetaPie {
   display: block;
   margin-top: 4px;
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   line-height: 1.45;
   color: var(--fg);
 }
@@ -2040,7 +2055,7 @@
 
 .controles {
   display: flex;
-  gap: 10px;
+  gap: 12px;
 }
 
 .control {
@@ -2151,7 +2166,7 @@
 }
 
 .mapaSede text {
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   font-weight: 700;
   fill: var(--fg);
 }
@@ -2232,13 +2247,13 @@
 }
 
 .datoValor {
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   font-weight: 600;
   text-align: right;
 }
 
 .datoEtiqueta {
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   color: var(--fg-2);
 }
 
@@ -2252,8 +2267,8 @@
 .ciudad {
   display: inline-flex;
   align-items: center;
-  min-height: 34px;
-  padding: 0 14px;
+  min-height: 40px;
+  padding: 0 16px;
   border-radius: 999px;
   background: var(--card);
   box-shadow: inset 0 0 0 1px var(--line);
@@ -2326,6 +2341,54 @@
   align-items: start;
 }
 
+/*
+ * Lista larga de tarjetas con foto: en el teléfono se desliza de lado y asoma la siguiente, en vez de apilar seis
+ * pantallas. Va con `data-scroll-x` en la lista. Clase doble: le gana a la rejilla de cada módulo.
+ */
+@media (max-width: 734px) {
+  .deslizable.deslizable {
+    display: flex;
+    gap: 12px;
+    margin-inline: calc(var(--gutter) * -1);
+    padding: 4px var(--gutter) 20px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--gutter);
+    scrollbar-width: none;
+  }
+
+  .deslizable.deslizable > * {
+    flex: 0 0 min(82%, 320px);
+    scroll-snap-align: start;
+  }
+}
+
+.fotoLateral {
+  overflow: hidden;
+  max-width: 440px;
+  margin: 32px 0 0;
+  aspect-ratio: 3 / 2;
+  border-radius: var(--radius-xl);
+  box-shadow: var(--sombra-sm);
+}
+
+.fotoLateral img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* En el teléfono la foto es una franja: acompaña sin empujar las preguntas a otra pantalla. */
+@media (max-width: 734px) {
+  .fotoLateral {
+    max-width: none;
+    margin-top: 24px;
+    aspect-ratio: 21 / 9;
+  }
+}
+
 .preguntas {
   border-top: 1px solid var(--line);
 }
@@ -2374,8 +2437,8 @@
 
 .pregunta p {
   max-width: 62ch;
-  padding-bottom: 26px;
-  font-size: 16px;
+  padding-bottom: 24px;
+  font-size: var(--t-cuerpo);
   line-height: 1.6;
   color: var(--fg-2);
   animation: panelEntra 0.45s var(--ease-out) both;
@@ -2409,7 +2472,7 @@
   z-index: 41;
   isolation: isolate;
   overflow: clip;
-  padding-block: clamp(84px, 10vw, 148px) clamp(76px, 9vw, 132px);
+  padding-block: clamp(56px, 8vw, 120px);
   background: var(--bg);
 }
 
@@ -2438,7 +2501,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 10px 28px;
+  gap: 12px 28px;
   margin-top: 40px;
   font-size: 14px;
   font-weight: 500;
@@ -2646,7 +2709,7 @@ button.tarjetaFoto {
 /* El método avanza por una pista. */
 .metodoIndice {
   position: relative;
-  padding-left: 22px;
+  padding-left: 24px;
 }
 
 .metodoIndice::before,
@@ -2795,4 +2858,16 @@ button.tarjetaFoto {
 :global(html[data-public-theme="dark"]) .sitio [data-luz] > img {
   outline: 1px solid rgba(255, 255, 255, 0.14);
   outline-offset: -1px;
+}
+
+:global(html[data-public-theme="dark"]) .sitio li figure img {
+  outline: 1px solid rgba(255, 255, 255, 0.16);
+  outline-offset: -1px;
+}
+
+/* En el teléfono todo el texto corrido mide 16 px: con la bajada a 18, unas páginas se leían en 18 y otras en 16. */
+@media (max-width: 734px) {
+  .sitio {
+    --t-lead: 16px;
+  }
 }

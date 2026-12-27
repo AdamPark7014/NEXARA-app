@@ -3,10 +3,12 @@
 import { useState, type CSSProperties } from "react";
 import PublicIcon from "@/app/components/PublicIcon";
 import { SENALES } from "./senales";
+import s from "./sitio.module.css";
 import p from "./paginas.module.css";
 import v from "./vivo.module.css";
+import { foto } from "./fotos";
 
-export type Problema = { titulo: string; texto: string; solucion: string };
+export type Problema = { titulo: string; texto: string; solucion: string; /** Escena ilustrativa de la falla (public/fotos). */ imagen: string };
 
 /** Cuatro fallas típicas que se voltean para enseñar cómo quedan: una por una, o todas con el interruptor. */
 export default function Problemas({ problemas }: { problemas: Problema[] }) {
@@ -26,7 +28,7 @@ export default function Problemas({ problemas }: { problemas: Problema[] }) {
         <i aria-hidden="true" />
         <span>Con NEXARA</span>
       </button>
-      <ul className={p.problemas}>
+      <ul className={`${p.problemas} ${s.deslizable}`} data-scroll-x="" tabIndex={0} aria-label="Lo que suele fallar">
         {problemas.map((pr, i) => (
           <li
             key={pr.titulo}
@@ -36,6 +38,11 @@ export default function Problemas({ problemas }: { problemas: Problema[] }) {
           >
             <div className={v.volteoCuerpo}>
               <div className={`${p.problema} ${v.cara}`} aria-hidden={vueltas[i]} data-luz="">
+                <span className={v.volteoFoto}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img {...foto(pr.imagen, "(max-width: 734px) 100vw, (max-width: 1068px) 50vw, 320px")} alt="" loading="lazy" decoding="async" />
+                  <span>Escena ilustrativa</span>
+                </span>
                 <span className={p.problemaEtiqueta}>
                   <PublicIcon name="alert" size={16} /> Lo que suele fallar
                 </span>

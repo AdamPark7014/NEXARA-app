@@ -3,6 +3,7 @@ import s from "./pie.module.css";
 import base from "./sitio.module.css";
 import { ruta } from "./rutas";
 import PieAcciones from "./PieAcciones";
+import PieColumna from "./PieColumna";
 import { Palabra } from "./Emblema";
 import { NEXARA_DOMICILIO, NEXARA_MAPS_LINK, sucursalLista, sucursalMapa } from "@/lib/brand";
 
@@ -124,8 +125,7 @@ export default function Pie() {
 
         <div className={s.columnas}>
           {COLUMNAS.map((c) => (
-            <nav key={c.titulo} aria-label={c.titulo}>
-              <h2 className={s.columnaTitulo}>{c.titulo}</h2>
+            <PieColumna key={c.titulo} titulo={c.titulo} abierta={c.titulo === "Contacto"}>
               <ul className={s.lista}>
                 {c.enlaces.map((e) => (
                   <li key={e.href}>
@@ -145,7 +145,7 @@ export default function Pie() {
                   </li>
                 ))}
               </ul>
-            </nav>
+            </PieColumna>
           ))}
         </div>
 

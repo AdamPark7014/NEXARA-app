@@ -17,6 +17,7 @@ import HeroInterior from "@/components/sitio/HeroInterior";
 import SubNav from "@/components/sitio/SubNav";
 import Rutas from "@/components/sitio/TarjetasRuta";
 import MapaMexico from "@/components/sitio/MapaMexico";
+import FotoLateral from "@/components/sitio/FotoLateral";
 import Preguntas from "@/components/sitio/Preguntas";
 import ArteServicio from "@/components/sitio/ArteServicio";
 import FondoNoche from "@/components/sitio/FondoNoche";
@@ -231,7 +232,7 @@ export default async function CoberturaCityServicePage(props: { params: Promise<
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               {...foto(visual.foto, "(max-width: 1260px) 100vw, 1200px")}
-              alt={`${service.name} instalado por NEXARA`}
+              alt={visual.alt}
               fetchPriority="high"
               decoding="async"
             />
@@ -283,7 +284,7 @@ export default async function CoberturaCityServicePage(props: { params: Promise<
               </p>
             </div>
             <div className={p.servicioArte} data-luz="" data-inclina="5">
-              <ArteServicio servicio={service.slug} alt={`${service.name} instalado por NEXARA`} />
+              <ArteServicio servicio={service.slug} alt={visual.alt} />
             </div>
           </article>
         </div>
@@ -298,6 +299,7 @@ export default async function CoberturaCityServicePage(props: { params: Promise<
               {service.name} <span className={s.tenue}>en {city.name}.</span>
             </h2>
             <p className={s.lead}>¿Tienes otra duda? Escríbenos y te contesta una persona del equipo.</p>
+            <FotoLateral nombre="tecnico-nexara-entrega-equipo-sitio" alt="Técnico de NEXARA entregando equipo en sitio" />
           </div>
           <div data-aparecer>
             <Preguntas preguntas={faqs.map((f) => ({ p: f.q, r: f.a }))} />

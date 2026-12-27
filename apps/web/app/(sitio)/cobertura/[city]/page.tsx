@@ -16,12 +16,15 @@ import HeroInterior from "@/components/sitio/HeroInterior";
 import SubNav from "@/components/sitio/SubNav";
 import Rutas from "@/components/sitio/TarjetasRuta";
 import MapaMexico from "@/components/sitio/MapaMexico";
+import FotoLateral from "@/components/sitio/FotoLateral";
 import Preguntas from "@/components/sitio/Preguntas";
 import FondoNoche from "@/components/sitio/FondoNoche";
 import Explorador, { type Exploracion } from "@/components/sitio/Explorador";
 import { SENALES } from "@/components/sitio/senales";
 import Cierre from "@/components/sitio/Cierre";
 import Flecha from "@/components/sitio/Flecha";
+import TrabajoReal from "@/components/sitio/TrabajoReal";
+import { evidenciaDeVarias } from "@/components/sitio/evidencia";
 import { MODO_CIUDAD, visualIndustria, visualServicio } from "@/components/sitio/visuales";
 
 type Params = { city: string };
@@ -200,6 +203,7 @@ export default async function CoberturaCityPage(props: { params: Promise<Params>
             </a>
           </>
         }
+        fotoFondo={{ nombre: "campo-enlace-antena-ciudad", posicion: "center 60%" }}
         lado={
           <div className={`${i.heroVisual} ${i.heroVisualMapa} ${i.heroMapaLado}`}>
             <MapaMexico destacar={city.name} acercar aspecto={5 / 4} />
@@ -212,6 +216,7 @@ export default async function CoberturaCityPage(props: { params: Promise<Params>
         secciones={[
           { id: "servicios", label: "Servicios" },
           { id: "como", label: "Cómo trabajamos" },
+          { id: "trabajo", label: "Trabajo real" },
           { id: "soluciones", label: "Soluciones" },
           { id: "preguntas", label: "Preguntas" },
         ]}
@@ -236,7 +241,7 @@ export default async function CoberturaCityPage(props: { params: Promise<Params>
 
       {/* Cómo se atiende la ciudad */}
       <section id="como" className={`${s.noche} ${s.seccion} ${s.seccionNoche} ${p.ancla}`} data-noche-zona="" aria-labelledby="como-titulo">
-        <FondoNoche hilo="ninguno" />
+        <FondoNoche hilo="ninguno" imagen="muro-video-ancho" />
         <div className={s.contenedor}>
           <div data-aparecer>
             <p className={s.antetitulo}>Cómo trabajamos aquí</p>
@@ -273,6 +278,8 @@ export default async function CoberturaCityPage(props: { params: Promise<Params>
         </div>
       </section>
 
+      <TrabajoReal id="trabajo" fotos={evidenciaDeVarias(["cctv", "redes", "computo"])} />
+
       {/* Soluciones por industria */}
       <section id="soluciones" className={`${s.seccion} ${s.seccionAlt} ${p.ancla}`} aria-labelledby="soluciones-titulo">
         <div className={s.contenedor}>
@@ -288,11 +295,16 @@ export default async function CoberturaCityPage(props: { params: Promise<Params>
           <Rutas
             columnas={4}
             ir="Ver solución"
-            rutas={GEO_MONEY_LINKS.map((item) => ({
+            rutas={GEO_MONEY_LINKS.map((item, n) => ({
               href: `/soluciones/${item.industry}/${item.service}`,
               titulo: item.label,
               texto: item.texto,
               icono: visualIndustria(item.industry).icono,
+              // La primera vez que sale una industria abre con su escena; las siguientes, con el render del servicio.
+              imagen:
+                GEO_MONEY_LINKS.findIndex((o) => o.industry === item.industry) === n
+                  ? visualIndustria(item.industry).escena
+                  : `render-${visualServicio(item.service).ancla}`,
             }))}
           />
         </div>
@@ -307,6 +319,7 @@ export default async function CoberturaCityPage(props: { params: Promise<Params>
               Preguntas <span className={s.tenue}>de {city.name}.</span>
             </h2>
             <p className={s.lead}>¿Tienes otra duda? Escríbenos y te contesta una persona del equipo.</p>
+            <FotoLateral nombre="equipo-tecnico-nexara-uniforme" alt="Tres técnicos de NEXARA con el uniforme de la empresa" posicion="center 30%" />
           </div>
           <div data-aparecer>
             <Preguntas preguntas={faqs.map((f) => ({ p: f.q, r: f.a }))} />
@@ -315,6 +328,7 @@ export default async function CoberturaCityPage(props: { params: Promise<Params>
       </section>
 
       <Cierre
+        imagen="rack-nexara-led"
         titulo={
           <>
             Agenda un diagnóstico <span className={s.tenue}>en {city.name}.</span>

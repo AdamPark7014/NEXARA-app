@@ -108,6 +108,10 @@
   color: var(--fg);
 }
 
+.columnaTitulo button {
+  display: none;
+}
+
 .lista {
   display: grid;
   gap: 8px;
@@ -230,8 +234,48 @@
 }
 
 @media (max-width: 734px) {
+  /* Cada grupo se despliega con su título; Contacto llega abierto, que es a lo que se baja hasta aquí. */
   .columnas {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding-block: 8px 16px;
+  }
+  .columna + .columna {
+    border-top: 1px solid var(--line-soft);
+  }
+  .pie .columnaTitulo {
+    margin: 0;
+  }
+  .columnaTitulo > span {
+    display: none;
+  }
+  .columnaTitulo button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 52px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  .columnaTitulo svg {
+    width: 16px;
+    height: 16px;
+    color: var(--fg-3);
+    transition: rotate 0.25s var(--ease);
+  }
+  .columna[data-abierta] .columnaTitulo svg {
+    rotate: 180deg;
+  }
+  .columna:not([data-abierta]) .columnaLista {
+    display: none;
+  }
+  .columna[data-abierta] .columnaLista {
+    padding-bottom: 12px;
   }
   /* En el teléfono cada enlace es un renglón cómodo para el pulgar. */
   .lista {
@@ -260,5 +304,12 @@
 @media (prefers-reduced-motion: reduce) {
   .legal > .soloConMovimiento {
     display: none;
+  }
+}
+
+/* Sin JavaScript no hay quién despliegue: el pie se queda abierto. */
+@media (max-width: 734px) and (scripting: none) {
+  .columna:not([data-abierta]) .columnaLista {
+    display: block;
   }
 }

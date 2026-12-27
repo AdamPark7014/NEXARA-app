@@ -28,7 +28,7 @@
 .heroLead {
   margin: 24px auto 0;
   max-width: 40ch;
-  font-size: var(--t-lead);
+  font-size: clamp(18px, 1.4vw, 20px);
   line-height: 1.45;
   color: var(--fg-2);
   text-wrap: balance;
@@ -78,7 +78,7 @@
   position: absolute;
   left: 14px;
   bottom: 14px;
-  padding: 6px 12px;
+  padding: 8px 12px;
   border-radius: 999px;
   /* 0.62: el texto blanco pasa de 4.5:1 aunque detrás quede la zona más clara de la foto. */
   background: rgb(10 18 32 / 0.62);
@@ -172,7 +172,7 @@
 
 .subnav .subnavEnlace {
   flex: 0 0 auto;
-  padding: 6px 12px;
+  padding: 8px 12px;
   border-radius: 999px;
   font-size: 14px;
   color: var(--fg-2);
@@ -200,7 +200,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 30px;
-  padding: 0 14px;
+  padding: 0 16px;
   border-radius: 999px;
   background: var(--btn);
   color: var(--btn-fg);
@@ -265,7 +265,7 @@
 
 .problemaTexto {
   margin-top: 8px;
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   line-height: 1.5;
   color: var(--fg-2);
 }
@@ -277,7 +277,7 @@
 }
 
 .problemaTexto + .solucion {
-  margin-top: 22px;
+  margin-top: 24px;
 }
 
 .solucionEtiqueta {
@@ -290,8 +290,8 @@
 }
 
 .solucionTexto {
-  margin-top: 6px;
-  font-size: 16px;
+  margin-top: 8px;
+  font-size: var(--t-cuerpo);
   line-height: 1.5;
   font-weight: 500;
 }
@@ -318,7 +318,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 18px;
+  margin-bottom: 20px;
 }
 
 /* Clase doble: pesa más que `antetitulo` (sitio.module.css), que trae su margen, cargue la hoja que cargue antes. */
@@ -347,7 +347,7 @@
 }
 
 .servicioTexto {
-  margin-top: 18px;
+  margin-top: 20px;
   max-width: 44ch;
   font-size: var(--t-lead);
   line-height: 1.55;
@@ -364,7 +364,7 @@
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   line-height: 1.45;
 }
 
@@ -375,7 +375,7 @@
 }
 
 .servicioEnlace {
-  margin-top: 30px;
+  margin-top: 32px;
 }
 
 .servicioArte {
@@ -487,7 +487,7 @@
 }
 
 .tresTitulo {
-  margin-top: 10px;
+  margin-top: 12px;
   font-family: var(--font-display);
   font-size: var(--t-h3);
   line-height: 1.15;
@@ -496,7 +496,7 @@
 }
 
 .tresTexto {
-  margin-top: 10px;
+  margin-top: 12px;
   color: var(--fg-2);
 }
 
@@ -521,15 +521,15 @@
 }
 
 .datoEtiqueta {
-  margin-top: 14px;
+  margin-top: 16px;
   font-size: 14px;
   font-weight: 600;
   color: var(--fg-3);
 }
 
 .datoValor {
-  margin-top: 6px;
-  font-size: 16px;
+  margin-top: 8px;
+  font-size: var(--t-cuerpo);
   line-height: 1.45;
   font-weight: 500;
 }
@@ -574,8 +574,8 @@
 }
 
 .foto figcaption {
-  padding: 14px 4px 0;
-  font-size: 16px;
+  padding: 16px 4px 0;
+  font-size: var(--t-cuerpo);
   line-height: 1.45;
 }
 
@@ -599,7 +599,9 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: clamp(28px, 3vw, 44px) var(--hueco);
-  margin-top: clamp(40px, 5vw, 64px);
+  /* Los retratos miden 512 px: a este ancho se ven nítidos también en pantallas de doble densidad. */
+  max-width: 1120px;
+  margin: clamp(40px, 5vw, 64px) auto 0;
 }
 
 .equipo > li {
@@ -641,7 +643,7 @@
 
 .personaNombre {
   margin-top: 16px;
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   font-weight: 600;
   line-height: 1.3;
   letter-spacing: -0.015em;
@@ -666,7 +668,7 @@
   display: flex;
   flex-direction: column;
   min-height: 320px;
-  padding: 30px;
+  padding: 32px;
   border-radius: var(--radius-xl);
   background: var(--tile);
   box-shadow: var(--sombra-sm), inset 0 0 0 1px var(--line-soft);
@@ -682,7 +684,7 @@
 .casoSector {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   font-size: 14px;
   font-weight: 600;
   color: var(--accent);
@@ -690,7 +692,7 @@
 
 .casoMetrica {
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 600;
   letter-spacing: -0.02em;
 }
@@ -705,8 +707,8 @@
 }
 
 .casoTexto {
-  margin-top: 10px;
-  font-size: 16px;
+  margin-top: 12px;
+  font-size: var(--t-cuerpo);
   line-height: 1.5;
   color: var(--fg-2);
 }
@@ -714,13 +716,13 @@
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
   margin-top: auto;
   padding-top: 24px;
 }
 
 .chips span {
-  padding: 4px 10px;
+  padding: 4px 12px;
   border-radius: 999px;
   background: var(--control);
   font-size: 12px;
@@ -749,7 +751,7 @@
 }
 
 .mosaico figcaption {
-  padding: 10px 4px 4px;
+  padding: 12px 4px 4px;
   font-size: 14px;
   color: var(--fg-2);
 }
@@ -787,7 +789,7 @@
 /* Sin JavaScript el formulario no puede enviarse: en su lugar va una nota con los canales directos. */
 .sinGuion {
   margin-top: 20px;
-  padding: 14px 18px;
+  padding: 16px 20px;
   border-radius: 14px;
   background: color-mix(in srgb, var(--accent) 8%, transparent);
   font-size: 15.5px;
@@ -808,13 +810,13 @@
 
 .formularioNota {
   margin-top: 8px;
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   color: var(--fg-2);
 }
 
 .campos {
   display: grid;
-  gap: 18px;
+  gap: 20px;
   margin-top: 28px;
   container: campos / inline-size;
 }
@@ -822,7 +824,7 @@
 .camposFila {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+  gap: 20px;
 }
 
 .campo {
@@ -857,7 +859,7 @@
 .campo > select {
   -webkit-appearance: none;
   appearance: none;
-  padding-right: 38px;
+  padding-right: 40px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%238692a6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 14px center;
@@ -901,7 +903,7 @@
 }
 
 .campo :global(.PhoneInput) :global(.PhoneInputCountry) {
-  padding: 0 12px 0 14px;
+  padding: 0 12px 0 16px;
   border-right: 1px solid var(--line);
   background: color-mix(in srgb, var(--fg) 4%, transparent);
   color: var(--fg-2);
@@ -909,7 +911,7 @@
 
 .campo :global(.PhoneInput) :global(.PhoneInputInput) {
   min-height: 48px;
-  padding: 12px 16px 12px 14px;
+  padding: 12px 16px 12px 16px;
   border-radius: 0;
   background: transparent;
   color: var(--fg);
@@ -926,7 +928,7 @@
   border-radius: 12px;
   background: color-mix(in srgb, var(--rec) 10%, transparent);
   color: var(--rec-texto);
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   font-weight: 500;
 }
 
@@ -978,7 +980,7 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 18px 20px;
+  padding: 20px 20px;
   border: 0;
   border-radius: var(--radius-lg);
   background: var(--tile);
@@ -1012,7 +1014,7 @@
   top: 50%;
   right: 14px;
   min-height: 36px;
-  padding: 6px 14px;
+  padding: 8px 16px;
   border: 0;
   border-radius: 999px;
   background: var(--control);
@@ -1044,18 +1046,18 @@
 /* En el teléfono «Copiar» se queda en su icono: el correo completo cabe en un renglón dentro de la tarjeta. */
 @media (max-width: 480px) {
   .canales .canal {
-    gap: 14px;
+    gap: 16px;
     padding: 16px;
   }
   .canalFila .canal {
-    padding-right: 62px;
+    padding-right: 66px;
   }
   .copiar {
     display: grid;
     place-items: center;
     right: 12px;
-    width: 40px;
-    min-height: 40px;
+    width: 44px;
+    min-height: 44px;
     padding: 0;
   }
   .copiarIcono {
@@ -1092,9 +1094,20 @@
   color: #128c4a;
 }
 
+/* Cada canal con su color de señal, para distinguirlos de un vistazo. */
+.canalTel {
+  background: color-mix(in srgb, var(--senal-cian) 22%, transparent);
+  color: color-mix(in srgb, var(--senal-cian) 70%, var(--fg));
+}
+
+.canalCorreo {
+  background: color-mix(in srgb, var(--senal-coral) 20%, transparent);
+  color: color-mix(in srgb, var(--senal-coral) 78%, var(--fg));
+}
+
 .canalNombre {
   display: block;
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   font-weight: 600;
   /* El correo largo parte línea antes de llegar al botón «Copiar» en el teléfono. */
   overflow-wrap: anywhere;
@@ -1136,7 +1149,7 @@
   display: grid;
   grid-template-columns: 32px 1fr;
   gap: 12px;
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
   line-height: 1.45;
   color: var(--fg-2);
   counter-increment: paso;
@@ -1254,15 +1267,29 @@
   .logos {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .equipo {
-    --columnas: 2;
+  /* Once personas en tira: con dos columnas la última quedaba sola y la sección medía dos pantallas. */
+  .equipo.equipo {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    max-width: none;
+    margin-inline: calc(var(--gutter) * -1);
+  }
+  .equipo.equipo > li {
+    flex: 0 0 44%;
+  }
+  .casoSector svg {
+    flex: none;
+  }
+  .casoMetrica {
+    font-size: 18px;
+    white-space: nowrap;
   }
   .retrato {
     border-radius: 18px;
   }
   .personaNombre {
     margin-top: 12px;
-    font-size: 16px;
+    font-size: var(--t-cuerpo);
   }
   .personaRol {
     font-size: 14px;
@@ -1270,8 +1297,34 @@
   .camposFila {
     grid-template-columns: 1fr;
   }
-  .mosaico {
-    columns: 1;
+  .mosaico figure {
+    margin-bottom: 0;
+  }
+  .mosaico figure > button,
+  .mosaico img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+  }
+  .caso {
+    min-height: 0;
+    padding: 24px;
+  }
+  /* Los cinco servicios van en tira: el directorio de la portada y la sub-barra llevan a cada uno. */
+  .serviciosTira {
+    align-items: stretch;
+    scroll-margin-top: 120px;
+  }
+  .serviciosTira.serviciosTira > .servicio {
+    flex-basis: calc(100% - 28px);
+    align-content: start;
+    align-items: start;
+    gap: 24px;
+    margin-top: 0;
+  }
+  .serviciosTira > .servicio.servicio .servicioArte {
+    order: -1;
+    aspect-ratio: 16 / 10;
   }
   .subnav .subnavCta {
     display: none;
@@ -1381,7 +1434,7 @@
   clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
   background: linear-gradient(150deg, color-mix(in srgb, var(--c) 60%, #070b12), #070b12);
   color: #fff;
-  font-size: 16px;
+  font-size: var(--t-cuerpo);
 }
 
 .dato {
@@ -1496,7 +1549,7 @@ span.datoIcono {
 
 .canales .canal {
   min-height: 92px;
-  border-radius: 22px;
+  border-radius: var(--radius-lg);
 }
 
 .canales .canal:hover {
@@ -1543,7 +1596,7 @@ span.datoIcono {
 }
 
 .canalFila {
-  border-radius: 22px;
+  border-radius: var(--radius-lg);
 }
 
 /* Casi opaca: sobre las secciones de noche se veía gris. */
@@ -1578,5 +1631,20 @@ span.datoIcono {
 @media (max-height: 500px) {
   .subnav {
     position: static;
+  }
+}
+
+/* En oscuro la tarjeta es un velo sobre la noche: el único relleno de color es el del botón de acción. */
+:global(html[data-public-theme="dark"]) .canales .canal {
+  background: rgba(255, 255, 255, 0.045);
+}
+
+/* En el teléfono los cinco servicios van más juntos: la página no se vuelve interminable. */
+@media (max-width: 734px) {
+  .servicio + .servicio {
+    margin-top: 56px;
+  }
+  .servicio.servicio {
+    gap: 28px;
   }
 }

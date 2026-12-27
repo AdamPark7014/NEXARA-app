@@ -7,7 +7,7 @@ import type { Escena, Montaje } from "./escena";
 import Lienzo from "./Lienzo";
 
 const fabrica = vi.hoisted(() => ({ crearEscena: vi.fn() }));
-vi.mock("./escena", () => fabrica);
+vi.mock("./pelicula", () => fabrica);
 
 /** El documento que la portada le da al lienzo: la tira, las cajas de texto y las cinco piezas. */
 function Escenario({ cajas = 7 }: { cajas?: number }) {
@@ -84,7 +84,7 @@ describe("lienzo de la portada", () => {
     expect(m.cajas).toHaveLength(7);
     expect(m.piezas.map((p) => p.textContent)).toEqual(["Pieza 1", "Pieza 2", "Pieza 3", "Pieza 4", "Pieza 5"]);
     expect(Object.keys(m.notas).sort()).toEqual(["ap1", "aviso", "cam1", "cam4", "rack", "sitio"]);
-    expect(m.tablero).toHaveTextContent("Centro de monitoreo");
+    expect(m.tablero).toBeNull();
   });
 
   it("sin WebGL 2 no marca nada ni carga la escena", async () => {

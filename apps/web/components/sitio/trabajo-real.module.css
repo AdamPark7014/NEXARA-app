@@ -1,0 +1,65 @@
+/* Cinco fotos reales (TrabajoReal.tsx): una grande a la izquierda y cuatro en 2×2; el pie va debajo, no encima. */
+.mosaico {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 12px;
+  margin-top: clamp(40px, 5vw, 64px);
+}
+
+.mosaico li:first-child {
+  grid-column: 1 / -1;
+}
+
+.mosaico figure {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  margin: 0;
+}
+
+.mosaico figure > button {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  aspect-ratio: 4 / 3;
+}
+
+.mosaico img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: var(--radius-lg);
+  background: var(--tile);
+}
+
+.mosaico figcaption {
+  display: grid;
+  gap: 2px;
+  margin-top: 12px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--fg-3);
+}
+
+.mosaico strong {
+  font-size: var(--t-cuerpo);
+  font-weight: 600;
+  color: var(--fg);
+}
+
+@media (min-width: 900px) {
+  .mosaico {
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 28px 16px;
+  }
+
+  .mosaico li:first-child {
+    grid-column: auto;
+    grid-row: span 2;
+  }
+
+  .mosaico li:first-child figure > button {
+    aspect-ratio: auto;
+  }
+}

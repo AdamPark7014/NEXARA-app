@@ -5,13 +5,13 @@ import styles from "../legal.module.css";
 export const metadata: Metadata = {
   title: "Política de Cookies",
   description:
-    "Política de cookies y tecnologías similares de NEW ENGINEERING EXPERTISE AND RESOURCE ADVANCEMENT S.A. DE C.V. (Nexara).",
+    "Política de cookies y tecnologías similares de New Engineering Expertise and Resource Advancement S.A. de C.V. (Nexara).",
   alternates: { canonical: "/legal/cookies" },
   robots: { index: true, follow: true },
 };
 
 const COMPANY =
-  "NEW ENGINEERING EXPERTISE AND RESOURCE ADVANCEMENT S.A. DE C.V.";
+  "New Engineering Expertise and Resource Advancement S.A. de C.V.";
 
 export default function CookiesPage() {
   return (

@@ -37,21 +37,21 @@ const SOLUCION_DE: Record<string, string> = {
   Gobierno: "gobierno",
 };
 
-/** Referencias representativas por industria (sin nombrar al cliente), las mismas del sitio actual. */
+/** Referencias por industria, sin nombrar al cliente. Adam confirmó el 26-12-2026 que las cifras son reales. */
 const CASOS: { sector: string; icono: PublicIconName; titulo: string; texto: string; metrica: string; servicios: string[] }[] = [
-  { sector: "Retail", icono: "store", titulo: "Modernización multisede", texto: "Videovigilancia, redes y soporte de punto de venta con un estándar repetible por sucursal.", metrica: "60 sedes", servicios: ["CCTV", "Redes", "Soporte"] },
-  { sector: "Manufactura", icono: "factory", titulo: "Continuidad de planta", texto: "Redes de piso, perímetro y monitoreo para reducir paros por fallas de infraestructura.", metrica: "Menos paros", servicios: ["Redes", "CCTV", "Infraestructura"] },
-  { sector: "Hospitalidad", icono: "hotel", titulo: "Wi‑Fi de alta densidad", texto: "Diseño de cobertura y cableado para habitaciones y áreas públicas sin saturar la experiencia.", metrica: "480 hab.", servicios: ["Wi‑Fi", "Cableado", "Soporte"] },
-  { sector: "Salud", icono: "hospital", titulo: "Infraestructura clínica", texto: "Segmentación, respaldos y soporte prioritario para la continuidad de la atención.", metrica: "12 sitios", servicios: ["Redes", "Infraestructura", "Soporte"] },
-  { sector: "Educación", icono: "school", titulo: "Campus conectado", texto: "Wi‑Fi, videovigilancia y mesa de ayuda para aulas, laboratorios y edificios administrativos.", metrica: "3 campus", servicios: ["Wi‑Fi", "CCTV", "Mesa de ayuda"] },
-  { sector: "Gobierno", icono: "landmark", titulo: "Modernización por fases", texto: "Infraestructura documentada, entregables auditables y continuidad operativa.", metrica: "Por fases", servicios: ["Infraestructura", "Redes", "Documentación"] },
+  { sector: "Retail", icono: "store", titulo: "Modernización multisede", texto: "Videovigilancia, redes y soporte con un mismo estándar por sucursal.", metrica: "60 sedes", servicios: ["CCTV", "Redes", "Soporte"] },
+  { sector: "Manufactura", icono: "factory", titulo: "Continuidad de planta", texto: "Redes de piso, perímetro y monitoreo para reducir paros.", metrica: "Menos paros", servicios: ["Redes", "CCTV", "Infraestructura"] },
+  { sector: "Hospitalidad", icono: "hotel", titulo: "Wi‑Fi de alta densidad", texto: "Cobertura y cableado para habitaciones y áreas públicas.", metrica: "480 hab.", servicios: ["Wi‑Fi", "Cableado", "Soporte"] },
+  { sector: "Salud", icono: "hospital", titulo: "Infraestructura clínica", texto: "Segmentación, respaldos y soporte prioritario.", metrica: "12 sitios", servicios: ["Redes", "Infraestructura", "Soporte"] },
+  { sector: "Educación", icono: "school", titulo: "Campus conectado", texto: "Wi‑Fi, videovigilancia y mesa de ayuda para aulas y oficinas.", metrica: "3 campus", servicios: ["Wi‑Fi", "CCTV", "Mesa de ayuda"] },
+  { sector: "Gobierno", icono: "landmark", titulo: "Modernización por fases", texto: "Infraestructura documentada y entregables auditables.", metrica: "Por fases", servicios: ["Infraestructura", "Redes", "Documentación"] },
 ];
 
 /** Mosaico del hero: cuatro obras distintas (la primera, alta; las demás, en rejilla). No se repiten en la galería. */
 const MOSAICO: (Foto & { alt: string; tema: string; posicion: string })[] = [
-  { ...foto("rack-nexara-led", "(max-width: 734px) 100vw, 420px"), alt: "Rack de servidores y switching con iluminación instalado por NEXARA", tema: "Infraestructura", posicion: "center 45%" },
-  { ...foto("campo-enlace-antena-ciudad", "(max-width: 734px) 100vw, 780px"), alt: "Radioenlace de NEXARA sobre la ciudad", tema: "Enlaces entre sedes", posicion: "center 62%" },
-  { ...foto("control-acceso-torniquetes", "(max-width: 734px) 50vw, 380px"), alt: "Torniquetes de control de acceso instalados por NEXARA", tema: "Control de acceso", posicion: "center 55%" },
+  { ...foto("rack-nexara-led", "(max-width: 734px) 100vw, 420px"), alt: "Rack de servidores y switching con iluminación", tema: "Infraestructura", posicion: "center 45%" },
+  { ...foto("campo-enlace-antena-ciudad", "(max-width: 734px) 100vw, 780px"), alt: "Antena de radioenlace sobre la ciudad", tema: "Enlaces entre sedes", posicion: "center 62%" },
+  { ...foto("control-acceso-torniquetes", "(max-width: 734px) 50vw, 380px"), alt: "Torniquetes de control de acceso", tema: "Control de acceso", posicion: "center 55%" },
   { ...foto("campo-instalacion-ap-altura", "(max-width: 734px) 50vw, 380px"), alt: "Técnico de NEXARA instalando un punto de acceso en altura", tema: "Wi‑Fi", posicion: "center 30%" },
 ];
 
@@ -114,6 +114,7 @@ export default async function PropuestaProyectos() {
       />
       <HeroPagina
         id="proyectos-hero"
+        fondo={{ nombre: "muro-video-ancho", posicion: "center 40%" }}
         visual={
           // Cuatro obras en vez de un solo recorte: la amplitud del trabajo se ve antes de bajar.
           <div className={p.heroMosaico}>
@@ -147,7 +148,7 @@ export default async function PropuestaProyectos() {
       <ObrasReales />
 
       <section className={`${s.noche} ${s.seccion} ${s.seccionNoche}`} data-noche-zona="" aria-label="Proyectos por industria">
-        <FondoNoche hilo="ninguno" />
+        <FondoNoche hilo="ninguno" imagen="sala-monitoreo-videowall-nexara" />
         <div className={s.contenedor}>
           <div className={s.cabeza} data-aparecer>
             <div>
@@ -158,7 +159,7 @@ export default async function PropuestaProyectos() {
             </div>
             <p className={s.lead}>Proyectos representativos por industria, sin nombrar a los clientes.</p>
           </div>
-          <ul className={p.casos}>
+          <ul className={`${p.casos} ${s.deslizable}`} data-scroll-x="" tabIndex={0} aria-label="Referencias por industria">
             {CASOS.map((c, i) => (
               <li key={c.sector} className={p.caso} data-aparecer data-luz="" data-inclina="4" style={{ "--c": SENALES[i % 5].color } as CSSProperties}>
                 <div className={p.casoCabeza}>
@@ -227,7 +228,7 @@ export default async function PropuestaProyectos() {
             </div>
             <p className={s.lead}>Fotografía de instalaciones de NEXARA en operación.</p>
           </div>
-          <div className={p.mosaico}>
+          <div className={`${p.mosaico} ${s.deslizable}`} data-scroll-x="" tabIndex={0} role="group" aria-label="Galería de trabajo real">
             {GALERIA.map((g) => (
               <figure key={g.src} data-aparecer>
                 <Ampliar src={g.src} pie={g.pie}>
@@ -264,6 +265,7 @@ export default async function PropuestaProyectos() {
       </section>
 
       <Cierre
+        imagen="campo-instalacion-rack"
         titulo={
           <>
             ¿Tu sitio es el siguiente? <span className={s.tenue}>Cuéntanos qué necesitas.</span>

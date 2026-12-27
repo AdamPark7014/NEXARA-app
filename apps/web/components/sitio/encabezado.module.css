@@ -514,6 +514,10 @@
   margin-top: 28px;
 }
 
+.barra .hojaAcciones a {
+  min-height: 52px;
+}
+
 .hojaPie {
   display: grid;
   gap: 8px;

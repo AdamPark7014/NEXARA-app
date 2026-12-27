@@ -13,6 +13,10 @@ import x from "@/components/sitio/profundo.module.css";
 import FormularioContacto from "@/components/sitio/FormularioContacto";
 import { mensajePrellenado, type Consulta } from "@/components/sitio/contacto-prellenado";
 import Copiar from "@/components/sitio/Copiar";
+import PasosFoto from "@/components/sitio/PasosFoto";
+import TrabajoReal from "@/components/sitio/TrabajoReal";
+import { evidenciaDeVarias } from "@/components/sitio/evidencia";
+import FotoLateral from "@/components/sitio/FotoLateral";
 import Preguntas, { type Pregunta } from "@/components/sitio/Preguntas";
 import BrandMap from "@/app/components/BrandMap";
 import PublicIcon from "@/app/components/PublicIcon";
@@ -70,7 +74,7 @@ export default async function PropuestaContacto({ searchParams }: { searchParams
           },
         }}
       />
-      <HeroPagina id="contacto-hero" sinHilo style={{ paddingBottom: "clamp(40px, 5vw, 64px)" }}>
+      <HeroPagina id="contacto-hero" sinHilo fondo={{ nombre: "equipo-tecnico-nexara-uniforme", posicion: "center 22%", corrido: true }} style={{ minHeight: "clamp(420px, 56vh, 600px)", paddingBottom: "clamp(40px, 5vw, 64px)" }}>
         <p className={s.antetitulo}>Contacto</p>
         <h1 id="contacto-hero" className={p.heroTitulo}>
           Hablemos de <span className={s.degradado}>tu proyecto.</span>
@@ -113,7 +117,7 @@ export default async function PropuestaContacto({ searchParams }: { searchParams
               </li>
               <li className={p.canalFila} data-luz="">
                 <a className={p.canal} href="tel:+522226960350">
-                  <span className={p.canalIcono}>
+                  <span className={`${p.canalIcono} ${p.canalTel}`}>
                     <PublicIcon name="phone" size={20} />
                   </span>
                   <span>
@@ -125,7 +129,7 @@ export default async function PropuestaContacto({ searchParams }: { searchParams
               </li>
               <li className={p.canalFila} data-luz="">
                 <a className={p.canal} href="mailto:gerencia@nexara.com.mx">
-                  <span className={p.canalIcono}>
+                  <span className={`${p.canalIcono} ${p.canalCorreo}`}>
                     <PublicIcon name="fileCheck" size={20} />
                   </span>
                   <span>
@@ -141,30 +145,29 @@ export default async function PropuestaContacto({ searchParams }: { searchParams
                 <Copiar valor="gerencia@nexara.com.mx" etiqueta="correo" />
               </li>
             </ul>
-            <div className={p.despues}>
-              <p className={p.despuesTitulo}>Qué sigue</p>
-              <ol className={p.despuesLista}>
-                <li>
-                  <span>
-                    <b>Te contactamos</b>
-                    Una persona del equipo, no un bot.
-                  </span>
-                </li>
-                <li>
-                  <span>
-                    <b>Diagnóstico</b>
-                    Recorremos el sitio y levantamos riesgos.
-                  </span>
-                </li>
-                <li>
-                  <span>
-                    <b>Propuesta con alcance cerrado</b>
-                    Qué instalar, qué posponer y cuánto cuesta.
-                  </span>
-                </li>
-              </ol>
+            <div className={x.fotoCanales}>
+              <FotoLateral nombre="equipo-nexara-polos" alt="Integrantes del equipo NEXARA con su uniforme" />
             </div>
           </aside>
+        </div>
+      </section>
+
+      <section className={`${s.seccion} ${s.seccionAlt}`} aria-labelledby="sigue-titulo">
+        <div className={s.contenedor}>
+          <div data-aparecer>
+            <p className={s.antetitulo}>Qué sigue</p>
+            <h2 id="sigue-titulo" className={s.titulo}>
+              Después de escribirnos, <span className={s.tenue}>tres pasos.</span>
+            </h2>
+          </div>
+          <PasosFoto
+            etiqueta="Qué sigue después de escribirnos"
+            pasos={[
+              { titulo: "Te contactamos", texto: "Una persona del equipo, no un bot.", foto: "equipo-tecnico-nexara-uniforme", alt: "Tres técnicos de NEXARA con el uniforme de la empresa", encuadre: "center 25%" },
+              { titulo: "Diagnóstico", texto: "Recorremos el sitio y levantamos riesgos.", foto: "campo-levantamiento-patio", alt: "Integrante de NEXARA en el levantamiento de un patio de tractocamiones", encuadre: "center 60%" },
+              { titulo: "Propuesta con alcance cerrado", texto: "Qué instalar, qué posponer y cuánto cuesta.", foto: "campo-instalacion-rack", alt: "Dos técnicos con casco y chaleco arman un rack", encuadre: "center 8%" },
+            ]}
+          />
         </div>
       </section>
 
@@ -227,12 +230,20 @@ export default async function PropuestaContacto({ searchParams }: { searchParams
               </Link>
             </div>
           </div>
-          <div className={`${p.mapaCalle} ${x.sede}`} data-aparecer>
-            {/* Sin la tarjeta ni el botón propios del mapa: la dirección y «Cómo llegar» ya están a la izquierda. */}
-            <BrandMap overlay={false} />
+          <div>
+            <div className={`${p.mapaCalle} ${x.sede}`} data-aparecer>
+              {/* Sin la tarjeta ni el botón propios del mapa: la dirección y «Cómo llegar» ya están a la izquierda. */}
+              <BrandMap overlay={false} creditoFuera />
+            </div>
+            <p className={x.creditoMapa}>
+              Mapa: <a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer">OpenFreeMap</a>, datos de{" "}
+              <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>
+            </p>
           </div>
         </div>
       </section>
+
+      <TrabajoReal fotos={evidenciaDeVarias(["cctv", "redes", "soporte"])} />
 
       <section className={s.seccion} aria-labelledby="faq-contacto">
         <div className={`${s.contenedor} ${s.faq}`}>
@@ -241,6 +252,7 @@ export default async function PropuestaContacto({ searchParams }: { searchParams
             <h2 id="faq-contacto" className={s.titulo}>
               Preguntas <span className={s.tenue}>frecuentes.</span>
             </h2>
+            <FotoLateral nombre="tecnico-nexara-entrega-equipo-sitio" alt="Técnico de NEXARA entregando equipo en sitio" />
           </div>
           <div data-aparecer>
             <Preguntas preguntas={PREGUNTAS} />

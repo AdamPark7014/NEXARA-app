@@ -1,5 +1,7 @@
 import type { CSSProperties } from "react";
+import PublicIcon, { type PublicIconName } from "@/app/components/PublicIcon";
 import { SENALES } from "./senales";
+import { visualServicio } from "./visuales";
 import Link from "next/link";
 import { getProgrammaticLandings, findServiceLanding } from "@/lib/seo/programmatic-landings";
 import { findGeoCity } from "@/lib/seo/geo-cities";
@@ -21,6 +23,7 @@ type Props = {
 };
 
 type Enlace = { href: string; label: string; contexto: string };
+type Columna = { titulo: string; icono: PublicIconName; enlaces: Enlace[] };
 
 /**
  * Directorio al pie de cada página de detalle (como el «Explora» de Apple): una columna por servicio con las
@@ -29,7 +32,7 @@ type Enlace = { href: string; label: string; contexto: string };
  */
 export default function Directorio({ titulo = "Explora más", lead, actual, excluirIndustria }: Props) {
   const combinaciones = getProgrammaticLandings();
-  const columnas = SERVICIOS.flatMap((slug, k) => {
+  const columnas = SERVICIOS.flatMap((slug, k): Columna[] => {
     const servicio = findServiceLanding(slug);
     if (!servicio) return [];
     const todas: Enlace[] = combinaciones
@@ -39,14 +42,14 @@ export default function Directorio({ titulo = "Explora más", lead, actual, excl
     // Cada columna arranca en otra industria: si no, las tres repetían la misma lista.
     const inicio = todas.length ? (k * Math.ceil(todas.length / SERVICIOS.length)) % todas.length : 0;
     const enlaces = [...todas.slice(inicio), ...todas.slice(0, inicio)].slice(0, POR_COLUMNA);
-    return enlaces.length ? [{ titulo: servicio.name, enlaces }] : [];
+    return enlaces.length ? [{ titulo: servicio.name, icono: visualServicio(slug).icono, enlaces }] : [];
   });
 
   const ciudades: Enlace[] = CIUDADES.flatMap((slug) => {
     const ciudad = findGeoCity(slug);
     return ciudad ? [{ href: `/cobertura/${ciudad.slug}`, label: ciudad.name, contexto: "Tecnología para empresas en " }] : [];
   }).filter((x) => x.href !== actual);
-  if (ciudades.length) columnas.push({ titulo: "Por ciudad", enlaces: ciudades });
+  if (ciudades.length) columnas.push({ titulo: "Por ciudad", icono: "mapPin", enlaces: ciudades });
 
   return (
     <section className={i.directorio} aria-labelledby="directorio-titulo">
@@ -58,7 +61,10 @@ export default function Directorio({ titulo = "Explora más", lead, actual, excl
         <div className={i.directorioRejilla}>
           {columnas.map((c, n) => (
             <div key={c.titulo} className={i.directorioGrupo} data-luz="" style={{ "--c": SENALES[n % 5].color } as CSSProperties}>
-              <h3>{c.titulo}</h3>
+              <span className={i.directorioIcono} aria-hidden="true">
+                <PublicIcon name={c.icono} size={22} />
+              </span>
+              <h3>{c.titulo.replace(/ empresarial$/, "")}</h3>
               <ul>
                 {c.enlaces.map((e) => (
                   <li key={e.href}>

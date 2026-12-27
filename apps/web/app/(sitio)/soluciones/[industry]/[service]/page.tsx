@@ -17,14 +17,17 @@ import i from "@/components/sitio/interior.module.css";
 import HeroInterior from "@/components/sitio/HeroInterior";
 import SubNav from "@/components/sitio/SubNav";
 import Rutas from "@/components/sitio/TarjetasRuta";
+import FotoLateral from "@/components/sitio/FotoLateral";
 import Preguntas from "@/components/sitio/Preguntas";
 import ArteServicio from "@/components/sitio/ArteServicio";
 import FondoNoche from "@/components/sitio/FondoNoche";
 import { senal } from "@/components/sitio/senales";
 import Cierre from "@/components/sitio/Cierre";
 import Flecha from "@/components/sitio/Flecha";
-import { foto, fotoOg } from "@/components/sitio/fotos";
-import { NOMBRE_LINEA, fotoSolucion, visualIndustria, visualServicio } from "@/components/sitio/visuales";
+import { fotoOg } from "@/components/sitio/fotos";
+import { NOMBRE_LINEA, visualIndustria, visualServicio } from "@/components/sitio/visuales";
+import TrabajoReal from "@/components/sitio/TrabajoReal";
+import { evidenciaDe } from "@/components/sitio/evidencia";
 
 type Params = {
   industry: string;
@@ -59,7 +62,7 @@ export async function generateMetadata(props: { params: Promise<Params> }): Prom
   const description = recortarDescripcion(
     `${service.summary} Para ${industry.name.toLowerCase()}, con instalación y soporte en Puebla, CDMX y todo México.`,
   );
-  const ogImage = fotoOg(fotoSolucion(industry.slug, service.slug));
+  const ogImage = fotoOg(visualIndustria(industry.slug).escena);
 
   const category = categoryFromSlug(service.slug);
   const pageKeywords = getPageKeywords(category, "Puebla");
@@ -130,7 +133,7 @@ export default async function ProgrammaticLandingPage(props: { params: Promise<P
   }
 
   const landingPath = `/soluciones/${industry.slug}/${service.slug}`;
-  const heroFoto = fotoSolucion(industry.slug, service.slug);
+  const escena = visualIndustria(industry.slug).escena;
   const visual = visualServicio(service.slug);
   const contactoHref = `/contacto?industry=${industry.slug}&service=${service.slug}`;
   const waHref = buildWhatsAppLeadUrl({
@@ -151,7 +154,7 @@ export default async function ProgrammaticLandingPage(props: { params: Promise<P
   const mismoServicio = combinaciones.filter((item) => item.service.slug === service.slug);
   const related = [...mismaIndustria.slice(0, 6 - Math.min(3, mismoServicio.length)), ...mismoServicio].slice(0, 6);
 
-  const heroAbs = `${siteUrl}${fotoOg(heroFoto)}`;
+  const heroAbs = `${siteUrl}${fotoOg(escena)}`;
 
   return (
     <main aria-label={`Solución ${service.name} para ${industry.name}`}>
@@ -255,20 +258,7 @@ export default async function ProgrammaticLandingPage(props: { params: Promise<P
             </a>
           </>
         }
-        visual={
-          <>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              {...foto(heroFoto, "(max-width: 1260px) 100vw, 1200px")}
-              alt={`${service.name} para ${industriaMin}, instalado por NEXARA`}
-              fetchPriority="high"
-              decoding="async"
-            />
-            <span className={s.chip} style={{ left: 20, bottom: 20 }}>
-              <PublicIcon name="mapPin" size={14} /> Puebla, CDMX y todo el país
-            </span>
-          </>
-        }
+        escena={escena}
       />
 
       <SubNav
@@ -276,6 +266,7 @@ export default async function ProgrammaticLandingPage(props: { params: Promise<P
         secciones={[
           { id: "reto", label: "El reto" },
           { id: "entregamos", label: "Qué entregamos" },
+          { id: "trabajo", label: "Trabajo real" },
           { id: "preguntas", label: "Preguntas" },
         ]}
         cta={{ href: contactoHref, label: "Cotizar" }}
@@ -283,7 +274,7 @@ export default async function ProgrammaticLandingPage(props: { params: Promise<P
 
       {/* El reto de la industria y lo que buscamos */}
       <section id="reto" className={`${s.noche} ${s.seccion} ${s.seccionNoche} ${p.ancla}`} data-noche-zona="" aria-labelledby="reto-titulo">
-        <FondoNoche hilo="ninguno" />
+        <FondoNoche hilo="ninguno" imagen="monitoreo-sala-videowall" />
         <div className={`${s.contenedor} ${i.dos}`}>
           <div data-aparecer>
             <p className={s.antetitulo}>El reto</p>
@@ -343,14 +334,16 @@ export default async function ProgrammaticLandingPage(props: { params: Promise<P
               </p>
             </div>
             <div className={p.servicioArte} data-luz="" data-inclina="5">
-              <ArteServicio servicio={service.slug} alt={`${service.name} instalado por NEXARA`} />
+              <ArteServicio servicio={service.slug} alt={visual.alt} />
             </div>
           </article>
         </div>
       </section>
 
+      <TrabajoReal id="trabajo" fotos={evidenciaDe(visual.ancla)} alterno />
+
       {/* Preguntas */}
-      <section id="preguntas" className={`${s.seccion} ${s.seccionAlt} ${p.ancla}`} aria-labelledby="preguntas-titulo">
+      <section id="preguntas" className={`${s.seccion} ${p.ancla}`} aria-labelledby="preguntas-titulo">
         <div className={`${s.contenedor} ${s.faq}`}>
           <div data-aparecer>
             <p className={s.antetitulo}>Preguntas frecuentes</p>
@@ -358,6 +351,7 @@ export default async function ProgrammaticLandingPage(props: { params: Promise<P
               Antes <span className={s.tenue}>de cotizar.</span>
             </h2>
             <p className={s.lead}>¿Tienes otra duda? Escríbenos y te contesta una persona del equipo.</p>
+            <FotoLateral nombre="tecnico-nexara-entrega-equipo-sitio" alt="Técnico de NEXARA entregando equipo en sitio" />
           </div>
           <div data-aparecer>
             <Preguntas preguntas={faqs.map((f) => ({ p: f.q, r: f.a }))} />
@@ -366,7 +360,7 @@ export default async function ProgrammaticLandingPage(props: { params: Promise<P
       </section>
 
       {related.length > 0 ? (
-        <section className={s.seccion} aria-labelledby="relacionadas-titulo">
+        <section className={`${s.seccion} ${s.seccionAlt}`} aria-labelledby="relacionadas-titulo">
           <div className={s.contenedor}>
             <div className={s.cabeza} data-aparecer>
               <div>
@@ -387,14 +381,14 @@ export default async function ProgrammaticLandingPage(props: { params: Promise<P
                       etiqueta: item.service.name,
                       titulo: item.industry.name,
                       texto: item.industry.painPoint,
-                      icono: visualIndustria(item.industry.slug).icono,
+                      imagen: visualIndustria(item.industry.slug).escena,
                     }
                   : {
                       href: `/soluciones/${item.industry.slug}/${item.service.slug}`,
                       etiqueta: item.industry.name,
                       titulo: item.service.name,
                       texto: item.service.summary,
-                      icono: visualServicio(item.service.slug).icono,
+                      imagen: `render-${visualServicio(item.service.slug).ancla}`,
                     },
               )}
             />

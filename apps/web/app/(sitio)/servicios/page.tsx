@@ -4,10 +4,11 @@ import type { Metadata } from "next";
 import { buildStudioPageMetadata } from "@/lib/page-seo";
 import { JsonLd, siteBaseUrl } from "@/lib/seo/json-ld";
 import { foto } from "@/components/sitio/fotos";
+import { visualIndustria } from "@/components/sitio/visuales";
 import s from "@/components/sitio/sitio.module.css";
 import p from "@/components/sitio/paginas.module.css";
 import ip from "@/components/sitio/interior.module.css";
-import Problemas from "@/components/sitio/Problemas";
+import Problemas, { type Problema } from "@/components/sitio/Problemas";
 import { SENALES, senal, type Senal } from "@/components/sitio/senales";
 import TarjetasRuta from "@/components/sitio/TarjetasRuta";
 import SimuladorCobertura from "@/components/sitio/SimuladorCobertura";
@@ -19,9 +20,7 @@ import Flecha from "@/components/sitio/Flecha";
 import SubNav from "@/components/sitio/SubNav";
 import DirectorioServicios from "@/components/sitio/DirectorioServicios";
 import Cierre from "@/components/sitio/Cierre";
-import Certificaciones from "@/components/sitio/Certificaciones";
-import Metodo, { type PasoMetodo } from "@/components/sitio/Metodo";
-import { GraficaEntregas, TicketSoporte, TopologiaRed } from "@/components/sitio/MiniInterfaces";
+import PasosFoto, { type PasoFoto } from "@/components/sitio/PasosFoto";
 import { ruta } from "@/components/sitio/rutas";
 import PublicIcon, { type PublicIconName } from "@/app/components/PublicIcon";
 import { buildWhatsAppLeadUrl } from "@/lib/seo/money-pages";
@@ -33,26 +32,30 @@ export async function generateMetadata(): Promise<Metadata> {
 export const dynamic = "force-dynamic";
 
 /** Lo que vemos en casi todos los sitios y cómo lo resolvemos. */
-const PROBLEMAS: { titulo: string; texto: string; solucion: string }[] = [
+const PROBLEMAS: Problema[] = [
   {
     titulo: "Cámaras que no sirven cuando se necesitan",
-    texto: "Mal ubicadas, sin cubrir el riesgo, con grabación que falla justo el día del incidente.",
+    texto: "La grabación falla justo el día del incidente.",
     solucion: "Cobertura diseñada por zona de riesgo y grabación verificada.",
+    imagen: "escena-falla-camara",
   },
   {
     titulo: "Wi‑Fi que se cae en horas pico",
-    texto: "Instalado por «mejor esfuerzo», sin diseño de cobertura ni redes separadas.",
+    texto: "Sin diseño de cobertura ni redes separadas.",
     solucion: "Diseño de cobertura, segmentación y switching administrable.",
+    imagen: "escena-falla-wifi",
   },
   {
     titulo: "Racks y cableado sin estándar",
     texto: "Nadie sabe qué va a dónde; cada cambio es una apuesta.",
     solucion: "Cableado certificado, etiquetado y una memoria técnica.",
+    imagen: "escena-falla-rack",
   },
   {
     titulo: "Soporte sin tiempos ni historial",
-    texto: "Llamadas que nadie registra y fallas que vuelven a pasar.",
+    texto: "Llamadas sin registro y fallas que regresan.",
     solucion: "Mesa de ayuda con SLA y cada incidencia documentada.",
+    imagen: "escena-falla-soporte",
   },
 ];
 
@@ -66,8 +69,6 @@ type Servicio = {
   arte: React.ReactNode;
   /** Render del servicio (public/fotos) que llena el marco. */
   render: string;
-  /** La mini interfaz va flotando sobre el render en vez de llenar el marco. */
-  flota?: boolean;
   /** Servicio de las soluciones por industria (`/soluciones/<industria>/<servicio>`). */
   solucion: string;
 };
@@ -81,13 +82,13 @@ const INDUSTRIAS_SOLUCION = [
 ];
 
 /** Lo que se entrega al cerrar cualquier proyecto. */
-const ENTREGABLES: { icono: PublicIconName; titulo: string; texto: string }[] = [
-  { icono: "fileCheck", titulo: "Memoria técnica", texto: "Planos, diagramas de red y etiquetado que coincide con lo instalado." },
-  { icono: "camera", titulo: "Evidencia fotográfica", texto: "El antes y el después de cada punto, por si hace falta demostrarlo." },
-  { icono: "server", titulo: "Configuraciones respaldadas", texto: "Copia de switches, grabadores y equipos de red, lista para restaurar." },
-  { icono: "check", titulo: "Pruebas documentadas", texto: "Certificación del cableado y verificación de grabación y respaldos." },
-  { icono: "users", titulo: "Capacitación", texto: "Tu equipo aprende a operar lo básico sin depender de nadie." },
-  { icono: "shield", titulo: "Garantía y RMA", texto: "Garantía del fabricante con el trámite de reemplazo a nuestro cargo." },
+const ENTREGABLES: { foto: string; pos?: string; titulo: string; texto: string }[] = [
+  { foto: "obra-cdmx-site-2", titulo: "Memoria técnica", texto: "Planos y etiquetado que coinciden con lo instalado." },
+  { foto: "obra-tlaxcala-1", titulo: "Evidencia fotográfica", texto: "El antes y el después de cada punto." },
+  { foto: "rack-nexara-led", pos: "center 30%", titulo: "Configuraciones respaldadas", texto: "Copias listas para restaurar." },
+  { foto: "obra-cuautitlan-1", titulo: "Pruebas documentadas", texto: "Cableado certificado y grabación verificada." },
+  { foto: "tecnicos-mantenimiento-pc-colaboracion", pos: "center 70%", titulo: "Capacitación", texto: "Tu equipo opera lo básico sin depender de nadie." },
+  { foto: "descarga-equipo-camioneta-nexara", titulo: "Garantía y RMA", texto: "El trámite de reemplazo corre por nuestra cuenta." },
 ];
 
 /** Dos formas de trabajar con NEXARA. */
@@ -95,13 +96,13 @@ const MODALIDADES: { icono: PublicIconName; titulo: string; texto: string; punto
   {
     icono: "clipboard",
     titulo: "Proyecto llave en mano",
-    texto: "Para instalar o renovar: alcance cerrado y precio por fases antes de empezar.",
+    texto: "Alcance cerrado y precio por fases antes de empezar.",
     puntos: ["Diagnóstico en sitio", "Propuesta por fases", "Instalación con evidencia", "Entrega documentada"],
   },
   {
     icono: "refresh",
     titulo: "Soporte continuo",
-    texto: "Para lo que ya opera: mesa de ayuda con SLA y mantenimiento programado.",
+    texto: "Mesa de ayuda con SLA y mantenimiento programado.",
     puntos: ["Atención remota y en sitio", "Tiempos por prioridad", "Mantenimiento preventivo", "Reporte mensual"],
   },
 ];
@@ -113,13 +114,12 @@ const SERVICIOS: Servicio[] = [
     nav: "Videovigilancia",
     titulo: "Videovigilancia inteligente",
     texto:
-      "CCTV diseñado para tu riesgo real: cobertura pensada por zona, grabación confiable y acceso remoto seguro. Evidencia cuando se necesita, no sorpresas.",
+      "Cobertura por zona de riesgo, grabación confiable y acceso remoto seguro.",
     puntos: [
       "Diseño estratégico de cobertura",
       "Cámaras IP y sistemas NVR/VMS",
       "Monitoreo y acceso remoto seguro",
       "Mantenimiento preventivo y correctivo",
-      "Evidencia técnica y documentación del servicio",
     ],
     render: "render-cctv",
     arte: (
@@ -135,17 +135,19 @@ const SERVICIOS: Servicio[] = [
     nav: "Redes y Wi‑Fi",
     titulo: "Redes empresariales y Wi‑Fi",
     texto:
-      "Cableado estructurado certificado, switching administrable y Wi‑Fi de alta densidad. Redes estables, segmentadas y documentadas para operar y crecer.",
+      "Redes estables, segmentadas y documentadas, listas para crecer.",
     puntos: [
       "Cableado estructurado certificado",
       "Switching administrable y segmentación por VLAN",
       "Redes Wi‑Fi empresariales",
       "Enlaces entre sedes y radioenlaces",
-      "Documentación y optimización de la red",
     ],
     render: "render-redes",
-    flota: true,
-    arte: <TopologiaRed />,
+    arte: (
+      <span className={`${s.chip} ${s.chipOk}`} style={{ left: 20, bottom: 20 }}>
+        <i /> Switch central en línea
+      </span>
+    ),
     solucion: "redes-y-conectividad",
   },
   {
@@ -154,13 +156,12 @@ const SERVICIOS: Servicio[] = [
     nav: "Infraestructura",
     titulo: "Infraestructura y cómputo",
     texto:
-      "Racks, servidores, respaldos y estaciones de trabajo estandarizadas. Hardware y software alineados a cómo trabaja tu equipo, listos desde el primer día.",
+      "Equipo estandarizado y respaldado, listo desde el primer día.",
     puntos: [
       "Estaciones de trabajo y servidores",
       "Instalación y organización de racks",
       "Sistemas de respaldo y recuperación",
       "Configuración estandarizada de equipos",
-      "Administración y optimización de recursos",
     ],
     render: "render-computo",
     arte: (
@@ -176,17 +177,19 @@ const SERVICIOS: Servicio[] = [
     nav: "Soporte TI",
     titulo: "Soporte y gestión TI",
     texto:
-      "Mesa de ayuda con acuerdos de nivel de servicio, atención remota y visitas en sitio. Cuando algo falla hay una persona, un plan y un tiempo comprometido.",
+      "Cuando algo falla hay una persona, un plan y un tiempo comprometido.",
     puntos: [
       "Mesa de ayuda especializada",
       "Soporte remoto y asistencia en sitio",
-      "Mantenimiento preventivo y correctivo",
       "Atención bajo SLA",
-      "Seguimiento y documentación de incidencias",
+      "Seguimiento de cada incidencia",
     ],
     render: "render-soporte",
-    flota: true,
-    arte: <TicketSoporte />,
+    arte: (
+      <span className={`${s.chip} ${s.chipOk}`} style={{ left: 20, bottom: 20 }}>
+        <i /> Técnico en sitio
+      </span>
+    ),
     solucion: "soporte-ti-pyme",
   },
   {
@@ -195,45 +198,27 @@ const SERVICIOS: Servicio[] = [
     nav: "Plataformas",
     titulo: "Plataformas a la medida",
     texto:
-      "Portales, automatización e indicadores construidos por fases, con objetivos medibles y sin depender de terceros para cada cambio.",
+      "Construidas por fases, con objetivos medibles.",
     puntos: [
       "Portales empresariales",
       "Automatización de procesos",
       "Integración entre plataformas",
       "Tableros e indicadores",
-      "Implementación por fases con objetivos definidos",
     ],
     render: "render-software",
-    flota: true,
-    arte: <GraficaEntregas />,
+    arte: (
+      <span className={`${s.chip} ${s.chipOk}`} style={{ left: 20, bottom: 20 }}>
+        <i /> Tablero al día
+      </span>
+    ),
     solucion: "automatizacion-de-procesos",
   },
 ];
 
-const PASOS: PasoMetodo[] = [
-  {
-    num: "01",
-    titulo: "Diagnóstico",
-    texto: "Recorremos el sitio, levantamos riesgos y priorizamos lo que mueve la operación.",
-    foto: { ...foto("campo-enlace-antena-ciudad", "(max-width: 1068px) 100vw, 680px"), alt: "Técnico de NEXARA revisando un enlace en azotea" },
-  },
-  {
-    num: "02",
-    titulo: "Implementación",
-    texto: "Alcance cerrado, calendario visible e instalación con evidencia fotográfica.",
-    // El recorte 16:10 centrado le cortaba el casco al técnico de la izquierda: el encuadre sube.
-    foto: { ...foto("campo-instalacion-rack", "(max-width: 1068px) 100vw, 680px"), alt: "Técnicos de NEXARA instalando un rack", encuadre: "center 8%" },
-  },
-  {
-    num: "03",
-    titulo: "Operación",
-    texto: "Soporte, monitoreo y mejoras. Seguimos cuando el proyecto ya está en producción.",
-    foto: {
-      src: "/fotos/sala-monitoreo-videowall-nexara-1200.webp",
-      srcSet: "/fotos/sala-monitoreo-videowall-nexara-1200.webp 1200w, /fotos/sala-monitoreo-videowall-nexara-1920.webp 1920w",
-      alt: "Sala de monitoreo con muro de video instalada por NEXARA",
-    },
-  },
+const PASOS: PasoFoto[] = [
+  { titulo: "Diagnóstico", texto: "Recorremos el sitio y priorizamos riesgos.", foto: "campo-enlace-antena-ciudad", alt: "Antena de radioenlace en lo alto, con la ciudad al fondo" },
+  { titulo: "Implementación", texto: "Calendario visible y evidencia fotográfica.", foto: "campo-instalacion-rack", alt: "Técnicos de NEXARA instalando un rack", encuadre: "center 8%" },
+  { titulo: "Operación", texto: "Soporte y mejoras después de la entrega.", foto: "sala-monitoreo-videowall-nexara", alt: "Sala de monitoreo con muro de video" },
 ];
 
 
@@ -269,7 +254,7 @@ export default function PropuestaServicios() {
           },
         }}
       />
-      <HeroPagina id="servicios-hero" lado={<DirectorioServicios />}>
+      <HeroPagina id="servicios-hero" fondo={{ nombre: "rack-nexara-led", posicion: "center 42%" }} lado={<DirectorioServicios />}>
         <p className={s.antetitulo}>Servicios</p>
         <h1 id="servicios-hero" className={p.heroTitulo}>
           Tecnología que opera <span className={s.degradado}>desde el primer día.</span>
@@ -309,6 +294,7 @@ export default function PropuestaServicios() {
       <section className={`${s.noche} ${s.seccion} ${es.detalle}`} data-noche-zona="" aria-label="Servicios en detalle">
         <FondoNoche hilo="ninguno" />
         <div className={s.contenedor}>
+          <div className={`${p.serviciosTira} ${s.deslizable}`} data-scroll-x="">
           {SERVICIOS.map((sv, i) => (
             <article key={sv.id} id={sv.id} className={`${p.servicio} ${p.ancla} ${i % 2 ? p.servicioInverso : ""}`} data-aparecer style={{ "--c": senal(sv.id).color } as CSSProperties}>
               <div>
@@ -346,27 +332,13 @@ export default function PropuestaServicios() {
                 </p>
               </div>
               <div className={`${p.servicioArte} ${es.arteEscena}`} data-luz="" data-inclina="5">
-                {sv.flota ? (
-                  <>
-                    {/* Render decorativo de fondo, corrido a la derecha para que la mini interfaz no tape el objeto. */}
-                    <div
-                      className={es.fondoRender}
-                      role="img"
-                      aria-label={`Ilustración de ${sv.nav.toLowerCase()}`}
-                      style={{ backgroundImage: `image-set(url(/fotos/${sv.render}-1200.webp) 1x, url(/fotos/${sv.render}-1920.webp) 2x)` }}
-                    />
-                    <div className={es.arteFlota}>{sv.arte}</div>
-                  </>
-                ) : (
-                  <>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img {...foto(sv.render, "(max-width: 1068px) 100vw, 640px")} alt="" loading="lazy" decoding="async" />
-                    {sv.arte}
-                  </>
-                )}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img {...foto(sv.render, "(max-width: 1068px) 100vw, 640px")} alt="" loading="lazy" decoding="async" />
+                {sv.arte}
               </div>
             </article>
           ))}
+          </div>
         </div>
       </section>
 
@@ -405,12 +377,13 @@ export default function PropuestaServicios() {
               </Link>
             </p>
           </div>
-          <ul className={ip.entregables}>
+          <ul className={`${ip.entregables} ${s.deslizable}`} data-scroll-x="" tabIndex={0} aria-label="Lo que recibes en cada proyecto">
             {ENTREGABLES.map((e, i) => (
-              <li key={e.titulo} className={ip.entregable} style={{ "--c": SENALES[i % 5].color } as CSSProperties} data-aparecer data-luz="">
-                <span className={ip.rutaIcono}>
-                  <PublicIcon name={e.icono} size={20} />
-                </span>
+              <li key={e.titulo} className={`${ip.entregable} ${ip.entregableFoto}`} style={{ "--c": SENALES[i % 5].color } as CSSProperties} data-aparecer data-luz="">
+                <figure>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img {...foto(e.foto, "(max-width: 734px) 100vw, (max-width: 1068px) 50vw, 400px")} alt="" loading="lazy" decoding="async" style={{ objectPosition: e.pos }} />
+                </figure>
                 <h3 className={ip.rutaTitulo}>{e.titulo}</h3>
                 <p className={ip.rutaTexto}>{e.texto}</p>
               </li>
@@ -420,18 +393,18 @@ export default function PropuestaServicios() {
       </section>
 
       {/* Método */}
-      <section className={`${s.seccion} ${s.seccionAlt}`} aria-label="Método">
+      <section className={`${s.seccion} ${s.seccionAlt}`} aria-labelledby="metodo-titulo">
         <div className={s.contenedor}>
-          <Metodo
-            antetitulo="Método"
-            titulo={
-              <>
+          <div className={s.cabeza} data-aparecer>
+            <div>
+              <p className={s.antetitulo}>Método</p>
+              <h2 id="metodo-titulo" className={s.titulo}>
                 Del diagnóstico <span className={s.tenue}>a la operación.</span>
-              </>
-            }
-            lead="Instalación documentada y operable: evidencia, no promesas."
-            pasos={PASOS}
-          />
+              </h2>
+            </div>
+            <p className={s.lead}>Instalación documentada y operable: evidencia, no promesas.</p>
+          </div>
+          <PasosFoto pasos={PASOS} etiqueta="Los tres pasos del método" />
         </div>
       </section>
 
@@ -444,7 +417,7 @@ export default function PropuestaServicios() {
               Un proyecto, <span className={s.tenue}>o soporte que sigue.</span>
             </h2>
           </div>
-          <div className={ip.modalidades}>
+          <div className={`${ip.modalidades} ${s.deslizable}`} data-scroll-x="" tabIndex={0} role="group" aria-label="Formas de contratar">
             {MODALIDADES.map((m) => (
               <article key={m.titulo} className={ip.tarjeta} data-aparecer data-luz="" data-inclina="3">
                 <span className={ip.rutaIcono}>
@@ -466,8 +439,6 @@ export default function PropuestaServicios() {
         </div>
       </section>
 
-      <Certificaciones gris />
-
       {/* Industrias */}
       <section id="industrias" className={`${s.seccion} ${p.ancla}`} aria-labelledby="industrias-servicios">
         <div className={s.contenedor}>
@@ -484,7 +455,7 @@ export default function PropuestaServicios() {
               href: `/soluciones/${ind.slug}`,
               titulo: ind.nombre,
               texto: ind.riesgo,
-              icono: ind.icono,
+              imagen: visualIndustria(ind.slug).escena,
             }))}
           />
         </div>
@@ -513,12 +484,14 @@ export default function PropuestaServicios() {
               href: `/blog/${g.slug}`,
               etiqueta: `${g.tema} · ${g.lectura} min`,
               titulo: g.titulo,
+              imagen: g.foto,
             }))}
           />
         </div>
       </section>
 
       <Cierre
+        imagen="rack-nexara-led"
         titulo={
           <>
             Cotiza videovigilancia, <span className={s.tenue}>redes o soporte.</span>
