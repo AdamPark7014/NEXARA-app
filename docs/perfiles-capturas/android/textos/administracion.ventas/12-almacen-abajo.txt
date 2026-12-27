@@ -2,12 +2,14 @@ Bajo mínimo
 Inventario
 Movimientos
 Código de barras o etiqueta
+Código de barras o etiqueta
+Escanear con la cámara
 Nada bajo mínimo
 Ningún producto está por acabarse. Toca para ver el inventario.
 Material para el personal
 Pedir, asignar, entregar y comprobar
 Pedir compra
-Dirección la aprueba y te avisamos
+Te avisamos cuando se apruebe
 Mis pedidos
 1 por aprobar
 Nueva orden de compra

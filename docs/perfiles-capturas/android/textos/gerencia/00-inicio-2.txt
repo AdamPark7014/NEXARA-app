@@ -1,6 +1,6 @@
-Mapa del equipo: 9 en campo. Toca para abrir el mapa.
+Mapa del equipo: 9 en jornada. Toca para abrir el mapa.
 8
-en sitio
+al día
 1
 sin actividad
 Te toca decidir
@@ -14,7 +14,7 @@ Marco Ruiz · $480.00 · Viáticos
 Autorizar Comida del equipo
 Autorizar
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · Préstamos de vehículo
+Pablo Nieto · 26 dic 22:17 a 27 dic 03:11
 Aprobar Chevrolet Tornado · TSK-77-20
 Aprobar
 Cómo va cada puesto
@@ -33,7 +33,7 @@ Actividades a tiempo
 1 de 1 a tiempo
 100 %
 Ana Solís
-Sin actividad · 6 min
+Sin actividad · 7 min
 Escribir a Ana Solís
 Los 8 que van bien
 Inicio

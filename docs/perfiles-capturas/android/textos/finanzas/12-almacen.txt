@@ -5,7 +5,7 @@ Ningún producto está por acabarse. Toca para ver el inventario.
 Material para el personal
 Pedir, asignar, entregar y comprobar
 Pedir compra
-Dirección la aprueba y te avisamos
+Te avisamos cuando se apruebe
 Nueva orden de compra
 Con proveedor y precios
 Comparar proveedores

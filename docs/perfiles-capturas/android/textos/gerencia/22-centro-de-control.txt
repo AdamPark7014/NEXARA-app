@@ -1,9 +1,9 @@
 Resumen
 Reglas
 Empresa
-Actualizado 26 dic, 19:51
-por corregir: 4
-4
+Actualizado 26 dic, 22:33
+por corregir: 5
+5
 por corregir
 Aprobaciones detenidas
 Ninguna pasó de su plazo
@@ -13,15 +13,13 @@ Por corregir
 Importante · Personal
 6 personas con un rol que no coincide con su puesto
 Importante · Personal
+1 actividad abierta dura más de un día o no cabe en una jornada
+Por revisar · Actividades
 1 actividad finalizada con evidencia sin aprobar
 Por revisar · Actividades
 1 actividad finalizada sin fecha de término
 Por revisar · Actividades
 Datos que Nexara encontró mal.
-Cómo está Nexara
-Servidor y servicios
-3 por revisar
-Nexara nunca cambia sola pagos, nómina, horas trabajadas ni facturas, y nunca escribe a clientes. Borrar datos y publicar las apps siempre pide tu aprobación.
 Volver
 Centro de control
 Inicio
