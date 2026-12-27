@@ -1,6 +1,8 @@
 import SwiftUI
 
-/// «Mínimo de stock», como en la web. Si el servidor dice que no, se lee aquí y lo escrito se queda.
+/// La ficha de un producto: cuánto hay, qué se puede hacer con él y desde cuándo avisa. Antes tocar un producto abría «Mínimo de
+/// stock», que casi nunca es a lo que se entra: el botón lleno es «Registrar movimiento» y cambia a «Guardar mínimo» al editarlo.
+/// Si el servidor dice que no, se lee aquí y lo escrito se queda.
 struct HojaMinimo: View {
     let nivel: StockNivel
     /// Nombre, tipo y empaque: solo para quien corrige artículos.
@@ -23,26 +25,55 @@ struct HojaMinimo: View {
         _texto = State(initialValue: MinimoReglas.inicial(nivel.puntoDeReorden))
     }
 
+    private var puedeCorregir: Bool { corrige && (nivel.product?.id ?? 0) > 0 }
+    private var conAcciones: Bool { nivel.product?.sku.nilSiVacio != nil || puedeCorregir }
+
     var body: some View {
         let minimo = MinimoReglas.leer(texto)
+        let cambiado = texto.trimmingCharacters(in: .whitespaces) != MinimoReglas.inicial(nivel.puntoDeReorden)
+        let registra = nivel.product?.sku.nilSiVacio != nil && !cambiado
+        let cuentas = AlmacenReglas.cuentas(nivel)
         NxSheet(
-            title: "Mínimo de stock",
-            actionLabel: "Guardar",
-            actionEnabled: minimo != nil && !guardando,
+            title: nivel.titulo,
+            cancelLabel: cambiado ? "Cancelar" : "Cerrar",
+            actionLabel: registra ? "Registrar movimiento" : "Guardar mínimo",
+            actionEnabled: registra || (cambiado && minimo != nil && !guardando),
             actionLoading: guardando,
-            disabledReason: minimo == nil ? "Escribe una cantidad de cero o más" : nil,
+            disabledReason: cambiado && minimo == nil ? "Escribe una cantidad de cero o más" : nil,
             dismissDisabled: guardando,
             onCancel: onCerrar,
-            onAction: { Task { await guardar() } }
+            onAction: { if registra { moviendo = true } else { Task { await guardar() } } }
         ) {
             VStack(alignment: .leading, spacing: NxSpacing.m) {
-                Text(nivel.titulo)
-                    .font(NxType.titleSmall)
-                    .foregroundStyle(NxColors.fg)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(AlmacenReglas.detalleExistencia(nivel))
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.muted)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(AlmacenReglas.existencia(nivel))
+                        .font(.system(size: 28, weight: .bold))
+                        .monospacedDigit()
+                        .foregroundStyle(nivel.agotado ? NxColors.dangerText : NxColors.fg)
+                    Text([nivel.product?.sku.nilSiVacio, nivel.warehouse?.name.nilSiVacio ?? nivel.warehouse?.code.nilSiVacio].compactMap { $0 }.joined(separator: " · "))
+                        .font(NxType.bodyMedium)
+                        .foregroundStyle(NxColors.muted)
+                }
+                if !cuentas.isEmpty {
+                    NxFormGroup {
+                        ForEach(cuentas, id: \.nombre) { cuenta in
+                            NxFormRow(cuenta.nombre) {
+                                Text(cuenta.valor).font(NxType.titleSmall).monospacedDigit().foregroundStyle(NxColors.fg)
+                            }
+                        }
+                    }
+                }
+                if conAcciones {
+                    NxFormGroup {
+                        if nivel.product?.sku.nilSiVacio != nil {
+                            NxFormRow("Apartar material o liberarlo", onClick: { apartando = true }) { NxChevronMaqueta() }
+                        }
+                        if puedeCorregir {
+                            NxFormRow("Corregir nombre, tipo o empaque", onClick: { corrigiendo = true }) { NxChevronMaqueta() }
+                        }
+                    }
+                    .disabled(guardando)
+                }
                 CampoDelineado(
                     etiqueta: "Avisar cuando queden",
                     texto: $texto,
@@ -52,15 +83,6 @@ struct HojaMinimo: View {
                     maxLargo: 9
                 )
                 if let error { ErrorEnHoja(texto: error) }
-                if nivel.product?.sku.nilSiVacio != nil {
-                    NxSecondaryButton("Registrar movimiento", enabled: !guardando, fullWidth: true) { moviendo = true }
-                    NxTextButton("Apartar material o liberarlo") { apartando = true }
-                        .disabled(guardando)
-                }
-                if corrige, (nivel.product?.id ?? 0) > 0 {
-                    NxTextButton("Corregir nombre, tipo o empaque") { corrigiendo = true }
-                        .disabled(guardando)
-                }
             }
         }
         .sheet(isPresented: $corrigiendo) { HojaArticulo(productId: nivel.product?.id, onGuardado: onGuardado) }

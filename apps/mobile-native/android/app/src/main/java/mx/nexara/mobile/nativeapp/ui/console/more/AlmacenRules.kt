@@ -104,12 +104,22 @@ object AlmacenRules {
         }
     }
 
+    /** «610 m»: lo que hay, con su unidad. */
+    fun existenciaTexto(nivel: StockLevelDto): String =
+        "${formato(cantidad(nivel))} ${unidad(nivel.product?.unitName, cantidad(nivel))}".trim()
+
+    /** Las cuentas de la ficha: lo apartado y lo que de verdad se puede tomar. Sin nada apartado sobran. */
+    fun cuentas(nivel: StockLevelDto): List<Pair<String, String>> {
+        val apartado = reservado(nivel)?.takeIf { it > 0.0 } ?: return emptyList()
+        return listOf("Apartado" to formato(apartado), "Libre para usar" to formato(disponible(nivel)))
+    }
+
     /**
      * La línea bajo el nombre: «Quedan 2 · mínimo 5 · 1 reservado · Bodega central». El mínimo y lo
      * reservado solo salen cuando los hay (iOS `AlmacenReglas.detalleExistencia`).
      */
     fun detalleTexto(nivel: StockLevelDto): String {
-        val existencia = "${formato(cantidad(nivel))} ${unidad(nivel.product?.unitName, cantidad(nivel))}".trim()
+        val existencia = existenciaTexto(nivel)
         val partes = mutableListOf(
             when {
                 agotado(nivel) -> "Sin existencia"

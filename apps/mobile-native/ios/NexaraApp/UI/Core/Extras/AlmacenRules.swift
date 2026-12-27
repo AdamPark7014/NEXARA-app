@@ -126,12 +126,23 @@ enum AlmacenReglas {
         return u + ("aeiou".contains(ultima) ? "s" : "es")
     }
 
+    /// «610 m»: lo que hay, con su unidad.
+    static func existencia(_ nivel: StockNivel) -> String {
+        [cantidad(nivel.cantidad), unidad(nivel.product?.unitName, nivel.cantidad)].filter { !$0.isEmpty }.joined(separator: " ")
+    }
+
+    /// Lo apartado y lo que de verdad se puede tomar. Sin nada apartado sobran.
+    static func cuentas(_ nivel: StockNivel) -> [(nombre: String, valor: String)] {
+        guard let apartado = nivel.reservado, apartado > 0 else { return [] }
+        return [("Apartado", cantidad(apartado)), ("Libre para usar", cantidad(nivel.cantidad.map { $0 - apartado }))]
+    }
+
     /// El renglón de datos de una existencia, en una sola línea:
     /// «Quedan 2 · mínimo 5 · Bodega Norte», «Hay 90 · mínimo 50 · 10 reservados · Bodega central».
     /// El estado no se repite con palabras en cada fila: lo dice el filtro de arriba y la barra.
     static func detalleExistencia(_ nivel: StockNivel) -> String {
         var partes: [String] = []
-        let existencia = [cantidad(nivel.cantidad), unidad(nivel.product?.unitName, nivel.cantidad)].filter { !$0.isEmpty }.joined(separator: " ")
+        let existencia = Self.existencia(nivel)
         if nivel.agotado {
             partes.append("Sin existencia")
         } else if nivel.bajoMinimo {

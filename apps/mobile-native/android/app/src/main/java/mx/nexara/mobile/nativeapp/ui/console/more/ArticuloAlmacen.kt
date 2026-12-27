@@ -33,12 +33,14 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
 import retrofit2.HttpException
 
-/** «Mínimo de stock», como en la web. Si el servidor dice que no, se lee aquí y lo escrito se queda. */
+/**
+ * La ficha de un producto: cuánto hay, qué se puede hacer con él y desde cuándo avisa. Antes tocar un producto abría «Mínimo de
+ * stock», que casi nunca es a lo que se entra: el botón lleno es «Registrar movimiento» y cambia a «Guardar mínimo» al editarlo.
+ * Si el servidor dice que no, se lee aquí y lo escrito se queda.
+ */
 @Composable
 internal fun HojaMinimo(
     nivel: StockLevelDto,
@@ -61,6 +63,8 @@ internal fun HojaMinimo(
         onDispose { alOcupar(false) }
     }
     val minimo = MinimoRules.leer(texto)
+    val cambiado = texto.trim() != MinimoRules.inicial(AlmacenRules.numero(nivel.reorderPoint))
+    val registra = onMovimiento != null && !cambiado
     val mandar: () -> Unit = {
         if (minimo != null && !guardando) {
             guardando = true
@@ -82,16 +86,46 @@ internal fun HojaMinimo(
     NxSheet(
         onDismiss = { if (!guardando) onCerrar() },
         idEnPanel = nivel.id,
-        titulo = "Mínimo de stock",
+        titulo = AlmacenRules.titulo(nivel),
         abrirCompleta = true,
-        etiquetaAccion = "Guardar",
-        onAccion = mandar,
-        accionHabilitada = minimo != null && !guardando,
+        etiquetaAccion = if (registra) "Registrar movimiento" else "Guardar mínimo",
+        onAccion = if (registra) onMovimiento else mandar,
+        accionHabilitada = registra || (cambiado && minimo != null && !guardando),
+        etiquetaCancelar = if (cambiado) "Cancelar" else "Cerrar",
         accionCargando = guardando,
     ) {
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(AlmacenRules.titulo(nivel), style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
-            Text(AlmacenRules.detalleTexto(nivel), style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+            Column {
+                Text(
+                    AlmacenRules.existenciaTexto(nivel),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = if (AlmacenRules.agotado(nivel)) NxColors.DangerText else NxColors.Slate,
+                )
+                Text(
+                    AlmacenRules.ubicacionTexto(nivel).replace("\n", " · "),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = NxColors.Muted,
+                )
+            }
+            val cuentas = AlmacenRules.cuentas(nivel)
+            if (cuentas.isNotEmpty()) {
+                NxGrupo {
+                    cuentas.forEachIndexed { i, (nombre, valor) ->
+                        NxFila(
+                            principal = nombre,
+                            fin = { Text(valor, style = MaterialTheme.typography.titleSmall, color = NxColors.Slate) },
+                            negrita = false,
+                            separador = i < cuentas.lastIndex,
+                        )
+                    }
+                }
+            }
+            if (onApartar != null || onCorregir != null) {
+                NxGrupo {
+                    onApartar?.let { NxFila(principal = "Apartar material o liberarlo", onClick = if (guardando) null else it, separador = onCorregir != null) }
+                    onCorregir?.let { NxFila(principal = "Corregir nombre, tipo o empaque", onClick = if (guardando) null else it, separador = false) }
+                }
+            }
             NxFormTextField(
                 value = texto,
                 onValueChange = { texto = it.take(9) },
@@ -106,11 +140,6 @@ internal fun HojaMinimo(
                 color = NxColors.Muted,
             )
             error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
-            onMovimiento?.let {
-                NxSecondaryButton("Registrar movimiento", onClick = it, modifier = Modifier.fillMaxWidth(), enabled = !guardando)
-            }
-            onApartar?.let { NxTextButton("Apartar material o liberarlo", onClick = it, enabled = !guardando) }
-            onCorregir?.let { NxTextButton("Corregir nombre, tipo o empaque", onClick = it, enabled = !guardando) }
         }
     }
 }

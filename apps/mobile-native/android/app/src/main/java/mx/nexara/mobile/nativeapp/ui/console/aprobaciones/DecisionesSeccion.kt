@@ -340,6 +340,7 @@ internal fun DetalleDeDecision(
         onDestructiva = if (decide) ({ if (!bloqueada) onRechazar() }) else null,
         etiquetaCancelar = "Cerrar",
     ) {
+        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         elemento.montoCentavos?.let {
             Text(Dinero.pesos(it), style = MaterialTheme.typography.headlineMedium, color = NxTheme.colors.fg)
         }
@@ -355,6 +356,7 @@ internal fun DetalleDeDecision(
         ComprobanteDeDecision(elemento, alto = 320)
         listOfNotNull(DecisionesRules.motivoNoSeDecide(elemento), elemento.confirmar.takeIf { decide }).forEach {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = NxTheme.colors.fg2)
+        }
         }
     }
     if (confirmando) {

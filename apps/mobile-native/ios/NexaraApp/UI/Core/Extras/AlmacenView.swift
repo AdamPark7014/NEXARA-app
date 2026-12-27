@@ -190,6 +190,9 @@ struct AlmacenView: View {
                 Task { await conteo.cargar() }
             }
         }
+        .nxAbrirPrimero(vista == .todo && AlmacenReglas.muestraEscaner(perfil) ? visibles.first?.id : nil) { id in
+            abierto = visibles.first { $0.id == id }.map(AbiertoEnAlmacen.existencia)
+        }
         .nxHojaODetalle(
             item: $abierto,
             id: { $0.id },
@@ -326,7 +329,7 @@ struct AlmacenView: View {
             MoreCabecera(
                 titulo: AlmacenReglas.tituloLista(vista, total: filas.count),
                 subtitulo: conMinimo && vista == .todo
-                    ? "Toca un producto para registrar un movimiento\(corrigeArticulos ? ", cambiar su mínimo o corregirlo" : " o cambiar su mínimo")."
+                    ? "Toca un producto para mover, apartar o cambiar su mínimo."
                     : AlmacenReglas.subtituloLista(vista, agotados: vista == .bajoMinimo ? agotados : 0)
             )
             // «Borrar para siempre» solo para nivel alto y solo en «Inventario», no en la lista de compras.

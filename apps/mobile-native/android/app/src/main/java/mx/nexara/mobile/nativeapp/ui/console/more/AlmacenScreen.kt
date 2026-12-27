@@ -234,6 +234,9 @@ fun AlmacenScreen(
         }
         AlmacenRules.filtrar(base, consulta)
     }
+    mx.nexara.mobile.nativeapp.ui.enterprise.NxAbrirPrimero(
+        visibles.firstOrNull()?.id.takeIf { vista == AlmacenRules.Vista.TODO && AlmacenRules.muestraEscaner(perfil) },
+    ) { id -> porMinimo = visibles.firstOrNull { it.id == id } }
     val movimientosVisibles = remember(movimientos.datos, consulta) {
         AlmacenRules.filtrarMovimientos(movimientos.datos.orEmpty(), consulta)
     }
@@ -407,7 +410,7 @@ fun AlmacenScreen(
                         MoreCabecera(
                             titulo = AlmacenRules.tituloLista(vista, visibles.size),
                             subtitulo = if (conMinimo && vista == AlmacenRules.Vista.TODO) {
-                                "Toca un producto para registrar un movimiento${if (vm.corrigeArticulos) ", cambiar su mínimo o corregirlo" else " o cambiar su mínimo"}."
+                                "Toca un producto para mover, apartar o cambiar su mínimo."
                             } else {
                                 AlmacenRules.subtituloLista(vista, datos.bajoMinimo.count { AlmacenRules.agotado(it) })
                             },
