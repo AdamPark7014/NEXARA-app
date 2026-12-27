@@ -112,7 +112,8 @@ struct FlotillaDireccionView<Encabezado: View>: View {
         .nxScreenBackground()
         .nxRecargable { await cargar() }
         .task { await cargar() }
-        .navigationDestination(item: $abierto) { vehiculo in
+        .nxAbrirPrimero(vehiculos.first?.id) { _ in abierto = vehiculos.first }
+        .nxDetalle(item: $abierto, id: { $0.id }, activo: !vehiculos.isEmpty, vacio: "Elige un vehículo", "Aquí ves su ficha sin perder la lista.") { vehiculo in
             FichaDireccionView(vehiculo: vehiculo)
         }
         .avisoSnackbar($aviso)
@@ -335,6 +336,7 @@ struct FlotillaDireccionView<Encabezado: View>: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(NxPressableStyle())
+        .nxRenglonAbierto(v.id)
         .accessibilityHint("Abre la ficha del vehículo")
     }
 

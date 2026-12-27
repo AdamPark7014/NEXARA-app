@@ -62,10 +62,14 @@ import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import mx.nexara.mobile.nativeapp.ui.console.util.BuscarRules
+import mx.nexara.mobile.nativeapp.ui.enterprise.LocalNxEnPanelDerecho
+import mx.nexara.mobile.nativeapp.ui.enterprise.LocalNxMuelle
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAbrirPrimero
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonDeFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCampoBusqueda
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxEnMuelle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
@@ -79,9 +83,11 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionHeader
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSoloLista
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxRenglonAbierto
 import mx.nexara.mobile.nativeapp.ui.enterprise.punto
 
 private val ZONA_MEXICO: ZoneId = ZoneId.of("America/Mexico_City")
@@ -182,7 +188,8 @@ class FlotillaDireccionViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val r = withContext(Dispatchers.IO) { intento { repo.fichaDireccion(id) } }
             _state.update { s ->
-                s.copy(
+                // Ya se tocó otra unidad: esta respuesta llegó tarde y no es de la que se está viendo.
+                if (s.abierto?.id != id) s else s.copy(
                     cargandoFicha = false,
                     ficha = r.getOrNull(),
                     errorFicha = r.exceptionOrNull()?.toUserMessage("No se pudo abrir la ficha del vehículo"),
@@ -236,11 +243,11 @@ internal fun FlotillaDireccionScreen(
         )
     }
 
+    val muelle = LocalNxMuelle.current
     val abierto = state.abierto
-    if (abierto != null) {
-        BackHandler(onBack = vm::cerrar)
-        var unidad by remember(abierto.id) { mutableStateOf(false) }
-        val idDeUnidad = abierto.id?.takeIf { it > 0L }
+    val ficha: @Composable (VehiculoFlotaDto) -> Unit = { v ->
+        var unidad by remember(v.id) { mutableStateOf(false) }
+        val idDeUnidad = v.id?.takeIf { it > 0L }
         if (unidad && idDeUnidad != null) {
             HojaDeLaUnidad(
                 id = idDeUnidad,
@@ -253,19 +260,30 @@ internal fun FlotillaDireccionScreen(
             )
         }
         FichaDireccionContenido(
-            vehiculo = abierto,
+            vehiculo = v,
             ficha = state.ficha,
             cargando = state.cargandoFicha,
             error = state.errorFicha,
             onVolver = vm::cerrar,
             onReintentar = vm::cargarFicha,
-            onAbrirHistorial = abierto.id?.takeIf { it > 0L }?.let { id ->
-                onAbrirHistorial?.let { abrir -> { abrir(id, FlotillaRules.nombre(abierto)) } }
+            onAbrirHistorial = idDeUnidad?.let { id ->
+                onAbrirHistorial?.let { abrir -> { abrir(id, FlotillaRules.nombre(v)) } }
             },
             onUnidad = idDeUnidad?.let { { unidad = true } },
         )
-        return
     }
+    if (abierto != null) {
+        val id = abierto.id
+        if (muelle == null || id == null) {
+            BackHandler(onBack = vm::cerrar)
+            ficha(abierto)
+            return
+        }
+        // En tableta acostada la flotilla se queda a la izquierda y la unidad abre a su derecha.
+        NxEnMuelle(muelle, id, onCerrar = vm::cerrar) { ficha(abierto) }
+    }
+    NxAbrirPrimero(state.vehiculos.firstOrNull()?.id) { id -> state.vehiculos.firstOrNull { it.id == id }?.let(vm::abrir) }
+    NxSoloLista(!state.cargando && state.vehiculos.isEmpty())
     FlotillaDireccionContenido(
         mes = state.mes,
         puedeAvanzar = state.mes < mesDeHoy(),
@@ -562,6 +580,7 @@ private fun FilaVehiculo(v: VehiculoFlotaDto, delMes: VehiculoDelMesDto?, separa
     ).joinToString(" · ").ifBlank { null }
     NxFila(
         principal = FlotillaRules.nombre(v),
+        modifier = Modifier.nxRenglonAbierto(v.id),
         secundario = listOfNotNull(FlotillaRules.quienLoTrae(v).takeIf { it != "Libre" || chip != "Disponible" }, delMesTexto).joinToString("\n"),
         fin = { NxStatusChip(chip, tono) },
         flecha = true,
@@ -633,7 +652,7 @@ internal fun FichaDireccionContenido(
         verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones),
     ) {
         item {
-            TextButton(onClick = onVolver, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
+            if (!LocalNxEnPanelDerecho.current) TextButton(onClick = onVolver, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
                 Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, contentDescription = null, tint = NxColors.BrandDark)
                 Text("Flotilla", color = NxColors.BrandDark)
             }

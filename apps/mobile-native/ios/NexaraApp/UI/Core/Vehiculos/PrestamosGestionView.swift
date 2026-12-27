@@ -10,16 +10,14 @@ struct PrestamosDeQuienGestiona: View {
     /// Registrar servicios, papeles y corregir unidades.
     let inventario: Bool
     let onReintentar: () -> Void
-    let onChecklist: (ChecklistRequest) -> Void
     /// Algo cambió: el aviso y a releer.
     let onListo: (String) -> Void
     /// Abre «Asignar vehículo».
     let onAsignar: () -> Void
+    /// Abre un préstamo (`HojaDelPrestamo`): la hoja en el iPhone, el panel derecho en el iPad acostado.
+    let onAbrir: (FilaVehiculo) -> Void
 
-    @State private var abierta: FilaVehiculo?
     @State private var mantenimiento = false
-    /// La salida o el regreso por abrir en cuanto cierre la hoja del préstamo.
-    @State private var porAbrir: ChecklistRequest?
 
     var body: some View {
         let prestados = Reglas.prestados(filas)
@@ -36,9 +34,10 @@ struct PrestamosDeQuienGestiona: View {
                     ForEach(Array(prestados.enumerated()), id: \.element.id) { i, v in
                         if i > 0 { NxAgrupadaDivisor() }
                         let estado = Reglas.estado(v)
-                        NxFila(titulo: Reglas.nombre(v), subtitulo: Reglas.resumen(v, ahora: NxClock.now), onClick: { abierta = v }) {
+                        NxFila(titulo: Reglas.nombre(v), subtitulo: Reglas.resumen(v, ahora: NxClock.now), onClick: { onAbrir(v) }) {
                             NxStatusChip(text: estado.texto, tone: estado.tono).fixedSize()
                         }
+                        .nxRenglonAbierto(v.id)
                     }
                 }
             }
@@ -54,31 +53,12 @@ struct PrestamosDeQuienGestiona: View {
                 }
             }
         }
-        .sheet(item: $abierta, onDismiss: abrirPendiente) { v in
-            HojaDelPrestamo(
-                v: v,
-                onChecklist: { req in
-                    porAbrir = req
-                    abierta = nil
-                },
-                onListo: { aviso in
-                    abierta = nil
-                    onListo(aviso)
-                }
-            )
-        }
         .sheet(isPresented: $mantenimiento) { HojaMantenimiento(filas: filas, onCambio: onListo) }
-    }
-
-    private func abrirPendiente() {
-        guard let req = porAbrir else { return }
-        porAbrir = nil
-        onChecklist(req)
     }
 }
 
 /// Un préstamo de cerca: quién lo trae, cómo hablarle y lo que sigue.
-private struct HojaDelPrestamo: View {
+struct HojaDelPrestamo: View {
     typealias Reglas = PrestamosReglas
 
     let v: FilaVehiculo

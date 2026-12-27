@@ -490,7 +490,7 @@ internal object ConsoleRoutes {
     fun boardPerson(userId: Long): String = "console/board/$userId"
 
     /** Las listas que en tableta acostada llevan su detalle al lado ([mx.nexara.mobile.nativeapp.ui.enterprise.NxListaConDetalle]). */
-    val CON_DETALLE_AL_LADO: Set<String?> = setOf(Activities, Clients, Proyectos, Cotizaciones, Facturas, Viaticos, Reuniones, Gastos, Aprobaciones, Usuarios, PagosEmpleados, Almacen, KpisEquipo)
+    val CON_DETALLE_AL_LADO: Set<String?> = setOf(Activities, Clients, Proyectos, Cotizaciones, Facturas, Viaticos, Reuniones, Gastos, Aprobaciones, Usuarios, PagosEmpleados, Almacen, KpisEquipo, Vehiculos)
 
     fun forModule(module: CoreModule): String = when (module) {
         CoreModule.ACTIVIDADES -> Activities
@@ -1482,17 +1482,27 @@ fun ConsoleNavHost(
                     onAbrirActividades = { selectTab(ConsoleRoutes.Activities) },
                 )
             }
-            nxComposable(ConsoleRoutes.Vehiculos, style = NxNavAnimStyle.Push) {
-                VehiculosScreen(
-                    onOpenHistorial = { id, referencia ->
-                        navController.navigate(ConsoleRoutes.vehiculoHistorial(id, referencia)) { launchSingleTop = true }
-                    },
-                    onOpenRevision = {
-                        navController.navigate(ConsoleRoutes.VehiculosRevision) { launchSingleTop = true }
-                    },
-                    abrirRegreso = vehiculoRegreso,
-                    onRegresoAbierto = { vehiculoRegreso = false },
-                )
+            nxComposable(ConsoleRoutes.Vehiculos, style = NxNavAnimStyle.Push) { entry ->
+                NxListaConDetalle(
+                    entrada = entry,
+                    irA = irA,
+                    nada = NxTextoNada("Elige un vehículo", "Aquí ves quién lo trae y lo que sigue sin perder la lista."),
+                    dibujo = dibujoDeModulo,
+                    tituloDe = ::tituloDeRuta,
+                    barraDeLista = barraDeLista,
+                    rutas = rutasDeDetalle,
+                ) {
+                    VehiculosScreen(
+                        onOpenHistorial = { id, referencia ->
+                            navController.navigate(ConsoleRoutes.vehiculoHistorial(id, referencia)) { launchSingleTop = true }
+                        },
+                        onOpenRevision = {
+                            navController.navigate(ConsoleRoutes.VehiculosRevision) { launchSingleTop = true }
+                        },
+                        abrirRegreso = vehiculoRegreso,
+                        onRegresoAbierto = { vehiculoRegreso = false },
+                    )
+                }
             }
             // Revisión: la bandeja de la gestora de vehículos y de dirección. La pantalla comprueba `vehicles.review`;
             // el servidor manda (su 403 se enseña tal cual).

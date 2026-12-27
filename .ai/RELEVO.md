@@ -5,6 +5,10 @@
 
 
 
+- **2026-12-27 14:30 México (27-12 20:30 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Vehículos en tableta: la lista a la izquierda y la ficha a la derecha.** SOLO EN LOCAL, junto con Desempeño y la hoja de concepto; falta su CI (aquí solo la revisión estructural de iOS).
+  Quien gestiona: el préstamo (quién lo trae, dar más tiempo, registrar regreso, reportar) abre al lado, con el primero ya abierto. Dirección: al lado va la ficha de la unidad y el préstamo sigue siendo hoja. Quien solo usa vehículos, o sin préstamos, ve la lista a todo el ancho. Registrar salida, regreso o gasolina usa toda la tableta en Android.
+  De paso (Android): si se toca otra unidad antes de que llegue la primera ficha, la respuesta tardía ya no se pinta en la que se está viendo.
+  Faltan Herramientas, Asistencia y Documentos. Web: no aplica. API: no aplica. Android: hecho. iOS: hecho.
 - **2026-12-27 14:27 México (27-12 20:27 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Factura: agregar un concepto pide cuatro datos, no nueve.** SOLO EN LOCAL, junto con Desempeño en tableta; falta su CI (aquí solo la revisión estructural de iOS).
   Agregar concepto: descripción, cantidad, precio e IVA, con el importe a la vista. Descuento, retenciones y claves SAT quedan en un renglón que dice qué llevan y se abre al tocarlo; si el concepto ya trae descuento o retención sale abierto. «Listo» apagado siempre dice qué falta.
   Robot de capturas del iPad: «Mi perfil» se busca por su botón de tableta (por eso faltaba en todos los perfiles).

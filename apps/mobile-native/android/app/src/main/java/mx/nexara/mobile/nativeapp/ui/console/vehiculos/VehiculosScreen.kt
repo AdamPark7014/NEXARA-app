@@ -89,6 +89,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionHeader
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSnackbarHost
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSoloLista
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
@@ -148,6 +149,10 @@ fun VehiculosScreen(
     }
     var dandoDeAlta by remember { mutableStateOf(false) }
     var asignando by remember { mutableStateOf(false) }
+    /** El préstamo que se ve de cerca (quien gestiona). */
+    var prestamoAbierto by remember { mutableStateOf<Long?>(null) }
+    // Registrar una salida, un regreso o una carga usa toda la tableta, no el tercio de la lista.
+    NxSoloLista(state.guiado != null || state.flujo != null || state.gasolina != null || (!esDireccion && !puedeRevisar))
     val gestion by viewModel<PrestamosViewModel>().state.collectAsState()
     val puedeAsignar = puedeRevisar && gestion.sePuedeAsignar
 
@@ -270,13 +275,23 @@ fun VehiculosScreen(
             PrestamosDeQuienGestiona(
                 vuelta = state.vueltas,
                 onAviso = vm::avisar,
-                onChecklist = vm::abrirChecklist,
-                onCambio = { vm.load(refresh = true) },
                 onAsignar = { asignando = true },
+                onAbrir = { prestamoAbierto = it },
             )
         }
     } else {
         null
+    }
+    if (puedeRevisar) {
+        FichaDelPrestamo(
+            abierto = prestamoAbierto,
+            // Para dirección, a la derecha va la ficha de la unidad: ahí el préstamo sigue siendo hoja.
+            alLado = !esDireccion,
+            onAbrir = { prestamoAbierto = it },
+            onAviso = vm::avisar,
+            onChecklist = vm::abrirChecklist,
+            onCambio = { vm.load(refresh = true) },
+        )
     }
 
     if (asignando) {

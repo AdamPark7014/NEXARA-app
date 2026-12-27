@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
@@ -29,6 +30,8 @@ import mx.nexara.mobile.nativeapp.data.api.FilaVehiculoDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.vehicles.VehiclesRepository
 import mx.nexara.mobile.nativeapp.ui.console.util.NxPersonaAcciones
+import mx.nexara.mobile.nativeapp.ui.enterprise.LocalNxMuelle
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAbrirPrimero
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
@@ -36,8 +39,10 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxRefreshErrorBanner
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionHeader
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSoloLista
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxRenglonAbierto
 
 data class PrestamosUi(
     val cargado: Boolean = false,
@@ -79,30 +84,17 @@ internal fun PrestamosDeQuienGestiona(
     /** Cambia cuando la pantalla se refresca o se registró una salida o un regreso. */
     vuelta: Any?,
     onAviso: (String) -> Unit,
-    onChecklist: (FlujoChecklist) -> Unit,
-    onCambio: () -> Unit,
     /** Abre «Asignar vehículo». */
     onAsignar: () -> Unit,
+    /** Abre un préstamo ([FichaDelPrestamo]). Aparte de la lista: si no, el renglón que se va de la vista se llevaría su ficha. */
+    onAbrir: (Long) -> Unit,
 ) {
     val vm: PrestamosViewModel = viewModel()
     val state by vm.state.collectAsState()
-    val contexto = LocalContext.current
-    val repo = remember(contexto) { VehiclesRepository(contexto.applicationContext) }
-    val yoId = remember(contexto) { AuthRepository(contexto).loadSession()?.id }
-    var abierto by remember { mutableStateOf<Long?>(null) }
-    var hoja by remember { mutableStateOf<HojaDeGestion?>(null) }
     var mantenimiento by remember { mutableStateOf(false) }
 
     LaunchedEffect(vuelta) { vm.cargar() }
     if (!state.gestiona) return
-
-    fun listo(aviso: String) {
-        hoja = null
-        abierto = null
-        onAviso(aviso)
-        vm.cargar()
-        onCambio()
-    }
 
     val ahora = NxReloj.ahora()
     val prestados = PrestamosRules.prestados(state.filas)
@@ -125,9 +117,10 @@ internal fun PrestamosDeQuienGestiona(
                     val (texto, tono) = PrestamosRules.estadoDeFila(v)
                     NxFila(
                         principal = PrestamosRules.nombreDe(v),
+                        modifier = Modifier.nxRenglonAbierto(v.id),
                         secundario = PrestamosRules.resumenDeFila(v, ahora),
                         fin = { NxStatusChip(texto, tono) },
-                        onClick = { abierto = v.id },
+                        onClick = { onAbrir(v.id) },
                         separador = i < prestados.lastIndex,
                     )
                 }
@@ -156,15 +149,49 @@ internal fun PrestamosDeQuienGestiona(
             onCerrar = { mantenimiento = false },
         )
     }
+}
 
-    val fila = state.filas.firstOrNull { it.id == abierto }
-    if (fila != null && hoja == null) {
+/** El préstamo abierto y lo que se hace con él: en el teléfono es una hoja; con [alLado], en tableta acostada va a la derecha. */
+@Composable
+internal fun FichaDelPrestamo(
+    abierto: Long?,
+    alLado: Boolean,
+    onAbrir: (Long?) -> Unit,
+    onAviso: (String) -> Unit,
+    onChecklist: (FlujoChecklist) -> Unit,
+    onCambio: () -> Unit,
+) {
+    val vm: PrestamosViewModel = viewModel()
+    val state by vm.state.collectAsState()
+    val contexto = LocalContext.current
+    val repo = remember(contexto) { VehiclesRepository(contexto.applicationContext) }
+    val yoId = remember(contexto) { AuthRepository(contexto).loadSession()?.id }
+    var hoja by remember { mutableStateOf<HojaDeGestion?>(null) }
+
+    fun listo(aviso: String) {
+        hoja = null
+        onAbrir(null)
+        onAviso(aviso)
+        vm.cargar()
+        onCambio()
+    }
+
+    val prestados = if (state.gestiona) PrestamosRules.prestados(state.filas) else emptyList()
+    if (alLado) {
+        NxAbrirPrimero(prestados.firstOrNull()?.id, onAbrir)
+        // Nadie trae nada: la lista usa todo el ancho.
+        NxSoloLista(state.cargado && prestados.isEmpty())
+    }
+    val fila = prestados.firstOrNull { it.id == abierto }
+    // Al lado, la ficha se queda puesta mientras se contesta encima.
+    if (fila != null && (hoja == null || (alLado && LocalNxMuelle.current != null))) {
         HojaDelPrestamo(
             v = fila,
             yoId = yoId,
+            idEnPanel = fila.id.takeIf { alLado },
             onHoja = { hoja = it },
-            onChecklist = { abierto = null; onChecklist(it) },
-            onCerrar = { abierto = null },
+            onChecklist = { onAbrir(null); onChecklist(it) },
+            onCerrar = { onAbrir(null) },
         )
     }
     val nombre = fila?.let { PrestamosRules.nombreDe(it) }.orEmpty()
@@ -214,6 +241,7 @@ private enum class HojaDeGestion { Extender, Negar, Cancelar, Reportar }
 private fun HojaDelPrestamo(
     v: FilaVehiculoDto,
     yoId: Long?,
+    idEnPanel: Long?,
     onHoja: (HojaDeGestion) -> Unit,
     onChecklist: (FlujoChecklist) -> Unit,
     onCerrar: () -> Unit,
@@ -228,6 +256,7 @@ private fun HojaDelPrestamo(
         subtitulo = listOfNotNull(v.placas?.trim()?.takeIf { it.isNotEmpty() } ?: "Sin placas", v.destinoNombre).joinToString(" · "),
         abrirCompleta = true,
         etiquetaCancelar = "Cerrar",
+        idEnPanel = idEnPanel,
     ) {
         Text(PrestamosRules.resumenDeFila(v, ahora), style = MaterialTheme.typography.bodyLarge, color = NxColors.Slate)
         NxPersonaAcciones(personaId = v.conQuien?.id, yoId = yoId, nombre = v.conQuien?.nombre, telefono = v.conQuien?.telefono, alAbrir = onCerrar)

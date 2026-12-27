@@ -36,6 +36,11 @@ struct VehiculosView: View {
     /// Registra servicios y papeles, y corrige unidades.
     @State private var inventario = false
     @State private var errorPrestamos: String?
+    /// El préstamo que se ve de cerca: hoja en el iPhone, panel derecho en el iPad acostado.
+    @State private var prestamoAbierto: FilaVehiculo?
+    /// La salida o el regreso por abrir en cuanto cierre la hoja del préstamo.
+    @State private var porAbrir: ChecklistRequest?
+    @Environment(\.nxAnchoDePaneles) private var anchoDePaneles
     @State private var mensaje: String?
     @State private var dandoDeAlta = false
     @State private var asignando = false
@@ -134,8 +139,25 @@ struct VehiculosView: View {
                     prestados
                 }
                 .toolbar { ToolbarItem(placement: .topBarTrailing) { mas } }
+                // A la derecha va la ficha de la unidad: aquí el préstamo sigue siendo hoja.
+                .sheet(item: $prestamoAbierto, onDismiss: abrirPendiente, content: hojaDelPrestamo)
             } else {
+                let primero = gestiona ? PrestamosReglas.prestados(prestamos).first : nil
                 paraQuienUsaVehiculos
+                    .nxAbrirPrimero(primero?.id) { _ in prestamoAbierto = primero }
+                    .nxHojaODetalle(
+                        item: $prestamoAbierto,
+                        id: { $0.id },
+                        activo: primero != nil,
+                        vacio: "Elige un préstamo", "Aquí ves quién trae la unidad sin perder la lista.",
+                        alCerrar: abrirPendiente,
+                        hoja: hojaDelPrestamo
+                    )
+                    // El panel se queda abierto mientras la lista se relee: que enseñe lo de ahora.
+                    .onChange(of: prestamos) { _, nuevos in
+                        guard anchoDePaneles != nil, let id = prestamoAbierto?.id else { return }
+                        prestamoAbierto = PrestamosReglas.prestados(nuevos).first { $0.id == id }
+                    }
             }
         }
         .task {
@@ -220,6 +242,27 @@ struct VehiculosView: View {
                 Task { await cargar() }
             }
         }
+    }
+
+    private func hojaDelPrestamo(_ v: FilaVehiculo) -> some View {
+        HojaDelPrestamo(
+            v: v,
+            onChecklist: { req in
+                porAbrir = req
+                prestamoAbierto = nil
+            },
+            onListo: { aviso in
+                prestamoAbierto = nil
+                mensaje = aviso
+                Task { await cargar() }
+            }
+        )
+    }
+
+    private func abrirPendiente() {
+        guard let req = porAbrir else { return }
+        porAbrir = nil
+        abrirChecklist(req)
     }
 
     private var paraQuienUsaVehiculos: some View {
@@ -414,12 +457,12 @@ struct VehiculosView: View {
                 error: errorPrestamos,
                 inventario: inventario,
                 onReintentar: { Task { await cargarPrestamos() } },
-                onChecklist: { abrirChecklist($0) },
                 onListo: { aviso in
                     mensaje = aviso
                     Task { await cargar() }
                 },
-                onAsignar: { asignando = true }
+                onAsignar: { asignando = true },
+                onAbrir: { prestamoAbierto = $0 }
             )
         }
     }
