@@ -9,8 +9,8 @@ Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 22:11, GPS activo, llevas 5 min
-En jornada desde 22:11
+En jornada desde 03:36, GPS activo, llevas 5 min
+En jornada desde 03:36
 GPS activo
 5 min
 hoy
@@ -26,12 +26,12 @@ Mes
 A las 24 horas pasa a tu jefe.
 Abrir
 Revisar los tiempos de la semana de mi equipo
-Encargado · 30 minutos
+30 minutos
 Empezar
 Avanzar mi curso
 Inicio
 Inicio
-Actividades, 1 pendientes
+Actividades, 1 sin leer
 1
 Actividades
 Chat

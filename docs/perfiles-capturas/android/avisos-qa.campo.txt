@@ -69,10 +69,8 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-     21 403 GET /api/operativo/resumen · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/operativo/resumen
-     21 403 GET /api/operativo/resumen · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/operativo/resumen
-     11 403 GET /api/gps/team · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/gps/team
-     11 403 GET /api/gps/team · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team
+     10 403 GET /api/gps/team · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/gps/team
+     10 403 GET /api/gps/team · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team
       9 403 GET /api/gps/team · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/gps/team
       2 403 GET /api/servicios/opciones · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/servicios/opciones
       1 403 GET /api/users/assignable · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/users/assignable

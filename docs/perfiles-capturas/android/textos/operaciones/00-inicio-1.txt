@@ -1,15 +1,17 @@
-Te toca decidir
 Ver las 4
 Gasolina al Plantel Norte
 Pablo Nieto · $350.00 · Viáticos
+Ver o rechazar
 Autorizar Gasolina al Plantel Norte
 Autorizar
 Permiso · Pablo Nieto
-7 ene
+8 ene
+Ver o rechazar
 Aprobar Permiso · Pablo Nieto
 Aprobar
 Vacaciones · Ana Solís
-Del 15 ene al 19 ene
+Del 16 ene al 20 ene
+Ver o rechazar
 Aprobar Vacaciones · Ana Solís
 Aprobar
 Accesos rápidos
@@ -33,14 +35,14 @@ Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 22:11, GPS activo, llevas 5 min
-En jornada desde 22:11
+En jornada desde 03:36, GPS activo, llevas 5 min
+En jornada desde 03:36
 GPS activo
 5 min
 hoy
 Inicio
 Inicio
-Actividades, 1 pendientes
+Actividades, 1 sin leer
 1
 Actividades
 Chat

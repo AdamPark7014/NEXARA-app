@@ -1,4 +1,4 @@
-Sábado 26 de diciembre
+Domingo 27 de diciembre
 Hola, Jorge
 Notificaciones, 1 sin leer
 1
@@ -23,10 +23,10 @@ Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 22:11, GPS activo, llevas 31 min
-En jornada desde 22:11
+En jornada desde 03:36, GPS activo, llevas 30 min
+En jornada desde 03:36
 GPS activo
-31 min
+30 min
 hoy
 Comida
 Terminar jornada
@@ -37,7 +37,7 @@ Mes
 Mes
 Inicio
 Inicio
-Actividades, 1 pendientes
+Actividades, 1 sin leer
 1
 Actividades
 Chat

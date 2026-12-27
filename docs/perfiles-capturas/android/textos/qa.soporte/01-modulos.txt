@@ -1,12 +1,8 @@
 Módulo, cliente, folio o persona
 Módulo, cliente, folio o persona
-Servicios, Pólizas y tickets
-Servicios
-Pólizas y tickets
-Operativo, Actividades y traslados
-Operativo
-Actividades y traslados
 Todos
+Servicios
+Servicios
 Desempeño
 Desempeño
 Herramientas, favorito

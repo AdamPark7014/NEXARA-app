@@ -2,8 +2,6 @@ Bajo mínimo
 Inventario
 Movimientos
 Código de barras o etiqueta
-Código de barras o etiqueta
-Escanear con la cámara
 Nada bajo mínimo
 Ningún producto está por acabarse. Toca para ver el inventario.
 Material para el personal
@@ -27,7 +25,7 @@ Volver
 Almacén
 Inicio
 Inicio
-Actividades, 2 pendientes
+Actividades, 2 sin leer
 2
 Actividades
 Chat

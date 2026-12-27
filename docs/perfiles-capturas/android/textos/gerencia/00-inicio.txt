@@ -1,4 +1,4 @@
-Sábado 26 de diciembre
+Domingo 27 de diciembre
 Hola, Andrés
 Notificaciones, 6 sin leer
 6
@@ -9,9 +9,9 @@ en obra
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
-Operativo, Actividades y traslados
+Operativo, Tareas de la oficina
 Operativo
-Actividades y traslados
+Tareas de la oficina
 Tu equipo en el mapa
 Ver a todos
 Mapa del equipo: 9 en jornada. Toca para abrir el mapa.
@@ -24,14 +24,17 @@ Te toca decidir
 Ver las 6
 Papelería
 Carmen Ibarra · $850.00 · Gastos
+Ver o rechazar
 Autorizar Papelería
 Autorizar
 Comida del equipo
 Marco Ruiz · $480.00 · Viáticos
+Ver o rechazar
 Autorizar Comida del equipo
 Autorizar
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 26 dic 22:17 a 27 dic 03:11
+Pablo Nieto · 27 dic 03:43 a 08:37
+Ver o rechazar
 Aprobar Chevrolet Tornado · TSK-77-20
 Aprobar
 Inicio

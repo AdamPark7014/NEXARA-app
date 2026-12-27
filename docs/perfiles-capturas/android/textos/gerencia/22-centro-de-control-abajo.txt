@@ -1,12 +1,12 @@
 Resumen
 Reglas
 Empresa
+Los avisos automáticos están apagados: por ahora no se avisa a nadie. Cuenta solo horas de trabajo.
+Por corregir
 9 personas con acceso que no coincide con su estado en RH
 Importante · Personal
 6 personas con un rol que no coincide con su puesto
 Importante · Personal
-1 actividad abierta dura más de un día o no cabe en una jornada
-Por revisar · Actividades
 1 actividad finalizada con evidencia sin aprobar
 Por revisar · Actividades
 1 actividad finalizada sin fecha de término

@@ -11,10 +11,10 @@ Tu meta de hoy: 0 de 2 actividades hechas
 Tu meta de hoy
 0 de 2 actividades hechas
 0 %
-En jornada desde 22:12, GPS activo, llevas 26 min
-En jornada desde 22:12
+En jornada desde 03:37, GPS activo, llevas 25 min
+En jornada desde 03:37
 GPS activo
-26 min
+25 min
 hoy
 Comida
 Terminar jornada
@@ -36,12 +36,12 @@ en obra
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
-Operativo, Actividades y traslados
+Operativo, Tareas de la oficina
 Operativo
-Actividades y traslados
+Tareas de la oficina
 Inicio
 Inicio
-Actividades, 2 pendientes
+Actividades, 2 sin leer
 2
 Actividades
 Chat
