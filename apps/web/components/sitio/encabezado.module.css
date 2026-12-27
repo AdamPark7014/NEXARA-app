@@ -554,13 +554,22 @@
     gap: 8px;
   }
   .barra .navEnlace,
-  .barra .buscar,
+  .barra .buscar {
+    min-height: 48px;
+  }
+  /* Pesa más que el mínimo táctil general de 44 px: los tres botones de la fila van a la misma altura. */
   .barra .cta {
-    min-height: 44px;
+    min-height: 48px !important;
+  }
+  .barra .hojaAcciones a {
+    min-height: 52px !important;
+  }
+  .barra .hojaPie a {
+    min-height: 48px !important;
   }
   .barra .icono {
-    width: 44px;
-    height: 44px;
+    width: 48px;
+    height: 48px;
   }
   .barra .hojaEnlace {
     min-height: 56px;
@@ -581,8 +590,8 @@
 
 @media (max-width: 1200px) and (pointer: coarse) {
   .barra .buscar {
-    width: 44px;
-    height: 44px;
+    width: 48px;
+    height: 48px;
   }
 }
 

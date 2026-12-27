@@ -7,6 +7,7 @@ import { foto, type Foto } from "@/components/sitio/fotos";
 import s from "@/components/sitio/sitio.module.css";
 import p from "@/components/sitio/paginas.module.css";
 import FondoNoche from "@/components/sitio/FondoNoche";
+import FranjaFoto from "@/components/sitio/FranjaFoto";
 import HeroPagina from "@/components/sitio/HeroPagina";
 import Flecha from "@/components/sitio/Flecha";
 import { PasosEscena } from "@/components/sitio/Escenas";
@@ -257,6 +258,7 @@ export default async function PropuestaProyectos() {
             </h2>
             <p className={s.lead}>Base en Puebla y la Ciudad de México; proyectos multisede en toda la República.</p>
             <ListaCiudades />
+            <FranjaFoto nombre="campo-levantamiento-patio" alt="Levantamiento de NEXARA en el patio de un sitio" pie="Levantamiento en sitio" />
           </div>
           <div data-aparecer>
             <MapaMexico />

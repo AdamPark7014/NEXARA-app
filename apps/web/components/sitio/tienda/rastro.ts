@@ -1,4 +1,4 @@
-import type { Montaje } from "./escena";
+import type { Montaje } from "./contrato";
 
 /** Las piezas del documento en las que la escena escribe mientras corre. */
 export type Rastro = Pick<Montaje, "cajas" | "piezas" | "notas" | "tablero" | "velo">;

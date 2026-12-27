@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import PublicIcon, { type PublicIconName } from "@/app/components/PublicIcon";
+import { foto } from "./fotos";
 import { SENALES } from "./senales";
 import { visualServicio } from "./visuales";
 import Link from "next/link";
@@ -11,7 +11,7 @@ import i from "./interior.module.css";
 /** Los tres servicios que más se cotizan: una columna por cada uno, con sus industrias. */
 const SERVICIOS = ["camaras-cctv", "redes-y-conectividad", "soporte-ti-pyme"] as const;
 const CIUDADES = ["puebla", "cdmx", "cholula", "queretaro", "monterrey"] as const;
-const POR_COLUMNA = 5;
+const POR_COLUMNA = 4;
 
 type Props = {
   titulo?: string;
@@ -23,7 +23,7 @@ type Props = {
 };
 
 type Enlace = { href: string; label: string; contexto: string };
-type Columna = { titulo: string; icono: PublicIconName; enlaces: Enlace[] };
+type Columna = { titulo: string; foto: string; alt: string; enlaces: Enlace[] };
 
 /**
  * Directorio al pie de cada página de detalle (como el «Explora» de Apple): una columna por servicio con las
@@ -42,14 +42,14 @@ export default function Directorio({ titulo = "Explora más", lead, actual, excl
     // Cada columna arranca en otra industria: si no, las tres repetían la misma lista.
     const inicio = todas.length ? (k * Math.ceil(todas.length / SERVICIOS.length)) % todas.length : 0;
     const enlaces = [...todas.slice(inicio), ...todas.slice(0, inicio)].slice(0, POR_COLUMNA);
-    return enlaces.length ? [{ titulo: servicio.name, icono: visualServicio(slug).icono, enlaces }] : [];
+    return enlaces.length ? [{ titulo: servicio.name, foto: visualServicio(slug).foto, alt: visualServicio(slug).alt, enlaces }] : [];
   });
 
   const ciudades: Enlace[] = CIUDADES.flatMap((slug) => {
     const ciudad = findGeoCity(slug);
     return ciudad ? [{ href: `/cobertura/${ciudad.slug}`, label: ciudad.name, contexto: "Tecnología para empresas en " }] : [];
   }).filter((x) => x.href !== actual);
-  if (ciudades.length) columnas.push({ titulo: "Por ciudad", icono: "mapPin", enlaces: ciudades });
+  if (ciudades.length) columnas.push({ titulo: "Por ciudad", foto: "campo-levantamiento-patio", alt: "Técnico de NEXARA en un levantamiento en sitio", enlaces: ciudades.slice(0, POR_COLUMNA) });
 
   return (
     <section className={i.directorio} aria-labelledby="directorio-titulo">
@@ -58,12 +58,11 @@ export default function Directorio({ titulo = "Explora más", lead, actual, excl
           {titulo}
         </h2>
         {lead ? <p className={i.directorioLead}>{lead}</p> : null}
-        <div className={i.directorioRejilla}>
+        <div className={`${i.directorioRejilla} ${s.deslizable}`} data-scroll-x="">
           {columnas.map((c, n) => (
             <div key={c.titulo} className={i.directorioGrupo} data-luz="" style={{ "--c": SENALES[n % 5].color } as CSSProperties}>
-              <span className={i.directorioIcono} aria-hidden="true">
-                <PublicIcon name={c.icono} size={22} />
-              </span>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className={i.directorioFoto} {...foto(c.foto, "(max-width: 734px) 82vw, (max-width: 1068px) 50vw, 320px")} alt={c.alt} loading="lazy" decoding="async" />
               <h3>{c.titulo.replace(/ empresarial$/, "")}</h3>
               <ul>
                 {c.enlaces.map((e) => (

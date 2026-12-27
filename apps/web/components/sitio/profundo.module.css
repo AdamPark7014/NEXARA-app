@@ -798,8 +798,8 @@
 }
 
 @media (max-width: 1068px) {
-  .fotoCanales {
-    display: none;
+  .fotoCanales figure {
+    aspect-ratio: 2 / 1;
   }
 }
 

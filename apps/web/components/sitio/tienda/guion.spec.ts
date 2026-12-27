@@ -326,16 +326,13 @@ describe("guion de la tienda por capas", () => {
     expect(hastaJuzgar(juzgar, 1000 / 60, 1.5)).toMatchObject({ juicio: "bien", cuadros: 90 });
   });
 
-  it("la escena decide con estas reglas y no lleva umbrales ni cuentas propias", () => {
-    // La escena necesita WebGL y no corre aquí: lo que se puede cuidar es que siga decidiendo con lo ya probado.
-    const fuente = readFileSync(join(__dirname, "escena.ts"), "utf8");
-    expect(fuente).toMatch(/= vigilante\(\)/);
-    expect(fuente).toMatch(/juzgar\(real, razon\)/);
-    // La densidad se vuelve a leer al encuadrar: acercar con el zoom la cambia a media visita.
-    expect(fuente.match(/resolucion\(window\.devicePixelRatio, rebaja\)/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
-    expect(fuente).not.toMatch(/medio > 0\.\d/);
-    // Cuántos cuadros junta y qué cuenta como tirón lo sabe el vigilante, no la escena.
-    expect(fuente).not.toMatch(/real < 0\.\d/);
-    expect(fuente).not.toMatch(/\.n < \d/);
+  it("la película decide con estas reglas y no lleva cuentas propias", () => {
+    // La película necesita un lienzo y no corre aquí: lo que se puede cuidar es que siga decidiendo con lo ya probado.
+    const fuente = readFileSync(join(__dirname, "pelicula.ts"), "utf8");
+    for (const regla of ["pasoDesde", "avanceVertical", "resolucion", "anclasDeTira", "acomodoDeRotulo"]) {
+      expect(fuente).toMatch(new RegExp(`\\b${regla}\\(`));
+    }
+    // El guion vive aparte: ni three.js ni la escena retirada vuelven a entrar por aquí.
+    expect(fuente).not.toMatch(/from "(three|\.\/escena)"/);
   });
 });

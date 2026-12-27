@@ -92,15 +92,19 @@ const ENTREGABLES: { foto: string; pos?: string; titulo: string; texto: string }
 ];
 
 /** Dos formas de trabajar con NEXARA. */
-const MODALIDADES: { icono: PublicIconName; titulo: string; texto: string; puntos: string[] }[] = [
+const MODALIDADES: { foto: string; alt: string; pos: string; titulo: string; texto: string; puntos: string[] }[] = [
   {
-    icono: "clipboard",
+    foto: "campo-instalacion-rack",
+    alt: "Dos técnicos con casco y chaleco arman un rack",
+    pos: "center 28%",
     titulo: "Proyecto llave en mano",
     texto: "Alcance cerrado y precio por fases antes de empezar.",
     puntos: ["Diagnóstico en sitio", "Propuesta por fases", "Instalación con evidencia", "Entrega documentada"],
   },
   {
-    icono: "refresh",
+    foto: "tecnicos-mantenimiento-pc-colaboracion",
+    alt: "Técnicos de NEXARA dando mantenimiento a un equipo",
+    pos: "center 40%",
     titulo: "Soporte continuo",
     texto: "Mesa de ayuda con SLA y mantenimiento programado.",
     puntos: ["Atención remota y en sitio", "Tiempos por prioridad", "Mantenimiento preventivo", "Reporte mensual"],
@@ -284,7 +288,7 @@ export default function PropuestaServicios() {
                 Lo que vemos <span className={s.tenue}>en casi todos los sitios.</span>
               </h2>
             </div>
-            <p className={s.lead}>Y cómo lo dejamos resuelto, con un responsable y por escrito.</p>
+            <p className={s.lead}>Y cómo lo dejamos resuelto.</p>
           </div>
           <Problemas problemas={PROBLEMAS} />
         </div>
@@ -352,7 +356,7 @@ export default function PropuestaServicios() {
                 Diseña la cobertura <span className={s.tenue}>de una tienda.</span>
               </h2>
             </div>
-            <p className={s.lead}>Mueve y gira las cámaras. Así pensamos cada proyecto: primero las zonas de riesgo, después cuántas cámaras.</p>
+            <p className={s.lead}>Mueve y gira las cámaras: primero las zonas de riesgo, después cuántas.</p>
           </div>
           <SimuladorCobertura />
         </div>
@@ -370,7 +374,7 @@ export default function PropuestaServicios() {
               </h2>
             </div>
             <p className={s.lead}>
-              Seis entregables, por escrito en la propuesta.{" "}
+              Seis entregables por escrito.{" "}
               <Link href="/blog/que-debe-incluir-memoria-tecnica" className={s.enlace}>
                 Qué debe traer una memoria técnica
                 <Flecha />
@@ -402,7 +406,7 @@ export default function PropuestaServicios() {
                 Del diagnóstico <span className={s.tenue}>a la operación.</span>
               </h2>
             </div>
-            <p className={s.lead}>Instalación documentada y operable: evidencia, no promesas.</p>
+            <p className={s.lead}>Evidencia, no promesas.</p>
           </div>
           <PasosFoto pasos={PASOS} etiqueta="Los tres pasos del método" />
         </div>
@@ -420,9 +424,8 @@ export default function PropuestaServicios() {
           <div className={`${ip.modalidades} ${s.deslizable}`} data-scroll-x="" tabIndex={0} role="group" aria-label="Formas de contratar">
             {MODALIDADES.map((m) => (
               <article key={m.titulo} className={ip.tarjeta} data-aparecer data-luz="" data-inclina="3">
-                <span className={ip.rutaIcono}>
-                  <PublicIcon name={m.icono} size={20} />
-                </span>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className={ip.modalidadFoto} {...foto(m.foto, "(max-width: 734px) 100vw, 490px")} alt={m.alt} loading="lazy" decoding="async" style={{ objectPosition: m.pos }} />
                 <h3 className={ip.tarjetaTitulo}>{m.titulo}</h3>
                 <p className={ip.rutaTexto}>{m.texto}</p>
                 <ul className={p.lista}>
@@ -447,7 +450,7 @@ export default function PropuestaServicios() {
             <h2 id="industrias-servicios" className={s.titulo}>
               El mismo estándar, <span className={s.tenue}>en tu industria.</span>
             </h2>
-            <p className={s.lead}>Soluciones armadas por industria, con su riesgo típico resuelto.</p>
+            <p className={s.lead}>Con el riesgo típico de cada una resuelto.</p>
           </header>
           <TarjetasRuta
             ir="Ver la industria"

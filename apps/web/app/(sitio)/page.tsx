@@ -6,6 +6,8 @@ import { JsonLd, siteBaseUrl } from "@/lib/seo/json-ld";
 import s from "@/components/sitio/sitio.module.css";
 import { ruta } from "@/components/sitio/rutas";
 import Cierre from "@/components/sitio/Cierre";
+import FranjaFoto from "@/components/sitio/FranjaFoto";
+import ff from "@/components/sitio/franja-foto.module.css";
 import HeroEnsamble from "@/components/sitio/HeroEnsamble";
 import HeroTienda from "@/components/sitio/tienda/HeroTienda";
 import { esPortadaAnterior } from "@/components/sitio/tienda/interruptor";
@@ -212,8 +214,9 @@ export default async function Inicio({ searchParams }: Props) {
       </section>
 
       <section className={`${s.seccion} ${pn.seccionCifras}`} aria-label="NEXARA en cifras">
-        <div className={s.contenedor}>
-          <ul className={pn.cifras}>
+        <div className={`${s.contenedor} ${ff.par}`}>
+          <FranjaFoto nombre="campo-instalacion-ap-altura" alt="Técnico con arnés instala un equipo en lo alto de un poste" pie="Instalación de Wi‑Fi en exterior" posicion="center 40%" />
+          <ul className={`${pn.cifras} ${ff.dosPorDos}`}>
             {CIFRAS.map((c, i) => (
               <li key={c.texto} data-aparecer style={{ "--c": SENALES[i].color } as CSSProperties}>
                 <Cifra valor={c.valor} className={pn.cifra} />

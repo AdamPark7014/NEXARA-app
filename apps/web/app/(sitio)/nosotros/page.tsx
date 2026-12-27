@@ -7,6 +7,8 @@ import { foto } from "@/components/sitio/fotos";
 import s from "@/components/sitio/sitio.module.css";
 import p from "@/components/sitio/paginas.module.css";
 import FondoNoche from "@/components/sitio/FondoNoche";
+import FranjaFoto from "@/components/sitio/FranjaFoto";
+import ff from "@/components/sitio/franja-foto.module.css";
 import HeroPagina from "@/components/sitio/HeroPagina";
 import Flecha from "@/components/sitio/Flecha";
 import { GenteEscena } from "@/components/sitio/Escenas";
@@ -84,9 +86,12 @@ export default function Nosotros() {
       {/* Datos operativos */}
       <section className={`${s.seccion} ${s.seccionAlt}`} aria-label="Cómo operamos" style={{ paddingTop: "clamp(56px, 7vw, 96px)" }}>
         <div className={s.contenedor}>
+          <div className={ff.par}>
           <p className={s.declaracion} data-aparecer>
             Un integrador con disciplina de campo. <span className={s.tenue}>Diseñamos, instalamos y sostenemos la tecnología de empresas que no pueden detenerse.</span>
           </p>
+          <FranjaFoto nombre="campo-enlace-antena-ciudad" alt="Antena de radioenlace en lo alto, con la ciudad al fondo" pie="Radioenlace entre sedes" posicion="center 40%" />
+          </div>
           <ul className={p.datos}>
             {DATOS.map((d, n) => (
               <li key={d.etiqueta} className={p.dato} data-aparecer data-luz="" style={{ "--c": SENALES[n].color } as CSSProperties}>

@@ -142,7 +142,7 @@ export default function AsistenteSitio() {
   //  - el aviso de cookies: en el teléfono va de lado a lado, y el botón espera a que lo contesten;
   //  - la primera pantalla de cada página: en el teléfono sus botones llegan al fondo, así que el botón sale al
   //    dejarla atrás (la misma regla de la barra de contacto);
-  //  - los controles que un escenario trae en esa esquina (en la portada, «Repetir entrada» y «Pausar las
+  //  - los controles que un escenario trae en esa esquina (en la portada, «Repetir animación» y «Pausar las
   //    animaciones»): en pantallas anchas el botón se sube encima de ellos mientras el escenario está a la vista.
   // Aquí solo se mide; qué pasa en cada ancho lo decide la hoja de estilos.
   useEffect(() => {

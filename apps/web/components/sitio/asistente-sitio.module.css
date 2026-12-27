@@ -47,7 +47,7 @@
   background: var(--sobre-tile);
 }
 
-/* Pantallas anchas: si el escenario trae controles en esa esquina (la portada: «Repetir entrada» y «Pausar las
+/* Pantallas anchas: si el escenario trae controles en esa esquina (la portada: «Repetir animación» y «Pausar las
    animaciones»), el botón se sube encima de ellos. El alto lo mide AsistenteSitio.tsx. */
 @media (min-width: 761px) {
   .lanzador {

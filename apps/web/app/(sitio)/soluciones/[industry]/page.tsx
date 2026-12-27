@@ -17,6 +17,7 @@ import { DirectorioFilas } from "@/components/sitio/DirectorioServicios";
 import SubNav from "@/components/sitio/SubNav";
 import Rutas from "@/components/sitio/TarjetasRuta";
 import MapaMexico from "@/components/sitio/MapaMexico";
+import FranjaFoto from "@/components/sitio/FranjaFoto";
 import Directorio from "@/components/sitio/Directorio";
 import FondoNoche from "@/components/sitio/FondoNoche";
 import Explorador from "@/components/sitio/Explorador";
@@ -428,6 +429,7 @@ export default async function IndustryHubPage(props: { params: Promise<Params> }
                 </Link>
               ))}
             </nav>
+            <FranjaFoto nombre="campo-levantamiento-patio" alt="Levantamiento de NEXARA en el patio de un sitio" pie="Levantamiento en sitio" />
           </div>
           <div data-aparecer>
             <MapaMexico />

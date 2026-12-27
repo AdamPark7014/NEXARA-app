@@ -3,7 +3,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ENTRADA_LISTA } from "../entrada";
-import type { Escena, Montaje } from "./escena";
+import type { Escena, Montaje } from "./contrato";
 import Lienzo from "./Lienzo";
 
 const fabrica = vi.hoisted(() => ({ crearEscena: vi.fn() }));
@@ -74,7 +74,7 @@ describe("lienzo de la portada", () => {
 
     expect(html).toHaveAttribute("data-tienda", "3d");
     expect(screen.queryByRole("button")).toBeNull();
-    expect(await screen.findByRole("button", { name: "Repetir entrada del emblema" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Repetir animación del emblema" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Pausar las animaciones" })).toBeInTheDocument();
 
     const m = montaje();
@@ -283,7 +283,7 @@ describe("lienzo de la portada", () => {
     const persona = userEvent.setup();
     render(<Escenario />);
 
-    await persona.click(await screen.findByRole("button", { name: "Repetir entrada del emblema" }));
+    await persona.click(await screen.findByRole("button", { name: "Repetir animación del emblema" }));
 
     expect(escena.repetir).toHaveBeenCalledTimes(1);
     expect(escena.pausar).toHaveBeenLastCalledWith(false);

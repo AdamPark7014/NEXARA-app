@@ -5,6 +5,12 @@
 
 
 
+- **2026-12-27 16:10 México (22:10 UTC) · claude-code (laptop, hilo de la web pública) · Web pública: correcciones de las auditorías 4, 5 y 6.** EN MAIN, SIN DESPLEGAR (pide otro OK de Adam). La versión anterior (87afd9213) ya está publicada en nexara.com.mx.
+  Teléfono: tiras de servicios y directorio en menos de media pantalla, y los tres botones de la barra a 48 px. La versión publicada hoy es 56da303ad, que ya trae la web de 87afd9213. Fotos reales en cifras de Inicio, modalidades de Servicios, Nosotros, cobertura, Contacto y directorios (`FranjaFoto.tsx`). Contacto: íconos de los canales con color.
+  Fotos de obra y accesos que salían grises: más saturación y un poco de contraste, sin cambiar lo que enseñan (14 fotos; originales en git). «Repetir entrada» ahora «Repetir animación».
+  Retirada la animación three.js que ya no se usaba; sus tipos quedaron en `tienda/contrato.ts`.
+  Capataz rápido: sitio 5.7, 5.7 y 4.9 (rondas 4 a 6; el 4.9 por un pie de foto ilegible en Contacto, ya quitado); legales 9.9. Falta la ronda 7 y la matriz completa.
+  Web: hecho. API, Android e iOS: no aplica (solo el sitio público).
 - **2026-12-27 15:14 México (21:14 UTC) · claude-code (laptop, hilo «Terminar pendientes de la otra cuenta») · DESPLEGADO 56da303ad: login de clientes y ranking completo.**
   Producción: API y web en 56da303ad desde las 21:13 UTC, con `deploy/publicar.sh`, sin migraciones, sin corte y 0 errores. OK escrito de Adam a las 21:05 UTC para todo junto, avisado de lo que traía además: primer paso automático en actividades de oficina, «Aprobar» en vez de «Autorizar» y el puesto en la asistencia del equipo. CI 52159272263 en verde completo.
   NO incluye lo que main tiene después de 56da303ad (tableta, iPad, factura).

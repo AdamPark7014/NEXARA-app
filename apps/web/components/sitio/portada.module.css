@@ -355,7 +355,7 @@
 /* ── Cifras ─────────────────────────────────────────────────────────────── */
 
 section.seccionCifras {
-  padding-block: clamp(40px, 4.4vw, 64px);
+  padding-block: clamp(56px, 5vw, 72px);
 }
 
 /* Franja de cifras con filetes finos, como la de un informe: el número en el color del texto, sin degradado. */
@@ -521,7 +521,7 @@ section.seccionCifras {
   isolation: isolate;
   overflow: clip;
   background: var(--bg);
-  padding-block: clamp(72px, 7vw, 104px);
+  padding-block: clamp(56px, 7vw, 104px);
 }
 
 @media (max-width: 734px) {

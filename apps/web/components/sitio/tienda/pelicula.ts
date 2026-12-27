@@ -9,7 +9,7 @@
  *
  * Cumple el mismo contrato que la escena anterior (`Montaje` y `Escena`), así que `Lienzo.tsx` no distingue una de otra.
  */
-import type { Escena, Montaje } from "./escena";
+import type { Escena, Montaje } from "./contrato";
 import {
   APILADO,
   PASOS,

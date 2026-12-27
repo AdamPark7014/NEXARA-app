@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import { ENTRADA_LISTA, ESPERA_ESCENA } from "../entrada";
 import { PAUSA_EVENTO, aplicarPausa, leerPausa } from "../pausa";
 import { cargarEscena } from "./cargar";
-import type { Escena } from "./escena";
+import type { Escena } from "./contrato";
 import type { Rotulo } from "./guion";
 import { abreDeNoche, puedeCon3d } from "./servicios";
 import t from "./tienda.module.css";
@@ -235,12 +235,12 @@ export default function Lienzo() {
       {viva ? (
         <div className={t.controles}>
           {/* El nombre de cada control empieza con el texto que se ve en él (quien lo dicta por voz dice lo que lee). */}
-          <button type="button" className={t.control} onClick={repetir} aria-label="Repetir entrada del emblema">
+          <button type="button" className={t.control} onClick={repetir} aria-label="Repetir animación del emblema">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M2.5 8a5.5 5.5 0 1 0 1.7-4" />
               <path d="M2.2 1.8v3h3" />
             </svg>
-            <span>Repetir entrada</span>
+            <span>Repetir animación</span>
           </button>
           <button type="button" className={t.control} onClick={() => aplicarPausa(!pausa)} aria-label={pausa ? "Reanudar las animaciones" : "Pausar las animaciones"}>
             <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">

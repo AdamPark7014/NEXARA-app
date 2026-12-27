@@ -1090,19 +1090,19 @@
 }
 
 .canalWhats {
-  background: color-mix(in srgb, #25d366 16%, transparent);
-  color: #128c4a;
+  background: #128c4a;
+  color: #fff;
 }
 
 /* Cada canal con su color de señal, para distinguirlos de un vistazo. */
 .canalTel {
-  background: color-mix(in srgb, var(--senal-cian) 22%, transparent);
-  color: color-mix(in srgb, var(--senal-cian) 70%, var(--fg));
+  background: #0b6f8f;
+  color: #fff;
 }
 
 .canalCorreo {
-  background: color-mix(in srgb, var(--senal-coral) 20%, transparent);
-  color: color-mix(in srgb, var(--senal-coral) 78%, var(--fg));
+  background: #b8452c;
+  color: #fff;
 }
 
 .canalNombre {
@@ -1319,12 +1319,27 @@
     flex-basis: calc(100% - 28px);
     align-content: start;
     align-items: start;
-    gap: 24px;
+    gap: 16px;
     margin-top: 0;
   }
   .serviciosTira > .servicio.servicio .servicioArte {
     order: -1;
-    aspect-ratio: 16 / 10;
+    aspect-ratio: 5 / 2;
+  }
+  /* Un toque de aire menos: la tira completa cabe en media pantalla y no atrapa el dedo al bajar. */
+  .serviciosTira .servicioCabeza {
+    margin-bottom: 8px;
+  }
+  .serviciosTira .servicioIcono {
+    width: 37px;
+    height: 40px;
+  }
+  .serviciosTira .servicioTexto {
+    margin-top: 10px;
+  }
+  /* En la tira cada servicio es un vistazo: el detalle completo está en su página, a un toque. */
+  .serviciosTira > .servicio .lista {
+    display: none;
   }
   .subnav .subnavCta {
     display: none;

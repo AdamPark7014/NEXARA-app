@@ -1,0 +1,48 @@
+.franja {
+  margin: 24px 0 0;
+}
+
+.franja img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 1;
+  border-radius: var(--radius-xl);
+  object-fit: cover;
+}
+
+.franja figcaption {
+  margin-top: 12px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--fg-2);
+}
+
+/* La foto a un lado y las cifras o la frase al otro; en el teléfono, la foto arriba. */
+.par {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(32px, 5vw, 80px);
+}
+
+.par .franja {
+  margin: 0;
+}
+
+.par .franja img {
+  aspect-ratio: 3 / 2;
+}
+
+.par .dosPorDos {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 834px) {
+  .par {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .par .franja img {
+    aspect-ratio: 2 / 1;
+  }
+}
