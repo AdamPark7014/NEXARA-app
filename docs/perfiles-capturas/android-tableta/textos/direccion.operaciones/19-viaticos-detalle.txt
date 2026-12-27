@@ -34,7 +34,7 @@ Comprobados o rechazados
 0
 Por autorizar
 Marco Ruiz. Comida del equipo. $480.00. Cámaras Plantel Norte. Con dirección.
-Pablo Nieto. Gasolina al Plantel Norte. $350.00. Cámaras Plantel Norte. Con dirección.
+Pablo Nieto. Gasolina al Plantel Norte. $350.00. Cámaras Plantel Norte. Con project manager.
 Elige un viático
 Aquí ves sus tickets sin perder la lista.
 NEXARA, ir a Inicio
@@ -42,6 +42,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 18 sin leer
-18
+Notificaciones, 6 sin leer
+6
 Mi perfil

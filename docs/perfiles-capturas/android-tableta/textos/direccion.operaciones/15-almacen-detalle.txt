@@ -16,13 +16,18 @@ Hay 6 · Almacén central
 Tubo conduit 3/4
 En existencia
 Hay 45 · 12 reservados · Almacén central
+Material para el personal
+Pedir, asignar, entregar y comprobar
+Pedir compra
+Te avisamos cuando se apruebe
+Valor del inventario
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 18 sin leer
-18
+Notificaciones, 6 sin leer
+6
 Mi perfil
 Volver
 Almacén

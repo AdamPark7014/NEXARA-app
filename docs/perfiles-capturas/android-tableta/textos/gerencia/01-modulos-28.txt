@@ -1,8 +1,8 @@
-Marco Ruiz · $480.00 · Viáticos
+Ver o rechazar
 Autorizar Comida del equipo
-Autorizar
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 26 dic 22:21 a 27 dic 03:15
+Pablo Nieto · 27 dic 03:42 a 08:36
+Ver o rechazar
 Aprobar Chevrolet Tornado · TSK-77-20
 Aprobar
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
@@ -14,9 +14,15 @@ en obra
 por cerrar
 0
 en riesgo
-Servicios, Clientes de servicio y sus sucursales
+Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
 Servicios
 Clientes de servicio y sus sucursales
+0
+clientes
+0
+tickets abiertos
+0
+anteriores
 Comercial, Clientes que solo piden suministro de equipo
 Comercial
 Clientes que solo piden suministro de equipo

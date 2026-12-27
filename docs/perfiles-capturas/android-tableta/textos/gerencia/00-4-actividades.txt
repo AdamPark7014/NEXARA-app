@@ -1,48 +1,7 @@
-Volver
-Actividades
-Asignar actividad
-Asignar
-Mi equipo
-9
-Semana
-Mes
-Traslados
-Trabajando, 8, de 9 en el equipo
-8
-trabajando
-Atrasados, 0, nadie va tarde
-0
-atrasados
-Sin actividad, 1, con jornada abierta
-1
-sin actividad
-Libres, 0, nadie por ahora
-0
-libres
-Buscar persona
-Buscar persona
-Qué actividades ver: Todas
-Necesitan algo
-Sin actividad
-Ana Solís
-Sin actividad hace 8 min
-Escribir a Ana Solís
-Trabajando
-Ver tiempos
-Trabajando
-Diego Santillán
-Revisar material de la semana
-+ Ligar a cliente o proyecto
-Trabajando
-Elena Castro
-Conciliar gastos de la semana
-+ Ligar a cliente o proyecto
-Trabajando
-Fernando Lara
-Plan de trabajo de mañana
-+ Ligar a cliente o proyecto
-Elige una actividad
-Aquí ves su detalle sin perder la lista.
+Abiertas
+Ver terminadas
+Sin tareas abiertas
+Apunta aquí lo de la oficina que no es de un proyecto.
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
@@ -51,3 +10,6 @@ Cambiar a tema oscuro
 Notificaciones, 6 sin leer
 6
 Mi perfil
+Volver
+Operativo
+Nueva tarea

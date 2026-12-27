@@ -5,13 +5,13 @@ Papelería
 $850.00
 Aprobado
 Fecha del gasto
-26 dic 2026
+27 dic 2026
 Categoría
 Otro
 De quién
 Carmen Ibarra
 Folio contable
-GAS-1-2026-12-26
+GAS-1-2026-12-27
 Comprobante
 Comprobante del gasto
 Comprobante (opcional)

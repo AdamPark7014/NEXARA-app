@@ -1,6 +1,6 @@
-Sábado, 26 de diciembre
+Domingo, 27 de diciembre
 Buenas noches, Andrés
-5 decisiones te esperan. Lo demás va en orden.
+5 decisiones te esperan.
 Lo que te espera hoy
 5 te toca decidir
 5
@@ -9,14 +9,17 @@ Te toca decidir
 Ver las 5
 Comida del equipo
 Marco Ruiz · $480.00 · Viáticos
+Ver o rechazar
 Autorizar Comida del equipo
 Autorizar
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 26 dic 22:21 a 27 dic 03:15
+Pablo Nieto · 27 dic 03:42 a 08:36
+Ver o rechazar
 Aprobar Chevrolet Tornado · TSK-77-20
 Aprobar
 Escalera de tijera
-Pablo Nieto · 26 dic al 27 dic
+Pablo Nieto · 27 dic
+Ver o rechazar
 Aprobar Escalera de tijera
 Aprobar
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
@@ -45,20 +48,12 @@ Operativo
 Lo interno: tareas, traslados y lo administrativo, sin cliente
 Módulos
 Resumen
-Resumen
-Actividades
 Actividades
 Asistencia
-Asistencia
-Cotizaciones
 Cotizaciones
 Ventas
-Ventas
-Documentos
 Documentos
 Aprobaciones
-Aprobaciones
-Supervisión
 Supervisión
 NEXARA, ir a Inicio
 NEXARA

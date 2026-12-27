@@ -1,6 +1,6 @@
-Sábado, 26 de diciembre
+Domingo, 27 de diciembre
 Buenas noches, Andrés
-6 decisiones te esperan. Lo demás va en orden.
+6 decisiones te esperan.
 Lo que te espera hoy
 6 te toca decidir
 6
@@ -9,14 +9,17 @@ Te toca decidir
 Ver las 6
 Papelería
 Carmen Ibarra · $850.00 · Gastos
+Ver o rechazar
 Autorizar Papelería
 Autorizar
 Comida del equipo
 Marco Ruiz · $480.00 · Viáticos
+Ver o rechazar
 Autorizar Comida del equipo
 Autorizar
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 26 dic 22:21 a 27 dic 03:15
+Pablo Nieto · 27 dic 03:42 a 08:36
+Ver o rechazar
 Aprobar Chevrolet Tornado · TSK-77-20
 Aprobar
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
@@ -28,9 +31,15 @@ en obra
 por cerrar
 0
 en riesgo
-Servicios, Clientes de servicio y sus sucursales
+Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
 Servicios
 Clientes de servicio y sus sucursales
+0
+clientes
+0
+tickets abiertos
+0
+anteriores
 Comercial, Clientes que solo piden suministro de equipo
 Comercial
 Clientes que solo piden suministro de equipo
@@ -39,20 +48,12 @@ Operativo
 Lo interno: tareas, traslados y lo administrativo, sin cliente
 Módulos
 Resumen
-Resumen
-Actividades
 Actividades
 Asistencia
-Asistencia
-Cotizaciones
 Cotizaciones
 Ventas
-Ventas
-Documentos
 Documentos
 Aprobaciones
-Aprobaciones
-Supervisión
 Supervisión
 NEXARA, ir a Inicio
 NEXARA

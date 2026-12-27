@@ -23,11 +23,11 @@ Qué actividades ver: Todas
 Necesitan algo
 Atrasado
 Hugo Paredes
-Atrasada 8 min · Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
+Atrasada · Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
 Escribir a Hugo Paredes
 Sin actividad
 Ana Solís
-Sin actividad hace 52 min
+Sin actividad hace 45 min
 Escribir a Ana Solís
 Trabajando
 Ver tiempos
@@ -43,9 +43,9 @@ Trabajando
 Fernando Lara
 Plan de trabajo de mañana
 Equipo
-Hugo Paredes
-Ventas
-Atrasado 7 min
+Ana Solís
+Ingeniera de soporte
+Sin actividad
 Hoy
 Semana
 Mes
@@ -55,28 +55,27 @@ A tiempo
 0/0 cerradas
 Eficiencia
 —
-plan 1 h 45 min
+plan 0 min
 real 0 min
 Productividad
 0 %
 0 min
-de 52 min
+de 44 min
 Cerradas
-0/2
+0/0
 ninguna rechazada
 Entrada hoy
-22:13
+03:38
 Entrada registrada
 Tiempo en sitio
-52 min
+44 min
 Desde la entrada
 En actividad
 —
 Sin actividad
 Actividad en curso
-AN-0010
-Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
-Por empezar
+Sin actividad abierta en este momento.
+Historial de actividades
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…

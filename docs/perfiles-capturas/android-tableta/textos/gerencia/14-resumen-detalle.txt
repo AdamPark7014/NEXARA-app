@@ -15,15 +15,15 @@ real 0 min
 Productividad
 0 %
 0 min
-de 31 min
+de 30 min
 Cerradas
 0/0
 ninguna rechazada
 Entrada hoy
-22:14
+03:36
 Entrada registrada
 Tiempo en sitio
-31 min
+30 min
 Desde la entrada
 En actividad
 —

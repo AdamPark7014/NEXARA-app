@@ -1,4 +1,4 @@
-Sábado 26 de diciembre
+Domingo 27 de diciembre
 Hola, Diego
 Por empezar · en tiempo
 Revisar material de la semana
@@ -10,14 +10,17 @@ Te toca decidir
 Ver las 4
 Gasolina al Plantel Norte
 Pablo Nieto · $350.00 · Viáticos
+Ver o rechazar
 Autorizar Gasolina al Plantel Norte
 Autorizar
 Permiso · Pablo Nieto
-7 ene
+8 ene
+Ver o rechazar
 Aprobar Permiso · Pablo Nieto
 Aprobar
 Vacaciones · Ana Solís
-Del 15 ene al 19 ene
+Del 16 ene al 20 ene
+Ver o rechazar
 Aprobar Vacaciones · Ana Solís
 Aprobar
 Accesos rápidos
@@ -30,8 +33,6 @@ Pedir herramienta
 Pedir herramienta
 Pedir material
 Pedir material
-Tu equipo en el mapa
-Ver a todos
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…

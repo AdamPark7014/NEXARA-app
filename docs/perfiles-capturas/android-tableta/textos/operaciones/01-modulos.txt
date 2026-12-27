@@ -1,59 +1,47 @@
-Sábado, 26 de diciembre
-Buenas noches, Diego
-4 decisiones te esperan. Lo demás va en orden.
-Lo que te espera hoy
-4 te toca decidir
-4
-te toca decidir
-Te toca decidir
-Ver las 4
-Gasolina al Plantel Norte
-Pablo Nieto · $350.00 · Viáticos
-Autorizar Gasolina al Plantel Norte
-Autorizar
-Permiso · Pablo Nieto
-7 ene
-Aprobar Permiso · Pablo Nieto
-Aprobar
-Vacaciones · Ana Solís
-Del 15 ene al 19 ene
-Aprobar Vacaciones · Ana Solís
-Aprobar
-Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
+Módulo, cliente, folio o persona
+Módulo, cliente, folio o persona
+Proyectos, 1 en obra
 Proyectos
-Obra, instalaciones, CCTV, planeación, cronología y cierre
 1
 en obra
-0
-por cerrar
-0
-en riesgo
-Servicios, Clientes de servicio y sus sucursales
+Servicios, Pólizas y tickets
 Servicios
-Clientes de servicio y sus sucursales
-Comercial, Clientes que solo piden suministro de equipo
+Pólizas y tickets
+Comercial, Ventas y entregas
 Comercial
-Clientes que solo piden suministro de equipo
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente
+Ventas y entregas
+Operativo, Tareas de la oficina
 Operativo
-Lo interno: tareas, traslados y lo administrativo, sin cliente
-Módulos
-Resumen
-Resumen
-Actividades
-Actividades
-Asistencia
-Asistencia
-Cotizaciones
+Tareas de la oficina
+Todos
+Cotizaciones, favorito
 Cotizaciones
 Documentos
 Documentos
-Aprobaciones
+Aprobaciones, favorito
 Aprobaciones
 Supervisión
 Supervisión
 Desempeño
 Desempeño
+Almacén
+Almacén
+Herramientas
+Herramientas
+Vehículos
+Vehículos
+Reuniones
+Reuniones
+Viáticos
+Viáticos
+Favoritos
+Editar
+Aprobaciones, 4 por aprobar, favorito
+Aprobaciones
+4
+Cotizaciones, favorito
+Cotizaciones
+Propuestas y seguimiento
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
@@ -62,3 +50,5 @@ Cambiar a tema oscuro
 Notificaciones, 7 sin leer
 7
 Mi perfil
+Volver
+Módulos

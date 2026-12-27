@@ -5,9 +5,9 @@ Horarios
 Guardias
 Festivos
 Ver otro día
-Nadie por aquí
-Toca otra vez la cifra para ver a todos.
-Ver a todos
+Nadie en tu equipo
+No hay personas a tu cargo para hoy, domingo 27 de diciembre.
+Ver mi asistencia
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…

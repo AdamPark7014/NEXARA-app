@@ -1,6 +1,10 @@
-Sábado, 26 de diciembre
+Domingo, 27 de diciembre
 Buenas noches, Elena
-Nada te espera por decidir. Todo va en orden.
+Nada te espera por decidir.
+Te toca
+Empezar AN-0009
+Conciliar gastos de la semana
+Abrir
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos
 Obra, instalaciones, CCTV, planeación, cronología y cierre
@@ -51,26 +55,12 @@ Desempeño
 Desempeño
 Rendimiento por rango
 Almacén
-Almacén
-Inventario y salidas
 Herramientas
-Herramientas
-Lo que traes y lo que hay
 Vehículos
-Vehículos
-Estado y préstamos
 Reuniones
-Reuniones
-Internas y con clientes
 Gastos
-Gastos
-Gastos de campo
 Viáticos
-Viáticos
-Dinero para salir
 Facturación
-Facturación
-Emitidas y por emitir
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…

@@ -1,9 +1,9 @@
 Resumen
 Reglas
 Empresa
-Actualizado 26 dic, 23:16
-por corregir: 5
-5
+Actualizado 27 dic, 04:37
+por corregir: 4
+4
 por corregir
 Aprobaciones detenidas
 Ninguna pasó de su plazo
@@ -11,13 +11,13 @@ Los avisos automáticos están apagados: por ahora no se avisa a nadie. Cuenta s
 Por corregir
 9 personas con acceso que no coincide con su estado en RH
 Importante · Personal
-Persona #16
-Persona #13
-Persona #2
-Persona #3
-Persona #4
-Persona #5
-Persona #6
+Sin uso 16
+Sin uso 13
+Sin uso 2
+Sin uso 3
+Sin uso 4
+Sin uso 5
+Sin uso 6
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…

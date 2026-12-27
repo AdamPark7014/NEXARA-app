@@ -5,11 +5,11 @@ Mi equipo
 Semana
 Mes
 Traslados
-Trabajando, 6, de 9 en el equipo
-6
+Trabajando, 7, de 9 en el equipo
+7
 trabajando
-Atrasados, 2, con actividad atrasada
-2
+Atrasados, 1, con actividad atrasada
+1
 atrasados
 Sin actividad, 1, con jornada abierta
 1
@@ -23,16 +23,11 @@ Qué actividades ver: Todas
 Necesitan algo
 Atrasado
 Hugo Paredes
-Atrasada 22 min · Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
+Atrasada 12 min · Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
 Escribir a Hugo Paredes
-Atrasado
-Marco Ruiz
-Atrasada 6 min · Canalizar el pasillo B
-Escribir a Marco Ruiz
-+ Ligar a cliente o proyecto
 Sin actividad
 Ana Solís
-Sin actividad hace 1 h 6 min
+Sin actividad hace 57 min
 Escribir a Ana Solís
 Trabajando
 Ver tiempos
@@ -43,10 +38,14 @@ Revisar material de la semana
 Trabajando
 Elena Castro
 Conciliar gastos de la semana
++ Ligar a cliente o proyecto
+Trabajando
+Fernando Lara
+Plan de trabajo de mañana
 Equipo
 Hugo Paredes
 Ventas
-Atrasado 22 min
+Atrasado 12 min
 Hoy
 Semana
 Mes
@@ -61,15 +60,15 @@ real 0 min
 Productividad
 0 %
 0 min
-de 1 h 6 min
+de 57 min
 Cerradas
 0/2
 ninguna rechazada
 Entrada hoy
-22:13
+03:38
 Entrada registrada
 Tiempo en sitio
-1 h 6 min
+57 min
 Desde la entrada
 En actividad
 —

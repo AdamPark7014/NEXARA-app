@@ -1,22 +1,23 @@
-Sábado, 26 de diciembre
+Domingo, 27 de diciembre
 Buenas noches, Carmen
-3 decisiones te esperan. Lo demás va en orden.
+2 decisiones te esperan.
 Lo que te espera hoy
-3 te toca decidir
-3
+2 te toca decidir
+2
 te toca decidir
 Te toca decidir
 Ver las 2
-Préstamo de vehículo aprobado.
+Tu firma quedó registrada. Falta la de dirección.
 REQ-000001 · Cable para Plantel Norte
 Requisiciones por aprobar · Hugo Paredes · 2 Bobina UTP Cat 6
 Rechazar REQ-000001 · Cable para Plantel Norte
 Rechazar
 Aprobar REQ-000001 · Cable para Plantel Norte
 Aprobar
-80 Cable UTP Cat 6 y 20 Conector RJ45 Cat 6
+80 m de Cable UTP Cat 6 y 20 Conector RJ45 Cat 6
 Pablo Nieto · Para el acceso
-Aprobar 80 Cable UTP Cat 6 y 20 Conector RJ45 Cat 6
+Ver o rechazar
+Aprobar 80 m de Cable UTP Cat 6 y 20 Conector RJ45 Cat 6
 Aprobar
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos
@@ -27,9 +28,15 @@ en obra
 por cerrar
 0
 en riesgo
-Servicios, Clientes de servicio y sus sucursales
+Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
 Servicios
 Clientes de servicio y sus sucursales
+0
+clientes
+0
+tickets abiertos
+0
+anteriores
 Comercial, Clientes que solo piden suministro de equipo
 Comercial
 Clientes que solo piden suministro de equipo

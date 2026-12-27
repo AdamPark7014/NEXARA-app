@@ -1,17 +1,24 @@
-Sábado, 26 de diciembre
+Domingo, 27 de diciembre
 Buenas noches, Hugo
-Una decisión te espera. Lo demás va en orden.
+Una decisión te espera.
 Lo que te espera hoy
 1 te toca decidir
 1
 te toca decidir
 Te toca decidir
 Escalera de tijera
-Herramienta por aprobar · Pablo Nieto · 26 dic al 27 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
+Herramienta por aprobar · Pablo Nieto · 27 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
 Rechazar Escalera de tijera
 Rechazar
 Aprobar Escalera de tijera
 Aprobar
+Te toca
+Empezar AN-0010
+Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
+Abrir
+Empezar AN-0008
+Cotizar accesos del Colegio Montebello
+Abrir
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos
 Obra, instalaciones, CCTV, planeación, cronología y cierre
@@ -32,36 +39,13 @@ Operativo
 Lo interno: tareas, traslados y lo administrativo, sin cliente
 Módulos
 Resumen
-Resumen
-Tu día y tu equipo
 Actividades
-Actividades
-Qué hace cada quien
 Asistencia
-Asistencia
-Entradas y salidas
 Cotizaciones
-Cotizaciones
-Borradores y envíos
 Documentos
-Documentos
-Con portada Nexara
 Aprobaciones
-Aprobaciones
-Lo que esperas decidir
 Supervisión
-Supervisión
-Plan y cierre del día
 Desempeño
-Desempeño
-Rendimiento por rango
-Almacén
-Herramientas
-Vehículos
-Reuniones
-Gastos
-Viáticos
-Facturación
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…

@@ -1,6 +1,6 @@
-Sábado, 26 de diciembre
+Domingo, 27 de diciembre
 Buenas noches, Diego
-4 decisiones te esperan. Lo demás va en orden.
+4 decisiones te esperan.
 Lo que te espera hoy
 4 te toca decidir
 4
@@ -9,16 +9,23 @@ Te toca decidir
 Ver las 4
 Gasolina al Plantel Norte
 Pablo Nieto · $350.00 · Viáticos
+Ver o rechazar
 Autorizar Gasolina al Plantel Norte
 Autorizar
 Permiso · Pablo Nieto
-7 ene
+8 ene
+Ver o rechazar
 Aprobar Permiso · Pablo Nieto
 Aprobar
 Vacaciones · Ana Solís
-Del 15 ene al 19 ene
+Del 16 ene al 20 ene
+Ver o rechazar
 Aprobar Vacaciones · Ana Solís
 Aprobar
+Te toca
+Empezar AN-0004
+Revisar material de la semana
+Abrir
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
 Proyectos
 Obra, instalaciones, CCTV, planeación, cronología y cierre
@@ -32,30 +39,6 @@ Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente
 Operativo
 Lo interno: tareas, traslados y lo administrativo, sin cliente
 Módulos
-Resumen
-Resumen
-Tu día y tu equipo
-Actividades
-Actividades
-Qué hace cada quien
-Asistencia
-Asistencia
-Entradas y salidas
-Cotizaciones
-Cotizaciones
-Borradores y envíos
-Documentos
-Documentos
-Con portada Nexara
-Aprobaciones
-Aprobaciones
-Lo que esperas decidir
-Supervisión
-Supervisión
-Plan y cierre del día
-Desempeño
-Desempeño
-Rendimiento por rango
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…

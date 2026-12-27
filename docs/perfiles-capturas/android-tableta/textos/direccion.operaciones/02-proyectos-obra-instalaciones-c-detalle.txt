@@ -36,7 +36,7 @@ Documentos
 Actividades
 1
 Historial
-Al plan le falta 8 cosas
+Al plan le faltan 8 cosas
 Tipo de proyecto
 Fecha de inicio
 Fecha de fin
@@ -50,6 +50,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 18 sin leer
-18
+Notificaciones, 6 sin leer
+6
 Mi perfil

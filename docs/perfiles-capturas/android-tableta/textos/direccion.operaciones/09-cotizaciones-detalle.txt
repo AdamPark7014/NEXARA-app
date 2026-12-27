@@ -29,7 +29,7 @@ Proyecto
 Facturada
 Colegio Montebello · Comercial
 Correo
-Emitida 26 dic · vigente hasta 10 ene 2027
+Emitida 27 dic · vigente hasta 11 ene 2027
 Elaboró Hugo Paredes
 ¿Para qué es?
 Antes de que salga, di a dónde va. Al mandarla sale de Cotizaciones y queda en su destino.
@@ -39,8 +39,7 @@ Cliente final
 Subtotal (con margen 20 %)
 $18,012.00
 Impuestos
-$2,881.92
-Partidas · 2
+Solo suministro: esta propuesta no cobra instalación.
 Equipos
 2 conceptos
 $17,411.60
@@ -51,14 +50,14 @@ Total
 $20,893.92
 PDF
 Elige si va a un proyecto, a un cliente de servicio o a un cliente final.
-Enviar por correo
 Ya la envié
 Editar
+Enviar por correo
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 18 sin leer
-18
+Notificaciones, 6 sin leer
+6
 Mi perfil

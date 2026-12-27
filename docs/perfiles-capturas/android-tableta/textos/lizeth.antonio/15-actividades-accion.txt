@@ -11,7 +11,7 @@ Cliente *
 Buscar cliente
 Colegio Montebello
 Proyecto · Comercial
-Total 2 h 20 min · cabe en 1 jornada
+Total 2 h 20 min · cabe en 1 jornada · Elige el cliente: lleva actividades de servicio
 Asignar 2 actividades
 NEXARA, ir a Inicio
 NEXARA
