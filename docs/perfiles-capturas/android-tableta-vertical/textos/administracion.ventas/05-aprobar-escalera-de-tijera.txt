@@ -1,16 +1,18 @@
-Sábado, 26 de diciembre
-Buenas noches, Hugo
-2 decisiones te esperan. Lo demás va en orden.
+Domingo, 27 de diciembre
+Buenas tardes, Hugo
+Nada te espera por decidir.
 Lo que te espera hoy
-2 te toca decidir
-2
-te toca decidir
-Te toca decidir
+10:32 tu entrada
+10:32
+tu entrada
 Herramienta aprobada.
-80 Cable UTP Cat 6 y 20 Conector RJ45 Cat 6
-Pablo Nieto · Material
-Aprobar 80 Cable UTP Cat 6 y 20 Conector RJ45 Cat 6
-Aprobar
+Te toca
+Empezar AN-0010
+Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
+Abrir
+Empezar AN-0008
+Cotizar accesos del Colegio Montebello
+Abrir
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos
 Obra, instalaciones, CCTV, planeación, cronología y cierre
@@ -20,18 +22,18 @@ en obra
 por cerrar
 0
 en riesgo
-Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
+Servicios, Clientes de servicio y sus sucursales
 Servicios
 Clientes de servicio y sus sucursales
-0
-clientes
-0
-tickets abiertos
-0
-anteriores
-Comercial, Clientes que solo piden suministro de equipo
+Comercial, Clientes que solo piden suministro de equipo, 0 clientes finales, 0 ventas abiertas, 0 prospectos
 Comercial
 Clientes que solo piden suministro de equipo
+0
+clientes finales
+0
+ventas abiertas
+0
+prospectos
 Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente
 Operativo
 Lo interno: tareas, traslados y lo administrativo, sin cliente
@@ -86,6 +88,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 3 sin leer
-3
+Notificaciones, 2 sin leer
+2
 Mi perfil

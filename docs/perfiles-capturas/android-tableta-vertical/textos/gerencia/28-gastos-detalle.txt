@@ -1,0 +1,23 @@
+Cerrar hoja
+Gasto
+Cancelar
+Papelería
+$850.00
+Aprobado
+Fecha del gasto
+27 dic 2026
+Categoría
+Otro
+De quién
+Carmen Ibarra
+Folio contable
+GAS-1-2026-12-27
+Comprobante
+Comprobante del gasto
+Comprobante del pago (opcional)
+Tomar foto
+Adjuntar archivo (PDF o imagen)
+Al marcarlo, queda registrado en contabilidad con su folio.
+Regresar la decisión
+Eliminar gasto
+Marcar pagado

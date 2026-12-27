@@ -1,51 +1,14 @@
-Mía
-Equipo
-Comidas
-Horarios
-Guardias
-Festivos
-Ver otro día
-Con entrada, 8
-8
-con entrada
-Sin entrada, 0
-0
-sin entrada
-En comida, 0
-0
-en comida
-En jornada
-Ana Solís
-Entrada 22:27 · Operaciones
-58 min
-Diego Santillán
-Entrada 22:27 · Operaciones
-58 min
-Elena Castro
-Entrada 22:27 · Operaciones
-58 min
-Fernando Lara
-Entrada 22:27 · Operaciones
-58 min
-Hugo Paredes
-Entrada 22:27 · Operaciones
-58 min
-Marco Ruiz
-Entrada 22:27 · Operaciones
-58 min
-Pablo Nieto
-Entrada 22:27 · Operaciones
-58 min
-Sofía Vega
-Entrada 22:27 · Operaciones
-58 min
-NEXARA, ir a Inicio
-NEXARA
-Buscar módulo, cliente, folio o persona…
-Nexi y tus chats
-Cambiar a tema oscuro
-Notificaciones, 1 sin leer
-1
-Mi perfil
-Volver
-Asistencia
+Cerrar hoja
+Mi jornada de hoy
+Cerrar
+Hoy
+Ayer
+Vie 25
+Jue 24
+Mié 23
+Mar 22
+Lun 21
+Mi hora de entrada está mal
+Se lo pides a Rosa Méndez
+Hoy no trabajo
+Se lo pides a Rosa Méndez

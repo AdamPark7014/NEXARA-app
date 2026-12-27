@@ -1,0 +1,28 @@
+Cerrar hoja
+Nueva reunión
+Cancelar
+Tipo de reunión
+Reunión diaria
+Planeación semanal
+Revisión de avances
+Junta de cierre
+Extraordinaria
+Título (opcional)
+Día: 27 dic
+Hora: 13:00
+¿De qué es?
+Interna
+Proyecto
+Servicio
+Comercial
+Convocados
+Elegir personas
+Invitados de fuera
+Alguien de otra empresa. No necesita cuenta.
+Agregar invitado de fuera
+Agenda (opcional)
+Si la dejas vacía, se pone la del tipo de reunión.
+Avisarles en su teléfono
+Les llega con el día y la hora.
+Elige a quién convocar.
+Convocar

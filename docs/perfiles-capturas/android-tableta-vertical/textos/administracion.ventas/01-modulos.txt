@@ -1,15 +1,26 @@
-Sábado, 26 de diciembre
-Buenas noches, Hugo
-Una decisión te espera. Lo demás va en orden.
+Domingo, 27 de diciembre
+Buenos días, Hugo
+Una decisión te espera.
 Lo que te espera hoy
 1 te toca decidir
 1
 te toca decidir
+10:32 tu entrada
+10:32
+tu entrada
 Te toca decidir
 Escalera de tijera
-Pablo Nieto · 26 dic al 27 dic
+Pablo Nieto · 27 dic · Cámaras Plantel Norte
+Ver o rechazar
 Aprobar Escalera de tijera
 Aprobar
+Te toca
+Empezar AN-0010
+Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
+Abrir
+Empezar AN-0008
+Cotizar accesos del Colegio Montebello
+Abrir
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos
 Obra, instalaciones, CCTV, planeación, cronología y cierre
@@ -60,20 +71,10 @@ Herramientas
 Herramientas
 Lo que traes y lo que hay
 Vehículos
-Vehículos
-Estado y préstamos
 Reuniones
-Reuniones
-Internas y con clientes
 Gastos
-Gastos
-Gastos de campo
 Viáticos
-Viáticos
-Dinero para salir
 Facturación
-Facturación
-Emitidas y por emitir
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
