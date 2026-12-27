@@ -11,7 +11,7 @@ Ningún producto está por acabarse. Toca para ver el inventario.
 Material para el personal
 Pedir, asignar, entregar y comprobar
 Pedir compra
-Dirección la aprueba y te avisamos
+Te avisamos cuando se apruebe
 Mis pedidos
 1 por aprobar
 Nueva orden de compra
@@ -21,8 +21,6 @@ Pide precio a varios y elige
 Proveedores
 0 registrados
 Hace falta un conteo
-Nunca se ha contado
-Programar
 Volver
 Almacén
 En curso: Cotizar accesos del Colegio Montebello, llevas 4 minutos. Toca para abrir.

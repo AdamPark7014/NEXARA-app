@@ -1,6 +1,15 @@
 Resumen
 Reglas
 Empresa
+Segundo seguimiento
+7 días
+Aviso de costo distinto en CT
+3%
+Traslados
+Pasaje de un camión
+$8.50
+Aviso de desvío
+300 m
 Asistente
 Dónde contesta el asistente
 Chat privado del personal, @Nexi en los grupos
@@ -16,13 +25,6 @@ De fábrica: Apagado
 Prendido
 La IA contesta a los clientes
 Prendido
-Minuta de cada llamada
-Prendido
-Invitados con enlace
-Prendido
-Segundos que suena cada tanda
-20 s
-A quién le suena
 Volver
 Centro de control
 Inicio

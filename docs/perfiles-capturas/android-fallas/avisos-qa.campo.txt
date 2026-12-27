@@ -1,9 +1,13 @@
 LISTA     qa.campo · Iniciar una actividad
-LISTA     qa.campo · Pedir un viático
+ATORADA   qa.campo · Pedir un viático · paso 8 de 19: ('escribe', '^¿Para qué es\\?$', 'Agua para la cuadrilla')
+          · mandó: nada
+          · se veía: Cerrar hoja | Pedir viático | Cancelar | 120 | $ | Lo que necesitas, con centavos. | Motivo | Cargo a | Proyecto | Servicio | Operativo | Fuera de la ciudad | Abre hospedaje y casetas. | Tipo de gasto | Comidas | Gasolina | Herramienta y material | Transporte | Otros | Foto del ticket (opcional) | Tomar foto del ticket | Solo si ya gastaste. Si no, súbelo cuando compruebes. | Lo autorizan coordinación y dirección; después administración te deposita. Sin señal, queda en la cola y sale solo. | Escribe el motivo
 LISTA     qa.campo · Pedir una herramienta
 LISTA     qa.campo · Cancelar un vehículo pedido
 LISTA     qa.campo · Pedir un permiso
-LISTA     qa.campo · Subir la evidencia de una actividad
+ATORADA   qa.campo · Subir la evidencia de una actividad · paso 15 de 15: ('ve', '^Siguiente paso|Ya está tu evidencia')
+          · mandó: POST /api/activity-evidence/2/entry-photo 201 (vencida) · POST /api/activity-evidence/2/evidence-photos/draft 201 (bien) · POST /api/activity-evidence/2/evidence-photos 201 (bien)
+          · se veía: Configurar el grabador | En curso | Actividad · Folio AN-0002 | Detalle | Evidencias | Historial | Evidencia de lo que hiciste | sáb 26 dic · 23:10 | Formulario | Pendiente | Terminar | Fotos en sitio (1) | Pablo Nieto · Evidencia 1 | Evidencia 1 | Ver en mapa | Guardar formulario | Regresar a evidencia | Pausar | Completa los datos; después solo te falta «Terminar». | Volver | Detalle de actividad
 LISTA     qa.campo · Mandar la actividad a revisión
 LISTA     qa.campo · Cerrar la jornada y reabrirla
 LISTA     qa.campo · Sin servidor: Actividades
@@ -16,7 +20,9 @@ LISTA     qa.campo · Sin servidor: Herramientas
 LISTA     qa.campo · Sin servidor: Vehículos
 LISTA     qa.campo · Sin servidor: Reuniones
 LISTA     qa.campo · Sin servidor: Viáticos
-LISTA     qa.soporte · Pedir un viático
+ATORADA   qa.soporte · Pedir un viático · paso 8 de 22: ('escribe', '^¿Para qué es\\?$', 'Pasaje a la bodega')
+          · mandó: nada
+          · se veía: Cerrar hoja | Pedir viático | Cancelar | 120 | $ | Lo que necesitas, con centavos. | Motivo | Cargo a | Proyecto | Servicio | Operativo | Fuera de la ciudad | Abre hospedaje y casetas. | Tipo de gasto | Comidas | Gasolina | Herramienta y material | Transporte | Otros | Foto del ticket (opcional) | Tomar foto del ticket | Solo si ya gastaste. Si no, súbelo cuando compruebes. | Lo autorizan coordinación y dirección; después administración te deposita. Sin señal, queda en la cola y sale solo. | Escribe el motivo
 LISTA     qa.soporte · Llegar a comprobar un viático
 LISTA     qa.soporte · Asignarse una actividad
 LISTA     qa.soporte · Sin servidor: Actividades
@@ -26,7 +32,9 @@ LISTA     qa.soporte · Sin servidor: Servicios
 LISTA     qa.soporte · Sin servidor: Herramientas
 LISTA     qa.soporte · Sin servidor: Viáticos
 LISTA     qa.diseno · Iniciar una actividad
-LISTA     qa.diseno · Pedir un viático
+ATORADA   qa.diseno · Pedir un viático · paso 8 de 19: ('escribe', '^¿Para qué es\\?$', 'Impresion de planos')
+          · mandó: nada
+          · se veía: Cerrar hoja | Pedir viático | Cancelar | 120 | $ | Lo que necesitas, con centavos. | Motivo | Cargo a | Proyecto | Servicio | Operativo | Fuera de la ciudad | Abre hospedaje y casetas. | Tipo de gasto | Comidas | Gasolina | Herramienta y material | Transporte | Otros | Foto del ticket (opcional) | Tomar foto del ticket | Solo si ya gastaste. Si no, súbelo cuando compruebes. | Lo autorizan coordinación y dirección; después administración te deposita. Sin señal, queda en la cola y sale solo. | Escribe el motivo
 LISTA     qa.diseno · Sin servidor: Actividades
 LISTA     qa.diseno · Sin servidor: Asistencia
 LISTA     qa.diseno · Sin servidor: Chat
@@ -103,9 +111,11 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-     38 403 GET /api/gps/team · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team
-     18 403 GET /api/gps/team · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/gps/team
+     30 403 GET /api/operativo/resumen · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/operativo/resumen
+     20 403 GET /api/gps/team · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team
+     15 403 GET /api/operativo/resumen · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/operativo/resumen
      10 403 GET /api/gps/team · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/gps/team
+      9 403 GET /api/gps/team · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/gps/team
       1 403 GET /api/users/assignable · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/users/assignable
       1 403 GET /api/servicios/opciones · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/servicios/opciones
       1 403 GET /api/ausencias/calendario?desde=2026-12-01&hasta=2026-12-31 · usuario 25 · Aquí solo entra quien tiene equipo a su cargo.

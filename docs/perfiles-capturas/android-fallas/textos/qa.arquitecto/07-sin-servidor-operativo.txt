@@ -5,7 +5,7 @@ Apunta aquí lo de la oficina que no es de un proyecto.
 Volver
 Operativo
 Nueva tarea
-En curso: Levantamiento del Plantel Norte, llevas 5 minutos. Toca para abrir.
+En curso: Levantamiento del Plantel Norte, llevas 4 minutos. Toca para abrir.
 Levantamiento del Plantel Norte
 Pausar
 Inicio

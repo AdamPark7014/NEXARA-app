@@ -6,19 +6,15 @@ LISTA     gerencia · Asignar material desde la actividad
 LISTA     gerencia · Ver en Almacén el material asignado
 LISTA     gerencia · Autorizar un gasto
 LISTA     gerencia · Rechazar un viático con motivo
-LISTA     gerencia · Convocar una reunión
+ATORADA   gerencia · Convocar una reunión · paso 8 de 22: ('toca', '^Marco Ruiz')
+          · mandó: nada
+          · se veía: Cerrar hoja | ¿Quién va? | Cancelar | Buscar por nombre | Listo (0)
 LISTA     gerencia · Ver las reglas de la empresa
 LISTA     gerencia · Apagar una regla
 LISTA     gerencia · Llegar a cambiar un parámetro
-          · NO AVISA con caido: ['Cerrar hoja', 'Cancelar', 'Minutos después de la entrada que aún no son retardo.', '15', 'min', 'De 0 min a 60 min', 'Sigue igual que antes', 'Guardar']
-          · NO AVISA con corte: ['Cerrar hoja', 'Cancelar', 'Minutos después de la entrada que aún no son retardo.', '15', 'min', 'De 0 min a 60 min', 'Sigue igual que antes', 'Guardar']
 LISTA     gerencia · Prender las llamadas
 LISTA     gerencia · Llegar a cambiar a quién le suena un área
-          · NO AVISA con caido: ['Cerrar hoja', 'Clientes y cotizaciones', 'Cancelar', 'Cotizaciones, compras, proyectos nuevos y pagos.', 'Suenan primero', 'Agregar persona: Elige', 'Sin nadie, las llamadas de esta área se pierden.', 'Sigue igual que antes', 'Guardar']
-ATORADA   gerencia · Llegar a cambiar quién firma · paso 10 de 17: ('toca', '^Vehículos')
-          · NO AVISA con caido: ['Cerrar hoja', 'Quién firma vehículos', 'Cancelar', 'Un paso con monto solo firma desde esa cantidad.', 'Paso 1', 'Subir el paso 1', 'Bajar el paso 1', 'Quitar el paso 1', 'Quién firma: Coordinador Administrativo']
-          · mandó: nada
-          · se veía: Cerrar hoja | Quién firma vehículos | Cancelar | Un paso con monto solo firma desde esa cantidad. | Paso 1 | Subir el paso 1 | Bajar el paso 1 | Quitar el paso 1 | Quién firma: Coordinador Administrativo | Gestión de vehículos (Liz) | Nombre del paso | $ | Desde (opcional) | Paso 2 | Subir el paso 2 | Bajar el paso 2 | Quitar el paso 2 | Quién firma: CEO | CEO — Autorización final | Agregar paso | Sigue igual que antes | Guardar
+LISTA     gerencia · Llegar a cambiar quién firma
 LISTA     gerencia · Llegar a corregir la asistencia de alguien
 LISTA     gerencia · Sin servidor: Actividades
 LISTA     gerencia · Sin servidor: Asistencia
@@ -31,7 +27,9 @@ LISTA     gerencia · Sin servidor: Facturación
 LISTA     gerencia · Sin servidor: Usuarios
 LISTA     gerencia · Sin servidor: Control
 LISTA     finanzas · Iniciar una actividad
-LISTA     finanzas · Pedir un viático
+ATORADA   finanzas · Pedir un viático · paso 8 de 19: ('escribe', '^¿Para qué es\\?$', 'Mensajeria')
+          · mandó: nada
+          · se veía: Cerrar hoja | Pedir viático | Cancelar | 120 | $ | Lo que necesitas, con centavos. | Motivo | Cargo a | Proyecto | Servicio | Operativo | Fuera de la ciudad | Abre hospedaje y casetas. | Tipo de gasto | Comidas | Gasolina | Herramienta y material | Transporte | Otros | Foto del ticket (opcional) | Tomar foto del ticket | Solo si ya gastaste. Si no, súbelo cuando compruebes. | Lo autorizan coordinación y dirección; después administración te deposita. Sin señal, queda en la cola y sale solo. | Escribe el motivo
 LISTA     finanzas · Sin servidor: Actividades
 LISTA     finanzas · Sin servidor: Asistencia
 LISTA     finanzas · Sin servidor: Chat
@@ -108,6 +106,6 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-     18 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
+      9 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
       2 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general
       1 403 GET /api/me/activities/5/herramientas · usuario 1 · Esta actividad no está asignada a ti
