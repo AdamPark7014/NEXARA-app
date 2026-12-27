@@ -40,12 +40,7 @@ Subtotal (con margen 20 %)
 $18,012.00
 Impuestos
 Solo suministro: esta propuesta no cobra instalación.
-Equipos
-2 conceptos
-$17,411.60
-Cerrar el grupo
-Cámara IP 4 MP
-$8,769.60
+Cada importe lleva IVA; el margen se suma en el total.
 Total
 $20,893.92
 PDF

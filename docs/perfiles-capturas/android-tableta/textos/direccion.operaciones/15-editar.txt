@@ -1,0 +1,11 @@
+Cerrar hoja
+Accesos rápidos
+Cancelar
+Elige hasta 4
+Cotizar
+Pedir viático
+Pedir herramienta
+Pedir material
+Sacar vehículo
+Cargar gasolina
+Listo

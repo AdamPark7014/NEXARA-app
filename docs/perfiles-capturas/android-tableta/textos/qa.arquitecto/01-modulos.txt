@@ -1,17 +1,9 @@
 Domingo, 27 de diciembre
-Buenos días, Jorge
-Nada te espera por decidir.
+Buenas tardes, Jorge
 Lo que te espera hoy
-10:30 tu entrada
-10:30
-tu entrada
 8 / 8 con entrada
 8 / 8
 con entrada
-Te toca
-Empezar AN-0005
-Levantamiento del Plantel Norte
-Abrir
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos
 Obra, instalaciones, CCTV, planeación, cronología y cierre
@@ -28,9 +20,6 @@ Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente
 Operativo
 Lo interno: tareas, traslados y lo administrativo, sin cliente
 Módulos
-Resumen
-Resumen
-Tu día y tu equipo
 Actividades
 Actividades
 Qué hace cada quien
@@ -45,7 +34,7 @@ Documentos
 Con portada Nexara
 Aprobaciones
 Aprobaciones
-Lo que esperas decidir
+Lo que te toca decidir
 Supervisión
 Supervisión
 Plan y cierre del día
@@ -53,10 +42,49 @@ Desempeño
 Desempeño
 Rendimiento por rango
 Almacén
+Almacén
+Inventario y salidas
 Herramientas
+Herramientas
+Lo que traes y lo que hay
 Vehículos
+Vehículos
+Estado y préstamos
 Reuniones
 Viáticos
+Por empezar · en tiempo
+Levantamiento del Plantel Norte
+AN-0005
+Más acciones de la actividad
+Evidencia: 0 de 4 pasos, Sigue: Foto de inicio
+Iniciar
+Accesos rápidos
+Editar
+Cotizar
+Cotizar
+Pedir viático
+Pedir viático
+Pedir herramienta
+Pedir herramienta
+Sacar vehículo
+Sacar vehículo
+Tu día
+Tu meta de hoy: 0 de 1 actividad hecha
+Tu meta de hoy
+0 de 1 actividad hecha
+0 %
+En jornada desde 13:21, GPS activo, llevas 1 h 15 min
+En jornada desde 13:21
+GPS activo
+1 h 15 min
+hoy
+Comida
+Terminar jornada
+Tu lugar, Administración y mandos · esta semana. Sin lugar aún. Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
+Semana
+Semana
+Mes
+Mes
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…

@@ -1,7 +1,3 @@
-Te toca
-Empezar AN-0005
-Levantamiento del Plantel Norte
-Abrir
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
 Proyectos
 Obra, instalaciones, CCTV, planeación, cronología y cierre
@@ -12,9 +8,6 @@ Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente
 Operativo
 Lo interno: tareas, traslados y lo administrativo, sin cliente
 Módulos
-Resumen
-Resumen
-Tu día y tu equipo
 Actividades
 Actividades
 Qué hace cada quien
@@ -29,7 +22,7 @@ Documentos
 Con portada Nexara
 Aprobaciones
 Aprobaciones
-Lo que esperas decidir
+Lo que te toca decidir
 Supervisión
 Supervisión
 Plan y cierre del día
@@ -51,6 +44,39 @@ Internas y con clientes
 Viáticos
 Viáticos
 Dinero para salir
+Por empezar · en tiempo
+Levantamiento del Plantel Norte
+AN-0005
+Más acciones de la actividad
+Evidencia: 0 de 4 pasos, Sigue: Foto de inicio
+Iniciar
+Accesos rápidos
+Editar
+Cotizar
+Cotizar
+Pedir viático
+Pedir viático
+Pedir herramienta
+Pedir herramienta
+Sacar vehículo
+Sacar vehículo
+Tu día
+Tu meta de hoy: 0 de 1 actividad hecha
+Tu meta de hoy
+0 de 1 actividad hecha
+0 %
+En jornada desde 13:21, GPS activo, llevas 1 h 11 min
+En jornada desde 13:21
+GPS activo
+1 h 11 min
+hoy
+Comida
+Terminar jornada
+Tu lugar, Administración y mandos · esta semana. Sin lugar aún. Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
+Semana
+Semana
+Mes
+Mes
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…

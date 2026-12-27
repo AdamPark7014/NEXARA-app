@@ -1,0 +1,2 @@
+Agregar nota
+Abrir la actividad

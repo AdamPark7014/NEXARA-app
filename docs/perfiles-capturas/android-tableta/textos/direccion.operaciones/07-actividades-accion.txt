@@ -3,16 +3,9 @@ Elige a la persona: verás los tipos que puede recibir y el proyecto, servicio o
 ¿A quién se la asignas?
 O usa un atajo
 Elígelo de la lista o escríbelo con tus palabras: ya trae las actividades, sus pasos y su evidencia.
-Atajo: Correctivo urgente · 2 actividades
-Todavía no se usa.
-Quién *
+Atajo: Elige un atajo
+Quién lleva el atajo *
 Elige a la persona
-Cliente *
-Buscar cliente
-Colegio Montebello
-Proyecto · Comercial
-Total 2 h 20 min · cabe en 1 jornada · Elige el cliente: lleva actividades de servicio
-Asignar 2 actividades
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…

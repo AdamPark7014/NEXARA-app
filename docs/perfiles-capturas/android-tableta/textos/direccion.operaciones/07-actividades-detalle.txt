@@ -1,50 +1,14 @@
-Volver
-Actividades
-Asignar actividad
-Asignar
-Hoy
-1
-Mi equipo
-6
-Traslados
-Actividad, cliente o folio
-Actividad, cliente o folio
-Ruta del día
-Por empezar · en tiempo
-Plan de trabajo de mañana
-AN-0006
-Evidencia: 0 de 4 pasos, Sigue: Empezar
-Iniciar actividad
-Asignarme una actividad
-Eliges qué y cuándo
-Pedirle algo a un compañero
-Si acepta, la actividad queda a su nombre
-Anteriores
-Lo que ya terminaste, por fecha
-Detalle de actividad
-Plan de trabajo de mañana
-Por empezar
-Actividad · Folio AN-0006
-Detalle
-Evidencias
-Historial
-Tiempo
-0 min de 1 h planeadas: va en tiempo. Evidencia 0/4
-0 min
-de 1 h planeadas
-va en tiempo
-Estándar: 1 h
-Tope: 1 h 15 min (plan + 25 %)
-Plan
-1 h
-Real
-—
-Entrega
-27 dic
-¿Vas al sitio?
-«Iniciar trayecto» mide el camino; se cierra solo al iniciar la actividad.
-Iniciar actividad
-Queda registrada tu hora real de inicio.
+Queda a tu nombre. Ponle día y hora; el tiempo lo calcula el sistema.
+1 · ¿De qué área es?
+Proyectos
+Obra de un proyecto: levantamiento, planos, cableado, instalación, configuración y entrega.
+Servicios
+Clientes de servicio: preventivos, correctivos y emergencias.
+Comercial
+Solo suministro: equipo, consumibles o licencias. Si se instala o hay que ir a levantar, va en Proyectos.
+Operativo
+Interno, sin cliente: oficina, compras, trámites y traslados.
+Elige un tipo para continuar.
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
@@ -53,3 +17,5 @@ Cambiar a tema oscuro
 Notificaciones, 6 sin leer
 6
 Mi perfil
+Volver
+Nueva actividad

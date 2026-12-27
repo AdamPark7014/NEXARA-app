@@ -1,30 +1,9 @@
 Domingo, 27 de diciembre
-Buenos días, Andrés
-6 decisiones te esperan.
+Buenas tardes, Andrés
 Lo que te espera hoy
-6 te toca decidir
-6
-te toca decidir
 9 / 9 con entrada
 9 / 9
 con entrada
-Te toca decidir
-Ver las 6
-Papelería
-Carmen Ibarra · $850.00 · Gastos
-Ver o rechazar
-Autorizar Papelería
-Autorizar
-Comida del equipo
-Marco Ruiz · $480.00 · Viáticos
-Ver o rechazar
-Autorizar Comida del equipo
-Autorizar
-Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 27 dic 10:37 a 15:31 · Cámaras Plantel Norte
-Ver o rechazar
-Aprobar Chevrolet Tornado · TSK-77-20
-Aprobar
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
 Proyectos
 Obra, instalaciones, CCTV, planeación, cronología y cierre
@@ -38,14 +17,55 @@ Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente
 Operativo
 Lo interno: tareas, traslados y lo administrativo, sin cliente
 Módulos
-Resumen
 Actividades
+Actividades
+Qué hace cada quien
 Asistencia
+Asistencia
+Entradas y salidas
 Cotizaciones
+Cotizaciones
+Borradores y envíos
 Ventas
+Ventas
+CRM de vendedores
 Documentos
+Documentos
+Con portada Nexara
 Aprobaciones
 Supervisión
+Desempeño
+Almacén
+Herramientas
+Tu equipo en el mapa
+Ver a todos
+Mapa del equipo: 9 en jornada. Toca para abrir el mapa.
+9 en jornada · todos
+8
+al día
+1
+sin actividad
+Te toca decidir
+Ver las 6
+Papelería
+Carmen Ibarra · $850.00 · Gastos
+Ver el comprobante
+Aprobar Papelería
+Aprobar
+Comida del equipo
+Marco Ruiz · $480.00 · Viáticos
+Ver o rechazar
+Aprobar Comida del equipo
+Aprobar
+Chevrolet Tornado · TSK-77-20
+Pablo Nieto · 27 dic 13:27 a 18:21 · Cámaras Plantel Norte
+Ver o rechazar
+Aprobar Chevrolet Tornado · TSK-77-20
+Aprobar
+Cómo va cada puesto
+Desempeño
+Campo y soporte
+Administración y mandos
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…

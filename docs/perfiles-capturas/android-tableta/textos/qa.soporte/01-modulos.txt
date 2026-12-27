@@ -1,21 +1,6 @@
 Domingo, 27 de diciembre
-Buenos días, Ana
-Nada te espera por decidir.
-Lo que te espera hoy
-10:29 tu entrada
-10:29
-tu entrada
-Te toca
-Recoger Nissan NP300 blanca
-Ya te lo aprobaron. Falta registrar la salida.
-Abrir
-Comprobar tu viático
-Taxi con equipo. Faltan tickets.
-Abrir
+Buenas tardes, Ana
 Módulos
-Resumen
-Resumen
-Tu día y tu equipo
 Actividades
 Actividades
 Qué hace cada quien
@@ -39,6 +24,36 @@ Internas y con clientes
 Viáticos
 Viáticos
 Dinero para salir
+Sin actividades asignadas
+Lo que te asignen aparece aquí.
+Ver todas
+Accesos rápidos
+Editar
+Pedir herramienta
+Pedir herramienta
+Pedir viático
+Pedir viático
+Cargar gasolina
+Cargar gasolina
+Sacar vehículo
+Sacar vehículo
+Tu día
+En jornada desde 13:21, GPS activo, llevas 42 min
+En jornada desde 13:21
+GPS activo
+42 min
+hoy
+Comida
+Terminar jornada
+Tu lugar, Campo y soporte · esta semana. Sin lugar aún. Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
+Semana
+Semana
+Mes
+Mes
+¿Qué sigue?
+Recoger Nissan NP300 blanca
+Ya te lo aprobaron. Falta registrar la salida.
+Abrir
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…

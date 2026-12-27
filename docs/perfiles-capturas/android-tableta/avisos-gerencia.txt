@@ -1,6 +1,3 @@
-gerencia: no volví a encontrar «Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo»
-gerencia: no volví a encontrar «Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores»
-finanzas: no volví a encontrar «Servicios, Clientes de servicio y sus sucursales»
 
 Un día de trabajo por la API:
 ok    checar entrada (operaciones) 
@@ -71,8 +68,8 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
+     20 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
       2 403 GET /api/users/assignable · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/users/assignable
+      2 403 GET /api/me/activities/4/herramientas · usuario 23 · Esta actividad no está asignada a ti
+      2 403 GET /api/me/activities/4/herramientas · usuario 1 · Esta actividad no está asignada a ti
       2 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general
-      2 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
-      1 403 GET /api/users · usuario 23 · No tienes permisos para esta acción
-      1 403 GET /api/stock/por-recibir · usuario 23 · No tienes permisos para esta acción
