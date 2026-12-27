@@ -5,6 +5,12 @@
 
 
 
+- **2026-12-27 04:26 México (27-12 10:26 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Vehículos ocupados a la vista, perfil que se toca y accesos rápidos fijos.** SIN PUBLICAR Y SIN DESPLEGAR. Falta su CI. El de 4e64ac652 pasó completo.
+  Android e iPhone: Vehículos enseña «No disponibles» con el porqué (afuera hasta, apartado desde, en revisión) y al tocar una se pide para otro día; antes esas unidades no salían. «Lo tuyo hoy» del perfil ya no pinta vehículo, herramienta o kit vacíos. «Pedir material» recuerda el último permiso de la cuenta, para que los accesos rápidos no cambien de lugar al cargar. Solo iPhone: los renglones de «Lo tuyo hoy» abren su módulo (Android ya lo hacía); Actividades aún no abre desde ahí.
+  Sin cambiar a propósito: «Autorizar» y «Aprobar». La palabra también viene de la API y de los títulos de la web; cambiarla solo en las apps las dejaría distintas.
+  Capturas nuevas de 4e64ac652 en curso; Android en teléfono y tareas ya están, sin calificar.
+  Pruebas: agregadas en las dos apps; en la laptop solo la revisión estructural de iOS.
+  Web y API: no aplica (no se revisó si la lista de vehículos de la web tiene el mismo hueco). Android: hecho. iOS: hecho.
 - **2026-12-27 02:43 México (27-12 08:43 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Tanda siguiente a la 1.5.9: tableta, fallas de conexión e iPhone.** SIN PUBLICAR Y SIN DESPLEGAR. Falta su CI.
   Capataz ronda 3: Android con fallas de conexión 7 a 8.5; tableta Android 5.5 a 7; iPhone 7 a 8 (capturas anteriores a 988e91cee; direccion.operaciones sin calificar). Nada llega a 10.
   Android e iPhone: el Inicio de tableta enseña «Te toca» con lo propio y relee la cifra al decidir; sin «Todo va en orden»; Aprobaciones, Herramientas y Viáticos ya no dicen «no tienes nada» si falló la lectura; viático aprobado sin depositar dice «Por depositar»; Asignar dice qué falta desde el principio; Desempeño «Faltan 2» en vez de «1 de 3»; «Siguen hoy» sin lo ya enviado. Asistencia sin gente a cargo lleva a la propia. Solo Android: el pie de la cotización en un renglón en tableta y el correo del login sin autocorrección (iPhone ya lo tenía).

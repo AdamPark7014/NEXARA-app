@@ -318,6 +318,9 @@ fun VehiculosScreen(
 
     val pendientes = remember(state.solicitudes, state.activa) { PrestamosRules.pendientes(state.solicitudes, state.activa) }
     val anteriores = remember(state.solicitudes) { PrestamosRules.anteriores(state.solicitudes) }
+    val noDisponibles = remember(state.flotilla, state.disponibles, state.activa) {
+        PrestamosRules.noDisponibles(state.flotilla, state.disponibles.map { it.id }, state.activa?.vehiculo?.id)
+    }
     var todas by rememberSaveable { mutableStateOf(false) }
 
     // Buscar entre las unidades disponibles (con pocas unidades no se ofrece).
@@ -448,6 +451,22 @@ fun VehiculosScreen(
                         }
                     }
                   }
+                }
+            }
+            if (noDisponibles.isNotEmpty()) {
+                item(key = "titulo-no-disponibles") { NxSectionHeader(title = "No disponibles · ${noDisponibles.size}", subtitle = "Toca una para pedirla otro día") }
+                item(key = "no-disponibles") {
+                    val ahora = NxReloj.ahora()
+                    NxGrupo {
+                        noDisponibles.forEachIndexed { i, v ->
+                            NxFila(
+                                principal = PrestamosRules.nombreDe(v),
+                                secundario = PrestamosRules.porQueNo(v, ahora),
+                                onClick = { pidiendo = PedirVehiculo(v.id) },
+                                separador = i < noDisponibles.lastIndex,
+                            )
+                        }
+                    }
                 }
             }
             if (anteriores.isNotEmpty()) {

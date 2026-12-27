@@ -68,6 +68,11 @@ class PerfilUnicoRulesTest {
         assertEquals("Ninguno", t[2].valor)
         assertEquals("Sin kit", t[4].valor)
         assertEquals("Sin medir", t[5].valor)
+        val vacio = PerfilUnicoDto(campo = true, rendimiento = PerfilRendimientoDto(nivel = null, medidas = 0))
+        assertEquals(
+            listOf(PerfilUnicoRules.ACTIVIDADES, PerfilUnicoRules.VIATICOS, PerfilUnicoRules.HERRAMIENTA, PerfilUnicoRules.RENDIMIENTO),
+            PerfilUnicoRules.visibles(vacio).map { it.clave },
+        )
         // Actividades sin dato (y no en sinLeer): tampoco se inventa un cero.
         assertEquals("—", t[0].valor)
     }

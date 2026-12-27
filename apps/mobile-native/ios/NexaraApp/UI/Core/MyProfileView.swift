@@ -55,6 +55,7 @@ struct MyProfileView: View {
     @State private var firma: TuFirmaEstado = .cargando
     /// Reestructura 6.6: «Lo tuyo hoy» de quien es de campo (`GET me/perfil`).
     @State private var loTuyo: PerfilUnicoEstado = .cargando
+    @State private var moduloAbierto: CoreExtraModule?
     @State private var delegaciones: CuandoNoEsteEstado = .cargando
     /// Cambios guardados sin señal que aún no salen (`OfflineMutationQueue`).
     @State private var pendientes = 0
@@ -108,6 +109,9 @@ struct MyProfileView: View {
             }
         }
         .nxScreenBackground()
+        .navigationDestination(item: $moduloAbierto) { modulo in
+            CoreExtraDestination(module: modulo).nxBrandNavBar(title: modulo.title, modulo: modulo.rawValue)
+        }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if editando { barraDeEdicion }
         }
@@ -147,7 +151,9 @@ struct MyProfileView: View {
         let direccion = Self.cuentaDireccion(user)
         let personal = !user.isClient && !user.isBranchUser
         hero(user, direccion: direccion)
-        PerfilUnicoView(estado: loTuyo, onReintentar: {
+        PerfilUnicoView(estado: loTuyo, abrir: { modulo in
+            CoreNavigation.canOpenExtra(user, modulo) ? { moduloAbierto = modulo } : nil
+        }, onReintentar: {
             loTuyo = .cargando
             Task { await cargarLoTuyo() }
         })

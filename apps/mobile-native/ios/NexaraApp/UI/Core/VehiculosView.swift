@@ -277,6 +277,20 @@ struct VehiculosView: View {
                         NxAgrupada(titulo: "Apartadas · \(apartadasVistas.count)") { unidades(apartadasVistas) }
                     }
                 }
+                if !noDisponibles.isEmpty {
+                    NxAgrupada(titulo: "No disponibles · \(noDisponibles.count)") {
+                        ForEach(Array(noDisponibles.enumerated()), id: \.element.id) { indice, unidad in
+                            if indice > 0 { NxAgrupadaDivisor() }
+                            NxFila(
+                                titulo: PrestamosReglas.nombre(unidad),
+                                subtitulo: PrestamosReglas.porQueNo(unidad, ahora: NxClock.now),
+                                chevron: true,
+                                onClick: { pidiendo = PedirVehiculo(vehiculoId: unidad.id) }
+                            )
+                            .accessibilityHint("Pedirlo para otro día")
+                        }
+                    }
+                }
                 if !anteriores.isEmpty {
                     let visibles = todasLasAnteriores ? anteriores : Array(anteriores.prefix(Self.anterioresALaVista))
                     NxAgrupada(titulo: "Anteriores") {
@@ -353,6 +367,10 @@ struct VehiculosView: View {
 
     private var pendientes: [SolicitudResumen] { PrestamosReglas.pendientes(datos.solicitudes, activa: datos.activa) }
     private var anteriores: [SolicitudResumen] { PrestamosReglas.anteriores(datos.solicitudes) }
+
+    private var noDisponibles: [VehiculoPedible] {
+        PrestamosReglas.noDisponibles(datos.flotilla, disponibles: disponibles.map(\.id), activa: datos.activa?.vehiculo?.id)
+    }
 
     /// Toda la flotilla; con una API vieja, solo lo libre.
     private var pedibles: [VehiculoPedible] {

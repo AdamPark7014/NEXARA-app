@@ -80,6 +80,11 @@ final class PrestamosReglasTests: XCTestCase {
     func testPedirAvisaSiLaUnidadNoHabraVuelto() {
         let v = VehiculoPedible(id: 1, nombre: "Frontier", placas: "TXA", disponible: false, ocupadoHasta: "2026-12-25T00:00:00Z")
         XCTAssertEqual(R.opcion(v, ahora: ahora), "Frontier · TXA · afuera hasta hoy, 18:00")
+        XCTAssertEqual(R.porQueNo(v, ahora: ahora), "TXA · afuera hasta hoy, 18:00")
+        // La que traigo y las libres no se repiten abajo; la que anda con otro sí se ve.
+        let libre = VehiculoPedible(id: 2, nombre: "Tornado", disponible: true)
+        let mia = VehiculoPedible(id: 3, nombre: "Hilux", disponible: false)
+        XCTAssertEqual(R.noDisponibles([libre, mia, v], disponibles: [2], activa: 3).map(\.id), [1])
         let sale = en("2026-12-24T18:00:00Z")
         XCTAssertEqual(R.aviso(v, sale: sale, ahora: ahora), "Frontier anda afuera hasta hoy, 18:00. Mueve la salida o elige otro.")
         XCTAssertNil(R.aviso(v, sale: en("2026-12-25T14:00:00Z"), ahora: ahora))

@@ -58,6 +58,11 @@ object PerfilUnicoRules {
     /** La tira solo se enseña a quien la API marca como de campo (instalador o soporte). */
     fun mostrar(p: PerfilUnicoDto?): Boolean = p?.campo == true
 
+    /** Sin vehículo, herramienta o kit no hay nada que ver: esas cifras no se pintan. Lo que no se pudo leer, sí. */
+    fun visibles(p: PerfilUnicoDto): List<NxMetric> = tarjetas(p).filterNot {
+        (it.clave == VEHICULO && it.valor == "Ninguno") || (it.clave == HERRAMIENTA && it.valor == "0") || (it.clave == KIT && it.valor == "Sin kit")
+    }
+
     /** Las seis cifras, siempre en el mismo orden. Lo que no se pudo leer dice «No se pudo leer», nunca un cero. */
     fun tarjetas(p: PerfilUnicoDto): List<NxMetric> {
         val sinLeer = p.sinLeer.orEmpty().toSet()

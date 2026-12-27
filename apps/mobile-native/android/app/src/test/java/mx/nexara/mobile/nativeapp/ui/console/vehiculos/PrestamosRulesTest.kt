@@ -89,6 +89,11 @@ class PrestamosRulesTest {
     fun `pedir avisa si la unidad no habra vuelto`() {
         val v = VehiculoPedibleDto(id = 1, nombre = "Frontier", placas = "TXA", disponible = false, ocupadoHasta = "2026-12-25T00:00:00Z")
         assertEquals("Frontier · TXA · afuera hasta hoy, 18:00", PrestamosRules.opcion(v, ahora))
+        assertEquals("TXA · afuera hasta hoy, 18:00", PrestamosRules.porQueNo(v, ahora))
+        // La que traigo y las libres no se repiten abajo; la que anda con otro sí se ve.
+        val libre = VehiculoPedibleDto(id = 2, nombre = "Tornado", disponible = true)
+        val mia = VehiculoPedibleDto(id = 3, nombre = "Hilux", disponible = false)
+        assertEquals(listOf(1L), PrestamosRules.noDisponibles(listOf(libre, mia, v), listOf(2L), 3L).map { it.id })
         assertEquals("Frontier anda afuera hasta hoy, 18:00. Mueve la salida o elige otro.", PrestamosRules.avisoDeUnidad(v, "2026-12-24T12:00", ahora))
         assertNull(PrestamosRules.avisoDeUnidad(v, "2026-12-25T08:00", ahora))
         assertEquals("El regreso tiene que ser después de la salida.", PrestamosRules.fallaDePeriodo("2026-12-24T12:00", "2026-12-24T12:00", ahora))

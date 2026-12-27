@@ -160,17 +160,26 @@ object PrestamosRules {
 
     fun nombreDe(v: VehiculoPedibleDto): String = v.nombre?.trim()?.takeIf { it.isNotEmpty() } ?: "Vehículo ${v.id}"
 
+    /** Las que hoy no se pueden sacar: antes desaparecían de la pantalla sin decir por qué. */
+    fun noDisponibles(flotilla: List<VehiculoPedibleDto>, disponibles: List<Long?>, activa: Long?): List<VehiculoPedibleDto> =
+        ordenar(flotilla.filter { it.disponible != true && it.id !in disponibles && it.id != activa })
+
+    /** «TXA-12-34 · afuera hasta mañana, 18:00», bajo el nombre de la unidad. */
+    fun porQueNo(v: VehiculoPedibleDto, ahora: Instant): String =
+        listOfNotNull(v.placas?.trim()?.takeIf { it.isNotEmpty() }, anda(v, ahora)).joinToString(" · ")
+
     /** «Frontier · TXA-12-34 · afuera hasta mañana, 18:00». */
-    fun opcion(v: VehiculoPedibleDto, ahora: Instant): String {
-        val anda = when {
+    fun opcion(v: VehiculoPedibleDto, ahora: Instant): String =
+        listOfNotNull(nombreDe(v), v.placas?.trim()?.takeIf { it.isNotEmpty() }, anda(v, ahora)).joinToString(" · ")
+
+    private fun anda(v: VehiculoPedibleDto, ahora: Instant): String? =
+        when {
             v.enRevision == true -> "en revisión"
             v.disponible == true -> null
             else -> instante(v.ocupadoHasta)?.let { "afuera hasta ${momento(it, ahora)}" }
                 ?: instante(v.apartadoDesde)?.let { "apartado desde ${momento(it, ahora)}" }
                 ?: "afuera"
         }
-        return listOfNotNull(nombreDe(v), v.placas?.trim()?.takeIf { it.isNotEmpty() }, anda).joinToString(" · ")
-    }
 
     /** No lo impide: avisa que quizá no se pueda. */
     fun avisoDeUnidad(v: VehiculoPedibleDto?, sale: String, ahora: Instant, asigna: Boolean = false): String? {

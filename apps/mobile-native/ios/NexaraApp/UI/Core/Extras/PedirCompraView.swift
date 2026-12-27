@@ -3,7 +3,8 @@ import SwiftUI
 /// Los pedidos de compra de quien mira y el que está mandando.
 @MainActor
 final class PedirCompraModelo: ObservableObject {
-    @Published private(set) var puedePedir = false
+    /// Lo último que dijo el servidor para esta cuenta: sin esto, los accesos rápidos cambiaban de lugar bajo el dedo.
+    @Published private(set) var puedePedir = UserDefaults.standard.bool(forKey: PedirCompraModelo.clave)
     @Published private(set) var pedidos: [PedidoCompra] = []
     @Published private(set) var enviando = false
     @Published var error: String?
@@ -12,9 +13,13 @@ final class PedirCompraModelo: ObservableObject {
     /// Si falla (sin señal, un servidor anterior sin esta ruta), Almacén se ve como siempre: esto es un extra.
     func cargar() async {
         guard let r = try? await PedidosCompraRepository.shared.mios() else { return }
-        puedePedir = r.puedePedir == true
+        let puede = r.puedePedir == true
+        if puede != puedePedir { puedePedir = puede }
+        UserDefaults.standard.set(puede, forKey: Self.clave)
         pedidos = r.pedidos ?? []
     }
+
+    private static var clave: String { "nexara_puede_pedir_compra_\(SessionStore.shared.currentUser?.id ?? "")" }
 
     /// `true` si se mandó.
     func pedir(_ f: PedirCompraReglas.Formulario) async -> Bool {

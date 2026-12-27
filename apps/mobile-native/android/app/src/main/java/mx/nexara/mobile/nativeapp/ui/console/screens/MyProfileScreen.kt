@@ -523,7 +523,7 @@ fun MyProfileScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     NxSectionTitle(title = "Lo tuyo hoy")
                     mx.nexara.mobile.nativeapp.ui.enterprise.NxMetricStrip(
-                        items = mx.nexara.mobile.nativeapp.ui.console.perfil.PerfilUnicoRules.tarjetas(mio),
+                        items = mx.nexara.mobile.nativeapp.ui.console.perfil.PerfilUnicoRules.visibles(mio),
                         onSelect = onAbrirLoTuyo,
                     )
                 }

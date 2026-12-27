@@ -68,7 +68,11 @@ class PedirCompraViewModel(app: Application) : AndroidViewModel(app) {
         companyIdProvider = { sesion.companyId() },
     ).create(PedidosCompraApi::class.java)
 
-    private val _estado = MutableStateFlow(PedirCompraEstado())
+    /** Lo último que dijo el servidor para esta cuenta: sin esto, los accesos rápidos cambiaban de lugar bajo el dedo. */
+    private val guardado = app.getSharedPreferences("nexara_puede_pedir", android.content.Context.MODE_PRIVATE)
+    private fun clave() = "compra_${sesion.loadSession()?.id}"
+
+    private val _estado = MutableStateFlow(PedirCompraEstado(puedePedir = guardado.getBoolean(clave(), false)))
     val estado: StateFlow<PedirCompraEstado> = _estado
 
     /** Si falla (sin señal, un servidor anterior sin esta ruta), Almacén se ve como siempre: esto es un extra. */
@@ -76,7 +80,9 @@ class PedirCompraViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 val r = withContext(Dispatchers.IO) { api.mios() }
-                _estado.update { it.copy(puedePedir = r.puedePedir == true, pedidos = r.pedidos.orEmpty()) }
+                val puede = r.puedePedir == true
+                guardado.edit().putBoolean(clave(), puede).apply()
+                _estado.update { it.copy(puedePedir = puede, pedidos = r.pedidos.orEmpty()) }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Throwable) {

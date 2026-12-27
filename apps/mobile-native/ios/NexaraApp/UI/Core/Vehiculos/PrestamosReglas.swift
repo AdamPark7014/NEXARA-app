@@ -160,21 +160,33 @@ enum PrestamosReglas {
 
     static func nombre(_ v: VehiculoPedible) -> String { conTexto(v.nombre) ?? "Vehículo \(v.id)" }
 
+    /// Las que hoy no se pueden sacar: antes desaparecían de la pantalla sin decir por qué.
+    static func noDisponibles(_ flotilla: [VehiculoPedible], disponibles: [Int], activa: Int?) -> [VehiculoPedible] {
+        ordenar(flotilla.filter { $0.disponible != true && !disponibles.contains($0.id) && $0.id != activa })
+    }
+
+    /// «TXA-12-34 · afuera hasta mañana, 18:00», bajo el nombre de la unidad.
+    static func porQueNo(_ v: VehiculoPedible, ahora: Date) -> String {
+        [conTexto(v.placas), anda(v, ahora: ahora)].compactMap { $0 }.joined(separator: " · ")
+    }
+
     /// «Frontier · TXA-12-34 · afuera hasta mañana, 18:00».
     static func opcion(_ v: VehiculoPedible, ahora: Date) -> String {
-        let anda: String?
+        [nombre(v), conTexto(v.placas), anda(v, ahora: ahora)].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    private static func anda(_ v: VehiculoPedible, ahora: Date) -> String? {
         if v.enRevision == true {
-            anda = "en revisión"
+            return "en revisión"
         } else if v.disponible == true {
-            anda = nil
+            return nil
         } else if let hasta = instante(v.ocupadoHasta) {
-            anda = "afuera hasta \(momento(hasta, ahora: ahora))"
+            return "afuera hasta \(momento(hasta, ahora: ahora))"
         } else if let desde = instante(v.apartadoDesde) {
-            anda = "apartado desde \(momento(desde, ahora: ahora))"
+            return "apartado desde \(momento(desde, ahora: ahora))"
         } else {
-            anda = "afuera"
+            return "afuera"
         }
-        return [nombre(v), conTexto(v.placas), anda].compactMap { $0 }.joined(separator: " · ")
     }
 
     /// No lo impide: avisa que quizá no se pueda.

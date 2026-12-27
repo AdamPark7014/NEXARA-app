@@ -138,6 +138,28 @@ enum PerfilUnicoRules {
         }
     }
 
+    /// Sin vehículo, herramienta o kit no hay nada que ver: esos renglones no se pintan. Lo que no se pudo leer, sí.
+    static func visibles(_ lista: [Renglon]) -> [Renglon] {
+        lista.filter { r in
+            switch r.parte {
+            case .vehiculo: return r.valor != "Ninguno"
+            case .herramienta: return r.valor != "0"
+            case .kit: return r.valor != "Sin kit"
+            default: return true
+            }
+        }
+    }
+
+    /// El módulo que abre cada renglón, el mismo que en Android.
+    static func modulo(_ parte: Parte) -> CoreExtraModule? {
+        switch parte {
+        case .viaticos: return .viaticos
+        case .vehiculo: return .vehiculos
+        case .herramienta, .kit: return .herramientas
+        case .actividades, .rendimiento: return nil
+        }
+    }
+
     private static func cuerpo(_ parte: Parte, _ p: PerfilUnico) -> Renglon? {
         switch parte {
         case .actividades:
@@ -232,6 +254,8 @@ enum PerfilUnicoEstado: Equatable {
 /// quien es de campo, como la web.
 struct PerfilUnicoView: View {
     let estado: PerfilUnicoEstado
+    /// `nil` = esta cuenta no abre ese módulo: el renglón se lee, pero no se toca.
+    var abrir: (CoreExtraModule) -> (() -> Void)? = { _ in nil }
     var onReintentar: () -> Void = {}
 
     var body: some View {
@@ -247,9 +271,11 @@ struct PerfilUnicoView: View {
             }
         case .listo(let renglones):
             NxAgrupada(titulo: "Lo tuyo hoy") {
-                ForEach(renglones) { r in
+                ForEach(PerfilUnicoRules.visibles(renglones)) { r in
+                    let accion = PerfilUnicoRules.modulo(r.parte).flatMap { abrir($0) }
                     NxFila(titulo: "\(r.parte.titulo) · \(r.valor)", subtitulo: r.detalle,
-                           tituloColor: r.sinLeer ? NxColors.muted : NxColors.fg) {
+                           tituloColor: r.sinLeer ? NxColors.muted : NxColors.fg,
+                           chevron: accion != nil, onClick: accion) {
                         if let aviso = r.aviso {
                             NxStatusChip(text: aviso, tone: r.tono).fixedSize()
                         } else if r.tono == .warning {
