@@ -5,6 +5,14 @@
 
 
 
+- **2026-12-27 08:02 México (27-12 14:02 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · iPad calificado y arreglos de su revisión.** SIN PUBLICAR Y SIN DESPLEGAR. Falta su CI (en la laptop solo la revisión estructural de iOS).
+  Ronda 4, iPad acostado, capturas de 4e64ac652: gerencia 7, direccion.operaciones 7, operaciones 7, finanzas 6.5, administracion.ventas 6.5, lizeth 7, tere 7, qa.campo 5.5, qa.arquitecto 6, qa.diseno 6.5, qa.soporte 6. Ninguna llega a 10. iPad parado: sin calificar (capturas del 25-12).
+  Android e iPhone: Asistencia ya no dice «Aún no registras tu entrada» con su botón antes de leer al servidor; quien no tiene gente a cargo abre en «Mía»; «Rechazar» de un gasto va fijo abajo (quedaba bajo el comprobante) y su motivo sale junto al importe. En tableta, Facturación, Viáticos, Reuniones y Aprobaciones vacías usan todo el ancho en vez de un «Elige…» sin nada que elegir.
+  Solo iPhone e iPad: el menú de una unidad libre sale junto a su renglón y el obturador se ve apagado si no hay cámara.
+  Robot de iPhone: ya no toca lo que quedó bajo el pie fijo de una hoja, revisa que lo escrito haya quedado y reconoce «Tu foto de entrada».
+  Sin probar: «Convocar una reunión» se atoró en los 4 perfiles que la corren. Lo más probable es que el robot tocó el pie en vez de «Elegir personas», pero el teclado enseñaba solo la primera letra del título: si la siguiente corrida dice «ESCRITURA PERDIDA», es falla de la app.
+  Falta: Inicio de campo casi vacío en iPad, y la cuenta de asistencia que no cuadra entre Inicio (7/7) y Asistencia (8).
+  Web y API: no aplica. Android: hecho. iOS: hecho.
 - **2026-12-27 07:54 México (27-12 13:54 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Lista y detalle lado a lado en Gastos, Aprobaciones y Usuarios (tableta acostada).** SIN PUBLICAR Y SIN DESPLEGAR. Falta su CI (en la laptop solo la revisión estructural de iOS).
   Android y iPad acostados: tocar un gasto, una firma, una evidencia por revisar o una cuenta lo abre a la derecha y la lista se queda. En el teléfono y en la tableta parada no cambia nada. En Usuarios, las pestañas que no abren cuentas usan todo el ancho.
   Cómo: en Android una hoja con `idEnPanel` (o `NxEnMuelle`) se pinta en el panel derecho; en iOS es `nxHojaODetalle`. Al tocar otro renglón la hoja se estrena, para que un motivo escrito no se le quede al siguiente. Al volver de una evidencia, Aprobaciones se relee sola.

@@ -18,6 +18,7 @@ extension PerfilesUITests {
         let id: String
         let esCampo: Bool
         let esTocable: Bool
+        var valor: String? = nil
     }
 
     static func leerTareas(_ ruta: String) throws -> [String: [Tarea]] {
@@ -139,6 +140,12 @@ extension PerfilesUITests {
             guard app.keyboards.firstMatch.waitForExistence(timeout: 4) else { return false }
             app.typeText(paso[2])
             Thread.sleep(forTimeInterval: 1)
+            // Lo escrito tiene que haber quedado. Se compara el largo: el corrector pone acentos.
+            guard let quedo = elegir(visibles(), patron, campo: true), quedo.esCampo, let valor = quedo.valor else { return true }
+            guard valor.count * 2 >= paso[2].count else {
+                print("ESCRITURA PERDIDA: «\(valor)» en vez de «\(paso[2])»")
+                return false
+            }
             return true
         default:
             guard let nodo = hallar(patron, ultimo: que == "abajo") else { return false }
@@ -201,16 +208,20 @@ extension PerfilesUITests {
         }
     }
 
-    private func recoger(_ nodo: XCUIElementSnapshot, en salida: inout [Nodo]) {
+    /// `ventana` es lo que deja ver la lista donde vive: lo que quedó bajo el pie fijo de una hoja no se puede tocar.
+    private func recoger(_ nodo: XCUIElementSnapshot, en salida: inout [Nodo], ventana: CGRect? = nil) {
         let campos: [XCUIElement.ElementType] = [.textField, .textView, .secureTextField, .searchField]
         let tocables: [XCUIElement.ElementType] = [.button, .switch, .cell, .link, .menuItem, .segmentedControl]
         if nodo.elementType == .keyboard { return }
         let rotulos = [nodo.label, nodo.placeholderValue ?? "", nodo.value as? String ?? ""].filter { !$0.isEmpty }
-        if !rotulos.isEmpty, nodo.elementType != .application, nodo.elementType != .window {
+        let centro = CGPoint(x: nodo.frame.midX, y: nodo.frame.midY)
+        if !rotulos.isEmpty, nodo.elementType != .application, nodo.elementType != .window, ventana?.contains(centro) ?? true {
             salida.append(Nodo(rotulos: rotulos, marco: nodo.frame, id: nodo.identifier,
-                               esCampo: campos.contains(nodo.elementType), esTocable: tocables.contains(nodo.elementType)))
+                               esCampo: campos.contains(nodo.elementType), esTocable: tocables.contains(nodo.elementType),
+                               valor: nodo.value as? String))
         }
-        for hijo in nodo.children { recoger(hijo, en: &salida) }
+        let dentro = nodo.elementType == .scrollView ? (ventana.map { $0.intersection(nodo.frame) } ?? nodo.frame) : ventana
+        for hijo in nodo.children { recoger(hijo, en: &salida, ventana: dentro) }
     }
 
     private func tocar(_ nodo: Nodo) {

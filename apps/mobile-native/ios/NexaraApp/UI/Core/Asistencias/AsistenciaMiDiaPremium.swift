@@ -110,7 +110,7 @@ struct AsistenciaMiDiaView: View {
             hero
             if vm.isToday && fase != .justificada && !vm.openedOnAnotherDay {
                 // Maqueta v4 (21-12): «Hoy» y «Esta semana» en lenguaje de lista. Comidas, Horarios y Trayecto viven en los chips de arriba.
-                if !vm.jornadaSinLeer { listaHoy }
+                if !vm.jornadaSinLeer && !vm.jornadaPorSaber { listaHoy }
                 listaSemana
             } else {
                 corregir(comoFila: false)
@@ -141,7 +141,9 @@ struct AsistenciaMiDiaView: View {
 
     @ViewBuilder
     private var hero: some View {
-        if !vm.isToday || vm.openedOnAnotherDay || entradaSinJornada {
+        if vm.isToday && vm.jornadaPorSaber {
+            NxSkeletonList(itemCount: 1, itemHeight: 132)
+        } else if !vm.isToday || vm.openedOnAnotherDay || entradaSinJornada {
             MiJornadaCard(vm: vm, onMark: onMark)
         } else {
             switch fase {

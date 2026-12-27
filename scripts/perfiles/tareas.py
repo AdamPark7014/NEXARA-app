@@ -11,7 +11,7 @@ import re
 MODULO = lambda nombre: [("toca", r"^M[oó]dulos$"), ("toca", rf"^{nombre}$")]
 # Centro de control: el resumen, las reglas y los parámetros de la empresa, cada uno en su pestaña.
 CONTROL = lambda pestana: MODULO("Centro de control") + [("toca", rf"^{pestana}$")]
-INICIAR = [("toca", r"^Actividades(,|$)"), ("toca", r"{}"), ("toca", r"^Iniciar( actividad)?$"), ("si", r"^(Iniciar|Sí, iniciar|Continuar)$"), ("ve", r"En curso|Pausar|Foto de inicio|Foto de entrada")]
+INICIAR = [("toca", r"^Actividades(,|$)"), ("toca", r"{}"), ("toca", r"^Iniciar( actividad)?$"), ("si", r"^(Iniciar|Sí, iniciar|Continuar)$"), ("ve", r"En curso|Pausar|[Ff]oto de inicio|[Ff]oto de entrada")]
 
 
 def iniciar(titulo):

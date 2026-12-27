@@ -78,6 +78,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
 import mx.nexara.mobile.nativeapp.ui.enterprise.LocalNxRelectura
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSoloLista
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxRenglonAbierto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSnackbarHost
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
@@ -188,6 +189,9 @@ fun AprobacionesScreen(
         hayDatos = BandejaRules.hayAlgo(todas.size, state.evidencias, state.viaticos, state.gastos, DecisionesRules.total(state.decisiones)) ||
             state.noCumplidas.isNotEmpty() || state.errorDecisiones != null,
     )
+
+    // Sin nada por aprobar no hay qué elegir: en tableta la pantalla usa todo el ancho.
+    NxSoloLista(estado == NxEstadoPantalla.VACIO)
 
     // Cualquier «Reintentar» lo vuelve a leer todo: si falló una parte, casi siempre fallaron las demás.
     val releer = { vm.reintentar(); vm.cargarNoCumplidas() }

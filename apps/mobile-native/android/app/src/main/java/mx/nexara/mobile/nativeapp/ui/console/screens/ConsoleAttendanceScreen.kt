@@ -773,6 +773,15 @@ fun ConsoleAttendanceScreen(
         if (initialTab == TAB_COMIDAS) tab = TAB_COMIDAS
     }
 
+    // «Equipo» sin nadie a cargo no dice nada: quien también checa abre en «Mía». Se decide una vez, con la primera lectura.
+    var pestanaDecidida by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(state.isLoading) {
+        if (state.isLoading || pestanaDecidida || state.error != null) return@LaunchedEffect
+        pestanaDecidida = true
+        val yo = AuthRepository(context).loadSession()?.id
+        if (tab == TAB_EQUIPO && vm.viewMode.canManageTeam && vm.viewMode.canRegisterSelf && state.personas.none { it.userId != yo }) tab = TAB_MIA
+    }
+
     val conTrayectoria = vm.puedeVerTrayectoria
     val pestanas = buildList {
         // Lo propio de quien además tiene gente va en «Mía»; quien solo checa lo ve en «Hoy».
@@ -1558,6 +1567,12 @@ private fun MiJornadaCard(
     )
     val colores = NxTheme.colors
     val vencida = abierta && transcurridoMs(inicioIso, null, ahoraMs) >= 24 * 3_600_000L
+
+    // Antes de que conteste el servidor, «Aún no registras tu entrada» sería una suposición.
+    if (state.miDiaLeido != state.fecha && state.errorMio == null && !abierta && !hayEntrada && !state.checkInLoading) {
+        NxSkeletonBlock(Modifier.fillMaxWidth(), height = 132.dp, cornerRadius = 16.dp)
+        return
+    }
 
     NxTarjetaVidrio(contentPadding = PaddingValues(16.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {

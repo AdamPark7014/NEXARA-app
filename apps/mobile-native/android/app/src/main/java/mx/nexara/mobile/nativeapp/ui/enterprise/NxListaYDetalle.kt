@@ -36,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.semantics
@@ -131,7 +132,7 @@ fun NxEnMuelle(muelle: NxMuelle, id: Long, onCerrar: () -> Unit, titulo: String?
     BackHandler { cerrar() }
 }
 
-/** Con [activo], la lista usa todo el ancho y el panel derecho no se pinta. */
+/** Con [activo], la lista usa todo el ancho y el panel derecho no se ve. Si algo está abierto a la derecha, el panel se queda. */
 @Composable
 fun NxSoloLista(activo: Boolean) {
     val muelle = LocalNxMuelle.current ?: return
@@ -280,7 +281,7 @@ fun NxListaConDetalle(
                 }
             }
         },
-        soloLista = muelle.soloLista,
+        soloLista = muelle.soloLista && muelle.puesta == null && (visible?.destination?.route ?: SIN_NADA) == SIN_NADA,
         detalle = { cabecera ->
             val puesta = muelle.puesta
             Box(Modifier.fillMaxSize()) {
@@ -338,7 +339,8 @@ fun NxListaYPanel(
                 }
             }
         }
-        if (!soloLista) NxPanel(ancho - anchoLista, Modifier.weight(1f).fillMaxHeight()) {
+        // Sin ancho en vez de quitarlo: su navegación sigue viva y lo que se abra después tiene a dónde llegar.
+        NxPanel(if (soloLista) ancho else ancho - anchoLista, if (soloLista) Modifier.width(0.dp).fillMaxHeight().clipToBounds() else Modifier.weight(1f).fillMaxHeight()) {
             CompositionLocalProvider(LocalNxCabeceraAcciones provides cabeceraDetalle, LocalNxEnPanelDerecho provides true) {
                 detalle(cabeceraDetalle)
             }

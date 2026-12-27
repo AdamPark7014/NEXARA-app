@@ -144,6 +144,9 @@ internal fun HojaDeGasto(
         accionHabilitada = !rechaza || motivo.isNotBlank(),
         accionCargando = enviando,
         motivoDeshabilitada = "Escribe por qué se rechaza",
+        // Fijo abajo: dentro de la ficha quedaba escondido bajo el comprobante.
+        etiquetaDestructiva = if (decide && !pidiendoMotivo && GastosRules.puedeAutorizar(gasto)) "Rechazar" else null,
+        onDestructiva = { if (!enviando) pidiendoMotivo = true },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
@@ -172,7 +175,8 @@ internal fun HojaDeGasto(
             }
         }
 
-        Column(Modifier.fillMaxWidth()) {
+        // Al rechazar, el motivo sube junto al importe: el comprobante ya se vio.
+        if (!rechaza) Column(Modifier.fillMaxWidth()) {
             DatoDeGasto("Fecha del gasto", GastosRules.fechaLarga(gasto.fechaGasto ?: gasto.fechaSolicitud))
             DatoDeGasto("Categoría", GastosRules.categoriaTexto(gasto))
             DatoDeGasto("De quién", GastosRules.solicitanteTexto(gasto))
@@ -181,7 +185,7 @@ internal fun HojaDeGasto(
             DatoDeGasto("Folio contable", gasto.contabilidadRef?.trim()?.ifEmpty { null })
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (!rechaza) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             NxDenseSectionHeader(
                 title = "Comprobante",
                 hint = if (faltaTicket) "Sin él, el gasto no se puede deducir" else null,
@@ -214,7 +218,6 @@ internal fun HojaDeGasto(
                 pidiendoMotivo = pidiendoMotivo,
                 motivo = motivo,
                 onMotivoChange = { motivo = it },
-                onPedirMotivo = { pidiendoMotivo = true },
                 onCancelarMotivo = {
                     pidiendoMotivo = false
                     motivo = ""
@@ -263,7 +266,7 @@ internal fun HojaDeGasto(
     }
 }
 
-/** Lo secundario de decidir (rechazar, su motivo, el comprobante del pago) y las explicaciones; la acción va fija abajo en la hoja. */
+/** Lo secundario de decidir (el motivo del rechazo, el comprobante del pago) y las explicaciones; la acción va fija abajo en la hoja. */
 @Composable
 private fun AccionesDeGasto(
     gasto: GastoDto,
@@ -271,7 +274,6 @@ private fun AccionesDeGasto(
     pidiendoMotivo: Boolean,
     motivo: String,
     onMotivoChange: (String) -> Unit,
-    onPedirMotivo: () -> Unit,
     onCancelarMotivo: () -> Unit,
     comprobante: ComprobanteAdjunto?,
     onComprobante: (ComprobanteAdjunto?) -> Unit,
@@ -299,13 +301,6 @@ private fun AccionesDeGasto(
             GastosRules.puedeAutorizar(gasto) -> {
                 // El servidor negaría esta aprobación (FIN-08): se dice por qué en vez de ofrecer un botón que falla.
                 motivoNoAutorizar?.let { Text(it, fontSize = 13.sp, color = NxColors.WarningText) }
-                NxSecondaryButton(
-                    "Rechazar",
-                    onClick = onPedirMotivo,
-                    enabled = !enviando,
-                    modifier = Modifier.fillMaxWidth(),
-                    contentColor = NxColors.DangerText,
-                )
             }
 
             GastosRules.puedePagar(gasto) -> {

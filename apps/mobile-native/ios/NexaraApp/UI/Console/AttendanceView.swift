@@ -84,6 +84,9 @@ final class AttendanceVM: ObservableObject {
     @Published var mineError: String?
     /// Falló la lectura y no hay nada de ese día: no se puede decir «aún no registras tu entrada».
     var jornadaSinLeer: Bool { mineError != nil && myPunches.isEmpty && !isOpen }
+    /// Todavía no contesta el servidor y no hay nada guardado: ni «aún no registras tu entrada» ni su botón.
+    var jornadaPorSaber: Bool { !jornadaConsultada && myPunches.isEmpty && !isOpen }
+    private var pestanaDecidida = false
     /// Ya se preguntó por la jornada (haya contestado o no). Antes de eso, «Sin entrada registrada» sería una suposición.
     @Published private(set) var jornadaConsultada = false
     /// Mi falta justificada del día que se ve (solo se pregunta si no checé entrada).
@@ -325,6 +328,11 @@ final class AttendanceVM: ObservableObject {
             guard fecha == dateString else { return }
             members = lista
             teamError = nil
+            // «Equipo» sin nadie a cargo no dice nada: quien también checa abre en «Mía». Se decide una vez.
+            if !pestanaDecidida {
+                pestanaDecidida = true
+                if tab == .equipo, canRegisterSelf, !rows.contains(where: { !$0.isMe }) { tab = .mia }
+            }
             if let board = try? await CoreRepository.shared.teamBoard(desde: fecha, hasta: fecha) {
                 sinEntradaIds = TrabajandoSinEntrada.ids(
                     board.users.map {
@@ -386,7 +394,8 @@ final class AttendanceVM: ObservableObject {
     func loadMine() async {
         guard canRegisterSelf else { return }
         let fecha = dateString
-        defer { if fecha == dateString { jornadaConsultada = true } }
+        // Cancelada (se cambió de pestaña) no contestó nada: no cuenta como consultada ni como error.
+        defer { if fecha == dateString, !Task.isCancelled { jornadaConsultada = true } }
         do {
             current = try await ConsoleRepository.shared.attendanceCurrentItem()
             let punches = try await AsistenciasRepository.shared.myPunches(date: fecha)
@@ -397,6 +406,7 @@ final class AttendanceVM: ObservableObject {
             }
             mineError = nil
         } catch {
+            guard !Task.isCancelled else { return }
             mineError = error.toUserMessage(fallback: "No se pudo leer tu jornada de hoy")
         }
         // Sin entrada ese día puede haber una falta justificada: solo entonces se pregunta.

@@ -54,7 +54,7 @@ struct FacturasView: View {
             if let abrirId { destino = abrirId }
             await modelo.cargar()
         }
-        .nxDetalle(item: $destino, id: { $0 }, vacio: "Elige una factura", "Aquí ves su detalle sin perder la lista.") { id in
+        .nxDetalle(item: $destino, id: { $0 }, activo: modelo.facturas?.isEmpty != true, vacio: "Elige una factura", "Aquí ves su detalle sin perder la lista.") { id in
             FacturaDetalleView(facturaId: id, onCambio: { Task { await modelo.cargar() } })
                 .nxBrandNavBar(title: "Factura")
         }

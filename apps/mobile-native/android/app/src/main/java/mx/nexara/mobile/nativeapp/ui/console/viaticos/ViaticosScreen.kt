@@ -58,6 +58,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSnackbarHost
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSoloLista
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
@@ -123,6 +124,8 @@ fun ViaticosScreen(
         }
     }
     val enEquipo = actual == Pestana.EQUIPO
+    // Sin viáticos no hay qué elegir: en tableta la pantalla usa todo el ancho.
+    NxSoloLista(!state.loading && state.vacio && porFacturar.isEmpty())
 
     // Quien atiende abre en lo que le espera. Se decide una vez, al leer del servidor: al resolver el último no lo mueve de pestaña.
     LaunchedEffect(state.loading) {

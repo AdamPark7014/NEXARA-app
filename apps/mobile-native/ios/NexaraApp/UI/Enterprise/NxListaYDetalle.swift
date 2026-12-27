@@ -71,6 +71,8 @@ private struct NxPanelesView<Lista: View, Detalle: View>: View {
     let abierto: Int?
     /// Lo abierto, completo: al cambiar, el panel se vuelve a entregar.
     let clave: AnyHashable?
+    /// Apagado, lo que se ve no abre detalle y la pantalla usa todo el ancho.
+    var activo = true
     let lista: Lista
     @ViewBuilder let detalle: () -> Detalle
 
@@ -83,7 +85,7 @@ private struct NxPanelesView<Lista: View, Detalle: View>: View {
 
     var body: some View {
         lista
-            .environment(\.nxDosColumnas, false)
+            .transformEnvironment(\.nxDosColumnas) { if activo { $0 = false } }
             .environment(\.nxAbierto, abierto)
             .onAppear {
                 aLaVista = true
@@ -94,10 +96,15 @@ private struct NxPanelesView<Lista: View, Detalle: View>: View {
                 chrome?.quitarPanel(token)
             }
             .onChange(of: clave) { _, _ in if aLaVista { entregar() } }
+            .onChange(of: activo) { _, _ in if aLaVista { entregar() } }
             .onChange(of: dibujo) { _, _ in if aLaVista { entregar() } }
     }
 
     private func entregar() {
+        guard activo else {
+            chrome?.quitarPanel(token)
+            return
+        }
         chrome?.ponerPanel(NxPanelDerecho(token: token, contenido: AnyView(
             detalle()
                 .environment(\.nxAcentoModulo, acento)
@@ -135,11 +142,8 @@ private struct NxDetalleDeItemModifier<Item: Hashable, Destino: View>: ViewModif
     @Environment(\.nxAnchoDePaneles) private var ancho
 
     func body(content: Content) -> some View {
-        if ancho != nil, !activo {
-            // Lo que se ve ahora no abre detalle: la pantalla usa todo el ancho.
-            content
-        } else if ancho != nil {
-            NxPanelesView(abierto: item.flatMap(id), clave: item.map { AnyHashable($0) }, lista: content) {
+        if ancho != nil {
+            NxPanelesView(abierto: item.flatMap(id), clave: item.map { AnyHashable($0) }, activo: activo || item != nil, lista: content) {
                 // Con `.id`, tocar otro renglón estrena la pantalla en vez de reciclar la del anterior.
                 vacio.navigationDestination(item: $item) { abierto in
                     // La lista está a la vista: su detalle no lleva flecha de volver. Un formulario (sin id) sí.

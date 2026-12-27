@@ -50,6 +50,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSnackbarHost
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSoloLista
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
@@ -258,6 +259,8 @@ internal fun ReunionesPantalla(
     acciones: AccionesReuniones,
     pie: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {},
 ) {
+    // Con la agenda vacía no hay qué elegir: en tableta la pantalla usa todo el ancho.
+    NxSoloLista(viendo.vista == VistaReuniones.AGENDA && s.tablero != null && s.tablero.agenda.isNullOrEmpty() && s.tablero.ahora.isNullOrEmpty())
     // «Grabar» y «Nueva reunión» en la barra, igual que en iPhone: lo primero que se ve es la agenda.
     if (acciones.grabar != null || acciones.nueva != null) {
         NxCabeceraAcciones {

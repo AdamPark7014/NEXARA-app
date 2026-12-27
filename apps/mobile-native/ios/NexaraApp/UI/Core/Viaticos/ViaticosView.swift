@@ -294,7 +294,7 @@ struct ViaticosView: View {
                 Task { await cargar() }
             })
         }
-        .nxDetalle(item: $destino, id: { $0.id }, vacio: "Elige un viático", "Aquí ves sus tickets sin perder la lista.") { item in
+        .nxDetalle(item: $destino, id: { $0.id }, activo: cargando || !vacio || !porFacturar.isEmpty, vacio: "Elige un viático", "Aquí ves sus tickets sin perder la lista.") { item in
             ViaticoDetalleView(
                 viaticoId: item.id,
                 onCambio: { Task { await cargar() } },

@@ -392,6 +392,7 @@ struct GeoPhotoCaptureView: View {
                         }
                     }
                     .disabled(!puedeDisparar || working)
+                    .opacity(puedeDisparar ? 1 : 0.35)
                     .accessibilityLabel("Tomar foto")
                     Spacer()
                     Button {

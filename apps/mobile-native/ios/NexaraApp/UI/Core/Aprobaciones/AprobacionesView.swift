@@ -635,7 +635,7 @@ struct AprobacionesView: View {
             Text(falloAlDecidir ?? "")
         }
         // La actividad va con el id en negativo: así no marca el renglón de una firma que tenga su mismo número.
-        .nxDetalle(item: $abierta, id: { $0.esActividad ? -$0.id : $0.id }, vacio: "Elige qué revisar", "Aquí ves el detalle sin perder la lista.") { destino in
+        .nxDetalle(item: $abierta, id: { $0.esActividad ? -$0.id : $0.id }, activo: modelo.estadoPantalla != .vacio, vacio: "Elige qué revisar", "Aquí ves el detalle sin perder la lista.") { destino in
             if destino.esActividad {
                 ActivityCoreDetailView(activityId: destino.id, initialTab: "evidencias")
                     .nxBrandNavBar(title: "Actividad")

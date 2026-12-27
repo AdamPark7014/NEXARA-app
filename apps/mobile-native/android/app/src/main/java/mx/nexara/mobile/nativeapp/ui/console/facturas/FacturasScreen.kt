@@ -45,6 +45,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetric
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPastilla
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSoloLista
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
@@ -79,6 +80,8 @@ fun FacturasScreen(
     }
 
     val todas = state.facturas
+    // Sin facturas no hay qué elegir: en tableta la pantalla usa todo el ancho.
+    NxSoloLista(todas?.isEmpty() == true)
     val visibles = remember(todas, state.filtro, state.consulta) { FacturasRules.aplicar(todas.orEmpty(), state.filtro, state.consulta) }
 
     NxScreenScaffold(isRefreshing = state.refrescando, onRefresh = vm::refrescar) {

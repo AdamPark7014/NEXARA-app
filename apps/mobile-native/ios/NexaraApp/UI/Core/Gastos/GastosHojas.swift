@@ -82,6 +82,10 @@ struct HojaDeGasto: View {
         return nil
     }
 
+    private func rechazable(_ gasto: Gasto) -> Bool {
+        gasto.idServidor != nil && modelo.puedeDecidir && !pidiendoMotivo && GastosRules.puedeAutorizar(gasto)
+    }
+
     @ViewBuilder
     private func hoja(_ gasto: Gasto) -> some View {
         let accion = accionPrincipal(gasto)
@@ -92,6 +96,9 @@ struct HojaDeGasto: View {
             actionEnabled: accion?.habilitada ?? false,
             actionLoading: modelo.enviando,
             disabledReason: accion?.motivo,
+            // Fijo abajo: dentro de la ficha quedaba escondido bajo el comprobante.
+            destructiveLabel: rechazable(gasto) ? "Rechazar" : nil,
+            onDestructive: { pidiendoMotivo = true },
             size: .alta,
             dismissDisabled: modelo.enviando,
             onCancel: onCerrar,
@@ -179,7 +186,8 @@ struct HojaDeGasto: View {
                 }
             }
 
-            if !datos.isEmpty {
+            // Al rechazar, el motivo sube junto al importe: el comprobante ya se vio.
+            if !datos.isEmpty, !pidiendoMotivo {
                 NxFormGroup {
                     ForEach(Array(datos.enumerated()), id: \.offset) { indice, dato in
                         if indice > 0 { NxInsetDivider() }
@@ -193,7 +201,9 @@ struct HojaDeGasto: View {
                 }
             }
 
-            if faltaTicket {
+            if pidiendoMotivo {
+                EmptyView()
+            } else if faltaTicket {
                 NxFormGroup(header: "Comprobante", footer: "Sin él, el gasto no se puede deducir.") {
                     NxFormRow("Este gasto no tiene comprobante", trailing: {
                         Image(systemName: "exclamationmark.circle")
@@ -291,7 +301,7 @@ struct HojaDeGasto: View {
     }
 
     /// Lo que se puede hacer ahora mismo con este gasto. La acción primaria vive en la barra de la hoja;
-    /// aquí solo va lo secundario (rechazar, el motivo) y las explicaciones.
+    /// aquí solo va lo secundario (el motivo) y las explicaciones.
     @ViewBuilder
     private func acciones(_ gasto: Gasto) -> some View {
         VStack(alignment: .leading, spacing: NxSpacing.s) {
@@ -319,9 +329,6 @@ struct HojaDeGasto: View {
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.warningText)
                         .fixedSize(horizontal: false, vertical: true)
-                }
-                NxSecondaryButton("Rechazar", enabled: !modelo.enviando, fullWidth: true, tint: NxColors.dangerText) {
-                    pidiendoMotivo = true
                 }
             } else if GastosRules.puedePagar(gasto) {
                 Text("Al marcarlo, queda registrado en contabilidad con su folio.")

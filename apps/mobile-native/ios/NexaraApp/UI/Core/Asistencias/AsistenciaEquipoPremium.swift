@@ -66,7 +66,7 @@ struct AsistenciaMiDiaFranja: View {
     let onMark: (String) -> Void
 
     private var visible: Bool {
-        vm.canRegisterSelf && vm.isToday && (vm.openedOnAnotherDay || (vm.canMarkEntry && vm.miFalta == nil))
+        vm.canRegisterSelf && vm.isToday && !vm.jornadaPorSaber && (vm.openedOnAnotherDay || (vm.canMarkEntry && vm.miFalta == nil))
     }
 
     var body: some View {

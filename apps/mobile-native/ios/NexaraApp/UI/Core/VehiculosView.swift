@@ -79,7 +79,29 @@ struct VehiculosView: View {
                 estado: FlotillaRules.estadoDeUnidad(vehiculo, solicitudes: datos.solicitudes),
                 onElegir: { elegida = vehiculo }
             )
+            // En su renglón: en el iPad el menú sale junto a la unidad que se tocó, no arriba de la pantalla.
+            .confirmationDialog(
+                vehiculo.titulo,
+                isPresented: Binding(get: { elegida?.id == vehiculo.id }, set: { if !$0 { elegida = nil } }),
+                titleVisibility: .visible
+            ) { opcionesDe(vehiculo) }
         }
+    }
+
+    @ViewBuilder
+    private func opcionesDe(_ vehiculo: VehiculoFlota) -> some View {
+        Button(FlotillaRules.accionRegistrarSalida) {
+            abrirChecklist(ChecklistRequest(
+                accion: .salida(asignacion: vehiculo.id, inventario: true),
+                vehiculo: vehiculo.titulo,
+                odometroInicio: nil,
+                vehiculoId: vehiculo.id
+            ))
+        }
+        if !laPediste(vehiculo) {
+            Button("Pedir para otro día") { pidiendo = PedirVehiculo(vehiculoId: vehiculo.id) }
+        }
+        Button("Cancelar", role: .cancel) {}
     }
 
     private var vacio: Bool {
@@ -125,26 +147,6 @@ struct VehiculosView: View {
         // Al volver de «Revisión» el recuento ya cambió.
         .onAppear { Task { await cargarPorRevisar() } }
         .avisoSnackbar($mensaje)
-        // Tocar una unidad libre: sus dos acciones en la hoja de acciones del sistema (antes, dos botones por fila).
-        .confirmationDialog(
-            elegida?.titulo ?? "",
-            isPresented: Binding(get: { elegida != nil }, set: { if !$0 { elegida = nil } }),
-            titleVisibility: .visible,
-            presenting: elegida
-        ) { vehiculo in
-            Button(FlotillaRules.accionRegistrarSalida) {
-                abrirChecklist(ChecklistRequest(
-                    accion: .salida(asignacion: vehiculo.id, inventario: true),
-                    vehiculo: vehiculo.titulo,
-                    odometroInicio: nil,
-                    vehiculoId: vehiculo.id
-                ))
-            }
-            if FlotillaRules.estadoDeUnidad(vehiculo, solicitudes: datos.solicitudes).texto != "Solicitud pendiente" {
-                Button("Pedir para otro día") { pidiendo = PedirVehiculo(vehiculoId: vehiculo.id) }
-            }
-            Button("Cancelar", role: .cancel) {}
-        }
         // Las dos son `NxSheet` (la hoja única): el «Cancelar» lo pone la hoja y pregunta antes de tirar fotos.
         // Con la captura guiada prendida, salida y regreso van por sus 5 pasos; apagada, el check list de siempre.
         .sheet(item: $checklist) { req in

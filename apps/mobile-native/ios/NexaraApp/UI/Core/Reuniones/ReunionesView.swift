@@ -97,6 +97,7 @@ struct ReunionesView: View {
         .nxDetalle(
             item: $destino,
             id: { if case .ficha(let id, grabar: _) = $0 { return id } else { return nil } },
+            activo: !agendaVacia,
             vacio: "Elige una reunión", "Aquí ves sus acuerdos sin perder la lista."
         ) { pantalla($0) }
         .nxAvisoCorto($modelo.mensaje)
@@ -108,6 +109,12 @@ struct ReunionesView: View {
         case .minutas: await modelo.cargarMinutas()
         case .llamadas: await historial.cargar()
         }
+    }
+
+    /// Sin nada en la agenda no hay qué elegir: en iPad la pantalla usa todo el ancho.
+    private var agendaVacia: Bool {
+        guard vista == .agenda, let t = modelo.tablero else { return false }
+        return (t.agenda ?? []).isEmpty && (t.ahora ?? []).isEmpty
     }
 
     private func refrescar() async {
