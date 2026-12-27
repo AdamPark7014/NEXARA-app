@@ -24,18 +24,17 @@ Registrar viático
 Registrar viático
 Cargar gasolina
 Cargar gasolina
-Tu lugar, Administración y mandos, esta semana: Sin lugar aún. Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
-Tu lugar esta semana, Sin lugar aún
-Tu lugar esta semana
+Tu lugar, Sin lugar aún
+Tu lugar
 Sin lugar aún
-Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
 Semana
 Mes
+Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
 Tu día
 Tu meta de hoy
-0 de 1 actividades hechas
+0 de 1 actividad hecha
 0 %
-En jornada desde 16:07
+En jornada desde 19:57
 GPS activo
 19 min
 hoy
@@ -43,9 +42,6 @@ Comida
 Comida
 Terminar jornada
 ¿Qué sigue?
-Retomar AN-0009
-Conciliar gastos de la semana
-Abrir
 Archivar comprobantes del mes
 Contabilidad · 1 hora
 Empezar
@@ -67,11 +63,10 @@ Servicios, Pólizas y tickets
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
-Operativo, 1 tarea
-Operativo, 1, tarea
+Operativo, Actividades y traslados
+Operativo, Actividades y traslados
 Operativo
-1
-tarea
+Actividades y traslados
 Inicio
 Inicio
 Inicio

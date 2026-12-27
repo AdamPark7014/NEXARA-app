@@ -7,51 +7,51 @@ Semana · 21–27 dic 2026
 Periodo siguiente
 Elegir periodo
 Sin monto
-Ana Solís, Sin sueldo capturado, $0.00
+Ana Solís, Sin sueldo capturado, —
 AS
 Ana Solís
 Sin sueldo capturado
-$0.00
-Diego Santillán, Sin sueldo capturado, $0.00
+—
+Diego Santillán, Sin sueldo capturado, —
 DS
 Diego Santillán
 Sin sueldo capturado
-$0.00
-Elena Castro, Sin sueldo capturado, $0.00
+—
+Elena Castro, Sin sueldo capturado, —
 EC
 Elena Castro
 Sin sueldo capturado
-$0.00
-Fernando Lara, Sin sueldo capturado, $0.00
+—
+Fernando Lara, Sin sueldo capturado, —
 FL
 Fernando Lara
 Sin sueldo capturado
-$0.00
-Hugo Paredes, Sin sueldo capturado, $0.00
+—
+Hugo Paredes, Sin sueldo capturado, —
 HP
 Hugo Paredes
 Sin sueldo capturado
-$0.00
-Jorge Luna, Sin sueldo capturado, $0.00
+—
+Jorge Luna, Sin sueldo capturado, —
 JL
 Jorge Luna
 Sin sueldo capturado
-$0.00
-Marco Ruiz, Sin sueldo capturado, $0.00
+—
+Marco Ruiz, Sin sueldo capturado, —
 MR
 Marco Ruiz
 Sin sueldo capturado
-$0.00
-Pablo Nieto, Sin sueldo capturado, $0.00
+—
+Pablo Nieto, Sin sueldo capturado, —
 PN
 Pablo Nieto
 Sin sueldo capturado
-$0.00
-Sofía Vega, Sin sueldo capturado, $0.00
+—
+Sofía Vega, Sin sueldo capturado, —
 SV
 Sofía Vega
 Sin sueldo capturado
-$0.00
+—
 Pagar
 Semana
 Lista de pagos

@@ -13,24 +13,23 @@ Servicios, Pólizas y tickets
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
-Operativo, 9 tareas
-Operativo, 9, tareas
+Operativo, Actividades y traslados
+Operativo, Actividades y traslados
 Operativo
-9
-tareas
+Actividades y traslados
 Tu equipo en el mapa
 Ver a todos
 Mapa del equipo: 9 en campo
 9 en campo · todos, 8, en sitio, 1, sin actividad
 JL
+HP
+DS
+AS
 FL
+PN
+MR
 SV
 EC
-AS
-HP
-PN
-DS
-MR
 9 en campo · todos
 8
 en sitio
@@ -66,11 +65,6 @@ En jornada
 Checaron entrada y siguen dentro
 9
 de 9
-Índice del equipo, Últimos 7 días, con pocas entregas, 0, de 100
-Índice del equipo
-Últimos 7 días, con pocas entregas
-0
-de 100
 Actividades a tiempo, 1 de 1 a tiempo, 100 %
 Actividades a tiempo
 1 de 1 a tiempo

@@ -7,10 +7,9 @@ PN
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
-Operativo, 2 tareas
+Operativo, Actividades y traslados
 Operativo
-2
-tareas
+Actividades y traslados
 Todos
 Desempeño
 Desempeño

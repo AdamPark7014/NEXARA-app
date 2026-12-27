@@ -75,6 +75,7 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
+  25 403 GET /api/operativo/resumen · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/operativo/resumen
   20 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general
   15 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
   14 403 GET /api/gps/team · usuario 24 · La ubicación del equipo la ven dirección, Recursos Humanos y el jefe de cada quien

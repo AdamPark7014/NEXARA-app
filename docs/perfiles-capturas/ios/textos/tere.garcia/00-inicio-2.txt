@@ -24,14 +24,14 @@ Tu equipo en el mapa
 Ver a todos
 Mapa del equipo: 9 en campo
 9 en campo · todos, 9, en sitio
-AS
-PN
+JL
 HP
-SV
 DS
 EC
-JL
+AS
+PN
 FL
+SV
 MR
 9 en campo · todos
 9

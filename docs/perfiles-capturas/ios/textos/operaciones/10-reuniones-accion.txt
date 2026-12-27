@@ -7,11 +7,11 @@ Planeación semanal
 Revisión de avances
 Junta de cierre
 Extraordinaria
-Día: 26 dic
-26 dic
+Día: 28 dic
+28 dic
 Día
-Hora: 16:00
-16:00
+Hora: 10:00
+10:00
 Hora
 ¿De qué es?
 Interna
@@ -27,4 +27,5 @@ Agregar invitado de fuera
 Si la dejas vacía, se pone la del tipo de reunión.
 Avisarles en su teléfono
 Les llega con el día y la hora.
+Elige a quién convocar.
 Convocar

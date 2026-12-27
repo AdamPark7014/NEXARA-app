@@ -2,5 +2,5 @@ Cancelar
 Nueva cotización
 ¿Qué vas a cotizar?
 Qué y para quién
-Ej.: cámaras para la bodega de IPADE
+Ej.: cámaras para la bodega de Plaza Norte
 Empezar a cotizar

@@ -14,7 +14,7 @@ Servicio
 Cliente
 Interno
 No es de ningún cliente: queda como documento interno.
-Empieza un renglón con «## » para un apartado y con «- » para una viñeta. La portada, el folio y la firma los pone NEXARA.
+La portada, el folio y la firma se ponen solos. Un renglón que empieza con guion sale como viñeta.
 Vista previa
 Vista previa
 Escribe el asunto

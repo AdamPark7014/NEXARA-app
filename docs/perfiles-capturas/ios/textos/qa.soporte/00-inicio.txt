@@ -4,7 +4,7 @@ Notificaciones, 3 sin leer
 3
 Tu perfil
 AS
-Todo al día
+Sin actividades pendientes
 Lo que te asignen aparece aquí.
 Ver todas mis actividades
 Accesos rápidos
@@ -17,17 +17,16 @@ Cargar gasolina
 Cargar gasolina
 Sacar vehículo
 Sacar vehículo
-Tu lugar, Campo y soporte, esta semana: Sin lugar aún. Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
-Tu lugar esta semana, Sin lugar aún
-Tu lugar esta semana
+Tu lugar, Sin lugar aún
+Tu lugar
 Sin lugar aún
-Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
 Semana
 Mes
+Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
 Tu día
-En jornada desde 16:07
+En jornada desde 19:57
 GPS activo
-39 min
+40 min
 hoy
 Comida
 Comida
