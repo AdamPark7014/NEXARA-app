@@ -138,9 +138,11 @@ def entrar(cuenta):
 
 def modulos():
     """Abre Módulos y devuelve el árbol, o nada si la app no trae esa pestaña."""
-    boton = buscar(arbol(), CASA)
+    raiz = arbol()
+    boton = buscar(raiz, CASA)
     if boton is None:
-        return None
+        # En tableta, ya dentro de Módulos, el buscador de arriba no sale: la pantalla trae el suyo.
+        return raiz if buscar(raiz, r"^M[oó]dulo, cliente, folio") is not None else None
     tocar(boton, 3)
     return arbol()
 
