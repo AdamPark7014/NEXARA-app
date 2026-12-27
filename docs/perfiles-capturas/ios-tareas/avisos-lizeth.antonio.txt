@@ -10,7 +10,7 @@ LISTA     lizeth.antonio · Rechazar una compra con motivo
 LISTA     lizeth.antonio · Dar de alta una unidad
 LISTA     tere.garcia · Aprobar un permiso
 LISTA     tere.garcia · Rechazar vacaciones con motivo
-LISTA     tere.garcia · Convocar una reunión
+ATORADA   tere.garcia · Convocar una reunión · paso 7 de 10: ["toca", "^Marco Ruiz"]
 LISTA     tere.garcia · Registrar una incidencia
 LISTA     tere.garcia · Pedir un perfil a la IA
 LISTA     tere.garcia · Dar de alta a una persona

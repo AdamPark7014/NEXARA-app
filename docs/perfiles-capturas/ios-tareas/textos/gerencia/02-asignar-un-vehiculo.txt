@@ -10,9 +10,9 @@ Revisión
 Nada por revisar
 Prestados
 Asignar
-Nissan NP300 blanca, Ana Solís · regresa hoy, 19:26, Estado: Por salir
+Nissan NP300 blanca, Ana Solís · regresa hoy, 09:19, Estado: Por salir
 Nissan NP300 blanca
-Ana Solís · regresa hoy, 19:26
+Ana Solís · regresa hoy, 09:19
 Por salir
 Toyota Hilux gris, Marco Ruiz · regresa hoy, 18:00, Estado: Por salir
 Toyota Hilux gris
@@ -22,20 +22,20 @@ Mantenimiento y papeles, Servicios, seguro, verificación y datos de la unidad
 Mantenimiento y papeles
 Servicios, seguro, verificación y datos de la unidad
 Solicitudes por aprobar · 1
-Chevrolet Tornado · TSK-77-20, Pablo Nieto, 26 dic, 15:32 → 26 dic, 20:26, «Llevar cámaras y escalera»
+Chevrolet Tornado · TSK-77-20, Pablo Nieto, 27 dic, 05:25 → 27 dic, 10:19, «Llevar cámaras y escalera»
 Chevrolet Tornado · TSK-77-20
 Pablo Nieto
-26 dic, 15:32 → 26 dic, 20:26
+27 dic, 05:25 → 27 dic, 10:19
 «Llevar cámaras y escalera»
 Rechazar
 Aprobar
 Este mes
-Costo del mes, $0.00
+Costo del mes, —
 Costo del mes
-$0.00
-Recorridos, 0 km
+—
+Recorridos, —
 Recorridos
-0 km
+—
 Por kilómetro, —
 Por kilómetro
 —
@@ -55,12 +55,14 @@ Toyota Hilux gris: sin ficha
 Súbele el manual y sus datos para sacarle costo y programa de servicio.
 Flotilla
 3 en total, 0 afuera
-Chevrolet Tornado · TSK-77-20, Estado: Disponible
+Chevrolet Tornado · TSK-77-20, La pidió Pablo Nieto, Estado: Pedida
 Chevrolet Tornado · TSK-77-20
-Disponible
-Nissan NP300 blanca · TRB-41-08, Estado: Disponible
+La pidió Pablo Nieto
+Pedida
+Nissan NP300 blanca · TRB-41-08, Apartada para Ana Solís, Estado: Apartada
 Nissan NP300 blanca · TRB-41-08
-Disponible
+Apartada para Ana Solís
+Apartada
 Toyota Hilux gris · TPD-52-31, Estado: Disponible
 Toyota Hilux gris · TPD-52-31
 Disponible

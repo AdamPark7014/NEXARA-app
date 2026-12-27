@@ -29,6 +29,8 @@ Vigencia
 15 días
 Con IVA
 Se suma el 16 % al total
+Cotizar en dólares (USD)
+Los precios van en pesos
 Las de tu empresa. Tócalas para cambiarlas solo aquí.
 Dónde va el margen
 Margen antes del IVA, El margen entra al subtotal y el IVA se calcula sobre él

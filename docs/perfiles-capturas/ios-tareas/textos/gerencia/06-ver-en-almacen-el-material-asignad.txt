@@ -1,6 +1,6 @@
 Almacén
-Herramientas
-Herramientas
+Material
+Material
 Asignar material
 Filtro: Por atender
 Por atender
@@ -37,12 +37,6 @@ Conector RJ45 Cat 6
 Para el acceso
 Rechazar
 Aprobar
-Préstamos
-Inventario
-Kits
-Mi kit
-Mis préstamos
-Material
 Inicio
 Inicio
 Inicio

@@ -31,7 +31,7 @@ Nueva actividad
 Toca: levantamiento
 Asigna a la gente y diles qué documentar; la IA te ayuda a redactarlo.
 Asignar levantamiento
-Al plan le falta 6 cosas
+Al plan le faltan 6 cosas
 Objetivo y entregable, Define el objetivo o un resumen de alcance y al menos un entregable.
 Objetivo y entregable
 Define el objetivo o un resumen de alcance y al menos un entregable.
@@ -52,6 +52,6 @@ Acta de entrega
 Sube el acta o documento de entrega.
 Resumen
 Inicio
-26 dic
+27 dic
 Entrega
-26 dic
+27 dic
