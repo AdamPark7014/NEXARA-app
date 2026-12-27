@@ -10,8 +10,8 @@ LISTA     gerencia · Convocar una reunión
 LISTA     gerencia · Ver las reglas de la empresa
 LISTA     gerencia · Apagar una regla
 LISTA     gerencia · Llegar a cambiar un parámetro
-ATORADA   gerencia · Prender las llamadas · paso 4 de 8: ('toca', '^Llamar desde Nexara')
-ATORADA   gerencia · Llegar a cambiar a quién le suena un área · paso 4 de 7: ('ve', '^Segundos que suena')
+LISTA     gerencia · Prender las llamadas
+LISTA     gerencia · Llegar a cambiar a quién le suena un área
 LISTA     gerencia · Llegar a cambiar quién firma
 LISTA     gerencia · Llegar a corregir la asistencia de alguien
 

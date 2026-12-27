@@ -1,6 +1,14 @@
 Resumen
 Reglas
 Empresa
+Dos personas editan lo mismo
+Sin fecha de inicio
+Aviso antes del cierre de jornada
+Sin fecha de inicio
+Folio de actividad sin choques
+Sin fecha de inicio
+Vigilante de datos
+Revisa las reglas de los datos cada mañana a las 7:40. Solo lee.
 Caja negra de errores
 Cuenta los errores que ve la gente, sin saber quién.
 Envíos repetidos
@@ -13,12 +21,6 @@ Relleno de la complejidad sugerida
 Llena la complejidad sugerida de las actividades que no la tienen.
 Apagadas
 Mirar las evidencias antes que el jefe
-Desde 26 dic
-Cada quien ve solo lo suyo
-Cotizaciones, precios y evidencias: las propias, las de su gente y las compartidas.
-Captura guiada al sacar un vehículo
-Cinco pasos con fotos, y la actividad para la que sale.
-Historial que no se borra
 Volver
 Centro de control
 Inicio
