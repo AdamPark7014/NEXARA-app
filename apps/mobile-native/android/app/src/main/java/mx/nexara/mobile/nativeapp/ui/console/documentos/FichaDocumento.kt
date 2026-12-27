@@ -51,6 +51,7 @@ import mx.nexara.mobile.nativeapp.ui.console.documentos.DocumentosRules.Tipo
 import mx.nexara.mobile.nativeapp.ui.console.documentos.DocumentosRules.TipoBloque
 import mx.nexara.mobile.nativeapp.ui.correcciones.CorregirBoton
 import mx.nexara.mobile.nativeapp.ui.correcciones.ModuloCorreccion
+import mx.nexara.mobile.nativeapp.ui.enterprise.LocalNxEnPanelDerecho
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
@@ -95,7 +96,8 @@ internal fun FichaDocumento(
             error = e.toUserMessage("No se pudo abrir el documento")
         }
     }
-    BackHandler(onBack = onVolver)
+    // Al lado de su lista, el gesto de atrás lo lleva el panel.
+    BackHandler(enabled = !LocalNxEnPanelDerecho.current, onBack = onVolver)
 
     fun accion(nombre: String, falla: String, bloque: suspend () -> Unit) {
         if (ocupado != null) return

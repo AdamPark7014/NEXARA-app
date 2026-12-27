@@ -372,6 +372,7 @@ struct DocumentosView: View {
                                 if i > 0 { NxAgrupadaDivisor() }
                                 Button { abierto = d } label: { fila(d) }
                                     .buttonStyle(.plain)
+                                    .nxRenglonAbierto(d.id)
                             }
                         }
                         .nxCard(padding: 0)
@@ -391,7 +392,11 @@ struct DocumentosView: View {
             await cargar()
         }
         .nxRecargable { await cargar() }
-        .navigationDestination(item: $abierto) { d in
+        .nxAbrirPrimero(estado.datos?.first?.id) { _ in abierto = estado.datos?.first }
+        .nxDetalle(
+            item: $abierto, id: { $0.id }, activo: estado.datos?.isEmpty != true,
+            vacio: "Elige un documento", "Aquí lo lees sin perder la lista."
+        ) { d in
             DocumentoDetalleView(id: d.id) { Task { await cargar() } }
                 .id(d.id)
         }

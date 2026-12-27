@@ -490,7 +490,7 @@ internal object ConsoleRoutes {
     fun boardPerson(userId: Long): String = "console/board/$userId"
 
     /** Las listas que en tableta acostada llevan su detalle al lado ([mx.nexara.mobile.nativeapp.ui.enterprise.NxListaConDetalle]). */
-    val CON_DETALLE_AL_LADO: Set<String?> = setOf(Activities, Clients, Proyectos, Cotizaciones, Facturas, Viaticos, Reuniones, Gastos, Aprobaciones, Usuarios, PagosEmpleados, Almacen, KpisEquipo, Vehiculos)
+    val CON_DETALLE_AL_LADO: Set<String?> = setOf(Activities, Clients, Proyectos, Cotizaciones, Facturas, Viaticos, Reuniones, Gastos, Aprobaciones, Usuarios, PagosEmpleados, Almacen, KpisEquipo, Vehiculos, Documentos)
 
     fun forModule(module: CoreModule): String = when (module) {
         CoreModule.ACTIVIDADES -> Activities
@@ -1675,8 +1675,18 @@ fun ConsoleNavHost(
                     )
                 }
             }
-            nxComposable(ConsoleRoutes.Documentos, style = NxNavAnimStyle.Push) {
-                if (CoreExtraModule.DOCUMENTOS in extras) mx.nexara.mobile.nativeapp.ui.console.documentos.DocumentosScreen()
+            nxComposable(ConsoleRoutes.Documentos, style = NxNavAnimStyle.Push) { entry ->
+                NxListaConDetalle(
+                    entrada = entry,
+                    irA = irA,
+                    nada = NxTextoNada("Elige un documento", "Aquí lo lees sin perder la lista."),
+                    dibujo = dibujoDeModulo,
+                    tituloDe = ::tituloDeRuta,
+                    barraDeLista = barraDeLista,
+                    rutas = rutasDeDetalle,
+                ) {
+                    if (CoreExtraModule.DOCUMENTOS in extras) mx.nexara.mobile.nativeapp.ui.console.documentos.DocumentosScreen()
+                }
             }
             nxComposable(ConsoleRoutes.Supervision, style = NxNavAnimStyle.Push) {
                 if (CoreExtraModule.SUPERVISION in extras) {

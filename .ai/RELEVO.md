@@ -5,6 +5,9 @@
 
 
 
+- **2026-12-27 14:31 México (27-12 20:31 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Documentos en tableta: la lista a la izquierda y el documento a la derecha.** SOLO EN LOCAL, junto con Vehículos, Desempeño y la hoja de concepto; falta su CI (aquí solo la revisión estructural de iOS).
+  Abre solo el primero; editar, emitir, PDF y «Otro igual» siguen igual. En el teléfono no cambia. Faltan Herramientas y Asistencia, donde cada renglón es una acción y no una ficha.
+  Web: no aplica. API: no aplica. Android: hecho. iOS: hecho.
 - **2026-12-27 14:30 México (27-12 20:30 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Vehículos en tableta: la lista a la izquierda y la ficha a la derecha.** SOLO EN LOCAL, junto con Desempeño y la hoja de concepto; falta su CI (aquí solo la revisión estructural de iOS).
   Quien gestiona: el préstamo (quién lo trae, dar más tiempo, registrar regreso, reportar) abre al lado, con el primero ya abierto. Dirección: al lado va la ficha de la unidad y el préstamo sigue siendo hoja. Quien solo usa vehículos, o sin préstamos, ve la lista a todo el ancho. Registrar salida, regreso o gasolina usa toda la tableta en Android.
   De paso (Android): si se toca otra unidad antes de que llegue la primera ficha, la respuesta tardía ya no se pinta en la que se está viendo.

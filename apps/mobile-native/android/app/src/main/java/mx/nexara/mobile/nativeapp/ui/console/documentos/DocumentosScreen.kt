@@ -57,10 +57,13 @@ import mx.nexara.mobile.nativeapp.ui.console.documentos.DocumentosRules.Datos
 import mx.nexara.mobile.nativeapp.ui.console.documentos.DocumentosRules.Destino
 import mx.nexara.mobile.nativeapp.ui.console.documentos.DocumentosRules.Estado
 import mx.nexara.mobile.nativeapp.ui.console.documentos.DocumentosRules.Tipo
+import mx.nexara.mobile.nativeapp.ui.enterprise.LocalNxMuelle
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAbrirPrimero
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraAcciones
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxEnMuelle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
@@ -73,10 +76,12 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSoloLista
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxRenglonAbierto
 
 /** Id de «Nuevo documento» (los reales son > 0). */
 private const val NUEVO = -1L
@@ -151,23 +156,34 @@ fun DocumentosScreen() {
             )
         }
     }
+    val muelle = LocalNxMuelle.current
     (abierto?.takeIf { it > 0 } ?: copiaDe)?.let { id ->
-        key(id, version) {
-            FichaDocumento(
-                repo = repo,
-                id = id,
-                onVolver = { abierto = null },
-                onEditar = { editando = true },
-                onOtroIgual = {
-                    copiaDe = id
-                    abierto = NUEVO
-                },
-                onCambio = { recarga++ },
-            )
+        val ficha: @Composable () -> Unit = {
+            key(id, version) {
+                FichaDocumento(
+                    repo = repo,
+                    id = id,
+                    onVolver = { abierto = null },
+                    onEditar = { editando = true },
+                    onOtroIgual = {
+                        copiaDe = id
+                        abierto = NUEVO
+                    },
+                    onCambio = { recarga++ },
+                )
+            }
         }
+        // En tableta acostada la lista se queda a la izquierda y el documento se lee a su derecha.
+        if (muelle != null) {
+            NxEnMuelle(muelle, id, onCerrar = { abierto = null }, contenido = ficha)
+            return@let
+        }
+        ficha()
         editor()
         return
     }
+    NxAbrirPrimero(filas?.firstOrNull()?.id) { abierto = it }
+    NxSoloLista(filas?.isEmpty() == true)
 
     val hayFiltro = cuales != Cuales.TODOS || estado != Estado.TODOS || buscarYa.isNotBlank()
     // «+» en la barra, igual que en iPhone: nada empuja la lista hacia abajo.
@@ -241,7 +257,7 @@ fun DocumentosScreen() {
 @Composable
 private fun FilaDocumento(f: DocumentoFilaDto, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(14.dp),
+        Modifier.fillMaxWidth().nxRenglonAbierto(f.id).clickable(role = Role.Button, onClick = onClick).padding(14.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.Top,
     ) {
