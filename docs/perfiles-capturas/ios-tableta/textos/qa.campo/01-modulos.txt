@@ -11,14 +11,9 @@ Mi perfil
 PN
 Módulos
 Módulos
-Servicios, Pólizas y tickets
-Servicios
-Pólizas y tickets
-Operativo, 2 tareas
-Operativo
-2
-tareas
 Todos
+Servicios
+Servicios
 Desempeño
 Desempeño
 Herramientas, favorito

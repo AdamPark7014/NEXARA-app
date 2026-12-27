@@ -9,26 +9,35 @@ Notificaciones, 3 sin leer
 Mi perfil
 HP
 Domingo 27 de diciembre
-Buenas noches, Hugo
+Buenos días, Hugo
 2 te toca decidir
 2
 te toca decidir
 1 / 1 asistencia
 1 / 1
 asistencia
-2 decisiones te esperan. Lo demás va en orden.
+2 decisiones te esperan.
 Te toca decidir
 Ver las 2
 Escalera de tijera. Pablo Nieto · 27 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
-Escalera de tijera, Pablo Nieto · 27 dic 
+Escalera de tijera, Pablo Nieto · 27 dic, Ver o rechazar
 Escalera de tijera
-Pablo Nieto · 27 dic 
+Pablo Nieto · 27 dic
+Ver o rechazar
 Aprobar Escalera de tijera
-80 Cable UTP Cat 6 y 20 Conector RJ45 Cat 6. Pablo Nieto · Para el acceso
-80 Cable UTP Cat 6 y 20 Conector RJ45 Cat 6, Pablo Nieto · Para el acceso 
-80 Cable UTP Cat 6 y 20 Conector RJ45 Cat 6
-Pablo Nieto · Para el acceso 
-Aprobar 80 Cable UTP Cat 6 y 20 Conector RJ45 Cat 6
+80 m de Cable UTP Cat 6 y 20 Conector RJ45 Cat 6. Pablo Nieto · Para el acceso
+80 m de Cable UTP Cat 6 y 20 Conector RJ45 Cat 6, Pablo Nieto · Para el acceso, Ver o rechazar
+80 m de Cable UTP Cat 6 y 20 Conector RJ45 Cat 6
+Pablo Nieto · Para el acceso
+Ver o rechazar
+Aprobar 80 m de Cable UTP Cat 6 y 20 Conector RJ45 Cat 6
+Te toca
+Empezar AN-0010
+Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
+Abrir
+Empezar AN-0008
+Cotizar accesos del Colegio Montebello
+Abrir
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1, en obra, 0, por cerrar, 0, en riesgo
 Proyectos

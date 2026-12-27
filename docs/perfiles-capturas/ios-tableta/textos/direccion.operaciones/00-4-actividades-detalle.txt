@@ -21,7 +21,7 @@ Mi equipo
 6
 Traslados
 Ruta del día
-1, Por empezar, Plan de trabajo de mañana, Entrega hoy 03:38, Plan 1 h, Evidencia 0 de 4, Sigue: Empezar, En tiempo
+1, Por empezar, Plan de trabajo de mañana, Entrega hoy 08:25, Plan 1 h, Evidencia 0 de 4, Sigue: Empezar, En tiempo
 Por empezar · en tiempo, Plan de trabajo de mañana, AN-0006
 Por empezar · en tiempo
 Plan de trabajo de mañana

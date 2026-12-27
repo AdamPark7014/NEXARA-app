@@ -14,36 +14,36 @@ Desempeño
 Administración y mandos
 ¿Cómo se calcula?
 Sin lugar todavía
-Diego Santillán, 0 actividades, 0 de 3
+Diego Santillán, 0 actividades, Faltan 3
 DS
 Diego Santillán
 0 actividades
-0 de 3
-Elena Castro, 0 actividades, 0 de 3
+Faltan 3
+Elena Castro, 0 actividades, Faltan 3
 EC
 Elena Castro
 0 actividades
-0 de 3
-Fernando Lara, 0 actividades, 0 de 3
+Faltan 3
+Fernando Lara, 0 actividades, Faltan 3
 FL
 Fernando Lara
 0 actividades
-0 de 3
-Hugo Paredes, 0 actividades, 0 de 3
+Faltan 3
+Hugo Paredes, 0 actividades, Faltan 3
 HP
 Hugo Paredes
 0 actividades
-0 de 3
-Jorge Luna, 0 actividades, 0 de 3
+Faltan 3
+Jorge Luna, 0 actividades, Faltan 3
 JL
 Jorge Luna
 0 actividades
-0 de 3
-Sofía Vega, 0 actividades, 0 de 3
+Faltan 3
+Sofía Vega, 0 actividades, Faltan 3
 SV
 Sofía Vega
 0 actividades
-0 de 3
+Faltan 3
 Para entrar hacen falta 3 terminadas que tengan horas planeadas; las demás no cuentan aquí.
 Atención a solicitudes
 CI
@@ -58,10 +58,10 @@ Atendidas, 1 aprobada · 0 rechazadas, 1
 Atendidas
 1 aprobada · 0 rechazadas
 1
-Esperando, la más vieja 6 min, 2
+Esperando, la más vieja 12 min, 1
 Esperando
-la más vieja 6 min
-2
+la más vieja 12 min
+1
 Viáticos y vehículos: qué tan rápido los aprueba o rechaza. Meta: 4 h.
 Semana
 Mes

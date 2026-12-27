@@ -4,17 +4,23 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 16 sin leer
-16
+Notificaciones, 6 sin leer
+6
 Mi perfil
 AV
 Módulos
 Almacén
 Almacén
 Escanear con la cámara
-Pedir compra, Dirección la aprueba y te avisamos
+Nada bajo mínimo, Ningún producto está por acabarse. Toca para ver el inventario.
+Nada bajo mínimo
+Ningún producto está por acabarse. Toca para ver el inventario.
+Material para el personal, Pedir, asignar, entregar y comprobar
+Material para el personal
+Pedir, asignar, entregar y comprobar
+Pedir compra, Te avisamos cuando se apruebe
 Pedir compra
-Dirección la aprueba y te avisamos
+Te avisamos cuando se apruebe
 Nueva orden de compra, Con proveedor y precios
 Nueva orden de compra
 Con proveedor y precios
@@ -27,9 +33,8 @@ Proveedores
 Hace falta un conteo
 Nunca se ha contado
 Programar
-Nada bajo mínimo
-Ningún producto con punto de reorden está por acabarse.
-Ver el inventario
+Valor del inventario
+4 artículos · 4 sin costo capturado
 Bajo mínimo
 Inventario
 Movimientos

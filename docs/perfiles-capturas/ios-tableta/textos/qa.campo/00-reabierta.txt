@@ -9,38 +9,24 @@ Notificaciones, 2 sin leer
 Mi perfil
 PN
 Domingo 27 de diciembre
-Buenas noches, Pablo
-1 / 1 asistencia
-1 / 1
-asistencia
-Nada te espera por decidir. Todo va en orden.
-Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
-Servicios, Clientes de servicio y sus sucursales, 0, clientes, 0, tickets abiertos, 0, anteriores
-Servicios
-Clientes de servicio y sus sucursales
-0
-clientes
-0
-tickets abiertos
-0
-anteriores
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 2 tareas, 0 traslados, 0 van tarde
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 2, tareas, 0, traslados, 0, van tarde
-Operativo
-Lo interno: tareas, traslados y lo administrativo, sin cliente
-2
-tareas
-0
-traslados
-0
-van tarde
+Buenos días, Pablo
+Nada te espera por decidir.
+Te toca
+Empezar AN-0002
+Configurar el grabador
+Abrir
 Módulos
 Resumen
 Resumen
 Tu día y tu equipo
+Actividades
+Actividades
+Qué hace cada quien
 Asistencia
 Asistencia
 Entradas y salidas
+Servicios
+Servicios
 Desempeño
 Desempeño
 Rendimiento por rango

@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 16 sin leer
-16
+Notificaciones, 6 sin leer
+6
 Mi perfil
 AV
 Módulos
@@ -16,52 +16,53 @@ Semana · 21–27 dic 2026
 Semana · 21–27 dic 2026
 Periodo siguiente
 Elegir periodo
-Sin monto
-Ana Solís, Sin sueldo capturado, $0.00
+Sin sueldo capturado
+Ana Solís, 1 día trabajado · 4 faltas, —
 AS
 Ana Solís
-Sin sueldo capturado
-$0.00
-Diego Santillán, Sin sueldo capturado, $0.00
+1 día trabajado · 4 faltas
+—
+Diego Santillán, 1 día trabajado · 4 faltas, —
 DS
 Diego Santillán
-Sin sueldo capturado
-$0.00
-Elena Castro, Sin sueldo capturado, $0.00
+1 día trabajado · 4 faltas
+—
+Elena Castro, 1 día trabajado · 4 faltas, —
 EC
 Elena Castro
-Sin sueldo capturado
-$0.00
-Fernando Lara, Sin sueldo capturado, $0.00
+1 día trabajado · 4 faltas
+—
+Fernando Lara, 1 día trabajado, —
 FL
 Fernando Lara
-Sin sueldo capturado
-$0.00
-Hugo Paredes, Sin sueldo capturado, $0.00
+1 día trabajado
+—
+Hugo Paredes, 1 día trabajado · 4 faltas, —
 HP
 Hugo Paredes
-Sin sueldo capturado
-$0.00
-Jorge Luna, Sin sueldo capturado, $0.00
+1 día trabajado · 4 faltas
+—
+Jorge Luna, 1 día trabajado, —
 JL
 Jorge Luna
-Sin sueldo capturado
-$0.00
-Marco Ruiz, Sin sueldo capturado, $0.00
+1 día trabajado
+—
+Marco Ruiz, 1 día trabajado · 4 faltas, —
 MR
 Marco Ruiz
-Sin sueldo capturado
-$0.00
-Pablo Nieto, Sin sueldo capturado, $0.00
+1 día trabajado · 4 faltas
+—
+Pablo Nieto, 1 día trabajado · 4 faltas, —
 PN
 Pablo Nieto
-Sin sueldo capturado
-$0.00
-Sofía Vega, Sin sueldo capturado, $0.00
+1 día trabajado · 4 faltas
+—
+Sofía Vega, 1 día trabajado · 4 faltas, —
 SV
 Sofía Vega
-Sin sueldo capturado
-$0.00
+1 día trabajado · 4 faltas
+—
+Se captura en Usuarios, en la ficha de cada quien.
 Pagar
 Semana
 Lista de pagos

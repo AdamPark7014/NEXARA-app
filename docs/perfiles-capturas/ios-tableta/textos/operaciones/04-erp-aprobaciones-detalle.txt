@@ -8,75 +8,35 @@ Notificaciones, 7 sin leer
 7
 Mi perfil
 DS
+Módulos
 Aprobaciones
-Detalle de actividad
-Detalle de actividad
+Aprobaciones
+Viáticos por autorizar · 1
+Gasolina al Plantel Norte. Pablo Nieto · $350.00 · Gasolina · Cámaras Plantel Norte
+Gasolina al Plantel Norte, Pablo Nieto · $350.00 · Gasolina · Cámaras Plantel Norte
+Gasolina al Plantel Norte
+Pablo Nieto · $350.00 · Gasolina · Cámaras Plantel Norte
+Rechazar Gasolina al Plantel Norte
+Autorizar Gasolina al Plantel Norte
+Permisos y cambios · 2
+Permiso · Pablo Nieto. 8 ene · de 16:00 a 18:00 · Cita médica
+Permiso · Pablo Nieto, 8 ene · de 16:00 a 18:00 · Cita médica, Ver o rechazar
+Permiso · Pablo Nieto
+8 ene · de 16:00 a 18:00 · Cita médica
+Ver o rechazar
+Aprobar Permiso · Pablo Nieto
+Vacaciones · Ana Solís. Del 16 ene al 20 ene · 3 días · Viaje familiar
+Vacaciones · Ana Solís, Del 16 ene al 20 ene · 3 días · Viaje familiar, Ver o rechazar
+Vacaciones · Ana Solís
+Del 16 ene al 20 ene · 3 días · Viaje familiar
+Ver o rechazar
+Aprobar Vacaciones · Ana Solís
+Evidencias por revisar
+1 te toca · 1 se ve bien
+La IA sugiere; la decisión y las estrellas siguen siendo tuyas.
+Instalar 4 cámaras en el acceso, Se ve bien, falta el visto bueno
+Pablo Nieto · enviada hace 29 min
 Instalar 4 cámaras en el acceso
-En revisión
-Actividad · Folio AN-0001
-Acciones de la actividad
-Acciones
-Detalle
-Evidencias
-Historial
-Evidencias del equipo
-Actualizar
-Diego Santillán › Pablo Nieto
-Ves a toda la cadena.
-Enviaron 1 de 1 · aprobadas 0 de 1
-En revisión
-Tienes 1 evidencia por revisar. La actividad queda finalizada cuando se aprueba la de todos.
-Pablo Nieto
-La ejecuta
-Por revisar
-100 %
-Recibió dom 27 dic · 00:38 de Diego Santillán
-Envió dom 27 dic · 00:38
-Ya envió su evidencia: revísala, califícala y apruébala o devuélvela.
-Aprobar
-Aprobar
-Devolver
-Devolver
-Ocultar
-Foto de entrada
-dom 27 dic · 00:38
-Fotos en sitio
-dom 27 dic · 00:38
-Formulario
-dom 27 dic · 00:38
-Foto de salida
-dom 27 dic · 00:38
-Entrada
-dom 27 dic · 00:38
-Devolver este paso
-Devolver este paso
-Ver foto: Pablo Nieto · Entrada
-Entrada
-Ver en mapa
-Ver en mapa
-Salida
-dom 27 dic · 00:38
-Devolver este paso
-Devolver este paso
-Ver foto: Pablo Nieto · Salida
-Salida
-Ver en mapa
-Ver en mapa
-Fotos en sitio (2)
-dom 27 dic · 00:38
-Devolver este paso
-Devolver este paso
-Ver foto: Pablo Nieto · Evidencia 1
-Evidencia 1
-Ver en mapa
-Ver en mapa
-Ver foto: Pablo Nieto · Evidencia 2
-Evidencia 2
-Ver en mapa
-Ver en mapa
-Formulario
-dom 27 dic · 00:38
-Devolver este paso
-Devolver este paso
-Observaciones
-Cuatro cámaras funcionando y grabando.
+Se ve bien, falta el visto bueno
+Pablo Nieto · enviada hace 29 min
+Aprobar la que se ve bien

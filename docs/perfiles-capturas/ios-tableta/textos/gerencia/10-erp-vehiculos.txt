@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 16 sin leer
-16
+Notificaciones, 6 sin leer
+6
 Mi perfil
 AV
 Módulos
@@ -20,53 +20,31 @@ Revisión
 Nada por revisar
 Prestados
 Asignar
-Nissan NP300 blanca, Ana Solís · regresa hoy, 11:39, Estado: Por salir
+Nissan NP300 blanca, Ana Solís · regresa hoy, 10:30, Estado: Por salir
 Nissan NP300 blanca
-Ana Solís · regresa hoy, 11:39
+Ana Solís · regresa hoy, 10:30
 Por salir
 Mantenimiento y papeles, Servicios, seguro, verificación y datos de la unidad
 Mantenimiento y papeles
 Servicios, seguro, verificación y datos de la unidad
 Solicitudes por aprobar · 1
-Chevrolet Tornado · TSK-77-20, Pablo Nieto, 25 dic, 07:45 → 25 dic, 12:39, «Llevar cámaras y escalera»
+Chevrolet Tornado · TSK-77-20, Pablo Nieto, 27 dic, 06:36 → 27 dic, 11:30, «Llevar cámaras y escalera»
 Chevrolet Tornado · TSK-77-20
 Pablo Nieto
-25 dic, 07:45 → 25 dic, 12:39
+27 dic, 06:36 → 27 dic, 11:30
 «Llevar cámaras y escalera»
 Rechazar
 Aprobar
-Este mes
-Costo del mes, $0.00
-Costo del mes
-$0.00
-Recorridos, 0 km
-Recorridos
-0 km
-Por kilómetro, —
-Por kilómetro
-—
-Gastos generales, La parte del costo que no es de un proyecto: oficina y vehículos parados., $0.00
-Gastos generales
-La parte del costo que no es de un proyecto: oficina y vehículos parados.
-$0.00
-Por atender · 3
-Chevrolet Tornado: sin ficha, Súbele el manual y sus datos para sacarle costo y programa de servicio.
-Chevrolet Tornado: sin ficha
-Súbele el manual y sus datos para sacarle costo y programa de servicio.
-Nissan NP300 blanca: sin ficha, Súbele el manual y sus datos para sacarle costo y programa de servicio.
-Nissan NP300 blanca: sin ficha
-Súbele el manual y sus datos para sacarle costo y programa de servicio.
-Toyota Hilux gris: sin ficha, Súbele el manual y sus datos para sacarle costo y programa de servicio.
-Toyota Hilux gris: sin ficha
-Súbele el manual y sus datos para sacarle costo y programa de servicio.
 Flotilla
 3 en total, 0 afuera
-Chevrolet Tornado · TSK-77-20, Estado: Disponible
+Chevrolet Tornado · TSK-77-20, La pidió Pablo Nieto, Estado: Pedida
 Chevrolet Tornado · TSK-77-20
-Disponible
-Nissan NP300 blanca · TRB-41-08, Estado: Disponible
+La pidió Pablo Nieto
+Pedida
+Nissan NP300 blanca · TRB-41-08, Apartada para Ana Solís, Estado: Apartada
 Nissan NP300 blanca · TRB-41-08
-Disponible
+Apartada para Ana Solís
+Apartada
 Toyota Hilux gris · TPD-52-31, Estado: Disponible
 Toyota Hilux gris · TPD-52-31
 Disponible

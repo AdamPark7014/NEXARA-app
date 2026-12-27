@@ -1,50 +1,31 @@
-NEXARA, ir a Inicio
-NEXARA
-Buscar módulo, cliente, folio o persona
-Buscar módulo, cliente, folio o persona…
-Nexi y tus chats
-Cambiar a tema oscuro
-Notificaciones, 7 sin leer
-7
-Mi perfil
-DS
-Módulos
-Reuniones
-Reuniones
-Grabar
+Asa de la hoja
 Nueva reunión
-Mañana
-Arranque del día, En persona · 2 personas · la convocó Rosa, 10:00
-Arranque del día
-En persona · 2 personas · la convocó Rosa
+Cancelar
+Tipo de reunión
+Reunión diaria
+Planeación semanal
+Revisión de avances
+Junta de cierre
+Extraordinaria
+Día: 27 dic
+27 dic
+Día
+Hora: 10:00
 10:00
-Agenda
-Minutas
-Llamadas
-Reunión
-Reunión
-Reunión
-Mañana
-Más de esta reunión
-Arranque del día
-Mañana 10:00 · en persona
-DS
-PN
-Reunión diaria · Interna · la conduce Rosa Méndez
+Hora
+¿De qué es?
+Interna
+Proyecto
+Servicio
+Comercial
 Convocados
-Diego Santillán
-DS
-Diego Santillán
-Pablo Nieto
-PN
-Pablo Nieto
-Agregar invitados de fuera
-Agregar invitados de fuera
-Agenda
-• Prioridades del día
-• Servicios programados
-• Materiales y herramienta requeridos
-• Bloqueos e incidencias abiertas
-La minuta
-Pega o dicta tus notas y NEXARA escribe la minuta con sus acuerdos. Grabar no está disponible por ahora.
-Usar mis notas
+Elegir personas
+Invitados de fuera
+Alguien de otra empresa. No necesita cuenta.
+Agregar invitado de fuera
+Agregar invitado de fuera
+Si la dejas vacía, se pone la del tipo de reunión.
+Avisarles en su teléfono
+Les llega con el día y la hora.
+Elige a quién convocar.
+Convocar
