@@ -1,3 +1,21 @@
+LISTA     gerencia · Registrar un prospecto
+LISTA     gerencia · Asignar un vehículo
+LISTA     gerencia · Asignar una herramienta
+LISTA     gerencia · Asignar un viático
+LISTA     gerencia · Asignar material desde la actividad
+LISTA     gerencia · Ver en Almacén el material asignado
+LISTA     gerencia · Autorizar un gasto
+LISTA     gerencia · Rechazar un viático con motivo
+ATORADA   gerencia · Convocar una reunión · paso 7 de 10: ('toca', '^Marco Ruiz')
+LISTA     gerencia · Ver las reglas de la empresa
+LISTA     gerencia · Apagar una regla
+LISTA     gerencia · Llegar a cambiar un parámetro
+LISTA     gerencia · Prender las llamadas
+LISTA     gerencia · Llegar a cambiar a quién le suena un área
+LISTA     gerencia · Llegar a cambiar quién firma
+LISTA     gerencia · Llegar a corregir la asistencia de alguien
+LISTA     finanzas · Iniciar una actividad
+ATORADA   finanzas · Pedir un viático · paso 7 de 10: ('escribe', '^¿Para qué es\\?$', 'Mensajeria')
 
 Un día de trabajo por la API:
 ok    checar entrada (operaciones) 
@@ -68,5 +86,6 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
+      3 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
       2 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general
       1 403 GET /api/me/activities/5/herramientas · usuario 1 · Esta actividad no está asignada a ti

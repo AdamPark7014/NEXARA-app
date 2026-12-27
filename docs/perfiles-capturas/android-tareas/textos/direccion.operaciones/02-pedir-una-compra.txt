@@ -2,18 +2,16 @@ Bajo mínimo
 Inventario
 REQ-000003 enviado. Te avisamos cuando lo decidan.
 Ocultar el aviso
+Nada bajo mínimo
+Ningún producto está por acabarse. Toca para ver el inventario.
 Material para el personal
 Pedir, asignar, entregar y comprobar
 Pedir compra
-Dirección la aprueba y te avisamos
+Te avisamos cuando se apruebe
 Mis pedidos
 1 por aprobar
 Valor del inventario
 4 artículos · 4 sin costo capturado
-$0.00
-Nada bajo mínimo
-Ningún producto con punto de reorden está por acabarse.
-Ver el inventario
 Volver
 Almacén
 En curso: Plan de trabajo de mañana, llevas 0 minutos. Toca para abrir.

@@ -1,6 +1,7 @@
 Resumen
 Reglas
 Empresa
+Revisa las reglas de los datos cada mañana a las 7:40. Solo lee.
 Caja negra de errores
 Cuenta los errores que ve la gente, sin saber quién.
 Envíos repetidos
@@ -18,8 +19,6 @@ Cada quien ve solo lo suyo
 Cotizaciones, precios y evidencias: las propias, las de su gente y las compartidas.
 Captura guiada al sacar un vehículo
 Cinco pasos con fotos, y la actividad para la que sale.
-Historial que no se borra
-Guarda el Historial en su propia tabla, sin el borrado a los 90 días.
 Volver
 Centro de control
 Inicio

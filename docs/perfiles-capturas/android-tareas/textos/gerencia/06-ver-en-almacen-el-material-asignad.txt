@@ -1,8 +1,3 @@
-Inventario
-Kits
-Mi kit
-Mis préstamos
-Material
 Filtro: Por atender
 Por atender
 Jorge Luna
@@ -29,8 +24,10 @@ Cable UTP Cat 6
 Conector RJ45 Cat 6
 20 pz
 Para el acceso
+Rechazar
+Aprobar
 Volver
-Herramientas
+Material
 Asignar material
 Inicio
 Inicio
