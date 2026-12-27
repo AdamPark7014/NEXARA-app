@@ -55,6 +55,22 @@ class DesempenoProyectosPresentacionTest {
     }
 
     @Test
+    fun `el chip cuenta lo mismo que la ficha del proyecto`() {
+        val faltantes = listOf("Alcance", "Cronograma", "Acta", "Acta").map { mx.nexara.mobile.nativeapp.data.api.ProyectoFaltanteDto(etiqueta = it) }
+        val p = ProyectoResumenDto(
+            id = 1,
+            title = "Cableado",
+            resumen = ProyectoResumenSaludDto(
+                salud = "INCOMPLETO",
+                motivo = "Faltan 2 datos",
+                completitud = mx.nexara.mobile.nativeapp.data.api.ProyectoCompletitudDto(faltantes = faltantes),
+            ),
+        )
+        assertEquals("Faltan 3 cosas", ProyectosRules.etiquetaChip(p))
+        assertNull(ProyectosRules.lineaDeFechas(p))
+    }
+
+    @Test
     fun `Retrasado se dice una vez y en el chip`() {
         assertEquals("Retrasado 6 días", ProyectosRules.etiquetaChip(proyecto(retraso = 6)))
         assertEquals("Retrasado 1 día", ProyectosRules.etiquetaChip(proyecto(retraso = 1)))

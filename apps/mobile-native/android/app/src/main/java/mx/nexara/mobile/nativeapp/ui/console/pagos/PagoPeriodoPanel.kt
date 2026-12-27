@@ -78,6 +78,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxDineroText
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
+import mx.nexara.mobile.nativeapp.ui.console.util.LocalAbrirUsuarios
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
@@ -305,8 +306,10 @@ fun PagoPeriodoPanel(modifier: Modifier = Modifier, onVerRecibo: (Long) -> Unit 
                         .filter { it.second.isNotEmpty() }
                         .forEach { (titulo, filas) ->
                             item(key = titulo) {
-                                NxGrupo(titulo = titulo, pie = "Se captura en Usuarios, en la ficha de cada quien.".takeIf { titulo == SIN_SUELDO }) {
-                                    filas.forEachIndexed { i, f -> FilaPersona(f, i < filas.lastIndex) { vm.abrir(f) } }
+                                val abrirUsuarios = LocalAbrirUsuarios.current.takeIf { titulo == SIN_SUELDO }
+                                NxGrupo(titulo = titulo, pie = "Se captura en Usuarios, en la ficha de cada quien.".takeIf { titulo == SIN_SUELDO && abrirUsuarios == null }) {
+                                    filas.forEachIndexed { i, f -> FilaPersona(f, i < filas.lastIndex || abrirUsuarios != null) { vm.abrir(f) } }
+                                    abrirUsuarios?.let { NxFila(principal = "Capturar sueldos en Usuarios", secundario = "En la ficha de cada quien", onClick = it, separador = false) }
                                 }
                             }
                         }

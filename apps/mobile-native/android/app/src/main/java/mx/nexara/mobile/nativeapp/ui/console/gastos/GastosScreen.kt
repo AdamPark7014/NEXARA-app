@@ -83,6 +83,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxUi
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxEstadoPantalla
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxRenglonAbierto
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxTonoDeColor
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxSnackbarHostState
 
@@ -476,6 +477,7 @@ internal fun FilaDeGasto(
             .fillMaxWidth()
             .clip(forma)
             .background(NxColors.Card)
+            .nxRenglonAbierto(gasto.id)
             // La fila entera se lee de una vez con lector de pantalla; los
             // trozos sueltos sonarían a lista de palabras inconexas.
             .semantics(mergeDescendants = true) {

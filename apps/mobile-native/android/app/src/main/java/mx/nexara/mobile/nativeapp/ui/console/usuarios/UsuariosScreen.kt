@@ -33,7 +33,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import mx.nexara.mobile.nativeapp.ui.console.CoreMenu
 import mx.nexara.mobile.nativeapp.ui.console.PorRol
 import mx.nexara.mobile.nativeapp.access.RoleKeys
+import mx.nexara.mobile.nativeapp.ui.enterprise.LocalNxMuelle
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxEnMuelle
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSoloLista
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxRenglonAbierto
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxSangrado
 import mx.nexara.mobile.nativeapp.data.api.UsuarioCuentaDto
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
@@ -76,9 +80,10 @@ fun UsuariosScreen(vm: UsuariosViewModel = viewModel()) {
     val abierta = todos.firstOrNull { it.id == state.abierta }
     // La cuenta se abre como pantalla dentro del módulo, igual que en iPhone; al volver, la lista sigue donde estaba.
     val pantallas = rememberSaveableStateHolder()
-    if (abierta != null) {
-        val u = abierta
-        BackHandler { vm.abrir(null) }
+    val muelle = LocalNxMuelle.current
+    // Las demás pestañas (organigrama, incidencias…) no abren cuentas: en tableta usan todo el ancho.
+    NxSoloLista(state.pestana != PersonalRules.Pestana.CUENTAS)
+    val ficha: @Composable (UsuarioCuentaDto) -> Unit = { u ->
         FichaDeCuenta(u, ahora) {
             val completo = state.contexto?.formulario == "completo"
             val editable = state.contexto?.equipo.orEmpty().firstOrNull { it.id == u.id }
@@ -105,7 +110,14 @@ fun UsuariosScreen(vm: UsuariosViewModel = viewModel()) {
                 },
             )
         }
-    } else {
+    }
+    if (abierta != null && muelle != null) {
+        NxEnMuelle(muelle, abierta.id, onCerrar = { vm.abrir(null) }, titulo = "Cuenta") { ficha(abierta) }
+    } else if (abierta != null) {
+        BackHandler { vm.abrir(null) }
+        ficha(abierta)
+    }
+    if (abierta == null || muelle != null) {
         pantallas.SaveableStateProvider("lista") {
             NxScreenScaffold(isRefreshing = state.refrescando, onRefresh = vm::refrescar) {
                 LazyColumn(
@@ -240,6 +252,7 @@ private fun FilaDeCuenta(u: UsuarioCuentaDto, ahora: java.time.Instant, separado
         fin = marca?.let { (texto, tono) -> { NxStatusChip(texto, tono) } },
         onClick = onOpen,
         separador = separador,
+        modifier = Modifier.nxRenglonAbierto(u.id),
     )
 }
 

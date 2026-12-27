@@ -129,12 +129,16 @@ struct NxPanelDerechoView: View {
 private struct NxDetalleDeItemModifier<Item: Hashable, Destino: View>: ViewModifier {
     @Binding var item: Item?
     let id: (Item) -> Int?
+    let activo: Bool
     let vacio: NxNadaAbierto
     @ViewBuilder let destino: (Item) -> Destino
     @Environment(\.nxAnchoDePaneles) private var ancho
 
     func body(content: Content) -> some View {
-        if ancho != nil {
+        if ancho != nil, !activo {
+            // Lo que se ve ahora no abre detalle: la pantalla usa todo el ancho.
+            content
+        } else if ancho != nil {
             NxPanelesView(abierto: item.flatMap(id), clave: item.map { AnyHashable($0) }, lista: content) {
                 // Con `.id`, tocar otro renglón estrena la pantalla en vez de reciclar la del anterior.
                 vacio.navigationDestination(item: $item) { abierto in
@@ -144,6 +148,48 @@ private struct NxDetalleDeItemModifier<Item: Hashable, Destino: View>: ViewModif
             }
         } else {
             content.navigationDestination(item: $item, destination: destino)
+        }
+    }
+}
+
+private struct NxHojaAcopladaKey: EnvironmentKey { static let defaultValue = false }
+
+extension EnvironmentValues {
+    /// La hoja se pinta en el panel derecho y no como hoja: sin su filo redondeado.
+    var nxHojaAcoplada: Bool {
+        get { self[NxHojaAcopladaKey.self] }
+        set { self[NxHojaAcopladaKey.self] = newValue }
+    }
+}
+
+/// En el iPhone, la hoja de siempre; en el iPad acostado, la misma hoja en el panel derecho. Espejo de `idEnPanel` en Android.
+private struct NxHojaODetalleModifier<Item: Hashable & Identifiable, Hoja: View>: ViewModifier {
+    @Binding var item: Item?
+    let id: (Item) -> Int?
+    let vacio: NxNadaAbierto
+    let alCerrar: () -> Void
+    @ViewBuilder let hoja: (Item) -> Hoja
+    @Environment(\.nxAnchoDePaneles) private var ancho
+
+    /// Una hoja acoplada no se estira a todo el panel: el dato quedaría lejos de su nombre.
+    private static var anchoMaximo: CGFloat { 680 }
+
+    func body(content: Content) -> some View {
+        if ancho != nil {
+            NxPanelesView(abierto: item.flatMap(id), clave: item.map { AnyHashable($0) }, lista: content) {
+                vacio.navigationDestination(item: $item) { abierto in
+                    hoja(abierto)
+                        .id(abierto)
+                        .environment(\.nxHojaAcoplada, true)
+                        .frame(maxWidth: Self.anchoMaximo)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(NxColors.elevada.ignoresSafeArea())
+                        .toolbar(.hidden, for: .navigationBar)
+                }
+            }
+            .onChange(of: item) { _, nuevo in if nuevo == nil { alCerrar() } }
+        } else {
+            content.sheet(item: $item, onDismiss: alCerrar, content: hoja)
         }
     }
 }
@@ -193,11 +239,24 @@ extension View {
     func nxDetalle<Item: Hashable, Destino: View>(
         item: Binding<Item?>,
         id: @escaping (Item) -> Int?,
+        activo: Bool = true,
         vacio titulo: String,
         _ detalle: String,
         @ViewBuilder destino: @escaping (Item) -> Destino
     ) -> some View {
-        modifier(NxDetalleDeItemModifier(item: item, id: id, vacio: NxNadaAbierto(titulo: titulo, detalle: detalle), destino: destino))
+        modifier(NxDetalleDeItemModifier(item: item, id: id, activo: activo, vacio: NxNadaAbierto(titulo: titulo, detalle: detalle), destino: destino))
+    }
+
+    /// Un detalle que en el iPhone es una hoja: en el iPad acostado se pinta a la derecha de su lista.
+    func nxHojaODetalle<Item: Hashable & Identifiable, Hoja: View>(
+        item: Binding<Item?>,
+        id: @escaping (Item) -> Int?,
+        vacio titulo: String,
+        _ detalle: String,
+        alCerrar: @escaping () -> Void = {},
+        @ViewBuilder hoja: @escaping (Item) -> Hoja
+    ) -> some View {
+        modifier(NxHojaODetalleModifier(item: item, id: id, vacio: NxNadaAbierto(titulo: titulo, detalle: detalle), alCerrar: alCerrar, hoja: hoja))
     }
 
     /// Lo mismo para quien abre con un interruptor (la conversación del chat).

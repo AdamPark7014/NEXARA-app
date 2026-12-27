@@ -48,8 +48,11 @@ struct UsuariosView: View {
         .nxAddButton("Dar de alta", visible: pestana == .cuentas && contexto?.puede == true) { dandoDeAlta = true }
         .nxRecargable { await cargar() }
         .task { if usuarios == nil { await cargar() } }
-        .onChange(of: pestana) { _, _ in hecho = nil }
-        .navigationDestination(item: $abierta) { u in
+        .onChange(of: pestana) { _, _ in
+            hecho = nil
+            abierta = nil
+        }
+        .nxDetalle(item: $abierta, id: { $0.id }, activo: pestana == .cuentas, vacio: "Elige una cuenta", "Aquí ves su acceso y sus datos sin perder la lista.") { u in
             UsuarioFichaView(usuario: u, contexto: contexto, permisos: permisos(de: u)) { texto in
                 abierta = nil
                 cambio(texto)
@@ -153,6 +156,7 @@ struct UsuariosView: View {
                 }
             }
         )
+        .nxRenglonAbierto(u.id)
         .accessibilityIdentifier("usuario-tarjeta")
     }
 

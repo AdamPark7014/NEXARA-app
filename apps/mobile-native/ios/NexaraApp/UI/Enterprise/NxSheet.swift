@@ -67,6 +67,7 @@ struct NxSheet<Content: View>: View {
     @State private var altoContenido: CGFloat = 0
     @StateObject private var escrita = NxHojaEscrita()
     @State private var preguntaSalir = false
+    @Environment(\.nxHojaAcoplada) private var acoplada
 
     init(
         title: String,
@@ -182,7 +183,7 @@ struct NxSheet<Content: View>: View {
                 topLeadingRadius: NxRadius.l, bottomLeadingRadius: 0,
                 bottomTrailingRadius: 0, topTrailingRadius: NxRadius.l, style: .continuous
             )
-            .strokeBorder(NxColors.filoDeElevacion, lineWidth: 1)
+            .strokeBorder(acoplada ? Color.clear : NxColors.filoDeElevacion, lineWidth: 1)
             .ignoresSafeArea()
             .allowsHitTesting(false)
             .accessibilityHidden(true)

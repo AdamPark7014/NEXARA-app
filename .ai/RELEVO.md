@@ -5,6 +5,13 @@
 
 
 
+- **2026-12-27 07:54 México (27-12 13:54 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Lista y detalle lado a lado en Gastos, Aprobaciones y Usuarios (tableta acostada).** SIN PUBLICAR Y SIN DESPLEGAR. Falta su CI (en la laptop solo la revisión estructural de iOS).
+  Android y iPad acostados: tocar un gasto, una firma, una evidencia por revisar o una cuenta lo abre a la derecha y la lista se queda. En el teléfono y en la tableta parada no cambia nada. En Usuarios, las pestañas que no abren cuentas usan todo el ancho.
+  Cómo: en Android una hoja con `idEnPanel` (o `NxEnMuelle`) se pinta en el panel derecho; en iOS es `nxHojaODetalle`. Al tocar otro renglón la hoja se estrena, para que un motivo escrito no se le quede al siguiente. Al volver de una evidencia, Aprobaciones se relee sola.
+  Teléfono y tableta: en Nómina, «Sin sueldo capturado» lleva a Usuarios si la cuenta tiene ese módulo. El chip del proyecto cuenta lo mismo que su ficha («Faltan 8 cosas»; antes «Faltan 3 datos»).
+  Falta: el mismo acomodo en Nómina, Vehículos, Herramientas, Almacén, Desempeño, Supervisión y Asistencia; la web sigue diciendo «Faltan 3 datos» en la lista de proyectos.
+  Pruebas: agregada la del chip en las dos apps.
+  Web y API: no aplica. Android: hecho. iOS: hecho.
 - **2026-12-27 05:50 México (27-12 11:50 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · «Deshacer» de 5 s al aprobar y segunda tanda de la ronda 4.** SIN PUBLICAR Y SIN DESPLEGAR. Falta su CI (en la laptop solo la revisión estructural de iOS).
   Ronda 4, capturas de 4e64ac652. iPhone: gerencia 6, direccion.operaciones 6.5, operaciones 6, administracion.ventas 6, finanzas 6.5, lizeth 6, tere 6.5, qa.arquitecto 6.5, qa.campo 7, qa.diseno 7.5, qa.soporte 7. Tableta Android: gerencia 5, lizeth 5.5, finanzas 6, administracion.ventas 5.5, tere 6, qa.campo 6, qa.diseno 6.5, qa.soporte 6.5, operaciones 5.5, direccion.operaciones 5.5, qa.arquitecto 6. Ninguna llega a 10.
   Android e iPhone: «Aprobar» o «Autorizar» en Inicio y Aprobaciones ya no sale al instante: el renglón queda 5 s en «Deshacer» y luego se manda; si la persona se va de la pantalla o de la app, sale en ese momento; abrir el renglón lo cancela. Sin importe, el renglón dice dos datos (días y para qué). El tiempo dice «dentro de lo planeado» (salía «va en tiempo» junto a «Atrasada»; también en la web). Fuera «Nada te toca · 1 de otro equipo». Asignar ya no llega con un atajo elegido. «Borrar para siempre» de Almacén y Herramientas pasa a «⋯». Vehículos no repite el que pediste tú. Perfil dice una sola vez lo que falta. Los resultados de búsqueda de módulos dicen para qué sirve cada uno.

@@ -211,6 +211,9 @@ class AbrirChat(
 
 val LocalAbrirChat = staticCompositionLocalOf<AbrirChat?> { null }
 
+/** Abre Usuarios; `null` si la cuenta no tiene el módulo. */
+val LocalAbrirUsuarios = staticCompositionLocalOf<(() -> Unit)?> { null }
+
 /** Para las capturas y las pantallas que se prueban sueltas: provee [AbrirChat] sin pasar por el shell. */
 @Composable
 fun ConAbrirChat(abrir: AbrirChat?, content: @Composable () -> Unit) {

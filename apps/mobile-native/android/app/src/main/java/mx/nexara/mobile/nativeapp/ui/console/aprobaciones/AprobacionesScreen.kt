@@ -76,7 +76,9 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
+import mx.nexara.mobile.nativeapp.ui.enterprise.LocalNxRelectura
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxRenglonAbierto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSnackbarHost
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusDot
@@ -147,6 +149,8 @@ fun AprobacionesScreen(
     val alcance = rememberCoroutineScope()
 
     LaunchedEffect(Unit) { vm.arrancar() }
+    val relectura = LocalNxRelectura.current
+    LaunchedEffect(relectura) { if (relectura > 0) vm.releerCallado() }
 
     // El servidor confirmó una decisión: se cierra la hoja del motivo y se dice en un snackbar. El snackbar se lanza en un alcance
     // aparte: al limpiar el aviso esta clave cambia, y un `showSnackbar` colgado de este efecto se cancelaría al instante.
@@ -653,6 +657,7 @@ private fun FilaDeAprobacion(
     Row(
         Modifier
             .fillMaxWidth()
+            .nxRenglonAbierto(fila.aprobacionId)
             .clickable(role = Role.Button, onClickLabel = "Revisar", onClick = onRevisar)
             .heightIn(min = 64.dp)
             .padding(start = NxMedidas.MargenLateral, end = if (onAprobar != null) 8.dp else NxMedidas.MargenLateral, top = 10.dp, bottom = 10.dp),
@@ -716,6 +721,7 @@ private fun HojaDeAprobacion(
 ) {
     NxSheet(
         onDismiss = onCerrar,
+        idEnPanel = fila.aprobacionId,
         titulo = fila.titulo,
         subtitulo = fila.flujo,
         etiquetaAccion = "Aprobar",

@@ -108,6 +108,7 @@ import mx.nexara.mobile.nativeapp.ui.console.screens.MyProfileScreen
 import mx.nexara.mobile.nativeapp.ui.console.usuarios.UsuariosScreen
 import mx.nexara.mobile.nativeapp.ui.console.util.AbrirChat
 import mx.nexara.mobile.nativeapp.ui.console.util.LocalAbrirChat
+import mx.nexara.mobile.nativeapp.ui.console.util.LocalAbrirUsuarios
 import mx.nexara.mobile.nativeapp.ui.console.vehiculos.RevisionVehiculosScreen
 import mx.nexara.mobile.nativeapp.ui.console.vehiculos.VehiculosScreen
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.AsignarViaticoScreen
@@ -489,7 +490,7 @@ internal object ConsoleRoutes {
     fun boardPerson(userId: Long): String = "console/board/$userId"
 
     /** Las listas que en tableta acostada llevan su detalle al lado ([mx.nexara.mobile.nativeapp.ui.enterprise.NxListaConDetalle]). */
-    val CON_DETALLE_AL_LADO: Set<String?> = setOf(Activities, Clients, Proyectos, Cotizaciones, Facturas, Viaticos, Reuniones)
+    val CON_DETALLE_AL_LADO: Set<String?> = setOf(Activities, Clients, Proyectos, Cotizaciones, Facturas, Viaticos, Reuniones, Gastos, Aprobaciones, Usuarios)
 
     fun forModule(module: CoreModule): String = when (module) {
         CoreModule.ACTIVIDADES -> Activities
@@ -1127,7 +1128,8 @@ fun ConsoleNavHost(
         )
     }
     val atras = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-    CompositionLocalProvider(LocalNxCabeceraAcciones provides cabeceraDestino, LocalAbrirChat provides abrirChat) {
+    val abrirUsuarios: (() -> Unit)? = if (CoreExtraModule.USUARIOS in extras) ({ irA(ConsoleRoutes.Usuarios) }) else null
+    CompositionLocalProvider(LocalNxCabeceraAcciones provides cabeceraDestino, LocalAbrirChat provides abrirChat, LocalAbrirUsuarios provides abrirUsuarios) {
     mx.nexara.mobile.nativeapp.ui.enterprise.NxModuloProvider(tintaDeModulo, dibujo = dibujoDeModulo) {
     mx.nexara.mobile.nativeapp.ui.enterprise.NxConFondoDeLaApp {
     Scaffold(
@@ -1604,8 +1606,20 @@ fun ConsoleNavHost(
                     )
                 }
             }
-            nxComposable(ConsoleRoutes.Usuarios, style = NxNavAnimStyle.Push) {
-                if (CoreExtraModule.USUARIOS in extras) UsuariosScreen()
+            nxComposable(ConsoleRoutes.Usuarios, style = NxNavAnimStyle.Push) { entry ->
+                if (CoreExtraModule.USUARIOS in extras) {
+                    NxListaConDetalle(
+                        entrada = entry,
+                        irA = irA,
+                        nada = NxTextoNada("Elige una cuenta", "Aquí ves su acceso y sus datos sin perder la lista."),
+                        dibujo = dibujoDeModulo,
+                        tituloDe = ::tituloDeRuta,
+                        barraDeLista = barraDeLista,
+                        rutas = rutasDeDetalle,
+                        // Lo que abre navegando es de otro módulo: su id no es el de un renglón de aquí.
+                        idDe = { null },
+                    ) { UsuariosScreen() }
+                }
             }
             nxComposable(ConsoleRoutes.Servicios, style = NxNavAnimStyle.Push) {
                 if (CoreExtraModule.SERVICIOS in extras) mx.nexara.mobile.nativeapp.ui.console.servicios.ServiciosScreen()
@@ -1665,8 +1679,20 @@ fun ConsoleNavHost(
             // igual que el resto de «Más»; los permisos de verdad
             // (`contabilidad.view` para ver y registrar, `contabilidad.manage`
             // para decidir) los aplica el API, y su 403 se enseña tal cual.
-            nxComposable(ConsoleRoutes.Gastos, style = NxNavAnimStyle.Push) {
-                if (CoreExtraModule.GASTOS in extras) GastosScreen()
+            nxComposable(ConsoleRoutes.Gastos, style = NxNavAnimStyle.Push) { entry ->
+                if (CoreExtraModule.GASTOS in extras) {
+                    NxListaConDetalle(
+                        entrada = entry,
+                        irA = irA,
+                        nada = NxTextoNada("Elige un gasto", "Aquí ves su comprobante sin perder la lista."),
+                        dibujo = dibujoDeModulo,
+                        tituloDe = ::tituloDeRuta,
+                        barraDeLista = barraDeLista,
+                        rutas = rutasDeDetalle,
+                        // Lo que abre navegando es de otro módulo: su id no es el de un renglón de aquí.
+                        idDe = { null },
+                    ) { GastosScreen() }
+                }
             }
             nxComposable(ConsoleRoutes.Facturas, style = NxNavAnimStyle.Push) { entry ->
                 val recargar by entry.savedStateHandle.getStateFlow(ConsoleRoutes.FACTURAS_CHANGED_KEY, false).collectAsState()
@@ -1837,20 +1863,32 @@ fun ConsoleNavHost(
             nxComposable(ConsoleRoutes.Control, style = NxNavAnimStyle.Push) {
                 if (CoreExtraModule.CONTROL in extras) ControlScreen()
             }
-            nxComposable(ConsoleRoutes.Aprobaciones, style = NxNavAnimStyle.Push) {
+            nxComposable(ConsoleRoutes.Aprobaciones, style = NxNavAnimStyle.Push) { entry ->
                 if (CoreExtraModule.APROBACIONES in extras) {
+                    NxListaConDetalle(
+                        entrada = entry,
+                        irA = irA,
+                        nada = NxTextoNada("Elige qué revisar", "Aquí ves el detalle sin perder la lista."),
+                        dibujo = dibujoDeModulo,
+                        tituloDe = ::tituloDeRuta,
+                        barraDeLista = barraDeLista,
+                        rutas = rutasDeDetalle,
+                        // Lo que abre navegando es de otro módulo: su id no es el de un renglón de aquí.
+                        idDe = { null },
+                    ) { abrir ->
                     AprobacionesScreen(
-                        onOpenActivity = openActivity,
+                        onOpenActivity = { id, tab -> abrir(ConsoleRoutes.activity(id, tab)) },
                         onOpenViaticos = { navController.navigate(ConsoleRoutes.Viaticos) { launchSingleTop = true } },
                         onOpenGastos = { navController.navigate(ConsoleRoutes.Gastos) { launchSingleTop = true } },
                         // «Revisar» de las cotizaciones por revisar: solo si el rol abre Cotizaciones; si no, no sale el botón.
                         onOpenCotizacion = if (CoreExtraModule.COTIZACIONES in extras) {
-                            { id -> navController.navigate(ConsoleRoutes.cotizacionDetalle(id)) { launchSingleTop = true } }
+                            { id -> abrir(ConsoleRoutes.cotizacionDetalle(id)) }
                         } else {
                             null
                         },
                         onOpenIncidencia = { id -> navController.navigate(ConsoleRoutes.incidencias("todas", id)) { launchSingleTop = true } },
                     )
+                    }
                 }
             }
             // Viáticos: el técnico pide desde la calle y la dirección resuelve

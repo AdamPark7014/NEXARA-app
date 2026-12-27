@@ -254,7 +254,9 @@ object ProyectosRules {
     fun etiquetaChip(proyecto: ProyectoResumenDto): String {
         val etiqueta = etiquetaSalud(proyecto)
         val dias = proyecto.resumen?.diasDeRetraso ?: 0
-        // «Faltan 3 datos» en vez de «Faltan datos» arriba y «Faltan 3 datos» abajo.
+        // Cuenta lo mismo que la lista de su ficha («Al plan le faltan 8 cosas»): el motivo solo cuenta los datos de la ficha.
+        val faltan = proyecto.resumen?.completitud?.faltantes.orEmpty().mapNotNull { it.etiqueta?.trim()?.ifEmpty { null } }.distinct().size
+        if (saludDe(proyecto) == Salud.INCOMPLETO && faltan > 0) return if (faltan == 1) "Falta 1 cosa" else "Faltan $faltan cosas"
         if (saludDe(proyecto) == Salud.INCOMPLETO) return proyecto.resumen?.motivo?.trim()?.ifEmpty { null } ?: etiqueta
         if (saludDe(proyecto) != Salud.RETRASADO || dias <= 0) return etiqueta
         return "$etiqueta $dias ${if (dias == 1) "día" else "días"}"
@@ -267,7 +269,7 @@ object ProyectosRules {
     fun lineaDeFechas(proyecto: ProyectoResumenDto): String? {
         val salud = saludDe(proyecto)
         val conPlazo = (proyecto.resumen?.diasDeRetraso ?: 0) <= 0 && salud != Salud.TERMINADO && salud != Salud.CANCELADO
-        return listOfNotNull(plazoTexto(proyecto).takeIf { conPlazo && it != etiquetaChip(proyecto) }, proximoHitoTexto(proyecto)).joinToString(" · ").ifEmpty { null }
+        return listOfNotNull(plazoTexto(proyecto).takeIf { conPlazo && it != etiquetaChip(proyecto) && !(salud == Salud.INCOMPLETO && it == proyecto.resumen?.motivo?.trim()) }, proximoHitoTexto(proyecto)).joinToString(" · ").ifEmpty { null }
     }
 
     /** «Próximo: Entrega de equipos · 25 sep» · `null` si no hay cronograma. */

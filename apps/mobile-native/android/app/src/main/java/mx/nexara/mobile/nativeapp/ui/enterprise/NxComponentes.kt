@@ -329,8 +329,32 @@ fun NxSheet(
     protegida: Boolean = false,
     /** `false` cuando el contenido trae su propia lista con desplazamiento y márgenes («Nueva cotización»). */
     desplazable: Boolean = true,
+    /** El id de lo que enseña esta hoja: en tableta acostada va en el panel derecho, junto a su lista ([NxListaConDetalle]). */
+    idEnPanel: Long? = null,
     contenido: @Composable ColumnScope.() -> Unit,
 ) {
+    val muelle = LocalNxMuelle.current
+    if (idEnPanel != null && muelle != null) {
+        NxEnMuelle(muelle, idEnPanel, onCerrar = onDismiss) {
+            NxHojaContenido(
+                desplazable = desplazable,
+                onDismiss = onDismiss,
+                titulo = titulo,
+                subtitulo = subtitulo,
+                etiquetaAccion = etiquetaAccion,
+                onAccion = onAccion,
+                accionHabilitada = accionHabilitada,
+                accionCargando = accionCargando,
+                motivoDeshabilitada = motivoDeshabilitada,
+                etiquetaDestructiva = etiquetaDestructiva,
+                onDestructiva = onDestructiva,
+                etiquetaCancelar = etiquetaCancelar,
+                pie = pie,
+                contenido = contenido,
+            )
+        }
+        return
+    }
     // Con algo escrito tampoco se cierra sin querer. Las hojas de «Listo» no pierden nada: cambian lo de atrás al momento.
     val escrita = remember { NxHojaEscrita() }
     val pregunta = !protegida && onAccion != null && etiquetaAccion != "Listo" && escrita.conAlgo

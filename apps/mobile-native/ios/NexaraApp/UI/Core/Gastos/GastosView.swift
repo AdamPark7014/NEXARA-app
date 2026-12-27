@@ -380,7 +380,12 @@ struct GastosView: View {
             HojaDeAltaDeGasto(modelo: modelo, onCerrar: { altaAbierta = false })
         }
         .modifier(ConfirmarAprobacionDeGasto(porAprobar: $porAprobar) { modelo.autorizar($0) })
-        .sheet(item: $abierto, onDismiss: { modelo.errorAccion = nil }) { clave in
+        .nxHojaODetalle(
+            item: $abierto,
+            id: { modelo.gasto(clave: $0.id)?.idServidor },
+            vacio: "Elige un gasto", "Aquí ves su comprobante sin perder la lista.",
+            alCerrar: { modelo.errorAccion = nil }
+        ) { clave in
             HojaDeGasto(clave: clave.id, modelo: modelo, onCerrar: { abierto = nil })
         }
         .task { await modelo.arrancar() }
@@ -560,6 +565,9 @@ private struct FilaDeGasto: View {
     let onAbrir: () -> Void
     var onAprobar: (() -> Void)? = nil
 
+    @Environment(\.nxAbierto) private var enPanel
+    private var aLaDerecha: Bool { enPanel != nil && enPanel == gasto.idServidor }
+
     /// Ancho mínimo de la columna del monto: que la cifra no baile de fila en fila.
     private static let anchoMonto: CGFloat = 96
 
@@ -638,10 +646,11 @@ private struct FilaDeGasto: View {
                 .frame(minHeight: NxMetrics.minTap)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(NxColors.card)
+            .background(aLaDerecha ? NxColors.brandSoft : NxColors.card)
             .contentShape(Rectangle())
         }
         .buttonStyle(NxPressableStyle())
+        .accessibilityAddTraits(aLaDerecha ? .isSelected : [])
         // La fila entera se lee de una vez con VoiceOver.
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(

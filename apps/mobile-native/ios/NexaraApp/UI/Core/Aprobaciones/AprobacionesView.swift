@@ -363,6 +363,7 @@ private struct SeccionEvidencias: View {
     let bloqueada: Bool
     let enviando: Bool
     let onLote: () -> Void
+    let onAbrir: (Int) -> Void
 
     var body: some View {
         let aLaVista = Array((BandejaRules.ordenPrevio(evidencias.teTocan) + evidencias.deOtros).prefix(BandejaRules.filasALaVista))
@@ -373,10 +374,7 @@ private struct SeccionEvidencias: View {
         NxAgrupada(titulo: "Evidencias por revisar", subtitulo: Self.subtitulo(evidencias)) {
             ForEach(Array(aLaVista.enumerated()), id: \.element.id) { indice, r in
                 if indice > 0 { NxAgrupadaDivisor() }
-                NavigationLink {
-                    ActivityCoreDetailView(activityId: r.activityId, initialTab: "evidencias")
-                        .nxBrandNavBar(title: "Actividad")
-                } label: {
+                Button { onAbrir(r.activityId) } label: {
                     NxFila(
                         titulo: BandejaRules.titulo(r),
                         subtitulo: Self.sinVacio(
@@ -636,9 +634,19 @@ struct AprobacionesView: View {
         } message: {
             Text(falloAlDecidir ?? "")
         }
-        .navigationDestination(item: $abierta) { destino in
-            AprobacionDetalleView(modelo: modelo, aprobacionId: destino.id)
-                .nxBrandNavBar(title: "Aprobación")
+        // La actividad va con el id en negativo: así no marca el renglón de una firma que tenga su mismo número.
+        .nxDetalle(item: $abierta, id: { $0.esActividad ? -$0.id : $0.id }, vacio: "Elige qué revisar", "Aquí ves el detalle sin perder la lista.") { destino in
+            if destino.esActividad {
+                ActivityCoreDetailView(activityId: destino.id, initialTab: "evidencias")
+                    .nxBrandNavBar(title: "Actividad")
+            } else {
+                AprobacionDetalleView(modelo: modelo, aprobacionId: destino.id)
+                    .nxBrandNavBar(title: "Aprobación")
+            }
+        }
+        // De una actividad se vuelve con su evidencia quizá ya decidida: se lee otra vez.
+        .onChange(of: abierta) { anterior, _ in
+            if anterior?.esActividad == true { Task { await modelo.refrescar() } }
         }
     }
 
@@ -670,7 +678,8 @@ struct AprobacionesView: View {
                     evidencias: modelo.evidencias,
                     bloqueada: modelo.ocupado,
                     enviando: modelo.aprobandoLote,
-                    onLote: { pidiendoLote = true }
+                    onLote: { pidiendoLote = true },
+                    onAbrir: { abierta = AprobacionDestino(id: $0, esActividad: true) }
                 )
             }
             if modelo.viaticos > 0 || modelo.gastos > 0 {
@@ -733,6 +742,7 @@ struct AprobacionesView: View {
                         },
                         onAprobar: { porAprobar = fila }
                     )
+                    .nxRenglonAbierto(fila.aprobacionId)
                 }
             }
         }
@@ -779,6 +789,8 @@ struct AprobacionesView: View {
 /// `Int` no es `Hashable` con nombre propio para `navigationDestination(item:)`: la aprobación que se abre.
 struct AprobacionDestino: Hashable, Identifiable {
     let id: Int
+    /// La evidencia por revisar de una actividad, en vez de una firma.
+    var esActividad = false
 }
 
 // MARK: - Una pendiente

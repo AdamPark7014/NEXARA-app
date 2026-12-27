@@ -1,6 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.enterprise
 
 import android.content.res.Configuration
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -20,18 +21,22 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
@@ -99,6 +104,43 @@ val LocalNxEnPanelDerecho = compositionLocalOf { false }
  */
 val LocalNxRelectura = compositionLocalOf { 0 }
 
+/** Lo que una lista puso en el panel derecho sin navegar: el detalle que en el teléfono es una hoja o tapa la lista. */
+class NxAcoplada(val id: Long, val titulo: String?, val cerrar: () -> Unit, val contenido: @Composable () -> Unit)
+
+/** El lugar del panel derecho donde una lista pone su hoja ([NxSheet] con `idEnPanel`) o su ficha ([NxEnMuelle]). */
+class NxMuelle {
+    var puesta by mutableStateOf<NxAcoplada?>(null)
+
+    /** Lo que se ve ahora no tiene detalle (el organigrama de Usuarios): la lista toma todo el ancho. */
+    var soloLista by mutableStateOf(false)
+}
+
+/** `null` en el teléfono, en la tableta parada y dentro del propio panel derecho: ahí la hoja sigue siendo hoja. */
+val LocalNxMuelle = compositionLocalOf<NxMuelle?> { null }
+
+/** Pone [contenido] en el panel derecho mientras siga en la composición; el gesto de atrás lo cierra. */
+@Composable
+fun NxEnMuelle(muelle: NxMuelle, id: Long, onCerrar: () -> Unit, titulo: String? = null, contenido: @Composable () -> Unit) {
+    val actual by rememberUpdatedState(contenido)
+    val cerrar by rememberUpdatedState(onCerrar)
+    DisposableEffect(muelle, id, titulo) {
+        val puesta = NxAcoplada(id, titulo, cerrar = { cerrar() }, contenido = { actual() })
+        muelle.puesta = puesta
+        onDispose { if (muelle.puesta === puesta) muelle.puesta = null }
+    }
+    BackHandler { cerrar() }
+}
+
+/** Con [activo], la lista usa todo el ancho y el panel derecho no se pinta. */
+@Composable
+fun NxSoloLista(activo: Boolean) {
+    val muelle = LocalNxMuelle.current ?: return
+    DisposableEffect(muelle, activo) {
+        muelle.soloLista = activo
+        onDispose { muelle.soloLista = false }
+    }
+}
+
 /** El renglón de lo que está abierto a la derecha, en el verde suave de la marca, como la lista del chat en la web. */
 @Composable
 fun Modifier.nxRenglonAbierto(id: Long?): Modifier =
@@ -163,6 +205,9 @@ fun NxLosaInferior(modifier: Modifier = Modifier, contenido: @Composable () -> U
 
 private const val SIN_NADA = "panel/nada"
 
+/** Una hoja acoplada no se estira a todo el panel: sus renglones quedarían con el dato lejos de su nombre. */
+private const val ANCHO_DE_HOJA_ACOPLADA = 680
+
 /** Lo que dice el panel derecho antes de abrir algo. */
 data class NxTextoNada(val titulo: String, val detalle: String)
 
@@ -193,6 +238,7 @@ fun NxListaConDetalle(
         return
     }
     val panel = rememberNavController()
+    val muelle = remember { NxMuelle() }
     val visible by panel.currentBackStackEntryAsState()
     // El renglón marcado es el del detalle que se abrió desde la lista, aunque dentro se siga a su historial.
     var abierto by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -223,8 +269,10 @@ fun NxListaConDetalle(
     NxListaYPanel(
         barraDeLista = barraDeLista,
         lista = {
-            CompositionLocalProvider(LocalNxAbierto provides abierto, LocalNxRelectura provides relectura) {
+            CompositionLocalProvider(LocalNxAbierto provides (muelle.puesta?.id ?: abierto), LocalNxRelectura provides relectura, LocalNxMuelle provides muelle) {
                 lista { ruta ->
+                    // Lo que se abre navegando toma el lugar de la hoja que estuviera puesta.
+                    muelle.puesta?.cerrar?.invoke()
                     panel.navigate(ruta) {
                         popUpTo(SIN_NADA)
                         launchSingleTop = true
@@ -232,10 +280,13 @@ fun NxListaConDetalle(
                 }
             }
         },
+        soloLista = muelle.soloLista,
         detalle = { cabecera ->
+            val puesta = muelle.puesta
+            Box(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize()) {
                 val ruta = visible?.destination?.route
-                if (ruta != null && ruta != SIN_NADA) {
+                if (puesta == null && ruta != null && ruta != SIN_NADA) {
                     val masAdentro = panel.previousBackStackEntry?.destination?.route != SIN_NADA
                     NxTopBar(
                         title = cabecera.titulo ?: tituloDe(ruta),
@@ -248,6 +299,20 @@ fun NxListaConDetalle(
                     rutas(panel)
                 }
             }
+            if (puesta != null) {
+                // Con `key`, tocar otro renglón estrena la hoja: el motivo escrito para uno no se le queda al siguiente.
+                key(puesta.id) {
+                    Column(
+                        // Tapa lo que hubiera abajo y no deja pasar los toques.
+                        Modifier.fillMaxSize().background(nxColorDeHoja()).pointerInput(Unit) {},
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        puesta.titulo?.let { NxTopBar(title = cabecera.titulo ?: it, onBack = null, actions = { cabecera.contenido?.invoke(this) }) }
+                        Box(Modifier.weight(1f).widthIn(max = ANCHO_DE_HOJA_ACOPLADA.dp).fillMaxWidth()) { puesta.contenido() }
+                    }
+                }
+            }
+            }
         },
     )
 }
@@ -258,9 +323,10 @@ fun NxListaYPanel(
     barraDeLista: @Composable (NxCabeceraDestino) -> Unit,
     lista: @Composable () -> Unit,
     detalle: @Composable (NxCabeceraDestino) -> Unit,
+    soloLista: Boolean = false,
 ) {
     val ancho = LocalConfiguration.current.screenWidthDp
-    val anchoLista = NxPaneles.anchoLista(ancho)
+    val anchoLista = if (soloLista) ancho else NxPaneles.anchoLista(ancho)
     val cabeceraLista = remember { NxCabeceraDestino() }
     val cabeceraDetalle = remember { NxCabeceraDestino() }
     Row(Modifier.fillMaxSize()) {
@@ -268,11 +334,11 @@ fun NxListaYPanel(
             CompositionLocalProvider(LocalNxCabeceraAcciones provides cabeceraLista) {
                 Column(Modifier.fillMaxSize()) {
                     barraDeLista(cabeceraLista)
-                    Box(Modifier.weight(1f)) { lista() }
+                    Box(Modifier.weight(1f).then(if (soloLista) Modifier.nxTopeLegible() else Modifier)) { lista() }
                 }
             }
         }
-        NxPanel(ancho - anchoLista, Modifier.weight(1f).fillMaxHeight()) {
+        if (!soloLista) NxPanel(ancho - anchoLista, Modifier.weight(1f).fillMaxHeight()) {
             CompositionLocalProvider(LocalNxCabeceraAcciones provides cabeceraDetalle, LocalNxEnPanelDerecho provides true) {
                 detalle(cabeceraDetalle)
             }

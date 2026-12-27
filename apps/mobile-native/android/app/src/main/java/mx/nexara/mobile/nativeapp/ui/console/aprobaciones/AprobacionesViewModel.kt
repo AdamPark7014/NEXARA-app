@@ -115,6 +115,9 @@ class AprobacionesViewModel(app: Application) : AndroidViewModel(app) {
 
     fun refrescar() = cargar(refresco = true)
 
+    /** En tableta, lo abierto al lado pudo decidir algo: se vuelve a leer sin la rueda de refrescar. */
+    fun releerCallado() = cargar(refresco = true, callado = true)
+
     /** Lee «No cumplidas por reprogramar» aparte de la bandeja: si falla, solo su sección lo dice. */
     fun cargarNoCumplidas() {
         viewModelScope.launch {
@@ -249,8 +252,8 @@ class AprobacionesViewModel(app: Application) : AndroidViewModel(app) {
     fun rechazar(aprobacionId: Long, motivo: String) =
         decidir(aprobacionId, aprobar = false, motivo = motivo)
 
-    private fun cargar(refresco: Boolean) {
-        _state.update {
+    private fun cargar(refresco: Boolean, callado: Boolean = false) {
+        if (!callado) _state.update {
             if (refresco) it.copy(refrescando = true, avisoRefresco = null)
             else it.copy(cargando = true, error = null, avisoRefresco = null)
         }

@@ -136,6 +136,7 @@ internal fun HojaDeGasto(
 
     NxSheet(
         onDismiss = { if (!enviando) onCerrar() },
+        idEnPanel = id,
         titulo = if (rechaza) "Rechazar gasto" else "Gasto",
         etiquetaCancelar = if (etiqueta == null) "Cerrar" else "Cancelar",
         etiquetaAccion = etiqueta,

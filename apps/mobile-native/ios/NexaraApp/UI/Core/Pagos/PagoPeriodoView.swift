@@ -177,8 +177,25 @@ struct PagoPeriodoView: View {
             let sinMonto = sinPago.filter { HorariosReglas.centavos($0.total) <= 0 }
             grupo("Sin monto", sinMonto.filter { $0.sinSueldo != true })
             // El título lo dice una vez para todos; cada renglón ya no lo repite.
-            grupo("Sin sueldo capturado", sinMonto.filter { $0.sinSueldo == true }, pie: "Se captura en Usuarios, en la ficha de cada quien.")
+            let sinSueldo = sinMonto.filter { $0.sinSueldo == true }
+            grupo("Sin sueldo capturado", sinSueldo, pie: abreUsuarios ? nil : "Se captura en Usuarios, en la ficha de cada quien.")
+            if !sinSueldo.isEmpty, abreUsuarios {
+                NxAgrupada {
+                    NavigationLink {
+                        UsuariosView().nxBrandNavBar(title: CoreExtraModule.usuarios.title, modulo: CoreExtraModule.usuarios.rawValue)
+                    } label: {
+                        NxFila(titulo: "Capturar sueldos en Usuarios", subtitulo: "En la ficha de cada quien", chevron: true)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
         }
+    }
+
+    /// Quien no tiene el módulo solo lee dónde se captura.
+    private var abreUsuarios: Bool {
+        guard let user = SessionStore.shared.currentUser else { return false }
+        return CoreNavigation.extraModules(for: user).contains(.usuarios)
     }
 
     @ViewBuilder
