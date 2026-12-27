@@ -1,4 +1,5 @@
 Pedir material
+Pedir material
 Pedir herramienta
 Pedir herramienta
 Registrar viático
@@ -15,10 +16,10 @@ Tu meta de hoy: 0 de 2 actividades hechas
 Tu meta de hoy
 0 de 2 actividades hechas
 0 %
-En jornada desde 16:22, GPS activo, llevas 25 min
-En jornada desde 16:22
+En jornada desde 19:35, GPS activo, llevas 23 min
+En jornada desde 19:35
 GPS activo
-25 min
+23 min
 hoy
 Comida
 Terminar jornada
@@ -35,10 +36,9 @@ en obra
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
-Operativo, 1 tarea
+Operativo, Actividades y traslados
 Operativo
-1
-tarea
+Actividades y traslados
 Inicio
 Inicio
 Actividades, 2 pendientes

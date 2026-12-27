@@ -24,14 +24,14 @@ Semana
 Mes
 Mes
 Tu día
-Tu meta de hoy: 0 de 1 actividades hechas
+Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
-0 de 1 actividades hechas
+0 de 1 actividad hecha
 0 %
-En jornada desde 16:21, GPS activo, llevas 20 min
-En jornada desde 16:21
+En jornada desde 19:31, GPS activo, llevas 21 min
+En jornada desde 19:31
 GPS activo
-20 min
+21 min
 hoy
 Comida
 Terminar jornada

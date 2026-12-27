@@ -12,21 +12,18 @@ Semana
 Mes
 Mes
 Tu día
-Tu meta de hoy: 0 de 1 actividades hechas
+Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
-0 de 1 actividades hechas
+0 de 1 actividad hecha
 0 %
-En jornada desde 16:21, GPS activo, llevas 20 min
-En jornada desde 16:21
+En jornada desde 19:31, GPS activo, llevas 21 min
+En jornada desde 19:31
 GPS activo
-20 min
+21 min
 hoy
 Comida
 Terminar jornada
 ¿Qué sigue?
-Retomar AN-0009
-Conciliar gastos de la semana
-Abrir
 Archivar comprobantes del mes
 Contabilidad · 1 hora
 Empezar
@@ -38,6 +35,12 @@ Contabilidad · 15 minutos
 Empezar
 Mis pendientes
 Anotar
+Proyectos, 1 en obra
+Proyectos
+Servicios, Pólizas y tickets
+Servicios
+Operativo, Actividades y traslados
+Operativo
 Inicio
 Inicio
 Actividades, 1 pendientes

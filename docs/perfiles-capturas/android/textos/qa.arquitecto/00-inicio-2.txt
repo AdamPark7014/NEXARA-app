@@ -1,24 +1,28 @@
+Pedir herramienta
+Pedir herramienta
+Registrar viático
+Registrar viático
+Cargar gasolina
+Cargar gasolina
+Sacar vehículo
 Tu lugar, Administración y mandos · esta semana. Sin lugar aún. Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
 Semana
 Semana
 Mes
 Mes
 Tu día
-Tu meta de hoy: 0 de 1 actividades hechas
+Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
-0 de 1 actividades hechas
+0 de 1 actividad hecha
 0 %
-En jornada desde 16:27, GPS activo, llevas 28 min
-En jornada desde 16:27
+En jornada desde 19:22, GPS activo, llevas 34 min
+En jornada desde 19:22
 GPS activo
-28 min
+34 min
 hoy
 Comida
 Terminar jornada
 ¿Qué sigue?
-Retomar AN-0005
-Levantamiento del Plantel Norte
-Abrir
 Revisar los tiempos de la semana de mi equipo
 Encargado · 30 minutos
 Empezar
@@ -31,10 +35,9 @@ Proyectos, 1 en obra
 Proyectos
 1
 en obra
-Operativo, 1 tarea
+Operativo, Actividades y traslados
 Operativo
-1
-tarea
+Actividades y traslados
 Inicio
 Inicio
 Actividades, 1 pendientes

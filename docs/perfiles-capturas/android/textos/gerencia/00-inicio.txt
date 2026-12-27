@@ -9,10 +9,9 @@ en obra
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
-Operativo, 9 tareas
+Operativo, Actividades y traslados
 Operativo
-9
-tareas
+Actividades y traslados
 Tu equipo en el mapa
 Ver a todos
 Mapa del equipo: 9 en campo. Toca para abrir el mapa.

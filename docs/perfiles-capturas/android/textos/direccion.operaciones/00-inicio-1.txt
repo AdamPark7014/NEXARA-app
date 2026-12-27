@@ -20,17 +20,20 @@ Mapa del equipo: 6 en campo. Toca para abrir el mapa.
 6
 en sitio
 Tu día
-Tu meta de hoy: 0 de 1 actividades hechas
+Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
-0 de 1 actividades hechas
+0 de 1 actividad hecha
 0 %
-En jornada desde 16:27, GPS activo, llevas 16 min
-En jornada desde 16:27
+En jornada desde 19:22, GPS activo, llevas 21 min
+En jornada desde 19:22
 GPS activo
-16 min
+21 min
 hoy
 Comida
 Terminar jornada
+Proyectos, 1 en obra
+Servicios, Pólizas y tickets
+Operativo, Actividades y traslados
 Inicio
 Inicio
 Actividades, 1 pendientes

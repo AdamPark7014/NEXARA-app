@@ -1,3 +1,8 @@
+Mapa del equipo: 9 en campo. Toca para abrir el mapa.
+8
+en sitio
+1
+sin actividad
 Te toca decidir
 Ver las 6
 Papelería
@@ -24,15 +29,11 @@ En jornada
 Checaron entrada y siguen dentro
 9
 de 9
-Índice del equipo
-Últimos 7 días, con pocas entregas
-0
-de 100
 Actividades a tiempo
 1 de 1 a tiempo
 100 %
 Ana Solís
-Sin actividad · 5 min
+Sin actividad · 6 min
 Escribir a Ana Solís
 Los 8 que van bien
 Inicio
