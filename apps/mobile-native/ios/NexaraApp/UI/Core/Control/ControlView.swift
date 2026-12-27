@@ -230,7 +230,7 @@ struct ControlView: View {
         ])
 
         // Lo que espera tu aprobación va primero en el teléfono (como en la web a lo angosto).
-        NxSeccionMaqueta("Esperan tu aprobación") {
+        NxSeccionMaqueta("Aprobaciones detenidas") {
             switch ControlRules.bloque(r.escalacion) {
             case .caido(let e): NxErrorBlock(message: e)
             case .listo(let datos): atoradas(ControlRules.atoradas(datos))
@@ -269,7 +269,7 @@ struct ControlView: View {
 
     private func atoradas(_ a: ControlRules.Atoradas) -> some View {
         NxAgrupada(pie: ControlRules.explicacionAvisos(a), vidrio: true) {
-            if a.grupos.isEmpty { NxFilaMaqueta(.ninguna, titulo: "Nada está detenido") { EmptyView() } }
+            if a.grupos.isEmpty { NxFilaMaqueta(.ninguna, titulo: "Ninguna pasó de su plazo") { EmptyView() } }
             ForEach(Array(a.grupos.enumerated()), id: \.element.id) { i, g in
                 if i > 0 { NxAgrupadaDivisor() }
                 let plazo = ControlRules.plazo(masVieja: g.masVieja, horasAviso: a.horasAviso, horasSuperior: a.horasSuperior)

@@ -975,6 +975,7 @@ private struct DisponibleVehiculoRow: View {
 
     private var chip: (texto: String, tono: NxTone)? {
         if yaSolicitada { return (estado.texto, nxTone(estado.tono)) }
+        if vehiculo.pedidaPorOtro { return ("Ya la pidieron", .warning) }
         if gasolinaBaja { return ("Gasolina baja", .danger) }
         return nil
     }

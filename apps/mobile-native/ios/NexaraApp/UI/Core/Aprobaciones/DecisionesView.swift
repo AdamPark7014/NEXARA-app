@@ -207,12 +207,12 @@ struct RenglonDeDecision: View {
                         Text(DecisionesRules.tituloElemento(elemento))
                             .font(NxV2Type.cuerpoFuerte)
                             .foregroundStyle(NxColors.fg)
-                            .lineLimit(abierto ? nil : 1)
+                            .lineLimit(abierto ? nil : 2)
                         if !linea.isEmpty {
                             Text(linea)
                                 .font(NxV2Type.secundario)
                                 .foregroundStyle(NxColors.muted)
-                                .lineLimit(abierto ? nil : 1)
+                                .lineLimit(abierto ? nil : 2)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)

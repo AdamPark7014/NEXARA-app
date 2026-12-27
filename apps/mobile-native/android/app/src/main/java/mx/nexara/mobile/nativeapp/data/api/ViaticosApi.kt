@@ -65,7 +65,7 @@ data class ViaticoLiquidacionDto(
     val comprobacion: String? = null,
     /** Lo que falta por subir: lo entregado menos lo aprobado y lo que está en revisión. */
     val faltaComprobar: Double? = null,
-    /** «Aprobado $500.00 de $1,000.00 · En revisión $250.00 · Falta $250.00», ya escrito por la API. */
+    /** «Comprobado $500.00 de $1,000.00 · En revisión $250.00 · Falta $250.00», ya escrito por la API. */
     val desglose: String? = null,
 )
 

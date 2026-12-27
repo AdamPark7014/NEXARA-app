@@ -266,9 +266,9 @@ struct FlotillaDireccionView<Encabezado: View>: View {
     /// dinero va con centavos y, en los resúmenes, con la moneda.
     private func cifras(_ r: ResumenMes) -> some View {
         NxAgrupada(titulo: "Este mes") {
-            FilaCifra(etiqueta: "Costo del mes", valor: FlotillaRules.pesos(r.costoMes))
+            FilaCifra(etiqueta: "Costo del mes", valor: (r.costoMes ?? 0) > 0 ? FlotillaRules.pesos(r.costoMes) : "—")
             NxAgrupadaDivisor()
-            FilaCifra(etiqueta: "Recorridos", valor: FlotillaRules.km(r.km))
+            FilaCifra(etiqueta: "Recorridos", valor: (r.km ?? 0) > 0 ? FlotillaRules.km(r.km) : "—")
             NxAgrupadaDivisor()
             FilaCifra(etiqueta: "Por kilómetro", valor: FlotillaRules.pesos(r.porKm))
             NxAgrupadaDivisor()

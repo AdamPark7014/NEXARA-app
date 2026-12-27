@@ -189,14 +189,14 @@ struct DesempenoView: View {
         }
         if !d.sinLugar.isEmpty {
             NxSeccionMaqueta("Sin lugar todavía") {
-                NxAgrupadaLista(d.sinLugar, pie: "Hacen falta \(d.minimoMedidas) actividades medidas para entrar al ranking.", vidrio: true) { f in
+                NxAgrupadaLista(d.sinLugar, pie: "Para entrar hacen falta \(d.minimoMedidas) terminadas que tengan horas planeadas; las demás no cuentan aquí.", vidrio: true) { f in
                     NavigationLink(value: f.persona) {
                         NxFilaMaqueta(
                             .persona(nombre: f.persona.nombre, url: f.persona.avatarUrl, punto: nil),
                             titulo: f.persona.nombre + (f.soyYo ? " (tú)" : ""),
                             subtitulo: DesempenoForma.hechas(f.forma) ?? DesempenoRules.lectura(f.resumen)
                         ) {
-                            ValorDeFila(texto: "\(f.resumen.medidas) de \(d.minimoMedidas)")
+                            ValorDeFila(texto: "cuentan \(f.resumen.medidas) de \(d.minimoMedidas)")
                         }
                     }
                     .buttonStyle(.plain)

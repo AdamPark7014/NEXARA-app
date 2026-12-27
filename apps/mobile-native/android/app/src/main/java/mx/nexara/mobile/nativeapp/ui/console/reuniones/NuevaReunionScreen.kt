@@ -80,6 +80,8 @@ fun NuevaReunionScreen(
         etiquetaAccion = if (!lista) null else if (s.editando) "Guardar" else "Convocar",
         onAccion = if (lista) ({ haptics.tick(); vm.guardar() }) else null,
         accionCargando = s.guardando,
+        accionHabilitada = s.editando || f.asistentes.isNotEmpty(),
+        motivoDeshabilitada = "Elige a quién convocar.".takeIf { !s.editando && f.asistentes.isEmpty() },
     ) {
         if (!lista) {
             s.errorReunion?.let { NxErrorBlock(it, onRetry = vm::cargarReunion) } ?: NxSkeletonList(itemCount = 5, itemHeight = 64.dp)

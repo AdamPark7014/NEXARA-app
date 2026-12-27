@@ -188,6 +188,8 @@ object FlotillaRules {
         val conductor = v.conductor?.nombre?.takeIf { it.isNotBlank() }
         return when {
             conductor != null -> "Lo trae $conductor"
+            !v.apartadaPara.isNullOrBlank() -> "Apartada para ${v.apartadaPara}"
+            !v.pedidaPor.isNullOrBlank() -> "La pidió ${v.pedidaPor}"
             v.disponible == true -> "Libre"
             else -> v.estatus?.takeIf { it.isNotBlank() } ?: "Sin asignar"
         }

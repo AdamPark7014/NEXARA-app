@@ -54,19 +54,19 @@ object PerfilV2Rules {
     data class DiaSemana(val letra: String, val minutos: Int, val esHoy: Boolean, val futuro: Boolean)
 
     // Tres letras: «M» y «M» (martes y miércoles) eran el mismo renglón; así se leen los cinco días.
-    private val LETRAS = listOf("Lun", "Mar", "Mié", "Jue", "Vie")
+    private val LETRAS = listOf("Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom")
 
     /** Lunes de la semana de [hoy]. */
     fun lunesDe(hoy: LocalDate): LocalDate = hoy.minusDays((hoy.dayOfWeek.value - 1).toLong())
 
-    /** Las barras L–V: lo que checó cada día (de `attendance/range`), con hoy marcado y lo que viene vacío. */
+    /** Las barras de lunes a viernes, con hoy marcado y lo que viene vacío. Sábado y domingo solo salen si son hoy o se trabajaron. */
     fun semana(dias: List<AttendanceDayDto>?, hoy: LocalDate): List<DiaSemana> {
         val lunes = lunesDe(hoy)
         val porFecha = dias.orEmpty().associate { it.date.take(10) to it.totalMinutes }
         return LETRAS.mapIndexed { i, letra ->
             val d = lunes.plusDays(i.toLong())
             DiaSemana(letra, porFecha[d.toString()] ?: 0, esHoy = d == hoy, futuro = d.isAfter(hoy))
-        }
+        }.filterIndexed { i, dia -> i < 5 || dia.esHoy || dia.minutos > 0 }
     }
 
     /** El puesto como se lee («Directora de operaciones»); un rol técnico («super_admin») nunca se enseña. Igual que iOS `rolLegible`. */

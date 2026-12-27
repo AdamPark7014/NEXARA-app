@@ -201,9 +201,14 @@ struct PagoPeriodoView: View {
             leading: { NxAvatar(nombre: f.nombre ?? "", url: f.avatarUrl, size: 40) },
             trailing: {
                 VStack(alignment: .trailing, spacing: 4) {
-                    NxDinero.fila(HorariosReglas.pesos(f.pago?.total ?? f.total))
-                        .foregroundStyle(NxColors.fg)
-                        .lineLimit(1)
+                    // Sin sueldo no se sabe cuánto toca: «$0.00» se leía como si no se le pagara nada.
+                    if f.pago == nil, f.pagado == nil, f.sinSueldo == true {
+                        Text("—").font(NxType.bodySmall).foregroundStyle(NxColors.muted)
+                    } else {
+                        NxDinero.fila(HorariosReglas.pesos(f.pago?.total ?? f.total))
+                            .foregroundStyle(NxColors.fg)
+                            .lineLimit(1)
+                    }
                     if let recibo = f.pago?.recibo {
                         let estado = RecibosNominaRules.estado(recibo.estado)
                         NxStatusChip(text: estado.etiqueta, tone: estado.tono)

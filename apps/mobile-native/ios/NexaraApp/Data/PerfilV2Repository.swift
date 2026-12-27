@@ -14,13 +14,13 @@ final class PerfilV2Repository {
     static let shared = PerfilV2Repository()
     private init() {}
 
-    /// Los días de lunes a viernes de la semana de `hoy` (zona de México), con los minutos que checó cada uno.
+    /// Los días de lunes a domingo de la semana de `hoy` (zona de México), con los minutos que checó cada uno.
     func semana(hoy: Date = NxClock.now) async throws -> [PerfilV2Rules.DiaAsistencia] {
         let lunes = PerfilV2Rules.lunesDe(hoy)
-        let viernes = NxFormat.calendar.date(byAdding: .day, value: 4, to: lunes) ?? lunes
+        let domingo = NxFormat.calendar.date(byAdding: .day, value: 6, to: lunes) ?? lunes
         let rango = try await ConsoleRepository.shared.attendanceRangeItem(
             from: NxFormat.apiDay(lunes),
-            to: NxFormat.apiDay(viernes),
+            to: NxFormat.apiDay(domingo),
             hierarchy: false
         )
         return PerfilV2Rules.diasDeRango(rango.raw)

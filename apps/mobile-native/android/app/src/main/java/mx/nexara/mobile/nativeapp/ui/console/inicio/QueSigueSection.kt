@@ -55,6 +55,8 @@ internal fun QueSigueSection(
     onOpenActividades: () -> Unit,
     /** Capataz 13-12: con «Lo que sigue hoy» arriba, las sugerencias repetían la idea; solo quedan los pendientes. */
     hayAgenda: Boolean = false,
+    /** La actividad de la tarjeta grande: aquí no se repite. */
+    actualId: Long? = null,
 ) {
     val context = LocalContext.current
     val repo = remember { QueSigueRepository(context.applicationContext) }
@@ -123,15 +125,16 @@ internal fun QueSigueSection(
     val c = NxTheme.colors
     val shape = RoundedCornerShape(16.dp)
     val trabado = ocupado != null
+    val sugerencias = d.sugerencias.filter { actualId == null || QueSigueRules.actividadDe(it.href) != actualId }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (!hayAgenda && d.sugerencias.isNotEmpty()) Column(
+        if (!hayAgenda && sugerencias.isNotEmpty()) Column(
             modifier = Modifier.fillMaxWidth().nxFlotante(shape).clip(shape).background(c.card).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text("¿Qué sigue?", style = MaterialTheme.typography.titleMedium, color = c.fg)
             error?.let { Text(it, modifier = Modifier.nxSeVe(it), fontSize = 13.sp, color = c.danger) }
-            d.sugerencias.forEach { s ->
+            sugerencias.forEach { s ->
                 SugerenciaFila(
                     s = s,
                     enabled = !trabado,

@@ -4896,7 +4896,7 @@ internal fun ChatFilterRow(
     // Sangra hasta el borde de la pantalla (el primero queda al margen de 16): se ve que se desliza sin pintar un velo sobre el fondo con profundidad.
     mx.nexara.mobile.nativeapp.ui.enterprise.NxChipCarousel(
         sangrado = NxMedidas.MargenLateral,
-        fade = Color.Transparent,
+        desvanece = false,
     ) {
         ChatListFilter.entries.forEach { filter ->
             val n = counts[filter] ?: 0

@@ -127,6 +127,7 @@ object DesempenoRules {
     fun horasCortas(horas: Double?): String {
         if (horas == null || horas.isNaN() || horas.isInfinite()) return "—"
         val min = (horas * 60).roundToInt()
+        if (min == 0) return "< 1 min"
         if (min < 60) return "$min min"
         val h = min / 60
         val m = min % 60

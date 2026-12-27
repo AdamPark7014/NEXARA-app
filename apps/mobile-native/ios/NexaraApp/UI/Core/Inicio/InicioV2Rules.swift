@@ -284,7 +284,9 @@ enum InicioV2Rules {
     /// tiempo. Cada una sale solo si la API trae su dato; sin periodo anterior no hay flecha.
     static func cifrasDelEquipo(actual: KpisEquipoResumen?, anterior: KpisEquipoResumen?) -> [Cifra] {
         var salida: [Cifra] = []
-        if let desempeno = InicioCeoRules.desempeno(actual), let indice = desempeno.indicePct {
+        if let desempeno = InicioCeoRules.desempeno(actual), let indice = desempeno.indicePct,
+           // Un 0 con casi nada medido no es la nota del equipo: no se enseña.
+           !(indice == 0 && desempeno.provisional) {
             let previo = InicioCeoRules.desempeno(anterior)?.indicePct
             salida.append(Cifra(
                 clave: "indice",

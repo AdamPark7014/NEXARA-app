@@ -834,7 +834,7 @@ internal fun TarjetaPropuesta(
 
             if (eligeTipo) {
                 Etiqueta("Tipo")
-                NxChipCarousel(contentPadding = PaddingValues(0.dp), fade = NxColors.Card) {
+                NxChipCarousel(contentPadding = PaddingValues(0.dp)) {
                     tipos.forEach { t ->
                         NxFilterChip(
                             selected = t == p.tipo,
@@ -847,7 +847,7 @@ internal fun TarjetaPropuesta(
             }
             if (p.razon.isNotBlank()) Text(p.razon, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
             if (eligeTipo && p.tipo == CoreActivityKinds.SERVICIO) {
-                NxChipCarousel(contentPadding = PaddingValues(0.dp), fade = NxColors.Card) {
+                NxChipCarousel(contentPadding = PaddingValues(0.dp)) {
                     AsistenteIaRules.TIPOS_SERVICIO.forEach { (id, label) ->
                         NxFilterChip(selected = p.subtipo == id, enabled = !bloqueada, onClick = { vm.editar(p.indice) { it.copy(subtipo = id) } }, label = { Text(label) })
                     }
@@ -914,7 +914,7 @@ internal fun TarjetaPropuesta(
                 traslado?.let { NxFila(principal = "Traslado", secundario = it, flecha = false, separador = false, maxLineasSecundario = 3) }
             }
             Etiqueta("Cuándo")
-            NxChipCarousel(contentPadding = PaddingValues(0.dp), fade = NxColors.Card) {
+            NxChipCarousel(contentPadding = PaddingValues(0.dp)) {
                 val esHoy = p.dia == hoy.toString()
                 val esManana = p.dia == hoy.plusDays(1).toString()
                 NxFilterChip(selected = esHoy, enabled = !bloqueada, onClick = { vm.editar(p.indice) { it.copy(dia = hoy.toString()) } }, label = { Text("Hoy") })
@@ -937,7 +937,7 @@ internal fun TarjetaPropuesta(
                 )
             } else {
             Etiqueta("Cuánto tiempo")
-            NxChipCarousel(contentPadding = PaddingValues(0.dp), fade = NxColors.Card) {
+            NxChipCarousel(contentPadding = PaddingValues(0.dp)) {
                 AsistenteIaRules.DURACIONES_MIN.forEach { m ->
                     NxFilterChip(selected = p.duracionMin == m, enabled = !bloqueada, onClick = { vm.editar(p.indice) { it.copy(duracionMin = m) } }, label = { Text(AsistenteIaRules.textoDuracion(m)) })
                 }
@@ -968,14 +968,14 @@ internal fun TarjetaPropuesta(
             if (masOpciones) {
                 if (!paraMi) {
                 Etiqueta("Complejidad")
-                NxChipCarousel(contentPadding = PaddingValues(0.dp), fade = NxColors.Card) {
+                NxChipCarousel(contentPadding = PaddingValues(0.dp)) {
                     Complejidad.NIVELES.forEach { n ->
                         NxFilterChip(selected = p.complejidad == n.id, enabled = !bloqueada, onClick = { vm.editar(p.indice) { it.copy(complejidad = n.id) } }, label = { Text(n.label) })
                     }
                 }
                 }
                 Etiqueta("Prioridad")
-                NxChipCarousel(contentPadding = PaddingValues(0.dp), fade = NxColors.Card) {
+                NxChipCarousel(contentPadding = PaddingValues(0.dp)) {
                     CoreActivityKinds.PRIORIDADES.forEach { pr ->
                         NxFilterChip(selected = p.prioridad == pr.value, enabled = !bloqueada, onClick = { vm.editar(p.indice) { it.copy(prioridad = pr.value) } }, label = { Text(pr.label) })
                     }

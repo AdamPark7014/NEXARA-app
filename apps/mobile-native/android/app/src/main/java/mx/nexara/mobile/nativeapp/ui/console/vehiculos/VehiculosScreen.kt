@@ -910,6 +910,7 @@ internal fun DisponibleRow(
         inicio = { MosaicoVehiculo() },
         fin = when {
             yaSolicitada -> { { NxStatusChip("Solicitud pendiente", NxTone.Warning) } }
+            vehiculo.pedidaPorOtro == true -> { { NxStatusChip("Ya la pidieron", NxTone.Warning) } }
             vehiculo.combustibleUltimoPct?.let { FlotillaRules.nivelCombustible(it) } == FlotillaRules.NivelCombustible.BAJO ->
                 { { NxStatusChip("Gasolina baja", NxTone.Danger) } }
             else -> null

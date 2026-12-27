@@ -438,7 +438,7 @@ fun MyProfileScreen(
     }
     val oscuro = NxTheme.colors.isDark
     val hoyMx = remember { NxReloj.hoyEn(mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat.ZONA_MEXICO) }
-    // Lo checado de lunes a viernes: lo dicen «Asistencia y horas» y «Tu semana». Quien no checa no lo pide.
+    // Lo checado de lunes a domingo: lo dicen «Asistencia y horas» y «Tu semana». Quien no checa no lo pide.
     val diasDeLaSemana by androidx.compose.runtime.produceState<List<mx.nexara.mobile.nativeapp.data.api.AttendanceDayDto>?>(initialValue = null, user?.id) {
         val quien = user ?: return@produceState
         val checaSemana = !PlatformAccounts.isCeoEquivalentEmail(quien.email) && !PlatformAccounts.isNonEmployeeEmail(quien.email) &&
@@ -447,7 +447,7 @@ fun MyProfileScreen(
         if (!checaSemana) return@produceState
         value = runCatching {
             val lunes = PerfilV2Rules.lunesDe(hoyMx)
-            val rango = mx.nexara.mobile.nativeapp.data.console.ConsoleRepository(context).attendanceRange(lunes.toString(), lunes.plusDays(4).toString(), tryHierarchyFirst = false)
+            val rango = mx.nexara.mobile.nativeapp.data.console.ConsoleRepository(context).attendanceRange(lunes.toString(), lunes.plusDays(6).toString(), tryHierarchyFirst = false)
             (rango.users?.firstOrNull { it.userId == quien.id } ?: rango.users?.firstOrNull())?.days
         }.getOrNull()
     }

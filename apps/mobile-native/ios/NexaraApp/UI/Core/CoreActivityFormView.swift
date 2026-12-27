@@ -713,7 +713,7 @@ struct CoreActivityFormView: View {
 
             Section {
                 TextField(
-                    "Qué vas a hacer, dónde y cuánto. Ej.: «Curso de cámaras IP de 5 horas en IPADE, 12 personas»",
+                    "Qué vas a hacer, dónde y cuánto. Ej.: «Curso de cámaras IP de 5 horas en Plaza Norte, 12 personas»",
                     text: $indicaciones, axis: .vertical
                 )
                     .lineLimit(2...6)

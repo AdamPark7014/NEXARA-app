@@ -243,7 +243,7 @@ private struct InicioAhoraContenido: View {
                     let avance = ActividadesPremiumReglas.avanceEvidencia(item) ?? 0
                     ZStack(alignment: .leading) {
                         Capsule().fill(NxColors.sunken)
-                        Capsule().fill(NxColors.brand).frame(width: max(8, geo.size.width * avance))
+                        Capsule().fill(NxColors.brand).frame(width: avance > 0 ? max(8, geo.size.width * avance) : 0)
                     }
                 }
                 .frame(height: 6)
@@ -757,7 +757,7 @@ struct InicioMetaDeHoyFila: View {
 
     var body: some View {
         let porcentaje = total > 0 ? Int((min(1, max(0, Double(hechas) / Double(total))) * 100).rounded()) : 0
-        let texto = hechas >= total ? "Terminaste las \(total) de hoy" : "\(hechas) de \(total) actividades hechas"
+        let texto = hechas >= total ? (total == 1 ? "Terminaste la de hoy" : "Terminaste las \(total) de hoy") : "\(hechas) de \(total) \(total == 1 ? "actividad hecha" : "actividades hechas")"
         NxFilaMaqueta(.dibujo("actividades"), titulo: "Tu meta de hoy", subtitulo: texto) {
             NxValorFila(valor: "\(porcentaje) %", color: hechas >= total ? NxColors.successText : NxColors.fg)
         }

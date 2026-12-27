@@ -306,7 +306,7 @@ describe.each(almacenes)('un gasto, una vez (%s)', (_nombre, base) => {
       expect(await ver()).toMatchObject({ fotoDeAntes: FOTO, puedeRegistrarFoto: false });
       const c = await servicio.registrarFoto(sesion(GESTORA), 1, viaticoId, { monto: 250 });
       expect(c.tickets.map((t) => [t.estado, t.monto, t.fotoUrl])).toEqual([['APROBADO', 250, FOTO]]);
-      expect(c.avance.desglose).toBe('Aprobado $250.00 de $250.00');
+      expect(c.avance.desglose).toBe('Comprobado $250.00 de $250.00');
       expect(c.fotoDeAntes).toBeNull();
       expect(await comprobado()).toBe(250);
     });
@@ -315,14 +315,14 @@ describe.each(almacenes)('un gasto, una vez (%s)', (_nombre, base) => {
       await conFoto();
       await servicio.registrarFoto(sesion(GESTORA), 1, viaticoId, { monto: 100 });
       const t = await sube('resto', { ...nota, total: 150 });
-      expect((await ver()).avance.desglose).toBe('Aprobado $100.00 de $250.00 · En revisión $150.00');
+      expect((await ver()).avance.desglose).toBe('Comprobado $100.00 de $250.00 · En revisión $150.00');
       await servicio.revisarTicket(sesion(GESTORA), 1, t.id, { accion: 'aprobar' });
       expect(await comprobado()).toBe(250);
     });
 
     it('lo que administración ya había registrado a mano tampoco se pierde', async () => {
       await conFoto({ montoComprobado: 100, comprobadoPorId: GESTORA });
-      expect((await ver(GESTORA)).avance).toMatchObject({ aprobado: 100, falta: 150, desglose: 'Aprobado $100.00 de $250.00 · Falta $150.00' });
+      expect((await ver(GESTORA)).avance).toMatchObject({ aprobado: 100, falta: 150, desglose: 'Comprobado $100.00 de $250.00 · Falta $150.00' });
       const t = await sube('resto', { ...nota, total: 150 });
       await servicio.revisarTicket(sesion(GESTORA), 1, t.id, { accion: 'aprobar' });
       expect(await comprobado()).toBe(250);
@@ -333,7 +333,7 @@ describe.each(almacenes)('un gasto, una vez (%s)', (_nombre, base) => {
       const t = await sube('resto', { ...nota, total: 150 });
       await servicio.revisarTicket(sesion(GESTORA), 1, t.id, { accion: 'aprobar' });
       expect(await comprobado()).toBe(150);
-      expect((await ver()).avance.desglose).toBe('Aprobado $150.00 de $250.00 · En revisión $100.00');
+      expect((await ver()).avance.desglose).toBe('Comprobado $150.00 de $250.00 · En revisión $100.00');
     });
 
     it('si el ticket nuevo es el mismo gasto que la foto, se pregunta y se juntan', async () => {
@@ -351,7 +351,7 @@ describe.each(almacenes)('un gasto, una vez (%s)', (_nombre, base) => {
       const c = await servicio.registrarFoto(sesion(GESTORA), 1, viaticoId, { accion: 'rechazar', motivo: 'No se lee' });
       expect(c.fotoDeAntes).toBeNull();
       expect(c.tickets.map((t) => [t.estado, t.motivoRechazo])).toEqual([['RECHAZADO', 'No se lee']]);
-      expect(c.avance.desglose).toBe('Aprobado $0.00 de $250.00 · Falta $250.00');
+      expect(c.avance.desglose).toBe('Comprobado $0.00 de $250.00 · Falta $250.00');
       expect(await comprobado()).toBeNull();
       expect(avisos).toHaveBeenCalledWith([DUENO], expect.objectContaining({ type: 'VIATICO_TICKET_RECHAZADO' }));
     });
@@ -492,7 +492,7 @@ describe.each(almacenes)('un gasto, una vez (%s)', (_nombre, base) => {
       await db.viaticoTicket.updateMany({ where: { id: b.id }, data: { notas: null } });
       const c = await verAna();
       expect(c.avance).toMatchObject({ comprobado: 0, sinConfirmar: 1 });
-      expect(c.avance.desglose).toBe('Aprobado $0.00 de $250.00 · Falta $250.00 · 1 ticket repetido sin confirmar');
+      expect(c.avance.desglose).toBe('Comprobado $0.00 de $250.00 · Falta $250.00 · 1 ticket repetido sin confirmar');
       await expect(servicio.revisarTicket(sesion(GESTORA), 1, b.id, { accion: 'aprobar' })).rejects.toMatchObject({ response: { code: 'POSIBLE_MISMO_GASTO' } });
     });
 

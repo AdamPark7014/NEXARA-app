@@ -223,7 +223,7 @@ fun DesempenoScreen(onOpenActivity: (Long) -> Unit = {}) {
             if (d != null && sinLugar.isNotEmpty()) {
                 item(key = "sin-lugar") {
                     NxSeccionMaqueta("Sin lugar todavía") {
-                        NxGrupo(pie = "Hacen falta ${d.minimoMedidas} actividades medidas para entrar al ranking.", vidrio = true) {
+                        NxGrupo(pie = "Para entrar hacen falta ${d.minimoMedidas} terminadas que tengan horas planeadas; las demás no cuentan aquí.", vidrio = true) {
                             sinLugar.forEachIndexed { i, f ->
                                 if (i > 0) HorizontalDivider(Modifier.padding(start = 62.dp), color = NxColors.BorderSubtle)
                                 NxFilaMaqueta(
@@ -231,7 +231,7 @@ fun DesempenoScreen(onOpenActivity: (Long) -> Unit = {}) {
                                     modifier = Modifier.clickable(role = Role.Button) { personaId = f.persona.id },
                                     subtitulo = DesempenoForma.hechas(f.forma) ?: DesempenoRules.lecturaFila(f.resumen),
                                     izquierda = { PersonAvatar(f.persona.nombre, f.persona.avatarUrl, size = 36.dp) },
-                                    derecha = { ValorDeFila("${f.resumen.medidas} de ${d.minimoMedidas}") },
+                                    derecha = { ValorDeFila("cuentan ${f.resumen.medidas} de ${d.minimoMedidas}") },
                                 )
                             }
                         }

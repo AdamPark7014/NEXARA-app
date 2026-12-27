@@ -132,7 +132,7 @@ internal fun HojaReprogramarNoCumplidas(
             minLines = 2,
             shape = NxShapes.Field,
             label = { Text("Motivo") },
-            placeholder = { Text("Ej. se cruzó con la urgencia de IPADE") },
+            placeholder = { Text("Ej. se cruzó con la urgencia de Plaza Norte") },
             supportingText = {
                 Text(if (valido) "Listo para reprogramar." else "Mínimo ${NoCumplidasRules.MINIMO_MOTIVO} letras.")
             },

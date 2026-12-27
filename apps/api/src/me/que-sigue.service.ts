@@ -145,7 +145,7 @@ export class QueSigueService {
         if (isClosedStatus(a.estatus) || normalizeActivityStatus(a.estatus) === ACTIVITY_STATUS.POR_VALIDAR) return false;
         return !a.activityEvidences.some((e) => e.status === 'COMPLETED');
       })
-      .map(({ a }) => ({ id: a.id, anNumber: a.anNumber, titulo: a.titulo }));
+      .map(({ a }) => ({ id: a.id, anNumber: a.anNumber, titulo: a.titulo, empezada: normalizeActivityStatus(a.estatus) === ACTIVITY_STATUS.EN_PROCESO }));
 
     const limiteSeguir = ahora.getTime() - DIAS_PARA_SEGUIR * 86_400_000;
     const [ultima] = recientes;

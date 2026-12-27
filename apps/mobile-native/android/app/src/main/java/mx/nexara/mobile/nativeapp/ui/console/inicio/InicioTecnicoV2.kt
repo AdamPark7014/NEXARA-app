@@ -135,7 +135,7 @@ fun JornadaLinea(
 internal fun MetaDeHoyFila(hechas: Int, total: Int, modifier: Modifier = Modifier) {
     val c = NxTheme.colors
     val porcentaje = if (total > 0) Math.round(hechas.toFloat() / total * 100f).coerceIn(0, 100) else 0
-    val texto = if (hechas >= total) "Terminaste las $total de hoy" else "$hechas de $total actividades hechas"
+    val texto = if (hechas >= total) (if (total == 1) "Terminaste la de hoy" else "Terminaste las $total de hoy") else "$hechas de $total ${if (total == 1) "actividad hecha" else "actividades hechas"}"
     NxFilaMaqueta(
         titulo = "Tu meta de hoy",
         subtitulo = texto,
@@ -299,7 +299,7 @@ internal fun AhoraTarjeta(
                     Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(c.sunken)) {
                         Box(
                             Modifier
-                                .fillMaxWidth((hechos.toFloat() / total).coerceIn(0.03f, 1f))
+                                .fillMaxWidth((hechos.toFloat() / total).coerceIn(0f, 1f))
                                 .fillMaxHeight()
                                 .clip(CircleShape)
                                 .background(mx.nexara.mobile.nativeapp.ui.enterprise.NxColors.Brand),

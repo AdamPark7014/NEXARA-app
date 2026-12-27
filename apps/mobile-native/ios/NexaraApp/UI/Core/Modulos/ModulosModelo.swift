@@ -124,7 +124,8 @@ final class ModulosModelo: ObservableObject {
                 ? (try? await CoreRepository.shared.teamBoard()) : nil
         }
         let resumen = Task { () -> OperativoResumen? in
-            vertientes.contains(.comercial)
+            // Operativo también lo pide: sin este conteo, su cuadro contaba todas las actividades del equipo.
+            vertientes.contains(.comercial) || vertientes.contains(.operativo)
                 ? (try? await OperativoRepository.shared.resumen()) : nil
         }
         // Las que esta persona puede revisar: el tablero contaba también las suyas y las de otros jefes.
@@ -139,7 +140,7 @@ final class ModulosModelo: ObservableObject {
         if let p { nuevas[.proyectos] = CifrasDeVertientes.proyectos(p) }
         if let s, let cifras = CifrasDeVertientes.servicios(s) { nuevas[.servicios] = cifras }
         if let t { nuevas[.operativo] = CifrasDeVertientes.operativo(t, tareasAbiertas: r?.tareasAbiertas) }
-        if let r { nuevas[.comercial] = CifrasDeVertientes.comercial(r) }
+        if let r, vertientes.contains(.comercial) { nuevas[.comercial] = CifrasDeVertientes.comercial(r) }
         cifrasVertientes = nuevas
         if let t {
             asistencia = InicioEscritorioRules.asistencia(entradas: t.users.map(\.entradaHoyAt))

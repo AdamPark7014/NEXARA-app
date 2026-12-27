@@ -26,7 +26,7 @@ struct NuevaCotizacionDesdeActividad: View {
                 NxSeccionMaqueta((m.actividades ?? []).isEmpty ? "¿Qué vas a cotizar?" : "¿Otra cotización?") {
                     NxOutlinedCampo(label: "Qué y para quién", text: Binding(get: { que }, set: { que = String($0.prefix(180)) }), fondoEtiqueta: NxColors.elevada)
                         .accessibilityIdentifier("cotizar-que")
-                    Text("Ej.: cámaras para la bodega de IPADE")
+                    Text("Ej.: cámaras para la bodega de Plaza Norte")
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
                         .padding(.horizontal, 4)

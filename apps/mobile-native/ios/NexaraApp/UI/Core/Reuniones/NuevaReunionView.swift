@@ -143,7 +143,9 @@ struct NuevaReunionView: View {
         NxSheet(
             title: modelo.editando ? "Editar la reunión" : "Nueva reunión",
             actionLabel: lista ? (modelo.editando ? "Guardar" : "Convocar") : nil,
+            actionEnabled: modelo.editando || !b.convocados.isEmpty,
             actionLoading: modelo.guardando,
+            disabledReason: modelo.editando || !b.convocados.isEmpty ? nil : "Elige a quién convocar.",
             size: .alta,
             dismissDisabled: modelo.guardando,
             // Con algo capturado, salir pregunta antes de tirarlo.

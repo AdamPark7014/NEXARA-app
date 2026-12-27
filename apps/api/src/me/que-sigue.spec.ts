@@ -84,6 +84,18 @@ describe('el orden de las sugerencias', () => {
     expect(sugerencias[2].aviso.title).toBe('Cliente 70 vence el 05-11');
   });
 
+  it('«Retomar» solo si ya la empezó; si no, «Empezar»', () => {
+    const titulos = armarSugerencias(
+      datos({
+        abiertas: [
+          { id: 9, anNumber: 'AN-0412', titulo: 'Cableado', empezada: true },
+          { id: 10, anNumber: 'AN-0413', titulo: 'Rack', empezada: false },
+        ],
+      }),
+    ).sugerencias.map((s) => s.titulo);
+    expect(titulos.slice(0, 2)).toEqual(['Retomar AN-0412', 'Empezar AN-0413']);
+  });
+
   it('sin nada suyo, sale la lista fija de su área', () => {
     const { sugerencias } = armarSugerencias(datos({ area: 'instalacion' }));
     expect(sugerencias.map((s) => s.titulo)).toEqual(LISTA_FIJA.instalacion.map((f) => f.titulo));

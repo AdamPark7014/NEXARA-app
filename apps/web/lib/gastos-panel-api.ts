@@ -42,7 +42,7 @@ export type FilaPanel = {
   ticketsPorRevisar?: number;
   /** Cuántos ha subido en total. 0 y sin foto: no ha llegado nada. API vieja: no viene. */
   ticketsSubidos?: number;
-  /** «Aprobado $500.00 de $1,000.00 · En revisión $250.00 · Falta $250.00», ya escrito por la API. */
+  /** «Comprobado $500.00 de $1,000.00 · En revisión $250.00 · Falta $250.00», ya escrito por la API. */
   desglose?: string | null;
   /** Trae la foto suelta de antes y nadie ha dicho cuánto comprueba. */
   fotoPorRegistrar?: boolean;

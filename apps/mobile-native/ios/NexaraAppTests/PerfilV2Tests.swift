@@ -49,12 +49,14 @@ final class PerfilV2Tests: XCTestCase {
     }
 
     func testElFinDeSemanaLaSemanaEsLaQueTermina() {
-        // Sábado 5 y domingo 6: la semana sigue siendo la del lunes 30 de noviembre, y ningún día es «hoy».
+        // Sábado 5 y domingo 6: la semana sigue siendo la del lunes 30 de noviembre, y el día de hoy también sale.
         for dia in [5, 6] {
             let semana = PerfilV2Rules.semana(dias: [], hoy: fecha(2026, 12, dia))
             XCTAssertEqual(semana.first?.clave, "2026-11-30")
-            XCTAssertEqual(semana.last?.clave, "2026-12-04")
-            XCTAssertTrue(semana.allSatisfy { !$0.esHoy && !$0.futuro })
+            XCTAssertEqual(semana.count, 6)
+            XCTAssertEqual(semana.last?.clave, "2026-12-0\(dia)")
+            XCTAssertEqual(semana.last?.esHoy, true)
+            XCTAssertTrue(semana.allSatisfy { !$0.futuro })
         }
     }
 

@@ -165,7 +165,7 @@ describe("ComprobarConTickets", () => {
   });
 
   it("dice cuánto va aprobado, en revisión y cuánto falta", async () => {
-    const desglose = "Aprobado $0.00 de $1,000.00 · En revisión $589.00 · Falta $411.00";
+    const desglose = "Comprobado $0.00 de $1,000.00 · En revisión $589.00 · Falta $411.00";
     api.fetchComprobacion.mockResolvedValue({ viaticoId: 5, puedeSubir: false, iaDisponible: true, avance: avance({ desglose }), tickets: [] });
     render(<ComprobarConTickets token="t" viaticoId={5} />);
     expect(await screen.findByText(desglose)).toBeTruthy();

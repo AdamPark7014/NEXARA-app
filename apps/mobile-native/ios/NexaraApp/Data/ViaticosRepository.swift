@@ -85,7 +85,7 @@ struct ViaticoLiquidacion: Decodable, Hashable {
     var comprobacion: String?
     /// Lo que falta por subir: lo entregado menos lo aprobado y lo que está en revisión.
     var faltaComprobar: Double?
-    /// «Aprobado $500.00 de $1,000.00 · En revisión $250.00 · Falta $250.00», ya escrito por la API.
+    /// «Comprobado $500.00 de $1,000.00 · En revisión $250.00 · Falta $250.00», ya escrito por la API.
     var desglose: String?
 
     private enum CodingKeys: String, CodingKey {

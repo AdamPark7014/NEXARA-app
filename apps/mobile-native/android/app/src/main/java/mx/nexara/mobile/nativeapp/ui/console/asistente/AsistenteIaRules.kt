@@ -814,12 +814,12 @@ object AsistenteIaRules {
 
     fun ejemplos(paraMi: Boolean): List<Ejemplo> = if (paraMi) {
         listOf(
-            Ejemplo("barras", "Mañana de 9 a 2 instalo las 6 cámaras del lobby de IPADE Santa Fe, con foto antes y después.", listOf("Proyecto", "6 piezas", "5 h")),
+            Ejemplo("barras", "Mañana de 9 a 2 instalo las 6 cámaras del lobby de Plaza Norte, con foto antes y después.", listOf("Proyecto", "6 piezas", "5 h")),
             Ejemplo("cotizaciones", "El viernes antes de la 1 envío la cotización de Bodegas VDM con el PDF adjunto.", listOf("Administrativa", "PDF")),
         )
     } else {
         listOf(
-            Ejemplo("barras", "Josué instala 6 cámaras en el lobby de IPADE Santa Fe mañana de 9 a 2, con foto antes y después de cada una.", listOf("Proyecto", "6 piezas", "5 h")),
+            Ejemplo("barras", "Josué instala 6 cámaras en el lobby de Plaza Norte mañana de 9 a 2, con foto antes y después de cada una.", listOf("Proyecto", "6 piezas", "5 h")),
             Ejemplo("servicios", "Iván da mantenimiento preventivo al NVR de Hotel Casa Azul el jueves a las 10.", listOf("Servicio", "Preventivo", "2 h")),
             Ejemplo("cotizaciones", "Daniela envía la cotización de Bodegas VDM el viernes antes de la 1, con el PDF adjunto.", listOf("Administrativa", "PDF")),
         )

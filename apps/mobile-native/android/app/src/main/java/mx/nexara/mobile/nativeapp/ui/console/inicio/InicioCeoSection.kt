@@ -289,7 +289,8 @@ private fun Cifras(ceo: CeoInicio, onPizarra: () -> Unit, onDesempeno: (() -> Un
     val desempeno = InicioCeoRules.desempeno(ceo.kpis)
     val anterior = InicioCeoRules.desempeno(ceo.kpisAnterior)
     val equipo = InicioCeoRules.equipoHoy(ceo.equipo.orEmpty())
-    val indice = desempeno?.indicePct
+    // Un 0 con casi nada medido no es la nota del equipo: no se enseña.
+    val indice = desempeno?.indicePct?.takeUnless { it == 0 && desempeno.provisional }
     val deltaIndice = InicioV2Rules.comparar(indice, anterior?.indicePct)
     if (indice == null && equipo == null) return
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
@@ -554,7 +555,8 @@ private fun CifrasFilas(ceo: CeoInicio) {
     val desempeno = InicioCeoRules.desempeno(ceo.kpis)
     val anterior = InicioCeoRules.desempeno(ceo.kpisAnterior)
     val equipo = InicioCeoRules.equipoHoy(ceo.equipo.orEmpty())
-    val indice = desempeno?.indicePct
+    // Un 0 con casi nada medido no es la nota del equipo: no se enseña.
+    val indice = desempeno?.indicePct?.takeUnless { it == 0 && desempeno.provisional }
     val entregas = ceo.kpis?.equipo?.totales?.entregas
     val aTiempo = KpisEquipoRules.pctATiempo(entregas)
     if (indice == null && equipo == null && aTiempo == null) return

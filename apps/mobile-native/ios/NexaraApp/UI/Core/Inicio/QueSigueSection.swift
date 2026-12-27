@@ -8,6 +8,8 @@ struct QueSigueSection: View {
     /// Capataz 13-12: si arriba ya está «Lo que sigue hoy», las sugerencias repetían la idea. Con agenda solo
     /// quedan tus pendientes; sin agenda, las sugerencias ocupan ese lugar.
     var hayAgenda: Bool = false
+    /// La actividad de la tarjeta grande: aquí no se repite.
+    var actualId: Int? = nil
 
     @State private var datos: QueSigueRespuesta?
     @State private var pendientes: [PendientePersonal] = []
@@ -21,8 +23,9 @@ struct QueSigueSection: View {
         // Un `Group` vacío no aparece y su `.task` no corre: nunca llegaban los datos.
         VStack(alignment: .leading, spacing: 12) {
             if let datos, datos.aplica {
-                if !hayAgenda, !datos.sugerencias.isEmpty {
-                    tarjetaSugerencias(datos)
+                let sugerencias = datos.sugerencias.filter { actualId == nil || QueSigueRules.actividadDe($0.href) != actualId }
+                if !hayAgenda, !sugerencias.isEmpty {
+                    tarjetaSugerencias(datos, sugerencias)
                 }
                 tarjetaPendientes
             }
@@ -68,7 +71,7 @@ struct QueSigueSection: View {
         }
     }
 
-    private func tarjetaSugerencias(_ d: QueSigueRespuesta) -> some View {
+    private func tarjetaSugerencias(_ d: QueSigueRespuesta, _ sugerencias: [SugerenciaQueSigue]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("¿Qué sigue?")
                 .font(NxType.titleMedium)
@@ -78,7 +81,7 @@ struct QueSigueSection: View {
                     .font(.system(size: 13))
                     .foregroundStyle(NxColors.dangerText)
             }
-            ForEach(d.sugerencias) { s in
+            ForEach(sugerencias) { s in
                 filaSugerencia(s)
             }
             if let resumen = d.resumen {

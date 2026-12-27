@@ -78,7 +78,8 @@ struct InicioTuLugar: View {
                     await modelo.cargar()
                 }
             if let actual = modelo.actual, let lectura = MiLugarReglas.lectura(actual) {
-                tarjeta(actual, lectura)
+                // Sin lugar todavía no hay nada que presumir: un renglón, para no empujar la jornada debajo de la barra.
+                if lectura.conLugar { tarjeta(actual, lectura) } else { compacta(lectura) }
             }
         }
     }
@@ -102,6 +103,35 @@ struct InicioTuLugar: View {
             }
         }
         .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .nxVidrio()
+        .opacity(modelo.enTransicion ? 0.6 : 1)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("inicio-tu-lugar")
+    }
+
+    private func compacta(_ lectura: MiLugarReglas.Lectura) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 12) {
+                NxIconoTintado(clave: "desempeno", lado: 36)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Tu lugar").font(NxV2Type.nota).foregroundStyle(NxColors.muted)
+                    Text(lectura.principal).font(NxV2Type.cuerpoFuerte).foregroundStyle(NxColors.fg).lineLimit(2)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
+                selector
+            }
+            if let motivo = lectura.motivo, !motivo.isEmpty {
+                Text(motivo)
+                    .font(NxV2Type.secundario)
+                    .foregroundStyle(NxColors.fg2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .nxVidrio()
         .opacity(modelo.enTransicion ? 0.6 : 1)

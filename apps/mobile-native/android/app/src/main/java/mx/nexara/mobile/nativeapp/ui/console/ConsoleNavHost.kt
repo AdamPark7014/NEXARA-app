@@ -252,6 +252,9 @@ internal object ConsoleRoutes {
     /** Herramientas (`/erp/almacen/herramientas`): cambia según quién mira (`HerramientasRules.Perfil`). */
     const val Herramientas = "console/herramientas"
 
+    /** El material para el personal, abierto desde Almacén: la misma pantalla sin las pestañas de herramienta. */
+    const val Material = "console/material"
+
     /**
      * Pagos a empleados (`/erp/finance/employee-payments`), solo de dirección (`CoreMenu`):
      * la lista, registrar en borrador y marcar pagado. Corregir y anular se quedan en la computadora.
@@ -1625,9 +1628,7 @@ fun ConsoleNavHost(
             nxComposable(ConsoleRoutes.Almacen, style = NxNavAnimStyle.Push) {
                 if (CoreExtraModule.ALMACEN in extras) {
                     val verMaterial = {
-                        val reglas = mx.nexara.mobile.nativeapp.ui.console.herramientas.HerramientasRules
-                        reglas.vistaPedida.value = reglas.vistaDeEnlace("material")
-                        navController.navigate(ConsoleRoutes.Herramientas) { launchSingleTop = true }
+                        navController.navigate(ConsoleRoutes.Material) { launchSingleTop = true }
                     }
                     AlmacenScreen(onMaterial = verMaterial.takeIf { CoreExtraModule.HERRAMIENTAS in extras })
                 }
@@ -1637,6 +1638,9 @@ fun ConsoleNavHost(
             // —la pantalla aguanta que falle solo una de las listas.
             nxComposable(ConsoleRoutes.Herramientas, style = NxNavAnimStyle.Push) {
                 if (CoreExtraModule.HERRAMIENTAS in extras) HerramientasScreen()
+            }
+            nxComposable(ConsoleRoutes.Material, style = NxNavAnimStyle.Push) {
+                if (CoreExtraModule.HERRAMIENTAS in extras) HerramientasScreen(soloMaterial = true)
             }
             // Gastos: registrar con la foto del ticket donde se pagó, y
             // autorizar o marcar pagado desde donde estés. Comprueba el módulo
@@ -1975,6 +1979,7 @@ private fun tituloDeRuta(ruta: String?): String = when (ruta) {
     ConsoleRoutes.EditarReunion -> "Editar la reunión"
     ConsoleRoutes.Almacen -> "Almacén"
     ConsoleRoutes.Herramientas -> "Herramientas"
+    ConsoleRoutes.Material -> "Material"
     ConsoleRoutes.Cotizaciones -> "Cotizaciones"
     ConsoleRoutes.CotizacionDetalle -> "Cotización"
     ConsoleRoutes.NuevaCotizacion -> "Nueva cotización"

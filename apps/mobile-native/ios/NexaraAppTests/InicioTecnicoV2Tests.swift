@@ -484,13 +484,13 @@ final class InicioTecnicoV2Tests: XCTestCase {
 
     func testElVacioDiceLoQueYaTermino() {
         let nada = Reglas.textoVacio(hechasHoy: 0)
-        XCTAssertEqual(nada.titulo, "Todo al día")
+        XCTAssertEqual(nada.titulo, "Sin actividades pendientes")
         XCTAssertEqual(nada.detalle, "Lo que te asignen aparece aquí.")
         XCTAssertEqual(nada.systemImage, "checkmark.circle")
         XCTAssertEqual(Reglas.textoVacio(hechasHoy: -2), nada)
 
         let una = Reglas.textoVacio(hechasHoy: 1)
-        XCTAssertEqual(una.titulo, "Todo al día")
+        XCTAssertEqual(una.titulo, "Sin actividades pendientes")
         XCTAssertEqual(una.detalle, "Terminaste 1 actividad hoy.")
         XCTAssertEqual(una.systemImage, "checkmark.circle")
 

@@ -55,6 +55,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -464,15 +465,14 @@ fun NxFilterChip(
  * de 24 en el borde que avisa que se desliza. Reemplaza a todo `Row(horizontalScroll)` de filtros.
  *
  * El degradado se PINTA sobre la fila (`drawWithContent`), no es otro nodo: no cambia la medida de la
- * fila ni se estira dentro de un `Column`. [fade] debe ser el color del fondo que hay detrás de la
- * fila (por omisión el fondo de página); así el chip que queda cortado se funde en vez de verse
- * recortado. Se lee `canScrollForward` en la fase de dibujo: al llegar al final el degradado se va.
+ * fila ni se estira dentro de un `Column`. Borra el borde en vez de pintarlo de un color: con el fondo
+ * de página en degradado, el color liso se veía como un rectángulo blanco. Se lee `canScrollForward` en la fase de dibujo: al llegar al final el degradado se va.
  */
 @Composable
 fun NxChipCarousel(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(horizontal = NxMedidas.MargenLateral),
-    fade: Color = NxColors.Surface,
+    desvanece: Boolean = true,
     sangrado: Dp = 0.dp,
     content: @Composable RowScope.() -> Unit,
 ) {
@@ -482,19 +482,22 @@ fun NxChipCarousel(
         modifier = modifier
             .nxSangrado(sangrado)
             .fillMaxWidth()
+            // Capa propia: el borde se vuelve transparente y se ve el fondo que haya, liso o con degradado.
+            .graphicsLayer(compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen)
             .drawWithContent {
                 drawContent()
-                if (scroll.canScrollForward) {
+                if (desvanece && scroll.canScrollForward) {
                     val w = ancho.toPx().coerceAtMost(size.width)
                     val x0 = size.width - w
                     drawRect(
                         brush = Brush.horizontalGradient(
-                            colors = listOf(fade.copy(alpha = 0f), fade),
+                            colors = listOf(Color.Black, Color.Transparent),
                             startX = x0,
                             endX = size.width,
                         ),
                         topLeft = androidx.compose.ui.geometry.Offset(x0, 0f),
                         size = androidx.compose.ui.geometry.Size(w, size.height),
+                        blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
                     )
                 }
             }

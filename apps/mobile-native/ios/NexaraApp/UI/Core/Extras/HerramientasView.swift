@@ -34,6 +34,9 @@ final class PestanaDeHerramientas: ObservableObject {
 /// El título de la barra («Herramientas») lo pone quien abre la pantalla (el hub
 /// «Más» o el shell), con `.nxBrandNavBar`.
 struct HerramientasView: View {
+    /// Abierta desde Almacén › «Material para el personal»: solo el material, sin las pestañas de herramienta.
+    var soloMaterial = false
+
     @StateObject private var vm = HerramientasViewModel()
     @StateObject private var material = MaterialViewModel()
 
@@ -103,7 +106,7 @@ struct HerramientasView: View {
         // Ola 1 (19-12-2026): cabecera fija = solo las pestañas, FIJAS bajo la barra (no apiladas sobre el scroll) para que el
         // título grande se encoja; lo demás se desplaza con la lista. La búsqueda es la del sistema, bajo el título.
         .nxEncabezadoFijo {
-            NxUnderlineTabs(tabs: pestanas, selection: vistaSeleccionada)
+            if !soloMaterial { NxUnderlineTabs(tabs: pestanas, selection: vistaSeleccionada) }
         }
         .nxScreenBackground()
         // Crear: botón «+» en la barra superior, nunca uno flotante que tape la última fila.
@@ -127,7 +130,10 @@ struct HerramientasView: View {
         .sheet(item: $hoja, onDismiss: { vm.limpiarAccionError() }) { cual in
             contenidoDeHoja(cual)
         }
-        .task { await vm.arrancar() }
+        .task {
+            if soloMaterial { vm.cambiarVista(.material) }
+            await vm.arrancar()
+        }
         .task { await material.arrancar() }
         .onReceive(PestanaDeHerramientas.shared.$pedida.receive(on: RunLoop.main)) { pedida in
             guard let pedida else { return }

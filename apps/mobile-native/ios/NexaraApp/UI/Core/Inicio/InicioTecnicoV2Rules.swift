@@ -358,14 +358,14 @@ enum InicioTecnicoV2Rules {
     static func textoVacio(hechasHoy: Int) -> TextoVacio {
         if hechasHoy <= 0 {
             return TextoVacio(
-                titulo: "Todo al día",
+                titulo: "Sin actividades pendientes",
                 detalle: "Lo que te asignen aparece aquí.",
                 systemImage: "checkmark.circle"
             )
         }
         let hechas = hechasHoy == 1 ? "Terminaste 1 actividad hoy." : "Terminaste \(hechasHoy) actividades hoy."
         return TextoVacio(
-            titulo: "Todo al día",
+            titulo: "Sin actividades pendientes",
             detalle: hechas,
             systemImage: "checkmark.circle"
         )

@@ -25,6 +25,17 @@ class PerfilV2RulesTest {
     }
 
     @Test
+    fun elFinDeSemanaSaleSiEsHoyOSiSeTrabajo() {
+        val sabado = LocalDate.of(2026, 12, 5)
+        val s = PerfilV2Rules.semana(listOf(AttendanceDayDto("2026-12-05", 90)), sabado)
+        assertEquals("Sáb", s.last().letra)
+        assertTrue(s.last().esHoy)
+        assertEquals(90, PerfilV2Rules.totalMinutos(s))
+        val domingo = PerfilV2Rules.semana(listOf(AttendanceDayDto("2026-12-05", 90)), sabado.plusDays(1))
+        assertEquals(listOf("Sáb", "Dom"), domingo.drop(5).map { it.letra })
+    }
+
+    @Test
     fun ElMartesLosDiasQueVienenSonFuturo() {
         val s = PerfilV2Rules.semana(null, LocalDate.of(2026, 12, 1))
         assertEquals(listOf(false, false, true, true, true), s.map { it.futuro })

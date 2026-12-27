@@ -423,7 +423,8 @@ struct InicioView: View {
                 QueSigueSection(
                     onOpenActivity: { onOpenActivity($0, nil) },
                     onOpenActividades: onOpenActividades,
-                    hayAgenda: !store.siguientes.isEmpty
+                    hayAgenda: !store.siguientes.isEmpty,
+                    actualId: store.actual?.id
                 )
             }
         } else if !tieneAsistencia {

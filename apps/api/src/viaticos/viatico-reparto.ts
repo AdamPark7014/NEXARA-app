@@ -166,7 +166,7 @@ export type ResumenLiquidacion = {
   comprobacion: 'FALTA' | 'EN_REVISION' | 'COMPLETA';
   /** Lo que falta por subir, en pesos: lo entregado menos lo aprobado y lo que está en revisión. */
   faltaComprobar: number;
-  /** «Aprobado $500.00 de $1,000.00 · En revisión $250.00 · Falta $250.00»: la misma frase en la web y en las apps. */
+  /** «Comprobado $500.00 de $1,000.00 · En revisión $250.00 · Falta $250.00»: la misma frase en la web y en las apps. */
   desglose: string;
 };
 
@@ -174,7 +174,7 @@ export type ResumenLiquidacion = {
 export function desgloseComprobacion(v: { entregado: number; aprobado: number; enRevision: number; ticketsSinConfirmar?: number }): string {
   const [e, a, r] = [v.entregado, v.aprobado, v.enRevision].map((x) => aCentavos(x) || 0);
   const diferencia = e - a - r;
-  const partes = [`Aprobado ${enPesos(a / 100)} de ${enPesos(e / 100)}`];
+  const partes = [`Comprobado ${enPesos(a / 100)} de ${enPesos(e / 100)}`];
   if (r > 0) partes.push(`En revisión ${enPesos(r / 100)}`);
   if (diferencia > 0) partes.push(`Falta ${enPesos(diferencia / 100)}`);
   if (diferencia < 0) partes.push(`${enPesos(-diferencia / 100)} de más`);

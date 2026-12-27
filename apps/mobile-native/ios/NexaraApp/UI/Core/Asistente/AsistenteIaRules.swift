@@ -287,12 +287,12 @@ enum AsistenteIaRules {
     static func ejemplosDeMaqueta(paraMi: Bool) -> [Ejemplo] {
         if paraMi {
             return [
-                Ejemplo(icono: "barras", texto: "Mañana de 9 a 2 instalo las 6 cámaras del lobby de IPADE Santa Fe, con foto antes y después.", etiquetas: ["Proyecto", "6 piezas", "5 h"]),
+                Ejemplo(icono: "barras", texto: "Mañana de 9 a 2 instalo las 6 cámaras del lobby de Plaza Norte, con foto antes y después.", etiquetas: ["Proyecto", "6 piezas", "5 h"]),
                 Ejemplo(icono: "cotizaciones", texto: "El viernes antes de la 1 envío la cotización de Bodegas VDM con el PDF adjunto.", etiquetas: ["Administrativa", "PDF"]),
             ]
         }
         return [
-            Ejemplo(icono: "barras", texto: "Josué instala 6 cámaras en el lobby de IPADE Santa Fe mañana de 9 a 2, con foto antes y después de cada una.", etiquetas: ["Proyecto", "6 piezas", "5 h"]),
+            Ejemplo(icono: "barras", texto: "Josué instala 6 cámaras en el lobby de Plaza Norte mañana de 9 a 2, con foto antes y después de cada una.", etiquetas: ["Proyecto", "6 piezas", "5 h"]),
             Ejemplo(icono: "servicios", texto: "Iván da mantenimiento preventivo al NVR de Hotel Casa Azul el jueves a las 10.", etiquetas: ["Servicio", "Preventivo", "2 h"]),
             Ejemplo(icono: "cotizaciones", texto: "Daniela envía la cotización de Bodegas VDM el viernes antes de la 1, con el PDF adjunto.", etiquetas: ["Administrativa", "PDF"]),
         ]

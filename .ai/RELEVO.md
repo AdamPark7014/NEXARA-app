@@ -5,6 +5,15 @@
 
 
 
+- **2026-12-26 18:40 México (27-12 00:40 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Primera ronda del capataz en las apps y sus correcciones.** SIN PUBLICAR Y SIN DESPLEGAR. El corte a28b493f2 queda reemplazado por el commit de esta entrada cuando su CI pase completo.
+  Ronda 1 con revisores aparte, sobre las capturas de los 11 perfiles: Android de 5 a 7.5 (1 bloqueo) e iPhone de 5 a 7.5 (13 graves). Ningún perfil listo.
+  Corregido en los dos teléfonos: Inicio decía «9 tareas» y Operativo «Sin tareas abiertas»; la actividad de ahora ya no se repite en «¿Qué sigue?» y «Retomar» solo sale si ya se empezó; lo que se aprueba se lee en dos renglones; índice del equipo en 0 con pocas entregas ya no sale; sin sueldo capturado sale «—»; costo y recorridos sin datos, «—»; «Tu semana» del Perfil incluye sábado y domingo si son hoy o se trabajaron; «Tu lugar» sin lugar es un renglón; «Sin actividades pendientes» en vez de «Todo al día»; «Convocar» se apaga sin convocados; Almacén › Material abre solo el material; Centro de control distingue sus aprobaciones de las demás.
+  Solo iPhone: ejemplo del correo en gris (salía azul, como enlace) y contraseña vacía. Solo Android: el borde de los filtros ya no pinta un rectángulo blanco y el aviso de Ventas no queda cortado por «Guardar».
+  API (sin migraciones): viáticos dicen «Comprobado $X de $Y» (decía «Aprobado»); `mis-vehiculos` manda `pedidaPorOtro` y la flotilla `apartadaPara` y `pedidaPor`. Las apps funcionan con la API anterior, sin esos avisos.
+  Notado, no tocado: «van tarde» de Operativo cuenta también proyectos y servicios (igual en web); el mapa «9 en campo» con un solo punto; nombres distintos para aprobar, autorizar y revisar.
+  Pruebas: la laptop no tenía memoria para correrlas; las corre el CI. Falta: capturas nuevas, tableta, fallas y tareas, y la ronda 2.
+  Web: hecho (viáticos). API: hecho. Android: hecho. iOS: hecho.
+
 - **2026-12-26 18:15 México (27-12 00:15 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · CORTE DE LA 1.5.9: a28b493f2.** SIN PUBLICAR, espera el OK de Adam.
   Android 1.5.9 (34), iPhone y iPad 1.5.9 (28). CI 52023345570 completo en verde. La versión se pasa al lanzar `android-play.yml` e `ios-testflight.yml` (`soloIphone=false`) desde main: antes de lanzarlos, `git diff a28b493f2 origin/main -- apps/mobile-native` solo debe traer láminas. Hasta publicar no entran cambios de las apps. App Store: 1.5.8 aprobada (27-12 00:10 UTC).
   Láminas nuevas en las dos tiendas (`play-assets/screenshots/phone`, `docs/store/app-store`), vistas una por una. Novedades: `docs/store/ficha/novedades-1.5.9.txt`.

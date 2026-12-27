@@ -1662,7 +1662,19 @@ export class VehiclesService {
       orderBy: [{ activo: 'desc' }, { nombre: 'asc' }],
       include: this.incluirParaFlotilla(),
     });
-    return { vehiculos: assets.map((a: any) => this.filaFlotilla(a)) };
+    // Quien administra ve la unidad libre pero comprometida: para quién está apartada o quién la pidió y falta decidir.
+    return {
+      vehiculos: assets.map((a: any) => {
+        const controles: any[] = a.controles ?? [];
+        const apartado = apartadoPorOtro(controles, 0);
+        const pedido = controles.find((c) => c.estatusAprobacion === 'Pendiente');
+        return {
+          ...this.filaFlotilla(a),
+          apartadaPara: apartado?.solicitante?.nombre ?? null,
+          pedidaPor: pedido?.solicitante?.nombre ?? null,
+        };
+      }),
+    };
   }
 
   /** Ficha de un vehículo con el historial de asignaciones y sus fotos. */
@@ -1725,7 +1737,7 @@ export class VehiclesService {
   async misVehiculos(userId: number, companyId?: number | null) {
     const where = companyWhere(companyId ?? null);
 
-    const [controles, assets, taller] = await Promise.all([
+    const [controles, assets, taller, pedidas] = await Promise.all([
       this.prisma['vehicleControl'].findMany({
         // También lo que trae a su cargo aunque lo haya pedido otra persona: la API le deja registrar salida y regreso.
         where: { OR: [{ solicitanteId: userId }, { encargadoId: userId }], ...where },
@@ -1743,14 +1755,21 @@ export class VehiclesService {
         include: this.incluirParaFlotilla(),
       }),
       this.enElTaller(companyId),
+      // Pedidas por otra persona y sin decidir: siguen libres, pero se avisa (sin decir quién) para no ofrecerlas como si nada.
+      this.prisma['vehicleControl'].findMany({
+        where: { ...where, estatusAprobacion: 'Pendiente', vehiculoId: { not: null }, solicitanteId: { not: userId } },
+        select: { vehiculoId: true },
+        take: 200,
+      }),
     ]);
+    const pedidasPorOtros = new Set((pedidas ?? []).map((c: any) => c.vehiculoId));
 
     // Lo que se puede tomar ahora y, para pedir con fecha, todas: cuál anda afuera y hasta cuándo (sin decir con quién).
     const flotilla = assets.map((a: any) => {
       const fila = this.filaFlotilla(a);
       const apartado = apartadoPorOtro((a.controles ?? []) as any[], userId);
       const enRevision = taller.has(a.id) || estaEnTaller(a.estatus);
-      return { ...fila, disponible: fila.disponible && !apartado && !enRevision, enRevision, apartadoDesde: apartado?.fechaInicioAprobada ?? null };
+      return { ...fila, disponible: fila.disponible && !apartado && !enRevision, enRevision, pedidaPorOtro: pedidasPorOtros.has(a.id), apartadoDesde: apartado?.fechaInicioAprobada ?? null };
     });
     const pendientes = controles.filter((c: any) => c.estatusAprobacion === 'Pendiente' && c.solicitanteId === userId);
     const cadenas = new Map<number, Awaited<ReturnType<VehiclesService['cadenaDe']>>>(

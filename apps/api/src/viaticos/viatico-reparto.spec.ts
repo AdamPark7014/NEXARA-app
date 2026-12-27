@@ -357,17 +357,17 @@ describe('cambiar el monto de un viático repartido', () => {
 describe('cuánto va de cuánto, en una frase', () => {
   const de = (aprobado: number, enRevision: number, ticketsSinConfirmar = 0) => desgloseComprobacion({ entregado: 1000, aprobado, enRevision, ticketsSinConfirmar });
   it('de menos, justo y de más', () => {
-    expect(de(500, 250)).toBe('Aprobado $500.00 de $1,000.00 · En revisión $250.00 · Falta $250.00');
-    expect(de(1000, 0)).toBe('Aprobado $1,000.00 de $1,000.00');
-    expect(de(900, 200.5)).toBe('Aprobado $900.00 de $1,000.00 · En revisión $200.50 · $100.50 de más');
-    expect(de(500, 0, 2)).toBe('Aprobado $500.00 de $1,000.00 · Falta $500.00 · 2 tickets repetidos sin confirmar');
+    expect(de(500, 250)).toBe('Comprobado $500.00 de $1,000.00 · En revisión $250.00 · Falta $250.00');
+    expect(de(1000, 0)).toBe('Comprobado $1,000.00 de $1,000.00');
+    expect(de(900, 200.5)).toBe('Comprobado $900.00 de $1,000.00 · En revisión $200.50 · $100.50 de más');
+    expect(de(500, 0, 2)).toBe('Comprobado $500.00 de $1,000.00 · Falta $500.00 · 2 tickets repetidos sin confirmar');
   });
 });
 
 describe('cierre del anticipo — entregado, comprobado y saldo', () => {
   it('sin comprobar, el saldo no existe todavía', () => {
     expect(resumenLiquidacion({ montoSolicitado: 1200, montoAprobado: 1200 })).toEqual({
-      desglose: 'Aprobado $0.00 de $1,200.00 · Falta $1,200.00',
+      desglose: 'Comprobado $0.00 de $1,200.00 · Falta $1,200.00',
       entregado: 1200,
       comprobado: null,
       saldo: null,
@@ -404,7 +404,7 @@ describe('cierre del anticipo — entregado, comprobado y saldo', () => {
 
   it('de antes, con su foto y sin importe: falta que la revisen, no que la suban', () => {
     const v = { montoSolicitado: 100, montoAprobado: 100, montoComprobado: null, ticketEvidenciaUrl: '/vieja.jpg' };
-    expect(comprobacionParaApps(v, []).liquidacion).toMatchObject({ comprobacion: 'EN_REVISION', desglose: 'Aprobado $0.00 de $100.00 · Falta $100.00 · Foto por revisar' });
+    expect(comprobacionParaApps(v, []).liquidacion).toMatchObject({ comprobacion: 'EN_REVISION', desglose: 'Comprobado $0.00 de $100.00 · Falta $100.00 · Foto por revisar' });
     expect(comprobacionParaApps(v, [{ id: 1, estado: 'RECHAZADO', monto: 100, fotoUrl: '/vieja.jpg' }]).liquidacion.comprobacion).toBe('FALTA');
   });
 

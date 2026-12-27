@@ -265,7 +265,7 @@ struct LoginView: View {
 
     private var campoCorreo: some View {
         caja(enfocado: focus == .correo) {
-            TextField("", text: $email, prompt: Text("nombre@nexara.com.mx").foregroundColor(NxColors.muted))
+            TextField("", text: $email, prompt: Text(verbatim: "nombre@nexara.com.mx").foregroundColor(NxColors.muted))
                 .font(NxType.bodyLarge)
                 .foregroundStyle(NxColors.fg)
                 .tint(NxColors.brand)
@@ -288,9 +288,9 @@ struct LoginView: View {
             HStack(spacing: 0) {
                 Group {
                     if showPassword {
-                        TextField("", text: $password, prompt: Text("••••••••••••").foregroundColor(NxColors.muted))
+                        TextField("", text: $password, prompt: Text("Tu contraseña").foregroundColor(NxColors.muted))
                     } else {
-                        SecureField("", text: $password, prompt: Text("••••••••••••").foregroundColor(NxColors.muted))
+                        SecureField("", text: $password, prompt: Text("Tu contraseña").foregroundColor(NxColors.muted))
                     }
                 }
                 .font(NxType.bodyLarge)

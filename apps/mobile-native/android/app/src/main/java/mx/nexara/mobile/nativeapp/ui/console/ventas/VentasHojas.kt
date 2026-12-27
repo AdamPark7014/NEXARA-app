@@ -91,12 +91,13 @@ private fun HojaFormulario(
         etiquetaAccion = accion,
         accionHabilitada = falta == null && !state.guardando,
         accionCargando = state.guardando,
+        // Junto al botón y siempre completo: al final del formulario quedaba cortado por el pie.
+        motivoDeshabilitada = falta,
         onAccion = onGuardar,
         etiquetaCancelar = salida,
     ) {
         contenido()
         ErrorDeVentas(state.errorHoja)
-        if (state.errorHoja == null) falta?.let { NotaDeVentas(it) }
     }
 }
 

@@ -333,11 +333,16 @@ private fun FilaPersona(f: FilaPeriodoDto, separador: Boolean, onTocar: () -> Un
         inicio = { NxAvatar(f.nombre, fotoUrl = f.avatarUrl) },
         fin = {
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                NxDineroText(
-                    PagoSemanalRules.pesos(f.pago?.total ?: f.total),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = NxColors.Slate,
-                )
+                // Sin sueldo no se sabe cuánto toca: «$0.00» se leía como si no se le pagara nada.
+                if (f.pago == null && f.pagado == null && f.sinSueldo == true) {
+                    Text("—", style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted)
+                } else {
+                    NxDineroText(
+                        PagoSemanalRules.pesos(f.pago?.total ?: f.total),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = NxColors.Slate,
+                    )
+                }
                 if (recibo != null) {
                     NxStatusChip(RecibosNominaRules.etiquetaEstado(recibo.estado), RecibosNominaRules.tonoEstado(recibo.estado).aNx())
                 } else if (f.pagado == null && sugeridos > 0) {

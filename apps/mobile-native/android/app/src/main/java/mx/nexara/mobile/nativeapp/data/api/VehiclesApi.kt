@@ -119,6 +119,11 @@ data class VehiculoFlotaDto(
     val combustibleUltimoPct: Int? = null,
     val gpsProveedor: String? = null,
     val tieneRastreador: Boolean? = null,
+    /** Otra persona ya la pidió y falta decidir. Un servidor anterior no lo manda. */
+    val pedidaPorOtro: Boolean? = null,
+    /** Solo en la lista de quien administra: para quién está apartada y quién la pidió. */
+    val apartadaPara: String? = null,
+    val pedidaPor: String? = null,
 )
 
 /** `GET vehicles/mis-vehiculos`. */

@@ -72,7 +72,11 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxSnackbarHostState
  * Las cuentas viven en [HerramientasRules], que se prueba sin Android.
  */
 @Composable
-fun HerramientasScreen(vm: HerramientasViewModel = viewModel(), materialVm: MaterialViewModel = viewModel()) {
+fun HerramientasScreen(
+    vm: HerramientasViewModel = viewModel(),
+    materialVm: MaterialViewModel = viewModel(),
+    soloMaterial: Boolean = false,
+) {
     val state by vm.state.collectAsState()
     val material by materialVm.state.collectAsState()
     val vistaPedida by HerramientasRules.vistaPedida.collectAsState()
@@ -114,6 +118,8 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel(), materialVm: Mate
         materialVm.limpiarMensaje()
         snackbar.showSnackbar(msg)
     }
+
+    LaunchedEffect(soloMaterial) { if (soloMaterial) vm.cambiarVista(HerramientasRules.Vista.MATERIAL) }
 
     // Un aviso de material o un enlace piden su pestaña.
     LaunchedEffect(vistaPedida) {
@@ -179,7 +185,7 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel(), materialVm: Mate
         // Las vistas del módulo: pestañas (con más de cuatro, el carrusel de pastillas). Lo único fijo
         // además de la barra; el escáner, el aviso y la lista se desplazan.
         cabeceraFija = {
-            MoreSelectorDeVista(
+            if (!soloMaterial) MoreSelectorDeVista(
                     vistas.map { opcion ->
                         MorePastilla(
                             etiqueta = opcion.etiqueta,

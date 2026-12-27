@@ -90,7 +90,7 @@ internal fun EmpezarDesdeActividad(
                         modifier = Modifier.fillMaxWidth().testTag("cotizar-que"),
                     )
                     Text(
-                        "Ej.: cámaras para la bodega de IPADE",
+                        "Ej.: cámaras para la bodega de Plaza Norte",
                         style = MaterialTheme.typography.bodySmall,
                         color = NxColors.Muted,
                         modifier = Modifier.padding(horizontal = 4.dp),

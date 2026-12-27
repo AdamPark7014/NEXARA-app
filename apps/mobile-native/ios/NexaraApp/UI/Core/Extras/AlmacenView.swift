@@ -166,8 +166,8 @@ struct AlmacenView: View {
         }
         .nxScreenBackground()
         .navigationDestination(isPresented: $verMaterial) {
-            CoreExtraDestination(module: .herramientas)
-                .nxBrandNavBar(title: CoreExtraModule.herramientas.title, modulo: CoreExtraModule.herramientas.rawValue)
+            HerramientasView(soloMaterial: true)
+                .nxBrandNavBar(title: "Material", modulo: CoreExtraModule.herramientas.rawValue)
         }
         .task { if !estado.hayDatos { await cargar() } }
         .task {
@@ -318,7 +318,6 @@ struct AlmacenView: View {
         // Herramientas.
         NxFormGroup {
             NxFila(titulo: "Material para el personal", subtitulo: "Pedir, asignar, entregar y comprobar", chevron: true, onClick: {
-                PestanaDeHerramientas.shared.pedida = .material
                 verMaterial = true
             })
             if compras.puedePedir {

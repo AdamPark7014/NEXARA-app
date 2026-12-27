@@ -395,6 +395,7 @@ enum DesempenoRules {
     static func horasCortas(_ horas: Double?) -> String {
         guard let horas, horas.isFinite else { return "—" }
         let min = Int((horas * 60).rounded())
+        if min == 0 { return "< 1 min" }
         if min < 60 { return "\(min) min" }
         let h = min / 60
         let m = min % 60

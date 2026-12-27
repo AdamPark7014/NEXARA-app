@@ -400,7 +400,7 @@ private fun EditorDocumento(repo: DocumentosRepository, id: Long?, copiaDe: Long
             imeAction = androidx.compose.ui.text.input.ImeAction.Default,
         )
         Text(
-            "Empieza un renglón con «## » para un apartado y con «- » para una viñeta. La portada, el folio y la firma los pone NEXARA.",
+            "La portada, el folio y la firma se ponen solos. Un renglón que empieza con guion sale como viñeta.",
             style = MaterialTheme.typography.bodySmall,
             color = NxColors.Muted,
         )

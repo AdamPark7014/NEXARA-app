@@ -116,6 +116,8 @@ enum FlotillaRules {
     /// Quién lo trae, y si no, en qué está.
     static func quienLoTrae(_ v: VehiculoFlota) -> String {
         if let conductor = v.conductor?.nombre, !conductor.isEmpty { return "Lo trae \(conductor)" }
+        if let para = v.apartadaPara, !para.isEmpty { return "Apartada para \(para)" }
+        if let quien = v.pedidaPor, !quien.isEmpty { return "La pidió \(quien)" }
         if v.disponible { return textoDisponible }
         return v.estatus.isEmpty ? "Sin asignar" : v.estatus
     }
@@ -152,6 +154,8 @@ enum FlotillaRules {
         if let conductor = v.conductor?.nombre, !conductor.isEmpty {
             return EstadoMostrado(texto: textoEnUso, tono: .marca)
         }
+        if v.apartadaPara?.isEmpty == false { return EstadoMostrado(texto: "Apartada", tono: .info) }
+        if v.pedidaPor?.isEmpty == false { return EstadoMostrado(texto: "Pedida", tono: .aviso) }
         if v.disponible { return EstadoMostrado(texto: textoDisponible, tono: .neutro) }
         let crudo = v.estatus.trimmingCharacters(in: .whitespacesAndNewlines)
         return EstadoMostrado(texto: crudo.isEmpty ? "Sin asignar" : NxStatusText.label(crudo), tono: .neutro)

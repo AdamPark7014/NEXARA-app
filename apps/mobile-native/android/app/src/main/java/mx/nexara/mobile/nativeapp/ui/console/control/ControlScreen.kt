@@ -168,13 +168,13 @@ private fun Contenido(r: ResumenControlDto, aviso: String?, onDescartarAviso: ()
 
         // Lo que espera tu aprobación va primero en el teléfono (como en la web a lo angosto).
         item {
-            NxSeccionMaqueta("Esperan tu aprobación") {
+            NxSeccionMaqueta("Aprobaciones detenidas") {
                 when (val b = ControlRules.bloque(r.escalacion)) {
                     is ControlRules.Bloque.Caido -> NxErrorBlock(b.error)
                     is ControlRules.Bloque.Listo -> {
                         val a = ControlRules.atoradas(b.datos)
                         NxGrupo(pie = ControlRules.explicacionAvisos(a), vidrio = true) {
-                            if (a.grupos.isEmpty()) NxFilaMaqueta("Nada está detenido")
+                            if (a.grupos.isEmpty()) NxFilaMaqueta("Ninguna pasó de su plazo")
                             a.grupos.forEachIndexed { i, g ->
                                 val plazo = ControlRules.plazo(g.masVieja, a.horasAviso, a.horasSuperior)
                                 FilaDeControl(

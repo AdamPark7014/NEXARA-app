@@ -31,8 +31,8 @@ enum PerfilV2Rules {
         let futuro: Bool
     }
 
-    static let letras = ["L", "M", "M", "J", "V"]
-    static let nombresDeDias = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes"]
+    static let letras = ["L", "M", "M", "J", "V", "S", "D"]
+    static let nombresDeDias = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]
 
     /// Lunes (a las 00:00, zona de México) de la semana de `hoy`. Sábado y domingo cuentan para la semana que
     /// termina, no para la que viene.
@@ -54,7 +54,7 @@ enum PerfilV2Rules {
         n < 10 ? "0\(n)" : "\(n)"
     }
 
-    /// Las cinco barras: lo que checó cada día de la semana en curso, con hoy marcado y lo que viene vacío.
+    /// Las barras de lunes a viernes, con hoy marcado y lo que viene vacío. Sábado y domingo solo salen si son hoy o se trabajaron.
     static func semana(
         dias: [DiaAsistencia],
         hoy: Date,
@@ -70,6 +70,7 @@ enum PerfilV2Rules {
         for indice in 0..<letras.count {
             let fecha = calendario.date(byAdding: .day, value: indice, to: lunes) ?? lunes
             let clave = claveDeDia(fecha, calendario: calendario)
+            if indice >= 5, clave != claveHoy, (porFecha[clave] ?? 0) <= 0 { continue }
             resultado.append(
                 DiaSemana(
                     clave: clave,

@@ -117,7 +117,7 @@ export type PlanDeActividad = {
 
 export type DatosQueSigue = {
   area: AreaDeTrabajo;
-  abiertas: Array<{ id: number; anNumber: string | null; titulo: string | null }>;
+  abiertas: Array<{ id: number; anNumber: string | null; titulo: string | null; empezada?: boolean }>;
   pendientes: Array<{ id: number; texto: string }>;
   cotizaciones: Array<{ id: number; folio: string; cliente: string | null; proyecto: string | null; validUntil: Date; total: number }>;
   contactos: Array<{
@@ -200,11 +200,11 @@ export function armarSugerencias(d: DatosQueSigue): { sugerencias: Sugerencia[];
     lista.push({
       clave: `abierta:${a.id}`,
       tipo: 'abierta',
-      titulo: `Retomar ${nombre}`,
+      titulo: a.empezada ? `Retomar ${nombre}` : `Empezar ${nombre}`,
       detalle: a.titulo ?? null,
       accion: 'abrir',
       href: `/erp/actividades/${a.id}`,
-      aviso: { title: `Retoma ${nombre}`, message: a.titulo ? `${a.titulo}. Sigue abierta.` : 'Sigue abierta.' },
+      aviso: { title: a.empezada ? `Retoma ${nombre}` : `Empieza ${nombre}`, message: a.titulo ? `${a.titulo}. Sigue abierta.` : 'Sigue abierta.' },
     });
   }
 
@@ -256,10 +256,10 @@ export function armarSugerencias(d: DatosQueSigue): { sugerencias: Sugerencia[];
       clave: 'revisar',
       tipo: 'revisar',
       titulo,
-      detalle: 'Apruébalas en lote. A las 24 horas le suben a tu jefe.',
+      detalle: 'A las 24 horas pasa a tu jefe.',
       accion: 'abrir',
       href: '/erp/pizarra?vista=revision',
-      aviso: { title: titulo, message: 'Apruébalas en lote. A las 24 horas le suben a tu jefe.' },
+      aviso: { title: titulo, message: 'Revísala hoy: a las 24 horas pasa a tu jefe.' },
     });
   }
 

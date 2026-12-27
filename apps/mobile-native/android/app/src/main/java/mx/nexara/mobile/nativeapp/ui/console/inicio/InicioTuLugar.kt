@@ -60,6 +60,25 @@ fun TuLugarTarjeta(
     val c = NxTheme.colors
     // Mientras llega el otro periodo, lo que se ve es el anterior: se atenúa para que no parezca el nuevo.
     val vigente = (lugar?.periodo ?: MiLugarRules.SEMANA) == periodo
+    // Sin lugar todavía no hay nada que presumir: un renglón, para no empujar la jornada debajo de la barra.
+    if (!lectura.conLugar) {
+        NxTarjetaVidrio(modifier = modifier, onClick = onAbrir, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)) {
+            Column(Modifier.alpha(if (vigente) 1f else 0.55f)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    NxIconoTintado("desempeno", lado = 36.dp)
+                    Column(Modifier.weight(1f).clearAndSetSemantics { contentDescription = lectura.lectura; heading() }) {
+                        Text("Tu lugar", style = MaterialTheme.typography.labelMedium, color = c.muted, maxLines = 1)
+                        Text(lectura.principal, style = MaterialTheme.typography.titleSmall, color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    SelectorPeriodo(periodo = periodo, onPeriodo = onPeriodo)
+                }
+                lectura.motivo?.takeIf { it.isNotBlank() }?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = c.fg2, modifier = Modifier.padding(top = 6.dp).clearAndSetSemantics { })
+                }
+            }
+        }
+        return
+    }
     // Maqueta aprobada 21-12: trofeo, «3.º de 9 en Campo y soporte» grande, chip de tendencia, tres cifras y la frase con
     // «Semana | Mes». Sin nombres de nadie más (la API nunca los manda).
     NxTarjetaVidrio(

@@ -355,8 +355,8 @@ internal fun FlotillaDireccionContenido(
         datos?.resumen?.let { r ->
             item(key = "este-mes") {
                 NxGrupo(titulo = "Este mes") {
-                    FilaCifra("Costo del mes", FlotillaRules.pesos(r.costoMes))
-                    FilaCifra("Recorridos", FlotillaRules.km(r.km))
+                    FilaCifra("Costo del mes", FlotillaRules.pesos(r.costoMes?.takeIf { it > 0 }))
+                    FilaCifra("Recorridos", FlotillaRules.km(r.km?.takeIf { it > 0 }))
                     FilaCifra("Por kilómetro", FlotillaRules.pesos2(r.porKm))
                     FilaCifra(
                         "Gastos generales",
@@ -550,6 +550,8 @@ private fun FilaVehiculo(v: VehiculoFlotaDto, delMes: VehiculoDelMesDto?, separa
         servicio?.estado == "VENCIDO" -> "Servicio vencido" to NxTone.Danger
         servicio?.estado == "PRONTO" -> "Servicio pronto" to NxTone.Warning
         !v.conductor?.nombre.isNullOrBlank() -> "En uso" to NxTone.Brand
+        !v.apartadaPara.isNullOrBlank() -> "Apartada" to NxTone.Info
+        !v.pedidaPor.isNullOrBlank() -> "Pedida" to NxTone.Warning
         else -> "Disponible" to NxTone.Neutral
     }
     val delMesTexto = listOfNotNull(

@@ -67,7 +67,7 @@ struct EditorDocumentoSheet: View {
                 NxOutlinedCampo(label: "Para (empresa o persona, opcional)", text: $datos.destinatario, capitalization: .words, fondoEtiqueta: NxColors.elevada)
                 NxOutlinedCampo(label: "Atención (opcional)", text: $datos.atencion, capitalization: .words, fondoEtiqueta: NxColors.elevada)
                 NxOutlinedCampo(label: "Contenido", text: $datos.cuerpo, multiline: true, minLines: 8, fondoEtiqueta: NxColors.elevada)
-                Text("Empieza un renglón con «## » para un apartado y con «- » para una viñeta. La portada, el folio y la firma los pone NEXARA.")
+                Text("La portada, el folio y la firma se ponen solos. Un renglón que empieza con guion sale como viñeta.")
                     .font(NxV2Type.nota)
                     .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)

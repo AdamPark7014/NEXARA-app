@@ -612,7 +612,8 @@ internal fun cifrasDeInicio(cuadros: Set<ModulosRules.Vertiente>, conDecidir: Bo
                 val panel = runCatching { ServiciosRepository(app).panel() }.getOrNull()
                 datos = datos.copy(servicios = InicioCifrasRules.deServicios(panel))
             }
-            if (ModulosRules.Vertiente.COMERCIAL in cuadros) launch {
+            // Operativo también lo pide: sin este conteo, su cuadro contaba todas las actividades del equipo y no las del módulo.
+            if (ModulosRules.Vertiente.COMERCIAL in cuadros || ModulosRules.Vertiente.OPERATIVO in cuadros) launch {
                 val r = runCatching { OperativoRepository(app).resumen() }.getOrNull()
                 datos = datos.copy(resumen = InicioCifrasRules.deResumen(r))
             }

@@ -499,6 +499,7 @@ fun InicioScreen(
                             onOpenActivity = { onOpenActivity(it, null) },
                             onOpenActividades = onOpenActividades,
                             hayAgenda = siguientes.isNotEmpty(),
+                            actualId = actual?.id,
                         )
                     }
                 }
@@ -1285,7 +1286,7 @@ internal fun TodoAlDiaCard(hechasHoy: Int, onVerTodas: (() -> Unit)?) {
                 Icon(Icons.Outlined.TaskAlt, contentDescription = null, tint = c.successText, modifier = Modifier.size(24.dp))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("Todo al día", style = MaterialTheme.typography.titleMedium, color = c.fg)
+                Text("Sin actividades pendientes", style = MaterialTheme.typography.titleMedium, color = c.fg)
                 Text(
                     when {
                         hechasHoy == 1 -> "Terminaste 1 actividad hoy."

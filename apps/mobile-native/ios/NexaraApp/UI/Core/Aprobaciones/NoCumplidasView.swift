@@ -135,7 +135,7 @@ private struct HojaReprogramarNoCumplidas: View {
                 CampoDelineado(
                     etiqueta: "Motivo",
                     texto: $motivo,
-                    ayuda: "Por ejemplo: se cruzó con la urgencia de IPADE.",
+                    ayuda: "Por ejemplo: se cruzó con la urgencia de Plaza Norte.",
                     multilinea: true,
                     minLineas: 3,
                     habilitado: !enviando,

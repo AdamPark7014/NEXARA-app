@@ -186,10 +186,16 @@ struct VehiculoFlota: Decodable, Identifiable, Hashable {
     var combustibleUltimoPct: Int?
     var gpsProveedor: String?
     var tieneRastreador: Bool = false
+    /// Otra persona ya la pidió y falta decidir. Un servidor anterior no lo manda.
+    var pedidaPorOtro: Bool = false
+    /// Solo en la lista de quien administra: para quién está apartada y quién la pidió.
+    var apartadaPara: String?
+    var pedidaPor: String?
 
     private enum CodingKeys: String, CodingKey {
         case id, nombre, placas, estatus, activo, disponible, conductor, desde
-        case proximaDevolucion, odometroUltimo, combustibleUltimoPct, gpsProveedor, tieneRastreador
+        case proximaDevolucion, odometroUltimo, combustibleUltimoPct, gpsProveedor, tieneRastreador, pedidaPorOtro
+        case apartadaPara, pedidaPor
     }
 
     init(from decoder: Decoder) throws {
@@ -207,6 +213,9 @@ struct VehiculoFlota: Decodable, Identifiable, Hashable {
         combustibleUltimoPct = try? c.decode(Int.self, forKey: .combustibleUltimoPct)
         gpsProveedor = try? c.decode(String.self, forKey: .gpsProveedor)
         tieneRastreador = (try? c.decode(Bool.self, forKey: .tieneRastreador)) ?? false
+        pedidaPorOtro = (try? c.decode(Bool.self, forKey: .pedidaPorOtro)) ?? false
+        apartadaPara = try? c.decode(String.self, forKey: .apartadaPara)
+        pedidaPor = try? c.decode(String.self, forKey: .pedidaPor)
     }
 
     var titulo: String { tituloNombreYPlacas(nombre: nombre, placas: placas) }
