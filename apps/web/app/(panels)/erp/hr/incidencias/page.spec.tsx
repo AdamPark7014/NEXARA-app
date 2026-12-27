@@ -111,7 +111,7 @@ describe("Incidencias y sanciones", () => {
   it("Recursos Humanos no aprueba descuentos ni los pasa a la nómina; Dirección sí", async () => {
     abrir("?id=2");
     api.abrirIncidencia.mockResolvedValue(detalle(2, { puede: { ...NADA, reabrir: true }, decision: PENDIENTE }));
-    expect(await within(await panel()).findByText(/Falta que Dirección lo autorice/)).toBeInTheDocument();
+    expect(await within(await panel()).findByText(/Falta que Dirección lo apruebe/)).toBeInTheDocument();
     expect(within(await panel()).queryByRole("button", { name: "Aprobar descuento" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Más opciones" }));
     expect(await screen.findByText("Importar de Excel")).toBeInTheDocument();
