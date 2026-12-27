@@ -360,14 +360,14 @@ private fun HojaDeIncidencia(api: IncidenciasRhApi, id: Long, onCerrar: () -> Un
                 }
             }
         }
-        puede?.autorizar == true -> (if (IncidenciasRhRules.soloCaptura(x)) "Pasar a la nómina" else "Autorizar") to {
-            envio.enviar("No se pudo autorizar") { llego(api.responder(id, ResponderDescuentoBody("autorizar")), "Ya está en su nómina.") }
+        puede?.autorizar == true -> (if (IncidenciasRhRules.soloCaptura(x)) "Pasar a la nómina" else "Aprobar") to {
+            envio.enviar("No se pudo aprobar") { llego(api.responder(id, ResponderDescuentoBody("autorizar")), "Ya está en su nómina.") }
         }
         else -> null
     }
     val destructiva: String? = when {
         puede?.decidir == true -> "Dejar sin efecto"
-        puede?.autorizar == true -> "No autorizar"
+        puede?.autorizar == true -> "Rechazar"
         else -> null
     }
 
@@ -460,7 +460,7 @@ private fun HojaDeIncidencia(api: IncidenciasRhApi, id: Long, onCerrar: () -> Un
     if (pidiendo != null && x != null) {
         val noAutoriza = puede?.autorizar == true && puede.decidir != true
         HojaDeMotivo(
-            titulo = if (noAutoriza) "No autorizar" else "Dejar sin efecto",
+            titulo = if (noAutoriza) "Rechazar" else "Dejar sin efecto",
             explica = if (noAutoriza) "Vuelve a quedar por decidir, con tu motivo a la vista." else "Deja de contar en su expediente. Se puede abrir de nuevo.",
             ocupado = envio.ocupado,
             error = envio.error,

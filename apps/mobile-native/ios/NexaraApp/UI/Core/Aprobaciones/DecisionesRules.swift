@@ -42,7 +42,7 @@ enum DecisionesRules {
     /// El texto del botón principal de cada grupo (`ACCION_DECISION` de la web). Las cotizaciones no se aprueban aquí.
     static func textoAccion(_ clave: ClaveDecision) -> String? {
         switch clave {
-        case .gastos, .viaticos, .incidencias: return "Autorizar"
+        case .gastos, .viaticos, .incidencias: return "Aprobar"
         case .solicitudes, .motivos: return "Aceptar"
         case .vehiculos, .herramientas, .multas, .firmas, .rhSolicitudes, .bajas, .renovaciones, .requisiciones, .materiales, .otra:
             return "Aprobar"
@@ -53,7 +53,7 @@ enum DecisionesRules {
     /// El verbo del botón de un grupo: el que mandó la API o el de siempre.
     static func textoAccion(_ grupo: GrupoDecision) -> String? {
         guard let propio = textoAccion(grupo.clave) else { return nil }
-        return limpio(grupo.accion) ?? propio
+        return limpio(grupo.accion).map(AprobacionesRules.nombreLegible) ?? propio
     }
 
     /// Título de la hoja que pide el motivo del rechazo.
@@ -265,7 +265,7 @@ enum DecisionesRules {
     /// Lo que se le dice a quien acaba de decidir.
     static func mensajeListo(clave: ClaveDecision, aprobar: Bool) -> String {
         switch clave {
-        case .gastos: return aprobar ? "Gasto autorizado." : "Gasto rechazado."
+        case .gastos: return aprobar ? "Gasto aprobado." : "Gasto rechazado."
         case .vehiculos: return aprobar ? "Préstamo de vehículo aprobado." : "Préstamo de vehículo rechazado."
         case .herramientas: return aprobar ? "Herramienta aprobada." : "Herramienta rechazada."
         case .materiales: return aprobar ? "Material aprobado y apartado." : "Material rechazado."
@@ -282,7 +282,7 @@ enum DecisionesRules {
         return aviso
     }
 
-    /// Lo mismo para un elemento: el de su módulo y, si no tiene, «Autorizaste «Casetas».» con el verbo de su botón.
+    /// Lo mismo para un elemento: el de su módulo y, si no tiene, «Aprobaste «Casetas».» con el verbo de su botón.
     static func mensajeListo(grupo: GrupoDecision, elemento: ElementoDecision, aprobar: Bool) -> String {
         switch grupo.clave {
         case .gastos, .vehiculos, .herramientas, .materiales, .incidencias: return mensajeListo(clave: grupo.clave, aprobar: aprobar)
@@ -293,7 +293,6 @@ enum DecisionesRules {
             verbo = "Rechazaste"
         } else {
             switch textoAccion(grupo) {
-            case "Autorizar": verbo = "Autorizaste"
             case "Aceptar": verbo = "Aceptaste"
             default: verbo = "Aprobaste"
             }

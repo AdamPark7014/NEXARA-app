@@ -84,9 +84,9 @@ object AusenciasRules {
     }
 
     fun estado(clave: String?): String = when (clave) {
-        "PENDING" -> "Por autorizar"
-        "APPROVED" -> "Autorizado"
-        "REJECTED" -> "No autorizado"
+        "PENDING" -> "Por aprobar"
+        "APPROVED" -> "Aprobado"
+        "REJECTED" -> "No aprobado"
         else -> "Cancelado"
     }
 

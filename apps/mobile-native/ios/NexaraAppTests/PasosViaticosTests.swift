@@ -20,7 +20,7 @@ final class PasosViaticosTests: XCTestCase {
     }
 
     func testSigueElOrden() throws {
-        XCTAssertEqual(Rules.Paso.allCases.map(\.titulo), ["Por autorizar", "Por depositar", "Por comprobar", "Tickets por revisar", "Cerrados"])
+        XCTAssertEqual(Rules.Paso.allCases.map(\.titulo), ["Por aprobar", "Por depositar", "Por comprobar", "Tickets por revisar", "Cerrados"])
         XCTAssertEqual(Rules.de(try v()), [.autorizar])
         XCTAssertEqual(Rules.de(try v(estatus: "Aprobado_Coordinador")), [.autorizar])
         XCTAssertEqual(Rules.de(try v(estatus: "Aprobado")), [.depositar])

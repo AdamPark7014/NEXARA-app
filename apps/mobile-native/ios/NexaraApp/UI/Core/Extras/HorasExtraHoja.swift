@@ -132,7 +132,7 @@ private struct DiaPorDecidir: View {
             }
             Stepper {
                 HStack(spacing: NxSpacing.s) {
-                    Text("Autorizar").font(NxType.bodyMedium).foregroundStyle(NxColors.muted)
+                    Text("Tiempo por aprobar").font(NxType.bodyMedium).foregroundStyle(NxColors.muted)
                     Text(HorasExtraRules.horas(minutos)).font(NxType.titleSmall).monospacedDigit().foregroundStyle(NxColors.fg)
                 }
             } onIncrement: {

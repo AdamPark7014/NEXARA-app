@@ -23,7 +23,7 @@ final class AsignarYFacturarViaticosTests: XCTestCase {
     }
 
     func testLoQueAsignaDireccionYaSaleAutorizado() {
-        XCTAssertEqual(AsignarViaticoRules.detalleAsignado(["Aprobado", "Aprobado"]), "Ya va autorizado, falta depositarlo")
+        XCTAssertEqual(AsignarViaticoRules.detalleAsignado(["Aprobado", "Aprobado"]), "Ya va aprobado, falta depositarlo")
         XCTAssertEqual(AsignarViaticoRules.detalleAsignado(["Aprobado", "Pendiente"]), "Les avisamos en unos segundos")
         XCTAssertEqual(AsignarViaticoRules.detalleAsignado([nil]), "Le avisamos en unos segundos")
     }

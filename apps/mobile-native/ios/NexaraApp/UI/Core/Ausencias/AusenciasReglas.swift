@@ -145,9 +145,9 @@ enum AusenciasReglas {
 
     static func estado(_ clave: String?) -> (texto: String, tono: NxTone) {
         switch clave {
-        case "PENDING": return ("Por autorizar", .warning)
-        case "APPROVED": return ("Autorizado", .success)
-        case "REJECTED": return ("No autorizado", .danger)
+        case "PENDING": return ("Por aprobar", .warning)
+        case "APPROVED": return ("Aprobado", .success)
+        case "REJECTED": return ("No aprobado", .danger)
         default: return ("Cancelado", .neutral)
         }
     }

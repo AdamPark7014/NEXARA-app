@@ -89,7 +89,7 @@ object MiFirmaReglas {
         return listOf(
             PerfilV2Rules.Cifra(decisiones.toString(), if (decisiones == 1) "decisión" else "decisiones"),
             PerfilV2Rules.Cifra(espera, "respuesta promedio"),
-            PerfilV2Rules.Cifra(pesos(s?.montoAprobado) ?: "—", "monto autorizado"),
+            PerfilV2Rules.Cifra(pesos(s?.montoAprobado) ?: "—", "monto aprobado"),
         )
     }
 

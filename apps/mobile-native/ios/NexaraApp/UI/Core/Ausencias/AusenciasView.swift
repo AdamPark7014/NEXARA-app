@@ -96,7 +96,7 @@ struct AusenciasView: View {
             let personas = datos.personas ?? []
             let porDecidir = (datos.ausencias ?? []).filter { $0.puedeDecidir == true }
             if !porDecidir.isEmpty {
-                NxAgrupada(titulo: "Por autorizar") {
+                NxAgrupada(titulo: "Por aprobar") {
                     ForEach(Array(porDecidir.enumerated()), id: \.element.id) { i, a in
                         if i > 0 { NxInsetDivider() }
                         let nombre = personas.first { $0.id == a.userId }?.nombre ?? ""
@@ -181,7 +181,7 @@ struct AusenciasView: View {
             if proximas.isEmpty && anteriores.isEmpty {
                 NxEmptyState(
                     title: "No tienes días pedidos",
-                    subtitle: "Pide vacaciones, un día o permiso para salir antes. Dirección o Recursos Humanos lo autoriza y te avisamos.",
+                    subtitle: "Pide vacaciones, un día o permiso para salir antes. Dirección o Recursos Humanos lo aprueba y te avisamos.",
                     systemImage: "calendar"
                 )
             } else {

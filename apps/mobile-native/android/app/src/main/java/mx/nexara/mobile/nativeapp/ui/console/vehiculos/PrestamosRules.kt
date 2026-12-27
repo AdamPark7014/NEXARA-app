@@ -192,7 +192,7 @@ object PrestamosRules {
         if (v == null) return null
         if (v.enRevision == true) {
             return if (asigna) "${nombreDe(v)} está en revisión. Asígnalo solo si ya se puede manejar."
-            else "${nombreDe(v)} está en revisión. Puedes pedirlo; quien autoriza te dice si ya estará listo."
+            else "${nombreDe(v)} está en revisión. Puedes pedirlo; quien aprueba te dice si ya estará listo."
         }
         val libre = instante(v.ocupadoHasta) ?: return null
         val salida = deCampo(sale) ?: return null

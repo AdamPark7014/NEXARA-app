@@ -101,7 +101,7 @@ enum GastosRules {
         if gasto.puedeAutorizar == true { return nil }
         if gasto.puedeAutorizar == false {
             let motivo = (gasto.motivoNoAutorizar ?? "").trimmingCharacters(in: .whitespaces)
-            return motivo.isEmpty ? "Este gasto no te toca autorizarlo." : motivo
+            return motivo.isEmpty ? "Este gasto no te toca aprobarlo." : motivo
         }
         if let yo = miUsuarioId,
            yo == gasto.usuarioId || yo == gasto.usuario?.id || yo == gasto.createdBy?.id {

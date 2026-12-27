@@ -146,7 +146,7 @@ enum IncidenciasRhReglas {
         switch medida {
         case "SOLO_REGISTRO": return "Queda en su expediente."
         case "LLAMADA_ATENCION": return "La hoja quedó lista en «Medidas» para que la firme de enterado."
-        case "DESCUENTO": return autoriza ? "El descuento ya está en su nómina." : "Dirección ya tiene el descuento por autorizar."
+        case "DESCUENTO": return autoriza ? "El descuento ya está en su nómina." : "Dirección ya tiene el descuento por aprobar."
         case "JUSTIFICADA": return "Quedó justificada también en Asistencia."
         default: return "Quedó sin efecto."
         }
@@ -185,7 +185,7 @@ enum IncidenciasRhReglas {
             partes.append("Quedó así al llegar; nadie tuvo que decidirla.")
         }
         if let por = x.direccion?.por {
-            partes.append("Lo autorizó \(por).")
+            partes.append("Lo aprobó \(por).")
         } else if d.situacion?.clave == conDireccion {
             partes.append(soloCaptura(d) ? "Falta que Dirección lo pase a la nómina." : "Falta que Dirección lo autorice.")
         }

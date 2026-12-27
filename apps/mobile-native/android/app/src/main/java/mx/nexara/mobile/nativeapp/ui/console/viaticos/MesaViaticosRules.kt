@@ -1,6 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.viaticos
 
 import mx.nexara.mobile.nativeapp.data.api.FilaMesaDto
+import mx.nexara.mobile.nativeapp.ui.console.aprobaciones.AprobacionesRules
 import mx.nexara.mobile.nativeapp.ui.console.util.BuscarRules
 
 /**
@@ -38,7 +39,7 @@ object MesaViaticosRules {
 
     /** El texto del botón principal: el de la web para el viático, «Aprobar ticket» para el ticket. */
     fun textoAprobar(fila: FilaMesaDto): String = when (accion(fila)) {
-        Accion.AUTORIZAR_VIATICO -> fila.accion?.trim()?.ifEmpty { null } ?: "Autorizar"
+        Accion.AUTORIZAR_VIATICO -> AprobacionesRules.enGlosario(fila.accion?.trim()?.ifEmpty { null }) ?: "Aprobar"
         Accion.REVISAR_TICKET -> "Aprobar ticket"
         Accion.NINGUNA -> ""
     }
@@ -49,7 +50,7 @@ object MesaViaticosRules {
     /** El aviso tras aprobar, el mismo de la web. */
     fun avisoAprobado(fila: FilaMesaDto): String = when (accion(fila)) {
         Accion.REVISAR_TICKET -> "Ticket aprobado; pasó a la contadora."
-        else -> if (fila.accion.orEmpty().contains("Christian")) "Enviado a Christian." else "Viático autorizado."
+        else -> if (fila.accion.orEmpty().contains("Christian")) "Enviado a Christian." else "Viático aprobado."
     }
 
     fun avisoRechazado(fila: FilaMesaDto): String =

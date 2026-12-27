@@ -38,7 +38,7 @@ enum MesaViaticosRules {
         switch accion(fila) {
         case .autorizarViatico:
             let t = fila.accion.trimmingCharacters(in: .whitespaces)
-            return t.isEmpty ? "Autorizar" : t
+            return t.isEmpty ? "Aprobar" : AprobacionesRules.nombreLegible(t)
         case .revisarTicket: return "Aprobar ticket"
         case .ninguna: return ""
         }
@@ -50,7 +50,7 @@ enum MesaViaticosRules {
 
     static func avisoAprobado(_ fila: FilaMesa) -> String {
         if accion(fila) == .revisarTicket { return "Ticket aprobado; pasó a la contadora." }
-        return fila.accion.contains("Christian") ? "Enviado a Christian." : "Viático autorizado."
+        return fila.accion.contains("Christian") ? "Enviado a Christian." : "Viático aprobado."
     }
 
     static func avisoRechazado(_ fila: FilaMesa) -> String {

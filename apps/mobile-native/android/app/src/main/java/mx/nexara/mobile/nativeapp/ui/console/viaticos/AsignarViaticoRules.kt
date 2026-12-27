@@ -56,7 +56,7 @@ object AsignarViaticoRules {
 
     /** Lo que asigna dirección ya sale autorizado; lo de la gestora espera sus firmas. */
     fun detalleAsignado(estatus: List<String?>): String = when {
-        estatus.isNotEmpty() && estatus.all { it == "Aprobado" } -> "Ya va autorizado, falta depositarlo"
+        estatus.isNotEmpty() && estatus.all { it == "Aprobado" } -> "Ya va aprobado, falta depositarlo"
         estatus.size == 1 -> "Le avisamos en unos segundos"
         else -> "Les avisamos en unos segundos"
     }

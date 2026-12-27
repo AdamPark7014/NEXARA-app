@@ -68,7 +68,7 @@ object DecisionesRules {
         val aprobada: String = "",
         val rechazada: String = "",
     ) {
-        GASTOS("gastos", "Autorizar", "Gastos por autorizar", "Gasto autorizado.", "Gasto rechazado. Se le avisa con tu motivo."),
+        GASTOS("gastos", "Aprobar", "Gastos por aprobar", "Gasto aprobado.", "Gasto rechazado. Se le avisa con tu motivo."),
         VEHICULOS(
             "vehiculos", "Aprobar", "Préstamos de vehículo",
             "Préstamo de vehículo aprobado.", "Préstamo de vehículo rechazado. Se le avisa con tu motivo.",
@@ -82,7 +82,7 @@ object DecisionesRules {
             "Material aprobado y apartado.", "Material rechazado. Se le avisa con tu motivo.",
         ),
         COTIZACIONES("cotizaciones", null, "Cotizaciones por revisar"),
-        VIATICOS("viaticos", "Autorizar", "Viáticos por autorizar"),
+        VIATICOS("viaticos", "Aprobar", "Viáticos por aprobar"),
         MULTAS("multas", "Aprobar", "Multas por aprobar"),
         FIRMAS("firmas", "Aprobar", "Firmas pendientes"),
         RH_SOLICITUDES("rhSolicitudes", "Aprobar", "Permisos y cambios"),
@@ -93,7 +93,7 @@ object DecisionesRules {
         MOTIVOS("motivos", "Aceptar", "Motivos de asistencia"),
         EVIDENCIAS("evidencias", null, "Evidencias por revisar"),
         CARGOS("cargos", null, "Cargos por pérdida"),
-        INCIDENCIAS("incidencias", "Autorizar", "Incidencias por decidir", "Ya está en su nómina.", "No se descuenta. Quedó otra vez por decidir."),
+        INCIDENCIAS("incidencias", "Aprobar", "Incidencias por decidir", "Ya está en su nómina.", "No se descuenta. Quedó otra vez por decidir."),
 
         /** Un tipo que esta versión no conoce: solo entra si la API dice con qué ruta se decide. */
         OTRA("", "Aprobar", "Por decidir");
@@ -154,7 +154,8 @@ object DecisionesRules {
     private fun grupo(g: GrupoDecisionDto): Grupo? {
         val claveApi = g.clave?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         val clave = Clave.deTexto(claveApi) ?: Clave.OTRA.takeIf { sirve(g.decision) } ?: return null
-        val titulo = g.titulo?.trim()?.takeIf { it.isNotEmpty() } ?: clave.tituloPorOmision
+        // La API dice «por autorizar»; en la app hay un solo verbo.
+        val titulo = AprobacionesRules.enGlosario(g.titulo?.trim()?.takeIf { it.isNotEmpty() }) ?: clave.tituloPorOmision
         val elementos = g.elementos.orEmpty().mapNotNull { elemento(clave, claveApi, titulo, g, it) }
         val cantidad = maxOf(g.cantidad ?: 0, elementos.size)
         if (cantidad <= 0) return null
@@ -183,7 +184,7 @@ object DecisionesRules {
             aprobable = e.aprobable == true && clave.seDecideAqui && (decision ?: comoAntes(clave)) != null,
             motivoNo = e.motivoNo?.trim()?.takeIf { it.isNotEmpty() },
             decision = decision,
-            accion = g.accion?.trim()?.takeIf { it.isNotEmpty() },
+            accion = AprobacionesRules.enGlosario(g.accion?.trim()?.takeIf { it.isNotEmpty() }),
             confirmar = e.confirmar?.trim()?.takeIf { it.isNotEmpty() },
             claveApi = claveApi,
             grupo = titulo,
@@ -298,7 +299,7 @@ object DecisionesRules {
         else -> Botones.NINGUNO
     }
 
-    /** El texto del botón principal: «Autorizar», «Aprobar» o «Revisar». */
+    /** El texto del botón principal: «Aprobar», «Aceptar» o «Revisar». */
     fun textoAccion(clave: Clave): String = clave.accion ?: "Revisar"
 
     /** El de una fila: el verbo que mandó la API y, si no se decide ahí, «Revisar». */
@@ -373,11 +374,10 @@ object DecisionesRules {
     /** Qué se le dice a quien acaba de decidir, una vez que el servidor confirmó. */
     fun mensajeDecidido(clave: Clave, aprobar: Boolean): String = if (aprobar) clave.aprobada else clave.rechazada
 
-    /** El de una fila: el de su módulo y, si no tiene, «Autorizaste «Casetas».» con el verbo de su botón. */
+    /** El de una fila: el de su módulo y, si no tiene, «Aprobaste «Casetas».» con el verbo de su botón. */
     fun mensajeDecidido(e: Elemento, aprobar: Boolean): String = mensajeDecidido(e.clave, aprobar).ifEmpty {
         val verbo = when {
             !aprobar -> "Rechazaste"
-            textoAccion(e) == "Autorizar" -> "Autorizaste"
             textoAccion(e) == "Aceptar" -> "Aceptaste"
             else -> "Aprobaste"
         }

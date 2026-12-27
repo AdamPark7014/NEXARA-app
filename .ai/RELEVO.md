@@ -5,6 +5,11 @@
 
 
 
+- **2026-12-27 12:20 México (27-12 18:20 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Un solo verbo para decidir: «Aprobar».** SIN PUBLICAR Y SIN DESPLEGAR. Falta su CI (en la laptop solo la revisión estructural de iOS).
+  Android e iPhone: Aprobaciones, Inicio, Viáticos, Gastos, Vacaciones e Incidencias mezclaban «Autorizar» y «Aprobar» para lo mismo. Ahora todo dice «Aprobar», «Por aprobar» y «Rechazar» (antes «No autorizar»). Lo que la API manda como «Autorizar» o «por autorizar» se traduce al leerlo; el cuerpo que se envía no cambió. Horas extra: la fila del tiempo dice «Tiempo por aprobar».
+  Android: «Ver o rechazar» más grande en cada decisión. Robot de tareas ajustado al texto nuevo.
+  No se tocó: «la autoriza dirección» en Cotizaciones, los motivos que escribe la API ni el portal.
+  Web: pendiente (Viáticos, Gastos y Ausencias todavía dicen «Autorizar»). API: no aplica. Android: hecho. iOS: hecho.
 - **2026-12-27 12:16 México (27-12 18:16 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · «Cómo va cada puesto» sin saltos y completo, y causas de la ronda 5.** SIN PUBLICAR Y SIN DESPLEGAR. Falta su CI (en la laptop solo la revisión estructural de iOS).
   Adam (27-12, captura de su iPhone): «Aquí se salta lugares» y «no enseña todos, no hay un ver completo que baje el ranking completo existente de cada uno». La causa: Inicio enseñaba a propósito los tres primeros y el último (1, 2, 3 y 6). Ahora salen los cinco primeros, seguidos, y «Ver completo · N personas» despliega ahí mismo a todos los del rango, también a quien aún no tiene lugar, con cuántas actividades le faltan. El enlace de arriba se llama «Desempeño» (en la web abre la misma pestaña). Android, iPhone y web.
   «Hoy en el equipo» decía «Todo el equipo va bien» en domingo, con 0 de 17 en jornada e índice 49: ahora «Nadie en jornada ahora» o «Nadie necesita atención ahora». El 33 % a tiempo salía en verde: verde desde 90, rojo abajo de 70.

@@ -71,7 +71,7 @@ final class DecisionesTests: XCTestCase {
         XCTAssertEqual(respuesta.total, 30)
 
         let gastos = try grupo(.gastos)
-        XCTAssertEqual(gastos.titulo, "Gastos por autorizar")
+        XCTAssertEqual(gastos.titulo, "Gastos por aprobar")
         XCTAssertEqual(gastos.cantidad, 3)
         XCTAssertEqual(gastos.importeCentavos, 167_050)
         XCTAssertEqual(gastos.elementos.map(\.id), [6410, 6409])
@@ -114,7 +114,7 @@ final class DecisionesTests: XCTestCase {
         // La clave desconocida, el grupo vacío y el que no trae elementos no se pintan; el elemento sin id se salta.
         XCTAssertEqual(respuesta.grupos.map(\.clave), [.gastos])
         let gastos = respuesta.grupos[0]
-        XCTAssertEqual(gastos.titulo, "Gastos por autorizar") // título en blanco → el de siempre
+        XCTAssertEqual(gastos.titulo, "Gastos por aprobar") // título en blanco → el de siempre
         XCTAssertEqual(gastos.elementos.map(\.id), [6410])
         XCTAssertEqual(gastos.cantidad, 2) // la cuenta del servidor se respeta (hay uno que no se entendió)
         XCTAssertEqual(respuesta.total, 2) // sin `total`: la suma de lo que se pinta
@@ -130,7 +130,7 @@ final class DecisionesTests: XCTestCase {
     func testGastoAprobableLlevaAutorizarYRechazar() throws {
         let gastos = try grupo(.gastos)
         let botones = DecisionesRules.botones(clave: .gastos, elemento: gastos.elementos[0])
-        XCTAssertEqual(botones.principal, "Autorizar")
+        XCTAssertEqual(botones.principal, "Aprobar")
         XCTAssertTrue(botones.rechazar)
         XCTAssertFalse(botones.revisar)
         XCTAssertNil(botones.motivoNo)
@@ -174,7 +174,7 @@ final class DecisionesTests: XCTestCase {
     }
 
     func testLosTextosDelBotonPrincipal() {
-        XCTAssertEqual(DecisionesRules.textoAccion(.gastos), "Autorizar")
+        XCTAssertEqual(DecisionesRules.textoAccion(.gastos), "Aprobar")
         XCTAssertEqual(DecisionesRules.textoAccion(.vehiculos), "Aprobar")
         XCTAssertEqual(DecisionesRules.textoAccion(.herramientas), "Aprobar")
         XCTAssertNil(DecisionesRules.textoAccion(.cotizaciones))
@@ -330,7 +330,7 @@ final class DecisionesTests: XCTestCase {
     // MARK: Después de decidir
 
     func testElMensajeDeListoDiceLoQuePaso() {
-        XCTAssertEqual(DecisionesRules.mensajeListo(clave: .gastos, aprobar: true), "Gasto autorizado.")
+        XCTAssertEqual(DecisionesRules.mensajeListo(clave: .gastos, aprobar: true), "Gasto aprobado.")
         XCTAssertEqual(DecisionesRules.mensajeListo(clave: .gastos, aprobar: false), "Gasto rechazado.")
         XCTAssertEqual(DecisionesRules.mensajeListo(clave: .vehiculos, aprobar: true), "Préstamo de vehículo aprobado.")
         XCTAssertEqual(DecisionesRules.mensajeListo(clave: .vehiculos, aprobar: false), "Préstamo de vehículo rechazado.")
@@ -427,7 +427,7 @@ final class DecisionesTests: XCTestCase {
         let grupo = try leer(jsonNuevo).grupos[0]
         let viatico = grupo.elementos[0]
         XCTAssertEqual(grupo.clave, .viaticos)
-        XCTAssertEqual(DecisionesRules.botones(grupo: grupo, elemento: viatico, abre: []).principal, "Autorizar")
+        XCTAssertEqual(DecisionesRules.botones(grupo: grupo, elemento: viatico, abre: []).principal, "Aprobar")
         XCTAssertEqual(
             DecisionesRules.ruta(grupo: grupo, id: 5, aprobar: true, motivo: nil),
             DecisionesRules.RutaDecision(metodo: .patch, ruta: "viatics/5/approve", cuerpo: ["action": "approve"])
@@ -436,10 +436,10 @@ final class DecisionesTests: XCTestCase {
             DecisionesRules.ruta(grupo: grupo, id: 5, aprobar: false, motivo: " Falta el destino "),
             DecisionesRules.RutaDecision(metodo: .patch, ruta: "viatics/5/approve", cuerpo: ["action": "reject", "note": "Falta el destino"])
         )
-        XCTAssertEqual(DecisionesRules.mensajeListo(grupo: grupo, elemento: viatico, aprobar: true), "Autorizaste «Casetas».")
+        XCTAssertEqual(DecisionesRules.mensajeListo(grupo: grupo, elemento: viatico, aprobar: true), "Aprobaste «Casetas».")
         XCTAssertEqual(DecisionesRules.mensajeListo(grupo: grupo, elemento: viatico, aprobar: false), "Rechazaste «Casetas».")
         let fila = DecisionesRules.Fila(grupo: grupo, elemento: viatico)
-        XCTAssertEqual(DecisionesRules.lineaEnInicio(fila), "Viáticos por autorizar · Persona Uno · $1,800.00 · Transporte")
+        XCTAssertEqual(DecisionesRules.lineaEnInicio(fila), "Viáticos por aprobar · Persona Uno · $1,800.00 · Transporte")
         // Cerrada, la fila dice el asunto en corto: el título entero se cortaba.
         XCTAssertEqual(DecisionesRules.lineaCorta(fila), "Persona Uno · $1,800.00 · Viáticos")
         XCTAssertEqual(DecisionesRules.grupoCorto("Solicitudes de RH"), "Solicitudes de RH")

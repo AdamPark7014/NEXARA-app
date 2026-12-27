@@ -77,7 +77,7 @@ TAREAS = {
     ],
     "operaciones": [
         ("Iniciar una actividad", iniciar("Revisar material")),
-        ("Autorizar un viático", MODULO("Aprobaciones") + [("toca", r"^Autorizar Gasolina"), ("no", r"^(Autorizar|Deshacer) Gasolina")]),
+        ("Aprobar un viático", MODULO("Aprobaciones") + [("toca", r"^Aprobar Gasolina"), ("no", r"^(Aprobar|Deshacer) Gasolina")]),
         ("Aprobar una evidencia", MODULO("Aprobaciones") + [("toca", r"^(AN-0001 · )?Instalar 4 cámaras"), ("toca", r"^Aprobar"), ("abajo", r"^Aprobar$"), ("no", r"^Nota \(opcional\)"), ("ve", r"todo aprobado"), ("no", r"^En revisión$")]),
         ("Agregar al plan de mañana", MODULO("Supervisión") + [("toca", r"^Agregar al plan$|^Agregar$"), ("toca", r"^¿Quién lo hace\?$"), ("toca", r"^Marco Ruiz"), ("escribe", r"^¿Qué va a hacer\?$", "Probar enlaces"), ("toca", r"^Interna$"), ("abajo", r"^Agregar$"), ("no", r"^¿Qué va a hacer"), ("ve", r"Probar enlaces")]),
         ("Dar de alta un cliente final", MODULO("Comercial") + [("toca", r"^Nuevo cliente final$"), ("escribe", r"^Nombre o razón social$", "Taller Roble"), ("abajo", r"^Guardar$"), ("no", r"^Nombre o razón social$"), ("ve", r"Taller Roble")]),
@@ -130,7 +130,7 @@ TAREAS = {
         ("Asignar un viático", ASIGNAR_VIATICO),
         ("Asignar material desde la actividad", ASIGNAR_EN_ACTIVIDAD(r"^Levantamiento del Plantel")),
         ("Ver en Almacén el material asignado", MATERIAL_DE(r"^Jorge Luna")),
-        ("Autorizar un gasto", MODULO("Aprobaciones") + [("toca", r"^Autorizar Papelería"), ("no", r"^(Autorizar|Deshacer) Papelería")]),
+        ("Aprobar un gasto", MODULO("Aprobaciones") + [("toca", r"^Aprobar Papelería"), ("no", r"^(Aprobar|Deshacer) Papelería")]),
         ("Rechazar un viático con motivo", MODULO("Aprobaciones") + [("toca", r"^Comida"), ("toca", r"^Rechazar Comida"), ("escribe", r"[Mm]otivo|[Pp]or qué", "Falta el ticket"), ("abajo", r"^Rechazar"), ("no", r"^Comida")]),
         ("Convocar una reunión", REUNION("Revision de cartera")),
         ("Ver las reglas de la empresa", CONTROL("Reglas") + [("ve", r"^Activas$")]),

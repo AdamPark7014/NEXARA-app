@@ -46,7 +46,7 @@ enum AsignarViaticoRules {
 
     /// Lo que asigna dirección ya sale autorizado; lo de la gestora espera sus firmas.
     static func detalleAsignado(_ estatus: [String?]) -> String {
-        if !estatus.isEmpty, estatus.allSatisfy({ $0 == "Aprobado" }) { return "Ya va autorizado, falta depositarlo" }
+        if !estatus.isEmpty, estatus.allSatisfy({ $0 == "Aprobado" }) { return "Ya va aprobado, falta depositarlo" }
         return estatus.count == 1 ? "Le avisamos en unos segundos" : "Les avisamos en unos segundos"
     }
 

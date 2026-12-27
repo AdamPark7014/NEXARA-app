@@ -360,17 +360,17 @@ struct ViaticosView: View {
         if decide {
             base
             .overlay(alignment: .bottomTrailing) {
-                NxBotonDeFila(titulo: "Autorizar") { decision = viatico }
+                NxBotonDeFila(titulo: "Aprobar") { decision = viatico }
                     .padding(.trailing, 14)
                     .padding(.bottom, 4)
-                    .accessibilityLabel("Autorizar \(viatico.titulo)")
+                    .accessibilityLabel("Aprobar \(viatico.titulo)")
                     .accessibilityIdentifier("viatico-aprobar-\(viatico.id)")
             }
             .contextMenu {
                 Button {
                     decision = viatico
                 } label: {
-                    Label("Autorizar o rechazar", systemImage: "checkmark.circle")
+                    Label("Aprobar o rechazar", systemImage: "checkmark.circle")
                 }
             }
         } else {

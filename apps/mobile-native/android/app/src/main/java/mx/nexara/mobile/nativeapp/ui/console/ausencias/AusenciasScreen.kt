@@ -210,7 +210,7 @@ private fun Equipo(vm: AusenciasViewModel, conSeleccion: Set<Long>, onAbrir: (Ho
         val porDecidir = datos.ausencias.orEmpty().filter { it.puedeDecidir == true }
         if (porDecidir.isNotEmpty()) {
             item(key = "por-autorizar") {
-                NxGrupo(titulo = "Por autorizar") {
+                NxGrupo(titulo = "Por aprobar") {
                     porDecidir.forEachIndexed { i, a ->
                         NxFila(
                             principal = nombres[a.userId].orEmpty(),
@@ -306,7 +306,7 @@ private fun LoMio(
             item(key = "vacio") {
                 NxEmptyState(
                     title = "No tienes días pedidos",
-                    subtitle = "Pide vacaciones, un día o permiso para salir antes. Dirección o Recursos Humanos lo autoriza y te avisamos.",
+                    subtitle = "Pide vacaciones, un día o permiso para salir antes. Dirección o Recursos Humanos lo aprueba y te avisamos.",
                     icon = Icons.Outlined.CalendarMonth,
                 )
             }
@@ -498,7 +498,7 @@ private fun HojaPersona(
                 NxSecondaryButton("Elegir a alguien más", onClick = onCerrar, modifier = Modifier.fillMaxWidth())
             }
         } else if (datos?.administra == true) {
-            Nota("Tus propios días los autoriza dirección. Pídelos en «Lo mío».")
+            Nota("Tus propios días los aprueba dirección. Pídelos en «Lo mío».")
         }
     }
 }
@@ -567,16 +567,16 @@ private fun HojaFicha(vm: AusenciasViewModel, envio: EnvioAusencias, ficha: Hoja
         a.motivo?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2) }
         Nota(
             when (a.estado) {
-                "PENDING" -> "Falta que lo autoricen."
-                "REJECTED" -> a.motivoRechazo?.takeIf { it.isNotBlank() }?.let { "No se autorizó: $it" } ?: "No se autorizó."
-                "APPROVED" -> a.decidio?.takeIf { it.isNotBlank() }?.let { "Lo autorizó $it." } ?: "Autorizado."
+                "PENDING" -> "Falta que lo aprueben."
+                "REJECTED" -> a.motivoRechazo?.takeIf { it.isNotBlank() }?.let { "No se aprobó: $it" } ?: "No se aprobó."
+                "APPROVED" -> a.decidio?.takeIf { it.isNotBlank() }?.let { "Lo aprobó $it." } ?: "Aprobado."
                 else -> "Cancelado."
             },
         )
         TextoError(envio.error)
         when {
             a.puedeDecidir == true && rechazando -> {
-                NxFormTextField(value = motivo, onValueChange = { motivo = it.take(300) }, label = "Por qué no se autoriza", imeAction = ImeAction.Done)
+                NxFormTextField(value = motivo, onValueChange = { motivo = it.take(300) }, label = "Por qué no se aprueba", imeAction = ImeAction.Done)
                 NxPrimaryButton(
                     "Rechazar",
                     loading = envio.enviando,
@@ -586,7 +586,7 @@ private fun HojaFicha(vm: AusenciasViewModel, envio: EnvioAusencias, ficha: Hoja
                 NxTextButton("Volver", onClick = { rechazando = false }, enabled = !envio.enviando, modifier = Modifier.fillMaxWidth())
             }
             a.puedeDecidir == true -> {
-                NxPrimaryButton("Autorizar", loading = envio.enviando, onClick = { vm.decidir(a, aprobar = true, motivo = null, onListo = onListo) })
+                NxPrimaryButton("Aprobar", loading = envio.enviando, onClick = { vm.decidir(a, aprobar = true, motivo = null, onListo = onListo) })
                 NxSecondaryButton("Rechazar", onClick = { rechazando = true }, enabled = !envio.enviando, modifier = Modifier.fillMaxWidth())
             }
             propia && a.estado == "PENDING" ->

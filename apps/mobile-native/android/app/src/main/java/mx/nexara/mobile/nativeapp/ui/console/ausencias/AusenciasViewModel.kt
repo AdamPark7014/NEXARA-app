@@ -131,7 +131,7 @@ class AusenciasViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
         onListo()
-        "Solicitud enviada. Te avisamos en cuanto la autoricen."
+        "Solicitud enviada. Te avisamos en cuanto la aprueben."
     }
 
     fun dar(tipo: String, horas: Pair<String, String>?, motivo: String, onListo: () -> Unit) =
@@ -168,7 +168,7 @@ class AusenciasViewModel(app: Application) : AndroidViewModel(app) {
             repo.decidir(id, aprobar, motivo)
             onListo()
             cargarEquipo()
-            if (aprobar) "Autorizado. Ya le avisamos." else "Rechazado. Ya le avisamos."
+            if (aprobar) "Aprobado. Ya le avisamos." else "Rechazado. Ya le avisamos."
         }
     }
 

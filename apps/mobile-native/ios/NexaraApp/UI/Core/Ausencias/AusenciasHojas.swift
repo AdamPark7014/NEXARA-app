@@ -195,7 +195,7 @@ struct PersonaAusenciasView: View {
                         NxSecondaryButton("Elegir a alguien más", fullWidth: true) { modelo.cerrar() }
                     }
                 } else if modelo.equipo?.administra == true {
-                    Nota(texto: "Tus propios días los autoriza dirección. Pídelos en «Lo mío».")
+                    Nota(texto: "Tus propios días los aprueba dirección. Pídelos en «Lo mío».")
                 }
             }
         }
@@ -264,9 +264,9 @@ struct FichaAusenciaView: View {
 
     private var comoVa: String {
         switch ausencia.estado {
-        case "PENDING": return "Falta que lo autoricen."
-        case "REJECTED": return (ausencia.motivoRechazo ?? "").isEmpty ? "No se autorizó." : "No se autorizó: \(ausencia.motivoRechazo ?? "")"
-        case "APPROVED": return (ausencia.decidio ?? "").isEmpty ? "Autorizado." : "Lo autorizó \(ausencia.decidio ?? "")."
+        case "PENDING": return "Falta que lo aprueben."
+        case "REJECTED": return (ausencia.motivoRechazo ?? "").isEmpty ? "No se aprobó." : "No se aprobó: \(ausencia.motivoRechazo ?? "")"
+        case "APPROVED": return (ausencia.decidio ?? "").isEmpty ? "Aprobado." : "Lo aprobó \(ausencia.decidio ?? "")."
         default: return "Cancelado."
         }
     }
@@ -309,14 +309,14 @@ struct FichaAusenciaView: View {
     private var acciones: some View {
         let libre = !modelo.enviando
         if ausencia.puedeDecidir == true && rechazando {
-            CampoDelineado(etiqueta: "Por qué no se autoriza", texto: $motivo, habilitado: libre, maxLargo: 300)
+            CampoDelineado(etiqueta: "Por qué no se aprueba", texto: $motivo, habilitado: libre, maxLargo: 300)
             let limpio = motivo.trimmingCharacters(in: .whitespacesAndNewlines)
             NxPrimaryButton("Rechazar", loading: modelo.enviando, enabled: libre && limpio.count >= 3) {
                 modelo.decidir(ausencia, aprobar: false, motivo: limpio)
             }
             NxSecondaryButton("Volver", enabled: libre, fullWidth: true) { rechazando = false }
         } else if ausencia.puedeDecidir == true {
-            NxPrimaryButton("Autorizar", loading: modelo.enviando, enabled: libre) {
+            NxPrimaryButton("Aprobar", loading: modelo.enviando, enabled: libre) {
                 modelo.decidir(ausencia, aprobar: true, motivo: nil)
             }
             NxSecondaryButton("Rechazar", enabled: libre, fullWidth: true) { rechazando = true }

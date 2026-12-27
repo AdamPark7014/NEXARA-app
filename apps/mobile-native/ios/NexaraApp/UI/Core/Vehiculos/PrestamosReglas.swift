@@ -196,7 +196,7 @@ enum PrestamosReglas {
         if v.enRevision == true {
             return asigna
                 ? "\(nombre(v)) está en revisión. Asígnalo solo si ya se puede manejar."
-                : "\(nombre(v)) está en revisión. Puedes pedirlo; quien autoriza te dice si ya estará listo."
+                : "\(nombre(v)) está en revisión. Puedes pedirlo; quien aprueba te dice si ya estará listo."
         }
         guard let libre = instante(v.ocupadoHasta), libre > sale else { return nil }
         return "\(nombre(v)) anda afuera hasta \(momento(libre, ahora: ahora)). Mueve la salida o elige otro."

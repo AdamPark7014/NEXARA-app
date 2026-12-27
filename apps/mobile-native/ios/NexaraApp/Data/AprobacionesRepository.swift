@@ -337,12 +337,12 @@ enum ClaveDecision: String, Hashable, CaseIterable {
     /// El título si el servidor no lo manda.
     var tituloPorOmision: String {
         switch self {
-        case .gastos: return "Gastos por autorizar"
+        case .gastos: return "Gastos por aprobar"
         case .vehiculos: return "Préstamos de vehículo"
         case .herramientas: return "Herramienta por aprobar"
         case .materiales: return "Material por aprobar"
         case .cotizaciones: return "Cotizaciones por revisar"
-        case .viaticos: return "Viáticos por autorizar"
+        case .viaticos: return "Viáticos por aprobar"
         case .multas: return "Multas por aprobar"
         case .firmas: return "Firmas pendientes"
         case .rhSolicitudes: return "Permisos y cambios"
@@ -553,7 +553,8 @@ struct GrupoDecision: Decodable, Hashable, Identifiable {
         let crudos = (try? c.decode([DecisionTolerante<ElementoDecision>].self, forKey: .elementos)) ?? []
         elementos = crudos.compactMap(\.valor)
         let titulo = (try? c.decode(String.self, forKey: .titulo))?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        self.titulo = titulo.isEmpty ? conocida.tituloPorOmision : titulo
+        // La API dice «por autorizar»; en la app hay un solo verbo.
+        self.titulo = titulo.isEmpty ? conocida.tituloPorOmision : AprobacionesRules.nombreLegible(titulo)
         cantidad = c.wfEntero(.cantidad) ?? elementos.count
         importeCentavos = DineroApi.centavos(c.wfTexto(.importe))
         href = (try? c.decode(String.self, forKey: .href)) ?? ""

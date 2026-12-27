@@ -217,7 +217,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
             case .personal: return "Saca un vehículo libre, regrésalo y carga gasolina."
             }
         case .gastos:
-            return rol == .direccion ? "Lo que falta autorizar o pagar, con su comprobante." : summary
+            return rol == .direccion ? "Lo que falta aprobar o pagar, con su comprobante." : summary
         case .cotizaciones:
             return rol == .direccion
                 ? "Propuestas del equipo: en qué van, su PDF y aprobarlas."
@@ -225,7 +225,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
         case .pagosEmpleados:
             return "Registra pagos al personal y márcalos como pagados."
         case .viaticos:
-            return rol == .direccion ? "Autoriza y asigna viáticos, con la foto de cada ticket." : summary
+            return rol == .direccion ? "Aprueba y asigna viáticos, con la foto de cada ticket." : summary
         case .proyectos, .kpisEquipo, .aprobaciones, .control, .reuniones, .usuarios, .servicios, .operativo, .documentos,
              .ventas, .supervision, .facturas:
             return summary

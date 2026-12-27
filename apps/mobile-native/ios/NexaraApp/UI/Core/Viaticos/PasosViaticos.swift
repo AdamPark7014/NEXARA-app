@@ -11,7 +11,7 @@ enum PasosViaticosRules {
 
         var titulo: String {
             switch self {
-            case .autorizar: return "Por autorizar"
+            case .autorizar: return "Por aprobar"
             case .depositar: return "Por depositar"
             case .comprobar: return "Por comprobar"
             case .revisar: return "Tickets por revisar"

@@ -313,7 +313,7 @@ struct HojaDeIncidenciaRh: View {
         guard let detalle else { return nil }
         if puede?.escribirVersion == true { return "Mandar mi versión" }
         if puede?.decidir == true { return IncidenciasRhReglas.accion(elegida, autoriza: detalle.autoriza == true) }
-        if puede?.autorizar == true { return IncidenciasRhReglas.soloCaptura(detalle) ? "Pasar a la nómina" : "Autorizar" }
+        if puede?.autorizar == true { return IncidenciasRhReglas.soloCaptura(detalle) ? "Pasar a la nómina" : "Aprobar" }
         return nil
     }
 
@@ -504,7 +504,7 @@ struct HojaDeIncidenciaRh: View {
         }
     }
 
-    private var destructiva: String { puede?.decidir == true ? "Dejar sin efecto" : "No autorizar" }
+    private var destructiva: String { puede?.decidir == true ? "Dejar sin efecto" : "Rechazar" }
 
     private var explica: String {
         puede?.decidir == true
@@ -549,7 +549,7 @@ struct HojaDeIncidenciaRh: View {
                 llego(r, IncidenciasRhReglas.hecho(o.clave, autoriza: d.autoriza == true))
             }
         } else if puede?.autorizar == true {
-            envio.enviar("No se pudo autorizar") {
+            envio.enviar("No se pudo aprobar") {
                 llego(try await IncidenciasRhRepository.responder(id, "autorizar"), "Ya está en su nómina.")
             }
         }

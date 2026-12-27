@@ -594,7 +594,7 @@ private fun Acciones(
                 onClick = onDecidir,
                 enabled = !enviando,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-            ) { Text("Autorizar o rechazar", fontWeight = FontWeight.SemiBold) }
+            ) { Text("Aprobar o rechazar", fontWeight = FontWeight.SemiBold) }
         }
         if (puedeComprobar) {
             MoreBoton(
@@ -643,7 +643,7 @@ private fun HojaDecision(
         recorte.isBlank() -> null
         centavosRecorte == null || centavosRecorte <= 0L -> "Captura un importe mayor que cero"
         centavosRecorte > solicitado ->
-            "No puedes autorizar más de ${Dinero.pesos(solicitado)}. Si hace falta más, " +
+            "No puedes aprobar más de ${Dinero.pesos(solicitado)}. Si hace falta más, " +
                 "que levante otro viático por la diferencia."
         else -> null
     }
@@ -652,8 +652,8 @@ private fun HojaDecision(
 
     NxSheet(
         onDismiss = { if (!enviando) onCerrar() },
-        titulo = "Autorizar viático",
-        etiquetaAccion = "Autorizar ${Dinero.pesos(centavosRecorte?.takeIf { errorRecorte == null } ?: solicitado)}",
+        titulo = "Aprobar viático",
+        etiquetaAccion = "Aprobar ${Dinero.pesos(centavosRecorte?.takeIf { errorRecorte == null } ?: solicitado)}",
         onAccion = { onAprobar(centavosRecorte, nota) },
         accionHabilitada = !enviando && errorRecorte == null,
         accionCargando = enviando,
@@ -686,7 +686,7 @@ private fun HojaDecision(
         CampoImporte(
             valor = recorte,
             onValorChange = { recorte = it },
-            label = "Monto autorizado",
+            label = "Monto aprobado",
             error = errorRecorte,
             ayuda = "Ya trae lo que pidió. Cámbialo solo si lo recortas.",
             enabled = !enviando,

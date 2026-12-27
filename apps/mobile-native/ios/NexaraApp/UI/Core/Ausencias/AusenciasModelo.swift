@@ -110,7 +110,7 @@ final class AusenciasModelo: ObservableObject {
             }
             hoja = nil
             await cargarMio()
-            aviso = "Solicitud enviada. Te avisamos en cuanto la autoricen."
+            aviso = "Solicitud enviada. Te avisamos en cuanto la aprueben."
         }
     }
 
@@ -142,7 +142,7 @@ final class AusenciasModelo: ObservableObject {
         enviar("No se pudo guardar") { [self] in
             try await repo.decidir(id: a.id, aprobar: aprobar, motivo: motivo)
             hoja = nil
-            aviso = aprobar ? "Autorizado. Ya le avisamos." : "Rechazado. Ya le avisamos."
+            aviso = aprobar ? "Aprobado. Ya le avisamos." : "Rechazado. Ya le avisamos."
             await cargarEquipo()
         }
     }

@@ -119,7 +119,7 @@ object GastosRules {
         // La API dice por gasto si lo puedes autorizar (494e2a8d2); la regla local queda para la API vieja.
         when (row.puedeAutorizar) {
             true -> return null
-            false -> return row.motivoNoAutorizar?.takeIf { it.isNotBlank() } ?: "Este gasto no te toca autorizarlo."
+            false -> return row.motivoNoAutorizar?.takeIf { it.isNotBlank() } ?: "Este gasto no te toca aprobarlo."
             null -> Unit
         }
         if (miUsuarioId != null && (miUsuarioId == row.usuarioId || miUsuarioId == row.createdBy?.id)) {

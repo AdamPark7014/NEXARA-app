@@ -570,7 +570,7 @@ internal fun TarjetaViatico(
             MontoDeFila(Dinero.pesos(vigente))
             // El jefe recortó la cifra: se dice, no se esconde.
             if (recortado) Text("de ${Dinero.pesos(solicitado)}", fontSize = 11.sp, color = c.muted, maxLines = 1)
-            if (conAccion) NxBotonDeFila("Autorizar", onClick = onClick)
+            if (conAccion) NxBotonDeFila("Aprobar", onClick = onClick)
         }
     }
 }

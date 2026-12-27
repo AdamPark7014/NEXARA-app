@@ -26,7 +26,7 @@ class AsignarViaticoRulesTest {
 
     @Test
     fun `lo que asigna direccion ya sale autorizado`() {
-        assertEquals("Ya va autorizado, falta depositarlo", AsignarViaticoRules.detalleAsignado(listOf("Aprobado", "Aprobado")))
+        assertEquals("Ya va aprobado, falta depositarlo", AsignarViaticoRules.detalleAsignado(listOf("Aprobado", "Aprobado")))
         assertEquals("Les avisamos en unos segundos", AsignarViaticoRules.detalleAsignado(listOf("Aprobado", "Pendiente")))
         assertEquals("Le avisamos en unos segundos", AsignarViaticoRules.detalleAsignado(listOf(null)))
     }

@@ -23,7 +23,7 @@ class PasosViaticosRulesTest {
 
     @Test
     fun sigueElOrden() {
-        assertEquals(listOf("Por autorizar", "Por depositar", "Por comprobar", "Tickets por revisar", "Cerrados"), Paso.entries.map { it.titulo })
+        assertEquals(listOf("Por aprobar", "Por depositar", "Por comprobar", "Tickets por revisar", "Cerrados"), Paso.entries.map { it.titulo })
         assertEquals(listOf(Paso.AUTORIZAR), PasosViaticosRules.de(v()))
         assertEquals(listOf(Paso.AUTORIZAR), PasosViaticosRules.de(v(estatus = "Aprobado_Coordinador")))
         assertEquals(listOf(Paso.DEPOSITAR), PasosViaticosRules.de(v(estatus = "Aprobado")))

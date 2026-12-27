@@ -87,7 +87,7 @@ private fun DiaPorDecidir(d: KpiExtraPorDecidirDto, ocupado: Boolean, habilitado
         }
         HorasExtraRules.aviso(calculado)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Autorizar", style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted, modifier = Modifier.weight(1f))
+            Text("Tiempo por aprobar", style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted, modifier = Modifier.weight(1f))
             NxSecondaryButton(
                 text = "−",
                 onClick = { minutos = HorasExtraRules.menos(minutos) },

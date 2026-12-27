@@ -86,7 +86,7 @@ class DecisionesRulesTest {
     fun `lee los cuatro grupos de la API en su orden, con importes que llegan como numero`() {
         val g = grupos()
         assertEquals(listOf(Clave.GASTOS, Clave.VEHICULOS, Clave.HERRAMIENTAS, Clave.COTIZACIONES), g.map { it.clave })
-        assertEquals("Gastos por autorizar", g[0].titulo)
+        assertEquals("Gastos por aprobar", g[0].titulo)
         assertEquals(625_050L, g[0].importeCentavos)
         assertNull(g[1].importeCentavos)
         assertEquals(2, g[0].cantidad)
@@ -185,7 +185,7 @@ class DecisionesRulesTest {
 
     @Test
     fun `el texto del boton principal es Autorizar en gastos, Aprobar en vehiculos y herramientas, Revisar en cotizaciones`() {
-        assertEquals("Autorizar", DecisionesRules.textoAccion(Clave.GASTOS))
+        assertEquals("Aprobar", DecisionesRules.textoAccion(Clave.GASTOS))
         assertEquals("Aprobar", DecisionesRules.textoAccion(Clave.VEHICULOS))
         assertEquals("Aprobar", DecisionesRules.textoAccion(Clave.HERRAMIENTAS))
         assertEquals("Revisar", DecisionesRules.textoAccion(Clave.COTIZACIONES))
@@ -319,7 +319,7 @@ class DecisionesRulesTest {
 
     @Test
     fun `cuando el servidor confirma el aviso dice que paso`() {
-        assertEquals("Gasto autorizado.", DecisionesRules.mensajeDecidido(Clave.GASTOS, true))
+        assertEquals("Gasto aprobado.", DecisionesRules.mensajeDecidido(Clave.GASTOS, true))
         assertEquals("Gasto rechazado. Se le avisa con tu motivo.", DecisionesRules.mensajeDecidido(Clave.GASTOS, false))
         assertEquals("Préstamo de vehículo aprobado.", DecisionesRules.mensajeDecidido(Clave.VEHICULOS, true))
         assertEquals("Herramienta aprobada.", DecisionesRules.mensajeDecidido(Clave.HERRAMIENTAS, true))
@@ -402,14 +402,14 @@ class DecisionesRulesTest {
     @Test
     fun `el viatico se autoriza y se rechaza con la ruta que manda la API`() {
         val e = nuevos()[0].elementos[0]
-        assertEquals("Autorizar", DecisionesRules.textoAccion(e))
+        assertEquals("Aprobar", DecisionesRules.textoAccion(e))
         assertEquals(DecisionesRules.Peticion("PATCH", "viatics/5/approve", mapOf("action" to "approve")), DecisionesRules.peticion(e, true))
         assertEquals(
             DecisionesRules.Peticion("PATCH", "viatics/5/approve", mapOf("action" to "reject", "note" to "Falta el destino")),
             DecisionesRules.peticion(e, false, " Falta el destino "),
         )
         assertEquals(null, DecisionesRules.resumen(nuevos()[0]))
-        assertEquals("Viáticos por autorizar · Persona Uno · $1,800.00 · Transporte", DecisionesRules.lineaEnInicio(e))
+        assertEquals("Viáticos por aprobar · Persona Uno · $1,800.00 · Transporte", DecisionesRules.lineaEnInicio(e))
         // Cerrada, la fila dice el asunto en corto: el título entero se cortaba.
         assertEquals("Persona Uno · $1,800.00 · Viáticos", DecisionesRules.lineaCorta(e))
         // Sin importe, los dos primeros datos: cuándo sale y a dónde. Con uno solo no se podía decidir.
@@ -417,7 +417,7 @@ class DecisionesRulesTest {
         assertEquals("Persona Uno · 27 dic 09:00 a 18:00 · Plantel Norte", DecisionesRules.lineaCorta(vehiculo))
         assertEquals("Persona Uno · Viáticos", DecisionesRules.lineaCorta(vehiculo.copy(detalle = "")))
         assertEquals("Solicitudes de RH", DecisionesRules.grupoCorto("Solicitudes de RH"))
-        assertEquals("Autorizaste «Casetas».", DecisionesRules.mensajeDecidido(e, true))
+        assertEquals("Aprobaste «Casetas».", DecisionesRules.mensajeDecidido(e, true))
         assertEquals("Rechazaste «Casetas».", DecisionesRules.mensajeDecidido(e, false))
     }
 

@@ -119,7 +119,7 @@ object IncidenciasRhRules {
     fun hecho(medida: String?, autoriza: Boolean): String = when (medida) {
         "SOLO_REGISTRO" -> "Queda en su expediente."
         "LLAMADA_ATENCION" -> "La hoja quedó lista en «Medidas» para que la firme de enterado."
-        "DESCUENTO" -> if (autoriza) "El descuento ya está en su nómina." else "Dirección ya tiene el descuento por autorizar."
+        "DESCUENTO" -> if (autoriza) "El descuento ya está en su nómina." else "Dirección ya tiene el descuento por aprobar."
         "JUSTIFICADA" -> "Quedó justificada también en Asistencia."
         else -> "Quedó sin efecto."
     }
@@ -150,7 +150,7 @@ object IncidenciasRhRules {
         val quien = x.por?.let { "$it, ${momento(x.at, hoy).lowercase(ES)}".trimEnd(' ', ',') + "." }
             ?: "Quedó así al llegar; nadie tuvo que decidirla."
         val direccion = when {
-            x.direccion?.por != null -> "Lo autorizó ${x.direccion.por}."
+            x.direccion?.por != null -> "Lo aprobó ${x.direccion.por}."
             d.situacion?.clave != CON_DIRECCION -> null
             soloCaptura(d) -> "Falta que Dirección lo pase a la nómina."
             else -> "Falta que Dirección lo autorice."
