@@ -4,28 +4,25 @@ Comidas
 Horario
 Ver otro día
 En jornada
-Desde las 03:37 · 11 min
+Desde las 10:29 · 8 min
 Al terminar se guardan tu foto y el lugar
 Comida
 Terminar jornada
 No puedo iniciar una actividad: dejar motivo
 Entrada
-Registrada a las 03:37
-03:37
+Registrada a las 10:29
+10:29
 Fuera de sitio · 8.4 km de Oficina
 Hoy
 Entrada
-Registrada a las 03:37
-03:37
+Registrada
+10:29
 Comida
 Te toca de 15:00 a 16:00
 —
 Salida
 Al terminar tu jornada
 —
-Compartiendo tu ubicación
-Se apaga sola al terminar
-Detener
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…

@@ -6,32 +6,26 @@ Guardias
 Festivos
 Trayectoria
 Ver otro día
-Con entrada, 8
-8
-con entrada
-Sin entrada, 0
-0
-sin entrada
-En comida, 0
-0
-en comida
 En jornada
-Ver los 8
-Ana Solís
-Entrada 03:37 · Operaciones
-50 min
-Diego Santillán
-Entrada 03:37 · Operaciones
-50 min
-Elena Castro
-Entrada 03:37 · Operaciones
-50 min
-Hugo Paredes
-Entrada 03:37 · Operaciones
-50 min
-Jorge Luna
-Entrada 03:37 · Operaciones
-50 min
+Desde las 10:30 · 41 min
+Al terminar se guardan tu foto y el lugar
+Comida
+Terminar jornada
+No puedo iniciar una actividad: dejar motivo
+Entrada
+Registrada a las 10:30
+10:30
+Fuera de sitio · 8.4 km de Oficina
+Hoy
+Entrada
+Registrada
+10:30
+Comida
+Te toca de 15:00 a 16:00
+—
+Salida
+Al terminar tu jornada
+—
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…

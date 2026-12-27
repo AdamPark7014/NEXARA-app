@@ -1,6 +1,10 @@
 Domingo, 27 de diciembre
-Buenas noches, Elena
+Buenos días, Elena
 Nada te espera por decidir.
+Lo que te espera hoy
+10:31 tu entrada
+10:31
+tu entrada
 Te toca
 Empezar AN-0009
 Conciliar gastos de la semana
@@ -44,25 +48,18 @@ Desempeño
 Rendimiento por rango
 Almacén
 Almacén
-Inventario y salidas
 Herramientas
 Herramientas
-Lo que traes y lo que hay
 Vehículos
 Vehículos
-Estado y préstamos
 Reuniones
 Reuniones
-Internas y con clientes
 Gastos
 Gastos
-Gastos de campo
 Viáticos
 Viáticos
-Dinero para salir
 Facturación
 Facturación
-Emitidas y por emitir
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…

@@ -1,0 +1,42 @@
+Volver
+Almacén
+Bajo mínimo
+Inventario
+Movimientos
+Código de barras o etiqueta
+Código de barras o etiqueta
+Escanear con la cámara
+Nuevo artículo
+Lotes y caducidad
+Almacenes
+Buscar por producto, SKU o almacén
+Buscar por producto, SKU o almacén
+4 productos
+Toca un producto para registrar un movimiento, cambiar su mínimo o corregirlo.
+Cable UTP Cat 6
+En existencia
+Hay 610 · 80 reservados · Almacén central
+Conector RJ45 Cat 6
+En existencia
+Hay 200 · 20 reservados · Almacén central
+Cámara domo 4 MP
+En existencia
+Hay 6 · Almacén central
+Mínimo de stock
+Cancelar
+Cable UTP Cat 6
+Hay 610 · 80 reservados · Almacén central
+Avisar cuando queden
+Con esa cantidad o menos, el producto sale como «Bajo mínimo». Con 0 no avisa.
+Registrar movimiento
+Apartar material o liberarlo
+Corregir nombre, tipo o empaque
+Guardar
+NEXARA, ir a Inicio
+NEXARA
+Buscar módulo, cliente, folio o persona…
+Nexi y tus chats
+Cambiar a tema oscuro
+Notificaciones, 1 sin leer
+1
+Mi perfil

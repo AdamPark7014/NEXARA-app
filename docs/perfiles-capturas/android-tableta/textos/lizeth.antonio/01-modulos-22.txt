@@ -1,11 +1,7 @@
-Hugo Paredes · 2 Bobina UTP Cat 6
-Ver o rechazar
-Aprobar REQ-000001 · Cable para Plantel Norte
-Aprobar
-80 m de Cable UTP Cat 6 y 20 Conector RJ45 Cat 6
+80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
 Pablo Nieto · Para el acceso
 Ver o rechazar
-Aprobar 80 m de Cable UTP Cat 6 y 20 Conector RJ45 Cat 6
+Aprobar 80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
 Aprobar
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos
@@ -16,9 +12,15 @@ en obra
 por cerrar
 0
 en riesgo
-Servicios, Clientes de servicio y sus sucursales
+Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
 Servicios
 Clientes de servicio y sus sucursales
+0
+clientes
+0
+tickets abiertos
+0
+anteriores
 Comercial, Clientes que solo piden suministro de equipo
 Comercial
 Clientes que solo piden suministro de equipo

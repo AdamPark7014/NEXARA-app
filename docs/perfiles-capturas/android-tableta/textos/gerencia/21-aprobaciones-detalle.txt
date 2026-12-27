@@ -1,0 +1,39 @@
+Volver
+Aprobaciones
+Préstamos de vehículo · 1
+Chevrolet Tornado · TSK-77-20
+Pablo Nieto · 27 dic 10:37 a 15:31 · Cámaras Plantel Norte · Llevar cámaras y escalera
+Rechazar Chevrolet Tornado · TSK-77-20
+Rechazar
+Aprobar Chevrolet Tornado · TSK-77-20
+Aprobar
+Herramienta por aprobar · 1
+Escalera de tijera
+Pablo Nieto · 27 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
+Ver o rechazar
+Aprobar Escalera de tijera
+Aprobar
+Requisiciones por aprobar · 1
+REQ-000001 · Cable para Plantel Norte
+Hugo Paredes · 2 Bobina UTP Cat 6
+Ver o rechazar
+Aprobar REQ-000001 · Cable para Plantel Norte
+Aprobar
+Material por aprobar · 1
+80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
+Pablo Nieto · Para el acceso
+Ver o rechazar
+Aprobar 80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
+Aprobar
+Evidencias por revisar
+1 de otro equipo
+Elige qué revisar
+Aquí ves el detalle sin perder la lista.
+NEXARA, ir a Inicio
+NEXARA
+Buscar módulo, cliente, folio o persona…
+Nexi y tus chats
+Cambiar a tema oscuro
+Notificaciones, 4 sin leer
+4
+Mi perfil

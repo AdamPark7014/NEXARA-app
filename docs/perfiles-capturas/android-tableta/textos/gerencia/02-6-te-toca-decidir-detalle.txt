@@ -1,3 +1,5 @@
+Volver
+Aprobaciones
 Gastos por autorizar · 1
 Papelería
 Carmen Ibarra · $850.00 · Otro
@@ -7,7 +9,7 @@ Autorizar Papelería
 Autorizar
 Préstamos de vehículo · 1
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 27 dic 03:42 a 08:36 · Cámaras Plantel Norte · Llevar cámaras y escalera
+Pablo Nieto · 27 dic 10:37 a 15:31 · Cámaras Plantel Norte · Llevar cámaras y escalera
 Ver o rechazar
 Aprobar Chevrolet Tornado · TSK-77-20
 Aprobar
@@ -25,11 +27,9 @@ Autorizar Comida del equipo
 Autorizar
 Requisiciones por aprobar · 1
 REQ-000001 · Cable para Plantel Norte
-Hugo Paredes · 2 Bobina UTP Cat 6
-Ver o rechazar
 Aprobar REQ-000001 · Cable para Plantel Norte
-Aprobar
-Material por aprobar · 1
+Elige qué revisar
+Aquí ves el detalle sin perder la lista.
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
@@ -38,5 +38,3 @@ Cambiar a tema oscuro
 Notificaciones, 6 sin leer
 6
 Mi perfil
-Volver
-Aprobaciones

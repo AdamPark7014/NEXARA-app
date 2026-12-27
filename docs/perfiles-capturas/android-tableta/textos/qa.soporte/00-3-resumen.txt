@@ -1,6 +1,6 @@
 Domingo 27 de diciembre
 Hola, Ana
-Sin actividades pendientes
+Sin actividades asignadas
 Lo que te asignen aparece aquí.
 Ver todas
 Accesos rápidos
@@ -14,10 +14,10 @@ Cargar gasolina
 Sacar vehículo
 Sacar vehículo
 Tu día
-En jornada desde 03:37, GPS activo, llevas 28 min
-En jornada desde 03:37
+En jornada desde 10:29, GPS activo, llevas 24 min
+En jornada desde 10:29
 GPS activo
-28 min
+24 min
 hoy
 Comida
 Terminar jornada
@@ -26,7 +26,6 @@ Semana
 Semana
 Mes
 Mes
-¿Qué sigue?
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…

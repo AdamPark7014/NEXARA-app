@@ -1,9 +1,13 @@
+Volver
+Aprobaciones
 Herramienta por aprobar · 1
 Escalera de tijera
 Pablo Nieto · 27 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
 Ver o rechazar
 Aprobar Escalera de tijera
 Aprobar
+Elige qué revisar
+Aquí ves el detalle sin perder la lista.
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
@@ -12,5 +16,3 @@ Cambiar a tema oscuro
 Notificaciones, 2 sin leer
 2
 Mi perfil
-Volver
-Aprobaciones

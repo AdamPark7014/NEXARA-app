@@ -1,3 +1,5 @@
+Volver
+Almacén
 Bajo mínimo
 Inventario
 Movimientos
@@ -21,7 +23,16 @@ En existencia
 Hay 6 · Almacén central
 Tubo conduit 3/4
 En existencia
-Hay 45 · 12 reservados · Almacén central
+Elige un producto o un movimiento
+Mínimo de stock
+Cancelar
+Cable UTP Cat 6
+Hay 610 · 80 reservados · Almacén central
+Avisar cuando queden
+Con esa cantidad o menos, el producto sale como «Bajo mínimo». Con 0 no avisa.
+Registrar movimiento
+Apartar material o liberarlo
+Guardar
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
@@ -30,5 +41,3 @@ Cambiar a tema oscuro
 Notificaciones, 1 sin leer
 1
 Mi perfil
-Volver
-Almacén

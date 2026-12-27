@@ -1,5 +1,6 @@
+gerencia: no volví a encontrar «Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo»
 gerencia: no volví a encontrar «Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores»
-finanzas: no volví a encontrar «Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores»
+finanzas: no volví a encontrar «Servicios, Clientes de servicio y sus sucursales»
 
 Un día de trabajo por la API:
 ok    checar entrada (operaciones) 

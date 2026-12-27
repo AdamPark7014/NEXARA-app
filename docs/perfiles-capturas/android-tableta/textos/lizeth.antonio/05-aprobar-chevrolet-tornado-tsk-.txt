@@ -1,5 +1,5 @@
 Domingo, 27 de diciembre
-Buenas noches, Carmen
+Buenos días, Carmen
 2 decisiones te esperan.
 Lo que te espera hoy
 2 te toca decidir
@@ -13,10 +13,10 @@ Hugo Paredes · 2 Bobina UTP Cat 6
 Ver o rechazar
 Aprobar REQ-000001 · Cable para Plantel Norte
 Aprobar
-80 m de Cable UTP Cat 6 y 20 Conector RJ45 Cat 6
+80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
 Pablo Nieto · Para el acceso
 Ver o rechazar
-Aprobar 80 m de Cable UTP Cat 6 y 20 Conector RJ45 Cat 6
+Aprobar 80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
 Aprobar
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos
@@ -44,20 +44,12 @@ Operativo
 Lo interno: tareas, traslados y lo administrativo, sin cliente
 Módulos
 Resumen
-Resumen
-Actividades
 Actividades
 Documentos
-Documentos
-Aprobaciones
 Aprobaciones
 Desempeño
-Desempeño
-Almacén
 Almacén
 Herramientas
-Herramientas
-Vehículos
 Vehículos
 NEXARA, ir a Inicio
 NEXARA
@@ -65,5 +57,5 @@ Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
 Notificaciones, 3 sin leer
-2
+3
 Mi perfil
