@@ -75,7 +75,7 @@ object MoreHubRules {
         CoreExtraModule.CONTROL -> "Estado y avisos del sistema"
         CoreExtraModule.USUARIOS -> "Cuentas, puestos y último acceso"
         CoreExtraModule.SERVICIOS -> "Tus tickets: entrada, salida y fotos"
-        CoreExtraModule.OPERATIVO -> "Tareas de oficina y clientes finales"
+        CoreExtraModule.OPERATIVO -> "Tareas de la oficina"
         CoreExtraModule.VENTAS -> "Tus prospectos y tu embudo"
         CoreExtraModule.DOCUMENTOS -> "Cartas, oficios e informes"
     }

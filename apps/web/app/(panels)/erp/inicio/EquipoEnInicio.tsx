@@ -17,7 +17,8 @@ const MapaEquipo = dynamic(() => import("@/components/asistencias/MapaEquipo"), 
  * Inicio por perfil (maqueta aprobada 21-12, «Exacto de eso hablo»), igual que las apps:
  * - «Tu equipo en el mapa»: dirección y Tere ven a todos, supervisión a su equipo. El API decide a quién trae `gps/team`;
  *   a quien no lo lee le contesta 403 y la sección no sale. Con nadie en campo sale el mapa igual, con «Nadie en campo ahora».
- * - «Cómo va cada puesto»: solo dirección (`conRanking`), los tres primeros y el último de cada rango, con su índice.
+ * - «Cómo va cada puesto»: solo dirección (`conRanking`), los cinco primeros de cada rango, seguidos, y «Ver completo» para
+ *   desplegar ahí mismo a todos (Adam, 27-12: «aquí se salta lugares… no enseña todos»).
  */
 export default function EquipoEnInicio({
   token,
@@ -35,6 +36,7 @@ export default function EquipoEnInicio({
   const [vivos, setVivos] = useState<UbicacionViva[] | null>(null);
   const [grupo, setGrupo] = useState<Grupo>("campo");
   const [ranking, setRanking] = useState<Ranking | null>(null);
+  const [completo, setCompleto] = useState(false);
 
   useEffect(() => {
     if (!token) return;
@@ -59,7 +61,8 @@ export default function EquipoEnInicio({
   }, [token, conRanking, grupo]);
 
   const personas = useMemo(() => (vivos ? personasDeUbicaciones(vivos, miId) : []), [vivos, miId]);
-  const filas = useMemo(() => (ranking ? filasDeInicio(ranking.filas) : []), [ranking]);
+  const filas = useMemo(() => (ranking ? filasDeInicio(ranking.filas, completo) : []), [ranking, completo]);
+  const boton = ranking ? botonCompleto(ranking.filas, completo) : null;
 
   if (vivos == null && !(conRanking && ranking)) return null;
 
@@ -85,7 +88,7 @@ export default function EquipoEnInicio({
         <section className={styles.bloqueMaqueta} aria-labelledby="inicio-ranking-titulo">
           <header className={styles.bloqueCabeza}>
             <h2 id="inicio-ranking-titulo">Cómo va cada puesto</h2>
-            <Link href={DESEMPENO_PATH}>Ranking completo</Link>
+            <Link href={`${DESEMPENO_PATH}?grupo=${grupo}`}>Desempeño</Link>
           </header>
           <div className={styles.rankingChips} role="group" aria-label="Rango">
             {ranking.grupos.map((g) => (
@@ -97,16 +100,20 @@ export default function EquipoEnInicio({
           {filas.length ? (
             <ol className={styles.rankingLista}>
               {filas.map((f) => (
-                <li key={f.persona.id} data-ultimo={f.ultimo ? "" : undefined}>
-                  <span className={styles.rankingLugar} data-medalla={f.lugar <= 3 && !f.ultimo ? f.lugar : undefined}>
-                    {f.lugar}
+                <li key={f.persona.id}>
+                  <span className={styles.rankingLugar} data-medalla={f.lugar != null && f.lugar <= 3 ? f.lugar : undefined}>
+                    {f.lugar ?? <span aria-label="Sin lugar">–</span>}
                   </span>
                   <Avatar name={f.persona.nombre} avatarUrl={f.persona.avatarUrl} size={36} />
                   <span className={styles.rankingTexto}>
                     <strong>{f.persona.nombre}</strong>
                     <span>{detalleFila(f)}</span>
                   </span>
-                  <span className={styles.rankingValor}>{f.resumen.indice ?? "—"}</span>
+                  {f.lugar != null ? (
+                    <span className={styles.rankingValor}>{f.resumen.indice ?? "—"}</span>
+                  ) : (
+                    <span className={styles.rankingFaltan}>{faltanParaLugar(f, ranking.minimoMedidas) ?? "—"}</span>
+                  )}
                 </li>
               ))}
             </ol>
@@ -115,25 +122,46 @@ export default function EquipoEnInicio({
               <IconoColor clave="desempeno" size={22} /> Aún nadie junta las actividades medidas de esta semana.
             </p>
           )}
+          {boton ? (
+            <button type="button" className={styles.rankingCompleto} aria-expanded={completo} onClick={() => setCompleto((v) => !v)}>
+              {boton}
+            </button>
+          ) : null}
         </section>
       ) : null}
     </div>
   );
 }
 
-type FilaInicio = Fila & { lugar: number; ultimo: boolean };
+const A_LA_VISTA = 5;
 
-/** Los tres primeros y el último con lugar (igual que las apps). */
-export function filasDeInicio(filas: Fila[]): FilaInicio[] {
-  const con = filas.filter((f): f is Fila & { lugar: number } => f.lugar != null);
-  const salida: FilaInicio[] = con.slice(0, 3).map((f) => ({ ...f, ultimo: false }));
-  if (con.length > 3) salida.push({ ...con[con.length - 1], ultimo: true });
-  return salida;
+/** Cerrado, los cinco primeros con lugar y seguidos; completo, todos: primero quien tiene lugar y luego quien aún no (igual que las apps). */
+export function filasDeInicio(filas: Fila[], completo: boolean): Fila[] {
+  const con = filas.filter((f) => f.lugar != null);
+  return completo ? [...con, ...filas.filter((f) => f.lugar == null)] : con.slice(0, A_LA_VISTA);
+}
+
+/** «Ver completo · 14 personas»; `null` si ya se ven todas. */
+export function botonCompleto(filas: Fila[], completo: boolean): string | null {
+  if (filas.length <= filasDeInicio(filas, false).length) return null;
+  if (completo) return "Ver menos";
+  return `Ver completo · ${filas.length} ${filas.length === 1 ? "persona" : "personas"}`;
+}
+
+/** «faltan 2»: actividades medidas que le faltan para tener lugar. */
+export function faltanParaLugar(f: Fila, minimo: number): string | null {
+  const n = minimo - f.resumen.medidas;
+  if (f.lugar != null || n <= 0) return null;
+  return n === 1 ? "falta 1" : `faltan ${n}`;
 }
 
 /** «8 de 10 a tiempo · 2 no cumplidas». */
 export function detalleFila(f: Fila): string {
   const r = f.resumen;
+  if (r.medidas === 0) {
+    if (r.noCumplidas === 0) return "Sin actividades medidas esta semana";
+    return r.noCumplidas === 1 ? "1 no cumplida" : `${r.noCumplidas} no cumplidas`;
+  }
   const base = `${r.alto + r.enTiempo} de ${r.medidas} a tiempo`;
   if (r.noCumplidas === 1) return `${base} · 1 no cumplida`;
   if (r.noCumplidas > 1) return `${base} · ${r.noCumplidas} no cumplidas`;

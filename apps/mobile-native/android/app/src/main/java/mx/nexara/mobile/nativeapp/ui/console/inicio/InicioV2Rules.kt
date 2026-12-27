@@ -228,8 +228,9 @@ object InicioV2Rules {
         return if (limpio.isBlank()) etiqueta else "$etiqueta · $limpio"
     }
 
+    /** Solo habla de hoy: «Todo el equipo va bien» salía en domingo, con nadie en jornada y el índice en 49 (27-12). */
     fun encabezadoEquipo(e: EquipoExcepcion): String = when (e.excepciones.size) {
-        0 -> "Todo el equipo va bien"
+        0 -> if (e.vanBien.isEmpty()) "Nadie en jornada ahora" else "Nadie necesita atención ahora"
         1 -> "1 necesita atención"
         else -> "${e.excepciones.size} necesitan atención"
     }

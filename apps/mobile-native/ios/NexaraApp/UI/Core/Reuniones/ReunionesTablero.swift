@@ -152,7 +152,7 @@ enum ReunionesTablero {
     private static func laConvoco(_ nombre: String?) -> String? { primerNombre(nombre).nilSiVacio.map { "la convocó \($0)" } }
 
     /// «En persona · 34 min · 6 personas», «Timbra a 6 personas en su app a las 17:00».
-    static func lineaDeFila(_ r: ReunionFila, hoy: String, ahora: AhoraReunion? = nil) -> String {
+    static func lineaDeFila(_ r: ReunionFila, hoy: String, ahora: AhoraReunion? = nil, yo: Int? = nil) -> String {
         let medio = textoMedio(r.medio)
         let gente = r.asistentes.flatMap { $0 > 0 ? contar($0, "persona") : nil }
         if let ahora { return junta(medio, ahora.llamadaId != nil ? "\((ahora.dentro ?? []).count) dentro" : gente) }
@@ -163,6 +163,7 @@ enum ReunionesTablero {
             if clave == hoy, r.medio == "VIDEO", r.horaInicio?.nilSiVacio != nil, let gente {
                 return "Timbra a \(gente) en su app a las \(horaCorta(r.horaInicio))"
             }
+            if deQue == nil, let yo, r.facilitador?.id == yo { return junta(medio, gente, "la convocaste tú") }
             return junta(medio, gente, deQue ?? laConvoco(r.facilitador?.nombre))
         }
         return junta(medio, r.duracionMin.flatMap { $0 > 0 ? "\($0) min" : nil }, gente, deQue)

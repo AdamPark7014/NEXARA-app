@@ -13,6 +13,7 @@ struct OfflineBanner: View {
     @State private var rechazadas = 0
     @State private var revisando = false
     @State private var syncing = false
+    @State private var guardado = false
 
     private static let ambar = NxColors.warningText
     private static let azul = NxColors.infoText
@@ -22,7 +23,7 @@ struct OfflineBanner: View {
             if DemoMode.isActive {
                 // Modo demostración: nada sale del teléfono, no hay banda de conexión.
                 EmptyView()
-            } else if !network.isOnline || pending > 0 || rechazadas > 0 {
+            } else if !network.isOnline || pending > 0 || rechazadas > 0 || guardado {
                 banda(
                     lineas(online: network.isOnline, pending: pending),
                     online: network.isOnline,
@@ -40,6 +41,13 @@ struct OfflineBanner: View {
                 contar()
                 try? await Task.sleep(nanoseconds: ReglasDeCola.revisarCadaSeg * 1_000_000_000)
             }
+        }
+        // Con señal que va y viene, el aviso se queda un momento: si no, la pantalla brincaría con cada respuesta.
+        .task(id: network.viendoGuardado) {
+            if !network.viendoGuardado {
+                do { try await Task.sleep(nanoseconds: 4_000_000_000) } catch { return }
+            }
+            guardado = network.viendoGuardado
         }
         .sheet(isPresented: $revisando) {
             NavigationStack {
@@ -86,6 +94,12 @@ struct OfflineBanner: View {
                 "Siguen guardados en tu teléfono"
             ]
         }
+        if guardado {
+            return [
+                "El servidor no contesta",
+                pending > 0 ? "Ves lo último guardado · \(pending) por enviar" : "Ves lo último guardado; puede haber cambiado"
+            ]
+        }
         if pending > 0 {
             return ["Pendientes de enviar: \(pending)"]
         }
@@ -95,7 +109,7 @@ struct OfflineBanner: View {
     @ViewBuilder
     private func banda(_ lineas: [String], online: Bool, reintentar: Bool) -> some View {
         let revisar = online && rechazadas > 0
-        let suave = online && !revisar
+        let suave = online && !revisar && !guardado
         let tono = suave ? Self.azul : Self.ambar
         let contenido = VStack(spacing: 0) {
             HStack(alignment: .center, spacing: 10) {

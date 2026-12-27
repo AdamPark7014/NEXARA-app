@@ -161,8 +161,14 @@ object PrestamosRules {
     fun nombreDe(v: VehiculoPedibleDto): String = v.nombre?.trim()?.takeIf { it.isNotEmpty() } ?: "Vehículo ${v.id}"
 
     /** Las que hoy no se pueden sacar: antes desaparecían de la pantalla sin decir por qué. */
-    fun noDisponibles(flotilla: List<VehiculoPedibleDto>, disponibles: List<Long?>, activa: Long?): List<VehiculoPedibleDto> =
-        ordenar(flotilla.filter { it.disponible != true && it.id !in disponibles && it.id != activa })
+    fun noDisponibles(
+        flotilla: List<VehiculoPedibleDto>,
+        disponibles: List<Long?>,
+        activa: Long?,
+        /** Las que quien gestiona ya ve arriba, en «Prestados y apartados»: cada unidad sale una vez. */
+        yaArriba: Set<Long> = emptySet(),
+    ): List<VehiculoPedibleDto> =
+        ordenar(flotilla.filter { it.disponible != true && it.id !in disponibles && it.id != activa && it.id !in yaArriba })
 
     /** «TXA-12-34 · afuera hasta mañana, 18:00», bajo el nombre de la unidad. */
     fun porQueNo(v: VehiculoPedibleDto, ahora: Instant): String =

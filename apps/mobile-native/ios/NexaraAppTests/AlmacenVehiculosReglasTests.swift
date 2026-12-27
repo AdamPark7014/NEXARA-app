@@ -25,6 +25,15 @@ final class AlmacenVehiculosReglasTests: XCTestCase {
         XCTAssertEqual(AlmacenReglas.cantidad(Double.infinity), "—")
     }
 
+    func testLaCantidadDiceSuUnidad() throws {
+        let casos: [(String?, Double, String)] = [("M", 610, "m"), ("Bobina", 2, "bobinas"), ("Bobina", 1, "bobina"), ("rollo", 0.5, "rollos"), (nil, 2, ""), ("Cajas", 2, "cajas")]
+        for (nombre, n, texto) in casos { XCTAssertEqual(AlmacenReglas.unidad(nombre, n), texto) }
+        let n = try nivel("""
+        {"id":7,"quantity":610,"product":{"id":7,"name":"UTP","sku":"UTP","unitName":"m"},"warehouse":{"id":1,"name":"Bodega Norte"}}
+        """)
+        XCTAssertEqual(AlmacenReglas.detalleExistencia(n), "Hay 610 m · Bodega Norte")
+    }
+
     func testDetalleExistencia_bajoMinimoDiceQuedanYElMinimoYLaBodega() throws {
         let n = try nivel("""
         {"id":1,"quantity":"2","reservedQty":0,"reorderPoint":"5",

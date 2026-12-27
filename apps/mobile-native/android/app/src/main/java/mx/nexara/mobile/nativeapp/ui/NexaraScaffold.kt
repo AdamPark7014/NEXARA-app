@@ -34,6 +34,7 @@ import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import mx.nexara.mobile.nativeapp.data.AuthRepository
+import mx.nexara.mobile.nativeapp.data.offline.LecturaGuardada
 import mx.nexara.mobile.nativeapp.data.offline.NetworkMonitor
 import mx.nexara.mobile.nativeapp.data.offline.NexaraOffline
 import mx.nexara.mobile.nativeapp.data.offline.OfflineSyncCoordinator
@@ -80,7 +81,15 @@ fun NexaraScaffold(content: @Composable () -> Unit) {
         }
     }
 
-    val bannerVisible = !isOnline || pending > 0 || rechazadas > 0
+    val viendoGuardado by LecturaGuardada.app.viendo.collectAsState()
+    var guardado by remember { mutableStateOf(false) }
+    // Con señal que va y viene, el aviso se queda un momento: si no, la pantalla brincaría con cada respuesta.
+    LaunchedEffect(viendoGuardado) {
+        if (!viendoGuardado) delay(4_000)
+        guardado = viendoGuardado
+    }
+
+    val bannerVisible = !isOnline || pending > 0 || rechazadas > 0 || guardado
     Column(modifier = Modifier.fillMaxSize()) {
         OfflineBanner(
             isOffline = !isOnline,
@@ -93,6 +102,7 @@ fun NexaraScaffold(content: @Composable () -> Unit) {
             },
             rechazadas = rechazadas,
             onRevisar = { revisando = true },
+            guardado = guardado,
         )
         // Con aviso visible, el aviso ya ocupa la barra de estado: la barra superior no la repite.
         Box(

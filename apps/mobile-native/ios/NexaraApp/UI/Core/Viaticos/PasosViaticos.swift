@@ -134,14 +134,11 @@ enum PasosViaticosRules {
         return suyos.filter { teTocaEn($0, paso, quien) } + suyos.filter { !teTocaEn($0, paso, quien) }
     }
 
-    /// Estados que repiten el nombre del paso: «Paso 1 de 5 · Por autorizar · Por aprobar» decía lo mismo dos veces.
+    /// Estados que repiten el nombre del paso: «Por autorizar · Por aprobar» decía lo mismo dos veces.
     static let yaLoDiceElPaso: Set<String> = ["Por aprobar", "Por depositar", "Falta comprobar"]
 
-    /// «Paso 3 de 5 · Por comprobar»: en qué va un viático, sin tener que saberse la secuencia.
-    static func enQueVa(_ v: Viatico) -> String {
-        let paso = de(v).first ?? .autorizar
-        return "Paso \(paso.numero) de \(Paso.allCases.count) · \(paso.titulo)"
-    }
+    /// «Por comprobar»: en qué va un viático. Sin «Paso 3 de 5», que no casaba con los pasos dibujados en su detalle.
+    static func enQueVa(_ v: Viatico) -> String { (de(v).first ?? .autorizar).titulo }
 
     /// A qué se carga, con su nombre: lo manda resuelto la API nueva; con una anterior, la actividad.
     static func cargo(_ v: Viatico) -> String {
@@ -200,11 +197,11 @@ struct PasosViaticosVista: View {
             onElegir(activo ? nil : r.paso)
         } label: {
             HStack(spacing: 12) {
-                Text("\(r.paso.numero)")
-                    .font(.system(size: 13, weight: .bold).monospacedDigit())
-                    .foregroundStyle(activo || toca ? Color.white : NxColors.muted)
+                // Un punto, no el número del paso: junto a «1» y «Te toca 1» se leía como otra cantidad.
+                Circle()
+                    .fill(activo || toca ? NxColors.brandDeep : NxColors.borderSubtle)
+                    .frame(width: 10, height: 10)
                     .frame(width: 24, height: 24)
-                    .background(Circle().fill(activo || toca ? NxColors.brandDeep : NxColors.borderSubtle))
                 VStack(alignment: .leading, spacing: 1) {
                     Text(r.paso.titulo)
                         .font(NxType.titleSmall)
@@ -236,7 +233,7 @@ struct PasosViaticosVista: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(["Paso \(r.paso.numero), \(r.paso.titulo): \(r.cuantos)", dinero, r.detalle].compactMap { $0 }.joined(separator: ". "))
+        .accessibilityLabel(["\(r.paso.titulo): \(r.cuantos)", dinero, r.detalle].compactMap { $0 }.joined(separator: ". "))
         .accessibilityAddTraits(activo ? [.isButton, .isSelected] : .isButton)
         .accessibilityIdentifier("viaticos-paso-\(r.paso.numero)")
     }

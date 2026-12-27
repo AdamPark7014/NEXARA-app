@@ -586,7 +586,11 @@ private fun CifrasFilas(ceo: CeoInicio) {
                 titulo = "Actividades a tiempo",
                 subtitulo = "${entregas.aTiempo ?: 0} de ${entregas.medidas ?: 0} a tiempo",
                 izquierda = { NxIconoTintado("actividades") },
-                derecha = { NxValorFila("${aTiempo.roundToInt()} %", color = c.successText) },
+                derecha = {
+                    val pct = aTiempo.roundToInt()
+                    // Verde solo si va bien: un 33 % en verde decía lo contrario.
+                    NxValorFila("$pct %", color = if (pct >= 90) c.successText else if (pct >= 70) c.fg else c.dangerText)
+                },
             )
         }
     }

@@ -28,7 +28,7 @@ struct PrestamosDeQuienGestiona: View {
         VStack(alignment: .leading, spacing: 8) {
             if let error { NxRefreshErrorBanner(message: error, onRetry: onReintentar) }
             if !prestados.isEmpty || sePuedeAsignar {
-                NxSectionHeader(title: "Prestados") {
+                NxSectionHeader(title: "Prestados y apartados") {
                     if sePuedeAsignar { NxTextButton("Asignar", action: onAsignar) }
                 }
                 NxAgrupada {

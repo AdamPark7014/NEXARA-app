@@ -809,6 +809,7 @@ data class StockProductoDto(
     val id: Long? = null,
     val name: String? = null,
     val sku: String? = null,
+    val unitName: String? = null,
 )
 
 data class StockAlmacenDto(

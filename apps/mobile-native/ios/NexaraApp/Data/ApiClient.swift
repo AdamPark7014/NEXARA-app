@@ -655,7 +655,7 @@ final class ApiClient {
         }
         let method = (req.httpMethod ?? "GET").uppercased()
         let urlStr = req.url?.absoluteString ?? ""
-        let authTag = String((req.value(forHTTPHeaderField: "Authorization") ?? "anon").prefix(48))
+        let authTag = OfflineApiCache.cuenta(sesion: SessionStore.shared.currentUser, autorizacion: req.value(forHTTPHeaderField: "Authorization"))
         let online = await NetworkMonitor.shared.isOnline
         let queueable = canQueueOffline(req)
         // La marca de «solo en línea» es nuestra: ya se usó para decidir lo de la cola y no sale al servidor.
@@ -673,11 +673,14 @@ final class ApiClient {
             // todos modos; si de verdad no hay, sale `ApiError.transport` («Sin conexión»).
         }
 
+        let pedidaEn = ProcessInfo.processInfo.systemUptime
         do {
             let (data, response) = try await session.data(for: req)
             guard let http = response as? HTTPURLResponse else {
                 throw ApiError.http(-1, "Respuesta inválida")
             }
+            // Un 502 lo contesta el intermediario, no el servidor.
+            if http.statusCode < 500 { await NetworkMonitor.shared.contesto(pedidaEn: pedidaEn) }
             guard (200..<300).contains(http.statusCode) else {
                 let msg = String(data: data, encoding: .utf8)
                 throw ApiError.http(http.statusCode, msg)
@@ -691,6 +694,10 @@ final class ApiClient {
             throw e
         } catch {
             if method == "GET", let hit = OfflineApiCache.shared.get(url: urlStr, authTag: authTag) {
+                // Salir de la pantalla cancela la lectura: eso no es falta de señal.
+                if !Task.isCancelled, (error as? URLError)?.code != .cancelled {
+                    await NetworkMonitor.shared.leyoGuardado(ahora: ProcessInfo.processInfo.systemUptime)
+                }
                 return hit
             }
             if queueable {

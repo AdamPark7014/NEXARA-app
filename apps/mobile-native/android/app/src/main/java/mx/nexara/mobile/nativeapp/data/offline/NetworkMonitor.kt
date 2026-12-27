@@ -9,6 +9,31 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+/**
+ * Con mala señal el teléfono dice que hay red, la lectura falla y se enseña lo último guardado: aquí se anota, para decirlo.
+ * Se quita cuando el servidor contesta algo que se pidió después; una respuesta que ya venía en camino no cuenta.
+ */
+class LecturaGuardada {
+    private val _viendo = MutableStateFlow(false)
+    val viendo: StateFlow<Boolean> = _viendo.asStateFlow()
+    private var marca = Long.MIN_VALUE
+
+    @Synchronized
+    fun guardada(ahora: Long) {
+        marca = ahora
+        _viendo.value = true
+    }
+
+    @Synchronized
+    fun contesto(pedidaEn: Long) {
+        if (pedidaEn >= marca) _viendo.value = false
+    }
+
+    companion object {
+        val app = LecturaGuardada()
+    }
+}
+
 object NetworkMonitor {
     private val _isOnline = MutableStateFlow(true)
     val isOnline: StateFlow<Boolean> = _isOnline.asStateFlow()

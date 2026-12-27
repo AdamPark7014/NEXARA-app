@@ -236,7 +236,7 @@ private fun ListaDeServicios(state: ServiciosUiState, vm: ServiciosViewModel, on
                             ServiciosRules.Vista.TERMINADOS -> "Sin tickets terminados"
                             else -> "Sin tickets abiertos"
                         },
-                        subtitle = if (state.vista == ServiciosRules.Vista.MIOS) "Cuando te asignen uno, aparece aquí." else "",
+                        subtitle = if (state.vista == ServiciosRules.Vista.MIOS) "Cuando te asignen uno, aparece aquí." else if (state.vista == ServiciosRules.Vista.TERMINADOS) "Aquí quedan los que se cierran." else "Lo que reporta un cliente llega aquí.",
                         icon = IconosModulo.Servicios,
                     )
                 }

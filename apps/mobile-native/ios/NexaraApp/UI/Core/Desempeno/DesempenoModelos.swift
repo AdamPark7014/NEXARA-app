@@ -259,10 +259,9 @@ enum DesempenoRepository {
 // MARK: - Reglas de presentación (espejo de `lib/desempeno-ranking.ts`)
 
 enum DesempenoRules {
-    /// «0 de 3» junto a «1 hecha» se desmentía: aquí se dice cuántas faltan para entrar.
+    /// «1 hecha» junto a «Faltan 3» se desmentía: una hecha sin horas planeadas no cuenta, y aquí se dice cuántas sí.
     static func faltanParaLugar(minimo: Int, medidas: Int) -> String {
-        let faltan = max(1, minimo - medidas)
-        return faltan == 1 ? "Falta 1" : "Faltan \(faltan)"
+        medidas == 1 ? "Cuenta 1 de \(minimo)" : "Cuentan \(medidas) de \(minimo)"
     }
 
     enum Periodo: String, CaseIterable, Identifiable {

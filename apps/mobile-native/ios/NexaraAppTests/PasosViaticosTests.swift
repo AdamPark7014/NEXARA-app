@@ -28,7 +28,7 @@ final class PasosViaticosTests: XCTestCase {
         XCTAssertEqual(Rules.de(try pagado(#"{"comprobacion":"EN_REVISION"}"#)), [.revisar])
         XCTAssertEqual(Rules.de(try pagado(#"{"comprobacion":"COMPLETA"}"#)), [.cerrado])
         XCTAssertEqual(Rules.de(try v(estatus: "Rechazado")), [.cerrado])
-        XCTAssertEqual(Rules.enQueVa(try v(estatus: "Aprobado")), "Paso 2 de 5 · Por depositar")
+        XCTAssertEqual(Rules.enQueVa(try v(estatus: "Aprobado")), "Por depositar")
     }
 
     func testQuienAtiendeAbreEnSolicitudes() throws {

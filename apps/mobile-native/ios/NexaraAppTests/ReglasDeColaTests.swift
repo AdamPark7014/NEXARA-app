@@ -32,6 +32,29 @@ final class ReglasDeColaTests: XCTestCase {
         XCTAssertFalse(ReglasDeCola.avisaPorSuCuenta("https://x.mx/api/me/activities/12/evidence"))
     }
 
+    // MARK: Lo último guardado
+
+    func testElAvisoDeLoGuardadoSeQuitaConAlgoPedidoDespues() {
+        var lectura = LecturaGuardada()
+        lectura.contesto(pedidaEn: 1)
+        XCTAssertFalse(lectura.viendo)
+        lectura.guardada(ahora: 10)
+        lectura.contesto(pedidaEn: 9)
+        XCTAssertTrue(lectura.viendo)
+        lectura.contesto(pedidaEn: 11)
+        XCTAssertFalse(lectura.viendo)
+    }
+
+    func testLoGuardadoNoSeMezclaEntreCuentas() {
+        // Dos sesiones reales empiezan igual: lo que cambia viene después.
+        let inicio = "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOj"
+        let una = OfflineApiCache.cuenta(sesion: nil, autorizacion: inicio + "Ex")
+        XCTAssertNotEqual(una, OfflineApiCache.cuenta(sesion: nil, autorizacion: inicio + "Iy"))
+        XCTAssertEqual(una, OfflineApiCache.cuenta(sesion: nil, autorizacion: inicio + "Ex"))
+        XCTAssertEqual(OfflineApiCache.cuenta(sesion: nil, autorizacion: nil), "anon")
+        XCTAssertEqual(OfflineApiCache.huella(String(repeating: "x", count: 900)).count, 64)
+    }
+
     // MARK: La clave desde el primer envío
 
     private func envio(_ cuerpo: String, metodo: String = "POST", ruta: String = "/api/viatics", tipo: String? = "application/json") -> ClavesDeEnvio.Envio? {

@@ -134,7 +134,7 @@ struct DiaDeReuniones: View {
                 FilaConSello(
                     medio: r.medio,
                     titulo: ReunionesRules.titulo(tipo: r.tipo, titulo: r.titulo),
-                    linea: ReunionesTablero.lineaDeFila(r, hoy: hoy, ahora: ahora[r.id]),
+                    linea: ReunionesTablero.lineaDeFila(r, hoy: hoy, ahora: ahora[r.id], yo: SessionStore.shared.currentUser.flatMap { Int($0.id) }),
                     insignia: ReunionesTablero.insigniaDeAgenda(r, hoy: hoy),
                     hora: ReunionesTablero.horaCorta(r.horaInicio),
                     onAbrir: { onAbrir(r.id) }

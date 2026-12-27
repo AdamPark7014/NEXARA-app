@@ -85,6 +85,8 @@ final class PrestamosReglasTests: XCTestCase {
         let libre = VehiculoPedible(id: 2, nombre: "Tornado", disponible: true)
         let mia = VehiculoPedible(id: 3, nombre: "Hilux", disponible: false)
         XCTAssertEqual(R.noDisponibles([libre, mia, v], disponibles: [2], activa: 3).map(\.id), [1])
+        // Quien gestiona ya la ve arriba con quién la trae: no sale dos veces.
+        XCTAssertTrue(R.noDisponibles([libre, mia, v], disponibles: [2], activa: 3, yaArriba: [1]).isEmpty)
         let sale = en("2026-12-24T18:00:00Z")
         XCTAssertEqual(R.aviso(v, sale: sale, ahora: ahora), "Frontier anda afuera hasta hoy, 18:00. Mueve la salida o elige otro.")
         XCTAssertNil(R.aviso(v, sale: en("2026-12-25T14:00:00Z"), ahora: ahora))

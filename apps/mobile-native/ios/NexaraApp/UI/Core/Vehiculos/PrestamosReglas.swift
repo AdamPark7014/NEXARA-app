@@ -161,8 +161,9 @@ enum PrestamosReglas {
     static func nombre(_ v: VehiculoPedible) -> String { conTexto(v.nombre) ?? "Vehículo \(v.id)" }
 
     /// Las que hoy no se pueden sacar: antes desaparecían de la pantalla sin decir por qué.
-    static func noDisponibles(_ flotilla: [VehiculoPedible], disponibles: [Int], activa: Int?) -> [VehiculoPedible] {
-        ordenar(flotilla.filter { $0.disponible != true && !disponibles.contains($0.id) && $0.id != activa })
+    /// `yaArriba`: las que quien gestiona ya ve en «Prestados y apartados»; cada unidad sale una vez.
+    static func noDisponibles(_ flotilla: [VehiculoPedible], disponibles: [Int], activa: Int?, yaArriba: Set<Int> = []) -> [VehiculoPedible] {
+        ordenar(flotilla.filter { $0.disponible != true && !disponibles.contains($0.id) && $0.id != activa && !yaArriba.contains($0.id) })
     }
 
     /// «TXA-12-34 · afuera hasta mañana, 18:00», bajo el nombre de la unidad.

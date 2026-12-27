@@ -134,11 +134,11 @@ fun VehiculosScreen(
     val puedeRevisar = remember(context) {
         AuthRepository(context).loadSession()?.let { RevisionVehiculosRules.puedeRevisar(it.isSuperAdmin, it.permissions) } == true
     }
-    val porRevisar by androidx.compose.runtime.produceState<Int?>(initialValue = null, puedeRevisar) {
+    val porRevisar by androidx.compose.runtime.produceState<Int?>(initialValue = null, puedeRevisar, state.vueltas) {
         if (puedeRevisar) {
             value = runCatching {
                 mx.nexara.mobile.nativeapp.data.vehicles.CapturaGuiadaRepository(context.applicationContext).danos("PROPUESTO").size
-            }.getOrNull()
+            }.getOrNull() ?: value
         }
     }
     val accesoRevision: (@Composable () -> Unit)? = if (puedeRevisar && onOpenRevision != null) {
@@ -318,8 +318,11 @@ fun VehiculosScreen(
 
     val pendientes = remember(state.solicitudes, state.activa) { PrestamosRules.pendientes(state.solicitudes, state.activa) }
     val anteriores = remember(state.solicitudes) { PrestamosRules.anteriores(state.solicitudes) }
-    val noDisponibles = remember(state.flotilla, state.disponibles, state.activa) {
-        PrestamosRules.noDisponibles(state.flotilla, state.disponibles.map { it.id }, state.activa?.vehiculo?.id)
+    val yaArriba = remember(gestion.filas, gestion.gestiona, puedeRevisar) {
+        if (puedeRevisar && gestion.gestiona) PrestamosRules.prestados(gestion.filas).map { it.id }.toSet() else emptySet()
+    }
+    val noDisponibles = remember(state.flotilla, state.disponibles, state.activa, yaArriba) {
+        PrestamosRules.noDisponibles(state.flotilla, state.disponibles.map { it.id }, state.activa?.vehiculo?.id, yaArriba)
     }
     var todas by rememberSaveable { mutableStateOf(false) }
 
@@ -430,7 +433,7 @@ fun VehiculosScreen(
                 // Ola 2 (punto 5): UNA fila por unidad en un solo grupo (nombre, placas · km y el combustible como barra fina); el toque abre
                 // la hoja con «Registrar salida» y «Solicitar». Antes cada unidad era una tarjeta con sus dos botones repetidos.
                 listOf("disponibles" to libresVistas, "apartadas" to apartadasVistas).filter { it.second.isNotEmpty() }.forEach { (clave, unidades) ->
-                  if (clave == "apartadas") item(key = "titulo-apartadas") { NxSectionHeader(title = "Apartadas · ${unidades.size}") }
+                  if (clave == "apartadas") item(key = "titulo-apartadas") { NxSectionHeader(title = "Ya las pidió alguien · ${unidades.size}") }
                   item(key = clave) {
                     NxGrupo {
                         unidades.forEachIndexed { i, v ->

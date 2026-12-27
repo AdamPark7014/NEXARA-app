@@ -94,6 +94,8 @@ class PrestamosRulesTest {
         val libre = VehiculoPedibleDto(id = 2, nombre = "Tornado", disponible = true)
         val mia = VehiculoPedibleDto(id = 3, nombre = "Hilux", disponible = false)
         assertEquals(listOf(1L), PrestamosRules.noDisponibles(listOf(libre, mia, v), listOf(2L), 3L).map { it.id })
+        // Quien gestiona ya la ve arriba con quién la trae: no sale dos veces.
+        assertTrue(PrestamosRules.noDisponibles(listOf(libre, mia, v), listOf(2L), 3L, yaArriba = setOf(1L)).isEmpty())
         assertEquals("Frontier anda afuera hasta hoy, 18:00. Mueve la salida o elige otro.", PrestamosRules.avisoDeUnidad(v, "2026-12-24T12:00", ahora))
         assertNull(PrestamosRules.avisoDeUnidad(v, "2026-12-25T08:00", ahora))
         assertEquals("El regreso tiene que ser después de la salida.", PrestamosRules.fallaDePeriodo("2026-12-24T12:00", "2026-12-24T12:00", ahora))

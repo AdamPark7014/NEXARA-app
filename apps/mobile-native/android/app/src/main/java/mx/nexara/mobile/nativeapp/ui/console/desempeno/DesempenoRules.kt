@@ -129,9 +129,9 @@ object DesempenoRules {
     fun vacioTitulo(algunoConMedidas: Boolean): String =
         if (algunoConMedidas) "Todavía nadie completa el mínimo" else "Sin actividades terminadas en este periodo"
 
-    /** «0 de 3» junto a «1 hecha» se desmentía: aquí se dice cuántas faltan para entrar. */
+    /** «1 hecha» junto a «Faltan 3» se desmentía: una hecha sin horas planeadas no cuenta, y aquí se dice cuántas sí. */
     fun faltanParaLugar(minimo: Int, medidas: Int): String =
-        (minimo - medidas).coerceAtLeast(1).let { if (it == 1) "Falta 1" else "Faltan $it" }
+        if (medidas == 1) "Cuenta 1 de $minimo" else "Cuentan $medidas de $minimo"
 
     fun vacioDetalle(minimo: Int): String =
         "Para entrar al ranking hacen falta $minimo actividades terminadas con horas planeadas."

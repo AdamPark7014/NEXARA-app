@@ -74,6 +74,7 @@ class AlmacenRulesTest {
     fun withoutAReorderPointNothingIsLowStock() {
         assertFalse(AlmacenRules.bajoMinimo(nivel(cantidad = "0", reorden = "0")))
         assertFalse(AlmacenRules.bajoMinimo(nivel(cantidad = "0", reorden = null)))
+        assertEquals(listOf("m", "bobinas", "bobina", "rollos", "", "cajas"), listOf("M" to 610.0, "Bobina" to 2.0, "Bobina" to 1.0, "rollo" to 0.5, null to 2.0, "Cajas" to 2.0).map { (u, n) -> AlmacenRules.unidad(u, n) })
         assertEquals("Hay 3 · Bodega central", AlmacenRules.detalleTexto(nivel(cantidad = "3", reorden = null)))
     }
 

@@ -20,6 +20,7 @@ class OfflineHttpInterceptor(
     private val cache: OfflineApiCache,
     private val media: OfflineMediaStore,
     private val enLinea: () -> Boolean = { NetworkMonitor.isOnline.value },
+    private val lectura: LecturaGuardada = LecturaGuardada.app,
 ) : Interceptor {
 
     override fun intercept(chain: Interceptor.Chain): Response {
@@ -47,17 +48,23 @@ class OfflineHttpInterceptor(
             }
         }
 
+        val pedidaEn = System.nanoTime()
         return try {
             val response = chain.proceed(request)
+            // Un 502 lo contesta el intermediario, no el servidor.
+            if (response.code < 500) lectura.contesto(pedidaEn)
             if (method == "GET" && response.isSuccessful && guardableEnCache(url)) {
                 val peek = response.peekBody(512 * 1024)
                 cache.put(url, authTag, peek.string())
             }
             response
         } catch (io: IOException) {
+            // Salir de la pantalla cancela la lectura: eso no es falta de señal.
+            if (chain.call().isCanceled()) throw io
             if (method == "GET") {
                 val hit = cache.get(url, authTag)
                 if (hit != null) {
+                    lectura.guardada(System.nanoTime())
                     return Response.Builder()
                         .request(request)
                         .protocol(Protocol.HTTP_1_1)

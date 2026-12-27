@@ -106,7 +106,7 @@ object ReunionesTablero {
     }
 
     /** «En persona · 34 min · 6 personas», «Timbra a 6 personas en su app a las 17:00». */
-    fun lineaDeFila(r: ReunionDto, hoy: String, ahora: AhoraReunionDto? = null): String {
+    fun lineaDeFila(r: ReunionDto, hoy: String, ahora: AhoraReunionDto? = null, yo: Long? = null): String {
         val medio = textoMedio(r.medio)
         val gente = r.asistentes?.takeIf { it > 0 }?.let { contar(it, "persona") }
         if (ahora != null) return junta(medio, if (ahora.llamadaId != null) "${ahora.dentro.orEmpty().size} dentro" else gente)
@@ -116,6 +116,7 @@ object ReunionesTablero {
             if (clave == hoy && r.medio == "VIDEO" && !r.horaInicio.isNullOrBlank() && gente != null) {
                 return "Timbra a $gente en su app a las ${horaCorta(r.horaInicio)}"
             }
+            if (deQue == null && yo != null && r.facilitador?.id == yo) return junta(medio, gente, "la convocaste tú")
             return junta(medio, gente, deQue ?: primerNombre(r.facilitador?.nombre).ifEmpty { null }?.let { "la convocó $it" })
         }
         return junta(medio, r.duracionMin?.takeIf { it > 0 }?.let { "$it min" }, gente, deQue)

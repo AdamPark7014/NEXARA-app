@@ -457,7 +457,7 @@ enum ModulosRules {
         case .servicios:
             return "Tus tickets: entrada, salida y fotos"
         case .operativo:
-            return "Tareas de oficina y clientes finales"
+            return "Tareas de la oficina"
         case .documentos:
             return "Cartas, oficios e informes"
         }

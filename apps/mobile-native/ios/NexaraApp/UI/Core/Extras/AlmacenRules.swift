@@ -119,12 +119,19 @@ enum AlmacenReglas {
         return formatoCantidad.string(from: NSNumber(value: valor)) ?? CoreExtrasFormato.numero(valor)
     }
 
+    /// «m», «pz», «bobinas»: la unidad del producto junto a la cantidad («Hay 610» no decía de qué).
+    static func unidad(_ nombre: String?, _ cuantos: Double?) -> String {
+        let u = (nombre ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard u.count > 3, !u.contains(" "), cuantos != 1, !u.hasSuffix("s"), let ultima = u.last else { return u }
+        return u + ("aeiou".contains(ultima) ? "s" : "es")
+    }
+
     /// El renglón de datos de una existencia, en una sola línea:
     /// «Quedan 2 · mínimo 5 · Bodega Norte», «Hay 90 · mínimo 50 · 10 reservados · Bodega central».
     /// El estado no se repite con palabras en cada fila: lo dice el filtro de arriba y la barra.
     static func detalleExistencia(_ nivel: StockNivel) -> String {
         var partes: [String] = []
-        let existencia = cantidad(nivel.cantidad)
+        let existencia = [cantidad(nivel.cantidad), unidad(nivel.product?.unitName, nivel.cantidad)].filter { !$0.isEmpty }.joined(separator: " ")
         if nivel.agotado {
             partes.append("Sin existencia")
         } else if nivel.bajoMinimo {

@@ -112,7 +112,7 @@ internal fun PrestamosDeQuienGestiona(
         val daMantenimiento = state.inventario && state.filas.isNotEmpty()
         if (state.cargado && (prestados.isNotEmpty() || sePuedeAsignar)) {
             NxSectionHeader(
-                title = "Prestados",
+                title = "Prestados y apartados",
                 trailing = if (sePuedeAsignar) {
                     { NxTextButton("Asignar", onClick = onAsignar) }
                 } else {

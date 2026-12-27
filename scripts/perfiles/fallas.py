@@ -22,12 +22,12 @@ SOLO_LLEGAN = {"Llegar a comprobar un viático", "Llegar a corregir la asistenci
 
 VENTAS = ["Cotizaciones", "Documentos", "Aprobaciones", "Supervisión", "Desempeño", "Almacén", "Herramientas", "Vehículos", "Reuniones", "Viáticos"]
 MODULOS = {
-    "qa.campo": ["Servicios", "Operativo", "Desempeño", "Herramientas", "Vehículos", "Reuniones", "Viáticos"],
+    "qa.campo": ["Servicios", "Desempeño", "Herramientas", "Vehículos", "Reuniones", "Viáticos"],
     "qa.soporte": ["Servicios", "Herramientas", "Viáticos"],
     "qa.diseno": ["Desempeño", "Herramientas", "Vehículos"],
     "operaciones": ["Proyectos", "Servicios", "Comercial", *VENTAS],
     "direccion.operaciones": ["Proyectos", "Aprobaciones", "Supervisión", "Desempeño"],
-    "qa.arquitecto": ["Proyectos", "Operativo", "Documentos", "Cotizaciones"],
+    "qa.arquitecto": ["Proyectos", "Documentos", "Cotizaciones"],
     "lizeth.antonio": ["Aprobaciones", "Vehículos", "Viáticos", "Almacén"],
     "tere.garcia": ["Aprobaciones", "Supervisión", "Desempeño", "Nómina", "Usuarios"],
     "administracion.ventas": ["Comercial", "Cotizaciones", "Aprobaciones", "Facturación", "Gastos"],

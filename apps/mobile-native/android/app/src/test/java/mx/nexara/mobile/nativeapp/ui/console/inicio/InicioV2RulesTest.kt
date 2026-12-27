@@ -224,6 +224,8 @@ class InicioV2RulesTest {
         assertEquals("Los 6 que van bien", InicioV2Rules.textoVanBien(6))
         assertEquals("1 va bien", InicioV2Rules.textoVanBien(1))
         assertEquals("1 sin entrada", InicioV2Rules.textoSinEntrada(1))
+        assertEquals("Nadie necesita atención ahora", InicioV2Rules.encabezadoEquipo(equipo.copy(excepciones = emptyList())))
+        assertEquals("Nadie en jornada ahora", InicioV2Rules.encabezadoEquipo(InicioV2Rules.EquipoExcepcion(emptyList(), emptyList(), 17)))
     }
 
     @Test

@@ -281,7 +281,7 @@ struct VehiculosView: View {
                         }
                     }
                     if !apartadasVistas.isEmpty {
-                        NxAgrupada(titulo: "Apartadas · \(apartadasVistas.count)") { unidades(apartadasVistas) }
+                        NxAgrupada(titulo: "Ya las pidió alguien · \(apartadasVistas.count)") { unidades(apartadasVistas) }
                     }
                 }
                 if !noDisponibles.isEmpty {
@@ -376,7 +376,12 @@ struct VehiculosView: View {
     private var anteriores: [SolicitudResumen] { PrestamosReglas.anteriores(datos.solicitudes) }
 
     private var noDisponibles: [VehiculoPedible] {
-        PrestamosReglas.noDisponibles(datos.flotilla, disponibles: disponibles.map(\.id), activa: datos.activa?.vehiculo?.id)
+        PrestamosReglas.noDisponibles(
+            datos.flotilla,
+            disponibles: disponibles.map(\.id),
+            activa: datos.activa?.vehiculo?.id,
+            yaArriba: gestiona ? Set(PrestamosReglas.prestados(prestamos).map(\.id)) : []
+        )
     }
 
     /// Toda la flotilla; con una API vieja, solo lo libre.
@@ -472,7 +477,7 @@ struct VehiculosView: View {
             porRevisar = nil
             return
         }
-        porRevisar = (try? await CapturaGuiadaRepository.shared.danos(estatus: "PROPUESTO"))?.count
+        porRevisar = (try? await CapturaGuiadaRepository.shared.danos(estatus: "PROPUESTO"))?.count ?? porRevisar
     }
 
     @MainActor

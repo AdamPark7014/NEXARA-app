@@ -893,14 +893,16 @@ struct StockProducto: Decodable, Hashable {
     var id: Int = 0
     var name: String = ""
     var sku: String = ""
+    var unitName: String?
 
-    private enum CodingKeys: String, CodingKey { case id, name, sku }
+    private enum CodingKeys: String, CodingKey { case id, name, sku, unitName }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = (try? c.decode(Int.self, forKey: .id)) ?? 0
         name = (try? c.decode(String.self, forKey: .name)) ?? ""
         sku = (try? c.decode(String.self, forKey: .sku)) ?? ""
+        unitName = try? c.decodeIfPresent(String.self, forKey: .unitName)
     }
 }
 

@@ -121,12 +121,14 @@ internal fun DiaDeReuniones(
     ahora: Map<Long?, AhoraReunionDto> = emptyMap(),
     onAbrir: (Long) -> Unit,
 ) {
+    val contexto = androidx.compose.ui.platform.LocalContext.current
+    val yo = androidx.compose.runtime.remember(contexto) { mx.nexara.mobile.nativeapp.data.AuthRepository(contexto).loadSession()?.id }
     NxGrupo(titulo = titulo) {
         filas.forEachIndexed { i, r ->
             NxFila(
                 principal = ReunionesRules.titulo(r),
                 modifier = Modifier.nxRenglonAbierto(r.id),
-                secundario = ReunionesTablero.lineaDeFila(r, hoy, ahora[r.id]),
+                secundario = ReunionesTablero.lineaDeFila(r, hoy, ahora[r.id], yo),
                 inicio = { SelloReunion(r.medio) },
                 fin = { HoraDeFila(ReunionesTablero.horaCorta(r.horaInicio)) },
                 onClick = r.id?.let { id -> { onAbrir(id) } },

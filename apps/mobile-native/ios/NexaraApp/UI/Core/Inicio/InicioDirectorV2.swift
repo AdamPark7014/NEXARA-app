@@ -950,7 +950,7 @@ private struct SeccionEquipo: View {
                     NxValorFila(
                         valor: cifra.valor,
                         nota: cifra.clave == "indice" ? "de 100" : nil,
-                        color: cifra.clave == "a-tiempo" ? NxColors.successText : NxColors.fg
+                        color: cifra.tono == .bien ? NxColors.successText : cifra.tono == .mal ? NxColors.dangerText : NxColors.fg
                     )
                 }
                 .accessibilityElement(children: .combine)

@@ -94,12 +94,22 @@ object AlmacenRules {
         return if (partes.isEmpty()) "Sin almacén asignado" else partes.joinToString("\n")
     }
 
+    /** «m», «pz», «bobinas»: la unidad del producto junto a la cantidad («Hay 610» no decía de qué). */
+    fun unidad(nombre: String?, cuantos: Double?): String {
+        val u = nombre?.trim()?.lowercase().orEmpty()
+        return when {
+            u.length <= 3 || ' ' in u || cuantos == 1.0 || u.endsWith("s") -> u
+            u.last() in "aeiou" -> u + "s"
+            else -> u + "es"
+        }
+    }
+
     /**
      * La línea bajo el nombre: «Quedan 2 · mínimo 5 · 1 reservado · Bodega central». El mínimo y lo
      * reservado solo salen cuando los hay (iOS `AlmacenReglas.detalleExistencia`).
      */
     fun detalleTexto(nivel: StockLevelDto): String {
-        val existencia = formato(cantidad(nivel))
+        val existencia = "${formato(cantidad(nivel))} ${unidad(nivel.product?.unitName, cantidad(nivel))}".trim()
         val partes = mutableListOf(
             when {
                 agotado(nivel) -> "Sin existencia"

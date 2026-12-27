@@ -27,7 +27,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 
 /**
- * La secuencia de un viático a la vista: cinco pasos numerados, cuántos hay en cada uno, cuánto suman y de quién es. Se toca un
+ * La secuencia de un viático a la vista: cinco pasos en orden, cuántos hay en cada uno, cuánto suman y de quién es. Se toca un
  * paso para ver solo los suyos; se vuelve a tocar para verlos todos. Espejo de `components/finance/PasosViaticos.tsx`.
  */
 @Composable
@@ -48,7 +48,7 @@ internal fun PasosViaticos(
                     .background(if (activo) NxColors.Brand.copy(alpha = 0.10f) else Color.Transparent)
                     .toggleable(value = activo, role = Role.Button) { onElegir(if (activo) null else r.paso) }
                     .semantics(mergeDescendants = true) {
-                        contentDescription = listOfNotNull("Paso ${r.paso.numero}, ${r.paso.titulo}: ${r.cuantos}", dinero, r.detalle).joinToString(". ")
+                        contentDescription = listOfNotNull("${r.paso.titulo}: ${r.cuantos}", dinero, r.detalle).joinToString(". ")
                     }
                     .heightIn(min = 52.dp)
                     .padding(horizontal = 14.dp, vertical = 6.dp),
@@ -56,15 +56,11 @@ internal fun PasosViaticos(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Box(
-                    Modifier.size(24.dp).background(if (activo || toca) NxColors.BrandDark else NxColors.BorderSubtle, CircleShape),
+                    Modifier.size(24.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        r.paso.numero.toString(),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = if (activo || toca) NxColors.Card else NxColors.Muted,
-                    )
+                    // Un punto, no el número del paso: junto a «1» y «Te toca 1» se leía como otra cantidad.
+                    Box(Modifier.size(10.dp).background(if (activo || toca) NxColors.BrandDark else NxColors.BorderSubtle, CircleShape))
                 }
                 Column(Modifier.weight(1f)) {
                     Text(r.paso.titulo, style = MaterialTheme.typography.titleSmall, color = NxColors.Slate, maxLines = 1)

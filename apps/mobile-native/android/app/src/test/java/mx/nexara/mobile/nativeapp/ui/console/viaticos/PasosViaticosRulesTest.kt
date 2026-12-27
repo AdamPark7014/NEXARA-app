@@ -31,7 +31,7 @@ class PasosViaticosRulesTest {
         assertEquals(listOf(Paso.REVISAR), PasosViaticosRules.de(v(estatus = "Pagado", liquidacion = ViaticoLiquidacionDto(comprobacion = "EN_REVISION"))))
         assertEquals(listOf(Paso.CERRADO), PasosViaticosRules.de(v(estatus = "Pagado", liquidacion = ViaticoLiquidacionDto(comprobacion = "COMPLETA"))))
         assertEquals(listOf(Paso.CERRADO), PasosViaticosRules.de(v(estatus = "Rechazado")))
-        assertEquals("Paso 2 de 5 · Por depositar", PasosViaticosRules.enQueVa(v(estatus = "Aprobado")))
+        assertEquals("Por depositar", PasosViaticosRules.enQueVa(v(estatus = "Aprobado")))
     }
 
     @Test

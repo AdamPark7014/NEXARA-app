@@ -278,7 +278,14 @@ enum InicioV2Rules {
         let comparacion: Comparacion?
 
         var id: String { clave }
+        /// Tono del valor, si se califica.
+        var tono: Tono = .normal
+
+        enum Tono: Equatable { case bien, normal, mal }
     }
+
+    /// Verde solo si va bien: un 33 % en verde decía lo contrario.
+    static func tonoATiempo(_ pct: Double) -> Cifra.Tono { pct >= 90 ? .bien : pct >= 70 ? .normal : .mal }
 
     /// Las cifras del equipo con su comparación contra la semana anterior: el índice (0–100) y las actividades a
     /// tiempo. Cada una sale solo si la API trae su dato; sin periodo anterior no hay flecha.
@@ -306,7 +313,8 @@ enum InicioV2Rules {
                 etiqueta: "Actividades a tiempo",
                 valor: NxFormat.percent(redondear(pct)),
                 pie: "\(entregas.aTiempo) de \(entregas.medidas) a tiempo",
-                comparacion: compararPuntos(pct, previo)
+                comparacion: compararPuntos(pct, previo),
+                tono: tonoATiempo(pct)
             ))
         }
         return salida
@@ -420,9 +428,10 @@ enum InicioV2Rules {
         return final.isEmpty ? etiqueta : "\(etiqueta) · \(final)"
     }
 
+    /// Solo habla de hoy: «Todo el equipo va bien» salía en domingo, con nadie en jornada y el índice en 49 (27-12).
     static func encabezadoEquipo(_ equipo: EquipoExcepcion) -> String {
         switch equipo.excepciones.count {
-        case 0: return "Todo el equipo va bien"
+        case 0: return equipo.vanBien.isEmpty ? "Nadie en jornada ahora" : "Nadie necesita atención ahora"
         case 1: return "1 necesita atención"
         default: return "\(equipo.excepciones.count) necesitan atención"
         }

@@ -102,11 +102,11 @@ object PasosViaticosRules {
     fun enPaso(lista: List<ViaticoDto>, paso: Paso?, quien: Quien): List<ViaticoDto> =
         if (paso == null) lista else lista.filter { paso in de(it) }.sortedByDescending { teTocaEn(it, paso, quien) }
 
-    /** Estados que repiten el nombre del paso: «Paso 1 de 5 · Por autorizar · Por aprobar» decía lo mismo dos veces. */
+    /** Estados que repiten el nombre del paso: «Por autorizar · Por aprobar» decía lo mismo dos veces. */
     val YA_LO_DICE_EL_PASO = setOf("Por aprobar", "Por depositar", "Falta comprobar")
 
-    /** «Paso 3 de 5 · Por comprobar»: en qué va un viático, sin tener que saberse la secuencia. */
-    fun enQueVa(v: ViaticoDto): String = de(v).first().let { "Paso ${it.numero} de ${Paso.entries.size} · ${it.titulo}" }
+    /** «Por comprobar»: en qué va un viático. Sin «Paso 3 de 5», que no casaba con los pasos dibujados en su detalle. */
+    fun enQueVa(v: ViaticoDto): String = de(v).first().titulo
 
     /** A qué se carga, con su nombre: lo manda resuelto la API nueva; con una anterior, el proyecto o la actividad. */
     fun cargo(v: ViaticoDto): String =

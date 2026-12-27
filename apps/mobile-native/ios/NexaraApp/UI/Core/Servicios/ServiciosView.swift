@@ -171,7 +171,7 @@ struct ServiciosView: View {
         } else if visibles.isEmpty {
             NxEmptyState(
                 title: vista == .mios ? "No tienes tickets abiertos" : vista == .terminados ? "Sin tickets terminados" : "Sin tickets abiertos",
-                subtitle: vista == .mios ? "Cuando te asignen uno, aparece aquí." : "",
+                subtitle: vista == .mios ? "Cuando te asignen uno, aparece aquí." : vista == .terminados ? "Aquí quedan los que se cierran." : "Lo que reporta un cliente llega aquí.",
                 systemImage: CoreExtraModule.servicios.systemImage
             )
         } else {

@@ -109,6 +109,7 @@ final class SessionStore: ObservableObject {
             return
         }
         currentUser = nil
+        OfflineApiCache.shared.clear()
         deleteKeychain()
         RealtimeBus.shared.stop()
     }

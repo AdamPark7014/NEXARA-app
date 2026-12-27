@@ -25,13 +25,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 /** Un dato por renglón. Lo que el servidor negó va antes que lo que está por salir: eso no se arregla solo. */
-internal fun lineasOfflineBanner(isOffline: Boolean, pendingMutations: Int, rechazadas: Int = 0): List<String> = when {
+internal fun lineasOfflineBanner(isOffline: Boolean, pendingMutations: Int, rechazadas: Int = 0, guardado: Boolean = false): List<String> = when {
     isOffline && pendingMutations > 0 ->
         listOf("Sin conexión", "$pendingMutations por enviar (con fotos)")
     isOffline ->
         listOf("Sin conexión", "Tus cambios y fotos se enviarán al volver la señal")
     rechazadas > 0 ->
         listOf(if (rechazadas == 1) "Un cambio no se pudo enviar" else "$rechazadas cambios no se pudieron enviar", "Siguen guardados en tu teléfono")
+    guardado ->
+        listOf(
+            "El servidor no contesta",
+            if (pendingMutations > 0) "Ves lo último guardado · $pendingMutations por enviar" else "Ves lo último guardado; puede haber cambiado",
+        )
     pendingMutations > 0 ->
         listOf("Pendientes de enviar: $pendingMutations")
     else -> emptyList()
@@ -54,15 +59,17 @@ fun OfflineBanner(
     onSyncNow: (() -> Unit)? = null,
     rechazadas: Int = 0,
     onRevisar: (() -> Unit)? = null,
+    guardado: Boolean = false,
 ) {
-    val lineas = lineasOfflineBanner(isOffline, pendingMutations, rechazadas)
+    val lineas = lineasOfflineBanner(isOffline, pendingMutations, rechazadas, guardado)
     if (lineas.isEmpty()) return
     // Banda suave con ícono, no un bloque café de letras blancas: avisa sin gritar y se lee igual en claro y oscuro.
     // El primer renglón dice qué pasa (en el color del tono) y el segundo qué sigue (en gris de apoyo).
     val revisar = !isOffline && rechazadas > 0 && onRevisar != null
-    val fondo = if (isOffline || revisar) NxColors.WarningSoft else NxColors.InfoSoft
-    val tinta = if (isOffline || revisar) NxColors.WarningText else NxColors.InfoText
-    val icono = if (isOffline || revisar) Icons.Outlined.CloudOff else Icons.Outlined.CloudUpload
+    val avisa = isOffline || revisar || guardado
+    val fondo = if (avisa) NxColors.WarningSoft else NxColors.InfoSoft
+    val tinta = if (avisa) NxColors.WarningText else NxColors.InfoText
+    val icono = if (avisa) Icons.Outlined.CloudOff else Icons.Outlined.CloudUpload
     val sync = if (revisar) onRevisar else onSyncNow?.takeIf { ofreceReintentarOffline(isOffline, pendingMutations) }
     val accion = if (revisar) ACCION_REVISAR_OFFLINE else ACCION_REINTENTAR_OFFLINE
     Column(
