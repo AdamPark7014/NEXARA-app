@@ -344,11 +344,8 @@ fun PagoSemanalPanel(modifier: Modifier = Modifier, onVerRecibo: (Long) -> Unit 
                     // RH revisa y corrige los días aunque no vea dinero.
                     item(key = "control") { NxGrupo { FilaDeControl(separador = false) { control = 0L } } }
                     item(key = "oculto") {
-                        NxEmptyState(
-                            title = "Montos ocultos",
-                            subtitle = "Los montos los ven dirección y contabilidad.",
-                            icon = IconosModulo.Nomina,
-                        )
+                        // Una línea y no un vacío a media pantalla: lo que RH viene a revisar es el control de arriba.
+                        Text("Revisa y corrige los días en «Control de la semana». Los montos los ven dirección y contabilidad.", style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted)
                     }
                 }
                 datos.filas.isNullOrEmpty() -> item(key = "vacio") {

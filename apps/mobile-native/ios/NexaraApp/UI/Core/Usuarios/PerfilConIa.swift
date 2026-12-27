@@ -273,8 +273,12 @@ struct PerfilConIa: View {
     private func respuesta(_ p: PerfilPropuesto) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             if ia.armado {
-                renglon("checkmark.circle.fill", NxColors.brand, p.resumen ?? "")
-                if p.origen == "regla" { renglon("exclamationmark.circle", NxColors.warningText, "La IA no contestó: revisa que esté como lo pediste.") }
+                // Sin la IA no hay palomita: el aviso y el «hecho» juntos se contradecían.
+                if p.origen == "regla" {
+                    renglon("exclamationmark.circle", NxColors.warningText, "La IA no contestó: revisa que esté como lo pediste. " + (p.resumen ?? ""))
+                } else {
+                    renglon("checkmark.circle.fill", NxColors.brand, p.resumen ?? "")
+                }
             } else {
                 renglon("exclamationmark.circle", NxColors.warningText, p.resumen ?? "")
             }

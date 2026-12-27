@@ -416,7 +416,7 @@ enum InicioTecnicoV2Rules {
     static func textoVacio(hechasHoy: Int) -> TextoVacio {
         if hechasHoy <= 0 {
             return TextoVacio(
-                titulo: "Sin actividades pendientes",
+                titulo: "Sin actividades asignadas",
                 detalle: "Lo que te asignen aparece aquí.",
                 systemImage: "checkmark.circle"
             )

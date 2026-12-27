@@ -5,6 +5,15 @@
 
 
 
+- **2026-12-27 04:39 México (27-12 10:39 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Arreglos de la ronda 4 del capataz.** SIN PUBLICAR Y SIN DESPLEGAR. Falta su CI (en la laptop solo la revisión estructural de iOS).
+  Ronda 4, Android en teléfono y tareas, capturas de 4e64ac652: qa.campo 6.5, qa.soporte 6, qa.diseno 6.5, qa.arquitecto 6, operaciones 5.5, lizeth 6.5, gerencia 6.5, direccion.operaciones 7, finanzas 6.5, tere 7, administracion.ventas 6.5. Ninguna llega a 10. iPhone, iPad y tableta Android: sin calificar.
+  Android e iPhone: el paso de evidencia ya no repite «Tomar foto» y «Adjuntar» (los del pie bastan) y en trabajo de escritorio el archivo no dice «Opcional». Viáticos pinta solo los pasos con algo. El proyecto no pide «programar el trabajo» encima de «Asignar levantamiento». Inicio dice «Sin actividades asignadas» si hoy no hubo ninguna, y tras mandar a revisión «Evidencias» deja de ser el botón fuerte. Servicios abre en «Abiertos» a quien gestiona y no atiende. Nómina de RH: una línea en lugar del vacío «Montos ocultos». Alta con IA: sin palomita cuando la IA no contestó. «Listo (0)» queda en «Listo».
+  Solo Android: el cliente de Servicios pierde su segunda flecha y «Asignarme una actividad» su «Volver a Mis actividades» y el título repetido (en iPhone no estaban).
+  Además, en las dos: «Este mes» de Vehículos enseña solo las cifras que ya existen y el material dice «2 cajas».
+  API: el material se lee con su unidad («20 pz de Conector RJ45» en vez de «20 Conector RJ45»), la firma de vehículos ya no lleva el nombre de una persona, y tres títulos de Control sin jerga.
+  Pendiente: el robot no pudo asignar material desde la actividad (gerencia, paso 5) en esta corrida; en la anterior sí y ese código no cambió. Lo más probable es que la pantalla se movió al cargar y el toque cayó fuera (sin comprobar). Hay que verlo en la siguiente antes de descartarlo.
+  Pruebas: agregadas para los pasos de Viáticos en las dos apps; ajustadas la de Inicio (iOS) y la de la firma (API) al texto nuevo.
+  Web: no aplica. API: hecho, sin desplegar. Android: hecho. iOS: hecho.
 - **2026-12-27 04:26 México (27-12 10:26 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Vehículos ocupados a la vista, perfil que se toca y accesos rápidos fijos.** SIN PUBLICAR Y SIN DESPLEGAR. Falta su CI. El de 4e64ac652 pasó completo.
   Android e iPhone: Vehículos enseña «No disponibles» con el porqué (afuera hasta, apartado desde, en revisión) y al tocar una se pide para otro día; antes esas unidades no salían. «Lo tuyo hoy» del perfil ya no pinta vehículo, herramienta o kit vacíos. «Pedir material» recuerda el último permiso de la cuenta, para que los accesos rápidos no cambien de lugar al cargar. Solo iPhone: los renglones de «Lo tuyo hoy» abren su módulo (Android ya lo hacía); Actividades aún no abre desde ahí.
   Sin cambiar a propósito: «Autorizar» y «Aprobar». La palabra también viene de la API y de los títulos de la web; cambiarla solo en las apps las dejaría distintas.

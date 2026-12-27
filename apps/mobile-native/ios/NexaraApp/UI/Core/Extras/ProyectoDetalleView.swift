@@ -354,7 +354,9 @@ struct ProyectoDetalleView: View {
             FichaLineaDeEtapas(etapas: etapas, tinta: ModulosRules.tintaDe(CoreExtraModule.proyectos.rawValue))
                 .accessibilityIdentifier("proyecto-flujo")
         }
-        if let paso = ProyectoDetalleRules.pasoVisible(ProyectoDetalleRules.siguientePaso(p), gestiona: gestiona, veDinero: veDinero) {
+        // Con el paso que toca abajo («Asignar levantamiento»), «programar el trabajo» pedía lo mismo dos veces.
+        if let paso = ProyectoDetalleRules.pasoVisible(ProyectoDetalleRules.siguientePaso(p), gestiona: gestiona, veDinero: veDinero),
+           !(hayPasoAsignable(p) && paso.accion == .actividad) {
             siguientePasoTarjeta(paso, p)
         }
         // El paso que toca se asigna como actividad con gente e indicaciones (web 89e736cc4, 18-12-2026).

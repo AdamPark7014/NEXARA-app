@@ -108,7 +108,8 @@ object MaterialRules {
     /** Un número como se escribe en el campo: «12», «30.5». */
     fun comoTexto(n: Double): String = FORMATO.format(n).replace(",", "")
 
-    fun conUnidad(n: Double, unidad: String): String = "${FORMATO.format(n)} $unidad"
+    /** «2 cajas», «140 pz»: la misma regla del resumen de Almacén. */
+    fun conUnidad(n: Double, unidad: String): String = mx.nexara.mobile.nativeapp.ui.console.more.ResumenAlmacenRules.conUnidad(n, unidad)
 
     /** Lo que falta por regresar de un renglón. */
     fun sobra(r: RenglonMaterialDto): Double {

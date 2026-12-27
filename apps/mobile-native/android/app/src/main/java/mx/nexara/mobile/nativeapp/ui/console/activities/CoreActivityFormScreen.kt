@@ -80,7 +80,6 @@ import mx.nexara.mobile.nativeapp.ui.console.CoreMenu
 import mx.nexara.mobile.nativeapp.ui.console.activities.CoreActivityKinds.FormState
 import mx.nexara.mobile.nativeapp.ui.console.more.ProyectoRapido
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxGlyph
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconBadge
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconText
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
@@ -315,31 +314,9 @@ private fun AssignFlow(
     ).mapNotNull { email -> boardUsers.firstOrNull { OrgEmails.norm(it.email) == email } }
 
     // ── Encabezado ──────────────────────────────────────────────────────────
-    TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
-        Text(
-            if (selfAssign) "Volver a Mis actividades" else "Volver al perfil",
-            color = NxColors.BrandDark,
-            style = MaterialTheme.typography.labelLarge,
-        )
-    }
+    // La flecha y el título ya están en la barra de arriba: aquí iban por segunda vez, como en una página web.
     if (selfAssign) {
-        NxPanelShell {
-            NxIconText(
-                text = "Asignarme una actividad",
-                icon = NxGlyph.PERSON.icon,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold,
-                color = NxColors.Slate,
-            )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                "Queda solo a tu nombre, como ejecución directa. Ponle día, hora y cuánto te va a tomar; " +
-                    "después la acomodas en tu cola.",
-                fontSize = 13.sp,
-                color = NxColors.Muted,
-                lineHeight = 18.sp,
-            )
-        }
+        Text("Queda a tu nombre. Ponle día y hora; el tiempo lo calcula el sistema.", style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted)
     } else {
         NxPanelShell {
             Row(verticalAlignment = Alignment.CenterVertically) {

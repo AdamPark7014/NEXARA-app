@@ -100,10 +100,22 @@ export function usoDe(items: readonly Entregado[], dicho: Map<number, number>): 
   return { filas, sobra: filas.some((f) => f.sobra > 0) };
 }
 
-/** Lo que va por metro lo dice («80 m de Cable UTP»): «80 Cable UTP» parecían 80 rollos.
- * «20 Conector RJ45 y 1 Bobina UTP», «20 Conector RJ45, 1 Bobina UTP y 3 más». */
+/** «pz», «m» y las demás abreviaturas van igual; «Caja» o «Rollo» se escriben en minúscula y en plural. */
+function unidadDicha(n: number, unidad?: string): string {
+  const u = String(unidad ?? '').trim() || 'pz';
+  if (u.length <= 3) return u;
+  const bajo = u.toLowerCase();
+  if (n === 1) return bajo;
+  return /[aeiou]$/.test(bajo) ? `${bajo}s` : `${bajo}es`;
+}
+
+/** «80 m de Cable UTP», «20 pz de Conector RJ45»: un renglón de material con su unidad. */
+export const renglonDicho = (cuanto: unknown, nombre: string, unidad?: string) => `${cantidad(cuanto)} ${unidadDicha(Number(cuanto), unidad)} de ${nombre}`;
+
+/** Siempre con su unidad: «80 Cable UTP» parecían 80 rollos y «20 Conector RJ45» no concuerda.
+ * «80 m de Cable UTP y 20 pz de Conector RJ45», «20 pz de Conector RJ45, 1 pz de Bobina UTP y 3 más». */
 export function enUnaFrase(items: ReadonlyArray<{ cantidad: unknown; nombre: string; unidad?: string }>): string {
-  const t = items.map((i) => `${cantidad(i.cantidad)} ${i.unidad === 'm' ? 'm de ' : ''}${i.nombre}`);
+  const t = items.map((i) => renglonDicho(i.cantidad, i.nombre, i.unidad));
   if (t.length <= 2) return t.join(' y ');
   return t.length === 3 ? `${t[0]}, ${t[1]} y ${t[2]}` : `${t[0]}, ${t[1]} y ${t.length - 2} más`;
 }

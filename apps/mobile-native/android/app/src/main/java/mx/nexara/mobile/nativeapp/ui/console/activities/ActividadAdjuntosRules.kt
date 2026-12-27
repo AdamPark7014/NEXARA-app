@@ -15,6 +15,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 object ActividadAdjuntosRules {
     const val TITULO = "Documentos"
     const val SUBTITULO = "Opcional: PowerPoint, Excel, Word o PDF"
+    const val SUBTITULO_EVIDENCIA = "PDF, Excel, Word o PowerPoint"
     const val VACIO = "Aún no hay archivos"
     const val BOTON = "Adjuntar archivo"
 

@@ -19,6 +19,8 @@ struct ServiciosView: View {
     @State private var personasNoCargaron = false
     @State private var gestion = false
     @State private var vista: ServiciosRules.Vista = .mios
+    /// Quien gestiona y no atiende ninguno abre en «Abiertos»: «Míos» le salía siempre vacío.
+    @State private var vistaTocada = false
     @State private var cifra: ServiciosGestionRules.Cifra?
     @State private var consulta = ""
     @State private var cargando = true
@@ -146,6 +148,7 @@ struct ServiciosView: View {
     }
 
     private func cambiar(a v: ServiciosRules.Vista) {
+        vistaTocada = true
         vista = v
         cifra = nil
         if v == .terminados, terminados == nil { Task { await cargarTerminados() } }
@@ -242,6 +245,7 @@ struct ServiciosView: View {
             let panel = try await ServiciosRepository.shared.panel()
             gestion = panel.nivel == "gestion"
             mios = panel.misTickets ?? []
+            if !vistaTocada, gestion, mios?.isEmpty != false { vista = .abiertos }
             clientes = (panel.clientes ?? []).filter { $0.id != nil }
             cuantosArchivados = panel.archivados ?? 0
             error = nil

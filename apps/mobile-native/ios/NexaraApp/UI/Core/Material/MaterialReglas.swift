@@ -135,7 +135,8 @@ enum MaterialReglas {
     /// Un número como se escribe en el campo: «12», «30.5».
     static func comoTexto(_ n: Double) -> String { numero(n).replacingOccurrences(of: ",", with: "") }
 
-    static func conUnidad(_ n: Double, _ unidad: String) -> String { "\(numero(n)) \(unidad)" }
+    /// «2 cajas», «140 pz»: la misma regla del resumen de Almacén.
+    static func conUnidad(_ n: Double, _ unidad: String) -> String { ResumenAlmacenReglas.conUnidad(n, unidad) }
 
     /// Lo que falta por regresar de un renglón.
     static func sobra(_ r: RenglonMaterial) -> Double {

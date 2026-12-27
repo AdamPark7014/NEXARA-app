@@ -311,7 +311,14 @@ internal fun AhoraTarjeta(
     val acciones: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
             accionError?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = c.dangerText) }
             val principal: @Composable (Modifier) -> Unit = { m ->
-                NxBotonMarca(
+                // Ya enviada, ver las evidencias no es lo que toca: deja de ser el botón fuerte.
+                if (accion.kind == InicioRules.AccionKind.VER) mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton(
+                    text = InicioRules.etiquetaCorta(accion),
+                    onClick = { onPrimary(accion) },
+                    loading = accionEnCurso,
+                    icon = Icons.Outlined.PhotoLibrary,
+                    modifier = m,
+                ) else NxBotonMarca(
                     text = InicioRules.etiquetaCorta(accion),
                     onClick = { onPrimary(accion) },
                     loading = accionEnCurso,
@@ -319,7 +326,6 @@ internal fun AhoraTarjeta(
                         InicioRules.AccionKind.INICIAR, InicioRules.AccionKind.REANUDAR -> Icons.Filled.PlayArrow
                         InicioRules.AccionKind.CONTINUAR -> mx.nexara.mobile.nativeapp.ui.console.activities.iconoDeContinuar(accion.label)
                         InicioRules.AccionKind.CORREGIR -> Icons.Outlined.PhotoCamera
-                        InicioRules.AccionKind.VER -> Icons.Outlined.PhotoLibrary
                         else -> null
                     },
                     modifier = m,

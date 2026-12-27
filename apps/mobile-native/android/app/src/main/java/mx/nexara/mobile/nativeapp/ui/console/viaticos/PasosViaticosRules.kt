@@ -88,6 +88,9 @@ object PasosViaticosRules {
         )
     }
 
+    /** Solo los pasos con algo (o el que se está viendo): cinco renglones en cero empujaban lo propio fuera de la pantalla. */
+    fun visibles(resumen: List<Resumen>, elegido: Paso?): List<Resumen> = resumen.filter { it.cuantos > 0 || it.paso == elegido }
+
     /** Con qué paso abre la pantalla: el primero que espera a quien mira; si nada espera, todos. */
     fun inicial(resumen: List<Resumen>): Paso? = resumen.firstOrNull { it.teTocan > 0 }?.paso
 

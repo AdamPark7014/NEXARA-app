@@ -106,13 +106,13 @@ export const FUNCIONES_PILOTO: readonly FuncionPiloto[] = [
   {
     clave: 'piloto.ia.reporte_uso',
     titulo: 'Reporte diario de la IA',
-    descripcion: 'Avisa a dirección si ayer la IA se portó raro.',
+    descripcion: 'Avisa a dirección si ayer el uso de la IA se salió de lo normal.',
     deFabrica: 'activo',
     alBajar: 'Dirección deja de enterarse del uso raro de la IA.',
   },
   {
     clave: 'ia.compuerta.modo',
-    titulo: 'Cortacorriente de la IA',
+    titulo: 'Pausa automática de la IA cuando falla',
     descripcion: 'Cuenta fallos seguidos y deja una tarjeta a desarrollo.',
     deFabrica: 'observar',
     alSubir: 'Cuando la IA está caída, niega las llamadas con un mensaje claro en vez de insistir.',
@@ -126,7 +126,7 @@ export const FUNCIONES_PILOTO: readonly FuncionPiloto[] = [
   },
   {
     clave: 'ia.relleno_complejidad.modo',
-    titulo: 'Relleno de la complejidad sugerida',
+    titulo: 'Completar la complejidad que falta',
     descripcion: 'Llena la complejidad sugerida de las actividades que no la tienen.',
     deFabrica: 'observar',
     alSubir: 'Permite llenar la complejidad sugerida donde está vacía. Usa la IA: cuesta centavos.',

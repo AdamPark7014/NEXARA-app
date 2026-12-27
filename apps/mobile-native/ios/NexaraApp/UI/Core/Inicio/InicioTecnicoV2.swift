@@ -275,7 +275,8 @@ private struct InicioAhoraContenido: View {
         InicioTecnicoBoton(
             titulo: boton.titulo,
             systemImage: boton.systemImage,
-            estilo: principalDeLaPantalla ? .lleno : .tintado,
+            // Ya enviada, ver las evidencias no es lo que toca: deja de ser el botón fuerte.
+            estilo: principalDeLaPantalla && boton.accion.kind != .ver ? .lleno : .tintado,
             cargando: ocupado,
             identificador: boton.identificador
         ) {

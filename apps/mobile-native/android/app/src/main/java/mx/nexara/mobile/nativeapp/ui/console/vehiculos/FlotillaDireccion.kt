@@ -353,17 +353,19 @@ internal fun FlotillaDireccionContenido(
         }
         error?.let { item { NxErrorBlock(it, onRetry = onReintentar) } }
         datos?.resumen?.let { r ->
+            // Solo las cifras que ya existen: a principio de mes eran cuatro renglones de rayas.
+            val cifras = listOfNotNull(
+                r.costoMes?.takeIf { it > 0 }?.let { Triple("Costo del mes", FlotillaRules.pesos(it), null) },
+                r.km?.takeIf { it > 0 }?.let { Triple("Recorridos", FlotillaRules.km(it), null) },
+                r.porKm?.let { Triple("Por kilómetro", FlotillaRules.pesos2(it), null) },
+                r.aIndirectos?.takeIf { it > 0 }?.let {
+                    Triple("Gastos generales", FlotillaRules.pesos(it), "La parte del costo que no es de un proyecto: oficina y vehículos parados.")
+                },
+            )
             item(key = "este-mes") {
                 NxGrupo(titulo = "Este mes") {
-                    FilaCifra("Costo del mes", FlotillaRules.pesos(r.costoMes?.takeIf { it > 0 }))
-                    FilaCifra("Recorridos", FlotillaRules.km(r.km?.takeIf { it > 0 }))
-                    FilaCifra("Por kilómetro", FlotillaRules.pesos2(r.porKm))
-                    FilaCifra(
-                        "Gastos generales",
-                        FlotillaRules.pesos(r.aIndirectos),
-                        nota = "La parte del costo que no es de un proyecto: oficina y vehículos parados.",
-                        separador = false,
-                    )
+                    if (cifras.isEmpty()) NxFila(principal = "Todavía no hay gastos ni recorridos", negrita = false, flecha = false, separador = false)
+                    cifras.forEachIndexed { i, (etiqueta, valor, nota) -> FilaCifra(etiqueta, valor, nota = nota, separador = i < cifras.lastIndex) }
                 }
             }
         }

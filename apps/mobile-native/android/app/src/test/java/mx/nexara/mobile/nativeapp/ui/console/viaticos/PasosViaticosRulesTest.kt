@@ -68,6 +68,9 @@ class PasosViaticosRulesTest {
             v(id = 3, estatus = "Aprobado").copy(montoAprobado = 900.0, porDepositar = 100.0),
         )
         val pasos = PasosViaticosRules.resumen(lista, gestora)
+        // Los pasos en cero no se pintan, salvo el que se está viendo.
+        assertEquals(pasos.filter { it.cuantos > 0 }, PasosViaticosRules.visibles(pasos, null))
+        assertEquals(listOf(Paso.CERRADO), PasosViaticosRules.visibles(PasosViaticosRules.resumen(emptyList(), gestora), Paso.CERRADO).map { it.paso })
         assertEquals(2, pasos[1].cuantos)
         assertEquals(90_000L, pasos[1].centavos)
         assertEquals("Te tocan 2", pasos[1].detalle)

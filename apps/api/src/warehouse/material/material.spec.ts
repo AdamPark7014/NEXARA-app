@@ -43,8 +43,9 @@ describe('reglas del material', () => {
   });
 
   it('lo dice en una frase', () => {
-    expect(enUnaFrase([{ cantidad: '20.0000', nombre: 'Conector' }, { cantidad: 1, nombre: 'Bobina' }])).toBe('20 Conector y 1 Bobina');
-    expect(enUnaFrase([{ cantidad: 80, nombre: 'Cable UTP', unidad: 'm' }, { cantidad: 2, nombre: 'Conector', unidad: 'pz' }])).toBe('80 m de Cable UTP y 2 Conector');
+    expect(enUnaFrase([{ cantidad: '20.0000', nombre: 'Conector' }, { cantidad: 1, nombre: 'Bobina' }])).toBe('20 pz de Conector y 1 pz de Bobina');
+    expect(enUnaFrase([{ cantidad: 2, nombre: 'Taquete', unidad: 'Caja' }, { cantidad: 1, nombre: 'Cinta', unidad: 'Rollo' }])).toBe('2 cajas de Taquete y 1 rollo de Cinta');
+    expect(enUnaFrase([{ cantidad: 80, nombre: 'Cable UTP', unidad: 'm' }, { cantidad: 2, nombre: 'Conector', unidad: 'pz' }])).toBe('80 m de Cable UTP y 2 pz de Conector');
   });
 });
 
@@ -95,7 +96,7 @@ describe('los dos caminos', () => {
     const { s, almacen, avisos } = build();
     await s.pedir(pide, OSCAR, 7);
     expect(almacen.createReservation).not.toHaveBeenCalled();
-    expect(avisos.notifyMaterialRequested).toHaveBeenCalledWith(expect.objectContaining({ persona: 'Oscar', que: '10 Conector RJ45' }));
+    expect(avisos.notifyMaterialRequested).toHaveBeenCalledWith(expect.objectContaining({ persona: 'Oscar', que: '10 pz de Conector RJ45' }));
   });
 
   it('asignar nace apartado, con su reserva y su aviso', async () => {
@@ -160,7 +161,7 @@ describe('entregar, comprobar y devolver', () => {
     const parte = build({ fila: { estatus: 'ENTREGADO', entregadoPorId: 1, items: [item] } });
     await parte.s.comprobar(1, { fotos: foto, items: '[{"id":11,"cantidad":7}]' }, OSCAR, 7);
     expect(parte.prisma.materialSolicitud.updateMany.mock.calls[0][0].data.estatus).toBe('POR_DEVOLVER');
-    expect(parte.avisos.notifyMaterial.mock.calls[0][0].message).toBe('Oscar regresa 3 Conector RJ45.');
+    expect(parte.avisos.notifyMaterial.mock.calls[0][0].message).toBe('Oscar regresa 3 pz de Conector RJ45.');
   });
 
   it('nadie comprueba lo de otro', async () => {

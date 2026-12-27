@@ -317,7 +317,8 @@ fun ProyectoDetalleScreen(
                             discreta = hayPasoAsignable,
                         )
                     }
-                    ProyectoDetalleRules.siguientePaso(p)?.takeIf { gestiona }?.let { paso ->
+                    // Con el paso que toca abajo («Asignar levantamiento»), «programar el trabajo» pedía lo mismo dos veces.
+                    ProyectoDetalleRules.siguientePaso(p)?.takeIf { gestiona && !(hayPasoAsignable && it.accion == ProyectoDetalleRules.AccionDePaso.ACTIVIDAD) }?.let { paso ->
                         item(key = "siguiente") {
                             val cotizacionId = p.cotizacion?.id
                             SiguientePasoTarjeta(

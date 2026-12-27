@@ -50,6 +50,7 @@ enum ActivityAdjuntosRules {
 
     static let titulo = "Documentos"
     static let subtitulo = "Opcional: PowerPoint, Excel, Word o PDF"
+    static let subtituloEvidencia = "PDF, Excel, Word o PowerPoint"
     static let vacio = "Aún no hay archivos"
     static let adjuntar = "Adjuntar archivo"
     static let subiendo = "Subiendo…"

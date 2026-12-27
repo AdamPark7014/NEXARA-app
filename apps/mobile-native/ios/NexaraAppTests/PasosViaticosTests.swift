@@ -62,6 +62,9 @@ final class PasosViaticosTests: XCTestCase {
             try v(#""montoAprobado":900,"porDepositar":100"#, id: 3, estatus: "Aprobado"),
         ]
         let pasos = Rules.resumen(lista, gestora)
+        // Los pasos en cero no se pintan, salvo el que se está viendo.
+        XCTAssertEqual(Rules.visibles(pasos, elegido: nil), pasos.filter { $0.cuantos > 0 })
+        XCTAssertEqual(Rules.visibles(Rules.resumen([], gestora), elegido: .cerrado).map(\.paso), [.cerrado])
         XCTAssertEqual(pasos[1].cuantos, 2)
         XCTAssertEqual(pasos[1].centavos, 90_000)
         XCTAssertEqual(pasos[1].detalle, "Te tocan 2")

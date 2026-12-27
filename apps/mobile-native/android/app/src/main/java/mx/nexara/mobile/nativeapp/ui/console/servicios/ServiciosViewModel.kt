@@ -77,6 +77,9 @@ class ServiciosViewModel(app: Application) : AndroidViewModel(app) {
     val miId: Long? get() = repo.miId()
     private var arrancado = false
 
+    /** Quien gestiona y no atiende ninguno abre en «Abiertos»: «Míos» le salía siempre vacío. */
+    private var vistaTocada = false
+
     fun arrancar() {
         if (arrancado) return
         arrancado = true
@@ -88,6 +91,7 @@ class ServiciosViewModel(app: Application) : AndroidViewModel(app) {
     fun descartarAviso() = _state.update { it.copy(aviso = null) }
 
     fun cambiarVista(v: ServiciosRules.Vista) {
+        vistaTocada = true
         _state.update { it.copy(vista = v, cifra = null) }
         if (v == ServiciosRules.Vista.TERMINADOS && _state.value.terminados == null) cargarTerminados()
     }
@@ -174,6 +178,7 @@ class ServiciosViewModel(app: Application) : AndroidViewModel(app) {
                     clientes = v?.let { it.first.clientes.orEmpty() } ?: s.clientes,
                     archivadosConteo = v?.let { it.first.archivados ?: 0 } ?: s.archivadosConteo,
                     mios = mios,
+                    vista = if (!vistaTocada && v?.first?.nivel == "gestion" && mios.isNullOrEmpty()) ServiciosRules.Vista.ABIERTOS else s.vista,
                     abiertos = v?.second ?: s.abiertos,
                     error = if (mios == null) falla else null,
                     aviso = if (mios != null) falla else null,

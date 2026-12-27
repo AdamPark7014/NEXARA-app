@@ -136,12 +136,12 @@ enum TeamEvidenceUI {
     static func alcanceTexto(_ data: TeamEvidenceResponse) -> String {
         let base: String
         switch data.alcance ?? "" {
-        case "todo": base = "Ves a toda la cadena."
+        case "todo": base = ""
         case "equipo": base = "Ves lo que hizo tu equipo a partir de ti."
         default: base = "Estas son tus evidencias."
         }
         let soloLectura = data.soloLectura == true && data.alcance != "propio"
-        return soloLectura ? base + " Solo lectura: puedes ver todo, no revisar." : base
+        return (soloLectura ? base + " Solo lectura: puedes ver todo, no revisar." : base).trimmingCharacters(in: .whitespaces)
     }
 
     /// La devolución más reciente (las revisiones llegan de la más nueva a la más vieja).
@@ -747,7 +747,7 @@ struct TeamEvidenceView: View {
                 if cadena.count > 1 {
                     Text(cadena.joined(separator: " › ")).foregroundStyle(NxColors.fg2)
                 }
-                Text(alcance).foregroundStyle(NxColors.muted)
+                if !alcance.isEmpty { Text(alcance).foregroundStyle(NxColors.muted) }
                 // Un chip de estado y una sola línea con las cuentas, igual que en Android.
                 if resumen.ejecutores > 0 {
                     Text(

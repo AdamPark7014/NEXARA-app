@@ -100,7 +100,7 @@ fun RevisionVehiculosScreen(vm: RevisionVehiculosViewModel = viewModel()) {
         if (!puedeRevisar) {
             NxEmptyState(
                 title = "Solo quien revisa vehículos",
-                subtitle = "Esta bandeja es de la gestora de vehículos y de dirección.",
+                subtitle = "Esta bandeja es de quien gestiona los vehículos y de dirección.",
                 icon = Icons.Outlined.DirectionsCar,
             )
         } else {

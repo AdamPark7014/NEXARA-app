@@ -1294,7 +1294,7 @@ internal fun TodoAlDiaCard(hechasHoy: Int, onVerTodas: (() -> Unit)?) {
                 Icon(Icons.Outlined.TaskAlt, contentDescription = null, tint = c.successText, modifier = Modifier.size(24.dp))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("Sin actividades pendientes", style = MaterialTheme.typography.titleMedium, color = c.fg)
+                Text(if (hechasHoy > 0) "Sin actividades pendientes" else "Sin actividades asignadas", style = MaterialTheme.typography.titleMedium, color = c.fg)
                 Text(
                     when {
                         hechasHoy == 1 -> "Terminaste 1 actividad hoy."

@@ -218,12 +218,13 @@ fun TeamEvidenceSection(
             }
             if (cadena.size > 1) Text(cadena.joinToString(" › "), fontSize = 13.sp, color = NxColors.Fg2)
             val alcanceTexto = when (current.alcance) {
-                "todo" -> "Ves a toda la cadena."
+                "todo" -> ""
                 "equipo" -> "Ves lo que hizo tu equipo a partir de ti."
                 else -> "Estas son tus evidencias."
             }
             val soloLectura = if (current.soloLectura == true && current.alcance != "propio") " Solo lectura: puedes ver todo, no revisar." else ""
-            Text("$alcanceTexto$soloLectura", fontSize = 13.sp, color = NxColors.Muted)
+            val aviso = "$alcanceTexto$soloLectura".trim()
+            if (aviso.isNotEmpty()) Text(aviso, fontSize = 13.sp, color = NxColors.Muted)
             // Un chip de estado y una sola línea con las cuentas, igual que en iPhone.
             if (ejecutores > 0) {
                 val cerrada = current.activity?.fechaFinalizacion

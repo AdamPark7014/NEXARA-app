@@ -66,7 +66,7 @@ export const APPROVAL_CHAINS: Record<ApprovalFlow, ApprovalStep[]> = {
 
   // ─── VEHÍCULOS ───────────────────────────────────────────────────
   vehicles: [
-    { role: ROLES.COORD_ADMIN, label: 'Gestión de vehículos (Liz)', isFinal: true },
+    { role: ROLES.COORD_ADMIN, label: 'Gestión de vehículos', isFinal: true },
   ],
 
   // ─── MULTAS ──────────────────────────────────────────────────────

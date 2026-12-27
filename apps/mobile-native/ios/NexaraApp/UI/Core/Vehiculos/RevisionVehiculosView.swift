@@ -48,7 +48,7 @@ struct RevisionVehiculosAcceso: View {
 
 // MARK: - Bandeja
 
-/// «Revisión» de vehículos (la bandeja de la gestora de vehículos y de dirección): arriba lo que la IA vio al
+/// «Revisión» de vehículos (la bandeja de quien gestiona los vehículos y de dirección): arriba lo que la IA vio al
 /// regreso de cada unidad y abajo las incidencias abiertas. Confirmar un daño abre una incidencia; descartarlo
 /// le enseña a la IA. Cobrar al responsable lo aprueba dirección (la API lo cuida; aquí solo se ofrece a quien
 /// puede). Va dentro del `NavigationStack` del shell.
@@ -70,7 +70,7 @@ struct RevisionVehiculosView: View {
                 ScrollView {
                     NxEmptyState(
                         title: "Solo quien revisa vehículos",
-                        subtitle: "Esta bandeja es de la gestora de vehículos y de dirección.",
+                        subtitle: "Esta bandeja es de quien gestiona los vehículos y de dirección.",
                         systemImage: "lock"
                     )
                 }

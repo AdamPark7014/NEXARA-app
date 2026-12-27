@@ -14,7 +14,7 @@ describe('approval-policy (viaticos 21-12-2026, vehicles 15-11-2026)', () => {
   it('vehicles: solo coord_admin y luego ceo, final directo', () => {
     const steps = getRequiredApprovers('vehicles', 0);
     expect(steps.map((s) => s.role)).toEqual([ROLES.COORD_ADMIN]);
-    expect(steps[0].label).toBe('Gestión de vehículos (Liz)');
+    expect(steps[0].label).toBe('Gestión de vehículos');
     expect(steps[0].isFinal).toBe(true);
   });
 

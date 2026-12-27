@@ -75,7 +75,7 @@ internal fun HojaPersonas(
     sinPersonas: String = "No hay a quién elegir.",
     subtitulo: String? = null,
     /** Lo que dice el botón con tantas elegidas. */
-    etiqueta: (Int) -> String = { "Listo ($it)" },
+    etiqueta: (Int) -> String = { if (it > 0) "Listo ($it)" else "Listo" },
     guardando: Boolean = false,
     /** Por qué no se puede seguir sin nadie elegido; sin texto, sí se puede. */
     motivoSinNadie: String? = null,

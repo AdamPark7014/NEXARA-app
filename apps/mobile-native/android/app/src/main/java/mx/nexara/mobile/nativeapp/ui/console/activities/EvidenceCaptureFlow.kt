@@ -856,7 +856,7 @@ fun EvidenceCaptureFlow(
                 enabled = !busy && drafts.size < MAX_EVIDENCE_PHOTOS,
                 icon = NxGlyph.PHOTO.icon,
                 hint = if (deEscritorio) {
-                    "Adjunta abajo el archivo de lo que hiciste o toma una foto."
+                    "Adjunta el archivo de lo que hiciste o toma una foto."
                 } else {
                     "Faltan ${photoRequired - drafts.size} foto${if (photoRequired - drafts.size == 1) "" else "s"} para seguir."
                 },
@@ -865,7 +865,7 @@ fun EvidenceCaptureFlow(
                     error = null
                     cameraKind = KIND_EVIDENCE
                 },
-                secondaryLabel = "Adjuntar",
+                secondaryLabel = if (deEscritorio) "Adjuntar foto" else "Adjuntar",
                 onSecondary = { abrirAdjunto(KIND_EVIDENCE) },
             )
             step == STEP_PHOTOS -> EvidenceDockAction(
@@ -1111,21 +1111,31 @@ fun EvidenceCaptureFlow(
                 }
 
                 step == STEP_PHOTOS -> StepCard(
+                    // De escritorio lo dicen la tarjeta del archivo y el pie de los botones: aquí salía por tercera vez.
                     description = if (deEscritorio) {
-                        "Adjunta el archivo (PDF, Excel, Word, PowerPoint) o toma una foto."
+                        null
                     } else {
                         "Toma o adjunta al menos $photoRequired fotos del trabajo, con o sin GPS."
                     },
                 ) {
                     if (deEscritorio) {
-                        ActividadAdjuntosSection(activityId = activity.id, onCuantos = { archivos = it })
+                        ActividadAdjuntosSection(activityId = activity.id, comoEvidencia = true, onCuantos = { archivos = it })
                     }
                     DraftGrid(
                         drafts = drafts,
                         enabled = !busy,
                         onRemove = { index -> removeDraftPhoto(index) },
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Con el pie a la vista, «Tomar foto» y «Adjuntar» ya están abajo: aquí solo queda lo que el pie deja de ofrecer.
+                    if (dockHost != null && hechas >= photoRequired) {
+                        NxSecondaryButton(
+                            text = if (deEscritorio) "Adjuntar foto" else "Adjuntar",
+                            onClick = { abrirAdjunto(KIND_EVIDENCE) },
+                            enabled = !busy && drafts.size < MAX_EVIDENCE_PHOTOS,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    if (dockHost == null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         NxSecondaryButton(
                             text = "Tomar foto",
                             onClick = {

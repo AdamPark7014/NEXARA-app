@@ -114,6 +114,11 @@ enum PasosViaticosRules {
         }
     }
 
+    /// Solo los pasos con algo (o el que se está viendo): cinco renglones en cero empujaban lo propio fuera de la pantalla.
+    static func visibles(_ resumen: [Resumen], elegido: Paso?) -> [Resumen] {
+        resumen.filter { $0.cuantos > 0 || $0.paso == elegido }
+    }
+
     /// Con qué paso abre la pantalla: el primero que espera a quien mira; si nada espera, todos.
     static func inicial(_ resumen: [Resumen]) -> Paso? { resumen.first { $0.teTocan > 0 }?.paso }
 

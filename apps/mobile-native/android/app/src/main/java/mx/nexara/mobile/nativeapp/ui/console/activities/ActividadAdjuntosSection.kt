@@ -86,6 +86,8 @@ fun ActividadAdjuntosSection(
     refreshKey: Int = 0,
     /** Avisos breves (snackbar de la pantalla): «Archivo adjuntado», «Archivo quitado»… */
     onAviso: (String) -> Unit = {},
+    /** Es el paso de evidencia de un trabajo de escritorio: ahí el archivo es lo que se pide, no algo opcional. */
+    comoEvidencia: Boolean = false,
     /** Cuántos archivos quedan, cada vez que cambia la lista (la evidencia de escritorio los cuenta). */
     onCuantos: (Int) -> Unit = {},
 ) {
@@ -195,7 +197,7 @@ fun ActividadAdjuntosSection(
         }
         NxSectionHeader(
             title = ActividadAdjuntosRules.TITULO,
-            subtitle = ActividadAdjuntosRules.SUBTITULO,
+            subtitle = if (comoEvidencia) ActividadAdjuntosRules.SUBTITULO_EVIDENCIA else ActividadAdjuntosRules.SUBTITULO,
             trailing = cuantos,
         )
         Spacer(Modifier.height(8.dp))

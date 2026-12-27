@@ -141,11 +141,11 @@ struct PagoSemanalView: View {
         if d.montosOcultos == true {
             // RH revisa y corrige los días aunque no vea dinero.
             NxFormGroup { filaDeControl }
-            NxEmptyState(
-                title: "Montos ocultos",
-                subtitle: "Los montos los ven dirección y contabilidad.",
-                systemImage: "banknote"
-            )
+            // Una línea y no un vacío a media pantalla: lo que RH viene a revisar es el control de arriba.
+            Text("Revisa y corrige los días en «Control de la semana». Los montos los ven dirección y contabilidad.")
+                .font(NxType.bodySmall)
+                .foregroundStyle(NxColors.muted)
+                .frame(maxWidth: .infinity, alignment: .leading)
         } else if todas.isEmpty {
             NxEmptyState(
                 title: "Nadie en esta semana",

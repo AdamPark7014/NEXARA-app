@@ -16,6 +16,8 @@ struct ActivityAdjuntosSection: View {
     var refreshToken: Int = 0
     /// Aviso corto abajo (el snackbar del detalle).
     var onAviso: ((String) -> Void)? = nil
+    /// Es el paso de evidencia de un trabajo de escritorio: ahí el archivo es lo que se pide, no algo opcional.
+    var comoEvidencia = false
     /// Cuántos archivos quedan, cada vez que cambia la lista (la evidencia de escritorio los cuenta).
     var onCuantos: ((Int) -> Void)? = nil
 
@@ -105,7 +107,7 @@ struct ActivityAdjuntosSection: View {
                 .font(NxType.titleSmall)
                 .foregroundStyle(NxColors.fg)
                 .accessibilityAddTraits(.isHeader)
-            Text(ActivityAdjuntosRules.subtitulo)
+            Text(comoEvidencia ? ActivityAdjuntosRules.subtituloEvidencia : ActivityAdjuntosRules.subtitulo)
                 .font(.system(size: 13))
                 .foregroundStyle(NxColors.muted)
                 .fixedSize(horizontal: false, vertical: true)

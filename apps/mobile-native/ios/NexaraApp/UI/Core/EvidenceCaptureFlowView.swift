@@ -260,10 +260,10 @@ struct EvidenceCaptureFlowView: View {
                     enabled: !busy && fotosEnviando == 0 && tomadas < Self.maxEvidencePhotos,
                     systemImage: "camera.fill",
                     hint: deEscritorio
-                        ? "Adjunta abajo el archivo de lo que hiciste o toma una foto."
+                        ? "Adjunta el archivo de lo que hiciste o toma una foto."
                         : "Faltan \(faltan) foto\(faltan == 1 ? "" : "s") para seguir.",
                     onPrimary: tomarFoto,
-                    secondaryLabel: "Adjuntar",
+                    secondaryLabel: deEscritorio ? "Adjuntar foto" : "Adjuntar",
                     onSecondary: {
                         errorText = nil
                         campoAdjunto = nil
@@ -843,13 +843,14 @@ struct EvidenceCaptureFlowView: View {
 
     private var evidencePhotosAction: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(deEscritorio
-                 ? "Adjunta el archivo de lo que hiciste (PDF, Excel, Word, PowerPoint) o toma una foto."
-                 : "Toma o adjunta al menos \(photoRequired) fotos del trabajo, con o sin GPS.")
-                .font(NxType.bodySmall)
-                .foregroundStyle(NxColors.muted)
+            // De escritorio lo dicen la tarjeta del archivo y el pie de los botones: aquí salía por tercera vez.
+            if !deEscritorio {
+                Text("Toma o adjunta al menos \(photoRequired) fotos del trabajo, con o sin GPS.")
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
+            }
             if deEscritorio {
-                ActivityAdjuntosSection(activityId: activityId, puedeAdjuntar: true, onCuantos: { archivosVistos = $0 })
+                ActivityAdjuntosSection(activityId: activityId, puedeAdjuntar: true, comoEvidencia: true, onCuantos: { archivosVistos = $0 })
             }
             if isCorrection && !(flow?.photoList.isEmpty ?? true) {
                 Text("Las fotos que envíes reemplazan a las anteriores.")
@@ -912,27 +913,32 @@ struct EvidenceCaptureFlowView: View {
                     .font(.system(size: 12))
                     .foregroundStyle(NxColors.muted)
             }
+            // Con el pie a la vista, «Tomar foto» y «Adjuntar» ya están abajo: aquí solo queda lo que el pie deja de ofrecer.
             HStack(spacing: 8) {
-                Button {
-                    errorText = nil
-                    camera = CameraRequest(step: CoreEvidence.evidencePhotos)
-                } label: {
-                    Label("Tomar foto", systemImage: "camera.fill")
-                        .frame(maxWidth: .infinity)
+                if dockHost == nil {
+                    Button {
+                        errorText = nil
+                        camera = CameraRequest(step: CoreEvidence.evidencePhotos)
+                    } label: {
+                        Label("Tomar foto", systemImage: "camera.fill")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(NxSecondaryButtonStyle())
+                    .disabled(busy || confirmedPhotoURLs.count >= Self.maxEvidencePhotos)
                 }
-                .buttonStyle(NxSecondaryButtonStyle())
-                .disabled(busy || confirmedPhotoURLs.count >= Self.maxEvidencePhotos)
 
-                Button {
-                    errorText = nil
-                    campoAdjunto = nil
-                    showAttachMenu = true
-                } label: {
-                    Label("Adjuntar", systemImage: "paperclip")
-                        .frame(maxWidth: .infinity)
+                if dockHost == nil || hechas >= photoRequired {
+                    Button {
+                        errorText = nil
+                        campoAdjunto = nil
+                        showAttachMenu = true
+                    } label: {
+                        Label(deEscritorio ? "Adjuntar foto" : "Adjuntar", systemImage: "paperclip")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(NxSecondaryButtonStyle())
+                    .disabled(busy || confirmedPhotoURLs.count >= Self.maxEvidencePhotos)
                 }
-                .buttonStyle(NxSecondaryButtonStyle())
-                .disabled(busy || confirmedPhotoURLs.count >= Self.maxEvidencePhotos)
             }
             .font(NxType.bodyMedium)
             if dockHost == nil {

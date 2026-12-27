@@ -41,6 +41,7 @@ class MaterialRulesTest {
         assertEquals(12.0, MaterialRules.cantidad(" 12 ", "pz")!!, 0.0)
         listOf("", "-1", "1.234", "doce").forEach { assertNull(MaterialRules.cantidad(it, "m")) }
         assertEquals("1,200 pz", MaterialRules.conUnidad(1200.0, "pz"))
+        assertEquals("2 cajas", MaterialRules.conUnidad(2.0, "Caja"))
         assertEquals("1200", MaterialRules.comoTexto(1200.0))
         assertEquals("30.5", MaterialRules.comoTexto(30.5))
     }

@@ -67,7 +67,7 @@ struct HojaPersonas: View {
     let onCerrar: () -> Void
     let onConfirmar: (Set<Int>) -> Void
     /// Lo que dice el botón con tantas elegidas.
-    var etiqueta: (Int) -> String = { "Listo (\($0))" }
+    var etiqueta: (Int) -> String = { $0 > 0 ? "Listo (\($0))" : "Listo" }
     var guardando = false
     /// Por qué no se puede seguir sin nadie elegido; sin texto, sí se puede.
     var motivoSinNadie: String?
@@ -82,7 +82,7 @@ struct HojaPersonas: View {
 
     init(
         titulo: String, subtitulo: String? = nil, fuente: ReunionPersonasFuente, elegidas: Set<Int>, varias: Bool = true,
-        etiqueta: @escaping (Int) -> String = { "Listo (\($0))" }, guardando: Bool = false, motivoSinNadie: String? = nil,
+        etiqueta: @escaping (Int) -> String = { $0 > 0 ? "Listo (\($0))" : "Listo" }, guardando: Bool = false, motivoSinNadie: String? = nil,
         nota: String? = nil, quiza: [Int] = [], soloEntre: Set<Int>? = nil,
         onCerrar: @escaping () -> Void, onConfirmar: @escaping (Set<Int>) -> Void
     ) {

@@ -39,6 +39,7 @@ final class MaterialReglasTests: XCTestCase {
         XCTAssertEqual(M.cantidad(" 12 ", unidad: "pz"), 12)
         for malo in ["", "-1", "1.234", "doce"] { XCTAssertNil(M.cantidad(malo, unidad: "m")) }
         XCTAssertEqual(M.conUnidad(1200, "pz"), "1,200 pz")
+        XCTAssertEqual(M.conUnidad(2, "Caja"), "2 cajas")
         XCTAssertEqual(M.comoTexto(1200), "1200")
         XCTAssertEqual(M.comoTexto(30.5), "30.5")
     }

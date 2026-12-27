@@ -265,18 +265,33 @@ struct FlotillaDireccionView<Encabezado: View>: View {
     /// Las cifras del mes, como filas de una lista agrupada (etiqueta a la izquierda, cifra tabular a la derecha). El
     /// dinero va con centavos y, en los resúmenes, con la moneda.
     private func cifras(_ r: ResumenMes) -> some View {
-        NxAgrupada(titulo: "Este mes") {
-            FilaCifra(etiqueta: "Costo del mes", valor: (r.costoMes ?? 0) > 0 ? FlotillaRules.pesos(r.costoMes) : "—")
-            NxAgrupadaDivisor()
-            FilaCifra(etiqueta: "Recorridos", valor: (r.km ?? 0) > 0 ? FlotillaRules.km(r.km) : "—")
-            NxAgrupadaDivisor()
-            FilaCifra(etiqueta: "Por kilómetro", valor: FlotillaRules.pesos(r.porKm))
-            NxAgrupadaDivisor()
-            FilaCifra(
-                etiqueta: "Gastos generales",
-                valor: FlotillaRules.pesos(r.aIndirectos),
-                nota: "La parte del costo que no es de un proyecto: oficina y vehículos parados."
-            )
+        let hayCosto = (r.costoMes ?? 0) > 0
+        let hayKm = (r.km ?? 0) > 0
+        let hayGenerales = (r.aIndirectos ?? 0) > 0
+        // Solo las cifras que ya existen: a principio de mes eran cuatro renglones de rayas.
+        return NxAgrupada(titulo: "Este mes") {
+            if !hayCosto && !hayKm && r.porKm == nil && !hayGenerales {
+                NxFila(titulo: "Todavía no hay gastos ni recorridos")
+            }
+            if hayCosto {
+                FilaCifra(etiqueta: "Costo del mes", valor: FlotillaRules.pesos(r.costoMes))
+                if hayKm || r.porKm != nil || hayGenerales { NxAgrupadaDivisor() }
+            }
+            if hayKm {
+                FilaCifra(etiqueta: "Recorridos", valor: FlotillaRules.km(r.km))
+                if r.porKm != nil || hayGenerales { NxAgrupadaDivisor() }
+            }
+            if r.porKm != nil {
+                FilaCifra(etiqueta: "Por kilómetro", valor: FlotillaRules.pesos(r.porKm))
+                if hayGenerales { NxAgrupadaDivisor() }
+            }
+            if hayGenerales {
+                FilaCifra(
+                    etiqueta: "Gastos generales",
+                    valor: FlotillaRules.pesos(r.aIndirectos),
+                    nota: "La parte del costo que no es de un proyecto: oficina y vehículos parados."
+                )
+            }
         }
     }
 

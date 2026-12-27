@@ -340,8 +340,12 @@ internal fun PerfilConIa(ia: PerfilIaEstado, actual: PerfilActualBody?, onPerfil
             ia.hecho?.takeIf { !ia.ocupada }?.let { p ->
                 Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (ia.armado) {
-                        Renglon(Icons.Filled.CheckCircle, NxColors.Brand, p.resumen.orEmpty())
-                        if (p.origen == "regla") Renglon(Icons.Outlined.ErrorOutline, NxColors.WarningText, "La IA no contestó: revisa que esté como lo pediste.")
+                        // Sin la IA no hay palomita: el aviso y el «hecho» juntos se contradecían.
+                        if (p.origen == "regla") {
+                            Renglon(Icons.Outlined.ErrorOutline, NxColors.WarningText, "La IA no contestó: revisa que esté como lo pediste. ${p.resumen.orEmpty()}".trim())
+                        } else {
+                            Renglon(Icons.Filled.CheckCircle, NxColors.Brand, p.resumen.orEmpty())
+                        }
                     } else {
                         Renglon(Icons.Outlined.ErrorOutline, NxColors.WarningText, p.resumen.orEmpty())
                     }
