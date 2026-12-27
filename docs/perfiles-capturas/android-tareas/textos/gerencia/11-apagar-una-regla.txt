@@ -1,12 +1,13 @@
 Resumen
 Reglas
 Empresa
+Envíos repetidos
 Detecta el mismo envío dos veces: doble toque o cola sin señal.
 Escalación de aprobaciones
 Avisa a quien decide cuando algo lleva horas de jornada esperando.
-Cortacorriente de la IA
+Pausa automática de la IA cuando falla
 Cuenta fallos seguidos y deja una tarjeta a desarrollo.
-Relleno de la complejidad sugerida
+Completar la complejidad que falta
 Llena la complejidad sugerida de las actividades que no la tienen.
 Apagadas
 Mirar las evidencias antes que el jefe
@@ -18,7 +19,6 @@ Cinco pasos con fotos, y la actividad para la que sale.
 Historial que no se borra
 Guarda el Historial en su propia tabla, sin el borrado a los 90 días.
 Deshacer un cambio desde el Historial
-Devuelve un cambio a como estaba, solo en actividades, proyectos y vehículos.
 Volver
 Centro de control
 Inicio

@@ -20,16 +20,6 @@ Por comprobar
 Quien gastó sube sus tickets
 1
 $260.00
-Paso 4, Tickets por revisar: 0. Administración
-4
-Tickets por revisar
-Administración
-0
-Paso 5, Cerrados: 0. Comprobados o rechazados
-5
-Cerrados
-Comprobados o rechazados
-0
 Por autorizar
 Marco Ruiz. Comida del equipo. $480.00. Cámaras Plantel Norte. Te toca a ti.
 Pablo Nieto. Gasolina al Plantel Norte. $350.00. Cámaras Plantel Norte. Con project manager.

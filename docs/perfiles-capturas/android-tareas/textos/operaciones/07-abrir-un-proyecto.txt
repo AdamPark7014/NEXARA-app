@@ -5,9 +5,6 @@ Diego Santillán · Responsable
 Colegio Montebello
 Arrancar proyecto
 Editar el plan
-Siguiente paso: programar el trabajo
-Falta decidir quién hace qué y cuándo.
-Nueva actividad
 Toca: levantamiento
 Asigna a la gente y diles qué documentar; la IA te ayuda a redactarlo.
 Asignar levantamiento
@@ -18,5 +15,11 @@ Alcance
 0
 Requerimientos
 Al plan le faltan 6 cosas
+Objetivo y entregable
+Cronograma
+Actividad ligada
+Equipo con su papel
+Trabajo cerrado
+Acta de entrega
 Volver
 Proyecto

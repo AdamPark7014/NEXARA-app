@@ -1,13 +1,18 @@
 Bajo mínimo
 Inventario
 Movimientos
-Código de barras o etiqueta
-Código de barras o etiqueta
-Escanear con la cámara
-REQ-000002 enviado. Te avisamos cuando lo decidan.
-Ocultar el aviso
-Nada bajo mínimo
-Ningún producto está por acabarse. Toca para ver el inventario.
+Cable UTP Cat 6
+En existencia
+Hay 610 · Almacén central
+Conector RJ45 Cat 6
+En existencia
+Hay 200 · Almacén central
+Cámara domo 4 MP
+En existencia
+Hay 6 · Almacén central
+Tubo conduit 3/4
+En existencia
+Hay 45 · 12 reservados · Almacén central
 Material para el personal
 Pedir, asignar, entregar y comprobar
 Pedir compra
@@ -20,7 +25,6 @@ Comparar proveedores
 Pide precio a varios y elige
 Proveedores
 0 registrados
-Hace falta un conteo
 Volver
 Almacén
 En curso: Cotizar accesos del Colegio Montebello, llevas 1 minutos. Toca para abrir.

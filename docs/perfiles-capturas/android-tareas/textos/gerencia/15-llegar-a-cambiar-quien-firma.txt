@@ -7,7 +7,7 @@ Subir el paso 1
 Bajar el paso 1
 Quitar el paso 1
 Quién firma: Coordinador Administrativo
-Gestión de vehículos (Liz)
+Gestión de vehículos
 Nombre del paso
 $
 Desde (opcional)

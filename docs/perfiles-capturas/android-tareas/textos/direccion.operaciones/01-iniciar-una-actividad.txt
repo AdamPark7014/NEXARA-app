@@ -11,16 +11,15 @@ Hecho
 Empezar
 2
 Evidencia de lo que hiciste
-Adjunta el archivo (PDF, Excel, Word, PowerPoint) o toma una foto.
 Documentos
-Opcional: PowerPoint, Excel, Word o PDF
+PDF, Excel, Word o PowerPoint
 Aún no hay archivos
 Adjuntar archivo
+3
+Formulario
 Tomar foto
-Adjuntar
-Tomar foto
-Adjuntar
+Adjuntar foto
 Pausar
-Adjunta abajo el archivo de lo que hiciste o toma una foto.
+Adjunta el archivo de lo que hiciste o toma una foto.
 Volver
 Detalle de actividad
