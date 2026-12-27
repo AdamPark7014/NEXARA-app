@@ -5,6 +5,7 @@ import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
 import kotlin.math.roundToInt
 import mx.nexara.mobile.nativeapp.data.api.AtencionPersonaDto
+import mx.nexara.mobile.nativeapp.data.api.DesempenoFilaDto
 import mx.nexara.mobile.nativeapp.data.api.DesempenoResumenDto
 
 /**
