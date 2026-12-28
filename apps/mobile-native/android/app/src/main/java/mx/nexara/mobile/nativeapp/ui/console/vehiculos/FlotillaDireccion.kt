@@ -572,8 +572,8 @@ private fun FilaVehiculo(v: VehiculoFlotaDto, delMes: VehiculoDelMesDto?, separa
         servicio?.estado == "VENCIDO" -> "Servicio vencido" to NxTone.Danger
         servicio?.estado == "PRONTO" -> "Servicio pronto" to NxTone.Warning
         !v.conductor?.nombre.isNullOrBlank() -> "En uso" to NxTone.Brand
-        !v.apartadaPara.isNullOrBlank() -> "Apartada" to NxTone.Info
-        !v.pedidaPor.isNullOrBlank() -> "Pedida" to NxTone.Warning
+        !v.apartadaPara.isNullOrBlank() -> "Por recoger" to NxTone.Info
+        !v.pedidaPor.isNullOrBlank() -> "Por aprobar" to NxTone.Warning
         else -> "Disponible" to NxTone.Neutral
     }
     val delMesTexto = listOfNotNull(

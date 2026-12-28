@@ -154,8 +154,8 @@ enum FlotillaRules {
         if let conductor = v.conductor?.nombre, !conductor.isEmpty {
             return EstadoMostrado(texto: textoEnUso, tono: .marca)
         }
-        if v.apartadaPara?.isEmpty == false { return EstadoMostrado(texto: "Apartada", tono: .info) }
-        if v.pedidaPor?.isEmpty == false { return EstadoMostrado(texto: "Pedida", tono: .aviso) }
+        if v.apartadaPara?.isEmpty == false { return EstadoMostrado(texto: "Por recoger", tono: .info) }
+        if v.pedidaPor?.isEmpty == false { return EstadoMostrado(texto: "Por aprobar", tono: .aviso) }
         if v.disponible { return EstadoMostrado(texto: textoDisponible, tono: .neutro) }
         let crudo = v.estatus.trimmingCharacters(in: .whitespacesAndNewlines)
         return EstadoMostrado(texto: crudo.isEmpty ? "Sin asignar" : NxStatusText.label(crudo), tono: .neutro)

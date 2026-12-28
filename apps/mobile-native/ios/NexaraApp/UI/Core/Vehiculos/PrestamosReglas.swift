@@ -273,7 +273,7 @@ enum PrestamosReglas {
         if v.atrasado == true { return ("Va tarde", .danger) }
         if v.extension != nil { return ("Pide más tiempo", .warning) }
         if afuera(v) { return ("Prestado", .info) }
-        if v.estado == "APARTADO" { return ("Por salir", .info) }
+        if v.estado == "APARTADO" { return ("Por recoger", .info) }
         if v.revision != nil { return ("En revisión", .warning) }
         return ("Disponible", .success)
     }

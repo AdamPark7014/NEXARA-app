@@ -269,7 +269,7 @@ object PrestamosRules {
         v.atrasado == true -> "Va tarde" to NxTone.Danger
         v.extension != null -> "Pide más tiempo" to NxTone.Warning
         afuera(v) -> "Prestado" to NxTone.Info
-        v.estado == "APARTADO" -> "Por salir" to NxTone.Info
+        v.estado == "APARTADO" -> "Por recoger" to NxTone.Info
         v.revision != null -> "En revisión" to NxTone.Warning
         else -> "Disponible" to NxTone.Success
     }

@@ -338,7 +338,7 @@ fun estadoDeTarjeta(v: ViaticoDto, enEquipo: Boolean, puedeAutorizar: Boolean): 
             // Quien gastó ya subió todo: falta que administración lo abra y lo apruebe.
             "EN_REVISION" -> "Por revisar" to NxTone.Warning
             // Sin depositar todavía no hay nada que comprobar.
-            else -> if (v.estaPagado()) "Falta comprobar" to NxTone.Danger else if (v.estaAprobado()) "Por depositar" to NxTone.Info else (v.estatus?.let { NxStatusLabels.label(it) } ?: "—") to NxTone.Neutral
+            else -> if (v.estaPagado()) "Falta comprobar" to NxTone.Warning else if (v.estaAprobado()) "Por depositar" to NxTone.Info else (v.estatus?.let { NxStatusLabels.label(it) } ?: "—") to NxTone.Neutral
         }
     }
     if (v.estatus == "Pendiente") return "Por aprobar" to NxTone.Warning
