@@ -344,8 +344,8 @@ struct AsistenteTarjeta: View {
         if propuesta.proyectoId != nil { return propuesta.proyectoNombre ?? "Elegido" }
         if let nuevo = propuesta.proyectoNuevo { return "\(nuevo) · \(textoDeNuevo(puedeCrear: modelo.opciones.altas?.proyecto ?? true))" }
         if !faltaProyecto { return "Sin proyecto" }
-        if propuesta.unico != nil { return "Elegir…" }
-        return proyectos.isEmpty ? "Este cliente no tiene un proyecto activo" : "Elegir…"
+        if propuesta.unico != nil { return AsistenteIaRules.porElegir(propuesta, "proyecto") }
+        return proyectos.isEmpty ? "Este cliente no tiene un proyecto activo" : AsistenteIaRules.porElegir(propuesta, "proyecto")
     }
 
     /// Sin proyectos de dónde elegir la fila solo informa (si ya trae uno, se puede quitar).
@@ -359,7 +359,7 @@ struct AsistenteTarjeta: View {
     }
 
     private var textoLugar: String {
-        guard let lugar = propuesta.lugar else { return "Elegir…" }
+        guard let lugar = propuesta.lugar else { return AsistenteIaRules.porElegir(propuesta, "lugar") }
         // Con traslado, la dirección ya va en su renglón.
         return propuesta.traslado == nil ? AsistenteIaRules.conDireccion(lugar, propuesta.lugarDireccion) : lugar
     }

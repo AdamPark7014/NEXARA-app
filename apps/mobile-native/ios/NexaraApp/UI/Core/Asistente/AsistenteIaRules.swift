@@ -953,6 +953,12 @@ enum AsistenteIaRules {
         }
     }
 
+    /// Un renglón vacío no manda a elegir lo que ya se está preguntando arriba.
+    static func porElegir(_ propuesta: AsistentePropuesta, _ clave: String) -> String {
+        let abierta = propuesta.preguntas.contains { $0.clave == clave && $0.obligatoria && !resuelta($0, en: propuesta) }
+        return abierta ? "Contéstalo arriba" : "Elegir…"
+    }
+
     /// Las que siguen abiertas en alguna tarjeta por crear, en el orden de la API.
     static func preguntasAbiertas(_ preguntas: [AsistentePregunta], en propuestas: [AsistentePropuesta]) -> [AsistentePregunta] {
         preguntas.filter { pregunta in

@@ -1169,6 +1169,9 @@ final class AsistenteIaRulesTests: XCTestCase {
     func testLaPreguntaObligatoriaBloqueaConSuTextoHastaElegirElProyecto() throws {
         let tarjeta = try dosTarjetas()[0]
         XCTAssertEqual(AsistenteIaRules.bloqueos(tarjeta, proyectos: 2), ["¿De qué proyecto es?"])
+        // El renglón vacío no manda a elegir lo que ya se pregunta arriba.
+        XCTAssertEqual(AsistenteIaRules.porElegir(tarjeta, "proyecto"), "Contéstalo arriba")
+        XCTAssertEqual(AsistenteIaRules.porElegir(tarjeta, "lugar"), "Elegir…")
         let proyectos = AsistenteIaRules.opciones(try respuestaDeDos().opciones).proyectos
         let elegida = AsistenteIaRules.conProyectoElegido(tarjeta, proyectos[0])
         XCTAssertEqual(AsistenteIaRules.bloqueos(elegida, proyectos: 2), [])
