@@ -189,24 +189,7 @@ private fun PerfilFotoConAnillo(
                 }
             }
         }
-        if (fraccionPerfil != null) {
-            // Cuánto lleva su expediente, sobre el filo del anillo (igual que iPhone).
-            Text(
-                "${Math.round(fraccionPerfil * 100)} %",
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .offset(y = 9.dp)
-                    .clip(CircleShape)
-                    .background(c.card)
-                    .border(1.dp, c.border, CircleShape)
-                    .padding(horizontal = 8.dp, vertical = 1.dp)
-                    .clearAndSetSemantics { },
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = c.fg,
-                maxLines = 1,
-            )
-        }
+        // Cuánto lleva lo dice «Completa tu perfil»: encima de la foto chocaba con el botón de la cámara (igual que iPhone).
         if (onCambiarFoto != null) {
             Box(
                 Modifier

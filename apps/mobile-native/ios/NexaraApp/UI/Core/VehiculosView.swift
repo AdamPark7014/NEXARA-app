@@ -335,7 +335,7 @@ struct VehiculosView: View {
                         }
                     }
                     if !apartadasVistas.isEmpty {
-                        NxAgrupada(titulo: "Ya las pidió alguien · \(apartadasVistas.count)") { unidades(apartadasVistas) }
+                        NxAgrupada(titulo: "Apartadas · \(apartadasVistas.count)") { unidades(apartadasVistas) }
                     }
                 }
                 if !noDisponibles.isEmpty {

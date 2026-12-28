@@ -12,6 +12,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -125,10 +127,10 @@ internal fun HojaPersonas(
                     val primero = quiza.takeIf { busqueda.isBlank() }.orEmpty()
                     if (primero.isNotEmpty()) {
                         item(key = "quiza") { Rotulo("Quizá") }
-                        items(primero, key = { "q${it.id}" }) { p -> FilaPersona(p, p.id in marcadas, tocar) }
+                        items(primero, key = { "q${it.id}" }) { p -> FilaPersona(p, p.id in marcadas, varias, tocar) }
                         item(key = "los-demas") { Rotulo("Todo el equipo") }
                     }
-                    items(lista.filter { p -> primero.none { it.id == p.id } }, key = { it.id ?: 0L }) { p -> FilaPersona(p, p.id in marcadas, tocar) }
+                    items(lista.filter { p -> primero.none { it.id == p.id } }, key = { it.id ?: 0L }) { p -> FilaPersona(p, p.id in marcadas, varias, tocar) }
                 }
             }
         }
@@ -141,18 +143,20 @@ private fun Rotulo(texto: String) {
 }
 
 @Composable
-private fun FilaPersona(p: PersonaBreveDto, marcada: Boolean, onTocar: (Long) -> Unit) {
+private fun FilaPersona(p: PersonaBreveDto, marcada: Boolean, varias: Boolean, onTocar: (Long) -> Unit) {
     val id = p.id ?: return
     Row(
         Modifier.fillMaxWidth().heightIn(min = NxMedidas.Tactil).clickable(role = Role.Checkbox) { onTocar(id) }.padding(vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        NxAvatar(nombre = p.nombre.orEmpty(), fotoUrl = p.avatarUrl, lado = 36.dp)
+        NxAvatar(nombre = p.nombre.orEmpty().removeSuffix(" (tú)"), fotoUrl = p.avatarUrl, lado = 36.dp)
         Column(Modifier.weight(1f)) {
             Text(p.nombre.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate, maxLines = 1, overflow = TextOverflow.Ellipsis)
             p.puesto?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = NxColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
-        if (marcada) Icon(Icons.Default.Check, contentDescription = "Elegida", tint = NxColors.Brand, modifier = Modifier.size(22.dp))
+        // Con varias se ve desde el principio que cada renglón se marca.
+        if (marcada) Icon(if (varias) Icons.Filled.CheckCircle else Icons.Default.Check, contentDescription = "Elegida", tint = NxColors.Brand, modifier = Modifier.size(24.dp))
+        else if (varias) Icon(Icons.Outlined.RadioButtonUnchecked, contentDescription = null, tint = NxColors.Muted, modifier = Modifier.size(24.dp))
     }
 }

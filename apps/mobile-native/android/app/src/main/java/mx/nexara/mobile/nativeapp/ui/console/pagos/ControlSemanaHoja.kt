@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.pagos
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +43,51 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 
 /** El control semanal en el panel derecho de la tableta: negativo, no es el id de nadie. */
 internal const val ID_CONTROL_SEMANA = -1L
+
+/** La gente de la semana puesta en la propia pantalla (RH no ve dinero): quien faltó va primero y un toque abre sus días. */
+@Composable
+internal fun EquipoDeLaSemana(lunes: LocalDate, vuelta: Int, onAbrir: (Long) -> Unit) {
+    val context = LocalContext.current
+    val repo = remember(context) { ControlSemanaRepository(context) }
+    var datos by remember { mutableStateOf<ControlSemanaDto?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var intento by remember { mutableIntStateOf(0) }
+    LaunchedEffect(vuelta, intento) {
+        try {
+            datos = repo.semana(lunes.toString())
+            error = null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            datos = null
+            error = e.toUserMessage("No se pudo leer la semana")
+        }
+    }
+    val c = datos
+    val falla = error
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        when {
+            falla != null -> NxErrorBlock(falla, onRetry = { error = null; intento++ })
+            c == null -> NxSkeletonList(itemCount = 6, itemHeight = 56.dp)
+            c.filas.isNullOrEmpty() -> NotaDeSemana("No hay personas con nómina en esta semana.")
+            else -> {
+                val (conFalta, sinFalta) = ControlSemanaRules.porFaltas(c.filas)
+                listOf("Con faltas" to conFalta, "Sin faltas" to sinFalta).forEach { (titulo, filas) ->
+                    if (filas.isNotEmpty()) NxGrupo(titulo = "$titulo · ${filas.size}") {
+                        filas.forEachIndexed { i, f ->
+                            NxFila(
+                                principal = f.nombre.orEmpty().ifEmpty { "Sin nombre" },
+                                secundario = ControlSemanaRules.resumenPersona(f),
+                                onClick = f.userId?.let { id -> { onAbrir(id) } },
+                                separador = i < filas.lastIndex,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 private enum class FormularioDeSemana { Descuento, Ajuste, Nota, Reabrir }
 

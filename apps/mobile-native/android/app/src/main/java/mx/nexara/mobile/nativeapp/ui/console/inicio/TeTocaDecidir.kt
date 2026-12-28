@@ -200,7 +200,7 @@ internal fun TeTocaDecidirSeccion(
         // Decidida la última, queda solo el aviso de lo que se hizo.
         if (primera != null) NxSectionTitle(
             title = "Te toca decidir",
-            trailing = if (lista.size > 1) {
+            trailing = if (cuantas > DecisionesRules.EN_INICIO) {
                 {
                     Text(
                         if (abierta) "Ver menos" else "Ver las $cuantas",

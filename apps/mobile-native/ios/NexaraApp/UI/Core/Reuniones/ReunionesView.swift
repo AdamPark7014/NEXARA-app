@@ -211,8 +211,8 @@ struct ReunionesView: View {
                     ? "Convoca una reunión o graba la que está pasando: al concluir, NEXARA escribe la minuta."
                     : "Cuando te convoquen a una reunión, aparece aquí.",
                 systemImage: CoreExtraModule.reuniones.systemImage,
-                actionLabel: modelo.convoca ? nil : "Ver las que ya pasaron",
-                onAction: { vista = .minutas }
+                actionLabel: modelo.convoca ? "Convocar reunión" : "Ver las que ya pasaron",
+                onAction: { if modelo.convoca { hoja = .nueva } else { vista = .minutas } }
             )
         }
         let porId = Dictionary(ahora.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })

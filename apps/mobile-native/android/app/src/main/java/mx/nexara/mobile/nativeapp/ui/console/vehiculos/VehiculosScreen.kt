@@ -495,7 +495,7 @@ fun VehiculosScreen(
                 // Ola 2 (punto 5): UNA fila por unidad en un solo grupo (nombre, placas · km y el combustible como barra fina); el toque abre
                 // la hoja con «Registrar salida» y «Solicitar». Antes cada unidad era una tarjeta con sus dos botones repetidos.
                 listOf("disponibles" to libresVistas, "apartadas" to apartadasVistas).filter { it.second.isNotEmpty() }.forEach { (clave, unidades) ->
-                  if (clave == "apartadas") item(key = "titulo-apartadas") { NxSectionHeader(title = "Ya las pidió alguien · ${unidades.size}") }
+                  if (clave == "apartadas") item(key = "titulo-apartadas") { NxSectionHeader(title = "Apartadas · ${unidades.size}") }
                   item(key = clave) {
                     NxGrupo {
                         unidades.forEachIndexed { i, v ->

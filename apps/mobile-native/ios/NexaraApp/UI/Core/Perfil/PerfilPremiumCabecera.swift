@@ -281,7 +281,10 @@ struct PerfilPremiumCabecera: View {
     private var fotoConAnillo: some View {
         ZStack {
             if let completo {
+                // La cifra la dice «Completa tu perfil»: encima de la foto chocaba con el botón de la cámara.
                 PerfilAnilloFoto(fraccion: PerfilPremiumRules.fraccionPerfil(completo), lado: 100)
+                    .accessibilityElement()
+                    .accessibilityLabel("Perfil completo al \(NxFormat.percent(completo))")
             }
             NxAvatar(nombre: nombre, url: fotoUrl, size: 82, estilo: .persona)
                 .overlay {
@@ -295,27 +298,9 @@ struct PerfilPremiumCabecera: View {
                 }
         }
         .frame(width: 100, height: 100)
-        .overlay(alignment: .bottom) {
-            if let completo {
-                // Con nombre: «0 %» suelto bajo la foto no decía de qué.
-                Text("Perfil \(NxFormat.percent(completo))")
-                    .lineLimit(1)
-                    .fixedSize()
-                    .font(NxV2Type.notaFuerte)
-                    .monospacedDigit()
-                    .foregroundStyle(NxColors.fg)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 1)
-                    .background(Capsule().fill(NxColors.card))
-                    .overlay(Capsule().strokeBorder(NxColors.border, lineWidth: 1))
-                    .offset(y: 9)
-                    .accessibilityLabel("Perfil completo al \(NxFormat.percent(completo))")
-            }
-        }
         .overlay(alignment: .bottomTrailing) {
             if puedeCambiarFoto { botonCamara.offset(x: 6, y: 8) }
         }
-        .padding(.bottom, completo == nil ? 0 : 6)
     }
 
     private var botonCamara: some View {

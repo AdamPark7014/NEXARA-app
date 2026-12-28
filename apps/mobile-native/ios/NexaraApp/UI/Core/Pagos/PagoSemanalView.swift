@@ -69,6 +69,9 @@ struct PagoSemanalView: View {
     @State private var error: String?
     @State private var abierta: Abierta?
     @State private var prenomina = false
+    /// Sube al corregir a alguien: la lista de RH se vuelve a leer.
+    @State private var corregidas = 0
+    @Environment(\.nxAnchoDePaneles) private var anchoDePaneles
     @State private var consulta = ""
     /// Los recibos de nómina de la semana (dirección y contabilidad). `nil` = sin permiso, sin señal o aún no llegan: la
     /// lista se pinta igual, sin la marca de recibo.
@@ -76,13 +79,14 @@ struct PagoSemanalView: View {
 
     /// Lo que se abre: la cuenta de alguien o el control de la semana. En iPad va al panel derecho.
     private enum Abierta: Hashable, Identifiable {
-        case cuenta(PagoFila), control
+        case cuenta(PagoFila), control, persona(Int)
         var id: Self { self }
         /// El control no es de nadie: va con un número negativo.
         var idEnPanel: Int? {
             switch self {
             case .cuenta(let fila): return fila.userId
             case .control: return -1
+            case .persona(let id): return id
             }
         }
     }
@@ -134,6 +138,8 @@ struct PagoSemanalView: View {
             case .control:
                 // Al cambiar de semana se lee la nueva desde cero.
                 ControlSemanaView(lunes: lunes, onCambio: { Task { await cargar() } }).id(lunes)
+            case .persona(let id):
+                ControlSemanaView(lunes: lunes, personaInicial: id, onCambio: { corregidas += 1 })
             case .cuenta(let fila):
                 DetallePagoView(
                     lunes: lunes,
@@ -167,10 +173,14 @@ struct PagoSemanalView: View {
         let texto = consulta.trimmingCharacters(in: .whitespacesAndNewlines)
         let filas = texto.isEmpty ? todas : todas.filter { ($0.nombre ?? "").localizedCaseInsensitiveContains(texto) }
         if d.montosOcultos == true {
-            // RH revisa y corrige los días aunque no vea dinero.
-            NxFormGroup { filaDeControl }
-            // Una línea y no un vacío a media pantalla: lo que RH viene a revisar es el control de arriba.
-            Text("Revisa y corrige los días en «Control de la semana». Los montos los ven dirección y contabilidad.")
+            // RH revisa y corrige los días aunque no vea dinero: la gente va aquí mismo, con quien faltó primero. En el iPad
+            // esa lista ya está en el panel de al lado.
+            if anchoDePaneles == nil {
+                EquipoDeLaSemana(lunes: lunes, vuelta: corregidas) { abierta = .persona($0) }.id(lunes)
+            } else {
+                NxFormGroup { filaDeControl }
+            }
+            Text("Los montos los ven dirección y contabilidad.")
                 .font(NxType.bodySmall)
                 .foregroundStyle(NxColors.muted)
                 .frame(maxWidth: .infinity, alignment: .leading)

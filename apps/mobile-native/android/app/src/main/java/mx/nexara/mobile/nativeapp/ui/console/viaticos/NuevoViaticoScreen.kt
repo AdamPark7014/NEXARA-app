@@ -26,6 +26,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.input.ImeAction
@@ -114,7 +116,11 @@ fun NuevoViaticoScreen(
             }
         },
     ) {
+        // Lo primero que se captura: el teclado sale al abrir. Con algo ya escrito (la app volvió) no se roba el foco.
+        val foco = remember { FocusRequester() }
+        LaunchedEffect(Unit) { if (importe.isEmpty()) runCatching { foco.requestFocus() } }
         CampoImporte(
+            modifier = Modifier.fillMaxWidth().focusRequester(foco),
             valor = importe,
             onValorChange = { importe = it },
             label = "¿Cuánto?",

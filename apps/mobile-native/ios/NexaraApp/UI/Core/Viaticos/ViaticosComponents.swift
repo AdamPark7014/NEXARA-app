@@ -24,6 +24,8 @@ struct CampoImporte: View {
     var habilitado: Bool = true
     /// Lo que rodea al campo (la etiqueta flotante «corta» el borde con este color).
     var fondo: Color = NxColors.surface
+    /// El teclado sale al abrir: es lo primero que se captura.
+    var enfocarAlAbrir = false
 
     @FocusState private var enfocado: Bool
 
@@ -82,6 +84,13 @@ struct CampoImporte: View {
                     .padding(.horizontal, 16)
                     .fixedSize(horizontal: false, vertical: true)
             }
+        }
+        // La hoja tiene que terminar de subir: antes, iOS ignora el foco.
+        .task {
+            guard enfocarAlAbrir, crudo.isEmpty else { return }
+            try? await Task.sleep(nanoseconds: 450_000_000)
+            guard !Task.isCancelled else { return }
+            enfocado = true
         }
     }
 }

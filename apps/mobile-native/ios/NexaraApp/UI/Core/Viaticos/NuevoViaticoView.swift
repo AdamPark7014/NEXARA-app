@@ -67,7 +67,8 @@ struct NuevoViaticoView: View {
                         crudo: $importe,
                         ayuda: "Lo que necesitas, con centavos.",
                         error: nil,
-                        habilitado: !enviando
+                        habilitado: !enviando,
+                        enfocarAlAbrir: true
                     )
                     CampoDelineado(
                         etiqueta: "Motivo",

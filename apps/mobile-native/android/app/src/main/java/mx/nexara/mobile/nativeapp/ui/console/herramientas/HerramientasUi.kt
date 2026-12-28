@@ -49,6 +49,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxParejas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.bg
@@ -371,12 +372,8 @@ internal fun TarjetaPrestamo(
 @Composable
 private fun CancelarSolicitud(titulo: String, onCancelar: () -> Unit) {
     var preguntando by remember { mutableStateOf(false) }
-    MoreBotonContorno(
-        onClick = { preguntando = true },
-        modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
-    ) {
-        Text("Cancelar solicitud", color = NxColors.Slate, fontWeight = FontWeight.SemiBold)
-    }
+    // Lo raro no va con el mismo peso que lo de diario.
+    NxTextButton("Cancelar solicitud", onClick = { preguntando = true }, modifier = Modifier.fillMaxWidth(), contentColor = NxColors.DangerText)
     if (preguntando) {
         AlertDialog(
             onDismissRequest = { preguntando = false },

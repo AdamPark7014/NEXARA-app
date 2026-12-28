@@ -49,6 +49,11 @@ enum ControlSemanaReglas {
         return d.aceptado == true ? "Sugerido, ya aceptado" : "Sugerido: no resta hasta aceptarlo"
     }
 
+    /// Quien faltó va primero: es lo que RH viene a revisar.
+    static func porFaltas(_ filas: [FilaControl]) -> (conFalta: [FilaControl], sinFalta: [FilaControl]) {
+        (filas.filter { ($0.faltas ?? 0) > 0 }, filas.filter { ($0.faltas ?? 0) <= 0 })
+    }
+
     static func resumenPersona(_ f: FilaControl) -> String {
         let faltas = f.faltas ?? 0
         let pendientes = porAceptar(f).count

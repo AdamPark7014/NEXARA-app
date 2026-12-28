@@ -442,3 +442,59 @@ struct ControlSemanaView: View {
         }
     }
 }
+
+/// La gente de la semana puesta en la propia pantalla (RH no ve dinero): quien faltó va primero y un toque abre sus días.
+struct EquipoDeLaSemana: View {
+    let lunes: String
+    let vuelta: Int
+    let onAbrir: (Int) -> Void
+
+    @State private var datos: ControlSemana?
+    @State private var error: String?
+    @State private var intento = 0
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+            if let error {
+                NxErrorBlock(message: error, onRetry: { self.error = nil; intento += 1 })
+            } else if let datos {
+                let grupos = ControlSemanaReglas.porFaltas(datos.filas ?? [])
+                if grupos.conFalta.isEmpty, grupos.sinFalta.isEmpty {
+                    Text("No hay personas con nómina en esta semana.")
+                        .font(NxType.bodyMedium)
+                        .foregroundStyle(NxColors.muted)
+                }
+                if !grupos.conFalta.isEmpty { grupo("Con faltas · \(grupos.conFalta.count)", grupos.conFalta) }
+                if !grupos.sinFalta.isEmpty { grupo("Sin faltas · \(grupos.sinFalta.count)", grupos.sinFalta) }
+            } else {
+                NxSkeletonList(itemCount: 6, itemHeight: 56)
+            }
+        }
+        .task(id: "\(vuelta)-\(intento)") {
+            do {
+                let leidos = try await ControlSemanaRepository.semana(lunes)
+                guard !Task.isCancelled else { return }
+                datos = leidos
+                error = nil
+            } catch {
+                guard !Task.isCancelled else { return }
+                datos = nil
+                self.error = error.toUserMessage(fallback: "No se pudo leer la semana")
+            }
+        }
+    }
+
+    private func grupo(_ titulo: String, _ filas: [FilaControl]) -> some View {
+        NxFormGroup(header: titulo) {
+            ForEach(Array(filas.enumerated()), id: \.offset) { indice, f in
+                if indice > 0 { NxInsetDivider() }
+                NxFila(
+                    titulo: f.nombre ?? "Sin nombre",
+                    subtitulo: ControlSemanaReglas.resumenPersona(f),
+                    chevron: true,
+                    onClick: { if let id = f.userId { onAbrir(id) } }
+                )
+            }
+        }
+    }
+}

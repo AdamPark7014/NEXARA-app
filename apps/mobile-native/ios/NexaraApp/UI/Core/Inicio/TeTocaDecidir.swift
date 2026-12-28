@@ -139,11 +139,13 @@ struct TeTocaDecidirSeccion: View {
 
     private func cabecera(_ lista: [DecisionesRules.Fila]) -> some View {
         NxSectionHeader(title: "Te toca decidir") {
-            if lista.count > 1 {
+            let cuantas = max(DecisionesRules.cuantas(modelo.grupos, sin: sin), lista.count)
+            // Con todas a la vista, «Ver las 2» no abría nada.
+            if cuantas > DecisionesRules.enInicio {
                 Button {
                     abierta.toggle()
                 } label: {
-                    Text(abierta ? "Ver menos" : "Ver las \(max(DecisionesRules.cuantas(modelo.grupos, sin: sin), lista.count))")
+                    Text(abierta ? "Ver menos" : "Ver las \(cuantas)")
                         .font(NxV2Type.secundarioFuerte)
                         .foregroundStyle(NxColors.brandText)
                         .frame(minHeight: 44)

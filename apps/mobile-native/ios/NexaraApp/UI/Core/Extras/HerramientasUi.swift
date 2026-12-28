@@ -518,8 +518,9 @@ struct TarjetaPrestamo: View {
                     .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
             }
             if HerramientasReglas.sePuedeCancelar(prestamo) {
-                Button("Cancelar solicitud") { preguntando = true }
-                    .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
+                // Lo raro no va con el mismo peso que lo de diario.
+                NxTextButton("Cancelar solicitud", tint: NxColors.dangerText) { preguntando = true }
+                    .frame(maxWidth: .infinity)
                     .alert("¿Cancelar la solicitud?", isPresented: $preguntando) {
                         Button("Sí, cancelarla", role: .destructive, action: onCancelar)
                         Button("No", role: .cancel) {}

@@ -55,6 +55,9 @@ object ControlSemanaRules {
         else -> "Sugerido: no resta hasta aceptarlo"
     }
 
+    /** Quien faltó va primero: es lo que RH viene a revisar. */
+    fun porFaltas(filas: List<FilaControlDto>): Pair<List<FilaControlDto>, List<FilaControlDto>> = filas.partition { (it.faltas ?: 0) > 0 }
+
     fun resumenPersona(f: FilaControlDto): String {
         val faltas = f.faltas ?: 0
         val pendientes = porAceptar(f).size

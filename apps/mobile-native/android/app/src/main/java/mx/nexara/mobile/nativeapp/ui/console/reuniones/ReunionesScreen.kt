@@ -355,8 +355,8 @@ private fun LazyListScope.agenda(s: ReunionesUiState, instante: Instant, enLlama
                 NxEmptyState(
                     title = "Nada en la agenda",
                     subtitle = if (s.convoca) "Convoca una reunión o graba la que está pasando: al concluir, NEXARA escribe la minuta." else "Cuando te convoquen a una reunión, aparece aquí.",
-                    actionLabel = "Ver las que ya pasaron".takeIf { !s.convoca },
-                    onAction = { acciones.vista(VistaReuniones.MINUTAS) },
+                    actionLabel = if (acciones.nueva != null) "Convocar reunión" else "Ver las que ya pasaron",
+                    onAction = { acciones.nueva?.invoke() ?: acciones.vista(VistaReuniones.MINUTAS) },
                     icon = IconosModulo.Reuniones,
                 )
             }

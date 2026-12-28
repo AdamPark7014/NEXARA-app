@@ -1,7 +1,9 @@
 package mx.nexara.mobile.nativeapp.ui.console.pagos
 
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAbrirPrimero
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxModoEscritorio
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxDineroText
@@ -317,6 +319,9 @@ fun PagoSemanalPanel(modifier: Modifier = Modifier, onVerRecibo: (Long) -> Unit 
     val abrirCuenta = { fila: PagoFilaDto -> control = null; vm.abrir(fila) }
     // En tableta el panel derecho no se queda vacío: RH entra al control de la semana; dirección, a la primera cuenta por pagar.
     val ocultos = state.datos?.montosOcultos == true
+    val alLado = nxModoEscritorio()
+    // Sube al corregir a alguien: la lista de RH se vuelve a leer.
+    var corregidas by remember { mutableIntStateOf(0) }
     val filas = state.datos?.filas.orEmpty()
     val primera = filas.firstOrNull { PagoSemanalRules.centavos(it.saldo?.saldo) > 0 } ?: filas.firstOrNull()
     NxAbrirPrimero(if (ocultos) ID_CONTROL_SEMANA else primera?.userId, filtro = lunes.toString()) {
@@ -361,11 +366,14 @@ fun PagoSemanalPanel(modifier: Modifier = Modifier, onVerRecibo: (Long) -> Unit 
                 error != null -> item(key = "error") { NxErrorBlock(error, onRetry = vm::cargar) }
                 datos == null -> item(key = "esqueleto") { NxSkeletonList(itemCount = 5, itemHeight = 64.dp) }
                 datos.montosOcultos == true -> {
-                    // RH revisa y corrige los días aunque no vea dinero.
-                    item(key = "control") { NxGrupo { FilaDeControl(separador = false, onClick = abrirControl) } }
+                    // RH revisa y corrige los días aunque no vea dinero: la gente va aquí mismo, con quien faltó primero. En tableta
+                    // esa lista ya está en el panel de al lado.
+                    item(key = "control") {
+                        if (alLado) NxGrupo { FilaDeControl(separador = false, onClick = abrirControl) }
+                        else key(lunes) { EquipoDeLaSemana(lunes, corregidas) { control = it } }
+                    }
                     item(key = "oculto") {
-                        // Una línea y no un vacío a media pantalla: lo que RH viene a revisar es el control de arriba.
-                        Text("Revisa y corrige los días en «Control de la semana». Los montos los ven dirección y contabilidad.", style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted)
+                        Text("Los montos los ven dirección y contabilidad.", style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted)
                     }
                 }
                 datos.filas.isNullOrEmpty() -> item(key = "vacio") {
@@ -426,7 +434,7 @@ fun PagoSemanalPanel(modifier: Modifier = Modifier, onVerRecibo: (Long) -> Unit 
     detalle?.let { HojaDetallePago(it, vm, recibos, onVerRecibo) { id -> vm.cerrar(); control = id } }
     control?.let { id ->
         // Con el panel al lado se puede cambiar de semana sin cerrarlo: se lee la nueva desde cero.
-        key(lunes) { ControlSemanaHoja(lunes, personaInicial = id.takeIf { it > 0 }, onCambio = vm::cargar, onCerrar = { control = null }) }
+        key(lunes) { ControlSemanaHoja(lunes, personaInicial = id.takeIf { it > 0 }, onCambio = { corregidas++; vm.cargar() }, onCerrar = { control = null }) }
     }
     if (prenomina) {
         PrenominaHoja(

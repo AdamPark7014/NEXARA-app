@@ -311,7 +311,7 @@ struct NuevaReunionView: View {
     private var quienes: some View {
         let n = b.convocados.count
         return NxAgrupada(titulo: modelo.porVenir ? "Convocados" : "Estuvieron") {
-            NxFila(titulo: n == 0 ? "Elegir personas" : ReunionesAccionesRules.personas(n), subtitulo: nombres, onClick: { eligiendoPersonas = true })
+            NxFila(titulo: n == 0 ? "Elegir personas" : ReunionesAccionesRules.personas(n), subtitulo: nombres, chevron: true, onClick: { eligiendoPersonas = true })
         }
         .accessibilityIdentifier("reunion-convocados")
     }

@@ -173,7 +173,13 @@ struct HojaPersonas: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                if marcada {
+                // Con varias se ve desde el principio que cada renglón se marca.
+                if varias {
+                    Image(systemName: marcada ? "checkmark.circle.fill" : "circle")
+                        .font(.system(size: 22))
+                        .foregroundStyle(marcada ? NxColors.brand : NxColors.muted)
+                        .accessibilityHidden(true)
+                } else if marcada {
                     Image(systemName: "checkmark").font(.system(size: 17, weight: .semibold)).foregroundStyle(NxColors.brand).accessibilityHidden(true)
                 }
             }
