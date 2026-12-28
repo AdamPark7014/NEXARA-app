@@ -421,18 +421,30 @@ private struct PagarPersonaView: View {
 
     private var sePuedePagar: Bool { datos != nil && datos?.pagado == nil }
 
+    /// Sin sueldo no hay nada que pagar: lo que sigue es capturarlo, no un «Pagar $0.00» apagado.
+    private var faltaElSueldo: Bool { sePuedePagar && fila.sinSueldo == true && total <= 0 && tiene(.usuarios) }
+
+    private func seguir() {
+        if faltaElSueldo { arreglar = .usuarios } else { pagar() }
+    }
+
+    private var textoDeAccion: String? {
+        guard sePuedePagar else { return nil }
+        return faltaElSueldo ? "Capturar sueldo" : "Pagar \(HorariosReglas.pesos(Double(max(total, 0)) / 100))"
+    }
+
     var body: some View {
         NxSheet(
             title: fila.nombre ?? "Pago",
             cancelLabel: sePuedePagar ? "Cancelar" : "Cerrar",
-            actionLabel: sePuedePagar ? "Pagar \(HorariosReglas.pesos(Double(max(total, 0)) / 100))" : nil,
-            actionEnabled: falta == nil && !enviando,
+            actionLabel: textoDeAccion,
+            actionEnabled: (falta == nil || faltaElSueldo) && !enviando,
             actionLoading: enviando,
-            disabledReason: falta,
+            disabledReason: faltaElSueldo ? nil : falta,
             size: .alta,
             dismissDisabled: enviando,
             onCancel: onCerrar,
-            onAction: sePuedePagar ? { pagar() } : nil
+            onAction: sePuedePagar ? { seguir() } : nil
         ) {
             VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
                 Text(PagoPeriodoReglas.titulo(periodo)).font(NxType.bodyMedium).foregroundStyle(NxColors.muted)
@@ -491,9 +503,7 @@ private struct PagarPersonaView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         // Lo que falta se resuelve desde aquí: el aviso decía qué faltaba y no a dónde ir. Solo a quien tiene esas pantallas.
-        if fila.sinSueldo == true, tiene(.usuarios) {
-            NxSecondaryButton("Capturar sueldo en Usuarios", enabled: !enviando, fullWidth: true) { arreglar = .usuarios }
-        }
+        // El sueldo que falta se captura con el botón de abajo.
         if PagoPeriodoReglas.faltanHorasPorAprobar(d.avisos), tiene(.kpisEquipo) {
             NxSecondaryButton("Aprobar horas extra", enabled: !enviando, fullWidth: true) { arreglar = .kpisEquipo }
         }
@@ -508,6 +518,11 @@ private struct PagarPersonaView: View {
         descuentos(d.sugeridos ?? [])
         ajusteManual
         if let asistencia = d.asistencia { AsistenciaDeNominaView(asistencia: asistencia) }
+        if total > 0 { comoSePaga }
+    }
+
+    @ViewBuilder
+    private var comoSePaga: some View {
         NxFormGroup(header: "Cómo se paga") {
             NxChoiceList(
                 opciones: PagoPeriodoReglas.formas.map { NxOpcion(id: $0.clave, titulo: $0.texto) },

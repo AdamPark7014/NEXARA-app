@@ -466,13 +466,15 @@ private fun HojaPagarPersona(ui: PersonaPeriodoUi, periodo: Periodo, vm: PagoPer
     val cuenta = recordarCuenta(ui.userId)
     val porPagar = d?.takeIf { it.pagado == null }
     val falta = porPagar?.let { cuenta.falta(it) }
+    // Sin sueldo no hay nada que pagar: lo que sigue es capturarlo, no un «Pagar $0.00» apagado.
+    val capturarSueldo = LocalAbrirUsuarios.current.takeIf { ui.sinSueldo && porPagar != null && cuenta.total(porPagar) <= 0L }
     NxSheet(
         onDismiss = vm::cerrar,
         titulo = ui.nombre,
         abrirCompleta = true,
         idEnPanel = ui.userId,
-        etiquetaAccion = porPagar?.let { "Pagar ${Dinero.pesos(cuenta.total(it).coerceAtLeast(0L))}" },
-        onAccion = porPagar?.let { persona ->
+        etiquetaAccion = if (capturarSueldo != null) "Capturar sueldo" else porPagar?.let { "Pagar ${Dinero.pesos(cuenta.total(it).coerceAtLeast(0L))}" },
+        onAccion = capturarSueldo ?: porPagar?.let { persona ->
             fun() {
                 vm.pagar(
                     cuenta.forma,
@@ -484,9 +486,9 @@ private fun HojaPagarPersona(ui: PersonaPeriodoUi, periodo: Periodo, vm: PagoPer
                 )
             }
         },
-        accionHabilitada = falta == null && !ui.enviando,
+        accionHabilitada = (falta == null || capturarSueldo != null) && !ui.enviando,
         accionCargando = ui.enviando,
-        motivoDeshabilitada = falta,
+        motivoDeshabilitada = falta.takeIf { capturarSueldo == null },
     ) {
         Text(PagoPeriodoRules.titulo(periodo), style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted)
         when {
@@ -593,10 +595,7 @@ private fun Cuenta(ui: PersonaPeriodoUi, d: PersonaPeriodoDto, cuenta: FormaDeCu
 
     d.avisos.orEmpty().forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.WarningText) }
     // Lo que falta se resuelve desde aquí: el aviso decía qué faltaba y no a dónde ir. Solo a quien tiene esas pantallas.
-    val abrirUsuarios = LocalAbrirUsuarios.current
-    if (ui.sinSueldo && abrirUsuarios != null) {
-        NxSecondaryButton("Capturar sueldo en Usuarios", onClick = abrirUsuarios, enabled = libre, modifier = Modifier.fillMaxWidth())
-    }
+    // El sueldo que falta se captura con el botón de abajo.
     val abrirHoras = LocalAbrirHorasExtra.current
     if (abrirHoras != null && PagoPeriodoRules.faltanHorasPorAprobar(d.avisos)) {
         NxSecondaryButton("Aprobar horas extra", onClick = abrirHoras, enabled = libre, modifier = Modifier.fillMaxWidth())
@@ -658,6 +657,7 @@ private fun Cuenta(ui: PersonaPeriodoUi, d: PersonaPeriodoDto, cuenta: FormaDeCu
 
     Asistencia(d.asistencia)
 
+    if (cuenta.total(d) <= 0L) return
     NxGrupo(titulo = "Cómo se paga") {
         PagoPeriodoRules.FORMAS.forEachIndexed { i, (clave, texto) ->
             val elegida = cuenta.forma == clave

@@ -38,7 +38,7 @@ ASIGNAR_VIATICO = MODULO("Viáticos") + [
     ("escribe", r"^¿Cuánto\?$", "150"), ("abajo", r"^Asignar$"), ("no", r"^Cancelar$")]
 # El aviso se va a los segundos: aquí y en el viático cuenta que la hoja se cerró. En el tablero se entra a la persona y de ahí a su actividad. La persona y el trabajo ya vienen puestos, así que solo se dice qué y cuánto.
 ASIGNAR_EN_ACTIVIDAD = lambda titulo: [
-    ("toca", r"^Actividades(,|$)"), ("toca", titulo), ("toca", r"^Abrir actividad$"), ("toca", r"^Asignar material$"), ("toca", r"^Elige el material"),
+    ("toca", r"^Actividades(,|$)"), ("si", r"^Ver \d+ más$"), ("toca", titulo), ("toca", r"^Abrir actividad$"), ("toca", r"^Asignar material$"), ("toca", r"^Elige el material"),
     ("escribe", r"^Nombre o código$", "Cable"), ("toca", r"^Cable UTP"), ("toca", r"^Listo$"), ("escribe", r"^Cantidad", "15"),
     ("abajo", r"^Asignar$"), ("no", r"^Cancelar$"), ("ve", titulo)]
 MATERIAL_DE = lambda persona: MODULO("Almacén") + [("si", r"^Pedir, comprar y más", r"^Material para el personal"), ("toca", r"^Material para el personal"), ("ve", persona)]
