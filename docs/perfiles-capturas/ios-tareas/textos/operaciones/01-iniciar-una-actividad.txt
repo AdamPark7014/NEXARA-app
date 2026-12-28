@@ -12,7 +12,7 @@ Indicaciones generales
 Dejarlo listo hoy y avisar si falta algo.
 Empezar
 Empezar
-lun 28 dic, 10:39
+lun 28 dic, 15:03
 Evidencia de lo que hiciste
 2
 Evidencia de lo que hiciste
@@ -27,6 +27,7 @@ Formulario
 Terminar
 4
 Terminar
+Listo: Empezar. Siguiente: Evidencia de lo que hiciste
 Adjuntar archivo
 Adjuntar archivo
 Tomar foto

@@ -12,7 +12,7 @@ Indicaciones generales
 Una lámina por acceso, con medidas.
 Empezar
 Empezar
-lun 28 dic, 13:01
+lun 28 dic, 16:42
 Evidencia de lo que hiciste
 2
 Evidencia de lo que hiciste
@@ -27,6 +27,7 @@ Formulario
 Terminar
 4
 Terminar
+Listo: Empezar. Siguiente: Evidencia de lo que hiciste
 Adjuntar archivo
 Adjuntar archivo
 Tomar foto

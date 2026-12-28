@@ -4,7 +4,7 @@ LISTA     gerencia · Registrar un prospecto
 LISTA     gerencia · Asignar un vehículo
 LISTA     gerencia · Asignar una herramienta
 LISTA     gerencia · Asignar un viático
-ATORADA   gerencia · Asignar material desde la actividad · paso 2 de 12: ["toca", "(^|· )Levantamiento del Plantel"]
+ATORADA   gerencia · Asignar material desde la actividad · paso 3 de 13: ["toca", "(^|· )Levantamiento del Plantel"]
 ATORADA   gerencia · Ver en Almacén el material asignado · paso 5 de 5: ["ve", "^Jorge Luna"]
 LISTA     gerencia · Rechazar una compra con motivo
 LISTA     gerencia · Aprobar un gasto
@@ -101,5 +101,5 @@ Respuestas con error que recibió la app:
    4 403 GET /api/gps/team · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/gps/team
    3 403 GET /api/gps/team · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/gps/team
    3 403 GET /api/gps/team · usuario 24 · La ubicación del equipo la ven dirección, Recursos Humanos y el jefe de cada quien
-   2 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
+   3 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
    1 503 GET /api/health · usuario - · Internal server error

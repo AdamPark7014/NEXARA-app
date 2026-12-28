@@ -8,9 +8,9 @@ Mi equipo
 Semana
 Mes
 Traslados
-Trabajando, 9, de 9 en el equipo
-9, trabajando
-9
+Trabajando, 2, y 7 por empezar
+2, trabajando
+2
 trabajando
 Atrasados, 0, nadie va tarde
 0, atrasados
@@ -27,6 +27,19 @@ libres
 Qué actividades ver: Todas
 Trabajando
 Ver tiempos
+Marco Ruiz, Canalizar el pasillo B, en curso
+MR
+Marco Ruiz
+Canalizar el pasillo B
+en curso
+Ligar a cliente o proyecto
+Pablo Nieto, Instalar 4 cámaras en el acceso, 100 %
+PN
+Pablo Nieto
+Instalar 4 cámaras en el acceso
+100 %
+Ligar a cliente o proyecto
+Por empezar
 Ana Solís, Por empezar · Revisar el enlace del Plantel Norte
 AS
 Ana Solís
@@ -52,11 +65,11 @@ HP
 Hugo Paredes
 Por empezar · Cotizar accesos del Colegio Montebello
 Ligar a cliente o proyecto
-Ver 4 más
+Ver 2 más
 Esperan tu revisión
-Instalar 4 cámaras en el acceso, Pablo Nieto · enviada hace 6 min, Revisar
+Instalar 4 cámaras en el acceso, Pablo Nieto · enviada hace 7 min, Revisar
 Instalar 4 cámaras en el acceso
-Pablo Nieto · enviada hace 6 min
+Pablo Nieto · enviada hace 7 min
 Revisar
 Las que repartiste
 Conciliar gastos de la semana, Elena Castro · Sin iniciar
