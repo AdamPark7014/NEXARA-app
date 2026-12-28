@@ -627,6 +627,47 @@ private struct CuadroGrandeEscritorio: View {
         }
     }
 
+    private var cifrasEnColumnas: some View {
+        HStack(alignment: .top, spacing: 0) {
+            ForEach(Array(numeros.enumerated()), id: \.offset) { i, n in
+                if i > 0 {
+                    Rectangle().fill(NxColors.borderSubtle).frame(width: 1).padding(.horizontal, 10)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(n.valor)
+                        .font(NxFont.titulo(20, relativeTo: .title3))
+                        .monospacedDigit()
+                        .foregroundStyle(color(n.tono))
+                        .lineLimit(1)
+                    Text(n.etiqueta)
+                        .font(NxV2Type.nota)
+                        .foregroundStyle(NxColors.fg2)
+                        .lineLimit(2)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var cifrasEnRenglones: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(Array(numeros.enumerated()), id: \.offset) { _, n in
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(n.valor)
+                        .font(NxFont.titulo(18, relativeTo: .headline))
+                        .monospacedDigit()
+                        .foregroundStyle(color(n.tono))
+                        .frame(minWidth: 22, alignment: .leading)
+                    Text(n.etiqueta)
+                        .font(NxV2Type.secundario)
+                        .foregroundStyle(NxColors.fg2)
+                        .lineLimit(1)
+                }
+            }
+        }
+    }
+
     var body: some View {
         let forma = RoundedRectangle(cornerRadius: 20, style: .continuous)
         Button(action: abrir) {
@@ -645,7 +686,7 @@ private struct CuadroGrandeEscritorio: View {
                         Text(cuadro.vertiente.frase)
                             .font(NxV2Type.secundario)
                             .foregroundStyle(NxColors.fg2)
-                            .lineLimit(2, reservesSpace: true)
+                            .lineLimit(3)
                     }
                     Spacer(minLength: 0)
                 }
@@ -656,26 +697,11 @@ private struct CuadroGrandeEscritorio: View {
                     }
                 }
                 if !numeros.isEmpty {
-                    HStack(alignment: .top, spacing: 0) {
-                        ForEach(Array(numeros.enumerated()), id: \.offset) { i, n in
-                            if i > 0 {
-                                Rectangle().fill(NxColors.borderSubtle).frame(width: 1).padding(.horizontal, 10)
-                            }
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(n.valor)
-                                    .font(NxFont.titulo(20, relativeTo: .title3))
-                                    .monospacedDigit()
-                                    .foregroundStyle(color(n.tono))
-                                    .lineLimit(1)
-                                Text(n.etiqueta)
-                                    .font(NxV2Type.nota)
-                                    .foregroundStyle(NxColors.fg2)
-                                    .lineLimit(2)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        }
+                    // Con tres por fila las etiquetas se partían a media palabra («pros-pectos»): ahí cada cifra va en su renglón.
+                    ViewThatFits(in: .horizontal) {
+                        cifrasEnColumnas
+                        cifrasEnRenglones
                     }
-                    .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
             }

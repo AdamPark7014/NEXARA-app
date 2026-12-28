@@ -393,11 +393,13 @@ internal fun InicioDeCuadros(
             // Las tarjetas del mismo alto aunque una etiqueta ocupe dos renglones («tickets abiertos»).
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val porFila = InicioEscritorioRules.areasPorFila(vertientes.size, maxWidth.value.toInt())
+                // Con tres por fila las etiquetas se partían a media palabra («pros-pectos»): ahí cada cifra va en su renglón.
+                val angosto = (maxWidth - 16.dp * (porFila - 1)) / porFila < 260.dp
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     vertientes.chunked(porFila).forEach { fila ->
                         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max)) {
                             fila.forEach { (cuadro, tinta) ->
-                                CuadroGrande(cuadro, tinta, cifras(cuadro.vertiente), leyendoCifras, onClick = { onVertiente(cuadro) }, modifier = Modifier.weight(1f).fillMaxHeight())
+                                CuadroGrande(cuadro, tinta, cifras(cuadro.vertiente), leyendoCifras, angosto, onClick = { onVertiente(cuadro) }, modifier = Modifier.weight(1f).fillMaxHeight())
                             }
                             repeat(porFila - fila.size) { Spacer(Modifier.weight(1f)) }
                         }
@@ -427,6 +429,8 @@ private fun CuadroGrande(
     tinta: NxTinta,
     cifras: List<InicioCifrasRules.Cifra>?,
     leyendo: Boolean,
+    /** Las cifras en renglones, no en columnas. */
+    angosto: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -451,7 +455,7 @@ private fun CuadroGrande(
             if (NxIconoColor.tiene(v.name)) NxIconoColorCuadro(v.name, lado = 48.dp) else NxMosaico(tinta, cuadro.icono(), lado = 48.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(v.titulo, fontFamily = InterTight, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(v.frase, fontSize = 13.sp, lineHeight = 17.sp, color = c.fg2, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(v.frase, fontSize = 13.sp, lineHeight = 17.sp, color = c.fg2, minLines = if (angosto) 3 else 2, maxLines = if (angosto) 3 else 2, overflow = TextOverflow.Ellipsis)
             }
         }
         // Sin datos no hay número: el renglón ni se dibuja (nunca un cero falso). Tres cifras separadas por una línea fina.
@@ -460,7 +464,25 @@ private fun CuadroGrande(
                 repeat(3) { NxSkeletonBlock(Modifier.weight(1f), height = 40.dp) }
             }
         }
-        if (cifras != null) {
+        if (cifras != null && angosto) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                cifras.forEach { n ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            n.valor.toString(),
+                            fontFamily = InterTight,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp,
+                            color = colorDeTono(n.tono),
+                            maxLines = 1,
+                            modifier = Modifier.widthIn(min = 24.dp).alignByBaseline(),
+                        )
+                        Text(n.etiqueta, fontSize = 13.sp, color = c.fg2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.alignByBaseline())
+                    }
+                }
+            }
+        }
+        if (cifras != null && !angosto) {
             Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                 cifras.forEachIndexed { i, n ->
                     if (i > 0) Box(Modifier.padding(horizontal = 10.dp).width(1.dp).fillMaxHeight().background(c.borderSubtle))
