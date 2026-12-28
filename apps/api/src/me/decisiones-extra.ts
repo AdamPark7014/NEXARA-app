@@ -94,6 +94,11 @@ export const COMO_SE_DECIDE: Partial<Record<GrupoDecision['clave'], { accion: st
     aprobar: { metodo: 'POST', ruta: 'correcciones/solicitudes/{id}/decidir', cuerpo: { aprobar: true } },
     rechazar: { metodo: 'POST', ruta: 'correcciones/solicitudes/{id}/decidir', cuerpo: { aprobar: false }, campoMotivo: 'nota' },
   },
+  altas: {
+    accion: 'Crear y asignar',
+    aprobar: { metodo: 'POST', ruta: 'correcciones/solicitudes/{id}/decidir', cuerpo: { aprobar: true } },
+    rechazar: { metodo: 'POST', ruta: 'correcciones/solicitudes/{id}/decidir', cuerpo: { aprobar: false }, campoMotivo: 'nota' },
+  },
   solicitudes: {
     accion: 'Aceptar',
     aprobar: { metodo: 'PATCH', ruta: 'me/activity-requests/{id}/accept', cuerpo: {} },
@@ -272,7 +277,7 @@ export function deRh(filas: any[]): GrupoExtra {
 export function deCorrecciones(filas: any[]): GrupoExtra {
   return [
     { clave: 'correcciones', titulo: 'Correcciones que te piden', importe: null, href: '/erp/approvals' },
-    filas.map((c) => ({
+    filas.filter((c) => c.modulo !== 'alta').map((c) => ({
       id: c.id,
       titulo: c.titulo,
       detalle: juntar(c.datos?.hora ? (c.datos.regreso ? `De ${c.datos.hora} a ${c.datos.regreso}` : `A las ${c.datos.hora}`) : null, c.datos?.fecha ? `Para el ${dia(c.datos.fecha)}` : null, c.motivo),
@@ -283,6 +288,27 @@ export function deCorrecciones(filas: any[]): GrupoExtra {
       href: '/erp/approvals',
       aprobable: true,
     })),
+  ];
+}
+
+/** Clientes y proyectos que su gente necesita y no puede abrir («Solicitar» de Asignar con IA). */
+export function deAltas(filas: any[]): GrupoExtra {
+  return [
+    { clave: 'altas', titulo: 'Clientes y proyectos por crear', importe: null, href: '/erp/approvals' },
+    filas.filter((c) => c.modulo === 'alta').map((c) => {
+      const n = c.datos?.actividades?.length ?? 1;
+      return {
+        id: c.id,
+        titulo: c.titulo,
+        detalle: juntar(`Para ${c.motivo}`, n > 1 ? `${n} actividades` : null),
+        persona: c.persona ?? null,
+        ...(c.avatarUrl ? { avatarUrl: c.avatarUrl } : {}),
+        monto: null,
+        fecha: iso(c.createdAt),
+        href: '/erp/approvals',
+        aprobable: true,
+      };
+    }),
   ];
 }
 

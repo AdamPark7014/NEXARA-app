@@ -733,6 +733,13 @@ struct AsignarConIaSheet: View {
         modelo.propuestas.filter { !$0.yaCreada }
     }
 
+    private var hayPorAutorizar: Bool {
+        modelo.propuestas.contains { propuesta in
+            if case .solicitada = propuesta.creacion { return true }
+            return false
+        }
+    }
+
     private var haFallado: Bool {
         pendientes.contains { propuesta in
             if case .fallo = propuesta.creacion { return true }
@@ -742,6 +749,9 @@ struct AsignarConIaSheet: View {
 
     private var tituloDeAsignar: String {
         // Las que se están creando cuentan como listas: el número no baja mientras se asignan.
+        if pendientes.count == 1, !haFallado, let unica = pendientes.first, let pedido = modelo.solicitud(de: unica) {
+            return AsistenteIaRules.textoSolicitar(pedido)
+        }
         let creandose = pendientes.filter { $0.creandose }.count
         return AsistenteIaRules.textoAsignar(
             listas: modelo.listasParaCrear.count + creandose,
@@ -854,7 +864,7 @@ struct AsignarConIaSheet: View {
             Image(systemName: "checkmark.circle.fill")
                 .foregroundStyle(NxColors.successText)
                 .accessibilityHidden(true)
-            Text(modelo.propuestas.count == 1 ? "Listo: la actividad quedó asignada." : "Listo: \(modelo.propuestas.count) actividades asignadas.")
+            Text(hayPorAutorizar ? "Listo. Te avisamos cuando autoricen lo que pediste." : modelo.propuestas.count == 1 ? "Listo: la actividad quedó asignada." : "Listo: \(modelo.propuestas.count) actividades asignadas.")
                 .font(NxType.titleSmall)
                 .foregroundStyle(NxColors.fg)
         }

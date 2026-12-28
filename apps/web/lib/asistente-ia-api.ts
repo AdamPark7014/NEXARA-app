@@ -25,6 +25,7 @@ import {
   validarNombreOtro,
   type ActivityKind,
 } from "@/lib/activity-kinds";
+import type { AreaClave, TipoActividad } from "@/lib/tipos-actividad";
 import type { RoleKey } from "@/lib/rbac/roles";
 import { HORA_INICIO_POR_OMISION, horaDeEntrada } from "@/lib/ops-activity-form";
 import { createSalesClient, provisionSalesServiceClient } from "@/lib/sales-api";
@@ -95,7 +96,18 @@ export type PreguntaAsistente = {
 /** A dónde se trasladan; `minutos` es de ida y vuelta. */
 export type Traslado = { lugar: string; direccion: string | null; lat: number | null; lng: number | null; minutos: number | null };
 
+/** El tipo ya casado con su área: en la tarjeta solo se cambia por otro de la misma área. */
+export type TipoUnico = { clave: string; nombre: string; area: AreaClave; areaNombre: string; grupo?: string | null };
+
+/** Lo que no puede crear quien asigna, y a quién se lo pide. */
+export type SolicitudDeAlta = { clase: "cliente" | "proyecto"; nombre: string; a: Referencia | null };
+
+/** Si quien asigna puede crear clientes y proyectos, y a quién le toca en cada área si no. */
+export type Altas = { cliente: boolean; proyecto: boolean; a: Partial<Record<AreaClave, Referencia | null>> };
+
 export type PropuestaActividad = {
+  /** Una API anterior al 27-12-2026 no lo trae: ahí el tipo se elige como antes. */
+  tipoUnico?: TipoUnico;
   /** Tipo del catálogo («proyectos.instalacion») y cómo se lee («Proyectos · Instalación»). API anterior: no vienen. */
   tipoClave?: string | null;
   tipoNombre?: string | null;
@@ -105,6 +117,8 @@ export type PropuestaActividad = {
   preguntas?: Array<Omit<PreguntaAsistente, "indices">>;
   /** Proyecto que no existe y se crea al confirmar (con el cliente de la tarjeta). */
   proyectoNuevo?: string | null;
+  /** Cliente comercial al que se le abre `proyectoNuevo`: todavía no tiene cliente de operación, se crea con el proyecto. */
+  proyectoNuevoCliente?: Referencia | null;
   /**
    * Pregunta cuando la actividad es ambigua («curso» → «¿De qué es el curso…?»). Mientras esté, no se crea: se responde
    * en la tarjeta (se vuelve a interpretar) o se reescribe el título (Adam, 18-12-2026). Opcional: API anterior.
@@ -192,6 +206,7 @@ export type RespuestaAsistente = {
   /** Lo que falta, junto y sin repetir. Una API anterior no lo trae: ahí se pregunta por tarjeta (`duda`). */
   preguntas?: PreguntaAsistente[];
   mensaje?: string | null;
+  altas?: Altas;
   /** Solo cuando las propuestas son para quien escribe (autoasignación con IA): quién es y a qué hora entra. */
   yo?: PersonaAsignable;
 };
@@ -254,7 +269,7 @@ export async function interpretar(token: string, texto: string, chat?: { convers
     if (!chat) return await llamar({ texto });
     const previos = chat.conversacion ?? [];
     try {
-      return await llamar({ texto, ...(previos.length ? { conversacion: previos } : {}), version: 3 });
+      return await llamar({ texto, ...(previos.length ? { conversacion: previos } : {}), version: 4 });
     } catch (e) {
       if (!(e instanceof Error) || !NO_CONOCE_EL_CHAT.test(e.message)) throw e;
       const dicho = [...previos.filter((m) => m.de === "persona").map((m) => m.texto), texto].join(". ");
@@ -266,6 +281,11 @@ export async function interpretar(token: string, texto: string, chat?: { convers
     }
     throw e;
   }
+}
+
+/** «Solicitar»: manda las actividades completas a quien da de alta; al aprobarlas se crea lo que falta y se asignan. */
+export function solicitarAlta(token: string, cuerpo: { actividades: Record<string, unknown>[]; extras?: Record<string, unknown>[] }) {
+  return pedir<{ estado: string; mensaje: string }>(token, "correcciones/altas", { method: "POST", body: JSON.stringify(cuerpo) });
 }
 
 export function personasAsignables(token: string) {
@@ -289,6 +309,8 @@ export function crearMiActividad(token: string, payload: Record<string, unknown>
 
 /** Lo que la persona cambió en la tarjeta. `""` en día/último día = quitarlo. */
 export type Ajustes = {
+  /** Otro tipo de la misma área, del catálogo. */
+  tipoElegido?: TipoActividad;
   tipo?: ActivityKind;
   /** Subtipo de tarea (etiqueta de `TAREA_TIPOS`), `Otro…`, o tipo de servicio (`TIPOS_SERVICIO`). */
   subtipo?: string;
@@ -381,7 +403,18 @@ export const conProyecto = (tipo: ActivityKind) => tipo === "obra" || tipo === "
 
 /** El tipo que va a quedar: el que eligió la persona o el que propuso la IA. */
 export function tipoEfectivo(p: PropuestaActividad, aj: Ajustes): ActivityKind {
-  return aj.tipo ?? p.tipo;
+  return aj.tipoElegido?.coreKind ?? aj.tipo ?? p.tipo;
+}
+
+/** El área fija de la tarjeta; null con una API anterior. */
+export function areaDe(p: PropuestaActividad): AreaClave | null {
+  return p.tipoUnico?.area ?? null;
+}
+
+/** Todo lo del área de Proyectos va en un proyecto, aunque sea un traslado o una junta. */
+export function llevaProyecto(p: PropuestaActividad, aj: Ajustes): boolean {
+  const area = areaDe(p);
+  return area ? area === "proyectos" : conProyecto(tipoEfectivo(p, aj));
 }
 
 function esOpcionOtroTarea(subtipo?: string | null): boolean {
@@ -393,6 +426,7 @@ function esOpcionOtroTarea(subtipo?: string | null): boolean {
 /** Subtipo vigente según el tipo: el elegido, el de la IA o el de omisión del API. */
 export function subtipoEfectivo(p: PropuestaActividad, aj: Ajustes): string | null {
   const tipo = tipoEfectivo(p, aj);
+  if (aj.tipoElegido) return tipo === "servicio" ? aj.tipoElegido.ticketType : aj.tipoElegido.ticketTypeCustom;
   if (tipo === "tarea") {
     const ia = p.tipo === "tarea" ? String(p.payload.ticketTypeCustom ?? "") : "";
     if (aj.subtipo && SUBTIPOS_TAREA.includes(aj.subtipo)) return aj.subtipo;
@@ -433,9 +467,15 @@ export function tareaEquivalente(tipo: ActivityKind, subtipo: string | null): { 
 
 /** Proyecto a crear al confirmar: solo si no se eligió uno existente y el tipo lleva proyecto. */
 export function proyectoNuevoEfectivo(p: PropuestaActividad, aj: Ajustes): string | null {
-  if (!conProyecto(tipoEfectivo(p, aj)) || proyectoEfectivo(p, aj)) return null;
+  if (!llevaProyecto(p, aj) || proyectoEfectivo(p, aj)) return null;
   const nombre = (aj.proyectoNuevo !== undefined ? aj.proyectoNuevo : p.proyectoNuevo ?? "").trim();
   return nombre.length >= 3 ? nombre : null;
+}
+
+/** El cliente comercial del proyecto nuevo, mientras no se elija otro cliente en la tarjeta. */
+export function clienteDelProyectoNuevo(p: PropuestaActividad, aj: Ajustes): Referencia | null {
+  if (!p.proyectoNuevoCliente || !proyectoNuevoEfectivo(p, aj)) return null;
+  return aj.clientId === undefined && !aj.clienteNuevo ? p.proyectoNuevoCliente : null;
 }
 
 /** Campos por elemento vigentes (los de la tarjeta o los de la IA), sin renglones vacíos. */
@@ -457,6 +497,7 @@ export function clienteCambiado(p: PropuestaActividad, aj: Ajustes): boolean {
 
 /** ¿En la tarjeta se eligió otro tipo o subtipo? */
 export function tipoCambiado(p: PropuestaActividad, aj: Ajustes): boolean {
+  if (aj.tipoElegido) return aj.tipoElegido.clave !== (p.tipoClave ?? p.tipoUnico?.clave);
   if (aj.tipo !== undefined && aj.tipo !== p.tipo) return true;
   if (aj.subtipo === undefined && aj.otroNombre === undefined) return false;
   return subtipoEfectivo(p, aj) !== subtipoEfectivo(p, {});
@@ -480,7 +521,7 @@ export function proyectoEfectivo(p: PropuestaActividad, aj: Ajustes, proyectos?:
   if (aj.clientId !== undefined) return aj.clientId === dueno ? id : null;
   // En obra, proyecto y servicio el cliente de la actividad pasa a ser el del proyecto.
   const tipo = tipoEfectivo(p, aj);
-  if (elegido || conProyecto(tipo) || tipo === "servicio") return id;
+  if (elegido || llevaProyecto(p, aj) || tipo === "servicio") return id;
   const cliente = clienteDePropuesta(p);
   return cliente && cliente !== dueno ? null : id;
 }
@@ -568,6 +609,7 @@ export function textoTipo(tipo: ActivityKind, subtipo: string | null): string {
 
 /** El tipo como se lee en la tarjeta: el del catálogo que mandó la API, o el de siempre si se cambió a mano. */
 export function tipoVisto(p: PropuestaActividad, aj: Ajustes): string {
+  if (p.tipoUnico) return `${p.tipoUnico.areaNombre} · ${aj.tipoElegido?.nombre ?? p.tipoUnico.nombre}`;
   if (p.tipoNombre && !tipoCambiado(p, aj) && !clienteCambiado(p, aj)) return p.tipoNombre;
   return textoTipo(tipoEfectivo(p, aj), subtipoEfectivo(p, aj));
 }
@@ -639,10 +681,38 @@ export function nombreParaAlta(p: PropuestaActividad, aj: Ajustes, clientes: Ref
  * proyecto llevan el cliente de su proyecto; si el proyecto también es nuevo, primero se da de alta su cliente.
  */
 export function clientePendiente(p: PropuestaActividad, aj: Ajustes): string | null {
-  if (conProyecto(tipoEfectivo(p, aj)) && !proyectoNuevoEfectivo(p, aj)) return null;
+  if (llevaProyecto(p, aj) && !proyectoNuevoEfectivo(p, aj) && !p.tipoUnico) return null;
+  if (proyectoEfectivo(p, aj)) return null;
   if (aj.clienteNuevo !== undefined) return aj.clienteNuevo || null;
   if (aj.clientId !== undefined) return null;
   return p.clienteNuevo?.trim() || null;
+}
+
+/**
+ * Lo que quien asigna no puede crear (Adam, 27-12-2026: «un usuario normal… no puede crear ni proyectos ni clientes»):
+ * null si puede o si la tarjeta no abre nada nuevo.
+ */
+export function solicitudDe(p: PropuestaActividad, aj: Ajustes, altas: Altas | undefined): SolicitudDeAlta | null {
+  const area = areaDe(p);
+  if (!altas || !area) return null;
+  const cliente = clientePendiente(p, aj);
+  const proyecto = proyectoNuevoEfectivo(p, aj);
+  const a = altas.a[area] ?? null;
+  if (cliente && !altas.cliente) return { clase: "cliente", nombre: cliente, a };
+  return proyecto && !altas.proyecto ? { clase: "proyecto", nombre: proyecto, a } : null;
+}
+
+/** La actividad como la recibe «Solicitar»: con lo que falta por su nombre, para crearlo al aprobar. */
+export function payloadDeSolicitud(p: PropuestaActividad, aj: Ajustes, payload: Record<string, unknown>): Record<string, unknown> {
+  const cliente = clientePendiente(p, aj);
+  const proyecto = proyectoNuevoEfectivo(p, aj);
+  const delProyecto = clienteDelProyectoNuevo(p, aj);
+  return {
+    ...payload,
+    ...(cliente && !payload.clientId ? { clienteNuevo: cliente } : {}),
+    ...(proyecto && !payload.projectId ? { proyectoNuevo: proyecto } : {}),
+    ...(proyecto && delProyecto && !payload.clientId ? { proyectoNuevoClienteFinalId: delProyecto.id } : {}),
+  };
 }
 
 /** La sección cuyos clientes usa la actividad: la de su tipo del catálogo o, sin él, la de su clase; null si no lo dice. */
@@ -750,7 +820,11 @@ export function payloadFinal(
   const otroCliente = clienteCambiado(p, aj);
   const otroLugar = lugarCambiado(p, aj);
   const otroTipo = tipoCambiado(p, aj);
-  if (otroTipo || otroCliente) delete out.tipoClave;
+  // Con el área fija el tipo no depende del cliente: los que se ofrecen son de esa misma área.
+  if (p.tipoUnico) out.tipoClave = aj.tipoElegido?.clave ?? p.tipoUnico.clave;
+  else if (otroTipo || otroCliente) delete out.tipoClave;
+  // El alta la hace la tarjeta (o «Solicitar», que la vuelve a poner).
+  delete out.clienteNuevo;
   if (otroCliente || otroLugar) for (const k of CAMPOS_TRASLADO) delete out[k];
   if (aj.sistema !== undefined) {
     const sistema = sistemaParaGuardar(aj.sistema);
@@ -758,7 +832,13 @@ export function payloadFinal(
     else delete out.sistema;
   }
   // Con el tipo del catálogo y sin cambiarlo a mano, los campos del tipo son los que mandó la API.
-  if (!p.tipoClave || otroTipo) {
+  if (aj.tipoElegido) {
+    out.coreKind = tipo;
+    out.activityType = conProyecto(tipo) ? "CLIENT" : "INTERNAL";
+    out.ticketType = aj.tipoElegido.ticketType;
+    if (aj.tipoElegido.ticketTypeCustom) out.ticketTypeCustom = aj.tipoElegido.ticketTypeCustom;
+    else delete out.ticketTypeCustom;
+  } else if (!p.tipoClave || otroTipo) {
     out.coreKind = tipo;
     out.activityType = conProyecto(tipo) ? "CLIENT" : "INTERNAL";
     out.ticketType = tipo === "obra" ? "INSTALACION" : tipo === "tarea" || tipo === "comercial" || tipo === "administrativa" ? "OTRO" : tipo === "servicio" ? subtipo : p.tipo === "proyecto" ? (p.payload.ticketType ?? "PREVENTIVO") : "PREVENTIVO";
@@ -807,6 +887,12 @@ export function payloadFinal(
     delete out.projectMilestoneId;
     // «Sin proyecto» a mano: la API ya no lo mete sola al único proyecto del cliente.
     if (aj.projectId === null && out.clientId) out.projectId = null;
+  }
+  // El proyecto nuevo lo abre la tarjeta, con su nombre, responsable y fechas. Solo en una propuesta de tarea (la de «Escribe
+  // el atajo») lo abre el servidor al crear, si nadie cambió su cliente, su tipo ni su proyecto.
+  if (conProyecto(tipo) || out.projectId || aj.projectId !== undefined || otroCliente || otroTipo) {
+    delete out.proyectoNuevo;
+    delete out.proyectoNuevoClienteFinalId;
   }
   // Solo acompaña al proyecto que propuso la IA: si se quitó o se eligió otro, sale.
   if (!out.projectId || out.proyectoPropuestoId !== out.projectId) delete out.proyectoPropuestoId;
@@ -878,6 +964,8 @@ export function bloqueos(
     clienteNuevo?: string | null;
     /** Proyecto que se crea al confirmar: cuenta como proyecto elegido. */
     proyectoNuevo?: string | null;
+    /** Cliente comercial del proyecto nuevo (`clienteDelProyectoNuevo`): cuenta como cliente. */
+    clienteDelProyecto?: Referencia | null;
     /** Tipos que esa persona recibe según la API (`tiposQueRecibe`). Sin dato, la lista local. */
     recibe?: ActivityKind[] | null;
     /** El cliente elegido y sus secciones: cada actividad usa los de la suya (Adam, 22-12-2026). */
@@ -892,9 +980,9 @@ export function bloqueos(
   if (payload.clientId && !payload.projectId && !conProyecto(tipo) && ctx.cliente && !clienteDeSeccion(ctx.cliente.sectores, seccion)) {
     out.push(`${ctx.cliente.nombre} no es cliente de ${AREA_DE_SECCION[seccion!]}, es de ${areaPorCliente(null, ctx.cliente.sectores)}: elige otro cliente o cambia el tipo.`);
   }
-  if (conProyecto(tipo) && !payload.projectId) {
+  if ((conProyecto(tipo) || (p.tipoUnico?.area === "proyectos" && !payload.proyectoNuevo)) && !payload.projectId) {
     if (!ctx.proyectoNuevo) out.push("Elige el proyecto.");
-    else if (!payload.clientId && !ctx.clienteNuevo) out.push("El proyecto nuevo necesita un cliente.");
+    else if (!payload.clientId && !ctx.clienteNuevo && !ctx.clienteDelProyecto) out.push("El proyecto nuevo necesita un cliente.");
   }
   if ((tipo === "servicio" || tipo === "obra") && !payload.fechaInicio) {
     out.push(tipo === "servicio" ? "Indica el día del servicio." : "Indica el día de la obra.");

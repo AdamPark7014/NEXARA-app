@@ -193,9 +193,9 @@ export function createOperationalProject(token: string, dto: CreateOperationalPr
  */
 export function quickCreateOperationalProject(
   token: string,
-  dto: { title: string; salesClientId?: number; serviceClientId?: number; startDate?: string; endDate?: string; responsableId?: number; projectType?: string },
+  dto: { title: string; salesClientId?: number; serviceClientId?: number; /** Cliente comercial sin cliente de operación. */ clienteFinalId?: number; startDate?: string; endDate?: string; responsableId?: number; projectType?: string },
 ) {
-  return opsProjectRequest<OperationalProject>(
+  return opsProjectRequest<OperationalProject & { clientId: number }>(
     "operational-projects/alta-rapida",
     token,
     { method: "POST", body: JSON.stringify(dto) },

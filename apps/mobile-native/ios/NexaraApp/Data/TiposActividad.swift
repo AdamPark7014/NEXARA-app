@@ -25,10 +25,12 @@ struct TipoActividad: Decodable, Identifiable, Hashable {
     /// El tipo pide «Sistema» (API 96ec38a97: proyectos levantamiento…retiro y servicios preventivo/correctivo/emergencia).
     /// API vieja: no viene = `false`.
     var pideSistema: Bool = false
+    /// `administrativo` · `campo` (Operativo) · `arranque` (Servicios).
+    var grupo: String? = nil
     var id: String { clave }
 
     private enum CodingKeys: String, CodingKey {
-        case clave, area, nombre, ayuda, coreKind, ticketType, ticketTypeCustom, titulo, pide, cierre, lugar, pideSistema
+        case clave, area, nombre, ayuda, coreKind, ticketType, ticketTypeCustom, titulo, pide, cierre, lugar, pideSistema, grupo
     }
 
     init(from decoder: Decoder) throws {
@@ -45,6 +47,7 @@ struct TipoActividad: Decodable, Identifiable, Hashable {
         cierre = try c.decode(String.self, forKey: .cierre)
         lugar = try c.decodeIfPresent(String.self, forKey: .lugar)
         pideSistema = (try? c.decodeIfPresent(Bool.self, forKey: .pideSistema)) ?? false
+        grupo = try? c.decodeIfPresent(String.self, forKey: .grupo)
     }
 
     var kind: CoreActivityKind? { CoreActivityKind(rawValue: coreKind) }
@@ -73,12 +76,18 @@ struct SistemaOtroCatalogo: Decodable, Hashable {
     var max: Int?
 }
 
+struct GrupoTipos: Decodable, Hashable {
+    let clave: String
+    let nombre: String
+}
+
 struct CatalogoTipos: Decodable {
     let areas: [AreaActividad]
     let tipos: [TipoActividad]
     /// Los ocho sistemas del catálogo (API 96ec38a97). API vieja: no viene y se usa el respaldo de `SistemasActividadRules`.
     var sistemas: [String]? = nil
     var sistemaOtro: SistemaOtroCatalogo? = nil
+    var grupos: [GrupoTipos]? = nil
 }
 
 enum TiposActividadRules {
@@ -89,6 +98,27 @@ enum TiposActividadRules {
         let tipos = catalogo.tipos.filter { claves.contains($0.coreKind) }
         let areas = catalogo.areas.filter { a in tipos.contains(where: { $0.area == a.clave }) }
         return (areas, tipos)
+    }
+
+    /// Los tipos del área fija que esa persona puede recibir, con su grupo por delante; el que ya trae la tarjeta sale siempre.
+    static func delArea(_ catalogo: CatalogoTipos?, area: String, kinds: [CoreActivityKind]?, actual: String) -> [(tipo: TipoActividad, nombre: String)] {
+        guard let catalogo else { return [] }
+        let grupos = catalogo.grupos ?? []
+        let claves = kinds.map { Set($0.map(\.rawValue)) }
+        let suyos = catalogo.tipos.filter { tipo in
+            tipo.area == area && (tipo.clave == actual || (claves?.contains(tipo.coreKind) ?? true))
+        }
+        // Primero los que van sueltos y luego grupo por grupo, sin cambiar el orden del catálogo.
+        var salida: [(tipo: TipoActividad, nombre: String)] = []
+        for tipo in suyos where !grupos.contains(where: { $0.clave == tipo.grupo }) {
+            salida.append((tipo: tipo, nombre: tipo.nombre))
+        }
+        for grupo in grupos {
+            for tipo in suyos where tipo.grupo == grupo.clave {
+                salida.append((tipo: tipo, nombre: "\(grupo.nombre) · \(tipo.nombre)"))
+            }
+        }
+        return salida
     }
 
     static func simboloDeArea(_ clave: String) -> String {

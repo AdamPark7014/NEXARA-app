@@ -106,7 +106,7 @@ describe('asistente de actividades', () => {
     expect(p.avisos.join(' ')).toMatch(/«Juan» puede ser Juan González o Juan Sánchez: propongo a Juan González/);
   });
 
-  it('un servicio con un cliente que no está registrado lo propone como cliente nuevo; nada se crea aún', () => {
+  it('un arreglo para un cliente que no está registrado va a Proyectos y lo propone como cliente nuevo; nada se crea aún (27-12-2026)', () => {
     const p = construirPropuesta(
       { ...base, tipo: 'servicio', tipoServicio: 'CORRECTIVO', cliente: 'Farmacias Patito' },
       catalogos,
@@ -118,7 +118,8 @@ describe('asistente de actividades', () => {
     expect(p.payload.clientId).toBeUndefined();
     // El nombre ya es el cliente: no se repite como lugar.
     expect(p.payload.branchName).toBeUndefined();
-    expect(p.payload).toMatchObject({ coreKind: 'servicio', ticketType: 'CORRECTIVO' });
+    expect(p.tipoUnico).toMatchObject({ clave: 'proyectos.correccion', area: 'proyectos' });
+    expect(p.payload).toMatchObject({ coreKind: 'proyecto' });
     expect(p.avisos.join(' ')).toMatch(/«Farmacias Patito» no está registrado como cliente\. Si ya lo tienes con otro nombre, elígelo; si es nuevo, se da de alta al confirmar/);
   });
 
@@ -218,7 +219,9 @@ describe('asistente de actividades', () => {
     expect(p.payload).toMatchObject({ coreKind: 'administrativa', ticketType: 'OTRO', ticketTypeCustom: 'ADMINISTRATIVA' });
     expect(p.camposEvidencia.map((c) => c.nombre)).toEqual(['Capturas de pantalla', 'Archivo entregable']);
     expect(p.responsable?.id).toBe(70);
-    expect(p.cliente?.id).toBe(90);
+    // Es contabilidad de Nexara (Adam, 27-12-2026): Operativo administrativo, sin cliente.
+    expect(p.cliente).toBeNull();
+    expect(p.tipoUnico).toMatchObject({ area: 'operativo', grupo: 'administrativo' });
   });
 
   it('avisa si la hora ya pasó', () => {
@@ -265,8 +268,8 @@ describe('asistente de actividades', () => {
       expect(p.responsable?.id).toBe(39);
       expect(p.responsableOrigen).toBe('probable');
       expect(p.responsableCandidatos.map((c) => c.id)).toEqual([39, 61]);
-      expect(p.avisos.join(' ')).toMatch(/«Antonio» puede ser José Antonio Ramírez o Antonio Vázquez: propongo a José Antonio Ramírez porque puede recibir servicios/);
-      expect(p.tipo).toBe('servicio');
+      expect(p.avisos.join(' ')).toMatch(/«Antonio» puede ser José Antonio Ramírez o Antonio Vázquez: propongo a José Antonio Ramírez porque puede recibir actividades de proyecto/);
+      expect(p.tipo).toBe('proyecto');
       expect(p.clienteNuevo).toBe('Restaurantes Gigante');
     });
 
@@ -697,16 +700,27 @@ describe('nombres mal oídos: el código los empata con el catálogo y lo dice',
     expect(p.correcciones).toContainEqual({ campo: 'responsable', de: 'jair', a: 'Yahir Benítez Rosas', como: 'parecido' });
   });
 
-  it('sin ningún cliente parecido queda sin cliente, con aviso; nunca se inventa', () => {
-    const p = construirPropuesta({ ...base, cliente: 'Talks', titulo: 'Junta en Talks' }, sinTox, {
+  it('sin ningún cliente parecido no se inventa: lo que no es de un cliente queda con el lugar y su aviso', () => {
+    const p = construirPropuesta({ ...base, tipo: 'tarea', subtipo: 'Recolección', cliente: 'Talks', titulo: 'Recoger material en Talks' }, sinTox, {
       ...ctx,
-      instruccion: 'junta con talks a las 3',
+      instruccion: 'recoger material en talks a las 3',
     });
     expect(p.cliente).toBeNull();
+    expect(p.clienteNuevo).toBeNull();
     expect(p.payload.clientId).toBeUndefined();
     expect(p.payload.branchName).toBe('Talks');
     expect(p.avisos.join(' ')).toContain('«Talks» no es un cliente registrado: queda sin cliente');
   });
+
+  it.each([['Junta en Talks', 'proyectos.junta'], ['Revisar las cámaras de Talks', 'proyectos.correccion'], ['Cotizar 8 cámaras para Talks', 'proyectos.cotizacion']])(
+    '«%s» con un cliente sin registrar no es interno: se propone como cliente nuevo en Proyectos y se pregunta (Adam, 27-12-2026)',
+    (titulo, clave) => {
+      const p = construirPropuesta({ ...base, cliente: 'Talks', titulo }, sinTox, { ...ctx, instruccion: titulo });
+      expect(p).toMatchObject({ cliente: null, clienteNuevo: 'Talks', tipoClave: clave });
+      expect(p.payload.clientId).toBeUndefined();
+      expect(p.preguntas?.map((q) => q.clave)).toContain('cliente');
+    },
+  );
 
   it('un nombre ya usado en actividades («Toks») corrige el lugar y el título aunque no sea cliente', () => {
     const p = construirPropuesta(
@@ -794,10 +808,22 @@ describe('asignar con IA entiende y pregunta (Adam, 18-12-2026)', () => {
       conIpade,
       { ...ctx, instruccion: 'hagan un levantamiento para el catastro municipal de cholula' },
     );
-    expect(p.clienteComercial).toEqual({ id: 40, nombre: 'Catastro Municipal de Cholula' });
     expect(p.clienteNuevo).toBeNull();
-    expect(p.destino).toBe('COMERCIAL');
-    // Comercial es solo suministro (Adam, 24-12-2026): no se crea ahí, se pide su proyecto.
+    // Comercial es solo suministro (24-12-2026): va en Proyectos, y el proyecto se propone en vez de pedirlo (27-12-2026).
+    expect(p.destino).toBe('PROYECTO');
+    expect(p.proyectoNuevoCliente).toEqual({ id: 40, nombre: 'Catastro Municipal de Cholula' });
+    expect(p.faltantes).not.toContain('proyecto');
+    expect(p.preguntas.filter((q) => q.obligatoria).map((q) => q.clave)).not.toContain('proyecto');
+  });
+
+  it('quien no puede abrir proyectos sí recibe la pregunta', () => {
+    const p = construirPropuesta(
+      accion({ tipo: 'tarea', subtipo: 'Levantamiento', titulo: 'Hacer levantamiento para Catastro de Cholula', cliente: 'Catastro Municipal de Cholula' }),
+      conIpade,
+      { ...ctx, puedeAbrirProyecto: false, instruccion: 'hagan un levantamiento para el catastro municipal de cholula' },
+    );
+    expect(p.clienteComercial).toEqual({ id: 40, nombre: 'Catastro Municipal de Cholula' });
+    expect(p.proyectoNuevo).toBeNull();
     expect(p.faltantes).toContain('proyecto');
     expect(p.preguntas).toContainEqual(expect.objectContaining({ clave: 'proyecto', obligatoria: true }));
   });
@@ -815,9 +841,11 @@ describe('asignar con IA entiende y pregunta (Adam, 18-12-2026)', () => {
       expect(claves(p)).toEqual(['que']);
       expect(p.preguntas[0]!.opciones).toEqual(['Solo suministro', 'Lleva instalación']);
     });
-    it('contestado «Solo suministro» ya no pregunta; «Lleva instalación» pide el proyecto', () => {
+    it('contestado «Solo suministro» ya no pregunta; «Lleva instalación» propone su proyecto', () => {
       expect(claves(cotizar('Cotización de CCTV', ['Alcance de «Cotización de CCTV»: Solo suministro']))).toEqual([]);
-      expect(claves(cotizar('Cotización de CCTV', ['Alcance de «Cotización de CCTV»: Lleva instalación']))).toEqual(['proyecto']);
+      const conObra = cotizar('Cotización de CCTV', ['Alcance de «Cotización de CCTV»: Lleva instalación']);
+      expect(claves(conObra)).toEqual([]);
+      expect(conObra).toMatchObject({ destino: 'PROYECTO', tipoClave: 'proyectos.cotizacion', proyectoNuevo: 'Cotización de CCTV en Catastro Municipal de Cholula' });
     });
   });
 
@@ -829,6 +857,6 @@ describe('asignar con IA entiende y pregunta (Adam, 18-12-2026)', () => {
     );
     expect(p.clienteNuevo).toBe('Colegio Cumbres');
     expect(p.notaCliente).toMatch(/Si ya lo tienes con otro nombre, elígelo/);
-    expect(p.destino).toBe('SERVICIO');
+    expect(p.destino).toBe('PROYECTO');
   });
 });

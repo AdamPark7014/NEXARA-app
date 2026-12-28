@@ -17,6 +17,7 @@ import mx.nexara.mobile.nativeapp.data.api.PerfilPropuestoDto
 import mx.nexara.mobile.nativeapp.data.api.PersonaAsignableDto
 import mx.nexara.mobile.nativeapp.data.api.ProponerPerfilBody
 import mx.nexara.mobile.nativeapp.data.api.RespuestaAsistenteIaDto
+import mx.nexara.mobile.nativeapp.data.api.SolicitarAltaBody
 import mx.nexara.mobile.nativeapp.ui.console.asistente.AsistenteIaRules
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
@@ -110,12 +111,17 @@ class AsistenteIaRepository(context: Context) {
         idCreado(apiCrear.crearMiActividad(payload).string())
     }
 
+    /** «Solicitar a David»: no crea nada. Devuelve el mensaje de la API. Sin señal falla: no se encola. */
+    suspend fun solicitarAlta(actividad: Map<String, Any?>, extras: Map<String, Any?>): String = withContext(Dispatchers.IO) {
+        apiCrear.solicitarAlta(SolicitarAltaBody(listOf(actividad), listOf(extras))).mensaje?.takeIf { it.isNotBlank() } ?: "Se mandó la solicitud."
+    }
+
     companion object {
         /** El API corta la interpretación a los ~10 s con un reintento; el dictado largo puede tardar más. */
         const val ESPERA_IA_SEGUNDOS = 60L
 
-        /** 3 = esta pantalla contesta las preguntas una por una, con opciones, cantidad o texto ([ModulosIaRules]). */
-        const val VERSION_CHAT = 3
+        /** 3 = contesta las preguntas una por una ([ModulosIaRules]). 4 = el área va fija, abre proyectos y sabe «Solicitar». */
+        const val VERSION_CHAT = 4
 
         /** La API anterior contesta 400 porque no admite los campos del chat («El campo «version» no se admite aquí»). */
         fun esApiSinChat(codigo: Int, cuerpo: String?): Boolean =

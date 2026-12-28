@@ -34,16 +34,17 @@ import {
   type Corregido,
 } from './nombres.js';
 import { SUBTIPOS_TAREA, TIPOS_ACTIVIDAD, TIPOS_SERVICIO, subtipoEquivalente, type TipoActividad } from './tipos-actividad.js';
-import { tipoPorClave } from '../../activities/tipos-actividad.js';
+import { NOMBRE_AREA as NOMBRE_DE_AREA, tipoDeActividad, tipoPorClave, type AreaClave, type GrupoDeTipo } from '../../activities/tipos-actividad.js';
 import { llevaTrabajoEnSitio, puedeLlevarInstalacion } from '../../activities/suministro.js';
 import { expandirPropuestasMultiDia } from './asistente-desglose-dias.js';
+import { dichoAMedias, dijeronClienteNuevo, dijeronInterno, dijeronOtroCliente, dijeronProyectoNuevo, esContabilidad, esLicitacion, esRegreso, nombreCompletoDicho, nombreDeProyectoDicho, pareceDeCliente } from './casar.js';
 import { destinoDe, seccionParaEtiqueta, dudaDeActividad, dudaFinal, type AreaNexara, type DestinoPropuesta } from './entendimiento.js';
 import { elementosDichos, elementosFinales, llano, minutosDelTrabajo, numerosADigitos, parteDe, partidasDe, resumenDeElementos, textoDeParte } from './cantidades-dichas.js';
-import { modoDe, sistemaLeido, tipoPorCliente, trabajoLeido, type SectorCliente, type TipoResuelto } from './cliente-y-tipo.js';
+import { esDeObra, ladoDicho, modoDe, sistemaLeido, tipoPorCliente, trabajoLeido, type SectorCliente, type TipoResuelto, type TrabajoLeido } from './cliente-y-tipo.js';
 import { agruparMismoTrabajo, deOtrasActividades, esPorPersona, igualar, tramoDelGrupo } from './mismo-trabajo.js';
 import { conQuienEscribe } from './quien-escribe.js';
 import { leerSistema, SISTEMAS } from '../../activities/sistemas-actividad.js';
-import { contestado, juntarPreguntas, preguntaAlcance, preguntaProyectoDeInstalacion, preguntaCantidad, preguntaCuando, preguntaFalla, preguntaSistema, SIN_SISTEMA, preguntaCliente, preguntaClienteAmbiguo, preguntaClienteParecido, preguntaDias, preguntaLugar, preguntaProyecto, preguntaQuien, preguntaQuienSugerido, preguntaSucursal, type Pregunta } from './preguntas.js';
+import { contestado, juntarPreguntas, preguntaAlcance, preguntaProyectoDeInstalacion, preguntaCantidad, preguntaCuando, preguntaFalla, preguntaSistema, SIN_SISTEMA, preguntaCliente, preguntaClienteAmbiguo, preguntaClienteParecido, preguntaCualCliente, preguntaDeDondeVienen, preguntaEsEsteCliente, preguntaLado, preguntaNombreDeProyecto, preguntaParaQuienEs, preguntaProyectoONuevo, preguntaDias, preguntaLugar, preguntaProyecto, preguntaQuien, preguntaQuienSugerido, preguntaSiEsNuevo, preguntaSucursal, type Pregunta } from './preguntas.js';
 import { diasDichos, minutosPedidos, pidenUnSoloDia, tiemposDichos } from './tiempo-dicho.js';
 import { fechasLaborablesEnRango, MINUTOS_JORNADA_NETOS } from '../../activities/actividad-un-solo-dia.js';
 import { ausenciaDe, avisoAusencia, avisoCarga, cargaDe, ordenarPorDisponibilidad, type Ausencia, type CargaDia } from './disponibilidad.js';
@@ -808,11 +809,17 @@ export type PropuestaActividad = {
    * la actividad se liga a él después de crearla (`POST activities/:id/ligar`, destino COMERCIAL).
    */
   clienteComercial: Referencia | null;
+  /** Cliente final al que se le abre `proyectoNuevo` (no tenía cliente de operación todavía). */
+  proyectoNuevoCliente: Referencia | null;
   /** Dónde queda: proyecto, cliente de servicio, cliente comercial o interna, con la frase para la tarjeta. */
   destino: DestinoPropuesta;
   /** El área de Nexara: Interna, Proyectos, Servicios o Comercial (Adam, 18-12-2026). */
   area: AreaNexara;
   destinoEtiqueta: string;
+  /** El único tipo que le toca. La pantalla solo deja cambiar entre los tipos de su misma área (Adam, 27-12-2026). */
+  tipoUnico: { clave: string; nombre: string; area: AreaClave; areaNombre: string; grupo: GrupoDeTipo | null };
+  /** Quien asigna no puede dar de alta lo que falta: se lo pide a su superior con «Solicitar». null: no hace falta. */
+  solicitud: SolicitudDeAlta | null;
   /**
    * Pregunta para quien escribió cuando la actividad es ambigua («curso» → «¿De qué es el curso…?»). Mientras la
    * tenga, la tarjeta no deja crearla: se responde y se vuelve a interpretar, o se escribe un título que se entienda.
@@ -1005,9 +1012,20 @@ export function clienteDeHistorial(nombre: string | null, historial: ActividadPa
 }
 
 /** Lo que se le pasa a `construirPropuesta` además del catálogo. */
+/** Lo que falta dar de alta y a quién le llega. */
+export type SolicitudDeAlta = { clase: 'cliente' | 'proyecto'; nombre: string; area: AreaClave; a: Referencia };
+
 export type ContextoPropuesta = {
+  /** Quien escribe puede dar de alta clientes. Sin dato, sí. */
+  puedeCrearCliente?: boolean;
+  /** Quién da de alta en cada área, para quien no puede (versión 4: la pantalla trae «Solicitar»). */
+  darDeAlta?: Partial<Record<AreaClave, Referencia | null>>;
   /** La pantalla pinta las preguntas como módulos (versión 3): también se pregunta sistema, cantidad, falla y cuándo. */
   modulos?: boolean;
+  /** Quien escribe puede abrir proyectos (`projects/alta-rapida-access.ts`). Sin dato, sí. */
+  puedeAbrirProyecto?: boolean;
+  /** La pantalla sabe enseñar «proyecto nuevo» (versión 4). En `false` va como tarea de Proyectos y lo abre el alta. */
+  pantallaAbreProyectos?: boolean;
   creadoPorId: number;
   ahora: Date;
   instruccion?: string;
@@ -1032,6 +1050,12 @@ export function jornadaNetaDe(p: { horaEntrada?: string | null; horaSalida?: str
   const min = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3));
   return a && b && min(b) - min(a) >= 240 ? Math.min(TOPE_MINUTOS, min(b) - min(a) - 60) : MINUTOS_JORNADA_NETOS;
 }
+
+/**
+ * Trabajos que se le hacen a un cliente: si nombran a uno que no está registrado, no es interno (Adam, 27-12-2026). Comprar, un
+ * trámite o recoger algo sí nombran lugares que no son clientes.
+ */
+const PARA_UN_CLIENTE: ReadonlySet<TrabajoLeido> = new Set(['correctivo', 'emergencia', 'preventivo', 'soporte', 'pruebas', 'cotizacion', 'capacitacion', 'junta', 'cierre', 'retiro', 'visita']);
 
 /** ¿Ya contestaron de qué tipo es un cliente que no está registrado? («es de proyecto», «es cliente de servicio»). */
 function sectorDicho(texto: string): SectorCliente | null {
@@ -1095,7 +1119,7 @@ export function construirPropuestas(acciones: AccionPlan[], catalogos: Catalogos
       listas.set(g[i]!, { ...a, grupo: { i, de: porPersona ? 1 : g.length, recibe: comun, dicho, conActividad, deOtros, tiempoDeOtra } });
     });
   }
-  const base = sueltas.map((a) => plazoEnUnDia(construirPropuesta(listas.get(a)!, catalogos, { ...contexto, elegidas })));
+  const base = unSoloProyectoPorCliente(sueltas.map((a) => plazoEnUnDia(construirPropuesta(listas.get(a)!, catalogos, { ...contexto, elegidas }))));
   // Varios días → N actividades de un día (cantidad/tiempo por día), no un periodo multi-día.
   // Sin recorte: cortar aquí perdería días de trabajo sin avisar.
   return expandirPropuestasMultiDia(base);
@@ -1107,6 +1131,44 @@ function plazoEnUnDia(p: PropuestaActividad): PropuestaActividad {
   const nota = `Entregar a más tardar el ${diaLargo(p.agenda.hasta)}.`;
   const indicaciones = p.indicaciones?.includes('a más tardar') ? p.indicaciones : [nota, p.indicaciones].filter(Boolean).join(' ');
   return { ...p, agenda: { ...p.agenda, hasta: null }, indicaciones, payload: { ...p.payload, indicaciones } };
+}
+
+const avisoDeProyectoNuevo = (nombre: string, puedeAbrirlo = true) => `Queda en Proyectos: «${nombre}» no existe todavía y ${puedeAbrirlo ? 'se crea al confirmar' : 'lo crea tu superior al autorizarlo'}. Si ya lo tienes con otro nombre, elígelo.`;
+
+/** Lo que se contestó en «¿Es solo suministro o lleva instalación?» y, sin respuesta, lo que dice el título. */
+function llevaObra(titulo: string, mensajes: readonly string[]): boolean {
+  const dicho = contestado('alcance', titulo, mensajes);
+  return dicho === undefined ? llevaTrabajoEnSitio(titulo) : !/^solo suministro/.test(llano(dicho));
+}
+
+/** «Instalar cámaras en guardería» de Guardería Tlaxcala → «Instalar cámaras — Guardería Tlaxcala». */
+export function nombreDeProyectoNuevo(titulo: string, cliente: string): string {
+  if (titulo.includes(cliente)) return titulo.slice(0, 200);
+  const delCliente = new Set(llano(cliente).split(/[^\p{L}\p{N}]+/u).filter(Boolean));
+  const m = /^(.{6,}?)\s+(?:en|de|para|a)\s+(?:(?:la|el|los|las)\s+)?(\S+(?:\s+\S+){0,4})$/iu.exec(titulo.trim());
+  const cola = m ? llano(m[2]!).split(/[^\p{L}\p{N}]+/u).filter(Boolean) : [];
+  const corto = cola.length && cola.every((w) => delCliente.has(w)) ? m![1]! : titulo.trim();
+  return `${corto}${/\sen\s/i.test(corto) ? ' · ' : ' en '}${cliente}`.slice(0, 200);
+}
+
+/** Varios trabajos para el mismo cliente en un solo pedido van en un solo proyecto nuevo, no en uno por actividad. */
+function unSoloProyectoPorCliente(propuestas: PropuestaActividad[]): PropuestaActividad[] {
+  const nombres = new Map<string, string>();
+  return propuestas.map((p) => {
+    if (!p.proyectoNuevo) return p;
+    const de = p.cliente ? `c${p.cliente.id}` : p.proyectoNuevoCliente ? `f${p.proyectoNuevoCliente.id}` : p.clienteNuevo ? `n${llano(p.clienteNuevo)}` : null;
+    if (!de) return p;
+    const primero = nombres.get(de);
+    if (!primero) nombres.set(de, p.proyectoNuevo);
+    if (!primero || primero === p.proyectoNuevo) return p;
+    return {
+      ...p,
+      proyectoNuevo: primero,
+      destinoEtiqueta: p.destinoEtiqueta.replace(p.proyectoNuevo, primero),
+      avisos: p.avisos.map((a) => (a.startsWith('Queda en Proyectos: «') ? a.replace(p.proyectoNuevo!, primero) : a)),
+      payload: p.payload.proyectoNuevo ? { ...p.payload, proyectoNuevo: primero } : p.payload,
+    };
+  });
 }
 
 /** Pintura, limpieza y albañilería: no son de ningún sistema ni se cuentan por equipos. */
@@ -1229,6 +1291,35 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
     }
     clienteCandidatos = /\b(es|cliente) nuevo\b|\bes un cliente nuevo\b/.test(llano(dichoAqui.slice(1).join(' '))) ? [] : clienteCandidatos.slice(0, 5);
   }
+  // Contabilidad de Nexara: aunque nombre a un cliente, es de Operativo y no lleva cliente.
+  const contable = esContabilidad(accion.titulo);
+  const replicas = dichoAqui.slice(1);
+  if (contable) {
+    if (cliente) avisos.push(`Es contabilidad de Nexara: queda en Operativo, sin ligarla a ${cliente.nombre}.`);
+    cliente = null;
+    sucursal = null;
+    clienteCandidatos = [];
+  }
+  // Contestaron de qué proyecto es («¿De qué proyecto vienen?») y no había cliente: es el de ese proyecto.
+  if (!cliente && !contable && replicas.length && !textoClienteDicho) {
+    const contestaron = nombradoEn(replicas, catalogos.proyectos, (p) => p.title, '', replicas.length);
+    if (contestaron) cliente = ref(contestaron.clientId, contestaron.clientName);
+  }
+  // «Guardería» → ¿es Guardería Tlaxcala, otro o uno nuevo?
+  const nuevoContestado = dijeronClienteNuevo(replicas);
+  const otroContestado = dijeronOtroCliente(replicas);
+  const aMedias = (nombre: string) => Boolean(nombreDicho) && dichoAMedias(nombreDicho, nombre) && !nombreCompletoDicho(dichoAqui, nombre);
+  let confirmar: { nombre: string; obligatoria: boolean } | null = null;
+  let cualCliente: string[] | null = null;
+  if (cliente && !contable && aMedias(cliente.nombre)) {
+    const { id, nombre } = cliente;
+    if (nuevoContestado || otroContestado) {
+      cliente = null;
+      sucursal = null;
+      clienteCandidatos = [];
+      if (!nuevoContestado) cualCliente = porCliente.candidatos.filter((c) => c.id !== id).map((c) => c.name);
+    } else confirmar = { nombre, obligatoria: !historial.some((a) => a.clientId === id) };
+  }
   // La IA no puso la sucursal y sí la nombraron.
   const suyas = cliente ? catalogos.sucursales.filter((s) => s.clientId === cliente!.id) : [];
   const respuestas = Math.max(0, dichoAqui.length - 1);
@@ -1238,12 +1329,47 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
   // El tipo sale del cliente registrado y del trabajo, igual para todos los que hacen lo mismo. Lo que leyó la IA solo
   // cuenta si el cliente no está registrado o no tiene tipo.
   const proyectosDelCliente = cliente ? catalogos.proyectos.filter((p) => p.clientId === cliente!.id) : [];
-  const nuevoDicho = !cliente && (textoClienteDicho || paraCliente(sitio)) ? sectorDicho(dichoAqui.slice(1).join(' ')) : null;
   const puedenTodos = accion.grupo?.recibe && contexto.tiposPermitidos
     ? accion.grupo.recibe.filter((t) => contexto.tiposPermitidos!.includes(t))
     : (accion.grupo?.recibe ?? contexto.tiposPermitidos ?? null);
-  const sectores = nuevoDicho ? [nuevoDicho] : cliente ? catalogos.clientes.find((c) => c.id === cliente!.id)?.sectores : null;
-  let resuelto: TipoResuelto | null =
+  // Un cliente comercial al que le van a instalar algo ya es de proyecto (Adam, 27-12-2026: «sigue dejándote elegir»): en
+  // lugar de mandar a la persona a Proyectos, el proyecto se propone aquí y se abre al confirmar.
+  const seccionDicha = !cliente && !contable && (textoClienteDicho || paraCliente(sitio)) ? sectorDicho(replicas.join(' ')) : null;
+  let comercialDicho = !cliente && !contable && !seccionDicha && !cualCliente && !nuevoContestado && nombreDicho
+    ? elegirCliente(nombreDicho, (catalogos.clientesComerciales ?? []).filter((c) => !soloGiro(c.name))).elegido
+    : null;
+  if (comercialDicho && aMedias(comercialDicho.name)) {
+    if (otroContestado) {
+      cualCliente = (catalogos.clientesComerciales ?? []).filter((c) => c.id !== comercialDicho!.id && dichoAMedias(nombreDicho, c.name) && palabrasUtiles(nombreDicho!).some((w) => palabrasUtiles(c.name).includes(w))).map((c) => c.name);
+      comercialDicho = null;
+    } else confirmar = { nombre: comercialDicho.name, obligatoria: true };
+  }
+  // Lo tienen con otro nombre y todavía no dicen cuál.
+  if (otroContestado && !nuevoContestado && !cliente && !contable && !comercialDicho && !cualCliente && textoClienteDicho && !clienteCandidatos.length) cualCliente = [];
+  // Un cliente que no está registrado: lo normal es Proyectos (Adam, 27-12-2026: «casi siempre mándalos a proyectos»). Una
+  // licitación es de Comercial y lo que dijeron que es servicio, de Servicios.
+  const trabajoDelTitulo = trabajoLeido({ titulo: accion.titulo, subtipo, tipo });
+  const nuevoDicho: SectorCliente | null =
+    seccionDicha ??
+    (cliente || comercialDicho || cualCliente || contable || clienteCandidatos.length || !textoClienteDicho
+      ? null
+      : esLicitacion(accion.titulo)
+        ? 'COMERCIAL'
+        : ladoDicho(dichoAqui.join(' ')) === 'servicios'
+          ? 'CORPORATIVO'
+          : tipo === 'servicio' || tipo === 'proyecto' || tipo === 'obra' || esDeObra(trabajoDelTitulo, accion.titulo) || (!dijeronInterno(replicas) && (nuevoContestado || PARA_UN_CLIENTE.has(trabajoDelTitulo)))
+            ? 'PROYECTO'
+            : null);
+  const sectoresDelCliente = nuevoDicho ? [nuevoDicho] : cliente ? catalogos.clientes.find((c) => c.id === cliente!.id)?.sectores : null;
+  // Quien no puede abrirlo se lo pide a su superior: la propuesta es la misma.
+  const proponeProyecto = contexto.puedeAbrirProyecto !== false || Boolean(contexto.darDeAlta);
+  const soloComercial = Boolean(comercialDicho) || Boolean(cliente && sectoresDelCliente?.length && sectoresDelCliente.every((x) => x === 'COMERCIAL') && !proyectosDelCliente.length);
+  const comercialDeObra =
+    soloComercial && proponeProyecto && !dudaDeActividad({ titulo: accion.titulo, indicaciones: accion.indicaciones, tipo, conDestino: true, instruccion: contexto.instruccion, nombres: [cliente?.nombre, comercialDicho?.name, accion.cliente, accion.sitio] }) &&
+    trabajoLeido({ titulo: accion.titulo, subtipo, tipo }) !== 'traslado' &&
+    llevaObra(accion.titulo, contexto.mensajes ?? dichoAqui);
+  const sectores = comercialDeObra ? ['PROYECTO'] : sectoresDelCliente;
+  const tipoCon = (recibe: readonly TipoActividad[] | null) =>
     sectores
       ? tipoPorCliente({
           sectores,
@@ -1252,9 +1378,19 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
           tipoIa: tipo,
           subtipoIa: subtipo,
           texto: dichoAqui.join(' '),
-          recibe: puedenTodos,
+          recibe,
         })
       : null;
+  let resuelto: TipoResuelto | null = tipoCon(puedenTodos);
+  // Las apps de antes no saben abrir un proyecto: con «Proyecto» y sin uno que elegir la tarjeta quedaba trabada. Va como
+  // tarea de Proyectos y el alta abre el proyecto (`propuesta-al-crear.service.ts`). Igual si quien asigna no puede abrirlos.
+  // «Es un proyecto nuevo», aunque el cliente ya tenga otros.
+  const pideNuevo = dijeronProyectoNuevo(replicas) || Boolean(nombreDeProyectoDicho(replicas));
+  const sinProyectoQueElegir = Boolean(cliente || comercialDeObra || nuevoDicho === 'PROYECTO') && (!proyectosDelCliente.length || pideNuevo);
+  if (resuelto && (resuelto.tipo === 'proyecto' || resuelto.tipo === 'obra') && sinProyectoQueElegir && (contexto.pantallaAbreProyectos === false || !proponeProyecto)) {
+    resuelto = tipoCon(['tarea']);
+  }
+  const vaConProyectoNuevo = sinProyectoQueElegir && proponeProyecto && (comercialDeObra || resuelto?.catalogo.coreKind === 'proyecto' || resuelto?.catalogo.coreKind === 'obra');
   if (resuelto) {
     tipo = resuelto.tipo;
     subtipo = resuelto.subtipo;
@@ -1278,8 +1414,9 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
   let proyecto: Referencia | null = null;
   let proyectoCandidatos: Referencia[] = [];
   if (tipo === 'obra' || tipo === 'proyecto') {
-    const delCliente = cliente ? catalogos.proyectos.filter((p) => p.clientId === cliente!.id) : [];
-    const porNombre = buscar(accion.cliente || sitio || accion.titulo, catalogos.proyectos, (p) => `${p.title} ${p.clientName}`, 5, aproximado);
+    const delCliente = cliente && !pideNuevo ? catalogos.proyectos.filter((p) => p.clientId === cliente!.id) : [];
+    // Con el cliente ya reconocido, los proyectos de otros que se le parecen no son candidatos.
+    const porNombre = buscar(accion.cliente || sitio || accion.titulo, comercialDeObra || pideNuevo || nuevoDicho ? [] : catalogos.proyectos, (p) => `${p.title} ${p.clientName}`, 5, aproximado);
     if (delCliente.length === 1) proyecto = ref(delCliente[0].id, delCliente[0].title);
     else if (delCliente.length > 1) {
       // Varios proyectos del cliente: el que nombran; si no, el último en que se trabajó con ese cliente
@@ -1315,7 +1452,7 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
   // de un cliente con proyectos activos se propone el que nombran o el último en que se trabajó. No es obligatorio.
   // Una llamada o una visita comercial no van ligadas a un proyecto: el alta las rechaza.
   const sinLigar = Boolean(resuelto?.tipoClave.startsWith('comercial.') && resuelto.trabajo !== 'cotizacion');
-  if (!proyecto && cliente && !sinLigar && (tipo === 'comercial' || tipo === 'administrativa' || tipo === 'tarea')) {
+  if (!proyecto && cliente && !sinLigar && !pideNuevo && !resuelto?.tipoClave.startsWith('servicios.') && (tipo === 'comercial' || tipo === 'administrativa' || tipo === 'tarea')) {
     const delCliente = catalogos.proyectos.filter((p) => p.clientId === cliente!.id);
     if (delCliente.length) {
       const porNombre = buscar(accion.titulo, delCliente, (p) => p.title, 5, aproximado);
@@ -1436,18 +1573,16 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
   // corregido; nada se crea antes. En una tarea (302 de 302 sin cliente) queda como lugar.
   // Lo dicho no es cliente de servicio ni proyecto: ¿es un cliente comercial (Operativo › Clientes)?
   let clienteComercial: Referencia | null = null;
-  if (!cliente && !proyecto && nombreDicho && (tipo === 'comercial' || tipo === 'administrativa' || tipo === 'tarea')) {
-    const comerciales = (catalogos.clientesComerciales ?? []).filter((c) => !soloGiro(c.name));
-    const porComercial = elegirCliente(nombreDicho, comerciales);
-    if (porComercial.elegido) {
-      clienteComercial = ref(porComercial.elegido.id, porComercial.elegido.name);
-      avisos.push(`«${nombreDicho}» es cliente comercial: la actividad queda a su nombre (${clienteComercial.nombre}).`);
+  if (comercialDicho && !cliente && !proyecto && (comercialDeObra || tipo === 'comercial' || tipo === 'administrativa' || tipo === 'tarea')) {
+    if (comercialDicho) {
+      clienteComercial = ref(comercialDicho.id, comercialDicho.name);
+      if (!comercialDeObra) avisos.push(`«${nombreDicho}» es cliente comercial: la actividad queda a su nombre (${clienteComercial.nombre}).`);
       if (lugarLibre && !sinPalabrasDe(lugarLibre, clienteComercial.nombre)) lugarLibre = null;
     }
   }
   const esLevantamiento = tipo === 'tarea' && normalizar(subtipo).startsWith('levantamiento');
   const nombreNuevo =
-    !cliente && !clienteComercial && !clienteCandidatos.length && nombreDicho && (tipo === 'servicio' || tipo === 'comercial' || tipo === 'administrativa' || tipo === 'proyecto' || tipo === 'obra' || esLevantamiento)
+    !cliente && !clienteComercial && !clienteCandidatos.length && nombreDicho && !contable && !cualCliente && (tipo === 'servicio' || tipo === 'comercial' || tipo === 'administrativa' || tipo === 'proyecto' || tipo === 'obra' || esLevantamiento || Boolean(nuevoDicho))
       ? corregirEnTexto(nombreDicho, pares, { primera: true }).trim().slice(0, 200)
       : null;
   const clienteNuevo = nombreNuevo || null;
@@ -1652,11 +1787,18 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
   ].filter(Boolean);
 
   let proyectoNuevo: string | null = null;
-  if ((tipo === 'obra' || tipo === 'proyecto') && !proyecto && !proyectoCandidatos.length && (cliente || clienteNuevo)) {
-    const nombreCli = cliente?.nombre ?? clienteNuevo!;
-    proyectoNuevo = (tituloFinal.includes(nombreCli) ? tituloFinal : `${tituloFinal} — ${nombreCli}`).slice(0, 200);
-    avisos.push(`El proyecto «${proyectoNuevo}» no existe: se crea al confirmar. Cámbialo si ya existe.`);
+  const clienteDelProyecto = cliente ?? (comercialDeObra ? clienteComercial : null);
+  if (!proyecto && !proyectoCandidatos.length && proponeProyecto && ((clienteNuevo && (conProyecto || vaConProyectoNuevo)) || (clienteDelProyecto && (conProyecto || vaConProyectoNuevo)))) {
+    proyectoNuevo = nombreDeProyectoDicho(replicas) ?? nombreDeProyectoNuevo(tituloFinal, clienteDelProyecto?.nombre ?? clienteNuevo!);
+    if (clienteDelProyecto || contexto.darDeAlta || contexto.pantallaAbreProyectos === false) {
+      payload.proyectoNuevo = proyectoNuevo;
+      if (!cliente && clienteDelProyecto) payload.proyectoNuevoClienteFinalId = clienteDelProyecto.id;
+    }
+    avisos.push(avisoDeProyectoNuevo(proyectoNuevo, contexto.puedeAbrirProyecto !== false));
   }
+  /** El cliente comercial al que se le abre el proyecto: ya no queda en Comercial. */
+  const proyectoNuevoCliente = proyectoNuevo && !cliente && clienteComercial ? clienteComercial : null;
+  if (proyectoNuevoCliente) clienteComercial = null;
   const subParaCampos =
     tipo === 'tarea' ? (ticketTypeCustom ?? null) : tipo === 'servicio' ? ((tipoServicio as string | null | undefined) ?? null) : null;
   // Cada quien documenta lo suyo: de 24 cámaras entre 2, una persona de la 1 a la 12 y la otra de la 13 a la 24.
@@ -1704,28 +1846,64 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
     clienteNuevo,
     clienteComercial,
   });
-  const duda = dudaFinal(
+  // De obra y sin cliente: se pregunta de quién es, que es más útil que «¿qué instala y dónde?».
+  const sinDueno = Boolean(contexto.modulos) && !cliente && !proyecto && !clienteNuevo && !clienteComercial && !proyectoNuevoCliente && !nombreDicho && !contable && !dijeronInterno(dichoAqui);
+  const preguntaDueno = !sinDueno ? null : esRegreso(accion.titulo) ? 'regreso' : pareceDeCliente(tituloFinal) || esLicitacion(tituloFinal) ? 'cliente' : null;
+  const duda = preguntaDueno && palabrasUtiles(accion.titulo).length > 1 ? null : dudaFinal(
     accion.duda,
     dudaDeActividad({
       titulo: tituloFinal,
       indicaciones: propias,
       tipo,
-      conDestino: Boolean(proyecto || proyectoNuevo || cliente || clienteNuevo || clienteComercial || sucursal || lugarLibre),
+      conDestino: Boolean(proyecto || proyectoNuevo || cliente || clienteNuevo || clienteComercial || sucursal || lugarLibre || dijeronInterno(dichoAqui)),
       instruccion: contexto.instruccion,
-      nombres: [cliente?.nombre, clienteNuevo, clienteComercial?.nombre, accion.cliente, accion.sitio, sucursal?.name, lugarLibre, responsable?.nombre],
+      nombres: [cliente?.nombre, clienteNuevo, (clienteComercial ?? proyectoNuevoCliente)?.nombre, accion.cliente, accion.sitio, sucursal?.name, lugarLibre, responsable?.nombre],
     }),
   );
   // Lo que falta, para preguntarlo junto en el chat.
   if (!responsable) preguntas.push(preguntaQuien(accion.responsable, candidatosPersona.map((p) => p.nombre)));
   else if (responsableOrigen === 'sugerido') preguntas.push(preguntaQuienSugerido(responsable.nombre, candidatosPersona.map((p) => p.nombre)));
   if (!proyecto && proyectoCandidatos.length > 1 && cliente && (conProyecto || (resuelto?.tipoClave.startsWith('proyectos.') && enCampo))) {
-    preguntas.push(preguntaProyecto(cliente.nombre, proyectoCandidatos.map((p) => p.nombre)));
+    preguntas.push(preguntaProyecto(cliente.nombre, proyectoCandidatos.map((p) => p.nombre), proponeProyecto));
     if (!faltantes.includes('proyecto')) faltantes.push('proyecto');
   }
-  const sinRegistrar = clienteNuevo ?? (!cliente && !clienteComercial && !clienteCandidatos.length && modo ? textoClienteDicho : null);
-  if (sinRegistrar && !nuevoDicho) preguntas.push(preguntaCliente(sinRegistrar));
-  else if (!cliente && !clienteNuevo && !clienteComercial && clienteCandidatos.length === 1 && textoClienteDicho && modo) preguntas.push(preguntaClienteParecido(textoClienteDicho, clienteCandidatos[0]!.nombre));
-  else if (!cliente && !clienteNuevo && !clienteComercial && clienteCandidatos.length > 1) preguntas.push(preguntaClienteAmbiguo(textoCliente ?? 'ese cliente', clienteCandidatos.slice(0, 4).map((c) => c.nombre)));
+  const sinRegistrar = clienteNuevo ?? (!cliente && !clienteComercial && !proyectoNuevoCliente && !clienteCandidatos.length && modo ? textoClienteDicho : null);
+  // Que se case: el cliente se confirma, el proyecto también, y lo que está en dos lados se aclara.
+  if (cualCliente) {
+    preguntas.push(preguntaCualCliente(nombreDicho ?? 'ese cliente', cualCliente));
+    faltantes.push('cliente');
+  } else if (confirmar) {
+    preguntas.push(preguntaEsEsteCliente(nombreDicho!, confirmar.nombre, confirmar.obligatoria));
+    if (confirmar.obligatoria) faltantes.push('cliente');
+  }
+  const nombraProyecto = proyecto && nombradoEn([accion.titulo, ...dichoAqui], proyectosDelCliente, (p) => p.title, cliente?.nombre ?? '', respuestas)?.id === proyecto.id;
+  const enLosDos = Boolean(cliente && sectoresDelCliente?.includes('CORPORATIVO')) && (Boolean(sectoresDelCliente?.includes('PROYECTO')) || esDeObra(trabajoDelTitulo, accion.titulo));
+  if (enLosDos && !nombraProyecto && !pideNuevo && !ladoDicho(dichoAqui.join(' '))) {
+    preguntas.push(preguntaLado(cliente!.nombre));
+    faltantes.push('aclaración');
+  } else if (contexto.modulos && cliente && proyecto && !nombraProyecto && proponeProyecto) {
+    preguntas.push(preguntaProyectoONuevo(cliente.nombre, proyecto.nombre, proyectosDelCliente.map((p) => p.title)));
+  } else if (contexto.modulos && proyectoNuevo && contexto.pantallaAbreProyectos === false && !nombreDeProyectoDicho(replicas)) {
+    preguntas.push(preguntaNombreDeProyecto(proyectoNuevo));
+  }
+  if (preguntaDueno && !duda) {
+    if (preguntaDueno === 'regreso') {
+      const vistos = new Set<number>();
+      const recientes = historial.filter((a) => a.projectId && a.responsableId === responsable?.id && !vistos.has(a.projectId) && vistos.add(a.projectId));
+      preguntas.push(preguntaDeDondeVienen(recientes.flatMap((a) => catalogos.proyectos.find((p) => p.id === a.projectId)?.title ?? [])));
+      faltantes.push('proyecto');
+    } else {
+      preguntas.push(preguntaParaQuienEs(tituloFinal));
+      faltantes.push('cliente');
+    }
+  }
+  // Instalar, levantar o cablear ya dice de qué lado es: solo falta confirmar que es nuevo (Adam, 27-12-2026).
+  const yaDiceElLado = Boolean(clienteNuevo && proyectoNuevo) && esDeObra(trabajoDelTitulo, accion.titulo);
+  if (yaDiceElLado && !cualCliente && !seccionDicha) {
+    if (!dijeronClienteNuevo(dichoAqui)) preguntas.push(preguntaSiEsNuevo(clienteNuevo!));
+  } else if (sinRegistrar && !cualCliente && !seccionDicha && !proyectoNuevoCliente) preguntas.push(preguntaCliente(sinRegistrar));
+  else if (!cliente && !clienteNuevo && !clienteComercial && !proyectoNuevoCliente && clienteCandidatos.length === 1 && textoClienteDicho && modo) preguntas.push(preguntaClienteParecido(textoClienteDicho, clienteCandidatos[0]!.nombre));
+  else if (!cliente && !clienteNuevo && !clienteComercial && !proyectoNuevoCliente && clienteCandidatos.length > 1) preguntas.push(preguntaClienteAmbiguo(textoCliente ?? 'ese cliente', clienteCandidatos.slice(0, 4).map((c) => c.nombre)));
   if (cliente && enCampo && !sinTraslado && !sucursal && !lugarLibre) {
     preguntas.push(suyas.length > 1 ? preguntaSucursal(cliente.nombre, suyas.map((s) => s.name)) : preguntaLugar(cliente.nombre));
   }
@@ -1744,7 +1922,7 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
   // Comercial es solo suministro: lo que lleva instalación es de Proyectos y, si no se sabe, se pregunta.
   if (destino === 'COMERCIAL' && !duda && trabajo_ !== 'traslado') {
     const dicho = contestado('alcance', tituloFinal, todoLoDicho);
-    const lleva = dicho === undefined ? llevaTrabajoEnSitio(tituloFinal) : !/^solo suministro/.test(llano(dicho));
+    const lleva = llevaObra(tituloFinal, todoLoDicho);
     if (lleva) {
       if (!faltantes.includes('proyecto')) faltantes.push('proyecto');
       if (!preguntas.some((q) => q.clave === 'proyecto')) preguntas.push(preguntaProyectoDeInstalacion(tituloFinal, proyectoCandidatos.map((x) => x.nombre)));
@@ -1759,7 +1937,34 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
     avisos.unshift(`Falta claridad: ${duda}`);
   }
 
+  const deCatalogo =
+    resuelto?.catalogo ??
+    tipoDeActividad({
+      coreKind: tipo,
+      ticketType: String(payload.ticketType ?? ''),
+      ticketTypeCustom: ticketTypeCustom ?? null,
+      titulo: tituloFinal,
+      projectId: proyecto?.id ?? (proyectoNuevo ? -1 : null),
+      clientId: cliente?.id ?? null,
+      clienteDeServicio: cliente ? Boolean(sectores?.includes('CORPORATIVO')) : null,
+      clienteFinalId: clienteComercial?.id ?? null,
+    });
+  const unico = tipoPorClave(resuelto?.tipoClave) ?? deCatalogo;
+  const falta =
+    clienteNuevo && contexto.puedeCrearCliente === false ? ({ clase: 'cliente', nombre: clienteNuevo } as const)
+    : proyectoNuevo && contexto.puedeAbrirProyecto === false ? ({ clase: 'proyecto', nombre: proyectoNuevo } as const)
+    : null;
+  const quienLoAbre = falta ? contexto.darDeAlta?.[unico.area] : null;
+  if (falta?.clase === 'cliente' && quienLoAbre) payload.clienteNuevo = falta.nombre;
+  // Una app de antes no trae «Solicitar»: que elija uno que exista o lo pida de viva voz.
+  if (falta?.clase === 'cliente' && !quienLoAbre) {
+    if (!faltantes.includes('cliente')) faltantes.push('cliente');
+    avisos.push(`No puedes crear clientes: elige uno que ya exista o pide a tu superior que dé de alta «${falta.nombre}».`);
+  }
+
   return {
+    tipoUnico: { clave: unico.clave, nombre: unico.nombre, area: unico.area, areaNombre: NOMBRE_DE_AREA[unico.area], grupo: unico.grupo },
+    solicitud: falta && quienLoAbre ? { ...falta, area: unico.area, a: quienLoAbre } : null,
     tipo,
     tipoEtiqueta: ETIQUETA_TIPO[tipo],
     tipoClave: resuelto?.tipoClave ?? null,
@@ -1777,6 +1982,7 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
     responsableCandidatos: responsableOrigen === 'dicho' ? [] : candidatosPersona.map((p) => ref(p.id, p.nombre)),
     clienteNuevo,
     proyectoNuevo,
+    proyectoNuevoCliente,
     clienteComercial,
     destino,
     area,

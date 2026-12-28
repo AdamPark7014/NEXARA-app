@@ -72,7 +72,7 @@ export const CASOS_CIEGOS_2: CasoInterpretacion[] = [
     mensajes: ['En el Costa Azul, el jueves a las nueve y cuarto, este… Ulises, Gael y Bruno: cien metros de charola, otros cuarenta de canaleta y ya con eso me cuelgan los ocho access points'],
     lectura: [L([U, G, B], 'obra', 'Meter charola y canaleta y colgar 8 access points en Hotel Costa Azul', { cliente: COS, inicio: `${JUEVES} 09:15`, cant: 8, elem: [e('Charola', 100, 'm'), e('Canaleta', 40, 'm'), e('Access point', 8)] })],
     esperado: todos([4, 7, 2], { clave: obra, ...hotel, min: [307, 327], dia: JUEVES, hora: '09:15' }),
-    igual: true, cantidades: { Charola: 100, Canaleta: 40, 'Access point': 8 }, pregunta: [],
+    igual: true, cantidades: { Charola: 100, Canaleta: 40, 'Access point': 8 }, pregunta: ['que'],
   },
   {
     // Ayudar no es otro papel: es el mismo trabajo entre dos. (5 × 45 + 30) ÷ 2 = 127.5
@@ -136,7 +136,7 @@ export const CASOS_CIEGOS_2: CasoInterpretacion[] = [
       ...todos([2, 4], { clave: INST, ...hotel, min: [297, 318], dia: LUNES }),
       { persona: 3, clave: 'proyectos.supervision', cliente: 106, proyecto: 304, min: 180, dia: LUNES },
     ],
-    cantidades: { 'Access point': 11, Switch: 2 }, pregunta: [],
+    cantidades: { 'Access point': 11, Switch: 2 }, pregunta: ['que'],
   },
   {
     // «De mañana en ocho» = miércoles 18.
@@ -196,7 +196,7 @@ export const CASOS_CIEGOS_2: CasoInterpretacion[] = [
     mensajes: ['Hoy a veinte para las tres, Héctor y Bruno en el Costa Azul prueban que suenen las ocho bocinas, una hora cuarenta, no más'],
     lectura: [L([H, B], 'proyecto', 'Probar las 8 bocinas en Hotel Costa Azul', { cliente: COS, inicio: `${HOY} 14:40`, min: 100, cant: 8, elem: [e('Bocina', 8)] })],
     esperado: todos([1, 2], { clave: 'proyectos.pruebas', ...hotel, min: 100, dia: HOY, hora: '14:40' }),
-    igual: true, pregunta: [],
+    igual: true, pregunta: ['que'],
   },
   {
     // La cuenta daría 16 × 45 + 30 = 750, pero pidieron cinco horas: 300 y no se pregunta por los días.
@@ -226,7 +226,7 @@ export const CASOS_CIEGOS_2: CasoInterpretacion[] = [
       { persona: 2, clave: CABL, ...hotel, min: 240, dia: MANANA, hora: '08:00' },
       { persona: 4, clave: CABL, ...hotel, min: 360, dia: MANANA, hora: '08:00' },
     ],
-    pregunta: [],
+    pregunta: ['que'],
   },
   // ── 4. El tipo sale del cliente, salvo que el trabajo diga otra cosa ────────────────────────────────────────
   {
@@ -235,17 +235,17 @@ export const CASOS_CIEGOS_2: CasoInterpretacion[] = [
     id: 'd17', grupo: 'Tipo según cliente y trabajo',
     mensajes: ['se nos ahogó con la lluvia una cámara del patio del Alameda, que Ulises la repare mañana a las diez, hora y media'],
     lectura: [L([U], 'proyecto', 'Reparar una cámara del patio en Instituto Alameda', { cliente: ALA, inicio: `${MANANA} 10:00`, min: 90, cant: 1, elem: [e('Cámara', 1)] })],
-    esperado: [{ persona: 4, clave: INST, ...alameda, min: 90, dia: MANANA, hora: '10:00' }],
+    esperado: [{ persona: 4, clave: 'proyectos.correccion', ...alameda, min: 90, dia: MANANA, hora: '10:00' }],
     pregunta: [],
   },
   {
-    // Cliente de servicio: poner equipo nuevo sigue siendo de servicio. En ese catálogo, el trabajo en sitio que no es
+    // Cliente de servicio: poner equipo nuevo se aclara (proyecto o servicio); mientras, de servicio. En ese catálogo, el trabajo en sitio que no es
     // mantenimiento ni urgencia es el correctivo.
     id: 'd18', grupo: 'Tipo según cliente y trabajo',
     mensajes: ['El lunes a las nueve Héctor y Bruno le ponen a Luna Clara tres cámaras nuevas que pidió, dales tres horas'],
     lectura: [L([H, B], 'proyecto', 'Instalar 3 cámaras nuevas en Farmacias Luna Clara', { cliente: LUN, inicio: `${LUNES} 09:00`, min: 180, cant: 3, elem: [e('Cámara', 3)] })],
     esperado: todos([1, 2], { clave: CORR, cliente: 104, proyecto: null, sucursal: 207, min: 180, dia: LUNES, hora: '09:00' }),
-    igual: true, cantidades: { 'Cámara': 3 }, pregunta: [],
+    igual: true, cantidades: { 'Cámara': 3 }, pregunta: ['que'],
   },
   {
     // Una llamada a un cliente que solo está en Servicios se queda en Servicios: cada sección usa sus clientes (22-12-2026).
@@ -284,7 +284,7 @@ export const CASOS_CIEGOS_2: CasoInterpretacion[] = [
       ...todos([2, 4], { clave: CABL, ...alameda, min: [70, 90], dia: MANANA, hora: '08:00' }),
       ...todos([2, 4], { clave: INST, ...hotel, min: [72, 93], dia: MANANA }),
     ],
-    cantidades: { 'Tubería': 40, 'Access point': 3 }, pregunta: [],
+    cantidades: { 'Tubería': 40, 'Access point': 3 }, pregunta: ['que'],
   },
   {
     id: 'd23', grupo: 'Dos trabajos en un pedido',
@@ -322,10 +322,10 @@ export const CASOS_CIEGOS_2: CasoInterpretacion[] = [
       L([G], 'proyecto', 'Configurar 5 lectoras nuevas en Hotel Costa Azul', { sub: 'Configuración y soporte remoto', cliente: COS, inicio: VIERNES, cant: 5, elem: [e('Lector', 5)] }),
     ],
     esperado: [
-      { persona: 7, clave: CORR, cliente: 106, sucursal: 208, min: 60, dia: VIERNES, hora: '10:00' },
+      { persona: 7, clave: 'proyectos.correccion', cliente: 106, sucursal: 208, min: 60, dia: VIERNES, hora: '10:00' },
       { persona: 7, clave: CONF, cliente: 106, proyecto: 304, min: [55, 75], dia: VIERNES },
     ],
-    cantidades: { Lector: 5 }, pregunta: [],
+    cantidades: { Lector: 5 }, pregunta: ['que'],
   },
   // ── 7. Varios días ──────────────────────────────────────────────────────────────────────────────────────────
   {
@@ -334,7 +334,7 @@ export const CASOS_CIEGOS_2: CasoInterpretacion[] = [
     mensajes: ['Ulises y Héctor van jueves, viernes y lunes al Costa Azul, en esos tres días tienen que quedar los veinticuatro access points'],
     lectura: [L([U, H], 'proyecto', 'Instalar 24 access points en Hotel Costa Azul', { detalle: 'Jueves, viernes y lunes.', cliente: COS, inicio: JUEVES, limite: LUNES, cant: 24, elem: [e('Access point', 24)] })],
     esperado: [4, 1].flatMap((p) => [JUEVES, VIERNES, LUNES].flatMap((dia) => todos([p], { clave: INST, ...hotel, min: [175, 205], dia }))),
-    cantidades: { 'Access point': 24 }, pregunta: [],
+    cantidades: { 'Access point': 24 }, pregunta: ['que'],
   },
   {
     // El horario es de cada día: 240 por cinco días.
@@ -389,7 +389,7 @@ export const CASOS_CIEGOS_2: CasoInterpretacion[] = [
     mensajes: ['Héctor pone cuatro access points en el Costa Azul el viernes a las nueve, dale tres horas', 'siempre son seis', 'entonces que sean cinco horas'],
     lectura: [L([H], 'proyecto', 'Instalar 6 access points en Hotel Costa Azul', { cliente: COS, inicio: `${VIERNES} 09:00`, min: 300, cant: 6, elem: [e('Access point', 6)] })],
     esperado: [{ persona: 1, clave: INST, ...hotel, min: 300, dia: VIERNES, hora: '09:00' }],
-    cantidades: { 'Access point': 6 }, pregunta: [],
+    cantidades: { 'Access point': 6 }, pregunta: ['que'],
   },
   {
     // Sin los nodos: (12 × 45 + 30) ÷ 3 = 190. Un día después del jueves, a la misma hora.

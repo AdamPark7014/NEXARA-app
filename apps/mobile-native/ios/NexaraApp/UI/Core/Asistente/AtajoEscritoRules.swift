@@ -78,8 +78,11 @@ enum AtajoEscritoRules {
             paraMi: false
         )
         // El servicio ya dice lo del cliente nuevo en sus bloqueos; en lo demás, la API no lo da de alta sola.
-        if propuesta.tipo != .servicio, propuesta.clienteId == nil, let nuevo = propuesta.clienteNuevo {
+        if propuesta.tipo != .servicio || propuesta.unico != nil, propuesta.clienteId == nil, let nuevo = propuesta.clienteNuevo {
             lista.append("Falta dar de alta al cliente «\(nuevo)».")
+        }
+        if propuesta.proyectoId == nil, let nuevo = propuesta.proyectoNuevo {
+            lista.append("Falta crear el proyecto «\(nuevo)».")
         }
         return lista
     }

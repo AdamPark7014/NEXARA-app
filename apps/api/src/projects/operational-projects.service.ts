@@ -352,6 +352,9 @@ export class OperationalProjectsService {
       throw new ForbiddenException('No puedes crear un proyecto desde esta cuenta');
     }
     const tenantId = requireCompanyId(companyId);
+    if (!dto.salesClientId && !dto.serviceClientId && dto.clienteFinalId) {
+      dto = { ...dto, salesClientId: await this.fichaDelClienteFinal(dto.clienteFinalId, user, tenantId) };
+    }
     if (!dto.salesClientId && dto.serviceClientId) {
       const operacion = await this.prisma.serviceClient.findFirst({
         where: { id: dto.serviceClientId, companyId: tenantId },
@@ -397,6 +400,35 @@ export class OperationalProjectsService {
       user,
       { permitirIncompleto: true },
     );
+  }
+
+  /**
+   * La ficha del padrón de un cliente final. Casi todos la traen; al que no, se le liga la que ya exista con su mismo
+   * nombre o se le crea una mínima, para no dejar un proyecto de un cliente que no está en Clientes.
+   */
+  private async fichaDelClienteFinal(clienteFinalId: number, user: any, tenantId: number): Promise<number> {
+    const final = await this.prisma.clienteFinal.findFirst({
+      where: { id: clienteFinalId, companyId: tenantId, archivadoAt: null },
+      select: { id: true, nombre: true, origenSalesClientId: true },
+    });
+    if (!final) throw new NotFoundException('Ese cliente comercial ya no está disponible');
+    if (final.origenSalesClientId) return final.origenSalesClientId;
+    const nombre = final.nombre.trim();
+    const ficha =
+      (await this.prisma.salesClient.findFirst({ where: { companyId: tenantId, name: { equals: nombre, mode: 'insensitive' } }, select: { id: true } })) ??
+      (await this.prisma.salesClient.create({
+        data: {
+          name: nombre,
+          status: 'Activo',
+          tipo: 'COMERCIAL',
+          ownerId: Number(user.id),
+          companyId: tenantId,
+          sectors: { create: [{ sector: 'COMERCIAL', companyId: tenantId }] },
+        },
+        select: { id: true },
+      }));
+    await this.prisma.clienteFinal.update({ where: { id: final.id }, data: { origenSalesClientId: ficha.id } });
+    return ficha.id;
   }
 
   /** Cliente de operación de la misma empresa. Si el padrón aún no lo tiene, se crea aquí. */

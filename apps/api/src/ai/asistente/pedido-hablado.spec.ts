@@ -76,11 +76,16 @@ describe('cliente y tipo', () => {
     expect(area(['PROYECTO'], 'instalacion')).toBe('proyectos');
     expect(area(['CORPORATIVO'], 'instalacion')).toBe('servicios');
     expect(area(['COMERCIAL'], 'cotizacion')).toBe('comercial');
-    expect(area(['PROYECTO', 'CORPORATIVO'], 'correctivo', true)).toBe('servicios');
+    // Está en los dos lados: se pregunta y mientras va a Proyectos (Adam, 27-12-2026).
+    expect(area(['PROYECTO', 'CORPORATIVO'], 'correctivo', true)).toBe('proyectos');
   });
   it('reparar en un cliente que no está en Servicios se queda en Proyectos, tenga o no proyecto vigente (22-12-2026)', () => {
     expect(area(['PROYECTO'], 'correctivo')).toBe('proyectos');
     expect(area(['PROYECTO'], 'correctivo', true)).toBe('proyectos');
+  });
+  it('el seguimiento de un proyecto se queda en su proyecto, aunque el cliente también compre (27-12-2026)', () => {
+    expect(area(['PROYECTO', 'COMERCIAL'], 'seguimiento', true)).toBe('proyectos');
+    expect(area(['PROYECTO', 'COMERCIAL'], 'seguimiento')).toBe('comercial');
   });
   it('una llamada es comercial si el cliente es comercial; si no, es de la sección del cliente (22-12-2026)', () => {
     expect(area(['CORPORATIVO', 'COMERCIAL'], 'seguimiento')).toBe('comercial');

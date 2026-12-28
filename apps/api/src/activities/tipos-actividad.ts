@@ -44,7 +44,15 @@ export type TipoActividad = {
    * «Otro: <texto>»; se guarda en `Activity.sistema`. Opcional: el tipo se puede asignar sin decirlo.
    */
   pideSistema: boolean;
+  /**
+   * División dentro del área (Adam, 27-12-2026): Operativo es administrativo o de campo, y Servicios tiene el arranque de un
+   * cliente nuevo. null: sin división.
+   */
+  grupo: GrupoDeTipo | null;
 };
+
+export type GrupoDeTipo = 'administrativo' | 'campo' | 'arranque';
+export const NOMBRE_GRUPO: Record<GrupoDeTipo, string> = { administrativo: 'Administrativo', campo: 'De campo', arranque: 'Arranque del cliente' };
 
 export type LugarTipo = 'escritorio' | 'campo';
 
@@ -68,7 +76,7 @@ export const AYUDA_AREA: Record<AreaClave, string> = {
  */
 const DE_ESCRITORIO = new Set([
   'proyectos.cotizacion', 'proyectos.planos', 'proyectos.documentacion',
-  'servicios.cotizacion', 'servicios.documentacion',
+  'servicios.cotizacion', 'servicios.documentacion', 'servicios.accesos', 'servicios.junta', 'proyectos.junta',
   'comercial.cotizacion', 'comercial.seguimiento',
   'operativo.oficina', 'operativo.compra', 'operativo.tramite', 'operativo.capacitacion', 'operativo.soporte',
 ]);
@@ -78,15 +86,18 @@ const DE_ESCRITORIO = new Set([
  */
 const PIDE_SISTEMA = new Set([
   'proyectos.levantamiento', 'proyectos.cableado', 'proyectos.instalacion', 'proyectos.configuracion',
-  'proyectos.pruebas', 'proyectos.capacitacion', 'proyectos.retiro',
+  'proyectos.pruebas', 'proyectos.capacitacion', 'proyectos.retiro', 'proyectos.correccion',
   'servicios.preventivo', 'servicios.correctivo', 'servicios.emergencia',
   'servicios.mantenimiento', 'servicios.inventario',
 ]);
-const t = (x: Omit<TipoActividad, 'lugar' | 'formulario' | 'pideSistema'>): TipoActividad => ({
+/** Lo primero con un cliente de servicio: cada uno opera distinto y hay que aprenderlo antes de atenderlo. */
+const ARRANQUE = new Set(['servicios.capacitacion', 'servicios.levantamiento', 'servicios.accesos']);
+const t = (x: Omit<TipoActividad, 'lugar' | 'formulario' | 'pideSistema' | 'grupo'>): TipoActividad => ({
   ...x,
   lugar: DE_ESCRITORIO.has(x.clave) ? 'escritorio' : 'campo',
   formulario: formularioDeTipo(x.clave),
   pideSistema: PIDE_SISTEMA.has(x.clave),
+  grupo: ARRANQUE.has(x.clave) ? 'arranque' : x.area !== 'operativo' ? null : DE_ESCRITORIO.has(x.clave) ? 'administrativo' : 'campo',
 });
 
 export const TIPOS_ACTIVIDAD: readonly TipoActividad[] = [
@@ -102,8 +113,12 @@ export const TIPOS_ACTIVIDAD: readonly TipoActividad[] = [
   t({ clave: 'proyectos.capacitacion', area: 'proyectos', nombre: 'Capacitación al cliente', ayuda: 'Enseñarle al cliente a usar lo que se instaló.', coreKind: 'proyecto', ticketType: 'OTRO', ticketTypeCustom: 'Capacitación', titulo: 'Capacitación al cliente: ', pide: ['proyecto', 'horario'], cierre: 'Lista de quién se capacitó y foto de la sesión' }),
   t({ clave: 'proyectos.supervision', area: 'proyectos', nombre: 'Supervisión de obra', ayuda: 'Ir a revisar el avance y la calidad de lo que hace otro equipo.', coreKind: 'proyecto', ticketType: 'OTRO', ticketTypeCustom: 'Supervisión de obra', titulo: 'Supervisión de obra: ', pide: ['proyecto', 'horario'], cierre: 'Fotos del avance y lo que se encontró' }),
   t({ clave: 'proyectos.retiro', area: 'proyectos', nombre: 'Retiro o reubicación de equipo', ayuda: 'Desmontar equipo y llevarlo a otro punto o devolverlo.', coreKind: 'obra', ticketType: 'INSTALACION', ticketTypeCustom: null, titulo: 'Retiro o reubicación: ', pide: ['proyecto', 'horario', 'equipos'], cierre: 'Fotos antes y después de cada equipo movido' }),
+  // Adam 27-12-2026: «la falla o garantía se queda en proyectos a fuerza… un servicio dentro de un proyecto, pero no se llama
+  // servicio, si no se van a confundir».
+  t({ clave: 'proyectos.correccion', area: 'proyectos', nombre: 'Corrección o soporte', ayuda: 'Falla, garantía o ajuste de algo que se instaló en el proyecto, aunque ya se haya entregado.', coreKind: 'proyecto', ticketType: 'OTRO', ticketTypeCustom: 'Corrección o soporte', titulo: 'Corrección: ', pide: ['proyecto', 'horario', 'equipos'], cierre: 'Fotos de la falla y de cómo quedó' }),
   t({ clave: 'proyectos.cierre', area: 'proyectos', nombre: 'Cierre y entrega', ayuda: 'Entregar al cliente, capacitar y firmar el acta.', coreKind: 'proyecto', ticketType: 'OTRO', ticketTypeCustom: 'Cierre y entrega', titulo: 'Cierre y entrega: ', pide: ['proyecto'], cierre: 'Acta de entrega firmada' }),
   t({ clave: 'proyectos.documentacion', area: 'proyectos', nombre: 'Reporte o presupuesto', ayuda: 'Reporte, presupuesto o catálogo de conceptos del proyecto.', coreKind: 'tarea', ticketType: 'OTRO', ticketTypeCustom: 'Reporte / documentación', titulo: null, pide: ['proyecto'], cierre: 'El archivo del reporte o presupuesto' }),
+  t({ clave: 'proyectos.junta', area: 'proyectos', nombre: 'Junta con el cliente', ayuda: 'Reunión o llamada con el cliente del proyecto.', coreKind: 'tarea', ticketType: 'OTRO', ticketTypeCustom: 'Junta con el cliente', titulo: 'Junta: ', pide: ['proyecto', 'horario'], cierre: 'Minuta o acuerdos' }),
   t({ clave: 'proyectos.traslado', area: 'proyectos', nombre: 'Traslado', ayuda: 'Llevar gente, equipo o material al proyecto.', coreKind: 'tarea', ticketType: 'OTRO', ticketTypeCustom: 'Otro: Traslado', titulo: 'Traslado a ', pide: ['proyecto', 'horario'], cierre: 'Salida y llegada registradas' }),
   // Servicios
   t({ clave: 'servicios.preventivo', area: 'servicios', nombre: 'Preventivo', ayuda: 'Mantenimiento programado de la póliza.', coreKind: 'servicio', ticketType: 'PREVENTIVO', ticketTypeCustom: null, titulo: null, pide: ['clienteServicio', 'horario', 'equipos'], cierre: 'Hoja de servicio firmada' }),
@@ -116,6 +131,12 @@ export const TIPOS_ACTIVIDAD: readonly TipoActividad[] = [
   t({ clave: 'servicios.cotizacion', area: 'servicios', nombre: 'Cotización', ayuda: 'Cotizar a un cliente de servicio.', coreKind: 'comercial', ticketType: 'OTRO', ticketTypeCustom: 'COMERCIAL', titulo: 'Cotización: ', pide: ['clienteServicio'], cierre: 'La cotización enviada' }),
   t({ clave: 'servicios.documentacion', area: 'servicios', nombre: 'Reporte del servicio', ayuda: 'Reporte, inventario o archivos del cliente de servicio.', coreKind: 'tarea', ticketType: 'OTRO', ticketTypeCustom: 'Reporte / documentación', titulo: null, pide: ['clienteServicio'], cierre: 'El archivo del reporte' }),
   t({ clave: 'servicios.traslado', area: 'servicios', nombre: 'Traslado', ayuda: 'Ir con un cliente de servicio.', coreKind: 'tarea', ticketType: 'OTRO', ticketTypeCustom: 'Otro: Traslado', titulo: 'Traslado a ', pide: ['clienteServicio', 'horario'], cierre: 'Salida y llegada registradas' }),
+  t({ clave: 'servicios.junta', area: 'servicios', nombre: 'Junta con el cliente', ayuda: 'Reunión o llamada con un cliente de servicio.', coreKind: 'tarea', ticketType: 'OTRO', ticketTypeCustom: 'Junta con el cliente', titulo: 'Junta: ', pide: ['clienteServicio', 'horario'], cierre: 'Minuta o acuerdos' }),
+  // Adam 27-12-2026: «es muy importante que cuando iniciemos con un cliente haya capacitaciones para poder operar en sus
+  // instalaciones… cada uno maneja estándares distintos». El levantamiento inicial es el único que cabe en Servicios.
+  t({ clave: 'servicios.capacitacion', area: 'servicios', nombre: 'Capacitación de arranque', ayuda: 'Aprender a operar en las instalaciones del cliente antes de darle servicio.', coreKind: 'tarea', ticketType: 'OTRO', ticketTypeCustom: 'Capacitación de arranque', titulo: 'Capacitación: ', pide: ['clienteServicio', 'horario'], cierre: 'Lista de quién se capacitó y foto de la sesión' }),
+  t({ clave: 'servicios.levantamiento', area: 'servicios', nombre: 'Levantamiento inicial', ayuda: 'Conocer el sitio y los equipos de un cliente de servicio que empieza.', coreKind: 'tarea', ticketType: 'OTRO', ticketTypeCustom: 'Levantamiento inicial', titulo: 'Levantamiento inicial: ', pide: ['clienteServicio', 'horario'], cierre: 'Fotos del sitio y lista de equipos' }),
+  t({ clave: 'servicios.accesos', area: 'servicios', nombre: 'Accesos y requisitos', ayuda: 'Permisos, credenciales, seguro y uniforme que pide el cliente para entrar.', coreKind: 'tarea', ticketType: 'OTRO', ticketTypeCustom: 'Accesos y requisitos', titulo: 'Accesos: ', pide: ['clienteServicio'], cierre: 'Comprobante de los accesos' }),
   // Comercial
   t({ clave: 'comercial.cotizacion', area: 'comercial', nombre: 'Cotización de suministro', ayuda: 'Solo la venta de equipo, consumibles o licencias. Si lleva instalación, va en Proyectos.', coreKind: 'comercial', ticketType: 'OTRO', ticketTypeCustom: 'COMERCIAL', titulo: 'Cotización: ', pide: ['clienteFinal'], cierre: 'La cotización enviada' }),
   t({ clave: 'comercial.seguimiento', area: 'comercial', nombre: 'Llamada o correo', ayuda: 'Llamar, escribir o dar seguimiento a un cliente desde la oficina.', coreKind: 'comercial', ticketType: 'OTRO', ticketTypeCustom: 'COMERCIAL', titulo: 'Seguimiento: ', pide: ['clienteFinal'], cierre: 'Nota de lo que se acordó' }),
@@ -143,6 +164,7 @@ export function catalogoDeTipos() {
   return {
     areas: AREAS.map((a) => ({ clave: a, nombre: NOMBRE_AREA[a], ayuda: AYUDA_AREA[a] })),
     tipos: TIPOS_ACTIVIDAD,
+    grupos: (Object.keys(NOMBRE_GRUPO) as GrupoDeTipo[]).map((g) => ({ clave: g, nombre: NOMBRE_GRUPO[g] })),
     /** Sistemas que se pueden elegir en los tipos con `pideSistema`; además, «Otro» con texto (`sistemaOtro`). */
     sistemas: [...SISTEMAS],
     sistemaOtro: SISTEMA_OTRO_CATALOGO,
@@ -210,7 +232,7 @@ const POR_SUBTIPO: Array<[RegExp, Trabajo]> = [
   [/^recolec|^bodega|almacen|^acomodo/, 'almacen'],
   [/^entrega/, 'entrega'],
   [/^mantenimiento/, 'preventivo'],
-  [/^correctivo|^diagnost|^revision de equipo|^revision/, 'correctivo'],
+  [/^correctivo|^correccion|^diagnost|^revision de equipo|^revision/, 'correctivo'],
   [/^configuraci|soporte remoto/, 'soporte'],
   [/^reporte|documentaci/, 'documentacion'],
   [/^facturaci|^administrativa|^tarea en oficina|^pago/, 'oficina'],
@@ -275,7 +297,7 @@ const TIPO_POR_AREA: Record<AreaClave, Record<Trabajo, string>> = {
   proyectos: {
     traslado: 'traslado', cotizacion: 'cotizacion', levantamiento: 'levantamiento', planos: 'planos', cierre: 'cierre',
     pruebas: 'pruebas', instalacion: 'instalacion', preparacion: 'preparacion', almacen: 'preparacion',
-    entrega: 'preparacion', preventivo: 'instalacion', correctivo: 'instalacion', soporte: 'configuracion',
+    entrega: 'preparacion', preventivo: 'correccion', correctivo: 'correccion', soporte: 'configuracion',
     documentacion: 'documentacion', oficina: 'documentacion', compra: 'preparacion', tramite: 'documentacion',
     capacitacion: 'capacitacion', seguimiento: 'documentacion', visita: 'levantamiento',
     cableado: 'cableado', supervision: 'supervision', retiro: 'retiro',
@@ -285,7 +307,7 @@ const TIPO_POR_AREA: Record<AreaClave, Record<Trabajo, string>> = {
     cierre: 'documentacion', pruebas: 'correctivo', instalacion: 'correctivo', preparacion: 'correctivo',
     almacen: 'correctivo', entrega: 'correctivo', preventivo: 'preventivo', correctivo: 'correctivo',
     soporte: 'correctivo', documentacion: 'documentacion', oficina: 'documentacion', compra: 'documentacion',
-    tramite: 'documentacion', capacitacion: 'documentacion', seguimiento: 'documentacion', visita: 'correctivo',
+    tramite: 'accesos', capacitacion: 'capacitacion', seguimiento: 'documentacion', visita: 'correctivo',
     cableado: 'correctivo', supervision: 'correctivo', retiro: 'correctivo',
   },
   comercial: {

@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import mx.nexara.mobile.nativeapp.data.AuthRepository
+import mx.nexara.mobile.nativeapp.data.api.AltasDto
 import mx.nexara.mobile.nativeapp.data.api.MensajeChatIaDto
 import mx.nexara.mobile.nativeapp.data.api.OpcionesAsistenteDto
 import mx.nexara.mobile.nativeapp.data.api.PersonaAsignableDto
@@ -22,6 +23,7 @@ import mx.nexara.mobile.nativeapp.data.api.SucursalOpcionDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.AsistenteIaRepository
 import mx.nexara.mobile.nativeapp.data.deshacer.Deshacer
+import mx.nexara.mobile.nativeapp.ui.console.activities.CatalogoTiposDto
 import mx.nexara.mobile.nativeapp.ui.console.activities.CoreActivityKinds
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 import retrofit2.HttpException
@@ -44,6 +46,10 @@ data class AsistenteUiState(
     val sucursales: List<SucursalOpcionDto> = emptyList(),
     /** Qué tipos recibe cada persona, según la API; null con una API anterior. */
     val recibe: Map<String, List<String>>? = null,
+    /** Si puede crear clientes y proyectos, y a quién se los pide; null con una API anterior. */
+    val altas: AltasDto? = null,
+    /** Los tipos por área, para cambiar por otro de la misma. */
+    val catalogo: CatalogoTiposDto? = null,
     /** Lo que ya se dijo y se preguntó en este pedido, en orden. */
     val conversacion: List<MensajeChatIaDto> = emptyList(),
     /** Lo que la API preguntó en su última respuesta. */
@@ -328,7 +334,11 @@ class AsistenteIaViewModel(app: Application) : AndroidViewModel(app), AsistenteC
                         aclaracion = r.aclaracion?.takeIf { a -> a.isNotBlank() },
                         falla = null,
                         mensajeFalla = null,
+                        altas = r.altas,
                     ).conOpciones(r.opciones)
+                }
+                if (_state.value.catalogo == null && nuevas.any { it.unico != null }) {
+                    runCatching { actividades.tiposActividad() }.onSuccess { c -> _state.update { it.copy(catalogo = c) } }
                 }
             } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
                 // Va antes que CancellationException: el tiempo agotado también es una cancelación y dejaba la hoja «Pensando…».
@@ -462,7 +472,7 @@ class AsistenteIaViewModel(app: Application) : AndroidViewModel(app), AsistenteC
 
     override fun crearListas() {
         val s = _state.value
-        AsistenteIaRules.resumenCrear(s.propuestas, ::permitidosPara, s.paraMi, s.proyectos).listas.forEach { crear(it) }
+        AsistenteIaRules.resumenCrear(s.propuestas, ::permitidosPara, s.paraMi, s.proyectos, s.altas).listas.forEach { crear(it) }
     }
 
     override fun crear(indice: Int) {
@@ -471,12 +481,20 @@ class AsistenteIaViewModel(app: Application) : AndroidViewModel(app), AsistenteC
         // Mientras la IA corrige el pedido esta tarjeta puede cambiar: no se crea la versión vieja.
         if (_state.value.fase == FaseAsistente.PENSANDO) return
         val paraMi = _state.value.paraMi
-        if (AsistenteIaRules.bloqueos(p, permitidosPara(p), paraMi).isNotEmpty()) return
+        if (AsistenteIaRules.bloqueos(p, permitidosPara(p), paraMi, altas = _state.value.altas).isNotEmpty()) return
         cambiarCreacion(indice, AsistenteIaRules.Creacion.Creando)
         viewModelScope.launch {
             try {
                 val entrada = _state.value.personas.firstOrNull { it.id == p.responsableId }?.horaEntrada
                 val payload = AsistenteIaRules.payloadFinal(p, entrada)
+                if (AsistenteIaRules.solicitud(p, _state.value.altas) != null) {
+                    val yo = _state.value.yo?.id
+                    val cuerpo = if (payload["responsableId"] == null && yo != null) payload + ("responsableId" to yo) else payload
+                    val destino = _state.value.personas.firstOrNull { it.id == p.responsableId && it.id != yo }?.email
+                    val mensaje = repo.solicitarAlta(cuerpo, if (paraMi) emptyMap() else AsistenteIaRules.extrasDeSolicitud(p, cuerpo, destino))
+                    cambiarCreacion(indice, AsistenteIaRules.Creacion.Solicitada(mensaje))
+                    return@launch
+                }
                 val id = if (paraMi) repo.crearMia(payload) else repo.crear(payload)
                 cambiarCreacion(indice, if (id != null) AsistenteIaRules.Creacion.Creada(id) else AsistenteIaRules.Creacion.EnCola)
                 _state.update { it.copy(creadas = it.creadas + 1) }

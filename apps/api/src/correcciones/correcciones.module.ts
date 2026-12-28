@@ -14,6 +14,7 @@ import { PrismaModule } from '../prisma/prisma.module.js';
 import { ServiciosModule } from '../servicios/servicios.module.js';
 import { ToolRequestsModule } from '../tool-requests/tool-requests.module.js';
 import { VehiclesModule } from '../vehicles/vehicles.module.js';
+import { AltasService } from './altas.service.js';
 import { CorreccionesController } from './correcciones.controller.js';
 import { CorreccionesService } from './correcciones.service.js';
 import { ActividadCorregible } from './modulos/actividad.js';
@@ -52,6 +53,7 @@ import { PersonasCorreccionService } from './personas.service.js';
   controllers: [CorreccionesController],
   providers: [
     CorreccionesService,
+    AltasService,
     PersonasCorreccionService,
     AsistenciaCorregible,
     ComidaCorregible,

@@ -131,6 +131,8 @@ fun AtajoEscrito(
                     Text(titulo, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = c.fg)
                     if (detalle.isNotBlank()) Text(detalle, fontSize = 12.sp, color = c.muted)
                     when (val creacion = p.creacion) {
+                        // El atajo no solicita: lo que hay que dar de alta se manda a «Asignar con IA» (AtajoIaRules.motivos).
+                        is AsistenteIaRules.Creacion.Solicitada -> Text(creacion.mensaje, fontSize = 13.sp, color = c.fg2)
                         is AsistenteIaRules.Creacion.Creada -> {
                             val id = creacion.id
                             if (id != null) {

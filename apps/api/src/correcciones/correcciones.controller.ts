@@ -16,6 +16,13 @@ import { CorreccionesService } from './correcciones.service.js';
 export class CorreccionesController {
   constructor(private readonly service: CorreccionesService) {}
 
+  /** «Solicitar» de Asignar con IA: las actividades completas, con el cliente o el proyecto que falta crear. */
+  @Post('altas')
+  @HttpCode(200)
+  pedirAlta(@Body() body: { actividades?: unknown; extras?: unknown }, @CurrentUser() user: any, @CurrentCompanyId() companyId: number | null) {
+    return this.service.pedirAlta(body ?? {}, actorDe(user), companyId);
+  }
+
   @Post('solicitudes/:id/decidir')
   @HttpCode(200)
   decidir(

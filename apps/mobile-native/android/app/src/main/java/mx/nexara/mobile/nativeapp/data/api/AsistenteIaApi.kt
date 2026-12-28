@@ -37,7 +37,7 @@ data class MensajeChatIaDto(val de: String, val texto: String)
 /**
  * [texto] es lo último que dijo la persona y [conversacion] lo anterior, en orden: la API lo lee todo junto y regresa TODAS
  * las propuestas ya corregidas. Desde `version = 2` las preguntas llegan aparte (`preguntas`) y no dentro de `duda`; con `3`, cada
- * una dice cómo se contesta (`entrada`). Los
+ * una dice cómo se contesta (`entrada`); con `4`, el área viene fija (`tipoUnico`) y lo que no se puede crear se solicita (`altas`). Los
  * campos en null no viajan: así se le habla también a una API anterior, que rechaza los que no conoce.
  */
 data class InterpretarRequest(
@@ -48,7 +48,33 @@ data class InterpretarRequest(
 
 data class TranscripcionDto(val texto: String? = null)
 
-data class ReferenciaDto(val id: Long = 0L, val nombre: String = "")
+data class ReferenciaDto(
+    val id: Long = 0L,
+    val nombre: String = "",
+    /** Secciones del cliente (`PROYECTO`, `CORPORATIVO`, `COMERCIAL`); solo viene en `opciones.clientes`. */
+    val sectores: List<String>? = null,
+)
+
+/** El tipo ya casado con su área (27-12-2026): en la tarjeta solo se cambia por otro de la misma área. */
+data class TipoUnicoDto(
+    val clave: String = "",
+    val nombre: String = "",
+    /** `proyectos` · `servicios` · `comercial` · `operativo`. */
+    val area: String = "",
+    val areaNombre: String = "",
+    val grupo: String? = null,
+)
+
+/** Si quien asigna puede crear clientes y proyectos y, si no, a quién se lo pide en cada área. */
+data class AltasDto(val cliente: Boolean = true, val proyecto: Boolean = true, val a: Map<String, ReferenciaDto?>? = null)
+
+/** «Solicitar»: las actividades completas, para que quien da de alta las autorice. */
+data class SolicitarAltaBody(
+    val actividades: List<Map<String, @JvmSuppressWildcards Any?>>,
+    val extras: List<Map<String, @JvmSuppressWildcards Any?>>,
+)
+
+data class SolicitudAltaDto(val estado: String? = null, val mensaje: String? = null)
 
 data class AgendaDto(
     /** AAAA-MM-DD en hora de México. */
@@ -146,6 +172,11 @@ data class PropuestaActividadDto(
     val indicaciones: String? = null,
     val responsableOrigen: String? = null,
     val clienteNuevo: String? = null,
+    /** Proyecto que se abre al confirmar; [proyectoNuevoCliente] = el cliente comercial al que se le abre. */
+    val proyectoNuevo: String? = null,
+    val proyectoNuevoCliente: ReferenciaDto? = null,
+    /** Null con una API anterior al 27-12-2026: ahí el tipo se elige como antes. */
+    val tipoUnico: TipoUnicoDto? = null,
     /** Cliente comercial (cliente final) cuando lo dicho no es cliente de servicio ni proyecto: se liga al crear. */
     val clienteComercial: ReferenciaDto? = null,
     /** `PROYECTO` · `SERVICIO` · `COMERCIAL` · `INTERNO` (las cuatro áreas de Nexara). */
@@ -179,6 +210,7 @@ data class RespuestaAsistenteIaDto(
     /** Las mismas preguntas en un solo mensaje. */
     val mensaje: String? = null,
     val opciones: OpcionesAsistenteDto? = null,
+    val altas: AltasDto? = null,
     /** Solo en la autoasignación (3.17): quién escribe y a qué hora entra. */
     val yo: PersonaAsignableDto? = null,
 )
@@ -220,6 +252,9 @@ interface AsistenteIaApi {
     /** Crea la actividad con el cuerpo de la propuesta ya corregido. */
     @POST("activities")
     suspend fun crearActividad(@Body payload: Map<String, @JvmSuppressWildcards Any?>): ResponseBody
+
+    @POST("correcciones/altas")
+    suspend fun solicitarAlta(@Body cuerpo: SolicitarAltaBody): SolicitudAltaDto
 
     /** Autoasignación (3.17): la API pone responsable y creador = quien la pide, y fija tiempo y entrega del título. */
     @POST("me/activities")

@@ -106,11 +106,17 @@ struct AsistenteSelectorSheet: View {
     /// se escriba. nil = la lista no ofrece «Otro…».
     var otroInicial: String = ""
     var onOtro: ((String) -> Void)? = nil
+    var pistaOtro: String = "Otro…: escribe cuál es"
+    var botonOtro: String = "Usar este"
+    var maximoOtro: Int = OtroLibreRules.max
     let onElegir: (Int?) -> Void
     let onCancelar: () -> Void
 
     @State private var consulta = ""
     @State private var textoOtro = ""
+
+    private var otroLimpio: String { textoOtro.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ") }
+    private var otroValido: Bool { (OtroLibreRules.min...maximoOtro).contains(otroLimpio.count) }
 
     private var mostrarBuscador: Bool { conBusqueda ?? (opciones.count > 8) }
 
@@ -155,7 +161,7 @@ struct AsistenteSelectorSheet: View {
             Text("¿No está en la lista?")
                 .font(NxType.titleSmall)
                 .foregroundStyle(NxColors.fg2)
-            TextField("Otro…: escribe cuál es", text: $textoOtro)
+            TextField(pistaOtro, text: $textoOtro)
                 .font(NxType.bodyLarge)
                 .foregroundStyle(NxColors.fg)
                 .tint(NxColors.brand)
@@ -167,16 +173,16 @@ struct AsistenteSelectorSheet: View {
                     RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
                         .strokeBorder(NxColors.borderStrong, lineWidth: 1)
                 )
-                .accessibilityLabel("Otro: escribe cuál es")
-            if !textoOtro.isEmpty && !OtroLibreRules.valido(textoOtro) {
-                Text(OtroLibreRules.limpio(textoOtro).count > OtroLibreRules.max
-                     ? "Máximo \(OtroLibreRules.max) caracteres"
+                .accessibilityLabel(pistaOtro)
+            if !textoOtro.isEmpty && !otroValido {
+                Text(otroLimpio.count > maximoOtro
+                     ? "Máximo \(maximoOtro) caracteres"
                      : "Escribe al menos \(OtroLibreRules.min) caracteres")
                     .font(NxType.bodySmall)
                     .foregroundStyle(CorePalette.red)
             }
-            NxSecondaryButton("Usar este", enabled: OtroLibreRules.valido(textoOtro), fullWidth: true) {
-                onOtro?(OtroLibreRules.limpio(textoOtro))
+            NxSecondaryButton(botonOtro, enabled: otroValido, fullWidth: true) {
+                onOtro?(otroLimpio)
             }
         }
     }
@@ -231,7 +237,7 @@ struct AsistenteSelectorSheet: View {
 /// actividad». Los cambios van al modelo (`editar`), que los junta con lo que mandó la IA al crear.
 struct AsistenteTarjeta: View {
     private enum Hoja: String, Identifiable {
-        case persona, cliente, proyecto, lugar, tarea, cuando, servicio, duracion, complejidad, prioridad, encargo
+        case persona, cliente, proyecto, tipoDelArea, lugar, tarea, cuando, servicio, duracion, complejidad, prioridad, encargo
 
         var id: String { rawValue }
     }
@@ -294,17 +300,28 @@ struct AsistenteTarjeta: View {
     }
 
     private var textoCliente: String {
-        if let nombre = propuesta.clienteNombre { return nombre }
+        if AsistenteIaRules.esInterna(propuesta) { return "Interna de la oficina" }
+        if let nombre = propuesta.clienteNombre ?? propuesta.clienteDelProyecto?.nombre { return nombre }
+        if propuesta.unico != nil, let nuevo = propuesta.clienteNuevo {
+            return "\(nuevo) · \(textoDeNuevo(puedeCrear: modelo.opciones.altas?.cliente ?? true))"
+        }
         if let nuevo = propuesta.clienteNuevo { return "«\(nuevo)» no está registrado" }
         return propuesta.textoCliente ?? "Sin cliente"
     }
 
+    private func textoDeNuevo(puedeCrear: Bool) -> String {
+        puedeCrear ? "nuevo, se crea al confirmar" : "nuevo, lo autoriza tu superior"
+    }
+
     /// La API ya dijo el tipo por el cliente («Proyectos · Instalación»): se enseña ese y no los tipos internos, que a dos
     /// personas con el mismo trabajo les ponían nombres distintos.
-    private var tipoPorNombre: Bool { propuesta.tipoNombre != nil && !cambiandoTipo }
+    private var tipoPorNombre: Bool { propuesta.unico != nil || (propuesta.tipoNombre != nil && !cambiandoTipo) }
+
+    /// El área va fija: solo se cambia por otro tipo de la misma.
+    private var tiposDelArea: [(tipo: TipoActividad, nombre: String)] { modelo.tiposDelArea(de: propuesta) }
 
     /// Qué tarea o qué servicio: sobra cuando el nombre del tipo ya lo dice.
-    private var pideSubtipo: Bool { !tipoPorNombre || propuesta.subtipo == nil }
+    private var pideSubtipo: Bool { propuesta.unico == nil && (!tipoPorNombre || propuesta.subtipo == nil) }
 
     private func pregunta(por clave: String) -> Bool {
         propuesta.preguntas.contains { $0.clave == clave }
@@ -315,22 +332,25 @@ struct AsistenteTarjeta: View {
     private var sucursales: [AsistenteSucursal] { modelo.sucursales(para: propuesta) }
 
     private var faltaProyecto: Bool {
-        propuesta.proyectoId == nil && (AsistenteIaRules.conProyecto(propuesta.tipo) || pregunta(por: "proyecto"))
+        propuesta.proyectoId == nil && propuesta.proyectoNuevo == nil && (AsistenteIaRules.llevaProyecto(propuesta) || pregunta(por: "proyecto"))
     }
 
     private var muestraProyecto: Bool {
-        propuesta.proyectoId != nil || faltaProyecto || (propuesta.clienteId != nil && !proyectos.isEmpty)
+        if AsistenteIaRules.llevaProyecto(propuesta) || propuesta.proyectoId != nil || faltaProyecto { return true }
+        return propuesta.unico == nil && propuesta.clienteId != nil && !proyectos.isEmpty
     }
 
     private var textoProyecto: String {
         if propuesta.proyectoId != nil { return propuesta.proyectoNombre ?? "Elegido" }
+        if let nuevo = propuesta.proyectoNuevo { return "\(nuevo) · \(textoDeNuevo(puedeCrear: modelo.opciones.altas?.proyecto ?? true))" }
         if !faltaProyecto { return "Sin proyecto" }
+        if propuesta.unico != nil { return "Elegir…" }
         return proyectos.isEmpty ? "Este cliente no tiene un proyecto activo" : "Elegir…"
     }
 
     /// Sin proyectos de dónde elegir la fila solo informa (si ya trae uno, se puede quitar).
     private var accionDelProyecto: (() -> Void)? {
-        if proyectos.isEmpty && propuesta.proyectoId == nil { return nil }
+        if propuesta.unico == nil && proyectos.isEmpty && propuesta.proyectoId == nil { return nil }
         return { hojaAbierta = .proyecto }
     }
 
@@ -450,13 +470,14 @@ struct AsistenteTarjeta: View {
 
     private var tipoDelCatalogo: some View {
         HStack(spacing: 8) {
-            Text(propuesta.tipoNombre ?? propuesta.tipo.title)
+            Text(AsistenteIaRules.nombreDelTipo(propuesta) ?? propuesta.tipo.title)
                 .font(NxType.bodyLarge)
                 .foregroundStyle(NxColors.fg)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
+            if propuesta.unico == nil || tiposDelArea.count > 1 {
             Button {
-                cambiandoTipo = true
+                if propuesta.unico != nil { hojaAbierta = .tipoDelArea } else { cambiandoTipo = true }
             } label: {
                 Text("Cambiar")
                     .font(NxType.labelLarge)
@@ -466,6 +487,7 @@ struct AsistenteTarjeta: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Cambiar el tipo")
+            }
         }
     }
 
@@ -537,7 +559,7 @@ struct AsistenteTarjeta: View {
 
     /// Sin la lista de clientes de la API no hay de dónde elegir: la fila solo informa.
     private var accionDelCliente: (() -> Void)? {
-        if modelo.clientes.isEmpty { return nil }
+        if modelo.clientes.isEmpty || AsistenteIaRules.esInterna(propuesta) { return nil }
         return { hojaAbierta = .cliente }
     }
 
@@ -571,7 +593,7 @@ struct AsistenteTarjeta: View {
                 }
             }
             NxInsetDivider()
-            filaDato("Cliente", valor: textoCliente, pendiente: propuesta.tipo == .servicio && propuesta.clienteId == nil, accion: accionDelCliente)
+            filaDato("Cliente", valor: textoCliente, pendiente: propuesta.tipo == .servicio && propuesta.clienteId == nil && !(propuesta.unico != nil && propuesta.clienteNuevo != nil), accion: accionDelCliente)
             filasDeDestino
             NxInsetDivider()
             filaDato("Cuándo", valor: textoCuando, pendiente: propuesta.dia == nil) {
@@ -686,6 +708,14 @@ struct AsistenteTarjeta: View {
             pieCreada
         case .enCola:
             NxStatusChip(text: "Guardada: se envía al volver la señal", tone: .warning)
+        case .solicitada(let mensaje):
+            VStack(alignment: .leading, spacing: 6) {
+                NxStatusChip(text: "Por autorizar", tone: .warning)
+                Text(mensaje)
+                    .font(NxType.bodyMedium)
+                    .foregroundStyle(NxColors.fg2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         case .creando:
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small).tint(NxColors.brand)
@@ -762,6 +792,7 @@ struct AsistenteTarjeta: View {
 
     private var botonDeTarjeta: String {
         if case .fallo = propuesta.creacion { return "Reintentar" }
+        if let pedido = modelo.solicitud(de: propuesta) { return AsistenteIaRules.textoSolicitar(pedido) }
         return "Asignar esta"
     }
 
@@ -789,7 +820,7 @@ struct AsistenteTarjeta: View {
         case .cliente:
             AsistenteSelectorSheet(
                 titulo: "Cliente",
-                opciones: modelo.clientes.map {
+                opciones: AsistenteIaRules.clientesDisponibles(propuesta, modelo.opciones).map {
                     AsistenteOpcion(
                         id: $0.id,
                         titulo: $0.nombre,
@@ -798,6 +829,14 @@ struct AsistenteTarjeta: View {
                 },
                 seleccionado: propuesta.clienteId,
                 opcionVacia: "Sin cliente",
+                otroInicial: propuesta.unico == nil ? "" : (propuesta.clienteNuevo ?? ""),
+                onOtro: propuesta.unico == nil ? nil : { nombre in
+                    modelo.escribirCliente(propuesta.indice, nombre)
+                    hojaAbierta = nil
+                },
+                pistaOtro: "Nombre del cliente nuevo",
+                botonOtro: modelo.opciones.altas?.cliente == false ? "Solicitar este cliente" : "Usar cliente nuevo",
+                maximoOtro: 200,
                 onElegir: { id in
                     let elegido = modelo.clientes.first { $0.id == id }
                     modelo.elegirCliente(propuesta.indice, elegido)
@@ -812,10 +851,33 @@ struct AsistenteTarjeta: View {
                     AsistenteOpcion(id: $0.id, titulo: $0.nombre, detalle: propuesta.clienteId == nil ? $0.clienteNombre : nil)
                 },
                 seleccionado: propuesta.proyectoId,
-                opcionVacia: "Sin proyecto",
+                opcionVacia: propuesta.unico == nil ? "Sin proyecto" : nil,
+                textoVacio: "Este cliente no tiene proyectos activos. Escribe el nombre del nuevo.",
+                otroInicial: propuesta.unico == nil ? "" : (propuesta.proyectoNuevo ?? ""),
+                onOtro: propuesta.unico == nil ? nil : { nombre in
+                    modelo.escribirProyecto(propuesta.indice, nombre)
+                    hojaAbierta = nil
+                },
+                pistaOtro: "Nombre del proyecto nuevo",
+                botonOtro: modelo.opciones.altas?.proyecto == false ? "Solicitar este proyecto" : "Usar proyecto nuevo",
+                maximoOtro: 160,
                 onElegir: { id in
                     let elegido = proyectos.first { $0.id == id }
                     modelo.elegirProyecto(propuesta.indice, elegido)
+                    hojaAbierta = nil
+                },
+                onCancelar: { hojaAbierta = nil }
+            )
+        case .tipoDelArea:
+            AsistenteSelectorSheet(
+                titulo: "Tipo de \(propuesta.unico?.areaNombre ?? "")",
+                opciones: tiposDelArea.enumerated().map { AsistenteOpcion(id: $0.offset + 1, titulo: $0.element.nombre) },
+                seleccionado: tiposDelArea.firstIndex { $0.tipo.clave == propuesta.unico?.clave }.map { $0 + 1 },
+                onElegir: { id in
+                    let lista = tiposDelArea
+                    if let id, lista.indices.contains(id - 1) {
+                        modelo.elegirTipoDelArea(propuesta.indice, lista[id - 1].tipo)
+                    }
                     hojaAbierta = nil
                 },
                 onCancelar: { hojaAbierta = nil }

@@ -44,6 +44,11 @@ const SERVICIO = (conFalla: boolean) => [
   OBSERVACIONES,
 ];
 
+const JUNTA = [
+  c('conQuien', 'Con quién fue', true),
+  c('acuerdos', 'Qué se acordó', true, undefined, true),
+  c('siguientePaso', 'Siguiente paso', false),
+];
 /** Por clave completa (`proyectos.levantamiento`). Lo que no esté aquí usa `PREDETERMINADO`. */
 const POR_TIPO: Record<string, CampoFormulario[]> = {
   'proyectos.levantamiento': [
@@ -77,6 +82,25 @@ const POR_TIPO: Record<string, CampoFormulario[]> = {
     c('hallazgos', 'Hallazgos o correcciones', false, 'Nada', true),
     c('encargadoSitio', 'Encargado en sitio', false),
   ],
+  'proyectos.correccion': [
+    c('fallaEncontrada', 'Qué fallaba', true, 'La cámara 3 no grababa', true),
+    QUE_SE_HIZO,
+    c('encargadoSitio', 'Encargado en sitio', false),
+    PENDIENTES,
+  ],
+  'proyectos.junta': JUNTA,
+  'servicios.junta': JUNTA,
+  'servicios.capacitacion': [
+    c('temasVistos', 'Qué se vio', true, 'Cómo se entra a la tienda y cómo se abre el equipo', true),
+    c('asistentes', 'Quién se capacitó', true, 'Nombres', true),
+    c('reglasDelCliente', 'Reglas del cliente que hay que cumplir', false, 'Avisar al gerente antes de entrar', true),
+  ],
+  'servicios.levantamiento': [
+    c('sucursal', 'Sucursal', true),
+    c('equiposEncontrados', 'Equipos que hay', true, '8 cámaras, 1 grabador, 1 switch', true),
+    OBSERVACIONES,
+  ],
+  'servicios.accesos': [c('queSeTramito', 'Qué acceso o requisito quedó listo', true, 'Credencial de 3 técnicos', true), PENDIENTES],
   'proyectos.retiro': [
     c('queSeRetiro', 'Qué equipo se retiró o movió', true, 'Cámara 3, de la entrada a la bodega', true),
     c('aDondeSeLlevo', 'A dónde se llevó o dónde quedó', true),

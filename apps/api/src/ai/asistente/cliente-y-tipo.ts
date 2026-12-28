@@ -6,7 +6,8 @@
  *
  * Aquí la IA ya no decide el tipo cuando el cliente está registrado. Puro, con pruebas.
  */
-import { NOMBRE_AREA, tipoEnArea, trabajoDe, type AreaClave, type TipoActividad as TipoCatalogo, type Trabajo } from '../../activities/tipos-actividad.js';
+import { NOMBRE_AREA, tipoEnArea, tipoPorClave, trabajoDe, type AreaClave, type TipoActividad as TipoCatalogo, type Trabajo } from '../../activities/tipos-actividad.js';
+import { llevaTrabajoEnSitio } from '../../activities/suministro.js';
 import { SISTEMAS } from '../../activities/sistemas-actividad.js';
 import { llano, type ModoTrabajo } from './cantidades-dichas.js';
 import { SUBTIPOS_TAREA, type TipoActividad } from './tipos-actividad.js';
@@ -64,7 +65,18 @@ export function modoDe(trabajo: TrabajoLeido, titulo: string): ModoTrabajo | nul
   return null;
 }
 
-const DE_SERVICIO = new Set<TrabajoLeido>(['preventivo', 'correctivo', 'emergencia']);
+/** Levantar, dibujar, cablear o instalar: solo existe en Proyectos. El título lo dice; «instalación» de respaldo no cuenta. */
+export function esDeObra(trabajo: TrabajoLeido, titulo: string): boolean {
+  if (trabajo === 'levantamiento' || trabajo === 'planos' || trabajo === 'supervision' || trabajo === 'cableado') return true;
+  return trabajo === 'instalacion' && llevaTrabajoEnSitio(titulo);
+}
+
+/** ¿Dijeron de qué lado va? «es de servicio», «el ticket», «del proyecto». Lo último que dijeron manda. */
+export function ladoDicho(texto: string): 'proyectos' | 'servicios' | null {
+  const dichos = [...llano(texto).matchAll(/\b(poliza|tickets?|orden de servicio|(?:es|va|son) (?:un |de |en |por )?servicios?|de servicios?)\b|\b((?:es|va|son|del|de su|al|el|en) (?:un |de |en |su |el )?proyectos?)\b/g)];
+  const ultimo = dichos[dichos.length - 1];
+  return !ultimo ? null : ultimo[1] ? 'servicios' : 'proyectos';
+}
 
 /**
  * El área en la que vive el trabajo según el tipo del cliente. Un cliente que es de proyecto y de servicio se decide
@@ -72,25 +84,20 @@ const DE_SERVICIO = new Set<TrabajoLeido>(['preventivo', 'correctivo', 'emergenc
  */
 export function areaDelCliente(
   sectores: readonly string[] | null | undefined,
-  x: { trabajo: TrabajoLeido; tieneProyecto: boolean; texto: string; tipoIa?: string | null },
+  x: { trabajo: TrabajoLeido; tieneProyecto: boolean; texto: string; titulo?: string; tipoIa?: string | null },
 ): AreaClave | null {
   const s = new Set(sectores ?? []);
   const proyecto = s.has('PROYECTO');
   const servicio = s.has('CORPORATIVO');
   if (!s.size) return x.tieneProyecto ? 'proyectos' : null;
-  // Una llamada es una llamada, si el cliente también es comercial; si no, es de donde está el cliente.
-  if (x.trabajo === 'seguimiento' && s.has('COMERCIAL')) return 'comercial';
-  // Reparar o dar mantenimiento es de Servicios solo si el cliente está en Servicios (Adam, 22-12-2026: cada actividad
-  // usa los clientes de su sección). El de un cliente de proyecto se queda en Proyectos.
-  if (DE_SERVICIO.has(x.trabajo) && servicio) return 'servicios';
-  if (proyecto && servicio) {
-    const t = llano(x.texto);
-    if (/\b(poliza|ticket|orden de servicio)\b/.test(t)) return 'servicios';
-    return 'proyectos';
-  }
+  // Una llamada es una llamada, si el cliente también es comercial; pero el seguimiento de un proyecto se queda en su proyecto.
+  if (x.trabajo === 'seguimiento' && s.has('COMERCIAL') && !(proyecto && x.tieneProyecto)) return 'comercial';
+  // Con proyecto y servicio a la vez lo aclara la persona; mientras, Proyectos (Adam, 27-12-2026: «siempre se debe de
+  // aclarar… casi siempre mándalos a proyectos»). El de un cliente que solo es de proyecto se queda ahí, aunque sea una falla.
+  if (proyecto && servicio) return ladoDicho(x.texto) ?? 'proyectos';
   if (proyecto) return 'proyectos';
-  // Instalar algo nuevo en un cliente de servicio que además tiene un proyecto vigente es de ese proyecto.
-  if (servicio) return x.tieneProyecto && (x.trabajo === 'instalacion' || x.trabajo === 'cableado') ? 'proyectos' : 'servicios';
+  // Un levantamiento, un plano o una obra no son de Servicios: ya hay mano de obra, es un proyecto.
+  if (servicio) return ladoDicho(x.texto) ?? (esDeObra(x.trabajo, x.titulo ?? '') ? 'proyectos' : 'servicios');
   if (x.tieneProyecto && x.trabajo !== 'cotizacion') return 'proyectos';
   return 'comercial';
 }
@@ -131,12 +138,13 @@ export function tipoPorCliente(x: {
   recibe?: readonly TipoActividad[] | null;
 }): TipoResuelto | null {
   const trabajo = trabajoLeido({ titulo: x.titulo, subtipo: x.subtipoIa, tipo: x.tipoIa });
-  // Una junta es una junta, con quien sea.
-  if (trabajo === 'junta' || x.subtipoIa === 'Evento o guardia') return null;
-  const area: AreaClave | null = areaDelCliente(x.sectores, { trabajo, tieneProyecto: x.tieneProyecto, texto: x.texto, tipoIa: x.tipoIa });
+  if (x.subtipoIa === 'Evento o guardia') return null;
+  const area: AreaClave | null = areaDelCliente(x.sectores, { trabajo, tieneProyecto: x.tieneProyecto, texto: x.texto, titulo: x.titulo, tipoIa: x.tipoIa });
   if (!area) return null;
-  const base: Trabajo = trabajo === 'emergencia' ? 'correctivo' : trabajo;
-  const catalogo = trabajo === 'emergencia' && area === 'servicios' ? tipoEnArea('servicios', 'correctivo') : tipoEnArea(area, base);
+  // La junta con un cliente va en lo suyo (Adam, 27-12-2026); en Comercial es la llamada de seguimiento.
+  const junta = trabajo === 'junta';
+  const base: Trabajo = trabajo === 'emergencia' ? 'correctivo' : trabajo === 'junta' ? 'seguimiento' : trabajo;
+  const catalogo = junta && (area === 'proyectos' || area === 'servicios') ? tipoPorClave(`${area}.junta`)! : trabajo === 'emergencia' && area === 'servicios' ? tipoEnArea('servicios', 'correctivo') : tipoEnArea(area, base);
   const clave = trabajo === 'preventivo' && area === 'servicios' && /\binventario\b/.test(llano(x.titulo)) ? 'servicios.inventario' : trabajo === 'emergencia' && area === 'servicios' ? 'servicios.emergencia' : catalogo.clave;
   const puede = (t: TipoActividad) => !x.recibe || x.recibe.includes(t);
   const orden: TipoActividad[] =
@@ -149,7 +157,7 @@ export function tipoPorCliente(x: {
           : ['tarea'];
   const tipo = orden.find(puede) ?? 'tarea';
   const subIa = (SUBTIPOS_TAREA as readonly string[]).includes(x.subtipoIa ?? '') ? x.subtipoIa : null;
-  const subtipo = FINO.has(trabajo) && subIa ? subIa : (SUBTIPO_DE[trabajo] ?? subIa);
+  const subtipo = junta ? 'Junta' : FINO.has(trabajo) && subIa ? subIa : (SUBTIPO_DE[trabajo] ?? subIa);
   const nombre = trabajo === 'emergencia' && area === 'servicios' ? 'Emergencia' : area === 'servicios' && (trabajo === 'instalacion' || trabajo === 'cableado') ? 'Instalación' : catalogo.nombre;
   const montaje = trabajo === 'instalacion' || trabajo === 'cableado' || trabajo === 'pruebas' || trabajo === 'retiro';
   const [ticketType, ticketTypeCustom]: [string, string | undefined] =

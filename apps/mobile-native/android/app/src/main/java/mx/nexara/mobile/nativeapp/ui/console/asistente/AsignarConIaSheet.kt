@@ -85,7 +85,10 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.time.LocalDate
 import mx.nexara.mobile.nativeapp.data.api.PersonaAsignableDto
+import mx.nexara.mobile.nativeapp.data.api.AltasDto
 import mx.nexara.mobile.nativeapp.data.api.ProyectoOpcionDto
+import mx.nexara.mobile.nativeapp.ui.console.activities.CatalogoTiposDto
+import mx.nexara.mobile.nativeapp.ui.console.activities.TiposActividadRules
 import mx.nexara.mobile.nativeapp.data.api.ReferenciaDto
 import mx.nexara.mobile.nativeapp.data.api.SucursalOpcionDto
 import mx.nexara.mobile.nativeapp.ui.chat.EstadoPresencia
@@ -150,10 +153,10 @@ fun AsignarConIaSheet(
         abrirCompleta = true,
         // Siempre del mismo alto, como en iPhone: no brinca al escribir, al grabar ni al llegar la propuesta.
         fraccionDeAlto = 0.95f,
-        etiquetaAccion = unica?.let { if (it.creacion is AsistenteIaRules.Creacion.Fallo) "Reintentar" else "Asignar" },
+        etiquetaAccion = unica?.let { AsistenteIaRules.etiquetaCrear(it, state.altas) },
         onAccion = unica?.let { u -> { vm.crear(u.indice) } },
         accionHabilitada = unica?.let {
-            state.fase == FaseAsistente.PROPUESTAS && AsistenteIaRules.bloqueos(it, vm.permitidosPara(it), state.paraMi, state.proyectos).isEmpty()
+            state.fase == FaseAsistente.PROPUESTAS && AsistenteIaRules.bloqueos(it, vm.permitidosPara(it), state.paraMi, state.proyectos, state.altas).isEmpty()
         } ?: true,
         accionCargando = unica?.creacion is AsistenteIaRules.Creacion.Creando,
         etiquetaCancelar = if (state.propuestas.any { it.yaCreada }) "Cerrar" else "Cancelar",
@@ -695,7 +698,7 @@ private fun LoQueDijiste(state: AsistenteUiState) {
 /** «Asignar 1 de 2» y, debajo, qué le falta a cada una. */
 @Composable
 private fun CrearTodas(state: AsistenteUiState, vm: AsistenteControl) {
-    val resumen = AsistenteIaRules.resumenCrear(state.propuestas, vm::permitidosPara, state.paraMi, state.proyectos)
+    val resumen = AsistenteIaRules.resumenCrear(state.propuestas, vm::permitidosPara, state.paraMi, state.proyectos, state.altas)
     if (resumen.pendientes == 0 && !state.hayCreacionEnCurso) return
     Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
         NxPrimaryButton(
@@ -751,6 +754,8 @@ internal fun Propuestas(state: AsistenteUiState, vm: AsistenteControl, onDismiss
                     vm = vm,
                     paraMi = state.paraMi,
                     ocupado = state.fase != FaseAsistente.PROPUESTAS,
+                    altas = state.altas,
+                    catalogo = state.catalogo,
                 )
             }
         }
@@ -761,7 +766,7 @@ internal fun Propuestas(state: AsistenteUiState, vm: AsistenteControl, onDismiss
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Check, contentDescription = null, tint = NxColors.SuccessText)
                     Text(
-                        if (state.propuestas.size == 1) "Listo: la actividad quedó asignada." else "Listo: ${state.propuestas.size} actividades asignadas.",
+                        if (state.propuestas.any { it.creacion is AsistenteIaRules.Creacion.Solicitada }) "Listo. Te avisamos cuando autoricen lo que pediste." else if (state.propuestas.size == 1) "Listo: la actividad quedó asignada." else "Listo: ${state.propuestas.size} actividades asignadas.",
                         style = MaterialTheme.typography.titleSmall,
                         color = NxColors.Slate,
                     )
@@ -810,8 +815,13 @@ internal fun TarjetaPropuesta(
     paraMi: Boolean = false,
     /** Se está grabando o pensando una respuesta: la tarjeta se puede corregir, pero no crear. */
     ocupado: Boolean = false,
+    altas: AltasDto? = null,
+    catalogo: CatalogoTiposDto? = null,
 ) {
-    val bloqueos = remember(p, tiposPermitidos, paraMi, proyectos) { AsistenteIaRules.bloqueos(p, tiposPermitidos, paraMi, proyectos) }
+    val bloqueos = remember(p, tiposPermitidos, paraMi, proyectos, altas) { AsistenteIaRules.bloqueos(p, tiposPermitidos, paraMi, proyectos, altas) }
+    val solicitud = AsistenteIaRules.solicitud(p, altas)
+    // El área va fija: solo se cambia por otro tipo de la misma.
+    val tiposDelArea = p.unico?.let { TiposActividadRules.delArea(catalogo, it.area, tiposPermitidos, it.clave) }.orEmpty()
     val bloqueada = p.yaCreada
     var selector by remember { mutableStateOf<Selector?>(null) }
     var fechaAbierta by remember { mutableStateOf(false) }
@@ -820,7 +830,7 @@ internal fun TarjetaPropuesta(
     val tipos = AsistenteIaRules.tiposParaElegir(tiposPermitidos, vm.tiposQueCrea(), p.tipo)
     // «Proyectos · Instalación»: el tipo ya viene dado por el cliente; los chips salen solo si lo quieren cambiar.
     val tipoNombre = AsistenteIaRules.tipoNombreVigente(p)
-    val eligeTipo = tipoNombre == null || cambiandoTipo
+    val eligeTipo = p.unico == null && (tipoNombre == null || cambiandoTipo)
 
     // Una sola propuesta va directo sobre la hoja (una caja dentro de otra era ruido); con varias, cada una en su tarjeta.
     val envolver: @Composable (@Composable () -> Unit) -> Unit = { cuerpo ->
@@ -860,9 +870,13 @@ internal fun TarjetaPropuesta(
             val conRenglonLugar = AsistenteIaRules.muestraLugar(p, sucursales)
             NxGrupo {
                 if (!eligeTipo) {
-                    NxFila(principal = "Tipo", secundario = tipoNombre, onClick = if (bloqueada) null else ({ cambiandoTipo = true }))
+                    NxFila(principal = "Tipo", secundario = tipoNombre, onClick = when {
+                        bloqueada || (p.unico != null && tiposDelArea.size < 2) -> null
+                        p.unico != null -> ({ selector = Selector.Tipo })
+                        else -> ({ cambiandoTipo = true })
+                    })
                 }
-                if (p.tipo == CoreActivityKinds.TAREA && (eligeTipo || p.subtipo.isNullOrBlank())) {
+                if (p.unico == null && p.tipo == CoreActivityKinds.TAREA && (eligeTipo || p.subtipo.isNullOrBlank())) {
                     NxFila(
                         principal = "Qué tarea",
                         secundario = p.subtipo ?: "Elegir…",
@@ -886,19 +900,25 @@ internal fun TarjetaPropuesta(
                 )
                 NxFila(
                     principal = "Cliente",
-                    secundario = p.clienteNombre ?: p.clienteNuevo?.let { "«$it» no está registrado" } ?: p.textoCliente ?: "Sin cliente",
-                    onClick = if (bloqueada || clientes.isEmpty()) null else ({ selector = Selector.Cliente }),
+                    secundario = when {
+                        AsistenteIaRules.esInterna(p) -> "Interna de la oficina"
+                        p.unico != null && p.clienteNuevo != null -> "${p.clienteNuevo} · ${if (altas?.cliente == false) "nuevo, lo autoriza tu superior" else "nuevo, se crea al confirmar"}"
+                        else -> p.clienteNombre ?: p.clienteDelProyecto?.nombre ?: p.clienteNuevo?.let { "«$it» no está registrado" } ?: p.textoCliente ?: "Sin cliente"
+                    },
+                    onClick = if (bloqueada || clientes.isEmpty() || AsistenteIaRules.esInterna(p)) null else ({ selector = Selector.Cliente }),
                     separador = conRenglonProyecto || conRenglonLugar || p.sistema != null || traslado != null,
                 )
                 if (conRenglonProyecto) {
                     NxFila(
                         principal = "Proyecto",
                         secundario = p.proyectoNombre ?: when {
+                            p.proyectoNuevo != null -> "${p.proyectoNuevo} · ${if (solicitud != null || altas?.proyecto == false) "nuevo, lo autoriza tu superior" else "nuevo, se crea al confirmar"}"
                             p.proyectoId != null -> "Proyecto elegido"
+                            p.unico != null -> "Elegir…"
                             delCliente.isEmpty() -> "Sin proyectos en la lista"
                             else -> "Elegir…"
                         },
-                        onClick = if (bloqueada || (delCliente.isEmpty() && p.proyectoId == null)) null else ({ selector = Selector.Proyecto }),
+                        onClick = if (bloqueada || (p.unico == null && delCliente.isEmpty() && p.proyectoId == null)) null else ({ selector = Selector.Proyecto }),
                         separador = conRenglonLugar || p.sistema != null || traslado != null,
                     )
                 }
@@ -999,6 +1019,10 @@ internal fun TarjetaPropuesta(
                     NxStatusChip("Asignada", NxTone.Success, Icons.Default.Check)
                     p.avisoPosterior?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.WarningText) }
                 }
+                is AsistenteIaRules.Creacion.Solicitada -> {
+                    NxStatusChip("Por autorizar", NxTone.Warning)
+                    Text(c.mensaje, style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2)
+                }
                 AsistenteIaRules.Creacion.EnCola -> NxStatusChip("Guardada: se envía al volver la señal", NxTone.Warning)
                 else -> {
                     if (c is AsistenteIaRules.Creacion.Fallo) Text(c.mensaje, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -1020,7 +1044,7 @@ internal fun TarjetaPropuesta(
                     // Una sola propuesta: el botón vive fijo en la hoja (ver AsignarConIaSheet). Con varias, el principal es el de todas.
                     if (total > 1) {
                         NxSecondaryButton(
-                            text = if (c is AsistenteIaRules.Creacion.Fallo) "Reintentar" else "Asignar solo esta",
+                            text = if (c is AsistenteIaRules.Creacion.Fallo || solicitud != null) AsistenteIaRules.etiquetaCrear(p, altas) else "Asignar solo esta",
                             onClick = { vm.crear(p.indice) },
                             modifier = Modifier.fillMaxWidth(),
                             enabled = bloqueos.isEmpty() && !ocupado,
@@ -1041,18 +1065,24 @@ internal fun TarjetaPropuesta(
         )
         Selector.Cliente -> SelectorDialog(
             titulo = "Cliente",
-            opciones = clientes.map { it.id to it.nombre },
+            opciones = AsistenteIaRules.clientesPara(p, clientes).map { it.id to it.nombre },
             opcionVacia = "Sin cliente",
             onElegir = { id -> vm.elegirCliente(p.indice, clientes.firstOrNull { it.id == id }); selector = null },
             onCerrar = { selector = null },
+            onEscribir = if (p.unico == null) null else ({ n -> vm.editar(p.indice) { AsistenteIaRules.conClienteNuevo(it, n) }; selector = null }),
+            pista = "Busca o escribe un cliente nuevo",
+            usar = { if (altas?.cliente == false) "Solicitar el cliente «$it»" else "Cliente nuevo: «$it»" },
         )
         Selector.Proyecto -> SelectorDialog(
             titulo = "Proyecto",
             // Sin cliente puesto salen los de todos: con su cliente se sabe de quién es cada uno.
             opciones = AsistenteIaRules.proyectosPara(p, proyectos).map { it.id to (if (p.clienteId == null && !it.clienteNombre.isNullOrBlank()) "${it.nombre} · ${it.clienteNombre}" else it.nombre) },
-            opcionVacia = "Sin proyecto",
+            opcionVacia = if (p.unico != null) null else "Sin proyecto",
             onElegir = { id -> vm.elegirProyecto(p.indice, proyectos.firstOrNull { it.id == id }); selector = null },
             onCerrar = { selector = null },
+            onEscribir = if (p.unico == null) null else ({ n -> vm.editar(p.indice) { AsistenteIaRules.conProyectoNuevo(it, n) }; selector = null }),
+            pista = "Busca o escribe un proyecto nuevo",
+            usar = { if (altas?.proyecto == false) "Solicitar el proyecto «$it»" else "Proyecto nuevo: «$it»" },
         )
         Selector.Lugar -> SelectorDialog(
             titulo = "Sucursal o lugar",
@@ -1061,6 +1091,12 @@ internal fun TarjetaPropuesta(
             onElegir = { id -> vm.elegirLugar(p.indice, sucursales.firstOrNull { it.id == id }); selector = null },
             onCerrar = { selector = null },
             onEscribir = { vm.elegirLugar(p.indice, null, it); selector = null },
+        )
+        Selector.Tipo -> SelectorDialog(
+            titulo = "Tipo de ${p.unico?.areaNombre.orEmpty()}",
+            opciones = tiposDelArea.mapIndexed { i, (_, nombre) -> i.toLong() to nombre },
+            onElegir = { i -> tiposDelArea.getOrNull(i.toInt())?.let { (t, _) -> vm.editar(p.indice) { AsistenteIaRules.conTipoDelArea(it, t) } }; selector = null },
+            onCerrar = { selector = null },
         )
         Selector.Tarea -> SelectorDialog(
             titulo = "¿Qué tarea es?",
@@ -1085,7 +1121,7 @@ internal fun TarjetaPropuesta(
     }
 }
 
-private enum class Selector { Persona, Cliente, Proyecto, Lugar, Tarea }
+private enum class Selector { Persona, Cliente, Proyecto, Lugar, Tarea, Tipo }
 
 @Composable
 private fun Etiqueta(texto: String) {
@@ -1123,6 +1159,8 @@ private fun SelectorDialog(
     onCerrar: () -> Unit,
     opcionVacia: String? = null,
     onEscribir: ((String) -> Unit)? = null,
+    pista: String = "Busca o escribe el lugar",
+    usar: (String) -> String = { "Usar «$it»" },
 ) {
     var consulta by remember { mutableStateOf("") }
     val visibles = remember(opciones, consulta) {
@@ -1137,7 +1175,7 @@ private fun SelectorDialog(
                     OutlinedTextField(
                         value = consulta,
                         onValueChange = { consulta = it },
-                        placeholder = { Text(if (onEscribir != null) "Busca o escribe el lugar" else "Buscar") },
+                        placeholder = { Text(if (onEscribir != null) pista else "Buscar") },
                         singleLine = true,
                         shape = NxShapes.Field,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -1145,7 +1183,7 @@ private fun SelectorDialog(
                 }
                 LazyColumn(Modifier.heightIn(max = 360.dp)) {
                     if (onEscribir != null && consulta.isNotBlank()) {
-                        item { NxFila(principal = "Usar «${consulta.trim()}»", onClick = { onEscribir(consulta) }, flecha = false) }
+                        item { NxFila(principal = usar(consulta.trim()), onClick = { onEscribir(consulta) }, flecha = false) }
                     }
                     if (opcionVacia != null) item { NxFila(principal = opcionVacia, onClick = { onElegir(0L) }, flecha = false, negrita = false) }
                     items(visibles, key = { it.first }) { (id, nombre) ->

@@ -226,7 +226,7 @@ describe('GET /me/activities: con o sin rango', () => {
     };
     const ctrl = new MeController(
       {} as never, {} as never, myActivities as never, {} as never, {} as never, {} as never,
-      {} as never, {} as never, {} as never, {} as never, {} as never,
+      {} as never, {} as never, {} as never, {} as never, {} as never, {} as never,
     );
     return { ctrl, myActivities };
   }

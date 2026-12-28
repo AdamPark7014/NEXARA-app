@@ -268,18 +268,19 @@ export const CASOS_INTERPRETACION: CasoInterpretacion[] = [
   },
   // ── 4. Cliente con los dos tipos: decide el trabajo ─────────────────────────────────────────────────────────
   {
+    // Adam, 27-12-2026: con proyecto y servicio a la vez «siempre se debe de aclarar»; mientras, Proyectos.
     id: 'i16', grupo: 'Cliente de proyecto y de servicio',
     mensajes: ['Bruno y Ulises instalan 10 access points en Hotel Costa Azul mañana'],
     lectura: [L([B, U], 'proyecto', 'Instalar 10 access points en Hotel Costa Azul', { cliente: COS, inicio: MANANA, cant: 10, elem: [e('Access point', 10)] })],
     esperado: [2, 4].map((persona) => ({ persona, clave: INST, cliente: 106, proyecto: 304, sucursal: 208, min: [230, 250] as [number, number], dia: MANANA })),
-    igual: true, cantidades: { 'Access point': 10 }, pregunta: [],
+    igual: true, cantidades: { 'Access point': 10 }, pregunta: ['que'],
   },
   {
     id: 'i17', grupo: 'Cliente de proyecto y de servicio',
     mensajes: ['En el Costa Azul no abre la puerta del control de acceso, que la vea Nadia hoy a la 1'],
     lectura: [L([N], 'servicio', 'Revisar puerta del control de acceso que no abre en Hotel Costa Azul', { sub: 'CORRECTIVO', cliente: COS, inicio: `${HOY} 13:00`, elem: [e('Control de acceso', 1)] })],
-    esperado: [{ persona: 3, clave: 'servicios.correctivo', cliente: 106, sucursal: 208, dia: HOY, hora: '13:00' }],
-    pregunta: [],
+    esperado: [{ persona: 3, clave: 'proyectos.correccion', cliente: 106, sucursal: 208, dia: HOY, hora: '13:00' }],
+    pregunta: ['que'],
   },
   // ── 5. Varios proyectos, sin proyecto o sin registrar: preguntar ────────────────────────────────────────────
   {
@@ -379,8 +380,8 @@ export const CASOS_INTERPRETACION: CasoInterpretacion[] = [
     id: 'i31', grupo: 'Tiempo pedido',
     mensajes: ['Gael medio día el jueves en Hotel Costa Azul revisando el switch que falla'],
     lectura: [L([G], 'servicio', 'Revisar el switch que falla en Hotel Costa Azul', { sub: 'CORRECTIVO', cliente: COS, inicio: JUEVES, elem: [e('Switch', 1)] })],
-    esperado: [{ persona: 7, clave: 'servicios.correctivo', cliente: 106, min: 240, dia: JUEVES }],
-    pregunta: [],
+    esperado: [{ persona: 7, clave: 'proyectos.correccion', cliente: 106, min: 240, dia: JUEVES }],
+    pregunta: ['que'],
   },
   {
     id: 'i32', grupo: 'Tiempo pedido',
@@ -467,7 +468,7 @@ export const CASOS_INTERPRETACION: CasoInterpretacion[] = [
     mensajes: ['oye y lo del Costa Azul, eso que vaya Ulises con Bruno el lunes temprano a dejar treinta nodos'],
     lectura: [L([U, B], 'proyecto', 'Dejar 30 nodos en Hotel Costa Azul', { cliente: COS, inicio: LUNES, cant: 30, elem: [e('Nodo', 30)] })],
     esperado: [4, 2].map((persona) => ({ persona, clave: obra, cliente: 106, proyecto: 304, min: [420, 480] as [number, number], dia: LUNES })),
-    igual: true, cantidades: { Nodo: 30 }, pregunta: ['dias'],
+    igual: true, cantidades: { Nodo: 30 }, pregunta: ['que', 'dias'],
   },
   {
     id: 'i43', grupo: 'Dictado desordenado',

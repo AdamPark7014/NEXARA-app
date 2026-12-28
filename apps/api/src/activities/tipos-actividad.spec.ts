@@ -123,7 +123,7 @@ describe('«Sistema» en el catálogo (Adam, 20-12-2026)', () => {
     expect(TIPOS_ACTIVIDAD.filter((t) => t.pideSistema).map((t) => t.clave).sort()).toEqual(
       [
         'proyectos.levantamiento', 'proyectos.cableado', 'proyectos.instalacion', 'proyectos.configuracion',
-        'proyectos.pruebas', 'proyectos.capacitacion', 'proyectos.retiro',
+        'proyectos.pruebas', 'proyectos.capacitacion', 'proyectos.retiro', 'proyectos.correccion',
         'servicios.preventivo', 'servicios.correctivo', 'servicios.emergencia', 'servicios.mantenimiento', 'servicios.inventario',
       ].sort(),
     );

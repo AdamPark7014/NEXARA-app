@@ -181,6 +181,11 @@ export class QuickCreateOperationalProjectDto {
   @IsInt()
   serviceClientId?: number;
 
+  /** Cliente final (Comercial) que aún no tiene cliente de operación: se le crea al abrirle el proyecto. */
+  @IsOptional()
+  @IsInt()
+  clienteFinalId?: number;
+
   @IsOptional()
   @IsDateString()
   startDate?: string;

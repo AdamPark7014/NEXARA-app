@@ -27,11 +27,12 @@ const PEDIDO = 'Héctor instale equipo en Instituto Alameda';
 describe('lo que falta se pregunta como módulo', () => {
   it('una instalación sin sistema, cantidad ni día los pide; el sistema es obligatorio', () => {
     const { claves, preguntas } = leer([PEDIDO], accion('Instalar equipo'));
-    expect(claves).toEqual(['sistema', 'cuando', 'cantidad']);
-    expect(preguntas.map((q) => q.obligatoria)).toEqual([true, false, false]);
+    expect(claves).toEqual(['sistema', 'proyecto', 'cuando', 'cantidad']);
+    expect(preguntas.map((q) => q.obligatoria)).toEqual([true, false, false, false]);
     expect(preguntas[0]).toMatchObject({ titulo: 'Sistema', entrada: 'opciones', frase: 'Sistema de «Instalar equipo»: {r}' });
     expect(preguntas[0]!.opciones).toContain(SIN_SISTEMA);
-    expect(preguntas[2]).toMatchObject({ entrada: 'numero', opciones: [] });
+    expect(preguntas[1]).toMatchObject({ opciones: ['Videovigilancia Alameda', 'Es un proyecto nuevo'] });
+    expect(preguntas[3]).toMatchObject({ entrada: 'numero', opciones: [] });
   });
 
   it('una pantalla de antes no las recibe: no sabría darlas por resueltas', () => {
@@ -39,7 +40,7 @@ describe('lo que falta se pregunta como módulo', () => {
   });
 
   it('lo contestado entra a la actividad y no se vuelve a preguntar', () => {
-    const r = leer([PEDIDO, 'Sistema de «Instalar equipo»: Cámaras (CCTV)\nHoy\nEn «Instalar equipo» son 8 cámaras'], accion('Instalar 8 cámaras', { inicio: '2026-11-10' } as never));
+    const r = leer([PEDIDO, 'Sistema de «Instalar equipo»: Cámaras (CCTV)\nVideovigilancia Alameda\nHoy\nEn «Instalar equipo» son 8 cámaras'], accion('Instalar 8 cámaras', { inicio: '2026-11-10' } as never));
     expect(r.claves).toEqual([]);
     expect(r.p.payload.sistema).toBe('Cámaras (CCTV)');
     expect(r.p.camposEvidencia.filter((c) => /^Cámara \d/.test(c.nombre))).toHaveLength(8);
@@ -54,7 +55,7 @@ describe('lo que falta se pregunta como módulo', () => {
   });
 
   it('pintar un muro no pregunta sistema ni cuántos equipos', () => {
-    expect(leer(['Héctor pinte el muro en Instituto Alameda'], accion('Pintar muro de acceso')).claves).toEqual(['cuando']);
+    expect(leer(['Héctor pinte el muro en Instituto Alameda'], accion('Pintar muro de acceso')).claves).toEqual(['proyecto', 'cuando']);
   });
 
   it('un correctivo sin detalle pregunta qué falla; si el título ya lo dice, no', () => {

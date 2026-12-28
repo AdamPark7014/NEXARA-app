@@ -36,6 +36,7 @@ import {
   deMultas,
   deOrdenesCompra,
   correccionesParaDecidir,
+  deAltas,
   deCorrecciones,
   deRenovaciones,
   deRequisiciones,
@@ -94,6 +95,7 @@ export type GrupoDecision = {
     | 'ordenesCompra'
     | 'motivos'
     | 'correcciones'
+    | 'altas'
     | 'evidencias'
     | 'cargos'
     // A RH, las que faltan por decidir; a dirección, los descuentos propuestos. Los sugeridos por la nómina son otra cosa.
@@ -112,7 +114,7 @@ export type GrupoDecision = {
 /** Lo que esta respuesta ya junta: quien también lo lee de su módulo (la bandeja) sabe que no debe sumarlo otra vez. */
 export const CUBRE: ReadonlyArray<GrupoDecision['clave']> = [
   'gastos', 'vehiculos', 'herramientas', 'materiales', 'cotizaciones', 'viaticos', 'ticketsViaticos', 'multas', 'firmas', 'rhSolicitudes', 'bajas',
-  'solicitudes', 'renovaciones', 'requisiciones', 'ordenesCompra', 'motivos', 'correcciones', 'evidencias', 'cargos', 'incidencias',
+  'solicitudes', 'renovaciones', 'requisiciones', 'ordenesCompra', 'motivos', 'correcciones', 'altas', 'evidencias', 'cargos', 'incidencias',
 ];
 
 const MAX = 20;
@@ -423,6 +425,7 @@ export class DecisionesService {
 
     return [
       // Primero: reabrir una salida solo sirve el mismo día.
+      deAltas(correcciones),
       deCorrecciones(correcciones),
       deViaticos(viaticos),
       deTicketsDeViaticos(tickets as any[]),

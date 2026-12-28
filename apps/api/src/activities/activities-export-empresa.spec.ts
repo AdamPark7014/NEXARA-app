@@ -39,7 +39,7 @@ describe('Excel de actividades', () => {
     const servicio = Object.create(ActivitiesService.prototype) as any;
     servicio.prisma = { activity: { findMany } };
     const usuarios = { findUsersForConsoleActivityScope: jest.fn().mockResolvedValue([{ id: 3 }, { id: 4 }]) };
-    const ctrl = new ActivitiesController(servicio, usuarios as any, new ExcelExportService(), {} as any, {} as any);
+    const ctrl = new ActivitiesController(servicio, usuarios as any, new ExcelExportService(), {} as any, {} as any, {} as any);
     const res: any = { header: jest.fn(), attachment: jest.fn(), send: jest.fn((b: Buffer) => b) };
     return { ctrl, findMany, res };
   }

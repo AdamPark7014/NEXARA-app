@@ -2,6 +2,7 @@ import { VisibilidadService } from '../common/visibilidad/visibilidad.service';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ActivitiesController } from './activities.controller.js';
 import { ActivitiesService } from './activities.service.js';
+import { PropuestaAlCrearService } from './propuesta-al-crear.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { NotificationHierarchyService } from '../notifications/notification-hierarchy.service.js';
 import { UsersService } from '../users/users.service.js';
@@ -63,6 +64,7 @@ describe('ActivitiesController', () => {
         { provide: ExcelExportService, useValue: { exportToExcel: jest.fn() } },
         { provide: ExcelImportService, useValue: { importExcel: jest.fn() } },
         { provide: DomainEventBusService, useValue: { publish: jest.fn() } },
+        { provide: PropuestaAlCrearService, useValue: { resolver: jest.fn((dto: unknown) => Promise.resolve(dto)) } },
         // Quién ve qué: el simulacro deja ver todo (null = sin recorte de evidencias).
         { provide: VisibilidadService, useValue: { autoresVisibles: jest.fn().mockResolvedValue(null) } },
       ],

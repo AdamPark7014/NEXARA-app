@@ -59,6 +59,7 @@ object AtajoIaRules {
             // En un servicio ya lo dice el bloqueo de siempre («no está registrado»): no se repite.
             if (out.none { m -> m.contains("«$it»") }) out += aviso
         }
+        p.proyectoNuevo?.takeIf { p.proyectoId == null }?.let { out += "Falta crear el proyecto «$it»." }
         if (variosDias(p)) out += "Dura varios días: se reparte día por día en «Asignar con IA»."
         return out.distinct()
     }

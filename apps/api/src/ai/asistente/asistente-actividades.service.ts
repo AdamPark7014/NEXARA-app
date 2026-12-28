@@ -28,6 +28,9 @@ import { seccionesDelPadron } from '../../ventas/client-sectors.js';
 import { completarClientesDeServicios } from '../../servicios/clientes-de-servicios.js';
 import { normalizar, nombresPropiosDe, palabrasUtiles } from './nombres.js';
 import { alcanceDeAsignarConIa, type AlcanceAsignarConIa } from './quien-asigna.js';
+import { leerQuienDaDeAlta } from '../../activities/quien-da-de-alta.js';
+import { gestionaElPadron } from '../../ventas/client-access.js';
+import { puedeAltaRapidaDeProyecto } from '../../projects/alta-rapida-access.js';
 import { accionesParaMi, soloParaQuienEscribe, tiposParaMi } from './para-mi.js';
 import { horarioDePersona } from '../../me/kpis-equipo.js';
 import { resolveAccessScheduleKey } from '../../integra/access-schedule-defaults.js';
@@ -254,6 +257,12 @@ export class AsistenteActividadesService {
       ? this.parametros.numero('evidencias.tramo_max_m', tenantId).catch(() => TRAMO_MAX_FABRICA_M)
       : Promise.resolve(TRAMO_MAX_FABRICA_M);
     const crea = tiposQueCrea(user?.email, user?.roleKey);
+    // Quien no da de alta clientes o proyectos los solicita (versión 4: la pantalla trae el botón).
+    const puedeClientes = gestionaElPadron(this.prisma, user).catch(() => false);
+    const encargados =
+      Number(opciones.version ?? 0) >= 4
+        ? puedeClientes.then((si) => (si && puedeAltaRapidaDeProyecto(user) ? undefined : leerQuienDaDeAlta(this.prisma, Number(user?.id), tenantId))).catch(() => undefined)
+        : Promise.resolve(undefined);
     const [{ quienEscribe, ...catalogos }, lecciones] = await Promise.all([this.catalogos(user, tenantId, soloParaMi, conChat, crea), this.lecciones(tenantId)]);
     const yo = soloParaMi ? catalogos.personas[0] : null;
     const ahora = new Date();
@@ -267,7 +276,7 @@ export class AsistenteActividadesService {
     });
 
     const datos = planDeSalida(salida);
-    const [medianas, tramoMaxM] = await Promise.all([medianasListas, tramoListo]);
+    const [medianas, tramoMaxM, puedeCrearCliente, darDeAlta] = await Promise.all([medianasListas, tramoListo, puedeClientes, encargados]);
     const armadas = construirPropuestas(yo ? accionesParaMi(datos.acciones, yo) : datos.acciones, catalogos, {
       creadoPorId: Number(user.id),
       ahora,
@@ -278,6 +287,10 @@ export class AsistenteActividadesService {
       tiposPermitidos: yo ? tiposParaMi(crea, yo.recibe ?? crea) : crea,
       yo: quienEscribe,
       modulos: Number(opciones.version ?? 0) >= 3,
+      puedeAbrirProyecto: puedeAltaRapidaDeProyecto(user),
+      puedeCrearCliente,
+      darDeAlta,
+      pantallaAbreProyectos: Number(opciones.version ?? 0) >= 4,
     });
     let propuestas = yo ? soloParaQuienEscribe(armadas, yo) : armadas;
     if (!conChat) this.recordarPedido(llave, mensajes, propuestas);
@@ -296,6 +309,7 @@ export class AsistenteActividadesService {
       preguntas,
       mensaje: mensajeDePreguntas(preguntas),
       uso,
+      ...(Number(opciones.version ?? 0) >= 4 ? { altas: { cliente: puedeCrearCliente, proyecto: puedeAltaRapidaDeProyecto(user), a: darDeAlta ?? {} } } : {}),
       ...(tarjetaDe ? { yo: { id: tarjetaDe.id, nombre: tarjetaDe.nombre, email: tarjetaDe.email ?? null, horaEntrada: tarjetaDe.horaEntrada ?? null } } : {}),
       opciones: {
         recibe: Object.fromEntries([...catalogos.personas, ...(quienEscribe ? [quienEscribe] : [])].map((p) => [String(p.id), [...(p.recibe ?? [])]])),

@@ -25,7 +25,11 @@ data class TipoActividadDto(
     val lugar: String = "campo",
     /** ¿Pregunta «Sistema» (Cámaras, Control de acceso…)? (20-12-2026). Opcional al asignar; API vieja: no viene. */
     val pideSistema: Boolean = false,
+    /** `administrativo` · `campo` (Operativo) · `arranque` (Servicios). */
+    val grupo: String? = null,
 )
+
+data class GrupoTiposDto(val clave: String = "", val nombre: String = "")
 
 /** Cómo se escribe «Otro» en «Sistema» (`sistemaOtro` de `GET activities/tipos`): prefijo, etiqueta y largo del texto. */
 data class SistemaOtroDto(
@@ -41,6 +45,7 @@ data class CatalogoTiposDto(
     /** Los sistemas de la lista (20-12-2026); vacío en una API vieja: se usa [SistemaActividadRules.RESPALDO]. */
     val sistemas: List<String> = emptyList(),
     val sistemaOtro: SistemaOtroDto? = null,
+    val grupos: List<GrupoTiposDto>? = null,
 )
 
 object TiposActividadRules {
@@ -52,6 +57,17 @@ object TiposActividadRules {
         val tipos = catalogo.tipos.filter { it.coreKind in kinds }
         val areas = catalogo.areas.filter { a -> tipos.any { it.area == a.clave } }
         return Permitidos(areas, tipos)
+    }
+
+    /** Los tipos del área fija que esa persona puede recibir, con su grupo por delante; el que ya trae la tarjeta sale siempre. */
+    fun delArea(catalogo: CatalogoTiposDto?, area: String, kinds: List<String>?, actual: String): List<Pair<TipoActividadDto, String>> {
+        val grupos = catalogo?.grupos.orEmpty()
+        val nombre = grupos.associate { it.clave to it.nombre }
+        val orden = grupos.map { it.clave }
+        return catalogo?.tipos.orEmpty()
+            .filter { it.area == area && (it.clave == actual || kinds == null || it.coreKind in kinds) }
+            .sortedBy { orden.indexOf(it.grupo) }
+            .map { it to listOfNotNull(nombre[it.grupo], it.nombre).joinToString(" · ") }
     }
 
     fun pideProyecto(tipo: TipoActividadDto?): Boolean = tipo?.pide?.contains("proyecto") == true

@@ -117,6 +117,22 @@ struct AsistenteReferenciaDto: Decodable, Equatable {
     var nombre: String?
 }
 
+/// El tipo ya casado con su área (27-12-2026): en la tarjeta solo se cambia por otro de la misma área.
+struct AsistenteTipoUnicoDto: Decodable, Equatable {
+    var clave: String?
+    var nombre: String?
+    /// `proyectos` · `servicios` · `comercial` · `operativo`.
+    var area: String?
+    var areaNombre: String?
+}
+
+/// Si quien asigna puede crear clientes y proyectos y, si no, a quién se lo pide en cada área.
+struct AsistenteAltasDto: Decodable, Equatable {
+    var cliente: Bool?
+    var proyecto: Bool?
+    var a: [String: AsistenteReferenciaDto]?
+}
+
 struct AsistenteAgendaDto: Decodable, Equatable {
     /// AAAA-MM-DD en hora de México.
     var dia: String?
@@ -241,6 +257,11 @@ struct AsistentePropuestaDto: Decodable, Equatable {
     var indicaciones: String?
     var responsableOrigen: String?
     var clienteNuevo: String?
+    /// Proyecto que se abre al confirmar; `proyectoNuevoCliente` = el cliente comercial al que se le abre.
+    var proyectoNuevo: String?
+    var proyectoNuevoCliente: AsistenteReferenciaDto?
+    /// nil con una API anterior al 27-12-2026: ahí el tipo se elige como antes.
+    var tipoUnico: AsistenteTipoUnicoDto?
     /// `dicha` · `estimada`.
     var duracionOrigen: String?
     var duracionDetalle: String?
@@ -281,6 +302,7 @@ struct AsistenteRespuestaDto: Decodable, Equatable {
     /// Las mismas preguntas en un solo mensaje.
     var mensaje: String?
     var opciones: AsistenteOpcionesDto?
+    var altas: AsistenteAltasDto? = nil
     /// Solo al autoasignarse (3.17): quien escribe, para la tarjeta («Para ti») y su hora de entrada.
     var yo: AsistenteYoDto? = nil
 }
@@ -354,7 +376,7 @@ final class AsistenteIaRepository {
         try await exigirConexion()
         let dicho = texto.trimmingCharacters(in: .whitespacesAndNewlines)
         do {
-            return try await pedirInterpretacion(CuerpoInterpretar(texto: dicho, conversacion: conversacion, version: 3))
+            return try await pedirInterpretacion(CuerpoInterpretar(texto: dicho, conversacion: conversacion, version: 4))
         } catch {
             // Una API anterior rechaza los campos que no conoce: se le pide como antes (sin chat).
             guard conversacion.isEmpty, AsistenteIaRules.esApiSinChat(error) else { throw error }
@@ -366,7 +388,7 @@ final class AsistenteIaRepository {
     private struct CuerpoInterpretar: Encodable {
         let texto: String
         let conversacion: [AsistenteMensaje]?
-        /// 3 = la pantalla contesta las preguntas una por una, con opciones, cantidad o texto (`ModulosIaRules`).
+        /// 3 = contesta las preguntas una por una (`ModulosIaRules`). 4 = el área va fija, abre proyectos y sabe «Solicitar».
         let version: Int?
     }
 
@@ -449,6 +471,18 @@ final class AsistenteIaRepository {
         let id = ConsoleHelpers.mapInt(ConsoleHelpers.decodeMap(data), "id")
         guard id > 0 else { throw CoreError.message("El servidor no devolvió la actividad creada") }
         return .creada(id)
+    }
+
+    /// «Solicitar a David»: no crea nada; manda la actividad completa a quien da de alta. Sin señal falla (no se encola).
+    func solicitarAlta(_ actividad: [String: AsistenteJson], extras: AsistenteExtras) async throws -> String {
+        struct Cuerpo: Encodable {
+            let actividades: [[String: AsistenteJson]]
+            let extras: [AsistenteExtras]
+        }
+        struct Respuesta: Decodable { var mensaje: String? }
+        let data = try await api.postJSON("correcciones/altas", body: Cuerpo(actividades: [actividad], extras: [extras]), soloEnLinea: true)
+        let mensaje = AsistenteIaRules.limpio((try? JSONDecoder().decode(Respuesta.self, from: data))?.mensaje)
+        return mensaje.isEmpty ? "Se mandó la solicitud." : mensaje
     }
 
     /// Área Comercial: `POST activities/:id/ligar` con su cliente final (el alta no acepta `clienteFinalId`).

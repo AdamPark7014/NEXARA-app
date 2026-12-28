@@ -316,7 +316,7 @@ describe("interpretar", () => {
     await interpretar("tok", "uno", { conversacion: [] });
     await interpretar("tok", "Campus Norte", { conversacion: [{ de: "persona", texto: "uno" }] });
     await interpretar("tok", "uno");
-    expect(cuerpos()).toEqual([{ texto: "uno", version: 3 }, { texto: "Campus Norte", conversacion: [{ de: "persona", texto: "uno" }], version: 3 }, { texto: "uno" }]);
+    expect(cuerpos()).toEqual([{ texto: "uno", version: 4 }, { texto: "Campus Norte", conversacion: [{ de: "persona", texto: "uno" }], version: 4 }, { texto: "uno" }]);
   });
 
   it("una API anterior que no conoce los campos recibe todo lo dicho en un solo texto", async () => {
@@ -328,7 +328,7 @@ describe("interpretar", () => {
   it("también con el mensaje en español que contesta la API de verdad", async () => {
     const cuerpos = responder([400, { message: ["El campo «version» no se admite aquí"] }], [200, vacia]);
     await interpretar("tok", "Que Héctor instale", {});
-    expect(cuerpos()).toEqual([{ texto: "Que Héctor instale", version: 3 }, { texto: "Que Héctor instale" }]);
+    expect(cuerpos()).toEqual([{ texto: "Que Héctor instale", version: 4 }, { texto: "Que Héctor instale" }]);
   });
 
   it("otro error no se reintenta", async () => {

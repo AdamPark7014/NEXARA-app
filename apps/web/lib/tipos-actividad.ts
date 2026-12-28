@@ -24,6 +24,8 @@ export type TipoActividad = {
   lugar?: "escritorio" | "campo";
   /** El tipo pregunta de qué «Sistema» es el trabajo (cámaras, control de acceso… u «Otro») — 20-12. */
   pideSistema?: boolean;
+  /** En Operativo (administrativo o de campo) y en Servicios («Arranque del cliente») los tipos salen agrupados. */
+  grupo?: string;
 };
 
 export type AreaActividad = { clave: AreaClave; nombre: string; ayuda: string };
@@ -32,6 +34,7 @@ export type CatalogoTipos = {
   tipos: TipoActividad[];
   /** Los sistemas de la lista (20-12); una API vieja no los manda y la web usa los suyos. */
   sistemas?: string[];
+  grupos?: Array<{ clave: string; nombre: string }>;
   sistemaOtro?: { prefijo: string; etiqueta: string; min: number; max: number };
 };
 
@@ -47,6 +50,18 @@ export function tiposPermitidos(catalogo: CatalogoTipos | null, permitidos: read
   const tipos = catalogo.tipos.filter((t) => permitidos.includes(t.coreKind));
   const areas = catalogo.areas.filter((a) => tipos.some((t) => t.area === a.clave));
   return { areas, tipos };
+}
+
+/**
+ * Los tipos que se pueden elegir cuando el área ya está dicha (Adam, 27-12-2026: «un solo tipo… ya no puedo escoger
+ * entre los cuatro»): solo los de esa área, agrupados. El que ya trae la tarjeta sale siempre.
+ */
+export function tiposDelArea(catalogo: CatalogoTipos | null, area: string, permitidos: readonly ActivityKind[], actual: string) {
+  const tipos = (catalogo?.tipos ?? []).filter((t) => t.area === area && (t.clave === actual || permitidos.includes(t.coreKind)));
+  const grupos = (catalogo?.grupos ?? [])
+    .map((g) => ({ ...g, tipos: tipos.filter((t) => t.grupo === g.clave) }))
+    .filter((g) => g.tipos.length);
+  return { sueltos: tipos.filter((t) => !grupos.some((g) => g.clave === t.grupo)), grupos };
 }
 
 /** Un tipo que pide proyecto se liga a uno; los demás conservan lo que diga su `coreKind`. */

@@ -64,6 +64,8 @@ final class AsistenteIaModelo: ObservableObject {
     @Published private(set) var personas: [AsistentePersona] = []
     /// Las listas de la API para corregir una tarjeta (clientes, proyectos, sucursales) y qué recibe cada persona.
     @Published private(set) var opciones = AsistenteOpciones()
+    /// Los tipos por área, para cambiar por otro de la misma.
+    @Published private(set) var catalogo: CatalogoTipos?
     /// Lo que se ha dicho de este pedido, en orden: la API lo interpreta todo junto cada vez que se contesta.
     @Published private(set) var conversacion: [AsistenteMensaje] = []
     /// Lo que la API preguntó en la última lectura (las que siguen abiertas: `preguntasAbiertas`).
@@ -184,8 +186,19 @@ final class AsistenteIaModelo: ObservableObject {
             permitidos: tiposQueRecibe(propuesta),
             destinoEmail: correoParaReglas(propuesta.responsableId),
             paraMi: paraMi,
-            proyectos: proyectos(para: propuesta).count
+            proyectos: proyectos(para: propuesta).count,
+            altas: opciones.altas
         )
+    }
+
+    /// Lo que hay que pedirle a un superior; nil = se puede asignar directo.
+    func solicitud(de propuesta: AsistentePropuesta) -> AsistenteSolicitud? {
+        AsistenteIaRules.solicitud(propuesta, opciones.altas)
+    }
+
+    func tiposDelArea(de propuesta: AsistentePropuesta) -> [(tipo: TipoActividad, nombre: String)] {
+        guard let unico = propuesta.unico else { return [] }
+        return TiposActividadRules.delArea(catalogo, area: unico.area, kinds: tiposPermitidos(para: propuesta), actual: unico.clave)
     }
 
     func regla(de propuesta: AsistentePropuesta) -> AsistenteEncargoRegla {
@@ -552,6 +565,13 @@ final class AsistenteIaModelo: ObservableObject {
 
     private func aplicarOpciones(_ respuesta: AsistenteRespuestaDto) {
         opciones = AsistenteIaRules.opciones(respuesta.opciones)
+        opciones.altas = AsistenteIaRules.altas(respuesta.altas)
+        if catalogo == nil, (respuesta.propuestas ?? []).contains(where: { $0.tipoUnico != nil }) {
+            Task { [weak self] in
+                let leido = await TiposActividadRules.cargar()
+                if let leido { self?.catalogo = leido }
+            }
+        }
         if let yo = respuesta.yo, let id = yo.id {
             let nombre = AsistenteIaRules.limpio(yo.nombre)
             let persona = AsistentePersona(id: id, nombre: nombre.isEmpty ? "Tú" : nombre, email: yo.email, horaEntrada: yo.horaEntrada)
@@ -718,6 +738,18 @@ final class AsistenteIaModelo: ObservableObject {
         editar(indice) { $0 = AsistenteIaRules.conProyectoElegido($0, proyecto) }
     }
 
+    func elegirTipoDelArea(_ indice: Int, _ tipo: TipoActividad) {
+        editar(indice) { $0 = AsistenteIaRules.conTipoDelArea($0, tipo) }
+    }
+
+    func escribirCliente(_ indice: Int, _ nombre: String) {
+        editar(indice) { $0 = AsistenteIaRules.conClienteNuevo($0, nombre) }
+    }
+
+    func escribirProyecto(_ indice: Int, _ nombre: String) {
+        editar(indice) { $0 = AsistenteIaRules.conProyectoNuevo($0, nombre) }
+    }
+
     func elegirSucursal(_ indice: Int, _ sucursal: AsistenteSucursal?) {
         editar(indice) { $0 = AsistenteIaRules.conSucursal($0, sucursal) }
     }
@@ -772,12 +804,21 @@ final class AsistenteIaModelo: ObservableObject {
         guard bloqueos(de: propuesta).isEmpty else { return }
         cambiarCreacion(indice, .creando)
         let destino = persona(id: propuesta.responsableId)
-        let cuerpo = AsistenteIaRules.payloadFinal(
+        var cuerpo = AsistenteIaRules.payloadFinal(
             propuesta,
             entradaDelResponsable: destino?.horaEntrada,
             destinoEmail: correoParaReglas(propuesta.responsableId)
         )
         do {
+            if solicitud(de: propuesta) != nil {
+                if cuerpo["responsableId"] == nil, let yo = quienEscribe?.id { cuerpo["responsableId"] = .int(yo) }
+                let extras = paraMi ? AsistenteExtras()
+                    : AsistenteIaRules.extras(propuesta, payload: cuerpo, destinoEmail: correoParaReglas(propuesta.responsableId))
+                let mensaje = try await repositorio.solicitarAlta(cuerpo, extras: extras)
+                cambiarCreacion(indice, .solicitada(mensaje))
+                NxHaptics.exito()
+                return
+            }
             let resultado = try await repositorio.crear(cuerpo, paraMi: paraMi)
             switch resultado {
             case .enCola:

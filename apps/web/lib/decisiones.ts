@@ -41,6 +41,7 @@ export type ClaveDecision =
   | "evidencias"
   | "cargos"
   | "correcciones"
+  | "altas"
   | "incidencias";
 
 export type RutaDecision = { metodo: "PATCH" | "POST"; ruta: string; cuerpo?: Record<string, unknown>; campoMotivo?: string };

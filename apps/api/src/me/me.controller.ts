@@ -15,6 +15,7 @@ import {
 import type { Response } from 'express';
 import { AuthGuard } from '@nestjs/passport';
 import { CreateMyActivityDto } from './dto/create-my-activity.dto.js';
+import { PropuestaAlCrearService } from '../activities/propuesta-al-crear.service.js';
 import { TiemposActividadService } from '../activities/tiempos-actividad.service.js';
 import { requireCompanyId } from '../common/tenant/tenant-scope.js';
 import { CurrentUser } from '../common/current-user.decorator.js';
@@ -70,6 +71,7 @@ export class MeController {
     private readonly horasExtra: HorasExtraService,
     private readonly trayectos: TrayectosService,
     private readonly tiempos: TiemposActividadService,
+    private readonly propuestaAlCrear: PropuestaAlCrearService,
   ) {}
 
   /**
@@ -241,7 +243,7 @@ export class MeController {
 
   /** Cualquier persona del equipo: auto-asignarse una actividad (responsable = uno mismo). */
   @Post('activities')
-  createMyActivity(
+  async createMyActivity(
     @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
     @Body() body: CreateMyActivityDto,
@@ -252,7 +254,7 @@ export class MeController {
     return this.myActivities.selfCreate(
       { id: Number(user.id), email: user.email ?? null },
       companyId,
-      body,
+      await this.propuestaAlCrear.resolver(body, { ...user, id: Number(user.id) }, companyId),
     );
   }
 

@@ -11,7 +11,7 @@ const llano = (t: string | null | undefined) => String(t ?? '').normalize('NFD')
 const SOLO_VENTA =
   /\b(sin|no (incluye|lleva)) (la )?(instalacion|mano de obra)\b|\bsolo (el )?suministro\b|\b(material(es)?|herramientas?|kits?|accesorios) (para|de) (la )?(instalacion|instalar|obra|canalizacion)\b/;
 const TRABAJO_EN_SITIO =
-  /\b(instal(ar|en|acion|aciones)|reinstalar|desinstalar|desmontaje|levantamientos?|canalizacion|cablear|tendido|mano de obra|puesta en marcha|obra civil|infraestructura|reubicacion|reubicar|mantenimientos?|reparaci(on|ones)|reparar)\b/;
+  /\b(instal(ar|en|acion|aciones)|reinstalar|desinstalar|desmontaje|levantamientos?|canalizacion|cablear|tender|tendido|mano de obra|puesta en marcha|obra civil|infraestructura|reubicacion|reubicar|mantenimientos?|reparaci(on|ones)|reparar)\b/;
 /** Un sistema completo, sin decir piezas: puede venderse solo o instalado. */
 const SISTEMA = /\b(cctv|videovigilancia|control(es)? de acceso|alarmas?|red|redes|wifi|sistema)\b/;
 

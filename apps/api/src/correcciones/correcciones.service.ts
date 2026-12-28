@@ -16,6 +16,7 @@ import {
   type ModuloCorregible,
   type OpcionInterna,
 } from './correcciones-reglas.js';
+import { AltasService, loQueFalta, MODULO_ALTA } from './altas.service.js';
 import { ActividadCorregible } from './modulos/actividad.js';
 import { AsistenciaCorregible } from './modulos/asistencia.js';
 import { ComidaCorregible } from './modulos/comida.js';
@@ -43,6 +44,7 @@ const URL_DE: Record<string, (registro: string) => string> = {
   reunion: (id) => `/erp/reuniones?reunion=${id}`,
   documento: (id) => `/erp/documentos/${id}`,
   recepcion: () => '/erp/almacen?tab=por-recibir',
+  [MODULO_ALTA]: () => '/erp/pizarra',
 };
 
 export type SolicitudDto = {
@@ -75,6 +77,7 @@ export class CorreccionesService {
     kit: KitCorregible,
     documento: DocumentoCorregible,
     recepcion: RecepcionCorregible,
+    private readonly altas: AltasService,
   ) {
     this.modulos = new Map<string, ModuloCorregible>(
       [asistencia, comida, actividad, vehiculo, herramienta, ticket, reunion, permiso, extra, kit, documento, recepcion].map((m) => [m.modulo, m]),
@@ -188,6 +191,25 @@ export class CorreccionesService {
     return { estado: 'pedida' as const, mensaje: `Se lo pediste a ${opcion.aQuien}. Te avisamos en cuanto conteste.` };
   }
 
+  /** «Solicitar»: falta el cliente o el proyecto y quien asigna no puede darlo de alta. */
+  async pedirAlta(body: { actividades?: unknown; extras?: unknown }, actor: ActorCorreccion, companyId: number | null) {
+    const { fila, datos, aQuien } = await this.altas.pedir(body, actor, companyId);
+    if (!fila) return { estado: 'pedida' as const, mensaje: `Ya se lo pediste a ${aQuien.nombre}` };
+    await this.avisar(
+      [aQuien.id],
+      {
+        type: 'CORRECCION_SOLICITADA',
+        title: `${primer(actor.nombre) || 'Alguien de tu equipo'} solicita ${datos.clienteNuevo ? 'un cliente nuevo' : 'un proyecto nuevo'}`,
+        message: `Pide abrir ${loQueFalta(datos)} porque no existe, para: ${fila.motivo}. Revísalo y, si hace falta, créalo.`.slice(0, 300),
+        relatedUrl: '/erp/approvals',
+        entidad: fila.id,
+        quien: actor.id,
+      },
+      requireCompanyId(companyId),
+    );
+    return { estado: 'pedida' as const, mensaje: `Se lo solicitaste a ${aQuien.nombre}. Te avisamos en cuanto conteste.` };
+  }
+
   /** Aprobarla la aplica con los permisos de quien aprueba. Si no se puede aplicar, sigue pendiente y se dice por qué. */
   async decidir(id: number, body: { aprobar?: unknown; nota?: unknown }, actor: ActorCorreccion, companyId: number | null) {
     const empresa = requireCompanyId(companyId);
@@ -202,7 +224,7 @@ export class CorreccionesService {
     if (!body.aprobar) {
       if (nota.length < 3) throw new BadRequestException('Escribe por qué no');
       await this.cambiar(s.id, 'PENDIENTE', { estado: 'RECHAZADA', decididoPorId: actor.id, decididoAt: ahora, respuesta: nota });
-      await this.responder(s, actor, `No se corrigió: ${nota}`, empresa);
+      await this.responder(s, actor, `${s.modulo === MODULO_ALTA ? 'No se creó' : 'No se corrigió'}: ${nota}`, empresa);
       return { estado: 'rechazada' as const, mensaje: 'Se rechazó y se le avisó' };
     }
 
@@ -214,7 +236,7 @@ export class CorreccionesService {
     const d = (s.datos ?? {}) as { hora?: string | null; fecha?: string | null; regreso?: string | null };
     let mensaje: string;
     try {
-      mensaje = await this.modulo(s.modulo).aplicar({
+      mensaje = s.modulo === MODULO_ALTA ? await this.altas.crear(s, actor, empresa) : await this.modulo(s.modulo).aplicar({
         registro: s.registro,
         clave: s.clave,
         datos: { hora: d.hora ?? null, fecha: d.fecha ?? null, regreso: d.regreso ?? null, motivo: s.motivo },
@@ -252,7 +274,7 @@ export class CorreccionesService {
       [s.personaId],
       {
         type: 'CORRECCION_RESUELTA',
-        title: `${primer(actor.nombre) || 'Tu jefe'} contestó tu corrección`,
+        title: `${primer(actor.nombre) || 'Tu jefe'} contestó tu ${s.modulo === MODULO_ALTA ? 'solicitud' : 'corrección'}`,
         message: `${deTu(s.titulo)} · ${texto}`.slice(0, 300),
         relatedUrl: (URL_DE[s.modulo] ?? (() => '/erp'))(s.registro),
         entidad: s.id,

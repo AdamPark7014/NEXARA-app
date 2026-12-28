@@ -26,6 +26,7 @@ import { UrlAccessGuard } from '../common/rbac/url-access.guard.js';
 import { CurrentUser } from '../common/current-user.decorator.js';
 import { CurrentCompanyId } from '../common/tenant/current-company.decorator.js';
 import { ActivitiesService, EXPORT_LIST_TAKE } from './activities.service.js';
+import { PropuestaAlCrearService } from './propuesta-al-crear.service.js';
 import { UsersService } from '../users/users.service.js';
 import { CreateActivityDto } from './dto/create-activity.dto.js';
 import { UpdateActivityDto } from './dto/update-activity.dto.js';
@@ -53,6 +54,7 @@ export class ActivitiesController {
     private readonly excelExport: ExcelExportService,
     private readonly excelImport: ExcelImportService,
     private readonly visibilidad: VisibilidadService,
+    private readonly propuestaAlCrear: PropuestaAlCrearService,
   ) {}
 
   /**
@@ -280,7 +282,7 @@ export class ActivitiesController {
     if (selfAssign) {
       return this.activitiesService.create(
         {
-          ...createActivityDto,
+          ...(await this.propuestaAlCrear.resolver(createActivityDto, user, companyId)),
           responsableId: user.id,
           creadoPorId: user.id,
           assignmentCharge: 'ejecucion',
@@ -294,7 +296,7 @@ export class ActivitiesController {
       throw new ForbiddenException('Usuario responsable no encontrado');
     }
     await this.assertResponsablePermitido(user, targetUser, companyId);
-    return this.activitiesService.create(createActivityDto, companyId);
+    return this.activitiesService.create(await this.propuestaAlCrear.resolver(createActivityDto, user, companyId), companyId);
   }
 
   @Get('summary')

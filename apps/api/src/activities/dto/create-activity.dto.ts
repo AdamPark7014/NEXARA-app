@@ -12,6 +12,7 @@ import {
   Max,
   Min,
   MaxLength,
+  MinLength,
 } from 'class-validator';
 import { ActivityType, ActivityWorkType, TicketType } from '@prisma/client';
 import { MENSAJE_TOPE_12H, TOPE_SESION_MIN } from '../sessions/sesiones-trabajo.js';
@@ -96,6 +97,28 @@ export class CreateActivityDto {
   @IsOptional()
   @IsInt()
   proyectoPropuestoId?: number;
+
+  /**
+   * Proyecto que «Asignar con IA» propuso abrir porque el cliente no tenía ninguno. Se abre al crear la actividad y ella
+   * queda dentro (`propuesta-al-crear.service.ts`). No se guarda en la actividad.
+   */
+  @IsOptional()
+  @IsString()
+  @MinLength(3)
+  @MaxLength(200)
+  proyectoNuevo?: string;
+
+  /** Cliente final (Comercial) al que se le abre `proyectoNuevo` cuando todavía no tiene cliente de operación. */
+  @IsOptional()
+  @IsInt()
+  proyectoNuevoClienteFinalId?: number;
+
+  /** Cliente que no está registrado: se da de alta en la sección de la actividad al crearla. No se guarda aquí. */
+  @IsOptional()
+  @IsString()
+  @MinLength(2)
+  @MaxLength(200)
+  clienteNuevo?: string;
 
   /**
    * Traslado de oficina (Adam, 17-12-2026: «de qué servicio o proyecto, o si es solo de temas de oficina»): se guarda

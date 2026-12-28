@@ -27,7 +27,7 @@ export class InterpretarInstruccionDto {
 
   /**
    * 2 = la pantalla enseña las preguntas en el chat y usa los tipos que manda la API. 3 = además pinta cada pregunta como un
-   * módulo (sistema, cantidad, falla, cuándo). Sin dato: una app anterior.
+   * módulo (sistema, cantidad, falla, cuándo). 4 = además enseña el proyecto y el cliente que se dan de alta al confirmar. Sin dato: una app anterior.
    */
   @IsOptional()
   @IsInt()

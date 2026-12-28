@@ -66,7 +66,7 @@ export const CASOS_CIEGOS: CasoInterpretacion[] = [
     mensajes: ['Héctor, Bruno y Ulises que se jalen el viernes temprano al Costa Azul a meter 120 metros de canaleta, 200 de fibra y dos switches'],
     lectura: [L([H, B, U], 'obra', 'Meter canaleta, fibra y 2 switches en Hotel Costa Azul', { cliente: COS, inicio: VIERNES, elem: [e('Canaleta', 120, 'm'), e('Fibra', 200, 'm'), e('Switch', 2)] })],
     esperado: todos([1, 2, 4], { clave: obra, ...hotel, min: [323, 343], dia: VIERNES }),
-    igual: true, cantidades: { Canaleta: 120, 'Fibra óptica': 200, Switch: 2 }, pregunta: [],
+    igual: true, cantidades: { Canaleta: 120, 'Fibra óptica': 200, Switch: 2 }, pregunta: ['que'],
   },
   {
     // 18 × 45 + 30 + 10 × 45 + 60 × 4 = 1530 ÷ 4 = 382.5
@@ -82,7 +82,7 @@ export const CASOS_CIEGOS: CasoInterpretacion[] = [
     mensajes: ['Gael y Nadia me configuran los cinco switches y el controlador del Costa Azul, el miércoles a las doce'],
     lectura: [L([G, N], 'proyecto', 'Configurar 5 switches y el controlador en Hotel Costa Azul', { sub: 'Configuración y soporte remoto', cliente: COS, inicio: `${MIERCOLES} 12:00`, cant: 6, elem: [e('Switch', 5), e('Controlador', 1)] })],
     esperado: todos([7, 3], { clave: CONF, cliente: 106, proyecto: 304, min: [27, 48], dia: MIERCOLES, hora: '12:00' }),
-    igual: true, cantidades: { Switch: 5 }, pregunta: [],
+    igual: true, cantidades: { Switch: 5 }, pregunta: ['que'],
   },
   {
     // (13 × 15 + 20) ÷ 2 + 60 = 167.5
@@ -139,7 +139,7 @@ export const CASOS_CIEGOS: CasoInterpretacion[] = [
       { persona: 2, clave: CABL, ...hotel, min: [290, 310], dia: VIERNES },
       { persona: 7, clave: CONF, cliente: 106, proyecto: 304, min: [45, 65], dia: VIERNES },
     ],
-    cantidades: { 'Tubería': 80, Cable: 150 }, pregunta: [],
+    cantidades: { 'Tubería': 80, Cable: 150 }, pregunta: ['que'],
   },
   {
     // Nadia 8 × 15 + 20 + 60 = 200
@@ -198,7 +198,7 @@ export const CASOS_CIEGOS: CasoInterpretacion[] = [
     mensajes: ['Bruno se me queda todo el santo día el viernes en el Costa Azul poniendo las cinco bocinas'],
     lectura: [L([B], 'proyecto', 'Instalar 5 bocinas en Hotel Costa Azul', { cliente: COS, inicio: VIERNES, min: 480, cant: 5, elem: [e('Bocina', 5)] })],
     esperado: [{ persona: 2, clave: INST, ...hotel, min: 480, dia: VIERNES }],
-    cantidades: { Bocina: 5 }, pregunta: [],
+    cantidades: { Bocina: 5 }, pregunta: ['que'],
   },
   {
     // «A media mañana» es cuándo llegan, no cuánto tardan. (4 × 45 + 30) ÷ 2 = 105
@@ -218,11 +218,12 @@ export const CASOS_CIEGOS: CasoInterpretacion[] = [
   // ── 4. Cliente que no existe ────────────────────────────────────────────────────────────────────────────────
   {
     // (6 × 45 + 30) ÷ 2 = 150
+    // Ya dijeron que es nuevo y qué se le pone: no se vuelve a elegir nada (Adam, 27-12-2026).
     id: 'c17', grupo: 'Cliente sin registrar o parecido',
     mensajes: ['el viernes a las diez Gael y Bruno van con un cliente nuevo, Muebles Tepeyac, a ponerle seis cámaras'],
     lectura: [L([G, B], 'proyecto', 'Instalar 6 cámaras en Muebles Tepeyac', { cliente: 'Muebles Tepeyac', inicio: `${VIERNES} 10:00`, cant: 6, elem: [e('Cámara', 6)] })],
     esperado: todos([7, 2], { cliente: null, proyecto: null, min: [140, 160], dia: VIERNES, hora: '10:00' }),
-    igual: true, cantidades: { 'Cámara': 6 }, pregunta: ['cliente'],
+    igual: true, cantidades: { 'Cámara': 6 }, pregunta: [],
   },
   // ── 5. Varios días ──────────────────────────────────────────────────────────────────────────────────────────
   {
@@ -231,7 +232,7 @@ export const CASOS_CIEGOS: CasoInterpretacion[] = [
     mensajes: ['Bruno, Ulises y Héctor están de miércoles a viernes en el Costa Azul, tienen que sacar 40 nodos y 150 metros de tubería'],
     lectura: [L([B, U, H], 'proyecto', 'Dejar 40 nodos y 150 m de tubería en Hotel Costa Azul', { cliente: COS, inicio: MIERCOLES, limite: VIERNES, elem: [e('Nodo', 40), e('Tubería', 150, 'm')] })],
     esperado: [2, 4, 1].flatMap((p) => [MIERCOLES, JUEVES, VIERNES].flatMap((dia) => todos([p], { clave: obra, ...hotel, min: [257, 277], dia }))),
-    cantidades: { Nodo: 40, 'Tubería': 150 }, pregunta: [],
+    cantidades: { Nodo: 40, 'Tubería': 150 }, pregunta: ['que'],
   },
   {
     // (30 × 45 + 30 + 200 × 4) ÷ 2 personas ÷ 3 días = 363
@@ -274,7 +275,7 @@ export const CASOS_CIEGOS: CasoInterpretacion[] = [
     mensajes: ['necesito para el viernes la cotización de los access points del hotel, que la saque Marisol con Elisa'],
     lectura: [L([M, E], 'comercial', 'Hacer la cotización de los access points de Hotel Costa Azul', { cliente: COS, limite: VIERNES })],
     esperado: todos([6, 5], { clave: 'proyectos.cotizacion', cliente: 106 }),
-    igual: true, pregunta: [],
+    igual: true, pregunta: ['que'],
   },
   {
     // (8 × 45 + 30) ÷ 2 = 195
@@ -410,9 +411,9 @@ export const CASOS_CIEGOS: CasoInterpretacion[] = [
       L([B, U], 'proyecto', 'Dejar 12 nodos y 60 m de canaleta en Hotel Costa Azul', { cliente: COS, inicio: JUEVES, elem: [e('Nodo', 12), e('Canaleta', 60, 'm')] }),
     ],
     esperado: [
-      { persona: 3, clave: CORR, cliente: 106, sucursal: 208, min: 120, dia: JUEVES, hora: '10:00' },
+      { persona: 3, clave: 'proyectos.correccion', cliente: 106, sucursal: 208, min: 120, dia: JUEVES, hora: '10:00' },
       ...todos([2, 4], { clave: obra, ...hotel, min: [380, 400], dia: JUEVES }),
     ],
-    cantidades: { Nodo: 12, Canaleta: 60 }, pregunta: [],
+    cantidades: { Nodo: 12, Canaleta: 60 }, pregunta: ['que'],
   },
 ];

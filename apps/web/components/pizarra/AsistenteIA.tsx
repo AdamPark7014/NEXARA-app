@@ -57,6 +57,7 @@ import {
   ayudantesEfectivos,
   bloqueos,
   camposEfectivos,
+  clienteDelProyectoNuevo,
   clientePendiente,
   complejidadEfectiva,
   compromisoValido,
@@ -76,6 +77,10 @@ import {
   personasAsignables,
   proyectoEfectivo,
   proyectoNuevoEfectivo,
+  llevaProyecto as vaEnProyecto,
+  payloadDeSolicitud,
+  solicitarAlta,
+  solicitudDe,
   pasosEquipo,
   reglaEncargo,
   subtipoEfectivo,
@@ -85,6 +90,7 @@ import {
   textoCuando,
   tipoEfectivo,
   type Ajustes,
+  type CampoPropuesto,
   type Encargo,
   type PersonaAsignable,
   type Prioridad,
@@ -113,6 +119,7 @@ import {
   resumenDeCrear,
   sumarMensaje,
 } from "@/lib/asistente-ia-chat";
+import { obtenerTiposActividad, tiposDelArea, type CatalogoTipos } from "@/lib/tipos-actividad";
 import { validarSistema } from "@/lib/sistemas-actividad";
 import SistemaCampo from "@/components/ops/SistemaCampo";
 import { conReintentos } from "@/lib/reintentar";
@@ -129,7 +136,8 @@ import s from "./AsistenteIA.module.css";
 
 type Estado = {
   creando?: boolean;
-  creada?: { id: number; folio?: string };
+  /** `solicitud`: no se creó, se le pidió a quien da de alta; trae el mensaje para la tarjeta. */
+  creada?: { id: number; folio?: string; solicitud?: string };
   /** Se creó, pero no se pudo guardar el tiempo estimado del responsable. */
   avisoEquipo?: string;
   error?: string;
@@ -425,9 +433,20 @@ function Contenido({
   /** Clientes ya dados de alta al confirmar: «Confirmar todas» corre sin esperar al estado. */
   const altasHechas = useRef(new Map<string, Referencia>());
   /** Proyectos ya creados al confirmar: el mismo trabajo para dos personas va en un solo proyecto nuevo. */
-  const proyectosHechos = useRef(new Map<string, number>());
+  const proyectosHechos = useRef(new Map<string, { id: number; clientId: number }>());
   /** Lo que hay en pantalla cuando llega una respuesta: mientras la IA piensa se puede seguir corrigiendo. */
   const enPantalla = useRef({ respuesta, conversacion, ajustes, estados, etapas, evidenciaSueltos, creandoTodas, preguntas: [] as PreguntaAsistente[] });
+  /** Los tipos por área: solo hacen falta con propuestas en pantalla, para cambiar por otro de la misma área. */
+  const [catalogo, setCatalogo] = useState<CatalogoTipos | null>(null);
+  const conTipoUnico = Boolean(respuesta?.propuestas?.some((p) => p.tipoUnico));
+  useEffect(() => {
+    if (!conTipoUnico || catalogo) return;
+    let vivo = true;
+    obtenerTiposActividad(token).then((x) => vivo && setCatalogo(x)).catch(() => undefined);
+    return () => {
+      vivo = false;
+    };
+  }, [conTipoUnico, catalogo, token]);
   const cajaRef = useRef<HTMLTextAreaElement>(null);
   const preguntasRef = useRef<HTMLHeadingElement>(null);
   const idBase = useId();
@@ -662,7 +681,7 @@ function Contenido({
     const ctx = { destinoEmail: correoReglas, proyectos: opciones?.proyectos, sucursales: opciones?.sucursales, entrada };
     let payload = payloadFinal(p, aj, ctx);
     // Un servicio va con su cliente de Servicios, nunca con un proyecto (Adam, 24-12-2026): el alta lo rechaza.
-    const llevaProyecto = conProyecto(tipo);
+    const llevaProyecto = vaEnProyecto(p, aj);
     if (llevaProyecto && aj.projectId === undefined && !payload.projectId && !proyectoNuevoEfectivo(p, aj) && proyectosCliente.length === 1) {
       payload = payloadFinal(p, { ...aj, projectId: proyectosCliente[0].id }, ctx);
     }
@@ -670,7 +689,13 @@ function Contenido({
     const agenda = agendaFinal(p, aj, entrada);
     const pendiente = clientePendiente(p, aj);
     const proyectoNuevo = proyectoNuevoEfectivo(p, aj);
-    const avisosDeBloqueo = bloqueos(p, payload, { creadorEmail, destinoEmail, v2Role: v2, isSuperAdmin, agenda, clienteNuevo: pendiente, proyectoNuevo, recibe, cliente: todosLosClientes.find((x) => x.id === Number(payload.clientId)) ?? null });
+    const clienteDelProyecto = clienteDelProyectoNuevo(p, aj);
+    if (p.tipoUnico) {
+      delete payload.proyectoNuevo;
+      delete payload.proyectoNuevoClienteFinalId;
+    }
+    const solicitud = solicitudDe(p, aj, respuesta?.altas);
+    const avisosDeBloqueo = bloqueos(p, payload, { creadorEmail, destinoEmail, v2Role: v2, isSuperAdmin, agenda, clienteNuevo: pendiente, proyectoNuevo, clienteDelProyecto, recibe, cliente: todosLosClientes.find((x) => x.id === Number(payload.clientId)) ?? null });
     // Lo que se preguntó en el chat y no se ha contestado ni resuelto a mano en la tarjeta.
     const bloquean = enChat ? preguntasQueBloquean(respuesta?.preguntas ?? [], i, p, aj) : [];
     const motivos = [...avisosDeBloqueo];
@@ -678,12 +703,13 @@ function Contenido({
     const duda = enChat ? null : dudaPendiente(p, aj);
     if (duda) motivos.unshift("Responde la pregunta de arriba o escribe un título que diga de qué es.");
     if (proyectoNuevo && !payload.projectId) {
-      const clienteNombre = (opciones?.clientes || []).find((x) => x.id === Number(payload.clientId))?.nombre || p.cliente?.nombre || pendiente || "";
+      const clienteNombre = (opciones?.clientes || []).find((x) => x.id === Number(payload.clientId))?.nombre || p.cliente?.nombre || clienteDelProyecto?.nombre || pendiente || "";
       if (!nombreProyectoValido(proyectoNuevo, clienteNombre)) motivos.push("El nombre del proyecto debe describir qué se hace y dónde.");
-      if (!(aj.proyectoResponsableId ?? payload.responsableId)) motivos.push("Elige responsable del proyecto.");
-      if (!(aj.proyectoInicio ?? agenda.dia) || !(aj.proyectoFin ?? agenda.hasta ?? agenda.dia)) motivos.push("Pon inicio y fin del proyecto.");
+      if (!solicitud && !(aj.proyectoResponsableId ?? payload.responsableId)) motivos.push("Elige responsable del proyecto.");
+      if (!solicitud && (!(aj.proyectoInicio ?? agenda.dia) || !(aj.proyectoFin ?? agenda.hasta ?? agenda.dia))) motivos.push("Pon inicio y fin del proyecto.");
     }
     if (proyectosCliente.length && !payload.projectId && !proyectoNuevo && llevaProyecto && (aj.projectId !== null || !["CORRECTIVO", "PREVENTIVO", "GARANTIA", "SERVICIO"].includes(String(payload.ticketType)))) motivos.push("Elige de qué proyecto es esta actividad.");
+    if (solicitud && !solicitud.a) motivos.push(`No puedes crear ${solicitud.clase === "cliente" ? "clientes" : "proyectos"}: elige uno que ya exista o pídeselo a tu superior.`);
     const parecidosCliente = pendiente && !aj.clienteNuevoConfirmado ? parecidos[nombreComparable(pendiente)] ?? [] : [];
     if (pendiente && esNombreDeRelleno(pendiente)) motivos.push(mensajeAlertaClienteRelleno(pendiente));
     if (parecidosCliente.length) motivos.push(`«${pendiente}» se parece a un cliente que ya existe: elige si es el mismo.`);
@@ -701,8 +727,10 @@ function Contenido({
       correoReglas,
       motivos: motivosConPreguntas(motivos, bloquean),
       pendiente,
+      solicitud,
       parecidosCliente,
       proyectoNuevo,
+      clienteDelProyecto,
       campos: camposEfectivos(p, aj),
       ayudantes: ayudantesEfectivos(p, aj),
       herramientas: herramientasEfectivas(p, aj),
@@ -822,9 +850,48 @@ function Contenido({
   /** La autoasignación entra por el alta propia: ahí la API pone responsable y creador, y fija tiempo y entrega. */
   const crearUna = (payload: Record<string, unknown>) => (paraMi ? crearMiActividad(token, payload) : crearActividad(token, payload));
 
+  /** Las partes de una serie de varios días, cada una con lo que se corrigió en la tarjeta. */
+  const partesDe = (p: PropuestaActividad, aj: Ajustes, payload: Record<string, unknown>, campos: CampoPropuesto[]) =>
+    expandirPropuestasMultiDia([
+      {
+        ...p,
+        titulo: String(payload.titulo ?? p.titulo),
+        indicaciones: (payload.indicaciones as string | null | undefined) ?? null,
+        duracionMin: Number(payload.tiempoEstimadoMin) || p.duracionMin,
+        agenda: agendaFinal(p, aj),
+        camposEvidencia: campos,
+        payload,
+      },
+    ]);
+
+  /** «Solicitar a David»: no crea nada; manda la actividad completa a quien da de alta. */
+  const solicitar = async (i: number, p: PropuestaActividad) => {
+    const { aj, payload, correoReglas, campos, ayudantes, herramientas, cupo } = armar(p, i);
+    setEstados((prev) => ({ ...prev, [i]: { creando: true } }));
+    try {
+      const base = payloadDeSolicitud(p, aj, { ...payload, ...(payload.responsableId ? {} : { responsableId: respuesta?.yo?.id }) });
+      const partes = partesDe(p, aj, base, campos);
+      const { mensaje } = await solicitarAlta(token, {
+        actividades: partes.map((x) => x.payload),
+        extras: partes.map((x) => ({
+          equipo: paraMi ? [] : pasosEquipo(p, x.payload, correoReglas, { cupo, ayudantes }),
+          campos: paraMi ? [] : (x.camposEvidencia ?? []).map((f) => ({ nombre: f.nombre, momentos: f.momentos, ...(f.notas ? { notas: f.notas.slice(0, 500) } : {}) })),
+          herramientas: paraMi ? [] : herramientas.map((h) => ({ descripcion: h.descripcion.trim(), cantidad: h.cantidad })),
+        })),
+      });
+      setEstados((prev) => ({ ...prev, [i]: { creada: { id: 0, solicitud: mensaje } } }));
+      if (pendientes.length <= 1) cronometro.descartar();
+      return true;
+    } catch (e) {
+      setEstados((prev) => ({ ...prev, [i]: { error: formatApiError(e, "No se pudo mandar la solicitud.") } }));
+      return false;
+    }
+  };
+
   const crear = async (i: number, p: PropuestaActividad) => {
-    const { aj, payload, correoReglas, motivos, pendiente, proyectoNuevo, campos, ayudantes, herramientas, cupo } = armar(p, i);
+    const { aj, payload, correoReglas, motivos, solicitud, pendiente, proyectoNuevo, clienteDelProyecto, campos, ayudantes, herramientas, cupo } = armar(p, i);
     if (motivos.length || pensandoRef.current || estados[i]?.creando || estados[i]?.creada) return false;
+    if (solicitud) return solicitar(i, p);
     setEstados((prev) => ({ ...prev, [i]: { creando: true } }));
     let creada: { id: number; anNumber?: string };
     let multiCreada = false;
@@ -841,12 +908,13 @@ function Contenido({
       if (proyectoNuevo && !payload.projectId) {
         try {
           const ag = agendaFinal(p, aj);
-          const clave = `${payload.clientId}|${nombreComparable(proyectoNuevo)}`;
+          const clave = `${payload.clientId ?? `final-${clienteDelProyecto?.id}`}|${nombreComparable(proyectoNuevo)}`;
           const hecho = proyectosHechos.current.get(clave);
-          const proyecto = hecho ? { id: hecho } : await quickCreateOperationalProject(token, { title: proyectoNuevo, serviceClientId: Number(payload.clientId), responsableId: aj.proyectoResponsableId ?? Number(payload.responsableId), startDate: aj.proyectoInicio ?? ag.dia ?? undefined, endDate: aj.proyectoFin ?? ag.hasta ?? ag.dia ?? undefined });
-          proyectosHechos.current.set(clave, proyecto.id);
+          const proyecto = hecho ?? await quickCreateOperationalProject(token, { title: proyectoNuevo, ...(payload.clientId || !clienteDelProyecto ? { serviceClientId: Number(payload.clientId) } : { clienteFinalId: clienteDelProyecto.id }), responsableId: aj.proyectoResponsableId ?? Number(payload.responsableId), startDate: aj.proyectoInicio ?? ag.dia ?? undefined, endDate: aj.proyectoFin ?? ag.hasta ?? ag.dia ?? undefined });
+          proyectosHechos.current.set(clave, { id: proyecto.id, clientId: proyecto.clientId });
           payload.projectId = proyecto.id;
-          ajustar(i, { projectId: proyecto.id });
+          if (!payload.clientId) payload.clientId = proyecto.clientId;
+          ajustar(i, { projectId: proyecto.id, ...(clienteDelProyecto ? { clientId: proyecto.clientId } : {}) });
         } catch (e) {
           setEstados((prev) => ({ ...prev, [i]: { error: `No se pudo crear el proyecto «${proyectoNuevo}»: ${formatApiError(e, "error de conexión")}. Elige uno existente o vuelve a intentar.` } }));
           return false;
@@ -855,17 +923,7 @@ function Contenido({
       const agendaCrear = agendaFinal(p, aj);
       if (agendaCrear.dia && agendaCrear.hasta && agendaCrear.hasta > agendaCrear.dia) {
         // `payload` ya trae lo que la persona corrigió (tipo, cliente, responsable): cada día parte de él.
-        const partes = expandirPropuestasMultiDia([
-          {
-            ...p,
-            titulo: String(payload.titulo ?? p.titulo),
-            indicaciones: (payload.indicaciones as string | null | undefined) ?? null,
-            duracionMin: Number(payload.tiempoEstimadoMin) || p.duracionMin,
-            agenda: agendaCrear,
-            camposEvidencia: campos,
-            payload,
-          },
-        ]);
+        const partes = partesDe(p, aj, payload, campos);
         let last: { id: number; anNumber?: string } = { id: 0 };
         const hechas = (seriesRef.current[i] ??= {});
         for (const [n, parte] of partes.entries()) {
@@ -970,9 +1028,9 @@ function Contenido({
 
   const pendientes = propuestas.map((p, i) => ({ p, i })).filter(({ i }) => !estados[i]?.creada && !estados[i]?.descartada);
   const porCrear = pendientes.map(({ p, i }) => {
-    const { motivos, responsableNombre, payload } = armar(p, i);
+    const { motivos, responsableNombre, payload, solicitud } = armar(p, i);
     const titulo = String(payload.titulo ?? p.titulo);
-    return { p, i, titulo, motivos, persona: paraMi ? titulo : responsableNombre ?? p.textoResponsable };
+    return { p, i, titulo, motivos, solicitud: Boolean(solicitud), persona: paraMi ? titulo : responsableNombre ?? p.textoResponsable };
   });
   const listas = porCrear.filter((x) => !x.motivos.length);
   const resumen = resumenDeCrear(porCrear);
@@ -1207,7 +1265,7 @@ function Contenido({
         {propuestas.map((p, i) => {
           const est = estados[i] || {};
           if (est.descartada) return null;
-          const { aj, duda, bloquean, proyectosCliente, payload, agenda, destinoEmail, correoReglas, motivos, pendiente, parecidosCliente, proyectoNuevo, campos, ayudantes, herramientas, cupo, complejidad } = armar(p, i);
+          const { aj, duda, bloquean, proyectosCliente, payload, agenda, destinoEmail, correoReglas, motivos, solicitud, pendiente, parecidosCliente, proyectoNuevo, clienteDelProyecto, campos, ayudantes, herramientas, cupo, complejidad } = armar(p, i);
           const tipo = tipoEfectivo(p, aj);
           const subtipo = subtipoEfectivo(p, aj);
           const regla = reglaEncargo(tipo, correoReglas, encargoElegido(p, aj));
@@ -1233,10 +1291,17 @@ function Contenido({
           // una tarea o una administrativa quedan en la sección del cliente que se elija.
           const tipoClave = typeof payload.tipoClave === "string" ? payload.tipoClave : undefined;
           const seccion = seccionDeActividad(tipo, tipoClave);
+          const unico = p.tipoUnico;
+          const llevaProyecto = vaEnProyecto(p, aj);
+          const tiposArea = unico ? tiposDelArea(catalogo, unico.area, permitidos, aj.tipoElegido?.clave ?? unico.clave) : null;
+          // Operativo es interno: si es de un cliente, se dice arriba y cambia de área completa.
+          const interna = unico?.area === "operativo" && !payload.clientId && !pendiente;
+          const pideCliente = respuesta?.altas?.cliente === false;
+          const pideProyecto = respuesta?.altas?.proyecto === false;
           const otrosClientes = todosLosClientes.filter(
-            (x) => !clientesSugeridos.some((o) => o.id === x.id) && (x.id === clienteId || Boolean(proyectoNuevo) || clienteDeSeccion(x.sectores, seccionDeActividad(tipo))),
+            (x) => !clientesSugeridos.some((o) => o.id === x.id) && (x.id === clienteId || Boolean(proyectoNuevo) || clienteDeSeccion(x.sectores, unico ? seccion : seccionDeActividad(tipo))),
           );
-          const altaNombre = clienteId || pendiente ? null : nombreParaAlta(p, aj, todosLosClientes);
+          const altaNombre = clienteId || pendiente || clienteDelProyecto ? null : nombreParaAlta(p, aj, todosLosClientes);
           const clienteNuevo = clienteId ? clientesNuevos.find((x) => x.id === clienteId) : undefined;
           const proyectoId = Number(payload.projectId) || null;
           // La misma opción del catálogo (trae el cliente) en lugar de la referencia suelta de la propuesta.
@@ -1255,10 +1320,10 @@ function Contenido({
           const alternar = (campo: string) => setAbiertos((prev) => ({ ...prev, [`${i}:${campo}`]: !prev[`${i}:${campo}`] }));
           const sinPersona = !responsableId;
           const pregunta = (clave: PreguntaAsistente["clave"]) => bloquean.some((q) => q.clave === clave);
-          const sinClienteDeServicio = !clienteId && !pendiente && (tipo === "servicio" || Boolean(proyectoNuevo) || pregunta("cliente"));
+          const sinClienteDeServicio = !clienteId && !pendiente && !clienteDelProyecto && (tipo === "servicio" || Boolean(proyectoNuevo) || pregunta("cliente"));
           const faltaProyecto =
-            pregunta("proyecto") || (conProyecto(tipo) && !proyectoId && !proyectoNuevo) || motivos.includes("Elige de qué proyecto es esta actividad.");
-          const verProyecto = conProyecto(tipo) || proyectosCliente.length > 0 || Boolean(proyectoId);
+            pregunta("proyecto") || (llevaProyecto && !proyectoId && !proyectoNuevo) || motivos.includes("Elige de qué proyecto es esta actividad.");
+          const verProyecto = llevaProyecto || Boolean(proyectoId) || (!unico && proyectosCliente.length > 0);
           const sinLugar = pregunta("lugar");
           const sistema = sistemaEfectivo(p, aj);
           const traslado = trasladoEfectivo(p, aj);
@@ -1273,7 +1338,9 @@ function Contenido({
           const sinTiempo = !duracion;
           const agendaMal = !compromisoValido(agenda) || Boolean(agenda.dia && agenda.hasta && agenda.hasta < agenda.dia) || ((tipo === "servicio" || tipo === "obra") && !agenda.dia);
           const nombrePersona = personas.find((x) => x.id === responsableId)?.nombre ?? (responsableId === p.responsable?.id ? p.responsable?.nombre : undefined);
-          const nombreCliente = pendiente ?? (clienteId ? todosLosClientes.find((x) => x.id === clienteId)?.nombre ?? p.cliente?.nombre : undefined);
+          const nombreCliente = pendiente ?? (clienteId ? todosLosClientes.find((x) => x.id === clienteId)?.nombre ?? p.cliente?.nombre : clienteDelProyecto?.nombre);
+          // El nombre que no dice qué se hace no pasa: el renglón se abre solo y ofrece uno.
+          const nombreFlojo = Boolean(proyectoNuevo) && !proyectoId && !nombreProyectoValido(proyectoNuevo ?? "", nombreCliente ?? "");
           const proyectoVisto = proyectosLista.find((x) => x.id === proyectoId);
           const nombreProyecto = proyectoVisto ? etiquetaProyecto(proyectoVisto) : undefined;
           // Dónde vive al crearla, con lo que hay elegido ahora en la tarjeta (no lo que propuso la IA).
@@ -1281,14 +1348,14 @@ function Contenido({
           const quedaEn = nombreProyecto
             ? `Proyectos · «${nombreProyecto}»`
             : proyectoNuevo
-              ? `Proyectos · «${proyectoNuevo}» (proyecto nuevo)`
+              ? `Proyectos · «${proyectoNuevo}» (${solicitud ? "por autorizar" : "proyecto nuevo"})`
               : nombreCliente
-                ? `${areaPorCliente(pendiente ? seccionDeAlta(tipo, tipoClave) : seccion, sectores)} · «${nombreCliente}»${pendiente ? " (se da de alta al confirmar)" : ""}`
+                ? `${areaPorCliente(pendiente ? seccionDeAlta(tipo, tipoClave) : seccion, sectores)} · «${nombreCliente}»${pendiente ? (solicitud ? " (por autorizar)" : " (se da de alta al confirmar)") : ""}`
                 : p.clienteComercial
                   ? `Comercial · «${p.clienteComercial.nombre}»`
                   : "Operativo";
           // Lo que ya se dice en su renglón no se repite abajo.
-          const notasPie = p.avisos.filter((a) => a !== p.notaResponsable && a !== p.notaCliente && !a.startsWith("Falta claridad:"));
+          const notasPie = p.avisos.filter((a) => a !== p.notaResponsable && a !== p.notaCliente && !a.startsWith("Falta claridad:") && !(verProyecto && a.startsWith("Queda en Proyectos: «")));
 
           const masDetalles = [
             `Prioridad ${String(payload.prioridad ?? "Media").toLowerCase()}`,
@@ -1303,6 +1370,20 @@ function Contenido({
             ...motivos.filter((m) => !deArriba.has(m)),
           ];
 
+          if (est.creada?.solicitud) {
+            return (
+              <div key={i} className={s.propuesta}>
+                <div className={s.encabezado}>
+                  <ActivityKindIcon kind={tipo} />
+                  <strong className={s.titulo}>{titulo}</strong>
+                  <Badge tone="warning" size="sm">
+                    Por autorizar
+                  </Badge>
+                </div>
+                <p className={c.ok}>{est.creada.solicitud}</p>
+              </div>
+            );
+          }
           if (est.creada) {
             return (
               <div key={i} className={s.propuesta}>
@@ -1390,6 +1471,34 @@ function Contenido({
               <div className={s.renglones}>
                 <Renglon etiqueta="Tipo" valor={tipoVisto(p, aj)} abierto={abierto("tipo")} onAlternar={() => alternar("tipo")}>
                   <div className={s.ajustes}>
+                    {unico && tiposArea ? (
+                      <Field label={`Tipo de ${unico.areaNombre}`} required hint={`Si no es de ${unico.areaNombre}, escríbelo arriba y se acomoda.`}>
+                        <Select
+                          value={aj.tipoElegido?.clave ?? unico.clave}
+                          onChange={(e) => {
+                            const elegido = catalogo?.tipos.find((t) => t.clave === e.target.value);
+                            if (elegido) ajustar(i, { tipoElegido: elegido.clave === unico.clave && p.tipoClave ? undefined : elegido });
+                          }}
+                        >
+                          {tiposArea.sueltos.length || tiposArea.grupos.length ? null : <option value={unico.clave}>{unico.nombre}</option>}
+                          {tiposArea.sueltos.map((t) => (
+                            <option key={t.clave} value={t.clave}>
+                              {t.nombre}
+                            </option>
+                          ))}
+                          {tiposArea.grupos.map((g) => (
+                            <optgroup key={g.clave} label={g.nombre}>
+                              {g.tipos.map((t) => (
+                                <option key={t.clave} value={t.clave}>
+                                  {t.nombre}
+                                </option>
+                              ))}
+                            </optgroup>
+                          ))}
+                        </Select>
+                      </Field>
+                    ) : (
+                    <>
                     <Field label="Tipo" required>
                       <Select value={tipo} onChange={(e) => ajustar(i, { tipo: e.target.value as ActivityKind, subtipo: undefined })}>
                         {tiposVisibles.map((t) => (
@@ -1470,6 +1579,8 @@ function Contenido({
                           );
                         })()
                       : null}
+                    </>
+                    )}
                   </div>
                 </Renglon>
 
@@ -1549,13 +1660,9 @@ function Contenido({
                 ) : null}
 
                 {etapas[i] && ((agenda.dia && etapas[i].inicio && agenda.dia < etapas[i].inicio!) || ((agenda.hasta || agenda.dia) && etapas[i].fin && (agenda.hasta || agenda.dia)! > etapas[i].fin!)) ? <Alert tone="warning">La actividad queda fuera de las fechas planeadas del proyecto. Puedes continuar.</Alert> : null}
-                {proyectoNuevo && !proyectoId ? <div className={s.editor}>
-                  <Field label="Nombre descriptivo del proyecto"><Input value={proyectoNuevo} onChange={(e) => ajustar(i, { proyectoNuevo: e.target.value })} /></Field>
-                  {nombreCliente ? <Button variant="tertiary" onClick={() => ajustar(i, { proyectoNuevo: sugerirNombreProyecto(titulo, nombreCliente) })}>Usar sugerencia: {sugerirNombreProyecto(titulo, nombreCliente)}</Button> : null}
-                  <Field label="Responsable del proyecto"><Select value={String(aj.proyectoResponsableId ?? responsableId ?? "")} onChange={(e) => ajustar(i, { proyectoResponsableId: Number(e.target.value) })}><option value="">Elige responsable</option>{personas.map((u) => <option key={u.id} value={u.id}>{u.nombre}</option>)}</Select></Field>
-                  <Field label="Inicio planeado del proyecto"><DateInput value={aj.proyectoInicio ?? agenda.dia ?? ""} onChange={(e) => ajustar(i, { proyectoInicio: e.target.value })} /></Field>
-                  <Field label="Fin planeado del proyecto"><DateInput min={aj.proyectoInicio ?? agenda.dia ?? undefined} value={aj.proyectoFin ?? agenda.hasta ?? agenda.dia ?? ""} onChange={(e) => ajustar(i, { proyectoFin: e.target.value })} /></Field>
-                </div> : null}
+                {interna ? (
+                  <Renglon etiqueta="Cliente" valor="Interna de la oficina" nota="Si es de un cliente, escríbelo arriba." />
+                ) : (
                 <Renglon
                   etiqueta="Cliente"
                   valor={
@@ -1570,12 +1677,12 @@ function Contenido({
                   }
                   nota={
                     pendiente
-                      ? "Nuevo: alta al confirmar"
+                      ? pideCliente ? "Nuevo: lo autoriza tu superior" : "Nuevo: alta al confirmar"
                       : clienteNuevo
                         ? "Cliente nuevo: completa su ficha en Clientes."
                         : aj.clientId === undefined && corrCliente
                           ? textoCorreccion(corrCliente)
-                          : !p.cliente && p.textoCliente && !lugar
+                          : !p.cliente && !clienteDelProyecto && p.textoCliente && !lugar
                             ? `«${p.textoCliente}» no está registrado`
                             : undefined
                   }
@@ -1604,10 +1711,10 @@ function Contenido({
                           ajustar(i, { clientId: nuevo, clienteNuevo: null, projectId: undefined, proyectoNuevo: undefined, etapaId: undefined, ...(p.sucursal && aj.lugar === undefined && nuevo !== (p.cliente?.id ?? null) ? { lugar: "" } : {}) });
                         }}
                       >
-                        <option value="">{tipo === "servicio" ? "Elige el cliente" : "Sin cliente"}</option>
+                        <option value="">{clienteDelProyecto ? clienteDelProyecto.nombre : tipo === "servicio" ? "Elige el cliente" : "Sin cliente"}</option>
                         {pendiente ? <option value={ALTA_CLIENTE}>{`${pendiente} (cliente nuevo)`}</option> : null}
-                        {altaNombre ? <option value={ALTA_CLIENTE}>{`+ Agregar cliente «${altaNombre}»`}</option> : null}
-                        <option value={OTRO_CLIENTE}>+ Escribir otro cliente…</option>
+                        {altaNombre ? <option value={ALTA_CLIENTE}>{`+ ${pideCliente ? "Solicitar" : "Agregar"} cliente «${altaNombre}»`}</option> : null}
+                        <option value={OTRO_CLIENTE}>{pideCliente ? "+ Solicitar un cliente nuevo…" : "+ Escribir otro cliente…"}</option>
                         {clientesSugeridos.length ? (
                           <optgroup label={p.cliente ? "El que dijiste" : "Coinciden con lo que dijiste"}>
                             {clientesSugeridos.map((o) => (
@@ -1676,6 +1783,7 @@ function Contenido({
                     ) : null}
                   </div>
                 </Renglon>
+                )}
 
                 {verProyecto ? (
                   <Renglon
@@ -1685,24 +1793,29 @@ function Contenido({
                       (proyectoNuevo ? (
                         <>
                           {proyectoNuevo}
-                          {nombreCliente ? <span className={s.detalle}> · {nombreCliente}</span> : null}
+                          {nombreCliente && !proyectoNuevo.includes(nombreCliente) ? <span className={s.detalle}> · {nombreCliente}</span> : null}
                         </>
                       ) : (
                         <span className={s.vacio}>{faltaProyecto ? "Elige el proyecto" : "Sin proyecto"}</span>
                       ))
                     }
-                    nota={!proyectoId && proyectoNuevo ? "Nuevo: se crea al confirmar" : undefined}
-                    abierto={abierto("proyecto") || faltaProyecto}
-                    obligado={faltaProyecto}
+                    nota={!proyectoId && proyectoNuevo ? pideProyecto || solicitud ? "Nuevo: lo autoriza tu superior" : "Nuevo: se crea al confirmar" : undefined}
+                    abierto={abierto("proyecto") || faltaProyecto || nombreFlojo}
+                    obligado={faltaProyecto || nombreFlojo}
                     onAlternar={() => alternar("proyecto")}
                   >
-                    {conProyecto(tipo) && !proyectoId && (p.proyectoNuevo || aj.proyectoNuevo !== undefined) ? (
+                    {llevaProyecto && !proyectoId && (p.proyectoNuevo || aj.proyectoNuevo !== undefined) ? (
                       <Input
                         aria-label="Nombre del proyecto nuevo"
                         placeholder="Nombre del proyecto nuevo"
                         value={aj.proyectoNuevo ?? p.proyectoNuevo ?? ""}
                         onChange={(e) => ajustar(i, { proyectoNuevo: e.target.value })}
                       />
+                    ) : null}
+                    {nombreFlojo && nombreCliente ? (
+                      <Button variant="tertiary" onClick={() => ajustar(i, { proyectoNuevo: sugerirNombreProyecto(titulo, nombreCliente) })}>
+                        Usar sugerencia: {sugerirNombreProyecto(titulo, nombreCliente)}
+                      </Button>
                     ) : null}
                     <Select
                       aria-label="Proyecto"
@@ -1734,8 +1847,8 @@ function Contenido({
                         });
                       }}
                     >
-                      <option value="">{faltaProyecto || conProyecto(tipo) ? "Elige el proyecto" : "No es de un proyecto"}</option>
-                      {conProyecto(tipo) && (clienteId || pendiente) ? <option value={PROYECTO_NUEVO}>+ Proyecto nuevo…</option> : null}
+                      <option value="">{faltaProyecto || llevaProyecto ? "Elige el proyecto" : "No es de un proyecto"}</option>
+                      {llevaProyecto && (clienteId || pendiente || p.proyectoNuevoCliente) ? <option value={PROYECTO_NUEVO}>{pideProyecto ? "+ Solicitar un proyecto nuevo…" : "+ Proyecto nuevo…"}</option> : null}
                       {(() => {
                         const { delCliente, otros } = proyectosPorCliente(proyectosLista, clienteId);
                         const opcion = (o: (typeof proyectosLista)[number]) => (
@@ -1744,7 +1857,7 @@ function Contenido({
                           </option>
                         );
                         // En una tarea o un servicio, solo los del cliente elegido.
-                        if (!conProyecto(tipo) || !otros.length) return delCliente.map(opcion);
+                        if (!llevaProyecto || !otros.length) return delCliente.map(opcion);
                         if (!delCliente.length) return otros.map(opcion);
                         return (
                           <>
@@ -1754,6 +1867,9 @@ function Contenido({
                         );
                       })()}
                     </Select>
+                    {proyectoNuevo && !proyectoId && !solicitud ? <><Field label="Responsable del proyecto"><Select value={String(aj.proyectoResponsableId ?? responsableId ?? "")} onChange={(e) => ajustar(i, { proyectoResponsableId: Number(e.target.value) })}><option value="">Elige responsable</option>{personas.map((u) => <option key={u.id} value={u.id}>{u.nombre}</option>)}</Select></Field>
+                  <Field label="Inicio planeado del proyecto"><DateInput value={aj.proyectoInicio ?? agenda.dia ?? ""} onChange={(e) => ajustar(i, { proyectoInicio: e.target.value })} /></Field>
+                  <Field label="Fin planeado del proyecto"><DateInput min={aj.proyectoInicio ?? agenda.dia ?? undefined} value={aj.proyectoFin ?? agenda.hasta ?? agenda.dia ?? ""} onChange={(e) => ajustar(i, { proyectoFin: e.target.value })} /></Field></> : null}
                   </Renglon>
                 ) : null}
 
@@ -2230,7 +2346,7 @@ function Contenido({
                   aria-busy={est.creando}
                   onClick={() => void crear(i, p)}
                 >
-                  {est.creando ? "Creando…" : "Confirmar y asignar"}
+                  {solicitud ? (est.creando ? "Enviando…" : `Solicitar a ${solicitud.a?.nombre ?? "tu superior"}`) : est.creando ? "Creando…" : "Confirmar y asignar"}
                 </Button>
               </div>
             </div>
@@ -2248,7 +2364,7 @@ function Contenido({
                 aria-describedby={resumen.faltan.length ? `${idBase}-por-crear` : undefined}
                 onClick={() => void crearTodas()}
               >
-                {creandoTodas ? "Asignando…" : resumen.texto}
+                {creandoTodas ? "Enviando…" : listas.length && listas.every((x) => x.solicitud) ? resumen.texto.replace("Asignar", "Solicitar") : resumen.texto}
               </Button>
             </div>
             {resumen.faltan.length ? (
@@ -2263,7 +2379,7 @@ function Contenido({
           </div>
         ) : null}
         {respuesta && propuestas.length > 0 && pendientes.length === 0 ? (
-          <p className={c.ok}>Listo. Todo quedó asignado.</p>
+          <p className={c.ok}>{Object.values(estados).some((e) => e.creada?.solicitud) ? "Listo. Te avisamos cuando autoricen lo que pediste." : "Listo. Todo quedó asignado."}</p>
         ) : null}
         {verCosto && respuesta?.uso?.usdAprox != null ? (
           <p className={s.costo}>

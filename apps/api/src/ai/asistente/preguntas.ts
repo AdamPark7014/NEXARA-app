@@ -1,3 +1,5 @@
+import { ES_CLIENTE_NUEVO, ES_DE_PROYECTO, ES_DE_SERVICIO, ES_INTERNO, ES_OTRO_CLIENTE, ES_PROYECTO_NUEVO } from './casar.js';
+
 /**
  * Lo que falta se pregunta junto y con palabras claras (Adam, 21-12-2026: «hacerle preguntas como: ¿va a requerir un
  * traslado, se van a trasladar a sucursal?»). Una pregunta por dato, no una por tarjeta: si dos personas van al mismo
@@ -46,7 +48,7 @@ const enModulo = (p: Pregunta): Pregunta => {
   const { titulo, entrada, ejemplo } = MODULO[p.clave];
   // «¿De qué proyecto de X es: «A» o «B»?» → «¿De qué proyecto de X es?»
   const antes = p.opciones.length > 1 ? /^(¿.+?): (.+)\?$/.exec(p.texto) : null;
-  const corta = antes && p.opciones.every((o) => antes[2]!.includes(o)) ? { corta: `${antes[1]}?` } : {};
+  const corta = antes && p.opciones.some((o) => antes[2]!.includes(o)) ? { corta: `${antes[1]}?` } : {};
   return { ...p, ...corta, titulo: p.titulo ?? titulo, ejemplo, entrada: entrada === 'opciones' && !p.opciones.length ? 'texto' : entrada === 'texto' && p.opciones.length ? 'opciones' : entrada };
 };
 /** Más preguntas que estas cansan: sobran primero las que se pueden saltar. */
@@ -76,10 +78,65 @@ export function mensajeDePreguntas(preguntas: readonly Pregunta[]): string | nul
 
 const lista = (xs: readonly string[]) => (xs.length < 2 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} o ${xs[xs.length - 1]}`);
 
-export const preguntaProyecto = (cliente: string, proyectos: readonly string[]): Omit<Pregunta, 'indices'> => ({
+export const preguntaProyecto = (cliente: string, proyectos: readonly string[], conNuevo = false): Omit<Pregunta, 'indices'> => ({
   clave: 'proyecto',
   texto: `¿De qué proyecto de ${cliente} es: ${lista(proyectos.map((p) => `«${p}»`))}?`,
-  opciones: [...proyectos],
+  opciones: [...proyectos, ...(conNuevo ? [ES_PROYECTO_NUEVO] : [])],
+  obligatoria: true,
+});
+
+/** Ya se propuso uno: se confirma o se cambia de un toque, sin detener a nadie. */
+export const preguntaProyectoONuevo = (cliente: string, propuesto: string, proyectos: readonly string[]): Omit<Pregunta, 'indices'> => ({
+  clave: 'proyecto',
+  texto: `Lo de ${cliente} va en «${propuesto}». ¿Es ese proyecto, otro o uno nuevo?`,
+  opciones: [propuesto, ...proyectos.filter((x) => x !== propuesto).slice(0, 4), ES_PROYECTO_NUEVO],
+  obligatoria: false,
+});
+
+export const preguntaNombreDeProyecto = (propuesto: string): Omit<Pregunta, 'indices'> => ({
+  clave: 'proyecto',
+  titulo: 'Proyecto nuevo',
+  texto: '¿Cómo se llama el proyecto nuevo?',
+  opciones: [propuesto],
+  obligatoria: false,
+  frase: 'El proyecto nuevo se llama {r}',
+});
+
+/** «Guardería» puede ser Guardería Tlaxcala: se confirma antes de asignar (Adam, 27-12-2026). */
+export const preguntaEsEsteCliente = (dicho: string, nombre: string, obligatoria: boolean): Omit<Pregunta, 'indices'> => ({
+  clave: 'cliente',
+  texto: `¿«${dicho}» es ${nombre}?`,
+  opciones: [nombre, ES_OTRO_CLIENTE, ES_CLIENTE_NUEVO],
+  obligatoria,
+});
+
+export const preguntaCualCliente = (dicho: string, posibles: readonly string[]): Omit<Pregunta, 'indices'> => ({
+  clave: 'cliente',
+  texto: `¿Con qué nombre está registrado «${dicho}»? Escríbelo o elígelo.`,
+  opciones: [...posibles.slice(0, 4), ES_CLIENTE_NUEVO],
+  obligatoria: true,
+});
+
+/** El cliente está en los dos lados: siempre se aclara (Adam, 27-12-2026). */
+export const preguntaLado = (cliente: string): Omit<Pregunta, 'indices'> => ({
+  clave: 'que',
+  titulo: 'Proyecto o servicio',
+  texto: `¿Lo de ${cliente} es de proyecto o de servicio?`,
+  opciones: [ES_DE_PROYECTO, ES_DE_SERVICIO],
+  obligatoria: true,
+});
+
+export const preguntaParaQuienEs = (titulo: string): Omit<Pregunta, 'indices'> => ({
+  clave: 'cliente',
+  texto: `¿Para qué cliente es «${titulo}»?`,
+  opciones: [ES_INTERNO],
+  obligatoria: true,
+});
+
+export const preguntaDeDondeVienen = (proyectos: readonly string[]): Omit<Pregunta, 'indices'> => ({
+  clave: 'proyecto',
+  texto: '¿De qué proyecto vienen? El regreso se carga a ese.',
+  opciones: [...proyectos.slice(0, 4), ES_INTERNO],
   obligatoria: true,
 });
 
@@ -101,6 +158,14 @@ export const preguntaCliente = (nombre: string): Omit<Pregunta, 'indices'> => ({
   clave: 'cliente',
   texto: `«${nombre}» no está registrado como cliente. ¿Es de proyecto, de servicio o comercial, o lo tienes con otro nombre?`,
   opciones: ['Es de proyecto', 'Es de servicio', 'Es comercial'],
+  obligatoria: false,
+});
+
+/** El trabajo ya dice de qué lado es (instalar es de Proyectos): solo falta saber si de verdad es nuevo (Adam, 27-12-2026). */
+export const preguntaSiEsNuevo = (nombre: string): Omit<Pregunta, 'indices'> => ({
+  clave: 'cliente',
+  texto: `«${nombre}» no está registrado. ¿Es un cliente nuevo o lo tienes con otro nombre?`,
+  opciones: [ES_CLIENTE_NUEVO, ES_OTRO_CLIENTE],
   obligatoria: false,
 });
 
@@ -191,9 +256,10 @@ export const preguntaAlcance = (titulo: string): Omit<Pregunta, 'indices'> => ({
   frase: `Alcance de «${titulo}»: {r}`,
 });
 
+/** Solo cuando no se pudo proponer el proyecto: hay varios, o quien asigna no puede abrirlos. */
 export const preguntaProyectoDeInstalacion = (titulo: string, proyectos: readonly string[]): Omit<Pregunta, 'indices'> => ({
   clave: 'proyecto',
-  texto: `Comercial es solo suministro y «${titulo}» lleva trabajo en sitio. ¿De qué proyecto es? Si no existe, ábrelo primero en Proyectos.`,
+  texto: `«${titulo}» lleva trabajo en sitio, así que va en un proyecto. ¿De cuál es?${proyectos.length ? '' : ' Si todavía no existe, pídele a tu encargado que lo abra.'}`,
   opciones: proyectos.slice(0, 6),
   obligatoria: true,
 });

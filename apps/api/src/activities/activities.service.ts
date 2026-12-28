@@ -453,7 +453,8 @@ export class ActivitiesService {
    * app quita `projectId`) y el tipo del catálogo si en la tarjeta lo cambiaron a otro que no es de esa área.
    */
   private async conPropuestaDeIa(dto: CreateActivityDto, companyId: number): Promise<CreateActivityDto> {
-    const { proyectoPropuestoId, ...resto } = dto;
+    // Lo que se da de alta junto con la actividad ya lo resolvió `PropuestaAlCrearService`; aquí no se guarda.
+    const { proyectoPropuestoId, proyectoNuevo: _p, proyectoNuevoClienteFinalId: _f, clienteNuevo: _c, ...resto } = dto;
     const tipo = tipoPorClave(resto.tipoClave);
     const otraArea = (tipo?.area === 'proyectos' && resto.coreKind === 'servicio') || (tipo?.area === 'servicios' && (resto.coreKind === 'obra' || resto.coreKind === 'proyecto'));
     if (otraArea) return { ...resto, tipoClave: undefined } as CreateActivityDto;
@@ -1717,7 +1718,8 @@ export class ActivitiesService {
     // `versionEsperada` es del contrato de edición simultánea: se compara y NUNCA se guarda, así que sale del cuerpo
     // antes de que nada lo lea o lo mande a la base.
     const { versionEsperada, resto: sinVersion } = separarVersionEsperada(updateActivityDto);
-    const { proyectoPropuestoId: _propuesto, ...sinPropuesta } = sinVersion as typeof sinVersion & { proyectoPropuestoId?: number };
+    const { proyectoPropuestoId: _propuesto, proyectoNuevo: _proyecto, proyectoNuevoClienteFinalId: _final, clienteNuevo: _cliente, ...sinPropuesta } =
+      sinVersion as typeof sinVersion & Partial<Pick<CreateActivityDto, 'proyectoPropuestoId' | 'proyectoNuevo' | 'proyectoNuevoClienteFinalId' | 'clienteNuevo'>>;
     updateActivityDto = sinPropuesta as UpdateActivityDto;
     await this.assertCotizacionDeEmpresa(updateActivityDto.cotizacionId, companyId);
     const prev = await this.prisma['activity'].findFirst({

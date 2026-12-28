@@ -8,6 +8,7 @@ import { UsersModule } from '../users/users.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
 import { AiModule } from '../ai/ai.module.js';
 import { TiemposActividadService } from './tiempos-actividad.service.js';
+import { PropuestaAlCrearService } from './propuesta-al-crear.service.js';
 import { TicketAlertsService } from './ticket-alerts.service.js';
 import { ActivityTimeAlertsService } from './activity-time-alerts.service.js';
 import { ActivityOverdueAlertsService } from './activity-overdue-alerts.service.js';
@@ -58,6 +59,7 @@ import {
     ActivityAttachmentsService,
     ActivityIssuesService,
     ActivitiesService,
+    PropuestaAlCrearService,
     TicketAlertsService,
     ActivityTimeAlertsService,
     ActivityOverdueAlertsService,
@@ -68,6 +70,6 @@ import {
     ActivityLifecycleService,
     TiemposActividadService,
   ],
-  exports: [ActivitiesService, ActivityLifecycleService, ActivityTeamService, ActivityNonComplianceService, TiemposActividadService],
+  exports: [ActivitiesService, PropuestaAlCrearService, ActivityLifecycleService, ActivityTeamService, ActivityNonComplianceService, TiemposActividadService],
 })
 export class ActivitiesModule {}
