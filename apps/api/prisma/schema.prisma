@@ -7378,6 +7378,7 @@ model ChatChannel {
   members            ChatChannelMember[]
   messages           ChatMessage[]
   audiencias         ChatAudiencia[]
+  retirados          ChatMiembroRetirado[]
 
   @@unique([companyId, slug])
   @@unique([companyId, dmKey])
@@ -7400,6 +7401,23 @@ model ChatChannelMember {
   @@unique([channelId, userId])
   @@index([userId, lastReadAt])
   @@map("chat_channel_members")
+}
+
+/// A quién se quitó de un canal (28-12-2026). Un canal abierto mete solo a quien lo abre; con esta fila ya no entra ni lo
+/// ve en su lista hasta que alguien lo agregue otra vez (`chat/miembros-canal.ts`).
+model ChatMiembroRetirado {
+  id            Int         @id @default(autoincrement())
+  companyId     Int
+  channelId     Int
+  userId        Int
+  retiradoPorId Int?
+  createdAt     DateTime    @default(now())
+  channel       ChatChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  @@unique([channelId, userId])
+  @@index([userId])
+  @@index([companyId])
+  @@map("chat_miembros_retirados")
 }
 
 model ChatMessage {

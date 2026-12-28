@@ -89,6 +89,8 @@ data class ChatMessageDto(
     val channelId: Long = 0L,
     val authorId: Long = 0L,
     val parentId: Long? = null,
+    /** `SYSTEM` = un aviso del grupo («Ana agregó a Luis»): va centrado, sin burbuja ni acciones. */
+    val kind: String? = null,
     val body: String = "",
     val attachmentUrl: String? = null,
     val attachmentName: String? = null,
@@ -110,7 +112,9 @@ data class ChatMessageDto(
     val pedidoPor: ChatPedidoPorDto? = null,
     /** Nombre del cliente cuando el mensaje lo escribió él desde el portal de la sala; `null` en lo del personal. Ese mensaje no se elimina. */
     val portalAutor: String? = null,
-)
+) {
+    val esAviso: Boolean get() = kind.equals("SYSTEM", ignoreCase = true)
+}
 
 data class ChatPedidoPorDto(
     val id: Long = 0L,
@@ -244,8 +248,12 @@ data class ChatChannelMemberDto(
     val id: Long = 0L,
     val nombre: String = "",
     val email: String = "",
+    val avatarUrl: String? = null,
+    val puesto: String? = null,
     val role: String = "",
     val lastReadAt: String? = null,
+    /** Quien pregunta puede quitar a esta persona del grupo (lo decide la API). */
+    val sePuedeQuitar: Boolean = false,
 )
 
 /**
@@ -274,6 +282,8 @@ data class ChatChannelDetailDto(
     val fotoUrl: String? = null,
     val icono: String? = null,
     val iconoColor: String? = null,
+    /** Quien pregunta puede agregar gente. Nulo con un API anterior. */
+    val puedeAgregar: Boolean? = null,
 )
 
 data class SetChatMutedBody(
@@ -515,6 +525,57 @@ data class ChatActividadCreadaDto(
     val queued: Boolean = false,
 )
 
+/** A quién se puede arrobar en una conversación (`GET chat/channels/:id/mencionables`). */
+data class ChatMencionableDto(
+    val id: Long = 0L,
+    val nombre: String = "",
+    val puesto: String? = null,
+    val avatarUrl: String? = null,
+    /** `false`: canal abierto donde esa persona todavía no ha entrado. */
+    val enGrupo: Boolean = true,
+)
+
+data class ChatLinkDto(val texto: String = "", val href: String = "")
+
+data class ChatCompartidoItemDto(
+    val id: Long = 0L,
+    val parentId: Long? = null,
+    val createdAt: String = "",
+    val autor: String = "",
+    /** `foto`, `video`, `archivo` o `link`. */
+    val clase: String? = null,
+    val url: String? = null,
+    val nombre: String? = null,
+    val links: List<ChatLinkDto> = emptyList(),
+)
+
+data class ChatConteosCompartidoDto(val fotos: Int = 0, val links: Int = 0, val archivos: Int = 0) {
+    val total: Int get() = fotos + links + archivos
+}
+
+/** `GET chat/channels/:id/compartido?tipo=fotos|links|archivos`, del más nuevo al más viejo. */
+data class ChatCompartidoDto(
+    val conteos: ChatConteosCompartidoDto = ChatConteosCompartidoDto(),
+    val hasMore: Boolean = false,
+    val items: List<ChatCompartidoItemDto> = emptyList(),
+)
+
+data class ChatLectorDto(
+    val id: Long = 0L,
+    val nombre: String = "",
+    val avatarUrl: String? = null,
+    val readAt: String? = null,
+    /** Ya le llegó al teléfono, aunque no lo haya abierto. */
+    val delivered: Boolean = false,
+)
+
+/** `GET chat/messages/:id/reads`: solo para quien escribió el mensaje. */
+data class ChatLecturasDto(
+    val messageId: Long = 0L,
+    val seen: List<ChatLectorDto> = emptyList(),
+    val pending: List<ChatLectorDto> = emptyList(),
+)
+
 interface ChatApi {
     @GET("chat/channels")
     suspend fun listChannels(): List<ChatChannelDto>
@@ -538,7 +599,27 @@ interface ChatApi {
     suspend fun addMember(
         @Path("id") channelId: Long,
         @Body body: AddChatMemberBody,
-    ): ChatChannelDto
+    ): ChatChannelDetailDto
+
+    @DELETE("chat/channels/{id}/members/{userId}")
+    suspend fun quitarMiembro(@Path("id") channelId: Long, @Path("userId") userId: Long): ChatChannelDetailDto
+
+    @GET("chat/channels/{id}/mencionables")
+    suspend fun mencionables(@Path("id") channelId: Long): List<ChatMencionableDto>
+
+    @GET("chat/channels/{id}/compartido")
+    suspend fun compartido(
+        @Path("id") channelId: Long,
+        @Query("tipo") tipo: String,
+        @Query("beforeId") beforeId: Long? = null,
+    ): ChatCompartidoDto
+
+    /** Los mensajes donde me arrobaron, con su conversación. */
+    @GET("chat/mis-menciones")
+    suspend fun misMenciones(@Query("beforeId") beforeId: Long? = null): ChatSearchResponse
+
+    @GET("chat/messages/{id}/reads")
+    suspend fun lecturas(@Path("id") messageId: Long): ChatLecturasDto
 
     @GET("chat/colleagues")
     suspend fun listColleagues(@Query("q") query: String? = null): List<ChatColleagueDto>

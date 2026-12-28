@@ -444,6 +444,7 @@ enum class AccionMensaje(val etiqueta: String) {
     VER_HILO("Ver hilo"),
     CREAR_ACTIVIDAD("Crear actividad"),
     PASAR_CARRIL("Pasar a otro carril"),
+    INFO("Info del mensaje"),
     EDITAR("Editar"),
     ELIMINAR(ChatMensajeRules.ELIMINAR),
 }
@@ -470,6 +471,7 @@ internal object ChatMenuMensaje {
         // La actividad se crea con lo que dice el mensaje: la línea «↪ Reenviado de…» no cuenta (un reenvío de solo un archivo no ofrece crearla).
         if (puedeCrearActividad && ChatReenvio.sinEncabezado(msg.body).isNotBlank()) add(AccionMensaje.CREAR_ACTIVIDAD)
         if (puedePasarCarril) add(AccionMensaje.PASAR_CARRIL)
+        add(AccionMensaje.INFO)
         if (esPropio) add(AccionMensaje.EDITAR)
         if (puedeEliminar) add(AccionMensaje.ELIMINAR)
     }

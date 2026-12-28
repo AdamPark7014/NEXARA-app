@@ -144,3 +144,42 @@ describe('PerfilUnicoService', () => {
     await expect(servicio.mio(comoJoan, null)).rejects.toThrow();
   });
 });
+
+describe('ficha de persona (tocar una foto o un nombre)', () => {
+  const area = { nombre: 'Operaciones' };
+  const gente = [DAVID, JOAN, CAROLINA];
+  const servicio = () =>
+    new PerfilUnicoService(
+      {
+        user: {
+          findFirst: async (a: any) => {
+            const p = gente.find((x) => x.id === a.where.id);
+            expect(a.where.companyMemberships).toEqual({ some: { companyId: EMPRESA } });
+            return p ? { ...p, department: area, manager: gente.find((x) => x.id === p.managerId) ?? null } : null;
+          },
+          findMany: async () => gente,
+        },
+      } as any,
+      {} as any,
+      {} as any,
+      {} as any,
+    );
+  const ve = (p: typeof JOAN) => ({ id: p.id, email: p.email, roleKey: p.roleKey, isSuperAdmin: false });
+
+  it('cualquier compañero ve quién es, su área, su jefe y su gente, sin puertas a su trabajo', async () => {
+    const f = await servicio().ficha(ve(CAROLINA), EMPRESA, JOAN.id);
+    expect(f).toMatchObject({ nombre: JOAN.nombre, puesto: 'Instalador', area: 'Operaciones', soyYo: false });
+    expect(f.jefe).toMatchObject({ id: DAVID.id });
+    expect(f.puede).toEqual({ actividades: false, asistencia: false, desempeno: false, expediente: false });
+  });
+
+  it('su jefe sí puede abrir su trabajo, no su expediente', async () => {
+    const f = await servicio().ficha(ve(DAVID), EMPRESA, JOAN.id);
+    expect(f.puede).toEqual({ actividades: true, asistencia: true, desempeno: true, expediente: false });
+    expect((await servicio().ficha(ve(JOAN), EMPRESA, DAVID.id)).equipo.map((p) => p.id)).toEqual([JOAN.id]);
+  });
+
+  it('una persona de otra empresa no existe', async () => {
+    await expect(servicio().ficha(ve(DAVID), EMPRESA, 999)).rejects.toBeInstanceOf(NotFoundException);
+  });
+});

@@ -1158,6 +1158,7 @@ fun ConsoleNavHost(
         LocalFichasDe provides fichasDe,
         LocalAbrirFicha provides fichasDeLaApp,
     ) {
+    mx.nexara.mobile.nativeapp.ui.persona.ConFichaDePersona(onActividades = { irA(ConsoleRoutes.boardPerson(it)) }, onExpediente = abrirUsuarios) {
     mx.nexara.mobile.nativeapp.ui.enterprise.NxModuloProvider(tintaDeModulo, dibujo = dibujoDeModulo) {
     mx.nexara.mobile.nativeapp.ui.enterprise.NxConFondoDeLaApp {
     Scaffold(

@@ -97,10 +97,9 @@ object ChatLigas {
     const val SIN_ACCESO = "Sin acceso"
     const val NO_SE_PUDO_CARGAR = "No se pudo cargar"
 
-    /** Orden del selector «Ligar»: el mismo de la web, lo que más se liga primero. */
+    /** Orden del selector «Ligar»: el mismo de la web, lo que más se liga primero. Las personas van con la @ ([ChatArroba]). */
     val PESTANAS_LIGAR = listOf(
         PestanaLigar("ACTIVITY", "Actividades", "Buscar por AN, título o estado…"),
-        PestanaLigar("USER", "Personas", "Buscar por nombre o correo…"),
         PestanaLigar("QUOTE", "Cotizaciones", "Folio, cliente o proyecto…"),
         PestanaLigar("ATTENDANCE", "Asistencia", "¿De quién? (hoy)"),
         PestanaLigar("CLIENT", "Clientes", "Nombre o razón social…"),

@@ -3,7 +3,7 @@ import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { requireCompanyId } from '../common/tenant/tenant-scope.js';
 import { ACTIVITY_STATUS, normalizeActivityStatus, statusVariants } from '../activities/activity-status.js';
-import { alcanzaA, type Alcanzador } from '../me/equipo-alcance.js';
+import { alcanzaA, esDeTodaLaEmpresa, type Alcanzador } from '../me/equipo-alcance.js';
 import { PanelGastosService } from '../viaticos/panel-gastos.service.js';
 import { ToolRequestsService } from '../tool-requests/tool-requests.service.js';
 import { DesempenoService } from '../desempeno/desempeno.service.js';
@@ -17,6 +17,18 @@ const ABIERTAS = [ACTIVITY_STATUS.PENDIENTE, ACTIVITY_STATUS.ASIGNADA, ACTIVITY_
 
 /** Tope de actividades abiertas que se leen para el resumen: nadie trae más, y si las trae el conteo ya dice bastante. */
 const TOPE_ACTIVIDADES = 200;
+
+type PersonaCorta = { id: number; nombre: string; avatarUrl: string | null };
+export type FichaDePersona = PersonaCorta & {
+  email: string;
+  puesto: string | null;
+  area: string | null;
+  activa: boolean;
+  soyYo: boolean;
+  jefe: PersonaCorta | null;
+  equipo: PersonaCorta[];
+  puede: { actividades: boolean; asistencia: boolean; desempeno: boolean; expediente: boolean };
+};
 
 /**
  * Perfil único de instaladores y soporte (punto 6.6). Junta en una respuesta lo que ya calcula cada módulo:
@@ -51,6 +63,42 @@ export class PerfilUnicoService {
       }
     }
     return this.leer(cid, userId);
+  }
+
+  /** Lo mismo que ya enseña el organigrama a todo el personal; el trabajo de la persona, solo a quien la alcanza. */
+  async ficha(viewer: Alcanzador, companyId: number | null, userId: number): Promise<FichaDePersona> {
+    const cid = requireCompanyId(companyId);
+    const persona = await this.prisma.user.findFirst({
+      where: { id: userId, companyMemberships: { some: { companyId: cid } } },
+      select: {
+        id: true, nombre: true, email: true, puesto: true, avatarUrl: true, isActive: true,
+        department: { select: { nombre: true } },
+        manager: { select: { id: true, nombre: true, avatarUrl: true, isActive: true } },
+      },
+    });
+    if (!persona) throw new NotFoundException('Esa persona no existe');
+    const activas = await this.prisma.user.findMany({
+      where: { isActive: true },
+      select: { id: true, email: true, managerId: true, nombre: true, avatarUrl: true },
+      orderBy: { nombre: 'asc' },
+    });
+    const alcanza = persona.isActive && alcanzaA(viewer, activas, userId);
+    const { manager } = persona;
+    return {
+      id: persona.id,
+      nombre: persona.nombre,
+      email: persona.email,
+      puesto: persona.puesto?.trim() || null,
+      area: persona.department?.nombre ?? null,
+      avatarUrl: persona.avatarUrl ?? null,
+      activa: persona.isActive,
+      soyYo: userId === viewer.id,
+      jefe: manager?.isActive ? { id: manager.id, nombre: manager.nombre, avatarUrl: manager.avatarUrl ?? null } : null,
+      equipo: activas
+        .filter((p) => p.managerId === userId)
+        .map((p) => ({ id: p.id, nombre: p.nombre, avatarUrl: p.avatarUrl ?? null })),
+      puede: { actividades: alcanza, asistencia: alcanza, desempeno: alcanza, expediente: userId !== viewer.id && esDeTodaLaEmpresa(viewer) },
+    };
   }
 
   private async leer(companyId: number, userId: number): Promise<PerfilUnico> {

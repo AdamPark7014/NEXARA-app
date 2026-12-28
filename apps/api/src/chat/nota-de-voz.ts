@@ -7,7 +7,7 @@
 /** Tope de una nota de voz: una hora. Más que eso es un error del cliente, no una nota. */
 export const DURACION_MAX_MS = 3_600_000;
 
-const EXTENSIONES_AUDIO = new Set(['.m4a', '.mp3', '.aac', '.wav', '.ogg', '.oga', '.opus', '.webm', '.amr', '.3gp', '.caf', '.flac']);
+export const EXTENSIONES_AUDIO = new Set(['.m4a', '.mp3', '.aac', '.wav', '.ogg', '.oga', '.opus', '.webm', '.amr', '.3gp', '.caf', '.flac']);
 
 /** ¿Este nombre de archivo es un audio (una nota de voz o un audio adjunto)? */
 export function esAdjuntoDeAudio(nombre: string | null | undefined): boolean {

@@ -259,6 +259,12 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
     this.server.to(room).emit(event, payload);
   }
 
+  /** Saca de una sala las conexiones abiertas de una persona: quitarla de un canal corta también lo que llega en vivo. */
+  sacarDeSala(userId: number | string, room: string): void {
+    if (!this.server) return;
+    this.server.in(this.roomForUser(userId)).socketsLeave(room);
+  }
+
   /** Difusión acotada a una empresa: evita filtrar actividad entre tenants. */
   emitToCompany(companyId: number, event: string, payload: unknown): void {
     if (!this.server) return;

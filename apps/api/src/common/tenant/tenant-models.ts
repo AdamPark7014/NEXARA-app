@@ -118,6 +118,8 @@ export const TENANT_SCOPED_MODELS = new Set<string>([
   'ChatMessageRead',
   // Carriles e hilos privados de un canal (16-12-2026, chat/chat-audiencias.ts).
   'ChatAudiencia',
+  // A quién se quitó de un canal (28-12-2026, chat/miembros-canal.ts).
+  'ChatMiembroRetirado',
   'ServiceSheet',
   'WarehouseLocation',
   'StockLevel',

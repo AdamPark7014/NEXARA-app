@@ -285,6 +285,8 @@ internal fun ChatCabeceraConversacion(
     escribiendo: Boolean,
     onVolver: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Tocar la foto o el nombre: la info del grupo o de la persona. */
+    onInfo: (() -> Unit)? = null,
     acciones: @Composable RowScope.() -> Unit,
 ) {
     val c = NxTheme.colors
@@ -298,7 +300,12 @@ internal fun ChatCabeceraConversacion(
         if (!LocalNxEnPanelDerecho.current) ChatBotonCircular(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, "Volver a las conversaciones", onVolver, tinte = NxTheme.colors.brandText)
         Spacer(Modifier.width(4.dp))
         Row(
-            Modifier.weight(1f).padding(end = 4.dp),
+            Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(12.dp))
+                .then(if (onInfo != null) Modifier.clickable(role = Role.Button, onClickLabel = "Ver la info", onClick = onInfo) else Modifier)
+                .heightIn(min = 48.dp)
+                .padding(end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {

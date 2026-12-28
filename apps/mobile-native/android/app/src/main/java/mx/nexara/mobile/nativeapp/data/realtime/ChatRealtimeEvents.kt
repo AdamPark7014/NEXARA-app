@@ -40,6 +40,8 @@ data class ChatChannelUpdatedEvent(
 
 data class ChatMembersChangedEvent(
     val channelId: Long,
+    /** Me quitaron a mí de esta conversación: se cierra y sale de la lista. */
+    val retirado: Boolean = false,
 )
 
 /** `{channelId, receipts: [{messageId, state, readCount, recipientCount}]}` → el evento; null si no trae canal o recibos. */

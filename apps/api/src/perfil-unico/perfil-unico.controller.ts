@@ -29,4 +29,10 @@ export class PerfilUnicoController {
   de(@CurrentUser() user: any, @CurrentCompanyId() companyId: number | null, @Param('id', ParseIntPipe) id: number) {
     return this.service.de(this.viewer(user), companyId, id);
   }
+
+  /** La ficha que se abre al tocar una foto o un nombre: quién es, para cualquier compañero, y qué más puede abrir quien mira. */
+  @Get('persona/:id')
+  ficha(@CurrentUser() user: any, @CurrentCompanyId() companyId: number | null, @Param('id', ParseIntPipe) id: number) {
+    return this.service.ficha(this.viewer(user), companyId, id);
+  }
 }

@@ -36,6 +36,8 @@ import { conversacionConCliente } from './conversacion-con-cliente.js';
 import { SIN_HILO_EN_MESA, exigeHilo } from '../ai/mesa-clientes/mesa-clientes.js';
 import { carrilPorOmision, esSlugDeSala } from '../servicios/sala-reglas.js';
 import { ROLES } from '../common/rbac/roles.v2.js';
+import { avisoAgregado, avisoQuitado, avisoSalio, motivoParaNoQuitar, puedeAgregar } from './miembros-canal.js';
+import { TIPOS_COMPARTIDO, claseDeAdjunto, filtroCompartido, linksDelMensaje, type TipoCompartido } from './compartido.js';
 
 type UploadedChatFile = {
   originalname: string;
@@ -200,6 +202,8 @@ export class ChatService {
       where: {
         deletedAt: null,
         parentId: null,
+        // «Ana agregó a Luis» no es un mensaje por leer.
+        kind: { not: ChatMessageKind.SYSTEM },
         authorId: { not: userId },
         OR: desde.map((d) => ({ channelId: d.channelId, createdAt: { gt: d.since } })),
         AND: [audiencia],
@@ -550,12 +554,14 @@ export class ChatService {
             where: { id: channelId, ...companyWhere(companyId) },
             include: {
               members: { where: { userId }, take: 1 },
+              retirados: { where: { userId }, take: 1 },
             },
           })
         : await this.prisma.chatChannel.findUnique({
             where: { id: channelId },
             include: {
               members: { where: { userId }, take: 1 },
+              retirados: { where: { userId }, take: 1 },
             },
           });
     if (companyId != null) {
@@ -566,6 +572,9 @@ export class ChatService {
     }
     if (channel.kind === ChatChannelKind.PUBLIC) {
       if (!channel.members.length) {
+        if (channel.retirados?.length && !(await this.veTodoElChat(userId, companyId))) {
+          throw new ForbiddenException('Ya no estás en este canal. Pide que te agreguen otra vez.');
+        }
         await this.prisma.chatChannelMember.create({
           data: { channelId, userId, role: 'member' },
         });
@@ -601,6 +610,11 @@ export class ChatService {
     throw new ForbiddenException('No tienes acceso a este canal');
   }
 
+  /** Un canal abierto, salvo que a esta persona la hayan quitado de él. */
+  private canalAbiertoPara(userId: number): Prisma.ChatChannelWhereInput {
+    return { kind: ChatChannelKind.PUBLIC, retirados: { none: { userId } } };
+  }
+
   async listChannels(userId: number, companyId?: number | null) {
     const cid = await this.resolveUserCompanyId(userId, companyId);
     await this.ensureDefaultsSiToca(userId, cid);
@@ -616,13 +630,13 @@ export class ChatService {
       // Dueño / CEO: todas las conversaciones
     } else if (scope.reportIds.length) {
       where.OR = [
-        { kind: ChatChannelKind.PUBLIC },
+        this.canalAbiertoPara(userId),
         { members: { some: { userId } } },
         { members: { some: { userId: { in: scope.reportIds } } } },
       ];
     } else {
       where.OR = [
-        { kind: ChatChannelKind.PUBLIC },
+        this.canalAbiertoPara(userId),
         { members: { some: { userId } } },
       ];
     }
@@ -712,13 +726,20 @@ export class ChatService {
     const [members, carrilesExternos, miembrosCliente] = await Promise.all([
       this.prisma.chatChannelMember.findMany({
         where: { channelId, user: { isActive: true } },
-        include: { user: { select: authorSelect } },
+        include: { user: { select: { ...authorSelect, puesto: true } } },
         orderBy: { joinedAt: 'asc' },
         take: 200,
       }),
       this.prisma.chatAudiencia.count({ where: { channelId, externa: true } }),
       this.prisma.chatChannelMember.count({ where: { channelId, user: { isActive: true, roleKey: ROLES.CLIENTE } } }),
     ]);
+
+    const quien = {
+      id: userId,
+      rol: members.find((m) => m.userId === userId)?.role ?? null,
+      direccion: channel.kind !== ChatChannelKind.DIRECT && (await this.veTodoElChat(userId, channel.companyId)),
+      soloLectura: access.readOnly,
+    };
 
     let displayName = channel.name;
     let peer: { id: number; nombre: string; email: string } | null = null;
@@ -766,9 +787,15 @@ export class ChatService {
         id: m.user.id,
         nombre: m.user.nombre,
         email: m.user.email,
+        avatarUrl: m.user.avatarUrl ?? null,
+        puesto: m.user.puesto?.trim() || null,
         role: m.role,
         lastReadAt: m.lastReadAt,
+        /** Quien pregunta puede quitar a esta persona (`miembros-canal.ts`). */
+        sePuedeQuitar: motivoParaNoQuitar(channel, quien, { id: m.userId, rol: m.role }) === null,
       })),
+      puedeAgregar: puedeAgregar(channel, quien),
+      createdAt: channel.createdAt,
     };
   }
 
@@ -1921,6 +1948,7 @@ export class ChatService {
     if (!message) throw new NotFoundException('Mensaje no encontrado');
     if (companyId != null) assertCompanyAccess(message, companyId, 'Mensaje');
     if (message.asistente) throw new ForbiddenException('Las respuestas del asistente no se editan');
+    if (message.kind === ChatMessageKind.SYSTEM) throw new ForbiddenException('Los avisos del grupo no se editan');
     if (message.authorId !== userId) throw new ForbiddenException('Solo puedes editar tus mensajes');
     const editDeadline = message.createdAt.getTime() + 60 * 60 * 1000;
     if (Date.now() > editDeadline) {
@@ -2128,7 +2156,7 @@ export class ChatService {
       access.channel.kind !== ChatChannelKind.PUBLIC &&
       access.channel.kind !== ChatChannelKind.PRIVATE
     ) {
-      throw new BadRequestException('Este tipo de conversación no admite invitaciones');
+      throw new BadRequestException('A un mensaje directo no se agrega a nadie: crea un grupo');
     }
     const tenantId = requireCompanyId(companyId);
     const target = await this.prisma.user.findFirst({
@@ -2137,19 +2165,179 @@ export class ChatService {
         isActive: true,
         companyMemberships: { some: { companyId: tenantId } },
       },
-      select: { id: true },
+      select: { id: true, nombre: true },
     });
     if (!target) throw new NotFoundException('Usuario no encontrado');
 
-    await this.prisma.chatChannelMember.upsert({
-      where: { channelId_userId: { channelId, userId: targetUserId } },
-      create: { channelId, userId: targetUserId, role: 'member' },
-      update: {},
+    await this.prisma.chatMiembroRetirado.deleteMany({ where: { channelId, userId: targetUserId } });
+    const alta = await this.prisma.chatChannelMember.createMany({
+      data: [{ channelId, userId: targetUserId, role: 'member' }],
+      skipDuplicates: true,
     });
+    // Quien ya estaba no deja un segundo aviso (doble toque, dos personas a la vez).
+    if (alta.count > 0) await this.avisoDelGrupo(access.channel, userId, (yo) => avisoAgregado(yo, nombreCorto(target.nombre) || target.nombre));
 
     this.realtime.emitToRoom(this.room(channelId), 'chat:members-changed', { channelId });
     this.realtime.emitToUser(targetUserId, 'chat:members-changed', { channelId });
     return this.getChannel(channelId, userId, companyId);
+  }
+
+  /** Quitar a alguien del grupo. No vuelve a verlo ni a entrar hasta que lo agreguen otra vez; sus mensajes se quedan. */
+  async quitarMiembro(channelId: number, userId: number, quitadoId: number, companyId?: number | null) {
+    const access = await this.assertChannelAccess(channelId, userId, undefined, companyId);
+    const channel = access.channel;
+    const quitado = await this.prisma.chatChannelMember.findFirst({
+      where: { channelId, userId: quitadoId },
+      select: { role: true, user: { select: { nombre: true } } },
+    });
+    if (!quitado) throw new NotFoundException('Esa persona ya no está en el grupo');
+    const quien = {
+      id: userId,
+      rol: channel.members[0]?.role ?? null,
+      direccion: await this.veTodoElChat(userId, channel.companyId),
+      soloLectura: access.readOnly,
+    };
+    const motivo = motivoParaNoQuitar(channel, quien, { id: quitadoId, rol: quitado.role });
+    if (motivo) throw new ForbiddenException(motivo);
+
+    const [baja] = await this.prisma.$transaction([
+      this.prisma.chatChannelMember.deleteMany({ where: { channelId, userId: quitadoId } }),
+      this.prisma.chatMiembroRetirado.createMany({
+        data: [{ companyId: channel.companyId, channelId, userId: quitadoId, retiradoPorId: userId }],
+        skipDuplicates: true,
+      }),
+    ]);
+    // Primero deja de recibir en vivo; después se avisa a los que siguen.
+    this.realtime.sacarDeSala(quitadoId, this.room(channelId));
+    if (baja.count > 0) {
+      await this.avisoDelGrupo(channel, userId, (yo) => avisoQuitado(yo, nombreCorto(quitado.user.nombre) || quitado.user.nombre));
+    }
+    this.realtime.emitToRoom(this.room(channelId), 'chat:members-changed', { channelId });
+    this.realtime.emitToUser(quitadoId, 'chat:members-changed', { channelId, retirado: true });
+    return this.getChannel(channelId, userId, companyId);
+  }
+
+  /** El renglón gris de la conversación: «Ana agregó a Luis». Sin aviso al teléfono y sin contar como no leído. */
+  private async avisoDelGrupo(channel: { id: number; companyId: number }, actorId: number, texto: (actor: string) => string) {
+    const actor = await this.prisma.user.findUnique({ where: { id: actorId }, select: { nombre: true } });
+    const body = texto(nombreCorto(actor?.nombre ?? '') || actor?.nombre || 'Alguien');
+    const message = await this.prisma.chatMessage.create({
+      data: { channelId: channel.id, authorId: actorId, kind: ChatMessageKind.SYSTEM, body, companyId: channel.companyId },
+      include: { ...messageGraph },
+    });
+    await this.prisma.chatChannel.update({
+      where: { id: channel.id },
+      data: { lastMessageAt: message.createdAt, lastMessagePreview: this.preview(body) },
+    });
+    this.realtime.emitToRoom(this.room(channel.id), 'chat:message', { ...this.serializeMessage(message), receipt: null });
+  }
+
+  /** Lo que se ha compartido: respeta los carriles igual que la conversación. */
+  async compartido(channelId: number, userId: number, opts: { tipo?: string; beforeId?: number }, companyId?: number | null) {
+    const tipo = (opts.tipo ?? 'fotos') as TipoCompartido;
+    if (!TIPOS_COMPARTIDO.includes(tipo)) throw new BadRequestException('Elige fotos, links o archivos');
+    const access = await this.assertChannelAccess(channelId, userId, undefined, companyId);
+    const visibles: Prisma.ChatMessageWhereInput[] = [
+      { channelId, deletedAt: null, kind: { not: ChatMessageKind.SYSTEM } },
+      await this.filtroPara(userId, access.channel.companyId),
+    ];
+    const antes = opts.beforeId != null && Number.isInteger(opts.beforeId) ? [{ id: { lt: opts.beforeId } }] : [];
+    const LOTE = 60;
+    const [filas, ...totales] = await Promise.all([
+      this.prisma.chatMessage.findMany({
+        where: { AND: [...visibles, filtroCompartido(tipo), ...antes] },
+        select: {
+          id: true, parentId: true, body: true, attachmentUrl: true, attachmentName: true, createdAt: true,
+          asistente: true, portalAutor: true, author: { select: { id: true, nombre: true } },
+        },
+        orderBy: { id: 'desc' },
+        take: LOTE,
+      }),
+      ...TIPOS_COMPARTIDO.map((t) => this.prisma.chatMessage.count({ where: { AND: [...visibles, filtroCompartido(t)] } })),
+    ]);
+    return {
+      tipo,
+      conteos: Object.fromEntries(TIPOS_COMPARTIDO.map((t, i) => [t, totales[i]])) as Record<TipoCompartido, number>,
+      hasMore: filas.length === LOTE,
+      items: filas.map((m) => ({
+        id: m.id,
+        parentId: m.parentId,
+        createdAt: m.createdAt,
+        autor: m.asistente ? NOMBRE_ASISTENTE : m.portalAutor ?? m.author.nombre,
+        clase: tipo === 'links' ? ('link' as const) : claseDeAdjunto(m.attachmentName, m.attachmentUrl),
+        url: tipo === 'links' ? null : m.attachmentUrl,
+        nombre: tipo === 'links' ? null : m.attachmentName,
+        links: tipo === 'links' ? linksDelMensaje(m.body) : [],
+      })),
+    };
+  }
+
+  /**
+   * Personas para la @. En un grupo cerrado o un directo, solo quien está; en un canal abierto también el resto de la
+   * empresa, marcado, porque puede entrar a leerlo. A quien se quitó del canal no se le arroba.
+   */
+  async mencionables(channelId: number, userId: number, companyId?: number | null) {
+    const access = await this.assertChannelAccess(channelId, userId, undefined, companyId);
+    const channel = access.channel;
+    const abierto = channel.kind === ChatChannelKind.PUBLIC;
+    const personas = await this.prisma.user.findMany({
+      where: {
+        isActive: true,
+        id: { not: userId },
+        ...(abierto
+          ? { companyMemberships: { some: { companyId: channel.companyId } } }
+          : { chatMemberships: { some: { channelId } } }),
+      },
+      select: { id: true, nombre: true, puesto: true, avatarUrl: true, chatMemberships: { where: { channelId }, select: { id: true } } },
+      orderBy: { nombre: 'asc' },
+      take: 500,
+    });
+    const fuera = abierto
+      ? new Set((await this.prisma.chatMiembroRetirado.findMany({ where: { channelId }, select: { userId: true } })).map((r) => r.userId))
+      : new Set<number>();
+    return personas
+      .filter((p) => !fuera.has(p.id))
+      .map((p) => ({ id: p.id, nombre: p.nombre, puesto: p.puesto?.trim() || null, avatarUrl: p.avatarUrl ?? null, enGrupo: p.chatMemberships.length > 0 }))
+      .sort((a, b) => Number(b.enGrupo) - Number(a.enGrupo));
+  }
+
+  /** Los mensajes donde me arrobaron, en conversaciones que sigo viendo. */
+  async misMenciones(userId: number, companyId?: number | null, beforeId?: number) {
+    const cid = await this.resolveUserCompanyId(userId, companyId);
+    const LOTE = 30;
+    const filas = await this.prisma.chatMessage.findMany({
+      where: {
+        companyId: cid,
+        deletedAt: null,
+        authorId: { not: userId },
+        body: { contains: `](user:${userId})` },
+        channel: {
+          isArchived: false,
+          kind: { not: ChatChannelKind.DOCUMENT },
+          OR: [this.canalAbiertoPara(userId), { members: { some: { userId } } }],
+        },
+        AND: [await this.filtroPara(userId, cid), ...(beforeId != null && Number.isInteger(beforeId) ? [{ id: { lt: beforeId } }] : [])],
+      },
+      include: {
+        ...messageGraph,
+        channel: {
+          select: {
+            id: true, name: true, kind: true, slug: true,
+            members: { where: { userId: { not: userId } }, take: 1, select: { user: { select: { nombre: true } } } },
+          },
+        },
+      },
+      orderBy: { id: 'desc' },
+      take: LOTE,
+    });
+    return {
+      hasMore: filas.length === LOTE,
+      messages: filas.map((m) => {
+        const { members, ...canal } = m.channel;
+        const nombre = canal.kind === ChatChannelKind.DIRECT ? members[0]?.user.nombre ?? canal.name : canal.name;
+        return { ...this.serializeMessage(m), channel: { ...canal, name: nombre } };
+      }),
+    };
   }
 
   async leaveChannel(channelId: number, userId: number, companyId?: number | null) {
@@ -2167,7 +2355,9 @@ export class ChatService {
     if (channel.slug === 'general' || channel.slug === 'anuncios') {
       throw new BadRequestException('No puedes salir de un canal general de la organización');
     }
-    await this.prisma.chatChannelMember.deleteMany({ where: { channelId, userId } });
+    const baja = await this.prisma.chatChannelMember.deleteMany({ where: { channelId, userId } });
+    this.realtime.sacarDeSala(userId, this.room(channelId));
+    if (baja.count > 0) await this.avisoDelGrupo(channel, userId, avisoSalio);
     this.realtime.emitToRoom(this.room(channelId), 'chat:members-changed', { channelId });
     return { ok: true };
   }
@@ -2218,6 +2408,7 @@ export class ChatService {
       },
     });
     if (!message) throw new NotFoundException('Mensaje no encontrado');
+    if (message.kind === ChatMessageKind.SYSTEM) throw new BadRequestException('Los avisos del grupo no se fijan');
     if (companyId != null) assertCompanyAccess(message, companyId, 'Mensaje');
     await this.assertChannelAccess(message.channelId, userId, { write: true }, companyId);
     await this.exigirMensajeVisible(message, userId, companyId);
@@ -2263,6 +2454,8 @@ export class ChatService {
     });
     if (!message) throw new NotFoundException('Mensaje no encontrado');
     assertCompanyAccess(message, cid, 'Mensaje');
+    // Un aviso («Ana quitó a Luis») es la constancia de lo que pasó: quien lo provocó no lo puede desaparecer.
+    if (!esCeo && message.kind === ChatMessageKind.SYSTEM) throw new ForbiddenException('Los avisos del grupo no se eliminan');
     if (!esCeo) {
       const motivo = motivoParaNoEliminarPropio(message, userId);
       if (motivo) throw new ForbiddenException(motivo);
@@ -2336,13 +2529,13 @@ export class ChatService {
     if (!scope.isOmniscient) {
       if (scope.reportIds.length) {
         where.OR = [
-          { kind: ChatChannelKind.PUBLIC },
+          this.canalAbiertoPara(userId),
           { members: { some: { userId } } },
           { members: { some: { userId: { in: scope.reportIds } } } },
         ];
       } else {
         where.OR = [
-          { kind: ChatChannelKind.PUBLIC },
+          this.canalAbiertoPara(userId),
           { members: { some: { userId } } },
         ];
       }

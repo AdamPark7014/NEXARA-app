@@ -139,6 +139,49 @@ export class ChatController {
     return this.chat.addMember(id, user.id, Number(body.userId), companyId);
   }
 
+  /** Quitar a alguien del grupo: quien lo creó o dirección (`miembros-canal.ts`). */
+  @Delete('channels/:id/members/:userId')
+  quitarMiembro(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('userId', ParseIntPipe) quitadoId: number,
+    @CurrentUser() user: { id: number },
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    return this.chat.quitarMiembro(id, user.id, quitadoId, companyId);
+  }
+
+  /** Fotos, links o archivos que se han mandado en la conversación, del más nuevo al más viejo. */
+  @Get('channels/:id/compartido')
+  compartido(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: { id: number },
+    @CurrentCompanyId() companyId: number | null,
+    @Query('tipo') tipo?: string,
+    @Query('beforeId') beforeId?: string,
+  ) {
+    return this.chat.compartido(id, user.id, { tipo, beforeId: beforeId ? Number(beforeId) : undefined }, companyId);
+  }
+
+  /** A quién se puede arrobar aquí: la gente del grupo primero (Nexi la pone cada pantalla hasta arriba). */
+  @Get('channels/:id/mencionables')
+  mencionables(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: { id: number },
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    return this.chat.mencionables(id, user.id, companyId);
+  }
+
+  /** Los mensajes donde arrobaron a quien pregunta, con su conversación. */
+  @Get('mis-menciones')
+  misMenciones(
+    @CurrentUser() user: { id: number },
+    @CurrentCompanyId() companyId: number | null,
+    @Query('beforeId') beforeId?: string,
+  ) {
+    return this.chat.misMenciones(user.id, companyId, beforeId ? Number(beforeId) : undefined);
+  }
+
   @Delete('channels/:id/leave')
   leaveChannel(
     @Param('id', ParseIntPipe) id: number,
@@ -214,7 +257,8 @@ export class ChatController {
       confirmarGuardia?: boolean;
     },
   ) {
-    return this.chat.postMessage(id, user.id, body, companyId);
+    // `kind` no lo elige quien escribe: un aviso del grupo («Ana agregó a Luis») solo lo pone el servidor.
+    return this.chat.postMessage(id, user.id, { ...body, kind: undefined }, companyId);
   }
 
   /** Qué detendría el guardia de envío al cliente en este texto (`guardia-cliente.ts`). Solo revisa, no envía. */

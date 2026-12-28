@@ -152,7 +152,7 @@ class RealtimeClient {
         val obj = args.firstOrNull() as? JSONObject ?: return@Listener
         val channelId = obj.optLong("channelId")
         if (channelId <= 0L) return@Listener
-        _chatMembersChanged.tryEmit(ChatMembersChangedEvent(channelId = channelId))
+        _chatMembersChanged.tryEmit(ChatMembersChangedEvent(channelId = channelId, retirado = obj.optBoolean("retirado")))
     }
 
     /** true tras disconnect/connect_error del socket actual; false al crear/conectar. */

@@ -23,17 +23,20 @@ internal object ChatMencionesBorrador {
     }
 
     /**
-     * Cambia cada mención visible por su código, en orden y sin traslapes. Si la persona borró o cambió el texto
+     * Cambia cada mención visible por su código, de izquierda a derecha (se pueden haber puesto en cualquier orden) y sin traslapes. Si la persona borró o cambió el texto
      * de una mención, esa ya no se encuentra y se manda tal cual quedó escrita (texto normal, sin aviso).
      */
     fun aMarkdown(texto: String, menciones: List<Mencion>): String {
         if (menciones.isEmpty()) return texto
         val salida = StringBuilder()
         var desde = 0
-        for (m in menciones) {
-            if (m.visible.isEmpty()) continue
+        val faltan = menciones.filter { it.visible.isNotEmpty() }.toMutableList()
+        while (faltan.isNotEmpty()) {
+            // La que aparece antes en el texto; en empate, la más larga («@Ana López» antes que «@Ana»).
+            val m = faltan.filter { texto.indexOf(it.visible, desde) >= 0 }
+                .minWithOrNull(compareBy({ texto.indexOf(it.visible, desde) }, { -it.visible.length })) ?: break
+            faltan.remove(m)
             val i = texto.indexOf(m.visible, desde)
-            if (i < 0) continue
             salida.append(texto, desde, i).append(m.token)
             desde = i + m.visible.length
         }

@@ -72,7 +72,17 @@ class ChatRepository(context: Context) {
     suspend fun updateTopic(channelId: Long, topic: String): ChatChannelDto =
         api.updateTopic(channelId, UpdateChatTopicBody(topic.trim()))
 
-    suspend fun addMember(channelId: Long, userId: Long): ChatChannelDto =
+    suspend fun quitarMiembro(channelId: Long, userId: Long): ChatChannelDetailDto = api.quitarMiembro(channelId, userId)
+
+    suspend fun mencionables(channelId: Long) = api.mencionables(channelId).filter { it.id > 0L && it.nombre.isNotBlank() }
+
+    suspend fun compartido(channelId: Long, tipo: String, beforeId: Long? = null) = api.compartido(channelId, tipo, beforeId)
+
+    suspend fun misMenciones(): List<ChatSearchHitDto> = api.misMenciones().messages
+
+    suspend fun lecturas(messageId: Long) = api.lecturas(messageId)
+
+    suspend fun addMember(channelId: Long, userId: Long): ChatChannelDetailDto =
         api.addMember(channelId, AddChatMemberBody(userId))
 
     suspend fun colleagues(query: String? = null): List<ChatColleagueDto> =

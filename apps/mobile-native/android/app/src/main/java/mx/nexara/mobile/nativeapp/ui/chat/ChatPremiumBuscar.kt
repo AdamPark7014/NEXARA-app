@@ -320,7 +320,7 @@ private fun ChatFiltroAutor(
 
 /** Un resultado: la cara, quién y cuándo, y el texto con lo buscado resaltado. */
 @Composable
-private fun ChatFilaResultado(
+internal fun ChatFilaResultado(
     hit: ChatSearchHitDto,
     termino: String,
     mostrarCanal: Boolean,
