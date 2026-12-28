@@ -1052,7 +1052,8 @@ function Contenido({
   });
   const listas = porCrear.filter((x) => !x.motivos.length);
   // Lo que ya se pregunta arriba vale para todas: se dice una vez, no una por persona.
-  const faltaArriba = [...new Set(porCrear.flatMap((x) => x.bloquean.map((q) => tituloDe(q).toLowerCase())))].join(", ");
+  const faltantes = [...new Set(porCrear.flatMap((x) => x.bloquean.map((q) => tituloDe(q).toLowerCase())))];
+  const faltaArriba = faltantes.join(", ");
   const resumen = {
     texto: resumenDeCrear(porCrear).texto,
     faltan: resumenDeCrear(porCrear.map((x) => ({ ...x, motivos: x.motivos.filter((m) => !x.bloquean.some((q) => q.texto === m)) }))).faltan,
@@ -1110,7 +1111,7 @@ function Contenido({
       {creandoTodas
         ? "Enviando…"
         : soloPiden
-          ? `${resumen.texto.replace("Asignar", "Solicitar")}${autorizan.length === 1 && autorizan[0] ? ` a ${autorizan[0]}` : ""}`
+          ? `${resumen.texto.replace("Asignar", "Solicitar")}${!faltaArriba && autorizan.length === 1 && autorizan[0] ? ` a ${autorizan[0]}` : ""}`
           : resumen.texto}
     </Button>
   );
@@ -1127,8 +1128,8 @@ function Contenido({
       onClick={() => void crear(una.i, una.p)}
     >
       {una.solicitud
-        ? creando ? "Enviando…" : `Solicitar a ${una.autoriza?.replace(/ \(.*\)$/, "") ?? "tu superior"}`
-        : creando ? "Creando…" : "Confirmar y asignar"}
+        ? creando ? "Enviando…" : faltaArriba ? "Solicitar" : `Solicitar a ${una.autoriza?.replace(/ \(.*\)$/, "") ?? "tu superior"}`
+        : creando ? "Creando…" : "Asignar"}
     </Button>
   ) : null;
 
@@ -2488,8 +2489,8 @@ function Contenido({
           ? createPortal(
               <>
                 {faltaArriba ? (
-                  <button type="button" className={s.faltaBarra} onClick={() => preguntasRef.current?.focus()}>
-                    Falta: {faltaArriba}
+                  <button type="button" className={s.faltaBarra} title={`Falta: ${faltaArriba}`} onClick={() => preguntasRef.current?.focus()}>
+                    {faltantes.length === 1 ? "Falta 1 dato" : `Faltan ${faltantes.length} datos`}
                   </button>
                 ) : null}
                 {pendientes.length > 1 ? botonTodas : botonUna}

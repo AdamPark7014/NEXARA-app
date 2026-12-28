@@ -282,11 +282,11 @@ describe("AsistenteIA en chat", () => {
     expect(screen.getAllByRole("button", { name: /^Asignar/ })).toHaveLength(1);
     // Lo que falta se dice una vez y lleva a la pregunta.
     expect(within(screen.getByRole("list", { name: "Lo que falta para asignarlas todas" })).getAllByRole("listitem")).toHaveLength(1);
-    await usuario.click(within(pie).getByRole("button", { name: /^Falta: / }));
+    await usuario.click(within(pie).getByRole("button", { name: "Falta 1 dato" }));
     expect(screen.getByRole("heading", { name: "Me falta un dato" })).toHaveFocus();
     await usuario.click(screen.getByRole("button", { name: "Campus Norte" }));
     expect(await within(pie).findByRole("button", { name: "Asignar 2" })).toBeEnabled();
-    expect(within(pie).queryByRole("button", { name: /^Falta: / })).toBeNull();
+    expect(within(pie).queryByRole("button", { name: "Falta 1 dato" })).toBeNull();
     expect(screen.getByText(/1 de 2/)).toHaveTextContent(`1 de 2 · ${HECTOR.nombre}`);
     api.crearActividad.mockResolvedValue({ id: 71, anNumber: "AN-71" });
     await usuario.click(within(pie).getByRole("button", { name: "Asignar 2" }));
