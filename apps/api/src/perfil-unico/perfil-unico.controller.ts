@@ -2,6 +2,7 @@ import { Controller, Get, Param, ParseIntPipe, UnauthorizedException, UseGuards 
 import { AuthGuard } from '@nestjs/passport';
 import { CurrentUser } from '../common/current-user.decorator.js';
 import { CurrentCompanyId } from '../common/tenant/current-company.decorator.js';
+import { ROLES } from '../common/rbac/roles.v2.js';
 import type { Alcanzador } from '../me/equipo-alcance.js';
 import { PerfilUnicoService } from './perfil-unico.service.js';
 
@@ -15,7 +16,8 @@ export class PerfilUnicoController {
   constructor(private readonly service: PerfilUnicoService) {}
 
   private viewer(user: any): Alcanzador {
-    if (!user?.id || user?.isClient || user?.isBranchUser) throw new UnauthorizedException('Token de usuario inválido');
+    // Un cliente también puede traer sesión de usuario normal: ahí lo único que lo distingue es su rol.
+    if (!user?.id || user?.isClient || user?.isBranchUser || user?.roleKey === ROLES.CLIENTE) throw new UnauthorizedException('Token de usuario inválido');
     return { id: Number(user.id), email: user.email ?? null, roleKey: user.roleKey ?? null, isSuperAdmin: Boolean(user.isSuperAdmin) };
   }
 

@@ -1,9 +1,10 @@
 import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { ROLES } from '../common/rbac/roles.v2.js';
 import { requireCompanyId } from '../common/tenant/tenant-scope.js';
 import { ACTIVITY_STATUS, normalizeActivityStatus, statusVariants } from '../activities/activity-status.js';
-import { alcanzaA, esDeTodaLaEmpresa, type Alcanzador } from '../me/equipo-alcance.js';
+import { alcanzaA, type Alcanzador } from '../me/equipo-alcance.js';
 import { PanelGastosService } from '../viaticos/panel-gastos.service.js';
 import { ToolRequestsService } from '../tool-requests/tool-requests.service.js';
 import { DesempenoService } from '../desempeno/desempeno.service.js';
@@ -17,6 +18,9 @@ const ABIERTAS = [ACTIVITY_STATUS.PENDIENTE, ACTIVITY_STATUS.ASIGNADA, ACTIVITY_
 
 /** Tope de actividades abiertas que se leen para el resumen: nadie trae más, y si las trae el conteo ya dice bastante. */
 const TOPE_ACTIVIDADES = 200;
+
+/** Quien abre el expediente de otra persona: la misma lista que `canAccessHrManagement` de la web. */
+const ABREN_EXPEDIENTE: ReadonlySet<string> = new Set([ROLES.RH, ROLES.CEO, ROLES.DIR_ADMIN, ROLES.COORD_ADMIN]);
 
 type PersonaCorta = { id: number; nombre: string; avatarUrl: string | null };
 export type FichaDePersona = PersonaCorta & {
@@ -65,25 +69,25 @@ export class PerfilUnicoService {
     return this.leer(cid, userId);
   }
 
-  /** Lo mismo que ya enseña el organigrama a todo el personal; el trabajo de la persona, solo a quien la alcanza. */
+  /** Quién es, su contacto, su jefe y su gente: para todo el personal de la empresa. El trabajo de la persona, solo a quien la alcanza. */
   async ficha(viewer: Alcanzador, companyId: number | null, userId: number): Promise<FichaDePersona> {
     const cid = requireCompanyId(companyId);
     const persona = await this.prisma.user.findFirst({
       where: { id: userId, companyMemberships: { some: { companyId: cid } } },
       select: {
         id: true, nombre: true, email: true, puesto: true, avatarUrl: true, isActive: true,
+        managerId: true,
         department: { select: { nombre: true } },
-        manager: { select: { id: true, nombre: true, avatarUrl: true, isActive: true } },
       },
     });
     if (!persona) throw new NotFoundException('Esa persona no existe');
     const activas = await this.prisma.user.findMany({
-      where: { isActive: true },
+      where: { isActive: true, companyMemberships: { some: { companyId: cid } } },
       select: { id: true, email: true, managerId: true, nombre: true, avatarUrl: true },
       orderBy: { nombre: 'asc' },
     });
     const alcanza = persona.isActive && alcanzaA(viewer, activas, userId);
-    const { manager } = persona;
+    const jefe = activas.find((p) => p.id === persona.managerId);
     return {
       id: persona.id,
       nombre: persona.nombre,
@@ -93,11 +97,11 @@ export class PerfilUnicoService {
       avatarUrl: persona.avatarUrl ?? null,
       activa: persona.isActive,
       soyYo: userId === viewer.id,
-      jefe: manager?.isActive ? { id: manager.id, nombre: manager.nombre, avatarUrl: manager.avatarUrl ?? null } : null,
+      jefe: jefe ? { id: jefe.id, nombre: jefe.nombre, avatarUrl: jefe.avatarUrl ?? null } : null,
       equipo: activas
         .filter((p) => p.managerId === userId)
         .map((p) => ({ id: p.id, nombre: p.nombre, avatarUrl: p.avatarUrl ?? null })),
-      puede: { actividades: alcanza, asistencia: alcanza, desempeno: alcanza, expediente: userId !== viewer.id && esDeTodaLaEmpresa(viewer) },
+      puede: { actividades: alcanza, asistencia: alcanza, desempeno: alcanza, expediente: userId !== viewer.id && (viewer.isSuperAdmin === true || ABREN_EXPEDIENTE.has(viewer.roleKey ?? '')) },
     };
   }
 

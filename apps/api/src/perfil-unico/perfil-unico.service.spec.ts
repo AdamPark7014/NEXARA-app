@@ -155,9 +155,12 @@ describe('ficha de persona (tocar una foto o un nombre)', () => {
           findFirst: async (a: any) => {
             const p = gente.find((x) => x.id === a.where.id);
             expect(a.where.companyMemberships).toEqual({ some: { companyId: EMPRESA } });
-            return p ? { ...p, department: area, manager: gente.find((x) => x.id === p.managerId) ?? null } : null;
+            return p ? { ...p, department: area } : null;
           },
-          findMany: async () => gente,
+          findMany: async (a: any) => {
+            expect(a.where.companyMemberships).toEqual({ some: { companyId: EMPRESA } });
+            return gente;
+          },
         },
       } as any,
       {} as any,
@@ -177,6 +180,12 @@ describe('ficha de persona (tocar una foto o un nombre)', () => {
     const f = await servicio().ficha(ve(DAVID), EMPRESA, JOAN.id);
     expect(f.puede).toEqual({ actividades: true, asistencia: true, desempeno: true, expediente: false });
     expect((await servicio().ficha(ve(JOAN), EMPRESA, DAVID.id)).equipo.map((p) => p.id)).toEqual([JOAN.id]);
+  });
+
+  it('el expediente lo abren los mismos roles que en la web', async () => {
+    const abre = async (roleKey: string) => (await servicio().ficha({ ...ve(CAROLINA), roleKey }, EMPRESA, JOAN.id)).puede.expediente;
+    for (const rol of ['rh', 'ceo', 'dir_admin', 'coord_admin']) expect(await abre(rol)).toBe(true);
+    expect(await abre('ing_soporte')).toBe(false);
   });
 
   it('una persona de otra empresa no existe', async () => {

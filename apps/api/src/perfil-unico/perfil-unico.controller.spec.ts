@@ -21,6 +21,7 @@ describe('PerfilUnicoController', () => {
     expect(Reflect.getMetadata('path', PerfilUnicoController)).toBe('me');
     expect(Reflect.getMetadata('path', PerfilUnicoController.prototype.mio)).toBe('perfil');
     expect(Reflect.getMetadata('path', PerfilUnicoController.prototype.de)).toBe('perfil/de/:id');
+    expect(Reflect.getMetadata('path', PerfilUnicoController.prototype.ficha)).toBe('persona/:id');
   });
 
   it('la matriz de URL deja leerlo a instaladores y soporte', () => {
@@ -46,6 +47,7 @@ describe('PerfilUnicoController', () => {
     const { controlador } = armar();
     expect(() => controlador.mio({ id: 3, isClient: true }, 7)).toThrow(UnauthorizedException);
     expect(() => controlador.mio({ id: 3, isBranchUser: true }, 7)).toThrow(UnauthorizedException);
+    expect(() => controlador.ficha({ id: 3, isClient: false, roleKey: 'cliente' }, 7, 9)).toThrow(UnauthorizedException);
     expect(() => controlador.de({}, 7, 9)).toThrow(UnauthorizedException);
   });
 });
