@@ -1,10 +1,13 @@
 Cerrar hoja
-Mínimo de stock
-Cancelar
 Cable UTP Cat 6
-Hay 610 · 80 reservados · Almacén central
+Cerrar
+610 metros
+UTP-C6 · Almacén central
+Apartado
+80
+Libre para usar
+530
+Apartar material o liberarlo
 Avisar cuando queden
 Con esa cantidad o menos, el producto sale como «Bajo mínimo». Con 0 no avisa.
 Registrar movimiento
-Apartar material o liberarlo
-Guardar

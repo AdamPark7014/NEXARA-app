@@ -1,39 +1,42 @@
-Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
+Cotizar accesos del Colegio Montebello
 Por empezar
-Atrasada
-Comercial · Folio AN-0010
+Administrativa · Folio AN-0008
 Detalle
 Evidencias
 Historial
-Colegio Montebello
-Cómo llegar
-CONTACTO EN SITIO
-Correo
 Tiempo
-0 min de 45 min planeadas: dentro de lo planeado. Evidencia 0/4
+0 min de 1 h planeadas: aún sin tiempo. Evidencia 0/4
 0 min
-de 45 min planeadas
-dentro de lo planeado
-Estándar: 45 min
-Tope: 56 min (plan + 25 %)
-Plan
-45 min
-Real
-—
+de 1 h planeadas
 Entrega
 27 dic
-¿Vas al sitio?
-«Iniciar trayecto» mide el camino; se cierra solo al iniciar la actividad.
-Transporte
-Auto
-Ver la ruta y el pasaje
-Iniciar trayecto
 Pasos de evidencia
 0 de 4
 1
 Empezar
 Sigue
 Sigue
+2
+Evidencia de lo que hiciste
+Pendiente
+3
+Formulario
+Pendiente
+4
+Terminar
+Pendiente
+Datos de la actividad
+Editar
+Qué hay que hacer
+Indicaciones
+Con el precio de esta semana.
+Creador
+Fernando Lara
+Tipo
+ADMINISTRATIVA
+¿De qué es?
+Interna (oficina) · administrativa
+Cambiar
 Iniciar actividad
 Queda registrada tu hora real de inicio.
 NEXARA, ir a Inicio
@@ -41,8 +44,8 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 2 sin leer
-2
+Notificaciones, 3 sin leer
+3
 Mi perfil
 Volver
 Detalle de actividad

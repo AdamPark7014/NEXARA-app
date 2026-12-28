@@ -1,11 +1,11 @@
 Conciliar gastos de la semana
 Por empezar
-Actividad · Folio AN-0009
+Administrativa · Folio AN-0009
 Detalle
 Evidencias
 Historial
 Indicaciones generales
-Dejar el área limpia y tomar foto de cada equipo.
+Cada gasto con su comprobante.
 1
 Empezar
 2
@@ -14,23 +14,7 @@ Evidencia de lo que hiciste
 Formulario
 4
 Terminar
-Evidencias del equipo
-Actualizar
-Andrés Villalba › Elena Castro
-Solo lectura: puedes ver todo, no revisar.
-Enviaron 0 de 1 · aprobadas 0 de 1
-En curso
-Elena Castro
-La ejecuta
-En curso
-Recibió dom 27 dic · 10:40 de Andrés Villalba
-Ocultar
-Empezar
-Pendiente
-Evidencia de lo que hiciste
-Pendiente
 Iniciar actividad
-Empezar
 Queda registrada tu hora real de inicio.
 NEXARA, ir a Inicio
 NEXARA

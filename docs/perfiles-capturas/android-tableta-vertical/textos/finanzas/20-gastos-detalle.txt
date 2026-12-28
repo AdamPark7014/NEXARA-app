@@ -14,4 +14,4 @@ Folio contable
 GAS-1-2026-12-27
 Comprobante
 Comprobante del gasto
-Aprobar y pagar los hace contabilidad.
+Ya está aprobado. Falta que Dirección o la contadora lo pague.

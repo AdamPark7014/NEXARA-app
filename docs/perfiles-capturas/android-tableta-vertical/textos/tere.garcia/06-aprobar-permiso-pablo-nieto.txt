@@ -1,5 +1,5 @@
 Domingo, 27 de diciembre
-Buenos días, Rosa
+Buenas tardes, Rosa
 Una decisión te espera.
 Lo que te espera hoy
 1 te toca decidir
@@ -27,7 +27,7 @@ Asistencia
 Entradas y salidas
 Aprobaciones
 Aprobaciones
-Lo que esperas decidir
+Lo que te toca decidir
 Supervisión
 Supervisión
 Plan y cierre del día
@@ -52,5 +52,5 @@ Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
 Notificaciones, 2 sin leer
-1
+2
 Mi perfil

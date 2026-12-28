@@ -1,7 +1,20 @@
 Abiertas
 Ver terminadas
-Sin tareas abiertas
-Apunta aquí lo de la oficina que no es de un proyecto.
+Revisar material de la semana
+AN-0004 · Diego Santillán
+Para mañana
+Plan de trabajo de mañana
+AN-0006 · Fernando Lara
+Para mañana
+Lámina de accesos para el cliente
+AN-0007 · Sofía Vega
+Para mañana
+Cotizar accesos del Colegio Montebello
+AN-0008 · Hugo Paredes
+Para mañana
+Conciliar gastos de la semana
+AN-0009 · Elena Castro
+Para mañana
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…

@@ -2,19 +2,17 @@ Míos
 Solicitudes
 Persona, motivo o monto
 Persona, motivo o monto
-Paso 1, Por autorizar: 2. $830.00. Project manager y luego Dirección
-1
-Por autorizar
+Por aprobar: 2. $830.00. Project manager y luego Dirección
+Por aprobar
 Project manager y luego Dirección
 2
 $830.00
-Paso 3, Por comprobar: 1. $260.00. Quien gastó sube sus tickets
-3
+Por comprobar: 1. $260.00. Quien gastó sube sus tickets
 Por comprobar
 Quien gastó sube sus tickets
 1
 $260.00
-Por autorizar
+Por aprobar
 Marco Ruiz. Comida del equipo. $480.00. Cámaras Plantel Norte. Con dirección.
 Pablo Nieto. Gasolina al Plantel Norte. $350.00. Cámaras Plantel Norte. Con project manager.
 NEXARA, ir a Inicio

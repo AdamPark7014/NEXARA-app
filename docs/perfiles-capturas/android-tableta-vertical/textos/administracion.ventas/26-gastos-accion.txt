@@ -1,0 +1,30 @@
+Cerrar hoja
+Registrar un gasto
+Cancelar
+Foto del ticket
+Obligatoria: sin ella el gasto no se puede deducir.
+Tomar foto del ticket
+$
+¿Cuánto?
+Pesos, con IVA incluido.
+¿En qué se gastó?
+Categoría
+Renta
+Servicios
+Suscripciones
+Material
+Publicidad
+Equipo
+Nómina
+Impuestos
+Otro
+¿Cuándo?
+Hoy
+Ayer
+25 dic
+24 dic
+Otra fecha: sin fecha
+Se repite cada mes
+Sin señal se guarda en la cola con su foto y sale solo al volver la red.
+Captura cuánto se gastó
+Registrar gasto

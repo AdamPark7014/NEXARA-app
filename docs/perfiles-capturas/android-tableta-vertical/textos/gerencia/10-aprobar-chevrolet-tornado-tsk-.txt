@@ -1,5 +1,5 @@
 Domingo, 27 de diciembre
-Buenos días, Andrés
+Buenas noches, Andrés
 4 decisiones te esperan.
 Lo que te espera hoy
 4 te toca decidir
@@ -12,12 +12,12 @@ Te toca decidir
 Ver las 4
 Primera firma registrada. Falta la firma final: también puedes darla tú.
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 27 dic 10:46 a 15:40 · Cámaras Plantel Norte
+Pablo Nieto · 27 dic 18:42 a 23:36 · Cámaras Plantel Norte
 Ver o rechazar
 Aprobar Chevrolet Tornado · TSK-77-20
 Aprobar
 Escalera de tijera
-Pablo Nieto · 27 dic · Cámaras Plantel Norte
+Pablo Nieto · 27 dic al 28 dic · Cámaras Plantel Norte
 Ver o rechazar
 Aprobar Escalera de tijera
 Aprobar
@@ -44,15 +44,9 @@ clientes
 tickets abiertos
 0
 anteriores
-Comercial, Clientes que solo piden suministro de equipo, 0 clientes finales, 0 ventas abiertas, 0 prospectos
+Comercial, Clientes que solo piden suministro de equipo
 Comercial
 Clientes que solo piden suministro de equipo
-0
-clientes finales
-0
-ventas abiertas
-0
-prospectos
 Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente
 Operativo
 Lo interno: tareas, traslados y lo administrativo, sin cliente
@@ -77,7 +71,7 @@ Documentos
 Con portada Nexara
 Aprobaciones
 Aprobaciones
-Lo que esperas decidir
+Lo que te toca decidir
 Supervisión
 Supervisión
 Plan y cierre del día

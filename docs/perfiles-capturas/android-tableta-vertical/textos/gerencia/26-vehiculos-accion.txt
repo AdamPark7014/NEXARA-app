@@ -12,8 +12,8 @@ Servicio
 Operativo
 Proyecto
 Elegir
-Sale: 27 dic, 12:00
-Regresa: 27 dic, 18:00
+Sale: 27 dic, 20:00
+Regresa: 28 dic, 18:00
 Nota (opcional)
 Elige a la persona.
 Asignar

@@ -3,8 +3,8 @@ Abiertos
 Terminados
 Clientes
 Buscar
-No tienes tickets abiertos
-Cuando te asignen uno, aparece aquí.
+Sin tickets abiertos
+Lo que reporta un cliente llega aquí.
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…

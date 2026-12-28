@@ -1,5 +1,5 @@
 Domingo, 27 de diciembre
-Buenos días, Carmen
+Buenas noches, Carmen
 Una decisión te espera.
 Lo que te espera hoy
 1 te toca decidir
@@ -22,15 +22,33 @@ en obra
 por cerrar
 0
 en riesgo
-Servicios, Clientes de servicio y sus sucursales
+Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
 Servicios
 Clientes de servicio y sus sucursales
-Comercial, Clientes que solo piden suministro de equipo
+0
+clientes
+0
+tickets abiertos
+0
+anteriores
+Comercial, Clientes que solo piden suministro de equipo, 0 clientes finales, 0 ventas abiertas, 0 prospectos
 Comercial
 Clientes que solo piden suministro de equipo
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente
+0
+clientes finales
+0
+ventas abiertas
+0
+prospectos
+Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 5 tareas, 0 traslados, 0 van tarde
 Operativo
 Lo interno: tareas, traslados y lo administrativo, sin cliente
+5
+tareas
+0
+traslados
+0
+van tarde
 Módulos
 Resumen
 Resumen
@@ -43,7 +61,7 @@ Documentos
 Con portada Nexara
 Aprobaciones
 Aprobaciones
-Lo que esperas decidir
+Lo que te toca decidir
 Desempeño
 Desempeño
 Rendimiento por rango

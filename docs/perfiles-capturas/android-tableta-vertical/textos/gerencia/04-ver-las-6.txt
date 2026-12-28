@@ -1,5 +1,5 @@
 Domingo, 27 de diciembre
-Buenos días, Andrés
+Buenas tardes, Andrés
 6 decisiones te esperan.
 Lo que te espera hoy
 6 te toca decidir
@@ -12,21 +12,21 @@ Te toca decidir
 Ver menos
 Papelería
 Carmen Ibarra · $850.00 · Gastos
-Ver o rechazar
-Autorizar Papelería
-Autorizar
+Ver el comprobante
+Aprobar Papelería
+Aprobar
 Comida del equipo
 Marco Ruiz · $480.00 · Viáticos
 Ver o rechazar
-Autorizar Comida del equipo
-Autorizar
+Aprobar Comida del equipo
+Aprobar
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 27 dic 10:46 a 15:40 · Cámaras Plantel Norte
+Pablo Nieto · 27 dic 18:42 a 23:36 · Cámaras Plantel Norte
 Ver o rechazar
 Aprobar Chevrolet Tornado · TSK-77-20
 Aprobar
 Escalera de tijera
-Pablo Nieto · 27 dic · Cámaras Plantel Norte
+Pablo Nieto · 27 dic al 28 dic · Cámaras Plantel Norte
 Ver o rechazar
 Aprobar Escalera de tijera
 Aprobar
@@ -80,11 +80,6 @@ Borradores y envíos
 Ventas
 Ventas
 CRM de vendedores
-Documentos
-Aprobaciones
-Supervisión
-Desempeño
-Almacén
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…

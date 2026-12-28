@@ -1,11 +1,11 @@
 Lámina de accesos para el cliente
 Por empezar
-Actividad · Folio AN-0007
+Administrativa · Folio AN-0007
 Detalle
 Evidencias
 Historial
 Indicaciones generales
-Dejar el área limpia y tomar foto de cada equipo.
+Una lámina por acceso, con medidas.
 1
 Empezar
 2
@@ -14,23 +14,7 @@ Evidencia de lo que hiciste
 Formulario
 4
 Terminar
-Evidencias del equipo
-Actualizar
-Andrés Villalba › Sofía Vega
-Solo lectura: puedes ver todo, no revisar.
-Enviaron 0 de 1 · aprobadas 0 de 1
-En curso
-Sofía Vega
-La ejecuta
-En curso
-Recibió dom 27 dic · 10:41 de Andrés Villalba
-Ocultar
-Empezar
-Pendiente
-Evidencia de lo que hiciste
-Pendiente
 Iniciar actividad
-Empezar
 Queda registrada tu hora real de inicio.
 NEXARA, ir a Inicio
 NEXARA

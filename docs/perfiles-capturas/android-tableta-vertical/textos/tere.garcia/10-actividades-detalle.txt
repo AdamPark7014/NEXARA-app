@@ -1,6 +1,6 @@
-Hugo Paredes
-Ventas
-Atrasado 24 min
+Ana Solís
+Ingeniera de soporte
+Sin actividad
 Hoy
 Semana
 Mes
@@ -10,41 +10,29 @@ A tiempo
 0/0 cerradas
 Eficiencia
 —
-plan 1 h 45 min
+plan 0 min
 real 0 min
 Productividad
 0 %
 0 min
-de 1 h 9 min
+de 24 min
 Cerradas
-0/2
+0/0
 ninguna rechazada
 Entrada hoy
-10:32
+18:36
 Entrada registrada
 Tiempo en sitio
-1 h 9 min
+24 min
 Desde la entrada
 En actividad
 —
 Sin actividad
 Actividad en curso
-AN-0010
-Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
-Por empezar
-Abrir actividad
+Sin actividad abierta en este momento.
 Historial de actividades
 Hoy
-AN-0010 · Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
-Por empezar · avance 0 % · Comercial
-Ver detalle
-Atrasada
-Plan 45 min
-AN-0008 · Cotizar accesos del Colegio Montebello
-Por empezar · avance 0 %
-Ver detalle
-En tiempo
-Plan 1 h
+Sin historial todavía.
 Asignar actividad
 NEXARA, ir a Inicio
 NEXARA

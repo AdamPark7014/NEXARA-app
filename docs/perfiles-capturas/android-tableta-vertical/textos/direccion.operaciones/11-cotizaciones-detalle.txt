@@ -23,6 +23,7 @@ Impuestos
 $2,881.92
 Solo suministro: esta propuesta no cobra instalación.
 Partidas · 2
+Cada importe lleva IVA; el margen se suma en el total.
 Equipos
 2 conceptos
 $17,411.60
@@ -38,7 +39,7 @@ Términos y condiciones
 Abrir los términos
 Quién intervino
 Hugo Paredes
-Ventas · 27 dic
+Ventas · 28 dic
 Elaboró
 Planos y anexos
 Agregar un plano o anexo
