@@ -87,6 +87,13 @@ enum DesempenoForma {
         return f.hechas == 1 ? "1 hecha" : "\(f.hechas) hechas"
     }
 
+    /// Con pocas actividades un «100 %» parecía una calificación: se dice cuántas («3 de 3»).
+    static let minimoParaPorcentaje = 5
+
+    static func enFormaTexto(_ f: ResumenForma) -> String {
+        (1..<minimoParaPorcentaje).contains(f.total) ? "\(f.enForma) de \(f.total)" : pct(f.enFormaPct)
+    }
+
     static func hechas(_ f: ResumenForma?) -> String? {
         guard let f, f.total > 0 else { return nil }
         return [cuenta(f), f.enFormaPct.map { "\(pct($0)) en tiempo y forma" }].compactMap { $0 }.joined(separator: " · ")

@@ -1,6 +1,5 @@
 package mx.nexara.mobile.nativeapp.ui.enterprise
 
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -35,6 +34,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalView
@@ -117,6 +117,17 @@ fun NxLightStatusBarIcons() {
  */
 
 /**
+ * Un botón de lado a lado no pasa de [NxDimens.BotonAnchoMaximo] y queda CENTRADO en su lugar: con el tope a secas, en tableta se iba a
+ * la izquierda y dejaba media pantalla vacía. A lo que ya cabe no le cambia nada.
+ */
+internal fun Modifier.nxTopeDeBoton(): Modifier = layout { medible, limites ->
+    val tope = NxDimens.BotonAnchoMaximo.roundToPx()
+    val pieza = medible.measure(limites.copy(minWidth = minOf(limites.minWidth, tope), maxWidth = minOf(limites.maxWidth, tope)))
+    val ancho = maxOf(pieza.width, limites.minWidth)
+    layout(ancho, pieza.height) { pieza.placeRelative((ancho - pieza.width) / 2, 0) }
+}
+
+/**
  * Acción principal de la pantalla (maquetas aprobadas 16-12-2026): TINTA, oscuro sobre claro y claro sobre oscuro,
  * radio único, 54 dp, ancho completo por omisión. Un solo principal por zona. Quien pasa [containerColor] (el acento del módulo,
  * peligro…) conserva su color con letra blanca.
@@ -141,7 +152,7 @@ fun NxPrimaryButton(
         onClick = onClick,
         enabled = enabled && !loading,
         interactionSource = fuente,
-        modifier = Modifier.widthIn(max = NxDimens.BotonAnchoMaximo).then(modifier).nxPresion(fuente).heightIn(min = if (compacto) NxDimens.BotonCompactoAlto else NxDimens.PrimaryButtonHeight),
+        modifier = modifier.nxTopeDeBoton().nxPresion(fuente).heightIn(min = if (compacto) NxDimens.BotonCompactoAlto else NxDimens.PrimaryButtonHeight),
         shape = NxShapes.Boton,
         colors = ButtonDefaults.buttonColors(
             containerColor = fondo,
@@ -177,7 +188,7 @@ fun NxSecondaryButton(
         onClick = onClick,
         enabled = enabled && !loading,
         interactionSource = fuente,
-        modifier = Modifier.widthIn(max = NxDimens.BotonAnchoMaximo).then(modifier).nxPresion(fuente).heightIn(min = if (compacto) NxDimens.BotonCompactoAlto else NxDimens.PrimaryButtonHeight),
+        modifier = modifier.nxTopeDeBoton().nxPresion(fuente).heightIn(min = if (compacto) NxDimens.BotonCompactoAlto else NxDimens.PrimaryButtonHeight),
         shape = NxShapes.Boton,
         // Maqueta v4 (24-12, igual que iPhone): fondo neutro con un filo fino; el color va solo en la letra.
         border = androidx.compose.foundation.BorderStroke(0.75.dp, NxColors.Border),

@@ -511,7 +511,7 @@ private fun DetallePersona(
                     NxCifrasCompactas(
                         listOfNotNull(
                             NxMetric("indice", "índice", DesempenoRules.indiceTexto(r.indice)),
-                            if (forma != null) NxMetric("forma", "en tiempo y forma", DesempenoForma.pct(forma.enFormaPct)) else NxMetric("plan", "horas planeadas", DesempenoRules.horas(r.horasPlan)),
+                            if (forma != null) NxMetric("forma", "en tiempo y forma", DesempenoForma.enFormaTexto(forma)) else NxMetric("plan", "horas planeadas", DesempenoRules.horas(r.horasPlan)),
                             when {
                                 forma == null -> NxMetric("reales", "horas reales", DesempenoRules.horas(r.horasReales))
                                 forma.estrellas != null -> NxMetric("estrellas", "estrellas", DesempenoForma.estrellas(forma.estrellas).orEmpty())

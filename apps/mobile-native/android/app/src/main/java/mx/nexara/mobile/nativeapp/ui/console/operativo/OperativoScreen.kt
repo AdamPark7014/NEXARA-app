@@ -101,6 +101,9 @@ fun OperativoScreen(
         else -> actividades != null
     }
 
+    val primera = ordenadas?.firstOrNull()?.id
+    mx.nexara.mobile.nativeapp.ui.enterprise.NxAbrirPrimero(primera, filtro = "${state.vista}-${state.terminadas}") { onAbrirActividad(it) }
+
     NxScreenScaffold(isRefreshing = state.refrescando, onRefresh = vm::refrescar) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),

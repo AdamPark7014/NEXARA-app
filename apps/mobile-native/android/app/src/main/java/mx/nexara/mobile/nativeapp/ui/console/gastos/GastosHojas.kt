@@ -186,7 +186,7 @@ internal fun HojaDeGasto(
             DatoDeGasto("Fecha del gasto", GastosRules.fechaLarga(gasto.fechaGasto ?: gasto.fechaSolicitud))
             DatoDeGasto("Categoría", GastosRules.categoriaTexto(gasto))
             DatoDeGasto("De quién", GastosRules.solicitanteTexto(gasto))
-            gasto.actividad?.let { a ->
+            gasto.actividad?.takeUnless { GastosRules.esInterna(it.anNumber) }?.let { a ->
                 val nombre = listOfNotNull(a.anNumber, a.titulo).filter { it.isNotBlank() }.joinToString(" · ")
                 if (nombre.isNotEmpty()) NxRenglonFicha("Actividad", nombre, onClick = LocalAbrirFicha.current.actividad.con(a.id))
             }

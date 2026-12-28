@@ -1156,6 +1156,8 @@ private fun EquipoTab(
         hayDatos = state.personas.isNotEmpty(),
     )
 
+    // En tableta hay lugar para todos: «Ver los 9» escondía a tres con media pantalla libre.
+    val enTableta = mx.nexara.mobile.nativeapp.ui.enterprise.nxVentanaDeEscritorio()
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = contentPadding,
@@ -1302,7 +1304,7 @@ private fun EquipoTab(
                 }
                 secciones.forEach { sec ->
                     val gente = porEstado[sec].orEmpty()
-                    val todas = filtro != null || sec.name in completas || gente.size <= AsistenciaEquipoListas.LIMITE
+                    val todas = filtro != null || enTableta || sec.name in completas || gente.size <= AsistenciaEquipoListas.LIMITE
                     item(key = "seccion-${sec.name}") {
                         NxSeccionMaqueta(
                             titulo = sec.titulo,

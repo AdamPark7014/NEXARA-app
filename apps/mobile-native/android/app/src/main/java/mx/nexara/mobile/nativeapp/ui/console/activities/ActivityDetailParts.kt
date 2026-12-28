@@ -460,7 +460,10 @@ fun ActivityDock(
     // Si la primaria trae el avance en un segundo renglón («Tomar fotos / 2 de 4») se dice en una línea
     // («Tomar fotos · 2 de 4») y necesita todo el ancho.
     val textoPrimario = label.replace("\n", " · ")
-    val enFila = secondary.size == 1 && secondary.first().label.length <= 10 && textoPrimario.length <= 14
+    // En tableta caben todas al lado: dos pisos de botones se comían el detalle.
+    val ancho = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+    val ancha = ancho >= 840 || (ancho >= 600 && secondary.size <= 2)
+    val enFila = secondary.isNotEmpty() && (ancha || secondary.size == 1 && secondary.first().label.length <= 10 && textoPrimario.length <= 14)
     mx.nexara.mobile.nativeapp.ui.enterprise.NxLosaInferior(modifier) {
         Column(
             modifier = Modifier
@@ -478,8 +481,7 @@ fun ActivityDock(
                     icon = icon,
                     modifier = Modifier.weight(if (enFila) 1.5f else 1f),
                 )
-                if (enFila) {
-                    val s = secondary.first()
+                if (enFila) secondary.forEach { s ->
                     NxSecondaryButton(
                         text = s.label,
                         onClick = s.onClick,

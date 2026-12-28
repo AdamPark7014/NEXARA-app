@@ -73,6 +73,7 @@ struct ActividadesAsignarBoton: View {
 struct ActividadesTiraDeCifras: View {
     let items: [NxMetric]
     let seleccion: String?
+    var pie: String? = nil
     let onSelect: (String) -> Void
 
     @Environment(\.dynamicTypeSize) private var tamanoLetra
@@ -83,9 +84,19 @@ struct ActividadesTiraDeCifras: View {
             repeating: GridItem(.flexible(), spacing: 0),
             count: tamanoLetra.isAccessibilitySize ? 2 : max(items.count, 1)
         )
-        LazyVGrid(columns: columnas, spacing: 0) {
-            ForEach(Array(items.enumerated()), id: \.element.clave) { i, m in
-                celda(m, separador: i > 0)
+        VStack(alignment: .leading, spacing: 0) {
+            LazyVGrid(columns: columnas, spacing: 0) {
+                ForEach(Array(items.enumerated()), id: \.element.clave) { i, m in
+                    celda(m, separador: i > 0)
+                }
+            }
+            if let pie {
+                Rectangle().fill(NxColors.borderSubtle).frame(height: 1)
+                Text(pie)
+                    .font(NxV2Type.secundario)
+                    .foregroundStyle(NxColors.fg2)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 10)
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))

@@ -28,6 +28,7 @@ struct AsistenciasEquipoTab: View {
     @State private var completas: Set<String> = []
     /// Cuántos están comiendo ahora; nil mientras no se sabe.
     @State private var enComida: Int?
+    @Environment(\.nxAnchoDePaneles) private var anchoDePaneles
 
     private var soloLoMio: Bool { vm.canRegisterSelf && (vm.tab == .mia || !vm.canManageTeam) }
 
@@ -156,7 +157,8 @@ struct AsistenciasEquipoTab: View {
     }
 
     private func seccion(_ sec: AsistenciaEquipoListas.Seccion, _ gente: [AttendanceDayRow]) -> some View {
-        let todas = filtro != nil || completas.contains(sec.id) || gente.count <= AsistenciaEquipoListas.limite
+        // En iPad hay lugar para todos: «Ver los 9» escondía a tres con media pantalla libre.
+        let todas = filtro != nil || anchoDePaneles != nil || completas.contains(sec.id) || gente.count <= AsistenciaEquipoListas.limite
         let visibles = todas ? gente : Array(gente.prefix(AsistenciaEquipoListas.limite))
         return NxSeccionMaqueta(
             sec.titulo,

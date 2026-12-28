@@ -33,8 +33,11 @@ final class InicioEscritorioRulesTests: XCTestCase {
 
     func testCuatroAreasEnFilaSoloSiHayAncho() {
         XCTAssertEqual(InicioEscritorioRules.areasPorFila(n: 4, ancho: 1232), 4)
-        XCTAssertEqual(InicioEscritorioRules.areasPorFila(n: 4, ancho: 800), 2)
-        XCTAssertEqual(InicioEscritorioRules.areasPorFila(n: 3, ancho: 800), 3)
+        // Adam: «los 4 grandes en una sola fila»; con el iPad parado (768 a 834) también.
+        XCTAssertEqual(InicioEscritorioRules.areasPorFila(n: 4, ancho: 720), 4)
+        XCTAssertEqual(InicioEscritorioRules.areasPorFila(n: 4, ancho: 600), 2)
+        XCTAssertEqual(InicioEscritorioRules.areasPorFila(n: 3, ancho: 720), 3)
+        XCTAssertEqual(InicioEscritorioRules.areasPorFila(n: 3, ancho: 500), 1)
     }
 
     func testAsistenciaYFraseDelDia() {

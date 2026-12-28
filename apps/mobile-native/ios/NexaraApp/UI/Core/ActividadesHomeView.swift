@@ -318,6 +318,7 @@ struct TeamBoardView: View {
                         ActividadesTiraDeCifras(
                             items: ActividadesEquipo.metricas(users),
                             seleccion: filtro?.clave,
+                            pie: ActividadesEquipo.pieDeCifras(users),
                             onSelect: { clave in
                                 let aro = ActividadesAro.allCases.first { $0.clave == clave }
                                 withAnimation(.snappy) { filtro = filtro == aro ? nil : aro }

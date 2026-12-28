@@ -132,6 +132,9 @@ object GastosRules {
         return null
     }
 
+    /** Los administrativos cuelgan de una actividad del sistema (`SYS-ADMIN-GASTOS`): no se enseña ni se abre. */
+    fun esInterna(folio: String?): Boolean = folio.orEmpty().startsWith("SYS-")
+
     /** Solo un autorizado se marca pagado (`markPagado` lo exige). */
     fun puedePagar(row: GastoDto): Boolean = estadoDe(row) == Estado.APROBADO
 

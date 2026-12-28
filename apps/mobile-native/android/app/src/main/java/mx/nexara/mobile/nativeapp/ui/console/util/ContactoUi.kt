@@ -64,6 +64,23 @@ fun NxContactoAcciones(
     val contexto = LocalContext.current
     val acciones = remember(telefono, correo, direccion) { ContactoRules.acciones(telefono, correo, direccion) }
     if (acciones.isEmpty()) return
+    // Una sola acción a todo el ancho se leía como el botón principal de la pantalla: va del tamaño de su palabra.
+    acciones.singleOrNull()?.let { a ->
+        Row(
+            modifier
+                .heightIn(min = 48.dp)
+                .clip(NxShapes.Boton)
+                .background(c.brandSoft)
+                .clickable(role = Role.Button) { abrirContacto(contexto, a) }
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(iconoDe(a.tipo), contentDescription = null, tint = c.brandText, modifier = Modifier.size(20.dp))
+            Text(a.tipo.etiqueta, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.brandText, maxLines = 1)
+        }
+        return
+    }
     Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         acciones.forEach { a ->
             Column(

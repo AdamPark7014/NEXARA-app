@@ -357,7 +357,12 @@ internal fun DetalleDeDecision(
                 elemento.detalle.takeIf { it.isNotBlank() }?.let { "Detalle" to it },
             )
             datos.forEachIndexed { i, (nombre, valor) ->
-                NxFila(principal = valor, secundario = nombre, flecha = false, separador = i < datos.lastIndex)
+                // El nombre del dato va antes que el dato, como en la hoja de un gasto.
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(nombre, style = MaterialTheme.typography.bodySmall, color = NxTheme.colors.fg2)
+                    Text(valor, style = MaterialTheme.typography.bodyLarge, color = NxTheme.colors.fg)
+                }
+                if (i < datos.lastIndex) androidx.compose.material3.HorizontalDivider(color = NxTheme.colors.borderSubtle)
             }
         }
         if (elemento.claveApi == "viaticos") VerLoQueSeFirma(elemento.titulo, "VIATIC", elemento.id)

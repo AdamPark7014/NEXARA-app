@@ -43,8 +43,11 @@ class InicioEscritorioRulesTest {
     @Test
     fun cuatroAreasEnFilaSoloSiHayAncho() {
         assertEquals(4, r.areasPorFila(4, 1232))
-        assertEquals(2, r.areasPorFila(4, 800))
-        assertEquals(3, r.areasPorFila(3, 800))
+        // Adam: «los 4 grandes en una sola fila»; con la tableta parada (768 a 834) también.
+        assertEquals(4, r.areasPorFila(4, 720))
+        assertEquals(2, r.areasPorFila(4, 600))
+        assertEquals(3, r.areasPorFila(3, 720))
+        assertEquals(1, r.areasPorFila(3, 500))
     }
 
     @Test

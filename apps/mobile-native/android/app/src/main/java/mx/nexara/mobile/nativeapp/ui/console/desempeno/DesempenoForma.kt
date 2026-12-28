@@ -39,6 +39,12 @@ object DesempenoForma {
         else -> "${f.hechas} hechas"
     }
 
+    /** Con pocas actividades un «100 %» parecía una calificación: se dice cuántas («3 de 3»). */
+    const val MINIMO_PARA_PORCENTAJE = 5
+
+    fun enFormaTexto(f: ResumenFormaDto): String =
+        if (f.total in 1 until MINIMO_PARA_PORCENTAJE) "${f.enForma} de ${f.total}" else pct(f.enFormaPct)
+
     fun hechas(f: ResumenFormaDto?): String? {
         if (f == null || f.total == 0) return null
         return listOfNotNull(cuenta(f), f.enFormaPct?.let { "${pct(it)} en tiempo y forma" }).joinToString(" · ")

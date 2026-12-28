@@ -113,8 +113,12 @@ object InicioEscritorioRules {
     const val CUADRO_MIN = 128
     const val CUADRO_HUECO = 12
     const val COLUMNAS_MAX = 9
-    /** Desde este ancho de contenido las cuatro áreas van en una sola fila, como la web; si no, de dos en dos. */
-    const val ANCHO_CUATRO_EN_FILA = 960
+    /** Desde aquí las cuatro áreas van en una sola fila (Adam: «los 4 grandes en una sola fila»), también con la tableta parada. */
+    const val ANCHO_CUATRO_EN_FILA = 700
+    /** Con menos, tres áreas apretadas parten las palabras: cada una en su renglón. */
+    const val ANCHO_TRES_EN_FILA = 560
+    /** Un cuadro más angosto lleva el dibujo arriba y el texto debajo, a todo su ancho. */
+    const val CUADRO_ANGOSTO = 260
     /** Con menos (tableta parada) lo que te espera hoy va bajo el saludo, no a su lado. */
     const val ANCHO_CHIPS_AL_LADO = 900
 
@@ -146,7 +150,7 @@ object InicioEscritorioRules {
     fun areasPorFila(n: Int, anchoDp: Int): Int = when {
         n > 3 && anchoDp < ANCHO_CUATRO_EN_FILA -> 2
         // Tres apretadas partían las palabras y dos dejan una sola abajo: cada una en su renglón.
-        n == 3 && anchoDp < 760 -> 1
+        n == 3 && anchoDp < ANCHO_TRES_EN_FILA -> 1
         else -> n.coerceIn(1, 4)
     }
 
@@ -414,7 +418,7 @@ internal fun InicioDeCuadros(
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val porFila = InicioEscritorioRules.areasPorFila(vertientes.size, maxWidth.value.toInt())
                 // Con tres por fila las etiquetas se partían a media palabra («pros-pectos»): ahí cada cifra va en su renglón.
-                val angosto = (maxWidth - 16.dp * (porFila - 1)) / porFila < 260.dp
+                val angosto = (maxWidth - 16.dp * (porFila - 1)) / porFila < InicioEscritorioRules.CUADRO_ANGOSTO.dp
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     vertientes.chunked(porFila).forEach { fila ->
                         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max)) {
@@ -471,11 +475,22 @@ private fun CuadroGrande(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (NxIconoColor.tiene(v.name)) NxIconoColorCuadro(v.name, lado = 48.dp) else NxMosaico(tinta, cuadro.icono(), lado = 48.dp)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        val dibujo = @Composable { if (NxIconoColor.tiene(v.name)) NxIconoColorCuadro(v.name, lado = 48.dp) else NxMosaico(tinta, cuadro.icono(), lado = 48.dp) }
+        val textos = @Composable { m: Modifier ->
+            Column(m, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(v.titulo, fontFamily = InterTight, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(v.frase, fontSize = 13.sp, lineHeight = 17.sp, color = c.fg2, minLines = if (angosto) 3 else 2, maxLines = if (angosto) 3 else 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        if (angosto) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                dibujo()
+                textos(Modifier.fillMaxWidth())
+            }
+        } else {
+            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                dibujo()
+                textos(Modifier.weight(1f))
             }
         }
         // Sin datos no hay número: el renglón ni se dibuja (nunca un cero falso). Tres cifras separadas por una línea fina.
@@ -497,7 +512,7 @@ private fun CuadroGrande(
                             maxLines = 1,
                             modifier = Modifier.widthIn(min = 24.dp).alignByBaseline(),
                         )
-                        Text(n.etiqueta, fontSize = 13.sp, color = c.fg2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.alignByBaseline())
+                        Text(n.etiqueta, fontSize = 13.sp, lineHeight = 16.sp, color = c.fg2, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.alignByBaseline())
                     }
                 }
             }

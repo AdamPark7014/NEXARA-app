@@ -466,4 +466,11 @@ class GastosRulesTest {
         assertEquals("Está esperando a que Dirección o la contadora lo apruebe.", GastosRules.quienSigue(gasto(estatus = "Pendiente", ticket = null)))
         assertNull(GastosRules.quienSigue(gasto(estatus = "Pagado")))
     }
+
+    @Test
+    fun `la actividad del sistema no se enseña`() {
+        assertTrue(GastosRules.esInterna("SYS-ADMIN-GASTOS"))
+        assertFalse(GastosRules.esInterna("AN-0368"))
+        assertFalse(GastosRules.esInterna(null))
+    }
 }

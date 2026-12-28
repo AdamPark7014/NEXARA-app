@@ -187,7 +187,7 @@ struct HojaDeGasto: View {
                 }
             }
 
-            if let actividad = gasto.actividad, let id = actividad.id, !pidiendoMotivo {
+            if let actividad = gasto.actividad, let id = actividad.id, !pidiendoMotivo, !GastosRules.esInterna(actividad.anNumber) {
                 let nombre = [actividad.anNumber, actividad.titulo].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
                 if !nombre.isEmpty { NxRenglonFicha(etiqueta: "Actividad", valor: nombre, ficha: .actividad(id), enHoja: true) }
             }

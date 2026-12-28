@@ -179,6 +179,9 @@ enum GastosRules {
         ].compactMap { $0 }
     }
 
+    /// Los administrativos cuelgan de una actividad del sistema (`SYS-ADMIN-GASTOS`): no se enseña ni se abre.
+    static func esInterna(_ folio: String?) -> Bool { (folio ?? "").hasPrefix("SYS-") }
+
     static func coincide(_ gasto: Gasto, _ consulta: String) -> Bool {
         let q = consulta.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(with: espanol)
         if q.isEmpty { return true }

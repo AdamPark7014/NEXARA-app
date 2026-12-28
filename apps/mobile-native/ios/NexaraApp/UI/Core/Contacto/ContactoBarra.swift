@@ -24,7 +24,7 @@ struct ContactoBarra: View {
                             NxHaptics.tick()
                             if let url = ContactoRules.url(accion, datos) { openURL(url) }
                         } label: {
-                            celda(accion)
+                            celda(accion, sola: acciones.count == 1)
                         }
                         .buttonStyle(NxPressableStyle())
                         .accessibilityLabel(accion.titulo)
@@ -35,8 +35,10 @@ struct ContactoBarra: View {
         }
     }
 
-    private func celda(_ accion: ContactoAccion) -> some View {
-        VStack(spacing: 4) {
+    /// Una sola acción a todo el ancho se leía como el botón principal: va del tamaño de su palabra, con el icono al lado.
+    private func celda(_ accion: ContactoAccion, sola: Bool) -> some View {
+        let acomodo = sola ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 4))
+        return acomodo {
             Image(systemName: accion.systemImage)
                 .font(.system(size: 19, weight: .semibold))
                 .accessibilityHidden(true)
@@ -46,7 +48,8 @@ struct ContactoBarra: View {
                 .minimumScaleFactor(0.8)
         }
         .foregroundStyle(NxColors.brandText)
-        .frame(maxWidth: .infinity, minHeight: 56)
+        .padding(.horizontal, sola ? 16 : 0)
+        .frame(maxWidth: sola ? nil : .infinity, minHeight: sola ? 44 : 56)
         .background(NxColors.brandSoft, in: RoundedRectangle(cornerRadius: NxRadius.boton, style: .continuous))
         .contentShape(RoundedRectangle(cornerRadius: NxRadius.boton, style: .continuous))
     }

@@ -1,6 +1,5 @@
 package mx.nexara.mobile.nativeapp.ui.console.more
 
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
@@ -9,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxTopeDeBoton
 import mx.nexara.mobile.nativeapp.ui.enterprise.Button
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxDimens
@@ -35,7 +35,7 @@ fun MoreBoton(
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.widthIn(max = NxDimens.BotonAnchoMaximo).then(modifier).heightIn(min = NxDimens.PrimaryButtonHeight),
+        modifier = modifier.nxTopeDeBoton().heightIn(min = NxDimens.PrimaryButtonHeight),
         shape = NxShapes.Boton,
         colors = ButtonDefaults.buttonColors(
             containerColor = if (tinta) NxColors.Slate else containerColor,
@@ -62,7 +62,7 @@ fun MoreBotonContorno(
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.widthIn(max = NxDimens.BotonAnchoMaximo).then(modifier).heightIn(min = NxDimens.PrimaryButtonHeight),
+        modifier = modifier.nxTopeDeBoton().heightIn(min = NxDimens.PrimaryButtonHeight),
         shape = NxShapes.Boton,
         // El mismo secundario neutro que `NxSecondaryButton`: el color va en la letra, no en el fondo.
         border = androidx.compose.foundation.BorderStroke(0.75.dp, NxColors.Border),

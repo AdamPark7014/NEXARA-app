@@ -419,6 +419,7 @@ internal fun TeamBoardContent(
                             items = EquipoEstado.metricas(users),
                             seleccion = filtro?.clave,
                             onSelect = { filtro = ActividadesUx.alternarAro(filtro, it) },
+                            pie = EquipoEstado.pieDeCifras(users),
                         )
                     }
                 }

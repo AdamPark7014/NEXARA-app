@@ -388,7 +388,8 @@ fun NxSheet(
         }
     }
     // En tableta la acción va arriba a la derecha, como en iPad: abajo se comía dos renglones del formulario.
-    val accionArriba = nxModoEscritorio() && titulo != null && pie == null && etiquetaDestructiva == null &&
+    val ventana = nxVentana()
+    val accionArriba = nxVentanaDeEscritorio() && titulo != null && pie == null && etiquetaDestructiva == null &&
         onAccion != null && (etiquetaAccion?.length ?: 0) in 1..ACCION_ARRIBA_MAXIMO
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -401,7 +402,7 @@ fun NxSheet(
     ) {
         BackHandler(enabled = protegida || accionCargando || pregunta) { if (!accionCargando) salir() }
         if (preguntando) NxPreguntaSalir(onSalir = { preguntando = false; onDismiss() }, onSeguir = { preguntando = false })
-        CompositionLocalProvider(LocalNxHojaEscrita provides escrita) {
+        CompositionLocalProvider(LocalNxHojaEscrita provides escrita, LocalConfiguration provides ventana) {
             NxHojaContenido(
                 modifier = Modifier.onSizeChanged { alto = it.height },
                 desplazable = desplazable,
@@ -428,7 +429,7 @@ fun NxSheet(
 /** El ancho de la hoja: el de Material en el teléfono y uno de formulario cómodo en la tableta. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun nxAnchoDeHoja(): androidx.compose.ui.unit.Dp = if (nxModoEscritorio()) 760.dp else androidx.compose.material3.BottomSheetDefaults.SheetMaxWidth
+private fun nxAnchoDeHoja(): androidx.compose.ui.unit.Dp = if (nxVentanaDeEscritorio()) 760.dp else androidx.compose.material3.BottomSheetDefaults.SheetMaxWidth
 
 /** Lo más largo que cabe junto al título sin apretarlo («Mandar a revisión»). */
 private const val ACCION_ARRIBA_MAXIMO = 22

@@ -256,6 +256,13 @@ object EquipoEstado {
         )
     }
 
+    /** Quienes tienen actividad y no la han iniciado no están en ninguna celda: sin decirlo, las cifras no suman el equipo. */
+    fun pieDeCifras(users: List<TeamBoardUserDto>): String? = when (val n = users.count(ActividadesListaRules::porEmpezar)) {
+        0 -> null
+        1 -> "1 persona más por empezar su actividad"
+        else -> "$n personas más por empezar su actividad"
+    }
+
     /** «Todos 8 · Trabajando 3 · Atrasados 1 · Sin actividad 1 · Libres 3». */
     fun filtros(users: List<TeamBoardUserDto>): List<Filtro> {
         if (users.isEmpty()) return emptyList()

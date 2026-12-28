@@ -93,4 +93,12 @@ final class DesempenoFormaTests: XCTestCase {
         XCTAssertFalse(d.veDetalle)
         XCTAssertTrue(F.motivos(d.actividades).isEmpty)
     }
+
+    func testConPocasActividadesSeDiceCuantas() {
+        var f = ResumenForma()
+        f.total = 3; f.enForma = 3; f.enFormaPct = 100
+        XCTAssertEqual(DesempenoForma.enFormaTexto(f), "3 de 3")
+        f.total = 5; f.enForma = 4; f.enFormaPct = 80
+        XCTAssertEqual(DesempenoForma.enFormaTexto(f), DesempenoForma.pct(80))
+    }
 }

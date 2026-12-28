@@ -136,7 +136,7 @@ internal fun ActividadesAsignarBoton(onFormatos: (() -> Unit)?, onIa: (() -> Uni
 
 /** Las cifras del equipo en UNA tarjeta de celdas iguales; tocar una filtra y tocarla otra vez vuelve a todos. */
 @Composable
-internal fun ActividadesTiraDeCifras(items: List<NxMetric>, seleccion: String?, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
+internal fun ActividadesTiraDeCifras(items: List<NxMetric>, seleccion: String?, onSelect: (String) -> Unit, modifier: Modifier = Modifier, pie: String? = null) {
     if (items.isEmpty()) return
     val c = NxTheme.colors
     // Con letra grande, dos por renglón: en cuatro se cortaría la palabra.
@@ -175,6 +175,10 @@ internal fun ActividadesTiraDeCifras(items: List<NxMetric>, seleccion: String?, 
                     }
                 }
             }
+        }
+        if (pie != null) {
+            HorizontalDivider(color = c.borderSubtle)
+            Text(pie, fontSize = 13.sp, color = c.fg2, modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp))
         }
     }
 }

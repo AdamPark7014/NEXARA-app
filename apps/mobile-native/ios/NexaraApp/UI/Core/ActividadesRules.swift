@@ -944,6 +944,13 @@ enum ActividadesEquipo {
         }
     }
 
+    /// Quienes tienen actividad y no la han iniciado no están en ninguna celda: sin decirlo, las cifras no suman el equipo.
+    static func pieDeCifras(_ users: [TeamBoardUser]) -> String? {
+        let n = resumen(users).porEmpezar
+        if n == 0 { return nil }
+        return n == 1 ? "1 persona más por empezar su actividad" : "\(n) personas más por empezar su actividad"
+    }
+
     /// Tira de cifras del equipo en cuatro celdas, una por aro y con el mismo nombre que su
     /// filtro; con la pizarra vacía no se pinta nada. Las cifras van en color de TEXTO y solo
     /// cuando piden acción (atrasados en rojo; sin actividad en ámbar si alguien está en

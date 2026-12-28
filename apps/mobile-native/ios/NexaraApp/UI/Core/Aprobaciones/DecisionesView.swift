@@ -507,6 +507,23 @@ struct DecisionDetalleView: View {
     @State private var incidencia: IncidenciaAbierta?
     @State private var cargo: IncidenciaAbierta?
 
+    /// El nombre del dato va antes que el dato, como en la hoja de un gasto.
+    private func dato(_ nombre: String, _ valor: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(nombre)
+                .font(NxType.bodySmall)
+                .foregroundStyle(NxColors.fg2)
+            Text(valor)
+                .font(NxType.bodyMedium)
+                .foregroundStyle(NxColors.fg)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, NxSpacing.screenH)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
     var body: some View {
         Group {
             if let (grupo, elemento) = DecisionesRules.buscar(modelo.decisiones, llave: llave) {
@@ -556,8 +573,9 @@ struct DecisionDetalleView: View {
                     }
                 }
                 NxFormGroup {
-                    if let persona = elemento.persona, !persona.isEmpty { NxFormRow(persona, detalle: "Lo pide") }
-                    if !elemento.detalle.isEmpty { NxFormRow(elemento.detalle, detalle: "Detalle") }
+                    if let persona = elemento.persona, !persona.isEmpty { dato("Lo pide", persona) }
+                    if elemento.persona?.isEmpty == false, !elemento.detalle.isEmpty { NxInsetDivider() }
+                    if !elemento.detalle.isEmpty { dato("Detalle", elemento.detalle) }
                 }
                 if grupo.clave == .viaticos, NxFicha.viatico(elemento.id).seAbre {
                     NxRenglonFicha(etiqueta: "Ver completo", valor: DecisionesRules.tituloElemento(elemento), ficha: .viatico(elemento.id), enHoja: true)

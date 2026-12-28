@@ -16,8 +16,12 @@ enum InicioEscritorioRules {
     static let cuadroMin: CGFloat = 128
     static let cuadroHueco: CGFloat = 12
     static let columnasMax = 9
-    /// Desde este ancho de contenido las cuatro áreas van en una sola fila, como la web; si no, de dos en dos.
-    static let anchoCuatroEnFila: CGFloat = 960
+    /// Desde aquí las cuatro áreas van en una sola fila (Adam: «los 4 grandes en una sola fila»), también con el iPad parado.
+    static let anchoCuatroEnFila: CGFloat = 700
+    /// Con menos, tres áreas apretadas parten las palabras: cada una en su renglón.
+    static let anchoTresEnFila: CGFloat = 560
+    /// Un cuadro más angosto lleva el dibujo arriba y el texto debajo, a todo su ancho.
+    static let cuadroAngosto: CGFloat = 260
     /// Con menos (iPad parado) lo que te espera hoy va bajo el saludo, no a su lado.
     static let anchoChipsAlLado: CGFloat = 900
 
@@ -49,7 +53,7 @@ enum InicioEscritorioRules {
     static func areasPorFila(n: Int, ancho: CGFloat) -> Int {
         if n > 3 && ancho < anchoCuatroEnFila { return 2 }
         // Tres apretadas partían las palabras y dos dejan una sola abajo: cada una en su renglón.
-        if n == 3 && ancho < 760 { return 1 }
+        if n == 3 && ancho < anchoTresEnFila { return 1 }
         return min(max(n, 1), 4)
     }
 
@@ -540,12 +544,13 @@ struct InicioEscritorioView<Resumen: View>: View {
     /// Las cuatro áreas en una fila si hay ancho; si no, de dos en dos.
     private var cuadrosGrandes: some View {
         let porFila = InicioEscritorioRules.areasPorFila(n: vertientes.count, ancho: anchoCuadricula)
+        let angosto = (anchoCuadricula - 16 * CGFloat(porFila - 1)) / CGFloat(porFila) < InicioEscritorioRules.cuadroAngosto
         let filas = stride(from: 0, to: vertientes.count, by: porFila).map { Array(vertientes[$0..<min($0 + porFila, vertientes.count)]) }
         return VStack(spacing: 16) {
             ForEach(Array(filas.enumerated()), id: \.offset) { _, fila in
                 HStack(alignment: .top, spacing: 16) {
                     ForEach(fila) { cuadro in
-                        CuadroGrandeEscritorio(cuadro: cuadro, cifras: modelo.cifrasVertientes[cuadro.vertiente], leyendo: !modelo.cifrasLeidas) {
+                        CuadroGrandeEscritorio(cuadro: cuadro, cifras: modelo.cifrasVertientes[cuadro.vertiente], leyendo: !modelo.cifrasLeidas, angosto: angosto) {
                             NxHaptics.tick()
                             OperativoRules.areaPedida = OperativoRules.area(deTarjeta: cuadro.vertiente)
                             if let modulo = cuadro.modulo { camino.append(destino(de: modulo)) } else { onActividades() }
@@ -620,6 +625,8 @@ private struct CuadroGrandeEscritorio: View {
     let cifras: CifrasDeVertientes.Cifras?
     /// Mientras llegan, el cuadro guarda su renglón: aparecían de golpe y empujaban todo lo de abajo.
     let leyendo: Bool
+    /// El dibujo arriba y las cifras en renglones: con cuatro en fila y el iPad parado, al lado no cabe la palabra.
+    let angosto: Bool
     let abrir: () -> Void
 
     private var numeros: [InicioEscritorioRules.Cifra] {
@@ -669,7 +676,8 @@ private struct CuadroGrandeEscritorio: View {
                     Text(n.etiqueta)
                         .font(NxV2Type.secundario)
                         .foregroundStyle(NxColors.fg2)
-                        .lineLimit(1)
+                        .multilineTextAlignment(.leading)
+                        .lineLimit(2)
                 }
             }
         }
@@ -679,7 +687,8 @@ private struct CuadroGrandeEscritorio: View {
         let forma = RoundedRectangle(cornerRadius: 20, style: .continuous)
         Button(action: abrir) {
             VStack(alignment: .leading, spacing: 14) {
-                HStack(alignment: .top, spacing: 12) {
+                let acomodo = angosto ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+                acomodo {
                     if NxIconoColor.tiene(cuadro.vertiente.rawValue) {
                         NxIconoColorCuadro(clave: cuadro.vertiente.rawValue, lado: 48)
                     } else {
@@ -693,9 +702,10 @@ private struct CuadroGrandeEscritorio: View {
                         Text(cuadro.vertiente.frase)
                             .font(NxV2Type.secundario)
                             .foregroundStyle(NxColors.fg2)
-                            .lineLimit(3)
+                            .lineLimit(3, reservesSpace: angosto)
+                            .multilineTextAlignment(.leading)
                     }
-                    Spacer(minLength: 0)
+                    if !angosto { Spacer(minLength: 0) }
                 }
                 // Sin datos no hay número: el renglón ni se dibuja (nunca un cero falso).
                 if numeros.isEmpty, leyendo {
@@ -705,9 +715,13 @@ private struct CuadroGrandeEscritorio: View {
                 }
                 if !numeros.isEmpty {
                     // Con tres por fila las etiquetas se partían a media palabra («pros-pectos»): ahí cada cifra va en su renglón.
-                    ViewThatFits(in: .horizontal) {
-                        cifrasEnColumnas
+                    if angosto {
                         cifrasEnRenglones
+                    } else {
+                        ViewThatFits(in: .horizontal) {
+                            cifrasEnColumnas
+                            cifrasEnRenglones
+                        }
                     }
                 }
                 Spacer(minLength: 0)

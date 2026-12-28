@@ -83,4 +83,11 @@ class DesempenoFormaTest {
         assertEquals("Qué te bajó la semana", f.tituloDeMotivos(Periodo.SEMANA, soyYo = true))
         assertEquals("Qué le bajó el mes", f.tituloDeMotivos(Periodo.MES, soyYo = false))
     }
+
+    @Test
+    fun `con pocas actividades se dice cuantas y no un porcentaje`() {
+        assertEquals("3 de 3", DesempenoForma.enFormaTexto(ResumenFormaDto(total = 3, hechas = 3, enForma = 3, enFormaPct = 100)))
+        assertEquals(DesempenoForma.pct(80), DesempenoForma.enFormaTexto(ResumenFormaDto(total = 5, hechas = 5, enForma = 4, enFormaPct = 80)))
+        assertEquals(DesempenoForma.pct(null), DesempenoForma.enFormaTexto(ResumenFormaDto()))
+    }
 }

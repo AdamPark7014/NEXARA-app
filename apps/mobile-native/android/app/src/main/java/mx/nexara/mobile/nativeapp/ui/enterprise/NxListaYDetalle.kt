@@ -86,8 +86,20 @@ fun nxDosPaneles(): Boolean {
 fun NxPanel(anchoDp: Int, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val base = LocalConfiguration.current
     val propia = remember(base, anchoDp) { Configuration(base).apply { screenWidthDp = anchoDp } }
-    CompositionLocalProvider(LocalConfiguration provides propia) { Box(modifier) { content() } }
+    // Un panel dentro de otro conserva la ventana de verdad, la del de más afuera.
+    val ventana = LocalNxVentana.current ?: base
+    CompositionLocalProvider(LocalConfiguration provides propia, LocalNxVentana provides ventana) { Box(modifier) { content() } }
 }
+
+/** La ventana completa cuando se está dentro de un [NxPanel]; `null` fuera de paneles. */
+val LocalNxVentana = compositionLocalOf<Configuration?> { null }
+
+/** Lo que mide la ventana aunque se pregunte desde un panel: una hoja sale encima de los dos, no dentro de uno. */
+@Composable
+fun nxVentana(): Configuration = LocalNxVentana.current ?: LocalConfiguration.current
+
+@Composable
+fun nxVentanaDeEscritorio(): Boolean = nxVentana().let { NxAdaptable.modoEscritorio(it.screenWidthDp, it.screenHeightDp) }
 
 /** El panel de la izquierda: del ancho que toca y con una línea fina a su derecha. */
 @Composable
