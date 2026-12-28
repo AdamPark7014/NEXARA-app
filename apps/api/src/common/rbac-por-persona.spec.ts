@@ -54,7 +54,6 @@ describe('RbacGuard: almacén y herramientas por persona', () => {
     ['POST', '/api/catalog/products'],
     ['PUT', '/api/tool-requests/inventory/1'],
     ['PUT', '/api/tool-requests/kits/1/inspeccion-programada'],
-    ['POST', '/api/vehicles/inventory'],
     ['PATCH', '/api/vehicles/inventory/1'],
   ])('Iván sí: %s %s', async (metodo, url) => {
     await expect(pasa(IVAN, metodo, url)).resolves.toBe(true);
@@ -63,6 +62,8 @@ describe('RbacGuard: almacén y herramientas por persona', () => {
   it.each([
     ['DELETE', '/api/stock/1'],
     ['DELETE', '/api/tool-requests/1'],
+    // Adam, 28-12-2026: las unidades las dan de alta Liz y rango alto; Iván solo corrige.
+    ['POST', '/api/vehicles/inventory'],
     ['DELETE', '/api/vehicles/inventory/1'],
     ['GET', '/api/users'],
     ['POST', '/api/employee-payments'],
