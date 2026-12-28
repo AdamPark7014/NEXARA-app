@@ -1120,7 +1120,7 @@ function Contenido({
           </div>
         ) : null}
 
-        <div className={s.entrada} data-chat={enChat ? "true" : undefined}>
+        <div className={s.entrada} data-chat={enChat ? "true" : undefined} data-escrito={texto.trim() && !escuchando ? "true" : undefined}>
           {dictado.soportado ? (
             <div className={s.micro} data-activo={escuchando ? "true" : undefined}>
               <span className={s.anillo} aria-hidden="true" />

@@ -729,6 +729,11 @@ textarea.instruccion {
 .entrada[data-chat="true"] .botonMicro {
   width: 44px;
   height: 44px;
+}
+
+/* Al contestar, o con el pedido ya escrito, manda el botón de texto: el micrófono baja a suave. */
+.entrada[data-chat="true"] .botonMicro,
+.entrada[data-escrito="true"] .botonMicro {
   background: var(--ui-brand-soft);
   color: var(--ui-brand-text);
   box-shadow: none;
