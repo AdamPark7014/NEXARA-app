@@ -37,8 +37,8 @@ Proyecto
 Servicio
 Cliente final
 Subtotal (con margen 20 %)
-$18,012.00
 Impuestos
+$2,881.92
 Solo suministro: esta propuesta no cobra instalación.
 Cada importe lleva IVA; el margen se suma en el total.
 Total

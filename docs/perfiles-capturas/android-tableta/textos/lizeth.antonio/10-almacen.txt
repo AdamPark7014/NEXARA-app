@@ -27,7 +27,6 @@ Hace falta un conteo
 Nunca se ha contado
 Programar
 Faltan costos para saber cuánto vale el inventario
-Aquí ves su detalle sin perder la lista.
 Cable UTP Cat 6
 Cerrar
 610 metros
@@ -35,6 +34,8 @@ UTP-C6 · Almacén central
 Apartar material o liberarlo
 Avisar cuando queden
 Con esa cantidad o menos, el producto sale como «Bajo mínimo». Con 0 no avisa.
+Últimos movimientos
+Todavía no se mueve
 Registrar movimiento
 NEXARA, ir a Inicio
 NEXARA

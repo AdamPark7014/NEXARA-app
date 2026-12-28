@@ -2,7 +2,7 @@ Volver
 Gastos
 Reporte por fechas
 Registrar gasto
-Por aprobar: $850.00
+Por aprobar: $850.00, 1 gasto esperando
 $850.00
 Por aprobar
 Todos
@@ -29,6 +29,8 @@ Categoría
 Otro
 De quién
 Carmen Ibarra
+Actividad
+SYS-ADMIN-GASTOS · Gastos administrativos
 Comprobante
 Comprobante del gasto
 Falta que Dirección o la contadora lo apruebe.

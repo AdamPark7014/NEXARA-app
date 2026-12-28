@@ -1,9 +1,9 @@
 Resumen
 Reglas
 Empresa
-Actualizado 27 dic, 19:28
-por corregir: 4
-4
+Actualizado 27 dic, 23:40
+por corregir: 5
+5
 por corregir
 Aprobaciones detenidas
 Ninguna pasó de su plazo
@@ -13,13 +13,12 @@ Por corregir
 Importante · Personal
 6 personas con un rol que no coincide con su puesto
 Importante · Personal
+1 actividad abierta dura más de un día o no cabe en una jornada
+Por revisar · Actividades
 1 actividad finalizada con evidencia sin aprobar
 Por revisar · Actividades
 1 actividad finalizada sin fecha de término
 Por revisar · Actividades
-Datos que Nexara encontró mal.
-Cómo está Nexara
-Servidor y servicios
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…

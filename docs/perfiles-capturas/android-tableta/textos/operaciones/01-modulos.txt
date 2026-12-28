@@ -1,5 +1,5 @@
 Domingo, 27 de diciembre
-Buenas tardes, Diego
+Buenas noches, Diego
 Lo que te espera hoy
 3 / 3 con entrada
 3 / 3
@@ -13,15 +13,9 @@ en obra
 por cerrar
 0
 en riesgo
-Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
+Servicios, Clientes de servicio y sus sucursales
 Servicios
 Clientes de servicio y sus sucursales
-0
-clientes
-0
-tickets abiertos
-0
-anteriores
 Comercial, Clientes que solo piden suministro de equipo
 Comercial
 Clientes que solo piden suministro de equipo

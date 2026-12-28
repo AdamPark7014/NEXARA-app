@@ -1,5 +1,11 @@
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
+en obra
+por cerrar
+en riesgo
 Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
+clientes
+tickets abiertos
+anteriores
 Comercial, Clientes que solo piden suministro de equipo
 Comercial
 Clientes que solo piden suministro de equipo
@@ -76,7 +82,7 @@ Ver o rechazar
 Aprobar Comida del equipo
 Aprobar
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 27 dic 18:42 a 23:36 · Cámaras Plantel Norte
+Pablo Nieto · 27 dic 22:52 a 28 dic 03:46 · Cámaras Plantel Norte
 Ver o rechazar
 Aprobar Chevrolet Tornado · TSK-77-20
 Aprobar

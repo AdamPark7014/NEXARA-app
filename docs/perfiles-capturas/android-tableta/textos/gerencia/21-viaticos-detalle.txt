@@ -35,8 +35,7 @@ Solicitado: $480.00
 Aprobado: sin dato
 Comprobado: $0.00
 Saldo: sin dato
-Todavía no subes tickets contra este anticipo.
-Falta subir tickets por $480.00.
+Aprobar o rechazar
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…

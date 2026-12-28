@@ -69,7 +69,7 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-     34 403 GET /api/gps/team · usuario 10 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
+     30 403 GET /api/gps/team · usuario 10 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
       2 403 GET /api/vehicles/por-actividad/4 · usuario 10 · No puedes ver los vehículos de esta actividad
       2 403 GET /api/users/assignable · usuario 10 · Tu rol (administrativo) no puede acceder a GET /api/users/assignable
       2 403 GET /api/me/activities/4/herramientas · usuario 10 · Esta actividad no está asignada a ti

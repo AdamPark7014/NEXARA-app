@@ -1,5 +1,4 @@
-operaciones: no volví a encontrar «Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores»
-direccion.operaciones: no volví a encontrar «Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores»
+direccion.operaciones: no volví a encontrar «Servicios, Clientes de servicio y sus sucursales»
 
 Un día de trabajo por la API:
 ok    checar entrada (operaciones) 

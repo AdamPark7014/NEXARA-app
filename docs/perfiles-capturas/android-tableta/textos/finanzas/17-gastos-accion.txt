@@ -21,8 +21,8 @@ Otro
 ¿Cuándo?
 Hoy
 Ayer
+26 dic
 25 dic
-24 dic
 Otra fecha: sin fecha
 Captura cuánto se gastó
 Registrar gasto

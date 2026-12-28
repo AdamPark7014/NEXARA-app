@@ -1,5 +1,5 @@
 Domingo, 27 de diciembre
-Buenas tardes, Ana
+Buenas noches, Ana
 Módulos
 Actividades
 Actividades
@@ -38,10 +38,10 @@ Cargar gasolina
 Sacar vehículo
 Sacar vehículo
 Tu día
-En jornada desde 18:35, GPS activo, llevas 24 min
-En jornada desde 18:35
+En jornada desde 22:46, GPS activo, llevas 27 min
+En jornada desde 22:46
 GPS activo
-24 min
+27 min
 hoy
 Comida
 Terminar jornada

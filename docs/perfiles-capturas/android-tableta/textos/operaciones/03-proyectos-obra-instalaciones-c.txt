@@ -17,6 +17,7 @@ En curso
 Cambiar el estado del proyecto
 Cámaras Plantel Norte
 Diego Santillán · Responsable
+Cliente
 Colegio Montebello
 Editar el plan
 Toca: instalación
@@ -43,8 +44,6 @@ Fecha de fin
 Objetivo y entregable
 Cronograma
 Equipo con su papel
-Trabajo cerrado
-Acta de entrega
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…

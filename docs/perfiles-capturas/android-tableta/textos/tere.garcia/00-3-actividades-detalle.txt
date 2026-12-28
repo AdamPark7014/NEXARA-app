@@ -23,7 +23,7 @@ Qué actividades ver: Todas
 Necesitan algo
 Sin actividad
 Ana Solís
-Sin actividad hace 8 min
+Sin actividad hace 10 min
 Escribir a Ana Solís
 Trabajando
 Ver tiempos
@@ -57,15 +57,15 @@ real 0 min
 Productividad
 0 %
 0 min
-de 8 min
+de 10 min
 Cerradas
 0/0
 ninguna rechazada
 Entrada hoy
-18:35
+22:46
 Entrada registrada
 Tiempo en sitio
-8 min
+10 min
 Desde la entrada
 En actividad
 —

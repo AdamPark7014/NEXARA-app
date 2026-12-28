@@ -1,6 +1,35 @@
-No tienes material pedido
-Pide lo que necesitas y aquí ves si ya está apartado, qué te entregaron y qué falta comprobar.
-Pedir material
+Volver
+Almacén
+Bajo mínimo
+Inventario
+Lotes y caducidad
+Buscar por producto, SKU o almacén
+Buscar por producto, SKU o almacén
+4 productos
+Cable UTP Cat 6
+En existencia
+Hay 610 metros · Almacén central
+Conector RJ45 Cat 6
+En existencia
+Hay 200 piezas · Almacén central
+Cámara domo 4 MP
+En existencia
+Hay 6 piezas · Almacén central
+Tubo conduit 3/4
+En existencia
+Hay 45 piezas · 12 reservados · Almacén central
+Material para el personal
+Pedir, asignar, entregar y comprobar
+Faltan costos para saber cuánto vale el inventario
+4 artículos · 4 sin costo capturado
+Elige un producto o un movimiento
+Aquí ves su detalle sin perder la lista.
+Cable UTP Cat 6
+Cerrar
+610 metros
+UTP-C6 · Almacén central
+Últimos movimientos
+Todavía no se mueve
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
@@ -9,6 +38,3 @@ Cambiar a tema oscuro
 Notificaciones, 1 sin leer
 1
 Mi perfil
-Volver
-Material
-Pedir material
