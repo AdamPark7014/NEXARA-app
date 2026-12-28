@@ -4526,6 +4526,9 @@ internal fun ChatMessageCard(
     val bubbleColor = if (isOwn) ChatColores.BurbujaPropia else NxColors.Card
     val primaryTextColor = if (isOwn) Color.White else NxColors.Slate
     val metaTextColor = if (isOwn) Color.White else NxColors.Muted
+    // Un sticker o un mensaje de video solo va sin burbuja, como en WhatsApp; la hora lleva su propio fondo para leerse.
+    val suelto = (ChatMedios.esSticker(msg.attachmentUrl) || ChatMedios.esVideo(msg.attachmentUrl)) &&
+        CuerpoAdjunto.textoVisible(msg.body, msg.attachmentName) == null && msg.replyCount == 0 && carril == null
     val bubbleShape = RoundedCornerShape(
         topStart = 16.dp,
         topEnd = 16.dp,
@@ -4552,8 +4555,8 @@ internal fun ChatMessageCard(
                 .widthIn(max = if (compact) 240.dp else 300.dp)
                 .clip(bubbleShape)
                 // Chat premium: lo mío con el degradado de marca; lo de los demás, la tarjeta con borde.
-                .then(if (isOwn) Modifier.background(chatDegradadoMarca(), bubbleShape) else Modifier.background(bubbleColor))
-                .then(if (isOwn) Modifier else Modifier.border(1.dp, NxColors.Border, bubbleShape))
+                .then(if (suelto) Modifier else if (isOwn) Modifier.background(chatDegradadoMarca(), bubbleShape) else Modifier.background(bubbleColor))
+                .then(if (isOwn || suelto) Modifier else Modifier.border(1.dp, NxColors.Border, bubbleShape))
                 // Las acciones del mensaje (responder, reaccionar, fijar…) salen al mantener pulsado:
                 // sin un ⋮ en cada burbuja.
                 .combinedClickable(
@@ -4561,7 +4564,7 @@ internal fun ChatMessageCard(
                     onLongClick = { menuExpanded = true },
                     onLongClickLabel = "Más acciones del mensaje",
                 )
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .then(if (suelto) Modifier else Modifier.padding(horizontal = 12.dp, vertical = 8.dp)),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             carril?.let { ChatEtiquetaCarril(it, metaTextColor) }
@@ -4638,7 +4641,7 @@ internal fun ChatMessageCard(
             msg.attachmentUrl?.takeIf { it.isNotBlank() }?.let { url ->
                 val name = msg.attachmentName?.takeIf { it.isNotBlank() } ?: "Adjunto"
                 if (ChatMedios.esVideo(url)) {
-                    ChatVideoRedondo(url = url, nombre = msg.attachmentName, duracionMs = msg.duracionMs, propia = isOwn)
+                    ChatVideoRedondo(url = url, nombre = msg.attachmentName, duracionMs = msg.duracionMs, propia = isOwn && !suelto)
                 } else if (ChatMedios.esSticker(url)) {
                     NxAsyncImage(model = toAbsoluteAssetUrl(url), contentDescription = "Sticker", modifier = Modifier.size(144.dp), contentScale = ContentScale.Fit)
                 } else if (NotaDeVozRules.esNotaDeVoz(msg.attachmentName ?: url)) {
@@ -4689,6 +4692,7 @@ internal fun ChatMessageCard(
                 }
             }
             Row(
+                modifier = if (suelto) Modifier.background(bubbleColor, CircleShape).padding(horizontal = 8.dp, vertical = 2.dp) else Modifier,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

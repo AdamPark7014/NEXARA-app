@@ -204,6 +204,13 @@ struct ChatMessageCard: View {
             || (msg.attachmentName.isEmpty && ChatV2Rules.esNotaDeVoz(nombre: msg.attachmentUrl))
     }
 
+    /// Un sticker o un mensaje de video solo va sin burbuja, como en WhatsApp; la hora lleva su propio fondo para leerse.
+    private var suelto: Bool {
+        (ChatMedios.esSticker(url: msg.attachmentUrl, nombre: msg.attachmentName)
+            || ChatMedios.esVideo(url: msg.attachmentUrl, nombre: msg.attachmentName))
+            && textoVisible.isEmpty && msg.replyCount == 0 && carril == nil
+    }
+
     /// La mía en verde lleno con texto blanco (5.6:1, paridad Android 07-12) y la ajena en la superficie de
     /// tarjeta con filo: de un vistazo se sabe qué dije yo.
     private var bubbleColor: Color { isOwn ? ChatColores.burbujaPropia : NxColors.card }
@@ -335,18 +342,23 @@ struct ChatMessageCard: View {
                 reactionChips
             }
             meta
+                .padding(.horizontal, suelto ? 8 : 0)
+                .padding(.vertical, suelto ? 2 : 0)
+                .background { if suelto { Capsule().fill(bubbleColor) } }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        .padding(.horizontal, suelto ? 0 : 12)
+        .padding(.vertical, suelto ? 0 : 8)
         .background {
-            if isOwn {
+            if suelto {
+                Color.clear
+            } else if isOwn {
                 bubbleShape.fill(gradientePropio)
             } else {
                 bubbleShape.fill(NxColors.card)
             }
         }
         // La ajena lleva un filo de 1 pt (como Android): blanca sobre el fondo gris claro se despegaba poco.
-        .overlay { if !isOwn { bubbleShape.strokeBorder(NxColors.border, lineWidth: 1) } }
+        .overlay { if !isOwn && !suelto { bubbleShape.strokeBorder(NxColors.border, lineWidth: 1) } }
     }
 
     // MARK: Cabecera
@@ -518,7 +530,7 @@ struct ChatMessageCard: View {
         if !url.isEmpty {
             if ChatMedios.esVideo(url: url, nombre: msg.attachmentName) {
                 ChatVideoRedondo(
-                    url: url, nombre: msg.attachmentName, duracionMs: msg.duracionMs, propia: isOwn, bloqueado: toquesBloqueados
+                    url: url, nombre: msg.attachmentName, duracionMs: msg.duracionMs, propia: isOwn && !suelto, bloqueado: toquesBloqueados
                 )
             } else if ChatMedios.esSticker(url: url, nombre: msg.attachmentName) {
                 AuthenticatedImage(url: url, contentMode: .fit, background: Color.clear)
