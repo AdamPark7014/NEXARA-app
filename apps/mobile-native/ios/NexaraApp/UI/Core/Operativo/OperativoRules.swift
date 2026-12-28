@@ -54,10 +54,23 @@ enum OperativoRules {
 
     private static let meses = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
 
+    /// El día de México de una fecha con hora: «2026-12-28T05:59Z» es el 27. La medianoche UTC es una fecha sola y se queda en su día.
+    static func fechaMexico(_ iso: String?) -> String? {
+        guard let t = iso?.trimmingCharacters(in: .whitespaces), !t.isEmpty else { return nil }
+        let dia = String(t.prefix(10))
+        if t.count <= 10 || t.dropFirst(10).hasPrefix("T00:00") { return dia }
+        let lector = ISO8601DateFormatter()
+        lector.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let conMilisegundos = lector.date(from: t)
+        lector.formatOptions = [.withInternetDateTime]
+        guard let fecha = conMilisegundos ?? lector.date(from: t) else { return dia }
+        return hoyMexico(fecha)
+    }
+
     /// Días desde el 1-1-1970 de `aaaa-mm-dd` (algoritmo civil). nil si no se lee.
     static func dia(de iso: String?) -> Int? {
-        guard let iso else { return nil }
-        let p = String(iso.trimmingCharacters(in: .whitespaces).prefix(10)).split(separator: "-")
+        guard let texto = fechaMexico(iso) else { return nil }
+        let p = texto.split(separator: "-")
         guard p.count == 3, let y0 = Int(p[0]), let m = Int(p[1]), let d = Int(p[2]), (1...12).contains(m), (1...31).contains(d) else { return nil }
         let y = m <= 2 ? y0 - 1 : y0
         let era = (y >= 0 ? y : y - 399) / 400
@@ -91,12 +104,12 @@ enum OperativoRules {
 
     /// «Venció hace 2 días», «Para hoy», «Para mañana» o «Para el 18 dic». nil sin fecha.
     static func entrega(_ iso: String?, hoy: String) -> (texto: String, tono: NxTone)? {
-        guard let d = dia(de: iso), let base = dia(de: hoy), let iso else { return nil }
+        guard let d = dia(de: iso), let base = dia(de: hoy) else { return nil }
         let n = d - base
         if n < 0 { return (n == -1 ? "Venció ayer" : "Venció hace \(-n) días", .danger) }
         if n == 0 { return ("Para hoy", .warning) }
         if n == 1 { return ("Para mañana", .neutral) }
-        let p = String(iso.trimmingCharacters(in: .whitespaces).prefix(10)).split(separator: "-")
+        let p = self.iso(dia: d).split(separator: "-")
         return ("Para el \(Int(p[2]) ?? 0) \(meses[(Int(p[1]) ?? 1) - 1])", .neutral)
     }
 

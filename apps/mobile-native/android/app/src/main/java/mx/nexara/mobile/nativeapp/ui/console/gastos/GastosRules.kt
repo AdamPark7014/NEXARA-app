@@ -135,10 +135,13 @@ object GastosRules {
     /** Solo un autorizado se marca pagado (`markPagado` lo exige). */
     fun puedePagar(row: GastoDto): Boolean = estadoDe(row) == Estado.APROBADO
 
+    /** Finanzas no aprueba gastos (Adam, 28-12-2026): se le dice que no espera nada de su parte. Sin comprobante sí falta algo. */
+    private const val NADA_QUE_HACER = " Tú no tienes que hacer nada."
+
     /** Para quien solo lo mira: qué falta y quién lo hace. Lo pagado o rechazado no espera a nadie. */
     fun quienSigue(row: GastoDto): String? = when {
-        puedeAutorizar(row) -> "Falta que Dirección o la contadora lo apruebe."
-        puedePagar(row) -> "Ya está aprobado. Falta que Dirección o la contadora lo pague."
+        puedeAutorizar(row) -> "Está esperando a que Dirección o la contadora lo apruebe." + NADA_QUE_HACER.takeUnless { sinComprobante(row) }.orEmpty()
+        puedePagar(row) -> "Ya está aprobado: Dirección o la contadora lo paga." + NADA_QUE_HACER.takeUnless { sinComprobante(row) }.orEmpty()
         else -> null
     }
 

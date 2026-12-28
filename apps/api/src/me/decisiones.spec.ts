@@ -75,6 +75,9 @@ describe('«Lo que me toca decidir»', () => {
     });
     expect(grupos[0]!.elementos[0]!.detalle).toBe('27 dic 09:00 a 18:30 · Plantel Norte · Llevar cable');
     expect(grupos[1]!.elementos[0]!.detalle).toBe('27 dic al 30 dic · Acme · Subir cámaras');
+    // Con la primera firma puesta se dice qué falta: volvía a salir igual y parecía que no se había aprobado.
+    const conUna = armarDecisiones({ actor: { id: 1, isSuperAdmin: true }, gastos: [], vehiculos: [{ id: 3, approvalStep: 1, motivoUso: 'Llevar cable' }], herramientas: [], cotizaciones: [] });
+    expect(conUna.grupos[0]!.elementos[0]!.detalle).toBe('Falta la firma final · Llevar cable');
     expect(horarioDeVehiculo('2026-12-27T15:00:00Z', '2026-12-28T16:00:00Z')).toBe('27 dic 09:00 a 28 dic 10:00');
     expect(horarioDeVehiculo(null, null)).toBeNull();
     expect(diasDePrestamo('2026-12-27', '2026-12-27')).toBe('27 dic');

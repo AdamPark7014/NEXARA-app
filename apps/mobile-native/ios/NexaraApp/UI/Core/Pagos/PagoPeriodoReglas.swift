@@ -10,6 +10,9 @@ struct PeriodoNomina: Hashable {
 
 /// Fechas, cuentas y textos de pagar un periodo — espejo de `PagoPeriodoRules.kt`. Los importes los calcula el API.
 enum PagoPeriodoReglas {
+    /// El aviso de la API «Tiene 1 h 2 min extra sin aprobar…»: ahí se ofrece ir a aprobarlas.
+    static func faltanHorasPorAprobar(_ avisos: [String]?) -> Bool { (avisos ?? []).contains { $0.contains("extra sin aprobar") } }
+
     enum Tipo: String, CaseIterable, Hashable {
         case semana = "Semana"
         case quincena = "Quincena"

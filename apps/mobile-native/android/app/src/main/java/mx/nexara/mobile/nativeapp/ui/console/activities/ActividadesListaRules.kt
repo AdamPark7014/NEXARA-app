@@ -102,7 +102,7 @@ object ActividadesListaRules {
             val abierta = user.openActivities.orEmpty().firstOrNull()
             val lugar = abierta?.cliente?.trim()?.takeIf { it.isNotEmpty() } ?: abierta?.proyecto?.trim()?.takeIf { it.isNotEmpty() }
             val texto = listOfNotNull(lugar, EquipoEstado.queHace(user)).joinToString(" · ")
-            if ((user.enCorreccion ?: 0) > 0) Linea("Corrigiendo · $texto", NxTone.Warning) else Linea(texto)
+            if ((user.enCorreccion ?: 0) > 0) Linea("Corrigiendo · $texto", NxTone.Warning) else Linea(if (user.activityStartedAt == null && avance(user) == null) "Por empezar · $texto" else texto)
         }
         EquipoAro.LIBRE -> Linea(haceDe(user.idleSinceAt, ahora)?.let { "Terminó hace $it" } ?: "Acaba de terminar")
         EquipoAro.SIN_ACTIVIDAD -> when (EquipoEstado.motivoSinActividad(user)) {

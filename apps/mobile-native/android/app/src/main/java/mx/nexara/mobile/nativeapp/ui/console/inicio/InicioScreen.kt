@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.inicio
 
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.LocationOn
 import mx.nexara.mobile.nativeapp.ui.theme.NxTokens
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBellButton
@@ -245,7 +246,9 @@ fun InicioScreen(
     val tuLugar: @Composable () -> Unit = {
         TuLugarTarjeta(lugar = state.miLugar, periodo = state.periodoLugar, onPeriodo = vm::cambiarPeriodoLugar, onAbrir = onOpenDesempeno)
     }
-    val aviso = remember(state.open, user?.id) { InicioRules.aviso(state.open, user?.id) }
+    val aviso = remember(state.open, user?.id, state.esDireccion) {
+        if (state.esDireccion) InicioRules.avisoDeDireccion(state.open, user?.id) else InicioRules.aviso(state.open, user?.id)
+    }
     // El tablero de dirección ya trae las firmas del flujo y las evidencias, con su hoja: ahí no se repiten.
     val conTablero = state.esDireccion && state.ceo != null && state.error == null &&
         FestivoRules.estado(state.festivos, CoreActivityKinds.todayInMexico()) != FestivoRules.Estado.DESCANSA
@@ -1066,7 +1069,11 @@ internal fun AvisoCard(aviso: InicioRules.Aviso, onClick: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                if (aviso.tono == InicioRules.Tono.WARNING) Icons.Outlined.Pause else Icons.Outlined.WarningAmber,
+                when (aviso.tono) {
+                    InicioRules.Tono.WARNING -> Icons.Outlined.Pause
+                    InicioRules.Tono.INFO -> Icons.Outlined.CalendarMonth
+                    else -> Icons.Outlined.WarningAmber
+                },
                 contentDescription = null,
                 tint = tinta,
                 modifier = Modifier.size(20.dp),

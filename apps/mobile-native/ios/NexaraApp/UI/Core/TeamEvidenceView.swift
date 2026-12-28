@@ -614,6 +614,8 @@ struct TeamEvidenceView: View {
     @State private var data: TeamEvidenceResponse?
     @State private var loading = true
     @State private var error: String?
+    /// Quien no participa no puede verlas: «Reintentar» nunca iba a servir.
+    @State private var ajena = false
     @State private var reload = 0
     @State private var notice: String?
     @State private var review: TeamEvidenceReviewRequest?
@@ -654,6 +656,10 @@ struct TeamEvidenceView: View {
             loaded(data)
         } else if loading {
             TeamLoadingText()
+        } else if ajena {
+            Text("Las ven quien la hace y su jefe.")
+                .font(.system(size: 13))
+                .foregroundStyle(NxColors.muted)
         } else if let error {
             TeamRetryRow(message: error) { reload += 1 }
         }
@@ -776,6 +782,7 @@ struct TeamEvidenceView: View {
             error = nil
         } catch {
             if Task.isCancelled { return }
+            if case .http(403, _)? = error as? ApiError { ajena = true } else { ajena = false }
             self.error = TeamEvidenceUI.loadMessage(error)
         }
     }
@@ -791,6 +798,7 @@ struct TeamEvidenceCompactView: View {
 
     @State private var data: TeamEvidenceResponse?
     @State private var loading = true
+    @State private var ajena = false
     @State private var error: String?
     @State private var reload = 0
 
@@ -808,6 +816,10 @@ struct TeamEvidenceCompactView: View {
             loaded(data)
         } else if loading {
             TeamLoadingText()
+        } else if ajena {
+            Text("Las ven quien la hace y su jefe.")
+                .font(.system(size: 13))
+                .foregroundStyle(NxColors.muted)
         } else if let error {
             TeamRetryRow(message: error) { reload += 1 }
         }
@@ -860,6 +872,7 @@ struct TeamEvidenceCompactView: View {
             error = nil
         } catch {
             if Task.isCancelled { return }
+            if case .http(403, _)? = error as? ApiError { ajena = true } else { ajena = false }
             self.error = TeamEvidenceUI.loadMessage(error)
         }
     }

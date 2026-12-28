@@ -94,6 +94,7 @@ struct ReunionesView: View {
         .task(id: fase == .active) { if fase == .active { await modelo.vigilar() } }
         .task(id: "\(vista.rawValue) \(modelo.hoy)") { await cargarVista() }
         .sheet(item: $hoja, onDismiss: { (destino, alCerrarHoja) = (alCerrarHoja ?? destino, nil) }) { presentada($0) }
+        .nxAbrirPrimero(primera) { destino = .ficha($0, grabar: false) }
         .nxDetalle(
             item: $destino,
             id: { if case .ficha(let id, grabar: _) = $0 { return id } else { return nil } },
@@ -109,6 +110,12 @@ struct ReunionesView: View {
         case .minutas: await modelo.cargarMinutas()
         case .llamadas: await historial.cargar()
         }
+    }
+
+    /// La que está pasando o la siguiente de la agenda: con una sola junta el panel decía «Elige una reunión».
+    private var primera: Int? {
+        guard vista == .agenda, let t = modelo.tablero else { return nil }
+        return t.ahora?.first?.id ?? t.agenda?.first?.id
     }
 
     /// Sin nada en la agenda no hay qué elegir: en iPad la pantalla usa todo el ancho.

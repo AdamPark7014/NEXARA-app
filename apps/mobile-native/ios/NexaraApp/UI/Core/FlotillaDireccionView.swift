@@ -384,12 +384,14 @@ private func nxTonoDeFlotilla(_ tono: FlotillaRules.Tono) -> NxTone {
 /// palabras; «Rechazar» (pide el motivo en su hoja) y «Aprobar» en la misma fila.
 private struct FilaSolicitudVehiculo: View {
     let solicitud: SolicitudPorAprobar
+    private var faltaLaFinal: Bool { (solicitud.approvalStep ?? 0) > 0 }
     let decidiendo: Bool
     let onRechazar: () -> Void
     let onAprobar: () -> Void
 
     private var detalles: [String] {
         [
+            faltaLaFinal ? "Ya tiene la primera firma: falta la final" : nil,
             FlotillaRules.quienPide(solicitud),
             FlotillaRules.rango(inicio: solicitud.fechaInicioSolicitada, fin: solicitud.fechaFinSolicitada),
             solicitud.actividad?.titulo?.nilSiVacio,
@@ -413,7 +415,7 @@ private struct FilaSolicitudVehiculo: View {
                 .buttonStyle(.plain)
                 .disabled(decidiendo)
                 .accessibilityIdentifier("flotilla-rechazar-\(solicitud.id)")
-                NxBotonDeFila(titulo: decidiendo ? "Enviando…" : "Aprobar", habilitado: !decidiendo, accion: onAprobar)
+                NxBotonDeFila(titulo: decidiendo ? "Enviando…" : faltaLaFinal ? "Dar firma final" : "Aprobar", habilitado: !decidiendo, accion: onAprobar)
                     .accessibilityIdentifier("flotilla-aprobar-\(solicitud.id)")
             }
             .padding(.horizontal, NxSpacing.screenH)

@@ -261,6 +261,10 @@ internal fun ReunionesPantalla(
 ) {
     // Con la agenda vacía no hay qué elegir: en tableta la pantalla usa todo el ancho.
     NxSoloLista(viendo.vista == VistaReuniones.AGENDA && s.tablero != null && s.tablero.agenda.isNullOrEmpty() && s.tablero.ahora.isNullOrEmpty())
+    if (viendo.vista == VistaReuniones.AGENDA) {
+        val primera = s.tablero?.ahora?.firstOrNull()?.id ?: s.tablero?.agenda?.firstOrNull()?.id
+        mx.nexara.mobile.nativeapp.ui.enterprise.NxAbrirPrimero(primera) { acciones.abrir(it) }
+    }
     // «Grabar» y «Nueva reunión» en la barra, igual que en iPhone: lo primero que se ve es la agenda.
     if (acciones.grabar != null || acciones.nueva != null) {
         NxCabeceraAcciones {

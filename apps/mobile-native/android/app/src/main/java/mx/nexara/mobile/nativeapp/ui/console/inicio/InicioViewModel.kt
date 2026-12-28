@@ -141,6 +141,7 @@ class InicioViewModel(app: Application) : AndroidViewModel(app) {
         cargarFestivos(enVivo)
         if (_state.value.esDireccion) {
             cargarCeo(initial, enVivo)
+            cargarLoMioDeDireccion()
             return
         }
         if (!_state.value.tieneActividades) {
@@ -311,6 +312,15 @@ class InicioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Última carga del tablero de dirección: los avisos en vivo no lo vuelven a pedir antes de 30 s. */
     private var ceoCargadoMs = 0L
+
+    /** Lo suyo de dirección, sin estorbar al tablero: si falla o su puesto no lleva actividades (403), simplemente no sale. */
+    private fun cargarLoMioDeDireccion() {
+        if (!_state.value.tieneActividades) return
+        viewModelScope.launch {
+            val r = withContext(Dispatchers.IO) { runCatching { repo.myActivities().open.orEmpty() } }
+            r.onSuccess { mias -> _state.update { it.copy(open = mias) } }
+        }
+    }
 
     /** El tablero de dirección: ocho consultas a la vez, cada una se pinta al llegar. */
     private fun cargarCeo(initial: Boolean, enVivo: Boolean) {

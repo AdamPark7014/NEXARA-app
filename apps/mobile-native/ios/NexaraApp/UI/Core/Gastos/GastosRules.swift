@@ -84,8 +84,10 @@ enum GastosRules {
 
     /// Para quien solo lo mira: qué falta y quién lo hace. Lo pagado o rechazado no espera a nadie.
     static func quienSigue(_ gasto: Gasto) -> String? {
-        if puedeAutorizar(gasto) { return "Falta que Dirección o la contadora lo apruebe." }
-        if puedePagar(gasto) { return "Ya está aprobado. Falta que Dirección o la contadora lo pague." }
+        // Finanzas no aprueba gastos (Adam, 28-12-2026): se le dice que no espera nada de su parte. Sin comprobante sí falta algo.
+        let nada = sinComprobante(gasto) ? "" : " Tú no tienes que hacer nada."
+        if puedeAutorizar(gasto) { return "Está esperando a que Dirección o la contadora lo apruebe." + nada }
+        if puedePagar(gasto) { return "Ya está aprobado: Dirección o la contadora lo paga." + nada }
         return nil
     }
 

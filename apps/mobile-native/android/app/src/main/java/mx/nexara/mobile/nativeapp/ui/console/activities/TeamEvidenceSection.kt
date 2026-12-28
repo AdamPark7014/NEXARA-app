@@ -132,6 +132,7 @@ fun TeamEvidenceSection(
     var reload by remember { mutableIntStateOf(0) }
     var visor by remember { mutableStateOf<Pair<List<EvidencePhoto>, Int>?>(null) }
     var revisando by remember { mutableStateOf<Pair<TeamEvidenceMemberDto, RevisionInicial>?>(null) }
+    var ajena by remember(activityId) { mutableStateOf(false) }
     var aviso by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(activityId, refreshKey, reload) {
@@ -140,6 +141,7 @@ fun TeamEvidenceSection(
             data = withContext(Dispatchers.IO) { repo.teamEvidence(activityId) }
             error = null
         } catch (e: Exception) {
+            ajena = (e as? retrofit2.HttpException)?.code() == 403
             error = e.toUserMessage("No se pudieron cargar las evidencias del equipo")
         } finally {
             loading = false
@@ -153,7 +155,12 @@ fun TeamEvidenceSection(
         }
     }
 
+    // Quien no participa no puede verlas: «Reintentar» nunca iba a servir, así que se dice y ya.
     val current = data
+    if (current == null && ajena) {
+        Text("Las ven quien la hace y su jefe.", fontSize = 13.sp, color = NxColors.Fg2)
+        return
+    }
     if (current == null) {
         if (loading) {
             NxSkeletonList(itemCount = 2, itemHeight = 72.dp)

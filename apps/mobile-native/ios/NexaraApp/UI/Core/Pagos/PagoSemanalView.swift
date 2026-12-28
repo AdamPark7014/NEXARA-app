@@ -67,13 +67,32 @@ struct PagoSemanalView: View {
     )
     @State private var datos: PagoSemana?
     @State private var error: String?
-    @State private var abierta: PagoFila?
+    @State private var abierta: Abierta?
     @State private var prenomina = false
-    @State private var control = false
     @State private var consulta = ""
     /// Los recibos de nómina de la semana (dirección y contabilidad). `nil` = sin permiso, sin señal o aún no llegan: la
     /// lista se pinta igual, sin la marca de recibo.
     @State private var recibos: RecibosDeSemana?
+
+    /// Lo que se abre: la cuenta de alguien o el control de la semana. En iPad va al panel derecho.
+    private enum Abierta: Hashable, Identifiable {
+        case cuenta(PagoFila), control
+        var id: Self { self }
+        /// El control no es de nadie: va con un número negativo.
+        var idEnPanel: Int? {
+            switch self {
+            case .cuenta(let fila): return fila.userId
+            case .control: return -1
+            }
+        }
+    }
+
+    private var primera: Abierta? {
+        guard let datos else { return nil }
+        if datos.montosOcultos == true { return .control }
+        let filas = datos.filas ?? []
+        return (filas.first { HorariosReglas.centavos($0.saldo?.saldo) > 0 } ?? filas.first).map(Abierta.cuenta)
+    }
 
     /// A partir de cuántas personas aparece la búsqueda.
     private static let umbralBusqueda = 6
@@ -104,22 +123,26 @@ struct PagoSemanalView: View {
         .sheet(isPresented: $prenomina) {
             PrenominaView(desde: lunes, hasta: min(HorariosReglas.sumar(lunes, 6), hoy), onCreados: { Task { await cargar() } })
         }
-        .sheet(isPresented: $control) {
-            ControlSemanaView(lunes: lunes, onCambio: { Task { await cargar() } })
-        }
+        // En iPad el panel derecho no se queda vacío: RH entra al control de la semana; dirección, a la primera cuenta por pagar.
+        .nxAbrirPrimero(primera?.idEnPanel, filtro: lunes) { _ in abierta = primera }
         .nxHojaODetalle(
             item: $abierta,
-            id: { $0.userId },
-            activo: datos?.montosOcultos != true,
+            id: { $0.idEnPanel },
             vacio: "Elige a una persona", "Aquí ves su cuenta sin perder la lista."
-        ) { fila in
-            DetallePagoView(
-                lunes: lunes,
-                fila: fila,
-                reciboInicial: RecibosNominaRules.vigente(de: fila.userId, en: recibos?.items ?? []),
-                puedeEmitirRecibo: recibos?.puedeEmitir == true,
-                onPagado: { Task { await cargar() } }
-            )
+        ) { que in
+            switch que {
+            case .control:
+                // Al cambiar de semana se lee la nueva desde cero.
+                ControlSemanaView(lunes: lunes, onCambio: { Task { await cargar() } }).id(lunes)
+            case .cuenta(let fila):
+                DetallePagoView(
+                    lunes: lunes,
+                    fila: fila,
+                    reciboInicial: RecibosNominaRules.vigente(de: fila.userId, en: recibos?.items ?? []),
+                    puedeEmitirRecibo: recibos?.puedeEmitir == true,
+                    onPagado: { Task { await cargar() } }
+                )
+            }
         }
     }
 
@@ -190,7 +213,7 @@ struct PagoSemanalView: View {
             titulo: "Control de la semana",
             subtitulo: "Días, descuentos y cierre de cada persona",
             chevron: true,
-            onClick: { control = true }
+            onClick: { abierta = .control }
         )
     }
 
@@ -242,7 +265,7 @@ struct PagoSemanalView: View {
         // Recibo de nómina de la persona en la semana (el vigente: uno anulado no cuenta).
         let recibo = RecibosNominaRules.vigente(de: fila.userId, en: recibos?.items ?? [])
         let estadoRecibo = recibo.map { RecibosNominaRules.estado($0) }
-        return Button { abierta = fila } label: {
+        return Button { abierta = .cuenta(fila) } label: {
             HStack(spacing: NxSpacing.s) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(fila.nombre ?? "")

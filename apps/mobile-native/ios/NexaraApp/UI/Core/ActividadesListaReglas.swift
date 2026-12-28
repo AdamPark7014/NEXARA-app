@@ -93,7 +93,8 @@ enum ActividadesListaReglas {
             let lugar = ActividadesTexto.limpio(abierta?.cliente) ?? ActividadesTexto.limpio(abierta?.proyecto)
             let texto = [lugar, ActividadesEquipo.queHace(user)].compactMap { $0 }.joined(separator: " · ")
             if (user.enCorreccion ?? 0) > 0 { return Linea(texto: "Corrigiendo · \(texto)", tono: .warning) }
-            return Linea(texto: texto)
+            // Ya se la asignaron, pero nadie la ha iniciado: no está «trabajando».
+            return Linea(texto: user.activityStartedAt == nil && avance(user) == nil ? "Por empezar · \(texto)" : texto)
         case .libre:
             guard let minutos = ActividadesTexto.minutosDesde(user.idleSinceAt, ahora: ahora), minutos >= 1 else {
                 return Linea(texto: "Acaba de terminar")

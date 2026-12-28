@@ -5,6 +5,11 @@
 
 
 
+- **2026-12-28 08:07 UTC · claude-code · hilo «Rehacer los módulos en el teléfono».** Tableta de pie (calificada de 6.5 a 8.5) y Nómina/Reuniones, Android, iPhone y iPad, EN LOCAL, SIN COMPILAR y SIN DESPLEGAR:
+  - Nómina: el control de la semana vive en el panel derecho; se abre sola la primera cuenta por pagar (o el control, si no ve montos); desde la cuenta se va a capturar el sueldo o a aprobar horas extra, solo si la cuenta tiene esas pantallas. Sin cambios de cálculo ni permisos. Reuniones abre sola la que está pasando o la siguiente.
+  - Operativo usa el día de México cuando la fecha trae hora. Lo atrasado va primero en «Ahora». Quien no ha iniciado sale «Por empezar». Evidencias ajenas (403) sin «Reintentar».
+  - Vehículos: con una firma puesta dice que falta la final y el botón es «Dar firma final»; la bandeja lo dice desde la API (`decisiones.service.ts`). Dirección ve en Inicio su propia actividad.
+  - Adam, 28-12: «No» a que finanzas apruebe gastos. Sin botón y texto claro en las dos apps; la web no traía esa frase. El servidor pide `contabilidad.manage` (no se tocó).
 - **2026-12-28 07:47 UTC · claude-code · hilo «Rehacer los módulos en el teléfono».** Tableta acostada (calificada de 5 a 6.5), lo grave corregido en Android y iPad, EN LOCAL, SIN COMPILAR y SIN DESPLEGAR:
   la decisión de una evidencia va después de verla; quien ejecuta ve su día a lo ancho y los módulos en la columna angosta (Android; en iPad falta revisar capturas);
   en Control, «Sin uso» abre la ficha de la persona; «Siguiente, sin iniciar» en vez de «Actividad en curso» si no ha empezado; en Viáticos el panel sigue al filtro;

@@ -59,9 +59,18 @@ object OperativoRules {
 
     private val MESES = listOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
 
+    /** El día de México de una fecha con hora: «2026-12-28T05:59Z» es el 27. La medianoche UTC es una fecha sola y se queda en su día. */
+    fun fechaMexico(iso: String?): String? {
+        val t = iso?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        if (t.length <= 10 || t.startsWith("T00:00", 10)) return t.take(10)
+        return runCatching {
+            java.time.OffsetDateTime.parse(t).atZoneSameInstant(java.time.ZoneId.of("America/Mexico_City")).toLocalDate().toString()
+        }.getOrDefault(t.take(10))
+    }
+
     /** Días desde el 1-1-1970 de una fecha `aaaa-mm-dd` (algoritmo civil, sin `java.time`). null si no se lee. */
     fun diaDe(iso: String?): Long? {
-        val t = iso?.trim()?.take(10) ?: return null
+        val t = fechaMexico(iso) ?: return null
         val p = t.split("-")
         if (p.size != 3) return null
         val y0 = p[0].toIntOrNull() ?: return null
@@ -85,7 +94,7 @@ object OperativoRules {
             n == 0L -> "Para hoy" to NxTone.Warning
             n == 1L -> "Para mañana" to NxTone.Neutral
             else -> {
-                val p = iso!!.trim().take(10).split("-")
+                val p = deDia(dia).split("-")
                 "Para el ${p[2].toInt()} ${MESES[p[1].toInt() - 1]}" to NxTone.Neutral
             }
         }

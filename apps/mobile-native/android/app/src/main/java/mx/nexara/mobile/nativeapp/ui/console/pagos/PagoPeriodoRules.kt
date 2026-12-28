@@ -17,6 +17,9 @@ data class Periodo(val desde: LocalDate, val hasta: LocalDate) {
 
 /** Fechas, cuentas y textos de pagar un periodo. Sin Android: se prueba solo. Los importes los calcula el API. */
 object PagoPeriodoRules {
+    /** El aviso de la API «Tiene 1 h 2 min extra sin aprobar…»: ahí se ofrece ir a aprobarlas. */
+    fun faltanHorasPorAprobar(avisos: List<String>?): Boolean = avisos.orEmpty().any { "extra sin aprobar" in it }
+
     enum class Tipo(val texto: String) { SEMANA("Semana"), QUINCENA("Quincena"), MES("Mes"), FECHAS("Fechas") }
 
     const val EFECTIVO = "efectivo"

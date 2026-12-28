@@ -39,6 +39,9 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 
+/** El control semanal en el panel derecho de la tableta: negativo, no es el id de nadie. */
+internal const val ID_CONTROL_SEMANA = -1L
+
 private enum class FormularioDeSemana { Descuento, Ajuste, Nota, Reabrir }
 
 /**
@@ -199,6 +202,8 @@ internal fun ControlSemanaHoja(lunes: LocalDate, personaInicial: Long? = null, o
         )
 
         else -> NxSheet(
+
+            idEnPanel = ID_CONTROL_SEMANA,
             onDismiss = { if (!ocupado) onCerrar() },
             titulo = "Control de la semana",
             subtitulo = PagoSemanalRules.titulo(lunes),
@@ -272,6 +277,7 @@ private fun HojaPersona(
     val editar = c.permisos?.editar == true
     val verMontos = c.permisos?.verMontos == true
     NxSheet(
+        idEnPanel = ID_CONTROL_SEMANA,
         onDismiss = onVolver,
         titulo = fila.nombre.orEmpty().ifEmpty { "Sin nombre" },
         subtitulo = ControlSemanaRules.resumenPersona(fila),
@@ -359,6 +365,7 @@ private fun HojaPersona(
 @Composable
 private fun HojaDia(d: DiaControlDto, ocupado: Boolean, error: String?, onVolver: () -> Unit, onElegir: (String?) -> Unit) {
     NxSheet(
+        idEnPanel = ID_CONTROL_SEMANA,
         onDismiss = onVolver,
         titulo = HorariosRules.diaConMayuscula(d.fecha),
         subtitulo = ControlSemanaRules.detalleDia(d),
@@ -391,6 +398,7 @@ private fun HojaDescuento(fila: FilaControlDto, ocupado: Boolean, error: String?
     var importe by remember { mutableStateOf("") }
     val falta = ControlSemanaRules.faltaDescuento(concepto, importe)
     NxSheet(
+        idEnPanel = ID_CONTROL_SEMANA,
         onDismiss = onVolver,
         titulo = "Agregar descuento",
         subtitulo = fila.nombre,
@@ -413,6 +421,7 @@ private fun HojaAjuste(fila: FilaControlDto, ocupado: Boolean, error: String?, o
     var motivo by remember { mutableStateOf("") }
     val falta = ControlSemanaRules.faltaAjuste(importe, motivo)
     NxSheet(
+        idEnPanel = ID_CONTROL_SEMANA,
         onDismiss = onVolver,
         titulo = "Ajustar pago",
         subtitulo = fila.nombre,
@@ -447,6 +456,7 @@ private fun HojaTexto(
     var texto by remember { mutableStateOf(inicial) }
     val motivo = falta(texto)
     NxSheet(
+        idEnPanel = ID_CONTROL_SEMANA,
         onDismiss = onVolver,
         titulo = titulo,
         subtitulo = subtitulo,

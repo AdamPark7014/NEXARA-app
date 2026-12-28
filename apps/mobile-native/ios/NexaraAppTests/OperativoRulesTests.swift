@@ -7,6 +7,9 @@ final class OperativoRulesTests: XCTestCase {
         XCTAssertEqual(OperativoRules.iso(dia: OperativoRules.dia(de: "2026-12-31")! + 1), "2027-01-01")
         XCTAssertEqual(OperativoRules.iso(dia: OperativoRules.dia(de: "2028-02-28")! + 1), "2028-02-29")
         XCTAssertNil(OperativoRules.dia(de: "ayer"))
+        // Con hora, el día es el de México; la medianoche UTC es una fecha sola.
+        XCTAssertEqual(OperativoRules.fechaMexico("2026-12-28T05:59:00.000Z"), "2026-12-27")
+        XCTAssertEqual(OperativoRules.fechaMexico("2026-12-28T00:00:00.000Z"), "2026-12-28")
     }
 
     func testEntregaContraHoy() {

@@ -22,6 +22,9 @@ class OperativoRulesTest {
         assertEquals("2027-01-01", OperativoRules.deDia(OperativoRules.diaDe("2026-12-31")!! + 1))
         assertEquals("2028-02-29", OperativoRules.deDia(OperativoRules.diaDe("2028-02-28")!! + 1))
         assertNull(OperativoRules.diaDe("ayer"))
+        // Con hora, el día es el de México; la medianoche UTC es una fecha sola.
+        assertEquals("2026-12-27", OperativoRules.fechaMexico("2026-12-28T05:59:00.000Z"))
+        assertEquals("2026-12-28", OperativoRules.fechaMexico("2026-12-28T00:00:00.000Z"))
     }
 
     @Test

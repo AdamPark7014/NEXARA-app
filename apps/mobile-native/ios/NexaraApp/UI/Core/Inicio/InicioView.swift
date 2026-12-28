@@ -150,7 +150,7 @@ struct InicioView: View {
                 // En un día de descanso no se checa (el servidor rechaza la entrada): no se ofrece «Iniciar»
                 // ni el aviso de la actividad que sigue; la banda del festivo es todo lo de hoy.
                 if festivo != .descansa {
-                    if let aviso = InicioRules.aviso(store.open, miId: myId) {
+                    if let aviso = esDireccion ? InicioRules.avisoDeDireccion(store.open, miId: myId) : InicioRules.aviso(store.open, miId: myId) {
                         InicioAvisoCard(aviso: aviso) {
                             if let id = aviso.activityId { onOpenActivity(id, nil) }
                         }
@@ -208,6 +208,7 @@ struct InicioView: View {
                 if let previo = ultimoEnVivoDireccion, ahora.timeIntervalSince(previo) < 30 { return }
                 ultimoEnVivoDireccion = ahora
                 refreshToken += 1
+                await store.load(enabled: tieneActividades)
             } else {
                 await store.load(enabled: tieneActividades)
             }
@@ -296,7 +297,7 @@ struct InicioView: View {
         let total = store.hechasHoy + store.open.count
         // La ya entregada cuenta como hecha: solo falta que su jefe la revise (igual que Desempeño).
         let hechas = store.hechasHoy + store.open.filter(InicioRules.yaEnviada).count
-        return tieneActividades && total > 0 ? (hechas, total) : nil
+        return tieneActividades && !esDireccion && total > 0 ? (hechas, total) : nil
     }
 
     /// Las 3 vertientes. Solo salen a quien lleva Proyectos o Clientes.
@@ -580,7 +581,8 @@ struct InicioView: View {
         let modeloDecidir = decidir
         let porDecidir = Task { await modeloDecidir.refrescar() }
         // Dirección: su tablero lo pide `InicioDirectorModelo` (con el `refreshToken` de arriba); aquí no se repite.
-        await store.load(enabled: tieneActividades && !esDireccion)
+        // Sus propias actividades sí: si su puesto no las lleva, el 403 las deja fuera.
+        await store.load(enabled: tieneActividades)
         if tieneAsistencia {
             await attendance.loadMine()
             await ShiftGpsTracker.shared.resumeIfNeeded()
@@ -1124,7 +1126,7 @@ private struct InicioAvisoCard: View {
         let tono = aviso.tono
         Button(action: onTap) {
             HStack(alignment: .center, spacing: 12) {
-                Image(systemName: tono == .warning ? "pause" : "exclamationmark.triangle")
+                Image(systemName: tono == .warning ? "pause" : tono == .info ? "calendar" : "exclamationmark.triangle")
                     .font(.system(size: 17, weight: .regular))
                     .foregroundStyle(tono.tinta)
                     .frame(width: 36, height: 36)

@@ -210,6 +210,8 @@ data class SolicitudVehiculoDto(
     val id: Long? = null,
     /** `Pendiente` · `Aprobado` · `Rechazado`. Sigue `Pendiente` mientras falten pasos de la cadena. */
     val estatusAprobacion: String? = null,
+    /** Cuántas firmas lleva: con 1 falta la final. */
+    val approvalStep: Int? = null,
     val nombreVehiculo: String? = null,
     val placasVehiculo: String? = null,
     val motivoUso: String? = null,

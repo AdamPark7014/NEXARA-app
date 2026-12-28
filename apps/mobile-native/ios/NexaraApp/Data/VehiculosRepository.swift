@@ -232,6 +232,8 @@ struct SolicitudPorAprobar: Decodable, Identifiable, Hashable {
     var motivoUso: String?
     /// `Pendiente` | `Aprobado` | `Rechazado`.
     var estatusAprobacion: String = ""
+    /// Cuántas firmas lleva: con 1 falta la final.
+    var approvalStep: Int?
     var fechaInicioSolicitada: String?
     var fechaFinSolicitada: String?
     var solicitante: ConductorRef?
@@ -239,7 +241,7 @@ struct SolicitudPorAprobar: Decodable, Identifiable, Hashable {
     var actividad: ViaticoActividadRef?
 
     private enum CodingKeys: String, CodingKey {
-        case id, nombreVehiculo, placasVehiculo, motivoUso, estatusAprobacion
+        case id, nombreVehiculo, placasVehiculo, motivoUso, estatusAprobacion, approvalStep
         case fechaInicioSolicitada, fechaFinSolicitada, solicitante, vehiculo, actividad
     }
 
@@ -250,6 +252,7 @@ struct SolicitudPorAprobar: Decodable, Identifiable, Hashable {
         placasVehiculo = try? c.decode(String.self, forKey: .placasVehiculo)
         motivoUso = try? c.decode(String.self, forKey: .motivoUso)
         estatusAprobacion = (try? c.decode(String.self, forKey: .estatusAprobacion)) ?? ""
+        approvalStep = try? c.decode(Int.self, forKey: .approvalStep)
         fechaInicioSolicitada = try? c.decode(String.self, forKey: .fechaInicioSolicitada)
         fechaFinSolicitada = try? c.decode(String.self, forKey: .fechaFinSolicitada)
         solicitante = try? c.decode(ConductorRef.self, forKey: .solicitante)

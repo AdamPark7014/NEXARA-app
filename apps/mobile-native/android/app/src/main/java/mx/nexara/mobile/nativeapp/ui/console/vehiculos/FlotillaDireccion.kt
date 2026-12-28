@@ -496,7 +496,9 @@ private fun FilaSolicitud(
         solicitud.fechaInicioSolicitada?.takeIf { it.isNotBlank() }?.let(NxFormat::dateTime),
         solicitud.fechaFinSolicitada?.takeIf { it.isNotBlank() }?.let(NxFormat::dateTime),
     ).joinToString(" → ")
+    val faltaLaFinal = (solicitud.approvalStep ?: 0) > 0
     val detalle = listOfNotNull(
+        "Ya tiene la primera firma: falta la final".takeIf { faltaLaFinal },
         FlotillaRules.quienPide(solicitud),
         fechas.takeIf { it.isNotBlank() },
         solicitud.actividad?.titulo?.takeIf { it.isNotBlank() },
@@ -506,7 +508,7 @@ private fun FilaSolicitud(
         NxFila(
             principal = FlotillaRules.nombreSolicitud(solicitud),
             secundario = detalle,
-            maxLineasSecundario = 4,
+            maxLineasSecundario = 5,
             separador = false,
         )
         Row(
@@ -517,7 +519,7 @@ private fun FilaSolicitud(
             TextButton(onClick = onRechazar, enabled = !decidiendo) {
                 Text("Rechazar", color = if (decidiendo) NxColors.Muted else NxColors.DangerText)
             }
-            NxBotonDeFila(if (decidiendo) "Enviando…" else "Aprobar", onClick = onAprobar, habilitado = !decidiendo)
+            NxBotonDeFila(if (decidiendo) "Enviando…" else if (faltaLaFinal) "Dar firma final" else "Aprobar", onClick = onAprobar, habilitado = !decidiendo)
         }
         if (separador) HorizontalDivider(modifier = Modifier.padding(start = NxMedidas.MargenLateral), color = NxColors.BorderSubtle, thickness = 0.5.dp)
     }

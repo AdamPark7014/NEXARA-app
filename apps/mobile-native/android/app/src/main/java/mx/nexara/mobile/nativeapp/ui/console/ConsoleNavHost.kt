@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console
 
+import mx.nexara.mobile.nativeapp.ui.console.util.LocalAbrirHorasExtra
 import mx.nexara.mobile.nativeapp.ui.console.util.LocalAbrirFicha
 import mx.nexara.mobile.nativeapp.ui.console.util.LocalFichasDe
 import mx.nexara.mobile.nativeapp.ui.console.util.AbrirFicha
@@ -1132,6 +1133,7 @@ fun ConsoleNavHost(
         )
     }
     val atras = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+    val abrirHorasExtra: (() -> Unit)? = if (CoreExtraModule.KPIS_EQUIPO in extras) ({ irA(ConsoleRoutes.KpisEquipo) }) else null
     val abrirUsuarios: (() -> Unit)? = if (CoreExtraModule.USUARIOS in extras) ({ irA(ConsoleRoutes.Usuarios) }) else null
     // Lo que se nombra en una pantalla abre su ficha, si la cuenta abre ese módulo.
     val fichasDe: (NavHostController) -> AbrirFicha = remember(extras, modules, userAlDia) {
@@ -1155,6 +1157,7 @@ fun ConsoleNavHost(
         LocalNxCabeceraAcciones provides cabeceraDestino,
         LocalAbrirChat provides abrirChat,
         LocalAbrirUsuarios provides abrirUsuarios,
+        LocalAbrirHorasExtra provides abrirHorasExtra,
         LocalFichasDe provides fichasDe,
         LocalAbrirFicha provides fichasDeLaApp,
     ) {

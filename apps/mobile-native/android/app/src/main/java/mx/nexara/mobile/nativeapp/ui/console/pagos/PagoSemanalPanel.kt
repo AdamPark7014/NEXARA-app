@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.pagos
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAbrirPrimero
+import androidx.compose.runtime.key
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxDineroText
@@ -311,8 +313,15 @@ fun PagoSemanalPanel(modifier: Modifier = Modifier, onVerRecibo: (Long) -> Unit 
     /** «Control de la semana»: `0` = toda la gente; otro = directo en esa persona. */
     var control by remember { mutableStateOf<Long?>(null) }
     LaunchedEffect(Unit) { vm.cargar() }
-    // Sin montos no hay cuentas que abrir.
-    if (state.datos?.montosOcultos == true) NxSoloLista(true)
+    val abrirControl = { vm.cerrar(); control = 0L }
+    val abrirCuenta = { fila: PagoFilaDto -> control = null; vm.abrir(fila) }
+    // En tableta el panel derecho no se queda vacío: RH entra al control de la semana; dirección, a la primera cuenta por pagar.
+    val ocultos = state.datos?.montosOcultos == true
+    val filas = state.datos?.filas.orEmpty()
+    val primera = filas.firstOrNull { PagoSemanalRules.centavos(it.saldo?.saldo) > 0 } ?: filas.firstOrNull()
+    NxAbrirPrimero(if (ocultos) ID_CONTROL_SEMANA else primera?.userId, filtro = lunes.toString()) {
+        if (ocultos) abrirControl() else primera?.let(abrirCuenta)
+    }
 
     NxPullToRefreshBox(isRefreshing = state.refrescando, onRefresh = vm::cargar, modifier = modifier) {
         LazyColumn(
@@ -353,7 +362,7 @@ fun PagoSemanalPanel(modifier: Modifier = Modifier, onVerRecibo: (Long) -> Unit 
                 datos == null -> item(key = "esqueleto") { NxSkeletonList(itemCount = 5, itemHeight = 64.dp) }
                 datos.montosOcultos == true -> {
                     // RH revisa y corrige los días aunque no vea dinero.
-                    item(key = "control") { NxGrupo { FilaDeControl(separador = false) { control = 0L } } }
+                    item(key = "control") { NxGrupo { FilaDeControl(separador = false, onClick = abrirControl) } }
                     item(key = "oculto") {
                         // Una línea y no un vacío a media pantalla: lo que RH viene a revisar es el control de arriba.
                         Text("Revisa y corrige los días en «Control de la semana». Los montos los ven dirección y contabilidad.", style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted)
@@ -391,7 +400,7 @@ fun PagoSemanalPanel(modifier: Modifier = Modifier, onVerRecibo: (Long) -> Unit 
                                 Superficie {
                                     lista.forEachIndexed { i, f ->
                                         if (i > 0) HorizontalDivider(color = NxUi.BorderSubtle)
-                                        Fila(f, recibos.takeIf { it.cargado }?.let { RecibosNominaRules.etiquetaEnSemana(f.estado, it.porPersona[f.userId]) }) { vm.abrir(f) }
+                                        Fila(f, recibos.takeIf { it.cargado }?.let { RecibosNominaRules.etiquetaEnSemana(f.estado, it.porPersona[f.userId]) }) { abrirCuenta(f) }
                                     }
                                 }
                             }
@@ -400,7 +409,7 @@ fun PagoSemanalPanel(modifier: Modifier = Modifier, onVerRecibo: (Long) -> Unit 
                     // Una vez por semana y de golpe: va al final, después de lo que se paga a diario.
                     item(key = "prenomina") {
                         NxGrupo {
-                            FilaDeControl(separador = true) { control = 0L }
+                            FilaDeControl(separador = true, onClick = abrirControl)
                             NxFila(
                                 principal = "Prenómina",
                                 secundario = "Crea los pagos en borrador de todo el equipo",
@@ -416,7 +425,8 @@ fun PagoSemanalPanel(modifier: Modifier = Modifier, onVerRecibo: (Long) -> Unit 
 
     detalle?.let { HojaDetallePago(it, vm, recibos, onVerRecibo) { id -> vm.cerrar(); control = id } }
     control?.let { id ->
-        ControlSemanaHoja(lunes, personaInicial = id.takeIf { it > 0 }, onCambio = vm::cargar, onCerrar = { control = null })
+        // Con el panel al lado se puede cambiar de semana sin cerrarlo: se lee la nueva desde cero.
+        key(lunes) { ControlSemanaHoja(lunes, personaInicial = id.takeIf { it > 0 }, onCambio = vm::cargar, onCerrar = { control = null }) }
     }
     if (prenomina) {
         PrenominaHoja(

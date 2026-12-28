@@ -68,6 +68,7 @@ struct PagoPeriodoView: View {
                 }
             }
         }
+        .nxAbrirPrimero(primera?.userId) { _ in persona = primera }
         .nxHojaODetalle(
             item: $persona,
             id: { $0.userId },
@@ -98,6 +99,12 @@ struct PagoPeriodoView: View {
                 }
             )
         }
+    }
+
+    /// Lo primero de la lista: a quien falta pagarle.
+    private var primera: FilaPeriodo? {
+        let filas = datos?.filas ?? []
+        return filas.first { $0.pagado == nil && HorariosReglas.centavos($0.total) > 0 } ?? filas.first
     }
 
     private func faltaAlgo(_ texto: String) -> some View {
@@ -375,6 +382,8 @@ private struct PagarPersonaView: View {
     @State private var camara = false
     @State private var anulando = false
     @State private var motivoAnular = ""
+    /// La pantalla donde se captura el sueldo o se aprueban las horas.
+    @State private var arreglar: CoreExtraModule?
 
     init(
         fila: FilaPeriodo,
@@ -436,6 +445,7 @@ private struct PagarPersonaView: View {
             }
         }
         .task(id: periodo) { await cargar() }
+        .sheet(item: $arreglar, onDismiss: { Task { await cargar() } }) { pantallaParaArreglar($0) }
         .fullScreenCover(isPresented: $camara) {
             GeoPhotoCaptureView(
                 title: "Comprobante",
@@ -453,6 +463,24 @@ private struct PagarPersonaView: View {
 
     // MARK: La cuenta
 
+    private func tiene(_ modulo: CoreExtraModule) -> Bool {
+        guard let user = SessionStore.shared.currentUser else { return false }
+        return CoreNavigation.extraModules(for: user).contains(modulo)
+    }
+
+    /// Usuarios o Desempeño encima de la cuenta; al cerrar se vuelve a leer.
+    private func pantallaParaArreglar(_ modulo: CoreExtraModule) -> some View {
+        NavigationStack {
+            Group {
+                if modulo == .usuarios { UsuariosView() } else { KpisEquipoView() }
+            }
+            .nxBrandNavBar(title: modulo.title, modulo: modulo.rawValue)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) { Button("Cerrar") { arreglar = nil } }
+            }
+        }
+    }
+
     @ViewBuilder
     private func cuenta(_ d: PersonaPeriodo) -> some View {
         ForEach(d.avisos ?? [], id: \.self) { texto in
@@ -460,6 +488,13 @@ private struct PagarPersonaView: View {
                 .font(NxType.bodyMedium)
                 .foregroundStyle(NxColors.warningText)
                 .fixedSize(horizontal: false, vertical: true)
+        }
+        // Lo que falta se resuelve desde aquí: el aviso decía qué faltaba y no a dónde ir. Solo a quien tiene esas pantallas.
+        if fila.sinSueldo == true, tiene(.usuarios) {
+            NxSecondaryButton("Capturar sueldo en Usuarios", enabled: !enviando, fullWidth: true) { arreglar = .usuarios }
+        }
+        if PagoPeriodoReglas.faltanHorasPorAprobar(d.avisos), tiene(.kpisEquipo) {
+            NxSecondaryButton("Aprobar horas extra", enabled: !enviando, fullWidth: true) { arreglar = .kpisEquipo }
         }
         ErrorEnHoja(texto: errorEnvio)
         NxFormGroup(header: "Conceptos") {

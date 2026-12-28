@@ -458,4 +458,12 @@ class GastosRulesTest {
         assertEquals("La primera fecha va antes que la segunda.", GastosRules.faltaParaReporte("2026-12-25", "2026-12-01"))
         assertEquals(null, GastosRules.faltaParaReporte("2026-12-01", "2026-12-01"))
     }
+
+    /** Adam, 28-12-2026: finanzas no aprueba gastos; se le dice quién sigue y que no le toca nada. */
+    @Test
+    fun aQuienSoloMiraSeLeDiceQueNoLeTocaNada() {
+        assertEquals("Está esperando a que Dirección o la contadora lo apruebe. Tú no tienes que hacer nada.", GastosRules.quienSigue(gasto(estatus = "Pendiente")))
+        assertEquals("Está esperando a que Dirección o la contadora lo apruebe.", GastosRules.quienSigue(gasto(estatus = "Pendiente", ticket = null)))
+        assertNull(GastosRules.quienSigue(gasto(estatus = "Pagado")))
+    }
 }

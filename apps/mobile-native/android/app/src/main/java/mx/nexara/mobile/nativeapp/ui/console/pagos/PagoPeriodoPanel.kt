@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.pagos
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAbrirPrimero
+import mx.nexara.mobile.nativeapp.ui.console.util.LocalAbrirHorasExtra
 import mx.nexara.mobile.nativeapp.ui.persona.abrePersona
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import android.app.Application
@@ -101,6 +103,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 data class PersonaPeriodoUi(
     val userId: Long,
     val nombre: String,
+    val sinSueldo: Boolean = false,
     val datos: PersonaPeriodoDto? = null,
     val error: String? = null,
     val enviando: Boolean = false,
@@ -172,7 +175,7 @@ class PagoPeriodoViewModel(app: Application) : AndroidViewModel(app) {
         val id = fila.userId ?: return
         // Al lado de la lista se puede tocar otro renglón mientras un pago va en camino.
         if (_persona.value?.enviando == true) return
-        _persona.value = PersonaPeriodoUi(id, fila.nombre.orEmpty())
+        _persona.value = PersonaPeriodoUi(id, fila.nombre.orEmpty(), sinSueldo = fila.sinSueldo == true)
         cargarPersona()
     }
 
@@ -258,6 +261,10 @@ fun PagoPeriodoPanel(modifier: Modifier = Modifier, onVerRecibo: (Long) -> Unit 
     var eligiendo by rememberSaveable { mutableStateOf(false) }
     var eligiendoTipo by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { vm.cargar() }
+
+    val filasDelPeriodo = state.datos?.filas.orEmpty()
+    val primera = filasDelPeriodo.firstOrNull { it.pagado == null && PagoSemanalRules.centavos(it.total) > 0 } ?: filasDelPeriodo.firstOrNull()
+    NxAbrirPrimero(primera?.userId) { primera?.let(vm::abrir) }
 
     NxPullToRefreshBox(isRefreshing = state.refrescando, onRefresh = vm::cargar, modifier = modifier) {
         LazyColumn(
@@ -584,6 +591,15 @@ private fun Cuenta(ui: PersonaPeriodoUi, d: PersonaPeriodoDto, cuenta: FormaDeCu
     val libre = !ui.enviando
 
     d.avisos.orEmpty().forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.WarningText) }
+    // Lo que falta se resuelve desde aquí: el aviso decía qué faltaba y no a dónde ir. Solo a quien tiene esas pantallas.
+    val abrirUsuarios = LocalAbrirUsuarios.current
+    if (ui.sinSueldo && abrirUsuarios != null) {
+        NxSecondaryButton("Capturar sueldo en Usuarios", onClick = abrirUsuarios, enabled = libre, modifier = Modifier.fillMaxWidth())
+    }
+    val abrirHoras = LocalAbrirHorasExtra.current
+    if (abrirHoras != null && PagoPeriodoRules.faltanHorasPorAprobar(d.avisos)) {
+        NxSecondaryButton("Aprobar horas extra", onClick = abrirHoras, enabled = libre, modifier = Modifier.fillMaxWidth())
+    }
     ui.errorEnvio?.let { TextoError(it) }
 
     NxGrupo(titulo = "Conceptos") {

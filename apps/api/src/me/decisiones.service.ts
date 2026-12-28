@@ -563,7 +563,7 @@ export function armarDecisiones(d: { actor: any; gastos: any[]; vehiculos: any[]
     d.vehiculos.map((v) => ({
       id: v.id,
       titulo: [v.nombreVehiculo, v.placasVehiculo].filter(Boolean).join(' · ') || `Solicitud ${v.id}`,
-      detalle: juntar(horarioDeVehiculo(v.fechaInicioSolicitada, v.fechaFinSolicitada), v.proyecto?.title ?? v.servicioCliente?.nombre, v.motivoUso),
+      detalle: juntar((v.approvalStep ?? 0) > 0 ? 'Falta la firma final' : null, horarioDeVehiculo(v.fechaInicioSolicitada, v.fechaFinSolicitada), v.proyecto?.title ?? v.servicioCliente?.nombre, v.motivoUso),
       ...quienPide(v.solicitante),
       monto: null,
       fecha: (v.fechaInicioSolicitada ?? v.fechaSolicitud) ? new Date(v.fechaInicioSolicitada ?? v.fechaSolicitud).toISOString() : null,

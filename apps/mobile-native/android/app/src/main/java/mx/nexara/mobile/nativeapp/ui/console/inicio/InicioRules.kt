@@ -72,13 +72,17 @@ object InicioRules {
         return a.estatus.orEmpty().contains("proceso", ignoreCase = true)
     }
 
+    /** Pasó su fecha límite y sigue abierta. */
+    fun atrasada(a: MyActivityItemDto): Boolean =
+        a.semaforo?.trim()?.lowercase() == ActivitySemaforo.ROJO && !SesionActividadRules.cerrada(a.estatus)
+
     /** Ya mandó toda su evidencia y espera a su jefe: no le queda nada por hacer (si se la devuelven, vuelve a la cola). */
     fun yaEnviada(a: MyActivityItemDto): Boolean =
         a.evidenceStatus == CoreActivityRules.STEP_COMPLETED && !a.estatus.orEmpty().contains("rechazada", ignoreCase = true)
 
     /**
      * La actividad «de ahora»: la que tiene el reloj corriendo; si no, la que
-     * está en pausa; si no, la primera ya empezada; si no, la #1 de la cola (el
+     * está en pausa; si no, la primera ya empezada; si no, la que ya va tarde; si no, la #1 de la cola (el
      * orden de `me/activities` ya es el orden de trabajo). Las ya enviadas a revisión
      * no estorban: solo son «ahora» si no queda otra.
      */
@@ -88,7 +92,7 @@ object InicioRules {
         open.firstOrNull { it.enPausa == true }?.let { return it }
         val porHacer = open.filterNot(::yaEnviada)
         porHacer.firstOrNull { empezada(it) }?.let { return it }
-        return porHacer.firstOrNull() ?: open.first()
+        return porHacer.firstOrNull(::atrasada) ?: porHacer.firstOrNull() ?: open.first()
     }
 
     /** Lo que sigue después de [actual], en el orden de la cola y sin las ya enviadas (esperan a su jefe, no a la persona), como mucho [max]. */
@@ -192,6 +196,16 @@ object InicioRules {
             )
         }
         return null
+    }
+
+    /** Dirección ve el tablero del equipo; si además tiene una actividad suya, se le dice en un renglón (salía solo en Actividades). */
+    fun avisoDeDireccion(open: List<MyActivityItemDto>, miId: Long?): Aviso? = aviso(open, miId) ?: actividadActual(open)?.takeIf { !yaEnviada(it) }?.let {
+        Aviso(
+            titulo = titulo(it),
+            detalle = if (it.enCurso == true) "La tienes en curso." else "Es tuya y sigue abierta.",
+            activityId = it.id,
+            tono = Tono.INFO,
+        )
     }
 
     fun titulo(a: MyActivityItemDto): String =
