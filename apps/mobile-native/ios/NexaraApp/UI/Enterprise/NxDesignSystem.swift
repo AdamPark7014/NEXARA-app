@@ -74,6 +74,8 @@ enum NxMetrics {
     /// Botón principal (SISTEMA-APPS: 48/50): 50 pt, se toca con guantes y sin mirar.
     /// Maquetas 16-12-2026: `boton_principal_telefono` 54.
     static let primaryButtonHeight: CGFloat = 50
+    /// En iPad un botón no cruza la pantalla: llega hasta aquí. En iPhone no se nota (la pantalla es más angosta).
+    static let botonAnchoMaximo: CGFloat = 440
     /// Alto visible de un chip de filtro; el área táctil sigue siendo `minTap`.
     static let chipHeight: CGFloat = 34
     /// Acción principal del dock del detalle, al alcance del pulgar.
@@ -462,7 +464,7 @@ private struct NxPrimaryButtonBody: View {
             .foregroundStyle(isEnabled ? (tint == nil ? NxColors.primarioTexto : Color.white) : NxColors.fg2)
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
-            .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: NxMetrics.primaryButtonHeight)
+            .frame(maxWidth: fullWidth ? NxMetrics.botonAnchoMaximo : nil, minHeight: NxMetrics.primaryButtonHeight)
             .background(
                 isEnabled ? (tint ?? NxColors.primario) : NxColors.seleccion,
                 in: RoundedRectangle(cornerRadius: NxRadius.boton, style: .continuous)
@@ -514,7 +516,7 @@ private struct NxSecondaryButtonBody: View {
             .foregroundStyle(isEnabled ? tint : NxColors.muted)
             .padding(.horizontal, 18)
             .padding(.vertical, 12)
-            .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: NxMetrics.primaryButtonHeight)
+            .frame(maxWidth: fullWidth ? NxMetrics.botonAnchoMaximo : nil, minHeight: NxMetrics.primaryButtonHeight)
             // Maqueta v4 (24-12): fondo neutro con un filo fino; el color va solo en la letra (rojo en «Terminar jornada»).
             // Teñido de verde o rojo a todo lo ancho pesaba más que el botón principal.
             .background(

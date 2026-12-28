@@ -297,6 +297,15 @@ fun BoardPersonScreen(
                 }
             }
 
+            if (!isSelf && onAssign != null) {
+                item {
+                    NxPrimaryButton(
+                        text = "Asignar actividad",
+                        onClick = onAssign,
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    )
+                }
+            }
             item {
                 NxSectionTitle(
                     title = "Historial de actividades",
@@ -324,15 +333,6 @@ fun BoardPersonScreen(
                 )
             }
 
-            if (!isSelf && onAssign != null) {
-                item {
-                    NxPrimaryButton(
-                        text = "Asignar actividad",
-                        onClick = onAssign,
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    )
-                }
-            }
             item { Spacer(Modifier.height(24.dp)) }
         }
     }

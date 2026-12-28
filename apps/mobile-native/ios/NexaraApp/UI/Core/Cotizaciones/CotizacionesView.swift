@@ -484,6 +484,8 @@ private struct FilaDeCotizacion: View {
         .buttonStyle(NxPressableStyle())
         .nxRenglonAbierto(cotizacion.id ?? 0)
         .accessibilityElement(children: .ignore)
+        // `.ignore` hace un elemento nuevo: sin esto VoiceOver no decía que es un botón.
+        .accessibilityAddTraits(.isButton)
         .accessibilityLabel(CotizacionesRules.etiquetaAccesible(cotizacion, hoy: hoy))
         .accessibilityHint("Abre la cotización")
         .accessibilityIdentifier("cotizacion-fila")

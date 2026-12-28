@@ -637,10 +637,10 @@ struct TeamMemberDetailView: View {
                         onDone: { Task { await load() } }
                     )
                 }
-                historial(p)
                 if !isSelf {
                     NxPrimaryButton("Asignar actividad") { asignando = true }
                 }
+                historial(p)
                 Color.clear.frame(height: NxSpacing.sectionGap)
             }
             .padding(NxSpacing.screenH)

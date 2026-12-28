@@ -142,6 +142,8 @@ object NxDimens {
     val PanelElevation = 0.dp
     /** Acción principal en el teléfono: se toca con el pulgar y con guantes. */
     val PrimaryButtonHeight = 50.dp
+    /** En tableta un botón no cruza la pantalla: llega hasta aquí. En teléfono no se nota (la pantalla es más angosta). */
+    val BotonAnchoMaximo = 440.dp
     /** Botón compacto (barra y filas de lista): 40 dp visibles, el toque de 48 lo da su caja. */
     val BotonCompactoAlto = 40.dp
     /** Acción principal del dock de detalle (al alcance del pulgar). */

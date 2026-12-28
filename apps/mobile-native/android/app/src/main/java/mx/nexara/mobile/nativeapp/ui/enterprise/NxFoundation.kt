@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.enterprise
 
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -140,7 +141,7 @@ fun NxPrimaryButton(
         onClick = onClick,
         enabled = enabled && !loading,
         interactionSource = fuente,
-        modifier = modifier.nxPresion(fuente).heightIn(min = if (compacto) NxDimens.BotonCompactoAlto else NxDimens.PrimaryButtonHeight),
+        modifier = Modifier.widthIn(max = NxDimens.BotonAnchoMaximo).then(modifier).nxPresion(fuente).heightIn(min = if (compacto) NxDimens.BotonCompactoAlto else NxDimens.PrimaryButtonHeight),
         shape = NxShapes.Boton,
         colors = ButtonDefaults.buttonColors(
             containerColor = fondo,
@@ -176,7 +177,7 @@ fun NxSecondaryButton(
         onClick = onClick,
         enabled = enabled && !loading,
         interactionSource = fuente,
-        modifier = modifier.nxPresion(fuente).heightIn(min = if (compacto) NxDimens.BotonCompactoAlto else NxDimens.PrimaryButtonHeight),
+        modifier = Modifier.widthIn(max = NxDimens.BotonAnchoMaximo).then(modifier).nxPresion(fuente).heightIn(min = if (compacto) NxDimens.BotonCompactoAlto else NxDimens.PrimaryButtonHeight),
         shape = NxShapes.Boton,
         // Maqueta v4 (24-12, igual que iPhone): fondo neutro con un filo fino; el color va solo en la letra.
         border = androidx.compose.foundation.BorderStroke(0.75.dp, NxColors.Border),
