@@ -1,5 +1,8 @@
 package mx.nexara.mobile.nativeapp.ui.console.control
 
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -117,7 +120,7 @@ fun ControlScreen(vm: ControlViewModel = viewModel()) {
             }
             pestana == EMPRESA -> EmpresaPestana(vm, st, empresa, r)
             pestana == REGLAS -> ReglasPestana(vm, st, r)
-            else -> Contenido(r, st.avisoRefresco, onDescartarAviso = vm::descartarAviso)
+            else -> Contenido(r, st.avisoRefresco, onDescartarAviso = vm::descartarAviso, onReglas = { pestana = REGLAS })
         }
         NxSnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(NxMedidas.MargenLateral))
     }
@@ -127,7 +130,7 @@ private const val REGLAS = 1
 private const val EMPRESA = 2
 
 @Composable
-private fun Contenido(r: ResumenControlDto, aviso: String?, onDescartarAviso: () -> Unit) {
+private fun Contenido(r: ResumenControlDto, aviso: String?, onDescartarAviso: () -> Unit, onReglas: () -> Unit) {
     val generado = ControlRules.instante(r.generadoAt)
     val ahora = generado ?: NxReloj.ahora()
     val tres = ControlRules.tres(r, ahora)
@@ -135,7 +138,12 @@ private fun Contenido(r: ResumenControlDto, aviso: String?, onDescartarAviso: ()
     // Una fila abierta a la vez: enseña sus casos debajo, sin salir de aquí.
     var abierta by rememberSaveable { mutableStateOf<String?>(null) }
     val alternar = { clave: String -> abierta = if (abierta == clave) null else clave }
+    val lista = rememberLazyListState()
+    val alcance = rememberCoroutineScope()
+    // Antes de «Aprobaciones detenidas» van la hora, los avisos que haya y las cifras.
+    val primeraSeccion = 2 + (if (aviso != null) 1 else 0) + (if (rojo) 1 else 0)
     LazyColumn(
+        state = lista,
         contentPadding = PaddingValues(
             start = NxMedidas.MargenLateral,
             end = NxMedidas.MargenLateral,
@@ -163,6 +171,13 @@ private fun Contenido(r: ResumenControlDto, aviso: String?, onDescartarAviso: ()
                     NxMetric("encontro", "por corregir", tres.encontro?.cifra ?: "—", color = if (tres.encontro?.alerta == true) NARANJA else null),
                     NxMetric("hizo", "automáticas", tres.hizo?.cifra ?: "—"),
                 ),
+                onSelect = { clave ->
+                    when (clave) {
+                        "espera" -> alcance.launch { lista.animateScrollToItem(primeraSeccion) }
+                        "encontro" -> alcance.launch { lista.animateScrollToItem(primeraSeccion + 1) }
+                        else -> onReglas()
+                    }
+                },
             )
         }
 

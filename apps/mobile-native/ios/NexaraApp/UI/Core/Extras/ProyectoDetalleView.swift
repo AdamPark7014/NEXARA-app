@@ -602,7 +602,11 @@ struct ProyectoDetalleView: View {
                     Text("\(responsable) · Responsable").font(NxV2Type.cuerpo).foregroundStyle(NxColors.fg2)
                 }
                 if let cliente = p.client?.name, !cliente.isEmpty {
-                    Text(cliente).font(NxV2Type.cuerpo).foregroundStyle(NxColors.fg2)
+                    if let ficha = p.client?.fichaId.map({ NxFicha.clienteComercial($0) }), ficha.seAbre {
+                        NxRenglonFicha(etiqueta: "Cliente", valor: cliente, ficha: ficha)
+                    } else {
+                        Text(cliente).font(NxV2Type.cuerpo).foregroundStyle(NxColors.fg2)
+                    }
                 }
             }
             if let principal, hayPasoAsignable(p) {

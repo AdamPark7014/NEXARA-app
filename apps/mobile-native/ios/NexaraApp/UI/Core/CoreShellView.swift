@@ -12,6 +12,9 @@ private enum CoreShellOverlay: Identifiable {
     /// Un viático concreto: el aviso trae su id y hay que abrir ÉSE, no la lista.
     case viatico(id: Int)
     case proyecto(id: Int)
+    /// Una cotización o una reunión: su aviso abre ÉSA, no la lista donde habría que buscarla.
+    case cotizacion(id: Int)
+    case reunion(id: Int)
     /// Una factura (`/erp/invoicing/:id`): la liga del chat abre ÉSA.
     case factura(id: Int)
     /// Clientes dejó de ser pestaña (v2): `/erp/clientes/:id` y `?sector=` se abren encima.
@@ -36,6 +39,8 @@ private enum CoreShellOverlay: Identifiable {
         case .extra(let module): return "extra-\(module.rawValue)"
         case .viatico(let id): return "viatico-\(id)"
         case .proyecto(let id): return "proyecto-\(id)"
+        case .cotizacion(let id): return "cotizacion-\(id)"
+        case .reunion(let id): return "reunion-\(id)"
         case .factura(let id): return "factura-\(id)"
         case .clientes(let id, let sector): return "clientes-\(id ?? 0)-\(sector ?? "")"
         case .perfil: return "perfil"
@@ -569,10 +574,26 @@ struct CoreShellView: View {
             }
         case .proyecto(let id):
             NavigationStack {
-                ProyectosView(resaltarId: id)
-                    .nxBrandNavBar(title: CoreExtraModule.proyectos.title, modulo: CoreExtraModule.proyectos.rawValue)
+                ProyectoDetalleView(proyectoId: id)
+                    .nxBrandNavBar(title: "Proyecto")
                     .toolbar { closeItem }
                     // Raíz de cubierta: sin el «volver» del sistema (salía junto a la flecha propia).
+                    .navigationBarBackButtonHidden(true)
+                    .volverDeslizando { overlay = nil }
+            }
+        case .cotizacion(let id):
+            NavigationStack {
+                CotizacionDetalleView(cotizacionId: id)
+                    .nxBrandNavBar(title: "Cotización")
+                    .toolbar { closeItem }
+                    .navigationBarBackButtonHidden(true)
+                    .volverDeslizando { overlay = nil }
+            }
+        case .reunion(let id):
+            NavigationStack {
+                ReunionDetalleView(reunionId: id, empezarAGrabar: false)
+                    .nxBrandNavBar(title: "Reunión")
+                    .toolbar { closeItem }
                     .navigationBarBackButtonHidden(true)
                     .volverDeslizando { overlay = nil }
             }
@@ -757,8 +778,11 @@ struct CoreShellView: View {
             if extra == .viaticos, let id = link.entityId, id > 0 {
                 present(.viatico(id: Int(id)))
             } else if extra == .proyectos, let id = link.entityId, id > 0 {
-                // Igual con un proyecto: va primero y marcado en su lista.
                 present(.proyecto(id: Int(id)))
+            } else if extra == .cotizaciones, let id = link.entityId, id > 0 {
+                present(.cotizacion(id: Int(id)))
+            } else if extra == .reuniones, let id = link.entityId, id > 0 {
+                present(.reunion(id: Int(id)))
             } else if extra == .facturas, let id = link.entityId, id > 0 {
                 present(.factura(id: Int(id)))
             } else {
@@ -783,6 +807,9 @@ struct CoreShellView: View {
                 present(.activity(id: activityId, tab: link.tab))
             } else if let userId = link.boardUserId {
                 present(.person(userId: userId))
+            } else {
+                // Lo que esté encima (Mi perfil) se cierra: si no, la pestaña se abre detrás y no se ve.
+                overlay = nil
             }
         case .asistencias:
             selected = .asistencias

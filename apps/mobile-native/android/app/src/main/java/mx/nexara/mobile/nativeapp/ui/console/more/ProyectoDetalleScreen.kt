@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.more
 
+import mx.nexara.mobile.nativeapp.ui.console.util.NxRenglonFicha
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import mx.nexara.mobile.nativeapp.ui.console.util.con
 import mx.nexara.mobile.nativeapp.ui.console.util.LocalAbrirFicha
@@ -677,8 +678,11 @@ private fun Cabecera(
             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
             color = NxColors.Slate,
         )
-        val quien = listOfNotNull(p.responsable?.nombre?.let { "$it · Responsable" }, p.client?.name)
-        quien.forEach { Text(it, fontSize = 14.sp, color = NxUi.Fg2) }
+        p.responsable?.nombre?.let { Text("$it · Responsable", fontSize = 14.sp, color = NxUi.Fg2) }
+        p.client?.name?.takeIf { it.isNotBlank() }?.let { cliente ->
+            val abrir = LocalAbrirFicha.current.clienteComercial.con(p.client.salesClients?.firstOrNull()?.id)
+            if (abrir != null) NxRenglonFicha("Cliente", cliente, onClick = abrir) else Text(cliente, fontSize = 14.sp, color = NxUi.Fg2)
+        }
         principal?.let { a ->
             if (discreta) NxSecondaryButton(text = a.etiqueta, onClick = { onAccion(a) }, enabled = !ocupado, modifier = Modifier.fillMaxWidth())
             else NxPrimaryButton(text = a.etiqueta, onClick = { onAccion(a) }, enabled = !ocupado, loading = ocupado)

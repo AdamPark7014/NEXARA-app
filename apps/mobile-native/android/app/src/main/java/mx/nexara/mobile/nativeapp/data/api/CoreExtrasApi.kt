@@ -437,7 +437,11 @@ data class ProyectoPersonaDto(
 data class ProyectoClienteDto(
     val id: Long? = null,
     val name: String? = null,
+    /** Su ficha en el padrón (la que abre «Cliente»): no es el mismo id que [id]. Solo viene en el detalle. */
+    val salesClients: List<FichaDeClienteRefDto>? = null,
 )
+
+data class FichaDeClienteRefDto(val id: Long? = null)
 
 data class ProyectoHitoDto(
     val id: Long? = null,

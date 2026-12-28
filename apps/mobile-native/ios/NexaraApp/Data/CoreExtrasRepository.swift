@@ -521,12 +521,16 @@ struct ProyectoRefPersona: Decodable, Hashable {
 struct ProyectoRefCliente: Decodable, Hashable {
     var id: Int = 0
     var name: String = ""
+    /// Su ficha en el padrón (la que abre «Cliente»): no es el mismo id que `id`. Solo viene en el detalle.
+    var fichaId: Int?
 
-    private enum CodingKeys: String, CodingKey { case id, name }
+    private enum CodingKeys: String, CodingKey { case id, name, salesClients }
+    private struct Ficha: Decodable { var id: Int? }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = (try? c.decode(Int.self, forKey: .id)) ?? 0
+        fichaId = (try? c.decode([Ficha].self, forKey: .salesClients))?.first?.id
         name = (try? c.decode(String.self, forKey: .name)) ?? ""
     }
 }

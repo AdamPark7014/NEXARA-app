@@ -272,7 +272,10 @@ struct PerfilUnicoView: View {
         case .listo(let renglones):
             NxAgrupada(titulo: "Lo tuyo hoy") {
                 ForEach(PerfilUnicoRules.visibles(renglones)) { r in
-                    let accion = PerfilUnicoRules.modulo(r.parte).flatMap { abrir($0) }
+                    // Actividades no es un módulo de «Módulos» sino una pestaña: se entra por el mismo camino que un aviso.
+                    let accion: (() -> Void)? = r.parte == .actividades
+                        ? DeepLinkParser.parseWebPath("/erp/actividades?vista=mias").map { d in { DeepLinkCoordinator.shared.ingest(destination: d) } }
+                        : PerfilUnicoRules.modulo(r.parte).flatMap { abrir($0) }
                     NxFila(titulo: "\(r.parte.titulo) · \(r.valor)", subtitulo: r.detalle,
                            tituloColor: r.sinLeer ? NxColors.muted : NxColors.fg,
                            chevron: accion != nil, onClick: accion) {

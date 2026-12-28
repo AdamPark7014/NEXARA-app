@@ -164,6 +164,7 @@ struct ControlView: View {
     @State private var pestana = 0
 
     var body: some View {
+        ScrollViewReader { lector in
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 16) {
                 if modelo.sinPermiso {
@@ -176,7 +177,7 @@ struct ControlView: View {
                     switch pestana {
                     case 1: ReglasPestana(modelo: modelo, r: r)
                     case 2: EmpresaPestana(modelo: modelo, r: r)
-                    default: contenido(r)
+                    default: contenido(r, irA: { seccion in withAnimation { lector.scrollTo(seccion, anchor: .top) } })
                     }
                 } else if modelo.cargando {
                     NxSkeletonList(itemCount: 6)
@@ -185,6 +186,7 @@ struct ControlView: View {
                 }
             }
             .padding(NxSpacing.screenH)
+        }
         }
         .nxRecargable { if pestana == 2 { await modelo.cargarEmpresa() } else { await modelo.refrescar() } }
         .nxScreenBackground()
@@ -204,7 +206,7 @@ struct ControlView: View {
     // MARK: Contenido
 
     @ViewBuilder
-    private func contenido(_ r: ResumenControl) -> some View {
+    private func contenido(_ r: ResumenControl, irA: @escaping (String) -> Void) -> some View {
         // El reloj de la app (en el demo, la mañana fija de las 09:41), no `Date()`.
         let ahora = ControlRules.instante(r.generadoAt) ?? NxClock.now
         let tres = ControlRules.tres(r, ahora: ahora)
@@ -224,9 +226,9 @@ struct ControlView: View {
             ))
         }
         NxCifrasCompactas(cifras: [
-            NxCifraCompacta(id: "espera", valor: tres.espera?.cifra ?? "—", etiqueta: "por aprobar", color: tres.espera?.alerta == true ? NxColors.warningText : nil),
-            NxCifraCompacta(id: "encontro", valor: tres.encontro?.cifra ?? "—", etiqueta: "por corregir", color: tres.encontro?.alerta == true ? NxColors.warningText : nil),
-            NxCifraCompacta(id: "hizo", valor: tres.hizo?.cifra ?? "—", etiqueta: "automáticas"),
+            NxCifraCompacta(id: "espera", valor: tres.espera?.cifra ?? "—", etiqueta: "por aprobar", color: tres.espera?.alerta == true ? NxColors.warningText : nil, onTap: { irA("detenidas") }),
+            NxCifraCompacta(id: "encontro", valor: tres.encontro?.cifra ?? "—", etiqueta: "por corregir", color: tres.encontro?.alerta == true ? NxColors.warningText : nil, onTap: { irA("corregir") }),
+            NxCifraCompacta(id: "hizo", valor: tres.hizo?.cifra ?? "—", etiqueta: "automáticas", onTap: { pestana = 1 }),
         ])
 
         // Lo que espera tu aprobación va primero en el teléfono (como en la web a lo angosto).
@@ -236,12 +238,14 @@ struct ControlView: View {
             case .listo(let datos): atoradas(ControlRules.atoradas(datos))
             }
         }
+        .id("detenidas")
         NxSeccionMaqueta("Por corregir") {
             switch ControlRules.bloque(r.hallazgos) {
             case .caido(let e): NxErrorBlock(message: e)
             case .listo(let datos): hallazgos(ControlRules.hallazgos(datos, ahora: ahora), apagado: datos.modo == "apagado")
             }
         }
+        .id("corregir")
         NxSeccionMaqueta("Cómo está Nexara") { comoEsta(r) }
     }
 
