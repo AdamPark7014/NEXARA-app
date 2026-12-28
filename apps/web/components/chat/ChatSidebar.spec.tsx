@@ -245,3 +245,20 @@ describe("ChatSidebar · Nexi fijado arriba", () => {
     expect(filaAsistente()).toBeInTheDocument();
   });
 });
+
+describe("ChatSidebar · la foto y la fila son dos botones", () => {
+  it("la foto abre la info y el resto abre la conversación, sin ir uno dentro o encima del otro", () => {
+    const onFoto = vi.fn();
+    const { props } = pintar({ onFoto });
+    const foto = screen.getByRole("button", { name: "Ver la info de ventas" });
+    const fila = screen.getByRole("button", { name: /^Canal ventas/ });
+    expect(foto.nextElementSibling).toBe(fila);
+
+    fireEvent.click(foto);
+    expect(onFoto).toHaveBeenCalledWith(expect.objectContaining({ id: 3 }));
+    expect(props.onSelect).not.toHaveBeenCalled();
+    fireEvent.click(fila);
+    expect(props.onSelect).toHaveBeenCalledWith(3);
+    expect(onFoto).toHaveBeenCalledTimes(1);
+  });
+});

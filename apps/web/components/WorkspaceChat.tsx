@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import { type Socket } from "socket.io-client";
 import { buildApiUrl, getSocketBaseUrl } from "@/lib/api-base";
@@ -837,7 +837,8 @@ export default function WorkspaceChat({
     void loadChannels();
   }, [loadChannels]);
 
-  useEffect(() => {
+  // Antes de pintar: si no, se veía un instante «Canal listo» y sin carriles, y todo brincaba al empezar a cargar.
+  useLayoutEffect(() => {
     if (!activeId) return;
     setThreadRoot(null);
     setThreadReplies([]);

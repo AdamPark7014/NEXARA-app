@@ -26,6 +26,7 @@
   border-radius: 50%;
 }
 .tocaNombre {
+  min-height: 24px;
   overflow-wrap: anywhere;
 }
 .tocaNombre:hover {
@@ -33,28 +34,52 @@
   text-underline-offset: 2px;
 }
 .tocaCara:focus-visible,
+.tocaTodo:focus-visible,
 .tocaNombre:focus-visible,
 .renglon:focus-visible,
 .foto:focus-visible,
 .fila a:focus-visible,
-.irA:focus-visible,
-.tocaFila:focus-visible {
+.irA:focus-visible {
   outline: 2px solid var(--ui-brand);
   outline-offset: 2px;
 }
 
-/* La foto de una fila de la lista se toca aparte de la fila. */
-.tocaFila {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 8px;
-  width: 52px;
+/* Teléfono: foto, nombre y segundo renglón son un solo botón, como en WhatsApp. */
+.tocaTodo {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
   padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 10px;
   background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
+}
+.tocaTodo .textos {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.tocaTodo .segundo {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--ui-text-sm);
+  line-height: 1.25;
+  color: var(--ui-fg-3);
+}
+/* El lugar de la foto mientras llega la conversación: el nombre no brinca de lado. */
+.lugarCara {
+  flex: none;
+  width: 40px;
+  height: 40px;
 }
 
 .renglon {

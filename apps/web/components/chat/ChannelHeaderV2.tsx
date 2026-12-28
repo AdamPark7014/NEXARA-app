@@ -161,6 +161,34 @@ export default function ChannelHeaderV2({
   const personas = typeof detail?.memberCount === "number" ? detail.memberCount : null;
   const cuentaPersonas = personas == null ? "" : isDirect ? "Mensaje directo" : `${personas} ${personas === 1 ? "persona" : "personas"}`;
   const tema = detail?.topic || detail?.description || "";
+  const verInfo = isDirect ? "Ver la info del contacto" : "Ver la info del grupo";
+  /** Teléfono: foto, nombre y tema se tocan como uno solo. El tema se cambia desde «Más». */
+  const enUnToque = movil && !editingTopic;
+  const cara = !detail ? (
+    <span className={s.lugarCara} aria-hidden="true" />
+  ) : isDirect ? (
+    <Avatar
+      user={{ id: detail.peer?.id ?? detail.id, nombre: detail.name, avatarUrl: detail.peer?.avatarUrl }}
+      size={40}
+      estado={peerEstado}
+    />
+  ) : (
+    <MonoCanal canal={detail} className={styles.cvMono} />
+  );
+  const marcas = (
+    <>
+      {detail?.kind === "PRIVATE" ? (
+        <span title="Canal privado" role="img" aria-label="Canal privado" style={{ display: "inline-flex", color: "var(--ui-fg-3)" }}>
+          <ChatIcon name="lock" size={13} />
+        </span>
+      ) : null}
+      {detail?.supervised ? (
+        <span className={styles.supervisaPill} title="Vista de supervisión (solo lectura)">
+          Supervisión
+        </span>
+      ) : null}
+    </>
+  );
 
   return (
     <>
@@ -168,82 +196,82 @@ export default function ChannelHeaderV2({
         <button type="button" className={`${styles.iconBtn} ${styles.cvBack}`} aria-label="Volver a la lista de conversaciones" onClick={onMobileBack}>
           <ChatIcon name="left" size={20} />
         </button>
-        {detail ? (
-          // Tocar la foto o el nombre abre la info, como en WhatsApp. Con teclado basta el nombre.
-          <button type="button" className={s.tocaCara} tabIndex={-1} aria-hidden="true" onClick={onToggleInfo}>
-            {isDirect ? (
-              <Avatar
-                user={{ id: detail.peer?.id ?? detail.id, nombre: detail.name, avatarUrl: detail.peer?.avatarUrl }}
-                size={40}
-                estado={peerEstado}
-              />
-            ) : (
-              <MonoCanal canal={detail} className={styles.cvMono} />
-            )}
-          </button>
-        ) : null}
-        <div className={styles.cvTitulo}>
-          <h2 className={styles.cvNombre}>
-            <span>
-              {detail ? (
-                <button type="button" className={s.tocaNombre} title={isDirect ? "Ver la info del contacto" : "Ver la info del grupo"} onClick={onToggleInfo}>
-                  {detail.name}
-                </button>
-              ) : (
-                "…"
-              )}
-            </span>
-            {detail?.kind === "PRIVATE" ? (
-              <span title="Canal privado" role="img" aria-label="Canal privado" style={{ display: "inline-flex", color: "var(--ui-fg-3)" }}>
-                <ChatIcon name="lock" size={13} />
-              </span>
-            ) : null}
-            {detail?.supervised ? (
-              <span className={styles.supervisaPill} title="Vista de supervisión (solo lectura)">
-                Supervisión
-              </span>
-            ) : null}
-          </h2>
-          <div className={styles.cvSub}>
-            {cuentaPersonas ? <span>{cuentaPersonas}</span> : null}
-            {cuentaPersonas && (tema || !readOnly) ? <span aria-hidden="true">·</span> : null}
-            {editingTopic ? (
-              <input
-                className={styles.temaInput}
-                aria-label="Tema del canal"
-                value={topicDraft}
-                autoFocus
-                maxLength={250}
-                placeholder="Escribe el tema del canal"
-                onChange={(e) => setTopicDraft(e.target.value)}
-                onBlur={commitTopic}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-                    e.preventDefault();
-                    commitTopic();
-                  } else if (e.key === "Escape") {
-                    e.stopPropagation();
-                    setEditingTopic(false);
-                  }
-                }}
-              />
-            ) : readOnly ? (
-              <span className={styles.cvTema}>{tema || "Sin tema"}</span>
-            ) : (
-              <button
-                type="button"
-                className={styles.cvTema}
-                onClick={startTopicEdit}
-                aria-label={detail?.topic ? `Tema: ${detail.topic}. Editar tema` : "Añadir tema"}
-                title={detail?.topic || detail?.description || undefined}
-              >
-                <span className={styles.cvTemaTxt} title={tema || undefined}>
-                  {tema || "Añadir tema…"}
+        {enUnToque ? (
+          <>
+            <h2 className="ui-sr-only">{detail?.name ?? "Abriendo la conversación"}</h2>
+            <button type="button" className={s.tocaTodo} title={verInfo} disabled={!detail} onClick={onToggleInfo}>
+              {cara}
+              <span className={s.textos}>
+                <span className={styles.cvNombre}>
+                  <span>{detail?.name ?? "…"}</span>
+                  {marcas}
                 </span>
-              </button>
-            )}
+                <span className={s.segundo} title={tema || undefined}>{[cuentaPersonas, tema].filter(Boolean).join(" · ") || "\u00a0"}</span>
+              </span>
+            </button>
+          </>
+        ) : null}
+        {/* Tocar la foto o el nombre abre la info, como en WhatsApp. Con teclado basta el nombre. */}
+        {enUnToque ? null : detail ? (
+          <button type="button" className={s.tocaCara} tabIndex={-1} aria-hidden="true" onClick={onToggleInfo}>
+            {cara}
+          </button>
+        ) : (
+          cara
+        )}
+        {enUnToque ? null : (
+          <div className={styles.cvTitulo}>
+            <h2 className={styles.cvNombre}>
+              <span>
+                {/* Mientras llega, el mismo botón apagado: el encabezado no cambia de alto. */}
+                <button type="button" className={s.tocaNombre} title={verInfo} disabled={!detail} onClick={onToggleInfo}>
+                  {detail?.name ?? "…"}
+                </button>
+              </span>
+              {marcas}
+            </h2>
+            <div className={styles.cvSub}>
+              {cuentaPersonas ? <span>{cuentaPersonas}</span> : null}
+              {cuentaPersonas && (tema || !readOnly) ? <span aria-hidden="true">·</span> : null}
+              {editingTopic ? (
+                <input
+                  className={styles.temaInput}
+                  aria-label="Tema del canal"
+                  value={topicDraft}
+                  autoFocus
+                  maxLength={250}
+                  placeholder="Escribe el tema del canal"
+                  onChange={(e) => setTopicDraft(e.target.value)}
+                  onBlur={commitTopic}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                      e.preventDefault();
+                      commitTopic();
+                    } else if (e.key === "Escape") {
+                      e.stopPropagation();
+                      setEditingTopic(false);
+                    }
+                  }}
+                />
+              ) : readOnly ? (
+                <span className={styles.cvTema}>{tema || "Sin tema"}</span>
+              ) : (
+                <button
+                  type="button"
+                  className={styles.cvTema}
+                  style={detail ? undefined : { visibility: "hidden" }}
+                  onClick={startTopicEdit}
+                  aria-label={detail?.topic ? `Tema: ${detail.topic}. Editar tema` : "Añadir tema"}
+                  title={detail?.topic || detail?.description || undefined}
+                >
+                  <span className={styles.cvTemaTxt} title={tema || undefined}>
+                    {tema || "Añadir tema…"}
+                  </span>
+                </button>
+              )}
+            </div>
           </div>
-        </div>
+        )}
 
         <div className={styles.cvAcciones}>
           {puedeLlamar ? (
@@ -322,6 +350,7 @@ export default function ChannelHeaderV2({
                   <>
                     {menuItem(pinnedCount > 0 ? `Mensajes fijados (${pinnedCount})` : "Mensajes fijados", "pushpin", onTogglePins)}
                     {menuItem(isDirect ? "Info del contacto" : "Info del grupo", "sidebar", onToggleInfo)}
+                    {detail && !readOnly ? menuItem(detail.topic ? "Cambiar el tema" : "Añadir tema", "edit", startTopicEdit) : null}
                     <div className={styles.menuSep} role="separator" />
                   </>
                 ) : null}

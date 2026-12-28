@@ -2,7 +2,6 @@
 
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import styles from "./chat-v2.module.css";
-import s from "./chat-info.module.css";
 import { Avatar, CanalesCargando, MonoCanal, type EstadoPunto } from "./ChatAtoms";
 import { ChatIcon } from "./ChatIcons";
 import { SECTIONS_KEY, formatClock, loadJson, readableChatPreview, saveJson } from "./chat-utils";
@@ -233,13 +232,37 @@ export default function ChatSidebar({
     const fijado = starredIds.includes(c.id);
     const vista = vistaPreviaDeFila(c.lastMessagePreview ? readableChatPreview(c.lastMessagePreview) : null);
     const hora = horaDeFila(c.lastMessageAt);
+    const cara = (
+      <span className={styles.filaCara} aria-hidden="true">
+        {c.kind === "DIRECT" ? (
+          <Avatar
+            user={{ id: c.peer?.id ?? c.id, nombre: c.name, avatarUrl: c.peer?.avatarUrl }}
+            size={40}
+            estado={estadoDe(c, presence)}
+          />
+        ) : (
+          <MonoCanal canal={c} />
+        )}
+      </span>
+    );
     return (
       <div
         key={c.id}
-        className={[styles.fila, activo ? styles.filaOn : "", conSinLeer ? styles.filaSinLeer : "", c.muted ? styles.filaMudo : ""]
+        className={[styles.fila, onFoto ? styles.filaConFoto : "", activo ? styles.filaOn : "", conSinLeer ? styles.filaSinLeer : "", c.muted ? styles.filaMudo : ""]
           .filter(Boolean)
           .join(" ")}
       >
+        {/* La foto abre la info y el resto de la fila abre la conversación: dos botones lado a lado, sin encimarse. */}
+        {onFoto ? (
+          <button
+            type="button"
+            className={styles.filaFoto}
+            aria-label={c.kind === "DIRECT" ? `Ver la ficha de ${c.name}` : `Ver la info de ${c.name}`}
+            onClick={() => onFoto(c)}
+          >
+            {cara}
+          </button>
+        ) : null}
         <button
           type="button"
           className={styles.filaMain}
@@ -249,17 +272,7 @@ export default function ChatSidebar({
         >
           {/* El nombre sale del contenido visible (axe: el nombre accesible debe contener lo que se ve); lo que no se ve va oculto. */}
           <span className="ui-sr-only">{c.kind === "DIRECT" ? "Mensaje directo con " : "Canal "}</span>
-          <span className={styles.filaCara} aria-hidden="true">
-            {c.kind === "DIRECT" ? (
-              <Avatar
-                user={{ id: c.peer?.id ?? c.id, nombre: c.name, avatarUrl: c.peer?.avatarUrl }}
-                size={40}
-                estado={estadoDe(c, presence)}
-              />
-            ) : (
-              <MonoCanal canal={c} />
-            )}
-          </span>
+          {onFoto ? null : cara}
           <span className={styles.filaTxt}>
             <span className={styles.filaNombre}>
               <span title={c.name}>
@@ -295,14 +308,6 @@ export default function ChatSidebar({
             {[conSinLeer ? `${sinLeer} sin leer` : null, c.muted ? "silenciado" : null, fijado ? "fijado" : null].filter(Boolean).map((t) => `, ${t}`).join("")}
           </span>
         </button>
-        {onFoto ? (
-          <button
-            type="button"
-            className={s.tocaFila}
-            aria-label={c.kind === "DIRECT" ? `Ver la ficha de ${c.name}` : `Ver la info de ${c.name}`}
-            onClick={() => onFoto(c)}
-          />
-        ) : null}
         <button
           type="button"
           className={`${styles.filaPin} ${fijado ? styles.filaPinOn : ""}`}

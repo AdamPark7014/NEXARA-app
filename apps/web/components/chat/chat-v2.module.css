@@ -487,10 +487,41 @@
   text-align: left;
   cursor: pointer;
 }
+/* La foto es su propio botón, a la izquierda del de la fila. */
+.filaConFoto {
+  display: flex;
+  align-items: stretch;
+}
+.filaFoto {
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0 0 0 16px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.filaFoto:focus-visible {
+  outline: 2px solid var(--ui-brand);
+  outline-offset: -3px;
+}
+.filaConFoto .filaMain {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  min-height: 56px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding-left: 12px;
+}
+.fila:hover .filaFoto,
 .fila:hover .filaMain {
   background: var(--ui-hover);
 }
+.filaOn .filaFoto,
 .filaOn .filaMain,
+.filaOn:hover .filaFoto,
 .filaOn:hover .filaMain {
   background: var(--ui-brand-soft);
 }
@@ -799,7 +830,7 @@
 }
 .cvSub {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
   min-width: 0;
   font-size: var(--ui-text-sm);
@@ -822,6 +853,9 @@
   white-space: nowrap;
 }
 button.cvTema {
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
   cursor: pointer;
   border-radius: 6px;
 }
@@ -3330,7 +3364,9 @@ button.cvTema:hover {
 
 /* Teléfono: la lista y la conversación van en pantallas distintas; una fila «marcada» en la lista confunde (capataz 19-12). */
 @media (max-width: 600px) {
+  .filaOn .filaFoto,
   .filaOn .filaMain,
+  .filaOn:hover .filaFoto,
   .filaOn:hover .filaMain {
     background: transparent;
   }
