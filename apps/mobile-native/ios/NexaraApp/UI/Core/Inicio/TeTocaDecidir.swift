@@ -15,6 +15,10 @@ final class TeTocaDecidirModelo: ObservableObject {
     @Published private(set) var aviso: String?
     /// El servidor no aceptó la decisión, y dice por qué.
     @Published private(set) var error: String?
+    /// Ya contestó el servidor al menos una vez: antes de eso, vacío no quiere decir «al día».
+    @Published private(set) var leido = false
+    /// La primera lectura falló y no hay nada que enseñar.
+    @Published private(set) var sinLeer = false
 
     /// Los mismos de la web (`MODELOS_DE_DECISION`).
     static let modelos: Set<String> = [
@@ -23,12 +27,18 @@ final class TeTocaDecidirModelo: ObservableObject {
         "MotivoAviso", "CargoPorPerdida", "ActivityEvidence",
     ]
 
-    /// Un fallo de lectura no borra lo que ya se ve ni estorba en Inicio: Aprobaciones lo dice en su pantalla.
+    /// Un fallo de lectura no borra lo que ya se ve; si nunca se leyó, se dice, porque el hueco parecía «nada que decidir».
     func cargar() async {
         // El Inicio de técnico de la demostración no decide nada.
-        if DemoMode.isActive && !DemoMode.inicioDireccion { return }
-        guard let respuesta = try? await AprobacionesRepository.shared.decisiones() else { return }
-        grupos = respuesta.grupos
+        if DemoMode.isActive && !DemoMode.inicioDireccion { leido = true; return }
+        do {
+            grupos = try await AprobacionesRepository.shared.decisiones().grupos
+            leido = true
+            sinLeer = false
+        } catch {
+            // Salir de la pantalla a media lectura no es una falla.
+            if !leido, !Task.isCancelled { sinLeer = true }
+        }
     }
 
     /// Al volver a la app o tirar para refrescar: el aviso de lo ya decidido se quita y se relee.
@@ -91,9 +101,12 @@ struct TeTocaDecidirSeccion: View {
     var body: some View {
         let lista = DecisionesRules.paraInicio(modelo.grupos, sin: sin)
         // Con la hoja del motivo abierta no se va: ahí se lee por qué el servidor dijo que no.
-        if !lista.isEmpty || modelo.aviso != nil || modelo.error != nil || rechazando != nil {
+        if !lista.isEmpty || modelo.aviso != nil || modelo.error != nil || modelo.sinLeer || rechazando != nil {
             VStack(alignment: .leading, spacing: 8) {
                 if !lista.isEmpty { cabecera(lista) }
+                if modelo.sinLeer {
+                    NxRefreshErrorBanner(message: "No se pudo cargar lo que te toca decidir.", onRetry: { Task { await modelo.cargar() } })
+                }
                 if let texto = modelo.error ?? modelo.aviso {
                     Text(texto)
                         .font(NxV2Type.secundario)
@@ -217,6 +230,8 @@ struct TeTocaDecidirSuelta: View {
     let extras: [CoreExtraModule]
     let onOpenActivity: (Int) -> Void
     let onOpenAprobaciones: (() -> Void)?
+    /// Solo lo de un módulo (los préstamos, en Vehículos). `nil` = todo.
+    var solo: ClaveDecision? = nil
     /// Se decidió algo: la frase y la cifra del saludo se releen.
     var onDecidida: () -> Void = {}
 
@@ -228,12 +243,14 @@ struct TeTocaDecidirSuelta: View {
         VStack(spacing: 0) {
             TeTocaDecidirSeccion(
                 modelo: modelo,
+                sin: solo.map { clave in Set(ClaveDecision.allCases.filter { $0 != clave }) } ?? [],
                 abre: Self.abre(extras: extras, firmas: onOpenAprobaciones != nil),
                 onOpenActivity: onOpenActivity,
                 onOpenAprobaciones: onOpenAprobaciones,
                 onDecidida: onDecidida
             )
-            .padding(.top, 16)
+            .padding(.top, solo == nil ? 16 : 0)
+            .padding(.bottom, solo == nil ? 0 : NxSpacing.sectionGap)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .task { await modelo.cargar() }

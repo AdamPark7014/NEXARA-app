@@ -270,7 +270,17 @@ struct VehiculosView: View {
             // Entre secciones 24; dentro de cada grupo, filas con separador fino (lista agrupada, sin borde).
             VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
                 if muestraRevision {
-                    RevisionVehiculosAcceso(porRevisar: porRevisar)
+                    // Quien gestiona aprueba o rechaza aquí mismo: antes solo decía «Ya la pidieron», sin botones.
+                    VStack(alignment: .leading, spacing: 0) {
+                        TeTocaDecidirSuelta(
+                            extras: [],
+                            onOpenActivity: { _ in },
+                            onOpenAprobaciones: nil,
+                            solo: .vehiculos,
+                            onDecidida: { Task { await cargar() } }
+                        )
+                        RevisionVehiculosAcceso(porRevisar: porRevisar)
+                    }
                 }
                 if cargando && !cargado {
                     NxEsqueletoAgrupada(filas: 3)

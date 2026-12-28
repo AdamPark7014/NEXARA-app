@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.inicio
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxRefreshErrorBanner
 import android.app.Application
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -83,6 +84,10 @@ data class TeTocaDecidirUiState(
     /** Lo que se acaba de decidir; se queda en su lugar hasta la siguiente decisión. */
     val aviso: String? = null,
     val error: String? = null,
+    /** Ya contestó el servidor al menos una vez. */
+    val leido: Boolean = false,
+    /** La primera lectura falló y no hay nada que enseñar: el hueco parecía «nada que decidir». */
+    val sinLeer: Boolean = false,
 )
 
 class TeTocaDecidirViewModel(app: Application) : AndroidViewModel(app) {
@@ -106,11 +111,12 @@ class TeTocaDecidirViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 val grupos = DecisionesRules.grupos(repo.decisiones())
-                _state.update { it.copy(grupos = grupos) }
+                _state.update { it.copy(grupos = grupos, leido = true, sinLeer = false) }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Throwable) {
-                // Se queda lo anterior.
+                // Se queda lo anterior; si nunca se leyó, se dice.
+                _state.update { if (it.leido) it else it.copy(sinLeer = true) }
             }
         }
     }
@@ -186,9 +192,10 @@ internal fun TeTocaDecidirSeccion(
     val lista = remember(state.grupos, sin) { DecisionesRules.paraInicio(state.grupos, sin) }
     val primera = lista.firstOrNull()
     val aviso = state.error?.takeIf { rechazando == null } ?: state.aviso
-    if (primera == null && aviso == null) return
+    if (primera == null && aviso == null && !state.sinLeer) return
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (state.sinLeer) NxRefreshErrorBanner(message = "No se pudo cargar lo que te toca decidir.", onRetry = vm::cargar)
         val cuantas = maxOf(DecisionesRules.cuantas(state.grupos, sin), lista.size)
         // Decidida la última, queda solo el aviso de lo que se hizo.
         if (primera != null) NxSectionTitle(
@@ -440,6 +447,8 @@ internal fun TeTocaDecidirSuelta(
     onOpenActivity: (Long, String?) -> Unit,
     onOpenCotizacion: ((Long) -> Unit)?,
     onOpenAprobaciones: (() -> Unit)?,
+    /** Solo lo de un módulo (los préstamos, en Vehículos); `null` = todo. */
+    solo: DecisionesRules.Clave? = null,
     onDecidida: () -> Unit = {},
 ) {
     val vm: TeTocaDecidirViewModel = viewModel()
@@ -451,6 +460,7 @@ internal fun TeTocaDecidirSuelta(
     }
     TeTocaDecidirSeccion(
         vm = vm,
+        sin = remember(solo) { if (solo == null) emptySet() else DecisionesRules.Clave.entries.filterTo(mutableSetOf()) { it != solo } },
         abre = abreAlDecidir(cotizacion = onOpenCotizacion != null, firmas = onOpenAprobaciones != null),
         onRevisar = { revisarDecision(it, onOpenActivity, onOpenCotizacion, onOpenAprobaciones) },
         onDecidida = onDecidida,

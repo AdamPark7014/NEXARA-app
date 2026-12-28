@@ -316,6 +316,32 @@ struct InicioView: View {
         }
     }
 
+    private var hayQueDecidir: Bool {
+        DecisionesRules.cuantas(decidir.grupos, sin: []) > 0 || decidir.sinLeer
+    }
+
+    /// Lo que decide y, pegado, lo que ya debe (la evidencia de su equipo, la unidad por recoger): antes eso salía hasta el final.
+    private var loQueEspera: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            teTocaDecidir
+            if store.actual != nil || hayQueDecidir, store.data != nil, QueSigueRules.mostrar(algoCorriendo: store.open.contains { $0.enCurso == true }) {
+                QueSigueSection(
+                    onOpenActivity: { onOpenActivity($0, nil) },
+                    onOpenActividades: onOpenActividades,
+                    hayAgenda: !store.siguientes.isEmpty,
+                    actualId: store.actual?.id,
+                    modulos: extras,
+                    onAbrirModulo: { modulo in
+                        if let onOpenExtra { onOpenExtra(modulo) } else { extraAbierto = modulo }
+                    },
+                    soloLoSuyo: true,
+                    // Sin nada que decidir encima no lleva separación propia.
+                    onHay: hayQueDecidir ? nil : { _ in }
+                )
+            }
+        }
+    }
+
     private var teTocaDecidir: some View {
         TeTocaDecidirSeccion(
             modelo: decidir,
@@ -428,7 +454,7 @@ struct InicioView: View {
                 tuDia
             } else {
                 ahora
-                teTocaDecidir
+                loQueEspera
                 // A la vista sin bajar (Adam, 20-12-2026: «también debería tener accesos rápidos»).
                 InicioAccesosRapidos(extras: extras, onAbrir: { abrirAcceso($0) })
                 InicioTuLugar(modelo: miLugar, refreshToken: refreshToken, onAbrir: onOpenDesempeno)
@@ -457,7 +483,7 @@ struct InicioView: View {
                     onAbrirModulo: { modulo in
                         if let onOpenExtra { onOpenExtra(modulo) } else { extraAbierto = modulo }
                     },
-                    sinLoSuyo: store.actual == nil && DecisionesRules.cuantas(decidir.grupos, sin: []) == 0
+                    sinLoSuyo: true
                 )
             }
         } else if !tieneAsistencia {
@@ -496,7 +522,10 @@ struct InicioView: View {
             if let error = store.error {
                 NxRefreshErrorBanner(message: error, onRetry: { Task { await store.load(enabled: true) } })
             }
-        } else if DecisionesRules.cuantas(decidir.grupos, sin: []) == 0 {
+        } else if !decidir.leido && !decidir.sinLeer {
+            // Todavía no se sabe si algo espera: no se afirma que no hay nada.
+            NxEsqueletoAgrupada(filas: 1)
+        } else if !hayQueDecidir {
             // Con algo por decidir no está «al día»: esa lista ocupa el lugar (decía «Todo al día» sobre 3 por aprobar).
             // Lo que ya debe (recoger la unidad, comprobar el viático) va primero: antes decía «Sin actividades» y eso quedaba abajo.
             VStack(spacing: 0) {
@@ -699,6 +728,7 @@ private struct InicioHeader: View {
 private struct InicioJornadaCard: View {
     @ObservedObject var vm: AttendanceVM
     @ObservedObject private var tracker = ShiftGpsTracker.shared
+    @Environment(\.openURL) private var openURL
     /// Festivo que le toca laborar (Android `JornadaHero(festivo=…)`): su horario arriba y, sin
     /// entrada, su botón «Checar entrada» sustituye a esta tarjeta hasta que la hay.
     var festivo: Festivo? = nil
@@ -807,8 +837,19 @@ private struct InicioJornadaCard: View {
                     titulo: textos.titulo,
                     detalle: olvido ?? textos.detalle,
                     trabajado: derecha,
-                    tono: olvidada ? .warning : (abierta ? .success : .neutral)
+                    tono: olvidada || (abierta && !tracker.isTracking) ? .warning : (abierta ? .success : .neutral)
                 )
+                // Sin recorrido la jornada no cuenta bien: se arregla aquí, sin buscarlo en Asistencia.
+                if abierta, !olvidada, !tracker.isTracking {
+                    botonTexto("Activar ubicación", systemImage: "location", cargando: false) {
+                        Task { @MainActor in
+                            if await !vm.activarGpsManual(), let ajustes = URL(string: UIApplication.openSettingsURLString) { openURL(ajustes) }
+                        }
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 8)
+                    .accessibilityIdentifier("inicio-activar-ubicacion")
+                }
                 accionesDeLinea(abierta: abierta, minutosDeshacer: minutosDeshacer)
                     .padding(.horizontal, 14)
                     .padding(.bottom, 12)

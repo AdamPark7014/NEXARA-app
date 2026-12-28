@@ -619,6 +619,15 @@ final class AttendanceVM: ObservableObject {
         return " · se dejó de compartir tu ubicación"
     }
 
+    /// «Activar ubicación» de Inicio, con la jornada abierta. `false` = está bloqueada y se activa en Ajustes.
+    func activarGpsManual() async -> Bool {
+        let tracker = ShiftGpsTracker.shared
+        _ = await tracker.pedirPermisoYEsperar()
+        guard tracker.isAuthorized else { return false }
+        _ = await encenderGps(checadaConUbicacion: false)
+        return true
+    }
+
     /// «Dejar de compartir» del aviso de GPS de jornada.
     func detenerGpsManual() async {
         _ = await apagarGps()

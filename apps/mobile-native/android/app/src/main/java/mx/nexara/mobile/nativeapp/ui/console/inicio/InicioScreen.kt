@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.inicio
 
+import androidx.compose.material.icons.outlined.LocationOn
 import mx.nexara.mobile.nativeapp.ui.theme.NxTokens
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBellButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonMarca
@@ -258,7 +259,7 @@ fun InicioScreen(
             onDecidida = { vm.load(initial = false) },
         )
     }
-    val hayQueDecidir = DecisionesRules.cuantas(decidir.grupos, sinDecidir) > 0 || decidir.aviso != null || decidir.error != null
+    val hayQueDecidir = DecisionesRules.cuantas(decidir.grupos, sinDecidir) > 0 || decidir.aviso != null || decidir.error != null || decidir.sinLeer
 
     NxPullToRefreshBox(
         isRefreshing = state.isRefreshing || attendance?.isRefreshing == true,
@@ -409,6 +410,20 @@ fun InicioScreen(
                 // Maqueta v4: primero lo de ahora; luego lo que decide, los accesos rápidos, su lugar, el mapa, su día y lo que sigue.
                 // El mapa solo con coordenadas del lugar de ESTA actividad (el detalle trae `destino`).
                 val destinoAhora = state.destinoAhora?.takeIf { it.actividadId == actual?.id }?.punto
+                // Lo que ya debe (la evidencia de su equipo, la unidad por recoger) va junto a lo que decide, no hasta el final.
+                val loSuyo: @Composable () -> Unit = {
+                    if (!state.isLoading && QueSigueRules.mostrar(state.esDireccion, state.open.any { it.enCurso == true })) {
+                        QueSigueSection(
+                            onOpenActivity = { onOpenActivity(it, null) },
+                            onOpenActividades = onOpenActividades,
+                            hayAgenda = state.siguientes.isNotEmpty(),
+                            actualId = actual?.id,
+                            onAbrirModulo = onAbrirModulo,
+                            modulos = extras,
+                            soloLoSuyo = true,
+                        )
+                    }
+                }
                 when {
                     state.isLoading -> item(key = "cargando") {
                         mx.nexara.mobile.nativeapp.ui.enterprise.NxEsqueletoInicio(filas = 3, bloqueAlto = 200.dp)
@@ -418,6 +433,10 @@ fun InicioScreen(
                     }
                     // Con algo por decidir no está «al día»: esa lista ocupa el lugar (decía «Todo al día» sobre 3 por aprobar).
                     // Lo que ya debe (recoger la unidad, comprobar el viático) va primero: antes decía «Sin actividades» y eso quedaba abajo.
+                    // Todavía no se sabe si algo espera: no se afirma que no hay nada.
+                    actual == null && !hayQueDecidir && !decidir.leido -> item(key = "cargando-decidir") {
+                        NxSkeletonList(itemCount = 1, itemHeight = 76.dp)
+                    }
                     actual == null -> if (!hayQueDecidir) item(key = "vacio") {
                         var debeAlgo by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
                         Column {
@@ -434,6 +453,7 @@ fun InicioScreen(
                     }
                     else -> {
                         item(key = "ahora-${actual.id}") {
+                            Column(verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones)) {
                             AhoraTarjeta(
                                 a = actual,
                                 accionEnCurso = state.accionEnCurso == actual.id,
@@ -458,6 +478,9 @@ fun InicioScreen(
                                 onRegresoVehiculo = onRegistrarRegreso,
                                 destino = destinoAhora,
                             )
+                            // Dentro del mismo renglón: si no debe nada, no queda el hueco.
+                            if (!hayQueDecidir) loSuyo()
+                            }
                         }
                         if (state.error != null) {
                             item(key = "error-suave") {
@@ -466,8 +489,13 @@ fun InicioScreen(
                         }
                     }
                 }
-                if (hayQueDecidir && !decidirArriba) {
-                    item(key = "te-toca-decidir") { teTocaDecidir() }
+                if (hayQueDecidir) {
+                    item(key = if (decidirArriba) "lo-suyo" else "te-toca-decidir") {
+                        Column(verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones)) {
+                            if (!decidirArriba) teTocaDecidir()
+                            loSuyo()
+                        }
+                    }
                 }
                 if (!state.isLoading) {
                     // A la vista sin bajar (Adam, 20-12-2026: «también debería tener accesos rápidos»).
@@ -522,7 +550,7 @@ fun InicioScreen(
                             actualId = actual?.id,
                             onAbrirModulo = onAbrirModulo,
                             modulos = extras,
-                            sinLoSuyo = actual == null && !hayQueDecidir,
+                            sinLoSuyo = true,
                         )
                     }
                 }
@@ -685,6 +713,7 @@ private fun JornadaHero(
     val inicioIso = state.current?.lastEntryAt ?: entradas.maxByOrNull { it.timestamp }?.timestamp
     val salidaIso = salidas.maxByOrNull { it.timestamp }?.timestamp
 
+    val contextoJornada = LocalContext.current
     var ahoraMs by remember { mutableLongStateOf(NxReloj.ahoraMs()) }
     val minutosDeshacer = if (abierta) null else TerminarJornadaRules.minutosParaDeshacer(salidaIso, ahoraMs)
     LaunchedEffect(abierta, salidaIso) {
@@ -765,6 +794,7 @@ private fun JornadaHero(
             filaCompacta = InicioV2Rules.filaJornada(jornada == InicioRules.Jornada.EN_JORNADA, fmtHoraCorta(inicioIso), fmtHoraCorta(salidaIso), state.gpsActivo),
             alertaCompacta = jornada == InicioRules.Jornada.EN_JORNADA && !state.gpsActivo,
             meta = meta,
+            onActivarUbicacion = { if (!vm.activarGpsManual()) mx.nexara.mobile.nativeapp.ui.common.abrirAjustesDeLaApp(contextoJornada) },
             trabajadoCompacto = InicioRules.tiempoCorrido(trabajadoMs / 1000L),
         )
         state.checkInMessage?.takeIf { it.isNotBlank() }?.let { msg ->
@@ -813,6 +843,8 @@ internal fun JornadaTarjeta(
     /** La línea de abajo en ámbar: el GPS está apagado y la jornada no cuenta bien. */
     alertaCompacta: Boolean = false,
     meta: Pair<Int, Int>? = null,
+    /** Con el GPS apagado y la jornada abierta: se enciende aquí, sin buscarlo en Asistencia. */
+    onActivarUbicacion: (() -> Unit)? = null,
 ) {
     val c = NxTheme.colors
     if (compacta && jornada != InicioRules.Jornada.SIN_ENTRADA && filaCompacta != null) {
@@ -823,6 +855,15 @@ internal fun JornadaTarjeta(
                 HorizontalDivider(Modifier.padding(start = 62.dp), color = c.borderSubtle, thickness = 0.5.dp)
             }
             JornadaLinea(titulo = filaCompacta.first, detalle = filaCompacta.second, trabajado = trabajadoCompacto, alerta = alertaCompacta)
+            if (abierta && alertaCompacta && onActivarUbicacion != null) {
+                NxSecondaryButton(
+                    text = "Activar ubicación",
+                    onClick = onActivarUbicacion,
+                    modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 8.dp),
+                    icon = Icons.Outlined.LocationOn,
+                    compacto = true,
+                )
+            }
             if (!abierta) {
                 TextButton(onClick = onVerJornada, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     Icon(Icons.Outlined.Schedule, contentDescription = null, tint = c.brandText, modifier = Modifier.size(18.dp))

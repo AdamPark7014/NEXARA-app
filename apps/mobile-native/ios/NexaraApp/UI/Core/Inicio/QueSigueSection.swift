@@ -50,7 +50,11 @@ struct QueSigueSection: View {
 
     /// Con agenda arriba solo queda lo que ya debe: las ideas para llenar el rato estorban.
     private func visibles(_ todas: [SugerenciaQueSigue]) -> [SugerenciaQueSigue] {
-        if soloLoSuyo { return todas.filter(QueSigueRules.esTrabajoSuyo) }
+        if soloLoSuyo {
+            return todas.filter { s in
+                QueSigueRules.esTrabajoSuyo(s) && (actualId == nil || QueSigueRules.actividadDe(s.href) != actualId) && (!hayAgenda || QueSigueRules.esSuya(s))
+            }
+        }
         return todas.filter { !(sinLoSuyo && QueSigueRules.esTrabajoSuyo($0)) }.filter { (actualId == nil || QueSigueRules.actividadDe($0.href) != actualId) && (!hayAgenda || QueSigueRules.esSuya($0)) }
     }
 

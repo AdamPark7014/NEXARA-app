@@ -725,6 +725,16 @@ class ConsoleAttendanceViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** «Activar ubicación» de Inicio, con la jornada abierta. `false` = sin permiso: se da en Ajustes. */
+    fun activarGpsManual(): Boolean {
+        if (!JornadaGps.canTrack(getApplication())) return false
+        viewModelScope.launch {
+            encenderGps(checadaConUbicacion = false)
+            _state.update { it.copy(gpsActivo = JornadaGps.isRunning()) }
+        }
+        return true
+    }
+
     fun detenerGpsManual() {
         val app = getApplication<Application>()
         viewModelScope.launch {

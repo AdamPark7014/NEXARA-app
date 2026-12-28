@@ -222,8 +222,8 @@ struct InicioDirectorV2Contenido: View {
             onDecidida: { Task { await modelo.recargar() } }
         )
         let filas = filasDeEspera
-        // Con decisiones arriba y nada más que firmar no se pinta «Nada espera».
-        if (modelo.hayDatosDeEspera || modelo.errorAprobaciones != nil) && !(hayDecisiones && filas.isEmpty && modelo.errorAprobaciones == nil) {
+        // Con decisiones arriba (o el aviso de que no cargaron) y nada más que firmar no se pinta «Nada espera».
+        if (modelo.hayDatosDeEspera || modelo.errorAprobaciones != nil) && !((hayDecisiones || decidir.sinLeer) && filas.isEmpty && modelo.errorAprobaciones == nil) {
             let ids = filas.map { $0.id }
             VStack(alignment: .leading, spacing: 8) {
                 NxSectionHeader(
@@ -245,7 +245,9 @@ struct InicioDirectorV2Contenido: View {
                     }
                 }
                 .padding(.horizontal, 4)
-                if filas.isEmpty && modelo.errorAprobaciones == nil {
+                if filas.isEmpty && modelo.errorAprobaciones == nil && !decidir.leido {
+                    NxEsqueletoAgrupada(filas: 2)
+                } else if filas.isEmpty && modelo.errorAprobaciones == nil {
                     EsperaVacia()
                 } else if !filas.isEmpty {
                     NxAgrupada {

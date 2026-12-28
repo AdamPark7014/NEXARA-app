@@ -136,7 +136,7 @@ internal fun QueSigueSection(
     val shape = RoundedCornerShape(16.dp)
     val trabado = ocupado != null
     // Con agenda arriba solo queda lo que ya debe: las ideas para llenar el rato estorban.
-    val sugerencias = if (soloLoSuyo) d.sugerencias.filter(QueSigueRules::esTrabajoSuyo) else d.sugerencias.filter { (actualId == null || QueSigueRules.actividadDe(it.href) != actualId) && (!hayAgenda || QueSigueRules.esSuya(it)) }
+    val sugerencias = if (soloLoSuyo) d.sugerencias.filter { QueSigueRules.esTrabajoSuyo(it) && (actualId == null || QueSigueRules.actividadDe(it.href) != actualId) && (!hayAgenda || QueSigueRules.esSuya(it)) } else d.sugerencias.filter { (actualId == null || QueSigueRules.actividadDe(it.href) != actualId) && (!hayAgenda || QueSigueRules.esSuya(it)) }
         .filterNot { sinLoSuyo && QueSigueRules.esTrabajoSuyo(it) }
     LaunchedEffect(sugerencias.isEmpty()) { onHay(sugerencias.isNotEmpty()) }
     if (soloLoSuyo && sugerencias.isEmpty()) return

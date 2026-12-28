@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.vehiculos
 
+import mx.nexara.mobile.nativeapp.ui.console.inicio.TeTocaDecidirSuelta
+import mx.nexara.mobile.nativeapp.ui.console.aprobaciones.DecisionesRules
 import mx.nexara.mobile.nativeapp.ui.console.util.con
 import mx.nexara.mobile.nativeapp.ui.console.util.NxRenglonFicha
 import mx.nexara.mobile.nativeapp.ui.console.util.LocalAbrirFicha
@@ -368,7 +370,19 @@ fun VehiculosScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            accesoRevision?.let { acceso -> item(key = "revision") { acceso() } }
+            // Quien gestiona aprueba o rechaza aquí mismo: antes solo decía «Ya la pidieron», sin botones.
+            if (puedeRevisar) item(key = "revision") {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    TeTocaDecidirSuelta(
+                        onOpenActivity = { _, _ -> },
+                        onOpenCotizacion = null,
+                        onOpenAprobaciones = null,
+                        solo = DecisionesRules.Clave.VEHICULOS,
+                        onDecidida = { vm.load(refresh = true) },
+                    )
+                    accesoRevision?.invoke()
+                }
+            }
             if (state.loading) {
                 item { NxSkeletonList(itemCount = 3, itemHeight = 96.dp) }
             }
