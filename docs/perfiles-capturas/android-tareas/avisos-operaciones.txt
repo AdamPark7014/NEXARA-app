@@ -1,16 +1,3 @@
-LISTA     operaciones · Iniciar una actividad
-ATORADA   operaciones · Aprobar un viático · paso 3 de 4: ('toca', '^Aprobar Gasolina')
-ATORADA   operaciones · Aprobar una evidencia · paso 7 de 8: ('ve', 'todo aprobado')
-LISTA     operaciones · Agregar al plan de mañana
-LISTA     operaciones · Dar de alta un cliente final
-LISTA     operaciones · Pedir una compra
-LISTA     operaciones · Abrir un proyecto
-LISTA     operaciones · Convocar una reunión
-LISTA     operaciones · Dar de alta un cliente de servicio
-LISTA     operaciones · Levantar un ticket
-LISTA     direccion.operaciones · Iniciar una actividad
-LISTA     direccion.operaciones · Pedir una compra
-LISTA     direccion.operaciones · Convocar una reunión
 
 Un día de trabajo por la API:
 ok    checar entrada (operaciones) 
@@ -96,7 +83,6 @@ Respuestas con error que recibió la app:
       2 400 PATCH /api/viatics/undefined/approve · usuario 8 · Parámetros de la petición inválidos
       1 403 POST /api/expenses · usuario 20 · Tu rol (coord_admin) no puede acceder a POST /api/expenses
       1 403 GET /api/stock/por-recibir · usuario 8 · No tienes permisos para esta acción
-      1 403 GET /api/stock/por-recibir · usuario 7 · No tienes permisos para esta acción
       1 400 POST /api/viatics/panel/undefined/pagar · usuario 20 · Validation failed (numeric string is expected)
       1 400 POST /api/viatics · usuario 27 · Elige la actividad a la que se carga. Si no existe, solicítala a tu superior.
       1 400 POST /api/viatics · usuario 26 · Elige la actividad a la que se carga. Si no existe, solicítala a tu superior.
