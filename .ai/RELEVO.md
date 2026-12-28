@@ -5,6 +5,12 @@
 
 
 
+- **2026-12-28 13:45 UTC · claude-code · hilo «Asignar con IA».** Lo que marcaron dos revisores a ojo. EN MAIN, SIN DESPLEGAR.
+  - Web: el botón que asigna va fijo en el pie del cajón (`barra` y `alTerminar` en `AsistenteIA`); con varias tarjetas, cada una empieza con «1 de 2 · persona»; lo opcional se dice opcional; el cliente que aún se pregunta sale «Por confirmar arriba»; lo que falta se dice una vez; el error trae «Reintentar»; al terminar dice a quién se le avisó y cierra con «Listo».
+  - API: las indicaciones ya no traen «ajusta la cantidad» y el aviso dice «Falta decir cuántas cámaras son».
+  - Android e iPhone: persona en la tarjeta, opcionales y cliente por confirmar. Ya tenían el botón fijo. Escrito, por compilar en esta CI.
+  - Pruebas: tipos de API y web limpios, 701 del asistente en la API y las de web de lo tocado en verde. Capataz: 9.2 antes de estos cambios; la vuelta completa con ellos está corriendo.
+  - Falta: nota final, capturas nuevas de Android y el visto bueno de Adam para publicar.
 - **2026-12-28 11:24 UTC · claude-code · hilo «Rehacer los módulos en el teléfono».** Desempeño ya no llama «Cumplida» a lo que sigue en revisión. SIN DESPLEGAR
   - La leyenda de la semana dice «En tiempo y forma» y la actividad que su jefe no ha aprobado dice «Por revisar». Web, Android e iPhone; el cálculo no cambia. API: no aplica, ya mandaba el estado.
   - CI 52281464518 (cd77e5733): servidor con tipos y web en verde; Android falló porque `CapturasVehiculosGuiadaTest` usaba la firma vieja de la captura guiada, corregida en a318d4a64.
