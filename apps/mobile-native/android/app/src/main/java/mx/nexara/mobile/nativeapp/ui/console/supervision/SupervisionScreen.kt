@@ -1,6 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.supervision
 
-import androidx.compose.material3.TextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import androidx.compose.material3.AlertDialog
 import mx.nexara.mobile.nativeapp.ui.persona.LocalAbrirPersona
 import mx.nexara.mobile.nativeapp.ui.persona.abrePersona
