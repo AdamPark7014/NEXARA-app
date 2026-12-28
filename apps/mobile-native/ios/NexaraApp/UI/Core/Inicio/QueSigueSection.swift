@@ -55,7 +55,7 @@ struct QueSigueSection: View {
                 QueSigueRules.esTrabajoSuyo(s) && (actualId == nil || QueSigueRules.actividadDe(s.href) != actualId) && (!hayAgenda || QueSigueRules.esSuya(s))
             }
         }
-        return todas.filter { !(sinLoSuyo && QueSigueRules.esTrabajoSuyo($0)) }.filter { (actualId == nil || QueSigueRules.actividadDe($0.href) != actualId) && (!hayAgenda || QueSigueRules.esSuya($0)) }
+        return todas.filter { !QueSigueRules.saleArriba($0) && !(sinLoSuyo && QueSigueRules.esTrabajoSuyo($0)) }.filter { (actualId == nil || QueSigueRules.actividadDe($0.href) != actualId) && (!hayAgenda || QueSigueRules.esSuya($0)) }
     }
 
     private func recargar() async {

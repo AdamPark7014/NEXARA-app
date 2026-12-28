@@ -48,6 +48,8 @@ class QueSigueRulesTest {
         assertFalse(QueSigueRules.esSuya(SugerenciaDto(clave = "fija:escritorio", tipo = "fija")))
         assertTrue(QueSigueRules.esTrabajoSuyo(SugerenciaDto(clave = "abierta:1", tipo = "abierta")))
         assertFalse(QueSigueRules.esTrabajoSuyo(SugerenciaDto(clave = "fija:escritorio", tipo = "fija")))
+        assertTrue(QueSigueRules.saleArriba(SugerenciaDto(clave = "revisar", tipo = "revisar")))
+        assertFalse(QueSigueRules.saleArriba(SugerenciaDto(clave = "abierta:1", tipo = "abierta")))
     }
 
     @Test

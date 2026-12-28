@@ -188,7 +188,7 @@ function ultimaParaSeguir(d: DatosQueSigue) {
   return esDeObra({ coreKind: u.coreKind, ticketTypeCustom: u.ticketTypeCustom, titulo: u.titulo }) || (u.tiempoEstandarMin ?? 0) >= MINUTOS_TRABAJO_LARGO ? u : null;
 }
 
-/** En orden: lo abierto, lo que debe (vehículo por recoger, viáticos por comprobar), sus pendientes, lo que sabe el sistema, seguir con lo último y la lista fija. */
+/** En orden: lo abierto, lo que debe (vehículo por recoger, viáticos por comprobar), sus pendientes, lo que sabe el sistema, seguir con lo último y, sin nada abierto, la lista fija. */
 export function armarSugerencias(d: DatosQueSigue): { sugerencias: Sugerencia[]; resumen: string | null } {
   const lista: Sugerencia[] = [];
 
@@ -328,7 +328,8 @@ export function armarSugerencias(d: DatosQueSigue): { sugerencias: Sugerencia[];
     });
   }
 
-  for (const f of LISTA_FIJA[d.area]) {
+  // Limpiar la camioneta no compite con una actividad que ya le espera: la lista es para cuando no trae nada.
+  for (const f of d.abiertas.length ? [] : LISTA_FIJA[d.area]) {
     if (d.hechasHoy.has(normalizarTitulo(f.titulo))) continue;
     if (f.clave === 'tiempos' && d.tieneEquipo === false) continue;
     lista.push({

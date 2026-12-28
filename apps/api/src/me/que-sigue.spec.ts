@@ -68,7 +68,7 @@ describe('a qué área le toca qué', () => {
 });
 
 describe('el orden de las sugerencias', () => {
-  it('primero lo abierto, luego sus pendientes, lo que sabe el sistema y la lista fija', () => {
+  it('primero lo abierto, luego sus pendientes y lo que sabe el sistema; con algo abierto no hay relleno', () => {
     const { sugerencias } = armarSugerencias(
       datos({
         abiertas: [{ id: 9, anNumber: 'AN-0412', titulo: 'Cableado' }],
@@ -77,8 +77,10 @@ describe('el orden de las sugerencias', () => {
         contactos: [contacto],
       }),
     );
-    expect(sugerencias.map((s) => s.tipo)).toEqual(['abierta', 'pendiente', 'cotizacion', 'contacto', 'fija']);
-    expect(sugerencias).toHaveLength(MAX_SUGERENCIAS);
+    expect(sugerencias.map((s) => s.tipo)).toEqual(['abierta', 'pendiente', 'cotizacion', 'contacto']);
+    const libre = armarSugerencias(datos({ pendientes: [{ id: 1, texto: 'Pedir la fianza' }], cotizaciones: [cotizacion(70, '2026-11-05', 27685)], contactos: [contacto] })).sugerencias;
+    expect(libre.map((s) => s.tipo)).toEqual(['pendiente', 'cotizacion', 'contacto', 'fija', 'fija']);
+    expect(libre).toHaveLength(MAX_SUGERENCIAS);
     expect(sugerencias[0]).toMatchObject({ accion: 'abrir', href: '/erp/actividades/9' });
     expect(sugerencias[2].detalle).toContain('vence el 05-11');
     expect(sugerencias[2].aviso.title).toBe('Cliente 70 vence el 05-11');

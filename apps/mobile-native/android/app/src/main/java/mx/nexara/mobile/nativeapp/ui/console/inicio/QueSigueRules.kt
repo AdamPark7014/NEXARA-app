@@ -25,6 +25,9 @@ object QueSigueRules {
     /** Todo lo que ya es suyo: además, su actividad abierta y lo que anotó en sus pendientes. */
     fun esTrabajoSuyo(s: SugerenciaDto): Boolean = esSuya(s) || s.tipo == "abierta" || s.tipo == "pendiente"
 
+    /** La evidencia de su equipo ya sale en «Te toca decidir», en esta misma pantalla: aquí se repetía con otro botón. */
+    fun saleArriba(s: SugerenciaDto): Boolean = s.tipo == "revisar"
+
     /** Lo de Mesa contable y Obra vive en la web: en el teléfono se lee, sin botón que no lleve a ningún lado. */
     fun botonDe(s: SugerenciaDto, modulos: List<CoreExtraModule> = emptyList()): Boton = when {
         s.accion == "empezar" -> Boton.EMPEZAR
