@@ -21,7 +21,6 @@ En existencia
 Hay 45 piezas · 12 reservados · Almacén central
 Material para el personal
 Pedir, asignar, entregar y comprobar
-Lotes y caducidad
 Volver
 Almacén
 En curso: Revisar material de la semana, llevas 4 minutos. Toca para abrir.

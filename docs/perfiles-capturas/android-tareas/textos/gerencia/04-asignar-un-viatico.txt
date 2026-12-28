@@ -2,13 +2,24 @@ Solicitudes
 Reporte
 Persona, motivo o monto
 Persona, motivo o monto
+Por aprobar: 2. $830.00. Te toca 1
+Por aprobar
+Te toca 1
+2
+$830.00
 Por depositar: 1. $150.00. Te toca 1
 Por depositar
 Te toca 1
 1
 $150.00
-Por depositar
-Marco Ruiz. Viático asignado. $150.00. Operativo. Por depositar.
+Por comprobar: 1. $260.00. Quien gastó sube sus tickets
+Por comprobar
+Quien gastó sube sus tickets
+1
+$260.00
+Por aprobar
+Marco Ruiz. Comida del equipo. $480.00. Operativo. Te toca a ti.
+Pablo Nieto. Gasolina al Plantel Norte. $350.00. Operativo. Con project manager.
 Volver
 Viáticos
 Asignar viático

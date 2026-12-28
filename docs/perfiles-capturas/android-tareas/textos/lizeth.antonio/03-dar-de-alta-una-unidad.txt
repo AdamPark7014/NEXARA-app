@@ -1,18 +1,24 @@
 Revisión de vehículos
 Revisión
-Nada por revisar
-Prestados
-Prestar
+Sin daños por revisar
+Prestados y apartados
+Asignar
 Nissan NP300 blanca
-Ana Solís · regresa hoy, 22:07
-Por salir
+Ana Solís · regresa hoy, 12:26
+Por recoger
+Toyota Hilux gris
+Marco Ruiz · regresa hoy, 18:00
+Por recoger
 Mantenimiento y papeles
 Servicios, seguro, verificación y datos de la unidad
-Disponibles
-Chevrolet Tornado
-TSK-77-20
+Disponibles · 1
+Toca una para sacarla o pedirla
 Ford Ranger gris
 TRX-10-22
+Ya las pidió alguien · 1
+Chevrolet Tornado
+TSK-77-20
+Ya la pidieron
 Volver
 Vehículos
 Agregar

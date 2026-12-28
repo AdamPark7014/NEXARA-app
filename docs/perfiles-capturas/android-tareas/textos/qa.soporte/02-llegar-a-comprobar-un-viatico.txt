@@ -1,16 +1,11 @@
-Todavía no pides viáticos
-Pídelo antes de gastar: di cuánto y para qué. El ticket se sube después, cuando ya gastaste.
-Pedir viático
-Volver
-Viáticos
-Pedir viático
-Inicio
-Inicio
-Actividades
-Actividades
-Chat
-Chat
-Asistencia
-Asistencia
-Módulos
-Módulos
+Cerrar hoja
+Comprobar con tickets
+Cerrar
+$0.00
+de $260.00
+Te faltan $260.00 por comprobar. Sube la foto de cada ticket.
+Escanear ticket
+Elegir de la galería
+Subir PDF (factura o banco)
+Puedes escanear varios seguidos. Si un gasto trae voucher y nota, sube los dos: cuentan una sola vez.
+La lectura automática no está disponible: te pediremos el total.
