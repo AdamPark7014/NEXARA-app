@@ -1,5 +1,9 @@
 package mx.nexara.mobile.nativeapp.ui.console.more
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonBlock
+import mx.nexara.mobile.nativeapp.ui.console.util.con
+import mx.nexara.mobile.nativeapp.ui.console.util.LocalAbrirFicha
+import mx.nexara.mobile.nativeapp.data.api.MovimientoStockDto
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -30,6 +34,7 @@ import mx.nexara.mobile.nativeapp.data.console.EscaneoRepository
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
@@ -45,6 +50,10 @@ import retrofit2.HttpException
 internal fun HojaMinimo(
     nivel: StockLevelDto,
     guardar: suspend (Double) -> Unit,
+    /** `false`: quien mira no opera el almacén; lee la ficha completa, sin nada que editar. */
+    opera: Boolean = true,
+    /** Lo último que entró y salió de este producto. */
+    movimientos: suspend (Long) -> List<MovimientoStockDto> = { emptyList() },
     /** Null: esa persona no corrige artículos. */
     onCorregir: (() -> Unit)? = null,
     /** Null: el artículo no tiene clave con qué registrar. */
@@ -88,8 +97,8 @@ internal fun HojaMinimo(
         idEnPanel = nivel.id,
         titulo = AlmacenRules.titulo(nivel),
         abrirCompleta = true,
-        etiquetaAccion = if (registra) "Registrar movimiento" else "Guardar mínimo",
-        onAccion = if (registra) onMovimiento else mandar,
+        etiquetaAccion = if (!opera) null else if (registra) "Registrar movimiento" else "Guardar mínimo",
+        onAccion = if (!opera) null else if (registra) onMovimiento else mandar,
         accionHabilitada = registra || (cambiado && minimo != null && !guardando),
         etiquetaCancelar = if (cambiado) "Cancelar" else "Cerrar",
         accionCargando = guardando,
@@ -126,7 +135,7 @@ internal fun HojaMinimo(
                     onCorregir?.let { NxFila(principal = "Corregir nombre, tipo o empaque", onClick = if (guardando) null else it, separador = false) }
                 }
             }
-            NxFormTextField(
+            if (opera) NxFormTextField(
                 value = texto,
                 onValueChange = { texto = it.take(9) },
                 label = "Avisar cuando queden",
@@ -134,12 +143,54 @@ internal fun HojaMinimo(
                 keyboardType = KeyboardType.Decimal,
                 imeAction = ImeAction.Done,
             )
-            Text(
+            if (opera) Text(
                 "Con esa cantidad o menos, el producto sale como «Bajo mínimo». Con 0 no avisa.",
                 style = MaterialTheme.typography.bodySmall,
                 color = NxColors.Muted,
             )
             error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+            nivel.product?.id?.let { UltimosMovimientos(it, movimientos, onCerrar) }
+        }
+    }
+}
+
+/** Qué entró y qué salió de este producto. Sin señal o sin movimientos lo dice en un renglón: la ficha se lee igual. */
+@Composable
+private fun UltimosMovimientos(productId: Long, leer: suspend (Long) -> List<MovimientoStockDto>, onCerrar: () -> Unit) {
+    var lista by remember(productId) { mutableStateOf<List<MovimientoStockDto>?>(null) }
+    var fallo by remember(productId) { mutableStateOf(false) }
+    LaunchedEffect(productId) {
+        try {
+            lista = leer(productId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            fallo = true
+        }
+    }
+    val abrirActividad = LocalAbrirFicha.current.actividad
+    NxGrupo(titulo = "Últimos movimientos") {
+        val visibles = lista?.take(8)
+        when {
+            fallo -> NxFila(principal = "No se pudieron leer", negrita = false, separador = false)
+            visibles == null -> NxSkeletonBlock(Modifier.fillMaxWidth().padding(16.dp), height = 40.dp)
+            visibles.isEmpty() -> NxFila(principal = "Todavía no se mueve", negrita = false, separador = false)
+            else -> visibles.forEachIndexed { i, m ->
+                val abrir = abrirActividad.con(m.activity?.id)
+                NxFila(
+                    principal = "${AlmacenRules.etiquetaMovimiento(m.type)} · ${AlmacenRules.formato(AlmacenRules.numero(m.quantity))}",
+                    secundario = listOfNotNull(
+                        AlmacenRules.quienLoHizo(m),
+                        m.createdAt?.takeIf { it.isNotBlank() }?.let { NxFormat.dateTime(it) },
+                        AlmacenRules.rutaMovimiento(m),
+                    ).joinToString(" · "),
+                    // La salida que se cargó a una actividad lleva a ella.
+                    onClick = abrir?.let { ir -> { onCerrar(); ir() } },
+                    flecha = abrir != null,
+                    negrita = false,
+                    separador = i < visibles.lastIndex,
+                )
+            }
         }
     }
 }

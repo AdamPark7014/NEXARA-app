@@ -254,7 +254,7 @@ struct AlmacenView: View {
     private var abreRenglones: Bool {
         switch vista {
         case .bajoMinimo: return false
-        case .todo: return AlmacenReglas.muestraEscaner(perfil) && estado.datos?.niveles.isEmpty != true
+        case .todo: return estado.datos?.niveles.isEmpty != true
         case .movimientos: return movimientos.datos?.isEmpty != true
         }
     }
@@ -266,6 +266,7 @@ struct AlmacenView: View {
             HojaMinimo(
                 nivel: nivel,
                 corrige: corrigeArticulos,
+                opera: AlmacenReglas.muestraEscaner(perfil),
                 onGuardado: { aviso in
                     cerrar(cual)
                     falloAlBorrar = false
@@ -346,7 +347,7 @@ struct AlmacenView: View {
         } else if porComprar != nil || filas.isEmpty {
             vacio(total: datos.niveles.count)
         } else {
-            // Quien opera el almacén cambia el mínimo tocando la fila, como en la web.
+            // Tocar un producto abre su ficha; quien opera el almacén, además, lo mueve, lo aparta y cambia su mínimo.
             let conMinimo = AlmacenReglas.muestraEscaner(perfil)
             // La cuenta va en el encabezado (una sola vez) y debajo, el orden.
             MoreCabecera(
@@ -361,7 +362,7 @@ struct AlmacenView: View {
                 FilaDeExistencia(
                     nivel: nivel,
                     onBorrar: conBorrar && (nivel.product?.id ?? 0) > 0 ? { porBorrar = nivel } : nil,
-                    onMinimo: conMinimo && nivel.id > 0 ? { abierto = .existencia(nivel) } : nil
+                    onAbrir: nivel.id > 0 ? { abierto = .existencia(nivel) } : nil
                 )
                 .nxRenglonAbierto(nivel.id)
             }
@@ -585,12 +586,12 @@ private enum AbiertoEnAlmacen: Identifiable, Hashable {
 private struct FilaDeExistencia: View {
     let nivel: StockNivel
     var onBorrar: (() -> Void)? = nil
-    var onMinimo: (() -> Void)? = nil
+    var onAbrir: (() -> Void)? = nil
 
     var body: some View {
         let tono: NxTone = nivel.agotado ? .danger : (nivel.bajoMinimo ? .warning : .success)
         let estado = nivel.agotado ? "Agotado" : (nivel.bajoMinimo ? "Bajo mínimo" : "En existencia")
-        MoreTarjeta(onClick: onMinimo) {
+        MoreTarjeta(onClick: onAbrir) {
             VStack(alignment: .leading, spacing: NxSpacing.xs) {
                 HStack(spacing: NxSpacing.s) {
                     Text(nivel.titulo)

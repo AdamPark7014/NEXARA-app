@@ -99,8 +99,9 @@ class CoreExtrasRepository(context: Context) {
             )
         }
 
-    suspend fun movimientosDeAlmacen(): List<MovimientoStockDto> =
-        withContext(Dispatchers.IO) { api.movimientosDeAlmacen() }
+    /** Con [productId], solo los de ese producto. */
+    suspend fun movimientosDeAlmacen(productId: Long? = null): List<MovimientoStockDto> =
+        withContext(Dispatchers.IO) { api.movimientosDeAlmacen(productId) }
 
     /** Solo nivel alto; el 403 del servidor sube tal cual. */
     suspend fun borrarArticulo(productId: Long): mx.nexara.mobile.nativeapp.data.api.ArticuloBorradoDto =

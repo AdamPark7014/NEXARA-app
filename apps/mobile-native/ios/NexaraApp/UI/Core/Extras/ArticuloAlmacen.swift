@@ -7,6 +7,8 @@ struct HojaMinimo: View {
     let nivel: StockNivel
     /// Nombre, tipo y empaque: solo para quien corrige artículos.
     let corrige: Bool
+    /// `false`: quien mira no opera el almacén; lee la ficha completa, sin nada que editar.
+    let opera: Bool
     let onGuardado: (String) -> Void
     let onCerrar: () -> Void
 
@@ -17,16 +19,18 @@ struct HojaMinimo: View {
     @State private var guardando = false
     @State private var error: String?
 
-    init(nivel: StockNivel, corrige: Bool = false, onGuardado: @escaping (String) -> Void, onCerrar: @escaping () -> Void) {
+    init(nivel: StockNivel, corrige: Bool = false, opera: Bool = true, onGuardado: @escaping (String) -> Void, onCerrar: @escaping () -> Void) {
         self.nivel = nivel
         self.corrige = corrige
+        self.opera = opera
         self.onGuardado = onGuardado
         self.onCerrar = onCerrar
         _texto = State(initialValue: MinimoReglas.inicial(nivel.puntoDeReorden))
     }
 
     private var puedeCorregir: Bool { corrige && (nivel.product?.id ?? 0) > 0 }
-    private var conAcciones: Bool { nivel.product?.sku.nilSiVacio != nil || puedeCorregir }
+    private var conClave: Bool { opera && nivel.product?.sku.nilSiVacio != nil }
+    private var conAcciones: Bool { conClave || puedeCorregir }
 
     var body: some View {
         let minimo = MinimoReglas.leer(texto)
@@ -36,13 +40,13 @@ struct HojaMinimo: View {
         NxSheet(
             title: nivel.titulo,
             cancelLabel: cambiado ? "Cancelar" : "Cerrar",
-            actionLabel: registra ? "Registrar movimiento" : "Guardar mínimo",
+            actionLabel: !opera ? nil : (registra ? "Registrar movimiento" : "Guardar mínimo"),
             actionEnabled: registra || (cambiado && minimo != nil && !guardando),
             actionLoading: guardando,
             disabledReason: cambiado && minimo == nil ? "Escribe una cantidad de cero o más" : nil,
             dismissDisabled: guardando,
             onCancel: onCerrar,
-            onAction: { if registra { moviendo = true } else { Task { await guardar() } } }
+            onAction: opera ? { if registra { moviendo = true } else { Task { await guardar() } } } : nil
         ) {
             VStack(alignment: .leading, spacing: NxSpacing.m) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -65,7 +69,7 @@ struct HojaMinimo: View {
                 }
                 if conAcciones {
                     NxFormGroup {
-                        if nivel.product?.sku.nilSiVacio != nil {
+                        if conClave {
                             NxFormRow("Apartar material o liberarlo", onClick: { apartando = true }) { NxChevronMaqueta() }
                         }
                         if puedeCorregir {
@@ -74,15 +78,18 @@ struct HojaMinimo: View {
                     }
                     .disabled(guardando)
                 }
-                CampoDelineado(
-                    etiqueta: "Avisar cuando queden",
-                    texto: $texto,
-                    ayuda: "Con esa cantidad o menos, el producto sale como «Bajo mínimo». Con 0 no avisa.",
-                    teclado: .decimalPad,
-                    habilitado: !guardando,
-                    maxLargo: 9
-                )
+                if opera {
+                    CampoDelineado(
+                        etiqueta: "Avisar cuando queden",
+                        texto: $texto,
+                        ayuda: "Con esa cantidad o menos, el producto sale como «Bajo mínimo». Con 0 no avisa.",
+                        teclado: .decimalPad,
+                        habilitado: !guardando,
+                        maxLargo: 9
+                    )
+                }
                 if let error { ErrorEnHoja(texto: error) }
+                if let productId = nivel.product?.id, productId > 0 { UltimosMovimientos(productId: productId) }
             }
         }
         .sheet(isPresented: $corrigiendo) { HojaArticulo(productId: nivel.product?.id, onGuardado: onGuardado) }
@@ -119,6 +126,78 @@ struct HojaMinimo: View {
             onGuardado(MinimoReglas.aviso(nivel.titulo, minimo))
         } catch {
             self.error = error.toUserMessage(fallback: "No se pudo actualizar el mínimo de stock")
+        }
+    }
+}
+
+/// Qué entró y qué salió de este producto. Sin señal o sin movimientos lo dice en un renglón: la ficha se lee igual.
+private struct UltimosMovimientos: View {
+    let productId: Int
+
+    @State private var lista: [MovimientoDeAlmacen]?
+    @State private var fallo = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: NxSpacing.s) {
+            Text("Últimos movimientos")
+                .font(NxType.titleSmall)
+                .foregroundStyle(NxColors.fg)
+                .accessibilityAddTraits(.isHeader)
+            if fallo {
+                nota("No se pudieron leer.")
+            } else if let lista {
+                if lista.isEmpty {
+                    nota("Todavía no se mueve.")
+                } else {
+                    NxFormGroup {
+                        ForEach(Array(lista.prefix(8).enumerated()), id: \.element.id) { indice, m in
+                            if indice > 0 { NxInsetDivider() }
+                            renglon(m)
+                        }
+                    }
+                }
+            } else {
+                NxSkeletonBlock(height: 56)
+            }
+        }
+        .task(id: productId) {
+            do {
+                lista = try await CoreExtrasRepository.shared.movimientosAlmacen(productId: productId)
+            } catch is CancellationError {
+                return
+            } catch {
+                fallo = true
+            }
+        }
+    }
+
+    private func nota(_ texto: String) -> some View {
+        Text(texto).font(NxType.bodyMedium).foregroundStyle(NxColors.muted)
+    }
+
+    /// La salida que se cargó a una actividad lleva a ella.
+    private func renglon(_ m: MovimientoDeAlmacen) -> some View {
+        let detalle = [AlmacenReglas.quienLoHizo(m), AlmacenReglas.cuando(iso: m.createdAt), AlmacenReglas.rutaMovimiento(m)]
+            .compactMap { $0 }
+            .joined(separator: " · ")
+        return NxAbreFicha(ficha: m.activity?.id.map { .actividad($0) }, enHoja: true) { abre in
+            HStack(spacing: NxSpacing.s) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text([AlmacenReglas.etiquetaMovimiento(m.type), AlmacenReglas.cantidad(m.cantidad)].compactMap { $0 }.joined(separator: " · "))
+                        .font(NxType.bodyLarge)
+                        .foregroundStyle(NxColors.fg)
+                    Text(detalle)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                        .multilineTextAlignment(.leading)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if abre { NxChevronMaqueta() }
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .frame(minHeight: 44)
+            .accessibilityElement(children: .combine)
         }
     }
 }

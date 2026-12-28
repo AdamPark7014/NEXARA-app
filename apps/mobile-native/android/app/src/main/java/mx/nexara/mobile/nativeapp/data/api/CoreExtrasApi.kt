@@ -159,7 +159,7 @@ interface CoreExtrasApi {
 
     /** Los últimos 500, del más reciente al más viejo, con quién los hizo. */
     @GET("stock/movements")
-    suspend fun movimientosDeAlmacen(): List<MovimientoStockDto>
+    suspend fun movimientosDeAlmacen(@Query("productId") productId: Long? = null): List<MovimientoStockDto>
 
     /**
      * `DELETE stock/products/:id`: borra para siempre el artículo con sus existencias y movimientos. Solo

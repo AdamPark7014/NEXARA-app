@@ -315,6 +315,9 @@ class AlmacenViewModel(app: Application) : CargaViewModel<CoreExtrasRepository.A
         }
     }
 
+    /** Lo último que entró y salió de un producto, para su ficha. */
+    suspend fun movimientosDe(productId: Long): List<MovimientoStockDto> = repo.movimientosDeAlmacen(productId)
+
     /** Lanza si el servidor dice que no: la hoja lo enseña y se queda abierta. */
     suspend fun cambiarMinimo(nivel: StockLevelDto, minimo: Double) {
         repo.cambiarMinimo(nivel.id ?: return, minimo)
