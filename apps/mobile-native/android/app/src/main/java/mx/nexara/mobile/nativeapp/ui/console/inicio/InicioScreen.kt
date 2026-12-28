@@ -417,8 +417,20 @@ fun InicioScreen(
                         NxRefreshErrorBanner(message = state.error, onRetry = { vm.load(initial = false) })
                     }
                     // Con algo por decidir no está «al día»: esa lista ocupa el lugar (decía «Todo al día» sobre 3 por aprobar).
+                    // Lo que ya debe (recoger la unidad, comprobar el viático) va primero: antes decía «Sin actividades» y eso quedaba abajo.
                     actual == null -> if (!hayQueDecidir) item(key = "vacio") {
-                        TodoAlDiaCard(hechasHoy = state.hechasHoy, onVerTodas = onOpenActividades)
+                        var debeAlgo by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+                        Column {
+                            QueSigueSection(
+                                onOpenActivity = { onOpenActivity(it, null) },
+                                onOpenActividades = onOpenActividades,
+                                onAbrirModulo = onAbrirModulo,
+                                modulos = extras,
+                                soloLoSuyo = true,
+                                onHay = { debeAlgo = it },
+                            )
+                            if (!debeAlgo) TodoAlDiaCard(hechasHoy = state.hechasHoy, onVerTodas = onOpenActividades)
+                        }
                     }
                     else -> {
                         item(key = "ahora-${actual.id}") {
@@ -510,6 +522,7 @@ fun InicioScreen(
                             actualId = actual?.id,
                             onAbrirModulo = onAbrirModulo,
                             modulos = extras,
+                            sinLoSuyo = actual == null && !hayQueDecidir,
                         )
                     }
                 }

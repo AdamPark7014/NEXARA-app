@@ -20,6 +20,10 @@ struct ActivityAdjuntosSection: View {
     var comoEvidencia = false
     /// Cuántos archivos quedan, cada vez que cambia la lista (la evidencia de escritorio los cuenta).
     var onCuantos: ((Int) -> Void)? = nil
+    /// El botón de adjuntar vive en el pie de la pantalla: aquí no se repite.
+    var sinBoton = false
+    /// El pie pidió elegir un archivo.
+    var pedirArchivo: Binding<Bool> = .constant(false)
 
     @State private var adjuntos: [ActivityAdjunto] = []
     @State private var cargando = true
@@ -42,7 +46,15 @@ struct ActivityAdjuntosSection: View {
     private let repo = ActivityAdjuntosRepository.shared
 
     var body: some View {
-        cuerpo.onChange(of: adjuntos.count) { _, n in if cargado { onCuantos?(n) } }
+        cuerpo
+            .onChange(of: adjuntos.count) { _, n in if cargado { onCuantos?(n) } }
+            .onChange(of: pedirArchivo.wrappedValue) { _, pedido in
+                guard pedido else { return }
+                pedirArchivo.wrappedValue = false
+                guard !subiendo else { return }
+                errorAccion = nil
+                eligiendoArchivos = true
+            }
     }
 
     private var cuerpo: some View {
@@ -55,7 +67,7 @@ struct ActivityAdjuntosSection: View {
                     .foregroundStyle(NxColors.dangerText)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if puedeAdjuntar {
+            if puedeAdjuntar, !sinBoton || subiendo {
                 botonAdjuntar
                     .padding(.top, 2)
             }

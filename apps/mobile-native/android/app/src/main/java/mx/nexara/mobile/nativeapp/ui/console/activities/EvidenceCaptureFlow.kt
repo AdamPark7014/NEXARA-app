@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
+import androidx.compose.material.icons.outlined.AttachFile
 import android.content.Context
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAlSalirLaCola
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxTinta
@@ -237,6 +238,7 @@ fun EvidenceCaptureFlow(
     // fotos»): basta un archivo (PDF, Excel, Word) o una foto de lo hecho. En campo, las N fotos de siempre.
     val deEscritorio = flow?.deEscritorio == true && !porCampos
     var archivos by remember(activity.id) { mutableStateOf(0) }
+    var pedirArchivo by remember(activity.id) { mutableStateOf(false) }
     LaunchedEffect(flow?.archivos) { flow?.archivos?.let { archivos = it } }
     val photoRequired = if (deEscritorio) 1 else fotosDeCampo
     /** De escritorio se empieza y se termina con un botón, sin foto ni GPS (auditoría 19-12, igual que la web). */
@@ -853,21 +855,36 @@ fun EvidenceCaptureFlow(
                 hint = bloqueoSalida ?: "Ya documentaste todos los campos.",
                 onPrimary = { savePhotos() },
             )
+            // En la computadora la evidencia es el archivo: ese es el botón principal y la foto, el segundo.
+            step == STEP_PHOTOS && deEscritorio && hechas < photoRequired -> EvidenceDockAction(
+                label = ActividadAdjuntosRules.BOTON,
+                enabled = !busy,
+                icon = Icons.Outlined.AttachFile,
+                hint = "Adjunta el archivo de lo que hiciste o toma una foto.",
+                onPrimary = {
+                    success = null
+                    error = null
+                    pedirArchivo = true
+                },
+                secondaryLabel = "Tomar foto",
+                secondaryIcon = NxGlyph.PHOTO.icon,
+                onSecondary = {
+                    success = null
+                    error = null
+                    cameraKind = KIND_EVIDENCE
+                },
+            )
             step == STEP_PHOTOS && hechas < photoRequired -> EvidenceDockAction(
-                label = if (deEscritorio) "Tomar foto" else "Tomar foto · ${drafts.size} de $photoRequired",
+                label = "Tomar foto · ${drafts.size} de $photoRequired",
                 enabled = !busy && drafts.size < MAX_EVIDENCE_PHOTOS,
                 icon = NxGlyph.PHOTO.icon,
-                hint = if (deEscritorio) {
-                    "Adjunta el archivo de lo que hiciste o toma una foto."
-                } else {
-                    "Faltan ${photoRequired - drafts.size} foto${if (photoRequired - drafts.size == 1) "" else "s"} para seguir."
-                },
+                hint = "Faltan ${photoRequired - drafts.size} foto${if (photoRequired - drafts.size == 1) "" else "s"} para seguir.",
                 onPrimary = {
                     success = null
                     error = null
                     cameraKind = KIND_EVIDENCE
                 },
-                secondaryLabel = if (deEscritorio) "Adjuntar foto" else "Adjuntar",
+                secondaryLabel = "Adjuntar",
                 onSecondary = { abrirAdjunto(KIND_EVIDENCE) },
             )
             step == STEP_PHOTOS -> EvidenceDockAction(
@@ -1121,7 +1138,14 @@ fun EvidenceCaptureFlow(
                     },
                 ) {
                     if (deEscritorio) {
-                        ActividadAdjuntosSection(activityId = activity.id, comoEvidencia = true, onCuantos = { archivos = it })
+                        ActividadAdjuntosSection(
+                            activityId = activity.id,
+                            comoEvidencia = true,
+                            onCuantos = { archivos = it },
+                            sinBoton = dockHost != null && hechas < photoRequired,
+                            pedirArchivo = pedirArchivo,
+                            onPedido = { pedirArchivo = false },
+                        )
                     }
                     DraftGrid(
                         drafts = drafts,
@@ -1129,7 +1153,7 @@ fun EvidenceCaptureFlow(
                         onRemove = { index -> removeDraftPhoto(index) },
                     )
                     // Con el pie a la vista, «Tomar foto» y «Adjuntar» ya están abajo: aquí solo queda lo que el pie deja de ofrecer.
-                    if (dockHost != null && hechas >= photoRequired) {
+                    if (dockHost != null && (deEscritorio || hechas >= photoRequired)) {
                         NxSecondaryButton(
                             text = if (deEscritorio) "Adjuntar foto" else "Adjuntar",
                             onClick = { abrirAdjunto(KIND_EVIDENCE) },

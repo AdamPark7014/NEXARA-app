@@ -68,6 +68,8 @@ struct EvidenceCaptureFlowView: View {
     private static let maxEvidencePhotos = 12
 
     @State private var flow: EvidenceFlowState?
+    /// El pie pidió elegir el archivo de la evidencia de escritorio.
+    @State private var pedirArchivo = false
     @State private var loaded = false
     @State private var loadError: String?
     @State private var detailFetched = false
@@ -255,17 +257,32 @@ struct EvidenceCaptureFlowView: View {
                 errorText = nil
                 camera = CameraRequest(step: CoreEvidence.evidencePhotos)
             }
+            // En la computadora la evidencia es el archivo: ese es el botón principal y la foto, el segundo.
+            if deEscritorio, listas < photoRequired {
+                return EvidenceDockAction(
+                    label: ActivityAdjuntosRules.adjuntar,
+                    enabled: !busy && fotosEnviando == 0,
+                    systemImage: "paperclip",
+                    hint: "Adjunta el archivo de lo que hiciste o toma una foto.",
+                    onPrimary: {
+                        message = nil
+                        errorText = nil
+                        pedirArchivo = true
+                    },
+                    secondaryLabel: "Tomar foto",
+                    secondarySystemImage: "camera.fill",
+                    onSecondary: tomarFoto
+                )
+            }
             if listas < photoRequired {
                 let faltan = photoRequired - tomadas
                 return EvidenceDockAction(
-                    label: deEscritorio ? "Tomar foto" : "Tomar foto · \(tomadas) de \(photoRequired)",
+                    label: "Tomar foto · \(tomadas) de \(photoRequired)",
                     enabled: !busy && fotosEnviando == 0 && tomadas < Self.maxEvidencePhotos,
                     systemImage: "camera.fill",
-                    hint: deEscritorio
-                        ? "Adjunta el archivo de lo que hiciste o toma una foto."
-                        : "Faltan \(faltan) foto\(faltan == 1 ? "" : "s") para seguir.",
+                    hint: "Faltan \(faltan) foto\(faltan == 1 ? "" : "s") para seguir.",
                     onPrimary: tomarFoto,
-                    secondaryLabel: deEscritorio ? "Adjuntar foto" : "Adjuntar",
+                    secondaryLabel: "Adjuntar",
                     onSecondary: {
                         errorText = nil
                         campoAdjunto = nil
@@ -852,7 +869,14 @@ struct EvidenceCaptureFlowView: View {
                     .foregroundStyle(NxColors.muted)
             }
             if deEscritorio {
-                ActivityAdjuntosSection(activityId: activityId, puedeAdjuntar: true, comoEvidencia: true, onCuantos: { archivosVistos = $0 })
+                ActivityAdjuntosSection(
+                    activityId: activityId,
+                    puedeAdjuntar: true,
+                    comoEvidencia: true,
+                    onCuantos: { archivosVistos = $0 },
+                    sinBoton: dockHost != nil && hechas < photoRequired,
+                    pedirArchivo: $pedirArchivo
+                )
             }
             if isCorrection && !(flow?.photoList.isEmpty ?? true) {
                 Text("Las fotos que envíes reemplazan a las anteriores.")
@@ -929,7 +953,7 @@ struct EvidenceCaptureFlowView: View {
                     .disabled(busy || confirmedPhotoURLs.count >= Self.maxEvidencePhotos)
                 }
 
-                if dockHost == nil || hechas >= photoRequired {
+                if dockHost == nil || deEscritorio || hechas >= photoRequired {
                     Button {
                         errorText = nil
                         campoAdjunto = nil

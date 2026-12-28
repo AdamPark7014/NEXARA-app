@@ -59,6 +59,8 @@ struct InicioView: View {
     @State private var avisoUbicacion: AvisoUbicacionChecada?
     /// La hoja abierta: «Pausar» (motivo opcional) o la nota de la actividad.
     @State private var hoja: InicioHoja?
+    /// Sin actividad pero con algo pendiente (recoger la unidad, comprobar el viático).
+    @State private var debeAlgo = false
     /// La hoja «¿Cerrar tu jornada?» está abierta.
     @State private var preguntandoSalida = false
     /// Módulo de un acceso rápido que se empuja en la pila de Inicio.
@@ -454,7 +456,8 @@ struct InicioView: View {
                     modulos: extras,
                     onAbrirModulo: { modulo in
                         if let onOpenExtra { onOpenExtra(modulo) } else { extraAbierto = modulo }
-                    }
+                    },
+                    sinLoSuyo: store.actual == nil && DecisionesRules.cuantas(decidir.grupos, sin: []) == 0
                 )
             }
         } else if !tieneAsistencia {
@@ -495,7 +498,20 @@ struct InicioView: View {
             }
         } else if DecisionesRules.cuantas(decidir.grupos, sin: []) == 0 {
             // Con algo por decidir no está «al día»: esa lista ocupa el lugar (decía «Todo al día» sobre 3 por aprobar).
-            InicioTecnicoVacio(hechasHoy: store.hechasHoy, onVerTodas: onOpenActividades)
+            // Lo que ya debe (recoger la unidad, comprobar el viático) va primero: antes decía «Sin actividades» y eso quedaba abajo.
+            VStack(spacing: 0) {
+                QueSigueSection(
+                    onOpenActivity: { onOpenActivity($0, nil) },
+                    onOpenActividades: onOpenActividades,
+                    modulos: extras,
+                    onAbrirModulo: { modulo in
+                        if let onOpenExtra { onOpenExtra(modulo) } else { extraAbierto = modulo }
+                    },
+                    soloLoSuyo: true,
+                    onHay: { debeAlgo = $0 }
+                )
+                if !debeAlgo { InicioTecnicoVacio(hechasHoy: store.hechasHoy, onVerTodas: onOpenActividades) }
+            }
         }
     }
 

@@ -63,6 +63,10 @@ internal fun QueSigueSection(
     onAbrirModulo: (CoreExtraModule) -> Unit = {},
     /** Inicio de tableta: solo lo que ya es de la persona, sin ideas ni la lista de pendientes. */
     soloLoSuyo: Boolean = false,
+    /** Lo suyo ya salió arriba: aquí solo quedan las ideas y la lista de pendientes. */
+    sinLoSuyo: Boolean = false,
+    /** Si pintó algo que ya debe: quien la llama no dice encima que está al día. */
+    onHay: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
     val repo = remember { QueSigueRepository(context.applicationContext) }
@@ -133,6 +137,8 @@ internal fun QueSigueSection(
     val trabado = ocupado != null
     // Con agenda arriba solo queda lo que ya debe: las ideas para llenar el rato estorban.
     val sugerencias = if (soloLoSuyo) d.sugerencias.filter(QueSigueRules::esTrabajoSuyo) else d.sugerencias.filter { (actualId == null || QueSigueRules.actividadDe(it.href) != actualId) && (!hayAgenda || QueSigueRules.esSuya(it)) }
+        .filterNot { sinLoSuyo && QueSigueRules.esTrabajoSuyo(it) }
+    LaunchedEffect(sugerencias.isEmpty()) { onHay(sugerencias.isNotEmpty()) }
     if (soloLoSuyo && sugerencias.isEmpty()) return
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

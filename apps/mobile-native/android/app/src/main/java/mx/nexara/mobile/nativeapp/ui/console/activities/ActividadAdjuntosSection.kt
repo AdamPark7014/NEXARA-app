@@ -90,6 +90,11 @@ fun ActividadAdjuntosSection(
     comoEvidencia: Boolean = false,
     /** Cuántos archivos quedan, cada vez que cambia la lista (la evidencia de escritorio los cuenta). */
     onCuantos: (Int) -> Unit = {},
+    /** El botón de adjuntar vive en el pie de la pantalla: aquí no se repite. */
+    sinBoton: Boolean = false,
+    /** El pie pidió elegir un archivo; [onPedido] lo apaga para no abrirlo dos veces. */
+    pedirArchivo: Boolean = false,
+    onPedido: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val repo = remember(context) { ActividadAdjuntosRepository(context) }
@@ -153,6 +158,12 @@ fun ActividadAdjuntosSection(
 
     val selector = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         subir(uris)
+    }
+    LaunchedEffect(pedirArchivo) {
+        if (pedirArchivo) {
+            onPedido()
+            if (subiendo == 0) selector.launch(ActividadAdjuntosRules.MIMES_SELECTOR)
+        }
     }
 
     fun abrir(adjunto: AdjuntoDto) {
@@ -238,7 +249,7 @@ fun ActividadAdjuntosSection(
                     color = NxColors.Muted,
                 )
             }
-        } else {
+        } else if (!sinBoton) {
             NxSecondaryButton(
                 text = ActividadAdjuntosRules.BOTON,
                 onClick = { selector.launch(ActividadAdjuntosRules.MIMES_SELECTOR) },

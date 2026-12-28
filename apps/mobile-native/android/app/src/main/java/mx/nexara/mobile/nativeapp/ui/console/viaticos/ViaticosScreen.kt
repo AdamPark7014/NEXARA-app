@@ -286,7 +286,10 @@ fun ViaticosScreen(
                                         mostrarPersona = enEquipo,
                                         mostrarPaso = paso == null,
                                         puedeAutorizar = state.quien.puedeAutorizar,
-                                        conAccion = enEquipo && PasosViaticosRules.teTocaEn(viatico, PasosViaticosRules.Paso.AUTORIZAR, state.quien),
+                                        accion = when {
+                                            enEquipo -> "Aprobar".takeIf { PasosViaticosRules.teTocaEn(viatico, PasosViaticosRules.Paso.AUTORIZAR, state.quien) }
+                                            else -> "Comprobar".takeIf { PasosViaticosRules.teTocaEn(viatico, PasosViaticosRules.Paso.COMPROBAR, state.quien) }
+                                        },
                                         onClick = { onAbrirViatico(viatico.id) },
                                     )
                                 }
@@ -505,8 +508,8 @@ internal fun TarjetaViatico(
     mostrarPaso: Boolean = true,
     /** Con una API vieja (sin `puedeDecidir`), si quien mira autoriza viáticos. */
     puedeAutorizar: Boolean = false,
-    /** Espera tu aprobación: lleva «Autorizar» a la vista, que abre el viático en su decisión. */
-    conAccion: Boolean = false,
+    /** Lo que te toca hacer con él, a la vista: «Aprobar» en lo del equipo, «Comprobar» en lo tuyo. Abre el viático. */
+    accion: String? = null,
     onClick: () -> Unit,
 ) {
     val solicitado = Dinero.deApi(viatico.montoSolicitado)
@@ -562,8 +565,8 @@ internal fun TarjetaViatico(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            // Con «Autorizar» a la vista, «Te toca a ti» sobra.
-            val estado = listOfNotNull(enQueVa, textoEstado.takeUnless { conAccion || (enQueVa != null && it in PasosViaticosRules.YA_LO_DICE_EL_PASO) }).joinToString(" · ")
+            // Con el botón a la vista, «Te toca a ti» o «falta comprobar» sobra.
+            val estado = listOfNotNull(enQueVa, textoEstado.takeUnless { accion != null || (enQueVa != null && it in PasosViaticosRules.YA_LO_DICE_EL_PASO) }).joinToString(" · ")
             if (estado.isNotEmpty()) Text(estado, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = tonoEstado.fg(), maxLines = 2)
             // Cuánto va de cuánto, igual que en la web (22-12-2026).
             viatico.liquidacion?.desglose?.takeIf { viatico.estaPagado() }?.let { Text(it, fontSize = 12.sp, color = c.fg2) }
@@ -572,7 +575,7 @@ internal fun TarjetaViatico(
             MontoDeFila(Dinero.pesos(vigente))
             // El jefe recortó la cifra: se dice, no se esconde.
             if (recortado) Text("de ${Dinero.pesos(solicitado)}", fontSize = 11.sp, color = c.muted, maxLines = 1)
-            if (conAccion) NxBotonDeFila("Aprobar", onClick = onClick)
+            accion?.let { NxBotonDeFila(it, onClick = onClick) }
         }
     }
 }

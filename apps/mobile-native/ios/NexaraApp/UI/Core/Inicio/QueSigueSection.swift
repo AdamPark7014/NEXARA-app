@@ -15,6 +15,10 @@ struct QueSigueSection: View {
     var onAbrirModulo: (CoreExtraModule) -> Void = { _ in }
     /// Inicio de iPad: solo lo que ya es de la persona, sin ideas ni la lista de pendientes.
     var soloLoSuyo: Bool = false
+    /// Lo suyo ya salió arriba: aquí solo quedan las ideas y la lista de pendientes.
+    var sinLoSuyo: Bool = false
+    /// Si pintó algo que ya debe: quien la llama no dice encima que está al día.
+    var onHay: ((Bool) -> Void)? = nil
 
     @State private var datos: QueSigueRespuesta?
     @State private var pendientes: [PendientePersonal] = []
@@ -31,13 +35,14 @@ struct QueSigueSection: View {
                 let sugerencias = visibles(datos.sugerencias)
                 if !sugerencias.isEmpty {
                     tarjetaSugerencias(datos, sugerencias)
-                        .padding(.top, soloLoSuyo ? 16 : 0)
+                        .padding(.top, soloLoSuyo && onHay == nil ? 16 : 0)
                 }
                 if !soloLoSuyo { tarjetaPendientes }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .task { await recargar() }
+        .onChange(of: haySugerencias, initial: true) { _, hay in onHay?(hay) }
     }
 
     /// El error sale una vez: en la tarjeta de arriba si la hay, o en los pendientes.
@@ -46,7 +51,7 @@ struct QueSigueSection: View {
     /// Con agenda arriba solo queda lo que ya debe: las ideas para llenar el rato estorban.
     private func visibles(_ todas: [SugerenciaQueSigue]) -> [SugerenciaQueSigue] {
         if soloLoSuyo { return todas.filter(QueSigueRules.esTrabajoSuyo) }
-        return todas.filter { (actualId == nil || QueSigueRules.actividadDe($0.href) != actualId) && (!hayAgenda || QueSigueRules.esSuya($0)) }
+        return todas.filter { !(sinLoSuyo && QueSigueRules.esTrabajoSuyo($0)) }.filter { (actualId == nil || QueSigueRules.actividadDe($0.href) != actualId) && (!hayAgenda || QueSigueRules.esSuya($0)) }
     }
 
     private func recargar() async {

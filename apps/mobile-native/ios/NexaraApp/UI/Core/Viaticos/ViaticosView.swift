@@ -354,7 +354,8 @@ struct ViaticosView: View {
     @ViewBuilder
     private func renglon(_ viatico: Viatico) -> some View {
         let decide = enEquipo && PasosViaticosRules.teTocaEn(viatico, .autorizar, quien)
-        let base = TarjetaViatico(viatico: viatico, mostrarPersona: enEquipo, mostrarPaso: paso == nil, conAccion: decide) {
+        let comprueba = !enEquipo && PasosViaticosRules.teTocaEn(viatico, .comprobar, quien)
+        let base = TarjetaViatico(viatico: viatico, mostrarPersona: enEquipo, mostrarPaso: paso == nil, conAccion: decide || comprueba) {
             destino = ViaticoDestino(id: viatico.id)
         }
         .nxRenglonAbierto(viatico.id)
@@ -374,6 +375,15 @@ struct ViaticosView: View {
                     Label("Aprobar o rechazar", systemImage: "checkmark.circle")
                 }
             }
+        } else if comprueba {
+            base
+                .overlay(alignment: .bottomTrailing) {
+                    NxBotonDeFila(titulo: "Comprobar") { destino = ViaticoDestino(id: viatico.id) }
+                        .padding(.trailing, 14)
+                        .padding(.bottom, 4)
+                        .accessibilityLabel("Comprobar \(viatico.titulo)")
+                        .accessibilityIdentifier("viatico-comprobar-\(viatico.id)")
+                }
         } else {
             base
         }
@@ -419,7 +429,7 @@ private struct TarjetaViatico: View {
     let mostrarPersona: Bool
     /// «Paso 3 de 5 · Por comprobar»; sobra cuando la lista ya es de un solo paso.
     var mostrarPaso = true
-    /// Lleva el botón «Aprobar» encima, abajo a la derecha: deja ese hueco, y «Te toca a ti» sobra.
+    /// Lleva el botón «Aprobar» o «Comprobar» encima, abajo a la derecha: deja ese hueco, y «Te toca a ti» sobra.
     var conAccion = false
     let onClick: () -> Void
 
@@ -510,7 +520,7 @@ private struct TarjetaViatico: View {
                             .font(.system(size: 11))
                             .foregroundStyle(NxColors.muted)
                     }
-                    if conAccion { Color.clear.frame(width: 80, height: 40) }
+                    if conAccion { Color.clear.frame(width: 100, height: 40) }
                 }
                 .fixedSize(horizontal: true, vertical: false)
             }
