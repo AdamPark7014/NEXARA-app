@@ -190,7 +190,14 @@ object DesempenoRules {
         } else {
             ""
         }
-        return "${diaCorto(dia)} · Plan ${minutos(planMin)} · Real ${minutos(realMin)}$desv"
+        // «Real 0 min» parecía trabajo hecho en cero minutos: sin reloj se dice, y si ya lo dice la etiqueta no se repite.
+        val real = when {
+            realMin != null && realMin.roundToInt() > 0 -> " · Real ${minutos(realMin)}$desv"
+            resultado == "SIN_TIEMPO" -> ""
+            else -> " · sin tiempo registrado"
+        }
+        val plan = if (planMin != null && planMin > 0) " · Plan ${minutos(planMin)}" else ""
+        return "${diaCorto(dia)}$plan$real"
     }
 
     /** Horas con un decimal a lo más: «12», «12.5», «—». */

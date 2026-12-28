@@ -578,9 +578,16 @@ struct DesempenoPersonaView: View {
 
     private func actividad(_ a: DesempenoActividad) -> some View {
         let res = DesempenoRules.resultado(a.resultado)
-        var tiempos = "\(DesempenoRules.diaCorto(a.dia)) · Plan \(DesempenoRules.minutos(a.planMin)) · Real \(DesempenoRules.minutos(a.realMin))"
-        if let d = a.desviacionPct, a.resultado != "NO_CUMPLIDA" {
-            tiempos += " · \(d > 0 ? "+" : "")\(Int(d.rounded())) %"
+        var tiempos = DesempenoRules.diaCorto(a.dia)
+        if let plan = a.planMin, plan > 0 { tiempos += " · Plan \(DesempenoRules.minutos(plan))" }
+        // «Real 0 min» parecía trabajo hecho en cero minutos: sin reloj se dice, y si ya lo dice la etiqueta no se repite.
+        if let real = a.realMin, real.rounded() > 0 {
+            tiempos += " · Real \(DesempenoRules.minutos(real))"
+            if let d = a.desviacionPct, a.resultado != "NO_CUMPLIDA" {
+                tiempos += " · \(d > 0 ? "+" : "")\(Int(d.rounded())) %"
+            }
+        } else if a.resultado != "SIN_TIEMPO" {
+            tiempos += " · sin tiempo registrado"
         }
         return VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline) {
