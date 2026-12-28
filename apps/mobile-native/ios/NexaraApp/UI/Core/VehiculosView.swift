@@ -834,7 +834,7 @@ private struct AsignacionActivaCard: View {
             } else {
                 HStack(spacing: 8) {
                     if esPrestamo { NxTextButton(activa.extension == nil ? "Pedir más tiempo" : "Cambiar lo que pedí", action: onMasTiempo) }
-                    if vehicleId > 0 { NxTextButton("Reportar problema", action: onReportar) }
+                    if (activa.vehiculo?.id ?? 0) > 0 { NxTextButton("Reportar problema", action: onReportar) }
                 }
                 .frame(maxWidth: .infinity)
             }
