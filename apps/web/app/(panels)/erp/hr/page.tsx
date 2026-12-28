@@ -720,8 +720,13 @@ export default function HrPage() {
             >
               {e.nombre}
             </Link>
-            <div style={{ fontSize: "var(--ui-text-sm)", color: "var(--text-secondary)" }}>{e.puesto || e.role?.nombre || "Sin puesto asignado"}</div>
-            <div style={{ ...muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.email}</div>
+            {/* Puesto y correo en un renglón: con tres, cada persona medía 82 px y cabían la mitad en la pantalla. */}
+            <div
+              style={{ ...muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+              title={`${e.puesto || e.role?.nombre || "Sin puesto asignado"} · ${e.email}`}
+            >
+              {e.puesto || e.role?.nombre || "Sin puesto asignado"} · {e.email}
+            </div>
           </div>
         </div>
       ),
@@ -753,7 +758,7 @@ export default function HrPage() {
         return (
           <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
             <span style={{ fontSize: "var(--ui-text-sm)", fontWeight: 600, color: "var(--text-primary)" }}>{tenureLabel(months)}</span>
-            <span style={{ fontSize: "var(--ui-text-sm)", color: "var(--text-tertiary)" }}>Desde {shortDate(d)}</span>
+            <span style={{ fontSize: "var(--ui-text-sm)", color: "var(--text-tertiary)", whiteSpace: "nowrap" }}>Desde {shortDate(d)}</span>
           </div>
         );
       },

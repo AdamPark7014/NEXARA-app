@@ -407,7 +407,7 @@ export default function ChatSidebar({
                   <span>Pregúntale lo que sea</span>
                 </span>
               </span>
-              <ChatIcon name="right" size={18} />
+              <span className={styles.icoAbrir}><ChatIcon name="right" size={18} /></span>
             </button>
           </div>
         ) : null}
@@ -415,7 +415,7 @@ export default function ChatSidebar({
         {grupos.fijados.length > 0 ? (
           <Grupo
             titulo="Fijados"
-            icono={<ChatIcon name="pushpin" size={12} />}
+            icono={<span className={styles.icoFijado}><ChatIcon name="pushpin" size={12} /></span>}
             plegado={estaPlegado("fijados")}
             onToggle={() => alternar("fijados")}
             filas={grupos.fijados}
@@ -466,7 +466,7 @@ export default function ChatSidebar({
         {grupos.supervision.length > 0 ? (
           <Grupo
             titulo="Supervisión"
-            icono={<ChatIcon name="eye" size={12} />}
+            icono={<span className={styles.icoSupervision}><ChatIcon name="eye" size={12} /></span>}
             plegado={estaPlegado("supervision")}
             onToggle={() => alternar("supervision")}
             filas={grupos.supervision}

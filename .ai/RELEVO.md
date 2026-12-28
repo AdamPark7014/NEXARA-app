@@ -53,6 +53,11 @@
   Asistencia de hoy: el aviso de la checada ya no repite su hora, que está arriba y en la lista «Hoy».
   Robot (Android tableta): dos grupos llegaron al tope de 120 min porque recorría «tu día» como si fueran módulos (y aprobaba los pendientes uno a uno); ahora son cinco grupos y solo módulos. Verifica el correo que escribe: el emulador se comía letras y operaciones y lizeth.antonio salieron sin capturas. NO es falla del login de la app.
   Web: hecho (tarjeta Tiempo). API: no aplica. Android: hecho. iOS: hecho.
+- **2026-12-27 18:51 México (28-12 00:51 UTC) · claude-code (laptop, hilo «Terminar pendientes de la otra cuenta») · Detalles visuales del panel y las salas.** SIN DESPLEGAR.
+  - Etiquetas chicas a 12 px; cifras en palabra a 16 px; Por facturar con espacios de 4 en 4 y campos de 36 px con ratón (44 con el dedo no cambia); Personal en dos renglones por persona y antigüedad en una línea; en la lista del Chat solo cambia el color de tres íconos.
+  - Tipos en verde. Falta volver a calificar (la última nota es 5.1 y no se ha medido de nuevo).
+  - Web hecho; API, Android e iOS no aplica (solo estilo de la web).
+  - Sigue: la ficha única de persona en `apps/web/components/persona/` y que lo que parece tocable abra su detalle.
 - **2026-12-27 15:14 México (21:14 UTC) · claude-code (laptop, hilo «Terminar pendientes de la otra cuenta») · DESPLEGADO 56da303ad: login de clientes y ranking completo.**
   Producción: API y web en 56da303ad desde las 21:13 UTC, con `deploy/publicar.sh`, sin migraciones, sin corte y 0 errores. OK escrito de Adam a las 21:05 UTC para todo junto, avisado de lo que traía además: primer paso automático en actividades de oficina, «Aprobar» en vez de «Autorizar» y el puesto en la asistencia del equipo. CI 52159272263 en verde completo.
   NO incluye lo que main tiene después de 56da303ad (tableta, iPad, factura).

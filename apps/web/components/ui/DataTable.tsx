@@ -654,8 +654,8 @@ export function Tag({
     },
   };
   const { bg, color, ring } = variantStyles[variant];
-  // 11 y 12 px: el mínimo legible del canon ERP (capataz 02-12-2026; antes 10 y 10.5).
-  const fs = size === "sm" ? 11 : 12;
+  // La chica solo tiene menos relleno: un tamaño de letra menos en cada pantalla con tabla.
+  const fs = 12;
   const padY = size === "sm" ? 2 : 3;
   const padX = size === "sm" ? 7 : 9;
   // Mayúsculas solo en etiquetas cortas («ACTIVA»): «Coordinador de operaciones» en mayúsculas se lee peor.

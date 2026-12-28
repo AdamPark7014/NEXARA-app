@@ -428,6 +428,22 @@
 .grupoBtn:hover {
   color: var(--ui-fg);
 }
+/* Cada sección con su color: lo fijado en ámbar, lo que solo se supervisa en violeta. */
+.icoFijado,
+.icoSupervision,
+.icoAbrir {
+  display: inline-grid;
+  place-items: center;
+}
+.icoFijado {
+  color: var(--ui-warning-text);
+}
+.icoSupervision {
+  color: var(--ui-violet-text);
+}
+.icoAbrir {
+  color: var(--ui-brand-text);
+}
 .grupoCuenta {
   font-variant-numeric: tabular-nums lining-nums;
   color: var(--ui-fg-3);

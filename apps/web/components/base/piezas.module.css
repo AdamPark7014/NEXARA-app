@@ -811,7 +811,7 @@
 
   /* «Ninguna», «Sin medir»: una palabra no grita como cifra. */
   .stats > .stat .statValue[data-texto] {
-    font-size: 18px;
+    font-size: 16px;
     line-height: 1.5;
     letter-spacing: -0.02em;
   }
