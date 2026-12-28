@@ -5,6 +5,14 @@
 
 
 
+- **2026-12-27 20:16 México (28-12 02:16 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Producto, herramienta y cliente de la actividad también abren su ficha.** SIN DESPLEGAR; lo compila su CI (aquí no se compila).
+  Arreglo ya en main (14fc967c7): 30fe65d7a no compilaba en iPhone (`DecisionesView.swift` comparaba `ClaveDecision` con un texto).
+  Almacén: tocar un producto abre su ficha para todos los perfiles, con sus últimos 8 movimientos (`stock/movements?productId=`, ya existía); mover, apartar y el mínimo siguen siendo solo de quien opera el almacén. Herramientas: tocar una del inventario enseña sus fotos en grande, código, serie, quién la trae y para qué.
+  Actividad: el cliente abre su ficha del padrón (la API ya mandaba `client.salesClients[0].id`; no hizo falta tocarla) y en iPhone «Registrar regreso» de la unidad se hace desde la actividad, como en Android. «Por facturar» abre el viático en toda la tarjeta. Un aviso que no lleva a nada ya no parece botón.
+  Servicios: el cliente del ticket abre su ficha para quien gestiona. Aprobaciones: tocar una actividad no cumplida la abre; se elige con su casilla.
+  Desempeño: sin tiempo medido ya no dice «Real 0 min». Tableta: las cifras de los cuadros de Inicio van en renglones cuando no caben, sin palabras partidas.
+  Falta: persona al tocar foto o nombre (espera la ficha del hilo del chat), capturas y calificación.
+  Web: otro hilo. API: no aplica. Android: hecho. iOS: hecho.
 - **2026-12-27 19:43 México (28-12 01:43 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · En las dos apps, lo que se nombra abre su detalle.** Adam (28-12): «Si la aprietas a algo no pasa nada… Asegúrate de que en todas las funciones de toda la plataforma tengamos esas funcionalidades donde deben de ir». SIN DESPLEGAR; lo compila su CI (aquí no se compila: la laptop no tiene memoria).
   Una sola pieza por app: `AbrirFicha.kt` (`LocalAbrirFicha`, `NxRenglonFicha`) y `NxAbreFicha.swift` (`NxFicha`, `NxRenglonFicha`, `NxFotoQueAbre`). Regla: sin permiso para ese módulo no hay flecha ni toque; el texto se lee igual. Lo nuevo que nombre un proyecto, cotización, factura, viático, cliente o actividad usa esa pieza.
   Abren: proyecto y cotización de la actividad; cliente, factura y proyecto de la cotización; cliente y cotización del proyecto; actividad del viático, su reparto, el gasto, el vehículo prestado, el viaje, el daño, el material y la herramienta; proyecto de la reunión y del documento; viáticos de Servicios; «Ver completo» al aprobar; fotos y comprobantes en grande. Las cifras de Cotizaciones, Facturas, Ventas, Gastos, Pagos, Control e Inicio de dirección filtran o llevan a su lista. Los avisos de proyecto, cotización y reunión abren esa ficha; «Actividad reciente» lleva a lo que cuenta.
