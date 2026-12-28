@@ -1,22 +1,26 @@
 Volver
 Vehículos
 Pedir vehículo
-Disponibles · 3
+Disponibles · 1
 Toca una para sacarla o pedirla
-Chevrolet Tornado
-TSK-77-20
-Nissan NP300 blanca
-TRB-41-08
 Toyota Hilux gris
 TPD-52-31
+Apartadas · 1
+Chevrolet Tornado
+TSK-77-20
+Ya la pidieron
+No disponibles · 1
+Toca una para pedirla otro día
+Nissan NP300 blanca
+TRB-41-08 · apartado desde hoy, 12:59
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 1 sin leer
-1
+Notificaciones, 2 sin leer
+2
 Mi perfil
-En curso: Lámina de accesos para el cliente, llevas 6 minutos. Toca para abrir.
+En curso: Lámina de accesos para el cliente, llevas 4 minutos. Toca para abrir.
 Lámina de accesos para el cliente
 Pausar

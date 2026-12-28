@@ -6,7 +6,7 @@ Guardias
 Festivos
 Ver otro día
 En jornada
-Desde las 05:40 · 42 min
+Desde las 12:53 · 31 min
 Al terminar se guardan tu foto y el lugar
 Comida
 Terminar jornada
@@ -16,7 +16,7 @@ Fuera de sitio · 8.4 km de Oficina
 Hoy
 Entrada
 Registrada
-05:40
+12:53
 Comida
 Te toca de 15:00 a 16:00
 —
@@ -31,7 +31,8 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones
+Notificaciones, 4 sin leer
+4
 Mi perfil
 Volver
 Asistencia

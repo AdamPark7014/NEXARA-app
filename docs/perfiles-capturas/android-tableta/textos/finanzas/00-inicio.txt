@@ -1,5 +1,5 @@
 Lunes, 28 de diciembre
-Buenos días, Elena
+Buenas tardes, Elena
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
 Proyectos
 Obra, instalaciones, CCTV, planeación, cronología y cierre
@@ -49,7 +49,7 @@ Viáticos
 Facturación
 Por empezar · en tiempo
 Conciliar gastos de la semana
-AN-0009
+AN-0010
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos, Sigue: Empezar
 Iniciar
@@ -68,10 +68,10 @@ Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 05:40, GPS activo, llevas 1 h 05 min
-En jornada desde 05:40
+En jornada desde 12:53, GPS activo, llevas 58 min
+En jornada desde 12:53
 GPS activo
-1 h 05 min
+58 min
 hoy
 Comida
 Terminar jornada

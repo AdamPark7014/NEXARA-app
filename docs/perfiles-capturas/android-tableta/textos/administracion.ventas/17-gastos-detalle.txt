@@ -13,32 +13,32 @@ Por pagar
 0
 Sin comprobante
 Todos los gastos
-Papelería, $850.00, Por aprobar, 27 dic
+Papelería, $850.00, Por aprobar, 28 dic
 Papelería
-Otro · Carmen Ibarra
+Otro · Elena Castro
 $850.00
-27 dic
+28 dic
 Gasto
 Cerrar
 Papelería
 $850.00
 Por aprobar
 Fecha del gasto
-27 dic 2026
+28 dic 2026
 Categoría
 Otro
 De quién
-Carmen Ibarra
+Elena Castro
 Actividad
 SYS-ADMIN-GASTOS · Gastos administrativos
 Comprobante
 Comprobante del gasto
-Falta que Dirección o la contadora lo apruebe.
+Está esperando a que Dirección o la contadora lo apruebe. Tú no tienes que hacer nada.
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 3 sin leer
-3
+Notificaciones, 5 sin leer
+5
 Mi perfil

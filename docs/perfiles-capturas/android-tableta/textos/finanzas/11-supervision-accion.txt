@@ -1,7 +1,10 @@
 Cerrar hoja
 Agregar al plan
 Cancelar
-¿Quién lo hace?
+Agregar
+Falta qué va a hacer y de qué es
+Elena Castro
+Contabilidad
 ¿Qué va a hacer?
 Proyecto
 Servicio
@@ -14,5 +17,3 @@ Prioridad media
 Prioridad baja
 Cómo o hasta dónde (opcional)
 Para qué (opcional)
-Falta la persona, qué va a hacer y de qué es
-Agregar

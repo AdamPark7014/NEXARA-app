@@ -11,24 +11,24 @@ Por aprobar
 Por pagar
 0
 Sin comprobante
-Papelería, $850.00, Por aprobar, 27 dic
+Papelería, $850.00, Por aprobar, 28 dic
 Papelería
-Otro · Carmen Ibarra
+Otro · Elena Castro
 $850.00
-27 dic
+28 dic
 Aprobar Papelería
 Aprobar
 Gasto
-Cancelar
+Cerrar
 Papelería
 $850.00
 Por aprobar
 Fecha del gasto
-27 dic 2026
+28 dic 2026
 Categoría
 Otro
 De quién
-Carmen Ibarra
+Elena Castro
 Actividad
 SYS-ADMIN-GASTOS · Gastos administrativos
 Comprobante
@@ -40,6 +40,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 6 sin leer
-6
+Notificaciones, 21 sin leer
+21
 Mi perfil

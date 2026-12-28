@@ -1,3 +1,12 @@
+Te toca
+Recoger Nissan NP300 blanca
+Ya te lo aprobaron. Falta registrar la salida.
+Abrir
+Comprobar tu viático
+Taxi con equipo. Faltan tickets.
+Abrir
+Accesos rápidos
+Editar
 Pedir herramienta
 Pedir herramienta
 Pedir viático
@@ -7,10 +16,14 @@ Cargar gasolina
 Sacar vehículo
 Sacar vehículo
 Tu día
-En jornada desde 05:40, GPS activo, llevas 40 min
-En jornada desde 05:40
+Tu meta de hoy: 0 de 1 actividad hecha
+Tu meta de hoy
+0 de 1 actividad hecha
+0 %
+En jornada desde 12:53, GPS activo, llevas 29 min
+En jornada desde 12:53
 GPS activo
-40 min
+29 min
 hoy
 Comida
 Terminar jornada
@@ -19,20 +32,10 @@ Semana
 Semana
 Mes
 Mes
-¿Qué sigue?
-Avanzar mi curso
-1 hora
-Empezar
-Documentar el último servicio
-30 minutos
-Empezar
-Ordenar el equipo de soporte
-20 minutos
-Empezar
 Mis pendientes
 Anotar
 Lunes, 28 de diciembre
-Buenos días, Ana
+Buenas tardes, Ana
 Módulos
 Actividades
 Actividades
@@ -62,5 +65,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones
+Notificaciones, 4 sin leer
+4
 Mi perfil

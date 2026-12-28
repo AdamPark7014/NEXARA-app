@@ -1,6 +1,8 @@
 Cerrar hoja
 Asignar viático
 Cancelar
+Seguir
+Elige a quién
 ¿A quién?
 Buscar persona
 Buscar persona
@@ -12,5 +14,4 @@ Hugo Paredes
 Jorge Luna
 Marco Ruiz
 Pablo Nieto
-Elige a quién
-Seguir
+Sofía Vega

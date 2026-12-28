@@ -1,5 +1,5 @@
 Lunes, 28 de diciembre
-Buenos días, Jorge
+Buenas tardes, Jorge
 Lo que te espera hoy
 8 / 8 con entrada
 8 / 8
@@ -48,7 +48,7 @@ Reuniones
 Viáticos
 Por empezar · en tiempo
 Levantamiento del Plantel Norte
-AN-0005
+AN-0006
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos, Sigue: Foto de inicio
 Iniciar
@@ -67,10 +67,10 @@ Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 05:39, GPS activo, llevas 6 min
-En jornada desde 05:39
+En jornada desde 13:02, GPS activo, llevas 8 min
+En jornada desde 13:02
 GPS activo
-6 min
+8 min
 hoy
 Comida
 Terminar jornada

@@ -1,9 +1,0 @@
-Cerrar hoja
-Pedirle algo a un compañero
-Cancelar
-Si acepta, la actividad queda a su nombre y tú la sigues
-Elige a quién
-¿Qué le pides?
-Cuándo, dónde y qué hace falta (opcional)
-Elige a quién se la pides
-Enviar

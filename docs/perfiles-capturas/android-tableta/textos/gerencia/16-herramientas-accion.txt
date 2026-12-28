@@ -1,6 +1,8 @@
 Cerrar hoja
 Asignar herramienta
 Cancelar
+Asignar
+Elige a quién.
 A quién
 Elige a la persona
 Herramienta
@@ -15,5 +17,3 @@ Proyecto
 Elegir
 La recoge: 28 dic
 La devuelve: 28 dic
-Elige a quién.
-Asignar

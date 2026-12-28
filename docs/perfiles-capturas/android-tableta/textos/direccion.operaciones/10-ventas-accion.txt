@@ -1,6 +1,8 @@
 Cerrar hoja
 Nuevo prospecto
 Cancelar
+Guardar
+Escribe el nombre de la persona o de la empresa.
 Queda a tu nombre. Con un teléfono o un correo basta para encontrarlo.
 Nombre de la persona
 Empresa
@@ -14,5 +16,4 @@ Redes sociales
 Evento
 Cliente actual
 Otro
-Escribe el nombre de la persona o de la empresa.
-Guardar
+Lo que busca (opcional)

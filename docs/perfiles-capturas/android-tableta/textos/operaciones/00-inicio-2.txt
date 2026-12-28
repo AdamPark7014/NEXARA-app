@@ -45,26 +45,27 @@ Viáticos
 Dinero para salir
 Por empezar · en tiempo
 Revisar material de la semana
-AN-0004
+AN-0005
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos, Sigue: Empezar
 Iniciar
 Te toca decidir
-Ver las 3
+Ver las 4
+Gasolina al Plantel Norte
+Pablo Nieto · $350.00 · Viáticos
+Ver o rechazar
+Aprobar Gasolina al Plantel Norte
+Aprobar
 Permiso · Pablo Nieto
-9 ene · de 16:00 a 18:00
+9 ene de 16:00 a 18:00 · Cita médica
 Ver o rechazar
 Aprobar Permiso · Pablo Nieto
 Aprobar
 Vacaciones · Ana Solís
-Del 17 ene al 21 ene · 4 días
+Del 17 ene al 21 ene (4 días) · Viaje familiar
 Ver o rechazar
 Aprobar Vacaciones · Ana Solís
 Aprobar
-Instalar 4 cámaras en el acceso
-Pablo Nieto · Evidencia
-Revisar Instalar 4 cámaras en el acceso
-Revisar
 Accesos rápidos
 Editar
 Cotizar
@@ -75,13 +76,11 @@ Pedir herramienta
 Pedir herramienta
 Pedir material
 Pedir material
-Tu equipo en el mapa
-Ver a todos
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 4 sin leer
-4
+Notificaciones, 15 sin leer
+15
 Mi perfil

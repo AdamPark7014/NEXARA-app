@@ -1,5 +1,5 @@
 Lunes, 28 de diciembre
-Buenos días, Fernando
+Buenas tardes, Fernando
 Lo que te espera hoy
 8 / 8 con entrada
 8 / 8
@@ -51,7 +51,7 @@ Almacén
 Herramientas
 Por empezar · en tiempo
 Plan de trabajo de mañana
-AN-0006
+AN-0007
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos, Sigue: Empezar
 Iniciar
@@ -77,6 +77,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 6 sin leer
-6
+Notificaciones, 19 sin leer
+19
 Mi perfil

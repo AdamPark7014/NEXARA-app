@@ -1,6 +1,6 @@
 Lámina de accesos para el cliente
 Por empezar
-Administrativa · Folio AN-0007
+Administrativa · Folio AN-0008
 Detalle
 Evidencias
 Historial
@@ -21,8 +21,8 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 1 sin leer
-1
+Notificaciones, 2 sin leer
+2
 Mi perfil
 Volver
 Detalle de actividad

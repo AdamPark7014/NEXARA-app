@@ -4,7 +4,7 @@ Nueva tarea
 Abiertas
 Ver terminadas
 Cotizar accesos del Colegio Montebello
-AN-0008 · Hugo Paredes
+AN-0009 · Hugo Paredes
 Para hoy
 Elige un renglón
 Aquí ves su detalle sin perder la lista.
@@ -13,6 +13,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 3 sin leer
-3
+Notificaciones, 4 sin leer
+4
 Mi perfil

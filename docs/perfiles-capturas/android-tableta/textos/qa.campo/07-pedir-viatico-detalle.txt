@@ -1,47 +1,25 @@
-Volver
-Desempeño
-Semana
-Mes
-Periodo anterior
-Esta semana · 28 dic – 3 ene
-Periodo siguiente, no disponible: Es la semana más reciente
-Campo y soporte
-¿Cómo se calcula?
-Te faltan 3 actividades para entrar
-Cuentan las terminadas con horas planeadas.
-Sin lugar todavía
-Pablo Nieto (tú)
-1 hecha
-Cuentan 0 de 3
-2 más
-Sin actividades terminadas
-Para entrar hacen falta 3 terminadas que tengan horas planeadas; las demás no cuentan aquí.
-Pablo Nieto
-Ingeniero de campo · con Diego Santillán · Esta semana
-en tiempo y forma: 100 %
-100 %
-en tiempo y forma
-con evidencia: 100 %
-100 %
-con evidencia
-Día por día
-lunes 28: 1 en tiempo y forma
-martes 29: sin actividades
-miércoles 30: sin actividades
-jueves 31: sin actividades
-viernes 1: sin actividades
-Cumplida
-AN-0001 · Instalar 4 cámaras en el acceso
-Sin tiempo registrado
-lun 28 dic · Plan 1 h
-NEXARA, ir a Inicio
-NEXARA
-Buscar módulo, cliente, folio o persona…
-Nexi y tus chats
-Cambiar a tema oscuro
-Notificaciones, 2 sin leer
-2
-Mi perfil
-En curso: Configurar el grabador, llevas 5 minutos. Toca para abrir.
+Cerrar hoja
+Pedir viático
+Cancelar
+Pedir viático
+Captura cuánto necesitas
+$
+¿Cuánto?
+Lo que necesitas, con centavos.
+Motivo
+Actividad
 Configurar el grabador
-Pausar
+Fuera de la ciudad
+Agrega hospedaje y casetas.
+Tipo de gasto
+Comidas
+Gasolina
+Herramienta y material
+Transporte
+Hospedaje
+Casetas
+Otros
+Foto del ticket (opcional)
+Tomar foto del ticket
+Solo si ya gastaste. Si no, súbelo cuando compruebes.
+Lo autorizan project manager y dirección. Sin señal, se guarda y se manda solo.

@@ -3,13 +3,44 @@ Viáticos
 Asignar viático
 Solicitudes
 Reporte
-Tu equipo no tiene viáticos.
-Lo que pidan aparecerá aquí, en el paso en que vaya.
+Persona, motivo o monto
+Persona, motivo o monto
+Por aprobar: 2. $830.00. Te toca 1
+Por aprobar
+Te toca 1
+2
+$830.00
+Por comprobar: 1. $260.00. Quien gastó sube sus tickets
+Por comprobar
+Quien gastó sube sus tickets
+1
+$260.00
+Por aprobar
+Marco Ruiz. Comida del equipo. $480.00. Operativo. Te toca a ti.
+Pablo Nieto. Gasolina al Plantel Norte. $350.00. Operativo. Con project manager.
+Viático
+Comida del equipo
+Comidas · Operativo · 28 dic
+Por aprobar
+Solicitud listo, Diego listo, Dirección en curso, Depósito pendiente, Tickets pendiente
+Solicitud
+Diego
+Dirección
+Depósito
+Tickets
+Importes
+Solicitado: $480.00
+Aprobado: sin dato
+Comprobado: $0.00
+Saldo: sin dato
+Reparto entre actividades
+Todo el costo cae en una sola actividad.
+Aprobar o rechazar
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 3 sin leer
-3
+Notificaciones, 21 sin leer
+21
 Mi perfil

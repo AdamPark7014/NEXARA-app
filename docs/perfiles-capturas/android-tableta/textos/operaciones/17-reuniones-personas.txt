@@ -1,6 +1,7 @@
 Cerrar hoja
 ¿Quién va?
 Cancelar
+Listo
 Buscar por nombre
 Buscar por nombre
 Ana Solís
@@ -21,4 +22,6 @@ Arquitecto de obra
 Marco Ruiz
 Ingeniero de campo
 Pablo Nieto
-Listo
+Ingeniero de campo
+Rosa Méndez
+Recursos Humanos

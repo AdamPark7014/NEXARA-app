@@ -1,4 +1,4 @@
-Ahora · 13 min · en tiempo
+Ahora · 10 min · en tiempo
 Configurar el grabador
 AN-0002
 Más acciones de la actividad
@@ -20,10 +20,10 @@ Tu meta de hoy: 1 de 2 actividades hechas
 Tu meta de hoy
 1 de 2 actividades hechas
 50 %
-En jornada desde 05:40, GPS activo, llevas 33 min
-En jornada desde 05:40
+En jornada desde 12:53, GPS activo, llevas 25 min
+En jornada desde 12:53
 GPS activo
-33 min
+25 min
 hoy
 Comida
 Terminar jornada
@@ -33,7 +33,7 @@ Semana
 Mes
 Mes
 Lunes, 28 de diciembre
-Buenos días, Pablo
+Buenas tardes, Pablo
 Módulos
 Actividades
 Actividades

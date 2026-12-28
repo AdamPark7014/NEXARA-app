@@ -1,0 +1,12 @@
+Cerrar hoja
+Pedir vehículo
+Cancelar
+Enviar solicitud
+Elige el vehículo.
+Vehículo: Elige el vehículo
+Actividad
+Revisar el enlace del Plantel Norte
+lun 28 dic · AN-0004
+Sale: 28 dic, 14:00
+Regresa: 28 dic, 18:00
+Nota (opcional)

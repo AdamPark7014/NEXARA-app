@@ -4,7 +4,7 @@ Nueva tarea
 Abiertas
 Ver terminadas
 Conciliar gastos de la semana
-AN-0009 · Elena Castro
+AN-0010 · Elena Castro
 Para hoy
 Elige un renglón
 Aquí ves su detalle sin perder la lista.

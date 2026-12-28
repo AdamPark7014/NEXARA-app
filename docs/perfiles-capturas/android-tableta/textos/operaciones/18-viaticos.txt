@@ -1,14 +1,46 @@
 Volver
 Viáticos
-Pedir viático
-Todavía no pides viáticos
-Pídelo antes de gastar: di cuánto y para qué. El ticket se sube después, cuando ya gastaste.
-Pedir viático
+Asignar viático
+Míos
+Solicitudes
+Persona, motivo o monto
+Persona, motivo o monto
+Por aprobar: 2. $830.00. Te toca 1
+Por aprobar
+Te toca 1
+2
+$830.00
+Por comprobar: 1. $260.00. Quien gastó sube sus tickets
+Por comprobar
+Quien gastó sube sus tickets
+1
+$260.00
+Por aprobar
+Pablo Nieto. Gasolina al Plantel Norte. $350.00. Operativo. Te toca a ti.
+Marco Ruiz. Comida del equipo. $480.00. Operativo. Con dirección.
+Viático
+Gasolina al Plantel Norte
+Gasolina · Operativo · 28 dic
+Por aprobar
+Solicitud listo, Project manager en curso, Dirección pendiente, Depósito pendiente, Tickets pendiente
+Solicitud
+Project manager
+Dirección
+Depósito
+Tickets
+Importes
+Solicitado: $350.00
+Aprobado: sin dato
+Comprobado: $0.00
+Saldo: sin dato
+Reparto entre actividades
+Todo el costo cae en una sola actividad.
+Aprobar o rechazar
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 4 sin leer
-4
+Notificaciones, 15 sin leer
+15
 Mi perfil

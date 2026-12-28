@@ -4,28 +4,27 @@ Nueva tarea
 Abiertas
 Ver terminadas
 Revisar material de la semana
-AN-0004 · Diego Santillán
+AN-0005 · Diego Santillán
 Para hoy
 Plan de trabajo de mañana
-AN-0006 · Fernando Lara
+AN-0007 · Fernando Lara
 Para hoy
 Lámina de accesos para el cliente
-AN-0007 · Sofía Vega
+AN-0008 · Sofía Vega
 Para hoy
 Cotizar accesos del Colegio Montebello
-AN-0008 · Hugo Paredes
+AN-0009 · Hugo Paredes
 Para hoy
 Conciliar gastos de la semana
-AN-0009 · Elena Castro
+AN-0010 · Elena Castro
 Para hoy
 Detalle de actividad
 Revisar material de la semana
 Por empezar
-Administrativa · Folio AN-0004
+Administrativa · Folio AN-0005
 Detalle
 Evidencias
 Historial
-Tiempo
 0 min de 1 h planeadas: aún sin tiempo
 0 min
 de 1 h planeadas
@@ -37,6 +36,12 @@ Definir herramientas
 Datos de la actividad
 Editar
 Qué hay que hacer
+Indicaciones
+Dejarlo listo hoy y avisar si falta algo.
+Creador
+Fernando Lara
+Tipo
+Administrativa
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…

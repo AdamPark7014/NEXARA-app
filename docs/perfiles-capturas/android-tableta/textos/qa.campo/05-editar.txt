@@ -1,9 +1,9 @@
 Cerrar hoja
 Accesos rápidos
 Cancelar
+Listo
 Elige hasta 4
 Pedir herramienta
 Pedir viático
 Cargar gasolina
 Sacar vehículo
-Listo

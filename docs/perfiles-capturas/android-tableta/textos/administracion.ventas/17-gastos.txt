@@ -2,16 +2,43 @@ Volver
 Gastos
 Reporte por fechas
 Registrar gasto
-Todavía no hay gastos
-El primero se registra con la foto de su ticket.
-Registrar un gasto
-Elige un gasto
-Aquí ves su comprobante sin perder la lista.
+Por aprobar: $850.00, 1 gasto esperando
+$850.00
+Por aprobar
+Todos
+1
+Por aprobar
+1
+Por pagar
+0
+Sin comprobante
+Todos los gastos
+Papelería, $850.00, Por aprobar, 28 dic
+Papelería
+Otro · Elena Castro
+$850.00
+28 dic
+Gasto
+Cerrar
+Papelería
+$850.00
+Por aprobar
+Fecha del gasto
+28 dic 2026
+Categoría
+Otro
+De quién
+Elena Castro
+Actividad
+SYS-ADMIN-GASTOS · Gastos administrativos
+Comprobante
+Comprobante del gasto
+Está esperando a que Dirección o la contadora lo apruebe. Tú no tienes que hacer nada.
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 3 sin leer
-3
+Notificaciones, 5 sin leer
+5
 Mi perfil

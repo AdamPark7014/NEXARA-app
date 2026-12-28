@@ -1,6 +1,8 @@
 Cerrar hoja
 Nuevo documento
 Cancelar
+Guardar borrador
+Escribe el asunto
 Tipo
 Carta
 Oficio
@@ -18,5 +20,3 @@ No es de ningún cliente: queda como documento interno.
 Para (empresa o persona, opcional)
 Atención (opcional)
 Contenido
-Escribe el asunto
-Guardar borrador

@@ -1,15 +1,45 @@
 Volver
 Gastos
 Reporte por fechas
-Todavía no hay gastos
-Cuando alguien registre uno con su ticket, aquí lo apruebas.
-Elige un gasto
-Aquí ves su comprobante sin perder la lista.
+Por aprobar: $850.00, 1 gasto esperando
+$850.00
+Por aprobar
+Todos
+1
+Por aprobar
+1
+Por pagar
+0
+Sin comprobante
+Papelería, $850.00, Por aprobar, 28 dic
+Papelería
+Otro · Elena Castro
+$850.00
+28 dic
+Aprobar Papelería
+Aprobar
+Gasto
+Cerrar
+Papelería
+$850.00
+Por aprobar
+Fecha del gasto
+28 dic 2026
+Categoría
+Otro
+De quién
+Elena Castro
+Actividad
+SYS-ADMIN-GASTOS · Gastos administrativos
+Comprobante
+Comprobante del gasto
+Aprobar
+Rechazar
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 3 sin leer
-3
+Notificaciones, 21 sin leer
+21
 Mi perfil

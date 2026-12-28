@@ -1,6 +1,8 @@
 Cerrar hoja
 Nueva reunión
 Cancelar
+Convocar
+Elige a quién convocar.
 Tipo de reunión
 Reunión diaria
 Planeación semanal
@@ -9,7 +11,7 @@ Junta de cierre
 Extraordinaria
 Título (opcional)
 Día: 28 dic
-Hora: 10:00
+Hora: 15:00
 ¿De qué es?
 Interna
 Proyecto
@@ -18,5 +20,5 @@ Comercial
 Convocados
 Elegir personas
 Invitados de fuera
-Elige a quién convocar.
-Convocar
+Alguien de otra empresa. No necesita cuenta.
+Agregar invitado de fuera

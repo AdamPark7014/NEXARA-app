@@ -4,19 +4,19 @@ Nueva tarea
 Abiertas
 Ver terminadas
 Revisar material de la semana
-AN-0004 · Diego Santillán
+AN-0005 · Diego Santillán
 Para hoy
 Plan de trabajo de mañana
-AN-0006 · Fernando Lara
+AN-0007 · Fernando Lara
 Para hoy
 Lámina de accesos para el cliente
-AN-0007 · Sofía Vega
+AN-0008 · Sofía Vega
 Para hoy
 Cotizar accesos del Colegio Montebello
-AN-0008 · Hugo Paredes
+AN-0009 · Hugo Paredes
 Para hoy
 Conciliar gastos de la semana
-AN-0009 · Elena Castro
+AN-0010 · Elena Castro
 Para hoy
 Elige un renglón
 Aquí ves su detalle sin perder la lista.
@@ -25,6 +25,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 6 sin leer
-6
+Notificaciones, 19 sin leer
+19
 Mi perfil

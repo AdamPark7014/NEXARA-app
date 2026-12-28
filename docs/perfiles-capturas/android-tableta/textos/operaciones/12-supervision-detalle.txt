@@ -1,6 +1,8 @@
 Cerrar hoja
 Agregar al plan
 Cancelar
+Agregar
+Falta qué va a hacer y de qué es
 Ana Solís
 Ingeniera de soporte
 ¿Qué va a hacer?
@@ -15,5 +17,3 @@ Prioridad media
 Prioridad baja
 Cómo o hasta dónde (opcional)
 Para qué (opcional)
-Falta qué va a hacer y de qué es
-Agregar

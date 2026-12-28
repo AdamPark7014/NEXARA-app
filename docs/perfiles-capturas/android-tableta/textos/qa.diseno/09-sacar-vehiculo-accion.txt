@@ -1,11 +1,12 @@
 Cerrar hoja
 Pedir vehículo
 Cancelar
+Enviar solicitud
+Elige el vehículo.
 Vehículo: Elige el vehículo
 Actividad
-Elige la actividad
-Sale: 28 dic, 07:30
+Lámina de accesos para el cliente
+lun 28 dic · AN-0008
+Sale: 28 dic, 14:30
 Regresa: 28 dic, 18:00
 Nota (opcional)
-Elige el vehículo.
-Enviar solicitud

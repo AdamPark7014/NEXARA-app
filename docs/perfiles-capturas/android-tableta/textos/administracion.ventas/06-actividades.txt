@@ -8,7 +8,7 @@ Ruta del día
 Hoy
 Cotizar accesos del Colegio Montebello
 Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
-Por vencer · Colegio Montebello
+Atrasada · Colegio Montebello
 Asignarme una actividad
 Eliges qué y cuándo
 Pedirle algo a un compañero
@@ -16,16 +16,20 @@ Si acepta, la actividad queda a su nombre
 Anteriores
 Lo que ya terminaste, por fecha
 Detalle de actividad
-Cotizar accesos del Colegio Montebello
+Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
 Por empezar
-Administrativa · Folio AN-0008
+Atrasada
+Comercial · Folio AN-0011
 Detalle
 Evidencias
 Historial
-Tiempo
-0 min de 1 h planeadas: aún sin tiempo. Evidencia 0/4
+Colegio Montebello
+Cómo llegar
+CONTACTO EN SITIO
+Correo
+0 min de 45 min planeadas: aún sin tiempo. Evidencia 0/4
 0 min
-de 1 h planeadas
+de 45 min planeadas
 Entrega
 28 dic
 Pasos de evidencia
@@ -33,8 +37,6 @@ Pasos de evidencia
 1
 Empezar
 Sigue
-Sigue
-Evidencia de lo que hiciste
 Iniciar actividad
 Queda registrada tu hora real de inicio.
 NEXARA, ir a Inicio
@@ -42,6 +44,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 3 sin leer
-3
+Notificaciones, 4 sin leer
+4
 Mi perfil

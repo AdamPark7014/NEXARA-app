@@ -1,6 +1,6 @@
-Ahora · 13 min · en tiempo
+Ahora · 10 min · en tiempo
 Lámina de accesos para el cliente
-AN-0007
+AN-0008
 Más acciones de la actividad
 Evidencia: 1 de 4 pasos, Sigue: Evidencia de lo que hiciste
 Adjuntar evidencia
@@ -20,10 +20,10 @@ Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 05:40, GPS activo, llevas 1 h 30 min
-En jornada desde 05:40
+En jornada desde 12:53, GPS activo, llevas 1 h 14 min
+En jornada desde 12:53
 GPS activo
-1 h 30 min
+1 h 14 min
 hoy
 Comida
 Terminar jornada
@@ -33,7 +33,7 @@ Semana
 Mes
 Mes
 Lunes, 28 de diciembre
-Buenos días, Sofía
+Buenas tardes, Sofía
 Módulos
 Actividades
 Actividades
@@ -61,6 +61,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 1 sin leer
-1
+Notificaciones, 2 sin leer
+2
 Mi perfil

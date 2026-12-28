@@ -1,17 +1,16 @@
 Resumen
 Reglas
 Empresa
-por corregir: 2
-2
-por corregir
-Aprobaciones detenidas
-Ninguna pasó de su plazo
-Los avisos automáticos están apagados: por ahora no se avisa a nadie. Cuenta solo horas de trabajo.
+Los recordatorios de lo que espera aprobación están apagados. Cuenta solo horas de trabajo.
 Por corregir
 9 personas con acceso que no coincide con su estado en RH
 Importante · Personal
 6 personas con un rol que no coincide con su puesto
 Importante · Personal
+1 actividad finalizada con evidencia sin aprobar
+Por revisar · Actividades
+1 actividad finalizada sin fecha de término
+Por revisar · Actividades
 Datos que Nexara encontró mal.
 Cómo está Nexara
 Servidor y servicios
@@ -22,8 +21,8 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 3 sin leer
-3
+Notificaciones, 21 sin leer
+21
 Mi perfil
 Volver
 Centro de control

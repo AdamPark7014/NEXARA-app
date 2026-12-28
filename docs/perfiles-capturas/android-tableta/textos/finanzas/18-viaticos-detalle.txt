@@ -1,0 +1,25 @@
+Cerrar hoja
+Pedir viático
+Cancelar
+Pedir viático
+Captura cuánto necesitas
+$
+¿Cuánto?
+Lo que necesitas, con centavos.
+Motivo
+Actividad
+Elige la actividad
+Fuera de la ciudad
+Agrega hospedaje y casetas.
+Tipo de gasto
+Comidas
+Gasolina
+Herramienta y material
+Transporte
+Hospedaje
+Casetas
+Otros
+Foto del ticket (opcional)
+Tomar foto del ticket
+Solo si ya gastaste. Si no, súbelo cuando compruebes.
+Lo autorizan project manager y dirección. Sin señal, se guarda y se manda solo.

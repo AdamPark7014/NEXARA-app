@@ -1,10 +1,9 @@
 Lámina de accesos para el cliente
 Por empezar
-Administrativa · Folio AN-0007
+Administrativa · Folio AN-0008
 Detalle
 Evidencias
 Historial
-Tiempo
 0 min de 1 h planeadas: aún sin tiempo. Evidencia 0/4
 0 min
 de 1 h planeadas
@@ -16,6 +15,13 @@ Pasos de evidencia
 Empezar
 Sigue
 Sigue
+2
+Evidencia de lo que hiciste
+Pendiente
+3
+Formulario
+Pendiente
+Terminar
 Iniciar actividad
 Queda registrada tu hora real de inicio.
 NEXARA, ir a Inicio
@@ -23,8 +29,8 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 1 sin leer
-1
+Notificaciones, 2 sin leer
+2
 Mi perfil
 Volver
 Detalle de actividad

@@ -1,5 +1,7 @@
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
+Obra, instalaciones, CCTV, planeación, cronología y cierre
 Servicios, Clientes de servicio y sus sucursales
+Clientes de servicio y sus sucursales
 Comercial, Clientes que solo piden suministro de equipo
 Comercial
 Clientes que solo piden suministro de equipo
@@ -48,7 +50,7 @@ Viáticos
 Dinero para salir
 Por empezar · en tiempo
 Plan de trabajo de mañana
-AN-0006
+AN-0007
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos, Sigue: Empezar
 Iniciar
@@ -74,6 +76,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 6 sin leer
-6
+Notificaciones, 18 sin leer
+18
 Mi perfil

@@ -1,17 +1,13 @@
 Cerrar hoja
 Pedir herramienta
 Cancelar
+Enviar solicitud
+Elige la herramienta.
 Herramienta
 Elige la herramienta
 Actividad (opcional)
-Sin actividad
-¿Para qué es?
-Proyecto
-Servicio
-Operativo
-Proyecto
-Elegir
+Lámina de accesos para el cliente
+lun 28 dic · AN-0008
 La recojo: 28 dic
 La devuelvo: 28 dic
-Elige la herramienta.
-Enviar solicitud
+Nota (opcional)

@@ -1,9 +1,0 @@
-Cerrar hoja
-Accesos rápidos
-Cancelar
-Elige hasta 4
-Pedir herramienta
-Pedir viático
-Cargar gasolina
-Sacar vehículo
-Listo

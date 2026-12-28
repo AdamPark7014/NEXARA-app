@@ -1,13 +1,2 @@
-Cerrar hoja
 Asignar vehículo
-Cancelar
-A quién
-Elige a la persona
-Vehículo: Elige el vehículo
-Actividad
-Elige la actividad
-Sale: 28 dic, 06:30
-Regresa: 28 dic, 18:00
-Nota (opcional)
-Elige a la persona.
-Asignar
+Dar de alta unidad

@@ -1,0 +1,13 @@
+Cerrar hoja
+Pedir viático
+Cancelar
+Pedir viático
+Captura cuánto necesitas
+$
+¿Cuánto?
+Lo que necesitas, con centavos.
+Motivo
+Actividad
+Revisar el enlace del Plantel Norte
+Fuera de la ciudad
+Agrega hospedaje y casetas.

@@ -1,6 +1,8 @@
 Cerrar hoja
 Pedir herramienta
 Cancelar
+Enviar solicitud
+Elige la herramienta.
 Herramienta
 Elige la herramienta
 ¿Para qué es?
@@ -12,5 +14,3 @@ Elegir
 La recojo: 28 dic
 La devuelvo: 28 dic
 Qué vas a hacer con ella
-Elige la herramienta.
-Enviar solicitud
