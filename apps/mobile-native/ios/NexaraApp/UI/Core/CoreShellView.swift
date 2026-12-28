@@ -322,11 +322,16 @@ struct CoreShellView: View {
                     .onChange(of: geo.size) { _, nuevo in medir(nuevo) }
             }
         }
+        // La ficha de cualquier persona al tocar su foto o su nombre (27-12-2026).
+        .nxConFichaDePersona()
+        .environment(\.nxDestinosDePersona, destinosDePersona)
         .environment(\.nxOpenNotifications, abrirNotificaciones)
         .environment(\.nxOpenPerfil, esEscritorio ? nil : { present(.perfil) })
         .environment(\.nxShellChrome, chrome)
         .fullScreenCover(item: $overlay) { item in
             overlayScreen(item)
+                .nxConFichaDePersona()
+                .environment(\.nxDestinosDePersona, destinosDePersona)
                 // En pantalla ancha la cubierta (detalle de actividad, avisos…) también va con tope, centrada.
                 .frame(maxWidth: conMenuLateral ? NxColumna.anchoContenido : .infinity)
                 .environment(\.nxAnchoDelFondo, anchoDeCubierta)
@@ -736,8 +741,19 @@ struct CoreShellView: View {
         selected = .chat
     }
 
+    /// A dónde llevan los botones de la ficha de una persona, según lo que tenga esta cuenta.
+    private var destinosDePersona: NxDestinosDePersona {
+        NxDestinosDePersona(
+            escribir: modules.contains(.chat) ? { abrirChatDirecto(userId: Int($0)) } : nil,
+            verDia: { present(.person(userId: Int($0))) },
+            expediente: abrirExtra(.usuarios)
+        )
+    }
+
     private func abrirChatDirecto(userId: Int) {
         guard modules.contains(.chat) else { return }
+        // Con una pantalla encima, el chat se abriría detrás de ella.
+        overlay = nil
         Task { @MainActor in
             guard let canal = try? await ChatRepository.shared.openDm(userId: Int64(userId)), canal.id > 0 else {
                 selected = .chat
