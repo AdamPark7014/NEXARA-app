@@ -95,14 +95,14 @@ import mx.nexara.mobile.nativeapp.ui.persona.BotonDeFicha
 import mx.nexara.mobile.nativeapp.ui.persona.LocalAbrirPersona
 
 /** Las tres pestañas de lo compartido, con la clave que entiende la API. */
-internal enum class TipoCompartido(val clave: String, val etiqueta: String, val vacio: String) {
+enum class TipoCompartido(val clave: String, val etiqueta: String, val vacio: String) {
     FOTOS("fotos", "Fotos", "Aquí van a salir las fotos y videos que se manden."),
     LINKS("links", "Links", "Aquí van a salir los links y las ligas que se manden."),
     ARCHIVOS("archivos", "Archivos", "Aquí van a salir los documentos que se manden."),
 }
 
 /** Lo compartido de la conversación abierta, por pestaña; lo que ya se leyó no se vuelve a pedir. */
-internal data class ChatCompartidoEstado(
+data class ChatCompartidoEstado(
     val conteos: ChatConteosCompartidoDto? = null,
     val porTipo: Map<TipoCompartido, List<ChatCompartidoItemDto>> = emptyMap(),
     val hayMas: Set<TipoCompartido> = emptySet(),
