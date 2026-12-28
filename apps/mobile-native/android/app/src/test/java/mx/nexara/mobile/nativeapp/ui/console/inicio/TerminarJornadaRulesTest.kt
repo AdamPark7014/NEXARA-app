@@ -27,7 +27,7 @@ class TerminarJornadaRulesTest {
     @Test
     fun `actividades distintas se nombran`() {
         assertEquals(
-            "Si sigues: se detiene el reloj de AN-1 y AN-2 queda «No cumplida» porque vence hoy y no la has entregado.",
+            "Si sigues: se detiene el reloj de AN-1; además, AN-2 queda «No cumplida» porque vence hoy y no la has entregado.",
             TerminarJornadaRules.textoSiSigues(RiesgoSalidaDto(listOf(a("AN-1")), listOf(a("AN-2")))),
         )
         assertEquals(
@@ -35,7 +35,7 @@ class TerminarJornadaRulesTest {
             TerminarJornadaRules.textoSiSigues(RiesgoSalidaDto(listOf(a("AN-1"), a("AN-2")))),
         )
         assertEquals(
-            "Si sigues: AN-1, AN-2 quedan «No cumplida» porque vencen hoy y no las has entregado.",
+            "Si sigues: AN-1 y AN-2 quedan «No cumplida» porque vencen hoy y no las has entregado.",
             TerminarJornadaRules.textoSiSigues(RiesgoSalidaDto(porCerrar = listOf(a("AN-1"), a("AN-2")))),
         )
     }

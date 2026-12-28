@@ -210,7 +210,7 @@ struct HojaDeGasto: View {
             if pidiendoMotivo {
                 EmptyView()
             } else if faltaTicket {
-                NxFormGroup(header: "Comprobante", footer: "Sin él, el gasto no se puede deducir.") {
+                NxFormGroup(header: "Comprobante", footer: "Para deducirlo hace falta también su factura.") {
                     NxFormRow("Este gasto no tiene comprobante", trailing: {
                         Image(systemName: "exclamationmark.circle")
                             .font(.system(size: 17, weight: .regular))
@@ -504,7 +504,7 @@ struct HojaDeAltaDeGasto: View {
 
     /// La foto, si ya hay, y la fila que abre la cámara (la misma de las evidencias).
     private func fotoDelTicket(enviando: Bool) -> some View {
-        NxFormGroup(header: "Foto del ticket", footer: "Obligatoria: sin ella el gasto no se puede deducir.") {
+        NxFormGroup(header: "Foto del ticket", footer: "Obligatoria. Para deducirlo hace falta, además, su factura.") {
             if let ticket {
                 Image(uiImage: ticket.image)
                     .resizable()

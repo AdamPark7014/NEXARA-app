@@ -47,7 +47,10 @@ enum InicioEscritorioRules {
 
     /// Cuántas áreas por renglón: hasta tres caben siempre; cuatro, en fila solo si hay ancho.
     static func areasPorFila(n: Int, ancho: CGFloat) -> Int {
-        n > 3 && ancho < anchoCuatroEnFila ? 2 : min(max(n, 1), 4)
+        if n > 3 && ancho < anchoCuatroEnFila { return 2 }
+        // Tres apretadas partían las palabras y dos dejan una sola abajo: cada una en su renglón.
+        if n == 3 && ancho < 760 { return 1 }
+        return min(max(n, 1), 4)
     }
 
     /// Frase corta bajo cada módulo, la misma que `FRASE_DE_MODULO` de la web y de Android. Lo que no esté aquí va solo
@@ -360,14 +363,18 @@ struct InicioEscritorioView<Resumen: View>: View {
             // («Inicio» y «Resumen») con los mismos pendientes. Parado no caben: ahí sigue el mosaico «Resumen».
             GeometryReader { geo in
                 let conPanel = NxPaneles.dos(ancho: geo.size.width, alto: geo.size.height)
+                // Quien ejecuta no tiene áreas: su día va a lo ancho y los módulos en la columna angosta, igual que en Android.
+                let diaAncho = conPanel && vertientes.isEmpty
                 HStack(spacing: 0) {
                     cuadros(conPanel: conPanel)
+                        .frame(width: diaAncho ? Self.anchoTuDia : nil)
                     if conPanel {
                         Rectangle().fill(NxColors.border).frame(width: 1)
                         // Mide como un iPhone: con el aviso de pantalla ancha se partía en dos columnas de media palabra.
                         resumen(true)
                             .environment(\.nxDosColumnas, false)
-                            .frame(width: Self.anchoTuDia)
+                            .frame(width: diaAncho ? nil : Self.anchoTuDia)
+                            .frame(maxWidth: diaAncho ? .infinity : nil)
                     }
                 }
             }

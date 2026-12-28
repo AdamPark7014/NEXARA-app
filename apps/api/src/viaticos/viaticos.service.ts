@@ -1131,6 +1131,9 @@ export class ViaticosService implements OnModuleInit {
         : 0;
     return {
       ...montosEnNumero(resto),
+      // Con los mismos nombres que la lista: sin ellos la app aprobaba sin decir de quién ni para qué.
+      actividad: resto.Activity,
+      usuario: resto.User,
       ...comprobacionParaApps(resto, tickets),
       cargo: destinoDeFila(resto),
       ...faltaDepositar(resto, yaPagado),

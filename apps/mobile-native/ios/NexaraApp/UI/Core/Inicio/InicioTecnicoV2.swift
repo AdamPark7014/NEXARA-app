@@ -224,7 +224,8 @@ private struct InicioAhoraContenido: View {
     @ViewBuilder
     private var evidenciaBarra: some View {
         if let linea = ActividadesPremiumReglas.evidenciaLinea(item) {
-            let sigue = ActividadesPremiumReglas.sigueTexto(item)
+            // Sin empezar, «Sigue: Empezar» repetía el botón de abajo.
+            let sigue = (ActividadesPremiumReglas.avanceEvidencia(item) ?? 0) > 0 ? ActividadesPremiumReglas.sigueTexto(item) : nil
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
                     Text(linea)
@@ -523,7 +524,7 @@ private struct InicioAccesoMosaico: View {
 
     var body: some View {
         if acceso == .cargarGasolina {
-            // Su bomba, para no confundirse con «Sacar vehículo» (mismo módulo).
+            // Su bomba, para no confundirse con «Pedir vehículo» (mismo módulo).
             Image(systemName: acceso.systemImage)
                 .font(.system(size: lado * 0.5, weight: .medium))
                 .foregroundStyle(Color(red: 0xF0 / 255, green: 0x8A / 255, blue: 0x3C / 255))

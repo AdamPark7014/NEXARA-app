@@ -255,10 +255,12 @@ private struct TarjetaDeProyecto: View {
                         .accessibilityLabel("Avance \(avance) %")
                 }
             }
-            (Text(ProyectosRules.etiquetaChip(proyecto)).foregroundColor(tinta).fontWeight(.medium)
-                + Text(" · \(proyecto.contextoTexto)").foregroundColor(NxColors.muted))
+            // De quién es, completo; cómo va, abajo junto a sus fechas. En un renglón se cortaba el responsable.
+            Text(proyecto.contextoTexto)
                 .font(.system(size: 13))
-                .lineLimit(1)
+                .foregroundStyle(NxColors.muted)
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if let avance {
                 NxProgressBar(valor: Double(avance) / 100, mostrarNumero: false, altura: 4)
@@ -271,14 +273,12 @@ private struct TarjetaDeProyecto: View {
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            if let fechas = ProyectosRules.lineaDeFechas(proyecto) {
-                Text(fechas)
-                    .font(.system(size: 13))
-                    .foregroundStyle(NxColors.muted)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
+            (Text(ProyectosRules.etiquetaChip(proyecto)).foregroundColor(tinta).fontWeight(.medium)
+                + Text(ProyectosRules.lineaDeFechas(proyecto).map { " · \($0)" } ?? "").foregroundColor(NxColors.muted))
+                .font(.system(size: 13))
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
@@ -539,12 +539,12 @@ enum ProyectosRules {
     /// repetirlos en otro renglón) o, en los demás casos, la etiqueta («En riesgo», «En tiempo»…).
     static func etiquetaChip(_ proyecto: ProyectoResumenFila) -> String {
         let etiqueta = etiquetaSalud(proyecto)
-        // Dice qué falta primero y cuenta lo mismo que la lista de su ficha («Al plan le faltan 8 cosas»): el motivo solo cuenta los datos de la ficha.
+        // Cuenta lo mismo que la lista de su ficha («Al plan le faltan 8 cosas»): el motivo solo cuenta los datos de la ficha.
         let faltan = (proyecto.resumen?.faltantes ?? []).map(\.etiqueta)
         let cuantas = Set(faltan).count
         if salud(proyecto.resumen?.salud) == .incompleto, let una = faltan.first {
             let primera = una.prefix(1).lowercased() + una.dropFirst()
-            return cuantas == 1 ? "Falta \(primera)" : "Falta \(primera) y \(cuantas - 1) más"
+            return cuantas == 1 ? "Falta \(primera)" : "Faltan \(cuantas) datos"
         }
         if salud(proyecto.resumen?.salud) == .incompleto { return proyecto.resumen?.motivo.nilSiVacio ?? etiqueta }
         guard salud(proyecto.resumen?.salud) == .retrasado,

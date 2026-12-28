@@ -241,6 +241,9 @@ object PrestamosRules {
 
     fun prestado(v: FilaVehiculoDto): Boolean = afuera(v) || v.estado == "APARTADO"
 
+    /** El acceso «Pedir vehículo» de Inicio: Vehículos abre directo la hoja. */
+    var pedirAlAbrir: Boolean = false
+
     /** Arriba lo que pide atención: va tarde, pide más tiempo; después lo que anda afuera y lo que está por salir. */
     fun prestados(filas: List<FilaVehiculoDto>): List<FilaVehiculoDto> {
         fun peso(v: FilaVehiculoDto) = when {
@@ -277,7 +280,10 @@ object PrestamosRules {
     /** «Oscar Muñoz · regresa hoy, 18:00». */
     fun resumenDeFila(v: FilaVehiculoDto, ahora: Instant): String {
         val fin = instante(v.hasta)
+        // Todavía no lo recogen: lo que importa es cuándo sale, no cuándo regresa.
+        val sale = instante(v.desde).takeIf { v.estado == "APARTADO" }
         val cuando = when {
+            sale != null -> "sale ${momento(sale, ahora)}"
             fin == null -> "sin fecha de regreso"
             v.atrasado == true -> "debía regresar ${momento(fin, ahora)}"
             else -> "regresa ${momento(fin, ahora)}"

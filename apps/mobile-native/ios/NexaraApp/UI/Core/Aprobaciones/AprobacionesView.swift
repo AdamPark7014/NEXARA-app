@@ -371,7 +371,7 @@ private struct SeccionEvidencias: View {
         let faltan = evidencias.total - aLaVista.count
         let cuantas = BandejaRules.loteDe(evidencias).count
 
-        NxAgrupada(titulo: "Evidencias por revisar", subtitulo: Self.subtitulo(evidencias)) {
+        NxAgrupada(titulo: BandejaRules.titulo(evidencias), subtitulo: Self.subtitulo(evidencias)) {
             ForEach(Array(aLaVista.enumerated()), id: \.element.id) { indice, r in
                 if indice > 0 { NxAgrupadaDivisor() }
                 Button { onAbrir(r.activityId) } label: {
@@ -397,7 +397,8 @@ private struct SeccionEvidencias: View {
                     .padding(.vertical, NxSpacing.s)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            if cuantas > 0 {
+            // Una sola se aprueba abriéndola, con su foto a la vista: el lote es de dos en adelante.
+            if cuantas > 1 {
                 NxAgrupadaDivisor()
                 NxSecondaryButton(
                     BandejaRules.tituloHojaLote(cuantas, soloBien: BandejaRules.conPrevia(evidencias)),
@@ -416,6 +417,7 @@ private struct SeccionEvidencias: View {
 
     /// «3 te tocan» y, con revisión previa, «2 revísalo primero · 1 se ve bien» y que la IA solo sugiere.
     private static func subtitulo(_ e: BandejaRules.Evidencias) -> String {
+        if e.teTocan.isEmpty { return "Aquí no tienes nada por aprobar." }
         guard let previo = BandejaRules.resumenPrevio(e) else { return BandejaRules.resumen(e) }
         let cuentas = [BandejaRules.resumen(e), previo].filter { !$0.isEmpty }.joined(separator: " · ")
         return cuentas + "\n" + BandejaRules.notaIaSugiere

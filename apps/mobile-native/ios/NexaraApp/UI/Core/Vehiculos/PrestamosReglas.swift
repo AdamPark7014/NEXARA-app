@@ -278,10 +278,16 @@ enum PrestamosReglas {
         return ("Disponible", .success)
     }
 
-    /// «Oscar Muñoz · regresa hoy, 18:00».
+    /// El acceso «Pedir vehículo» de Inicio: Vehículos abre directo la hoja.
+    @MainActor static var pedirAlAbrir = false
+
+    /// «Oscar Muñoz · regresa hoy, 18:00» o, si no lo han recogido, «Oscar Muñoz · sale hoy, 12:55».
     static func resumen(_ v: FilaVehiculo, ahora: Date) -> String {
         let cuando: String
-        if let fin = instante(v.hasta) {
+        if v.estado == "APARTADO", let sale = instante(v.desde) {
+            // Todavía no lo recogen: lo que importa es cuándo sale, no cuándo regresa.
+            cuando = "sale " + momento(sale, ahora: ahora)
+        } else if let fin = instante(v.hasta) {
             cuando = (v.atrasado == true ? "debía regresar " : "regresa ") + momento(fin, ahora: ahora)
         } else {
             cuando = "sin fecha de regreso"

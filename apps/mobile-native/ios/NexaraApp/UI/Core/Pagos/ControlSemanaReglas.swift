@@ -59,7 +59,7 @@ enum ControlSemanaReglas {
         let pendientes = porAceptar(f).count
         var partes = [faltas == 0 ? "Sin faltas" : faltas == 1 ? "1 falta" : "\(faltas) faltas"]
         // A contabilidad el servidor no le manda los días: sin ellos «0 min» sería falso.
-        if !(f.dias ?? []).isEmpty { partes.append(tiempo(f.horasTotales)) }
+        if !(f.dias ?? []).isEmpty, (f.horasTotales ?? 0) > 0 { partes.append("\(tiempo(f.horasTotales)) trabajadas") }
         if pendientes > 0 { partes.append(pendientes == 1 ? "1 descuento por aceptar" : "\(pendientes) descuentos por aceptar") }
         return partes.joined(separator: " · ")
     }

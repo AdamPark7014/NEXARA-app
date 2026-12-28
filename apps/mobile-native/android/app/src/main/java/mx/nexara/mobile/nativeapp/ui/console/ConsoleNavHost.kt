@@ -905,6 +905,7 @@ fun ConsoleNavHost(
                     mx.nexara.mobile.nativeapp.ui.console.more.PedirCompraRules.pedirAlAbrir = acceso == InicioV2Rules.Acceso.PEDIR_MATERIAL
                     mx.nexara.mobile.nativeapp.ui.console.herramientas.HerramientasRules.pedirAlAbrir = acceso == InicioV2Rules.Acceso.PEDIR_HERRAMIENTA
                     mx.nexara.mobile.nativeapp.ui.console.vehiculos.GasolinaRules.cargarAlAbrir = acceso == InicioV2Rules.Acceso.CARGAR_GASOLINA
+                    mx.nexara.mobile.nativeapp.ui.console.vehiculos.PrestamosRules.pedirAlAbrir = acceso == InicioV2Rules.Acceso.SACAR_VEHICULO
                     val ruta = when (acceso) {
                         InicioV2Rules.Acceso.REGISTRAR_VIATICO -> ConsoleRoutes.NuevoViatico
                         InicioV2Rules.Acceso.COTIZAR -> ConsoleRoutes.NuevaCotizacion
@@ -1149,7 +1150,8 @@ fun ConsoleNavHost(
                 factura = ir(CoreExtraModule.FACTURAS in extras) { ConsoleRoutes.facturaDetalle(it) },
                 viatico = ir(CoreExtraModule.VIATICOS in extras) { ConsoleRoutes.viaticoDetalle(it) },
                 clienteComercial = ir(veClientes) { ConsoleRoutes.clientDetail(it) },
-                actividad = ir(CoreModule.ACTIVIDADES in modules) { ConsoleRoutes.activity(it) },
+                // El servidor solo les abre las suyas: en lo de otros el toque acababa en «Esta actividad no es tuya».
+                actividad = ir(CoreModule.ACTIVIDADES in modules && !PorRol.soloAbreSusActividades(userAlDia)) { ConsoleRoutes.activity(it) },
             )
         }
     }

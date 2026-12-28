@@ -68,7 +68,7 @@ object ControlSemanaRules {
                 else -> "$faltas faltas"
             },
             // A contabilidad el servidor no le manda los días: sin ellos «0 min» sería falso.
-            tiempo(f.horasTotales).takeIf { !f.dias.isNullOrEmpty() },
+            tiempo(f.horasTotales).takeIf { !f.dias.isNullOrEmpty() && (f.horasTotales ?: 0.0) > 0 }?.let { "$it trabajadas" },
             when (pendientes) {
                 0 -> null
                 1 -> "1 descuento por aceptar"

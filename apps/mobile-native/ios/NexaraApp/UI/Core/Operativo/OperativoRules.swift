@@ -11,6 +11,13 @@ enum SoloSusTareasRules {
         return roles.contains(RolePanelMatrix.canonicalRoleKey(roleKey: user.roleKey, orgRoleKey: user.orgRoleKey, roleDisplayName: user.role) ?? "")
     }
 
+    /// Ven viáticos, gastos o herramientas de otros, pero no su actividad (`ROLES_SOLO_ACTIVIDAD_PROPIA` de la API).
+    static func soloAbreLasSuyas(_ user: SessionUser?) -> Bool {
+        guard let user, !user.isSuperAdmin, !CoreOrg.ceoEquivalentEmails.contains(CoreOrg.normalized(user.email)) else { return false }
+        let clave = RolePanelMatrix.canonicalRoleKey(roleKey: user.roleKey, orgRoleKey: user.orgRoleKey, roleDisplayName: user.role) ?? ""
+        return [RolePanelMatrix.coordAdmin, RolePanelMatrix.coordVentas, RolePanelMatrix.vendedor, RolePanelMatrix.contabilidad].contains(clave)
+    }
+
     /// En un acuerdo de reunión: la actividad de otra persona se le solicita a su superior; la API la manda.
     static func solicita(_ user: SessionUser?, para responsableId: Int?) -> Bool {
         guard let user, aplica(user) else { return false }

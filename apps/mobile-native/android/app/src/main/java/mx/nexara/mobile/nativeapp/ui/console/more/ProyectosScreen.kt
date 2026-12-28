@@ -337,16 +337,13 @@ private fun FilaDeProyecto(proyecto: ProyectoResumenDto, resaltado: Boolean, sep
                 )
             }
         }
+        // De quién es, completo; cómo va, abajo junto a sus fechas. En un renglón se cortaba el responsable.
         Text(
-            buildAnnotatedString {
-                withStyle(SpanStyle(color = tinta, fontWeight = FontWeight.Medium)) { append(ProyectosRules.etiquetaChip(proyecto)) }
-                append(" · ")
-                append(ProyectosRules.contextoTexto(proyecto))
-            },
+            ProyectosRules.contextoTexto(proyecto),
             style = MaterialTheme.typography.bodySmall,
             fontSize = 13.sp,
             color = c.muted,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         if (avance != null) {
@@ -356,9 +353,17 @@ private fun FilaDeProyecto(proyecto: ProyectoResumenDto, resaltado: Boolean, sep
         } else {
             Text(ProyectosRules.avanceTexto(proyecto), style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1)
         }
-        ProyectosRules.lineaDeFechas(proyecto)?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
+        Text(
+            buildAnnotatedString {
+                withStyle(SpanStyle(color = tinta, fontWeight = FontWeight.Medium)) { append(ProyectosRules.etiquetaChip(proyecto)) }
+                ProyectosRules.lineaDeFechas(proyecto)?.let { append(" · $it") }
+            },
+            style = MaterialTheme.typography.bodySmall,
+            fontSize = 13.sp,
+            color = c.muted,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
     if (separador) HorizontalDivider(Modifier.padding(start = 14.dp), color = NxColors.BorderSubtle, thickness = 0.5.dp)
 }

@@ -18,7 +18,7 @@ final class ControlSemanaTests: XCTestCase {
 
     func testLaPersonaResumeFaltasHorasYLoQueFaltaAceptar() {
         let f = FilaControl(userId: 1, nombre: "Ana", dias: [dia], horasTotales: 32, faltas: 1, descuentos: [sugerido])
-        XCTAssertEqual(Reglas.resumenPersona(f), "1 falta · 32 h · 1 descuento por aceptar")
+        XCTAssertEqual(Reglas.resumenPersona(f), "1 falta · 32 h trabajadas · 1 descuento por aceptar")
         XCTAssertEqual(Reglas.resumenPersona(FilaControl(userId: 1, horasTotales: 0, faltas: 0)), "Sin faltas")
     }
 

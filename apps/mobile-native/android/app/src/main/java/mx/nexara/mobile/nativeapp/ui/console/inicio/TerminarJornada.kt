@@ -41,17 +41,18 @@ object TerminarJornadaRules {
         val porCerrar = riesgo?.porCerrar.orEmpty().map { it.folio }.filter { it.isNotBlank() }
         if (corriendo.isEmpty() && porCerrar.isEmpty()) return null
         val partes = mutableListOf<String>()
+        fun lista(folios: List<String>) = if (folios.size < 2) folios.joinToString() else folios.dropLast(1).joinToString(", ") + " y " + folios.last()
         if (corriendo.size == 1) partes += "se detiene el reloj de ${corriendo[0]}"
-        if (corriendo.size > 1) partes += "se detienen los relojes de ${corriendo.joinToString(", ")}"
+        if (corriendo.size > 1) partes += "se detienen los relojes de ${lista(corriendo)}"
         val mismas = corriendo.toSet() == porCerrar.toSet()
         when {
             porCerrar.isEmpty() -> Unit
             mismas && porCerrar.size == 1 -> partes += "queda «No cumplida» porque vence hoy y no la has entregado"
             mismas -> partes += "quedan «No cumplida» porque vencen hoy y no las has entregado"
             porCerrar.size == 1 -> partes += "${porCerrar[0]} queda «No cumplida» porque vence hoy y no la has entregado"
-            else -> partes += "${porCerrar.joinToString(", ")} quedan «No cumplida» porque vencen hoy y no las has entregado"
+            else -> partes += "${lista(porCerrar)} quedan «No cumplida» porque vencen hoy y no las has entregado"
         }
-        return "Si sigues: " + partes.joinToString(" y ") + "."
+        return "Si sigues: " + partes.joinToString(if (mismas) " y " else "; además, ") + "."
     }
 
     /** A cuál lleva «Terminar la actividad»: la que corre o, si ninguna, la que vence. */

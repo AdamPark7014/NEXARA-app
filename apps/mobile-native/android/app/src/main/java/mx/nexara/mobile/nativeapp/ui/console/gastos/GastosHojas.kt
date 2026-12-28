@@ -198,7 +198,7 @@ internal fun HojaDeGasto(
         if (!rechaza) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             NxDenseSectionHeader(
                 title = "Comprobante",
-                hint = if (faltaTicket) "Sin él, el gasto no se puede deducir" else null,
+                hint = if (faltaTicket) "Para deducirlo hace falta también su factura" else null,
             )
             if (faltaTicket) {
                 NxStatusDot(
@@ -417,7 +417,7 @@ internal fun HojaDeAltaDeGasto(
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             NxDenseSectionHeader(
                 title = "Foto del ticket",
-                hint = "Obligatoria: sin ella el gasto no se puede deducir.",
+                hint = "Obligatoria. Para deducirlo hace falta, además, su factura.",
             )
             ticket?.let { foto ->
                 Image(

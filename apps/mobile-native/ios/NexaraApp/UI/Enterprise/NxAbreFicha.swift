@@ -41,7 +41,8 @@ enum NxFicha: Hashable {
             guard let user else { return false }
             let permisos: Set<String> = ["sales.view", "panel.ventas", "activities.view", "activities.manage"]
             return user.isSuperAdmin || !permisos.isDisjoint(with: user.permissions)
-        case .actividad: return CoreNavigation.modules(for: user).contains(.actividades)
+        // El servidor solo les abre las suyas: en lo de otros el toque acababa en «Esta actividad no es tuya».
+        case .actividad: return CoreNavigation.modules(for: user).contains(.actividades) && !SoloSusTareasRules.soloAbreLasSuyas(user)
         }
     }
 

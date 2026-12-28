@@ -429,6 +429,8 @@ struct ViaticoDetalleView: View {
             .padding(.horizontal, NxSpacing.screenH)
             .padding(.top, 12)
             .padding(.bottom, 8)
+            // De lado a lado: en el panel del iPad flotaba como una losa suelta sobre la ficha.
+            .frame(maxWidth: .infinity)
             .background { NxLosaInferior() }
         }
     }

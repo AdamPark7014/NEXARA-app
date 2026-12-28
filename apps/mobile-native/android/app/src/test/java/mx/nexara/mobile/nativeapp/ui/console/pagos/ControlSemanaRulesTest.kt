@@ -32,7 +32,7 @@ class ControlSemanaRulesTest {
     @Test
     fun `la persona resume faltas, horas y lo que falta aceptar`() {
         val f = FilaControlDto(1, "Ana", dias = listOf(dia), horasTotales = 32.0, faltas = 1, descuentos = listOf(sugerido))
-        assertEquals("1 falta · 32 h · 1 descuento por aceptar", ControlSemanaRules.resumenPersona(f))
+        assertEquals("1 falta · 32 h trabajadas · 1 descuento por aceptar", ControlSemanaRules.resumenPersona(f))
         assertEquals("Sin faltas", ControlSemanaRules.resumenPersona(FilaControlDto(1, "Ana", faltas = 0, horasTotales = 0.0)))
     }
 

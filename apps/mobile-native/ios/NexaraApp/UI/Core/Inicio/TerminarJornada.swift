@@ -16,9 +16,12 @@ enum TerminarJornadaRules {
         let corriendo = folios(riesgo?.corriendo)
         let porCerrar = folios(riesgo?.porCerrar)
         if corriendo.isEmpty && porCerrar.isEmpty { return nil }
+        func lista(_ folios: [String]) -> String {
+            folios.count < 2 ? folios.joined() : folios.dropLast().joined(separator: ", ") + " y " + (folios.last ?? "")
+        }
         var partes: [String] = []
         if corriendo.count == 1 { partes.append("se detiene el reloj de \(corriendo[0])") }
-        if corriendo.count > 1 { partes.append("se detienen los relojes de \(corriendo.joined(separator: ", "))") }
+        if corriendo.count > 1 { partes.append("se detienen los relojes de \(lista(corriendo))") }
         let mismas = Set(corriendo) == Set(porCerrar)
         if !porCerrar.isEmpty {
             if mismas && porCerrar.count == 1 {
@@ -28,10 +31,10 @@ enum TerminarJornadaRules {
             } else if porCerrar.count == 1 {
                 partes.append("\(porCerrar[0]) queda «No cumplida» porque vence hoy y no la has entregado")
             } else {
-                partes.append("\(porCerrar.joined(separator: ", ")) quedan «No cumplida» porque vencen hoy y no las has entregado")
+                partes.append("\(lista(porCerrar)) quedan «No cumplida» porque vencen hoy y no las has entregado")
             }
         }
-        return "Si sigues: " + partes.joined(separator: " y ") + "."
+        return "Si sigues: " + partes.joined(separator: mismas ? " y " : "; además, ") + "."
     }
 
     /// A cuál lleva «Terminar la actividad»: la que corre o, si ninguna, la que vence.

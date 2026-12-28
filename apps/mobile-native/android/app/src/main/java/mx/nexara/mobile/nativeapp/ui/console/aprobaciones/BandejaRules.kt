@@ -33,6 +33,9 @@ object BandejaRules {
         return Evidencias(teTocan = teTocan, deOtros = deOtros)
     }
 
+    /** Sin nada que te toque no se llama «por revisar»: se dice que son de otro jefe. */
+    fun titulo(e: Evidencias): String = if (e.teTocan.isEmpty() && e.deOtros.isNotEmpty()) "Evidencias que revisa otro jefe" else "Evidencias por revisar"
+
     /** «28 por aprobar · 27 las aprueba otro jefe» o «3 las aprueba otro jefe». */
     fun resumen(e: Evidencias): String = listOfNotNull(
         e.teTocan.size.takeIf { it > 0 }?.let { "$it por aprobar" },
@@ -75,6 +78,7 @@ object BandejaRules {
     /** La línea de cada fila: «Revísalo · Falta la foto de salida.» o «Se ve bien, falta el visto bueno». Null sin revisión previa. */
     fun lineaPrevia(r: RevisionPendienteDto): String? {
         val p = r.prerevision ?: return null
+        if (r.paraTi == false) return "La aprueba su jefe"
         val primero = p.motivos.orEmpty().firstOrNull()?.takeIf { it.isNotBlank() }
         return if (estadoPrevio(r) == BIEN) "Se ve bien, falta el visto bueno" else listOfNotNull("Revísalo", primero).joinToString(" · ")
     }

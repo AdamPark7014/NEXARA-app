@@ -90,6 +90,12 @@ object PorRol {
     fun soloSusTareas(user: SessionUser?): Boolean =
         user != null && !user.isSuperAdmin && !PlatformAccounts.isCeoEquivalentEmail(user.email) && rol(user) in SOLO_SUS_TAREAS
 
+    private val SOLO_ABRE_SUS_ACTIVIDADES = setOf(RoleKeys.COORD_ADMIN, RoleKeys.COORD_VENTAS, RoleKeys.VENDEDOR, RoleKeys.CONTABILIDAD)
+
+    /** Ven viáticos, gastos o herramientas de otros, pero no su actividad (`ROLES_SOLO_ACTIVIDAD_PROPIA` de la API). */
+    fun soloAbreSusActividades(user: SessionUser?): Boolean =
+        user != null && !user.isSuperAdmin && !PlatformAccounts.isCeoEquivalentEmail(user.email) && rol(user) in SOLO_ABRE_SUS_ACTIVIDADES
+
     /** Quien atiende los viáticos y los vehículos de los demás (coordinación administrativa). */
     fun gestionaViaticosYVehiculos(user: SessionUser?): Boolean = user != null && rol(user) == RoleKeys.COORD_ADMIN
 

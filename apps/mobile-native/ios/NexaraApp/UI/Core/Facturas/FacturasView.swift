@@ -133,8 +133,8 @@ struct FacturasView: View {
             }
         } else if c.proveedor == "mock" || c.ambiente == "pruebas" {
             Text(R.textoDeTimbrado(c))
-                .font(NxType.bodySmall)
-                .foregroundStyle(NxColors.muted)
+                .font(NxType.titleSmall)
+                .foregroundStyle(NxColors.warningText)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, NxSpacing.xs)
         }

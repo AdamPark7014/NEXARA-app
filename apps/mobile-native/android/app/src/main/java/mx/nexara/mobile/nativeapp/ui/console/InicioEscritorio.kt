@@ -143,7 +143,12 @@ object InicioEscritorioRules {
     }
 
     /** Cuántas áreas por renglón: hasta tres caben siempre; cuatro, en fila solo si hay ancho. */
-    fun areasPorFila(n: Int, anchoDp: Int): Int = if (n > 3 && anchoDp < ANCHO_CUATRO_EN_FILA) 2 else n.coerceIn(1, 4)
+    fun areasPorFila(n: Int, anchoDp: Int): Int = when {
+        n > 3 && anchoDp < ANCHO_CUATRO_EN_FILA -> 2
+        // Tres apretadas partían las palabras y dos dejan una sola abajo: cada una en su renglón.
+        n == 3 && anchoDp < 760 -> 1
+        else -> n.coerceIn(1, 4)
+    }
 
     /** Frase corta bajo cada módulo, la misma que `FRASE_DE_MODULO` de la web. Lo que no esté aquí va solo con su nombre. */
     val FRASE_DE_MODULO: Map<String, String> = mapOf(

@@ -177,7 +177,7 @@ struct SupervisionView: View {
                 NxFormGroup(header: "Tu plan") {
                     NxFila(
                         titulo: "Todavía no lo mandas",
-                        subtitulo: "Mándalo antes de las \(SupervisionReglas.enHoras(datos.horaPlan)), con una actividad por persona."
+                        subtitulo: "Mándalo antes de las \(SupervisionReglas.enHoras(datos.horaPlan)) con lo que se va a hacer ese día."
                     )
                 }
             }

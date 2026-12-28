@@ -417,6 +417,7 @@ struct InicioView: View {
         NuevaCotizacionRules.nuevaAlAbrir = acceso == .cotizar
         FacturasReglas.nuevaAlAbrir = acceso == .facturar
         GasolinaRules.cargarAlAbrir = acceso == .cargarGasolina
+        PrestamosReglas.pedirAlAbrir = acceso == .sacarVehiculo
         if let onOpenExtra {
             onOpenExtra(acceso.modulo)
         } else {

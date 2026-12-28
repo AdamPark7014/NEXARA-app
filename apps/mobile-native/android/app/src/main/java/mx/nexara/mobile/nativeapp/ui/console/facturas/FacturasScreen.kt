@@ -166,7 +166,7 @@ private fun AvisoDeTimbrado(t: TimbradoUiState, puedeCrearSeries: Boolean, vm: F
     val c = t.conexion ?: return
     if (c.estado == "conectado") {
         if (c.proveedor == "mock" || c.ambiente == "pruebas") {
-            Text(FacturasRules.textoDeTimbrado(c), style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+            Text(FacturasRules.textoDeTimbrado(c), style = MaterialTheme.typography.titleSmall, color = NxColors.WarningText)
         }
         return
     }

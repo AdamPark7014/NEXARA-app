@@ -180,6 +180,13 @@ fun VehiculosScreen(
         if (activa != null && unidad != null) vm.abrirGasolina(unidad, nombreDe(activa), activa.prestamoDeGasolina()) else vm.avisar(GasolinaRules.SIN_UNIDAD)
     }
 
+    // El acceso «Pedir vehículo» de Inicio abre la hoja, no la lista.
+    LaunchedEffect(state.loading, state.flotilla) {
+        if (!PrestamosRules.pedirAlAbrir || state.loading || state.error != null) return@LaunchedEffect
+        PrestamosRules.pedirAlAbrir = false
+        if (state.flotilla.isNotEmpty()) pidiendo = PedirVehiculo(null)
+    }
+
     LaunchedEffect(state.mensaje) {
         val msg = state.mensaje ?: return@LaunchedEffect
         vm.limpiarMensaje()
@@ -387,7 +394,8 @@ fun VehiculosScreen(
     val libres = state.disponibles.count { !apartada(it) }
     val (conDuenio, libresVistas) = disponiblesVistos.partition(apartada)
     // La que pediste tú ya está en «Lo que sigue», con su «Cancelar».
-    val apartadasVistas = conDuenio.filterNot { PrestamosRules.tieneSolicitudPendiente(it, state.solicitudes) }
+    // Y quien revisa las tiene arriba, en «Te toca decidir»: cada unidad sale una vez.
+    val pedidasVistas = if (puedeRevisar) emptyList() else conDuenio.filterNot { PrestamosRules.tieneSolicitudPendiente(it, state.solicitudes) }
 
     NxScreenScaffold(isRefreshing = state.refreshing, onRefresh = { vm.load(refresh = true) }) {
         AccionesDeVehiculos(
@@ -462,7 +470,7 @@ fun VehiculosScreen(
                 item {
                     NxSectionHeader(
                         title = "Disponibles · $libres",
-                        subtitle = if (libres > 0) "Toca una para sacarla o pedirla" else "Las que hay ya están apartadas",
+                        subtitle = if (libres > 0) "Toca una para sacarla o pedirla" else "Las que hay ya están pedidas",
                         trailing = if (ofreceBuscar) {
                             {
                                 NxLupa(
@@ -494,8 +502,8 @@ fun VehiculosScreen(
                 }
                 // Ola 2 (punto 5): UNA fila por unidad en un solo grupo (nombre, placas · km y el combustible como barra fina); el toque abre
                 // la hoja con «Registrar salida» y «Solicitar». Antes cada unidad era una tarjeta con sus dos botones repetidos.
-                listOf("disponibles" to libresVistas, "apartadas" to apartadasVistas).filter { it.second.isNotEmpty() }.forEach { (clave, unidades) ->
-                  if (clave == "apartadas") item(key = "titulo-apartadas") { NxSectionHeader(title = "Apartadas · ${unidades.size}") }
+                listOf("disponibles" to libresVistas, "pedidas" to pedidasVistas).filter { it.second.isNotEmpty() }.forEach { (clave, unidades) ->
+                  if (clave == "pedidas") item(key = "titulo-pedidas") { NxSectionHeader(title = "Pedidas, sin autorizar · ${unidades.size}") }
                   item(key = clave) {
                     NxGrupo {
                         unidades.forEachIndexed { i, v ->

@@ -286,7 +286,8 @@ internal fun AhoraTarjeta(
             val evidenciaPasos = InicioRules.avance(a)
             if (evidenciaPasos != null && evidenciaPasos.second > 0) {
                 val (hechos, total) = evidenciaPasos
-                val sigue = InicioRules.pasosQueFaltan(a).firstOrNull()?.replaceFirstChar { it.uppercaseChar() }?.let { "Sigue: $it" }
+                // Sin empezar, «Sigue: Empezar» repetía el botón de abajo.
+                val sigue = InicioRules.pasosQueFaltan(a).firstOrNull()?.takeIf { hechos > 0 }?.replaceFirstChar { it.uppercaseChar() }?.let { "Sigue: $it" }
                 Column(
                     Modifier.clearAndSetSemantics { contentDescription = listOfNotNull("Evidencia: $hechos de $total pasos", sigue).joinToString(", ") },
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -534,7 +535,7 @@ fun MiniReproductor(
 
 // ── Accesos rápidos ─────────────────────────────────────────────────────────
 
-/** El dibujo del módulo de cada acceso; la gasolina lleva su bomba, para no confundirse con «Sacar vehículo». */
+/** El dibujo del módulo de cada acceso; la gasolina lleva su bomba, para no confundirse con «Pedir vehículo». */
 @Composable
 private fun DibujoDeAcceso(acceso: InicioV2Rules.Acceso, lado: androidx.compose.ui.unit.Dp) {
     if (acceso != InicioV2Rules.Acceso.CARGAR_GASOLINA) {

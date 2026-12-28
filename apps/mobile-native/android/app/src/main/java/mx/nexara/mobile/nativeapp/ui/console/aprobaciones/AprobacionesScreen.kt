@@ -578,8 +578,8 @@ private fun SeccionEvidencias(
     val cuantas = BandejaRules.loteDe(evidencias).size
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         NxSectionTitle(
-            title = "Evidencias por revisar",
-            subtitle = listOfNotNull(
+            title = BandejaRules.titulo(evidencias),
+            subtitle = if (evidencias.teTocan.isEmpty()) "Aquí no tienes nada por aprobar." else listOfNotNull(
                 listOfNotNull(BandejaRules.resumen(evidencias), BandejaRules.resumenPrevio(evidencias)).filter { it.isNotBlank() }.joinToString(" · "),
                 // Solo cuando hay algo que decidir aquí: si las revisa otro jefe, «la decisión es tuya» no es cierto.
                 BandejaRules.NOTA_IA_SUGIERE.takeIf { BandejaRules.resumenPrevio(evidencias) != null },
@@ -593,7 +593,7 @@ private fun SeccionEvidencias(
                     secundario = listOfNotNull(BandejaRules.lineaPrevia(r), EnEsperaRevision.detalle(r, ahora))
                         .filter { it.isNotBlank() }
                         .joinToString("\n"),
-                    separador = i < aLaVista.lastIndex || faltan > 0 || cuantas > 0,
+                    separador = i < aLaVista.lastIndex || faltan > 0 || cuantas > 1,
                     maxLineasSecundario = 3,
                     onClick = { onRevisar(r.activityId) },
                 )
@@ -606,7 +606,8 @@ private fun SeccionEvidencias(
                     modifier = Modifier.padding(horizontal = NxMedidas.MargenLateral, vertical = 10.dp),
                 )
             }
-            if (cuantas > 0) {
+            // Una sola se aprueba abriéndola, con su foto a la vista: el lote es de dos en adelante.
+            if (cuantas > 1) {
                 NxSecondaryButton(
                     text = BandejaRules.textoBotonLote(cuantas, soloBien = conPrevia),
                     onClick = onLote,

@@ -165,6 +165,7 @@ struct VehiculosView: View {
         .task {
             await cargar()
             cargarGasolinaDelAcceso()
+            pedirDelAcceso()
         }
         // Aparte, para que una API lenta con el interruptor no atrase la lista.
         .task { await cargarInterruptor() }
@@ -314,11 +315,12 @@ struct VehiculosView: View {
                     let libres = disponibles.filter { !apartada($0) }.count
                     let libresVistas = disponiblesVisibles.filter { !apartada($0) }
                     // La que pediste tú ya está en «Lo que sigue», con su «Cancelar».
-                    let apartadasVistas = disponiblesVisibles.filter { apartada($0) && !laPediste($0) }
+                    // Y quien revisa las tiene arriba, en «Te toca decidir»: cada unidad sale una vez.
+                    let pedidasVistas = muestraRevision ? [] : disponiblesVisibles.filter { apartada($0) && !laPediste($0) }
                     VStack(alignment: .leading, spacing: 8) {
                         NxTituloConLupa(
                             titulo: "Disponibles · \(libres)",
-                            subtitulo: libres > 0 ? "Toca una para sacarla o pedirla" : "Las que hay ya están apartadas",
+                            subtitulo: libres > 0 ? "Toca una para sacarla o pedirla" : "Las que hay ya están pedidas",
                             consulta: disponibles.count > 6 ? $consulta : nil,
                             placeholder: "Buscar por nombre o placas"
                         )
@@ -334,8 +336,8 @@ struct VehiculosView: View {
                             if !libresVistas.isEmpty { NxAgrupada { unidades(libresVistas) } }
                         }
                     }
-                    if !apartadasVistas.isEmpty {
-                        NxAgrupada(titulo: "Apartadas · \(apartadasVistas.count)") { unidades(apartadasVistas) }
+                    if !pedidasVistas.isEmpty {
+                        NxAgrupada(titulo: "Pedidas, sin autorizar · \(pedidasVistas.count)") { unidades(pedidasVistas) }
                     }
                 }
                 if !noDisponibles.isEmpty {
@@ -558,6 +560,14 @@ struct VehiculosView: View {
             return
         }
         gasolina = req
+    }
+
+    /// «Pedir vehículo» de Inicio: abre la hoja, no la lista.
+    @MainActor
+    private func pedirDelAcceso() {
+        guard PrestamosReglas.pedirAlAbrir, error == nil else { return }
+        PrestamosReglas.pedirAlAbrir = false
+        if !datos.flotilla.isEmpty { pidiendo = PedirVehiculo(vehiculoId: nil) }
     }
 
     @MainActor

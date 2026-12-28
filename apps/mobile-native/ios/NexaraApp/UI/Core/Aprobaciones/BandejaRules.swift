@@ -27,6 +27,11 @@ enum BandejaRules {
         )
     }
 
+    /// Sin nada que te toque no se llama «por revisar»: se dice que son de otro jefe.
+    static func titulo(_ e: Evidencias) -> String {
+        e.teTocan.isEmpty && !e.deOtros.isEmpty ? "Evidencias que revisa otro jefe" : "Evidencias por revisar"
+    }
+
     /// «28 por aprobar · 27 las aprueba otro jefe» o «3 las aprueba otro jefe».
     static func resumen(_ e: Evidencias) -> String {
         var partes: [String] = []
@@ -73,6 +78,7 @@ enum BandejaRules {
     /// La línea de cada fila: «Revísalo · Falta la foto de salida.» o «Se ve bien». nil sin revisión previa.
     static func lineaPrevia(_ r: RevisionPendiente) -> String? {
         guard let p = r.prerevision else { return nil }
+        if r.paraTi == false { return "La aprueba su jefe" }
         if estadoPrevio(r) == bien { return "Se ve bien, falta el visto bueno" }
         let primero = (p.motivos ?? []).first { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
         return ["Revísalo", primero].compactMap { $0 }.joined(separator: " · ")

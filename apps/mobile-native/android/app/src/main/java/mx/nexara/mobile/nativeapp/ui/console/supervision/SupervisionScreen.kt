@@ -321,7 +321,7 @@ private fun MiPlan(vm: SupervisionViewModel, datos: PlanesSupervisionDto, onHoja
             NxGrupo(titulo = "Tu plan") {
                 NxFila(
                     principal = "Todavía no lo mandas",
-                    secundario = "Mándalo antes de las ${SupervisionRules.enHoras(datos.horaPlan)}, con una actividad por persona.",
+                    secundario = "Mándalo antes de las ${SupervisionRules.enHoras(datos.horaPlan)} con lo que se va a hacer ese día.",
                     separador = false,
                     maxLineasSecundario = 3,
                 )
