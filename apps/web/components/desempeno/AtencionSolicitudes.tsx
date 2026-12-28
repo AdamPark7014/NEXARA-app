@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonaTocable } from "@/components/persona/PersonaTocable";
 import { useEffect, useState } from "react";
 import { Avatar, Card } from "@/components/base";
 import { fetchAtencion, horasCortas, tonoAtencion, type AtencionPersona } from "@/lib/atencion-solicitudes";
@@ -41,10 +42,10 @@ export default function AtencionSolicitudes({ token }: { token: string }) {
           <Card key={a.userId} pad className={s.tarjeta}>
             <div className={s.cabeza}>
               <span className={s.marco} data-tono={tono}>
-                <Avatar name={a.nombre} avatarUrl={a.avatarUrl} size={48} className={s.foto} />
+                <PersonaTocable foto="con-nombre" id={a.userId} nombre={a.nombre} avatarUrl={a.avatarUrl}><Avatar name={a.nombre} avatarUrl={a.avatarUrl} size={48} className={s.foto} /></PersonaTocable>
               </span>
               <div className={s.quien}>
-                <strong>{a.nombre}</strong>
+                <strong><PersonaTocable id={a.userId} nombre={a.nombre} avatarUrl={a.avatarUrl}>{a.nombre}</PersonaTocable></strong>
                 <span>Viáticos y vehículos: qué tan rápido los aprueba o rechaza. Meta: {a.metaHoras} h.</span>
               </div>
             </div>

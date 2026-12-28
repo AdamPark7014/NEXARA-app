@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonaTocable } from "@/components/persona/PersonaTocable";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import CloseOutlinedIcon from "@mui/icons-material/CloseOutlined";
 import EventAvailableOutlinedIcon from "@mui/icons-material/EventAvailableOutlined";
@@ -361,7 +362,7 @@ export default function GuardiasPanel({ token }: { token: string }) {
                               const estado = estadoVisible(g);
                               return (
                                 <li key={g.id} className={s.persona}>
-                                  <Avatar name={nombre} avatarUrl={g.persona?.avatarUrl} size={36} />
+                                  <PersonaTocable foto="sola" id={g.userId} nombre={nombre} avatarUrl={g.persona?.avatarUrl}><Avatar name={nombre} avatarUrl={g.persona?.avatarUrl} size={36} /></PersonaTocable>
                                   <span className={s.personaTexto}>
                                     <span className={s.personaNombre} title={nombre}>
                                       {nombre}

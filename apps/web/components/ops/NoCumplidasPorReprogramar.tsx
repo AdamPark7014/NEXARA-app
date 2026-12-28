@@ -164,7 +164,7 @@ export default function NoCumplidasPorReprogramar({ token }: { token: string }) 
                     {i.titulo}
                   </Link>
                   <div className={s.datos}>
-                    {i.responsable ? <PersonaEnLinea nombre={i.responsable.nombre} avatarUrl={i.responsable.avatarUrl} /> : null}
+                    {i.responsable ? <PersonaEnLinea personaId={i.responsable.id} nombre={i.responsable.nombre} avatarUrl={i.responsable.avatarUrl} /> : null}
                     {i.causaEtiqueta ? <span className={s.causa}>{i.causaEtiqueta}</span> : null}
                   </div>
                   <div className={s.fechas}>

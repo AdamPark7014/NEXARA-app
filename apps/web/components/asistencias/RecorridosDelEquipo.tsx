@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonaTocable } from "@/components/persona/PersonaTocable";
 import { useEffect, useMemo, useState } from "react";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import { Avatar } from "@/components/base";
@@ -95,10 +96,10 @@ export default function RecorridosDelEquipo({
           <section className={s.detalle} aria-label={`Recorrido de ${persona.nombre}`}>
             <header className={s.detalleHead}>
               <span className={s.marco} data-estado={persona.estado}>
-                <Avatar name={persona.nombre} avatarUrl={persona.avatarUrl} size={48} className={s.foto} />
+                <PersonaTocable foto="con-nombre" id={persona.userId} nombre={persona.nombre} avatarUrl={persona.avatarUrl}><Avatar name={persona.nombre} avatarUrl={persona.avatarUrl} size={48} className={s.foto} /></PersonaTocable>
               </span>
               <div className={s.detalleTexto}>
-                <strong>{persona.nombre}</strong>
+                <strong><PersonaTocable id={persona.userId} nombre={persona.nombre} avatarUrl={persona.avatarUrl}>{persona.nombre}</PersonaTocable></strong>
                 <span>
                   Recorrido del {fechaLarga(fecha)}
                   {persona.puesto ? ` · ${persona.puesto}` : ""}

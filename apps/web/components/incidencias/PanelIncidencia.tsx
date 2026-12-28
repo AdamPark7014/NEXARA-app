@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonaTocable } from "@/components/persona/PersonaTocable";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Avatar, Badge, Button, LinkButton, SkeletonRows } from "@/components/base";
@@ -164,7 +165,7 @@ export default function PanelIncidencia({
   return (
     <div className={s.panel}>
       <header className={s.cabeza}>
-        <Avatar name={d.persona.nombre} url={d.persona.avatarUrl} size={52} />
+        <PersonaTocable foto="sola" id={d.persona.id} nombre={d.persona.nombre} avatarUrl={d.persona.avatarUrl}><Avatar name={d.persona.nombre} url={d.persona.avatarUrl} size={52} /></PersonaTocable>
         <span className={s.texto}>
           <span className={s.rotulo}>Incidencia · {cuandoFue(d.fecha)}</span>
           <h2 className={s.titulo}>{d.titulo}</h2>

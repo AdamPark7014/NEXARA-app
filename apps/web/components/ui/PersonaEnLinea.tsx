@@ -1,6 +1,7 @@
 "use client";
 
 import type { CSSProperties, ReactNode } from "react";
+import { PersonaTocable } from "@/components/persona/PersonaTocable";
 import { Avatar } from "@/components/base/estados";
 
 /**
@@ -17,7 +18,10 @@ export default function PersonaEnLinea({
   children,
   fuerte = false,
   style,
+  personaId,
 }: {
+  /** Con él, tocar a la persona abre su ficha. No se pasa si ya va dentro de un enlace o botón. */
+  personaId?: number | null;
   nombre: string;
   avatarUrl?: string | null;
   size?: number;
@@ -27,6 +31,7 @@ export default function PersonaEnLinea({
   style?: CSSProperties;
 }) {
   return (
+    <PersonaTocable id={personaId} nombre={nombre} avatarUrl={avatarUrl}>
     <span
       style={{
         display: "inline-flex",
@@ -43,5 +48,6 @@ export default function PersonaEnLinea({
         {children ?? nombre}
       </span>
     </span>
+    </PersonaTocable>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonaTocable } from "@/components/persona/PersonaTocable";
 import dynamic from "next/dynamic";
 import { Fragment, useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -1125,10 +1126,10 @@ function TarjetaPersona({
       data-retirado={m.retiradoAt ? "true" : undefined}
     >
       <header className={s.tarjetaCabeza}>
-        <Avatar nombre={m.nombre} url={m.avatarUrl} />
+        <PersonaTocable foto="con-nombre" id={m.userId} nombre={m.nombre} avatarUrl={m.avatarUrl}><Avatar nombre={m.nombre} url={m.avatarUrl} /></PersonaTocable>
         <div className={s.tarjetaQuien}>
           {m.avanceAnterior ? <div className={s.anterior}>{m.avanceAnterior} · solo lectura</div> : null}
-          <div className={s.nombre}>{m.nombre}</div>
+          <div className={s.nombre}><PersonaTocable id={m.userId} nombre={m.nombre} avatarUrl={m.avatarUrl}>{m.nombre}</PersonaTocable></div>
           <div className={s.chips}>
             <Chip
               tone={m.reparte ? "violet" : "info"}

@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonaTocable } from "@/components/persona/PersonaTocable";
 import Corregir from "@/components/correcciones/Corregir";
 import { diasParaCorregir } from "@/lib/correcciones-api";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -718,9 +719,9 @@ function FilaPersona({
   return (
     <li className={s.fila} data-pendiente={r?.revisionEstado === "PENDIENTE" ? "true" : undefined}>
       <div className={s.filaHead}>
-        <Avatar name={fila.nombre} avatarUrl={fila.avatarUrl} size={40} />
+        <PersonaTocable foto="con-nombre" id={fila.userId} nombre={fila.nombre} avatarUrl={fila.avatarUrl}><Avatar name={fila.nombre} avatarUrl={fila.avatarUrl} size={40} /></PersonaTocable>
         <div className={s.filaQuien}>
-          <span className={s.filaNombre} title={fila.nombre}>{fila.nombre}</span>
+          <span className={s.filaNombre} title={fila.nombre}><PersonaTocable id={fila.userId} nombre={fila.nombre} avatarUrl={fila.avatarUrl}>{fila.nombre}</PersonaTocable></span>
           {fila.puesto ? <span className={s.filaPuesto} title={fila.puesto}>{fila.puesto}</span> : null}
         </div>
         <span className={s.insignias}>

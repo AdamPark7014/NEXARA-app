@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonaTocable } from "@/components/persona/PersonaTocable";
 import Link from "next/link";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import { Button } from "@/components/base";
@@ -98,9 +99,9 @@ export function BloqueHoyEnCampo({ carga, vista }: { carga: Carga<unknown>; vist
             <ul className={s.renglones} aria-label="Sin entrada">
               {vista.sinEntrada.slice(0, 4).map((p) => (
                 <li key={p.id} className={s.renglon}>
-                  <PersonaAvatar nombre={p.nombre} avatarUrl={p.avatarUrl} size={28} />
+                  <PersonaTocable foto="con-nombre" id={p.id} nombre={p.nombre} avatarUrl={p.avatarUrl}><PersonaAvatar nombre={p.nombre} avatarUrl={p.avatarUrl} size={28} /></PersonaTocable>
                   <div className={s.texto}>
-                    <div className={s.titulo}>{p.nombre}</div>
+                    <div className={s.titulo}><PersonaTocable id={p.id} nombre={p.nombre} avatarUrl={p.avatarUrl}>{p.nombre}</PersonaTocable></div>
                     <div className={s.meta}>{p.linea}</div>
                   </div>
                 </li>

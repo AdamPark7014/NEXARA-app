@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonaTocable } from "@/components/persona/PersonaTocable";
 import Simbolo from "@/components/ui/Simbolo";
 import Link from "next/link";
 import { isValidElement, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -62,7 +63,8 @@ export type RecordStepState = "done" | "current" | "pending";
 export type RecordStep = { id: string; label: ReactNode; hint?: ReactNode; state: RecordStepState; href?: string };
 export type RecordFact = { label: ReactNode; value: ReactNode; hint?: ReactNode };
 export type RecordMetaItem = { icon?: ReactNode; label: ReactNode; href?: string };
-export type RecordPerson = { name: string; avatarUrl?: string | null; role?: ReactNode; presence?: Presence; href?: string };
+/** Con `id`, tocar la foto o el nombre abre su ficha; con `href`, el nombre lleva allá y la foto a la ficha. */
+export type RecordPerson = { id?: number | null; name: string; avatarUrl?: string | null; role?: ReactNode; presence?: Presence; href?: string };
 
 export type RecordPageProps = {
   breadcrumbs?: PageHeadCrumb[] | ReactNode;
@@ -194,13 +196,17 @@ export function RecordPage({
               <div className={s.heroSub}>
                 {person ? (
                   <span className={s.heroPerson}>
-                    <Avatar name={person.name} avatarUrl={person.avatarUrl} size={22} presence={person.presence} />
+                    <PersonaTocable id={person.id} nombre={person.name} avatarUrl={person.avatarUrl} foto={person.href ? "sola" : "con-nombre"}>
+                      <Avatar name={person.name} avatarUrl={person.avatarUrl} size={22} presence={person.presence} />
+                    </PersonaTocable>
                     {person.href ? (
                       <Link href={person.href} className={s.heroPersonName}>
                         {person.name}
                       </Link>
                     ) : (
-                      <span className={s.heroPersonName}>{person.name}</span>
+                      <PersonaTocable id={person.id} nombre={person.name} avatarUrl={person.avatarUrl}>
+                        <span className={s.heroPersonName}>{person.name}</span>
+                      </PersonaTocable>
                     )}
                     {person.role ? <span className={s.heroPersonRole}>· {person.role}</span> : null}
                   </span>

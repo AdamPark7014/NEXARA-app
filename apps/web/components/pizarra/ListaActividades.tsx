@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonaTocable } from "@/components/persona/PersonaTocable";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Avatar, Badge, Button, EmptyState, SearchInput, Select, Skeleton, Toolbar, type Tone } from "@/components/base";
@@ -189,7 +190,7 @@ export default function ListaActividades({
             <li key={r.id} className={s.renglon}>
               {r.personas[0] ? (
                 <span className={s.foto} title={r.personas.map((p) => p.nombre).join(", ")}>
-                  <Avatar name={r.personas[0].nombre} avatarUrl={r.personas[0].avatarUrl} size={40} />
+                  <PersonaTocable foto="sola" id={r.personas[0].id} nombre={r.personas[0].nombre} avatarUrl={r.personas[0].avatarUrl}><Avatar name={r.personas[0].nombre} avatarUrl={r.personas[0].avatarUrl} size={40} /></PersonaTocable>
                   {r.personas.length > 1 ? <span className={s.fotoMas}>+{r.personas.length - 1}</span> : null}
                 </span>
               ) : (

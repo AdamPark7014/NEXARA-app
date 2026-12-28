@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonaTocable } from "@/components/persona/PersonaTocable";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -28,9 +29,9 @@ function FilaPersona({ x, abriendo, errorChat, onChat }: { x: Excepcion; abriend
   const tel = telefonoDe(u);
   return (
     <div className={s.persona} role="listitem">
-      <PersonaAvatar nombre={u.nombre} avatarUrl={u.avatarUrl} size={36} estado={x.tono} />
+      <PersonaTocable foto="con-nombre" id={u.id} nombre={u.nombre} avatarUrl={u.avatarUrl}><PersonaAvatar nombre={u.nombre} avatarUrl={u.avatarUrl} size={36} estado={x.tono} /></PersonaTocable>
       <div style={{ minWidth: 0 }}>
-        <div className={s.nombre}>{u.nombre}</div>
+        <div className={s.nombre}><PersonaTocable id={u.id} nombre={u.nombre} avatarUrl={u.avatarUrl}>{u.nombre}</PersonaTocable></div>
         <div className={s.motivo} data-t={x.tono}>
           {x.linea}
         </div>

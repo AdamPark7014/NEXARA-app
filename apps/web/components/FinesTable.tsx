@@ -72,7 +72,7 @@ export default function FinesTable({ tipo: tipoInicial = "" }: { tipo?: string }
       key: "persona",
       label: "Persona",
       width: 220,
-      render: (m) => <PersonCell name={m.usuario?.nombre ?? "—"} avatarUrl={m.usuario?.avatarUrl} subtitle={tipo ? undefined : (TIPOS[m.tipo] ?? m.tipo)} size={28} />,
+      render: (m) => <PersonCell personaId={m.usuario?.id} name={m.usuario?.nombre ?? "—"} avatarUrl={m.usuario?.avatarUrl} subtitle={tipo ? undefined : (TIPOS[m.tipo] ?? m.tipo)} size={28} />,
     },
     {
       key: "razon",

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import EmptyState from "./EmptyState";
 import Skeleton from "./Skeleton";
+import { PersonaTocable } from "@/components/persona/PersonaTocable";
 import { Checkbox } from "@/components/base/campos";
 import { Avatar, type Presence } from "@/components/base/estados";
 import { Progress, StatusBadge, TONE_COLOR, type Tone } from "@/components/base/piezas";
@@ -520,15 +521,18 @@ export function PersonCell({
   size = 28,
   presence,
   title,
+  personaId,
 }: {
   name: string;
+  /** Con él, tocar a la persona abre su ficha. No se pasa si la celda ya va dentro de un enlace. */
+  personaId?: number | null;
   avatarUrl?: string | null;
   subtitle?: ReactNode;
   size?: number;
   presence?: Presence;
   title?: string;
 }) {
-  return (
+  const celda = (
     <span className={styles.person} title={title}>
       <Avatar name={name} avatarUrl={avatarUrl} size={size} presence={presence} />
       <span className={styles.personText}>
@@ -540,6 +544,11 @@ export function PersonCell({
         ) : null}
       </span>
     </span>
+  );
+  return (
+    <PersonaTocable id={personaId} nombre={name} avatarUrl={avatarUrl}>
+      {celda}
+    </PersonaTocable>
   );
 }
 

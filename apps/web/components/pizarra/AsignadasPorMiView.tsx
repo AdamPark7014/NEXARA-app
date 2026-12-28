@@ -202,6 +202,7 @@ export default function AsignadasPorMiView({
       width: 200,
       render: (a) => (
         <PersonCell
+          personaId={a.persona.id}
           name={a.persona.nombre}
           avatarUrl={a.persona.avatarUrl}
           subtitle={a.retirado ? "Ya no está en el equipo" : a.persona.puesto ?? undefined}

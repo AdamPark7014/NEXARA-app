@@ -153,7 +153,7 @@ export default function RecoleccionAlmacenPanel() {
       label: "Para",
       width: 170,
       render: (p) =>
-        p.usuario?.nombre ? <PersonCell name={p.usuario.nombre} size={24} /> : <span className={s.vacio}>—</span>,
+        p.usuario?.nombre ? <PersonCell personaId={p.usuario.id} name={p.usuario.nombre} size={24} /> : <span className={s.vacio}>—</span>,
     },
     {
       key: "ot",
@@ -224,6 +224,7 @@ export default function RecoleccionAlmacenPanel() {
                 {vigencia(hallazgo.solicitud)}
               </div>
               <PersonCell
+                personaId={hallazgo.solicitud.usuario?.id}
                 name={hallazgo.solicitud.usuario?.nombre ?? "—"}
                 title={`Para ${hallazgo.solicitud.usuario?.nombre ?? "—"}`}
                 subtitle={

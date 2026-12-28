@@ -596,6 +596,7 @@ export default function ActivityDetailShell({
           person={
             responsable?.nombre
               ? {
+                  id: responsable.id,
                   name: responsable.nombre,
                   avatarUrl: responsable.avatarUrl ?? null,
                   role: despacho ? "la reparte" : "responsable",

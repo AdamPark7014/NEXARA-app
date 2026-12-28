@@ -1,0 +1,115 @@
+.cara {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 0;
+  text-align: center;
+}
+.nombre {
+  margin: 12px 0 0;
+  font-size: var(--ui-text-title);
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.puesto {
+  margin: 0;
+  color: var(--ui-fg-2);
+}
+.area {
+  margin-top: 4px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--ui-brand-soft);
+  color: var(--ui-brand-text);
+  font-size: var(--ui-text-xs);
+  font-weight: 600;
+}
+.acciones {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.fallo {
+  margin: 0;
+  color: var(--ui-danger-text);
+  text-align: center;
+}
+.cargando {
+  margin: 0;
+  color: var(--ui-fg-3);
+  text-align: center;
+}
+.grupo {
+  margin: 0 0 8px;
+  font-size: var(--ui-text-sm);
+  font-weight: 600;
+  color: var(--ui-fg-3);
+}
+.lista {
+  overflow: hidden;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 12px;
+}
+.renglon {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--ui-fg);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.renglon + .renglon {
+  border-top: 1px solid var(--ui-border-subtle);
+}
+.renglon:hover {
+  background: var(--ui-hover);
+}
+.renglon:active {
+  background: var(--ui-active, var(--ui-hover));
+}
+.renglon:focus-visible {
+  outline: 2px solid var(--ui-brand);
+  outline-offset: -2px;
+}
+.ico {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 8px;
+}
+.ico[data-tono="verde"] {
+  background: var(--ui-brand-soft);
+  color: var(--ui-brand-text);
+}
+.ico[data-tono="azul"] {
+  background: var(--ui-info-bg);
+  color: var(--ui-info-text);
+}
+.ico[data-tono="violeta"] {
+  background: var(--ui-violet-bg);
+  color: var(--ui-violet-text);
+}
+.ico[data-tono="ambar"] {
+  background: var(--ui-warning-bg);
+  color: var(--ui-warning-text);
+}
+.texto {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.flecha {
+  flex: none;
+  color: var(--ui-fg-3);
+}

@@ -549,7 +549,7 @@ const ToolUserKitPanel: React.FC = () => {
               return (
                 <section key={group.user.id} className={styles.userGroup} aria-label={`Kit de ${group.user.nombre}`}>
                   <header className={styles.userHead}>
-                    <PersonCell name={group.user.nombre} avatarUrl={group.user.avatarUrl} subtitle={group.user.email} size={36} />
+                    <PersonCell personaId={group.user.id} name={group.user.nombre} avatarUrl={group.user.avatarUrl} subtitle={group.user.email} size={36} />
                     <span className={styles.userHeadEnd}>
                       <Badge tone="neutral" size="sm">
                         {activas.length} activa{activas.length === 1 ? '' : 's'}

@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonaTocable } from "@/components/persona/PersonaTocable";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
@@ -454,9 +455,9 @@ function Decision({ a, nombre, avatarUrl, ocupado, onDecidir }: { a: Ausencia; n
   const [motivo, setMotivo] = useState("");
   return (
     <li className={s.decision}>
-      <Avatar name={nombre} avatarUrl={avatarUrl} size={36} />
+      <PersonaTocable foto="con-nombre" id={a.userId} nombre={nombre} avatarUrl={avatarUrl}><Avatar name={nombre} avatarUrl={avatarUrl} size={36} /></PersonaTocable>
       <span className={s.texto}>
-        <strong>{nombre}</strong>
+        <strong><PersonaTocable id={a.userId} nombre={nombre} avatarUrl={avatarUrl}>{nombre}</PersonaTocable></strong>
         <span className={s.meta}>
           <i className={s.punto} data-tipo={a.tipo === "VACATION" ? "vacaciones" : a.tipo === "SICK" ? "incapacidad" : "permiso"} />
           {a.etiqueta}: {cuandoEs(a)}

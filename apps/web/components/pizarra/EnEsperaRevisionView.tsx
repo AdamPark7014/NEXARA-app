@@ -388,6 +388,7 @@ export default function EnEsperaRevisionView({
       width: 220,
       render: (p) => (
         <PersonCell
+          personaId={p.persona.id}
           name={p.persona.nombre}
           avatarUrl={p.persona.avatarUrl}
           subtitle={
@@ -447,6 +448,7 @@ export default function EnEsperaRevisionView({
       width: 220,
       render: (r) => (
         <PersonCell
+          personaId={r.persona.id}
           name={r.persona.nombre}
           avatarUrl={r.persona.avatarUrl}
           subtitle={r.persona.puesto ?? undefined}
