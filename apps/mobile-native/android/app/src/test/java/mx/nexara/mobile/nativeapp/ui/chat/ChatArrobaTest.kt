@@ -49,12 +49,6 @@ class ChatArrobaTest {
     }
 
     @Test
-    fun elBotonPoneLaArrobaSeparada() {
-        assertEquals("hola @" to 6, ChatArroba.empezar("hola", 4))
-        assertEquals("@" to 1, ChatArroba.empezar("", 0))
-    }
-
-    @Test
     fun nexiNoTieneFicha() {
         assertNull(ChatArroba.idDePersona("user:0"))
         assertEquals(7L, ChatArroba.idDePersona("user:7"))

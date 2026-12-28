@@ -27,6 +27,9 @@ import {
   relojDuracion,
 } from "./chat-visual";
 import { duracionDeMensaje } from "./chat-duracion";
+import { esMensajeDeVideo, esSticker } from "./chat-medios";
+import { VideoRedondo } from "./MensajeDeVideo";
+import medios from "./chat-medios.module.css";
 import { isJumboEmoji } from "@/lib/chat-emoji";
 import Presencia from "@/components/asistente/Presencia";
 import { colorDeCarril, type Carril } from "@/lib/sala-cliente";
@@ -67,6 +70,8 @@ export type MessageListCtx = {
   onAskDelete: (m: Message) => void;
   /** Salas con carriles: pasar el mensaje a otro. Sin él, el menú no lo ofrece. */
   onPasarCarril?: (m: Message) => void;
+  /** Guardar en mi colección el sticker de este mensaje. */
+  onGuardarSticker?: (m: Message) => void;
   /** Leyendo «Todo»: de qué carril es cada mensaje. */
   carrilDe?: (m: Message) => Carril | null;
   /** Hilo abierto en el panel derecho, para marcar su resumen. */
@@ -232,7 +237,9 @@ function MessageRow({ m, ctx, compact }: { m: Message; ctx: MessageListCtx; comp
   const showPasar = Boolean(ctx.onPasarCarril) && !readOnly && !m.parentId && !m.pending && m.id > 0;
   const carril = m.parentId ? null : (ctx.carrilDe?.(m) ?? null);
   const toolbarOpen = moreOpen || ctx.emojiPickerFor === m.id;
-  const esImagen = Boolean(m.attachmentUrl) && isImageAttachment(m.attachmentName ?? "");
+  const esStickerPropio = esSticker(m.attachmentUrl);
+  const esVideoRedondo = esMensajeDeVideo(m.attachmentUrl);
+  const esImagen = Boolean(m.attachmentUrl) && !esStickerPropio && isImageAttachment(m.attachmentName ?? "");
   const esVoz = Boolean(m.attachmentUrl) && !esImagen && esNotaDeVoz(m.attachmentName);
   const textoVisible =
     m.body && m.body !== `Archivo: ${m.attachmentName}` ? m.body : "";
@@ -386,6 +393,7 @@ function MessageRow({ m, ctx, compact }: { m: Message; ctx: MessageListCtx; comp
                         title: "Disponible durante 1 hora después de enviar",
                       })}
                     {showInfo && moreItem("Info del mensaje", () => ctx.onOpenReadInfo(m.id))}
+                    {esStickerPropio && ctx.onGuardarSticker && moreItem("Guardar en mis stickers", () => ctx.onGuardarSticker?.(m))}
                     {showPasar && moreItem("Pasar a otro carril", () => ctx.onPasarCarril?.(m))}
                     {showDelete && moreItem("Eliminar para todos", () => ctx.onAskDelete(m), { danger: true })}
                   </div>
@@ -441,6 +449,11 @@ function MessageRow({ m, ctx, compact }: { m: Message; ctx: MessageListCtx; comp
           </div>
         ) : (
           <>
+            {esStickerPropio && m.attachmentUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img className={medios.sticker} src={attachmentHref(m.attachmentUrl)} alt="Sticker" width={144} height={144} />
+            ) : null}
+            {esVideoRedondo && m.attachmentUrl ? <VideoRedondo url={m.attachmentUrl} duracionMs={m.duracionMs ?? null} /> : null}
             {esImagen && m.attachmentUrl ? (
               <a href={attachmentHref(m.attachmentUrl)} target="_blank" rel="noreferrer" className={styles.adjImg}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -457,7 +470,7 @@ function MessageRow({ m, ctx, compact }: { m: Message; ctx: MessageListCtx; comp
 
         {!m.deleted && ctx.editingId !== m.id && m.body ? <EntityCards body={m.body} token={ctx.token} /> : null}
 
-        {!m.deleted && m.attachmentUrl && ctx.editingId !== m.id && !esImagen ? (
+        {!m.deleted && m.attachmentUrl && ctx.editingId !== m.id && !esImagen && !esStickerPropio && !esVideoRedondo ? (
           esVoz ? (
             <NotaDeVozAdjunta url={m.attachmentUrl} nombre={m.attachmentName} semilla={`${m.id}-${m.attachmentName ?? ""}`} duracionMs={duracionDeMensaje(m)} />
           ) : (

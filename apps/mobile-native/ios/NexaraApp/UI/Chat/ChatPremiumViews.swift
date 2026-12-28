@@ -647,6 +647,8 @@ struct ChatMosaicoAdjuntar: View {
         case .fotos: par = (0x9A6AA3, 0x6E4577)
         case .archivo: par = (0xB98152, 0x8A5A33)
         case .ubicacion: par = (0x4FA06A, 0x2F7348)
+        case .video: par = (0x7B52A6, 0x573480)
+        case .stickers: par = (0xB8732E, 0x8A521B)
         case .cotizacion: par = (NxProfundidad.botonArriba, NxProfundidad.botonAbajo)
         case .actividad: par = (0x3F9BBE, 0x2B7592)
         case .evidencia: par = (0x8E5A9B, 0x683F74)

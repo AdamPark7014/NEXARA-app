@@ -990,6 +990,7 @@ model User {
   chatMessagesPinned        ChatMessage[]              @relation("ChatMessagePinner")
   chatMessagesDeleted       ChatMessage[]              @relation("ChatMessageDeleter")
   chatReactions             ChatMessageReaction[]      @relation("ChatReactionUser")
+  chatStickers              ChatSticker[]
   chatMessageReads          ChatMessageRead[]          @relation("ChatMessageReadUser")
   workflowStepsApprover     WorkflowStep[]             @relation("WorkflowStepApprover")
   workflowsStarted          WorkflowInstance[]         @relation("WorkflowStarter")
@@ -7418,6 +7419,20 @@ model ChatMiembroRetirado {
   @@index([userId])
   @@index([companyId])
   @@map("chat_miembros_retirados")
+}
+
+/// Colección de stickers de cada persona. El archivo es de los mensajes que ya lo usan: quitarlo de aquí no lo borra.
+model ChatSticker {
+  id        Int      @id @default(autoincrement())
+  companyId Int
+  userId    Int
+  url       String   @db.VarChar(500)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, companyId, url])
+  @@index([companyId])
+  @@map("chat_stickers")
 }
 
 model ChatMessage {

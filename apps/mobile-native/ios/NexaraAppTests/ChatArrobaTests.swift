@@ -43,8 +43,6 @@ final class ChatArrobaTests: XCTestCase {
         XCTAssertEqual(ChatArroba.cursor(antes: "Hola equipo", ahora: "Hola @equipo"), 6)
         XCTAssertEqual(ChatArroba.cursor(antes: "Hola", ahora: "Hola @"), 6)
         XCTAssertEqual(ChatArroba.cursor(antes: "@an", ahora: "@a"), 2)
-        XCTAssertEqual(ChatArroba.empezar("Hola"), "Hola @")
-        XCTAssertEqual(ChatArroba.empezar(""), "@")
     }
 
     func testSoloUnaPersonaTieneFicha() {

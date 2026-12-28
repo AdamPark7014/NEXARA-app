@@ -576,6 +576,11 @@ data class ChatLecturasDto(
     val pending: List<ChatLectorDto> = emptyList(),
 )
 
+/** Un sticker de mi colección. */
+data class ChatStickerDto(val id: Long = 0, val url: String = "")
+
+data class ChatStickersDto(val stickers: List<ChatStickerDto> = emptyList(), val tope: Int = 100)
+
 interface ChatApi {
     @GET("chat/channels")
     suspend fun listChannels(): List<ChatChannelDto>
@@ -679,6 +684,24 @@ interface ChatApi {
     @Multipart
     @POST("chat/upload")
     suspend fun uploadAttachment(@Part file: MultipartBody.Part, @Part duracion: MultipartBody.Part? = null): ChatUploadResponse
+
+    /** Mensaje de video: [medio] es el campo de texto `medio` = «video»; el servidor lo guarda en su carpeta. */
+    @Multipart
+    @POST("chat/upload")
+    suspend fun subirVideo(@Part file: MultipartBody.Part, @Part medio: MultipartBody.Part, @Part duracion: MultipartBody.Part?): ChatUploadResponse
+
+    @GET("chat/stickers")
+    suspend fun stickers(): ChatStickersDto
+
+    @Multipart
+    @POST("chat/stickers")
+    suspend fun crearSticker(@Part file: MultipartBody.Part, @Part forma: MultipartBody.Part): ChatStickerDto
+
+    @POST("chat/messages/{id}/sticker")
+    suspend fun guardarSticker(@Path("id") messageId: Long): ChatStickerDto
+
+    @DELETE("chat/stickers/{id}")
+    suspend fun quitarSticker(@Path("id") id: Long): okhttp3.ResponseBody
 
     @POST("chat/messages/{id}/reactions")
     suspend fun toggleReaction(

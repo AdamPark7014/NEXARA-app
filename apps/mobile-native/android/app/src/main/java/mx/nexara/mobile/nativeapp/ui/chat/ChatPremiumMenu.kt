@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.EmojiEmotions
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.PushPin
@@ -88,6 +89,7 @@ private fun AccionMensaje.icono(): ImageVector = when (this) {
     AccionMensaje.CREAR_ACTIVIDAD -> Icons.Outlined.AutoAwesome
     AccionMensaje.PASAR_CARRIL -> Icons.Outlined.SwapHoriz
     AccionMensaje.INFO -> Icons.Outlined.Info
+    AccionMensaje.GUARDAR_STICKER -> Icons.Outlined.EmojiEmotions
     AccionMensaje.EDITAR -> Icons.Outlined.Edit
     AccionMensaje.ELIMINAR -> Icons.Outlined.Delete
 }

@@ -3,6 +3,7 @@ package mx.nexara.mobile.nativeapp.ui.chat
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.EmojiEmotions
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.ui.semantics.heading
 import androidx.compose.material.icons.filled.Call
@@ -70,7 +71,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AttachFile
-import androidx.compose.material.icons.filled.AlternateEmail
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.automirrored.filled.Reply
@@ -152,8 +152,6 @@ import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -411,12 +409,14 @@ internal fun formatLastMessagePreview(preview: String?): Pair<String, Boolean>? 
     if (raw.startsWith("Archivo:", ignoreCase = true)) {
         val nombre = raw.removePrefix("Archivo:").trim()
         // Una nota de voz se lee «Nota de voz», no «nota-de-voz-1733….m4a».
+        ChatMedios.etiqueta(nombre)?.let { return it to false }
         return (if (NotaDeVozRules.esNotaDeVoz(nombre)) textoDeNota(nombre) else nombre) to true
     }
     // En un canal la vista previa trae al autor delante: «Mariana: Archivo: nota-de-voz-…».
     val adjunto = raw.indexOf("archivo: ", ignoreCase = true)
     if (adjunto >= 0) {
         val nombre = raw.substring(adjunto + "archivo: ".length).trim()
+        ChatMedios.etiqueta(nombre)?.let { return raw.substring(0, adjunto) + it to false }
         if (NotaDeVozRules.esNotaDeVoz(nombre)) return textoDeNota(nombre) to true
     }
     val normalized = if (raw.length > 72) "${raw.take(72).trimEnd()}…" else raw
@@ -564,6 +564,10 @@ data class ChatUiState(
     val compartido: ChatCompartidoEstado = ChatCompartidoEstado(),
     /** A quién se puede arrobar aquí; se lee al abrir la conversación para que la lista salga al instante. */
     val mencionables: List<ChatMencionableDto> = emptyList(),
+    /** Mi colección; `null` = todavía no se pide. */
+    val stickers: List<mx.nexara.mobile.nativeapp.data.api.ChatStickerDto>? = null,
+    val stickersError: String? = null,
+    val creandoSticker: Boolean = false,
     val infoMsg: ChatMessageDto? = null,
     val lecturas: ChatLecturasDto? = null,
     val lecturasError: String? = null,
@@ -1990,8 +1994,54 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         uploadAndSend(Uri.fromFile(file), borrar = file, duracionMs = duracionMs)
     }
 
+    /** Un mensaje de video ya revisado: se sube y sale; el archivo de la caché se borra. */
+    fun mandarVideo(file: java.io.File, duracionMs: Long) =
+        uploadAndSend(Uri.fromFile(file), borrar = file, duracionMs = duracionMs, subir = { repo.subirVideo(file, duracionMs) })
+
+    // ── Stickers ─────────────────────────────────────────────────────────────
+
+    fun cargarStickers() {
+        viewModelScope.launch {
+            _state.update { it.copy(stickersError = null) }
+            runCatching { withContext(Dispatchers.IO) { repo.stickers() } }
+                .onSuccess { lista -> _state.update { it.copy(stickers = lista) } }
+                .onFailure { e -> _state.update { it.copy(stickersError = e.toUserMessage()) } }
+        }
+    }
+
+    fun crearSticker(png: java.io.File, forma: String, onListo: () -> Unit) {
+        if (_state.value.creandoSticker) return
+        viewModelScope.launch {
+            _state.update { it.copy(creandoSticker = true, stickersError = null) }
+            runCatching { withContext(Dispatchers.IO) { repo.crearSticker(png, forma) } }
+                .onSuccess { nuevo ->
+                    _state.update { s -> s.copy(creandoSticker = false, stickers = listOf(nuevo) + s.stickers.orEmpty().filter { it.id != nuevo.id }) }
+                    onListo()
+                }
+                .onFailure { e -> _state.update { it.copy(creandoSticker = false, stickersError = e.toUserMessage()) } }
+            runCatching { png.delete() }
+        }
+    }
+
+    fun quitarSticker(id: Long) {
+        val antes = _state.value.stickers
+        _state.update { s -> s.copy(stickersError = null, stickers = s.stickers?.filter { it.id != id }) }
+        viewModelScope.launch {
+            runCatching { withContext(Dispatchers.IO) { repo.quitarSticker(id) } }
+                .onFailure { e -> _state.update { it.copy(stickers = antes, stickersError = e.toUserMessage()) } }
+        }
+    }
+
+    fun guardarSticker(messageId: Long) {
+        viewModelScope.launch {
+            runCatching { withContext(Dispatchers.IO) { repo.guardarSticker(messageId) } }
+                .onSuccess { s -> _state.update { st -> st.copy(aviso = "Guardado en tus stickers.", stickers = st.stickers?.let { l -> listOf(s) + l.filter { it.id != s.id } }) } }
+                .onFailure { e -> _state.update { it.copy(aviso = e.toUserMessage()) } }
+        }
+    }
+
     /** [duracionMs]: solo para notas de voz; viaja en el campo `duracionMs` de la subida y del mensaje (API v2). */
-    fun uploadAndSend(uri: Uri, text: String = "", parentId: Long? = null, borrar: java.io.File? = null, duracionMs: Long? = null) {
+    fun uploadAndSend(uri: Uri, text: String = "", parentId: Long? = null, borrar: java.io.File? = null, duracionMs: Long? = null, subir: (suspend () -> mx.nexara.mobile.nativeapp.data.api.ChatUploadResponse)? = null) {
         val ch = _state.value.selectedChannel ?: return
         val effectiveParentId = parentId
             ?: _state.value.threadRoot?.id
@@ -2000,7 +2050,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             _state.update { it.copy(uploading = true, messagesError = null) }
             runCatching {
                 withContext(Dispatchers.IO) {
-                    val upload = repo.uploadAttachment(uri, duracionMs)
+                    val upload = subir?.invoke() ?: repo.uploadAttachment(uri, duracionMs)
                     repo.send(
                         ch.id, text, effectiveParentId, upload.url, upload.name, upload.duracionMs ?: duracionMs,
                         audienciaId = _state.value.carrilDeEnvio?.id,
@@ -2547,6 +2597,9 @@ fun ChatScreen(
         val camaraAdjuntar = mx.nexara.mobile.nativeapp.ui.common.rememberCameraCapture { media ->
             if (vm.state.value.threadRoot != null) onThreadAttachmentPicked(media.uri) else onAttachmentPicked(media.uri)
         }
+        var grabarVideo by remember(channel.id) { mutableStateOf(false) }
+        var verStickers by remember(channel.id) { mutableStateOf(false) }
+        val abrirStickers: () -> Unit = { verStickers = true; vm.cargarStickers() }
         val compartirUbicacion: () -> Unit = {
             asegurarUbicacion {
                 if (!mx.nexara.mobile.nativeapp.util.DeviceLocation.hasPermission(ctx)) {
@@ -2699,6 +2752,7 @@ fun ChatScreen(
                     onCrearActividad = onCrearActividad,
                     onEliminar = pedirEliminar,
                     onReenviar = { vm.abrirReenviar(it) },
+                    onGuardarSticker = { vm.guardarSticker(it.id) },
                     onInfo = { vm.abrirInfoMensaje(it) },
                     enHilo = true,
                 )
@@ -2730,8 +2784,10 @@ fun ChatScreen(
                     nota = notaDelHilo,
                     adjuntarEnHoja = true,
                     // Nexi no contesta dentro de un hilo: ahí no se ofrece.
-                    arroba = ChatArrobaEnBarra(state.mencionables, conNexi = false, threadMenciones, conBoton = channel.kind.uppercase() != "DIRECT"),
+                    arroba = ChatArrobaEnBarra(state.mencionables, conNexi = false, threadMenciones),
                     onPickCamera = camaraAdjuntar,
+                    onGrabarVideo = { grabarVideo = true },
+                    onStickers = abrirStickers,
                 )
             },
         )
@@ -2975,8 +3031,10 @@ fun ChatScreen(
                         uploading = state.uploading,
                         nota = notaDeVoz,
                         adjuntarEnHoja = true,
-                        arroba = ChatArrobaEnBarra(state.mencionables, nexiEnCanal, draftMenciones, conBoton = channel.kind.uppercase() != "DIRECT"),
+                        arroba = ChatArrobaEnBarra(state.mencionables, nexiEnCanal, draftMenciones),
                         onPickCamera = camaraAdjuntar,
+                        onGrabarVideo = { grabarVideo = true },
+                        onStickers = abrirStickers,
                     )
                 }
             },
@@ -3038,6 +3096,7 @@ fun ChatScreen(
                                     onCrearActividad = onCrearActividad,
                                     onEliminar = pedirEliminar,
                                     onReenviar = { vm.abrirReenviar(it) },
+                                    onGuardarSticker = { vm.guardarSticker(it.id) },
                                     onInfo = { vm.abrirInfoMensaje(it) },
                                     onPasarCarril = if (state.esSala && ChatPase.sePuede(item.msg, state.carriles)) ({ vm.abrirPase(it) }) else null,
                                     carril = if (state.esSala && state.carrilActivo == null) state.carriles.firstOrNull { it.id == item.msg.audienciaId } else null,
@@ -3086,11 +3145,32 @@ fun ChatScreen(
                 }
             }
             // Adjuntar: cámara, fotos, archivo y ubicación; y las ligas del sistema.
+            if (grabarVideo) {
+                ChatGrabarVideoDialogo(onEnviar = { archivo, ms -> vm.mandarVideo(archivo, ms) }, onCerrar = { grabarVideo = false })
+            }
+            if (verStickers) {
+                ChatStickersHoja(
+                    stickers = state.stickers,
+                    error = state.stickersError,
+                    creando = state.creandoSticker,
+                    context = ctx,
+                    onCrear = { png, forma, listo -> vm.crearSticker(png, forma, listo) },
+                    onEnviar = { s ->
+                        verStickers = false
+                        vm.send("", attachmentUrl = s.url, attachmentName = ChatMedios.NOMBRE_STICKER)
+                    },
+                    onQuitar = { vm.quitarSticker(it.id) },
+                    onReintentar = { vm.cargarStickers() },
+                    onCerrar = { verStickers = false },
+                )
+            }
             if (verAdjuntar) {
                 NxSheet(onDismiss = { verAdjuntar = false }, titulo = "Adjuntar") {
                     ChatAdjuntarContenido(
                         onCamara = { verAdjuntar = false; camaraAdjuntar() },
                         onFotos = { verAdjuntar = false; (if (enHilo) threadImagePicker else imagePicker).launch("image/*") },
+                        onVideo = { verAdjuntar = false; grabarVideo = true },
+                        onStickers = { verAdjuntar = false; abrirStickers() },
                         onArchivo = { verAdjuntar = false; (if (enHilo) threadPdfPicker else pdfPicker).launch("*/*") },
                         onUbicacion = if (enHilo) null else ({ verAdjuntar = false; compartirUbicacion() }),
                         onCotizacion = { verAdjuntar = false; entityMentionTarget = destinoLiga; vm.openEntityPicker("QUOTE") },
@@ -4044,6 +4124,7 @@ private fun ChatAdjuntarMenu(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun ChatComposeBar(
     draft: String,
@@ -4067,6 +4148,9 @@ internal fun ChatComposeBar(
     arroba: ChatArrobaEnBarra? = null,
     /** Cámara dentro del campo (con el campo vacío). `null` = no se ofrece. */
     onPickCamera: (() -> Unit)? = null,
+    /** Mantener apretada la cámara: mensaje de video. */
+    onGrabarVideo: (() -> Unit)? = null,
+    onStickers: (() -> Unit)? = null,
 ) {
     val c = NxTheme.colors
     val canSend = draft.isNotBlank() && !sending && !uploading
@@ -4074,7 +4158,6 @@ internal fun ChatComposeBar(
     // El texto lo manda [draft]; aquí se guarda además el cursor, para saber si se está escribiendo una @.
     var campo by remember { mutableStateOf(TextFieldValue(draft, TextRange(draft.length))) }
     val valor = if (campo.text == draft) campo else TextFieldValue(draft, TextRange(draft.length))
-    val foco = remember { FocusRequester() }
     val cambiar: (TextFieldValue) -> Unit = { nuevo ->
         campo = nuevo
         if (nuevo.text != draft) onDraftChange(nuevo.text)
@@ -4138,7 +4221,6 @@ internal fun ChatComposeBar(
                         onValueChange = cambiar,
                         modifier = Modifier
                             .weight(1f)
-                            .focusRequester(foco)
                             .heightIn(min = 40.dp, max = 120.dp)
                             .padding(vertical = 8.dp),
                         textStyle = MaterialTheme.typography.bodyMedium.copy(color = c.fg),
@@ -4157,23 +4239,26 @@ internal fun ChatComposeBar(
                             }
                         },
                     )
-                    if (arroba?.conBoton == true) {
+                    if (onStickers != null && draft.isBlank()) {
                         Box(
-                            Modifier.size(NxMedidas.Tactil).clip(CircleShape).clickable(enabled = canAttach, role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Mencionar a alguien") {
-                                val (texto, cursor) = ChatArroba.empezar(valor.text, valor.selection.end)
-                                cambiar(TextFieldValue(texto, TextRange(cursor)))
-                                foco.requestFocus()
-                            },
+                            Modifier.size(NxMedidas.Tactil).clip(CircleShape).clickable(enabled = canAttach, role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Mandar un sticker", onClick = onStickers),
                             contentAlignment = Alignment.Center,
-                        ) { Icon(Icons.Default.AlternateEmail, contentDescription = "Mencionar a alguien", tint = c.muted, modifier = Modifier.size(22.dp)) }
+                        ) { Icon(Icons.Outlined.EmojiEmotions, contentDescription = "Stickers", tint = c.muted, modifier = Modifier.size(22.dp)) }
                     }
                     if (onPickCamera != null && draft.isBlank()) {
                         Box(
-                            Modifier.size(NxMedidas.Tactil).clip(CircleShape).clickable(enabled = canAttach, role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Tomar una foto", onClick = onPickCamera),
+                            Modifier.size(NxMedidas.Tactil).clip(CircleShape).combinedClickable(
+                                enabled = canAttach,
+                                role = androidx.compose.ui.semantics.Role.Button,
+                                onClickLabel = "Tomar una foto",
+                                onLongClickLabel = onGrabarVideo?.let { "Grabar un mensaje de video" },
+                                onLongClick = onGrabarVideo,
+                                onClick = onPickCamera,
+                            ),
                             contentAlignment = Alignment.Center,
                         ) { Icon(Icons.Default.PhotoCamera, contentDescription = "Tomar una foto", tint = c.muted, modifier = Modifier.size(22.dp)) }
                     }
-                    if (arroba?.conBoton != true && onPickCamera == null) Spacer(Modifier.width(12.dp))
+                    if (onPickCamera == null) Spacer(Modifier.width(12.dp))
                 }
             }
             when {
@@ -4367,6 +4452,7 @@ internal fun ChatMessageCard(
     onEliminar: ((ChatMessageDto) -> Unit)? = null,
     /** «Reenviar» (abre la hoja de destinos); null = el menú no lo ofrece. */
     onReenviar: ((ChatMessageDto) -> Unit)? = null,
+    onGuardarSticker: ((ChatMessageDto) -> Unit)? = null,
     /** «Pasar a otro carril» (salas); null = el menú no lo ofrece. */
     onPasarCarril: ((ChatMessageDto) -> Unit)? = null,
     /** Leyendo «Todo» en una sala: el carril del mensaje. */
@@ -4502,7 +4588,11 @@ internal fun ChatMessageCard(
             }
             msg.attachmentUrl?.takeIf { it.isNotBlank() }?.let { url ->
                 val name = msg.attachmentName?.takeIf { it.isNotBlank() } ?: "Adjunto"
-                if (NotaDeVozRules.esNotaDeVoz(msg.attachmentName ?: url)) {
+                if (ChatMedios.esVideo(url)) {
+                    ChatVideoRedondo(url = url, nombre = msg.attachmentName, duracionMs = msg.duracionMs, propia = isOwn)
+                } else if (ChatMedios.esSticker(url)) {
+                    NxAsyncImage(model = toAbsoluteAssetUrl(url), contentDescription = "Sticker", modifier = Modifier.size(144.dp), contentScale = ContentScale.Fit)
+                } else if (NotaDeVozRules.esNotaDeVoz(msg.attachmentName ?: url)) {
                     NotaDeVozReproductor(url = url, nombre = msg.attachmentName, propia = isOwn, duracionMs = msg.duracionMs)
                 } else if (isImageAttachment(msg.attachmentName, url)) {
                     NxAsyncImage(
@@ -4605,6 +4695,7 @@ internal fun ChatMessageCard(
                     puedeEliminar = onEliminar != null && ChatMensajeRules.puedeEliminar(currentUserId, msg),
                     puedePasarCarril = onPasarCarril != null,
                 ).filter {
+                    (it != AccionMensaje.GUARDAR_STICKER || onGuardarSticker != null) &&
                     (it != AccionMensaje.REENVIAR || onReenviar != null) &&
                         (it != AccionMensaje.INFO || onInfo != null) &&
                         !(enHilo && (it == AccionMensaje.RESPONDER || it == AccionMensaje.VER_HILO))
@@ -4629,6 +4720,7 @@ internal fun ChatMessageCard(
                             AccionMensaje.CREAR_ACTIVIDAD -> onCrearActividad?.invoke(readableChatText(ChatReenvio.sinEncabezado(msg.body)))
                             AccionMensaje.PASAR_CARRIL -> onPasarCarril?.invoke(msg)
                             AccionMensaje.INFO -> onInfo?.invoke(msg)
+                            AccionMensaje.GUARDAR_STICKER -> onGuardarSticker?.invoke(msg)
                             AccionMensaje.EDITAR -> onEdit(msg)
                             AccionMensaje.ELIMINAR -> onEliminar?.invoke(msg)
                         }

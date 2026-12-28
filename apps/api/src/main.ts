@@ -29,6 +29,7 @@ import {
 } from './common/security/security.utils';
 import { isPrivateUploadPath, isPublicUploadPath, readUploadToken } from './common/security/uploads-access';
 import { esTokenDelPortalServicio, portalServicioPuedeVer, type SesionPortalUploads } from './common/security/uploads-portal-servicio';
+import { VideosChatService } from './chat/videos-chat.service';
 import { esCarpetaDelChat, portalProyectosPuedeVerAdjunto, portalServicioPuedeVerAdjunto } from './common/security/uploads-chat-portal';
 import type { Prisma } from '@prisma/client';
 import { uploadHeadersFor } from './common/security/upload-content-type.js';
@@ -659,6 +660,13 @@ async function bootstrap() {
     maxAge: '1d',
     setHeaders: setUploadHeaders,
   };
+
+  // Mensajes de video del chat: están en el disco o ya en Backblaze; los dos salen por aquí, con la sesión ya revisada.
+  const videosDelChat = app.get(VideosChatService);
+  app.use('/uploads/chat/videos', (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+    void videosDelChat.entregar(req.path.replace(/^\/+/, ''), req, res).catch(next);
+  });
 
   app.use('/uploads', express.static(uploadsPath, uploadStaticOptions));
 

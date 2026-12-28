@@ -9,6 +9,8 @@ import {
   searchEmoji,
   type EmojiEntry,
 } from "@/lib/chat-emoji";
+import { StickersPropios } from "./StickersPropios";
+import type { StickerPropio } from "./chat-medios";
 import styles from "./EmojiPicker.module.css";
 
 const COLUMNAS = 8;
@@ -18,6 +20,8 @@ type Props = {
   onSelect: (char: string) => void;
   /** Mandar de inmediato como sticker. Sin esto no se muestra la pestaña. */
   onSticker?: (char: string) => void;
+  /** Mis stickers (hechos con fotos): cómo pedirlos y qué hacer al tocar uno. */
+  propios?: { token: string; onEnviar: (s: StickerPropio) => void };
   onClose: () => void;
   /** Nombre accesible del panel. */
   title: string;
@@ -38,6 +42,7 @@ type Props = {
 export default function EmojiPicker({
   onSelect,
   onSticker,
+  propios,
   onClose,
   title,
   className,
@@ -168,9 +173,10 @@ export default function EmojiPicker({
       )}
 
       {esStickers && (
-        <p className={styles.nota}>
-          Se manda solo, y se ve en grande. Sin archivos que subir.
-        </p>
+        <>
+          {propios ? <StickersPropios {...propios} /> : null}
+          <p className={styles.nota}>De NEXARA</p>
+        </>
       )}
 
       <div

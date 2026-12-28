@@ -195,7 +195,7 @@ struct ChatAttachSheet: View {
                     ChatSeccionTitulo(texto: "Ligas del sistema")
                     rejilla(ligas)
                 }
-                Text("Nota de voz: mantén presionado el micrófono.")
+                Text("Mantén presionado el micrófono para una nota de voz, o la cámara para un video.")
                     .font(NxV2Type.nota)
                     .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)

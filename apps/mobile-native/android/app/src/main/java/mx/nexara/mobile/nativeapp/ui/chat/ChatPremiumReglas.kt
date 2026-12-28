@@ -445,6 +445,7 @@ enum class AccionMensaje(val etiqueta: String) {
     CREAR_ACTIVIDAD("Crear actividad"),
     PASAR_CARRIL("Pasar a otro carril"),
     INFO("Info del mensaje"),
+    GUARDAR_STICKER("Guardar en mis stickers"),
     EDITAR("Editar"),
     ELIMINAR(ChatMensajeRules.ELIMINAR),
 }
@@ -466,6 +467,7 @@ internal object ChatMenuMensaje {
         add(AccionMensaje.RESPONDER)
         if (ChatReenvio.puedeReenviar(msg)) add(AccionMensaje.REENVIAR)
         if (puedeCopiar) add(AccionMensaje.COPIAR)
+        if (ChatMedios.esSticker(msg.attachmentUrl)) add(AccionMensaje.GUARDAR_STICKER)
         if (enHilo) add(if (msg.pinnedAt != null) AccionMensaje.DESFIJAR else AccionMensaje.FIJAR)
         if (enHilo && msg.replyCount > 0) add(AccionMensaje.VER_HILO)
         // La actividad se crea con lo que dice el mensaje: la línea «↪ Reenviado de…» no cuenta (un reenvío de solo un archivo no ofrece crearla).

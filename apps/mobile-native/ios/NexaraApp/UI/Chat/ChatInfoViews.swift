@@ -506,7 +506,7 @@ struct ChatInfoMensajeSheet: View {
 
     private var resumen: String {
         let texto = ChatMarkup.readable(ChatV2Rules.textoVisible(cuerpo: mensaje.body, nombreAdjunto: mensaje.attachmentName))
-        return texto.nilIfEmpty ?? mensaje.attachmentName.nilIfEmpty ?? "Mensaje"
+        return texto.nilIfEmpty ?? ChatMedios.etiqueta(mensaje.attachmentName) ?? mensaje.attachmentName.nilIfEmpty ?? "Mensaje"
     }
 
     var body: some View {

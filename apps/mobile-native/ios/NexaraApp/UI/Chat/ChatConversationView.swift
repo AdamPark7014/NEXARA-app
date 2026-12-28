@@ -292,22 +292,40 @@ struct ChatComposeBar: View {
         escribiendo = true
     }
 
-    /// El campo con «@» y la cámara adentro, igual que en Android; al escribir, la cámara deja su lugar al texto.
+    /// El campo con stickers y la cámara adentro, igual que en Android; al escribir dejan su lugar al texto. La lista de
+    /// personas sale sola al escribir @. La cámara: un toque toma una foto; mantenerla apretada graba un mensaje de video.
     private var campo: some View {
         HStack(alignment: .bottom, spacing: 0) {
             campoDeTexto
-            if arroba?.conBoton == true {
-                botonDelCampo("at", "Mencionar a alguien", id: "chat-mencionar") {
-                    draft = ChatArroba.empezar(draft)
-                    escribiendo = true
-                }
+            if !hayTexto && mosaicos.contains(.stickers) {
+                botonDelCampo("face.smiling", "Stickers", id: "chat-stickers") { onPick(.stickers) }
             }
-            if !hayTexto && mosaicos.contains(.camara) {
-                botonDelCampo("camera", "Tomar una foto", id: "chat-camara") { onPick(.camara) }
-            }
+            if !hayTexto && mosaicos.contains(.camara) { botonDeCamara }
         }
         // Campo de vidrio (maqueta premium): material + velo de tarjeta + filo.
         .background { NxVidrioFondo(forma: RoundedRectangle(cornerRadius: 22, style: .continuous)) }
+    }
+
+    /// Gestos y no un `Button`: un botón también contaría el toque al soltar después de mantenerlo.
+    private var botonDeCamara: some View {
+        Image(systemName: "camera")
+            .font(.system(size: 18, weight: .regular))
+            .foregroundStyle(NxColors.muted)
+            .frame(width: 40, height: NxMetrics.minTap)
+            .contentShape(Rectangle())
+            .onTapGesture { if canAttach { onPick(.camara) } }
+            .onLongPressGesture(minimumDuration: 0.35) {
+                guard canAttach else { return }
+                NxHaptics.tick()
+                onPick(.video)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Tomar una foto")
+            .accessibilityHint("Mantén apretado para grabar un mensaje de video")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { if canAttach { onPick(.camara) } }
+            .accessibilityAction(named: "Grabar un mensaje de video") { if canAttach { onPick(.video) } }
+            .accessibilityIdentifier("chat-camara")
     }
 
     private func botonDelCampo(_ simbolo: String, _ nombre: String, id: String, accion: @escaping () -> Void) -> some View {
@@ -440,6 +458,8 @@ struct ChatConversationView: View {
     @State private var showPhotos = false
     @State private var showPdf = false
     @State private var showCamera = false
+    @State private var grabarVideo = false
+    @State private var verStickers = false
     /// Foto del canal (18-12-2026): galería o cámara, aparte de los adjuntos.
     @State private var fotoCanalGaleria = false
     @State private var fotoCanalCamara = false
@@ -585,6 +605,8 @@ struct ChatConversationView: View {
         .task { llamadasActivas = await LlamadasRepository.shared.activo() }
         // La conversación es una pantalla de detalle: la barra de pestañas se va mientras está a la vista.
         .nxOcultaBarraInferior()
+        .modifier(ChatMediosPresentador(store: store, grabando: $grabarVideo, stickers: $verStickers))
+        .modifier(NxAvisoCorto(mensaje: $store.avisoCorto))
         .modifier(ChatAttachmentPresenter(viewer: viewer, uploading: store.uploading))
         .modifier(ChatAttachmentPickers(
             showPhotos: $showPhotos,
@@ -921,8 +943,7 @@ struct ChatConversationView: View {
                 arroba: ChatArrobaEnBarra(
                     personas: store.mencionables,
                     conNexi: !isDirect && ChatAsistente.sePuedeArrobar(slug: store.channelSlug, estado: store.asistenteEstado),
-                    menciones: $menciones,
-                    conBoton: !isDirect
+                    menciones: $menciones
                 )
             )
         }
@@ -940,6 +961,8 @@ struct ChatConversationView: View {
         case .fotos: showPhotos = true
         case .archivo: showPdf = true
         case .ubicacion: pedirUbicacion()
+        case .video: grabarVideo = true
+        case .stickers: verStickers = true
         case .cotizacion: store.openEntityPicker(kind: "QUOTE")
         case .actividad: store.openEntityPicker(kind: "ACTIVITY")
         case .evidencia: store.openEntityPicker(kind: "EVIDENCE")
@@ -1004,6 +1027,8 @@ struct ChatConversationView: View {
             paseOrigen = msg
         case .info:
             infoMensaje = msg
+        case .guardarSticker:
+            Task { await store.guardarSticker(msg) }
         case .copiar:
             if let texto = ChatAtajos.textoParaCopiar(cuerpo: msg.body, nombreAdjunto: msg.attachmentName) {
                 UIPasteboard.general.string = texto
@@ -1322,6 +1347,8 @@ struct ChatThreadSheet: View {
     @State private var showPhotos = false
     @State private var showPdf = false
     @State private var showCamera = false
+    @State private var grabarVideo = false
+    @State private var verStickers = false
     @State private var reactors: ChatReactorsItem?
     @State private var crearOrigen: ChatActividadOrigen?
     /// «Eliminar» (el CEO cualquiera; los demás el suyo en 24 h): el mensaje que espera su confirmación.
@@ -1346,6 +1373,8 @@ struct ChatThreadSheet: View {
         case .fotos: showPhotos = true
         case .archivo: showPdf = true
         case .ubicacion: break
+        case .video: grabarVideo = true
+        case .stickers: verStickers = true
         case .cotizacion: store.openEntityPicker(kind: "QUOTE")
         case .actividad: store.openEntityPicker(kind: "ACTIVITY")
         case .evidencia: store.openEntityPicker(kind: "EVIDENCE")
@@ -1391,6 +1420,8 @@ struct ChatThreadSheet: View {
         .sheet(item: cotizacionBinding) { item in
             ChatCotizacionSheet(item: item) { ligaSheets.cotizacion = nil }
         }
+        .modifier(ChatMediosPresentador(store: store, grabando: $grabarVideo, stickers: $verStickers))
+        .modifier(NxAvisoCorto(mensaje: $store.avisoCorto))
         .modifier(ChatAttachmentPresenter(viewer: viewer, uploading: store.uploading))
         .modifier(ChatAttachmentPickers(
             showPhotos: $showPhotos,
@@ -1502,8 +1533,7 @@ struct ChatThreadSheet: View {
             onNota: { nota in store.enviarNota(nota) },
             // Nexi no contesta dentro de un hilo: ahí no se ofrece.
             arroba: ChatArrobaEnBarra(
-                personas: store.mencionables, conNexi: false, menciones: $menciones,
-                conBoton: store.selectedChannel?.isDirect != true
+                personas: store.mencionables, conNexi: false, menciones: $menciones
             )
         )
         .background(NxColors.surface.ignoresSafeArea(edges: .bottom))
@@ -1526,7 +1556,8 @@ struct ChatThreadSheet: View {
             onShowReactors: { msg, emoji in reactors = ChatReactorsItem(reactions: msg.reactions, initialEmoji: emoji) },
             onCrearActividad: { msg in crearOrigen = ChatActividadOrigen(mensaje: msg) },
             onDelete: accionEliminar,
-            onInfo: { msg in infoMensaje = msg }
+            onInfo: { msg in infoMensaje = msg },
+            onGuardarSticker: { msg in Task { await store.guardarSticker(msg) } }
         )
     }
 

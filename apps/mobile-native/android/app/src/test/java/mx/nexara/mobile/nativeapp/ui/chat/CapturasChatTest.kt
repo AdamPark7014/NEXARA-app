@@ -239,7 +239,7 @@ class CapturasChatTest {
         ChatComposeBar(
             draft = "", onDraftChange = {}, onSend = {}, onPickActivity = {}, onPickEvidence = {}, attachMenuExpanded = false,
             onAttachClick = {}, onAttachMenuDismiss = {}, onPickImage = {}, onPickPdf = {}, placeholder = "Escribe un mensaje", sending = false, uploading = false,
-            nota = rememberNotaDeVoz { _, _ -> }, adjuntarEnHoja = true, arroba = ChatArrobaEnBarra(emptyList(), conNexi = true, mutableListOf()), onPickCamera = {},
+            nota = rememberNotaDeVoz { _, _ -> }, adjuntarEnHoja = true, arroba = ChatArrobaEnBarra(emptyList(), conNexi = true, mutableListOf()), onPickCamera = {}, onGrabarVideo = {}, onStickers = {},
         )
     }
 
@@ -272,7 +272,7 @@ class CapturasChatTest {
     @Composable
     private fun Adjuntar() {
         HojaDeCaptura(titulo = "Adjuntar", subtitulo = null, fondo = { Column(Modifier.fillMaxSize()) { Conversacion() } }) {
-            ChatAdjuntarContenido(onCamara = {}, onFotos = {}, onArchivo = {}, onUbicacion = {}, onCotizacion = {}, onActividad = {}, onEvidencia = {}, onMasLigas = {})
+            ChatAdjuntarContenido(onCamara = {}, onFotos = {}, onArchivo = {}, onUbicacion = {}, onCotizacion = {}, onActividad = {}, onEvidencia = {}, onMasLigas = {}, onVideo = {}, onStickers = {})
             Spacer(Modifier.height(12.dp))
         }
     }
@@ -280,6 +280,25 @@ class CapturasChatTest {
     @Test fun adjuntarClaro() = capturar("chat-adjuntar", false) { Box(Modifier.fillMaxSize()) { Adjuntar() } }
     @Test fun adjuntarOscuro() = capturar("chat-adjuntar", true) { Box(Modifier.fillMaxSize()) { Adjuntar() } }
     @Test fun adjuntarLetraGrandeClaro() = capturar("chat-adjuntar-letra-grande", false, fontScale = 1.3f) { Box(Modifier.fillMaxSize()) { Adjuntar() } }
+
+    // ── Stickers ────────────────────────────────────────────────────────────
+
+    @Composable
+    private fun Stickers(recortando: Boolean) {
+        HojaDeCaptura(titulo = if (recortando) "Crear sticker" else "Stickers", subtitulo = null, fondo = { Column(Modifier.fillMaxSize()) { Conversacion() } }) {
+            if (recortando) {
+                val foto = android.graphics.Bitmap.createBitmap(400, 300, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF2F8A5B.toInt()) }
+                ChatRecortarSticker(foto, RecorteSticker(circulo = true), {}, null)
+            } else {
+                ChatStickersContenido(emptyList(), null, {}, {}, {}, {})
+            }
+        }
+    }
+
+    @Test fun stickersClaro() = capturar("chat-stickers", false) { Box(Modifier.fillMaxSize()) { Stickers(false) } }
+    @Test fun stickersOscuro() = capturar("chat-stickers", true) { Box(Modifier.fillMaxSize()) { Stickers(false) } }
+    @Test fun recortarStickerClaro() = capturar("chat-sticker-recorte", false) { Box(Modifier.fillMaxSize()) { Stickers(true) } }
+    @Test fun recortarStickerLetraGrandeClaro() = capturar("chat-sticker-recorte-letra-grande", false, fontScale = 1.3f) { Box(Modifier.fillMaxSize()) { Stickers(true) } }
 
     // ── 5 · Reenviar ────────────────────────────────────────────────────────
 

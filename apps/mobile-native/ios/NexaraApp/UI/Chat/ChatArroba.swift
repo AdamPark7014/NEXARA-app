@@ -102,12 +102,6 @@ enum ChatArroba {
         return lista
     }
 
-    /// El botón @: la agrega al final, separada de lo que hubiera antes.
-    static func empezar(_ texto: String) -> String {
-        guard let ultima = texto.last, !ultima.isWhitespace else { return texto + "@" }
-        return texto + " @"
-    }
-
     /// Cambia lo que se iba escribiendo por «@Nombre ».
     static func poner(_ texto: String, _ c: Consulta, _ s: Sugerencia) -> String {
         let letras = Array(texto)
@@ -129,8 +123,6 @@ struct ChatArrobaEnBarra {
     let conNexi: Bool
     /// Las del borrador: al elegir a alguien se agrega aquí y viaja con su código al enviar.
     let menciones: Binding<[ChatMarkup.MencionBorrador]>
-    /// Botón @ dentro del campo; en un directo sobra (escribir @ sigue sirviendo).
-    var conBoton = true
 }
 
 /// La lista que sale arriba del redactor al escribir @: Nexi destacada primero y luego la gente.

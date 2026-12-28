@@ -56,6 +56,7 @@ enum ChatFijadoRules {
             .joined(separator: " ")
         if texto.isEmpty {
             if mensaje.attachmentName.isEmpty && mensaje.attachmentUrl.isEmpty { return "Mensaje" }
+            if let etiqueta = ChatMedios.etiqueta(mensaje.attachmentName) { return etiqueta }
             return ChatV2Rules.esNotaDeVoz(nombre: mensaje.attachmentName) ? "Nota de voz" : "Archivo adjunto"
         }
         if texto.count > maximo {
@@ -654,7 +655,7 @@ enum ChatMenuGuarda {
 
 enum ChatMenuRules {
     enum Accion: Equatable {
-        case responder, reenviar, copiar, fijar, desfijar, verHilo, crearActividad, pasarCarril, info, editar, verReacciones, eliminar
+        case responder, reenviar, copiar, fijar, desfijar, verHilo, crearActividad, pasarCarril, info, guardarSticker, editar, verReacciones, eliminar
     }
 
     /// Las seis reacciones de la barra del menú (maqueta) y las que salen con «más».
@@ -673,7 +674,8 @@ enum ChatMenuRules {
         puedeEliminar: Bool,
         tieneReacciones: Bool,
         puedeReenviar: Bool,
-        puedePasarCarril: Bool = false
+        puedePasarCarril: Bool = false,
+        esSticker: Bool = false
     ) -> [Accion] {
         var lista: [Accion] = [.responder]
         if puedeReenviar { lista.append(.reenviar) }
@@ -684,6 +686,7 @@ enum ChatMenuRules {
         if puedePasarCarril { lista.append(.pasarCarril) }
         // Quién lo vio y quién no; también deslizando a la izquierda (27-12-2026).
         lista.append(.info)
+        if esSticker { lista.append(.guardarSticker) }
         if esPropio && !esNota { lista.append(.editar) }
         if tieneReacciones { lista.append(.verReacciones) }
         if puedeEliminar { lista.append(.eliminar) }
@@ -701,7 +704,9 @@ enum ChatMenuRules {
         conPasarCarril: Bool = false
     ) -> [Accion] {
         let propio = !mensaje.asistente && mensaje.authorId == miId
-        let nota = ChatV2Rules.esNotaDeVoz(nombre: mensaje.attachmentName)
+        // Una nota, un video o un sticker no tienen texto que editar.
+        let nota = ChatMedios.etiqueta(mensaje.attachmentName) != nil
+            || ChatV2Rules.esNotaDeVoz(nombre: mensaje.attachmentName)
             || (mensaje.attachmentName.isEmpty && ChatV2Rules.esNotaDeVoz(nombre: mensaje.attachmentUrl))
         let copiable = ChatAtajos.textoParaCopiar(cuerpo: mensaje.body, nombreAdjunto: mensaje.attachmentName) != nil
         let actividad = conActividad
@@ -717,7 +722,8 @@ enum ChatMenuRules {
             puedeEliminar: conEliminar && ChatAtajos.puedeEliminar(mensaje, miId: miId),
             tieneReacciones: !mensaje.reactions.isEmpty,
             puedeReenviar: conReenviar && ChatReenvio.puedeReenviar(mensaje),
-            puedePasarCarril: conPasarCarril
+            puedePasarCarril: conPasarCarril,
+            esSticker: ChatMedios.esSticker(url: mensaje.attachmentUrl)
         )
     }
 
@@ -732,6 +738,7 @@ enum ChatMenuRules {
         case .crearActividad: return "Crear actividad desde este mensaje"
         case .pasarCarril: return "Pasar a otro carril"
         case .info: return "Info del mensaje"
+        case .guardarSticker: return "Guardar en mis stickers"
         case .editar: return "Editar"
         case .verReacciones: return "Ver reacciones"
         case .eliminar: return "Eliminar"
@@ -749,6 +756,7 @@ enum ChatMenuRules {
         case .crearActividad: return "sparkles"
         case .pasarCarril: return "arrow.left.arrow.right"
         case .info: return "info.circle"
+        case .guardarSticker: return "face.smiling"
         case .editar: return "pencil"
         case .verReacciones: return "person.2"
         case .eliminar: return "trash"
@@ -767,6 +775,7 @@ enum ChatMenuRules {
         case .crearActividad: return "actividad"
         case .pasarCarril: return "carril"
         case .info: return "info"
+        case .guardarSticker: return "sticker"
         case .editar: return "editar"
         case .verReacciones: return "reacciones"
         case .eliminar: return "eliminar"

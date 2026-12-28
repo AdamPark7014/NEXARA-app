@@ -190,6 +190,12 @@ final class ChatStore: ObservableObject {
     @Published private(set) var ultimaActualizacion: Date?
     /// Aviso de abajo de la lista («Silenciaste operaciones» con su «Deshacer»).
     @Published var avisoLista: ChatAvisoLista?
+    /// Mi colección; `nil` = todavía no se pide.
+    @Published private(set) var stickers: [ChatStickerPropio]?
+    @Published private(set) var stickersError: String?
+    @Published private(set) var creandoSticker = false
+    /// «Guardado en tus stickers.»
+    @Published var avisoCorto: String?
 
     // MARK: «@ Menciones» de la lista: los mensajes donde me arrobaron (27-12-2026)
     @Published private(set) var showMentions = false
@@ -966,12 +972,106 @@ final class ChatStore: ObservableObject {
         Task { await subirNota(pendiente.id) }
     }
 
+    /// Un mensaje de video ya revisado: sale igual que una nota de voz, con su «Subiendo…» y su «Reintentar».
+    func enviarVideo(_ video: ChatVideoGrabado) {
+        guard let channel = selectedChannel else { return }
+        let padre = threadRoot?.id ?? replyTo?.id
+        let pendiente = ChatPendiente(
+            id: UUID(),
+            channelId: channel.id,
+            parentId: padre,
+            tipo: .video,
+            texto: "",
+            archivo: video.archivo,
+            nombreArchivo: "mensaje-de-video.mp4",
+            duracionMs: video.duracionMs,
+            estado: .enviando,
+            creadoEn: NxClock.now,
+            audienciaId: padre == nil ? carrilDeEnvio?.id : nil
+        )
+        agregarPendiente(pendiente)
+        replyTo = nil
+        Task { await subirNota(pendiente.id) }
+    }
+
+    // MARK: Stickers
+
+    func cargarStickers() async {
+        stickersError = nil
+        do {
+            stickers = try await ChatRepository.shared.stickers()
+        } catch {
+            stickersError = error.toUserMessage(fallback: "No se pudieron leer tus stickers")
+        }
+    }
+
+    func crearSticker(png: Data, forma: String) async -> Bool {
+        guard !creandoSticker else { return false }
+        creandoSticker = true
+        stickersError = nil
+        defer { creandoSticker = false }
+        do {
+            agregarSticker(try await ChatRepository.shared.crearSticker(png: png, forma: forma))
+            return true
+        } catch {
+            stickersError = error.toUserMessage(fallback: "No se pudo crear el sticker")
+            return false
+        }
+    }
+
+    func quitarSticker(_ sticker: ChatStickerPropio) async {
+        let antes = stickers
+        stickersError = nil
+        stickers?.removeAll { $0.id == sticker.id }
+        do {
+            try await ChatRepository.shared.quitarSticker(id: sticker.id)
+        } catch {
+            stickers = antes
+            stickersError = error.toUserMessage(fallback: "No se pudo quitar el sticker")
+        }
+    }
+
+    /// El sticker que mandó alguien, a los míos.
+    func guardarSticker(_ msg: ChatMessageRow) async {
+        do {
+            agregarSticker(try await ChatRepository.shared.guardarSticker(messageId: msg.id))
+            avisoCorto = "Guardado en tus stickers."
+        } catch {
+            avisoCorto = error.toUserMessage(fallback: "No se pudo guardar el sticker")
+        }
+    }
+
+    private func agregarSticker(_ nuevo: ChatStickerPropio) {
+        guard stickers != nil, nuevo.id > 0 else { return }
+        stickers = [nuevo] + (stickers ?? []).filter { $0.id != nuevo.id }
+    }
+
+    func enviarSticker(_ sticker: ChatStickerPropio) async {
+        guard let channel = selectedChannel else { return }
+        let padre = threadRoot?.id ?? replyTo?.id
+        do {
+            let msg = try await ChatRepository.shared.postMessage(
+                channelId: channel.id,
+                body: "",
+                parentId: padre,
+                attachmentUrl: sticker.url,
+                attachmentName: ChatMedios.nombreSticker,
+                audienciaId: padre == nil ? carrilDeEnvio?.id : nil
+            )
+            replyTo = nil
+            applySent(msg, parentId: padre)
+            await refreshMessages(channelId: channel.id)
+        } catch {
+            avisoCorto = error.toUserMessage(fallback: "No se pudo enviar el sticker")
+        }
+    }
+
     /// Reintenta lo que quedó con error (o esperando señal).
     func reintentarPendiente(_ id: UUID) {
         guard let pendiente = pendientes.first(where: { $0.id == id }) else { return }
         actualizarPendiente(id) { $0.estado = .enviando }
         switch pendiente.tipo {
-        case .nota:
+        case .nota, .video:
             Task { await subirNota(id) }
         case .texto:
             Task {
@@ -1010,9 +1110,11 @@ final class ChatStore: ObservableObject {
             // La duración real de la grabación viaja al subir el audio y otra vez al crear el mensaje. Si el
             // mensaje se encola sin señal, el JSON guardado ya lleva `duracionMs`.
             let duracion = ChatV2Rules.duracionParaApi(pendiente.duracionMs)
-            let subida = try await ChatRepository.shared.uploadAttachment(
-                data: datos, fileName: pendiente.nombreArchivo, mimeType: "audio/mp4", duracionMs: duracion
-            )
+            let subida = pendiente.tipo == .video
+                ? try await ChatRepository.shared.subirVideo(data: datos, duracionMs: pendiente.duracionMs)
+                : try await ChatRepository.shared.uploadAttachment(
+                    data: datos, fileName: pendiente.nombreArchivo, mimeType: "audio/mp4", duracionMs: duracion
+                )
             let msg = try await ChatRepository.shared.postMessage(
                 channelId: pendiente.channelId,
                 body: "",
@@ -1028,7 +1130,7 @@ final class ChatStore: ObservableObject {
             await refreshMessages(channelId: pendiente.channelId)
         } catch {
             actualizarPendiente(id) {
-                $0.estado = .fallo(error.toUserMessage(fallback: "No se pudo enviar la nota de voz"))
+                $0.estado = .fallo(error.toUserMessage(fallback: pendiente.tipo == .video ? "No se pudo enviar el video" : "No se pudo enviar la nota de voz"))
             }
         }
     }
@@ -1048,7 +1150,7 @@ final class ChatStore: ObservableObject {
 
     /// Reintenta las notas que esperaban señal.
     func reintentarNotasPendientes() {
-        for item in pendientes where item.tipo == .nota {
+        for item in pendientes where item.tipo != .texto {
             if case .fallo = item.estado { reintentarPendiente(item.id) }
         }
     }

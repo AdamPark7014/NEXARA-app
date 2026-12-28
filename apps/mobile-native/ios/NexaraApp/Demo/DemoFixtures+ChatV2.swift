@@ -132,12 +132,17 @@ extension DemoStore {
 
     /// `POST chat/ligas` y `POST chat/upload` de una nota de voz; `nil` = lo atiende el chat de siempre.
     func routeChatV2(method: String, parts: [String], json: DemoJSON, body: Data?) -> DemoJSON? {
+        if method == "GET", parts.count == 2, parts[1] == "stickers" { return dj(["stickers": [DemoJSON](), "tope": 100]) }
         guard method == "POST", parts.count == 2 else { return nil }
         switch parts[1] {
         case "ligas":
             return fxChatLigas(refs: json["refs"] as? [String] ?? [])
         case "upload":
             return fxChatSubidaDeAudio(body: body)
+        case "stickers":
+            guard var sticker = fxChatSubidaDeAudio(body: body) else { return nil }
+            sticker["id"] = Int(Date().timeIntervalSince1970 * 1000)
+            return sticker
         default:
             return nil
         }
@@ -216,7 +221,8 @@ extension DemoStore {
               let marcador = body.range(of: Data("filename=\"".utf8)),
               let cierreNombre = body.range(of: Data("\"".utf8), in: marcador.upperBound..<body.endIndex) else { return nil }
         let nombre = String(decoding: body[marcador.upperBound..<cierreNombre.lowerBound], as: UTF8.self)
-        guard ChatV2Rules.esNotaDeVoz(nombre: nombre),
+        let medio = nombre == "sticker.png" ? "image/png" : (ChatMedios.etiqueta(nombre) != nil ? "video/mp4" : nil)
+        guard medio != nil || ChatV2Rules.esNotaDeVoz(nombre: nombre),
               let cabeceras = body.range(of: Data("\r\n\r\n".utf8), in: cierreNombre.upperBound..<body.endIndex),
               let finDePrimeraLinea = body.range(of: Data("\r\n".utf8)) else { return nil }
         let frontera = body[body.startIndex..<finDePrimeraLinea.lowerBound]
@@ -224,7 +230,7 @@ extension DemoStore {
         guard let fin = body.range(of: cierre, options: .backwards),
               cabeceras.upperBound <= fin.lowerBound else { return nil }
         let audio = Data(body[cabeceras.upperBound..<fin.lowerBound])
-        let tipo = nombre.lowercased().hasSuffix(".wav") ? "audio/wav" : "audio/mp4"
+        let tipo = medio ?? (nombre.lowercased().hasSuffix(".wav") ? "audio/wav" : "audio/mp4")
         let duracion: Any = duracionDeSubida(en: body).map { $0 as Any } ?? NSNull()
         return dj([
             "url": "data:\(tipo);base64,\(audio.base64EncodedString())",

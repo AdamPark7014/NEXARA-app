@@ -119,7 +119,7 @@ export function ondaDeAdorno(semilla: string, barras = 28): number[] {
   return out;
 }
 
-export type VistaPreviaFila = { tipo: "texto" | "voz" | "foto" | "archivo"; texto: string };
+export type VistaPreviaFila = { tipo: "texto" | "voz" | "foto" | "video" | "archivo"; texto: string };
 
 /**
  * Lo que dice la segunda línea de una fila. Un adjunto sin texto se guarda como «Archivo: nombre»;
@@ -131,11 +131,13 @@ export function vistaPreviaDeFila(preview: string | null | undefined): VistaPrev
   const m = /^Archivo:\s*(.+)$/i.exec(crudo);
   if (m) {
     const nombre = m[1]!.trim();
+    if (nombre.startsWith("mensaje-de-video.")) return { tipo: "video", texto: "Mensaje de video" };
+    if (nombre === "sticker.webp") return { tipo: "texto", texto: "Sticker" };
     if (esNotaDeVoz(nombre)) return { tipo: "voz", texto: "Nota de voz" };
     if (IMAGEN.test(nombre)) return { tipo: "foto", texto: "Foto" };
     return { tipo: "archivo", texto: nombre };
   }
-  return { tipo: "texto", texto: crudo };
+  return { tipo: crudo === "Mensaje de video" ? "video" : "texto", texto: crudo };
 }
 
 export type FiltroLista = "todos" | "noleidos" | "directos" | "canales";

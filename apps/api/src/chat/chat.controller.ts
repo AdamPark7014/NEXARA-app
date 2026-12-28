@@ -19,6 +19,9 @@ import { AuthGuard } from '@nestjs/passport';
 import { FileInterceptor } from '../common/files/interceptores-subida.js';
 import { revisarParaCliente } from './guardia-cliente.js';
 import { ChatService } from './chat.service.js';
+import { leerDuracionMs } from './nota-de-voz.js';
+import { StickersService } from './stickers.service.js';
+import { VideosChatService } from './videos-chat.service.js';
 import { CurrentUser } from '../common/current-user.decorator.js';
 import { CurrentCompanyId } from '../common/tenant/current-company.decorator.js';
 import { StaffOnlyGuard } from '../common/security/staff-only.guard.js';
@@ -39,6 +42,8 @@ export class ChatController {
   constructor(
     private readonly chat: ChatService,
     private readonly ligas: LigasService,
+    private readonly stickers: StickersService,
+    private readonly videos: VideosChatService,
   ) {}
 
   @Get('channels')
@@ -428,11 +433,57 @@ export class ChatController {
     return this.ligas.resolver(user, companyId, body?.refs);
   }
 
+  /** Mi colección de stickers, los más nuevos primero. */
+  @Get('stickers')
+  misStickers(@CurrentUser() user: { id: number }, @CurrentCompanyId() companyId: number | null) {
+    return this.stickers.mios(user.id, companyId);
+  }
+
+  /** Crear un sticker con una foto: `x`, `y`, `lado` (fracciones de la foto) y `forma` (cuadro, circulo o libre). */
+  @Post('stickers')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 20 * 1024 * 1024 } }))
+  crearSticker(
+    @CurrentUser() user: { id: number },
+    @CurrentCompanyId() companyId: number | null,
+    @UploadedFile() file?: MulterFile,
+    @Body() body?: { x?: unknown; y?: unknown; lado?: unknown; forma?: unknown },
+  ) {
+    if (!file?.buffer?.length) throw new BadRequestException('Elige una foto');
+    return this.stickers.crear(user.id, companyId, file, body ?? {});
+  }
+
+  /** Guardar en mi colección el sticker de un mensaje. */
+  @Post('messages/:id/sticker')
+  @HttpCode(200)
+  guardarSticker(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: { id: number },
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    return this.stickers.guardarDeMensaje(user.id, companyId, id);
+  }
+
+  @Delete('stickers/:id')
+  quitarSticker(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: { id: number },
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    return this.stickers.quitar(user.id, companyId, id);
+  }
+
   @Post('upload')
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 20 * 1024 * 1024 } }))
-  upload(@UploadedFile() file?: MulterFile, @Body() body?: { duracionMs?: unknown }) {
+  async upload(@UploadedFile() file?: MulterFile, @Body() body?: { duracionMs?: unknown; medio?: unknown }) {
     if (!file) {
       throw new BadRequestException('Archivo requerido');
+    }
+    // Mensaje de video (mantener apretada la cámara): va a su carpeta y de ahí a Backblaze.
+    if (body?.medio === 'video') {
+      const duracion = leerDuracionMs(body.duracionMs);
+      if (!duracion.ok) throw new BadRequestException(duracion.error);
+      const video = await this.videos.guardar(file);
+      return { url: video.url, name: video.nombre, mime: video.mime, size: file.size, duracionMs: duracion.valor };
     }
     // Campo de texto opcional del formulario multipart: la duración de una nota de voz, en ms.
     return this.chat.saveAttachment(file, body?.duracionMs);

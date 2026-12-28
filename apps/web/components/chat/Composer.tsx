@@ -9,6 +9,7 @@ import FormatToolbar from "./FormatToolbar";
 import { ChatIcon, type ChatIconName } from "./ChatIcons";
 import { accionDeAtajo, aplicarFormato, type AccionFormato } from "./formato";
 import { attachmentHref, formatFileSize, isImageAttachment } from "./chat-utils";
+import type { StickerPropio } from "./chat-medios";
 import type { Attachment, MentionEntity } from "./types";
 
 type Props = {
@@ -24,6 +25,10 @@ type Props = {
   onPickFile: (file: File | undefined) => void;
   onSend: () => void;
   onSticker: (emoji: string) => void;
+  /** Mis stickers, los hechos con fotos. */
+  stickersPropios?: { token: string; onEnviar: (s: StickerPropio) => void };
+  /** Abrir la cámara para un mensaje de video; sin él no se ofrece (el navegador no graba). */
+  onVideo?: () => void;
   sendDisabled: boolean;
   sendLabel: string;
   emojiOpen: boolean;
@@ -64,6 +69,8 @@ export default function Composer({
   onPickFile,
   onSend,
   onSticker,
+  stickersPropios,
+  onVideo,
   sendDisabled,
   sendLabel,
   emojiOpen,
@@ -200,6 +207,21 @@ export default function Composer({
                   <ChatIcon name="image" size={16} />
                   Foto o archivo
                 </button>
+                {onVideo ? (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={styles.menuItem}
+                    disabled={uploading}
+                    onClick={() => {
+                      setAdjuntarAbierto(false);
+                      onVideo();
+                    }}
+                  >
+                    <ChatIcon name="camera" size={16} />
+                    Mensaje de video
+                  </button>
+                ) : null}
                 {LIGAS.map((l) => (
                   <button
                     key={l.kind}
@@ -271,6 +293,7 @@ export default function Composer({
                   textareaRef.current?.focus();
                 }}
                 onSticker={onSticker}
+                propios={stickersPropios}
                 onClose={onCloseEmoji}
               />
             ) : null}

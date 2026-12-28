@@ -30,11 +30,13 @@ import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.EmojiEmotions
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Photo
 import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Receipt
 import androidx.compose.material.icons.outlined.Tag
@@ -402,6 +404,8 @@ internal fun ChatAdjuntarContenido(
     onEvidencia: () -> Unit,
     onMasLigas: () -> Unit,
     modifier: Modifier = Modifier,
+    onVideo: (() -> Unit)? = null,
+    onStickers: (() -> Unit)? = null,
 ) {
     val c = NxTheme.colors
     Column(modifier.fillMaxWidth().padding(horizontal = NxMedidas.MargenLateral), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -411,6 +415,13 @@ internal fun ChatAdjuntarContenido(
             ChatBaldosaAccion(Icons.AutoMirrored.Outlined.InsertDriveFile, "Archivo", 0xFFB8732E, onArchivo, Modifier.weight(1f))
             if (onUbicacion != null) ChatBaldosaAccion(Icons.Filled.LocationOn, "Ubicación", 0xFFC1463D, onUbicacion, Modifier.weight(1f), nuevo = true)
             else Spacer(Modifier.weight(1f))
+        }
+        if (onVideo != null && onStickers != null) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                ChatBaldosaAccion(Icons.Outlined.Videocam, "Video", 0xFF7B52A6, onVideo, Modifier.weight(1f))
+                ChatBaldosaAccion(Icons.Outlined.EmojiEmotions, "Stickers", 0xFFB8732E, onStickers, Modifier.weight(1f))
+                Spacer(Modifier.weight(2f))
+            }
         }
         Text(
             "LIGAS DEL SISTEMA",
@@ -432,7 +443,7 @@ internal fun ChatAdjuntarContenido(
         ) {
             Icon(Icons.Outlined.Mic, contentDescription = null, tint = c.muted, modifier = Modifier.size(18.dp))
             Text(
-                "Nota de voz: mantén presionado el micrófono.",
+                "Mantén presionado el micrófono para una nota de voz, o la cámara para un video.",
                 style = MaterialTheme.typography.bodySmall,
                 color = c.muted,
                 modifier = Modifier.weight(1f),

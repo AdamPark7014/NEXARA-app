@@ -27,6 +27,8 @@ struct ChatMessageActions {
     var onMenu: ((ChatMessageRow) -> Void)? = nil
     /// «Info del mensaje»: quién lo vio y quién no (27-12-2026). También deslizando a la izquierda.
     var onInfo: ((ChatMessageRow) -> Void)? = nil
+    /// «Guardar en mis stickers»; sale solo en un sticker.
+    var onGuardarSticker: ((ChatMessageRow) -> Void)? = nil
 }
 
 /// Las tres reacciones del menú NATIVO de mantener pulsado (el del hilo). El menú premium de la conversación usa las
@@ -463,7 +465,14 @@ struct ChatMessageCard: View {
                 Label("Info del mensaje", systemImage: "info.circle")
             }
         }
-        if isOwn && !esNota {
+        if let guardar = actions.onGuardarSticker, ChatMedios.esSticker(url: msg.attachmentUrl) {
+            Button {
+                guardar(msg)
+            } label: {
+                Label("Guardar en mis stickers", systemImage: "face.smiling")
+            }
+        }
+        if isOwn && !esNota && ChatMedios.etiqueta(msg.attachmentName) == nil {
             Button {
                 actions.onEdit(msg)
             } label: {
@@ -507,7 +516,16 @@ struct ChatMessageCard: View {
         let url = msg.attachmentUrl.trimmingCharacters(in: .whitespacesAndNewlines)
         let name = msg.attachmentName.nilIfEmpty ?? "Adjunto"
         if !url.isEmpty {
-            if esNota {
+            if ChatMedios.esVideo(url: url, nombre: msg.attachmentName) {
+                ChatVideoRedondo(
+                    url: url, nombre: msg.attachmentName, duracionMs: msg.duracionMs, propia: isOwn, bloqueado: toquesBloqueados
+                )
+            } else if ChatMedios.esSticker(url: url, nombre: msg.attachmentName) {
+                AuthenticatedImage(url: url, contentMode: .fit, background: Color.clear)
+                    .frame(width: 144, height: 144)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Sticker")
+            } else if esNota {
                 ChatNotaDeVozReproductor(
                     url: url,
                     nombre: msg.attachmentName.nilIfEmpty ?? url,
@@ -655,7 +673,9 @@ struct ChatPendienteBurbuja: View {
     let onReintentar: () -> Void
     let onDescartar: () -> Void
 
-    private var esNota: Bool { pendiente.tipo == .nota }
+    /// Una nota de voz o un mensaje de video: se sube un archivo y no hay texto.
+    private var esNota: Bool { pendiente.tipo != .texto }
+    private var esVideo: Bool { pendiente.tipo == .video }
 
     private var hayFallo: Bool {
         if case .fallo = pendiente.estado { return true }
@@ -674,11 +694,11 @@ struct ChatPendienteBurbuja: View {
             VStack(alignment: .leading, spacing: 4) {
                 if esNota {
                     HStack(spacing: 8) {
-                        Image(systemName: "mic.fill")
+                        Image(systemName: esVideo ? "video.fill" : "mic.fill")
                             .font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(NxColors.brandText)
                             .accessibilityHidden(true)
-                        Text("Nota de voz · \(ChatV2Rules.reloj(milisegundos: pendiente.duracionMs))")
+                        Text("\(esVideo ? "Mensaje de video" : "Nota de voz") · \(ChatV2Rules.reloj(milisegundos: pendiente.duracionMs))")
                             .font(NxV2Type.lectura)
                             .monospacedDigit()
                             .foregroundStyle(NxColors.fg)
@@ -697,7 +717,7 @@ struct ChatPendienteBurbuja: View {
                             .font(.system(size: 12, weight: .semibold))
                             .accessibilityHidden(true)
                     }
-                    Text(ChatV2Rules.textoDeEstado(pendiente.estado, esNota: esNota))
+                    Text(ChatV2Rules.textoDeEstado(pendiente.estado, esNota: esNota && !esVideo))
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .font(NxV2Type.nota)

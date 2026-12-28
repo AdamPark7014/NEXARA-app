@@ -180,6 +180,24 @@ class ChatRepository(context: Context) {
         return api.uploadAttachment(part, parteDeDuracion(duracionMs))
     }
 
+    suspend fun subirVideo(archivo: File, duracionMs: Long): ChatUploadResponse = api.subirVideo(
+        MultipartBody.Part.createFormData("file", "mensaje-de-video.mp4", archivo.asRequestBody("video/mp4".toMediaType())),
+        MultipartBody.Part.createFormData("medio", "video"),
+        parteDeDuracion(duracionMs),
+    )
+
+    suspend fun stickers() = api.stickers().stickers
+
+    /** [forma]: «cuadro» o «circulo». */
+    suspend fun crearSticker(png: File, forma: String) = api.crearSticker(
+        MultipartBody.Part.createFormData("file", "sticker.png", png.asRequestBody("image/png".toMediaType())),
+        MultipartBody.Part.createFormData("forma", forma),
+    )
+
+    suspend fun guardarSticker(messageId: Long) = api.guardarSticker(messageId)
+
+    suspend fun quitarSticker(id: Long) = api.quitarSticker(id).close()
+
     suspend fun toggleReaction(messageId: Long, emoji: String): ChatMessageDto =
         api.toggleReaction(messageId, PostChatReactionBody(emoji))
 

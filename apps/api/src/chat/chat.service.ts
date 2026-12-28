@@ -28,6 +28,7 @@ import { appUrls } from '../common/app-urls.js';
 import { buildReceipts, type ChatReceipt } from './chat-receipt.js';
 import { citaDeRespuesta, motivoParaNoEliminarPropio, puedeEliminarMensajesDeChat } from './chat-delete-permission.js';
 import { AUTOR_ASISTENTE, NOMBRE_ASISTENTE } from './asistente-autor.js';
+import { VIDEO_MAX_MS, esMensajeDeVideo, etiquetaDeMedio, sinNombreDeMedio } from './medios-chat.js';
 import { duracionParaGuardar, esAdjuntoDeAudio, leerDuracionMs } from './nota-de-voz.js';
 import { revisarParaCliente } from './guardia-cliente.js';
 import { audienciaParaGuardar, destinatariosDeAudiencia, filtroAudiencia, vistaPreviaPublica } from './chat-audiencias.js';
@@ -360,7 +361,7 @@ export class ChatService {
 
   /** Texto legible para listas y avisos: menciones y enlaces a su etiqueta, sin emojis. */
   private preview(body: string) {
-    const clean = body
+    const clean = sinNombreDeMedio(body)
       .replace(/\[@?([^\]\n]+)\]\(user:\d+\)/g, '@$1')
       .replace(/\[([^\]\n]+)\]\(([^)]+)\)/g, '$1')
       .replace(/\p{Extended_Pictographic}️?\s?/gu, '')
@@ -529,6 +530,18 @@ export class ChatService {
     if (a?.miembros.includes(userId)) return;
     if (await this.veTodoElChat(userId, companyId)) return;
     throw new NotFoundException('Mensaje no encontrado');
+  }
+
+  /** Un mensaje por id, solo si la persona puede leer su conversación y su carril; si no, `null`. */
+  async mensajeQuePuedeVer(messageId: number, userId: number, companyId?: number | null) {
+    const message = await this.prisma.chatMessage.findFirst({
+      where: { id: messageId, deletedAt: null, ...(companyId != null ? companyWhere(companyId) : {}) },
+      select: { id: true, channelId: true, audienciaId: true, attachmentUrl: true },
+    });
+    if (!message) return null;
+    await this.assertChannelAccess(message.channelId, userId, undefined, companyId);
+    await this.exigirMensajeVisible(message, userId, companyId);
+    return message;
   }
 
   /** Aviso en vivo de un mensaje: a la sala del canal si es de todos; si es de un carril, solo a sus miembros. */
@@ -1225,6 +1238,9 @@ export class ChatService {
     if (body.length > 8000) throw new BadRequestException('Mensaje demasiado largo');
     const duracion = leerDuracionMs(input.duracionMs);
     if (!duracion.ok) throw new BadRequestException(duracion.error);
+    if (esMensajeDeVideo(input.attachmentUrl) && (duracion.valor ?? 0) > VIDEO_MAX_MS) {
+      throw new BadRequestException('Un mensaje de video dura hasta 60 segundos');
+    }
 
     let parentId: number | null = input.parentId ?? null;
     let parent: { audienciaId: number | null } | null = null;
@@ -1589,6 +1605,8 @@ export class ChatService {
   private textoParaAviso(message: { body: string; attachmentUrl: string | null; attachmentName: string | null }) {
     const limpio = this.preview((message.body || '').replace(/\[@([^\]]+)\]\(user:\d+\)/g, '@$1'));
     if (!message.attachmentUrl) return limpio || 'Mensaje nuevo';
+    const medio = etiquetaDeMedio(message.attachmentUrl);
+    if (medio) return limpio && limpio !== medio ? `${medio} · ${limpio}` : medio;
     const esImagen = /\.(jpe?g|png|gif|webp|heic)(\?|$)/i.test(message.attachmentUrl);
     const adjunto = esImagen
       ? 'Foto'

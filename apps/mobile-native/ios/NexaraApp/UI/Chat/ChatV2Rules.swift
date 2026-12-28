@@ -14,7 +14,7 @@ import CoreGraphics
 /// Un mensaje o una nota de voz que todavía no está en el servidor: se ve en la conversación con su reloj, y
 /// si falla, con «Reintentar».
 struct ChatPendiente: Identifiable, Equatable {
-    enum Tipo: Equatable { case texto, nota }
+    enum Tipo: Equatable { case texto, nota, video }
 
     enum Estado: Equatable {
         /// Va en camino (subiendo la nota o esperando la respuesta).
@@ -193,12 +193,14 @@ enum ChatV2Rules {
         if ChatUbicacion.leer(visible) != nil { visible = ChatUbicacion.paraVistaPrevia(visible) }
         guard let base = ChatMarkup.preview(visible) else { return nil }
         if base.isAttachment {
+            if let etiqueta = ChatMedios.etiqueta(base.text) { return .texto(etiqueta) }
             if esNotaDeVoz(nombre: base.text) { return .notaDeVoz(duracionMs: duracionDeNombre(base.text)) }
             return .adjunto(base.text)
         }
         // En un canal la vista previa puede traer al autor delante: «Mariana: Archivo: nota-de-voz-…».
         if let rango = base.text.range(of: "archivo: ", options: .caseInsensitive) {
             let resto = String(base.text[rango.upperBound...])
+            if let etiqueta = ChatMedios.etiqueta(resto) { return .texto(String(base.text[..<rango.lowerBound]) + etiqueta) }
             if esNotaDeVoz(nombre: resto) { return .notaDeVoz(duracionMs: duracionDeNombre(resto)) }
         }
         return .texto(base.text)
@@ -398,7 +400,7 @@ enum ChatV2Rules {
     // MARK: Mosaicos del «+»
 
     enum Mosaico: String, CaseIterable, Identifiable {
-        case camara, fotos, archivo, ubicacion, cotizacion, actividad, evidencia, otrasLigas
+        case camara, fotos, archivo, ubicacion, video, stickers, cotizacion, actividad, evidencia, otrasLigas
 
         var id: String { rawValue }
 
@@ -406,7 +408,7 @@ enum ChatV2Rules {
         var esLiga: Bool {
             switch self {
             case .cotizacion, .actividad, .evidencia, .otrasLigas: return true
-            case .camara, .fotos, .archivo, .ubicacion: return false
+            case .camara, .fotos, .archivo, .ubicacion, .video, .stickers: return false
             }
         }
 
@@ -416,6 +418,8 @@ enum ChatV2Rules {
             case .fotos: return "Fotos"
             case .archivo: return "Archivo"
             case .ubicacion: return "Ubicación"
+            case .video: return "Video"
+            case .stickers: return "Stickers"
             case .cotizacion: return "Cotización"
             case .actividad: return "Actividad"
             case .evidencia: return "Evidencia"
@@ -429,6 +433,8 @@ enum ChatV2Rules {
             case .fotos: return "photo.on.rectangle"
             case .archivo: return "doc"
             case .ubicacion: return "mappin.and.ellipse"
+            case .video: return "video"
+            case .stickers: return "face.smiling"
             case .cotizacion: return ChatTipoLiga.cotizacion.systemImage
             case .actividad: return ChatTipoLiga.actividad.systemImage
             case .evidencia: return "checkmark.seal"
@@ -443,6 +449,8 @@ enum ChatV2Rules {
             case .fotos: return "Elige una imagen de tu galería"
             case .archivo: return "Adjunta un PDF"
             case .ubicacion: return "Comparte tu ubicación actual con un enlace a Mapas"
+            case .video: return "Graba un mensaje de video de hasta un minuto"
+            case .stickers: return "Manda un sticker tuyo o crea uno"
             case .cotizacion: return "Pon una cotización en el mensaje"
             case .actividad: return "Pon el folio de una actividad en el mensaje"
             case .evidencia: return "Pon una evidencia en el mensaje"
@@ -455,7 +463,7 @@ enum ChatV2Rules {
     /// nada más. Sin cámara (simulador) no sale el mosaico de Cámara; en un hilo no se ofrece Ubicación.
     static func mosaicos(camaraDisponible: Bool, conUbicacion: Bool = true) -> [Mosaico] {
         Mosaico.allCases.filter { mosaico in
-            if mosaico == .camara && !camaraDisponible { return false }
+            if (mosaico == .camara || mosaico == .video) && !camaraDisponible { return false }
             if mosaico == .ubicacion && !conUbicacion { return false }
             return true
         }

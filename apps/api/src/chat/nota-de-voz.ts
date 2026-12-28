@@ -1,3 +1,5 @@
+import { esMensajeDeVideo } from './medios-chat.js';
+
 /**
  * Duración de la nota de voz del chat. Antes viajaba solo dentro del nombre del archivo (`nota-de-voz-<ms>-<N>s.m4a`);
  * ahora quien sube el audio la manda como `duracionMs` y se guarda en el mensaje (`ChatMessage.duracionMs`).
@@ -31,12 +33,13 @@ export function leerDuracionMs(valor: unknown): { ok: true; valor: number | null
   return { ok: true, valor: n };
 }
 
-/** La duración que se guarda: solo si el adjunto es un audio; en cualquier otro mensaje, `null`. */
+/** La duración que se guarda: solo si el adjunto es un audio o un mensaje de video; en cualquier otro, `null`. */
 export function duracionParaGuardar(
   duracionMs: number | null,
   adjunto: { attachmentUrl?: string | null; attachmentName?: string | null },
 ): number | null {
   if (duracionMs == null || !adjunto.attachmentUrl) return null;
+  if (esMensajeDeVideo(adjunto.attachmentUrl)) return duracionMs;
   const nombre = adjunto.attachmentName || adjunto.attachmentUrl.split('/').pop() || '';
   return esAdjuntoDeAudio(nombre) ? duracionMs : null;
 }

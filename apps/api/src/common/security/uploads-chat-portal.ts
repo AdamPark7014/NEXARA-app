@@ -21,7 +21,7 @@ const entero = (v: unknown) => {
   return Number.isInteger(n) && n > 0 ? n : null;
 };
 
-/** `/uploads/chat/<archivo>` tal como se guarda en el mensaje, o null si la ruta no es un archivo del chat. */
+/** `/uploads/chat/<archivo>` (o su carpeta de videos o stickers) tal como se guarda en el mensaje, o null si la ruta no es un archivo del chat. */
 export function adjuntoDeChat(ruta: string): string | null {
   let limpio = String(ruta ?? '').split(/[?#]/)[0] ?? '';
   try {
@@ -29,7 +29,7 @@ export function adjuntoDeChat(ruta: string): string | null {
   } catch {
     return null;
   }
-  return /^\/chat\/[^/\\]+$/.test(limpio) && !limpio.includes('..') ? `/uploads${limpio}` : null;
+  return /^\/chat\/(?:videos\/|stickers\/)?[^/\\]+$/.test(limpio) && !limpio.includes('..') ? `/uploads${limpio}` : null;
 }
 
 /** ¿La ruta cae en la carpeta del chat, aunque venga con mayúsculas, codificada o con separadores raros? */

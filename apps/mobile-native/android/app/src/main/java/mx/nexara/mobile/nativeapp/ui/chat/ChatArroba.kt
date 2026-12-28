@@ -9,8 +9,6 @@ internal class ChatArrobaEnBarra(
     val conNexi: Boolean,
     /** Las del borrador: al elegir a alguien se agrega aquí y viaja con su código al enviar. */
     val menciones: MutableList<ChatMencionesBorrador.Mencion>,
-    /** Botón @ dentro del campo; en un directo sobra (escribir @ sigue sirviendo). */
-    val conBoton: Boolean = true,
 )
 
 /**
@@ -56,13 +54,6 @@ internal object ChatArroba {
                 add(Sugerencia(it.id, it.nombre, if (it.enGrupo) it.puesto else "No está en el grupo", it.avatarUrl))
             }
         }
-    }
-
-    /** El botón @: pone la @ donde está el cursor, separada de lo que hubiera antes. */
-    fun empezar(texto: String, cursor: Int): Pair<String, Int> {
-        val i = cursor.coerceIn(0, texto.length)
-        val nuevo = if (i > 0 && !texto[i - 1].isWhitespace()) " @" else "@"
-        return (texto.substring(0, i) + nuevo + texto.substring(i)) to (i + nuevo.length)
     }
 
     /** El id de «user:7»; `null` para Nexi (`user:0`) y para cualquier otra liga. */

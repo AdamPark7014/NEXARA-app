@@ -194,6 +194,10 @@ export const TAREAS_CATALOGO: Record<string, TareaCatalogo> = {
     cron: '*/5 * * * 1-5', zona: 'MX', grupo: 'supervision',
     que: 'Recuerda a los supervisores cerrar el día, a la hora que eligió cada empresa (de fábrica, 18:30).',
   },
+  'chat:videos-al-almacen': {
+    cron: '*/10 * * * *', zona: 'UTC', grupo: 'chat',
+    que: 'Pasa a Backblaze los mensajes de video del chat que se quedaron en el disco del servidor.',
+  },
   'chat:reparar-canales': {
     cron: '20 4 * * *', zona: 'MX', grupo: 'chat',
     que: 'Repara los canales de chat por omisión y las membresías que quedaron incompletas; una sola vez por empresa tras desplegar, deja un ícono distinto en cada canal.',

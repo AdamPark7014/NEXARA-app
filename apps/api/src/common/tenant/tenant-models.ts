@@ -120,6 +120,8 @@ export const TENANT_SCOPED_MODELS = new Set<string>([
   'ChatAudiencia',
   // A quién se quitó de un canal (28-12-2026, chat/miembros-canal.ts).
   'ChatMiembroRetirado',
+  // Colección de stickers de cada persona (28-12-2026, chat/stickers.service.ts).
+  'ChatSticker',
   'ServiceSheet',
   'WarehouseLocation',
   'StockLevel',

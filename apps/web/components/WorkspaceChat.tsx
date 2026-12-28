@@ -52,6 +52,8 @@ import { useArroba } from "./chat/useArroba";
 import type { Mencionable } from "./chat/arroba";
 import { useFichaPersona } from "./persona/PersonaTocable";
 import { duracionValida, leerDuracionDeArchivo } from "./chat/chat-duracion";
+import { formatoDeVideo, stickerComoAdjunto, subirVideo } from "./chat/chat-medios";
+import { GrabarVideo } from "./chat/MensajeDeVideo";
 import { esNotaDeVoz, horaMensaje, type FiltroLista } from "./chat/chat-visual";
 import AsistentePanel, { type ItemAsistente } from "./chat/AsistentePanel";
 import AsistenteChat from "./chat/AsistenteChat";
@@ -1316,14 +1318,15 @@ export default function WorkspaceChat({
   /**
    * `bodyOverride` lo usa el sticker: manda su emoji de una vez sin pasar por el
    * borrador, así que tampoco lo vacía ni se lleva el adjunto que estuviera
-   * esperando.
+   * esperando. `medio` es lo mismo para un sticker propio o un mensaje de video.
+   * Devuelve si quedó enviado.
    */
-  const send = async (parentId?: number | null, bodyOverride?: string, confirmado = false) => {
-    if (!activeId || sending) return;
-    const suelto = bodyOverride != null;
-    const text = (suelto ? bodyOverride : parentId ? threadDraft : draft).trim();
-    const att = suelto ? null : parentId ? threadAttachment : attachment;
-    if (!text && !att) return;
+  const send = async (parentId?: number | null, bodyOverride?: string, confirmado = false, medio?: Attachment): Promise<boolean> => {
+    if (!activeId || sending) return false;
+    const suelto = bodyOverride != null || medio != null;
+    const text = (suelto ? bodyOverride ?? "" : parentId ? threadDraft : draft).trim();
+    const att = medio ?? (suelto ? null : parentId ? threadAttachment : attachment);
+    if (!text && !att) return false;
     // Sala del cliente: un mensaje nuevo cae en el carril elegido (una respuesta hereda el de su padre en la API).
     const carrilEnvio = esSala && !parentId ? carrilDeEnvio : null;
     if (carrilEnvio?.externa && !confirmado && text) {
@@ -1339,10 +1342,10 @@ export default function WorkspaceChat({
           message: `${motivos.map((m) => `${m.texto} («${m.fragmento}»)`).join(" ")} ¿Lo mandas así a «${carrilEnvio.nombre}»?`,
           confirmLabel: "Enviar así",
           fn: async () => {
-            await send(parentId, bodyOverride, true);
+            await send(parentId, bodyOverride, true, medio);
           },
         });
-        return;
+        return false;
       }
     }
     const canalId = activeId;
@@ -1355,7 +1358,7 @@ export default function WorkspaceChat({
         persistDrafts();
       }
       void preguntar(text);
-      return;
+      return true;
     }
     const clientMsgId = `c-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const optimistic: Message = {
@@ -1438,14 +1441,44 @@ export default function WorkspaceChat({
             : c,
         ),
       );
+      return true;
     } catch (e) {
       const markFailed = (prev: Message[]) =>
         prev.map((m) => (m.clientMsgId === clientMsgId ? { ...m, pending: false, failed: true } : m));
       if (parentId) setThreadReplies(markFailed);
       else setMessages(markFailed);
       setError(formatApiError(e, "No se pudo enviar el mensaje"));
+      return false;
     } finally {
       setSending(false);
+    }
+  };
+
+  /** Mensaje de video abierto: en la conversación o en el hilo. */
+  const [grabarPara, setGrabarPara] = useState<{ parentId: number | null } | null>(null);
+  const [puedeGrabar, setPuedeGrabar] = useState(false);
+  useEffect(() => setPuedeGrabar(formatoDeVideo() != null), []);
+  const mandarVideo = async (parentId: number | null, video: Blob, ms: number) => {
+    try {
+      const subido = await subirVideo(token, video, ms);
+      if (await send(parentId, undefined, false, subido)) return true;
+      // El video sigue en el diálogo para volver a mandarlo: la burbuja con falla sobraría.
+      const sinEste = (prev: Message[]) => prev.filter((m) => !(m.failed && m.attachmentUrl === subido.url));
+      setMessages(sinEste);
+      setThreadReplies(sinEste);
+      return false;
+    } catch (e) {
+      setError(formatApiError(e, "No se pudo subir el video"));
+      return false;
+    }
+  };
+
+  const guardarSticker = async (m: Message) => {
+    try {
+      await apiFetch(`chat/messages/${m.id}/sticker`, token, { method: "POST" });
+      toast.success("Guardado en tus stickers.");
+    } catch (e) {
+      setError(formatApiError(e, "No se pudo guardar el sticker"));
     }
   };
 
@@ -1959,6 +1992,7 @@ export default function WorkspaceChat({
       setReadInfoId(id);
     },
     onAskDelete: askDelete,
+    onGuardarSticker: (m) => void guardarSticker(m),
     onPasarCarril: esSala && carriles.length > 1 ? setPorPasar : undefined,
     carrilDe: esSala && carril == null ? (m) => carriles.find((c) => c.id === m.audienciaId) ?? null : undefined,
     openThreadId: threadRoot?.id ?? null,
@@ -2333,6 +2367,14 @@ export default function WorkspaceChat({
                           setComposerEmojiFor(null);
                           void send(null, emoji);
                         }}
+                        stickersPropios={{
+                          token,
+                          onEnviar: (s) => {
+                            setComposerEmojiFor(null);
+                            void send(null, undefined, false, stickerComoAdjunto(s));
+                          },
+                        }}
+                        onVideo={puedeGrabar ? () => setGrabarPara({ parentId: null }) : undefined}
                         sendDisabled={sending || uploading || (!draft.trim() && !attachment)}
                         sendLabel="Enviar"
                         emojiOpen={composerEmojiFor === "main"}
@@ -2382,6 +2424,14 @@ export default function WorkspaceChat({
                           setComposerEmojiFor(null);
                           void send(threadRoot.id, emoji);
                         }}
+                        stickersPropios={{
+                          token,
+                          onEnviar: (s) => {
+                            setComposerEmojiFor(null);
+                            void send(threadRoot.id, undefined, false, stickerComoAdjunto(s));
+                          },
+                        }}
+                        onVideo={puedeGrabar ? () => setGrabarPara({ parentId: threadRoot.id }) : undefined}
                         sendDisabled={sending || uploading || (!threadDraft.trim() && !threadAttachment)}
                         sendLabel="Responder"
                         emojiOpen={composerEmojiFor === "thread"}
@@ -2491,6 +2541,10 @@ export default function WorkspaceChat({
           onPick={insertEntityMention}
           onClose={() => setEntityPickerOpen(false)}
         />
+      )}
+
+      {grabarPara && (
+        <GrabarVideo onEnviar={(video, ms) => mandarVideo(grabarPara.parentId, video, ms)} onCerrar={() => setGrabarPara(null)} />
       )}
 
       {readInfoId != null && (

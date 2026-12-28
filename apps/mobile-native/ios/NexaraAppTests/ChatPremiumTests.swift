@@ -408,7 +408,7 @@ final class ChatPremiumTests: XCTestCase {
 
     func testElMosaicoDeUbicacionSeOfreceMenosEnElHilo() {
         let conCamara = ChatV2Rules.mosaicos(camaraDisponible: true)
-        XCTAssertEqual(conCamara.map { $0.rawValue }, ["camara", "fotos", "archivo", "ubicacion", "cotizacion", "actividad", "evidencia", "otrasLigas"])
+        XCTAssertEqual(conCamara.map { $0.rawValue }, ["camara", "fotos", "archivo", "ubicacion", "video", "stickers", "cotizacion", "actividad", "evidencia", "otrasLigas"])
         XCTAssertFalse(ChatV2Rules.mosaicos(camaraDisponible: false).contains(.camara))
         XCTAssertFalse(ChatV2Rules.mosaicos(camaraDisponible: true, conUbicacion: false).contains(.ubicacion))
         XCTAssertEqual(ChatV2Rules.Mosaico.ubicacion.titulo, "Ubicación")

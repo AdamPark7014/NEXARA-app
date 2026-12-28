@@ -354,6 +354,43 @@ final class ChatRepository {
         return (url, returned.isEmpty ? fileName : returned, ChatJSON.duracionMs(map["duracionMs"]))
     }
 
+    /// Mensaje de video: el campo `medio` = «video» le dice al servidor que va en su carpeta.
+    func subirVideo(data: Data, duracionMs: Int) async throws -> (url: String, name: String, duracionMs: Int?) {
+        var campos = ChatV2Rules.camposDeSubida(duracionMs: duracionMs)
+        campos["medio"] = "video"
+        let map = ConsoleHelpers.decodeMap(try await api.uploadMultipart(
+            "chat/upload", fields: campos, fileField: "file", fileData: data, fileName: "mensaje-de-video.mp4", mimeType: "video/mp4"
+        ))
+        let url = ConsoleHelpers.mapStr(map, "url")
+        guard !url.isEmpty else { throw ApiError.http(-1, "Respuesta de upload inválida") }
+        return (url, ConsoleHelpers.mapStr(map, "name").nilIfEmpty ?? "mensaje-de-video.mp4", ChatJSON.duracionMs(map["duracionMs"]))
+    }
+
+    // MARK: Stickers propios
+
+    func stickers() async throws -> [ChatStickerPropio] {
+        let map = ConsoleHelpers.decodeMap(try await api.get("chat/stickers"))
+        return ((map["stickers"] as? [[String: Any]]) ?? []).map(ChatStickerPropio.init(raw:)).filter { $0.id > 0 && !$0.url.isEmpty }
+    }
+
+    /// `forma`: «cuadro», «circulo» o «libre» (ya sin fondo).
+    func crearSticker(png: Data, forma: String) async throws -> ChatStickerPropio {
+        let respuesta = try await api.uploadMultipart(
+            "chat/stickers", fields: ["forma": forma], fileField: "file", fileData: png, fileName: "sticker.png", mimeType: "image/png"
+        )
+        return ChatStickerPropio(raw: ConsoleHelpers.decodeMap(respuesta))
+    }
+
+    /// Guardar en los míos el sticker de un mensaje.
+    func guardarSticker(messageId: Int64) async throws -> ChatStickerPropio {
+        struct Nada: Encodable {}
+        return ChatStickerPropio(raw: ConsoleHelpers.decodeMap(try await api.postJSON("chat/messages/\(messageId)/sticker", body: Nada())))
+    }
+
+    func quitarSticker(id: Int64) async throws {
+        try await api.delete("chat/stickers/\(id)")
+    }
+
     // MARK: Búsqueda
 
     /// GET `chat/search`. El servidor exige dos caracteres y devuelve como mucho

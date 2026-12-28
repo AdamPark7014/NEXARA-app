@@ -286,6 +286,7 @@ export default function ChatSidebar({
             {vista ? (
               <span className={styles.filaPrev}>
                 {vista.tipo === "voz" ? <ChatIcon name="mic" size={13} /> : null}
+                {vista.tipo === "video" ? <ChatIcon name="camera" size={13} /> : null}
                 {vista.tipo === "foto" ? <ChatIcon name="image" size={13} /> : null}
                 {vista.tipo === "archivo" ? <ChatIcon name="clip" size={13} /> : null}
                 <span title={vista.texto}>{vista.texto}</span>
