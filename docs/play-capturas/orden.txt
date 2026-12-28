@@ -18,6 +18,7 @@ asistencia
 chat-conversacion
 chat-oscuro
 chat
+corregir-permiso
 cotizaciones-abajo
 cotizaciones-oscuro
 cotizaciones
@@ -40,9 +41,11 @@ mapa-equipo-recorrido
 mapa-equipo
 mis-actividades
 modulos
+nomina-persona
 nomina
 perfil-direccion
 perfil-oscuro
+permiso-contestado
 proyectos-abajo
 proyectos-oscuro
 proyectos

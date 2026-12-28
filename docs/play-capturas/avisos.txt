@@ -1,8 +1,6 @@
-asignar-ia-propuesta-abajo: no se ve «^Queda en»
-no encontré «^No autorizado»
-no encontré «^Luis Fernando»
-    643 direccion	fuera	GET	/socket.io/?EIO=4&transport=websocket
-    122 tecnico	fuera	GET	/socket.io/?EIO=4&transport=websocket
+nomina-persona: ['No se pudo cargar', 'Reintentar']
+    646 direccion	fuera	GET	/socket.io/?EIO=4&transport=websocket
+    130 tecnico	fuera	GET	/socket.io/?EIO=4&transport=websocket
      14 direccion	VACIO	GET	/api/attendance/estado-jornada
       4 direccion	VACIO	GET	/api/attendance/motivos-aviso/por-decidir
       2 tecnico	SIN DATOS	GET	/api/asignaciones/opciones
@@ -22,4 +20,5 @@ no encontré «^Luis Fernando»
       1 direccion	SIN DATOS	POST	/api/chat/channels/201/reads
       1 direccion	SIN DATOS	POST	/api/chat/channels/201/delivered
       1 direccion	SIN DATOS	PATCH	/api/chat/channels/201/read
+      1 direccion	SIN DATOS	GET	/api/employee-payments/periodos/persona?userId=108&desde=2026-12-21&hasta=2026-12-27
       1 direccion	SIN DATOS	GET	/api/chat/channels/201/mencionables
