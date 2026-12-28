@@ -273,7 +273,7 @@ internal fun EquipoPersonaFila(
 
 /** Una lista que enseña las primeras y guarda el resto detrás de «Ver N más». */
 @Composable
-internal fun <T> ActividadesListaCorta(items: List<T>, clave: String, visibles: Int = 5, fila: @Composable (T) -> Unit) {
+internal fun <T> ActividadesListaCorta(items: List<T>, clave: String, visibles: Int = 8, fila: @Composable (T) -> Unit) {
     var todas by rememberSaveable(clave) { mutableStateOf(false) }
     val vista = ActividadesListaRules.recorte(items, visibles, todas)
     NxGrupo(vidrio = true) {

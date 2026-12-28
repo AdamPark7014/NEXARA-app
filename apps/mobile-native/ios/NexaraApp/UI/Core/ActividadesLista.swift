@@ -190,12 +190,12 @@ struct EquipoPersonaFila: View {
 /// Una lista que enseña las primeras y guarda el resto detrás de «Ver N más».
 struct ActividadesListaCorta<Item: Identifiable, Fila: View>: View {
     let items: [Item]
-    var visibles: Int = 5
+    var visibles: Int = 8
     let fila: (Item) -> Fila
 
     @State private var todas = false
 
-    init(_ items: [Item], visibles: Int = 5, @ViewBuilder fila: @escaping (Item) -> Fila) {
+    init(_ items: [Item], visibles: Int = 8, @ViewBuilder fila: @escaping (Item) -> Fila) {
         self.items = items
         self.visibles = visibles
         self.fila = fila
