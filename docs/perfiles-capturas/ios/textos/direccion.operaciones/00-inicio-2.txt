@@ -1,4 +1,4 @@
-Domingo 27 de diciembre
+Lunes 28 de diciembre
 Hola, Fernando
 Notificaciones, 6 sin leer
 6
@@ -26,19 +26,16 @@ Pedir material
 Pedir material
 Tu equipo en el mapa
 Ver a todos
-Mapa del equipo: 6 en jornada
-6 en jornada · tu equipo, 6, al día
-6
-6 en jornada · tu equipo
-6
-al día
+Mapa del equipo: 0 en jornada
+Nadie en jornada ahora
+Nadie en jornada ahora
 Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 11:11
-GPS activo
-24 min
+En jornada desde 23:47
+GPS apagado
+22 min
 hoy
 Comida
 Comida
@@ -58,10 +55,11 @@ Servicios, Pólizas y tickets
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
-Operativo, Tareas de la oficina
-Operativo, Tareas de la oficina
+Operativo, 5 tareas
+Operativo, 5, tareas
 Operativo
-Tareas de la oficina
+5
+tareas
 Inicio
 Inicio
 Inicio

@@ -1,14 +1,12 @@
 Domingo 27 de diciembre
 Hola, Andrés
-Notificaciones, 6 sin leer
-6
+Notificaciones
 Tu perfil
 AV
-Proyectos, 1 en obra
-Proyectos, 1, en obra
+Proyectos, Obra y cotizaciones
+Proyectos, Obra y cotizaciones
 Proyectos
-1
-en obra
+Obra y cotizaciones
 Servicios, Pólizas y tickets
 Servicios, Pólizas y tickets
 Servicios
@@ -28,30 +26,10 @@ al día
 1
 sin actividad
 Te toca decidir
-Ver las 6
-Papelería. Carmen Ibarra · $850.00 · Otro
-Papelería, Carmen Ibarra · $850.00 · Gastos, Ver o rechazar
-Papelería
-Carmen Ibarra · $850.00 · Gastos
-Ver o rechazar
-Autorizar Papelería
-Comida del equipo. Marco Ruiz · $480.00 · Comidas · Cámaras Plantel Norte
-Comida del equipo, Marco Ruiz · $480.00 · Viáticos, Ver o rechazar
-Comida del equipo
-Marco Ruiz · $480.00 · Viáticos
-Ver o rechazar
-Autorizar Comida del equipo
-Chevrolet Tornado · TSK-77-20. Pablo Nieto · 27 dic 11:59 a 16:53 · Cámaras Plantel Norte · Llevar cámaras y escalera
-Chevrolet Tornado · TSK-77-20, Pablo Nieto · 27 dic 11:59 a 16:53 · Cámaras Plantel Norte, Ver o rechazar
-Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 27 dic 11:59 a 16:53 · Cámaras Plantel Norte
-Ver o rechazar
-Aprobar Chevrolet Tornado · TSK-77-20
-Cómo va cada puesto
-Ranking completo
-Campo y soporte
-Administración y mandos
-Aún nadie junta 3 actividades medidas esta semana.
+Ver todas
+Estás al día, Cuando alguien pida tu aprobación, aparece aquí.
+Estás al día
+Cuando alguien pida tu aprobación, aparece aquí.
 Hoy en el equipo
 1 necesita atención
 Ver a todos
@@ -60,15 +38,11 @@ En jornada
 Checaron entrada y siguen dentro
 9
 de 9
-Actividades a tiempo, 1 de 1 a tiempo, 100 %
-Actividades a tiempo
-1 de 1 a tiempo
-100 %
-Ana Solís, Sin actividad · 3 min
-Ana Solís, Sin actividad · 3 min
+Ana Solís, Sin actividad · 6 min
+Ana Solís, Sin actividad · 6 min
 AS
 Ana Solís
-Sin actividad · 3 min
+Sin actividad · 6 min
 Escribirle a Ana Solís
 Los 8 que van bien
 Los 8 que van bien

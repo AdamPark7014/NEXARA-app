@@ -8,11 +8,11 @@ Te faltan 3 actividades para entrar, Cuentan las terminadas con horas planeadas.
 Te faltan 3 actividades para entrar
 Cuentan las terminadas con horas planeadas.
 Sin lugar todavía
-Diego Santillán (tú), 0 actividades, Faltan 3
+Diego Santillán (tú), 0 actividades, Cuentan 0 de 3
 DS
 Diego Santillán (tú)
 0 actividades
-Faltan 3
+Cuentan 0 de 3
 5 más, Sin actividades terminadas
 5 más
 Sin actividades terminadas
@@ -20,10 +20,10 @@ Para entrar hacen falta 3 terminadas que tengan horas planeadas; las demás no c
 Semana
 Mes
 Periodo anterior
-Esta semana, ·, 21 – 27 dic
+Esta semana, ·, 28 dic – 3 ene
 Esta semana
 ·
-21 – 27 dic
+28 dic – 3 ene
 Periodo siguiente
 Inicio
 Inicio

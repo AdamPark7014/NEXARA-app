@@ -16,10 +16,10 @@ Iniciar
 Iniciar
 Te toca decidir
 Ver las 2
-Escalera de tijera. Pablo Nieto · 27 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
-Escalera de tijera, Pablo Nieto · 27 dic · Cámaras Plantel Norte, Ver o rechazar
+Escalera de tijera. Pablo Nieto · 27 dic al 28 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
+Escalera de tijera, Pablo Nieto · 27 dic al 28 dic · Cámaras Plantel Norte, Ver o rechazar
 Escalera de tijera
-Pablo Nieto · 27 dic · Cámaras Plantel Norte
+Pablo Nieto · 27 dic al 28 dic · Cámaras Plantel Norte
 Ver o rechazar
 Aprobar Escalera de tijera
 80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6. Pablo Nieto · Para el acceso
@@ -42,9 +42,9 @@ Tu día
 Tu meta de hoy
 0 de 2 actividades hechas
 0 %
-En jornada desde 11:32
+En jornada desde 22:57
 GPS activo
-18 min
+15 min
 hoy
 Comida
 Comida
@@ -72,10 +72,11 @@ Servicios, Pólizas y tickets
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
-Operativo, Tareas de la oficina
-Operativo, Tareas de la oficina
+Operativo, 5 tareas
+Operativo, 5, tareas
 Operativo
-Tareas de la oficina
+5
+tareas
 Inicio
 Inicio
 Inicio

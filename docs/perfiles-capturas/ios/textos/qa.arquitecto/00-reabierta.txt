@@ -28,9 +28,9 @@ Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 11:52
+En jornada desde 23:21
 GPS activo
-32 min
+33 min
 hoy
 Comida
 Comida
@@ -53,10 +53,11 @@ Proyectos, 1, en obra
 Proyectos
 1
 en obra
-Operativo, Tareas de la oficina
-Operativo, Tareas de la oficina
+Operativo, 5 tareas
+Operativo, 5, tareas
 Operativo
-Tareas de la oficina
+5
+tareas
 Inicio
 Inicio
 Inicio

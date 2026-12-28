@@ -13,10 +13,11 @@ Servicios, Pólizas y tickets
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
-Operativo, Tareas de la oficina
-Operativo, Tareas de la oficina
+Operativo, 5 tareas
+Operativo, 5, tareas
 Operativo
-Tareas de la oficina
+5
+tareas
 Tu equipo en el mapa
 Ver a todos
 Mapa del equipo: 9 en jornada
@@ -29,28 +30,29 @@ sin actividad
 Te toca decidir
 Ver las 6
 Papelería. Carmen Ibarra · $850.00 · Otro
-Papelería, Carmen Ibarra · $850.00 · Gastos, Ver o rechazar
+Papelería, Carmen Ibarra · $850.00 · Gastos, Ver el comprobante
 Papelería
 Carmen Ibarra · $850.00 · Gastos
-Ver o rechazar
-Autorizar Papelería
+Ver el comprobante
+Aprobar Papelería
 Comida del equipo. Marco Ruiz · $480.00 · Comidas · Cámaras Plantel Norte
 Comida del equipo, Marco Ruiz · $480.00 · Viáticos, Ver o rechazar
 Comida del equipo
 Marco Ruiz · $480.00 · Viáticos
 Ver o rechazar
-Autorizar Comida del equipo
-Chevrolet Tornado · TSK-77-20. Pablo Nieto · 27 dic 11:59 a 16:53 · Cámaras Plantel Norte · Llevar cámaras y escalera
-Chevrolet Tornado · TSK-77-20, Pablo Nieto · 27 dic 11:59 a 16:53 · Cámaras Plantel Norte, Ver o rechazar
+Aprobar Comida del equipo
+Chevrolet Tornado · TSK-77-20. Pablo Nieto · 27 dic 23:27 a 28 dic 04:21 · Cámaras Plantel Norte · Llevar cámaras y escalera
+Chevrolet Tornado · TSK-77-20, Pablo Nieto · 27 dic 23:27 a 28 dic 04:21 · Cámaras Plantel Norte, Ver o rechazar
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 27 dic 11:59 a 16:53 · Cámaras Plantel Norte
+Pablo Nieto · 27 dic 23:27 a 28 dic 04:21 · Cámaras Plantel Norte
 Ver o rechazar
 Aprobar Chevrolet Tornado · TSK-77-20
 Cómo va cada puesto
-Ranking completo
+Desempeño
 Campo y soporte
 Administración y mandos
 Aún nadie junta 3 actividades medidas esta semana.
+Ver completo · 3 personas
 Hoy en el equipo
 1 necesita atención
 Ver a todos
@@ -63,11 +65,11 @@ Actividades a tiempo, 1 de 1 a tiempo, 100 %
 Actividades a tiempo
 1 de 1 a tiempo
 100 %
-Ana Solís, Sin actividad · 3 min
-Ana Solís, Sin actividad · 3 min
+Ana Solís, Sin actividad · 5 min
+Ana Solís, Sin actividad · 5 min
 AS
 Ana Solís
-Sin actividad · 3 min
+Sin actividad · 5 min
 Escribirle a Ana Solís
 Los 8 que van bien
 Los 8 que van bien

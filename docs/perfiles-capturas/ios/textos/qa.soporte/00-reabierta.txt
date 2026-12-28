@@ -1,10 +1,10 @@
-Domingo 27 de diciembre
+Lunes 28 de diciembre
 Hola, Ana
 Notificaciones, 3 sin leer
 3
 Tu perfil
 AS
-Sin actividades pendientes
+Sin actividades asignadas
 Lo que te asignen aparece aquí.
 Ver todas mis actividades
 Accesos rápidos
@@ -18,9 +18,9 @@ Cargar gasolina
 Sacar vehículo
 Sacar vehículo
 Tu día
-En jornada desde 04:05
-GPS activo
-37 min
+En jornada desde 23:21
+GPS apagado
+44 min
 hoy
 Comida
 Comida
