@@ -10,8 +10,8 @@ import SwiftUI
 /// por `CapturaGuiadaView` (5 pasos, con video) y quien tiene `vehicles.review` ve la fila «Revisión»
 /// (`RevisionVehiculosAcceso`); apagado, nada de eso aparece y todo sigue como arriba.
 ///
-/// El CEO no pide vehículos: él ve `FlotillaDireccionView`. Quien lleva el inventario
-/// (`vehicles.inventory`) además puede dar de alta unidades.
+/// El CEO no pide vehículos: él ve `FlotillaDireccionView`. Quien trae
+/// `vehicles.create` (la gestora de vehículos y dirección) además da de alta unidades.
 ///
 /// Va dentro del `NavigationStack` del shell: aquí no se crea otro.
 struct VehiculosView: View {
@@ -19,6 +19,8 @@ struct VehiculosView: View {
     @State private var datos = MisVehiculosResponse()
     @State private var cargando = true
     @State private var cargado = false
+    /// Cuántas unidades se dieron de alta aquí.
+    @State private var altas = 0
     @State private var error: String?
     @State private var checklist: ChecklistRequest?
     @State private var gasolina: GasolinaRequest?
@@ -117,7 +119,7 @@ struct VehiculosView: View {
     }
 
     private var daDeAltaUnidades: Bool {
-        FlotillaRules.daDeAltaUnidades(esDireccion: esDireccion, permisos: session.currentUser?.permissions ?? [])
+        FlotillaRules.daDeAltaUnidades(esSuperAdmin: session.currentUser?.isSuperAdmin == true, permisos: session.currentUser?.permissions ?? [])
     }
 
     /// La bandeja «Revisión» (daños de la IA e incidencias): para quien tiene `vehicles.review`. Ahí caen también los
@@ -136,6 +138,8 @@ struct VehiculosView: View {
                     if let activa = datos.activa { tarjeta(activa) }
                     prestados
                 }
+                // Una unidad nueva: la flotilla se vuelve a leer.
+                .id(altas)
                 .toolbar { ToolbarItem(placement: .topBarTrailing) { mas } }
                 // A la derecha va la ficha de la unidad: aquí el préstamo sigue siendo hoja.
                 .sheet(item: $prestamoAbierto, onDismiss: abrirPendiente, content: hojaDelPrestamo)
@@ -235,6 +239,7 @@ struct VehiculosView: View {
         .sheet(isPresented: $dandoDeAlta) {
             AltaDeUnidadSheet { nombre in
                 mensaje = "Unidad dada de alta: \(nombre)"
+                altas += 1
                 Task { await cargar() }
             }
         }
@@ -386,13 +391,13 @@ struct VehiculosView: View {
 
     private static let anterioresALaVista = 4
 
-    /// Lo que ofrece el «+»: asignar (quien gestiona), pedir y dar de alta. Dirección no pide ni da de alta aquí, y con la lista vacía el
-    /// aviso ya ofrece el alta.
+    /// Lo que ofrece el «+»: asignar (quien gestiona), pedir y dar de alta. Dirección no pide; con la lista vacía de quien
+    /// usa vehículos, el aviso ya ofrece el alta.
     private var opcionesDeMas: [OpcionDeMas] {
         var opciones: [OpcionDeMas] = []
         if gestiona, !PrestamosReglas.asignables(prestamos).isEmpty { opciones.append(OpcionDeMas(texto: "Asignar vehículo") { asignando = true }) }
         if !esDireccion, !datos.flotilla.isEmpty { opciones.append(OpcionDeMas(texto: "Pedir vehículo") { pidiendo = PedirVehiculo(vehiculoId: nil) }) }
-        if !esDireccion, daDeAltaUnidades, !vacio { opciones.append(OpcionDeMas(texto: "Dar de alta unidad") { dandoDeAlta = true }) }
+        if daDeAltaUnidades, esDireccion || !vacio { opciones.append(OpcionDeMas(texto: "Dar de alta unidad") { dandoDeAlta = true }) }
         return opciones
     }
 

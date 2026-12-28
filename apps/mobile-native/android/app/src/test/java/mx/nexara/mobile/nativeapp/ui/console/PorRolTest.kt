@@ -34,7 +34,7 @@ class PorRolTest {
         email = "administracion.ventas@nexara.com.mx",
         permisos = listOf("tools.manage", "stock.manage", "vehicles.inventory"),
     )
-    private val ceo = persona(roleKey = "ceo", permisos = listOf("tools.manage", "stock.manage", "vehicles.inventory"))
+    private val ceo = persona(roleKey = "ceo", permisos = listOf("tools.manage", "stock.manage", "vehicles.inventory", "vehicles.create"))
     private val personal = persona(permisos = listOf("tools.view", "tools.request"))
 
     @Test
@@ -51,14 +51,15 @@ class PorRolTest {
     }
 
     @Test
-    fun `ivan administra por sus permisos, y direccion nunca aunque los traiga`() {
+    fun `ivan administra almacen y herramientas, y las unidades las dan de alta la gestora y direccion`() {
         assertTrue(PorRol.administraHerramientas(ivan))
         assertTrue(PorRol.operaAlmacen(ivan))
-        assertTrue(PorRol.daDeAltaUnidades(ivan))
+        assertFalse(PorRol.daDeAltaUnidades(ivan))
 
         assertFalse(PorRol.administraHerramientas(ceo))
         assertFalse(PorRol.operaAlmacen(ceo))
-        assertFalse(PorRol.daDeAltaUnidades(ceo))
+        assertTrue(PorRol.daDeAltaUnidades(ceo))
+        assertTrue(PorRol.daDeAltaUnidades(persona(roleKey = null, isSuperAdmin = true)))
 
         assertFalse(PorRol.administraHerramientas(personal))
         assertFalse(PorRol.operaAlmacen(personal))
@@ -92,9 +93,10 @@ class PorRolTest {
     }
 
     @Test
-    fun `quien lleva el inventario de unidades las da de alta sin operar el almacen`() {
+    fun `corregir unidades no es darlas de alta`() {
         val operaciones = persona(permisos = listOf("vehicles.inventory", "tools.inventory"))
-        assertTrue(PorRol.daDeAltaUnidades(operaciones))
+        assertFalse(PorRol.daDeAltaUnidades(operaciones))
+        assertTrue(PorRol.daDeAltaUnidades(persona(permisos = listOf("vehicles.create"))))
         assertFalse(PorRol.operaAlmacen(operaciones))
         assertFalse(PorRol.administraHerramientas(operaciones))
     }
@@ -127,7 +129,9 @@ class PorRolTest {
         assertTrue(PorRol.resumen(CoreExtraModule.ALMACEN, ivan).contains("Escanea"))
         assertTrue(PorRol.resumen(CoreExtraModule.ALMACEN, personal).contains("Consulta"))
 
-        assertTrue(PorRol.resumen(CoreExtraModule.VEHICULOS, ivan).contains("da de alta"))
+        val gestora = persona(roleKey = "coord_admin", permisos = listOf("vehicles.inventory", "vehicles.create"))
+        assertTrue(PorRol.resumen(CoreExtraModule.VEHICULOS, gestora).contains("da de alta"))
+        assertFalse(PorRol.resumen(CoreExtraModule.VEHICULOS, ivan).contains("da de alta"))
         assertTrue(PorRol.resumen(CoreExtraModule.VEHICULOS, personal).contains("Saca"))
 
         assertTrue(PorRol.resumen(CoreExtraModule.VIATICOS, ceo).contains("Aprueba"))

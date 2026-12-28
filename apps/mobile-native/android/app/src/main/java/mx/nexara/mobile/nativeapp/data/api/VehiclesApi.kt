@@ -581,7 +581,7 @@ interface VehiclesApi {
         @Part fotos: List<MultipartBody.Part>,
     ): ResponseBody
 
-    /** `vehicles.inventory`. */
+    /** `vehicles.create`. */
     @POST("vehicles/inventory")
     suspend fun altaUnidad(@Body body: AltaUnidadBody): ResponseBody
 

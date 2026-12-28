@@ -87,7 +87,7 @@ object FlotillaRules {
         if (daDeAlta) {
             "No traes asignación y no hay unidades libres. Da de alta la primera: con su nombre basta."
         } else {
-            "No traes asignación y no hay unidades libres. Cuando quien opera el almacén dé de alta una, aquí la puedes sacar."
+            "No traes asignación y no hay unidades libres. Cuando den de alta una, aquí la puedes sacar."
         }
 
     // ── Mes ─────────────────────────────────────────────────────────────────

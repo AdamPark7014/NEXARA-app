@@ -260,7 +260,7 @@ export class CostosVehiculosController {
   }
 
   @Post()
-  @RBAC({ permissions: [PERMISSIONS.VEHICLES_INVENTORY] })
+  @RBAC({ permissions: [PERMISSIONS.VEHICLES_CREATE] })
   async alta(@Body() dto: FichaDto, @CurrentUser() user: any, @CurrentCompanyId() companyId: number | null) {
     return this.vehiculos.guardar(companyId, null, dto, await this.actor(user));
   }

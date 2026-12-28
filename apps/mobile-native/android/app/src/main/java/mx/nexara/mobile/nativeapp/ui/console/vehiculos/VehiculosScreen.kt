@@ -105,7 +105,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxSnackbarHostState
 /**
  * «Vehículos» de Core en la app: lo que traigo asignado, mis solicitudes y la
  * flota libre. El CEO no pide vehículos: él ve [FlotillaDireccionScreen]. Salida y regreso pasan por [ChecklistVehiculoFlow] — siete fotos
- * con cámara en vivo, nunca galería. Quien lleva el inventario (Iván) además da de alta unidades.
+ * con cámara en vivo, nunca galería. La gestora de vehículos y dirección además dan de alta unidades.
  */
 @Composable
 fun VehiculosScreen(
@@ -319,9 +319,30 @@ fun VehiculosScreen(
         )
     }
 
+    if (dandoDeAlta) {
+        val flotilla: FlotillaDireccionViewModel? = if (esDireccion) viewModel() else null
+        DialogoAltaUnidad(
+            enviando = state.enviando,
+            error = state.accionError,
+            onCerrar = {
+                dandoDeAlta = false
+                vm.limpiarAccionError()
+            },
+            onGuardar = { nombre, placas, notas ->
+                vm.altaUnidad(nombre, placas, notas) {
+                    dandoDeAlta = false
+                    flotilla?.cargar()
+                }
+            },
+        )
+    }
+
     if (esDireccion) {
         NxScreenScaffold {
-            AccionesDeVehiculos(onAsignar = { asignando = true }.takeIf { puedeAsignar })
+            AccionesDeVehiculos(
+                onAsignar = { asignando = true }.takeIf { puedeAsignar },
+                onAlta = { dandoDeAlta = true }.takeIf { daDeAlta },
+            )
             FlotillaDireccionScreen(
                 encabezado = if (state.activa != null || accesoRevision != null || prestamos != null) {
                     {
@@ -560,18 +581,6 @@ fun VehiculosScreen(
             onConfirmar = { motivo ->
                 vm.cancelarSolicitud(solicitud.id ?: 0L, motivo) { aCancelar = null }
             },
-        )
-    }
-
-    if (dandoDeAlta) {
-        DialogoAltaUnidad(
-            enviando = state.enviando,
-            error = state.accionError,
-            onCerrar = {
-                dandoDeAlta = false
-                vm.limpiarAccionError()
-            },
-            onGuardar = { nombre, placas, notas -> vm.altaUnidad(nombre, placas, notas) { dandoDeAlta = false } },
         )
     }
 }

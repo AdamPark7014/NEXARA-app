@@ -1813,11 +1813,9 @@ export const ALMACEN_POR_CORREO_URL_RULES: UrlRule[] = [
   { path: '/api/stock/**', methods: ['GET', 'POST', 'PATCH'], scope: 'write' },
   { path: '/api/warehouse/**', methods: ['GET', 'POST', 'PATCH'], scope: 'write' },
   { path: '/api/catalog/**', methods: ['GET', 'POST', 'PATCH'], scope: 'write' },
-  // «El que debe dar de alta es Iván, todo en el sistema» (Adam, 04-11-2026): unidades también, sin borrar.
-  { path: '/api/vehicles/inventory', methods: ['POST'], scope: 'write' },
+  // Las unidades las corrige; no las da de alta (Lizeth y dirección, Adam 28-12-2026) ni las borra.
   { path: '/api/vehicles/inventory/*', methods: ['PATCH'], scope: 'write' },
-  // La ficha es la misma alta: sin esto corregía la unidad pero no podía anotarle un servicio ni un documento.
-  { path: '/api/vehicles/ficha', methods: ['POST'], scope: 'write' },
+  // Sin la ficha corregía la unidad pero no podía anotarle un servicio ni un documento.
   { path: '/api/vehicles/ficha/leer-manual', methods: ['POST'], scope: 'write' },
   { path: '/api/vehicles/ficha/rendimiento-oficial', methods: ['POST'], scope: 'write' },
   { path: '/api/vehicles/ficha/*', methods: ['GET', 'PUT'], scope: 'write' },

@@ -297,10 +297,10 @@ enum FlotillaRules {
         solicitud.solicitante?.nombre.nilSiVacio ?? "Sin persona registrada"
     }
 
-    /// «Da de alta unidades»: quien lleva el inventario, como en la web. El permiso ya no llega a quien la ruta se lo
-    /// niega (arquitectura). Dirección ve su flotilla.
-    static func daDeAltaUnidades(esDireccion: Bool, permisos: [String]) -> Bool {
-        !esDireccion && permisos.contains("vehicles.inventory")
+    /// «Da de alta unidades»: la gestora de vehículos (Lizeth) y dirección, como en la web. Iván y los mandos de operaciones
+    /// solo corrigen las que ya están.
+    static func daDeAltaUnidades(esSuperAdmin: Bool, permisos: [String]) -> Bool {
+        esSuperAdmin || permisos.contains("vehicles.create")
     }
 
     /// El vacío de quien usa vehículos, según lo que puede hacer al respecto.

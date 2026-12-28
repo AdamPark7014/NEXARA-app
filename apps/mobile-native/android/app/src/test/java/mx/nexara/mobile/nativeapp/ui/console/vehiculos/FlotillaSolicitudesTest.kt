@@ -11,7 +11,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Solicitudes por aprobar de dirección y el alta de unidad de Iván. */
+/** Solicitudes por aprobar de dirección y el alta de unidad. */
 class FlotillaSolicitudesTest {
 
     private fun solicitud(id: Long?, estatus: String?) = SolicitudVehiculoDto(id = id, estatusAprobacion = estatus)
@@ -65,7 +65,7 @@ class FlotillaSolicitudesTest {
         assertTrue(FlotillaRules.vacioVehiculos(daDeAlta = true).contains("Da de alta"))
         assertFalse(FlotillaRules.vacioVehiculos(daDeAlta = false).contains("Da de alta"))
         // Sin nombres propios en los textos (sistema de apps 03-12-2026).
-        assertTrue(FlotillaRules.vacioVehiculos(daDeAlta = false).contains("quien opera el almacén"))
+        assertTrue(FlotillaRules.vacioVehiculos(daDeAlta = false).contains("den de alta"))
         assertFalse(FlotillaRules.vacioVehiculos(daDeAlta = false).contains("Iván"))
     }
 

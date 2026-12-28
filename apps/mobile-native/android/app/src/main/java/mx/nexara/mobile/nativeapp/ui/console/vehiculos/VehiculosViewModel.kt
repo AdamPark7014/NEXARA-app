@@ -299,7 +299,7 @@ class VehiculosViewModel(app: Application) : AndroidViewModel(app) {
     /** Lo que otra pieza de la pantalla quiere decir en la misma cinta. */
     fun avisar(mensaje: String) = _state.update { it.copy(mensaje = mensaje) }
 
-    /** Iván. Mientras falle, el diálogo se queda abierto con lo que escribió y lo que dijo el servidor. */
+    /** Lizeth y dirección. Mientras falle, el diálogo se queda abierto con lo que escribió y lo que dijo el servidor. */
     fun altaUnidad(nombre: String, placas: String, notas: String, onListo: () -> Unit) {
         if (_state.value.enviando) return
         _state.update { it.copy(enviando = true, accionError = null) }

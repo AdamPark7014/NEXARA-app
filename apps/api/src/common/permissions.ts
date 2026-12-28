@@ -55,6 +55,8 @@ export const PERMISSIONS = {
   VEHICLES_REQUEST: 'vehicles.request',
   VEHICLES_REVIEW: 'vehicles.review',
   VEHICLES_INVENTORY: 'vehicles.inventory',
+  /** Dar de alta una unidad. Corregir las que ya están es `VEHICLES_INVENTORY`. */
+  VEHICLES_CREATE: 'vehicles.create',
   VEHICLES_EXPORT: 'vehicles.export',
   VEHICLES_IMPORT: 'vehicles.import',
   ATTENDANCE_VIEW: 'attendance.view',

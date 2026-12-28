@@ -233,7 +233,7 @@ enum RolDemo: String {
             return comunes + [
                 "tools.manage", "tools.inventory", "stock.view", "stock.manage",
                 "warehouse.view", "warehouse.manage", "catalog.view", "catalog.manage",
-                "vehicles.inventory",
+                "vehicles.inventory", "vehicles.create",
             ]
         }
     }

@@ -41,6 +41,7 @@ import {
   MIS_VEHICULOS_PATH,
   VEHICULOS_GPS_PATH,
   VEHICULOS_REVISION_PATH,
+  puedeDarDeAltaVehiculos,
   puedeGestionarInventarioVehiculos,
   puedeRevisarVehiculos,
   puedeVerGpsDireccion,
@@ -131,7 +132,8 @@ export default function VehiculosPage() {
 
   const pedibles = useMemo(() => (datos?.vehiculos ?? []).filter((v) => v.estado !== "INACTIVO").map(comoPedible), [datos]);
   const puedeAsignar = acceso.gestiona && cuenta.todos > 0;
-  const nuevo = acceso.inventario ? (
+  const daDeAlta = puedeDarDeAltaVehiculos(user);
+  const nuevo = daDeAlta ? (
     <ButtonLink href="/erp/vehiculos/nuevo" variant={puedeAsignar ? "secondary" : "primary"} iconStart={<AddRoundedIcon aria-hidden />}>
       Nuevo vehículo
     </ButtonLink>
@@ -285,7 +287,7 @@ export default function VehiculosPage() {
                 titleAs="h2"
                 icon={<LocalShippingOutlinedIcon aria-hidden />}
                 title="Aún no hay vehículos"
-                description={acceso.inventario ? "Da de alta el primero: sube su manual o su tarjeta de circulación y la ficha se llena sola." : "Cuando den de alta uno, aparece aquí."}
+                description={daDeAlta ? "Da de alta el primero: sube su manual o su tarjeta de circulación y la ficha se llena sola." : "Cuando den de alta uno, aparece aquí."}
                 action={nuevo}
               />
             )}

@@ -4,6 +4,7 @@ import {
   VEHICULOS_PATH,
   coreVehiclesHome,
   isCoreMount,
+  puedeDarDeAltaVehiculos,
   puedeGestionarInventarioVehiculos,
   puedeVerGpsDireccion,
   puedeVerUbicacionDeOtros,
@@ -76,7 +77,14 @@ describe('recursos de Core', () => {
     expect(vehiclesBasePath('/ops/vehicles')).toBe('/ops/vehicles');
   });
 
-  it('alta de flotilla solo con vehicles.inventory o superadmin', () => {
+  it('quien corrige unidades no por eso las da de alta', () => {
+    expect(puedeDarDeAltaVehiculos({ permissions: ['vehicles.inventory'] })).toBe(false);
+    expect(puedeDarDeAltaVehiculos({ permissions: ['vehicles.create'] })).toBe(true);
+    expect(puedeDarDeAltaVehiculos({ permissions: [], isSuperAdmin: true })).toBe(true);
+    expect(puedeDarDeAltaVehiculos(null)).toBe(false);
+  });
+
+  it('corregir la flotilla solo con vehicles.inventory o superadmin', () => {
     expect(puedeGestionarInventarioVehiculos({ permissions: ['vehicles.inventory'] })).toBe(true);
     expect(puedeGestionarInventarioVehiculos({ permissions: [], isSuperAdmin: true })).toBe(true);
     expect(puedeGestionarInventarioVehiculos({ permissions: [] })).toBe(false);

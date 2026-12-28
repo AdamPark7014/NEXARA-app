@@ -246,10 +246,9 @@ describe('la app, persona por persona, contra las guardas reales', () => {
         'GET tool-requests',
         'GET tool-requests/inventory',
         'GET tool-requests/status/PENDING',
-        'POST vehicles/inventory',
         'PATCH vehicles/inventory/1',
       ],
-      [...LO_DE_DINERO, ...BORRAR, 'POST viatics/assign', 'PATCH vehicles/1/approve'],
+      [...LO_DE_DINERO, ...BORRAR, 'POST viatics/assign', 'PATCH vehicles/1/approve', 'POST vehicles/inventory'],
     );
   });
 
@@ -275,8 +274,8 @@ describe('la app, persona por persona, contra las guardas reales', () => {
   it('encargado de instalación: lo de todos, consulta almacén, asigna viáticos y aprueba vehículos', async () => {
     await revisar(
       usuario('operaciones@nexara.com.mx', 'coord_operaciones'),
-      [...DE_TODO_EL_PERSONAL, 'GET stock/levels', 'POST viatics/assign', 'PATCH vehicles/1/approve', 'POST vehicles/inventory', 'GET proyectos/1', 'PATCH proyectos/1/estado'],
-      [...LO_DE_DINERO, ...LO_DE_ALMACEN],
+      [...DE_TODO_EL_PERSONAL, 'GET stock/levels', 'POST viatics/assign', 'PATCH vehicles/1/approve', 'PATCH vehicles/inventory/1', 'GET proyectos/1', 'PATCH proyectos/1/estado'],
+      [...LO_DE_DINERO, ...LO_DE_ALMACEN, 'POST vehicles/inventory'],
     );
   });
 

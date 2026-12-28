@@ -163,7 +163,7 @@ describe('lo que cada perfil ve también lo puede hacer', () => {
       [PERMISSIONS.PROCUREMENT_MANAGE, '/api/procurement/purchase-orders', 'POST'],
       [PERMISSIONS.PROCUREMENT_APPROVE, '/api/procurement/requisitions/1/approve', 'PATCH'],
       [PERMISSIONS.VEHICLES_REVIEW, '/api/vehicles/1/approve', 'PATCH'],
-      [PERMISSIONS.VEHICLES_INVENTORY, '/api/vehicles/inventory', 'POST'],
+      [PERMISSIONS.VEHICLES_CREATE, '/api/vehicles/inventory', 'POST'],
     ];
     // Dirección (`ceo`) no entra: su cuenta es superadministrador y no pasa por la matriz.
     const REVISADOS = [...PERSONAL, ROLES.CONTABILIDAD, ROLES.COORD_VENTAS, ROLES.VENDEDOR, ROLES.DISENADOR];

@@ -59,7 +59,14 @@ export function coreVehiclesHome(user: UserAccessInput | null | undefined): stri
   return resolveOpsPairNav(user, 'vehicles') === 'team' ? VEHICULOS_PATH : MIS_VEHICULOS_PATH;
 }
 
-/** ¿Puede dar de alta / editar unidades de la flotilla? Mismo permiso que POST vehicles/inventory. */
+/** ¿Puede dar de alta una unidad? La gestora de vehículos (Lizeth) y dirección; Iván ya no (Adam, 28-12-2026). Mismo permiso que POST vehicles/inventory. */
+export function puedeDarDeAltaVehiculos(
+  user?: { isSuperAdmin?: boolean; permissions?: string[] | null } | null,
+): boolean {
+  return Boolean(user) && hasPermission({ isSuperAdmin: user?.isSuperAdmin, permissions: user?.permissions ?? undefined }, PERMISSIONS.VEHICLES_CREATE);
+}
+
+/** ¿Puede corregir las unidades de la flotilla? Mismo permiso que PATCH vehicles/inventory/:id. */
 export function puedeGestionarInventarioVehiculos(
   user?: { isSuperAdmin?: boolean; permissions?: string[] | null } | null,
 ): boolean {

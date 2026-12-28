@@ -609,7 +609,7 @@ export class VehiclesController {
 
   @Post('inventory')
   @UseGuards(RbacGuard)
-  @RBAC({ permissions: [PERMISSIONS.VEHICLES_INVENTORY] })
+  @RBAC({ permissions: [PERMISSIONS.VEHICLES_CREATE] })
   createInventory(@Body() body: any, @CurrentCompanyId() companyId: number | null) {
     if (!body.nombre) {
       throw new BadRequestException('Nombre requerido');

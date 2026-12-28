@@ -19,7 +19,7 @@ object PorRol {
     private const val TOOLS_MANAGE = "tools.manage"
     private const val TOOLS_INVENTORY = "tools.inventory"
     private const val STOCK_MANAGE = "stock.manage"
-    private const val VEHICLES_INVENTORY = "vehicles.inventory"
+    private const val VEHICLES_CREATE = "vehicles.create"
 
     fun esDireccion(user: SessionUser?): Boolean {
         if (user == null) return false
@@ -74,11 +74,11 @@ object PorRol {
     fun direccionQueConsulta(user: SessionUser?): Boolean = esDireccion(user) && !puedeBorrarDefinitivo(user)
 
     /**
-     * Quien lleva el inventario de unidades, como en la web: Iván y los mandos que el servidor deja. El permiso ya no
-     * llega a quien la ruta se lo niega (arquitectura).
+     * Quien da de alta unidades, como en la web: la gestora de vehículos (Lizeth) y dirección. El servidor decide a quién le
+     * llega el permiso; Iván y los mandos de operaciones solo corrigen las que ya están.
      */
     fun daDeAltaUnidades(user: SessionUser?): Boolean =
-        !esDireccion(user) && tiene(user, VEHICLES_INVENTORY)
+        user != null && (user.isSuperAdmin || tiene(user, VEHICLES_CREATE))
 
     private val FACTURAN = setOf(RoleKeys.SUPER_ADMIN, RoleKeys.CEO, RoleKeys.DIR_ADMIN, RoleKeys.CONTABILIDAD, RoleKeys.ADMINISTRATIVO)
 

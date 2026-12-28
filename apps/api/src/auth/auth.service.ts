@@ -136,7 +136,7 @@ export class AuthService {
       PERMISSIONS.CATALOG_VIEW,
       // Dar de alta y corregir artículos (por código de barras o desde el formulario).
       PERMISSIONS.CATALOG_MANAGE,
-      // Y las unidades: Iván da de alta todo (Adam, 04-11-2026).
+      // Corrige las unidades que ya están; darlas de alta es de Lizeth y de dirección (Adam, 28-12-2026).
       PERMISSIONS.VEHICLES_VIEW,
       PERMISSIONS.VEHICLES_INVENTORY,
     ]) {
@@ -244,6 +244,7 @@ export class AuthService {
         PERMISSIONS.VEHICLES_VIEW,
         PERMISSIONS.VEHICLES_REVIEW,
         PERMISSIONS.VEHICLES_INVENTORY,
+        PERMISSIONS.VEHICLES_CREATE,
         PERMISSIONS.VEHICLES_EXPORT,
         PERMISSIONS.VEHICLES_IMPORT,
         PERMISSIONS.ATTENDANCE_VIEW,
@@ -664,6 +665,9 @@ export class AuthService {
         set.add(PERMISSIONS.VEHICLES_REVIEW);
         set.add(PERMISSIONS.VEHICLES_INVENTORY);
       }
+      // «Solo Liz debe dar de alta vehículos y usuarios de rango alto» (Adam, 28-12-2026; reemplaza lo del 04-11, que lo
+      // dejaba en Iván). Los mandos de operaciones corrigen la unidad, no la crean.
+      if (roleKey === 'ceo' || roleKey === 'dir_admin' || roleKey === 'coord_admin') set.add(PERMISSIONS.VEHICLES_CREATE);
       // TOOLS_MANAGE solo Christian/Iván (applyToolsManageByEmail). Inventario de consulta para mandos.
       set.add(PERMISSIONS.TOOLS_VIEW);
       set.add(PERMISSIONS.TOOLS_INVENTORY);
