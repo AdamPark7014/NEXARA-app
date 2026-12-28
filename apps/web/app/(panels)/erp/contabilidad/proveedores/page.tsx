@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { canUserAccessPath } from "@/lib/user-access";
 import { conRegreso } from "@/lib/regreso";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import EventBusyOutlinedIcon from "@mui/icons-material/EventBusyOutlined";
 import FilterAltOffOutlinedIcon from "@mui/icons-material/FilterAltOffOutlined";
 import PaymentsOutlinedIcon from "@mui/icons-material/PaymentsOutlined";
@@ -334,6 +334,18 @@ export default function ProveedoresPage() {
     },
     [token],
   );
+
+  // Se llega con el proveedor en la dirección (desde la DIOT): su expediente abre solo, una vez.
+  const porAbrir = useRef<number | null>(null);
+  useEffect(() => {
+    porAbrir.current = Number(new URLSearchParams(window.location.search).get("id")) || null;
+  }, []);
+  useEffect(() => {
+    if (!porAbrir.current || !data) return;
+    const row = data.items.find((r) => r.id === porAbrir.current);
+    porAbrir.current = null;
+    if (row) void abrir(row);
+  }, [data, abrir]);
 
   const rows = useMemo(() => {
     const items = data?.items ?? [];

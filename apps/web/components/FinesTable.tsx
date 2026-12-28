@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Button, Card, CardHead, DataTable, ListFooter, ModuleToolbar, PersonCell, Select, SkeletonRows, StatusBadge, type Column } from "./base";
 import { Money } from "./ui/DataTable";
+import DetalleCajon from "./ui/DetalleCajon";
 import { getSocketBaseUrl } from "@/lib/api-base";
 import { erpFetch, formatApiError } from "@/lib/erp-api";
 import { isPaid } from "@/lib/operational-status";
@@ -34,6 +35,7 @@ export default function FinesTable({ tipo: tipoInicial = "" }: { tipo?: string }
   const [tipo, setTipo] = useState(tipoInicial);
   const [persona, setPersona] = useState("");
   const [estatus, setEstatus] = useState("");
+  const [vista, setVista] = useState<Fine | null>(null);
 
   const cargar = useCallback(async () => {
     if (!token) return;
@@ -152,11 +154,26 @@ export default function FinesTable({ tipo: tipoInicial = "" }: { tipo?: string }
           rowKey={(m) => m.id}
           flush
           ariaLabel="Multas"
+          onRowClick={setVista}
           emptyTitle="Sin multas"
           emptyDescription={multas.length > 0 ? "Ninguna con esos filtros." : "Nadie tiene multas de este tipo."}
         />
       )}
       {filas.length > 0 ? <ListFooter total={filas.length} unit={filas.length === 1 ? "multa" : "multas"} /> : null}
+      {vista ? (
+        <DetalleCajon
+          titulo={vista.razon}
+          subtitulo={`Multa de ${(TIPOS[vista.tipo] ?? vista.tipo).toLowerCase()}`}
+          onCerrar={() => setVista(null)}
+          datos={[
+            ["Persona", <PersonCell key="p" personaId={vista.usuario?.id} name={vista.usuario?.nombre ?? "—"} avatarUrl={vista.usuario?.avatarUrl} />],
+            ["Monto", <Money key="m" value={Number(vista.monto)} />],
+            ["Estado", <StatusBadge key="e" label={isPaid(vista.estatusPago) ? "Pagada" : "Pendiente"} tone={isPaid(vista.estatusPago) ? "success" : "warning"} size="sm" dot />],
+            ["Fecha", DIA.format(new Date(vista.fechaCreacion)).replace(".", "")],
+            ["Qué pasó", vista.descripcion],
+          ]}
+        />
+      ) : null}
     </Card>
   );
 }

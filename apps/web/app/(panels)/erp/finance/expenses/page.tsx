@@ -46,7 +46,9 @@ import { todayStamp } from "@/components/finance/download";
 import ReceiptCapture from "@/components/finance/ReceiptCapture";
 import { FinanceModuleShell } from "@/components/finance/FinanceModuleShell";
 import { Money } from "@/components/ui/DataTable";
+import DetalleCajon from "@/components/ui/DetalleCajon";
 import Modal from "@/components/ui/Modal";
+import { PersonaTocable } from "@/components/persona/PersonaTocable";
 import PedirTexto, { type PedirTextoEstado } from "@/components/ui/PedirTexto";
 import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog";
 import { useUser } from "@/components/UserContext";
@@ -168,6 +170,17 @@ function mapExpenseRow(raw: Record<string, unknown>): Expense {
     contabilidadRef: (raw.contabilidadRef as string | null | undefined) ?? null,
     creadoPor: (raw.usuario ?? raw.creadoPor ?? raw.createdBy) as Expense["creadoPor"],
   };
+}
+
+function ArchivoDelGasto({ url, vacio }: { url?: string | null; vacio: string }) {
+  const href = assetUrl(url);
+  return href ? (
+    <a href={href} target="_blank" rel="noreferrer" className={s.enlace}>
+      Ver comprobante
+    </a>
+  ) : (
+    <>{vacio}</>
+  );
 }
 
 /** Tope del comprobante del pago (el API corta en 10 MB). */
@@ -658,6 +671,9 @@ export default function ExpensesPage() {
       ],
       "gastos",
     );
+
+  const [verId, setVerId] = useState<number | null>(null);
+  const gastoVisto = verId === null ? null : (items.find((e) => e.id === verId) ?? null);
 
   const columns: Column<Expense>[] = [
     {
@@ -1236,6 +1252,7 @@ export default function ExpensesPage() {
                   rowKey={(e) => e.id}
                   density="compact"
                   ariaLabel="Gastos administrativos"
+                  onRowClick={(e) => setVerId(e.id)}
                   loading={loading && !firstLoad}
                   rowActionsLabel="Acciones"
                   rowActionsAlwaysVisible
@@ -1493,6 +1510,32 @@ export default function ExpensesPage() {
         </FieldGrid>
       </Modal>
 
+      {gastoVisto ? (
+        <DetalleCajon
+          titulo={gastoVisto.concepto ?? "Gasto"}
+          subtitulo="Gasto administrativo"
+          onCerrar={() => setVerId(null)}
+          datos={[
+            ["Monto", <Money key="m" value={gastoVisto.monto ?? 0} />],
+            ["Estado", <Badge key="e" dot size="sm" tone={estadoTone(gastoVisto.estado)}>{gastoVisto.estado ?? "—"}</Badge>],
+            ["Fecha", formatFecha(gastoVisto.fecha)],
+            ["Categoría", gastoVisto.categoria ?? "Sin categoría"],
+            [
+              "Lo capturó",
+              gastoVisto.creadoPor?.nombre ? (
+                <PersonaTocable key="p" id={gastoVisto.creadoPor.id} nombre={gastoVisto.creadoPor.nombre}>
+                  {gastoVisto.creadoPor.nombre}
+                </PersonaTocable>
+              ) : null,
+            ],
+            ["Se repite", gastoVisto.esRecurrente ? "Cada mes" : null],
+            ["Folio contable", gastoVisto.contabilidadRef],
+            ["Comprobante", <ArchivoDelGasto key="c" url={gastoVisto.ticketEvidenciaUrl} vacio="Sin comprobante" />],
+            ["Del pago", gastoVisto.comprobantePagoUrl ? <ArchivoDelGasto key="cp" url={gastoVisto.comprobantePagoUrl} vacio="" /> : null],
+          ]}
+          acciones={cfg.canEdit || cfg.canApprove || cfg.canDelete ? filaAcciones(gastoVisto) : undefined}
+        />
+      ) : null}
       <ConfirmDialog state={confirmState} onClose={() => setConfirmState(null)} />
       <PedirTexto estado={pedirRegreso} onCerrar={() => setPedirRegreso(null)} />
     </>

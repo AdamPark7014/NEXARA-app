@@ -19,6 +19,7 @@ import {
   type PorRecibir,
   type RecepcionReciente,
 } from "@/lib/por-recibir-api";
+import DetalleCajon from "@/components/ui/DetalleCajon";
 import s from "./PorRecibirPanel.module.css";
 
 // Una fecha sin hora se lee al mediodía: a medianoche UTC en México sería el día anterior.
@@ -27,6 +28,8 @@ const dia = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("es-
 /** «Por recibir» de Almacén: lo que ya se compró y viene en camino. */
 export default function PorRecibirPanel({ token, datos, onCambio }: { token: string; datos: PorRecibir; onCambio: () => Promise<void> | void }) {
   const [orden, setOrden] = useState<OrdenPorRecibir | null>(null);
+  const [vista, setVista] = useState<OrdenPorRecibir | null>(null);
+  const [recibida, setRecibida] = useState<RecepcionReciente | null>(null);
 
   const columnas: Column<OrdenPorRecibir>[] = [
     {
@@ -125,7 +128,7 @@ export default function PorRecibirPanel({ token, datos, onCambio }: { token: str
       <Card>
         <CardHead title="Por recibir" subtitle="Órdenes de compra aprobadas que esperan mercancía." />
         {datos.ordenes.length ? (
-          <DataTable columns={columnas} rows={datos.ordenes} rowKey={(o) => o.id} />
+          <DataTable columns={columnas} rows={datos.ordenes} rowKey={(o) => o.id} ariaLabel="Por recibir" onRowClick={setVista} />
         ) : (
           <EmptyState icon={<LocalShippingOutlinedIcon />} title="Nada por recibir" description="Cuando dirección apruebe una orden de compra, aparece aquí hasta que llegue completa." />
         )}
@@ -133,8 +136,51 @@ export default function PorRecibirPanel({ token, datos, onCambio }: { token: str
       {datos.recibidas?.length ? (
         <Card>
           <CardHead title="Recibido hace poco" subtitle="¿Se registró mal? Se deshace desde aquí." />
-          <DataTable columns={columnasRecibidas} rows={datos.recibidas} rowKey={(r) => r.id} />
+          <DataTable columns={columnasRecibidas} rows={datos.recibidas} rowKey={(r) => r.id} ariaLabel="Recibido hace poco" onRowClick={setRecibida} />
         </Card>
+      ) : null}
+      {vista ? (
+        <DetalleCajon
+          titulo={vista.folio}
+          subtitulo={vista.proveedor ?? "Sin proveedor"}
+          onCerrar={() => setVista(null)}
+          datos={[
+            ["Se espera", vista.esperada ? dia(vista.esperada) : "Sin fecha"],
+            ["Aviso", vista.atrasada ? <StatusBadge key="a" size="sm" tone="warning" label="Atrasada" /> : null],
+            ...vista.partidas.map(
+              (p) =>
+                [
+                  p.descripcion,
+                  `Faltan ${cantidadLegible(p.falta)} de ${cantidadLegible(p.pedido)}${p.unidad ? ` ${p.unidad}` : ""}`,
+                ] as const,
+            ),
+          ]}
+          acciones={
+            <Button variant="primary" onClick={() => setOrden(vista)}>
+              Recibir
+            </Button>
+          }
+        />
+      ) : null}
+      {recibida ? (
+        <DetalleCajon
+          titulo={recibida.folio}
+          subtitulo={recibida.proveedor ?? "Sin proveedor"}
+          onCerrar={() => setRecibida(null)}
+          datos={[
+            ["Orden", recibida.orden],
+            ["Se recibió", dia(recibida.dia)],
+            ["Lo recibió", recibida.quien],
+            [
+              "Qué llegó",
+              recibida.articulos.map((a, i) => (
+                <div key={i}>
+                  {cantidadLegible(a.cantidad)} × {a.descripcion}
+                </div>
+              )),
+            ],
+          ]}
+        />
       ) : null}
       {orden ? (
         <RecibirDialog

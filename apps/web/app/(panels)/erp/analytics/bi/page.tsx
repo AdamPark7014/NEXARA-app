@@ -292,10 +292,10 @@ export default function BiPage() {
           </nav>
 
           <div className={s.kpis}>
-            <KpiCard label="Presupuesto total" value={<Money value={summary.totalBudget} compact />} icon="💰" hint={periodLabel} />
-            <KpiCard label="Margen total" value={<Money value={summary.totalMargin} compact />} variant={summary.totalMargin >= 0 ? "positive" : "danger"} icon="📊" hint={periodLabel} />
-            <KpiCard label="Margen promedio" value={`${summary.avgMarginPct}%`} variant={pctVariant(summary.avgMarginPct, 20, 10)} icon="📈" hint="Por línea de negocio" />
-            <KpiCard label="Órdenes cerradas" value={`${summary.avgCompletion}%`} variant={pctVariant(summary.avgCompletion, 80, 60)} icon="✅" hint={`Promedio de ${engineers.length} ingenieros · 90 días`} />
+            <KpiCard label="Presupuesto total" value={<Money value={summary.totalBudget} compact />} icon="💰" hint={periodLabel} onClick={() => goToSection("margins")} />
+            <KpiCard label="Margen total" value={<Money value={summary.totalMargin} compact />} variant={summary.totalMargin >= 0 ? "positive" : "danger"} icon="📊" hint={periodLabel} onClick={() => goToSection("margins")} />
+            <KpiCard label="Margen promedio" value={`${summary.avgMarginPct}%`} variant={pctVariant(summary.avgMarginPct, 20, 10)} icon="📈" hint="Por línea de negocio" onClick={() => goToSection("margins")} />
+            <KpiCard label="Órdenes cerradas" value={`${summary.avgCompletion}%`} variant={pctVariant(summary.avgCompletion, 80, 60)} icon="✅" hint={`Promedio de ${engineers.length} ingenieros · 90 días`} onClick={() => goToSection("engineers")} />
             {topClient && (
               <KpiCard
                 label="Cliente más rentable"
@@ -445,7 +445,7 @@ export default function BiPage() {
                   />
                 ) : undefined}
               />
-              <DataTable columns={engCols} rows={visibleEngineers} rowKey={(r) => r.engineerId} emptyTitle="Sin datos" emptyDescription="No hay órdenes cerradas en los últimos 90 días." />
+              <DataTable columns={engCols} rows={visibleEngineers} rowKey={(r) => r.engineerId} ariaLabel="Ingenieros" onRowClick={(r) => router.push(`/erp/hr/${r.engineerId}`)} emptyTitle="Sin datos" emptyDescription="No hay órdenes cerradas en los últimos 90 días." />
             </Section>
           </div>
 
@@ -467,7 +467,7 @@ export default function BiPage() {
                   />
                 ) : undefined}
               />
-              <DataTable columns={clientCols} rows={visibleClients} rowKey={(r) => r.clientId} emptyTitle="Sin datos" emptyDescription="No hay proyectos facturados en el periodo seleccionado." />
+              <DataTable columns={clientCols} rows={visibleClients} rowKey={(r) => r.clientId} ariaLabel="Clientes" onRowClick={(r) => router.push(`/erp/clientes/${r.clientId}`)} emptyTitle="Sin datos" emptyDescription="No hay proyectos facturados en el periodo seleccionado." />
             </Section>
           </div>
         </>

@@ -42,6 +42,7 @@ import {
 } from "@/components/base";
 import { Money } from "@/components/ui/DataTable";
 import { Avatar } from "@/components/base/estados";
+import DetalleCajon from "@/components/ui/DetalleCajon";
 import Modal from "@/components/ui/Modal";
 import FileDropzone from "@/components/ui/FileDropzone";
 import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog";
@@ -713,6 +714,9 @@ function EmployeePaymentsContent() {
       "pagos-empleados",
     );
 
+  const [verId, setVerId] = useState<number | null>(null);
+  const pagoVisto = verId === null ? null : (items.find((p) => p.id === verId) ?? null);
+
   const columns: Column<Payment>[] = [
     {
       key: "user",
@@ -1291,6 +1295,7 @@ function EmployeePaymentsContent() {
                   rowKey={(p) => p.id}
                   density="compact"
                   ariaLabel="Pagos a empleados"
+                  onRowClick={(p) => setVerId(p.id)}
                   loading={loading && !firstLoad}
                   rowActionsLabel="Acciones"
                   rowActionsAlwaysVisible
@@ -1529,6 +1534,41 @@ function EmployeePaymentsContent() {
         </FieldGrid>
       </Modal>
 
+      {pagoVisto ? (
+        <DetalleCajon
+          titulo={pagoVisto.user?.nombre ?? `Empleado ${pagoVisto.userId}`}
+          subtitulo={pagoVisto.concepto ?? "Pago a empleado"}
+          onCerrar={() => setVerId(null)}
+          datos={[
+            ["Monto", <Money key="m" value={pagoVisto.amount} />],
+            ["Estado", <Badge key="e" dot size="sm" tone={statusTone(pagoVisto.status)}>{pagoVisto.status ?? "—"}</Badge>],
+            ["Periodo", `${formatDay(pagoVisto.periodFrom)} – ${formatDay(pagoVisto.periodTo)}`],
+            ["Horas", formatHoras(pagoVisto.totalMinutes)],
+            ["Se pagó", pagoVisto.paidAt ? formatFechaHora(pagoVisto.paidAt) : null],
+            [
+              "Lo capturó",
+              pagoVisto.createdBy?.nombre ? (
+                <PersonaTocable key="p" id={pagoVisto.createdBy.id} nombre={pagoVisto.createdBy.nombre}>
+                  {pagoVisto.createdBy.nombre}
+                </PersonaTocable>
+              ) : null,
+            ],
+            ["Nota", pagoVisto.note],
+            ["Folio contable", pagoVisto.contabilidadRef],
+            [
+              "Comprobantes",
+              pagoVisto.evidenceUrls?.length
+                ? pagoVisto.evidenceUrls.map((u, i) => (
+                    <a key={u} href={assetUrl(u) ?? "#"} target="_blank" rel="noreferrer" className={s.enlace} style={{ display: "block" }}>
+                      Comprobante {i + 1}
+                    </a>
+                  ))
+                : "Sin comprobante",
+            ],
+          ]}
+          acciones={(cfg.canEdit || cfg.canDelete) && pagoVisto.status !== "Anulado" ? filaAcciones(pagoVisto) : undefined}
+        />
+      ) : null}
       <ConfirmDialog state={confirmState} onClose={() => setConfirmState(null)} />
     </>
   );

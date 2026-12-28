@@ -25,6 +25,12 @@
   Desempeño: sin tiempo medido ya no dice «Real 0 min». Tableta: las cifras de los cuadros de Inicio van en renglones cuando no caben, sin palabras partidas.
   Falta: persona al tocar foto o nombre (espera la ficha del hilo del chat), capturas y calificación.
   Web: otro hilo. API: no aplica. Android: hecho. iOS: hecho.
+- **2026-12-27 20:24 México (02:24 UTC) · claude-code (laptop, hilo «Terminar pendientes de la otra cuenta») · Segunda vuelta: el renglón sin página propia abre su detalle en un panel lateral.** SIN DESPLEGAR.
+  - Pieza nueva `components/ui/DetalleCajon.tsx`: título, datos (calla los vacíos) y las acciones del renglón. Úsese para lo que no tiene ficha propia.
+  - La usan gastos, pagos a empleados, multas, mis pedidos de compra, por recibir y recibido hace poco.
+  - Análisis: las cifras bajan a su sección y los renglones de ingeniero y cliente abren su ficha. DIOT: el proveedor abre su expediente (`/erp/contabilidad/proveedores?id=`).
+  - Probado: tipos y 36 pruebas de almacén, tabla común y gastos. Sin prueba propia ni vistos en navegador: pagos a empleados, multas, pedidos, análisis y DIOT.
+  - Web: hecho en código. API: no aplica. Android e iOS: otro hilo.
 - **2026-12-27 19:43 México (28-12 01:43 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · En las dos apps, lo que se nombra abre su detalle.** Adam (28-12): «Si la aprietas a algo no pasa nada… Asegúrate de que en todas las funciones de toda la plataforma tengamos esas funcionalidades donde deben de ir». SIN DESPLEGAR; lo compila su CI (aquí no se compila: la laptop no tiene memoria).
   Una sola pieza por app: `AbrirFicha.kt` (`LocalAbrirFicha`, `NxRenglonFicha`) y `NxAbreFicha.swift` (`NxFicha`, `NxRenglonFicha`, `NxFotoQueAbre`). Regla: sin permiso para ese módulo no hay flecha ni toque; el texto se lee igual. Lo nuevo que nombre un proyecto, cotización, factura, viático, cliente o actividad usa esa pieza.
   Abren: proyecto y cotización de la actividad; cliente, factura y proyecto de la cotización; cliente y cotización del proyecto; actividad del viático, su reparto, el gasto, el vehículo prestado, el viaje, el daño, el material y la herramienta; proyecto de la reunión y del documento; viáticos de Servicios; «Ver completo» al aprobar; fotos y comprobantes en grande. Las cifras de Cotizaciones, Facturas, Ventas, Gastos, Pagos, Control e Inicio de dirección filtran o llevan a su lista. Los avisos de proyecto, cotización y reunión abren esa ficha; «Actividad reciente» lleva a lo que cuenta.

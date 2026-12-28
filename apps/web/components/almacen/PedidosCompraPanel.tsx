@@ -6,6 +6,7 @@ import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import ShoppingCartOutlinedIcon from "@mui/icons-material/ShoppingCartOutlined";
 import { Alert, Button, Card, CardHead, Checkbox, DataTable, EmptyState, Field, FieldGrid, Input, StatusBadge, Textarea, type Column } from "@/components/base";
 import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog";
+import DetalleCajon from "@/components/ui/DetalleCajon";
 import Modal from "@/components/ui/Modal";
 import { toast } from "@/components/Toast";
 import { formatApiError } from "@/lib/erp-api";
@@ -32,6 +33,7 @@ function dia(iso: string | null): string {
 export default function PedidosCompraPanel({ token, pedidos, onCambio }: { token: string; pedidos: PedidoCompra[]; onCambio: () => Promise<void> | void }) {
   const [abierto, setAbierto] = useState(false);
   const [confirmar, setConfirmar] = useState<ConfirmState | null>(null);
+  const [visto, setVisto] = useState<PedidoCompra | null>(null);
 
   const retirar = (p: PedidoCompra) =>
     setConfirmar({
@@ -111,7 +113,7 @@ export default function PedidosCompraPanel({ token, pedidos, onCambio }: { token
       <Card>
         <CardHead title="Mis pedidos de compra" subtitle="Dirección los aprueba. Te avisamos cuando los decidan." actions={pedidos.length ? boton : undefined} />
         {pedidos.length ? (
-          <DataTable columns={columnas} rows={pedidos} rowKey={(p) => p.id} />
+          <DataTable columns={columnas} rows={pedidos} rowKey={(p) => p.id} ariaLabel="Mis pedidos de compra" onRowClick={setVisto} />
         ) : (
           <EmptyState icon={<ShoppingCartOutlinedIcon />} title="Aún no pides nada" description="Pide el material que falta y sigue aquí si ya lo aprobaron." action={boton} />
         )}
@@ -124,6 +126,41 @@ export default function PedidosCompraPanel({ token, pedidos, onCambio }: { token
             setAbierto(false);
             await onCambio();
           }}
+        />
+      ) : null}
+      {visto ? (
+        <DetalleCajon
+          titulo={visto.titulo}
+          subtitulo={visto.folio}
+          onCerrar={() => setVisto(null)}
+          datos={[
+            ["En qué va", <StatusBadge key="e" size="sm" tone={TONO[visto.estado] ?? "neutral"} label={visto.estadoTexto} />],
+            ["Lo pediste", dia(visto.pedidoAt)],
+            ["Para cuándo", dia(visto.paraCuando)],
+            ["Urgente", visto.urgente ? "Sí" : null],
+            ["Lo decidió", visto.decidio],
+            ["El día", visto.decididoAt ? dia(visto.decididoAt) : null],
+            ["Motivo", visto.motivoRechazo],
+            ["Detalle", visto.detalle],
+            [
+              "Material",
+              <ul key="m" className={s.materiales}>
+                {visto.materiales.map((m) => (
+                  <li key={m.id}>
+                    {cantidadLegible(m.cantidad)} × {m.descripcion}
+                    {m.notas ? <span className={s.tenue}> {m.notas}</span> : null}
+                  </li>
+                ))}
+              </ul>,
+            ],
+          ]}
+          acciones={
+            visto.puedeCancelar ? (
+              <Button variant="ghost" onClick={() => retirar(visto)}>
+                Cancelar pedido
+              </Button>
+            ) : undefined
+          }
         />
       ) : null}
       <ConfirmDialog state={confirmar} onClose={() => setConfirmar(null)} />

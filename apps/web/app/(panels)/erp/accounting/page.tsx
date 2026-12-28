@@ -1,6 +1,7 @@
 "use client";
 
 import { irALista } from "@/lib/ir-a-lista";
+import { useRouter } from "next/navigation";
 import { canUserAccessPath } from "@/lib/user-access";
 import { useEffect, useState, useCallback, useDeferredValue, useMemo, type ReactNode } from "react";
 import AccountBalanceOutlinedIcon from "@mui/icons-material/AccountBalanceOutlined";
@@ -376,6 +377,7 @@ const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "
 
 export default function AccountingPage() {
   const { user } = useUser();
+  const router = useRouter();
   const cfg = useMemo(() => getErpFinanceSectionConfig(user, "accounting"), [user]);
   const token = user?.token ?? "";
   const searchParams = useUrlQuery();
@@ -2524,6 +2526,7 @@ export default function AccountingPage() {
                   ariaLabel="DIOT"
                   columns={diotColumns}
                   rows={diotReport.rows}
+                  onRowClick={canUserAccessPath(user, "/erp/contabilidad/proveedores") ? (r) => router.push(`/erp/contabilidad/proveedores?id=${r.supplierId}`) : undefined}
                   rowKey={(r) => r.supplierId}
                 />
                 <TableTotals

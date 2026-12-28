@@ -56,4 +56,14 @@ describe("por recibir en Almacén", () => {
     expect(screen.getByRole("button", { name: "Corregir GR-000009" })).toBeTruthy();
     expect(erpFetch).not.toHaveBeenCalled();
   });
+
+  it("el renglón abre su detalle; su botón, no", () => {
+    render(<PorRecibirPanel token="t" datos={{ puedeRecibir: true, ordenes: [orden], almacenes: [{ id: 3, nombre: "Central" }] }} onCambio={vi.fn()} />);
+    fireEvent.click(screen.getByText("PO-000005"));
+    expect(screen.getByRole("dialog", { name: "PO-000005" })).toBeTruthy();
+    expect(screen.getByText("Faltan 10 de 10 pz")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Recibir" }));
+    expect(screen.queryByRole("dialog", { name: "PO-000005" })).toBeNull();
+  });
 });
