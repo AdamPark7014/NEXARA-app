@@ -57,6 +57,21 @@ export function VideoRedondo({ url, duracionMs }: { url: string; duracionMs: num
   );
 }
 
+/** Espera a que la vista previa pinte unos cuadros. A los 5 s sigue de todos modos: al terminar se revisa la imagen. */
+function conImagen(v: HTMLVideoElement | null): Promise<void> {
+  if (!v || typeof v.requestVideoFrameCallback !== "function") return Promise.resolve();
+  return new Promise((listo) => {
+    const tope = setTimeout(listo, 5000);
+    let faltan = 8;
+    const cuadro = () => {
+      if (--faltan > 0) return void v.requestVideoFrameCallback(cuadro);
+      clearTimeout(tope);
+      listo();
+    };
+    v.requestVideoFrameCallback(cuadro);
+  });
+}
+
 type Paso = "abriendo" | "listo" | "grabando" | "revisar" | "enviando" | "error";
 
 /** Grabar hasta un minuto, verlo y mandarlo. La cámara se apaga al cerrar, pase lo que pase. */
@@ -83,7 +98,9 @@ export function GrabarVideo({ onEnviar, onCerrar }: { onEnviar: (video: Blob, du
         if (!vivo) return s.getTracks().forEach((t) => t.stop());
         flujo.current = s;
         if (vistaRef.current) vistaRef.current.srcObject = s;
-        setPaso("listo");
+        // Recién abierta, la cámara da sonido antes que imagen: grabar ahí deja un video en negro.
+        await conImagen(vistaRef.current);
+        if (vivo) setPaso("listo");
       } catch (e) {
         if (!vivo) return;
         const nombre = (e as DOMException)?.name;
@@ -148,6 +165,11 @@ export function GrabarVideo({ onEnviar, onCerrar }: { onEnviar: (video: Blob, du
     setPaso("abriendo");
     setIntento((n) => n + 1);
   };
+  const sinImagen = () => {
+    setVideo(null);
+    setError("La cámara no alcanzó a grabar la imagen. Vuelve a grabarlo.");
+    setPaso("error");
+  };
   const enviar = async () => {
     if (!video) return;
     setPaso("enviando");
@@ -178,7 +200,7 @@ export function GrabarVideo({ onEnviar, onCerrar }: { onEnviar: (video: Blob, du
         <div className={m.cuerpo}>
           {paso === "error" ? null : (
             <div className={m.vista}>
-              {video ? <video src={video.url} controls playsInline /> : <video ref={vistaRef} className={m.espejo} autoPlay muted playsInline />}
+              {video ? <video src={video.url} controls playsInline onLoadedMetadata={(e) => e.currentTarget.videoWidth === 0 && sinImagen()} /> : <video ref={vistaRef} className={m.espejo} autoPlay muted playsInline />}
             </div>
           )}
           {paso === "abriendo" ? <p className={m.ayuda}>Abriendo la cámara…</p> : null}

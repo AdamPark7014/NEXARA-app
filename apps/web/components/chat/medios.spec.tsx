@@ -13,6 +13,15 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+class Grabadora {
+  static isTypeSupported = (t: string) => t === "video/webm";
+  state = "inactive";
+  ondataavailable: ((e: { data: Blob }) => void) | null = null;
+  onstop: (() => void) | null = null;
+  start() { this.state = "recording"; }
+  stop() { this.state = "inactive"; this.ondataavailable?.({ data: new Blob(["v"]) }); this.onstop?.(); }
+}
+
 describe("Medios del Chat", () => {
   it("video y sticker se reconocen por su carpeta, y en la lista se leen por su nombre", () => {
     expect(esMensajeDeVideo("/uploads/chat/videos/1.mp4")).toBe(true);
@@ -63,14 +72,6 @@ describe("Medios del Chat", () => {
   it("graba, enseña y manda; al terminar apaga la cámara", async () => {
     const parar = vi.fn();
     vi.stubGlobal("navigator", { mediaDevices: { getUserMedia: vi.fn().mockResolvedValue({ getTracks: () => [{ stop: parar }] }) } });
-    class Grabadora {
-      static isTypeSupported = (t: string) => t === "video/webm";
-      state = "inactive";
-      ondataavailable: ((e: { data: Blob }) => void) | null = null;
-      onstop: (() => void) | null = null;
-      start() { this.state = "recording"; }
-      stop() { this.state = "inactive"; this.ondataavailable?.({ data: new Blob(["v"]) }); this.onstop?.(); }
-    }
     vi.stubGlobal("MediaRecorder", Grabadora);
     const enviar = vi.fn().mockResolvedValue(true);
     const cerrar = vi.fn();
@@ -82,5 +83,19 @@ describe("Medios del Chat", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Enviar" }));
     await waitFor(() => expect(cerrar).toHaveBeenCalled());
     expect(enviar.mock.calls[0]![0].type).toBe("video/webm");
+  });
+
+  it("si la grabación salió sin imagen, lo dice y no deja mandarla", async () => {
+    vi.stubGlobal("navigator", { mediaDevices: { getUserMedia: vi.fn().mockResolvedValue({ getTracks: () => [{ stop: vi.fn() }] }) } });
+    vi.stubGlobal("MediaRecorder", Grabadora);
+    render(<GrabarVideo onEnviar={vi.fn()} onCerrar={vi.fn()} />);
+    await waitFor(() => expect((screen.getByRole("button", { name: "Grabar" }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: "Grabar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Terminar" }));
+    await screen.findByRole("button", { name: "Enviar" });
+    // jsdom no decodifica: su `videoWidth` es 0, justo lo que da un archivo con puro sonido.
+    fireEvent.loadedMetadata(document.querySelector("video[controls]")!);
+    expect(screen.getByRole("alert").textContent).toMatch(/no alcanzó a grabar la imagen/);
+    expect(screen.queryByRole("button", { name: "Enviar" })).toBeNull();
   });
 });
