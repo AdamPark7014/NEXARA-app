@@ -116,7 +116,7 @@ const armar = (datos: Datos = {}) => {
     const activos = usuarios.filter((u) => u.isActive !== false);
     if (w.roleKey?.in) return activos.filter((u) => w.roleKey.in.includes(u.roleKey));
     if (w.roleId != null) return activos.filter((u) => u.roleId === w.roleId);
-    if (w.role?.accesoConsoleAdmin) return datos.sinRespaldo ? [] : activos.filter((u) => u.roleKey === 'ceo');
+    if (w.OR) return datos.sinRespaldo ? [] : activos.filter((u) => w.OR.some((o: any) => o.roleKey?.in.includes(u.roleKey)));
     if (w.email?.in) return activos.filter((u) => u.roleKey === 'coord_operaciones' || u.roleKey === 'ceo');
     return [];
   };

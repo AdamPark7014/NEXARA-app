@@ -23,6 +23,7 @@ import { esDestinatarioFinanzas } from '../finance-notification-recipient.js';
 import { direccionReal, personasPorRol } from '../piloto/destinatarios.js';
 import { buildApprovalChain } from '../rbac/hierarchical-approval.js';
 import { cadenaDesdeReglas, type FilaRegla } from '../../parametros/reglas-aprobacion.js';
+import { filtroDeRespaldo } from '../../workflow/aprobador-respaldo.js';
 import { conArquitecto, pasoVigente } from '../../viaticos/autorizan-viaticos.js';
 import { arquitectoDelProyecto, type MemoriaDeFirmas } from '../../viaticos/firma-viatico.js';
 import { ROLES } from '../rbac/roles.v2.js';
@@ -165,7 +166,7 @@ export async function leerEscalacion(prisma: LectorEscalacion, ahora: Date = new
   const respaldo = async (companyId: number): Promise<number[]> => {
     if (!memoria.respaldo.has(companyId)) {
       const filas = (await prisma.user.findMany({
-        where: { isActive: true, role: { accesoConsoleAdmin: true }, companyMemberships: { some: { companyId } } },
+        where: { isActive: true, ...filtroDeRespaldo(), companyMemberships: { some: { companyId } } },
         select: { id: true, email: true, puesto: true },
       })) as Array<{ id: number; email: string; puesto: string | null }>;
       memoria.respaldo.set(companyId, filas.filter(esDestinatarioFinanzas).map((u) => u.id));

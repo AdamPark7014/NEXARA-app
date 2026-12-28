@@ -72,7 +72,8 @@ export class ApprovalThresholdService {
 
   async exigir(p: PeticionTope): Promise<void> {
     const { umbrales, motivo, estado } = await this.revisar(p);
-    if (!motivo || estado === 'autorizada') return;
+    if (!motivo) return this.retirarLaQueSobra(p);
+    if (estado === 'autorizada') return;
     if (estado === 'por_pedir') await this.solicitar(p);
     const yaPedida = estado === 'pendiente';
     throw new ConflictException(
@@ -80,6 +81,20 @@ export class ApprovalThresholdService {
         ? mensajeMargenBajo(Number(p.margen), Number(umbrales.margenMinimoCotizacion), yaPedida)
         : mensajeDeAutorizacion(p.tipo, p.monto, yaPedida),
     );
+  }
+
+  /**
+   * La cotización ya puede salir sin firma (le subieron el margen, o la manda dirección): la solicitud que quedó abierta
+   * se retira, para que dirección no firme algo que ya no lo necesita. Las órdenes de compra no: su flujo pide firma siempre.
+   */
+  private async retirarLaQueSobra(p: PeticionTope): Promise<void> {
+    if (p.tipo !== 'COTIZACION' || p.actorId == null) return;
+    await this.prisma.workflowInstance
+      .updateMany({
+        where: { companyId: p.companyId, entityType: ENTITY_TYPE_DE_TOPE[p.tipo], entityId: p.entityId, isComplete: false, isCancelled: false },
+        data: { isCancelled: true, completedAt: new Date() },
+      })
+      .catch((error: unknown) => this.logger.warn(`No se pudo retirar la solicitud de la cotización #${p.entityId}: ${String(error)}`));
   }
 
   /** ¿Necesita la firma de dirección quien pregunta, por qué, y en qué va? No pide nada. */

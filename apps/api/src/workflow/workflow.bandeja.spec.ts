@@ -1,6 +1,8 @@
 import { esAprobadorDeRespaldo, WorkflowService } from './workflow.service.js';
 
 const DIRECCION = { roleId: 1, roleKey: 'ceo', role: { nombre: 'Dirección', accesoConsoleAdmin: true } };
+/** Como está el rol en producción: sin la bandera de consola. */
+const CEO_REAL = { roleId: 1, roleKey: 'ceo', role: { nombre: 'CEO', accesoConsoleAdmin: false } };
 const ADMINISTRATIVO = { roleId: 2, roleKey: 'administrativo', role: { nombre: 'Administrativo', accesoConsoleAdmin: false } };
 
 function crear(usuario: any, respaldo: Array<{ id: number }> = []) {
@@ -27,6 +29,8 @@ describe('esAprobadorDeRespaldo', () => {
   it('la dirección (administración de consola) y el equipo de desarrollo sí; el resto no', () => {
     expect(esAprobadorDeRespaldo(DIRECCION)).toBe(true);
     expect(esAprobadorDeRespaldo({ roleKey: 'super_admin' })).toBe(true);
+    expect(esAprobadorDeRespaldo(CEO_REAL)).toBe(true);
+    expect(esAprobadorDeRespaldo({ roleKey: 'dir_operaciones', role: { nombre: 'Director de Operaciones', accesoConsoleAdmin: false } })).toBe(false);
     expect(esAprobadorDeRespaldo(ADMINISTRATIVO)).toBe(false);
     expect(esAprobadorDeRespaldo(null)).toBe(false);
   });
@@ -34,7 +38,7 @@ describe('esAprobadorDeRespaldo', () => {
 
 describe('WorkflowService.listMyPending · pasos sin aprobador', () => {
   it('la dirección ve también los pasos que nadie tiene asignados', async () => {
-    const { servicio, findMany } = crear(DIRECCION);
+    const { servicio, findMany } = crear(CEO_REAL);
     await servicio.listMyPending(10, 7);
     const or = (findMany.mock.calls[0] as any[])[0].where.OR;
     expect(or).toContainEqual({ step: { approverUserId: null, approverRoleId: null } });
@@ -67,15 +71,23 @@ describe('WorkflowService · aviso del paso pendiente', () => {
     await invocar(servicio, { approverUserId: null, approverRoleId: null });
     expect((userFindMany.mock.calls[0] as any[])[0].where).toMatchObject({
       isActive: true,
-      role: { accesoConsoleAdmin: true },
+      OR: [{ roleKey: { in: ['super_admin', 'ceo'] } }, { role: { accesoConsoleAdmin: true } }],
       companyMemberships: { some: { companyId: 7 } },
     });
     expect(createNotification.mock.calls.map((c: any[]) => c[0].userId)).toEqual([1, 2]);
   });
 
-  it('paso asignado a un rol: no avisa a nadie en particular (como antes)', async () => {
-    const { servicio, createNotification } = crear(DIRECCION, [{ id: 1 }]);
+  it('paso asignado a un rol: avisa solo a quienes de ese rol son dirección; a los demás roles no (como antes)', async () => {
+    const { servicio, userFindMany, createNotification } = crear(DIRECCION, []);
     await invocar(servicio, { approverUserId: null, approverRoleId: 4 });
+    expect((userFindMany.mock.calls[0] as any[])[0].where).toMatchObject({
+      roleId: 4,
+      OR: [{ roleKey: { in: ['super_admin', 'ceo'] } }, { role: { accesoConsoleAdmin: true } }],
+    });
     expect(createNotification).not.toHaveBeenCalled();
+
+    const ceo = crear(DIRECCION, [{ id: 1 }]);
+    await invocar(ceo.servicio, { approverUserId: null, approverRoleId: 1 });
+    expect(ceo.createNotification).toHaveBeenCalledTimes(1);
   });
 });

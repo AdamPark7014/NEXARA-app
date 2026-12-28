@@ -11,7 +11,7 @@ import { DomainEventBusService } from '../domain-events/domain-event-bus.service
 import { appUrls } from '../common/app-urls.js';
 import { resumenDe, resumirEntidades } from './entity-summary.js';
 import { tipoBase } from './approval-thresholds.js';
-import { esAprobadorDeRespaldo } from './aprobador-respaldo.js';
+import { esAprobadorDeRespaldo, filtroDeRespaldo } from './aprobador-respaldo.js';
 import { isCeoEquivalentEmail } from '../common/platform-accounts.js';
 import { solicitantesDe, solicitantesDeEntidad } from './solicitantes-entidad.js';
 import { DelegacionAprobacionesService, type Delegante } from './delegacion-aprobaciones.service.js';
@@ -257,7 +257,8 @@ export class WorkflowService {
     const pendientes = await this.prisma.workflowApproval.findMany({
       where: {
         status: 'PENDING',
-        instance: { ...companyWhere(tenantId) },
+        // Lo retirado ya no espera a nadie.
+        instance: { ...companyWhere(tenantId), isCancelled: false },
         OR: [...condiciones.values()],
       },
       include: {
@@ -782,8 +783,8 @@ export class WorkflowService {
 
   /**
    * Avisa a quien le toca un paso: su aprobador por persona, o —si el paso no tiene ni persona ni
-   * rol— a quienes pueden decidirlo (la dirección). Un paso por rol no avisa a nadie en particular,
-   * como hasta ahora.
+   * rol— a quienes pueden decidirlo (la dirección). Un paso por rol avisa solo si ese rol es de
+   * dirección (el de cotizaciones, desde el 28-12-2026); los demás no avisan a nadie en particular, como hasta ahora.
    */
   private async notifyStep(
     step: { approverUserId: number | null; approverRoleId?: number | null },
@@ -797,12 +798,12 @@ export class WorkflowService {
       await this.notifyApprover(step.approverUserId, instanceId, workflowName, entityType, entityId, companyId);
       return;
     }
-    if (step.approverRoleId != null) return;
     try {
       const respaldo = await this.prisma.user.findMany({
         where: {
           isActive: true,
-          role: { accesoConsoleAdmin: true },
+          ...(step.approverRoleId != null ? { roleId: step.approverRoleId } : {}),
+          ...filtroDeRespaldo(),
           companyMemberships: { some: { companyId } },
         },
         select: { id: true },

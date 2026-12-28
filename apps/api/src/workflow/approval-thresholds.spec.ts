@@ -56,7 +56,7 @@ describe('tipoBase / mensaje', () => {
 });
 
 describe('ApprovalThresholdService.exigir', () => {
-  const DIRECCION = { roleKey: 'ceo', role: { nombre: 'Dirección', accesoConsoleAdmin: true } };
+  const DIRECCION = { roleKey: 'ceo', role: { nombre: 'CEO', accesoConsoleAdmin: false } };
   const VENDEDOR = { roleKey: 'vendedor', role: { nombre: 'Ventas', accesoConsoleAdmin: false } };
 
   function crear(opts: { setting?: string | null; actor?: any; autorizada?: boolean; abierta?: boolean; sinDefinicion?: boolean; falla?: boolean } = {}) {
@@ -65,6 +65,7 @@ describe('ApprovalThresholdService.exigir', () => {
         if (where.isComplete === true) return opts.autorizada ? { id: 1 } : null;
         return opts.abierta ? { id: 2 } : null;
       }),
+      updateMany: jest.fn(async () => ({ count: opts.abierta ? 1 : 0 })),
     };
     const workflowDefinition = { findFirst: jest.fn(async () => (opts.sinDefinicion ? null : { id: 3 })) };
     const prisma: any = {
@@ -106,6 +107,18 @@ describe('ApprovalThresholdService.exigir', () => {
     const { servicio, workflow } = crear({ setting: '{"COTIZACION":{"desde":100000,"margenMinimo":20}}' });
     await expect(servicio.exigir(cot({ monto: 5000, margen: 25 }))).resolves.toBeUndefined();
     expect(workflow.requestApproval).not.toHaveBeenCalled();
+  });
+
+  it('si ya no necesita firma, retira la solicitud que quedó abierta; la de una orden de compra no se toca', async () => {
+    const { servicio, prisma } = crear({ setting: '{"COTIZACION":{"margenMinimo":10}}', abierta: true });
+    await servicio.exigir(cot({ monto: 5000, margen: 12 }));
+    expect(prisma.workflowInstance.updateMany).toHaveBeenCalledWith({
+      where: { companyId: 7, entityType: 'COTIZACION_MONTO', entityId: 40, isComplete: false, isCancelled: false },
+      data: { isCancelled: true, completedAt: expect.any(Date) },
+    });
+    prisma.workflowInstance.updateMany.mockClear();
+    await servicio.exigir(cot({ tipo: 'PURCHASE_ORDER', monto: 10 }));
+    expect(prisma.workflowInstance.updateMany).not.toHaveBeenCalled();
   });
 
   it('sin tope configurado no cambia nada', async () => {

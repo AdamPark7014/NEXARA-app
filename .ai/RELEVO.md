@@ -5,6 +5,14 @@
 
 
 
+- **2026-12-28 21:45 UTC (claude-code, hilo «Ver cotizaciones por autorizar»): las cotizaciones que piden firma de dirección ya le llegan a dirección. API, SIN DESPLEGAR. Sin migraciones.**
+  - Falla: el paso `COTIZACION_MONTO` se crea sin aprobador y `esAprobadorDeRespaldo` pedía `Role.accesoConsoleAdmin`, que en producción ningún rol tiene. Nadie las veía, nadie recibía aviso y nadie podía decidir.
+  - Corrección: `workflow/aprobador-respaldo.ts` reconoce a `ceo` y `super_admin` por `roleKey` (`filtroDeRespaldo` para buscarlos: avisos y escalación). La solicitud que ya no hace falta se retira al enviar.
+  - Dato cambiado en producción con el OK de Adam (21:32 UTC, «Si tienes mi ok y mientras apruébalas porfa»): `workflow_steps` 17, `approverRoleId` = 1 (CEO). Se puede quedar así con el código nuevo.
+  - Aprobadas por esa misma instrucción, directo en la base y con registro en `audit_logs`: 0090 (Anfora) y 0092 (UTM). No se envió nada. Respaldo: `/root/db-backups/nexara/aprobaciones-cotizacion-2026-12-28.json` y `C:\dev\datos\proyectos-claude\nexara\respaldos\`.
+  - Pruebas: flujo, escalación y envío en verde. Web, Android, iOS: no aplica (ya pintan lo que manda `workflow/my-pending`).
+  - Pendiente: desplegar con OK de Adam; la solicitud de la 0088 sigue abierta aunque ya se envió; la 0091 parece duplicada de la 0090.
+
 - **2026-12-28 17:45 UTC · claude-code · hilo «Asignar con IA».** Paridad de voz en iPhone y dos textos. SIN DESPLEGAR
   - iPhone: al contestar, micrófono chico junto a «Enviar» (igual que Android y web). Graba y transcribe sin quitar las propuestas de la vista; lo dictado va en su renglón y se manda solo.
   - iPhone: si el sistema corta el gesto (una llamada), la grabación se suelta sola en vez de quedarse colgada.
