@@ -210,17 +210,18 @@ struct PagoPeriodoView: View {
             grupo("Sin monto", sinMonto.filter { $0.sinSueldo != true })
             // El título lo dice una vez para todos; cada renglón ya no lo repite.
             let sinSueldo = sinMonto.filter { $0.sinSueldo == true }
-            grupo("Sin sueldo capturado", sinSueldo, pie: abreUsuarios ? nil : "Se captura en Usuarios, en la ficha de cada quien.")
+            // Primero lo que resuelve la lista: al final quedaba debajo de todas las rayas.
             if !sinSueldo.isEmpty, abreUsuarios {
                 NxAgrupada {
                     NavigationLink {
                         UsuariosView().nxBrandNavBar(title: CoreExtraModule.usuarios.title, modulo: CoreExtraModule.usuarios.rawValue)
                     } label: {
-                        NxFila(titulo: "Capturar sueldos en Usuarios", subtitulo: "En la ficha de cada quien", chevron: true)
+                        NxFila(titulo: "Capturar sueldos en Usuarios", subtitulo: "Sin sueldo no se puede pagar: va en la ficha de cada quien", chevron: true)
                     }
                     .buttonStyle(.plain)
                 }
             }
+            grupo("Sin sueldo capturado", sinSueldo, pie: abreUsuarios ? nil : "Se captura en Usuarios, en la ficha de cada quien.")
         }
     }
 

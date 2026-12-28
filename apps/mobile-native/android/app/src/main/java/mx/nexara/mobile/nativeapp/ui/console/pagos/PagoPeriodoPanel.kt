@@ -328,8 +328,9 @@ fun PagoPeriodoPanel(modifier: Modifier = Modifier, onVerRecibo: (Long) -> Unit 
                             item(key = titulo) {
                                 val abrirUsuarios = LocalAbrirUsuarios.current.takeIf { titulo == SIN_SUELDO }
                                 NxGrupo(titulo = titulo, pie = "Se captura en Usuarios, en la ficha de cada quien.".takeIf { titulo == SIN_SUELDO && abrirUsuarios == null }) {
-                                    filas.forEachIndexed { i, f -> FilaPersona(f, i < filas.lastIndex || abrirUsuarios != null) { vm.abrir(f) } }
-                                    abrirUsuarios?.let { NxFila(principal = "Capturar sueldos en Usuarios", secundario = "En la ficha de cada quien", onClick = it, separador = false) }
+                                    // Primero lo que resuelve la lista: al final quedaba debajo de todas las rayas.
+                                    abrirUsuarios?.let { NxFila(principal = "Capturar sueldos en Usuarios", secundario = "Sin sueldo no se puede pagar: va en la ficha de cada quien", onClick = it, maxLineasSecundario = 2) }
+                                    filas.forEachIndexed { i, f -> FilaPersona(f, i < filas.lastIndex) { vm.abrir(f) } }
                                 }
                             }
                         }

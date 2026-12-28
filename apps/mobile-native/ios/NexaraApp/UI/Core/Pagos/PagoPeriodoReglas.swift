@@ -95,7 +95,7 @@ enum PagoPeriodoReglas {
         let trabajados = a.diasTrabajados ?? 0
         if esperados == 0 && trabajados == 0 { return "Sin días por checar" }
         let dias = diasDe(a)
-        var partes = [dias.contains(" de ") ? "\(dias) días" : veces(trabajados, "día trabajado", "días trabajados")]
+        var partes = [dias.contains(" de ") ? "\(dias) \(esperados == 1 ? "día" : "días")" : veces(trabajados, "día trabajado", "días trabajados")]
         func si(_ n: Int?, _ texto: (Int) -> String) {
             if let n, n > 0 { partes.append(texto(n)) }
         }

@@ -87,7 +87,7 @@ object PagoPeriodoRules {
         if (esperados == 0 && trabajados == 0) return "Sin días por checar"
         fun si(n: Int?, texto: (Int) -> String) = n?.takeIf { it > 0 }?.let(texto)
         return listOfNotNull(
-            diasDe(a).let { d -> if (" de " in d) "$d días" else "$d ${if (trabajados == 1) "día trabajado" else "días trabajados"}" },
+            diasDe(a).let { d -> if (" de " in d) "$d ${if (esperados == 1) "día" else "días"}" else "$d ${if (trabajados == 1) "día trabajado" else "días trabajados"}" },
             si(a.faltasInjustificadas) { veces(it, "falta", "faltas") },
             si(a.faltasJustificadas) { veces(it, "justificada", "justificadas") },
             si(a.vacaciones) { "$it de vacaciones" },
