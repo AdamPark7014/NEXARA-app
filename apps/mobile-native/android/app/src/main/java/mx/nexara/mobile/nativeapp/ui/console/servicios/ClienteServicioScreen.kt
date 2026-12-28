@@ -167,15 +167,15 @@ internal fun ClienteServicioScreen(
                     val ahora = Instant.now()
                     val lista = ServiciosGestionRules.ordenarTerminados(ServiciosRules.ordenar(state.tickets.orEmpty()))
                     if (state.tickets != null && lista.isEmpty()) item(key = "sin-tickets") {
-                        NxEmptyState(title = "Sin tickets", subtitle = "Levanta el primero con el «+» de arriba.", icon = IconosModulo.Servicios)
+                        NxEmptyState(title = "Sin tickets", subtitle = "Aquí queda cada servicio que pide este cliente.", actionLabel = "Nuevo ticket".takeIf { c.archivadoEn == null }, onAction = onNuevoTicket, icon = IconosModulo.Servicios)
                     }
                     items(lista, key = { "t-${it.id}" }) { t -> TarjetaDeTicket(t, ahora, onOpen = { onAbrirTicket(t.id) }) }
                 }
                 SeccionCliente.SUCURSALES -> item(key = "sucursales") {
-                    Sucursales(c, onCorregir = { abrirHoja("sucursal", it) }, onAcceso = { abrirHoja("acceso", it) })
+                    Sucursales(c, onNueva = { abrirHoja("sucursal") }, onCorregir = { abrirHoja("sucursal", it) }, onAcceso = { abrirHoja("acceso", it) })
                 }
                 SeccionCliente.VIATICOS -> item(key = "viaticos") {
-                    Viaticos(state, onEstancia = { abrirHoja("estancia") })
+                    Viaticos(state, onPedir = { abrirHoja("viatico") }.takeIf { c.archivadoEn == null }, onEstancia = { abrirHoja("estancia") })
                 }
                 SeccionCliente.DATOS -> item(key = "datos") {
                     Datos(
@@ -212,11 +212,11 @@ internal fun ClienteServicioScreen(
 }
 
 @Composable
-private fun Sucursales(c: ServicioClienteFichaDto, onCorregir: (Long) -> Unit, onAcceso: (Long) -> Unit) {
+private fun Sucursales(c: ServicioClienteFichaDto, onNueva: () -> Unit, onCorregir: (Long) -> Unit, onAcceso: (Long) -> Unit) {
     val lista = c.sucursales.orEmpty()
     val ahora = remember(c) { Instant.now() }
     if (lista.isEmpty()) {
-        NxEmptyState(title = "Sin sucursales", subtitle = "Agrega la primera con el «+» de arriba.", icon = IconosModulo.Servicios)
+        NxEmptyState(title = "Sin sucursales", subtitle = "Con su dirección, el técnico llega sin preguntar.", actionLabel = "Nueva sucursal".takeIf { c.archivadoEn == null }, onAction = onNueva, icon = IconosModulo.Servicios)
         return
     }
     NxGrupo(pie = "Toca una sucursal para corregirla.") {
@@ -243,7 +243,7 @@ private fun Sucursales(c: ServicioClienteFichaDto, onCorregir: (Long) -> Unit, o
 }
 
 @Composable
-private fun Viaticos(state: ClienteServicioUiState, onEstancia: () -> Unit) {
+private fun Viaticos(state: ClienteServicioUiState, onPedir: (() -> Unit)?, onEstancia: () -> Unit) {
     val v = state.viaticos
     if (v == null) {
         NxSkeletonList(itemCount = 3, itemHeight = 64.dp)
@@ -254,7 +254,7 @@ private fun Viaticos(state: ClienteServicioUiState, onEstancia: () -> Unit) {
     val fichas = LocalAbrirFicha.current
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (viaticos.isEmpty() && estancias.isEmpty()) {
-            NxEmptyState(title = "Sin viáticos", subtitle = "Pide el primero con el «+» de arriba.", icon = IconosModulo.Servicios)
+            NxEmptyState(title = "Sin viáticos", subtitle = "Aquí se juntan los de sus visitas.", actionLabel = "Pedir viático".takeIf { onPedir != null }, onAction = onPedir, icon = IconosModulo.Servicios)
         }
         if (viaticos.isNotEmpty()) {
             NxGrupo(titulo = "Viáticos", pie = "${ServiciosGestionRules.pesos(viaticos.sumOf { it.monto })} pedidos") {

@@ -34,7 +34,7 @@ final class AsignarHerramientaReglasTests: XCTestCase {
         XCTAssertFalse(R.pideMotivo(asigna: true, conActividad: false))
         XCTAssertEqual(R.faltaDeUso(sale: hoy, regreso: nil, pideMotivo: false, motivo: ""), "Elige las fechas.")
         XCTAssertEqual(R.faltaDeUso(sale: hoy, regreso: ayer, pideMotivo: false, motivo: ""), "Se devuelve después de recogerla.")
-        XCTAssertEqual(R.faltaDeUso(sale: hoy, regreso: hoy, pideMotivo: true, motivo: " obra "), "Cuenta para qué la necesitas.")
+        XCTAssertEqual(R.faltaDeUso(sale: hoy, regreso: hoy, pideMotivo: true, motivo: " obra "), "Cuenta qué vas a hacer con ella.")
         XCTAssertNil(R.faltaDeUso(sale: hoy, regreso: hoy, pideMotivo: true, motivo: "Fijar las cámaras"))
         XCTAssertNil(R.faltaDeUso(sale: hoy, regreso: hoy, pideMotivo: false, motivo: ""))
     }

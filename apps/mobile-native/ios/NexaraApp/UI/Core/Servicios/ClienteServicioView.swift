@@ -178,7 +178,10 @@ struct ClienteServicioView: View {
     private var seccionTickets: some View {
         let lista = ServiciosGestionRules.ordenarTerminados(ServiciosRules.ordenar(tickets ?? []))
         if tickets != nil, lista.isEmpty {
-            NxEmptyState(title: "Sin tickets", subtitle: "Levanta el primero con el «+» de arriba.", systemImage: CoreExtraModule.servicios.systemImage)
+            NxEmptyState(
+                title: "Sin tickets", subtitle: "Aquí queda cada servicio que pide este cliente.", systemImage: CoreExtraModule.servicios.systemImage,
+                actionLabel: cliente?.archivadoEn == nil ? etiquetaDeNuevo : nil, onAction: { hoja = nueva }
+            )
         }
         ForEach(lista) { t in
             NavigationLink {
@@ -195,7 +198,10 @@ struct ClienteServicioView: View {
     private func seccionSucursales(_ c: ServicioClienteFicha) -> some View {
         let lista = c.sucursales ?? []
         if lista.isEmpty {
-            NxEmptyState(title: "Sin sucursales", subtitle: "Agrega la primera con el «+» de arriba.", systemImage: CoreExtraModule.servicios.systemImage)
+            NxEmptyState(
+                title: "Sin sucursales", subtitle: "Con su dirección, el técnico llega sin preguntar.", systemImage: CoreExtraModule.servicios.systemImage,
+                actionLabel: cliente?.archivadoEn == nil ? etiquetaDeNuevo : nil, onAction: { hoja = nueva }
+            )
         } else {
             NxAgrupada(pie: "Toca una sucursal para corregirla.") {
                 ForEach(Array(lista.enumerated()), id: \.element.id) { i, s in
@@ -231,7 +237,10 @@ struct ClienteServicioView: View {
         if let viaticos {
             let pedidos = viaticos.viaticos ?? [], estancias = viaticos.estancias ?? []
             if pedidos.isEmpty, estancias.isEmpty {
-                NxEmptyState(title: "Sin viáticos", subtitle: "Pide el primero con el «+» de arriba.", systemImage: CoreExtraModule.servicios.systemImage)
+                NxEmptyState(
+                    title: "Sin viáticos", subtitle: "Aquí se juntan los de sus visitas.", systemImage: CoreExtraModule.servicios.systemImage,
+                    actionLabel: cliente?.archivadoEn == nil ? etiquetaDeNuevo : nil, onAction: { hoja = nueva }
+                )
             }
             if !pedidos.isEmpty {
                 NxAgrupada(titulo: "Viáticos", pie: "\(ServiciosGestionRules.pesos(pedidos.reduce(0) { $0 + ($1.monto ?? 0) })) pedidos") {

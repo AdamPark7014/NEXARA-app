@@ -618,7 +618,7 @@ object HerramientasRules {
     fun faltaDeUso(sale: LocalDate?, regreso: LocalDate?, pideMotivo: Boolean, motivo: String): String? = when {
         sale == null || regreso == null -> "Elige las fechas."
         regreso.isBefore(sale) -> "Se devuelve después de recogerla."
-        pideMotivo && motivo.trim().length < MOTIVO_AL_PEDIR -> "Cuenta para qué la necesitas."
+        pideMotivo && motivo.trim().length < MOTIVO_AL_PEDIR -> "Cuenta qué vas a hacer con ella."
         else -> null
     }
 

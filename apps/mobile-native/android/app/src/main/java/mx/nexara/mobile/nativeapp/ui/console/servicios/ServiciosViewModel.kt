@@ -98,6 +98,8 @@ class ServiciosViewModel(app: Application) : AndroidViewModel(app) {
 
     fun buscar(texto: String) = _state.update { it.copy(consulta = texto) }
 
+    fun quitarFiltros() = _state.update { it.copy(consulta = "", cifra = null) }
+
     /** Tocar una cifra lleva a la lista que cuenta; tocarla otra vez quita el filtro. */
     fun elegirCifra(c: ServiciosGestionRules.Cifra) {
         if (_state.value.cifra == c) return _state.update { it.copy(cifra = null) }

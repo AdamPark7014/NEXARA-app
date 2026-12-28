@@ -74,7 +74,7 @@ export default function FormularioHerramienta({
   const falta =
     t.faltaQuien ??
     (!piezas.length ? "Elige la herramienta." : null) ??
-    t.falta ?? (!fechas.sale || !fechas.vuelve ? "Elige las fechas." : pideMotivo && motivo.trim().length < MOTIVO_MINIMO ? "Cuenta para qué la necesitas." : null);
+    t.falta ?? (!fechas.sale || !fechas.vuelve ? "Elige las fechas." : pideMotivo && motivo.trim().length < MOTIVO_MINIMO ? "Cuenta qué vas a hacer con ella." : null);
 
   const enviar = async () => {
     if (falta || guardando) return;
@@ -147,7 +147,7 @@ export default function FormularioHerramienta({
             <DateInput value={fechas.vuelve} min={fechas.sale || hoy} disabled={guardando} onChange={(e) => cambiarFechas({ vuelve: e.target.value })} />
           </Field>
         </div>
-        <Field label={pideMotivo ? "Para qué la necesitas" : "Nota"} required={pideMotivo} optional={!pideMotivo}>
+        <Field label={pideMotivo ? "Qué vas a hacer con ella" : "Nota"} required={pideMotivo} optional={!pideMotivo}>
           <Textarea rows={2} value={motivo} maxLength={500} disabled={guardando} onChange={(e) => setMotivo(e.target.value)} placeholder="Ej. fijar las cámaras del acceso" />
         </Field>
       </div>

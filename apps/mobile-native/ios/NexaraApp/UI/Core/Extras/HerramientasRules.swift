@@ -771,7 +771,7 @@ enum HerramientasReglas {
     static func faltaDeUso(sale: Dia?, regreso: Dia?, pideMotivo: Bool, motivo: String) -> String? {
         guard let sale, let regreso else { return "Elige las fechas." }
         if regreso < sale { return "Se devuelve después de recogerla." }
-        if pideMotivo, motivo.trimmingCharacters(in: .whitespacesAndNewlines).count < motivoAlPedir { return "Cuenta para qué la necesitas." }
+        if pideMotivo, motivo.trimmingCharacters(in: .whitespacesAndNewlines).count < motivoAlPedir { return "Cuenta qué vas a hacer con ella." }
         return nil
     }
 

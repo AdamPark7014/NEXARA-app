@@ -98,7 +98,7 @@ class ModulosViewModel(app: Application) : AndroidViewModel(app) {
                         val p = async {
                             if (personas == null) personas = runCatching { personasRepo.personas() }.getOrNull()
                             personas.orEmpty().filter { ModulosRules.normalizar(it.nombre).contains(q) }.map { p ->
-                                ModulosRules.Resultado(ModulosRules.TipoResultado.PERSONA, p.id, "persona-${p.id}", p.nombre, "Persona", p.avatarUrl)
+                                ModulosRules.Resultado(ModulosRules.TipoResultado.PERSONA, p.id, "persona-${p.id}", p.nombre, null, p.avatarUrl)
                             }
                         }
                         val c = async {
@@ -107,7 +107,7 @@ class ModulosViewModel(app: Application) : AndroidViewModel(app) {
                                 clientes = runCatching { actividades.salesClientsTodos().map { it.id to (it.name ?: it.legalName ?: "Cliente ${it.id}") } }.getOrNull()
                             }
                             clientes.orEmpty().filter { ModulosRules.normalizar(it.second).contains(q) }.map { (id, n) ->
-                                ModulosRules.Resultado(ModulosRules.TipoResultado.CLIENTE, id, "cliente-$id", n, "Cliente")
+                                ModulosRules.Resultado(ModulosRules.TipoResultado.CLIENTE, id, "cliente-$id", n, null)
                             }
                         }
                         val k = async {

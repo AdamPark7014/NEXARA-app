@@ -95,7 +95,7 @@ private struct FormularioHerramienta: View {
                 )
                 .disabled(enviando)
                 CampoDelineado(
-                    etiqueta: pideMotivo ? "Para qué la necesitas" : "Nota (opcional)",
+                    etiqueta: pideMotivo ? "Qué vas a hacer con ella" : "Nota (opcional)",
                     texto: $motivo,
                     multilinea: true,
                     minLineas: 2,

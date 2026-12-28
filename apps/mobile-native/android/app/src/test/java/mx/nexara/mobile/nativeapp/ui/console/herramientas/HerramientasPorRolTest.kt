@@ -256,7 +256,7 @@ class HerramientasPorRolTest {
         assertFalse(HerramientasRules.pideMotivo(asigna = true, conActividad = false))
         assertEquals("Elige las fechas.", HerramientasRules.faltaDeUso(hoy, null, false, ""))
         assertEquals("Se devuelve después de recogerla.", HerramientasRules.faltaDeUso(hoy, hoy.minusDays(1), false, ""))
-        assertEquals("Cuenta para qué la necesitas.", HerramientasRules.faltaDeUso(hoy, hoy, true, " obra "))
+        assertEquals("Cuenta qué vas a hacer con ella.", HerramientasRules.faltaDeUso(hoy, hoy, true, " obra "))
         assertNull(HerramientasRules.faltaDeUso(hoy, hoy, true, "Fijar las cámaras"))
         assertNull(HerramientasRules.faltaDeUso(hoy, hoy, false, ""))
     }

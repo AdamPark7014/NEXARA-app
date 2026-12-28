@@ -63,10 +63,10 @@ fun MoreBotonContorno(
         enabled = enabled,
         modifier = modifier.heightIn(min = NxDimens.PrimaryButtonHeight),
         shape = NxShapes.Boton,
-        // Tintado sin contorno, como en iOS.
-        border = null,
+        // El mismo secundario neutro que `NxSecondaryButton`: el color va en la letra, no en el fondo.
+        border = androidx.compose.foundation.BorderStroke(0.75.dp, NxColors.Border),
         colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = contentColor.copy(alpha = 0.11f),
+            containerColor = NxColors.Sunken,
             disabledContainerColor = NxColors.Sunken,
             contentColor = contentColor,
             // En oscuro el gris de apoyo sobre el gris del botón da 4.36:1: se sube a fg-2 para llegar a AA (4.5:1).

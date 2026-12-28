@@ -149,7 +149,7 @@ private fun FormularioHerramienta(asigna: Boolean, fija: ActividadFija?, onListo
         NxFormTextField(
             value = motivo,
             onValueChange = { motivo = it.take(500) },
-            label = if (pideMotivo) "Para qué la necesitas" else "Nota (opcional)",
+            label = if (pideMotivo) "Qué vas a hacer con ella" else "Nota (opcional)",
             singleLine = false,
             minLines = 2,
             readOnly = enviando,

@@ -172,7 +172,10 @@ struct ServiciosView: View {
     @ViewBuilder
     private func seccionTickets(_ visibles: [ServicioTicketFila]) -> some View {
         if visibles.isEmpty, cifra != nil || consulta.nilSiVacio != nil {
-            NxEmptyState(title: "Nada con ese filtro", subtitle: "", systemImage: CoreExtraModule.servicios.systemImage)
+            NxEmptyState(
+                title: "Nada con ese filtro", subtitle: "", systemImage: CoreExtraModule.servicios.systemImage,
+                actionLabel: "Ver todos", onAction: { cifra = nil; consulta = "" }
+            )
         } else if visibles.isEmpty {
             NxEmptyState(
                 title: vista == .mios ? "No tienes tickets abiertos" : vista == .terminados ? "Sin tickets terminados" : "Sin tickets abiertos",

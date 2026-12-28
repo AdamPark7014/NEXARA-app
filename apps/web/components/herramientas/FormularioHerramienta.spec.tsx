@@ -53,8 +53,8 @@ describe("pedir herramienta", () => {
     await elegir(user, "Ponchadora");
     expect(screen.getByText("Elige el proyecto o la actividad.")).toBeInTheDocument();
     await user.selectOptions(await screen.findByLabelText(/^Proyecto/), "9");
-    expect(screen.getByText("Cuenta para qué la necesitas.")).toBeInTheDocument();
-    await user.type(screen.getByLabelText(/^Para qué la necesitas/), "Alta de cámaras en sitio");
+    expect(screen.getByText("Cuenta qué vas a hacer con ella.")).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/^Qué vas a hacer con ella/), "Alta de cámaras en sitio");
     await user.click(enviar);
     await waitFor(() => expect(listo).toHaveBeenCalled());
     expect(enviados[0].cuerpo).toMatchObject({ usuarioId: 3, inventoryItemId: 42, destino: "PROYECTO", proyectoId: 9, reason: "Alta de cámaras en sitio" });

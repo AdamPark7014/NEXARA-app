@@ -237,7 +237,7 @@ private fun ListaDeServicios(state: ServiciosUiState, vm: ServiciosViewModel, on
                 deClientes -> clientesDeServicio(state, clientes, vm, onCliente)
                 lista == null -> item(key = "esqueleto") { NxSkeletonList(itemCount = 5, itemHeight = 84.dp) }
                 visibles.isEmpty() && (state.consulta.isNotBlank() || state.cifra != null) -> item(key = "sin-resultados") {
-                    NxEmptyState(title = "Nada con ese filtro", subtitle = "", icon = IconosModulo.Servicios)
+                    NxEmptyState(title = "Nada con ese filtro", subtitle = "", actionLabel = "Ver todos", onAction = vm::quitarFiltros, icon = IconosModulo.Servicios)
                 }
                 visibles.isEmpty() -> item(key = "vacio") {
                     NxEmptyState(

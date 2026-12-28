@@ -547,7 +547,7 @@ final class ParityScreenshotsUITests: XCTestCase {
             omitir("pedir-prestamo: no está el campo de la herramienta")
             return
         }
-        // El del selector: debajo sigue el formulario, con su propio campo «Para qué la necesitas».
+        // El del selector: debajo sigue el formulario, con su propio campo «Qué vas a hacer con ella».
         let buscador = app.textFields.matching(
             NSPredicate(format: "placeholderValue == %@ OR label == %@", "Nombre, modelo o serie", "Nombre, modelo o serie")
         ).firstMatch

@@ -28,7 +28,7 @@ ASIGNAR_VEHICULO = MODULO("Vehículos") + [
 ASIGNAR_HERRAMIENTA = MODULO("Herramientas") + [
     ("toca", r"^Asignar herramienta$"), ("toca", r"^Elige a la persona"), ("toca", r"^Marco Ruiz"), ("no", r"^¿A quién\?$"),
     ("toca", r"^Elige la herramienta"), ("escribe", r"^Nombre, modelo o serie$", "Taladro"), ("toca", r"^Taladro"), ("toca", r"^Listo$"),
-    ("toca", r"^Operativo$"), ("abajo", r"^Asignar$"), ("no", r"^Para qué la necesitas$"), ("ve", r"^Marco Ruiz · DCD771")]
+    ("toca", r"^Operativo$"), ("abajo", r"^Asignar$"), ("no", r"^Qué vas a hacer con ella$"), ("ve", r"^Marco Ruiz · DCD771")]
 ASIGNAR_VIATICO = MODULO("Viáticos") + [
     ("abajo", r"^Asignar viático$"), ("toca", r"^Marco Ruiz"), ("toca", r"^Seguir con 1 persona$"), ("toca", r"^Operativo$"),
     ("escribe", r"^¿Cuánto\?$", "150"), ("abajo", r"^Asignar$"), ("no", r"^Cancelar$")]
@@ -59,7 +59,7 @@ TAREAS = {
         ("Pedir un viático", VIATICO("Agua para la cuadrilla")),
         ("Pedir una herramienta", MODULO("Herramientas") + [
             ("toca", r"^Pedir herramienta$"), ("toca", r"^Elige la herramienta"), ("escribe", r"^Nombre, modelo o serie$", "Taladro"), ("toca", r"^Taladro"), ("toca", r"^Operativo$"),
-            ("escribe", r"^Para qué la necesitas$", "Fijar canaleta"), ("abajo", r"^Enviar solicitud$"), ("no", r"^Para qué la necesitas$"), ("ve", r"Taladro")]),
+            ("escribe", r"^Qué vas a hacer con ella$", "Fijar canaleta"), ("abajo", r"^Enviar solicitud$"), ("no", r"^Qué vas a hacer con ella$"), ("ve", r"Taladro")]),
         ("Cancelar un vehículo pedido", MODULO("Vehículos") + [("toca", r"^Cancelar solicitud$"), ("si", r"^(Sí, cancelar|Cancelar la solicitud|Cancelar solicitud)$"), ("no", r"^Espera a la gestora")]),
         ("Pedir un permiso", [("toca", r"^Asistencia$"), ("toca", r"^Pedir permiso o vacaciones$"), ("toca", r"^Pedir días o permiso$"), ("ve", r"^Motivo")]),
         ("Subir la evidencia de una actividad", [("toca", r"^Actividades(,|$)"), ("toca", r"^En curso|Configurar el grabador"), ("toca", r"^Evidencias$"), ("si", r"^Empezar$"), *FOTO(r"^Tomar foto"), ("ve", r"^Siguiente paso|^Guardar formulario|Ya está tu evidencia")]),
