@@ -41,8 +41,8 @@ const PROBLEMAS: Problema[] = [
   },
   {
     titulo: "Wi‑Fi que se cae en horas pico",
-    texto: "Sin diseño de cobertura ni redes separadas.",
-    solucion: "Diseño de cobertura, segmentación y switching administrable.",
+    texto: "Sin diseño ni redes separadas.",
+    solucion: "Cobertura diseñada, segmentación y switching administrable.",
     imagen: "escena-falla-wifi",
   },
   {
@@ -120,9 +120,8 @@ const SERVICIOS: Servicio[] = [
     texto:
       "Cobertura por zona de riesgo, grabación confiable y acceso remoto seguro.",
     puntos: [
-      "Diseño estratégico de cobertura",
-      "Cámaras IP y sistemas NVR/VMS",
-      "Monitoreo y acceso remoto seguro",
+      "Cámaras IP y NVR/VMS",
+      "Monitoreo remoto",
       "Mantenimiento preventivo y correctivo",
     ],
     render: "render-cctv",
@@ -142,9 +141,8 @@ const SERVICIOS: Servicio[] = [
       "Redes estables, segmentadas y documentadas, listas para crecer.",
     puntos: [
       "Cableado estructurado certificado",
-      "Switching administrable y segmentación por VLAN",
-      "Redes Wi‑Fi empresariales",
-      "Enlaces entre sedes y radioenlaces",
+      "Switching y VLAN",
+      "Enlaces entre sedes",
     ],
     render: "render-redes",
     arte: (
@@ -163,9 +161,8 @@ const SERVICIOS: Servicio[] = [
       "Equipo estandarizado y respaldado, listo desde el primer día.",
     puntos: [
       "Estaciones de trabajo y servidores",
-      "Instalación y organización de racks",
-      "Sistemas de respaldo y recuperación",
-      "Configuración estandarizada de equipos",
+      "Racks ordenados",
+      "Respaldo y recuperación",
     ],
     render: "render-computo",
     arte: (
@@ -181,11 +178,10 @@ const SERVICIOS: Servicio[] = [
     nav: "Soporte TI",
     titulo: "Soporte y gestión TI",
     texto:
-      "Cuando algo falla hay una persona, un plan y un tiempo comprometido.",
+      "Una persona, un plan y un tiempo comprometido.",
     puntos: [
-      "Mesa de ayuda especializada",
-      "Soporte remoto y asistencia en sitio",
-      "Atención bajo SLA",
+      "Mesa de ayuda con SLA",
+      "Atención remota y en sitio",
       "Seguimiento de cada incidencia",
     ],
     render: "render-soporte",
@@ -205,8 +201,7 @@ const SERVICIOS: Servicio[] = [
       "Construidas por fases, con objetivos medibles.",
     puntos: [
       "Portales empresariales",
-      "Automatización de procesos",
-      "Integración entre plataformas",
+      "Procesos automatizados",
       "Tableros e indicadores",
     ],
     render: "render-software",
@@ -306,9 +301,8 @@ export default function PropuestaServicios() {
                   <span className={p.servicioIcono}>
                     <PublicIcon name={sv.icono} size={22} />
                   </span>
-                  <p className={s.antetitulo}>{sv.nav}</p>
+                  <h2 className={p.servicioTitulo}>{sv.titulo}</h2>
                 </div>
-                <h2 className={p.servicioTitulo}>{sv.titulo}</h2>
                 <p className={p.servicioTexto}>{sv.texto}</p>
                 <ul className={p.lista}>
                   {sv.puntos.map((pt) => (

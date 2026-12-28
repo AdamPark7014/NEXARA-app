@@ -15,7 +15,6 @@ export type Industria = {
   nombre: string;
   icono: PublicIconName;
   riesgo: string;
-  texto: string;
   incluye: string[];
 };
 
@@ -85,7 +84,6 @@ export default function Industrias({ industrias }: { industrias: Industria[] }) 
             <div id={`puerta-${ind.slug}`} className={v.puertaCuerpo} inert={!abierta}>
               <div>
                 <p className={v.puertaRiesgo}>{ind.riesgo}</p>
-                <p className={v.puertaTexto}>{ind.texto}</p>
                 <ul className={v.puertaLista}>
                   {ind.incluye.map((item) => (
                     <li key={item}>

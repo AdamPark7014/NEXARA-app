@@ -181,7 +181,7 @@ export default async function PropuestaContacto({ searchParams }: { searchParams
             </h2>
             <p className={s.lead}>
               {cdmx
-                ? `Operamos desde Santiago Momoxpan, San Pedro Cholula, y desde nuestra sucursal en ${cdmx.alcaldia}, Ciudad de México. Atendemos proyectos en todo el país.`
+                ? "Dos sedes con el mismo teléfono y horario. Proyectos en todo el país."
                 : "Operamos desde Santiago Momoxpan, San Pedro Cholula, y atendemos proyectos en la Ciudad de México y el resto del país."}
             </p>
             <dl className={s.datos}>
@@ -207,16 +207,11 @@ export default async function PropuestaContacto({ searchParams }: { searchParams
                 <dt className={s.datoEtiqueta}>Teléfono</dt>
                 <dd className={s.datoValor}>
                   <a href="tel:+522226960350" className={s.enlace}>+52 222 696 0350</a>
-                  {cdmx ? ", para las dos sedes" : null}
                 </dd>
               </div>
               <div className={s.dato}>
                 <dt className={s.datoEtiqueta}>Horario</dt>
-                <dd className={s.datoValor}>{`Lunes a viernes, de 9:00 a 18:00${cdmx ? ", en las dos sedes" : ""}. Visitas con cita.`}</dd>
-              </div>
-              <div className={s.dato}>
-                <dt className={s.datoEtiqueta}>Cobertura</dt>
-                <dd className={s.datoValor}>Todo México</dd>
+                <dd className={s.datoValor}>Lunes a viernes, de 9:00 a 18:00. Visitas con cita.</dd>
               </div>
             </dl>
             <div className={s.acciones}>

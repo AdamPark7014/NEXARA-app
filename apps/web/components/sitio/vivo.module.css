@@ -511,13 +511,6 @@
   color: color-mix(in srgb, var(--c) 78%, #fff);
 }
 
-.puertaTexto {
-  margin-top: 8px;
-  font-size: var(--t-cuerpo);
-  line-height: 1.5;
-  color: rgb(255 255 255 / 0.88);
-}
-
 .puertaLista {
   display: grid;
   gap: 8px;

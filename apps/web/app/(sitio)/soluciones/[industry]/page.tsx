@@ -421,7 +421,6 @@ export default async function IndustryHubPage(props: { params: Promise<Params> }
             <h2 id="cobertura-titulo" className={s.titulo}>
               Base en Puebla y CDMX. <span className={s.tenue}>Proyectos en todo el país.</span>
             </h2>
-            <p className={s.lead}>Levantamos en sitio, instalamos y damos seguimiento donde opere tu empresa.</p>
             <nav className={i.fichas} aria-label="Ciudades con cobertura">
               {GEO_CITIES.map((c) => (
                 <Link key={c.slug} href={`/cobertura/${c.slug}`} className={i.ficha}>

@@ -24,8 +24,8 @@ function pintar(pieza: React.ReactElement): HTMLElement {
 }
 
 const INDUSTRIAS: Industria[] = [
-  { slug: "retail", nombre: "Retail", icono: "camera", riesgo: "Merma y robo hormiga.", texto: "Cámaras y control en piso de venta.", incluye: ["Videovigilancia"] },
-  { slug: "salud", nombre: "Salud", icono: "camera", riesgo: "Áreas restringidas.", texto: "Accesos y red para clínicas.", incluye: ["Control de acceso"] },
+  { slug: "retail", nombre: "Retail", icono: "camera", riesgo: "Merma y robo hormiga.", incluye: ["Videovigilancia"] },
+  { slug: "salud", nombre: "Salud", icono: "camera", riesgo: "Áreas restringidas.", incluye: ["Control de acceso"] },
 ];
 
 /**

@@ -5,10 +5,16 @@
 
 
 
-- **2026-12-27 19:35 México (28-12 01:35 UTC) · claude-code (laptop, hilo de la web pública) · Error 418 al cargar: arreglo de React traído a Next 15.5.** SOLO EN LOCAL, SIN COMPILAR TODAVÍA. 14965c504 ya está en main con CI verde, sin desplegar.
+- **2026-12-27 19:55 México (28-12 01:55 UTC) · claude-code (laptop, hilo de la web pública) · Textos más cortos en la web pública.** EN MAIN, SIN DESPLEGAR. Compilado; visto por partes a 390 y 1536.
+  Servicios (tres puntos por servicio, sin el nombre repetido), industrias de Inicio (sin el párrafo), obras de Proyectos, cobertura y Contacto. Fotos del directorio más altas en escritorio. No se tocaron cifras.
+  Tipos limpios y 346 pruebas del sitio en verde. Capataz rápido, ronda 9: sitio 8.0 (0 bloqueos, 1 grave), legales 9.9. Falta corregir la ronda 9 y la matriz completa.
+  Web: hecho, sin desplegar. API, Android e iOS: no aplica.
+- **2026-12-27 19:35 México (28-12 01:35 UTC) · claude-code (laptop, hilo de la web pública) · Error 418 al cargar: arreglo de React traído a Next 15.5.** EN MAIN, SIN DESPLEGAR. 14965c504 ya está en main con CI verde, sin desplegar.
   A veces, al abrir en frío una página, React la tira y la dibuja de nuevo (3 de 60 cargas en local). Es una falla de React 19.2 canary, el que trae Next 15.5 (también 15.5.31), corregida en Next 16.5.3. nexara.com.mx sirve el mismo archivo, así que también le puede pasar.
   `apps/web/compilacion/reanudar-hidratacion.cjs` aplica esas líneas al compilar (regla en `next.config.js`; vale para todo el panel) y detiene la compilación si React cambia. Al subir a Next 16 se borra.
   También: los bloques ya no se esconden al bajar, dos fotos reescaladas y filo claro de noche en fotos de obra.
+  Comprobado en local ya compilado: 160 cargas en frío y 0 errores (`web-pro-2026-12-26/cargas.mjs`). El panel toma el mismo arreglo; no se recorrió con sesión.
+  Web: hecho, sin desplegar. API, Android e iOS: no aplica.
   Pruebas: tipos limpios y 4 del arreglo en verde antes del último retoque de CSS y una foto. Falta: pruebas del sitio, compilar, 160 cargas (`web-pro-2026-12-26/cargas.mjs`) y capataz ronda 9 (última: sitio 3.1, legales 9.9).
   Web: por comprobar. API, Android e iOS: no aplica.
 - **2026-12-27 20:16 México (28-12 02:16 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Producto, herramienta y cliente de la actividad también abren su ficha.** SIN DESPLEGAR; lo compila su CI (aquí no se compila).
