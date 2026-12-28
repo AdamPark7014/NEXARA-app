@@ -1,26 +1,9 @@
-Motivo, proyecto o monto
-Motivo, proyecto o monto
-Por aprobar: 1. $120.00. Project manager y luego Dirección
-Por aprobar
-Project manager y luego Dirección
-1
-$120.00
-Todos
-Impresion de planos. $120.00. Operativo. Por aprobar. Por aprobar.
-Volver
-Viáticos
-Pedir viático
-En curso: Lámina de accesos para el cliente, llevas 0 minutos. Toca para abrir.
+Cerrar hoja
+¿A qué actividad?
+Cerrar
+Trabajo, cliente, proyecto o persona
+Trabajo, cliente, proyecto o persona
 Lámina de accesos para el cliente
-Pausar
-Inicio
-Inicio
-Actividades, 1 sin leer
-1
-Actividades
-Chat
-Chat
-Asistencia
-Asistencia
-Módulos
-Módulos
+Sofía Vega · lun 28 dic · AN-0007
+¿No está? Solicítala
+Se la pides a quien crea las actividades.

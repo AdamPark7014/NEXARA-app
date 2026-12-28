@@ -1,8 +1,6 @@
 Resumen
 Reglas
 Empresa
-Aviso de desvío
-300 m
 Asistente
 Dónde contesta el asistente
 Chat privado del personal, @Nexi en los grupos
@@ -24,6 +22,8 @@ Invitados con enlace
 Prendido
 Segundos que suena cada tanda
 20 s
+A quién le suena
+Soporte
 Volver
 Centro de control
 Inicio

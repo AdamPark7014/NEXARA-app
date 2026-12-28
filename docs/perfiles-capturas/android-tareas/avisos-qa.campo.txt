@@ -1,16 +1,16 @@
 LISTA     qa.campo · Iniciar una actividad
 LISTA     qa.campo · Pedir un viático
 LISTA     qa.campo · Pedir una herramienta
-LISTA     qa.campo · Cancelar un vehículo pedido
+ATORADA   qa.campo · Cancelar un vehículo pedido · paso 3 de 5: ('toca', '^Cancelar solicitud$')
 LISTA     qa.campo · Pedir un permiso
 LISTA     qa.campo · Subir la evidencia de una actividad
 LISTA     qa.campo · Mandar la actividad a revisión
 LISTA     qa.campo · Cerrar la jornada y reabrirla
-LISTA     qa.soporte · Pedir un viático
-LISTA     qa.soporte · Llegar a comprobar un viático
+ATORADA   qa.soporte · Pedir un viático · paso 6 de 11: ('toca', '^Configurar el grabador')
+ATORADA   qa.soporte · Llegar a comprobar un viático · paso 3 de 5: ('toca', '^Taxi con equipo')
 LISTA     qa.soporte · Asignarse una actividad
 LISTA     qa.diseno · Iniciar una actividad
-LISTA     qa.diseno · Pedir un viático
+ATORADA   qa.diseno · Pedir un viático · paso 6 de 11: ('toca', '^Configurar el grabador')
 
 Un día de trabajo por la API:
 ok    checar entrada (operaciones) 
@@ -52,18 +52,18 @@ ok    enviar evidencias (qa.campo)
 ok    hoja de servicio (qa.campo) 
 ok    foto final (qa.campo) 
 ok    iniciar actividad (qa.campo2) 
-ok    pedir viático de $350 (qa.campo) 
-ok    pedir viático de $480 (qa.campo2) 
-ok    pedir viático de $260 (qa.soporte) 
-ok    visto bueno del encargado (operaciones) 
-ok    visto bueno del encargado (operaciones) 
-ok    autorizar viático (gerencia) 
-ok    pagar viático (lizeth.antonio) 
+FALLA pedir viático de $350 (qa.campo) 400 Elige la actividad a la que se carga. Si no existe, solicítala a tu superior.
+FALLA pedir viático de $480 (qa.campo2) 400 Elige la actividad a la que se carga. Si no existe, solicítala a tu superior.
+FALLA pedir viático de $260 (qa.soporte) 400 Elige la actividad a la que se carga. Si no existe, solicítala a tu superior.
+FALLA visto bueno del encargado (operaciones) 400 Parámetros de la petición inválidos
+FALLA visto bueno del encargado (operaciones) 400 Parámetros de la petición inválidos
+FALLA autorizar viático (gerencia) 400 Parámetros de la petición inválidos
+FALLA pagar viático (lizeth.antonio) 400 Validation failed (numeric string is expected)
 ok    ver unidades (qa.campo) 
-ok    pedir vehículo (qa.campo) 
-ok    pedir vehículo (qa.soporte) 
-ok    autorizar vehículo (lizeth.antonio) 
-ok    autorizar vehículo (gerencia) 
+FALLA pedir vehículo (qa.campo) 400 Elige la actividad a la que se carga. Si no existe, solicítala a tu superior.
+FALLA pedir vehículo (qa.soporte) 400 Elige la actividad a la que se carga. Si no existe, solicítala a tu superior.
+FALLA autorizar vehículo (lizeth.antonio) 400 Parámetros de la petición inválidos
+FALLA autorizar vehículo (gerencia) 400 Parámetros de la petición inválidos
 ok    alta de herramienta Taladro inalámbrico (administracion.ventas) 
 ok    alta de herramienta Ponchadora de red (administracion.ventas) 
 ok    alta de herramienta Escalera de tijera (administracion.ventas) 
@@ -74,16 +74,38 @@ ok    asignar material (administracion.ventas)
 ok    pedir permiso (qa.campo) 
 ok    pedir vacaciones (qa.soporte) 
 ok    pedir compra (administracion.ventas) 
-ok    registrar gasto (lizeth.antonio) 
+FALLA registrar gasto (lizeth.antonio) 403 Tu rol (coord_admin) no puede acceder a POST /api/expenses
 ok    crear cotización (administracion.ventas) 
 ok    agendar reunión (tere.garcia) 
 
-Todo salió.
+12 no salieron:
+- pedir viático de $350 (qa.campo): 400 Elige la actividad a la que se carga. Si no existe, solicítala a tu superior.
+- pedir viático de $480 (qa.campo2): 400 Elige la actividad a la que se carga. Si no existe, solicítala a tu superior.
+- pedir viático de $260 (qa.soporte): 400 Elige la actividad a la que se carga. Si no existe, solicítala a tu superior.
+- visto bueno del encargado (operaciones): 400 Parámetros de la petición inválidos
+- visto bueno del encargado (operaciones): 400 Parámetros de la petición inválidos
+- autorizar viático (gerencia): 400 Parámetros de la petición inválidos
+- pagar viático (lizeth.antonio): 400 Validation failed (numeric string is expected)
+- pedir vehículo (qa.campo): 400 Elige la actividad a la que se carga. Si no existe, solicítala a tu superior.
+- pedir vehículo (qa.soporte): 400 Elige la actividad a la que se carga. Si no existe, solicítala a tu superior.
+- autorizar vehículo (lizeth.antonio): 400 Parámetros de la petición inválidos
+- autorizar vehículo (gerencia): 400 Parámetros de la petición inválidos
+- registrar gasto (lizeth.antonio): 403 Tu rol (coord_admin) no puede acceder a POST /api/expenses
 
 Respuestas con error que recibió la app:
       9 403 GET /api/gps/team · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team
       4 403 GET /api/gps/team · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/gps/team
       3 403 GET /api/gps/team · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/gps/team
+      2 400 PATCH /api/viatics/undefined/approve · usuario 8 · Parámetros de la petición inválidos
+      1 403 POST /api/expenses · usuario 20 · Tu rol (coord_admin) no puede acceder a POST /api/expenses
       1 403 GET /api/users/assignable · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/users/assignable
-      1 403 GET /api/servicios/opciones · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/servicios/opciones
       1 403 GET /api/ausencias/calendario?desde=2026-12-01&hasta=2026-12-31 · usuario 25 · Aquí solo entra quien tiene equipo a su cargo.
+      1 400 POST /api/viatics/panel/undefined/pagar · usuario 20 · Validation failed (numeric string is expected)
+      1 400 POST /api/viatics · usuario 27 · Elige la actividad a la que se carga. Si no existe, solicítala a tu superior.
+      1 400 POST /api/viatics · usuario 26 · Elige la actividad a la que se carga. Si no existe, solicítala a tu superior.
+      1 400 POST /api/viatics · usuario 25 · Elige la actividad a la que se carga. Si no existe, solicítala a tu superior.
+      1 400 POST /api/vehicles · usuario 27 · Elige la actividad a la que se carga. Si no existe, solicítala a tu superior.
+      1 400 POST /api/vehicles · usuario 25 · Elige la actividad a la que se carga. Si no existe, solicítala a tu superior.
+      1 400 PATCH /api/viatics/undefined/approve · usuario 1 · Parámetros de la petición inválidos
+      1 400 PATCH /api/vehicles/undefined/approve · usuario 20 · Parámetros de la petición inválidos
+      1 400 PATCH /api/vehicles/undefined/approve · usuario 1 · Parámetros de la petición inválidos

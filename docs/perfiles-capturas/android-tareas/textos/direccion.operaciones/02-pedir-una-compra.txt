@@ -1,6 +1,9 @@
 Bajo mínimo
 Inventario
-Lotes y caducidad
+Pedir compra
+Te avisamos cuando se apruebe
+Mis pedidos
+1 por aprobar
 Buscar por producto, SKU o almacén
 Buscar por producto, SKU o almacén
 4 productos
@@ -18,9 +21,6 @@ En existencia
 Hay 45 piezas · 12 reservados · Almacén central
 Material para el personal
 Pedir, asignar, entregar y comprobar
-Pedir compra
-Te avisamos cuando se apruebe
-Mis pedidos
 Volver
 Almacén
 En curso: Plan de trabajo de mañana, llevas 0 minutos. Toca para abrir.

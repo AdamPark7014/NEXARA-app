@@ -1,20 +1,8 @@
-Préstamos de vehículo · 1
-Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 27 dic 23:22 a 28 dic 04:16 · Cámaras Plantel Norte · Llevar cámaras y escalera
-Ver o rechazar
-Aprobar Chevrolet Tornado · TSK-77-20
-Aprobar
 Herramienta por aprobar · 1
 Escalera de tijera
 Pablo Nieto · 28 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
 Ver o rechazar
 Aprobar Escalera de tijera
-Aprobar
-Viáticos por aprobar · 1
-Comida del equipo
-Marco Ruiz · $480.00 · Comidas · Cámaras Plantel Norte
-Ver o rechazar
-Aprobar Comida del equipo
 Aprobar
 Requisiciones por aprobar · 1
 REQ-000001 · Cable para Plantel Norte
@@ -23,10 +11,16 @@ Ver o rechazar
 Aprobar REQ-000001 · Cable para Plantel Norte
 Aprobar
 Material por aprobar · 1
+80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
+Pablo Nieto · Para el acceso
 Ver o rechazar
+Aprobar 80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
+Aprobar
 Evidencias por revisar
 1 de otro equipo
-Gasto aprobado.
+Instalar 4 cámaras en el acceso
+Se ve bien, falta el visto bueno
+Pablo Nieto · enviada hace 14 min
 Volver
 Aprobaciones
 Inicio

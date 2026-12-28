@@ -5,11 +5,12 @@ Sucursales
 Viáticos
 Datos
 Sin tickets
-Levanta el primero con el «+» de arriba.
+Aquí queda cada servicio que pide este cliente.
+Nuevo ticket
 Volver
 Servicios
 Nuevo ticket
-En curso: Revisar material de la semana, llevas 7 minutos. Toca para abrir.
+En curso: Revisar material de la semana, llevas 8 minutos. Toca para abrir.
 Revisar material de la semana
 Pausar
 Inicio

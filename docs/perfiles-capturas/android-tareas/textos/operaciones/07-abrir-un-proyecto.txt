@@ -4,7 +4,6 @@ Red del auditorio
 Diego Santillán · Responsable
 Cliente
 Colegio Montebello
-Arrancar proyecto
 Editar el plan
 Toca: levantamiento
 Asigna a la gente y diles qué documentar; la IA te ayuda a redactarlo.

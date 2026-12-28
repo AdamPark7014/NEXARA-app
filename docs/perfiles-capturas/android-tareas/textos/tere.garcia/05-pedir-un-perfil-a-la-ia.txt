@@ -7,7 +7,7 @@ Qué perfil necesitas
 Ej.: que tampoco vea costos
 Dictar el perfil
 Aplicar cambio
-La IA no contestó: revisa que esté como lo pediste. Ve todo lo de Arquitecto (encargado de obra), menos Diseños de cámaras.
+La IA no contestó y se llenó con reglas básicas. Revísalo antes de guardar. Ve todo lo de Arquitecto (encargado de obra), menos Diseños de cámaras.
 Tomar foto
 Elegir foto
 Nombre completo
