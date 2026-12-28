@@ -333,8 +333,9 @@ struct AlmacenView: View {
     @ViewBuilder
     private func contenido(_ datos: AlmacenConsulta) -> some View {
         let faltantes = vista == .bajoMinimo ? conteo.resumen?.bajoMinimo : nil
-        if !opera, vista == .todo {
-            NxFormGroup { NxFila(titulo: "Lotes y caducidad", chevron: true, onClick: { verLotes = true }) }
+        // Pedir es lo que se viene a hacer aquí: arriba, y no después de todo el inventario. Lotes va abajo.
+        if !opera, vista == .todo, compras.puedePedir {
+            NxFormGroup { PedirCompraFilas(modelo: compras) }
         }
         if !opera, vista == .todo || (faltantes?.count ?? datos.bajoMinimo.count) > 6 {
             NxSearchField(text: $consulta, placeholder: "Buscar por producto, SKU o almacén")
@@ -379,7 +380,10 @@ struct AlmacenView: View {
                 NxFila(titulo: "Material para el personal", subtitulo: "Pedir, asignar, entregar y comprobar", chevron: true, onClick: {
                     verMaterial = true
                 })
-                if compras.puedePedir {
+                if vista == .todo {
+                    NxInsetDivider()
+                    NxFila(titulo: "Lotes y caducidad", chevron: true, onClick: { verLotes = true })
+                } else if compras.puedePedir {
                     NxInsetDivider()
                     PedirCompraFilas(modelo: compras)
                 }

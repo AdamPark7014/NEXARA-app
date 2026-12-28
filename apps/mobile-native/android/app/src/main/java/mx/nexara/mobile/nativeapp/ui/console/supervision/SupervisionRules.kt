@@ -263,6 +263,10 @@ object SupervisionRules {
     /** Encargado de un área sin nadie a su cargo: la lista es solo él, y no se cuenta como gente. */
     fun soloYo(gente: List<GenteDelDia>, yo: Long?): Boolean = gente.all { it.persona.id == yo }
 
+    /** Lo que se pierde al vaciar el borrador: solo lo que no se ha mandado. */
+    fun avisoDeVaciar(n: Int): String =
+        if (n == 1) "Se quita la actividad que no has mandado." else "Se quitan las $n actividades que no has mandado."
+
     fun tituloDeGente(gente: List<GenteDelDia>, yo: Long?): String = if (soloYo(gente, yo)) "Tu día" else "Tu gente"
 
     fun pieDeGente(gente: List<GenteDelDia>, yo: Long?): String =

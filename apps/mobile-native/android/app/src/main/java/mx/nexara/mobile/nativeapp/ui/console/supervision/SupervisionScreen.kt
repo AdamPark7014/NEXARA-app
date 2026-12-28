@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.supervision
 
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
 import mx.nexara.mobile.nativeapp.ui.persona.LocalAbrirPersona
 import mx.nexara.mobile.nativeapp.ui.persona.abrePersona
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoTintado
@@ -260,7 +262,19 @@ private fun PorMandar(
         }
     }
     NxPrimaryButton(boton, onClick = { vm.mandar(destino) }, loading = envio.enviando)
-    NxTextButton("Empezar de nuevo", onClick = { vm.vaciar(destino) }, enabled = !envio.enviando, modifier = Modifier.fillMaxWidth())
+    var preguntando by remember { mutableStateOf(false) }
+    NxTextButton("Vaciar borrador", onClick = { preguntando = true }, enabled = !envio.enviando, modifier = Modifier.fillMaxWidth())
+    if (preguntando) {
+        AlertDialog(
+            onDismissRequest = { preguntando = false },
+            title = { Text("¿Vaciar el borrador?") },
+            text = { Text(SupervisionRules.avisoDeVaciar(filas.size)) },
+            confirmButton = {
+                TextButton(onClick = { preguntando = false; vm.vaciar(destino) }) { Text("Vaciar", color = NxColors.DangerText) }
+            },
+            dismissButton = { TextButton(onClick = { preguntando = false }) { Text("Cancelar") } },
+        )
+    }
 }
 
 @Composable

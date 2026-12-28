@@ -431,10 +431,9 @@ fun AlmacenScreen(
                     }
                 }
             } else if (datos != null) {
-                if (!opera && vista == AlmacenRules.Vista.TODO) {
-                    item(key = "lotes") {
-                        NxGrupo { NxFila(principal = "Lotes y caducidad", onClick = { verLotes = true }, separador = false) }
-                    }
+                // Pedir es lo que se viene a hacer aquí: arriba, y no después de todo el inventario. Lotes va abajo.
+                if (!opera && vista == AlmacenRules.Vista.TODO && compras.puedePedir) {
+                    item(key = "pedir") { NxGrupo { PedirCompraFilas(compras, comprasVm, separador = false) } }
                 }
                 val faltantes = conteo.resumen?.bajoMinimo?.takeIf { vista == AlmacenRules.Vista.BAJO_MINIMO }
                 if (!opera && (vista == AlmacenRules.Vista.TODO || (faltantes ?: datos.bajoMinimo).size > 6)) {
@@ -483,7 +482,9 @@ fun AlmacenScreen(
             // También en «Inventario»: quien no tiene nada bajo mínimo no encontraba cómo pedir ni comprar.
             if (vista == AlmacenRules.Vista.BAJO_MINIMO || vista == AlmacenRules.Vista.TODO) {
                 // Lo que se pide, se asigna o se compra: una sola lista, no una tarjeta por renglón.
-                if (!opera && (onMaterial != null || compras.puedePedir || ordenes.visible)) {
+                val enInventario = vista == AlmacenRules.Vista.TODO
+                val pedirAqui = compras.puedePedir && !enInventario
+                if (!opera && (onMaterial != null || pedirAqui || ordenes.visible || enInventario)) {
                     item(key = "pedir-y-comprar") {
                         NxGrupo {
                             if (onMaterial != null) {
@@ -491,10 +492,11 @@ fun AlmacenScreen(
                                     principal = "Material para el personal",
                                     secundario = "Pedir, asignar, entregar y comprobar",
                                     onClick = onMaterial,
-                                    separador = compras.puedePedir || ordenes.visible,
+                                    separador = pedirAqui || ordenes.visible || enInventario,
                                 )
                             }
-                            if (compras.puedePedir) PedirCompraFilas(compras, comprasVm, separador = ordenes.visible)
+                            if (pedirAqui) PedirCompraFilas(compras, comprasVm, separador = ordenes.visible)
+                            if (enInventario) NxFila(principal = "Lotes y caducidad", onClick = { verLotes = true }, separador = ordenes.visible)
                             if (ordenes.visible) OrdenCompraFilas(ordenes, ordenesVm)
                         }
                     }

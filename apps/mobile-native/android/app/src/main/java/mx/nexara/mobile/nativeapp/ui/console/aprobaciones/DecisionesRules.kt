@@ -272,7 +272,7 @@ object DecisionesRules {
     }
 
     /** Lo que se ve al abrir el renglón, dicho en él: con foto, que se vea la foto antes de aprobar. */
-    fun invitacion(e: Elemento): String = if (e.comprobante != null) "Ver el comprobante" else "Ver o rechazar"
+    fun invitacion(e: Elemento): String = if (e.comprobante != null) "Ver comprobante o rechazar" else "Ver o rechazar"
 
     enum class Botones {
         /** «Autorizar»/«Aprobar» de un toque y «Rechazar» con motivo. */

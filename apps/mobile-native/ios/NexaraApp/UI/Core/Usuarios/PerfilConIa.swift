@@ -275,7 +275,7 @@ struct PerfilConIa: View {
             if ia.armado {
                 // Sin la IA no hay palomita: el aviso y el «hecho» juntos se contradecían.
                 if p.origen == "regla" {
-                    renglon("exclamationmark.circle", NxColors.warningText, "La IA no contestó: revisa que esté como lo pediste. " + (p.resumen ?? ""))
+                    renglon("exclamationmark.circle", NxColors.warningText, "La IA no contestó y se llenó con reglas básicas. Revísalo antes de guardar. " + (p.resumen ?? ""))
                 } else {
                     renglon("checkmark.circle.fill", NxColors.brand, p.resumen ?? "")
                 }

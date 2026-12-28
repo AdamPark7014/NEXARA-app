@@ -342,7 +342,7 @@ internal fun PerfilConIa(ia: PerfilIaEstado, actual: PerfilActualBody?, onPerfil
                     if (ia.armado) {
                         // Sin la IA no hay palomita: el aviso y el «hecho» juntos se contradecían.
                         if (p.origen == "regla") {
-                            Renglon(Icons.Outlined.ErrorOutline, NxColors.WarningText, "La IA no contestó: revisa que esté como lo pediste. ${p.resumen.orEmpty()}".trim())
+                            Renglon(Icons.Outlined.ErrorOutline, NxColors.WarningText, "La IA no contestó y se llenó con reglas básicas. Revísalo antes de guardar. ${p.resumen.orEmpty()}".trim())
                         } else {
                             Renglon(Icons.Filled.CheckCircle, NxColors.Brand, p.resumen.orEmpty())
                         }

@@ -290,7 +290,7 @@ enum RevisionVehiculosRules {
     /// La segunda línea de la fila «Revisión» de la pantalla Vehículos: lleva el recuento para no abrirla a ciegas.
     static func subtituloAcceso(porRevisar: Int?) -> String {
         guard let porRevisar else { return "Daños que vio la IA e incidencias abiertas" }
-        return porRevisar == 0 ? "Sin daños por revisar · incidencias abiertas" : encabezadoDanos(porRevisar)
+        return porRevisar == 0 ? "Sin daños por revisar. Toca para ver las incidencias" : encabezadoDanos(porRevisar)
     }
 
     // MARK: Auxiliar

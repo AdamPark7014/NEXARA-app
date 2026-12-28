@@ -273,12 +273,12 @@ struct RenglonDeDecision: View {
                         Text(DecisionesRules.tituloElemento(elemento))
                             .font(NxV2Type.cuerpoFuerte)
                             .foregroundStyle(NxColors.fg)
-                            .lineLimit(abierto ? nil : 2)
+                            .lineLimit(abierto ? nil : 4)
                         if !linea.isEmpty {
                             Text(linea)
                                 .font(NxV2Type.secundario)
                                 .foregroundStyle(NxColors.muted)
-                                .lineLimit(abierto ? nil : 2)
+                                .lineLimit(abierto ? nil : 6)
                         }
                         // Con palabras y no con una flecha: ahí están el detalle completo y «Rechazar». La fila entera es el botón.
                         if esperando {

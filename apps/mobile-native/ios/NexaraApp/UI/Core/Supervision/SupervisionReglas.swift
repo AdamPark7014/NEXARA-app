@@ -308,6 +308,11 @@ enum SupervisionReglas {
     /// Encargado de un área sin nadie a su cargo: la lista es solo él, y no se cuenta como gente.
     static func soloYo(_ gente: [GenteDelDia], yo: Int?) -> Bool { gente.allSatisfy { $0.persona.id == yo } }
 
+    /// Lo que se pierde al vaciar el borrador: solo lo que no se ha mandado.
+    static func avisoDeVaciar(_ n: Int) -> String {
+        n == 1 ? "Se quita la actividad que no has mandado." : "Se quitan las \(n) actividades que no has mandado."
+    }
+
     static func titulo(deGente gente: [GenteDelDia], yo: Int?) -> String { soloYo(gente, yo: yo) ? "Tu día" : "Tu gente" }
 
     static func pie(deGente gente: [GenteDelDia], yo: Int?) -> String {

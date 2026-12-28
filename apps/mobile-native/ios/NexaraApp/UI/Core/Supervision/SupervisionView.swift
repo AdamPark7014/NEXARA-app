@@ -136,9 +136,7 @@ struct SupervisionView: View {
                 }
             }
             NxPrimaryButton(boton, loading: modelo.enviando) { modelo.mandar(destino) }
-            NxTextButton("Empezar de nuevo") { modelo.vaciar(destino) }
-                .disabled(modelo.enviando)
-                .frame(maxWidth: .infinity)
+            VaciarBorrador(cuantas: filas.count, habilitado: !modelo.enviando) { modelo.vaciar(destino) }
         }
     }
 
@@ -510,5 +508,26 @@ struct SupervisionView: View {
             leading: { avatar(p.nombre, p.avatarUrl) },
             trailing: { EmptyView() }
         )
+    }
+}
+
+/// «Vaciar borrador» va pegado a «Mandar» y no se puede deshacer: pregunta antes.
+private struct VaciarBorrador: View {
+    let cuantas: Int
+    let habilitado: Bool
+    let onVaciar: () -> Void
+
+    @State private var preguntando = false
+
+    var body: some View {
+        NxTextButton("Vaciar borrador") { preguntando = true }
+            .disabled(!habilitado)
+            .frame(maxWidth: .infinity)
+            .alert("¿Vaciar el borrador?", isPresented: $preguntando) {
+                Button("Vaciar", role: .destructive, action: onVaciar)
+                Button("Cancelar", role: .cancel) {}
+            } message: {
+                Text(SupervisionReglas.avisoDeVaciar(cuantas))
+            }
     }
 }
