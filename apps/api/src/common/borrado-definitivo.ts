@@ -96,6 +96,8 @@ export const EXCEPCIONES_BORRADO: Readonly<Record<string, string>> = {
   'evidences/evidences.controller.ts:self/:id': 'Evidencia propia aún Pendiente (nadie la ha revisado)',
   'client-portal/client-portal.controller.ts:branches/:id': 'Sucursal que el cliente dio de alta en su portal',
   // Quitar una relación: la persona o el registro siguen en la base
+  'chat/chat.controller.ts:channels/:id/members/:userId':
+    'Quitar a alguien de un grupo: el servidor solo deja a quien creó el grupo o a dirección (motivoParaNoQuitar); sus mensajes se quedan y se le puede volver a agregar',
   'activities/activity-team.controller.ts::userId': 'Quitar a alguien del equipo de una actividad',
   'projects/operational-projects.controller.ts::projectId/engineers/:engineerId': 'Quitar ingeniero de un proyecto',
   'projects/proyectos-profesional.controller.ts::id/equipo/:userId': 'Quitar a alguien del equipo del proyecto',
