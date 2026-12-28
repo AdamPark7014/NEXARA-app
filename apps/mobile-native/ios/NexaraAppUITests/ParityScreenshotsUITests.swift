@@ -1404,9 +1404,22 @@ final class ParityScreenshotsUITests: XCTestCase {
         } else {
             omitir("chat-arroba: no hay campo de mensaje")
         }
-        let mensaje = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "chat-mensaje-")).firstMatch
-        if buscar([mensaje], timeout: 6) != nil {
-            mensaje.swipeLeft()
+        let mensajes = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "chat-mensaje-"))
+        if buscar([mensajes.firstMatch], timeout: 6) != nil {
+            // El primero de la lista es el más viejo y suele quedar arriba, fuera de la pantalla: se usa el último que se ve
+            // entre el encabezado y el campo de escribir. Se arrastra por puntos porque una burbuja corta no da el recorrido.
+            let arriba = por("chat-encabezado").frame.maxY
+            let abajo = por("chat-campo-mensaje").frame.minY
+            let visible = mensajes.allElementsBoundByIndex.last { $0.frame.width > 0 && $0.frame.midY > arriba + 10 && $0.frame.midY < abajo - 10 }
+            guard let visible else {
+                adjuntarJerarquia("dbg-chat-info-sin-mensaje-visible")
+                XCTFail("Hay mensajes, pero ninguno a la vista para deslizar")
+                return
+            }
+            let marco = visible.frame
+            let origen = app.coordinate(withNormalizedOffset: .zero)
+            let inicio = origen.withOffset(CGVector(dx: marco.maxX - 12, dy: marco.midY))
+            inicio.press(forDuration: 0.05, thenDragTo: origen.withOffset(CGVector(dx: max(marco.maxX - 172, 4), dy: marco.midY)))
             XCTAssertTrue(por("chat-info-mensaje").waitForExistence(timeout: 4), "Deslizar a la izquierda no abrió la info del mensaje")
             Thread.sleep(forTimeInterval: 0.8)
             capturar("chat-info-mensaje")
