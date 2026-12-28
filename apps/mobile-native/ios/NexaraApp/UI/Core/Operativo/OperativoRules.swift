@@ -173,7 +173,7 @@ enum OperativoRules {
     }
 
     /// Año, mes y día en México de un momento del servidor.
-    private static func fechaMexico(_ iso: String?) -> DateComponents? {
+    private static func partesEnMexico(_ iso: String?) -> DateComponents? {
         guard let iso else { return nil }
         let conMs = ISO8601DateFormatter()
         conMs.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
@@ -185,7 +185,7 @@ enum OperativoRules {
 
     /// «15 dic», en hora de México; vacío si no se lee.
     static func diaCorto(_ iso: String?) -> String {
-        guard let f = fechaMexico(iso), let d = f.day, let m = f.month else { return "" }
+        guard let f = partesEnMexico(iso), let d = f.day, let m = f.month else { return "" }
         return "\(d) \(meses[m - 1])"
     }
 
@@ -214,7 +214,7 @@ enum OperativoRules {
 
     /// «Cliente final desde octubre», y con el año si no es este.
     static func desdeCuando(_ iso: String?, hoy: String) -> String {
-        guard let f = fechaMexico(iso), let a = f.year, let m = f.month else { return "Cliente final" }
+        guard let f = partesEnMexico(iso), let a = f.year, let m = f.month else { return "Cliente final" }
         return "Cliente final desde \(mesesLargos[m - 1])" + (hoy.hasPrefix(String(a)) ? "" : " de \(a)")
     }
 
