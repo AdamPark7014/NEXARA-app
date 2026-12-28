@@ -14,6 +14,11 @@
   Pruebas: web tipos 0 y 304 de lo tocado; API 701 del asistente. Android y iOS sin compilar aquí: lo dice la CI.
   Falta: 11 tamaños otra vez, revisión a ojo, capturas nuevas de las dos apps y el visto bueno de Adam.
   Web: hecho. API: hecho (un texto). Android e iOS: escrito, por compilar.
+- **2026-12-28 01:12 México (28-12 07:12 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Lo peor calificado en el teléfono: lo que ya debes, cancelar una herramienta y vacíos con salida.** SIN COMPILAR NI DESPLEGAR.
+  Inicio sin actividad enseña primero lo pendiente (recoger la unidad, comprobar el viático). El viático propio lleva «Comprobar» en su renglón. En trabajo de oficina el botón principal de la evidencia es «Adjuntar archivo».
+  Herramientas: quien la pidió la cancela mientras nadie conteste, `POST tool-requests/:id/cancelar` (queda «Rechazada» con la nota `NOTA_CANCELADA`, que web y apps enseñan como «Cancelada»; sin migración). El inventario trae `yaPedida` y dice «Ya la pidieron». El servidor va antes que la versión nueva de las apps: con el de hoy, cancelar contesta que no existe.
+  Servicios: los vacíos traen su botón. Botón secundario gris neutro en todas las pantallas. Pedir herramienta ya no pregunta dos veces «para qué».
+  Web: hecho (cancelar y «Cancelada»). API: hecho con cuatro pruebas nuevas, sin correr. Android e iOS: escrito, por compilar.
 - **2026-12-28 00:40 México (28-12 06:40 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Foto que abre la ficha, tableta, viáticos y pruebas de iPhone.** SIN DESPLEGAR; nada de esto se había compilado antes de subir, lo compila su CI.
   Las dos apps: tocar la foto de una persona abre su ficha (la del chat) en unas 20 pantallas. «Vaciar borrador» en Supervisión pide confirmación. «Te toca decidir» enseña título y motivo sin cortar. «Pedir compra» va arriba del inventario y «Lotes y caducidad» abajo.
   Tableta Android: títulos alineados, listas centradas y Operativo con el detalle al lado. Viáticos: ya no repite su estado ni pide tickets antes del depósito.
