@@ -1,6 +1,11 @@
 administracion.ventas: Inicio de tableta no trae resumen
+administracion.ventas/07-erp-almacen: ["No se pudieron leer."]
+administracion.ventas/07-erp-almacen-accion: ["No se pudieron leer."]
+administracion.ventas/08-erp-herramientas-detalle: ["Reintentar"]
 lizeth.antonio: Inicio de tableta no trae resumen
 lizeth.antonio: Inicio de tableta no trae asistencia
+lizeth.antonio/05-erp-almacen: ["No se pudieron leer."]
+lizeth.antonio/05-erp-almacen-accion: ["No se pudieron leer."]
 tere.garcia: Inicio de tableta no trae resumen
 
 Lo que tardó más de 3 segundos:
@@ -75,9 +80,12 @@ Todo salió.
 
 Respuestas con error que recibió la app:
   45 403 GET /api/gps/me · usuario 21 · Tu rol (rh) no puede acceder a GET /api/gps/me
-  19 403 GET /api/gps/team · usuario 10 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
   14 403 GET /api/gps/team · usuario 20 · Tu rol (coord_admin) no puede acceder a GET /api/gps/team
+  13 403 GET /api/gps/team · usuario 10 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
+   2 404 GET /api/stock/movements%3FproductId=1 · usuario - · Cannot GET /api/stock/movements%3FproductId=1
    1 503 GET /api/health · usuario - · Internal server error
+   1 403 GET /api/me/activities/3/herramientas · usuario 10 · Esta actividad no está asignada a ti
+   1 403 GET /api/me/activities/3/evidencias · usuario 10 · No participas en esta actividad
    1 403 GET /api/me/activities/1/herramientas · usuario 21 · Esta actividad no está asignada a ti
    1 403 GET /api/gestion-viaticos/por-facturar · usuario 10 · Solo la contadora o la gestora ven la lista por facturar.
    1 403 GET /api/gestion-viaticos/bandeja · usuario 10 · Solo la gestora de viáticos, dirección o la contadora ven esta bandeja.

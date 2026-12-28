@@ -32,14 +32,14 @@ En comida, 0
 0
 en comida
 En jornada
-Ana Solís, Entrada 18:58 · Operaciones, 18 min
+Ana Solís, Entrada 01:15 · Operaciones, 22 min
 AS
 Ana Solís
-Entrada 18:58 · Operaciones
-18 min
+Entrada 01:15 · Operaciones
+22 min
 Ingeniera de soporte
 Entrada
-18:58
+01:15
 Salida
 Sin salida
 Fuera de sitio · 8.4 km de Oficina
@@ -54,13 +54,13 @@ Escribir
 Escribir
 Corregir
 Ver qué está haciendo
-Marco Ruiz, Entrada 18:58 · Operaciones, 18 min
+Marco Ruiz, Entrada 01:15 · Operaciones, 22 min
 MR
 Marco Ruiz
-Entrada 18:58 · Operaciones
-18 min
-Pablo Nieto, Entrada 18:58 · Operaciones, 18 min
+Entrada 01:15 · Operaciones
+22 min
+Pablo Nieto, Entrada 01:15 · Operaciones, 22 min
 PN
 Pablo Nieto
-Entrada 18:58 · Operaciones
-18 min
+Entrada 01:15 · Operaciones
+22 min

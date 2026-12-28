@@ -46,7 +46,7 @@ Etapas
 Partidas
 Historial
 Borrador
-Elaboró Hugo Paredes · 27 dic
+Elaboró Hugo Paredes · 28 dic
 Enviada
 Ganada
 Proyecto
@@ -60,7 +60,7 @@ Anticipo
 Forma de pago
 50 % de anticipo para confirmar el pedido y programar el suministro; el 50 % restante contra entrega del equipo.
 Vigencia
-Hasta el 11 ene 2027
+Hasta el 12 ene 2027
 La cotización
 Contacto
 Colegio Montebello
@@ -69,7 +69,7 @@ Accesos del Plantel Norte
 Segmento
 Comercial
 Emisión
-27 dic
+28 dic
 Correo
 compras@montebello.example
 Elaboró
@@ -77,13 +77,12 @@ Hugo Paredes
 Contactar al cliente
 Correo
 Correo
+Ver el cliente, Colegio Montebello
+Ver el cliente
+Colegio Montebello
 Abrir los términos
 Términos y condiciones
 Lo que se le prometió al cliente · 5
-Quién intervino
-Hugo Paredes
-Ventas · 27 dic
-Elaboró
 $20,893.92, MXN · IVA incluido ($2,881.92)
 $20,893.92
 MXN · IVA incluido ($2,881.92)

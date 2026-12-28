@@ -30,14 +30,14 @@ Para entrar hacen falta 3 terminadas que tengan horas planeadas; las demás no c
 Semana
 Mes
 Periodo anterior
-Esta semana, ·, 21 – 27 dic
+Esta semana, ·, 28 dic – 3 ene
 Esta semana
 ·
-21 – 27 dic
+28 dic – 3 ene
 Periodo siguiente
 Desempeño
 DS
 Diego Santillán
-Encargado de proyectos · con Fernando Lara · 21 – 27 dic
+Encargado de proyectos · con Fernando Lara · 28 dic – 3 ene
 Sin actividades terminadas en este periodo
 Aquí salen las que se terminen con horas planeadas.

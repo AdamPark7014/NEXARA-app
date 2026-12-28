@@ -13,6 +13,7 @@ Gastos
 Gastos
 Reporte por fechas
 Registrar gasto
+Pagado: $850.00
 $850.00
 Pagado
 Todos, 1
@@ -34,20 +35,23 @@ Rechazados, 0
 Rechazados
 0
 Todos los gastos
-Papelería, $850.00, Pagado, 27 dic
-Papelería, Otro · Carmen Ibarra, $850.00, 27 dic, Estado: Pagado
+Papelería, $850.00, Pagado, 28 dic
+Papelería, Otro · Carmen Ibarra, $850.00, 28 dic, Estado: Pagado
 Papelería
 Otro · Carmen Ibarra
 $850.00
-27 dic
+28 dic
 Pagado
 Gasto
 Cerrar
 Papelería
 $850.00
 Pagado
+Actividad, SYS-ADMIN-GASTOS · Gastos administrativos
+Actividad
+SYS-ADMIN-GASTOS · Gastos administrativos
 Fecha del gasto
-27 dic
+28 dic
 Categoría
 Otro
 De quién
@@ -55,3 +59,4 @@ Carmen Ibarra
 Folio contable
 JE-000002
 Comprobante
+Comprobante del gasto

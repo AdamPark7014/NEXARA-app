@@ -54,4 +54,5 @@ Apartar material o liberarlo
 Corregir nombre, tipo o empaque
 Corregir nombre, tipo o empaque
 Con esa cantidad o menos, el producto sale como «Bajo mínimo». Con 0 no avisa.
+Últimos movimientos
 Registrar movimiento

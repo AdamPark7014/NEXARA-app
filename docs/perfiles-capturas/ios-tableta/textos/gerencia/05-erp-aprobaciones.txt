@@ -17,15 +17,15 @@ Papelería, Carmen Ibarra · $850.00 · Otro
 Papelería
 Carmen Ibarra · $850.00 · Otro
 Préstamos de vehículo · 1
-Chevrolet Tornado · TSK-77-20. Pablo Nieto · 27 dic 17:19 a 22:13 · Cámaras Plantel Norte · Llevar cámaras y escalera
-Chevrolet Tornado · TSK-77-20, Pablo Nieto · 27 dic 17:19 a 22:13 · Cámaras Plantel Norte · Llevar cámaras y escalera
+Chevrolet Tornado · TSK-77-20. Pablo Nieto · 28 dic 00:45 a 05:39 · Cámaras Plantel Norte · Llevar cámaras y escalera
+Chevrolet Tornado · TSK-77-20, Pablo Nieto · 28 dic 00:45 a 05:39 · Cámaras Plantel Norte · Llevar cámaras y escalera
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 27 dic 17:19 a 22:13 · Cámaras Plantel Norte · Llevar cámaras y escalera
+Pablo Nieto · 28 dic 00:45 a 05:39 · Cámaras Plantel Norte · Llevar cámaras y escalera
 Herramienta por aprobar · 1
-Escalera de tijera. Pablo Nieto · 27 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
-Escalera de tijera, Pablo Nieto · 27 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
+Escalera de tijera. Pablo Nieto · 28 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
+Escalera de tijera, Pablo Nieto · 28 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
 Escalera de tijera
-Pablo Nieto · 27 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
+Pablo Nieto · 28 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
 Viáticos por aprobar · 1
 Comida del equipo. Marco Ruiz · $480.00 · Comidas · Cámaras Plantel Norte
 Comida del equipo, Marco Ruiz · $480.00 · Comidas · Cámaras Plantel Norte
@@ -56,5 +56,6 @@ Carmen Ibarra
 Lo pide
 Otro
 Detalle
+Comprobante de Papelería
 Rechazar
 Aprobar

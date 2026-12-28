@@ -7,24 +7,24 @@ Diseño
 Operaciones
 Perfil completo al 0 %
 Cambiar foto
-En jornada · 17:13
+En jornada · 00:39
 Mis números
 Mes anterior
 Mes: diciembre
 Mes siguiente
-1.3 h
+1.1 h
 horas
 de 176 h del mes
-0%
+5%
 puntualidad
-0 de 18 días
+1 de 19 días
 0
 actividades
 sin plazos este mes
 Lo mío
-Asistencia y horas. 1 h 16 min esta semana
+Asistencia y horas. 1 h 8 min esta semana
 Asistencia y horas
-1 h 16 min esta semana
+1 h 8 min esta semana
 Mis viáticos. Pide y comprueba tus gastos
 Mis viáticos
 Pide y comprueba tus gastos
@@ -49,7 +49,7 @@ Mis datos, Contacto, datos personales y trabajo
 Mis datos
 Contacto, datos personales y trabajo
 Tu semana
-—
+1 h 8
 L
 —
 M
@@ -59,9 +59,7 @@ M
 J
 —
 V
-1 h 16
-D
-1 h 16 min esta semana
+1 h 8 min esta semana
 Lo que puedes hacer, Según tu puesto en la empresa
 Lo que puedes hacer
 Según tu puesto en la empresa

@@ -16,11 +16,11 @@ Operativo
 Proyecto, Elegir
 Proyecto
 Elegir
-La recoge: 27 dic
-27 dic
+La recoge: 28 dic
+28 dic
 La recoge
-La devuelve: 27 dic
-27 dic
+La devuelve: 28 dic
+28 dic
 La devuelve
 Elige a quién.
 Asignar

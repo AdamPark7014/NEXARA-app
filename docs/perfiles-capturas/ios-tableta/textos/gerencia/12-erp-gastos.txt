@@ -12,6 +12,7 @@ Módulos
 Gastos
 Gastos
 Reporte por fechas
+Por pagar: $850.00
 $850.00
 Por pagar
 Todos, 1
@@ -33,27 +34,31 @@ Rechazados, 0
 Rechazados
 0
 Todos los gastos
-Papelería, $850.00, Aprobado, 27 dic
-Papelería, Otro · Carmen Ibarra, $850.00, 27 dic, Estado: Aprobado
+Papelería, $850.00, Aprobado, 28 dic
+Papelería, Otro · Carmen Ibarra, $850.00, 28 dic, Estado: Aprobado
 Papelería
 Otro · Carmen Ibarra
 $850.00
-27 dic
+28 dic
 Aprobado
 Gasto
 Cancelar
 Papelería
 $850.00
 Aprobado
+Actividad, SYS-ADMIN-GASTOS · Gastos administrativos
+Actividad
+SYS-ADMIN-GASTOS · Gastos administrativos
 Fecha del gasto
-27 dic
+28 dic
 Categoría
 Otro
 De quién
 Carmen Ibarra
 Folio contable
-GAS-1-2026-12-27
+GAS-1-2026-12-28
 Comprobante
+Comprobante del gasto
 Al marcarlo, queda registrado en contabilidad con su folio.
 Comprobante del pago (opcional)
 El PDF o la imagen de la transferencia.

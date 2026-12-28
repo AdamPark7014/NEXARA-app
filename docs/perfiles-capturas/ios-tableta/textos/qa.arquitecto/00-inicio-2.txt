@@ -8,8 +8,8 @@ Notificaciones, 1 sin leer
 1
 Mi perfil
 JL
-Domingo 27 de diciembre
-Buenas tardes, Jorge
+Lunes 28 de diciembre
+Buenas noches, Jorge
 8 / 8 con entrada
 8 / 8
 con entrada
@@ -104,9 +104,9 @@ Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 17:13
+En jornada desde 00:39
 GPS activo
-42 min
+40 min
 hoy
 Comida
 Comida

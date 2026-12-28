@@ -66,4 +66,6 @@ UTP-C6 · Almacén central
 Apartar material o liberarlo
 Apartar material o liberarlo
 Con esa cantidad o menos, el producto sale como «Bajo mínimo». Con 0 no avisa.
+Últimos movimientos
+No se pudieron leer.
 Registrar movimiento

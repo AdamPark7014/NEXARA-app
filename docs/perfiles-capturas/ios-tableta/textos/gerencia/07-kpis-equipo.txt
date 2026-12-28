@@ -45,15 +45,15 @@ Viáticos y vehículos: qué tan rápido los aprueba o rechaza. Meta: 4 h.
 Semana
 Mes
 Periodo anterior
-Esta semana, ·, 21 – 27 dic
+Esta semana, ·, 28 dic – 3 ene
 Esta semana
 ·
-21 – 27 dic
+28 dic – 3 ene
 Periodo siguiente
 Desempeño
 PN
 Pablo Nieto
-Ingeniero de campo · con Diego Santillán · 21 – 27 dic
+Ingeniero de campo · con Diego Santillán · 28 dic – 3 ene
 Escribir
 Escribir
 100 %
@@ -66,10 +66,8 @@ M
 M
 J
 V
-S
-D
 Cumplida
-AN-0001 · Instalar 4 cámaras en el acceso, Estado: Sin tiempo registrado, dom 27 dic · Plan 1 h · Real 0 min
+AN-0001 · Instalar 4 cámaras en el acceso, Estado: Sin tiempo registrado, lun 28 dic · Plan 1 h
 AN-0001 · Instalar 4 cámaras en el acceso
 Sin tiempo registrado
-dom 27 dic · Plan 1 h · Real 0 min
+lun 28 dic · Plan 1 h

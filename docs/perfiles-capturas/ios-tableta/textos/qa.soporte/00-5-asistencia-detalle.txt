@@ -3,14 +3,14 @@ Tu salida
 Cancelar
 Buscando ubicación…
 Buscando ubicación…
-Entrada, 11:59
+Entrada, 00:39
 Entrada
-11:59
-Salida, 12:53
+00:39
+Salida, 01:35
 Salida
-12:53
-Trabajadas, 0:54 h
+01:35
+Trabajadas, 0:56 h
 Trabajadas
-0:54 h
+0:56 h
 Es tu salida del día.
 Cerrar jornada

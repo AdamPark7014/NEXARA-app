@@ -46,12 +46,13 @@ Indicaciones generales
 Dejarlo listo hoy y avisar si falta algo.
 Empezar
 Empezar
-dom 27 dic, 19:32
+lun 28 dic, 01:52
 Evidencia de lo que hiciste
 2
 Evidencia de lo que hiciste
 Documentos
 PDF, Excel, Word o PowerPoint
+Aún no hay archivos
 Adjuntar archivo
 Adjuntar archivo
 Formulario
@@ -60,9 +61,8 @@ Formulario
 Terminar
 4
 Terminar
-Tomar foto, Adjunta el archivo de lo que hiciste o toma una foto.
 Tomar foto
-Adjunta el archivo de lo que hiciste o toma una foto.
+Tomar foto
 Adjuntar foto
 Pausar
 Pausar

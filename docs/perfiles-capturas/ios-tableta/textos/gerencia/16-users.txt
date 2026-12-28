@@ -86,4 +86,6 @@ PC
 Sin verificación en dos pasos
 1 sesión abierta
 Expediente laboral
+Editar
 Cerrar sus sesiones
+Desactivar la cuenta

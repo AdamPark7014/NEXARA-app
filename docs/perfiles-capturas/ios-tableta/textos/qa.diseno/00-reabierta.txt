@@ -8,8 +8,8 @@ Notificaciones, 1 sin leer
 1
 Mi perfil
 SV
-Domingo 27 de diciembre
-Buenas tardes, Sofía
+Lunes 28 de diciembre
+Buenas noches, Sofía
 Módulos
 Actividades
 Actividades
@@ -58,9 +58,9 @@ Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 17:13
+En jornada desde 00:39
 GPS activo
-1 h 15 min
+1 h 7 min
 hoy
 Comida
 Comida

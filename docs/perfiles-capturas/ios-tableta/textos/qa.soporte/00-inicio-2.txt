@@ -8,8 +8,8 @@ Notificaciones, 3 sin leer
 3
 Mi perfil
 AS
-Domingo 27 de diciembre
-Buenas tardes, Ana
+Lunes 28 de diciembre
+Buenas noches, Ana
 Módulos
 Actividades
 Actividades
@@ -48,9 +48,9 @@ Cargar gasolina
 Sacar vehículo
 Sacar vehículo
 Tu día
-En jornada desde 17:13
+En jornada desde 00:39
 GPS activo
-58 min
+54 min
 hoy
 Comida
 Comida

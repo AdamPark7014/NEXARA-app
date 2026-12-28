@@ -28,13 +28,13 @@ Por aprobar
 Marco Ruiz. Comida del equipo. $480.00. Cámaras Plantel Norte. Con dirección
 MR
 Comida del equipo
-Marco Ruiz · Cámaras Plantel Norte · Comidas · 27 dic
+Marco Ruiz · Cámaras Plantel Norte · Comidas · 28 dic
 Con dirección
 $480.00
 Pablo Nieto. Gasolina al Plantel Norte. $350.00. Cámaras Plantel Norte. Con project manager
 PN
 Gasolina al Plantel Norte
-Pablo Nieto · Cámaras Plantel Norte · Gasolina · 27 dic
+Pablo Nieto · Cámaras Plantel Norte · Gasolina · 28 dic
 Con project manager
 $350.00
 Míos
@@ -42,7 +42,7 @@ Solicitudes
 Viático
 Viático
 Taxi con equipo
-Cámaras Plantel Norte · Transporte · 27 dic · JE-000001
+Cámaras Plantel Norte · Transporte · 28 dic · JE-000001
 Por comprobar
 Pagado · falta comprobar
 Cómo va

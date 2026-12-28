@@ -14,10 +14,10 @@ Aprobaciones
 Evidencias por revisar
 1 de otro equipo
 Instalar 4 cámaras en el acceso, Se ve bien, falta el visto bueno
-Pablo Nieto · enviada hace 49 min
+Pablo Nieto · enviada hace 46 min
 Instalar 4 cámaras en el acceso
 Se ve bien, falta el visto bueno
-Pablo Nieto · enviada hace 49 min
+Pablo Nieto · enviada hace 46 min
 Detalle de actividad
 Detalle de actividad
 Instalar 4 cámaras en el acceso
@@ -36,8 +36,8 @@ Pablo Nieto
 La ejecuta
 Por revisar
 100 %
-Recibió dom 27 dic · 17:13 de Diego Santillán
-Envió dom 27 dic · 17:13
+Recibió lun 28 dic · 00:39 de Diego Santillán
+Envió lun 28 dic · 00:39
 Ya envió su evidencia: revísala, califícala y apruébala o devuélvela.
 Aprobar
 Aprobar
@@ -45,15 +45,15 @@ Devolver
 Devolver
 Ocultar
 Foto de entrada
-dom 27 dic · 17:13
+lun 28 dic · 00:39
 Fotos en sitio
-dom 27 dic · 17:13
+lun 28 dic · 00:39
 Formulario
-dom 27 dic · 17:13
+lun 28 dic · 00:39
 Foto de salida
-dom 27 dic · 17:13
+lun 28 dic · 00:39
 Entrada
-dom 27 dic · 17:13
+lun 28 dic · 00:39
 Devolver este paso
 Devolver este paso
 Ver foto: Pablo Nieto · Entrada
@@ -61,7 +61,7 @@ Entrada
 Ver en mapa
 Ver en mapa
 Salida
-dom 27 dic · 17:13
+lun 28 dic · 00:39
 Devolver este paso
 Devolver este paso
 Ver foto: Pablo Nieto · Salida
@@ -69,7 +69,7 @@ Salida
 Ver en mapa
 Ver en mapa
 Fotos en sitio (2)
-dom 27 dic · 17:13
+lun 28 dic · 00:39
 Devolver este paso
 Devolver este paso
 Ver foto: Pablo Nieto · Evidencia 1
@@ -81,7 +81,7 @@ Evidencia 2
 Ver en mapa
 Ver en mapa
 Formulario
-dom 27 dic · 17:13
+lun 28 dic · 00:39
 Devolver este paso
 Devolver este paso
 Observaciones

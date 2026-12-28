@@ -11,7 +11,8 @@ AV
 Módulos
 Centro de control
 Centro de control
-Actualizado 27 dic, 17:34
+Actualizado 28 dic, 01:00
+por corregir: 4
 4
 por corregir
 Aprobaciones detenidas
@@ -21,15 +22,6 @@ Por corregir
 9 personas con acceso que no coincide con su estado en RH, Importante · Personal
 9 personas con acceso que no coincide con su estado en RH
 Importante · Personal
-Sin uso 16
-Sin uso 13
-Sin uso 2
-Sin uso 3
-Sin uso 4
-Sin uso 5
-Sin uso 6
-Sin uso 12
-Sin uso 15
 6 personas con un rol que no coincide con su puesto, Importante · Personal
 6 personas con un rol que no coincide con su puesto
 Importante · Personal

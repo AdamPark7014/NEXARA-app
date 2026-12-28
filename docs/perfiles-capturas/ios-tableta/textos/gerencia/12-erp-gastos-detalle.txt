@@ -12,6 +12,7 @@ Módulos
 Gastos
 Gastos
 Reporte por fechas
+Pagado: $850.00
 $850.00
 Pagado
 Todos, 1
@@ -33,12 +34,12 @@ Rechazados, 0
 Rechazados
 0
 Todos los gastos
-Papelería, $850.00, Pagado, 27 dic
-Papelería, Otro · Carmen Ibarra, $850.00, 27 dic, Estado: Pagado
+Papelería, $850.00, Pagado, 28 dic
+Papelería, Otro · Carmen Ibarra, $850.00, 28 dic, Estado: Pagado
 Papelería
 Otro · Carmen Ibarra
 $850.00
-27 dic
+28 dic
 Pagado
 Elige un gasto, Aquí ves su comprobante sin perder la lista.
 Elige un gasto

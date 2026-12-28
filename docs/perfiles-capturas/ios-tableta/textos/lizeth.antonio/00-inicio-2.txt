@@ -8,8 +8,8 @@ Notificaciones, 3 sin leer
 3
 Mi perfil
 CI
-Domingo 27 de diciembre
-Buenas tardes, Carmen
+Lunes 28 de diciembre
+Buenas noches, Carmen
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1, en obra, 0, por cerrar, 0, en riesgo
 Proyectos
@@ -80,10 +80,10 @@ Viáticos
 Dinero para salir
 Te toca decidir
 Ver las 3
-Chevrolet Tornado · TSK-77-20. Pablo Nieto · 27 dic 17:21 a 22:15 · Cámaras Plantel Norte · Llevar cámaras y escalera
-Chevrolet Tornado · TSK-77-20, Pablo Nieto · 27 dic 17:21 a 22:15 · Cámaras Plantel Norte, Ver o rechazar
+Chevrolet Tornado · TSK-77-20. Pablo Nieto · 28 dic 01:04 a 05:58 · Cámaras Plantel Norte · Llevar cámaras y escalera
+Chevrolet Tornado · TSK-77-20, Pablo Nieto · 28 dic 01:04 a 05:58 · Cámaras Plantel Norte, Ver o rechazar
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 27 dic 17:21 a 22:15 · Cámaras Plantel Norte
+Pablo Nieto · 28 dic 01:04 a 05:58 · Cámaras Plantel Norte
 Ver o rechazar
 Aprobar Chevrolet Tornado · TSK-77-20
 REQ-000001 · Cable para Plantel Norte. Hugo Paredes · 2 Bobina UTP Cat 6

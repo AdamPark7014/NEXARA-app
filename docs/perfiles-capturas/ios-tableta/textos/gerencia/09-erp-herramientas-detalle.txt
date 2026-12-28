@@ -2,25 +2,93 @@ NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
-Asignar con IA
-Asignar
-Chat
+Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 1 sin leer
-1
+Notificaciones, 5 sin leer
+5
 Mi perfil
 AV
-Nexi
-Nexi, inteligencia artificial. Solo tú ves esta conversación
-Nexi
-inteligencia artificial
-Solo tú ves esta conversación
-Opciones del asistente
-Hola, soy Nexi
-Pregúntame cómo se hace algo en la plataforma, quién está en jornada, o pídeme que asigne una actividad. Si algo te falló, cuéntamelo: lo reviso contra los registros.
-¿Quién está en jornada?
-¿Quién no ha checado?
-¿Cómo reviso evidencias?
-¿Cómo asigno una actividad?
-Por ahora contesto solo con lo que está en la plataforma: tus pendientes, la asistencia, los folios y cómo se hace cada cosa.
-Preguntar
+Herramientas
+Detalle de actividad
+Detalle de actividad
+Canalizar el pasillo B
+En curso
+Actividad · Folio AN-0003
+Acciones de la actividad
+Acciones
+Detalle
+Evidencias
+Historial
+Tiempo, en curso. 13 min de 1 h planeadas: dentro de lo planeado
+Tiempo
+En curso
+13 min
+de 1 h planeadas
+dentro de lo planeado
+Tope: 1 h 15 min (plan + 25 %)
+Entrega, Antes de 02:39
+Entrega
+Antes de 02:39
+Herramientas a ocupar
+Nadie ha dicho qué hay que llevar.
+Definir herramientas
+Datos de la actividad
+Editar
+Qué hay que hacer
+Indicaciones
+Dejar el área limpia y tomar foto de cada equipo.
+Folio, AN-0003
+Folio
+AN-0003
+Responsable, Marco Ruiz
+Responsable
+Marco Ruiz
+Creador, Diego Santillán
+Creador
+Diego Santillán
+Tiempo estándar, 1 h, Tiempo por omisión 1 h · Supuesto: sin historial del tipo: 1 h
+Tiempo estándar
+1 h
+Tiempo por omisión 1 h · Supuesto: sin historial del tipo: 1 h
+Tipo, Preventivo
+Tipo
+Preventivo
+Asignación, 28 dic, 00:39
+Asignación
+28 dic, 00:39
+Inicio, 28 dic, 00:39
+Inicio
+28 dic, 00:39
+Entrega esperada, 28 dic · a más tardar 02:39
+Entrega esperada
+28 dic · a más tardar 02:39
+Asignar a esta actividad
+Queda apartado para la persona; al terminar, comprueba su uso.
+Asignar vehículo
+Vehículo
+Asignar viático
+Viático
+Asignar herramienta
+Herramienta
+Asignar material
+Material
+Documentos
+Opcional: PowerPoint, Excel, Word o PDF
+Aún no hay archivos
+Adjuntar archivo
+Adjuntar archivo
+Evidencias del equipo
+En curso
+Aprobadas 0 de 1
+Diego Santillán › Marco Ruiz
+Marco Ruiz
+En curso
+Sin fotos aún
+0 %
+Ver fotos, PDF y formularios
+Incidencias · 0
+Registrar incidencia
+Registrar incidencia
+Recomendaciones · 0
+Registrar recomendación
+Registrar recomendación
