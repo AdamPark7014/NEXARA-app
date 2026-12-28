@@ -263,13 +263,11 @@ extension DemoStore {
         propuesta["duracionDetalle"] = "Instalar 8 cámaras 480 min · tope de la jornada: 420 min"
         propuesta["payload"] = payload
         var respuesta = fxAsistenteRespuesta([propuesta], preguntas: [])
-        var opciones = respuesta["opciones"] as? DemoJSON ?? DemoJSON()
-        opciones["altas"] = dj([
+        respuesta["altas"] = dj([
             "cliente": false,
             "proyecto": false,
             "a": dj(["proyectos": fxAsistenteReferencia(encargado.id, encargado.nombre)]),
         ])
-        respuesta["opciones"] = opciones
         return respuesta
     }
 

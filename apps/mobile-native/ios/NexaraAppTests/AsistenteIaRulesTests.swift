@@ -1466,8 +1466,8 @@ final class AsistenteIaRulesTests: XCTestCase {
         let tarjeta = try XCTUnwrap(AsistenteIaRules.tarjetas(respuesta).first)
         XCTAssertEqual(tarjeta.unico?.area, "proyectos")
         XCTAssertEqual(tarjeta.clienteNuevo, "Guardería Los Pinos")
-        XCTAssertNotNil(respuesta.opciones?.altas)
-        XCTAssertEqual(respuesta.opciones?.altas?.a?["proyectos"]?.nombre, DemoData.person(106).nombre)
+        XCTAssertEqual(respuesta.altas?.cliente, false)
+        XCTAssertEqual(respuesta.altas?.a?["proyectos"]?.nombre, DemoData.person(106).nombre)
     }
 
     /// Quien reparte también se asigna lo suyo: `users/assignable` no lo trae y la API dice quién es.
