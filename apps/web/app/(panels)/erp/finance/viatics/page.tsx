@@ -462,7 +462,16 @@ export default function ViaticosPage() {
       activeTab={vista}
       onTabChange={(id) => setVista(id as Vista)}
     >
-      {vista === "facturar" && conFacturas ? <TicketsPorFacturar token={token || null} /> : vista === "reportes" && token ? <ReportesViaticos token={token} conComprobado={conFacturas} /> : lista}
+      {vista === "facturar" && conFacturas ? <TicketsPorFacturar token={token || null} /> : vista === "reportes" && token ? (
+        <ReportesViaticos
+          token={token}
+          conComprobado={conFacturas}
+          onVerPaso={(p) => {
+            setPaso(p);
+            setVista("solicitudes");
+          }}
+        />
+      ) : lista}
 
       <Modal
         open={!dosColumnas && elegido !== null}

@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonaTocable } from "@/components/persona/PersonaTocable";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getSocketBaseUrl } from "@/lib/api-base";
 import { formatApiError } from "@/lib/erp-api";
@@ -159,7 +160,7 @@ const ToolRenewalsTable: React.FC<ToolRenewalsTableProps> = ({ highlightId = nul
       label: "Herramienta y quién la tiene",
       render: (r) => (
         <span className={s.conFoto}>
-          <Persona nombre={r.userName} avatarUrl={r.userAvatarUrl} tam={36} />
+          <PersonaTocable id={r.userId} nombre={r.userName} avatarUrl={r.userAvatarUrl} foto="sola"><Persona nombre={r.userName} avatarUrl={r.userAvatarUrl} tam={36} /></PersonaTocable>
           <span className={s.doble}>
             <span className={s.fuerte}>{r.toolName}</span>
             <span className={s.tenue}>{[r.userName, r.renewalReason].filter(Boolean).join(" · ")}</span>

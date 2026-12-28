@@ -22,6 +22,8 @@ export type ToolRequestRow = {
   deliveryDate: string | null;
   pickedUpAt: string | null;
   returnDate: string | null;
+  /** Para abrir su ficha; `null` si la API no lo manda. */
+  requestedById?: number | null;
   requestedByName: string;
   requestedByEmail: string;
   requestedByAvatarUrl: string | null;
@@ -94,6 +96,8 @@ export type ToolRenewalRow = {
   id: number;
   toolRequestId: number;
   toolName: string;
+  /** Para abrir su ficha; `null` si la API no lo manda. */
+  userId?: number | null;
   userName: string;
   userEmail: string;
   userAvatarUrl: string | null;
@@ -219,6 +223,7 @@ export function normalizeToolRequestRow(raw: Record<string, unknown>): ToolReque
     deliveryDate: raw.deliveryDate ? String(raw.deliveryDate) : null,
     pickedUpAt: raw.pickedUpAt ? String(raw.pickedUpAt) : null,
     returnDate: raw.returnDate ? String(raw.returnDate) : null,
+    requestedById: Number(requestedBy.id) || null,
     requestedByName: String(requestedBy.nombre ?? "N/A"),
     requestedByEmail: String(requestedBy.email ?? ""),
     requestedByAvatarUrl: requestedBy.avatarUrl ? String(requestedBy.avatarUrl) : null,
@@ -400,6 +405,7 @@ export function normalizeToolRenewalRow(raw: Record<string, unknown>): ToolRenew
     id: Number(raw.id),
     toolRequestId: Number(raw.toolRequestId ?? toolRequest.id ?? 0),
     toolName: String(toolRequest.toolName ?? ""),
+    userId: Number(usuario.id) || null,
     userName: String(usuario.nombre ?? "N/A"),
     userEmail: String(usuario.email ?? ""),
     userAvatarUrl: usuario.avatarUrl ? String(usuario.avatarUrl) : null,

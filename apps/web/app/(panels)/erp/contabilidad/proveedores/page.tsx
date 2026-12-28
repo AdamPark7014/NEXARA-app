@@ -1,5 +1,8 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { canUserAccessPath } from "@/lib/user-access";
+import { conRegreso } from "@/lib/regreso";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import EventBusyOutlinedIcon from "@mui/icons-material/EventBusyOutlined";
 import FilterAltOffOutlinedIcon from "@mui/icons-material/FilterAltOffOutlined";
@@ -265,6 +268,11 @@ type TabKey =
 
 export default function ProveedoresPage() {
   const { user } = useUser();
+  const router = useRouter();
+  // El renglón abre su factura o su orden solo a quien puede entrar a ese módulo.
+  const veFacturas = canUserAccessPath(user, "/erp/invoicing");
+  const veCompras = canUserAccessPath(user, "/erp/procurement");
+  const veProyectos = canUserAccessPath(user, "/erp/proyectos");
   const token = user?.token ?? "";
 
   const [data, setData] = useState<VendorList | null>(null);
@@ -856,6 +864,7 @@ export default function ProveedoresPage() {
                   density="compact"
                   stickyHeader={false}
                   ariaLabel="Facturas del proveedor"
+                  onRowClick={veFacturas ? (f) => router.push(conRegreso(`/erp/invoicing/${f.id}`, "/erp/contabilidad/proveedores")) : undefined}
                   emptyTitle="Sin facturas"
                   emptyDescription="Este proveedor todavía no tiene facturas registradas."
                   columns={[
@@ -946,6 +955,7 @@ export default function ProveedoresPage() {
                   density="compact"
                   stickyHeader={false}
                   ariaLabel="Órdenes de compra del proveedor"
+                  onRowClick={veCompras ? (o) => router.push(conRegreso(`/erp/procurement?tab=orders&id=${o.id}`, "/erp/contabilidad/proveedores")) : undefined}
                   emptyTitle="Sin órdenes de compra"
                   emptyDescription="No se le ha emitido ninguna orden de compra a este proveedor."
                   columns={[
@@ -1118,6 +1128,7 @@ export default function ProveedoresPage() {
                   density="compact"
                   stickyHeader={false}
                   ariaLabel="Proyectos ligados al proveedor"
+                  onRowClick={veProyectos ? (p) => router.push(conRegreso(`/erp/proyectos/${p.id}`, "/erp/contabilidad/proveedores")) : undefined}
                   emptyTitle="Sin proyectos ligados"
                   emptyDescription="Ninguna factura de este proveedor está ligada a una actividad de proyecto."
                   columns={[

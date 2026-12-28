@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonaTocable } from "@/components/persona/PersonaTocable";
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -795,7 +796,7 @@ export default function HrPage() {
   const leaveColumns: Column<LeaveRequest>[] = [
     { key: "user", label: "Persona", render: (l) => (
       <div>
-        <div style={{ fontWeight: 700, fontSize: "var(--ui-text-sm)" }}>{l.user?.nombre ?? "Sin asignar"}</div>
+        <div style={{ fontWeight: 700, fontSize: "var(--ui-text-sm)" }}><PersonaTocable id={l.user?.id} nombre={l.user?.nombre ?? "Sin asignar"}>{l.user?.nombre ?? "Sin asignar"}</PersonaTocable></div>
         <div style={muted}>{LEAVE_TYPE_LABEL[l.type] ?? "Otro"}</div>
       </div>
     ) },
@@ -830,7 +831,7 @@ export default function HrPage() {
   const reviewColumns: Column<PerformanceReview>[] = [
     { key: "user", label: "Persona", render: (r) => (
       <div>
-        <div style={{ fontWeight: 700, fontSize: "var(--ui-text-sm)" }}>{r.user?.nombre ?? "Sin asignar"}</div>
+        <div style={{ fontWeight: 700, fontSize: "var(--ui-text-sm)" }}><PersonaTocable id={r.user?.id} nombre={r.user?.nombre ?? "Sin asignar"}>{r.user?.nombre ?? "Sin asignar"}</PersonaTocable></div>
         <div style={muted}>Evaluó: {r.reviewer?.nombre ?? "Sin registrar"}</div>
       </div>
     ) },

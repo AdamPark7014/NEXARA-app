@@ -2,6 +2,7 @@
 
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import AccountBalanceWalletOutlinedIcon from "@mui/icons-material/AccountBalanceWalletOutlined";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import CloudOffOutlinedIcon from "@mui/icons-material/CloudOffOutlined";
@@ -160,6 +161,7 @@ async function fetchCatalogo<T>(
 }
 
 export default function InvoicingPage() {
+  const router = useRouter();
   const { user } = useUser();
   const cfg = useMemo(() => getErpFinanceSectionConfig(user, "invoicing"), [user]);
   const token = user?.token ?? "";
@@ -936,7 +938,7 @@ export default function InvoicingPage() {
             columns={columns}
             rows={visibleItems}
             rowKey={(f) => f.id}
-            ariaLabel="Facturas CFDI"
+            onRowClick={(f) => router.push(`/erp/invoicing/${f.id}`)} ariaLabel="Facturas CFDI"
           />
         </ListCard>
 

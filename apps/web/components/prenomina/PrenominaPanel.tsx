@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonaTocable } from "@/components/persona/PersonaTocable";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
 import MoreTimeOutlinedIcon from "@mui/icons-material/MoreTimeOutlined";
@@ -327,7 +328,7 @@ export default function PrenominaPanel({
       label: "Persona",
       render: (r) => (
         <div className={s.persona}>
-          <div className={s.nombre}>{r.nombre || r.email || "Sin nombre"}</div>
+          <div className={s.nombre}><PersonaTocable id={r.userId} nombre={r.nombre || r.email || "Sin nombre"}>{r.nombre || r.email || "Sin nombre"}</PersonaTocable></div>
           {resumenIncidencias[r.userId] ? (
             <div style={{ fontSize: 12, color: "var(--ds-muted, var(--text-secondary))", marginTop: 2 }}>
               Incidencias: {resumenIncidencias[r.userId]}

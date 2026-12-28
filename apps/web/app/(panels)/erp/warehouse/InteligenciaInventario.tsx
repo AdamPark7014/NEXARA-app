@@ -1,5 +1,6 @@
 "use client";
 
+import { irALista } from "@/lib/ir-a-lista";
 import { useMemo, type ReactNode } from "react";
 import PaidOutlined from "@mui/icons-material/PaidOutlined";
 import Inventory2Outlined from "@mui/icons-material/Inventory2Outlined";
@@ -13,12 +14,22 @@ import { cantidad, pesos } from "@/lib/recursos-ui";
 import s from "./almacen.module.css";
 
 /** Tarjeta del resumen: título, una línea de contexto y su contenido. */
-function Bloque({ titulo, subtitulo, children }: { titulo: string; subtitulo: string; children: ReactNode }) {
+function Bloque({ id, titulo, subtitulo, children }: { id?: string; titulo: string; subtitulo: string; children: ReactNode }) {
   return (
-    <Card>
+    <Card id={id}>
       <CardHead title={titulo} subtitle={subtitulo} />
       <div className={s.cuerpoTarjeta}>{children}</div>
     </Card>
+  );
+}
+
+/** El nombre del producto; si la pantalla puede, abre su historial. */
+function Producto({ p, onVer }: { p: { id: number; nombre: string; sku?: string }; onVer?: (p: { id: number; nombre: string; sku?: string }) => void }) {
+  if (!onVer) return <span className={s.fuerte}>{p.nombre}</span>;
+  return (
+    <button type="button" className={`${s.fuerte} ${s.productoTocable}`} onClick={() => onVer(p)} title={`Ver el historial de ${p.nombre}`}>
+      {p.nombre}
+    </button>
   );
 }
 
@@ -27,10 +38,16 @@ export default function InteligenciaInventario({
   insights,
   loading,
   onRetry,
+  onVerEstado,
+  onVerProducto,
 }: {
   insights: InventoryInsights | null;
   loading: boolean;
   onRetry: () => void;
+  /** Abre el inventario ya filtrado: agotados o bajo mínimo. Sin él, la cifra solo informa. */
+  onVerEstado?: (estado: "sin_stock" | "bajo_minimo" | "") => void;
+  /** Abre el historial del producto. */
+  onVerProducto?: (p: { id: number; nombre: string; sku?: string }) => void;
 }) {
   const maxFlujo = useMemo(() => {
     if (!insights) return 1;
@@ -81,6 +98,7 @@ export default function InteligenciaInventario({
         <Stat
           label="Productos por almacén"
           value={kpis.skuLocations}
+          onClick={onVerEstado ? () => onVerEstado("") : undefined}
           hint={`${kpis.fillHealthyPct}% con stock sano`}
           icon={<Inventory2Outlined />}
           iconTone="neutral"
@@ -95,6 +113,7 @@ export default function InteligenciaInventario({
         <Stat
           label="Bajo mínimo"
           value={kpis.lowStock}
+          onClick={kpis.lowStock && onVerEstado ? () => onVerEstado("bajo_minimo") : undefined}
           tone={kpis.lowStock ? "warning" : "success"}
           icon={<TrendingDownOutlined />}
           iconTone={kpis.lowStock ? "warning" : "success"}
@@ -103,6 +122,7 @@ export default function InteligenciaInventario({
         <Stat
           label="Agotados"
           value={kpis.zeroStock}
+          onClick={kpis.zeroStock && onVerEstado ? () => onVerEstado("sin_stock") : undefined}
           tone={kpis.zeroStock ? "danger" : "default"}
           icon={<ReportProblemOutlined />}
           iconTone={kpis.zeroStock ? "danger" : "neutral"}
@@ -111,6 +131,7 @@ export default function InteligenciaInventario({
         <Stat
           label="Sin movimiento"
           value={kpis.deadStock}
+          onClick={insights.slowMovers.length ? () => irALista("productos-quietos") : undefined}
           hint={pesos(kpis.deadStockValue, { enteros: true })}
           tone={kpis.deadStock ? "warning" : "default"}
           icon={<HourglassEmptyOutlined />}
@@ -171,7 +192,7 @@ export default function InteligenciaInventario({
               {insights.topMovers.map((m) => (
                 <li key={m.productId} className={s.listaFila}>
                   <span className={s.doble}>
-                    <span className={s.fuerte}>{m.name}</span>
+                    <Producto p={{ id: m.productId, nombre: m.name, sku: m.sku }} onVer={onVerProducto} />
                     <span className={s.tenue}>{m.sku}</span>
                   </span>
                   <span className={`${s.doble} ${s.derecha}`}>
@@ -192,7 +213,7 @@ export default function InteligenciaInventario({
               {insights.reorderSuggestions.map((r) => (
                 <li key={`${r.productId}-${r.warehouse}`} className={s.listaFila}>
                   <span className={s.doble}>
-                    <span className={s.fuerte}>{r.name}</span>
+                    <Producto p={{ id: r.productId, nombre: r.name }} onVer={onVerProducto} />
                     <span className={s.tenue}>
                       {r.warehouse} · hay {cantidad(r.onHand)} · aprox. {pesos(r.estimatedCost, { enteros: true })}
                     </span>
@@ -206,12 +227,12 @@ export default function InteligenciaInventario({
           )}
         </Bloque>
 
-        <Bloque titulo="Productos quietos" subtitulo="Los que más tiempo llevan sin moverse">
+        <Bloque id="productos-quietos" titulo="Productos quietos" subtitulo="Los que más tiempo llevan sin moverse">
           {insights.slowMovers.length ? (
             <ul className={s.lista}>
               {insights.slowMovers.map((m) => (
                 <li key={m.productId} className={s.listaFila}>
-                  <span className={s.fuerte}>{m.name}</span>
+                  <Producto p={{ id: m.productId, nombre: m.name }} onVer={onVerProducto} />
                   <span className={s.tenueNum}>
                     {m.idleDays != null ? `${m.idleDays} días` : "nunca se ha movido"} · {pesos(m.value, { enteros: true })}
                   </span>

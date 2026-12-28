@@ -1013,6 +1013,15 @@ export default function ExpensesPage() {
                   />
                   <Stat
                     label="Por aprobar"
+                    onClick={
+                      analytics.pendientes > 0
+                        ? () => {
+                            setFilterEstado("Pendiente");
+                            setTab("lista");
+                          }
+                        : undefined
+                    }
+                    ariaLabel="Ver los gastos por aprobar"
                     value={analytics.pendientes}
                     hint={plural(analytics.pendientes, "gasto esperando", "gastos esperando")}
                     tone={analytics.pendientes > 0 ? "warning" : "default"}

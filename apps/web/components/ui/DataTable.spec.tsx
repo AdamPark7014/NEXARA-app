@@ -20,6 +20,34 @@ const COLUMNAS: Column<Fila>[] = [
   { key: "estado", label: "Estado", render: (r) => <StatusCell status={r.estado} /> },
 ];
 
+describe("DataTable · fila que se abre al tocarla", () => {
+  it("un botón de adentro hace lo suyo con el ratón y con Enter, sin abrir la fila; el resto de la fila sí la abre", async () => {
+    const abrir = vi.fn();
+    const adentro = vi.fn();
+    render(
+      <DataTable
+        columns={[
+          { key: "titulo", label: "Actividad" },
+          { key: "boton", label: "Acción", render: () => <button onClick={adentro}>Copiar</button> },
+        ]}
+        rows={FILAS.slice(0, 1)}
+        rowKey={(r) => r.id}
+        onRowClick={abrir}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Copiar" }));
+    screen.getByRole("button", { name: "Copiar" }).focus();
+    await userEvent.keyboard("{Enter}");
+    expect(adentro).toHaveBeenCalledTimes(2);
+    expect(abrir).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByText("Mantenimiento DVR"));
+    screen.getByText("Mantenimiento DVR").closest("tr")!.focus();
+    await userEvent.keyboard("{Enter}");
+    expect(abrir).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe("DataTable · columnas y acciones", () => {
   it("una columna sin render ni accessor muestra el campo que se llama como su key", () => {
     type Periodo = { id: number; name: string; total: number; detalle: { a: number } };

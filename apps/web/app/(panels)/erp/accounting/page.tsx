@@ -1,5 +1,7 @@
 "use client";
 
+import { irALista } from "@/lib/ir-a-lista";
+import { canUserAccessPath } from "@/lib/user-access";
 import { useEffect, useState, useCallback, useDeferredValue, useMemo, type ReactNode } from "react";
 import AccountBalanceOutlinedIcon from "@mui/icons-material/AccountBalanceOutlined";
 import AccountBalanceWalletOutlinedIcon from "@mui/icons-material/AccountBalanceWalletOutlined";
@@ -331,7 +333,7 @@ function TablaDatos<T>({
 }
 
 /** Antigüedad de saldos en cinco cortes (por cobrar o por pagar). */
-function AgingCard({ title, subtitle, aging }: { title: string; subtitle: string; aging: any }) {
+function AgingCard({ id, title, subtitle, aging }: { id?: string; title: string; subtitle: string; aging: any }) {
   const cortes: [string, unknown][] = [
     ["Al corriente", aging?.current],
     ["1–30 días", aging?.d1_30],
@@ -340,7 +342,7 @@ function AgingCard({ title, subtitle, aging }: { title: string; subtitle: string
     ["Más de 90 días", aging?.d90_plus],
   ];
   return (
-    <Card className={s.tarjeta}>
+    <Card id={id} className={s.tarjeta}>
       <CardHead title={title} subtitle={subtitle} />
       <div className={s.aging}>
         {cortes.map(([label, val]) => (
@@ -392,6 +394,8 @@ export default function AccountingPage() {
   const [items, setItems] = useState<JournalEntry[]>([]);
   const [searchQ, setSearchQ] = useState("");
   const [filterTipo, setFilterTipo] = useState("");
+  /** Lo que falta arreglar, desde las cifras de arriba: borradores o pólizas que no cuadran. */
+  const [porRevisar, setPorRevisar] = useState<"" | "BORRADOR" | "DESCUADRADA">("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   /** Tope del DTO (`@Max(100)`); tandas de 5 páginas · 100 = 500 pólizas antes de avisar que falta cargar más. */
@@ -1125,12 +1129,14 @@ export default function AccountingPage() {
       );
     }
     if (filterTipo) rows = rows.filter((e) => e.type === filterTipo);
+    if (porRevisar === "BORRADOR") rows = rows.filter((e) => e.status === "DRAFT" || e.status === "BORRADOR");
+    if (porRevisar === "DESCUADRADA") rows = rows.filter((e) => Math.abs((e.totalDebit ?? 0) - (e.totalCredit ?? 0)) >= 0.01);
     if (highlightId) {
       const id = Number(highlightId);
       if (!Number.isNaN(id)) rows = [...rows].sort((a, b) => (a.id === id ? -1 : b.id === id ? 1 : 0));
     }
     return rows;
-  }, [items, highlightId, deferredSearchQ, filterTipo]);
+  }, [items, highlightId, deferredSearchQ, filterTipo, porRevisar]);
 
   const journalColumns: Column<JournalEntry>[] = [
     {
@@ -1404,10 +1410,20 @@ export default function AccountingPage() {
   const totalPlanned = useMemo(() => budgetVsActual.reduce((s, b) => s + b.plannedAmount, 0), [budgetVsActual]);
   const totalActual = useMemo(() => budgetVsActual.reduce((s, b) => s + b.actualAmount, 0), [budgetVsActual]);
 
-  const hayFiltros = searchQ.trim().length > 0 || filterTipo !== "";
+  const hayFiltros = searchQ.trim().length > 0 || filterTipo !== "" || porRevisar !== "";
   const limpiarFiltros = () => {
     setSearchQ("");
     setFilterTipo("");
+    setPorRevisar("");
+  };
+  /** Una cifra del libro diario deja solo sus pólizas; tocarla otra vez las regresa todas. */
+  const verTipo = (tipo: string) => {
+    setPorRevisar("");
+    setFilterTipo((antes) => (antes === tipo ? "" : tipo));
+  };
+  const verPorRevisar = (que: "BORRADOR" | "DESCUADRADA") => {
+    setFilterTipo("");
+    setPorRevisar((antes) => (antes === que ? "" : que));
   };
   /** Con error y sin una sola póliza cargada no hay lista que pintar: el aviso de arriba lo dice. */
   const mostrarLista = !error || items.length > 0;
@@ -1461,6 +1477,7 @@ export default function AccountingPage() {
               <StatRow variant="strip" ariaLabel="Indicadores financieros">
                 <Stat
                   label="En el banco"
+                  href={canUserAccessPath(user, "/erp/banking") ? "/erp/banking" : undefined}
                   value={<Money value={financeInsights.kpis?.cashBalance ?? 0} compact />}
                   hint="saldo en bancos"
                   icon={<AccountBalanceOutlinedIcon />}
@@ -1497,6 +1514,7 @@ export default function AccountingPage() {
                 />
                 <Stat
                   label="Vencidas"
+                  onClick={financeInsights.overdueInvoices ? () => irALista("antiguedad-de-cuentas") : undefined}
                   value={financeInsights.overdueInvoices ?? 0}
                   hint="facturas fuera de plazo"
                   tone={financeInsights.overdueInvoices ? "danger" : "default"}
@@ -1504,7 +1522,7 @@ export default function AccountingPage() {
                   iconTone="neutral"
                 />
               </StatRow>
-              <AgingCard title="Antigüedad de lo que me deben" subtitle="Cuentas por cobrar, por días de atraso" aging={financeInsights.aging?.ar} />
+              <AgingCard id="antiguedad-de-cuentas" title="Antigüedad de lo que me deben" subtitle="Cuentas por cobrar, por días de atraso" aging={financeInsights.aging?.ar} />
               <AgingCard title="Antigüedad de lo que debo pagar" subtitle="Cuentas por pagar, por días de atraso" aging={financeInsights.aging?.ap} />
               <Card className={s.tarjeta}>
                 <CardHead
@@ -1575,6 +1593,8 @@ export default function AccountingPage() {
           <StatRow variant="strip" ariaLabel="Resumen del libro diario">
             <Stat
               label="Ingresos registrados"
+              onClick={() => verTipo("INGRESOS")}
+              pressed={filterTipo === "INGRESOS"}
               value={<Money value={ingresos} compact />}
               hint={`${items.filter(e => e.type === "INGRESOS").length} pólizas de ingreso`}
               icon={<TrendingUpOutlinedIcon />}
@@ -1582,6 +1602,8 @@ export default function AccountingPage() {
             />
             <Stat
               label="Egresos registrados"
+              onClick={() => verTipo("EGRESOS")}
+              pressed={filterTipo === "EGRESOS"}
               value={<Money value={egresos} compact />}
               hint={`${items.filter(e => e.type === "EGRESOS").length} pólizas de egreso`}
               icon={<TrendingDownOutlinedIcon />}
@@ -1597,6 +1619,8 @@ export default function AccountingPage() {
             />
             <Stat
               label="Borradores"
+              onClick={borradores > 0 || porRevisar === "BORRADOR" ? () => verPorRevisar("BORRADOR") : undefined}
+              pressed={porRevisar === "BORRADOR"}
               value={borradores}
               hint="pendientes de contabilizar"
               tone={borradores > 0 ? "warning" : "default"}
@@ -1605,6 +1629,8 @@ export default function AccountingPage() {
             />
             <Stat
               label="Descuadradas"
+              onClick={journalTotals.descuadradas > 0 || porRevisar === "DESCUADRADA" ? () => verPorRevisar("DESCUADRADA") : undefined}
+              pressed={porRevisar === "DESCUADRADA"}
               value={journalTotals.descuadradas}
               hint="cargo ≠ abono"
               tone={journalTotals.descuadradas > 0 ? "danger" : "default"}

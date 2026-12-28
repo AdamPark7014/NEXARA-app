@@ -5,6 +5,7 @@
  * Plantilla, asistencia, puntualidad, carga, permisos y productividad de órdenes de trabajo.
  */
 
+import { PersonaTocable } from "@/components/persona/PersonaTocable";
 import { conRegreso } from "@/lib/regreso";
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -180,7 +181,7 @@ export default function HrKpisPage() {
   );
 
   const columns: Column<EngineerRow>[] = [
-    { key: "engineerName", label: "Ingeniero" },
+    { key: "engineerName", label: "Ingeniero", render: (r) => <PersonaTocable id={r.engineerId} nombre={r.engineerName}>{r.engineerName}</PersonaTocable> },
     { key: "totalActivities", label: "Órdenes (90 días)", width: 140, numeric: true, align: "right", render: (r) => <span style={{ fontVariantNumeric: "tabular-nums" }}>{r.totalActivities}</span> },
     { key: "completed", label: "Cerradas", width: 100, numeric: true, align: "right", render: (r) => <span style={{ fontVariantNumeric: "tabular-nums" }}>{r.completed}</span> },
     {
@@ -351,7 +352,7 @@ export default function HrKpisPage() {
                   <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 8, maxHeight: 240, overflowY: "auto" }}>
                     {insights.pendingLeaveQueue.map((l) => (
                       <li key={l.id} style={{ fontSize: 13, borderBottom: "1px solid var(--border)", paddingBottom: 8 }}>
-                        <strong>{l.user.nombre}</strong> · {LEAVE_TYPE_LABEL[l.type] ?? "Otro permiso"} · {days(l.days)}
+                        <strong><PersonaTocable id={l.user.id} nombre={l.user.nombre}>{l.user.nombre}</PersonaTocable></strong> · {LEAVE_TYPE_LABEL[l.type] ?? "Otro permiso"} · {days(l.days)}
                         <div style={{ fontSize: 12, color: "var(--text-tertiary)" }}>
                           Desde el {formatoFechaLocal(l.startDate, { day: "numeric", month: "long" })}
                         </div>
@@ -410,7 +411,7 @@ export default function HrKpisPage() {
                 {insights.recentReviews.map((r) => (
                   <li key={r.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 13, padding: "10px 0", borderBottom: "1px solid var(--border)" }}>
                     <span>
-                      <strong>{r.user.nombre}</strong> · {REVIEW_PERIOD_LABEL[r.period] ?? "Otro periodo"} · evaluó {r.reviewer.nombre}
+                      <strong><PersonaTocable id={r.user.id} nombre={r.user.nombre}>{r.user.nombre}</PersonaTocable></strong> · {REVIEW_PERIOD_LABEL[r.period] ?? "Otro periodo"} · evaluó {r.reviewer.nombre}
                     </span>
                     <span style={{ display: "flex", gap: 6 }}>
                       <Tag size="sm" variant={r.overallRating >= 4 ? "positive" : r.overallRating >= 3 ? "accent" : "warning"}>

@@ -1395,6 +1395,7 @@ export default function UsersPage() {
             columns={columns}
             rows={visibleUsers}
             rowKey={(u) => u.id}
+            onRowClick={(u) => void openDrawer(u)}
             ariaLabel="Usuarios"
             emptyTitle={users.length === 0 ? "Aún no hay usuarios" : "Sin coincidencias"}
             emptyDescription={users.length === 0 ? "Da de alta la primera cuenta para empezar." : "Ninguna cuenta coincide con la búsqueda o los filtros."}

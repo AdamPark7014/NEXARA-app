@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonaTocable } from "@/components/persona/PersonaTocable";
 import Corregir from "@/components/correcciones/Corregir";
 import { diasParaCorregir } from "@/lib/correcciones-api";
 import { diaEnMexico } from "@/lib/dia-pactado";
@@ -290,7 +291,7 @@ function TeamBreakCard({
     >
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontWeight: 700, fontSize: 14 }}>{member.user?.nombre ?? "Sin nombre"}</div>
+          <div style={{ fontWeight: 700, fontSize: 14 }}><PersonaTocable id={member.user?.id} nombre={member.user?.nombre ?? "Sin nombre"}>{member.user?.nombre ?? "Sin nombre"}</PersonaTocable></div>
           <div style={{ fontSize: 12, color: "var(--text-tertiary)" }}>
             {member.user?.department?.nombre ?? member.user?.role?.name ?? ""}
           </div>
@@ -435,7 +436,7 @@ function TeamLunchView({
       label: "Persona",
       render: (b) => (
         <div>
-          <div style={{ fontWeight: 600, fontSize: 14 }}>{b.user?.nombre ?? "Sin nombre"}</div>
+          <div style={{ fontWeight: 600, fontSize: 14 }}><PersonaTocable id={b.user?.id} nombre={b.user?.nombre ?? "Sin nombre"}>{b.user?.nombre ?? "Sin nombre"}</PersonaTocable></div>
           <div style={{ fontSize: 12, color: "var(--text-tertiary)" }}>{b.user?.department?.nombre ?? ""}</div>
         </div>
       ),

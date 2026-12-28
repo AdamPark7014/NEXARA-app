@@ -1706,7 +1706,7 @@ export default function ProcurementPage() {
             ) : errorCarga && !cargado[tab] ? null : tab === "rfq" ? (
               <DataTable
                 columns={rfqColumns}
-                rows={visibleRfqs}
+                rows={visibleRfqs} onRowClick={(r) => void openRfqComparison(r.id)}
                 rowKey={(r) => r.id}
                 emptyTitle={busqueda || kpiActivo ? "Ninguna cotización coincide" : "Aún no hay cotizaciones"}
                 emptyDescription="Pide precios a varios proveedores a partir de una requisición y compáralos antes de crear la orden de compra."
@@ -1757,7 +1757,10 @@ export default function ProcurementPage() {
             ) : (
               <DataTable
                 columns={receiptColumns}
-                rows={visibleReceipts}
+                rows={visibleReceipts} onRowClick={(r) => {
+                  navegar({ tab: "orders", id: r.purchaseOrderId });
+                  void loadOrderDetail(r.purchaseOrderId);
+                }}
                 rowKey={(r) => r.id}
                 emptyTitle={busqueda || kpiActivo ? "Ninguna recepción coincide" : "Aún no hay recepciones"}
                 emptyDescription="Cuando llegue mercancía, regístrala contra su orden de compra: entra al almacén y genera la cuenta por pagar."

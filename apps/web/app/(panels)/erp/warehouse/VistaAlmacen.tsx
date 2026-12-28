@@ -257,6 +257,8 @@ export function VistaAlmacen({
   embedded?: {
     views: readonly WarehouseView[];
     vista?: WarehouseView;
+    /** Ir a otra vista desde adentro (una cifra que abre su lista): la cambia la pantalla que la monta. */
+    onVista?: (vista: WarehouseView) => void;
     busqueda?: string;
     onLimpiarBusqueda?: () => void;
     onFilasBuscadas?: (filas: number) => void;
@@ -2120,7 +2122,17 @@ export function VistaAlmacen({
       </Modal>
 
       {tab === "dashboard" && (
-        <InteligenciaInventario insights={insights} loading={insightsLoading} onRetry={() => void loadInsights()} />
+        <InteligenciaInventario insights={insights} loading={insightsLoading} onRetry={() => void loadInsights()}
+          onVerEstado={
+            vistasVisibles.some((t) => t.key === "inventario")
+              ? (estado) => {
+                  setFilterEstado(estado);
+                  (embedded?.onVista ?? setTab)("inventario");
+                }
+              : undefined
+          }
+          onVerProducto={(p) => void openProductTrace(p.id, p.sku, p.nombre)}
+        />
       )}
 
       {tab === "inventario" && (
@@ -2312,7 +2324,7 @@ export function VistaAlmacen({
             columns={columns}
             rows={visibleItems}
             rowKey={(r) => r.id}
-            ariaLabel="Existencias"
+            onRowClick={(r) => (r.productId ? void openProductTrace(r.productId, r.sku, r.nombre) : undefined)} ariaLabel="Existencias"
             rowActions={accionesStock}
             rowActionsLabel="Acciones"
           />
@@ -2441,6 +2453,7 @@ export function VistaAlmacen({
             rowKey={(m) => m.id}
             ariaLabel="Movimientos de inventario"
             rowActionsLabel="Comprobante"
+            onRowClick={(m) => (m.product?.id ? void openProductTrace(m.product.id, m.product.sku, m.product.name) : undefined)}
             rowActions={(m) => (
               <Button
                 size="sm"
@@ -2557,7 +2570,7 @@ export function VistaAlmacen({
             action: puede.mover && !showLotForm ? <Button size="sm" variant="tonal" onClick={abrirNuevoLote}>Nuevo lote</Button> : undefined,
           }}
         >
-          <DataTable columns={lotColumns} rows={lots} rowKey={(l) => l.id} ariaLabel="Lotes" />
+          <DataTable columns={lotColumns} rows={lots} rowKey={(l) => l.id} ariaLabel="Lotes" onRowClick={(l) => (l.product ? void openProductTrace(l.product.id, l.product.sku, l.product.name) : undefined)} />
         </ModulePage>
       )}
 
@@ -2623,7 +2636,7 @@ export function VistaAlmacen({
           }}
           footer={valuation.length > 0 ? <ListFooter total={valuation.length} unit="registros" /> : undefined}
         >
-          <DataTable columns={valuationColumns} rows={valuation} rowKey={(v) => v.id} ariaLabel="Valuación" />
+          <DataTable columns={valuationColumns} rows={valuation} rowKey={(v) => v.id} ariaLabel="Valuación" onRowClick={(v) => (v.product ? void openProductTrace(v.product.id, v.product.sku, v.product.name) : undefined)} />
         </ModulePage>
       )}
 
@@ -2807,6 +2820,7 @@ export function VistaAlmacen({
                 rowKey={(r) => r.id}
                 flush
                 ariaLabel="Reservas de stock"
+                onRowClick={(r) => (r.product ? void openProductTrace(r.product.id, r.product.sku, r.product.name) : undefined)}
                 rowActions={accionesReserva}
                 rowActionsLabel="Acciones"
                 emptyTitle="Sin reservas activas"

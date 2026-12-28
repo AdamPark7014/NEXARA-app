@@ -29,6 +29,35 @@
   color: var(--ui-fg);
   overflow-wrap: anywhere;
 }
+/* Nombre de producto que abre su historial. */
+.productoTocable {
+  position: relative;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.productoTocable:hover {
+  color: var(--ui-brand);
+  text-decoration: underline;
+}
+.productoTocable:active {
+  opacity: 0.7;
+}
+.productoTocable:focus-visible {
+  outline: 2px solid var(--ui-brand);
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .productoTocable::after {
+    content: "";
+    position: absolute;
+    inset: -12px -8px;
+  }
+}
 
 .nombreEnlace {
   justify-self: start;

@@ -216,6 +216,7 @@ export default function AlmacenPage() {
     () => ({
       views: VISTAS_STOCK,
       vista: vistaStock ?? undefined,
+      onVista: cambiarTab,
       busqueda: textoBusqueda,
       onLimpiarBusqueda: limpiarBusqueda,
       onFilasBuscadas: setFilasInventario,
@@ -224,7 +225,7 @@ export default function AlmacenPage() {
       onAbierto: () => setAbrir(null),
       onCambio: () => void recargar(),
     }),
-    [vistaStock, textoBusqueda, limpiarBusqueda, slotAcciones, abrir, recargar],
+    [vistaStock, cambiarTab, textoBusqueda, limpiarBusqueda, slotAcciones, abrir, recargar],
   );
 
   const pestanas = useMemo<ReadonlyArray<TabItem<Pestana>>>(() => {

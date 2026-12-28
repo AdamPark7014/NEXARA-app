@@ -510,6 +510,12 @@ export default function BankingPage() {
                   />
                   <Stat
                     label="En negativo"
+                    onClick={
+                      resumen.negativas > 0
+                        ? () => setSelected(accounts.find((a) => Number(a.currentBalance) < 0) ?? null)
+                        : undefined
+                    }
+                    ariaLabel="Ver los movimientos de la cuenta en negativo"
                     value={resumen.negativas}
                     hint={resumen.negativas > 0 ? "saldo por debajo de cero" : "sin cuentas sobregiradas"}
                     tone={resumen.negativas > 0 ? "danger" : "default"}
@@ -518,6 +524,7 @@ export default function BankingPage() {
                   />
                   <Stat
                     label="Más líquida"
+                    onClick={resumen.masLiquida ? () => setSelected(resumen.masLiquida) : undefined}
                     value={<span className={s.valorTexto}>{resumen.masLiquida?.name ?? "—"}</span>}
                     hint={resumen.masLiquida ? resumen.masLiquida.bankName : "sin cuentas"}
                     icon={<SavingsOutlinedIcon />}

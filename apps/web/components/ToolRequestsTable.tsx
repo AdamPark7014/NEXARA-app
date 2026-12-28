@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonaTocable } from "@/components/persona/PersonaTocable";
 import Corregir from "@/components/correcciones/Corregir";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import PedirTexto, { type PedirTextoEstado } from "@/components/ui/PedirTexto";
@@ -187,7 +188,7 @@ const ToolRequestsTable: React.FC<ToolRequestsTableProps> = ({ highlightId = nul
       label: "Herramienta y quién la pidió",
       render: (r) => (
         <span className={s.conFoto}>
-          <Persona nombre={r.requestedByName} avatarUrl={r.requestedByAvatarUrl} tam={36} />
+          <PersonaTocable id={r.requestedById} nombre={r.requestedByName} avatarUrl={r.requestedByAvatarUrl} foto="sola"><Persona nombre={r.requestedByName} avatarUrl={r.requestedByAvatarUrl} tam={36} /></PersonaTocable>
           <span className={s.doble}>
             <span className={s.fuerte}>
               {r.toolName} {r.model}

@@ -17,6 +17,7 @@ import { formatApiError } from "@/lib/erp-api";
 import { downloadViaticsReportPdf } from "@/lib/viatics-api";
 import { BreakdownTable, type AnalyticsBucket } from "./_parts";
 import { pedir } from "./tipos";
+import type { PasoId } from "@/lib/viaticos-pasos";
 import s from "./viatics.module.css";
 
 type Analisis = {
@@ -29,7 +30,7 @@ type Analisis = {
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
 /** Reportes: lo pedido contra lo comprobado por mes y persona (quien administra) y en qué se va el dinero del periodo. */
-export default function ReportesViaticos({ token, conComprobado }: { token: string; conComprobado: boolean }) {
+export default function ReportesViaticos({ token, conComprobado, onVerPaso }: { token: string; conComprobado: boolean; onVerPaso?: (paso: PasoId) => void }) {
   const [desde, setDesde] = useState("");
   const [hasta, setHasta] = useState("");
   const [datos, setDatos] = useState<Analisis | null>(null);
@@ -88,7 +89,7 @@ export default function ReportesViaticos({ token, conComprobado }: { token: stri
       {t && t.count > 0 ? (
         <StatRow variant="strip" ariaLabel="Resumen del periodo">
           <Stat label="Registros" value={t.count} hint="en el periodo" icon={<ReceiptLongOutlinedIcon />} iconTone="neutral" />
-          <Stat label="Por aprobar" value={t.pendientes} hint={plural(t.pendientes, "solicitud esperando", "solicitudes esperando")} tone={t.pendientes > 0 ? "warning" : "default"} icon={<PendingActionsOutlinedIcon />} iconTone="neutral" />
+          <Stat label="Por aprobar" value={t.pendientes} onClick={t.pendientes > 0 && onVerPaso ? () => onVerPaso("autorizar") : undefined} hint={plural(t.pendientes, "solicitud esperando", "solicitudes esperando")} tone={t.pendientes > 0 ? "warning" : "default"} icon={<PendingActionsOutlinedIcon />} iconTone="neutral" />
           <Stat label="Solicitado" value={<Money value={t.totalSolicitado} />} hint="pedido en el periodo" icon={<RequestQuoteOutlinedIcon />} iconTone="neutral" />
           <Stat label="Aprobado" value={<Money value={t.totalAprobado} />} hint="sin depositar aún" icon={<CheckCircleOutlineRoundedIcon />} iconTone="neutral" />
           <Stat label="Depositado" value={<Money value={t.totalPagado} />} hint="en el periodo" icon={<PaymentsOutlinedIcon />} iconTone="neutral" />

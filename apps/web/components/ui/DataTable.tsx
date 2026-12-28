@@ -313,11 +313,12 @@ export default function DataTable<T>({
                 return (
                   <tr
                     key={key}
-                    onClick={onRowClick ? () => onRowClick(row) : undefined}
+                    onClick={onRowClick ? (e) => (tocoUnControl(e) ? undefined : onRowClick(row)) : undefined}
                     tabIndex={onRowClick ? 0 : undefined}
                     onKeyDown={
                       onRowClick
                         ? (e) => {
+                            if (tocoUnControl(e)) return;
                             if (e.key === "Enter" || e.key === " ") {
                               e.preventDefault();
                               onRowClick(row);
@@ -403,6 +404,18 @@ export default function DataTable<T>({
 }
 
 /* ──────────────────────────────────────────────────────────────────── */
+
+/**
+ * El toque (o la tecla) fue en un enlace, botón o campo de adentro de la fila, o en un menú que se pinta fuera de ella:
+ * manda ese control y la fila no se abre.
+ */
+function tocoUnControl(e: { target: EventTarget; currentTarget: HTMLElement }): boolean {
+  const el = e.target;
+  if (!(el instanceof Element) || el === e.currentTarget) return false;
+  if (!e.currentTarget.contains(el)) return true;
+  const control = el.closest('a[href], button, input, select, textarea, label, summary, [role="button"], [role="menuitem"], [role="checkbox"]');
+  return Boolean(control && control !== e.currentTarget && e.currentTarget.contains(control));
+}
 
 /** Páginas que se ofrecen: la primera, la última y dos alrededor de la actual. */
 function paginasVisibles(pagina: number, paginas: number): Array<number | "…"> {

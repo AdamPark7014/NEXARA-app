@@ -349,6 +349,7 @@ export default function CierresPage() {
             rowKey={(r) => r.id}
             density="compact"
             ariaLabel="Periodos de cierre"
+            onRowClick={(r) => void revisar(r)}
           />
         )}
       </ListCard>

@@ -4,6 +4,7 @@
  * Hoy de dirección (Velocidad Core, Ola 5): entender todo sin abrir nada. Va debajo de «Tu día» en la
  * vista ejecutiva. Si falla, no estorba: el resto de la pantalla sigue como siempre.
  */
+import { PersonaTocable } from "@/components/persona/PersonaTocable";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { DashCol, DashGrid, DashPanel, DashSkeleton, ListRow, StatStrip } from "@/components/dashboard/DashKit";
@@ -53,7 +54,7 @@ export default function DireccionHoy({ token }: { token: string }) {
       label: "Encargado",
       render: (f) => (
         <span className={s.persona}>
-          <b>{f.nombre}</b>
+          <b><PersonaTocable id={f.id} nombre={f.nombre} puesto={f.area}>{f.nombre}</PersonaTocable></b>
           {f.area ? <small>{f.area}</small> : null}
         </span>
       ),
