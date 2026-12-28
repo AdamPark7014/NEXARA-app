@@ -8,6 +8,7 @@
 - **2026-12-28 15:00 UTC · claude-code · hilo «Asignar con IA».** Vuelta completa de 11 tamaños con el diseño nuevo: 8/10, 0 bloqueos (informe `C:\dev\datos\capataz\nexara-asignar-ia-asignar\2026-12-28_0708`). Corregido, falta volver a medir. SIN DESPLEGAR.
   - Web: renglones y opciones en la rejilla de 4 px (de 67 a 92 % en 820 y 1366) y «Más detalles» a 9 px del lápiz de arriba en táctil. Solo CSS.
   - Capataz (`C:\dev\scripts\capataz`), dos mediciones equivocadas: apuntaba a «Cerrar» con el cajón todavía entrando (ahora espera a que terminen las animaciones que lo mueven, tope 1.5 s) y contaba como letra del cuerpo lo escrito en un `<textarea>`. Caso nuevo `prueba/cajon-entrando.html` (`node prueba/_cajon-rapida.mjs`), que sigue tachando al botón que no responde. La prueba completa (`prueba.mjs`) no se ha vuelto a correr: ocupa la máquina.
+  - c37726977 subió con `[skip ci]`; lo comprueba la CI del commit que trae este renglón. La nota final va con dos cifras: con y sin los cambios al capataz.
   - CI 52309487507: API, web, Android y compilación de iPhone en verde; las pruebas unitarias de iPhone se cancelaron por otro push y las repite la 52314126390.
   - Falta: repetir 820, 844, 1180, 1366, 1536, 1920, 2560 y 3440; capturas de Android; visto bueno de Adam.
 - **2026-12-28 13:45 UTC · claude-code · hilo «Asignar con IA».** Lo que marcaron dos revisores a ojo. EN MAIN, SIN DESPLEGAR.
@@ -16,7 +17,7 @@
   - Android e iPhone: persona en la tarjeta, opcionales y cliente por confirmar. Ya tenían el botón fijo. Escrito, por compilar en esta CI.
   - Pruebas: tipos de API y web limpios, 701 del asistente en la API y las de web de lo tocado en verde. Capataz: 9.2 antes de estos cambios; la vuelta completa con ellos está corriendo.
   - Falta: nota final, capturas nuevas de Android y el visto bueno de Adam para publicar.
-  - Para subir cambios de iPhone sin cancelar unas capturas que ya corren: se sube con `[skip ci]` en el último commit y luego un segundo push que no toque `apps/mobile-native/ios`; así corre solo la CI, que compila todo.
+  - No subir a main con `[skip ci]`: se salta la revisión (28-12). Si hay capturas de iPhone corriendo, se espera a que acaben.
 - **2026-12-28 13:10 UTC · claude-code · hilo «Rehacer los módulos en el teléfono».** Menos toques y textos más claros. SIN DESPLEGAR
   - Pedir viático, herramienta o material: la actividad que la persona trae corriendo ya viene puesta y se puede cambiar; con dos a la vez, o ninguna, la elige. API (`enCurso` en `tool-requests/mis-actividades`), Android, iPhone y web. Compilación sin verificar en esta PC: la hace GitHub.
   - Inicio: «Qué sigue» ya no repite lo de «Te toca decidir» ni enseña relleno cuando sí hay pendientes; a Lizeth le sale «Depositar N viáticos» (f96e303a2, dd4ef9971).
