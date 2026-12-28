@@ -11,6 +11,7 @@
   - Android e iPhone: persona en la tarjeta, opcionales y cliente por confirmar. Ya tenían el botón fijo. Escrito, por compilar en esta CI.
   - Pruebas: tipos de API y web limpios, 701 del asistente en la API y las de web de lo tocado en verde. Capataz: 9.2 antes de estos cambios; la vuelta completa con ellos está corriendo.
   - Falta: nota final, capturas nuevas de Android y el visto bueno de Adam para publicar.
+  - Para subir cambios de iPhone sin cancelar unas capturas que ya corren: se sube con `[skip ci]` en el último commit y luego un segundo push que no toque `apps/mobile-native/ios`; así corre solo la CI, que compila todo.
 - **2026-12-28 11:24 UTC · claude-code · hilo «Rehacer los módulos en el teléfono».** Desempeño ya no llama «Cumplida» a lo que sigue en revisión. SIN DESPLEGAR
   - La leyenda de la semana dice «En tiempo y forma» y la actividad que su jefe no ha aprobado dice «Por revisar». Web, Android e iPhone; el cálculo no cambia. API: no aplica, ya mandaba el estado.
   - CI 52281464518 (cd77e5733): servidor con tipos y web en verde; Android falló porque `CapturasVehiculosGuiadaTest` usaba la firma vieja de la captura guiada, corregida en a318d4a64.
