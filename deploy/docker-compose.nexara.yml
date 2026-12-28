@@ -65,6 +65,9 @@ services:
       # deploy/livekit/instalar.sh en el servidor; sin él las llamadas responden 503 y nada más cambia.
       - path: /etc/nexara-secrets/livekit.env
         required: false
+      # Dónde se guardan los mensajes de video del chat (CHAT_VIDEOS_S3_*). Sin él se quedan en el disco del servidor.
+      - path: /etc/nexara-secrets/chat-videos.env
+        required: false
     environment:
       NODE_ENV: production
       PORT: 3001

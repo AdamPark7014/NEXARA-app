@@ -58,13 +58,13 @@
     <key>NSLocationWhenInUseUsageDescription</key>
     <string>NEXARA usa tu ubicación solo mientras la app está abierta: la guarda con tu foto de entrada y salida y con la evidencia que subes desde sitio, y, con tu jornada abierta, comparte tu recorrido con tu encargado hasta que marcas tu salida. También la usa cuando tú eliges «Ubicación» en un chat, para compartir tu punto actual con esa conversación.</string>
     <key>NSCameraUsageDescription</key>
-    <string>NEXARA usa la cámara para tomar las fotos de evidencia de tu trabajo (entrada, salida y actividades) y adjuntarlas a tu jornada, para leer códigos de barras de productos y herramientas en el almacén, y para escanear los tickets de tus gastos.</string>
+    <string>NEXARA usa la cámara para tomar las fotos de evidencia de tu trabajo (entrada, salida y actividades) y adjuntarlas a tu jornada, para leer códigos de barras de productos y herramientas en el almacén, para escanear los tickets de tus gastos y para grabar los mensajes de video que mandas en el chat.</string>
     <key>NSPhotoLibraryUsageDescription</key>
     <string>NEXARA accede a tus fotos solo para que elijas las imágenes que adjuntas como evidencia del trabajo (actividades, tickets y comprobantes).</string>
     <key>NSPhotoLibraryAddUsageDescription</key>
     <string>NEXARA solo guarda una imagen en tu galería cuando tú eliges guardarla o compartirla desde la app.</string>
     <key>NSMicrophoneUsageDescription</key>
-    <string>NEXARA usa el micrófono solo cuando tú lo pides: para grabar una nota de voz en el chat, para dictar una asignación de actividad (tu voz se pasa a texto y no se guarda) si grabas video como evidencia de tu trabajo con la cámara, para hablar en una llamada o videollamada de trabajo, o para grabar una reunión cuando quien la conduce toca «Grabar reunión»: el audio se manda a la empresa para generar su minuta y los acuerdos.</string>
+    <string>NEXARA usa el micrófono solo cuando tú lo pides: para grabar una nota de voz o un mensaje de video en el chat, para dictar una asignación de actividad (tu voz se pasa a texto y no se guarda) si grabas video como evidencia de tu trabajo con la cámara, para hablar en una llamada o videollamada de trabajo, o para grabar una reunión cuando quien la conduce toca «Grabar reunión»: el audio se manda a la empresa para generar su minuta y los acuerdos.</string>
     <key>NSFaceIDUsageDescription</key>
     <string>NEXARA usa Face ID para desbloquear la app y proteger la información de tu organización.</string>
     <key>UIBackgroundModes</key>

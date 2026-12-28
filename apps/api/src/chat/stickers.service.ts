@@ -23,8 +23,9 @@ export async function dibujarSticker(foto: Buffer, crudo: Parameters<typeof leer
   if (!recorte) throw new BadRequestException('El recorte del sticker no es válido');
   const sharp = cargarSharp();
   try {
-    // Primero se endereza la foto: el recorte se eligió sobre la imagen ya derecha.
-    const { data, info } = await sharp(foto, { limitInputPixels: 50_000_000 }).rotate().ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    // Primero se endereza la foto: el recorte se eligió sobre la imagen ya derecha. Se achica de una vez: una de 50 Mpx abierta
+    // completa ocupa 200 MB de memoria del servidor, y de aquí solo salen 512 px.
+    const { data, info } = await sharp(foto, { limitInputPixels: 50_000_000 }).rotate().resize(2048, 2048, { fit: 'inside', withoutEnlargement: true }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     const derecha = sharp(data, { raw: { width: info.width, height: info.height, channels: info.channels } });
     if (recorte.forma === 'libre') {
       return await derecha.resize(LADO, LADO, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }).webp({ quality: 85 }).toBuffer();

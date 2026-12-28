@@ -13,6 +13,20 @@ describe('stickers', () => {
     expect(alfa(256, 256)).toBe(255);
   });
 
+  it('el recorte cae donde se eligió, también en una foto grande y girada por el teléfono', async () => {
+    // Mitad izquierda roja y derecha azul, guardada de lado (EXIF 6) como la cámara de un teléfono.
+    const azul = await sharp({ create: { width: 1500, height: 2000, channels: 3, background: '#0000ff' } }).png().toBuffer();
+    const derecha = await sharp({ create: { width: 3000, height: 2000, channels: 3, background: '#ff0000' } }).composite([{ input: azul, left: 1500, top: 0 }]).png().toBuffer();
+    const guardada = await sharp(await sharp(derecha).rotate(-90).png().toBuffer()).withMetadata({ orientation: 6 }).jpeg().toBuffer();
+    const centro = async (x: number) => {
+      const { data } = await sharp(await dibujarSticker(guardada, { x, y: 0.5, lado: 0.3 })).raw().toBuffer({ resolveWithObject: true });
+      const i = (256 * 512 + 256) * 4;
+      return data[i] > data[i + 2] ? 'rojo' : 'azul';
+    };
+    expect(await centro(0.2)).toBe('rojo');
+    expect(await centro(0.8)).toBe('azul');
+  });
+
   it('lo que no es una foto se dice claro', async () => {
     await expect(dibujarSticker(Buffer.from('hola'), {})).rejects.toThrow(/No se pudo leer esa foto/);
     await expect(dibujarSticker(await foto(20, 20), { forma: 'estrella' })).rejects.toThrow(/recorte/);

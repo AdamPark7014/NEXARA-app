@@ -38,4 +38,12 @@ class ChatMediosTest {
         assertTrue(AccionMensaje.GUARDAR_STICKER in acciones("/uploads/chat/stickers/1.webp"))
         assertFalse(AccionMensaje.GUARDAR_STICKER in acciones("/uploads/chat/1.webp"))
     }
+
+    @Test fun loQueNoSalioSoloSeVeEnSuConversacionYEnSuHilo() {
+        fun g(canal: Long, padre: Long?) = ChatGrabacionSinEnviar(java.io.File("v.mp4"), 1_000L, true, canal, padre, null, "Sin conexión")
+        val lista = listOf(g(1, null), g(1, 50), g(2, null))
+        assertEquals(listOf(lista[0], lista[1]), lista.de(1, null))
+        assertEquals(listOf(lista[1]), lista.de(1, 50))
+        assertTrue(lista.de(3, null).isEmpty())
+    }
 }

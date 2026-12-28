@@ -16,7 +16,8 @@ export function VideoRedondo({ url, duracionMs }: { url: string; duracionMs: num
     const v = ref.current;
     if (!v) return;
     if (!v.paused) v.pause();
-    else void v.play().catch(() => setFalla(true));
+    // Pausarlo mientras abre también rechaza `play`: eso no es una falla.
+    else void v.play().catch((e) => (e as DOMException)?.name !== "AbortError" && setFalla(true));
   };
   const duracion = duracionMs ? reloj(Math.round(duracionMs / 1000)) : null;
   return (
@@ -24,7 +25,8 @@ export function VideoRedondo({ url, duracionMs }: { url: string; duracionMs: num
       <button type="button" className={m.circulo} onClick={alternar} aria-label={`${andando ? "Pausar" : "Ver"} mensaje de video${duracion ? `, dura ${duracion}` : ""}`}>
         <video
           ref={ref}
-          src={attachmentHref(url)}
+          // `#t`: Safari deja el cuadro en negro si no se le pide un instante.
+          src={`${attachmentHref(url)}#t=0.1`}
           preload="metadata"
           playsInline
           onPlay={() => setAndando(true)}

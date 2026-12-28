@@ -568,6 +568,8 @@ data class ChatUiState(
     val stickers: List<mx.nexara.mobile.nativeapp.data.api.ChatStickerDto>? = null,
     val stickersError: String? = null,
     val creandoSticker: Boolean = false,
+    /** Notas de voz y videos que no salieron; se quedan aquí hasta mandarlos o descartarlos. */
+    val grabacionesSinEnviar: List<ChatGrabacionSinEnviar> = emptyList(),
     val infoMsg: ChatMessageDto? = null,
     val lecturas: ChatLecturasDto? = null,
     val lecturasError: String? = null,
@@ -1991,12 +1993,46 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Una nota de voz grabada: se sube como adjunto de audio y sale como mensaje; el archivo de la caché se borra. */
     fun sendVoiceNote(file: java.io.File, duracionMs: Long? = null) {
-        uploadAndSend(Uri.fromFile(file), borrar = file, duracionMs = duracionMs)
+        mandarGrabacion(file, duracionMs, esVideo = false)
     }
 
     /** Un mensaje de video ya revisado: se sube y sale; el archivo de la caché se borra. */
-    fun mandarVideo(file: java.io.File, duracionMs: Long) =
-        uploadAndSend(Uri.fromFile(file), borrar = file, duracionMs = duracionMs, subir = { repo.subirVideo(file, duracionMs) })
+    fun mandarVideo(file: java.io.File, duracionMs: Long) = mandarGrabacion(file, duracionMs, esVideo = true)
+
+    /** El destino se fija al grabar: cambiar de conversación o de carril mientras sube no lo manda a otro lado. */
+    private fun mandarGrabacion(file: java.io.File, duracionMs: Long?, esVideo: Boolean) {
+        val s = _state.value
+        val canal = s.selectedChannel ?: return
+        subirGrabacion(
+            ChatGrabacionSinEnviar(file, duracionMs, esVideo, canal.id, s.threadRoot?.id ?: s.replyTo?.id, s.carrilDeEnvio?.id, motivo = ""),
+        )
+    }
+
+    fun reintentarGrabacion(g: ChatGrabacionSinEnviar) {
+        if (_state.value.uploading || g !in _state.value.grabacionesSinEnviar) return
+        subirGrabacion(g)
+    }
+
+    fun descartarGrabacion(g: ChatGrabacionSinEnviar) {
+        _state.update { it.copy(grabacionesSinEnviar = it.grabacionesSinEnviar - g) }
+        runCatching { g.archivo.delete() }
+    }
+
+    private fun subirGrabacion(g: ChatGrabacionSinEnviar) {
+        _state.update { it.copy(grabacionesSinEnviar = it.grabacionesSinEnviar - g) }
+        subirYMandar(
+            canalId = g.canalId,
+            padreId = g.padreId,
+            carrilId = g.carrilId,
+            texto = "",
+            duracionMs = g.duracionMs,
+            subir = {
+                if (g.esVideo) repo.subirVideo(g.archivo, g.duracionMs ?: 0L) else repo.uploadAttachment(Uri.fromFile(g.archivo), g.duracionMs)
+            },
+            onEnviado = { runCatching { g.archivo.delete() } },
+            onFalla = { motivo -> _state.update { it.copy(grabacionesSinEnviar = it.grabacionesSinEnviar + g.copy(motivo = motivo)) } },
+        )
+    }
 
     // ── Stickers ─────────────────────────────────────────────────────────────
 
@@ -2040,49 +2076,60 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** [duracionMs]: solo para notas de voz; viaja en el campo `duracionMs` de la subida y del mensaje (API v2). */
-    fun uploadAndSend(uri: Uri, text: String = "", parentId: Long? = null, borrar: java.io.File? = null, duracionMs: Long? = null, subir: (suspend () -> mx.nexara.mobile.nativeapp.data.api.ChatUploadResponse)? = null) {
-        val ch = _state.value.selectedChannel ?: return
-        val effectiveParentId = parentId
-            ?: _state.value.threadRoot?.id
-            ?: _state.value.replyTo?.id
+    fun uploadAndSend(uri: Uri, text: String = "", parentId: Long? = null) {
+        val s = _state.value
+        val canal = s.selectedChannel ?: return
+        subirYMandar(
+            canalId = canal.id,
+            padreId = parentId ?: s.threadRoot?.id ?: s.replyTo?.id,
+            carrilId = s.carrilDeEnvio?.id,
+            texto = text,
+            duracionMs = null,
+            subir = { repo.uploadAttachment(uri, null) },
+            onFalla = { motivo -> _state.update { it.copy(messagesError = motivo) } },
+        )
+    }
+
+    /** [duracionMs]: notas de voz y videos; viaja en el campo `duracionMs` de la subida y del mensaje (API v2). */
+    private fun subirYMandar(
+        canalId: Long,
+        padreId: Long?,
+        carrilId: Long?,
+        texto: String,
+        duracionMs: Long?,
+        subir: suspend () -> mx.nexara.mobile.nativeapp.data.api.ChatUploadResponse,
+        onEnviado: () -> Unit = {},
+        onFalla: (String) -> Unit,
+    ) {
         viewModelScope.launch {
             _state.update { it.copy(uploading = true, messagesError = null) }
             runCatching {
                 withContext(Dispatchers.IO) {
-                    val upload = subir?.invoke() ?: repo.uploadAttachment(uri, duracionMs)
-                    repo.send(
-                        ch.id, text, effectiveParentId, upload.url, upload.name, upload.duracionMs ?: duracionMs,
-                        audienciaId = _state.value.carrilDeEnvio?.id,
-                    )
+                    val upload = subir()
+                    repo.send(canalId, texto, padreId, upload.url, upload.name, upload.duracionMs ?: duracionMs, audienciaId = carrilId)
                 }
             }.onSuccess { msg ->
+                onEnviado()
+                // Si ya se abrió otra conversación, el mensaje no se dibuja en ella.
+                if (_state.value.selectedChannel?.id != canalId) {
+                    _state.update { it.copy(uploading = false, sending = false) }
+                    return@onSuccess
+                }
                 _state.update { s ->
-                    val messages = if (effectiveParentId == null) {
-                        s.messages + msg
-                    } else {
-                        s.messages.map { m ->
-                            if (m.id == effectiveParentId) m.copy(replyCount = m.replyCount + 1) else m
-                        }
-                    }
-                    val threadReplies = if (effectiveParentId != null && s.threadRoot?.id == effectiveParentId) {
-                        s.threadReplies + msg
-                    } else {
-                        s.threadReplies
-                    }
                     s.copy(
                         uploading = false,
                         sending = false,
-                        messages = messages,
-                        threadReplies = threadReplies,
+                        messages = if (padreId == null) s.messages + msg
+                        else s.messages.map { m -> if (m.id == padreId) m.copy(replyCount = m.replyCount + 1) else m },
+                        threadReplies = if (padreId != null && s.threadRoot?.id == padreId) s.threadReplies + msg else s.threadReplies,
                         replyTo = null,
                     )
                 }
-                refreshMessages(ch.id)
+                refreshMessages(canalId)
             }.onFailure { e ->
-                _state.update { it.copy(uploading = false, messagesError = e.toUserMessage()) }
+                _state.update { it.copy(uploading = false) }
+                onFalla(e.toUserMessage())
             }
-            runCatching { borrar?.delete() }
         }
     }
 
@@ -2758,6 +2805,7 @@ fun ChatScreen(
                 )
             },
             redactor = {
+                ChatGrabacionesSinEnviar(state.grabacionesSinEnviar.de(channel.id, hilo.id), state.uploading, { vm.reintentarGrabacion(it) }, { vm.descartarGrabacion(it) })
                 val notaDelHilo = rememberNotaDeVoz { archivo, ms -> vm.sendVoiceNote(archivo, ms) }
                 ChatComposeBar(
                     draft = threadDraft,
@@ -2990,6 +3038,7 @@ fun ChatScreen(
                         )
                     }
                     if (state.replyTo == null) state.carrilDeEnvio?.let { ChatSalaDondeEscribes(it) }
+                    ChatGrabacionesSinEnviar(state.grabacionesSinEnviar.de(channel.id, null), state.uploading, { vm.reintentarGrabacion(it) }, { vm.descartarGrabacion(it) })
                     val notaDeVoz = rememberNotaDeVoz { archivo, ms -> vm.sendVoiceNote(archivo, ms) }
                     ChatComposeBar(
                         draft = draft,
