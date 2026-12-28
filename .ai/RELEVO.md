@@ -5,6 +5,13 @@
 
 
 
+- **2026-12-28 00:10 México (28-12 06:10 UTC) · claude-code (laptop, hilo del Chat) · El chat se maneja como WhatsApp, con sus hilos y ligas de siempre.** SIN DESPLEGAR.
+  Encabezado o foto: abre la info con fotos, links y archivos; desde ahí se quita gente (solo quien creó el grupo o dirección) y se usa «Agregar al grupo». Cada cambio deja su leyenda en la conversación. La @ enseña solo personas y, en grupos, a Nexi arriba; lo demás va en «Adjuntar o ligar». Deslizar a la izquierda dice quién lo vio. Las menciones abren la ficha.
+  Ficha de persona para reutilizar: Android `ui/persona/FichaPersona.kt`, iPhone `UI/Core/Persona/FichaPersonaView.swift`, web `components/persona`.
+  Migración nueva, solo agrega una tabla: `20261228010000_chat_miembros_retirados`. No aplicada en producción.
+  Pruebas: tipos de API y web limpios, 1,984 de API, chat web y 244 de Android en verde, candados de miembros contra Postgres de prueba. Falta: iPhone (nunca compilado, lo dice su CI) y capataz.
+  Aparte y sin subir: mensajes de video y stickers, en commit local de `C:\dev\temporal\nexara-chat`, sin compilar ni probar.
+  Web, API, Android: hecho, sin desplegar. iOS: escrito, por compilar.
 - **2026-12-27 21:35 México (28-12 03:35 UTC) · claude-code (laptop, hilo de la web pública) · Correcciones de la ronda 9.** SOLO EN LOCAL. En main: 696678fdd (CI 52215686971), sin desplegar.
   Servicios, industrias de Inicio y fallas típicas con menos palabras; ícono de copiar con color en Contacto.
   Inicio en teléfono (de pie o acostado) ya no pinta «Trabajo en sitio» ni «Cuatro pasos» (`.sinTelefono` en `sitio.module.css`); siguen completas en Nosotros y Proyectos, y en Inicio de tablet y escritorio. A 390 px baja de 11.5 a 9.7 pantallas (máximo del capataz: 8). Se regresa quitando esa clase.
