@@ -1,5 +1,5 @@
 import { armarDecisiones, CUBRE, DecisionesService, puedeDecidir, puedeDecidirExtra } from './decisiones.service';
-import { COMO_SE_DECIDE, deFirmas, deRequisiciones, deRh, diasDePrestamo, horarioDeVehiculo, resumenRh } from './decisiones-extra';
+import { COMO_SE_DECIDE, costoEstimado, deFirmas, deRequisiciones, deRh, diasDePrestamo, horarioDeVehiculo, loQueHay, resumenRh } from './decisiones-extra';
 
 const contadora = { id: 7, roleKey: 'contabilidad', permissions: ['contabilidad.manage'], email: 'conta@x.mx' };
 
@@ -82,7 +82,22 @@ describe('«Lo que me toca decidir»', () => {
     expect(horarioDeVehiculo(null, null)).toBeNull();
     expect(diasDePrestamo('2026-12-27', '2026-12-27')).toBe('27 dic');
     const [, compras] = deRequisiciones([{ id: 1, items: [{ quantity: '2', description: 'Bobina' }, { quantity: '1', description: 'Rack' }], _count: { items: 5 } }]);
-    expect(compras[0]!.detalle).toBe('2 Bobina, 1 Rack y 3 más');
+    expect(compras[0]!.detalle).toBe('2 Bobina, 1 Rack y 3 más · Sin costo estimado');
+    expect(costoEstimado([{ quantity: '2', estimatedCost: '900' }, { quantity: '1', estimatedCost: '100.5' }])).toBe(1900.5);
+    expect(costoEstimado([{ quantity: '2', estimatedCost: '900' }, { quantity: '1', estimatedCost: null }])).toBeNull();
+  });
+
+  it('material: dice si el almacén alcanza, contando solo lo libre', () => {
+    const cable = (pedida: string, ...niveles: Array<[number, string, string]>) => ({
+      pedida,
+      product: { name: 'Cable UTP', tipoArticulo: 'MEDIDA', stockLevels: niveles.map(([warehouseId, quantity, reservedQty]) => ({ warehouseId, quantity, reservedQty })) },
+    });
+    expect(loQueHay([cable('80', [1, '610', '0'])])).toBe('Hay 610 m en almacén');
+    expect(loQueHay([cable('80', [1, '610', '0']), cable('5', [1, '10', '0'])])).toBe('Hay de todo en almacén');
+    expect(loQueHay([cable('80', [1, '100', '90'])])).toBe('Solo hay 10 m de Cable UTP');
+    expect(loQueHay([cable('80', [1, '50', '0'], [2, '50', '0'])])).toBe('Cable UTP: repartido en varios almacenes');
+    expect(loQueHay([cable('80')])).toBe('No hay Cable UTP');
+    expect(loQueHay([{ pedida: '1', product: { name: 'Sin consultar' } }])).toBeNull();
   });
 
   it('préstamos de vehículo: solo los del paso que la persona firma; sin empresa no hay bandeja', async () => {
@@ -263,7 +278,8 @@ describe('«Te toca decidir» · viáticos y lo demás que se aprueba', () => {
   });
 
   it('un permiso dice las fechas y los días; un cambio de sueldo, cuánto', () => {
-    expect(resumenRh('VACACIONES', { startDate: '2026-12-22', endDate: '2026-12-24', days: 3, reason: 'Viaje' })).toBe('Del 22 dic al 24 dic · 3 días · Viaje');
+    expect(resumenRh('VACACIONES', { startDate: '2026-12-22', endDate: '2026-12-24', days: 3, reason: 'Viaje' })).toBe('Del 22 dic al 24 dic (3 días) · Viaje');
+    expect(resumenRh('PERMISO', { startDate: '2026-12-22', horaDesde: '16:00', horaHasta: '18:00' })).toBe('22 dic de 16:00 a 18:00 · Sin motivo escrito');
     expect(resumenRh('AJUSTE_SUELDO', { sueldoAnterior: 1000, sueldoNuevo: 1200 })).toBe('De $1,000.00 a $1,200.00 a la semana');
     expect(deRh([{ id: 1, tipo: 'CAMBIO_JEFE', payload: { jefeNombre: 'Eva' }, user: { nombre: 'Ana' } }])[1][0]).toMatchObject({ titulo: 'Cambio de jefe · Ana', detalle: 'Reportaría a Eva' });
   });

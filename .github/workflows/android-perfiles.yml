@@ -226,12 +226,24 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           pattern: hojas-*
-          path: docs/perfiles-capturas/${{ inputs.pantalla != 'telefono' && format('android-{0}', inputs.pantalla) || inputs.modo != 'recorrido' && format('android-{0}', inputs.modo) || 'android' }}
+          path: ${{ runner.temp }}/nuevas
           merge-multiple: true
 
       - name: Guardar en main
+        env:
+          NUEVAS: ${{ runner.temp }}/nuevas
+          DESTINO: docs/perfiles-capturas/${{ inputs.pantalla != 'telefono' && format('android-{0}', inputs.pantalla) || inputs.modo != 'recorrido' && format('android-{0}', inputs.modo) || 'android' }}
         run: |
           set -euo pipefail
+          [ -d "$NUEVAS" ] || { echo "Nada que guardar."; exit 0; }
+          mkdir -p "$DESTINO"
+          # Un perfil que hoy abre menos pantallas dejaba en la carpeta láminas de otra versión: se quita lo suyo antes de copiar.
+          for hoja in "$NUEVAS"/*-1.jpg; do
+            [ -e "$hoja" ] || continue
+            perfil=$(basename "$hoja" -1.jpg)
+            rm -rf "$DESTINO/$perfil"-[0-9]*.jpg "$DESTINO/textos/$perfil" "$DESTINO/avisos-$perfil.txt"
+          done
+          cp -R "$NUEVAS"/. "$DESTINO"/
           git add docs/perfiles-capturas
           git diff --cached --quiet && { echo "Nada que guardar."; exit 0; }
           git config user.name "github-actions[bot]"

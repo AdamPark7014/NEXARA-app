@@ -124,7 +124,6 @@ final class ResumenAlmacenTests: XCTestCase {
         let r = try JSONDecoder().decode(ResumenAlmacen.self, from: Data(#"{"articulos":40,"valor":{"total":1500,"sinCosto":3}}"#.utf8))
         XCTAssertEqual(r.valor?.total, 1500)
         XCTAssertEqual(R.detalleDelValor(r), "40 artículos · 3 sin costo capturado")
-        XCTAssertEqual(R.tituloDelValor(try JSONDecoder().decode(ResumenAlmacen.self, from: Data(#"{"articulos":1,"valor":null}"#.utf8))), "Faltan costos para saber cuánto vale el inventario")
         XCTAssertEqual(R.detalleDelValor(try JSONDecoder().decode(ResumenAlmacen.self, from: Data(#"{"articulos":1,"valor":null}"#.utf8))), "1 artículo")
         // Nadie ha capturado un costo: $0.00 sería mentira.
         XCTAssertTrue(R.seSabeElValor(r))

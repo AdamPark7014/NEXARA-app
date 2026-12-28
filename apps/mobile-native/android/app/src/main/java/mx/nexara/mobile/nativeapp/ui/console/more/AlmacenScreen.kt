@@ -508,19 +508,19 @@ fun AlmacenScreen(
                             ConteoBloque(aviso, resumen, datos?.niveles.orEmpty(), conteo, conteoVm, onAjustado = vm::refrescar)
                         }
                     }
-                    resumen.valor?.total?.let { total ->
+                    resumen.valor?.total?.takeIf { ResumenAlmacenRules.seSabeElValor(resumen) }?.let { total ->
                         item(key = "valor") {
                             NxGrupo {
                                 NxFila(
-                                    principal = ResumenAlmacenRules.tituloDelValor(resumen),
+                                    principal = "Valor del inventario",
                                     secundario = ResumenAlmacenRules.detalleDelValor(resumen),
-                                    fin = if (!ResumenAlmacenRules.seSabeElValor(resumen)) null else ({
+                                    fin = {
                                         NxDineroText(
                                             Dinero.pesos(Dinero.deApi(total)),
                                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                             color = NxTheme.colors.fg,
                                         )
-                                    }),
+                                    },
                                     separador = false,
                                 )
                             }

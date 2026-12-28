@@ -259,7 +259,7 @@ final class PantallasRonda1Tests: XCTestCase {
 
     func testElChipCuentaLoMismoQueLaFichaDelProyecto() throws {
         let p = try proyecto(#"{"id": 7006, "title": "Cableado", "resumen": {"salud": "INCOMPLETO", "etiqueta": "Faltan datos", "motivo": "Faltan 2 datos", "completitud": {"faltantes": [{"clave": "alcance", "etiqueta": "Alcance"}, {"clave": "cronograma", "etiqueta": "Cronograma"}, {"clave": "acta", "etiqueta": "Acta"}]}}}"#)
-        XCTAssertEqual(ProyectosRules.etiquetaChip(p), "Faltan 3 cosas")
+        XCTAssertEqual(ProyectosRules.etiquetaChip(p), "Falta alcance y 2 más")
         XCTAssertNil(ProyectosRules.lineaDeFechas(p))
     }
 

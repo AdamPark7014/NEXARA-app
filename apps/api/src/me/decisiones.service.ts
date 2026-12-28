@@ -360,7 +360,7 @@ export class DecisionesService {
             requiredDate: true,
             createdAt: true,
             requestedBy: usuario,
-            items: { orderBy: { id: 'asc' }, take: 2, select: { description: true, quantity: true } },
+            items: { orderBy: { id: 'asc' }, select: { description: true, quantity: true, estimatedCost: true } },
             _count: { select: { items: true } },
           },
         }),
@@ -379,7 +379,13 @@ export class DecisionesService {
           where: { ...empresa, estatus: 'PENDIENTE', NOT: { usuarioId: yo } },
           orderBy: { createdAt: 'asc' },
           take: 100,
-          select: { id: true, createdAt: true, nota: true, usuario, activity: { select: { titulo: true } }, items: { select: { pedida: true, product: { select: { name: true, tipoArticulo: true, unitName: true } } } } },
+          select: { id: true, createdAt: true, nota: true, usuario, activity: { select: { titulo: true } }, items: {
+              select: {
+                pedida: true,
+                product: { select: { name: true, tipoArticulo: true, unitName: true, stockLevels: { where: { companyId }, select: { warehouseId: true, quantity: true, reservedQty: true } } } },
+              },
+            },
+          },
         }),
       ),
       si(puede.renovaciones, 'renovaciones de herramienta', () =>

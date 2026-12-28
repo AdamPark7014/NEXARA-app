@@ -12,7 +12,7 @@ import { saleEnSuBandeja } from '../correcciones/correcciones-reglas.js';
 import { diaDePrestamo } from '../tool-requests/plazo-prestamo.js';
 import { RUBROS_GASTO } from '../viaticos/destino-gasto.js';
 import { resumenLiquidacion } from '../viaticos/viatico-reparto.js';
-import { cantidad, renglonDicho, unidadDe } from '../warehouse/material/material-reglas.js';
+import { almacenQueAlcanza, cantidad, disponibleEn, renglonDicho, unidadDe } from '../warehouse/material/material-reglas.js';
 import type { ElementoDecision, GrupoDecision } from './decisiones.service.js';
 
 /** Con qué ruta se decide un grupo. `{id}` se cambia por el del elemento; el motivo va en `campoMotivo`. */
@@ -248,7 +248,9 @@ export function resumenRh(tipo: string, payload: any): string {
       const del = dia(p.startDate);
       const al = dia(p.endDate);
       const dias = num(p.days);
-      return juntar(del && al && del !== al ? `Del ${del} al ${al}` : del, p.horaDesde ? `de ${p.horaDesde} a ${p.horaHasta}` : null, dias ? `${dias} ${dias === 1 ? 'día' : 'días'}` : null, p.reason);
+      // Cuándo va en un solo dato: el renglón corto de Inicio enseña dos, y el segundo tiene que ser el motivo.
+      const cuando = [del && al && del !== al ? `Del ${del} al ${al}` : del, p.horaDesde ? `de ${p.horaDesde} a ${p.horaHasta}` : null, dias ? `(${dias} ${dias === 1 ? 'día' : 'días'})` : null];
+      return juntar(cuando.filter(Boolean).join(' '), p.reason || 'Sin motivo escrito');
     }
     case 'CAMBIO_PUESTO':
       return juntar(p.puestoAnterior ? `De «${p.puestoAnterior}» a «${p.puestoNuevo}»` : `A «${p.puestoNuevo ?? ''}»`, p.comentario);
@@ -377,6 +379,29 @@ export function deRenovaciones(filas: any[]): GrupoExtra {
   ];
 }
 
+/**
+ * Si el almacén alcanza para lo pedido, para no aprobar a ciegas: «Hay 610 m en almacén», «Hay de todo en almacén» o «Solo hay
+ * 10 m de Cable UTP». Cuenta lo libre, sin lo ya apartado. `null` si no se consultó.
+ */
+export function loQueHay(items: ReadonlyArray<{ pedida: unknown; product?: any }>): string | null {
+  const con = items.filter((i) => Array.isArray(i.product?.stockLevels));
+  if (!con.length) return null;
+  const libre = (i: (typeof con)[number]) => disponibleEn(i.product.stockLevels);
+  const corto = con.find((i) => almacenQueAlcanza(i.product.stockLevels, Number(i.pedida)) == null);
+  if (corto) {
+    const hay = libre(corto);
+    if (hay >= Number(corto.pedida)) return `${corto.product.name}: repartido en varios almacenes`;
+    return hay > 0 ? `Solo hay ${renglonDicho(hay, corto.product.name, unidadDe(corto.product))}` : `No hay ${corto.product.name}`;
+  }
+  return con.length === 1 ? `Hay ${renglonDicho(libre(con[0]!), '', unidadDe(con[0]!.product)).replace(/ de $/, '')} en almacén` : 'Hay de todo en almacén';
+}
+
+/** Lo que costaría una compra: solo si todos los renglones traen su costo estimado; a medias engaña. */
+export function costoEstimado(items: ReadonlyArray<{ quantity: unknown; estimatedCost?: unknown }>): number | null {
+  if (!items.length || items.some((i) => !(Number(i.estimatedCost) > 0))) return null;
+  return Math.round(items.reduce((t, i) => t + Number(i.quantity) * Number(i.estimatedCost), 0) * 100) / 100;
+}
+
 /** Material pedido al almacén: qué y cuánto en el título, para decidir sin abrirlo. */
 export function deMateriales(filas: any[]): GrupoExtra {
   const href = '/erp/almacen/herramientas?tab=material';
@@ -387,7 +412,7 @@ export function deMateriales(filas: any[]): GrupoExtra {
       return {
         id: m.id,
         titulo: cosas.length > 2 ? `${cosas.slice(0, 2).join(', ')} y ${cosas.length - 2} más` : cosas.join(' y ') || `Material ${m.id}`,
-        detalle: juntar(m.activity?.titulo, m.nota),
+        detalle: juntar(loQueHay(m.items ?? []), m.activity?.titulo, m.nota),
         ...quien(m.usuario),
         monto: null,
         fecha: iso(m.createdAt),
@@ -412,14 +437,15 @@ export function deRequisiciones(filas: any[]): GrupoExtra {
     { clave: 'requisiciones', titulo: 'Requisiciones por aprobar', importe: null, href: '/erp/procurement' },
     filas.map((r) => ({
       id: r.id,
+      monto: costoEstimado(r.items ?? []),
       titulo: juntar(r.reqNumber, r.title) || `Requisición ${r.id}`,
       detalle: juntar(
         resumenDeArticulos((r.items ?? []).map((i: any) => `${Number(i.quantity)} ${i.description ?? ''}`.trim()), r._count?.items ?? 0),
+        costoEstimado(r.items ?? []) == null ? 'Sin costo estimado' : null,
         r.requiredDate ? `Para el ${dia(r.requiredDate)}` : null,
         r.description,
       ),
       ...quien(r.requestedBy),
-      monto: null,
       fecha: iso(r.createdAt),
       href: '/erp/procurement',
       aprobable: true,

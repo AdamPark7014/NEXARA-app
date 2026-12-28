@@ -399,20 +399,18 @@ struct AlmacenView: View {
                 Task { await cargar() }
             }
         }
-        if let resumen = conteo.resumen, let total = resumen.valor?.total {
+        if let resumen = conteo.resumen, let total = resumen.valor?.total, ResumenAlmacenReglas.seSabeElValor(resumen) {
             NxFormGroup {
                 NxFila(
-                    titulo: ResumenAlmacenReglas.tituloDelValor(resumen),
+                    titulo: "Valor del inventario",
                     subtitulo: ResumenAlmacenReglas.detalleDelValor(resumen),
                     trailing: {
-                        if ResumenAlmacenReglas.seSabeElValor(resumen) {
-                            NxDinero.texto(
-                                Dinero.pesos(Dinero.deApi(total)),
-                                fuente: .system(size: 15, weight: .bold),
-                                centavos: .system(size: 12, weight: .bold)
-                            )
-                            .foregroundStyle(NxColors.fg)
-                        }
+                        NxDinero.texto(
+                            Dinero.pesos(Dinero.deApi(total)),
+                            fuente: .system(size: 15, weight: .bold),
+                            centavos: .system(size: 12, weight: .bold)
+                        )
+                        .foregroundStyle(NxColors.fg)
                     }
                 )
             }

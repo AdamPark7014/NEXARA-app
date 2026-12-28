@@ -12,6 +12,12 @@
   - Pruebas: tipos de API y web limpios, 701 del asistente en la API y las de web de lo tocado en verde. Capataz: 9.2 antes de estos cambios; la vuelta completa con ellos está corriendo.
   - Falta: nota final, capturas nuevas de Android y el visto bueno de Adam para publicar.
   - Para subir cambios de iPhone sin cancelar unas capturas que ya corren: se sube con `[skip ci]` en el último commit y luego un segundo push que no toque `apps/mobile-native/ios`; así corre solo la CI, que compila todo.
+- **2026-12-28 12:48 UTC · claude-code · hilo «Rehacer los módulos en el teléfono».** Teléfono Android calificado de 6 a 7 con capturas de a318d4a64 (antes 4.5 a 6.5). SIN DESPLEGAR
+  - a318d4a64 en verde completo: Android, iPhone, 54 pruebas de pantallas, servidor y web.
+  - «Te toca decidir»: el material dice cuánto hay libre en almacén, la compra su costo estimado (o que no lo trae) y el permiso su motivo. Lo manda la API, así que también lo enseñan las apps ya instaladas.
+  - Proyectos dice qué falta («Falta alcance y 7 más»), el almacén sin costos ya no enseña un renglón vacío y el texto de «Pedir viático» quedó corto. Android e iPhone; web: no aplica.
+  - Los robots de capturas borran las láminas viejas del perfil antes de guardar: Lizeth traía dos de una versión anterior.
+  - Un revisor marcó que Lizeth no tiene Desempeño ni Herramientas: se queda así, Adam pidió que solo vea viáticos y vehículos (28-12).
 - **2026-12-28 11:24 UTC · claude-code · hilo «Rehacer los módulos en el teléfono».** Desempeño ya no llama «Cumplida» a lo que sigue en revisión. SIN DESPLEGAR
   - La leyenda de la semana dice «En tiempo y forma» y la actividad que su jefe no ha aprobado dice «Por revisar». Web, Android e iPhone; el cálculo no cambia. API: no aplica, ya mandaba el estado.
   - CI 52281464518 (cd77e5733): servidor con tipos y web en verde; Android falló porque `CapturasVehiculosGuiadaTest` usaba la firma vieja de la captura guiada, corregida en a318d4a64.

@@ -100,11 +100,6 @@ enum ResumenAlmacenReglas {
         return total > 0 || (r.valor?.sinCosto ?? 0) == 0
     }
 
-    /// Sin cifra, el título dice qué falta: «Valor del inventario» sin número parecía una falla.
-    static func tituloDelValor(_ r: ResumenAlmacen) -> String {
-        seSabeElValor(r) ? "Valor del inventario" : "Faltan costos para saber cuánto vale el inventario"
-    }
-
     /// Lo que hay que saber para leer la cifra: cuántos artículos suma y cuántos no traen costo.
     static func detalleDelValor(_ r: ResumenAlmacen) -> String {
         let n = r.articulos ?? 0

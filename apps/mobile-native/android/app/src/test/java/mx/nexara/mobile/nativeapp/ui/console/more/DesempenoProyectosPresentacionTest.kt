@@ -66,7 +66,7 @@ class DesempenoProyectosPresentacionTest {
                 completitud = mx.nexara.mobile.nativeapp.data.api.ProyectoCompletitudDto(faltantes = faltantes),
             ),
         )
-        assertEquals("Faltan 3 cosas", ProyectosRules.etiquetaChip(p))
+        assertEquals("Falta alcance y 2 más", ProyectosRules.etiquetaChip(p))
         assertNull(ProyectosRules.lineaDeFechas(p))
     }
 

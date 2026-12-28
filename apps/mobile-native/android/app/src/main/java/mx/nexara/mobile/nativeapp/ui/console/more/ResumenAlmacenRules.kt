@@ -101,10 +101,6 @@ object ResumenAlmacenRules {
         return total > 0.0 || (valor.sinCosto ?: 0) == 0
     }
 
-    /** Sin cifra, el título dice qué falta: «Valor del inventario» sin número parecía una falla. */
-    fun tituloDelValor(r: ResumenAlmacenDto): String =
-        if (seSabeElValor(r)) "Valor del inventario" else "Faltan costos para saber cuánto vale el inventario"
-
     /** Lo que hay que saber para leer la cifra: cuántos artículos suma y cuántos no traen costo. */
     fun detalleDelValor(r: ResumenAlmacenDto): String {
         val n = r.articulos ?: 0

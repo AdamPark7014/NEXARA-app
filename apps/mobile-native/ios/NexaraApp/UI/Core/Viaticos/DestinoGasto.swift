@@ -211,7 +211,7 @@ struct FilaForaneo: View {
         Toggle(isOn: $foraneo) {
             VStack(alignment: .leading, spacing: 1) {
                 Text("Fuera de la ciudad").font(NxType.bodyMedium).foregroundStyle(NxColors.fg)
-                Text("Abre hospedaje y casetas.").font(NxType.bodySmall).foregroundStyle(NxColors.muted)
+                Text("Agrega hospedaje y casetas.").font(NxType.bodySmall).foregroundStyle(NxColors.muted)
             }
         }
         .tint(NxColors.brand)

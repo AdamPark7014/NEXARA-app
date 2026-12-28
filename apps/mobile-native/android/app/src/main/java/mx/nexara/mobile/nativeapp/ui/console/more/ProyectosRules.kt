@@ -254,9 +254,12 @@ object ProyectosRules {
     fun etiquetaChip(proyecto: ProyectoResumenDto): String {
         val etiqueta = etiquetaSalud(proyecto)
         val dias = proyecto.resumen?.diasDeRetraso ?: 0
-        // Cuenta lo mismo que la lista de su ficha («Al plan le faltan 8 cosas»): el motivo solo cuenta los datos de la ficha.
-        val faltan = proyecto.resumen?.completitud?.faltantes.orEmpty().mapNotNull { it.etiqueta?.trim()?.ifEmpty { null } }.distinct().size
-        if (saludDe(proyecto) == Salud.INCOMPLETO && faltan > 0) return if (faltan == 1) "Falta 1 cosa" else "Faltan $faltan cosas"
+        // Dice qué falta primero y cuenta lo mismo que la lista de su ficha («Al plan le faltan 8 cosas»): el motivo solo cuenta los datos de la ficha.
+        val faltan = proyecto.resumen?.completitud?.faltantes.orEmpty().mapNotNull { it.etiqueta?.trim()?.ifEmpty { null } }.distinct()
+        if (saludDe(proyecto) == Salud.INCOMPLETO && faltan.isNotEmpty()) {
+            val primera = faltan.first().replaceFirstChar { it.lowercase() }
+            return if (faltan.size == 1) "Falta $primera" else "Falta $primera y ${faltan.size - 1} más"
+        }
         if (saludDe(proyecto) == Salud.INCOMPLETO) return proyecto.resumen?.motivo?.trim()?.ifEmpty { null } ?: etiqueta
         if (saludDe(proyecto) != Salud.RETRASADO || dias <= 0) return etiqueta
         return "$etiqueta $dias ${if (dias == 1) "día" else "días"}"

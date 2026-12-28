@@ -539,9 +539,13 @@ enum ProyectosRules {
     /// repetirlos en otro renglón) o, en los demás casos, la etiqueta («En riesgo», «En tiempo»…).
     static func etiquetaChip(_ proyecto: ProyectoResumenFila) -> String {
         let etiqueta = etiquetaSalud(proyecto)
-        // Cuenta lo mismo que la lista de su ficha («Al plan le faltan 8 cosas»): el motivo solo cuenta los datos de la ficha.
-        let faltan = Set((proyecto.resumen?.faltantes ?? []).map(\.etiqueta)).count
-        if salud(proyecto.resumen?.salud) == .incompleto, faltan > 0 { return faltan == 1 ? "Falta 1 cosa" : "Faltan \(faltan) cosas" }
+        // Dice qué falta primero y cuenta lo mismo que la lista de su ficha («Al plan le faltan 8 cosas»): el motivo solo cuenta los datos de la ficha.
+        let faltan = (proyecto.resumen?.faltantes ?? []).map(\.etiqueta)
+        let cuantas = Set(faltan).count
+        if salud(proyecto.resumen?.salud) == .incompleto, let una = faltan.first {
+            let primera = una.prefix(1).lowercased() + una.dropFirst()
+            return cuantas == 1 ? "Falta \(primera)" : "Falta \(primera) y \(cuantas - 1) más"
+        }
         if salud(proyecto.resumen?.salud) == .incompleto { return proyecto.resumen?.motivo.nilSiVacio ?? etiqueta }
         guard salud(proyecto.resumen?.salud) == .retrasado,
               let dias = proyecto.resumen?.diasDeRetraso, dias > 0 else { return etiqueta }
