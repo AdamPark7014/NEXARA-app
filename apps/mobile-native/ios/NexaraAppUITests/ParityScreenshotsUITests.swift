@@ -1047,6 +1047,14 @@ final class ParityScreenshotsUITests: XCTestCase {
         abrirAsignarConIa(modo: "propuestas", base: 72, nombre: "asignar-ia-propuestas")
     }
 
+    /// Cliente nuevo de quien no puede darlo de alta: un solo tipo y el botón «Solicitar a…» (450-451).
+    func testAsignarConIaSolicitar() throws {
+        abrirAsignarConIa(modo: "solicitar", base: 449, nombre: "asignar-ia-solicitar")
+        app.swipeUp(velocity: .slow)
+        Thread.sleep(forTimeInterval: 1)
+        capturar("asignar-ia-solicitar-abajo")
+    }
+
     /// La misma hoja grabando en manos libres (ondas en vivo y candado), sin abrir el micrófono real.
     func testAsignarConIaEscuchando() throws {
         abrirAsignarConIa(modo: "escuchando", base: 73, nombre: "asignar-ia-escuchando")

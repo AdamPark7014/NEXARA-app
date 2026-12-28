@@ -7,13 +7,16 @@ import Foundation
 // EXACTA de `PropuestaActividad` de la API (`apps/api/src/ai/asistente/asistente-actividades.ts`).
 //
 // `NEXARA_DEMO_ASISTENTE` (solo para capturas, ver `AsistenteIaModelo`): `texto` (la hoja trae el dictado ya
-// escrito), `propuestas` (ya interpretado), `escuchando` (grabando en manos libres) y `sinia` (la IA no responde:
+// escrito), `propuestas` (ya interpretado), `solicitar` (cliente nuevo de quien no puede darlo de alta), `escuchando` (grabando en manos libres) y `sinia` (la IA no responde:
 // «IA no disponible»).
 
 extension DemoStore {
     /// Lo que «dice» el dictado del demo, siempre igual.
     static let asistenteTranscripcion =
         "Diego y Javier van a instalar 24 cámaras en el Plantel Norte del Colegio Montebello mañana a las 10."
+
+    /// Un cliente que no está registrado, dicho por quien no puede darlo de alta: la tarjeta ofrece «Solicitar».
+    static let asistentePedidoSinPermiso = "Diego va a instalar 8 cámaras en la Guardería Los Pinos mañana a las 10."
 
     private static var asistenteSinIa: Bool {
         ProcessInfo.processInfo.environment["NEXARA_DEMO_ASISTENTE"]?
@@ -40,6 +43,7 @@ extension DemoStore {
             // «Escribe el atajo» de Atajos manda «Que <persona>: <texto>»; el «aclarar» de la tarjeta lleva « — ».
             let texto = (json["texto"] as? String) ?? ""
             let conversacion = (json["conversacion"] as? [DemoJSON]) ?? []
+            if Self.sinAcentos(texto).lowercased().contains("guarderia") { return (200, fxAsistenteSolicitar()) }
             let esAtajo = conversacion.isEmpty && texto.hasPrefix("Que ") && !texto.contains(" — ")
             return (200, esAtajo ? fxAsistenteAtajo(texto) : fxAsistenteInterpretar(texto, conversacion: conversacion))
         }
@@ -232,6 +236,43 @@ extension DemoStore {
         return fxAsistenteRespuesta(propuestas, preguntas: preguntas)
     }
 
+    /// Cliente y proyecto nuevos: un solo tipo («Proyectos · Instalación») y a quién se le pide el alta.
+    func fxAsistenteSolicitar() -> DemoJSON {
+        let cliente = "Guardería Los Pinos"
+        let proyecto = "Instalar 8 cámaras en \(cliente)"
+        let encargado = DemoData.person(106)
+        var propuesta = fxAsistenteInstalacion(
+            persona: DemoData.person(102), camaras: "1 a 8", fecha: fxAsistenteDias(1)[0], parte: "", minutos: 420, proyecto: nil
+        )
+        var payload = propuesta["payload"] as? DemoJSON ?? DemoJSON()
+        for clave in ["clientId", "branchName", "branchCity", "branchState", "branchAddress", "destino", "trasladoMin", "trasladoModo"] {
+            payload.removeValue(forKey: clave)
+        }
+        payload["titulo"] = proyecto
+        payload["indicaciones"] = "Instalar 8 cámaras y dejar las pruebas."
+        payload["clienteNuevo"] = cliente
+        payload["proyectoNuevo"] = proyecto
+        for clave in ["cliente", "sucursal", "traslado"] { propuesta.removeValue(forKey: clave) }
+        propuesta["titulo"] = proyecto
+        propuesta["indicaciones"] = "Instalar 8 cámaras y dejar las pruebas."
+        propuesta["textoCliente"] = cliente
+        propuesta["clienteNuevo"] = cliente
+        propuesta["proyectoNuevo"] = proyecto
+        propuesta["razonTipo"] = "Es una instalación."
+        propuesta["resumen"] = "Proyectos · Instalación para \(DemoData.person(102).nombre) en \(cliente)"
+        propuesta["duracionDetalle"] = "Instalar 8 cámaras 480 min · tope de la jornada: 420 min"
+        propuesta["payload"] = payload
+        var respuesta = fxAsistenteRespuesta([propuesta], preguntas: [])
+        var opciones = respuesta["opciones"] as? DemoJSON ?? DemoJSON()
+        opciones["altas"] = dj([
+            "cliente": false,
+            "proyecto": false,
+            "a": dj(["proyectos": fxAsistenteReferencia(encargado.id, encargado.nombre)]),
+        ])
+        respuesta["opciones"] = opciones
+        return respuesta
+    }
+
     /// «Escribe el atajo»: UNA propuesta (el servicio de la clínica) con el sistema que se lee en el texto y el tipo del
     /// modelo único, como la API desde el 20-12-2026. La persona la fija la app con la que se eligió.
     func fxAsistenteAtajo(_ texto: String) -> DemoJSON {
@@ -393,6 +434,9 @@ extension DemoStore {
             "tipoEtiqueta": "Proyecto",
             "tipoClave": "proyectos.instalacion",
             "tipoNombre": "Proyectos · Instalación",
+            "tipoUnico": dj([
+                "clave": "proyectos.instalacion", "nombre": "Instalación", "area": "proyectos", "areaNombre": "Proyectos",
+            ]),
             "sistema": "Cámaras (CCTV)",
             "traslado": traslado,
             "razonTipo": "Colegio Montebello es cliente de proyecto.",

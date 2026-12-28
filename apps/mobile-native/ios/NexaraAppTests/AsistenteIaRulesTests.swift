@@ -1459,6 +1459,17 @@ final class AsistenteIaRulesTests: XCTestCase {
         }
     }
 
+    /// El demo de quien no puede dar de alta: un solo tipo, sin proyecto que elegir y con su encargado.
+    func testElDemoDeSolicitarDiceAQuien() throws {
+        let json = DemoStore.shared.fxAsistenteSolicitar()
+        let respuesta = try AsistenteIaRules.decodificarRespuesta(JSONSerialization.data(withJSONObject: json))
+        let tarjeta = try XCTUnwrap(AsistenteIaRules.tarjetas(respuesta).first)
+        XCTAssertEqual(tarjeta.unico?.area, "proyectos")
+        XCTAssertEqual(tarjeta.clienteNuevo, "Guardería Los Pinos")
+        XCTAssertNotNil(respuesta.opciones?.altas)
+        XCTAssertEqual(respuesta.opciones?.altas?.a?["proyectos"]?.nombre, DemoData.person(106).nombre)
+    }
+
     /// Quien reparte también se asigna lo suyo: `users/assignable` no lo trae y la API dice quién es.
     func testQuienEscribeSeSumaALaListaUnaSolaVez() {
         let bruno = AsistentePersona(id: 5, nombre: "Bruno Lara", email: nil, horaEntrada: nil)

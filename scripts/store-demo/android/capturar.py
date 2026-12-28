@@ -196,6 +196,21 @@ def main():
             capturar("asignar-ia")
             if tocar(r"^Pedir propuesta$", 6):
                 capturar("asignar-ia-propuesta")
+        # Un cliente que no está registrado, pedido por quien no puede darlo de alta: «Solicitar a…».
+        sh(f"am force-stop {APP}")
+        sh(f"am start -W -n {ACTIVIDAD}")
+        time.sleep(10)
+        if tocar_bajando(r"^Asignar con IA", 5) and tocar(r"^Quién, qué", 2):
+            for palabra in "Diego va a instalar 8 equipos en la Guarderia Los Pinos".split():
+                sh(f"input text '{palabra}%s'")
+                time.sleep(0.4)
+            sh("input keyevent 111")
+            time.sleep(2)
+            if tocar(r"^Pedir propuesta$", 6):
+                capturar("asignar-ia-solicitar")
+                sh("input swipe 540 1450 540 650 600")
+                time.sleep(2)
+                capturar("asignar-ia-solicitar-abajo")
         sh(f"am force-stop {APP}")
         sh(f"am start -W -n {ACTIVIDAD}")
         time.sleep(8)

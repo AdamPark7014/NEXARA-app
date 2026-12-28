@@ -157,6 +157,7 @@ workflow/delegaciones/mias
 workflow/mi-firma
 workflow/my-pending
 POST ai/asistente/interpretar {"texto":"Revisión de cámaras en Clínica Santa Elena"}
+POST ai/asistente/interpretar?solicitar=1 {"texto":"Instalar en la Guardería Los Pinos"}
 # 24-12: lo que faltaba para comparar cada pantalla con la de iPhone.
 accounting/invoices
 accounting/invoices/issuer-profile

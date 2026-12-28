@@ -874,14 +874,14 @@ final class AsistenteIaModelo: ObservableObject {
     // MARK: Capturas del demo
 
     /// `NEXARA_DEMO_ASISTENTE` solo cuenta con el demo activo: `texto` (el dictado ya escrito), `propuestas` (ya
-    /// interpretado: dos personas con la misma instalación y dos preguntas), `escuchando` (grabando en manos libres, sin
+    /// interpretado: dos personas con la misma instalación y dos preguntas), `solicitar` (cliente nuevo sin permiso de alta), `escuchando` (grabando en manos libres, sin
     /// abrir el micrófono) o `sinia` (la IA no responde: «IA no disponible»).
     private static func muestraDelDemo() -> String? {
         guard DemoMode.isActive else { return nil }
         let valor = ProcessInfo.processInfo.environment["NEXARA_DEMO_ASISTENTE"]?
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .lowercased()
-        guard let valor, ["texto", "propuestas", "escuchando", "sinia"].contains(valor) else { return nil }
+        guard let valor, ["texto", "propuestas", "solicitar", "escuchando", "sinia"].contains(valor) else { return nil }
         return valor
     }
 
@@ -889,6 +889,9 @@ final class AsistenteIaModelo: ObservableObject {
         texto = DemoStore.asistenteTranscripcion
         switch muestra {
         case "propuestas", "sinia":
+            interpretar()
+        case "solicitar":
+            texto = DemoStore.asistentePedidoSinPermiso
             interpretar()
         case "escuchando":
             simulado = true

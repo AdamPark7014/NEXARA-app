@@ -115,6 +115,9 @@ class Api(BaseHTTPRequestHandler):
         persona = re.search(r"(?:^|&)userId=(\d+)", consulta)
         if clave in ("gps/trajectory", "employee-payments/periodos/persona") and persona:
             consulta = f"userId={persona[1]}"
+        # El pedido del cliente que no está registrado contesta con «Solicitar».
+        if clave == "ai/asistente/interpretar" and b"guarderia" in cuerpo.lower():
+            consulta = "solicitar=1"
         r = rol["mapa"].get((self.command, f"{clave}?{consulta}")) or rol["mapa"].get((self.command, clave))
         if r is None:
             self.anotar("SIN DATOS")
