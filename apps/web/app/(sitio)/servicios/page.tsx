@@ -47,7 +47,7 @@ const PROBLEMAS: Problema[] = [
   },
   {
     titulo: "Racks y cableado sin estándar",
-    texto: "Nadie sabe qué va a dónde; cada cambio es una apuesta.",
+    texto: "Nadie sabe qué va a dónde.",
     solucion: "Cableado certificado, etiquetado y una memoria técnica.",
     imagen: "escena-falla-rack",
   },
@@ -118,10 +118,10 @@ const SERVICIOS: Servicio[] = [
     nav: "Videovigilancia",
     titulo: "Videovigilancia inteligente",
     texto:
-      "Cobertura por zona de riesgo, grabación confiable y acceso remoto seguro.",
+      "Cobertura por zona de riesgo.",
     puntos: [
       "Cámaras IP y NVR/VMS",
-      "Monitoreo remoto",
+      "Acceso remoto seguro",
       "Mantenimiento preventivo y correctivo",
     ],
     render: "render-cctv",
@@ -138,7 +138,7 @@ const SERVICIOS: Servicio[] = [
     nav: "Redes y Wi‑Fi",
     titulo: "Redes empresariales y Wi‑Fi",
     texto:
-      "Redes estables, segmentadas y documentadas, listas para crecer.",
+      "Estables, segmentadas y documentadas.",
     puntos: [
       "Cableado estructurado certificado",
       "Switching y VLAN",
@@ -158,7 +158,7 @@ const SERVICIOS: Servicio[] = [
     nav: "Infraestructura",
     titulo: "Infraestructura y cómputo",
     texto:
-      "Equipo estandarizado y respaldado, listo desde el primer día.",
+      "Equipo listo desde el primer día.",
     puntos: [
       "Estaciones de trabajo y servidores",
       "Racks ordenados",
@@ -178,11 +178,11 @@ const SERVICIOS: Servicio[] = [
     nav: "Soporte TI",
     titulo: "Soporte y gestión TI",
     texto:
-      "Una persona, un plan y un tiempo comprometido.",
+      "Con un tiempo comprometido.",
     puntos: [
       "Mesa de ayuda con SLA",
       "Atención remota y en sitio",
-      "Seguimiento de cada incidencia",
+      "Incidencias documentadas",
     ],
     render: "render-soporte",
     arte: (
@@ -320,7 +320,7 @@ export default function PropuestaServicios() {
                   </Link>
                 </p>
                 <p className={ip.porIndustria}>
-                  Por industria:{" "}
+                  Para{" "}
                   {INDUSTRIAS_SOLUCION.map((ind, n) => (
                     <span key={ind.slug}>
                       {n ? " · " : ""}

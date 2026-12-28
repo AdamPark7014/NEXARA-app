@@ -5,6 +5,10 @@
 
 
 
+- **2026-12-27 21:35 México (28-12 03:35 UTC) · claude-code (laptop, hilo de la web pública) · Correcciones de la ronda 9.** SOLO EN LOCAL, sin compilar ni ver en pantalla. En main: 696678fdd (CI 52215686971), sin desplegar.
+  Servicios, industrias de Inicio y fallas típicas con menos palabras; ícono de copiar con color en Contacto.
+  Espera decisión de Adam: portada fija y largo de Inicio en teléfono (11.3 pantallas; propuesta: quitar «Cuatro pasos» y «Trabajo en sitio»). Espera la tarjeta de video: foto del Blog a 2400 px.
+  Web: por comprobar. API, Android e iOS: no aplica.
 - **2026-12-27 19:55 México (28-12 01:55 UTC) · claude-code (laptop, hilo de la web pública) · Textos más cortos en la web pública.** EN MAIN, SIN DESPLEGAR. Compilado; visto por partes a 390 y 1536.
   Servicios (tres puntos por servicio, sin el nombre repetido), industrias de Inicio (sin el párrafo), obras de Proyectos, cobertura y Contacto. Fotos del directorio más altas en escritorio. No se tocaron cifras.
   Tipos limpios y 346 pruebas del sitio en verde. Capataz rápido, ronda 9: sitio 8.0 (0 bloqueos, 1 grave), legales 9.9. Falta corregir la ronda 9 y la matriz completa.

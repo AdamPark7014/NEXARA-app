@@ -1059,6 +1059,7 @@
     width: 44px;
     min-height: 44px;
     padding: 0;
+    color: var(--accent);
   }
   .copiarIcono {
     display: block;

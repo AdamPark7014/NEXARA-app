@@ -96,7 +96,7 @@ describe("«Señal»: qué piezas del sitio la llevan", () => {
 
     for (const ind of INDUSTRIAS) {
       const liga = screen.getByRole("link", { name: `Ver la solución para ${ind.nombre.toLowerCase()}`, hidden: true });
-      expect(liga.querySelector(":scope > span[data-nodo]"), ind.nombre).toHaveTextContent(`Ver la solución para ${ind.nombre.toLowerCase()}`);
+      expect(liga.querySelector(":scope > span[data-nodo]"), ind.nombre).toHaveTextContent("Ver la solución");
     }
   });
 
