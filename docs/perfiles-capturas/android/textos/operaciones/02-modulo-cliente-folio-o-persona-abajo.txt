@@ -3,7 +3,7 @@ Módulo, cliente, folio o persona
 Limpiar búsqueda
 Módulos
 Operativo
-Tareas de oficina y clientes finales
+Tareas de la oficina
 Supervisión
 Plan de mañana y cierre del día
 Desempeño

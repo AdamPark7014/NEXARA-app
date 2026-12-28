@@ -9,9 +9,10 @@ en obra
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
-Operativo, Tareas de la oficina
+Operativo, 5 tareas
 Operativo
-Tareas de la oficina
+5
+tareas
 Tu equipo en el mapa
 Ver a todos
 Mapa del equipo: 9 en jornada. Toca para abrir el mapa.
@@ -24,17 +25,16 @@ Te toca decidir
 Ver las 6
 Papelería
 Carmen Ibarra · $850.00 · Gastos
-Ver o rechazar
-Autorizar Papelería
-Autorizar
+Ver el comprobante
+Aprobar Papelería
+Aprobar
 Comida del equipo
 Marco Ruiz · $480.00 · Viáticos
 Ver o rechazar
-Autorizar Comida del equipo
-Autorizar
+Aprobar Comida del equipo
+Aprobar
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 27 dic 10:23 a 15:17 · Cámaras Plantel Norte
-Ver o rechazar
+Pablo Nieto · 27 dic 18:45 a 23:39 · Cámaras Plantel Norte
 Aprobar Chevrolet Tornado · TSK-77-20
 Aprobar
 Inicio

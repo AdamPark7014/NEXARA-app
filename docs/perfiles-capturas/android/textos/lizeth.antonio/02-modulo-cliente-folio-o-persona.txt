@@ -9,9 +9,9 @@ Pólizas y tickets
 Comercial, Ventas y entregas
 Comercial
 Ventas y entregas
-Operativo, Tareas de la oficina
+Operativo, 5 tareas
 Operativo
-Tareas de la oficina
+5 tareas
 Todos
 Documentos
 Documentos

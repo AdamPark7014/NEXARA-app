@@ -1,9 +1,9 @@
-Viáticos por autorizar · 1
+Viáticos por aprobar · 1
 Gasolina al Plantel Norte
 Pablo Nieto · $350.00 · Gasolina · Cámaras Plantel Norte
 Ver o rechazar
-Autorizar Gasolina al Plantel Norte
-Autorizar
+Aprobar Gasolina al Plantel Norte
+Aprobar
 Permisos y cambios · 2
 Permiso · Pablo Nieto
 8 ene · de 16:00 a 18:00 · Cita médica
@@ -20,7 +20,7 @@ Evidencias por revisar
 La IA sugiere; la decisión y las estrellas siguen siendo tuyas.
 Instalar 4 cámaras en el acceso
 Se ve bien, falta el visto bueno
-Pablo Nieto · enviada hace 17 min
+Pablo Nieto · enviada hace 18 min
 Aprobar la que se ve bien
 Volver
 Aprobaciones

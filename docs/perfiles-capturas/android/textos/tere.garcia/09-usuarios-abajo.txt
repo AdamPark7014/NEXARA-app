@@ -1,28 +1,26 @@
 Filtro: Todas 11
-Todas 11
-Buscar
 Ana Solís
-Ingeniero de Soporte · Operaciones
+Ingeniera de soporte · Operaciones
 Carmen Ibarra
-Coordinador Administrativo · Operaciones
+Viáticos y vehículos · Operaciones
 Diego Santillán
-Coordinador de Operaciones · Operaciones
+Encargado de proyectos · Operaciones
 Elena Castro
-Administrativo · Operaciones
+Contabilidad · Operaciones
 Fernando Lara
-Administrativo · Operaciones
+Supervisor general · Operaciones
 Hugo Paredes
-Administrativo · Operaciones
+Ventas · Operaciones
 Jorge Luna
-Arquitecto · Operaciones
+Arquitecto de obra · Operaciones
 Marco Ruiz
-Ingeniero de Campo · Operaciones
+Ingeniero de campo · Operaciones
 Pablo Nieto
-Ingeniero de Campo · Operaciones
+Ingeniero de campo · Operaciones
 Rosa Méndez
-Administrativo · Operaciones
+Recursos Humanos · Operaciones
 Sofía Vega
-Líder de Diseño · Operaciones
+Diseño · Operaciones
 Volver
 Usuarios
 Dar de alta

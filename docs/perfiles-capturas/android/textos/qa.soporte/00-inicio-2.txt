@@ -7,10 +7,10 @@ Cargar gasolina
 Sacar vehículo
 Sacar vehículo
 Tu día
-En jornada desde 10:21, GPS activo, llevas 11 min
-En jornada desde 10:21
+En jornada desde 18:36, GPS activo, llevas 12 min
+En jornada desde 18:36
 GPS activo
-11 min
+12 min
 hoy
 Comida
 Terminar jornada

@@ -2,13 +2,13 @@ Bajo mínimo
 Inventario
 Conector RJ45 Cat 6
 En existencia
-Hay 200 · Almacén central
+Hay 200 piezas · Almacén central
 Cámara domo 4 MP
 En existencia
-Hay 6 · Almacén central
+Hay 6 piezas · Almacén central
 Tubo conduit 3/4
 En existencia
-Hay 45 · 12 reservados · Almacén central
+Hay 45 piezas · 12 reservados · Almacén central
 Material para el personal
 Pedir, asignar, entregar y comprobar
 Pedir compra

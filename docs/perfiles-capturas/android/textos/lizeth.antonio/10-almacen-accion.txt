@@ -1,31 +1,8 @@
-Filtro: Por atender
-Por atender
-Marco Ruiz
-Canalizar el pasillo B
-Apartado
-Tubo conduit 3/4
-12 pz
-Lo asignó Hugo Paredes
+Cerrar hoja
+Programar conteo
 Cancelar
-Entregar
-Pablo Nieto
-Cámaras Plantel Norte
-Por aprobar
-Cable UTP Cat 6
-80 m
-Conector RJ45 Cat 6
-20 pz
-Para el acceso
-Rechazar
-Aprobar
-Volver
-Material
-Asignar material
-Inicio
-Inicio
-Actividades
-Actividades
-Chat
-Chat
-Módulos
-Módulos
+Almacén
+Almacén central
+¿Qué día se cuenta?: 27 dic
+Notas (opcional)
+Programar

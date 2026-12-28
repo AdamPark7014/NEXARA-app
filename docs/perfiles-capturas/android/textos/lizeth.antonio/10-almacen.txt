@@ -1,29 +1,31 @@
 Bajo mínimo
 Inventario
 Movimientos
-Código de barras o etiqueta
-Código de barras o etiqueta
+Producto, clave o código
+Producto, clave o código
 Escanear con la cámara
-Lotes y caducidad
-Almacenes
-Buscar por producto, SKU o almacén
-Buscar por producto, SKU o almacén
+Pedir, comprar y más
+Material, órdenes, proveedores y almacenes
+Abrir
 4 productos
-Toca un producto para registrar un movimiento o cambiar su mínimo.
+Toca un producto para mover, apartar o cambiar su mínimo.
 Cable UTP Cat 6
 En existencia
-Hay 610 · Almacén central
+Hay 610 metros · Almacén central
 Conector RJ45 Cat 6
 En existencia
-Hay 200 · Almacén central
+Hay 200 piezas · Almacén central
 Cámara domo 4 MP
 En existencia
-Hay 6 · Almacén central
+Hay 6 piezas · Almacén central
 Tubo conduit 3/4
 En existencia
-Hay 45 · 12 reservados · Almacén central
-Material para el personal
-Pedir, asignar, entregar y comprobar
+Hay 45 piezas · 12 reservados · Almacén central
+Hace falta un conteo
+Nunca se ha contado
+Programar
+Faltan costos para saber cuánto vale el inventario
+4 artículos · 4 sin costo capturado
 Volver
 Almacén
 Inicio

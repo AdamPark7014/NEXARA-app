@@ -5,7 +5,7 @@ Notificaciones, 3 sin leer
 Te toca decidir
 Ver las 3
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 27 dic 10:24 a 15:18 · Cámaras Plantel Norte
+Pablo Nieto · 27 dic 18:42 a 23:36 · Cámaras Plantel Norte
 Ver o rechazar
 Aprobar Chevrolet Tornado · TSK-77-20
 Aprobar
@@ -36,9 +36,10 @@ en obra
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
-Operativo, Tareas de la oficina
+Operativo, 5 tareas
 Operativo
-Tareas de la oficina
+5
+tareas
 Inicio
 Inicio
 Actividades

@@ -1,7 +1,8 @@
+Iniciar
 Te toca decidir
 Ver las 2
 Escalera de tijera
-Pablo Nieto · 27 dic · Cámaras Plantel Norte
+Pablo Nieto · 27 dic al 28 dic · Cámaras Plantel Norte
 Ver o rechazar
 Aprobar Escalera de tijera
 Aprobar
@@ -25,10 +26,10 @@ Tu meta de hoy: 0 de 2 actividades hechas
 Tu meta de hoy
 0 de 2 actividades hechas
 0 %
-En jornada desde 10:18, GPS activo, llevas 24 min
-En jornada desde 10:18
+En jornada desde 18:36, GPS activo, llevas 13 min
+En jornada desde 18:36
 GPS activo
-24 min
+13 min
 hoy
 Comida
 Terminar jornada
@@ -37,8 +38,6 @@ Semana
 Semana
 Mes
 Mes
-Siguen hoy
-Ver todas
 Inicio
 Inicio
 Actividades, 2 sin leer

@@ -4,6 +4,7 @@ Terminados
 Clientes
 Buscar
 Sin tickets abiertos
+Lo que reporta un cliente llega aquí.
 Volver
 Servicios
 Nuevo ticket
