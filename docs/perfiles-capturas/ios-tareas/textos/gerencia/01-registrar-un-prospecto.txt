@@ -2,15 +2,16 @@ Módulos
 Ventas
 Ventas
 Nuevo prospecto
+Mis prospectos: 1
 1
 Mis prospectos
 Filtro: Míos
 Míos
 Filtro: Abiertos
 Abiertos
-Laura Campos · Clinica Alba, Recomendación · 27 dic, Estado: Nuevo
+Laura Campos · Clinica Alba, Recomendación · 28 dic, Estado: Nuevo
 Laura Campos · Clinica Alba
-Recomendación · 27 dic
+Recomendación · 28 dic
 Nuevo
 Prospectos
 Embudo

@@ -6,8 +6,11 @@ Filtro: Por atender
 Por atender
 JL
 Jorge Luna
-Levantamiento del Plantel Norte · para el 27 dic
+Levantamiento del Plantel Norte · para el 28 dic
 Apartado
+Actividad, Levantamiento del Plantel Norte
+Actividad
+Levantamiento del Plantel Norte
 Cable UTP Cat 6, 15 m
 Cable UTP Cat 6
 15 m
@@ -18,6 +21,9 @@ MR
 Marco Ruiz
 Canalizar el pasillo B
 Apartado
+Actividad, Canalizar el pasillo B
+Actividad
+Canalizar el pasillo B
 Tubo conduit 3/4, 12 pz
 Tubo conduit 3/4
 12 pz

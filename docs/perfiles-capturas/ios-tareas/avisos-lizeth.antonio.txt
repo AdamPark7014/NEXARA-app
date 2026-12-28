@@ -1,19 +1,7 @@
-LISTA     administracion.ventas · Iniciar una cotización asignada
-LISTA     administracion.ventas · Aprobar una herramienta
-LISTA     administracion.ventas · Dar de alta un cliente final
-LISTA     administracion.ventas · Pedir una compra
-LISTA     administracion.ventas · Empezar una cotización
-LISTA     administracion.ventas · Guardar una factura en borrador
 LISTA     lizeth.antonio · Asignar un vehículo
 LISTA     lizeth.antonio · Aprobar un vehículo
 LISTA     lizeth.antonio · Rechazar una compra con motivo
 LISTA     lizeth.antonio · Dar de alta una unidad
-LISTA     tere.garcia · Aprobar un permiso
-LISTA     tere.garcia · Rechazar vacaciones con motivo
-ATORADA   tere.garcia · Convocar una reunión · paso 7 de 10: ["toca", "^Marco Ruiz"]
-LISTA     tere.garcia · Registrar una incidencia
-LISTA     tere.garcia · Pedir un perfil a la IA
-LISTA     tere.garcia · Dar de alta a una persona
 
 Lo que tardó más de 3 segundos:
 
@@ -86,7 +74,6 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-  20 403 GET /api/gps/me · usuario 21 · Tu rol (rh) no puede acceder a GET /api/gps/me
-   7 403 GET /api/gps/team · usuario 10 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
    5 403 GET /api/gps/team · usuario 20 · Tu rol (coord_admin) no puede acceder a GET /api/gps/team
    1 503 GET /api/health · usuario - · Internal server error
+   1 403 GET /api/gps/me · usuario 21 · Tu rol (rh) no puede acceder a GET /api/gps/me

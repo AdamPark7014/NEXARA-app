@@ -5,6 +5,8 @@ Planeado
 Cambiar el estado del proyecto
 Red del auditorio
 Diego Santillán · Responsable
+Cliente, Colegio Montebello
+Cliente
 Colegio Montebello
 Arrancar proyecto
 Editar el plan
@@ -25,9 +27,6 @@ Cierre
 Falta cerrar el proyecto
 Anteriores
 Al cerrar
-Siguiente paso: programar el trabajo
-Falta decidir quién hace qué y cuándo.
-Nueva actividad
 Toca: levantamiento
 Asigna a la gente y diles qué documentar; la IA te ayuda a redactarlo.
 Asignar levantamiento
@@ -52,6 +51,14 @@ Acta de entrega
 Sube el acta o documento de entrega.
 Resumen
 Inicio
-27 dic
+28 dic
 Entrega
-27 dic
+28 dic
+Para cerrar el proyecto
+0 de 2 · no se puede cerrar con pendientes
+Todas las actividades cerradas, pendiente, Todavía no hay actividades
+Todas las actividades cerradas
+Todavía no hay actividades
+Acta de entrega firmada, pendiente, Súbela en Documentos
+Acta de entrega firmada
+Súbela en Documentos

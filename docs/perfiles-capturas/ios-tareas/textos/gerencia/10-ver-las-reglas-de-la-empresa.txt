@@ -26,9 +26,9 @@ La IA señala fotos borrosas o que no corresponden. Aprueba el jefe.
 Historial de cada registro, Guarda quién cambió qué, con su antes y su después.
 Historial de cada registro
 Guarda quién cambió qué, con su antes y su después.
-Reporte diario de la IA, Avisa a dirección si ayer la IA se portó raro.
+Reporte diario de la IA, Avisa a dirección si ayer el uso de la IA se salió de lo normal.
 Reporte diario de la IA
-Avisa a dirección si ayer la IA se portó raro.
+Avisa a dirección si ayer el uso de la IA se salió de lo normal.
 Aprendiendo
 Foto o formulario enviado dos veces, Sin fecha de inicio
 Foto o formulario enviado dos veces
@@ -60,11 +60,11 @@ Detecta el mismo envío dos veces: doble toque o cola sin señal.
 Escalación de aprobaciones, Avisa a quien decide cuando algo lleva horas de jornada esperando.
 Escalación de aprobaciones
 Avisa a quien decide cuando algo lleva horas de jornada esperando.
-Cortacorriente de la IA, Cuenta fallos seguidos y deja una tarjeta a desarrollo.
-Cortacorriente de la IA
+Pausa automática de la IA cuando falla, Cuenta fallos seguidos y deja una tarjeta a desarrollo.
+Pausa automática de la IA cuando falla
 Cuenta fallos seguidos y deja una tarjeta a desarrollo.
-Relleno de la complejidad sugerida, Llena la complejidad sugerida de las actividades que no la tienen.
-Relleno de la complejidad sugerida
+Completar la complejidad que falta, Llena la complejidad sugerida de las actividades que no la tienen.
+Completar la complejidad que falta
 Llena la complejidad sugerida de las actividades que no la tienen.
 Apagadas
 Cada quien ve solo lo suyo, Cotizaciones, precios y evidencias: las propias, las de su gente y las compartidas.

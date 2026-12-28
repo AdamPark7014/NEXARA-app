@@ -5,14 +5,14 @@ Asignar vehículo
 Periodo anterior
 Diciembre 2026
 Periodo siguiente
-Revisión de vehículos. Nada por revisar
+Revisión de vehículos. Sin daños por revisar · incidencias abiertas
 Revisión
-Nada por revisar
-Prestados
+Sin daños por revisar · incidencias abiertas
+Prestados y apartados
 Asignar
-Nissan NP300 blanca, Ana Solís · regresa hoy, 09:19, Estado: Por salir
+Nissan NP300 blanca, Ana Solís · regresa hoy, 06:01, Estado: Por salir
 Nissan NP300 blanca
-Ana Solís · regresa hoy, 09:19
+Ana Solís · regresa hoy, 06:01
 Por salir
 Toyota Hilux gris, Marco Ruiz · regresa hoy, 18:00, Estado: Por salir
 Toyota Hilux gris
@@ -22,27 +22,15 @@ Mantenimiento y papeles, Servicios, seguro, verificación y datos de la unidad
 Mantenimiento y papeles
 Servicios, seguro, verificación y datos de la unidad
 Solicitudes por aprobar · 1
-Chevrolet Tornado · TSK-77-20, Pablo Nieto, 27 dic, 05:25 → 27 dic, 10:19, «Llevar cámaras y escalera»
+Chevrolet Tornado · TSK-77-20, Pablo Nieto, 28 dic, 02:07 → 28 dic, 07:01, «Llevar cámaras y escalera»
 Chevrolet Tornado · TSK-77-20
 Pablo Nieto
-27 dic, 05:25 → 27 dic, 10:19
+28 dic, 02:07 → 28 dic, 07:01
 «Llevar cámaras y escalera»
 Rechazar
 Aprobar
 Este mes
-Costo del mes, —
-Costo del mes
-—
-Recorridos, —
-Recorridos
-—
-Por kilómetro, —
-Por kilómetro
-—
-Gastos generales, La parte del costo que no es de un proyecto: oficina y vehículos parados., $0.00
-Gastos generales
-La parte del costo que no es de un proyecto: oficina y vehículos parados.
-$0.00
+Todavía no hay gastos ni recorridos
 Por atender · 3
 Chevrolet Tornado: sin ficha, Súbele el manual y sus datos para sacarle costo y programa de servicio.
 Chevrolet Tornado: sin ficha
