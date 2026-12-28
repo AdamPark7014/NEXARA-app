@@ -144,7 +144,7 @@ extension DemoStore {
             "kind": c.kind,
             "name": c.name,
             "topic": channelTopic[c.id] ?? c.topic,
-            "memberCount": c.members,
+            "memberCount": channelMemberIds[c.id]?.count ?? c.members,
             "unread": (channelUnread[c.id] ?? 0) > 0,
             "unreadCount": channelUnread[c.id] ?? 0,
             "lastReadAt": iso(-(DemoStore.ultimaLecturaChatHaceMin[c.id] ?? 60)),
@@ -177,15 +177,8 @@ extension DemoStore {
 
     func fxChannelDetail(_ id: Int) -> DemoJSON {
         guard let seed = channelSeed(id) else { return [:] }
-        var memberIds: [Int]
-        switch seed.kind {
-        case "DIRECT":
-            memberIds = [DemoMode.meId, seed.peer ?? 101]
-        case "PRIVATE":
-            memberIds = [DemoMode.meId, 101, 107]
-        default:
-            memberIds = DemoData.people.map { $0.id }
-        }
+        let memberIds = demoMemberIds(seed)
+        let fijo = seed.kind == "DIRECT" || ["general", "anuncios"].contains(seed.name)
         var json = channelJSON(seed)
         var members: [DemoJSON] = []
         for memberId in memberIds {
@@ -198,11 +191,127 @@ extension DemoStore {
                 "userId": memberId,
                 "user": authorJSON(memberId),
                 "role": memberId == DemoMode.meId ? "owner" : "member",
+                "puesto": persona.puesto,
+                "sePuedeQuitar": !fijo && memberId != DemoMode.meId,
                 "lastReadAt": iso(-1),
             ]))
         }
         json["members"] = members
+        json["puedeAgregar"] = seed.kind != "DIRECT"
         return json
+    }
+
+    func demoMemberIds(_ seed: DemoChannelSeed) -> [Int] {
+        if let ids = channelMemberIds[seed.id] { return ids }
+        switch seed.kind {
+        case "DIRECT": return [DemoMode.meId, seed.peer ?? 101]
+        case "PRIVATE": return [DemoMode.meId, 101, 107]
+        default: return DemoData.people.map { $0.id }
+        }
+    }
+
+    // MARK: Info, @ y menciones (27-12-2026)
+
+    /// Agrega o quita a alguien y deja el aviso en la conversación, como el servidor.
+    func cambiarMiembro(channelId: Int, userId: Int, agregar: Bool, now: Date) -> DemoJSON {
+        guard let seed = channelSeed(channelId) else { return [:] }
+        var ids = demoMemberIds(seed)
+        let nombre = DemoData.person(userId).nombre
+        if agregar, !ids.contains(userId) {
+            ids.append(userId)
+            avisoDelGrupo(channelId, "\(DemoData.person(DemoMode.meId).nombre) agregó a \(nombre)", now: now)
+        } else if !agregar, ids.contains(userId) {
+            ids.removeAll { $0 == userId }
+            avisoDelGrupo(channelId, "\(DemoData.person(DemoMode.meId).nombre) quitó a \(nombre)", now: now)
+        }
+        channelMemberIds[channelId] = ids
+        return fxChannelDetail(channelId)
+    }
+
+    private func avisoDelGrupo(_ channelId: Int, _ texto: String, now: Date) {
+        var aviso = addMessage(
+            channelId: channelId, body: texto, parentId: nil, attachmentUrl: nil, attachmentName: nil, now: now
+        )
+        aviso["kind"] = "SYSTEM"
+        guard var lista = messages[channelId], !lista.isEmpty else { return }
+        lista[lista.count - 1] = aviso
+        messages[channelId] = lista
+    }
+
+    func fxMencionables(_ channelId: Int) -> [DemoJSON] {
+        guard let seed = channelSeed(channelId) else { return [] }
+        return demoMemberIds(seed).filter { $0 != DemoMode.meId }.map { id in
+            let p = DemoData.person(id)
+            return dj(["id": p.id, "nombre": p.nombre, "puesto": p.puesto, "avatarUrl": NSNull(), "enGrupo": true])
+        }
+    }
+
+    func fxCompartido(tipo: String) -> DemoJSON {
+        func item(_ id: Int, _ autor: Int, _ minutos: Int, _ extra: DemoJSON) -> DemoJSON {
+            var base = dj(["id": id, "parentId": NSNull(), "createdAt": iso(-minutos), "autor": DemoData.person(autor).nombre])
+            for (clave, valor) in extra { base[clave] = valor }
+            return base
+        }
+        let archivos = [
+            item(7005, 108, 20, ["clase": "archivo", "url": "demo/documento.pdf", "nombre": "Hoja de servicio.pdf"]),
+            item(7002, 101, 41, ["clase": "archivo", "url": "demo/documento.pdf", "nombre": "Plano del acceso principal.pdf"]),
+        ]
+        let links = [
+            item(7006, 101, 6, ["clase": "link", "links": [dj(["texto": "Corporativo Atlixco: tablero", "href": "/erp/actividades/5156"])]]),
+        ]
+        let items = tipo == "archivos" ? archivos : (tipo == "links" ? links : [])
+        return dj([
+            "tipo": tipo, "hasMore": false, "items": items,
+            "conteos": dj(["fotos": 0, "links": links.count, "archivos": archivos.count]),
+        ])
+    }
+
+    func fxLecturas(messageId: Int) -> DemoJSON {
+        let canal = messages.first { $0.value.contains { ($0["id"] as? Int) == messageId } }?.key ?? 201
+        let otros = channelSeed(canal).map { demoMemberIds($0).filter { $0 != DemoMode.meId } } ?? []
+        // En el demo ya lo vio la mitad; a la mayoría de los demás ya les llegó.
+        let mitad = (otros.count + 1) / 2
+        func fila(_ id: Int) -> DemoJSON { dj(["id": id, "nombre": DemoData.person(id).nombre, "avatarUrl": NSNull()]) }
+        let vieron = otros.prefix(mitad).enumerated().map { indice, id -> DemoJSON in
+            var f = fila(id)
+            f["readAt"] = iso(-(indice + 1))
+            return f
+        }
+        let faltan = otros.dropFirst(mitad).enumerated().map { indice, id -> DemoJSON in
+            var f = fila(id)
+            f["delivered"] = indice != 0
+            return f
+        }
+        return dj(["messageId": messageId, "seen": vieron, "pending": faltan])
+    }
+
+    func fxMisMenciones() -> DemoJSON {
+        var hits: [DemoJSON] = []
+        for (id, texto) in [
+            (7006, "[@Valeria Montes](user:1) ya quedó la acometida del tablero. Van 2 de 8 circuitos."),
+            (7203, "[@Valeria Montes](user:1) el inventario mensual empieza hoy, avisa si necesitas material."),
+        ] {
+            for seed in allChannelSeeds() {
+                guard var hit = messages[seed.id]?.first(where: { ($0["id"] as? Int) == id }) else { continue }
+                hit["body"] = texto
+                hit["channel"] = dj(["id": seed.id, "name": seed.name, "kind": seed.kind])
+                hits.append(hit)
+            }
+        }
+        return dj(["messages": hits, "hasMore": false])
+    }
+
+    /// `GET me/persona/:id`.
+    func fxPersona(_ id: Int) -> DemoJSON {
+        let p = DemoData.person(id)
+        func corta(_ q: DemoPerson) -> DemoJSON { dj(["id": q.id, "nombre": q.nombre, "avatarUrl": NSNull()]) }
+        return dj([
+            "id": p.id, "nombre": p.nombre, "email": p.email, "puesto": p.puesto, "area": p.departamento,
+            "avatarUrl": NSNull(), "activa": true, "soyYo": id == DemoMode.meId,
+            "jefe": p.managerId.map { corta(DemoData.person($0)) as Any } ?? NSNull(),
+            "equipo": DemoData.people.filter { $0.managerId == id }.map(corta),
+            "puede": dj(["actividades": true, "asistencia": true, "desempeno": true, "expediente": true]),
+        ])
     }
 
     // MARK: Mensajes

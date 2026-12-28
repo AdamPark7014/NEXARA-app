@@ -110,6 +110,8 @@ final class DemoStore: @unchecked Sendable {
     var channelMuted: Set<Int> = []
     var extraChannels: [DemoChannelSeed] = []
     var removedChannels: Set<Int> = []
+    /// Quién está en cada conversación, si ya se agregó o quitó a alguien; sin entrada, los de siempre.
+    var channelMemberIds: [Int: [Int]] = [:]
     var nextMessageId = 8000
     var nextChannelId = 300
 
@@ -186,6 +188,7 @@ final class DemoStore: @unchecked Sendable {
         channelMuted = []
         extraChannels = []
         removedChannels = []
+        channelMemberIds = [:]
         nextMessageId = 8000
         nextChannelId = 300
         notifRead = []

@@ -494,7 +494,7 @@ final class ChatPremiumTests: XCTestCase {
             tieneTextoCopiable: true, puedeCrearActividad: true, puedeEliminar: false,
             tieneReacciones: false, puedeReenviar: true
         )
-        XCTAssertEqual(acciones, [.responder, .reenviar, .copiar, .fijar, .verHilo, .crearActividad])
+        XCTAssertEqual(acciones, [.responder, .reenviar, .copiar, .fijar, .verHilo, .crearActividad, .info])
     }
 
     func testLasAccionesDeUnMensajePropioYFijado() {
@@ -503,7 +503,7 @@ final class ChatPremiumTests: XCTestCase {
             tieneTextoCopiable: true, puedeCrearActividad: false, puedeEliminar: true,
             tieneReacciones: true, puedeReenviar: true
         )
-        XCTAssertEqual(acciones, [.responder, .reenviar, .copiar, .desfijar, .editar, .verReacciones, .eliminar])
+        XCTAssertEqual(acciones, [.responder, .reenviar, .copiar, .desfijar, .info, .editar, .verReacciones, .eliminar])
         XCTAssertEqual(acciones.last, .eliminar)
     }
 
@@ -513,7 +513,7 @@ final class ChatPremiumTests: XCTestCase {
             tieneTextoCopiable: false, puedeCrearActividad: false, puedeEliminar: false,
             tieneReacciones: false, puedeReenviar: true
         )
-        XCTAssertEqual(nota, [.responder, .reenviar])
+        XCTAssertEqual(nota, [.responder, .reenviar, .info])
     }
 
     func testLasAccionesDeUnMensajeConcreto() {
@@ -543,7 +543,7 @@ final class ChatPremiumTests: XCTestCase {
         XCTAssertEqual(ChatMenuRules.titulo(.crearActividad), "Crear actividad desde este mensaje")
         // Cada acción tiene su símbolo y un identificador distinto.
         let todas: [ChatMenuRules.Accion] = [
-            .responder, .reenviar, .copiar, .fijar, .desfijar, .verHilo, .crearActividad, .editar, .verReacciones, .eliminar,
+            .responder, .reenviar, .copiar, .fijar, .desfijar, .verHilo, .crearActividad, .pasarCarril, .info, .editar, .verReacciones, .eliminar,
         ]
         XCTAssertEqual(Set(todas.map { ChatMenuRules.identificador($0) }).count, todas.count)
         for accion in todas { XCTAssertFalse(ChatMenuRules.simbolo(accion).isEmpty) }

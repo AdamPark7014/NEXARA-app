@@ -173,6 +173,10 @@ enum ChatMarkup {
                 if href.hasPrefix("user:") {
                     run[UI.ForegroundColorAttribute.self] = mention
                     run[UI.FontAttribute.self] = Font.system(size: 15, weight: .semibold)
+                    // Tocar a alguien arrobado abre su ficha (Nexi no tiene).
+                    if ChatArroba.idDePersona(href) != nil {
+                        run[AttributeScopes.FoundationAttributes.LinkAttribute.self] = linkURL(href)
+                    }
                 } else {
                     run[UI.FontAttribute.self] = Font.system(size: 15, weight: .medium)
                     run[UI.UnderlineStyleAttribute.self] = Text.LineStyle.single
@@ -314,17 +318,23 @@ enum ChatMarkup {
         return (borrador + separador + v + " ", MencionBorrador(visible: v, token: token))
     }
 
-    /// Cambia cada mención visible por su código, en orden y sin traslapes; la que se borró o se cambió
-    /// se manda como texto normal. Android `ChatMencionesBorrador.aMarkdown`.
+    /// Cambia cada mención visible por su código, de izquierda a derecha (se pueden haber puesto en cualquier orden) y sin
+    /// traslapes; la que se borró o se cambió se manda como texto normal. Android `ChatMencionesBorrador.aMarkdown`.
     static func aMarkdown(_ texto: String, _ menciones: [MencionBorrador]) -> String {
-        guard !menciones.isEmpty else { return texto }
+        var faltan = menciones.filter { !$0.visible.isEmpty }
         var salida = ""
         var desde = texto.startIndex
-        for m in menciones where !m.visible.isEmpty {
-            guard let rango = texto.range(of: m.visible, range: desde..<texto.endIndex) else { continue }
-            salida += texto[desde..<rango.lowerBound]
-            salida += m.token
-            desde = rango.upperBound
+        while true {
+            // La que aparece antes en el texto; en empate, la más larga («@Ana López» antes que «@Ana»).
+            let halladas = faltan.enumerated().compactMap { indice, m in
+                texto.range(of: m.visible, range: desde..<texto.endIndex).map { (indice: indice, rango: $0) }
+            }
+            guard let sigue = halladas.min(by: { a, b in
+                a.rango.lowerBound != b.rango.lowerBound ? a.rango.lowerBound < b.rango.lowerBound : a.rango.upperBound > b.rango.upperBound
+            }) else { break }
+            salida += texto[desde..<sigue.rango.lowerBound]
+            salida += faltan.remove(at: sigue.indice).token
+            desde = sigue.rango.upperBound
         }
         salida += texto[desde..<texto.endIndex]
         return salida

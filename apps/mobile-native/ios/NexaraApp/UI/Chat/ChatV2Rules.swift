@@ -350,37 +350,6 @@ enum ChatV2Rules {
         return limpio
     }
 
-    // MARK: Cita de una respuesta
-
-    struct Cita: Equatable {
-        let autor: String
-        let texto: String
-    }
-
-    static let maximoCita = 140
-
-    /// Lo que se cita del mensaje al que se responde: autor y las primeras palabras (o «Nota de voz» /
-    /// «Archivo adjunto» si no tiene texto).
-    static func cita(de mensaje: ChatMessageRow?) -> Cita? {
-        guard let mensaje else { return nil }
-        let visible = textoVisible(cuerpo: mensaje.body, nombreAdjunto: mensaje.attachmentName)
-        var resumen = ChatMarkup.readable(visible)
-            .components(separatedBy: .whitespacesAndNewlines)
-            .filter { !$0.isEmpty }
-            .joined(separator: " ")
-        if resumen.isEmpty {
-            if mensaje.attachmentName.isEmpty && mensaje.attachmentUrl.isEmpty {
-                resumen = "Mensaje"
-            } else {
-                resumen = esNotaDeVoz(nombre: mensaje.attachmentName) ? "Nota de voz" : "Archivo adjunto"
-            }
-        }
-        if resumen.count > maximoCita {
-            resumen = String(resumen.prefix(maximoCita - 1)).trimmingCharacters(in: .whitespaces) + "…"
-        }
-        return Cita(autor: mensaje.authorName.nilIfEmpty ?? "Usuario", texto: resumen)
-    }
-
     /// El texto con el que arranca «Crear actividad desde este mensaje»: legible, en un solo renglón y sin pasar
     /// de 300 caracteres. Vacío si el mensaje no tiene texto.
     static func textoParaActividad(cuerpo: String, nombreAdjunto: String = "") -> String {
@@ -429,14 +398,14 @@ enum ChatV2Rules {
     // MARK: Mosaicos del «+»
 
     enum Mosaico: String, CaseIterable, Identifiable {
-        case camara, fotos, archivo, ubicacion, cotizacion, actividad, evidencia
+        case camara, fotos, archivo, ubicacion, cotizacion, actividad, evidencia, otrasLigas
 
         var id: String { rawValue }
 
         /// Las ligas del sistema van en su propia sección de la hoja; el resto son cosas que se adjuntan.
         var esLiga: Bool {
             switch self {
-            case .cotizacion, .actividad, .evidencia: return true
+            case .cotizacion, .actividad, .evidencia, .otrasLigas: return true
             case .camara, .fotos, .archivo, .ubicacion: return false
             }
         }
@@ -450,6 +419,7 @@ enum ChatV2Rules {
             case .cotizacion: return "Cotización"
             case .actividad: return "Actividad"
             case .evidencia: return "Evidencia"
+            case .otrasLigas: return "Más ligas"
             }
         }
 
@@ -462,6 +432,7 @@ enum ChatV2Rules {
             case .cotizacion: return ChatTipoLiga.cotizacion.systemImage
             case .actividad: return ChatTipoLiga.actividad.systemImage
             case .evidencia: return "checkmark.seal"
+            case .otrasLigas: return "ellipsis"
             }
         }
 
@@ -475,6 +446,7 @@ enum ChatV2Rules {
             case .cotizacion: return "Pon una cotización en el mensaje"
             case .actividad: return "Pon el folio de una actividad en el mensaje"
             case .evidencia: return "Pon una evidencia en el mensaje"
+            case .otrasLigas: return "Clientes, proyectos, asistencia, viáticos, facturas y recibos"
             }
         }
     }

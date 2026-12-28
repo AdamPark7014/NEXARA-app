@@ -227,8 +227,16 @@ struct ChatComposeBar: View {
     let onSend: () -> Void
     let onPick: (ChatV2Rules.Mosaico) -> Void
     let onNota: (ChatNotaGrabada) -> Void
-    /// «@» dentro del campo: elegir a quién mencionar. `nil` = no se ofrece.
-    var onMencionar: (() -> Void)? = nil
+    /// La @: al escribirla salen las personas de la conversación (y Nexi en un grupo). `nil` = no se ofrece.
+    var arroba: ChatArrobaEnBarra? = nil
+
+    @State private var consulta: ChatArroba.Consulta?
+    @FocusState private var escribiendo: Bool
+
+    private var sugerencias: [ChatArroba.Sugerencia] {
+        guard let arroba, let consulta, !grabador.grabando else { return [] }
+        return ChatArroba.sugerencias(consulta.texto, personas: arroba.personas, conNexi: arroba.conNexi)
+    }
 
     private var hayTexto: Bool { !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     private var canSend: Bool { hayTexto && !sending && !uploading }
@@ -245,6 +253,9 @@ struct ChatComposeBar: View {
                         try? await Task.sleep(nanoseconds: 3_500_000_000)
                         if grabador.aviso == aviso { grabador.aviso = nil }
                     }
+            }
+            if !sugerencias.isEmpty {
+                ChatListaArroba(sugerencias: sugerencias, onElegir: elegirArroba)
             }
             HStack(alignment: .bottom, spacing: 6) {
                 if grabador.grabando {
@@ -265,14 +276,31 @@ struct ChatComposeBar: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
         .modifier(ChatV2DialogoMicrofono(grabador: grabador))
+        .onChange(of: draft) { antes, ahora in
+            guard let arroba else { return }
+            consulta = ChatArroba.consulta(ahora, cursor: ChatArroba.cursor(antes: antes, ahora: ahora), menciones: arroba.menciones.wrappedValue)
+        }
+    }
+
+    private func elegirArroba(_ sugerencia: ChatArroba.Sugerencia) {
+        guard let arroba, let actual = consulta else { return }
+        NxHaptics.tick()
+        // Primero la mención: así el cambio del texto ya la reconoce como elegida y la lista se cierra.
+        arroba.menciones.wrappedValue.append(sugerencia.mencion)
+        consulta = nil
+        draft = ChatArroba.poner(draft, actual, sugerencia)
+        escribiendo = true
     }
 
     /// El campo con «@» y la cámara adentro, igual que en Android; al escribir, la cámara deja su lugar al texto.
     private var campo: some View {
         HStack(alignment: .bottom, spacing: 0) {
             campoDeTexto
-            if let onMencionar {
-                botonDelCampo("at", "Mencionar a alguien", id: "chat-mencionar", accion: onMencionar)
+            if arroba?.conBoton == true {
+                botonDelCampo("at", "Mencionar a alguien", id: "chat-mencionar") {
+                    draft = ChatArroba.empezar(draft)
+                    escribiendo = true
+                }
             }
             if !hayTexto && mosaicos.contains(.camara) {
                 botonDelCampo("camera", "Tomar una foto", id: "chat-camara") { onPick(.camara) }
@@ -302,6 +330,7 @@ struct ChatComposeBar: View {
             .font(NxV2Type.lectura)
             .foregroundStyle(NxColors.fg)
             .tint(NxColors.brand)
+            .focused($escribiendo)
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
             .frame(minHeight: NxMetrics.minTap)
@@ -434,6 +463,9 @@ struct ChatConversationView: View {
     @State private var indiceFijado = 0
     @State private var alertaUbicacion: ChatUbicacionAlerta?
     @State private var leyendoUbicacion = false
+    /// «Info del mensaje» (deslizar a la izquierda) y lo que se eligió en la info de la conversación, que corre al cerrarse.
+    @State private var infoMensaje: ChatMessageRow?
+    @State private var trasInfo: (() -> Void)?
     @Environment(\.accessibilityReduceMotion) private var sinMovimiento
 
     private var channel: ChatChannelRow? { store.selectedChannel }
@@ -447,7 +479,7 @@ struct ChatConversationView: View {
         guard let channel else { return "" }
         var parts: [String] = channel.isDirect ? [ChatChannelKind.subtitle(channel)] : []
         if !channel.isDirect && channel.memberCount > 0 {
-            parts.append(channel.memberCount == 1 ? "1 miembro" : "\(channel.memberCount) miembros")
+            parts.append(ChatInfoSheet.personas(channel.memberCount))
         }
         if store.isMuted { parts.append("silenciado") }
         if store.channelDetail?.readOnly == true { parts.append("solo lectura") }
@@ -572,11 +604,24 @@ struct ChatConversationView: View {
 
     private func withSheets<Content: View>(_ content: Content) -> some View {
         content
-            .sheet(item: threadBinding) { _ in
+            .fullScreenCover(item: threadBinding) { _ in
                 ChatThreadSheet(store: store)
+                    .nxConFichaDePersona(enHoja: true)
+            }
+            .sheet(isPresented: $store.verInfo, onDismiss: correrTrasInfo) {
+                ChatInfoSheet(store: store, aQuienLlamar: llamadasActivas ? aQuienLlamar : []) { accion in
+                    trasInfo = accion
+                    store.verInfo = false
+                }
+                .nxConFichaDePersona(enHoja: true)
+            }
+            .sheet(item: $infoMensaje) { mensaje in
+                ChatInfoMensajeSheet(mensaje: mensaje, propio: esMio(mensaje))
+                    .nxConFichaDePersona(enHoja: true)
             }
             .sheet(item: $reactors) { item in
                 ChatReactorsSheet(reactions: item.reactions, initialEmoji: item.initialEmoji)
+                    .nxConFichaDePersona(enHoja: true)
             }
             .sheet(item: $crearOrigen) { origen in
                 ChatCrearActividadSheet(origen: origen, store: store, onCerrar: { crearOrigen = nil })
@@ -588,15 +633,7 @@ struct ChatConversationView: View {
                 ChatPasarCarrilSheet(store: store, mensaje: origen, onCerrar: { paseOrigen = nil })
             }
             .sheet(isPresented: inviteBinding) {
-                ChatColleaguesSheet(
-                    title: "Invitar miembro",
-                    colleagues: store.colleagues,
-                    loading: store.colleaguesLoading || store.channelActionLoading,
-                    error: store.channelActionError,
-                    onSearch: { query in Task { await store.loadColleagues(query: query) } },
-                    onPick: { userId in Task { await store.inviteMember(userId: userId) } },
-                    onDismiss: { store.setShowInviteMember(false) }
-                )
+                ChatAgregarSheet(store: store) { store.setShowInviteMember(false) }
             }
             .sheet(isPresented: editTopicBinding) {
                 ChatEditTopicSheet(
@@ -651,7 +688,7 @@ struct ChatConversationView: View {
                 }
                 Button("Cancelar", role: .cancel) {}
             } message: {
-                Text("Dejarás de recibir sus mensajes y el canal desaparecerá de tu lista. Si es público podrás volver a entrar; si es privado, tendrán que invitarte.")
+                Text(ChatStore.textoAlSalir)
             }
             .modifier(ChatEliminarAlerta(mensaje: $porEliminar) { msg in Task { await store.deleteMessage(msg) } })
     }
@@ -663,7 +700,7 @@ struct ChatConversationView: View {
         // del subtítulo mientras alguien escribe.
         let escribiendo = store.typingLabel
         let segundaLinea = escribiendo.isEmpty ? subtitle : escribiendo
-        return HStack(spacing: 8) {
+        return Button { store.verInfo = true } label: { HStack(spacing: 8) {
             glifoDelCanal
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
@@ -691,8 +728,14 @@ struct ChatConversationView: View {
         .foregroundStyle(NxColors.fg)
         // Pegado a la flecha de volver, como en Android.
         .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(menuMensaje != nil)
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
+        .accessibilityAddTraits([.isHeader, .isButton])
+        .accessibilityHint(isDirect ? "Ver la info del contacto" : "Ver la info y lo compartido")
+        .accessibilityIdentifier("chat-encabezado")
     }
 
     @ViewBuilder
@@ -761,6 +804,11 @@ struct ChatConversationView: View {
     @ViewBuilder
     private var channelMenu: some View {
         Button {
+            store.verInfo = true
+        } label: {
+            Label(isDirect ? "Info del contacto" : "Info del grupo", systemImage: "info.circle")
+        }
+        Button {
             store.toggleSearch()
         } label: {
             Label("Buscar mensajes", systemImage: "magnifyingglass")
@@ -778,10 +826,12 @@ struct ChatConversationView: View {
             Label("Actualizar", systemImage: "arrow.clockwise")
         }
         if !isDirect {
-            Button {
-                store.setShowInviteMember(true)
-            } label: {
-                Label("Invitar miembro", systemImage: "person.badge.plus")
+            if store.puedeAgregar {
+                Button {
+                    store.setShowInviteMember(true)
+                } label: {
+                    Label("Agregar al grupo", systemImage: "person.badge.plus")
+                }
             }
             Button {
                 store.setShowEditTopic(true)
@@ -868,7 +918,12 @@ struct ChatConversationView: View {
                 onSend: send,
                 onPick: elegir,
                 onNota: { nota in store.enviarNota(nota) },
-                onMencionar: { store.openEntityPicker(kind: "USER") }
+                arroba: ChatArrobaEnBarra(
+                    personas: store.mencionables,
+                    conNexi: !isDirect && ChatAsistente.sePuedeArrobar(slug: store.channelSlug, estado: store.asistenteEstado),
+                    menciones: $menciones,
+                    conBoton: !isDirect
+                )
             )
         }
         .background(NxColors.surface.ignoresSafeArea(edges: .bottom))
@@ -888,6 +943,7 @@ struct ChatConversationView: View {
         case .cotizacion: store.openEntityPicker(kind: "QUOTE")
         case .actividad: store.openEntityPicker(kind: "ACTIVITY")
         case .evidencia: store.openEntityPicker(kind: "EVIDENCE")
+        case .otrasLigas: store.openEntityPicker(kind: "CLIENT")
         }
     }
 
@@ -946,6 +1002,8 @@ struct ChatConversationView: View {
             reenviarOrigen = msg
         case .pasarCarril:
             paseOrigen = msg
+        case .info:
+            infoMensaje = msg
         case .copiar:
             if let texto = ChatAtajos.textoParaCopiar(cuerpo: msg.body, nombreAdjunto: msg.attachmentName) {
                 UIPasteboard.general.string = texto
@@ -1030,7 +1088,8 @@ struct ChatConversationView: View {
             onMenu: { msg in
                 cerrarTeclado()
                 menuMensaje = msg
-            }
+            },
+            onInfo: { msg in infoMensaje = msg }
         )
     }
 
@@ -1059,6 +1118,16 @@ struct ChatConversationView: View {
     }
 
     // MARK: Hojas
+
+    private func esMio(_ mensaje: ChatMessageRow) -> Bool {
+        !mensaje.asistente && mensaje.portalAutor.isEmpty && mensaje.authorId == store.currentUserId
+    }
+
+    private func correrTrasInfo() {
+        let accion = trasInfo
+        trasInfo = nil
+        accion?()
+    }
 
     private var threadBinding: Binding<ChatMessageRow?> {
         Binding(
@@ -1213,15 +1282,19 @@ private struct ChatMessageList: View {
         case .unread:
             ChatUnreadDivider()
         case .message(let msg):
-            // Deslizar a la derecha responde; en un mensaje directo no se repite el nombre de la otra persona.
-            ChatV2Deslizable(onResponder: { actions.onReply(msg) }) {
-                ChatMessageCard(
-                    msg: msg,
-                    currentUserId: store.currentUserId,
-                    mostrarAutor: !(store.selectedChannel?.isDirect ?? false),
-                    carril: store.carrilEtiqueta(msg),
-                    actions: actions
-                )
+            if msg.esAviso {
+                ChatAvisoDelGrupo(texto: msg.body)
+            } else {
+                // Deslizar a la derecha responde y a la izquierda da la info; en un directo no se repite el nombre.
+                ChatV2Deslizable(onResponder: { actions.onReply(msg) }, onInfo: actions.onInfo.map { info in { info(msg) } }) {
+                    ChatMessageCard(
+                        msg: msg,
+                        currentUserId: store.currentUserId,
+                        mostrarAutor: !(store.selectedChannel?.isDirect ?? false),
+                        carril: store.carrilEtiqueta(msg),
+                        actions: actions
+                    )
+                }
             }
         case .pendiente(let pendiente):
             ChatPendienteBurbuja(
@@ -1235,12 +1308,14 @@ private struct ChatMessageList: View {
 
 // MARK: - Hilo
 
-/// Android `ThreadSheetContent`: raíz, respuestas y el campo para responder.
+/// El hilo a pantalla completa (27-12-2026): el mensaje de origen, cuántas respuestas lleva, las respuestas y el mismo
+/// redactor de la conversación (la @, adjuntar y nota de voz). Android `ChatHiloPantalla`.
 struct ChatThreadSheet: View {
     @ObservedObject var store: ChatStore
     @ObservedObject private var ligaSheets = ChatLigaSheets.shared
 
     @StateObject private var viewer = ChatAttachmentViewer()
+    @StateObject private var grabador = ChatNotaGrabador()
     @State private var draft = ""
     /// Menciones del borrador: se ven como «@Nombre» y su código va aparte hasta enviar (Adam, 12-12-2026).
     @State private var menciones: [ChatMarkup.MencionBorrador] = []
@@ -1252,7 +1327,13 @@ struct ChatThreadSheet: View {
     /// «Eliminar» (el CEO cualquiera; los demás el suyo en 24 h): el mensaje que espera su confirmación.
     @State private var porEliminar: ChatMessageRow?
 
-    private var busy: Bool { store.sending || store.uploading }
+    @State private var infoMensaje: ChatMessageRow?
+    @Environment(\.nxAbrirPersona) private var abrirPersona
+
+    /// Lo que se está mandando a este hilo: con su reloj, al final.
+    private var pendientes: [ChatPendiente] {
+        store.pendientes.filter { $0.parentId != nil && $0.parentId == store.threadRoot?.id }
+    }
 
     /// En el hilo no se ofrece «Ubicación»: se comparte en la conversación, no en una respuesta.
     private var mosaicos: [ChatV2Rules.Mosaico] {
@@ -1268,25 +1349,43 @@ struct ChatThreadSheet: View {
         case .cotizacion: store.openEntityPicker(kind: "QUOTE")
         case .actividad: store.openEntityPicker(kind: "ACTIVITY")
         case .evidencia: store.openEntityPicker(kind: "EVIDENCE")
+        case .otrasLigas: store.openEntityPicker(kind: "CLIENT")
         }
     }
 
     @Environment(\.dismiss) private var dismiss
 
-    /// Hoja única (`NxSheet`, alta): «Cerrar» arriba a la izquierda; la raíz, las respuestas y el campo para
-    /// responder van dentro.
     var body: some View {
-        NxSheet(title: "Hilo", cancelLabel: "Cerrar", size: .completa, onCancel: { dismiss() }) {
-            VStack(alignment: .leading, spacing: 8) {
-                if let root = store.threadRoot {
-                    ChatMessageCard(msg: root, currentUserId: store.currentUserId, showThreadHint: false, actions: actions)
+        NavigationStack {
+            conversacion
+                .safeAreaInset(edge: .bottom, spacing: 0) { redactor }
+                .background(NxFondoProfundo().ignoresSafeArea())
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { dismiss() } }
+                    ToolbarItem(placement: .principal) {
+                        VStack(spacing: 1) {
+                            Text("Hilo").font(NxType.titleMedium).foregroundStyle(NxColors.fg)
+                            Text(store.selectedChannel.map(ChatChannelKind.title) ?? "")
+                                .font(NxType.labelMedium)
+                                .foregroundStyle(NxColors.muted)
+                                .lineLimit(1)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isHeader)
+                    }
                 }
-                replies
-                replyField
-                replyActions
-            }
         }
-        .environment(\.openURL, OpenURLAction { ChatLinks.handle($0) })
+        .onAppear { grabador.alAlcanzarTope = { nota in store.enviarNota(nota) } }
+        .onDisappear { grabador.cancelar() }
+        .sheet(item: $infoMensaje) { mensaje in
+            ChatInfoMensajeSheet(
+                mensaje: mensaje,
+                propio: !mensaje.asistente && mensaje.portalAutor.isEmpty && mensaje.authorId == store.currentUserId
+            )
+            .nxConFichaDePersona(enHoja: true)
+        }
+        .environment(\.openURL, OpenURLAction { ChatLinks.handle($0, abrirPersona: abrirPersona) })
         .environment(\.chatLigaTarjetas, store.ligaTarjetas)
         .environment(\.chatRecargarLiga, { ref in await store.recargarLiga(ref) })
         .sheet(item: cotizacionBinding) { item in
@@ -1302,6 +1401,7 @@ struct ChatThreadSheet: View {
         ))
         .sheet(item: $reactors) { item in
             ChatReactorsSheet(reactions: item.reactions, initialEmoji: item.initialEmoji)
+                .nxConFichaDePersona(enHoja: true)
         }
         .sheet(item: $crearOrigen) { origen in
             ChatCrearActividadSheet(origen: origen, store: store, onCerrar: { crearOrigen = nil })
@@ -1334,53 +1434,79 @@ struct ChatThreadSheet: View {
         }
     }
 
-    @ViewBuilder
-    private var replies: some View {
-        if store.threadLoading {
-            NxSkeletonList(itemCount: 2, itemHeight: 64)
-        } else if let error = store.threadError {
-            NxErrorBlock(message: error) { retry() }
-        } else if !store.threadReplies.isEmpty {
-            let count = store.threadReplies.count
-            Text("\(count) \(count == 1 ? "respuesta" : "respuestas")")
-                .font(NxType.labelMedium)
-                .foregroundStyle(NxColors.muted)
-            // Cada respuesta cita el mensaje al que responde, dentro de su burbuja.
-            ForEach(store.threadReplies) { reply in
-                ChatMessageCard(
-                    msg: reply,
-                    currentUserId: store.currentUserId,
-                    showThreadHint: false,
-                    cita: ChatV2Rules.cita(de: store.threadRoot),
-                    actions: actions
-                )
+    private var conversacion: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 8) {
+                    if let raiz = store.threadRoot { mensaje(raiz) }
+                    respuestas
+                    ForEach(pendientes) { pendiente in
+                        ChatPendienteBurbuja(
+                            pendiente: pendiente,
+                            onReintentar: { store.reintentarPendiente(pendiente.id) },
+                            onDescartar: { store.descartarPendiente(pendiente.id) }
+                        )
+                    }
+                    Color.clear.frame(height: 1).id(Self.idFinal)
+                }
+                .padding(.horizontal, NxSpacing.screenH)
+                .padding(.vertical, 12)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .onChange(of: store.threadReplies.count + pendientes.count) { _, _ in
+                withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(Self.idFinal, anchor: .bottom) }
             }
         }
     }
 
-    private var replyField: some View {
-        TextField("", text: $draft, prompt: Text("Responder en el hilo…").foregroundColor(NxColors.muted), axis: .vertical)
-            .lineLimit(1...3)
-            .font(NxType.bodyLarge)
-            .foregroundStyle(NxColors.fg)
-            .tint(NxColors.brand)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 14)
-            .overlay(
-                RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-                    .strokeBorder(NxColors.borderStrong, lineWidth: 1)
-            )
-            .accessibilityLabel("Responder en el hilo…")
+    private static let idFinal = "hilo-final"
+
+    @ViewBuilder
+    private var respuestas: some View {
+        if store.threadLoading && store.threadReplies.isEmpty {
+            NxSkeletonList(itemCount: 2, itemHeight: 64)
+        } else if let error = store.threadError {
+            NxErrorBlock(message: error) { retry() }
+        } else {
+            let total = store.threadReplies.count
+            // La raya separa el mensaje de origen de lo que le contestaron: por eso ninguna respuesta repite la cita.
+            HStack(spacing: 10) {
+                Text(total == 0 ? "Todavía nadie responde" : "\(total) \(total == 1 ? "respuesta" : "respuestas")")
+                    .font(NxV2Type.secundarioFuerte)
+                    .foregroundStyle(NxColors.muted)
+                    .fixedSize()
+                Rectangle().fill(NxColors.border).frame(height: 1)
+            }
+            .padding(.vertical, 4)
+            .accessibilityElement(children: .combine)
+            ForEach(store.threadReplies) { mensaje($0) }
+        }
     }
 
-    private var replyActions: some View {
-        let vacio = draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        return HStack(spacing: 8) {
-            ChatAttachButton(enabled: !busy, mosaicos: mosaicos, onPick: elegir)
-            Spacer(minLength: 0)
-            NxPrimaryButton("Responder", systemImage: "paperplane.fill", enabled: !(vacio || busy), fullWidth: false, action: send)
-                .accessibilityLabel("Enviar respuesta")
+    private func mensaje(_ msg: ChatMessageRow) -> some View {
+        ChatV2Deslizable(onResponder: nil, onInfo: { infoMensaje = msg }) {
+            ChatMessageCard(msg: msg, currentUserId: store.currentUserId, showThreadHint: false, actions: actions)
         }
+    }
+
+    private var redactor: some View {
+        ChatComposeBar(
+            draft: $draft,
+            placeholder: "Responder en el hilo…",
+            sending: store.sending,
+            uploading: store.uploading,
+            grabador: grabador,
+            mosaicos: mosaicos,
+            onSend: send,
+            onPick: elegir,
+            onNota: { nota in store.enviarNota(nota) },
+            // Nexi no contesta dentro de un hilo: ahí no se ofrece.
+            arroba: ChatArrobaEnBarra(
+                personas: store.mencionables, conNexi: false, menciones: $menciones,
+                conBoton: store.selectedChannel?.isDirect != true
+            )
+        )
+        .background(NxColors.surface.ignoresSafeArea(edges: .bottom))
     }
 
     /// «Eliminar» (tanda 2, 20-12-2026): la pantalla siempre lo ofrece y cada burbuja decide si lo muestra
@@ -1399,7 +1525,8 @@ struct ChatThreadSheet: View {
             onOpenAttachment: { url, name in viewer.open(url: url, name: name) },
             onShowReactors: { msg, emoji in reactors = ChatReactorsItem(reactions: msg.reactions, initialEmoji: emoji) },
             onCrearActividad: { msg in crearOrigen = ChatActividadOrigen(mensaje: msg) },
-            onDelete: accionEliminar
+            onDelete: accionEliminar,
+            onInfo: { msg in infoMensaje = msg }
         )
     }
 
@@ -1461,11 +1588,17 @@ struct ChatThreadSheet: View {
 /// Ligas dentro de los mensajes y en sus tarjetas (Android `openChatEntityLink`).
 /// Cada una va a lo más cercano que tenga la app (`ChatLigas.destino`): su ficha,
 /// su sección o, si la app no tiene esa pantalla (la asistencia de otra
-/// persona), la misma ruta en la web del panel. Las menciones de persona y las URL
-/// externas no hacen nada, como antes.
+/// persona), la misma ruta en la web del panel. Una persona arrobada abre su ficha y
+/// un sitio, el navegador (27-12-2026: todo lo que se puede tocar abre algo).
 enum ChatLinks {
-    static func handle(_ url: URL) -> OpenURLAction.Result {
-        guard let href = ChatMarkup.href(from: url) else { return .discarded }
+    static func handle(_ url: URL, abrirPersona: ((Int64) -> Void)? = nil) -> OpenURLAction.Result {
+        guard let href = ChatMarkup.href(from: url) else {
+            return ["http", "https"].contains(url.scheme?.lowercased() ?? "") ? .systemAction : .discarded
+        }
+        if let persona = ChatArroba.idDePersona(href) {
+            abrirPersona?(persona)
+            return .handled
+        }
         open(href)
         return .handled
     }
@@ -1474,7 +1607,10 @@ enum ChatLinks {
         let clean = href.trimmingCharacters(in: .whitespacesAndNewlines)
         let lower = clean.lowercased()
         if clean.isEmpty || lower.hasPrefix("user:") { return }
-        if lower.hasPrefix("http://") || lower.hasPrefix("https://") { return }
+        if lower.hasPrefix("http://") || lower.hasPrefix("https://") {
+            if let sitio = URL(string: clean) { Task { @MainActor in UIApplication.shared.open(sitio) } }
+            return
+        }
         if lower.hasPrefix("nexara://") {
             guard let destination = URL(string: clean).flatMap({ DeepLinkParser.parse($0) }) else { return }
             Task { @MainActor in

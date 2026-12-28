@@ -64,6 +64,8 @@ struct ChatChannelRow: Identifiable, Equatable {
     var readOnly: Bool
     /// Foto de la otra persona en un directo (`peer.avatarUrl`); vacía si no tiene.
     var peerAvatarUrl: String = ""
+    /// Quién es la otra persona de un directo (`peer.id`): tocar su foto abre su ficha.
+    var peerId: Int64? = nil
     /// Foto del canal (`/uploads/chat/…`) y el emoji que eligió la IA con su color (18-12-2026); vacíos si no hay.
     var fotoUrl: String = ""
     var icono: String = ""
@@ -77,6 +79,7 @@ struct ChatChannelRow: Identifiable, Equatable {
         id = StockParse.int64(raw["id"]) ?? 0
         name = StockParse.str(raw["name"], raw["nombre"], peer?["nombre"], peer?["email"])
         peerAvatarUrl = StockParse.str(peer?["avatarUrl"])
+        peerId = StockParse.int64(peer?["id"])
         kind = StockParse.str(raw["kind"])
         slug = StockParse.str(raw["slug"])
         topic = StockParse.str(raw["topic"])
@@ -181,7 +184,10 @@ struct ChatMessageRow: Identifiable, Equatable {
     /// guarda a nombre del encargado de la cuenta, pero no lo escribió él). Vacío en todo lo demás. Esos mensajes no se
     /// eliminan desde la app (salvo el CEO, que borra cualquiera).
     var portalAutor: String = ""
+    /// `SYSTEM` = lo escribe el servidor («Ana agregó a Luis»): va al centro, sin burbuja ni menú. Vacío con un API anterior.
+    var kind: String = ""
 
+    var esAviso: Bool { kind.uppercased() == "SYSTEM" }
     var isPinned: Bool { !pinnedAt.isEmpty }
     var isEdited: Bool { !editedAt.isEmpty }
     /// Mensaje del canal (no respuesta de hilo): solo estos se fijan y abren hilo.
@@ -212,6 +218,7 @@ struct ChatMessageRow: Identifiable, Equatable {
         audienciaId = audiencia > 0 ? audiencia : nil
         asistente = ChatJSON.bool(raw["asistente"])
         portalAutor = StockParse.str(raw["portalAutor"])
+        kind = StockParse.str(raw["kind"])
         if let pedido = raw["pedidoPor"] as? [String: Any], let quien = StockParse.int64(pedido["id"]) {
             pedidoPorId = quien
             pedidoPorNombre = StockParse.str(pedido["nombre"])
@@ -277,7 +284,12 @@ struct ChatChannelMemberRow: Identifiable, Hashable {
     let name: String
     let email: String
     let avatarUrl: String
+    let role: String
+    let puesto: String
+    /// Lo decide la API (quien creó el grupo o dirección); la app solo enseña el botón.
+    let sePuedeQuitar: Bool
 
+    var creoElGrupo: Bool { role.lowercased() == "owner" }
     var displayName: String {
         if !name.isEmpty { return name }
         if !email.isEmpty { return email }
@@ -292,6 +304,9 @@ struct ChatChannelMemberRow: Identifiable, Hashable {
         name = StockParse.str(user["nombre"], user["name"])
         email = StockParse.str(user["email"])
         avatarUrl = StockParse.str(user["avatarUrl"])
+        role = StockParse.str(raw["role"])
+        puesto = StockParse.str(raw["puesto"], user["puesto"])
+        sePuedeQuitar = ChatJSON.bool(raw["sePuedeQuitar"])
     }
 }
 
@@ -317,6 +332,8 @@ struct ChatChannelDetail {
     let fotoUrl: String
     let icono: String
     let iconoColor: String
+    /// ¿Puede agregar gente quien mira? Con un API anterior no viene: se ofrece y el servidor decide.
+    let puedeAgregar: Bool
     let raw: [String: Any]
 
     var isDirect: Bool { kind.uppercased() == "DIRECT" }
@@ -346,6 +363,7 @@ struct ChatChannelDetail {
         fotoUrl = StockParse.str(raw["fotoUrl"])
         icono = StockParse.str(raw["icono"])
         iconoColor = StockParse.str(raw["iconoColor"])
+        puedeAgregar = raw["puedeAgregar"] == nil ? true : ChatJSON.bool(raw["puedeAgregar"])
         conCliente = LlamadaTextos.conversacionConCliente(marcado: raw["conCliente"] == nil ? nil : ChatJSON.bool(raw["conCliente"]), slug: slug)
     }
 }
@@ -358,6 +376,7 @@ struct ChatSearchHit: Identifiable, Hashable {
     let attachmentName: String
     let createdAt: String
     let authorName: String
+    let authorAvatarUrl: String
     let parentId: Int64?
     let channelId: Int64
     let channelName: String
@@ -375,6 +394,7 @@ struct ChatSearchHit: Identifiable, Hashable {
         attachmentName = StockParse.str(raw["attachmentName"])
         createdAt = StockParse.str(raw["createdAt"])
         authorName = StockParse.str(author?["nombre"], author?["name"], author?["email"])
+        authorAvatarUrl = StockParse.str(author?["avatarUrl"])
         let parent = StockParse.int64(raw["parentId"]) ?? 0
         parentId = parent > 0 ? parent : nil
         channelId = StockParse.int64(channel?["id"], raw["channelId"]) ?? 0

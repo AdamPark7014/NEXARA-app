@@ -19,6 +19,7 @@ struct ChatView: View {
     @StateObject private var store = ChatStore()
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var sinMovimiento
+    @Environment(\.nxAbrirPersona) private var abrirPersona
 
     @State private var visible = false
     @State private var listQuery = ""
@@ -60,7 +61,7 @@ struct ChatView: View {
                     ChatDestino(store: store)
                 }
         }
-        .environment(\.openURL, OpenURLAction { ChatLinks.handle($0) })
+        .environment(\.openURL, OpenURLAction { ChatLinks.handle($0, abrirPersona: abrirPersona) })
         .onAppear {
             visible = true
             store.setScreenActive(scenePhase == .active)
@@ -159,13 +160,8 @@ struct ChatView: View {
                 .accessibilityIdentifier("chat-buscar")
             filterRow
             if store.showMentions {
-                ChatMentionsPanel(
-                    loading: store.mentionsLoading,
-                    mentions: store.mentions,
-                    onRetry: { Task { await store.loadMentions() } }
-                )
-            }
-            if store.loading {
+                ChatMentionsPanel(store: store)
+            } else if store.loading {
                 ChatV2EsqueletoLista()
             } else {
                 resultados
@@ -173,8 +169,8 @@ struct ChatView: View {
         }
     }
 
-    /// Android `ChatFilterRow`: un filtro a la vez (tocar el activo vuelve a «Todos») y «Menciones» abre el
-    /// directorio de personas y entidades. Las cifras salen de una sola fuente (`ChatV2Rules.conteoDeFiltro`).
+    /// Android `ChatFilterRow`: un filtro a la vez (tocar el activo vuelve a «Todos») y «@ Menciones» enseña
+    /// los mensajes donde me arrobaron, en lugar de la lista. Las cifras salen de una sola fuente (`ChatV2Rules.conteoDeFiltro`).
     private var filterRow: some View {
         NxFilterBar {
             ForEach(ChatListFilter.allCases) { filter in
@@ -184,9 +180,14 @@ struct ChatView: View {
                 NxFilterPill(
                     label: filter.label,
                     count: count == 0 || !filter.conConteo ? nil : count,
-                    selected: listFilter == filter
+                    selected: !store.showMentions && listFilter == filter
                 ) {
                     NxHaptics.tick()
+                    if store.showMentions {
+                        store.toggleShowMentions()
+                        listFilter = filter
+                        return
+                    }
                     listFilter = (listFilter == filter && filter != .todos) ? .todos : filter
                 }
                 }
@@ -281,7 +282,8 @@ struct ChatView: View {
                     onAbrir: { store.selectChannel(canal) },
                     onFijar: { store.toggleFavorite(canal.id) },
                     onLeido: { store.marcarLeido(canal.id) },
-                    onSilenciar: { store.alternarSilencio(canal.id) }
+                    onSilenciar: { store.alternarSilencio(canal.id) },
+                    onFoto: { tocarFoto(canal) }
                 )
                 .nxRenglonAbierto(Int(canal.id))
             }
@@ -289,6 +291,15 @@ struct ChatView: View {
     }
 
     // MARK: Acciones
+
+    /// Un directo abre la ficha de esa persona; un grupo o canal, su info.
+    private func tocarFoto(_ canal: ChatChannelRow) {
+        if canal.isDirect, let persona = canal.peerId, let abrirPersona {
+            abrirPersona(persona)
+        } else {
+            store.abrirInfo(de: canal)
+        }
+    }
 
     private func launchMessageSearch() {
         guard trimmedQuery.count >= 2 else { return }

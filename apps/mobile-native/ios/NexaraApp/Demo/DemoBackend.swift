@@ -396,6 +396,8 @@ extension DemoStore {
         switch sub {
         case "navigation":
             return reply(fxNavigation())
+        case "persona":
+            return reply(fxPersona(intAt(parts, 2) ?? DemoMode.meId))
         case "board":
             if parts.count >= 3, parts[2] == "asignadas-por-mi" { return reply(fxAsignadasPorMi(now: now)) }
             if let id = intAt(parts, 2) {
@@ -881,6 +883,8 @@ extension DemoStore {
             return reply(fxColleagues(query: query["q"] ?? ""))
         case "mentions":
             return reply(fxMentions(query: query["q"] ?? ""))
+        case "mis-menciones":
+            return reply(fxMisMenciones())
         case "search":
             let channel = query["channelId"].flatMap { Int($0) }
             return reply(fxChatSearch(query: query["q"] ?? "", channelId: channel))
@@ -914,6 +918,14 @@ extension DemoStore {
         case ("GET", "messages"):
             let parent = query["parentId"].flatMap { Int($0) }
             return reply(fxChatMessages(channelId: id, parentId: parent))
+        case ("GET", "mencionables"):
+            return reply(fxMencionables(id))
+        case ("GET", "compartido"):
+            return reply(fxCompartido(tipo: query["tipo"] ?? "fotos"))
+        case ("POST", "members"):
+            return reply(cambiarMiembro(channelId: id, userId: (json["userId"] as? NSNumber)?.intValue ?? 0, agregar: true, now: now))
+        case ("DELETE", "members"):
+            return reply(cambiarMiembro(channelId: id, userId: intAt(parts, 4) ?? 0, agregar: false, now: now))
         case ("GET", "pins"):
             return reply(fxChatPins(channelId: id))
         case ("POST", "messages"):
@@ -951,6 +963,8 @@ extension DemoStore {
         guard let id = intAt(parts, 2) else { return empty() }
         let action = parts.count > 3 ? parts[3] : ""
         switch (method, action) {
+        case ("GET", "reads"):
+            return reply(fxLecturas(messageId: id))
         case ("POST", "reactions"):
             let emoji = json["emoji"] as? String ?? "👍"
             applyReaction(messageId: id, emoji: emoji, userId: DemoMode.meId, minutesAgo: 0)

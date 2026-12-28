@@ -19,6 +19,15 @@ final class ChatMencionesBorradorTests: XCTestCase {
         )
     }
 
+    func testLasMencionesPuestasEnOtroOrdenTambienLlevanSuCodigo() {
+        let luis = ChatMarkup.MencionBorrador(visible: "@Luis", token: "[@Luis](user:5)")
+        let ana = ChatMarkup.MencionBorrador(visible: "@Ana", token: "[@Ana](user:3)")
+        let anaLopez = ChatMarkup.MencionBorrador(visible: "@Ana López", token: "[@Ana López](user:4)")
+        // Luis se eligió primero, pero Ana quedó escrita antes.
+        XCTAssertEqual(ChatMarkup.aMarkdown("@Ana y @Luis", [luis, ana]), "[@Ana](user:3) y [@Luis](user:5)")
+        XCTAssertEqual(ChatMarkup.aMarkdown("@Ana López y @Ana", [ana, anaLopez]), "[@Ana López](user:4) y [@Ana](user:3)")
+    }
+
     func testSiSeBorroLaMencionSeMandaComoTexto() {
         let m = ChatMarkup.MencionBorrador(visible: "@Ana", token: "[@Ana](user:3)")
         XCTAssertEqual(ChatMarkup.aMarkdown("hola a todos", [m]), "hola a todos")

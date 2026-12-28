@@ -25,6 +25,8 @@ struct ChatV2FilaCanal: View {
     let onFijar: () -> Void
     let onLeido: () -> Void
     let onSilenciar: () -> Void
+    /// Tocar la foto: la ficha de la persona o la info del grupo.
+    var onFoto: (() -> Void)? = nil
 
     private var hayNoLeidos: Bool { canal.unreadCount > 0 || canal.unread }
 
@@ -50,6 +52,16 @@ struct ChatV2FilaCanal: View {
                 contenido
             }
             .buttonStyle(NxPressableStyle())
+            // La foto tiene su propio toque, encima del de la fila.
+            .overlay(alignment: .leading) {
+                if let onFoto {
+                    Button(action: onFoto) {
+                        Color.clear.frame(width: NxSpacing.screenH + 58).frame(maxHeight: .infinity).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(canal.isDirect ? "Ver la ficha de \(canal.name)" : "Ver la info de \(canal.name)")
+                }
+            }
         }
         // La vista previa del menú es un rectángulo: sin esto, iOS 26 recorta cada fila con esquinas redondeadas y la
         // lista agrupada parece una pila de píldoras.

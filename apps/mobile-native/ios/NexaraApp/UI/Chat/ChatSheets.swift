@@ -309,9 +309,9 @@ struct ChatEditMessageSheet: View {
     }
 }
 
-// MARK: - Compañeros (mensaje directo e invitar)
+// MARK: - Compañeros (mensaje directo y agregar al grupo)
 
-/// Android `ColleaguesPickerDialog`: «Mensaje directo» o «Invitar miembro». Hoja única (alta): buscador
+/// Android `ColleaguesPickerDialog`: «Mensaje directo» o «Agregar al grupo». Hoja única (alta): buscador
 /// y la lista de personas en un grupo de filas con el mismo sangrado.
 struct ChatColleaguesSheet: View {
     let title: String
@@ -386,7 +386,7 @@ struct ChatEntityPickerSheet: View {
 
     @State private var query = ""
 
-    /// Pestaña activa (las nueve de la web, en su mismo orden).
+    /// Pestaña activa (las de la web, en su mismo orden).
     private var pestana: ChatPestanaLigar {
         ChatLigas.pestanas.first { $0.kind == kind } ?? ChatLigas.pestanas[0]
     }
@@ -461,54 +461,72 @@ struct ChatEntityPickerSheet: View {
 
 // MARK: - Menciones de la lista
 
-/// Android `MentionsPanel`: directorio «Personas y entidades (@)».
+/// «@ Menciones»: los mensajes donde me arrobaron, del más nuevo al más viejo. Tocar uno abre la conversación ahí mismo.
 struct ChatMentionsPanel: View {
-    let loading: Bool
-    let mentions: [ChatMentionRow]
-    let onRetry: () -> Void
+    @ObservedObject var store: ChatStore
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Personas y entidades (@)")
-                .font(NxType.bodyMedium.weight(.semibold))
-                .foregroundStyle(NxColors.fg)
-            if loading {
-                HStack(spacing: 8) {
-                    ProgressView().tint(NxColors.brand)
-                    Text("Cargando menciones…")
-                        .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.muted)
-                }
-            } else if mentions.isEmpty {
-                Text("Sin resultados")
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.muted)
-                Button("Reintentar", action: onRetry)
-                    .buttonStyle(ChatTextButtonStyle())
-            } else {
-                ForEach(mentions.prefix(8)) { mention in
-                    HStack(alignment: .top, spacing: 8) {
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(mention.label)
-                                .font(NxType.bodyMedium.weight(.medium))
-                                .foregroundStyle(NxColors.fg)
-                                .lineLimit(1)
-                            Text(mention.subtitle)
-                                .font(NxType.bodySmall)
-                                .foregroundStyle(NxColors.muted)
-                                .lineLimit(1)
-                        }
-                        Spacer(minLength: 0)
-                        Text(ChatLigas.etiquetaDeKind(mention.kind))
-                            .font(NxType.labelSmall)
-                            .foregroundStyle(NxColors.brandText)
+        VStack(spacing: 12) {
+            if let error = store.mentionsError {
+                NxErrorBlock(message: error) { Task { await store.loadMentions() } }
+            }
+            if !store.mentions.isEmpty {
+                NxAgrupada(vidrio: true) {
+                    ForEach(Array(store.mentions.enumerated()), id: \.element.id) { indice, hit in
+                        if indice > 0 { ChatV2Divisor() }
+                        renglon(hit)
                     }
                 }
+                if store.mentionsHayMas {
+                    Button(store.mentionsLoading ? "Cargando…" : "Ver más antiguas") { Task { await store.loadMentions(mas: true) } }
+                        .buttonStyle(ChatTextButtonStyle())
+                        .disabled(store.mentionsLoading)
+                }
+            } else if store.mentionsLoading {
+                NxSkeletonList(itemCount: 4, itemHeight: 72)
+            } else if store.mentionsError == nil {
+                NxEmptyState(
+                    title: "Nadie te ha mencionado",
+                    subtitle: "Cuando alguien escriba @ y tu nombre, el mensaje sale aquí.",
+                    systemImage: "at"
+                )
             }
         }
-        .padding(NxSpacing.screenH)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .nxCardSurface(radius: NxRadius.l, elevation: 1)
+        .accessibilityIdentifier("chat-menciones")
+    }
+
+    private func renglon(_ hit: ChatSearchHit) -> some View {
+        Button { Task { await store.abrirMencion(hit) } } label: {
+            HStack(alignment: .top, spacing: 12) {
+                NxAvatar(nombre: hit.authorName, url: hit.authorAvatarUrl.nilIfEmpty, size: 44, estilo: .persona)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(hit.authorName.nilIfEmpty ?? "Usuario")
+                            .font(NxV2Type.cuerpoFuerte)
+                            .foregroundStyle(NxColors.fg)
+                            .lineLimit(1)
+                        Spacer(minLength: 0)
+                        Text(ChatTime.channelTime(hit.createdAt)).font(NxV2Type.nota).foregroundStyle(NxColors.muted)
+                    }
+                    Text((hit.parentId == nil ? "" : "En un hilo de ") + ChatChannelKind.prefix(hit.channelKind) + hit.displayChannel)
+                        .font(NxV2Type.nota)
+                        .foregroundStyle(NxColors.brandText)
+                        .lineLimit(1)
+                    Text(ChatMarkup.readable(hit.body).nilIfEmpty ?? hit.attachmentName.nilIfEmpty ?? "Adjunto")
+                        .font(NxV2Type.secundario)
+                        .foregroundStyle(NxColors.fg2)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                }
+            }
+            .padding(.horizontal, NxSpacing.screenH)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(NxPressableStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
     }
 }
 

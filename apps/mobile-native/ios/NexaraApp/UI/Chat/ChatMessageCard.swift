@@ -4,8 +4,7 @@ import UIKit
 // Burbuja de mensaje y piezas de la conversación — paridad Android `ChatMessageCard`, `ReactionChips`,
 // `PinnedMessagesSection`, `ChatDateDivider`, `ChatUnreadDivider` y `ReactionsBottomSheetContent`
 // (`ui/chat/ChatScreen.kt`), con la dirección v2 (04-12-2026): fondo plano, burbujas de radio 18 a un máximo
-// del 82 % del ancho, responder deslizando a la derecha, tres reacciones al mantener pulsado, cita de la
-// respuesta dentro de la burbuja, nota de voz con velocidad y la cotización como tarjeta accionable.
+// del 82 % del ancho, responder deslizando a la derecha, tres reacciones al mantener pulsado, nota de voz con velocidad y la cotización como tarjeta accionable.
 
 /// Lo que se puede hacer con un mensaje. Lo arma la pantalla que lo aloja (conversación o hilo).
 struct ChatMessageActions {
@@ -26,6 +25,8 @@ struct ChatMessageActions {
     /// El menú premium (barra de reacciones, mensaje enfocado y acciones) al mantener pulsado. `nil`: el menú nativo de
     /// siempre (`contextMenu`), que es el que usa el hilo.
     var onMenu: ((ChatMessageRow) -> Void)? = nil
+    /// «Info del mensaje»: quién lo vio y quién no (27-12-2026). También deslizando a la izquierda.
+    var onInfo: ((ChatMessageRow) -> Void)? = nil
 }
 
 /// Las tres reacciones del menú NATIVO de mantener pulsado (el del hilo). El menú premium de la conversación usa las
@@ -68,63 +69,69 @@ struct ChatV2AnchoMaximo: Layout {
     }
 }
 
-// MARK: - Responder deslizando
+// MARK: - Deslizar un mensaje
 
-/// Deslizar un mensaje hacia la derecha lo responde (abre el hilo con la respuesta apuntada). Con VoiceOver el
-/// mismo gesto es la acción «Responder» del mensaje.
+/// Deslizar a la derecha responde; a la izquierda, la info del mensaje (quién lo vio), como en WhatsApp. `nil` = ese lado
+/// no hace nada. Con VoiceOver son las acciones «Responder» e «Info del mensaje».
 struct ChatV2Deslizable<Content: View>: View {
-    let onResponder: () -> Void
+    let onResponder: (() -> Void)?
+    let onInfo: (() -> Void)?
     let content: Content
 
+    /// Positivo a la derecha, negativo a la izquierda.
     @State private var desplazamiento: CGFloat = 0
     @State private var avisado = false
     @Environment(\.accessibilityReduceMotion) private var sinMovimiento
 
-    init(onResponder: @escaping () -> Void, @ViewBuilder content: () -> Content) {
+    init(onResponder: (() -> Void)?, onInfo: (() -> Void)? = nil, @ViewBuilder content: () -> Content) {
         self.onResponder = onResponder
+        self.onInfo = onInfo
         self.content = content()
     }
 
-    private var progreso: Double {
-        Double(min(desplazamiento / ChatV2Rules.umbralResponder, 1))
-    }
+    private var pasoElUmbral: Bool { abs(desplazamiento) >= ChatV2Rules.umbralResponder }
 
     var body: some View {
         content
             .offset(x: desplazamiento)
-            .background(alignment: .leading) {
-                Image(systemName: "arrowshape.turn.up.left.fill")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(NxColors.brandText)
-                    .frame(width: 32, height: 32)
-                    .background(NxColors.brandSoft, in: Circle())
-                    .scaleEffect(0.6 + 0.4 * progreso)
-                    .opacity(progreso)
-                    .accessibilityHidden(true)
-            }
+            .background(alignment: .leading) { senal("arrowshape.turn.up.left.fill", avance: desplazamiento) }
+            .background(alignment: .trailing) { senal("info.circle.fill", avance: -desplazamiento) }
             .simultaneousGesture(
                 DragGesture(minimumDistance: 24, coordinateSpace: .local)
                     .onChanged { valor in
                         let ancho = valor.translation.width
                         let alto = valor.translation.height
-                        guard abs(ancho) > abs(alto) || desplazamiento > 0 else { return }
-                        desplazamiento = min(max(ancho, 0), ChatV2Rules.maximoDeslizarResponder)
-                        if desplazamiento >= ChatV2Rules.umbralResponder, !avisado {
+                        guard abs(ancho) > abs(alto) || desplazamiento != 0 else { return }
+                        let tope = ChatV2Rules.maximoDeslizarResponder
+                        desplazamiento = min(max(ancho, onInfo == nil ? 0 : -tope), onResponder == nil ? 0 : tope)
+                        if pasoElUmbral, !avisado {
                             avisado = true
                             NxHaptics.tick()
                         }
                     }
                     .onEnded { _ in
-                        let dispara = desplazamiento >= ChatV2Rules.umbralResponder
+                        let accion = pasoElUmbral ? (desplazamiento > 0 ? onResponder : onInfo) : nil
                         avisado = false
                         if sinMovimiento {
                             desplazamiento = 0
                         } else {
                             withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { desplazamiento = 0 }
                         }
-                        if dispara { onResponder() }
+                        accion?()
                     }
             )
+    }
+
+    private func senal(_ simbolo: String, avance: CGFloat) -> some View {
+        let progreso = Double(min(max(avance, 0) / ChatV2Rules.umbralResponder, 1))
+        return Image(systemName: simbolo)
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(NxColors.brandText)
+            .frame(width: 32, height: 32)
+            .background(NxColors.brandSoft, in: Circle())
+            .scaleEffect(0.6 + 0.4 * progreso)
+            .opacity(progreso)
+            .accessibilityHidden(true)
     }
 }
 
@@ -150,14 +157,13 @@ struct ChatMessageCard: View {
     /// El manejador de ligas de la conversación (`ChatLinks.handle`); las ligas del texto lo llaman a través del filtro
     /// del menú abierto.
     @Environment(\.openURL) private var abrirLiga
+    @Environment(\.nxAbrirPersona) private var abrirPersona
     let currentUserId: Int64
     var pinned = false
     var compact = false
     var showThreadHint = true
     /// En un mensaje directo el nombre de la otra persona no se repite sobre cada burbuja.
     var mostrarAutor = true
-    /// El mensaje al que responde este (se ve dentro de la burbuja, en el hilo).
-    var cita: ChatV2Rules.Cita? = nil
     /// Leyendo «Todo» en una sala: el carril del mensaje.
     var carril: ChatCarril? = nil
     let actions: ChatMessageActions
@@ -165,6 +171,10 @@ struct ChatMessageCard: View {
     /// Una respuesta que Nexi publicó en el grupo no es de nadie del canal: nunca «mía».
     private var isOwn: Bool { !msg.asistente && msg.authorId == currentUserId }
     private var canThread: Bool { msg.isRoot }
+    /// De quién se abre la ficha al tocar su foto o su nombre: ni Nexi ni el cliente del portal tienen.
+    private var autorConFicha: Int64? {
+        !msg.asistente && msg.portalAutor.isEmpty && msg.authorId > 0 ? msg.authorId : nil
+    }
     /// «Eliminar» en el menú: el CEO cualquiera; los demás solo su mensaje, en las primeras 24 horas y sin el del asistente
     /// ni el del cliente del portal. El servidor vuelve a decidir (403).
     private var puedeEliminar: Bool { ChatAtajos.puedeEliminar(msg, miId: currentUserId) }
@@ -225,6 +235,8 @@ struct ChatMessageCard: View {
                         .accessibilityHidden(true)
                 } else {
                     NxAvatar(nombre: msg.authorName, url: msg.authorAvatarUrl.nilIfEmpty, size: 30, estilo: .persona)
+                        .nxAbrePersona(autorConFicha, msg.authorName)
+                        // VoiceOver la abre con la acción «Ver ficha» del mensaje.
                         .accessibilityHidden(true)
                 }
             }
@@ -294,9 +306,6 @@ struct ChatMessageCard: View {
             VStack(alignment: .leading, spacing: 4) {
                 if let carril { ChatEtiquetaCarril(carril: carril, color: metaText) }
                 header
-                if let cita {
-                    citaView(cita)
-                }
                 if let reenviado = reenvio {
                     ChatEncabezadoReenviado(encabezado: reenviado.encabezado, color: metaText)
                 }
@@ -338,7 +347,7 @@ struct ChatMessageCard: View {
         .overlay { if !isOwn { bubbleShape.strokeBorder(NxColors.border, lineWidth: 1) } }
     }
 
-    // MARK: Cabecera y cita
+    // MARK: Cabecera
 
     @ViewBuilder
     private var header: some View {
@@ -360,6 +369,10 @@ struct ChatMessageCard: View {
                         .foregroundStyle(NxTintas.textoDePersona(msg.authorName.nilIfEmpty ?? "Usuario"))
                         .lineLimit(1)
                         .truncationMode(.tail)
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            siNoBloqueado { if let abrirPersona, let autorConFicha { abrirPersona(autorConFicha) } }
+                        }
                 }
                 if pinned || msg.isPinned {
                     Image(systemName: "pin")
@@ -369,34 +382,6 @@ struct ChatMessageCard: View {
                 }
             }
         }
-    }
-
-    /// La cita de la respuesta: barra de marca, autor y las primeras palabras del mensaje.
-    private func citaView(_ cita: ChatV2Rules.Cita) -> some View {
-        HStack(alignment: .top, spacing: 8) {
-            Capsule()
-                .fill(isOwn ? Color.white : NxColors.brand)
-                .frame(width: 3)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(cita.autor)
-                    .font(NxV2Type.notaFuerte)
-                    .foregroundStyle(accent)
-                    .lineLimit(1)
-                Text(cita.texto)
-                    .font(NxV2Type.nota)
-                    .foregroundStyle(isOwn ? ChatColores.metaPropia : NxColors.fg2)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .padding(8)
-        .background(
-            isOwn ? Color.white.opacity(0.16) : NxColors.surface.opacity(0.7),
-            in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
-        )
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Respuesta a \(cita.autor): \(cita.texto)")
-        .accessibilityIdentifier("chat-cita")
     }
 
     // MARK: Acciones
@@ -422,6 +407,12 @@ struct ChatMessageCard: View {
         }
         if canThread && msg.replyCount > 0 {
             lista.append((titulo: "Ver hilo", accion: { actions.onOpenThread(msg) }))
+        }
+        if let info = actions.onInfo {
+            lista.append((titulo: "Info del mensaje", accion: { info(msg) }))
+        }
+        if !isOwn, let abrirPersona, let autorConFicha {
+            lista.append((titulo: "Ver ficha de \(msg.authorName)", accion: { abrirPersona(autorConFicha) }))
         }
         return lista
     }
@@ -463,6 +454,13 @@ struct ChatMessageCard: View {
                 NxHaptics.tick()
             } label: {
                 Label("Copiar texto", systemImage: "doc.on.doc")
+            }
+        }
+        if let info = actions.onInfo {
+            Button {
+                info(msg)
+            } label: {
+                Label("Info del mensaje", systemImage: "info.circle")
             }
         }
         if isOwn && !esNota {
@@ -896,5 +894,6 @@ struct ChatReactorsSheet: View {
         .padding(.horizontal, NxSpacing.screenH)
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+        .nxAbrePersona(user.id, user.nombre)
     }
 }

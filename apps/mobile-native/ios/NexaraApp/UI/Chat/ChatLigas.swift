@@ -143,10 +143,9 @@ enum ChatLigas {
     static let sinAcceso = "Sin acceso"
     static let noSePudoCargar = "No se pudo cargar"
 
-    /// Orden del selector «Ligar»: el mismo de la web, lo que más se liga primero.
+    /// Orden del selector «Ligar»: el mismo de la web, lo que más se liga primero. Las personas no van aquí: se arroban (@).
     static let pestanas: [ChatPestanaLigar] = [
         ChatPestanaLigar(kind: "ACTIVITY", etiqueta: "Actividades", buscar: "Buscar por AN, título o estado…"),
-        ChatPestanaLigar(kind: "USER", etiqueta: "Personas", buscar: "Buscar por nombre o correo…"),
         ChatPestanaLigar(kind: "QUOTE", etiqueta: "Cotizaciones", buscar: "Folio, cliente o proyecto…"),
         ChatPestanaLigar(kind: "ATTENDANCE", etiqueta: "Asistencia", buscar: "¿De quién? (hoy)"),
         ChatPestanaLigar(kind: "CLIENT", etiqueta: "Clientes", buscar: "Nombre o razón social…"),

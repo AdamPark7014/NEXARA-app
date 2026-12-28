@@ -189,6 +189,38 @@ final class ChatRepository {
         return raw.map(ChatMessageRow.init).filter { $0.id > 0 }
     }
 
+    // MARK: Info de la conversación, la @ y las menciones (27-12-2026)
+
+    /// DELETE `chat/channels/:id/members/:userId`. Devuelve la ficha del canal.
+    func quitarMiembro(channelId: Int64, userId: Int64) async throws -> ChatChannelDetail {
+        ChatChannelDetail(raw: ConsoleHelpers.decodeMap(try await api.deleteData("chat/channels/\(channelId)/members/\(userId)")))
+    }
+
+    /// GET `chat/channels/:id/mencionables`: a quién se le puede poner una @ aquí.
+    func mencionables(channelId: Int64) async throws -> [ChatMencionable] {
+        ApiClient.decodeMapList(try await api.get("chat/channels/\(channelId)/mencionables")).map(ChatMencionable.init).filter { $0.id > 0 }
+    }
+
+    /// GET `chat/channels/:id/compartido`: fotos, links o archivos, del más nuevo al más viejo.
+    func compartido(channelId: Int64, tipo: ChatTipoCompartido, antesDe: Int64? = nil) async throws -> ChatCompartidoPagina {
+        var q = ["tipo": tipo.rawValue]
+        if let antesDe { q["beforeId"] = String(antesDe) }
+        return ChatCompartidoPagina(raw: ConsoleHelpers.decodeMap(try await api.get("chat/channels/\(channelId)/compartido", query: q)))
+    }
+
+    /// GET `chat/messages/:id/reads`: quién vio un mensaje MÍO.
+    func lecturas(messageId: Int64) async throws -> ChatLecturas {
+        ChatLecturas(raw: ConsoleHelpers.decodeMap(try await api.get("chat/messages/\(messageId)/reads")))
+    }
+
+    /// GET `chat/mis-menciones`: los mensajes donde me arrobaron, con su conversación.
+    func misMenciones(antesDe: Int64? = nil) async throws -> (mensajes: [ChatSearchHit], hayMas: Bool) {
+        let q = antesDe.map { ["beforeId": String($0)] } ?? [:]
+        let raw = ConsoleHelpers.decodeMap(try await api.get("chat/mis-menciones", query: q))
+        let mensajes = ((raw["messages"] as? [[String: Any]]) ?? []).map(ChatSearchHit.init).filter { $0.id > 0 }
+        return (mensajes, ChatJSON.bool(raw["hasMore"]))
+    }
+
     /// GET `chat/mentions`. Sin `kind` devuelve personas, actividades y evidencias.
     func mentions(query: String? = nil, kind: String? = nil) async throws -> [ChatMentionRow] {
         var q: [String: String] = [:]

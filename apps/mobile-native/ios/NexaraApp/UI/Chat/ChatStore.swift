@@ -191,10 +191,18 @@ final class ChatStore: ObservableObject {
     /// Aviso de abajo de la lista («Silenciaste operaciones» con su «Deshacer»).
     @Published var avisoLista: ChatAvisoLista?
 
-    // MARK: Panel «Menciones» de la lista
+    // MARK: «@ Menciones» de la lista: los mensajes donde me arrobaron (27-12-2026)
     @Published private(set) var showMentions = false
-    @Published private(set) var mentions: [ChatMentionRow] = []
+    @Published private(set) var mentions: [ChatSearchHit] = []
     @Published private(set) var mentionsLoading = false
+    @Published private(set) var mentionsHayMas = false
+    @Published private(set) var mentionsError: String?
+
+    // MARK: La @ y la info de la conversación (27-12-2026)
+    /// A quién se le puede poner una @ en la conversación abierta.
+    @Published private(set) var mencionables: [ChatMencionable] = []
+    /// La info de la conversación está a la vista (tocar el encabezado).
+    @Published var verInfo = false
 
     // MARK: Selector «Mencionar actividad / evidencia»
     @Published var showEntityPicker = false
@@ -252,7 +260,6 @@ final class ChatStore: ObservableObject {
     private var polling = false
     private var colleaguesRequest = 0
     private var entityRequest = 0
-    private var mentionsRequest = 0
     /// Junta en una sola petición las tarjetas que piden la carga, el sondeo y el socket.
     private var ligasTask: Task<Void, Never>?
     /// Refs pedidas y sin respuesta todavía.
@@ -281,6 +288,14 @@ final class ChatStore: ObservableObject {
         if slug == "general" || slug == "anuncios" { return false }
         return channelDetail?.supervised != true
     }
+
+    /// «Agregar al grupo»: nunca en un directo ni donde solo se lee; lo demás lo decide la API.
+    var puedeAgregar: Bool {
+        guard let channel = selectedChannel, !channel.isDirect, let detail = channelDetail else { return false }
+        return !detail.readOnly && detail.puedeAgregar
+    }
+
+    static let textoAlSalir = "Dejarás de recibir sus mensajes y desaparecerá de tu lista. Si es un canal abierto podrás volver a entrar; si es un grupo privado, alguien tendrá que agregarte."
 
     /// Silenciar exige membresía real: ni supervisado ni solo lectura.
     var canMuteChannel: Bool {
@@ -512,6 +527,9 @@ final class ChatStore: ObservableObject {
         carriles = []
         carrilActivo = nil
         guardiaPendiente = nil
+        verInfo = false
+        mencionables = []
+        Task { await cargarMencionables(channel.id) }
         if ChatSalaRules.esSala(channel.slug) { Task { await cargarCarriles(channelId: channel.id) } }
         if screenActive { ActiveConversation.shared.set(channel.id) }
         Task {
@@ -565,6 +583,38 @@ final class ChatStore: ObservableObject {
         editingMessage = nil
         showInviteMember = false
         showEditTopic = false
+        verInfo = false
+        mencionables = []
+    }
+
+    // MARK: Info de la conversación y la @ (27-12-2026)
+
+    private func cargarMencionables(_ channelId: Int64) async {
+        guard let lista = try? await ChatRepository.shared.mencionables(channelId: channelId),
+              selectedChannel?.id == channelId else { return }
+        mencionables = lista
+    }
+
+    /// Tocar la foto de un grupo en la lista: abre la conversación con su info encima.
+    func abrirInfo(de channel: ChatChannelRow) {
+        selectChannel(channel)
+        Task {
+            // La hoja se presenta cuando la conversación ya terminó de entrar.
+            try? await Task.sleep(for: .milliseconds(600))
+            if selectedChannel?.id == channel.id { verInfo = true }
+        }
+    }
+
+    /// «Ver en el chat» desde lo compartido: va al mensaje y, si es una respuesta, abre su hilo.
+    func irAlMensaje(canalId: Int64, mensajeId: Int64, padreId: Int64?) async {
+        guard selectedChannel?.id == canalId else { return }
+        let objetivo = padreId ?? mensajeId
+        if messages.contains(where: { $0.id == objetivo }) {
+            jumpTargetId = objetivo
+        } else {
+            await jumpToMessage(channelId: canalId, messageId: objetivo)
+        }
+        if let padreId, let raiz = messages.first(where: { $0.id == padreId }) { openThread(raiz) }
     }
 
     // MARK: Mensajes
@@ -750,17 +800,33 @@ final class ChatStore: ObservableObject {
 
     func toggleShowMentions() {
         showMentions.toggle()
-        if showMentions && mentions.isEmpty { Task { await loadMentions() } }
+        if showMentions { Task { await loadMentions() } }
     }
 
-    func loadMentions(query: String? = nil) async {
-        mentionsRequest += 1
-        let request = mentionsRequest
+    func loadMentions(mas: Bool = false) async {
+        guard !mentionsLoading else { return }
         mentionsLoading = true
-        let list = try? await ChatRepository.shared.mentions(query: query)
-        guard request == mentionsRequest else { return }
-        if let list { mentions = list }
+        mentionsError = nil
+        do {
+            let pagina = try await ChatRepository.shared.misMenciones(antesDe: mas ? mentions.last?.id : nil)
+            let previos = mas ? mentions : []
+            let vistos = Set(previos.map(\.id))
+            mentions = previos + pagina.mensajes.filter { !vistos.contains($0.id) }
+            mentionsHayMas = pagina.hayMas
+        } catch {
+            mentionsError = error.toUserMessage(fallback: "No se pudieron cargar tus menciones")
+        }
         mentionsLoading = false
+    }
+
+    /// Abre la conversación en el mensaje donde me arrobaron; si ya no se puede, lo dice ahí mismo.
+    func abrirMencion(_ hit: ChatSearchHit) async {
+        searchError = nil
+        await openSearchHit(hit)
+        if let motivo = searchError {
+            mentionsError = motivo
+            searchError = nil
+        }
     }
 
     func openEntityPicker(kind: String) {
@@ -785,11 +851,6 @@ final class ChatStore: ObservableObject {
         guard request == entityRequest else { return }
         if let list { entityMentions = list }
         entityMentionsLoading = false
-    }
-
-    /// `@…` mientras se escribe (la web): personas que se pueden mencionar.
-    func userMentions(query: String) async -> [ChatMentionRow] {
-        (try? await ChatRepository.shared.mentions(query: query, kind: "USER")) ?? []
     }
 
     // MARK: Enviar
@@ -1351,7 +1412,7 @@ final class ChatStore: ObservableObject {
             return true
         } catch {
             channelActionLoading = false
-            channelActionError = error.toUserMessage(fallback: "No se pudo salir del canal")
+            channelActionError = error.toUserMessage(fallback: "No se pudo salir del grupo")
             return false
         }
     }
@@ -1426,7 +1487,6 @@ final class ChatStore: ObservableObject {
     func setShowInviteMember(_ show: Bool) {
         channelActionError = nil
         showInviteMember = show
-        if show { Task { await loadColleagues(query: nil) } }
     }
 
     func setShowCreateChannel(_ show: Bool) {
@@ -1504,18 +1564,30 @@ final class ChatStore: ObservableObject {
         }
     }
 
-    func inviteMember(userId: Int64) async {
-        guard let channelId = selectedChannel?.id, userId > 0 else { return }
+    /// «Agregar al grupo». El aviso «Ana agregó a Luis» lo escribe el servidor: aquí solo se trae.
+    func agregarMiembro(_ userId: Int64) async -> Bool {
+        await cambiarMiembros(fallo: "No se pudo agregar al grupo") { try await ChatRepository.shared.addMember(channelId: $0, userId: userId) }
+    }
+
+    @discardableResult
+    func quitarMiembro(_ userId: Int64) async -> Bool {
+        await cambiarMiembros(fallo: "No se pudo quitar del grupo") { try await ChatRepository.shared.quitarMiembro(channelId: $0, userId: userId) }
+    }
+
+    private func cambiarMiembros(fallo: String, _ cambio: (Int64) async throws -> ChatChannelDetail) async -> Bool {
+        guard let channelId = selectedChannel?.id, !channelActionLoading else { return false }
         channelActionLoading = true
         channelActionError = nil
+        defer { channelActionLoading = false }
         do {
-            let detail = try await ChatRepository.shared.addMember(channelId: channelId, userId: userId)
-            applyDetail(detail, channelId: channelId)
-            showInviteMember = false
+            applyDetail(try await cambio(channelId), channelId: channelId)
         } catch {
-            channelActionError = error.toUserMessage(fallback: "No se pudo invitar al miembro")
+            channelActionError = error.toUserMessage(fallback: fallo)
+            return false
         }
-        channelActionLoading = false
+        await refreshMessages(channelId: channelId)
+        await cargarMencionables(channelId)
+        return true
     }
 
     /// Poner (`data`) o quitar (`nil`) la foto del canal: se sube con `chat/upload` y se fija.
@@ -1631,11 +1703,22 @@ final class ChatStore: ObservableObject {
             if let actual = selectedChannel, actual.id == id { selectedChannel = ChatIconoCanal.mezclar(actual, payload) }
         case "chat:members-changed":
             let channelId = StockParse.int64(payload["channelId"]) ?? 0
+            // Me quitaron: la conversación se va de la lista y, si la tenía abierta, se cierra y se dice por qué.
+            if ChatJSON.bool(payload["retirado"]) {
+                let nombre = channels.first(where: { $0.id == channelId })?.name ?? ""
+                channels.removeAll { $0.id == channelId }
+                if channelId > 0, channelId == selectedChannel?.id {
+                    clearChannel()
+                    avisoLista = ChatAvisoLista(mensaje: nombre.isEmpty ? "Ya no estás en esa conversación" : "Ya no estás en \(nombre)")
+                }
+                return
+            }
             Task { await refreshChannels() }
             if channelId > 0, channelId == selectedChannel?.id {
                 Task {
                     await refreshMessages(channelId: channelId)
                     await loadChannelDetail(channelId)
+                    await cargarMencionables(channelId)
                 }
             }
         default:

@@ -650,6 +650,7 @@ struct ChatMosaicoAdjuntar: View {
         case .cotizacion: par = (NxProfundidad.botonArriba, NxProfundidad.botonAbajo)
         case .actividad: par = (0x3F9BBE, 0x2B7592)
         case .evidencia: par = (0x8E5A9B, 0x683F74)
+        case .otrasLigas: par = (0x5B6B7A, 0x41505D)
         }
         return LinearGradient(
             colors: [NxColors.rgb(par.0), NxColors.rgb(par.1)],

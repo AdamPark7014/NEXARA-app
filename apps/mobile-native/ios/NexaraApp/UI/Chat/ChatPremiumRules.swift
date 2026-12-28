@@ -654,7 +654,7 @@ enum ChatMenuGuarda {
 
 enum ChatMenuRules {
     enum Accion: Equatable {
-        case responder, reenviar, copiar, fijar, desfijar, verHilo, crearActividad, pasarCarril, editar, verReacciones, eliminar
+        case responder, reenviar, copiar, fijar, desfijar, verHilo, crearActividad, pasarCarril, info, editar, verReacciones, eliminar
     }
 
     /// Las seis reacciones de la barra del menú (maqueta) y las que salen con «más».
@@ -682,6 +682,8 @@ enum ChatMenuRules {
         if esRaiz && respuestas > 0 { lista.append(.verHilo) }
         if puedeCrearActividad { lista.append(.crearActividad) }
         if puedePasarCarril { lista.append(.pasarCarril) }
+        // Quién lo vio y quién no; también deslizando a la izquierda (27-12-2026).
+        lista.append(.info)
         if esPropio && !esNota { lista.append(.editar) }
         if tieneReacciones { lista.append(.verReacciones) }
         if puedeEliminar { lista.append(.eliminar) }
@@ -729,6 +731,7 @@ enum ChatMenuRules {
         case .verHilo: return respuestas > 0 ? "Ver hilo (\(respuestas))" : "Ver hilo"
         case .crearActividad: return "Crear actividad desde este mensaje"
         case .pasarCarril: return "Pasar a otro carril"
+        case .info: return "Info del mensaje"
         case .editar: return "Editar"
         case .verReacciones: return "Ver reacciones"
         case .eliminar: return "Eliminar"
@@ -745,6 +748,7 @@ enum ChatMenuRules {
         case .verHilo: return "bubble.left.and.bubble.right"
         case .crearActividad: return "sparkles"
         case .pasarCarril: return "arrow.left.arrow.right"
+        case .info: return "info.circle"
         case .editar: return "pencil"
         case .verReacciones: return "person.2"
         case .eliminar: return "trash"
@@ -762,6 +766,7 @@ enum ChatMenuRules {
         case .verHilo: return "hilo"
         case .crearActividad: return "actividad"
         case .pasarCarril: return "carril"
+        case .info: return "info"
         case .editar: return "editar"
         case .verReacciones: return "reacciones"
         case .eliminar: return "eliminar"
