@@ -486,6 +486,7 @@ describe('asistente de actividades', () => {
       const correctivo = construirPropuesta({ ...base, tipo: 'servicio', subtipo: 'CORRECTIVO', duracionMin: null }, catalogos, ctx);
       expect(correctivo.payload.tiempoEstimadoMin).toBe(180);
       expect(correctivo.duracionDetalle).toContain('Ida 30 min');
+      expect(correctivo.duracionDetalle).toContain('2 h + Ida 30 min');
       const critico = construirPropuesta({ ...base, tipo: 'servicio', subtipo: 'EMERGENCIA', duracionMin: null, complejidad: 'CRITICA' }, catalogos, ctx);
       expect(critico.payload.tiempoEstimadoMin).toBe(360);
       const piezas = construirPropuesta({ ...base, tipo: 'tarea', subtipo: 'Instalación', duracionMin: null, cantidad: 2, titulo: 'Instalar dos cámaras' }, catalogos, ctx);

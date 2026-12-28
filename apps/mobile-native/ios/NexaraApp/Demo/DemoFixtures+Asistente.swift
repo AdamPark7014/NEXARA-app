@@ -260,7 +260,7 @@ extension DemoStore {
         propuesta["proyectoNuevo"] = proyecto
         propuesta["razonTipo"] = "Es una instalación."
         propuesta["resumen"] = "Proyectos · Instalación para \(DemoData.person(102).nombre) en \(cliente)"
-        propuesta["duracionDetalle"] = "Instalar 8 cámaras 480 min · tope de la jornada: 420 min"
+        propuesta["duracionDetalle"] = "Instalar 8 cámaras 8 h · tope de la jornada: 7 h"
         propuesta["payload"] = payload
         var respuesta = fxAsistenteRespuesta([propuesta], preguntas: [])
         respuesta["altas"] = dj([
@@ -456,7 +456,7 @@ extension DemoStore {
             "indicaciones": indicaciones,
             "responsableOrigen": "dicho",
             "duracionOrigen": "estimada",
-            "duracionDetalle": "Instalar 24 cámaras 1440 min · entre 2 personas",
+            "duracionDetalle": "Instalar 24 cámaras 24 h · entre 2 personas",
             "complejidad": "COMPLEJA",
             "ayudantes": [DemoJSON](),
             "herramientas": [DemoJSON](),

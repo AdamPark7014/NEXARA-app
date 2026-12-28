@@ -994,7 +994,7 @@ internal fun TarjetaPropuesta(
 
             // Lo que casi nunca se toca va plegado, con su resumen a la vista: menos filas de chips en la hoja.
             val resumenMas = listOfNotNull(
-                Complejidad.NIVELES.firstOrNull { it.id == p.complejidad }?.takeIf { !paraMi }?.label?.let { "Complejidad $it".lowercase().replaceFirstChar { c -> c.uppercase() } },
+                Complejidad.NIVELES.firstOrNull { it.id == p.complejidad }?.takeIf { !paraMi }?.label?.lowercase(),
                 CoreActivityKinds.PRIORIDADES.firstOrNull { it.value == p.prioridad }?.label?.let { "prioridad ${it.lowercase()}" },
             ).joinToString(" · ")
             TextButton(
@@ -1005,8 +1005,7 @@ internal fun TarjetaPropuesta(
                     if (masOpciones) "Menos opciones" else "Más opciones" + if (resumenMas.isNotBlank()) " · $resumenMas" else "",
                     color = NxColors.BrandDark,
                     style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 )
             }
             if (masOpciones) {

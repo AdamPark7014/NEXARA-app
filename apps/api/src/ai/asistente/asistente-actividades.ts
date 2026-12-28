@@ -13,6 +13,7 @@
  * - Los nombres mal oídos o mal escritos («talks» por Tox) los empata `nombres.ts` con el
  *   catálogo real; la IA nunca decide un cliente que no existe.
  */
+import { formatearMinutos } from '../../common/expediente/formato-valores';
 import { claveDeTipo, type Complejidad } from '../complejidad/tiempos-tipicos.js';
 import { TRASLADO_APROX, cantidadDelTitulo, estandarDeLectura, tipoDelTitulo } from '../../activities/tiempo-entrega.js';
 import { elegirCliente, mencionaAlCliente, mismoNombreDeCliente } from './elegir-cliente.js';
@@ -840,7 +841,7 @@ export type PropuestaActividad = {
   notaCliente: string | null;
   /** dicha = la dijeron; estimada = la tabla de tiempos (la misma cuenta del alta). */
   duracionOrigen: 'dicha' | 'estimada';
-  /** De qué se compone lo estimado («Servicio correctivo 120 min + Ida 30 min + Vuelta 30 min»). */
+  /** De qué se compone lo estimado («Servicio correctivo 2 h + Ida 30 min + Vuelta 30 min»). */
   duracionDetalle: string | null;
   /** Dijeron un plazo («para el viernes») y el trabajo cabe en un día. */
   cabeEnUnDia?: boolean;
@@ -1711,7 +1712,7 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
   }
   const reparto = [cuantos > 1 && partidas.length ? `entre ${cuantos} personas` : null, diasDeTrabajo > 1 && partidas.length ? `en ${diasDeTrabajo} días` : null].filter(Boolean).join(' y ');
   const duracionDetalle = estimada
-    ? estimada.desglose.map((d) => `${d.concepto} ${d.minutos} min`).join(' + ') + (reparto ? ` · ${reparto}` : '') + (porDia > jornada ? ` · tope de la jornada: ${jornada} min` : '')
+    ? estimada.desglose.map((d) => `${d.concepto} ${formatearMinutos(d.minutos)}`).join(' + ') + (reparto ? ` · ${reparto}` : '') + (porDia > jornada ? ` · tope de la jornada: ${formatearMinutos(jornada)}` : '')
     : null;
   if (elegida && agenda.dia && !agenda.hasta) {
     const llena = avisoCarga(elegida.nombre, cargaDe(elegida.id, agenda.dia, catalogos.cargas), duracion, jornada, agenda.dia, hoy);
