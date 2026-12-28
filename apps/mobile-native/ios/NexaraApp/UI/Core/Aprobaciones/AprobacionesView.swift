@@ -661,10 +661,11 @@ struct AprobacionesView: View {
         }
     }
 
-    /// Lo primero de la bandeja: una firma o, si no hay, algo por decidir.
+    /// Lo primero de la bandeja: una firma, algo por decidir o la primera evidencia que le toca.
     @MainActor private var primero: AprobacionDestino? {
         if let firma = AprobacionesRules.aplicar(modelo.filas, modelo.filtro).first { return AprobacionDestino(id: firma.aprobacionId) }
-        return DecisionesRules.primeraLlave(modelo.decisiones).map(AprobacionDestino.decidir)
+        if let llave = DecisionesRules.primeraLlave(modelo.decisiones) { return AprobacionDestino.decidir(llave) }
+        return BandejaRules.ordenPrevio(modelo.evidencias.teTocan).first.map { AprobacionDestino(id: $0.activityId, esActividad: true) }
     }
 
     @ViewBuilder

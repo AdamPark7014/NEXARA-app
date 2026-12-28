@@ -972,7 +972,8 @@ private struct TeamMemberCard: View {
                 NxProgressBar(valor: min(max(member.progressPct ?? 0, 0), 100) / 100)
             }
             meta
-            if porRevisar {
+            // Con la evidencia abierta, la decisión va después de verla.
+            if porRevisar, !abierta {
                 reviewBox
             }
             if member.canReview, let ev = member.evidence, ev.reviewStatus == "APPROVED" {
@@ -993,6 +994,9 @@ private struct TeamMemberCard: View {
             toggleButton
             if abierta {
                 detail
+                if porRevisar {
+                    reviewBox
+                }
             }
         }
         .padding(NxSpacing.screenH)

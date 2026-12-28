@@ -1270,7 +1270,11 @@ fun ConsoleNavHost(
             nxComposable(ConsoleRoutes.Inicio) {
                 if (escritorio) {
                     val conPanel = mx.nexara.mobile.nativeapp.ui.enterprise.nxDosPaneles()
-                    InicioConTuDia(conPanel = conPanel, tuDia = { pantallaResumen(true) }) {
+                    InicioConTuDia(
+                        conPanel = conPanel,
+                        diaAncho = CoreModule.ACTIVIDADES in modules && CoreExtraModule.APROBACIONES !in extras,
+                        tuDia = { pantallaResumen(true) },
+                    ) {
                     InicioDeEscritorio(
                         conPanel = conPanel,
                         nombre = userAlDia?.nombre,

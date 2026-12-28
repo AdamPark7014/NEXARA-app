@@ -40,6 +40,8 @@ struct MapaEquipoPantalla: View {
     @State private var personas: [MapaEquipoRules.Persona]
     @State private var camara: MapCameraPosition
     @State private var elegido: Int?
+    /// Ya se acercó a un grupo: cada quien sale con su foto. Antes, quienes están juntos son uno con su número.
+    @State private var separados = false
     @State private var intento = 0
     /// nil = cargando.
     @State private var paradas: [MapaEquipoRules.Parada]?
@@ -102,7 +104,20 @@ struct MapaEquipoPantalla: View {
                 MapPolyline(coordinates: linea).stroke(NxColors.brand, lineWidth: 4)
                 Marker("Inicio", coordinate: linea[0]).tint(NxColors.brand)
             }
-            ForEach(personas) { p in
+            if elegido == nil, !separados {
+                ForEach(InicioMapaReglas.grupos(personas).filter { $0.personas.count > 1 }) { g in
+                    Annotation("", coordinate: CLLocationCoordinate2D(latitude: g.personas[0].lat, longitude: g.personas[0].lng), anchor: .center) {
+                        Button {
+                            separados = true
+                            if let e = InicioMapaReglas.encuadreEquipo(g.personas) { mover(e) }
+                        } label: { pinDeGrupo(g.personas.count) }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("\(g.personas.count) personas juntas")
+                            .accessibilityHint("Acerca el mapa")
+                    }
+                }
+            }
+            ForEach(sueltas) { p in
                 Annotation("", coordinate: CLLocationCoordinate2D(latitude: p.lat, longitude: p.lng), anchor: .center) {
                     Button { elegir(p.id) } label: { pin(p) }
                         .buttonStyle(.plain)
@@ -112,6 +127,23 @@ struct MapaEquipoPantalla: View {
         }
         .mapStyle(.standard(pointsOfInterest: .excludingAll))
         .mapControlVisibility(.hidden)
+    }
+
+    /// Las que se pintan con su foto: todas, menos las que van dentro de un grupo.
+    private var sueltas: [MapaEquipoRules.Persona] {
+        if elegido != nil || separados { return personas }
+        return InicioMapaReglas.grupos(personas).filter { $0.personas.count == 1 }.map { $0.personas[0] }
+    }
+
+    private func pinDeGrupo(_ cuantas: Int) -> some View {
+        Text("\(cuantas)")
+            .font(.system(size: 16, weight: .bold))
+            .foregroundStyle(Color.white)
+            .frame(width: 44, height: 44)
+            .background(NxColors.brand, in: Circle())
+            .overlay(Circle().strokeBorder(Color.white, lineWidth: 2))
+            .shadow(color: .black.opacity(0.22), radius: 4, y: 2)
+            .contentShape(Circle())
     }
 
     private func pin(_ p: MapaEquipoRules.Persona) -> some View {

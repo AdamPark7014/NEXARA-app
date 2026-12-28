@@ -206,8 +206,12 @@ internal fun MapaEquipoContenido(
     val paradas = if (persona != null) (recorrido as? RecorridoEstado.Listo)?.paradas.orEmpty() else emptyList()
     var foco by remember(elegido) { mutableStateOf<Pair<Int, MapaEquipoRules.Parada>?>(null) }
 
-    val pines = remember(personas, atencion, elegido, paradas, c.isDark) {
-        personas.map { p -> pinDePersona(p, atencion[p.id], c.isDark, alpha = if (persona == null || p.id == persona.id) 1f else 0.4f) } +
+    // Quienes están juntos salen como uno con su número; tocarlo se acerca y los separa.
+    var separado by remember { mutableStateOf<List<NxPuntoMapa>?>(null) }
+    val grupos = remember(personas) { InicioMapaRules.grupos(personas) }
+    val juntos = persona == null && separado == null
+    val pines = remember(personas, atencion, elegido, paradas, c.isDark, juntos) {
+        if (juntos) grupos.map { pinDeGrupo(it, atencion, c.isDark) } else personas.map { p -> pinDePersona(p, atencion[p.id], c.isDark, alpha = if (persona == null || p.id == persona.id) 1f else 0.4f) } +
             // El inicio del recorrido, con el alfiler de marca.
             listOfNotNull(paradas.firstOrNull()?.takeIf { paradas.size > 1 }?.let { NxPinMapa(it.punto, NxPinTipo.LUGAR, titulo = "Inicio") })
     }
@@ -216,6 +220,7 @@ internal fun MapaEquipoContenido(
         f != null -> NxEncuadre("parada-${f.first}", listOf(f.second.punto))
         persona != null && paradas.isNotEmpty() -> NxEncuadre("recorrido-${persona.id}", paradas.map { it.punto } + persona.punto)
         persona != null -> NxEncuadre("persona-${persona.id}", listOf(persona.punto))
+        separado != null -> NxEncuadre("grupo-${separado.hashCode()}", separado.orEmpty())
         personas.isNotEmpty() -> NxEncuadre("todos", personas.map { it.punto })
         else -> NxEncuadre("nadie", listOf(NxCentroPuebla), zoomUnPunto = 11.5f)
     }
@@ -231,7 +236,18 @@ internal fun MapaEquipoContenido(
             ),
             modifier = Modifier.fillMaxSize().semantics { contentDescription = "Mapa del equipo, ${InicioMapaRules.enCampoTexto(personas.size)}" },
             relleno = PaddingValues(top = 104.dp, bottom = if (persona == null) 190.dp else 330.dp, start = 16.dp, end = 16.dp),
-            alTocarPin = { i -> personas.getOrNull(i)?.let { onElegir(it.id) } },
+            alTocarPin = { i ->
+                if (juntos) {
+                    val g = grupos.getOrNull(i)
+                    if (g != null && g.personas.size == 1) {
+                        onElegir(g.personas.first().id)
+                    } else if (g != null) {
+                        separado = g.personas.map { it.punto }
+                    }
+                } else {
+                    personas.getOrNull(i)?.let { onElegir(it.id) }
+                }
+            },
         )
 
         Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

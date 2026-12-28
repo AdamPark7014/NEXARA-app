@@ -91,6 +91,13 @@ enum ControlRules {
         let titulo: String
         let detalle: String
         let ruta: String?
+        var persona: Int64? = nil
+    }
+
+    /// «/erp/hr/41»: en la app no es una pantalla sino la ficha de esa persona.
+    static func personaDe(_ ruta: String?) -> Int64? {
+        guard let ruta, ruta.hasPrefix("/erp/hr/") else { return nil }
+        return Int64(ruta.dropFirst("/erp/hr/".count).prefix { $0.isNumber })
     }
 
     /// Lo que la app sí tiene como pantalla; lo demás se lee aquí y no se ofrece abrirlo.
@@ -175,7 +182,7 @@ enum ControlRules {
                 desde: desde != nil ? diaCorto(desde, ahora: ahora, zona: zona) : "",
                 hace: desde != nil ? "sin corregir \(haceDias(diasDesde(desde, ahora: ahora, zona: zona)))" : "",
                 casos: (g.muestra ?? []).compactMap { m in
-                    m.id.map { Caso(id: "\(id)-\($0)", titulo: m.nombre ?? nombreDeRegistro($0, ruta: m.ruta), detalle: "", ruta: rutaEnApp(m.ruta)) }
+                    m.id.map { Caso(id: "\(id)-\($0)", titulo: m.nombre ?? nombreDeRegistro($0, ruta: m.ruta), detalle: "", ruta: rutaEnApp(m.ruta), persona: personaDe(m.ruta)) }
                 }
             )
         }.sorted { a, b in

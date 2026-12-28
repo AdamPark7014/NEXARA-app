@@ -143,13 +143,26 @@ fun NxEnMuelle(muelle: NxMuelle, id: Long, onCerrar: () -> Unit, titulo: String?
  * no servían de nada. Una vez por visita: si la persona lo cierra, no vuelve a abrirse solo. En el teléfono no hace nada.
  */
 @Composable
-fun NxAbrirPrimero(id: Long?, abrir: (Long) -> Unit) {
+fun NxAbrirPrimero(
+    id: Long?,
+    /** El filtro de la lista: al cambiarlo, el panel pasa al primero de lo que quedó a la vista. */
+    filtro: String = "",
+    abrir: (Long) -> Unit,
+) {
     val muelle = LocalNxMuelle.current ?: return
     val abierto = LocalNxAbierto.current
     val alAbrir by rememberUpdatedState(abrir)
     var hecho by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(id, abierto) {
-        if (abierto != null) {
+    var filtroVisto by rememberSaveable { mutableStateOf(filtro) }
+    LaunchedEffect(id, abierto, filtro) {
+        if (filtro != filtroVisto && id != null) {
+            filtroVisto = filtro
+            hecho = true
+            if (abierto != id) {
+                muelle.idAutomatico = id
+                alAbrir(id)
+            }
+        } else if (abierto != null) {
             hecho = true
         } else if (!hecho && id != null) {
             hecho = true

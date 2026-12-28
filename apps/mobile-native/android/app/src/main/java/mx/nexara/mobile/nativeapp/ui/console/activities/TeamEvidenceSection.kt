@@ -413,7 +413,8 @@ private fun TeamMemberCard(
                 meta.forEach { (text, icon) -> NxIconText(text = text, icon = icon, fontSize = 13.sp, color = NxColors.Muted) }
             }
 
-            if (porRevisar) {
+            // Primero la evidencia y después la decisión: los botones tapaban las fotos y se aprobaba sin verlas.
+            val cajaDeRevision: @Composable () -> Unit = {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -450,6 +451,7 @@ private fun TeamMemberCard(
                     }
                 }
             }
+            if (porRevisar && !abierta) cajaDeRevision()
 
             if (puedoRevisar && ev?.reviewStatus == "APPROVED") {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -536,6 +538,7 @@ private fun TeamMemberCard(
                         )
                     }
                 }
+                if (porRevisar) cajaDeRevision()
             }
         }
     }

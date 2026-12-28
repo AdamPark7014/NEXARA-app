@@ -657,7 +657,9 @@ private fun MisActividadesContent(
     // En tableta acostada no hay protagonista: su detalle está abierto al lado y habría dos «Iniciar actividad» a la vez.
     val conDetalleAlLado = mx.nexara.mobile.nativeapp.ui.enterprise.LocalNxMuelle.current != null
     val ahoraActividad = InicioRules.actividadActual(open)?.takeIf { p -> !conDetalleAlLado && abiertasVista.any { it.id == p.id } }
-    mx.nexara.mobile.nativeapp.ui.enterprise.NxAbrirPrimero((InicioRules.actividadActual(open) ?: open.firstOrNull())?.id) { onOpenActivity(it, null) }
+    mx.nexara.mobile.nativeapp.ui.enterprise.NxAbrirPrimero((InicioRules.actividadActual(open) ?: open.firstOrNull() ?: seguimiento.firstOrNull() ?: done.firstOrNull())?.id) { onOpenActivity(it, null) }
+    // Sin ninguna actividad no hay qué elegir: la pantalla usa todo el ancho.
+    mx.nexara.mobile.nativeapp.ui.enterprise.NxSoloLista(data != null && !hayAlgo)
     val idAhora = ahoraActividad?.id
     LaunchedEffect(idAhora, reload) {
         if (idAhora != null && destinos.asegurar(listOf(idAhora))) versionDestinos++

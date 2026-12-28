@@ -66,13 +66,18 @@ object ControlRules {
     // ───────────────────────── Los casos de cada fila ─────────────────────────
 
     /** Un registro concreto dentro de una fila: con [ruta], tocarlo lo abre en su módulo de la app. */
-    data class Caso(val id: String, val titulo: String, val detalle: String, val ruta: String?)
+    data class Caso(val id: String, val titulo: String, val detalle: String, val ruta: String?, val persona: Long? = null)
 
     /** Lo que la app sí tiene como pantalla; lo demás se lee aquí y no se ofrece abrirlo. */
     private val RUTAS_EN_APP = listOf(
         "/erp/actividades/", "/erp/cotizaciones/", "/erp/proyectos/", "/erp/vehiculos/", "/erp/finance/viatics",
         "/erp/finance/expenses", "/erp/finance/employee-payments", "/erp/approvals", "/erp/almacen/herramientas",
     )
+
+    private val RUTA_DE_PERSONA = Regex("^/erp/hr/(\\d+)")
+
+    /** «/erp/hr/41»: en la app no es una pantalla sino la ficha de esa persona. */
+    fun personaDe(ruta: String?): Long? = RUTA_DE_PERSONA.find(ruta?.trim().orEmpty())?.groupValues?.get(1)?.toLongOrNull()
 
     fun rutaEnApp(ruta: String?): String? = ruta?.trim()?.takeIf { r -> RUTAS_EN_APP.any { r.startsWith(it) } }
 
@@ -134,7 +139,7 @@ object ControlRules {
                 desde = if (desde != null) diaCorto(desde, ahora, zona) else "",
                 hace = if (desde != null) "sin corregir ${haceDias(diasDesde(desde, ahora, zona))}" else "",
                 casos = g.muestra.orEmpty().mapNotNull { m ->
-                    m.id?.let { Caso("$id-$it", m.nombre?.trim()?.ifEmpty { null } ?: nombreDeRegistro(it, m.ruta), "", rutaEnApp(m.ruta)) }
+                    m.id?.let { Caso("$id-$it", m.nombre?.trim()?.ifEmpty { null } ?: nombreDeRegistro(it, m.ruta), "", rutaEnApp(m.ruta), personaDe(m.ruta)) }
                 },
             )
         }.sortedWith(compareByDescending<Hallazgo> { it.importante }.thenBy { it.id.filter(Char::isDigit).toIntOrNull() ?: Int.MAX_VALUE }.thenBy { it.id })

@@ -226,7 +226,7 @@ fun BoardPersonScreen(
                     PersonStat(
                         label = "En actividad",
                         value = CoreActivityRules.formatBoardMinutes(p.activityElapsedMinutes),
-                        hint = p.activityStartedAt?.let { "Desde ${CoreActivityRules.formatClock(it)}" } ?: "Sin actividad",
+                        hint = p.activityStartedAt?.let { "Desde ${CoreActivityRules.formatClock(it)}" } ?: if (p.currentActivity != null) "Sin iniciar" else "Sin actividad",
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -234,7 +234,7 @@ fun BoardPersonScreen(
 
             item {
                 NxCard {
-                    NxSectionTitle(title = "Actividad en curso")
+                    NxSectionTitle(title = if (p.currentActivity != null && p.activityStartedAt == null) "Siguiente, sin iniciar" else "Actividad en curso")
                     Spacer(Modifier.height(8.dp))
                     val act = p.currentActivity
                     if (act != null) {

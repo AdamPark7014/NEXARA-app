@@ -376,6 +376,9 @@ struct ControlView: View {
             }
             .buttonStyle(NxPressableStyle())
             .accessibilityElement(children: .combine)
+        } else if let persona = c.persona {
+            renglonDeCaso(c, abre: true)
+                .nxAbrePersona(persona, c.titulo)
         } else {
             renglonDeCaso(c, abre: false)
                 .accessibilityElement(children: .combine)

@@ -333,12 +333,26 @@ private const val ANCHO_TU_DIA = 420
  * pantallas («Inicio» y «Resumen») con los mismos pendientes. Parada no caben: ahí sigue el mosaico «Resumen».
  */
 @Composable
-internal fun InicioConTuDia(conPanel: Boolean, tuDia: @Composable () -> Unit, contenido: @Composable () -> Unit) {
+internal fun InicioConTuDia(
+    conPanel: Boolean,
+    /** Quien ejecuta (campo, soporte, diseño): su día va a lo ancho y los módulos en la columna angosta. */
+    diaAncho: Boolean = false,
+    tuDia: @Composable () -> Unit,
+    contenido: @Composable () -> Unit,
+) {
     if (!conPanel) {
         contenido()
         return
     }
     val total = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+    if (diaAncho) {
+        Row(Modifier.fillMaxSize()) {
+            mx.nexara.mobile.nativeapp.ui.enterprise.NxPanel(total - ANCHO_TU_DIA - 1, Modifier.weight(1f).fillMaxHeight()) { tuDia() }
+            Box(Modifier.width(1.dp).fillMaxHeight().background(NxTheme.colors.border))
+            mx.nexara.mobile.nativeapp.ui.enterprise.NxPanel(ANCHO_TU_DIA, Modifier.width(ANCHO_TU_DIA.dp).fillMaxHeight()) { contenido() }
+        }
+        return
+    }
     Row(Modifier.fillMaxSize()) {
         mx.nexara.mobile.nativeapp.ui.enterprise.NxPanel(total - ANCHO_TU_DIA - 1, Modifier.weight(1f).fillMaxHeight()) { contenido() }
         Box(Modifier.width(1.dp).fillMaxHeight().background(NxTheme.colors.border))

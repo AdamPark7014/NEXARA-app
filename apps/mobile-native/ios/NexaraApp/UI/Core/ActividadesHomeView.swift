@@ -171,10 +171,13 @@ struct ActividadesHomeView: View {
                 await refrescarPizarra()
             }
         }
-        .nxDetalle(item: $ruta, id: { $0.idEnLista }, vacio: "Elige una actividad", "Aquí ves su detalle sin perder la lista.") { destino in
+        .nxDetalle(item: $ruta, id: { $0.idEnLista }, activo: !(verMias && miasVacias), vacio: "Elige una actividad", "Aquí ves su detalle sin perder la lista.") { destino in
             destino.destino(myId: myId)
         }
     }
+
+    /// En iPad, sin ninguna actividad no hay qué elegir: la lista usa todo el ancho.
+    @State private var miasVacias = false
 
     @ViewBuilder
     private var contenido: some View {
@@ -199,7 +202,8 @@ struct ActividadesHomeView: View {
                 onOpenActivity: { id, tab in ruta = .actividad(id: id, tab: tab) },
                 onOpenPerson: { id in ruta = .persona(id: id, nombre: nombre(de: id)) },
                 onOpenAnteriores: { ruta = .anteriores },
-                onOpenRuta: { ruta = .rutaDelDia }
+                onOpenRuta: { ruta = .rutaDelDia },
+                onVacia: { miasVacias = $0 }
             )
         } else {
             TeamBoardView(
@@ -716,14 +720,14 @@ struct TeamMemberDetailView: View {
             ActPersonStat(
                 label: "En actividad",
                 value: ActividadesTexto.minutosPizarra(p.activityElapsedMinutes),
-                hint: p.activityStartedAt != nil ? "Desde \(ActividadesTexto.hora(p.activityStartedAt))" : "Sin actividad"
+                hint: p.activityStartedAt != nil ? "Desde \(ActividadesTexto.hora(p.activityStartedAt))" : (p.currentActivity != nil ? "Sin iniciar" : "Sin actividad")
             )
         }
     }
 
     private func enCurso(_ p: TeamBoardUser) -> some View {
         NxPanelShell(spacing: 6) {
-            NxSectionHeader(title: "Actividad en curso")
+            NxSectionHeader(title: p.currentActivity != nil && p.activityStartedAt == nil ? "Siguiente, sin iniciar" : "Actividad en curso")
             if let act = p.currentActivity {
                 if let folio = ActividadesTexto.limpio(act.anNumber) {
                     Text(folio)

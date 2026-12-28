@@ -159,6 +159,12 @@ final class ControlRulesTests: XCTestCase {
         XCTAssertNil(t.espera)
     }
 
+    func testUnaPersonaAbreSuFicha() {
+        XCTAssertEqual(ControlRules.personaDe("/erp/hr/41"), 41)
+        XCTAssertNil(ControlRules.personaDe("/erp/hr/incidencias"))
+        XCTAssertNil(ControlRules.personaDe(nil))
+    }
+
     func testSoloLaPlataformaLoVe() {
         XCTAssertTrue(CoreExtraDestination.tienePantallaNativa(.control))
         XCTAssertFalse(CoreNavigation.permitePorRol(.control, esDireccion: true, esRh: true))

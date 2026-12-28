@@ -22,6 +22,8 @@ struct MisActividadesView: View {
     var onOpenAnteriores: () -> Void = {}
     /// «Ruta del día»: el mapa con mis actividades abiertas que tienen lugar.
     var onOpenRuta: () -> Void = {}
+    /// Avisa si no hay ninguna actividad (ni hecha hoy ni en seguimiento).
+    var onVacia: (Bool) -> Void = { _ in }
 
     @ObservedObject private var session = SessionStore.shared
     @Environment(\.nxAnchoDePaneles) private var anchoDePaneles
@@ -155,7 +157,8 @@ struct MisActividadesView: View {
             }
             .padding(.horizontal, NxSpacing.screenH)
         }
-        .nxAbrirPrimero(ActividadesPremiumReglas.protagonista(cola: open, visibles: open)?.id ?? open.first?.id) { onOpenActivity($0, nil) }
+        .nxAbrirPrimero(ActividadesPremiumReglas.protagonista(cola: open, visibles: open)?.id ?? open.first?.id ?? seguimiento.first?.id ?? done.first?.id) { onOpenActivity($0, nil) }
+        .onChange(of: data != nil && !hayAlgo, initial: true) { _, vacia in onVacia(vacia) }
         .nxRecargable {
             vueltas += 1
             await load()

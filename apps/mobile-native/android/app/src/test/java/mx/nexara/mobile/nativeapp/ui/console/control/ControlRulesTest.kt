@@ -210,6 +210,13 @@ class ControlRulesTest {
     }
 
     @Test
+    fun unaPersonaAbreSuFicha() {
+        assertEquals(41L, ControlRules.personaDe("/erp/hr/41"))
+        assertNull(ControlRules.personaDe("/erp/hr/incidencias"))
+        assertNull(ControlRules.personaDe(null))
+    }
+
+    @Test
     fun elCentroDeControlTieneSuPantalla() {
         assertEquals(ConsoleRoutes.Control, ConsoleRoutes.forExtra(CoreExtraModule.CONTROL))
         assertEquals("/erp/control", CoreExtraModule.CONTROL.webPath)

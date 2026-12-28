@@ -230,6 +230,8 @@ private struct NxAnchoCompletoModifier: ViewModifier {
 
 private struct NxAbrirPrimeroModifier: ViewModifier {
     let id: Int?
+    /// El filtro de la lista: al cambiarlo, el panel pasa al primero de lo que quedó a la vista.
+    var filtro: String = ""
     let abrir: (Int) -> Void
     @Environment(\.nxAnchoDePaneles) private var ancho
     @Environment(\.nxAbierto) private var abierto
@@ -240,6 +242,11 @@ private struct NxAbrirPrimeroModifier: ViewModifier {
             .onAppear(perform: intentar)
             .onChange(of: id) { _, _ in intentar() }
             .onChange(of: ancho != nil) { _, _ in intentar() }
+            .onChange(of: filtro) { _, _ in
+                guard ancho != nil, let id, abierto != id else { return }
+                hecho = true
+                abrir(id)
+            }
     }
 
     private func intentar() {
@@ -306,7 +313,9 @@ extension View {
 
     /// Al entrar, el panel derecho abre el primer renglón, como el correo en el iPad: dos tercios de pantalla que solo decían «Elige…»
     /// no servían de nada. Una vez por visita. En el iPhone no hace nada.
-    func nxAbrirPrimero(_ id: Int?, _ abrir: @escaping (Int) -> Void) -> some View { modifier(NxAbrirPrimeroModifier(id: id, abrir: abrir)) }
+    func nxAbrirPrimero(_ id: Int?, filtro: String = "", _ abrir: @escaping (Int) -> Void) -> some View {
+        modifier(NxAbrirPrimeroModifier(id: id, filtro: filtro, abrir: abrir))
+    }
 
     /// El renglón de lo que está abierto a la derecha, en el verde suave de la marca.
     func nxRenglonAbierto(_ id: Int) -> some View { modifier(NxRenglonAbiertoModifier(id: id)) }

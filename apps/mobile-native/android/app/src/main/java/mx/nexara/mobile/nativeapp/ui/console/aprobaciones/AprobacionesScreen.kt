@@ -203,8 +203,10 @@ fun AprobacionesScreen(
     if (estado == NxEstadoPantalla.CONTENIDO) {
         val firma = visibles.firstOrNull()
         val decision = porDecidir.firstOrNull()
-        mx.nexara.mobile.nativeapp.ui.enterprise.NxAbrirPrimero(firma?.aprobacionId ?: decision?.idEnPanel) {
-            if (firma != null) revisando = firma else decisionElegida = decision?.llave
+        // Sin firmas ni decisiones, la primera evidencia: con una sola el panel decía «Elige qué revisar».
+        val evidencia = BandejaRules.ordenPrevio(state.evidencias.teTocan).firstOrNull()
+        mx.nexara.mobile.nativeapp.ui.enterprise.NxAbrirPrimero(firma?.aprobacionId ?: decision?.idEnPanel ?: evidencia?.activityId) {
+            if (firma != null) revisando = firma else if (decision != null) decisionElegida = decision.llave else evidencia?.let { onOpenActivity(it.activityId, "evidencias") }
         }
     }
     val abreDesdeAqui = setOfNotNull(

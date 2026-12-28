@@ -5,6 +5,11 @@
 
 
 
+- **2026-12-28 07:47 UTC · claude-code · hilo «Rehacer los módulos en el teléfono».** Tableta acostada (calificada de 5 a 6.5), lo grave corregido en Android y iPad, EN LOCAL, SIN COMPILAR y SIN DESPLEGAR:
+  la decisión de una evidencia va después de verla; quien ejecuta ve su día a lo ancho y los módulos en la columna angosta (Android; en iPad falta revisar capturas);
+  en Control, «Sin uso» abre la ficha de la persona; «Siguiente, sin iniciar» en vez de «Actividad en curso» si no ha empezado; en Viáticos el panel sigue al filtro;
+  el mapa grande junta a quienes están en el mismo lugar con su número; Aprobaciones abre sola la primera evidencia; Actividades vacía usa todo el ancho.
+  No es de este hilo y queda avisado: Nómina sin «Capturar sueldo»/«Aprobar horas» en el panel, y Reuniones que no abre la única que hay.
 - **2026-12-28 07:29 UTC · claude-code · hilo «Rehacer los módulos en el teléfono».** Lo peor de la calificación del iPhone, en las dos apps y SIN COMPILAR (espera turno para subir): «Te toca decidir» distingue cargando, falla con Reintentar y nada; Vehículos deja aprobar o rechazar arriba a quien gestiona; «Activar ubicación» en Inicio con el GPS apagado; lo que ya debe va pegado a lo que decide; mapa sin nadie en una línea; «Para» de una herramienta dice el título de la actividad; «1 actividad» y «Perfil 0 %». Web y API: no aplica (son lecturas que ya existían). Pruebas unitarias: no corridas aquí.
 - **2026-12-28 00:42 México (28-12 06:42 UTC) · claude-code (laptop, hilo «Asignar con IA») · Pulido de «Asignar con IA» y capturas que ya no mienten.** EN MAIN, SIN DESPLEGAR.
   Web: objetivos de 44 px en táctil, bordes visibles, un solo botón principal, «Sucursal» y «Sistema» dentro de «Más detalles», esqueleto mientras la IA arma la tarjeta y encabezado bajo con el teléfono acostado. `components/base/estados.module.css`: en el teléfono el aviso ya no manda su ícono a otro renglón (vale para todo el panel).

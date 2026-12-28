@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.control
 
+import mx.nexara.mobile.nativeapp.ui.persona.LocalAbrirPersona
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -330,7 +331,9 @@ private fun FilaDeControl(
 /** Un caso dentro de su fila: más pequeño y sangrado, para que se lea como parte de ella. */
 @Composable
 private fun CasoDeControl(caso: ControlRules.Caso) {
-    val abrir = caso.ruta?.let { ruta -> { DeepLinkParser.parseWebPath(ruta)?.let(PendingDeepLink::publish); Unit } }
+    val abrirPersona = LocalAbrirPersona.current
+    val abrir: (() -> Unit)? = caso.ruta?.let { ruta -> { DeepLinkParser.parseWebPath(ruta)?.let(PendingDeepLink::publish); Unit } }
+        ?: caso.persona?.let { id -> abrirPersona?.let { ficha -> { ficha(id) } } }
     Row(
         Modifier
             .fillMaxWidth()

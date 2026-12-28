@@ -345,7 +345,7 @@ struct ViaticosView: View {
                 }
             }
         }
-        .nxAbrirPrimero(aLaVista.first?.id) { destino = ViaticoDestino(id: $0) }
+        .nxAbrirPrimero(aLaVista.first?.id, filtro: String(describing: paso)) { destino = ViaticoDestino(id: $0) }
         .onChange(of: paso) { _, _ in completa = false }
     }
 
