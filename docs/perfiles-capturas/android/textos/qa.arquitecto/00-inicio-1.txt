@@ -1,7 +1,3 @@
-Evidencia: 0 de 4 pasos, Sigue: Foto de inicio
-Iniciar
-Accesos rápidos
-Editar
 Cotizar
 Cotizar
 Pedir viático
@@ -15,10 +11,10 @@ Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 18:36, GPS activo, llevas 6 min
-En jornada desde 18:36
+En jornada desde 22:46, GPS activo, llevas 7 min
+En jornada desde 22:46
 GPS activo
-6 min
+7 min
 hoy
 Comida
 Terminar jornada
@@ -33,6 +29,14 @@ Avanzar mi curso
 Empezar
 Mis pendientes
 Anotar
+Proyectos, 1 en obra
+Proyectos
+1
+en obra
+Operativo, 5 tareas
+Operativo
+5
+tareas
 Inicio
 Inicio
 Actividades, 1 sin leer

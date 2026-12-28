@@ -23,6 +23,7 @@ Te avisamos cuando se apruebe
 Nueva orden de compra
 Con proveedor y precios
 Comparar proveedores
+Pide precio a varios y elige
 Volver
 Almacén
 Inicio

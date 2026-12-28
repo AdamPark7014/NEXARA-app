@@ -17,10 +17,10 @@ Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 18:36, GPS activo, llevas 6 min
-En jornada desde 18:36
+En jornada desde 22:45, GPS activo, llevas 5 min
+En jornada desde 22:45
 GPS activo
-6 min
+5 min
 hoy
 Comida
 Terminar jornada
@@ -33,6 +33,7 @@ Mes
 1 evidencia de tu equipo espera
 A las 24 horas pasa a tu jefe.
 Abrir
+Revisar los tiempos de la semana de mi equipo
 Inicio
 Inicio
 Actividades, 1 sin leer

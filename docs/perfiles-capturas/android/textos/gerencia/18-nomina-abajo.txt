@@ -1,6 +1,8 @@
 Pagar
 Semana
 Lista de pagos
+Periodo anterior
+Periodo siguiente
 Sin sueldo capturado
 Ana Solís
 1 día trabajado · 4 faltas

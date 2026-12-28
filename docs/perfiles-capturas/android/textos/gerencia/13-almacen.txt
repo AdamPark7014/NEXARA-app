@@ -28,6 +28,7 @@ Hay 45 piezas · 12 reservados · Almacén central
 Hace falta un conteo
 Nunca se ha contado
 Programar
+Faltan costos para saber cuánto vale el inventario
 Volver
 Almacén
 Inicio
