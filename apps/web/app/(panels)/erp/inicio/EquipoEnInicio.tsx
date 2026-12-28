@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonaTocable } from "@/components/persona/PersonaTocable";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
@@ -104,9 +105,9 @@ export default function EquipoEnInicio({
                   <span className={styles.rankingLugar} data-medalla={f.lugar != null && f.lugar <= 3 ? f.lugar : undefined}>
                     {f.lugar ?? <span aria-label="Sin lugar">–</span>}
                   </span>
-                  <Avatar name={f.persona.nombre} avatarUrl={f.persona.avatarUrl} size={36} />
+                  <PersonaTocable foto="con-nombre" id={f.persona.id} nombre={f.persona.nombre} avatarUrl={f.persona.avatarUrl}><Avatar name={f.persona.nombre} avatarUrl={f.persona.avatarUrl} size={36} /></PersonaTocable>
                   <span className={styles.rankingTexto}>
-                    <strong>{f.persona.nombre}</strong>
+                    <strong><PersonaTocable id={f.persona.id} nombre={f.persona.nombre} avatarUrl={f.persona.avatarUrl}>{f.persona.nombre}</PersonaTocable></strong>
                     <span>{detalleFila(f)}</span>
                   </span>
                   {f.lugar != null ? (

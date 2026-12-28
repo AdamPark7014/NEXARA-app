@@ -118,7 +118,8 @@
   box-shadow: 0 0 0 2px var(--ui-bg-2);
 }
 
-.cara + .cara {
+.cara + .cara,
+.personas > button + button {
   margin-left: -8px;
 }
 

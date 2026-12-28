@@ -470,6 +470,7 @@ export default function SeccionExpediente({
             <li key={g.userId} className={styles.fila}>
               <div className={styles.principal}>
                 <PersonCell
+                  personaId={g.userId}
                   name={g.nombre}
                   subtitle={`${contar(g.actividades, "actividad", "actividades")}${g.abiertas ? ` · ${g.abiertas} en curso` : ""}`}
                   size={32}
@@ -498,6 +499,7 @@ export default function SeccionExpediente({
             <li key={`${a.dia}-${a.userId}`} className={styles.fila}>
               <div className={styles.principal}>
                 <PersonCell
+                  personaId={a.userId}
                   name={a.nombre}
                   subtitle={[
                     diaDeEmpresa(a.dia),

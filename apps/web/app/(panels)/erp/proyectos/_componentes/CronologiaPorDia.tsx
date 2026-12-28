@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonaTocable } from "@/components/persona/PersonaTocable";
 import { useMemo, useState } from "react";
 import { Avatar, Button, RecordSection, StatusBadge, type Tone } from "@/components/base";
 import { cronologiaPorDia, ventanaDeDias, type ActividadDelDia, type EstadoDelDia } from "@/lib/proyecto-cronologia-dia";
@@ -86,7 +87,7 @@ export default function CronologiaPorDia({
                 </div>
                 <span className={styles.personas}>
                   {d.personas.slice(0, 3).map((p) => (
-                    <Avatar key={p.id} name={p.nombre} avatarUrl={p.avatarUrl} size={28} title={p.nombre} className={styles.cara} />
+                    <PersonaTocable key={p.id} foto="sola" id={p.id} nombre={p.nombre} avatarUrl={p.avatarUrl}><Avatar name={p.nombre} avatarUrl={p.avatarUrl} size={28} title={p.nombre} className={styles.cara} /></PersonaTocable>
                   ))}
                   {d.personas.length > 3 ? <span className={styles.mas}>+{d.personas.length - 3}</span> : null}
                 </span>

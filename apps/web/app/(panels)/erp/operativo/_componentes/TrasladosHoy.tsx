@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonaTocable } from "@/components/persona/PersonaTocable";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Avatar, Badge, EmptyState, FilterChip, FilterChips, LinkButton, SkeletonRows } from "@/components/base";
@@ -141,10 +142,10 @@ function Renglon({ t, abierto, onAlternar }: { t: TrasladoEquipo; abierto: boole
   return (
     <li className={s.renglon} data-estado={t.estado}>
       <div className={s.cabeza}>
-        <Avatar name={t.persona.nombre} avatarUrl={t.persona.avatarUrl} size={40} />
+        <PersonaTocable foto="con-nombre" id={t.persona.id} nombre={t.persona.nombre} avatarUrl={t.persona.avatarUrl}><Avatar name={t.persona.nombre} avatarUrl={t.persona.avatarUrl} size={40} /></PersonaTocable>
         <div className={s.texto}>
           <p className={s.quien}>
-            <span className={s.nombre}>{t.persona.nombre}</span>
+            <span className={s.nombre}><PersonaTocable id={t.persona.id} nombre={t.persona.nombre} avatarUrl={t.persona.avatarUrl}>{t.persona.nombre}</PersonaTocable></span>
             {t.destino ? <span className={s.destino}>a {t.destino}</span> : null}
           </p>
           <p className={s.tiempo}>{lineaDeTiempo(t)}</p>

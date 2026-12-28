@@ -145,7 +145,7 @@ export default function FlujoBucketPage() {
       width: 220,
       render: (i) =>
         i.persona ? (
-          <PersonCell name={i.persona.nombre} avatarUrl={i.persona.avatarUrl} subtitle={i.persona.puesto ?? undefined} />
+          <PersonCell personaId={i.persona.id} name={i.persona.nombre} avatarUrl={i.persona.avatarUrl} subtitle={i.persona.puesto ?? undefined} />
         ) : (
           <span className={c.pista}>—</span>
         ),

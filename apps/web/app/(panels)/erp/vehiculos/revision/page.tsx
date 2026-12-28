@@ -327,7 +327,7 @@ export default function RevisionVehiculosPage() {
                     Responde:{" "}
                     {(() => {
                       const quien = h.control.encargado ?? h.control.solicitante;
-                      return quien ? <PersonaEnLinea nombre={quien.nombre} avatarUrl={quien.avatarUrl} /> : "—";
+                      return quien ? <PersonaEnLinea personaId={quien.id} nombre={quien.nombre} avatarUrl={quien.avatarUrl} /> : "—";
                     })()}
                   </p>
                   <div className={s.fotos}>

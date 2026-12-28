@@ -214,7 +214,7 @@ export default function ClientesHubPage() {
         key: "encargado",
         label: "Encargado",
         render: (c) =>
-          c.owner?.nombre ? <PersonCell name={c.owner.nombre} size={26} /> : <span className={styles.tenue}>Sin encargado</span>,
+          c.owner?.nombre ? <PersonCell personaId={c.owner.id} name={c.owner.nombre} size={26} /> : <span className={styles.tenue}>Sin encargado</span>,
       });
     }
     cols.push({

@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonaTocable } from "@/components/persona/PersonaTocable";
 import { conRegreso, useRegreso } from "@/lib/regreso";
 import { useCallback, useEffect, useMemo, useRef, useState, type FocusEvent } from "react";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
@@ -882,7 +883,7 @@ export default function EditorCotizacion({
                 </span>
                 {detalle.elaboro?.nombre ? (
                   <span className={styles.fichaDato}>
-                    <Avatar name={detalle.elaboro.nombre} size={22} />
+                    <PersonaTocable foto="sola" id={detalle.elaboro.id} nombre={detalle.elaboro.nombre}><Avatar name={detalle.elaboro.nombre} size={22} /></PersonaTocable>
                     {detalle.elaboro.nombre}
                     <span className={styles.fichaTenue}>· elaboró</span>
                   </span>

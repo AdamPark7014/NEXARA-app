@@ -1471,7 +1471,7 @@ export function VistaAlmacen({
     {
       key: "createdBy",
       label: "Registró",
-      render: (m) => (m.createdBy?.nombre ? <PersonCell name={m.createdBy.nombre} size={24} /> : sinDato),
+      render: (m) => (m.createdBy?.nombre ? <PersonCell personaId={m.createdBy.id} name={m.createdBy.nombre} size={24} /> : sinDato),
       width: 150,
     },
   ];

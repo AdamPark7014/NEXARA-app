@@ -671,7 +671,7 @@ export default function ProyectoDetallePage() {
           ) : null
         }
         title={p.title}
-        person={p.responsable ? { name: p.responsable.nombre, role: "Responsable" } : undefined}
+        person={p.responsable ? { id: p.responsable.id, name: p.responsable.nombre, role: "Responsable" } : undefined}
         meta={[
           ...(p.client?.name
             ? [

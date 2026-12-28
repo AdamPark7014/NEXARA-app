@@ -445,7 +445,7 @@ export default function ProyectosPage() {
       label: "Responsable",
       render: (p) =>
         p.responsable?.nombre ? (
-          <PersonCell name={p.responsable.nombre} avatarUrl={p.responsable.avatarUrl} size={24} title={`${p.responsable.nombre} · ${p.equipoCount} en equipo`} />
+          <PersonCell personaId={p.responsable.id} name={p.responsable.nombre} avatarUrl={p.responsable.avatarUrl} size={24} title={`${p.responsable.nombre} · ${p.equipoCount} en equipo`} />
         ) : (
           <span className={styles.alerta}>Sin asignar</span>
         ),

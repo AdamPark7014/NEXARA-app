@@ -165,7 +165,7 @@ export default function SeccionEquipo({ proyecto: p, token, ocupado, personas, m
               return (
                 <li key={m.id} className={styles.fila}>
                   <div className={styles.principal}>
-                    <PersonCell name={m.user.nombre} subtitle={m.user.puesto || undefined} size={32} />
+                    <PersonCell personaId={m.userId} name={m.user.nombre} subtitle={m.user.puesto || undefined} size={32} />
                     {/* El correo en su propio renglón y completo (partido en la @ si no cabe), nunca con «…». */}
                     {m.user.email ? <span className={`${styles.meta} ${styles.correo}`}>{m.user.email}</span> : null}
                     {esResponsable ? (

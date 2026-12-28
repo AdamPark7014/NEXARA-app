@@ -84,7 +84,7 @@ export default function RevisarViatico({
         <div className={s.revisionTexto}>
           <div className={s.concepto}>{viatico.concepto}</div>
           <div className={s.meta}>
-            {viatico.usuario?.nombre ? <PersonaEnLinea nombre={viatico.usuario.nombre} avatarUrl={viatico.usuario.avatarUrl} size={20} fuerte style={{ marginRight: 8 }} /> : null}
+            {viatico.usuario?.nombre ? <PersonaEnLinea personaId={viatico.usuario.id} nombre={viatico.usuario.nombre} avatarUrl={viatico.usuario.avatarUrl} size={20} fuerte style={{ marginRight: 8 }} /> : null}
             <span>
               {[folioViatico(viatico.id), categoriaLabel(viatico.categoria), cargoDe(viatico).nombre, fecha(viatico.fechaSolicitud)].filter(Boolean).join(" · ")}
             </span>

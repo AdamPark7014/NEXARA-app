@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonaTocable } from "@/components/persona/PersonaTocable";
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -733,7 +734,7 @@ function EmployeePaymentsContent() {
         if (p.note) meta.push(p.note);
         return (
           <div style={{ display: "flex", alignItems: "flex-start", gap: 10, minWidth: 0 }}>
-          <Avatar name={nombre} avatarUrl={p.user?.avatarUrl} size={32} />
+          <PersonaTocable foto="sola" id={p.userId} nombre={nombre} avatarUrl={p.user?.avatarUrl}><Avatar name={nombre} avatarUrl={p.user?.avatarUrl} size={32} /></PersonaTocable>
           <div className={s.celdaEmpleado} style={{ minWidth: 0, flex: 1 }}>
             <Link href={`/erp/hr/${p.userId}`} className={s.nombre}>
               {nombre}

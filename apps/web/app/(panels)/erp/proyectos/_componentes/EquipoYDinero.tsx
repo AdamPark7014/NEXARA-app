@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonaTocable } from "@/components/persona/PersonaTocable";
 import { useEffect, useState } from "react";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
@@ -46,9 +47,9 @@ export function EquipoYSuPapel({
         <ul className={styles.equipo}>
           {filas.map((f) => (
             <li key={f.clave} className={styles.persona}>
-              <Avatar name={f.persona.nombre} avatarUrl={f.persona.avatarUrl} size={40} className={styles.foto} />
+              <PersonaTocable foto="con-nombre" id={f.persona.id} nombre={f.persona.nombre} avatarUrl={f.persona.avatarUrl}><Avatar name={f.persona.nombre} avatarUrl={f.persona.avatarUrl} size={40} className={styles.foto} /></PersonaTocable>
               <span className={styles.quien}>
-                <strong>{f.persona.nombre}</strong>
+                <strong><PersonaTocable id={f.persona.id} nombre={f.persona.nombre} avatarUrl={f.persona.avatarUrl}>{f.persona.nombre}</PersonaTocable></strong>
                 <span>{f.hace}</span>
               </span>
               <StatusBadge size="sm" label={f.papel} tone={f.resp ? "info" : "neutral"} />

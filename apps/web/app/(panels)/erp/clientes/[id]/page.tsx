@@ -789,7 +789,7 @@ export default function ClienteDetallePage() {
         statusTone={inactivo || porQueAnterior ? "neutral" : "success"}
         badges={<TiposCliente sectores={clientSectors} size="sm" />}
         title={client.name}
-        person={client.owner?.nombre ? { name: client.owner.nombre, role: "Encargado" } : undefined}
+        person={client.owner?.nombre ? { id: client.owner.id, name: client.owner.nombre, role: "Encargado" } : undefined}
         meta={
           client.legalName && client.legalName !== client.name
             ? [{ icon: <ApartmentOutlinedIcon fontSize="inherit" />, label: client.legalName }]

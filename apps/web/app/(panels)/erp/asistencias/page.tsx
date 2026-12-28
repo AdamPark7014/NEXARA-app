@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonaTocable } from "@/components/persona/PersonaTocable";
 import Corregir from "@/components/correcciones/Corregir";
 import { diasParaCorregir } from "@/lib/correcciones-api";
 import { diaEnMexico } from "@/lib/dia-pactado";
@@ -923,7 +924,7 @@ export default function ErpAsistenciasPage() {
         return (
           <li key={m.userId} className={styles.tarjeta} data-estado={m.estado}>
             <div className={styles.tarjetaHead}>
-              <Avatar name={m.nombre} avatarUrl={m.avatarUrl} size={44} />
+              <PersonaTocable foto="sola" id={m.userId} nombre={m.nombre} avatarUrl={m.avatarUrl}><Avatar name={m.nombre} avatarUrl={m.avatarUrl} size={44} /></PersonaTocable>
               <div className={styles.tarjetaQuien}>
                 <Link href={`/erp/pizarra/${m.userId}`} className={styles.tarjetaNombre} aria-label={`${m.nombre}: ver qué está haciendo`}>
                   {m.nombre}
@@ -1321,7 +1322,7 @@ export default function ErpAsistenciasPage() {
         return (
           <div className={styles.ficha}>
             <div className={styles.fichaHead}>
-              <Avatar name={m.nombre} avatarUrl={m.avatarUrl} size={52} />
+              <PersonaTocable foto="sola" id={m.userId} nombre={m.nombre} avatarUrl={m.avatarUrl}><Avatar name={m.nombre} avatarUrl={m.avatarUrl} size={52} /></PersonaTocable>
               <div className={styles.fichaResumen}>
                 <StatusBadge label={ESTADO_META[m.estado].label} tone={ESTADO_META[m.estado].tone} />
                 <span className={styles.fichaTiempo}>

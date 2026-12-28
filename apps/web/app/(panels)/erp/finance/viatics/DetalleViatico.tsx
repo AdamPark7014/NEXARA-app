@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonaTocable } from "@/components/persona/PersonaTocable";
 import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import FolderOutlinedIcon from "@mui/icons-material/FolderOutlined";
@@ -82,7 +83,7 @@ export default function DetalleViatico({
   return (
     <section className={d.panel} aria-label={titulo}>
       <header className={d.cabeza}>
-        {nombre ? <Avatar name={nombre} avatarUrl={v.usuario?.avatarUrl} size={44} /> : null}
+        {nombre ? <PersonaTocable foto="sola" id={v.usuario?.id} nombre={nombre} avatarUrl={v.usuario?.avatarUrl}><Avatar name={nombre} avatarUrl={v.usuario?.avatarUrl} size={44} /></PersonaTocable> : null}
         <div className={d.cabezaTexto}>
           <span className={d.ceja}>
             Paso {paso + 1} de 5 · {v.estatus === "Rechazado" ? "Rechazado" : PASOS[paso].titulo}
