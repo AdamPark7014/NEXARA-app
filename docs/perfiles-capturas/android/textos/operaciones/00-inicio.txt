@@ -1,7 +1,7 @@
 Lunes 28 de diciembre
 Hola, Diego
-Notificaciones, 4 sin leer
-4
+Notificaciones, 8 sin leer
+8
 Por empezar · en tiempo
 Revisar material de la semana
 AN-0004
@@ -36,6 +36,7 @@ Pedir material
 Pedir material
 Tu equipo en el mapa
 Ver a todos
+Mapa del equipo: 3 en jornada. Toca para abrir el mapa.
 Inicio
 Inicio
 Actividades, 1 sin leer

@@ -50,8 +50,8 @@ Editar
 Aprobaciones, 3 por aprobar, favorito
 Cotizaciones, favorito
 Módulos
-Notificaciones, 3 sin leer
-3
+Notificaciones, 13 sin leer
+13
 Mi perfil
 Inicio
 Inicio

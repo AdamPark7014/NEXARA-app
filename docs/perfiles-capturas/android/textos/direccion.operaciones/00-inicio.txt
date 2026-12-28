@@ -1,7 +1,7 @@
 Lunes 28 de diciembre
 Hola, Fernando
-Notificaciones, 6 sin leer
-6
+Notificaciones, 12 sin leer
+12
 Por empezar · en tiempo
 Plan de trabajo de mañana
 AN-0006
@@ -26,6 +26,8 @@ Mapa del equipo: 6 en jornada. Toca para abrir el mapa.
 al día
 Tu día
 Tu meta de hoy: 0 de 1 actividad hecha
+Tu meta de hoy
+0 %
 Inicio
 Inicio
 Actividades, 1 sin leer

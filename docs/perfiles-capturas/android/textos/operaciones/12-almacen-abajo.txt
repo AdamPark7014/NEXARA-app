@@ -1,5 +1,6 @@
 Bajo mínimo
 Inventario
+Te avisamos cuando se apruebe
 Buscar por producto, SKU o almacén
 Buscar por producto, SKU o almacén
 4 productos

@@ -1,5 +1,4 @@
 
-
 Un día de trabajo por la API:
 ok    checar entrada (operaciones) 
 ok    checar entrada (qa.arquitecto) 
@@ -82,11 +81,9 @@ ok    agendar reunión (tere.garcia)
 
 Respuestas con error que recibió la app:
      17 403 GET /api/gps/team · usuario 24 · La ubicación del equipo la ven dirección, Recursos Humanos y el jefe de cada quien
-      8 403 GET /api/gps/team · usuario 20 · Tu rol (coord_admin) no puede acceder a GET /api/gps/team
       2 403 GET /api/stock/por-recibir · usuario 24 · No tienes permisos para esta acción
       2 400 PATCH /api/viatics/undefined/approve · usuario 8 · Parámetros de la petición inválidos
       1 403 POST /api/expenses · usuario 20 · Tu rol (coord_admin) no puede acceder a POST /api/expenses
-      1 403 GET /api/activities/no-cumplidas/por-reprogramar?dias=* · usuario 20 · No está en tu perfil.
       1 400 POST /api/viatics/panel/undefined/pagar · usuario 20 · Validation failed (numeric string is expected)
       1 400 POST /api/viatics · usuario 27 · Elige la actividad a la que se carga. Si no existe, solicítala a tu superior.
       1 400 POST /api/viatics · usuario 26 · Elige la actividad a la que se carga. Si no existe, solicítala a tu superior.
