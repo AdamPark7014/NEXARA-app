@@ -1,24 +1,34 @@
-Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
-Por empezar
-Por vencer
-Comercial · Folio AN-0011
-Acciones
-Detalle
-Evidencias
-Historial
-Opcional: PowerPoint, Excel, Word o PDF
-Aún no hay archivos
-Adjuntar archivo
-Evidencias del equipo
-En curso
-Aprobadas 0 de 1
-Hugo Paredes
-Sin fotos aún
-En curso
-Ver fotos, PDF y formularios
-Incidencias · 0
-Registrar incidencia
-Recomendaciones · 0
-Registrar recomendación
+Resumen
+Reglas
+Empresa
+Activas
+Cierre de actividades al terminar el día
+Desde 20 nov
+Avisos de asistencia y actividad
+Desde 16 dic
+Pedir destino al enviar una cotización
+Proyecto, servicio o cliente final.
+Pedir de qué proyecto es cada traslado
+El título propone uno; si no hay a cuál, se pide.
+Mandar el pasaje a Viáticos
+Al terminar un trayecto en transporte, su pasaje queda como solicitud por aprobar.
+Pedir el papel de cada persona en el proyecto
+Sin equipo ni papeles, un proyecto no pasa a En curso.
+Mirar las evidencias antes que el jefe
+La IA señala fotos borrosas o que no corresponden. Aprueba el jefe.
+Historial de cada registro
+Guarda quién cambió qué, con su antes y su después.
+Reporte diario de la IA
+Avisa a dirección si ayer el uso de la IA se salió de lo normal.
 Volver
-Detalle de actividad
+Centro de control
+Inicio
+Inicio
+Actividades
+Actividades
+Chat
+Chat
+Asistencia
+Asistencia
+Módulos
+Módulos
