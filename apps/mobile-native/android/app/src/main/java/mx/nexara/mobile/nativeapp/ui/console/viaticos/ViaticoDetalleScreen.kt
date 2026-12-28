@@ -1,5 +1,10 @@
 package mx.nexara.mobile.nativeapp.ui.console.viaticos
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxDineroText
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.console.aprobaciones.DecisionesRules
@@ -115,9 +120,13 @@ fun ViaticoDetalleScreen(
         isRefreshing = state.refreshing,
         onRefresh = { vm.cargar(viaticoId, refresh = true) },
     ) {
+        val densidad = LocalDensity.current
+        val conBarra = viatico != null && (state.puedeDecidir || state.puedeComprobar || state.puedePagar)
+        var alturaBarra by remember { mutableStateOf(0.dp) }
+        val abajo = if (conBarra) alturaBarra else 0.dp
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + abajo),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             state.error?.let { msg ->
@@ -174,15 +183,6 @@ fun ViaticoDetalleScreen(
                 if (state.loAutorizaDireccion) {
                     Text(ViaticoFirmaRules.LO_AUTORIZA_DIRECCION, style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted)
                 }
-                Acciones(
-                    puedeComprobar = state.puedeComprobar,
-                    puedeDecidir = state.puedeDecidir,
-                    puedePagar = state.puedePagar,
-                    enviando = state.enviando,
-                    onComprobar = { comprobando = true },
-                    onDecidir = { decidiendo = true },
-                    onPagar = { confirmandoPago = true },
-                )
                 if (state.puedeRegresar) {
                     MoreBotonContorno(
                         onClick = { regresando = true },
@@ -207,7 +207,27 @@ fun ViaticoDetalleScreen(
             item { Spacer(Modifier.height(16.dp)) }
         }
 
-        NxSnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
+        // Lo que toca hacer, fijo abajo como en Cotizaciones y Facturas: quedaba al final y había que bajar para encontrarlo.
+        if (conBarra) {
+            Column(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(NxColors.Card)
+                    .onSizeChanged { alturaBarra = with(densidad) { it.height.toDp() } },
+            ) {
+                HorizontalDivider(color = NxColors.Border)
+                Box(Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Acciones(
+                        puedeComprobar = state.puedeComprobar,
+                        puedeDecidir = state.puedeDecidir,
+                        puedePagar = state.puedePagar,
+                        enviando = state.enviando,
+                        onComprobar = { comprobando = true },
+                        onDecidir = { decidiendo = true },
+                        onPagar = { confirmandoPago = true },
+                    )
+                }
+            }
+        }
+        NxSnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = abajo))
     }
 
     if (comprobando && viatico != null) {

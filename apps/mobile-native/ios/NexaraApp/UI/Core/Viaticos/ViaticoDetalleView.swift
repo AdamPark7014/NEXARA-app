@@ -145,6 +145,7 @@ struct ViaticoDetalleView: View {
             .padding(NxSpacing.screenH)
         }
         .nxScreenBackground()
+        .safeAreaInset(edge: .bottom, spacing: 0) { barraDeAcciones }
         .nxRecargable { await cargar() }
         .task { await cargar() }
         .avisoSnackbar($mensaje)
@@ -387,18 +388,10 @@ struct ViaticoDetalleView: View {
         }
     }
 
-    /// Lo que toca hacer, cada cosa en su hoja (Android `Acciones`). UNA sola acción primaria: aprobar o
-    /// comprobar (no pueden coincidir: una es de un pendiente y la otra de uno ya aprobado o pagado); marcar
-    /// pagado es secundario.
+    /// Lo que toca hacer, fijo abajo como en Cotizaciones y Facturas: quedaba al final y había que bajar para encontrarlo.
     @ViewBuilder
-    private var acciones: some View {
-        if loAutorizaDireccion {
-            Text(ViaticoFirmaRules.loAutorizaDireccion)
-                .font(NxType.bodyMedium)
-                .foregroundStyle(NxColors.muted)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        if puedeDecidir || puedeComprobar || puedePagar {
+    private var barraDeAcciones: some View {
+        if viatico != nil, puedeDecidir || puedeComprobar || puedePagar {
             VStack(spacing: 10) {
                 if puedeDecidir {
                     NxPrimaryButton("Aprobar o rechazar", enabled: !enviando) {
@@ -416,6 +409,23 @@ struct ViaticoDetalleView: View {
                     }
                 }
             }
+            .padding(.horizontal, NxSpacing.screenH)
+            .padding(.top, 12)
+            .padding(.bottom, 8)
+            .background { NxLosaInferior() }
+        }
+    }
+
+    /// Lo que toca hacer, cada cosa en su hoja (Android `Acciones`). UNA sola acción primaria: aprobar o
+    /// comprobar (no pueden coincidir: una es de un pendiente y la otra de uno ya aprobado o pagado); marcar
+    /// pagado es secundario.
+    @ViewBuilder
+    private var acciones: some View {
+        if loAutorizaDireccion {
+            Text(ViaticoFirmaRules.loAutorizaDireccion)
+                .font(NxType.bodyMedium)
+                .foregroundStyle(NxColors.muted)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
         // Corrección de quien decide (20-12-2026): regresar la decisión o reabrir el pago, si la API dice que sí.
         if RegresarDecisionRules.puede(viatico) {
