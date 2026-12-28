@@ -230,10 +230,11 @@ object ProyectoDetalleRules {
      */
     /**
      * El botón grande de la cabecera: solo arrancar o reanudar (capataz 13-12). Pausar, terminar y cancelar van en el
-     * menú «⋯»: arriba de todo, antes de cualquier dato, se tocaban sin querer.
+     * menú «⋯»: arriba de todo, antes de cualquier dato, se tocaban sin querer. Con un paso por asignar ([hayPaso]),
+     * «Arrancar proyecto» también va ahí: el botón de la ficha es el del paso.
      */
-    fun accionPrincipal(acciones: List<AccionDeEstado>): AccionDeEstado? =
-        acciones.firstOrNull { it.hacia == "ACTIVE" }
+    fun accionPrincipal(acciones: List<AccionDeEstado>, desde: String?, hayPaso: Boolean): AccionDeEstado? =
+        acciones.firstOrNull { it.hacia == "ACTIVE" }?.takeUnless { hayPaso && desde == "PLANNED" }
 
     /** El atraso o el riesgo con el mismo texto que la lista («Retrasado 6 días», «En riesgo»). Solo si está vivo. */
     fun chipDeSalud(status: String?, resumen: mx.nexara.mobile.nativeapp.data.api.ProyectoResumenSaludDto?): Pair<String, NxTone>? {

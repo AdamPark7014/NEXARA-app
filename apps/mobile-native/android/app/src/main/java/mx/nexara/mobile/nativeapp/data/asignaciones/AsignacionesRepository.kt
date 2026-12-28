@@ -8,6 +8,7 @@ import mx.nexara.mobile.nativeapp.data.api.ActividadAsignableDto
 import mx.nexara.mobile.nativeapp.data.api.ApiClient
 import mx.nexara.mobile.nativeapp.data.api.AsignacionesApi
 import mx.nexara.mobile.nativeapp.data.api.OpcionesAsignarDto
+import mx.nexara.mobile.nativeapp.data.api.RecursoAsignadoDto
 import mx.nexara.mobile.nativeapp.data.api.PedirActividadRequest
 import mx.nexara.mobile.nativeapp.data.api.SolicitudesCompanerosApi
 
@@ -43,6 +44,8 @@ class AsignacionesRepository(context: Context) {
     }
 
     suspend fun opciones(): OpcionesAsignarDto = withContext(Dispatchers.IO) { api.opciones() }
+
+    suspend fun recursosDe(actividadId: Long): List<RecursoAsignadoDto> = withContext(Dispatchers.IO) { api.recursosDe(actividadId) }
 
     suspend fun actividadesDe(usuarioId: Long): List<ActividadAsignableDto> = withContext(Dispatchers.IO) { api.actividadesDe(usuarioId) }
 }

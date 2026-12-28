@@ -5,6 +5,12 @@
 
 
 
+- **2026-12-28 11:02 UTC · claude-code · hilo «Rehacer los módulos en el teléfono».** Lo grave de las tareas en iPhone (calificadas de 5 a 7) y del iPad (de 5 a 7). SIN DESPLEGAR
+  - La actividad enseña lo «Ya asignado» (viáticos, herramienta y material, con persona y estado) en web, Android e iPhone: `GET asignaciones/actividades/:id/recursos`, solo a quien asigna y solo de lo que asigna. El vehículo ya lo dice su bloque.
+  - «Te toca decidir» dice de qué actividad y proyecto es cada viático, o «Sin actividad ligada».
+  - Proyecto: con un paso por asignar, el único botón lleno es el del paso y «Arrancar proyecto» queda en «⋯» (las dos apps).
+  - iPhone y iPad: tres lecturas mandaban el «?» codificado y la API contestaba 404: movimientos por producto en Almacén, la ruta antes de salir y la búsqueda del catálogo al escanear. La app publicada también lo trae mal; se corrige con la versión nueva.
+  - CI 52278213336: la API pasó tipos y 13,777 pruebas. Falló Android por un nulo en `HojaAsignarPaso.kt` y una prueba web que usaba a `coord_admin` como quien asigna a otros: la prueba ahora usa a dirección de operaciones y se agregó la de `coord_admin`, que solo agrega lo suyo.
 - **2026-12-28 10:38 UTC · claude-code · hilo «Rehacer los módulos en el teléfono».** Segunda parte de los permisos de Lizeth, ventas y finanzas. SIN DESPLEGAR
   - «No agregan tareas para otras personas» vive ahora en `ActivitiesService.create`: también cierra proyectos, reuniones y el plan de Supervisión. Aceptar una solicitud no cuenta (`aceptada`), porque la acepta quien la hace.
   - En reuniones, «Crear actividad» para otra persona se vuelve «Solicitar»: la API se la pide a su superior una sola vez y contesta `solicitada` con el texto en `avisoActividad`; las apps ya instaladas también lo enseñan. En proyectos el alta es para sí misma y ofrece «¿Es para otra persona? Solicítala». Web, Android e iPhone.

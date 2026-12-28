@@ -164,7 +164,7 @@ fun HojaAsignarPaso(
             modifier = Modifier.fillMaxWidth(),
         )
         if (soloMia != null) {
-            BotonSolicitarActividad(trabajo = titulo, paraQue = if (proyecto.isBlank()) "Es de un proyecto." else "Es del proyecto $proyecto.")
+            BotonSolicitarActividad(trabajo = titulo, paraQue = if (proyecto.isNullOrBlank()) "Es de un proyecto." else "Es del proyecto $proyecto.")
         } else {
             NxAvisoDeApoyo(dePersonas)
             Text("Responsable *", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.fg)

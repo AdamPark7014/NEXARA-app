@@ -562,7 +562,7 @@ struct ProyectoDetalleView: View {
         let acciones = puedeEditar(p) ? ProyectoDetalleRules.accionesDeEstado(p.status) : []
         // Capataz 13-12: «Poner en pausa», «Dar por terminado» y «Cancelar proyecto» iban arriba de todo, antes de
         // cualquier dato, y se tocaban sin querer. Botón grande solo para arrancar o reanudar; lo demás, en «⋯».
-        let principal = ProyectoDetalleRules.accionPrincipal(acciones)
+        let principal = ProyectoDetalleRules.accionPrincipal(acciones, desde: p.status, hayPaso: hayPasoAsignable(p))
         let enMenu = acciones.filter { $0 != principal }
         let salud = ProyectoDetalleRules.chipDeSalud(p.status, p.resumen)
         return VStack(alignment: .leading, spacing: 10) {

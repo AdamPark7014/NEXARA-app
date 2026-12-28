@@ -202,6 +202,7 @@ export class DecisionesService {
         User: { select: { nombre: true, avatarUrl: true, roleKey: true } },
         asignadoPor: { select: { roleKey: true } },
         proyecto: { select: { title: true } },
+        Activity: { select: { titulo: true, project: { select: { title: true } }, client: { select: { name: true } } } },
       },
     });
     const memoria: MemoriaDeFirmas = new Map();
@@ -339,7 +340,7 @@ export class DecisionesService {
           where: { ...empresa, deletedAt: null, tickets: { some: { estado: 'PENDIENTE' } }, ...(actor?.roleKey === 'coord_admin' ? { NOT: { usuarioId: yo } } : {}) },
           orderBy: { fechaSolicitud: 'asc' },
           take: 100,
-          select: { id: true, motivo: true, montoSolicitado: true, montoAprobado: true, montoComprobado: true, fechaSolicitud: true, User: usuario, tickets: TICKETS_DE_LIQUIDACION },
+          select: { id: true, motivo: true, montoSolicitado: true, montoAprobado: true, montoComprobado: true, fechaSolicitud: true, User: usuario, Activity: { select: { titulo: true, project: { select: { title: true } }, client: { select: { name: true } } } }, proyecto: { select: { title: true } }, tickets: TICKETS_DE_LIQUIDACION },
         }),
       ),
       si(true, 'permisos y cambios de personal', () => this.rhMias(actor, yo, companyId)),

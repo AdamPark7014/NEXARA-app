@@ -30,6 +30,16 @@ struct ActividadAsignable: Decodable, Identifiable, Hashable {
     var terminada: Bool?
 }
 
+/// Lo que ya tiene asignado una actividad. Los textos llegan listos de la API; `tipo` es `viatico`, `herramienta` o `material`.
+struct RecursoAsignado: Decodable, Hashable {
+    var tipo: String?
+    var id: Int
+    var titulo: String?
+    var detalle: String?
+    var estado: String?
+    var tono: String?
+}
+
 struct OpcionesAsignar: Decodable {
     var puede: PuedeAsignar?
     var personas: [PersonaParaAsignar]?
@@ -44,6 +54,10 @@ final class AsignacionesRepository {
 
     func opciones() async throws -> OpcionesAsignar {
         try await leer(OpcionesAsignar.self, "asignaciones/opciones")
+    }
+
+    func recursos(de actividadId: Int) async throws -> [RecursoAsignado] {
+        try await leer([RecursoAsignado].self, "asignaciones/actividades/\(actividadId)/recursos")
     }
 
     func actividades(de usuarioId: Int) async throws -> [ActividadAsignable] {

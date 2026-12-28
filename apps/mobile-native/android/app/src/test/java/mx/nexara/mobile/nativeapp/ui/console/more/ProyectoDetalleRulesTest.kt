@@ -72,10 +72,13 @@ class ProyectoDetalleRulesTest {
     fun `los botones de estado son los de la web`() {
         val planeado = ProyectoDetalleRules.accionesDeEstado("PLANNED")
         assertEquals(listOf("Arrancar proyecto", "Poner en pausa", "Cancelar proyecto"), planeado.map { it.etiqueta })
-        assertEquals("ACTIVE", ProyectoDetalleRules.accionPrincipal(planeado)?.hacia)
+        assertEquals("ACTIVE", ProyectoDetalleRules.accionPrincipal(planeado, "PLANNED", hayPaso = false)?.hacia)
+        // El único botón lleno es el del paso; arrancar queda en «⋯».
+        assertEquals(null, ProyectoDetalleRules.accionPrincipal(planeado, "PLANNED", hayPaso = true))
+        assertEquals("Reanudar", ProyectoDetalleRules.accionPrincipal(ProyectoDetalleRules.accionesDeEstado("ON_HOLD"), "ON_HOLD", hayPaso = true)?.etiqueta)
         assertTrue(planeado.last().pideMotivo && planeado.last().peligro)
         val enCurso = ProyectoDetalleRules.accionesDeEstado("ACTIVE")
-        assertEquals(null, ProyectoDetalleRules.accionPrincipal(enCurso)?.hacia)
+        assertEquals(null, ProyectoDetalleRules.accionPrincipal(enCurso, "ACTIVE", hayPaso = false)?.hacia)
         assertTrue(enCurso.first { it.hacia == "COMPLETED" }.pideFechaDeEntrega)
         assertEquals(listOf("Reabrir"), ProyectoDetalleRules.accionesDeEstado("COMPLETED").map { it.etiqueta })
         assertEquals(emptyList<Any>(), ProyectoDetalleRules.accionesDeEstado(null))

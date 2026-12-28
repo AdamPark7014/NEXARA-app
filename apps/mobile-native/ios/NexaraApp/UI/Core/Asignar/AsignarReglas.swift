@@ -91,6 +91,29 @@ enum AsignarReglas {
         return q.isEmpty ? actividades : actividades.filter { llano("\(titulo($0)) \(detalle($0) ?? "")").contains(q) }
     }
 
+    /// La API solo contesta a quien asigna viáticos, herramienta o material; a los demás no se les pregunta.
+    static func leeLoAsignado(_ puede: PuedeAsignar?) -> Bool {
+        puede?.viatico == true || puede?.herramienta == true || puede?.material == true
+    }
+
+    static func recurso(de tipo: String?) -> Recurso {
+        switch tipo {
+        case "herramienta": return .herramienta
+        case "material": return .material
+        default: return .viatico
+        }
+    }
+
+    static func tono(_ clave: String?) -> NxTone {
+        switch clave {
+        case "success": return .success
+        case "warning": return .warning
+        case "danger": return .danger
+        case "info": return .info
+        default: return .neutral
+        }
+    }
+
     /// Al elegir una actividad que toca otro día, el uso cae ese día de 9 a 18. Una de hoy o vencida no mueve nada.
     static func fechasDeActividad(_ fecha: String?, ahora: Date) -> (sale: Date, regresa: Date)? {
         guard let d = PrestamosReglas.instante(fecha) else { return nil }

@@ -160,6 +160,14 @@ describe('«Te toca decidir» · viáticos y lo demás que se aprueba', () => {
     expect(await de(PM)).not.toContain('viaticos');
   });
 
+  it('el viático por autorizar dice de qué trabajo es, y si no tiene, también', async () => {
+    const Activity = { titulo: 'Instalar cámaras', project: { title: 'Hotel Casa Azul' }, client: null };
+    const r = await new DecisionesService(base({ viatico: [viatico(1, { Activity }), viatico(2)] }), REGLA).misDecisiones(PM, 1);
+    const [con, sin] = r.grupos.find((g) => g.clave === 'viaticos')!.elementos;
+    expect(con.detalle).toContain('Instalar cámaras · Hotel Casa Azul');
+    expect(sin.detalle).toContain('Sin actividad ligada');
+  });
+
   it('el grupo dice con qué ruta se decide, y es la misma del módulo', async () => {
     const r = await new DecisionesService(base({ viatico: [viatico(1)] }), REGLA).misDecisiones(PM, 1);
     expect(r.grupos[0]).toMatchObject({

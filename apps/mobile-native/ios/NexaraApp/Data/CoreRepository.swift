@@ -298,9 +298,12 @@ final class CoreRepository {
     /// `GET me/activities/:id/trayectos/ruta`: cuánto tarda, por dónde y cuánto cuesta, antes de salir.
     func rutaTrayecto(activityId: Int, tipo: String, modo: String, lat: Double?, lng: Double?) async throws -> RutaTrayecto {
         try await CoreRepository.requireOnline()
-        var query = "tipo=\(tipo)&modo=\(modo)"
-        if let lat, let lng { query += "&lat=\(lat)&lng=\(lng)" }
-        let data = try await api.get("me/activities/\(activityId)/trayectos/ruta?\(query)")
+        var query = ["tipo": tipo, "modo": modo]
+        if let lat, let lng {
+            query["lat"] = String(lat)
+            query["lng"] = String(lng)
+        }
+        let data = try await api.get("me/activities/\(activityId)/trayectos/ruta", query: query)
         return try decode(RutaTrayecto.self, from: data)
     }
 

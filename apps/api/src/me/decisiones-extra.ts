@@ -161,6 +161,12 @@ type GrupoSinCuenta = Omit<GrupoDecision, 'cantidad' | 'elementos'>;
 export type ElementoExtra = ElementoDecision & { gastoId?: number };
 export type GrupoExtra = [GrupoSinCuenta, ElementoExtra[]];
 
+/** De qué trabajo es el gasto («Instalar cámaras · Hotel Casa Azul»): sin eso no hay con qué decidir. */
+const trabajoDe = (v: any) => {
+  const titulo = v.Activity?.titulo?.trim();
+  return juntar(titulo && titulo !== v.motivo?.trim() ? titulo : '', v.proyecto?.title ?? v.Activity?.project?.title ?? v.Activity?.client?.name) || (titulo ? '' : 'Sin actividad ligada');
+};
+
 /** `v.monto` ya trae lo que va autorizado (`montoQueVa`): si el project manager recortó, dirección ve esa cifra. */
 export function deViaticos(filas: any[]): GrupoExtra {
   const elementos = filas.map((v): ElementoDecision => ({
@@ -168,7 +174,7 @@ export function deViaticos(filas: any[]): GrupoExtra {
     titulo: v.motivo || rubro(v.categoria) || `Viático ${v.id}`,
     detalle: juntar(
       v.motivo ? rubro(v.categoria) : '',
-      v.proyecto?.title,
+      trabajoDe(v),
       v.monto < Number(v.montoSolicitado) ? `Pidió ${pesos(Number(v.montoSolicitado))}` : '',
     ),
     ...quien(v.User),
@@ -192,6 +198,7 @@ export function deTicketsDeViaticos(filas: any[]): GrupoExtra {
       id: v.id,
       titulo: v.motivo || `Viático ${v.id}`,
       detalle: juntar(
+        v.Activity || v.proyecto ? trabajoDe(v) : '',
         pendientes.length === 1 ? '1 ticket por revisar' : `${pendientes.length} tickets por revisar`,
         l.ticketsSinConfirmar ? 'hay un importe repetido' : '',
       ),

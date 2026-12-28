@@ -1217,7 +1217,7 @@ final class CoreExtrasRepository {
     /// `GET stock/movements`: qué se movió y quién lo hizo.
     /// Con `productId`, solo los de ese producto.
     func movimientosAlmacen(productId: Int? = nil) async throws -> [MovimientoDeAlmacen] {
-        let data = try await api.get("stock/movements" + (productId.map { "?productId=\($0)" } ?? ""))
+        let data = try await api.get("stock/movements", query: productId.map { ["productId": String($0)] } ?? [:])
         return try ApiClient.decodeList(data)
     }
 

@@ -220,10 +220,13 @@ final class PantallasRonda1Tests: XCTestCase {
     func testLosBotonesDeEstadoSonLosDeLaWeb() {
         let planeado = ProyectoDetalleRules.accionesDeEstado("PLANNED")
         XCTAssertEqual(planeado.map(\.etiqueta), ["Arrancar proyecto", "Poner en pausa", "Cancelar proyecto"])
-        XCTAssertEqual(ProyectoDetalleRules.accionPrincipal(planeado)?.hacia, "ACTIVE")
+        XCTAssertEqual(ProyectoDetalleRules.accionPrincipal(planeado, desde: "PLANNED", hayPaso: false)?.hacia, "ACTIVE")
+        // El único botón lleno es el del paso; arrancar queda en «⋯».
+        XCTAssertNil(ProyectoDetalleRules.accionPrincipal(planeado, desde: "PLANNED", hayPaso: true))
+        XCTAssertEqual(ProyectoDetalleRules.accionPrincipal(ProyectoDetalleRules.accionesDeEstado("ON_HOLD"), desde: "ON_HOLD", hayPaso: true)?.etiqueta, "Reanudar")
         XCTAssertTrue(planeado.last!.pideMotivo && planeado.last!.peligro)
         let enCurso = ProyectoDetalleRules.accionesDeEstado("ACTIVE")
-        XCTAssertNil(ProyectoDetalleRules.accionPrincipal(enCurso))
+        XCTAssertNil(ProyectoDetalleRules.accionPrincipal(enCurso, desde: "ACTIVE", hayPaso: false))
         XCTAssertTrue(enCurso.first { $0.hacia == "COMPLETED" }!.pideFechaDeEntrega)
         XCTAssertEqual(ProyectoDetalleRules.accionesDeEstado("COMPLETED").map(\.etiqueta), ["Reabrir"])
         XCTAssertTrue(ProyectoDetalleRules.accionesDeEstado(nil).isEmpty)

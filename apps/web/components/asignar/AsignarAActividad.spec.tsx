@@ -6,11 +6,13 @@ import AsignarAActividad, { admiteRecursos } from "./AsignarAActividad";
 /** Desde una actividad se asigna solo lo que la API permite, con la persona y el trabajo ya puestos. */
 const actividad = { id: 7, folio: "AN-0007", titulo: "Montar cámaras", fecha: null, responsableId: 25 };
 let puede: Record<string, boolean>;
+let asignado: unknown[];
 let enviados: Array<{ ruta: string; cuerpo: Record<string, unknown> }>;
 
 beforeEach(() => {
   puede = { vehiculo: true, viatico: true, herramienta: true, material: true };
   enviados = [];
+  asignado = [];
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
@@ -22,6 +24,7 @@ beforeEach(() => {
       }
       const personas = [{ id: 25, nombre: "Pablo Nieto", puesto: "Campo", avatarUrl: null }];
       if (ruta.includes("asignaciones/opciones")) return json({ puede, personas });
+      if (ruta.endsWith("asignaciones/actividades/7/recursos")) return json(asignado);
       if (ruta.includes("users/assignable")) return json(personas);
       return json([]);
     }),
@@ -47,6 +50,14 @@ describe("Asignar a esta actividad", () => {
     expect(container).toBeEmptyDOMElement();
     expect(admiteRecursos("En proceso")).toBe(true);
     for (const e of ["Cancelada", "No cumplida", "Finalizada", "Por validar"]) expect(admiteRecursos(e)).toBe(false);
+  });
+
+  it("dice lo que ya tiene, también con la actividad cerrada", async () => {
+    asignado = [{ tipo: "viatico", id: 9, titulo: "Comida en sitio", detalle: "Pablo Nieto · $300.00", estado: "Por depositar", tono: "info" }];
+    abrir("Finalizada");
+    expect(await screen.findByRole("link", { name: "Comida en sitio" })).toHaveAttribute("href", "/erp/finance/viatics?id=9");
+    expect(screen.getByText("Por depositar")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Asignar viático" })).toBeNull();
   });
 
   it("el viático sale con la persona y la actividad, sin preguntar a qué se carga", async () => {

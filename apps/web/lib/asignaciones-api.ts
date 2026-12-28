@@ -35,6 +35,16 @@ export async function buscarActividades(buscar: string, terminadas: boolean): Pr
   return Array.isArray(r) ? r : [];
 }
 
+export type RecursoAsignado = { tipo: "viatico" | "herramienta" | "material"; id: number; titulo: string; detalle: string; estado: string; tono: "neutral" | "info" | "warning" | "success" | "danger" };
+
+/** La API solo contesta a quien asigna viáticos, herramienta o material. */
+export const leeLoAsignado = (p: PuedeAsignar) => p.viatico || p.herramienta || p.material;
+
+export async function fetchRecursosDe(actividadId: number): Promise<RecursoAsignado[]> {
+  const r = await leerRespuesta<RecursoAsignado[]>(await apiRequest(`asignaciones/actividades/${actividadId}/recursos`), "No se pudo cargar lo asignado");
+  return Array.isArray(r) ? r : [];
+}
+
 export async function fetchActividadesDe(usuarioId: number): Promise<ActividadAsignable[]> {
   const r = await leerRespuesta<ActividadAsignable[]>(
     await apiRequest(`asignaciones/personas/${usuarioId}/actividades`),

@@ -39,6 +39,16 @@ data class OpcionesAsignarDto(
     val solicitarA: PersonaParaAsignarDto? = null,
 )
 
+/** Lo que ya tiene asignado una actividad. Los textos llegan listos de la API; [tipo] es `viatico`, `herramienta` o `material`. */
+data class RecursoAsignadoDto(
+    val tipo: String? = null,
+    val id: Long = 0L,
+    val titulo: String? = null,
+    val detalle: String? = null,
+    val estado: String? = null,
+    val tono: String? = null,
+)
+
 interface AsignacionesApi {
     @GET("asignaciones/opciones")
     suspend fun opciones(): OpcionesAsignarDto
@@ -46,6 +56,9 @@ interface AsignacionesApi {
     /** Entre todas o solo entre las mías: lo decide la API según quién pregunta. */
     @GET("asignaciones/actividades")
     suspend fun buscar(@Query("buscar") texto: String?, @Query("terminadas") terminadas: String?): List<ActividadAsignableDto>
+
+    @GET("asignaciones/actividades/{id}/recursos")
+    suspend fun recursosDe(@Path("id") actividadId: Long): List<RecursoAsignadoDto>
 
     @GET("asignaciones/personas/{id}/actividades")
     suspend fun actividadesDe(@Path("id") usuarioId: Long): List<ActividadAsignableDto>

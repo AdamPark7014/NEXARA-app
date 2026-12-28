@@ -32,6 +32,41 @@
   outline-offset: 2px;
 }
 
+.asignado {
+  display: grid;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.asignado li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 0;
+  border-top: 1px solid var(--ui-border);
+}
+
+.que {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.que a,
+.que strong {
+  color: var(--ui-fg);
+  font-weight: 600;
+}
+
+.que small {
+  color: var(--ui-fg-3);
+  font-size: 13px;
+}
+
 @media (max-width: 560px) {
   .recursos {
     grid-template-columns: repeat(2, minmax(0, 1fr));

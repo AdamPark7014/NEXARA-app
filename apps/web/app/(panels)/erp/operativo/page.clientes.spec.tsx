@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { api, push, aviso } = vi.hoisted(() => ({
+const { api, push, aviso, sesion } = vi.hoisted(() => ({
+  sesion: { user: { id: 4, roleKey: "dir_operaciones" } },
   push: vi.fn(),
   aviso: { success: vi.fn(), error: vi.fn() },
   api: {
@@ -15,7 +16,7 @@ const { api, push, aviso } = vi.hoisted(() => ({
     listarAsignables: vi.fn(),
   },
 }));
-vi.mock("@/components/UserContext", () => ({ useUser: () => ({ token: "t", user: { id: 4, roleKey: "coord_admin" } }) }));
+vi.mock("@/components/UserContext", () => ({ useUser: () => ({ token: "t", user: sesion.user }) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("@/components/Toast", () => ({ toast: aviso }));
 vi.mock("@/lib/operativo-api", async (real) => ({ ...(await real<typeof import("@/lib/operativo-api")>()), ...api }));
@@ -35,6 +36,7 @@ const abrir = (extra = "") => {
 const panel = () => screen.findByRole("complementary", { name: "El cliente elegido" });
 
 beforeEach(() => {
+  sesion.user = { id: 4, roleKey: "dir_operaciones" };
   Object.values(api).forEach((f) => f.mockReset());
   api.resumenOperativo.mockResolvedValue({ comercialAbiertas: 0, tareasAbiertas: 0, clientesFinales: 2, clientesArchivados: 1, prospectos: 0 });
   api.listarClientesFinales.mockImplementation(async (_t: string, f: { archivados?: boolean }) => (f?.archivados ? [VIEJO] : [MENDEZ, ESTRELLA]));
@@ -96,5 +98,18 @@ describe("Comercial › Clientes finales", () => {
     api.crearActividadOperativa.mockResolvedValue({ id: 1, folio: "AN-1" });
     fireEvent.click(within(d).getByRole("button", { name: "Crear venta" }));
     await waitFor(() => expect(api.crearActividadOperativa).toHaveBeenCalledWith("t", expect.objectContaining({ clienteFinalId: 2, responsableId: 9 })));
+  });
+
+  it("nueva venta de quien solo agrega lo suyo (Adam, 28-12-2026): no pregunta quién la lleva y queda a su nombre", async () => {
+    sesion.user = { id: 4, roleKey: "coord_admin" };
+    abrir();
+    fireEvent.click(await within(await panel()).findByRole("button", { name: "Nueva venta" }));
+    const d = screen.getByRole("dialog");
+    fireEvent.change(within(d).getByLabelText(/Qué se vende/), { target: { value: "Monitor" } });
+    expect(within(d).queryByLabelText(/Quién la lleva/)).toBeNull();
+    api.crearActividadOperativa.mockResolvedValue({ id: 1, folio: "AN-1" });
+    fireEvent.click(within(d).getByRole("button", { name: "Crear venta" }));
+    await waitFor(() => expect(api.crearActividadOperativa).toHaveBeenCalledWith("t", expect.objectContaining({ responsableId: 4 })));
+    expect(api.listarAsignables).not.toHaveBeenCalled();
   });
 });

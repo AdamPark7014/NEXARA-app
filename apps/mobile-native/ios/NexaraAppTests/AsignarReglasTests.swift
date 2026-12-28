@@ -44,4 +44,12 @@ final class AsignarReglasTests: XCTestCase {
             XCTAssertEqual(R.recursos(puede, estatus: estatus), [], estatus)
         }
     }
+
+    func testLoYaAsignadoSoloSePideAQuienAsignaAlgoMasQueVehiculos() {
+        XCTAssertFalse(R.leeLoAsignado(nil))
+        XCTAssertFalse(R.leeLoAsignado(PuedeAsignar(vehiculo: true)))
+        XCTAssertTrue(R.leeLoAsignado(PuedeAsignar(material: true)))
+        XCTAssertEqual(R.recurso(de: "herramienta"), .herramienta)
+        XCTAssertEqual(R.recurso(de: "viatico"), .viatico)
+    }
 }

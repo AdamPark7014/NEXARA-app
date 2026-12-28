@@ -33,4 +33,13 @@ export class AsignacionesController {
     if (!asignaAlgo(puedeAsignar(user))) throw new ForbiddenException('No asignas recursos');
     return this.asignaciones.actividadesDe(companyId, id);
   }
+
+  /** Lo que ya se le asignó o le pidieron a una actividad. Cada quien ve solo los recursos que puede asignar. */
+  @Get('actividades/:id/recursos')
+  @RBAC({ anyPermissions: [PERMISSIONS.TOOLS_MANAGE, PERMISSIONS.STOCK_MANAGE, PERMISSIONS.VIATICS_MANAGE] })
+  recursos(@CurrentUser() user: any, @CurrentCompanyId() companyId: number | null, @Param('id', ParseIntPipe) id: number) {
+    const puede = puedeAsignar(user);
+    if (!asignaAlgo(puede)) throw new ForbiddenException('No asignas recursos');
+    return this.asignaciones.recursosDe(companyId, id, puede);
+  }
 }

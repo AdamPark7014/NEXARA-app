@@ -121,9 +121,11 @@ extension ProyectoDetalleRules {
         }
     }
 
-    static func accionPrincipal(_ acciones: [AccionDeEstado]) -> AccionDeEstado? {
-        // Solo arrancar o reanudar (capataz 13-12): pausar, terminar y cancelar van en «⋯».
-        acciones.first { $0.hacia == "ACTIVE" }
+    static func accionPrincipal(_ acciones: [AccionDeEstado], desde: String?, hayPaso: Bool) -> AccionDeEstado? {
+        // Solo arrancar o reanudar (capataz 13-12): pausar, terminar y cancelar van en «⋯». Con un paso por asignar,
+        // «Arrancar proyecto» también va ahí: el botón de la ficha es el del paso.
+        if hayPaso && desde == "PLANNED" { return nil }
+        return acciones.first { $0.hacia == "ACTIVE" }
     }
 
     // MARK: Siguiente paso y lo que falta

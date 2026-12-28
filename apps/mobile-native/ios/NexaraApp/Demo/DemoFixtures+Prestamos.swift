@@ -14,6 +14,12 @@ extension DemoStore {
 
     /// `GET asignaciones/opciones` y `GET asignaciones/personas/:id/actividades`: a quién y a qué trabajo se le asigna.
     func fxAsignaciones(_ parts: [String]) -> Any {
+        if parts.last == "recursos" {
+            return [
+                dj(["tipo": "viatico", "id": 401, "titulo": "Comida en sitio", "detalle": "\(DemoData.person(102).nombre) · $300.00", "estado": "Por depositar", "tono": "info"]),
+                dj(["tipo": "herramienta", "id": 402, "titulo": "Taladro inalámbrico", "detalle": DemoData.person(102).nombre, "estado": "Apartada", "tono": "info"]),
+            ]
+        }
         if parts.last == "actividades" {
             return [
                 dj(["id": 9001, "folio": "NEX-AN-5154", "titulo": "Revisión de cámaras", "fecha": iso(180), "de": "Hotel Casa Azul", "responsable": DemoData.person(102).nombre]),

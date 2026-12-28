@@ -50,4 +50,13 @@ class AsignarRulesTest {
             assertEquals(it, emptyList<Recurso>(), AsignarRules.recursos(puede, it))
         }
     }
+
+    @Test
+    fun `lo ya asignado solo se pide a quien asigna algo mas que vehiculos`() {
+        assertEquals(false, AsignarRules.leeLoAsignado(null))
+        assertEquals(false, AsignarRules.leeLoAsignado(PuedeAsignarDto(vehiculo = true)))
+        assertEquals(true, AsignarRules.leeLoAsignado(PuedeAsignarDto(material = true)))
+        assertEquals(Recurso.HERRAMIENTA, AsignarRules.recursoDe("herramienta"))
+        assertEquals(Recurso.VIATICO, AsignarRules.recursoDe("viatico"))
+    }
 }

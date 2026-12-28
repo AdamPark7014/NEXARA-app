@@ -8,6 +8,7 @@ import { ESTATUS_CERRADOS } from '../activities/rellenar-tiempos.js';
 import { requireCompanyId } from '../common/tenant/tenant-scope.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { asignaAlgo, type PuedeAsignar } from './acceso-asignar.js';
+import { filaDeHerramienta, filaDeMaterial, filaDeViatico, type RecursoAsignado } from './recursos-asignados.js';
 
 export type PersonaAsignable = { id: number; nombre: string; puesto: string | null; avatarUrl: string | null };
 
@@ -141,6 +142,50 @@ export class AsignacionesService {
       responsable: a.responsable?.nombre ?? null,
       terminada: cerradas.includes(a.estatus as never),
     }));
+  }
+
+  /**
+   * Viáticos, herramienta y material que ya cuelgan de una actividad, para no asignar dos veces lo mismo. El vehículo no
+   * viene: su bloque («Vehículo» en la actividad) ya dice la unidad, la salida y el regreso.
+   */
+  async recursosDe(companyId: number | null, actividadId: number, puede: PuedeAsignar): Promise<RecursoAsignado[]> {
+    const cid = requireCompanyId(companyId);
+    const persona = { select: { nombre: true } } as const;
+    const [viaticos, herramientas, materiales] = await Promise.all([
+      puede.viatico
+        ? this.prisma.viatico.findMany({
+            where: {
+              companyId: cid,
+              deletedAt: null,
+              estatus: { notIn: ['Rechazado', 'Cancelado'] },
+              OR: [{ actividadId }, { repartos: { some: { actividadId } } }],
+            },
+            select: {
+              id: true, motivo: true, categoria: true, estatus: true, montoSolicitado: true, montoAprobado: true, montoComprobado: true, User: persona,
+              repartos: { where: { actividadId }, select: { monto: true } },
+            },
+            orderBy: { id: 'desc' },
+            take: TOPE_BUSQUEDA,
+          })
+        : [],
+      puede.herramienta
+        ? this.prisma.toolRequest.findMany({
+            where: { companyId: cid, activityId: actividadId, status: { not: 'REJECTED' } },
+            select: { id: true, toolName: true, status: true, usuario: persona },
+            orderBy: { id: 'desc' },
+            take: TOPE_BUSQUEDA,
+          })
+        : [],
+      puede.material
+        ? this.prisma.materialSolicitud.findMany({
+            where: { companyId: cid, activityId: actividadId, estatus: { notIn: ['RECHAZADO', 'CANCELADO'] } },
+            select: { id: true, estatus: true, usuario: persona, items: { select: { pedida: true, apartada: true, product: { select: { name: true } } } } },
+            orderBy: { id: 'desc' },
+            take: TOPE_BUSQUEDA,
+          })
+        : [],
+    ]);
+    return [...viaticos.map(filaDeViatico), ...herramientas.map(filaDeHerramienta), ...materiales.map(filaDeMaterial)];
   }
 
   /** Actividades abiertas de una persona, primero la que toca antes: a una de ellas se carga lo que se le asigna. */

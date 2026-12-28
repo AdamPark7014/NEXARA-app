@@ -82,6 +82,7 @@ struct ActivityCoreDetailView: View {
     @State private var vehiculoUsos: [UsoVehiculoActividad] = []
     /// Qué puede asignar quien mira. Es un atajo: sin señal no se pinta, y los cuatro siguen en su módulo.
     @State private var puedeAsignar: PuedeAsignar?
+    @State private var yaAsignado: [RecursoAsignado] = []
 
     // MARK: Datos derivados
 
@@ -775,7 +776,7 @@ struct ActivityCoreDetailView: View {
                     }
                     // Vehículo: la unidad que se usó, de la salida al regreso. No pinta nada (ni un hueco) si no hubo unidad.
                     VehiculoDeActividadBloque(usos: vehiculoUsos)
-                    AsignarAActividad(actividad: actividadFija, estatus: estatus, puede: puedeAsignar) { mensaje in
+                    AsignarAActividad(actividad: actividadFija, estatus: estatus, puede: puedeAsignar, yaAsignado: yaAsignado) { mensaje in
                         recarga += 1
                         if let mensaje { snack = mensaje }
                     }
@@ -821,6 +822,10 @@ struct ActivityCoreDetailView: View {
         }
         .task(id: "asignar-\(activityId)-\(recarga)") {
             if puedeAsignar == nil { puedeAsignar = try? await AsignacionesRepository.shared.opciones().puede }
+            if AsignarReglas.leeLoAsignado(puedeAsignar),
+               let lista = try? await AsignacionesRepository.shared.recursos(de: activityId) {
+                yaAsignado = lista
+            }
         }
     }
 

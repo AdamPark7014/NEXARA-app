@@ -306,10 +306,7 @@ final class EscaneoRepository {
     /// El catálogo de productos, para ligar un código a uno que ya existe.
     func buscarProductos(_ q: String) async throws -> [ProductoCodigo] {
         struct Pagina: Decodable { let data: [ProductoCodigo]? }
-        var permitidos = CharacterSet.urlQueryAllowed
-        permitidos.remove(charactersIn: "&+=?#")
-        let consulta = q.addingPercentEncoding(withAllowedCharacters: permitidos) ?? ""
-        let data = try await api.get("catalog/products?take=12&q=\(consulta)")
+        let data = try await api.get("catalog/products", query: ["take": "12", "q": q])
         return try JSONDecoder().decode(Pagina.self, from: data).data ?? []
     }
 

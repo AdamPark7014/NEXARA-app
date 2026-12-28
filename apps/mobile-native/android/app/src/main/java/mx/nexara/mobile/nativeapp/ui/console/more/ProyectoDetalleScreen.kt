@@ -643,7 +643,7 @@ private fun Cabecera(
     discreta: Boolean = false,
 ) {
     MoreTarjeta {
-        val principal = ProyectoDetalleRules.accionPrincipal(acciones)
+        val principal = ProyectoDetalleRules.accionPrincipal(acciones, p.status, hayPaso = discreta)
         val enMenu = acciones.filter { it != principal }
         var menuAbierto by remember { mutableStateOf(false) }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -3,9 +3,10 @@
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import type { ActividadFija } from "@/components/asignar/ParaQuien";
-import { RecordSection } from "@/components/base";
+import Link from "next/link";
+import { Badge, RecordSection } from "@/components/base";
 import IconoColor from "@/components/ui/IconoColor";
-import { fetchOpcionesAsignar, NADA_QUE_ASIGNAR, type PuedeAsignar } from "@/lib/asignaciones-api";
+import { fetchOpcionesAsignar, fetchRecursosDe, leeLoAsignado, NADA_QUE_ASIGNAR, type PuedeAsignar, type RecursoAsignado } from "@/lib/asignaciones-api";
 import s from "./AsignarAActividad.module.css";
 
 // Solo se cargan al tocar su botón: casi nadie que abre una actividad asigna recursos.
@@ -46,10 +47,12 @@ export default function AsignarAActividad({
 }) {
   const [puede, setPuede] = useState<PuedeAsignar>(NADA_QUE_ASIGNAR);
   const [abierto, setAbierto] = useState<Recurso | null>(null);
+  const [asignado, setAsignado] = useState<RecursoAsignado[]>([]);
+  const [vez, setVez] = useState(0);
   const admite = admiteRecursos(estatus);
 
   useEffect(() => {
-    if (!token || !admite) return;
+    if (!token) return;
     let vivo = true;
     fetchOpcionesAsignar().then(
       (o) => vivo && setPuede(o.puede),
@@ -58,27 +61,58 @@ export default function AsignarAActividad({
     return () => {
       vivo = false;
     };
-  }, [token, admite]);
+  }, [token]);
+
+  const lee = leeLoAsignado(puede);
+  useEffect(() => {
+    if (!token || !lee) return;
+    let vivo = true;
+    fetchRecursosDe(actividad.id).then(
+      (r) => vivo && setAsignado(r),
+      () => undefined,
+    );
+    return () => {
+      vivo = false;
+    };
+  }, [token, lee, actividad.id, vez]);
 
   const recursos = admite ? RECURSOS.filter((r) => puede[r.id]) : [];
-  if (!recursos.length) return null;
+  if (!recursos.length && !asignado.length) return null;
 
   const cerrar = () => setAbierto(null);
   const listo = () => {
     setAbierto(null);
+    setVez((n) => n + 1);
     onListo?.();
   };
 
   return (
-    <RecordSection title="Asignar a esta actividad" subtitle="Queda apartado para la persona; al terminar, comprueba su uso.">
-      <div className={s.recursos}>
+    <RecordSection
+      title={recursos.length ? "Asignar a esta actividad" : "Asignado a esta actividad"}
+      subtitle={recursos.length ? "Queda apartado para la persona; al terminar, comprueba su uso." : undefined}
+    >
+      {recursos.length ? <div className={s.recursos}>
         {recursos.map((r) => (
           <button key={r.id} type="button" className={s.recurso} onClick={() => setAbierto(r.id)} aria-label={`Asignar ${r.texto.toLowerCase()}`}>
             <IconoColor clave={r.icono} size={28} />
             <span>{r.texto}</span>
           </button>
         ))}
-      </div>
+      </div> : null}
+      {asignado.length ? (
+        <ul className={s.asignado} aria-label="Ya asignado">
+          {asignado.map((r) => (
+            <li key={`${r.tipo}-${r.id}`}>
+              <IconoColor clave={RECURSOS.find((x) => x.id === r.tipo)?.icono ?? "erp-almacen"} size={24} />
+              <span className={s.que}>
+                {r.tipo === "viatico" ? <Link href={`/erp/finance/viatics?id=${r.id}`}>{r.titulo}</Link> : <strong>{r.titulo}</strong>}
+                {r.detalle ? <small>{r.detalle}</small> : null}
+              </span>
+              <Badge tone={r.tono} size="sm">{r.estado}</Badge>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {abierto === "vehiculo" ? <FormularioVehiculo modo="asignar" token={token} actividad={actividad} onCerrar={cerrar} onListo={listo} /> : null}
       {abierto === "viatico" ? <AsignarViatico token={token} actividad={actividad} onCerrar={cerrar} onListo={listo} /> : null}
       {abierto === "herramienta" ? <FormularioHerramienta modo="asignar" token={token} miId={miId} actividad={actividad} onCerrar={cerrar} onListo={listo} /> : null}

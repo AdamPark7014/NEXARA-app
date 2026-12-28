@@ -10,6 +10,7 @@ import mx.nexara.mobile.nativeapp.data.api.ActividadAsignableDto
 import mx.nexara.mobile.nativeapp.data.api.PersonaParaAsignarDto
 import mx.nexara.mobile.nativeapp.data.api.PuedeAsignarDto
 import mx.nexara.mobile.nativeapp.ui.console.activities.TrayectoRules
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 
 /** La actividad desde la que se abrió el formulario: ya no se elige. */
 data class ActividadFija(
@@ -83,6 +84,24 @@ object AsignarRules {
             Recurso.HERRAMIENTA.takeIf { puede.herramienta == true },
             Recurso.MATERIAL.takeIf { puede.material == true },
         )
+    }
+
+    /** La API solo contesta a quien asigna viáticos, herramienta o material; a los demás no se les pregunta. */
+    fun leeLoAsignado(puede: PuedeAsignarDto?): Boolean =
+        puede?.viatico == true || puede?.herramienta == true || puede?.material == true
+
+    fun recursoDe(tipo: String?): Recurso = when (tipo) {
+        "herramienta" -> Recurso.HERRAMIENTA
+        "material" -> Recurso.MATERIAL
+        else -> Recurso.VIATICO
+    }
+
+    fun tonoDe(tono: String?): NxTone = when (tono) {
+        "success" -> NxTone.Success
+        "warning" -> NxTone.Warning
+        "danger" -> NxTone.Danger
+        "info" -> NxTone.Info
+        else -> NxTone.Neutral
     }
 
     /** Al elegir una actividad que toca otro día, el uso cae ese día de 9 a 18. Una de hoy o vencida no mueve nada. */

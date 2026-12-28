@@ -236,6 +236,8 @@ private struct NxAbrirPrimeroModifier: ViewModifier {
     @Environment(\.nxAnchoDePaneles) private var ancho
     @Environment(\.nxAbierto) private var abierto
     @State private var hecho = false
+    /// El filtro cambió antes de que llegara su lista: se abre el primero en cuanto llegue.
+    @State private var debe = false
 
     func body(content: Content) -> some View {
         content
@@ -243,14 +245,26 @@ private struct NxAbrirPrimeroModifier: ViewModifier {
             .onChange(of: id) { _, _ in intentar() }
             .onChange(of: ancho != nil) { _, _ in intentar() }
             .onChange(of: filtro) { _, _ in
-                guard ancho != nil, let id, abierto != id else { return }
+                guard ancho != nil else { return }
+                guard let id else {
+                    debe = true
+                    return
+                }
+                debe = false
                 hecho = true
-                abrir(id)
+                if abierto != id { abrir(id) }
             }
     }
 
     private func intentar() {
-        guard ancho != nil, !hecho else { return }
+        guard ancho != nil else { return }
+        if debe, let id {
+            debe = false
+            hecho = true
+            if abierto != id { abrir(id) }
+            return
+        }
+        guard !hecho else { return }
         if abierto != nil {
             hecho = true
         } else if let id {

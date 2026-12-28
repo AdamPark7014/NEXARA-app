@@ -8,6 +8,8 @@ struct AsignarAActividad: View {
     let estatus: String
     /// Lo carga la pantalla: así, sin nada que asignar, no queda ni un hueco.
     let puede: PuedeAsignar?
+    /// También lo carga la pantalla: se vuelve a leer cada vez que se asigna algo.
+    let yaAsignado: [RecursoAsignado]
     /// El aviso para la barra de abajo; `nil` si ya salió uno con «Deshacer».
     let onListo: (String?) -> Void
 
@@ -15,22 +17,25 @@ struct AsignarAActividad: View {
 
     var body: some View {
         let recursos = AsignarReglas.recursos(puede, estatus: estatus)
-        if !recursos.isEmpty {
+        if !recursos.isEmpty || !yaAsignado.isEmpty {
             VStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                NxSectionHeader(title: "Asignar a esta actividad", subtitle: "Queda apartado para la persona; al terminar, comprueba su uso.")
-                    .padding(.top, NxSpacing.listGap)
-                HStack(spacing: 8) {
-                    ForEach(recursos) { recurso in
-                        Button {
-                            NxHaptics.tick()
-                            abierto = recurso
-                        } label: {
-                            celda(recurso)
+                if !recursos.isEmpty {
+                    NxSectionHeader(title: "Asignar a esta actividad", subtitle: "Queda apartado para la persona; al terminar, comprueba su uso.")
+                        .padding(.top, NxSpacing.listGap)
+                    HStack(spacing: 8) {
+                        ForEach(recursos) { recurso in
+                            Button {
+                                NxHaptics.tick()
+                                abierto = recurso
+                            } label: {
+                                celda(recurso)
+                            }
+                            .buttonStyle(NxPressableStyle())
+                            .accessibilityLabel("Asignar \(recurso.rawValue.lowercased())")
                         }
-                        .buttonStyle(NxPressableStyle())
-                        .accessibilityLabel("Asignar \(recurso.rawValue.lowercased())")
                     }
                 }
+                if !yaAsignado.isEmpty { listaAsignada }
             }
             .sheet(item: $abierto) { recurso in
                 switch recurso {
@@ -38,6 +43,29 @@ struct AsignarAActividad: View {
                 case .viatico: AsignarViaticoView(actividad: actividad) { onListo(nil) }
                 case .herramienta: HojaAsignarHerramienta(actividad: actividad, onListo: onListo)
                 case .material: HojaAsignarMaterial(actividad: actividad, onListo: onListo)
+                }
+            }
+        }
+    }
+
+    /// Lo que ya tiene la actividad: sin esto se asignaba dos veces lo mismo. El viático abre su ficha.
+    private var listaAsignada: some View {
+        NxAgrupada(titulo: "Ya asignado") {
+            ForEach(Array(yaAsignado.enumerated()), id: \.element) { indice, r in
+                let recurso = AsignarReglas.recurso(de: r.tipo)
+                if indice > 0 { NxAgrupadaDivisor() }
+                NxAbreFicha(ficha: recurso == .viatico ? .viatico(r.id) : nil) { abre in
+                    NxFila(
+                        titulo: r.titulo ?? recurso.rawValue,
+                        subtitulo: r.detalle,
+                        chevron: abre,
+                        leading: { NxIconoColorDibujo(clave: recurso.icono, lado: 26) },
+                        trailing: {
+                            if let estado = r.estado, !estado.isEmpty {
+                                NxStatusChip(text: estado, tone: AsignarReglas.tono(r.tono)).fixedSize()
+                            }
+                        }
+                    )
                 }
             }
         }

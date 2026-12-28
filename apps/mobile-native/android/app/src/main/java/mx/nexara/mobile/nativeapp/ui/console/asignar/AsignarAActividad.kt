@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -31,13 +32,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.CancellationException
 import mx.nexara.mobile.nativeapp.data.api.PuedeAsignarDto
+import mx.nexara.mobile.nativeapp.data.api.RecursoAsignadoDto
 import mx.nexara.mobile.nativeapp.data.asignaciones.AsignacionesRepository
 import mx.nexara.mobile.nativeapp.ui.console.herramientas.HojaAsignarHerramienta
 import mx.nexara.mobile.nativeapp.ui.console.material.HojaAsignarMaterial
+import mx.nexara.mobile.nativeapp.ui.console.util.LocalAbrirFicha
+import mx.nexara.mobile.nativeapp.ui.console.util.con
 import mx.nexara.mobile.nativeapp.ui.console.vehiculos.HojaAsignarVehiculo
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.AsignarViaticoScreen
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupoLista
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColorDibujo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionHeader
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 
@@ -67,20 +74,36 @@ fun AsignarAActividad(
         }
     }
     var abierto by rememberSaveable { mutableStateOf<Recurso?>(null) }
+    var vez by remember { mutableIntStateOf(0) }
+    val lee = AsignarRules.leeLoAsignado(puede)
+    val yaAsignado by produceState(emptyList<RecursoAsignadoDto>(), repo, actividad.id, lee, vez) {
+        if (!lee) return@produceState
+        try {
+            value = repo.recursosDe(actividad.id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            // Se queda lo último que se leyó; cada recurso sigue en su módulo.
+        }
+    }
     val recursos = AsignarRules.recursos(puede, estatus)
 
-    if (recursos.isNotEmpty()) {
+    if (recursos.isNotEmpty() || yaAsignado.isNotEmpty()) {
         Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            NxSectionHeader(title = "Asignar a esta actividad", subtitle = "Queda apartado para la persona; al terminar, comprueba su uso.")
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                recursos.forEach { r -> CeldaRecurso(r, Modifier.weight(1f)) { abierto = r } }
+            if (recursos.isNotEmpty()) {
+                NxSectionHeader(title = "Asignar a esta actividad", subtitle = "Queda apartado para la persona; al terminar, comprueba su uso.")
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    recursos.forEach { r -> CeldaRecurso(r, Modifier.weight(1f)) { abierto = r } }
+                }
             }
+            if (yaAsignado.isNotEmpty()) YaAsignado(yaAsignado)
         }
     }
 
     val cerrar = { abierto = null }
     val listo = { aviso: String? ->
         abierto = null
+        vez++
         onListo(aviso)
     }
     when (abierto) {
@@ -89,6 +112,23 @@ fun AsignarAActividad(
         Recurso.HERRAMIENTA -> HojaAsignarHerramienta(actividad, onListo = listo, onCerrar = cerrar)
         Recurso.MATERIAL -> HojaAsignarMaterial(actividad, onListo = listo, onCerrar = cerrar)
         null -> Unit
+    }
+}
+
+/** Lo que ya tiene la actividad: sin esto se asignaba dos veces lo mismo. El viático abre su ficha. */
+@Composable
+private fun YaAsignado(lista: List<RecursoAsignadoDto>) {
+    val abrirViatico = LocalAbrirFicha.current.viatico
+    NxGrupoLista(items = lista, titulo = "Ya asignado") { r, esUltima ->
+        val recurso = AsignarRules.recursoDe(r.tipo)
+        NxFila(
+            principal = r.titulo?.trim()?.ifEmpty { null } ?: recurso.texto,
+            secundario = r.detalle?.trim()?.ifEmpty { null },
+            inicio = { NxIconoColorDibujo(recurso.icono, 26.dp) },
+            fin = { r.estado?.trim()?.ifEmpty { null }?.let { NxStatusChip(it, AsignarRules.tonoDe(r.tono)) } },
+            onClick = if (recurso == Recurso.VIATICO) abrirViatico.con(r.id) else null,
+            separador = !esUltima,
+        )
     }
 }
 
