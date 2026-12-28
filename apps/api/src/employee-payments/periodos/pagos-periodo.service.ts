@@ -131,10 +131,12 @@ export class PagosPeriodoService {
     ]);
     const adelantados = filas.flatMap((f) => f.dias).filter((d) => d.fecha >= r.hoy).length;
     const pendienteMin = c.asistencia?.minutosExtraPendientes ?? 0;
+    const sinSueldo = filas.every((f) => f.sueldo == null);
     const avisos = [
-      filas.every((f) => f.sueldo == null) ? 'No tiene sueldo semanal capturado.' : null,
+      sinSueldo ? 'No tiene sueldo semanal capturado.' : null,
       pendienteMin > 0 ? `Tiene ${horasTexto(pendienteMin)} extra sin aprobar. Si no se aprueban antes de pagar, no entran.` : null,
-      adelantados > 0
+      // Sin sueldo no se paga nada, así que tampoco va nada por adelantado.
+      !sinSueldo && adelantados > 0
         ? `${adelantados === 1 ? 'Un día va' : `${adelantados} días van`} por adelantado. Si algo cambia en esos días, se corrige con un ajuste en el siguiente pago.`
         : null,
     ].filter((x): x is string => x != null);

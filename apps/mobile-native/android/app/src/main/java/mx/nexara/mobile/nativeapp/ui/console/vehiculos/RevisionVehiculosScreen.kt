@@ -582,7 +582,7 @@ fun RevisionVehiculosAcceso(porRevisar: Int?, onClick: () -> Unit, modifier: Mod
             principal = "Revisión",
             secundario = when {
                 porRevisar == null -> "Daños que vio la IA e incidencias abiertas"
-                porRevisar == 0 -> "Sin daños por revisar. Toca para ver las incidencias"
+                porRevisar == 0 -> "Sin daños por revisar"
                 porRevisar == 1 -> "1 daño por revisar"
                 else -> "$porRevisar daños por revisar"
             },
