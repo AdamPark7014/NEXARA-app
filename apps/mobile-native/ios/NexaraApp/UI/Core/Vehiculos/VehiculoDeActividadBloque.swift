@@ -161,6 +161,12 @@ struct VehiculoDeActividadBloque: View {
 private struct TarjetaDeUso: View {
     let uso: UsoVehiculoActividad
 
+    private var conBoton: Bool {
+        let usuario = SessionStore.shared.currentUser
+        let miId = usuario.flatMap { Int($0.id) }
+        return VehiculoDeActividadRules.puedeRegistrarRegreso(uso, miId: miId) && CoreNavigation.canOpenExtra(usuario, .vehiculos)
+    }
+
     var body: some View {
         let avisos = VehiculoDeActividadRules.avisosKm(uso)
         let porRevisar = VehiculoDeActividadRules.danosPorRevisar(uso)
@@ -223,8 +229,6 @@ private struct TarjetaDeUso: View {
             }
 
             if VehiculoDeActividadRules.sigueFuera(uso) {
-                let conBoton = VehiculoDeActividadRules.puedeRegistrarRegreso(uso, miId: SessionStore.shared.currentUser?.id)
-                    && CoreNavigation.canOpenExtra(SessionStore.shared.currentUser, .vehiculos)
                 Text(conBoton ? VehiculoDeActividadRules.recordatorioFueraConBoton : VehiculoDeActividadRules.recordatorioFuera)
                     .font(NxType.bodyMedium)
                     .foregroundStyle(NxColors.fg2)
