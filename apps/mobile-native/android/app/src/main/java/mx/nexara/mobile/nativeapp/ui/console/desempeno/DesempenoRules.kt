@@ -183,7 +183,16 @@ object DesempenoRules {
     }
 
     /** «mié 17 dic · Plan 2 h · Real 2 h 30 min · +25 %». */
-    fun tiemposActividad(dia: String?, planMin: Double?, realMin: Double?, desviacionPct: Double?, resultado: String?): String {
+    fun tiemposActividad(
+        dia: String?,
+        planMin: Double?,
+        realMin: Double?,
+        desviacionPct: Double?,
+        resultado: String?,
+        estatus: String? = null,
+    ): String {
+        // Ya cuenta, pero su jefe todavía no la aprueba: el detalle dice «En revisión» y aquí parecía cerrada.
+        val revision = if (estatus == "Por Validar") " · Por revisar" else ""
         val desv = if (desviacionPct != null && resultado != "NO_CUMPLIDA") {
             val v = desviacionPct.roundToInt()
             " · ${if (v > 0) "+" else ""}$v %"
@@ -197,7 +206,7 @@ object DesempenoRules {
             else -> " · sin tiempo registrado"
         }
         val plan = if (planMin != null && planMin > 0) " · Plan ${minutos(planMin)}" else ""
-        return "${diaCorto(dia)}$plan$real"
+        return "${diaCorto(dia)}$revision$plan$real"
     }
 
     /** Horas con un decimal a lo más: «12», «12.5», «—». */

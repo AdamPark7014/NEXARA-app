@@ -566,7 +566,7 @@ private fun DetallePersona(
                                     NxStatusChip(txt, tono.nx())
                                 }
                                 Text(
-                                    DesempenoRules.tiemposActividad(a.dia, a.planMin, a.realMin, a.desviacionPct, a.resultado),
+                                    DesempenoRules.tiemposActividad(a.dia, a.planMin, a.realMin, a.desviacionPct, a.resultado, a.estatus),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = NxColors.Muted,
                                 )
@@ -622,7 +622,7 @@ private fun DiaPorDia(titulo: String, columnas: List<DesempenoForma.Columna>) {
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Leyenda("Cumplida", NxColors.Success)
+            Leyenda("En tiempo y forma", NxColors.Success)
             if (columnas.any { it.observadas > 0 }) Leyenda("Con falta", NxColors.Warning)
             if (columnas.any { it.noCumplidas > 0 }) Leyenda("No cumplida", NxColors.Danger)
         }

@@ -40,6 +40,7 @@ class DesempenoRulesTest {
         assertEquals("Vas en el lugar 2 de 5", r.tuLugarTitulo(2, 5, 3, 4))
         assertEquals("jue 17 dic · Plan 2 h · Real 2 h 30 min · +25 %", r.tiemposActividad("2026-12-17", 120.0, 150.0, 25.0, "BAJO"))
         assertEquals("jue 17 dic · Plan 2 h · sin tiempo registrado", r.tiemposActividad("2026-12-17", 120.0, null, 10.0, "NO_CUMPLIDA"))
+        assertEquals("jue 17 dic · Por revisar · Plan 2 h", r.tiemposActividad("2026-12-17", 120.0, null, null, "SIN_TIEMPO", "Por Validar"))
         assertEquals("jue 17 dic · Plan 2 h", r.tiemposActividad("2026-12-17", 120.0, 0.0, null, "SIN_TIEMPO"))
         assertEquals("jue 17 dic · Real 45 min", r.tiemposActividad("2026-12-17", null, 45.0, null, "SIN_PLAN"))
     }

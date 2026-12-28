@@ -147,8 +147,9 @@ struct DesempenoActividad: Decodable, Equatable, Identifiable {
     var planMin: Double?
     var realMin: Double?
     var forma: FormaActividad?
+    var estatus: String?
 
-    private enum CodingKeys: String, CodingKey { case id, folio, titulo, dia, resultado, desviacionPct, planMin, realMin, forma }
+    private enum CodingKeys: String, CodingKey { case id, folio, titulo, dia, estatus, resultado, desviacionPct, planMin, realMin, forma }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -161,6 +162,7 @@ struct DesempenoActividad: Decodable, Equatable, Identifiable {
         planMin = try? c.decodeIfPresent(Double.self, forKey: .planMin)
         realMin = try? c.decodeIfPresent(Double.self, forKey: .realMin)
         forma = try? c.decodeIfPresent(FormaActividad.self, forKey: .forma)
+        estatus = try? c.decodeIfPresent(String.self, forKey: .estatus)
     }
 }
 

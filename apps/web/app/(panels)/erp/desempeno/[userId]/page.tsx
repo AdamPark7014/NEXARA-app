@@ -175,7 +175,7 @@ function Actividad({ a, conLiga }: { a: ActividadMedida; conLiga: boolean }) {
         <Badge tone={RESULTADO[a.resultado].tone}>{RESULTADO[a.resultado].label}</Badge>
       </span>
       <span className={s.actTiempos}>
-        {a.folio} · {diaCorto(a.dia)} · Plan {minutos(a.planMin)} · Real {minutos(a.realMin)}
+        {a.folio} · {diaCorto(a.dia)}{a.estatus === "Por Validar" ? " · Por revisar" : ""} · Plan {minutos(a.planMin)} · Real {minutos(a.realMin)}
         {a.desviacionPct != null && a.resultado !== "NO_CUMPLIDA" ? ` · ${a.desviacionPct > 0 ? "+" : ""}${a.desviacionPct} %` : ""}
       </span>
       {faltas.length ? <span className={s.actFalta}>{faltas.join(" · ")}</span> : null}

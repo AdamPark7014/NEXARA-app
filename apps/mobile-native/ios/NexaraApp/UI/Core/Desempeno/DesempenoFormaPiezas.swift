@@ -15,7 +15,7 @@ struct DesempenoDiaPorDia: View {
                 ForEach(columnas) { columna($0) }
             }
             HStack(spacing: 14) {
-                leyenda("Cumplida", NxColors.success)
+                leyenda("En tiempo y forma", NxColors.success)
                 if columnas.contains(where: { $0.observadas > 0 }) { leyenda("Con falta", NxColors.warning) }
                 if columnas.contains(where: { $0.noCumplidas > 0 }) { leyenda("No cumplida", NxColors.danger) }
             }

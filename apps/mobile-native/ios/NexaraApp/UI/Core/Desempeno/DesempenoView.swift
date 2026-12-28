@@ -579,6 +579,8 @@ struct DesempenoPersonaView: View {
     private func actividad(_ a: DesempenoActividad) -> some View {
         let res = DesempenoRules.resultado(a.resultado)
         var tiempos = DesempenoRules.diaCorto(a.dia)
+        // Ya cuenta, pero su jefe todavía no la aprueba: el detalle dice «En revisión» y aquí parecía cerrada.
+        if a.estatus == "Por Validar" { tiempos += " · Por revisar" }
         if let plan = a.planMin, plan > 0 { tiempos += " · Plan \(DesempenoRules.minutos(plan))" }
         // «Real 0 min» parecía trabajo hecho en cero minutos: sin reloj se dice, y si ya lo dice la etiqueta no se repite.
         if let real = a.realMin, real.rounded() > 0 {

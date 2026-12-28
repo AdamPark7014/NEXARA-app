@@ -12,7 +12,7 @@ export default function Semana({ columnas, titulo }: { columnas: ColumnaPeriodo[
       <div className={s.semanaCabeza}>
         <h3 className={s.rotulo}>{titulo}</h3>
         <span className={s.leyenda} aria-hidden="true">
-          <span data-forma="cumplida">Cumplida</span>
+          <span data-forma="cumplida">En tiempo y forma</span>
           {hay.observadas ? <span data-forma="observada">Con falta</span> : null}
           {hay.noCumplidas ? <span data-forma="no_cumplida">No cumplida</span> : null}
         </span>

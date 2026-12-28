@@ -5,6 +5,9 @@
 
 
 
+- **2026-12-28 11:24 UTC · claude-code · hilo «Rehacer los módulos en el teléfono».** Desempeño ya no llama «Cumplida» a lo que sigue en revisión. SIN DESPLEGAR
+  - La leyenda de la semana dice «En tiempo y forma» y la actividad que su jefe no ha aprobado dice «Por revisar». Web, Android e iPhone; el cálculo no cambia. API: no aplica, ya mandaba el estado.
+  - CI 52281464518 (cd77e5733): servidor con tipos y web en verde; Android falló porque `CapturasVehiculosGuiadaTest` usaba la firma vieja de la captura guiada, corregida en a318d4a64.
 - **2026-12-28 11:07 UTC · claude-code · hilo «Rehacer los módulos en el teléfono».** Hallazgos medianos de iPhone y iPad. SIN DESPLEGAR
   - Una actividad de oficina empieza sin foto: el paso «Empezar» ya no enseña una imagen rota (iPhone y iPad; Android ya lo hacía bien).
   - Una foto que no cargó lo dice y se vuelve a pedir con un toque (iPhone y iPad).
