@@ -56,6 +56,8 @@ final class ModulosModelo: ObservableObject {
     @Published private(set) var cargandoCifras = false
     /// Las tres cifras de cada cuadro grande (1.3). Lo que no llega no tiene cifra: el cuadro dice su frase.
     @Published private(set) var cifrasVertientes: [ModulosRules.Vertiente: CifrasDeVertientes.Cifras] = [:]
+    /// Ya contestó todo, bien o mal: hasta entonces el cuadro grande guarda el lugar de sus cifras.
+    @Published private(set) var cifrasLeidas = false
     /// «Lo que te espera hoy» del Inicio de iPad, como la web: nil mientras no se sabe.
     @Published private(set) var porDecidir: Int?
     @Published private(set) var asistencia: InicioEscritorioRules.Asistencia?
@@ -143,6 +145,7 @@ final class ModulosModelo: ObservableObject {
         if let t, let r { nuevas[.operativo] = CifrasDeVertientes.operativo(t, tareasAbiertas: r.tareasAbiertas) }
         if let r, vertientes.contains(.comercial) { nuevas[.comercial] = CifrasDeVertientes.comercial(r) }
         cifrasVertientes = nuevas
+        cifrasLeidas = true
         if let mias { evidenciasPorRevisar = mias.filter { $0.paraTi != false }.count }
     }
 

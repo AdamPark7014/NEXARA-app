@@ -92,6 +92,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColor
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColorCuadro
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTintas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMosaico
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTinta
 import mx.nexara.mobile.nativeapp.ui.theme.InterTight
@@ -357,6 +358,8 @@ internal fun InicioDeCuadros(
     /** «Te toca decidir», entre el saludo y los cuadros; no ocupa nada si no hay qué decidir. */
     decidir: (@Composable () -> Unit)? = null,
     cifras: (ModulosRules.Vertiente) -> List<InicioCifrasRules.Cifra>? = { null },
+    /** Mientras llegan, el cuadro guarda su renglón: aparecían de golpe y empujaban todo lo de abajo. */
+    leyendoCifras: Boolean = false,
 ) {
     val c = NxTheme.colors
     Column(
@@ -394,7 +397,7 @@ internal fun InicioDeCuadros(
                     vertientes.chunked(porFila).forEach { fila ->
                         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max)) {
                             fila.forEach { (cuadro, tinta) ->
-                                CuadroGrande(cuadro, tinta, cifras(cuadro.vertiente), onClick = { onVertiente(cuadro) }, modifier = Modifier.weight(1f).fillMaxHeight())
+                                CuadroGrande(cuadro, tinta, cifras(cuadro.vertiente), leyendoCifras, onClick = { onVertiente(cuadro) }, modifier = Modifier.weight(1f).fillMaxHeight())
                             }
                             repeat(porFila - fila.size) { Spacer(Modifier.weight(1f)) }
                         }
@@ -423,6 +426,7 @@ private fun CuadroGrande(
     cuadro: ModulosRules.CuadroVertiente,
     tinta: NxTinta,
     cifras: List<InicioCifrasRules.Cifra>?,
+    leyendo: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -451,6 +455,11 @@ private fun CuadroGrande(
             }
         }
         // Sin datos no hay número: el renglón ni se dibuja (nunca un cero falso). Tres cifras separadas por una línea fina.
+        if (cifras == null && leyendo) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                repeat(3) { NxSkeletonBlock(Modifier.weight(1f), height = 40.dp) }
+            }
+        }
         if (cifras != null) {
             Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                 cifras.forEachIndexed { i, n ->
@@ -621,6 +630,7 @@ internal fun InicioDeEscritorio(
         chips = chips,
         decidir = decidir?.takeIf { !conPanel }?.let { seccion -> { seccion { recarga++ } } },
         cifras = { v -> InicioCifrasRules.cifrasDe(v, datos.proyectos, datos.servicios, datos.operativo, datos.resumen) },
+        leyendoCifras = datosFijos == null && !datos.leidas,
     )
 }
 
@@ -634,6 +644,8 @@ internal data class DatosDeInicio(
     val decidir: Int? = null,
     /** Las evidencias que esta persona puede revisar (no las suyas ni las de otros jefes). */
     val porRevisar: Int? = null,
+    /** Ya contestó todo, bien o mal. */
+    val leidas: Boolean = false,
 )
 
 /** Las entradas del equipo y la jornada propia, con las mismas lecturas que Asistencia: contadas de la pizarra no cuadraban. */
@@ -710,6 +722,7 @@ internal fun cifrasDeInicio(cuadros: Set<ModulosRules.Vertiente>, conDecidir: Bo
                 datos = datos.copy(decidir = AprobacionesRepository(app).cuantasEsperan())
             }
         }
+        datos = datos.copy(leidas = true)
         // Lo que está por decidir y por revisar no se guarda: cambia con cada toque y viejo engaña.
         ultimasCifras = quien to datos.copy(decidir = null, porRevisar = null)
     }

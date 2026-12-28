@@ -535,7 +535,7 @@ struct InicioEscritorioView<Resumen: View>: View {
             ForEach(Array(filas.enumerated()), id: \.offset) { _, fila in
                 HStack(alignment: .top, spacing: 16) {
                     ForEach(fila) { cuadro in
-                        CuadroGrandeEscritorio(cuadro: cuadro, cifras: modelo.cifrasVertientes[cuadro.vertiente]) {
+                        CuadroGrandeEscritorio(cuadro: cuadro, cifras: modelo.cifrasVertientes[cuadro.vertiente], leyendo: !modelo.cifrasLeidas) {
                             NxHaptics.tick()
                             OperativoRules.areaPedida = OperativoRules.area(deTarjeta: cuadro.vertiente)
                             if let modulo = cuadro.modulo { camino.append(destino(de: modulo)) } else { onActividades() }
@@ -608,6 +608,8 @@ struct InicioEscritorioView<Resumen: View>: View {
 private struct CuadroGrandeEscritorio: View {
     let cuadro: ModulosRules.CuadroVertiente
     let cifras: CifrasDeVertientes.Cifras?
+    /// Mientras llegan, el cuadro guarda su renglón: aparecían de golpe y empujaban todo lo de abajo.
+    let leyendo: Bool
     let abrir: () -> Void
 
     private var numeros: [InicioEscritorioRules.Cifra] {
@@ -645,6 +647,11 @@ private struct CuadroGrandeEscritorio: View {
                     Spacer(minLength: 0)
                 }
                 // Sin datos no hay número: el renglón ni se dibuja (nunca un cero falso).
+                if numeros.isEmpty, leyendo {
+                    HStack(spacing: 20) {
+                        ForEach(0..<3, id: \.self) { _ in NxSkeletonBlock(height: 40) }
+                    }
+                }
                 if !numeros.isEmpty {
                     HStack(alignment: .top, spacing: 0) {
                         ForEach(Array(numeros.enumerated()), id: \.offset) { i, n in
