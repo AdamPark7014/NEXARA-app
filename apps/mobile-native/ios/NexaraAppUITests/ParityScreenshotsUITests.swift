@@ -1074,7 +1074,8 @@ final class ParityScreenshotsUITests: XCTestCase {
     func testAsignarConIaSolicitar() throws {
         abrirAsignarConIa(modo: "solicitar", base: 449, nombre: "asignar-ia-solicitar")
         let solicitar = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Solicitar")).firstMatch
-        for _ in 0..<4 where !(solicitar.exists && solicitar.isHittable) {
+        // El botón vive fijo abajo: se desliza siempre, para enseñar el final de la tarjeta.
+        for _ in 0..<2 {
             app.swipeUp()
             Thread.sleep(forTimeInterval: 0.8)
         }
