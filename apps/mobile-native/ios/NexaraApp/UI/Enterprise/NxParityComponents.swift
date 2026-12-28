@@ -854,8 +854,19 @@ struct NxSegmented: View {
         // tinta. Mismo API; con `fullWidth` la fila ocupa el ancho alineada a la izquierda (y se desliza si no cabe).
         Group {
             if fullWidth {
-                ScrollView(.horizontal, showsIndicators: false) { chips }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                ViewThatFits(in: .horizontal) {
+                    chips
+                    // La que no cabe se desvanece, como en los filtros.
+                    ScrollView(.horizontal, showsIndicators: false) { chips }
+                        .mask {
+                            HStack(spacing: 0) {
+                                Rectangle().fill(Color.black)
+                                LinearGradient(colors: [Color.black, Color.black.opacity(0)], startPoint: .leading, endPoint: .trailing)
+                                    .frame(width: 24)
+                            }
+                        }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 chips
             }

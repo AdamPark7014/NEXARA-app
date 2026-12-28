@@ -286,10 +286,12 @@ fun NxSegmented(
 ) {
     // Línea aprobada 21-12 («Exacto de eso hablo», igual que iOS): chips como los de Chat, el elegido en tinta.
     val c = NxTheme.colors
+    val fila = androidx.compose.foundation.rememberScrollState()
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .horizontalScroll(androidx.compose.foundation.rememberScrollState())
+            .nxDesvaneceSiSigue(fila)
+            .horizontalScroll(fila)
             .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -297,6 +299,7 @@ fun NxSegmented(
             val on = i == selectedIndex
             Box(
                 modifier = Modifier
+                    .nxElegidoALaVista(on, fila)
                     .heightIn(min = NxMedidas.AltoChip)
                     .clip(androidx.compose.foundation.shape.CircleShape)
                     .background(if (on) c.fg else c.card)

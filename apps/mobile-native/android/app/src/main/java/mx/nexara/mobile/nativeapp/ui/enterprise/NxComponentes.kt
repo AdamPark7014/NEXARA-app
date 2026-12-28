@@ -110,6 +110,7 @@ fun NxTabs(
     Row(
         modifier
             .fillMaxWidth()
+            .nxDesvaneceSiSigue(fila)
             .horizontalScroll(fila)
             .padding(horizontal = NxMedidas.MargenLateral, vertical = 6.dp)
             .selectableGroup(),

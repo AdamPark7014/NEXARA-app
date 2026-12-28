@@ -483,35 +483,11 @@ fun NxChipCarousel(
     content: @Composable RowScope.() -> Unit,
 ) {
     val scroll = rememberScrollState()
-    val ancho = NxMedidas.DegradadoCarrusel
     Row(
         modifier = modifier
             .nxSangrado(sangrado)
             .fillMaxWidth()
-            .drawWithContent {
-                if (!desvanece || !scroll.canScrollForward) {
-                    drawContent()
-                    return@drawWithContent
-                }
-                // Capa propia: el borde se vuelve transparente y se ve el fondo que haya, liso o con degradado.
-                // Se abre a mano: `graphicsLayer(Offscreen)` no la hace en un lienzo por software.
-                val lienzo = drawContext.canvas
-                lienzo.saveLayer(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height), androidx.compose.ui.graphics.Paint())
-                drawContent()
-                val w = ancho.toPx().coerceAtMost(size.width)
-                val x0 = size.width - w
-                drawRect(
-                    brush = Brush.horizontalGradient(
-                        colors = listOf(Color.Black, Color.Transparent),
-                        startX = x0,
-                        endX = size.width,
-                    ),
-                    topLeft = androidx.compose.ui.geometry.Offset(x0, 0f),
-                    size = androidx.compose.ui.geometry.Size(w, size.height),
-                    blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
-                )
-                lienzo.restore()
-            }
+            .then(if (desvanece) Modifier.nxDesvaneceSiSigue(scroll) else Modifier)
             .horizontalScroll(scroll)
             .padding(contentPadding),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -519,6 +495,28 @@ fun NxChipCarousel(
     ) {
         androidx.compose.runtime.CompositionLocalProvider(LocalNxFilaDeChips provides scroll) { content() }
     }
+}
+
+/** Si la fila sigue hacia la derecha, su borde se desvanece: un texto cortado en seco parece un error. Va ANTES de `horizontalScroll`. */
+internal fun Modifier.nxDesvaneceSiSigue(scroll: androidx.compose.foundation.ScrollState): Modifier = drawWithContent {
+    if (!scroll.canScrollForward) {
+        drawContent()
+        return@drawWithContent
+    }
+    // Capa propia: el borde se vuelve transparente y se ve el fondo que haya, liso o con degradado.
+    // Se abre a mano: `graphicsLayer(Offscreen)` no la hace en un lienzo por software.
+    val lienzo = drawContext.canvas
+    lienzo.saveLayer(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height), androidx.compose.ui.graphics.Paint())
+    drawContent()
+    val w = NxMedidas.DegradadoCarrusel.toPx().coerceAtMost(size.width)
+    val x0 = size.width - w
+    drawRect(
+        brush = Brush.horizontalGradient(colors = listOf(Color.Black, Color.Transparent), startX = x0, endX = size.width),
+        topLeft = androidx.compose.ui.geometry.Offset(x0, 0f),
+        size = androidx.compose.ui.geometry.Size(w, size.height),
+        blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+    )
+    lienzo.restore()
 }
 
 /**

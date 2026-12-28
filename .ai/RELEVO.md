@@ -5,6 +5,11 @@
 
 
 
+- **2026-12-28 15:06 UTC · claude-code · hilo «Rehacer los módulos en el teléfono».** Nómina y chips. SIN DESPLEGAR
+  - Nómina: a quien no tiene sueldo, el botón de la hoja es «Capturar sueldo»; «Cómo se paga» solo sale si hay algo que pagar (Android e iPhone; web y API no cambian).
+  - Pestañas, chips y cifras que no caben se desvanecen en el borde; antes el texto se cortaba en seco.
+  - Tareas en Android sobre 4bedd11c2: 53 de 56. «Asignar material» no abría «Ver N más»: corregida la prueba; «Ver en Almacén» dependía de esa. «Ver las reglas» abrió por error una actividad; la tarea siguiente, con el mismo camino, sí pasó. Causa sin confirmar.
+  - Compilación por verificar en GitHub.
 - **2026-12-28 15:00 UTC · claude-code · hilo «Asignar con IA».** Vuelta completa de 11 tamaños con el diseño nuevo: 8/10, 0 bloqueos (informe `C:\dev\datos\capataz\nexara-asignar-ia-asignar\2026-12-28_0708`). Corregido, falta volver a medir. SIN DESPLEGAR.
   - Web: renglones y opciones en la rejilla de 4 px (de 67 a 92 % en 820 y 1366) y «Más detalles» a 9 px del lápiz de arriba en táctil. Solo CSS.
   - Capataz (`C:\dev\scripts\capataz`), dos mediciones equivocadas: apuntaba a «Cerrar» con el cajón todavía entrando (ahora espera a que terminen las animaciones que lo mueven, tope 1.5 s) y contaba como letra del cuerpo lo escrito en un `<textarea>`. Caso nuevo `prueba/cajon-entrando.html` (`node prueba/_cajon-rapida.mjs`), que sigue tachando al botón que no responde. La prueba completa (`prueba.mjs`) no se ha vuelto a correr: ocupa la máquina.

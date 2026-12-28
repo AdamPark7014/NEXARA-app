@@ -138,7 +138,7 @@ fun NxCifrasCompactas(
         modifier = modifier
             .fillMaxWidth()
             .nxVidrio(NxFormaGrupo)
-            .then(if (cabe) Modifier else Modifier.horizontalScroll(scroll))
+            .then(if (cabe) Modifier else Modifier.nxDesvaneceSiSigue(scroll).horizontalScroll(scroll))
             .height(IntrinsicSize.Min),
     ) {
         visibles.forEachIndexed { i, m ->
