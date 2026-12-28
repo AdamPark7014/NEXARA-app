@@ -994,12 +994,19 @@ final class ParityScreenshotsUITests: XCTestCase {
     }
 
     /// «Asignar con IA» vive más abajo en el Inicio: hay que deslizar hasta tenerlo libre de la barra de pestañas.
-    private func dejarALaVista(_ elemento: XCUIElement) {
-        let alto = app.windows.firstMatch.frame.height
-        for _ in 0..<5 where elemento.exists && elemento.frame.midY > alto - 170 {
-            app.swipeUp(velocity: .slow)
+    /// El deslizamiento lento arrancaba sobre el mapa y no movía la página: el toque caía en la pestaña Chat (28-12-2026).
+    @discardableResult
+    private func dejarALaVista(_ elemento: XCUIElement) -> Bool {
+        let alto = app.frame.height
+        for _ in 0..<6 {
+            guard elemento.exists else { return false }
+            let y = elemento.frame.midY
+            if y > 110 && y < alto - 170 { return true }
+            if y >= alto - 170 { app.swipeUp() } else { app.swipeDown() }
             Thread.sleep(forTimeInterval: 0.8)
         }
+        guard elemento.exists else { return false }
+        return elemento.frame.midY > 110 && elemento.frame.midY < alto - 170
     }
 
     @discardableResult
@@ -1066,8 +1073,12 @@ final class ParityScreenshotsUITests: XCTestCase {
     /// Cliente nuevo de quien no puede darlo de alta: un solo tipo y el botón «Solicitar a…» (450-451).
     func testAsignarConIaSolicitar() throws {
         abrirAsignarConIa(modo: "solicitar", base: 449, nombre: "asignar-ia-solicitar")
-        app.swipeUp(velocity: .slow)
-        Thread.sleep(forTimeInterval: 1)
+        let solicitar = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Solicitar")).firstMatch
+        for _ in 0..<4 where !(solicitar.exists && solicitar.isHittable) {
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 0.8)
+        }
+        XCTAssertTrue(solicitar.exists, "La propuesta no trae el botón «Solicitar a…»")
         capturar("asignar-ia-solicitar-abajo")
     }
 
@@ -1086,6 +1097,27 @@ final class ParityScreenshotsUITests: XCTestCase {
         abrirAsignarConIa(modo: "", base: 83, nombre: "asignar-ia-inicio")
     }
 
+    /// Baja hasta «Asignar con IA» en el Inicio de dirección, lo toca y comprueba que la hoja abrió de verdad.
+    private func abrirHojaDeAsignar() -> Bool {
+        let boton = app.descendants(matching: .any).matching(identifier: "asistente-boton").firstMatch
+        guard boton.waitForExistence(timeout: 10), dejarALaVista(boton) else {
+            adjuntarJerarquia("dbg-asignar-ia-sin-boton")
+            XCTFail("No se pudo dejar a la vista el botón «Asignar» del Inicio de dirección")
+            return false
+        }
+        tocar(boton)
+        // Cualquier pieza de la hoja vale; el botón que la abre no es una de ellas.
+        let pieza = app.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier BEGINSWITH %@ AND identifier != %@", "asistente-", "asistente-boton")
+        ).firstMatch
+        guard pieza.waitForExistence(timeout: 10) else {
+            adjuntarJerarquia("dbg-asignar-ia-sin-hoja")
+            XCTFail("Tocar «Asignar» no abrió la hoja «Asignar con IA»")
+            return false
+        }
+        return true
+    }
+
     private func abrirAsignarConIa(modo: String, base: Int, nombre: String) {
         app.terminate()
         app.launchEnvironment["NEXARA_DEMO_CEO"] = "1"
@@ -1099,17 +1131,23 @@ final class ParityScreenshotsUITests: XCTestCase {
             return
         }
         Thread.sleep(forTimeInterval: 2)
-        let boton = [
-            app.descendants(matching: .any).matching(identifier: "asistente-boton").firstMatch,
-            app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Asignar")).firstMatch
-        ]
-        if let visto = buscar(boton, timeout: 10) { dejarALaVista(visto) }
-        guard tocarSiExiste(boton, timeout: 2) else {
-            adjuntarJerarquia("dbg-asignar-ia-sin-boton")
-            XCTFail("No está el botón «Asignar» en el Inicio de dirección")
+        guard abrirHojaDeAsignar() else { return }
+        // Sin lo que promete el nombre de la captura, la prueba falla: antes pasaba con una foto del Chat.
+        let esperado: String
+        switch modo {
+        case "propuestas", "solicitar": esperado = "asistente-propuesta-"
+        case "escuchando": esperado = "asistente-grabando"
+        case "sinia": esperado = "asistente-formulario-normal"
+        default: esperado = "asistente-microfono"
+        }
+        let contenido = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", esperado)).firstMatch
+        guard contenido.waitForExistence(timeout: 12) else {
+            adjuntarJerarquia("dbg-\(nombre)-sin-contenido")
+            XCTFail("La hoja «Asignar con IA» abrió, pero no enseña «\(esperado)»")
             return
         }
-        Thread.sleep(forTimeInterval: 2.5)
+        Thread.sleep(forTimeInterval: 1)
         numero = base
         capturar(nombre)
     }
@@ -1129,15 +1167,7 @@ final class ParityScreenshotsUITests: XCTestCase {
             return
         }
         Thread.sleep(forTimeInterval: 2)
-        guard tocarSiExiste([
-            app.descendants(matching: .any).matching(identifier: "asistente-boton").firstMatch,
-            app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Asignar")).firstMatch
-        ], timeout: 10) else {
-            adjuntarJerarquia("dbg-asignar-sin-boton")
-            XCTFail("No está el botón «Asignar» en el Inicio de dirección")
-            return
-        }
-        Thread.sleep(forTimeInterval: 2.5)
+        guard abrirHojaDeAsignar() else { return }
         guard tocarSiExiste([
             app.descendants(matching: .any).matching(identifier: "asistente-formulario-normal").firstMatch,
             app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "formulario normal")).firstMatch

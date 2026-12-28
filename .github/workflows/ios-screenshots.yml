@@ -817,4 +817,10 @@ jobs:
             echo "::error::Ningun dispositivo produjo capturas validas. Mira 'Capturar en el simulador' y el artefacto ios-capturas-logs."
             exit 1
           fi
+          # Las imágenes ya se guardaron; si alguna prueba falló, el run no puede salir en verde (28-12-2026).
+          FALLAS="$(grep -hoE "^Test Case '.*' failed" build/logs/*intento*.log 2>/dev/null | sed -E "s/.* ([A-Za-z0-9_]+)\]' failed/\1/" | sort -u || true)"
+          if [ -n "$FALLAS" ]; then
+            echo "::error::Pruebas de capturas con falla: $(echo "$FALLAS" | tr '\n' ' ')"
+            exit 1
+          fi
           echo "Capturas listas en $DEST/ y en los artefactos del run."

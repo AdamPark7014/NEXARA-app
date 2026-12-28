@@ -70,7 +70,7 @@ def tocar(patron, espera=2.5):
     return True
 
 
-def tocar_bajando(patron, espera=2.5, veces=5):
+def tocar_bajando(patron, espera=2.5, veces=10):
     """Lo mismo, bajando hasta que el elemento quede libre de la barra de abajo (alto útil: 1500 de 1920)."""
     for _ in range(veces):
         for nodo in re.findall(r"<node [^>]*>", pantalla()):
@@ -89,7 +89,8 @@ def ir(liga, espera=5):
     time.sleep(espera)
 
 
-def capturar(nombre):
+def capturar(nombre, exige=None):
+    """Guarda la pantalla. Con `exige`, si nada en ella cumple el patrón queda como problema: es la foto de otra cosa."""
     reloj()
     barra()
     time.sleep(1.5)
@@ -99,14 +100,18 @@ def capturar(nombre):
     malos = sorted({t for t in re.findall(r'(?:text|content-desc)="([^"]+)"', xml) if MALO.search(t)})
     if malos:
         problemas.append(f"{nombre}: {malos}")
-    print(nombre, "REVISAR " + str(malos) if malos else "ok", flush=True)
+    falta = bool(exige) and not any(re.search(exige, t) for t in re.findall(r'(?:text|content-desc)="([^"]+)"', xml))
+    if falta:
+        problemas.append(f"{nombre}: no se ve «{exige}»")
+    print(nombre, "REVISAR " + str(malos) if malos else (f"FALTA {exige}" if falta else "ok"), flush=True)
 
 
-def bajar(nombre):
-    """La misma pantalla, un pliegue más abajo."""
-    sh("input swipe 540 1450 540 500 600")
-    time.sleep(2)
-    capturar(f"{nombre}-abajo")
+def bajar(nombre, exige=None, veces=1):
+    """La misma pantalla, un pliegue más abajo (`veces` pliegues)."""
+    for _ in range(veces):
+        sh("input swipe 540 1450 540 500 600")
+        time.sleep(2)
+    capturar(f"{nombre}-abajo", exige)
 
 
 def entrar(rol, oscuro=False):
@@ -195,7 +200,8 @@ def main():
             time.sleep(2)
             capturar("asignar-ia")
             if tocar(r"^Pedir propuesta$", 6):
-                capturar("asignar-ia-propuesta")
+                capturar("asignar-ia-propuesta", exige=r"^Me falta|^Queda en")
+                bajar("asignar-ia-propuesta", exige=r"^Queda en")
         # Un cliente que no está registrado, pedido por quien no puede darlo de alta: «Solicitar a…».
         sh(f"am force-stop {APP}")
         sh(f"am start -W -n {ACTIVIDAD}")
@@ -207,10 +213,8 @@ def main():
             sh("input keyevent 111")
             time.sleep(2)
             if tocar(r"^Pedir propuesta$", 6):
-                capturar("asignar-ia-solicitar")
-                sh("input swipe 540 1450 540 650 600")
-                time.sleep(2)
-                capturar("asignar-ia-solicitar-abajo")
+                capturar("asignar-ia-solicitar", exige=r"^Me falta|^Queda en")
+                bajar("asignar-ia-solicitar", exige=r"^Queda en|^Solicitar", veces=2)
         sh(f"am force-stop {APP}")
         sh(f"am start -W -n {ACTIVIDAD}")
         time.sleep(8)

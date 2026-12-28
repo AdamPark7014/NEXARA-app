@@ -202,3 +202,10 @@ jobs:
           git commit -q -m "chore(android): capturas de Google Play [skip ci]"
           for _ in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 5; done
           echo "::error::No se pudo guardar en main"; exit 1
+
+      # Al final, con las imágenes ya guardadas: una foto que no enseña lo que promete deja el run en rojo.
+      - name: Que cada captura enseñe lo que promete
+        if: always()
+        run: |
+          MALAS="$(grep -E 'no se ve «|«\^Asignar con IA|«\^Pedir propuesta' build/capturas/problemas.txt || true)"
+          [ -z "$MALAS" ] || { echo "::error::Capturas que no enseñan lo suyo: $(echo "$MALAS" | tr '\n' ' ')"; exit 1; }
