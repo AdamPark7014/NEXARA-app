@@ -107,10 +107,15 @@ struct ServiciosView: View {
         .navigationDestination(item: $destino) { d in
             switch d {
             case .ticket(let id):
-                ServicioTicketView(ticketId: id, alCambiar: recargar).nxBrandNavBar(title: "Ticket", modulo: CoreExtraModule.servicios.rawValue)
+                ServicioTicketView(ticketId: id, alCambiar: recargar, fichaDelCliente: clienteDelTicket).nxBrandNavBar(title: "Ticket", modulo: CoreExtraModule.servicios.rawValue)
             case .cliente(let id): fichaDeCliente(id)
             }
         }
+    }
+
+    /// Solo quien gestiona tiene la ficha del cliente.
+    private var clienteDelTicket: ((Int) -> AnyView)? {
+        gestion ? { AnyView(fichaDeCliente($0)) } : nil
     }
 
     private func fichaDeCliente(_ id: Int) -> some View {
@@ -178,7 +183,7 @@ struct ServiciosView: View {
             MoreCabecera(titulo: cifra?.rawValue ?? vista.rawValue, trailing: "\(visibles.count)")
             ForEach(visibles) { t in
                 NavigationLink {
-                    ServicioTicketView(ticketId: t.id, alCambiar: recargar)
+                    ServicioTicketView(ticketId: t.id, alCambiar: recargar, fichaDelCliente: clienteDelTicket)
                         .nxBrandNavBar(title: t.folio ?? "Ticket", modulo: CoreExtraModule.servicios.rawValue)
                 } label: {
                     TarjetaDeTicket(ticket: t)
@@ -341,6 +346,8 @@ struct TarjetaDeTicket: View {
 struct ServicioTicketView: View {
     let ticketId: Int
     var alCambiar: () -> Void = {}
+    /// Lo que abre el nombre del cliente. nil: sin permiso, o ya se viene de su ficha.
+    var fichaDelCliente: ((Int) -> AnyView)? = nil
 
     @Environment(\.openURL) private var openURL
     @State private var ticket: ServicioTicket?
@@ -399,7 +406,26 @@ struct ServicioTicketView: View {
                 .foregroundStyle(NxColors.fg)
             let lugar = ServiciosRules.lugar(cliente: t.cliente?.nombre, sucursal: t.sucursal?.nombre, clave: t.sucursal?.clave)
             if !lugar.isEmpty {
-                Text(lugar).font(NxType.bodyMedium).foregroundStyle(NxColors.muted)
+                if let fichaDelCliente, let clienteId = t.cliente?.id {
+                    NavigationLink {
+                        fichaDelCliente(clienteId)
+                    } label: {
+                        HStack(spacing: NxSpacing.s) {
+                            Text(lugar)
+                                .font(NxType.bodyMedium)
+                                .foregroundStyle(NxColors.fg)
+                                .multilineTextAlignment(.leading)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            NxChevronMaqueta()
+                        }
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Abre la ficha del cliente")
+                } else {
+                    Text(lugar).font(NxType.bodyMedium).foregroundStyle(NxColors.muted)
+                }
             }
             HStack(spacing: NxSpacing.s) {
                 NxStatusChip(text: ServiciosRules.etiquetaEstado(t.estado), tone: ServiciosRules.tonoEstado(t.estado)).fixedSize()

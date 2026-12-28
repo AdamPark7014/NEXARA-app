@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.servicios
 
+import mx.nexara.mobile.nativeapp.ui.console.util.NxRenglonFicha
 import androidx.compose.foundation.clickable
 import mx.nexara.mobile.nativeapp.ui.console.activities.CoreActivityRules
 import mx.nexara.mobile.nativeapp.ui.console.activities.EvidencePhotoViewer
@@ -102,7 +103,13 @@ fun ServiciosScreen(vm: ServiciosViewModel = viewModel()) {
     val pantallas = rememberSaveableStateHolder()
     if (state.abiertoId != null) {
         BackHandler { vm.abrir(null) }
-        FichaDeTicket(state = state, miId = vm.miId, vm = vm)
+        FichaDeTicket(
+            state = state,
+            miId = vm.miId,
+            vm = vm,
+            // Solo quien gestiona tiene la ficha del cliente; desde ella, su ticket regresa a la misma.
+            onCliente = if (state.gestion) ({ id -> clienteId = id; vm.abrir(null) }) else null,
+        )
     } else {
         pantallas.SaveableStateProvider(clienteId ?: "lista") {
             clienteId?.let { id ->
@@ -347,7 +354,7 @@ internal fun TarjetaDeTicket(t: ServicioTicketFilaDto, ahora: Instant, onOpen: (
 }
 
 @Composable
-private fun FichaDeTicket(state: ServiciosUiState, miId: Long?, vm: ServiciosViewModel) {
+private fun FichaDeTicket(state: ServiciosUiState, miId: Long?, vm: ServiciosViewModel, onCliente: ((Long) -> Unit)? = null) {
     val contexto = LocalContext.current
     var camara by remember { mutableStateOf<String?>(null) }
     // «Salir» y «Dejar resuelto» comparten el renglón de nota; null = cerrado.
@@ -365,7 +372,7 @@ private fun FichaDeTicket(state: ServiciosUiState, miId: Long?, vm: ServiciosVie
                 t == null && state.errorTicket != null -> NxErrorBlock(state.errorTicket, onRetry = vm::reintentarTicket)
                 t == null -> NxSkeletonList(itemCount = 3, itemHeight = 72.dp)
                 else -> {
-                    Cabecera(t)
+                    Cabecera(t, onCliente?.let { abrir -> t.cliente?.id?.let { id -> { abrir(id) } } })
                     state.errorAccion?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
                     val ocupado = state.ocupado != null
                     when (ServiciosRules.accion(t, miId)) {
@@ -487,15 +494,20 @@ private fun FichaDeTicket(state: ServiciosUiState, miId: Long?, vm: ServiciosVie
 }
 
 @Composable
-private fun Cabecera(t: ServicioTicketDto) {
+private fun Cabecera(t: ServicioTicketDto, onCliente: (() -> Unit)?) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(t.titulo?.trim().orEmpty().ifEmpty { "Sin título" }, style = MaterialTheme.typography.titleLarge, color = NxColors.Slate)
         val lugar = ServiciosRules.lugar(t.cliente?.nombre, t.sucursal?.nombre, t.sucursal?.clave)
-        Text(
-            listOfNotNull(t.folio, lugar.ifEmpty { null }).joinToString(" · "),
-            style = MaterialTheme.typography.bodyMedium,
-            color = NxColors.Muted,
-        )
+        if (onCliente != null && lugar.isNotEmpty()) {
+            t.folio?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted) }
+            NxRenglonFicha("Cliente", lugar, onClick = onCliente)
+        } else {
+            Text(
+                listOfNotNull(t.folio, lugar.ifEmpty { null }).joinToString(" · "),
+                style = MaterialTheme.typography.bodyMedium,
+                color = NxColors.Muted,
+            )
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             NxStatusChip(ServiciosRules.etiquetaEstado(t.estado), ServiciosRules.tonoEstado(t.estado))
             ServiciosRules.marcaPrioridad(t.prioridad)?.let { (texto, tono) -> NxStatusChip(texto, tono) }
