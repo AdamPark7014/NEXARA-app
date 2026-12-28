@@ -1,7 +1,7 @@
 Módulos
 Módulos
-Notificaciones, 3 sin leer
-3
+Notificaciones, 4 sin leer
+4
 Tu perfil
 AS
 Todos
@@ -28,8 +28,9 @@ Pide y comprueba con tu ticket
 Inicio
 Inicio
 Inicio
-Actividades
-Actividades
+Actividades, 1 pendiente
+1, Actividades
+1
 Actividades
 Chat
 Chat

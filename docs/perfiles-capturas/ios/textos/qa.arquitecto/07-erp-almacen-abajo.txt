@@ -1,8 +1,6 @@
 Módulos
 Almacén
 Almacén
-Lotes y caducidad
-Lotes y caducidad
 4 productos
 Cable UTP Cat 6, Estado: En existencia, Hay 610 metros · Almacén central
 Cable UTP Cat 6
@@ -23,8 +21,8 @@ Hay 45 piezas · 12 reservados · Almacén central
 Material para el personal, Pedir, asignar, entregar y comprobar
 Material para el personal
 Pedir, asignar, entregar y comprobar
-Faltan costos para saber cuánto vale el inventario
-4 artículos · 4 sin costo capturado
+Lotes y caducidad
+Lotes y caducidad
 Bajo mínimo
 Inventario
 Inicio

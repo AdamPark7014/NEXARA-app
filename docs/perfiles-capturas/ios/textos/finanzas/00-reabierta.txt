@@ -1,14 +1,13 @@
-Domingo 27 de diciembre
+Lunes 28 de diciembre
 Hola, Elena
-Notificaciones, 1 sin leer
-1
+Notificaciones
 Tu perfil
 EC
 Ahora · Por iniciar, Conciliar gastos de la semana, Evidencia 0 de 4, En tiempo
-Por empezar · en tiempo, Conciliar gastos de la semana, AN-0009
+Por empezar · en tiempo, Conciliar gastos de la semana, AN-0010
 Por empezar · en tiempo
 Conciliar gastos de la semana
-AN-0009
+AN-0010
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Sigue: Empezar
@@ -28,46 +27,18 @@ Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 23:21
-GPS activo
-21 min
-hoy
-Comida
-Comida
-Terminar jornada
-Tu lugar, Sin lugar aún
-Tu lugar
-Sin lugar aún
-Semana
-Mes
-Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
-¿Qué sigue?
-Archivar comprobantes del mes
-1 hora
-Empezar
-Revisar gastos sin comprobante
-45 minutos
-Empezar
-Limpiar y ordenar el escritorio
-15 minutos
-Empezar
-Mis pendientes
-Anotar
-Anotar
-Proyectos, 1 en obra
-Proyectos, 1, en obra
+Proyectos, Obra y cotizaciones
+Proyectos, Obra y cotizaciones
 Proyectos
-1
-en obra
+Obra y cotizaciones
 Servicios, Pólizas y tickets
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
-Operativo, 5 tareas
-Operativo, 5, tareas
+Operativo, Tareas de la oficina
+Operativo, Tareas de la oficina
 Operativo
-5
-tareas
+Tareas de la oficina
 Inicio
 Inicio
 Inicio

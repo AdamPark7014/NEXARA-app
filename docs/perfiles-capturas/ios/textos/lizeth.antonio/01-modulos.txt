@@ -1,32 +1,12 @@
 Módulos
 Módulos
-Notificaciones, 3 sin leer
-3
+Notificaciones, 2 sin leer
+2
 Tu perfil
 CI
-Proyectos, 1 en obra
-Proyectos
-1 en obra
-Servicios, Pólizas y tickets
-Servicios
-Pólizas y tickets
-Comercial, Ventas y entregas
-Comercial
-Ventas y entregas
-Operativo, 5 tareas
-Operativo
-5 tareas
 Todos
-Documentos
-Documentos
 Aprobaciones, favorito
 Aprobaciones
-Desempeño
-Desempeño
-Almacén
-Almacén
-Herramientas
-Herramientas
 Vehículos
 Vehículos
 Reuniones
@@ -35,9 +15,9 @@ Viáticos
 Viáticos
 Favoritos
 Editar
-Aprobaciones, 3 por aprobar, favorito
+Aprobaciones, 1 por aprobar, favorito
 Aprobaciones
-3
+1
 por aprobar
 Inicio
 Inicio

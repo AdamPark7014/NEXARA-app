@@ -2,15 +2,15 @@ Módulos
 Vehículos
 Vehículos
 Agregar
-Revisión de vehículos. Sin daños por revisar · incidencias abiertas
+Revisión de vehículos. Sin daños por revisar
 Revisión
-Sin daños por revisar · incidencias abiertas
+Sin daños por revisar
 Prestados y apartados
 Asignar
-Nissan NP300 blanca, Ana Solís · regresa hoy, 03:47, Estado: Por salir
+Nissan NP300 blanca, Ana Solís · regresa hoy, 13:14, Estado: Por recoger
 Nissan NP300 blanca
-Ana Solís · regresa hoy, 03:47
-Por salir
+Ana Solís · regresa hoy, 13:14
+Por recoger
 Mantenimiento y papeles, Servicios, seguro, verificación y datos de la unidad
 Mantenimiento y papeles
 Servicios, seguro, verificación y datos de la unidad

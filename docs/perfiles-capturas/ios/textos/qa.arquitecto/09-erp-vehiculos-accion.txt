@@ -3,18 +3,11 @@ Pedir vehículo
 Cancelar
 Vehículo: Elige el vehículo
 Vehículo
-Actividad (opcional)
-Sin actividad
-Sin actividad
-¿Para qué es?
-Proyecto
-Servicio
-Operativo
-Proyecto, Elegir
-Proyecto
-Elegir
-Sale: 28 dic, 00:30
-28 dic, 00:30
+Actividad
+Elige la actividad
+Elige la actividad
+Sale: 28 dic, 10:00
+28 dic, 10:00
 Sale
 Regresa: 28 dic, 18:00
 28 dic, 18:00

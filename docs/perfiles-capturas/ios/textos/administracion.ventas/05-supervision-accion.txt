@@ -1,9 +1,10 @@
 Asa de la hoja
 Agregar al plan
 Cancelar
-¿Quién lo hace?
-?
-¿Quién lo hace?
+Hugo Paredes, Ventas
+HP
+Hugo Paredes
+Ventas
 Proyecto
 Servicio
 Interna
@@ -17,5 +18,5 @@ Hasta
 Prioridad alta
 Prioridad media
 Prioridad baja
-Falta la persona, qué va a hacer y de qué es
+Falta qué va a hacer y de qué es
 Agregar

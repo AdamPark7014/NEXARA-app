@@ -1,0 +1,19 @@
+Asa de la hoja
+Asignar vehículo
+Cancelar
+A quién
+Elige a la persona
+Elige a la persona
+Vehículo: Elige el vehículo
+Vehículo
+Actividad
+Elige la actividad
+Elige la actividad
+Sale: 28 dic, 09:00
+28 dic, 09:00
+Sale
+Regresa: 28 dic, 18:00
+28 dic, 18:00
+Regresa
+Elige a la persona.
+Asignar

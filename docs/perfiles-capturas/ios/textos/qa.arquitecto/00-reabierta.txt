@@ -1,14 +1,14 @@
-Domingo 27 de diciembre
+Lunes 28 de diciembre
 Hola, Jorge
 Notificaciones, 1 sin leer
 1
 Tu perfil
 JL
 Ahora · Por iniciar, Levantamiento del Plantel Norte, Evidencia 0 de 4, En tiempo
-Por empezar · en tiempo, Levantamiento del Plantel Norte, AN-0005
+Por empezar · en tiempo, Levantamiento del Plantel Norte, AN-0006
 Por empezar · en tiempo
 Levantamiento del Plantel Norte
-AN-0005
+AN-0006
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Sigue: Foto de inicio
@@ -28,9 +28,9 @@ Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 23:21
+En jornada desde 09:06
 GPS activo
-33 min
+39 min
 hoy
 Comida
 Comida
@@ -41,10 +41,6 @@ Sin lugar aún
 Semana
 Mes
 Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
-¿Qué sigue?
-Avanzar mi curso
-1 hora
-Empezar
 Mis pendientes
 Anotar
 Anotar

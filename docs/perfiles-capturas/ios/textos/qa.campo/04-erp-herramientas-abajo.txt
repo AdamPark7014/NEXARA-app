@@ -9,6 +9,7 @@ Escalera de tijera
 Por aprobar
 Devolver el 28 dic
 Fijar las cámaras del acceso
+Cancelar solicitud
 Mi kit
 Mis préstamos
 Material

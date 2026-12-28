@@ -32,6 +32,7 @@ ok    alta rápida de proyecto (operaciones)
 ok    asignar «Instalar 4 cámaras en el acceso» (operaciones) 
 ok    asignar «Configurar el grabador» (operaciones) 
 ok    asignar «Canalizar el pasillo B» (operaciones) 
+ok    asignar «Revisar el enlace del Plantel Norte» (operaciones) 
 ok    asignar «Revisar material de la semana» (direccion.operaciones) 
 ok    asignar «Levantamiento del Plantel Norte» (direccion.operaciones) 
 ok    asignar «Plan de trabajo de mañana» (gerencia) 
@@ -68,7 +69,7 @@ ok    asignar material (administracion.ventas)
 ok    pedir permiso (qa.campo) 
 ok    pedir vacaciones (qa.soporte) 
 ok    pedir compra (administracion.ventas) 
-ok    registrar gasto (lizeth.antonio) 
+ok    registrar gasto (finanzas) 
 ok    crear cotización (administracion.ventas) 
 ok    agendar reunión (tere.garcia) 
 
@@ -76,11 +77,10 @@ Todo salió.
 
 Respuestas con error que recibió la app:
   20 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general
-  15 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
+  16 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
   12 403 GET /api/gps/team · usuario 24 · La ubicación del equipo la ven dirección, Recursos Humanos y el jefe de cada quien
-  10 403 GET /api/gps/team · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/gps/team
    9 403 GET /api/gps/team · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/gps/team
-   2 403 GET /api/servicios/opciones · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/servicios/opciones
+   9 403 GET /api/gps/team · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/gps/team
    1 503 GET /api/health · usuario - · Internal server error
    1 403 GET /api/workflow/delegaciones/mias · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/workflow/delegaciones/mias
    1 403 GET /api/workflow/delegaciones/mias · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/workflow/delegaciones/mias

@@ -12,10 +12,14 @@ AS
 Ana Solís (tú)
 0 actividades
 Cuentan 0 de 3
-2 más, Sin actividades terminadas
-2 más
+Pablo Nieto, 1 hecha, Cuentan 0 de 3
+PN
+Pablo Nieto
+1 hecha
+Cuentan 0 de 3
+1 más, Sin actividades terminadas
+1 más
 Sin actividades terminadas
-Para entrar hacen falta 3 terminadas que tengan horas planeadas; las demás no cuentan aquí.
 Semana
 Mes
 Periodo anterior
@@ -27,8 +31,9 @@ Periodo siguiente
 Inicio
 Inicio
 Inicio
-Actividades
-Actividades
+Actividades, 1 pendiente
+1, Actividades
+1
 Actividades
 Chat
 Chat

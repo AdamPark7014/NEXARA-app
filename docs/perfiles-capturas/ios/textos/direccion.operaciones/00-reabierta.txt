@@ -1,14 +1,13 @@
 Lunes 28 de diciembre
 Hola, Fernando
-Notificaciones, 6 sin leer
-6
+Notificaciones
 Tu perfil
 FL
 Ahora · Por iniciar, Plan de trabajo de mañana, Evidencia 0 de 4, En tiempo
-Por empezar · en tiempo, Plan de trabajo de mañana, AN-0006
+Por empezar · en tiempo, Plan de trabajo de mañana, AN-0007
 Por empezar · en tiempo
 Plan de trabajo de mañana
-AN-0006
+AN-0007
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Sigue: Empezar
@@ -24,17 +23,12 @@ Pedir herramienta
 Pedir herramienta
 Pedir material
 Pedir material
-Tu equipo en el mapa
-Ver a todos
-Mapa del equipo: 0 en jornada
-Nadie en jornada ahora
-Nadie en jornada ahora
 Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 23:47
-GPS apagado
+En jornada desde 09:14
+GPS activo
 23 min
 hoy
 Comida
