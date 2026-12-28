@@ -5,6 +5,13 @@
 
 
 
+- **2026-12-28 00:40 México (28-12 06:40 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Foto que abre la ficha, tableta, viáticos y pruebas de iPhone.** SIN DESPLEGAR; nada de esto se había compilado antes de subir, lo compila su CI.
+  Las dos apps: tocar la foto de una persona abre su ficha (la del chat) en unas 20 pantallas. «Vaciar borrador» en Supervisión pide confirmación. «Te toca decidir» enseña título y motivo sin cortar. «Pedir compra» va arriba del inventario y «Lotes y caducidad» abajo.
+  Tableta Android: títulos alineados, listas centradas y Operativo con el detalle al lado. Viáticos: ya no repite su estado ni pide tickets antes del depósito.
+  iPhone, corrida 52220407879 (9 pruebas en rojo de este hilo): Aprobaciones se congelaba al deslizar (falla del 27-12, no está en la 1.5.9 publicada). Se cambió la pila perezosa por una normal; es HIPÓTESIS hasta que pase `testRecorridoDeParidad`. El mapa grande tapaba el nombre de su botón de cerrar. Las otras siete buscaban textos o lugares viejos; se corrigieron sin quitar comprobaciones y hay una nueva de arrastre lento desde el mapa.
+  Calificación a ojo del teléfono Android (capturas de b21a5c650, sin estos arreglos): gerencia 5.5, operaciones 5.5, dirección 6.5, ventas 6, finanzas 6.5, RH 6, vehículos y viáticos 6, campo 5.5, soporte 4.5, diseño 5, arquitecto 4.5; tareas 6.
+  Falta: Inicio de soporte (lo pendiente queda abajo), la evidencia de una actividad en sitio pide documentos, «Comprobar» en el renglón del viático, cancelar un préstamo de herramienta; calificar tableta, iPhone y iPad con capturas nuevas.
+  Web: otro hilo. API: no aplica. Android: escrito, por compilar. iOS: escrito, por compilar.
 - **2026-12-28 00:10 México (28-12 06:10 UTC) · claude-code (laptop, hilo del Chat) · El chat se maneja como WhatsApp, con sus hilos y ligas de siempre.** SIN DESPLEGAR.
   Encabezado o foto: abre la info con fotos, links y archivos; desde ahí se quita gente (solo quien creó el grupo o dirección) y se usa «Agregar al grupo». Cada cambio deja su leyenda en la conversación. La @ enseña solo personas y, en grupos, a Nexi arriba; lo demás va en «Adjuntar o ligar». Deslizar a la izquierda dice quién lo vio. Las menciones abren la ficha.
   Ficha de persona para reutilizar: Android `ui/persona/FichaPersona.kt`, iPhone `UI/Core/Persona/FichaPersonaView.swift`, web `components/persona`.
