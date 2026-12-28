@@ -1,11 +1,12 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react";
 import styles from "./chat-v2.module.css";
+import s from "./chat-info.module.css";
 import MentionTextarea, { type MentionTextareaHandle } from "./MentionTextarea";
 import EmojiPicker from "./EmojiPicker";
 import FormatToolbar from "./FormatToolbar";
-import { ChatIcon } from "./ChatIcons";
+import { ChatIcon, type ChatIconName } from "./ChatIcons";
 import { accionDeAtajo, aplicarFormato, type AccionFormato } from "./formato";
 import { attachmentHref, formatFileSize, isImageAttachment } from "./chat-utils";
 import type { Attachment, MentionEntity } from "./types";
@@ -29,6 +30,8 @@ type Props = {
   onToggleEmoji: () => void;
   onCloseEmoji: () => void;
   onOpenEntityPicker: (kind: MentionEntity["kind"]) => void;
+  /** Empieza una @. Sin él (un directo) no hay botón. */
+  onMencionar?: () => void;
   /** Teclas que consume antes el autocompletado de `@`; devuelve `true` si ya la atendió. */
   onKeyDownBefore?: (e: ReactKeyboardEvent<HTMLTextAreaElement>) => boolean;
   /** Menú flotante (sugerencias de `@`). */
@@ -36,11 +39,17 @@ type Props = {
   hint: string;
 };
 
+/** «Adjuntar o ligar»: todo lo que no es una persona. «Más ligas» abre el selector completo. */
+const LIGAS: Array<{ kind: MentionEntity["kind"]; texto: string; icono: ChatIconName }> = [
+  { kind: "ACTIVITY", texto: "Actividad", icono: "task" },
+  { kind: "QUOTE", texto: "Cotización", icono: "quote" },
+  { kind: "EVIDENCE", texto: "Evidencia", icono: "camera" },
+  { kind: "CLIENT", texto: "Cliente, proyecto y más", icono: "link" },
+];
+
 /**
- * Redactor del canal y del hilo (dirección v2): caja blanca con el mensaje arriba y, abajo, adjuntar,
- * formato, mencionar, emoji, «Ligar a actividad», la pista de teclas y enviar. Enter envía,
- * Shift+Enter hace salto de línea. «Ligar» abre el selector de todo lo que se puede ligar
- * (actividades, cotizaciones, asistencia, clientes, proyectos, viáticos, facturas, recibos de nómina).
+ * Redactor del canal y del hilo (dirección v2): caja blanca con el mensaje arriba y, abajo, «Adjuntar o ligar»,
+ * formato, la @, emoji, la pista de teclas y enviar. Enter envía, Shift+Enter hace salto de línea.
  */
 export default function Composer({
   variant,
@@ -61,6 +70,7 @@ export default function Composer({
   onToggleEmoji,
   onCloseEmoji,
   onOpenEntityPicker,
+  onMencionar,
   onKeyDownBefore,
   menu,
   hint,
@@ -70,6 +80,32 @@ export default function Composer({
   const [formatOpen, setFormatOpen] = useState(false);
   /** En el teléfono quedan a la vista adjuntar, emojis y enviar; lo demás sale con «Más». */
   const [masAbierto, setMasAbierto] = useState(false);
+  const [adjuntarAbierto, setAdjuntarAbierto] = useState(false);
+  const adjuntarRef = useRef<HTMLSpanElement | null>(null);
+
+  useEffect(() => {
+    if (!adjuntarAbierto) return;
+    adjuntarRef.current?.querySelector<HTMLButtonElement>("[role='menuitem']")?.focus();
+    const fuera = (e: MouseEvent) => {
+      if (!adjuntarRef.current?.contains(e.target as Node)) setAdjuntarAbierto(false);
+    };
+    document.addEventListener("mousedown", fuera);
+    return () => document.removeEventListener("mousedown", fuera);
+  }, [adjuntarAbierto]);
+
+  const teclasDelMenu = (e: ReactKeyboardEvent<HTMLElement>) => {
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      setAdjuntarAbierto(false);
+      adjuntarRef.current?.querySelector("button")?.focus();
+      return;
+    }
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    e.preventDefault();
+    const items = Array.from(adjuntarRef.current?.querySelectorAll<HTMLButtonElement>("[role='menuitem']") ?? []);
+    const i = items.indexOf(document.activeElement as HTMLButtonElement);
+    items[(i + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length]?.focus();
+  };
 
   const format = (accion: AccionFormato) => {
     const handle = textareaRef.current;
@@ -137,16 +173,51 @@ export default function Composer({
       />
       <div className={styles.composerBar}>
         <div className={`${styles.composerBarLeft} ${masAbierto ? styles.composerMasAbierto : ""}`}>
-          <button
-            type="button"
-            className={`${styles.toolBtn} ${styles.tipUp}`}
-            aria-label="Adjuntar archivo"
-            data-tip="Adjuntar archivo"
-            disabled={uploading}
-            onClick={() => fileInputRef.current?.click()}
-          >
-            <ChatIcon name="clip" size={18} />
-          </button>
+          <span className={styles.menuAnchor} ref={adjuntarRef}>
+            <button
+              type="button"
+              className={`${styles.toolBtn} ${adjuntarAbierto ? styles.toolBtnOn : ""} ${styles.tipUp}`}
+              aria-label="Adjuntar o ligar"
+              data-tip="Adjuntar o ligar"
+              aria-haspopup="menu"
+              aria-expanded={adjuntarAbierto}
+              onClick={() => setAdjuntarAbierto((v) => !v)}
+            >
+              <ChatIcon name="clip" size={18} />
+            </button>
+            {adjuntarAbierto ? (
+              <div className={`${styles.menu} ${styles.menuUp} ${s.menuAdjuntar}`} role="menu" aria-label="Adjuntar o ligar" onKeyDown={teclasDelMenu}>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={styles.menuItem}
+                  disabled={uploading}
+                  onClick={() => {
+                    setAdjuntarAbierto(false);
+                    fileInputRef.current?.click();
+                  }}
+                >
+                  <ChatIcon name="image" size={16} />
+                  Foto o archivo
+                </button>
+                {LIGAS.map((l) => (
+                  <button
+                    key={l.kind}
+                    type="button"
+                    role="menuitem"
+                    className={styles.menuItem}
+                    onClick={() => {
+                      setAdjuntarAbierto(false);
+                      onOpenEntityPicker(l.kind);
+                    }}
+                  >
+                    <ChatIcon name={l.icono} size={16} />
+                    {l.texto}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </span>
           <input
             ref={fileInputRef}
             type="file"
@@ -166,15 +237,17 @@ export default function Composer({
           >
             <ChatIcon name="type" size={18} />
           </button>
-          <button
-            type="button"
-            className={`${styles.toolBtn} ${styles.composerExtra} ${styles.tipUp}`}
-            aria-label="Mencionar persona"
-            data-tip="Mencionar persona"
-            onClick={() => onOpenEntityPicker("USER")}
-          >
-            <ChatIcon name="at" size={18} />
-          </button>
+          {onMencionar ? (
+            <button
+              type="button"
+              className={`${styles.toolBtn} ${styles.composerExtra} ${styles.tipUp}`}
+              aria-label="Mencionar a alguien"
+              data-tip="Mencionar a alguien"
+              onClick={onMencionar}
+            >
+              <ChatIcon name="at" size={18} />
+            </button>
+          ) : null}
           <span className={styles.emojiAnchor}>
             <button
               ref={emojiBtnRef}
@@ -204,17 +277,8 @@ export default function Composer({
           </span>
           <button
             type="button"
-            className={`${styles.entityBtn} ${styles.composerExtra}`}
-            title="Ligar una actividad, cotización, asistencia, cliente, proyecto, viático, factura o recibo de nómina"
-            onClick={() => onOpenEntityPicker("ACTIVITY")}
-          >
-            <ChatIcon name="link" size={16} />
-            <span className={styles.entityTxt}>Ligar a actividad</span>
-          </button>
-          <button
-            type="button"
             className={`${styles.toolBtn} ${styles.composerMas} ${masAbierto ? styles.toolBtnOn : ""}`}
-            aria-label={masAbierto ? "Menos opciones" : "Más opciones: formato, mencionar y ligar"}
+            aria-label={masAbierto ? "Menos opciones" : onMencionar ? "Más opciones: formato y mencionar" : "Más opciones: formato"}
             aria-expanded={masAbierto}
             onClick={() => setMasAbierto((v) => !v)}
           >

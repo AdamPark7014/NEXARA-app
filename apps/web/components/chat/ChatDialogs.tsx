@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import type { SvgIconComponent } from "@mui/icons-material";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
 import AssignmentOutlinedIcon from "@mui/icons-material/AssignmentOutlined";
@@ -13,9 +13,11 @@ import FlightTakeoffOutlinedIcon from "@mui/icons-material/FlightTakeoffOutlined
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import PaymentsOutlinedIcon from "@mui/icons-material/PaymentsOutlined";
 import InlineAlert from "@/components/ui/InlineAlert";
+import { useFichaPersona } from "@/components/persona/PersonaTocable";
 import styles from "./chat-v2.module.css";
+import s from "./chat-info.module.css";
 import { Avatar, ReactorAvatar, type EstadoPunto } from "./ChatAtoms";
-import { formatMexicoDateTime, formatRelativeTime } from "./chat-utils";
+import { formatMexicoDateTime, formatRelativeTime, readableChatPreview } from "./chat-utils";
 import type { ChatUser, MentionEntity, Message, ReactionUser, ReadPerson } from "./types";
 import { PESTANAS_LIGAR } from "@/lib/ligas";
 
@@ -91,7 +93,7 @@ export function NewChannelDialog({
         Crear canal
       </div>
       <p className={styles.modalHint}>
-        Un canal reúne a un equipo o a un tema. Los públicos los ve toda la empresa; los privados, solo quien invites.
+        Un canal reúne a un equipo o a un tema. Los públicos los ve toda la empresa; los privados, solo quien agregues.
       </p>
       <label className={styles.fieldLabel} htmlFor="chat-new-channel-name">
         Nombre
@@ -138,7 +140,7 @@ export function NewChannelDialog({
         <input type="checkbox" checked={isPrivate} onChange={(e) => onPrivate(e.target.checked)} />
         <span className={styles.optionText}>
           Canal privado
-          <small>Solo lo ven y entran quienes invites.</small>
+          <small>Solo lo ven y entran quienes agregues.</small>
         </span>
       </label>
       {error ? (
@@ -297,7 +299,7 @@ export function EntityPickerDialog({
                   <strong>{entity.label}</strong>
                   <small>{entity.subtitle}</small>
                 </span>
-                <span className={styles.entityResultAdd}>{entity.kind === "USER" ? "Mencionar" : "Ligar"}</span>
+                <span className={styles.entityResultAdd}>Ligar</span>
               </button>
             );
           })}
@@ -314,12 +316,47 @@ export function EntityPickerDialog({
   );
 }
 
+/** Una persona dentro de una ventana del chat: tocarla cierra la ventana y abre su ficha. */
+function FilaPersona({ user, tiempo, onClose, children }: { user: ReactionUser | ReadPerson; tiempo: string; onClose: () => void; children?: ReactNode }) {
+  const abrir = useFichaPersona();
+  const contenido = (
+    <>
+      <ReactorAvatar user={user} />
+      <div className={styles.reactorMeta}>
+        <span className={styles.reactorName}>{user.nombre}</span>
+        <span className={styles.reactorTime}>{tiempo}</span>
+      </div>
+      {children}
+    </>
+  );
+  if (!abrir || user.id <= 0) return <div className={styles.reactorRow}>{contenido}</div>;
+  return (
+    <button
+      type="button"
+      className={`${styles.reactorRow} ${s.filaPersona}`}
+      title={`Ver la ficha de ${user.nombre}`}
+      onClick={() => {
+        onClose();
+        abrir({ id: user.id, nombre: user.nombre, avatarUrl: user.avatarUrl });
+      }}
+    >
+      {contenido}
+    </button>
+  );
+}
+
+/** «Info del mensaje»: qué se mandó y cuándo; en lo propio, quién lo vio, a quién le llegó y a quién no. */
 export function ReadInfoDialog({
+  mensaje,
+  propio = true,
   loading,
   error,
   info,
   onClose,
 }: {
+  mensaje?: Message;
+  /** Quién lo vio solo lo sabe quien lo escribió. */
+  propio?: boolean;
   loading: boolean;
   error: string | null;
   info: { seen: ReadPerson[]; pending: ReadPerson[] } | null;
@@ -328,34 +365,39 @@ export function ReadInfoDialog({
   return (
     <Modal labelledBy="chat-modal-reads" onClose={onClose} className={styles.reactorsModal}>
       <div className={styles.modalTitle} id="chat-modal-reads">
-        Info · Visto por
+        Info del mensaje
       </div>
+      {mensaje ? (
+        <p className={s.infoMensaje}>
+          {mensaje.attachmentName ? `Adjunto: ${mensaje.attachmentName}` : readableChatPreview(mensaje.body).slice(0, 200)}
+          <small>
+            {propio ? "Lo enviaste" : `De ${mensaje.author.nombre}`} · {formatMexicoDateTime(mensaje.createdAt)}
+            {mensaje.editedAt ? ` · editado ${formatMexicoDateTime(mensaje.editedAt)}` : ""}
+          </small>
+        </p>
+      ) : null}
+      {!propio ? <p className={styles.modalHint}>Quién ya lo vio solo lo puede ver quien lo escribió.</p> : null}
       {loading && <div className={styles.loadingLine}>Cargando…</div>}
       {error && <InlineAlert variant="danger" dense message={error} />}
       {!loading && info && (
         <div className={styles.reactorsList}>
-          <div className={styles.readSectionLabel}>Visto · {info.seen.length}</div>
-          {info.seen.map((person) => (
-            <div key={`seen-${person.id}`} className={styles.reactorRow}>
-              <ReactorAvatar user={person} />
-              <div className={styles.reactorMeta}>
-                <span className={styles.reactorName}>{person.nombre}</span>
-                <span className={styles.reactorTime}>{person.readAt ? formatMexicoDateTime(person.readAt) : "—"}</span>
-              </div>
-            </div>
-          ))}
-          {info.seen.length === 0 && <div className={styles.readEmpty}>Nadie lo ha visto todavía.</div>}
-          <div className={styles.readSectionLabel}>Aún no · {info.pending.length}</div>
-          {info.pending.map((person) => (
-            <div key={`pending-${person.id}`} className={styles.reactorRow}>
-              <ReactorAvatar user={person} />
-              <div className={styles.reactorMeta}>
-                <span className={styles.reactorName}>{person.nombre}</span>
-                <span className={styles.reactorTime}>{person.delivered ? "Entregado" : "Sin entregar"}</span>
-              </div>
-            </div>
-          ))}
-          {info.pending.length === 0 && <div className={styles.readEmpty}>Todos los destinatarios lo vieron.</div>}
+          {[
+            { titulo: "Lo vieron", personas: info.seen, tiempo: (p: ReadPerson) => (p.readAt ? formatMexicoDateTime(p.readAt) : "") },
+            { titulo: "Les llegó, no lo han visto", personas: info.pending.filter((p) => p.delivered), tiempo: () => "" },
+            { titulo: "Todavía no les llega", personas: info.pending.filter((p) => !p.delivered), tiempo: () => "" },
+          ]
+            .filter((g) => g.personas.length > 0)
+            .map((g) => (
+              <Fragment key={g.titulo}>
+                <div className={styles.readSectionLabel}>
+                  {g.titulo} · {g.personas.length}
+                </div>
+                {g.personas.map((p) => (
+                  <FilaPersona key={p.id} user={p} tiempo={g.tiempo(p)} onClose={onClose} />
+                ))}
+              </Fragment>
+            ))}
+          {info.seen.length + info.pending.length === 0 ? <div className={styles.readEmpty}>No hay nadie más en esta conversación.</div> : null}
         </div>
       )}
       <div className={styles.modalActions}>
@@ -422,14 +464,9 @@ export function ReactionsDialog({
       </div>
       <div className={styles.reactorsList}>
         {activeReactors.map((u, i) => (
-          <div key={`${u.emoji}-${u.id}-${i}`} className={styles.reactorRow}>
-            <ReactorAvatar user={u} />
-            <div className={styles.reactorMeta}>
-              <span className={styles.reactorName}>{u.nombre}</span>
-              <span className={styles.reactorTime}>{formatRelativeTime(u.reactedAt) || "—"}</span>
-            </div>
+          <FilaPersona key={`${u.emoji}-${u.id}-${i}`} user={u} tiempo={formatRelativeTime(u.reactedAt) || "—"} onClose={onClose}>
             {activeEmoji === "__all__" && <span className={styles.reactorEmoji}>{u.emoji}</span>}
-          </div>
+          </FilaPersona>
         ))}
         {activeReactors.length === 0 && (
           <div className={styles.notaVacia}>Sin reacciones</div>

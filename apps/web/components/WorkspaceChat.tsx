@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { useSearchParams } from "next/navigation";
 import { type Socket } from "socket.io-client";
 import { buildApiUrl, getSocketBaseUrl } from "@/lib/api-base";
 import { useAnchoMenorQue } from "@/lib/use-ancho-menor";
@@ -14,12 +15,11 @@ import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog"
 import {
   entityMentionToken,
   insertMentionToken,
-  toDisplay,
-  userMentionToken,
 } from "@/lib/chat-mentions";
 import type {
   Attachment,
   Channel,
+  ChannelMember,
   ChatUser,
   DeletedPayload,
   MentionEntity,
@@ -48,6 +48,9 @@ import MessageList, { type MessageListCtx } from "./chat/MessageList";
 import Composer from "./chat/Composer";
 import { ChannelPanel, ThreadPanel } from "./chat/ChatSidePanel";
 import { ChatIcon } from "./chat/ChatIcons";
+import { useArroba } from "./chat/useArroba";
+import type { Mencionable } from "./chat/arroba";
+import { useFichaPersona } from "./persona/PersonaTocable";
 import { duracionValida, leerDuracionDeArchivo } from "./chat/chat-duracion";
 import { esNotaDeVoz, horaMensaje, type FiltroLista } from "./chat/chat-visual";
 import AsistentePanel, { type ItemAsistente } from "./chat/AsistentePanel";
@@ -74,6 +77,17 @@ const INFO_KEY = "nexara.chat.info";
 /** `matchMedia` con red de seguridad (no existe en pruebas ni en navegadores muy viejos). */
 function coincide(consulta: string): boolean {
   return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(consulta).matches;
+}
+
+/** «Escribirle» desde la ficha de alguien cambia `?channel=` sin volver a montar el chat: aquí se atiende. */
+function SigueLaLiga({ onCanal }: { onCanal: (id: number) => void }) {
+  const canal = Number(useSearchParams()?.get("channel") ?? 0);
+  const alCambiar = useRef(onCanal);
+  alCambiar.current = onCanal;
+  useEffect(() => {
+    if (Number.isInteger(canal) && canal > 0) alCambiar.current(canal);
+  }, [canal]);
+  return null;
 }
 
 type Props = {
@@ -151,9 +165,16 @@ export default function WorkspaceChat({
   const [editDraft, setEditDraft] = useState("");
   const [highlightId, setHighlightId] = useState<number | null>(null);
   const [showJump, setShowJump] = useState(false);
-  const [mentionOpen, setMentionOpen] = useState(false);
-  const [mentionQ, setMentionQ] = useState("");
-  const [mentionIndex, setMentionIndex] = useState(0);
+  /** A quién se puede arrobar en la conversación abierta. */
+  const [mencionables, setMencionables] = useState<Mencionable[]>([]);
+  const [verMenciones, setVerMenciones] = useState(false);
+  const [misMenciones, setMisMenciones] = useState<{ lista: Message[]; cargando: boolean; error: string | null; hayMas: boolean }>({
+    lista: [],
+    cargando: false,
+    error: null,
+    hayMas: false,
+  });
+  const abrirFicha = useFichaPersona();
   const [soundOn, setSoundOn] = useState(() => {
     if (typeof window === "undefined") return true;
     return localStorage.getItem("nexara.chat.sound") !== "0";
@@ -1018,7 +1039,19 @@ export default function WorkspaceChat({
       },
     );
 
-    socket.on("chat:members-changed", (payload: { channelId: number }) => {
+    socket.on("chat:members-changed", (payload: { channelId: number; retirado?: boolean }) => {
+      if (payload.retirado) {
+        // Me quitaron: la conversación sale de la lista y, si la tenía abierta, se cierra.
+        if (payload.channelId === activeIdRef.current) {
+          setActiveId(null);
+          setDetail(null);
+          setInfoOpen(false);
+          setMobilePane("list");
+          toast.info("Ya no estás en este grupo.");
+        }
+        setChannels((prev) => prev.filter((c) => c.id !== payload.channelId));
+        return;
+      }
       if (payload.channelId === activeIdRef.current) {
         void apiFetch(`chat/channels/${payload.channelId}`, token)
           .then((ch) => ch && setDetail(ch))
@@ -1093,7 +1126,6 @@ export default function WorkspaceChat({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setSearchOpen(false);
-        setMentionOpen(false);
         setEmojiPickerFor(null);
         setComposerEmojiFor(null);
         setEntityPickerOpen(false);
@@ -1360,7 +1392,7 @@ export default function WorkspaceChat({
         }
         setAttachment(null);
       }
-      setMentionOpen(false);
+      arroba.cerrar();
       setMessages((prev) => [...prev, optimistic]);
       nearBottomRef.current = true;
     }
@@ -1588,10 +1620,7 @@ export default function WorkspaceChat({
   };
 
   const insertEntityMention = (entity: MentionEntity) => {
-    const token =
-      entity.kind === "USER"
-        ? userMentionToken(entity.label, entity.id)
-        : entityMentionToken(entity.label, entity.href ?? "/");
+    const token = entityMentionToken(entity.label, entity.href ?? "/");
 
     // Con el compositor montado, la liga entra donde estaba el cursor y el foco vuelve ahí mismo.
     const handle = entityTarget === "thread" ? threadComposerRef.current : composerRef.current;
@@ -1686,20 +1715,41 @@ export default function WorkspaceChat({
         method: "POST",
         body: JSON.stringify({ userId }),
       });
-      setDetail(ch);
+      // El aviso «X agregó a Y» llega a la conversación por el socket: aquí no se recarga nada.
+      if (activeIdRef.current === ch?.id) setDetail(ch);
+      setChannels((prev) => prev.map((c) => (c.id === ch?.id ? { ...c, memberCount: ch.memberCount ?? c.memberCount } : c)));
       setShowInvite(false);
-      await loadChannels();
     } catch (e) {
-      setError(formatApiError(e, "No se pudo invitar a la persona"));
+      setShowInvite(false);
+      setError(formatApiError(e, "No se pudo agregar a la persona"));
     }
+  };
+
+  const quitarMiembro = (m: ChannelMember) => {
+    if (!activeId || !detail) return;
+    const channelId = activeId;
+    setConfirmAction({
+      title: `Quitar a ${m.nombre}`,
+      message: `${m.nombre} deja de ver «${detail.name}». En la conversación queda el aviso de que se le quitó.`,
+      confirmLabel: "Quitar",
+      danger: true,
+      fn: async () => {
+        try {
+          const ch = await apiFetch(`chat/channels/${channelId}/members/${m.id}`, token, { method: "DELETE" });
+          if (ch && activeIdRef.current === channelId) setDetail(ch);
+        } catch (e) {
+          setError(formatApiError(e, "No se pudo quitar a la persona"));
+        }
+      },
+    });
   };
 
   const leaveCurrentChannel = () => {
     if (!activeId || !detail) return;
     const channelId = activeId;
     setConfirmAction({
-      title: "Salir del canal",
-      message: `¿Salir de ${detail.name}?`,
+      title: "Salir del grupo",
+      message: `¿Salir de «${detail.name}»? En la conversación queda el aviso de que saliste.`,
       confirmLabel: "Salir",
       danger: true,
       fn: async () => {
@@ -1708,7 +1758,7 @@ export default function WorkspaceChat({
           setActiveId(null);
           await loadChannels();
         } catch (e) {
-          setError(formatApiError(e, "No se pudo salir del canal"));
+          setError(formatApiError(e, "No se pudo salir del grupo"));
         }
       },
     });
@@ -1735,38 +1785,46 @@ export default function WorkspaceChat({
     if (el) el.scrollTop = el.scrollHeight;
   }, [asistente, asistenteContesta]);
 
-  const mentionCandidates = useMemo(() => {
-    const pool = detail?.members?.length
-      ? detail.members
-      : colleagues.length
-        ? colleagues
-        : [];
-    const q = mentionQ.toLowerCase();
-    const personas = pool
-      .filter((u) => u.id !== currentUserId)
-      .filter((u) => !q || u.nombre.toLowerCase().includes(q) || u.email.toLowerCase().includes(q))
-      .slice(0, 6);
-    // Donde se le puede arrobar, el asistente va primero: `@asis…` lo deja como pastilla `[@Nexi](user:0)`.
-    const asistenteCoincide = !q || "nexi".startsWith(q) || "asistente".startsWith(q) || "nexara".startsWith(q);
-    const enGrupos = estadoAsist?.grupos === true;
-    const deSiempre = estadoAsist == null && detail?.slug === "general";
-    return (enGrupos || deSiempre) && asistenteCoincide
-      ? [
-          {
-            id: ID_ASISTENTE,
-            nombre: "Nexi",
-            email: enGrupos ? "Contesta aquí lo que todos pueden ver; lo tuyo, en privado" : "Pregúntale de NEXARA · solo tú ves la respuesta",
-          },
-          ...personas.slice(0, 5),
-        ]
-      : personas;
-  }, [detail?.members, detail?.slug, colleagues, mentionQ, currentUserId, estadoAsist]);
+  // A quién se puede arrobar: lo dice la API; con una anterior quedan los miembros.
+  const detalleId = detail?.id ?? null;
+  const cuantos = detail?.members?.length ?? 0;
+  useEffect(() => {
+    if (detalleId == null) {
+      setMencionables([]);
+      return;
+    }
+    let vivo = true;
+    const miembros = (detail?.members ?? []).filter((m) => m.id !== currentUserId);
+    setMencionables(miembros);
+    apiFetch(`chat/channels/${detalleId}/mencionables`, token)
+      .then((lista) => {
+        if (vivo && Array.isArray(lista)) setMencionables(lista);
+      })
+      .catch(() => {});
+    return () => {
+      vivo = false;
+    };
+  }, [detalleId, cuantos, token, currentUserId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  /**
-   * El borrador guarda markdown; el disparador `@` se busca sobre el texto
-   * **visible**, que es lo que la persona está tecleando. Sobre el markdown, el
-   * `@` de una pastilla ya puesta (`[@Adam](user:3)`) abriría el menú solo.
-   */
+  /** Nexi en la @: solo en grupos donde contesta (con un API anterior, en #general). */
+  const nexiEnLaArroba =
+    detail == null || detail.kind === "DIRECT"
+      ? null
+      : estadoAsist?.grupos
+        ? "Contesta aquí lo que todos pueden ver; lo tuyo, en privado"
+        : estadoAsist == null && esGeneral
+          ? "Pregúntale de NEXARA · solo tú ves la respuesta"
+          : null;
+  const arroba = useArroba({ textareaRef: composerRef, personas: mencionables, nexi: nexiEnLaArroba });
+  // Nexi no contesta dentro de un hilo: ahí no se ofrece.
+  const arrobaHilo = useArroba({ textareaRef: threadComposerRef, personas: mencionables, nexi: null });
+
+  // Al cambiar de conversación o de hilo la lista de la @ no se queda abierta.
+  useEffect(() => {
+    arroba.cerrar();
+    arrobaHilo.cerrar();
+  }, [activeId, threadRoot?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const onDraftChange = (value: string) => {
     setDraft(value);
     if (activeId != null) {
@@ -1774,70 +1832,46 @@ export default function WorkspaceChat({
       persistDrafts();
     }
     emitTyping();
-    const { text, mentions } = toDisplay(value);
-    const at = text.lastIndexOf("@");
-    const dentroDePastilla = mentions.some((m) => at >= m.start && at < m.end);
-    if (at >= 0 && !dentroDePastilla && (at === 0 || /\s/.test(text[at - 1] ?? ""))) {
-      const partial = text.slice(at + 1);
-      if (!/\s/.test(partial) && partial.length < 40) {
-        setMentionOpen(true);
-        setMentionQ(partial);
-        setMentionIndex(0);
-        if (!colleagues.length) void searchColleagues(partial);
-        return;
-      }
-    }
-    setMentionOpen(false);
+    arroba.alCambiar(value);
   };
 
-  /**
-   * Completar con `@` deja una pastilla de verdad, no texto suelto.
-   *
-   * Antes escribía `@Nombre` a pelo, y la API solo avisa a quien viene en un
-   * token `](user:ID)`: la mención se veía pero no notificaba a nadie.
-   */
-  const insertMention = (user: ChatUser) => {
-    const token = userMentionToken(user.nombre, user.id);
-    if (composerRef.current) {
-      // Pasa por `onDraftChange` (borrador por canal) y deja el cursor detrás de la pastilla.
-      composerRef.current.insertarToken(token, { quitarDisparador: true });
-      setMentionOpen(false);
+  const cargarMenciones = async (mas: boolean) => {
+    const antesDe = mas ? misMenciones.lista.at(-1)?.id : undefined;
+    setMisMenciones((p) => ({ ...p, cargando: true, error: null }));
+    try {
+      const r = await apiFetch(`chat/mis-menciones${antesDe ? `?beforeId=${antesDe}` : ""}`, token);
+      const nuevas: Message[] = Array.isArray(r?.messages) ? r.messages : [];
+      setMisMenciones((p) => ({ lista: antesDe ? [...p.lista, ...nuevas] : nuevas, cargando: false, error: null, hayMas: Boolean(r?.hasMore) }));
+    } catch (e) {
+      setMisMenciones((p) => ({ ...p, cargando: false, error: formatApiError(e, "No se pudieron cargar tus menciones") }));
+    }
+  };
+
+  /** Tocar la foto en la lista: un directo abre la ficha de esa persona; un grupo, su conversación con la info. */
+  const tocarFoto = (c: Channel) => {
+    if (c.kind === "DIRECT" && c.peer && abrirFicha) {
+      abrirFicha({ id: c.peer.id, nombre: c.peer.nombre || c.name, avatarUrl: c.peer.avatarUrl });
       return;
     }
-    const next = insertMentionToken(draft, token, {
-      replaceTrigger: true,
-    }).markup;
-    setDraft(next);
-    if (activeId != null) {
-      draftsRef.current[activeId] = next;
-      persistDrafts();
-    }
-    setMentionOpen(false);
+    if (c.id !== activeId) selectChannel(c.id);
+    // La mesa de prospectos no tiene info de grupo: se abre y ya.
+    if (esMesaDeClientes(c.slug)) return;
+    setThreadRoot(null);
+    setInfoOpen(true);
+    if (esTelefono()) setMobilePane("panel");
   };
 
-  /** Teclas del menú de `@`: si está abierto, flechas, Enter, Tab y Esc son suyas. */
-  const onMentionKeys = (e: ReactKeyboardEvent<HTMLTextAreaElement>): boolean => {
-    if (!mentionOpen || !mentionCandidates.length) return false;
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setMentionIndex((i) => (i + 1) % mentionCandidates.length);
-      return true;
+  const seguirLiga = (id: number) => {
+    if (compacta || id === activeIdRef.current || channels.length === 0) return;
+    if (channels.some((c) => c.id === id)) {
+      selectChannel(id);
+      return;
     }
-    if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setMentionIndex((i) => (i - 1 + mentionCandidates.length) % mentionCandidates.length);
-      return true;
-    }
-    if (e.key === "Enter" || e.key === "Tab") {
-      e.preventDefault();
-      insertMention(mentionCandidates[mentionIndex]);
-      return true;
-    }
-    if (e.key === "Escape") {
-      setMentionOpen(false);
-      return true;
-    }
-    return false;
+    // Un directo recién creado todavía no está en la lista.
+    setDraft("");
+    setThreadRoot(null);
+    deepChannelRef.current = id;
+    void loadChannels();
   };
 
   /** «Buscar conversación o mensaje»: además de filtrar la lista, busca el texto en todos los canales. */
@@ -1914,12 +1948,23 @@ export default function WorkspaceChat({
     onEmojiPickerFor: setEmojiPickerFor,
     onOpenThread: (m) => void openThread(m),
     onTogglePin: (id) => void togglePin(id),
-    onOpenReadInfo: openReadInfo,
+    // Quién lo vio solo se le pide a la API en un mensaje propio.
+    onOpenReadInfo: (id) => {
+      const m = findMessageInLists(id, [messages, threadRoot, threadReplies]);
+      if (!m || m.authorId === currentUserId) return openReadInfo(id);
+      setReadInfo(null);
+      setReadInfoError(null);
+      setReadInfoLoading(false);
+      setReadInfoId(id);
+    },
     onAskDelete: askDelete,
     onPasarCarril: esSala && carriles.length > 1 ? setPorPasar : undefined,
     carrilDe: esSala && carril == null ? (m) => carriles.find((c) => c.id === m.audienciaId) ?? null : undefined,
     openThreadId: threadRoot?.id ?? null,
   };
+
+  const mensajeInfo = readInfoId != null ? findMessageInLists(readInfoId, [messages, threadRoot, threadReplies]) : undefined;
+  const infoPropia = !mensajeInfo || mensajeInfo.authorId === currentUserId;
 
   const unreadBoundaryTs =
     unreadBoundary && unreadBoundary.channelId === activeId ? new Date(unreadBoundary.before).getTime() : null;
@@ -1946,7 +1991,7 @@ export default function WorkspaceChat({
     if (activeId) syncChatUrl(activeId, null);
   };
 
-  /** Botón «Detalles del canal»: en teléfono sube la hoja; en escritorio abre o cierra el panel. */
+  /** Info del grupo o del contacto (tocar el encabezado o su botón): en teléfono sube la hoja; en escritorio abre o cierra el panel. */
   const toggleInfoPanel = () => {
     if (esTelefono()) {
       if (mobilePane === "panel" && !threadRoot) {
@@ -2001,6 +2046,9 @@ export default function WorkspaceChat({
 
   return (
     <>
+      <Suspense fallback={null}>
+        <SigueLaLiga onCanal={seguirLiga} />
+      </Suspense>
       <div className={styles.fill}>
         <div className={shellClass} ref={shellRef}>
           <ChatSidebar
@@ -2011,7 +2059,20 @@ export default function WorkspaceChat({
             presence={presence}
             starredIds={starredIds}
             filtro={listFilter}
-            onFiltro={setListFilter}
+            onFiltro={(f) => {
+              setListFilter(f);
+              setVerMenciones(false);
+            }}
+            onFoto={tocarFoto}
+            menciones={{
+              ...misMenciones,
+              abiertas: verMenciones,
+              onAbrir: () => {
+                setVerMenciones((v) => !v);
+                if (!verMenciones) void cargarMenciones(false);
+              },
+              onMas: () => void cargarMenciones(misMenciones.lista.length > 0),
+            }}
             consulta={sidebarFilter}
             onConsulta={setSidebarFilter}
             hallazgos={listHits}
@@ -2071,7 +2132,7 @@ export default function WorkspaceChat({
                     <ChatIcon name="lock" size={22} />
                   </div>
                   <h3>No tienes acceso a esta conversación</h3>
-                  <p>Pide que te inviten al canal o elige otra conversación de la lista.</p>
+                  <p>Pide que te agreguen al grupo o elige otra conversación de la lista.</p>
                   <div className={styles.emptyAccion}>
                     <button type="button" className={`${styles.btn} ${styles.btnOut} ${styles.btnLg}`} onClick={() => setMobilePane("list")}>
                       Ver mis conversaciones
@@ -2277,30 +2338,10 @@ export default function WorkspaceChat({
                         onToggleEmoji={() => setComposerEmojiFor((cur) => (cur === "main" ? null : "main"))}
                         onCloseEmoji={() => setComposerEmojiFor(null)}
                         onOpenEntityPicker={(kind) => openEntityPicker(kind)}
-                        onKeyDownBefore={onMentionKeys}
+                        onMencionar={detail?.kind === "DIRECT" ? undefined : arroba.empezar}
+                        onKeyDownBefore={arroba.teclas}
                         hint="Enter envía · Shift + Enter salto de línea"
-                        menu={
-                          mentionOpen && mentionCandidates.length > 0 ? (
-                            <div className={styles.mentionMenu} role="listbox" aria-label="Personas para mencionar">
-                              {mentionCandidates.map((u, i) => (
-                                <button
-                                  key={u.id}
-                                  type="button"
-                                  role="option"
-                                  aria-selected={i === mentionIndex}
-                                  className={`${styles.mentionItem} ${i === mentionIndex ? styles.mentionItemOn : ""}`}
-                                  onClick={() => insertMention(u)}
-                                >
-                                  {u.id === ID_ASISTENTE ? <Presencia talla={28} quieta /> : <Avatar user={u} size={28} />}
-                                  <span>
-                                    <strong>{u.nombre}</strong>
-                                    <small>{u.email}</small>
-                                  </span>
-                                </button>
-                              ))}
-                            </div>
-                          ) : null
-                        }
+                        menu={arroba.menu}
                       />
                     </>
                   )}
@@ -2312,7 +2353,7 @@ export default function WorkspaceChat({
           {panelOpen && (
             <>
               <div className={styles.sheetScrim} onClick={closeSidePanel} aria-hidden="true" />
-              <aside className={styles.sidePanel} aria-label={threadRoot ? "Hilo" : "Detalles del canal"}>
+              <aside className={styles.sidePanel} aria-label={threadRoot ? "Hilo" : detail?.kind === "DIRECT" ? "Info del contacto" : "Info del grupo"}>
                 {threadRoot ? (
                   <ThreadPanel
                     detail={detail}
@@ -2325,7 +2366,10 @@ export default function WorkspaceChat({
                         variant="thread"
                         textareaRef={threadComposerRef}
                         value={threadDraft}
-                        onChange={setThreadDraft}
+                        onChange={(v) => {
+                          setThreadDraft(v);
+                          arrobaHilo.alCambiar(v);
+                        }}
                         placeholder="Responder en el hilo…"
                         ariaLabel="Responder en el hilo"
                         attachment={threadAttachment}
@@ -2343,6 +2387,9 @@ export default function WorkspaceChat({
                         onToggleEmoji={() => setComposerEmojiFor((cur) => (cur === "thread" ? null : "thread"))}
                         onCloseEmoji={() => setComposerEmojiFor(null)}
                         onOpenEntityPicker={(kind) => openEntityPicker(kind, "thread")}
+                        onMencionar={detail?.kind === "DIRECT" ? undefined : arrobaHilo.empezar}
+                        onKeyDownBefore={arrobaHilo.teclas}
+                        menu={arrobaHilo.menu}
                         hint="Respuesta al hilo"
                       />
                     }
@@ -2364,6 +2411,7 @@ export default function WorkspaceChat({
                       setShowInvite(true);
                       void searchColleagues("");
                     }}
+                    onQuitar={quitarMiembro}
                     onOpenDm={(userId) => void openDm(userId)}
                     onGoToMessage={goToMessage}
                     onOpenPins={() => {
@@ -2416,8 +2464,8 @@ export default function WorkspaceChat({
 
       {showInvite && (
         <ColleaguesDialog
-          id="chat-modal-invite"
-          title={`Invitar a ${detail?.name ?? "el canal"}`}
+          id="chat-modal-agregar"
+          title={`Agregar a «${detail?.name ?? "el grupo"}»`}
           query={colleagueQ}
           onQuery={(q) => void searchColleagues(q)}
           colleagues={colleagues.filter((u) => !(detail?.members ?? []).some((m) => m.id === u.id))}
@@ -2446,6 +2494,8 @@ export default function WorkspaceChat({
 
       {readInfoId != null && (
         <ReadInfoDialog
+          mensaje={mensajeInfo}
+          propio={infoPropia}
           loading={readInfoLoading}
           error={readInfoError}
           info={readInfo}

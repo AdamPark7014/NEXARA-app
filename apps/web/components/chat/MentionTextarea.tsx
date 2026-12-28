@@ -22,9 +22,12 @@ export type MentionTextareaHandle = {
   insertText: (text: string) => void;
   /**
    * Inserta una liga o mención (`[…](…)`) donde está el cursor, devuelve el foco y deja el cursor
-   * justo detrás, para seguir escribiendo. `quitarDisparador` borra el `@parcial` del autocompletado.
+   * justo detrás, para seguir escribiendo. `desde` y `hasta` (texto visible) dicen qué se reemplaza: lo escrito
+   * después de la @.
    */
-  insertarToken: (token: string, opts?: { quitarDisparador?: boolean }) => void;
+  insertarToken: (token: string, opts?: { desde?: number; hasta?: number }) => void;
+  /** Texto visible, como lo ve quien escribe. */
+  getTexto: () => string;
   /** Markdown guardado, por si el padre lo necesita fuera del estado. */
   getMarkup: () => string;
   /** Selección actual en coordenadas del texto visible. */
@@ -197,6 +200,7 @@ const MentionTextarea = forwardRef<MentionTextareaHandle, Props>(function Mentio
     () => ({
       focus: () => areaRef.current?.focus(),
       getMarkup: () => value,
+      getTexto: () => display.text,
       getSelection: () => {
         const area = areaRef.current;
         const start = area?.selectionStart ?? display.text.length;
@@ -219,12 +223,12 @@ const MentionTextarea = forwardRef<MentionTextareaHandle, Props>(function Mentio
         caretPendiente.current = res.caret;
         onChange(res.markup);
       },
-      insertarToken: (token: string, opts?: { quitarDisparador?: boolean }) => {
+      insertarToken: (token: string, opts?: { desde?: number; hasta?: number }) => {
         const area = areaRef.current;
         // El textarea guarda su selección aunque el selector se haya llevado el foco.
-        const inicio = area?.selectionStart ?? display.text.length;
-        const fin = area?.selectionEnd ?? inicio;
-        const res = insertTokenAt(value, inicio, fin, token, opts);
+        const inicio = opts?.desde ?? area?.selectionStart ?? display.text.length;
+        const fin = opts?.hasta ?? area?.selectionEnd ?? inicio;
+        const res = insertTokenAt(value, inicio, fin, token);
         caretPendiente.current = res.caret;
         onChange(res.markup);
         // El selector se cierra en este mismo clic: el foco vuelve aquí en el siguiente cuadro, con el

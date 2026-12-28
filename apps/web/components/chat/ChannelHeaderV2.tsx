@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useAnchoMenorQue } from "@/lib/use-ancho-menor";
 import styles from "./chat-v2.module.css";
+import s from "./chat-info.module.css";
 import { Avatar, MonoCanal, type EstadoPunto } from "./ChatAtoms";
 import { ChatIcon } from "./ChatIcons";
 import { formatClock, readableChatPreview } from "./chat-utils";
@@ -168,19 +169,30 @@ export default function ChannelHeaderV2({
           <ChatIcon name="left" size={20} />
         </button>
         {detail ? (
-          isDirect ? (
-            <Avatar
-              user={{ id: detail.peer?.id ?? detail.id, nombre: detail.name, avatarUrl: detail.peer?.avatarUrl }}
-              size={40}
-              estado={peerEstado}
-            />
-          ) : (
-            <MonoCanal canal={detail} className={styles.cvMono} />
-          )
+          // Tocar la foto o el nombre abre la info, como en WhatsApp. Con teclado basta el nombre.
+          <button type="button" className={s.tocaCara} tabIndex={-1} aria-hidden="true" onClick={onToggleInfo}>
+            {isDirect ? (
+              <Avatar
+                user={{ id: detail.peer?.id ?? detail.id, nombre: detail.name, avatarUrl: detail.peer?.avatarUrl }}
+                size={40}
+                estado={peerEstado}
+              />
+            ) : (
+              <MonoCanal canal={detail} className={styles.cvMono} />
+            )}
+          </button>
         ) : null}
         <div className={styles.cvTitulo}>
           <h2 className={styles.cvNombre}>
-            <span>{detail?.name ?? "…"}</span>
+            <span>
+              {detail ? (
+                <button type="button" className={s.tocaNombre} title={isDirect ? "Ver la info del contacto" : "Ver la info del grupo"} onClick={onToggleInfo}>
+                  {detail.name}
+                </button>
+              ) : (
+                "…"
+              )}
+            </span>
             {detail?.kind === "PRIVATE" ? (
               <span title="Canal privado" role="img" aria-label="Canal privado" style={{ display: "inline-flex", color: "var(--ui-fg-3)" }}>
                 <ChatIcon name="lock" size={13} />
@@ -282,9 +294,9 @@ export default function ChannelHeaderV2({
               <button
                 type="button"
                 className={`${styles.iconBtn} ${styles.iconBtnLine} ${infoOpen ? styles.iconBtnOn : ""}`}
-                aria-label="Detalles del canal"
+                aria-label={isDirect ? "Info del contacto" : "Info del grupo"}
                 aria-pressed={infoOpen}
-                data-tip="Detalles del canal"
+                data-tip={isDirect ? "Info del contacto" : "Info del grupo"}
                 onClick={onToggleInfo}
               >
                 <ChatIcon name="sidebar" size={18} />
@@ -309,7 +321,7 @@ export default function ChannelHeaderV2({
                 {movil ? (
                   <>
                     {menuItem(pinnedCount > 0 ? `Mensajes fijados (${pinnedCount})` : "Mensajes fijados", "pushpin", onTogglePins)}
-                    {menuItem("Detalles del canal", "sidebar", onToggleInfo)}
+                    {menuItem(isDirect ? "Info del contacto" : "Info del grupo", "sidebar", onToggleInfo)}
                     <div className={styles.menuSep} role="separator" />
                   </>
                 ) : null}
@@ -325,7 +337,7 @@ export default function ChannelHeaderV2({
                 {canLeave && !isDirect ? (
                   <>
                     <div className={styles.menuSep} role="separator" />
-                    {menuItem("Salir del canal", "logout", onLeave, true)}
+                    {menuItem("Salir del grupo", "logout", onLeave, true)}
                   </>
                 ) : null}
               </div>

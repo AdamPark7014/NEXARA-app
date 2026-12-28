@@ -46,10 +46,9 @@ export const ETIQUETA_TIPO: Record<TipoLiga, string> = {
 
 export type PestanaLigar = { kind: KindLiga; etiqueta: string; buscar: string };
 
-/** Orden del selector: lo que más se liga primero. */
+/** Orden del selector: lo que más se liga primero. Las personas no van aquí: se mencionan con la @. */
 export const PESTANAS_LIGAR: PestanaLigar[] = [
   { kind: "ACTIVITY", etiqueta: "Actividades", buscar: "Buscar por AN, título o estado…" },
-  { kind: "USER", etiqueta: "Personas", buscar: "Buscar por nombre o correo…" },
   { kind: "QUOTE", etiqueta: "Cotizaciones", buscar: "Folio, cliente o proyecto…" },
   { kind: "ATTENDANCE", etiqueta: "Asistencia", buscar: "¿De quién? (hoy)" },
   { kind: "CLIENT", etiqueta: "Clientes", buscar: "Nombre o razón social…" },

@@ -6,7 +6,13 @@ export type ChannelKind = "PUBLIC" | "PRIVATE" | "DIRECT";
 
 export type ChatUser = { id: number; nombre: string; email: string; avatarUrl?: string | null };
 
-export type ChannelMember = ChatUser & { role?: string; lastReadAt?: string | null };
+export type ChannelMember = ChatUser & {
+  role?: string;
+  lastReadAt?: string | null;
+  puesto?: string | null;
+  /** Lo decide la API: quien creó el grupo o dirección, y nunca en los canales de toda la empresa. */
+  sePuedeQuitar?: boolean;
+};
 
 export type Channel = {
   id: number;
@@ -22,6 +28,8 @@ export type Channel = {
   peer?: ChatUser | null;
   members?: ChannelMember[];
   memberCount: number;
+  /** La persona puede agregar a otras aquí. Ausente con un API anterior. */
+  puedeAgregar?: boolean;
   lastMessageAt?: string | null;
   lastMessagePreview?: string | null;
   unread?: boolean;

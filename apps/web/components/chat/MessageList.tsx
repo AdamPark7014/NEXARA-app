@@ -1,6 +1,7 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type TouchEvent as ReactTouchEvent } from "react";
+import { PersonaTocable } from "@/components/persona/PersonaTocable";
 import styles from "./chat-v2.module.css";
 import MentionTextarea from "./MentionTextarea";
 import EmojiPicker from "./EmojiPicker";
@@ -31,6 +32,7 @@ import Presencia from "@/components/asistente/Presencia";
 import { colorDeCarril, type Carril } from "@/lib/sala-cliente";
 import a from "./asistente-chat.module.css";
 import sala from "./sala.module.css";
+import s from "./chat-info.module.css";
 import { Ojo } from "./SalaCarriles";
 import type { Message } from "./types";
 
@@ -151,6 +153,57 @@ export function NotaDeVozAdjunta({
   );
 }
 
+/** Cuánto hay que deslizar un mensaje para que haga algo, y hasta dónde se mueve (mismos valores que las apps). */
+const UMBRAL_DESLIZAR = 56;
+const MAXIMO_DESLIZAR = 80;
+
+/** En el teléfono: a la izquierda, la info del mensaje; a la derecha, responder en su hilo. Como en WhatsApp. */
+function useDeslizar(activo: boolean, aLaIzquierda: (() => void) | null, aLaDerecha: (() => void) | null) {
+  const [dx, setDx] = useState(0);
+  const inicio = useRef<{ x: number; y: number; fijo: boolean } | null>(null);
+  const recorrido = useRef(0);
+  if (!activo) return { dx: 0, gestos: {} };
+  const terminar = (hacer: boolean) => {
+    const d = recorrido.current;
+    inicio.current = null;
+    recorrido.current = 0;
+    setDx(0);
+    if (!hacer) return;
+    if (d <= -UMBRAL_DESLIZAR) aLaIzquierda?.();
+    else if (d >= UMBRAL_DESLIZAR) aLaDerecha?.();
+  };
+  return {
+    dx,
+    gestos: {
+      onTouchStart: (e: ReactTouchEvent) => {
+        const t = e.touches[0];
+        inicio.current = e.touches.length === 1 && t ? { x: t.clientX, y: t.clientY, fijo: false } : null;
+      },
+      onTouchMove: (e: ReactTouchEvent) => {
+        const t = e.touches[0];
+        const i = inicio.current;
+        if (!t || !i) return;
+        const x = t.clientX - i.x;
+        const y = t.clientY - i.y;
+        if (!i.fijo) {
+          if (Math.abs(x) < 16 && Math.abs(y) < 16) return;
+          // Se está moviendo la lista, no el mensaje.
+          if (Math.abs(x) <= Math.abs(y)) {
+            inicio.current = null;
+            return;
+          }
+          i.fijo = true;
+        }
+        const d = Math.min(Math.max(x, aLaIzquierda ? -MAXIMO_DESLIZAR : 0), aLaDerecha ? MAXIMO_DESLIZAR : 0);
+        recorrido.current = d;
+        setDx(d);
+      },
+      onTouchEnd: () => terminar(true),
+      onTouchCancel: () => terminar(false),
+    },
+  };
+}
+
 function MessageRow({ m, ctx, compact }: { m: Message; ctx: MessageListCtx; compact: boolean }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const moreRef = useRef<HTMLDivElement | null>(null);
@@ -174,7 +227,7 @@ function MessageRow({ m, ctx, compact }: { m: Message; ctx: MessageListCtx; comp
   }, [moreOpen]);
 
   const showEdit = !readOnly && canEdit;
-  const showInfo = !readOnly && mine && !m.pending && m.id > 0;
+  const showInfo = !readOnly && !m.pending && m.id > 0 && !m.deleted;
   const showDelete = canDeleteMessages && !m.pending && m.id > 0;
   const showPasar = Boolean(ctx.onPasarCarril) && !readOnly && !m.parentId && !m.pending && m.id > 0;
   const carril = m.parentId ? null : (ctx.carrilDe?.(m) ?? null);
@@ -186,6 +239,13 @@ function MessageRow({ m, ctx, compact }: { m: Message; ctx: MessageListCtx; comp
   const mostrarAutor = !mine && !compact;
   /** Respuesta de Nexi publicada en el grupo: no es de nadie del canal, y dice quién la pidió. */
   const delAsistente = m.asistente === true;
+  /** De quién se abre la ficha al tocar su foto o su nombre: ni Nexi ni el cliente del portal tienen. */
+  const autorConFicha = !delAsistente && !m.portalAutor && m.authorId > 0 ? m.authorId : null;
+  const { dx, gestos } = useDeslizar(
+    Boolean(ctx.telefono) && ctx.editingId !== m.id,
+    showInfo ? () => ctx.onOpenReadInfo(m.id) : null,
+    !readOnly && !m.parentId && !m.pending && m.id > 0 && !m.deleted ? () => ctx.onOpenThread(m) : null,
+  );
 
   const moreItem = (label: string, onClick: () => void, opts?: { danger?: boolean; title?: string }) => (
     <button
@@ -230,12 +290,22 @@ function MessageRow({ m, ctx, compact }: { m: Message; ctx: MessageListCtx; comp
         .filter(Boolean)
         .join(" ")}
       id={`msg-${m.id}`}
+      style={dx ? { transform: `translateX(${dx}px)` } : undefined}
+      {...gestos}
       {...(!mine && m.id > 0 ? { "data-incoming-msg": String(m.id), "data-channel-id": String(m.channelId) } : {})}
     >
       {mine ? null : compact ? (
         <span className={styles.msgCara} />
       ) : (
-        <span className={styles.msgCara}>{delAsistente ? <Presencia talla={32} quieta /> : <Avatar user={m.author} size={32} />}</span>
+        <span className={styles.msgCara}>
+          {delAsistente ? (
+            <Presencia talla={32} quieta />
+          ) : (
+            <PersonaTocable id={autorConFicha} nombre={m.author.nombre} avatarUrl={m.author.avatarUrl} foto="con-nombre">
+              <Avatar user={m.author} size={32} />
+            </PersonaTocable>
+          )}
+        </span>
       )}
       <div className={`${styles.bub} ${esImagen ? styles.bubFoto : ""}`}>
         {!m.deleted && (!readOnly || canDeleteMessages) ? (
@@ -315,7 +385,7 @@ function MessageRow({ m, ctx, compact }: { m: Message; ctx: MessageListCtx; comp
                       moreItem("Editar mensaje", () => ctx.onStartEdit(m), {
                         title: "Disponible durante 1 hora después de enviar",
                       })}
-                    {showInfo && moreItem("Visto por", () => ctx.onOpenReadInfo(m.id))}
+                    {showInfo && moreItem("Info del mensaje", () => ctx.onOpenReadInfo(m.id))}
                     {showPasar && moreItem("Pasar a otro carril", () => ctx.onPasarCarril?.(m))}
                     {showDelete && moreItem("Eliminar para todos", () => ctx.onAskDelete(m), { danger: true })}
                   </div>
@@ -345,7 +415,11 @@ function MessageRow({ m, ctx, compact }: { m: Message; ctx: MessageListCtx; comp
               <span className={a.ia}>IA</span>
             </span>
           ) : (
-            <span className={`${styles.bubAutor} ${styles[`autor${indiceAutor(m.authorId)}` as keyof typeof styles]}`}>{m.author.nombre}</span>
+            <span className={`${styles.bubAutor} ${styles[`autor${indiceAutor(m.authorId)}` as keyof typeof styles]}`}>
+              <PersonaTocable id={autorConFicha} nombre={m.author.nombre} avatarUrl={m.author.avatarUrl}>
+                {m.author.nombre}
+              </PersonaTocable>
+            </span>
           )
         ) : null}
 
@@ -477,7 +551,7 @@ function MessageRow({ m, ctx, compact }: { m: Message; ctx: MessageListCtx; comp
             </time>
             {mine ? (
               ctx.telefono ? (
-                // En el teléfono las palomitas no son un botón de 15 px: «Visto por» vive en el menú «⋯» del mensaje.
+                // En el teléfono las palomitas no son un botón de 15 px: «Info del mensaje» vive en el menú «⋯» del mensaje.
                 <span className={styles.receiptBtn}>
                   <ReceiptTicks receipt={m.receipt} pending={m.pending} failed={m.failed} />
                 </span>
@@ -485,8 +559,8 @@ function MessageRow({ m, ctx, compact }: { m: Message; ctx: MessageListCtx; comp
                 <button
                   type="button"
                   className={styles.receiptBtn}
-                  title="Visto por"
-                  aria-label="Visto por"
+                  title="Quién lo vio"
+                  aria-label="Quién lo vio"
                   disabled={Boolean(m.pending) || m.id < 0}
                   onClick={() => ctx.onOpenReadInfo(m.id)}
                 >
@@ -516,6 +590,7 @@ export default function MessageList({ list, ctx, compactStart, unreadBoundaryTs 
         const dk = claveDia(m.createdAt);
         const showDay = dk !== lastDay;
         lastDay = dk;
+        const esAviso = m.kind === "SYSTEM";
         const ts = new Date(m.createdAt).getTime();
         const showUnreadDivider =
           unreadBoundaryTs != null && !dividerShown && ts > unreadBoundaryTs && m.authorId !== ctx.currentUserId;
@@ -527,7 +602,7 @@ export default function MessageList({ list, ctx, compactStart, unreadBoundaryTs 
           ts - lastTs < 5 * 60 * 1000 &&
           !compactStart &&
           !(m.pinnedAt && !m.deleted);
-        lastAuthor = m.authorId;
+        lastAuthor = esAviso ? null : m.authorId;
         lastTs = ts;
         return (
           <Fragment key={m.id}>
@@ -541,7 +616,13 @@ export default function MessageList({ list, ctx, compactStart, unreadBoundaryTs 
                 Nuevos
               </div>
             ) : null}
-            <MessageRow m={m} ctx={ctx} compact={compact} />
+            {esAviso ? (
+              <div className={s.aviso} id={`msg-${m.id}`} title={formatMexicoDateTime(m.createdAt)}>
+                {m.body}
+              </div>
+            ) : (
+              <MessageRow m={m} ctx={ctx} compact={compact} />
+            )}
           </Fragment>
         );
       })}

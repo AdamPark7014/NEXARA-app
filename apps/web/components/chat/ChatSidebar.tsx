@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import styles from "./chat-v2.module.css";
+import s from "./chat-info.module.css";
 import { Avatar, CanalesCargando, MonoCanal, type EstadoPunto } from "./ChatAtoms";
 import { ChatIcon } from "./ChatIcons";
 import { SECTIONS_KEY, formatClock, loadJson, readableChatPreview, saveJson } from "./chat-utils";
@@ -38,6 +39,10 @@ type Props = {
   onToggleStar: (id: number) => void;
   onNewChannel: () => void;
   onNewDm: () => void;
+  /** Tocar la foto de una fila: la ficha de la persona o la info del grupo. */
+  onFoto?: (c: Channel) => void;
+  /** «@ Menciones»: los mensajes donde me arrobaron. `null`: el API todavía no las da. */
+  menciones?: { abiertas: boolean; onAbrir: () => void; lista: Message[]; cargando: boolean; error: string | null; hayMas: boolean; onMas: () => void } | null;
   /** El chat privado con Nexi, fijado arriba de todo. `null`: está apagado o aún no se sabe. */
   asistente?: { abierto: boolean; onAbrir: () => void } | null;
 };
@@ -58,6 +63,57 @@ const FILTROS: Array<{ id: FiltroLista; etiqueta: string }> = [
   { id: "directos", etiqueta: "Directos" },
   { id: "canales", etiqueta: "Canales" },
 ];
+
+/** Un mensaje encontrado (búsqueda o mención): quién, dónde, cuándo y qué dice. Tocarlo lleva a él. */
+function Hallazgo({ h, consulta, onPickHit }: { h: Message; consulta: string; onPickHit: (hit: Message) => void }) {
+  return (
+    <button type="button" className={styles.hallazgo} onClick={() => onPickHit(h)}>
+      <span className={styles.hallazgoMeta}>
+        <strong>{h.author.nombre}</strong>
+        {h.channel ? (
+          <span>
+            {h.channel.kind === "PUBLIC" ? "#" : ""}
+            {h.channel.name}
+          </span>
+        ) : null}
+        <span>{horaDeFila(h.createdAt)}</span>
+        {h.parentId ? <span>en un hilo</span> : null}
+      </span>
+      <span className={styles.hallazgoCuerpo}>{highlightMatches(readableChatPreview(h.body), consulta)}</span>
+    </button>
+  );
+}
+
+function ListaMenciones({ lista, cargando, error, hayMas, onMas, onPickHit }: NonNullable<Props["menciones"]> & Pick<Props, "onPickHit">) {
+  return (
+    <nav className={styles.listScroll} aria-label="Mensajes donde te mencionaron">
+      {lista.map((h) => (
+        <Hallazgo key={h.id} h={h} consulta="" onPickHit={onPickHit} />
+      ))}
+      {error ? (
+        <div className={styles.listaFalla} role="alert">
+          <span>{error}</span>
+          <button type="button" className={`${styles.btn} ${styles.btnOut}`} onClick={onMas}>
+            Reintentar
+          </button>
+        </div>
+      ) : cargando ? (
+        <div className={styles.listaNota} role="status">
+          Cargando…
+        </div>
+      ) : lista.length === 0 ? (
+        <div className={styles.listaVacia}>
+          <strong>Nadie te ha mencionado</strong>
+          Cuando alguien escriba tu nombre con @, el mensaje sale aquí.
+        </div>
+      ) : hayMas ? (
+        <button type="button" className={styles.verMas} onClick={onMas}>
+          Ver más
+        </button>
+      ) : null}
+    </nav>
+  );
+}
 
 /**
  * Sección plegable. Plegada, sigue enseñando la conversación abierta y las que tienen pendientes:
@@ -136,6 +192,8 @@ export default function ChatSidebar({
   onNewChannel,
   onNewDm,
   asistente = null,
+  onFoto,
+  menciones = null,
 }: Props) {
   const [plegados, setPlegados] = useState<Partial<Record<SectionId, boolean>>>(() =>
     ({ ...PLEGADAS_DE_INICIO, ...loadJson<Partial<Record<SectionId, boolean>>>(SECTIONS_KEY, {}) }),
@@ -237,6 +295,14 @@ export default function ChatSidebar({
             {[conSinLeer ? `${sinLeer} sin leer` : null, c.muted ? "silenciado" : null, fijado ? "fijado" : null].filter(Boolean).map((t) => `, ${t}`).join("")}
           </span>
         </button>
+        {onFoto ? (
+          <button
+            type="button"
+            className={s.tocaFila}
+            aria-label={c.kind === "DIRECT" ? `Ver la ficha de ${c.name}` : `Ver la info de ${c.name}`}
+            onClick={() => onFoto(c)}
+          />
+        ) : null}
         <button
           type="button"
           className={`${styles.filaPin} ${fijado ? styles.filaPinOn : ""}`}
@@ -366,8 +432,8 @@ export default function ChatSidebar({
             <button
               key={f.id}
               type="button"
-              className={`${styles.filtro} ${filtro === f.id ? styles.filtroOn : ""}`}
-              aria-pressed={filtro === f.id}
+              className={`${styles.filtro} ${filtro === f.id && !menciones?.abiertas ? styles.filtroOn : ""}`}
+              aria-pressed={filtro === f.id && !menciones?.abiertas}
               onClick={() => onFiltro(f.id)}
             >
               {f.etiqueta}
@@ -375,9 +441,20 @@ export default function ChatSidebar({
             </button>
           );
         })}
+        {menciones ? (
+          <button
+            type="button"
+            className={`${styles.filtro} ${menciones.abiertas ? styles.filtroOn : ""}`}
+            aria-pressed={menciones.abiertas}
+            onClick={menciones.onAbrir}
+          >
+            @ Menciones
+          </button>
+        ) : null}
       </div>
 
-      <nav className={styles.listScroll} aria-label="Lista de conversaciones">
+      {menciones?.abiertas ? <ListaMenciones {...menciones} onPickHit={onPickHit} /> : null}
+      <nav className={styles.listScroll} aria-label="Lista de conversaciones" hidden={menciones?.abiertas}>
         {falla ? (
           <div className={styles.listaFalla} role="alert">
             <strong>No se pudo cargar la lista</strong>
@@ -487,20 +564,7 @@ export default function ChatSidebar({
               <div className={styles.listaNota}>Sin mensajes para «{consulta.trim()}».</div>
             ) : null}
             {hallazgos.map((h) => (
-              <button key={h.id} type="button" className={styles.hallazgo} onClick={() => onPickHit(h)}>
-                <span className={styles.hallazgoMeta}>
-                  <strong>{h.author.nombre}</strong>
-                  {h.channel ? (
-                    <span>
-                      {h.channel.kind === "PUBLIC" ? "#" : ""}
-                      {h.channel.name}
-                    </span>
-                  ) : null}
-                  <span>{horaDeFila(h.createdAt)}</span>
-                  {h.parentId ? <span>en un hilo</span> : null}
-                </span>
-                <span className={styles.hallazgoCuerpo}>{highlightMatches(readableChatPreview(h.body), consulta)}</span>
-              </button>
+              <Hallazgo key={h.id} h={h} consulta={consulta} onPickHit={onPickHit} />
             ))}
           </div>
         ) : null}

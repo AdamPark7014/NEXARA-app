@@ -113,11 +113,11 @@ describe("ChannelPanel · panel de detalles", () => {
     expect(screen.getByRole("button", { name: "Fijado" })).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("en supervisión (solo lectura) no hay Silenciar, Fijar ni Invitar", () => {
+  it("en supervisión (solo lectura) no hay Silenciar, Fijar ni Agregar al grupo", () => {
     panel(general(3, { readOnly: true, supervised: true }));
     expect(screen.queryByRole("button", { name: "Silenciar" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Fijar" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Invitar" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Agregar al grupo" })).not.toBeInTheDocument();
   });
 
   it("enseña 5 personas con su rol y «Ver las N restantes» abre el resto con buscador", () => {
@@ -131,7 +131,7 @@ describe("ChannelPanel · panel de detalles", () => {
     expect(screen.getAllByRole("button", { name: /^Mensaje directo a / })).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Mensaje directo a Persona 13" }));
     expect(props.onOpenDm).toHaveBeenCalledWith(13);
-    fireEvent.click(screen.getByRole("button", { name: "Invitar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Agregar al grupo" }));
     expect(props.onInvite).toHaveBeenCalledTimes(1);
   });
 
@@ -169,7 +169,7 @@ describe("ChannelPanel · panel de detalles", () => {
   it("un mensaje directo no habla de personas ni de creador", () => {
     panel({ ...general(2), kind: "DIRECT", name: "Ana Ruiz", peer: { id: 2, nombre: "Ana Ruiz", email: "a@x.mx" } });
     expect(screen.getByText("Mensaje directo")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Invitar" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Agregar al grupo" })).not.toBeInTheDocument();
   });
 });
 

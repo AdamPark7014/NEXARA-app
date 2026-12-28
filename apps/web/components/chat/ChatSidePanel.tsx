@@ -2,9 +2,11 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import ModuloTile from "@/components/ui/ModuloTile";
+import { PersonaTocable, useFichaPersona } from "@/components/persona/PersonaTocable";
 import styles from "./chat-v2.module.css";
 import { Avatar, MonoCanal, type EstadoPunto } from "./ChatAtoms";
 import { ChatIcon } from "./ChatIcons";
+import { ResumenCompartido, VistaCompartido, type TipoCompartido } from "./Compartido";
 import { pedirTarjeta } from "./EntityCards";
 import MessageList, { type MessageListCtx } from "./MessageList";
 import { readableChatPreview } from "./chat-utils";
@@ -90,7 +92,7 @@ function ActividadesLigadas({ messages, token }: { messages: Message[]; token: s
           Buscando…
         </div>
       ) : visibles.length === 0 ? (
-        <div className={styles.listaNota}>Nada ligado todavía. Usa «Ligar a actividad» al escribir.</div>
+        <div className={styles.listaNota}>Nada ligado todavía. Usa «Adjuntar o ligar» al escribir.</div>
       ) : (
         visibles.map((t) => (
           <a key={t.ref} className={styles.ligada} href={t.href}>
@@ -109,8 +111,8 @@ function ActividadesLigadas({ messages, token }: { messages: Message[]; token: s
 }
 
 /**
- * Panel de detalles del canal (derecha): cara y nombre, «13 personas · creado por …», Silenciar y
- * Fijar, las actividades ligadas, lo fijado y las personas con su presencia. Colapsable desde el
+ * Info del grupo o del contacto (derecha): cara y nombre, «13 personas · creado por …», Silenciar y Fijar, las fotos,
+ * links y archivos que se han mandado, las actividades ligadas, lo fijado y las personas (agregar y quitar). Colapsable desde el
  * encabezado; en teléfono sube como hoja.
  */
 export function ChannelPanel({
@@ -126,6 +128,7 @@ export function ChannelPanel({
   onCambiarFoto,
   onClose,
   onInvite,
+  onQuitar,
   onOpenDm,
   onGoToMessage,
   onOpenPins,
@@ -142,17 +145,25 @@ export function ChannelPanel({
   /** Poner (archivo) o quitar (`null`) la foto del canal. */
   onCambiarFoto?: (file: File | null) => void;
   onClose: () => void;
+  /** Abre «Agregar al grupo». */
   onInvite: () => void;
+  /** Quitar a alguien del grupo (la pantalla lo confirma antes). */
+  onQuitar?: (m: ChannelMember) => void;
   onOpenDm: (userId: number) => void;
   onGoToMessage: (id: number) => void;
   onOpenPins: () => void;
 }) {
   const [verTodos, setVerTodos] = useState(false);
   const [q, setQ] = useState("");
+  const [compartido, setCompartido] = useState<TipoCompartido | null>(null);
   useEffect(() => {
     setVerTodos(false);
     setQ("");
+    setCompartido(null);
   }, [detail?.id]);
+  const abrirFicha = useFichaPersona();
+  // Lo último que trae foto, archivo o link: al cambiar se vuelve a contar lo compartido.
+  const pulso = useMemo(() => messages.findLast((m) => m.id > 0 && (m.attachmentUrl || /https?:\/\/|\]\(\//.test(m.body)))?.id ?? 0, [messages]);
 
   const miembros = detail?.members ?? [];
   const aguja = q.trim().toLowerCase();
@@ -168,7 +179,11 @@ export function ChannelPanel({
     ? "Mensaje directo"
     : `${personas} ${personas === 1 ? "persona" : "personas"}${creador ? ` · creado por ${creador}` : ""}`;
   const estadoDe = (id: number): EstadoPunto => (presence[id] === "online" ? "ok" : presence[id] === "away" ? "warn" : "off");
-  const puedeInvitar = detail && detail.kind !== "DIRECT" && !detail.readOnly;
+  const puedeAgregar = Boolean(detail && !esDirecto && !detail.readOnly && (detail.puedeAgregar ?? true));
+
+  if (detail && compartido) {
+    return <VistaCompartido canalId={detail.id} token={token} inicial={compartido} onVolver={() => setCompartido(null)} onIrAlMensaje={onGoToMessage} />;
+  }
 
   return (
     <>
@@ -179,11 +194,13 @@ export function ChannelPanel({
         <div className={styles.panelHero}>
           {detail ? (
             esDirecto ? (
-              <Avatar
-                user={{ id: detail.peer?.id ?? detail.id, nombre: detail.name, avatarUrl: detail.peer?.avatarUrl }}
-                size={44}
-                estado={detail.peer ? estadoDe(detail.peer.id) : null}
-              />
+              <PersonaTocable id={detail.peer?.id} nombre={detail.name} avatarUrl={detail.peer?.avatarUrl} foto="sola">
+                <Avatar
+                  user={{ id: detail.peer?.id ?? detail.id, nombre: detail.name, avatarUrl: detail.peer?.avatarUrl }}
+                  size={44}
+                  estado={detail.peer ? estadoDe(detail.peer.id) : null}
+                />
+              </PersonaTocable>
             ) : (
               <>
                 <MonoCanal canal={detail} grande />
@@ -217,6 +234,12 @@ export function ChannelPanel({
           <div className={styles.panelSub}>{cuenta}</div>
           {detail && !detail.readOnly ? (
             <div className={styles.panelAcciones}>
+              {esDirecto && detail.peer && abrirFicha ? (
+                <button type="button" className={`${styles.btn} ${styles.btnOut}`} onClick={() => abrirFicha(detail.peer!)}>
+                  <ChatIcon name="user" size={16} />
+                  Ver ficha
+                </button>
+              ) : null}
               <button
                 type="button"
                 className={`${styles.btn} ${styles.btnOut} ${detail.muted ? styles.btnOn : ""}`}
@@ -239,6 +262,8 @@ export function ChannelPanel({
           ) : null}
           {detail?.description ? <p className={styles.panelAcerca}>{detail.description}</p> : null}
         </div>
+
+        {detail ? <ResumenCompartido canalId={detail.id} token={token} pulso={pulso} onAbrir={setCompartido} /> : null}
 
         <ActividadesLigadas messages={messages} token={token} />
 
@@ -268,10 +293,10 @@ export function ChannelPanel({
 
         <h3 className={styles.panelSec}>
           Personas <small>{personas}</small>
-          {puedeInvitar ? (
+          {puedeAgregar ? (
             <button type="button" className={`${styles.btn} ${styles.btnSm}`} onClick={onInvite}>
               <ChatIcon name="userPlus" size={14} />
-              Invitar
+              Agregar al grupo
             </button>
           ) : null}
         </h3>
@@ -285,10 +310,13 @@ export function ChannelPanel({
           const rol = rolDeMiembro(m);
           return (
             <div key={m.id} className={styles.persona}>
-              <Avatar user={m} size={28} estado={estadoDe(m.id)} />
-              <span className={styles.personaNombre} title={m.email}>
-                {m.nombre}
-                {m.id === currentUserId ? " (tú)" : ""}
+              <PersonaTocable id={m.id} nombre={m.nombre} avatarUrl={m.avatarUrl} puesto={m.puesto} foto="con-nombre">
+                <Avatar user={m} size={28} estado={estadoDe(m.id)} />
+              </PersonaTocable>
+              <span className={styles.personaNombre} title={m.puesto || m.email}>
+                <PersonaTocable id={m.id} nombre={m.nombre} avatarUrl={m.avatarUrl} puesto={m.puesto}>
+                  {`${m.nombre}${m.id === currentUserId ? " (tú)" : ""}`}
+                </PersonaTocable>
               </span>
               {rol ? <span className={styles.personaRol}>{rol}</span> : null}
               {m.id !== currentUserId ? (
@@ -299,6 +327,11 @@ export function ChannelPanel({
                   onClick={() => onOpenDm(m.id)}
                 >
                   <ChatIcon name="chat" size={16} />
+                </button>
+              ) : null}
+              {m.sePuedeQuitar && onQuitar ? (
+                <button type="button" className={`${styles.iconBtn} ${styles.personaMsg}`} aria-label={`Quitar a ${m.nombre} del grupo`} title="Quitar del grupo" onClick={() => onQuitar(m)}>
+                  <ChatIcon name="x" size={16} />
                 </button>
               ) : null}
             </div>

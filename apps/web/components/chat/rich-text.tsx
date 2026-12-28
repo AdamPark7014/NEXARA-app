@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { PersonaTocable } from "@/components/persona/PersonaTocable";
 import styles from "./chat-v2.module.css";
 
 /**
@@ -22,7 +23,10 @@ export function renderRichText(text: string): ReactNode[] {
       if (href.startsWith("user:")) {
         nodes.push(
           <span key={key++} className={styles.mention}>
-            {label}
+            {/* Tocar a alguien arrobado abre su ficha; Nexi (id 0) no tiene. */}
+            <PersonaTocable id={Number(href.slice(5))} nombre={label.replace(/^@/, "")}>
+              {label}
+            </PersonaTocable>
           </span>,
         );
       } else if (/^https?:\/\//.test(href)) {

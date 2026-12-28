@@ -121,10 +121,10 @@ describe("MessageList · respuesta de Nexi publicada en un grupo", () => {
     expect(screen.getByText("Lo pidió Laura Méndez · lo ve todo el grupo")).toBeInTheDocument();
   });
 
-  it("a quien la pidió se lo dice de tú, y no es un mensaje suyo: no se edita ni tiene «Visto por»", () => {
+  it("a quien la pidió se lo dice de tú, y no es un mensaje suyo: no se edita ni dice quién lo vio", () => {
     render(<MessageList list={[delAsistente({ pedidoPor: { id: 5, nombre: "Adam Pozos" } })]} ctx={{ ...ctx(() => {}), readOnly: false }} />);
     expect(screen.getByText("Lo pediste tú · lo ve todo el grupo")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Visto por" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Quién lo vio" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Más acciones" })).not.toBeInTheDocument();
   });
 
@@ -153,5 +153,32 @@ describe("MessageList · carriles de la sala", () => {
     render(<MessageList list={[mensaje({ id: 100, replyCount: 0 })]} ctx={{ ...ctx(() => {}), readOnly: false }} />);
     expect(screen.queryByText("Cliente directo")).toBeNull();
     expect(screen.queryByRole("button", { name: "Más acciones" })).toBeNull();
+  });
+});
+
+describe("MessageList · avisos del grupo e info", () => {
+  it("«X agregó a Y» va como leyenda, sin burbuja ni acciones", () => {
+    const { container } = render(
+      <MessageList list={[mensaje({ id: 500, replyCount: 0, kind: "SYSTEM", body: "Adam agregó a Laura" })]} ctx={{ ...ctx(() => {}), readOnly: false }} />,
+    );
+    expect(screen.getByText("Adam agregó a Laura")).toBeInTheDocument();
+    expect(container.querySelectorAll("button")).toHaveLength(0);
+  });
+
+  it("deslizar a la izquierda en el teléfono abre la info del mensaje; mover la lista no", () => {
+    const info = vi.fn();
+    const { container } = render(
+      <MessageList list={[mensaje({ id: 501, replyCount: 0 })]} ctx={{ ...ctx(() => {}), readOnly: false, telefono: true, onOpenReadInfo: info }} />,
+    );
+    const fila = container.querySelector("#msg-501") as HTMLElement;
+    const mover = (x: number, y: number) => {
+      fireEvent.touchStart(fila, { touches: [{ clientX: 200, clientY: 200 }] });
+      fireEvent.touchMove(fila, { touches: [{ clientX: x, clientY: y }] });
+      fireEvent.touchEnd(fila, { touches: [] });
+    };
+    mover(190, 60);
+    expect(info).not.toHaveBeenCalled();
+    mover(110, 205);
+    expect(info).toHaveBeenCalledWith(501);
   });
 });
