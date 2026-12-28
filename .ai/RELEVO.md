@@ -5,6 +5,13 @@
 
 
 
+- **2026-12-28 (tarde) · claude-code · Teléfono y tableta: alta de vehículos, tableta y arreglos de iPhone** (sin desplegar).
+  - Vehículos (Adam: «liz debe dar de alta vehículos y así y usuarios de rango alto como siempre»): permiso `vehicles.create` para ceo, dir_admin, coord_admin y superadmin. Iván ya no da de alta, solo corrige. API, web, Android y iPhone.
+  - iPhone no compilaba desde eef0df808 (error mío en Vehículos); arreglado en c91f98ff2, CI en verde.
+  - Tableta: hojas de 760 dp con la acción arriba; tiempo de la actividad compacto.
+  - Teléfono: foto de perfil sin encimar, Nómina de RH con la gente a la vista (faltas primero), teclado directo en el viático, agenda vacía con «Convocar reunión», círculo para elegir personas.
+  - Calificación del iPhone con capturas de 4bedd11c2: de 4 a 6. No es defecto que Liz vea recibos y expediente: `platform-accounts.ts` dice que sigue en nómina.
+  - Pendiente: calificar Android e iPad con capturas nuevas; un solo despliegue lo lleva el coordinador a Adam.
 - **2026-12-28 15:06 UTC · claude-code · hilo «Rehacer los módulos en el teléfono».** Nómina y chips. SIN DESPLEGAR
   - Nómina: a quien no tiene sueldo, el botón de la hoja es «Capturar sueldo»; «Cómo se paga» solo sale si hay algo que pagar (Android e iPhone; web y API no cambian).
   - Pestañas, chips y cifras que no caben se desvanecen en el borde; antes el texto se cortaba en seco.
