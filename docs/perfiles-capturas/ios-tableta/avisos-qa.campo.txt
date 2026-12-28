@@ -30,6 +30,7 @@ ok    alta rápida de proyecto (operaciones)
 ok    asignar «Instalar 4 cámaras en el acceso» (operaciones) 
 ok    asignar «Configurar el grabador» (operaciones) 
 ok    asignar «Canalizar el pasillo B» (operaciones) 
+ok    asignar «Revisar el enlace del Plantel Norte» (operaciones) 
 ok    asignar «Revisar material de la semana» (direccion.operaciones) 
 ok    asignar «Levantamiento del Plantel Norte» (direccion.operaciones) 
 ok    asignar «Plan de trabajo de mañana» (gerencia) 
@@ -66,7 +67,7 @@ ok    asignar material (administracion.ventas)
 ok    pedir permiso (qa.campo) 
 ok    pedir vacaciones (qa.soporte) 
 ok    pedir compra (administracion.ventas) 
-ok    registrar gasto (lizeth.antonio) 
+ok    registrar gasto (finanzas) 
 ok    crear cotización (administracion.ventas) 
 ok    agendar reunión (tere.garcia) 
 
@@ -81,3 +82,5 @@ Respuestas con error que recibió la app:
    1 403 GET /api/stock/por-recibir · usuario 7 · No tienes permisos para esta acción
    1 403 GET /api/gestion-viaticos/viaticos/3/comprobacion · usuario 8 · Solo quien gastó y administración ven la comprobación de este viático.
    1 403 GET /api/gestion-viaticos/viaticos/3/comprobacion · usuario 7 · Solo quien gastó y administración ven la comprobación de este viático.
+   1 403 GET /api/gestion-viaticos/viaticos/2/comprobacion · usuario 8 · Solo quien gastó y administración ven la comprobación de este viático.
+   1 403 GET /api/gestion-viaticos/viaticos/2/comprobacion · usuario 7 · Solo quien gastó y administración ven la comprobación de este viático.

@@ -7,12 +7,12 @@ Arquitecto de obra
 Operaciones
 Perfil completo al 0 %
 Cambiar foto
-En jornada · 00:39
+En jornada · 10:52
 Mis números
 Mes anterior
 Mes: diciembre
 Mes siguiente
-0.7 h
+0.6 h
 horas
 trabajadas en el mes
 —
@@ -22,9 +22,9 @@ aún sin días que medir
 actividades
 sin plazos este mes
 Lo mío
-Asistencia y horas. 44 min esta semana
+Asistencia y horas. 33 min esta semana
 Asistencia y horas
-44 min esta semana
+33 min esta semana
 Mis viáticos. Pide y comprueba tus gastos
 Mis viáticos
 Pide y comprueba tus gastos
@@ -49,7 +49,7 @@ Mis datos, Contacto, datos personales y trabajo
 Mis datos
 Contacto, datos personales y trabajo
 Tu semana
-44 min
+33 min
 L
 —
 M
@@ -59,7 +59,7 @@ M
 J
 —
 V
-44 min esta semana
+33 min esta semana
 Lo que puedes hacer, Según tu puesto en la empresa
 Lo que puedes hacer
 Según tu puesto en la empresa

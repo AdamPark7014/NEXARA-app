@@ -3,8 +3,8 @@ NEXARA, ir a Inicio
 NEXARA
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 1 sin leer
-1
+Notificaciones, 3 sin leer
+3
 Mi perfil
 EC
 Módulos
@@ -19,10 +19,10 @@ Pólizas y tickets
 Comercial, Ventas y entregas
 Comercial
 Ventas y entregas
-Operativo, 5 tareas
+Operativo, 1 tarea
 Operativo
-5
-tareas
+1
+tarea
 Todos
 Cotizaciones, favorito
 Cotizaciones

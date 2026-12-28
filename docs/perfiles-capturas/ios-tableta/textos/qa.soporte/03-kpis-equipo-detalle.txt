@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 3 sin leer
-3
+Notificaciones, 4 sin leer
+4
 Mi perfil
 AS
 Módulos
@@ -30,7 +30,6 @@ Cuentan 0 de 3
 1 más, Sin actividades terminadas
 1 más
 Sin actividades terminadas
-Para entrar hacen falta 3 terminadas que tengan horas planeadas; las demás no cuentan aquí.
 Semana
 Mes
 Periodo anterior

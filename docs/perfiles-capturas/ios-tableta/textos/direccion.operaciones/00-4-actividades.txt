@@ -5,8 +5,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 6 sin leer
-6
+Notificaciones, 18 sin leer
+18
 Mi perfil
 FL
 Actividades
@@ -37,7 +37,7 @@ Detalle de actividad
 Detalle de actividad
 Plan de trabajo de mañana
 Por empezar
-Administrativa · Folio AN-0006
+Administrativa · Folio AN-0007
 Detalle
 Evidencias
 Historial
@@ -79,9 +79,9 @@ Dejarlo listo hoy y avisar si falta algo.
 Creador, Andrés Villalba
 Creador
 Andrés Villalba
-Tipo, ADMINISTRATIVA
+Tipo, Administrativa
 Tipo
-ADMINISTRATIVA
+Administrativa
 Asignar a esta actividad
 Queda apartado para la persona; al terminar, comprueba su uso.
 Asignar vehículo

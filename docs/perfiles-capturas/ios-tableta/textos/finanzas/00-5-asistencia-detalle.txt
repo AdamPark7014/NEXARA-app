@@ -3,16 +3,16 @@ Tu salida
 Cancelar
 Buscando ubicación…
 Buscando ubicación…
-Entrada, 00:39
+Entrada, 10:52
 Entrada
-00:39
-Salida, 01:05
+10:52
+Salida, 11:12
 Salida
-01:05
-Trabajadas, 0:26 h
+11:12
+Trabajadas, 0:19 h
 Trabajadas
-0:26 h
+0:19 h
 Es tu salida del día. Tu actividad sigue abierta.
-Si sigues: se detiene el reloj de AN-0009 y queda «No cumplida» porque vence hoy y no la has entregado.
+Si sigues: se detiene el reloj de AN-0010 y queda «No cumplida» porque vence hoy y no la has entregado.
 Mejor terminar la actividad
 Cerrar jornada

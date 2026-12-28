@@ -33,7 +33,7 @@ Detalle de actividad
 Detalle de actividad
 Levantamiento del Plantel Norte
 Por empezar
-Actividad · Folio AN-0005
+Actividad · Folio AN-0006
 Detalle
 Evidencias
 Historial
@@ -80,9 +80,9 @@ Editar
 Qué hay que hacer
 Indicaciones
 Medir recorridos y ubicar cada cámara.
-Folio, AN-0005
+Folio, AN-0006
 Folio
-AN-0005
+AN-0006
 Responsable, Jorge Luna
 Responsable
 Jorge Luna
@@ -96,9 +96,9 @@ Tiempo por omisión 1 h · Supuesto: sin historial del tipo: 1 h
 Tipo, Preventivo
 Tipo
 Preventivo
-Asignación, 28 dic, 00:39
+Asignación, 28 dic, 10:52
 Asignación
-28 dic, 00:39
+28 dic, 10:52
 Entrega esperada, 28 dic
 Entrega esperada
 28 dic

@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 5 sin leer
-5
+Notificaciones, 21 sin leer
+21
 Mi perfil
 AV
 Módulos
@@ -35,9 +35,9 @@ Rechazados
 0
 Todos los gastos
 Papelería, $850.00, Pagado, 28 dic
-Papelería, Otro · Carmen Ibarra, $850.00, 28 dic, Estado: Pagado
+Papelería, Otro · Elena Castro, $850.00, 28 dic, Estado: Pagado
 Papelería
-Otro · Carmen Ibarra
+Otro · Elena Castro
 $850.00
 28 dic
 Pagado

@@ -46,14 +46,7 @@ de 1 h planeadas
 Entrega, 28 dic
 Entrega
 28 dic
-¿Vas al sitio?
-«Iniciar trayecto» mide el camino; se cierra solo al iniciar la actividad.
-Transporte
-Auto
-Ver la ruta y el pasaje
-Ver la ruta y el pasaje
-Iniciar trayecto
-Iniciar trayecto
+Herramientas a ocupar
 Pasos de evidencia
 0 de 4
 Foto de entrada, Sigue, Estado: Sigue
@@ -94,9 +87,9 @@ Tiempo por omisión 1 h · Supuesto: sin historial del tipo: 1 h
 Tipo, Preventivo
 Tipo
 Preventivo
-Asignación, 28 dic, 01:15
+Asignación, 28 dic, 12:30
 Asignación
-28 dic, 01:15
+28 dic, 12:30
 Entrega esperada, 28 dic
 Entrega esperada
 28 dic

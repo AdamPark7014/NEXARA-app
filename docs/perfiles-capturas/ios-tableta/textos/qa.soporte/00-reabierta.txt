@@ -4,12 +4,12 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 3 sin leer
-3
+Notificaciones, 4 sin leer
+4
 Mi perfil
 AS
 Lunes 28 de diciembre
-Buenas noches, Ana
+Buenos días, Ana
 Módulos
 Actividades
 Actividades
@@ -34,9 +34,18 @@ Internas y con clientes
 Viáticos
 Viáticos
 Dinero para salir
-Sin actividades asignadas
-Lo que te asignen aparece aquí.
-Ver todas mis actividades
+Ahora · En curso, Revisar el enlace del Plantel Norte, llevas 1 minuto, Evidencia 0 de 4, En tiempo
+Ahora · 1 min · en tiempo, Revisar el enlace del Plantel Norte, AN-0004
+Ahora · 1 min · en tiempo
+Revisar el enlace del Plantel Norte
+AN-0004
+Más acciones de la actividad
+Evidencia: 0 de 4 pasos
+Sigue: Foto de inicio
+Tomar foto de inicio
+Tomar foto de inicio
+Pausar
+Pausar
 Accesos rápidos
 Editar
 Pedir herramienta
@@ -48,9 +57,12 @@ Cargar gasolina
 Sacar vehículo
 Sacar vehículo
 Tu día
-En jornada desde 00:39
+Tu meta de hoy
+0 de 1 actividad hecha
+0 %
+En jornada desde 10:52
 GPS activo
-57 min
+44 min
 hoy
 Comida
 Comida
@@ -61,22 +73,3 @@ Sin lugar aún
 Semana
 Mes
 Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
-¿Qué sigue?
-Recoger Nissan NP300 blanca
-Ya te lo aprobaron. Falta registrar la salida.
-Abrir
-Comprobar tu viático
-Taxi con equipo. Faltan tickets.
-Abrir
-Avanzar mi curso
-1 hora
-Empezar
-Documentar el último servicio
-30 minutos
-Empezar
-Ordenar el equipo de soporte
-20 minutos
-Empezar
-Mis pendientes
-Anotar
-Anotar

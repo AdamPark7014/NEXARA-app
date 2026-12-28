@@ -9,7 +9,7 @@ Notificaciones, 3 sin leer
 Mi perfil
 HP
 Lunes 28 de diciembre
-Buenas noches, Hugo
+Buenos días, Hugo
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1, en obra, 0, por cerrar, 0, en riesgo
 Proyectos
@@ -40,12 +40,12 @@ clientes finales
 ventas abiertas
 0
 prospectos
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 5 tareas, 0 traslados, 0 van tarde
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 5, tareas, 0, traslados, 0, van tarde
+Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 1 tarea, 0 traslados, 0 van tarde
+Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 1, tarea, 0, traslados, 0, van tarde
 Operativo
 Lo interno: tareas, traslados y lo administrativo, sin cliente
-5
-tareas
+1
+tarea
 0
 traslados
 0
@@ -94,10 +94,10 @@ Facturación
 Facturación
 Emitidas y por emitir
 Ahora · Por iniciar, Cotizar accesos del Colegio Montebello, Evidencia 0 de 4, En tiempo
-Por empezar · en tiempo, Cotizar accesos del Colegio Montebello, AN-0008
+Por empezar · en tiempo, Cotizar accesos del Colegio Montebello, AN-0009
 Por empezar · en tiempo
 Cotizar accesos del Colegio Montebello
-AN-0008
+AN-0009
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Sigue: Empezar
@@ -111,10 +111,10 @@ Escalera de tijera
 Pablo Nieto · 28 dic · Cámaras Plantel Norte
 Ver o rechazar
 Aprobar Escalera de tijera
-80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6. Pablo Nieto · Para el acceso
-80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6, Pablo Nieto · Para el acceso, Ver o rechazar
+80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6. Pablo Nieto · Hay de todo en almacén · Para el acceso
+80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6, Pablo Nieto · Hay de todo en almacén · Para el acceso, Ver o rechazar
 80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
-Pablo Nieto · Para el acceso
+Pablo Nieto · Hay de todo en almacén · Para el acceso
 Ver o rechazar
 Aprobar 80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
 Accesos rápidos
@@ -131,9 +131,9 @@ Tu día
 Tu meta de hoy
 0 de 2 actividades hechas
 0 %
-En jornada desde 00:58
+En jornada desde 11:35
 GPS activo
-30 min
+19 min
 hoy
 Comida
 Comida

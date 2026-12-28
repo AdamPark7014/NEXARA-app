@@ -1,23 +1,16 @@
 Asa de la hoja
 Pedir vehículo
 Cancelar
-Vehículo: Nissan NP300 blanca · TRB-41-08 · apartado desde hoy, 01:21
-Nissan NP300 blanca · TRB-41-08 · apartado desde hoy, 01:21
-Actividad (opcional)
-Sin actividad
-Sin actividad
-¿Para qué es?
-Proyecto
-Servicio
-Operativo
-Proyecto, Elegir
-Proyecto
-Elegir
-Sale: 28 dic, 02:00
-28 dic, 02:00
+Vehículo: Nissan NP300 blanca · TRB-41-08 · apartado desde hoy, 12:36
+Nissan NP300 blanca · TRB-41-08 · apartado desde hoy, 12:36
+Actividad
+Elige la actividad
+Elige la actividad
+Sale: 28 dic, 13:00
+28 dic, 13:00
 Sale
 Regresa: 28 dic, 18:00
 28 dic, 18:00
 Regresa
-Elige el proyecto o la actividad.
+Elige la actividad.
 Enviar solicitud

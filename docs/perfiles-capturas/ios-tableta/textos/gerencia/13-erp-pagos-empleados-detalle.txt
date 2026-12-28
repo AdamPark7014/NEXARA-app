@@ -4,124 +4,86 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 5 sin leer
-5
+Notificaciones, 21 sin leer
+21
 Mi perfil
 AV
-Módulos
 Nómina
-Nómina
-Periodo anterior
-Semana · 28 dic 2026 – 3 ene 2027
-Semana · 28 dic 2026 – 3 ene 2027
-Periodo siguiente
-Elegir periodo
-Sin sueldo capturado
-Ana Solís, 1 de 1 días, —
+Usuarios
+Usuarios
+Dar de alta
+Cuentas
+Organigrama
+Incidencias
+Medidas
+Cargos
+Evaluaciones
+Filtro: Todas 11
+Todas 11
+Buscar
+Ana Solís, Ingeniera de soporte · Operaciones
 AS
 Ana Solís
-1 de 1 días
-—
-Diego Santillán, 1 de 1 días, —
+Ingeniera de soporte · Operaciones
+Carmen Ibarra, Viáticos y vehículos · Operaciones
+CI
+Carmen Ibarra
+Viáticos y vehículos · Operaciones
+Diego Santillán, Encargado de proyectos · Operaciones
 DS
 Diego Santillán
-1 de 1 días
-—
-Elena Castro, 1 de 1 días, —
+Encargado de proyectos · Operaciones
+Elena Castro, Contabilidad · Operaciones
 EC
 Elena Castro
-1 de 1 días
-—
-Fernando Lara, 1 día trabajado, —
+Contabilidad · Operaciones
+Fernando Lara, Supervisor general · Operaciones
 FL
 Fernando Lara
-1 día trabajado
-—
-Hugo Paredes, 1 de 1 días, —
+Supervisor general · Operaciones
+Hugo Paredes, Ventas · Operaciones
 HP
 Hugo Paredes
-1 de 1 días
-—
-Jorge Luna, 1 día trabajado, —
+Ventas · Operaciones
+Jorge Luna, Arquitecto de obra · Operaciones
 JL
 Jorge Luna
-1 día trabajado
-—
-Marco Ruiz, 1 de 1 días, —
+Arquitecto de obra · Operaciones
+Marco Ruiz, Ingeniero de campo · Operaciones
 MR
 Marco Ruiz
-1 de 1 días
-—
-Pablo Nieto, 1 de 1 días, —
+Ingeniero de campo · Operaciones
+Pablo Nieto, Ingeniero de campo · Operaciones
 PN
 Pablo Nieto
-1 de 1 días
-—
-Sofía Vega, 1 de 1 días, —
+Ingeniero de campo · Operaciones
+Rosa Méndez, Recursos Humanos · Operaciones
+RM
+Rosa Méndez
+Recursos Humanos · Operaciones
+Sofía Vega, Diseño · Operaciones
 SV
 Sofía Vega
-1 de 1 días
-—
-Capturar sueldos en Usuarios, En la ficha de cada quien
-Capturar sueldos en Usuarios
-En la ficha de cada quien
-Pagar
-Semana
-Lista de pagos
+Diseño · Operaciones
+Cuenta
+Cuenta
 Ana Solís
-Cancelar
-28 dic 2026 – 3 ene 2027
-No tiene sueldo semanal capturado.
-Tiene 18 min extra sin aprobar. Si no se aprueban antes de pagar, no entran.
-7 días van por adelantado. Si algo cambia en esos días, se corrige con un ajuste en el siguiente pago.
-Conceptos
-Sueldo del periodo, 7 días · 7 días por adelantado, $0.00
-Sueldo del periodo
-7 días · 7 días por adelantado
-$0.00
-Total, $0.00
-Total
-$0.00
-Agregar un ajuste
-Agregar un ajuste
-Asistencia
-Días trabajados, 1 de 1
-Días trabajados
-1 de 1
-Faltas sin justificar, 0
-Faltas sin justificar
-0
-Faltas justificadas, 0
-Faltas justificadas
-0
-Vacaciones y permisos, 0
-Vacaciones y permisos
-0
-Horas trabajadas, Ninguna
-Horas trabajadas
-Ninguna
-Horas extra pagadas, Ninguna
-Horas extra pagadas
-Ninguna
-Llegó tarde, Nunca
-Llegó tarde
-Nunca
-Salió antes sin permiso, Nunca
-Salió antes sin permiso
-Nunca
-Cómo se paga
-Transferencia
-Transferencia
-Depósito
-Efectivo
-Comprobante
-La foto o el PDF de la transferencia o del depósito.
-Tomar foto: Comprobante
-Tomar foto
-Elegir de fotos
-Elegir de fotos
-Adjuntar archivo (PDF o imagen)
-Adjuntar archivo (PDF o imagen)
-Queda con fecha de hoy. Se emite su recibo con la firma de Christian y le llega para firmar.
-El total queda en cero: no hay nada que pagar.
-Pagar $0.00
+Ingeniera de soporte · Operaciones
+Activa
+Escribir
+Escribir
+Datos
+qa.soporte@nexara.com.mx, Correo
+qa.soporte@nexara.com.mx
+Correo
+NXR25SYS027
+Número de empleado
+Diego Santillán
+Jefe directo
+Acceso
+Entró hoy
+PC
+Sin verificación en dos pasos
+1 sesión abierta
+Expediente laboral
+Cerrar sus sesiones

@@ -5,8 +5,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 1 sin leer
-1
+Notificaciones, 3 sin leer
+3
 Mi perfil
 EC
 Asistencia
@@ -16,9 +16,9 @@ Semana
 Comidas
 Horario
 Ver otro día
-En jornada, Desde las 00:39 · 25 min, Al terminar se guardan tu foto y el lugar
+En jornada, Desde las 10:52 · 19 min, Al terminar se guardan tu foto y el lugar
 En jornada
-Desde las 00:39 · 25 min
+Desde las 10:52 · 19 min
 Al terminar se guardan tu foto y el lugar
 Comida
 Comida
@@ -28,10 +28,10 @@ No puedo iniciar una actividad: dejar motivo
 Entrada
 Fuera de sitio · 8.4 km de Oficina
 Hoy
-Entrada, Registrada, 00:39
+Entrada, Registrada, 10:52
 Entrada
 Registrada
-00:39
+10:52
 Comida, Te toca de 15:00 a 16:00, —
 Comida
 Te toca de 15:00 a 16:00
@@ -51,15 +51,15 @@ Pedir permiso o vacaciones
 Salir antes, unas horas o varios días
 Esta semana
 Ver historial
-Horas trabajadas, De 40 h de la semana, 0.4 h
+Horas trabajadas, De 40 h de la semana, 0.3 h
 Horas trabajadas
 De 40 h de la semana
-0.4 h
+0.3 h
 Días con jornada, De 1 día que va, 1 de 1
 Días con jornada
 De 1 día que va
 1 de 1
-Entrada promedio, Tu hora media de llegada, 00:39
+Entrada promedio, Tu hora media de llegada, 10:52
 Entrada promedio
 Tu hora media de llegada
-00:39
+10:52

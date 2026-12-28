@@ -4,51 +4,51 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 5 sin leer
-5
+Notificaciones, 21 sin leer
+21
 Mi perfil
 AV
 Módulos
 Aprobaciones
 Aprobaciones
 Préstamos de vehículo · 1
-Chevrolet Tornado · TSK-77-20. Pablo Nieto · 28 dic 00:45 a 05:39 · Cámaras Plantel Norte · Llevar cámaras y escalera
-Chevrolet Tornado · TSK-77-20, Pablo Nieto · 28 dic 00:45 a 05:39 · Cámaras Plantel Norte · Llevar cámaras y escalera
+Chevrolet Tornado · TSK-77-20. Pablo Nieto · 28 dic 10:58 a 15:52 · Llevar cámaras y escalera
+Chevrolet Tornado · TSK-77-20, Pablo Nieto · 28 dic 10:58 a 15:52 · Llevar cámaras y escalera
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 28 dic 00:45 a 05:39 · Cámaras Plantel Norte · Llevar cámaras y escalera
+Pablo Nieto · 28 dic 10:58 a 15:52 · Llevar cámaras y escalera
 Herramienta por aprobar · 1
 Escalera de tijera. Pablo Nieto · 28 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
 Escalera de tijera, Pablo Nieto · 28 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
 Escalera de tijera
 Pablo Nieto · 28 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
 Viáticos por aprobar · 1
-Comida del equipo. Marco Ruiz · $480.00 · Comidas · Cámaras Plantel Norte
-Comida del equipo, Marco Ruiz · $480.00 · Comidas · Cámaras Plantel Norte
+Comida del equipo. Marco Ruiz · $480.00 · Comidas · Canalizar el pasillo B
+Comida del equipo, Marco Ruiz · $480.00 · Comidas · Canalizar el pasillo B
 Comida del equipo
-Marco Ruiz · $480.00 · Comidas · Cámaras Plantel Norte
+Marco Ruiz · $480.00 · Comidas · Canalizar el pasillo B
 Requisiciones por aprobar · 1
-REQ-000001 · Cable para Plantel Norte. Hugo Paredes · 2 Bobina UTP Cat 6
-REQ-000001 · Cable para Plantel Norte, Hugo Paredes · 2 Bobina UTP Cat 6
+REQ-000001 · Cable para Plantel Norte. Hugo Paredes · 2 Bobina UTP Cat 6 · Sin costo estimado
+REQ-000001 · Cable para Plantel Norte, Hugo Paredes · 2 Bobina UTP Cat 6 · Sin costo estimado
 REQ-000001 · Cable para Plantel Norte
-Hugo Paredes · 2 Bobina UTP Cat 6
+Hugo Paredes · 2 Bobina UTP Cat 6 · Sin costo estimado
 Material por aprobar · 1
-80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6. Pablo Nieto · Para el acceso
-80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6, Pablo Nieto · Para el acceso
+80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6. Pablo Nieto · Hay de todo en almacén · Para el acceso
+80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6, Pablo Nieto · Hay de todo en almacén · Para el acceso
 80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
-Pablo Nieto · Para el acceso
+Pablo Nieto · Hay de todo en almacén · Para el acceso
 Evidencias por revisar
-1 de otro equipo
+1 la aprueba otro jefe
 Instalar 4 cámaras en el acceso, Se ve bien, falta el visto bueno
-Pablo Nieto · enviada hace 10 min
+Pablo Nieto · enviada hace 8 min
 Instalar 4 cámaras en el acceso
 Se ve bien, falta el visto bueno
-Pablo Nieto · enviada hace 10 min
+Pablo Nieto · enviada hace 8 min
 Por decidir
 Por decidir
 Chevrolet Tornado · TSK-77-20
 Pablo Nieto
 Lo pide
-28 dic 00:45 a 05:39 · Cámaras Plantel Norte · Llevar cámaras y escalera
+28 dic 10:58 a 15:52 · Llevar cámaras y escalera
 Detalle
 Rechazar
 Aprobar

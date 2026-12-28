@@ -5,8 +5,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 3 sin leer
-3
+Notificaciones, 2 sin leer
+2
 Mi perfil
 CI
 Chat
@@ -27,9 +27,11 @@ Pregúntale lo que sea
 anuncios. Avisos importantes del equipo
 # anuncios
 Avisos importantes del equipo
+Ver la info de anuncios
 general. Conversación del equipo
 # general
 Conversación del equipo
+Ver la info de general
 Nexi
 Nexi, inteligencia artificial. Solo tú ves esta conversación
 Nexi

@@ -25,7 +25,6 @@ Cuentan 0 de 3
 2 más, Sin actividades terminadas
 2 más
 Sin actividades terminadas
-Para entrar hacen falta 3 terminadas que tengan horas planeadas; las demás no cuentan aquí.
 Semana
 Mes
 Periodo anterior
@@ -48,8 +47,8 @@ M
 M
 J
 V
-Cumplida
-AN-0001 · Instalar 4 cámaras en el acceso, Estado: Sin tiempo registrado, lun 28 dic · Plan 1 h
+En tiempo y forma
+AN-0001 · Instalar 4 cámaras en el acceso, Estado: Sin tiempo registrado, lun 28 dic · Por revisar · Plan 1 h
 AN-0001 · Instalar 4 cámaras en el acceso
 Sin tiempo registrado
-lun 28 dic · Plan 1 h
+lun 28 dic · Por revisar · Plan 1 h

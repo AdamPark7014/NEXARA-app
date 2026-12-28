@@ -9,7 +9,7 @@ Notificaciones, 1 sin leer
 Mi perfil
 JL
 Lunes 28 de diciembre
-Buenas noches, Jorge
+Buenos días, Jorge
 8 / 8 con entrada
 8 / 8
 con entrada
@@ -81,10 +81,10 @@ Viáticos
 Viáticos
 Dinero para salir
 Ahora · Por iniciar, Levantamiento del Plantel Norte, Evidencia 0 de 4, En tiempo
-Por empezar · en tiempo, Levantamiento del Plantel Norte, AN-0005
+Por empezar · en tiempo, Levantamiento del Plantel Norte, AN-0006
 Por empezar · en tiempo
 Levantamiento del Plantel Norte
-AN-0005
+AN-0006
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Sigue: Foto de inicio
@@ -104,9 +104,9 @@ Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 00:39
+En jornada desde 10:52
 GPS activo
-40 min
+31 min
 hoy
 Comida
 Comida
@@ -117,10 +117,6 @@ Sin lugar aún
 Semana
 Mes
 Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
-¿Qué sigue?
-Avanzar mi curso
-1 hora
-Empezar
 Mis pendientes
 Anotar
 Anotar

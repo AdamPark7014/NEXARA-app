@@ -4,12 +4,12 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 1 sin leer
-1
+Notificaciones, 3 sin leer
+3
 Mi perfil
 EC
 Lunes 28 de diciembre
-Buenas noches, Elena
+Buenos días, Elena
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1, en obra, 0, por cerrar, 0, en riesgo
 Proyectos
@@ -40,12 +40,12 @@ clientes finales
 ventas abiertas
 0
 prospectos
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 5 tareas, 0 traslados, 0 van tarde
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 5, tareas, 0, traslados, 0, van tarde
+Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 1 tarea, 0 traslados, 0 van tarde
+Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 1, tarea, 0, traslados, 0, van tarde
 Operativo
 Lo interno: tareas, traslados y lo administrativo, sin cliente
-5
-tareas
+1
+tarea
 0
 traslados
 0
@@ -94,10 +94,10 @@ Facturación
 Facturación
 Emitidas y por emitir
 Ahora · En curso, Conciliar gastos de la semana, llevas 1 minuto, Evidencia 1 de 4, En tiempo
-Ahora · 1 min · en tiempo, Conciliar gastos de la semana, AN-0009
+Ahora · 1 min · en tiempo, Conciliar gastos de la semana, AN-0010
 Ahora · 1 min · en tiempo
 Conciliar gastos de la semana
-AN-0009
+AN-0010
 Más acciones de la actividad
 Evidencia: 1 de 4 pasos
 Sigue: Evidencia de lo que hiciste
@@ -119,3 +119,16 @@ Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
+En jornada desde 10:52
+GPS activo
+20 min
+hoy
+Comida
+Comida
+Terminar jornada
+Tu lugar, Sin lugar aún
+Tu lugar
+Sin lugar aún
+Semana
+Mes
+Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.

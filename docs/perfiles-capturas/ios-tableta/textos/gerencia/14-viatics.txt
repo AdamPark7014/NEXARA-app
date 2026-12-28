@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 5 sin leer
-5
+Notificaciones, 21 sin leer
+21
 Mi perfil
 AV
 Módulos
@@ -25,16 +25,16 @@ Quien gastó sube sus tickets
 1
 $260.00
 Por aprobar
-Marco Ruiz. Comida del equipo. $480.00. Cámaras Plantel Norte. Te toca a ti
+Marco Ruiz. Comida del equipo. $480.00. Operativo. Te toca a ti
 MR
 Comida del equipo
-Marco Ruiz · Cámaras Plantel Norte · Comidas · 28 dic
+Marco Ruiz · Operativo · Comidas · 28 dic
 $480.00
 Aprobar Comida del equipo
-Pablo Nieto. Gasolina al Plantel Norte. $350.00. Cámaras Plantel Norte. Con project manager
+Pablo Nieto. Gasolina al Plantel Norte. $350.00. Operativo. Con project manager
 PN
 Gasolina al Plantel Norte
-Pablo Nieto · Cámaras Plantel Norte · Gasolina · 28 dic
+Pablo Nieto · Operativo · Gasolina · 28 dic
 Con project manager
 $350.00
 Solicitudes
@@ -42,8 +42,7 @@ Reporte
 Viático
 Viático
 Comida del equipo
-Cámaras Plantel Norte · Comidas · 28 dic
-Por aprobar
+Operativo · Comidas · 28 dic
 Por aprobar
 Cómo va
 Solicitud
@@ -60,8 +59,6 @@ Comprobado
 $0.00
 Saldo
 —
-Todavía no subes tickets contra este anticipo.
-Falta subir tickets por $480.00.
 Reparto entre actividades
 Todo el costo cae en una sola actividad.
 Aprobar o rechazar

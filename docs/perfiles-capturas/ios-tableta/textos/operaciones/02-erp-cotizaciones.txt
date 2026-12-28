@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 7 sin leer
-7
+Notificaciones, 14 sin leer
+14
 Mi perfil
 DS
 Módulos
@@ -29,6 +29,7 @@ Perdidas, 0
 Perdidas
 0
 Buscar
+Colegio Montebello, Accesos del Plantel Norte · Comercial, $20,893.92 MXN, Borrador
 Colegio Montebello, Accesos del Plantel Norte · Comercial, $20,893.92, Estado: Borrador
 Colegio Montebello
 Accesos del Plantel Norte · Comercial

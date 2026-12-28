@@ -4,15 +4,16 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 1 sin leer
-1
+Notificaciones, 3 sin leer
+3
 Mi perfil
 EC
 Módulos
 Almacén
 Almacén
-Lotes y caducidad
-Lotes y caducidad
+Pedir compra, Te avisamos cuando se apruebe
+Pedir compra
+Te avisamos cuando se apruebe
 4 productos
 Cable UTP Cat 6, Estado: En existencia, Hay 610 metros · Almacén central
 Cable UTP Cat 6
@@ -33,9 +34,8 @@ Hay 45 piezas · 12 reservados · Almacén central
 Material para el personal, Pedir, asignar, entregar y comprobar
 Material para el personal
 Pedir, asignar, entregar y comprobar
-Pedir compra, Te avisamos cuando se apruebe
-Pedir compra
-Te avisamos cuando se apruebe
+Lotes y caducidad
+Lotes y caducidad
 Nueva orden de compra, Con proveedor y precios
 Nueva orden de compra
 Con proveedor y precios
@@ -45,8 +45,6 @@ Pide precio a varios y elige
 Proveedores, 0 registrados
 Proveedores
 0 registrados
-Faltan costos para saber cuánto vale el inventario
-4 artículos · 4 sin costo capturado
 Bajo mínimo
 Inventario
 Elige un producto o un movimiento, Aquí ves su detalle sin perder la lista.

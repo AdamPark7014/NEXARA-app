@@ -19,16 +19,15 @@ Project manager y luego Dirección
 1
 $350.00
 Todos
-Gasolina al Plantel Norte. $350.00. Cámaras Plantel Norte. Por aprobar. Por aprobar
+Gasolina al Plantel Norte. $350.00. Operativo. Por aprobar. Por aprobar
 Gasolina al Plantel Norte
-Cámaras Plantel Norte · Gasolina · 28 dic
+Operativo · Gasolina · 28 dic
 Por aprobar
 $350.00
 Viático
 Viático
 Gasolina al Plantel Norte
-Cámaras Plantel Norte · Gasolina · 28 dic
-Por aprobar
+Operativo · Gasolina · 28 dic
 Por aprobar
 Cómo va
 Solicitud
@@ -45,8 +44,6 @@ Comprobado
 $0.00
 Saldo
 —
-Todavía no subes tickets contra este anticipo.
-Falta subir tickets por $350.00.
 Reparto entre actividades
 Todo el costo cae en una sola actividad.
 Repartir entre actividades

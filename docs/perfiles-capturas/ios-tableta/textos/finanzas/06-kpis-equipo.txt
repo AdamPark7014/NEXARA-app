@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 1 sin leer
-1
+Notificaciones, 3 sin leer
+3
 Mi perfil
 EC
 Módulos
@@ -25,7 +25,6 @@ Cuentan 0 de 3
 5 más, Sin actividades terminadas
 5 más
 Sin actividades terminadas
-Para entrar hacen falta 3 terminadas que tengan horas planeadas; las demás no cuentan aquí.
 Semana
 Mes
 Periodo anterior

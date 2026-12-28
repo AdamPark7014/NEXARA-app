@@ -7,7 +7,7 @@ Supervisor general
 Operaciones
 Perfil completo al 0 %
 Cambiar foto
-En jornada · 01:15
+En jornada · 12:30
 Mis números
 Mes anterior
 Mes: diciembre
@@ -22,9 +22,9 @@ aún sin días que medir
 actividades
 sin plazos este mes
 Lo mío
-Asistencia y horas. 40 min esta semana
+Asistencia y horas. 44 min esta semana
 Asistencia y horas
-40 min esta semana
+44 min esta semana
 Mis viáticos. Pide y comprueba tus gastos
 Mis viáticos
 Pide y comprueba tus gastos
@@ -49,7 +49,7 @@ Mis datos, Contacto, datos personales y trabajo
 Mis datos
 Contacto, datos personales y trabajo
 Tu semana
-40 min
+44 min
 L
 —
 M
@@ -59,7 +59,7 @@ M
 J
 —
 V
-40 min esta semana
+44 min esta semana
 Cuando no esté
 No hay nadie cubriéndote. Cuando salgas de viaje, delega tus aprobaciones.
 Delegar mis aprobaciones

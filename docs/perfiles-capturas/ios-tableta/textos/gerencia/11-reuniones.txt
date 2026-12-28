@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 5 sin leer
-5
+Notificaciones, 21 sin leer
+21
 Mi perfil
 AV
 Módulos
@@ -21,6 +21,30 @@ En persona · 2 personas · la convocó Rosa
 Agenda
 Minutas
 Llamadas
-Elige una reunión, Aquí ves sus acuerdos sin perder la lista.
-Elige una reunión
-Aquí ves sus acuerdos sin perder la lista.
+Reunión
+Reunión
+Reunión
+Mañana
+Más de esta reunión
+Arranque del día
+Mañana 10:00 · en persona
+DS
+PN
+Reunión diaria · Interna · la conduce Rosa Méndez
+Convocados
+Diego Santillán
+DS
+Diego Santillán
+Pablo Nieto
+PN
+Pablo Nieto
+Agregar invitados de fuera
+Agregar invitados de fuera
+Agenda
+• Prioridades del día
+• Servicios programados
+• Materiales y herramienta requeridos
+• Bloqueos e incidencias abiertas
+La minuta
+Pega o dicta tus notas y NEXARA escribe la minuta con sus acuerdos. Grabar no está disponible por ahora.
+Usar mis notas

@@ -6,9 +6,10 @@ Es el monto solicitado; la suma tiene que dar esto, al centavo.
 Total
 $350.00
 Repartido
-$0.00
-Faltan $350.00
+$350.00
+Cuadra exacto
+Actividad #2
+Quitar Actividad #2 del reparto
 Agregar actividad
 Agregar actividad
-Agrega al menos una actividad al reparto
 Guardar

@@ -3,20 +3,23 @@ NEXARA, ir a Inicio
 NEXARA
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones
+Notificaciones, 1 sin leer
+1
 Mi perfil
 JL
 Módulos
 Módulos
-Proyectos, Obra y cotizaciones
+Proyectos, 1 en obra
 Proyectos
-Obra y cotizaciones
+1
+en obra
 Comercial, Ventas y entregas
 Comercial
 Ventas y entregas
-Operativo, Tareas de la oficina
+Operativo, 5 tareas
 Operativo
-Tareas de la oficina
+5
+tareas
 Todos
 Cotizaciones, favorito
 Cotizaciones
@@ -42,11 +45,13 @@ Favoritos
 Editar
 Aprobaciones, favorito
 Aprobaciones
+Lo que espera tu aprobación
 Cotizaciones, favorito
 Cotizaciones
-En curso: Levantamiento del Plantel Norte, llevas 0 minutos. Toca para abrir.
+Propuestas y seguimiento
+En curso: Levantamiento del Plantel Norte, llevas 1 minuto. Toca para abrir.
 Levantamiento del Plantel Norte
 Levantamiento del Plantel Norte
-0 min
+1 min
 Pausar Levantamiento del Plantel Norte
 Pausar

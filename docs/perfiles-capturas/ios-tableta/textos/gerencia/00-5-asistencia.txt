@@ -5,8 +5,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 6 sin leer
-6
+Notificaciones, 21 sin leer
+21
 Mi perfil
 AV
 Asistencia
@@ -32,33 +32,33 @@ En comida, 0
 en comida
 En jornada
 Ver los 9
-Ana Solís, Entrada 00:39 · Operaciones, 5 min
+Ana Solís, Entrada 10:52 · Operaciones, 4 min
 AS
 Ana Solís
-Entrada 00:39 · Operaciones
-5 min
-Diego Santillán, Entrada 00:39 · Operaciones, 5 min
+Entrada 10:52 · Operaciones
+4 min
+Diego Santillán, Entrada 10:52 · Operaciones, 4 min
 DS
 Diego Santillán
-Entrada 00:39 · Operaciones
-5 min
-Elena Castro, Entrada 00:39 · Operaciones, 5 min
+Entrada 10:52 · Operaciones
+4 min
+Elena Castro, Entrada 10:52 · Operaciones, 4 min
 EC
 Elena Castro
-Entrada 00:39 · Operaciones
-5 min
-Fernando Lara, Entrada 00:39 · Operaciones, 5 min
+Entrada 10:52 · Operaciones
+4 min
+Fernando Lara, Entrada 10:52 · Operaciones, 4 min
 FL
 Fernando Lara
-Entrada 00:39 · Operaciones
-5 min
-Hugo Paredes, Entrada 00:39 · Operaciones, 5 min
+Entrada 10:52 · Operaciones
+4 min
+Hugo Paredes, Entrada 10:52 · Operaciones, 4 min
 HP
 Hugo Paredes
-Entrada 00:39 · Operaciones
-5 min
-Jorge Luna, Entrada 00:39 · Operaciones, 5 min
+Entrada 10:52 · Operaciones
+4 min
+Jorge Luna, Entrada 10:52 · Operaciones, 4 min
 JL
 Jorge Luna
-Entrada 00:39 · Operaciones
-5 min
+Entrada 10:52 · Operaciones
+4 min

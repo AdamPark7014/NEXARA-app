@@ -5,8 +5,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 6 sin leer
-6
+Notificaciones, 21 sin leer
+21
 Mi perfil
 AV
 Chat
@@ -27,9 +27,11 @@ Pregúntale lo que sea
 anuncios. Avisos importantes del equipo
 # anuncios
 Avisos importantes del equipo
+Ver la info de anuncios
 general. Conversación del equipo
 # general
 Conversación del equipo
+Ver la info de general
 Nexi
 Nexi, inteligencia artificial. Solo tú ves esta conversación
 Nexi

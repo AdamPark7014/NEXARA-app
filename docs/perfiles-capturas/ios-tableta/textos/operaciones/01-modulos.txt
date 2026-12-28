@@ -3,26 +3,24 @@ NEXARA, ir a Inicio
 NEXARA
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 7 sin leer
-7
+Notificaciones, 14 sin leer
+14
 Mi perfil
 DS
 Módulos
 Módulos
-Proyectos, 1 en obra
+Proyectos, Obra y cotizaciones
 Proyectos
-1
-en obra
+Obra y cotizaciones
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
 Comercial, Ventas y entregas
 Comercial
 Ventas y entregas
-Operativo, 5 tareas
+Operativo, Tareas de la oficina
 Operativo
-5
-tareas
+Tareas de la oficina
 Todos
 Cotizaciones, favorito
 Cotizaciones
@@ -46,16 +44,13 @@ Viáticos
 Viáticos
 Favoritos
 Editar
-Aprobaciones, 4 por aprobar, favorito
+Aprobaciones, favorito
 Aprobaciones
-4
-por aprobar
 Cotizaciones, favorito
 Cotizaciones
-Propuestas y seguimiento
-En curso: Revisar material de la semana, llevas 2 minutos. Toca para abrir.
+En curso: Revisar material de la semana, llevas 1 minuto. Toca para abrir.
 Revisar material de la semana
 Revisar material de la semana
-2 min
+1 min
 Pausar Revisar material de la semana
 Pausar

@@ -3,34 +3,15 @@ NEXARA, ir a Inicio
 NEXARA
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones
+Notificaciones, 2 sin leer
+2
 Mi perfil
 CI
 Módulos
 Módulos
-Proyectos, Obra y cotizaciones
-Proyectos
-Obra y cotizaciones
-Servicios, Pólizas y tickets
-Servicios
-Pólizas y tickets
-Comercial, Ventas y entregas
-Comercial
-Ventas y entregas
-Operativo, Tareas de la oficina
-Operativo
-Tareas de la oficina
 Todos
-Documentos
-Documentos
 Aprobaciones, favorito
 Aprobaciones
-Desempeño
-Desempeño
-Almacén
-Almacén
-Herramientas
-Herramientas
 Vehículos
 Vehículos
 Reuniones
@@ -39,5 +20,7 @@ Viáticos
 Viáticos
 Favoritos
 Editar
-Aprobaciones, favorito
+Aprobaciones, 1 por aprobar, favorito
 Aprobaciones
+1
+por aprobar

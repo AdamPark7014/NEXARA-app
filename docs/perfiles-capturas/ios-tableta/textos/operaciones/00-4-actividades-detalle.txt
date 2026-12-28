@@ -5,8 +5,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 7 sin leer
-7
+Notificaciones, 14 sin leer
+14
 Mi perfil
 DS
 Actividades
@@ -36,33 +36,11 @@ Lo que cerraste en los últimos 30 días
 Detalle de actividad
 Detalle de actividad
 Revisar material de la semana
-En curso
-Administrativa · Folio AN-0004
+Por empezar
+Administrativa · Folio AN-0005
 Detalle
 Evidencias
 Historial
-Indicaciones generales, Dejarlo listo hoy y avisar si falta algo.
-Indicaciones generales
-Dejarlo listo hoy y avisar si falta algo.
-Empezar
-Empezar
-lun 28 dic, 01:37
-Evidencia de lo que hiciste
-2
-Evidencia de lo que hiciste
-Documentos
-PDF, Excel, Word o PowerPoint
-Aún no hay archivos
-Adjuntar archivo
-Adjuntar archivo
-Formulario
-3
-Formulario
-Terminar
-4
-Terminar
-Tomar foto
-Tomar foto
-Adjuntar foto
-Pausar
-Pausar
+Actividad iniciada
+Iniciar actividad
+Iniciar actividad

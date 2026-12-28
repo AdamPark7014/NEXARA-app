@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 5 sin leer
-5
+Notificaciones, 21 sin leer
+21
 Mi perfil
 AV
 Módulos
@@ -60,8 +60,6 @@ Hay 45 piezas · 12 reservados · Almacén central
 Hace falta un conteo
 Nunca se ha contado
 Programar
-Faltan costos para saber cuánto vale el inventario
-4 artículos · 4 sin costo capturado
 Bajo mínimo
 Inventario
 Movimientos
@@ -75,5 +73,5 @@ Corregir nombre, tipo o empaque
 Corregir nombre, tipo o empaque
 Con esa cantidad o menos, el producto sale como «Bajo mínimo». Con 0 no avisa.
 Últimos movimientos
-No se pudieron leer.
+Todavía no se mueve.
 Registrar movimiento

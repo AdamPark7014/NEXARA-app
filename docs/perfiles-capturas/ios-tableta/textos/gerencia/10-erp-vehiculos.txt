@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 5 sin leer
-5
+Notificaciones, 21 sin leer
+21
 Mi perfil
 AV
 Módulos
@@ -15,23 +15,24 @@ Asignar vehículo
 Periodo anterior
 Diciembre 2026
 Periodo siguiente
-Revisión de vehículos. Sin daños por revisar · incidencias abiertas
+Revisión de vehículos. Sin daños por revisar
 Revisión
-Sin daños por revisar · incidencias abiertas
+Sin daños por revisar
 Prestados y apartados
 Asignar
-Nissan NP300 blanca, Ana Solís · regresa hoy, 04:39, Estado: Por salir
+Nissan NP300 blanca, Ana Solís · regresa hoy, 14:52, Estado: Por recoger
 Nissan NP300 blanca
-Ana Solís · regresa hoy, 04:39
-Por salir
+Ana Solís · regresa hoy, 14:52
+Por recoger
 Mantenimiento y papeles, Servicios, seguro, verificación y datos de la unidad
 Mantenimiento y papeles
 Servicios, seguro, verificación y datos de la unidad
 Solicitudes por aprobar · 1
-Chevrolet Tornado · TSK-77-20, Pablo Nieto, 28 dic, 00:45 → 28 dic, 05:39, «Llevar cámaras y escalera»
+Chevrolet Tornado · TSK-77-20, Pablo Nieto, 28 dic, 10:58 → 28 dic, 15:52, Configurar el grabador, «Llevar cámaras y escalera»
 Chevrolet Tornado · TSK-77-20
 Pablo Nieto
-28 dic, 00:45 → 28 dic, 05:39
+28 dic, 10:58 → 28 dic, 15:52
+Configurar el grabador
 «Llevar cámaras y escalera»
 Rechazar
 Aprobar
@@ -49,14 +50,14 @@ Toyota Hilux gris: sin ficha
 Súbele el manual y sus datos para sacarle costo y programa de servicio.
 Flotilla
 3 en total, 0 afuera
-Chevrolet Tornado · TSK-77-20, La pidió Pablo Nieto, Estado: Pedida
+Chevrolet Tornado · TSK-77-20, La pidió Pablo Nieto, Estado: Por aprobar
 Chevrolet Tornado · TSK-77-20
 La pidió Pablo Nieto
-Pedida
-Nissan NP300 blanca · TRB-41-08, Apartada para Ana Solís, Estado: Apartada
+Por aprobar
+Nissan NP300 blanca · TRB-41-08, Apartada para Ana Solís, Estado: Por recoger
 Nissan NP300 blanca · TRB-41-08
 Apartada para Ana Solís
-Apartada
+Por recoger
 Toyota Hilux gris · TPD-52-31, Estado: Disponible
 Toyota Hilux gris · TPD-52-31
 Disponible

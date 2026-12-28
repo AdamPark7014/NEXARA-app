@@ -17,92 +17,116 @@ Mi equipo
 Semana
 Mes
 Traslados
-Trabajando, 8, de 9 en el equipo
-8, trabajando
-8
+Trabajando, 9, de 9 en el equipo
+9, trabajando
+9
 trabajando
 Atrasados, 0, nadie va tarde
 0, atrasados
 0
 atrasados
-Sin actividad, 1, con jornada abierta
-1, sin actividad
-1
+Sin actividad, 0, nadie sin actividad
+0, sin actividad
+0
 sin actividad
 Libres, 0, nadie por ahora
 0, libres
 0
 libres
 Qué actividades ver: Todas
-Necesitan algo
-Ana Solís, Sin actividad hace 17 min
-AS
-Ana Solís
-Sin actividad hace 17 min
-Escribir a Ana Solís
 Trabajando
 Ver tiempos
-Diego Santillán, Revisar material de la semana
+Ana Solís, Por empezar · Revisar el enlace del Plantel Norte
+AS
+Ana Solís
+Por empezar · Revisar el enlace del Plantel Norte
+Ligar a cliente o proyecto
+Diego Santillán, Por empezar · Revisar material de la semana
 DS
 Diego Santillán
-Revisar material de la semana
+Por empezar · Revisar material de la semana
 Ligar a cliente o proyecto
-Elena Castro, Conciliar gastos de la semana
+Elena Castro, Por empezar · Conciliar gastos de la semana
 EC
 Elena Castro
-Conciliar gastos de la semana
+Por empezar · Conciliar gastos de la semana
 Ligar a cliente o proyecto
-Fernando Lara, Plan de trabajo de mañana
+Fernando Lara, Por empezar · Plan de trabajo de mañana
 FL
 Fernando Lara
-Plan de trabajo de mañana
+Por empezar · Plan de trabajo de mañana
 Ligar a cliente o proyecto
-Hugo Paredes, Cotizar accesos del Colegio Montebello
+Hugo Paredes, Por empezar · Cotizar accesos del Colegio Montebello
 HP
 Hugo Paredes
-Cotizar accesos del Colegio Montebello
+Por empezar · Cotizar accesos del Colegio Montebello
 Ligar a cliente o proyecto
-Jorge Luna, Levantamiento del Plantel Norte
-JL
-Jorge Luna
-Levantamiento del Plantel Norte
-Ligar a cliente o proyecto
-Ver 3 más
+Ver 4 más
 Ana Solís
+Detalle de actividad
+Detalle de actividad
+Revisar el enlace del Plantel Norte
+Por empezar
+Actividad · Folio AN-0004
+Acciones de la actividad
+Acciones
+Detalle
+Evidencias
+Historial
+Tiempo. 0 min de 1 h planeadas: aún sin tiempo
+Tiempo
+0 min
+de 1 h planeadas
+Entrega, 28 dic
+Entrega
+28 dic
+Herramientas a ocupar
+Nadie ha dicho qué hay que llevar.
+Definir herramientas
+Datos de la actividad
+Editar
+Qué hay que hacer
+Indicaciones
+Dejar el área limpia y tomar foto de cada equipo.
+Folio, AN-0004
+Folio
+AN-0004
+Responsable, Ana Solís
+Responsable
 Ana Solís
-Ingeniera de soporte
-Sin actividad
-Escribir
-Escribir
-Hoy
-Semana
-Mes
-Hoy
-A tiempo
-—
-0/0 cerradas
-Eficiencia
-—
-plan 0 min · real 0 min
-Productividad
+Creador, Diego Santillán
+Creador
+Diego Santillán
+Tiempo estándar, 1 h, Tiempo por omisión 1 h · Supuesto: sin historial del tipo: 1 h
+Tiempo estándar
+1 h
+Tiempo por omisión 1 h · Supuesto: sin historial del tipo: 1 h
+Tipo, Preventivo
+Tipo
+Preventivo
+Asignación, 28 dic, 11:35
+Asignación
+28 dic, 11:35
+Entrega esperada, 28 dic
+Entrega esperada
+28 dic
+Documentos
+Opcional: PowerPoint, Excel, Word o PDF
+Aún no hay archivos
+Adjuntar archivo
+Adjuntar archivo
+Evidencias del equipo
+En curso
+Aprobadas 0 de 1
+Diego Santillán › Ana Solís
+Ana Solís
+En curso
+Sin fotos aún
 0 %
-0 min de 17 min
-Cerradas
-0/0
-ninguna rechazada
-Entrada hoy
-Tiempo en sitio
-En actividad
-17:15
-17 min
-—
-Entrada registrada
-Desde la entrada
-Sin actividad
-Actividad en curso
-Sin actividad abierta en este momento.
-Historial de actividades
-Hoy
-Sin historial todavía
-Aquí aparecen las actividades que esta persona vaya cerrando.
-Asignar actividad
+Ver fotos, PDF y formularios
+Incidencias · 0
+Registrar incidencia
+Registrar incidencia
+Recomendaciones · 0
+Registrar recomendación
+Registrar recomendación

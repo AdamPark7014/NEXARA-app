@@ -9,7 +9,7 @@ Notificaciones, 2 sin leer
 Mi perfil
 PN
 Lunes 28 de diciembre
-Buenas noches, Pablo
+Buenas tardes, Pablo
 Módulos
 Actividades
 Actividades
@@ -58,9 +58,9 @@ Tu día
 Tu meta de hoy
 1 de 2 actividades hechas
 50 %
-En jornada desde 01:15
+En jornada desde 12:30
 GPS activo
-8 min
+9 min
 hoy
 Comida
 Comida
@@ -71,16 +71,6 @@ Sin lugar aún
 Semana
 Mes
 Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
-¿Qué sigue?
-Limpiar y ordenar la camioneta
-30 minutos
-Empezar
-Inventariar el material que traigo
-30 minutos
-Empezar
-Preparar la herramienta de mañana
-20 minutos
-Empezar
 Mis pendientes
 Anotar
 Anotar

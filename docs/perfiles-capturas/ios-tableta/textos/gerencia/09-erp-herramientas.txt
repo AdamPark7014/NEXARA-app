@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 5 sin leer
-5
+Notificaciones, 21 sin leer
+21
 Mi perfil
 AV
 Módulos
@@ -28,9 +28,9 @@ Ponchadora de red, Estado: Lista para recoger, Marco Ruiz · RJ45 Pro · Serie P
 Ponchadora de red
 Lista para recoger
 Marco Ruiz · RJ45 Pro · Serie PN-0233
-Para, Ver la actividad
+Para, Canalizar el pasillo B
 Para
-Ver la actividad
+Canalizar el pasillo B
 Otra fecha
 Entregar
 Préstamos

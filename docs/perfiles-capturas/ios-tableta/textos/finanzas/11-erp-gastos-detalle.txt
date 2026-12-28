@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 1 sin leer
-1
+Notificaciones, 3 sin leer
+3
 Mi perfil
 EC
 Módulos
@@ -36,9 +36,9 @@ Rechazados
 0
 Todos los gastos
 Papelería, $850.00, Pagado, 28 dic
-Papelería, Otro · Carmen Ibarra, $850.00, 28 dic, Estado: Pagado
+Papelería, Otro · Elena Castro, $850.00, 28 dic, Estado: Pagado
 Papelería
-Otro · Carmen Ibarra
+Otro · Elena Castro
 $850.00
 28 dic
 Pagado
@@ -55,7 +55,7 @@ Fecha del gasto
 Categoría
 Otro
 De quién
-Carmen Ibarra
+Elena Castro
 Folio contable
 JE-000002
 Comprobante

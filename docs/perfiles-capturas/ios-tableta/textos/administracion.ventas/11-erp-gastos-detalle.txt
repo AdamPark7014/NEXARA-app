@@ -36,9 +36,9 @@ Rechazados
 0
 Todos los gastos
 Papelería, $850.00, Por aprobar, 28 dic
-Papelería, Otro · Carmen Ibarra, $850.00, 28 dic, Estado: Por aprobar
+Papelería, Otro · Elena Castro, $850.00, 28 dic, Estado: Por aprobar
 Papelería
-Otro · Carmen Ibarra
+Otro · Elena Castro
 $850.00
 28 dic
 Por aprobar
@@ -55,7 +55,7 @@ Fecha del gasto
 Categoría
 Otro
 De quién
-Carmen Ibarra
+Elena Castro
 Comprobante
 Comprobante del gasto
-Falta que Dirección o la contadora lo apruebe.
+Está esperando a que Dirección o la contadora lo apruebe. Tú no tienes que hacer nada.

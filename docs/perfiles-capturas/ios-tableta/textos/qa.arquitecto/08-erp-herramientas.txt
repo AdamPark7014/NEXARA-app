@@ -14,9 +14,9 @@ Herramientas
 Pedir herramienta
 3 herramientas
 Cada pieza y quién la trae
-Escalera de tijera, Estado: Disponible, ESC-ES-0014 · 6 peldaños
+Escalera de tijera, Estado: Ya la pidieron, ESC-ES-0014 · 6 peldaños
 Escalera de tijera
-Disponible
+Ya la pidieron
 ESC-ES-0014 · 6 peldaños
 Ponchadora de red, Estado: Reservada, PON-PN-0233 · RJ45 Pro, Reservada para Marco Ruiz, Actividad: AN-0003 · Canalizar el pasillo B
 Ponchadora de red

@@ -25,7 +25,6 @@ Cuentan 0 de 3
 2 más, Sin actividades terminadas
 2 más
 Sin actividades terminadas
-Para entrar hacen falta 3 terminadas que tengan horas planeadas; las demás no cuentan aquí.
 Semana
 Mes
 Periodo anterior
@@ -50,9 +49,9 @@ Tiempo
 4/4
 0 min
 de 1 h planeadas
-Entrega, Antes de 03:15
+Entrega, Antes de 14:30
 Entrega
-Antes de 03:15
+Antes de 14:30
 Pasos de evidencia
 4 de 4
 Foto de entrada, Listo
@@ -88,15 +87,15 @@ Tiempo por omisión 1 h · Supuesto: sin historial del tipo: 1 h
 Tipo, Preventivo
 Tipo
 Preventivo
-Asignación, 28 dic, 01:15
+Asignación, 28 dic, 12:30
 Asignación
-28 dic, 01:15
-Inicio, 28 dic, 01:15
+28 dic, 12:30
+Inicio, 28 dic, 12:30
 Inicio
-28 dic, 01:15
-Entrega esperada, 28 dic · a más tardar 03:15
+28 dic, 12:30
+Entrega esperada, 28 dic · a más tardar 14:30
 Entrega esperada
-28 dic · a más tardar 03:15
+28 dic · a más tardar 14:30
 Documentos
 Opcional: PowerPoint, Excel, Word o PDF
 Aún no hay archivos

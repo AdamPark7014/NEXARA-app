@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 5 sin leer
-5
+Notificaciones, 21 sin leer
+21
 Mi perfil
 AV
 Módulos
@@ -35,14 +35,14 @@ Rechazados
 0
 Todos los gastos
 Papelería, $850.00, Aprobado, 28 dic
-Papelería, Otro · Carmen Ibarra, $850.00, 28 dic, Estado: Aprobado
+Papelería, Otro · Elena Castro, $850.00, 28 dic, Estado: Aprobado
 Papelería
-Otro · Carmen Ibarra
+Otro · Elena Castro
 $850.00
 28 dic
 Aprobado
 Gasto
-Cancelar
+Cerrar
 Papelería
 $850.00
 Aprobado
@@ -54,7 +54,7 @@ Fecha del gasto
 Categoría
 Otro
 De quién
-Carmen Ibarra
+Elena Castro
 Folio contable
 GAS-1-2026-12-28
 Comprobante

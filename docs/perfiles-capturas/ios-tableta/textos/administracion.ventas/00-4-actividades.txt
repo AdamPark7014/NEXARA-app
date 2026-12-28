@@ -34,7 +34,7 @@ Detalle de actividad
 Detalle de actividad
 Cotizar accesos del Colegio Montebello
 Por empezar
-Administrativa · Folio AN-0008
+Administrativa · Folio AN-0009
 Detalle
 Evidencias
 Historial
@@ -46,25 +46,24 @@ de 1 h planeadas
 Entrega, 28 dic
 Entrega
 28 dic
-Herramientas a ocupar
 Pasos de evidencia
 0 de 4
-Foto de entrada, Sigue, Estado: Sigue
+Empezar, Sigue, Estado: Sigue
 1
-Foto de entrada
+Empezar
 Sigue
 Sigue
-Fotos en sitio, Pendiente
+Evidencia de lo que hiciste, Pendiente
 2
-Fotos en sitio
+Evidencia de lo que hiciste
 Pendiente
 Formulario, Pendiente
 3
 Formulario
 Pendiente
-Foto de salida, Pendiente
+Terminar, Pendiente
 4
-Foto de salida
+Terminar
 Pendiente
 Datos de la actividad
 Editar
@@ -74,12 +73,22 @@ Con el precio de esta semana.
 Creador, Fernando Lara
 Creador
 Fernando Lara
-Tipo, ADMINISTRATIVA
+Tipo, Administrativa
 Tipo
-ADMINISTRATIVA
+Administrativa
+Asignar a esta actividad
+Queda apartado para la persona; al terminar, comprueba su uso.
+Asignar herramienta
+Herramienta
+Asignar material
+Material
 Documentos
 Opcional: PowerPoint, Excel, Word o PDF
+Aún no hay archivos
 Adjuntar archivo
 Adjuntar archivo
+Incidencias · 0
+Registrar incidencia
+Registrar incidencia
 Iniciar actividad
 Iniciar actividad

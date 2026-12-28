@@ -3,8 +3,8 @@ NEXARA, ir a Inicio
 NEXARA
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 3 sin leer
-3
+Notificaciones, 4 sin leer
+4
 Mi perfil
 AS
 Módulos
@@ -30,3 +30,9 @@ Tu kit y tus préstamos
 Viáticos, favorito
 Viáticos
 Pide y comprueba con tu ticket
+En curso: Revisar el enlace del Plantel Norte, llevas 1 minuto. Toca para abrir.
+Revisar el enlace del Plantel Norte
+Revisar el enlace del Plantel Norte
+1 min
+Pausar Revisar el enlace del Plantel Norte
+Pausar

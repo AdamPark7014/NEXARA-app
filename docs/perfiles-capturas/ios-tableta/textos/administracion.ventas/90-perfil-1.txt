@@ -7,24 +7,24 @@ Ventas
 Operaciones
 Perfil completo al 0 %
 Cambiar foto
-En jornada · 00:58
+En jornada · 11:35
 Mis números
 Mes anterior
 Mes: diciembre
 Mes siguiente
-0.6 h
+0.4 h
 horas
 de 176 h del mes
-5%
+0%
 puntualidad
-1 de 19 días
+0 de 19 días
 0
 actividades
 sin plazos este mes
 Lo mío
-Asistencia y horas. 34 min esta semana
+Asistencia y horas. 22 min esta semana
 Asistencia y horas
-34 min esta semana
+22 min esta semana
 Mis viáticos. Pide y comprueba tus gastos
 Mis viáticos
 Pide y comprueba tus gastos
@@ -49,7 +49,7 @@ Mis datos, Contacto, datos personales y trabajo
 Mis datos
 Contacto, datos personales y trabajo
 Tu semana
-34 min
+22 min
 L
 —
 M
@@ -59,7 +59,7 @@ M
 J
 —
 V
-34 min esta semana
+22 min esta semana
 Cuando no esté
 No hay nadie cubriéndote. Cuando salgas de viaje, delega tus aprobaciones.
 Delegar mis aprobaciones
