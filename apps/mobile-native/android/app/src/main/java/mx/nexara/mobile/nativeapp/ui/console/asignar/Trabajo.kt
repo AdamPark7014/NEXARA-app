@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalContext
 import mx.nexara.mobile.nativeapp.data.api.ActividadAsignableDto
 import mx.nexara.mobile.nativeapp.data.api.leerDeApoyo
 import mx.nexara.mobile.nativeapp.data.tools.HerramientasRepository
+import mx.nexara.mobile.nativeapp.data.tools.paraElegir
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoElegido
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoGasto
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoGastoRules
@@ -69,6 +70,9 @@ internal class Trabajo(
     var actividadesNoCargaron by mutableStateOf(false)
     internal var intento by mutableIntStateOf(0)
     private var miActividad by mutableStateOf<ActividadAsignableDto?>(null)
+    /** La que trae corriendo: viene puesta al abrir y se puede cambiar. */
+    internal var propuesta by mutableStateOf<ActividadAsignableDto?>(null)
+        private set
 
     val asigna: Boolean get() = quien != null
     val actividad: ActividadAsignableDto? get() = if (quien != null) quien.actividad else miActividad
@@ -78,10 +82,17 @@ internal class Trabajo(
     /** `null` con actividad: el destino sale de ella. */
     val destino: DestinoElegido? get() = para.elegido.takeIf { actividad == null }
 
-    val tocado: Boolean get() = para.eleccion != null || miActividad != null || (quien != null && quien.fija == null && quien.personaId != null)
+    val tocado: Boolean get() = para.eleccion != null || miActividad?.id != propuesta?.id || (quien != null && quien.fija == null && quien.personaId != null)
 
     fun elegirActividad(a: ActividadAsignableDto?) {
         if (quien != null) quien.elegirActividad(a) else miActividad = a
+    }
+
+    /** Solo si la persona no ha elegido nada. */
+    internal fun proponer(a: ActividadAsignableDto?) {
+        if (a == null || quien != null || propuesta != null || tocado) return
+        propuesta = a
+        miActividad = a
     }
 }
 
@@ -96,12 +107,13 @@ internal fun rememberTrabajo(asigna: Boolean, fija: ActividadFija? = null): Trab
         trabajo.destinos = leerDeApoyo { listOf(repo.destinos()) }.let { if (it == null) OpcionesDestino.NADA else it.firstOrNull() ?: OpcionesDestino() }
         if (!asigna) {
             val mias = leerDeApoyo {
-                repo.misActividades().mapNotNull { a ->
-                    a.id?.let { ActividadAsignableDto(id = it, folio = a.anNumber, titulo = a.titulo, fecha = a.fechaMaxima, de = a.client?.name) }
-                }
+                repo.misActividades()
             }
             trabajo.actividadesNoCargaron = mias == null
-            if (mias != null) trabajo.misActividades = mias
+            if (mias != null) {
+                trabajo.misActividades = mias.mapNotNull { it.paraElegir() }
+                trabajo.proponer(mias.filter { it.enCurso == true }.singleOrNull()?.paraElegir())
+            }
         }
     }
     return trabajo
@@ -111,6 +123,7 @@ internal fun rememberTrabajo(asigna: Boolean, fija: ActividadFija? = null): Trab
 @Composable
 internal fun CamposTrabajo(t: Trabajo, habilitado: Boolean, onActividad: (String?) -> Unit) {
     val quien = t.quien
+    LaunchedEffect(t.propuesta) { t.propuesta?.let { onActividad(it.fecha) } }
     val reintentar: (() -> Unit)? = when {
         quien != null -> ({ quien.intentoActividades++; Unit }).takeIf { quien.actividadesNoCargaron }
         else -> ({ t.intento++; Unit }).takeIf { t.actividadesNoCargaron && t.misActividades.isEmpty() }

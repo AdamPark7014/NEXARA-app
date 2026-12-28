@@ -4,7 +4,7 @@
  * A quién, a qué actividad o para qué: la parte que comparten pedir y asignar herramienta o material. Con actividad el
  * recurso se carga a ese trabajo y ya no se pregunta para qué.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CampoActividad, CampoPersona, useParaQuien, type ActividadFija } from "@/components/asignar/ParaQuien";
 import ParaQue, { DESTINO_VACIO, destinoListo, destinoParaApi } from "@/components/asignar/ParaQue";
 import { Field, Select } from "@/components/base";
@@ -25,6 +25,15 @@ export function useTrabajo({ modo, token, actividad }: { modo: ModoRecurso; toke
   const deDestinos = useListaDeApoyo(token, () => vaciaSinPermiso(fetchDestinosHerramienta(token).then((d) => [d])), "los proyectos");
   const [miActividad, setMiActividad] = useState("");
   const [para, setPara] = useState(DESTINO_VACIO);
+  // La que trae corriendo viene puesta y se puede cambiar. Con dos a la vez, ninguna: la elige la persona.
+  const [propuesta, setPropuesta] = useState("");
+  const corriendo = mias.filter((a) => a.enCurso);
+  const suya = corriendo.length === 1 ? String(corriendo[0].id) : "";
+  useEffect(() => {
+    if (!suya || propuesta) return;
+    setPropuesta(suya);
+    setMiActividad((ya) => ya || suya);
+  }, [suya, propuesta]);
 
   const actividadId = asigna ? q.actividadId : miActividad;
   return {
@@ -37,6 +46,7 @@ export function useTrabajo({ modo, token, actividad }: { modo: ModoRecurso; toke
     servicios: { ...deDestinos, nombre: "los clientes de servicio", lista: deDestinos.lista[0]?.servicios ?? [] },
     para,
     setPara,
+    propuesta,
     actividadId,
     elegirActividad: asigna ? q.elegirActividad : setMiActividad,
     /** El día de la actividad elegida, para proponer las fechas. */
@@ -46,7 +56,7 @@ export function useTrabajo({ modo, token, actividad }: { modo: ModoRecurso; toke
     faltaQuien: asigna && !q.usuarioId ? "Elige a quién." : null,
     /** Lo que falta de para qué, o nada si ya se puede enviar. */
     falta: actividadId || destinoListo(para) ? null : para.destino === "PROYECTO" ? "Elige el proyecto o la actividad." : "Elige el cliente o la actividad.",
-    tocado: Boolean(para.proyectoId || para.servicioClienteId || miActividad || (asigna && !actividad && q.usuarioId)),
+    tocado: Boolean(para.proyectoId || para.servicioClienteId || miActividad !== propuesta || (asigna && !actividad && q.usuarioId)),
     destino: actividadId ? {} : destinoParaApi(para),
   };
 }
@@ -62,6 +72,12 @@ export function CamposTrabajo({ t, disabled, onActividad }: { t: Trabajo; disabl
     t.elegirActividad(id);
     onActividad?.(id ? t.diaDe(id) : null);
   };
+  // El día de la propuesta también propone las fechas.
+  useEffect(() => {
+    if (t.propuesta) onActividad?.(t.diaDe(t.propuesta));
+    // Una sola vez, cuando llega.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [t.propuesta]);
   return (
     <>
       {t.asigna ? (

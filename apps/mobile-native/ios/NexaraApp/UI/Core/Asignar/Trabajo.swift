@@ -52,6 +52,8 @@ final class Trabajo: ObservableObject {
     @Published private(set) var actividadesNoCargaron = false
     @Published private(set) var destinos: OpcionesDestino?
     @Published private var miActividad: ActividadAsignable?
+    /// La que trae corriendo: viene puesta al abrir y se puede cambiar.
+    @Published private(set) var propuesta: ActividadAsignable?
     private var escucha: AnyCancellable?
 
     init(asigna: Bool, fija: ActividadFija? = nil) {
@@ -85,8 +87,11 @@ final class Trabajo: ObservableObject {
             let mias = await leerDeApoyo { try await HerramientasRepository.shared.misActividades() }
             actividadesNoCargaron = mias == nil
             if let mias {
-                misActividades = mias.map {
-                    ActividadAsignable(id: $0.id, folio: $0.anNumber, titulo: $0.titulo, fecha: $0.fechaMaxima, de: $0.client?.name)
+                misActividades = mias.map(\.paraElegir)
+                // Solo si la persona no ha elegido nada.
+                if propuesta == nil, miActividad == nil, para.eleccion == nil, let suya = HerramientasRepository.enCurso(mias) {
+                    propuesta = suya
+                    miActividad = suya
                 }
             }
         }
@@ -119,6 +124,10 @@ struct CamposTrabajo: View {
                 onReintentar: t.actividadesNoCargaron && t.misActividades.isEmpty ? reintentar : nil,
                 onElegir: elegir
             )
+            // El día de la propuesta también propone las fechas.
+            .onChange(of: t.propuesta?.id, initial: true) { _, id in
+                if id != nil { onActividad(t.propuesta?.fecha) }
+            }
         }
         if t.actividad == nil {
             SeccionParaQue(para: $t.para, opciones: t.destinos, habilitado: habilitado, onReintentar: reintentar)

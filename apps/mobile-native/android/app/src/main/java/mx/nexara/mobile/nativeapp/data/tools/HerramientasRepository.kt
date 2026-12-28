@@ -5,6 +5,7 @@ import java.time.LocalDate
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import mx.nexara.mobile.nativeapp.data.AuthRepository
+import mx.nexara.mobile.nativeapp.data.api.ActividadAsignableDto
 import mx.nexara.mobile.nativeapp.data.api.ApiClient
 import mx.nexara.mobile.nativeapp.data.api.AsignarHerramientasBody
 import mx.nexara.mobile.nativeapp.data.api.HerramientaActividadDto
@@ -21,6 +22,7 @@ import mx.nexara.mobile.nativeapp.data.api.RechazarRenovacionBody
 import mx.nexara.mobile.nativeapp.data.api.RenovacionPendienteDto
 import mx.nexara.mobile.nativeapp.data.api.ReportarDanioBody
 import mx.nexara.mobile.nativeapp.data.api.ResumenHerramientasDto
+import mx.nexara.mobile.nativeapp.data.api.leerDeApoyo
 import mx.nexara.mobile.nativeapp.data.api.parteJpeg
 import mx.nexara.mobile.nativeapp.data.api.AsignarKitBody
 import mx.nexara.mobile.nativeapp.data.api.EditarHerramientaBody
@@ -33,6 +35,10 @@ import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
 import mx.nexara.mobile.nativeapp.ui.console.herramientas.HerramientasRules
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoElegido
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.OpcionesDestino
+
+/** Como la pinta el campo «Actividad» de los formularios. */
+internal fun HerramientaActividadDto.paraElegir(): ActividadAsignableDto? =
+    id?.let { ActividadAsignableDto(id = it, folio = anNumber, titulo = titulo, fecha = fechaMaxima, de = client?.name) }
 
 /**
  * Herramientas de Core: lo que traigo asignado (el kit), lo que tengo prestado y, para dirección e
@@ -120,6 +126,9 @@ class HerramientasRepository(context: Context) {
     suspend fun buscarInventario(consulta: String): List<KitPiezaDto> = apiSinCola.buscarInventario(consulta.trim())
 
     suspend fun misActividades(): List<HerramientaActividadDto> = api.misActividades()
+
+    /** La que trae corriendo, para que un formulario la proponga. Con dos a la vez, o sin poder leerlas, ninguna: la elige la persona. */
+    suspend fun actividadEnCurso(): ActividadAsignableDto? = leerDeApoyo { misActividades() }.orEmpty().filter { it.enCurso == true }.singleOrNull()?.paraElegir()
 
     /** Proyectos y clientes para «¿Para qué es?», como (id, nombre). */
     suspend fun destinos(): OpcionesDestino {

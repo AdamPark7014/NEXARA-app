@@ -18,6 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
@@ -30,6 +31,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import mx.nexara.mobile.nativeapp.data.tools.HerramientasRepository
 import mx.nexara.mobile.nativeapp.data.viaticos.ViaticosRepository
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalContext
@@ -73,6 +75,10 @@ fun NuevoViaticoScreen(
 
     val contexto = LocalContext.current
     val repo = remember { ViaticosRepository(contexto.applicationContext) }
+    // La que trae corriendo viene puesta: casi siempre el gasto es de ese trabajo, y se puede cambiar.
+    LaunchedEffect(Unit) {
+        if (actividad == null) HerramientasRepository(contexto.applicationContext).actividadEnCurso()?.let { a -> if (actividad == null) actividad = a.id to AsignarRules.tituloDe(a) }
+    }
     val rubros by produceState(DestinoGastoRules.rubros(foraneo), foraneo) { value = repo.rubros(foraneo) }
     // Sin elegir al abrir: con «Comidas» puesta de antemano, el taxi se iba a comidas.
     var categoriaElegida by rememberSaveable { mutableStateOf("") }

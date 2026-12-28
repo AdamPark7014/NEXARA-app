@@ -168,6 +168,8 @@ export type ActividadSolicitable = {
   estatus: string;
   fechaMaxima: string | null;
   client: { id: number; name: string } | null;
+  /** La que trae corriendo: el formulario la propone. */
+  enCurso?: boolean;
 };
 
 export function listarMisActividadesParaHerramienta(token: string) {

@@ -20,8 +20,10 @@ def iniciar(titulo):
 
 # Todo viático y todo vehículo va ligado a una actividad que ya existe (Adam, 28-12-2026).
 LIGAR = [("toca", r"^Elige la actividad"), ("toca", r"^Configurar el grabador")]
+# Al pedir, la que trae corriendo ya viene puesta; si no trae ninguna, se busca.
+LIGAR_AL_PEDIR = [("espera", "3"), ("si", r"^Elige la actividad"), ("espera", "3"), ("otra", r"^¿A qué actividad\?$", "toca", r"^Configurar el grabador")]
 VIATICO = lambda motivo: MODULO("Viáticos") + [
-    ("abajo", r"^Pedir viático$"), ("escribe", r"^¿Cuánto\?$", "120"), *LIGAR, ("toca", r"^Comidas$"),
+    ("abajo", r"^Pedir viático$"), ("escribe", r"^¿Cuánto\?$", "120"), *LIGAR_AL_PEDIR, ("toca", r"^Comidas$"),
     ("escribe", r"^Motivo$", motivo), ("abajo", r"^Pedir viático$"), ("no", r"^¿Cuánto\?$"), ("ve", motivo)]
 # Asignar sin que lo pidan: el «+» abre el menú o, con una sola opción, directo el formulario.
 ASIGNAR_VEHICULO = MODULO("Vehículos") + [
@@ -60,8 +62,8 @@ TAREAS = {
         ("Iniciar una actividad", iniciar("Configurar el grabador")),
         ("Pedir un viático", VIATICO("Agua para la cuadrilla")),
         ("Pedir una herramienta", MODULO("Herramientas") + [
-            ("toca", r"^Pedir herramienta$"), ("toca", r"^Elige la herramienta"), ("escribe", r"^Nombre, modelo o serie$", "Taladro"), ("toca", r"^Taladro"), ("toca", r"^Operativo$"),
-            ("escribe", r"^Qué vas a hacer con ella$", "Fijar canaleta"), ("abajo", r"^Enviar solicitud$"), ("no", r"^Qué vas a hacer con ella$"), ("ve", r"Taladro")]),
+            ("toca", r"^Pedir herramienta$"), ("toca", r"^Elige la herramienta"), ("escribe", r"^Nombre, modelo o serie$", "Taladro"), ("toca", r"^Taladro"), ("si", r"^Operativo$"),
+            ("escribe", r"^(Qué vas a hacer con ella|Nota \(opcional\))$", "Fijar canaleta"), ("abajo", r"^Enviar solicitud$"), ("no", r"^(Qué vas a hacer con ella|Nota \(opcional\))$"), ("ve", r"Taladro")]),
         ("Cancelar un vehículo pedido", MODULO("Vehículos") + [("toca", r"^Cancelar solicitud$"), ("si", r"^(Sí, cancelar|Cancelar la solicitud|Cancelar solicitud)$"), ("no", r"^Espera a la gestora")]),
         ("Pedir un permiso", [("toca", r"^Asistencia$"), ("toca", r"^Pedir permiso o vacaciones$"), ("toca", r"^Pedir días o permiso$"), ("ve", r"^Motivo")]),
         ("Subir la evidencia de una actividad", [("toca", r"^Actividades(,|$)"), ("toca", r"^En curso|Configurar el grabador"), ("toca", r"^Evidencias$"), ("si", r"^Empezar$"), *FOTO(r"^Tomar foto"), ("ve", r"^Siguiente paso|^Guardar formulario|Ya está tu evidencia")]),

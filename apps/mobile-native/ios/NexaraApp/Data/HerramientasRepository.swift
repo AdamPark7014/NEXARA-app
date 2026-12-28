@@ -328,8 +328,12 @@ struct ActividadDeSolicitud: Decodable, Hashable, Identifiable {
     var titulo: String?
     var fechaMaxima: String?
     var client: Cliente?
+    /// La que trae corriendo; solo en `tool-requests/mis-actividades`.
+    var enCurso = false
 
-    private enum CodingKeys: String, CodingKey { case id, anNumber, titulo, fechaMaxima, client }
+    var paraElegir: ActividadAsignable { ActividadAsignable(id: id, folio: anNumber, titulo: titulo, fecha: fechaMaxima, de: client?.name) }
+
+    private enum CodingKeys: String, CodingKey { case id, anNumber, titulo, fechaMaxima, client, enCurso }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -338,6 +342,7 @@ struct ActividadDeSolicitud: Decodable, Hashable, Identifiable {
         titulo = try? c.decode(String.self, forKey: .titulo)
         fechaMaxima = try? c.decode(String.self, forKey: .fechaMaxima)
         client = try? c.decode(Cliente.self, forKey: .client)
+        enCurso = (try? c.decode(Bool.self, forKey: .enCurso)) ?? false
     }
 }
 
@@ -544,6 +549,16 @@ final class HerramientasRepository {
     func misActividades() async throws -> [ActividadDeSolicitud] {
         let data = try await api.get("tool-requests/mis-actividades")
         return try ApiClient.decodeList(data)
+    }
+
+    /// La que trae corriendo, para que un formulario la proponga. Con dos a la vez, o sin poder leerlas, ninguna: la elige la persona.
+    func actividadEnCurso() async -> ActividadAsignable? {
+        Self.enCurso(await leerDeApoyo { try await self.misActividades() } ?? [])
+    }
+
+    static func enCurso(_ mias: [ActividadDeSolicitud]) -> ActividadAsignable? {
+        let corriendo = mias.filter(\.enCurso)
+        return corriendo.count == 1 ? corriendo.first?.paraElegir : nil
     }
 
     /// `POST tool-requests`. Solo con señal: el servidor revisa si la pieza sigue libre, y

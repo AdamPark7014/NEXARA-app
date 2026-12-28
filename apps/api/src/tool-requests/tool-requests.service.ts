@@ -39,6 +39,7 @@ import {
 } from './tool-nomenclature.js';
 import { buildToolLabelPdf, buildToolLabelZpl } from './tool-label.js';
 import { workDateColumn } from '../common/time/workday.js';
+import { ACTIVITY_STATUS, normalizeActivityStatus } from '../activities/activity-status.js';
 import { normalizarFotosEvidencia, resolverDevolucion } from './evidencia-prestamo.js';
 import {
   diaDePrestamo,
@@ -112,6 +113,8 @@ export type ActividadSolicitable = {
   estatus: string;
   fechaMaxima: Date | null;
   client: { id: number; name: string } | null;
+  /** La que trae corriendo: el formulario la propone y no hay que buscarla. */
+  enCurso?: boolean;
 };
 
 export interface UpdateToolRequestDto {
@@ -443,7 +446,8 @@ export class ToolRequestsService {
     return filas
       .map((f) => (f as { activity?: ActividadSolicitable | null }).activity)
       .filter((a): a is ActividadSolicitable => Boolean(a))
-      .filter((a) => !/^(finalizada|completada|cancelada|cerrada)/i.test(a.estatus || ''));
+      .filter((a) => !/^(finalizada|completada|cancelada|cerrada)/i.test(a.estatus || ''))
+      .map((a) => ({ ...a, enCurso: normalizeActivityStatus(a.estatus) === ACTIVITY_STATUS.EN_PROCESO }));
   }
 
   async findAll(currentUser?: any, query?: PaginationQueryDto, companyId?: number | null) {

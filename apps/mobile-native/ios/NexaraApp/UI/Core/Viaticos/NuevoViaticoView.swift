@@ -107,6 +107,11 @@ struct NuevoViaticoView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+        // La que trae corriendo viene puesta: casi siempre el gasto es de ese trabajo, y se puede cambiar.
+        .task {
+            guard actividad.isEmpty, let suya = await HerramientasRepository.shared.actividadEnCurso(), actividad.isEmpty else { return }
+            actividad = [suya]
+        }
         .task(id: foraneo) { rubros = await ViaticosRepository.shared.rubros(foraneo: foraneo) }
         .fullScreenCover(isPresented: $camara) {
             GeoPhotoCaptureView(

@@ -12,6 +12,12 @@
   - Pruebas: tipos de API y web limpios, 701 del asistente en la API y las de web de lo tocado en verde. Capataz: 9.2 antes de estos cambios; la vuelta completa con ellos está corriendo.
   - Falta: nota final, capturas nuevas de Android y el visto bueno de Adam para publicar.
   - Para subir cambios de iPhone sin cancelar unas capturas que ya corren: se sube con `[skip ci]` en el último commit y luego un segundo push que no toque `apps/mobile-native/ios`; así corre solo la CI, que compila todo.
+- **2026-12-28 13:10 UTC · claude-code · hilo «Rehacer los módulos en el teléfono».** Menos toques y textos más claros. SIN DESPLEGAR
+  - Pedir viático, herramienta o material: la actividad que la persona trae corriendo ya viene puesta y se puede cambiar; con dos a la vez, o ninguna, la elige. API (`enCurso` en `tool-requests/mis-actividades`), Android, iPhone y web. Compilación sin verificar en esta PC: la hace GitHub.
+  - Inicio: «Qué sigue» ya no repite lo de «Te toca decidir» ni enseña relleno cuando sí hay pendientes; a Lizeth le sale «Depositar N viáticos» (f96e303a2, dd4ef9971).
+  - Plan de mañana con hora y persona puestas, avisos de Control en frases, bandeja «N por aprobar · N las aprueba otro jefe», Nómina con «Capturar sueldos» primero (9f40b6595).
+  - El botón del permiso dice lo que se pide y Desempeño no repite la nota a quien no tiene lugar (c3045576b).
+  - Sigue: calificar tableta Android, iPhone y iPad con las capturas nuevas.
 - **2026-12-28 12:48 UTC · claude-code · hilo «Rehacer los módulos en el teléfono».** Teléfono Android calificado de 6 a 7 con capturas de a318d4a64 (antes 4.5 a 6.5). SIN DESPLEGAR
   - a318d4a64 en verde completo: Android, iPhone, 54 pruebas de pantallas, servidor y web.
   - «Te toca decidir»: el material dice cuánto hay libre en almacén, la compra su costo estimado (o que no lo trae) y el permiso su motivo. Lo manda la API, así que también lo enseñan las apps ya instaladas.

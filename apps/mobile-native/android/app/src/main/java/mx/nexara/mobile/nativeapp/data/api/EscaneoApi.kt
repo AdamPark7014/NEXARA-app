@@ -272,6 +272,8 @@ data class HerramientaActividadDto(
     val titulo: String? = null,
     val fechaMaxima: String? = null,
     val client: ClienteDeActividadDto? = null,
+    /** La que trae corriendo; solo en `tool-requests/mis-actividades`. */
+    val enCurso: Boolean? = null,
 )
 
 data class ClienteDeActividadDto(val name: String? = null)

@@ -206,3 +206,13 @@ describe('entregar contra el código', () => {
     expect(tx.toolRequest.update.mock.calls[0][0].data.pickedUpById).toBe(TECNICO);
   });
 });
+
+describe('actividadesParaSolicitud', () => {
+  it('marca la que trae corriendo y quita las terminadas', async () => {
+    const { service, prisma } = build();
+    const fila = (id: number, estatus: string) => ({ activity: { id, anNumber: `AN-${id}`, titulo: 'x', estatus, fechaMaxima: null, client: null } });
+    (prisma.activityAssignee as any).findMany = jest.fn().mockResolvedValue([fila(1, 'En Proceso'), fila(2, 'Pendiente'), fila(3, 'Finalizada')]);
+    const r = await service.actividadesParaSolicitud(TECNICO, EMPRESA);
+    expect(r.map((a) => [a.id, a.enCurso])).toEqual([[1, true], [2, false]]);
+  });
+});
