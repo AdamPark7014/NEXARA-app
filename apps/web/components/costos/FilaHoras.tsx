@@ -3,6 +3,7 @@
 import AutoAwesomeOutlinedIcon from "@mui/icons-material/AutoAwesomeOutlined";
 import Presencia from "@/components/asistente/Presencia";
 import { Avatar, Button } from "@/components/base";
+import { PersonaTocable } from "@/components/persona/PersonaTocable";
 import { cuandoSeTrabajo, horas, pesos, quienLaTrabajo, type FilaLigada, type FilaPorLigar } from "@/lib/costos";
 import s from "./horas.module.css";
 
@@ -30,7 +31,9 @@ export default function FilaHoras({
   const sugerencia = "sugerencia" in f ? f.sugerencia : null;
   return (
     <li className={s.fila} data-activa={activa ? "" : undefined} aria-busy={ocupada || undefined}>
-      <Avatar name={f.gente[0]?.nombre ?? "?"} url={f.gente[0]?.avatarUrl} size={36} />
+      <PersonaTocable foto="sola" id={f.gente[0]?.id} nombre={f.gente[0]?.nombre ?? "?"} avatarUrl={f.gente[0]?.avatarUrl}>
+        <Avatar name={f.gente[0]?.nombre ?? "?"} url={f.gente[0]?.avatarUrl} size={36} />
+      </PersonaTocable>
       <div className={s.texto}>
         <button type="button" className={s.elegir} aria-pressed={activa} onClick={onElegir}>
           {f.titulo}

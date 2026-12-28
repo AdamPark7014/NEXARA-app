@@ -80,6 +80,13 @@ describe("Te toca decidir en Inicio", () => {
     expect(screen.queryByRole("button", { name: "Aprobar" })).toBeNull();
   });
 
+  it("sin permiso para el módulo se decide igual, pero nada enlaza a una página que no abre", async () => {
+    conGrupos([VIATICOS]);
+    render(<TeTocaDecidir token="t" puedeAbrir={() => false} />);
+    expect(await screen.findByRole("button", { name: "Aprobar" })).toBeTruthy();
+    expect(document.querySelectorAll("article a")).toHaveLength(0);
+  });
+
   it("una baja pide confirmar antes de aprobarla", async () => {
     conGrupos([BAJAS]);
     render(<TeTocaDecidir token="t" />);

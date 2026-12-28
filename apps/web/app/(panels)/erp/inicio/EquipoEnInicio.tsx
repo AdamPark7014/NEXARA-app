@@ -25,12 +25,15 @@ export default function EquipoEnInicio({
   token,
   miId,
   alcance,
+  conMapa,
   conRanking,
   verTodosHref,
 }: {
   token: string;
   miId: number | null;
   alcance: "todos" | "tu equipo";
+  /** Solo quien puede ver dónde está alguien más; a los demás no se les pide el mapa. */
+  conMapa: boolean;
   conRanking: boolean;
   verTodosHref: string;
 }) {
@@ -40,7 +43,7 @@ export default function EquipoEnInicio({
   const [completo, setCompleto] = useState(false);
 
   useEffect(() => {
-    if (!token) return;
+    if (!token || !conMapa) return;
     let vigente = true;
     erpFetch<UbicacionViva[]>("gps/team", token)
       .then((r) => vigente && setVivos(Array.isArray(r) ? r : []))
@@ -48,7 +51,7 @@ export default function EquipoEnInicio({
     return () => {
       vigente = false;
     };
-  }, [token]);
+  }, [token, conMapa]);
 
   useEffect(() => {
     if (!token || !conRanking) return;

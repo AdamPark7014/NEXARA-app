@@ -2180,8 +2180,8 @@ export function getBiSectionConfig(user: UserAccessInput | null | undefined): Se
     canDelete: false,
     canAssign: false,
     canApprove: false,
-    title: 'Business Intelligence',
-    subtitle: 'Rentabilidad por línea de negocio, eficiencia operativa y ROI — últimos 12 meses.',
+    title: 'Análisis del negocio',
+    subtitle: 'Margen por línea de negocio, trabajo de los ingenieros y rentabilidad por cliente.',
   };
 }
 

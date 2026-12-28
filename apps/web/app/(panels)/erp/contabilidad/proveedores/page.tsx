@@ -211,8 +211,12 @@ function Cifra({
   hint,
   tone = "default",
   icon,
+  onClick,
+  active,
 }: {
   label: string;
+  onClick?: () => void;
+  active?: boolean;
   value: number;
   hint?: ReactNode;
   tone?: StatTone;
@@ -226,6 +230,8 @@ function Cifra({
       tone={tone}
       icon={icon}
       iconTone="neutral"
+      onClick={onClick}
+      pressed={active}
     />
   );
 }
@@ -280,6 +286,8 @@ export default function ProveedoresPage() {
   const [error, setError] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [soloActivos, setSoloActivos] = useState(false);
+  /** Lo que deja la cifra tocada: los que tienen saldo o los que ya tienen algo vencido. */
+  const [deben, setDeben] = useState<"" | "saldo" | "vencido">("");
 
   const [abierto, setAbierto] = useState<VendorRow | null>(null);
   const [detalle, setDetalle] = useState<VendorDetail | null>(null);
@@ -348,7 +356,7 @@ export default function ProveedoresPage() {
   }, [data, abrir]);
 
   const rows = useMemo(() => {
-    const items = data?.items ?? [];
+    const items = (data?.items ?? []).filter((r) => (deben === "saldo" ? r.saldoPorPagar > 0 : deben === "vencido" ? r.vencido > 0 : true));
     const needle = q.trim().toLowerCase();
     if (!needle) return items;
     return items.filter(
@@ -356,7 +364,7 @@ export default function ProveedoresPage() {
         r.nombre.toLowerCase().includes(needle) ||
         String(r.rfc ?? "").toLowerCase().includes(needle),
     );
-  }, [data, q]);
+  }, [data, q, deben]);
 
   const columns: Column<VendorRow>[] = useMemo(
     () => [
@@ -483,10 +491,11 @@ export default function ProveedoresPage() {
   );
 
   const totales = data?.totales;
-  const hayFiltros = Boolean(q || soloActivos);
+  const hayFiltros = Boolean(q || soloActivos || deben);
   const limpiarFiltros = () => {
     setQ("");
     setSoloActivos(false);
+    setDeben("");
   };
 
   /** Mientras llega la lista: el texto de siempre, con renglones de mentira debajo. */
@@ -533,12 +542,16 @@ export default function ProveedoresPage() {
             label="Saldo por pagar"
             value={totales.saldoPorPagar}
             hint={`${totales.conSaldo} de ${totales.proveedores} proveedores con saldo`}
+            onClick={totales.conSaldo ? () => setDeben((d) => (d === "saldo" ? "" : "saldo")) : undefined}
+            active={deben === "saldo"}
             icon={<PaymentsOutlinedIcon />}
           />
           <Cifra
             label="Vencido"
             value={totales.vencido}
             hint={totales.vencido > 0 ? "ya pasó la fecha de pago" : "nada pasado de fecha"}
+            onClick={totales.vencido > 0 ? () => setDeben((d) => (d === "vencido" ? "" : "vencido")) : undefined}
+            active={deben === "vencido"}
             tone={totales.vencido > 0 ? "danger" : "default"}
             icon={<EventBusyOutlinedIcon />}
           />
@@ -572,7 +585,7 @@ export default function ProveedoresPage() {
             }
             end={
               <>
-                {q.trim() || soloActivos ? (
+                {q.trim() || soloActivos || deben ? (
                   <LinkButton onClick={limpiarFiltros}>Limpiar</LinkButton>
                 ) : null}
                 {data ? (
@@ -651,6 +664,7 @@ export default function ProveedoresPage() {
                 <Cifra
                   label="Saldo por pagar"
                   value={detalle.resumen.saldoPorPagar}
+                  onClick={() => setTab("porPagar")}
                   hint={`${detalle.resumen.facturasAbiertas} ${
                     detalle.resumen.facturasAbiertas === 1 ? "factura abierta" : "facturas abiertas"
                   }`}
@@ -659,6 +673,7 @@ export default function ProveedoresPage() {
                 <Cifra
                   label="Vencido"
                   value={detalle.resumen.vencido}
+                  onClick={() => setTab("porPagar")}
                   hint={
                     <>
                       por vencer <Money value={detalle.resumen.porVencer} bold={false} />
@@ -670,6 +685,7 @@ export default function ProveedoresPage() {
                 <Cifra
                   label="Comprado (histórico)"
                   value={detalle.resumen.comprado}
+                  onClick={() => setTab("facturas")}
                   hint={`${detalle.resumen.facturas} ${
                     detalle.resumen.facturas === 1 ? "factura registrada" : "facturas registradas"
                   }`}
@@ -678,6 +694,7 @@ export default function ProveedoresPage() {
                 <Cifra
                   label="Pagado"
                   value={detalle.resumen.pagado}
+                  onClick={() => setTab("pagos")}
                   hint={`${detalle.resumen.ordenesCompra} ${
                     detalle.resumen.ordenesCompra === 1 ? "orden de compra" : "órdenes de compra"
                   }`}

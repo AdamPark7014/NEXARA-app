@@ -28,6 +28,7 @@ import Button from "@/components/ui/Button";
 import InlineAlert from "@/components/ui/InlineAlert";
 import EmptyState from "@/components/ui/EmptyState";
 import { ButtonLink, SkeletonRows } from "@/components/base";
+import { useFichaPersona } from "@/components/persona/PersonaTocable";
 import HrModuleRail from "@/components/hr/HrModuleRail";
 import { useUser } from "@/components/UserContext";
 import { buildApiUrl } from "@/lib/api-base";
@@ -150,6 +151,7 @@ function Tarjeta({
   onEditar: (id: number) => void;
 }) {
   const persona = nodo.persona;
+  const abrirFicha = useFichaPersona();
   const puesto = orgNodeSubtitle(persona);
   const sinJefe = nodo.tipoEnlace === "sinJefe";
   const clases = [
@@ -184,6 +186,22 @@ function Tarjeta({
   );
   const resumen = resumenDe(persona, ancla, sinJefe);
 
+  // Quien no acomoda el organigrama abre la ficha de la persona al tocar su tarjeta.
+  if (!editable && abrirFicha) {
+    return (
+      <button
+        type="button"
+        className={`${clases} ${s.tarjetaEditable}`}
+        style={estilo}
+        title={resumen}
+        aria-label={`Ver la ficha de ${persona.nombre}`}
+        data-org-id={persona.id}
+        onClick={() => abrirFicha({ id: persona.id, nombre: persona.nombre, avatarUrl: persona.avatarUrl, puesto })}
+      >
+        {contenido}
+      </button>
+    );
+  }
   if (!editable) {
     return (
       <div className={clases} style={estilo} title={resumen} data-org-id={persona.id}>
@@ -381,6 +399,7 @@ function FilaLista({
   onEditar: (id: number) => void;
   esCentro?: boolean;
 }) {
+  const abrirFicha = useFichaPersona();
   const puesto = orgNodeSubtitle(persona);
   const ancla = persona.lateralDeId != null ? porId.get(persona.lateralDeId) : undefined;
   const hijos = persona.children ?? [];
@@ -398,15 +417,19 @@ function FilaLista({
   const estilo = { "--area": colorDe(persona) } as CSSProperties;
   return (
     <li>
-      {editable ? (
+      {editable || abrirFicha ? (
         <button
           type="button"
           className={`${clases} ${s.tarjetaEditable}`}
           style={estilo}
-          aria-label={`Colocar a ${persona.nombre} en el organigrama`}
-          aria-pressed={editandoId === persona.id}
+          aria-label={editable ? `Colocar a ${persona.nombre} en el organigrama` : `Ver la ficha de ${persona.nombre}`}
+          aria-pressed={editable ? editandoId === persona.id : undefined}
           data-org-id={persona.id}
-          onClick={() => onEditar(persona.id)}
+          onClick={() =>
+            editable
+              ? onEditar(persona.id)
+              : abrirFicha?.({ id: persona.id, nombre: persona.nombre, avatarUrl: persona.avatarUrl, puesto })
+          }
         >
           {contenido}
         </button>

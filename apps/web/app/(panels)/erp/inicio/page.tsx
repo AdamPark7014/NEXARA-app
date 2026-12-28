@@ -27,6 +27,7 @@ import { resumenOperativo, type ResumenOperativo } from "@/lib/operativo-api";
 import { asistenciaDeHoy, veAsistenciaDelEquipo } from "@/lib/inicio-asistencia";
 import { listMyPendingApprovals } from "@/lib/workflow-api";
 import { canUserAccessPath } from "@/lib/user-access";
+import { puedeVerUbicacionDeOtros } from "@/lib/recursos-core";
 import { miLugarApi, type MiLugar } from "@/lib/inicio-lugar";
 import type { Periodo } from "@/lib/desempeno-ranking";
 import IconoColor, { tieneIconoColor } from "@/components/ui/IconoColor";
@@ -458,7 +459,7 @@ export default function InicioDeCuadros() {
       ) : null}
 
       {/* Maqueta «Dirección · Te toca decidir»: se decide aquí mismo, sin pasar por Aprobaciones. */}
-      {!cargando ? <TeTocaDecidir token={token} onCantidad={setDecisiones} /> : null}
+      {!cargando ? <TeTocaDecidir token={token} onCantidad={setDecisiones} puedeAbrir={(href) => canUserAccessPath(user, href)} /> : null}
 
       {/* Maqueta «En el teléfono»: la actividad de ahora con su botón grande de evidencia, a un toque. */}
       {!cargando && !DIRECCION_SIN_ACTIVIDADES.includes(resolveV2RoleKey(user) ?? "") ? <AhoraTuActividad token={token} onHay={setHayAhora} /> : null}
@@ -471,6 +472,7 @@ export default function InicioDeCuadros() {
           token={token}
           miId={user?.id ?? null}
           alcance={isCeoEquivalentEmail(user?.email) || esExterna(user) ? "todos" : "tu equipo"}
+          conMapa={puedeVerUbicacionDeOtros(user)}
           conRanking={DIRECCION_SIN_ACTIVIDADES.includes(resolveV2RoleKey(user) ?? "")}
           verTodosHref={isCeoEquivalentEmail(user?.email) ? "/erp/asistencias?tab=trayectoria" : "/erp/asistencias?tab=equipo"}
         />

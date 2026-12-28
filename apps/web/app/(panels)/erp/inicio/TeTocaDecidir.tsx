@@ -61,10 +61,13 @@ const seDecideAqui = (d: Decision) => d.aprobable && rutaDecision(d, d.id, "apro
 export default function TeTocaDecidir({
   token,
   onCantidad,
+  puedeAbrir = () => true,
 }: {
   token: string | null | undefined;
   /** Cuántas esperan, para que el saludo no diga «nada te espera» mientras aquí hay decisiones. */
   onCantidad?: (n: number) => void;
+  /** Hay quien decide algo y no entra a su módulo (coordinación con las multas): sin permiso, el título no es enlace. */
+  puedeAbrir?: (href: string) => boolean;
 }) {
   const [lista, setLista] = useState<Decision[] | null>(null);
   const [ocupado, setOcupado] = useState<string | null>(null);
@@ -201,13 +204,24 @@ export default function TeTocaDecidir({
 
       <article className={s.principal} aria-label={primera.titulo}>
         <div className={s.quien}>
-          <Avatar name={primera.persona ?? primera.titulo} avatarUrl={primera.avatarUrl} size={44} />
+          {/* La foto abre lo mismo que el título; con el teclado basta el título. */}
+          {puedeAbrir(primera.href) ? (
+            <Link href={primera.href} tabIndex={-1} aria-hidden="true">
+              <Avatar name={primera.persona ?? primera.titulo} avatarUrl={primera.avatarUrl} size={44} />
+            </Link>
+          ) : (
+            <Avatar name={primera.persona ?? primera.titulo} avatarUrl={primera.avatarUrl} size={44} />
+          )}
           <div className={s.texto}>
             {/* En línea dentro del renglón: así el dedo no abre un hueco entre el nombre y su detalle. */}
             <span>
-              <Link href={primera.href} className={s.nombre}>
-                {primera.titulo}
-              </Link>
+              {puedeAbrir(primera.href) ? (
+                <Link href={primera.href} className={s.nombre}>
+                  {primera.titulo}
+                </Link>
+              ) : (
+                <span className={s.nombre}>{primera.titulo}</span>
+              )}
             </span>
             <span className={s.detalle}>
               {[primera.grupo, primera.persona, primera.monto != null ? pesos(primera.monto) : null, primera.detalle]
@@ -232,9 +246,11 @@ export default function TeTocaDecidir({
         ) : (
           <div className={s.botones} data-uno="">
             {primera.motivoNo ? <span className={s.motivo}>{primera.motivoNo}</span> : null}
-            <Link href={primera.href} className={`nx-btn nx-btn--primary ${s.revisar}`}>
-              Revisar
-            </Link>
+            {puedeAbrir(primera.href) ? (
+              <Link href={primera.href} className={`nx-btn nx-btn--primary ${s.revisar}`}>
+                Revisar
+              </Link>
+            ) : null}
           </div>
         )}
       </article>
