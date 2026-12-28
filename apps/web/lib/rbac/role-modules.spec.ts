@@ -512,56 +512,15 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
   ],
   coord_admin: [
     'approvals',
-    'asistencias',
     'attendance',
-    'banking',
-    'calendar',
     'chat',
-    'companies',
-    'crm-agenda',
-    'crm-clients',
-    'crm-dashboard',
-    'crm-leads',
-    'crm-opportunities',
-    'crm-pipeline',
-    'crm-products',
-    'crm-projects',
-    'crm-quotes',
     'dashboard',
-    'documents',
-    'employee-payments',
-    'erp-almacen',
-    'erp-contabilidad',
-    'erp-costos',
-    'erp-cotizaciones',
-    'erp-documentos',
-    'erp-herramientas',
-    'erp-operativo',
-    'erp-organigrama',
-    'erp-proyectos',
-    'erp-servicios',
     'erp-vehiculos',
-    'erp-videovigilancia',
-    'expenses-admin',
-    'exports',
-    'hr',
-    'kb',
-    'kpis-equipo',
-    'kpis-hr',
     'lunch-breaks',
     'my-profile',
-    'news',
     'notifications-center',
-    'ops-activities',
-    'ops-projects',
-    'orgchart',
     'pizarra',
-    'procurement',
-    'reuniones',
-    'supervision',
-    'users',
     'viatics-admin',
-    'warehouse',
   ],
   administrativo: [
     'approvals',
@@ -1012,7 +971,7 @@ const MIN_MODULES: Partial<Record<RoleKey, number>> = {
   arquitecto: 40,
   dir_admin: 45,
   dir_operaciones: 55,
-  coord_admin: 34, // sin «Incidencias y sanciones» (24-12-2026): la API ya le negaba las multas y abre el tablero de RH
+  coord_admin: 9, // solo viáticos, vehículos y lo de cualquier empleado (Adam, 28-12-2026)
   lider_diseno: 18,
   disenador: 17,
   ceo: 90,
@@ -1141,7 +1100,6 @@ describe('el modulo se abre entero, no solo su listado', () => {
     [ROLES.ADMINISTRATIVO, '/erp/invoicing'],
     [ROLES.ADMINISTRATIVO, '/erp/warehouse'],
     [ROLES.ADMINISTRATIVO, '/erp/procurement'],
-    [ROLES.COORD_ADMIN, '/erp/procurement'],
     [ROLES.CONTABILIDAD, '/erp/invoicing'],
     [ROLES.CONTABILIDAD, '/crm/quotes'],
     [ROLES.COORD_OPERACIONES, '/crm/quotes'],
@@ -1310,7 +1268,8 @@ describe('Core · Recursos (almacen, herramientas, vehiculos, organigrama)', () 
 
   it('campo y operaciones piden herramienta y vehiculo; oficina financiera no', () => {
     const FIELD_AND_OPS = INTERNAL.filter(
-      (r) => r !== ROLES.ADMINISTRATIVO && r !== ROLES.CONTABILIDAD,
+      // Coordinación administrativa lleva vehículos, pero ni herramienta ni organigrama (Adam, 28-12-2026).
+      (r) => r !== ROLES.ADMINISTRATIVO && r !== ROLES.CONTABILIDAD && r !== ROLES.COORD_ADMIN,
     );
     for (const role of FIELD_AND_OPS) {
       expect(visibleModules(role), role).toEqual(
@@ -1334,7 +1293,6 @@ describe('Core · Recursos (almacen, herramientas, vehiculos, organigrama)', () 
       ROLES.CEO,
       ROLES.DIR_ADMIN,
       ROLES.DIR_OPERACIONES,
-      ROLES.COORD_ADMIN,
       ROLES.ADMINISTRATIVO,
       ROLES.COORD_OPERACIONES,
       ROLES.ARQUITECTO,
@@ -1419,9 +1377,10 @@ describe('Centro de control: solo la plataforma', () => {
 });
 
 describe('a dónde llevan los enlaces', () => {
+  // Coordinación administrativa no lleva actividades: no está en el ranking ni ve «Tu lugar».
   it('Desempeño lo abre todo el personal: «Tu lugar» del Inicio lleva ahí a todos', () => {
     for (const rol of ALL_ROLES.filter((r) => r !== ROLES.CLIENTE)) {
-      expect([rol, canUserAccessPath(userFor(rol), '/erp/desempeno')]).toEqual([rol, true]);
+      expect([rol, canUserAccessPath(userFor(rol), '/erp/desempeno')]).toEqual([rol, rol !== ROLES.COORD_ADMIN]);
     }
   });
 

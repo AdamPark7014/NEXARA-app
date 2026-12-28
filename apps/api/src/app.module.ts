@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ParametrosModule } from './parametros/parametros.module.js';
 import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
+import { ActividadAjenaInterceptor } from './activities/actividad-ajena.interceptor.js';
 import { PartesOcultasInterceptor } from './common/rbac/partes-ocultas.interceptor.js';
 import { AllExceptionsFilter } from './common/errors/all-exception.filter';
 import { CajaNegraModule } from './common/caja-negra/caja-negra.module';
@@ -263,6 +264,11 @@ import { DocumentosModule } from './documentos/documentos.module.js';
     {
       provide: APP_INTERCEPTOR,
       useClass: PartesOcultasInterceptor,
+    },
+    // De las actividades, ventas, finanzas y coordinación administrativa solo abren las suyas (Adam, 28-12-2026).
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: ActividadAjenaInterceptor,
     },
   ],
 })

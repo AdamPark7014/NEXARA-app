@@ -206,7 +206,7 @@ private struct HojaElegirActividad: View {
     }
 }
 
-private struct PalomaDeElegida: View {
+struct PalomaDeElegida: View {
     var body: some View {
         Image(systemName: "checkmark")
             .font(.system(size: 17, weight: .semibold))
@@ -215,7 +215,7 @@ private struct PalomaDeElegida: View {
     }
 }
 
-private struct SinNada: View {
+struct SinNada: View {
     let texto: String
 
     var body: some View {

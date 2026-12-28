@@ -20,6 +20,7 @@ import {
   type TipoOperativo,
 } from "@/lib/operativo-api";
 import { vaciaSinPermiso } from "@/lib/sin-permiso";
+import { soloSusTareas } from "@/lib/solo-sus-tareas";
 import AvisoParecido from "./AvisoParecido";
 import s from "./formularios.module.css";
 
@@ -46,9 +47,11 @@ export default function NuevaActividad({
   const [responsableId, setResponsableId] = useState<string>(user?.id ? String(user.id) : "");
   const [fecha, setFecha] = useState(hoyMexico());
   const [nota, setNota] = useState("");
-  const dePersonas = useListaDeApoyo(token || null, () => vaciaSinPermiso(listarAsignables(token!)), "las personas");
+  /** Ventas y finanzas agregan solo lo suyo: ni se les pregunta quién la lleva. */
+  const soloMia = soloSusTareas(user);
+  const dePersonas = useListaDeApoyo(soloMia ? null : token || null, () => vaciaSinPermiso(listarAsignables(token!)), "las personas");
   const deClientes = useListaDeApoyo<{ id: number; nombre: string }>(comercial ? token || null : null, () => listarClientesFinales(token!), "los clientes finales");
-  const personas = dePersonas.estado === "espera" || dePersonas.estado === "cargando" ? null : dePersonas.lista;
+  const personas = soloMia ? [] : dePersonas.estado === "espera" || dePersonas.estado === "cargando" ? null : dePersonas.lista;
   const clientes: Array<{ id: number; nombre: string }> = deClientes.lista.length || !cliente ? deClientes.lista : [cliente];
   const [parecidos, setParecidos] = useState<ClienteFinalParecido[] | null>(null);
   const [guardando, setGuardando] = useState(false);
@@ -184,16 +187,18 @@ export default function NuevaActividad({
         </>
       ) : null}
       <div className={s.dosCampos}>
-        <Field label="Quién la lleva" required>
-          <Select value={personas === null ? "" : responsableId} disabled={personas === null} onChange={(e) => setResponsableId(e.target.value)}>
-            <option value="">{personas === null ? "Cargando…" : "Elige"}</option>
-            {opcionesPersona.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.id === user?.id && p.nombre !== "Yo" ? `${p.nombre} (yo)` : p.nombre}
-              </option>
-            ))}
-          </Select>
-        </Field>
+        {soloMia ? null : (
+          <Field label="Quién la lleva" required>
+            <Select value={personas === null ? "" : responsableId} disabled={personas === null} onChange={(e) => setResponsableId(e.target.value)}>
+              <option value="">{personas === null ? "Cargando…" : "Elige"}</option>
+              {opcionesPersona.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.id === user?.id && p.nombre !== "Yo" ? `${p.nombre} (yo)` : p.nombre}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        )}
         <Field label="Para cuándo" required>
           <DateInput value={fecha} onChange={(e) => setFecha(e.target.value)} />
         </Field>

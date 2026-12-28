@@ -11,17 +11,50 @@ const donde = (s: ViaticosService, quien: object) => (s as any).buildListWhere({
 describe('pedir un viático', () => {
   it('no exige el ticket: todavía no se gasta', async () => {
     const create = jest.fn(async ({ data }: any) => ({ id: 1, ...data }));
-    const s = servicio({ viatico: { create } });
+    const s = servicio({ viatico: { create }, activity: { findFirst: jest.fn(async () => ({ project: null })) } });
     const c = new (ViaticosController as any)(s);
-    await c.create({ id: 5, permissions: ['viatics.create'], roleKey: 'ing_campo' }, 7, { destino: 'OPERATIVO', categoria: 'COMBUSTIBLE', montoSolicitado: 500, motivo: 'Gasolina' });
-    expect(create.mock.calls[0]![0].data).toMatchObject({ usuarioId: 5, destino: 'OPERATIVO', ticketEvidenciaUrl: null, estatus: 'Pendiente' });
+    await c.create({ id: 5, permissions: ['viatics.create'], roleKey: 'ing_campo' }, 7, { actividadId: 9, categoria: 'COMBUSTIBLE', montoSolicitado: 500, motivo: 'Gasolina' });
+    expect(create.mock.calls[0]![0].data).toMatchObject({ usuarioId: 5, actividadId: 9, ticketEvidenciaUrl: null, estatus: 'Pendiente' });
+  });
+
+  it('todo viático lleva una actividad que exista en la empresa (Adam, 28-12-2026); la app de antes sigue pidiendo por destino', async () => {
+    const create = jest.fn(async ({ data }: any) => ({ id: 1, ...data }));
+    const findFirst = jest.fn(async () => null);
+    const c = new (ViaticosController as any)(servicio({ viatico: { create }, activity: { findFirst } }));
+    const quien = { id: 5, permissions: ['viatics.create'], roleKey: 'ing_campo' };
+    const gasto = { destino: 'OPERATIVO', categoria: 'COMBUSTIBLE', montoSolicitado: 500, motivo: 'Gasolina' };
+    await expect((async () => c.create(quien, 7, gasto))()).rejects.toThrow('Elige la actividad');
+    await expect(c.create(quien, 7, { ...gasto, actividadId: 999 })).rejects.toThrow('ya no existe');
+    expect(findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 999, companyId: 7, deletedAt: null } }));
+    expect(create).not.toHaveBeenCalled();
+    await c.create(quien, 7, gasto, undefined, 'NexaraApp/1.5.9 (Android 14; samsung) OkHttp');
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it('al cambiar de actividad el cargo la sigue: no se queda en el proyecto de la anterior', async () => {
+    const actual = { id: 1, companyId: 7, estatus: 'Pendiente', destino: 'PROYECTO', proyectoId: 3, categoria: 'COMBUSTIBLE', actividadId: 8, projectId: 30, montoSolicitado: 500 };
+    const update = jest.fn(async ({ data }: any) => ({ ...actual, ...data }));
+    const s = servicio({
+      viatico: { findFirst: jest.fn(async () => actual), update },
+      viaticoReparto: { findMany: jest.fn(async () => []) },
+      activity: { findFirst: jest.fn(async () => ({ project: { salesProjectId: 44 } })) },
+    });
+    await s.update(1, { actividadId: 9 }, 7, 5);
+    expect(update.mock.calls[0]![0].data).toMatchObject({ actividadId: 9, destino: null, proyectoId: null, servicioClienteId: null, projectId: 44 });
   });
 
   it('la asignación en grupo lleva el destino que eligió la gestora', async () => {
     const assignLote = jest.fn();
     const c = new (ViaticosController as any)({ assignLote });
-    await c.assignLote({ id: 5 }, 7, { usuarioIds: [1, 2], categoria: 'ALIMENTACION', montoPorPersona: 500, motivo: 'Comidas', destino: 'SERVICIO', servicioClienteId: 4, foraneo: true });
-    expect(assignLote.mock.calls[0]![0]).toMatchObject({ destino: 'SERVICIO', servicioClienteId: 4, foraneo: true });
+    await c.assignLote({ id: 5 }, 7, { usuarioIds: [1, 2], actividadIds: [9], categoria: 'ALIMENTACION', montoPorPersona: 500, motivo: 'Comidas', destino: 'SERVICIO', servicioClienteId: 4, foraneo: true });
+    expect(assignLote.mock.calls[0]![0]).toMatchObject({ actividadIds: [9], destino: 'SERVICIO', servicioClienteId: 4, foraneo: true });
+  });
+
+  it('sin actividad no se asigna, ni en grupo ni a uno solo', async () => {
+    const assignLote = jest.fn();
+    const c = new (ViaticosController as any)({ assignLote });
+    await expect((async () => c.assignLote({ id: 5 }, 7, { usuarioIds: [1], categoria: 'ALIMENTACION', montoPorPersona: 500, destino: 'OPERATIVO' }))()).rejects.toThrow('Elige la actividad');
+    expect(assignLote).not.toHaveBeenCalled();
   });
 
   it('se corrige aunque se cargue a un servicio u operativo, sin actividad ni proyecto comercial', async () => {

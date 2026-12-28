@@ -184,16 +184,7 @@ struct SeccionDestinoGasto: View {
                     }
                     if llevaLiga && conForaneo { NxInsetDivider() }
                     if conForaneo {
-                        Toggle(isOn: $foraneo) {
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text("Fuera de la ciudad").font(NxType.bodyMedium).foregroundStyle(NxColors.fg)
-                                Text("Abre hospedaje y casetas.").font(NxType.bodySmall).foregroundStyle(NxColors.muted)
-                            }
-                        }
-                        .tint(NxColors.brand)
-                        .disabled(!habilitado)
-                        .padding(.horizontal, NxSpacing.screenH)
-                        .padding(.vertical, 8)
+                        FilaForaneo(foraneo: $foraneo, habilitado: habilitado)
                     }
                 }
             }
@@ -208,6 +199,25 @@ struct SeccionDestinoGasto: View {
                 eligiendo = false
             }
         }
+    }
+}
+
+/// También se pregunta con actividad: de ella sale a qué se carga, no si se viaja.
+struct FilaForaneo: View {
+    @Binding var foraneo: Bool
+    let habilitado: Bool
+
+    var body: some View {
+        Toggle(isOn: $foraneo) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Fuera de la ciudad").font(NxType.bodyMedium).foregroundStyle(NxColors.fg)
+                Text("Abre hospedaje y casetas.").font(NxType.bodySmall).foregroundStyle(NxColors.muted)
+            }
+        }
+        .tint(NxColors.brand)
+        .disabled(!habilitado)
+        .padding(.horizontal, NxSpacing.screenH)
+        .padding(.vertical, 8)
     }
 }
 

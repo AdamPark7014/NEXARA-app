@@ -24,10 +24,8 @@ struct NuevoViaticoView: View {
     /// Sin elegir al abrir: con «Comidas» puesta de antemano, el taxi se iba a comidas.
     @State private var categoriaElegida = ""
     @State private var motivo = ""
-    @State private var destino: DestinoGasto?
-    @State private var eleccion: OpcionDestino?
+    @State private var actividad: [ActividadAsignable] = []
     @State private var foraneo = false
-    @State private var opciones: OpcionesDestino?
     @State private var rubros = DestinoGastoRules.rubros(foraneo: false)
     @State private var ticket: CapturedGeoPhoto?
     @State private var camara = false
@@ -36,27 +34,19 @@ struct NuevoViaticoView: View {
 
     private var centavos: Int { Dinero.parsearCentavos(importe) ?? 0 }
     private var categoria: String { rubros.contains { $0.clave == categoriaElegida } ? categoriaElegida : "" }
-    private var proyectoId: Int? { destino == .proyecto ? eleccion?.id : nil }
-    private var clienteId: Int? { destino == .servicio ? eleccion?.id : nil }
-    private var elegido: DestinoElegido? {
-        DestinoGastoRules.elegido(destino, proyectoId: proyectoId, clienteId: clienteId, foraneo: foraneo)
-    }
 
     private var completo: Bool {
-        centavos > 0 && !motivo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && elegido != nil && !categoria.isEmpty
+        centavos > 0 && !motivo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !actividad.isEmpty && !categoria.isEmpty
     }
 
     /// Lo primero que falta, en una frase: es lo que dice «Pedir» mientras esté apagado.
     private var falta: String? {
         if importe.trimmingCharacters(in: .whitespaces).isEmpty || centavos <= 0 { return "Captura cuánto necesitas" }
-        if let f = DestinoGastoRules.falta(destino, proyectoId: proyectoId, clienteId: clienteId) { return f }
+        if actividad.isEmpty { return "Elige la actividad a la que se carga" }
         if motivo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "Escribe el motivo" }
         if categoria.isEmpty { return "Elige el tipo de gasto" }
         return nil
     }
-
-    @MainActor
-    private func leerOpciones() async { opciones = await ViaticosRepository.shared.opcionesDestino() }
 
     var body: some View {
         NxSheet(
@@ -88,14 +78,8 @@ struct NuevoViaticoView: View {
                     )
                 }
 
-                SeccionDestinoGasto(
-                    destino: $destino,
-                    eleccion: $eleccion,
-                    foraneo: $foraneo,
-                    opciones: opciones,
-                    habilitado: !enviando,
-                    titulo: "Cargo a"
-                ) { Task { await leerOpciones() } }
+                CampoActividadDelGasto(elegidas: $actividad, habilitado: !enviando, terminadas: true)
+                NxFormGroup { FilaForaneo(foraneo: $foraneo, habilitado: !enviando) }
 
                 NxFormChips(
                     header: "Tipo de gasto",
@@ -123,7 +107,6 @@ struct NuevoViaticoView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .task { await leerOpciones() }
         .task(id: foraneo) { rubros = await ViaticosRepository.shared.rubros(foraneo: foraneo) }
         .fullScreenCover(isPresented: $camara) {
             GeoPhotoCaptureView(
@@ -146,7 +129,7 @@ struct NuevoViaticoView: View {
 
     /// Mientras falle, la pantalla se queda con lo que la persona tecleó.
     private func pedir() {
-        guard completo, let elegido, !enviando else { return }
+        guard completo, !enviando else { return }
         enviando = true
         error = nil
         Task {
@@ -155,7 +138,9 @@ struct NuevoViaticoView: View {
                     centavos: centavos,
                     motivo: motivo,
                     categoria: categoria,
-                    destino: elegido,
+                    actividadId: actividad.first?.id,
+                    destino: nil,
+                    foraneo: foraneo,
                     ticket: ticket
                 )
                 enviando = false

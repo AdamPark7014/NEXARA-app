@@ -253,7 +253,7 @@ describe('ActivitiesController', () => {
         COMPANY_ID,
         { responsableId: 21, creadoPorId: 30 } as any,
       ),
-    ).rejects.toThrow('No tienes permisos para asignar actividades a otra persona');
+    ).rejects.toThrow('Solo puedes agregar tareas para ti');
     expect(spy).not.toHaveBeenCalled();
   });
 });

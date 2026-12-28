@@ -6,6 +6,7 @@ import { FileInterceptor, FilesInterceptor } from '../common/files/interceptores
 import { RBAC, RbacGuard } from '../common/rbac.guard.js';
 import { CurrentUser } from '../common/current-user.decorator.js';
 import { CurrentCompanyId } from '../common/tenant/current-company.decorator.js';
+import { exigirActividad } from '../asignaciones/acceso-asignar.js';
 import { PERMISSIONS } from '../common/permissions.js';
 import { getUploadSubdir } from '../common/upload-paths.js';
 import { veTodoCostos } from '../costos/costos-acceso.js';
@@ -83,6 +84,7 @@ export class VehiculosEstatusController {
   @Post('prestamos/asignar')
   @RBAC({ permissions: [PERMISSIONS.VEHICLES_REVIEW] })
   async asignar(@CurrentUser() user: any, @CurrentCompanyId() companyId: number | null, @Body() body: any) {
+    exigirActividad(body?.actividadId);
     const quien = { id: Number(user.id), nombre: user.nombre ?? null, rol: user?.roleKey ?? user?.role?.orgRoleKey ?? null };
     const { datos, rastro } = await this.estatus.prepararAsignacion(companyId, body ?? {}, quien);
     const prestamo = await this.vehicles.create(datos, companyId, rastro);

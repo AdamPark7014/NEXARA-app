@@ -5,6 +5,7 @@ import { seccionDeProyecto } from './documento-de-proyecto.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { PERMISSIONS } from '../../common/permissions.js';
 import { getUploadSubdir } from '../../common/upload-paths.js';
+import { soloSusTareas } from '../../common/rbac/solo-lo-suyo.js';
 import { esDeTodaLaEmpresa } from '../../me/equipo-alcance.js';
 import { tieneVistaPreviaHtml, tipoDeDocumento, vistaPreviaHtml } from '../../common/files/vista-previa-documento.js';
 
@@ -140,7 +141,7 @@ export class ActivityAttachmentsService {
   }
 
   private esGestor(actor: Actor): boolean {
-    return esDeTodaLaEmpresa(actor) || (actor.permissions ?? []).includes(PERMISSIONS.ACTIVITIES_MANAGE);
+    return esDeTodaLaEmpresa(actor) || (!soloSusTareas(actor) && (actor.permissions ?? []).includes(PERMISSIONS.ACTIVITIES_MANAGE));
   }
 
   private esDelEquipo(actor: Actor, act: Awaited<ReturnType<ActivityAttachmentsService['actividad']>>): boolean {

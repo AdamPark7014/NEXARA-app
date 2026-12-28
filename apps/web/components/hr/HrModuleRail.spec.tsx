@@ -32,12 +32,12 @@ describe("pestañas de Recursos Humanos", () => {
     ]);
   });
 
-  it("Coordinación Administrativa no ve lo que no puede abrir", () => {
+  it("Coordinación Administrativa ya no abre nada de Recursos Humanos (Adam, 28-12-2026): la fila no sale", () => {
     sesion.user = { id: 3, roleKey: "coord_admin", nombre: "Persona Demo" };
 
     render(<HrModuleRail />);
 
-    expect(pestañas()).toEqual(["Plantilla", "Organigrama", "Indicadores"]);
+    expect(screen.queryAllByRole("link")).toHaveLength(0);
   });
 
   it("marca la sección en la que se está", () => {

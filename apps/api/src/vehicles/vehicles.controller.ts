@@ -2,6 +2,7 @@
 import {
   Controller,
   Get,
+  Headers,
   Post,
   Patch,
   Delete,
@@ -41,6 +42,7 @@ import {
   type EntradaChecklist,
 } from './checklist-entrega.js';
 import { CAMPO_VIDEO_VUELTA, SLOTS_GUIADA, esCapturaGuiada, leerMetaGuiada } from './captura-guiada.js';
+import { appSinSelectorDeActividad, exigirActividad } from '../asignaciones/acceso-asignar.js';
 import { accesoVehiculos } from './acceso-vehiculos.js';
 import { DanosVehiculoService } from './danos-vehiculo.service.js';
 import type { ActorVehiculo, EntradaCaptura } from './vehicles.service.js';
@@ -204,8 +206,10 @@ export class VehiclesController {
     @CurrentUser() user: any,
     @Body() body: any,
     @CurrentCompanyId() companyId: number | null,
+    @Headers('user-agent') agente?: string,
   ) {
-    // Con destino (proyecto, servicio u operativo) ya no hace falta actividad (Adam, 13-12-2026).
+    // Todo uso de vehículo lleva su actividad (Adam, 28-12-2026); las apps de antes mandan solo el destino.
+    if (!appSinSelectorDeActividad(agente)) exigirActividad(body.actividadId);
     const actividadId = Number(body.actividadId) || null;
     if (!actividadId && !body.destino) {
       throw new BadRequestException('Di si el vehículo es para un proyecto, un servicio u operativo');
@@ -655,7 +659,9 @@ export class VehiclesController {
     @Body() body: any,
     @UploadedFiles() uploaded: Record<string, any[]>,
     @CurrentCompanyId() companyId: number | null,
+    @Headers('user-agent') agente?: string,
   ) {
+    if (!appSinSelectorDeActividad(agente)) exigirActividad(body?.actividadId);
     return this.vehiclesService.checkoutAsset(+id, actorVehiculo(user), entradaCaptura(uploaded, body, user), companyId, {
       actividadId: body?.actividadId,
       encargadoId: body?.encargadoId,

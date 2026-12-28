@@ -45,11 +45,11 @@ const PERSONAS = [
 ];
 
 const ACTIVIDADES = [
-  { id: 101, anNumber: "AN-101", titulo: "Mantenimiento Plaza Norte" },
-  { id: 102, anNumber: "AN-102", titulo: "Cámaras Hotel Centro" },
-  { id: 103, anNumber: "AN-103", titulo: "Acceso Escuela Sur" },
-  { id: 104, anNumber: "AN-104", titulo: "Ronda Tehuacán" },
-  { id: 105, anNumber: "AN-105", titulo: "Revisión Puebla" },
+  { id: 101, folio: "AN-101", titulo: "Mantenimiento Plaza Norte" },
+  { id: 102, folio: "AN-102", titulo: "Cámaras Hotel Centro" },
+  { id: 103, folio: "AN-103", titulo: "Acceso Escuela Sur" },
+  { id: 104, folio: "AN-104", titulo: "Ronda Tehuacán" },
+  { id: 105, folio: "AN-105", titulo: "Revisión Puebla" },
 ];
 
 type Llamada = { url: string; method: string; body: Record<string, unknown> | null };
@@ -93,7 +93,8 @@ function servidor(respuestaLote?: unknown) {
         );
       }
       if (l.url.includes("users/assignable")) return json(PERSONAS);
-      if (l.url.includes("activities")) return json(ACTIVIDADES);
+      if (l.url.includes("asignaciones/actividades")) return json(ACTIVIDADES);
+      if (l.url.includes("activities")) return json([]);
       if (l.url.includes("viatics/panel/destinos")) return json({ destinos: [], personas: [], proyectos: [{ id: 5, title: "Plaza Norte" }] });
       if (l.url.includes("viatics/panel/rubros")) return json({ rubros: [{ clave: "ALIMENTACION", etiqueta: "Comidas", soloForaneo: false }, { clave: "CASETA", etiqueta: "Casetas", soloForaneo: true }] });
       if (l.url.includes("servicios/opciones")) return json([]);
@@ -110,6 +111,7 @@ async function abrirAsignacion(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByRole("button", { name: "Asignar viático" }));
   const modal = await screen.findByRole("dialog");
   await within(modal).findByRole("button", { name: /Ada Lovelace/ });
+  await within(modal).findByRole("button", { name: /AN-101/ });
   return modal;
 }
 
@@ -175,7 +177,7 @@ describe("asignación de viáticos en lote", () => {
     // Recién abierto no falta una cosa: faltan las tres, y se dicen todas.
     expect(confirmar).toBeDisabled();
     expect(within(modal).getByText(/Para poder asignar/)).toHaveTextContent(
-      "elige al menos un beneficiario; captura el monto por persona; di si es de un proyecto, de un servicio u operativo",
+      "elige al menos un beneficiario; captura el monto por persona; elige la actividad a la que se carga",
     );
 
     // Con beneficiarios pero sin monto, sigue sin poder mandarse.
@@ -185,21 +187,17 @@ describe("asignación de viáticos en lote", () => {
       "captura el monto por persona",
     );
 
-    // Con monto pero sin actividad ni proyecto, tampoco: es regla del servidor.
+    // Con monto pero sin actividad, tampoco (Adam, 28-12-2026): es regla del servidor.
     await user.type(within(modal).getByLabelText(/Monto por persona/), "800");
     expect(confirmar).toBeDisabled();
     expect(within(modal).getByText(/Para poder asignar/)).toHaveTextContent(
-      "di si es de un proyecto, de un servicio u operativo",
+      "elige la actividad a la que se carga",
     );
 
-    // De un proyecto: falta decir cuál. No hace falta elegir actividades.
-    await user.click(within(modal).getByRole("button", { name: "Proyecto" }));
-    expect(confirmar).toBeDisabled();
-    await user.selectOptions(await within(modal).findByRole("combobox", { name: /Proyecto/ }), "5");
+    // Con la actividad basta: de ella sale a qué se carga y no se vuelve a preguntar.
+    await elegir(user, listaDe(modal, "actividades"), /AN-101/);
     expect(confirmar).toBeEnabled();
-    // Operativo no pide nada más.
-    await user.click(within(modal).getByRole("button", { name: "Operativo" }));
-    expect(confirmar).toBeEnabled();
+    expect(within(modal).queryByText("A qué se carga")).toBeNull();
 
     // Y si se quita el único beneficiario, vuelve a bloquearse.
     await user.click(within(modal).getByRole("button", { name: "Quitar Ada Lovelace" }));

@@ -60,6 +60,8 @@ export type ChecklistPayload = {
   meta: Record<string, MetaFoto>;
   odometroKm: number;
   combustible: string;
+  /** A qué trabajo va la unidad, al tomarla directo del inventario. */
+  actividadId?: number;
 };
 
 /* ── Tipos de la API ─────────────────────────────────────────────────── */
@@ -351,6 +353,7 @@ export function construirChecklistForm(payload: ChecklistPayload): FormData {
   form.append("meta", JSON.stringify(meta));
   form.append("odometroKm", String(Math.trunc(payload.odometroKm)));
   form.append("combustible", payload.combustible);
+  if (payload.actividadId) form.append("actividadId", String(payload.actividadId));
   return form;
 }
 

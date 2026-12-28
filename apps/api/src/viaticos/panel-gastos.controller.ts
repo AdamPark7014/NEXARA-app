@@ -57,7 +57,7 @@ export class PanelGastosController {
    * Liz paga y sube la evidencia del envío (Adam, 13-12-2026). Mismo permiso que «marcar pagado»: genera la póliza.
    */
   @Post(':id/pagar')
-  @RBAC({ permissions: [PERMISSIONS.CONTABILIDAD_MANAGE] })
+  @RBAC({ anyPermissions: [PERMISSIONS.VIATICS_PAY, PERMISSIONS.CONTABILIDAD_MANAGE] })
   @UseInterceptors(FileInterceptor('comprobante', { dest: getUploadSubdir(__dirname, 'viatics'), limits: { fileSize: 12 * 1024 * 1024 } }))
   pagar(
     @Param('id', ParseIntPipe) id: number,

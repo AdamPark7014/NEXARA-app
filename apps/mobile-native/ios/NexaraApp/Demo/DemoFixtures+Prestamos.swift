@@ -16,12 +16,13 @@ extension DemoStore {
     func fxAsignaciones(_ parts: [String]) -> Any {
         if parts.last == "actividades" {
             return [
-                dj(["id": 9001, "folio": "NEX-AN-5154", "titulo": "Revisión de cámaras", "fecha": iso(180), "de": "Hotel Casa Azul"]),
-                dj(["id": 9002, "folio": "NEX-AN-5161", "titulo": "Instalar control de acceso", "fecha": iso(1620), "de": "Clínica Santa Elena"]),
+                dj(["id": 9001, "folio": "NEX-AN-5154", "titulo": "Revisión de cámaras", "fecha": iso(180), "de": "Hotel Casa Azul", "responsable": DemoData.person(102).nombre]),
+                dj(["id": 9002, "folio": "NEX-AN-5161", "titulo": "Instalar control de acceso", "fecha": iso(1620), "de": "Clínica Santa Elena", "responsable": DemoData.person(103).nombre]),
             ]
         }
         return dj([
             "puede": dj(["vehiculo": true, "viatico": true, "herramienta": true, "material": true]),
+            "solicitarA": dj(["id": 102, "nombre": DemoData.person(102).nombre]),
             "personas": [102, 103, 104].map { id -> DemoJSON in
                 dj(["id": id, "nombre": DemoData.person(id).nombre, "puesto": DemoData.person(id).puesto])
             },

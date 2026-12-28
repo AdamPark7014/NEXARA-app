@@ -1,6 +1,7 @@
 import { workClock, workDayEnd } from '../common/time/workday.js';
 import { ROLE_TIER, type RoleKey } from '../common/rbac/roles.v2.js';
 import { isCeoEquivalentEmail } from '../common/platform-accounts.js';
+import { sinEvidenciaAjena } from '../common/rbac/solo-lo-suyo.js';
 import { ROLES, ROLES_ENCARGADOS_DE_AREA } from '../common/rbac/roles.v2.js';
 
 /**
@@ -30,6 +31,7 @@ export type RevisorEvidencias = {
 
 /** Dirección, consola y quien tiene `evidences.review` revisan a cualquiera de la empresa. */
 export function revisaTodo(viewer: RevisorEvidencias): boolean {
+  if (sinEvidenciaAjena(viewer)) return false;
   const email = (viewer.email || '').trim().toLowerCase();
   const perms = new Set((viewer.permissions ?? []).map(String));
   return (
@@ -68,6 +70,8 @@ export function reglaDeRevision<T extends EslabonRevision>(opts: {
   jefesDe: Map<number, Set<number>>;
   /** Rango (`ROLE_TIER`) por persona. Con él, el responsable solo revisa a quien es de su rango o menor. */
   rangos?: Map<number, number>;
+  /** Quien mira no ve evidencia de nadie más (Lizeth): tampoco la revisa, aunque la actividad sea suya. */
+  soloLaSuya?: boolean;
 }) {
   const { viewerId, todo, esResponsable, despacho, cadena, jefesDe, rangos } = opts;
   // Auditoría 19-12: un técnico responsable no aprueba la evidencia de su jefe o de alguien de más rango.
@@ -87,6 +91,7 @@ export function reglaDeRevision<T extends EslabonRevision>(opts: {
   };
   const reparte = (m: T) => despacho && String(m.rol) === 'LEAD';
   const puedeRevisar = (m: T) =>
+    !opts.soloLaSuya &&
     m.userId !== viewerId &&
     !reparte(m) &&
     (todo || responsableSobre(m) || Boolean(jefesDe.get(m.userId)?.has(viewerId)) || encimaDe(m));

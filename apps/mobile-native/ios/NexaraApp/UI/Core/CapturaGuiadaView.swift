@@ -33,6 +33,7 @@ final class CapturaGuiadaModelo: ObservableObject {
     @Published private(set) var odometro = ""
     @Published private(set) var combustible: NivelCombustible?
     @Published var actividadId: Int?
+    @Published var actividadTitulo: String?
     @Published var forzarKm = false
     /// La persona prefirió escribir los datos a mano (no se manda la foto a la IA).
     @Published var aMano = false
@@ -379,6 +380,7 @@ final class CapturaGuiadaModelo: ObservableObject {
             lecturaKm: lecturaIa?.odometroKm,
             lecturaPct: lecturaIa?.combustiblePct,
             actividadId: actividadId,
+            actividadTitulo: actividadTitulo,
             video: videoGuardado,
             tomas: tomasGuardadas
         ))
@@ -401,6 +403,7 @@ final class CapturaGuiadaModelo: ObservableObject {
         odometro = ""
         combustible = nil
         actividadId = nil
+        actividadTitulo = nil
         forzarKm = false
         lectura = .sinFoto
         lecturaIa = nil
@@ -437,6 +440,7 @@ final class CapturaGuiadaModelo: ObservableObject {
         odometroEscrito = guardado.odometroEscrito
         nivelEscrito = guardado.nivelEscrito
         actividadId = guardado.actividadId
+        actividadTitulo = guardado.actividadTitulo
         if guardado.lecturaKm != nil || guardado.lecturaPct != nil {
             lecturaIa = CapturaGuiadaRules.LecturaIa(odometroKm: guardado.lecturaKm, combustiblePct: guardado.lecturaPct)
             lectura = .leida
@@ -474,8 +478,6 @@ struct CapturaGuiadaView: View {
     let accion: ChecklistVehiculoAccion
     let vehiculo: String
     let encabezadoRegreso: [String]?
-    /// Para la salida de inventario: la actividad a la que va la unidad.
-    let actividades: [MyActivityItem]
     /// Se llama cuando el API aceptó la captura.
     let onDone: () -> Void
 
@@ -491,13 +493,11 @@ struct CapturaGuiadaView: View {
         vehiculoId: Int?,
         odometroInicio: Int? = nil,
         encabezadoRegreso: [String]? = nil,
-        actividades: [MyActivityItem] = [],
         onDone: @escaping () -> Void
     ) {
         self.accion = accion
         self.vehiculo = vehiculo
         self.encabezadoRegreso = encabezadoRegreso
-        self.actividades = actividades
         self.onDone = onDone
         _modelo = StateObject(wrappedValue: CapturaGuiadaModelo(
             accion: accion,
@@ -763,42 +763,17 @@ struct CapturaGuiadaView: View {
 
     /// Salida de inventario: la API pide la actividad a la que va la unidad.
     private var selectorActividad: some View {
-        NxFormGroup(
-            header: "¿Para qué actividad?",
-            footer: actividades.isEmpty ? "Necesitas una actividad abierta para sacar una unidad." : nil
-        ) {
-            NxFormRow("Actividad", trailing: {
-                Menu {
-                    ForEach(actividades) { actividad in
-                        Button(etiqueta(actividad)) { modelo.actividadId = actividad.id }
-                    }
-                } label: {
-                    HStack(spacing: 4) {
-                        Text(textoActividad)
-                            .font(NxType.bodyMedium)
-                            .foregroundStyle(actividades.isEmpty ? NxColors.muted : NxColors.brandText)
-                            .lineLimit(2)
-                            .multilineTextAlignment(.trailing)
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(NxColors.muted)
-                            .accessibilityHidden(true)
-                    }
-                    .frame(maxWidth: 220, minHeight: NxMetrics.minTap, alignment: .trailing)
-                    .contentShape(Rectangle())
-                }
-                .disabled(modelo.enviando || actividades.isEmpty)
-            })
-        }
+        CampoActividadDelGasto(elegidas: actividadElegida, habilitado: !modelo.enviando)
     }
 
-    private func etiqueta(_ actividad: MyActivityItem) -> String {
-        CapturaGuiadaFlujoRules.etiquetaActividad(id: actividad.id, anNumber: actividad.anNumber, titulo: actividad.titulo)
-    }
-
-    private var textoActividad: String {
-        if let elegida = actividades.first(where: { $0.id == modelo.actividadId }) { return etiqueta(elegida) }
-        return actividades.isEmpty ? "Sin actividades abiertas" : "Elegir"
+    private var actividadElegida: Binding<[ActividadAsignable]> {
+        Binding(
+            get: { modelo.actividadId.map { [ActividadAsignable(id: $0, titulo: modelo.actividadTitulo)] } ?? [] },
+            set: { nuevas in
+                modelo.actividadId = nuevas.first?.id
+                modelo.actividadTitulo = nuevas.first.map(AsignarReglas.titulo)
+            }
+        )
     }
 
     // MARK: Pasos 2 a 5: una foto cada uno

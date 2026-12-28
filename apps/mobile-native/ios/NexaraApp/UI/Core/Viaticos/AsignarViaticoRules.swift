@@ -3,12 +3,12 @@ import Foundation
 /// Lo que se manda a `viatics/assign/lote`. `centavos` es lo de cada persona; las fechas van `yyyy-MM-dd` o vacías.
 struct AsignacionDeViatico: Equatable {
     var personas: [Int]
-    /// `nil` cuando va ligado a una actividad: se carga a lo que diga ella.
-    var destino: DestinoElegido?
+    /// Siempre va ligado a una actividad: de ella sale a qué se carga.
+    var actividades: [Int]
     var centavos: Int
     var categoria: String
     var motivo = ""
-    var actividades: [Int] = []
+    var foraneo = false
     var vehiculoId: Int?
     var desde = ""
     var hasta = ""
@@ -21,11 +21,11 @@ enum AsignarViaticoRules {
 
     /// Lo primero que falta, en una frase; `nil` si ya se puede asignar. El concepto es opcional, como en la web.
     static func falta(
-        personas: [Int], destino: DestinoElegido?, centavos: Int, desde: String = "", hasta: String = "", conActividad: Bool = false
+        personas: [Int], actividades: [Int], centavos: Int, desde: String = "", hasta: String = ""
     ) -> String? {
         if personas.isEmpty { return "Elige a quién se le asigna" }
         if personas.count > maxPersonas { return "Son demasiadas personas: hasta \(maxPersonas) a la vez" }
-        if destino == nil, !conActividad { return "Di si es de un proyecto, de un servicio u operativo" }
+        if actividades.isEmpty { return "Elige la actividad a la que se carga" }
         if centavos <= 0 { return "Captura cuánto recibe cada quien" }
         if !desde.isEmpty, !hasta.isEmpty, hasta < desde { return "El periodo termina antes de empezar" }
         return nil

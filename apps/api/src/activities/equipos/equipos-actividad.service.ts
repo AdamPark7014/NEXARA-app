@@ -2,6 +2,7 @@ import { BadRequestException, ForbiddenException, Injectable, NotFoundException 
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { assertCompanyAccess, companyWhere, requireCompanyId } from '../../common/tenant/tenant-scope.js';
 import { PERMISSIONS } from '../../common/permissions.js';
+import { soloSusTareas } from '../../common/rbac/solo-lo-suyo.js';
 import {
   EQUIPOS_BASE,
   FAMILIAS_EQUIPO,
@@ -24,7 +25,7 @@ export type EquipoDelCatalogo = {
 
 export type EquipoEntrada = { clave?: string | null; familia?: string; nombre?: string; cantidad?: number };
 
-type QuienPide = { id?: number | null; permissions?: string[] | null; isSuperAdmin?: boolean | null };
+type QuienPide = { id?: number | null; permissions?: string[] | null; isSuperAdmin?: boolean | null; roleKey?: string | null; email?: string | null };
 
 const MAX_EQUIPOS = 40;
 
@@ -205,7 +206,8 @@ export class EquiposActividadService {
   async guardarValores(activityId: number, filaId: number, companyId: number | null | undefined, quien: QuienPide, valores: unknown) {
     const a = await this.actividad(activityId, companyId);
     const permisos = quien.permissions ?? [];
-    const revisa = quien.isSuperAdmin || permisos.includes(PERMISSIONS.EVIDENCES_REVIEW) || permisos.includes(PERMISSIONS.ACTIVITIES_MANAGE);
+    const revisa =
+      quien.isSuperAdmin || (!soloSusTareas(quien) && (permisos.includes(PERMISSIONS.EVIDENCES_REVIEW) || permisos.includes(PERMISSIONS.ACTIVITIES_MANAGE)));
     if (!revisa) {
       const esResponsable = a.responsableId != null && Number(a.responsableId) === Number(quien.id);
       const asignado = esResponsable

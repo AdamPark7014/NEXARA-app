@@ -2,6 +2,16 @@ import Foundation
 
 /// Operativo (reestructura 14-12): lo que se pinta de `operativo-reglas.ts`. Espejo de Android `OperativoRules.kt`;
 /// pruebas en `OperativoRulesTests`.
+/// Lizeth, ventas y finanzas agregan tareas solo para sí mismas (Adam, 28-12-2026). Lo exige la API: `soloSusTareas`.
+enum SoloSusTareasRules {
+    static let roles: Set<String> = [RolePanelMatrix.coordAdmin, RolePanelMatrix.administrativo, RolePanelMatrix.coordVentas, RolePanelMatrix.vendedor]
+
+    static func aplica(_ user: SessionUser?) -> Bool {
+        guard let user, !user.isSuperAdmin, !CoreOrg.ceoEquivalentEmails.contains(CoreOrg.normalized(user.email)) else { return false }
+        return roles.contains(RolePanelMatrix.canonicalRoleKey(roleKey: user.roleKey, orgRoleKey: user.orgRoleKey, roleDisplayName: user.role) ?? "")
+    }
+}
+
 enum OperativoRules {
     enum Vista: String, CaseIterable {
         case tareas = "Tareas"

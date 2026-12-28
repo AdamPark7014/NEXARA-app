@@ -17,6 +17,10 @@ class AsignarRulesTest {
         val a = ActividadAsignableDto(id = 7, folio = "AN-0042", titulo = "Cambio de cámaras", fecha = "2026-12-28T20:00:00.000Z", de = "IPADE")
         assertEquals("Cambio de cámaras", AsignarRules.tituloDe(a))
         assertEquals("IPADE · lun 28 dic · AN-0042", AsignarRules.detalleDe(a))
+        assertEquals(
+            "IPADE · Marco Ruiz · lun 28 dic · Terminada · AN-0042",
+            AsignarRules.detalleDe(a.copy(responsable = "Marco Ruiz", terminada = true)),
+        )
         assertEquals("AN-0042", AsignarRules.tituloDe(a.copy(titulo = " ")))
         assertEquals("Actividad 7", AsignarRules.tituloDe(ActividadAsignableDto(id = 7)))
         assertNull(AsignarRules.detalleDe(ActividadAsignableDto(id = 7)))

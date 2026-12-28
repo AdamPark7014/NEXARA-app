@@ -4,22 +4,21 @@ import XCTest
 /// Asignar a varias personas y facturar un ticket desde el teléfono (24-12-2026). Espejo de `AsignarViaticoRulesTest` y
 /// `FacturarTicketRulesTest` de Android.
 final class AsignarYFacturarViaticosTests: XCTestCase {
-    private let op = DestinoElegido(destino: .operativo)
     private let hoy = "2026-12-24"
 
-    func testPidePersonasDestinoEImporteYElConceptoEsOpcional() {
-        XCTAssertNil(AsignarViaticoRules.falta(personas: [1], destino: op, centavos: 100))
-        XCTAssertNotNil(AsignarViaticoRules.falta(personas: [], destino: op, centavos: 100))
-        XCTAssertNotNil(AsignarViaticoRules.falta(personas: [1], destino: nil, centavos: 100))
-        XCTAssertNotNil(AsignarViaticoRules.falta(personas: [1], destino: op, centavos: 0))
-        XCTAssertNotNil(AsignarViaticoRules.falta(personas: Array(1...51), destino: op, centavos: 100))
-        XCTAssertNotNil(AsignarViaticoRules.falta(personas: [1], destino: op, centavos: 100, desde: hoy, hasta: "2026-12-20"))
-        XCTAssertNil(AsignarViaticoRules.falta(personas: [1], destino: op, centavos: 100, desde: hoy, hasta: hoy))
+    func testPidePersonasActividadEImporteYElConceptoEsOpcional() {
+        XCTAssertNil(AsignarViaticoRules.falta(personas: [1], actividades: [7], centavos: 100))
+        XCTAssertNotNil(AsignarViaticoRules.falta(personas: [], actividades: [7], centavos: 100))
+        XCTAssertNotNil(AsignarViaticoRules.falta(personas: [1], actividades: [], centavos: 100))
+        XCTAssertNotNil(AsignarViaticoRules.falta(personas: [1], actividades: [7], centavos: 0))
+        XCTAssertNotNil(AsignarViaticoRules.falta(personas: Array(1...51), actividades: [7], centavos: 100))
+        XCTAssertNotNil(AsignarViaticoRules.falta(personas: [1], actividades: [7], centavos: 100, desde: hoy, hasta: "2026-12-20"))
+        XCTAssertNil(AsignarViaticoRules.falta(personas: [1], actividades: [7], centavos: 100, desde: hoy, hasta: hoy))
     }
 
-    func testDesdeUnaActividadNoSePreguntaAQueSeCarga() {
-        XCTAssertNil(AsignarViaticoRules.falta(personas: [1], destino: nil, centavos: 100, conActividad: true))
-        XCTAssertNotNil(AsignarViaticoRules.falta(personas: [1], destino: nil, centavos: 0, conActividad: true))
+    func testUnaOVariasActividadesBastan() {
+        XCTAssertNil(AsignarViaticoRules.falta(personas: [1], actividades: [7, 8], centavos: 100))
+        XCTAssertNotNil(AsignarViaticoRules.falta(personas: [1], actividades: [7], centavos: 0))
     }
 
     func testLoQueAsignaDireccionYaSaleAutorizado() {

@@ -7,7 +7,7 @@ enum FormatosRules {
     private static let visiblesDesde: Date = AttendanceClock.parse("2026-11-06T12:00:00Z") ?? .distantFuture
 
     private static let roles: Set<String> = [
-        "ceo", "dir_admin", "dir_operaciones", "arquitecto", "coord_operaciones", "coord_admin", "enc_soporte",
+        "ceo", "dir_admin", "dir_operaciones", "arquitecto", "coord_operaciones", "enc_soporte",
         "superadmin",
     ]
 

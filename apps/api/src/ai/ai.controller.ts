@@ -16,6 +16,7 @@ import { FileInterceptor } from '../common/files/interceptores-subida.js';
 import { AiTriageService } from './ai-triage.service.js';
 import { RBAC, RbacGuard } from '../common/rbac.guard.js';
 import { PERMISSIONS } from '../common/permissions.js';
+import { sinEvidenciaAjena } from '../common/rbac/solo-lo-suyo.js';
 import { CurrentCompanyId } from '../common/tenant/current-company.decorator.js';
 import { CurrentUser } from '../common/current-user.decorator.js';
 import { AsistenteActividadesService } from './asistente/asistente-actividades.service.js';
@@ -61,7 +62,8 @@ export class AiController {
    */
   @Post('revision/actividad/:id')
   @RBAC({ anyPermissions: [PERMISSIONS.EVIDENCES_REVIEW, PERMISSIONS.ACTIVITIES_MANAGE] })
-  revisarActividad(@Param('id', ParseIntPipe) id: number, @CurrentCompanyId() companyId: number | null) {
+  revisarActividad(@Param('id', ParseIntPipe) id: number, @CurrentCompanyId() companyId: number | null, @CurrentUser() user?: any) {
+    if (sinEvidenciaAjena(user)) throw new ForbiddenException('No revisas evidencias de otras personas');
     return this.revision.revisar(id, requireCompanyId(companyId));
   }
 

@@ -71,6 +71,7 @@ import {
   MOTIVO_MINIMO,
 } from './activity-superiors.js';
 import { PERMISSIONS } from '../common/permissions.js';
+import { soloSusTareas } from '../common/rbac/solo-lo-suyo.js';
 import { esAutoasignacion, parametrosCambiados } from './tiempo-entrega.js';
 import { TiemposActividadService } from './tiempos-actividad.service.js';
 import { normalizarMomento, normalizarMomentos, progresoDeCampos, type Momento } from './evidence/evidence-fields.helpers.js';
@@ -1701,6 +1702,14 @@ export class ActivitiesService {
     actor: { id?: number; email?: string | null; roleKey?: string | null; isSuperAdmin?: boolean; permissions?: string[] | null } | undefined,
     companyId?: number | null,
   ) {
+    if (soloSusTareas(actor)) {
+      const suya = await this.prisma.activity.findFirst({
+        where: { id, responsableId: Number(actor?.id) || -1, ...companyWhere(companyId ?? null) },
+        select: { id: true },
+      });
+      if (!suya) throw new ForbiddenException('Solo puedes corregir tus propias tareas');
+      return;
+    }
     if (actor?.isSuperAdmin || actor?.permissions?.includes(PERMISSIONS.ACTIVITIES_MANAGE)) return;
     if (!esRecursosHumanos(actor)) throw new ForbiddenException('No tienes permiso para corregir actividades');
     const chain = await loadActivityChain(this.prisma, id, companyId);

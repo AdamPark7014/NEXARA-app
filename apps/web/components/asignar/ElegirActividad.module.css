@@ -1,0 +1,108 @@
+/* Elegir la actividad a la que se carga un gasto. Solo tokens --ui-*. */
+
+.todo {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: var(--ui-s2);
+  min-width: 0;
+  justify-items: start;
+}
+
+.todo > * {
+  max-width: 100%;
+}
+
+.titulo {
+  font-size: var(--ui-text-sm);
+  font-weight: 600;
+  color: var(--ui-fg-2);
+}
+
+.elegidas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lista,
+.solicitar {
+  width: 100%;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+}
+
+.lista {
+  max-height: 232px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.opcion {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--ui-fg);
+  font: inherit;
+  font-size: var(--ui-text-sm);
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+
+.opcion + .opcion {
+  border-top: 1px solid var(--ui-border-subtle);
+}
+
+.opcion:hover:not(:disabled),
+.opcion:active:not(:disabled),
+.opcion[aria-pressed="true"] {
+  background: var(--ui-hover);
+}
+
+.opcion[aria-pressed="true"] .nombre {
+  font-weight: 600;
+}
+
+.opcion:focus-visible {
+  outline: var(--ui-focus-outline);
+  outline-offset: -2px;
+}
+
+.nombre,
+.detalle {
+  overflow-wrap: anywhere;
+}
+
+.detalle,
+.nota {
+  font-size: var(--ui-text-xs);
+  color: var(--ui-fg-3);
+}
+
+.nota {
+  margin: 0;
+  padding: 12px;
+}
+
+.solicitar {
+  display: grid;
+  gap: var(--ui-s3);
+  padding: 12px;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--ui-s2);
+}
+
+.error {
+  font-size: var(--ui-text-xs);
+  color: var(--ui-danger-text);
+}

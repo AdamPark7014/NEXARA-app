@@ -101,7 +101,10 @@ describe('Quién factura', () => {
     expect(await pasa('alguien@ejemplo.test', 'coord_admin', 'solicitarDescargaMasiva')).toBe(false);
   });
 
-  it('coordinación administrativa conserva su contabilidad (viáticos, gastos)', () => {
-    expect(perms('alguien@ejemplo.test', 'coord_admin')).toContain(PERMISSIONS.CONTABILIDAD_VIEW);
+  it('coordinación administrativa paga viáticos sin ver la contabilidad (Adam, 28-12-2026)', () => {
+    const suyos = perms('alguien@ejemplo.test', 'coord_admin');
+    expect(suyos).toContain(PERMISSIONS.VIATICS_PAY);
+    expect(suyos).not.toContain(PERMISSIONS.CONTABILIDAD_VIEW);
+    expect(suyos).not.toContain(PERMISSIONS.CONTABILIDAD_MANAGE);
   });
 });

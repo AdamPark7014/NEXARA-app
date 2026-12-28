@@ -168,7 +168,6 @@ describe('historial del cliente · la puerta de la ficha del padrón', () => {
     ['coord_ventas', true],
     ['administrativo', true],
     ['coord_operaciones', true],
-    ['coord_admin', true],
     ['arquitecto', true],
     ['contabilidad', true],
     ['dir_admin', true],
@@ -180,6 +179,7 @@ describe('historial del cliente · la puerta de la ficha del padrón', () => {
     // La matriz abre la ficha, pero ningún sector de clientes: la pantalla lo manda a otra parte.
     ['vendedor', false],
     // Sin sector ni matriz.
+    ['coord_admin', false],
     ['ing_campo', false],
     ['disenador', false],
     ['cliente', false],

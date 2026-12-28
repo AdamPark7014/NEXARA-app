@@ -803,7 +803,8 @@ final class VehiculosRepository {
         path: String,
         fotos: [String: CapturedGeoPhoto],
         odometroKm: Int,
-        combustible: String
+        combustible: String,
+        actividadId: Int? = nil
     ) async throws {
         try await CoreRepository.requireOnline()
 
@@ -841,7 +842,7 @@ final class VehiculosRepository {
                 "meta": metaJson,
                 "odometroKm": String(odometroKm),
                 "combustible": combustible,
-            ],
+            ].merging(actividadId.map { ["actividadId": String($0)] } ?? [:]) { _, nuevo in nuevo },
             files: files
         )
         if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
@@ -852,7 +853,8 @@ final class VehiculosRepository {
         accion: ChecklistVehiculoAccion,
         fotos: [SlotChecklist: CapturedGeoPhoto],
         odometroKm: Int,
-        combustible: NivelCombustible
+        combustible: NivelCombustible,
+        actividadId: Int? = nil
     ) async throws {
         var porCampo: [String: CapturedGeoPhoto] = [:]
         for (slot, photo) in fotos { porCampo[slot.field] = photo }
@@ -860,7 +862,8 @@ final class VehiculosRepository {
             path: accion.path,
             fotos: porCampo,
             odometroKm: odometroKm,
-            combustible: combustible.apiValue
+            combustible: combustible.apiValue,
+            actividadId: actividadId
         )
     }
 }

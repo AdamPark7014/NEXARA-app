@@ -612,6 +612,7 @@ interface VehiclesApi {
     @POST("vehicles/inventory/{id}/checkout")
     suspend fun inventoryCheckout(
         @Path("id") id: Long,
+        @Part("actividadId") actividadId: RequestBody?,
         @Part("meta") meta: RequestBody,
         @Part("odometroKm") odometroKm: RequestBody,
         @Part("combustible") combustible: RequestBody,

@@ -56,7 +56,7 @@ export type CargoViatico = {
 };
 
 const cargoJson = (f: CargoViatico) =>
-  f.destino ? { destino: f.destino, proyectoId: f.proyectoId ?? undefined, servicioClienteId: f.servicioClienteId ?? undefined, foraneo: Boolean(f.foraneo) } : {};
+  f.destino ? { destino: f.destino, proyectoId: f.proyectoId ?? undefined, servicioClienteId: f.servicioClienteId ?? undefined, foraneo: Boolean(f.foraneo) } : f.foraneo === undefined ? {} : { foraneo: f.foraneo };
 
 function appendCargo(form: FormData, f: CargoViatico) {
   for (const [k, v] of Object.entries(cargoJson(f))) if (v !== undefined) form.append(k, String(v));

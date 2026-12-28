@@ -19,7 +19,7 @@ describe('escrituras de actividades para quien gestiona', () => {
     ['PATCH', '/api/activities/584'],
     ['PATCH', '/api/activities/584/execute'],
   ];
-  const GESTIONAN: RoleKey[] = [ROLES.CEO, ROLES.DIR_OPERACIONES, ROLES.DIR_ADMIN, ROLES.COORD_ADMIN];
+  const GESTIONAN: RoleKey[] = [ROLES.CEO, ROLES.DIR_OPERACIONES, ROLES.DIR_ADMIN];
 
   it.each(GESTIONAN)('%s pasa la matriz en las escrituras de la actividad', (rol) => {
     for (const [metodo, ruta] of RUTAS) {
@@ -45,7 +45,7 @@ describe('escrituras de actividades para quien gestiona', () => {
   });
 
   // Quitar un adjunto queda fuera de esta lista: la matriz lo deja a todo el personal y lo decide el servicio.
-  it.each([ROLES.CONTABILIDAD, ROLES.VENDEDOR])('%s no gana las escrituras de gestión', (rol) => {
+  it.each([ROLES.CONTABILIDAD, ROLES.VENDEDOR, ROLES.COORD_ADMIN])('%s no gana las escrituras de gestión', (rol) => {
     for (const [metodo, ruta] of RUTAS.filter(([m]) => m === 'PUT')) {
       expect([metodo, ruta, checkUrlAccess(rol, ruta, metodo).allowed]).toEqual([metodo, ruta, false]);
     }

@@ -67,7 +67,8 @@ enum AsignarReglas {
             return "\(dias[(c.weekday ?? 1) - 1]) \(c.day ?? 1) \(meses[(c.month ?? 1) - 1])"
         }
         let folio = conTexto(a.titulo) == nil ? nil : conTexto(a.folio)
-        return conTexto([conTexto(a.de), dia, folio].compactMap { $0 }.joined(separator: " · "))
+        let terminada = a.terminada == true ? "Terminada" : nil
+        return conTexto([conTexto(a.de), conTexto(a.responsable), dia, terminada, folio].compactMap { $0 }.joined(separator: " · "))
     }
 
     static func asignable(_ f: ActividadFija) -> ActividadAsignable {

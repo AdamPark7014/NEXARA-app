@@ -32,6 +32,7 @@ import { CreateActivityDto } from './dto/create-activity.dto.js';
 import { UpdateActivityDto } from './dto/update-activity.dto.js';
 import { GetActivitiesQueryDto } from './dto/get-activities-query.dto.js';
 import { PERMISSIONS } from '../common/permissions.js';
+import { soloSusTareas } from '../common/rbac/solo-lo-suyo.js';
 import { esGestorOperativo, puedeGestionarActividades } from './puede-gestionar.js';
 import { puedeVerDetalleActividad } from './detalle-actividad-propia.js';
 import { ExcelExportService } from '../common/excel-export.service.js';
@@ -42,6 +43,7 @@ import {
   puedeDejarActividadA,
   type ActorAsignacion,
   type DestinoAsignacion,
+  SOLO_TUS_TAREAS,
 } from './asignacion-departamento.js';
 import { assertBorradoDefinitivo } from '../common/borrado-definitivo.js';
 
@@ -272,7 +274,7 @@ export class ActivitiesController {
   ) {
     const selfAssign = Number(createActivityDto.responsableId) === Number(user?.id);
     if (!selfAssign && !this.puedeGestionarActividades(user)) {
-      throw new ForbiddenException('No tienes permisos para asignar actividades a otra persona');
+      throw new ForbiddenException(soloSusTareas(user) ? SOLO_TUS_TAREAS : 'No tienes permisos para asignar actividades a otra persona');
     }
     if (!user.isSuperAdmin && createActivityDto.creadoPorId !== user.id) {
       throw new ForbiddenException(

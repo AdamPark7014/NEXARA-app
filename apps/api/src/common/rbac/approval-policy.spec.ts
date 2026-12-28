@@ -18,10 +18,9 @@ describe('approval-policy (viaticos 21-12-2026, vehicles 15-11-2026)', () => {
     expect(steps[0].isFinal).toBe(true);
   });
 
-  it('evidencias sigue con tres pasos e incluye coord_operaciones', () => {
+  it('evidencias: coordinación de operaciones y luego administración; coordinación administrativa ya no (28-12-2026)', () => {
     const steps = getRequiredApprovers('evidencias');
-    expect(steps).toHaveLength(3);
-    expect(steps.map((s) => s.role)).toContain(ROLES.COORD_OPERACIONES);
+    expect(steps.map((s) => s.role)).toEqual([ROLES.COORD_OPERACIONES, ROLES.ADMINISTRATIVO]);
   });
 
   it('canApproveStep respeta el rol del paso; super_admin aprueba cualquiera', () => {

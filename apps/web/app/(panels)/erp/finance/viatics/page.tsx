@@ -47,7 +47,7 @@ import { exportToExcel } from "@/lib/export-excel";
 import { esDueno, revertirDecision } from "@/lib/finance-api";
 import { dinero, type DestinoGasto } from "@/lib/gastos-panel-api";
 import { cifrasDeMiSaldo, obtenerMiSaldoViaticos, type SaldoViaticos } from "@/lib/mi-saldo-viaticos";
-import { hasPermission, PERMISSIONS } from "@/lib/permissions";
+import { hasAnyPermission, hasPermission, PERMISSIONS } from "@/lib/permissions";
 import { filterRowsByScope, getErpViaticsAdminSectionConfig } from "@/lib/section-views";
 import { conPrimeraFirma } from "@/lib/viatico-cadena";
 import { cifrasDeViaticos, ticketsPorRevisar } from "@/lib/viaticos-bandeja";
@@ -103,8 +103,8 @@ export default function ViaticosPage() {
   /** Asignar pide `viatics.manage` en la API: al rol administrativo le salía el botón y al guardar le decía que no. */
   const puedeAsignar = cfg.canAssign && (Boolean(user?.isSuperAdmin) || hasPermission(user, PERMISSIONS.VIATICS_MANAGE));
   const veTodo = cfg.defaultScope === "team";
-  /** Depositar genera la póliza: contabilidad, la gestora y dirección (`CONTABILIDAD_MANAGE` en la API, VI-07). */
-  const puedeDepositar = hasPermission(user, PERMISSIONS.CONTABILIDAD_MANAGE);
+  /** Depositar genera la póliza: contabilidad, la gestora y dirección (`VIATICS_PAY` en la API, VI-07). */
+  const puedeDepositar = hasAnyPermission(user, [PERMISSIONS.VIATICS_PAY, PERMISSIONS.CONTABILIDAD_MANAGE]);
   /** Administración y dirección aprueban los tickets (`esGestora` en la API). */
   const revisaTickets = Boolean(user?.isSuperAdmin) || ["coord_admin", "ceo", "super_admin"].includes(user?.roleKey ?? "");
   const conFacturas = revisaTickets || puedeDepositar;

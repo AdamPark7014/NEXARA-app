@@ -47,7 +47,6 @@ describe('permisos de clientes (reglas puras)', () => {
     expect(canManageClients(LIDER, true)).toBe(true);
     for (const roleKey of [
       'ceo',
-      'coord_admin',
       'dir_admin',
       'contabilidad',
       'rh',
@@ -60,6 +59,8 @@ describe('permisos de clientes (reglas puras)', () => {
       expect(canManageClients({ email: 'a@nexara.com.mx', roleKey }, false)).toBe(true);
     }
     expect(canManageClients(CHRISTIAN, false)).toBe(true);
+    // Lizeth solo ve viáticos y vehículos (Adam, 28-12-2026).
+    expect(canManageClients({ email: 'a@nexara.com.mx', roleKey: 'coord_admin' }, false)).toBe(false);
   });
 
   it('un ingeniero u operativo no agrega ni edita, aunque tenga personal a cargo', () => {

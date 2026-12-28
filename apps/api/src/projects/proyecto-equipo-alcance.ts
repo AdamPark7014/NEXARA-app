@@ -11,7 +11,7 @@
  * trabajo—, pero un proyecto sin su coordinador dentro del equipo no tiene sentido:
  * quien lo abre casi siempre es quien lo lleva.
  */
-import { puedeAsignarA, type Alcanzador } from '../me/equipo-alcance.js';
+import { alcanzaParaIntegrar, type Alcanzador } from '../me/equipo-alcance.js';
 
 export type PersonaDeAlcance = { id: number; email: string; managerId: number | null };
 
@@ -21,7 +21,7 @@ export function puedeIntegrarAlEquipo(
   targetId: number,
 ): boolean {
   if (targetId === viewer.id) return true;
-  return puedeAsignarA(viewer, users, targetId);
+  return alcanzaParaIntegrar(viewer, users, targetId);
 }
 
 /** Los ids del equipo propuesto que quedan fuera del alcance de quien los propone. */

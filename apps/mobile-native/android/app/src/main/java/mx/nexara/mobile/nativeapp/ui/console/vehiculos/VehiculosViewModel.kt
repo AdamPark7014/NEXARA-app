@@ -13,14 +13,12 @@ import kotlinx.coroutines.withContext
 import mx.nexara.mobile.nativeapp.data.api.AsignacionActivaDto
 import mx.nexara.mobile.nativeapp.data.api.CapturaGuiadaInfoDto
 import mx.nexara.mobile.nativeapp.data.api.FichaVehiculoDto
-import mx.nexara.mobile.nativeapp.data.api.MyActivityItemDto
 import mx.nexara.mobile.nativeapp.data.api.SolicitudResumenDto
 import mx.nexara.mobile.nativeapp.data.api.TableroLeidoDto
 import mx.nexara.mobile.nativeapp.data.api.TicketLeidoDto
 import mx.nexara.mobile.nativeapp.data.api.VehiculoFlotaDto
 import mx.nexara.mobile.nativeapp.data.api.VehiculoPedibleDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
-import mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository
 import mx.nexara.mobile.nativeapp.data.vehicles.CapturaGuiadaRepository
 import mx.nexara.mobile.nativeapp.data.vehicles.VehiclesRepository
 import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
@@ -94,7 +92,6 @@ data class VehiculosUiState(
     /** Cuántas veces se ha cargado: lo que cuelga de esta pantalla se refresca con ella. */
     val vueltas: Int = 0,
     /** Para «Solicitar»: la actividad a la que se carga el uso del vehículo. */
-    val actividades: List<MyActivityItemDto> = emptyList(),
     val flujo: FlujoChecklist? = null,
     /**
      * Captura guiada de 5 pasos (interruptor `vehiculos.captura_guiada` de la API, apagado por omisión): lo que la API
@@ -117,13 +114,11 @@ data class VehiculosUiState(
 class VehiculosViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = VehiclesRepository(app.applicationContext)
     private val guiadaRepo = CapturaGuiadaRepository(app.applicationContext)
-    private val actividadesRepo = CoreActivitiesRepository(app.applicationContext)
     private val _state = MutableStateFlow(VehiculosUiState())
     val state: StateFlow<VehiculosUiState> = _state
 
     init {
         load()
-        cargarActividades()
         cargarInterruptor()
     }
 
@@ -165,16 +160,6 @@ class VehiculosViewModel(app: Application) : AndroidViewModel(app) {
                     it.copy(loading = false, refreshing = false, error = e.toUserMessage("No se pudo cargar Vehículos"))
                 }
             }
-        }
-    }
-
-    /** Se pide aparte: sin actividades se puede seguir viendo lo asignado. */
-    private fun cargarActividades() {
-        viewModelScope.launch {
-            val abiertas = withContext(Dispatchers.IO) {
-                runCatching { actividadesRepo.myActivities().open.orEmpty() }.getOrDefault(emptyList())
-            }
-            _state.update { it.copy(actividades = abiertas) }
         }
     }
 
@@ -363,6 +348,7 @@ class VehiculosViewModel(app: Application) : AndroidViewModel(app) {
         fotos: Map<String, GeoPhoto>,
         odometroKm: Int,
         combustible: String,
+        actividadId: Long?,
     ) {
         val flujo = _state.value.flujo ?: return
         if (_state.value.enviando) return
@@ -373,7 +359,7 @@ class VehiculosViewModel(app: Application) : AndroidViewModel(app) {
                 withContext(Dispatchers.IO) {
                     when {
                         flujo.inventario && flujo.devolucion -> repo.devolucionInventario(flujo.id, checklist)
-                        flujo.inventario -> repo.salidaInventario(flujo.id, checklist)
+                        flujo.inventario -> repo.salidaInventario(flujo.id, checklist, actividadId)
                         flujo.devolucion -> repo.devolucion(flujo.id, checklist)
                         else -> repo.salida(flujo.id, checklist)
                     }

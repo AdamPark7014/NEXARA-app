@@ -81,20 +81,7 @@ fun SeccionDestinoGasto(
                 )
             }
             if (conForaneo) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 56.dp)
-                        .toggleable(value = foraneo, enabled = habilitado, role = Role.Switch, onValueChange = onForaneo)
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Fuera de la ciudad", style = MaterialTheme.typography.bodyLarge, color = NxColors.Slate)
-                        Text("Abre hospedaje y casetas.", style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
-                    }
-                    Switch(checked = foraneo, onCheckedChange = null, enabled = habilitado)
-                }
+                FilaForaneo(foraneo, onForaneo, habilitado)
             }
         }
         val deEste = if (destino == DestinoGasto.PROYECTO) OpcionesDestino.PROYECTOS else OpcionesDestino.CLIENTES
@@ -126,6 +113,25 @@ fun SeccionDestinoGasto(
             },
             onCerrar = { eligiendo = false },
         )
+    }
+}
+
+/** También se pregunta con actividad: de ella sale a qué se carga, no si se viaja. */
+@Composable
+internal fun FilaForaneo(foraneo: Boolean, onForaneo: (Boolean) -> Unit, habilitado: Boolean) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .toggleable(value = foraneo, enabled = habilitado, role = Role.Switch, onValueChange = onForaneo)
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Fuera de la ciudad", style = MaterialTheme.typography.bodyLarge, color = NxColors.Slate)
+            Text("Abre hospedaje y casetas.", style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
+        }
+        Switch(checked = foraneo, onCheckedChange = null, enabled = habilitado)
     }
 }
 

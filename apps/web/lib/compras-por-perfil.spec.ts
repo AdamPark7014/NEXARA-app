@@ -12,7 +12,7 @@ describe("Compras: los botones son los que la API acepta", () => {
     expect(con("administrativo")).toMatchObject({ canCreate: true, canEdit: true, canApprove: false, canDelete: false });
   });
 
-  it("coordinación administrativa las lleva completas", () => {
-    expect(con("coord_admin")).toMatchObject({ canCreate: true, canApprove: true });
+  it("coordinación administrativa ya no aprueba compras: solo viáticos y vehículos (Adam, 28-12-2026)", () => {
+    expect(con("coord_admin").canApprove).toBe(false);
   });
 });

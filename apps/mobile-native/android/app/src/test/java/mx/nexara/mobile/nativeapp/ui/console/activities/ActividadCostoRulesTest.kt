@@ -28,7 +28,7 @@ class ActividadCostoRulesTest {
         assertTrue(ve("ceo"))
         assertTrue(ve("dir_admin"))
         assertTrue(ve("dir_operaciones"))
-        assertTrue(ve("coord_admin"))
+        assertFalse(ve("coord_admin"))
         assertTrue(ve("coord_operaciones"))
         assertTrue(ve(null, rolVisible = "Director de Operaciones"))
         assertTrue(ve(null, superAdmin = true))

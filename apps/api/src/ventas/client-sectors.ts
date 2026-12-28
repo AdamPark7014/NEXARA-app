@@ -49,7 +49,6 @@ const ROLE_SECTORS: Record<string, ClientSectorCode[]> = {
   ceo: ALL_CLIENT_SECTORS,
   dir_admin: ALL_CLIENT_SECTORS,
   dir_operaciones: ALL_CLIENT_SECTORS,
-  coord_admin: ALL_CLIENT_SECTORS,
   coord_operaciones: ALL_CLIENT_SECTORS,
   coord_ventas: ALL_CLIENT_SECTORS,
   arquitecto: ALL_CLIENT_SECTORS,

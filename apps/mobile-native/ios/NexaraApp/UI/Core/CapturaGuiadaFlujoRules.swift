@@ -161,12 +161,6 @@ enum CapturaGuiadaFlujoRules {
         }
     }
 
-    /// «AN-1042 · Cambio de cámaras»; sin datos, «Actividad 1042».
-    static func etiquetaActividad(id: Int, anNumber: String?, titulo: String?) -> String {
-        let partes = [texto(anNumber), texto(titulo)].compactMap { $0 }
-        return partes.isEmpty ? "Actividad \(id)" : partes.joined(separator: " · ")
-    }
-
     /// Un fallo de envío sin señal no pierde nada: se dice que el avance sigue en el teléfono.
     static func errorDeEnvio(_ mensaje: String) -> String {
         let limpio = mensaje.trimmingCharacters(in: .whitespacesAndNewlines)

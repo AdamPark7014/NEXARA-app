@@ -189,7 +189,6 @@ enum ActividadCostoRules {
         RolePanelMatrix.ceo,
         RolePanelMatrix.dirAdmin,
         RolePanelMatrix.dirOperaciones,
-        RolePanelMatrix.coordAdmin,
         RolePanelMatrix.coordOperaciones,
     ]
 

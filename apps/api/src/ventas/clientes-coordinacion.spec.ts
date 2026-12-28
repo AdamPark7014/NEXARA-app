@@ -19,12 +19,11 @@ const PUEDEN = [
   ROLES.ARQUITECTO,
   ROLES.DIR_OPERACIONES,
   ROLES.DIR_ADMIN,
-  ROLES.COORD_ADMIN,
   ROLES.COORD_VENTAS,
   ROLES.ENC_SOPORTE,
 ] as const;
 
-const NO_PUEDEN = [ROLES.ING_CAMPO, ROLES.ING_SOPORTE, ROLES.DISENADOR, ROLES.CLIENTE] as const;
+const NO_PUEDEN = [ROLES.COORD_ADMIN, ROLES.ING_CAMPO, ROLES.ING_SOPORTE, ROLES.DISENADOR, ROLES.CLIENTE] as const;
 
 describe('clientes: la matriz deja entrar a coordinación y gerencia', () => {
   it.each(PUEDEN)('%s lista, crea y edita clientes', (role) => {

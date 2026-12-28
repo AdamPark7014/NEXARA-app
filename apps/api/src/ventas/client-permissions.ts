@@ -27,7 +27,6 @@ export const CLIENT_ADMIN_ROLE_KEYS: readonly string[] = [
   'ceo',
   'dir_admin',
   'dir_operaciones',
-  'coord_admin',
   'coord_operaciones',
   'coord_ventas',
   'arquitecto',

@@ -1,5 +1,8 @@
 package mx.nexara.mobile.nativeapp.ui.console.viaticos
 
+import mx.nexara.mobile.nativeapp.ui.console.asignar.CampoActividadDelGasto
+import mx.nexara.mobile.nativeapp.ui.console.asignar.AsignarRules
+import mx.nexara.mobile.nativeapp.data.api.ActividadAsignableDto
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.PhotoCamera
-import androidx.compose.runtime.mutableIntStateOf
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -64,26 +66,20 @@ fun NuevoViaticoScreen(
     // formulario sigue lleno. La foto no cabe en el Bundle: esa sí se vuelve a tomar.
     var importe by rememberSaveable { mutableStateOf("") }
     var motivo by rememberSaveable { mutableStateOf("") }
-    var destino by rememberSaveable { mutableStateOf<DestinoGasto?>(null) }
-    var eleccion by rememberSaveable { mutableStateOf<Pair<Long, String>?>(null) }
+    var actividad by rememberSaveable { mutableStateOf<Pair<Long, String>?>(null) }
     var foraneo by rememberSaveable { mutableStateOf(false) }
     var ticket by remember { mutableStateOf<GeoPhoto?>(null) }
     var camaraAbierta by remember { mutableStateOf(false) }
 
     val contexto = LocalContext.current
     val repo = remember { ViaticosRepository(contexto.applicationContext) }
-    var intentoOpciones by remember { mutableIntStateOf(0) }
-    val opciones by produceState<OpcionesDestino?>(initialValue = null, intentoOpciones) { value = repo.opcionesDestino() }
     val rubros by produceState(DestinoGastoRules.rubros(foraneo), foraneo) { value = repo.rubros(foraneo) }
     // Sin elegir al abrir: con «Comidas» puesta de antemano, el taxi se iba a comidas.
     var categoriaElegida by rememberSaveable { mutableStateOf("") }
     val categoria = categoriaElegida.takeIf { clave -> rubros.any { it.first == clave } }.orEmpty()
-    val proyectoId = eleccion?.first.takeIf { destino == DestinoGasto.PROYECTO }
-    val clienteId = eleccion?.first.takeIf { destino == DestinoGasto.SERVICIO }
-    val elegido = DestinoGastoRules.elegido(destino, proyectoId, clienteId, foraneo)
 
     val centavos = Dinero.parsearCentavos(importe) ?: 0L
-    val completo = centavos > 0L && motivo.isNotBlank() && elegido != null && categoria.isNotEmpty()
+    val completo = centavos > 0L && motivo.isNotBlank() && actividad != null && categoria.isNotEmpty()
 
     NxSheet(
         onDismiss = onCancelar,
@@ -94,12 +90,21 @@ fun NuevoViaticoScreen(
         motivoDeshabilitada = when {
             centavos <= 0L -> "Captura cuánto necesitas"
             motivo.isBlank() -> "Escribe el motivo"
-            else -> DestinoGastoRules.falta(destino, proyectoId, clienteId) ?: "Elige el tipo de gasto".takeIf { categoria.isEmpty() }
+            actividad == null -> "Elige la actividad a la que se carga"
+            else -> "Elige el tipo de gasto".takeIf { categoria.isEmpty() }
         },
         onAccion = {
-            val dest = elegido
-            if (completo && dest != null) {
-                vm.pedir(centavos = centavos, motivo = motivo, categoria = categoria, destino = dest, ticket = ticket, onListo = onCreado)
+            if (completo) {
+                vm.pedir(
+                    centavos = centavos,
+                    motivo = motivo,
+                    categoria = categoria,
+                    actividadId = actividad?.first,
+                    destino = null,
+                    foraneo = foraneo,
+                    ticket = ticket,
+                    onListo = onCreado,
+                )
             }
         },
     ) {
@@ -119,19 +124,13 @@ fun NuevoViaticoScreen(
             minLines = 2,
             imeAction = ImeAction.Done,
         )
-        SeccionDestinoGasto(
-            titulo = "Cargo a",
-            destino = destino,
-            onDestino = { destino = it },
-            eleccion = eleccion,
-            onEleccion = { eleccion = it },
-            foraneo = foraneo,
-            onForaneo = { foraneo = it },
-            opciones = opciones,
-            error = null,
+        CampoActividadDelGasto(
+            elegidas = listOfNotNull(actividad?.let { (id, titulo) -> ActividadAsignableDto(id = id, titulo = titulo) }),
+            onCambio = { lista -> actividad = lista.firstOrNull()?.let { it.id to AsignarRules.tituloDe(it) } },
             habilitado = !state.enviando,
-            onReintentar = { intentoOpciones++ },
+            terminadas = true,
         )
+        NxGrupo { FilaForaneo(foraneo, { foraneo = it }, habilitado = !state.enviando) }
         RubrosDeGasto(rubros, categoria, habilitado = !state.enviando) { categoriaElegida = it }
         FotoDelTicket(ticket = ticket, habilitado = !state.enviando, onTomar = { camaraAbierta = true })
         state.accionError?.let { NxErrorBlock(it) }

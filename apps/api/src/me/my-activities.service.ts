@@ -40,6 +40,7 @@ import {
 } from '../activities/actividad-tiempos.js';
 import { periodoDto, type PeriodoDto } from '../activities/actividad-periodo.js';
 import { NotificationHierarchyService } from '../notifications/notification-hierarchy.service.js';
+import { sinEvidenciaAjena } from '../common/rbac/solo-lo-suyo.js';
 import { extrasDeAsignacion, reportesDirectos, type Alcanzador } from './equipo-alcance.js';
 import {
   actividadCerradaParaRevision,
@@ -851,6 +852,7 @@ export class MyActivitiesService {
     }));
 
     const todo = revisaTodo(viewer);
+    const soloLaPropia = sinEvidenciaAjena(viewer);
     // RH (Tere) supervisa las actividades de todos: ve la evidencia, pero la decide el jefe de cada quien.
     const supervisa = viewer.roleKey === 'rh';
     const esResponsable = activity.responsableId === viewer.id;
@@ -874,6 +876,7 @@ export class MyActivitiesService {
       cadena,
       jefesDe,
       rangos,
+      soloLaSuya: soloLaPropia,
     });
     // A quién reemplazó quien consulta (y a quién reemplazaron esos): ve su avance para continuarlo.
     const reemplazados = new Set<number>();
@@ -889,18 +892,19 @@ export class MyActivitiesService {
     }
     const puedeVer = (m: Eslabon) =>
       m.userId === viewer.id ||
-      reemplazados.has(m.userId) ||
-      todo ||
-      supervisa ||
-      esResponsable ||
-      esCreador ||
-      puedeRevisar(m) ||
-      (soyEncargado &&
-        mine != null &&
-        m.asignadoAt.getTime() >= mine.asignadoAt.getTime() - MISMO_MOMENTO_MS);
+      (!soloLaPropia &&
+        (reemplazados.has(m.userId) ||
+          todo ||
+          supervisa ||
+          esResponsable ||
+          esCreador ||
+          puedeRevisar(m) ||
+          (soyEncargado &&
+            mine != null &&
+            m.asignadoAt.getTime() >= mine.asignadoAt.getTime() - MISMO_MOMENTO_MS)));
 
     const visibles = cadena.filter(puedeVer);
-    if (!visibles.length && !todo && !esResponsable && !esCreador) {
+    if (!visibles.length && !todo && (soloLaPropia || (!esResponsable && !esCreador))) {
       throw new ForbiddenException('No participas en esta actividad');
     }
 
@@ -1019,7 +1023,7 @@ export class MyActivitiesService {
         evidencePhotoRequired: activity.evidencePhotoRequired,
         fechaFinalizacion: activity.fechaFinalizacion,
       },
-      alcance: todo || supervisa || esResponsable || esCreador ? 'todo' : visibles.length > 1 ? 'equipo' : 'propio',
+      alcance: !soloLaPropia && (todo || supervisa || esResponsable || esCreador) ? 'todo' : visibles.length > 1 ? 'equipo' : 'propio',
       creador: activity.creador?.nombre ?? null,
       responsable: activity.responsable?.nombre ?? null,
       /** No puedo revisar a nadie de lo que veo (p. ej. quien la creó). */
@@ -1074,6 +1078,7 @@ export class MyActivitiesService {
     if (!ultima || ultima.decision !== 'APROBADA') {
       throw new BadRequestException('Solo se regresa a revisión una evidencia aprobada');
     }
+    if (sinEvidenciaAjena(viewer)) throw new ForbiddenException('No revisas evidencias de otras personas');
     const permiso = puedeRegresarEvidencia({
       direccion: revisaTodo(viewer),
       aproboEl: ultima.reviewerId === viewer.id,
@@ -1319,6 +1324,7 @@ export class MyActivitiesService {
         cadena,
         jefesDe,
         rangos,
+        soloLaSuya: sinEvidenciaAjena(viewer),
       });
       if (!puedeRevisar(m)) continue;
       const enviadaAt = ev.correctionSubmittedAt ?? ev.completedAt;

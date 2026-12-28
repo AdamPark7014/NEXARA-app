@@ -27,7 +27,7 @@ export type ParteDelPerfil = {
   siguen?: string[];
 };
 
-const DIRECCION_Y_OBRA: RoleKey[] = ['arquitecto', 'dir_operaciones', 'dir_admin', 'coord_admin', 'administrativo', 'coord_operaciones'];
+const DIRECCION_Y_OBRA: RoleKey[] = ['arquitecto', 'dir_operaciones', 'dir_admin', 'administrativo', 'coord_operaciones'];
 const COTIZAN: RoleKey[] = [...DIRECCION_Y_OBRA, 'enc_soporte', 'coord_ventas', 'vendedor'];
 const CAMPO: RoleKey[] = ['ing_campo', 'ing_soporte', 'enc_soporte'];
 const TODOS: RoleKey[] = [...DIRECCION_Y_OBRA, ...CAMPO, 'coord_ventas', 'vendedor', 'lider_diseno', 'disenador', 'rh', 'contabilidad'];
@@ -131,7 +131,7 @@ export const PARTES_DEL_PERFIL: readonly ParteDelPerfil[] = [
     etiqueta: 'Vehículos',
     ayuda: 'Pedir un vehículo, entregarlo y recibirlo',
     dichos: ['vehiculos', 'vehiculo', 'autos', 'coches', 'camionetas', 'carros'],
-    roles: menos(TODOS, 'rh'),
+    roles: [...menos(TODOS, 'rh'), 'coord_admin'],
     web: ['erp-vehiculos', 'ops-vehicles', 'ops-my-vehicles'],
     app: ['erp-vehiculos', 'vehicles', 'my-vehicles'],
     api: ['/api/vehicles'],
@@ -142,7 +142,7 @@ export const PARTES_DEL_PERFIL: readonly ParteDelPerfil[] = [
     etiqueta: 'Viáticos',
     ayuda: 'Pedir, repartir y comprobar viáticos',
     dichos: ['viaticos', 'viatico'],
-    roles: menos(TODOS, 'rh'),
+    roles: [...menos(TODOS, 'rh'), 'coord_admin'],
     web: ['viatics-admin', 'gestion-viaticos', 'ops-viatics', 'ops-my-viatics'],
     app: ['viatics', 'my-viatics', 'gestion-viaticos'],
     api: ['/api/viatics', '/api/gestion-viaticos'],
@@ -152,7 +152,7 @@ export const PARTES_DEL_PERFIL: readonly ParteDelPerfil[] = [
     etiqueta: 'Gastos',
     ayuda: 'Capturar y autorizar gastos',
     dichos: ['gastos', 'caja chica'],
-    roles: ['dir_admin', 'coord_admin', 'administrativo', 'contabilidad'],
+    roles: ['dir_admin', 'administrativo', 'contabilidad'],
     web: ['expenses-admin', 'erp-gastos'],
     app: ['expenses', 'erp-gastos'],
     api: ['/api/expenses'],
@@ -172,7 +172,7 @@ export const PARTES_DEL_PERFIL: readonly ParteDelPerfil[] = [
     etiqueta: 'Contabilidad',
     ayuda: 'Cobrar, pagar, bancos y cierre del mes',
     dichos: ['contabilidad', 'bancos', 'polizas'],
-    roles: ['dir_admin', 'coord_admin', 'contabilidad'],
+    roles: ['dir_admin', 'contabilidad'],
     web: ['erp-contabilidad', 'accounting', 'banking'],
     app: ['accounting', 'banking'],
     api: ['/api/accounting'],
@@ -202,7 +202,7 @@ export const PARTES_DEL_PERFIL: readonly ParteDelPerfil[] = [
     etiqueta: 'Aprobaciones',
     ayuda: 'Lo que espera su visto bueno',
     dichos: ['aprobaciones', 'aprobar', 'autorizaciones'],
-    roles: [...DIRECCION_Y_OBRA, 'coord_ventas', 'rh', 'contabilidad'],
+    roles: [...DIRECCION_Y_OBRA, 'coord_admin', 'coord_ventas', 'rh', 'contabilidad'],
     web: ['approvals', 'erp-aprobaciones'],
     app: ['approvals', 'erp-aprobaciones'],
     api: ['/api/workflow'],
@@ -252,7 +252,7 @@ export const PARTES_DEL_PERFIL: readonly ParteDelPerfil[] = [
     etiqueta: 'Plantilla',
     ayuda: 'Expedientes del personal',
     dichos: ['plantilla', 'expedientes', 'recursos humanos'],
-    roles: ['dir_admin', 'coord_admin', 'rh'],
+    roles: ['dir_admin', 'rh'],
     web: ['hr', 'kpis-hr'],
     app: ['hr', 'kpis-hr'],
     api: ['/api/hr'],

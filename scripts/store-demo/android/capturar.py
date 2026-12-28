@@ -226,7 +226,7 @@ def main():
         capturar(nombre)
         # «Corregir»: el permiso ya contestado, su ficha y la hoja.
         if nombre == "vacaciones-equipo":
-            if tocar(r"^No autorizado", 4):
+            if tocar(r"^No aprobado", 4):
                 capturar("permiso-contestado")
                 if tocar(r"^Corregir$", 4):
                     capturar("corregir-permiso")
@@ -248,7 +248,7 @@ def main():
                            ("ventas", r"^Ventas"), ("supervision", r"^Supervisi[oó]n"), ("documentos", r"^Documentos"), ("facturacion", r"^Facturaci[oó]n")):
         if abrir_modulo(cuadro):
             capturar(nombre)
-            if nombre == "nomina" and tocar(r"^Luis Fernando", 5):
+            if nombre == "nomina" and tocar_bajando(r"^Luis Fernando", 5):
                 capturar("nomina-persona")
 
     ir("nexara://erp/mi-perfil", 7)

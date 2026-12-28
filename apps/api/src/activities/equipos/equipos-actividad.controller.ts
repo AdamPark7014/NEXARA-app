@@ -2,6 +2,7 @@ import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Put, Query, Us
 import { AuthGuard } from '@nestjs/passport';
 import { RBAC, RbacGuard } from '../../common/rbac.guard.js';
 import { PERMISSIONS } from '../../common/permissions.js';
+import { soloSusTareas } from '../../common/rbac/solo-lo-suyo.js';
 import { CurrentCompanyId } from '../../common/tenant/current-company.decorator.js';
 import { CurrentUser } from '../../common/current-user.decorator.js';
 import { EquiposActividadService } from './equipos-actividad.service.js';
@@ -48,11 +49,11 @@ export class EquiposActividadController {
     @Param('id', ParseIntPipe) id: number,
     @Body() body: { equipos?: unknown },
     @CurrentCompanyId() companyId: number | null,
-    @CurrentUser() user?: { id?: number; permissions?: string[]; isSuperAdmin?: boolean },
+    @CurrentUser() user?: { id?: number; permissions?: string[]; isSuperAdmin?: boolean; roleKey?: string | null; email?: string | null },
   ) {
     // Quien asigna los define; quien se autoasigna una instalación, los de su propia actividad antes de empezarla
     // (auditoría 19-12, F4).
-    const gestor = !user || user.isSuperAdmin || (user.permissions ?? []).includes(PERMISSIONS.ACTIVITIES_MANAGE);
+    const gestor = !user || user.isSuperAdmin || (!soloSusTareas(user) && (user.permissions ?? []).includes(PERMISSIONS.ACTIVITIES_MANAGE));
     return this.service.reemplazar(id, companyId, body?.equipos, gestor ? null : Number(user!.id));
   }
 

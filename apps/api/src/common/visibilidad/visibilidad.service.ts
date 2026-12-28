@@ -1,6 +1,7 @@
 import { Injectable, Logger, NotFoundException, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { sinEvidenciaAjena } from '../rbac/solo-lo-suyo.js';
 import { companyWhere } from '../tenant/tenant-scope.js';
 import { DOCUMENTOS_CON_PRECIOS } from './montos.js';
 import {
@@ -75,6 +76,8 @@ export class VisibilidadService implements OnModuleInit, OnModuleDestroy {
    * Ids de autores cuyas evidencias puede ver el actor (él y su gente), o `null` = todas (superadmin).
    */
   async autoresVisibles(actor: Actor, companyId?: number | null): Promise<number[] | null> {
+    // Con o sin interruptor (Adam, 28-12-2026): Lizeth solo la suya.
+    if (sinEvidenciaAjena(actor)) return actor.id ? [actor.id] : [];
     if (!(await this.activas())) return null;
     if (esSuperAdmin(actor)) return null;
     if (!actor?.id) return [];
@@ -92,6 +95,7 @@ export class VisibilidadService implements OnModuleInit, OnModuleDestroy {
     if (esSuperAdmin(actor)) return true;
     if (!actor?.id) return false;
     if (autorId === actor.id) return true;
+    if (sinEvidenciaAjena(actor)) return false;
     return puedeVerDeAutor(actor, autorId, await this.bajoMiMando(actor, companyId));
   }
 
@@ -151,7 +155,9 @@ export class VisibilidadService implements OnModuleInit, OnModuleDestroy {
    * ningún registro de esos sigue como antes (lo controla la sesión). Apagado: siempre true, sin consultas.
    */
   async puedeAbrirArchivo(ruta: string, actor: Actor, companyId?: number | null): Promise<boolean> {
-    if (!(await this.activas())) return true;
+    const soloLaSuya = sinEvidenciaAjena(actor);
+    const activas = await this.activas();
+    if (!activas && !soloLaSuya) return true;
     if (esSuperAdmin(actor)) return true;
     let limpia = ruta.split('?')[0] || '';
     try {
@@ -165,12 +171,24 @@ export class VisibilidadService implements OnModuleInit, OnModuleDestroy {
     const carpeta = limpia.split('/')[1]?.toLowerCase() ?? '';
     const variantes = [limpia, `/uploads${limpia}`, `/api/uploads${limpia}`];
 
-    if (carpeta === 'project-docs') {
+    if (activas && carpeta === 'project-docs') {
       const doc = await this.prisma.projectDocument.findFirst({
         where: { fileUrl: { in: variantes }, kind: { in: DOCUMENTOS_CON_PRECIOS as any } },
         select: { id: true },
       });
       return !doc || puedeVerPrecios(actor);
+    }
+
+    // Lo adjunto a una actividad ajena (propuestas, planos) tampoco se abre con la liga directa.
+    if (soloLaSuya && carpeta === 'actividades-adjuntos') {
+      const suyo = await this.prisma.activityAttachment.findFirst({
+        where: {
+          fileUrl: { in: variantes },
+          activity: { OR: [{ responsableId: Number(actor?.id) }, { creadoPorId: Number(actor?.id) }, { assignees: { some: { userId: Number(actor?.id), retiradoAt: null } } }] },
+        },
+        select: { id: true },
+      });
+      return Boolean(suyo);
     }
 
     if (carpeta === 'activities' || carpeta === 'evidences') {
@@ -199,7 +217,8 @@ export class VisibilidadService implements OnModuleInit, OnModuleDestroy {
         }),
       ]);
       for (const f of [...flujos, ...campos, ...viejas]) if (f.userId != null) autores.add(f.userId);
-      if (!autores.size) return true;
+      if (!autores.size) return !soloLaSuya;
+      if (soloLaSuya) return autores.has(Number(actor?.id));
       const bajo = await this.bajoMiMando(actor, companyId);
       return [...autores].some((a) => puedeVerDeAutor(actor, a, bajo));
     }

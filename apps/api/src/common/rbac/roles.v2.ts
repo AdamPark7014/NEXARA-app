@@ -95,7 +95,7 @@ export const ROLE_EXTRA_PANELS: Record<RoleKey, PanelKey[]> = {
   arquitecto:         ['ops', 'core', 'sales', 'integra'], // OPS supervisor + planea proyectos CRM
   dir_operaciones:    ['core', 'ops', 'sales', 'integra'],
   dir_admin:          ['core', 'sales'], // Admin + CRM: cotizaciones, clientes
-  coord_admin:        ['core', 'sales'], // Coord Admin: cotizaciones + seguimiento clientes
+  coord_admin:        ['core'], // Solo viáticos y vehículos (Adam, 28-12-2026)
   administrativo:     ['core'],
   rh:                 ['core'],
   contabilidad:       ['core'],
@@ -222,7 +222,6 @@ export const ROLES_QUE_COTIZAN: RoleKey[] = [
   ROLES.CEO,
   ROLES.DIR_ADMIN,
   ROLES.DIR_OPERACIONES,
-  ROLES.COORD_ADMIN,
   ROLES.COORD_VENTAS,
   ROLES.VENDEDOR,
   ROLES.CONTABILIDAD,

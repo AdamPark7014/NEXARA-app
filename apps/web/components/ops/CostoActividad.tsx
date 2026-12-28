@@ -19,7 +19,6 @@ const VEN_COSTO: ReadonlySet<RoleKey> = new Set<RoleKey>([
   ROLES.CEO,
   ROLES.DIR_ADMIN,
   ROLES.DIR_OPERACIONES,
-  ROLES.COORD_ADMIN,
   ROLES.COORD_OPERACIONES,
 ]);
 

@@ -7,12 +7,12 @@ import java.time.temporal.TemporalAdjusters
 /** Lo que se manda a `viatics/assign/lote`. [centavos] es lo de cada persona; las fechas van `YYYY-MM-DD` o vacías. */
 data class AsignacionDeViatico(
     val personas: List<Long>,
-    /** `null` cuando va ligado a una actividad: se carga a lo que diga ella. */
-    val destino: DestinoElegido?,
+    /** Siempre va ligado a una actividad: de ella sale a qué se carga. */
+    val actividades: List<Long>,
     val centavos: Long,
     val categoria: String,
     val motivo: String = "",
-    val actividades: List<Long> = emptyList(),
+    val foraneo: Boolean = false,
     val vehiculoId: Long? = null,
     val desde: String = "",
     val hasta: String = "",
@@ -26,15 +26,14 @@ object AsignarViaticoRules {
     /** Lo primero que falta, en una frase; `null` si ya se puede asignar. El concepto es opcional, como en la web. */
     fun falta(
         personas: Collection<Long>,
-        destino: DestinoElegido?,
+        actividades: Collection<Long>,
         centavos: Long,
         desde: String = "",
         hasta: String = "",
-        conActividad: Boolean = false,
     ): String? = when {
         personas.isEmpty() -> "Elige a quién se le asigna"
         personas.size > MAX_PERSONAS -> "Son demasiadas personas: hasta $MAX_PERSONAS a la vez"
-        destino == null && !conActividad -> "Di si es de un proyecto, de un servicio u operativo"
+        actividades.isEmpty() -> "Elige la actividad a la que se carga"
         centavos <= 0L -> "Captura cuánto recibe cada quien"
         desde.isNotEmpty() && hasta.isNotEmpty() && hasta < desde -> "El periodo termina antes de empezar"
         else -> null

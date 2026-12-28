@@ -2099,7 +2099,7 @@ export class NotificationHierarchyService {
   async notifyExpenseRequested(gasto: { id: number; companyId?: number | null; usuarioId?: number | null; createdById?: number | null; concepto?: string | null; montoSolicitado: unknown }, quien?: string | null) {
     const monto = Number(gasto.montoSolicitado ?? 0);
     if (monto > TOPE_GASTO_SIN_DIRECCION) return;
-    const personas = await this.quienesDeciden(gasto.companyId, ['ceo', 'dir_admin', 'coord_admin', 'contabilidad'], gasto.usuarioId).catch(() => []);
+    const personas = await this.quienesDeciden(gasto.companyId, ['ceo', 'dir_admin', 'contabilidad'], gasto.usuarioId).catch(() => []);
     await this.pedirDecision(personas.map((p) => p.id).filter((id) => id !== gasto.createdById), {
       title: 'Gasto por autorizar',
       message: unir(`${persona(quien)} registró un gasto de $${monto.toFixed(2)}`, gasto.concepto),
@@ -3002,7 +3002,7 @@ export class NotificationHierarchyService {
     try {
       const requisicion = await this.prisma.purchaseRequisition.findFirst({ where: { id: requisitionId }, select: { companyId: true } });
       // Quienes la aprueban (`PROCUREMENT_APPROVE`). El aviso era «informativo» y nunca se generaba.
-      const recipients = (await this.quienesDeciden(requisicion?.companyId, ['ceo', 'dir_admin', 'coord_admin'], actorId)).map((u) => u.id);
+      const recipients = (await this.quienesDeciden(requisicion?.companyId, ['ceo', 'dir_admin'], actorId)).map((u) => u.id);
       const msg = `${actorName} pidió la requisición ${reqNumber}: «${title}».`;
       for (const uid of recipients) {
         await this.notificationsService.createNotification({
@@ -3127,7 +3127,7 @@ export class NotificationHierarchyService {
     try {
       const orden = await this.prisma.purchaseOrder.findFirst({ where: { id: purchaseOrderId }, select: { companyId: true } });
       // Nace «Por aprobar»: va a quienes la aprueban, y ellos sí se enteran.
-      const recipients = (await this.quienesDeciden(orden?.companyId, ['ceo', 'dir_admin', 'coord_admin'], actorId)).map((u) => u.id);
+      const recipients = (await this.quienesDeciden(orden?.companyId, ['ceo', 'dir_admin'], actorId)).map((u) => u.id);
       const msg = `${actorName} generó la orden ${poNumber} (proveedor: ${supplierName}).`;
       for (const uid of recipients) {
         await this.notificationsService.createNotification({

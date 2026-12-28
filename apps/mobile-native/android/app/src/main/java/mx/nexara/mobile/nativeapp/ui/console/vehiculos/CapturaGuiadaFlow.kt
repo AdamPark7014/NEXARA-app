@@ -1,11 +1,12 @@
 package mx.nexara.mobile.nativeapp.ui.console.vehiculos
 
+import mx.nexara.mobile.nativeapp.ui.console.asignar.AsignarRules
+import mx.nexara.mobile.nativeapp.ui.console.asignar.CampoActividadDelGasto
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,7 +27,6 @@ import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import androidx.compose.runtime.Composable
@@ -43,7 +43,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -54,7 +53,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mx.nexara.mobile.nativeapp.data.api.CapturaGuiadaInfoDto
-import mx.nexara.mobile.nativeapp.data.api.MyActivityItemDto
+import mx.nexara.mobile.nativeapp.data.api.ActividadAsignableDto
 import mx.nexara.mobile.nativeapp.data.api.TableroLeidoDto
 import mx.nexara.mobile.nativeapp.data.vehicles.CapturaGuiadaRepository
 import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
@@ -123,7 +122,7 @@ internal fun extraerCuadrosDeLaVuelta(g: GrabacionVuelta): VueltaCapturada? {
  * cerca (la IA los lee y la persona confirma). Todo con cámara en vivo, nunca galería. Un solo paso a la vez, una
  * sola acción grande por paso. La regla vive en la API; aquí se arma lo que ella pide ([CapturaGuiadaRules]).
  *
- * @param actividades solo en la salida de inventario: la API pide a qué actividad va la unidad; `null` = no se pide.
+ * @param pideActividad solo en la salida de inventario: la API pide a qué actividad va la unidad.
  * @param kmAnterior el último registro de la unidad; solo cuando la API dice `exigida`.
  */
 @Composable
@@ -136,7 +135,7 @@ fun CapturaGuiadaFlow(
     onCancelar: () -> Unit,
     onEnviar: (CapturaGuiadaRepository.Envio) -> Unit,
     kmAnterior: Int? = null,
-    actividades: List<MyActivityItemDto>? = null,
+    pideActividad: Boolean = false,
     leerTablero: (suspend (GeoPhoto) -> TableroLeidoDto?)? = null,
 ) {
     val pasos = remember(info) { pasosDeLaApi(info) }
@@ -156,7 +155,7 @@ fun CapturaGuiadaFlow(
     var nivelEscrito by rememberSaveable { mutableStateOf(false) }
     var lectura by remember { mutableStateOf(LecturaTablero.SIN_FOTO) }
     var lecturaIa by remember { mutableStateOf<CapturaGuiadaRules.LecturaIa?>(null) }
-    var actividadId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var actividad by rememberSaveable { mutableStateOf<Pair<Long, String>?>(null) }
     var aviso by remember { mutableStateOf<String?>(null) }
     var confirmaSalir by remember { mutableStateOf(false) }
     val tieneAvance = vuelta != null || fotos.isNotEmpty()
@@ -203,7 +202,7 @@ fun CapturaGuiadaFlow(
         else -> fotos[CapturaGuiadaRules.SLOT_KM_GASOLINA] != null &&
             km.trim().toIntOrNull() != null &&
             ChecklistVehiculoRules.combustiblePct(nivel) != null &&
-            (actividades == null || actividadId != null)
+            (!pideActividad || actividad != null)
     }
 
     fun armarEnvio(): CapturaGuiadaRepository.Envio? {
@@ -227,7 +226,7 @@ fun CapturaGuiadaFlow(
             odometroKm = km.trim().toInt(),
             combustible = nivel.orEmpty(),
             lecturaIa = lecturaIa,
-            actividadId = actividadId,
+            actividadId = actividad?.first,
         )
     }
 
@@ -274,9 +273,9 @@ fun CapturaGuiadaFlow(
         onNivel = { nivel = it; nivelEscrito = true; aviso = null },
         lectura = lectura,
         kmAnterior = kmAnterior,
-        actividades = actividades,
-        actividadId = actividadId,
-        onActividad = { actividadId = it; aviso = null },
+        pideActividad = pideActividad,
+        actividad = actividad,
+        onActividad = { actividad = it; aviso = null },
         completo = completo,
         aviso = aviso,
         error = error,
@@ -376,9 +375,9 @@ internal fun CapturaGuiadaPantalla(
     onNivel: (String) -> Unit,
     lectura: LecturaTablero,
     kmAnterior: Int?,
-    actividades: List<MyActivityItemDto>?,
-    actividadId: Long?,
-    onActividad: (Long) -> Unit,
+    pideActividad: Boolean,
+    actividad: Pair<Long, String>?,
+    onActividad: (Pair<Long, String>?) -> Unit,
     completo: Boolean,
     aviso: String?,
     error: String?,
@@ -469,7 +468,7 @@ internal fun CapturaGuiadaPantalla(
                 NxPrimaryButton(text = textoCaptura, onClick = accionCaptura, enabled = !enviando && !procesandoVuelta, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp))
             }
 
-            if (paso == PASOS_TOTAL) PasoKmYGasolina(km, onKm, nivel, onNivel, lectura, kmAnterior, actividades, actividadId, onActividad)
+            if (paso == PASOS_TOTAL) PasoKmYGasolina(km, onKm, nivel, onNivel, lectura, kmAnterior, pideActividad, actividad, onActividad)
 
             // Lo que falta para seguir («Toma la foto…») se dice en ámbar: el rojo es para lo que salió mal (km menor, video inválido).
             aviso?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = if (CapturaGuiadaRules.avisoEsError(it)) c.dangerText else c.warningText) }
@@ -504,9 +503,9 @@ private fun PasoKmYGasolina(
     onNivel: (String) -> Unit,
     lectura: LecturaTablero,
     kmAnterior: Int?,
-    actividades: List<MyActivityItemDto>?,
-    actividadId: Long?,
-    onActividad: (Long) -> Unit,
+    pideActividad: Boolean,
+    actividad: Pair<Long, String>?,
+    onActividad: (Pair<Long, String>?) -> Unit,
 ) {
     val c = NxTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -537,34 +536,12 @@ private fun PasoKmYGasolina(
                 }
             }
         }
-        if (actividades != null) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("¿A qué actividad va la unidad?", style = MaterialTheme.typography.titleSmall, color = c.fg)
-                if (actividades.isEmpty()) {
-                    Text("No tienes actividades abiertas. La API pide una actividad para sacar la unidad.", style = MaterialTheme.typography.bodyMedium, color = c.warningText)
-                }
-                actividades.take(8).forEach { a ->
-                    val marcada = a.id == actividadId
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = NxMedidas.Tactil)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (marcada) c.brandSoft else androidx.compose.ui.graphics.Color.Transparent)
-                            .clickable(role = Role.RadioButton) { onActividad(a.id) }
-                            .padding(horizontal = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = marcada, onClick = null, modifier = Modifier.padding(12.dp))
-                        Text(
-                            listOfNotNull(a.anNumber, a.titulo).joinToString(" · ").ifBlank { "Actividad ${a.id}" },
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = if (marcada) c.brandText else c.fg,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-            }
+        if (pideActividad) {
+            CampoActividadDelGasto(
+                elegidas = listOfNotNull(actividad?.let { (id, titulo) -> ActividadAsignableDto(id = id, titulo = titulo) }),
+                onCambio = { lista -> onActividad(lista.firstOrNull()?.let { it.id to AsignarRules.tituloDe(it) }) },
+                habilitado = true,
+            )
         }
     }
 }

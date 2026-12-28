@@ -12,7 +12,6 @@
 
 export const ROLES_COORDINACION_DEPARTAMENTO = [
   'coord_operaciones',
-  'coord_admin',
   'coord_ventas',
   'enc_soporte',
   'lider_diseno',

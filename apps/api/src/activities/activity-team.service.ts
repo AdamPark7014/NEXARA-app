@@ -26,10 +26,11 @@ import {
   REASSIGN_FORBIDDEN,
   type ChainActor,
 } from './activity-superiors.js';
+import { soloSusTareas } from '../common/rbac/solo-lo-suyo.js';
 import { asignaEnTodaLaEmpresa, puedeAsignarA, tiposVisibles, type Alcanzador } from '../me/equipo-alcance.js';
 import { admiteRegistroManual, CAUSAS_INCUMPLIMIENTO, esNoCumplida, horaDeCierre } from './incumplimiento.js';
 import { leerIncumplimientos } from './incumplimiento-lectura.js';
-import { puedePedirApoyoEntreAreas } from './asignacion-departamento.js';
+import { puedePedirApoyoEntreAreas, SOLO_TUS_TAREAS } from './asignacion-departamento.js';
 import { planDondeVive, puedeLigar, type PedidoDondeVive } from './donde-vive.js';
 import { claseDe } from '../panel-actividades/quien-hace-que.js';
 import { puedeVerCliente, type ActorDelPadron } from '../ventas/client-access.js';
@@ -189,6 +190,7 @@ export class ActivityTeamService {
    * El reparto de despacho (`me/activities/:id/despacho`) ya valida su propio equipo.
    */
   async assertPuedeAsignar(actor: Alcanzador, activityId: number, userId: number, companyId?: number | null) {
+    if (soloSusTareas(actor)) throw new ForbiddenException(SOLO_TUS_TAREAS);
     if (asignaEnTodaLaEmpresa(actor)) return;
     const tipos = tiposVisibles(actor);
     if (tipos) {

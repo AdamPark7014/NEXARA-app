@@ -1,10 +1,9 @@
 import SwiftUI
 
-/// Pedir un vehículo: cuál, para qué y cuándo. Se puede apartar para mañana uno que hoy anda afuera, y la actividad es opcional: quien no
-/// tiene actividades (ventas, diseño, administración) también pide. Espejo: `FormularioVehiculo.kt`.
+/// Pedir un vehículo: cuál, para qué y cuándo. Se puede apartar para mañana uno que hoy anda afuera. Siempre va ligado a una
+/// actividad (Adam, 28-12-2026); si no existe, se solicita desde el mismo buscador. Espejo: `FormularioVehiculo.kt`.
 struct HojaPedirVehiculo: View {
     let flotilla: [VehiculoPedible]
-    let actividades: [MyActivityItem]
     /// La unidad que ya se eligió en la lista.
     let inicial: Int?
     let onListo: () -> Void
@@ -17,11 +16,10 @@ struct HojaPedirVehiculo: View {
             asigna: false,
             quien: ParaQuien(),
             flotilla: flotilla,
-            misActividades: actividades.map { ActividadAsignable(id: $0.id, folio: $0.anNumber, titulo: $0.titulo, fecha: $0.fechaMaxima) },
             inicial: inicial,
             onEnviar: { d in
                 try await VehiculosRepository.shared.solicitar(
-                    destino: d.destino,
+                    destino: nil,
                     vehicleId: d.vehiculo.id,
                     motivoUso: d.nota,
                     fechaInicioSolicitada: d.desde,
@@ -48,14 +46,13 @@ struct HojaAsignarVehiculo: View {
             asigna: true,
             quien: ParaQuien(fija: actividad),
             flotilla: nil,
-            misActividades: [],
             inicial: nil,
             onEnviar: { d in
                 try await VehiculosRepository.shared.asignar(
                     vehicleId: d.vehiculo.id,
                     usuarioId: d.persona?.id ?? 0,
                     actividadId: d.actividadId,
-                    destino: d.destino,
+                    destino: nil,
                     desde: d.desde,
                     hasta: d.hasta,
                     nota: d.nota
@@ -72,9 +69,8 @@ struct HojaAsignarVehiculo: View {
 private struct DatosDeVehiculo {
     let vehiculo: VehiculoPedible
     let persona: PersonaParaAsignar?
-    let actividadId: Int?
-    /// `nil` con actividad: el destino sale de ella.
-    let destino: DestinoElegido?
+    /// De ella sale a qué se carga el viaje.
+    let actividadId: Int
     let desde: Date
     let hasta: Date
     let nota: String
@@ -88,7 +84,6 @@ private struct FormularioVehiculo: View {
     let accion: String
     let fallo: String
     let asigna: Bool
-    let misActividades: [ActividadAsignable]
     let onEnviar: (DatosDeVehiculo) async throws -> Void
     let onListo: (DatosDeVehiculo) -> Void
 
@@ -99,9 +94,7 @@ private struct FormularioVehiculo: View {
     /// Quién trae cada unidad, para avisar si la persona ya trae otra.
     @State private var filas: [FilaVehiculo] = []
     @State private var vehiculoId: Int?
-    @State private var miActividad: ActividadAsignable?
-    @State private var para = ParaQue()
-    @State private var opciones: OpcionesDestino?
+    @State private var elegida: [ActividadAsignable] = []
     @State private var sale: Date
     @State private var regresa: Date
     @State private var tocoFechas = false
@@ -116,7 +109,6 @@ private struct FormularioVehiculo: View {
         asigna: Bool,
         quien: @autoclosure @escaping () -> ParaQuien,
         flotilla: [VehiculoPedible]?,
-        misActividades: [ActividadAsignable],
         inicial: Int?,
         onEnviar: @escaping (DatosDeVehiculo) async throws -> Void,
         onListo: @escaping (DatosDeVehiculo) -> Void
@@ -125,7 +117,6 @@ private struct FormularioVehiculo: View {
         self.accion = accion
         self.fallo = fallo
         self.asigna = asigna
-        self.misActividades = misActividades
         self.onEnviar = onEnviar
         self.onListo = onListo
         _quien = StateObject(wrappedValue: quien())
@@ -137,13 +128,13 @@ private struct FormularioVehiculo: View {
     }
 
     private var vehiculo: VehiculoPedible? { flotilla?.first { $0.id == vehiculoId } }
-    private var actividad: ActividadAsignable? { asigna ? quien.actividad : miActividad }
+    private var actividad: ActividadAsignable? { quien.fija.map(AsignarReglas.asignable) ?? elegida.first }
 
     private var falta: String? {
         if asigna, quien.persona == nil { return "Elige a la persona." }
         if let flotilla, flotilla.isEmpty { return "Aún no hay vehículos dados de alta." }
         if vehiculo == nil { return "Elige el vehículo." }
-        if actividad == nil, let falta = para.falta { return falta }
+        if actividad == nil { return "Elige la actividad." }
         return Reglas.fallaDePeriodo(sale: sale, regresa: regresa, ahora: NxClock.now)
     }
 
@@ -170,7 +161,6 @@ private struct FormularioVehiculo: View {
                     ForEach(flotilla ?? []) { v in Button(Reglas.opcion(v, ahora: NxClock.now)) { vehiculoId = v.id } }
                 }
                 campoActividad
-                if actividad == nil { SeccionParaQue(para: $para, opciones: opciones, habilitado: !enviando) { Task { await leerOpciones() } } }
                 NxFechaHoraCampo(label: "Sale", fecha: tocando($sale), fondoEtiqueta: NxColors.elevada).disabled(enviando)
                 NxFechaHoraCampo(label: "Regresa", fecha: tocando($regresa), fondoEtiqueta: NxColors.elevada).disabled(enviando)
                 if let aviso = Reglas.aviso(vehiculo, sale: sale, ahora: NxClock.now, asigna: asigna) {
@@ -182,14 +172,13 @@ private struct FormularioVehiculo: View {
                 CampoDelineado(etiqueta: "Nota (opcional)", texto: $nota, habilitado: !enviando, maxLargo: Reglas.maxNota)
             }
         }
-        .task { await leerOpciones() }
         .task {
             guard asigna else { return }
             moverFechas(quien.fija?.fecha)
             await quien.cargar()
         }
         .task { await cargarFlotilla() }
-        .task(id: quien.personaId) { if asigna { await quien.cargarActividades() } }
+        .onChange(of: elegida.first?.id) { moverFechas(elegida.first?.fecha) }
     }
 
     @ViewBuilder
@@ -202,23 +191,10 @@ private struct FormularioVehiculo: View {
 
     @ViewBuilder
     private var campoActividad: some View {
-        if asigna {
-            CampoActividad(
-                actividades: quien.actividades,
-                elegida: quien.actividad,
-                habilitado: !enviando,
-                fija: quien.fija != nil,
-                esperaPersona: quien.personaId == nil,
-                onReintentar: quien.actividadesNoCargaron ? { Task { await quien.cargarActividades() } } : nil
-            ) { a in
-                quien.elegir(actividad: a)
-                moverFechas(a?.fecha)
-            }
-        } else if !misActividades.isEmpty {
-            CampoActividad(actividades: misActividades, elegida: miActividad, habilitado: !enviando) { a in
-                miActividad = a
-                moverFechas(a?.fecha)
-            }
+        if let fija = quien.fija {
+            CampoActividad(actividades: nil, elegida: AsignarReglas.asignable(fija), habilitado: false, fija: true) { _ in }
+        } else {
+            CampoActividadDelGasto(elegidas: $elegida, habilitado: !enviando)
         }
     }
 
@@ -242,9 +218,6 @@ private struct FormularioVehiculo: View {
     }
 
     @MainActor
-    private func leerOpciones() async { opciones = await ViaticosRepository.shared.opcionesDestino() }
-
-    @MainActor
     private func cargarFlotilla() async {
         guard flotilla == nil else { return }
         do {
@@ -257,12 +230,11 @@ private struct FormularioVehiculo: View {
     }
 
     private func enviar() {
-        guard !enviando, falta == nil, let vehiculo else { return }
+        guard !enviando, falta == nil, let vehiculo, let actividad else { return }
         let datos = DatosDeVehiculo(
             vehiculo: vehiculo,
             persona: asigna ? quien.persona : nil,
-            actividadId: actividad?.id,
-            destino: actividad == nil ? para.elegido : nil,
+            actividadId: actividad.id,
             desde: sale,
             hasta: regresa,
             nota: nota

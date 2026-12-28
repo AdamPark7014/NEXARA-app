@@ -25,11 +25,16 @@ struct ActividadAsignable: Decodable, Identifiable, Hashable {
     var fecha: String?
     var de: String?
     var proyectoId: Int?
+    /// Quién la hace y si ya terminó: solo al buscar para ligar un gasto.
+    var responsable: String?
+    var terminada: Bool?
 }
 
 struct OpcionesAsignar: Decodable {
     var puede: PuedeAsignar?
     var personas: [PersonaParaAsignar]?
+    /// A quién se le pide la actividad que falta.
+    var solicitarA: PersonaParaAsignar?
 }
 
 final class AsignacionesRepository {
@@ -45,8 +50,27 @@ final class AsignacionesRepository {
         try await leer([ActividadAsignable].self, "asignaciones/personas/\(usuarioId)/actividades")
     }
 
-    private func leer<T: Decodable>(_ tipo: T.Type, _ ruta: String) async throws -> T {
-        let data = try await ApiClient.shared.get(ruta)
+    /// Para ligar un viático o un vehículo: entre todas o solo entre las mías, lo decide la API. `terminadas` suma lo que cerró hace poco.
+    func buscarActividades(_ texto: String, terminadas: Bool) async throws -> [ActividadAsignable] {
+        var query: [String: String] = [:]
+        let buscado = texto.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !buscado.isEmpty { query["buscar"] = buscado }
+        if terminadas { query["terminadas"] = "1" }
+        return try await leer([ActividadAsignable].self, "asignaciones/actividades", query: query)
+    }
+
+    /// La actividad que falta se le pide a quien la crea; llega como cualquier solicitud del equipo.
+    func solicitarActividad(a id: Int, trabajo: String, nota: String) async throws {
+        let detalle = nota.trimmingCharacters(in: .whitespacesAndNewlines)
+        try await SolicitudesCompanerosRepository.shared.pedir(
+            a: id,
+            titulo: String("Crear actividad: \(trabajo.trimmingCharacters(in: .whitespacesAndNewlines))".prefix(200)),
+            detalle: detalle.isEmpty ? "La necesito para ligar un viático o un vehículo." : detalle
+        )
+    }
+
+    private func leer<T: Decodable>(_ tipo: T.Type, _ ruta: String, query: [String: String] = [:]) async throws -> T {
+        let data = try await ApiClient.shared.get(ruta, query: query)
         do {
             return try JSONDecoder().decode(tipo, from: data)
         } catch {

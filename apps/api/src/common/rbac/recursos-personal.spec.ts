@@ -48,9 +48,13 @@ describe('recursos para todo el personal', () => {
     ['PUT', '/api/viatics/7/reparto'],
   ];
 
+  // Coordinación administrativa solo lleva viáticos y vehículos (Adam, 28-12-2026): herramienta no pide.
+  const pideHerramienta = (rol: RoleKey) => rol !== ROLES.COORD_ADMIN;
+
   it.each(PERSONAL)('%s pide herramienta y usa vehículos', (rol) => {
     for (const [metodo, ruta] of SI) {
-      expect([ruta, checkUrlAccess(rol, ruta, metodo).allowed]).toEqual([ruta, true]);
+      const toca = pideHerramienta(rol) || !ruta.startsWith('/api/tool-requests');
+      expect([ruta, checkUrlAccess(rol, ruta, metodo).allowed]).toEqual([ruta, toca]);
     }
   });
 
@@ -59,7 +63,7 @@ describe('recursos para todo el personal', () => {
     for (const rol of PERSONAL) {
       const permisos = auth.resolveUserPermissions({ email: 'x@example.com', roleKey: rol, role: { key: rol } }, false);
       for (const p of [PERMISSIONS.TOOLS_REQUEST, PERMISSIONS.VEHICLES_REQUEST, PERMISSIONS.VIATICS_VIEW, PERMISSIONS.VIATICS_CREATE]) {
-        expect([rol, p, permisos.includes(p)]).toEqual([rol, p, true]);
+        expect([rol, p, permisos.includes(p)]).toEqual([rol, p, pideHerramienta(rol) || p !== PERMISSIONS.TOOLS_REQUEST]);
       }
     }
   });

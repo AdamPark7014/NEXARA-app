@@ -2,6 +2,7 @@ package mx.nexara.mobile.nativeapp.data.api
 
 import retrofit2.http.GET
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 /** Qué puede asignar quien mira, sin que se lo pidan: lo decide la API (`apps/api/src/asignaciones`). */
 data class PuedeAsignarDto(
@@ -26,16 +27,25 @@ data class ActividadAsignableDto(
     val fecha: String? = null,
     val de: String? = null,
     val proyectoId: Long? = null,
+    /** Quién la hace y si ya terminó: solo al buscar para ligar un gasto. */
+    val responsable: String? = null,
+    val terminada: Boolean? = null,
 )
 
 data class OpcionesAsignarDto(
     val puede: PuedeAsignarDto? = null,
     val personas: List<PersonaParaAsignarDto>? = null,
+    /** A quién se le pide la actividad que falta. */
+    val solicitarA: PersonaParaAsignarDto? = null,
 )
 
 interface AsignacionesApi {
     @GET("asignaciones/opciones")
     suspend fun opciones(): OpcionesAsignarDto
+
+    /** Entre todas o solo entre las mías: lo decide la API según quién pregunta. */
+    @GET("asignaciones/actividades")
+    suspend fun buscar(@Query("buscar") texto: String?, @Query("terminadas") terminadas: String?): List<ActividadAsignableDto>
 
     @GET("asignaciones/personas/{id}/actividades")
     suspend fun actividadesDe(@Path("id") usuarioId: Long): List<ActividadAsignableDto>

@@ -11,6 +11,9 @@ final class AsignarReglasTests: XCTestCase {
         var a = ActividadAsignable(id: 7, folio: "AN-0042", titulo: "Cambio de cámaras", fecha: "2026-12-28T20:00:00.000Z", de: "IPADE")
         XCTAssertEqual(R.titulo(a), "Cambio de cámaras")
         XCTAssertEqual(R.detalle(a), "IPADE · lun 28 dic · AN-0042")
+        a.responsable = "Marco Ruiz"
+        a.terminada = true
+        XCTAssertEqual(R.detalle(a), "IPADE · Marco Ruiz · lun 28 dic · Terminada · AN-0042")
         a.titulo = " "
         XCTAssertEqual(R.titulo(a), "AN-0042")
         XCTAssertEqual(R.titulo(ActividadAsignable(id: 7)), "Actividad 7")

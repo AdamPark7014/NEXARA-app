@@ -35,6 +35,7 @@ struct BorradorCapturaGuiada: Codable, Equatable {
     var lecturaKm: Int?
     var lecturaPct: Int?
     var actividadId: Int?
+    var actividadTitulo: String?
     var video: VideoGuardado?
     /// Hora y lugar por slot (los ocho cuadros y las cuatro fotos).
     var tomas: [String: TomaGuardada]

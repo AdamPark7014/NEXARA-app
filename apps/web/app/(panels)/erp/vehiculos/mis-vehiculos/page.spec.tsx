@@ -75,7 +75,7 @@ function stubFetch(mias: unknown = RESPUESTA) {
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
       llamadas.push({ url: String(url), metodo: init?.method ?? "GET", cuerpo: typeof init?.body === "string" ? JSON.parse(init.body) : null });
-      const cuerpo = String(url).includes("vehicles/mis-vehiculos") ? mias : String(url).includes("mis-actividades") ? [] : {};
+      const cuerpo = String(url).includes("vehicles/mis-vehiculos") ? mias : String(url).includes("asignaciones/actividades") ? [{ id: 90, folio: "AN-90", titulo: "Cablear rack", fecha: null, de: null, proyectoId: null }] : {};
       return new Response(JSON.stringify(cuerpo), { status: 200, headers: { "Content-Type": "application/json" } });
     }),
   );
@@ -104,7 +104,7 @@ describe("mis vehículos", () => {
     expect(dialogo).toHaveTextContent("Fotos del momento, tomadas con la cámara");
   });
 
-  it("sin nada a su nombre puede pedir uno, aunque no tenga actividades", async () => {
+  it("sin nada a su nombre puede pedir uno, ligado a su actividad", async () => {
     const llamadas = stubFetch({ ...RESPUESTA, activa: null, solicitudes: [] });
     const user = userEvent.setup();
     render(<MisVehiculosPage />);
@@ -114,10 +114,11 @@ describe("mis vehículos", () => {
     // También el que anda afuera: se aparta para otro día.
     expect(within(dialogo).getByRole("option", { name: /Ranger 2021/ })).toBeInTheDocument();
     await user.selectOptions(within(dialogo).getByLabelText(/^Vehículo/), "4");
-    await user.click(within(dialogo).getByRole("button", { name: "Operativo" }));
+    expect(within(dialogo).getByRole("button", { name: "Enviar solicitud" })).toBeDisabled();
+    await user.click(await within(dialogo).findByRole("button", { name: /Cablear rack/ }));
     await user.click(within(dialogo).getByRole("button", { name: "Enviar solicitud" }));
     await waitFor(() => expect(llamadas.some((l) => l.metodo === "POST")).toBe(true));
-    expect(llamadas.find((l) => l.metodo === "POST")?.cuerpo).toMatchObject({ destino: "OPERATIVO" });
+    expect(llamadas.find((l) => l.metodo === "POST")?.cuerpo).toMatchObject({ actividadId: 90 });
   });
 
   it("dice quién se lo asignó, sin que lo haya pedido", async () => {

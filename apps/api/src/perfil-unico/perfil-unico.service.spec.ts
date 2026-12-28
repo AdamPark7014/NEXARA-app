@@ -184,8 +184,8 @@ describe('ficha de persona (tocar una foto o un nombre)', () => {
 
   it('el expediente lo abren los mismos roles que en la web', async () => {
     const abre = async (roleKey: string) => (await servicio().ficha({ ...ve(CAROLINA), roleKey }, EMPRESA, JOAN.id)).puede.expediente;
-    for (const rol of ['rh', 'ceo', 'dir_admin', 'coord_admin']) expect(await abre(rol)).toBe(true);
-    expect(await abre('ing_soporte')).toBe(false);
+    for (const rol of ['rh', 'ceo', 'dir_admin']) expect(await abre(rol)).toBe(true);
+    for (const rol of ['ing_soporte', 'coord_admin']) expect(await abre(rol)).toBe(false);
   });
 
   it('una persona de otra empresa no existe', async () => {

@@ -21,7 +21,6 @@ const ROLES_GESTION = new Set([
   'dir_admin',
   'dir_operaciones',
   'coord_operaciones',
-  'coord_admin',
   'administrativo',
   'enc_soporte',
   'super_admin',

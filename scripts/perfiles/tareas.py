@@ -18,19 +18,21 @@ def iniciar(titulo):
     return [(k, p.format(titulo)) for k, p in INICIAR]
 
 
+# Todo viático y todo vehículo va ligado a una actividad que ya existe (Adam, 28-12-2026).
+LIGAR = [("toca", r"^Elige la actividad"), ("toca", r"^Configurar el grabador")]
 VIATICO = lambda motivo: MODULO("Viáticos") + [
-    ("abajo", r"^Pedir viático$"), ("escribe", r"^¿Cuánto\?$", "120"), ("toca", r"^Operativo$"), ("toca", r"^Comidas$"),
+    ("abajo", r"^Pedir viático$"), ("escribe", r"^¿Cuánto\?$", "120"), *LIGAR, ("toca", r"^Comidas$"),
     ("escribe", r"^Motivo$", motivo), ("abajo", r"^Pedir viático$"), ("no", r"^¿Cuánto\?$"), ("ve", motivo)]
 # Asignar sin que lo pidan: el «+» abre el menú o, con una sola opción, directo el formulario.
 ASIGNAR_VEHICULO = MODULO("Vehículos") + [
     ("toca", r"^(Agregar|Asignar vehículo)$"), ("si", r"^Asignar vehículo$", r"^Elige a la persona"), ("toca", r"^Elige a la persona"), ("toca", r"^Marco Ruiz"), ("no", r"^¿A quién\?$"),
-    ("toca", r"^Vehículo(:|$)"), ("toca", r"^Toyota"), ("toca", r"^Operativo$"), ("abajo", r"^Asignar$"), ("no", r"^A quién$"), ("ve", r"queda apartado para Marco|^Marco Ruiz · regresa")]
+    ("toca", r"^Vehículo(:|$)"), ("toca", r"^Toyota"), *LIGAR, ("abajo", r"^Asignar$"), ("no", r"^A quién$"), ("ve", r"queda apartado para Marco|^Marco Ruiz · regresa")]
 ASIGNAR_HERRAMIENTA = MODULO("Herramientas") + [
     ("toca", r"^Asignar herramienta$"), ("toca", r"^Elige a la persona"), ("toca", r"^Marco Ruiz"), ("no", r"^¿A quién\?$"),
     ("toca", r"^Elige la herramienta"), ("escribe", r"^Nombre, modelo o serie$", "Taladro"), ("toca", r"^Taladro"), ("toca", r"^Listo$"),
     ("toca", r"^Operativo$"), ("abajo", r"^Asignar$"), ("no", r"^Qué vas a hacer con ella$"), ("ve", r"^Marco Ruiz · DCD771")]
 ASIGNAR_VIATICO = MODULO("Viáticos") + [
-    ("abajo", r"^Asignar viático$"), ("toca", r"^Marco Ruiz"), ("toca", r"^Seguir con 1 persona$"), ("toca", r"^Operativo$"),
+    ("abajo", r"^Asignar viático$"), ("toca", r"^Marco Ruiz"), ("toca", r"^Seguir con 1 persona$"), *LIGAR,
     ("escribe", r"^¿Cuánto\?$", "150"), ("abajo", r"^Asignar$"), ("no", r"^Cancelar$")]
 # El aviso se va a los segundos: aquí y en el viático cuenta que la hoja se cerró. En el tablero se entra a la persona y de ahí a su actividad. La persona y el trabajo ya vienen puestos, así que solo se dice qué y cuánto.
 ASIGNAR_EN_ACTIVIDAD = lambda titulo: [

@@ -38,14 +38,14 @@ import {
 } from './viatico-reparto.js';
 import { workDateKey, workDateRange } from '../common/time/workday.js';
 import { avisarSiNoSeDeshizo } from '../deshacer/aviso-diferido.js';
-import { limpiarDestino, pagadosSinCubrir, type DestinoLimpio } from './destino-gasto.js';
+import { esForaneo, limpiarDestino, pagadosSinCubrir, type DestinoLimpio } from './destino-gasto.js';
 import { destinoDeFila } from './panel-gastos.service.js';
 import { faltaDepositar, pagadoPorNomina, porDepositar, sumaPorNomina } from './pagado-por-nomina.js';
 import { pesos as enPesos } from '../gestion-viaticos/comprobacion-tickets.js';
 
 /** Columnas del destino (proyecto, servicio u operativo) para el alta. */
-function columnasDestino(d: DestinoLimpio | null) {
-  if (!d) return {};
+function columnasDestino(d: DestinoLimpio | null, dto?: { foraneo?: unknown; categoria?: unknown }) {
+  if (!d) return dto && esForaneo(dto) ? { foraneo: true } : {};
   return {
     destino: d.destino,
     proyectoId: d.proyectoId,
@@ -369,16 +369,18 @@ export class ViaticosService implements OnModuleInit {
 
   /** Resuelve SalesProject desde actividad OPS (vía OperationalProject.salesProjectId). */
   private async resolveSalesProjectId(
-    actividadId?: number | null,
-    projectId?: number | null,
+    actividadId: number | null | undefined,
+    projectId: number | null | undefined,
+    companyId: number,
   ): Promise<number | null> {
-    if (projectId) return projectId;
-    if (!actividadId) return null;
-    const activity = await this.prisma.activity.findUnique({
-      where: { id: actividadId },
+    if (!actividadId) return projectId ?? null;
+    // La actividad tiene que existir y ser de la empresa (Adam, 28-12-2026: «para esto la actividad tiene que estar creada»).
+    const activity = await this.prisma.activity.findFirst({
+      where: { id: actividadId, companyId, deletedAt: null },
       select: { project: { select: { salesProjectId: true } } },
     });
-    return activity?.project?.salesProjectId ?? null;
+    if (!activity) throw new BadRequestException('Esa actividad ya no existe: elige otra.');
+    return projectId ?? activity.project?.salesProjectId ?? null;
   }
 
   toCSV(viatics: any[]): string {
@@ -415,7 +417,11 @@ export class ViaticosService implements OnModuleInit {
     // Sin ticket (24-12-2026): se pide antes de gastar, y se comprueba cuando ya se depositó. Quien ya gastó puede adjuntarlo.
     const actividadId = dto.actividadId ? Number(dto.actividadId) : null;
     let projectId = dto.projectId ? Number(dto.projectId) : null;
-    projectId = await this.resolveSalesProjectId(actividadId, projectId);
+    const resolvedCompanyId = await resolveRequiredCompanyId(
+      this.prisma,
+      companyId ?? (dto.companyId ? Number(dto.companyId) : null),
+    );
+    projectId = await this.resolveSalesProjectId(actividadId, projectId, resolvedCompanyId);
     const destino = limpiarDestino(dto);
     if (!destino && !actividadId && !projectId) {
       throw new BadRequestException(
@@ -424,10 +430,6 @@ export class ViaticosService implements OnModuleInit {
     }
     const vehicleId = dto.vehicleId ? Number(dto.vehicleId) : null;
     const categoria = this.normalizeCategory(dto.categoria);
-    const resolvedCompanyId = await resolveRequiredCompanyId(
-      this.prisma,
-      companyId ?? (dto.companyId ? Number(dto.companyId) : null),
-    );
     // Antes de crear nada: un reparto que no cuadra dejaría una solicitud
     // huérfana, ya registrada, que nadie pidió así.
     if (dto.partes != null) this.revisarPartes(dto.partes, dto.montoSolicitado);
@@ -441,7 +443,7 @@ export class ViaticosService implements OnModuleInit {
         companyId: resolvedCompanyId,
         categoria,
         origen: 'SOLICITUD',
-        ...columnasDestino(destino),
+        ...columnasDestino(destino, dto),
         montoSolicitado: dto.montoSolicitado,
         motivo: dto.motivo ?? null,
         ticketEvidenciaUrl: dto.ticketEvidenciaUrl ?? null,
@@ -519,7 +521,11 @@ export class ViaticosService implements OnModuleInit {
     }
     const actividadId = dto.actividadId ? Number(dto.actividadId) : null;
     let projectId = dto.projectId ? Number(dto.projectId) : null;
-    projectId = await this.resolveSalesProjectId(actividadId, projectId);
+    const resolvedCompanyId = await resolveRequiredCompanyId(
+      this.prisma,
+      companyId ?? (dto.companyId ? Number(dto.companyId) : null),
+    );
+    projectId = await this.resolveSalesProjectId(actividadId, projectId, resolvedCompanyId);
     const destino = limpiarDestino(dto);
     if (!destino && !actividadId && !projectId) {
       throw new BadRequestException(
@@ -537,10 +543,6 @@ export class ViaticosService implements OnModuleInit {
 
     const vehicleId = dto.vehicleId ? Number(dto.vehicleId) : null;
     const categoria = this.normalizeCategory(dto.categoria);
-    const resolvedCompanyId = await resolveRequiredCompanyId(
-      this.prisma,
-      companyId ?? (dto.companyId ? Number(dto.companyId) : null),
-    );
     const motivo =
       dto.motivo ??
       dto.concepto ??
@@ -565,7 +567,7 @@ export class ViaticosService implements OnModuleInit {
         companyId: resolvedCompanyId,
         categoria,
         origen: 'ASIGNACION',
-        ...columnasDestino(destino),
+        ...columnasDestino(destino, dto),
         asignadoPorId: Number(actor.id),
         montoSolicitado: dto.montoSolicitado,
         motivo,
@@ -752,7 +754,7 @@ export class ViaticosService implements OnModuleInit {
             montoSolicitado: montoPorPersona,
             motivo,
             partes,
-            ...(destino ?? {}),
+            ...(destino ?? { foraneo: esForaneo(dto ?? {}) }),
           },
           actor,
           tenantId,
@@ -1648,6 +1650,7 @@ export class ViaticosService implements OnModuleInit {
     }
     const destino = limpiarDestino({ ...dto, categoria: dto.categoria ?? currentViatico.categoria });
     if (destino) Object.assign(data, columnasDestino(destino), { servicioClienteId: destino.servicioClienteId });
+    else if (dto.foraneo !== undefined) data.foraneo = esForaneo({ foraneo: dto.foraneo, categoria: dto.categoria ?? currentViatico.categoria });
     if (data.categoria !== undefined) {
       data.categoria = this.normalizeCategory(data.categoria as string | null | undefined);
     }
@@ -1659,6 +1662,11 @@ export class ViaticosService implements OnModuleInit {
     }
     if (data.actividadId !== undefined) {
       data.actividadId = data.actividadId ? Number(data.actividadId) : null;
+    }
+    if (data.actividadId !== undefined && data.actividadId !== currentViatico.actividadId) {
+      const comercial = await this.resolveSalesProjectId(data.actividadId as number | null, null, tenantId);
+      // Con otra actividad ya no vale el proyecto o cliente de la anterior: el cargo sigue a la actividad nueva.
+      if (data.actividadId && !destino) Object.assign(data, { destino: null, proyectoId: null, servicioClienteId: null, projectId: data.projectId ?? comercial });
     }
 
     const nextActividadId =

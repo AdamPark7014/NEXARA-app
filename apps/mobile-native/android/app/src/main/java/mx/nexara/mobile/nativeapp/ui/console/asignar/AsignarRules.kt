@@ -52,7 +52,9 @@ object AsignarRules {
     /** «IPADE · vie 18 dic · AN-0042»: lo que distingue dos actividades con el mismo título. */
     fun detalleDe(a: ActividadAsignableDto): String? = listOfNotNull(
         a.de.conTexto(),
+        a.responsable.conTexto(),
         dia(a.fecha)?.let { "${DIAS[it.dayOfWeek.value - 1]} ${it.dayOfMonth} ${MESES[it.monthValue - 1]}" },
+        "Terminada".takeIf { a.terminada == true },
         a.folio.conTexto().takeIf { a.titulo.conTexto() != null },
     ).joinToString(" · ").conTexto()
 

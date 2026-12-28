@@ -4,6 +4,7 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
   Post,
   Param,
   Patch,
@@ -23,6 +24,7 @@ import { CurrentUser } from '../common/current-user.decorator.js';
 import { CurrentCompanyId } from '../common/tenant/current-company.decorator.js';
 import { quienRevierteDe } from '../expenses/autorizacion-gasto.js';
 import { ViaticosService } from './viaticos.service.js';
+import { appSinSelectorDeActividad, exigirActividad } from '../asignaciones/acceso-asignar.js';
 import { PERMISSIONS } from '../common/permissions.js';
 import { PaginationQueryDto } from '../common/dto/pagination.dto.js';
 import { ExcelExportService } from '../common/excel-export.service.js';
@@ -108,7 +110,9 @@ export class ViaticosController {
     @CurrentCompanyId() companyId: number | null,
     @Body() body: CreateViaticoDto,
     @UploadedFile() file?: any,
+    @Headers('user-agent') agente?: string,
   ) {
+    if (!appSinSelectorDeActividad(agente)) exigirActividad(body.actividadId, [body.partes ?? []].flat().map((p: any) => p?.actividadId));
     const ticketEvidenciaUrl = file
       ? `/uploads/viatics/${file.filename}`
       : body.ticketEvidenciaUrl ?? body.comprobante ?? null;
@@ -153,6 +157,7 @@ export class ViaticosController {
     @CurrentCompanyId() companyId: number | null,
     @Body() body: AssignViaticoLoteDto,
   ) {
+    exigirActividad(body.actividadIds);
     return this.viaticosService.assignLote(
       {
         usuarioIds: body.usuarioIds,
@@ -186,6 +191,7 @@ export class ViaticosController {
     if (!body.usuarioId) {
       throw new BadRequestException('Debes indicar el usuario beneficiario');
     }
+    exigirActividad(body.actividadId, (body.partes ?? []).map((p) => p.actividadId));
     return this.viaticosService.assign(
       {
         usuarioId: Number(body.usuarioId),
@@ -348,11 +354,11 @@ export class ViaticosController {
 
   /**
    * Pagar genera la póliza: solo contabilidad, la gestora (coord_admin) y dirección, que son quienes
-   * tienen `CONTABILIDAD_MANAGE`. Los coordinadores administran viáticos pero ya no los pagan (VI-07).
+   * tienen `VIATICS_PAY`. Los coordinadores administran viáticos pero ya no los pagan (VI-07).
    */
   @Patch(':id/pagado')
   @UseGuards(RbacGuard)
-  @RBAC({ permissions: [PERMISSIONS.CONTABILIDAD_MANAGE] })
+  @RBAC({ anyPermissions: [PERMISSIONS.VIATICS_PAY, PERMISSIONS.CONTABILIDAD_MANAGE] })
   markPagado(
     @Param('id') _id: string,
     @CurrentUser() _user: any,

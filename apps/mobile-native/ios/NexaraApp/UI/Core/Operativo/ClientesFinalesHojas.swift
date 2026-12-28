@@ -271,12 +271,14 @@ struct NuevaOperativaHoja: View {
                     }
                 }
                 NxAvisoDeApoyo(modelo.genteNoCargo ? [ListaDeApoyoRules.personas] : []) { modelo.cargarGente() }
-                ElegirEnMenu(
-                    etiqueta: "Quién la lleva",
-                    valor: gente?.first { $0.id == nueva.responsableId }?.nombre,
-                    vacio: gente == nil ? "Cargando…" : "Elige"
-                ) {
-                    ForEach(gente ?? []) { p in Button(p.nombre) { modelo.nueva?.responsableId = p.id } }
+                if !modelo.soloMia {
+                    ElegirEnMenu(
+                        etiqueta: "Quién la lleva",
+                        valor: gente?.first { $0.id == nueva.responsableId }?.nombre,
+                        vacio: gente == nil ? "Cargando…" : "Elige"
+                    ) {
+                        ForEach(gente ?? []) { p in Button(p.nombre) { modelo.nueva?.responsableId = p.id } }
+                    }
                 }
                 NxFechaCampo(label: "Para cuándo", value: campo(\.fecha), permitirLimpiar: false)
                 CampoDelineado(etiqueta: "Nota (opcional)", texto: campo(\.nota), multilinea: true, minLineas: 3, maxLargo: 4000)

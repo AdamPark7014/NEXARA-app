@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.operativo
 
+import mx.nexara.mobile.nativeapp.ui.console.PorRol
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -76,7 +77,11 @@ class OperativoViewModel(app: Application) : AndroidViewModel(app) {
     private val _state = MutableStateFlow(OperativoUiState())
     val state: StateFlow<OperativoUiState> = _state
     private var arrancado = false
-    val yo = AuthRepository(app.applicationContext).loadSession()?.id ?: 0L
+    private val sesion = AuthRepository(app.applicationContext).loadSession()
+    val yo = sesion?.id ?: 0L
+
+    /** Ventas y finanzas agregan solo lo suyo: no se les pregunta quién la lleva. */
+    val soloMia = PorRol.soloSusTareas(sesion)
 
     fun arrancar() {
         // La tarjeta Comercial u Operativo del Inicio pide su área; se toma una sola vez.
@@ -289,6 +294,10 @@ class OperativoViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun cargarGente() {
+        if (soloMia) {
+            _state.update { s -> s.copy(gente = emptyList(), genteNoCargo = false, nueva = s.nueva?.copy(responsableId = yo)) }
+            return
+        }
         viewModelScope.launch {
             val leida = leerDeApoyo { repo.asignables() }
             val gente = leida.orEmpty()

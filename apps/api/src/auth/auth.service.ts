@@ -12,6 +12,7 @@ import { JwtService } from '@nestjs/jwt';
 import { LoginDto } from './dto/login.dto.js';
 import * as bcrypt from 'bcryptjs';
 import { PERMISSIONS } from '../common/permissions.js';
+import { PERMISOS_SOLO_VIATICOS_Y_VEHICULOS } from '../common/rbac/solo-lo-suyo.js';
 import { NotificationType } from '@prisma/client';
 import { detectDeviceDetails } from '../common/device-detector.js';
 import {
@@ -842,6 +843,12 @@ export class AuthService {
     if (V2_WAREHOUSE_READ_ROLES.has(roleKey)) {
       set.add(PERMISSIONS.WAREHOUSE_VIEW);
       set.add(PERMISSIONS.STOCK_VIEW);
+    }
+
+    // Pagar un viático: quien lleva la contabilidad y la gestora, que no ve nada más del dinero (28-12-2026).
+    if (set.has(PERMISSIONS.CONTABILIDAD_MANAGE)) set.add(PERMISSIONS.VIATICS_PAY);
+    if (roleKey === 'coord_admin') {
+      for (const permiso of set) if (!PERMISOS_SOLO_VIATICOS_Y_VEHICULOS.has(permiso)) set.delete(permiso);
     }
 
     return this.applyToolsManageByEmail(Array.from(set), email);

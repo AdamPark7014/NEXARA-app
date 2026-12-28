@@ -38,7 +38,7 @@ const OPS_MANAGERS = new Set<RoleKey>([
 ]);
 const FIELD = new Set<RoleKey>([ROLES.ING_CAMPO]);
 const SUPPORT = new Set<RoleKey>([ROLES.ING_SOPORTE, ROLES.ENC_SOPORTE]);
-const HR_MANAGERS = new Set<RoleKey>([ROLES.RH, ROLES.DIR_ADMIN, ROLES.COORD_ADMIN]);
+const HR_MANAGERS = new Set<RoleKey>([ROLES.RH, ROLES.DIR_ADMIN]);
 const SALES_MANAGERS = new Set<RoleKey>([ROLES.SUPER_ADMIN, ROLES.CEO, ROLES.COORD_VENTAS, ROLES.DIR_ADMIN]);
 const SALES_REP = new Set<RoleKey>([ROLES.VENDEDOR]);
 // `SUPER_ADMIN` entra en los conjuntos de mando porque estos deciden qué se ve
@@ -46,10 +46,10 @@ const SALES_REP = new Set<RoleKey>([ROLES.VENDEDOR]);
 // perdía ejecutivo, gobierno, finanzas, almacén y CRM completos (37 módulos).
 // Los pares personales de OPS (`ops-my-*`) siguen ocultos vía `EXECUTIVE`.
 const ERP_EXECUTIVE = new Set<RoleKey>([ROLES.SUPER_ADMIN, ROLES.CEO, ROLES.DIR_ADMIN, ROLES.DIR_OPERACIONES]);
-const ERP_ADMIN = new Set<RoleKey>([ROLES.SUPER_ADMIN, ROLES.CEO, ROLES.DIR_ADMIN, ROLES.COORD_ADMIN, ROLES.DIR_OPERACIONES]);
-const FINANCE_ROLES = new Set<RoleKey>([ROLES.SUPER_ADMIN, ROLES.CEO, ROLES.DIR_ADMIN, ROLES.COORD_ADMIN, ROLES.CONTABILIDAD, ROLES.DIR_OPERACIONES]);
+const ERP_ADMIN = new Set<RoleKey>([ROLES.SUPER_ADMIN, ROLES.CEO, ROLES.DIR_ADMIN, ROLES.DIR_OPERACIONES]);
+const FINANCE_ROLES = new Set<RoleKey>([ROLES.SUPER_ADMIN, ROLES.CEO, ROLES.DIR_ADMIN, ROLES.CONTABILIDAD, ROLES.DIR_OPERACIONES]);
 const HR_ONLY = new Set<RoleKey>([ROLES.RH]);
-const WAREHOUSE_ROLES = new Set<RoleKey>([ROLES.SUPER_ADMIN, ROLES.CEO, ROLES.DIR_ADMIN, ROLES.COORD_ADMIN, ROLES.DIR_OPERACIONES]);
+const WAREHOUSE_ROLES = new Set<RoleKey>([ROLES.SUPER_ADMIN, ROLES.CEO, ROLES.DIR_ADMIN, ROLES.DIR_OPERACIONES]);
 const DESIGN_TEAM = new Set<RoleKey>([ROLES.LIDER_DISENO, ROLES.DISENADOR]);
 function isOpsManager(role: RoleKey): boolean {
   return EXECUTIVE.has(role) || OPS_MANAGERS.has(role);
@@ -130,7 +130,7 @@ export function resolveOpsPairNav(
       if (isFieldRole(v2) || isSupportRole(v2)) return 'self';
       if (isOpsManager(v2)) return 'team';
       // Admin necesita vista de equipo (read) para facturación y seguimiento a clientes
-      if (v2 === ROLES.DIR_ADMIN || v2 === ROLES.COORD_ADMIN) return 'team';
+      if (v2 === ROLES.DIR_ADMIN) return 'team';
       return null;
     case 'evidences':
       if (isFieldRole(v2) || isSupportRole(v2)) return 'self';
@@ -277,7 +277,7 @@ export function shouldShowModuleInSidebar(
     case 'ops-tools':
       return isFieldRole(v2) || isOpsManager(v2) || isSupportRole(v2);
     case 'ops-projects':
-      return isOpsManager(v2) || v2 === ROLES.DIR_ADMIN || v2 === ROLES.COORD_ADMIN;
+      return isOpsManager(v2) || v2 === ROLES.DIR_ADMIN;
     case 'ops-dashboard':
       return isOpsManager(v2) || isFieldRole(v2) || isSupportRole(v2);
     case 'ops-noc':
@@ -336,7 +336,7 @@ export function shouldShowModuleInSidebar(
     case 'invoicing':
     case 'banking':
     case 'erp-contabilidad':
-      return FINANCE_ROLES.has(v2) || v2 === ROLES.RH || v2 === ROLES.ADMINISTRATIVO;
+      return FINANCE_ROLES.has(v2) || v2 === ROLES.RH || v2 === ROLES.ADMINISTRATIVO || v2 === ROLES.COORD_ADMIN;
     case 'employee-payments':
       // Paulina (finanzas@) sí; Mónica/Daniela (administrativo genérico) no.
       if (v2 === ROLES.ADMINISTRATIVO) return canUsarNominaPorCorreo(user?.email);
@@ -388,35 +388,32 @@ export function shouldShowModuleInSidebar(
         || v2 === ROLES.ARQUITECTO
         || v2 === ROLES.DIR_OPERACIONES
         || v2 === ROLES.CONTABILIDAD
-        || v2 === ROLES.COORD_ADMIN
         || v2 === ROLES.ADMINISTRATIVO
       );
     case 'crm-products':
-      return DESIGN_TEAM.has(v2) || SALES_MANAGERS.has(v2) || SALES_REP.has(v2) || v2 === ROLES.COORD_ADMIN;
+      return DESIGN_TEAM.has(v2) || SALES_MANAGERS.has(v2) || SALES_REP.has(v2);
     case 'crm-pipeline':
       // Dir. Operaciones dimensiona la carga de campo desde el embudo.
       return (
         SALES_MANAGERS.has(v2)
         || SALES_REP.has(v2)
-        || v2 === ROLES.COORD_ADMIN
         || v2 === ROLES.ADMINISTRATIVO
         || v2 === ROLES.DIR_OPERACIONES
       );
     case 'crm-agenda':
     case 'crm-clients':
     case 'crm-leads':
-      return SALES_MANAGERS.has(v2) || SALES_REP.has(v2) || v2 === ROLES.COORD_ADMIN || v2 === ROLES.ADMINISTRATIVO;
+      return SALES_MANAGERS.has(v2) || SALES_REP.has(v2) || v2 === ROLES.ADMINISTRATIVO;
     case 'crm-opportunities':
-      return EXECUTIVE.has(v2) || SALES_MANAGERS.has(v2) || SALES_REP.has(v2) || v2 === ROLES.COORD_ADMIN;
+      return EXECUTIVE.has(v2) || SALES_MANAGERS.has(v2) || SALES_REP.has(v2);
     case 'crm-dashboard':
-      return SALES_MANAGERS.has(v2) || SALES_REP.has(v2) || v2 === ROLES.COORD_ADMIN || v2 === ROLES.DIR_OPERACIONES;
+      return SALES_MANAGERS.has(v2) || SALES_REP.has(v2) || v2 === ROLES.DIR_OPERACIONES;
     case 'crm-reports':
       return SALES_MANAGERS.has(v2) || v2 === ROLES.DIR_ADMIN || v2 === ROLES.DIR_OPERACIONES;
     case 'crm-projects':
       return (
         SALES_MANAGERS.has(v2)
         || SALES_REP.has(v2)
-        || v2 === ROLES.COORD_ADMIN
         || v2 === ROLES.CONTABILIDAD
         // Quien ejecuta el proyecto vendido: Arquitecto lo diseña y planea,
         // Dir. Operaciones lo entrega. Ambos ya tenían la ruta en PAGE_MATRIX.
@@ -448,9 +445,9 @@ export function shouldShowModuleInSidebar(
     case 'exports':
       return v2 !== ROLES.CLIENTE;
     case 'news':
-      return ERP_ADMIN.has(v2) || v2 === ROLES.ADMINISTRATIVO || v2 === ROLES.COORD_ADMIN;
+      return ERP_ADMIN.has(v2) || v2 === ROLES.ADMINISTRATIVO;
     case 'companies':
-      return ERP_ADMIN.has(v2) || v2 === ROLES.ADMINISTRATIVO || v2 === ROLES.COORD_ADMIN;
+      return ERP_ADMIN.has(v2) || v2 === ROLES.ADMINISTRATIVO;
     case 'orgchart':
       return EXECUTIVE.has(v2) || HR_MANAGERS.has(v2) || v2 === ROLES.RH || tier(v2) >= 70;
     case 'calendar':
@@ -498,14 +495,14 @@ export function adaptModulePresentation(
     'ops-activities': {
       label: isSupportRole(v2)
         ? 'Actividades'
-        : (v2 === ROLES.DIR_ADMIN || v2 === ROLES.COORD_ADMIN)
+        : v2 === ROLES.DIR_ADMIN
           ? 'Actividades · Reportes'
           : EXECUTIVE.has(v2)
             ? 'Actividades · Asignación'
             : 'Actividades · Equipo',
       description: isSupportRole(v2)
         ? 'Revisa y aprueba evidencias.'
-        : (v2 === ROLES.DIR_ADMIN || v2 === ROLES.COORD_ADMIN)
+        : v2 === ROLES.DIR_ADMIN
           ? 'Reportes de campo para facturar.'
           : EXECUTIVE.has(v2)
             ? 'Asigna y supervisa OT del equipo.'
@@ -771,8 +768,8 @@ export function getActivitiesSectionConfig(user: UserAccessInput | null | undefi
       subtitle: 'Asigna servicios al equipo y ejecuta las tuyas.',
     };
   }
-  // Gerencia y coordinación administrativa asignan entre departamentos.
-  if (v2 === ROLES.DIR_ADMIN || v2 === ROLES.COORD_ADMIN) {
+  // La dirección administrativa asigna entre departamentos.
+  if (v2 === ROLES.DIR_ADMIN) {
     return {
       viewMode: 'manage',
       defaultScope: 'team',
@@ -1162,36 +1159,6 @@ export function getCrmSalesSectionConfig(
       subtitle: 'Seguimiento de proyectos en ejecución.',
     };
   }
-  // Coordinador Administrativo: ve clientes, cotizaciones y pipeline con scope de equipo
-  if (v2 === ROLES.COORD_ADMIN) {
-    return {
-      viewMode: 'manage',
-      defaultScope: 'team',
-      canCreate: module === 'quotes' || module === 'clients' || module === 'leads',
-      canEdit: true,
-      canDelete: false,
-      canAssign: false,
-      canApprove: false,
-      title: module === 'clients'
-        ? 'Seguimiento de clientes'
-        : module === 'quotes'
-          ? 'Cotizaciones'
-          : module === 'leads'
-            ? 'Leads · Equipo'
-            : module === 'projects'
-              ? 'Proyectos de venta'
-              : copy.manager.title,
-      subtitle: module === 'clients'
-        ? 'Clientes activos y seguimiento admin.'
-        : module === 'quotes'
-          ? 'Cotizaciones para revisión administrativa.'
-          : module === 'leads'
-            ? 'Prospectos del equipo — seguimiento admin.'
-            : module === 'projects'
-              ? 'Cerrados — factura borrador desde cierre.'
-              : copy.manager.subtitle,
-    };
-  }
   // Contabilidad: proyectos CRM para facturación desde orden de cierre
   if (module === 'projects' && v2 === ROLES.CONTABILIDAD) {
     return {
@@ -1406,7 +1373,6 @@ export function getErpViaticsAdminSectionConfig(user: UserAccessInput | null | u
 const ERP_EXPENSE_MANAGERS = new Set<RoleKey>([
   ROLES.CEO,
   ROLES.DIR_ADMIN,
-  ROLES.COORD_ADMIN,
   ROLES.CONTABILIDAD,
   ROLES.DIR_OPERACIONES,
 ]);
@@ -1453,7 +1419,7 @@ export function getErpExpensesSectionConfig(user: UserAccessInput | null | undef
   };
 }
 
-const HR_PAGE_ROLES = new Set<RoleKey>([ROLES.RH, ROLES.CEO, ROLES.DIR_ADMIN, ROLES.COORD_ADMIN]);
+const HR_PAGE_ROLES = new Set<RoleKey>([ROLES.RH, ROLES.CEO, ROLES.DIR_ADMIN]);
 
 export function canAccessHrManagement(user: UserAccessInput | null | undefined): boolean {
   if (!user || user.isSuperAdmin) return true;
@@ -1879,19 +1845,6 @@ export function getErpFinanceSectionConfig(
       subtitle: copy.subtitle,
     };
   }
-  if (v2 === ROLES.COORD_ADMIN) {
-    return {
-      viewMode: 'manage',
-      defaultScope: 'team',
-      canCreate: module === 'accounting' || module === 'employee-payments' || module === 'invoicing' || module === 'banking',
-      canEdit: true,
-      canDelete: false,
-      canAssign: false,
-      canApprove: module === 'accounting' || module === 'banking' || module === 'invoicing',
-      title: copy.title,
-      subtitle: copy.subtitle,
-    };
-  }
   return {
     viewMode: 'manage',
     defaultScope: 'team',
@@ -1973,7 +1926,7 @@ export function getErpGovernanceSectionConfig(
   }
   if (module === 'users' || module === 'companies') {
     const canManageUsers = EXECUTIVE.has(v2) || v2 === ROLES.DIR_ADMIN || v2 === ROLES.RH;
-    const canManageCompanies = canManageUsers || v2 === ROLES.COORD_ADMIN;
+    const canManageCompanies = canManageUsers;
     const canManage = module === 'companies' ? canManageCompanies : canManageUsers;
     return {
       viewMode: canManage ? 'manage' : 'execute',

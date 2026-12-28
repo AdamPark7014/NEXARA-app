@@ -16,6 +16,7 @@ import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { isCeoEquivalentEmail, isDeveloperSuperAdminEmail } from '../common/platform-accounts.js';
 import { companyWhere } from '../common/tenant/tenant-scope.js';
 import { ACTIVITY_STATUS, normalizeActivityStatus } from './activity-status.js';
+import { soloSusTareas } from '../common/rbac/solo-lo-suyo.js';
 import { ROLE_TIER, ROLES, type RoleKey } from '../common/rbac/roles.v2.js';
 
 /** Dos personas sumadas con menos de 5 s de diferencia están en el mismo nivel de la cadena. */
@@ -93,7 +94,7 @@ export function chainPeopleIds(chain: Pick<ActivityChain, 'responsableId' | 'mem
 
 /** `actor` es superior de `targetUserId` dentro de esta actividad. */
 export function isSuperiorInChain(actor: ChainActor | null | undefined, chain: ActivityChain, targetUserId: number): boolean {
-  if (!actor?.id || !targetUserId) return false;
+  if (!actor?.id || !targetUserId || soloSusTareas(actor)) return false;
   if (actor.id === targetUserId) return false;
   if (isChainTopAuthority(actor)) return true;
   if (esRecursosHumanos(actor)) return !chain.direccion?.has(targetUserId);
@@ -122,7 +123,7 @@ export function isSuperiorInChain(actor: ChainActor | null | undefined, chain: A
 
 /** Puede cancelar: superior de todos los que la ejecutan (o del responsable si aún nadie la ejecuta). */
 export function canCancelActivity(actor: ChainActor | null | undefined, chain: ActivityChain): boolean {
-  if (!actor?.id) return false;
+  if (!actor?.id || soloSusTareas(actor)) return false;
   if (isChainTopAuthority(actor)) return true;
   const ejecutores = chainExecutorIds(chain);
   const objetivo = ejecutores.length ? ejecutores : [chain.responsableId];

@@ -19,6 +19,7 @@ import { useUser } from "@/components/UserContext";
 import VehicleCheckoutForm, { type ChecklistFormPayload } from "@/components/VehicleCheckoutForm";
 import Modal from "@/components/ui/Modal";
 import PedirTexto, { type PedirTextoEstado } from "@/components/ui/PedirTexto";
+import ElegirActividad, { type ActividadElegida } from "@/components/asignar/ElegirActividad";
 import { formatApiError } from "@/lib/erp-api";
 import { cancelarPrestamo } from "@/lib/gastos-panel-api";
 import {
@@ -39,7 +40,8 @@ import FormularioVehiculo from "../_piezas/FormularioVehiculo";
 import Reportar from "../_piezas/Reportar";
 import s from "../_piezas/vehiculos.module.css";
 
-type Captura = { modo: "salida" | "devolucion"; path: string; titulo: string; odometroInicio: number | null };
+/** `pideActividad`: tomar una libre, sin solicitud de por medio; las pedidas ya traen la suya. */
+type Captura = { pideActividad?: boolean; modo: "salida" | "devolucion"; path: string; titulo: string; odometroInicio: number | null };
 
 /** Las ya cerradas que se ven de entrada. */
 const ANTERIORES = 4;
@@ -58,6 +60,7 @@ export default function MisVehiculosPage() {
   const [texto, setTexto] = useState<PedirTextoEstado | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [todas, setTodas] = useState(false);
+  const [actividad, setActividad] = useState<ActividadElegida[]>([]);
   const peticion = useRef(0);
 
   const cargar = useCallback(async () => {
@@ -98,11 +101,13 @@ export default function MisVehiculosPage() {
 
   const registrar = async (payload: ChecklistFormPayload) => {
     if (!captura || enviando) return;
+    if (captura.pideActividad && !actividad.length) return void toast.error("Elige la actividad a la que va el vehículo.");
     setEnviando(true);
     try {
-      await enviarChecklist(token, captura.path, payload);
+      await enviarChecklist(token, captura.path, { ...payload, actividadId: captura.pideActividad ? actividad[0].id : undefined });
       toast.success(captura.modo === "salida" ? "Salida registrada" : "Regreso registrado");
       setCaptura(null);
+      setActividad([]);
       await cargar();
     } catch (e) {
       toast.error(formatApiError(e, captura.modo === "salida" ? "No se pudo registrar la salida" : "No se pudo registrar el regreso"));
@@ -189,7 +194,7 @@ export default function MisVehiculosPage() {
                     <Disponible
                       key={v.id}
                       v={v}
-                      onTomar={() => setCaptura({ modo: "salida", path: `vehicles/inventory/${v.id}/checkout`, titulo: `Salida de ${v.nombre}`, odometroInicio: null })}
+                      onTomar={() => setCaptura({ pideActividad: true, modo: "salida", path: `vehicles/inventory/${v.id}/checkout`, titulo: `Salida de ${v.nombre}`, odometroInicio: null })}
                     />
                   ))}
                 </ul>
@@ -215,6 +220,7 @@ export default function MisVehiculosPage() {
       )}
 
       <Modal open={Boolean(captura)} onClose={() => (enviando ? undefined : setCaptura(null))} title={captura?.titulo} maxWidth={620}>
+        {captura?.pideActividad ? <ElegirActividad token={token} elegidas={actividad} onChange={setActividad} disabled={enviando} /> : null}
         {captura ? (
           <VehicleCheckoutForm
             mode={captura.modo}

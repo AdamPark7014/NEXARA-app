@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.viaticos
 
+import mx.nexara.mobile.nativeapp.ui.console.asignar.CampoActividadDelGasto
 import mx.nexara.mobile.nativeapp.data.api.leerDeApoyo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvisoDeApoyo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
@@ -53,11 +54,8 @@ data class AsignarViaticoUiState(
     val personas: List<Pair<Long, String>> = emptyList(),
     /** El retrato de cada quien, por id. */
     val fotos: Map<Long, String> = emptyMap(),
-    /** Nulo mientras carga: proyectos activos y clientes de servicio. */
-    val opciones: OpcionesDestino? = null,
     val vehiculos: List<Pair<Long, String>> = emptyList(),
-    val actividades: List<Pair<Long, String>> = emptyList(),
-    /** Las listas que no se pudieron leer: «las personas», «los vehículos», «las actividades». */
+    /** Las listas que no se pudieron leer: «las personas», «los vehículos». */
     val noCargaron: Set<String> = emptySet(),
     val enviando: Boolean = false,
     val error: String? = null,
@@ -65,7 +63,6 @@ data class AsignarViaticoUiState(
 
 private const val PERSONAS = "las personas"
 private const val VEHICULOS = "los vehículos"
-private const val ACTIVIDADES = "las actividades"
 
 class AsignarViaticoViewModel(app: Application) : AndroidViewModel(app) {
     private val usuarios = ConsoleRepository(app.applicationContext)
@@ -97,13 +94,8 @@ class AsignarViaticoViewModel(app: Application) : AndroidViewModel(app) {
                 )
             }
         }
-        if (!soloLoQueFalta || s.opciones?.noCargaron?.isNotEmpty() == true) viewModelScope.launch {
-            val opciones = withContext(Dispatchers.IO) { viaticos.opcionesDestino() }
-            _state.update { it.copy(opciones = opciones) }
-        }
         // «Más datos» es opcional: si no cargan, se asigna sin ellos.
         if (toca(VEHICULOS)) leer(VEHICULOS, { viaticos.vehiculos() }) { e, autos -> e.copy(vehiculos = autos) }
-        if (toca(ACTIVIDADES)) leer(ACTIVIDADES, { viaticos.actividades() }) { e, actividades -> e.copy(actividades = actividades) }
     }
 
     /** Al volver a abrir la hoja, el error del intento anterior ya no dice nada. */
@@ -138,8 +130,8 @@ class AsignarViaticoViewModel(app: Application) : AndroidViewModel(app) {
 }
 
 /**
- * Asignar el mismo viático a una persona o a toda la cuadrilla, cargado a un proyecto, a un servicio u operativo. Abierto desde una
- * [actividad], la persona y el trabajo ya vienen puestos y no se pregunta a qué se carga.
+ * Asignar el mismo viático a una persona o a toda la cuadrilla, siempre ligado a una actividad: de ella sale a qué se carga. Abierto desde
+ * una [actividad], la persona y el trabajo ya vienen puestos.
  */
 @Composable
 fun AsignarViaticoScreen(
@@ -154,27 +146,20 @@ fun AsignarViaticoScreen(
     var personas by remember { mutableStateOf(listOfNotNull(actividad?.responsableId)) }
     /** Ya se eligió a la gente: la lista se recoge y sigue el resto. */
     var genteLista by remember { mutableStateOf(personas.isNotEmpty()) }
-    var destino by remember { mutableStateOf<DestinoGasto?>(null) }
-    var eleccion by remember { mutableStateOf<Pair<Long, String>?>(null) }
     var foraneo by remember { mutableStateOf(false) }
     var importe by remember { mutableStateOf("") }
     var categoriaElegida by remember { mutableStateOf("ALIMENTACION") }
     var motivo by remember { mutableStateOf("") }
     var masDatos by remember { mutableStateOf(false) }
-    var actividades by remember { mutableStateOf(listOfNotNull(actividad?.id)) }
+    var actividades by remember { mutableStateOf(listOfNotNull(actividad?.let(AsignarRules::comoAsignable))) }
     var vehiculo by remember { mutableStateOf<Pair<Long, String>?>(null) }
     var desde by remember { mutableStateOf("") }
     var hasta by remember { mutableStateOf("") }
 
-    // Con la actividad puesta no se pregunta si es foráneo: se ofrecen todos los rubros.
-    val todos = foraneo || actividad != null
-    val rubros by produceState(DestinoGastoRules.rubros(todos), todos) { value = vm.rubros(todos) }
+    val rubros by produceState(DestinoGastoRules.rubros(foraneo), foraneo) { value = vm.rubros(foraneo) }
     val categoria = DestinoGastoRules.rubroVigente(categoriaElegida, rubros)
-    val proyectoId = eleccion?.first.takeIf { destino == DestinoGasto.PROYECTO }
-    val clienteId = eleccion?.first.takeIf { destino == DestinoGasto.SERVICIO }
-    val elegido = DestinoGastoRules.elegido(destino, proyectoId, clienteId, foraneo)
     val centavos = Dinero.parsearCentavos(importe) ?: 0L
-    val falta = AsignarViaticoRules.falta(personas, elegido, centavos, desde, hasta, conActividad = actividad != null)
+    val falta = AsignarViaticoRules.falta(personas, actividades.map { it.id }, centavos, desde, hasta)
 
     NxSheet(
         onDismiss = onCancelar,
@@ -194,7 +179,7 @@ fun AsignarViaticoScreen(
                 consulta = ""
             } else {
                 vm.asignar(
-                    AsignacionDeViatico(personas, elegido, centavos, categoria, motivo, actividades, vehiculo?.first, desde, hasta),
+                    AsignacionDeViatico(personas, actividades.map { it.id }, centavos, categoria, motivo, foraneo, vehiculo?.first, desde, hasta),
                     onCreado,
                 )
             }
@@ -241,19 +226,15 @@ fun AsignarViaticoScreen(
             if (actividad != null) {
                 CampoActividad(actividades = null, elegida = AsignarRules.comoAsignable(actividad), onElegir = {}, habilitado = false, fija = true)
             } else {
-                SeccionDestinoGasto(
-                    destino = destino,
-                    onDestino = { destino = it },
-                    eleccion = eleccion,
-                    onEleccion = { eleccion = it },
-                    foraneo = foraneo,
-                    onForaneo = { foraneo = it },
-                    opciones = state.opciones,
-                    error = null,
+                CampoActividadDelGasto(
+                    elegidas = actividades,
+                    onCambio = { actividades = it },
                     habilitado = !state.enviando,
-                    onReintentar = { vm.cargar(soloLoQueFalta = true) },
+                    varias = true,
+                    terminadas = true,
                 )
             }
+            NxGrupo { FilaForaneo(foraneo, { foraneo = it }, habilitado = !state.enviando) }
             CampoImporte(
                 valor = importe,
                 onValorChange = { importe = it },
@@ -270,44 +251,17 @@ fun AsignarViaticoScreen(
             )
             RubrosDeGasto(rubros, categoria, habilitado = !state.enviando) { categoriaElegida = it }
             NxTextButton(
-                text = when {
-                    masDatos -> "Ocultar más datos"
-                    actividad != null -> "Más datos: periodo y vehículo"
-                    else -> "Más datos: periodo, actividades y vehículo"
-                },
+                text = if (masDatos) "Ocultar más datos" else "Más datos: periodo y vehículo",
                 onClick = { masDatos = !masDatos },
             )
             if (masDatos) {
-                NxAvisoDeApoyo(state.noCargaron.filter { it == VEHICULOS || (it == ACTIVIDADES && actividad == null) }) { vm.cargar(soloLoQueFalta = true) }
+                NxAvisoDeApoyo(state.noCargaron.filter { it == VEHICULOS }) { vm.cargar(soloLoQueFalta = true) }
                 DatePickerField(label = "Desde", value = desde, onValueChange = { desde = it })
                 DatePickerField(label = "Hasta", value = hasta, onValueChange = { hasta = it })
                 NxTextButton(
                     text = "Esta semana",
                     onClick = { AsignarViaticoRules.semana(NxFormat.hoyMexico()).let { (d, h) -> desde = d; hasta = h } },
                 )
-                if (actividad == null) {
-                    PickerField(
-                        label = "Actividades que cubre",
-                        value = "",
-                        placeholder = if (state.actividades.isEmpty() && ACTIVIDADES !in state.noCargaron) "No hay actividades a la vista" else "Agregar actividad",
-                        options = state.actividades.filter { it.first !in actividades },
-                        optionText = { it.second },
-                        onPick = { a -> a?.let { actividades = actividades + it.first } },
-                        allowClear = false,
-                    )
-                    if (actividades.isNotEmpty()) {
-                        NxGrupo {
-                            actividades.forEachIndexed { i, id ->
-                                NxFila(
-                                    principal = state.actividades.firstOrNull { it.first == id }?.second ?: "Actividad $id",
-                                    negrita = false,
-                                    fin = { NxTextButton(text = "Quitar", onClick = { actividades = actividades - id }) },
-                                    separador = i < actividades.lastIndex,
-                                )
-                            }
-                        }
-                    }
-                }
                 PickerField(
                     label = "Vehículo",
                     value = vehiculo?.second.orEmpty(),

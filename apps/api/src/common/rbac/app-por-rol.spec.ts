@@ -5,7 +5,9 @@ import { AuthService } from '../../auth/auth.service';
 import { isCeoEquivalentEmail, isSuperAdminEmail } from '../platform-accounts';
 import { RbacGuard } from '../rbac.guard';
 import { EditaElProyectoGuard } from '../../projects/edita-el-proyecto.guard.js';
+import { PERMISOS_SOLO_VIATICOS_Y_VEHICULOS } from './solo-lo-suyo';
 import { UrlAccessGuard } from './url-access.guard';
+import { checkUrlAccess } from './url-matrix';
 import { CostosVehiculosController } from '../../costos/vehiculos/costos-vehiculos.controller';
 import { CotizacionesController } from '../../cotizaciones/cotizaciones.controller';
 import { EmployeePaymentsController } from '../../employee-payments/employee-payments.controller';
@@ -295,7 +297,7 @@ describe('la app, persona por persona, contra las guardas reales', () => {
     ]) {
       await revisar(usuario(email, rol), [...CONSULTAR_HERRAMIENTAS, ...LO_DE_HERRAMIENTAS], []);
     }
-    for (const rol of ['dir_admin', 'dir_operaciones', 'arquitecto', 'coord_operaciones', 'coord_admin']) {
+    for (const rol of ['dir_admin', 'dir_operaciones', 'arquitecto', 'coord_operaciones']) {
       await revisar(usuario('mando@example.com', rol), [...CONSULTAR_HERRAMIENTAS, 'POST tool-requests'], [
         'POST tool-requests/1/approve',
         'POST tool-requests/1/deliver',
@@ -306,6 +308,35 @@ describe('la app, persona por persona, contra las guardas reales', () => {
     }
     for (const rol of ['ing_campo', 'ing_soporte', 'enc_soporte', 'administrativo', 'vendedor', 'rh', 'contabilidad']) {
       await revisar(usuario('persona@example.com', rol), ['POST tool-requests', 'GET tool-requests/my-requests'], CONSULTAR_HERRAMIENTAS);
+    }
+  });
+
+  it('Lizeth solo ve viáticos y vehículos, y sus propias tareas (Adam, 28-12-2026)', async () => {
+    const liz = usuario('lizeth.antonio@nexara.com.mx', 'coord_admin');
+    await revisar(
+      liz,
+      [...GESTIONAR_VEHICULOS, 'GET viatics', 'POST viatics', 'POST viatics/assign', 'POST viatics/assign/lote', 'POST viatics/1/revertir', 'PATCH viatics/1/pagado'],
+      [
+        'GET stock/levels',
+        'POST warehouse',
+        'POST tool-requests',
+        'GET tool-requests/kits/users',
+        'GET employee-payments',
+        'PATCH employee-payments/1/pagado',
+        'GET proyectos',
+        'GET expenses',
+        'POST expenses',
+        'PATCH expenses/1/approve',
+        'GET cotizaciones',
+        'POST cotizaciones',
+      ],
+    );
+    expect([...liz.permissions].sort()).toEqual([...PERMISOS_SOLO_VIATICOS_Y_VEHICULOS].sort());
+    for (const ruta of ['/api/crm/leads', '/api/ventas/clientes', '/api/accounting/dinero', '/api/users', '/api/users/roles', '/api/hr/incidencias', '/api/servicios', '/api/operativo/actividades', '/api/costos/proyectos/1', '/api/cctv-disenos', '/api/evidences', '/api/procurement/requisitions', '/api/desempeno', '/api/exports/reportes']) {
+      expect([ruta, checkUrlAccess('coord_admin', ruta, 'GET').allowed]).toEqual([ruta, false]);
+    }
+    for (const ruta of ['/api/chat/channels', '/api/notifications', '/api/me/activities', '/api/attendance/today', '/api/users/me', '/api/asignaciones/actividades', '/api/viatics/panel', '/api/gestion-viaticos/bandeja']) {
+      expect([ruta, checkUrlAccess('coord_admin', ruta, 'GET').allowed]).toEqual([ruta, true]);
     }
   });
 

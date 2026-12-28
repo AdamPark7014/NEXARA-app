@@ -143,9 +143,10 @@ class VehiclesRepository(context: Context) {
     }
 
     /** Salida directa desde inventario (`id` = el vehículo). */
-    suspend fun salidaInventario(vehicleId: Long, checklist: ChecklistEnvio) {
+    suspend fun salidaInventario(vehicleId: Long, checklist: ChecklistEnvio, actividadId: Long?) {
         api.inventoryCheckout(
             id = vehicleId,
+            actividadId = actividadId?.toString()?.toRequestBody(textMedia),
             meta = checklist.metaBody(),
             odometroKm = checklist.odometroBody(),
             combustible = checklist.combustibleBody(),

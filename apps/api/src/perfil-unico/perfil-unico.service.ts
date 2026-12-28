@@ -20,7 +20,7 @@ const ABIERTAS = [ACTIVITY_STATUS.PENDIENTE, ACTIVITY_STATUS.ASIGNADA, ACTIVITY_
 const TOPE_ACTIVIDADES = 200;
 
 /** Quien abre el expediente de otra persona: la misma lista que `canAccessHrManagement` de la web. */
-const ABREN_EXPEDIENTE: ReadonlySet<string> = new Set([ROLES.RH, ROLES.CEO, ROLES.DIR_ADMIN, ROLES.COORD_ADMIN]);
+const ABREN_EXPEDIENTE: ReadonlySet<string> = new Set([ROLES.RH, ROLES.CEO, ROLES.DIR_ADMIN]);
 
 type PersonaCorta = { id: number; nombre: string; avatarUrl: string | null };
 export type FichaDePersona = PersonaCorta & {

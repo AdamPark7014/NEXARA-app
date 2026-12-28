@@ -47,6 +47,8 @@ export const PERMISSIONS = {
   VIATICS_VIEW: 'viatics.view',
   VIATICS_CREATE: 'viatics.create',
   VIATICS_MANAGE: 'viatics.manage',
+  /** Depositar un viático con su comprobante. No abre nada más de contabilidad. */
+  VIATICS_PAY: 'viatics.pay',
   VIATICS_EXPORT: 'viatics.export',
   VIATICS_IMPORT: 'viatics.import',
   VEHICLES_VIEW: 'vehicles.view',

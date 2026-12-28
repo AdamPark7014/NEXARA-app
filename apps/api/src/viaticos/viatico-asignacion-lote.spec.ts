@@ -29,7 +29,7 @@ function build(over: Record<string, any> = {}) {
     },
     activity: {
       findMany: jest.fn().mockResolvedValue([{ id: 101 }, { id: 202 }]),
-      findUnique: jest.fn().mockResolvedValue(null),
+      findFirst: jest.fn().mockResolvedValue({ project: null }),
     },
     viatico: {
       create: jest.fn().mockImplementation(({ data }: any) =>
@@ -112,7 +112,7 @@ describe('ViaticosService.assignLote', () => {
 
   it('no crea nada si una actividad es de otra empresa', async () => {
     const { service, prisma } = build({
-      activity: { findMany: jest.fn().mockResolvedValue([{ id: 101 }]), findUnique: jest.fn() },
+      activity: { findMany: jest.fn().mockResolvedValue([{ id: 101 }]), findFirst: jest.fn().mockResolvedValue({ project: null }) },
     });
 
     await expect(

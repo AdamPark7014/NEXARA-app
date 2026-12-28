@@ -11,6 +11,7 @@
  * Por eso David (instaladores) no alcanza a soporte: no es su organigrama ni su despacho.
  */
 import { isCeoEquivalentEmail } from '../common/platform-accounts.js';
+import { soloSusTareas } from '../common/rbac/solo-lo-suyo.js';
 
 export type Alcanzador = {
   id: number;
@@ -193,6 +194,15 @@ export function puedeAsignarA(
   users: Array<{ id: number; email: string; managerId: number | null }>,
   targetId: number,
 ): boolean {
+  return !soloSusTareas(viewer) && alcanzaParaIntegrar(viewer, users, targetId);
+}
+
+/** El mismo alcance sin el recorte de «solo sus tareas»: armar el equipo de un proyecto no es asignar actividades. */
+export function alcanzaParaIntegrar(
+  viewer: Alcanzador,
+  users: Array<{ id: number; email: string; managerId: number | null }>,
+  targetId: number,
+): boolean {
   if (Number(targetId) === Number(viewer.id)) return false;
   if (asignaEnTodaLaEmpresa(viewer)) return true;
   if (subarbolIds(viewer.id, users).has(Number(targetId))) return true;
@@ -207,7 +217,8 @@ export function asignablesDe(
   users: Array<{ id: number; email: string; nombre?: string | null; managerId: number | null }>,
 ): Array<{ id: number; esJefe: boolean }> {
   return users
-    .filter((u) => puedeAsignarA(viewer, users, u.id))
+    // Esta lista también sirve para viáticos, proyectos y cotizaciones: el recorte de «solo sus tareas» va en el alta.
+    .filter((u) => alcanzaParaIntegrar(viewer, users, u.id))
     .map((u) => ({ id: u.id, esJefe: esJefe(u.id, users) }))
     .sort((a, b) => Number(b.esJefe) - Number(a.esJefe));
 }

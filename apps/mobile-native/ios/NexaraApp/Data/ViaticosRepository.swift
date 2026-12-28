@@ -413,17 +413,14 @@ final class ViaticosRepository {
     func asignar(_ a: AsignacionDeViatico) async throws -> (ids: [Int], estatus: [String?], totalCentavos: Int?) {
         struct Cuerpo: Encodable {
             let usuarioIds: [Int]
-            let actividadIds: [Int]?
+            let actividadIds: [Int]
             let vehicleId: Int?
             let categoria: String
             let montoPorPersona: Double
             let motivo: String?
             let desde: String?
             let hasta: String?
-            let destino: String?
-            let proyectoId: Int?
-            let servicioClienteId: Int?
-            let foraneo: Bool?
+            let foraneo: Bool
         }
         struct Creado: Decodable {
             let id: Int?
@@ -439,17 +436,14 @@ final class ViaticosRepository {
             "viatics/assign/lote",
             body: Cuerpo(
                 usuarioIds: a.personas,
-                actividadIds: a.actividades.isEmpty ? nil : a.actividades,
+                actividadIds: a.actividades,
                 vehicleId: a.vehiculoId,
                 categoria: a.categoria,
                 montoPorPersona: Dinero.aApi(a.centavos),
                 motivo: motivo.isEmpty ? nil : motivo,
                 desde: a.desde.isEmpty ? nil : a.desde,
                 hasta: a.hasta.isEmpty ? nil : a.hasta,
-                destino: a.destino?.destino.rawValue,
-                proyectoId: a.destino?.proyectoId,
-                servicioClienteId: a.destino?.servicioClienteId,
-                foraneo: a.destino?.foraneo
+                foraneo: a.foraneo
             )
         )
         if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
@@ -624,7 +618,10 @@ final class ViaticosRepository {
         centavos: Int,
         motivo: String,
         categoria: String,
-        destino: DestinoElegido,
+        actividadId: Int?,
+        /// Solo si no hubo señal para elegir la actividad.
+        destino: DestinoElegido?,
+        foraneo: Bool,
         /// Opcional (24-12-2026): se pide antes de gastar; el ticket se sube al comprobar.
         ticket: CapturedGeoPhoto?
     ) async throws -> (encolado: Bool, id: Int?) {
@@ -632,9 +629,11 @@ final class ViaticosRepository {
             "montoSolicitado": Dinero.textoApi(centavos),
             "motivo": motivo.trimmingCharacters(in: .whitespacesAndNewlines),
             "categoria": categoria,
+            "foraneo": foraneo ? "true" : "false",
         ]
+        if let actividadId { campos["actividadId"] = String(actividadId) }
         // Proyecto, servicio u operativo (reestructura 14-12); la liga vacía no viaja.
-        campos.merge(destino.campos) { _, nuevo in nuevo }
+        if let destino { campos.merge(destino.campos) { _, nuevo in nuevo } }
         var archivos: [(field: String, data: Data, fileName: String, mimeType: String)] = []
         if let ticket {
             archivos.append((field: "ticketEvidencia", data: ticket.jpeg, fileName: "ticket.jpg", mimeType: "image/jpeg"))

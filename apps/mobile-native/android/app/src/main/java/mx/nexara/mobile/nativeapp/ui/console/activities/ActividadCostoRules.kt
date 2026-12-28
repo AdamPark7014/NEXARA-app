@@ -22,7 +22,6 @@ object ActividadCostoRules {
         RoleKeys.CEO,
         RoleKeys.DIR_ADMIN,
         RoleKeys.DIR_OPERACIONES,
-        RoleKeys.COORD_ADMIN,
         RoleKeys.COORD_OPERACIONES,
     )
 

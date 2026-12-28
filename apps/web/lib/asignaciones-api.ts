@@ -6,8 +6,9 @@ import { apiRequest, parseResponseJson } from "@/lib/api-base";
 
 export type PuedeAsignar = { vehiculo: boolean; viatico: boolean; herramienta: boolean; material: boolean };
 export type PersonaAsignable = { id: number; nombre: string; puesto: string | null; avatarUrl: string | null };
-export type ActividadAsignable = { id: number; folio: string; titulo: string; fecha: string | null; de: string | null; proyectoId: number | null };
-export type OpcionesAsignar = { puede: PuedeAsignar; personas: PersonaAsignable[] };
+export type ActividadAsignable = { id: number; folio: string; titulo: string; fecha: string | null; de: string | null; proyectoId: number | null; responsable?: string | null; terminada?: boolean };
+/** `solicitarA`: a quién se le pide la actividad que falta (Adam, 28-12-2026). */
+export type OpcionesAsignar = { puede: PuedeAsignar; personas: PersonaAsignable[]; solicitarA?: { id: number; nombre: string } | null };
 
 export const NADA_QUE_ASIGNAR: PuedeAsignar = { vehiculo: false, viatico: false, herramienta: false, material: false };
 
@@ -22,7 +23,16 @@ export async function leerRespuesta<T>(res: Response, fallo: string): Promise<T>
 
 export async function fetchOpcionesAsignar(): Promise<OpcionesAsignar> {
   const r = await leerRespuesta<OpcionesAsignar>(await apiRequest("asignaciones/opciones"), "No se pudo cargar el personal");
-  return { puede: r?.puede ?? NADA_QUE_ASIGNAR, personas: r?.personas ?? [] };
+  return { puede: r?.puede ?? NADA_QUE_ASIGNAR, personas: r?.personas ?? [], solicitarA: r?.solicitarA ?? null };
+}
+
+/** Para ligar un viático o un vehículo. La API decide si busca entre todas o solo entre las de quien pregunta. */
+export async function buscarActividades(buscar: string, terminadas: boolean): Promise<ActividadAsignable[]> {
+  const q = new URLSearchParams();
+  if (buscar.trim()) q.set("buscar", buscar.trim());
+  if (terminadas) q.set("terminadas", "1");
+  const r = await leerRespuesta<ActividadAsignable[]>(await apiRequest(`asignaciones/actividades?${q}`), "No se pudieron cargar las actividades");
+  return Array.isArray(r) ? r : [];
 }
 
 export async function fetchActividadesDe(usuarioId: number): Promise<ActividadAsignable[]> {

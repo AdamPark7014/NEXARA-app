@@ -193,7 +193,7 @@ fun VehiculosScreen(
                 onEnviar = vm::enviarCapturaGuiada,
                 kmAnterior = kmAnterior,
                 // Sacar una unidad del inventario pide actividad (lo exige la API con el interruptor prendido).
-                actividades = state.actividades.takeIf { guiado.inventario && !guiado.devolucion },
+                pideActividad = guiado.inventario && !guiado.devolucion,
                 leerTablero = { foto -> vm.leerTablero(foto, kmAnterior ?: guiado.kmInicio) },
             )
         }
@@ -211,6 +211,7 @@ fun VehiculosScreen(
                 error = state.accionError,
                 onCancelar = vm::cerrarChecklist,
                 onEnviar = vm::enviarChecklist,
+                pideActividad = flujo.inventario && !flujo.devolucion,
                 encabezadoRegreso = flujo.encabezadoRegreso,
                 leerTablero = { foto -> vm.leerTablero(foto, flujo.kmInicio) },
             )
@@ -620,7 +621,6 @@ private fun HojasDeLoMio(
     pidiendo?.let {
         HojaPedirVehiculo(
             flotilla = state.flotilla,
-            actividades = state.actividades,
             inicial = it.vehiculoId,
             onListo = { listo("Solicitud enviada. Te avisamos cuando contesten.") },
             onCerrar = onCerrar,

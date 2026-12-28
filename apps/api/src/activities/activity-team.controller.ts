@@ -16,6 +16,8 @@ import { ActivityNonComplianceService } from './activity-non-compliance.service.
 import type { PedidoDondeVive } from './donde-vive.js';
 import { RBAC, RbacGuard } from '../common/rbac.guard.js';
 import { PERMISSIONS } from '../common/permissions.js';
+import { soloSusTareas } from '../common/rbac/solo-lo-suyo.js';
+import { SOLO_TUS_TAREAS } from './asignacion-departamento.js';
 import { CurrentUser } from '../common/current-user.decorator.js';
 import { CurrentCompanyId } from '../common/tenant/current-company.decorator.js';
 
@@ -69,7 +71,9 @@ export class ActivityTeamController {
     @Param('id', ParseIntPipe) activityId: number,
     @Param('userId', ParseIntPipe) userId: number,
     @CurrentCompanyId() companyId: number | null,
+    @CurrentUser() user?: any,
   ) {
+    if (soloSusTareas(user)) throw new ForbiddenException(SOLO_TUS_TAREAS);
     return this.service.removeMember(activityId, userId, companyId);
   }
 
@@ -80,7 +84,9 @@ export class ActivityTeamController {
     @Param('userId', ParseIntPipe) userId: number,
     @Body() body: { horasReales: number },
     @CurrentCompanyId() companyId: number | null,
+    @CurrentUser() user?: any,
   ) {
+    if (soloSusTareas(user)) throw new ForbiddenException(SOLO_TUS_TAREAS);
     return this.service.setActualHours(activityId, userId, Number(body?.horasReales), companyId);
   }
 }

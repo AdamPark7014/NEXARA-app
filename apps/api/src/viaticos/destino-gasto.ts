@@ -81,6 +81,12 @@ export function limpiarDestino(e: DestinoEntrada): DestinoLimpio | null {
   return { destino, proyectoId, servicioClienteId, foraneo };
 }
 
+/** Sin destino (la actividad ya dice a qué se carga) sigue haciendo falta saber si es fuera de la ciudad. */
+export function esForaneo(e: DestinoEntrada): boolean {
+  const categoria = e.categoria == null ? '' : String(e.categoria).toUpperCase();
+  return booleano(e.foraneo) || Boolean(RUBROS_GASTO.find((r) => r.clave === categoria)?.soloForaneo);
+}
+
 /** Etapa del viático para el panel de Liz, en el orden en que ella lo trabaja. */
 export type EtapaViatico = 'POR_APROBAR' | 'POR_PAGAR' | 'POR_COMPROBAR' | 'CERRADO' | 'RECHAZADO';
 

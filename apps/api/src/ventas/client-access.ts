@@ -55,7 +55,6 @@ const V2_MANAGER_ROLES = new Set([
   'arquitecto',
   'coord_ventas',
   'coord_operaciones',
-  'coord_admin',
 ]);
 
 export function esSuperAdmin(user: ActorDelPadron): boolean {

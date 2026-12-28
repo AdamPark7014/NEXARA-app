@@ -71,7 +71,6 @@ describe('canOpenPage · guardas de ruta por rol', () => {
     for (const role of [
       ROLES.ARQUITECTO,
       ROLES.DIR_OPERACIONES,
-      ROLES.COORD_ADMIN,
       ROLES.ADMINISTRATIVO,
       ROLES.COORD_OPERACIONES,
       ROLES.ING_CAMPO,
@@ -90,6 +89,15 @@ describe('canOpenPage · guardas de ruta por rol', () => {
     expect(canOpenPage(ROLES.CEO, '/erp/perfiles')).toBe(true);
     expect(canOpenPage(ROLES.DIR_ADMIN, '/erp/perfiles')).toBe(true);
     expect(canOpenPage(ROLES.CLIENTE, '/erp/perfiles')).toBe(false);
+  });
+
+  it('coordinación administrativa solo abre viáticos, vehículos y lo de cualquier empleado (Adam, 28-12-2026)', () => {
+    for (const ruta of ['/erp/finance/viatics', '/erp/vehiculos', '/erp/vehiculos/7', '/erp/approvals', '/erp', '/erp/chat', '/erp/notifications-center', '/erp/my-profile', '/erp/mis-actividades/nueva']) {
+      expect(canOpenPage(ROLES.COORD_ADMIN, ruta), ruta).toBe(true);
+    }
+    for (const ruta of ['/crm/quotes', '/crm/clients', '/erp/cotizaciones', '/erp/contabilidad', '/erp/banking', '/erp/finance/expenses', '/erp/finance/employee-payments', '/erp/proyectos', '/erp/almacen', '/erp/warehouse', '/erp/procurement', '/erp/users', '/erp/perfiles', '/erp/hr', '/erp/hr/fines', '/erp/asistencias', '/erp/desempeno', '/erp/servicios', '/erp/videovigilancia', '/erp/costos', '/ops/activities']) {
+      expect(canOpenPage(ROLES.COORD_ADMIN, ruta), ruta).toBe(false);
+    }
   });
 
   it('contabilidad entra en finanzas pero no en el laboratorio', () => {

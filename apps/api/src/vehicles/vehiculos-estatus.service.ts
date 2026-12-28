@@ -452,7 +452,7 @@ export class VehiculosEstatusService {
     if (actividadId) {
       const act = await this.prisma.activity.findFirst({ where: { id: actividadId, companyId: cid, deletedAt: null }, select: { estatus: true } });
       if (!act) throw new BadRequestException('Actividad no encontrada');
-      if (ESTATUS_CERRADOS.includes(act.estatus)) throw new BadRequestException('Esa actividad ya está cerrada: elige otra o asígnalo sin actividad');
+      if (ESTATUS_CERRADOS.includes(act.estatus)) throw new BadRequestException('Esa actividad ya está cerrada: elige otra');
     }
     const unidad = await this.exigirLibre(cid, vehicleId, hasta, desde);
     const motivo = d.motivo ? String(d.motivo).trim().slice(0, 500) || null : null;

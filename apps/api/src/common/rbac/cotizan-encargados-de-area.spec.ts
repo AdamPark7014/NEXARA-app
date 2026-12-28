@@ -71,13 +71,16 @@ describe('los encargados de área cotizan', () => {
       ROLES.CEO,
       ROLES.DIR_ADMIN,
       ROLES.DIR_OPERACIONES,
-      ROLES.COORD_ADMIN,
       ROLES.COORD_VENTAS,
       ROLES.VENDEDOR,
       ROLES.CONTABILIDAD,
     ]) {
       expect(permisosDelRol(roleKey)).toContain(PERMISSIONS.COTIZACIONES_ACCESS);
     }
+  });
+
+  it('coordinación administrativa ya no cotiza: solo viáticos y vehículos (Adam, 28-12-2026)', () => {
+    expect(permisosDelRol(ROLES.COORD_ADMIN)).not.toContain(PERMISSIONS.COTIZACIONES_ACCESS);
   });
 
   it('contabilidad entra al módulo pero sigue sin escribir', () => {

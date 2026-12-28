@@ -58,6 +58,15 @@ struct ChecklistVehiculoView: View {
     @State private var error: String?
     @State private var infoFotos = false
     @State private var confirmaSalir = false
+    @State private var actividad: [ActividadAsignable] = []
+
+    /// Tomar una unidad libre, sin solicitud: hay que decir a qué actividad va.
+    private var pideActividad: Bool {
+        if case .salida(_, inventario: true) = accion { return true }
+        return false
+    }
+
+    private var faltaActividad: Bool { pideActividad && actividad.isEmpty }
 
     private var tieneAvance: Bool {
         !fotos.isEmpty || !odometro.trimmingCharacters(in: .whitespaces).isEmpty || combustible != nil
@@ -150,7 +159,7 @@ struct ChecklistVehiculoView: View {
     private var accionActiva: Bool {
         switch paso {
         case .fotos, .tablero, .datos: return puedeAvanzar && !enviando
-        case .confirmar: return puedeEnviar
+        case .confirmar: return puedeEnviar && !faltaActividad
         case .regreso: return puedeEnviar && lectura != .leyendo
         }
     }
@@ -170,7 +179,7 @@ struct ChecklistVehiculoView: View {
             if combustible == nil { return "Elige el nivel de gasolina." }
             return nil
         case .confirmar:
-            return errores.first?.mensaje
+            return errores.first?.mensaje ?? (faltaActividad ? "Elige la actividad a la que va el vehículo." : nil)
         case .regreso:
             if lectura == .leyendo { return "Espera un momento: estamos leyendo la foto." }
             return errores.isEmpty ? nil : errores.map(\.mensaje).joined(separator: ". ")
@@ -354,6 +363,9 @@ struct ChecklistVehiculoView: View {
             EmptyView()
 
         case .confirmar:
+            if pideActividad {
+                CampoActividadDelGasto(elegidas: $actividad, habilitado: !enviando)
+            }
             NxSectionHeader(title: "Resumen")
             resumen
             if !errores.isEmpty {
@@ -512,7 +524,8 @@ struct ChecklistVehiculoView: View {
                     accion: accion,
                     fotos: fotos,
                     odometroKm: odometroKm,
-                    combustible: combustible
+                    combustible: combustible,
+                    actividadId: actividad.first?.id
                 )
                 enviando = false
                 onDone()

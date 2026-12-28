@@ -20,6 +20,16 @@ describe('puedeVerDetalleActividad', () => {
   });
 
   it('quien gestiona actividades ve todas', () => {
-    expect(puedeVerDetalleActividad({ id: 9, roleKey: 'coord_admin', permissions: ['activities.manage'] }, act)).toBe(true);
+    expect(puedeVerDetalleActividad({ id: 9, roleKey: 'arquitecto', permissions: ['activities.manage'] }, act)).toBe(true);
+  });
+
+  // Adam, 28-12-2026: Lizeth, ventas y finanzas solo sus propias tareas de Operativo.
+  it.each(['coord_admin', 'administrativo', 'vendedor'])('%s no abre una de Operativo ajena, aunque gestione actividades', (roleKey) => {
+    expect(puedeVerDetalleActividad({ id: 9, roleKey, permissions: ['activities.manage'] }, act)).toBe(false);
+    expect(puedeVerDetalleActividad({ id: 5, roleKey, permissions: [] }, act)).toBe(true);
+  });
+
+  it('administración sigue abriendo las de un proyecto', () => {
+    expect(puedeVerDetalleActividad({ id: 9, roleKey: 'administrativo', permissions: [] }, { ...act, projectId: 3 })).toBe(true);
   });
 });

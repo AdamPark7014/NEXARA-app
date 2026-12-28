@@ -5,6 +5,14 @@
 
 
 
+- **2026-12-28 09:54 UTC · claude-code · hilo «Rehacer los módulos en el teléfono».** Permisos de Lizeth, ventas y finanzas (Adam, 28-12: «solo ve esas dos cosas», «no tienen por qué agregar para otras personas», «debe de haber un porqué de los gastos con una actividad ligada»). SIN DESPLEGAR; va en un commit aparte para poder revertirlo solo:
+  - Lizeth (`coord_admin`): viáticos, vehículos y lo de cualquier empleado. Se recorta en `url-matrix.ts` y en una lista cerrada de permisos (`common/rbac/solo-lo-suyo.ts`); no ve ni aprueba evidencia ajena.
+  - `coord_admin`, `coord_ventas`, `vendedor` y `administrativo`: en Operativo solo sus tareas. `ActividadAjenaInterceptor` revisa todas las subrutas de `/api/activities/:id/…` (adjuntos, equipo, línea de tiempo…), y no cancelan ni reasignan lo de otros. También alcanza a soluciones@ (Mónica); se le preguntó a Adam.
+  - Viático y vehículo piden una actividad que exista en la empresa; para ligarla se busca entre todas (`GET asignaciones/actividades`) y si falta se solicita al superior. Los gastos administrativos no la llevan. Los 12 viáticos viejos sin actividad se quedan como están.
+  - **Orden del despliegue: servidor y web primero, luego las apps.** A las apps de hasta la 1.5.9 se les sigue aceptando un viático o vehículo sin actividad (`appSinSelectorDeActividad`); la versión nueva tiene que ser mayor a 1.5.9.
+  - **«Pagar» en la app ya instalada:** la 1.5.9 lo enseña con `contabilidad.manage`, que Lizeth pierde al desplegar. Hasta que instale la versión nueva (usa `viatics.pay`), deposita los viáticos desde la web.
+  - Pendiente: los viáticos y estancias que se crean desde Servicios (0 en producción) todavía no piden actividad; tampoco se revisó a quien asigna desde proyectos, reuniones o Supervisión.
+  - iPhone: el renglón de Cotizaciones no se anunciaba como botón (VoiceOver y `testCotizacionEtapas`); corregido, falta que el robot lo confirme.
 - **2026-12-28 08:07 UTC · claude-code · hilo «Rehacer los módulos en el teléfono».** Tableta de pie (calificada de 6.5 a 8.5) y Nómina/Reuniones, Android, iPhone y iPad, EN LOCAL, SIN COMPILAR y SIN DESPLEGAR:
   - Nómina: el control de la semana vive en el panel derecho; se abre sola la primera cuenta por pagar (o el control, si no ve montos); desde la cuenta se va a capturar el sueldo o a aprobar horas extra, solo si la cuenta tiene esas pantallas. Sin cambios de cálculo ni permisos. Reuniones abre sola la que está pasando o la siguiente.
   - Operativo usa el día de México cuando la fecha trae hora. Lo atrasado va primero en «Ahora». Quien no ha iniciado sale «Por empezar». Evidencias ajenas (403) sin «Reintentar».

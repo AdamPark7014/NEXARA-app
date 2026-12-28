@@ -20,9 +20,11 @@ describe('matriz: alta y autoasignación de actividades', () => {
     expect(checkUrlAccess(role, '/api/activities/clientes-de-servicio', 'GET').allowed).toBe(true);
     expect(checkUrlAccess(role, '/api/equipos-catalogo', 'GET').allowed).toBe(true);
     expect(checkUrlAccess(role, '/api/equipos-catalogo', 'POST').allowed).toBe(true);
-    expect(checkUrlAccess(role, '/api/operational-projects', 'GET').allowed).toBe(true);
-    expect(checkUrlAccess(role, '/api/operational-projects/12', 'GET').allowed).toBe(true);
-    expect(checkUrlAccess(role, '/api/proyectos/12/programacion', 'GET').allowed).toBe(true);
+    // Coordinación administrativa no ve proyectos (Adam, 28-12-2026): su tarea se crea sin ellos.
+    const proyectos = role !== ROLES.COORD_ADMIN;
+    expect(checkUrlAccess(role, '/api/operational-projects', 'GET').allowed).toBe(proyectos);
+    expect(checkUrlAccess(role, '/api/operational-projects/12', 'GET').allowed).toBe(proyectos);
+    expect(checkUrlAccess(role, '/api/proyectos/12/programacion', 'GET').allowed).toBe(proyectos);
   });
 
   it.each(PERSONAL)('%s llega a los formatos; quién los usa lo decide el servicio', (role) => {

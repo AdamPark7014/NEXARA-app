@@ -18,8 +18,8 @@ export class OperativoController {
   ) {}
 
   @Get('resumen')
-  resumen(@CurrentCompanyId() companyId: number | null) {
-    return this.service.resumen(companyId);
+  resumen(@Req() req: any, @CurrentCompanyId() companyId: number | null) {
+    return this.service.resumen(companyId, this.actor(req));
   }
 
   @Get('actividades')
@@ -89,6 +89,7 @@ export class OperativoController {
     return {
       id: Number(u.id),
       roleKey: req?.rbac?.role ?? u.roleKey ?? null,
+      email: u.email ?? null,
       isSuperAdmin: Boolean(u.isSuperAdmin || u.superadmin),
       permissions: Array.isArray(u.permissions) ? u.permissions : null,
       accesos: Array.isArray(u.accesos) ? u.accesos : null,

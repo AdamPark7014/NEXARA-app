@@ -2,7 +2,8 @@ import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/components/UserContext", () => ({ useUser: () => ({ token: "tok", user: { id: 7, nombre: "Luis" } }) }));
+const sesion = vi.hoisted(() => ({ user: { id: 7, nombre: "Luis" } as { id: number; nombre: string; roleKey?: string } }));
+vi.mock("@/components/UserContext", () => ({ useUser: () => ({ token: "tok", user: sesion.user }) }));
 const api = vi.hoisted(() => ({ listarAsignables: vi.fn(), listarClientesFinales: vi.fn() }));
 vi.mock("@/lib/operativo-api", async (original) => ({ ...(await original<typeof import("@/lib/operativo-api")>()), ...api }));
 
@@ -25,6 +26,16 @@ describe("NuevaActividad: sus listas", () => {
     expect(await screen.findByRole("option", { name: "Papelería Ejemplo" })).toBeTruthy();
     expect(await screen.findByRole("option", { name: "Iván" })).toBeTruthy();
     await waitFor(() => expect(screen.queryByText(/No se pudieron cargar/)).toBeNull());
+  });
+
+  it("ventas y finanzas agregan solo lo suyo: no se les pregunta quién la lleva ni se pide la lista", async () => {
+    sesion.user = { id: 7, nombre: "Paulina", roleKey: "administrativo" };
+    api.listarClientesFinales.mockResolvedValue([{ id: 3, nombre: "Papelería Ejemplo" }]);
+    abrir();
+    expect(await screen.findByRole("option", { name: "Papelería Ejemplo" })).toBeTruthy();
+    expect(screen.queryByText("Quién la lleva")).toBeNull();
+    expect(api.listarAsignables).not.toHaveBeenCalled();
+    sesion.user = { id: 7, nombre: "Luis" };
   });
 
   it("quien no puede ver a las personas no recibe un aviso de falla: la actividad es suya", async () => {

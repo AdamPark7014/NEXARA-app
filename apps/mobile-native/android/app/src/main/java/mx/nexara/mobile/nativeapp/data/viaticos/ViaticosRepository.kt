@@ -89,7 +89,7 @@ class ViaticosRepository(context: Context) {
     }
 
     /**
-     * ¿Le enseñamos «Pagar»? Pagar genera la póliza y la API pide `CONTABILIDAD_MANAGE` en
+     * ¿Le enseñamos «Pagar»? Pagar genera la póliza y la API pide `viatics.pay` en
      * `PATCH viatics/:id/pagado` (contabilidad, la gestora y dirección): administrar viáticos ya no basta
      * (los coordinadores autorizan pero no pagan). Es una pista; el 403 del servidor manda y se enseña tal cual.
      */
@@ -97,7 +97,7 @@ class ViaticosRepository(context: Context) {
         val user = authRepo.loadSession() ?: return false
         if (user.isSuperAdmin) return true
         return user.permissions.any {
-            it == "contabilidad.manage" || it == "CONTABILIDAD_MANAGE" || it == "console.admin" || it == "CONSOLE_ADMIN"
+            it == "viatics.pay" || it == "contabilidad.manage" || it == "CONTABILIDAD_MANAGE" || it == "console.admin" || it == "CONSOLE_ADMIN"
         }
     }
 
@@ -145,26 +145,19 @@ class ViaticosRepository(context: Context) {
     suspend fun asignar(a: AsignacionDeViatico): AsignacionLoteDto = apiSinCola.asignarLote(
         AsignarViaticoLoteBody(
             usuarioIds = a.personas,
-            actividadIds = a.actividades.ifEmpty { null },
+            actividadIds = a.actividades,
             vehicleId = a.vehiculoId,
             categoria = a.categoria,
             montoPorPersona = Dinero.aApi(a.centavos),
             motivo = a.motivo.trim().ifEmpty { null },
             desde = a.desde.ifEmpty { null },
             hasta = a.hasta.ifEmpty { null },
-            destino = a.destino?.destino?.clave,
-            proyectoId = a.destino?.proyectoId,
-            servicioClienteId = a.destino?.servicioClienteId,
-            foraneo = a.destino?.foraneo,
+            foraneo = a.foraneo,
         ),
     )
 
     suspend fun vehiculos(): List<Pair<Long, String>> = api.vehiculos().map { v ->
         v.id to listOfNotNull(v.nombre?.ifBlank { null } ?: "Vehículo ${v.id}", v.placas?.ifBlank { null }).joinToString(" · ")
-    }
-
-    suspend fun actividades(): List<Pair<Long, String>> = api.actividades().mapNotNull { a ->
-        a.id?.let { id -> id to listOfNotNull(a.anNumber?.ifBlank { null }, a.titulo?.ifBlank { null }).joinToString(" · ").ifEmpty { "Actividad $id" } }
     }
 
     suspend fun porFacturar(): PorFacturarDto = api.porFacturar()
@@ -216,21 +209,24 @@ class ViaticosRepository(context: Context) {
         centavos: Long,
         motivo: String,
         categoria: String?,
-        destino: DestinoElegido,
+        actividadId: Long?,
+        /** Solo si no hubo señal para elegir la actividad. */
+        destino: DestinoElegido?,
+        foraneo: Boolean,
         /** Opcional (24-12-2026): se pide antes de gastar; el ticket se sube al comprobar. */
         ticket: GeoPhoto?,
     ): AltaViatico = api.crear(
         montoSolicitado = texto(importe(centavos)),
         motivo = texto(motivo.trim()),
         categoria = categoria?.trim()?.takeIf { it.isNotEmpty() }?.let { texto(it) },
-        actividadId = null,
+        actividadId = actividadId?.let { texto(it.toString()) },
         projectId = null,
         vehicleId = null,
         ticketEvidencia = ticket?.let { parteFoto(it, "ticket.jpg") },
-        destino = texto(destino.destino.clave),
-        proyectoId = destino.proyectoId?.let { texto(it.toString()) },
-        servicioClienteId = destino.servicioClienteId?.let { texto(it.toString()) },
-        foraneo = texto(destino.foraneo.toString()),
+        destino = destino?.let { texto(it.destino.clave) },
+        proyectoId = destino?.proyectoId?.let { texto(it.toString()) },
+        servicioClienteId = destino?.servicioClienteId?.let { texto(it.toString()) },
+        foraneo = texto(foraneo.toString()),
     ).alta()
 
     /**

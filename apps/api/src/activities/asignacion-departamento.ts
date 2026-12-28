@@ -1,4 +1,5 @@
 import { esPersonaDeDireccion, esRecursosHumanos } from './activity-superiors.js';
+import { soloSusTareas } from '../common/rbac/solo-lo-suyo.js';
 import { esDeTodaLaEmpresa, puedeAsignarA, type Alcanzador } from '../me/equipo-alcance.js';
 
 /**
@@ -86,6 +87,7 @@ export function puedeDejarActividadA(
   roster: DestinoAsignacion[],
 ): boolean {
   if (target.id === actor.id) return true;
+  if (soloSusTareas(actor)) return false;
   // Tere (RH) asigna a todos menos a dirección (Adam, 24-12-2026).
   if (!actor.isSuperAdmin && esRecursosHumanos(actor) && esPersonaDeDireccion(target)) return false;
   if (actor.isSuperAdmin || esDeTodaLaEmpresa(actor)) return true;
@@ -96,11 +98,14 @@ export function puedeDejarActividadA(
   return puedePedirApoyoEntreAreas(actor, target, roster);
 }
 
+export const SOLO_TUS_TAREAS = 'Solo puedes agregar tareas para ti. Para otra persona, pídela a tu jefe.';
+
 export function mensajeAsignacionDenegada(actor: {
   roleKey?: string | null;
   email?: string | null;
 }): string {
   if (esRecursosHumanos(actor)) return 'El trabajo de dirección solo lo mueve dirección';
+  if (soloSusTareas(actor)) return SOLO_TUS_TAREAS;
   if (coordinaActividades(actor)) {
     return 'Solo puedes asignar fuera de tu departamento a un coordinador o a alguien de tu equipo';
   }

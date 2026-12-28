@@ -394,7 +394,7 @@ describe('qué botones le tocan a quien abre la reunión', () => {
 
   it('quien la conduce, todo; un jefe de área que no la conduce no la vuelve videollamada', async () => {
     expect(await abrir({ id: 3, roleKey: 'coord_operaciones' })).toEqual({ conducir: true, videollamada: true, entrar: true });
-    expect(await abrir({ id: 8, roleKey: 'coord_admin' })).toEqual({ conducir: true, videollamada: false, entrar: false });
+    expect(await abrir({ id: 8, roleKey: 'coord_ventas' })).toEqual({ conducir: true, videollamada: false, entrar: false });
   });
 
   it('quien solo asiste entra pero no conduce; dirección puede todo', async () => {

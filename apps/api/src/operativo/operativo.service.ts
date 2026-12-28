@@ -2,6 +2,7 @@ import { BadRequestException, ForbiddenException, Injectable, NotFoundException,
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ActivitiesService } from '../activities/activities.service.js';
 import { puedeGestionarActividades } from '../activities/puede-gestionar.js';
+import { soloSusTareas } from '../common/rbac/solo-lo-suyo.js';
 import { requireCompanyId } from '../common/tenant/tenant-scope.js';
 import { cotizacionVisible, whereCotizacionesVisibles } from '../common/visibilidad/visibilidad.js';
 import { VENTAS_CANCELADAS, coincideCliente, finalesParecidos, mismoNombre, ultimoMovimiento, ventasEnOrden } from './clientes-finales.js';
@@ -20,6 +21,7 @@ import { ESTADOS_ABIERTOS_PROSPECTO } from './prospectos-reglas.js';
 
 export type ActorOperativo = {
   id: number;
+  email?: string | null;
   roleKey?: string | null;
   isSuperAdmin?: boolean;
   permissions?: string[] | null;
@@ -33,6 +35,9 @@ const TOPE_CLIENTES = 1000;
 /** Lo que distingue a una actividad de Operativo: sin proyecto y sin cliente de servicio. */
 const SIN_VERTIENTE = { projectId: null, clientId: null, deletedAt: null } as const;
 
+/** Lizeth, ventas y finanzas solo ven las suyas (Adam, 28-12-2026); los demás, las de la empresa. */
+const soloSuyas = (actor?: ActorOperativo) => (actor && soloSusTareas(actor) ? { responsableId: actor.id } : {});
+
 const persona = { select: { id: true, nombre: true, avatarUrl: true } } as const;
 
 @Injectable()
@@ -43,11 +48,11 @@ export class OperativoService {
   ) {}
 
   /** Cuántas hay abiertas de cada cosa: el encabezado de la pantalla. */
-  async resumen(companyId: number | null) {
+  async resumen(companyId: number | null, actor?: ActorOperativo) {
     const company = requireCompanyId(companyId);
     const abiertas = (tipo: TipoOperativo) =>
       this.prisma.activity.count({
-        where: { companyId: company, ...SIN_VERTIENTE, coreKind: { in: [...CORE_KIND_DE[tipo]] }, estatus: { notIn: ESTATUS_CERRADOS_DB } },
+        where: { companyId: company, ...SIN_VERTIENTE, ...soloSuyas(actor), coreKind: { in: [...CORE_KIND_DE[tipo]] }, estatus: { notIn: ESTATUS_CERRADOS_DB } },
       });
     const [comercial, tarea, clientes, archivados, prospectos] = await Promise.all([
       abiertas('comercial'),
@@ -78,6 +83,7 @@ export class OperativoService {
         estatus: terminadas ? { in: ESTATUS_CERRADOS_DB } : { notIn: ESTATUS_CERRADOS_DB },
         ...(clienteFinalId ? { clienteFinalId } : {}),
         ...(responsableId ? { responsableId } : {}),
+        ...soloSuyas(actor),
         ...(buscar
           ? {
               OR: [
@@ -170,7 +176,7 @@ export class OperativoService {
     const company = requireCompanyId(companyId);
     const buscar = typeof q.buscar === 'string' ? q.buscar.trim().slice(0, 80) : '';
     const archivados = q.archivados === '1' || q.archivados === 'true';
-    const ventas = { deletedAt: null, estatus: { notIn: VENTAS_CANCELADAS } };
+    const ventas = { deletedAt: null, estatus: { notIn: VENTAS_CANCELADAS }, ...soloSuyas(actor) };
     const cotizaciones = { deletedAt: null, AND: [whereCotizacionesVisibles(actor)] };
     const filas = await this.prisma.clienteFinal.findMany({
       where: { companyId: company, archivadoAt: archivados ? { not: null } : null },
@@ -214,7 +220,7 @@ export class OperativoService {
       where: { id, companyId: company },
       include: {
         actividades: {
-          where: { deletedAt: null },
+          where: { deletedAt: null, ...soloSuyas(actor) },
           orderBy: [{ fechaAsignacion: 'desc' }, { id: 'desc' }],
           take: 50,
           select: { id: true, anNumber: true, titulo: true, estatus: true, fechaAsignacion: true, fechaEntregaEsperada: true, fechaFinalizacion: true, responsable: persona },

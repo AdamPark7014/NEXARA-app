@@ -48,6 +48,8 @@ export function faltaDelCargo(c: CargoForm, conActividad: boolean): string | nul
   return "di si es de un proyecto, de un servicio u operativo";
 }
 
+export const esSoloForaneo = (categoria: string, rubros: readonly Rubro[]) => Boolean(rubros.find((r) => r.clave === categoria)?.soloForaneo);
+
 /** Casetas y hospedaje solo existen fuera de la ciudad: elegirlos ya lo dice, sin pedir que marquen la casilla. */
 export function cargoParaApi(c: CargoForm, categoria: string, rubros: readonly Rubro[]): Cargo {
   if (!c.destino || (c.destino === "PROYECTO" && !c.proyectoId)) return {};
@@ -55,8 +57,20 @@ export function cargoParaApi(c: CargoForm, categoria: string, rubros: readonly R
     destino: c.destino,
     proyectoId: c.destino === "PROYECTO" ? Number(c.proyectoId) : null,
     servicioClienteId: c.destino === "SERVICIO" ? Number(c.servicioClienteId) : null,
-    foraneo: c.foraneo || Boolean(rubros.find((r) => r.clave === categoria)?.soloForaneo),
+    foraneo: c.foraneo || esSoloForaneo(categoria, rubros),
   };
+}
+
+type DeForaneo = { valor: boolean; onChange: (v: boolean) => void; catalogos: CatalogosDeCargo; categoria: string; disabled?: boolean };
+
+/** Casetas y hospedaje ya lo son. También se pregunta con actividad: de ella sale a qué se carga, no si se viaja. */
+export function CasillaForaneo({ valor, onChange, catalogos, categoria, disabled }: DeForaneo) {
+  const solo = esSoloForaneo(categoria, catalogos.rubros);
+  return (
+    <div className={s.completo}>
+      <Checkbox label="Fuera de la ciudad" checked={valor || solo} disabled={disabled || solo} onChange={(e) => onChange(e.target.checked)} />
+    </div>
+  );
 }
 
 export default function CargoViatico({
@@ -74,7 +88,6 @@ export default function CargoViatico({
   error?: string;
   disabled?: boolean;
 }) {
-  const soloForaneo = Boolean(catalogos.rubros.find((r) => r.clave === categoria)?.soloForaneo);
   return (
     <>
       <div className={s.completo}>
@@ -123,14 +136,7 @@ export default function CargoViatico({
           </Select>
         </Field>
       ) : null}
-      <div className={s.completo}>
-        <Checkbox
-          label="Fuera de la ciudad"
-          checked={valor.foraneo || soloForaneo}
-          disabled={disabled || soloForaneo}
-          onChange={(e) => onChange({ ...valor, foraneo: e.target.checked })}
-        />
-      </div>
+      <CasillaForaneo valor={valor.foraneo} onChange={(foraneo) => onChange({ ...valor, foraneo })} catalogos={catalogos} categoria={categoria} disabled={disabled} />
     </>
   );
 }

@@ -47,13 +47,16 @@ describe('puedeDisenarCctv: el equipo de hoy', () => {
       ROLES.CEO,
       ROLES.DIR_OPERACIONES,
       ROLES.DIR_ADMIN,
-      ROLES.COORD_ADMIN,
       ROLES.COORD_VENTAS,
       ROLES.ADMINISTRATIVO,
       ROLES.ENC_SOPORTE,
     ]) {
       expect(puedeDisenarCctv({ roleKey: rol, tieneReportes: false })).toBe(true);
     }
+  });
+
+  it('coordinación administrativa ya no: solo viáticos y vehículos (Adam, 28-12-2026)', () => {
+    expect(puedeDisenarCctv({ roleKey: ROLES.COORD_ADMIN, tieneReportes: false })).toBe(false);
   });
 
   it('RH, contabilidad y líder de diseño solo si llevan gente', () => {

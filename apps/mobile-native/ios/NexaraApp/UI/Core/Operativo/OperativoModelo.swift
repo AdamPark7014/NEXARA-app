@@ -51,6 +51,8 @@ final class OperativoModelo: ObservableObject {
 
     let hoy = OperativoRules.hoyMexico()
     let yo = Int(SessionStore.shared.currentUser?.id ?? "") ?? 0
+    /// Ventas y finanzas agregan solo lo suyo: no se les pregunta quién la lleva.
+    let soloMia = SoloSusTareasRules.aplica(SessionStore.shared.currentUser)
     private let repo = OperativoRepository.shared
 
     // MARK: Listas
@@ -258,6 +260,12 @@ final class OperativoModelo: ObservableObject {
     }
 
     func cargarGente() {
+        if soloMia {
+            gente = []
+            genteNoCargo = false
+            nueva?.responsableId = yo
+            return
+        }
         Task {
             let leida = await leerDeApoyo { try await repo.asignables() }
             let lista = leida ?? []

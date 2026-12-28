@@ -57,6 +57,8 @@ import kotlinx.coroutines.launch
 import mx.nexara.mobile.nativeapp.data.api.TableroLeidoDto
 import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
 import mx.nexara.mobile.nativeapp.ui.common.LiveCameraCaptureDialog
+import mx.nexara.mobile.nativeapp.data.api.ActividadAsignableDto
+import mx.nexara.mobile.nativeapp.ui.console.asignar.CampoActividadDelGasto
 import mx.nexara.mobile.nativeapp.ui.console.vehiculos.ChecklistVehiculoRules.Grupo
 import mx.nexara.mobile.nativeapp.ui.console.vehiculos.ChecklistVehiculoRules.Slot
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
@@ -101,7 +103,9 @@ fun ChecklistVehiculoFlow(
     enviando: Boolean,
     error: String?,
     onCancelar: () -> Unit,
-    onEnviar: (fotos: Map<String, GeoPhoto>, odometroKm: Int, combustible: String) -> Unit,
+    onEnviar: (fotos: Map<String, GeoPhoto>, odometroKm: Int, combustible: String, actividadId: Long?) -> Unit,
+    /** Tomar una unidad libre, sin solicitud: hay que decir a qué actividad va. */
+    pideActividad: Boolean = false,
     kmInicio: Int? = null,
     encabezadoRegreso: List<String>? = null,
     leerTablero: (suspend (GeoPhoto) -> TableroLeidoDto?)? = null,
@@ -114,6 +118,7 @@ fun ChecklistVehiculoFlow(
     var kmEscrito by remember { mutableStateOf(false) }
     var nivelEscrito by remember { mutableStateOf(false) }
     var lectura by remember { mutableStateOf(LecturaTablero.SIN_FOTO) }
+    var actividad by remember { mutableStateOf<List<ActividadAsignableDto>>(emptyList()) }
     val scope = rememberCoroutineScope()
     val permiso = rememberPermisoLecturaIa()
     var abierta by remember { mutableStateOf<Slot?>(null) }
@@ -171,14 +176,15 @@ fun ChecklistVehiculoFlow(
             Paso.FOTOS -> faltaEn(ChecklistVehiculoRules.SLOTS_FOTOS)
             Paso.TABLERO -> faltaEn(ChecklistVehiculoRules.slots(Grupo.TABLERO))
             Paso.DATOS -> validacion.errores.firstOrNull()
-            Paso.CONFIRMAR, Paso.REGRESO -> validacion.mensaje
+            Paso.CONFIRMAR, Paso.REGRESO ->
+                validacion.mensaje ?: "Elige la actividad a la que va el vehículo".takeIf { pideActividad && actividad.isEmpty() }
         }
         if (aviso != null) return
         val siguiente = pasos.getOrNull(pasos.indexOf(paso) + 1)
         if (siguiente != null) {
             paso = siguiente
         } else {
-            onEnviar(fotos.toMap(), km.trim().toInt(), nivel.orEmpty())
+            onEnviar(fotos.toMap(), km.trim().toInt(), nivel.orEmpty(), actividad.firstOrNull()?.id)
         }
     }
 
@@ -284,8 +290,20 @@ fun ChecklistVehiculoFlow(
                         )
                     }
                 }
-                Paso.CONFIRMAR -> item {
-                    Resumen(fotos = fotos, km = km, nivel = nivel)
+                Paso.CONFIRMAR -> {
+                    if (pideActividad) {
+                        item {
+                            CampoActividadDelGasto(
+                                elegidas = actividad,
+                                onCambio = {
+                                    actividad = it
+                                    aviso = null
+                                },
+                                habilitado = !enviando,
+                            )
+                        }
+                    }
+                    item { Resumen(fotos = fotos, km = km, nivel = nivel) }
                 }
             }
             aviso?.let { texto -> item { Text(texto, color = NxColors.DangerText, fontSize = 13.sp) } }

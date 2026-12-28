@@ -76,10 +76,8 @@ describe("menú del hub contable", () => {
     expect(idsVisibles(RH)).toEqual([]);
   });
 
-  it("coordinación administrativa lleva la contabilidad pero no los sueldos: la API le niega la pre-nómina", () => {
-    const ids = idsVisibles({ ...CONTADORA, roleKey: "coord_admin" });
-    expect(ids).toEqual(expect.arrayContaining(["home", "cxc", "cxp", "conciliacion", "cierres"]));
-    expect(ids).not.toContain("prenomina");
+  it("coordinación administrativa ya no abre Contabilidad: solo viáticos y vehículos (Adam, 28-12-2026)", () => {
+    expect(idsVisibles({ ...CONTADORA, roleKey: "coord_admin" })).toEqual([]);
   });
 
   it("un ingeniero de campo no ve ninguna entrada", () => {

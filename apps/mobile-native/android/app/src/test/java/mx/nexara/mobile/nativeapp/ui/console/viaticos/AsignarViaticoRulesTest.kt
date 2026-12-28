@@ -7,21 +7,19 @@ import org.junit.Test
 import java.time.LocalDate
 
 class AsignarViaticoRulesTest {
-    private val op = DestinoElegido(DestinoGasto.OPERATIVO)
-
     @Test
-    fun `pide personas, destino e importe, y el concepto es opcional`() {
-        assertNull(AsignarViaticoRules.falta(listOf(1), op, 100))
-        assertNotNull(AsignarViaticoRules.falta(emptyList(), op, 100))
-        assertNotNull(AsignarViaticoRules.falta(listOf(1), null, 100))
-        assertNotNull(AsignarViaticoRules.falta(listOf(1), op, 0))
-        assertNotNull(AsignarViaticoRules.falta((1L..51L).toList(), op, 100))
+    fun `pide personas, actividad e importe, y el concepto es opcional`() {
+        assertNull(AsignarViaticoRules.falta(listOf(1), listOf(7), 100))
+        assertNotNull(AsignarViaticoRules.falta(emptyList(), listOf(7), 100))
+        assertNotNull(AsignarViaticoRules.falta(listOf(1), emptyList(), 100))
+        assertNotNull(AsignarViaticoRules.falta(listOf(1), listOf(7), 0))
+        assertNotNull(AsignarViaticoRules.falta((1L..51L).toList(), listOf(7), 100))
     }
 
     @Test
-    fun `desde una actividad no se pregunta a que se carga`() {
-        assertNull(AsignarViaticoRules.falta(listOf(1), null, 100, conActividad = true))
-        assertNotNull(AsignarViaticoRules.falta(listOf(1), null, 0, conActividad = true))
+    fun `sin actividad no se asigna`() {
+        assertEquals("Elige la actividad a la que se carga", AsignarViaticoRules.falta(listOf(1), emptyList(), 100))
+        assertNull(AsignarViaticoRules.falta(listOf(1), listOf(7, 8), 100))
     }
 
     @Test
@@ -33,9 +31,9 @@ class AsignarViaticoRulesTest {
 
     @Test
     fun `el periodo no termina antes de empezar`() {
-        assertNotNull(AsignarViaticoRules.falta(listOf(1), op, 100, "2026-12-24", "2026-12-20"))
-        assertNull(AsignarViaticoRules.falta(listOf(1), op, 100, "2026-12-24", "2026-12-24"))
-        assertNull(AsignarViaticoRules.falta(listOf(1), op, 100, "2026-12-24", ""))
+        assertNotNull(AsignarViaticoRules.falta(listOf(1), listOf(7), 100, "2026-12-24", "2026-12-20"))
+        assertNull(AsignarViaticoRules.falta(listOf(1), listOf(7), 100, "2026-12-24", "2026-12-24"))
+        assertNull(AsignarViaticoRules.falta(listOf(1), listOf(7), 100, "2026-12-24", ""))
     }
 
     @Test

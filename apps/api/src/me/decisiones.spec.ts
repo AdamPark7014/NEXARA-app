@@ -1,7 +1,7 @@
 import { armarDecisiones, CUBRE, DecisionesService, puedeDecidir, puedeDecidirExtra } from './decisiones.service';
 import { COMO_SE_DECIDE, deFirmas, deRequisiciones, deRh, diasDePrestamo, horarioDeVehiculo, resumenRh } from './decisiones-extra';
 
-const contadora = { id: 7, roleKey: 'coord_admin', permissions: ['contabilidad.manage'], email: 'conta@x.mx' };
+const contadora = { id: 7, roleKey: 'contabilidad', permissions: ['contabilidad.manage'], email: 'conta@x.mx' };
 
 describe('«Lo que me toca decidir»', () => {
   it('cada grupo sale solo con su permiso; herramientas además exige dirección o Iván', () => {

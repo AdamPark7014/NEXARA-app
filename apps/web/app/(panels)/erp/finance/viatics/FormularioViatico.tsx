@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Alert, Button, Field, FieldGrid, Input, LinkButton, Select } from "@/components/base";
+import ElegirActividad, { type ActividadElegida } from "@/components/asignar/ElegirActividad";
 import AvisoDeApoyo from "@/components/ui/AvisoDeApoyo";
 import Modal from "@/components/ui/Modal";
 import ReceiptCapture from "@/components/finance/ReceiptCapture";
@@ -11,12 +12,12 @@ import { vaciaSinPermiso } from "@/lib/sin-permiso";
 import { patchViatico, postViatico, type ViaticoRespuesta } from "@/lib/viatics-api";
 import { revisarCuadreReparto, type ParteForm } from "@/lib/viatics-display";
 import { RepartoEditor } from "./_parts";
-import CargoViatico, { cargoParaApi, cargoVacio, faltaDelCargo, useCatalogosDeCargo, type CargoForm } from "./CargoViatico";
+import CargoViatico, { cargoParaApi, cargoVacio, CasillaForaneo, esSoloForaneo, faltaDelCargo, useCatalogosDeCargo, type CargoForm } from "./CargoViatico";
 import type { Viatico } from "./tipos";
 import { folioViatico, pedirLista } from "./tipos";
 import s from "./viatics.module.css";
 
-type Errores = { concepto?: string; monto?: string; cargo?: string; reparto?: string };
+type Errores = { concepto?: string; monto?: string; cargo?: string; actividad?: string; reparto?: string };
 type Actividad = { id: number; anNumber?: string; titulo?: string };
 type Vehiculo = { id: number; nombre?: string; placas?: string | null };
 
@@ -54,7 +55,8 @@ export default function FormularioViatico({
       foraneo: Boolean(viatico?.foraneo),
     };
   });
-  const [actividadId, setActividadId] = useState(viatico?.actividad?.id ? String(viatico.actividad.id) : "");
+  const [elegidas, setElegidas] = useState<ActividadElegida[]>(() => (viatico?.actividad?.id ? [{ id: viatico.actividad.id, titulo: viatico.actividad.titulo ?? "", folio: viatico.actividad.anNumber ?? "" }] : []));
+  const actividadId = elegidas[0]?.id ?? null;
   const [vehicleId, setVehicleId] = useState(viatico?.vehicleId ? String(viatico.vehicleId) : "");
   const [partes, setPartes] = useState<ParteForm[]>(() =>
     (viatico?.repartos ?? []).map((p) => ({ actividadId: String(p.actividadId), monto: Number(p.monto).toFixed(2), nota: p.nota ?? "" })),
@@ -78,7 +80,9 @@ export default function FormularioViatico({
     const nuevos: Errores = {};
     if (!concepto.trim()) nuevos.concepto = "Di para qué es el dinero.";
     if (!(total > 0)) nuevos.monto = "Captura el monto; tiene que ser mayor que cero.";
-    const falta = faltaDelCargo(cargo, conActividad);
+    // Lo que ya existía sin actividad se corrige sin exigirla (Adam, 28-12-2026: solo lo nuevo).
+    if (!viatico && !actividadId) nuevos.actividad = "Elige la actividad a la que se carga. Si no está, solicítala.";
+    const falta = viatico ? faltaDelCargo(cargo, conActividad) : null;
     if (falta) nuevos.cargo = `${falta[0].toUpperCase()}${falta.slice(1)}.`;
     const reparto = revisarCuadreReparto(partes, total);
     if (reparto) nuevos.reparto = reparto;
@@ -93,9 +97,10 @@ export default function FormularioViatico({
         montoSolicitado: total,
         categoria,
         comprobanteUrl: liga.trim() || undefined,
-        actividadId: actividadId ? Number(actividadId) : null,
+        actividadId,
         vehicleId: vehicleId ? Number(vehicleId) : null,
-        ...cargoParaApi(cargo, categoria, catalogos.rubros),
+        // Con otra actividad ya no vale el proyecto que traía.
+        ...(actividadId && actividadId !== viatico?.actividad?.id ? { foraneo: cargo.foraneo || esSoloForaneo(categoria, catalogos.rubros) } : cargoParaApi(cargo, categoria, catalogos.rubros)),
       };
       const partesApi = partes.map((p) => ({ actividadId: Number(p.actividadId), monto: Number(p.monto), nota: p.nota.trim() || null }));
       onListo(
@@ -111,7 +116,7 @@ export default function FormularioViatico({
     }
   };
 
-  const conMas = Boolean(viatico && (viatico.actividad || viatico.vehicleId || viatico.repartos?.length || viatico.comprobante));
+  const conMas = Boolean(viatico && (viatico.vehicleId || viatico.repartos?.length || viatico.comprobante));
 
   return (
     <Modal
@@ -147,24 +152,13 @@ export default function FormularioViatico({
         <Field label="Monto" hint="Pesos, con IVA." error={errores.monto}>
           <Input type="number" inputMode="decimal" min={0} step="0.01" value={monto} onChange={(e) => setMonto(e.target.value)} placeholder="0.00" disabled={guardando} className={s.monto} />
         </Field>
-        <CargoViatico valor={cargo} onChange={setCargo} catalogos={catalogos} categoria={categoria} error={errores.cargo} disabled={guardando} />
+        <ElegirActividad token={token} terminadas elegidas={elegidas} onChange={setElegidas} error={errores.actividad} disabled={guardando} />
+        {/* De la actividad sale a qué se carga; solo uno de antes, sin ella, lo sigue diciendo aparte. */}
+        {viatico && !actividadId ? <CargoViatico valor={cargo} onChange={setCargo} catalogos={catalogos} categoria={categoria} error={errores.cargo} disabled={guardando} /> : <CasillaForaneo valor={cargo.foraneo} onChange={(foraneo) => setCargo({ ...cargo, foraneo })} catalogos={catalogos} categoria={categoria} disabled={guardando} />}
         <details className={s.mas} open={conMas || Boolean(errores.reparto) || undefined}>
-          <summary>Más datos: actividad, vehículo, reparto o un ticket que ya tengas</summary>
+          <summary>Más datos: vehículo, reparto o un ticket que ya tengas</summary>
           <AvisoDeApoyo de={[deActividades, deVehiculos]} />
           <FieldGrid>
-            <Field label="Actividad" optional>
-              <Select value={actividadId} onChange={(e) => setActividadId(e.target.value)} disabled={guardando}>
-                <option value="">Sin actividad</option>
-                {viatico?.actividad && !actividades.some((a) => a.id === viatico.actividad?.id) ? (
-                  <option value={viatico.actividad.id}>{[viatico.actividad.anNumber, viatico.actividad.titulo].filter(Boolean).join(" · ") || `Actividad ${viatico.actividad.id}`}</option>
-                ) : null}
-                {actividades.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {[a.anNumber, a.titulo].filter(Boolean).join(" · ") || `Actividad ${a.id}`}
-                  </option>
-                ))}
-              </Select>
-            </Field>
             <Field label="Vehículo" optional>
               <Select value={vehicleId} onChange={(e) => setVehicleId(e.target.value)} disabled={guardando}>
                 <option value="">Sin vehículo</option>

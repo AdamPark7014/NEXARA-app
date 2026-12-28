@@ -32,7 +32,6 @@ export const ROLES_QUE_LIGAN: readonly string[] = [
   ROLES.ENC_SOPORTE,
   ROLES.ARQUITECTO,
   ROLES.DIR_ADMIN,
-  ROLES.COORD_ADMIN,
 ];
 
 export function esContadora(actor: ActorCostos | null | undefined): boolean {

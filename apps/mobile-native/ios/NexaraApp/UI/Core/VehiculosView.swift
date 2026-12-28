@@ -20,8 +20,6 @@ struct VehiculosView: View {
     @State private var cargando = true
     @State private var cargado = false
     @State private var error: String?
-    /// Para «Pedir vehículo»: la actividad a la que se carga el uso del vehículo.
-    @State private var actividades: [MyActivityItem] = []
     @State private var checklist: ChecklistRequest?
     @State private var gasolina: GasolinaRequest?
     @State private var pidiendo: PedirVehiculo?
@@ -162,7 +160,6 @@ struct VehiculosView: View {
         }
         .task {
             await cargar()
-            await cargarActividades()
         }
         // Aparte, para que una API lenta con el interruptor no atrase la lista.
         .task { await cargarInterruptor() }
@@ -179,7 +176,6 @@ struct VehiculosView: View {
                     vehiculoId: req.vehiculoId,
                     odometroInicio: req.odometroInicio,
                     encabezadoRegreso: req.encabezadoRegreso,
-                    actividades: actividades,
                     onDone: { alRegistrar(req) }
                 )
             } else {
@@ -209,7 +205,6 @@ struct VehiculosView: View {
             reportando: $reportando,
             soltando: $soltando,
             pedibles: pedibles,
-            actividades: actividades,
             onListo: { aviso in
                 mensaje = aviso
                 Task { await cargar() }
@@ -565,11 +560,6 @@ struct VehiculosView: View {
         }
     }
 
-    /// Se pide aparte: sin actividades se puede seguir viendo lo asignado.
-    @MainActor
-    private func cargarActividades() async {
-        actividades = (try? await CoreRepository.shared.myActivities().open) ?? []
-    }
 }
 
 /// Qué check list se abrió, para la hoja (Android `FlujoChecklist`).
@@ -621,13 +611,12 @@ private struct HojasDeLoMio: ViewModifier {
     @Binding var reportando: AsignacionActiva?
     @Binding var soltando: PorSoltar?
     let pedibles: [VehiculoPedible]
-    let actividades: [MyActivityItem]
     let onListo: (String) -> Void
 
     func body(content: Content) -> some View {
         content
             .sheet(item: $pidiendo) { p in
-                HojaPedirVehiculo(flotilla: pedibles, actividades: actividades, inicial: p.vehiculoId) {
+                HojaPedirVehiculo(flotilla: pedibles, inicial: p.vehiculoId) {
                     onListo("Solicitud enviada. Te avisamos cuando contesten.")
                 }
             }

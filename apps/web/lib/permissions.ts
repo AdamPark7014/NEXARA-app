@@ -43,6 +43,7 @@ export const PERMISSIONS = {
   VIATICS_VIEW: 'viatics.view',
   VIATICS_CREATE: 'viatics.create',
   VIATICS_MANAGE: 'viatics.manage',
+  VIATICS_PAY: 'viatics.pay',
   VIATICS_EXPORT: 'viatics.export',
   VIATICS_IMPORT: 'viatics.import',
   VEHICLES_VIEW: 'vehicles.view',

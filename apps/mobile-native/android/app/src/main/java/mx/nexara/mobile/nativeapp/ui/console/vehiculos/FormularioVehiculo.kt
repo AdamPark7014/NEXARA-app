@@ -1,13 +1,12 @@
 package mx.nexara.mobile.nativeapp.ui.console.vehiculos
 
+import mx.nexara.mobile.nativeapp.ui.console.asignar.CampoActividadDelGasto
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -18,23 +17,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import mx.nexara.mobile.nativeapp.data.api.ActividadAsignableDto
 import mx.nexara.mobile.nativeapp.data.api.FilaVehiculoDto
-import mx.nexara.mobile.nativeapp.data.api.MyActivityItemDto
 import mx.nexara.mobile.nativeapp.data.api.VehiculoPedibleDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.vehicles.VehiclesRepository
-import mx.nexara.mobile.nativeapp.data.viaticos.ViaticosRepository
 import mx.nexara.mobile.nativeapp.ui.console.activities.PickerField
 import mx.nexara.mobile.nativeapp.ui.console.asignar.ActividadFija
 import mx.nexara.mobile.nativeapp.ui.console.asignar.AsignarRules
 import mx.nexara.mobile.nativeapp.ui.console.asignar.CampoActividad
 import mx.nexara.mobile.nativeapp.ui.console.asignar.CampoAQuien
-import mx.nexara.mobile.nativeapp.ui.console.asignar.ParaQue
 import mx.nexara.mobile.nativeapp.ui.console.asignar.ParaQuien
-import mx.nexara.mobile.nativeapp.ui.console.asignar.SeccionParaQue
 import mx.nexara.mobile.nativeapp.ui.console.asignar.rememberParaQuien
 import mx.nexara.mobile.nativeapp.ui.console.util.NxAvisoDeAccion
-import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoElegido
-import mx.nexara.mobile.nativeapp.ui.console.viaticos.OpcionesDestino
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCampoFechaHora
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
@@ -42,13 +35,12 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 
 /**
- * Pedir un vehículo: cuál, para qué y cuándo. Se puede apartar para mañana uno que hoy anda afuera, y la actividad es opcional: quien no
- * tiene actividades (ventas, diseño, administración) también pide.
+ * Pedir un vehículo: cuál, para qué y cuándo. Se puede apartar para mañana uno que hoy anda afuera. Siempre va ligado a una
+ * actividad (Adam, 28-12-2026); si no existe, se solicita desde el mismo buscador.
  */
 @Composable
 internal fun HojaPedirVehiculo(
     flotilla: List<VehiculoPedibleDto>,
-    actividades: List<MyActivityItemDto>,
     /** La unidad que ya se eligió en la lista. */
     inicial: Long?,
     onListo: () -> Unit,
@@ -56,9 +48,6 @@ internal fun HojaPedirVehiculo(
 ) {
     val contexto = LocalContext.current
     val repo = remember(contexto) { VehiclesRepository(contexto.applicationContext) }
-    val mias = remember(actividades) {
-        actividades.map { ActividadAsignableDto(id = it.id, folio = it.anNumber, titulo = it.titulo, fecha = it.fechaMaxima) }
-    }
     FormularioVehiculo(
         titulo = "Pedir vehículo",
         accion = "Enviar solicitud",
@@ -66,8 +55,7 @@ internal fun HojaPedirVehiculo(
         flotilla = flotilla,
         inicial = inicial,
         quien = null,
-        misActividades = mias,
-        onEnviar = { d -> repo.solicitar(d.destino, d.vehiculo.id, d.nota, d.desde, d.hasta, d.actividadId) },
+        onEnviar = { d -> repo.solicitar(null, d.vehiculo.id, d.nota, d.desde, d.hasta, d.actividadId) },
         onListo = { onListo() },
         onCerrar = onCerrar,
     )
@@ -106,8 +94,7 @@ internal fun HojaAsignarVehiculo(
         errorDeCarga = errorDeCarga,
         inicial = null,
         quien = quien,
-        misActividades = emptyList(),
-        onEnviar = { d -> repo.asignar(d.vehiculo.id, d.usuarioId ?: 0L, d.actividadId, d.destino, d.desde, d.hasta, d.nota) },
+        onEnviar = { d -> repo.asignar(d.vehiculo.id, d.usuarioId ?: 0L, d.actividadId, null, d.desde, d.hasta, d.nota) },
         onListo = { d ->
             val nombre = quien.persona?.let(AsignarRules::nombreDe) ?: "esa persona"
             onListo("${PrestamosRules.nombreDe(d.vehiculo)} queda apartado para $nombre. Ya le avisamos.")
@@ -119,9 +106,8 @@ internal fun HojaAsignarVehiculo(
 private class DatosDeVehiculo(
     val vehiculo: VehiculoPedibleDto,
     val usuarioId: Long?,
-    val actividadId: Long?,
-    /** `null` con actividad: el destino sale de ella. */
-    val destino: DestinoElegido?,
+    /** De ella sale a qué se carga el viaje. */
+    val actividadId: Long,
     val desde: String,
     val hasta: String,
     val nota: String,
@@ -137,7 +123,6 @@ private fun FormularioVehiculo(
     flotilla: List<VehiculoPedibleDto>?,
     inicial: Long?,
     quien: ParaQuien?,
-    misActividades: List<ActividadAsignableDto>,
     onEnviar: suspend (DatosDeVehiculo) -> Unit,
     onListo: (DatosDeVehiculo) -> Unit,
     onCerrar: () -> Unit,
@@ -145,15 +130,9 @@ private fun FormularioVehiculo(
     filas: List<FilaVehiculoDto> = emptyList(),
     errorDeCarga: String? = null,
 ) {
-    val contexto = LocalContext.current
     val alcance = rememberCoroutineScope()
-    var intentoOpciones by remember { mutableIntStateOf(0) }
-    val opciones by produceState<OpcionesDestino?>(initialValue = null, intentoOpciones) {
-        value = ViaticosRepository(contexto.applicationContext).opcionesDestino()
-    }
     val ahora = NxReloj.ahora()
     val asigna = quien != null
-    val para = remember { ParaQue() }
     val orden = remember(flotilla) { PrestamosRules.ordenar(flotilla.orEmpty()) }
     val fechas = remember { PrestamosRules.fechasSugeridas(quien?.actividad?.fecha, NxReloj.ahora()) }
     var vehiculoId by remember { mutableStateOf(inicial) }
@@ -166,12 +145,14 @@ private fun FormularioVehiculo(
     var error by remember { mutableStateOf<String?>(null) }
 
     val vehiculo = orden.firstOrNull { it.id == vehiculoId }
-    val actividad = if (quien != null) quien.actividad else miActividad
+    val fija = quien?.fija
+    val actividad = fija?.let(AsignarRules::comoAsignable) ?: miActividad
     val falta = when {
         quien != null && quien.persona == null -> "Elige a la persona."
         flotilla != null && orden.isEmpty() -> "Aún no hay vehículos dados de alta."
         vehiculo == null -> "Elige el vehículo."
-        else -> para.falta.takeIf { actividad == null } ?: PrestamosRules.fallaDePeriodo(sale, regresa, ahora)
+        actividad == null -> "Elige la actividad."
+        else -> PrestamosRules.fallaDePeriodo(sale, regresa, ahora)
     }
 
     // Una actividad de otro día mueve la salida y el regreso a ese día, mientras nadie los haya tocado.
@@ -185,12 +166,11 @@ private fun FormularioVehiculo(
     fun enviar() {
         val desde = PrestamosRules.aIso(sale)
         val hasta = PrestamosRules.aIso(regresa)
-        if (enviando || falta != null || vehiculo == null || desde == null || hasta == null) return
+        if (enviando || falta != null || vehiculo == null || actividad == null || desde == null || hasta == null) return
         val datos = DatosDeVehiculo(
             vehiculo = vehiculo,
             usuarioId = quien?.personaId,
-            actividadId = actividad?.id,
-            destino = para.elegido.takeIf { actividad == null },
+            actividadId = actividad.id,
             desde = desde,
             hasta = hasta,
             nota = nota,
@@ -229,25 +209,15 @@ private fun FormularioVehiculo(
             onPick = { vehiculoId = it?.id },
             allowClear = false,
         )
-        if (quien != null) {
-            CampoActividad(
-                actividades = quien.actividades,
-                elegida = quien.actividad,
-                onElegir = { quien.elegirActividad(it); moverFechas(it?.fecha) },
-                habilitado = !enviando,
-                fija = quien.fija != null,
-                esperaPersona = quien.personaId == null,
-                onReintentar = ({ quien.intentoActividades++; Unit }).takeIf { quien.actividadesNoCargaron },
-            )
-        } else if (misActividades.isNotEmpty()) {
-            CampoActividad(
-                actividades = misActividades,
-                elegida = miActividad,
-                onElegir = { miActividad = it; moverFechas(it?.fecha) },
+        if (fija != null) {
+            CampoActividad(actividades = null, elegida = actividad, onElegir = {}, habilitado = false, fija = true)
+        } else {
+            CampoActividadDelGasto(
+                elegidas = listOfNotNull(miActividad),
+                onCambio = { miActividad = it.firstOrNull(); moverFechas(it.firstOrNull()?.fecha) },
                 habilitado = !enviando,
             )
         }
-        if (actividad == null) SeccionParaQue(para, opciones, habilitado = !enviando) { intentoOpciones++ }
         NxCampoFechaHora("Sale", sale, { sale = it; tocoFechas = true })
         NxCampoFechaHora("Regresa", regresa, { regresa = it; tocoFechas = true })
         PrestamosRules.avisoDeUnidad(vehiculo, sale, ahora, asigna)?.let {

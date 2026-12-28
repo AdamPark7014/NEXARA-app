@@ -6,7 +6,7 @@ import { estatusCerrado, estatusNoCumplida } from '../me/pizarra-kpi.js';
 import { esExterna, PLATFORM_DEVELOPER_EMAIL, STORE_REVIEWER_EMAIL, TESTER_CEO_EMAIL } from '../common/platform-accounts.js';
 
 /** Encargados de área: mandan su plan aunque hoy no tengan gente directa en el organigrama. */
-const MANDAN_PLAN: string[] = [...ROLES_ENCARGADOS_DE_AREA, ROLES.COORD_ADMIN, ROLES.COORD_VENTAS];
+const MANDAN_PLAN: string[] = [...ROLES_ENCARGADOS_DE_AREA, ROLES.COORD_VENTAS];
 
 export function mandaPlan(roleKey: string | null | undefined, tieneGente: boolean): boolean {
   return tieneGente || MANDAN_PLAN.includes(String(roleKey ?? ''));

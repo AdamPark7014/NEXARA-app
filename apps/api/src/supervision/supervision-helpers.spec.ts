@@ -92,7 +92,7 @@ describe('a quién le sale Supervisión', () => {
   const abre = (roleKey: string, extra: Partial<typeof nada> = {}) => abreSupervision({ id: 1, roleKey }, { ...nada, ...extra });
 
   it('dirección, RH, el supervisor general y los encargados de área, siempre', () => {
-    for (const rol of ['ceo', 'rh', 'dir_operaciones', 'coord_operaciones', 'arquitecto', 'administrativo', 'coord_admin', 'coord_ventas', 'enc_soporte']) expect([rol, abre(rol)]).toEqual([rol, true]);
+    for (const rol of ['ceo', 'rh', 'dir_operaciones', 'coord_operaciones', 'arquitecto', 'administrativo', 'coord_ventas', 'enc_soporte']) expect([rol, abre(rol)]).toEqual([rol, true]);
   });
 
   it('un técnico solo si tiene gente a cargo o lleva un proyecto', () => {

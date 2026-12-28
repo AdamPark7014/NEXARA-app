@@ -93,7 +93,7 @@ object FormatosRules {
     private val VISIBLES_DESDE_MS = Instant.parse("2026-11-06T12:00:00Z").toEpochMilli()
 
     private val ROLES = setOf(
-        "ceo", "dir_admin", "dir_operaciones", "arquitecto", "coord_operaciones", "coord_admin", "enc_soporte",
+        "ceo", "dir_admin", "dir_operaciones", "arquitecto", "coord_operaciones", "enc_soporte",
     )
 
     /** Solo decide si se enseña el acceso; quien manda es la API. */

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { avisoDeshacer } from "@/components/AvisoDeshacer";
+import ElegirActividad, { type ActividadElegida } from "@/components/asignar/ElegirActividad";
 import type { ActividadFija } from "@/components/asignar/ParaQuien";
 import { Alert, Button, DateInput, Field, FieldGrid, Input, LinkButton, Select, Textarea } from "@/components/base";
 import { toast } from "@/components/Toast";
@@ -14,12 +15,11 @@ import { vaciaSinPermiso } from "@/lib/sin-permiso";
 import { assignViaticoLote } from "@/lib/viatics-api";
 import { centavosViatico as centavos, pesosViatico as dinero } from "@/lib/viatics-display";
 import { SelectorMultiple } from "./_parts";
-import CargoViatico, { cargoParaApi, cargoVacio, faltaDelCargo, useCatalogosDeCargo, type CargoForm } from "./CargoViatico";
+import { CasillaForaneo, esSoloForaneo, useCatalogosDeCargo } from "./CargoViatico";
 import { pedirLista } from "./tipos";
 import s from "./viatics.module.css";
 
 type Persona = { id: number; nombre: string; email?: string; puesto?: string };
-type Actividad = { id: number; anNumber?: string; titulo?: string };
 type Vehiculo = { id: number; nombre?: string; placas?: string | null };
 
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
@@ -37,7 +37,7 @@ function semanaEnCurso(hoy: Date = new Date()): { desde: string; hasta: string }
 /**
  * Asignar un viático a una persona o a toda la cuadrilla en una sola captura. El monto es por persona y el resumen lo
  * multiplica antes de confirmar: el error caro es capturar el total creyendo que es por cabeza. Con `actividad` se abre
- * desde ese trabajo: ya trae a su responsable y no se pregunta a qué se carga.
+ * desde ese trabajo: ya trae a su responsable. Siempre va ligado a una actividad: de ella sale a qué se carga.
  */
 export default function AsignarViatico({
   token,
@@ -52,11 +52,12 @@ export default function AsignarViatico({
 }) {
   const catalogos = useCatalogosDeCargo();
   const [usuarioIds, setUsuarioIds] = useState<number[]>(() => (actividad?.responsableId ? [actividad.responsableId] : []));
-  const [actividadIds, setActividadIds] = useState<number[]>(() => (actividad ? [actividad.id] : []));
-  const [cargo, setCargo] = useState<CargoForm>(cargoVacio);
+  const [elegidas, setElegidas] = useState<ActividadElegida[]>([]);
+  const actividadIds = useMemo(() => (actividad ? [actividad.id] : elegidas.map((a) => a.id)), [actividad, elegidas]);
   const [categoria, setCategoria] = useState("ALIMENTACION");
   const [monto, setMonto] = useState("");
   const [motivo, setMotivo] = useState("");
+  const [foraneo, setForaneo] = useState(false);
   const [vehicleId, setVehicleId] = useState("");
   const [desde, setDesde] = useState("");
   const [hasta, setHasta] = useState("");
@@ -65,11 +66,8 @@ export default function AsignarViatico({
     async () => (await pedirLista<Persona>("users/assignable", token)).map((u) => ({ ...u, nombre: u.nombre || `Persona #${u.id}` })),
     "las personas",
   );
-  // Desde una actividad ya se sabe cuál es: no hace falta la lista.
-  const deActividades = useListaDeApoyo(actividad ? null : token, () => vaciaSinPermiso(pedirLista<Actividad>("activities", token)), "las actividades");
   const deVehiculos = useListaDeApoyo(token, () => vaciaSinPermiso(pedirLista<Vehiculo>("vehicles/inventory", token)), "los vehículos");
   const personas = dePersonas.lista;
-  const actividades = deActividades.lista;
   const vehiculos = deVehiculos.lista;
   const cargando = dePersonas.estado === "cargando";
   const [falla, setFalla] = useState<string | null>(null);
@@ -80,8 +78,7 @@ export default function AsignarViatico({
     const faltan: string[] = [];
     if (usuarioIds.length === 0) faltan.push("elige al menos un beneficiario");
     if (porPersona <= 0) faltan.push("captura el monto por persona");
-    const falta = faltaDelCargo(cargo, actividadIds.length > 0);
-    if (falta) faltan.push(falta);
+    if (actividadIds.length === 0) faltan.push("elige la actividad a la que se carga");
     return {
       porPersona,
       total: porPersona * usuarioIds.length,
@@ -89,7 +86,7 @@ export default function AsignarViatico({
       faltan,
       listo: faltan.length === 0,
     };
-  }, [usuarioIds, actividadIds, cargo, monto]);
+  }, [usuarioIds, actividadIds, monto]);
 
   const guardar = async () => {
     if (guardando) return;
@@ -102,14 +99,14 @@ export default function AsignarViatico({
     try {
       const res = await assignViaticoLote(token, {
         usuarioIds,
-        actividadIds: actividadIds.length > 0 ? actividadIds : undefined,
+        actividadIds,
+        foraneo: foraneo || esSoloForaneo(categoria, catalogos.rubros),
         vehicleId: vehicleId ? Number(vehicleId) : null,
         categoria,
         montoPorPersona: Number(monto),
         motivo: motivo.trim() || undefined,
         desde: desde || undefined,
         hasta: hasta || undefined,
-        ...cargoParaApi(cargo, categoria, catalogos.rubros),
       });
       // Las cifras del aviso son las que guardó el servidor.
       const creados = res?.creados ?? usuarioIds.length;
@@ -151,7 +148,7 @@ export default function AsignarViatico({
       }
     >
       <FieldGrid>
-        <AvisoDeApoyo de={[dePersonas, deActividades, deVehiculos]} style={{ gridColumn: "1 / -1", marginBottom: 0 }} />
+        <AvisoDeApoyo de={[dePersonas, deVehiculos]} style={{ gridColumn: "1 / -1", marginBottom: 0 }} />
         <Field label="A quién" fullWidth hint={cargando ? "Cargando el equipo…" : "Cada persona recibe su propio viático por el monto de abajo."}>
           <SelectorMultiple
             opciones={personas}
@@ -185,29 +182,15 @@ export default function AsignarViatico({
             </Select>
           </Field>
         ) : (
-          <CargoViatico valor={cargo} onChange={setCargo} catalogos={catalogos} categoria={categoria} disabled={guardando} />
+          <ElegirActividad token={token} varias terminadas elegidas={elegidas} onChange={setElegidas} disabled={guardando} />
         )}
+        <CasillaForaneo valor={foraneo} onChange={setForaneo} catalogos={catalogos} categoria={categoria} disabled={guardando} />
         <Field label="Para qué" fullWidth optional>
           <Textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={2} disabled={guardando} placeholder="Ej. Gasolina y casetas de la ruta Puebla–Tehuacán" />
         </Field>
         <details className={s.mas}>
-          <summary>{actividad ? "Más datos: periodo y vehículo" : "Más datos: actividades, periodo y vehículo"}</summary>
+          <summary>Más datos: periodo y vehículo</summary>
           <FieldGrid>
-            {actividad ? null : (
-              <Field label="Actividades que cubre" fullWidth optional hint="Con varias, el costo de cada persona se reparte en partes iguales.">
-                <SelectorMultiple
-                  opciones={actividades}
-                  elegidos={actividadIds}
-                  onChange={setActividadIds}
-                  textoDe={(a) => a.anNumber || `Act-${a.id}`}
-                  detalleDe={(a) => a.titulo || null}
-                  placeholder="Buscar por folio o título…"
-                  etiqueta="actividades"
-                  vacio={deActividades.noCargo ? "Las actividades no cargaron." : "No hay actividades a la vista para ligar el viático."}
-                  disabled={guardando}
-                />
-              </Field>
-            )}
             <Field label="Periodo que cubre" fullWidth optional>
               <div className={s.periodoFechas}>
                 <DateInput aria-label="Desde" value={desde} onChange={(e) => setDesde(e.target.value)} disabled={guardando} className={s.fechaCampo} />

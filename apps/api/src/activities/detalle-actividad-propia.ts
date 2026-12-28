@@ -1,3 +1,4 @@
+import { soloSusTareas } from '../common/rbac/solo-lo-suyo.js';
 import { puedeGestionarActividades, esGestorOperativo } from './puede-gestionar.js';
 
 /**
@@ -18,6 +19,7 @@ export const ROLES_SOLO_ACTIVIDAD_PROPIA = new Set([
 
 type Quien = {
   id?: number;
+  email?: string | null;
   roleKey?: string | null;
   isSuperAdmin?: boolean;
   permissions?: string[];
@@ -26,6 +28,8 @@ type Quien = {
 type ActividadMinima = {
   responsableId?: number | null;
   creadoPorId?: number | null;
+  projectId?: number | null;
+  clientId?: number | null;
   assignees?: Array<{ userId?: number | null; user?: { id?: number | null } | null }> | null;
   equipo?: Array<{ userId?: number | null; id?: number | null }> | null;
 } | null | undefined;
@@ -34,7 +38,10 @@ type ActividadMinima = {
 export function puedeVerDetalleActividad(user: Quien, actividad: ActividadMinima): boolean {
   if (!actividad) return true; // 404 lo decide quien llama
   if (!user || user.isSuperAdmin) return true;
-  if (!user.roleKey || !ROLES_SOLO_ACTIVIDAD_PROPIA.has(user.roleKey)) return true;
+  const deOperativo = !actividad.projectId && !actividad.clientId;
+  // Lizeth, ventas y finanzas: las de Operativo, solo las suyas (Adam, 28-12-2026).
+  const soloLaSuya = deOperativo && soloSusTareas(user);
+  if (!soloLaSuya && (!user.roleKey || !ROLES_SOLO_ACTIVIDAD_PROPIA.has(user.roleKey))) return true;
   if (esGestorOperativo(user) || puedeGestionarActividades(user)) return true;
   const yo = user.id;
   if (yo == null) return false;

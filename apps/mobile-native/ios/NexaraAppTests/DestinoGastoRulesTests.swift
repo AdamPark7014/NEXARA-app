@@ -26,10 +26,9 @@ final class DestinoGastoRulesTests: XCTestCase {
         XCTAssertNil(DestinoGastoRules.elegido(.proyecto, proyectoId: nil, clienteId: 3, foraneo: false))
     }
 
-    func testAsignarPideDestino() {
-        let op = DestinoElegido(destino: .operativo)
-        XCTAssertNil(AsignarViaticoRules.falta(personas: [1], destino: op, centavos: 100))
-        XCTAssertNotNil(AsignarViaticoRules.falta(personas: [1], destino: nil, centavos: 100))
+    func testAsignarPideActividad() {
+        XCTAssertNil(AsignarViaticoRules.falta(personas: [1], actividades: [7], centavos: 100))
+        XCTAssertNotNil(AsignarViaticoRules.falta(personas: [1], actividades: [], centavos: 100))
     }
 
     func testGasolinaDelPrestamoPideFotoDelTicketODeLaBomba() {

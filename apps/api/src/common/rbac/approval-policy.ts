@@ -46,8 +46,7 @@ export const APPROVAL_CHAINS: Record<ApprovalFlow, ApprovalStep[]> = {
   // ─── EVIDENCIAS / ACTIVIDADES DE CAMPO ───────────────────────────
   evidencias: [
     { role: ROLES.COORD_OPERACIONES, label: 'Coordinador de Operaciones (técnico)' },
-    { role: ROLES.ADMINISTRATIVO,    label: 'Documentación administrativa' },
-    { role: ROLES.COORD_ADMIN,       label: 'Archivo y cierre', isFinal: true },
+    { role: ROLES.ADMINISTRATIVO,    label: 'Documentación administrativa', isFinal: true },
   ],
 
   // ─── COTIZACIONES / VENTAS ───────────────────────────────────────
@@ -59,9 +58,8 @@ export const APPROVAL_CHAINS: Record<ApprovalFlow, ApprovalStep[]> = {
 
   // ─── COMPRAS / PROCUREMENT ───────────────────────────────────────
   compras: [
-    { role: ROLES.COORD_ADMIN,       label: 'Coordinación administrativa' },
-    { role: ROLES.DIR_ADMIN,         thresholdMxn: 25_000,   label: 'Dir. Administrativo' },
-    { role: ROLES.CEO,               thresholdMxn: 200_000,  label: 'CEO', isFinal: true },
+    // 28-12-2026: coordinación administrativa ya solo lleva viáticos y vehículos; las compras las decide dirección.
+    { role: ROLES.CEO, label: 'Dirección', isFinal: true },
   ],
 
   // ─── VEHÍCULOS ───────────────────────────────────────────────────

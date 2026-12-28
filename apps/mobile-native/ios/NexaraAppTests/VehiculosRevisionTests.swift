@@ -44,6 +44,8 @@ final class VehiculosRevisionTests: XCTestCase {
         XCTAssertTrue(ViaticoPagoRules.administraContabilidad(isSuperAdmin: true, permisos: []))
         XCTAssertTrue(ViaticoPagoRules.administraContabilidad(isSuperAdmin: false, permisos: ["contabilidad.manage"]))
         XCTAssertTrue(ViaticoPagoRules.administraContabilidad(isSuperAdmin: false, permisos: [" CONTABILIDAD.MANAGE "]))
+        // La gestora paga viáticos sin ver nada más de contabilidad (28-12-2026).
+        XCTAssertTrue(ViaticoPagoRules.administraContabilidad(isSuperAdmin: false, permisos: ["viatics.pay"]))
         // Administrar viáticos alcanza para aprobar, no para pagar.
         XCTAssertFalse(ViaticoPagoRules.administraContabilidad(isSuperAdmin: false, permisos: ["viatics.manage"]))
         XCTAssertFalse(ViaticoPagoRules.administraContabilidad(isSuperAdmin: false, permisos: ["console.admin"]))
@@ -471,9 +473,6 @@ final class VehiculosRevisionTests: XCTestCase {
         XCTAssertEqual(CapturaGuiadaFlujoRules.rotuloLectura(.leida), "Esto leímos en la foto: confírmalo")
         XCTAssertEqual(CapturaGuiadaFlujoRules.rotuloLectura(.noSePudo), "No se pudo leer la foto: escríbelo aquí")
         XCTAssertEqual(CapturaGuiadaFlujoRules.rotuloLectura(.sinFoto), "Confirma lo que dice el tablero")
-        XCTAssertEqual(CapturaGuiadaFlujoRules.etiquetaActividad(id: 7, anNumber: "AN-0107", titulo: "Instalación"), "AN-0107 · Instalación")
-        XCTAssertEqual(CapturaGuiadaFlujoRules.etiquetaActividad(id: 7, anNumber: "AN-0107", titulo: nil), "AN-0107")
-        XCTAssertEqual(CapturaGuiadaFlujoRules.etiquetaActividad(id: 7, anNumber: nil, titulo: "  "), "Actividad 7")
         // Sin señal no se pierde nada: se dice que el avance sigue en el teléfono.
         XCTAssertEqual(
             CapturaGuiadaFlujoRules.errorDeEnvio("Sin conexión con el servidor, revisa tu internet e inténtalo de nuevo."),

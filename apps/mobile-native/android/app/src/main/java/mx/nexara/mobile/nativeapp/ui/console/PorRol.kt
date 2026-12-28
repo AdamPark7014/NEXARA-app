@@ -84,6 +84,12 @@ object PorRol {
 
     private fun rol(user: SessionUser): String? = RoleKeys.canonicalRoleKey(user.roleKey, user.orgRoleKey, user.role)
 
+    private val SOLO_SUS_TAREAS = setOf(RoleKeys.COORD_ADMIN, RoleKeys.ADMINISTRATIVO, RoleKeys.COORD_VENTAS, RoleKeys.VENDEDOR)
+
+    /** Lizeth, ventas y finanzas agregan tareas solo para sí mismas (Adam, 28-12-2026). Lo exige la API: `soloSusTareas`. */
+    fun soloSusTareas(user: SessionUser?): Boolean =
+        user != null && !user.isSuperAdmin && !PlatformAccounts.isCeoEquivalentEmail(user.email) && rol(user) in SOLO_SUS_TAREAS
+
     /** Quien atiende los viáticos y los vehículos de los demás (coordinación administrativa). */
     fun gestionaViaticosYVehiculos(user: SessionUser?): Boolean = user != null && rol(user) == RoleKeys.COORD_ADMIN
 

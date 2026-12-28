@@ -267,7 +267,8 @@ describe('Otros roles · el workspace contable les responde 403', () => {
 
   it('dirección administrativa sí entra (es su alcance)', () => {
     expect(puede(ROLES.DIR_ADMIN, '/api/accounting/workspace/dashboard')).toBe(true);
-    expect(puede(ROLES.COORD_ADMIN, '/api/accounting/workspace/dashboard')).toBe(true);
+    // Lizeth ya solo lleva viáticos y vehículos (Adam, 28-12-2026).
+    expect(puede(ROLES.COORD_ADMIN, '/api/accounting/workspace/dashboard')).toBe(false);
   });
 });
 

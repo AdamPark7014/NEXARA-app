@@ -8,7 +8,7 @@ const API_ROLE_EXTRA_PANELS: Record<string, string[]> = {
   arquitecto: ['ops', 'core', 'sales', 'integra'],
   dir_operaciones: ['core', 'ops', 'sales', 'integra'],
   dir_admin: ['core', 'sales'],
-  coord_admin: ['core', 'sales'],
+  coord_admin: ['core'],
   administrativo: ['core'],
   rh: ['core'],
   contabilidad: ['core'],

@@ -284,7 +284,9 @@ class ViaticosViewModel(app: Application) : AndroidViewModel(app) {
         centavos: Long,
         motivo: String,
         categoria: String,
-        destino: DestinoElegido,
+        actividadId: Long?,
+        destino: DestinoElegido?,
+        foraneo: Boolean,
         ticket: GeoPhoto?,
         onListo: () -> Unit,
     ) {
@@ -297,7 +299,9 @@ class ViaticosViewModel(app: Application) : AndroidViewModel(app) {
                         centavos = centavos,
                         motivo = motivo,
                         categoria = categoria,
+                        actividadId = actividadId,
                         destino = destino,
+                        foraneo = foraneo,
                         ticket = ticket,
                     )
                 }

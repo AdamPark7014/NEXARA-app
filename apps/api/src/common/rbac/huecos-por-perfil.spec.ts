@@ -8,7 +8,7 @@ import { ROLES, type RoleKey } from './roles.v2';
  * Quién decide de verdad lo sigue diciendo cada servicio; aquí solo se comprueba que la puerta no estorbe.
  */
 describe('lo que cada perfil ve también lo puede hacer', () => {
-  const JEFES: RoleKey[] = [ROLES.DIR_OPERACIONES, ROLES.COORD_ADMIN, ROLES.COORD_OPERACIONES, ROLES.ARQUITECTO, ROLES.ENC_SOPORTE];
+  const JEFES: RoleKey[] = [ROLES.DIR_OPERACIONES, ROLES.COORD_OPERACIONES, ROLES.ARQUITECTO, ROLES.ENC_SOPORTE];
 
   it.each(JEFES)('%s puede aprobar la comida a destiempo de su gente', (rol) => {
     expect(checkUrlAccess(rol, '/api/lunch-breaks/12/revision', 'PATCH').allowed).toBe(true);
@@ -57,7 +57,7 @@ describe('lo que cada perfil ve también lo puede hacer', () => {
     }
   });
 
-  it.each([ROLES.DIR_OPERACIONES, ROLES.ADMINISTRATIVO, ROLES.COORD_OPERACIONES, ROLES.ARQUITECTO, ROLES.COORD_ADMIN] as RoleKey[])(
+  it.each([ROLES.DIR_OPERACIONES, ROLES.ADMINISTRATIVO, ROLES.COORD_OPERACIONES, ROLES.ARQUITECTO] as RoleKey[])(
     '%s crea el proyecto que falta desde la actividad o desde «Asignar con IA»',
     (rol) => {
       expect(checkUrlAccess(rol, '/api/operational-projects/alta-rapida', 'POST').allowed).toBe(true);
@@ -69,7 +69,7 @@ describe('lo que cada perfil ve también lo puede hacer', () => {
   });
 
   it('quien cotiza o hace documentos elige a qué servicio van', () => {
-    for (const rol of [ROLES.ARQUITECTO, ROLES.ADMINISTRATIVO, ROLES.COORD_OPERACIONES, ROLES.COORD_ADMIN, ROLES.DIR_OPERACIONES]) {
+    for (const rol of [ROLES.ARQUITECTO, ROLES.ADMINISTRATIVO, ROLES.COORD_OPERACIONES, ROLES.DIR_OPERACIONES]) {
       expect([rol, checkUrlAccess(rol, '/api/servicios/opciones', 'GET').allowed]).toEqual([rol, true]);
     }
     // Elegir no abre el módulo: el arquitecto sigue sin el panel de Servicios.
@@ -82,8 +82,8 @@ describe('lo que cada perfil ve también lo puede hacer', () => {
     expect(checkUrlAccess(ROLES.ADMINISTRATIVO, '/api/accounting/banking/accounts', 'GET').allowed).toBe(false);
   });
 
-  it('coordinación administrativa desliga el pago que ligó mal', () => {
-    expect(checkUrlAccess(ROLES.COORD_ADMIN, '/api/accounting/workspace/mesa/vinculos/8', 'DELETE').allowed).toBe(true);
+  it('coordinación administrativa ya no liga ni desliga pagos: solo viáticos y vehículos (Adam, 28-12-2026)', () => {
+    expect(checkUrlAccess(ROLES.COORD_ADMIN, '/api/accounting/workspace/mesa/vinculos/8', 'DELETE').allowed).toBe(false);
     expect(checkUrlAccess(ROLES.COORD_ADMIN, '/api/accounting/invoices/31', 'DELETE').allowed).toBe(false);
   });
 
@@ -133,7 +133,7 @@ describe('lo que cada perfil ve también lo puede hacer', () => {
     expect(checkUrlAccess(rol, '/api/guardias/3', 'DELETE').allowed).toBe(true);
   });
 
-  it.each([ROLES.DIR_OPERACIONES, ROLES.ADMINISTRATIVO, ROLES.ARQUITECTO, ROLES.COORD_ADMIN, ROLES.COORD_OPERACIONES])(
+  it.each([ROLES.DIR_OPERACIONES, ROLES.ADMINISTRATIVO, ROLES.ARQUITECTO, ROLES.COORD_OPERACIONES])(
     '%s crea la actividad de un paso desde la ficha del proyecto que lleva',
     (rol) => {
       expect(checkUrlAccess(rol, '/api/operational-projects/3/activities', 'POST').allowed).toBe(true);

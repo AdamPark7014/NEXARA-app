@@ -110,8 +110,9 @@ describe('Deshacer una recepción de mercancía', () => {
 
   it('solo quien mueve el almacén', async () => {
     expect(puedeRecibir({ id: 2, roleKey: 'tecnico', permissions: ['stock.manage'] })).toBe(false);
-    expect(puedeRecibir({ id: 2, roleKey: 'coord_admin', permissions: ['stock.manage'] })).toBe(true);
-    expect(puedeRecibir({ id: 2, roleKey: 'coord_admin', permissions: [] })).toBe(false);
+    expect(puedeRecibir({ id: 2, roleKey: 'administrativo', permissions: ['stock.manage'] })).toBe(true);
+    expect(puedeRecibir({ id: 2, roleKey: 'administrativo', permissions: [] })).toBe(false);
+    expect(puedeRecibir({ id: 2, roleKey: 'coord_admin', permissions: ['stock.manage'] })).toBe(false);
     await expect(armar().m.leer('7', { id: 2, roleKey: 'tecnico' }, 1)).rejects.toThrow(/no existe/);
   });
 });

@@ -28,7 +28,7 @@ const api = vi.hoisted(() => ({
   cancelarPrestamo: vi.fn(),
   asignarVehiculo: vi.fn(),
 }));
-const asignaciones = vi.hoisted(() => ({ fetchOpcionesAsignar: vi.fn(), fetchActividadesDe: vi.fn() }));
+const asignaciones = vi.hoisted(() => ({ fetchOpcionesAsignar: vi.fn(), fetchActividadesDe: vi.fn(), buscarActividades: vi.fn() }));
 vi.mock("@/lib/asignaciones-api", async (orig) => ({ ...(await orig<typeof import("@/lib/asignaciones-api")>()), ...asignaciones }));
 vi.mock("@/lib/gastos-panel-api", async (orig) => ({
   ...(await orig<typeof import("@/lib/gastos-panel-api")>()),
@@ -182,7 +182,7 @@ describe("Vehículos", () => {
     vi.mocked(fetchServiciosOpciones).mockResolvedValue([]);
     api.asignarVehiculo.mockResolvedValue({});
     asignaciones.fetchOpcionesAsignar.mockResolvedValue({ puede: { vehiculo: true }, personas: [{ id: 3, nombre: "Erick Soto", puesto: "Técnico", avatarUrl: null }] });
-    asignaciones.fetchActividadesDe.mockResolvedValue([{ id: 90, folio: "AN-90", titulo: "Cablear rack", fecha: manana, de: "IPADE", proyectoId: 1 }]);
+    asignaciones.buscarActividades.mockResolvedValue([{ id: 90, folio: "AN-90", titulo: "Cablear rack", fecha: manana, de: "IPADE", proyectoId: 1 }]);
     const user = userEvent.setup();
     render(<VehiculosPage />);
 
@@ -192,8 +192,7 @@ describe("Vehículos", () => {
     expect(boton).toBeDisabled();
     await within(hoja).findByRole("option", { name: "Erick Soto · Técnico" });
     await user.selectOptions(within(hoja).getByLabelText(/^A quién/), "3");
-    await within(hoja).findByRole("option", { name: /Cablear rack · IPADE/ });
-    await user.selectOptions(within(hoja).getByLabelText(/^Actividad/), "90");
+    await user.click(await within(hoja).findByRole("button", { name: /Cablear rack/ }));
     expect(within(hoja).queryByRole("button", { name: "Operativo" })).toBeNull();
     await user.selectOptions(within(hoja).getByLabelText(/^Vehículo/), "5");
     await user.click(boton);

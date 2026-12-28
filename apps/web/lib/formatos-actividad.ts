@@ -74,7 +74,6 @@ const ROLES_CON_FORMATOS = new Set([
   "dir_operaciones",
   "arquitecto",
   "coord_operaciones",
-  "coord_admin",
   "enc_soporte",
 ]);
 
