@@ -1,28 +1,8 @@
 Módulo, cliente, folio o persona
 Módulo, cliente, folio o persona
-Proyectos, 1 en obra
-Proyectos
-1 en obra
-Servicios, Pólizas y tickets
-Servicios
-Pólizas y tickets
-Comercial, Ventas y entregas
-Comercial
-Ventas y entregas
-Operativo, 5 tareas
-Operativo
-5 tareas
 Todos
-Documentos
-Documentos
 Aprobaciones, favorito
 Aprobaciones
-Desempeño
-Desempeño
-Almacén
-Almacén
-Herramientas
-Herramientas
 Vehículos
 Vehículos
 Reuniones
@@ -31,13 +11,11 @@ Viáticos
 Viáticos
 Favoritos
 Editar
-Aprobaciones, 3 por aprobar, favorito
+Aprobaciones, favorito
 Aprobaciones
-3
-por aprobar
+Lo que espera tu aprobación
 Módulos
-Notificaciones, 3 sin leer
-3
+Notificaciones
 Mi perfil
 Inicio
 Inicio

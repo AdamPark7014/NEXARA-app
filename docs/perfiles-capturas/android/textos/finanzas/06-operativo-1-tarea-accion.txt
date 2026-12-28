@@ -1,0 +1,9 @@
+Cerrar hoja
+Nueva tarea
+Cancelar
+Trabajo interno, sin proyecto ni servicio
+¿Qué hay que hacer?
+Para cuándo: 28 dic
+Nota (opcional)
+Escribe qué hay que hacer
+Crear tarea

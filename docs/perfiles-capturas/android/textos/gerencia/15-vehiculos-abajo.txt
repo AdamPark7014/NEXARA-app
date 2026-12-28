@@ -1,10 +1,4 @@
-Solicitudes por aprobar · 1
-Chevrolet Tornado · TSK-77-20
-Pablo Nieto
-27 dic, 22:52 → 28 dic, 03:46
-«Llevar cámaras y escalera»
-Rechazar
-Aprobar
+Servicios, seguro, verificación y datos de la unidad
 Este mes
 Todavía no hay gastos ni recorridos
 Por atender · 3
@@ -17,10 +11,11 @@ Súbele el manual y sus datos para sacarle costo y programa de servicio.
 Flotilla
 3 en total, 0 afuera
 Chevrolet Tornado · TSK-77-20
-La pidió Pablo Nieto
-Pedida
+Disponible
 Nissan NP300 blanca · TRB-41-08
-Apartada
+Disponible
+Toyota Hilux gris · TPD-52-31
+Disponible
 Volver
 Vehículos
 Asignar vehículo

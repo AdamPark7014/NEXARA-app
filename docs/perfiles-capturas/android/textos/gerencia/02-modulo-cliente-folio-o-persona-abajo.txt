@@ -12,10 +12,9 @@ Centro de control
 Estado y avisos del sistema
 Personas
 Hugo Paredes
-Persona
 Módulos
-Notificaciones, 6 sin leer
-6
+Notificaciones, 3 sin leer
+3
 Mi perfil
 Inicio
 Inicio

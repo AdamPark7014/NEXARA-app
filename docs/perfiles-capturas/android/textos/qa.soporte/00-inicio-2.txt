@@ -1,3 +1,8 @@
+Sin actividades asignadas
+Lo que te asignen aparece aquí.
+Ver todas
+Accesos rápidos
+Editar
 Pedir herramienta
 Pedir herramienta
 Pedir viático
@@ -7,10 +12,10 @@ Cargar gasolina
 Sacar vehículo
 Sacar vehículo
 Tu día
-En jornada desde 22:46, GPS activo, llevas 14 min
-En jornada desde 22:46
+En jornada desde 05:40, GPS activo, llevas 12 min
+En jornada desde 05:40
 GPS activo
-14 min
+12 min
 hoy
 Comida
 Terminar jornada
@@ -20,12 +25,6 @@ Semana
 Mes
 Mes
 ¿Qué sigue?
-Recoger Nissan NP300 blanca
-Ya te lo aprobaron. Falta registrar la salida.
-Abrir
-Comprobar tu viático
-Taxi con equipo. Faltan tickets.
-Abrir
 Avanzar mi curso
 1 hora
 Empezar

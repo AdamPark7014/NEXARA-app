@@ -17,8 +17,7 @@ En existencia
 Hay 45 piezas · 12 reservados · Almacén central
 Material para el personal
 Pedir, asignar, entregar y comprobar
-Pedir compra
-Te avisamos cuando se apruebe
+Lotes y caducidad
 Faltan costos para saber cuánto vale el inventario
 4 artículos · 4 sin costo capturado
 Volver

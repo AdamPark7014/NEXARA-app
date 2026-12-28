@@ -1,21 +1,6 @@
-Míos
-Solicitudes
-Persona, motivo o monto
-Persona, motivo o monto
-Por aprobar: 2. $830.00. Project manager y luego Dirección
-Por aprobar
-Project manager y luego Dirección
-2
-$830.00
-Por comprobar: 1. $260.00. Quien gastó sube sus tickets
-Por comprobar
-Quien gastó sube sus tickets
-1
-$260.00
-Todos
-Ana Solís. Taxi con equipo. $260.00. Cámaras Plantel Norte. Por comprobar. Falta comprobar. Comprobado $0.00 de $260.00 · Falta $260.00.
-Marco Ruiz. Comida del equipo. $480.00. Cámaras Plantel Norte. Por aprobar. Con dirección.
-Pablo Nieto. Gasolina al Plantel Norte. $350.00. Cámaras Plantel Norte. Por aprobar. Con project manager.
+Todavía no pides viáticos
+Pídelo antes de gastar: di cuánto y para qué. El ticket se sube después, cuando ya gastaste.
+Pedir viático
 Volver
 Viáticos
 Pedir viático

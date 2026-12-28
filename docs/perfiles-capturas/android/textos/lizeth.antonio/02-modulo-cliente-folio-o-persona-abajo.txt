@@ -2,18 +2,12 @@ de
 Módulo, cliente, folio o persona
 Limpiar búsqueda
 Módulos
-Operativo
-Tareas de la oficina
-Desempeño
-Cumplimiento y horas del equipo
 Viáticos
 Pide y comprueba con tu ticket
 Personas
 Hugo Paredes
-Persona
 Módulos
-Notificaciones, 3 sin leer
-3
+Notificaciones
 Mi perfil
 Inicio
 Inicio

@@ -1,7 +1,7 @@
-Domingo 27 de diciembre
+Lunes 28 de diciembre
 Hola, Andrés
-Notificaciones, 6 sin leer
-6
+Notificaciones, 3 sin leer
+3
 Proyectos, 1 en obra
 Proyectos
 1
@@ -22,21 +22,16 @@ al día
 1
 sin actividad
 Te toca decidir
-Ver las 6
-Papelería
-Carmen Ibarra · $850.00 · Gastos
-Ver el comprobante
-Aprobar Papelería
-Aprobar
-Comida del equipo
-Marco Ruiz · $480.00 · Viáticos
+Ver las 3
+Escalera de tijera
+Pablo Nieto · 28 dic · Cámaras Plantel Norte
 Ver o rechazar
-Aprobar Comida del equipo
+Aprobar Escalera de tijera
 Aprobar
-Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 27 dic 22:52 a 28 dic 03:46 · Cámaras Plantel Norte
+REQ-000001 · Cable para Plantel Norte
+Hugo Paredes · 2 Bobina UTP Cat 6
 Ver o rechazar
-Aprobar Chevrolet Tornado · TSK-77-20
+Aprobar REQ-000001 · Cable para Plantel Norte
 Aprobar
 Inicio
 Inicio
