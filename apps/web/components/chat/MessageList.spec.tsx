@@ -125,7 +125,9 @@ describe("MessageList · respuesta de Nexi publicada en un grupo", () => {
     render(<MessageList list={[delAsistente({ pedidoPor: { id: 5, nombre: "Adam Pozos" } })]} ctx={{ ...ctx(() => {}), readOnly: false }} />);
     expect(screen.getByText("Lo pediste tú · lo ve todo el grupo")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Quién lo vio" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Más acciones" })).not.toBeInTheDocument();
+    // «Info del mensaje» la tiene cualquier mensaje (Adam, 27-12-2026); editar o borrar uno de Nexi, nadie.
+    fireEvent.click(screen.getByRole("button", { name: "Más acciones" }));
+    expect(screen.getAllByRole("menuitem").map((o) => o.textContent)).toEqual(["Info del mensaje"]);
   });
 
   it("un mensaje de una persona no lleva nada de eso", () => {
@@ -152,7 +154,8 @@ describe("MessageList · carriles de la sala", () => {
   it("fuera de una sala no hay etiqueta ni opción", () => {
     render(<MessageList list={[mensaje({ id: 100, replyCount: 0 })]} ctx={{ ...ctx(() => {}), readOnly: false }} />);
     expect(screen.queryByText("Cliente directo")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Más acciones" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Más acciones" }));
+    expect(screen.queryByRole("menuitem", { name: "Pasar a otro carril" })).toBeNull();
   });
 });
 
