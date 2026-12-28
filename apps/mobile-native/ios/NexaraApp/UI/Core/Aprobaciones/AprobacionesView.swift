@@ -550,7 +550,8 @@ struct AprobacionesView: View {
         let estado = modelo.estadoPantalla
 
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
+            // Sin `Lazy`: son pocos bloques y muy altos. Al deslizar, la pila perezosa recalculaba sin fin y la pantalla se congelaba.
+            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 // Avisos sobre lo que ya se ve: no son estados de pantalla.
                 if let aviso = modelo.avisoRefresco {
                     MoreAvisoDesactualizado(mensaje: aviso, onCerrar: { modelo.descartarAvisoRefresco() })

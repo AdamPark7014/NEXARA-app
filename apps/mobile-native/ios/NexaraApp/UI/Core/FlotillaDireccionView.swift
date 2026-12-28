@@ -338,6 +338,7 @@ struct FlotillaDireccionView<Encabezado: View>: View {
         .buttonStyle(NxPressableStyle())
         .nxRenglonAbierto(v.id)
         .accessibilityHint("Abre la ficha del vehículo")
+        .accessibilityIdentifier("flotilla-unidad-\(v.id)")
     }
 
     private func cambiar(a nuevo: String) {

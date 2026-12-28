@@ -78,6 +78,8 @@ struct MapaEquipoPantalla: View {
             .safeAreaInset(edge: .top, spacing: 0) { cabecera }
             .safeAreaInset(edge: .bottom, spacing: 0) { panel }
             .background(NxColors.surface.ignoresSafeArea())
+            // Contenedor: sin esto, este nombre le ganaba al del botón de cerrar y al de cada persona.
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("mapa-equipo-pantalla")
             // Con la app al frente, las posiciones se vuelven a pedir cada 30 s. Sin señal se queda lo último y se dice.
             .task(id: fase) {

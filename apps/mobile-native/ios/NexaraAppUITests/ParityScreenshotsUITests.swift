@@ -202,7 +202,15 @@ final class ParityScreenshotsUITests: XCTestCase {
         }
         Thread.sleep(forTimeInterval: 1.5)
 
-        guard tocarSiExiste(textoTocable("Terminar jornada"), timeout: 8) else {
+        // Va más abajo que el mapa «A dónde vas»: sin bajar, el toque por coordenada caía en el mapa y abría Mapas.
+        let terminar = app.buttons.matching(NSPredicate(format: "label == %@", "Terminar jornada")).firstMatch
+        var bajadas = 0
+        while !(terminar.exists && terminar.isHittable), bajadas < 6 {
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 0.4)
+            bajadas += 1
+        }
+        guard tocarSiExiste([terminar], timeout: 8) else {
             adjuntarJerarquia("dbg-salida-sin-boton")
             XCTFail("No está «Terminar jornada» en «Mi día»")
             return
@@ -325,16 +333,20 @@ final class ParityScreenshotsUITests: XCTestCase {
         capturar("flotilla-direccion")
         XCTAssertFalse(app.buttons["Solicitar"].exists, "El CEO no debe ver «Solicitar»")
         XCTAssertFalse(app.buttons["Registrar salida"].exists, "El CEO no debe ver «Registrar salida»")
-        let vehiculo = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Ford Ranger")).firstMatch
+        // La misma unidad sale dos veces: arriba quién la trae (abre el préstamo) y en «Flotilla» su ficha.
+        tocar(app.staticTexts["Ford Ranger"].firstMatch)
+        XCTAssertTrue(buscar(textoTocable("Reportar problema"), timeout: 8) != nil, "Tocar un vehículo prestado no abrió su préstamo")
+        _ = tocarSiExiste([app.buttons["Cerrar"].firstMatch], timeout: 4)
+        let vehiculo = app.descendants(matching: .any).matching(identifier: "flotilla-unidad-11").firstMatch
         var vueltas = 0
-        while !(vehiculo.exists && vehiculo.isHittable), vueltas < 4 {
+        while !(vehiculo.exists && vehiculo.isHittable), vueltas < 6 {
             app.swipeUp()
             Thread.sleep(forTimeInterval: 0.4)
             vueltas += 1
         }
         guard vehiculo.exists else {
             adjuntarJerarquia("dbg-flotilla-sin-vehiculo")
-            omitir("flotilla-ficha: no aparece el vehículo")
+            XCTFail("«Flotilla» no lista la unidad")
             return
         }
         capturar("flotilla-lista")
@@ -535,9 +547,13 @@ final class ParityScreenshotsUITests: XCTestCase {
             omitir("pedir-prestamo: no está el campo de la herramienta")
             return
         }
-        let buscador = app.textFields.firstMatch
+        // El del selector: debajo sigue el formulario, con su propio campo «Para qué la necesitas».
+        let buscador = app.textFields.matching(
+            NSPredicate(format: "placeholderValue == %@ OR label == %@", "Nombre, modelo o serie", "Nombre, modelo o serie")
+        ).firstMatch
         guard buscador.waitForExistence(timeout: 5) else {
-            omitir("pedir-prestamo: no apareció el buscador")
+            adjuntarJerarquia("dbg-sin-buscador-de-herramienta")
+            XCTFail("«Elige la herramienta» no abrió su buscador")
             return
         }
         tocar(buscador)
@@ -563,7 +579,7 @@ final class ParityScreenshotsUITests: XCTestCase {
         guard abrirModulo("erp-herramientas", "Herramientas", rol: "ivan") else { return }
         numero = 39
         capturar("herramientas-administra")
-        XCTAssertTrue(escaner().exists, "Quien administra debe ver el escáner")
+        XCTAssertTrue(escaner().waitForExistence(timeout: 5), "Quien administra debe ver el escáner")
     }
 
     /// Almacén de dirección: existencias y movimientos con quién los hizo, sin escáner.
@@ -649,9 +665,9 @@ final class ParityScreenshotsUITests: XCTestCase {
         return true
     }
 
-    /// El título del escáner único, en cualquiera de sus tres textos.
+    /// El botón del escáner único, junto al campo del código.
     private func escaner() -> XCUIElement {
-        app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Escanear ")).firstMatch
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Escanear ")).firstMatch
     }
 
     /// Una pastilla con cuenta («Inventario · 9»): se busca por cómo empieza.
@@ -1226,7 +1242,8 @@ final class ParityScreenshotsUITests: XCTestCase {
     func testCotizacionEtapas() throws {
         guard abrirModulo("erp-cotizaciones", "Cotizaciones", rol: nil) else { return }
         Thread.sleep(forTimeInterval: 1)
-        guard abrirPrimeraFila() else {
+        // Las cifras de arriba también son botones (filtran): se abre una cotización de la lista.
+        guard abrirPrimeraFila([app.buttons.matching(identifier: "cotizacion-fila").firstMatch]) else {
             adjuntarJerarquia("dbg-cotizacion-sin-fila")
             XCTFail("No se abrió ninguna cotización")
             return
@@ -1623,6 +1640,14 @@ final class ParityScreenshotsUITests: XCTestCase {
             return
         }
         capturar("inicio-mapa-equipo")
+        // Un arrastre lento que empieza sobre el mapa mueve la página: el mapa no se queda con el dedo.
+        let antesDeArrastrar = mapa.frame.minY
+        let dedo = mapa.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        dedo.press(forDuration: 0.05, thenDragTo: dedo.withOffset(CGVector(dx: 0, dy: -160)), withVelocity: .slow, thenHoldForDuration: 0.1)
+        Thread.sleep(forTimeInterval: 0.5)
+        XCTAssertGreaterThan(antesDeArrastrar - mapa.frame.minY, 60, "Arrastrar desde el mapa no mueve la página")
+        app.swipeDown()
+        Thread.sleep(forTimeInterval: 0.8)
         tocar(mapa)
         let cerrar = app.buttons.matching(identifier: "mapa-equipo-cerrar").firstMatch
         XCTAssertTrue(cerrar.waitForExistence(timeout: 8), "Tocar el mapa no abrió el mapa grande")
@@ -1655,9 +1680,9 @@ final class ParityScreenshotsUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 1.5)
         numero = 129
         capturar("oscuro-flotilla")
-        let vehiculo = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Ford Ranger")).firstMatch
+        let vehiculo = app.descendants(matching: .any).matching(identifier: "flotilla-unidad-11").firstMatch
         var vueltas = 0
-        while !(vehiculo.exists && vehiculo.isHittable), vueltas < 4 {
+        while !(vehiculo.exists && vehiculo.isHittable), vueltas < 6 {
             app.swipeUp()
             Thread.sleep(forTimeInterval: 0.4)
             vueltas += 1
@@ -2034,8 +2059,9 @@ final class ParityScreenshotsUITests: XCTestCase {
     // MARK: - Recibos de nómina (capturas 200 en adelante)
 
     /// Relanza el demo y abre «Mi perfil» con el avatar de «Módulos» (en la v2 ya no hay renglón con ese título).
-    private func abrirMiPerfil() -> Bool {
+    private func abrirMiPerfil(rol: String? = nil) -> Bool {
         app.terminate()
+        if let rol { app.launchEnvironment["NEXARA_DEMO_ROL"] = rol }
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "La app no llegó a primer plano")
         despejarAlertas()
@@ -2151,7 +2177,7 @@ final class ParityScreenshotsUITests: XCTestCase {
         } else {
             omitir("nomina-pagar-persona: no se encontró a Javier Morales Ortega")
         }
-        guard abrirModulo("perfil", "Mi perfil", rol: "personal") else { return }
+        guard abrirMiPerfil(rol: "personal") else { return }
         let acceso = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Vacaciones y permisos")).firstMatch
         var subidas = 0
         while !(acceso.exists && acceso.isHittable), subidas < 4 {
@@ -2224,7 +2250,7 @@ final class ParityScreenshotsUITests: XCTestCase {
     /// campo, y «Dispositivos con sesión» con la confirmación de cerrar), Apariencia, Ayuda y Privacidad. Con un rol de campo
     /// (`personal`): dirección no se mide y no trae «Mis números». Capturas 300 en adelante. Sin Mac no se corrió: es tolerante.
     func testPerfilPremium() throws {
-        guard abrirModulo("perfil", "Mi perfil", rol: "personal") else { return }
+        guard abrirMiPerfil(rol: "personal") else { return }
         numero = 299
         capturar("perfil-premium-arriba")
         if tocarSiExiste([identificador("perfil-cambiar-foto")], timeout: 4, pausa: 1.0) {
