@@ -3,6 +3,7 @@ Minutas
 Llamadas
 Nada en la agenda
 Convoca una reunión o graba la que está pasando: al concluir, NEXARA escribe la minuta.
+Convocar reunión
 Volver
 Reuniones
 Grabar

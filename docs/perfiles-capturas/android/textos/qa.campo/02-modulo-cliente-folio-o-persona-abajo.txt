@@ -1,24 +1,9 @@
+de
 Módulo, cliente, folio o persona
-Módulo, cliente, folio o persona
-Todos
-Servicios
-Servicios
+Limpiar búsqueda
+Módulos
 Desempeño
-Desempeño
-Herramientas, favorito
-Herramientas
-Vehículos
-Vehículos
-Reuniones
-Reuniones
-Viáticos, favorito
-Viáticos
-Favoritos
-Editar
-Herramientas, favorito
-Herramientas
-Tu kit y tus préstamos
-Viáticos, favorito
+Cumplimiento y horas del equipo
 Viáticos
 Pide y comprueba con tu ticket
 Módulos

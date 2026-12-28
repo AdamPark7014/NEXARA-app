@@ -1,6 +1,7 @@
+Solicitudes por aprobar · 1
 Chevrolet Tornado · TSK-77-20
 Pablo Nieto
-28 dic, 08:32 → 28 dic, 13:26
+28 dic, 12:55 → 28 dic, 17:49
 Configurar el grabador
 «Llevar cámaras y escalera»
 Rechazar
@@ -19,10 +20,9 @@ Flotilla
 Chevrolet Tornado · TSK-77-20
 La pidió Pablo Nieto
 Por aprobar
-Nissan NP300 blanca · TRB-41-08
 Volver
 Vehículos
-Asignar vehículo
+Agregar
 Inicio
 Inicio
 Actividades

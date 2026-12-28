@@ -1,26 +1,23 @@
-Tienes para gastar: $260.00
-$260.00
-Tienes para gastar
-Motivo, proyecto o monto
-Motivo, proyecto o monto
-Por comprobar: 1. $260.00. Te toca 1
-Por comprobar
-Te toca 1
-1
-$260.00
-Por comprobar
-Taxi con equipo. $260.00. Operativo. Pagado · falta comprobar. Comprobado $0.00 de $260.00 · Falta $260.00.
-Volver
-Viáticos
+Cerrar hoja
 Pedir viático
-Inicio
-Inicio
-Actividades, 1 sin leer
-1
-Actividades
-Chat
-Chat
-Asistencia
-Asistencia
-Módulos
-Módulos
+Cancelar
+$
+¿Cuánto?
+Lo que necesitas, con centavos.
+Motivo
+Actividad
+Elige la actividad
+Fuera de la ciudad
+Agrega hospedaje y casetas.
+Tipo de gasto
+Comidas
+Gasolina
+Herramienta y material
+Transporte
+Otros
+Foto del ticket (opcional)
+Tomar foto del ticket
+Solo si ya gastaste. Si no, súbelo cuando compruebes.
+Lo autorizan project manager y dirección. Sin señal, se guarda y se manda solo.
+Captura cuánto necesitas
+Pedir viático

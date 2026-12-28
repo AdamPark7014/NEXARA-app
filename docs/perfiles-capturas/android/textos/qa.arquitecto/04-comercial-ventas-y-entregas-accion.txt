@@ -1,12 +1,21 @@
-Cerrar hoja
+Clientes
+Ventas
+Prospectos
+Vigentes
+Ver archivados
+Sin clientes finales
+Quien te compra algo suelto, sin proyecto ni póliza de servicio.
+Volver
+Comercial
 Nuevo cliente final
-Cancelar
-Quien compra algo suelto, sin proyecto ni póliza de servicio
-Nombre o razón social
-Contacto (opcional)
-Teléfono (opcional)
-Correo (opcional)
-RFC, solo si pide factura (opcional)
-Notas (opcional)
-Escribe el nombre del cliente
-Guardar
+Inicio
+Inicio
+Actividades, 1 sin leer
+1
+Actividades
+Chat
+Chat
+Asistencia
+Asistencia
+Módulos
+Módulos
