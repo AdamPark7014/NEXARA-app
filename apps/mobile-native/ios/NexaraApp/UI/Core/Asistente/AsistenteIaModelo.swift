@@ -116,6 +116,12 @@ final class AsistenteIaModelo: ObservableObject {
 
     var ocupado: Bool { fase == .transcribiendo || fase == .pensando }
     var grabandoOTrabajando: Bool { fase == .grabando || ocupado }
+    /// Ya hay propuestas y se está contestando: la voz contesta ahí mismo, sin quitar las tarjetas de la vista.
+    var respondiendo: Bool { conChat && !propuestas.isEmpty }
+    /// Se ven las propuestas: también mientras se graba o se transcribe la respuesta.
+    var viendoPropuestas: Bool { fase == .propuestas || (respondiendo && grabandoOTrabajando) }
+    /// A dónde vuelve la hoja cuando termina la voz.
+    private var faseQuieta: Fase { respondiendo ? .propuestas : .reposo }
     var hayCreadas: Bool { propuestas.contains { $0.yaCreada } }
     var todasCreadas: Bool { !propuestas.isEmpty && propuestas.allSatisfy { $0.yaCreada } }
     var hayCreandose: Bool { propuestas.contains { $0.creandose } }
@@ -334,7 +340,7 @@ final class AsistenteIaModelo: ObservableObject {
 
     /// Se pulsó el micrófono. Con permiso graba; sin haberlo pedido, explica antes; negado, dice cómo prenderlo.
     func alPresionar(manosLibres: Bool = false) {
-        guard fase == .reposo, vozDisponible else { return }
+        guard fase == faseQuieta, vozDisponible, !contestando, !hayCreandose else { return }
         aviso = nil
         switch GrabadorVoz.permiso() {
         case .concedido:
@@ -365,7 +371,7 @@ final class AsistenteIaModelo: ObservableObject {
     }
 
     private func empezarAGrabar(manosLibres: Bool) {
-        guard fase == .reposo else { return }
+        guard fase == faseQuieta else { return }
         guard grabador.iniciar() else {
             falla = .grabacion
             mensajeFalla = AsistenteIaRules.mensaje(.grabacion)
@@ -403,13 +409,13 @@ final class AsistenteIaModelo: ObservableObject {
         let archivo = grabador.detener()
         bloqueado = false
         guard let archivo else {
-            fase = .reposo
+            fase = faseQuieta
             return
         }
         guard AsistenteIaRules.grabacionUtil(ms: ms) else {
             // Un toque sin querer no se transcribe.
             try? FileManager.default.removeItem(at: archivo)
-            fase = .reposo
+            fase = faseQuieta
             return
         }
         NxHaptics.exito()
@@ -426,13 +432,13 @@ final class AsistenteIaModelo: ObservableObject {
         detenerBucle()
         grabador.cancelar()
         bloqueado = false
-        fase = .reposo
+        fase = faseQuieta
         NxHaptics.rechazo()
     }
 
     /// El audio que no pasó por la señal, otra vez y sin volver a hablar.
     func reintentarAudio() {
-        guard fase == .reposo, let archivo = audioPendiente else { return }
+        guard fase == faseQuieta, !contestando, !hayCreandose, let archivo = audioPendiente else { return }
         audioPendiente = nil
         falla = nil
         mensajeFalla = nil
@@ -452,11 +458,17 @@ final class AsistenteIaModelo: ObservableObject {
         do {
             let dictado = try await repositorio.transcribir(archivo: archivo)
             guard !Task.isCancelled else { return }
-            texto = String(AsistenteIaRules.unirDictado(actual: texto, dictado: dictado).prefix(AsistenteIaRules.maxTexto))
-            fase = .reposo
+            // Al contestar, cada cosa va en su renglón (así no se pega con una opción ya tocada).
+            let junto = respondiendo
+                ? AsistenteIaRules.unirRespuesta(actual: texto, dictado: dictado)
+                : AsistenteIaRules.unirDictado(actual: texto, dictado: dictado)
+            texto = String(junto.prefix(AsistenteIaRules.maxTexto))
+            fase = faseQuieta
             if dictado.isEmpty {
                 falla = .otra
                 mensajeFalla = "No se entendió el audio. Habla más cerca o escribe el encargo."
+            } else if respondiendo {
+                contestar()
             } else {
                 interpretar()
             }
@@ -464,7 +476,7 @@ final class AsistenteIaModelo: ObservableObject {
             guard !Task.isCancelled else { return }
             let resultado = AsistenteIaRules.clasificar(error, transcribiendo: true)
             audioPendiente = FileManager.default.fileExists(atPath: archivo.path) ? archivo : nil
-            fase = .reposo
+            fase = faseQuieta
             falla = resultado.falla
             mensajeFalla = resultado.mensaje
         }

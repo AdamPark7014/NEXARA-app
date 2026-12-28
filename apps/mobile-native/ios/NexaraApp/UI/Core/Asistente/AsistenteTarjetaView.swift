@@ -34,12 +34,16 @@ struct AsistenteOnda: View {
 /// transcribiendo, pensando).
 struct AsistenteMicrofonoBoton: View {
     let grabando: Bool
+    /// Chico (48) junto a «Enviar» al contestar: el grande tapaba las propuestas.
+    var chico = false
     let onPresionar: () -> Void
     let onGesto: (AsistenteIaRules.GestoMicrofono) -> Void
     let onSoltar: () -> Void
     let onManosLibres: () -> Void
 
     @State private var iniciado = false
+    /// Vuelve a `false` también si el sistema corta el gesto (una llamada, la lista): ahí `onEnded` no llega.
+    @GestureState private var presionando = false
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
 
     var body: some View {
@@ -47,17 +51,20 @@ struct AsistenteMicrofonoBoton: View {
             Circle().fill(grabando ? NxColors.danger : NxColors.brandSoft)
             Circle().strokeBorder(grabando ? Color.clear : NxColors.brand, lineWidth: 2)
             Image(systemName: "mic.fill")
-                .font(.system(size: 38, weight: .semibold))
+                .font(.system(size: chico ? 20 : 38, weight: .semibold))
                 .foregroundStyle(grabando ? Color.white : NxColors.brandText)
         }
-        .frame(width: 96, height: 96)
+        .frame(width: chico ? 48 : 96, height: chico ? 48 : 96)
         .scaleEffect(grabando ? 1.12 : 1)
         .animation(reducirMovimiento ? nil : .easeOut(duration: 0.15), value: grabando)
-        .frame(width: 112, height: 112)
+        .frame(width: chico ? 54 : 112, height: chico ? 54 : 112)
         .contentShape(Circle())
         .gesture(arrastre)
+        .onChange(of: presionando) { _, sigue in
+            if !sigue { soltar() }
+        }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Dictar el encargo")
+        .accessibilityLabel(chico ? "Contestar con la voz" : "Dictar el encargo")
         .accessibilityHint("Mantén pulsado para hablar y suelta para transcribir. Con VoiceOver, toca dos veces para grabar sin mantener.")
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { onManosLibres() }
@@ -66,6 +73,7 @@ struct AsistenteMicrofonoBoton: View {
 
     private var arrastre: some Gesture {
         DragGesture(minimumDistance: 0)
+            .updating($presionando) { _, estado, _ in estado = true }
             .onChanged { valor in
                 if !iniciado {
                     iniciado = true
@@ -74,11 +82,13 @@ struct AsistenteMicrofonoBoton: View {
                 }
                 onGesto(AsistenteIaRules.gesto(dx: Double(valor.translation.width), dy: Double(valor.translation.height)))
             }
-            .onEnded { _ in
-                guard iniciado else { return }
-                iniciado = false
-                onSoltar()
-            }
+            .onEnded { _ in soltar() }
+    }
+
+    private func soltar() {
+        guard iniciado else { return }
+        iniciado = false
+        onSoltar()
     }
 }
 
@@ -782,7 +792,7 @@ struct AsistenteTarjeta: View {
             }
             // Una sola propuesta: «Asignar» vive fijo abajo de la hoja. Con varias, cada tarjeta lleva el suyo.
             if total > 1 {
-                NxSecondaryButton(botonDeTarjeta, enabled: motivos.isEmpty && !modelo.contestando) {
+                NxSecondaryButton(botonDeTarjeta, enabled: motivos.isEmpty && !modelo.contestando && !modelo.grabandoOTrabajando) {
                     modelo.crear(propuesta.indice)
                 }
                 .accessibilityIdentifier("asistente-asignar-\(numero)")

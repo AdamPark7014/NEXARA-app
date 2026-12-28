@@ -1585,6 +1585,14 @@ enum AsistenteIaRules {
         return compacto.count >= 3 ? compacto : nil
     }
 
+    /// Al contestar, lo dictado va en su propio renglón, después de lo que ya estaba escrito.
+    static func unirRespuesta(actual: String, dictado: String) -> String {
+        [actual, dictado]
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .joined(separator: "\n")
+    }
+
     /// El dictado se SUMA a lo ya escrito, no lo borra.
     static func unirDictado(actual: String, dictado: String) -> String {
         let a = limpio(actual)

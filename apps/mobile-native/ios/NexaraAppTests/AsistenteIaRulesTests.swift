@@ -847,6 +847,10 @@ final class AsistenteIaRulesTests: XCTestCase {
             "Pon a Diego mañana a las 9"
         )
         XCTAssertEqual(AsistenteIaRules.unirDictado(actual: " x ", dictado: "  "), "x")
+        // Al contestar, cada cosa en su renglón y lo dictado al final.
+        XCTAssertEqual(AsistenteIaRules.unirRespuesta(actual: "Es Textiles Loza ", dictado: " mañana a las 9"), "Es Textiles Loza\nmañana a las 9")
+        XCTAssertEqual(AsistenteIaRules.unirRespuesta(actual: "", dictado: "mañana"), "mañana")
+        XCTAssertEqual(AsistenteIaRules.unirRespuesta(actual: "Es Textiles Loza", dictado: " "), "Es Textiles Loza")
     }
 
     func testLaBusquedaIgnoraAcentosYMayusculas() {

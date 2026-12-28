@@ -5,6 +5,13 @@
 
 
 
+- **2026-12-28 17:45 UTC · claude-code · hilo «Asignar con IA».** Paridad de voz en iPhone y dos textos. SIN DESPLEGAR
+  - iPhone: al contestar, micrófono chico junto a «Enviar» (igual que Android y web). Graba y transcribe sin quitar las propuestas de la vista; lo dictado va en su renglón y se manda solo.
+  - iPhone: si el sistema corta el gesto (una llamada), la grabación se suelta sola en vez de quedarse colgada.
+  - Android: «Más opciones» ya no sale cortado. API: el detalle del tiempo dice «24 h», no «1440 min».
+  - Web: no aplica (ya tenía micrófono). iPhone sin compilar ni probar en teléfono: aquí no hay Mac.
+  - Integrado encima de b8661cf59 (segunda tanda de «Rehacer los módulos», CI 52358287336 en verde).
+  - Falta: CI completa en verde, medir todos los tamaños y el visto bueno de Adam.
 - **2026-12-28 (tarde) · claude-code · Teléfono y tableta: alta de vehículos, tableta y arreglos de iPhone** (sin desplegar).
   - Vehículos (Adam: «liz debe dar de alta vehículos y así y usuarios de rango alto como siempre»): permiso `vehicles.create` para ceo, dir_admin, coord_admin y superadmin. Iván ya no da de alta, solo corrige. API, web, Android y iPhone.
   - iPhone no compilaba desde eef0df808 (error mío en Vehículos); arreglado en c91f98ff2, CI en verde.

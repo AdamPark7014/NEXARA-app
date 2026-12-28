@@ -265,15 +265,20 @@ struct AsignarConIaSheet: View {
 
     @ViewBuilder
     private var contenido: some View {
-        switch modelo.fase {
-        case .verificando:
-            verificando
-        case .noDisponible:
-            noDisponible
-        case .propuestas:
+        // Una sola rama para las propuestas: si al grabar cambiara de rama, la vista se reharía y soltaría el micrófono.
+        if modelo.viendoPropuestas {
             propuestasVista
-        case .reposo, .grabando, .transcribiendo, .pensando:
-            entrada
+        } else {
+            switch modelo.fase {
+            case .verificando:
+                verificando
+            case .noDisponible:
+                noDisponible
+            case .propuestas:
+                EmptyView()
+            case .reposo, .grabando, .transcribiendo, .pensando:
+                entrada
+            }
         }
     }
 
@@ -698,25 +703,7 @@ struct AsignarConIaSheet: View {
             }
         } else if !modelo.ocupado {
             VStack(spacing: 4) {
-                AsistenteMicrofonoBoton(
-                    grabando: modelo.fase == .grabando,
-                    onPresionar: {
-                        enfocado = false
-                        modelo.alPresionar()
-                    },
-                    onGesto: { gesto in
-                        switch gesto {
-                        case .bloquear: modelo.bloquear()
-                        case .cancelar: modelo.cancelarGrabacion()
-                        case .mantener: break
-                        }
-                    },
-                    onSoltar: { modelo.alSoltar() },
-                    onManosLibres: {
-                        enfocado = false
-                        modelo.alPresionar(manosLibres: true)
-                    }
-                )
+                microfono(chico: false)
                 if modelo.fase != .grabando {
                     Text("Mantén para hablar · desliza arriba para manos libres")
                         .font(NxType.bodySmall)
@@ -725,6 +712,29 @@ struct AsignarConIaSheet: View {
                 }
             }
         }
+    }
+
+    private func microfono(chico: Bool) -> some View {
+        AsistenteMicrofonoBoton(
+            grabando: modelo.fase == .grabando,
+            chico: chico,
+            onPresionar: {
+                enfocado = false
+                modelo.alPresionar()
+            },
+            onGesto: { gesto in
+                switch gesto {
+                case .bloquear: modelo.bloquear()
+                case .cancelar: modelo.cancelarGrabacion()
+                case .mantener: break
+                }
+            },
+            onSoltar: { modelo.alSoltar() },
+            onManosLibres: {
+                enfocado = false
+                modelo.alPresionar(manosLibres: true)
+            }
+        )
     }
 
     // MARK: Propuestas
@@ -761,7 +771,7 @@ struct AsignarConIaSheet: View {
     }
 
     private var puedeAsignar: Bool {
-        !modelo.hayCreandose && !modelo.contestando && !modelo.listasParaCrear.isEmpty
+        !modelo.hayCreandose && !modelo.contestando && !modelo.grabandoOTrabajando && !modelo.listasParaCrear.isEmpty
     }
 
     /// Cuántos renglones de lo que falta caben en la barra sin tapar las tarjetas.
@@ -797,7 +807,7 @@ struct AsignarConIaSheet: View {
                 ModulosDePreguntas(
                     preguntas: modelo.preguntasAbiertas,
                     deQuien: { ModulosIaRules.deQuien($0, en: modelo.propuestas) },
-                    habilitado: !modelo.contestando && !modelo.hayCreandose
+                    habilitado: !modelo.contestando && !modelo.hayCreandose && !modelo.grabandoOTrabajando
                 ) { respuestas, omitidas in
                     enfocado = false
                     modelo.contestarPreguntas(respuestas, omitidas: omitidas)
@@ -805,23 +815,45 @@ struct AsignarConIaSheet: View {
                 // Cada respuesta de la API empieza una ronda nueva; arreglar algo en una tarjeta no borra lo ya contestado.
                 .id(modelo.conversacion.count)
             }
+            if modelo.explicandoMicrofono { explicacionMicrofono }
             campoTexto(enChat: true)
+            estadoDeTrabajo
             if let mensaje = modelo.mensajeFalla { tarjetaFalla(mensaje) }
-            NxSecondaryButton(
-                modelo.contestando ? "Leyendo tu respuesta…" : "Enviar",
-                systemImage: "arrow.up",
-                loading: modelo.contestando,
-                enabled: puedeContestar,
-                fullWidth: true
-            ) {
-                enfocado = false
-                modelo.contestar()
-            }
-            .accessibilityIdentifier("asistente-contestar")
+            controlesDeRespuesta
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("asistente-chat")
+    }
+
+    /// El micrófono chico junto a «Enviar». Mientras se graba con el dedo puesto se queda en su sitio: si se quitara, el
+    /// gesto se cancelaría y soltaría solo.
+    @ViewBuilder
+    private var controlesDeRespuesta: some View {
+        if modelo.fase == .grabando && modelo.bloqueado {
+            controlesDeVoz
+        } else if !modelo.ocupado {
+            HStack(spacing: 12) {
+                if modelo.vozDisponible && !modelo.contestando && !modelo.hayCreandose {
+                    microfono(chico: true)
+                }
+                if modelo.fase == .grabando {
+                    Spacer(minLength: 0)
+                } else {
+                    NxSecondaryButton(
+                        modelo.contestando ? "Leyendo tu respuesta…" : "Enviar",
+                        systemImage: "arrow.up",
+                        loading: modelo.contestando,
+                        enabled: puedeContestar,
+                        fullWidth: true
+                    ) {
+                        enfocado = false
+                        modelo.contestar()
+                    }
+                    .accessibilityIdentifier("asistente-contestar")
+                }
+            }
+        }
     }
 
     private var puedeContestar: Bool {
@@ -855,6 +887,8 @@ struct AsignarConIaSheet: View {
                 .padding(NxSpacing.screenH)
             }
             .scrollDismissesKeyboard(.interactively)
+            // Deslizar arriba (manos libres) con el dedo en el micrófono no debe mover la lista.
+            .scrollDisabled(modelo.fase == .grabando && !modelo.bloqueado)
             barraDeAsignar
         }
     }
@@ -878,7 +912,7 @@ struct AsignarConIaSheet: View {
     private var enlacesSecundarios: some View {
         VStack(spacing: 0) {
             // Mientras algo se está creando, cambiar de camino cancelaría un POST ya enviado y «Reintentar» lo duplicaría.
-            if !modelo.hayCreandose {
+            if !modelo.hayCreandose && !modelo.grabandoOTrabajando {
                 if modelo.conChat {
                     NxSecondaryButton("Empezar otro pedido", systemImage: "plus", fullWidth: true) {
                         enfocado = false
