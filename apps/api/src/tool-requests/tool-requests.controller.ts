@@ -721,6 +721,13 @@ export class ToolRequestsController {
     );
   }
 
+  /** Quien la pidió se arrepiente antes de que le contesten. No se borra: queda cerrada y dice quién la canceló. */
+  @Post(':id/cancelar')
+  @RBAC({ permissions: [PERMISSIONS.TOOLS_REQUEST] })
+  async cancelar(@CurrentUser() user: any, @Param('id') id: string, @CurrentCompanyId() companyId: number | null) {
+    return this.toolRequestsService.cancelarPropia(parseInt(id, 10), user.id, companyId);
+  }
+
   /** «Otra fecha» en una solicitud y «Renovar» en una herramienta que ya anda fuera. */
   @Post(':id/mover-devolucion')
   @RBAC({ permissions: [PERMISSIONS.TOOLS_MANAGE] })

@@ -191,6 +191,9 @@ export interface ResolveKitEventDto {
   replacementItemId?: number;
 }
 
+/** La nota de una solicitud que canceló quien la pidió; las apps la reconocen para decir «Cancelada». */
+export const NOTA_CANCELADA = 'La canceló quien la pidió.';
+
 @Injectable()
 export class ToolRequestsService {
   private readonly superAdminEmails: string[] = [...PLATFORM_SUPER_ADMIN_EMAILS];
@@ -1032,6 +1035,26 @@ export class ToolRequestsService {
         },
       },
     });
+  }
+
+  /**
+   * Cancelar la solicitud propia (28-12-2026): solo quien la pidió y mientras nadie la haya contestado. Queda como
+   * rechazada sin quien rechace y con la nota `NOTA_CANCELADA`; las apps la enseñan como «Cancelada».
+   */
+  async cancelarPropia(id: number, usuarioId: number, companyId?: number | null) {
+    const tenantId = requireCompanyId(companyId);
+    const solicitud = (await this.findById(id, tenantId)) as any;
+    if (Number(solicitud?.usuarioId) !== Number(usuarioId)) {
+      throw new ForbiddenException('Solo quien pidió la herramienta puede cancelar su solicitud.');
+    }
+    // Doble toque o respuesta perdida: ya estaba cancelada, no es un error.
+    if (solicitud.status === 'REJECTED' && solicitud.adminNotes === NOTA_CANCELADA) return solicitud;
+    const { count } = await this.prisma.toolRequest.updateMany({
+      where: { id, usuarioId, status: 'PENDING', ...companyWhere(tenantId) },
+      data: { status: 'REJECTED', adminNotes: NOTA_CANCELADA },
+    });
+    if (!count) throw new BadRequestException('Ya contestaron esta solicitud: actualiza para ver cómo quedó.');
+    return this.findById(id, tenantId);
   }
 
   /**

@@ -127,18 +127,24 @@ export class ResumenHerramientasService {
     items: T[],
     companyId?: number | null,
     ahora: Date = new Date(),
-  ): Promise<Array<T & { poseedor: Poseedor | null }>> {
+  ): Promise<Array<T & { poseedor: Poseedor | null; yaPedida: boolean }>> {
     if (items.length === 0) return [];
     const tenantId = requireCompanyId(companyId);
-    const [vivos, kits] = await Promise.all([
+    const [vivos, kits, pedidas] = await Promise.all([
       this.prestamosVivos(tenantId),
       this.prisma.toolKitAssignment.findMany({
         where: { ...companyWhere(tenantId), isActive: true },
         select: { inventoryItemId: true, user: PERSONA },
       }),
+      // Pedida y sin contestar: sigue en almacén, pero ya no se puede pedir (28-12-2026: decía «Disponible»).
+      this.prisma.toolRequest.findMany({
+        where: { ...companyWhere(tenantId), status: 'PENDING', inventoryItemId: { not: null } },
+        select: { inventoryItemId: true },
+      }),
     ]);
+    const conSolicitud = new Set(pedidas.map((p) => p.inventoryItemId));
     const mapa = poseedores(vivos, kits, workDateKey(ahora));
-    return items.map((item) => ({ ...item, poseedor: mapa.get(item.id) ?? null }));
+    return items.map((item) => ({ ...item, poseedor: mapa.get(item.id) ?? null, yaPedida: conSolicitud.has(item.id) }));
   }
 
   private prestamosVivos(tenantId: number) {

@@ -417,19 +417,23 @@ struct TarjetaPrestamo: View {
     let ahora: Date
     let onRenovar: () -> Void
     let onComprobar: () -> Void
+    let onCancelar: () -> Void
     var onCorregido: (() -> Void)? = nil
 
+    @State private var preguntando = false
+
     var body: some View {
+        let cancelada = HerramientasReglas.esCancelada(prestamo)
         let titulo = HerramientasReglas.tituloPrestamo(prestamo)
         let identificacion = HerramientasReglas.identificacionPrestamo(prestamo)
-        let estado = HerramientasReglas.etiquetaEstado(prestamo.status)
+        let estado = cancelada ? "Cancelada" : HerramientasReglas.etiquetaEstado(prestamo.status)
         let abierto = HerramientasReglas.estaAbierto(prestamo)
         let plazo = HerramientasReglas.correPlazo(prestamo) ? HerramientasReglas.textoPlazo(prestamo.expectedReturnDate, hoy: hoy) : nil
         let codigo = prestamo.pickupCode?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let codigoVigente = HerramientasReglas.codigoVigente(prestamo, ahora: ahora)
         let devolver = HerramientasReglas.fechaCorta(prestamo.expectedReturnDate)
         let renovaciones = prestamo.renewalCount ?? 0
-        let notas = [prestamo.damageDescription?.nilSiVacio, prestamo.adminNotes?.nilSiVacio].compactMap { $0 }
+        let notas = [prestamo.damageDescription?.nilSiVacio, cancelada ? nil : prestamo.adminNotes?.nilSiVacio].compactMap { $0 }
 
         MoreTarjeta {
             VStack(alignment: .leading, spacing: NxSpacing.xs) {
@@ -444,7 +448,7 @@ struct TarjetaPrestamo: View {
                     .lineLimit(2)
 
                 HerrChips {
-                    NxStatusChip(text: estado, tone: HerramientasReglas.tonoEstado(prestamo.status).nx)
+                    NxStatusChip(text: estado, tone: cancelada ? .neutral : HerramientasReglas.tonoEstado(prestamo.status).nx)
                     if let plazo {
                         NxStatusChip(
                             text: plazo,
@@ -512,7 +516,17 @@ struct TarjetaPrestamo: View {
                 Button("Pedir más plazo", action: onRenovar)
                     .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
             }
-            if let onCorregido, HerramientasReglas.esCorregible(prestamo) {
+            if HerramientasReglas.sePuedeCancelar(prestamo) {
+                Button("Cancelar solicitud") { preguntando = true }
+                    .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
+                    .alert("¿Cancelar la solicitud?", isPresented: $preguntando) {
+                        Button("Sí, cancelarla", role: .destructive, action: onCancelar)
+                        Button("No", role: .cancel) {}
+                    } message: {
+                        Text("\(titulo) deja de estar pedida. Si la vuelves a necesitar, la pides otra vez.")
+                    }
+            }
+            if let onCorregido, !cancelada, HerramientasReglas.esCorregible(prestamo) {
                 CorregirBoton(
                     modulo: .herramienta,
                     registro: String(prestamo.id),

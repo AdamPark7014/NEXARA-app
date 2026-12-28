@@ -236,6 +236,10 @@ class HerramientasRepository(context: Context) {
         apiSinCola.aprobarPrestamo(id).close()
     }
 
+    suspend fun cancelarPrestamo(id: Long) {
+        apiSinCola.cancelarPrestamo(id).close()
+    }
+
     suspend fun rechazarPrestamo(id: Long, motivo: String) {
         apiSinCola.rechazarPrestamo(id, RechazarPrestamoBody(motivo.trim())).close()
     }

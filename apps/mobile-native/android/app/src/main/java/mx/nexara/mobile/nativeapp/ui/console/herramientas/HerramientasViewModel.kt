@@ -343,6 +343,15 @@ class HerramientasViewModel(app: Application) : AndroidViewModel(app) {
         "Préstamo rechazado."
     }
 
+    fun cancelarPrestamo(prestamo: PrestamoHerramientaDto) = accion(
+        fallo = "No se pudo cancelar la solicitud",
+        enDialogo = false,
+        onListo = {},
+    ) {
+        repo.cancelarPrestamo(prestamo.id)
+        "Solicitud cancelada."
+    }
+
     /** «Otra fecha»: cambia el día en que vuelve, sin rechazar ni volver a pedir. */
     fun moverFecha(prestamo: PrestamoHerramientaDto, dia: LocalDate, onListo: () -> Unit) = accion(
         fallo = "No se pudo cambiar la fecha",

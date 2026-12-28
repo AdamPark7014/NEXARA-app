@@ -280,6 +280,7 @@ fun HerramientasScreen(
                         onBuscar = vm::buscar,
                         onRenovar = { renovando = it },
                         onComprobar = { comprobando = it },
+                        onCancelar = vm::cancelarPrestamo,
                         onCorregido = { vm.refrescar() },
                     )
 
@@ -614,6 +615,7 @@ private fun LazyListScope.seccionPrestamos(
     onBuscar: (String) -> Unit,
     onRenovar: (PrestamoHerramientaDto) -> Unit,
     onComprobar: (PrestamoHerramientaDto) -> Unit,
+    onCancelar: (PrestamoHerramientaDto) -> Unit,
     onCorregido: (() -> Unit)? = null,
 ) {
     // Solo si algo se pasó de fecha: la cuenta sola repetía el filtro y la lista de abajo.
@@ -681,6 +683,7 @@ private fun LazyListScope.seccionPrestamos(
                 ahora = ahora,
                 onRenovar = { onRenovar(prestamo) },
                 onComprobar = { onComprobar(prestamo) },
+                onCancelar = { onCancelar(prestamo) },
                 onCorregido = onCorregido,
             )
         }

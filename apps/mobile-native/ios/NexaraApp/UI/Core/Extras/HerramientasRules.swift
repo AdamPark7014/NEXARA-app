@@ -254,6 +254,8 @@ enum HerramientasReglas {
         }
         // Libre en el inventario pero ya prometida a alguien (préstamo aprobado, todavía sin recoger).
         if clave(pieza.status) == "AVAILABLE", let quien, quien.hasPrefix("Reservada") { return ("Reservada", .info) }
+        // Pedida y sin contestar: si se elige, el servidor la rechaza.
+        if clave(pieza.status) == "AVAILABLE", pieza.yaPedida { return ("Ya la pidieron", .aviso) }
         return (etiquetaEstadoPieza(pieza.status), tonoEstadoPieza(pieza.status))
     }
 
@@ -273,6 +275,17 @@ enum HerramientasReglas {
     /// préstamo que quizá se rechace.
     static func sePuedeRenovar(_ prestamo: PrestamoHerramienta) -> Bool {
         ["APPROVED", "IN_USE"].contains(clave(prestamo.status))
+    }
+
+    /// Mientras nadie conteste, quien la pidió se puede arrepentir.
+    static func sePuedeCancelar(_ prestamo: PrestamoHerramienta) -> Bool {
+        clave(prestamo.status) == "PENDING"
+    }
+
+    /// `NOTA_CANCELADA` del servidor: la cerró quien la pidió, no se la rechazaron.
+    static func esCancelada(_ prestamo: PrestamoHerramienta) -> Bool {
+        clave(prestamo.status) == "REJECTED"
+            && prestamo.adminNotes?.trimmingCharacters(in: .whitespacesAndNewlines) == "La canceló quien la pidió."
     }
 
     // MARK: - Fechas

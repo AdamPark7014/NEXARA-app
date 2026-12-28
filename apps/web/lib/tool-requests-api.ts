@@ -303,6 +303,16 @@ export async function rejectToolRequest(token: string, id: number, adminNotes: s
   });
 }
 
+/** Quien la pidió se arrepiente antes de que le contesten. */
+export async function cancelToolRequest(token: string, id: number) {
+  return apiJson(token, `tool-requests/${id}/cancelar`, { method: "POST" });
+}
+
+/** `NOTA_CANCELADA` del servidor: la cerró quien la pidió, no se la rechazaron. */
+export function esSolicitudCancelada(r: Pick<ToolRequestRow, "status" | "adminNotes">): boolean {
+  return r.status === "REJECTED" && r.adminNotes?.trim() === "La canceló quien la pidió.";
+}
+
 /**
  * Entregar exige el código de recolección que trae quien recoge (el servidor lo valida).
  * Con `fotos` viaja como formulario: son las fotos de cómo sale la herramienta («antes»).

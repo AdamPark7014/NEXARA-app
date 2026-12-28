@@ -568,6 +568,7 @@ struct HerramientasView: View {
                     ahora: vm.ahora,
                     onRenovar: { abrir(.renovar(prestamo)) },
                     onComprobar: { abrir(.comprobar(prestamo)) },
+                    onCancelar: { Task { await vm.cancelar(prestamo) } },
                     onCorregido: { Task { await vm.refrescar() } }
                 )
             }

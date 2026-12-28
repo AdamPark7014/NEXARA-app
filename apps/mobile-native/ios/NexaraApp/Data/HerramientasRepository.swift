@@ -648,6 +648,13 @@ final class HerramientasRepository {
     }
 
     /// `POST tool-requests/:id/reject`: el motivo le llega a quien la pidió.
+    /// Quien la pidió se arrepiente antes de que le contesten.
+    func cancelar(prestamoId: Int) async throws {
+        struct Vacio: Encodable {}
+        try await CoreRepository.requireOnline()
+        _ = try await api.postJSON("tool-requests/\(prestamoId)/cancelar", body: Vacio())
+    }
+
     func rechazar(prestamoId: Int, motivo: String) async throws {
         struct Body: Encodable { let adminNotes: String }
         try await CoreRepository.requireOnline()

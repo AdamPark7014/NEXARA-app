@@ -13,6 +13,36 @@ function servicio(solicitud: Record<string, unknown>, renovacion?: Record<string
   return { s, prisma };
 }
 
+describe('cancelar la solicitud propia de herramienta', () => {
+  const NOTA = 'La canceló quien la pidió.';
+
+  it('solo quien la pidió', async () => {
+    const { s, prisma } = servicio({ status: 'PENDING' });
+    await expect(s.cancelarPropia(5, 9, 2)).rejects.toThrow('Solo quien pidió la herramienta');
+    expect(prisma.toolRequest.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('pendiente: queda cerrada con la nota y sin quien rechace', async () => {
+    const { s, prisma } = servicio({ status: 'PENDING' });
+    await s.cancelarPropia(5, 30, 2);
+    expect(prisma.toolRequest.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ id: 5, usuarioId: 30, status: 'PENDING' }), data: { status: 'REJECTED', adminNotes: NOTA } }),
+    );
+  });
+
+  it('dos toques: el segundo no es error', async () => {
+    const { s, prisma } = servicio({ status: 'REJECTED', adminNotes: NOTA });
+    await expect(s.cancelarPropia(5, 30, 2)).resolves.toMatchObject({ status: 'REJECTED' });
+    expect(prisma.toolRequest.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('si ya la contestaron, lo dice', async () => {
+    const { s, prisma } = servicio({ status: 'APPROVED' });
+    prisma.toolRequest.updateMany.mockResolvedValueOnce({ count: 0 });
+    await expect(s.cancelarPropia(5, 30, 2)).rejects.toThrow('Ya contestaron esta solicitud');
+  });
+});
+
 describe('decidir otra vez sobre una herramienta', () => {
   it.each(['IN_USE', 'RETURNED', 'DAMAGED'])('ya en %s, aprobar no la regresa a «lista para entregar»', async (status) => {
     const { s, prisma } = servicio({ status });

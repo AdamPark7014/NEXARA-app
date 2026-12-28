@@ -28,6 +28,8 @@ import { useUser } from "@/components/UserContext";
 import { toast } from "@/components/Toast";
 import { formatApiError } from "@/lib/erp-api";
 import {
+  cancelToolRequest,
+  esSolicitudCancelada,
   listMyToolRequests,
   MAX_FOTOS_EVIDENCIA,
   paraQueSePide,
@@ -80,6 +82,9 @@ export default function MisPrestamos() {
   const [viendo, setViendo] = useState<ToolRequestRow | null>(null);
 
   const [comprobando, setComprobando] = useState<ToolRequestRow | null>(null);
+
+  const [cancelando, setCancelando] = useState<ToolRequestRow | null>(null);
+  const [avisoCancelar, setAvisoCancelar] = useState<string | null>(null);
 
   const [plazo, setPlazo] = useState<ToolRequestRow | null>(null);
   const [nuevaFecha, setNuevaFecha] = useState("");
@@ -136,6 +141,24 @@ export default function MisPrestamos() {
     cerrojo.current = false;
   };
 
+  const cancelar = async () => {
+    if (!cancelando || cerrojo.current) return;
+    cerrojo.current = true;
+    setGuardando(true);
+    setAvisoCancelar(null);
+    try {
+      await cancelToolRequest(token, cancelando.id);
+      toast.success("Solicitud cancelada.");
+      setCancelando(null);
+      void cargar();
+    } catch (e) {
+      setAvisoCancelar(formatApiError(e, "No se pudo cancelar la solicitud"));
+    } finally {
+      cerrojo.current = false;
+      setGuardando(false);
+    }
+  };
+
   const pedirPlazo = async () => {
     if (!plazo || cerrojo.current) return;
     if (!nuevaFecha) {
@@ -185,8 +208,8 @@ export default function MisPrestamos() {
         <div className={s.estado}>
           <span className={s.insignias}>
             <StatusBadge
-              label={toolRequestStatusLabel(r.status)}
-              tone={tonoDeVariante(toolRequestStatusVariant(r.status))}
+              label={esSolicitudCancelada(r) ? "Cancelada" : toolRequestStatusLabel(r.status)}
+              tone={esSolicitudCancelada(r) ? "neutral" : tonoDeVariante(toolRequestStatusVariant(r.status))}
               size="sm"
               dot
             />
@@ -201,7 +224,7 @@ export default function MisPrestamos() {
             returnDate={r.returnDate}
             compact
           />
-          {r.status === "REJECTED" && r.adminNotes ? <span className={s.tenue}>Motivo: {r.adminNotes}</span> : null}
+          {r.status === "REJECTED" && r.adminNotes && !esSolicitudCancelada(r) ? <span className={s.tenue}>Motivo: {r.adminNotes}</span> : null}
         </div>
       ),
     },
@@ -244,7 +267,19 @@ export default function MisPrestamos() {
           Pedir más plazo
         </Button>
       ) : null}
-      {r.status === "IN_USE" || r.status === "RETURNED" || r.status === "REJECTED" ? (
+      {r.status === "PENDING" ? (
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => {
+            setAvisoCancelar(null);
+            setCancelando(r);
+          }}
+        >
+          Cancelar solicitud
+        </Button>
+      ) : null}
+      {r.status === "IN_USE" || r.status === "RETURNED" || (r.status === "REJECTED" && !esSolicitudCancelada(r)) ? (
         <Corregir modulo="herramienta" registro={r.id} version={r.status} ariaLabel={`Corregir ${r.toolName}`} onHecho={() => cargar()} />
       ) : null}
     </>
@@ -362,6 +397,35 @@ export default function MisPrestamos() {
             {avisoPlazo ? (
               <Alert tone="warning" role="alert">
                 {avisoPlazo}
+              </Alert>
+            ) : null}
+          </div>
+        </Modal>
+      ) : null}
+
+      {cancelando ? (
+        <Modal
+          open
+          onClose={() => {
+            if (!guardando) setCancelando(null);
+          }}
+          title="¿Cancelar la solicitud?"
+          footer={
+            <>
+              <Button variant="secondary" onClick={() => setCancelando(null)} disabled={guardando}>
+                No
+              </Button>
+              <Button variant="danger" onClick={() => void cancelar()} loading={guardando}>
+                Sí, cancelarla
+              </Button>
+            </>
+          }
+        >
+          <div className={s.dialogo}>
+            <p>{cancelando.toolName} deja de estar pedida. Si la vuelves a necesitar, la pides otra vez.</p>
+            {avisoCancelar ? (
+              <Alert tone="danger" role="alert">
+                {avisoCancelar}
               </Alert>
             ) : null}
           </div>

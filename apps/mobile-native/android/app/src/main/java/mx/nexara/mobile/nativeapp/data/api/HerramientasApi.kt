@@ -441,6 +441,10 @@ interface HerramientasApi {
     @POST("tool-requests/{id}/reject")
     suspend fun rechazarPrestamo(@Path("id") id: Long, @Body body: RechazarPrestamoBody): ResponseBody
 
+    /** Quien la pidió se arrepiente antes de que le contesten. */
+    @POST("tool-requests/{id}/cancelar")
+    suspend fun cancelarPrestamo(@Path("id") id: Long): ResponseBody
+
     @POST("tool-requests/renewals/{id}/approve")
     suspend fun aprobarRenovacion(@Path("id") id: Long): ResponseBody
 

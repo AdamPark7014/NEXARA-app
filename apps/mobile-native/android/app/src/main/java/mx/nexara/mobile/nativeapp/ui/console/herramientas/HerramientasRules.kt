@@ -207,6 +207,13 @@ object HerramientasRules {
     fun sePuedeRenovar(prestamo: PrestamoHerramientaDto): Boolean =
         clave(prestamo.status) in setOf("APPROVED", "IN_USE")
 
+    /** Mientras nadie conteste, quien la pidió se puede arrepentir. */
+    fun sePuedeCancelar(prestamo: PrestamoHerramientaDto): Boolean = clave(prestamo.status) == "PENDING"
+
+    /** `NOTA_CANCELADA` del servidor: la cerró quien la pidió, no se la rechazaron. */
+    fun esCancelada(prestamo: PrestamoHerramientaDto): Boolean =
+        clave(prestamo.status) == "REJECTED" && prestamo.adminNotes?.trim() == "La canceló quien la pidió."
+
     // ── Fechas ───────────────────────────────────────────────────────────────
 
     private val FORMATO_CORTO: DateTimeFormatter = NxFormat.patron("d MMM")
@@ -585,6 +592,8 @@ object HerramientasRules {
         clave(pieza.status) == "ASSIGNED" -> (if (quien?.startsWith("En el kit") == true) "En kit" else "En préstamo") to Tono.MARCA
         // Libre en el inventario pero ya prometida a alguien (préstamo aprobado, todavía sin recoger).
         clave(pieza.status) == "AVAILABLE" && quien?.startsWith("Reservada") == true -> "Reservada" to Tono.INFO
+        // Pedida y sin contestar: si se elige, el servidor la rechaza.
+        clave(pieza.status) == "AVAILABLE" && pieza.yaPedida == true -> "Ya la pidieron" to Tono.AVISO
         else -> etiquetaEstadoPieza(pieza.status) to tonoEstadoPieza(pieza.status)
     }
 

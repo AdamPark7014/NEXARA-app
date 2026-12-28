@@ -308,6 +308,15 @@ final class HerramientasViewModel: ObservableObject {
         ) { try await HerramientasRepository.shared.aprobarRenovacion(id: id) }
     }
 
+    func cancelar(_ prestamo: PrestamoHerramienta) async {
+        let id = prestamo.id
+        _ = await ejecutar(
+            hecho: "Solicitud cancelada.",
+            fallo: "No se pudo cancelar la solicitud"
+        ) { try await HerramientasRepository.shared.cancelar(prestamoId: id) }
+        contarError()
+    }
+
     func rechazar(_ prestamo: PrestamoHerramienta, motivo: String) async -> Bool {
         let id = prestamo.id
         return await ejecutar(

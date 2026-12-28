@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.herramientas
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -233,11 +235,13 @@ internal fun TarjetaPrestamo(
     ahora: Instant,
     onRenovar: () -> Unit,
     onComprobar: () -> Unit,
+    onCancelar: () -> Unit,
     onCorregido: (() -> Unit)? = null,
 ) {
+    val cancelada = HerramientasRules.esCancelada(prestamo)
     val titulo = HerramientasRules.tituloPrestamo(prestamo)
     val identificacion = HerramientasRules.identificacionPrestamo(prestamo)
-    val estado = HerramientasRules.etiquetaEstado(prestamo.status)
+    val estado = if (cancelada) "Cancelada" else HerramientasRules.etiquetaEstado(prestamo.status)
     val plazo = HerramientasRules.textoPlazo(prestamo.expectedReturnDate, hoy)
         ?.takeIf { HerramientasRules.correPlazo(prestamo) }
     val codigo = prestamo.pickupCode?.trim().orEmpty()
@@ -274,7 +278,7 @@ internal fun TarjetaPrestamo(
             )
 
             FilaDeChips {
-                NxStatusChip(estado, HerramientasRules.tonoEstado(prestamo.status).nx())
+                NxStatusChip(estado, if (cancelada) NxTone.Neutral else HerramientasRules.tonoEstado(prestamo.status).nx())
                 plazo?.let {
                     NxStatusChip(it, HerramientasRules.tonoPlazo(prestamo.expectedReturnDate, hoy).nx())
                 }
@@ -313,7 +317,7 @@ internal fun TarjetaPrestamo(
             // daño, el porqué importa más que el estado.
             listOfNotNull(
                 prestamo.damageDescription?.trim()?.takeIf { it.isNotEmpty() },
-                prestamo.adminNotes?.trim()?.takeIf { it.isNotEmpty() },
+                prestamo.adminNotes?.trim()?.takeIf { it.isNotEmpty() && !cancelada },
             ).forEach { nota ->
                 Text(
                     nota,
@@ -350,7 +354,8 @@ internal fun TarjetaPrestamo(
                 Text("Pedir más plazo", color = NxColors.BrandDark, fontWeight = FontWeight.SemiBold)
             }
         }
-        if (onCorregido != null && prestamo.status in ESTADOS_CORREGIBLES) {
+        if (HerramientasRules.sePuedeCancelar(prestamo)) CancelarSolicitud(titulo, onCancelar)
+        if (onCorregido != null && !cancelada && prestamo.status in ESTADOS_CORREGIBLES) {
             CorregirBoton(
                 modulo = ModuloCorreccion.HERRAMIENTA,
                 registro = prestamo.id.toString(),
@@ -359,6 +364,29 @@ internal fun TarjetaPrestamo(
                 onHecho = onCorregido,
             )
         }
+    }
+}
+
+/** «Cancelar solicitud», con su pregunta: se arrepintió antes de que le contestaran. */
+@Composable
+private fun CancelarSolicitud(titulo: String, onCancelar: () -> Unit) {
+    var preguntando by remember { mutableStateOf(false) }
+    MoreBotonContorno(
+        onClick = { preguntando = true },
+        modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
+    ) {
+        Text("Cancelar solicitud", color = NxColors.Slate, fontWeight = FontWeight.SemiBold)
+    }
+    if (preguntando) {
+        AlertDialog(
+            onDismissRequest = { preguntando = false },
+            title = { Text("¿Cancelar la solicitud?") },
+            text = { Text("$titulo deja de estar pedida. Si la vuelves a necesitar, la pides otra vez.") },
+            confirmButton = {
+                TextButton(onClick = { preguntando = false; onCancelar() }) { Text("Sí, cancelarla", color = NxColors.DangerText) }
+            },
+            dismissButton = { TextButton(onClick = { preguntando = false }) { Text("No") } },
+        )
     }
 }
 

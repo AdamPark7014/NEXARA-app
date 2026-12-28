@@ -590,7 +590,7 @@ extension DemoStore {
     /// escáner los atiende `routeHerramientas`.
     private func porRolAccionDePrestamo(id: Int, accion: String, json: DemoJSON) -> DemoRespuesta? {
         let estado = PorRolDemoEstado.shared
-        guard ["approve", "reject", "deliver", "return", "mover-devolucion", "recordar", "comprobar"].contains(accion),
+        guard ["approve", "reject", "cancelar", "deliver", "return", "mover-devolucion", "recordar", "comprobar"].contains(accion),
               let indice = estado.prestamos.firstIndex(where: { ($0["id"] as? Int) == id }) else { return nil }
         let pieza = estado.prestamos[indice]["inventoryItemId"]
         switch accion {
@@ -615,6 +615,9 @@ extension DemoStore {
         case "reject":
             estado.prestamos[indice]["status"] = "REJECTED"
             estado.prestamos[indice]["adminNotes"] = json["adminNotes"] as? String ?? ""
+        case "cancelar":
+            estado.prestamos[indice]["status"] = "REJECTED"
+            estado.prestamos[indice]["adminNotes"] = "La canceló quien la pidió."
         case "deliver":
             guard (estado.prestamos[indice]["status"] as? String) == "APPROVED" else {
                 return porRolError(400, "Ese préstamo no está aprobado")
