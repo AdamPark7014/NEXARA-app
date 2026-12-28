@@ -5,6 +5,13 @@
 
 
 
+- **2026-12-28 22:30 UTC (claude-code, mismo hilo): una cotización perdida o duplicada ya no deja atorada su actividad. API, SIN DESPLEGAR. Sin migraciones.**
+  - Falla: el paso Formulario de una actividad de cotización solo se cubría con la cotización enviada. Rechazada sin enviarse, no había forma de seguir.
+  - Corrección: `hojaDeCotizacion` cubre el paso también con una rechazada o vencida y guarda resultado y motivo (sin inventar fecha de envío). No la da por hecha: tras la foto de salida la revisa un superior. El aviso dice qué hacer si se perdió o está duplicada.
+  - Dato en producción (Adam, 22:17 UTC, «Esto igual porfa»): AN-1181 (id 1215) cancelada por duplicada de AN-1180 y cerrada su sesión 1409, directo en la base, con `audit_logs`. No salió el aviso automático de cancelación. Las canceladas no cuentan en KPIs ni Desempeño. 0090, 0091 y AN-1180 no se tocaron. Respaldo: `actividad-1215-duplicada-2026-12-28.json` (servidor y `datos\proyectos-claude\nexara\respaldos\`).
+  - Pruebas: 184 en verde (cotizaciones y evidencia). Falta revisar tipos de toda la API (CI). Web, Android, iOS: no aplica (pintan el mensaje y el paso que manda la API).
+  - Pendiente: subir y desplegar con OK de Adam; la 0091 volvió a borrador; 0090 y 0092 se enviaron desde Nexara a `daniela_hernandez@` y no a un correo del cliente: confirmar con Daniela.
+
 - **2026-12-28 21:45 UTC (claude-code, hilo «Ver cotizaciones por autorizar»): las cotizaciones que piden firma de dirección ya le llegan a dirección. API, SIN DESPLEGAR. Sin migraciones.**
   - Falla: el paso `COTIZACION_MONTO` se crea sin aprobador y `esAprobadorDeRespaldo` pedía `Role.accesoConsoleAdmin`, que en producción ningún rol tiene. Nadie las veía, nadie recibía aviso y nadie podía decidir.
   - Corrección: `workflow/aprobador-respaldo.ts` reconoce a `ceo` y `super_admin` por `roleKey` (`filtroDeRespaldo` para buscarlos: avisos y escalación). La solicitud que ya no hace falta se retira al enviar.

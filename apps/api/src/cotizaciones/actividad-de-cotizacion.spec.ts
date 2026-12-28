@@ -1,6 +1,7 @@
 import {
   ActividadDeCotizacionService,
   cotizacionYaEnviada,
+  hojaDeCotizacion,
   lugarDeLaActividad,
   motivoParaNoCotizar,
   seArchivaAlRechazar,
@@ -30,6 +31,19 @@ describe('toda cotización es una actividad (Adam, 18-12-2026)', () => {
     expect(cotizacionYaEnviada('APPROVED')).toBe(true);
     expect(cotizacionYaEnviada('DRAFT')).toBe(false);
     expect(cotizacionYaEnviada('REJECTED')).toBe(false);
+  });
+
+  it('una perdida o vencida también cubre la hoja, sin inventar que se envió (Daniela, 28-12-2026)', () => {
+    const c = { id: 500, quoteNumber: 'NEX-0007', sentAt: null, rejectedReason: ' Duplicada ' };
+    expect(hojaDeCotizacion({ ...c, status: 'REJECTED' })).toEqual({
+      tipo: 'cotizacion', cotizacionId: 500, folio: 'NEX-0007', enviadaAt: null, resultado: 'rechazada', motivo: 'Duplicada',
+    });
+    const enviada = new Date('2026-12-01T18:00:00Z');
+    expect(hojaDeCotizacion({ ...c, status: 'EXPIRED', sentAt: enviada })).toMatchObject({ enviadaAt: enviada, resultado: 'vencida' });
+    expect(hojaDeCotizacion({ ...c, status: 'SENT', sentAt: enviada })).toEqual({ tipo: 'cotizacion', cotizacionId: 500, folio: 'NEX-0007', enviadaAt: enviada });
+    // De vuelta en borrador sigue en curso, aunque conserve el motivo de antes.
+    expect(hojaDeCotizacion({ ...c, status: 'DRAFT' })).toBeNull();
+    expect(hojaDeCotizacion(null)).toBeNull();
   });
 
   it('la actividad se va al proyecto o al cliente final de la cotización; servicios no la mueve', () => {

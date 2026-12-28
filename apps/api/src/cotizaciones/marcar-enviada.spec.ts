@@ -131,4 +131,17 @@ describe('cotización ligada a una actividad que no es comercial (15-11)', () =>
     await (service as any).sincronizarActividad(4, 'SENT');
     expect(prisma.activity.updateMany.mock.calls[0][0].where.id.in).toEqual([10, 12]);
   });
+
+  it('rechazada: le cubre el paso de hoja a la actividad, pero no la cierra', async () => {
+    const { service, prisma } = armar(borrador());
+    prisma.activity.findMany.mockResolvedValueOnce([{ id: 10, coreKind: 'comercial' }]);
+    prisma.activityEvidence = { updateMany: jest.fn(async () => ({ count: 1 })) };
+    prisma.cotizacion.findUnique = jest.fn(async () => ({ quoteNumber: 'NEX-LJ-0007', sentAt: null, rejectedReason: 'Duplicada' }));
+    await (service as any).sincronizarActividad(4, 'REJECTED');
+    expect(prisma.activity.updateMany).not.toHaveBeenCalled();
+    expect(prisma.activityEvidence.updateMany.mock.calls[0][0]).toMatchObject({
+      where: { activityId: 10, status: 'SERVICE_SHEET_DATA' },
+      data: { status: 'EXIT_PHOTO', serviceSheetData: { resultado: 'rechazada', motivo: 'Duplicada', enviadaAt: null } },
+    });
+  });
 });

@@ -585,6 +585,17 @@ describe('(9) formulario repetido', () => {
     expect(out.status).toBe('EXIT_PHOTO');
     expect(out.serviceSheetData).toMatchObject({ tipo: 'cotizacion', cotizacionId: 500, folio: 'NEX-0007' });
   });
+
+  it('actividad de cotización rechazada sin enviarse: no se queda atorada y guarda el motivo', async () => {
+    const c = armar({
+      activity: { coreKind: 'comercial', cotizacionId: 500 },
+      cotizacion: { id: 500, quoteNumber: 'NEX-0007', status: 'REJECTED', sentAt: null, rejectedReason: 'Duplicada' },
+      evidence: { status: 'SERVICE_SHEET_DATA' },
+    });
+    const out = await c.service.completeServiceSheetForm(7, 3, datos, 1);
+    expect(out.status).toBe('EXIT_PHOTO');
+    expect(out.serviceSheetData).toMatchObject({ resultado: 'rechazada', motivo: 'Duplicada', enviadaAt: null });
+  });
 });
 
 describe('(10) hoja de servicio PDF repetida', () => {

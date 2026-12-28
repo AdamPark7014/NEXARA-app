@@ -24,7 +24,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 
 /** Lo que se le dice a quien quiere llenar la hoja de una actividad de cotización sin haberla enviado. */
 export const MENSAJE_EVIDENCIA_COTIZACION =
-  'La evidencia de esta actividad es la cotización: termínala y envíasela al cliente. Al enviarla, este paso queda hecho.';
+  'La evidencia de esta actividad es la cotización: termínala y envíasela al cliente. Al enviarla, este paso queda hecho. Si se perdió, recházala con su motivo; si está duplicada, pide a tu jefe que cancele la actividad.';
 
 export function tituloActividadDeCotizacion(c: { quoteNumber: string; clientCompany?: string | null; clientName?: string | null; projectName?: string | null }): string {
   const cliente = (c.clientCompany || c.clientName || '').trim();
@@ -59,6 +59,25 @@ export function motivoParaNoCotizar(
 export function cotizacionYaEnviada(status: unknown): boolean {
   const s = String(status ?? '').toUpperCase();
   return s === 'SENT' || s === 'APPROVED';
+}
+
+/**
+ * Lo que queda en el paso de hoja de la actividad, o null si la cotización sigue en curso.
+ *
+ * Una rechazada o vencida también lo cubre, con su motivo: ya no hay nada que enviar y sin esto la actividad se
+ * quedaba atorada (Daniela, 28-12-2026). No la da por hecha: tras la foto de salida la revisa un superior.
+ */
+export function hojaDeCotizacion(
+  c: { id: number; quoteNumber?: string | null; status: unknown; sentAt?: Date | null; rejectedReason?: string | null } | null,
+): { tipo: 'cotizacion'; cotizacionId: number; folio: string | null; enviadaAt: Date | null; resultado?: string; motivo?: string } | null {
+  if (!c) return null;
+  const base = { tipo: 'cotizacion' as const, cotizacionId: c.id, folio: c.quoteNumber ?? null };
+  if (cotizacionYaEnviada(c.status)) return { ...base, enviadaAt: c.sentAt ?? new Date() };
+  const s = String(c.status ?? '').toUpperCase();
+  if (s !== 'REJECTED' && s !== 'EXPIRED') return null;
+  // Sin fecha de envío inventada: si nunca salió, quien revisa tiene que verlo.
+  const motivo = s === 'REJECTED' ? (c.rejectedReason ?? '').trim() : '';
+  return { ...base, enviadaAt: c.sentAt ?? null, resultado: s === 'REJECTED' ? 'rechazada' : 'vencida', ...(motivo ? { motivo } : {}) };
 }
 
 /**

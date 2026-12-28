@@ -56,7 +56,7 @@ import {
   pasoCubiertoPorCotizacion,
   type EvidenceStep,
 } from './evidence-flow.helpers.js';
-import { MENSAJE_EVIDENCIA_COTIZACION, cotizacionYaEnviada } from '../../cotizaciones/actividad-de-cotizacion.js';
+import { MENSAJE_EVIDENCIA_COTIZACION, hojaDeCotizacion } from '../../cotizaciones/actividad-de-cotizacion.js';
 import { leerRevisores } from '../../me/revision-evidencias.js';
 import { ETIQUETA_PRIORIDAD, etiquetaDe } from '../../common/excel/etiquetas.js';
 import { rutaDeArchivoSubido } from '../../common/archivo-subido.js';
@@ -563,17 +563,18 @@ export class ActivityEvidenceService {
 
   /**
    * Actividad de cotización (Adam, 18-12-2026: «la evidencia de esa actividad debe de ser hacer la cotización y
-   * enviársela al cliente»): si su cotización ya salió, el paso de hoja queda cubierto con ella; si no, null.
+   * enviársela al cliente»): si su cotización ya salió (o se perdió), el paso de hoja queda cubierto con ella; si no, null.
    */
   private async hojaCubiertaPorCotizacion(activity: { coreKind?: string | null; cotizacionId?: number | null }) {
     if (!activity.cotizacionId || !pasoCubiertoPorCotizacion(activity.coreKind)) return null;
     const c = await this.prisma.cotizacion.findUnique({
       where: { id: activity.cotizacionId },
-      select: { id: true, quoteNumber: true, status: true, sentAt: true },
+      select: { id: true, quoteNumber: true, status: true, sentAt: true, rejectedReason: true },
     });
-    if (!c || !cotizacionYaEnviada(c.status)) return null;
+    const hoja = hojaDeCotizacion(c);
+    if (!hoja) return null;
     return {
-      serviceSheetData: { tipo: 'cotizacion', cotizacionId: c.id, folio: c.quoteNumber, enviadaAt: c.sentAt ?? new Date() } as Prisma.InputJsonValue,
+      serviceSheetData: hoja as unknown as Prisma.InputJsonValue,
       serviceSheetCompletedAt: new Date(),
       status: 'EXIT_PHOTO' as const,
     };

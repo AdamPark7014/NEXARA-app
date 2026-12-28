@@ -72,7 +72,7 @@ import {
 } from './cotizacion-totals.js';
 import { CtPurchaseOrderService } from '../smart-quote/orders/ct-purchase-order.service.js';
 import { CotizacionesCoreService } from './cotizaciones-core.service.js';
-import { ActividadDeCotizacionService } from './actividad-de-cotizacion.js';
+import { ActividadDeCotizacionService, hojaDeCotizacion } from './actividad-de-cotizacion.js';
 import {
   ESTADO,
   ETIQUETA_ESTADO,
@@ -2564,11 +2564,13 @@ export class CotizacionesService {
    * El avance de la actividad comercial sigue el estado de su cotización.
    *
    * ENVIADA → «Por Validar» (la cotización sustituye a la hoja de servicio); APROBADA →
-   * «Finalizada»; rechazada o vencida no la cierran: la revisa un superior.
+   * «Finalizada»; rechazada o vencida no la cierran, pero sí le cubren el paso de hoja para que no
+   * se quede atorada: la revisa un superior.
    */
   private async sincronizarActividad(cotizacionId: number, status: unknown) {
     const estatus = avanceActividadPorEstado(status);
-    if (!estatus) return;
+    const cubreLaHoja = [ESTADO.ENVIADA, ESTADO.RECHAZADA, ESTADO.VENCIDA].some((e) => e === estadoDesdeDb(status));
+    if (!estatus && !cubreLaHoja) return;
 
     // Solo la actividad comercial avanza con su cotización: un proyecto, una obra o un servicio que
     // la tienen ligada (15-11) siguen su propio flujo de evidencia.
@@ -2580,19 +2582,23 @@ export class CotizacionesService {
     ).filter((a) => !a.coreKind || a.coreKind.toLowerCase() === 'comercial');
     if (!actividades.length) return;
 
-    await this.db.activity.updateMany({
-      where: { id: { in: actividades.map((a) => a.id) } },
-      data: {
-        estatus,
-        ...(estatus === 'Finalizada' ? { fechaFinalizacion: new Date() } : {}),
-      },
-    });
+    if (estatus) {
+      await this.db.activity.updateMany({
+        where: { id: { in: actividades.map((a) => a.id) } },
+        data: {
+          estatus,
+          ...(estatus === 'Finalizada' ? { fechaFinalizacion: new Date() } : {}),
+        },
+      });
+    }
 
-    if (estadoDesdeDb(status) === ESTADO.ENVIADA) {
+    if (cubreLaHoja) {
       const quote = await this.db.cotizacion.findUnique({
         where: { id: cotizacionId },
-        select: { quoteNumber: true, sentAt: true },
+        select: { quoteNumber: true, sentAt: true, rejectedReason: true },
       });
+      const hoja = hojaDeCotizacion({ ...quote, id: cotizacionId, status });
+      if (!hoja) return;
       for (const actividad of actividades) {
         if (!pasoCubiertoPorCotizacion(actividad.coreKind)) continue;
         // La cotización enviada **es** la hoja de servicio de una actividad comercial: el paso del
@@ -2601,12 +2607,7 @@ export class CotizacionesService {
           .updateMany({
             where: { activityId: actividad.id, status: 'SERVICE_SHEET_DATA' },
             data: {
-              serviceSheetData: {
-                tipo: 'cotizacion',
-                cotizacionId,
-                folio: quote?.quoteNumber ?? null,
-                enviadaAt: quote?.sentAt ?? new Date(),
-              } as Prisma.InputJsonValue,
+              serviceSheetData: hoja as unknown as Prisma.InputJsonValue,
               serviceSheetCompletedAt: new Date(),
               status: 'EXIT_PHOTO',
             },
