@@ -124,6 +124,12 @@
   aspect-ratio: 1;
 }
 
+/* De noche, un filo claro: los racks negros se perdían contra el fondo. */
+:global(html[data-public-theme="dark"]) .fotos img {
+  outline: 1px solid rgb(255 255 255 / 0.28);
+  outline-offset: -1px;
+}
+
 /* En el teléfono las cinco fotos van en una tira pareja, todas del mismo tamaño. */
 @media (max-width: 734px) {
   .fotos > .principal,

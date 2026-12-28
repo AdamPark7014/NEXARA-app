@@ -19,6 +19,8 @@ export default function Aparecer() {
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // En el teléfono nada se esconde: al bajar rápido, o en un equipo lento, la gente veía tramos en blanco.
+    if (window.matchMedia("(max-width: 734px)").matches) return;
     const nodos = Array.from(document.querySelectorAll<HTMLElement>("[data-aparecer]"));
     const pendientes = nodos.filter((n) => n.getBoundingClientRect().top > window.innerHeight * 0.92);
     if (!pendientes.length) return;

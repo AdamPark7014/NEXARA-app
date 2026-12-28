@@ -646,12 +646,12 @@
 
 /* ── Apariciones al bajar (las pone Aparecer.tsx solo bajo el pliegue) ─── */
 
+/* Solo se mueven, nunca se esconden: en un equipo lento, bajar rápido dejaba tramos en blanco. */
 .sitio [data-entrando] {
-  transition: opacity 0.6s var(--ease-out), transform 0.6s var(--ease-out);
+  transition: transform 0.6s var(--ease-out);
 }
 
 .sitio [data-oculto] {
-  opacity: 0;
   transform: translateY(16px);
 }
 
@@ -2371,6 +2371,11 @@
   aspect-ratio: 3 / 2;
   border-radius: var(--radius-xl);
   box-shadow: var(--sombra-sm);
+}
+
+/* De noche, un filo claro: el uniforme negro se perdía contra el fondo. */
+:global(html[data-public-theme="dark"]) .fotoLateral {
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.28);
 }
 
 .fotoLateral img {

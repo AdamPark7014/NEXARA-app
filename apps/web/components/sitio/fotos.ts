@@ -8,7 +8,7 @@ import MEDIDAS from "./fotos-medidas.json";
 /** Ancho real de cada JPG original: las variantes nunca son más grandes que él. */
 const ORIGINAL: Record<string, number> = {
   "campo-enlace-antena-ciudad": 1600,
-  "campo-instalacion-ap-altura": 720,
+  "campo-instalacion-ap-altura": 1440, // reescalada ×2 con Real-ESRGAN
   "campo-instalacion-rack": 1280,
   "campo-levantamiento-patio": 1086,
   "campo-mastil-antenas": 1200,
@@ -85,6 +85,9 @@ const PARES = new Set([
 /** De estas también hay una de 640: son las que la portada carga en el teléfono. */
 const CON_640 = new Set(["muro-video-ancho", "rack-nexara-led"]);
 
+/** De estas también hay una de 2560 (Real-ESRGAN): abren a todo lo ancho en pantallas retina. */
+const CON_2560 = new Set(["muro-video-ancho"]);
+
 /** Las escenas ilustrativas traen siempre su versión de 640: abren páginas en el teléfono. */
 const con640 = (nombre: string) => CON_640.has(nombre) || nombre.startsWith("escena-");
 
@@ -118,7 +121,7 @@ export function foto(nombre: string, sizes = "(max-width: 734px) 100vw, 50vw"): 
   if (PARES.has(nombre)) {
     return {
       src: `/fotos/${nombre}-1200.webp`,
-      srcSet: `${con640(nombre) ? `/fotos/${nombre}-640.webp 640w, ` : ""}/fotos/${nombre}-1200.webp 1200w, /fotos/${nombre}-1920.webp 1920w`,
+      srcSet: `${con640(nombre) ? `/fotos/${nombre}-640.webp 640w, ` : ""}/fotos/${nombre}-1200.webp 1200w, /fotos/${nombre}-1920.webp 1920w${CON_2560.has(nombre) ? `, /fotos/${nombre}-2560.webp 2560w` : ""}`,
       sizes,
       ...medidas(nombre),
     };

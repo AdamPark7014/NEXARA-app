@@ -34,7 +34,7 @@ export default function Certificaciones({ gris = false }: { gris?: boolean }) {
             <li key={c.clave} style={{ "--i": i } as CSSProperties}>
               <span className={`${v.celda} ${v.celdaMono}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/certificaciones/mono/${c.clave}.png`} alt={c.alt} width={c.w} height={c.h} loading="lazy" decoding="async" data-alto={c.alto ? "" : undefined} />
+                <img src={`/certificaciones/mono/${c.clave}.png`} alt={c.alt} width={c.w} height={c.h} loading="lazy" decoding="async" data-blanco-negro="" data-alto={c.alto ? "" : undefined} />
               </span>
             </li>
           ))}

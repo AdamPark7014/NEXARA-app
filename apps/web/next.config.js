@@ -123,6 +123,14 @@ const nextConfig = {
       config.externals = [...(config.externals || []), 'canvas'];
     }
     
+    // Arreglo de React que Next 15.5 no trae: sin él, algunas cargas se tiran y se dibujan de nuevo (error 418).
+    if (!isServer) {
+      config.module.rules.push({
+        test: /[\\/]next[\\/]dist[\\/]compiled[\\/]react-dom[\\/]cjs[\\/]react-dom-client\.(production|development)\.js$/,
+        use: [path.join(__dirname, 'compilacion/reanudar-hidratacion.cjs')],
+      });
+    }
+
     // Optimizaciones de webpack
     if (dev) {
       config.watchOptions = {

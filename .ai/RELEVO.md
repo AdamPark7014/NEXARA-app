@@ -5,6 +5,12 @@
 
 
 
+- **2026-12-27 19:35 México (28-12 01:35 UTC) · claude-code (laptop, hilo de la web pública) · Error 418 al cargar: arreglo de React traído a Next 15.5.** SOLO EN LOCAL, SIN COMPILAR TODAVÍA. 14965c504 ya está en main con CI verde, sin desplegar.
+  A veces, al abrir en frío una página, React la tira y la dibuja de nuevo (3 de 60 cargas en local). Es una falla de React 19.2 canary, el que trae Next 15.5 (también 15.5.31), corregida en Next 16.5.3. nexara.com.mx sirve el mismo archivo, así que también le puede pasar.
+  `apps/web/compilacion/reanudar-hidratacion.cjs` aplica esas líneas al compilar (regla en `next.config.js`; vale para todo el panel) y detiene la compilación si React cambia. Al subir a Next 16 se borra.
+  También: los bloques ya no se esconden al bajar, dos fotos reescaladas y filo claro de noche en fotos de obra.
+  Pruebas: tipos limpios y 4 del arreglo en verde antes del último retoque de CSS y una foto. Falta: pruebas del sitio, compilar, 160 cargas (`web-pro-2026-12-26/cargas.mjs`) y capataz ronda 9 (última: sitio 3.1, legales 9.9).
+  Web: por comprobar. API, Android e iOS: no aplica.
 - **2026-12-27 20:16 México (28-12 02:16 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Producto, herramienta y cliente de la actividad también abren su ficha.** SIN DESPLEGAR; lo compila su CI (aquí no se compila).
   Arreglo ya en main (14fc967c7): 30fe65d7a no compilaba en iPhone (`DecisionesView.swift` comparaba `ClaveDecision` con un texto).
   Almacén: tocar un producto abre su ficha para todos los perfiles, con sus últimos 8 movimientos (`stock/movements?productId=`, ya existía); mover, apartar y el mínimo siguen siendo solo de quien opera el almacén. Herramientas: tocar una del inventario enseña sus fotos en grande, código, serie, quién la trae y para qué.
