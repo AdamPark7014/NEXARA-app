@@ -1063,6 +1063,9 @@ final class AsistenteIaRulesTests: XCTestCase {
         var interna = p
         interna.clienteComercial = nil
         XCTAssertEqual(AsistenteIaRules.quedaEn(interna), "Operativo")
+        interna.clienteNuevo = "Hotel Miranda"
+        XCTAssertEqual(AsistenteIaRules.quedaEn(interna), "Servicios · «Hotel Miranda» (se da de alta al confirmar)")
+        XCTAssertEqual(AsistenteIaRules.quedaEn(interna, porAutorizar: true), "Servicios · «Hotel Miranda» (por autorizar)")
     }
 
     // MARK: Chat, preguntas y tarjetas que se reemplazan (Adam, 21-12-2026)

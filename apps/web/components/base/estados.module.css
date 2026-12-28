@@ -357,8 +357,13 @@
 }
 
 @media (max-width: 560px) {
-  .alert {
+  /* Solo baja el botón: el ícono se queda junto a su texto. */
+  .alert:has(> .alertAction) {
     flex-wrap: wrap;
+  }
+
+  .alert:has(> .alertAction) > .alertText {
+    flex: 1 1 calc(100% - 48px);
   }
   .alertAction {
     margin-left: 32px;

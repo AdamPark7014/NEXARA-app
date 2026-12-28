@@ -1589,7 +1589,7 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
   // El nombre ya es el cliente: no se repite como lugar.
   if (clienteNuevo && lugarLibre && normalizar(lugarLibre) === normalizar(clienteNuevo)) lugarLibre = null;
   if (clienteNuevo) {
-    notaCliente = `«${clienteNuevo}» no está registrado como cliente. Si ya lo tienes con otro nombre, elígelo; si es nuevo, se da de alta al confirmar.`;
+    notaCliente = `«${clienteNuevo}» no está registrado como cliente. Si ya lo tienes con otro nombre, elígelo; si es nuevo, ${contexto.puedeCrearCliente === false ? 'lo da de alta tu superior al autorizarlo' : 'se da de alta al confirmar'}.`;
     avisos.push(notaCliente);
   } else if (!cliente && clienteCandidatos.length > 1) {
     avisos.push(`«${textoCliente}» puede ser ${clienteCandidatos.slice(0, 3).map((c) => c.nombre).join(' o ')}: elige el cliente.`);

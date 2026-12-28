@@ -679,7 +679,7 @@ struct AsistenteTarjeta: View {
                     .foregroundStyle(NxColors.fg2)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Text("Queda en: \(AsistenteIaRules.quedaEn(propuesta))")
+            Text("Queda en: \(AsistenteIaRules.quedaEn(propuesta, porAutorizar: modelo.solicitud(de: propuesta) != nil))")
                 .font(NxType.bodySmall)
                 .foregroundStyle(NxColors.fg2)
                 .fixedSize(horizontal: false, vertical: true)

@@ -78,6 +78,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -427,6 +428,34 @@ internal fun EntradaPie(state: AsistenteUiState, vm: AsistenteControl, microfono
     val haptics = rememberNxHaptics()
     val grabando = state.fase == FaseAsistente.GRABANDO
     val ocupado = state.fase == FaseAsistente.TRANSCRIBIENDO || state.fase == FaseAsistente.PENSANDO
+    // Al contestar, el micrófono va chico junto a «Enviar»: grande tapaba media pantalla y la tarjeta quedaba lejos.
+    if (respondiendo) {
+        if (!ocupado) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (!(grabando && state.bloqueado)) {
+                    BotonMicrofono(
+                        grabando = grabando,
+                        bloqueado = state.bloqueado,
+                        onInicio = { microfono.grabar(false) },
+                        onSoltar = { vm.terminarDeGrabar() },
+                        onBloquear = { haptics.umbral(); vm.bloquearGrabacion() },
+                        onCancelar = { haptics.rechazo(); vm.cancelarGrabacion() },
+                        onAlternar = { microfono.grabar(true) },
+                        medida = 48.dp,
+                    )
+                }
+                if (!grabando) {
+                    NxSecondaryButton(
+                        text = if (state.falla == AsistenteIaRules.Falla.SIN_CONEXION) "Reintentar" else "Enviar",
+                        onClick = { vm.interpretar() },
+                        enabled = AsistenteIaRules.textoParaMandar(state.texto, true) != null && !state.hayCreacionEnCurso,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+        return
+    }
     if (!ocupado && !(grabando && state.bloqueado)) {
         BotonMicrofono(
             grabando = grabando,
@@ -448,24 +477,18 @@ internal fun EntradaPie(state: AsistenteUiState, vm: AsistenteControl, microfono
     }
     if (!grabando && !ocupado) {
         NxPrimaryButton(
-            text = when {
-                state.falla == AsistenteIaRules.Falla.SIN_CONEXION -> "Reintentar"
-                respondiendo -> "Enviar"
-                else -> "Pedir propuesta"
-            },
+            text = if (state.falla == AsistenteIaRules.Falla.SIN_CONEXION) "Reintentar" else "Pedir propuesta",
             onClick = { vm.interpretar() },
-            enabled = AsistenteIaRules.textoParaMandar(state.texto, respondiendo) != null && !state.hayCreacionEnCurso,
+            enabled = AsistenteIaRules.textoParaMandar(state.texto, false) != null && !state.hayCreacionEnCurso,
             icon = Icons.Outlined.AutoAwesome,
         )
-        if (!respondiendo) {
-            Text(
-                "La IA solo propone: no se crea nada hasta que toques «Asignar».",
-                style = MaterialTheme.typography.bodySmall,
-                color = NxColors.Muted,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
+        Text(
+            "La IA solo propone: no se crea nada hasta que toques «Asignar».",
+            style = MaterialTheme.typography.bodySmall,
+            color = NxColors.Muted,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
@@ -613,7 +636,7 @@ private fun Ondas(niveles: List<Float>) {
 }
 
 /**
- * El micrófono de 72: mantener graba; soltar transcribe; deslizar arriba bloquea (manos libres); a un
+ * El micrófono (72, o 48 al contestar): mantener graba; soltar transcribe; deslizar arriba bloquea (manos libres); a un
  * lado cancela. Para TalkBack (que no puede mantener) un doble toque empieza directamente en manos libres.
  */
 @Composable
@@ -625,6 +648,7 @@ private fun BotonMicrofono(
     onBloquear: () -> Unit,
     onCancelar: () -> Unit,
     onAlternar: () -> Unit,
+    medida: Dp = 72.dp,
 ) {
     val densidad = LocalDensity.current
     val inicio by rememberUpdatedState(onInicio)
@@ -633,7 +657,7 @@ private fun BotonMicrofono(
     val cancelar by rememberUpdatedState(onCancelar)
     Box(
         Modifier
-            .size(72.dp)
+            .size(medida)
             .clip(CircleShape)
             // En reposo es un botón suave con aro de marca (el único primario de la hoja es «Pedir propuesta»);
             // grabando se pone rojo.
@@ -675,7 +699,7 @@ private fun BotonMicrofono(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(if (grabando && bloqueado) Icons.Default.Stop else Icons.Default.Mic, contentDescription = null, tint = if (grabando) Color.White else NxColors.BrandDark, modifier = Modifier.size(34.dp))
+        Icon(if (grabando && bloqueado) Icons.Default.Stop else Icons.Default.Mic, contentDescription = null, tint = if (grabando) Color.White else NxColors.BrandDark, modifier = Modifier.size(if (medida < 60.dp) 24.dp else 34.dp))
     }
 }
 
@@ -1005,7 +1029,7 @@ internal fun TarjetaPropuesta(
 
             if (!paraMi && p.herramientas.isNotEmpty()) Text("Lleva: ${p.herramientas.joinToString(", ")}", style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2)
             if (!paraMi && p.ayudantes.isNotEmpty()) Text("Con: ${p.ayudantes.joinToString(", ")}", style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2)
-            Text("Queda en: ${AsistenteIaRules.quedaEn(p)}", style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2)
+            Text("Queda en: ${AsistenteIaRules.quedaEn(p, solicitud != null)}", style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2)
             AsistenteIaRules.avisosVisibles(p).forEach { aviso ->
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
                     Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = NxColors.WarningText, modifier = Modifier.size(16.dp).padding(top = 2.dp))

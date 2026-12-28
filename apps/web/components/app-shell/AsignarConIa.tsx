@@ -29,7 +29,7 @@ export default function AsignarConIa({
   /** «Formulario completo»: la pantalla de siempre para crear una actividad a mano (solo si esta persona la tiene). */
   formularioHref?: string | null;
 }) {
-  const panel = useRef<HTMLElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   const cerrar = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -71,7 +71,7 @@ export default function AsignarConIa({
 
   return (
     <div className={styles.velo} role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <aside ref={panel} className={styles.cajon} role="dialog" aria-modal="true" aria-labelledby="asignar-ia-titulo">
+      <div ref={panel} className={styles.cajon} role="dialog" aria-modal="true" aria-labelledby="asignar-ia-titulo">
         <header className={styles.cabeza}>
           <div className={styles.titulos}>
             <h2 id="asignar-ia-titulo" className={styles.titulo}>
@@ -103,7 +103,7 @@ export default function AsignarConIa({
             Cancelar
           </button>
         </footer>
-      </aside>
+      </div>
     </div>
   );
 }

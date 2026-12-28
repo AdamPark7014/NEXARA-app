@@ -710,7 +710,7 @@ describe("Asignar con IA: evidencia agrupada en la tarjeta (16-11)", () => {
     render(<AsistenteIA />);
     await usuario.type(await screen.findByLabelText("Instrucción para la IA"), "instalar 4 cámaras en IPADE");
     await usuario.click(screen.getByRole("button", { name: /Preparar actividades/ }));
-    expect(await screen.findByText("Nuevo: se crea al confirmar")).toBeInTheDocument();
+    expect(await screen.findByText("Nuevo: al confirmar")).toBeInTheDocument();
   }
 
   it("muestra 4 cámaras como un grupo Cámara con cantidad 4", async () => {

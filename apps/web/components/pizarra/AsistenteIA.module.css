@@ -47,7 +47,7 @@
 
 .renglon {
   display: grid;
-  grid-template-columns: 112px minmax(0, 1fr) auto 32px;
+  grid-template-columns: 112px minmax(0, 1fr) auto var(--lapiz, 32px);
   align-items: center;
   column-gap: var(--ui-s3);
   min-height: 42px;
@@ -61,7 +61,7 @@
 }
 
 .renglon[data-abierto="true"] {
-  grid-template-columns: 112px minmax(0, 1fr) 32px;
+  grid-template-columns: 112px minmax(0, 1fr) var(--lapiz, 32px);
   align-items: start;
   padding: var(--ui-s2) 0;
 }
@@ -127,8 +127,8 @@
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: 32px;
-  height: 32px;
+  width: var(--lapiz, 32px);
+  height: var(--lapiz, 32px);
   padding: 0;
   border: 0;
   border-radius: var(--ui-radius-sm);
@@ -164,7 +164,7 @@
 
 @media (max-width: 640px) {
   .renglon {
-    grid-template-columns: minmax(0, 1fr) auto 32px;
+    grid-template-columns: max-content minmax(0, 1fr) var(--lapiz, 32px);
     grid-template-areas: "etiqueta nota lapiz" "valor valor lapiz";
     row-gap: 2px;
   }
@@ -175,12 +175,33 @@
   .renglon > :last-child { grid-area: lapiz; }
 
   .renglon[data-abierto="true"] {
-    grid-template-columns: minmax(0, 1fr) 32px;
+    grid-template-columns: minmax(0, 1fr) var(--lapiz, 32px);
     grid-template-areas: "etiqueta lapiz" "editor editor";
   }
 
   .renglon[data-abierto="true"] > .editor { grid-area: editor; }
   .renglon[data-abierto="true"] > .etiqueta { padding-top: 0; align-self: center; }
+
+  /* «Más detalles» se lee igual que los demás renglones: la etiqueta arriba y lo que trae abajo. */
+  .mas.mas > summary {
+    grid-template-columns: minmax(0, 1fr) var(--lapiz, 32px);
+    grid-template-areas: "etiqueta flecha" "valor flecha";
+    row-gap: 2px;
+    padding: var(--ui-s1) 0;
+  }
+
+  .mas.mas > summary > .etiqueta { grid-area: etiqueta; }
+  .mas.mas > summary > .masValor { grid-area: valor; }
+  .mas.mas > summary > svg { grid-area: flecha; }
+
+  /* El botón de todas, a lo ancho: es la acción a la que se vino. */
+  .todas > * { flex: 1; }
+}
+
+/* Del mismo lado que «Confirmar y asignar». */
+.todas {
+  display: flex;
+  justify-content: flex-end;
 }
 
 /* Lo que leerá quien la hace: se ve antes de confirmar. */
@@ -216,7 +237,7 @@
 
 .mas > summary {
   display: grid;
-  grid-template-columns: 112px minmax(0, 1fr) 32px;
+  grid-template-columns: 112px minmax(0, 1fr) var(--lapiz, 32px);
   align-items: center;
   column-gap: var(--ui-s3);
   min-height: 44px;
@@ -323,7 +344,7 @@
 }
 
 .botonMicro:focus-visible {
-  outline: 2px solid var(--ui-ring);
+  outline: 2px solid var(--ui-brand-text);
   outline-offset: 3px;
 }
 
@@ -525,7 +546,7 @@ textarea.instruccion {
 .heroTexto {
   margin: 0;
   max-width: 34ch;
-  font-size: 14px;
+  font-size: var(--ui-fs-body);
   line-height: 1.45;
   color: var(--ui-fg-muted);
 }
@@ -535,7 +556,7 @@ textarea.instruccion {
   border: 1px solid transparent;
   background:
     linear-gradient(var(--ui-surface), var(--ui-surface)) padding-box,
-    linear-gradient(120deg, rgba(43, 179, 160, 0.6), rgba(59, 125, 216, 0.4), rgba(124, 98, 201, 0.4)) border-box;
+    linear-gradient(120deg, #1f8f80, #3b7dd8, #7c62c9) border-box;
   box-shadow: 0 10px 30px -14px rgba(15, 23, 42, 0.18);
 }
 
@@ -550,7 +571,7 @@ textarea.instruccion {
   align-items: center;
   gap: 6px;
   margin: var(--ui-s2) 2px 0;
-  font-size: 12.5px;
+  font-size: var(--ui-fs-label);
   font-weight: 600;
   color: var(--ui-fg-muted);
 }
@@ -607,7 +628,7 @@ textarea.instruccion {
 }
 
 .ejemploTexto {
-  font-size: 13.5px;
+  font-size: var(--ui-fs-body);
   line-height: 1.42;
   color: var(--ui-fg);
 }
@@ -619,7 +640,7 @@ textarea.instruccion {
 }
 
 .ejemploEtiquetas span {
-  font-size: 11px;
+  font-size: var(--ui-fs-meta);
   font-weight: 600;
   color: var(--ui-fg-muted);
   background: var(--ui-surface-2, rgba(15, 23, 42, 0.04));
@@ -629,6 +650,7 @@ textarea.instruccion {
 }
 
 .esto {
+  letter-spacing: normal;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -707,6 +729,13 @@ textarea.instruccion {
 .entrada[data-chat="true"] .botonMicro {
   width: 44px;
   height: 44px;
+  background: var(--ui-brand-soft);
+  color: var(--ui-brand-text);
+  box-shadow: none;
+}
+
+.entrada[data-chat="true"] .botonMicro:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ui-brand) 22%, var(--ui-surface));
 }
 
 .entrada[data-chat="true"] .botonMicro svg {
@@ -717,4 +746,30 @@ textarea.instruccion {
 .propuesta {
   background: var(--ui-surface);
   border-radius: 18px;
+}
+
+/* Con el dedo (teléfono y tableta), 44 px en todo lo que se toca. */
+@media (pointer: coarse) {
+  .caja,
+  .propuesta {
+    --lapiz: 44px;
+  }
+
+  .descartar.descartar {
+    min-height: 44px;
+  }
+
+  .mas {
+    margin-top: var(--ui-s1);
+  }
+}
+
+/* La tarjeta por venir: mismos renglones, sin datos. */
+.porVenir {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--ui-s3);
+  min-height: 42px;
+  border-top: 1px solid var(--ui-border);
 }

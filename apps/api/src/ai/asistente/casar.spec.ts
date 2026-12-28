@@ -128,6 +128,7 @@ describe('quien no puede dar de alta lo solicita', () => {
     const { p } = leer(['Héctor instala 4 cámaras en Hotel Miranda'], { cliente: 'Hotel Miranda' }, sin);
     expect(p.solicitud).toMatchObject({ clase: 'cliente', nombre: 'Hotel Miranda' });
     expect(p.payload).toMatchObject({ clienteNuevo: 'Hotel Miranda' });
+    expect(p.avisos.join(' ')).toContain('lo da de alta tu superior al autorizarlo');
   });
   it('quien sí puede no lo ve', () => {
     expect(leer(['Héctor instala 4 cámaras en Hotel Miranda'], { cliente: 'Hotel Miranda' }).p.solicitud).toBeNull();

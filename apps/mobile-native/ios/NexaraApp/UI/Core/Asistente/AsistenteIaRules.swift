@@ -377,8 +377,8 @@ enum AsistenteIaRules {
 
     /// En cuál de las cuatro áreas de Nexara queda (Adam, 18-12-2026: Operativo, Proyectos, Servicios y Comercial), con lo
     /// elegido ahora en la tarjeta: mismo texto que la web y Android.
-    static func quedaEn(_ p: AsistentePropuesta) -> String {
-        if p.proyectoId == nil, let nuevo = p.proyectoNuevo { return "Proyectos · «\(nuevo)» (proyecto nuevo)" }
+    static func quedaEn(_ p: AsistentePropuesta, porAutorizar: Bool = false) -> String {
+        if p.proyectoId == nil, let nuevo = p.proyectoNuevo { return "Proyectos · «\(nuevo)» (\(porAutorizar ? "por autorizar" : "proyecto nuevo"))" }
         if p.proyectoId != nil, let nombre = p.proyectoNombre { return "Proyectos · «\(nombre)»" }
         if p.clienteId != nil, let nombre = p.clienteNombre {
             // Un trabajo de proyecto sin proyecto elegido todavía sigue siendo de Proyectos.
@@ -386,7 +386,7 @@ enum AsistenteIaRules {
             let area = p.unico != nil ? (p.unico?.areaNombre ?? "") : clave.hasPrefix("proyectos.") ? "Proyectos" : clave.hasPrefix("comercial.") ? "Comercial" : "Servicios"
             return "\(area) · «\(nombre)»"
         }
-        if let nuevo = p.clienteNuevo { return "\(p.unico?.areaNombre ?? "Servicios") · «\(nuevo)» (se da de alta al confirmar)" }
+        if let nuevo = p.clienteNuevo { return "\(p.unico?.areaNombre ?? "Servicios") · «\(nuevo)» (\(porAutorizar ? "por autorizar" : "se da de alta al confirmar"))" }
         if let comercial = p.clienteComercial { return "Comercial · «\(comercial.nombre)»" }
         return "Operativo"
     }

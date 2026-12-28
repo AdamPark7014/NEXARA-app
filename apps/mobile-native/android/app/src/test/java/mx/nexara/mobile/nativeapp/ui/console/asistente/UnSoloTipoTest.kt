@@ -43,6 +43,7 @@ class UnSoloTipoTest {
         assertEquals("proyectos.instalacion", out["tipoClave"])
         assertFalse("clientId" in out)
         assertEquals("Proyectos · «Instalación de cámaras Guardería Arcoíris» (proyecto nuevo)", AsistenteIaRules.quedaEn(p))
+        assertEquals("Proyectos · «Instalación de cámaras Guardería Arcoíris» (por autorizar)", AsistenteIaRules.quedaEn(p, porAutorizar = true))
     }
 
     @Test fun `sin permiso se solicita a quien le toca y viaja el equipo`() {

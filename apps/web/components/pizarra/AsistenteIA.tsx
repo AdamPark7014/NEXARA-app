@@ -9,7 +9,7 @@ import CheckIcon from "@mui/icons-material/Check";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import MicNoneOutlinedIcon from "@mui/icons-material/MicNoneOutlined";
-import { Alert, Badge, Button, ButtonLink, Card, DateInput, Field, Input, Select, Textarea } from "@/components/base";
+import { Alert, Badge, Button, ButtonLink, Card, DateInput, Field, Input, Select, Skeleton, Textarea } from "@/components/base";
 import ActivityKindIcon from "@/components/ops/ActivityKindIcon";
 import ModulosDePreguntas from "./ModulosDePreguntas";
 import { claveDePregunta, tituloDe } from "@/lib/asistente-ia-modulos";
@@ -1202,7 +1202,7 @@ function Contenido({
           {/* Con preguntas abiertas y nada escrito, el botón que manda es el de las preguntas. */}
           {vigentes.length && !texto.trim() && !pensando ? null : (
             <Button
-              variant={dictado.soportado ? "secondary" : "primary"}
+              variant={!dictado.soportado || (texto.trim() && !vigentes.length) ? "primary" : "secondary"}
               className={c.tap}
               onClick={() => void enviar(texto)}
               disabled={!texto.trim() || ocupado}
@@ -1252,6 +1252,19 @@ function Contenido({
           <Alert tone="info" role="status">
             {respuesta.aclaracion}
           </Alert>
+        ) : null}
+
+        {/* Mientras se arma, la forma de la tarjeta que viene: ya se dice «Entendiendo…» arriba. */}
+        {pensando && !propuestas.length ? (
+          <div className={s.propuesta} aria-hidden="true">
+            <Skeleton width="60%" height={16} />
+            {[72, 48, 56, 64].map((ancho) => (
+              <div key={ancho} className={s.porVenir}>
+                <Skeleton width={72} />
+                <Skeleton width={`${ancho}%`} />
+              </div>
+            ))}
+          </div>
         ) : null}
 
         {propuestas.length ? (
@@ -1358,11 +1371,45 @@ function Contenido({
           const notasPie = p.avisos.filter((a) => a !== p.notaResponsable && a !== p.notaCliente && !a.startsWith("Falta claridad:") && !(verProyecto && a.startsWith("Queda en Proyectos: «")));
 
           const masDetalles = [
+            sistema || null,
             `Prioridad ${String(payload.prioridad ?? "Media").toLowerCase()}`,
             complejidad ? COMPLEJIDAD_UI[complejidad].label : null,
             ayudantes.length ? `con ${ayudantes.map((a) => a.nombre.split(" ")[0]).join(", ")}` : null,
             herramientas.length ? `${herramientas.length} ${herramientas.length === 1 ? "herramienta" : "herramientas"}` : null,
           ].filter(Boolean).join(" · ");
+          // Sin lugar propuesto ni pedido, el renglón va en «Más detalles»: la tarjeta enseña lo que sí hay. El sitio se
+          // decide con lo que propuso la IA, no con lo que se teclea, para que el campo no se mueva al escribir.
+          const lugarArriba = Boolean(lugarEfectivo(p, {})) || (respuesta?.preguntas ?? []).some((q) => q.clave === "lugar" && q.indices.includes(i));
+          const renglonLugar = (
+                <Renglon
+                  etiqueta="Sucursal o lugar"
+                  valor={lugar || <span className={s.vacio}>{sinLugar ? "Elige a dónde van" : "Sin lugar"}</span>}
+                  nota={!lugarCambiado(p, aj) && corrLugar ? textoCorreccion(corrLugar) : undefined}
+                  abierto={abierto("lugar") || sinLugar}
+                  obligado={sinLugar}
+                  onAlternar={() => alternar("lugar")}
+                >
+                  <Input
+                    aria-label="Sucursal o lugar"
+                    value={lugar}
+                    maxLength={160}
+                    list={sucursalesLista.length ? `asistente-lugares-${i}` : undefined}
+                    placeholder="Sucursal, planta o dirección"
+                    onChange={(e) => {
+                      // Al escribir la primera letra ya no falta: el renglón se queda abierto para terminar.
+                      setAbiertos((prev) => ({ ...prev, [`${i}:lugar`]: true }));
+                      ajustar(i, { lugar: e.target.value });
+                    }}
+                  />
+                  {sucursalesLista.length ? (
+                    <datalist id={`asistente-lugares-${i}`}>
+                      {sucursalesLista.map((x) => (
+                        <option key={x.id} value={x.nombre} />
+                      ))}
+                    </datalist>
+                  ) : null}
+                </Renglon>
+          );
           // Las preguntas ya se leen completas arriba: aquí solo se dice cuáles faltan.
           const deArriba = new Set(bloquean.map((q) => q.texto));
           const motivosDeTarjeta = [
@@ -1677,7 +1724,7 @@ function Contenido({
                   }
                   nota={
                     pendiente
-                      ? pideCliente ? "Nuevo: lo autoriza tu superior" : "Nuevo: alta al confirmar"
+                      ? pideCliente ? "Nuevo: por autorizar" : "Nuevo: alta al confirmar"
                       : clienteNuevo
                         ? "Cliente nuevo: completa su ficha en Clientes."
                         : aj.clientId === undefined && corrCliente
@@ -1799,7 +1846,8 @@ function Contenido({
                         <span className={s.vacio}>{faltaProyecto ? "Elige el proyecto" : "Sin proyecto"}</span>
                       ))
                     }
-                    nota={!proyectoId && proyectoNuevo ? pideProyecto || solicitud ? "Nuevo: lo autoriza tu superior" : "Nuevo: se crea al confirmar" : undefined}
+                    nota={!proyectoId && proyectoNuevo ? pideProyecto || solicitud ? "Nuevo: por autorizar" : "Nuevo: al confirmar" : undefined}
+                    supuesto={!proyectoId && Boolean(proyectoNuevo)}
                     abierto={abierto("proyecto") || faltaProyecto || nombreFlojo}
                     obligado={faltaProyecto || nombreFlojo}
                     onAlternar={() => alternar("proyecto")}
@@ -1873,47 +1921,10 @@ function Contenido({
                   </Renglon>
                 ) : null}
 
-                <Renglon
-                  etiqueta="Sucursal o lugar"
-                  valor={lugar || <span className={s.vacio}>{sinLugar ? "Elige a dónde van" : "Sin lugar"}</span>}
-                  nota={!lugarCambiado(p, aj) && corrLugar ? textoCorreccion(corrLugar) : undefined}
-                  abierto={abierto("lugar") || sinLugar}
-                  obligado={sinLugar}
-                  onAlternar={() => alternar("lugar")}
-                >
-                  <Input
-                    aria-label="Sucursal o lugar"
-                    value={lugar}
-                    maxLength={160}
-                    list={sucursalesLista.length ? `asistente-lugares-${i}` : undefined}
-                    placeholder="Sucursal, planta o dirección"
-                    onChange={(e) => {
-                      // Al escribir la primera letra ya no falta: el renglón se queda abierto para terminar.
-                      setAbiertos((prev) => ({ ...prev, [`${i}:lugar`]: true }));
-                      ajustar(i, { lugar: e.target.value });
-                    }}
-                  />
-                  {sucursalesLista.length ? (
-                    <datalist id={`asistente-lugares-${i}`}>
-                      {sucursalesLista.map((x) => (
-                        <option key={x.id} value={x.nombre} />
-                      ))}
-                    </datalist>
-                  ) : null}
-                </Renglon>
+                {lugarArriba ? renglonLugar : null}
 
                 {traslado ? <Renglon etiqueta="Traslado" valor={textoTraslado(traslado)} /> : null}
 
-                {sistema || aj.sistema !== undefined ? (
-                  <Renglon
-                    etiqueta="Sistema"
-                    valor={sistema || <span className={s.vacio}>Sin sistema</span>}
-                    abierto={abierto("sistema")}
-                    onAlternar={() => alternar("sistema")}
-                  >
-                    <SistemaCampo id={`asistente-sistema-${i}`} value={sistema} onChange={(valor) => ajustar(i, { sistema: valor })} />
-                  </Renglon>
-                ) : null}
 
                 {campos.length || aj.campos ? (
                   <Renglon
@@ -2147,6 +2158,17 @@ function Contenido({
                     <span className={s.masValor}>{masDetalles}</span>
                     <ExpandMoreIcon aria-hidden />
                   </summary>
+                {lugarArriba ? null : renglonLugar}
+                {sistema || aj.sistema !== undefined ? (
+                  <Renglon
+                    etiqueta="Sistema"
+                    valor={sistema || <span className={s.vacio}>Sin sistema</span>}
+                    abierto={abierto("sistema")}
+                    onAlternar={() => alternar("sistema")}
+                  >
+                    <SistemaCampo id={`asistente-sistema-${i}`} value={sistema} onChange={(valor) => ajustar(i, { sistema: valor })} />
+                  </Renglon>
+                ) : null}
                 {paraMi ? null : (
                 <Renglon
                   etiqueta="Complejidad"
@@ -2340,7 +2362,7 @@ function Contenido({
                   ref={(el) => {
                     confirmarRefs.current[i] = el;
                   }}
-                  variant="primary"
+                  variant={pendientes.length > 1 ? "secondary" : "primary"}
                   className={c.tap}
                   disabled={motivos.length > 0 || est.creando || creandoTodas || pensando}
                   aria-busy={est.creando}
@@ -2355,7 +2377,7 @@ function Contenido({
 
         {pendientes.length > 1 ? (
           <div className={c.pila}>
-            <div className={c.fila}>
+            <div className={s.todas}>
               <Button
                 variant="primary"
                 className={c.tap}
