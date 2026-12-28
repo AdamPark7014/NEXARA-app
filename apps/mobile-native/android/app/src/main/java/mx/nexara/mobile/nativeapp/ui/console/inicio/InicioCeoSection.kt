@@ -705,7 +705,13 @@ internal fun EquipoEnCampoMapa(
     // Como la maqueta: título de sección con «Ver a todos», el mapa de borde a borde con su chip arriba y la leyenda abajo.
     val mapa: @Composable () -> Unit = {
         NxTarjetaVidrio(onClick = { mapaAbierto = true }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
-            Box(
+            // Sin nadie, una línea: un mapa vacío ocupaba media pantalla para no decir nada.
+            if (personas.isEmpty()) NxFilaMaqueta(
+                titulo = InicioMapaRules.chipMapa(0, alcance),
+                subtitulo = "Aparecen aquí al registrar su entrada",
+                izquierda = { NxIconoTintado("operativo") },
+                derecha = { Icon(Icons.Outlined.OpenInFull, contentDescription = null, tint = c.muted, modifier = Modifier.size(15.dp)) },
+            ) else Box(
                 Modifier.fillMaxWidth().height(178.dp).semantics(mergeDescendants = true) {
                     contentDescription = InicioMapaRules.etiquetaMapaEquipo(personas.size)
                 },

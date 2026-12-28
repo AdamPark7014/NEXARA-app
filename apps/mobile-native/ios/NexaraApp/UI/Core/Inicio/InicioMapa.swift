@@ -311,6 +311,15 @@ struct InicioMapaEquipo: View {
             abierto = true
         } label: {
             VStack(spacing: 0) {
+            if personas.isEmpty {
+                // Sin nadie, una línea: un mapa vacío ocupaba media pantalla para no decir nada.
+                NxFilaMaqueta(.dibujo("operativo"), titulo: InicioMapaReglas.chipMapa(0, alcance: alcance), subtitulo: "Aparecen aquí al registrar su entrada") {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(NxColors.muted)
+                }
+                .background(NxColors.card)
+            } else {
             ZStack(alignment: .topLeading) {
                 Map(position: $camara, interactionModes: []) {
                     ForEach(InicioMapaReglas.grupos(personas)) { grupo in
@@ -359,6 +368,7 @@ struct InicioMapaEquipo: View {
                 .padding(.vertical, 10)
                 .frame(maxWidth: .infinity)
                 .background(NxColors.card)
+            }
             }
             }
             .clipShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))

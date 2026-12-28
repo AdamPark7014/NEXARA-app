@@ -174,7 +174,7 @@ class PerfilPremiumRulesTest {
     fun elDetalleDeActividadesDiceLoQueFalta() {
         assertEquals("29 a tiempo · 2 con retraso · 2 sin entregar", PerfilPremiumRules.detalleActividades(resumen()))
         val todo = resumen().copy(actividades = resumen().actividades!!.copy(tarde = 0, sinEntregar = 0))
-        assertEquals("Todo lo del mes, entregado a tiempo.", PerfilPremiumRules.detalleActividades(todo))
+        assertEquals("Actividades del mes: todas a tiempo.", PerfilPremiumRules.detalleActividades(todo))
         assertNull(PerfilPremiumRules.detalleActividades(resumen().copy(actividades = resumen().actividades!!.copy(medidas = 0))))
         assertEquals(
             "29 a tiempo · 1 sin entregar",

@@ -118,7 +118,7 @@ final class PerfilPremiumRulesTests: XCTestCase {
 
     func testTodoATiempoDiceLaFraseCorta() {
         let resumen = MiPerfilParser.resumenMes(datos(#"{"seMide":true,"actividades":{"medidas":10,"terminadas":10,"aTiempo":10,"tarde":0,"sinEntregar":0}}"#))
-        XCTAssertEqual(R.detalleActividades(resumen), "Todo lo del mes, entregado a tiempo.")
+        XCTAssertEqual(R.detalleActividades(resumen), "Actividades del mes: todas a tiempo.")
     }
 
     // MARK: Cabecera

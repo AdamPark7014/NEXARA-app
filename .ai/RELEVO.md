@@ -5,6 +5,7 @@
 
 
 
+- **2026-12-28 07:29 UTC · claude-code · hilo «Rehacer los módulos en el teléfono».** Lo peor de la calificación del iPhone, en las dos apps y SIN COMPILAR (espera turno para subir): «Te toca decidir» distingue cargando, falla con Reintentar y nada; Vehículos deja aprobar o rechazar arriba a quien gestiona; «Activar ubicación» en Inicio con el GPS apagado; lo que ya debe va pegado a lo que decide; mapa sin nadie en una línea; «Para» de una herramienta dice el título de la actividad; «1 actividad» y «Perfil 0 %». Web y API: no aplica (son lecturas que ya existían). Pruebas unitarias: no corridas aquí.
 - **2026-12-28 00:42 México (28-12 06:42 UTC) · claude-code (laptop, hilo «Asignar con IA») · Pulido de «Asignar con IA» y capturas que ya no mienten.** EN MAIN, SIN DESPLEGAR.
   Web: objetivos de 44 px en táctil, bordes visibles, un solo botón principal, «Sucursal» y «Sistema» dentro de «Más detalles», esqueleto mientras la IA arma la tarjeta y encabezado bajo con el teléfono acostado. `components/base/estados.module.css`: en el teléfono el aviso ya no manda su ícono a otro renglón (vale para todo el panel).
   Apps: quien solo solicita lee «(por autorizar)». Android: al contestar, el micrófono va de 48 junto a «Enviar».

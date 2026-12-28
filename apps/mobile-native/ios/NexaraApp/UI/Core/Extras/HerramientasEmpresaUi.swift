@@ -205,7 +205,7 @@ struct TarjetaPrestamoEmpresa: View {
                     .lineLimit(1)
                 let abreActividad = prestamo.activityId.map { NxFicha.actividad($0).seAbre } ?? false
                 if abreActividad, let id = prestamo.activityId {
-                    NxRenglonFicha(etiqueta: "Para", valor: para ?? "Ver la actividad", ficha: .actividad(id))
+                    NxRenglonFicha(etiqueta: "Para", valor: para ?? prestamo.actividadTitulo?.nilSiVacio ?? "Ver la actividad", ficha: .actividad(id))
                 }
                 // Con plazo a la derecha, el estado se dice aquí junto al proyecto.
                 let abajo = [plazo == nil ? nil : HerramientasReglas.etiquetaEstadoEmpresa(prestamo.status), abreActividad ? nil : para].compactMap { $0 }

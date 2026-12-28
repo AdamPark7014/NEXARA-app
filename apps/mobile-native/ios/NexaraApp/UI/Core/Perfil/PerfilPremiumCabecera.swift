@@ -297,7 +297,10 @@ struct PerfilPremiumCabecera: View {
         .frame(width: 100, height: 100)
         .overlay(alignment: .bottom) {
             if let completo {
-                Text(NxFormat.percent(completo))
+                // Con nombre: «0 %» suelto bajo la foto no decía de qué.
+                Text("Perfil \(NxFormat.percent(completo))")
+                    .lineLimit(1)
+                    .fixedSize()
                     .font(NxV2Type.notaFuerte)
                     .monospacedDigit()
                     .foregroundStyle(NxColors.fg)

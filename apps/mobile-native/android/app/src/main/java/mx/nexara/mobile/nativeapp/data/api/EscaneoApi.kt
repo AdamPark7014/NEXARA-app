@@ -254,6 +254,12 @@ data class MovimientoPorCodigoDto(
 
 // ── Herramientas ─────────────────────────────────────────────────────────────
 
+/** La actividad para la que se pidió algo. */
+data class ActividadLigadaDto(
+    val id: Long? = null,
+    val titulo: String? = null,
+)
+
 data class HerramientaPersonaDto(
     val id: Long? = null,
     val nombre: String? = null,

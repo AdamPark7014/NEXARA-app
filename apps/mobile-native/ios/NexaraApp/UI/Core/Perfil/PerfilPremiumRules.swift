@@ -167,7 +167,7 @@ enum PerfilPremiumRules {
                     NumeroMes(
                         clave: "actividades",
                         valor: "\(a.terminadas)",
-                        titulo: "Actividades",
+                        titulo: a.terminadas == 1 ? "Actividad" : "Actividades",
                         pie: "de \(a.medidas) con plazo",
                         fraccion: acotar(Double(a.terminadas) / Double(a.medidas))
                     )
@@ -180,7 +180,7 @@ enum PerfilPremiumRules {
     /// La línea bajo los anillos: cómo van las actividades del mes. `nil` si no hay nada que decir.
     static func detalleActividades(_ r: MiResumenMes) -> String? {
         guard let a = r.actividades, a.medidas > 0 else { return nil }
-        if a.tarde == 0 && a.sinEntregar == 0 { return "Todo lo del mes, entregado a tiempo." }
+        if a.tarde == 0 && a.sinEntregar == 0 { return "Actividades del mes: todas a tiempo." }
         var partes: [String] = []
         if a.aTiempo > 0 { partes.append("\(a.aTiempo) a tiempo") }
         if a.tarde > 0 { partes.append("\(a.tarde) con retraso") }

@@ -174,6 +174,8 @@ struct PrestamoHerramienta: Decodable, Hashable, Identifiable {
     var renewalCount: Int?
     /// OT para la que se pidió. `nil` = préstamo suelto.
     var activityId: Int?
+    /// El título de esa actividad, si el servidor lo manda.
+    var actividadTitulo: String? = nil
     var pickupCode: String?
     var pickupExpiresAt: String?
     var pickedUpAt: String?
@@ -203,8 +205,10 @@ struct PrestamoHerramienta: Decodable, Hashable, Identifiable {
         case damageDescription, adminNotes, renewalCount, activityId
         case pickupCode, pickupExpiresAt, pickedUpAt, approver, inventoryItemId, usuario
         case deliveryPhotos, returnPhotos, returnCondition, returnNotes, deliveredBy, receivedBy
-        case asignadoPor, comprobacionFotos, comprobacionNota, comprobadoAt
+        case asignadoPor, comprobacionFotos, comprobacionNota, comprobadoAt, activity
     }
+
+    private struct ActividadLigada: Decodable { let titulo: String? }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -226,6 +230,7 @@ struct PrestamoHerramienta: Decodable, Hashable, Identifiable {
         adminNotes = texto(.adminNotes)
         renewalCount = try? c.decode(Int.self, forKey: .renewalCount)
         activityId = try? c.decode(Int.self, forKey: .activityId)
+        actividadTitulo = (try? c.decode(ActividadLigada.self, forKey: .activity))?.titulo
         pickupCode = texto(.pickupCode)
         pickupExpiresAt = texto(.pickupExpiresAt)
         pickedUpAt = texto(.pickedUpAt)

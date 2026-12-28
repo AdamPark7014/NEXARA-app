@@ -126,7 +126,7 @@ object PerfilPremiumRules {
                 NumeroMes("actividades", "0", "Actividades", "sin plazos este mes", 0f)
             } else {
                 NumeroMes(
-                    "actividades", terminadas.toString(), "Actividades",
+                    "actividades", terminadas.toString(), if (terminadas == 1) "Actividad" else "Actividades",
                     "de $medidas con plazo",
                     (terminadas.toFloat() / medidas).coerceIn(0f, 1f),
                 )
@@ -144,7 +144,7 @@ object PerfilPremiumRules {
         if (medidas <= 0) return null
         val tarde = a.tarde ?: 0
         val sin = a.sinEntregar ?: 0
-        if (tarde == 0 && sin == 0) return "Todo lo del mes, entregado a tiempo."
+        if (tarde == 0 && sin == 0) return "Actividades del mes: todas a tiempo."
         val partes = mutableListOf<String>()
         a.aTiempo?.takeIf { it > 0 }?.let { partes += "$it a tiempo" }
         if (tarde > 0) partes += "$tarde con retraso"

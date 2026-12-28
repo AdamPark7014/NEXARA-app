@@ -868,6 +868,8 @@ struct FilaDeVehiculo<Pie: View>: View {
     /// Tope de líneas de CADA renglón de detalle; nil = sin tope (como antes). Ronda 3 (19-12-2026): las solicitudes por
     /// aprobar lo ponen en 1 para que la fila no pase de cuatro líneas.
     var lineasPorDetalle: Int?
+    /// La fila abre algo: lo dice con su flecha, igual que en Android.
+    var conFlecha: Bool
     let pie: Pie
 
     init(
@@ -878,6 +880,7 @@ struct FilaDeVehiculo<Pie: View>: View {
         conMosaico: Bool = false,
         combustiblePct: Int? = nil,
         lineasPorDetalle: Int? = nil,
+        conFlecha: Bool = false,
         @ViewBuilder pie: () -> Pie
     ) {
         self.titulo = titulo
@@ -887,6 +890,7 @@ struct FilaDeVehiculo<Pie: View>: View {
         self.conMosaico = conMosaico
         self.combustiblePct = combustiblePct
         self.lineasPorDetalle = lineasPorDetalle
+        self.conFlecha = conFlecha
         self.pie = pie()
     }
 
@@ -919,6 +923,12 @@ struct FilaDeVehiculo<Pie: View>: View {
                 if let chipTexto, !chipTexto.isEmpty {
                     NxStatusChip(text: chipTexto, tone: chipTono)
                         .fixedSize()
+                }
+                if conFlecha {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(NxColors.muted)
+                        .accessibilityHidden(true)
                 }
             }
             pie
@@ -1097,7 +1107,8 @@ private struct DisponibleVehiculoRow: View {
                 chipTexto: chip?.texto,
                 chipTono: chip?.tono ?? .neutral,
                 conMosaico: true,
-                combustiblePct: nil
+                combustiblePct: nil,
+                conFlecha: true
             ) { EmptyView() }
             .contentShape(Rectangle())
         }

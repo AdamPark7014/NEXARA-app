@@ -210,6 +210,8 @@ data class PrestamoHerramientaDto(
     val renewalCount: Int? = null,
     /** OT para la que se pidió. `null` = préstamo suelto. */
     val activityId: Long? = null,
+    /** Esa actividad con su título, si el servidor la manda. */
+    val activity: ActividadLigadaDto? = null,
     /** La pieza del inventario prestada: con ella se sabe quién trae cada herramienta. */
     val inventoryItemId: Long? = null,
     /** Quien la pidió. Solo llega en las listas de la empresa. */
