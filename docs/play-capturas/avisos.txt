@@ -1,9 +1,9 @@
-no encontré «^Asignar con IA» ni bajando
-no encontré «^Asignar con IA» ni bajando
+asignar-ia-propuesta-abajo: no se ve «^Queda en»
+asignar-ia-solicitar: no se ve «^Me falta|^Queda en»
 no encontré «^No autorizado»
 no encontré «^Luis Fernando»
-    583 direccion	fuera	GET	/socket.io/?EIO=4&transport=websocket
-    114 tecnico	fuera	GET	/socket.io/?EIO=4&transport=websocket
+    782 direccion	fuera	GET	/socket.io/?EIO=4&transport=websocket
+    183 tecnico	fuera	GET	/socket.io/?EIO=4&transport=websocket
      14 direccion	VACIO	GET	/api/attendance/estado-jornada
       4 direccion	VACIO	GET	/api/attendance/motivos-aviso/por-decidir
       2 tecnico	SIN DATOS	GET	/api/asignaciones/opciones
@@ -23,3 +23,4 @@ no encontré «^Luis Fernando»
       1 direccion	SIN DATOS	POST	/api/chat/channels/201/reads
       1 direccion	SIN DATOS	POST	/api/chat/channels/201/delivered
       1 direccion	SIN DATOS	PATCH	/api/chat/channels/201/read
+      1 direccion	SIN DATOS	GET	/api/chat/channels/201/mencionables

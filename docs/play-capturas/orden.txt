@@ -5,8 +5,10 @@ aprobaciones-abajo
 aprobaciones-oscuro
 aprobaciones
 asignar-ia-entrada
-asignar-ia-no-estaba
+asignar-ia-propuesta-abajo
 asignar-ia-propuesta
+asignar-ia-solicitar-abajo
+asignar-ia-solicitar
 asignar-ia
 asistencia-abajo
 asistencia-equipo-abajo
