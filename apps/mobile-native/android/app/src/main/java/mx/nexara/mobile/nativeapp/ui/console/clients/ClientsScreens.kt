@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.clients
 
+import mx.nexara.mobile.nativeapp.ui.console.util.con
+import mx.nexara.mobile.nativeapp.ui.console.util.LocalAbrirFicha
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import android.app.Application
@@ -459,6 +461,7 @@ fun ClientDetailScreen(
 
             if (state.hasProyecto) {
                 item {
+                    val fichas = LocalAbrirFicha.current
                     NxPanelShell {
                         Text("Proyectos (${state.projects.size})", fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(6.dp))
@@ -482,6 +485,7 @@ fun ClientDetailScreen(
                                             .takeUnless { inactivo },
                                         chipText = if (inactivo) ClientRules.STATUS_INACTIVO else null,
                                         chipTone = NxTone.Warning,
+                                        onClick = fichas.proyecto.con(project.id),
                                         // Mismos permisos que el cliente: solo Christian.
                                         trailing = if (state.showOwnerActions) {
                                             {

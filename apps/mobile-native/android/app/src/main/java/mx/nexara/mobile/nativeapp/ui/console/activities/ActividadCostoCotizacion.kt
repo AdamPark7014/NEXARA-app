@@ -1,5 +1,13 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.clickable
+import mx.nexara.mobile.nativeapp.ui.console.util.con
+import mx.nexara.mobile.nativeapp.ui.console.util.LocalAbrirFicha
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -177,13 +185,21 @@ fun ActividadCotizacionCard(
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
             color = c.fg,
         )
-        Text(
-            ActividadCotizacionRules.linea(cotizacion),
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = c.fg,
-            modifier = Modifier.padding(top = 6.dp),
-        )
+        val abrirFicha = LocalAbrirFicha.current.cotizacion.con(id)
+        Row(
+            modifier = if (abrirFicha != null) Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Abrir la cotización", onClick = abrirFicha).heightIn(min = 48.dp)
+            else Modifier.fillMaxWidth().padding(top = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                ActividadCotizacionRules.linea(cotizacion),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = c.fg,
+                modifier = Modifier.weight(1f),
+            )
+            if (abrirFicha != null) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = c.muted, modifier = Modifier.size(20.dp))
+        }
         Text(
             ActividadCotizacionRules.NOTA,
             fontSize = 13.sp,

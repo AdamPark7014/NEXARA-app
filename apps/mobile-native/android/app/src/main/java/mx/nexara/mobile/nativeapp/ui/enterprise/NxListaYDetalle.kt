@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.enterprise
 
+import mx.nexara.mobile.nativeapp.ui.console.util.LocalFichasDe
+import mx.nexara.mobile.nativeapp.ui.console.util.LocalAbrirFicha
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -319,9 +321,12 @@ fun NxListaConDetalle(
                         actions = { cabecera.contenido?.invoke(this) },
                     )
                 }
-                NavHost(panel, startDestination = SIN_NADA, modifier = Modifier.weight(1f)) {
-                    nxComposable(SIN_NADA) { NxNadaAbierto(nada.titulo, nada.detalle, dibujo) }
-                    rutas(panel)
+                val fichasDe = LocalFichasDe.current
+                CompositionLocalProvider(LocalAbrirFicha provides remember(fichasDe, panel) { fichasDe(panel) }) {
+                    NavHost(panel, startDestination = SIN_NADA, modifier = Modifier.weight(1f)) {
+                        nxComposable(SIN_NADA) { NxNadaAbierto(nada.titulo, nada.detalle, dibujo) }
+                        rutas(panel)
+                    }
                 }
             }
             if (puesta != null) {

@@ -127,6 +127,11 @@ fun CotizacionesScreen(
             item(key = "encabezado") {
                 NxEncabezadoDeModulo(
                     cifras = if (state.hayDatos && todas.isNotEmpty()) cifrasMetricas(cifras) else emptyList(),
+                    // La cifra enseña de qué cotizaciones sale; otro toque vuelve a todas.
+                    onCifra = { clave ->
+                        val suyo = if (clave.startsWith("ganadas")) CotizacionesRules.Filtro.APROBADAS else CotizacionesRules.Filtro.POR_CERRAR
+                        vm.cambiarFiltro(if (filtro == suyo) CotizacionesRules.Filtro.TODAS else suyo)
+                    },
                     pastillas = CotizacionesRules.Filtro.entries.map { opcion ->
                         NxPastilla(
                             etiqueta = opcion.etiqueta,

@@ -1,5 +1,12 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.clickable
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFamilia
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.tinta
@@ -216,11 +223,19 @@ fun ActivityPlaceholderTab(message: String) {
 }
 
 @Composable
-fun ADetailRow(label: String, value: String, nota: String? = null) {
+fun ADetailRow(label: String, value: String, nota: String? = null, onClick: (() -> Unit)? = null) {
     if (value == "—" || value.isBlank()) return
     val segunda = nota?.trim()?.takeIf { it.isNotEmpty() }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(
+            if (onClick != null) {
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClickLabel = "Abrir $label", onClick = onClick)
+            } else {
+                Modifier.fillMaxWidth()
+            },
+            horizontalArrangement = Arrangement.spacedBy(if (onClick != null) 8.dp else 16.dp),
+            verticalAlignment = if (onClick != null) Alignment.CenterVertically else Alignment.Top,
+        ) {
             Text(label, style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2)
             Text(
                 value,
@@ -230,6 +245,7 @@ fun ADetailRow(label: String, value: String, nota: String? = null) {
                 textAlign = androidx.compose.ui.text.style.TextAlign.End,
                 modifier = Modifier.weight(1f),
             )
+            if (onClick != null) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = NxColors.Muted, modifier = Modifier.size(18.dp))
         }
         // Con nota (el desglose del tiempo estándar): segunda línea tenue y a todo lo ancho.
         if (segunda != null) {

@@ -93,6 +93,15 @@ fun FacturasScreen(
             item(key = "encabezado") {
                 NxEncabezadoDeModulo(
                     cifras = state.resumen?.let(::cifrasDeFacturas).orEmpty(),
+                    // La cifra enseña de qué facturas sale; otro toque vuelve a todas.
+                    onCifra = { clave ->
+                        val suyo = when {
+                            clave.startsWith("por-cobrar") -> FacturasRules.Filtro.POR_COBRAR
+                            clave == "cobrado" -> FacturasRules.Filtro.PAGADAS
+                            else -> FacturasRules.Filtro.TODAS
+                        }
+                        vm.filtrar(if (state.filtro == suyo) FacturasRules.Filtro.TODAS else suyo)
+                    },
                     pastillas = FacturasRules.Filtro.entries.map { f ->
                         NxPastilla(
                             etiqueta = f.etiqueta,

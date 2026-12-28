@@ -128,6 +128,13 @@ fun VentasScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         NxEncabezadoDeModulo(
                             cifras = cifras,
+                            onCifra = { clave ->
+                                when (clave) {
+                                    "mios" -> vm.verProspectos(VentasRules.Vista.MIOS)
+                                    "sin" -> vm.verProspectos(VentasRules.Vista.SIN_DUENO)
+                                    else -> vm.cambiarSeccion(VentasRules.Seccion.EMBUDO)
+                                }
+                            },
                             consulta = state.buscar.takeIf { !esEmbudo },
                             onConsulta = vm::buscar,
                             placeholderBusqueda = "Nombre, empresa, correo o teléfono",

@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.inicio
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -247,7 +248,7 @@ internal fun InicioCeoContenido(
     }
     val bloqueEquipo: @Composable () -> Unit = {
         // 4 · Equipo por excepción.
-        if (equipo.total > 0) EquipoExcepcionSeccion(equipo, miId, onPersona, onPizarra, cifras = { CifrasFilas(ceo) })
+        if (equipo.total > 0) EquipoExcepcionSeccion(equipo, miId, onPersona, onPizarra, cifras = { CifrasFilas(ceo, onPizarra, onDesempeno) })
     }
     // Maqueta aprobada 21-12 («Exacto de eso hablo»): «Cómo va cada puesto», el ranking de la semana por rango.
     val bloqueRanking: @Composable () -> Unit = {
@@ -550,7 +551,7 @@ private fun FlechaDeFila() {
 
 /** «Índice del equipo» y «En jornada» como filas del grupo «Hoy en el equipo» (antes, dos celdas grandes). */
 @Composable
-private fun CifrasFilas(ceo: CeoInicio) {
+private fun CifrasFilas(ceo: CeoInicio, onEquipo: () -> Unit, onDesempeno: (() -> Unit)?) {
     val c = NxTheme.colors
     val desempeno = InicioCeoRules.desempeno(ceo.kpis)
     val anterior = InicioCeoRules.desempeno(ceo.kpisAnterior)
@@ -560,11 +561,13 @@ private fun CifrasFilas(ceo: CeoInicio) {
     val entregas = ceo.kpis?.equipo?.totales?.entregas
     val aTiempo = KpisEquipoRules.pctATiempo(entregas)
     if (indice == null && equipo == null && aTiempo == null) return
+    val aDesempeno = if (onDesempeno != null) Modifier.clickable(role = Role.Button, onClickLabel = "Ver el desempeño", onClick = onDesempeno) else Modifier
     val delta = InicioV2Rules.comparar(indice, anterior?.indicePct)
     NxGrupo(vidrio = true) {
         if (equipo != null) {
             NxFilaMaqueta(
                 titulo = "En jornada",
+                modifier = Modifier.clickable(role = Role.Button, onClickLabel = "Ver a tu equipo", onClick = onEquipo),
                 subtitulo = "Checaron entrada y siguen dentro",
                 izquierda = { NxIconoTintado("asistencia") },
                 derecha = { NxValorFila("${equipo.enJornada}", nota = "de ${equipo.total}") },
@@ -574,6 +577,7 @@ private fun CifrasFilas(ceo: CeoInicio) {
             if (equipo != null) HorizontalDivider(Modifier.padding(start = 16.dp), color = c.borderSubtle, thickness = 0.5.dp)
             NxFilaMaqueta(
                 titulo = "Índice del equipo",
+                modifier = aDesempeno,
                 subtitulo = delta?.texto ?: (if (desempeno.provisional) "Últimos 7 días, con pocas entregas" else "Últimos 7 días"),
                 colorSubtitulo = when (delta?.sube) { true -> c.successText; false -> c.dangerText; null -> c.muted },
                 izquierda = { NxIconoTintado("desempeno") },
@@ -584,6 +588,7 @@ private fun CifrasFilas(ceo: CeoInicio) {
             if (equipo != null || indice != null) HorizontalDivider(Modifier.padding(start = 16.dp), color = c.borderSubtle, thickness = 0.5.dp)
             NxFilaMaqueta(
                 titulo = "Actividades a tiempo",
+                modifier = aDesempeno,
                 subtitulo = "${entregas.aTiempo ?: 0} de ${entregas.medidas ?: 0} a tiempo",
                 izquierda = { NxIconoTintado("actividades") },
                 derecha = {

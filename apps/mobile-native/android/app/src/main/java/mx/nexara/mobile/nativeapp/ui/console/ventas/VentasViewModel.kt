@@ -84,6 +84,15 @@ class VentasViewModel(app: Application) : AndroidViewModel(app) {
         cargar(refresco = false)
     }
 
+    /** Desde una cifra: la sección y de quién, en un solo viaje al servidor. */
+    fun verProspectos(v: VentasRules.Vista) {
+        val s = _state.value
+        if (s.seccion == VentasRules.Seccion.PROSPECTOS) return cambiarVista(v)
+        if (s.vista == v) return cambiarSeccion(VentasRules.Seccion.PROSPECTOS)
+        _state.update { it.copy(seccion = VentasRules.Seccion.PROSPECTOS) }
+        cambiarVista(v)
+    }
+
     fun cambiarVista(v: VentasRules.Vista) {
         if (v == _state.value.vista) return
         _state.update { it.copy(vista = v, prospectos = null, embudo = null, error = null) }

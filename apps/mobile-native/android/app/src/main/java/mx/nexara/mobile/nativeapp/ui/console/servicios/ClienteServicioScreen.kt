@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.servicios
 
+import mx.nexara.mobile.nativeapp.ui.console.util.con
+import mx.nexara.mobile.nativeapp.ui.console.util.LocalAbrirFicha
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -249,6 +251,7 @@ private fun Viaticos(state: ClienteServicioUiState, onEstancia: () -> Unit) {
     }
     val viaticos = v.viaticos.orEmpty()
     val estancias = v.estancias.orEmpty()
+    val fichas = LocalAbrirFicha.current
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (viaticos.isEmpty() && estancias.isEmpty()) {
             NxEmptyState(title = "Sin viáticos", subtitle = "Pide el primero con el «+» de arriba.", icon = IconosModulo.Servicios)
@@ -261,6 +264,8 @@ private fun Viaticos(state: ClienteServicioUiState, onEstancia: () -> Unit) {
                         secundario = listOfNotNull(x.persona, x.ticket?.folio, x.estatus?.ifBlank { null }, x.motivo?.ifBlank { null })
                             .joinToString(" · "),
                         fin = { Text(ServiciosGestionRules.pesos(x.aprobado ?: x.monto), style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate) },
+                        onClick = fichas.viatico.con(x.id),
+                        flecha = fichas.viatico.con(x.id) != null,
                         negrita = false,
                         separador = i < viaticos.lastIndex,
                     )

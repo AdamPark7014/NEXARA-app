@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.cotizaciones
 
+import mx.nexara.mobile.nativeapp.ui.console.util.con
+import mx.nexara.mobile.nativeapp.ui.console.util.LocalAbrirFicha
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
@@ -598,13 +600,29 @@ internal fun CabezaDeCotizacion(cotizacion: CotizacionDetalleDto, onAbrirProyect
                 )
                 NxStatusChip(CotizacionesRules.etiquetaEstado(cotizacion), estado.tono())
             }
-            Text(
-                cliente ?: "Sin cliente",
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                color = c.fg,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-            )
+            val abrirCliente = LocalAbrirFicha.current.clienteComercial.con(cotizacion.salesClientId).takeIf { cliente != null }
+            Row(
+                modifier = if (abrirCliente != null) {
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Abrir la ficha del cliente", onClick = abrirCliente)
+                } else {
+                    Modifier.fillMaxWidth()
+                },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    cliente ?: "Sin cliente",
+                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                    color = c.fg,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                if (abrirCliente != null) {
+                    Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = c.muted, modifier = Modifier.size(20.dp))
+                }
+            }
             cotizacion.projectName?.trim()?.ifEmpty { null }?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = c.fg2) }
         }
 
@@ -638,7 +656,9 @@ internal fun CabezaDeCotizacion(cotizacion: CotizacionDetalleDto, onAbrirProyect
                 val titulo = p.title?.trim()?.ifEmpty { null } ?: "Ver proyecto"
                 if (id != null && onAbrirProyecto != null) LineaToque("Proyecto", titulo) { onAbrirProyecto(id) } else Linea("Proyecto", titulo)
             }
-            Linea("Factura", CotizacionesRules.facturaTexto(cotizacion))
+            val abrirFactura = LocalAbrirFicha.current.factura.con(cotizacion.hilo?.factura?.id)
+            val factura = CotizacionesRules.facturaTexto(cotizacion)?.trim()?.ifEmpty { null }
+            if (abrirFactura != null && factura != null) LineaToque("Factura", factura, abrirFactura) else Linea("Factura", factura)
             Linea("Cobro", CotizacionesRules.cobroTexto(cotizacion))
 
             CotizacionesRules.asignacionTexto(cotizacion)?.let { asignacion ->

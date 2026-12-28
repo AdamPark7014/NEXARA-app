@@ -1,5 +1,8 @@
 package mx.nexara.mobile.nativeapp.ui.console.servicios
 
+import androidx.compose.foundation.clickable
+import mx.nexara.mobile.nativeapp.ui.console.activities.CoreActivityRules
+import mx.nexara.mobile.nativeapp.ui.console.activities.EvidencePhotoViewer
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvisoDeApoyo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraTitulo
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -513,6 +516,14 @@ private fun FilaDeFotos(
     onTomar: () -> Unit,
 ) {
     val urls = t.evidencias.orEmpty().filter { it.momento == momento }.mapNotNull { it.url }
+    var abierta by remember(t.id, momento) { mutableStateOf<Int?>(null) }
+    abierta?.let { cual ->
+        EvidencePhotoViewer(
+            fotos = urls.map { u -> CoreActivityRules.EvidencePhoto(url = u, titulo = etiqueta, at = null, lat = null, lng = null) },
+            startIndex = cual,
+            onClose = { abierta = null },
+        )
+    }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f)) {
@@ -537,11 +548,12 @@ private fun FilaDeFotos(
         }
         if (urls.isNotEmpty()) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                urls.forEach { u ->
+                urls.forEachIndexed { i, u ->
                     NxAsyncImage(
                         model = resolveProtectedUploadUrl(u),
                         contentDescription = "Foto de ${etiqueta.lowercase()}",
-                        modifier = Modifier.size(72.dp).clip(RoundedCornerShape(8.dp)),
+                        modifier = Modifier.size(72.dp).clip(RoundedCornerShape(8.dp))
+                            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Ver en grande") { abierta = i },
                     )
                 }
             }

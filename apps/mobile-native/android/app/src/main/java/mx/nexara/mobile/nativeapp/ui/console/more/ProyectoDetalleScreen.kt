@@ -1,5 +1,8 @@
 package mx.nexara.mobile.nativeapp.ui.console.more
 
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import mx.nexara.mobile.nativeapp.ui.console.util.con
+import mx.nexara.mobile.nativeapp.ui.console.util.LocalAbrirFicha
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.MoreHoriz
@@ -796,7 +799,9 @@ private fun Resumen(p: ProyectoDetalleDto, veDinero: Boolean) {
         ProyectoDetalleRules.conteoDeEtapas(p.milestones)?.let { Dato("Etapas", it) }
         ProyectosRules.fechaCorta(p.startDate)?.let { Dato("Inicio", it) }
         Dato("Entrega", ProyectosRules.fechaCorta(p.actualEndDate ?: p.endDate) ?: "Sin fecha")
-        p.cotizacion?.quoteNumber?.trim()?.takeIf { it.isNotEmpty() && veDinero }?.let { Dato("Cotización", it) }
+        p.cotizacion?.quoteNumber?.trim()?.takeIf { it.isNotEmpty() && veDinero }?.let {
+            Dato("Cotización", it, onClick = LocalAbrirFicha.current.cotizacion.con(p.cotizacion?.id))
+        }
         p.objective?.trim()?.takeIf { it.isNotEmpty() }?.let { Dato("Objetivo", it) }
         p.description?.trim()?.takeIf { it.isNotEmpty() }?.let { Dato("Descripción", it) }
         p.cancelReason?.trim()?.takeIf { it.isNotEmpty() }?.let { Dato("Por qué se canceló", it) }
@@ -804,10 +809,23 @@ private fun Resumen(p: ProyectoDetalleDto, veDinero: Boolean) {
 }
 
 @Composable
-private fun Dato(etiqueta: String, valor: String) {
-    Column {
-        Text(etiqueta, fontSize = 13.sp, color = NxUi.Fg2)
-        Text(valor, fontSize = 14.sp, color = NxColors.Slate)
+private fun Dato(etiqueta: String, valor: String, onClick: (() -> Unit)? = null) {
+    Row(
+        modifier = if (onClick != null) {
+            Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Abrir $etiqueta", onClick = onClick)
+        } else {
+            Modifier.fillMaxWidth()
+        },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(etiqueta, fontSize = 13.sp, color = NxUi.Fg2)
+            Text(valor, fontSize = 14.sp, color = NxColors.Slate)
+        }
+        if (onClick != null) {
+            Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = NxColors.Muted, modifier = Modifier.size(20.dp))
+        }
     }
 }
 

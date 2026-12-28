@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.servicios
 
+import mx.nexara.mobile.nativeapp.ui.console.util.con
+import mx.nexara.mobile.nativeapp.ui.console.util.LocalAbrirFicha
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -166,6 +168,7 @@ internal fun DineroEHistoria(t: ServicioTicketDto) {
     if (t.puedeGestionar != true) return
     val ahora = remember(t) { Instant.now() }
     val viaticos = t.viaticos.orEmpty()
+    val fichas = LocalAbrirFicha.current
     if (viaticos.isNotEmpty()) {
         NxGrupo(titulo = "Viáticos") {
             viaticos.forEachIndexed { i, v ->
@@ -173,6 +176,8 @@ internal fun DineroEHistoria(t: ServicioTicketDto) {
                     principal = ServiciosGestionRules.conceptoDeViatico(v.categoria),
                     secundario = listOfNotNull(v.persona?.ifBlank { null }, v.estatus?.ifBlank { null }).joinToString(" · "),
                     fin = { Text(ServiciosGestionRules.pesos(v.monto ?: 0.0), style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate) },
+                    onClick = fichas.viatico.con(v.id),
+                    flecha = fichas.viatico.con(v.id) != null,
                     negrita = false,
                     separador = i < viaticos.lastIndex,
                 )

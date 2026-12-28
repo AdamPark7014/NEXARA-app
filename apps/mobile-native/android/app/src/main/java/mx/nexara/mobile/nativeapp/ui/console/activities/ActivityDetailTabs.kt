@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
+import mx.nexara.mobile.nativeapp.ui.console.util.con
+import mx.nexara.mobile.nativeapp.ui.console.util.LocalAbrirFicha
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -211,7 +213,7 @@ fun ActivityInfoTab(
                         }
                         ADetailRow("Creador", a.creador?.nombre.orEmpty())
                         if (!core) ADetailRow("Cliente", a.client?.name.orEmpty())
-                        ADetailRow("Proyecto", a.project?.title.orEmpty())
+                        ADetailRow("Proyecto", a.project?.title.orEmpty(), onClick = LocalAbrirFicha.current.proyecto.con(a.project?.id))
                         // El diseño se arma y se abre en la computadora; aquí solo se dice.
                         if ((a.cctvDisenoId ?: 0) > 0) {
                             ADetailRow("Plano", "De esta actividad sale un plano del proyecto", nota = "El diseño se abre desde la computadora, en Proyecto › Planos.")

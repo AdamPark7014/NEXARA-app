@@ -1,5 +1,8 @@
 package mx.nexara.mobile.nativeapp.ui.console
 
+import mx.nexara.mobile.nativeapp.ui.console.util.LocalAbrirFicha
+import mx.nexara.mobile.nativeapp.ui.console.util.LocalFichasDe
+import mx.nexara.mobile.nativeapp.ui.console.util.AbrirFicha
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -1131,7 +1134,30 @@ fun ConsoleNavHost(
     }
     val atras = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     val abrirUsuarios: (() -> Unit)? = if (CoreExtraModule.USUARIOS in extras) ({ irA(ConsoleRoutes.Usuarios) }) else null
-    CompositionLocalProvider(LocalNxCabeceraAcciones provides cabeceraDestino, LocalAbrirChat provides abrirChat, LocalAbrirUsuarios provides abrirUsuarios) {
+    // Lo que se nombra en una pantalla abre su ficha, si la cuenta abre ese módulo.
+    val fichasDe: (NavHostController) -> AbrirFicha = remember(extras, userAlDia) {
+        { nav ->
+            fun ir(puede: Boolean, ruta: (Long) -> String): ((Long) -> Unit)? =
+                if (puede) ({ id -> nav.navigate(ruta(id)) { launchSingleTop = true } }) else null
+            // Los permisos de `GET ventas/clientes/:id`.
+            val veClientes = userAlDia?.let { u -> u.isSuperAdmin || u.permissions.any { it in setOf("sales.view", "panel.ventas", "activities.view", "activities.manage") } } == true
+            AbrirFicha(
+                proyecto = ir(CoreExtraModule.PROYECTOS in extras) { ConsoleRoutes.proyectoDetalle(it) },
+                cotizacion = ir(CoreExtraModule.COTIZACIONES in extras) { ConsoleRoutes.cotizacionDetalle(it) },
+                factura = ir(CoreExtraModule.FACTURAS in extras) { ConsoleRoutes.facturaDetalle(it) },
+                viatico = ir(CoreExtraModule.VIATICOS in extras) { ConsoleRoutes.viaticoDetalle(it) },
+                clienteComercial = ir(veClientes) { ConsoleRoutes.clientDetail(it) },
+            )
+        }
+    }
+    val fichasDeLaApp = remember(fichasDe, navController) { fichasDe(navController) }
+    CompositionLocalProvider(
+        LocalNxCabeceraAcciones provides cabeceraDestino,
+        LocalAbrirChat provides abrirChat,
+        LocalAbrirUsuarios provides abrirUsuarios,
+        LocalFichasDe provides fichasDe,
+        LocalAbrirFicha provides fichasDeLaApp,
+    ) {
     mx.nexara.mobile.nativeapp.ui.enterprise.NxModuloProvider(tintaDeModulo, dibujo = dibujoDeModulo) {
     mx.nexara.mobile.nativeapp.ui.enterprise.NxConFondoDeLaApp {
     Scaffold(
