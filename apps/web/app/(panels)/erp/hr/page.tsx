@@ -759,7 +759,7 @@ export default function HrPage() {
         return (
           <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
             <span style={{ fontSize: "var(--ui-text-sm)", fontWeight: 600, color: "var(--text-primary)" }}>{tenureLabel(months)}</span>
-            <span style={{ fontSize: "var(--ui-text-sm)", color: "var(--text-tertiary)", whiteSpace: "nowrap" }}>Desde {shortDate(d)}</span>
+            <span style={{ fontSize: "var(--ui-text-sm)", color: "var(--text-tertiary)", whiteSpace: "nowrap" }} title={e.fechaIngreso ? "Fecha de ingreso" : "Fecha de alta en el sistema"}>{shortDate(d)}</span>
           </div>
         );
       },
@@ -1201,7 +1201,11 @@ export default function HrPage() {
           {dashboardLoading && !dashboard ? (
             <SkeletonList rows={2} />
           ) : resumenVacio ? (
-            <EmptyState title="Aún no hay movimientos" description="Aquí se suman los permisos y las evaluaciones en cuanto registres el primero." />
+            <EmptyState
+              title="Aún no hay movimientos"
+              description="Aquí se suman los permisos y las evaluaciones en cuanto registres el primero."
+              action={<Button size="sm" variant="secondary" onClick={() => setTab("permisos")}>Ir a permisos</Button>}
+            />
           ) : dashboard ? (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 14 }}>
               <KpiCard label="Permisos por aprobar" value={dashboard.pendingLeaves} variant={dashboard.pendingLeaves > 0 ? "warning" : "positive"} hint="Ver y resolver" onClick={() => setTab("permisos")} />

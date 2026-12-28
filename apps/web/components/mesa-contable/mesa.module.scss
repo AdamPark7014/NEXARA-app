@@ -138,6 +138,11 @@
     cursor: not-allowed;
     opacity: 0.55;
   }
+
+  /* Con ratón, el alto de los demás campos de la mesa; con el dedo se queda el grande. */
+  @media (min-width: 1024px) and (pointer: fine) {
+    height: 36px;
+  }
 }
 
 .btnPrimary {

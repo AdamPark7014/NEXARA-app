@@ -664,6 +664,13 @@
     border-top: 1px solid var(--ui-border);
   }
 
+  /* La elegida se nota también aquí: el renglón con su raya de marca, como en escritorio. */
+  .stats > .stat[aria-pressed="true"],
+  .stats > .stat[data-selected="true"] {
+    background: var(--ui-elegido);
+    box-shadow: inset 3px 0 0 var(--ui-brand-text);
+  }
+
   .stats > .stat .statAccent,
   .stats > .stat .spark {
     display: none;
