@@ -51,15 +51,15 @@
   grid-template-columns: 112px minmax(0, 1fr) auto var(--lapiz, 32px);
   align-items: center;
   column-gap: var(--ui-s3);
-  min-height: 42px;
-  padding: 10px 0;
+  min-height: 44px;
+  padding: var(--ui-s2) 0;
   border-bottom: 1px solid var(--ui-border);
   min-width: 0;
 }
 
 /* El lápiz no engorda el renglón: su área de toque usa el aire de arriba y abajo. */
 .renglon:not([data-abierto="true"]) > .lapiz {
-  margin-block: -10px;
+  margin-block: calc(var(--ui-s2) * -1);
 }
 
 .renglon:last-child {
@@ -777,7 +777,7 @@ textarea.instruccion {
   }
 
   .mas {
-    margin-top: var(--ui-s1);
+    margin-top: var(--ui-s2);
   }
 }
 

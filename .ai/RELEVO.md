@@ -5,6 +5,11 @@
 
 
 
+- **2026-12-28 15:00 UTC · claude-code · hilo «Asignar con IA».** Vuelta completa de 11 tamaños con el diseño nuevo: 8/10, 0 bloqueos (informe `C:\dev\datos\capataz\nexara-asignar-ia-asignar\2026-12-28_0708`). Corregido, falta volver a medir. SIN DESPLEGAR.
+  - Web: renglones y opciones en la rejilla de 4 px (de 67 a 92 % en 820 y 1366) y «Más detalles» a 9 px del lápiz de arriba en táctil. Solo CSS.
+  - Capataz (`C:\dev\scripts\capataz`), dos mediciones equivocadas: apuntaba a «Cerrar» con el cajón todavía entrando (ahora espera a que terminen las animaciones que lo mueven, tope 1.5 s) y contaba como letra del cuerpo lo escrito en un `<textarea>`. Caso nuevo `prueba/cajon-entrando.html` (`node prueba/_cajon-rapida.mjs`), que sigue tachando al botón que no responde. La prueba completa (`prueba.mjs`) no se ha vuelto a correr: ocupa la máquina.
+  - CI 52309487507: API, web, Android y compilación de iPhone en verde; las pruebas unitarias de iPhone se cancelaron por otro push y las repite la 52314126390.
+  - Falta: repetir 820, 844, 1180, 1366, 1536, 1920, 2560 y 3440; capturas de Android; visto bueno de Adam.
 - **2026-12-28 13:45 UTC · claude-code · hilo «Asignar con IA».** Lo que marcaron dos revisores a ojo. EN MAIN, SIN DESPLEGAR.
   - Web: el botón que asigna va fijo en el pie del cajón (`barra` y `alTerminar` en `AsistenteIA`); con varias tarjetas, cada una empieza con «1 de 2 · persona»; lo opcional se dice opcional; el cliente que aún se pregunta sale «Por confirmar arriba»; lo que falta se dice una vez; el error trae «Reintentar»; al terminar dice a quién se le avisó y cierra con «Listo».
   - API: las indicaciones ya no traen «ajusta la cantidad» y el aviso dice «Falta decir cuántas cámaras son».
