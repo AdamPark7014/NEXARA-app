@@ -36,7 +36,6 @@ import mx.nexara.mobile.nativeapp.data.api.HallazgoDanoDto
 import mx.nexara.mobile.nativeapp.data.api.IncidenciaResumenDto
 import mx.nexara.mobile.nativeapp.data.api.IncidenciaVehiculoDto
 import mx.nexara.mobile.nativeapp.data.api.MomentoRegistradoDto
-import mx.nexara.mobile.nativeapp.data.api.MyActivityItemDto
 import mx.nexara.mobile.nativeapp.data.api.PersonaRefDto
 import mx.nexara.mobile.nativeapp.data.api.UnidadRefDto
 import mx.nexara.mobile.nativeapp.data.api.UsoDeActividadDto
@@ -229,11 +228,6 @@ class CapturasVehiculosGuiadaTest {
 
     // ── Captura guiada de 5 pasos ───────────────────────────────────────────
 
-    private val actividades = listOf(
-        MyActivityItemDto(id = 156, anNumber = "AN-0156", titulo = "Cableado de nodos, planta baja"),
-        MyActivityItemDto(id = 157, anNumber = "AN-0157", titulo = "Revisión de cámaras perimetrales"),
-    )
-
     @Composable
     private fun androidx.compose.foundation.layout.ColumnScope.Guiada(
         paso: Int,
@@ -245,7 +239,7 @@ class CapturasVehiculosGuiadaTest {
         completo: Boolean = false,
         aviso: String? = null,
         conActividad: Boolean = false,
-        actividad: Long? = null,
+        actividad: Pair<Long, String>? = null,
     ) {
         val miniatura = if (conVuelta) imagen(false, "Vuelta · frente").asImageBitmap() else null
         CapturaGuiadaPantalla(
@@ -253,7 +247,7 @@ class CapturasVehiculosGuiadaTest {
             vueltaMiniatura = miniatura, vueltaDuracionSeg = if (conVuelta) 14.3 else null, procesandoVuelta = false,
             fotos = fotos.associateWith { imagen(false, CapturaGuiadaRules.etiqueta(it)).asImageBitmap() },
             km = km, onKm = {}, nivel = nivel, onNivel = {}, lectura = lectura, kmAnterior = 48215,
-            actividades = if (conActividad) actividades else null, actividadId = actividad, onActividad = {},
+            pideActividad = conActividad, actividad = actividad, onActividad = {},
             completo = completo, aviso = aviso, error = null, enviando = false,
             onGrabar = {}, onTomarFoto = {}, onAtras = {}, onSiguiente = {},
         )
@@ -266,7 +260,7 @@ class CapturasVehiculosGuiadaTest {
     // seguir» ya puesto, un estado que la app no enseña antes de intentar (con «Siguiente» apagado no hay cómo provocarlo).
     @Test fun guiadaPaso4SinFotoClaro() = capturar("10-captura-paso4-sin-foto", false) { Guiada(4, conVuelta = true) }
     @Test fun guiadaPaso5LeidoClaro() = capturar("10-captura-paso5-lectura", false) {
-        Guiada(5, conVuelta = true, fotos = listOf("km-gasolina"), km = "48227", nivel = "3/4", lectura = LecturaTablero.LEIDA, completo = true, conActividad = true, actividad = 156)
+        Guiada(5, conVuelta = true, fotos = listOf("km-gasolina"), km = "48227", nivel = "3/4", lectura = LecturaTablero.LEIDA, completo = true, conActividad = true, actividad = 156L to "AN-0156 · Cableado de nodos, planta baja")
     }
     @Test fun guiadaPaso5OscuroSinLectura() = capturar("10-captura-paso5-sin-lectura", true) {
         Guiada(5, conVuelta = true, fotos = listOf("km-gasolina"), km = "", nivel = null, lectura = LecturaTablero.NO_SE_PUDO, completo = false)
