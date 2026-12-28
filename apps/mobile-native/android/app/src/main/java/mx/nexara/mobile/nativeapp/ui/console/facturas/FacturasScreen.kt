@@ -134,7 +134,7 @@ fun FacturasScreen(
                 } else {
                     item(key = "lista") {
                         NxGrupo {
-                            mx.nexara.mobile.nativeapp.ui.enterprise.NxAbrirPrimero(visibles.firstOrNull()?.id, onAbrir)
+                            mx.nexara.mobile.nativeapp.ui.enterprise.NxAbrirPrimero(visibles.firstOrNull()?.id, abrir = onAbrir)
                             visibles.forEachIndexed { i, f ->
                                 FilaDeFactura(f, separador = i < visibles.lastIndex, onAbrir = { f.id?.let(onAbrir) })
                             }

@@ -178,7 +178,7 @@ internal fun FichaDelPrestamo(
 
     val prestados = if (state.gestiona) PrestamosRules.prestados(state.filas) else emptyList()
     if (alLado) {
-        NxAbrirPrimero(prestados.firstOrNull()?.id, onAbrir)
+        NxAbrirPrimero(prestados.firstOrNull()?.id, abrir = onAbrir)
         // Nadie trae nada: la lista usa todo el ancho.
         NxSoloLista(state.cargado && prestados.isEmpty())
     }

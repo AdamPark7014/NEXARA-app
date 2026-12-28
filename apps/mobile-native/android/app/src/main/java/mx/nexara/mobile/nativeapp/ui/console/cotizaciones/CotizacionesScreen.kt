@@ -166,7 +166,7 @@ fun CotizacionesScreen(
                     secciones.forEach { (seccion, filas) ->
                         item(key = "seccion-${seccion.name}") {
                             NxGrupo(titulo = seccion.titulo) {
-                                if (seccion == secciones.first().first) mx.nexara.mobile.nativeapp.ui.enterprise.NxAbrirPrimero(filas.firstOrNull()?.id, onAbrirCotizacion)
+                                if (seccion == secciones.first().first) mx.nexara.mobile.nativeapp.ui.enterprise.NxAbrirPrimero(filas.firstOrNull()?.id, abrir = onAbrirCotizacion)
                                 filas.forEachIndexed { i, cotizacion ->
                                     FilaDeCotizacion(
                                         cotizacion = cotizacion,

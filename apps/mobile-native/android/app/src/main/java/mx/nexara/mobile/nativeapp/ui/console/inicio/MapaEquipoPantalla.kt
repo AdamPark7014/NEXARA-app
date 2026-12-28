@@ -72,6 +72,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxMapaModuloSpec
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPinMapa
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPinTipo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPuntoMapa
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPresencia
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes

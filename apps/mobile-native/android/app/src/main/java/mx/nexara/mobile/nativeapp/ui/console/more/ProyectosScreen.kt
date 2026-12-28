@@ -275,7 +275,7 @@ fun ProyectosScreen(
                     // Un solo grupo, como en iOS; el chip elegido ya dice qué lista es y cuántos hay.
                     item(key = "lista") {
                         NxGrupo {
-                            mx.nexara.mobile.nativeapp.ui.enterprise.NxAbrirPrimero(visibles.firstOrNull()?.id, onOpenProyecto)
+                            mx.nexara.mobile.nativeapp.ui.enterprise.NxAbrirPrimero(visibles.firstOrNull()?.id, abrir = onOpenProyecto)
                             visibles.forEachIndexed { i, proyecto ->
                                 FilaDeProyecto(
                                     proyecto,

@@ -128,11 +128,11 @@ object OperativoRules {
     private val MEXICO = java.time.ZoneId.of("America/Mexico_City")
 
     /** El día en México de un momento del servidor. */
-    private fun fechaMexico(iso: String?): java.time.LocalDate? =
+    private fun diaMexico(iso: String?): java.time.LocalDate? =
         iso?.let { runCatching { java.time.Instant.parse(it).atZone(MEXICO).toLocalDate() }.getOrNull() }
 
     /** «15 dic», en hora de México; vacío si no se lee. */
-    fun diaCorto(iso: String?): String = fechaMexico(iso)?.let { "${it.dayOfMonth} ${MESES[it.monthValue - 1]}" }.orEmpty()
+    fun diaCorto(iso: String?): String = diaMexico(iso)?.let { "${it.dayOfMonth} ${MESES[it.monthValue - 1]}" }.orEmpty()
 
     /** «última venta 12 dic», «cotización enviada 10 dic»: lo más reciente con ese cliente. */
     fun loUltimo(u: UltimoMovimientoDto?): String? {
@@ -154,7 +154,7 @@ object OperativoRules {
 
     /** «Cliente final desde octubre», y con el año si no es este. */
     fun desdeCuando(iso: String?, hoy: String): String {
-        val f = fechaMexico(iso) ?: return "Cliente final"
+        val f = diaMexico(iso) ?: return "Cliente final"
         val anio = if (hoy.take(4) == f.year.toString()) "" else " de ${f.year}"
         return "Cliente final desde ${MESES_LARGOS[f.monthValue - 1]}$anio"
     }
