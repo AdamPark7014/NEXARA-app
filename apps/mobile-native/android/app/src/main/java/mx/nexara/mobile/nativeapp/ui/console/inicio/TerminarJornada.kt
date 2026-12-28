@@ -54,7 +54,7 @@ object TerminarJornadaRules {
         return "Si sigues: " + partes.joinToString(" y ") + "."
     }
 
-    /** A cuál lleva «Mejor terminar la actividad»: la que corre o, si ninguna, la que vence. */
+    /** A cuál lleva «Terminar la actividad»: la que corre o, si ninguna, la que vence. */
     fun actividadParaTerminar(riesgo: RiesgoSalidaDto?): Long? =
         (riesgo?.corriendo.orEmpty() + riesgo?.porCerrar.orEmpty()).firstOrNull { it.id > 0 }?.id
 
@@ -89,7 +89,8 @@ object TerminarJornadaRules {
 internal fun TerminarJornadaContenido(
     riesgo: RiesgoSalidaDto?,
     cargando: Boolean,
-    onTerminarActividad: (() -> Unit)?,
+    /** Con una actividad abierta el botón grande es terminarla; cerrar así queda como segunda opción. */
+    onCerrarIgual: (() -> Unit)?,
 ) {
     val c = NxTheme.colors
     val nota = TerminarJornadaRules.textoSiSigues(riesgo)
@@ -121,8 +122,8 @@ internal fun TerminarJornadaContenido(
                     .padding(12.dp),
             )
         }
-        if (nota != null && onTerminarActividad != null) {
-            NxSecondaryButton("Mejor terminar la actividad", onClick = onTerminarActividad, modifier = Modifier.fillMaxWidth())
+        if (nota != null && onCerrarIgual != null) {
+            NxSecondaryButton("Cerrar jornada", onClick = onCerrarIgual, modifier = Modifier.fillMaxWidth(), contentColor = c.dangerText)
         }
     }
 }
@@ -144,29 +145,31 @@ internal fun TerminarJornadaHoja(
         riesgo = vm.riesgoSalida()
         cargando = false
     }
-    val actividad = TerminarJornadaRules.actividadParaTerminar(riesgo)
+    val actividad = TerminarJornadaRules.actividadParaTerminar(riesgo).takeIf { TerminarJornadaRules.textoSiSigues(riesgo) != null }
+    val cerrarJornada = {
+        onCerrar()
+        onConfirmar()
+    }
+    val terminar: (() -> Unit)? = if (actividad != null && onTerminarActividad != null) {
+        {
+            onCerrar()
+            onTerminarActividad(actividad)
+        }
+    } else {
+        null
+    }
     NxSheet(
         onDismiss = onCerrar,
         titulo = "Tu salida",
-        etiquetaAccion = "Cerrar jornada",
-        onAccion = {
-            onCerrar()
-            onConfirmar()
-        },
+        etiquetaAccion = if (terminar != null) "Terminar la actividad" else "Cerrar jornada",
+        onAccion = terminar ?: cerrarJornada,
         accionHabilitada = !cargando,
         motivoDeshabilitada = "Revisando qué se detiene…",
     ) {
         TerminarJornadaContenido(
             riesgo = riesgo,
             cargando = cargando,
-            onTerminarActividad = if (actividad != null && onTerminarActividad != null) {
-                {
-                    onCerrar()
-                    onTerminarActividad(actividad)
-                }
-            } else {
-                null
-            },
+            onCerrarIgual = cerrarJornada.takeIf { terminar != null },
         )
     }
 }

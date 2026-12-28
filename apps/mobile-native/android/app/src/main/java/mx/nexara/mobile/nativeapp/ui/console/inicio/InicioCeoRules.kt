@@ -46,7 +46,7 @@ object InicioCeoRules {
                 (r.total - r.sinEntrada).coerceAtLeast(0)
             },
             total = r.total,
-            trabajando = r.trabajando,
+            trabajando = r.trabajando - r.porEmpezar,
             sinActividad = r.sinNada,
             atrasadas = r.atrasados,
         )

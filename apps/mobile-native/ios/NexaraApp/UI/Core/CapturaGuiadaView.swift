@@ -763,7 +763,7 @@ struct CapturaGuiadaView: View {
 
     /// Salida de inventario: la API pide la actividad a la que va la unidad.
     private var selectorActividad: some View {
-        CampoActividadDelGasto(elegidas: actividadElegida, habilitado: !modelo.enviando)
+        CampoActividadDelGasto(elegidas: actividadElegida, habilitado: !modelo.enviando, proponer: true)
     }
 
     private var actividadElegida: Binding<[ActividadAsignable]> {

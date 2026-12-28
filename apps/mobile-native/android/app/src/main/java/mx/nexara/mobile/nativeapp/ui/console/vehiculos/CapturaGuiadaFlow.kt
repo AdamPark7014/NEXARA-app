@@ -541,6 +541,7 @@ private fun PasoKmYGasolina(
                 elegidas = listOfNotNull(actividad?.let { (id, titulo) -> ActividadAsignableDto(id = id, titulo = titulo) }),
                 onCambio = { lista -> onActividad(lista.firstOrNull()?.let { it.id to AsignarRules.tituloDe(it) }) },
                 habilitado = true,
+                proponer = true,
             )
         }
     }

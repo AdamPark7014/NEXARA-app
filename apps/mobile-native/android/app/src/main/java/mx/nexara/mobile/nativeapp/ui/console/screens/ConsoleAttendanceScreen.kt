@@ -765,7 +765,7 @@ fun ConsoleAttendanceScreen(
     contentPadding: PaddingValues = PaddingValues(NxMedidas.MargenLateral),
     /** `comidas` abre la pestaña de hora de comida (/erp/asistencias?tab=comidas). */
     initialTab: String? = null,
-    /** «Mejor terminar la actividad» de la hoja de salida. */
+    /** «Terminar la actividad» de la hoja de salida. */
     onTerminarActividad: ((Long) -> Unit)? = null,
     /** «Ver mis actividades» desde la hoja del motivo cuando la API dice que sí tiene pendientes. */
     onVerActividades: (() -> Unit)? = null,

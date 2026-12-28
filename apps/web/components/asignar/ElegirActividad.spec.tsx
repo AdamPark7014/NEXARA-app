@@ -5,15 +5,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import ElegirActividad, { type ActividadElegida } from "./ElegirActividad";
 
 const api = vi.hoisted(() => ({ buscarActividades: vi.fn(), fetchOpcionesAsignar: vi.fn() }));
+const almacen = vi.hoisted(() => ({ listarMisActividadesParaHerramienta: vi.fn() }));
 const equipo = vi.hoisted(() => ({ createPeerRequest: vi.fn() }));
 vi.mock("@/lib/asignaciones-api", () => api);
 vi.mock("@/lib/peer-requests-api", () => equipo);
+vi.mock("@/lib/almacen-api", () => almacen);
 
 const ACT = { id: 90, folio: "AN-90", titulo: "Montar cámaras", fecha: null, de: "Torre Sur", proyectoId: 3, responsable: "Pablo Nieto" };
 
-function Hoja() {
+function Hoja({ proponer = false }: { proponer?: boolean }) {
   const [elegidas, setElegidas] = useState<ActividadElegida[]>([]);
-  return <ElegirActividad token="t" elegidas={elegidas} onChange={setElegidas} />;
+  return <ElegirActividad token="t" proponer={proponer} elegidas={elegidas} onChange={setElegidas} />;
 }
 
 /** Adam, 28-12-2026: todo viático y vehículo va ligado a una actividad; si no está, se le pide al superior. */
@@ -29,6 +31,19 @@ describe("Elegir la actividad de un gasto", () => {
     await user.click(await screen.findByRole("button", { name: /Montar cámaras.*Torre Sur · Pablo Nieto · AN-90/ }));
     expect(screen.getByRole("button", { name: "Quitar Montar cámaras" })).toBeInTheDocument();
     expect(screen.queryByLabelText("Buscar actividades")).toBeNull();
+  });
+
+  it("propone la única que trae corriendo, y con dos no adivina", async () => {
+    api.buscarActividades.mockResolvedValue([ACT]);
+    const mia = { id: 7, anNumber: "AN-7", titulo: "Configurar el grabador", enCurso: true };
+    almacen.listarMisActividadesParaHerramienta.mockResolvedValue([mia, { ...mia, id: 8, enCurso: false }]);
+    const { unmount } = render(<Hoja proponer />);
+    expect(await screen.findByRole("button", { name: "Quitar Configurar el grabador" })).toBeInTheDocument();
+    unmount();
+    almacen.listarMisActividadesParaHerramienta.mockResolvedValue([mia, { ...mia, id: 8 }]);
+    render(<Hoja proponer />);
+    await screen.findByRole("button", { name: /Montar cámaras/ });
+    expect(screen.queryByRole("button", { name: /^Quitar/ })).toBeNull();
   });
 
   it("si no está, la solicita a quien la crea", async () => {

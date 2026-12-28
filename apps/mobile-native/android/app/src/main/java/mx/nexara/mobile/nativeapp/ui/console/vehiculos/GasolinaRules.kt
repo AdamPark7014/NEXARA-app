@@ -12,6 +12,11 @@ import kotlin.math.round
  */
 object GasolinaRules {
 
+    /** El acceso «Cargar gasolina» de Inicio: Vehículos abre directo la carga de la unidad que traes. */
+    var cargarAlAbrir: Boolean = false
+
+    const val SIN_UNIDAD = "Primero registra la salida del vehículo; después cargas la gasolina"
+
     /** Lo que mide el rendimiento de una carga anterior. */
     data class CargaPrevia(val odometro: Int, val litros: Double, val tanqueLleno: Boolean)
 

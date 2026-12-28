@@ -300,6 +300,7 @@ fun ChecklistVehiculoFlow(
                                     aviso = null
                                 },
                                 habilitado = !enviando,
+                                proponer = true,
                             )
                         }
                     }

@@ -9,6 +9,8 @@ struct CampoActividadDelGasto: View {
     var varias = false
     /// Un gasto se captura después: también ofrece lo terminado hace poco.
     var terminadas = false
+    /// Propone la que trae corriendo; se puede cambiar. No al asignarle a otra persona: su trabajo es otro.
+    var proponer = false
 
     @State private var eligiendo = false
 
@@ -37,6 +39,10 @@ struct CampoActividadDelGasto: View {
                     onClick: abrir
                 )
             }
+        }
+        .task {
+            guard proponer, elegidas.isEmpty, let suya = await HerramientasRepository.shared.actividadEnCurso(), elegidas.isEmpty else { return }
+            elegidas = [suya]
         }
         .sheet(isPresented: $eligiendo) {
             HojaBuscarActividad(elegidas: elegidas, terminadas: terminadas, onElegir: elegir)

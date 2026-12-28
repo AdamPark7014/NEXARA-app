@@ -254,6 +254,8 @@ fun ActivityDetailScreen(
         { accion -> if (accion == null || !accion.sameLook(dockEvidencias)) dockEvidencias = accion }
     }
 
+    var revisionEnDock by remember(activity.id) { mutableStateOf<RevisionEnDock?>(null) }
+
     fun iniciar() {
         scope.launch {
             iniciando = true
@@ -308,6 +310,8 @@ fun ActivityDetailScreen(
         fotosRequeridas = photoRequired,
     )
     val pausable = sesion != null && !despachador && SesionActividadRules.puedePausar(sesion, detail.estatus)
+    // Quien revisa y no captura decide desde la barra fija, con las fotos a la vista.
+    val decideEnDock = !captura && dockDetalle == null && !pausable
     val pausar = DockSecondary(label = "Pausar", icon = Icons.Outlined.Pause, onClick = { pausando = true })
 
     Scaffold(
@@ -320,7 +324,15 @@ fun ActivityDetailScreen(
             val dockSesion = dockDetalle?.takeIf {
                 it.kind == ActivityDockRules.Kind.INICIAR || it.kind == ActivityDockRules.Kind.REANUDAR
             }
-            if (selectedTab == ACTIVITY_TAB_EVIDENCIAS && dockSesion == null) {
+            val revision = revisionEnDock.takeIf { decideEnDock && selectedTab == ACTIVITY_TAB_EVIDENCIAS }
+            if (revision != null) {
+                ActivityDock(
+                    label = "Aprobar",
+                    icon = NxGlyph.APPROVED.icon,
+                    onPrimary = revision.aprobar,
+                    secondary = listOf(DockSecondary(label = "Devolver", icon = NxGlyph.RETURNED.icon, onClick = revision.devolver)),
+                )
+            } else if (selectedTab == ACTIVITY_TAB_EVIDENCIAS && dockSesion == null) {
                 dockEvidencias?.let { d ->
                     ActivityDock(
                         label = d.label,
@@ -664,7 +676,13 @@ fun ActivityDetailScreen(
                     if (loadingDetail) {
                         NxSkeletonList(itemCount = 3, itemHeight = 96.dp, modifier = Modifier.padding(16.dp))
                     } else {
-                        ActivityEvidenciasTab(activity = detail, onCambioDeEstado = { recargaCallada = true; recarga++ }, dockHost = dockHost)
+                        ActivityEvidenciasTab(
+                            activity = detail,
+                            onCambioDeEstado = { recargaCallada = true; recarga++ },
+                            dockHost = dockHost,
+                            onRevisionEnDock = { revisionEnDock = it },
+                            decideEnDock = decideEnDock,
+                        )
                         // Al volver a Detalle, la lista de pasos refleja lo capturado aquí.
                         LaunchedEffect(dockEvidencias?.label) { flowTick++ }
                     }

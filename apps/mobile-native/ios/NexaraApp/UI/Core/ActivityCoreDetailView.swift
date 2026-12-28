@@ -54,6 +54,7 @@ struct ActivityCoreDetailView: View {
     @State private var flowTick = 0
     /// Lo que publica el flujo de captura mientras la pestaña Evidencias está en pantalla.
     @State private var dockEvidencias: EvidenceDockAction?
+    @State private var revisionEnDock: RevisionEnDock?
     @State private var iniciando = false
     @State private var reanudando = false
     @State private var dockError: String?
@@ -1010,7 +1011,13 @@ struct ActivityCoreDetailView: View {
                 }
                 if !laHaceSolo {
                     NxPanelShell {
-                        TeamEvidenceView(activityId: activityId, refreshToken: teamRefresh, onRevisada: { recarga += 1 })
+                        TeamEvidenceView(
+                            activityId: activityId,
+                            refreshToken: teamRefresh,
+                            onRevisada: { recarga += 1 },
+                            onRevisionEnDock: { revisionEnDock = $0 },
+                            decideEnDock: decideEnDock
+                        )
                     }
                 }
                 Spacer().frame(height: NxSpacing.xl)
@@ -1097,7 +1104,14 @@ struct ActivityCoreDetailView: View {
         if !raw.isEmpty {
             let detalle = dockDetalle
             let dockSesion: ActivityDockRules.Dock? = (detalle?.kind == .iniciar || detalle?.kind == .reanudar) ? detalle : nil
-            if tab == .evidencias && dockSesion == nil, let accion = dockEvidencias {
+            if tab == .evidencias, decideEnDock, let revision = revisionEnDock {
+                ActivityDockBar(
+                    label: "Aprobar",
+                    systemImage: "checkmark.circle",
+                    secondary: [ActivityDockSecondary(label: "Devolver", systemImage: "arrow.uturn.backward", action: revision.devolver)],
+                    onPrimary: revision.aprobar
+                )
+            } else if tab == .evidencias && dockSesion == nil, let accion = dockEvidencias {
                 // La ayuda del paso ya está como subtítulo del paso (en la lista de Evidencias).
                 ActivityDockBar(
                     label: accion.label,
@@ -1128,6 +1142,9 @@ struct ActivityCoreDetailView: View {
             }
         }
     }
+
+    /// Quien revisa y no captura decide desde la barra fija, con las fotos a la vista.
+    private var decideEnDock: Bool { !captura && dockDetalle == nil && !pausable }
 
     private var pausarSecundaria: ActivityDockSecondary {
         ActivityDockSecondary(label: "Pausar", systemImage: "pause") { pedirPausa() }

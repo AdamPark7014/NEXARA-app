@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Alert, Button, Field, FilterChip, Input, LinkButton, SearchInput, Textarea } from "@/components/base";
 import { buscarActividades, fetchOpcionesAsignar, type ActividadAsignable } from "@/lib/asignaciones-api";
+import { listarMisActividadesParaHerramienta } from "@/lib/almacen-api";
 import { formatApiError } from "@/lib/erp-api";
 import { createPeerRequest } from "@/lib/peer-requests-api";
 import s from "./ElegirActividad.module.css";
@@ -25,6 +26,7 @@ export default function ElegirActividad({
   onChange,
   varias = false,
   terminadas = false,
+  proponer = false,
   error,
   disabled,
 }: {
@@ -34,6 +36,8 @@ export default function ElegirActividad({
   varias?: boolean;
   /** Un gasto se captura después: también ofrece lo terminado hace poco. */
   terminadas?: boolean;
+  /** Propone la que trae corriendo; se puede quitar. No al asignarle a otra persona: su trabajo es otro. */
+  proponer?: boolean;
   error?: string | null;
   disabled?: boolean;
 }) {
@@ -44,6 +48,26 @@ export default function ElegirActividad({
   const [vuelta, setVuelta] = useState(0);
   const [solicitando, setSolicitando] = useState(false);
   const buscando = varias || elegidas.length === 0;
+  const actual = useRef({ elegidas, onChange });
+  useEffect(() => {
+    actual.current = { elegidas, onChange };
+  });
+
+  // Con dos a la vez, ninguna, o sin poder leerlas, la elige la persona.
+  useEffect(() => {
+    if (!proponer) return;
+    let vivo = true;
+    listarMisActividadesParaHerramienta(token)
+      .then((mias) => {
+        const corriendo = mias.filter((a) => a.enCurso);
+        if (!vivo || corriendo.length !== 1 || actual.current.elegidas.length) return;
+        actual.current.onChange([{ id: corriendo[0].id, titulo: corriendo[0].titulo, folio: corriendo[0].anNumber }]);
+      })
+      .catch(() => undefined);
+    return () => {
+      vivo = false;
+    };
+  }, [proponer, token]);
 
   useEffect(() => {
     if (!buscando) return;

@@ -150,7 +150,7 @@ class CapturasSalidaTest {
                     TerminarJornadaContenido(
                         riesgo = RiesgoSalidaDto(listOf(a), listOf(a)),
                         cargando = false,
-                        onTerminarActividad = {},
+                        onCerrarIgual = {},
                     )
                 }
             }
@@ -208,7 +208,7 @@ class CapturasSalidaTest {
                         TerminarJornadaContenido(
                             riesgo = RiesgoSalidaDto(),
                             cargando = false,
-                            onTerminarActividad = null,
+                            onCerrarIgual = null,
                         )
                     }
                 }

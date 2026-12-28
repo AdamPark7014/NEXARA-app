@@ -84,9 +84,11 @@ class ActividadesListaRulesTest {
                 persona(3, "sin_actividad"),
                 persona(4, "sin_actividad", entrada, salida = "2026-12-18T20:00:00.000Z"),
                 persona(5, "libre", entrada),
+                persona(6, "activo", entrada, abierta = TeamBoardOpenActivityDto(id = 9, titulo = "Plan de mañana")),
             ),
             ahora,
         )
+        assertEquals(listOf(6L), g.porEmpezar.map { it.id })
         assertEquals(listOf(2L, 3L), g.necesitan.map { it.id })
         assertEquals(listOf(1L), g.trabajando.map { it.id })
         assertEquals(listOf(4L, 5L), g.demas.map { it.id })

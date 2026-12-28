@@ -671,7 +671,7 @@ private fun JornadaHero(
     state: AttendanceUiState,
     onComida: () -> Unit,
     onVerJornada: () -> Unit,
-    /** «Mejor terminar la actividad» de la hoja de salida. */
+    /** «Terminar la actividad» de la hoja de salida. */
     onTerminarActividad: (Long) -> Unit,
     /** Festivo que le toca laborar: su horario arriba y, sin entrada, su botón la sustituye. */
     festivo: FestivoDto? = null,

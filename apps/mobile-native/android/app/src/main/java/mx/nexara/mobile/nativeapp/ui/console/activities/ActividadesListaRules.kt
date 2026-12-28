@@ -102,7 +102,7 @@ object ActividadesListaRules {
             val abierta = user.openActivities.orEmpty().firstOrNull()
             val lugar = abierta?.cliente?.trim()?.takeIf { it.isNotEmpty() } ?: abierta?.proyecto?.trim()?.takeIf { it.isNotEmpty() }
             val texto = listOfNotNull(lugar, EquipoEstado.queHace(user)).joinToString(" · ")
-            if ((user.enCorreccion ?: 0) > 0) Linea("Corrigiendo · $texto", NxTone.Warning) else Linea(if (user.activityStartedAt == null && avance(user) == null) "Por empezar · $texto" else texto)
+            if ((user.enCorreccion ?: 0) > 0) Linea("Corrigiendo · $texto", NxTone.Warning) else Linea(if (porEmpezar(user)) "Por empezar · $texto" else texto)
         }
         EquipoAro.LIBRE -> Linea(haceDe(user.idleSinceAt, ahora)?.let { "Terminó hace $it" } ?: "Acaba de terminar")
         EquipoAro.SIN_ACTIVIDAD -> when (EquipoEstado.motivoSinActividad(user)) {
@@ -111,6 +111,10 @@ object ActividadesListaRules {
             else -> Linea(haceDe(user.idleSinceAt, ahora)?.let { "Sin actividad hace $it" } ?: "Sin actividad", NxTone.Warning)
         }
     }
+
+    /** Ya se la asignaron, pero nadie la ha iniciado: no está «trabajando». */
+    fun porEmpezar(user: TeamBoardUserDto): Boolean =
+        EquipoEstado.aro(user.status) == EquipoAro.TRABAJANDO && !user.openActivities.isNullOrEmpty() && user.activityStartedAt == null && avance(user) == null
 
     /** Lo de la derecha de quien trabaja: «50 %», «en pausa» o «en curso»; `null` si no hay dato. */
     fun avance(user: TeamBoardUserDto): String? {
@@ -122,17 +126,25 @@ object ActividadesListaRules {
     }
 
     /**
-     * El equipo de hoy en tres listas, sin que falte ni se repita nadie: quién necesita algo (primero el más atrasado), quién trabaja y los
-     * demás (libres y quien ya salió).
+     * El equipo de hoy en cuatro listas, sin que falte ni se repita nadie: quién necesita algo (primero el más atrasado), quién trabaja,
+     * quién tiene trabajo sin iniciar y los demás (libres y quien ya salió).
      */
-    data class Grupos(val necesitan: List<TeamBoardUserDto>, val trabajando: List<TeamBoardUserDto>, val demas: List<TeamBoardUserDto>)
+    data class Grupos(
+        val necesitan: List<TeamBoardUserDto>,
+        val trabajando: List<TeamBoardUserDto>,
+        val porEmpezar: List<TeamBoardUserDto>,
+        val demas: List<TeamBoardUserDto>,
+    ) {
+        val primera: TeamBoardUserDto? get() = (necesitan + trabajando + porEmpezar + demas).firstOrNull()
+    }
 
     fun grupos(users: List<TeamBoardUserDto>, ahora: Instant = NxReloj.ahora()): Grupos {
         val a = EquipoEstado.atencionEquipo(users, ahora)
         val necesitan = a.atrasados.map { it.persona } + a.sinNada.map { it.persona } + a.sinEntrada.map { it.persona }
         val ya = necesitan.map { it.id }.toSet()
-        val (trabajando, demas) = users.filter { it.id !in ya }.partition { EquipoEstado.aro(it.status) == EquipoAro.TRABAJANDO }
-        return Grupos(necesitan, trabajando, demas)
+        val (conTrabajo, demas) = users.filter { it.id !in ya }.partition { EquipoEstado.aro(it.status) == EquipoAro.TRABAJANDO }
+        val (porEmpezar, trabajando) = conTrabajo.partition(::porEmpezar)
+        return Grupos(necesitan, trabajando, porEmpezar, demas)
     }
 
     // ── Renglón de una que yo repartí ───────────────────────────────────────

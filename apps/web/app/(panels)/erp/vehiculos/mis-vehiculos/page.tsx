@@ -220,7 +220,7 @@ export default function MisVehiculosPage() {
       )}
 
       <Modal open={Boolean(captura)} onClose={() => (enviando ? undefined : setCaptura(null))} title={captura?.titulo} maxWidth={620}>
-        {captura?.pideActividad ? <ElegirActividad token={token} elegidas={actividad} onChange={setActividad} disabled={enviando} /> : null}
+        {captura?.pideActividad ? <ElegirActividad token={token} proponer elegidas={actividad} onChange={setActividad} disabled={enviando} /> : null}
         {captura ? (
           <VehicleCheckoutForm
             mode={captura.modo}

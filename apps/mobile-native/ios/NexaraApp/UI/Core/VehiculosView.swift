@@ -160,6 +160,7 @@ struct VehiculosView: View {
         }
         .task {
             await cargar()
+            cargarGasolinaDelAcceso()
         }
         // Aparte, para que una API lenta con el interruptor no atrase la lista.
         .task { await cargarInterruptor() }
@@ -542,6 +543,18 @@ struct VehiculosView: View {
         await cargarPrestamos()
     }
 
+    /// «Cargar gasolina» de Inicio: directo a la carga; sin unidad afuera se dice qué falta.
+    @MainActor
+    private func cargarGasolinaDelAcceso() {
+        guard GasolinaRules.cargarAlAbrir, error == nil else { return }
+        GasolinaRules.cargarAlAbrir = false
+        guard let activa = datos.activa, let req = GasolinaRequest(activa) else {
+            mensaje = GasolinaRules.sinUnidad
+            return
+        }
+        gasolina = req
+    }
+
     @MainActor
     private func cargarPrestamos() async {
         guard RevisionVehiculosRules.puedeRevisar(session.currentUser) else {
@@ -583,6 +596,21 @@ private struct GasolinaRequest: Identifiable {
     let vehiculo: String
     /// El préstamo en uso (no inventario): la carga va a él con foto del ticket o de la bomba.
     var prestamoId: Int? = nil
+
+    /// Solo con el vehículo afuera, y sin id (una solicitud sin inventario) no hay ficha que abrir.
+    init?(_ activa: AsignacionActiva) {
+        guard activa.requiereDevolucion, let unidad = activa.vehiculo?.id, unidad > 0 else { return nil }
+        vehicleId = unidad
+        vehiculo = Self.nombre(activa)
+        prestamoId = activa.esInventario ? nil : activa.id
+    }
+
+    static func nombre(_ activa: AsignacionActiva) -> String {
+        let partes = [activa.vehiculo?.nombre ?? "", activa.vehiculo?.placas ?? ""]
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        return partes.isEmpty ? "Vehículo asignado" : partes.joined(separator: " · ")
+    }
 }
 
 /// Una entrada del «+».
@@ -662,12 +690,7 @@ private struct AsignacionActivaCard: View {
     private var esPrestamo: Bool { activa.id > 0 && !activa.esInventario }
     private var tarde: Bool { PrestamosReglas.vaTarde(activa, ahora: NxClock.now) }
 
-    private var nombre: String {
-        let partes = [activa.vehiculo?.nombre ?? "", activa.vehiculo?.placas ?? ""]
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty }
-        return partes.isEmpty ? "Vehículo asignado" : partes.joined(separator: " · ")
-    }
+    private var nombre: String { GasolinaRequest.nombre(activa) }
 
     private var fechas: String? {
         FlotillaRules.rango(inicio: activa.inicio, fin: activa.fin)
@@ -725,8 +748,7 @@ private struct AsignacionActivaCard: View {
 
     var body: some View {
         // Solo con el vehículo afuera, y sin id (una solicitud sin inventario) no hay ficha que abrir.
-        let vehicleId = activa.vehiculo?.id ?? 0
-        let puedeCargarGasolina = activa.requiereDevolucion && vehicleId > 0
+        let carga = GasolinaRequest(activa)
 
         NxProtagonista(spacing: NxSpacing.xs) {
             HStack(alignment: .center, spacing: NxSpacing.s) {
@@ -799,15 +821,9 @@ private struct AsignacionActivaCard: View {
                             NxPrimaryButton(FlotillaRules.accionRegistrarRegreso, fullWidth: true) { onAccion(regresoRequest) }
                         }
                     }
-                    if puedeCargarGasolina {
+                    if let carga {
                         // Nivel 3 (solo texto): sale unas veces por viaje; el botón grande es registrar el regreso.
-                        NxTextButton("Cargar gasolina") {
-                            onGasolina(GasolinaRequest(
-                                vehicleId: vehicleId,
-                                vehiculo: nombre,
-                                prestamoId: activa.esInventario ? nil : activa.id
-                            ))
-                        }
+                        NxTextButton("Cargar gasolina") { onGasolina(carga) }
                         .frame(maxWidth: .infinity)
                     }
                 }

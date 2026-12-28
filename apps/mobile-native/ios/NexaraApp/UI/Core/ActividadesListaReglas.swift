@@ -93,8 +93,7 @@ enum ActividadesListaReglas {
             let lugar = ActividadesTexto.limpio(abierta?.cliente) ?? ActividadesTexto.limpio(abierta?.proyecto)
             let texto = [lugar, ActividadesEquipo.queHace(user)].compactMap { $0 }.joined(separator: " · ")
             if (user.enCorreccion ?? 0) > 0 { return Linea(texto: "Corrigiendo · \(texto)", tono: .warning) }
-            // Ya se la asignaron, pero nadie la ha iniciado: no está «trabajando».
-            return Linea(texto: user.activityStartedAt == nil && avance(user) == nil ? "Por empezar · \(texto)" : texto)
+            return Linea(texto: porEmpezar(user) ? "Por empezar · \(texto)" : texto)
         case .libre:
             guard let minutos = ActividadesTexto.minutosDesde(user.idleSinceAt, ahora: ahora), minutos >= 1 else {
                 return Linea(texto: "Acaba de terminar")
@@ -115,6 +114,12 @@ enum ActividadesListaReglas {
         }
     }
 
+    /// Ya se la asignaron, pero nadie la ha iniciado: no está «trabajando».
+    static func porEmpezar(_ user: TeamBoardUser) -> Bool {
+        ActividadesEquipo.aro(user.status) == .trabajando && !(user.openActivities ?? []).isEmpty
+            && user.activityStartedAt == nil && avance(user) == nil
+    }
+
     /// Lo de la derecha de quien trabaja: «50 %», «en pausa» o «en curso»; nil si no hay dato.
     static func avance(_ user: TeamBoardUser) -> String? {
         guard let abierta = user.openActivities?.first else { return nil }
@@ -123,11 +128,12 @@ enum ActividadesListaReglas {
         return abierta.enCurso == true ? "en curso" : nil
     }
 
-    /// El equipo de hoy en tres listas, sin que falte ni se repita nadie: quién necesita algo (primero el más atrasado),
-    /// quién trabaja y los demás (libres y quien ya salió).
+    /// El equipo de hoy en cuatro listas, sin que falte ni se repita nadie: quién necesita algo (primero el más atrasado),
+    /// quién trabaja, quién tiene trabajo sin iniciar y los demás (libres y quien ya salió).
     struct Grupos {
         var necesitan: [TeamBoardUser] = []
         var trabajando: [TeamBoardUser] = []
+        var porEmpezar: [TeamBoardUser] = []
         var demas: [TeamBoardUser] = []
     }
 
@@ -137,7 +143,7 @@ enum ActividadesListaReglas {
         g.necesitan = a.atrasados.map { $0.persona } + a.sinNada.map { $0.persona } + a.sinEntrada.map { $0.persona }
         let ya = Set(g.necesitan.map { $0.id })
         for user in users where !ya.contains(user.id) {
-            if ActividadesEquipo.aro(user.status) == .trabajando { g.trabajando.append(user) } else { g.demas.append(user) }
+            if porEmpezar(user) { g.porEmpezar.append(user) } else if ActividadesEquipo.aro(user.status) == .trabajando { g.trabajando.append(user) } else { g.demas.append(user) }
         }
         return g
     }

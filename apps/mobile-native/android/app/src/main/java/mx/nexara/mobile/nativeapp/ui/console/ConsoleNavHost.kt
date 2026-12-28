@@ -904,6 +904,7 @@ fun ConsoleNavHost(
                 onAbrirAcceso = { acceso ->
                     mx.nexara.mobile.nativeapp.ui.console.more.PedirCompraRules.pedirAlAbrir = acceso == InicioV2Rules.Acceso.PEDIR_MATERIAL
                     mx.nexara.mobile.nativeapp.ui.console.herramientas.HerramientasRules.pedirAlAbrir = acceso == InicioV2Rules.Acceso.PEDIR_HERRAMIENTA
+                    mx.nexara.mobile.nativeapp.ui.console.vehiculos.GasolinaRules.cargarAlAbrir = acceso == InicioV2Rules.Acceso.CARGAR_GASOLINA
                     val ruta = when (acceso) {
                         InicioV2Rules.Acceso.REGISTRAR_VIATICO -> ConsoleRoutes.NuevoViatico
                         InicioV2Rules.Acceso.COTIZAR -> ConsoleRoutes.NuevaCotizacion

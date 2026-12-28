@@ -371,7 +371,7 @@ struct TeamBoardView: View {
 
     private var primera: TeamBoardUser? {
         let g = ActividadesListaReglas.grupos(users)
-        return g.necesitan.first ?? g.trabajando.first ?? g.demas.first
+        return g.necesitan.first ?? g.trabajando.first ?? g.porEmpezar.first ?? g.demas.first
     }
 
     @ViewBuilder
@@ -387,6 +387,9 @@ struct TeamBoardView: View {
                 identificador: "equipo-en-curso",
                 onAccion: onEnCurso
             ) { lista(g.trabajando) }
+        }
+        if !g.porEmpezar.isEmpty {
+            NxSeccionMaqueta("Por empezar", identificador: "equipo-por-empezar") { lista(g.porEmpezar) }
         }
         if !g.demas.isEmpty {
             NxSeccionMaqueta("Los demás") { lista(g.demas) }

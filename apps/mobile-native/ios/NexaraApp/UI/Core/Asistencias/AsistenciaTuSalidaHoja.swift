@@ -4,7 +4,7 @@ import SwiftUI
 //
 // La hoja que se abre antes de cerrar la jornada: el mapa con tu punto y su precisión, la entrada, la hora de ahora (la
 // salida) y lo trabajado, y debajo lo de siempre: qué se detiene si sigues («Si sigues: se detiene el reloj de AN-0156.») con
-// «Mejor terminar la actividad» y, en la barra de la hoja, «Cerrar jornada». Es el mismo camino que `.terminarJornadaHoja`
+// «Terminar la actividad» y, en la barra de la hoja, «Cerrar jornada». Es el mismo camino que `.terminarJornadaHoja`
 // (el de Inicio, que no se toca): `vm.riesgoSalida()` y las mismas reglas de `TerminarJornadaRules`; la salida se registra con
 // el flujo de siempre (`onConfirmar`: permiso, foto y confirmación).
 
@@ -13,13 +13,13 @@ private struct AsistenciaTuSalidaContenido: View {
     @ObservedObject var posicion: AsistenciaPosicionModelo
     let riesgo: RiesgoSalida?
     let cargando: Bool
-    let onTerminarActividad: (() -> Void)?
+    let onCerrarIgual: (() -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: NxSpacing.listGap) {
             mapa
             cajas
-            TerminarJornadaContenido(riesgo: riesgo, cargando: cargando, onTerminarActividad: onTerminarActividad)
+            TerminarJornadaContenido(riesgo: riesgo, cargando: cargando, onCerrarIgual: onCerrarIgual)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -107,7 +107,8 @@ private struct AsistenciaTuSalidaHoja: View {
     @Environment(\.scenePhase) private var scenePhase
 
     private var terminarActividad: (() -> Void)? {
-        guard let id = TerminarJornadaRules.actividadParaTerminar(riesgo), let abrir = onTerminarActividad else {
+        guard TerminarJornadaRules.textoSiSigues(riesgo) != nil,
+              let id = TerminarJornadaRules.actividadParaTerminar(riesgo), let abrir = onTerminarActividad else {
             return nil
         }
         return { abrir(id) }
@@ -116,19 +117,19 @@ private struct AsistenciaTuSalidaHoja: View {
     var body: some View {
         NxSheet(
             title: "Tu salida",
-            actionLabel: "Cerrar jornada",
+            actionLabel: terminarActividad == nil ? "Cerrar jornada" : "Terminar la actividad",
             actionEnabled: !cargando,
             disabledReason: "Revisando qué se detiene…",
             size: .ajustada,
             onCancel: onCerrar,
-            onAction: onConfirmar
+            onAction: terminarActividad ?? onConfirmar
         ) {
             AsistenciaTuSalidaContenido(
                 vm: vm,
                 posicion: posicion,
                 riesgo: riesgo,
                 cargando: cargando,
-                onTerminarActividad: terminarActividad
+                onCerrarIgual: terminarActividad == nil ? nil : onConfirmar
             )
         }
         .task {

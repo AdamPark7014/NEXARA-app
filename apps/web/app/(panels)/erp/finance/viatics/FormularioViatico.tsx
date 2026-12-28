@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Alert, Button, Field, FieldGrid, Input, LinkButton, Select } from "@/components/base";
 import ElegirActividad, { type ActividadElegida } from "@/components/asignar/ElegirActividad";
 import AvisoDeApoyo from "@/components/ui/AvisoDeApoyo";
 import Modal from "@/components/ui/Modal";
 import ReceiptCapture from "@/components/finance/ReceiptCapture";
-import { listarMisActividadesParaHerramienta } from "@/lib/almacen-api";
 import { formatApiError } from "@/lib/erp-api";
 import { useListaDeApoyo } from "@/lib/lista-de-apoyo";
 import { vaciaSinPermiso } from "@/lib/sin-permiso";
@@ -58,21 +57,6 @@ export default function FormularioViatico({
   });
   const [elegidas, setElegidas] = useState<ActividadElegida[]>(() => (viatico?.actividad?.id ? [{ id: viatico.actividad.id, titulo: viatico.actividad.titulo ?? "", folio: viatico.actividad.anNumber ?? "" }] : []));
   const actividadId = elegidas[0]?.id ?? null;
-  // La que trae corriendo viene puesta: casi siempre el gasto es de ese trabajo, y se puede cambiar. Sin poder leerla, la elige.
-  const esNueva = !viatico;
-  useEffect(() => {
-    if (!esNueva) return;
-    let vivo = true;
-    listarMisActividadesParaHerramienta(token)
-      .then((mias) => {
-        const corriendo = mias.filter((a) => a.enCurso);
-        if (vivo && corriendo.length === 1) setElegidas((ya) => (ya.length ? ya : [{ id: corriendo[0].id, titulo: corriendo[0].titulo, folio: corriendo[0].anNumber }]));
-      })
-      .catch(() => undefined);
-    return () => {
-      vivo = false;
-    };
-  }, [esNueva, token]);
   const [vehicleId, setVehicleId] = useState(viatico?.vehicleId ? String(viatico.vehicleId) : "");
   const [partes, setPartes] = useState<ParteForm[]>(() =>
     (viatico?.repartos ?? []).map((p) => ({ actividadId: String(p.actividadId), monto: Number(p.monto).toFixed(2), nota: p.nota ?? "" })),
@@ -168,7 +152,7 @@ export default function FormularioViatico({
         <Field label="Monto" hint="Pesos, con IVA." error={errores.monto}>
           <Input type="number" inputMode="decimal" min={0} step="0.01" value={monto} onChange={(e) => setMonto(e.target.value)} placeholder="0.00" disabled={guardando} className={s.monto} />
         </Field>
-        <ElegirActividad token={token} terminadas elegidas={elegidas} onChange={setElegidas} error={errores.actividad} disabled={guardando} />
+        <ElegirActividad token={token} terminadas proponer={!viatico} elegidas={elegidas} onChange={setElegidas} error={errores.actividad} disabled={guardando} />
         {/* De la actividad sale a qué se carga; solo uno de antes, sin ella, lo sigue diciendo aparte. */}
         {viatico && !actividadId ? <CargoViatico valor={cargo} onChange={setCargo} catalogos={catalogos} categoria={categoria} error={errores.cargo} disabled={guardando} /> : <CasillaForaneo valor={cargo.foraneo} onChange={(foraneo) => setCargo({ ...cargo, foraneo })} catalogos={catalogos} categoria={categoria} disabled={guardando} />}
         <details className={s.mas} open={conMas || Boolean(errores.reparto) || undefined}>

@@ -394,7 +394,7 @@ internal fun TeamBoardContent(
     // Las tres listas solo hablan de hoy y de todos: con un filtro, una búsqueda u otro periodo se ve una.
     val porGrupos = rango == BoardRange.HOY && filtro == null && ver == null && consulta.isBlank()
     // El renglón de una persona se marca con su id en negativo.
-    val primera = remember(users, ahora) { ActividadesListaRules.grupos(users, ahora).let { it.necesitan + it.trabajando + it.demas }.firstOrNull() }
+    val primera = remember(users, ahora) { ActividadesListaRules.grupos(users, ahora).primera }
     mx.nexara.mobile.nativeapp.ui.enterprise.NxAbrirPrimero(primera?.id?.let { -it }.takeIf { porGrupos }) { onOpenPerson(-it) }
     val fila: @Composable (TeamBoardUserDto) -> Unit = { u ->
         EquipoPersonaFila(user = u, meId = meId, ahora = ahora, onClick = { onOpenPerson(u.id) }, onLigar = if (ligarRepo != null) ({ ligando = it }) else null)
@@ -456,6 +456,9 @@ internal fun TeamBoardContent(
                             NxSeccionMaqueta("Trabajando", accion = if (onEnCurso != null) "Ver tiempos" else null, onAccion = onEnCurso) {
                                 ActividadesListaCorta(g.trabajando, clave = "trabajando", fila = fila)
                             }
+                        }
+                        if (g.porEmpezar.isNotEmpty()) item(key = "por-empezar") {
+                            NxSeccionMaqueta("Por empezar") { ActividadesListaCorta(g.porEmpezar, clave = "por-empezar", fila = fila) }
                         }
                         if (g.demas.isNotEmpty()) item(key = "demas") {
                             NxSeccionMaqueta("Los demás") { ActividadesListaCorta(g.demas, clave = "demas", fila = fila) }

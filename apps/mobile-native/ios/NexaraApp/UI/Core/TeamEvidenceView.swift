@@ -603,6 +603,12 @@ private struct TeamPhotoViewerRequest: Identifiable {
 
 // MARK: - Vista completa (pestaña Evidencias)
 
+/// «Aprobar» y «Devolver» para la barra fija del detalle, cuando solo falta revisar a una persona.
+struct RevisionEnDock {
+    let aprobar: () -> Void
+    let devolver: () -> Void
+}
+
 /// Evidencias por persona: fotos, PDF, formulario, revisión e historial.
 /// Va dentro de un `NxPanelShell` y de un ScrollView (no pone ninguno de los dos).
 struct TeamEvidenceView: View {
@@ -610,6 +616,10 @@ struct TeamEvidenceView: View {
     var refreshToken: Int = 0
     /// Se aprobó o devolvió: aprobar puede cerrar la actividad, y el estado del encabezado debe cambiar con ella.
     var onRevisada: () -> Void = {}
+    /// Lo que decide la barra fija; `nil` = nada por revisar, o hay varias personas y cada una lleva sus botones.
+    var onRevisionEnDock: (RevisionEnDock?) -> Void = { _ in }
+    /// La barra fija ya enseña la decisión: la tarjeta no la repite.
+    var decideEnDock = false
 
     @State private var data: TeamEvidenceResponse?
     @State private var loading = true
@@ -642,6 +652,7 @@ struct TeamEvidenceView: View {
                     data = response
                     notice = message
                     review = nil
+                    publicarRevision()
                     onRevisada()
                 }
             }
@@ -669,9 +680,12 @@ struct TeamEvidenceView: View {
         let resumen = data.resumen
         let coreKind = data.activity.coreKind
         let porRevisar = resumen.porRevisarMias
+        let unica = porDecidir(data)
+        // Una sola persona por revisar: lo que importa son sus fotos; las cuentas del equipo solo las empujaban hacia abajo.
+        let alGrano = decideEnDock && unica != nil && resumen.ejecutores == 1
         return VStack(alignment: .leading, spacing: 12) {
-            header(data)
-            if porRevisar > 0 {
+            header(data, alGrano: alGrano)
+            if porRevisar > 0, !alGrano {
                 TeSoftNote(
                     text: "\(porRevisar) evidencia\(porRevisar == 1 ? "" : "s") por revisar en esta actividad. "
                         + "La actividad queda finalizada cuando se aprueba la de todos.",
@@ -709,6 +723,7 @@ struct TeamEvidenceView: View {
                         )
                     },
                     activityId: activityId,
+                    decideEnDock: decideEnDock && member.id == unica?.id,
                     onZonaRevisada: { texto in
                         notice = texto
                         reload += 1
@@ -718,7 +733,24 @@ struct TeamEvidenceView: View {
         }
     }
 
-    private func header(_ data: TeamEvidenceResponse) -> some View {
+    /// La única persona que espera mi revisión.
+    private func porDecidir(_ data: TeamEvidenceResponse?) -> TeamEvidenceMember? {
+        let esperan = (data?.members ?? []).filter { TeamEvidenceUI.pendingReview($0) }
+        return esperan.count == 1 ? esperan.first : nil
+    }
+
+    private func publicarRevision() {
+        guard let quien = porDecidir(data) else {
+            onRevisionEnDock(nil)
+            return
+        }
+        onRevisionEnDock(RevisionEnDock(
+            aprobar: { review = TeamEvidenceReviewRequest(member: quien, decision: "aprobar", pasos: []) },
+            devolver: { review = TeamEvidenceReviewRequest(member: quien, decision: "devolver", pasos: []) }
+        ))
+    }
+
+    private func header(_ data: TeamEvidenceResponse, alGrano: Bool) -> some View {
         let resumen = data.resumen
         let cadena = TeamEvidenceUI.cadena(data.members)
         let estado = TeamEvidenceUI.teamState(
@@ -750,12 +782,12 @@ struct TeamEvidenceView: View {
                 .disabled(loading)
             }
             Group {
-                if cadena.count > 1 {
+                if cadena.count > 1, !alGrano {
                     Text(cadena.joined(separator: " › ")).foregroundStyle(NxColors.fg2)
                 }
                 if !alcance.isEmpty { Text(alcance).foregroundStyle(NxColors.muted) }
                 // Un chip de estado y una sola línea con las cuentas, igual que en Android.
-                if resumen.ejecutores > 0 {
+                if resumen.ejecutores > 0, !alGrano {
                     Text(
                         "Enviaron \(resumen.terminaron) de \(resumen.ejecutores) · "
                             + "aprobadas \(resumen.aprobadas) de \(resumen.ejecutores)"
@@ -766,7 +798,7 @@ struct TeamEvidenceView: View {
             }
             .font(NxType.bodySmall)
             .fixedSize(horizontal: false, vertical: true)
-            TeToneChip(tone: estado).padding(.top, 4)
+            if !alGrano { TeToneChip(tone: estado).padding(.top, 4) }
         }
     }
 
@@ -780,6 +812,7 @@ struct TeamEvidenceView: View {
             let fresh = try await CoreRepository.shared.teamEvidence(activityId: activityId)
             data = fresh
             error = nil
+            publicarRevision()
         } catch {
             if Task.isCancelled { return }
             if case .http(403, _)? = error as? ApiError { ajena = true } else { ajena = false }
@@ -946,6 +979,7 @@ private struct TeamMemberCard: View {
     /// Persona, ¿aprobar?, pasos ya marcados.
     let onRevisar: (TeamEvidenceMember, Bool, [String]) -> Void
     let activityId: Int
+    let decideEnDock: Bool
     /// Aceptó u objetó una salida de zona: aviso y recarga.
     let onZonaRevisada: (String) -> Void
 
@@ -957,6 +991,7 @@ private struct TeamMemberCard: View {
         onOpenVisor: @escaping ([CorePhotoItem], Int) -> Void,
         onRevisar: @escaping (TeamEvidenceMember, Bool, [String]) -> Void,
         activityId: Int,
+        decideEnDock: Bool,
         onZonaRevisada: @escaping (String) -> Void
     ) {
         self.member = member
@@ -964,6 +999,7 @@ private struct TeamMemberCard: View {
         self.onOpenVisor = onOpenVisor
         self.onRevisar = onRevisar
         self.activityId = activityId
+        self.decideEnDock = decideEnDock
         self.onZonaRevisada = onZonaRevisada
         _abierta = State(initialValue: !member.splits)
     }
@@ -981,12 +1017,19 @@ private struct TeamMemberCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             header
-            if !member.splits {
+            if !member.splits, !decideEnDock {
                 NxProgressBar(valor: min(max(member.progressPct ?? 0, 0), 100) / 100)
             }
             meta
+            if decideEnDock, esCorreccion {
+                TeSoftNote(
+                    text: TeamEvidenceUI.correccionTexto(member.evidence, revisiones: revisiones, coreKind: coreKind),
+                    color: CorePalette.orange,
+                    icon: TeGlyph.toReview
+                )
+            }
             // Con la evidencia abierta, la decisión va después de verla.
-            if porRevisar, !abierta {
+            if porRevisar, !abierta, !decideEnDock {
                 reviewBox
             }
             if member.canReview, let ev = member.evidence, ev.reviewStatus == "APPROVED" {
@@ -1004,10 +1047,10 @@ private struct TeamMemberCard: View {
                     icon: TeGlyph.correction
                 )
             }
-            toggleButton
-            if abierta {
+            if !decideEnDock { toggleButton }
+            if abierta || decideEnDock {
                 detail
-                if porRevisar {
+                if porRevisar, !decideEnDock {
                     reviewBox
                 }
             }

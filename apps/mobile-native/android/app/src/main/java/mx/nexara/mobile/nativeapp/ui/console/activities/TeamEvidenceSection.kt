@@ -104,6 +104,12 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material3.IconButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.icon
 
+/** «Aprobar» y «Devolver» para la barra fija del detalle, cuando solo falta revisar a una persona. */
+data class RevisionEnDock(val aprobar: () -> Unit, val devolver: () -> Unit)
+
+private fun esperaMiRevision(m: TeamEvidenceMemberDto): Boolean = m.puedoRevisar == true && m.evidence?.status == STEP_COMPLETED &&
+    m.evidence.reviewStatus != "APPROVED" && m.evidence.reviewStatus != "REJECTED"
+
 /** Con qué se abre la hoja de revisión (desde «Aprobar», «Devolver» o «Devolver este paso»). */
 private data class RevisionInicial(val aprobar: Boolean, val pasos: List<String> = emptyList())
 
@@ -123,6 +129,10 @@ fun TeamEvidenceSection(
     onOpenFull: (() -> Unit)? = null,
     /** Se aprobó o devolvió: aprobar puede cerrar la actividad, y el estado del encabezado debe cambiar con ella. */
     onRevisada: () -> Unit = {},
+    /** Lo que decide la barra fija; `null` = nada por revisar, o hay varias personas y cada una lleva sus botones. */
+    onRevisionEnDock: (RevisionEnDock?) -> Unit = {},
+    /** La barra fija ya enseña la decisión: la tarjeta no la repite. */
+    decideEnDock: Boolean = false,
 ) {
     val context = LocalContext.current
     val repo = remember(context) { CoreActivitiesRepository(context) }
@@ -146,6 +156,18 @@ fun TeamEvidenceSection(
         } finally {
             loading = false
         }
+    }
+
+    val unica = data?.members.orEmpty().filter(::esperaMiRevision).singleOrNull()
+    LaunchedEffect(unica) {
+        onRevisionEnDock(
+            unica?.let { m ->
+                RevisionEnDock(
+                    aprobar = { revisando = m to RevisionInicial(aprobar = true) },
+                    devolver = { revisando = m to RevisionInicial(aprobar = false) },
+                )
+            },
+        )
     }
 
     LaunchedEffect(aviso) {
@@ -181,6 +203,9 @@ fun TeamEvidenceSection(
     val coreKind = current.activity?.coreKind
     val cadena = CoreActivityRules.cadena(members.firstOrNull()?.asignadoPor, members.map { it.nombre })
     val estado = CoreActivityRules.teamActivityState(ejecutores, terminaron, aprobadas)
+
+    // Una sola persona por revisar: lo que importa son sus fotos; las cuentas del equipo solo las empujaban hacia abajo.
+    val alGrano = decideEnDock && unica != null && ejecutores == 1
 
     if (compact) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -223,7 +248,7 @@ fun TeamEvidenceSection(
                     Text(if (loading) "Actualizando…" else "Actualizar", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (loading) NxColors.Muted else NxColors.BrandDark)
                 }
             }
-            if (cadena.size > 1) Text(cadena.joinToString(" › "), fontSize = 13.sp, color = NxColors.Fg2)
+            if (cadena.size > 1 && !alGrano) Text(cadena.joinToString(" › "), fontSize = 13.sp, color = NxColors.Fg2)
             val alcanceTexto = when (current.alcance) {
                 "todo" -> ""
                 "equipo" -> "Ves lo que hizo tu equipo a partir de ti."
@@ -233,7 +258,7 @@ fun TeamEvidenceSection(
             val aviso = "$alcanceTexto$soloLectura".trim()
             if (aviso.isNotEmpty()) Text(aviso, fontSize = 13.sp, color = NxColors.Muted)
             // Un chip de estado y una sola línea con las cuentas, igual que en iPhone.
-            if (ejecutores > 0) {
+            if (ejecutores > 0 && !alGrano) {
                 val cerrada = current.activity?.fechaFinalizacion
                     ?.takeIf { CoreActivityRules.isTeamFinalizada(ejecutores, aprobadas) }
                     ?.let { CoreActivityRules.formatWhen(it) }
@@ -243,10 +268,10 @@ fun TeamEvidenceSection(
                     color = NxColors.Muted,
                 )
             }
-            Box(Modifier.padding(top = 4.dp)) { ToneChip(estado) }
+            if (!alGrano) Box(Modifier.padding(top = 4.dp)) { ToneChip(estado) }
         }
 
-        if (porRevisarMias > 0) {
+        if (porRevisarMias > 0 && !alGrano) {
             SoftNote(
                 text = "$porRevisarMias evidencia${if (porRevisarMias == 1) "" else "s"} por revisar en esta actividad. " +
                     "La actividad queda finalizada cuando se aprueba la de todos.",
@@ -268,6 +293,7 @@ fun TeamEvidenceSection(
                     onOpenVisor = { fotos, index -> if (index in fotos.indices) visor = fotos to index },
                     onRevisar = { member, inicial -> revisando = member to inicial },
                     activityId = activityId,
+                    decideEnDock = decideEnDock && m == unica,
                     onZonaRevisada = { texto ->
                         aviso = texto
                         reload++
@@ -358,6 +384,7 @@ private fun TeamMemberCard(
     onOpenVisor: (List<EvidencePhoto>, Int) -> Unit,
     onRevisar: (TeamEvidenceMemberDto, RevisionInicial) -> Unit,
     activityId: Long,
+    decideEnDock: Boolean,
     onZonaRevisada: (String) -> Unit,
 ) {
     val ev = m.evidence
@@ -372,8 +399,7 @@ private fun TeamMemberCard(
     // Tras corregir, la última devolución dice qué rehizo: se resalta para revisar eso primero.
     val esCorreccion = CoreActivityRules.esCorreccion(ev, revisiones)
     val corregidos = CoreActivityRules.pasosCorregidos(ev, revisiones)
-    val porRevisar = puedoRevisar && ev?.status == STEP_COMPLETED &&
-        ev.reviewStatus != "APPROVED" && ev.reviewStatus != "REJECTED"
+    val porRevisar = esperaMiRevision(m)
     var abierta by remember(m.userId) { mutableStateOf(!reparte) }
     val corrigiendo = if (ev?.reviewStatus == "REJECTED") m.rejectedSteps.orEmpty() else emptyList()
     val nombre = m.nombre ?: "—"
@@ -398,7 +424,7 @@ private fun TeamMemberCard(
                 }
             }
 
-            if (!reparte) ProgressWithPct(m.progressPct)
+            if (!reparte && !decideEnDock) ProgressWithPct(m.progressPct)
 
             val meta = buildList {
                 val recibio = CoreActivityRules.formatWhen(m.asignadoAt).orEmpty()
@@ -458,7 +484,10 @@ private fun TeamMemberCard(
                     }
                 }
             }
-            if (porRevisar && !abierta) cajaDeRevision()
+            if (porRevisar && !abierta && !decideEnDock) cajaDeRevision()
+            if (decideEnDock && esCorreccion) {
+                SoftNote(text = CoreActivityRules.correccionTexto(ev?.correctionSubmittedAt, revisiones), color = NARANJA, icon = NxGlyph.TO_REVIEW.icon)
+            }
 
             if (puedoRevisar && ev?.reviewStatus == "APPROVED") {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -491,11 +520,13 @@ private fun TeamMemberCard(
                 )
             }
 
-            TextButton(onClick = { abierta = !abierta }, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
-                Text(if (abierta) "Ocultar" else "Ver detalle", color = NxColors.BrandDark, fontWeight = FontWeight.SemiBold)
+            if (!decideEnDock) {
+                TextButton(onClick = { abierta = !abierta }, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
+                    Text(if (abierta) "Ocultar" else "Ver detalle", color = NxColors.BrandDark, fontWeight = FontWeight.SemiBold)
+                }
             }
 
-            if (abierta) {
+            if (abierta || decideEnDock) {
                 m.indicaciones?.takeIf { it.isNotBlank() }?.let { SoftNote(text = it, icon = NxGlyph.CHAT.icon) }
                 when {
                     reparte -> Text(
@@ -545,7 +576,7 @@ private fun TeamMemberCard(
                         )
                     }
                 }
-                if (porRevisar) cajaDeRevision()
+                if (porRevisar && !decideEnDock) cajaDeRevision()
             }
         }
     }

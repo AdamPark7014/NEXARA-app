@@ -194,7 +194,7 @@ private struct FormularioVehiculo: View {
         if let fija = quien.fija {
             CampoActividad(actividades: nil, elegida: AsignarReglas.asignable(fija), habilitado: false, fija: true) { _ in }
         } else {
-            CampoActividadDelGasto(elegidas: $elegida, habilitado: !enviando)
+            CampoActividadDelGasto(elegidas: $elegida, habilitado: !enviando, proponer: !asigna)
         }
     }
 

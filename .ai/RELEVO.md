@@ -11,6 +11,16 @@
   - c37726977 subió con `[skip ci]`; lo comprueba la CI del commit que trae este renglón. La nota final va con dos cifras: con y sin los cambios al capataz.
   - CI 52309487507: API, web, Android y compilación de iPhone en verde; las pruebas unitarias de iPhone se cancelaron por otro push y las repite la 52314126390.
   - Falta: repetir 820, 844, 1180, 1366, 1536, 1920, 2560 y 3440; capturas de Android; visto bueno de Adam.
+- **2026-12-28 14:55 UTC · claude-code · hilo «Rehacer los módulos en el teléfono».** Arreglos de la calificación de tableta. SIN DESPLEGAR
+  - 4bedd11c2 cerró en verde completo (CI 52314126390). Incluye 7da9b0d47 (Nómina sin adelanto falso) y los datos de prueba con actividad ligada.
+  - Android en tableta, dos revisores nuevos: acostada 4.5 a 5.5, parada 5 a 6 (capturas de a318d4a64, sin viáticos ni vehículos de prueba).
+  - Revisar evidencias: «Aprobar» y «Devolver» en la barra fija cuando falta una sola persona; las fotos suben. Con varias, cada tarjeta lleva sus botones.
+  - Salida del día con actividad abierta: el botón grande es «Terminar la actividad»; «Cerrar jornada» queda abajo, en rojo.
+  - «Cargar gasolina» de Inicio abre directo la carga del vehículo que traes; sin vehículo dice que primero se registra la salida.
+  - Pedir o sacar vehículo: la actividad en curso viene puesta (Android, iPhone y web). Al asignarle a otra persona, no.
+  - «Trabajando» ya no cuenta a quien no ha iniciado: va aparte en «Por empezar» y en la cifra (Android e iPhone).
+  - Web: aplica la propuesta de actividad. API: no aplica. Android e iPhone: compilación por verificar en GitHub.
+  - Preparado aparte, sin subir: quién da de alta unidades, en C:/dev/datos/proyectos-claude/nexara/parches/alta-de-unidades-2026-12-28.patch. Espera la respuesta de Adam sobre Lizeth.
 - **2026-12-28 13:45 UTC · claude-code · hilo «Asignar con IA».** Lo que marcaron dos revisores a ojo. EN MAIN, SIN DESPLEGAR.
   - Web: el botón que asigna va fijo en el pie del cajón (`barra` y `alTerminar` en `AsistenteIA`); con varias tarjetas, cada una empieza con «1 de 2 · persona»; lo opcional se dice opcional; el cliente que aún se pregunta sale «Por confirmar arriba»; lo que falta se dice una vez; el error trae «Reintentar»; al terminar dice a quién se le avisó y cierra con «Listo».
   - API: las indicaciones ya no traen «ajusta la cantidad» y el aviso dice «Falta decir cuántas cámaras son».

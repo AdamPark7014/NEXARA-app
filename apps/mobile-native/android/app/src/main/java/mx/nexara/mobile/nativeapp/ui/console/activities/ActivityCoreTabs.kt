@@ -67,6 +67,8 @@ fun ActivityEvidenciasTab(
     dockHost: ((EvidenceDockAction?) -> Unit)? = null,
     /** Se envió, se aprobó o se devolvió: cambió el estado de la actividad. */
     onCambioDeEstado: () -> Unit = {},
+    onRevisionEnDock: (RevisionEnDock?) -> Unit = {},
+    decideEnDock: Boolean = false,
 ) {
     val context = LocalContext.current
     val user = remember(context) { AuthRepository(context).loadSession() }
@@ -111,7 +113,13 @@ fun ActivityEvidenciasTab(
         }
         if (!ActivityDockRules.laHaceSolo(activity, viewerId)) {
             NxPanelShell {
-                TeamEvidenceSection(activityId = activity.id, refreshKey = refreshKey, onRevisada = onCambioDeEstado)
+                TeamEvidenceSection(
+                    activityId = activity.id,
+                    refreshKey = refreshKey,
+                    onRevisada = onCambioDeEstado,
+                    onRevisionEnDock = onRevisionEnDock,
+                    decideEnDock = decideEnDock,
+                )
             }
         }
         Spacer(Modifier.height(24.dp))

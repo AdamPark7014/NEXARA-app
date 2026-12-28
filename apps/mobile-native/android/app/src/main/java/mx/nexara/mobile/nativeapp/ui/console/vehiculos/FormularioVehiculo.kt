@@ -216,6 +216,7 @@ private fun FormularioVehiculo(
                 elegidas = listOfNotNull(miActividad),
                 onCambio = { miActividad = it.firstOrNull(); moverFechas(it.firstOrNull()?.fecha) },
                 habilitado = !enviando,
+                proponer = !asigna,
             )
         }
         NxCampoFechaHora("Sale", sale, { sale = it; tocoFechas = true })

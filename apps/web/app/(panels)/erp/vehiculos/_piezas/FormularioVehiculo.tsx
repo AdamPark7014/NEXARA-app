@@ -140,7 +140,7 @@ export default function FormularioVehiculo({
             ))}
           </Select>
         </Field>
-        {actividad ? <CampoActividad q={q} fija={actividad} /> : <ElegirActividad token={token} elegidas={elegidas} onChange={elegirActividad} disabled={guardando} />}
+        {actividad ? <CampoActividad q={q} fija={actividad} /> : <ElegirActividad token={token} proponer={!asigna} elegidas={elegidas} onChange={elegirActividad} disabled={guardando} />}
         <div className={s.par}>
           <Field label="Sale" required>
             <Input type="datetime-local" value={sale} onChange={(e) => cambiarFecha({ sale: e.target.value })} />

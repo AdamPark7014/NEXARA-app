@@ -172,6 +172,14 @@ fun VehiculosScreen(
         onRegresoAbierto()
     }
 
+    LaunchedEffect(state.loading, state.activa) {
+        if (!GasolinaRules.cargarAlAbrir || state.loading || state.error != null) return@LaunchedEffect
+        GasolinaRules.cargarAlAbrir = false
+        val activa = state.activa?.takeIf { it.pideDevolucion }
+        val unidad = activa?.vehiculo?.id?.takeIf { it > 0 }
+        if (activa != null && unidad != null) vm.abrirGasolina(unidad, nombreDe(activa), activa.prestamoDeGasolina()) else vm.avisar(GasolinaRules.SIN_UNIDAD)
+    }
+
     LaunchedEffect(state.mensaje) {
         val msg = state.mensaje ?: return@LaunchedEffect
         vm.limpiarMensaje()
@@ -714,10 +722,7 @@ internal fun AsignacionActivaCard(
 ) {
     val ahora = NxReloj.ahora()
     val tarde = PrestamosRules.vaTarde(activa, ahora)
-    val nombre = listOfNotNull(
-        activa.vehiculo?.nombre?.takeIf { it.isNotBlank() },
-        activa.vehiculo?.placas?.takeIf { it.isNotBlank() },
-    ).joinToString(" · ").ifBlank { "Vehículo asignado" }
+    val nombre = nombreDe(activa)
 
     NxPanelShell {
         Row(
@@ -808,7 +813,7 @@ internal fun AsignacionActivaCard(
                 NxTextButton(
                     text = "Cargar gasolina",
                     // Un préstamo (no inventario) carga la gasolina a su proyecto, servicio u operativo.
-                    onClick = { onGasolina(vehicleId, nombre, activa.id?.takeIf { !activa.esInventario && it > 0 }) },
+                    onClick = { onGasolina(vehicleId, nombre, activa.prestamoDeGasolina()) },
                 )
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -1034,3 +1039,12 @@ internal fun ColumnScope.ContenidoDeUnidad(vehiculo: VehiculoFlotaDto, onSolicit
     )
 }
 
+/** «Nissan NP300 · TXA-12-34». */
+private fun nombreDe(activa: AsignacionActivaDto): String =
+    listOfNotNull(
+        activa.vehiculo?.nombre?.takeIf { it.isNotBlank() },
+        activa.vehiculo?.placas?.takeIf { it.isNotBlank() },
+    ).joinToString(" · ").ifBlank { "Vehículo asignado" }
+
+/** El préstamo al que va la carga; una unidad sacada del inventario no tiene. */
+private fun AsignacionActivaDto.prestamoDeGasolina(): Long? = id?.takeIf { !esInventario && it > 0 }

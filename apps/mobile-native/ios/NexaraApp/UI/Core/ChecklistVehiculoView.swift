@@ -364,7 +364,7 @@ struct ChecklistVehiculoView: View {
 
         case .confirmar:
             if pideActividad {
-                CampoActividadDelGasto(elegidas: $actividad, habilitado: !enviando)
+                CampoActividadDelGasto(elegidas: $actividad, habilitado: !enviando, proponer: true)
             }
             NxSectionHeader(title: "Resumen")
             resumen

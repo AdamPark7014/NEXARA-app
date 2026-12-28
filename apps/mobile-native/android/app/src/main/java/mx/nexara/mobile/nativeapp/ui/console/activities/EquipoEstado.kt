@@ -178,6 +178,7 @@ object EquipoEstado {
     }
 
     data class Resumen(
+        /** Con trabajo abierto, iniciado o no ([porEmpezar] son los que no). */
         val trabajando: Int,
         /** Sin nada abierto, por el motivo que sea ([sinNada] + [sinEntrada] + [yaSalieron]). */
         val sinActividad: Int,
@@ -191,6 +192,8 @@ object EquipoEstado {
         val sinEntrada: Int = 0,
         /** Ya checó su salida y no tiene nada abierto. */
         val yaSalieron: Int = 0,
+        /** Tienen actividad asignada y nadie la ha iniciado. */
+        val porEmpezar: Int = 0,
     )
 
     fun resumen(users: List<TeamBoardUserDto>): Resumen {
@@ -205,6 +208,7 @@ object EquipoEstado {
             sinNada = motivos[MotivoSinActividad.SIN_NADA] ?: 0,
             sinEntrada = motivos[MotivoSinActividad.SIN_ENTRADA] ?: 0,
             yaSalieron = motivos[MotivoSinActividad.YA_SALIO] ?: 0,
+            porEmpezar = users.count(ActividadesListaRules::porEmpezar),
         )
     }
 
@@ -240,7 +244,7 @@ object EquipoEstado {
             NxMetric(clave = aro.clave, etiqueta = aro.etiqueta, valor = n.toString(), pista = pista, color = color, pistaLineas = 2)
         // Color solo cuando el número pide acción (regla 6).
         return listOf(
-            cifra(EquipoAro.TRABAJANDO, r.trabajando, "de ${r.total} en el equipo"),
+            cifra(EquipoAro.TRABAJANDO, r.trabajando - r.porEmpezar, if (r.porEmpezar > 0) "y ${r.porEmpezar} por empezar" else "de ${r.total} en el equipo"),
             cifra(EquipoAro.ATRASADO, r.atrasados, pistaAtrasados(r.atrasados), CoreActivityRules.ROJO.takeIf { r.atrasados > 0 }),
             cifra(
                 EquipoAro.SIN_ACTIVIDAD,

@@ -7,6 +7,10 @@ import Foundation
 /// La lectura de la foto es ayuda: llena lo que la persona no ha escrito y nunca pisa
 /// lo que sí escribió. Si falla, los campos se quedan como estaban y se captura a mano.
 enum GasolinaRules {
+    /// El acceso «Cargar gasolina» de Inicio: Vehículos abre directo la carga de la unidad que traes.
+    @MainActor static var cargarAlAbrir = false
+    static let sinUnidad = "Primero registra la salida del vehículo; después cargas la gasolina"
+
     /// Lo que mide el rendimiento de una carga anterior.
     struct CargaPrevia: Hashable {
         let odometro: Int

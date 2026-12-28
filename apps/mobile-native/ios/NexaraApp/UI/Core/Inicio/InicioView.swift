@@ -271,7 +271,7 @@ struct InicioView: View {
             MyProfileView()
                 .nxBrandNavBar(title: CoreModule.perfil.title)
         }
-        // «Mejor terminar la actividad» abre esa actividad en evidencia, con la cámara del paso.
+        // «Terminar la actividad» abre esa actividad en evidencia, con la cámara del paso.
         .terminarJornadaHoja(
             isPresented: $preguntandoSalida,
             vm: attendance,
@@ -416,6 +416,7 @@ struct InicioView: View {
         HerramientasReglas.pedirAlAbrir = acceso == .pedirHerramienta
         NuevaCotizacionRules.nuevaAlAbrir = acceso == .cotizar
         FacturasReglas.nuevaAlAbrir = acceso == .facturar
+        GasolinaRules.cargarAlAbrir = acceso == .cargarGasolina
         if let onOpenExtra {
             onOpenExtra(acceso.modulo)
         } else {

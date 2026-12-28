@@ -36,7 +36,7 @@ enum InicioCeoRules {
                 ? users.filter { !($0.entradaHoyAt ?? "").isEmpty && ($0.salidaHoyAt ?? "").isEmpty }.count
                 : max(0, r.total - r.sinEntrada),
             total: r.total,
-            trabajando: r.trabajando,
+            trabajando: r.trabajando - r.porEmpezar,
             sinActividad: r.sinActividad,
             atrasadas: r.atrasados
         )

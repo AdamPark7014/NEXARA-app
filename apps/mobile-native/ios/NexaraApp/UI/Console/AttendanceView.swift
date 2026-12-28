@@ -639,7 +639,7 @@ final class AttendanceVM: ObservableObject {
 struct AttendanceView: View {
     /// Los avisos de comida abren `/erp/asistencias?tab=comidas`.
     var initialTab: String?
-    /// «Mejor terminar la actividad» de la hoja de salida.
+    /// «Terminar la actividad» de la hoja de salida.
     var onTerminarActividad: ((Int) -> Void)? = nil
 
     @StateObject private var vm = AttendanceVM(cargaResumenDelDia: false)

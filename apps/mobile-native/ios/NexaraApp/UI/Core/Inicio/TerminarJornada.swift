@@ -34,7 +34,7 @@ enum TerminarJornadaRules {
         return "Si sigues: " + partes.joined(separator: " y ") + "."
     }
 
-    /// A cuál lleva «Mejor terminar la actividad»: la que corre o, si ninguna, la que vence.
+    /// A cuál lleva «Terminar la actividad»: la que corre o, si ninguna, la que vence.
     static func actividadParaTerminar(_ riesgo: RiesgoSalida?) -> Int? {
         let todas = (riesgo?.corriendo ?? []) + (riesgo?.porCerrar ?? [])
         return todas.first { $0.id > 0 }?.id
@@ -70,12 +70,13 @@ enum TerminarJornadaRules {
 }
 
 /// Lo de dentro de la hoja, sin estado propio. «Cerrar jornada» y «Cancelar» van en la barra de la hoja
-/// (`NxSheet`); aquí solo el texto, el aviso de lo que se detiene y, si aplica, «Mejor terminar la actividad»
-/// como acción SECUNDARIA (la jornada es la acción de la barra).
+/// (`NxSheet`); aquí solo el texto, el aviso de lo que se detiene y, si aplica, cerrar aun con la actividad abierta
+/// como segunda opción (terminar la actividad es la acción de la barra).
 struct TerminarJornadaContenido: View {
     let riesgo: RiesgoSalida?
     let cargando: Bool
-    let onTerminarActividad: (() -> Void)?
+    /// Con una actividad abierta el botón grande es terminarla; cerrar así queda como segunda opción.
+    let onCerrarIgual: (() -> Void)?
 
     var body: some View {
         let nota = TerminarJornadaRules.textoSiSigues(riesgo)
@@ -100,8 +101,8 @@ struct TerminarJornadaContenido: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(NxColors.warningSoft, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
             }
-            if nota != nil, let onTerminarActividad {
-                NxSecondaryButton("Mejor terminar la actividad", fullWidth: true, action: onTerminarActividad)
+            if nota != nil, let onCerrarIgual {
+                NxSecondaryButton("Cerrar jornada", fullWidth: true, tint: NxColors.dangerText, action: onCerrarIgual)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -121,7 +122,8 @@ private struct TerminarJornadaHoja: View {
     @State private var cargando = true
 
     private var terminarActividad: (() -> Void)? {
-        guard let id = TerminarJornadaRules.actividadParaTerminar(riesgo), let abrir = onTerminarActividad else {
+        guard TerminarJornadaRules.textoSiSigues(riesgo) != nil,
+              let id = TerminarJornadaRules.actividadParaTerminar(riesgo), let abrir = onTerminarActividad else {
             return nil
         }
         return { abrir(id) }
@@ -131,17 +133,17 @@ private struct TerminarJornadaHoja: View {
         NxSheet(
             // Título corto: con «¿Cerrar tu jornada?» chocaba con la acción «Cerrar jornada» (ronda 3).
             title: "Tu salida",
-            actionLabel: "Cerrar jornada",
+            actionLabel: terminarActividad == nil ? "Cerrar jornada" : "Terminar la actividad",
             actionEnabled: !cargando,
             disabledReason: "Revisando qué se detiene…",
             size: .ajustada,
             onCancel: onCerrar,
-            onAction: onConfirmar
+            onAction: terminarActividad ?? onConfirmar
         ) {
             TerminarJornadaContenido(
                 riesgo: riesgo,
                 cargando: cargando,
-                onTerminarActividad: terminarActividad
+                onCerrarIgual: terminarActividad == nil ? nil : onConfirmar
             )
         }
         .task {

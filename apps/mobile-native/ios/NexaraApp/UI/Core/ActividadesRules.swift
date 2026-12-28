@@ -877,7 +877,10 @@ enum ActividadesEquipo {
 
     /// El equipo en los cuatro aros y, dentro de «sin actividad», por qué no tiene nada abierto.
     struct Resumen: Equatable {
+        /// Con trabajo abierto, iniciado o no (`porEmpezar` son los que no).
         var trabajando = 0
+        /// Tienen actividad asignada y nadie la ha iniciado.
+        var porEmpezar = 0
         /// Va tarde en lo que está haciendo.
         var atrasados = 0
         /// Sin nada abierto, por el motivo que sea (`sinNada` + `sinEntrada` + `yaSalieron`).
@@ -899,6 +902,7 @@ enum ActividadesEquipo {
         var r = Resumen()
         r.total = users.count
         for user in users {
+            if ActividadesListaReglas.porEmpezar(user) { r.porEmpezar += 1 }
             switch aro(user.status) {
             case .trabajando: r.trabajando += 1
             case .libre: r.libres += 1
@@ -951,8 +955,8 @@ enum ActividadesEquipo {
             NxMetric(
                 clave: ActividadesAro.trabajando.clave,
                 etiqueta: ActividadesAro.trabajando.etiqueta,
-                valor: "\(r.trabajando)",
-                pista: "de \(r.total) en el equipo",
+                valor: "\(r.trabajando - r.porEmpezar)",
+                pista: r.porEmpezar > 0 ? "y \(r.porEmpezar) por empezar" : "de \(r.total) en el equipo",
                 pistaLineas: 2
             ),
             NxMetric(

@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -25,6 +26,7 @@ import mx.nexara.mobile.nativeapp.data.api.ActividadAsignableDto
 import mx.nexara.mobile.nativeapp.data.api.PersonaParaAsignarDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.asignaciones.AsignacionesRepository
+import mx.nexara.mobile.nativeapp.data.tools.HerramientasRepository
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
@@ -49,7 +51,19 @@ fun CampoActividadDelGasto(
     varias: Boolean = false,
     /** Un gasto se captura después: también ofrece lo terminado hace poco. */
     terminadas: Boolean = false,
+    /** Propone la que trae corriendo; se puede cambiar. No al asignarle a otra persona: su trabajo es otro. */
+    proponer: Boolean = false,
 ) {
+    if (proponer) {
+        val contexto = LocalContext.current
+        val puestas by rememberUpdatedState(elegidas)
+        val cambiar by rememberUpdatedState(onCambio)
+        LaunchedEffect(Unit) {
+            if (puestas.isNotEmpty()) return@LaunchedEffect
+            val suya = HerramientasRepository(contexto.applicationContext).actividadEnCurso()
+            if (suya != null && puestas.isEmpty()) cambiar(listOf(suya))
+        }
+    }
     var eligiendo by remember { mutableStateOf(false) }
     val abrir = { eligiendo = true }.takeIf { habilitado }
     NxGrupo(titulo = if (varias) "Actividades que cubre" else "Actividad") {
