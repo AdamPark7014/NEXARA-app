@@ -12,6 +12,14 @@
   - Web: no aplica (ya tenía micrófono). iPhone sin compilar ni probar en teléfono: aquí no hay Mac.
   - Integrado encima de b8661cf59 (segunda tanda de «Rehacer los módulos», CI 52358287336 en verde).
   - Falta: CI completa en verde, medir todos los tamaños y el visto bueno de Adam.
+- **2026-12-28 20:22 UTC · claude-code · Teléfono y tableta: tercera y cuarta tanda** (sin desplegar).
+  - Tercera (a0fd1178c, b8661cf59, ya en main): Gastos enseña el comprobante antes de aprobar, índice solo con datos suficientes, campos nativos rellenos en iPhone (`NxFondoDeCampo`).
+  - Cuarta (be8c4cb3c): Vehículos «Pedidas, sin autorizar» y «sale…»; Aprobaciones distingue lo que revisa otro jefe; «Pedir vehículo» abre la hoja; Proyectos con cliente y responsable completos; Inicio del iPad sin hueco; el detalle de un viático manda `usuario` y `actividad` (API).
+  - Probado: 200 pruebas de viáticos en verde y revisión estructural de iOS. Falta que GitHub compile Android y iPhone y corra el resto.
+  - Decisión de Adam (19:54 UTC): el alta de vehículos queda igual (Liz, Christian, Getzemani y él; los demás solo corrigen).
+  - Con su OK (19:58 UTC) se borraron `C:\dev\temporal\caps-ios` y `C:\dev\temporal\revision-1228` (3 GB de capturas de prueba).
+  - Calificación con capturas de antes de la cuarta tanda: Android teléfono 5 a 6.5, iPhone 4 a 6, iPad 3.5 a 5.
+  - Pendiente: subir la cuarta tanda en su turno, calificar capturas nuevas y seguir hasta 10. El despliegue lo lleva el coordinador a Adam.
 - **2026-12-28 (tarde) · claude-code · Teléfono y tableta: alta de vehículos, tableta y arreglos de iPhone** (sin desplegar).
   - Vehículos (Adam: «liz debe dar de alta vehículos y así y usuarios de rango alto como siempre»): permiso `vehicles.create` para ceo, dir_admin, coord_admin y superadmin. Iván ya no da de alta, solo corrige. API, web, Android y iPhone.
   - iPhone no compilaba desde eef0df808 (error mío en Vehículos); arreglado en c91f98ff2, CI en verde.
