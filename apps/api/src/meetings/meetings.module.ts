@@ -10,12 +10,14 @@ import { GrabacionService } from './grabacion.service.js';
 import { GrabacionController } from './grabacion.controller.js';
 import { ReunionVisibleGuard } from './visibilidad.js';
 import { TableroReunionesService } from './tablero.service.js';
+import { NotificationsModule } from '../notifications/notifications.module.js';
+import { PeerRequestsService } from '../me/peer-requests.service.js';
 import { DevicesModule } from '../devices/devices.module.js';
 
 @Module({
-  imports: [PrismaModule, AuthModule, AiModule, ActivitiesModule, DevicesModule],
+  imports: [PrismaModule, AuthModule, AiModule, ActivitiesModule, DevicesModule, NotificationsModule],
   controllers: [MeetingsController, GrabacionController],
-  providers: [MeetingsService, ActaIaService, GrabacionService, TableroReunionesService, ReunionVisibleGuard],
+  providers: [MeetingsService, PeerRequestsService, ActaIaService, GrabacionService, TableroReunionesService, ReunionVisibleGuard],
   exports: [MeetingsService, GrabacionService],
 })
 export class MeetingsModule {}

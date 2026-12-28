@@ -204,7 +204,7 @@ internal fun FilaAcuerdo(
                         if (AcuerdosRules.Opcion.CUMPLIDO in opciones) {
                             NxSecondaryButton(text = AcuerdosRules.Opcion.CUMPLIDO.etiqueta, onClick = { onMover(AcuerdosRules.Opcion.CUMPLIDO) }, enabled = !bloqueado, loading = ocupado, compacto = true)
                         }
-                        if (crear) NxSecondaryButton(text = "Crear actividad", onClick = onActividad, enabled = !bloqueado, compacto = true)
+                        if (crear) NxSecondaryButton(text = if (solicitaActividadPara(a.responsableId ?: a.responsable?.id)) "Solicitar actividad" else "Crear actividad", onClick = onActividad, enabled = !bloqueado, compacto = true)
                     }
                 }
             }
@@ -293,4 +293,12 @@ internal fun EnlaceAReunion(texto: String, onAbrir: () -> Unit) {
             .heightIn(min = NxMedidas.Tactil)
             .wrapContentHeight(Alignment.CenterVertically),
     )
+}
+
+/** Lizeth, ventas y finanzas no le agregan tareas a otros (Adam, 28-12-2026): se la solicitan a su superior. La API la manda. */
+@Composable
+internal fun solicitaActividadPara(responsableId: Long?): Boolean {
+    val contexto = androidx.compose.ui.platform.LocalContext.current
+    val sesion = androidx.compose.runtime.remember(contexto) { mx.nexara.mobile.nativeapp.data.AuthRepository(contexto).loadSession() }
+    return mx.nexara.mobile.nativeapp.ui.console.PorRol.soloSusTareas(sesion) && responsableId != sesion?.id
 }

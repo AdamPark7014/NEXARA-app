@@ -137,6 +137,8 @@ struct HojaAsignarPaso: View {
     /// AAAA-MM-DD o vacío.
     @State private var fecha = ""
 
+    private var soloMia: Bool { SoloSusTareasRules.aplica(SessionStore.shared.currentUser) }
+
     private var tituloHoja: String {
         guard let paso else { return "Nueva actividad" }
         return "Asignar \((PasoAsignableRules.nombre[paso] ?? paso).lowercased())"
@@ -185,16 +187,11 @@ struct HojaAsignarPaso: View {
                 }
                 if pideTipo { campoTipo }
                 NxOutlinedCampo(label: paso == nil ? "¿Qué hay que hacer? *" : "Título", text: $titulo)
-                NxAvisoDeApoyo(personasNoCargaron ? [ListaDeApoyoRules.personas] : []) { Task { await cargarPersonas() } }
-                etiqueta("Responsable *")
-                Menu {
-                    ForEach(personas) { p in
-                        Button(p.nombre) {
-                            responsable = p
-                            vanTambien.removeAll { $0.id == p.id }
-                        }
-                    }
-                } label: { caja(responsable?.nombre ?? "Elige a la persona") }
+                if soloMia {
+                    BotonSolicitarActividad(trabajo: titulo, paraQue: proyecto.isEmpty ? "Es de un proyecto." : "Es del proyecto \(proyecto).")
+                } else {
+                    campoResponsable
+                }
                 NxFechaCampo(label: "¿Cuándo? (opcional)", value: $fecha)
                 if pideSistema { campoSistema }
                 if pasoVigente != nil { camposDelPaso }
@@ -212,8 +209,27 @@ struct HojaAsignarPaso: View {
         }
     }
 
+    @ViewBuilder
+    private var campoResponsable: some View {
+        NxAvisoDeApoyo(personasNoCargaron ? [ListaDeApoyoRules.personas] : []) { Task { await cargarPersonas() } }
+        etiqueta("Responsable *")
+        Menu {
+            ForEach(personas) { p in
+                Button(p.nombre) {
+                    responsable = p
+                    vanTambien.removeAll { $0.id == p.id }
+                }
+            }
+        } label: { caja(responsable?.nombre ?? "Elige a la persona") }
+    }
+
     @MainActor
     private func cargarPersonas() async {
+        // Lizeth, ventas y finanzas solo se la ponen a sí mismas (Adam, 28-12-2026); la de otro se solicita.
+        if soloMia {
+            if let yo = SessionStore.shared.currentUser, let id = Int(yo.id) { responsable = PersonaAsignable(id: id, nombre: yo.nombre) }
+            return
+        }
         let leidas = await CoreRepository.shared.personasDeApoyo()
         personasNoCargaron = leidas == nil
         if let leidas { personas = leidas }
@@ -266,6 +282,24 @@ struct HojaAsignarPaso: View {
 
     @ViewBuilder
     private var camposDelPaso: some View {
+        if !soloMia { campoVanTambien }
+        etiqueta("¿Qué deben documentar?")
+        NxOutlinedCampo(label: "Una cosa por renglón", text: $indicaciones, multiline: true, minLines: 5)
+        Text("Les llega como indicaciones de la actividad.")
+            .font(.system(size: 12)).foregroundStyle(NxColors.muted)
+        Button {
+            Task { await redactar() }
+        } label: {
+            caja(redactando ? "Redactando…" : (indicaciones.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Redactar con IA" : "Mejorar con IA"))
+        }
+        .disabled(redactando)
+        if let avisoIa {
+            Text(avisoIa).font(.system(size: 13)).foregroundStyle(NxColors.muted)
+        }
+    }
+
+    @ViewBuilder
+    private var campoVanTambien: some View {
         etiqueta("Van también (opcional)")
         ForEach(vanTambien) { p in
             HStack {
@@ -282,19 +316,6 @@ struct HojaAsignarPaso: View {
                 Button(p.nombre) { vanTambien.append(p) }
             }
         } label: { caja("Agregar persona") }
-        etiqueta("¿Qué deben documentar?")
-        NxOutlinedCampo(label: "Una cosa por renglón", text: $indicaciones, multiline: true, minLines: 5)
-        Text("Les llega como indicaciones de la actividad.")
-            .font(.system(size: 12)).foregroundStyle(NxColors.muted)
-        Button {
-            Task { await redactar() }
-        } label: {
-            caja(redactando ? "Redactando…" : (indicaciones.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Redactar con IA" : "Mejorar con IA"))
-        }
-        .disabled(redactando)
-        if let avisoIa {
-            Text(avisoIa).font(.system(size: 13)).foregroundStyle(NxColors.muted)
-        }
     }
 
     private func etiqueta(_ texto: String) -> some View {

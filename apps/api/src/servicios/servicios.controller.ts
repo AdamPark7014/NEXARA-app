@@ -4,6 +4,7 @@ import {
   Controller,
   Delete,
   Get,
+  Headers,
   HttpCode,
   Param,
   ParseIntPipe,
@@ -15,6 +16,7 @@ import {
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
+import { appSinSelectorDeActividad, exigirActividad } from '../asignaciones/acceso-asignar.js';
 import { UrlAccessGuard } from '../common/rbac/url-access.guard.js';
 import { FileInterceptor } from '../common/files/interceptores-subida.js';
 import { CurrentUser } from '../common/current-user.decorator.js';
@@ -104,7 +106,8 @@ export class ServiciosController {
   }
 
   @Post('clientes/:id/estancias')
-  estancia(@CurrentUser() u: any, @CurrentCompanyId() c: number | null, @Param('id', ParseIntPipe) id: number, @Body() b: any) {
+  estancia(@CurrentUser() u: any, @CurrentCompanyId() c: number | null, @Param('id', ParseIntPipe) id: number, @Body() b: any, @Headers('user-agent') agente?: string) {
+    if (!appSinSelectorDeActividad(agente)) exigirActividad(b?.actividadId);
     return this.s.crearEstancia(u, c, id, b ?? {});
   }
 
@@ -196,7 +199,8 @@ export class ServiciosController {
   }
 
   @Post('viaticos')
-  viatico(@CurrentUser() u: any, @CurrentCompanyId() c: number | null, @Body() b: any) {
+  viatico(@CurrentUser() u: any, @CurrentCompanyId() c: number | null, @Body() b: any, @Headers('user-agent') agente?: string) {
+    if (!appSinSelectorDeActividad(agente)) exigirActividad(b?.actividadId);
     return this.s.crearViatico(u, c, b ?? {});
   }
 }

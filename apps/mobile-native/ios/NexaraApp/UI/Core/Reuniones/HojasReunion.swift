@@ -170,8 +170,12 @@ struct HojaAcuerdo: View {
         CampoPersona(etiqueta: "A quién le toca", quien: quien) { eligiendo = true }
         NxFechaCampo(label: "Para cuándo", value: $fecha, fondoEtiqueta: NxColors.elevada)
         if acuerdo == nil {
+            let solicita = SoloSusTareasRules.solicita(SessionStore.shared.currentUser, para: responsableId)
             NxAgrupada {
-                InterruptorDeReunion("Crear su actividad", detalle: "Le llega a quien le toca, para ese día.", encendido: crear) { crear = $0 }
+                InterruptorDeReunion(
+                    solicita ? "Solicitar su actividad" : "Crear su actividad",
+                    detalle: solicita ? "Se le pide a tu superior, que la crea y la asigna." : "Le llega a quien le toca, para ese día.", encendido: crear
+                ) { crear = $0 }
             }
         } else if let actividad = acuerdo?.activity {
             Text("Su actividad \(actividad.anNumber ?? "") ya está creada. Si cambia de persona o de día, muévela también en Actividades.")

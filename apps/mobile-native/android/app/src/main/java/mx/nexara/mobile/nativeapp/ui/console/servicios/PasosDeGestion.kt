@@ -19,7 +19,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import java.time.Instant
+import mx.nexara.mobile.nativeapp.data.api.ActividadAsignableDto
 import mx.nexara.mobile.nativeapp.data.api.ServicioTicketDto
+import mx.nexara.mobile.nativeapp.ui.console.asignar.CampoActividadDelGasto
 import mx.nexara.mobile.nativeapp.ui.console.servicios.ServiciosGestionRules.Paso
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvisoDeApoyo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
@@ -77,16 +79,18 @@ internal fun PasosDeGestion(t: ServicioTicketDto, state: ServiciosUiState, vm: S
             var categoria by rememberSaveable { mutableStateOf("COMBUSTIBLE") }
             var monto by rememberSaveable { mutableStateOf("") }
             var para by rememberSaveable { mutableStateOf("") }
-            val falta = ServiciosGestionRules.faltaViatico(monto)
+            var actividad by remember { mutableStateOf<List<ActividadAsignableDto>>(emptyList()) }
+            val falta = ServiciosGestionRules.faltaActividad(actividad.size) ?: ServiciosGestionRules.faltaViatico(monto)
             Formulario(
                 titulo = "Pedir viático",
                 accion = "Pedir viático",
                 habilitado = libre && falta == null,
                 cargando = state.ocupado == "viatico",
                 onCancelar = { forma = null },
-                onEnviar = { ServiciosGestionRules.monto(monto)?.let { vm.pedirViatico(usuarioId, categoria, it, para) { forma = null } } },
+                onEnviar = { ServiciosGestionRules.monto(monto)?.let { vm.pedirViatico(usuarioId, categoria, it, para, actividad.firstOrNull()?.id) { forma = null } } },
             ) {
                 NxAvisoDeApoyo(sinPersonas, vm::cargarPersonas)
+                CampoActividadDelGasto(actividad, { actividad = it }, habilitado = libre, terminadas = true)
                 CamposDeViatico(state.personas, usuarioId, { usuarioId = it }, categoria, { categoria = it }, monto, { monto = it }, para, { para = it })
                 Text("Queda pendiente de aprobar, como cualquier viático.", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
             }

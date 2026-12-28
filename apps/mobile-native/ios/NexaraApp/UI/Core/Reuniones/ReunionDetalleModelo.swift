@@ -555,8 +555,9 @@ final class ReunionDetalleModelo: ObservableObject {
         await ejecutar(.acuerdo) {
             let a = try await self.repo.registrarAcuerdo(reunionId: self.id, cuerpo)
             let tipo = ReunionesAccionesRules.tiposDeAcuerdo.first { $0.clave == cuerpo.tipo }?.nombre ?? "Acuerdo"
-            self.mensaje = a.activity?.id != nil ? "Acuerdo guardado y ya es actividad" : "\(tipo) en la reunión"
-            self.avisoError = a.avisoActividad
+            let pedida = a.solicitada == true ? a.avisoActividad : nil
+            self.mensaje = pedida ?? (a.activity?.id != nil ? "Acuerdo guardado y ya es actividad" : "\(tipo) en la reunión")
+            self.avisoError = pedida == nil ? a.avisoActividad : nil
             await self.refrescarReunion()
         }
     }
@@ -575,8 +576,8 @@ final class ReunionDetalleModelo: ObservableObject {
 
     func crearActividad(_ a: AcuerdoReunion) async {
         await sobreUno(a.id, .actividad) {
-            let aviso = try await self.repo.actividadParaAcuerdo(reunionId: self.id, acuerdoId: a.id).avisoActividad
-            if let aviso { self.avisoError = aviso } else { self.mensaje = "Ya es actividad" }
+            let r = try await self.repo.actividadParaAcuerdo(reunionId: self.id, acuerdoId: a.id)
+            if let aviso = r.avisoActividad, r.solicitada != true { self.avisoError = aviso } else { self.mensaje = r.avisoActividad ?? "Ya es actividad" }
         }
     }
 

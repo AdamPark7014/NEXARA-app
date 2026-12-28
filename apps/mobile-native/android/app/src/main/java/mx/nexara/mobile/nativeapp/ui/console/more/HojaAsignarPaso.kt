@@ -26,6 +26,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import mx.nexara.mobile.nativeapp.data.AuthRepository
+import mx.nexara.mobile.nativeapp.ui.console.PorRol
+import mx.nexara.mobile.nativeapp.ui.console.asignar.BotonSolicitarActividad
 import mx.nexara.mobile.nativeapp.data.api.CrearActividadDeProyectoBody
 import mx.nexara.mobile.nativeapp.data.api.VisibleUserDto
 import mx.nexara.mobile.nativeapp.data.console.ConsoleRepository
@@ -73,7 +76,9 @@ fun HojaAsignarPaso(
     val dePersonas = rememberListaDeApoyo("las personas") { consola.usersFetch() }
     val personas = dePersonas.lista
     var titulo by remember { mutableStateOf(paso?.let { PasoAsignableRules.tituloInicial(it, proyecto) }.orEmpty()) }
-    var responsable by remember { mutableStateOf<VisibleUserDto?>(null) }
+    // Lizeth, ventas y finanzas solo se la ponen a sí mismas (Adam, 28-12-2026); la de otro se solicita.
+    val soloMia = remember(context) { AuthRepository(context).loadSession()?.takeIf { PorRol.soloSusTareas(it) } }
+    var responsable by remember { mutableStateOf(soloMia?.let { VisibleUserDto(id = it.id, nombre = it.nombre) }) }
     var vanTambien by remember { mutableStateOf<List<VisibleUserDto>>(emptyList()) }
     var indicaciones by remember { mutableStateOf("") }
     var abreResponsable by remember { mutableStateOf(false) }
@@ -158,9 +163,13 @@ fun HojaAsignarPaso(
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
-        NxAvisoDeApoyo(dePersonas)
-        Text("Responsable *", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.fg)
-        Column {
+        if (soloMia != null) {
+            BotonSolicitarActividad(trabajo = titulo, paraQue = if (proyecto.isBlank()) "Es de un proyecto." else "Es del proyecto $proyecto.")
+        } else {
+            NxAvisoDeApoyo(dePersonas)
+            Text("Responsable *", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.fg)
+        }
+        if (soloMia == null) Column {
             NxSecondaryButton(
                 text = responsable?.nombre ?: "Elige a la persona",
                 onClick = { abreResponsable = true },
@@ -179,8 +188,8 @@ fun HojaAsignarPaso(
         CampoDia(etiqueta = "¿Cuándo? (opcional)", valor = fecha, onChange = { fecha = it }, modifier = Modifier.fillMaxWidth())
         if (pideSistema) SistemaCampo(value = sistema, onChange = { sistema = it }, sistemas = catalogo?.sistemas)
         if (pasoVigente != null) {
-            Text("Van también (opcional)", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.fg)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (soloMia == null) Text("Van también (opcional)", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.fg)
+            if (soloMia == null) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 vanTambien.forEach { p ->
                     NxFilterChip(selected = true, onClick = { vanTambien = vanTambien - p }, label = { Text("${p.nombre}  ✕") })
                 }

@@ -284,6 +284,9 @@ object ServiciosGestionRules {
     /** «1,250.50»: 1250.5; `null` si no es un monto mayor que cero. */
     fun monto(texto: String): Double? = texto.replace(",", "").replace("$", "").trim().toDoubleOrNull()?.takeIf { it > 0 && it.isFinite() }
 
+    /** Todo viático lleva la actividad a la que se carga (Adam, 28-12-2026). */
+    fun faltaActividad(elegidas: Int): String? = if (elegidas == 0) "Elige la actividad a la que se carga." else null
+
     fun faltaViatico(monto: String): String? {
         val n = monto(monto) ?: return "Escribe el monto."
         return if (n > 100_000) "El monto es demasiado alto para un viático." else null

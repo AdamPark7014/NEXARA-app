@@ -157,4 +157,10 @@ class ServiciosGestionRulesTest {
         assertEquals("Sin dirección", r.datos(ServicioSucursalFichaDto(id = 1, direccion = " ")))
         assertEquals("Reforma 1, Puebla · Ana", r.datos(ServicioSucursalFichaDto(id = 1, direccion = "Reforma 1", ciudad = "Puebla", contactoNombre = "Ana")))
     }
+
+    @Test
+    fun `todo viatico lleva la actividad a la que se carga`() {
+        assertEquals("Elige la actividad a la que se carga.", ServiciosGestionRules.faltaActividad(0))
+        assertEquals(null, ServiciosGestionRules.faltaActividad(1))
+    }
 }

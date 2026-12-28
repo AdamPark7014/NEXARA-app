@@ -674,7 +674,8 @@ class ReunionDetalleViewModel(app: Application) : AndroidViewModel(app) {
         ejecutar(AccionReunion.ACUERDO) {
             val a = repo.agregarAcuerdo(reunionId, cuerpo)
             val listo = if (a.activity?.id != null) "Acuerdo guardado y ya es actividad" else "${MinutaRules.TIPO_ETIQUETA[cuerpo.tipo] ?: "Acuerdo"} en la reunión"
-            _state.update { it.copy(mensaje = listo, avisoError = a.avisoActividad) }
+            val pedida = a.avisoActividad.takeIf { a.solicitada == true }
+            _state.update { it.copy(mensaje = pedida ?: listo, avisoError = a.avisoActividad.takeIf { pedida == null }) }
             alTerminar()
             refrescarReunion()
         }
@@ -694,8 +695,9 @@ class ReunionDetalleViewModel(app: Application) : AndroidViewModel(app) {
         val reunionId = id ?: return
         val acuerdo = a.id ?: return
         sobreUno(acuerdo, AccionReunion.ACTIVIDAD) {
-            val aviso = repo.actividadParaAcuerdo(reunionId, acuerdo).avisoActividad
-            _state.update { if (aviso == null) it.copy(mensaje = "Ya es actividad") else it.copy(avisoError = aviso) }
+            val r = repo.actividadParaAcuerdo(reunionId, acuerdo)
+            val aviso = r.avisoActividad
+            _state.update { if (aviso == null || r.solicitada == true) it.copy(mensaje = aviso ?: "Ya es actividad") else it.copy(avisoError = aviso) }
         }
     }
 

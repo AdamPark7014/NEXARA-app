@@ -140,6 +140,8 @@ struct ServicioViaticoBody: Encodable {
     var categoria: String
     var monto: Double
     var motivo: String
+    /// La actividad a la que se carga.
+    var actividadId: Int?
 }
 
 struct ServicioEstanciaBody: Encodable {
@@ -151,6 +153,7 @@ struct ServicioEstanciaBody: Encodable {
     var periodicidad: String
     var montoPorPeriodo: Double
     var personas: [Int]
+    var actividadId: Int?
 }
 
 private struct AsignarBody: Encodable { var atiendeId: Int }

@@ -350,8 +350,8 @@ class ServiciosViewModel(app: Application) : AndroidViewModel(app) {
     fun cancelarTicket(motivo: String, onHecho: () -> Unit) =
         correr("cancelar", "No se pudo cancelar el ticket", onHecho) { gestion.cancelar(it, motivo) }
 
-    fun pedirViatico(usuarioId: Long?, categoria: String, monto: Double, motivo: String, onHecho: () -> Unit) =
+    fun pedirViatico(usuarioId: Long?, categoria: String, monto: Double, motivo: String, actividadId: Long?, onHecho: () -> Unit) =
         correr("viatico", "No se pudo pedir el viático", onHecho) {
-            gestion.crearViatico(ServicioViaticoBody(ticketId = it, usuarioId = usuarioId, categoria = categoria, monto = monto, motivo = motivo.trim()))
+            gestion.crearViatico(ServicioViaticoBody(ticketId = it, usuarioId = usuarioId, categoria = categoria, monto = monto, motivo = motivo.trim(), actividadId = actividadId))
         }
 }

@@ -5,6 +5,12 @@
 
 
 
+- **2026-12-28 10:38 UTC · claude-code · hilo «Rehacer los módulos en el teléfono».** Segunda parte de los permisos de Lizeth, ventas y finanzas. SIN DESPLEGAR
+  - «No agregan tareas para otras personas» vive ahora en `ActivitiesService.create`: también cierra proyectos, reuniones y el plan de Supervisión. Aceptar una solicitud no cuenta (`aceptada`), porque la acepta quien la hace.
+  - En reuniones, «Crear actividad» para otra persona se vuelve «Solicitar»: la API se la pide a su superior una sola vez y contesta `solicitada` con el texto en `avisoActividad`; las apps ya instaladas también lo enseñan. En proyectos el alta es para sí misma y ofrece «¿Es para otra persona? Solicítala». Web, Android e iPhone.
+  - Producción (solo lectura): Lizeth, Mónica, Paulina y Daniela nunca han creado una tarea para otra persona (0 de 292), así que nadie pierde algo que use.
+  - Viáticos y estancias desde Servicios piden la actividad en API, web, Android e iPhone; a las apps hasta la 1.5.9 se les acepta sin ella. `ligaEntreTodas` suma a quien reparte trabajo (`activities.manage`) para que el encargado de Servicios la encuentre.
+  - La CI 52274181082 marcó que a3a2c3313 no compilaba en Android ni pasaba tipos en la API (faltaban un `import` de `ForbiddenException`, dos en Kotlin, dos `fechaMexico` con la misma firma y `NxAbrirPrimero` sin nombrar `abrir`): corregido aquí.
 - **2026-12-28 09:54 UTC · claude-code · hilo «Rehacer los módulos en el teléfono».** Permisos de Lizeth, ventas y finanzas (Adam, 28-12: «solo ve esas dos cosas», «no tienen por qué agregar para otras personas», «debe de haber un porqué de los gastos con una actividad ligada»). SIN DESPLEGAR; va en un commit aparte para poder revertirlo solo:
   - Lizeth (`coord_admin`): viáticos, vehículos y lo de cualquier empleado. Se recorta en `url-matrix.ts` y en una lista cerrada de permisos (`common/rbac/solo-lo-suyo.ts`); no ve ni aprueba evidencia ajena.
   - `coord_admin`, `coord_ventas`, `vendedor` y `administrativo`: en Operativo solo sus tareas. `ActividadAjenaInterceptor` revisa todas las subrutas de `/api/activities/:id/…` (adjuntos, equipo, línea de tiempo…), y no cancelan ni reasignan lo de otros. También alcanza a soluciones@ (Mónica); se le preguntó a Adam.

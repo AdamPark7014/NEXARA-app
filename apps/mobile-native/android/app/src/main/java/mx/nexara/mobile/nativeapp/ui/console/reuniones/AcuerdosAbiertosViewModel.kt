@@ -67,7 +67,7 @@ class AcuerdosAbiertosViewModel(app: Application) : AndroidViewModel(app) {
             runCatching { bloque(id) }
                 .onSuccess { nuevo ->
                     traer()
-                    _state.update { it.copy(moviendo = null, dicho = nuevo.avisoActividad ?: listo, fallo = nuevo.avisoActividad != null) }
+                    _state.update { it.copy(moviendo = null, dicho = nuevo.avisoActividad ?: listo, fallo = nuevo.avisoActividad != null && nuevo.solicitada != true) }
                     alCambiar()
                 }
                 .onFailure { e -> _state.update { it.copy(moviendo = null, dicho = e.toUserMessage("No se pudo actualizar el acuerdo."), fallo = true) } }

@@ -72,6 +72,8 @@ import {
 } from './activity-superiors.js';
 import { PERMISSIONS } from '../common/permissions.js';
 import { soloSusTareas } from '../common/rbac/solo-lo-suyo.js';
+import { isSuperAdminEmail } from '../common/platform-accounts.js';
+import { SOLO_TUS_TAREAS } from './asignacion-departamento.js';
 import { esAutoasignacion, parametrosCambiados } from './tiempo-entrega.js';
 import { TiemposActividadService } from './tiempos-actividad.service.js';
 import { normalizarMomento, normalizarMomentos, progresoDeCampos, type Momento } from './evidence/evidence-fields.helpers.js';
@@ -293,6 +295,19 @@ export class ActivitiesService {
     if (!cot) throw new BadRequestException('Esa cotización no existe o es de otra empresa.');
   }
 
+  /**
+   * Lizeth, ventas y finanzas «no tienen por qué agregar para otras personas» (Adam, 28-12-2026). Va aquí porque por aquí
+   * pasan todas las altas: proyectos, reuniones, Supervisión, atajos y la IA, no solo `POST /activities`.
+   */
+  private async assertAgregaSoloLoSuyo(creadoPorId: unknown, responsableId: unknown) {
+    const quien = Number(creadoPorId);
+    if (!Number.isInteger(quien) || quien <= 0 || quien === Number(responsableId)) return;
+    const persona = await this.prisma.user.findUnique({ where: { id: quien }, select: { roleKey: true, email: true } });
+    if (persona && soloSusTareas({ ...persona, isSuperAdmin: isSuperAdminEmail(persona.email) })) {
+      throw new ForbiddenException(SOLO_TUS_TAREAS);
+    }
+  }
+
   private async assertResponsableActivo(userId: number | null | undefined) {
     const id = Number(userId);
     if (!Number.isInteger(id) || id <= 0) return;
@@ -492,9 +507,13 @@ export class ActivitiesService {
     return filas.map((c) => ({ clienteFinalId: c.id, name: c.nombre }));
   }
 
-  /** `sinAviso`: quien crea varias de un jalón (formatos) manda un solo aviso al terminar. */
-  async create(dtoRecibido: CreateActivityDto, companyId?: number | null, opciones: { sinAviso?: boolean; tiempoFijoMin?: number; tx?: Prisma.TransactionClient } = {}) {
+  /**
+   * `sinAviso`: quien crea varias de un jalón (formatos) manda un solo aviso al terminar. `aceptada`: la aceptó quien la va
+   * a hacer (una solicitud), así que no cuenta como agregarle trabajo a otro.
+   */
+  async create(dtoRecibido: CreateActivityDto, companyId?: number | null, opciones: { sinAviso?: boolean; tiempoFijoMin?: number; tx?: Prisma.TransactionClient; aceptada?: boolean } = {}) {
     const db = opciones.tx ?? this.prisma;
+    if (!opciones.aceptada) await this.assertAgregaSoloLoSuyo(dtoRecibido.creadoPorId, dtoRecibido.responsableId);
     await this.assertResponsableActivo(dtoRecibido.responsableId);
     const resolvedCompanyId = await resolveRequiredCompanyId(this.prisma, companyId);
     await this.assertCotizacionDeEmpresa(dtoRecibido.cotizacionId, resolvedCompanyId);

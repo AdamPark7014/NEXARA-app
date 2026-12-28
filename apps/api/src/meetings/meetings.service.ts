@@ -18,6 +18,11 @@ import {
   type MeetingType,
 } from './meeting-rhythm.js';
 import { ActivitiesService } from '../activities/activities.service.js';
+import { SOLO_TUS_TAREAS } from '../activities/asignacion-departamento.js';
+import { leerQuienDaDeAlta } from '../activities/quien-da-de-alta.js';
+import { soloSusTareas } from '../common/rbac/solo-lo-suyo.js';
+import { isSuperAdminEmail } from '../common/platform-accounts.js';
+import { PeerRequestsService } from '../me/peer-requests.service.js';
 import { PushDispatchService } from '../devices/push-dispatch.service.js';
 import { workDateKey } from '../common/time/workday.js';
 import { actividadDeAcuerdo } from './acuerdo-actividad.js';
@@ -61,6 +66,7 @@ export class MeetingsService {
     private readonly prisma: PrismaService,
     @Optional() private readonly activities?: ActivitiesService,
     @Optional() private readonly push?: PushDispatchService,
+    @Optional() private readonly solicitudes?: PeerRequestsService,
   ) {}
 
   // ── Reuniones ─────────────────────────────────────────────────────────
@@ -527,6 +533,7 @@ export class MeetingsService {
     if (dto.crearActividad && tipo === 'ACUERDO' && creado.responsableId && !creado.activityId && creadoPorId) {
       const r = await this.crearActividadDeAcuerdo(creado, reunion, creadoPorId, tenantId, dto.prioridad);
       if (r.ligado) return this.decorateAgreement(r.ligado);
+      if (r.solicitud) return { ...this.decorateAgreement(creado), ...r.solicitud };
       return { ...this.decorateAgreement(creado), avisoActividad: `El acuerdo se guardó, pero no se pudo crear su actividad: ${r.error}` };
     }
     return this.decorateAgreement(creado);
@@ -544,6 +551,10 @@ export class MeetingsService {
     if (!acuerdo.responsableId) throw new BadRequestException('Dile primero a quién le toca');
     if (!creadoPorId) throw new BadRequestException('Usuario inválido');
     const r = await this.crearActividadDeAcuerdo(acuerdo, reunion, creadoPorId, tenantId);
+    if (r.solicitud) {
+      const conQuien = await this.prisma.meetingAgreement.findUnique({ where: { id: acuerdo.id }, include: { responsable: USER_BRIEF, activity: ACTIVIDAD_BREVE } });
+      return { ...this.decorateAgreement(conQuien ?? acuerdo), ...r.solicitud };
+    }
     if (!r.ligado) throw new BadRequestException(r.error);
     return this.decorateAgreement(r.ligado);
   }
@@ -558,9 +569,15 @@ export class MeetingsService {
     creadoPorId: number,
     tenantId: number,
     prioridad?: string,
-  ) {
+  ): Promise<{ ligado: any; error: string | null; solicitud?: Solicitud }> {
     if (!this.activities || !acuerdo.responsableId) return { ligado: null, error: 'falta el responsable' };
     try {
+      if (acuerdo.responsableId !== creadoPorId) {
+        const quien = await this.prisma.user.findUnique({ where: { id: creadoPorId }, select: { roleKey: true, email: true } });
+        if (quien && soloSusTareas({ ...quien, isSuperAdmin: isSuperAdminEmail(quien.email) })) {
+          return { ligado: null, error: null, solicitud: await this.solicitarActividad(acuerdo, reunion, creadoPorId, tenantId) };
+        }
+      }
       const dto = actividadDeAcuerdo(acuerdo, reunion, creadoPorId, prioridad);
       const actividad = await this.activities.create(dto as any, tenantId);
       const ligado = await this.prisma.meetingAgreement.update({
@@ -574,6 +591,33 @@ export class MeetingsService {
       this.logger.warn(`Acuerdo ${acuerdo.id}: no se creó la actividad: ${error}`);
       return { ligado: null, error };
     }
+  }
+
+  /**
+   * Lizeth, ventas y finanzas no le agregan tareas a otros (Adam, 28-12-2026): la actividad del acuerdo se le solicita a
+   * su superior, una sola vez. Devuelve lo que se le dice a quien la pidió.
+   */
+  private async solicitarActividad(
+    acuerdo: { descripcion: string; responsableId: number | null },
+    reunion: ReunionDeAcuerdo,
+    deId: number,
+    tenantId: number,
+  ): Promise<Solicitud> {
+    const a = (await leerQuienDaDeAlta(this.prisma, deId, tenantId)).proyectos;
+    if (!a || !this.solicitudes) return { avisoActividad: SOLO_TUS_TAREAS, solicitada: false };
+    const para = await this.prisma.user.findUnique({ where: { id: Number(acuerdo.responsableId) }, select: { nombre: true } });
+    const title = `Crear actividad: ${acuerdo.descripcion.trim()}`.slice(0, 200);
+    const yaPedida = await this.prisma.activityPeerRequest.findFirst({
+      where: { companyId: tenantId, fromUserId: deId, toUserId: a.id, title, status: 'PENDING' },
+      select: { id: true },
+    });
+    if (yaPedida) return { avisoActividad: `Ya se la solicitaste a ${a.nombre}. Falta que la cree.`, solicitada: true };
+    await this.solicitudes.create({ id: deId }, tenantId, {
+      toUserId: a.id,
+      title,
+      description: `Es para ${para?.nombre ?? 'otra persona'}. Se acordó en la reunión «${reunion.titulo}».`,
+    });
+    return { avisoActividad: `Se la solicitamos a ${a.nombre}, que la crea y la asigna.`, solicitada: true };
   }
 
   async updateAgreement(
@@ -869,6 +913,9 @@ export class MeetingsService {
 
 /** Un renglón de la lista de reuniones, tal como lo lee la web. */
 export type FilaReunion = Awaited<ReturnType<MeetingsService['list']>>[number];
+
+/** `avisoActividad` también lo enseñan las apps ya instaladas; `solicitada` dice que no es una falla. */
+type Solicitud = { avisoActividad: string; solicitada: boolean };
 
 type ReunionDeAcuerdo = {
   titulo: string;

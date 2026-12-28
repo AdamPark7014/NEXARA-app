@@ -46,6 +46,7 @@ import { EstadoAcceso, FormAcceso } from "../_acceso";
 import { ListaDeTickets } from "../_ficha/ListaDeTickets";
 import NuevoTicket from "../_ficha/NuevoTicket";
 import s from "../servicios.module.css";
+import ElegirActividad, { type ActividadElegida } from "@/components/asignar/ElegirActividad";
 import { puedeBorrarDefinitivo } from "@/lib/borrado-definitivo";
 import { ordenarTickets } from "@/lib/servicios-tickets";
 
@@ -373,13 +374,13 @@ function useEnvio() {
   return { error, ocupado, enviar };
 }
 
-function Botones({ ocupado, alCancelar, texto }: { ocupado: boolean; alCancelar: () => void; texto: string }) {
+function Botones({ ocupado, alCancelar, texto, listo = true }: { ocupado: boolean; alCancelar: () => void; texto: string; listo?: boolean }) {
   return (
     <div className={s.acciones}>
       <Button type="button" variant="ghost" onClick={alCancelar} disabled={ocupado}>
         Cancelar
       </Button>
-      <Button type="submit" variant="primary" loading={ocupado}>
+      <Button type="submit" variant="primary" loading={ocupado} disabled={!listo}>
         {texto}
       </Button>
     </div>
@@ -478,6 +479,7 @@ function FormViatico({
   alTerminar: (m: string) => void;
 }) {
   const [f, setF] = useState({ usuarioId: "", categoria: "COMBUSTIBLE", monto: "", motivo: "" });
+  const [actividad, setActividad] = useState<ActividadElegida[]>([]);
   const { error, ocupado, enviar } = useEnvio();
   async function guardar(e: FormEvent) {
     e.preventDefault();
@@ -489,6 +491,7 @@ function FormViatico({
           categoria: f.categoria,
           monto: Number(f.monto),
           motivo: f.motivo,
+          actividadId: actividad[0]?.id,
         }),
       "No se pudo pedir el viático",
     );
@@ -498,6 +501,7 @@ function FormViatico({
     <form className={s.formulario} onSubmit={guardar}>
       <CardHead title="Pedir viático" />
       {error ? <Alert tone="danger">{error}</Alert> : null}
+      <ElegirActividad token={token} terminadas elegidas={actividad} onChange={setActividad} disabled={ocupado} />
       <FieldGrid columns={2}>
         <Field label="Para">
           <Select value={f.usuarioId} onChange={(e) => setF({ ...f, usuarioId: e.target.value })}>
@@ -525,7 +529,7 @@ function FormViatico({
           <Input value={f.motivo} onChange={(e) => setF({ ...f, motivo: e.target.value })} maxLength={200} />
         </Field>
       </FieldGrid>
-      <Botones ocupado={ocupado} alCancelar={alCancelar} texto="Pedir" />
+      <Botones ocupado={ocupado} alCancelar={alCancelar} texto="Pedir" listo={actividad.length > 0} />
     </form>
   );
 }
@@ -545,6 +549,7 @@ function FormEstancia({
 }) {
   const [f, setF] = useState({ nombre: "", ciudad: "", desde: "", hasta: "", periodicidad: "DIARIO", montoPorPeriodo: "" });
   const [elegidas, setElegidas] = useState<number[]>([]);
+  const [actividad, setActividad] = useState<ActividadElegida[]>([]);
   const { error, ocupado, enviar } = useEnvio();
   const dias = useMemo(() => {
     if (!f.desde || !f.hasta) return 0;
@@ -556,7 +561,7 @@ function FormEstancia({
   async function guardar(e: FormEvent) {
     e.preventDefault();
     const r = await enviar(
-      () => serviciosApi.crearEstancia(token, clienteId, { ...f, montoPorPeriodo: Number(f.montoPorPeriodo), personas: elegidas }),
+      () => serviciosApi.crearEstancia(token, clienteId, { ...f, montoPorPeriodo: Number(f.montoPorPeriodo), personas: elegidas, actividadId: actividad[0]?.id }),
       "No se pudo registrar la estancia",
     );
     if (r) alTerminar(`Estancia registrada: ${pesos(r.porPersona)} por persona, ${pesos(r.total)} en total.`);
@@ -565,6 +570,7 @@ function FormEstancia({
     <form className={s.formulario} onSubmit={guardar}>
       <CardHead title="Estancia foránea" subtitle="Genera un viático por persona por todo el periodo" />
       {error ? <Alert tone="danger">{error}</Alert> : null}
+      <ElegirActividad token={token} terminadas elegidas={actividad} onChange={setActividad} disabled={ocupado} />
       <FieldGrid columns={3}>
         <Field label="Nombre" optional>
           <Input value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} placeholder="Mantenimiento Monterrey" maxLength={160} />
@@ -614,7 +620,7 @@ function FormEstancia({
           </div>
         </Field>
       </FieldGrid>
-      <Botones ocupado={ocupado} alCancelar={alCancelar} texto="Registrar estancia" />
+      <Botones ocupado={ocupado} alCancelar={alCancelar} texto="Registrar estancia" listo={actividad.length > 0} />
     </form>
   );
 }

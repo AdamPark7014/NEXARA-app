@@ -126,6 +126,7 @@ d('Servicios de punta a punta (base desechable)', () => {
     expect(v.map((x) => x.estatus)).toEqual(['Pendiente', 'Pendiente']);
     await s.crearViatico(jose, EMP, { clienteId, monto: 300, categoria: 'COMBUSTIBLE' });
     await expect(s.crearViatico(jose, EMP, { clienteId, monto: 300, usuarioId: 10 })).rejects.toThrow(/para ti/);
+    await expect(s.crearViatico(jose, EMP, { clienteId, monto: 300, actividadId: 999999999 })).rejects.toThrow(/ya no existe/);
     const resumen = await s.viaticosCliente(luis, EMP, clienteId);
     expect(resumen.viaticos).toHaveLength(3);
     expect(resumen.estancias[0].personas).toHaveLength(2);

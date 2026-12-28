@@ -79,7 +79,7 @@ struct PasosDeGestionView: View {
             }
         case .viatico:
             formulario(
-                "Pedir viático", accion: "Pedir viático", listo: ServiciosGestionRules.faltaViatico(viatico.monto) == nil, cargando: ocupado == "viatico"
+                "Pedir viático", accion: "Pedir viático", listo: viatico.falta == nil, cargando: ocupado == "viatico"
             ) {
                 guard let body = CamposDeViatico.cuerpo(viatico, ticketId: ticket.id) else { return }
                 correr("viatico", "No se pudo pedir el viático", { try await ServiciosRepository.shared.crearViatico(body) }, cerrar)

@@ -33,6 +33,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 
 /**
@@ -160,14 +161,24 @@ private fun HojaBuscarActividad(
     }
 }
 
+/** Quien solo agrega sus tareas (Lizeth, ventas y finanzas; Adam, 28-12-2026) la de otra persona la solicita. */
 @Composable
-private fun HojaSolicitarActividad(repo: AsignacionesRepository, inicial: String, onCerrar: () -> Unit) {
+internal fun BotonSolicitarActividad(trabajo: String, paraQue: String) {
+    val contexto = androidx.compose.ui.platform.LocalContext.current
+    val repo = remember(contexto) { AsignacionesRepository(contexto) }
+    var abierta by remember { mutableStateOf(false) }
+    NxTextButton(text = "¿Es para otra persona? Solicítala", onClick = { abierta = true })
+    if (abierta) HojaSolicitarActividad(repo, inicial = trabajo.trim(), paraQue = paraQue, onCerrar = { abierta = false })
+}
+
+@Composable
+private fun HojaSolicitarActividad(repo: AsignacionesRepository, inicial: String, paraQue: String = "", onCerrar: () -> Unit) {
     val alcance = rememberCoroutineScope()
     var aQuien by remember { mutableStateOf<PersonaParaAsignarDto?>(null) }
     var cargando by remember { mutableStateOf(true) }
     var intento by remember { mutableIntStateOf(0) }
     var trabajo by remember { mutableStateOf(inicial) }
-    var nota by remember { mutableStateOf("") }
+    var nota by remember { mutableStateOf(paraQue) }
     var enviando by remember { mutableStateOf(false) }
     var enviada by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -223,7 +234,7 @@ private fun HojaSolicitarActividad(repo: AsignacionesRepository, inicial: String
     ) {
         if (enviada) {
             Text(
-                "Se la pedimos a $nombre. Cuando la cree, búscala aquí y termina el registro.",
+                if (paraQue.isEmpty()) "Se la pedimos a $nombre. Cuando la cree, búscala aquí y termina el registro." else "Se la pedimos a $nombre, que la crea y la asigna.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = NxColors.Slate,
             )

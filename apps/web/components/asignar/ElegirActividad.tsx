@@ -138,11 +138,22 @@ export default function ElegirActividad({
   );
 }
 
+/** Para quien solo agrega lo suyo: «¿Es para otra persona? Solicítala». */
+export function SolicitarActividad({ token, trabajo, para }: { token: string; trabajo: string; para: string }) {
+  const [abierta, setAbierta] = useState(false);
+  if (abierta) return <Solicitar token={token} inicial={trabajo} nota={para} onCerrar={() => setAbierta(false)} />;
+  return (
+    <div>
+      <LinkButton onClick={() => setAbierta(true)}>¿Es para otra persona? Solicítala</LinkButton>
+    </div>
+  );
+}
+
 /** Llega como cualquier solicitud del equipo, a quien da de alta el trabajo. */
-function Solicitar({ token, inicial, onCerrar }: { token: string; inicial: string; onCerrar: () => void }) {
+function Solicitar({ token, inicial, nota: notaInicial = "", onCerrar }: { token: string; inicial: string; nota?: string; onCerrar: () => void }) {
   const [a, setA] = useState<{ id: number; nombre: string } | null | undefined>(undefined);
   const [titulo, setTitulo] = useState(inicial.trim());
-  const [nota, setNota] = useState("");
+  const [nota, setNota] = useState(notaInicial);
   const [estado, setEstado] = useState<"captura" | "enviando" | "enviada">("captura");
   const [falla, setFalla] = useState<string | null>(null);
 
@@ -166,7 +177,7 @@ function Solicitar({ token, inicial, onCerrar }: { token: string; inicial: strin
   if (estado === "enviada")
     return (
       <Alert tone="success" dense role="status">
-        {`Se la pedimos a ${a?.nombre}. Cuando la cree, búscala aquí y termina el registro.`}
+        {notaInicial ? `Se la pedimos a ${a?.nombre}, que la crea y la asigna.` : `Se la pedimos a ${a?.nombre}. Cuando la cree, búscala aquí y termina el registro.`}
       </Alert>
     );
 

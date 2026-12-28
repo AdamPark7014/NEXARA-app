@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { Alert, Button, Checkbox, DateInput, Field, Segmented, Select, Textarea } from "@/components/base";
 import { toast } from "@/components/Toast";
+import { useUser } from "@/components/UserContext";
+import { soloSusTareas } from "@/lib/solo-sus-tareas";
 import Modal from "@/components/ui/Modal";
 import { formatApiError } from "@/lib/erp-api";
 import { AGREEMENT_KIND_LABEL, addAgreement, toDateInput, updateAgreement, type Agreement, type AgreementKind } from "@/lib/meetings-api";
@@ -42,6 +44,9 @@ export default function FormAcuerdo({
   const [error, setError] = useState<string | null>(null);
   const [intento, setIntento] = useState(false);
   const esAcuerdo = tipo === "ACUERDO";
+  const { user } = useUser();
+  // Quien solo agrega lo suyo la solicita a su superior; la API la manda y dice a quién.
+  const solicita = soloSusTareas(user) && Number(responsableId) !== Number(user?.id);
   const faltaTexto = !descripcion.trim();
   const faltaQuien = esAcuerdo && !responsableId;
 
@@ -65,8 +70,8 @@ export default function FormAcuerdo({
           fechaCompromiso: esAcuerdo ? fecha || null : null,
           crearActividad: esAcuerdo && actividad,
         });
-        if (r.avisoActividad) toast.error(r.avisoActividad);
-        toast.success(r.activity?.id ? "Acuerdo guardado y ya es actividad" : `${AGREEMENT_KIND_LABEL[tipo]} en la reunión`);
+        if (r.avisoActividad) (r.solicitada ? toast.success : toast.error)(r.avisoActividad);
+        if (!r.solicitada) toast.success(r.activity?.id ? "Acuerdo guardado y ya es actividad" : `${AGREEMENT_KIND_LABEL[tipo]} en la reunión`);
       }
       await onGuardado();
       onCerrar();
@@ -127,8 +132,8 @@ export default function FormAcuerdo({
               ) : null
             ) : (
               <Checkbox
-                label="Crear su actividad"
-                description="Le llega a quien le toca, para ese día."
+                label={solicita ? "Solicitar su actividad" : "Crear su actividad"}
+                description={solicita ? "Se le pide a tu superior, que la crea y la asigna." : "Le llega a quien le toca, para ese día."}
                 checked={actividad}
                 onChange={(e) => setActividad(e.target.checked)}
               />

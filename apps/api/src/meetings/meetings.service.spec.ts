@@ -39,7 +39,10 @@ function build(over: Record<string, any> = {}) {
       deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
       upsert: jest.fn().mockResolvedValue({ id: 1 }),
     },
-    user: { findMany: jest.fn().mockImplementation(({ where }: any) => Promise.resolve(where.id.in.map((id: number) => ({ id })))) },
+    user: {
+      findMany: jest.fn().mockImplementation(({ where }: any) => Promise.resolve(where.id.in.map((id: number) => ({ id })))),
+      findUnique: jest.fn().mockResolvedValue({ roleKey: 'dir_operaciones', email: 'direccion@prueba.test' }),
+    },
     activity: { findFirst: jest.fn().mockResolvedValue({ id: 10 }) },
     $transaction: jest.fn(async (fn: any) =>
       fn({
@@ -300,6 +303,51 @@ describe('el acuerdo se vuelve actividad del responsable', () => {
     const r: any = await service.addAgreement(5, { descripcion: 'x', responsableId: 3, crearActividad: true }, 7, 1);
     expect(prisma.meetingAgreement.create).toHaveBeenCalled();
     expect(r.avisoActividad).toMatch(/no se pudo crear/);
+  });
+});
+
+describe('quien solo agrega sus tareas (Lizeth, ventas y finanzas) la solicita', () => {
+  const con = (yaPedida: { id: number } | null = null, responsableId = 3) => {
+    const { prisma } = build();
+    prisma.meetingAgreement.findFirst.mockResolvedValue({ ...ACUERDO, descripcion: 'Mandar plano', activityId: null, responsableId });
+    prisma.meetingAgreement.findUnique = jest.fn().mockResolvedValue({ ...ACUERDO });
+    prisma.operationalMeeting.findFirst.mockResolvedValue({ ...REUNION, titulo: 'Junta', fecha: new Date('2126-10-12T00:00:00Z') });
+    prisma.user.findUnique.mockImplementation(({ where }: any) =>
+      Promise.resolve(where.id === 1 ? { roleKey: 'administrativo', email: 'finanzas@prueba.test' } : { nombre: 'Ana Campo' }),
+    );
+    prisma.user.findMany.mockImplementation(({ where }: any) =>
+      Promise.resolve(
+        where.id
+          ? where.id.in.map((id: number) => ({ id }))
+          : [{ id: 9, nombre: 'David Ruiz', email: 'david@prueba.test', roleKey: 'coord_operaciones', managerId: null, puesto: null }],
+      ),
+    );
+    (prisma as any).activityPeerRequest = { findFirst: jest.fn().mockResolvedValue(yaPedida) };
+    const create = jest.fn().mockResolvedValue({ id: 77 });
+    const pedir = jest.fn().mockResolvedValue({ id: 5 });
+    return { s: new MeetingsService(prisma as any, { create } as any, undefined as any, { create: pedir } as any), create, pedir };
+  };
+
+  it('para otra persona no crea nada: se la pide a quien da de alta el trabajo', async () => {
+    const { s, create, pedir } = con();
+    const r: any = await s.actividadParaAcuerdo(5, 8, 7, 1);
+    expect(create).not.toHaveBeenCalled();
+    expect(pedir).toHaveBeenCalledWith({ id: 1 }, 7, expect.objectContaining({ toUserId: 9, title: 'Crear actividad: Mandar plano' }));
+    expect(r).toMatchObject({ solicitada: true, avisoActividad: expect.stringMatching(/^Se la solicitamos a David/) });
+  });
+
+  it('dos toques no la piden dos veces', async () => {
+    const { s, pedir } = con({ id: 4 });
+    const r: any = await s.actividadParaAcuerdo(5, 8, 7, 1);
+    expect(pedir).not.toHaveBeenCalled();
+    expect(r.avisoActividad).toMatch(/^Ya se la solicitaste/);
+  });
+
+  it('para sí misma sí la crea', async () => {
+    const { s, create, pedir } = con(null, 1);
+    await s.actividadParaAcuerdo(5, 8, 7, 1);
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(pedir).not.toHaveBeenCalled();
   });
 });
 

@@ -137,9 +137,9 @@ class ClienteServicioViewModel(app: Application) : AndroidViewModel(app) {
             "No se pudo guardar la sucursal", onHecho,
         ) { repo.guardarSucursal(it, sucursalId, body) }
 
-    fun viatico(usuarioId: Long?, categoria: String, monto: Double, motivo: String, onHecho: () -> Unit) =
+    fun viatico(usuarioId: Long?, categoria: String, monto: Double, motivo: String, actividadId: Long?, onHecho: () -> Unit) =
         guardar("Viático pedido; queda pendiente de aprobar.", "No se pudo pedir el viático", onHecho) {
-            repo.crearViatico(ServicioViaticoBody(clienteId = it, usuarioId = usuarioId, categoria = categoria, monto = monto, motivo = motivo.trim()))
+            repo.crearViatico(ServicioViaticoBody(clienteId = it, usuarioId = usuarioId, categoria = categoria, monto = monto, motivo = motivo.trim(), actividadId = actividadId))
         }
 
     fun estancia(body: ServicioEstanciaBody, onHecho: () -> Unit) =

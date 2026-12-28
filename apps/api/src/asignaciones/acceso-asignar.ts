@@ -50,10 +50,11 @@ export function appSinSelectorDeActividad(agente: unknown): boolean {
   return Number(m[1]) * 10_000 + Number(m[2]) * 100 + Number(m[3] ?? 0) <= 10_509;
 }
 
-/** Quién busca entre todas las actividades para cargar un gasto: quien asigna viáticos o vehículos, ventas y finanzas. */
+/** Quién busca entre todas las actividades para cargar un gasto: quien asigna viáticos o vehículos, quien reparte el trabajo
+ * (el encargado de Servicios registra estancias de su gente), ventas y finanzas. */
 export const ligaEntreTodas = (user: UsuarioQueAsigna | null | undefined): boolean => {
   const p = puedeAsignar(user);
-  return p.viatico || p.vehiculo || soloSusTareas(user);
+  return p.viatico || p.vehiculo || soloSusTareas(user) || Boolean(user?.permissions?.includes(PERMISSIONS.ACTIVITIES_MANAGE));
 };
 
 export const asignaAlgo = (p: PuedeAsignar) => p.vehiculo || p.viatico || p.herramienta || p.material;

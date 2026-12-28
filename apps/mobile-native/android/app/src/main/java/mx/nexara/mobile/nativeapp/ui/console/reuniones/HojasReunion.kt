@@ -167,8 +167,9 @@ internal fun HojaAcuerdo(
                 CampoPersona("A quién le toca", (s.personas.find { it.id == responsableId } ?: acuerdo?.responsable?.takeIf { it.id == responsableId })) { onCargarPersonas(); eligiendo = true }
                 CampoDia(etiqueta = "Para cuándo", valor = fecha, onChange = { fecha = it })
                 if (acuerdo == null) {
+                    val solicita = solicitaActividadPara(responsableId)
                     NxGrupo(color = NxColors.Sunken) {
-                        PerfilFilaInterruptor(titulo = "Crear su actividad", descripcion = "Le llega a quien le toca, para ese día.", checked = crear, onChange = { crear = it })
+                        PerfilFilaInterruptor(titulo = if (solicita) "Solicitar su actividad" else "Crear su actividad", descripcion = if (solicita) "Se le pide a tu superior, que la crea y la asigna." else "Le llega a quien le toca, para ese día.", checked = crear, onChange = { crear = it })
                     }
                 } else if (acuerdo.activity != null) {
                     Text(

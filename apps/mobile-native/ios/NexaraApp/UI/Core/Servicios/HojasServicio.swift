@@ -87,6 +87,9 @@ struct CamposDeViatico: View {
         var categoria: String? = "COMBUSTIBLE"
         var monto = ""
         var motivo = ""
+        var actividad: [ActividadAsignable] = []
+
+        var falta: String? { ServiciosGestionRules.faltaActividad(actividad.count) ?? ServiciosGestionRules.faltaViatico(monto) }
     }
 
     let personas: [ServicioPersona]
@@ -94,6 +97,7 @@ struct CamposDeViatico: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: NxSpacing.m) {
+            CampoActividadDelGasto(elegidas: $datos.actividad, habilitado: true, terminadas: true)
             ElegirPersonaDeServicio(etiqueta: "Para quién", vacio: "Para mí", personas: personas, elegida: $datos.usuarioId)
             ElegirOpcionDeServicio(etiqueta: "Concepto", vacio: "", opciones: ServiciosGestionRules.categoriasDeViatico, elegida: $datos.categoria, conNada: false)
             CampoDelineado(etiqueta: "Monto en pesos", texto: $datos.monto, teclado: .decimalPad, maxLargo: 12)
@@ -104,10 +108,10 @@ struct CamposDeViatico: View {
 
     /// Lo que se manda, o `nil` si el monto todavía no vale.
     static func cuerpo(_ d: Datos, clienteId: Int? = nil, ticketId: Int? = nil) -> ServicioViaticoBody? {
-        guard ServiciosGestionRules.faltaViatico(d.monto) == nil, let monto = ServiciosGestionRules.monto(d.monto) else { return nil }
+        guard d.falta == nil, let monto = ServiciosGestionRules.monto(d.monto) else { return nil }
         return ServicioViaticoBody(
             clienteId: clienteId, ticketId: ticketId, usuarioId: d.usuarioId, categoria: d.categoria ?? "OTROS", monto: monto,
-            motivo: d.motivo.trimmingCharacters(in: .whitespacesAndNewlines)
+            motivo: d.motivo.trimmingCharacters(in: .whitespacesAndNewlines), actividadId: d.actividad.first?.id
         )
     }
 }
@@ -368,7 +372,7 @@ struct ViaticoDeServicioView: View {
 
     var body: some View {
         HojaDeForma(
-            titulo: "Pedir viático", accion: "Pedir viático", falta: ServiciosGestionRules.faltaViatico(datos.monto), envio: envio,
+            titulo: "Pedir viático", accion: "Pedir viático", falta: datos.falta, envio: envio,
             onCerrar: { dismiss() }, onEnviar: pedir
         ) {
             CamposDeViatico(personas: personas, datos: $datos)
@@ -392,11 +396,14 @@ struct EstanciaDeServicioView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var envio = EnvioDeHoja()
     @State private var f = ServiciosGestionRules.EstanciaForm()
+    @State private var actividad: [ActividadAsignable] = []
 
     var body: some View {
         HojaDeForma(
-            titulo: "Nueva estancia", accion: "Guardar", falta: ServiciosGestionRules.falta(f), envio: envio, onCerrar: { dismiss() }, onEnviar: guardar
+            titulo: "Nueva estancia", accion: "Guardar", falta: ServiciosGestionRules.faltaActividad(actividad.count) ?? ServiciosGestionRules.falta(f), envio: envio,
+            onCerrar: { dismiss() }, onEnviar: guardar
         ) {
+            CampoActividadDelGasto(elegidas: $actividad, habilitado: true, terminadas: true)
             CampoDelineado(etiqueta: "Nombre (opcional)", texto: $f.nombre, maxLargo: 160)
             CampoDelineado(etiqueta: "Ciudad (opcional)", texto: $f.ciudad, maxLargo: 120)
             NxFechaCampo(label: "Desde", value: $f.desde)
@@ -419,7 +426,8 @@ struct EstanciaDeServicioView: View {
     private func guardar() {
         let body = ServicioEstanciaBody(
             nombre: f.nombre.nilSiVacio ?? "", ciudad: f.ciudad.nilSiVacio ?? "", desde: f.desde, hasta: f.hasta,
-            periodicidad: f.semanal ? "SEMANAL" : "DIARIO", montoPorPeriodo: ServiciosGestionRules.monto(f.monto) ?? 0, personas: Array(f.personas)
+            periodicidad: f.semanal ? "SEMANAL" : "DIARIO", montoPorPeriodo: ServiciosGestionRules.monto(f.monto) ?? 0, personas: Array(f.personas),
+            actividadId: actividad.first?.id
         )
         envio.enviar("No se pudo guardar la estancia", { try await ServiciosRepository.shared.crearEstancia(cliente: clienteId, body) }, alTerminar: {
             dismiss()

@@ -246,6 +246,8 @@ data class AcuerdoDto(
     val activity: ActividadBreveDto? = null,
     /** El acuerdo se guardó pero su actividad no se pudo crear. */
     val avisoActividad: String? = null,
+    /** No falló: se le pidió al superior de quien solo agrega sus tareas. */
+    val solicitada: Boolean? = null,
     /** Su actividad ya se terminó, aunque nadie marcó el acuerdo. */
     val cumplidoPorActividad: Boolean? = null,
     /** Solo en `acuerdos/abiertos`. */

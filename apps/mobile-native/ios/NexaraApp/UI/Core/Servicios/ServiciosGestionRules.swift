@@ -333,6 +333,9 @@ enum ServiciosGestionRules {
         return n
     }
 
+    /// Todo viático lleva la actividad a la que se carga (Adam, 28-12-2026).
+    static func faltaActividad(_ elegidas: Int) -> String? { elegidas == 0 ? "Elige la actividad a la que se carga." : nil }
+
     static func faltaViatico(_ texto: String) -> String? {
         guard let n = monto(texto) else { return "Escribe el monto." }
         return n > 100_000 ? "El monto es demasiado alto para un viático." : nil

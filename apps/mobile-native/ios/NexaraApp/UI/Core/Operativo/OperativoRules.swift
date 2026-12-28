@@ -10,6 +10,12 @@ enum SoloSusTareasRules {
         guard let user, !user.isSuperAdmin, !CoreOrg.ceoEquivalentEmails.contains(CoreOrg.normalized(user.email)) else { return false }
         return roles.contains(RolePanelMatrix.canonicalRoleKey(roleKey: user.roleKey, orgRoleKey: user.orgRoleKey, roleDisplayName: user.role) ?? "")
     }
+
+    /// En un acuerdo de reunión: la actividad de otra persona se le solicita a su superior; la API la manda.
+    static func solicita(_ user: SessionUser?, para responsableId: Int?) -> Bool {
+        guard let user, aplica(user) else { return false }
+        return responsableId.map(String.init) != user.id
+    }
 }
 
 enum OperativoRules {

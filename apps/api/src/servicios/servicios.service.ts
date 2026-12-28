@@ -1238,6 +1238,15 @@ export class ServiciosService implements OnModuleInit {
   }
 
   /** Pedir (para uno mismo) o asignar (gestión) un viático de un cliente o de un ticket. */
+  /** La actividad a la que se carga un viático (Adam, 28-12-2026): tiene que existir y ser de la empresa. */
+  private async actividadDelGasto(valor: unknown, companyId: number): Promise<number | null> {
+    const id = decimal(valor);
+    if (!id) return null;
+    const a = await this.prisma.activity.findFirst({ where: { id, companyId, deletedAt: null }, select: { id: true } });
+    if (!a) throw new BadRequestException('Esa actividad ya no existe: elige otra.');
+    return a.id;
+  }
+
   async crearViatico(user: Usuario, companyId: number | null, body: any) {
     const empresa = this.empresa(companyId);
     const nivel = this.exigirNivel(user, 'gestion', 'tecnico');
@@ -1258,6 +1267,7 @@ export class ServiciosService implements OnModuleInit {
     if (paraOtro && paraOtro !== user.id && nivel !== 'gestion') throw new ForbiddenException('Solo puedes pedir viáticos para ti.');
     const usuarioId = paraOtro ?? user.id;
     const categoria = String(body?.categoria ?? 'OTROS').toUpperCase();
+    const actividadId = await this.actividadDelGasto(body?.actividadId, empresa);
     const v = await this.prisma.viatico.create({
       data: {
         usuarioId,
@@ -1270,6 +1280,7 @@ export class ServiciosService implements OnModuleInit {
         estatus: 'Pendiente',
         servicioClienteId: c.id,
         servicioTicketId: ticketId ?? null,
+        actividadId,
       },
     });
     await this.avisarViaticos(user, [{ id: v.id, usuarioId, monto, motivo: v.motivo ?? '', asignado: usuarioId !== user.id }], empresa);
@@ -1294,6 +1305,7 @@ export class ServiciosService implements OnModuleInit {
     if (!personas.length) throw new BadRequestException('Elige quién va.');
     const porPersona = montoPorPersona(desde, hasta, periodicidad, montoPorPeriodo);
     if (porPersona > 200_000) throw new BadRequestException('El monto por persona es demasiado alto; revisa las fechas.');
+    const actividadId = await this.actividadDelGasto(body?.actividadId, empresa);
     const fmt = (d: Date) => d.toISOString().slice(0, 10);
     const creados: Array<{ id: number; usuarioId: number; monto: number; motivo: string; asignado: boolean }> = [];
     const estancia = await this.prisma.$transaction(async (tx) => {
@@ -1324,6 +1336,7 @@ export class ServiciosService implements OnModuleInit {
             estatus: 'Pendiente',
             servicioClienteId: clienteId,
             servicioEstanciaId: e.id,
+            actividadId,
           },
         });
         creados.push({ id: v.id, usuarioId, monto: porPersona, motivo: v.motivo ?? '', asignado: usuarioId !== user.id });

@@ -59,7 +59,7 @@ final class AcuerdosAbiertosModelo: ObservableObject {
             let nuevo = try await paso()
             await traer()
             dicho = nuevo.avisoActividad ?? listo
-            fallo = nuevo.avisoActividad != nil
+            fallo = nuevo.avisoActividad != nil && nuevo.solicitada != true
             if fallo { NxHaptics.rechazo() } else { NxHaptics.exito() }
             return true
         } catch {

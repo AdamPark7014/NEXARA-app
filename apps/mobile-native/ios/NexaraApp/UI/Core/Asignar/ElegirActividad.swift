@@ -133,17 +133,41 @@ private struct HojaBuscarActividad: View {
     }
 }
 
+/// Quien solo agrega sus tareas (Lizeth, ventas y finanzas; Adam, 28-12-2026) la de otra persona la solicita.
+struct BotonSolicitarActividad: View {
+    let trabajo: String
+    let paraQue: String
+    @State private var abierta = false
+
+    var body: some View {
+        Button { abierta = true } label: {
+            Text("¿Es para otra persona? Solicítala")
+                .font(NxType.bodyMedium.weight(.semibold))
+                .foregroundStyle(NxColors.fg)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .sheet(isPresented: $abierta) { HojaSolicitarActividad(inicial: trabajo, paraQue: paraQue) }
+    }
+}
+
 private struct HojaSolicitarActividad: View {
     @Environment(\.dismiss) private var dismiss
     @State private var aQuien: PersonaParaAsignar?
     @State private var cargando = true
     @State private var trabajo: String
-    @State private var nota = ""
+    @State private var nota: String
+    private let paraQue: String
     @State private var enviando = false
     @State private var enviada = false
     @State private var error: String?
 
-    init(inicial: String) { _trabajo = State(initialValue: inicial) }
+    init(inicial: String, paraQue: String = "") {
+        _trabajo = State(initialValue: inicial)
+        _nota = State(initialValue: paraQue)
+        self.paraQue = paraQue
+    }
 
     private var nombre: String? { aQuien.map(AsignarReglas.nombre) }
     private var sinTrabajo: Bool { trabajo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -174,7 +198,7 @@ private struct HojaSolicitarActividad: View {
         ) {
             VStack(alignment: .leading, spacing: NxSpacing.m) {
                 if enviada {
-                    Text("Se la pedimos a \(nombre ?? "tu jefe"). Cuando la cree, búscala aquí y termina el registro.")
+                    Text("Se la pedimos a \(nombre ?? "tu jefe")" + (paraQue.isEmpty ? ". Cuando la cree, búscala aquí y termina el registro." : ", que la crea y la asigna."))
                         .font(NxType.bodyMedium)
                         .foregroundStyle(NxColors.fg)
                         .fixedSize(horizontal: false, vertical: true)

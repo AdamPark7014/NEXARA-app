@@ -174,6 +174,7 @@ export class PeerRequestsService {
           prioridad: 'MEDIA',
         },
         cid,
+        { aceptada: true },
       )
       .catch(async (error) => {
         // No se pudo crear: la solicitud vuelve a esperar respuesta.

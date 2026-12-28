@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import mx.nexara.mobile.nativeapp.data.api.ActividadAsignableDto
 import mx.nexara.mobile.nativeapp.data.api.ServicioClienteBody
 import mx.nexara.mobile.nativeapp.data.api.ServicioClienteDePanelDto
 import mx.nexara.mobile.nativeapp.data.api.ServicioEstanciaBody
@@ -27,6 +28,7 @@ import mx.nexara.mobile.nativeapp.data.api.ServicioTicketNuevoBody
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.ui.console.activities.DatePickerField
 import mx.nexara.mobile.nativeapp.ui.console.activities.PickerField
+import mx.nexara.mobile.nativeapp.ui.console.asignar.CampoActividadDelGasto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
@@ -302,21 +304,23 @@ internal fun HojaViatico(
     ocupado: Boolean,
     error: String?,
     onCerrar: () -> Unit,
-    onEnviar: (usuarioId: Long?, categoria: String, monto: Double, motivo: String) -> Unit,
+    onEnviar: (usuarioId: Long?, categoria: String, monto: Double, motivo: String, actividadId: Long) -> Unit,
 ) {
     var usuarioId by rememberSaveable { mutableStateOf<Long?>(null) }
     var categoria by rememberSaveable { mutableStateOf("COMBUSTIBLE") }
     var monto by rememberSaveable { mutableStateOf("") }
     var motivo by rememberSaveable { mutableStateOf("") }
+    var actividad by remember { mutableStateOf<List<ActividadAsignableDto>>(emptyList()) }
     HojaDeForma(
         titulo = "Pedir viático",
         accion = "Pedir viático",
-        falta = ServiciosGestionRules.faltaViatico(monto),
+        falta = ServiciosGestionRules.faltaActividad(actividad.size) ?: ServiciosGestionRules.faltaViatico(monto),
         ocupado = ocupado,
         error = error,
         onCerrar = onCerrar,
-        onEnviar = { ServiciosGestionRules.monto(monto)?.let { onEnviar(usuarioId, categoria, it, motivo) } },
+        onEnviar = { ServiciosGestionRules.monto(monto)?.let { m -> actividad.firstOrNull()?.let { onEnviar(usuarioId, categoria, m, motivo, it.id) } } },
     ) {
+        CampoActividadDelGasto(actividad, { actividad = it }, habilitado = !ocupado, terminadas = true)
         CamposDeViatico(personas, usuarioId, { usuarioId = it }, categoria, { categoria = it }, monto, { monto = it }, motivo, { motivo = it })
         Nota("Queda pendiente de aprobar, como cualquier viático.")
     }
@@ -332,10 +336,11 @@ internal fun HojaEstancia(
     onEnviar: (ServicioEstanciaBody) -> Unit,
 ) {
     var f by remember { mutableStateOf(ServiciosGestionRules.EstanciaForm()) }
+    var actividad by remember { mutableStateOf<List<ActividadAsignableDto>>(emptyList()) }
     HojaDeForma(
         titulo = "Nueva estancia",
         accion = "Guardar estancia",
-        falta = ServiciosGestionRules.falta(f),
+        falta = ServiciosGestionRules.faltaActividad(actividad.size) ?: ServiciosGestionRules.falta(f),
         ocupado = ocupado,
         error = error,
         onCerrar = onCerrar,
@@ -345,10 +350,12 @@ internal fun HojaEstancia(
                     nombre = f.nombre.trim(), ciudad = f.ciudad.trim(), desde = f.desde, hasta = f.hasta,
                     periodicidad = if (f.semanal) "SEMANAL" else "DIARIO",
                     montoPorPeriodo = ServiciosGestionRules.monto(f.monto) ?: 0.0, personas = f.personas.toList(),
+                    actividadId = actividad.firstOrNull()?.id,
                 ),
             )
         },
     ) {
+        CampoActividadDelGasto(actividad, { actividad = it }, habilitado = !ocupado, terminadas = true)
         NxFormTextField(f.nombre, { f = f.copy(nombre = it.take(160)) }, label = "Nombre (opcional)")
         NxFormTextField(f.ciudad, { f = f.copy(ciudad = it.take(120)) }, label = "Ciudad (opcional)")
         DatePickerField("Desde", f.desde, { f = f.copy(desde = it) })

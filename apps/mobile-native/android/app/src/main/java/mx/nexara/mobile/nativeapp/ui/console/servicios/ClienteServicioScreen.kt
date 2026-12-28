@@ -191,8 +191,8 @@ internal fun ClienteServicioScreen(
     val sucursal = c.sucursales.orEmpty().firstOrNull { it.id == sucursalId }
     when (hoja) {
         "sucursal" -> HojaSucursal(sucursal, state.ocupado, state.errorHoja, cerrar) { vm.sucursal(sucursal?.id, it, cerrar) }
-        "viatico" -> HojaViatico(personas, state.ocupado, state.errorHoja, cerrar) { quien, categoria, monto, motivo ->
-            vm.viatico(quien, categoria, monto, motivo, cerrar)
+        "viatico" -> HojaViatico(personas, state.ocupado, state.errorHoja, cerrar) { quien, categoria, monto, motivo, actividadId ->
+            vm.viatico(quien, categoria, monto, motivo, actividadId, cerrar)
         }
         "estancia" -> HojaEstancia(personas, state.ocupado, state.errorHoja, cerrar) { vm.estancia(it, cerrar) }
         "datos" -> HojaCliente(ServiciosGestionRules.formDe(c), personas, state.ocupado, state.errorHoja, cerrar) { vm.editar(it, cerrar) }

@@ -90,6 +90,8 @@ struct AcuerdoReunion: Decodable, Hashable, Identifiable {
     var activity: ActividadDeAcuerdo? = nil
     /// El acuerdo se guardó pero su actividad no se pudo crear.
     var avisoActividad: String? = nil
+    /// No falló: se le pidió al superior de quien solo agrega sus tareas.
+    var solicitada: Bool? = nil
     /// Su actividad ya se terminó, aunque nadie marcó el acuerdo.
     var cumplidoPorActividad: Bool? = nil
     /// Solo en `acuerdos/abiertos`.

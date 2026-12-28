@@ -245,7 +245,8 @@ struct FilaAcuerdo: View {
                         .disabled(bloqueado)
                 }
                 if crear {
-                    BotonCompactoDeReunion(titulo: "Crear actividad", action: onActividad)
+                    BotonCompactoDeReunion(titulo: SoloSusTareasRules.solicita(SessionStore.shared.currentUser, para: a.responsableId ?? a.responsable?.id) ? "Solicitar actividad" : "Crear actividad",
+                        action: onActividad)
                         .disabled(bloqueado)
                 }
             }

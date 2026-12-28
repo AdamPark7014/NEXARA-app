@@ -5,7 +5,7 @@ import { Alert, EmptyState, FilterChip, FilterChips, LinkButton, SkeletonRows } 
 import { toast } from "@/components/Toast";
 import Modal from "@/components/ui/Modal";
 import { formatApiError } from "@/lib/erp-api";
-import { actividadParaAcuerdo, acuerdosAbiertos, updateAgreement, updateMyAgreement, type AcuerdoAbierto, type AgreementStatus } from "@/lib/meetings-api";
+import { actividadParaAcuerdo, acuerdosAbiertos, updateAgreement, updateMyAgreement, type AcuerdoAbierto, type AgreementStatus, type AvisoDeActividad } from "@/lib/meetings-api";
 import { claveDia, diaCorto } from "@/lib/reuniones-tablero";
 import { RenglonAcuerdo } from "./AcuerdosGuardados";
 import s from "./tablero.module.css";
@@ -46,8 +46,9 @@ export default function AcuerdosAbiertos({
     if (ocupado) return;
     setOcupado(a.id);
     try {
-      await fn();
-      toast.success(listo);
+      const { avisoActividad, solicitada } = ((await fn()) ?? {}) as AvisoDeActividad;
+      if (avisoActividad && !solicitada) toast.error(avisoActividad);
+      else toast.success(avisoActividad ?? listo);
       await cargar();
       onCambio();
     } catch (e) {

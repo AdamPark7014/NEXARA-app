@@ -10,7 +10,9 @@ import { Persona } from "@/components/cotizaciones/persona";
 import { toast } from "@/components/Toast";
 import { primerNombre } from "@/lib/celebraciones";
 import { formatApiError } from "@/lib/erp-api";
-import { AGREEMENT_KIND_LABEL, actividadParaAcuerdo, updateAgreement, updateMyAgreement, type Agreement, type AgreementStatus } from "@/lib/meetings-api";
+import { useUser } from "@/components/UserContext";
+import { soloSusTareas } from "@/lib/solo-sus-tareas";
+import { AGREEMENT_KIND_LABEL, actividadParaAcuerdo, updateAgreement, updateMyAgreement, type Agreement, type AgreementStatus, type AvisoDeActividad } from "@/lib/meetings-api";
 import { claveDia, diaCorto } from "@/lib/reuniones-tablero";
 import type { PersonaDelEquipo } from "./Comunes";
 import FormAcuerdo from "./FormAcuerdo";
@@ -53,8 +55,9 @@ export default function AcuerdosGuardados({
     if (ocupado) return;
     setOcupado(a.id);
     try {
-      await fn();
-      toast.success(listo);
+      const { avisoActividad, solicitada } = ((await fn()) ?? {}) as AvisoDeActividad;
+      if (avisoActividad && !solicitada) toast.error(avisoActividad);
+      else toast.success(avisoActividad ?? listo);
       await onCambio();
     } catch (e) {
       toast.error(formatApiError(e, "No se pudo actualizar el acuerdo."));
@@ -124,6 +127,9 @@ export function RenglonAcuerdo({
   onActividad: () => void;
   onCorregir?: () => void;
 }) {
+  const { user } = useUser();
+  // Quien solo agrega lo suyo (Lizeth, ventas y finanzas) la solicita a su superior; la API la manda.
+  const solicita = soloSusTareas(user) && a.responsableId !== user?.id;
   const estado = estadoDeAcuerdo(a);
   const sigue = abierto(a);
   const crear = puedeCrear && sigue && !a.activity && Boolean(a.responsableId);
@@ -164,7 +170,7 @@ export function RenglonAcuerdo({
         </Badge>
         {crear ? (
           <Button size="sm" loading={ocupado} onClick={onActividad}>
-            Crear actividad
+            {solicita ? "Solicitar actividad" : "Crear actividad"}
           </Button>
         ) : null}
         {opciones || (conduce && onCorregir) ? (

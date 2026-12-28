@@ -358,7 +358,7 @@ export const addAgreement = (
     crearActividad?: boolean;
   },
 ) =>
-  apiFetch<Agreement & { avisoActividad?: string }>(`reuniones/${meetingId}/acuerdos`, token, {
+  apiFetch<Agreement & AvisoDeActividad>(`reuniones/${meetingId}/acuerdos`, token, {
     method: "POST",
     body: JSON.stringify(body),
   });
@@ -380,9 +380,12 @@ export const updateAgreement = (
     body: JSON.stringify(body),
   });
 
+/** Por qué no hay actividad: falló, o (`solicitada`) se le pidió al superior de quien solo agrega lo suyo. */
+export type AvisoDeActividad = { avisoActividad?: string; solicitada?: boolean };
+
 /** «Crear actividad» en un acuerdo que se guardó sin ella. */
 export const actividadParaAcuerdo = (token: string, meetingId: number, agreementId: number) =>
-  apiFetch<Agreement>(`reuniones/${meetingId}/acuerdos/${agreementId}/actividad`, token, { method: "POST" });
+  apiFetch<Agreement & AvisoDeActividad>(`reuniones/${meetingId}/acuerdos/${agreementId}/actividad`, token, { method: "POST" });
 
 /** Los que siguen abiertos: los propios y los de las reuniones que se pueden ver. */
 export const acuerdosAbiertos = (token: string) =>

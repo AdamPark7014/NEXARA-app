@@ -214,6 +214,8 @@ data class ServicioViaticoBody(
     val categoria: String,
     val monto: Double,
     val motivo: String,
+    /** La actividad a la que se carga. */
+    val actividadId: Long? = null,
 )
 
 data class ServicioEstanciaBody(
@@ -225,4 +227,5 @@ data class ServicioEstanciaBody(
     val periodicidad: String,
     val montoPorPeriodo: Double,
     val personas: List<Long>,
+    val actividadId: Long? = null,
 )

@@ -5,6 +5,8 @@ import { Button, DateInput, Field, Input, Select, Textarea } from "@/components/
 import SistemaCampo from "@/components/ops/SistemaCampo";
 import { validarSistema } from "@/lib/sistemas-actividad";
 import { obtenerTiposActividad, type CatalogoTipos } from "@/lib/tipos-actividad";
+import { SolicitarActividad } from "@/components/asignar/ElegirActividad";
+import { soloSusTareas } from "@/lib/solo-sus-tareas";
 import { useUser } from "@/components/UserContext";
 import { Dialogo } from "@/components/mesa-contable/piezas";
 import { addActivityTeamMember } from "@/lib/ops-activities-api";
@@ -75,7 +77,9 @@ export default function NuevaActividad({
   const [indicaciones, setIndicaciones] = useState("");
   const [redactando, setRedactando] = useState(false);
   const [avisoIa, setAvisoIa] = useState<string | null>(null);
-  const quien = responsable || String(p.responsable?.id ?? user?.id ?? "");
+  // Lizeth, ventas y finanzas solo se la ponen a sí mismas (Adam, 28-12-2026); la de otro se solicita.
+  const soloMia = soloSusTareas(user);
+  const quien = soloMia ? String(user?.id ?? "") : responsable || String(p.responsable?.id ?? user?.id ?? "");
   const tipos = (catalogo?.tipos ?? []).filter((t) => t.area === "proyectos");
   const tipoClave = pasoDado ? TIPO_DE_PASO[pasoDado] ?? "" : tipoElegido;
   const tipo = tipos.find((t) => t.clave === tipoClave) ?? null;
@@ -212,17 +216,20 @@ export default function NuevaActividad({
         />
       </Field>
       <div className={styles.dosCampos}>
-        <Field label={pasoDado ? "Responsable" : "¿Quién?"} required>
-          <PersonaSelect value={quien} onChange={setResponsable} personas={personas} vacio={null} />
-        </Field>
+        {soloMia ? null : (
+          <Field label={pasoDado ? "Responsable" : "¿Quién?"} required>
+            <PersonaSelect value={quien} onChange={setResponsable} personas={personas} vacio={null} />
+          </Field>
+        )}
         <Field label="¿Cuándo?">
           <DateInput value={fecha} onChange={(e) => setFecha(e.target.value)} />
         </Field>
       </div>
+      {soloMia ? <SolicitarActividad token={token} trabajo={titulo} para={`Es del proyecto ${p.title}.`} /> : null}
       {pideSistema ? <SistemaCampo id="proy-actividad-sistema" value={sistema} onChange={setSistema} sistemas={catalogo?.sistemas} /> : null}
       {paso ? (
         <>
-          <fieldset className={styles.ayudantes}>
+          <fieldset className={styles.ayudantes} hidden={soloMia}>
             <legend>Van también (opcional)</legend>
             <div className={styles.ayudantesLista}>
               {ayudantes.map((id, i) => (

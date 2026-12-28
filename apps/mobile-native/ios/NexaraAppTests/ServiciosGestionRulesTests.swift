@@ -134,4 +134,9 @@ final class ServiciosGestionRulesTests: XCTestCase {
         XCTAssertEqual(R.datos(ServicioSucursalFicha(id: 1, direccion: " ")), "Sin dirección")
         XCTAssertEqual(R.datos(ServicioSucursalFicha(id: 1, direccion: "Reforma 1", ciudad: "Puebla", contactoNombre: "Ana")), "Reforma 1, Puebla · Ana")
     }
+
+    func testTodoViaticoLlevaLaActividadALaQueSeCarga() {
+        XCTAssertEqual(R.faltaActividad(0), "Elige la actividad a la que se carga.")
+        XCTAssertNil(R.faltaActividad(1))
+    }
 }

@@ -33,6 +33,8 @@ describe('contestar una solicitud entre compañeros', () => {
     const r = await Promise.allSettled([service.accept({ id: 2 }, 5, 1), service.accept({ id: 2 }, 5, 1)]);
     expect(r.filter((x) => x.status === 'fulfilled')).toHaveLength(1);
     expect(create).toHaveBeenCalledTimes(1);
+    // La aceptó quien la hace: no choca con «solo agregas las tuyas» de quien la pidió.
+    expect((create.mock.calls[0] as unknown[])[2]).toEqual({ aceptada: true });
   });
 
   it('si la actividad no se pudo crear, vuelve a esperar respuesta', async () => {
