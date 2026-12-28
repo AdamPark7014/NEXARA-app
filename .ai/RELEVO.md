@@ -11,6 +11,13 @@
   Portada filmada: se conserva. Se queda fija una pantalla de recorrido y no tapa contenido. Decisión de diseño por confirmar con Adam; no está en `excepciones` del capataz porque solo él las aprueba, así que sigue contando como grave (`bloques-fijos-altos`).
   Compilado, 346 pruebas en verde. Espera la tarjeta de video: foto del Blog a 2400 px.
   Web: hecho en local. API, Android e iOS: no aplica.
+- **2026-12-27 23:05 México (28-12 05:05 UTC) · claude-code (laptop, hilo «Terminar pendientes de la otra cuenta») · Tercera vuelta de «todo lo que parece tocable abre».** EN MAIN, SIN DESPLEGAR.
+  - Costos: la foto abre la ficha. Proveedores: «Saldo por pagar» y «Vencido» filtran la lista y las cifras del expediente llevan a su pestaña. Organigrama: quien no lo acomoda abre la ficha al tocar la tarjeta.
+  - «Te toca decidir»: la foto abre lo mismo que el título. Coordinación decide multas pero no entra a su módulo: ahí ya no hay enlace a una página negada (`puedeAbrir`). El mapa de Inicio solo se pide si el perfil puede ver ubicaciones (`puedeVerUbicacionDeOtros`).
+  - Análisis: título en español.
+  - Probado: tipos y 114 pruebas de lo tocado. En navegador, como administrador, los 39 módulos con la versión anterior (2b44a0e00); estos arreglos no se han visto en navegador.
+  - Falta: repetir el recorrido con nueve perfiles (el primero no valió: el aviso «Registra tu entrada» tapaba los botones de la cuenta de prueba) y calificar otra vez. La nota 5.1 es de antes de 7c7d6b02b.
+  - Web: hecho en código. API: no aplica. Android e iOS: otro hilo.
 - **2026-12-27 19:55 México (28-12 01:55 UTC) · claude-code (laptop, hilo de la web pública) · Textos más cortos en la web pública.** EN MAIN, SIN DESPLEGAR. Compilado; visto por partes a 390 y 1536.
   Servicios (tres puntos por servicio, sin el nombre repetido), industrias de Inicio (sin el párrafo), obras de Proyectos, cobertura y Contacto. Fotos del directorio más altas en escritorio. No se tocaron cifras.
   Tipos limpios y 346 pruebas del sitio en verde. Capataz rápido, ronda 9: sitio 8.0 (0 bloqueos, 1 grave), legales 9.9. Falta corregir la ronda 9 y la matriz completa.
