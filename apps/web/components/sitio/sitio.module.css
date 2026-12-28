@@ -2876,3 +2876,14 @@ button.tarjetaFoto {
     --t-lead: 16px;
   }
 }
+
+/* Secciones de Inicio que el teléfono (de pie o acostado) no repite: viven completas en otra página. */
+.sinTelefono {
+  display: contents;
+}
+
+@media (max-width: 734px), (max-height: 500px) and (pointer: coarse) {
+  .sinTelefono {
+    display: none;
+  }
+}

@@ -249,9 +249,11 @@ export default async function Inicio({ searchParams }: Props) {
         </div>
       </section>
 
-      <GenteEscena />
-
-      <PasosEscena />
+      {/* En el teléfono no se pintan: alargaban Inicio y ya están completas en Nosotros y en Proyectos. */}
+      <div className={s.sinTelefono}>
+        <GenteEscena />
+        <PasosEscena />
+      </div>
 
       <section className={s.seccion} aria-labelledby="faq-titulo">
         <div className={`${s.contenedor} ${s.faq}`}>
