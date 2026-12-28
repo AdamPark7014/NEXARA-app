@@ -461,7 +461,7 @@ private fun Encabezado(viatico: ViaticoDto) {
                 if (folio.isNotEmpty()) NxRenglonFicha("Actividad", folio, onClick = fichas.actividad.con(viatico.actividadId ?: a.id))
             }
             viatico.project?.name?.trim()?.takeIf { it.isNotEmpty() }?.let {
-                NxRenglonFicha("Proyecto", it, onClick = fichas.proyecto.con(viatico.project.id))
+                NxRenglonFicha("Proyecto", it, onClick = fichas.proyecto.con(viatico.project?.id))
             }
         }
     }

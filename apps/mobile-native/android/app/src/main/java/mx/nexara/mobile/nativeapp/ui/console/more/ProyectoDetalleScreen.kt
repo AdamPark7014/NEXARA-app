@@ -680,7 +680,7 @@ private fun Cabecera(
         )
         p.responsable?.nombre?.let { Text("$it · Responsable", fontSize = 14.sp, color = NxUi.Fg2) }
         p.client?.name?.takeIf { it.isNotBlank() }?.let { cliente ->
-            val abrir = LocalAbrirFicha.current.clienteComercial.con(p.client.salesClients?.firstOrNull()?.id)
+            val abrir = LocalAbrirFicha.current.clienteComercial.con(p.client?.salesClients?.firstOrNull()?.id)
             if (abrir != null) NxRenglonFicha("Cliente", cliente, onClick = abrir) else Text(cliente, fontSize = 14.sp, color = NxUi.Fg2)
         }
         principal?.let { a ->
