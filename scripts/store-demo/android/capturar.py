@@ -201,7 +201,7 @@ def main():
             capturar("asignar-ia")
             if tocar(r"^Pedir propuesta$", 6):
                 capturar("asignar-ia-propuesta", exige=r"^Me falta|^Queda en")
-                bajar("asignar-ia-propuesta", exige=r"^Queda en", veces=2)
+                bajar("asignar-ia-propuesta", exige=r"^Queda en", veces=3)
         # Un cliente que no está registrado, pedido por quien no puede darlo de alta: «Solicitar a…».
         sh(f"am force-stop {APP}")
         sh(f"am start -W -n {ACTIVIDAD}")
