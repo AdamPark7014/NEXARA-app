@@ -364,7 +364,10 @@ struct InicioEscritorioView<Resumen: View>: View {
                     cuadros(conPanel: conPanel)
                     if conPanel {
                         Rectangle().fill(NxColors.border).frame(width: 1)
-                        resumen(true).frame(width: Self.anchoTuDia)
+                        // Mide como un iPhone: con el aviso de pantalla ancha se partía en dos columnas de media palabra.
+                        resumen(true)
+                            .environment(\.nxDosColumnas, false)
+                            .frame(width: Self.anchoTuDia)
                     }
                 }
             }
