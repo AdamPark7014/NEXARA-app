@@ -20,6 +20,12 @@
   - Pruebas: flujo, escalación y envío en verde. Web, Android, iOS: no aplica (ya pintan lo que manda `workflow/my-pending`).
   - Pendiente: desplegar con OK de Adam; la solicitud de la 0088 sigue abierta aunque ya se envió; la 0091 parece duplicada de la 0090.
 
+- **2026-12-28 23:12 UTC · claude-code · Teléfono y tableta: quinta tanda, guardada en local** (sin subir ni desplegar).
+  - CI 52385088715 (cuarta tanda): web, tipos y Android compilan; una prueba de Android con texto viejo falló y se corrigió en 155e260de, ya en main. iPhone compiló en el robot de capturas 52385088854; falta la CI 52405293405, que vale para todo.
+  - Quinta (b2db774ad, ee1781789): los cuatro módulos grandes en una sola fila; las cifras del equipo dicen cuántos faltan por empezar; botones anchos centrados y hojas a la medida de la ventana en Android; Asistencia en tableta enseña a todos; Gastos no enseña la actividad interna; Desempeño dice «3 de 3» con menos de cinco; la lista del equipo corta en 8 y no en 5.
+  - Probado: solo revisión estructural de iOS e importaciones de Android. Sin compilar: va en la CI cuando toque subir.
+  - Tareas en iPhone (b8661cf59): 57 completas y 2 atoradas, las mismas que en Android (asignar material); la causa era «Ver 2 más» y se corrigió en ee1781789.
+  - Pendiente: esperar la CI 52405293405, avisar al coordinador antes de subir, capturas nuevas y volver a calificar.
 - **2026-12-28 17:45 UTC · claude-code · hilo «Asignar con IA».** Paridad de voz en iPhone y dos textos. SIN DESPLEGAR
   - iPhone: al contestar, micrófono chico junto a «Enviar» (igual que Android y web). Graba y transcribe sin quitar las propuestas de la vista; lo dictado va en su renglón y se manda solo.
   - iPhone: si el sistema corta el gesto (una llamada), la grabación se suelta sola en vez de quedarse colgada.
