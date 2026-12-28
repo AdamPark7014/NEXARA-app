@@ -1,15 +1,16 @@
-Ver o rechazar
-Aprobar Gasolina al Plantel Norte
-Permiso · Pablo Nieto
-8 ene · de 16:00 a 18:00
+9 ene · de 16:00 a 18:00
 Ver o rechazar
 Aprobar Permiso · Pablo Nieto
 Aprobar
 Vacaciones · Ana Solís
-Del 16 ene al 20 ene · 3 días
+Del 17 ene al 21 ene · 4 días
 Ver o rechazar
 Aprobar Vacaciones · Ana Solís
 Aprobar
+Instalar 4 cámaras en el acceso
+Pablo Nieto · Evidencia
+Revisar Instalar 4 cámaras en el acceso
+Revisar
 Te toca
 Empezar AN-0004
 Revisar material de la semana
@@ -23,9 +24,15 @@ en obra
 por cerrar
 0
 en riesgo
-Servicios, Clientes de servicio y sus sucursales
+Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
 Servicios
 Clientes de servicio y sus sucursales
+0
+clientes
+0
+tickets abiertos
+0
+anteriores
 Comercial, Clientes que solo piden suministro de equipo
 Comercial
 Clientes que solo piden suministro de equipo
@@ -77,6 +84,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 7 sin leer
-7
+Notificaciones, 4 sin leer
+4
 Mi perfil

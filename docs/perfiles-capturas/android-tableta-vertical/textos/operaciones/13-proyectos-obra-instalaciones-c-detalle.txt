@@ -2,6 +2,7 @@ En curso
 Cambiar el estado del proyecto
 Cámaras Plantel Norte
 Diego Santillán · Responsable
+Cliente
 Colegio Montebello
 Editar el plan
 Toca: instalación
@@ -34,7 +35,7 @@ Sin fecha
 Cronología por día
 0 de 1 actividades cerradas · 0 %
 Día 1
-Hoy · dom 27
+Hoy · lun 28
 En curso
 Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
 0 de 1
@@ -43,16 +44,14 @@ Para cerrar el proyecto
 Pendiente
 Todas las actividades cerradas
 Van 0 de 1
-Pendiente
 Acta de entrega firmada
-Súbela en Documentos
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 5 sin leer
-5
+Notificaciones, 2 sin leer
+2
 Mi perfil
 Volver
 Proyecto

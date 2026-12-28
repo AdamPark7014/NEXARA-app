@@ -1,31 +1,13 @@
 Solicitudes
 Reporte
-Persona, motivo o monto
-Persona, motivo o monto
-Por aprobar: 1. $350.00. Project manager y luego Dirección
-Por aprobar
-Project manager y luego Dirección
-1
-$350.00
-Por depositar: 1. $480.00. Te toca 1
-Por depositar
-Te toca 1
-1
-$480.00
-Por comprobar: 1. $260.00. Quien gastó sube sus tickets
-Por comprobar
-Quien gastó sube sus tickets
-1
-$260.00
-Por depositar
-Marco Ruiz. Comida del equipo. $480.00. Cámaras Plantel Norte. Por depositar.
+Tu equipo no tiene viáticos.
+Lo que pidan aparecerá aquí, en el paso en que vaya.
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 4 sin leer
-4
+Notificaciones
 Mi perfil
 Volver
 Viáticos

@@ -1,9 +1,9 @@
 Resumen
 Reglas
 Empresa
-Actualizado 27 dic, 19:45
-por corregir: 4
-4
+Actualizado 28 dic, 06:46
+por corregir: 2
+2
 por corregir
 Aprobaciones detenidas
 Ninguna pasó de su plazo
@@ -13,10 +13,6 @@ Por corregir
 Importante · Personal
 6 personas con un rol que no coincide con su puesto
 Importante · Personal
-1 actividad finalizada con evidencia sin aprobar
-Por revisar · Actividades
-1 actividad finalizada sin fecha de término
-Por revisar · Actividades
 Datos que Nexara encontró mal.
 Cómo está Nexara
 Servidor y servicios
@@ -27,8 +23,7 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 4 sin leer
-4
+Notificaciones
 Mi perfil
 Volver
 Centro de control

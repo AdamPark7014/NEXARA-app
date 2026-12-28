@@ -3,14 +3,14 @@ Hoy
 Actividad, cliente o folio
 Actividad, cliente o folio
 Ruta del día
-Por empezar · en tiempo
-Cotizar accesos del Colegio Montebello
-AN-0008
+Por empezar · atrasada
+Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
+Colegio Montebello · AN-0010
 Evidencia: 0 de 4 pasos, Sigue: Empezar
 Iniciar actividad
 Siguen hoy
-Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
-Atrasada · Colegio Montebello
+Cotizar accesos del Colegio Montebello
+Iniciar
 Asignarme una actividad
 Eliges qué y cuándo
 Pedirle algo a un compañero

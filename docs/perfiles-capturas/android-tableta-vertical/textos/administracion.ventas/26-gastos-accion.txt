@@ -21,8 +21,8 @@ Otro
 ¿Cuándo?
 Hoy
 Ayer
+26 dic
 25 dic
-24 dic
 Otra fecha: sin fecha
 Se repite cada mes
 Sin señal se guarda en la cola con su foto y sale solo al volver la red.

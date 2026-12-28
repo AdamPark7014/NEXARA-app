@@ -3,8 +3,14 @@ Cable UTP Cat 6
 Cerrar
 610 metros
 UTP-C6 · Almacén central
+Apartado
+80
+Libre para usar
+530
 Apartar material o liberarlo
 Corregir nombre, tipo o empaque
 Avisar cuando queden
 Con esa cantidad o menos, el producto sale como «Bajo mínimo». Con 0 no avisa.
+Últimos movimientos
+Todavía no se mueve
 Registrar movimiento

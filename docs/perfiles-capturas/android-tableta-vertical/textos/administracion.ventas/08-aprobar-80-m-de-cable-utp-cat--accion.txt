@@ -1,11 +1,11 @@
-Domingo, 27 de diciembre
-Buenas noches, Hugo
+Lunes, 28 de diciembre
+Buenos días, Hugo
 Nada por aprobar.
 Lo que te espera hoy
-18:36 tu entrada
-18:36
+05:40 tu entrada
+05:40
 tu entrada
-Material aprobado y apartado.
+Aprobaste «80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6». Quedó apartado.
 Te toca
 Empezar AN-0010
 Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
@@ -22,9 +22,15 @@ en obra
 por cerrar
 0
 en riesgo
-Servicios, Clientes de servicio y sus sucursales
+Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
 Servicios
 Clientes de servicio y sus sucursales
+0
+clientes
+0
+tickets abiertos
+0
+anteriores
 Comercial, Clientes que solo piden suministro de equipo
 Comercial
 Clientes que solo piden suministro de equipo
@@ -82,6 +88,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 1 sin leer
-1
+Notificaciones, 2 sin leer
+2
 Mi perfil

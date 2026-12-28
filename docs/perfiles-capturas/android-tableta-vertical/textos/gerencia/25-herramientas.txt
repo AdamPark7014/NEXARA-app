@@ -7,19 +7,18 @@ Material
 Código de barras o etiqueta
 Código de barras o etiqueta
 Escanear con la cámara
-Por aprobar · 1
-1 préstamo. Primero el que lleva más tiempo esperando.
-Escalera de tijera
-Pablo Nieto
-6 peldaños · Serie ES-0014 · La regresaría el 28 dic · Proyecto: Cámaras Plantel Norte
-«Fijar las cámaras del acceso»
-Otra fecha
-Revisar
 Filtro: Abiertos
 Abiertos
 Ponchadora de red
 Lista para recoger
 Marco Ruiz · RJ45 Pro · Serie PN-0233
+Para
+Canalizar el pasillo B
+Otra fecha
+Entregar
+Escalera de tijera
+Lista para recoger
+Pablo Nieto · 6 peldaños · Serie ES-0014
 Otra fecha
 Entregar
 NEXARA, ir a Inicio
@@ -27,8 +26,7 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 4 sin leer
-4
+Notificaciones
 Mi perfil
 Volver
 Herramientas

@@ -1,6 +1,7 @@
 Bajo mínimo
 Inventario
-Lotes y caducidad
+Pedir compra
+Te avisamos cuando se apruebe
 Buscar por producto, SKU o almacén
 Buscar por producto, SKU o almacén
 4 productos
@@ -18,8 +19,7 @@ En existencia
 Hay 45 piezas · 12 reservados · Almacén central
 Material para el personal
 Pedir, asignar, entregar y comprobar
-Pedir compra
-Te avisamos cuando se apruebe
+Lotes y caducidad
 Faltan costos para saber cuánto vale el inventario
 4 artículos · 4 sin costo capturado
 NEXARA, ir a Inicio
@@ -27,8 +27,8 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 5 sin leer
-5
+Notificaciones, 2 sin leer
+2
 Mi perfil
 Volver
 Almacén

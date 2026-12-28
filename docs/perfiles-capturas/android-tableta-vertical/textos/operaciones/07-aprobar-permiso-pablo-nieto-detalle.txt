@@ -1,23 +1,33 @@
-Sábado, 26 de diciembre
-Buenas tardes, Diego
-3 decisiones te esperan. Lo demás va en orden.
+Lunes, 28 de diciembre
+Buenos días, Diego
+2 decisiones te esperan.
 Lo que te espera hoy
-3 te toca decidir
-3
+2 te toca decidir
+2
 te toca decidir
+05:48 tu entrada
+05:48
+tu entrada
+3 / 3 con entrada
+3 / 3
+con entrada
 Te toca decidir
 Ver las 2
 Aprobaste «Permiso · Pablo Nieto».
 Vacaciones · Ana Solís
-Permisos y cambios de personal · Del 15 ene al 19 ene · 3 días · Viaje familiar
+Permisos y cambios · Del 17 ene al 21 ene · 4 días · Viaje familiar
 Rechazar Vacaciones · Ana Solís
 Rechazar
 Aprobar Vacaciones · Ana Solís
 Aprobar
 Instalar 4 cámaras en el acceso
-Pablo Nieto · Evidencias
+Pablo Nieto · Evidencia
 Revisar Instalar 4 cámaras en el acceso
 Revisar
+Te toca
+Empezar AN-0004
+Revisar material de la semana
+Abrir
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos
 Obra, instalaciones, CCTV, planeación, cronología y cierre
@@ -27,9 +37,15 @@ en obra
 por cerrar
 0
 en riesgo
-Servicios, Clientes de servicio y sus sucursales
+Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
 Servicios
 Clientes de servicio y sus sucursales
+0
+clientes
+0
+tickets abiertos
+0
+anteriores
 Comercial, Clientes que solo piden suministro de equipo
 Comercial
 Clientes que solo piden suministro de equipo
@@ -54,30 +70,19 @@ Documentos
 Con portada Nexara
 Aprobaciones
 Aprobaciones
-Lo que esperas decidir
 Supervisión
 Supervisión
-Plan y cierre del día
 Desempeño
 Desempeño
-Rendimiento por rango
 Almacén
 Almacén
-Inventario y salidas
 Herramientas
 Herramientas
-Lo que traes y lo que hay
-Vehículos
-Vehículos
-Reuniones
-Reuniones
-Viáticos
-Viáticos
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 13 sin leer
-13
+Notificaciones, 3 sin leer
+3
 Mi perfil

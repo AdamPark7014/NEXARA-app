@@ -4,15 +4,9 @@ Cancelar
 A quién
 Elige a la persona
 Vehículo: Elige el vehículo
-Actividad (opcional)
-Primero elige a la persona
-¿Para qué es?
-Proyecto
-Servicio
-Operativo
-Proyecto
-Elegir
-Sale: 27 dic, 20:00
+Actividad
+Elige la actividad
+Sale: 28 dic, 07:00
 Regresa: 28 dic, 18:00
 Nota (opcional)
 Elige a la persona.

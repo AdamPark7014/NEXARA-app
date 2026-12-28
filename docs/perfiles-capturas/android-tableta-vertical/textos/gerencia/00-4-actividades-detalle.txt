@@ -10,7 +10,7 @@ Tiempo
 0 min
 de 1 h planeadas
 Entrega
-27 dic
+28 dic
 Herramientas a ocupar
 Nadie ha dicho qué hay que llevar.
 Definir herramientas
@@ -22,7 +22,7 @@ Dejarlo listo hoy y avisar si falta algo.
 Creador
 Fernando Lara
 Tipo
-ADMINISTRATIVA
+Administrativa
 ¿De qué es?
 Interna (oficina) · administrativa
 Cambiar
@@ -38,8 +38,8 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 6 sin leer
-6
+Notificaciones, 3 sin leer
+3
 Mi perfil
 Volver
 Detalle de actividad

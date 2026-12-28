@@ -1,4 +1,4 @@
-Domingo 27 de diciembre
+Lunes 28 de diciembre
 Hola, Ana
 Sin actividades asignadas
 Lo que te asignen aparece aquí.
@@ -14,10 +14,10 @@ Cargar gasolina
 Sacar vehículo
 Sacar vehículo
 Tu día
-En jornada desde 18:36, GPS activo, llevas 26 min
-En jornada desde 18:36
+En jornada desde 05:43, GPS activo, llevas 32 min
+En jornada desde 05:43
 GPS activo
-26 min
+32 min
 hoy
 Comida
 Terminar jornada
@@ -27,12 +27,6 @@ Semana
 Mes
 Mes
 ¿Qué sigue?
-Recoger Nissan NP300 blanca
-Ya te lo aprobaron. Falta registrar la salida.
-Abrir
-Comprobar tu viático
-Taxi con equipo. Faltan tickets.
-Abrir
 Avanzar mi curso
 1 hora
 Empezar
@@ -49,8 +43,7 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 3 sin leer
-3
+Notificaciones
 Mi perfil
 Volver
 Resumen

@@ -1,40 +1,40 @@
-Préstamos de vehículo · 1
-Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 27 dic 18:42 a 23:36 · Cámaras Plantel Norte · Llevar cámaras y escalera
-Rechazar Chevrolet Tornado · TSK-77-20
-Rechazar
-Aprobar Chevrolet Tornado · TSK-77-20
-Aprobar
-Herramienta por aprobar · 1
-Escalera de tijera
-Pablo Nieto · 27 dic al 28 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
-Ver o rechazar
-Aprobar Escalera de tijera
-Aprobar
-Requisiciones por aprobar · 1
-REQ-000001 · Cable para Plantel Norte
-Hugo Paredes · 2 Bobina UTP Cat 6
-Ver o rechazar
-Aprobar REQ-000001 · Cable para Plantel Norte
-Aprobar
-Material por aprobar · 1
-80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
-Pablo Nieto · Para el acceso
-Ver o rechazar
-Aprobar 80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
-Aprobar
-Evidencias por revisar
-1 de otro equipo
 Instalar 4 cámaras en el acceso
-Se ve bien, falta el visto bueno
-Pablo Nieto · enviada hace 49 min
+En revisión
+Actividad · Folio AN-0001
+Acciones
+Detalle
+Evidencias
+Historial
+Evidencias del equipo
+Actualizar
+Diego Santillán › Pablo Nieto
+Enviaron 1 de 1 · aprobadas 0 de 1
+Por validar
+1 evidencia por revisar en esta actividad. La actividad queda finalizada cuando se aprueba la de todos.
+Pablo Nieto
+La ejecuta
+Por revisar
+Recibió lun 28 dic · 05:39 de Diego Santillán
+Envió lun 28 dic · 05:39
+Ocultar
+Foto de entrada
+lun 28 dic · 05:39
+Fotos en sitio
+lun 28 dic · 05:39
+Formulario
+lun 28 dic · 05:39
+Foto de salida
+lun 28 dic · 05:39
+Entrada
+lun 28 dic · 05:39
+Devolver este paso
+Pablo Nieto · Entrada
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 4 sin leer
-4
+Notificaciones
 Mi perfil
 Volver
-Aprobaciones
+Detalle de actividad

@@ -1,4 +1,4 @@
-Domingo 27 de diciembre
+Lunes 28 de diciembre
 Hola, Andrés
 Tu equipo en el mapa
 Ver a todos
@@ -9,23 +9,22 @@ al día
 1
 sin actividad
 Te toca decidir
-Ver las 6
-Papelería
-Gastos por aprobar · Carmen Ibarra · $850.00 · Otro
-Comprobante de Papelería
-Rechazar Papelería
+Ver las 3
+Escalera de tijera
+Herramienta por aprobar · Pablo Nieto · 28 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
+Rechazar Escalera de tijera
 Rechazar
-Aprobar Papelería
+Aprobar Escalera de tijera
 Aprobar
-Comida del equipo
-Marco Ruiz · $480.00 · Viáticos
+REQ-000001 · Cable para Plantel Norte
+Hugo Paredes · 2 Bobina UTP Cat 6
 Ver o rechazar
-Aprobar Comida del equipo
+Aprobar REQ-000001 · Cable para Plantel Norte
 Aprobar
-Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 27 dic 18:42 a 23:36 · Cámaras Plantel Norte
+80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
+Pablo Nieto · Para el acceso
 Ver o rechazar
-Aprobar Chevrolet Tornado · TSK-77-20
+Aprobar 80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
 Aprobar
 Cómo va cada puesto
 Desempeño
@@ -33,13 +32,25 @@ Campo y soporte
 Administración y mandos
 Aún nadie junta 3 actividades medidas esta semana.
 Ver completo · 3 personas
+Hoy en el equipo
+1 necesita atención
+Ver a todos
+En jornada
+Checaron entrada y siguen dentro
+9
+de 9
+Índice del equipo
+Últimos 7 días, con pocas entregas
+85
+de 100
+Actividades a tiempo
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 6 sin leer
-6
+Notificaciones, 3 sin leer
+3
 Mi perfil
 Volver
 Resumen

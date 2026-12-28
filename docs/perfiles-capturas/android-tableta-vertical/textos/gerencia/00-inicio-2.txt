@@ -1,16 +1,16 @@
-Carmen Ibarra · $850.00 · Gastos
-Ver el comprobante
-Aprobar Papelería
-Aprobar
-Comida del equipo
-Marco Ruiz · $480.00 · Viáticos
+Pablo Nieto · 28 dic · Cámaras Plantel Norte
 Ver o rechazar
-Aprobar Comida del equipo
+Aprobar Escalera de tijera
 Aprobar
-Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 27 dic 18:42 a 23:36 · Cámaras Plantel Norte
+REQ-000001 · Cable para Plantel Norte
+Hugo Paredes · 2 Bobina UTP Cat 6
 Ver o rechazar
-Aprobar Chevrolet Tornado · TSK-77-20
+Aprobar REQ-000001 · Cable para Plantel Norte
+Aprobar
+80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
+Pablo Nieto · Para el acceso
+Ver o rechazar
+Aprobar 80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
 Aprobar
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
 Proyectos
@@ -87,6 +87,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 6 sin leer
-6
+Notificaciones, 3 sin leer
+3
 Mi perfil

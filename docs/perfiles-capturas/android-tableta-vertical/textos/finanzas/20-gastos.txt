@@ -1,24 +1,6 @@
-Por pagar: $850.00
-$850.00
-Por pagar
-Todos
-1
-Por aprobar
-0
-Por pagar
-1
-Sin comprobante
-0
-Pagados
-0
-Rechazados
-0
-Todos los gastos
-Papelería, $850.00, Aprobado, 27 dic
-Papelería
-Otro · Carmen Ibarra
-$850.00
-27 dic
+Todavía no hay gastos
+El primero se registra con la foto de su ticket.
+Registrar un gasto
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…

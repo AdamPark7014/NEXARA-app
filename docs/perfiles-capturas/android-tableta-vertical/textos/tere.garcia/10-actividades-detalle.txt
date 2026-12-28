@@ -15,25 +15,25 @@ real 0 min
 Productividad
 0 %
 0 min
-de 24 min
+de 25 min
 Cerradas
 0/0
 ninguna rechazada
 Entrada hoy
-18:36
+05:40
 Entrada registrada
 Tiempo en sitio
-24 min
+25 min
 Desde la entrada
 En actividad
 —
 Sin actividad
 Actividad en curso
 Sin actividad abierta en este momento.
+Asignar actividad
 Historial de actividades
 Hoy
 Sin historial todavía.
-Asignar actividad
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
