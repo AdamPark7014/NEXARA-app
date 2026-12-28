@@ -31,7 +31,7 @@ class TerminarJornadaRulesTest {
             TerminarJornadaRules.textoSiSigues(RiesgoSalidaDto(listOf(a("AN-1")), listOf(a("AN-2")))),
         )
         assertEquals(
-            "Si sigues: se detienen los relojes de AN-1, AN-2.",
+            "Si sigues: se detienen los relojes de AN-1 y AN-2.",
             TerminarJornadaRules.textoSiSigues(RiesgoSalidaDto(listOf(a("AN-1"), a("AN-2")))),
         )
         assertEquals(
