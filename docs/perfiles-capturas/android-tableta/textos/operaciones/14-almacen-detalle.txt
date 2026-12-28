@@ -2,7 +2,8 @@ Volver
 Almacén
 Bajo mínimo
 Inventario
-Lotes y caducidad
+Pedir compra
+Te avisamos cuando se apruebe
 Buscar por producto, SKU o almacén
 Buscar por producto, SKU o almacén
 4 productos
@@ -20,10 +21,7 @@ En existencia
 Hay 45 piezas · 12 reservados · Almacén central
 Material para el personal
 Pedir, asignar, entregar y comprobar
-Pedir compra
-Te avisamos cuando se apruebe
-Elige un producto o un movimiento
-Aquí ves su detalle sin perder la lista.
+Lotes y caducidad
 Cable UTP Cat 6
 Cerrar
 610 metros
@@ -35,6 +33,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 7 sin leer
-7
+Notificaciones, 4 sin leer
+4
 Mi perfil

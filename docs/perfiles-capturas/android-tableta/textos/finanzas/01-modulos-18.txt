@@ -1,5 +1,5 @@
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
-Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
+Servicios, Clientes de servicio y sus sucursales
 Comercial, Clientes que solo piden suministro de equipo
 Comercial
 Clientes que solo piden suministro de equipo
@@ -70,10 +70,10 @@ Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 22:46, GPS activo, llevas 1 h 03 min
-En jornada desde 22:46
+En jornada desde 05:40, GPS activo, llevas 1 h 12 min
+En jornada desde 05:40
 GPS activo
-1 h 03 min
+1 h 12 min
 hoy
 Comida
 Terminar jornada

@@ -1,24 +1,33 @@
-Revisar material de la semana
+Volver
+Operativo
+Nueva tarea
+Abiertas
+Ver terminadas
+Conciliar gastos de la semana
+AN-0009 · Elena Castro
+Para hoy
+Detalle de actividad
+Conciliar gastos de la semana
 Por empezar
-Administrativa · Folio AN-0004
+Administrativa · Folio AN-0009
 Detalle
 Evidencias
 Historial
 Tiempo
-0 min de 1 h planeadas: aún sin tiempo
+0 min de 1 h planeadas: aún sin tiempo. Evidencia 0/4
 0 min
 de 1 h planeadas
 Entrega
 28 dic
-Qué hay que hacer
-Indicaciones
-Dejarlo listo hoy y avisar si falta algo.
-Creador
-Fernando Lara
-Tipo
-ADMINISTRATIVA
-Documentos
-Opcional: PowerPoint, Excel, Word o PDF
+Pasos de evidencia
+0 de 4
+1
+Empezar
+Sigue
+Sigue
+Evidencia de lo que hiciste
+Iniciar actividad
+Queda registrada tu hora real de inicio.
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
@@ -27,5 +36,3 @@ Cambiar a tema oscuro
 Notificaciones, 1 sin leer
 1
 Mi perfil
-Volver
-Detalle de actividad

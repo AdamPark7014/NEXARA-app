@@ -23,21 +23,21 @@ Qué actividades ver: Todas
 Necesitan algo
 Sin actividad
 Ana Solís
-Sin actividad hace 10 min
+Sin actividad hace 7 min
 Escribir a Ana Solís
 Trabajando
 Ver tiempos
 Trabajando
 Diego Santillán
-Revisar material de la semana
+Por empezar · Revisar material de la semana
 + Ligar a cliente o proyecto
 Trabajando
 Elena Castro
-Conciliar gastos de la semana
+Por empezar · Conciliar gastos de la semana
 + Ligar a cliente o proyecto
 Trabajando
 Fernando Lara
-Plan de trabajo de mañana
+Por empezar · Plan de trabajo de mañana
 + Ligar a cliente o proyecto
 Equipo
 Ana Solís
@@ -57,15 +57,15 @@ real 0 min
 Productividad
 0 %
 0 min
-de 10 min
+de 7 min
 Cerradas
 0/0
 ninguna rechazada
 Entrada hoy
-22:46
+05:40
 Entrada registrada
 Tiempo en sitio
-10 min
+7 min
 Desde la entrada
 En actividad
 —

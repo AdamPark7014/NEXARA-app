@@ -1,0 +1,7 @@
+Cerrar hoja
+Tu salida
+Cancelar
+Es tu salida del día. Tu actividad sigue abierta.
+Si sigues: se detiene el reloj de AN-0007 y queda «No cumplida» porque vence hoy y no la has entregado.
+Mejor terminar la actividad
+Cerrar jornada

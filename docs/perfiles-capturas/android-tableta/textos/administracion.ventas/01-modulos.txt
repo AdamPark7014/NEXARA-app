@@ -1,5 +1,5 @@
-Domingo, 27 de diciembre
-Buenas noches, Hugo
+Lunes, 28 de diciembre
+Buenos días, Hugo
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos
 Obra, instalaciones, CCTV, planeación, cronología y cierre
@@ -9,15 +9,9 @@ en obra
 por cerrar
 0
 en riesgo
-Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
+Servicios, Clientes de servicio y sus sucursales
 Servicios
 Clientes de servicio y sus sucursales
-0
-clientes
-0
-tickets abiertos
-0
-anteriores
 Comercial, Clientes que solo piden suministro de equipo
 Comercial
 Clientes que solo piden suministro de equipo
@@ -59,7 +53,7 @@ Iniciar
 Te toca decidir
 Ver las 2
 Escalera de tijera
-Pablo Nieto · 27 dic al 28 dic · Cámaras Plantel Norte
+Pablo Nieto · 28 dic · Cámaras Plantel Norte
 Ver o rechazar
 Aprobar Escalera de tijera
 Aprobar

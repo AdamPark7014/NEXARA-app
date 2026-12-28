@@ -1,31 +1,26 @@
 Volver
 Aprobaciones
-Gastos por aprobar · 1
-Papelería
-Carmen Ibarra · $850.00 · Gastos
-Préstamos de vehículo · 1
-Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 27 dic 22:52 a 28 dic 03:46 · Cámaras Plantel Norte
 Herramienta por aprobar · 1
 Escalera de tijera
-Pablo Nieto · 27 dic al 28 dic · Cámaras Plantel Norte
-Viáticos por aprobar · 1
-Comida del equipo
-Marco Ruiz · $480.00 · Viáticos
+Pablo Nieto · 28 dic · Cámaras Plantel Norte
 Requisiciones por aprobar · 1
 REQ-000001 · Cable para Plantel Norte
 Hugo Paredes · 2 Bobina UTP Cat 6
 Material por aprobar · 1
 80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
-Papelería
+Pablo Nieto · Para el acceso
+Evidencias por revisar
+1 de otro equipo
+Instalar 4 cámaras en el acceso
+Se ve bien, falta el visto bueno
+Pablo Nieto · enviada hace 37 min
+Escalera de tijera
 Cerrar
-Gastos
-$850.00
-Carmen Ibarra
+Herramienta
+Pablo Nieto
 Lo pide
-Otro
+28 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
 Detalle
-Comprobante de Papelería
 Aprobar
 Rechazar
 NEXARA, ir a Inicio
@@ -33,6 +28,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 6 sin leer
-6
+Notificaciones, 3 sin leer
+3
 Mi perfil

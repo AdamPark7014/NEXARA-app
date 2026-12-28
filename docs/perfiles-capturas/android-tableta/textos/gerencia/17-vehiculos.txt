@@ -6,25 +6,21 @@ Diciembre 2026
 Periodo siguiente, no disponible: este es el mes actual
 Revisión de vehículos
 Revisión
-Sin daños por revisar · incidencias abiertas
+Sin daños por revisar. Toca para ver las incidencias
 Prestados y apartados
 Asignar
-Nissan NP300 blanca
-Ana Solís · regresa mañana, 02:46
-Por salir
+Nadie trae vehículo
 Mantenimiento y papeles
 Servicios, seguro, verificación y datos de la unidad
-Solicitudes por aprobar · 1
-Chevrolet Tornado · TSK-77-20
-Pablo Nieto
-27 dic, 22:52 → 28 dic, 03:46
-«Llevar cámaras y escalera»
-Rechazar
-Aprobar
 Este mes
 Todavía no hay gastos ni recorridos
+Por atender · 3
+Chevrolet Tornado: sin ficha
+Súbele el manual y sus datos para sacarle costo y programa de servicio.
+Nissan NP300 blanca: sin ficha
+Súbele el manual y sus datos para sacarle costo y programa de servicio.
 Chevrolet Tornado · TSK-77-20
-La pidió Pablo Nieto
+Libre
 Historial
 Quién cambió qué, con su antes y su después. Deja una nota.
 Datos, servicios y papeles
@@ -46,6 +42,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 6 sin leer
-6
+Notificaciones, 3 sin leer
+3
 Mi perfil

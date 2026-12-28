@@ -2,7 +2,6 @@ Volver
 Almacén
 Bajo mínimo
 Inventario
-Lotes y caducidad
 Buscar por producto, SKU o almacén
 Buscar por producto, SKU o almacén
 4 productos
@@ -20,10 +19,9 @@ En existencia
 Hay 45 piezas · 12 reservados · Almacén central
 Material para el personal
 Pedir, asignar, entregar y comprobar
+Lotes y caducidad
 Faltan costos para saber cuánto vale el inventario
 4 artículos · 4 sin costo capturado
-Elige un producto o un movimiento
-Aquí ves su detalle sin perder la lista.
 Cable UTP Cat 6
 Cerrar
 610 metros

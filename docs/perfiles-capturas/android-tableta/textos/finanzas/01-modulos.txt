@@ -1,5 +1,5 @@
-Domingo, 27 de diciembre
-Buenas noches, Elena
+Lunes, 28 de diciembre
+Buenos días, Elena
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos
 Obra, instalaciones, CCTV, planeación, cronología y cierre
@@ -9,15 +9,9 @@ en obra
 por cerrar
 0
 en riesgo
-Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
+Servicios, Clientes de servicio y sus sucursales
 Servicios
 Clientes de servicio y sus sucursales
-0
-clientes
-0
-tickets abiertos
-0
-anteriores
 Comercial, Clientes que solo piden suministro de equipo
 Comercial
 Clientes que solo piden suministro de equipo
@@ -71,10 +65,10 @@ Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 22:46, GPS activo, llevas 1 h 01 min
-En jornada desde 22:46
+En jornada desde 05:40, GPS activo, llevas 1 h 10 min
+En jornada desde 05:40
 GPS activo
-1 h 01 min
+1 h 10 min
 hoy
 Comida
 Terminar jornada

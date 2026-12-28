@@ -1,0 +1,21 @@
+Cerrar hoja
+Pedir viático
+Cancelar
+$
+¿Cuánto?
+Lo que necesitas, con centavos.
+Motivo
+Actividad
+Elige la actividad
+Fuera de la ciudad
+Abre hospedaje y casetas.
+Tipo de gasto
+Comidas
+Gasolina
+Herramienta y material
+Transporte
+Otros
+Foto del ticket (opcional)
+Tomar foto del ticket
+Captura cuánto necesitas
+Pedir viático

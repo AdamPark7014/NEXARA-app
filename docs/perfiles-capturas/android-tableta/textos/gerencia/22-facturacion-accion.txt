@@ -10,8 +10,8 @@ RFC
 Código postal fiscal
 Conceptos
 Agregar concepto
-Emisión: 27 dic
-Vence: 26 ene 2027
+Emisión: 28 dic
+Vence: 27 ene 2027
 Total con IVA
 $0.00
 Elige el cliente o escribe su razón social

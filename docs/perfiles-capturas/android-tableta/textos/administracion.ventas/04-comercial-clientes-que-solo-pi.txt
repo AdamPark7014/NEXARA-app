@@ -1,3 +1,6 @@
+Volver
+Comercial
+Nuevo cliente final
 Clientes
 Ventas
 Prospectos
@@ -5,6 +8,8 @@ Vigentes
 Ver archivados
 Sin clientes finales
 Quien te compra algo suelto, sin proyecto ni póliza de servicio.
+Elige un renglón
+Aquí ves su detalle sin perder la lista.
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
@@ -13,6 +18,3 @@ Cambiar a tema oscuro
 Notificaciones, 3 sin leer
 3
 Mi perfil
-Volver
-Comercial
-Nuevo cliente final

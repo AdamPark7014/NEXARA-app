@@ -13,9 +13,11 @@ Nexi, inteligencia artificial, fijado. Solo tú ves esta conversación
 Nexi
 Pregúntale lo que sea
 anuncios
+Foto de anuncios
 # anuncios
 Avisos importantes del equipo
 general
+Foto de general
 # general
 Conversación del equipo
 Hola, soy Nexi
@@ -37,6 +39,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 6 sin leer
-6
+Notificaciones, 3 sin leer
+3
 Mi perfil

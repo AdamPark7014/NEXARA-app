@@ -3,7 +3,6 @@ Agregar al plan
 Cancelar
 Hugo Paredes
 Ventas
-Ese día ya tiene: Cotizar accesos del Colegio Montebello.
 ¿Qué va a hacer?
 Proyecto
 Servicio
@@ -15,5 +14,6 @@ Prioridad alta
 Prioridad media
 Prioridad baja
 Cómo o hasta dónde (opcional)
+Para qué (opcional)
 Falta qué va a hacer y de qué es
 Agregar

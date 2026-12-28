@@ -1,5 +1,42 @@
-Domingo, 27 de diciembre
-Buenas noches, Pablo
+Pedir herramienta
+Pedir herramienta
+Pedir viático
+Pedir viático
+Cargar gasolina
+Cargar gasolina
+Sacar vehículo
+Sacar vehículo
+Tu día
+Tu meta de hoy: 1 de 2 actividades hechas
+Tu meta de hoy
+1 de 2 actividades hechas
+50 %
+En jornada desde 05:40, GPS activo, llevas 8 min
+En jornada desde 05:40
+GPS activo
+8 min
+hoy
+Comida
+Terminar jornada
+Tu lugar, Campo y soporte · esta semana. Sin lugar aún. Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
+Semana
+Semana
+Mes
+Mes
+¿Qué sigue?
+Limpiar y ordenar la camioneta
+30 minutos
+Empezar
+Inventariar el material que traigo
+30 minutos
+Empezar
+Preparar la herramienta de mañana
+20 minutos
+Empezar
+Mis pendientes
+Anotar
+Lunes, 28 de diciembre
+Buenos días, Pablo
 Módulos
 Actividades
 Actividades
@@ -24,39 +61,6 @@ Internas y con clientes
 Viáticos
 Viáticos
 Dinero para salir
-Por empezar · en tiempo
-Configurar el grabador
-AN-0002
-Más acciones de la actividad
-Evidencia: 0 de 4 pasos, Sigue: Empezar
-Iniciar
-Accesos rápidos
-Editar
-Pedir herramienta
-Pedir herramienta
-Pedir viático
-Pedir viático
-Cargar gasolina
-Cargar gasolina
-Sacar vehículo
-Sacar vehículo
-Tu día
-Tu meta de hoy: 1 de 2 actividades hechas
-Tu meta de hoy
-1 de 2 actividades hechas
-50 %
-En jornada desde 22:46, GPS activo, llevas 6 min
-En jornada desde 22:46
-GPS activo
-6 min
-hoy
-Comida
-Terminar jornada
-Tu lugar, Campo y soporte · esta semana. Sin lugar aún. Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
-Semana
-Semana
-Mes
-Mes
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
