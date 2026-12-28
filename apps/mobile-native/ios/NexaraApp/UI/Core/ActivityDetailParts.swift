@@ -302,7 +302,11 @@ enum ActivityDetailRules {
     /// «INSTALACION» → «Instalación» (como la web, 2cd930c47); el tipo propio manda si lo hay.
     static func tipoLegible(custom: String, ticketType: String) -> String? {
         let c = custom.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !c.isEmpty, c != "null" { return c }
+        if !c.isEmpty, c != "null" {
+            // Lo escrito a mano se respeta; si llegó la clave tal cual («ADMINISTRATIVA»), se dice en español normal.
+            let esClave = c.count > 4 && c == c.uppercased() && !c.contains(" ")
+            return esClave ? tipoLegible(custom: "", ticketType: c) : c
+        }
         let v = ticketType.trimmingCharacters(in: .whitespacesAndNewlines)
         if v.isEmpty || v == "null" { return nil }
         let legibles: [String: String] = [

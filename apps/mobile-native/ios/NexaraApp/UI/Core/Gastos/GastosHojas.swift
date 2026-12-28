@@ -91,7 +91,8 @@ struct HojaDeGasto: View {
         let accion = accionPrincipal(gasto)
         NxSheet(
             title: pidiendoMotivo ? "Rechazar gasto" : "Gasto",
-            cancelLabel: accion == nil ? "Cerrar" : "Cancelar",
+            // «Cancelar» junto a «Aprobar» se leía como cancelar el gasto; solo se cancela lo que se está escribiendo.
+            cancelLabel: pidiendoMotivo ? "Cancelar" : "Cerrar",
             actionLabel: accion?.etiqueta,
             actionEnabled: accion?.habilitada ?? false,
             actionLoading: modelo.enviando,

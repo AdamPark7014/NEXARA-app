@@ -318,14 +318,15 @@ struct ViaticoDetalleView: View {
                         .foregroundStyle(NxColors.fg)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                if let explicacion = viatico.liquidacion?.explicacion {
+                // Antes del depósito no hay nada que comprobar: pedir tickets ahí confundía a quien lo aprueba.
+                if viatico.estaPagado || comprobado != nil, let explicacion = viatico.liquidacion?.explicacion {
                     Text(explicacion)
                         .font(NxType.bodyMedium)
                         .foregroundStyle(NxColors.fg)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 // Con tickets en revisión la explicación de arriba ya dice cuánto se subió y cuánto falta.
-                if comprobado == nil, (viatico.liquidacion?.enRevisionCentavos ?? 0) == 0, viatico.liquidacion?.fotoEnRevision != true {
+                if viatico.estaPagado, viatico.liquidacion?.desglose == nil, comprobado == nil, (viatico.liquidacion?.enRevisionCentavos ?? 0) == 0, viatico.liquidacion?.fotoEnRevision != true {
                     Text("Falta subir tickets por \(Dinero.pesos(abs(aprobado ?? solicitado))).")
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)

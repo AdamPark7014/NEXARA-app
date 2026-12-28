@@ -176,7 +176,7 @@ struct ViaticoLiquidacion: Decodable, Hashable {
                 : inicio + "Aun con ellos faltarían \(Dinero.pesos(faltaCentavos - enRevisionCentavos)) por comprobar: sube los que te falten con «Comprobar con tickets»."
         }
         switch estado {
-        case .sinComprobar: return "Todavía no subes tickets contra este anticipo."
+        case .sinComprobar: return "Todavía no hay tickets de este anticipo."
         case .cuadrado: return "Los tickets cuadran con lo entregado y no hay nada pendiente."
         case .porDevolver: return "Quedan \(Dinero.pesos(saldo)) sin comprobar: sube más tickets con «Comprobar con tickets» o, si ya no vas a gastar, devuélvelos."
         case .porReembolsar: return "Gastaste \(Dinero.pesos(saldo)) de más: la empresa te los debe."

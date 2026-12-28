@@ -135,7 +135,10 @@ struct ChipsDeViatico: View {
 
     var body: some View {
         let estado = ViaticoTextos.estado(viatico)
-        NxStatusChip(text: estado.texto, tone: estado.tono)
+        // «Por comprobar» arriba y «Falta comprobar» abajo era lo mismo dos veces.
+        if !PasosViaticosRules.yaLoDiceElPaso.contains(estado.texto) {
+            NxStatusChip(text: estado.texto, tone: estado.tono)
+        }
     }
 }
 

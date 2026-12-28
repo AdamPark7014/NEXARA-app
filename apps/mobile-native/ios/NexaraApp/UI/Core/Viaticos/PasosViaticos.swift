@@ -138,7 +138,10 @@ enum PasosViaticosRules {
     static let yaLoDiceElPaso: Set<String> = ["Por aprobar", "Por depositar", "Falta comprobar"]
 
     /// «Por comprobar»: en qué va un viático. Sin «Paso 3 de 5», que no casaba con los pasos dibujados en su detalle.
-    static func enQueVa(_ v: Viatico) -> String { (de(v).first ?? .autorizar).titulo }
+    static func enQueVa(_ v: Viatico) -> String {
+        let paso = de(v).first ?? .autorizar
+        return paso == .cerrado ? "Cerrado" : paso.titulo
+    }
 
     /// A qué se carga, con su nombre: lo manda resuelto la API nueva; con una anterior, la actividad.
     static func cargo(_ v: Viatico) -> String {
