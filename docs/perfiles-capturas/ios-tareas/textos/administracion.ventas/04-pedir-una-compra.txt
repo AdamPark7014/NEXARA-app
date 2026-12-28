@@ -2,20 +2,23 @@ Módulos
 Almacén
 Almacén
 Escanear con la cámara
-REQ-000002 enviado. Te avisamos cuando lo decidan.
-Ocultar el aviso
-Nada bajo mínimo, Ningún producto está por acabarse. Toca para ver el inventario.
-Nada bajo mínimo
-Ningún producto está por acabarse. Toca para ver el inventario.
+Pedir, comprar y más
+Pedir, comprar y más
 Material para el personal, Pedir, asignar, entregar y comprobar
 Material para el personal
 Pedir, asignar, entregar y comprobar
 Pedir compra, Te avisamos cuando se apruebe
 Pedir compra
 Te avisamos cuando se apruebe
-Mis pedidos, 1 por aprobar
+Mis pedidos, 2 por aprobar
 Mis pedidos
-1 por aprobar
+2 por aprobar
+Nuevo artículo
+Nuevo artículo
+Lotes y caducidad
+Lotes y caducidad
+Almacenes
+Almacenes
 Nueva orden de compra, Con proveedor y precios
 Nueva orden de compra
 Con proveedor y precios
@@ -25,11 +28,29 @@ Pide precio a varios y elige
 Proveedores, 0 registrados
 Proveedores
 0 registrados
+REQ-000002 enviado. Te avisamos cuando lo decidan.
+Ocultar el aviso
+4 productos
+Toca un producto para mover, apartar o cambiar su mínimo.
+Cable UTP Cat 6, Estado: En existencia, Hay 610 metros · Almacén central
+Cable UTP Cat 6
+En existencia
+Hay 610 metros · Almacén central
+Conector RJ45 Cat 6, Estado: En existencia, Hay 200 piezas · Almacén central
+Conector RJ45 Cat 6
+En existencia
+Hay 200 piezas · Almacén central
+Cámara domo 4 MP, Estado: En existencia, Hay 6 piezas · Almacén central
+Cámara domo 4 MP
+En existencia
+Hay 6 piezas · Almacén central
+Tubo conduit 3/4, Estado: En existencia, Hay 45 piezas · 12 reservados · Almacén central
+Tubo conduit 3/4
+En existencia
+Hay 45 piezas · 12 reservados · Almacén central
 Hace falta un conteo
 Nunca se ha contado
 Programar
-Valor del inventario
-4 artículos · 4 sin costo capturado
 Bajo mínimo
 Inventario
 Movimientos

@@ -8,7 +8,6 @@ Diego Santillán · Responsable
 Cliente, Colegio Montebello
 Cliente
 Colegio Montebello
-Arrancar proyecto
 Editar el plan
 Editar el plan
 Lead
@@ -62,3 +61,11 @@ Todavía no hay actividades
 Acta de entrega firmada, pendiente, Súbela en Documentos
 Acta de entrega firmada
 Súbela en Documentos
+Equipo y su papel
+Diego Santillán, Encargado de proyectos, Responsable
+DS
+Diego Santillán
+Encargado de proyectos
+Responsable
+Agregar persona
+Agregar persona

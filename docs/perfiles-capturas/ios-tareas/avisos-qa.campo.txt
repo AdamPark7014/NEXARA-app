@@ -1,3 +1,6 @@
+LISTA     direccion.operaciones · Iniciar una actividad
+LISTA     direccion.operaciones · Pedir una compra
+LISTA     direccion.operaciones · Convocar una reunión
 LISTA     operaciones · Iniciar una actividad
 LISTA     operaciones · Aprobar un viático
 LISTA     operaciones · Aprobar una evidencia
@@ -45,6 +48,7 @@ ok    alta rápida de proyecto (operaciones)
 ok    asignar «Instalar 4 cámaras en el acceso» (operaciones) 
 ok    asignar «Configurar el grabador» (operaciones) 
 ok    asignar «Canalizar el pasillo B» (operaciones) 
+ok    asignar «Revisar el enlace del Plantel Norte» (operaciones) 
 ok    asignar «Revisar material de la semana» (direccion.operaciones) 
 ok    asignar «Levantamiento del Plantel Norte» (direccion.operaciones) 
 ok    asignar «Plan de trabajo de mañana» (gerencia) 
@@ -81,14 +85,15 @@ ok    asignar material (administracion.ventas)
 ok    pedir permiso (qa.campo) 
 ok    pedir vacaciones (qa.soporte) 
 ok    pedir compra (administracion.ventas) 
-ok    registrar gasto (lizeth.antonio) 
+ok    registrar gasto (finanzas) 
 ok    crear cotización (administracion.ventas) 
 ok    agendar reunión (tere.garcia) 
 
 Todo salió.
 
 Respuestas con error que recibió la app:
-   6 403 GET /api/gps/team · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team
+   5 403 GET /api/gps/team · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team
    1 503 GET /api/health · usuario - · Internal server error
    1 403 GET /api/stock/por-recibir · usuario 8 · No tienes permisos para esta acción
+   1 403 GET /api/stock/por-recibir · usuario 7 · No tienes permisos para esta acción
    1 403 GET /api/ausencias/calendario?desde=2026-12-01&hasta=2026-12-31 · usuario 25 · Aquí solo entra quien tiene equipo a su cargo.

@@ -1,36 +1,22 @@
-Asa de la hoja
-Nueva reunión
-Cancelar
-Tipo de reunión
-Reunión diaria
-Planeación semanal
-Revisión de avances
-Junta de cierre
-Extraordinaria
-Día: 27 dic
-27 dic
-Día
-Hora: 10:00
-10:00
-Hora
-¿De qué es?
-Interna
-Proyecto
-Servicio
-Comercial
+Reuniones
+Reunión
+Reunión
+Reunión
+Programada
+Más de esta reunión
+Avance semanal
+Hoy 12:00 · en persona
+MR
+Extraordinaria · Interna · la conduce Fernando Lara
 Convocados
-Elegir personas
-Invitados de fuera
-Alguien de otra empresa. No necesita cuenta.
-Agregar invitado de fuera
-Agregar invitado de fuera
-Si la dejas vacía, se pone la del tipo de reunión.
-Avisarles en su teléfono
-Les llega con el día y la hora.
-Elige a quién convocar.
-Convocar
-mayúsculas
-intro
-Emoji
-Dictar
-Dictar
+Marco Ruiz
+MR
+Marco Ruiz
+Agregar invitados de fuera
+Agregar invitados de fuera
+Agenda
+• Motivo de la convocatoria
+• Acuerdos
+La minuta
+Pega o dicta tus notas y NEXARA escribe la minuta con sus acuerdos. Grabar no está disponible por ahora.
+Usar mis notas

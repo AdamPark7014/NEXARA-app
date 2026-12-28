@@ -3,7 +3,7 @@ Detalle de actividad
 Detalle de actividad
 Lámina de accesos para el cliente
 En curso
-Administrativa · Folio AN-0007
+Administrativa · Folio AN-0008
 Detalle
 Evidencias
 Historial
@@ -12,23 +12,22 @@ Indicaciones generales
 Una lámina por acceso, con medidas.
 Empezar
 Empezar
-lun 28 dic, 02:30
+lun 28 dic, 13:01
 Evidencia de lo que hiciste
 2
 Evidencia de lo que hiciste
 Documentos
 PDF, Excel, Word o PowerPoint
 Aún no hay archivos
-Adjuntar archivo
-Adjuntar archivo
+Adjuntar foto
+Adjuntar foto
 Formulario
 3
 Formulario
 Terminar
 4
 Terminar
+Adjuntar archivo
+Adjuntar archivo
 Tomar foto
-Tomar foto
-Adjuntar foto
-Pausar
 Pausar

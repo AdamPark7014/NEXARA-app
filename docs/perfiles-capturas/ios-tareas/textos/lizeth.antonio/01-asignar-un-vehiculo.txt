@@ -2,19 +2,26 @@ Módulos
 Vehículos
 Vehículos
 Agregar
-Revisión de vehículos. Sin daños por revisar · incidencias abiertas
+Te toca decidir
+Chevrolet Tornado · TSK-77-20. Pablo Nieto · 28 dic 09:46 a 14:40 · Llevar cámaras y escalera
+Chevrolet Tornado · TSK-77-20, Pablo Nieto · 28 dic 09:46 a 14:40 · Llevar cámaras y escalera, Ver o rechazar
+Chevrolet Tornado · TSK-77-20
+Pablo Nieto · 28 dic 09:46 a 14:40 · Llevar cámaras y escalera
+Ver o rechazar
+Aprobar Chevrolet Tornado · TSK-77-20
+Revisión de vehículos. Sin daños por revisar
 Revisión
-Sin daños por revisar · incidencias abiertas
+Sin daños por revisar
 Prestados y apartados
 Asignar
-Nissan NP300 blanca, Ana Solís · regresa hoy, 05:46, Estado: Por salir
+Nissan NP300 blanca, Ana Solís · regresa hoy, 13:40, Estado: Por recoger
 Nissan NP300 blanca
-Ana Solís · regresa hoy, 05:46
-Por salir
-Toyota Hilux gris, Marco Ruiz · regresa hoy, 18:00, Estado: Por salir
+Ana Solís · regresa hoy, 13:40
+Por recoger
+Toyota Hilux gris, Marco Ruiz · regresa hoy, 18:00, Estado: Por recoger
 Toyota Hilux gris
 Marco Ruiz · regresa hoy, 18:00
-Por salir
+Por recoger
 Mantenimiento y papeles, Servicios, seguro, verificación y datos de la unidad
 Mantenimiento y papeles
 Servicios, seguro, verificación y datos de la unidad

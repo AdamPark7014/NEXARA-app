@@ -4,8 +4,9 @@ LISTA     gerencia · Registrar un prospecto
 LISTA     gerencia · Asignar un vehículo
 LISTA     gerencia · Asignar una herramienta
 LISTA     gerencia · Asignar un viático
-LISTA     gerencia · Asignar material desde la actividad
-LISTA     gerencia · Ver en Almacén el material asignado
+ATORADA   gerencia · Asignar material desde la actividad · paso 2 de 12: ["toca", "(^|· )Levantamiento del Plantel"]
+ATORADA   gerencia · Ver en Almacén el material asignado · paso 5 de 5: ["ve", "^Jorge Luna"]
+LISTA     gerencia · Rechazar una compra con motivo
 LISTA     gerencia · Aprobar un gasto
 LISTA     gerencia · Rechazar un viático con motivo
 LISTA     gerencia · Convocar una reunión
@@ -18,6 +19,8 @@ LISTA     gerencia · Llegar a cambiar quién firma
 LISTA     gerencia · Llegar a corregir la asistencia de alguien
 LISTA     qa.arquitecto · Iniciar una actividad
 LISTA     qa.arquitecto · Pedir un viático
+LISTA     qa.diseno · Iniciar una actividad
+LISTA     qa.diseno · Pedir un viático
 LISTA     qa.soporte · Pedir un viático
 LISTA     qa.soporte · Llegar a comprobar un viático
 LISTA     qa.soporte · Asignarse una actividad
@@ -50,6 +53,7 @@ ok    alta rápida de proyecto (operaciones)
 ok    asignar «Instalar 4 cámaras en el acceso» (operaciones) 
 ok    asignar «Configurar el grabador» (operaciones) 
 ok    asignar «Canalizar el pasillo B» (operaciones) 
+ok    asignar «Revisar el enlace del Plantel Norte» (operaciones) 
 ok    asignar «Revisar material de la semana» (direccion.operaciones) 
 ok    asignar «Levantamiento del Plantel Norte» (direccion.operaciones) 
 ok    asignar «Plan de trabajo de mañana» (gerencia) 
@@ -86,18 +90,16 @@ ok    asignar material (administracion.ventas)
 ok    pedir permiso (qa.campo) 
 ok    pedir vacaciones (qa.soporte) 
 ok    pedir compra (administracion.ventas) 
-ok    registrar gasto (lizeth.antonio) 
+ok    registrar gasto (finanzas) 
 ok    crear cotización (administracion.ventas) 
 ok    agendar reunión (tere.garcia) 
 
 Todo salió.
 
 Respuestas con error que recibió la app:
-  17 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general
+  18 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general
    4 403 GET /api/gps/team · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/gps/team
    3 403 GET /api/gps/team · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/gps/team
    3 403 GET /api/gps/team · usuario 24 · La ubicación del equipo la ven dirección, Recursos Humanos y el jefe de cada quien
-   3 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
-   2 403 GET /api/me/activities/5/herramientas · usuario 1 · Esta actividad no está asignada a ti
+   2 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
    1 503 GET /api/health · usuario - · Internal server error
-   1 403 GET /api/servicios/opciones · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/servicios/opciones

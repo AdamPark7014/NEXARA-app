@@ -9,7 +9,8 @@ Sucursales
 Viáticos
 Datos
 Sin tickets
-Levanta el primero con el «+» de arriba.
+Aquí queda cada servicio que pide este cliente.
+Nuevo ticket
 Inicio
 Inicio
 Inicio

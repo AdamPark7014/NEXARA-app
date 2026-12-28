@@ -1,18 +1,18 @@
 Cancelar
 Nueva factura
 La emitimos
-Nos la dieron
+La recibimos
 Elegir cliente, Rellena los datos de su constancia
 Elegir cliente
 Rellena los datos de su constancia
 Conceptos
 Agregar concepto
 Agregar concepto
-Emisión: 27 dic
-27 dic
+Emisión: 28 dic
+28 dic
 Emisión
-Vence: 26 ene 2027
-26 ene 2027
+Vence: 27 ene 2027
+27 ene 2027
 Vence
 Cómo se paga
 Pago en una sola exhibición
