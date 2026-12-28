@@ -57,37 +57,19 @@
   border-top: 1px solid var(--line);
 }
 
-.cifras div {
-  display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
+.cifras li {
+  display: flex;
+  align-items: center;
   gap: 12px;
-  align-items: baseline;
-}
-
-.cifras dt {
-  font-size: 14px;
-  color: var(--fg-3);
-}
-
-.cifras dd {
   font-size: var(--t-cuerpo);
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   color: var(--fg);
 }
 
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 20px;
-}
-
-.chips li {
-  padding: 8px 12px;
-  border-radius: 999px;
-  background: var(--tile);
-  font-size: 14px;
-  color: var(--fg-2);
+.cifras svg {
+  flex: none;
+  color: var(--accent);
 }
 
 /* Una foto grande y cuatro chicas en rejilla de 2×2 a su lado; en el teléfono, la grande arriba y las chicas en dos

@@ -48,7 +48,7 @@ const PROBLEMAS: Problema[] = [
   {
     titulo: "Racks y cableado sin estándar",
     texto: "Nadie sabe qué va a dónde.",
-    solucion: "Cableado certificado, etiquetado y una memoria técnica.",
+    solucion: "Cableado certificado y etiquetado.",
     imagen: "escena-falla-rack",
   },
   {

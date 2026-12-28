@@ -256,7 +256,7 @@ export default async function PropuestaProyectos() {
             <h2 id="cobertura-proyectos" className={s.titulo}>
               Donde <span className={s.tenue}>trabajamos.</span>
             </h2>
-            <p className={s.lead}>Base en Puebla y CDMX; proyectos en toda la República.</p>
+            <p className={s.lead}>En todo México.</p>
             <ListaCiudades />
             <FranjaFoto nombre="campo-levantamiento-patio" alt="Levantamiento de NEXARA en el patio de un sitio" pie="Levantamiento en sitio" />
           </div>

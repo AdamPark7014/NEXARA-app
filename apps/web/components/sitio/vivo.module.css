@@ -672,6 +672,12 @@
 
 /* ── Panal de marcas ────────────────────────────────────────────────────── */
 
+/* La foto real sobre los logos: al ancho del panal, sin estirarse en monitores. */
+.panalFoto {
+  max-width: 760px;
+  margin-inline: auto;
+}
+
 .panal {
   --lado: clamp(104px, 10.4vw, 150px);
   display: grid;

@@ -315,8 +315,7 @@ export default async function ProgrammaticLandingPage(props: { params: Promise<P
                 Qué entregamos
               </h2>
               <p className={p.servicioTexto}>
-                Cerramos el alcance antes de empezar y lo entregamos probado, documentado y listo para operar en tu
-                {industry.slug === "gobierno" ? " dependencia" : " operación"}.
+                Alcance cerrado, probado y documentado.
               </p>
               <ul className={p.lista}>
                 {service.deliverables.map((d) => (

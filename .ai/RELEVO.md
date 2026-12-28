@@ -626,6 +626,12 @@
   - Una actividad de oficina empieza sin foto: el paso «Empezar» ya no enseña una imagen rota (iPhone y iPad; Android ya lo hacía bien).
   - Una foto que no cargó lo dice y se vuelve a pedir con un toque (iPhone y iPad).
   - Al decidir, el aviso dice qué fue («Aprobaste «Casetas».»), también en gastos, vehículos, herramienta y material. Android e iPhone. Web y API: no aplica.
+- **2026-12-27 23:00 México (28-12 05:00 UTC) · claude-code (laptop, hilo de la web pública) · Tarjetas con menos texto.** SOLO EN LOCAL hasta tener turno de main. La entrada de 21:35 ya está en main (661d58d30), sin desplegar.
+  Recortados: obras de Proyectos (sin etiquetas repetidas, con íconos), simulador, cobertura, industrias, soluciones por servicio y sede de Contacto. Ninguna cifra cambió.
+  Certificaciones (Nosotros) estrena foto real de una entrega de equipo.
+  Tipos limpios y 360 pruebas del sitio en verde. SIN compilar ni ver en pantalla: toca en la décima auditoría.
+  Web: hecho en local. API, Android e iOS: no aplica.
+
 - **2026-12-28 11:02 UTC · claude-code · hilo «Rehacer los módulos en el teléfono».** Lo grave de las tareas en iPhone (calificadas de 5 a 7) y del iPad (de 5 a 7). SIN DESPLEGAR
   - La actividad enseña lo «Ya asignado» (viáticos, herramienta y material, con persona y estado) en web, Android e iPhone: `GET asignaciones/actividades/:id/recursos`, solo a quien asigna y solo de lo que asigna. El vehículo ya lo dice su bloque.
   - «Te toca decidir» dice de qué actividad y proyecto es cada viático, o «Sin actividad ligada».

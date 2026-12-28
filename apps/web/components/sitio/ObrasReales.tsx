@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import PublicIcon from "@/app/components/PublicIcon";
 import Ampliar from "./Ampliar";
 import { foto, sizesCubre } from "./fotos";
 import { OBRAS } from "./obras";
@@ -32,24 +33,19 @@ export default function ObrasReales() {
                   {obra.titulo}
                 </h3>
                 <p className={o.descripcion}>{obra.texto}</p>
-                <dl className={o.cifras}>
-                  <div>
-                    <dt>Registro</dt>
-                    <dd>{obra.actividades} actividades</dd>
-                  </div>
-                  <div>
-                    <dt>Evidencia</dt>
-                    <dd>{obra.fotos} fotos de evidencia</dd>
-                  </div>
-                  <div>
-                    <dt>Cuándo</dt>
-                    <dd>{obra.periodo}</dd>
-                  </div>
-                </dl>
-                <ul className={o.chips} aria-label="Servicios">
-                  {obra.servicios.map((sv) => (
-                    <li key={sv}>{sv}</li>
-                  ))}
+                <ul className={o.cifras}>
+                  <li>
+                    <PublicIcon name="check" size={18} />
+                    {obra.actividades} actividades
+                  </li>
+                  <li>
+                    <PublicIcon name="camera" size={18} />
+                    {obra.fotos} fotos de evidencia
+                  </li>
+                  <li>
+                    <PublicIcon name="clock" size={18} />
+                    {obra.periodo}
+                  </li>
                 </ul>
               </div>
               <div className={`${o.fotos} ${s.deslizable}`} data-scroll-x="" tabIndex={0} role="group" aria-label={`Fotos de ${obra.titulo}`}>

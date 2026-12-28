@@ -61,7 +61,7 @@ const INDUSTRIAS: Industria[] = [
     nombre: "Retail",
     icono: "store",
     riesgo: "Muchas sucursales, un mismo estándar",
-    incluye: ["Videovigilancia por sucursal", "Wi‑Fi de clientes separado del de caja", "Soporte al punto de venta"],
+    incluye: ["Videovigilancia por sucursal", "Wi‑Fi de clientes aparte", "Soporte al punto de venta"],
   },
   {
     slug: "manufactura",

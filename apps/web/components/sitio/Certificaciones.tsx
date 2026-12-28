@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import FranjaFoto from "./FranjaFoto";
 import v from "./vivo.module.css";
 import s from "./sitio.module.css";
 
@@ -29,6 +30,9 @@ export default function Certificaciones({ gris = false }: { gris?: boolean }) {
             Certificaciones <span className={s.tenue}>y alianzas.</span>
           </h2>
         </header>
+        <div className={v.panalFoto} data-aparecer>
+          <FranjaFoto nombre="descarga-equipo-camioneta-nexara" alt="Técnico de NEXARA descargando equipo nuevo en el sitio del cliente" pie="Entrega de equipo en sitio" posicion="center 45%" />
+        </div>
         <ul className={`${v.panal} ${v.panalDiez}`} data-aparecer>
           {CERTIFICACIONES.map((c, i) => (
             <li key={c.clave} style={{ "--i": i } as CSSProperties}>

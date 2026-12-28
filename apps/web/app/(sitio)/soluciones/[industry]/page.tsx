@@ -62,12 +62,12 @@ const INDUSTRY_HUBS: Record<
     titular: ["El mismo estándar", "en cada sucursal."],
     risk: "Multisede y merma",
     lead: "Sucursales con el mismo estándar de CCTV, Wi‑Fi y soporte, sin reinventar cada apertura.",
-    pain: "Cada tienda improvisada es un riesgo distinto: merma, caídas del punto de venta y Wi‑Fi saturado los fines de semana.",
+    pain: "Merma, cajas caídas y Wi‑Fi saturado el fin de semana.",
     focus: [
-      "CCTV por sucursal con acceso centralizado",
+      "CCTV de todas las sucursales, junto",
       "Wi‑Fi y cableado documentados",
-      "Soporte de punto de venta con tiempos claros",
-      "Imagen y estándar repetible entre sedes",
+      "Soporte al punto de venta",
+      "El mismo estándar entre sedes",
     ],
     services: [
       { id: "cctv", label: "Videovigilancia", text: "Cobertura de piso de ventas, almacén y accesos, con evidencias." },
@@ -80,12 +80,12 @@ const INDUSTRY_HUBS: Record<
     titular: ["Redes y perímetro", "a la altura de la planta."],
     risk: "Paros de planta",
     lead: "Redes de piso, perímetro y continuidad donde una caída cuesta un turno completo.",
-    pain: "La planta no tolera redes de oficina: ruido, polvo, turnos y equipos críticos exigen otro diseño.",
+    pain: "Ruido, polvo y turnos: una red de oficina no aguanta la planta.",
     focus: [
       "Redes industriales y segmentación",
-      "Perímetro y videovigilancia de patio y almacén",
-      "Racks y respaldos para los sistemas de planta",
-      "Soporte con ventanas de mantenimiento reales",
+      "Videovigilancia de patio y almacén",
+      "Racks y respaldos de planta",
+      "Mantenimiento sin parar turnos",
     ],
     services: [
       { id: "redes", label: "Conectividad de planta", text: "Switching, VLAN y enlaces pensados para operar 24/7." },
@@ -98,12 +98,12 @@ const INDUSTRY_HUBS: Record<
     titular: ["Wi‑Fi y vigilancia", "que el huésped no nota."],
     risk: "Densidad y reputación",
     lead: "Wi‑Fi denso, CCTV y operación unificada por propiedad: el huésped no perdona una red saturada.",
-    pain: "Alta densidad de dispositivos, áreas públicas y habitaciones: un mal diseño se siente como un mal hotel.",
+    pain: "Muchos dispositivos a la vez: una mala red se siente como un mal hotel.",
     focus: [
-      "Diseño de radiofrecuencia y cobertura por zona",
-      "CCTV en lobby, estacionamiento y áreas de servicio",
+      "Cobertura Wi‑Fi por zona",
+      "CCTV en lobby y estacionamiento",
       "Operación unificada por propiedad",
-      "Soporte en ventanas que no afecten la ocupación",
+      "Soporte sin afectar la ocupación",
     ],
     services: [
       { id: "redes", label: "Wi‑Fi de alta densidad", text: "Cobertura para habitaciones, lobby y áreas de eventos." },
@@ -116,10 +116,10 @@ const INDUSTRY_HUBS: Record<
     titular: ["Tecnología que no", "interrumpe la atención."],
     risk: "Continuidad clínica",
     lead: "Segmentación, respaldos y soporte prioritario para que la red no sea el cuello de botella clínico.",
-    pain: "Consultorios y clínicas dependen de conectividad segmentada, equipo estable y respuesta rápida ante fallas.",
+    pain: "Sin red ni equipo estable, la consulta se detiene.",
     focus: [
-      "Redes clínicas separadas de las administrativas",
-      "Respaldos y continuidad de los sistemas",
+      "Red clínica separada",
+      "Respaldos de los sistemas",
       "CCTV en accesos y zonas comunes",
       "Soporte prioritario en horario de atención",
     ],
@@ -134,11 +134,11 @@ const INDUSTRY_HUBS: Record<
     titular: ["Un campus seguro", "y conectado."],
     risk: "Campus completo",
     lead: "Wi‑Fi, CCTV y mesa de ayuda para aulas, laboratorios y edificios administrativos.",
-    pain: "El campus mezcla densidad de alumnos, seguridad perimetral y soporte continuo durante el ciclo escolar.",
+    pain: "Muchos alumnos conectados y muchos accesos que cuidar.",
     focus: [
       "Wi‑Fi de campus y aulas",
       "CCTV en accesos y espacios comunes",
-      "Mesa de ayuda para personal y laboratorios",
+      "Mesa de ayuda para el personal",
       "El mismo estándar entre edificios",
     ],
     services: [
@@ -152,12 +152,12 @@ const INDUSTRY_HUBS: Record<
     titular: ["Modernización por fases,", "con evidencia auditable."],
     risk: "Fases y auditoría",
     lead: "Modernización por etapas con documentación auditable y entregables que se pueden defender.",
-    pain: "Los proyectos públicos exigen alcance claro, evidencia de entrega y continuidad, no cajas negras técnicas.",
+    pain: "Sin alcance claro ni evidencia, la entrega no se puede defender.",
     focus: [
       "Implementación por fases",
       "Documentación y evidencias de entrega",
-      "CCTV, redes y cómputo con un estándar repetible",
-      "Soporte alineado a los SLA institucionales",
+      "CCTV, redes y cómputo",
+      "Soporte con SLA",
     ],
     services: [
       { id: "redes", label: "Infraestructura de red", text: "Cableado, switching y enlaces documentados." },
@@ -337,7 +337,7 @@ export default async function IndustryHubPage(props: { params: Promise<Params> }
               <span className={i.tarjetaEtiqueta}>
                 <PublicIcon name="check" size={16} /> Con NEXARA
               </span>
-              <h3 className={i.tarjetaTitulo}>Lo que dejamos resuelto</h3>
+              <h3 className={i.tarjetaTitulo}>Lo que resolvemos</h3>
               <ul className={p.lista}>
                 {hub.focus.map((f) => (
                   <li key={f}>
@@ -419,7 +419,7 @@ export default async function IndustryHubPage(props: { params: Promise<Params> }
           <div data-aparecer>
             <p className={s.antetitulo}>Cobertura</p>
             <h2 id="cobertura-titulo" className={s.titulo}>
-              Base en Puebla y CDMX. <span className={s.tenue}>Proyectos en todo el país.</span>
+              En <span className={s.tenue}>todo México.</span>
             </h2>
             <nav className={i.fichas} aria-label="Ciudades con cobertura">
               {GEO_CITIES.map((c) => (
