@@ -1,3 +1,5 @@
+Volver
+Desempeño
 Semana
 Mes
 Periodo anterior
@@ -23,8 +25,30 @@ Atendidas
 1 aprobada · 0 rechazadas
 1
 Esperando
-la más vieja 24 min
+la más vieja 18 min
 1
+Pablo Nieto
+Ingeniero de campo · con Diego Santillán · Esta semana
+Escribir a Pablo Nieto
+Escribir
+en tiempo y forma: 100 %
+100 %
+en tiempo y forma
+con evidencia: 100 %
+100 %
+con evidencia
+Día por día
+lunes 21: sin actividades
+martes 22: sin actividades
+miércoles 23: sin actividades
+jueves 24: sin actividades
+viernes 25: sin actividades
+sábado 26: sin actividades
+domingo 27: 1 en tiempo y forma
+Cumplida
+AN-0001 · Instalar 4 cámaras en el acceso
+Sin tiempo registrado
+dom 27 dic · Plan 1 h · Real 0 min
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
@@ -33,5 +57,3 @@ Cambiar a tema oscuro
 Notificaciones, 2 sin leer
 2
 Mi perfil
-Volver
-Desempeño

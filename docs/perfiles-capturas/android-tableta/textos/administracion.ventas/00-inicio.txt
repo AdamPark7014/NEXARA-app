@@ -1,5 +1,5 @@
 Domingo, 27 de diciembre
-Buenas tardes, Hugo
+Buenas noches, Hugo
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
 Proyectos
 Obra, instalaciones, CCTV, planeación, cronología y cierre
@@ -47,8 +47,6 @@ Reuniones
 Gastos
 Viáticos
 Facturación
-«Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)» va atrasada
-Pasó su fecha límite: empiézala ya o avisa a tu jefe.
 Por empezar · en tiempo
 Cotizar accesos del Colegio Montebello
 AN-0008
@@ -58,7 +56,7 @@ Iniciar
 Te toca decidir
 Ver las 2
 Escalera de tijera
-Pablo Nieto · 27 dic · Cámaras Plantel Norte
+Pablo Nieto · 27 dic al 28 dic · Cámaras Plantel Norte
 Ver o rechazar
 Aprobar Escalera de tijera
 Aprobar
@@ -70,9 +68,14 @@ Aprobar
 Accesos rápidos
 Editar
 Cotizar
+Cotizar
+Facturar
 Facturar
 Registrar gasto
+Registrar gasto
 Pedir viático
+Pedir viático
+Tu día
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…

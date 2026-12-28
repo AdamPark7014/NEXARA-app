@@ -1,8 +1,25 @@
+Volver
+Desempeño
+Semana
+Mes
+Periodo anterior
+Esta semana · 21 – 27 dic
+Periodo siguiente, no disponible: Es la semana más reciente
+Grupo: Administración y mandos
+¿Cómo se calcula?
+Te faltan 3 actividades para entrar
+Cuentan las terminadas con horas planeadas.
+Sin lugar todavía
+Fernando Lara (tú)
+0 actividades
+Cuentan 0 de 3
+5 más
+Sin actividades terminadas
+Para entrar hacen falta 3 terminadas que tengan horas planeadas; las demás no cuentan aquí.
 Fernando Lara
 Supervisor general · con Andrés Villalba · Esta semana
-0 h planeadas, 0 h reales
 Sin actividades terminadas en este periodo
-Cuando termine actividades con horas planeadas, salen aquí.
+Aquí salen las que se terminen con horas planeadas.
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
@@ -11,5 +28,3 @@ Cambiar a tema oscuro
 Notificaciones, 6 sin leer
 6
 Mi perfil
-Volver
-Desempeño

@@ -1,0 +1,46 @@
+Volver
+Viáticos
+Asignar viático
+Solicitudes
+Reporte
+Persona, motivo o monto
+Persona, motivo o monto
+Por aprobar: 2. $830.00. Te toca 1
+Por aprobar
+Te toca 1
+2
+$830.00
+Por comprobar: 1. $260.00. Quien gastó sube sus tickets
+Por comprobar
+Quien gastó sube sus tickets
+1
+$260.00
+Por aprobar
+Marco Ruiz. Comida del equipo. $480.00. Cámaras Plantel Norte. Te toca a ti.
+Pablo Nieto. Gasolina al Plantel Norte. $350.00. Cámaras Plantel Norte. Con project manager.
+Viático
+Comida del equipo
+Comidas · Cámaras Plantel Norte · 27 dic
+Por aprobar
+Pendiente
+Solicitud listo, Diego listo, Dirección en curso, Depósito pendiente, Tickets pendiente
+Solicitud
+Diego
+Dirección
+Depósito
+Tickets
+Importes
+Solicitado: $480.00
+Aprobado: sin dato
+Comprobado: $0.00
+Saldo: sin dato
+Todavía no subes tickets contra este anticipo.
+Falta subir tickets por $480.00.
+NEXARA, ir a Inicio
+NEXARA
+Buscar módulo, cliente, folio o persona…
+Nexi y tus chats
+Cambiar a tema oscuro
+Notificaciones, 6 sin leer
+6
+Mi perfil

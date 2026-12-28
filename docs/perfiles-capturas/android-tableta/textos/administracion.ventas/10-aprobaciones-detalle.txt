@@ -2,7 +2,7 @@ Volver
 Aprobaciones
 Herramienta por aprobar · 1
 Escalera de tijera
-Pablo Nieto · 27 dic · Cámaras Plantel Norte
+Pablo Nieto · 27 dic al 28 dic · Cámaras Plantel Norte
 Material por aprobar · 1
 80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
 Pablo Nieto · Para el acceso
@@ -13,7 +13,7 @@ Cerrar
 Herramienta
 Pablo Nieto
 Lo pide
-27 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
+27 dic al 28 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
 Detalle
 Aprobar
 Rechazar

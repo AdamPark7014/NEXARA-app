@@ -1,18 +1,5 @@
-Vacaciones · Ana Solís
-Del 16 ene al 20 ene · 3 días
-Ver o rechazar
-Aprobar Vacaciones · Ana Solís
-Aprobar
-Te toca
-Empezar AN-0004
-Revisar material de la semana
-Abrir
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
-Proyectos
-Obra, instalaciones, CCTV, planeación, cronología y cierre
 Servicios, Clientes de servicio y sus sucursales
-Servicios
-Clientes de servicio y sus sucursales
 Comercial, Clientes que solo piden suministro de equipo
 Comercial
 Clientes que solo piden suministro de equipo
@@ -20,9 +7,6 @@ Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente
 Operativo
 Lo interno: tareas, traslados y lo administrativo, sin cliente
 Módulos
-Resumen
-Resumen
-Tu día y tu equipo
 Actividades
 Actividades
 Qué hace cada quien
@@ -37,7 +21,7 @@ Documentos
 Con portada Nexara
 Aprobaciones
 Aprobaciones
-Lo que esperas decidir
+Lo que te toca decidir
 Supervisión
 Supervisión
 Plan y cierre del día
@@ -59,6 +43,39 @@ Internas y con clientes
 Viáticos
 Viáticos
 Dinero para salir
+Por empezar · en tiempo
+Revisar material de la semana
+AN-0004
+Más acciones de la actividad
+Evidencia: 0 de 4 pasos, Sigue: Empezar
+Iniciar
+Te toca decidir
+Ver las 4
+Gasolina al Plantel Norte
+Pablo Nieto · $350.00 · Viáticos
+Ver o rechazar
+Aprobar Gasolina al Plantel Norte
+Aprobar
+Permiso · Pablo Nieto
+8 ene · de 16:00 a 18:00
+Ver o rechazar
+Aprobar Permiso · Pablo Nieto
+Aprobar
+Vacaciones · Ana Solís
+Del 16 ene al 20 ene · 3 días
+Ver o rechazar
+Aprobar Vacaciones · Ana Solís
+Aprobar
+Accesos rápidos
+Editar
+Cotizar
+Cotizar
+Pedir viático
+Pedir viático
+Pedir herramienta
+Pedir herramienta
+Pedir material
+Pedir material
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…

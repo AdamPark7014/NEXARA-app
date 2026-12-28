@@ -23,21 +23,18 @@ Detalle
 Evidencias
 Historial
 Tiempo
-0 min de 1 h planeadas: dentro de lo planeado. Evidencia 0/4
+0 min de 1 h planeadas: aún sin tiempo. Evidencia 0/4
 0 min
 de 1 h planeadas
-dentro de lo planeado
-Estándar: 1 h
-Tope: 1 h 15 min (plan + 25 %)
-Plan
-1 h
-Real
-—
 Entrega
 27 dic
 Pasos de evidencia
 0 de 4
+1
 Empezar
+Sigue
+Sigue
+Evidencia de lo que hiciste
 Iniciar actividad
 Queda registrada tu hora real de inicio.
 NEXARA, ir a Inicio

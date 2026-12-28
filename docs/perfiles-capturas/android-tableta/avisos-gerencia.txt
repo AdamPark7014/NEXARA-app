@@ -1,4 +1,5 @@
 
+
 Un día de trabajo por la API:
 ok    checar entrada (operaciones) 
 ok    checar entrada (qa.arquitecto) 
@@ -68,8 +69,13 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-     20 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
-      2 403 GET /api/users/assignable · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/users/assignable
+     23 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
+      3 403 GET /api/users/assignable · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/users/assignable
+      2 403 GET /api/vehicles/por-actividad/4 · usuario 23 · No puedes ver los vehículos de esta actividad
       2 403 GET /api/me/activities/4/herramientas · usuario 23 · Esta actividad no está asignada a ti
       2 403 GET /api/me/activities/4/herramientas · usuario 1 · Esta actividad no está asignada a ti
+      2 403 GET /api/me/activities/4/evidencias · usuario 23 · No participas en esta actividad
       2 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general
+      2 403 GET /api/activities/4/ligar · usuario 23 · Solo quien la tiene, quien la asignó, su jefe o quien lleva el proyecto pueden decir de qué es esta actividad.
+      1 403 GET /api/users · usuario 23 · No tienes permisos para esta acción
+      1 403 GET /api/stock/por-recibir · usuario 23 · No tienes permisos para esta acción

@@ -1,3 +1,5 @@
+Volver
+Desempeño
 Semana
 Mes
 Periodo anterior
@@ -17,6 +19,10 @@ Cuentan 0 de 3
 1 más
 Sin actividades terminadas
 Para entrar hacen falta 3 terminadas que tengan horas planeadas; las demás no cuentan aquí.
+Ana Solís
+Ingeniera de soporte · con Diego Santillán · Esta semana
+Sin actividades terminadas en este periodo
+Aquí salen las que se terminen con horas planeadas.
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
@@ -25,5 +31,3 @@ Cambiar a tema oscuro
 Notificaciones, 3 sin leer
 3
 Mi perfil
-Volver
-Desempeño

@@ -5,16 +5,9 @@ Detalle
 Evidencias
 Historial
 Tiempo
-0 min de 1 h planeadas: dentro de lo planeado
+0 min de 1 h planeadas: aún sin tiempo
 0 min
 de 1 h planeadas
-dentro de lo planeado
-Estándar: 1 h
-Tope: 1 h 15 min (plan + 25 %)
-Plan
-1 h
-Real
-—
 Entrega
 27 dic
 Qué hay que hacer
@@ -24,6 +17,10 @@ Creador
 Fernando Lara
 Tipo
 ADMINISTRATIVA
+Asignar a esta actividad
+Queda apartado para la persona; al terminar, comprueba su uso.
+Asignar herramienta
+Asignar material
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
