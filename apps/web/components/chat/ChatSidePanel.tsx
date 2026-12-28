@@ -306,10 +306,11 @@ export function ChannelPanel({
             <input aria-label="Buscar miembro" placeholder="Buscar miembro" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
         ) : null}
+        <ul className={styles.lista}>
         {visibles.map((m) => {
           const rol = rolDeMiembro(m);
           return (
-            <div key={m.id} className={styles.persona}>
+            <li key={m.id} className={styles.persona}>
               <PersonaTocable id={m.id} nombre={m.nombre} avatarUrl={m.avatarUrl} puesto={m.puesto} foto="con-nombre">
                 <Avatar user={m} size={28} estado={estadoDe(m.id)} />
               </PersonaTocable>
@@ -334,9 +335,10 @@ export function ChannelPanel({
                   <ChatIcon name="x" size={16} />
                 </button>
               ) : null}
-            </div>
+            </li>
           );
         })}
+        </ul>
         {filtrados.length === 0 ? <div className={styles.listaNota}>Sin coincidencias</div> : null}
         {restantes > 0 ? (
           <button type="button" className={styles.verMas} onClick={() => setVerTodos(true)}>

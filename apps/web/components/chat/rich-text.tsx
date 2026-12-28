@@ -80,10 +80,16 @@ const NUMERO = /^(\d+)[.)] /;
 
 /**
  * Cuerpo del mensaje con bloques: listas, citas y bloques de código, además del formato en línea.
- * Un mensaje sin bloques se pinta exactamente como antes (`renderRichText` sobre el texto).
+ * Un mensaje sin bloques es un solo párrafo.
  */
 export function renderMessageBody(text: string): ReactNode[] {
-  if (!BLOQUE.test(text)) return renderRichText(text);
+  if (!BLOQUE.test(text)) {
+    return [
+      <span key="p" className={styles.mdPara}>
+        {renderRichText(text)}
+      </span>,
+    ];
+  }
   const lines = text.split("\n");
   const out: ReactNode[] = [];
   let parrafo: string[] = [];

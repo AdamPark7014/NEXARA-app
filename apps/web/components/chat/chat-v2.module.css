@@ -451,6 +451,11 @@
 }
 
 /* Lista agrupada: una tarjeta redondeada con divisiones finas entre filas (estilo de listas v4, como las apps). */
+.lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 .tarjetaLista {
   margin: 0 16px;
   border-radius: 14px;
@@ -459,6 +464,8 @@
   box-shadow: 0 0 0 1px var(--ui-border), 0 1px 3px rgba(16, 24, 40, 0.05);
 }
 /* La fila abierta va a sangre dentro de la tarjeta: sin esquinas propias. */
+.tarjetaLista .fila .filaFoto,
+.tarjetaLista.fila .filaFoto,
 .tarjetaLista .fila .filaMain,
 .tarjetaLista.fila .filaMain {
   border-radius: 0;
@@ -580,13 +587,15 @@
   line-height: 1.35;
   color: var(--ui-fg-3);
 }
-/* Un renglón con «…», como la maqueta de Chat que aprobó Adam (21-12-2026); el texto completo va en `title`. */
+/* Hasta dos renglones, como la lista de WhatsApp; el texto completo va en `title`. */
 .filaPrev > span {
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
 }
 .filaPrev svg {
   flex: none;
@@ -1107,6 +1116,35 @@ button.cvTema:hover {
 .bubFoto {
   padding: 4px 4px 8px;
 }
+/* Sticker o mensaje de video solos: sin burbuja, como en WhatsApp. La hora lleva su propio fondo para leerse. */
+.bub.bubSuelta {
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.msgHighlight .bub.bubSuelta {
+  box-shadow: 0 0 0 2px color-mix(in srgb, #f2c744 70%, transparent);
+}
+.bubSuelta .bubPie {
+  width: fit-content;
+  margin: 4px 0 0 auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bubble-in);
+}
+.bub.bubSuelta .bubAutor {
+  margin-bottom: 8px;
+}
+.bubAutor > button {
+  min-height: 24px;
+}
+/* La duración del video y la hora comparten renglón. */
+.bubSuelta > span + .bubPie {
+  margin-top: -20px;
+}
+.msgMine .bubSuelta .bubPie {
+  background: var(--bubble-out);
+}
 .bubAutor {
   display: block;
   margin-bottom: 1px;
@@ -1196,6 +1234,17 @@ button.cvTema:hover {
 .entityMention {
   display: inline;
   text-decoration: none;
+}
+/* Con el dedo, la liga responde en 44 px de alto sin abrir los renglones. */
+@media (pointer: coarse) {
+  .msgBody .entityMention {
+    position: relative;
+  }
+  .msgBody .entityMention::after {
+    content: "";
+    position: absolute;
+    inset: -14px 0;
+  }
 }
 .msgBody .entityMention:hover {
   background: var(--ui-brand-soft-2);
@@ -1323,12 +1372,13 @@ button.cvTema:hover {
   place-items: center;
   border: 0;
   border-radius: 50%;
-  background: var(--ui-brand);
-  color: var(--ui-brand-fg);
+  /* Tonal: puede haber muchas a la vista y ninguna es la acción principal de la pantalla. */
+  background: var(--ui-brand-soft-2);
+  color: var(--ui-brand-text);
   cursor: pointer;
 }
 .vozPlay:hover {
-  background: var(--ui-brand-hover);
+  background: var(--ui-brand-soft);
 }
 .vozPlay:focus-visible {
   outline: var(--ui-focus-outline);
@@ -1337,7 +1387,7 @@ button.cvTema:hover {
 .vozOnda {
   flex: 1;
   min-width: 0;
-  height: 28px;
+  height: 36px;
   display: flex;
   align-items: center;
   gap: 2px;
@@ -1395,9 +1445,11 @@ button.cvTema:hover {
   cursor: pointer;
 }
 .reactionEmojiBtn {
+  min-width: 28px;
   padding: 0 2px 0 8px;
 }
 .reactionCountBtn {
+  min-width: 28px;
   padding: 0 8px 0 4px;
   font-size: 12px;
   font-weight: 600;
@@ -2312,6 +2364,15 @@ button.cvTema:hover {
 .personaMsg {
   flex: none;
 }
+/* Los íconos de la info y de la lista llevan el color de la marca, no gris. */
+.sidePanel .personaMsg,
+.panelScroll .btnOut > svg,
+.panelScroll .btnSm > svg,
+.sidebar .filaNombre svg,
+.sidebar .filaMain > svg,
+.sidebar .filaPin {
+  color: var(--ui-brand-text);
+}
 .verMas {
   display: inline-flex;
   align-items: center;
@@ -2337,7 +2398,8 @@ button.cvTema:hover {
   margin: 4px 0 8px;
   padding: 0 12px;
   border-radius: 8px;
-  background: var(--ui-bg);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-field-border);
   color: var(--ui-fg-3);
 }
 .panelBuscar input {
@@ -3179,7 +3241,7 @@ button.cvTema:hover {
   }
   .reactionEmojiBtn,
   .reactionCountBtn {
-    min-width: 32px;
+    min-width: 44px;
   }
   .hilo {
     min-height: 44px;
@@ -3257,7 +3319,11 @@ button.cvTema:hover {
     min-width: 44px;
     min-height: 44px;
     justify-content: center;
-    margin: 0 -12px 0 0;
+    /* Zona de 44 px sin ensanchar la burbuja. */
+    margin: -4px -12px -13px -8px;
+  }
+  button.receiptBtn > * {
+    transform: translateY(-4px);
   }
 }
 
@@ -3388,6 +3454,10 @@ button.cvTema:hover {
   font-size: 14px;
   cursor: pointer;
 }
+/* El lápiz lleva un tono claro de la marca sobre la tinta. */
+.nuevoBtn > svg {
+  color: color-mix(in srgb, var(--ui-brand) 50%, var(--ui-surface));
+}
 .nuevoBtn:focus-visible {
   outline: 2px solid var(--ui-brand);
   outline-offset: 2px;
@@ -3405,5 +3475,66 @@ button.cvTema:hover {
 
   .composerBarLeft:not(.composerMasAbierto) .composerExtra {
     display: none;
+  }
+}
+
+/* Con el dedo, el nombre conserva su zona de toque sin separar el mensaje. */
+@media (pointer: coarse) {
+  .bubAutor > button {
+    margin-block: -10px -2px;
+  }
+  .bubSuelta .bubAutor > button {
+    margin-bottom: 0;
+  }
+}
+
+/* Teléfono acostado: encabezado de un renglón y redactor de una línea, para que la conversación se vea. */
+@media (max-height: 480px) and (pointer: coarse) {
+  .cvHead {
+    min-height: 48px;
+  }
+  .cvTitulo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .cvHead .cvSub > * + * {
+    display: none;
+  }
+  .composerWrap {
+    padding: 4px 8px 6px;
+  }
+  .composer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 2px 4px;
+  }
+  .composer > * {
+    flex: 1 1 100%;
+  }
+  .composer > .composerBar {
+    display: contents;
+  }
+  .composer .composerBarLeft {
+    order: 1;
+    flex: none;
+  }
+  .composer > :has(> .composerTextarea) {
+    order: 2;
+    flex: 1 1 160px;
+    min-width: 0;
+  }
+  .composer .composerTextarea {
+    min-height: 44px;
+    max-height: 44px;
+    padding: 10px 8px;
+  }
+  .composer .composerHint {
+    display: none;
+  }
+  .composer .sendBtn {
+    order: 3;
+    flex: none;
   }
 }

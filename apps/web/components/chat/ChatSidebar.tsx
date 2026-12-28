@@ -159,9 +159,9 @@ function Grupo({
         </button>
       </div>
       {/* Tarjeta agrupada con divisiones (estilo de listas v4); plegada y sin nada que enseñar, no queda una tarjeta vacía. */}
-      <div id={`${baseId}-l`} className={visibles.length > 0 ? styles.tarjetaLista : undefined}>
+      <ul id={`${baseId}-l`} className={visibles.length > 0 ? `${styles.lista} ${styles.tarjetaLista}` : styles.lista}>
         {visibles.map(renderFila)}
-      </div>
+      </ul>
     </div>
   );
 }
@@ -246,7 +246,7 @@ export default function ChatSidebar({
       </span>
     );
     return (
-      <div
+      <li
         key={c.id}
         className={[styles.fila, onFoto ? styles.filaConFoto : "", activo ? styles.filaOn : "", conSinLeer ? styles.filaSinLeer : "", c.muted ? styles.filaMudo : ""]
           .filter(Boolean)
@@ -319,7 +319,7 @@ export default function ChatSidebar({
         >
           <ChatIcon name="pushpin" size={14} />
         </button>
-      </div>
+      </li>
     );
   };
 

@@ -243,6 +243,8 @@ function MessageRow({ m, ctx, compact }: { m: Message; ctx: MessageListCtx; comp
   const esVoz = Boolean(m.attachmentUrl) && !esImagen && esNotaDeVoz(m.attachmentName);
   const textoVisible =
     m.body && m.body !== `Archivo: ${m.attachmentName}` ? m.body : "";
+  /** Un sticker o un mensaje de video solo va sin burbuja, como en WhatsApp. */
+  const suelta = (esStickerPropio || esVideoRedondo) && !textoVisible && !m.deleted && !m.replyTo && !(m.replyCount ?? 0) && ctx.editingId !== m.id;
   const mostrarAutor = !mine && !compact;
   /** Respuesta de Nexi publicada en el grupo: no es de nadie del canal, y dice quién la pidió. */
   const delAsistente = m.asistente === true;
@@ -285,7 +287,7 @@ function MessageRow({ m, ctx, compact }: { m: Message; ctx: MessageListCtx; comp
   );
 
   return (
-    <div
+    <article
       className={[
         styles.msg,
         compact ? styles.msgCompact : "",
@@ -297,6 +299,8 @@ function MessageRow({ m, ctx, compact }: { m: Message; ctx: MessageListCtx; comp
         .filter(Boolean)
         .join(" ")}
       id={`msg-${m.id}`}
+      // Cada mensaje es una unidad: el lector de pantalla los recorre uno por uno.
+      aria-label={`${mine ? "Tú" : m.author.nombre}, ${horaMensaje(m.createdAt)}`}
       style={dx ? { transform: `translateX(${dx}px)` } : undefined}
       {...gestos}
       {...(!mine && m.id > 0 ? { "data-incoming-msg": String(m.id), "data-channel-id": String(m.channelId) } : {})}
@@ -314,7 +318,7 @@ function MessageRow({ m, ctx, compact }: { m: Message; ctx: MessageListCtx; comp
           )}
         </span>
       )}
-      <div className={`${styles.bub} ${esImagen ? styles.bubFoto : ""}`}>
+      <div className={`${styles.bub} ${esImagen ? styles.bubFoto : ""} ${suelta ? styles.bubSuelta : ""}`}>
         {!m.deleted && (!readOnly || canDeleteMessages) ? (
           <div className={styles.mtool} data-emoji-picker role="toolbar" aria-label="Acciones del mensaje">
             {!readOnly
@@ -511,7 +515,7 @@ function MessageRow({ m, ctx, compact }: { m: Message; ctx: MessageListCtx; comp
                   type="button"
                   className={styles.reactionCountBtn}
                   onClick={() => ctx.onOpenReactions(m.id, r.emoji)}
-                  aria-label={`Ver quién reaccionó con ${r.emoji}`}
+                  aria-label={`${r.count} · Ver quién reaccionó con ${r.emoji}`}
                 >
                   {r.count}
                 </button>
@@ -584,7 +588,7 @@ function MessageRow({ m, ctx, compact }: { m: Message; ctx: MessageListCtx; comp
           </div>
         ) : null}
       </div>
-    </div>
+    </article>
   );
 }
 
