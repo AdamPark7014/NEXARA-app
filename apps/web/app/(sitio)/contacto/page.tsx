@@ -42,7 +42,7 @@ const PREGUNTAS: Pregunta[] = [
   },
   {
     p: "¿Puedo visitar sus oficinas?",
-    r: "Sí, con cita previa, de lunes a viernes de 9:00 a 18:00, en nuestras dos sedes: Santiago Momoxpan, San Pedro Cholula, Puebla; y Plaza Polanco, Miguel Hidalgo, Ciudad de México.",
+    r: "Sí, con cita previa, de lunes a viernes de 9:00 a 18:00, en Puebla o en la Ciudad de México.",
   },
   {
     p: "¿Atienden emergencias de soporte?",
@@ -198,12 +198,6 @@ export default async function PropuestaContacto({ searchParams }: { searchParams
                   </dd>
                 </div>
               ) : null}
-              <div className={s.dato}>
-                <dt className={s.datoEtiqueta}>Teléfono</dt>
-                <dd className={s.datoValor}>
-                  <a href="tel:+522226960350" className={s.enlace}>+52 222 696 0350</a>
-                </dd>
-              </div>
               <div className={s.dato}>
                 <dt className={s.datoEtiqueta}>Horario</dt>
                 <dd className={s.datoValor}>Lunes a viernes, 9:00 a 18:00, con cita.</dd>
