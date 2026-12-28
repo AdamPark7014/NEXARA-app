@@ -669,6 +669,8 @@ struct ActivityDetailRow: View {
     let value: String
     /// Segunda línea, más tenue, bajo el valor («La IA sugirió compleja»); nil = sin nota.
     var nota: String? = nil
+    /// Con flecha: al tocarlo abre la ficha de lo que nombra.
+    var abre: Bool = false
 
     var body: some View {
         let v = value.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -693,7 +695,14 @@ struct ActivityDetailRow: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
+                if abre {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(NxColors.muted)
+                        .accessibilityHidden(true)
+                }
             }
+            .frame(minHeight: abre ? 44 : nil)
             .accessibilityElement(children: .combine)
         }
     }

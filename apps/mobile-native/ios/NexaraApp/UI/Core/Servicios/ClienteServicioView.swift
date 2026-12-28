@@ -237,13 +237,16 @@ struct ClienteServicioView: View {
                 NxAgrupada(titulo: "Viáticos", pie: "\(ServiciosGestionRules.pesos(pedidos.reduce(0) { $0 + ($1.monto ?? 0) })) pedidos") {
                     ForEach(Array(pedidos.enumerated()), id: \.element.id) { i, v in
                         if i > 0 { NxAgrupadaDivisor() }
-                        NxFila(
-                            titulo: ServiciosGestionRules.conceptoDeViatico(v.categoria),
-                            subtitulo: [v.persona?.nilSiVacio, v.ticket?.folio, v.estatus?.nilSiVacio, v.motivo?.nilSiVacio].compactMap { $0 }.joined(separator: " · "),
-                            trailing: {
-                                Text(ServiciosGestionRules.pesos(v.aprobado ?? v.monto ?? 0)).font(NxType.bodyMedium).foregroundStyle(NxColors.fg)
-                            }
-                        )
+                        NxAbreFicha(ficha: .viatico(v.id)) { abre in
+                            NxFila(
+                                titulo: ServiciosGestionRules.conceptoDeViatico(v.categoria),
+                                subtitulo: [v.persona?.nilSiVacio, v.ticket?.folio, v.estatus?.nilSiVacio, v.motivo?.nilSiVacio].compactMap { $0 }.joined(separator: " · "),
+                                chevron: abre,
+                                trailing: {
+                                    Text(ServiciosGestionRules.pesos(v.aprobado ?? v.monto ?? 0)).font(NxType.bodyMedium).foregroundStyle(NxColors.fg)
+                                }
+                            )
+                        }
                     }
                 }
             }

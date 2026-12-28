@@ -387,6 +387,19 @@ enum AprobacionesRules {
         var solicitaId: Int? = nil
         /// Foto de quien pidió (`startedBy.avatarUrl`), para la fila «Lo pide» de la hoja.
         var solicitaAvatarUrl: String? = nil
+        /// Lo que se firma: `VIATIC`, `COTIZACION`… y su id, para abrirlo completo antes de decidir.
+        var entidad: String? = nil
+        var entidadId: Int? = nil
+
+        /// El proyecto de ventas no se abre desde aquí: su id no es el del proyecto en operación.
+        var ficha: NxFicha? {
+            guard let entidadId else { return nil }
+            switch (entidad ?? "").uppercased() {
+            case "VIATIC", "VIATICS", "VIATICO": return .viatico(entidadId)
+            case "COTIZACION", "COTIZACION_MONTO": return .cotizacion(entidadId)
+            default: return nil
+            }
+        }
 
         /// Clave estable de lista: la aprobación es única por paso e instancia.
         var id: String { "aprobacion-\(aprobacionId)" }
@@ -465,7 +478,9 @@ enum AprobacionesRules {
             cubresA: cubresTexto(dto.delegadoDe, ahora: ahora),
             delegadoNombre: noVacio(dto.delegadoDe?.nombre),
             solicitaId: instancia?.startedBy?.id,
-            solicitaAvatarUrl: noVacio(instancia?.startedBy?.avatarUrl)
+            solicitaAvatarUrl: noVacio(instancia?.startedBy?.avatarUrl),
+            entidad: instancia?.entityType,
+            entidadId: instancia?.entityId
         )
     }
 

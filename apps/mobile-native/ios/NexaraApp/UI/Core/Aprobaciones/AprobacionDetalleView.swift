@@ -126,6 +126,10 @@ struct AprobacionDetalleView: View {
     private func datos(_ fila: AprobacionesRules.Pendiente) -> some View {
         let rol = fila.solicitaRol == AprobacionesRules.sinDato ? nil : fila.solicitaRol
         return NxAgrupada(titulo: "Solicitud") {
+            if let ficha = fila.ficha, ficha.seAbre {
+                NxAbreFicha(ficha: ficha) { abre in NxFila(titulo: "Ver completo", subtitulo: fila.titulo, chevron: abre) }
+                NxAgrupadaDivisor()
+            }
             FilaDeDato(etiqueta: "Solicita", valor: fila.solicita, pie: rol)
             if let folio = fila.folio {
                 NxAgrupadaDivisor()

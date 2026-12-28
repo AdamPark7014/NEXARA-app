@@ -176,11 +176,14 @@ struct DineroEHistoriaView: View {
                 NxAgrupada(titulo: "Viáticos") {
                     ForEach(Array(viaticos.enumerated()), id: \.offset) { i, v in
                         if i > 0 { NxAgrupadaDivisor() }
-                        NxFila(
-                            titulo: ServiciosGestionRules.conceptoDeViatico(v.categoria),
-                            subtitulo: [v.persona?.nilSiVacio, v.estatus?.nilSiVacio].compactMap { $0 }.joined(separator: " · "),
-                            trailing: { Text(ServiciosGestionRules.pesos(v.monto ?? 0)).font(NxType.bodyMedium).foregroundStyle(NxColors.fg) }
-                        )
+                        NxAbreFicha(ficha: v.id.map { .viatico($0) }) { abre in
+                            NxFila(
+                                titulo: ServiciosGestionRules.conceptoDeViatico(v.categoria),
+                                subtitulo: [v.persona?.nilSiVacio, v.estatus?.nilSiVacio].compactMap { $0 }.joined(separator: " · "),
+                                chevron: abre,
+                                trailing: { Text(ServiciosGestionRules.pesos(v.monto ?? 0)).font(NxType.bodyMedium).foregroundStyle(NxColors.fg) }
+                            )
+                        }
                     }
                 }
             }

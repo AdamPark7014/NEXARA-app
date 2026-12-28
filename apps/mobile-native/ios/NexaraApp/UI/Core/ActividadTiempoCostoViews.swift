@@ -298,10 +298,22 @@ struct ActivityCotizacionCard: View {
                 .font(NxType.titleSmall)
                 .foregroundStyle(NxColors.fg)
                 .accessibilityAddTraits(.isHeader)
-            Text(ActividadCotizacionRules.linea(cotizacion))
-                .font(NxType.bodyMedium)
-                .foregroundStyle(NxColors.fg)
-                .fixedSize(horizontal: false, vertical: true)
+            NxAbreFicha(ficha: .cotizacion(cotizacion.id)) { abre in
+                HStack(spacing: 8) {
+                    Text(ActividadCotizacionRules.linea(cotizacion))
+                        .font(NxType.bodyMedium)
+                        .foregroundStyle(NxColors.fg)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if abre {
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(NxColors.muted)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .frame(minHeight: abre ? 44 : nil)
+            }
             Text(ActividadCotizacionRules.nota)
                 .font(.system(size: 13))
                 .foregroundStyle(NxColors.muted)

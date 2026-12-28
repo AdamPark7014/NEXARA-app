@@ -123,8 +123,8 @@ struct PagosEmpleadosView: View {
         let c = PagosRules.cifras(todos)
         NxEncabezadoDeModulo(
             cifras: [
-                NxCifraCompacta(id: "pagado", valor: Dinero.pesos(c.pagadoCentavos), etiqueta: "Pagado", color: NxColors.verde),
-                NxCifraCompacta(id: "borrador", valor: Dinero.pesos(c.borradorCentavos), etiqueta: "En borrador", color: NxColors.naranja),
+                NxCifraCompacta(id: "pagado", valor: Dinero.pesos(c.pagadoCentavos), etiqueta: "Pagado", color: NxColors.verde, onTap: { filtro = filtro == .pagados ? .todos : .pagados }),
+                NxCifraCompacta(id: "borrador", valor: Dinero.pesos(c.borradorCentavos), etiqueta: "En borrador", color: NxColors.naranja, onTap: { filtro = filtro == .borradores ? .todos : .borradores }),
             ],
             pastillas: PagosRules.Filtro.allCases.map { opcion in
                 PastillaDeConsulta(

@@ -270,8 +270,16 @@ private struct FotoDeDano: View {
             ZStack {
                 NxColors.sunken
                 if hayFoto {
-                    AuthenticatedImage(url: url, contentMode: modo, background: NxColors.sunken)
-                        .accessibilityLabel(descripcion)
+                    if modo == .fit {
+                        // En el detalle, la foto se ve en grande; en la lista el renglón ya abre el detalle.
+                        NxFotoQueAbre(url: url, titulo: descripcion) {
+                            AuthenticatedImage(url: url, contentMode: modo, background: NxColors.sunken)
+                                .accessibilityLabel(descripcion)
+                        }
+                    } else {
+                        AuthenticatedImage(url: url, contentMode: modo, background: NxColors.sunken)
+                            .accessibilityLabel(descripcion)
+                    }
                 } else {
                     VStack(spacing: 4) {
                         Image(systemName: "photo")
@@ -461,10 +469,7 @@ struct DanoDetalleView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if let actividad = RevisionVehiculosRules.actividadTexto(hallazgo) {
-                    Text("Actividad: \(actividad)")
-                        .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.muted)
-                        .fixedSize(horizontal: false, vertical: true)
+                    NxRenglonFicha(etiqueta: "Actividad", valor: actividad, ficha: hallazgo.control?.actividad?.id.map { .actividad($0) }, enHoja: true)
                 }
             }
 

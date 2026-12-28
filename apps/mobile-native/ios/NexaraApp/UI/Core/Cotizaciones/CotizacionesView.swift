@@ -197,16 +197,19 @@ struct CotizacionesView: View {
         guard !todas.isEmpty else { return [] }
         let c = CotizacionesRules.cifras(todas)
         let pesos = [
-            NxCifraCompacta(id: "por-cerrar", valor: Dinero.pesos(c.porCerrarCentavos), etiqueta: "Por cerrar · MXN"),
-            NxCifraCompacta(id: "ganadas", valor: Dinero.pesos(c.ganadoCentavos), etiqueta: "Ganadas · MXN"),
+            NxCifraCompacta(id: "por-cerrar", valor: Dinero.pesos(c.porCerrarCentavos), etiqueta: "Por cerrar · MXN", onTap: { filtrar(.porCerrar) }),
+            NxCifraCompacta(id: "ganadas", valor: Dinero.pesos(c.ganadoCentavos), etiqueta: "Ganadas · MXN", onTap: { filtrar(.ganadas) }),
         ]
         return pesos + c.otras.flatMap { otra in
             [
-                NxCifraCompacta(id: "por-cerrar-\(otra.moneda)", valor: Dinero.pesos(otra.porCerrarCentavos), etiqueta: "Por cerrar · \(otra.moneda)"),
-                NxCifraCompacta(id: "ganadas-\(otra.moneda)", valor: Dinero.pesos(otra.ganadoCentavos), etiqueta: "Ganadas · \(otra.moneda)"),
+                NxCifraCompacta(id: "por-cerrar-\(otra.moneda)", valor: Dinero.pesos(otra.porCerrarCentavos), etiqueta: "Por cerrar · \(otra.moneda)", onTap: { filtrar(.porCerrar) }),
+                NxCifraCompacta(id: "ganadas-\(otra.moneda)", valor: Dinero.pesos(otra.ganadoCentavos), etiqueta: "Ganadas · \(otra.moneda)", onTap: { filtrar(.ganadas) }),
             ]
         }
     }
+
+    /// La cifra enseña de qué cotizaciones sale; otro toque vuelve a todas.
+    private func filtrar(_ suyo: CotizacionesRules.Filtro) { filtro = filtro == suyo ? .todas : suyo }
 
     // MARK: Fila
 

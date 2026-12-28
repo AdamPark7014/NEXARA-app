@@ -314,6 +314,7 @@ struct InicioDirectorV2Contenido: View {
                     .sorted { $0.clave == "indice" && $1.clave != "indice" },
                 onPersona: onOpenPersona,
                 onVerTodos: onOpenActividades,
+                onDesempeno: onOpenDesempeno,
                 onChat: onOpenChat
             )
         }
@@ -867,6 +868,8 @@ private struct SeccionEquipo: View {
     var cifras: [InicioV2Rules.Cifra] = []
     let onPersona: (Int) -> Void
     let onVerTodos: () -> Void
+    /// Al desempeño de todos, desde su cifra; sin permiso, va al equipo.
+    var onDesempeno: (() -> Void)? = nil
     let onChat: ((Int) -> Void)?
 
     var body: some View {
@@ -935,24 +938,32 @@ private struct SeccionEquipo: View {
     private var grupoDeCifras: some View {
         NxAgrupada(vidrio: true) {
             if let enJornada {
-                NxFilaMaqueta(.dibujo("asistencia"), titulo: "En jornada", subtitulo: "Checaron entrada y siguen dentro") {
-                    NxValorFila(valor: "\(enJornada.enJornada)", nota: "de \(enJornada.total)")
+                Button(action: onVerTodos) {
+                    NxFilaMaqueta(.dibujo("asistencia"), titulo: "En jornada", subtitulo: "Checaron entrada y siguen dentro") {
+                        NxValorFila(valor: "\(enJornada.enJornada)", nota: "de \(enJornada.total)")
+                    }
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
                 .accessibilityElement(children: .combine)
             }
             ForEach(Array(cifras.enumerated()), id: \.element.id) { indice, cifra in
                 if indice > 0 || enJornada != nil { NxAgrupadaDivisor() }
-                NxFilaMaqueta(
-                    .dibujo(cifra.clave == "indice" ? "desempeno" : "actividades"),
-                    titulo: cifra.etiqueta,
-                    subtitulo: cifra.pie
-                ) {
-                    NxValorFila(
-                        valor: cifra.valor,
-                        nota: cifra.clave == "indice" ? "de 100" : nil,
-                        color: cifra.tono == .bien ? NxColors.successText : cifra.tono == .mal ? NxColors.dangerText : NxColors.fg
-                    )
+                Button { (cifra.clave == "indice" ? onDesempeno ?? onVerTodos : onVerTodos)() } label: {
+                    NxFilaMaqueta(
+                        .dibujo(cifra.clave == "indice" ? "desempeno" : "actividades"),
+                        titulo: cifra.etiqueta,
+                        subtitulo: cifra.pie
+                    ) {
+                        NxValorFila(
+                            valor: cifra.valor,
+                            nota: cifra.clave == "indice" ? "de 100" : nil,
+                            color: cifra.tono == .bien ? NxColors.successText : cifra.tono == .mal ? NxColors.dangerText : NxColors.fg
+                        )
+                    }
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
                 .accessibilityElement(children: .combine)
             }
         }

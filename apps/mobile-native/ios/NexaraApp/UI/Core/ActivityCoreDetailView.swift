@@ -846,7 +846,10 @@ struct ActivityCoreDetailView: View {
             ActivityDetailRow(label: "Creador", value: nested("creador", "nombre"))
             if !core { ActivityDetailRow(label: "Cliente", value: nested("client", "name")) }
             // La web también enseña el proyecto y, con varias personas, el equipo.
-            ActivityDetailRow(label: "Proyecto", value: nested("project", "title"))
+            let proyectoId = (raw["project"] as? [String: Any]).flatMap { ActivityParse.int($0["id"]) }
+            NxAbreFicha(ficha: proyectoId.map { .proyecto($0) }) { abre in
+                ActivityDetailRow(label: "Proyecto", value: nested("project", "title"), abre: abre)
+            }
             if let plano = ActivityDetailRules.planoLigado(raw) {
                 ActivityDetailRow(label: "Plano", value: plano.valor, nota: plano.nota)
             }

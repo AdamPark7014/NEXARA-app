@@ -260,6 +260,13 @@ struct ViaticoDetalleView: View {
                     .font(NxType.labelLarge)
                     .foregroundStyle(NxColors.brandText)
                 ChipsDeViatico(viatico: viatico)
+                // De qué es, a un toque de su ficha.
+                if let actividad = viatico.actividad {
+                    let nombre = [actividad.anNumber, actividad.titulo].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+                    if !nombre.isEmpty {
+                        NxRenglonFicha(etiqueta: "Actividad", valor: nombre, ficha: .actividad(viatico.actividadId ?? actividad.id))
+                    }
+                }
             }
         }
     }
@@ -339,6 +346,7 @@ struct ViaticoDetalleView: View {
                         : "El costo se divide en \(viatico.repartos.count) actividades."
                 )
                 ForEach(viatico.repartos) { parte in
+                    NxAbreFicha(ficha: .actividad(parte.actividadId)) { abre in
                     HStack(alignment: .center, spacing: 10) {
                         VStack(alignment: .leading, spacing: 0) {
                             Text(parte.titulo)
@@ -355,8 +363,16 @@ struct ViaticoDetalleView: View {
                         Text(Dinero.pesos(parte.centavos))
                             .font(.system(size: 15, weight: .semibold).monospacedDigit())
                             .foregroundStyle(NxColors.fg)
+                        if abre {
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(NxColors.muted)
+                                .accessibilityHidden(true)
+                        }
                     }
+                    .frame(minHeight: abre ? 44 : nil)
                     .accessibilityElement(children: .combine)
+                    }
                 }
                 if puedeRepartir {
                     NxSecondaryButton(

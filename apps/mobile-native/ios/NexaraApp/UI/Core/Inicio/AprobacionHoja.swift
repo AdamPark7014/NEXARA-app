@@ -144,6 +144,10 @@ struct AprobacionHoja: View {
     private var detalle: some View {
         if let p = espera.pendiente {
             NxAgrupada {
+                if let ficha = p.ficha, ficha.seAbre {
+                    NxAbreFicha(ficha: ficha, enHoja: true) { abre in NxFila(titulo: "Ver completo", subtitulo: p.titulo, chevron: abre) }
+                    NxAgrupadaDivisor()
+                }
                 // La cara de quien pide (paridad Android ronda 4): se sabe de quién es sin leer.
                 NxFila(titulo: "Lo pide", subtitulo: quienLoPide(p), leading: {
                     NxAvatar(nombre: p.solicita, url: p.solicitaAvatarUrl, size: 36, estilo: .persona)

@@ -42,6 +42,11 @@ struct DatosReunion: View {
                 .compactMap { $0 }
                 .joined(separator: " · ")
         )
+        if r.deQueEs?.destino == "PROYECTO", let id = r.deQueEs?.id, NxFicha.proyecto(id).seAbre {
+            NxAbreFicha(ficha: .proyecto(id)) { abre in
+                NxAgrupada { NxFila(titulo: "Ver el proyecto", subtitulo: r.deQueEs?.nombre, chevron: abre) }
+            }
+        }
         if r.estado == "PROGRAMADA", r.medio != "LLAMADA" { VideollamadaDeReunion(r: r, modelo: modelo, acciones: acciones) }
         QuienesEnReunion(r: r, conduce: modelo.conduce, onPasarLista: acciones.pasarLista)
         deFuera

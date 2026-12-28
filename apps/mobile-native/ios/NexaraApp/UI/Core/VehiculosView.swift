@@ -743,10 +743,23 @@ private struct AsignacionActivaCard: View {
             VStack(alignment: .leading, spacing: NxSpacing.xs) {
                 // A qué actividad va la unidad: «Va a NEX-AN-5154 · Revisión de cámaras · Hotel Casa Azul».
                 if let destino {
-                    Text(destino)
-                        .font(NxV2Type.cuerpo)
-                        .foregroundStyle(NxColors.fg)
-                        .fixedSize(horizontal: false, vertical: true)
+                    NxAbreFicha(ficha: activa.actividad.map { .actividad($0.id) }) { abre in
+                        HStack(spacing: 8) {
+                            Text(destino)
+                                .font(NxV2Type.cuerpo)
+                                .foregroundStyle(NxColors.fg)
+                                .multilineTextAlignment(.leading)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            if abre {
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(NxColors.muted)
+                                    .accessibilityHidden(true)
+                            }
+                        }
+                        .frame(minHeight: abre ? 44 : nil)
+                    }
                 }
                 if let quien = PrestamosReglas.quienLoAsigno(activa.asignadoPor, nota: activa.nota) {
                     Text(quien)

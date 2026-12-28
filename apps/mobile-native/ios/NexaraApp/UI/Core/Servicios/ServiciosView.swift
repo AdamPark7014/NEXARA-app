@@ -524,10 +524,12 @@ struct ServicioTicketView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: NxSpacing.s) {
                         ForEach(urls, id: \.self) { u in
-                            AuthenticatedImage(url: u)
-                                .frame(width: 72, height: 72)
-                                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                                .accessibilityLabel("Foto de \(etiqueta.lowercased())")
+                            NxFotoQueAbre(url: u, titulo: etiqueta) {
+                                AuthenticatedImage(url: u)
+                                    .frame(width: 72, height: 72)
+                                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                    .accessibilityLabel("Foto de \(etiqueta.lowercased())")
+                            }
                         }
                     }
                 }

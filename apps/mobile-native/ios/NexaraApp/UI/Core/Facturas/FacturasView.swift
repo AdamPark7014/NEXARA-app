@@ -77,18 +77,22 @@ struct FacturasView: View {
         }
     }
 
+    /// La cifra enseña de qué facturas sale; otro toque vuelve a todas.
+    private func filtrar(_ suyo: R.Filtro) { modelo.filtro = modelo.filtro == suyo ? .todas : suyo }
+
     private func encabezado(_ todas: [Factura]) -> some View {
         NxEncabezadoDeModulo(
             cifras: modelo.resumen.map { r in
                 [
-                    NxCifraCompacta(id: "por-cobrar", valor: R.pesos(r.porCobrar), etiqueta: "Por cobrar"),
-                    NxCifraCompacta(id: "facturado", valor: R.pesos(r.facturado), etiqueta: "Facturado"),
-                    NxCifraCompacta(id: "cobrado", valor: R.pesos(r.cobrado), etiqueta: "Cobrado"),
+                    NxCifraCompacta(id: "por-cobrar", valor: R.pesos(r.porCobrar), etiqueta: "Por cobrar", onTap: { filtrar(.porCobrar) }),
+                    NxCifraCompacta(id: "facturado", valor: R.pesos(r.facturado), etiqueta: "Facturado", onTap: { filtrar(.todas) }),
+                    NxCifraCompacta(id: "cobrado", valor: R.pesos(r.cobrado), etiqueta: "Cobrado", onTap: { filtrar(.pagadas) }),
                 ] + (r.otrasMonedas ?? []).map { otra in
                     NxCifraCompacta(
                         id: "por-cobrar-\(otra.moneda ?? "")",
                         valor: R.pesos(otra.porCobrar),
-                        etiqueta: "Por cobrar · \(otra.moneda ?? "")"
+                        etiqueta: "Por cobrar · \(otra.moneda ?? "")",
+                        onTap: { filtrar(.porCobrar) }
                     )
                 }
             } ?? [],

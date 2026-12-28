@@ -428,6 +428,7 @@ struct CargaDireccion: Decodable, Hashable {
 }
 
 struct ActividadRef: Decodable, Hashable {
+    var id: Int?
     var titulo: String?
 }
 

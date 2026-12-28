@@ -516,11 +516,13 @@ struct FichaDireccionView: View {
             if f.viajes.isEmpty { TextoVacio(texto: "Sin viajes registrados.") }
             ForEach(Array(f.viajes.enumerated()), id: \.offset) { indice, t in
                 if indice > 0 { NxAgrupadaDivisor() }
-                FilaImporte(
-                    titulo: t.destino?.nombre ?? t.actividad?.titulo ?? "Sin ligar",
-                    detalle: detalle(de: t),
-                    importe: FlotillaRules.pesos(t.importe)
-                )
+                NxAbreFicha(ficha: t.actividad?.id.map { .actividad($0) }) { _ in
+                    FilaImporte(
+                        titulo: t.destino?.nombre ?? t.actividad?.titulo ?? "Sin ligar",
+                        detalle: detalle(de: t),
+                        importe: FlotillaRules.pesos(t.importe)
+                    )
+                }
             }
         }
         NxAgrupada(titulo: "Mantenimiento") {

@@ -696,12 +696,14 @@ struct ProyectoDetalleView: View {
                 if fila.largo {
                     NxFila(titulo: fila.etiqueta, subtitulo: fila.valor)
                 } else {
-                    NxFila(titulo: fila.etiqueta) {
-                        Text(fila.valor)
-                            .font(NxV2Type.cuerpo)
-                            .foregroundStyle(NxColors.fg2)
-                            .multilineTextAlignment(.trailing)
-                            .fixedSize(horizontal: false, vertical: true)
+                    NxAbreFicha(ficha: fila.ficha) { abre in
+                        NxFila(titulo: fila.etiqueta, chevron: abre) {
+                            Text(fila.valor)
+                                .font(NxV2Type.cuerpo)
+                                .foregroundStyle(NxColors.fg2)
+                                .multilineTextAlignment(.trailing)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                 }
             }
@@ -712,6 +714,7 @@ struct ProyectoDetalleView: View {
         let etiqueta: String
         let valor: String
         var largo: Bool = false
+        var ficha: NxFicha? = nil
     }
 
     private func datosDelResumen(_ p: ProyectoDetalle) -> [DatoDelResumen] {
@@ -728,7 +731,7 @@ struct ProyectoDetalleView: View {
         }
         datos.append(DatoDelResumen(etiqueta: "Entrega", valor: ProyectosRules.fechaLegible(p.actualEndDate ?? p.endDate) ?? "Sin fecha"))
         if ProyectoDetalleRules.veDinero(p), let folio = p.cotizacion?.quoteNumber, !folio.isEmpty {
-            datos.append(DatoDelResumen(etiqueta: "Cotización", valor: folio))
+            datos.append(DatoDelResumen(etiqueta: "Cotización", valor: folio, ficha: p.cotizacion?.id.map { .cotizacion($0) }))
         }
         if let objetivo = p.objective, !objetivo.isEmpty {
             datos.append(DatoDelResumen(etiqueta: "Objetivo", valor: objetivo, largo: true))

@@ -526,6 +526,11 @@ struct DocumentoDetalleView: View {
         let editable = DocumentosRules.puedeEditar(d)
         let emite = d.acceso?.emitir ?? editable
         HojaDocumento(d: d)
+        if let id = d.proyectoId, NxFicha.proyecto(id).seAbre {
+            NxAbreFicha(ficha: .proyecto(id)) { abre in
+                NxAgrupada { NxFila(titulo: "Ver el proyecto", subtitulo: d.proyecto, chevron: abre) }
+            }
+        }
         Text(DocumentosRules.pista(d, fecha: HojaDocumento.fecha(d)))
             .font(NxV2Type.nota)
             .foregroundStyle(NxColors.fg2)

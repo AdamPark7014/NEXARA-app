@@ -302,6 +302,15 @@ struct NotificationsCenterView: View {
 
     // MARK: Actividad reciente
 
+    /// Igual que un aviso: primero baja la bandeja y luego entra el destino.
+    private func abrirDesdeActividad(_ destino: DeepLinkDestination) {
+        Task {
+            onBack()
+            try? await Task.sleep(nanoseconds: 450_000_000)
+            DeepLinkCoordinator.shared.ingest(destination: destino)
+        }
+    }
+
     @ViewBuilder
     private var feed: some View {
         if feedLoading && feedItems.isEmpty {
@@ -321,18 +330,14 @@ struct NotificationsCenterView: View {
                     let titulo = ConsoleHelpers.mapStr(item, "title")
                     let sub = ConsoleHelpers.mapStr(item, "subtitle")
                     if i > 0 { NxAgrupadaDivisor() }
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(titulo.isEmpty ? "Evento" : titulo)
-                            .font(NxType.titleSmall)
-                            .foregroundStyle(NxColors.fg)
-                        if !sub.isEmpty {
-                            Text(sub)
-                                .font(NxType.bodySmall)
-                                .foregroundStyle(NxColors.muted)
-                        }
-                    }
-                    .padding(NxSpacing.screenH)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    // La API ya dice a dónde lleva cada cosa; sin destino en la app, el renglón solo se lee.
+                    let destino = DeepLinkParser.parseWebPath(ConsoleHelpers.mapStr(item, "deepLink"))
+                    NxFila(
+                        titulo: titulo.isEmpty ? "Evento" : titulo,
+                        subtitulo: sub.isEmpty ? nil : sub,
+                        chevron: destino != nil,
+                        onClick: destino.map { d in { abrirDesdeActividad(d) } }
+                    )
                     .accessibilityElement(children: .combine)
                 }
             }

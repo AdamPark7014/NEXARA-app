@@ -101,6 +101,16 @@ final class VentasModelo: ObservableObject {
         Task { await cargar() }
     }
 
+    /// La cifra de arriba lleva a los prospectos que cuenta.
+    func verProspectos(_ nueva: VentasReglas.Vista) {
+        let mismaVista = nueva == vistaActual
+        seccion = .prospectos
+        vista = nueva
+        error = nil
+        if !mismaVista { prospectos = nil }
+        Task { await cargar() }
+    }
+
     func cambiar(estado nuevo: VentasReglas.Estado) {
         guard nuevo != estado else { return }
         estado = nuevo

@@ -392,6 +392,9 @@ struct FilaDeDecision: View {
         VStack(alignment: .leading, spacing: 0) {
             if soloAcciones {
                 ComprobanteDeDecision(elemento: elemento).padding(.bottom, NxSpacing.s)
+                if grupo.clave == "viaticos", NxFicha.viatico(elemento.id).seAbre {
+                    NxRenglonFicha(etiqueta: "Ver completo", valor: DecisionesRules.tituloElemento(elemento), ficha: .viatico(elemento.id))
+                }
                 if let motivoNo = botones.motivoNo {
                     Text(motivoNo)
                         .font(NxV2Type.nota)
@@ -482,11 +485,13 @@ private struct ComprobanteDeDecision: View {
 
     var body: some View {
         if let url = elemento.comprobante {
-            AuthenticatedImage(url: url, contentMode: .fit, background: NxColors.sunken)
-                .frame(maxWidth: .infinity)
-                .frame(height: alto)
-                .clipShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
-                .accessibilityLabel("Comprobante de \(DecisionesRules.tituloElemento(elemento))")
+            NxFotoQueAbre(url: url, titulo: "Comprobante") {
+                AuthenticatedImage(url: url, contentMode: .fit, background: NxColors.sunken)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: alto)
+                    .clipShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
+                    .accessibilityLabel("Comprobante de \(DecisionesRules.tituloElemento(elemento))")
+            }
         }
     }
 }
@@ -553,6 +558,9 @@ struct DecisionDetalleView: View {
                 NxFormGroup {
                     if let persona = elemento.persona, !persona.isEmpty { NxFormRow(persona, detalle: "Lo pide") }
                     if !elemento.detalle.isEmpty { NxFormRow(elemento.detalle, detalle: "Detalle") }
+                }
+                if grupo.clave == "viaticos", NxFicha.viatico(elemento.id).seAbre {
+                    NxRenglonFicha(etiqueta: "Ver completo", valor: DecisionesRules.tituloElemento(elemento), ficha: .viatico(elemento.id), enHoja: true)
                 }
                 ComprobanteDeDecision(elemento: elemento, alto: 320)
                 ForEach([botones.motivoNo, elemento.confirmar].compactMap { $0 }, id: \.self) { texto in

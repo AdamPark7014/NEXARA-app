@@ -101,6 +101,9 @@ private struct FilaDeMaterial: View {
     var body: some View {
         MoreTarjeta {
             encabezado
+            if let id = x.actividad?.id, NxFicha.actividad(id).seAbre {
+                NxRenglonFicha(etiqueta: "Actividad", valor: trabajo, ficha: .actividad(id))
+            }
             ForEach(x.items ?? []) { r in
                 HStack(spacing: 12) {
                     FotoDePieza(url: r.imagenUrl, tipo: .material)

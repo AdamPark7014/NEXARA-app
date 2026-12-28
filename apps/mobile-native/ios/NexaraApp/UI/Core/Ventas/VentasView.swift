@@ -84,10 +84,10 @@ struct VentasView: View {
     private var cifras: [NxCifraCompacta] {
         guard let r = modelo.resumen else { return [] }
         return [
-            NxCifraCompacta(id: "mios", valor: "\(r.prospectosMios ?? 0)", etiqueta: "Mis prospectos"),
-            NxCifraCompacta(id: "sin", valor: "\(r.prospectosSinDueno ?? 0)", etiqueta: "Sin dueño"),
-            NxCifraCompacta(id: "opo", valor: "\(r.oportunidades ?? 0)", etiqueta: "Oportunidades"),
-            NxCifraCompacta(id: "juego", valor: VentasReglas.pesos(r.valorAbierto), etiqueta: "En juego"),
+            NxCifraCompacta(id: "mios", valor: "\(r.prospectosMios ?? 0)", etiqueta: "Mis prospectos", onTap: { modelo.verProspectos(.mios) }),
+            NxCifraCompacta(id: "sin", valor: "\(r.prospectosSinDueno ?? 0)", etiqueta: "Sin dueño", onTap: { modelo.verProspectos(.sinDueno) }),
+            NxCifraCompacta(id: "opo", valor: "\(r.oportunidades ?? 0)", etiqueta: "Oportunidades", onTap: { modelo.cambiar(seccion: .embudo) }),
+            NxCifraCompacta(id: "juego", valor: VentasReglas.pesos(r.valorAbierto), etiqueta: "En juego", onTap: { modelo.cambiar(seccion: .embudo) }),
         ]
     }
 

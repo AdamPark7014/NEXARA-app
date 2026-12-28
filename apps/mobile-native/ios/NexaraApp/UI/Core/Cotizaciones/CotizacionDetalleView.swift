@@ -675,6 +675,7 @@ struct CotizacionDetalleView: View {
         }
 
         verElProyecto(cotizacion)
+        verClienteYFactura(cotizacion)
 
         terminos(cotizacion)
 
@@ -765,6 +766,27 @@ struct CotizacionDetalleView: View {
         } catch {
             companeros = nil
             errorCompaneros = error.toUserMessage(fallback: "No se pudo leer a quién se la puedes pasar")
+        }
+    }
+
+    /// A quién se le cotiza y con qué se cobró, cada uno a un toque de su ficha.
+    @ViewBuilder
+    private func verClienteYFactura(_ cotizacion: CotizacionDetalle) -> some View {
+        if let id = cotizacion.salesClientId, NxFicha.clienteComercial(id).seAbre {
+            NxAbreFicha(ficha: .clienteComercial(id)) { _ in
+                NxAgrupada {
+                    NxFila(
+                        titulo: "Ver el cliente",
+                        subtitulo: CotizacionEtapasRules.limpio(cotizacion.clientCompany) ?? CotizacionEtapasRules.limpio(cotizacion.clientName),
+                        chevron: true
+                    )
+                }
+            }
+        }
+        if let factura = cotizacion.hilo?.factura, let id = factura.id, NxFicha.factura(id).seAbre {
+            NxAbreFicha(ficha: .factura(id)) { _ in
+                NxAgrupada { NxFila(titulo: "Ver la factura", subtitulo: CotizacionEtapasRules.limpio(factura.folio), chevron: true) }
+            }
         }
     }
 

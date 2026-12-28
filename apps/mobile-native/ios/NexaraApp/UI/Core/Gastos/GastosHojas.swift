@@ -186,6 +186,11 @@ struct HojaDeGasto: View {
                 }
             }
 
+            if let actividad = gasto.actividad, let id = actividad.id, !pidiendoMotivo {
+                let nombre = [actividad.anNumber, actividad.titulo].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+                if !nombre.isEmpty { NxRenglonFicha(etiqueta: "Actividad", valor: nombre, ficha: .actividad(id), enHoja: true) }
+            }
+
             // Al rechazar, el motivo sube junto al importe: el comprobante ya se vio.
             if !datos.isEmpty, !pidiendoMotivo {
                 NxFormGroup {
@@ -214,14 +219,16 @@ struct HojaDeGasto: View {
                 }
             } else {
                 NxFormGroup(header: "Comprobante") {
-                    AuthenticatedImage(
-                        url: gasto.ticketEvidenciaUrl,
-                        contentMode: .fit,
-                        background: NxColors.sunken
-                    )
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 240)
-                    .accessibilityLabel("Comprobante del gasto")
+                    NxFotoQueAbre(url: gasto.ticketEvidenciaUrl, titulo: "Comprobante") {
+                        AuthenticatedImage(
+                            url: gasto.ticketEvidenciaUrl,
+                            contentMode: .fit,
+                            background: NxColors.sunken
+                        )
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 240)
+                        .accessibilityLabel("Comprobante del gasto")
+                    }
                 }
             }
 

@@ -362,7 +362,7 @@ struct ClienteDetailView: View {
                         .foregroundStyle(NxColors.fg)
                 } else {
                     ForEach(projects) { p in
-                        filaProyecto(p)
+                        NxAbreFicha(ficha: .proyecto(p.id)) { _ in filaProyecto(p) }
                         Spacer().frame(height: 6)
                     }
                 }

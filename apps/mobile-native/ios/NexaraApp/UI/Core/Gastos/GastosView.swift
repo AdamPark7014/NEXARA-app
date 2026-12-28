@@ -413,9 +413,9 @@ struct GastosView: View {
 
         NxEncabezadoDeModulo(
             cifras: [
-                NxCifraCompacta(id: "por-aprobar", valor: suma(todos, .porAutorizar), etiqueta: "Por aprobar", color: NxColors.naranja),
-                NxCifraCompacta(id: "por-pagar", valor: suma(todos, .porPagar), etiqueta: "Por pagar"),
-                NxCifraCompacta(id: "pagado", valor: suma(todos, .pagados), etiqueta: "Pagado"),
+                NxCifraCompacta(id: "por-aprobar", valor: suma(todos, .porAutorizar), etiqueta: "Por aprobar", color: NxColors.naranja, onTap: { modelo.alternarFiltro(.porAutorizar) }),
+                NxCifraCompacta(id: "por-pagar", valor: suma(todos, .porPagar), etiqueta: "Por pagar", onTap: { modelo.alternarFiltro(.porPagar) }),
+                NxCifraCompacta(id: "pagado", valor: suma(todos, .pagados), etiqueta: "Pagado", onTap: { modelo.alternarFiltro(.pagados) }),
             ],
             pastillas: GastosRules.Filtro.allCases.map { opcion in
                 PastillaDeConsulta(
