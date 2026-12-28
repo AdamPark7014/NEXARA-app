@@ -129,6 +129,10 @@ const emptyForm = {
   status: "Borrador" as PaymentStatus,
 };
 
+/** Filtro que abre la cifra «Sin comprobante»; no es un estado del pago. */
+const SIN_COMPROBANTE = "sin-comprobante";
+const faltaComprobante = (p: Payment) => (p.evidenceUrls?.length ?? 0) === 0 && p.status !== "Anulado";
+
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /**
@@ -446,6 +450,7 @@ function EmployeePaymentsContent() {
 
   const visibleItems = useMemo(() => {
     if (!filterStatus) return porTexto;
+    if (filterStatus === SIN_COMPROBANTE) return porTexto.filter(faltaComprobante);
     return porTexto.filter((p) => p.status === filterStatus);
   }, [porTexto, filterStatus]);
 
@@ -464,9 +469,7 @@ function EmployeePaymentsContent() {
     const borradores = visibleItems.filter((p) => p.status === "Borrador");
     const pagados = visibleItems.filter((p) => p.status === "Pagado");
     const empleados = new Set(visibleItems.map((p) => p.userId)).size;
-    const sinComprobante = visibleItems.filter(
-      (p) => (p.evidenceUrls?.length ?? 0) === 0 && p.status !== "Anulado",
-    );
+    const sinComprobante = visibleItems.filter(faltaComprobante);
     return {
       borradores: { n: borradores.length, total: sum(borradores) },
       pagados: { n: pagados.length, total: sum(pagados) },
@@ -1063,6 +1066,15 @@ function EmployeePaymentsContent() {
                     label="Pagado"
                     value={<Money value={analytics.totalPagado} />}
                     hint={analytics.periodLabel || "liquidado en el periodo"}
+                    onClick={
+                      analytics.totalPagado > 0
+                        ? () => {
+                            setFilterStatus("Pagado");
+                            setTab("lista");
+                          }
+                        : undefined
+                    }
+                    ariaLabel="Ver los pagos liquidados"
                     icon={<PaymentsOutlinedIcon />}
                     iconTone="neutral"
                   />
@@ -1180,6 +1192,8 @@ function EmployeePaymentsContent() {
                   tone={resumen.sinComprobante > 0 ? "danger" : "default"}
                   icon={<AttachFileOutlinedIcon />}
                   iconTone="neutral"
+                  onClick={resumen.sinComprobante > 0 ? () => toggleEstado(SIN_COMPROBANTE) : undefined}
+                  pressed={resumen.sinComprobante > 0 ? filterStatus === SIN_COMPROBANTE : undefined}
                 />
               </StatRow>
             )}

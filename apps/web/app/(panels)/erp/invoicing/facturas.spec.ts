@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { conceptoNuevo, conceptosDe, conLaActual, problemaDeConceptos, totalDeConceptos } from "./_conceptos";
 import { separarCorreos, textoDeTimbrado, timbradoBloqueado, type ConexionTimbrado } from "./_entrega";
-import { estadoComercial } from "./_parts";
+import { estadoComercial, pasaFiltro } from "./_parts";
 
 const conexion = (estado: ConexionTimbrado["estado"]): ConexionTimbrado => ({
   estado,
@@ -65,6 +65,22 @@ describe("timbrado y envío", () => {
 
   it("separa correos pegados de cualquier forma, sin repetir", () => {
     expect(separarCorreos("a@x.mx; b@x.mx,\n a@x.mx")).toEqual(["a@x.mx", "b@x.mx"]);
+  });
+});
+
+describe("lo que abren las cifras de Facturación", () => {
+  const f = (o: object) => ({ status: "SENT", totalAmount: 100, paidAmount: 0, ...o });
+  it("por cobrar: con saldo, sin borradores, canceladas ni notas", () => {
+    expect(pasaFiltro(f({ paidAmount: 40 }), "POR_COBRAR")).toBe(true);
+    expect(pasaFiltro(f({ vencida: true }), "POR_COBRAR")).toBe(true);
+    expect(pasaFiltro(f({ status: "PAID", paidAmount: "100" }), "POR_COBRAR")).toBe(false);
+    for (const o of [{ status: "DRAFT" }, { status: "CANCELLED" }, { esNotaCredito: true }]) expect(pasaFiltro(f(o), "POR_COBRAR")).toBe(false);
+  });
+  it("cobrado: con algún pago; los estados de siempre siguen igual", () => {
+    expect(pasaFiltro(f({ paidAmount: 40 }), "COBRADO")).toBe(true);
+    expect(pasaFiltro(f({}), "COBRADO")).toBe(false);
+    expect(pasaFiltro(f({ vencida: true }), "OVERDUE")).toBe(true);
+    expect(pasaFiltro(f({}), "")).toBe(true);
   });
 });
 

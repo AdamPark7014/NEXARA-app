@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonaTocable } from "@/components/persona/PersonaTocable";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Button, EmptyState, SkeletonRows, Stat, StatRow, StatusBadge } from "@/components/base";
@@ -188,7 +189,7 @@ export default function PagoSemanal({ token, semana, onCambio }: { token: string
               return (
                 <tr key={f.userId}>
                   <th scope="row">
-                    <span className={s.nombre}>{f.nombre}</span>
+                    <PersonaTocable id={f.userId} nombre={f.nombre}><span className={s.nombre}>{f.nombre}</span></PersonaTocable>
                     {f.area ? <span className={s.meta}>{f.area}</span> : null}
                   </th>
                   <td className={s.n} data-l="Sugerido">

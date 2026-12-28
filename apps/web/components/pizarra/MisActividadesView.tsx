@@ -44,6 +44,7 @@ import {
   type Tone,
 } from "@/components/base";
 import { Avatar } from "@/components/base/estados";
+import { PersonaTocable } from "@/components/persona/PersonaTocable";
 import { useUser } from "@/components/UserContext";
 import { MotivoDelDia } from "@/components/asistencias/MotivosAviso";
 import { isCeoEmail } from "@/lib/activity-kinds";
@@ -236,7 +237,9 @@ export default function MisActividadesPage() {
     <div className={m.vista}>
       {/* Saludo como la maqueta aprobada «Mi día» (16-12-2026): foto, fecha, cómo vas y las dos acciones. */}
       <section className={m.saludo} aria-label="Tu día">
-        <Avatar name={nombreCompleto || firstName || "Tú"} avatarUrl={fotoPropia} size={52} className={m.foto} />
+        <PersonaTocable foto="sola" id={user?.id} nombre={nombreCompleto || "tu perfil"} avatarUrl={fotoPropia}>
+          <Avatar name={nombreCompleto || firstName || "Tú"} avatarUrl={fotoPropia} size={52} className={m.foto} />
+        </PersonaTocable>
         <div className={m.saludoTexto}>
           <p className={m.fecha} data-fecha>
             {fechaDeHoy()}

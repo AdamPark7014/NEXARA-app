@@ -106,6 +106,10 @@ const emptyForm = {
   fecha: "",
 };
 
+/** Filtro que abre la cifra «Sin comprobante»; no es un estado del gasto. */
+const SIN_COMPROBANTE = "sin-comprobante";
+const faltaComprobante = (e: Expense) => !e.ticketEvidenciaUrl && e.estado !== "Rechazado";
+
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /**
@@ -375,7 +379,7 @@ export default function ExpensesPage() {
 
   const visibleItems = useMemo(() => {
     let result = porTexto;
-    if (filterEstado) result = result.filter((e) => e.estado === filterEstado);
+    if (filterEstado) result = result.filter((e) => (filterEstado === SIN_COMPROBANTE ? faltaComprobante(e) : e.estado === filterEstado));
     if (highlightId) {
       const id = Number(highlightId);
       if (!Number.isNaN(id)) result = [...result].sort((a, b) => (a.id === id ? -1 : b.id === id ? 1 : 0));
@@ -399,9 +403,7 @@ export default function ExpensesPage() {
     const porAutorizar = visibleItems.filter((e) => e.estado === "Pendiente");
     const autorizados = visibleItems.filter((e) => e.estado === "Aprobado");
     const pagados = visibleItems.filter((e) => e.estado === "Pagado");
-    const sinComprobante = visibleItems.filter(
-      (e) => !e.ticketEvidenciaUrl && e.estado !== "Rechazado",
-    );
+    const sinComprobante = visibleItems.filter(faltaComprobante);
     return {
       porAutorizar: { n: porAutorizar.length, total: sum(porAutorizar) },
       autorizados: { n: autorizados.length, total: sum(autorizados) },
@@ -1137,6 +1139,8 @@ export default function ExpensesPage() {
                   tone={resumen.sinComprobante > 0 ? "danger" : "default"}
                   icon={<AttachFileOutlinedIcon />}
                   iconTone="neutral"
+                  onClick={resumen.sinComprobante > 0 ? () => toggleEstado(SIN_COMPROBANTE) : undefined}
+                  pressed={resumen.sinComprobante > 0 ? filterEstado === SIN_COMPROBANTE : undefined}
                 />
               </StatRow>
             )}

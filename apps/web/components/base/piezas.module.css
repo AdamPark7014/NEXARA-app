@@ -744,7 +744,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0;
-    padding: 14px 0;
+    padding: 0;
     border: 1px solid var(--ui-border);
     border-radius: 18px;
     background: var(--ui-surface);
@@ -760,7 +760,8 @@
     align-content: center;
     gap: 4px 12px;
     margin-left: -1px;
-    padding: 4px 18px;
+    /* El aire va aquí y no en la tarjeta: al pasar o elegir una cifra, el fondo llena su espacio completo. */
+    padding: 18px;
     border: 0;
     border-left: 1px solid var(--ui-border);
     border-radius: 0;

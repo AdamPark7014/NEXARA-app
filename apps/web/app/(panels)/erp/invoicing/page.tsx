@@ -54,6 +54,7 @@ import {
   CopyableRef,
   Dot,
   estadoComercial,
+  pasaFiltro,
   fiscalState,
   FootNote,
   NoticeStack,
@@ -292,7 +293,7 @@ export default function InvoicingPage() {
         (f.emisorName ?? "").toLowerCase().includes(q)
       );
     }
-    if (filterStatus) rows = rows.filter((f) => estadoComercial(f) === filterStatus);
+    if (filterStatus) rows = rows.filter((f) => pasaFiltro(f, filterStatus));
     if (highlightId) {
       const id = Number(highlightId);
       if (!Number.isNaN(id)) rows = [...rows].sort((a, b) => (a.id === id ? -1 : b.id === id ? 1 : 0));
@@ -740,6 +741,8 @@ export default function InvoicingPage() {
    * ---------------------------------------------------------------- */
   const primeraCarga = loading && items.length === 0;
   const sinFacturas = !loading && !error && visibleItems.length === 0 && !hasFilters;
+  /** «Por cobrar» abre primero lo vencido, que es lo que urge; sin vencidas, todo lo que tiene saldo. */
+  const porCobrarAbre = vencidas > 0 ? "OVERDUE" : "POR_COBRAR";
   const cobranzaPct = facturado > 0 ? Math.round((cobrado / facturado) * 100) : 0;
   const conteoTexto =
     hasFilters && visibleItems.length !== items.length
@@ -830,6 +833,8 @@ export default function InvoicingPage() {
                 icon={<PaymentsOutlinedIcon />}
                 iconTone="neutral"
                 tone={cobranzaPct === 100 && facturado > 0 ? "success" : "default"}
+                onClick={cobrado > 0 ? () => setFilterStatus(filterStatus === "COBRADO" ? "" : "COBRADO") : undefined}
+                pressed={cobrado > 0 ? filterStatus === "COBRADO" : undefined}
                 loading={primeraCarga}
               />
               <Stat
@@ -839,8 +844,8 @@ export default function InvoicingPage() {
                 icon={<AccountBalanceWalletOutlinedIcon />}
                 iconTone="neutral"
                 tone={vencidas > 0 ? "danger" : pendiente > 0 ? "warning" : "default"}
-                onClick={vencidas > 0 ? () => setFilterStatus(filterStatus === "OVERDUE" ? "" : "OVERDUE") : undefined}
-                pressed={vencidas > 0 ? filterStatus === "OVERDUE" : undefined}
+                onClick={pendiente > 0 || vencidas > 0 ? () => setFilterStatus(filterStatus === porCobrarAbre ? "" : porCobrarAbre) : undefined}
+                pressed={pendiente > 0 || vencidas > 0 ? filterStatus === porCobrarAbre : undefined}
                 loading={primeraCarga}
               />
               <Stat
@@ -915,6 +920,8 @@ export default function InvoicingPage() {
                 <option value="SENT">Enviada</option>
                 <option value="PARTIALLY_PAID">Pago parcial</option>
                 <option value="PAID">Pagada</option>
+                <option value="POR_COBRAR">Por cobrar</option>
+                <option value="COBRADO">Con algo cobrado</option>
                 <option value="OVERDUE">Vencida</option>
                 <option value="CREDITED">Con nota de crédito</option>
                 <option value="NOTA">Notas de crédito</option>

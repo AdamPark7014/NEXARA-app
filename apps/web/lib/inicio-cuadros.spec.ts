@@ -78,6 +78,10 @@ describe("Inicio de cuadros", () => {
     expect(regresoDeCuadros("/erp/proyectos", modulos)).toEqual({ href: "/erp/inicio", label: "Inicio", alInicio: true });
     expect(regresoDeCuadros("/erp/proyectos/25", modulos)).toEqual({ href: "/erp/proyectos", label: "Proyectos", alInicio: false });
     expect(regresoDeCuadros("/erp/proyectos/nuevo/", modulos).label).toBe("Proyectos");
+    // «Mis vehículos» es subpágina para quien ve la flotilla y portada para los demás.
+    const conVehiculos = [...modulos, { url: "/erp/vehiculos", label: "Vehículos" }];
+    expect(regresoDeCuadros("/erp/vehiculos/mis-vehiculos", conVehiculos).href).toBe("/erp/vehiculos");
+    expect(regresoDeCuadros("/erp/vehiculos/mis-vehiculos", conVehiculos, true).alInicio).toBe(true);
     // Costos no está en el menú: se entra desde Proyectos.
     expect(regresoDeCuadros("/erp/costos", modulos)).toEqual({ href: "/erp/proyectos", label: "Proyectos", alInicio: false });
     expect(regresoDeCuadros("/erp/costos", modulos.filter((m) => m.url !== "/erp/proyectos")).href).toBe("/erp/contabilidad");

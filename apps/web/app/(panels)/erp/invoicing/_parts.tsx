@@ -34,6 +34,21 @@ export function estadoComercial(inv: { status: string; esNotaCredito?: boolean; 
   return inv.vencida ? "OVERDUE" : inv.status;
 }
 
+/**
+ * Filtro de la lista: un estado comercial o lo que abren las cifras de arriba. `COBRADO` y `POR_COBRAR` cuentan las
+ * mismas facturas que suma la API: ni borradores, ni canceladas, ni notas de crédito.
+ */
+export function pasaFiltro(
+  inv: { status: string; esNotaCredito?: boolean; vencida?: boolean; totalAmount: number | string; paidAmount?: number | string },
+  filtro: string,
+): boolean {
+  if (!filtro) return true;
+  if (filtro !== "COBRADO" && filtro !== "POR_COBRAR") return estadoComercial(inv) === filtro;
+  if (["NOTA", "CANCELLED", "DRAFT", "STAMPING"].includes(estadoComercial(inv))) return false;
+  const pagado = Number(inv.paidAmount ?? 0);
+  return filtro === "COBRADO" ? pagado > 0 : Number(inv.totalAmount) - pagado > 0.005;
+}
+
 /** Etiqueta comercial del `status` del ERP. */
 export const COMMERCIAL_LABEL: Record<string, string> = {
   DRAFT: "Borrador",

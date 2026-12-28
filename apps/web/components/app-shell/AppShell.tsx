@@ -845,7 +845,7 @@ export default function AppShell({ panel, children }: AppShellProps) {
     listo: navResuelta,
   };
   // La flecha de la barra: al Inicio desde la portada de un módulo; a su módulo desde un registro o subpágina.
-  const regreso = regresoDeCuadros(pathname, menuDeCuadros.modulos);
+  const regreso = regresoDeCuadros(pathname, menuDeCuadros.modulos, Boolean(serverNav?.hiddenModuleIds?.includes("erp-vehiculos:flotilla")));
   // En cuadros la primera pestaña del teléfono es el Inicio de cuadros: la vieja «Inicio» (pizarra o tablero) sale.
   const pestañasVisibles = pestañas.filter((p) => !cuadros || p.clave !== "inicio");
   const presence = !online || user.offlineDegraded ? "away" : "on";

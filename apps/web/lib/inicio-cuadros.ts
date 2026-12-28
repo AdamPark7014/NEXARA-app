@@ -138,6 +138,8 @@ export type RegresoDeCuadros = { href: string; label: string; alInicio: boolean 
 export function regresoDeCuadros(
   pathname: string | null | undefined,
   modulos: ReadonlyArray<{ url: string; label: string }>,
+  /** Quien no lee la flotilla entra directo a «Mis vehículos»: esa es su portada de Vehículos. */
+  sinFlotilla = false,
 ): RegresoDeCuadros {
   const inicio: RegresoDeCuadros = { href: INICIO_DE_CUADROS, label: "Inicio", alInicio: true };
   // La ficha del cliente final es de Comercial: regresa a su lista, no a Operativo.
@@ -158,6 +160,8 @@ export function regresoDeCuadros(
   // El Centro de control se abre desde Parámetros; no lleva cuadro propio.
   if (ruta === "/erp/control") return { href: "/erp/settings", label: "Parámetros", alInicio: false };
   if (!ruta || modulos.some((m) => m.url === ruta)) return inicio;
+  // `/erp/vehiculos` lo devolvía aquí mismo: la flecha no salía de la pantalla (28-12-2026).
+  if (sinFlotilla && ruta === "/erp/vehiculos/mis-vehiculos") return inicio;
   // Una actividad se abre desde Actividades; quien solo ve lo suyo, desde su lista.
   if (/^\/erp\/(actividades|mis-actividades)\/.+/.test(ruta)) {
     const lista = modulos.find((m) => m.url === "/erp/pizarra") ?? modulos.find((m) => m.url === "/erp/mis-actividades");

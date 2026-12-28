@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonaTocable } from "@/components/persona/PersonaTocable";
 import {
   Fragment,
   useCallback,
@@ -785,7 +786,7 @@ function EncabezadoDia({ dia }: { dia: DiaSemanaControl }) {
 function CeldaNombre({ fila }: { fila: FilaControl }) {
   return (
     <th scope="row" className={cx(s.stickyStart, s.nameCell)}>
-      <span className={s.name}>{fila.nombre}</span>
+      <PersonaTocable id={fila.userId} nombre={fila.nombre}><span className={s.name}>{fila.nombre}</span></PersonaTocable>
       {fila.area || fila.puesto ? <span className={s.nameMeta}>{fila.area ?? fila.puesto}</span> : null}
     </th>
   );
