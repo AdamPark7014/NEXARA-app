@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.viaticos
 
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -262,7 +263,7 @@ private fun explicacionDelSaldo(liquidacion: ViaticoLiquidacionDto?): String? {
         }
     }
     return when (estado) {
-        "SIN_COMPROBAR" -> "Todavía no subes tickets contra este anticipo."
+        "SIN_COMPROBAR" -> "Todavía no hay tickets de este anticipo."
         "CUADRADO" -> "Los tickets cuadran con lo entregado y no hay nada pendiente."
         "POR_DEVOLVER" -> "Quedan ${Dinero.pesos(saldo)} sin comprobar: sube más tickets con «Comprobar con tickets» o, si ya no vas a gastar, devuélvelos."
         "POR_REEMBOLSAR" -> "Gastaste ${Dinero.pesos(saldo)} de más: la empresa te los debe."
@@ -270,7 +271,7 @@ private fun explicacionDelSaldo(liquidacion: ViaticoLiquidacionDto?): String? {
     }
 }
 
-/** Un importe por renglón, grande y con su etiqueta arriba. */
+/** Un importe por renglón en el teléfono; donde cabe (el panel de la tableta), los dos lado a lado. */
 @Composable
 fun ParDeImportes(
     izquierdaLabel: String,
@@ -280,12 +281,18 @@ fun ParDeImportes(
     derechaTono: NxTone = NxTone.Neutral,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Importe(izquierdaLabel, izquierdaCentavos, NxTone.Neutral, Modifier.fillMaxWidth())
-        Importe(derechaLabel, derechaCentavos, derechaTono, Modifier.fillMaxWidth())
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        if (maxWidth >= 480.dp) {
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Importe(izquierdaLabel, izquierdaCentavos, NxTone.Neutral, Modifier.weight(1f))
+                Importe(derechaLabel, derechaCentavos, derechaTono, Modifier.weight(1f))
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Importe(izquierdaLabel, izquierdaCentavos, NxTone.Neutral, Modifier.fillMaxWidth())
+                Importe(derechaLabel, derechaCentavos, derechaTono, Modifier.fillMaxWidth())
+            }
+        }
     }
 }
 
@@ -349,15 +356,20 @@ fun estadoDeTarjeta(v: ViaticoDto, enEquipo: Boolean, puedeAutorizar: Boolean): 
     }
 }
 
-/** Estado + liquidación en una fila de chips. */
+/** Lo que el renglón «en qué va» no dice ya: «Por aprobar» con «Pendiente» abajo, o «Por comprobar» con «Falta comprobar», era lo mismo dos veces. */
 @Composable
 fun ChipsDeViatico(viatico: ViaticoDto) {
+    val cerrado = PasosViaticosRules.de(viatico).first() == PasosViaticosRules.Paso.CERRADO
+    val liquidacion = resumenLiquidacion(viatico.liquidacion)
+        ?.takeIf { it.first !in PasosViaticosRules.YA_LO_DICE_EL_PASO }
+        ?.takeIf { viatico.estaPagado() || viatico.liquidacion?.estado?.trim()?.uppercase() != "SIN_COMPROBAR" }
+    if (!cerrado && liquidacion == null && viatico.repartos.isNullOrEmpty()) return
     Row(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        NxStatusChip(viatico.estatus?.let { NxStatusLabels.label(it) } ?: "—", tonoEstatus(viatico.estatus))
-        resumenLiquidacion(viatico.liquidacion)?.takeIf { viatico.estaPagado() || viatico.liquidacion?.estado?.trim()?.uppercase() != "SIN_COMPROBAR" }?.let { (texto, tono) ->
+        if (cerrado) NxStatusChip(viatico.estatus?.let { NxStatusLabels.label(it) } ?: "—", tonoEstatus(viatico.estatus))
+        liquidacion?.let { (texto, tono) ->
             NxStatusChip(texto, tono)
         }
         if (!viatico.repartos.isNullOrEmpty()) {

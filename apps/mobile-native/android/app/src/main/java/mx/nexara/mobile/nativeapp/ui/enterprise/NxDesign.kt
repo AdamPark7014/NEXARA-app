@@ -291,6 +291,12 @@ fun NxTopBar(
 }
 
 /**
+ * `true` cuando el contenido de abajo va centrado con tope ([nxTopeLegible]): el título y sus acciones se alinean con esa columna
+ * en vez de quedarse pegados a las orillas de la tableta (el fondo y la línea sí cruzan toda la pantalla).
+ */
+val LocalNxCabeceraConTope = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/**
  * La fila única de todas las cabeceras: [back] · [tile del módulo] · título · acciones. [NxTopBar] y [NxLargeTopBar] solo
  * cambian el tamaño del título y el alto; el resto (fuente, márgenes, color, divisor) es idéntico.
  */
@@ -314,6 +320,7 @@ internal fun NxFilaDeCabecera(
             Modifier
                 .windowInsetsPadding(WindowInsets.statusBars)
                 .fillMaxWidth()
+                .then(if (LocalNxCabeceraConTope.current) Modifier.nxTopeLegible() else Modifier)
                 .height(alto)
                 .padding(start = if (onBack != null) 4.dp else NxMedidas.MargenLateral, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,

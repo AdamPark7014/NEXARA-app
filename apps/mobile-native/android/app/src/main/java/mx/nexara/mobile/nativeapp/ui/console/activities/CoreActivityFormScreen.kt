@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxFondoDePantalla
 import mx.nexara.mobile.nativeapp.data.api.leerDeApoyo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvisoDeApoyo
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
@@ -125,7 +126,7 @@ fun CoreActivityFormScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(NxColors.Surface)
+            .nxFondoDePantalla()
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),

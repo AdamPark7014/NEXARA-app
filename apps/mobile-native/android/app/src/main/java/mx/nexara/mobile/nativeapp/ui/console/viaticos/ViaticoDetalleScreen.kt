@@ -519,11 +519,12 @@ private fun BloqueImportes(viatico: ViaticoDto) {
             liquidacion?.desglose?.takeIf { viatico.estaPagado() }?.let {
                 Text(it, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
             }
-            explicacionLiquidacion(liquidacion)?.let { texto ->
+            // Antes del depósito no hay nada que comprobar: pedir tickets ahí confundía a quien lo aprueba.
+            explicacionLiquidacion(liquidacion)?.takeIf { viatico.estaPagado() || comprobado != null }?.let { texto ->
                 Text(texto, style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate)
             }
             // Con tickets en revisión la explicación de arriba ya dice cuánto se subió y cuánto falta.
-            if (comprobado == null && Dinero.deApi(liquidacion?.enRevision) <= 0L && !fotoEnRevision(liquidacion)) {
+            if (viatico.estaPagado() && liquidacion?.desglose == null && comprobado == null && Dinero.deApi(liquidacion?.enRevision) <= 0L && !fotoEnRevision(liquidacion)) {
                 Text(
                     "Falta subir tickets por ${Dinero.pesos(abs(aprobado ?: solicitado))}.",
                     style = MaterialTheme.typography.bodySmall,

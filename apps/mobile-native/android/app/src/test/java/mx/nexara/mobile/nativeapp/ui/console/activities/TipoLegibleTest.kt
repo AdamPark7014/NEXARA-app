@@ -12,5 +12,8 @@ class TipoLegibleTest {
         assertEquals("Otro tipo", TipoLegible.de(null, "OTRO_TIPO"))
         assertEquals("Diseño, CAD y memoria técnica", TipoLegible.de("Diseño, CAD y memoria técnica", "OTRO"))
         assertNull(TipoLegible.de(null, " "))
+        // La clave tal cual en el campo libre no se grita; una sigla sí se respeta.
+        assertEquals("Administrativa", TipoLegible.de("ADMINISTRATIVA", null))
+        assertEquals("CCTV", TipoLegible.de("CCTV", null))
     }
 }

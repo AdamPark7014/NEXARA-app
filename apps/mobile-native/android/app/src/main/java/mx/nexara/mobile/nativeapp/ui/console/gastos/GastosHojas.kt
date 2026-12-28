@@ -143,7 +143,8 @@ internal fun HojaDeGasto(
         onDismiss = { if (!enviando) onCerrar() },
         idEnPanel = id,
         titulo = if (rechaza) "Rechazar gasto" else "Gasto",
-        etiquetaCancelar = if (etiqueta == null) "Cerrar" else "Cancelar",
+        // «Cancelar» junto a «Aprobar» se leía como cancelar el gasto; solo se cancela lo que se está escribiendo.
+        etiquetaCancelar = if (pidiendoMotivo) "Cancelar" else "Cerrar",
         etiquetaAccion = etiqueta,
         onAccion = accion,
         accionHabilitada = !rechaza || motivo.isNotBlank(),

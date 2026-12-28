@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.enterprise
 
+import androidx.compose.ui.draw.alpha
 import mx.nexara.mobile.nativeapp.ui.console.util.LocalFichasDe
 import mx.nexara.mobile.nativeapp.ui.console.util.LocalAbrirFicha
 import android.content.res.Configuration
@@ -311,7 +312,8 @@ fun NxListaConDetalle(
         detalle = { cabecera ->
             val puesta = muelle.puesta
             Box(Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxSize()) {
+            // Con una hoja puesta, lo de abajo no se pinta: así la hoja va sobre la misma luz de fondo que el resto y no en un bloque gris.
+            Column(Modifier.fillMaxSize().alpha(if (puesta != null) 0f else 1f)) {
                 val ruta = visible?.destination?.route
                 if (puesta == null && ruta != null && ruta != SIN_NADA) {
                     val masAdentro = panel.previousBackStackEntry?.destination?.route != SIN_NADA
@@ -333,8 +335,8 @@ fun NxListaConDetalle(
                 // Con `key`, tocar otro renglón estrena la hoja: el motivo escrito para uno no se le queda al siguiente.
                 key(puesta.id) {
                     Column(
-                        // Tapa lo que hubiera abajo y no deja pasar los toques.
-                        Modifier.fillMaxSize().background(nxColorDeHoja()).pointerInput(Unit) {},
+                        // No deja pasar los toques a lo que quedó abajo.
+                        Modifier.fillMaxSize().pointerInput(Unit) {},
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         puesta.titulo?.let { NxTopBar(title = cabecera.titulo ?: it, onBack = null, actions = { cabecera.contenido?.invoke(this) }) }
@@ -363,8 +365,9 @@ fun NxListaYPanel(
         NxPanelDeLista(anchoLista) {
             CompositionLocalProvider(LocalNxCabeceraAcciones provides cabeceraLista) {
                 Column(Modifier.fillMaxSize()) {
-                    barraDeLista(cabeceraLista)
-                    Box(Modifier.weight(1f).then(if (soloLista) Modifier.nxTopeLegible() else Modifier)) { lista() }
+                    CompositionLocalProvider(LocalNxCabeceraConTope provides soloLista) { barraDeLista(cabeceraLista) }
+                    // Sola en la pantalla va centrada; sin `fillMaxWidth` el tope la dejaba pegada a la izquierda.
+                    Box(Modifier.weight(1f).fillMaxWidth().then(if (soloLista) Modifier.nxTopeLegible() else Modifier)) { lista() }
                 }
             }
         }

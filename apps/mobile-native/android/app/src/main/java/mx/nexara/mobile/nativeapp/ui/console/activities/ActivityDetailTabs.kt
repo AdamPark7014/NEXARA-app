@@ -269,7 +269,8 @@ object TipoLegible {
     )
 
     fun de(custom: String?, ticketType: String?): String? {
-        custom?.trim()?.takeIf { it.isNotEmpty() }?.let { return it }
+        // Lo escrito a mano se respeta; si llegó la clave tal cual («ADMINISTRATIVA»), se dice en español normal.
+        custom?.trim()?.takeIf { it.isNotEmpty() }?.let { return if (it.length > 4 && it == it.uppercase() && it.none(Char::isWhitespace)) de(null, it) else it }
         val v = ticketType?.trim().orEmpty()
         if (v.isEmpty()) return null
         val clave = v.uppercase()

@@ -964,7 +964,7 @@ internal fun DisponibleRow(
                 { { NxStatusChip("Gasolina baja", NxTone.Danger) } }
             else -> null
         },
-        flecha = false,
+        flecha = !yaSolicitada && vehiculo.pedidaPorOtro != true,
         onClick = { abierta = true },
         separador = separador,
         maxLineasPrincipal = 1,

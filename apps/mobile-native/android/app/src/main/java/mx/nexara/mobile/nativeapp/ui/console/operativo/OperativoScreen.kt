@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.operativo
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxRenglonAbierto
+import mx.nexara.mobile.nativeapp.ui.enterprise.LocalNxRelectura
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreFab
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSeccionMaqueta
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoTintado
@@ -68,6 +70,9 @@ fun OperativoScreen(
 ) {
     val state by vm.state.collectAsState()
     LaunchedEffect(Unit) { vm.arrancar() }
+    // En tableta la lista sigue a la vista: lo que se terminó o cambió a la derecha se nota aquí.
+    val relectura = LocalNxRelectura.current
+    LaunchedEffect(relectura) { if (relectura > 0) vm.refrescar() }
     // Comercial y Operativo son dos áreas con su propio cuadro en Módulos: cada una se abre con su título y sin selector.
     LaunchedEffect(state.vista) { OperativoRules.areaVisible.value = OperativoRules.areaDe(state.vista) }
     val snackbar = rememberNxSnackbarHostState()
@@ -277,6 +282,7 @@ private fun SinClientes(buscando: Boolean, archivados: Boolean, onArchivados: ()
 private fun FilaActividad(a: OperativoActividadDto, hoy: String, comercial: Boolean, separador: Boolean, onOpen: () -> Unit) {
     val marca = OperativoRules.marcaDeVenta(a.abierta, a.estatus, a.entrega, hoy)
     NxFila(
+        modifier = Modifier.nxRenglonAbierto(a.id),
         principal = a.titulo?.trim().orEmpty().ifEmpty { "Sin título" },
         secundario = OperativoRules.subtitulo(a).takeIf { it.isNotEmpty() },
         inicio = { NxIconoTintado(if (comercial) "comercial" else "operativo") },

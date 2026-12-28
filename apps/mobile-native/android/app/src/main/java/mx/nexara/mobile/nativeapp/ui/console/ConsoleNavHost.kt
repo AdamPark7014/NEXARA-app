@@ -493,7 +493,7 @@ internal object ConsoleRoutes {
     fun boardPerson(userId: Long): String = "console/board/$userId"
 
     /** Las listas que en tableta acostada llevan su detalle al lado ([mx.nexara.mobile.nativeapp.ui.enterprise.NxListaConDetalle]). */
-    val CON_DETALLE_AL_LADO: Set<String?> = setOf(Activities, Clients, Proyectos, Cotizaciones, Facturas, Viaticos, Reuniones, Gastos, Aprobaciones, Usuarios, PagosEmpleados, Almacen, KpisEquipo, Vehiculos, Documentos)
+    val CON_DETALLE_AL_LADO: Set<String?> = setOf(Activities, Clients, Proyectos, Cotizaciones, Facturas, Viaticos, Reuniones, Gastos, Aprobaciones, Usuarios, PagosEmpleados, Almacen, KpisEquipo, Vehiculos, Documentos, Operativo)
 
     fun forModule(module: CoreModule): String = when (module) {
         CoreModule.ACTIVIDADES -> Activities
@@ -1167,6 +1167,10 @@ fun ConsoleNavHost(
         contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.nxLuzDeFondo().nestedScroll(cabeceraEstado.conexion),
         topBar = {
+          // Si el contenido va centrado con tope, su título también (ver el `modifier` del NavHost).
+          androidx.compose.runtime.CompositionLocalProvider(
+              mx.nexara.mobile.nativeapp.ui.enterprise.LocalNxCabeceraConTope provides (escritorio && !enInicio && !enPaneles),
+          ) {
           Column {
             if (escritorio) {
                 NxBarraSuperiorEscritorio(
@@ -1229,6 +1233,7 @@ fun ConsoleNavHost(
                     modifier = if (escritorio) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier,
                 )
             }
+          }
           }
         },
         bottomBar = {
@@ -1676,11 +1681,20 @@ fun ConsoleNavHost(
             nxComposable(ConsoleRoutes.Servicios, style = NxNavAnimStyle.Push) {
                 if (CoreExtraModule.SERVICIOS in extras) mx.nexara.mobile.nativeapp.ui.console.servicios.ServiciosScreen()
             }
-            nxComposable(ConsoleRoutes.Operativo, style = NxNavAnimStyle.Push) {
+            nxComposable(ConsoleRoutes.Operativo, style = NxNavAnimStyle.Push) { entry ->
                 if (CoreExtraModule.OPERATIVO in extras) {
+                    NxListaConDetalle(
+                        entrada = entry,
+                        irA = irA,
+                        nada = NxTextoNada("Elige un renglón", "Aquí ves su detalle sin perder la lista."),
+                        dibujo = dibujoDeModulo,
+                        tituloDe = ::tituloDeRuta,
+                        barraDeLista = barraDeLista,
+                        rutas = rutasDeDetalle,
+                    ) { abrir ->
                     mx.nexara.mobile.nativeapp.ui.console.operativo.OperativoScreen(
                         onAbrirProyecto = { id -> navController.navigate(ConsoleRoutes.proyectoDetalle(id)) { launchSingleTop = true } },
-                        onAbrirActividad = { openActivity(it, null) },
+                        onAbrirActividad = { id -> abrir(ConsoleRoutes.activity(id, null)) },
                         onAbrirCotizacion = if (CoreExtraModule.COTIZACIONES in extras) {
                             { id -> navController.navigate(ConsoleRoutes.cotizacionDetalle(id)) { launchSingleTop = true } }
                         } else {
@@ -1692,6 +1706,7 @@ fun ConsoleNavHost(
                             null
                         },
                     )
+                    }
                 }
             }
             nxComposable(ConsoleRoutes.Ventas, style = NxNavAnimStyle.Push) {

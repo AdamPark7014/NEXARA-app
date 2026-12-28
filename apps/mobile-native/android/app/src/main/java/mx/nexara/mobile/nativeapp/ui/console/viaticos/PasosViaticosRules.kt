@@ -106,7 +106,7 @@ object PasosViaticosRules {
     val YA_LO_DICE_EL_PASO = setOf("Por aprobar", "Por depositar", "Falta comprobar")
 
     /** «Por comprobar»: en qué va un viático. Sin «Paso 3 de 5», que no casaba con los pasos dibujados en su detalle. */
-    fun enQueVa(v: ViaticoDto): String = de(v).first().titulo
+    fun enQueVa(v: ViaticoDto): String = de(v).first().let { if (it == Paso.CERRADO) "Cerrado" else it.titulo }
 
     /** A qué se carga, con su nombre: lo manda resuelto la API nueva; con una anterior, el proyecto o la actividad. */
     fun cargo(v: ViaticoDto): String =

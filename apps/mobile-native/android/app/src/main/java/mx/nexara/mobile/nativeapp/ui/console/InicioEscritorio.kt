@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxFondoDePantalla
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -365,7 +366,7 @@ internal fun InicioDeCuadros(
     Column(
         Modifier
             .fillMaxSize()
-            .background(c.surface)
+            .nxFondoDePantalla()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp),
