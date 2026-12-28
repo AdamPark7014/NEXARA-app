@@ -30,6 +30,8 @@ object NoCumplidasRules {
         val titulo: String,
         val responsable: String?,
         val avatarUrl: String?,
+        /** Para abrir su ficha desde la cara. */
+        val responsableId: Long? = null,
         val causa: String?,
         val era: String,
         val pasaA: String,
@@ -43,6 +45,7 @@ object NoCumplidasRules {
                 titulo = i.titulo?.trim().takeUnless { it.isNullOrEmpty() } ?: "Actividad $id",
                 responsable = i.responsable?.nombre?.trim()?.takeIf { it.isNotEmpty() },
                 avatarUrl = i.responsable?.avatarUrl,
+                responsableId = i.responsable?.id,
                 causa = i.causaEtiqueta?.trim()?.takeIf { it.isNotEmpty() },
                 era = cuando(i.fecha),
                 pasaA = cuando(i.fechaSugerida),

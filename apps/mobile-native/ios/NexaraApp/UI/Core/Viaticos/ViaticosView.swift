@@ -460,7 +460,7 @@ private struct TarjetaViatico: View {
     @ViewBuilder
     private var quien: some View {
         if mostrarPersona, !ViaticoTextos.persona(viatico).isEmpty {
-            NxAvatar(nombre: ViaticoTextos.persona(viatico), url: viatico.usuario?.avatarUrl, size: 36, estilo: .persona)
+            NxAvatar(nombre: ViaticoTextos.persona(viatico), url: viatico.usuario?.avatarUrl, size: 36, estilo: .persona).nxCaraAbre(viatico.usuario?.id)
                 .frame(width: 36, height: 36)
         }
     }

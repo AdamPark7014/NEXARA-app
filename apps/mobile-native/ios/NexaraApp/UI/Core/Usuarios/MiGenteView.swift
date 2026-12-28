@@ -61,7 +61,7 @@ struct MiGenteView: View {
                         subtitulo: p.telefono?.nilSiVacio ?? "Sin teléfono",
                         chevron: true,
                         onClick: { editando = p },
-                        leading: { NxAvatar(nombre: p.nombre ?? "", url: p.avatarUrl, size: 40, estilo: .persona) },
+                        leading: { NxAvatar(nombre: p.nombre ?? "", url: p.avatarUrl, size: 40, estilo: .persona).nxCaraAbre(p.id) },
                         trailing: { EmptyView() }
                     )
                 }

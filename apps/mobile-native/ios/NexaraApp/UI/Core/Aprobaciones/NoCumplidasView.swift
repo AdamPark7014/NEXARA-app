@@ -96,7 +96,7 @@ private struct FilaNoCumplida: View {
 
     private var datos: some View {
         HStack(alignment: .top, spacing: NxSpacing.m) {
-            NxAvatar(nombre: item.responsable ?? item.titulo, url: item.avatarUrl, size: 40, estilo: .persona)
+            NxAvatar(nombre: item.responsable ?? item.titulo, url: item.avatarUrl, size: 40, estilo: .persona).nxCaraAbre(item.responsableId)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.titulo)
                     .font(NxV2Type.cuerpoFuerte)

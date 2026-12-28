@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.usuarios
 
+import mx.nexara.mobile.nativeapp.ui.persona.abrePersona
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -86,7 +87,7 @@ fun MiGenteScreen() {
                             NxFila(
                                 principal = p.nombre.orEmpty(),
                                 secundario = p.telefono?.ifBlank { null } ?: "Sin teléfono",
-                                inicio = { NxAvatar(nombre = p.nombre, fotoUrl = p.avatarUrl, lado = 40.dp) },
+                                inicio = { NxAvatar(nombre = p.nombre, modifier = Modifier.abrePersona(p.id, p.nombre), fotoUrl = p.avatarUrl, lado = 40.dp) },
                                 onClick = { editando = p },
                                 separador = i < equipo.lastIndex,
                             )

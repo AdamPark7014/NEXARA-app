@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.screens
 
+import mx.nexara.mobile.nativeapp.ui.persona.abrePersona
 import android.app.Application
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormatoCampo
 import mx.nexara.mobile.nativeapp.ui.correcciones.CorregirBoton
@@ -1776,7 +1777,7 @@ internal fun PersonaRow(
             modifier = Modifier.clickable(onClickLabel = if (expandida) "Ocultar detalle" else "Ver detalle", onClick = onToggle),
             izquierda = {
                 Box {
-                    mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar(persona.nombre, fotoUrl = persona.avatarUrl, lado = 36.dp, semilla = persona.userId.toString())
+                    mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar(persona.nombre, modifier = Modifier.abrePersona(persona.userId, persona.nombre), fotoUrl = persona.avatarUrl, lado = 36.dp, semilla = persona.userId.toString())
                     Box(
                         Modifier.align(Alignment.BottomEnd).size(12.dp).clip(CircleShape).background(c.card).padding(2.dp)
                             .clip(CircleShape).background(nxTinta(AttendanceUx.colorDe(persona.estado))),

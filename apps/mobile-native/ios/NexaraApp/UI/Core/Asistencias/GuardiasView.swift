@@ -160,7 +160,7 @@ struct GuardiasView: View {
         let nombre = g.persona?.nombre ?? "Persona"
         let detalle = (g.nota?.trimmingCharacters(in: .whitespacesAndNewlines)).flatMap { $0.isEmpty ? nil : $0 } ?? g.persona?.puesto
         return HStack(alignment: .center, spacing: 12) {
-            NxAvatar(nombre: nombre, url: g.persona?.avatarUrl, size: 36, estilo: .persona)
+            NxAvatar(nombre: nombre, url: g.persona?.avatarUrl, size: 36, estilo: .persona).nxCaraAbre(g.persona?.id)
             VStack(alignment: .leading, spacing: 4) {
                 Text(nombre)
                     .font(.system(size: 15, weight: .semibold))

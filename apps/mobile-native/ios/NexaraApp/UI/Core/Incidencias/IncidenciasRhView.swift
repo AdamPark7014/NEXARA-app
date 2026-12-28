@@ -47,7 +47,7 @@ private struct GrupoDeIncidencias: View {
                     titulo: propias ? (f.titulo ?? "") : (f.persona?.nombre ?? "Persona"),
                     subtitulo: renglon(f),
                     onClick: { onAbrir(f.id) },
-                    leading: { if !propias { NxAvatar(nombre: f.persona?.nombre ?? "Persona", url: f.persona?.avatarUrl, size: 40) } },
+                    leading: { if !propias { NxAvatar(nombre: f.persona?.nombre ?? "Persona", url: f.persona?.avatarUrl, size: 40).nxCaraAbre(f.persona?.id) } },
                     trailing: { NxStatusChip(text: f.situacion?.texto ?? "", tone: tono(f.situacion?.tono)).fixedSize() }
                 )
             }

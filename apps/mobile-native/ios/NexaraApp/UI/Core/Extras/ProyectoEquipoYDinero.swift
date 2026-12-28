@@ -77,7 +77,7 @@ struct ProyectoEquipoCard: View {
                 ForEach(Array(filas.enumerated()), id: \.element.id) { i, f in
                     if i > 0 { NxAgrupadaDivisor() }
                     HStack(spacing: 12) {
-                        NxAvatar(nombre: f.persona.nombre, url: f.persona.avatarUrl, size: 40, estilo: .persona)
+                        NxAvatar(nombre: f.persona.nombre, url: f.persona.avatarUrl, size: 40, estilo: .persona).nxCaraAbre(f.persona.id)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(f.persona.nombre)
                                 .font(NxV2Type.cuerpoFuerte)

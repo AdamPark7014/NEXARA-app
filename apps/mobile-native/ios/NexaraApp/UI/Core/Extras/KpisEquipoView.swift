@@ -387,7 +387,7 @@ private struct TarjetaDePersonaKpi: View {
         let conIndice = totales?.traeCumplimiento == true
         MoreTarjeta(onClick: { withAnimation(.easeInOut(duration: 0.2)) { abierta.toggle() } }) {
             HStack(alignment: .center, spacing: 10) {
-                NxAvatar(nombre: nombre, url: fila.persona?.avatarUrl, size: 40)
+                NxAvatar(nombre: nombre, url: fila.persona?.avatarUrl, size: 40).nxCaraAbre(fila.persona?.id)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(nombre)
                         .font(NxType.titleSmall)

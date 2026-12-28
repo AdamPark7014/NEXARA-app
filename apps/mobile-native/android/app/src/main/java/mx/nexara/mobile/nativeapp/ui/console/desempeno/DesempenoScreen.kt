@@ -439,7 +439,7 @@ private fun SeccionAtencion(a: AtencionPersonaDto) {
             NxFilaMaqueta(
                 titulo = a.nombre.orEmpty(),
                 subtitulo = "Últimos 30 días",
-                izquierda = { PersonAvatar(a.nombre, a.avatarUrl, size = 36.dp) },
+                izquierda = { PersonAvatar(a.nombre, a.avatarUrl, size = 36.dp, userId = a.userId) },
                 derecha = {
                     Column(horizontalAlignment = Alignment.End) {
                         ValorDeFila(meta.valor, meta.tono?.tinta() ?: NxTheme.colors.fg)
@@ -485,7 +485,7 @@ private fun DetallePersona(
     ) {
         item(key = "cabeza") {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (d?.persona != null) PersonAvatar(d.persona.nombre, d.persona.avatarUrl, size = 40.dp)
+                if (d?.persona != null) PersonAvatar(d.persona.nombre, d.persona.avatarUrl, size = 40.dp, userId = d.persona.id)
                 Column(Modifier.weight(1f)) {
                     Text(d?.persona?.nombre ?: "Desempeño", style = MaterialTheme.typography.titleMedium)
                     Text(

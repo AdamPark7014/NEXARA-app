@@ -321,7 +321,7 @@ private fun CompactMemberRow(m: TeamEvidenceMemberDto) {
     NxCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp)) {
       Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            PersonAvatar(m.nombre, m.avatarUrl, 40.dp)
+            PersonAvatar(m.nombre, m.avatarUrl, 40.dp, userId = m.userId)
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
@@ -376,7 +376,7 @@ private fun TeamMemberCard(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PersonAvatar(m.nombre, m.avatarUrl, 40.dp)
+                PersonAvatar(m.nombre, m.avatarUrl, 40.dp, userId = m.userId)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(nombre, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = NxColors.Slate)
                     FlowRow(
@@ -950,7 +950,7 @@ private fun ReviewSheet(
         motivoDeshabilitada = "Falta: ${faltan.joinToString(", ")}.",
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PersonAvatar(m.nombre, m.avatarUrl, 40.dp)
+            PersonAvatar(m.nombre, m.avatarUrl, 40.dp, userId = m.userId)
             Text(
                 "Tu decisión, la calificación y tus observaciones le llegan y quedan en el historial.",
                 fontSize = 13.sp,

@@ -253,7 +253,7 @@ private fun TarjetaDePersona(fila: KpiPersonaFilaDto, onCorregido: () -> Unit, o
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            PersonAvatar(nombre, fila.persona?.avatarUrl, 40.dp)
+            PersonAvatar(nombre, fila.persona?.avatarUrl, 40.dp, userId = fila.persona?.id)
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     nombre,

@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.inicio
 
+import mx.nexara.mobile.nativeapp.ui.persona.abrePersona
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -312,7 +313,7 @@ private fun PanelDePersona(
 ) {
     val c = NxTheme.colors
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        NxAvatar(p.nombre, fotoUrl = p.avatarUrl, lado = 48.dp, presencia = presencia(atencion))
+        NxAvatar(p.nombre, modifier = Modifier.abrePersona(p.id, p.nombre), fotoUrl = p.avatarUrl, lado = 48.dp, presencia = presencia(atencion))
         Column(Modifier.weight(1f)) {
             Text(p.nombre, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(

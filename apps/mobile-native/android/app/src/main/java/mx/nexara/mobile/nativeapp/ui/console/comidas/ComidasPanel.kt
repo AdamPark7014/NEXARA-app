@@ -651,7 +651,7 @@ private fun FilaComidaCard(
     val corto = CoreActivityRules.shortName(fila.nombre)
     TarjetaComida {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PersonAvatar(fila.nombre, fila.avatarUrl, 40.dp)
+            PersonAvatar(fila.nombre, fila.avatarUrl, 40.dp, userId = fila.userId)
             Column(Modifier.weight(1f)) {
                 Text(
                     fila.nombre ?: "—",

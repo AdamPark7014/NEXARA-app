@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.pagos
 
+import mx.nexara.mobile.nativeapp.ui.persona.abrePersona
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import android.app.Application
 import androidx.compose.foundation.clickable
@@ -350,7 +351,7 @@ private fun FilaPersona(f: FilaPeriodoDto, separador: Boolean, onTocar: () -> Un
         modifier = Modifier.nxRenglonAbierto(f.userId),
         principal = f.nombre.orEmpty(),
         secundario = f.pagado?.texto ?: PagoPeriodoRules.asistenciaCorta(f.asistencia),
-        inicio = { NxAvatar(f.nombre, fotoUrl = f.avatarUrl) },
+        inicio = { NxAvatar(f.nombre, modifier = Modifier.abrePersona(f.userId, f.nombre), fotoUrl = f.avatarUrl) },
         fin = {
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 // Sin sueldo no se sabe cuánto toca: «$0.00» se leía como si no se le pagara nada.

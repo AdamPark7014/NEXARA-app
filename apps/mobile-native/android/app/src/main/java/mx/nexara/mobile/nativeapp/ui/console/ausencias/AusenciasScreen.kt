@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.ausencias
 
+import mx.nexara.mobile.nativeapp.ui.persona.abrePersona
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.layout.Arrangement
@@ -259,7 +260,7 @@ private fun Equipo(vm: AusenciasViewModel, conSeleccion: Set<Long>, onAbrir: (Ho
                         NxFila(
                             principal = p.nombre.orEmpty(),
                             secundario = if (suyas.isEmpty()) "Sin días este mes" else suyas.joinToString("\n") { "${it.etiqueta.orEmpty()}: ${AusenciasRules.cuando(it)}" },
-                            inicio = { NxAvatar(p.nombre, fotoUrl = p.avatarUrl) },
+                            inicio = { NxAvatar(p.nombre, modifier = Modifier.abrePersona(p.id, p.nombre), fotoUrl = p.avatarUrl) },
                             fin = if (p.id in conSeleccion) ({ NxStatusChip("Elegido", NxTone.Brand) }) else null,
                             onClick = { onAbrir(Hoja.Persona(p)) },
                             separador = i < visibles.lastIndex,

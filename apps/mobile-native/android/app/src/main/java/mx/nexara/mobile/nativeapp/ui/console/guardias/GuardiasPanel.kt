@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.guardias
 
+import mx.nexara.mobile.nativeapp.ui.persona.abrePersona
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import android.app.Application
@@ -322,7 +323,7 @@ private fun FilaGuardia(g: GuardiaDto, onQuitar: (GuardiaDto) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        NxAvatar(nombre = nombre, fotoUrl = g.persona?.avatarUrl, lado = 36.dp, semilla = g.userId?.toString())
+        NxAvatar(nombre = nombre, modifier = Modifier.abrePersona(g.userId, nombre), fotoUrl = g.persona?.avatarUrl, lado = 36.dp, semilla = g.userId?.toString())
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 nombre,

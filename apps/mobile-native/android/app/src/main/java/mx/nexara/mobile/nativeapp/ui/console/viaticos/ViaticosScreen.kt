@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.viaticos
 
+import mx.nexara.mobile.nativeapp.ui.persona.abrePersona
 import mx.nexara.mobile.nativeapp.ui.enterprise.fg
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSeccionMaqueta
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoTintado
@@ -542,7 +543,7 @@ internal fun TarjetaViatico(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (mostrarPersona && persona.isNotEmpty()) {
-            NxAvatar(persona, fotoUrl = viatico.usuario?.avatarUrl, lado = 36.dp, semilla = viatico.usuarioId?.toString())
+            NxAvatar(persona, modifier = Modifier.abrePersona(viatico.usuarioId, persona), fotoUrl = viatico.usuario?.avatarUrl, lado = 36.dp, semilla = viatico.usuarioId?.toString())
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(

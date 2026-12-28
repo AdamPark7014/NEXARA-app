@@ -310,7 +310,7 @@ struct TrasladosEquipoView: View {
         let estaAbierto = abierto == t.id
         return VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: 12) {
-                NxAvatar(nombre: t.persona.nombre, url: t.persona.avatarUrl, size: 40)
+                NxAvatar(nombre: t.persona.nombre, url: t.persona.avatarUrl, size: 40).nxCaraAbre(t.persona.id)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(t.destino.map { "\(t.persona.nombre) a \($0)" } ?? t.persona.nombre)
                         .font(.system(size: 15, weight: .semibold))

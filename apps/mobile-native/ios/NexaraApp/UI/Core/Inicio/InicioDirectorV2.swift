@@ -101,6 +101,7 @@ struct InicioDirectorV2Contenido: View {
                 // 400/403 del servidor (ya decidida, delegación vencida…): la hoja dice por qué y la lista se recarga.
                 onFalloDelServidor: { Task { await modelo.recargar() } }
             )
+            .nxConFichaDePersona(enHoja: true)
         }
     }
 

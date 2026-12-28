@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.supervision
 
+import mx.nexara.mobile.nativeapp.ui.persona.LocalAbrirPersona
+import mx.nexara.mobile.nativeapp.ui.persona.abrePersona
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoTintado
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -338,7 +340,7 @@ private fun TuGente(vm: SupervisionViewModel, plan: PlanDiarioDto?, onHoja: (Hoj
             NxFila(
                 principal = g.persona.nombre.orEmpty() + if (g.persona.id == vm.yo) " (tú)" else "",
                 secundario = if (g.libre) "Sin nada todavía" else g.tiene.joinToString("\n"),
-                inicio = { NxAvatar(g.persona.nombre, fotoUrl = g.persona.avatarUrl) },
+                inicio = { NxAvatar(g.persona.nombre, modifier = Modifier.abrePersona(g.persona.id, g.persona.nombre), fotoUrl = g.persona.avatarUrl) },
                 onClick = {
                     onHoja(HojaSupervision.Editar(vm.nuevoRenglon(g.persona.id, g.persona.nombre), nuevo = true, destino = DestinoRenglon.Mio))
                 },
@@ -428,7 +430,7 @@ private fun PlanRecibido(
             NxFila(
                 principal = if (mio) "Tu gente directa" else plan.autor?.nombre?.takeIf { it.isNotBlank() } ?: "Plan recibido",
                 secundario = SupervisionRules.detalleDelPlan(plan, mio),
-                inicio = { NxAvatar(plan.autor?.nombre, fotoUrl = plan.autor?.avatarUrl) },
+                inicio = { NxAvatar(plan.autor?.nombre, modifier = Modifier.abrePersona(plan.autor?.id, plan.autor?.nombre), fotoUrl = plan.autor?.avatarUrl) },
                 fin = chip(SupervisionRules.estado(plan)),
                 onClick = if (abierto) null else ({ vm.abrirPlan(planId) }),
                 separador = abierto,
@@ -585,6 +587,7 @@ private fun CabezaDeCierre(nombre: String?, foto: String?, linea: String, marca:
 
 @Composable
 private fun ResumenDelCierre(personas: List<PersonaCierreDto>, totales: Map<String, Int>, linea: String, onHoja: (HojaSupervision) -> Unit) {
+    val abrirPersona = LocalAbrirPersona.current
     NxCifrasCompactas(SupervisionRules.cifras(totales).map { (etiqueta, n) -> NxMetric(etiqueta, etiqueta, n.toString()) })
     if (linea.isNotEmpty()) Text(linea, style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2)
     if (personas.isEmpty()) {
@@ -617,6 +620,7 @@ private fun ResumenDelCierre(personas: List<PersonaCierreDto>, totales: Map<Stri
                     principal = p.nombre.orEmpty(),
                     secundario = SupervisionRules.nota(p).ifEmpty { if (p.checo == true) "Checó" else null },
                     inicio = { NxAvatar(p.nombre, fotoUrl = p.avatarUrl) },
+                    onClick = p.userId?.let { id -> abrirPersona?.let { abrir -> { abrir(id) } } },
                     separador = i < sin.lastIndex,
                 )
             }

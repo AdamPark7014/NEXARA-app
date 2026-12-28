@@ -17,6 +17,7 @@ enum NoCumplidasRules {
         let id: Int
         let titulo: String
         let responsable: String?
+        var responsableId: Int? = nil
         let avatarUrl: String?
         let causa: String?
         let era: String
@@ -30,6 +31,7 @@ enum NoCumplidasRules {
                 id: d.id,
                 titulo: titulo.isEmpty ? "Actividad \(d.id)" : titulo,
                 responsable: limpio(d.responsable?.nombre),
+                responsableId: d.responsable?.id,
                 avatarUrl: d.responsable?.avatarUrl,
                 causa: limpio(d.causaEtiqueta),
                 era: cuando(d.fecha),

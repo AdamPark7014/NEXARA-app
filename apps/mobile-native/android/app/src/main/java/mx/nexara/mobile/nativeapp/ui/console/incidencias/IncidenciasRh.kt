@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.incidencias
 
+import mx.nexara.mobile.nativeapp.ui.persona.abrePersona
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -113,7 +114,7 @@ private fun FilaDeIncidencia(f: IncidenciaFilaDto, propia: Boolean, separador: B
     NxFila(
         principal = if (propia) f.titulo.orEmpty() else f.persona?.nombre ?: "Persona",
         secundario = listOfNotNull(if (propia) null else f.titulo, cuando, aviso).filter { it.isNotBlank() }.joinToString(" · "),
-        inicio = if (propia) null else ({ NxAvatar(f.persona?.nombre ?: "Persona", fotoUrl = f.persona?.avatarUrl) }),
+        inicio = if (propia) null else ({ NxAvatar(f.persona?.nombre ?: "Persona", modifier = Modifier.abrePersona(f.persona?.id, f.persona?.nombre), fotoUrl = f.persona?.avatarUrl) }),
         fin = { NxStatusChip(f.situacion?.texto.orEmpty(), tono(f.situacion?.tono)) },
         onClick = onAbrir,
         separador = separador,

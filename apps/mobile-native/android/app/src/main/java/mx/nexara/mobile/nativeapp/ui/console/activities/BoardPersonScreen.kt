@@ -160,7 +160,7 @@ fun BoardPersonScreen(
             item {
                 NxCard {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        PersonAvatar(p.nombre, p.avatarUrl, 64.dp)
+                        PersonAvatar(p.nombre, p.avatarUrl, 64.dp, userId = p.id)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
                                 p.nombre ?: "—",

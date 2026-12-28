@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
+import mx.nexara.mobile.nativeapp.ui.persona.abrePersona
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -212,7 +213,7 @@ private fun RenglonTraslado(t: TrasladoEquipoDto, abierto: Boolean, onAlternar: 
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp),
     ) {
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            NxAvatar(nombre = t.persona.nombre, fotoUrl = t.persona.avatarUrl, lado = 40.dp)
+            NxAvatar(nombre = t.persona.nombre, modifier = Modifier.abrePersona(t.persona.id, t.persona.nombre), fotoUrl = t.persona.avatarUrl, lado = 40.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     listOfNotNull(t.persona.nombre, t.destino?.let { "a $it" }).joinToString(" "),

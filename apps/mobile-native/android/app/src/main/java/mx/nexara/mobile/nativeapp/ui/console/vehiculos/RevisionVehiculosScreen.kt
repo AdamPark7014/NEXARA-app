@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.vehiculos
 
+import mx.nexara.mobile.nativeapp.ui.persona.abrePersona
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.VisorDeComprobante
 import mx.nexara.mobile.nativeapp.ui.console.util.con
 import mx.nexara.mobile.nativeapp.ui.console.util.NxRenglonFicha
@@ -397,7 +398,7 @@ private fun FilaIncidencia(inc: IncidenciaVehiculoDto, separador: Boolean, onAbr
             .filter { it.isNotBlank() }.joinToString(" · "),
         // La cara de quien responde por la incidencia (o sus iniciales): se sabe de quién es sin leer la fila.
         inicio = responsable?.let { nombre ->
-            { NxAvatar(nombre, fotoUrl = inc.responsable?.avatarUrl, lado = 40.dp) }
+            { NxAvatar(nombre, modifier = Modifier.abrePersona(inc.responsable?.id, nombre), fotoUrl = inc.responsable?.avatarUrl, lado = 40.dp) }
         },
         maxLineasSecundario = 3,
         fin = {

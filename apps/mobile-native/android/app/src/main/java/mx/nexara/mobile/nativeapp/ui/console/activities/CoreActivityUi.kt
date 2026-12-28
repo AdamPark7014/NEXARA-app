@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
+import mx.nexara.mobile.nativeapp.ui.persona.abrePersona
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -70,8 +71,14 @@ fun ToneChip(tone: CoreActivityRules.Tone, modifier: Modifier = Modifier) {
  * una persona se ve igual en Actividades, el chat, Asistencia y el perfil (antes aquí salía un disco azul pálido distinto).
  */
 @Composable
-fun PersonAvatar(nombre: String?, url: String?, size: Dp = 44.dp) {
-    mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar(nombre, fotoUrl = url, lado = size)
+fun PersonAvatar(
+    nombre: String?,
+    url: String?,
+    size: Dp = 44.dp,
+    /** Con id, tocar la cara abre la ficha de la persona. No se pasa donde el renglón entero ya lleva a ella. */
+    userId: Long? = null,
+) {
+    mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar(nombre, modifier = Modifier.abrePersona(userId, nombre), fotoUrl = url, lado = size)
 }
 
 /** Cinco estrellas (ícono Material): las de la calificación en ámbar, el resto en gris. */

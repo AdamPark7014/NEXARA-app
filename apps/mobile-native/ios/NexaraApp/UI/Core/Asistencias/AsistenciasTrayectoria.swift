@@ -115,7 +115,7 @@ private struct GpsEquipoRow: View {
 
     private func contenido(conMapa: Bool) -> some View {
         HStack(alignment: .center, spacing: 12) {
-            NxAvatar(nombre: punto.nombre, url: punto.avatarUrl, size: 36)
+            NxAvatar(nombre: punto.nombre, url: punto.avatarUrl, size: 36).nxCaraAbre(punto.usuarioId)
             VStack(alignment: .leading, spacing: 2) {
                 Text(punto.nombre.isEmpty ? "Usuario #\(punto.usuarioId)" : punto.nombre)
                     .font(NxType.titleSmall)

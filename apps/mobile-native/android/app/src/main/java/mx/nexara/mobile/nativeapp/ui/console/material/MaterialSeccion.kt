@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.material
 
+import mx.nexara.mobile.nativeapp.ui.persona.abrePersona
 import mx.nexara.mobile.nativeapp.ui.console.util.con
 import mx.nexara.mobile.nativeapp.ui.console.util.NxRenglonFicha
 import mx.nexara.mobile.nativeapp.ui.console.util.LocalAbrirFicha
@@ -105,7 +106,7 @@ private fun FilaDeMaterial(
     val cuando = HerramientasRules.fechaCorta(x.paraCuando).ifEmpty { null }?.let { "para el $it" }
     FilaDeHerramienta {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (!enLoMio) NxAvatar(MaterialRules.persona(x), fotoUrl = x.usuario?.avatarUrl, lado = 40.dp)
+            if (!enLoMio) NxAvatar(MaterialRules.persona(x), modifier = Modifier.abrePersona(x.usuario?.id, MaterialRules.persona(x)), fotoUrl = x.usuario?.avatarUrl, lado = 40.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     if (enLoMio) trabajo else MaterialRules.persona(x),

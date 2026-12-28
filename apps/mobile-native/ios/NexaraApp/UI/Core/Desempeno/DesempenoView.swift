@@ -459,7 +459,7 @@ struct DesempenoPersonaView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 HStack(spacing: 12) {
-                    NxAvatar(nombre: persona.nombre, url: persona.avatarUrl, size: 48, estilo: .persona)
+                    NxAvatar(nombre: persona.nombre, url: persona.avatarUrl, size: 48, estilo: .persona).nxCaraAbre(persona.id)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(persona.nombre).font(NxV2Type.titulo).foregroundStyle(NxColors.fg)
                         Text([persona.puesto, estado.datos?.jefe?.nilSiVacio.map { "con \($0)" }, DesempenoRules.etiqueta(periodo, rango)].compactMap { $0 }.joined(separator: " · "))

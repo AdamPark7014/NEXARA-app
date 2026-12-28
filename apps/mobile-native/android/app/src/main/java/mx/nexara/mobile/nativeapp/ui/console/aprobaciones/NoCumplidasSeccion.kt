@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.aprobaciones
 
+import mx.nexara.mobile.nativeapp.ui.persona.abrePersona
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import mx.nexara.mobile.nativeapp.ui.console.util.con
@@ -79,7 +80,7 @@ internal fun LazyListScope.seccionNoCumplidas(
                             role = Role.Checkbox,
                             onValueChange = { onAlternar(item.id) },
                         ),
-                        inicio = { NxAvatar(nombre = item.responsable ?: item.titulo, fotoUrl = item.avatarUrl, lado = 40.dp) },
+                        inicio = { NxAvatar(nombre = item.responsable ?: item.titulo, modifier = Modifier.abrePersona(item.responsableId, item.responsable), fotoUrl = item.avatarUrl, lado = 40.dp) },
                         fin = {
                             Checkbox(
                                 checked = marcada,

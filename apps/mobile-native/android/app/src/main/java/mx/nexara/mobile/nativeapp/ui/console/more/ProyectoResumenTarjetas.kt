@@ -149,7 +149,7 @@ internal fun EquipoYSuPapel(filas: List<ProyectoResumenRules.FilaEquipo>) {
         }
         filas.forEach { f ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(vertical = 4.dp)) {
-                PersonAvatar(f.persona.nombre, f.persona.avatarUrl, size = 40.dp)
+                PersonAvatar(f.persona.nombre, f.persona.avatarUrl, size = 40.dp, userId = f.persona.id)
                 Column(Modifier.weight(1f)) {
                     Text(f.persona.nombre?.trim().orEmpty().ifEmpty { "Persona" }, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
                     Text(f.hace, fontSize = 13.sp, color = NxColors.Fg2, maxLines = 2, overflow = TextOverflow.Ellipsis)

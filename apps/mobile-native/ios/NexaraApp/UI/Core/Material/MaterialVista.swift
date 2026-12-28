@@ -129,7 +129,7 @@ private struct FilaDeMaterial: View {
     private var encabezado: some View {
         HStack(spacing: 12) {
             if !enLoMio {
-                NxAvatar(nombre: Reglas.persona(x), url: x.usuario?.avatarUrl, size: 40, estilo: .persona)
+                NxAvatar(nombre: Reglas.persona(x), url: x.usuario?.avatarUrl, size: 40, estilo: .persona).nxCaraAbre(x.usuario?.id)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(enLoMio ? trabajo : Reglas.persona(x))

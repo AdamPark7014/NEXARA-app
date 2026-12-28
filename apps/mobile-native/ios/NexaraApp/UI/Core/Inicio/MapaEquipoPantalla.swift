@@ -232,7 +232,7 @@ struct MapaEquipoPantalla: View {
     private func panelDe(_ p: MapaEquipoRules.Persona) -> some View {
         HStack(spacing: 12) {
             NxAvatar(nombre: p.nombre, url: p.avatarUrl, size: 48, estilo: .persona,
-                     punto: atencion[p.id]?.color ?? NxColors.success, imagen: fotos.foto(p.avatarUrl))
+                     punto: atencion[p.id]?.color ?? NxColors.success, imagen: fotos.foto(p.avatarUrl)).nxCaraAbre(p.id)
             VStack(alignment: .leading, spacing: 2) {
                 Text(p.nombre).font(NxV2Type.cuerpoFuerte).foregroundStyle(NxColors.fg).lineLimit(1)
                 Text(MapaEquipoRules.detalle(p.actualizado, puntos: paradas?.count))

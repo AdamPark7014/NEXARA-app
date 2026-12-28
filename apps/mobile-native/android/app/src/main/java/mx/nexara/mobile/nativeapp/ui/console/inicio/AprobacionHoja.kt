@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.inicio
 
+import mx.nexara.mobile.nativeapp.ui.persona.abrePersona
 import mx.nexara.mobile.nativeapp.ui.console.aprobaciones.VerLoQueSeFirma
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -140,7 +141,7 @@ internal fun androidx.compose.foundation.layout.ColumnScope.AprobacionHojaConten
                 principal = "Lo pide",
                 secundario = "${p.solicita} · ${p.solicitaRol}",
                 flecha = false,
-                fin = { NxAvatar(p.solicita, fotoUrl = p.solicitaFoto, lado = 40.dp) },
+                fin = { NxAvatar(p.solicita, modifier = Modifier.abrePersona(p.solicitaId, p.solicita), fotoUrl = p.solicitaFoto, lado = 40.dp) },
             )
             NxFila(principal = "Va en", secundario = p.paso + if (p.cierraElFlujo) " · tu aprobación es la última" else "", flecha = false)
             NxFila(principal = "Espera", secundario = "${p.esperaTexto} · llegó ${p.recibida.replaceFirstChar { it.lowercase() }}", flecha = false, separador = false)

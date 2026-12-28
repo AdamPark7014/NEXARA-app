@@ -392,6 +392,7 @@ struct InicioMapaEquipo: View {
                     abierto = false
                 }
             )
+            .nxConFichaDePersona(enHoja: true)
         }
         .onChange(of: encuadre) { _, nuevo in
             guard let nuevo else { return }

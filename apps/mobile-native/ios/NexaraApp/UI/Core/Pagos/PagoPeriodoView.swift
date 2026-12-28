@@ -243,7 +243,7 @@ struct PagoPeriodoView: View {
             titulo: f.nombre ?? "",
             subtitulo: detalle,
             onClick: { persona = f },
-            leading: { NxAvatar(nombre: f.nombre ?? "", url: f.avatarUrl, size: 40) },
+            leading: { NxAvatar(nombre: f.nombre ?? "", url: f.avatarUrl, size: 40).nxCaraAbre(f.userId) },
             trailing: {
                 VStack(alignment: .trailing, spacing: 4) {
                     // Sin sueldo no se sabe cuánto toca: «$0.00» se leía como si no se le pagara nada.

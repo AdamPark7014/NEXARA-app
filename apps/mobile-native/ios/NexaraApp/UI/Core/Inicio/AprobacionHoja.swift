@@ -150,7 +150,7 @@ struct AprobacionHoja: View {
                 }
                 // La cara de quien pide (paridad Android ronda 4): se sabe de quién es sin leer.
                 NxFila(titulo: "Lo pide", subtitulo: quienLoPide(p), leading: {
-                    NxAvatar(nombre: p.solicita, url: p.solicitaAvatarUrl, size: 36, estilo: .persona)
+                    NxAvatar(nombre: p.solicita, url: p.solicitaAvatarUrl, size: 36, estilo: .persona).nxCaraAbre(p.solicitaId)
                         .accessibilityHidden(true)
                 }, trailing: { EmptyView() })
                 NxAgrupadaDivisor()

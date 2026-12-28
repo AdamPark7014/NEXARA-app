@@ -76,7 +76,7 @@ struct OrganigramaView: View {
             subtitulo: OrganigramaRules.subtitulo(fila).nilSiVacio,
             chevron: editable,
             onClick: abrir,
-            leading: { NxAvatar(nombre: nombre, url: fila.persona.avatarUrl, size: 36, estilo: .persona) },
+            leading: { NxAvatar(nombre: nombre, url: fila.persona.avatarUrl, size: 36, estilo: .persona).nxCaraAbre(fila.persona.id) },
             trailing: { EmptyView() }
         )
         .padding(.leading, CGFloat(fila.nivel) * 18)

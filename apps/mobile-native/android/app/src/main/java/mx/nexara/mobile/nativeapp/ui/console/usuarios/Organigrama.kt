@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.usuarios
 
+import mx.nexara.mobile.nativeapp.ui.persona.abrePersona
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -97,7 +98,7 @@ internal fun Organigrama(repo: PersonalRepository, editable: Boolean, recarga: I
                         modifier = Modifier.padding(start = (fila.nivel * 18).dp),
                         secundario = OrganigramaRules.subtitulo(fila).ifEmpty { null },
                         maxLineasSecundario = 2,
-                        inicio = { NxAvatar(nombre = fila.persona.nombre, fotoUrl = fila.persona.avatarUrl, lado = 36.dp) },
+                        inicio = { NxAvatar(nombre = fila.persona.nombre, modifier = Modifier.abrePersona(fila.persona.id, fila.persona.nombre), fotoUrl = fila.persona.avatarUrl, lado = 36.dp) },
                         onClick = if (editable) ({ editando = fila.persona }) else null,
                         separador = i < visibles.lastIndex,
                     )

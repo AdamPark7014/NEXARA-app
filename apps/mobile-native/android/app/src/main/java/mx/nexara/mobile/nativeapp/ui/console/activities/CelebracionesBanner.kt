@@ -157,7 +157,7 @@ internal fun CelebracionesAviso(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        PersonAvatar(nombre = c.nombre, url = c.avatarUrl, size = 24.dp)
+                        PersonAvatar(nombre = c.nombre, url = c.avatarUrl, size = 24.dp, userId = c.userId)
                         Text(
                             Celebraciones.etiqueta(c),
                             style = MaterialTheme.typography.labelSmall,

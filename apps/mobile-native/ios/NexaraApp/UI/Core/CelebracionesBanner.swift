@@ -117,7 +117,7 @@ struct CelebracionesBanner: View {
                     HStack(spacing: 8) {
                         ForEach(fila) { c in
                             HStack(spacing: 8) {
-                                NxAvatar(nombre: c.nombre, url: c.avatarUrl, size: 24)
+                                NxAvatar(nombre: c.nombre, url: c.avatarUrl, size: 24).nxCaraAbre(c.userId)
                                 Text(CelebracionesTexto.etiqueta(c))
                                     .font(NxType.labelMedium)
                                     .foregroundStyle(NxColors.fg)

@@ -325,7 +325,7 @@ private struct FilaIncidencia: View {
             HStack(alignment: .top, spacing: NxSpacing.s) {
                 // El responsable con su cara al inicio de la fila (paridad Android ronda 8).
                 if let nombre = incidencia.responsable?.nombre?.trimmingCharacters(in: .whitespacesAndNewlines), !nombre.isEmpty {
-                    NxAvatar(nombre: nombre, url: incidencia.responsable?.avatarUrl?.nilIfEmpty, size: 40, estilo: .persona)
+                    NxAvatar(nombre: nombre, url: incidencia.responsable?.avatarUrl?.nilIfEmpty, size: 40, estilo: .persona).nxCaraAbre(incidencia.responsable?.id)
                         .accessibilityHidden(true)
                 }
                 VStack(alignment: .leading, spacing: 2) {
