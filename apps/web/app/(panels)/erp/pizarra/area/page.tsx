@@ -5,6 +5,7 @@
  * Dirección abre la de cualquier encargado con `?encargado=`. Primero quien necesita algo: hoy el
  * semáforo sale rojo a casi todos, y un color igual para todos no ordena nada.
  */
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { DashCol, DashEmpty, DashGrid, DashHero, DashPage, DashPanel, DashSkeleton, StatStrip } from "@/components/dashboard/DashKit";
@@ -16,6 +17,7 @@ import { formatApiError } from "@/lib/erp-api";
 import { aqui, conRegreso } from "@/lib/regreso";
 
 export default function MiAreaPage() {
+  const router = useRouter();
   const { user, token } = useUser();
   const [datos, setDatos] = useState<AreaResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -89,7 +91,7 @@ export default function MiAreaPage() {
           <DashGrid>
             <DashCol span={12}>
               <DashPanel title="Su gente" subtitle="Primero quien necesita algo">
-                <DataTable columns={columnas} rows={datos.gente} rowKey={(f) => f.id} ariaLabel="Su gente" stickyHeader={false} />
+                <DataTable columns={columnas} rows={datos.gente} rowKey={(f) => f.id} ariaLabel="Su gente" onRowClick={(f) => router.push(conRegreso(`/erp/asistencias/indicadores/${f.id}`, aqui()))} stickyHeader={false} />
               </DashPanel>
             </DashCol>
           </DashGrid>

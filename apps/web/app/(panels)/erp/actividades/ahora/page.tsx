@@ -21,6 +21,7 @@ export default function ActividadesAhoraPage() {
   const [panel, setPanel] = useState<PanelEnCurso | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [vista, setVista] = useState<Vista>("todas");
+  const [soloPasadas, setSoloPasadas] = useState(false);
 
   const cargar = useCallback(async () => {
     if (!token) return;
@@ -38,7 +39,7 @@ export default function ActividadesAhoraPage() {
     return () => window.clearInterval(reloj);
   }, [cargar]);
 
-  const filas = useMemo(() => (panel?.enCurso ?? []).filter((f) => vista === "todas" || f.clase === vista), [panel, vista]);
+  const filas = useMemo(() => (panel?.enCurso ?? []).filter((f) => (vista === "todas" || f.clase === vista) && (!soloPasadas || f.pasada)), [panel, vista, soloPasadas]);
   const pasadas = (panel?.enCurso ?? []).filter((f) => f.pasada).length;
 
   return (
@@ -64,7 +65,7 @@ export default function ActividadesAhoraPage() {
             <Stat label="Personas trabajando" value={panel.cuenta.personas} />
             <Stat label="De campo" value={panel.cuenta.campo} onClick={() => setVista("campo")} />
             <Stat label="Administrativas" value={panel.cuenta.administrativas} onClick={() => setVista("administrativa")} />
-            <Stat label="Pasadas de tiempo" value={pasadas} tone={pasadas ? "danger" : "default"} />
+            <Stat label="Pasadas de tiempo" value={pasadas} tone={pasadas ? "danger" : "default"} onClick={pasadas || soloPasadas ? () => setSoloPasadas((v) => !v) : undefined} pressed={soloPasadas} />
           </StatRow>
         ) : null
       }

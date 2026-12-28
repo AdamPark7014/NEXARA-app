@@ -435,6 +435,8 @@ export default function AsignadasPorMiView({
           />
           <Stat
             label="Terminadas"
+            onClick={() => setTerminada((v) => (v === "si" ? "todos" : "si"))}
+            pressed={terminada === "si"}
             value={cuenta.terminadas}
             suffix={`/ ${total}`}
             tone={cuenta.terminadas > 0 ? "brand" : "default"}

@@ -39,6 +39,14 @@
   Falta: capturas de Android e iPhone, capataz, y publicar las apps en la misma versión que el ranking completo. Al desplegar: `venteks-a-servicios.sql` (en `C:\dev\datos\proyectos-claude\nexara\asignar-ia-2026-12-27`), con respaldo antes; sus dos últimos pasos (quitar el proyecto vacío) aún no los confirma Adam.
   Límite conocido: «Deshacer» deja abierto el proyecto recién creado.
   Web: hecho. API: hecho. Android: hecho. iOS: hecho, por compilar en el CI.
+- **2026-12-27 19:58 México (01:58 UTC) · claude-code (laptop, hilo «Terminar pendientes de la otra cuenta») · Lo que parece tocable abre su detalle (web interna).** SIN DESPLEGAR.
+  - Pedido de Adam (28-12 00:43 UTC): que tocar una foto, un nombre, un número o un renglón abra su información, en toda la plataforma. Aquí va la web interna, menos Chat y asignación (otros hilos).
+  - Ficha única de persona: `components/persona/PersonaTocable.tsx` (envuelve foto o nombre) y `FichaPersona.tsx` (montada en `erp/layout.tsx`). Trae escribirle, llamarle, su jefe, su equipo y los enlaces que el permiso de quien mira deja ver (`lib/persona-ficha.ts`). El Chat debe usar esta misma.
+  - Cifras: filtran su propia lista, bajan a ella (`lib/ir-a-lista.ts`) o llevan a su módulo si la persona puede entrar. Las que solo informan (promedios, totales sin lista) se quedan sin toque a propósito.
+  - Renglones: usuarios, facturas, existencias, movimientos, lotes, valuación, compras, recepciones, proveedores, cierres y asistencia abren su detalle.
+  - Arreglo en la tabla común (`DataTable`): en una fila que se abre, Enter sobre un botón de adentro abría la fila y no el botón; un menú de la fila tampoco la abre ya.
+  - Falta: suite web completa, volver a calificar el panel (última nota 5.1) y mirarlo con cada perfil. Lista de lo revisado: `C:\dev\.ai\conversaciones\nexara\DETALLE-AL-TOCAR.md`.
+  - Web: hecho en código. API: no aplica (usa lo que ya mandaba). Android e iOS: los lleva el hilo «Rehacer los módulos en el teléfono».
 - **2026-12-27 16:10 México (22:10 UTC) · claude-code (laptop, hilo de la web pública) · Web pública: correcciones de las auditorías 4, 5 y 6.** EN MAIN, SIN DESPLEGAR (pide otro OK de Adam). La versión anterior (87afd9213) ya está publicada en nexara.com.mx.
   Teléfono: tiras de servicios y directorio en menos de media pantalla, y los tres botones de la barra a 48 px. La versión publicada hoy es 56da303ad, que ya trae la web de 87afd9213. Fotos reales en cifras de Inicio, modalidades de Servicios, Nosotros, cobertura, Contacto y directorios (`FranjaFoto.tsx`). Contacto: íconos de los canales con color.
   Fotos de obra y accesos que salían grises: más saturación y un poco de contraste, sin cambiar lo que enseñan (14 fotos; originales en git). «Repetir entrada» ahora «Repetir animación».

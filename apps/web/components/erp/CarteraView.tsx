@@ -831,6 +831,8 @@ export default function CarteraView({
           />
           <Stat
             label="Vencido"
+            onClick={vencido > 0 || aging === "vencido" ? () => setAging(aging === "vencido" ? "" : "vencido") : undefined}
+            pressed={aging === "vencido"}
             icon={<EventBusyOutlinedIcon />}
             iconTone="neutral"
             value={cargando ? "…" : <Money value={vencido} />}

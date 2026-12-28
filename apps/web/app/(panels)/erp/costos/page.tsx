@@ -250,7 +250,7 @@ export default function HorasSinProyecto() {
         cifras={
           <StatRow cols={4} ariaLabel="Resumen">
             <Stat label={mes ? `trabajadas en ${mes}` : "trabajadas en total"} value={horas(r?.horasTotal)} loading={cargandoCifras} icon={<AccessTimeRoundedIcon />} iconTone="info" />
-            <Stat label="ya tienen a dónde ir" value={pct(r?.pctLigado)} loading={cargandoCifras} icon={<CheckRoundedIcon />} iconTone="success" />
+            <Stat label="ya tienen a dónde ir" onClick={ver === "ligadas" ? undefined : () => cambiarVer("ligadas")} value={pct(r?.pctLigado)} loading={cargandoCifras} icon={<CheckRoundedIcon />} iconTone="success" />
             <Stat
               label="sin proyecto"
               value={horas(r?.horasPorLigar)}
@@ -261,7 +261,7 @@ export default function HorasSinProyecto() {
             />
             {veDinero ? (
               <Stat
-                label="costo por ligar"
+                label="costo por ligar" onClick={ver === "por-ligar" ? undefined : () => cambiarVer("por-ligar")}
                 value={sinSueldos ? "—" : pesos(r?.costoPorLigar)}
                 hint={sinSueldos ? "falta capturar los sueldos" : r?.horasSinTarifa ? `sin contar ${horas(r.horasSinTarifa)} de gente sin sueldo capturado` : undefined}
                 loading={cargandoCifras}
@@ -269,7 +269,7 @@ export default function HorasSinProyecto() {
                 iconTone="violet"
               />
             ) : (
-              <Stat label="con sugerencia lista" value={r?.conSugerencia ?? "—"} loading={cargandoCifras} icon={<AutoAwesomeOutlinedIcon />} iconTone="violet" />
+              <Stat label="con sugerencia lista" onClick={ver === "por-ligar" ? undefined : () => cambiarVer("por-ligar")} value={r?.conSugerencia ?? "—"} loading={cargandoCifras} icon={<AutoAwesomeOutlinedIcon />} iconTone="violet" />
             )}
           </StatRow>
         }

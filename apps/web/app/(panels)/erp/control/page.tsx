@@ -6,6 +6,7 @@
  * en palabras (`lib/control-api.ts`). Mover una regla siempre dice antes qué cambia y después se puede deshacer.
  */
 
+import { irALista } from "@/lib/ir-a-lista";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import BarChartIcon from "@mui/icons-material/BarChart";
@@ -190,6 +191,7 @@ export default function CentroDeControlPage() {
               value={vista?.hallazgos && !vigilanteApagado ? vista.hallazgos.length : "—"}
               icon={<WarningAmberIcon />}
               iconTone={vista?.hallazgos?.length ? "warning" : "neutral"}
+              onClick={vista?.hallazgos?.length && !vigilanteApagado ? () => irALista("que-encontro") : undefined}
               loading={primera}
             />
             <Stat
@@ -197,6 +199,7 @@ export default function CentroDeControlPage() {
               value={vista?.esperas.filas.length ?? "—"}
               icon={<ScheduleIcon />}
               iconTone={vista?.esperas.filas.length ? "warning" : "neutral"}
+              onClick={vista?.esperas.filas.length ? () => irALista("espera-tu-decision") : undefined}
               loading={primera}
             />
             <Stat
@@ -234,7 +237,7 @@ export default function CentroDeControlPage() {
           ) : null}
 
           <div className={s.tarjetas}>
-            <Tarjeta icono={<SearchIcon />} tono="info" titulo="¿Qué encontró?" cargando={primera}>
+            <Tarjeta icono={<SearchIcon />} tono="info" id="que-encontro" titulo="¿Qué encontró?" cargando={primera}>
               {!vista ? null : (
                 <>
                   <Lista
@@ -282,7 +285,7 @@ export default function CentroDeControlPage() {
               )}
             </Tarjeta>
 
-            <Tarjeta icono={<FlagOutlinedIcon />} tono="aviso" titulo="¿Qué espera tu decisión?" cargando={primera}>
+            <Tarjeta icono={<FlagOutlinedIcon />} tono="aviso" id="espera-tu-decision" titulo="¿Qué espera tu decisión?" cargando={primera}>
               {!vista ? null : (
                 <>
                   <Lista vacio={vista.esperas.faltan ? null : "Nada espera tu decisión."} otros={(n) => `Ver ${palabra(n, "la otra", `las otras ${n}`)}`}>
@@ -412,9 +415,9 @@ export default function CentroDeControlPage() {
   );
 }
 
-function Tarjeta({ icono, tono, titulo, cargando, children }: { icono: ReactNode; tono: "info" | "ok" | "aviso"; titulo: string; cargando: boolean; children: ReactNode }) {
+function Tarjeta({ icono, tono, titulo, cargando, id, children }: { id?: string; icono: ReactNode; tono: "info" | "ok" | "aviso"; titulo: string; cargando: boolean; children: ReactNode }) {
   return (
-    <section className={s.tarjeta} aria-label={titulo}>
+    <section id={id} className={s.tarjeta} aria-label={titulo}>
       <header className={s.cabeza}>
         <span className={s.icono} data-tono={tono} aria-hidden="true">
           {icono}

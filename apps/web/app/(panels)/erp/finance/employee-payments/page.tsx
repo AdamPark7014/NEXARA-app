@@ -1064,6 +1064,15 @@ function EmployeePaymentsContent() {
                   />
                   <Stat
                     label="Por aprobar"
+                    onClick={
+                      analytics.totalBorrador > 0
+                        ? () => {
+                            setFilterStatus("Borrador");
+                            setTab("lista");
+                          }
+                        : undefined
+                    }
+                    ariaLabel="Ver los pagos por aprobar"
                     value={<Money value={analytics.totalBorrador} />}
                     hint="en borradores"
                     tone={analytics.totalBorrador > 0 ? "warning" : "default"}

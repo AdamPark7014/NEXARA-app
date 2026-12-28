@@ -336,10 +336,10 @@ export default function HybridAttendancePanel({
       ) : null}
 
       <div className="nx-hyb-kpis">
-        <KpiCard label="En ambos" value={data?.summary.linked ?? 0} variant="positive" icon="🔗" />
-        <KpiCard label="Solo checador" value={data?.summary.erpOnly ?? 0} variant="accent" icon="⏰" />
-        <KpiCard label="Solo puerta" value={data?.summary.acsOnly ?? 0} variant="warning" icon="🚪" />
-        <KpiCard label="Con alertas" value={data?.summary.withFlags ?? 0} variant={data?.summary.withFlags ? "danger" : "default"} icon="⚠️" />
+        <KpiCard label="En ambos" onClick={() => setFilter((f) => (f === "linked" ? "" : "linked"))} selected={filter === "linked"} value={data?.summary.linked ?? 0} variant="positive" icon="🔗" />
+        <KpiCard label="Solo checador" onClick={() => setFilter((f) => (f === "erp_only" ? "" : "erp_only"))} selected={filter === "erp_only"} value={data?.summary.erpOnly ?? 0} variant="accent" icon="⏰" />
+        <KpiCard label="Solo puerta" onClick={() => setFilter((f) => (f === "acs_only" ? "" : "acs_only"))} selected={filter === "acs_only"} value={data?.summary.acsOnly ?? 0} variant="warning" icon="🚪" />
+        <KpiCard label="Con alertas" onClick={() => setOnlyFlags((v) => !v)} selected={onlyFlags} value={data?.summary.withFlags ?? 0} variant={data?.summary.withFlags ? "danger" : "default"} icon="⚠️" />
       </div>
 
       <div className="nx-hyb-filters" style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>

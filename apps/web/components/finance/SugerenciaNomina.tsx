@@ -235,6 +235,7 @@ export default function SugerenciaNomina({ token }: { token: string }) {
   const [datos, setDatos] = useState<SugerenciaNominaRespuesta | null>(null);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [soloPorRevisar, setSoloPorRevisar] = useState(false);
 
   const cargar = useCallback(
     async (m: ModoPeriodo, d: string, h: string) => {
@@ -398,6 +399,11 @@ export default function SugerenciaNomina({ token }: { token: string }) {
   const MXN = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
   // Una semana que empieza hoy todavía no tiene días cerrados: «sin jornadas» ahí no es una alarma.
   const sinDiasCerrados = Boolean(datos?.periodo.enCurso && datos.periodo.calculadoHasta < datos.periodo.desde);
+  /** La fila cuenta en «Por revisar»: baja productividad, sin sueldo o, si ya hubo días cerrados, sin jornadas. */
+  const esPorRevisar = (f: FilaSugerencia) => f.estado === "revisar" || f.estado === "sin_sueldo" || (f.estado === "sin_jornadas" && !sinDiasCerrados);
+  // Con el filtro no sale el total: es de todas las personas, no de las que se ven.
+  const filtrados = renglones.filter((r) => r.tipo === "persona" && esPorRevisar(r.fila));
+  const visibles = soloPorRevisar && filtrados.length ? filtrados : renglones;
   const porRevisar = t ? t.revisar + t.sinSueldo + (sinDiasCerrados ? 0 : t.sinJornadas) : 0;
 
   const esperandoCalculo = cargando && !datos;
@@ -541,6 +547,8 @@ export default function SugerenciaNomina({ token }: { token: string }) {
           <Stat
             label="Por revisar"
             value={porRevisar}
+            onClick={porRevisar > 0 ? () => setSoloPorRevisar((v) => !v) : undefined}
+            pressed={soloPorRevisar && porRevisar > 0}
             hint={
               <FraseDatos
                 partes={
@@ -580,7 +588,7 @@ export default function SugerenciaNomina({ token }: { token: string }) {
           <DataTable
             flush
             columns={columnas}
-            rows={renglones}
+            rows={visibles}
             rowKey={(r) => (r.tipo === "total" ? "total" : r.fila.userId)}
             density="compact"
             ariaLabel="Sugerencia de nómina por persona"

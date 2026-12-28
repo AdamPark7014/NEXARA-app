@@ -1,5 +1,6 @@
 "use client";
 
+import { irALista } from "@/lib/ir-a-lista";
 import { PersonaTocable } from "@/components/persona/PersonaTocable";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
@@ -621,6 +622,7 @@ export default function PrenominaPanel({
             <Stat
               label="Extras por decidir"
               value={pendingOt.length}
+              onClick={pendingOt.length ? () => irALista("extras-del-periodo") : undefined}
               tone={pendingOt.length ? "warning" : "success"}
               hint={pendingOt.length ? "No suman al monto hasta aprobarse" : undefined}
               icon={<PendingActionsOutlinedIcon />}
@@ -685,6 +687,7 @@ export default function PrenominaPanel({
             tone: "neutral",
           }}
         >
+          <div id="extras-del-periodo">
           <DataTable
             flush
             columns={otColumns}
@@ -692,6 +695,7 @@ export default function PrenominaPanel({
             rowKey={(r) => r.id}
             ariaLabel="Horas extra del periodo"
           />
+          </div>
         </ListCard>
       </FinanceModuleShell>
       <ConfirmDialog state={confirmState} onClose={() => setConfirmState(null)} danger={false} />

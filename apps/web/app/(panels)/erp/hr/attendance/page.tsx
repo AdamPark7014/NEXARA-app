@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useState, useCallback, useDeferredValue, useMemo, useRef } from "react";
 import Link from "next/link";
 import PageHeader from "@/components/ui/PageHeader";
@@ -487,6 +488,7 @@ function TeamAttendanceView({
   visibilityHint?: string;
   highlightId?: string | null;
 }) {
+  const router = useRouter();
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
@@ -728,7 +730,7 @@ function TeamAttendanceView({
             rows={visibleMembers}
             rowKey={(m) => m.userId}
             density="compact"
-            ariaLabel="Asistencia del equipo"
+            ariaLabel="Asistencia del equipo" onRowClick={(m) => router.push(`/erp/hr/${m.userId}`)}
             emptyTitle="No hay asistencia para esta fecha."
             emptyDescription=""
           />
