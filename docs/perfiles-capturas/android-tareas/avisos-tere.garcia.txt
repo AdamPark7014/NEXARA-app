@@ -4,9 +4,14 @@ LISTA     tere.garcia · Convocar una reunión
 LISTA     tere.garcia · Registrar una incidencia
 LISTA     tere.garcia · Pedir un perfil a la IA
 LISTA     tere.garcia · Dar de alta a una persona
+LISTA     administracion.ventas · Iniciar una cotización asignada
+LISTA     administracion.ventas · Aprobar una herramienta
+LISTA     administracion.ventas · Dar de alta un cliente final
+LISTA     administracion.ventas · Pedir una compra
+LISTA     administracion.ventas · Empezar una cotización
+LISTA     administracion.ventas · Guardar una factura en borrador
 
 Un día de trabajo por la API:
-ok    trabajar hoy, que es festivo (gerencia) 
 ok    checar entrada (operaciones) 
 ok    checar entrada (qa.arquitecto) 
 ok    checar entrada (qa.campo) 
@@ -75,3 +80,4 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
+     13 403 GET /api/gps/team · usuario 10 · Tu rol (administrativo) no puede acceder a GET /api/gps/team

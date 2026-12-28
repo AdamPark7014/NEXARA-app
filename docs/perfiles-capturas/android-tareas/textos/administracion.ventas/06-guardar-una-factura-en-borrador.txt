@@ -5,21 +5,12 @@ Descripción
 1
 Cantidad
 Precio sin IVA
-Descuento en pesos (opcional)
 IVA
 16 %
 8 % (frontera)
 0 %
-Retención de ISR
-Sin retención
-1.25 % (RESICO)
-10 %
-Retención de IVA
-Sin retención
-4 % (fletes)
-10.6667 %
-80101500
-Clave SAT de producto o servicio
-E48
-Clave SAT de unidad
+Importe con impuestos: $0.00
+Descuento, retenciones y claves SAT
+Sin descuento ni retención · 80101500 · E48
+Escribe la descripción.
 Listo

@@ -1,8 +1,10 @@
 Filtro: Por atender
 Por atender
 Jorge Luna
-Levantamiento del Plantel Norte · para el 27 dic
+Levantamiento del Plantel Norte · para el 28 dic
 Apartado
+Actividad
+Levantamiento del Plantel Norte
 Cable UTP Cat 6
 15 m
 Lo asignó Andrés Villalba
@@ -11,6 +13,8 @@ Entregar
 Marco Ruiz
 Canalizar el pasillo B
 Apartado
+Actividad
+Canalizar el pasillo B
 Tubo conduit 3/4
 12 pz
 Lo asignó Hugo Paredes
@@ -23,9 +27,6 @@ Cable UTP Cat 6
 80 m
 Conector RJ45 Cat 6
 20 pz
-Para el acceso
-Rechazar
-Aprobar
 Volver
 Material
 Asignar material

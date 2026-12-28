@@ -11,7 +11,7 @@ Pedir, asignar, entregar y comprobar
 Pedir compra
 Te avisamos cuando se apruebe
 Mis pedidos
-1 por aprobar
+2 por aprobar
 Nuevo artículo
 Lotes y caducidad
 Almacenes
@@ -22,7 +22,7 @@ Pide precio a varios y elige
 Proveedores
 Volver
 Almacén
-En curso: Cotizar accesos del Colegio Montebello, llevas 1 minutos. Toca para abrir.
+En curso: Cotizar accesos del Colegio Montebello, llevas 2 minutos. Toca para abrir.
 Cotizar accesos del Colegio Montebello
 Pausar
 Inicio

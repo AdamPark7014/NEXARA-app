@@ -1,5 +1,7 @@
 No graba la camara 3
-HMI-0001 · Hotel Mirador
+HMI-0001
+Cliente
+Hotel Mirador
 Sin asignar
 Asignar
 Pedir viático
@@ -13,7 +15,7 @@ Sin foto
 Tomar foto
 Historia
 Levantado
-Diego Santillán · hoy 13:35
+Diego Santillán · hoy 23:00
 Volver
 Ticket
 En curso: Revisar material de la semana, llevas 8 minutos. Toca para abrir.

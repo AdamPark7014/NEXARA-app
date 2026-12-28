@@ -2,6 +2,7 @@ Planeado
 Cambiar el estado del proyecto
 Red del auditorio
 Diego Santillán · Responsable
+Cliente
 Colegio Montebello
 Arrancar proyecto
 Editar el plan
