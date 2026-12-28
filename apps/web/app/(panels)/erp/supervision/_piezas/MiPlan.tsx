@@ -134,7 +134,7 @@ export default function MiPlan({
             ? "Si salió algo más, agrégalo: le llega a quien programa tu plan."
             : filas.length
               ? "Se guarda en este equipo mientras lo armas."
-              : `Un renglón por persona y tarea. A las ${enDoce(horaPlan)} se avisa a quien no lo ha mandado.`
+              : `Mándalo antes de las ${enDoce(horaPlan)}, con un renglón por persona y tarea.`
         }
         filas={filas}
         onFilas={onFilas}

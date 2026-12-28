@@ -197,8 +197,11 @@ class SupervisionViewModel(app: Application) : AndroidViewModel(app) {
         _autor.value = id
     }
 
-    fun nuevoRenglon(personaId: Long? = null, nombre: String? = null) =
-        PlanRenglonDto(id = UUID.randomUUID().toString(), personaId = personaId, personaNombre = nombre, prioridad = "media")
+    /** Con una sola persona en su equipo (él mismo), «¿Quién lo hace?» ya viene contestado. */
+    fun nuevoRenglon(personaId: Long? = null, nombre: String? = null): PlanRenglonDto {
+        val sola = if (personaId == null) equipo.value?.equipo?.singleOrNull() else null
+        return PlanRenglonDto(id = UUID.randomUUID().toString(), personaId = personaId ?: sola?.id, personaNombre = nombre ?: sola?.nombre, prioridad = "media")
+    }
 
     /** Lo que está sin mandar se queda en el teléfono; lo de un plan ya mandado se guarda en el servidor. */
     fun guardarRenglon(destino: DestinoRenglon, r: PlanRenglonDto, onListo: () -> Unit) {

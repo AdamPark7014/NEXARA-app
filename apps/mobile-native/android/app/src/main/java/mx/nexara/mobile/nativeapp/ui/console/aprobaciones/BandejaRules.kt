@@ -33,14 +33,10 @@ object BandejaRules {
         return Evidencias(teTocan = teTocan, deOtros = deOtros)
     }
 
-    /** «28 te tocan · 27 de otros equipos» o «3 de otros equipos». */
+    /** «28 por aprobar · 27 las aprueba otro jefe» o «3 las aprueba otro jefe». */
     fun resumen(e: Evidencias): String = listOfNotNull(
-        when (e.teTocan.size) {
-            0 -> null
-            1 -> "1 te toca"
-            else -> "${e.teTocan.size} te tocan"
-        },
-        e.deOtros.size.takeIf { it > 0 }?.let { if (it == 1) "1 de otro equipo" else "$it de otros equipos" },
+        e.teTocan.size.takeIf { it > 0 }?.let { "$it por aprobar" },
+        e.deOtros.size.takeIf { it > 0 }?.let { if (it == 1) "1 la aprueba otro jefe" else "$it las aprueba otro jefe" },
     ).joinToString(" · ")
 
     /**

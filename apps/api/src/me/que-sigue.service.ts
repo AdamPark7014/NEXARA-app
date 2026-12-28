@@ -14,14 +14,19 @@ import {
   DIAS_PARA_SEGUIR,
   limpiarPendiente,
   MAX_PENDIENTES_ABIERTOS,
+  MAX_SUGERENCIAS,
   normalizarTitulo,
   planDeSugerencia,
+  sugerenciaDeDeposito,
   sugerenciaParaAviso,
   type AreaDeTrabajo,
   type DatosQueSigue,
   type PlanDeActividad,
+  type Sugerencia,
 } from './que-sigue.js';
 import { pagadosSinCubrir } from '../viaticos/destino-gasto.js';
+import { pagadoPorNomina, porDepositar, sumaPorNomina } from '../viaticos/pagado-por-nomina.js';
+import { ROLES } from '../common/rbac/roles.v2.js';
 
 type Viewer = TeamEvidenceViewer;
 
@@ -203,10 +208,31 @@ export class QueSigueService {
 
   async queSigue(viewer: Viewer, companyIdRaw: number | null) {
     const companyId = requireCompanyId(companyIdRaw);
-    const area = await this.areaDe(viewer);
-    if (!area) return { aplica: false as const, area: null, sugerencias: [], resumen: null };
+    const [area, deposito] = await Promise.all([this.areaDe(viewer), this.porDepositar(viewer, companyId)]);
+    if (!area) return { aplica: deposito != null, area: null, sugerencias: deposito ? [deposito] : [], resumen: null };
     const { sugerencias, resumen } = armarSugerencias(await this.datos(viewer, companyId, area, new Date()));
-    return { aplica: true as const, area, sugerencias, resumen };
+    return { aplica: true as const, area, sugerencias: deposito ? [deposito, ...sugerencias].slice(0, MAX_SUGERENCIAS) : sugerencias, resumen };
+  }
+
+  /** Lo autorizado que espera depósito, solo para coordinación administrativa: su Inicio decía «Sin actividades» con dinero por mandar. */
+  private async porDepositar(viewer: Viewer, companyId: number) {
+    if (viewer.roleKey !== ROLES.COORD_ADMIN) return null;
+    return this.seguro(null as Sugerencia | null, async () => {
+      const filas = await this.prisma.viatico.findMany({
+        where: { companyId, deletedAt: null, estatus: 'Aprobado' },
+        orderBy: { fechaSolicitud: 'asc' },
+        take: 500,
+        select: { id: true, montoAprobado: true, montoSolicitado: true, User: { select: { nombre: true } } },
+      });
+      const nomina = await pagadoPorNomina(this.prisma, companyId, filas.map((v) => v.id));
+      return sugerenciaDeDeposito(
+        filas.map((v) => ({
+          id: v.id,
+          persona: v.User?.nombre ?? null,
+          monto: porDepositar(v.montoAprobado ?? v.montoSolicitado, sumaPorNomina(nomina.get(v.id))),
+        })),
+      );
+    });
   }
 
   /**

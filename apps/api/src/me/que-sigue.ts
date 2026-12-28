@@ -353,6 +353,25 @@ export function armarSugerencias(d: DatosQueSigue): { sugerencias: Sugerencia[];
   return { sugerencias: lista.slice(0, MAX_SUGERENCIAS), resumen };
 }
 
+/** A quien deposita los viáticos de los demás (coordinación administrativa): lo ya autorizado que espera su dinero. */
+export function sugerenciaDeDeposito(porPagar: Array<{ id: number; persona: string | null; monto: number }>): Sugerencia | null {
+  const [uno, ...mas] = porPagar;
+  if (!uno) return null;
+  const titulo = mas.length ? `Depositar ${mas.length + 1} viáticos` : 'Depositar un viático';
+  const suman = dinero(porPagar.reduce((s, v) => s + v.monto, 0));
+  const detalle = mas.length ? `Ya autorizados · suman ${suman}` : [uno.persona?.trim(), suman].filter(Boolean).join(' · ');
+  return {
+    clave: `depositar:${uno.id}`,
+    // El mismo tipo que «Comprobar tu viático»: las apps instaladas ya saben que es trabajo suyo y abren Viáticos.
+    tipo: 'viatico',
+    titulo,
+    detalle,
+    accion: 'abrir',
+    href: '/erp/finance/viatics',
+    aviso: { title: titulo, message: `${detalle}. Ya están autorizados.` },
+  };
+}
+
 /** Lo que va a crear «Empezar» con esta clave. Sale de los datos del servidor, nunca del navegador. */
 export function planDeSugerencia(clave: string, d: DatosQueSigue): PlanDeActividad | null {
   const [tipo, resto] = clave.split(':');

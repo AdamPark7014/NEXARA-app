@@ -27,13 +27,12 @@ enum BandejaRules {
         )
     }
 
-    /// «28 te tocan · 27 de otros equipos» o «3 de otros equipos».
+    /// «28 por aprobar · 27 las aprueba otro jefe» o «3 las aprueba otro jefe».
     static func resumen(_ e: Evidencias) -> String {
         var partes: [String] = []
-        if e.teTocan.count == 1 { partes.append("1 te toca") }
-        if e.teTocan.count > 1 { partes.append("\(NxFormat.integer(e.teTocan.count)) te tocan") }
-        if e.deOtros.count == 1 { partes.append("1 de otro equipo") }
-        if e.deOtros.count > 1 { partes.append("\(NxFormat.integer(e.deOtros.count)) de otros equipos") }
+        if !e.teTocan.isEmpty { partes.append("\(NxFormat.integer(e.teTocan.count)) por aprobar") }
+        if e.deOtros.count == 1 { partes.append("1 la aprueba otro jefe") }
+        if e.deOtros.count > 1 { partes.append("\(NxFormat.integer(e.deOtros.count)) las aprueba otro jefe") }
         return partes.joined(separator: " · ")
     }
 

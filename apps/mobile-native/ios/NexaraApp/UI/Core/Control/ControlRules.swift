@@ -479,7 +479,7 @@ enum ControlRules {
     static func explicacionAvisos(_ a: Atoradas) -> String {
         a.avisa
             ? "Pasadas \(Int(a.horasAviso)) h sin respuesta se avisa a quien aprueba, y a las \(Int(a.horasSuperior)) h, a su superior. Cuenta solo horas de trabajo."
-            : "Los avisos automáticos están apagados: por ahora no se avisa a nadie. Cuenta solo horas de trabajo."
+            : "Los recordatorios de lo que espera aprobación están apagados. Cuenta solo horas de trabajo."
     }
 
     /// ¿El botón rojo está oprimido? Lo dicen los dos bloques que lo leen; basta con uno.

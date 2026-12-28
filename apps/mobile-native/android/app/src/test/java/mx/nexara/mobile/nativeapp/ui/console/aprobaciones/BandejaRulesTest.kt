@@ -27,9 +27,9 @@ class BandejaRulesTest {
     @Test
     fun `el resumen solo dice lo que no es cero`() {
         fun r(n: Int, m: Int) = BandejaRules.Evidencias(List(n) { rev(it.toLong()) }, List(m) { rev(it.toLong()) })
-        assertEquals("28 te tocan · 27 de otros equipos", BandejaRules.resumen(r(28, 27)))
-        assertEquals("1 te toca", BandejaRules.resumen(r(1, 0)))
-        assertEquals("3 de otros equipos", BandejaRules.resumen(r(0, 3)))
+        assertEquals("28 por aprobar · 27 las aprueba otro jefe", BandejaRules.resumen(r(28, 27)))
+        assertEquals("1 por aprobar", BandejaRules.resumen(r(1, 0)))
+        assertEquals("3 las aprueba otro jefe", BandejaRules.resumen(r(0, 3)))
         assertEquals("", BandejaRules.resumen(r(0, 0)))
     }
 

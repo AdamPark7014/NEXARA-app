@@ -374,7 +374,7 @@ object ControlRules {
             "Pasadas ${horasTexto(a.horasAviso)} sin respuesta se avisa a quien aprueba, y a las " +
                 "${horasTexto(a.horasSuperior)}, a su superior. Cuenta solo horas de trabajo."
         } else {
-            "Los avisos automáticos están apagados: por ahora no se avisa a nadie. Cuenta solo horas de trabajo."
+            "Los recordatorios de lo que espera aprobación están apagados. Cuenta solo horas de trabajo."
         }
 
     /** ¿El botón rojo está oprimido? Lo dicen los dos bloques que lo leen; basta con uno. */

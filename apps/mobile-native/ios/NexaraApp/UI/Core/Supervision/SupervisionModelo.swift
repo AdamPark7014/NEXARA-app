@@ -184,8 +184,11 @@ final class SupervisionModelo: ObservableObject {
         if mias.isEmpty { ponerMias((plan.renglones ?? []).map { SupervisionReglas.borrador(de: $0, revisado: true) }) }
     }
 
-    func nuevoRenglon(_ persona: PersonaSupervision? = nil) -> PlanRenglon {
-        PlanRenglon(id: UUID().uuidString, personaId: persona?.id, personaNombre: persona?.nombre, prioridad: "media")
+    /// Con una sola persona en su equipo (él mismo), «¿Quién lo hace?» ya viene contestado.
+    func nuevoRenglon(_ elegida: PersonaSupervision? = nil) -> PlanRenglon {
+        let suyos = equipo?.equipo ?? []
+        let persona = elegida ?? (suyos.count == 1 ? suyos.first : nil)
+        return PlanRenglon(id: UUID().uuidString, personaId: persona?.id, personaNombre: persona?.nombre, prioridad: "media")
     }
 
     /// Lo que está sin mandar se queda en el teléfono; lo de un plan ya mandado se guarda en el servidor.

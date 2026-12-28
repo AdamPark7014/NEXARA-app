@@ -9,6 +9,7 @@ import {
   MAX_SUGERENCIAS,
   normalizarTitulo,
   planDeSugerencia,
+  sugerenciaDeDeposito,
   sugerenciaParaAviso,
   type DatosQueSigue,
 } from './que-sigue';
@@ -198,6 +199,17 @@ describe('lo que crea «Empezar»', () => {
     expect(planDeSugerencia('fija:no-existe', d)).toBeNull();
     expect(planDeSugerencia('abierta:9', d)).toBeNull();
     expect(planDeSugerencia('', d)).toBeNull();
+  });
+});
+
+describe('lo que espera depósito', () => {
+  it('uno dice de quién es; varios, cuántos y cuánto suman', () => {
+    expect(sugerenciaDeDeposito([])).toBeNull();
+    expect(sugerenciaDeDeposito([{ id: 4, persona: 'Pablo', monto: 350 }])).toMatchObject({ tipo: 'viatico', titulo: 'Depositar un viático', detalle: 'Pablo · $350', href: '/erp/finance/viatics' });
+    expect(sugerenciaDeDeposito([{ id: 4, persona: 'Pablo', monto: 350 }, { id: 5, persona: null, monto: 650 }])).toMatchObject({
+      titulo: 'Depositar 2 viáticos',
+      detalle: 'Ya autorizados · suman $1,000',
+    });
   });
 });
 
