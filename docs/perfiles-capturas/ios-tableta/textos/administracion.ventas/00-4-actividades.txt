@@ -15,16 +15,9 @@ Hoy, 2
 Hoy
 2
 Ruta del día
-1, Por empezar, Cotizar accesos del Colegio Montebello, Entrega hoy 14:49, Plan 1 h, Evidencia 0 de 4, Sigue: Empezar, En tiempo
-Por empezar · en tiempo, Cotizar accesos del Colegio Montebello, AN-0008
-Por empezar · en tiempo
+Hoy
 Cotizar accesos del Colegio Montebello
-AN-0008
-Evidencia: 0 de 4 pasos
-Sigue: Empezar
-Iniciar actividad
-Iniciar actividad
-Siguen hoy
+Cotizar accesos del Colegio Montebello
 Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001), Por vencer · Colegio Montebello
 Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
 Por vencer · Colegio Montebello
@@ -37,6 +30,63 @@ Si acepta, la actividad queda a su nombre
 Anteriores, Lo que cerraste en los últimos 30 días
 Anteriores
 Lo que cerraste en los últimos 30 días
-Elige una actividad, Aquí ves su detalle sin perder la lista.
-Elige una actividad
-Aquí ves su detalle sin perder la lista.
+Detalle de actividad
+Detalle de actividad
+Cotizar accesos del Colegio Montebello
+Por empezar
+Administrativa · Folio AN-0008
+Detalle
+Evidencias
+Historial
+Tiempo. 0 min de 1 h planeadas: dentro de lo planeado. Evidencia 0/4
+Tiempo
+0/4
+0 min
+de 1 h planeadas
+dentro de lo planeado
+Estándar: 1 h
+Tope: 1 h 15 min (plan + 25 %)
+Plan, 1 h, Real, —, Entrega, 27 dic
+Plan
+1 h
+Real
+—
+Entrega
+27 dic
+Herramientas a ocupar
+Pasos de evidencia
+0 de 4
+Foto de entrada, Sigue, Estado: Sigue
+1
+Foto de entrada
+Sigue
+Sigue
+Fotos en sitio, Pendiente
+2
+Fotos en sitio
+Pendiente
+Formulario, Pendiente
+3
+Formulario
+Pendiente
+Foto de salida, Pendiente
+4
+Foto de salida
+Pendiente
+Datos de la actividad
+Editar
+Qué hay que hacer
+Indicaciones
+Con el precio de esta semana.
+Creador, Fernando Lara
+Creador
+Fernando Lara
+Tipo, ADMINISTRATIVA
+Tipo
+ADMINISTRATIVA
+Documentos
+Opcional: PowerPoint, Excel, Word o PDF
+Adjuntar archivo
+Adjuntar archivo
+Iniciar actividad
+Iniciar actividad

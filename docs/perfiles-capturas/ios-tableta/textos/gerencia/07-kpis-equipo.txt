@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 6 sin leer
-6
+Notificaciones, 5 sin leer
+5
 Mi perfil
 AV
 Módulos
@@ -15,11 +15,11 @@ Grupo: Campo y soporte
 Campo y soporte
 ¿Cómo se calcula?
 Sin lugar todavía
-Pablo Nieto, 1 hecha, Faltan 3
+Pablo Nieto, 1 hecha, Cuentan 0 de 3
 PN
 Pablo Nieto
 1 hecha
-Faltan 3
+Cuentan 0 de 3
 2 más, Sin actividades terminadas
 2 más
 Sin actividades terminadas
@@ -50,3 +50,26 @@ Esta semana
 ·
 21 – 27 dic
 Periodo siguiente
+Desempeño
+PN
+Pablo Nieto
+Ingeniero de campo · con Diego Santillán · 21 – 27 dic
+Escribir
+Escribir
+100 %
+en tiempo y forma
+100 %
+con evidencia
+Día por día
+L
+M
+M
+J
+V
+S
+D
+Cumplida
+AN-0001 · Instalar 4 cámaras en el acceso, Estado: Sin tiempo registrado, dom 27 dic · Plan 1 h · Real 0 min
+AN-0001 · Instalar 4 cámaras en el acceso
+Sin tiempo registrado
+dom 27 dic · Plan 1 h · Real 0 min

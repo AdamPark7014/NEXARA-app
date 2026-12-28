@@ -15,15 +15,9 @@ Hoy, 1
 Hoy
 1
 Ruta del día
-1, Por empezar, Conciliar gastos de la semana, Entrega hoy 14:59, Plan 1 h, Evidencia 0 de 4, Sigue: Empezar, En tiempo
-Por empezar · en tiempo, Conciliar gastos de la semana, AN-0009
-Por empezar · en tiempo
+Hoy
 Conciliar gastos de la semana
-AN-0009
-Evidencia: 0 de 4 pasos
-Sigue: Empezar
-Iniciar actividad
-Iniciar actividad
+Conciliar gastos de la semana
 Asignarme una actividad, Eliges qué y cuándo
 Asignarme una actividad
 Eliges qué y cuándo
@@ -33,6 +27,5 @@ Si acepta, la actividad queda a su nombre
 Anteriores, Lo que cerraste en los últimos 30 días
 Anteriores
 Lo que cerraste en los últimos 30 días
-Elige una actividad, Aquí ves su detalle sin perder la lista.
-Elige una actividad
-Aquí ves su detalle sin perder la lista.
+Detalle de actividad
+Detalle de actividad

@@ -4,11 +4,11 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 3 sin leer
-3
+Notificaciones, 2 sin leer
+2
 Mi perfil
 HP
-Desempeño
+Módulos
 Desempeño
 Desempeño
 Administración y mandos
@@ -17,11 +17,11 @@ Te faltan 3 actividades para entrar, Cuentan las terminadas con horas planeadas.
 Te faltan 3 actividades para entrar
 Cuentan las terminadas con horas planeadas.
 Sin lugar todavía
-Hugo Paredes (tú), 0 actividades, Faltan 3
+Hugo Paredes (tú), 0 actividades, Cuentan 0 de 3
 HP
 Hugo Paredes (tú)
 0 actividades
-Faltan 3
+Cuentan 0 de 3
 5 más, Sin actividades terminadas
 5 más
 Sin actividades terminadas
@@ -34,3 +34,9 @@ Esta semana
 ·
 21 – 27 dic
 Periodo siguiente
+Desempeño
+HP
+Hugo Paredes
+Ventas · con Fernando Lara · 21 – 27 dic
+Sin actividades terminadas en este periodo
+Aquí salen las que se terminen con horas planeadas.

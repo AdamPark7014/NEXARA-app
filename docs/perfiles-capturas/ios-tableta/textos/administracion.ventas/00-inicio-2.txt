@@ -10,34 +10,6 @@ Mi perfil
 HP
 Domingo 27 de diciembre
 Buenas tardes, Hugo
-2 te toca decidir
-2
-te toca decidir
-11:49 tu entrada
-11:49
-tu entrada
-2 decisiones te esperan.
-Te toca decidir
-Ver las 2
-Escalera de tijera. Pablo Nieto · 27 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
-Escalera de tijera, Pablo Nieto · 27 dic · Cámaras Plantel Norte, Ver o rechazar
-Escalera de tijera
-Pablo Nieto · 27 dic · Cámaras Plantel Norte
-Ver o rechazar
-Aprobar Escalera de tijera
-80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6. Pablo Nieto · Para el acceso
-80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6, Pablo Nieto · Para el acceso, Ver o rechazar
-80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
-Pablo Nieto · Para el acceso
-Ver o rechazar
-Aprobar 80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
-Te toca
-Empezar AN-0010
-Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
-Abrir
-Empezar AN-0008
-Cotizar accesos del Colegio Montebello
-Abrir
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1, en obra, 0, por cerrar, 0, en riesgo
 Proyectos
@@ -68,20 +40,17 @@ clientes finales
 ventas abiertas
 0
 prospectos
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 0 tareas, 0 traslados, 0 van tarde
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 0, tareas, 0, traslados, 0, van tarde
+Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 5 tareas, 0 traslados, 0 van tarde
+Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 5, tareas, 0, traslados, 0, van tarde
 Operativo
 Lo interno: tareas, traslados y lo administrativo, sin cliente
-0
+5
 tareas
 0
 traslados
 0
 van tarde
 Módulos
-Resumen
-Resumen
-Tu día y tu equipo
 Actividades
 Actividades
 Qué hace cada quien
@@ -96,7 +65,7 @@ Documentos
 Con portada Nexara
 Aprobaciones
 Aprobaciones
-Lo que esperas decidir
+Lo que te toca decidir
 Supervisión
 Supervisión
 Plan y cierre del día
@@ -124,3 +93,62 @@ Dinero para salir
 Facturación
 Facturación
 Emitidas y por emitir
+Ahora · Por iniciar, Cotizar accesos del Colegio Montebello, Evidencia 0 de 4, En tiempo
+Por empezar · en tiempo, Cotizar accesos del Colegio Montebello, AN-0008
+Por empezar · en tiempo
+Cotizar accesos del Colegio Montebello
+AN-0008
+Más acciones de la actividad
+Evidencia: 0 de 4 pasos
+Sigue: Empezar
+Iniciar
+Iniciar
+Te toca decidir
+Ver las 2
+Escalera de tijera. Pablo Nieto · 27 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
+Escalera de tijera, Pablo Nieto · 27 dic · Cámaras Plantel Norte, Ver o rechazar
+Escalera de tijera
+Pablo Nieto · 27 dic · Cámaras Plantel Norte
+Ver o rechazar
+Aprobar Escalera de tijera
+80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6. Pablo Nieto · Para el acceso
+80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6, Pablo Nieto · Para el acceso, Ver o rechazar
+80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
+Pablo Nieto · Para el acceso
+Ver o rechazar
+Aprobar 80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
+Accesos rápidos
+Editar
+Cotizar
+Cotizar
+Facturar
+Facturar
+Registrar gasto
+Registrar gasto
+Pedir viático
+Pedir viático
+Tu día
+Tu meta de hoy
+0 de 2 actividades hechas
+0 %
+En jornada desde 17:15
+GPS activo
+30 min
+hoy
+Comida
+Comida
+Terminar jornada
+Tu lugar, Sin lugar aún
+Tu lugar
+Sin lugar aún
+Semana
+Mes
+Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
+Siguen hoy
+Ver todas
+Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001), 45 min
+Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
+45 min
+Mis pendientes
+Anotar
+Anotar

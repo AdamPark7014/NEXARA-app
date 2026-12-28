@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 2 sin leer
-2
+Notificaciones, 1 sin leer
+1
 Mi perfil
 RM
 Módulos
@@ -21,50 +21,68 @@ Evaluaciones
 Filtro: Todas 11
 Todas 11
 Buscar
-Ana Solís, Ingeniero de Soporte · Operaciones
+Ana Solís, Ingeniera de soporte · Operaciones
 AS
 Ana Solís
-Ingeniero de Soporte · Operaciones
-Carmen Ibarra, Coordinador Administrativo · Operaciones
+Ingeniera de soporte · Operaciones
+Carmen Ibarra, Viáticos y vehículos · Operaciones
 CI
 Carmen Ibarra
-Coordinador Administrativo · Operaciones
-Diego Santillán, Coordinador de Operaciones · Operaciones
+Viáticos y vehículos · Operaciones
+Diego Santillán, Encargado de proyectos · Operaciones
 DS
 Diego Santillán
-Coordinador de Operaciones · Operaciones
-Elena Castro, Administrativo · Operaciones
+Encargado de proyectos · Operaciones
+Elena Castro, Contabilidad · Operaciones
 EC
 Elena Castro
-Administrativo · Operaciones
-Fernando Lara, Administrativo · Operaciones
+Contabilidad · Operaciones
+Fernando Lara, Supervisor general · Operaciones
 FL
 Fernando Lara
-Administrativo · Operaciones
-Hugo Paredes, Administrativo · Operaciones
+Supervisor general · Operaciones
+Hugo Paredes, Ventas · Operaciones
 HP
 Hugo Paredes
-Administrativo · Operaciones
-Jorge Luna, Arquitecto · Operaciones
+Ventas · Operaciones
+Jorge Luna, Arquitecto de obra · Operaciones
 JL
 Jorge Luna
-Arquitecto · Operaciones
-Marco Ruiz, Ingeniero de Campo · Operaciones
+Arquitecto de obra · Operaciones
+Marco Ruiz, Ingeniero de campo · Operaciones
 MR
 Marco Ruiz
-Ingeniero de Campo · Operaciones
-Pablo Nieto, Ingeniero de Campo · Operaciones
+Ingeniero de campo · Operaciones
+Pablo Nieto, Ingeniero de campo · Operaciones
 PN
 Pablo Nieto
-Ingeniero de Campo · Operaciones
-Rosa Méndez, Administrativo · Operaciones
+Ingeniero de campo · Operaciones
+Rosa Méndez, Recursos Humanos · Operaciones
 RM
 Rosa Méndez
-Administrativo · Operaciones
-Sofía Vega, Líder de Diseño · Operaciones
+Recursos Humanos · Operaciones
+Sofía Vega, Diseño · Operaciones
 SV
 Sofía Vega
-Líder de Diseño · Operaciones
-Elige una cuenta, Aquí ves su acceso y sus datos sin perder la lista.
-Elige una cuenta
-Aquí ves su acceso y sus datos sin perder la lista.
+Diseño · Operaciones
+Cuenta
+Cuenta
+Ana Solís
+Ingeniera de soporte · Operaciones
+Activa
+Escribir
+Escribir
+Datos
+qa.soporte@nexara.com.mx, Correo
+qa.soporte@nexara.com.mx
+Correo
+NXR25SYS027
+Número de empleado
+Diego Santillán
+Jefe directo
+Acceso
+Entró hoy
+PC
+Sin verificación en dos pasos
+1 sesión abierta
+Expediente laboral

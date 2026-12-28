@@ -4,22 +4,22 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 2 sin leer
-2
+Notificaciones, 1 sin leer
+1
 Mi perfil
 RM
-Desempeño
+Módulos
 Desempeño
 Desempeño
 Grupo: Campo y soporte
 Campo y soporte
 ¿Cómo se calcula?
 Sin lugar todavía
-Pablo Nieto, 1 hecha, Faltan 3
+Pablo Nieto, 1 hecha, Cuentan 0 de 3
 PN
 Pablo Nieto
 1 hecha
-Faltan 3
+Cuentan 0 de 3
 2 más, Sin actividades terminadas
 2 más
 Sin actividades terminadas
@@ -30,17 +30,17 @@ Carmen Ibarra
 Últimos 30 días
 100 %
 a tiempo
-Responde en, < 1 min
+Responde en, 6 min
 Responde en
-< 1 min
-Atendidas, 1 aprobada · 0 rechazadas, 1
+6 min
+Atendidas, 2 aprobadas · 0 rechazadas, 2
 Atendidas
-1 aprobada · 0 rechazadas
-1
-Esperando, la más vieja 30 min, 1
+2 aprobadas · 0 rechazadas
+2
+Esperando, nada pendiente, 0
 Esperando
-la más vieja 30 min
-1
+nada pendiente
+0
 Viáticos y vehículos: qué tan rápido los aprueba o rechaza. Meta: 4 h.
 Semana
 Mes
@@ -50,3 +50,78 @@ Esta semana
 ·
 21 – 27 dic
 Periodo siguiente
+Desempeño
+Detalle de actividad
+Detalle de actividad
+Instalar 4 cámaras en el acceso
+En revisión
+Actividad · Folio AN-0001
+Acciones de la actividad
+Acciones
+Detalle
+Evidencias
+Historial
+Tiempo. 0 min de 1 h planeadas: dentro de lo planeado
+Tiempo
+0 min
+de 1 h planeadas
+dentro de lo planeado
+Estándar: 1 h
+Tope: 1 h 15 min (plan + 25 %)
+Plan, 1 h, Real, —, Entrega, Antes de 19:15
+Plan
+1 h
+Real
+—
+Entrega
+Antes de 19:15
+Datos de la actividad
+Editar
+Qué hay que hacer
+Indicaciones
+Dejar el área limpia y tomar foto de cada equipo.
+Folio, AN-0001
+Folio
+AN-0001
+Responsable, Pablo Nieto
+Responsable
+Pablo Nieto
+Creador, Diego Santillán
+Creador
+Diego Santillán
+Tiempo estándar, 1 h, Tiempo por omisión 1 h · Supuesto: sin historial del tipo: 1 h
+Tiempo estándar
+1 h
+Tiempo por omisión 1 h · Supuesto: sin historial del tipo: 1 h
+Tipo, Preventivo
+Tipo
+Preventivo
+Asignación, 27 dic, 17:15
+Asignación
+27 dic, 17:15
+Inicio, 27 dic, 17:15
+Inicio
+27 dic, 17:15
+Entrega esperada, 27 dic · a más tardar 19:15
+Entrega esperada
+27 dic · a más tardar 19:15
+Documentos
+Opcional: PowerPoint, Excel, Word o PDF
+Aún no hay archivos
+Adjuntar archivo
+Adjuntar archivo
+Evidencias del equipo
+En revisión
+Aprobadas 0 de 1
+Diego Santillán › Pablo Nieto
+Pablo Nieto
+Por revisar
+4 fotos · Formulario
+100 %
+Ver fotos, PDF y formularios
+Incidencias · 0
+Registrar incidencia
+Registrar incidencia
+Recomendaciones · 0
+Registrar recomendación
+Registrar recomendación

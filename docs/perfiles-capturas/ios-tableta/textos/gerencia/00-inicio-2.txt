@@ -10,33 +10,9 @@ Mi perfil
 AV
 Domingo 27 de diciembre
 Buenas tardes, Andrés
-6 te toca decidir
-6
-te toca decidir
 9 / 9 con entrada
 9 / 9
 con entrada
-6 decisiones te esperan.
-Te toca decidir
-Ver las 6
-Papelería. Carmen Ibarra · $850.00 · Otro
-Papelería, Carmen Ibarra · $850.00 · Gastos, Ver o rechazar
-Papelería
-Carmen Ibarra · $850.00 · Gastos
-Ver o rechazar
-Autorizar Papelería
-Comida del equipo. Marco Ruiz · $480.00 · Comidas · Cámaras Plantel Norte
-Comida del equipo, Marco Ruiz · $480.00 · Viáticos, Ver o rechazar
-Comida del equipo
-Marco Ruiz · $480.00 · Viáticos
-Ver o rechazar
-Autorizar Comida del equipo
-Chevrolet Tornado · TSK-77-20. Pablo Nieto · 27 dic 12:05 a 16:59 · Cámaras Plantel Norte · Llevar cámaras y escalera
-Chevrolet Tornado · TSK-77-20, Pablo Nieto · 27 dic 12:05 a 16:59 · Cámaras Plantel Norte, Ver o rechazar
-Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 27 dic 12:05 a 16:59 · Cámaras Plantel Norte
-Ver o rechazar
-Aprobar Chevrolet Tornado · TSK-77-20
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1, en obra, 0, por cerrar, 0, en riesgo
 Proyectos
@@ -67,20 +43,17 @@ clientes finales
 ventas abiertas
 0
 prospectos
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 0 tareas, 0 traslados, 0 van tarde
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 0, tareas, 0, traslados, 0, van tarde
+Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 5 tareas, 0 traslados, 0 van tarde
+Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 5, tareas, 0, traslados, 0, van tarde
 Operativo
 Lo interno: tareas, traslados y lo administrativo, sin cliente
-0
+5
 tareas
 0
 traslados
 0
 van tarde
 Módulos
-Resumen
-Resumen
-Tu día y tu equipo
 Actividades
 Actividades
 Qué hace cada quien
@@ -98,7 +71,7 @@ Documentos
 Con portada Nexara
 Aprobaciones
 Aprobaciones
-Lo que esperas decidir
+Lo que te toca decidir
 Supervisión
 Supervisión
 Plan y cierre del día
@@ -135,3 +108,67 @@ Perfiles y permisos
 Control
 Control
 Parámetros
+Tu equipo en el mapa
+Ver a todos
+Mapa del equipo: 9 en jornada
+9 en jornada · todos, 8, al día, 1, sin actividad
+9
+9 en jornada · todos
+8
+al día
+1
+sin actividad
+Te toca decidir
+Ver las 6
+Papelería. Carmen Ibarra · $850.00 · Otro
+Papelería, Carmen Ibarra · $850.00 · Gastos, Ver el comprobante
+Papelería
+Carmen Ibarra · $850.00 · Gastos
+Ver el comprobante
+Aprobar Papelería
+Comida del equipo. Marco Ruiz · $480.00 · Comidas · Cámaras Plantel Norte
+Comida del equipo, Marco Ruiz · $480.00 · Viáticos, Ver o rechazar
+Comida del equipo
+Marco Ruiz · $480.00 · Viáticos
+Ver o rechazar
+Aprobar Comida del equipo
+Hoy en el equipo
+1 necesita atención
+Ver a todos
+En jornada, Checaron entrada y siguen dentro, 9, de 9
+En jornada
+Checaron entrada y siguen dentro
+9
+de 9
+Actividades a tiempo, 1 de 1 a tiempo, 100 %
+Actividades a tiempo
+1 de 1 a tiempo
+100 %
+Ana Solís, Sin actividad · 3 min
+Ana Solís, Sin actividad · 3 min
+AS
+Ana Solís
+Sin actividad · 3 min
+Escribirle a Ana Solís
+Los 8 que van bien
+Los 8 que van bien
+DS
+EC
+FL
+HP
+JL
+MR
++2
+Los 8 que van bien
+Chevrolet Tornado · TSK-77-20. Pablo Nieto · 27 dic 17:19 a 22:13 · Cámaras Plantel Norte · Llevar cámaras y escalera
+Chevrolet Tornado · TSK-77-20, Pablo Nieto · 27 dic 17:19 a 22:13 · Cámaras Plantel Norte, Ver o rechazar
+Chevrolet Tornado · TSK-77-20
+Pablo Nieto · 27 dic 17:19 a 22:13 · Cámaras Plantel Norte
+Ver o rechazar
+Aprobar Chevrolet Tornado · TSK-77-20
+Cómo va cada puesto
+Desempeño
+Campo y soporte
+Administración y mandos
+Aún nadie junta 3 actividades medidas esta semana.
+Ver completo · 3 personas

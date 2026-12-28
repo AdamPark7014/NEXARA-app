@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 3 sin leer
-3
+Notificaciones, 2 sin leer
+2
 Mi perfil
 HP
 Módulos
@@ -41,6 +41,16 @@ Otro · Carmen Ibarra
 $850.00
 27 dic
 Por aprobar
-Elige un gasto, Aquí ves su comprobante sin perder la lista.
-Elige un gasto
-Aquí ves su comprobante sin perder la lista.
+Gasto
+Cerrar
+Papelería
+$850.00
+Por aprobar
+Fecha del gasto
+27 dic
+Categoría
+Otro
+De quién
+Carmen Ibarra
+Comprobante
+Falta que Dirección o la contadora lo apruebe.

@@ -32,28 +32,28 @@ En comida, 0
 en comida
 En jornada
 Ver los 8
-Ana Solís, Entrada 11:59 · Operaciones, 41 min
+Ana Solís, Entrada 17:13 · Operaciones, 44 min
 AS
 Ana Solís
-Entrada 11:59 · Operaciones
-41 min
-Diego Santillán, Entrada 11:59 · Operaciones, 41 min
+Entrada 17:13 · Operaciones
+44 min
+Diego Santillán, Entrada 17:13 · Operaciones, 44 min
 DS
 Diego Santillán
-Entrada 11:59 · Operaciones
-41 min
-Elena Castro, Entrada 11:59 · Operaciones, 41 min
+Entrada 17:13 · Operaciones
+44 min
+Elena Castro, Entrada 17:13 · Operaciones, 44 min
 EC
 Elena Castro
-Entrada 11:59 · Operaciones
-41 min
-Fernando Lara, Entrada 11:59 · Operaciones, 41 min
+Entrada 17:13 · Operaciones
+44 min
+Fernando Lara, Entrada 17:13 · Operaciones, 44 min
 FL
 Fernando Lara
-Entrada 11:59 · Operaciones
-41 min
-Hugo Paredes, Entrada 11:59 · Operaciones, 41 min
+Entrada 17:13 · Operaciones
+44 min
+Hugo Paredes, Entrada 17:13 · Operaciones, 44 min
 HP
 Hugo Paredes
-Entrada 11:59 · Operaciones
-41 min
+Entrada 17:13 · Operaciones
+44 min

@@ -17,16 +17,16 @@ Te faltan 3 actividades para entrar, Cuentan las terminadas con horas planeadas.
 Te faltan 3 actividades para entrar
 Cuentan las terminadas con horas planeadas.
 Sin lugar todavía
-Ana Solís (tú), 0 actividades, Faltan 3
+Ana Solís (tú), 0 actividades, Cuentan 0 de 3
 AS
 Ana Solís (tú)
 0 actividades
-Faltan 3
-Pablo Nieto, 1 hecha, Faltan 3
+Cuentan 0 de 3
+Pablo Nieto, 1 hecha, Cuentan 0 de 3
 PN
 Pablo Nieto
 1 hecha
-Faltan 3
+Cuentan 0 de 3
 1 más, Sin actividades terminadas
 1 más
 Sin actividades terminadas
@@ -39,3 +39,9 @@ Esta semana
 ·
 21 – 27 dic
 Periodo siguiente
+Desempeño
+AS
+Ana Solís
+Ingeniera de soporte · con Diego Santillán · 21 – 27 dic
+Sin actividades terminadas en este periodo
+Aquí salen las que se terminen con horas planeadas.

@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 3 sin leer
-3
+Notificaciones, 2 sin leer
+2
 Mi perfil
 HP
 Módulos
@@ -53,4 +53,4 @@ Otro
 De quién
 Carmen Ibarra
 Comprobante
-Aprobar y pagar los hace contabilidad.
+Falta que Dirección o la contadora lo apruebe.

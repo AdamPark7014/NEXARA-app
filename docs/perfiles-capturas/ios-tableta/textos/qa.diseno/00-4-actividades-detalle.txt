@@ -15,15 +15,9 @@ Hoy, 1
 Hoy
 1
 Ruta del día
-1, Por empezar, Lámina de accesos para el cliente, Entrega hoy 14:59, Plan 1 h, Evidencia 0 de 4, Sigue: Empezar, En tiempo
-Por empezar · en tiempo, Lámina de accesos para el cliente, AN-0007
-Por empezar · en tiempo
+Hoy
 Lámina de accesos para el cliente
-AN-0007
-Evidencia: 0 de 4 pasos
-Sigue: Empezar
-Iniciar actividad
-Iniciar actividad
+Lámina de accesos para el cliente
 Asignarme una actividad, Eliges qué y cuándo
 Asignarme una actividad
 Eliges qué y cuándo
@@ -33,8 +27,36 @@ Si acepta, la actividad queda a su nombre
 Anteriores, Lo que cerraste en los últimos 30 días
 Anteriores
 Lo que cerraste en los últimos 30 días
-Atrás
-Anteriores
-Anteriores
-Sin actividades anteriores
-Aquí aparece lo que cierres durante los últimos 30 días.
+Detalle de actividad
+Detalle de actividad
+Lámina de accesos para el cliente
+En curso
+Administrativa · Folio AN-0007
+Detalle
+Evidencias
+Historial
+Indicaciones generales, Una lámina por acceso, con medidas.
+Indicaciones generales
+Una lámina por acceso, con medidas.
+Empezar
+Empezar
+dom 27 dic, 18:26
+Evidencia de lo que hiciste
+2
+Evidencia de lo que hiciste
+Documentos
+PDF, Excel, Word o PowerPoint
+Aún no hay archivos
+Adjuntar archivo
+Adjuntar archivo
+Formulario
+3
+Formulario
+Terminar
+4
+Terminar
+Tomar foto
+Tomar foto
+Adjuntar foto
+Pausar
+Pausar

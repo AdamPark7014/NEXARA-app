@@ -1,8 +1,6 @@
 Volver a Inicio
 NEXARA, ir a Inicio
 NEXARA
-Buscar módulo, cliente, folio o persona
-Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
 Notificaciones, 3 sin leer
@@ -21,9 +19,10 @@ Pólizas y tickets
 Comercial, Ventas y entregas
 Comercial
 Ventas y entregas
-Operativo, Tareas de la oficina
+Operativo, 5 tareas
 Operativo
-Tareas de la oficina
+5
+tareas
 Todos
 Cotizaciones, favorito
 Cotizaciones
@@ -58,3 +57,9 @@ por aprobar
 Cotizaciones, favorito
 Cotizaciones
 Propuestas y seguimiento
+En curso: Cotizar accesos del Colegio Montebello, llevas 1 minuto. Toca para abrir.
+Cotizar accesos del Colegio Montebello
+Cotizar accesos del Colegio Montebello
+1 min
+Pausar Cotizar accesos del Colegio Montebello
+Pausar

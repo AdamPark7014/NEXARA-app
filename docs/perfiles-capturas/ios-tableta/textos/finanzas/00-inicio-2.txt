@@ -10,14 +10,6 @@ Mi perfil
 EC
 Domingo 27 de diciembre
 Buenas tardes, Elena
-11:59 tu entrada
-11:59
-tu entrada
-Nada te espera por decidir.
-Te toca
-Empezar AN-0009
-Conciliar gastos de la semana
-Abrir
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1, en obra, 0, por cerrar, 0, en riesgo
 Proyectos
@@ -48,20 +40,17 @@ clientes finales
 ventas abiertas
 0
 prospectos
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 0 tareas, 0 traslados, 0 van tarde
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 0, tareas, 0, traslados, 0, van tarde
+Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 5 tareas, 0 traslados, 0 van tarde
+Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 5, tareas, 0, traslados, 0, van tarde
 Operativo
 Lo interno: tareas, traslados y lo administrativo, sin cliente
-0
+5
 tareas
 0
 traslados
 0
 van tarde
 Módulos
-Resumen
-Resumen
-Tu día y tu equipo
 Actividades
 Actividades
 Qué hace cada quien
@@ -76,7 +65,7 @@ Documentos
 Con portada Nexara
 Aprobaciones
 Aprobaciones
-Lo que esperas decidir
+Lo que te toca decidir
 Supervisión
 Supervisión
 Plan y cierre del día
@@ -104,3 +93,53 @@ Dinero para salir
 Facturación
 Facturación
 Emitidas y por emitir
+Ahora · Por iniciar, Conciliar gastos de la semana, Evidencia 0 de 4, En tiempo
+Por empezar · en tiempo, Conciliar gastos de la semana, AN-0009
+Por empezar · en tiempo
+Conciliar gastos de la semana
+AN-0009
+Más acciones de la actividad
+Evidencia: 0 de 4 pasos
+Sigue: Empezar
+Iniciar
+Iniciar
+Accesos rápidos
+Editar
+Cotizar
+Cotizar
+Facturar
+Facturar
+Registrar gasto
+Registrar gasto
+Pedir viático
+Pedir viático
+Tu día
+Tu meta de hoy
+0 de 1 actividad hecha
+0 %
+En jornada desde 17:13
+GPS activo
+25 min
+hoy
+Comida
+Comida
+Terminar jornada
+Tu lugar, Sin lugar aún
+Tu lugar
+Sin lugar aún
+Semana
+Mes
+Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
+¿Qué sigue?
+Archivar comprobantes del mes
+1 hora
+Empezar
+Revisar gastos sin comprobante
+45 minutos
+Empezar
+Limpiar y ordenar el escritorio
+15 minutos
+Empezar
+Mis pendientes
+Anotar
+Anotar

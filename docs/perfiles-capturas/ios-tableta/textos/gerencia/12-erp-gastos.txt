@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 6 sin leer
-6
+Notificaciones, 5 sin leer
+5
 Mi perfil
 AV
 Módulos
@@ -13,16 +13,16 @@ Gastos
 Gastos
 Reporte por fechas
 $850.00
-Por aprobar
+Por pagar
 Todos, 1
 Todos
 1
-Por aprobar, 1
+Por aprobar, 0
 Por aprobar
-1
-Por pagar, 0
-Por pagar
 0
+Por pagar, 1
+Por pagar
+1
 Sin comprobante, 0
 Sin comprobante
 0
@@ -32,13 +32,37 @@ Pagados
 Rechazados, 0
 Rechazados
 0
-Papelería, $850.00, Por aprobar, 27 dic
-Papelería, Otro · Carmen Ibarra, $850.00, 27 dic
+Todos los gastos
+Papelería, $850.00, Aprobado, 27 dic
+Papelería, Otro · Carmen Ibarra, $850.00, 27 dic, Estado: Aprobado
 Papelería
 Otro · Carmen Ibarra
 $850.00
 27 dic
-Aprobar Papelería
-Elige un gasto, Aquí ves su comprobante sin perder la lista.
-Elige un gasto
-Aquí ves su comprobante sin perder la lista.
+Aprobado
+Gasto
+Cancelar
+Papelería
+$850.00
+Aprobado
+Fecha del gasto
+27 dic
+Categoría
+Otro
+De quién
+Carmen Ibarra
+Folio contable
+GAS-1-2026-12-27
+Comprobante
+Al marcarlo, queda registrado en contabilidad con su folio.
+Comprobante del pago (opcional)
+El PDF o la imagen de la transferencia.
+Tomar foto: Comprobante del pago (opcional)
+Tomar foto
+Elegir de fotos
+Elegir de fotos
+Adjuntar archivo (PDF o imagen)
+Adjuntar archivo (PDF o imagen)
+Regresar la decisión
+Eliminar gasto
+Marcar pagado

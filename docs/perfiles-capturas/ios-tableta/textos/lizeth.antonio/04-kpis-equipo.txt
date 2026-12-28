@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 3 sin leer
-3
+Notificaciones, 2 sin leer
+2
 Mi perfil
 CI
 Módulos
@@ -24,17 +24,17 @@ Carmen Ibarra
 Últimos 30 días
 100 %
 a tiempo
-Responde en, < 1 min
+Responde en, 6 min
 Responde en
-< 1 min
-Atendidas, 1 aprobada · 0 rechazadas, 1
+6 min
+Atendidas, 2 aprobadas · 0 rechazadas, 2
 Atendidas
-1 aprobada · 0 rechazadas
-1
-Esperando, la más vieja 18 min, 1
+2 aprobadas · 0 rechazadas
+2
+Esperando, nada pendiente, 0
 Esperando
-la más vieja 18 min
-1
+nada pendiente
+0
 Viáticos y vehículos: qué tan rápido los aprueba o rechaza. Meta: 4 h.
 Semana
 Mes
@@ -44,3 +44,6 @@ Esta semana
 ·
 21 – 27 dic
 Periodo siguiente
+Elige a una persona, Aquí ves sus actividades medidas sin perder la lista.
+Elige a una persona
+Aquí ves sus actividades medidas sin perder la lista.

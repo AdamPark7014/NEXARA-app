@@ -16,9 +16,9 @@ Semana
 Comidas
 Horario
 Ver otro día
-En jornada, Desde las 11:59 · 1 h 3 min, Al terminar se guardan tu foto y el lugar
+En jornada, Desde las 17:13 · 1 h 14 min, Al terminar se guardan tu foto y el lugar
 En jornada
-Desde las 11:59 · 1 h 3 min
+Desde las 17:13 · 1 h 14 min
 Al terminar se guardan tu foto y el lugar
 Comida
 Comida
@@ -26,13 +26,13 @@ Terminar jornada
 No puedo iniciar una actividad: dejar motivo
 No puedo iniciar una actividad: dejar motivo
 Entrada
-11:59
+17:13
 Fuera de sitio · 8.4 km de Oficina
 Hoy
-Entrada, Registrada, 11:59
+Entrada, Registrada, 17:13
 Entrada
 Registrada
-11:59
+17:13
 Comida, Te toca de 15:00 a 16:00, —
 Comida
 Te toca de 15:00 a 16:00

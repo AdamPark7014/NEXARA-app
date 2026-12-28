@@ -15,16 +15,9 @@ Hoy, 2
 Hoy
 2
 Ruta del día
-1, Por empezar, Cotizar accesos del Colegio Montebello, Entrega hoy 14:49, Plan 1 h, Evidencia 0 de 4, Sigue: Empezar, En tiempo
-Por empezar · en tiempo, Cotizar accesos del Colegio Montebello, AN-0008
-Por empezar · en tiempo
+Hoy
 Cotizar accesos del Colegio Montebello
-AN-0008
-Evidencia: 0 de 4 pasos
-Sigue: Empezar
-Iniciar actividad
-Iniciar actividad
-Siguen hoy
+Cotizar accesos del Colegio Montebello
 Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001), Por vencer · Colegio Montebello
 Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
 Por vencer · Colegio Montebello
@@ -37,8 +30,35 @@ Si acepta, la actividad queda a su nombre
 Anteriores, Lo que cerraste en los últimos 30 días
 Anteriores
 Lo que cerraste en los últimos 30 días
-Atrás
-Anteriores
-Anteriores
-Sin actividades anteriores
-Aquí aparece lo que cierres durante los últimos 30 días.
+Detalle de actividad
+Detalle de actividad
+Cotizar accesos del Colegio Montebello
+En curso
+Administrativa · Folio AN-0008
+Detalle
+Evidencias
+Historial
+Indicaciones generales, Con el precio de esta semana.
+Indicaciones generales
+Con el precio de esta semana.
+Empezar
+Empezar
+dom 27 dic, 17:47
+Evidencia de lo que hiciste
+2
+Evidencia de lo que hiciste
+Documentos
+PDF, Excel, Word o PowerPoint
+Adjuntar archivo
+Adjuntar archivo
+Formulario
+3
+Formulario
+Terminar
+4
+Terminar
+Tomar foto
+Tomar foto
+Adjuntar foto
+Pausar
+Pausar

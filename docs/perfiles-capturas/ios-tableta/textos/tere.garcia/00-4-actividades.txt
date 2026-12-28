@@ -35,10 +35,10 @@ Libres, 0, nadie por ahora
 libres
 Qué actividades ver: Todas
 Necesitan algo
-Ana Solís, Sin actividad hace 23 min
+Ana Solís, Sin actividad hace 17 min
 AS
 Ana Solís
-Sin actividad hace 23 min
+Sin actividad hace 17 min
 Escribir a Ana Solís
 Trabajando
 Ver tiempos
@@ -68,6 +68,41 @@ Jorge Luna
 Levantamiento del Plantel Norte
 Ligar a cliente o proyecto
 Ver 3 más
-Elige una actividad, Aquí ves su detalle sin perder la lista.
-Elige una actividad
-Aquí ves su detalle sin perder la lista.
+Ana Solís
+Ana Solís
+Ingeniera de soporte
+Sin actividad
+Escribir
+Escribir
+Hoy
+Semana
+Mes
+Hoy
+A tiempo
+—
+0/0 cerradas
+Eficiencia
+—
+plan 0 min · real 0 min
+Productividad
+0 %
+0 min de 17 min
+Cerradas
+0/0
+ninguna rechazada
+Entrada hoy
+Tiempo en sitio
+En actividad
+17:15
+17 min
+—
+Entrada registrada
+Desde la entrada
+Sin actividad
+Actividad en curso
+Sin actividad abierta en este momento.
+Historial de actividades
+Hoy
+Sin historial todavía
+Aquí aparecen las actividades que esta persona vaya cerrando.
+Asignar actividad

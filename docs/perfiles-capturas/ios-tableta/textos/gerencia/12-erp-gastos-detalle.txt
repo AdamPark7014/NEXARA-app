@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 6 sin leer
-6
+Notificaciones, 5 sin leer
+5
 Mi perfil
 AV
 Módulos
@@ -13,44 +13,33 @@ Gastos
 Gastos
 Reporte por fechas
 $850.00
-Por aprobar
+Pagado
 Todos, 1
 Todos
 1
-Por aprobar, 1
+Por aprobar, 0
 Por aprobar
-1
+0
 Por pagar, 0
 Por pagar
 0
 Sin comprobante, 0
 Sin comprobante
 0
-Pagados, 0
+Pagados, 1
 Pagados
-0
+1
 Rechazados, 0
 Rechazados
 0
-Papelería, $850.00, Por aprobar, 27 dic
-Papelería, Otro · Carmen Ibarra, $850.00, 27 dic
+Todos los gastos
+Papelería, $850.00, Pagado, 27 dic
+Papelería, Otro · Carmen Ibarra, $850.00, 27 dic, Estado: Pagado
 Papelería
 Otro · Carmen Ibarra
 $850.00
 27 dic
-Aprobar Papelería
-Gasto
-Cancelar
-Papelería
-$850.00
-Por aprobar
-Fecha del gasto
-27 dic
-Categoría
-Otro
-De quién
-Carmen Ibarra
-Comprobante
-Eliminar gasto
-Aprobar
-Rechazar
+Pagado
+Elige un gasto, Aquí ves su comprobante sin perder la lista.
+Elige un gasto
+Aquí ves su comprobante sin perder la lista.

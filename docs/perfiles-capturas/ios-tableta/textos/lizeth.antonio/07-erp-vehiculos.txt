@@ -4,22 +4,22 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 3 sin leer
-3
+Notificaciones, 2 sin leer
+2
 Mi perfil
 CI
 Módulos
 Vehículos
 Vehículos
 Agregar
-Revisión de vehículos. Nada por revisar
+Revisión de vehículos. Sin daños por revisar · incidencias abiertas
 Revisión
-Nada por revisar
-Prestados
+Sin daños por revisar · incidencias abiertas
+Prestados y apartados
 Asignar
-Nissan NP300 blanca, Ana Solís · regresa hoy, 15:49, Estado: Por salir
+Nissan NP300 blanca, Ana Solís · regresa hoy, 21:15, Estado: Por salir
 Nissan NP300 blanca
-Ana Solís · regresa hoy, 15:49
+Ana Solís · regresa hoy, 21:15
 Por salir
 Mantenimiento y papeles, Servicios, seguro, verificación y datos de la unidad
 Mantenimiento y papeles
@@ -29,12 +29,23 @@ Toca una para sacarla o pedirla
 Toyota Hilux gris, TPD-52-31
 Toyota Hilux gris
 TPD-52-31
-Apartadas · 1
+Ya las pidió alguien · 1
 Chevrolet Tornado, TSK-77-20, Estado: Ya la pidieron
 Chevrolet Tornado
 TSK-77-20
 Ya la pidieron
-No disponibles · 1
-Nissan NP300 blanca, TRB-41-08 · apartado desde hoy, 11:55
 Nissan NP300 blanca
-TRB-41-08 · apartado desde hoy, 11:55
+Cerrar
+Ana Solís · regresa hoy, 21:15
+TRB-41-08 · Cámaras Plantel Norte
+Escribir
+Escribir
+Registrar salida, Con las fotos y el tablero
+Registrar salida
+Con las fotos y el tablero
+Extender préstamo
+Extender préstamo
+Cancelar el préstamo
+Cancelar el préstamo
+Reportar problema
+Reportar problema

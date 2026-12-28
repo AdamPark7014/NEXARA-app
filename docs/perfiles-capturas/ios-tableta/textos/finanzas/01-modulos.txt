@@ -1,8 +1,6 @@
 Volver a Inicio
 NEXARA, ir a Inicio
 NEXARA
-Buscar módulo, cliente, folio o persona
-Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
 Notificaciones, 1 sin leer
@@ -11,10 +9,9 @@ Mi perfil
 EC
 Módulos
 Módulos
-Proyectos, 1 en obra
+Proyectos, Obra y cotizaciones
 Proyectos
-1
-en obra
+Obra y cotizaciones
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
@@ -53,7 +50,5 @@ Favoritos
 Editar
 Aprobaciones, favorito
 Aprobaciones
-Lo que espera tu aprobación
 Cotizaciones, favorito
 Cotizaciones
-Propuestas y seguimiento

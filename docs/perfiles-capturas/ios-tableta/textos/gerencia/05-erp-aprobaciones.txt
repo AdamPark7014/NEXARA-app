@@ -11,55 +11,50 @@ AV
 Módulos
 Aprobaciones
 Aprobaciones
-Gastos por autorizar · 1
+Gastos por aprobar · 1
 Papelería. Carmen Ibarra · $850.00 · Otro
-Papelería, Carmen Ibarra · $850.00 · Otro, Ver o rechazar
+Papelería, Carmen Ibarra · $850.00 · Otro
 Papelería
 Carmen Ibarra · $850.00 · Otro
-Ver o rechazar
-Autorizar Papelería
 Préstamos de vehículo · 1
-Chevrolet Tornado · TSK-77-20. Pablo Nieto · 27 dic 12:05 a 16:59 · Cámaras Plantel Norte · Llevar cámaras y escalera
-Chevrolet Tornado · TSK-77-20, Pablo Nieto · 27 dic 12:05 a 16:59 · Cámaras Plantel Norte · Llevar cámaras y escalera, Ver o rechazar
+Chevrolet Tornado · TSK-77-20. Pablo Nieto · 27 dic 17:19 a 22:13 · Cámaras Plantel Norte · Llevar cámaras y escalera
+Chevrolet Tornado · TSK-77-20, Pablo Nieto · 27 dic 17:19 a 22:13 · Cámaras Plantel Norte · Llevar cámaras y escalera
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 27 dic 12:05 a 16:59 · Cámaras Plantel Norte · Llevar cámaras y escalera
-Ver o rechazar
-Aprobar Chevrolet Tornado · TSK-77-20
+Pablo Nieto · 27 dic 17:19 a 22:13 · Cámaras Plantel Norte · Llevar cámaras y escalera
 Herramienta por aprobar · 1
 Escalera de tijera. Pablo Nieto · 27 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
-Escalera de tijera, Pablo Nieto · 27 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso, Ver o rechazar
+Escalera de tijera, Pablo Nieto · 27 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
 Escalera de tijera
 Pablo Nieto · 27 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
-Ver o rechazar
-Aprobar Escalera de tijera
-Viáticos por autorizar · 1
+Viáticos por aprobar · 1
 Comida del equipo. Marco Ruiz · $480.00 · Comidas · Cámaras Plantel Norte
-Comida del equipo, Marco Ruiz · $480.00 · Comidas · Cámaras Plantel Norte, Ver o rechazar
+Comida del equipo, Marco Ruiz · $480.00 · Comidas · Cámaras Plantel Norte
 Comida del equipo
 Marco Ruiz · $480.00 · Comidas · Cámaras Plantel Norte
-Ver o rechazar
-Autorizar Comida del equipo
 Requisiciones por aprobar · 1
 REQ-000001 · Cable para Plantel Norte. Hugo Paredes · 2 Bobina UTP Cat 6
-REQ-000001 · Cable para Plantel Norte, Hugo Paredes · 2 Bobina UTP Cat 6, Ver o rechazar
+REQ-000001 · Cable para Plantel Norte, Hugo Paredes · 2 Bobina UTP Cat 6
 REQ-000001 · Cable para Plantel Norte
 Hugo Paredes · 2 Bobina UTP Cat 6
-Ver o rechazar
-Aprobar REQ-000001 · Cable para Plantel Norte
 Material por aprobar · 1
 80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6. Pablo Nieto · Para el acceso
-80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6, Pablo Nieto · Para el acceso, Ver o rechazar
+80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6, Pablo Nieto · Para el acceso
 80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
 Pablo Nieto · Para el acceso
-Ver o rechazar
-Aprobar 80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
 Evidencias por revisar
 1 de otro equipo
 Instalar 4 cámaras en el acceso, Se ve bien, falta el visto bueno
-Pablo Nieto · enviada hace 11 min
+Pablo Nieto · enviada hace 10 min
 Instalar 4 cámaras en el acceso
 Se ve bien, falta el visto bueno
-Pablo Nieto · enviada hace 11 min
-Elige qué revisar, Aquí ves el detalle sin perder la lista.
-Elige qué revisar
-Aquí ves el detalle sin perder la lista.
+Pablo Nieto · enviada hace 10 min
+Por decidir
+Por decidir
+Papelería
+$850.00
+Carmen Ibarra
+Lo pide
+Otro
+Detalle
+Rechazar
+Aprobar
