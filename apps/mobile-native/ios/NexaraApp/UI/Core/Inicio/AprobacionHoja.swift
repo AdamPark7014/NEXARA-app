@@ -218,11 +218,7 @@ struct AprobacionHoja: View {
                 .lineLimit(2...5)
                 .font(NxV2Type.cuerpo)
                 .padding(12)
-                .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: NxRadius.campo, style: .continuous)
-                        .strokeBorder(NxColors.campo, lineWidth: 1)
-                )
+                .modifier(NxFondoDeCampo())
                 .focused($enfocado)
                 .submitLabel(.done)
                 .accessibilityIdentifier("aprobacion-hoja-motivo")

@@ -379,7 +379,7 @@ struct GastosView: View {
         .sheet(isPresented: $altaAbierta, onDismiss: { modelo.errorAccion = nil }) {
             HojaDeAltaDeGasto(modelo: modelo, onCerrar: { altaAbierta = false })
         }
-        .modifier(ConfirmarAprobacionDeGasto(porAprobar: $porAprobar) { modelo.autorizar($0) })
+        .modifier(ConfirmarAprobacionDeGasto(porAprobar: $porAprobar, onVer: { abierto = GastoHojaClave(id: $0.id) }) { modelo.autorizar($0) })
         .nxHojaODetalle(
             item: $abierto,
             id: { modelo.gasto(clave: $0.id)?.idServidor },
@@ -523,6 +523,8 @@ struct GastoHojaClave: Identifiable, Hashable {
 /// «¿Aprobar $1,250.00?» con el concepto: la única confirmación de aprobar desde la fila (capataz 13-12).
 private struct ConfirmarAprobacionDeGasto: ViewModifier {
     @Binding var porAprobar: Gasto?
+    /// Abre el gasto con su comprobante, para verlo antes de decidir.
+    let onVer: (Gasto) -> Void
     let onAprobar: (Int) -> Void
 
     private var titulo: String {
@@ -545,6 +547,10 @@ private struct ConfirmarAprobacionDeGasto: ViewModifier {
                 NxHaptics.exito()
                 if let id = gasto.idServidor { onAprobar(id) }
                 porAprobar = nil
+            }
+            Button(GastosRules.sinComprobante(gasto) ? "Ver el gasto" : "Ver el comprobante") {
+                porAprobar = nil
+                onVer(gasto)
             }
             Button("Cancelar", role: .cancel) { porAprobar = nil }
         } message: { (gasto: Gasto) in

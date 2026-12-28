@@ -119,13 +119,12 @@ struct PerfilPremiumNumeros: View {
             VStack(alignment: .leading, spacing: NxSpacing.s) {
                 HStack(spacing: NxSpacing.m) {
                     ForEach(0..<3, id: \.self) { _ in
-                        VStack(spacing: 6) {
-                            NxSkeletonBlock(height: 64, cornerRadius: 32)
-                                .frame(width: 64)
-                            NxSkeletonBlock(height: 12)
+                        // La forma de lo que llega: tres cifras planas, no los anillos de antes.
+                        VStack(alignment: .leading, spacing: 6) {
+                            NxSkeletonBlock(height: 26).frame(width: 56)
                             NxSkeletonBlock(height: 12)
                         }
-                        .frame(maxWidth: .infinity)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
             }

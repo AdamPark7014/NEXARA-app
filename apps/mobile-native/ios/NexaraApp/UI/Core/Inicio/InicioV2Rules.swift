@@ -292,14 +292,14 @@ enum InicioV2Rules {
     static func cifrasDelEquipo(actual: KpisEquipoResumen?, anterior: KpisEquipoResumen?) -> [Cifra] {
         var salida: [Cifra] = []
         if let desempeno = InicioCeoRules.desempeno(actual), let indice = desempeno.indicePct,
-           // Un 0 con casi nada medido no es la nota del equipo: no se enseña.
-           !(indice == 0 && desempeno.provisional) {
+           // Con casi nada medido no es la nota del equipo («85 de 100» junto a «aún nadie junta 3 medidas»): no se enseña.
+           !desempeno.provisional {
             let previo = InicioCeoRules.desempeno(anterior)?.indicePct
             salida.append(Cifra(
                 clave: "indice",
                 etiqueta: "Índice del equipo",
                 valor: "\(indice)",
-                pie: desempeno.provisional ? "Últimos 7 días, con pocas entregas" : "Últimos 7 días",
+                pie: "Últimos 7 días",
                 comparacion: comparar(indice, previo)
             ))
         }

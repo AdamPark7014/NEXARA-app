@@ -290,8 +290,8 @@ private fun Cifras(ceo: CeoInicio, onPizarra: () -> Unit, onDesempeno: (() -> Un
     val desempeno = InicioCeoRules.desempeno(ceo.kpis)
     val anterior = InicioCeoRules.desempeno(ceo.kpisAnterior)
     val equipo = InicioCeoRules.equipoHoy(ceo.equipo.orEmpty())
-    // Un 0 con casi nada medido no es la nota del equipo: no se enseña.
-    val indice = desempeno?.indicePct?.takeUnless { it == 0 && desempeno.provisional }
+    // Con casi nada medido no es la nota del equipo («85 de 100» junto a «aún nadie junta 3 medidas»): no se enseña.
+    val indice = desempeno?.takeUnless { it.provisional }?.indicePct
     val deltaIndice = InicioV2Rules.comparar(indice, anterior?.indicePct)
     if (indice == null && equipo == null) return
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
@@ -310,7 +310,7 @@ private fun Cifras(ceo: CeoInicio, onPizarra: () -> Unit, onDesempeno: (() -> Un
             CeldaCifra(
                 etiqueta = "Índice del equipo",
                 valor = "$indice",
-                pie = if (desempeno.provisional) "de 100 · pocas entregas" else "de 100 · 7 días",
+                pie = "de 100 · 7 días",
                 delta = deltaIndice,
                 modifier = Modifier.weight(1f),
                 onClick = onDesempeno,
@@ -556,8 +556,8 @@ private fun CifrasFilas(ceo: CeoInicio, onEquipo: () -> Unit, onDesempeno: (() -
     val desempeno = InicioCeoRules.desempeno(ceo.kpis)
     val anterior = InicioCeoRules.desempeno(ceo.kpisAnterior)
     val equipo = InicioCeoRules.equipoHoy(ceo.equipo.orEmpty())
-    // Un 0 con casi nada medido no es la nota del equipo: no se enseña.
-    val indice = desempeno?.indicePct?.takeUnless { it == 0 && desempeno.provisional }
+    // Con casi nada medido no es la nota del equipo («85 de 100» junto a «aún nadie junta 3 medidas»): no se enseña.
+    val indice = desempeno?.takeUnless { it.provisional }?.indicePct
     val entregas = ceo.kpis?.equipo?.totales?.entregas
     val aTiempo = KpisEquipoRules.pctATiempo(entregas)
     if (indice == null && equipo == null && aTiempo == null) return
@@ -578,7 +578,7 @@ private fun CifrasFilas(ceo: CeoInicio, onEquipo: () -> Unit, onDesempeno: (() -
             NxFilaMaqueta(
                 titulo = "Índice del equipo",
                 modifier = aDesempeno,
-                subtitulo = delta?.texto ?: (if (desempeno.provisional) "Últimos 7 días, con pocas entregas" else "Últimos 7 días"),
+                subtitulo = delta?.texto ?: "Últimos 7 días",
                 colorSubtitulo = when (delta?.sube) { true -> c.successText; false -> c.dangerText; null -> c.muted },
                 izquierda = { NxIconoTintado("desempeno") },
                 derecha = { NxValorFila("$indice", nota = "de 100") },

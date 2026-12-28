@@ -279,11 +279,7 @@ struct ActivityOutlinedField: View {
                 .lineLimit(max(1, minLines)...max(6, minLines))
                 .padding(.horizontal, 14)
                 .padding(.vertical, 12)
-                .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: NxRadius.campo, style: .continuous)
-                        .strokeBorder(isError ? NxColors.danger : NxColors.campo, lineWidth: 1)
-                )
+                .modifier(NxFondoDeCampo(error: isError))
                 .disabled(!enabled)
             if let supporting, !supporting.isEmpty {
                 Text(supporting)

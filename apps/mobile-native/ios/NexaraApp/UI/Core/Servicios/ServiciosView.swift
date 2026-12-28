@@ -577,11 +577,7 @@ struct ServicioTicketView: View {
                     .foregroundStyle(NxColors.fg)
                     .tint(NxColors.brand)
                     .padding(12)
-                    .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: NxRadius.campo, style: .continuous)
-                            .strokeBorder(NxColors.campo, lineWidth: 1)
-                    )
+                    .modifier(NxFondoDeCampo())
                     .onChange(of: nota) { _, v in if v.count > 600 { nota = String(v.prefix(600)) } }
                 if let falta {
                     Text(falta).font(NxType.bodySmall).foregroundStyle(NxColors.warningText)

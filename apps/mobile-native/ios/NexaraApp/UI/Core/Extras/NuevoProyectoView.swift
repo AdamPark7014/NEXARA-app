@@ -174,21 +174,20 @@ struct ElegirEnMenu<Opciones: View>: View {
                     Image(systemName: "chevron.down").font(NxType.bodySmall).foregroundStyle(NxColors.muted)
                 }
                 .padding(.horizontal, 16)
+                .padding(.top, descansa ? 0 : 17)
                 .frame(maxWidth: .infinity, minHeight: 56)
-                .overlay(RoundedRectangle(cornerRadius: NxRadius.campo, style: .continuous).strokeBorder(NxColors.campo, lineWidth: 1))
+                .modifier(NxFondoDeCampo())
                 .contentShape(Rectangle())
             }
             .accessibilityLabel("\(etiqueta): \(valor ?? vacio)")
-            // Con algo elegido, la etiqueta va sobre el contorno, como en los demás campos.
+            // Con algo elegido, la etiqueta sube en chico dentro del campo, como en los demás.
             if !descansa {
                 Text(etiqueta)
                     .font(.system(size: 12))
                     .foregroundStyle(NxColors.muted)
                     .lineLimit(1)
-                    .padding(.horizontal, 4)
-                    .background(fondoEtiqueta)
-                    .padding(.leading, 12)
-                    .offset(y: -8)
+                    .padding(.leading, 16)
+                    .offset(y: 8)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }

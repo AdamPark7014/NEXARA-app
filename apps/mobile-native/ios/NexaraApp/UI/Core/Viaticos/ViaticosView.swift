@@ -104,6 +104,8 @@ struct ViaticosView: View {
         }
         // «Por recibir» y «Por aprobar» ya los dicen los pasos, con su importe.
         .filter { !NxCifraCompacta.vacia($0.valor) && (base.isEmpty || $0.id == "Tienes para gastar") }
+        // Si es lo mismo que ya dice «Por comprobar», no se repite la cifra.
+        .filter { cifra in !pasos.contains { $0.cuantos > 0 && Dinero.pesos($0.centavos) == cifra.valor } }
     }
 
     private var enLista: Bool { actual == .equipo || actual == .mios }

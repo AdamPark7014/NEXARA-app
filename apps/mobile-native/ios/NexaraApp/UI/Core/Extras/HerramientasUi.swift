@@ -54,10 +54,8 @@ struct HerrFilaDePastillas: View {
     }
 }
 
-/// `OutlinedTextField` de Material 3: contorno de 1 (2 de marca con foco), radio 6,
-/// etiqueta que sube al borde al escribir, `placeholder` solo con foco y texto de
-/// apoyo debajo. `fondo` es el color de lo que hay detrás (tapa el filo bajo la
-/// etiqueta, como el hueco que deja Android).
+/// Campo con la etiqueta dentro, que sube en chico al escribir; `placeholder` solo con foco y texto de apoyo debajo.
+/// `fondo` no se usa desde el 28-12-2026 (la etiqueta ya no corta el borde).
 struct HerrCampoContorno: View {
     let etiqueta: String
     @Binding var texto: String
@@ -102,11 +100,6 @@ struct HerrCampoContorno: View {
 
     private var flotando: Bool { enfocado || !texto.isEmpty }
 
-    private var borde: Color {
-        if !habilitado { return NxColors.fg.opacity(0.12) }
-        return enfocado ? NxColors.brand : NxColors.campo
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             ZStack(alignment: .topLeading) {
@@ -115,21 +108,16 @@ struct HerrCampoContorno: View {
                     .foregroundStyle(NxColors.fg)
                     .tint(NxColors.brand)
                     .padding(.horizontal, 16)
-                    .padding(.vertical, 16)
+                    .padding(.top, flotando ? 25 : 16)
+                    .padding(.bottom, flotando ? 8 : 16)
                     .frame(maxWidth: .infinity, minHeight: 56, alignment: .topLeading)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
-                            .strokeBorder(borde, lineWidth: enfocado ? 2 : 1)
-                    )
+                    .modifier(NxFondoDeCampo(enfocado: enfocado))
                 Text(etiqueta)
                     .font(flotando ? NxType.bodySmall : NxType.bodyLarge)
                     .foregroundStyle(enfocado ? NxColors.brandText : NxColors.muted)
                     .lineLimit(1)
-                    .padding(.horizontal, 4)
-                    .background(flotando ? fondo : Color.clear)
-                    .padding(.leading, 12)
-                    .padding(.trailing, 12)
-                    .offset(y: flotando ? -8 : 16)
+                    .padding(.horizontal, 16)
+                    .offset(y: flotando ? 8 : 16)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
@@ -146,6 +134,7 @@ struct HerrCampoContorno: View {
             }
         }
         .disabled(!habilitado)
+        .opacity(habilitado ? 1 : 0.6)
     }
 
     @ViewBuilder

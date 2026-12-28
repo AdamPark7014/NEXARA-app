@@ -158,7 +158,7 @@ enum PerfilPremiumRules {
                         clave: "actividades",
                         valor: "0",
                         titulo: "Actividades",
-                        pie: "sin plazos este mes",
+                        pie: "con plazo este mes",
                         fraccion: 0
                     )
                 )

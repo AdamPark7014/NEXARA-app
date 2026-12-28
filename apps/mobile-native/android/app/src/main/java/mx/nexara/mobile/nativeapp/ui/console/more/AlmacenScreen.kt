@@ -581,7 +581,7 @@ internal fun <T> ListaDeAlmacen(elementos: List<T>, fila: @Composable (T) -> Uni
 
 /** El nombre a la izquierda y su chip a la derecha: así abren las dos clases de fila. */
 @Composable
-internal fun TituloConChip(titulo: String, chip: String, tono: NxTone) {
+internal fun TituloConChip(titulo: String, chip: String?, tono: NxTone) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -595,7 +595,7 @@ internal fun TituloConChip(titulo: String, chip: String, tono: NxTone) {
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        NxStatusChip(chip, tono)
+        if (chip != null) NxStatusChip(chip, tono)
     }
 }
 
@@ -650,7 +650,8 @@ private fun FilaDeExistencia(nivel: StockLevelDto, onBorrar: (() -> Unit)? = nul
     val (estado, tono) = when {
         AlmacenRules.agotado(nivel) -> "Agotado" to NxTone.Danger
         AlmacenRules.bajoMinimo(nivel) -> "Bajo mínimo" to NxTone.Warning
-        else -> "En existencia" to NxTone.Success
+        // Lo normal no lleva chip: «En existencia» en cada renglón tapaba al que sí pide algo.
+        else -> null to NxTone.Success
     }
     val toque = if (onAbrir != null) Modifier.clickable(onClickLabel = "Ver el producto", onClick = onAbrir) else Modifier
     Column(Modifier.fillMaxWidth().nxRenglonAbierto(nivel.id).then(toque).padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

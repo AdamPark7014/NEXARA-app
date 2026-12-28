@@ -225,7 +225,9 @@ fun ViaticosScreen(
                         NxEncabezadoDeModulo(
                             cifras = if (enEquipo) emptyList() else state.saldo?.let { SaldoViaticosRules.cifras(it) }.orEmpty()
                                 // «Por recibir» y «Por aprobar» ya los dicen los pasos, con su importe.
-                                .filter { base.isEmpty() || it.clave == "paraGastar" },
+                                .filter { base.isEmpty() || it.clave == "paraGastar" }
+                                // Si es lo mismo que ya dice «Por comprobar», no se repite la cifra.
+                                .filter { cifra -> pasos.none { it.cuantos > 0 && "$" + Dinero.formatear(it.centavos) == cifra.valor } },
                             consulta = if (base.isNotEmpty()) consulta else null,
                             onConsulta = { consulta = it },
                             placeholderBusqueda = if (enEquipo) "Persona, motivo o monto" else "Motivo, proyecto o monto",

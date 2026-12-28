@@ -137,6 +137,7 @@ struct CampoQueAbre: View {
     let mostrado: String
     let icono: String
     let vacio: String
+    /// Sin uso desde que la etiqueta va dentro del campo (28-12-2026); se conserva para no tocar a quien lo llama.
     var fondoEtiqueta: Color = NxColors.card
     var onLimpiar: (() -> Void)? = nil
     let onAbrir: () -> Void
@@ -153,6 +154,7 @@ struct CampoQueAbre: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, arriba ? 17 : 0)
                 if let onLimpiar {
                     Button(action: onLimpiar) {
                         Image(systemName: "xmark")
@@ -178,17 +180,12 @@ struct CampoQueAbre: View {
                 .font(.system(size: arriba ? 12 : 16, weight: .regular))
                 .foregroundStyle(NxColors.muted)
                 .lineLimit(1)
-                .padding(.horizontal, arriba ? 4 : 0)
-                .background(arriba ? fondoEtiqueta : Color.clear)
-                .padding(.leading, arriba ? 12 : 16)
-                .offset(y: arriba ? -8 : 18)
+                .padding(.leading, 16)
+                .offset(y: arriba ? 8 : 18)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
-        .background(
-            RoundedRectangle(cornerRadius: NxRadius.campo, style: .continuous)
-                .strokeBorder(NxColors.campo, lineWidth: 1)
-        )
+        .modifier(NxFondoDeCampo())
         .opacity(habilitado ? 1 : 0.5)
         .contentShape(Rectangle())
         .onTapGesture { if habilitado { onAbrir() } }

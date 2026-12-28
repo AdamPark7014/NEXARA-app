@@ -284,17 +284,34 @@ struct SpinnerDeBoton: View {
     }
 }
 
-// MARK: - Campo delineado (Material 3 `OutlinedTextField`)
+// MARK: - Campo de texto
 
-/// Marco del `OutlinedTextField`: radio 6, contorno #CBD5E1 (2 de marca con
-/// foco, rojo con error) y la etiqueta que sube al borde cuando hay foco o
-/// texto. Sin foco ni texto, la etiqueta va dentro como pista.
+/// El fondo de todos los campos de iPhone (texto, importe, fecha y hora): relleno suave como los de Ajustes, y no el contorno
+/// con la etiqueta cortando el borde, que es de Android. El relleno deja pasar lo de atrás: sirve en tarjeta, hoja y pantalla.
+struct NxFondoDeCampo: ViewModifier {
+    var enfocado = false
+    var error = false
+
+    func body(content: Content) -> some View {
+        let forma = RoundedRectangle(cornerRadius: NxRadius.campo, style: .continuous)
+        content
+            .background(NxColors.campo.opacity(0.16), in: forma)
+            .overlay {
+                forma.strokeBorder(
+                    error ? NxColors.danger : (enfocado ? NxColors.brand : NxColors.border),
+                    lineWidth: enfocado || error ? 1.5 : 1
+                )
+            }
+    }
+}
+
+/// Marco de un campo: sin foco ni texto la etiqueta va dentro como pista; con foco o texto sube, en chico, dentro del campo.
 struct MarcoDelineado<Contenido: View>: View {
     let etiqueta: String
     let enfocado: Bool
     let vacio: Bool
     var error: Bool = false
-    /// Color detrás de la etiqueta flotante: el de lo que rodea al campo.
+    /// Sin uso desde que la etiqueta va dentro del campo (28-12-2026); se conserva para no tocar a quien lo llama.
     var fondo: Color = NxColors.surface
     /// Dónde empieza la pista de dentro (después del «$» de un importe).
     var inicioPista: CGFloat = 16
@@ -332,24 +349,18 @@ struct MarcoDelineado<Contenido: View>: View {
     var body: some View {
         contenido
             .padding(.horizontal, 16)
-            .padding(.vertical, 16)
+            .padding(.top, flota ? 25 : 16)
+            .padding(.bottom, flota ? 8 : 16)
             .frame(maxWidth: .infinity, minHeight: minAlto, alignment: .leading)
-            .overlay {
-                RoundedRectangle(cornerRadius: NxRadius.campo, style: .continuous)
-                    .strokeBorder(
-                        error ? NxColors.danger : (enfocado ? NxColors.brand : NxColors.campo),
-                        lineWidth: enfocado || error ? 2 : 1
-                    )
-            }
+            .modifier(NxFondoDeCampo(enfocado: enfocado, error: error))
             .overlay(alignment: .topLeading) {
                 if flota {
                     Text(etiqueta)
                         .font(.system(size: 12, weight: .regular))
                         .foregroundStyle(tinta)
                         .lineLimit(1)
-                        .padding(.horizontal, 4)
-                        .background(fondo)
-                        .offset(x: 12, y: -8)
+                        .padding(.leading, 16)
+                        .padding(.top, 8)
                         .accessibilityHidden(true)
                 } else {
                     Text(etiqueta)

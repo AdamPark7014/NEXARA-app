@@ -117,7 +117,8 @@ struct NxOutlinedCampo: View {
                 .autocorrectionDisabled(!autocorrect)
                 .textContentType(contentType)
                 .padding(.horizontal, 16)
-                .padding(.vertical, 16)
+                .padding(.top, arriba ? 25 : 16)
+                .padding(.bottom, arriba ? 8 : 16)
                 .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
                 .accessibilityLabel(label)
 
@@ -125,17 +126,12 @@ struct NxOutlinedCampo: View {
                 .font(.system(size: arriba ? 12 : 16, weight: .regular))
                 .foregroundStyle(focused ? NxColors.brandText : NxColors.muted)
                 .lineLimit(1)
-                .padding(.horizontal, arriba ? 4 : 0)
-                .background(arriba ? fondoEtiqueta : Color.clear)
-                .padding(.leading, arriba ? 12 : 16)
-                .offset(y: arriba ? -8 : 18)
+                .padding(.leading, 16)
+                .offset(y: arriba ? 8 : 18)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
-        .background(
-            RoundedRectangle(cornerRadius: NxRadius.campo, style: .continuous)
-                .strokeBorder(focused ? NxColors.brand : NxColors.campo, lineWidth: focused ? 2 : 1)
-        )
+        .modifier(NxFondoDeCampo(enfocado: focused))
         .contentShape(Rectangle())
         .onTapGesture { focused = true }
         .animation(.easeOut(duration: 0.15), value: arriba)

@@ -11,9 +11,7 @@ import SwiftUI
 
 // MARK: - Campo con contorno
 
-/// `OutlinedTextField` de Material 3: contorno de 1 (#CBD5E1), 2 de marca con
-/// foco, radio 6, etiqueta que flota sobre el borde al escribir y texto de
-/// ayuda o de error debajo.
+/// Campo con la etiqueta dentro, que sube en chico al escribir, y texto de ayuda o de error debajo.
 struct FinanzasCampoContorno: View {
     let etiqueta: String
     @Binding var texto: String
@@ -23,17 +21,12 @@ struct FinanzasCampoContorno: View {
     var multilinea: Bool = false
     var lineasMinimas: Int = 1
     var habilitado: Bool = true
-    /// Color de lo que hay detrás: la etiqueta flotante lo usa para «cortar» el borde.
+    /// Sin uso desde que la etiqueta va dentro del campo (28-12-2026); se conserva para no tocar a quien lo llama.
     var fondo: Color = NxColors.card
 
     @FocusState private var foco: Bool
 
     private var flotante: Bool { foco || !texto.isEmpty }
-
-    private var colorBorde: Color {
-        if error != nil { return NxColors.danger }
-        return foco ? NxColors.brand : NxColors.campo
-    }
 
     private var colorEtiqueta: Color {
         if error != nil { return NxColors.dangerText }
@@ -50,12 +43,10 @@ struct FinanzasCampoContorno: View {
                     .focused($foco)
                     .disabled(!habilitado)
                     .padding(.horizontal, 16)
-                    .padding(.vertical, 16)
+                    .padding(.top, flotante ? 25 : 16)
+                    .padding(.bottom, flotante ? 8 : 16)
                     .frame(maxWidth: .infinity, minHeight: 56, alignment: .topLeading)
-                    .background(
-                        RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
-                            .strokeBorder(colorBorde, lineWidth: foco || error != nil ? 2 : 1)
-                    )
+                    .modifier(NxFondoDeCampo(enfocado: foco, error: error != nil))
                 etiquetaFlotante
             }
             .contentShape(Rectangle())
@@ -100,9 +91,8 @@ struct FinanzasCampoContorno: View {
                 .font(.system(size: 12))
                 .foregroundStyle(colorEtiqueta)
                 .lineLimit(1)
-                .padding(.horizontal, 4)
-                .background(fondo)
-                .offset(x: 12, y: -7)
+                .padding(.leading, 16)
+                .padding(.top, 8)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         } else {

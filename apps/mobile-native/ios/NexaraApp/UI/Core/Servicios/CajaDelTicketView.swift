@@ -260,10 +260,6 @@ private struct CampoCaja: ViewModifier {
             .tint(NxColors.brand)
             .padding(12)
             .frame(minHeight: NxMetrics.minTap)
-            .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: NxRadius.campo, style: .continuous)
-                    .strokeBorder(NxColors.campo, lineWidth: 1)
-            )
+            .modifier(NxFondoDeCampo())
     }
 }

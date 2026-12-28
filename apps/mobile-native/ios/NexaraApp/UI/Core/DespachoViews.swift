@@ -415,8 +415,7 @@ struct ReprogramarDespachoInline: View {
     }
 }
 
-/// Campo de texto con contorno y etiqueta (Android `OutlinedTextField`): radio 12,
-/// filo #CBD5E1 (2 de marca con foco), etiqueta 12 gris arriba.
+/// Campo de texto con su etiqueta chica arriba.
 struct ActividadesCampoTexto: View {
     let etiqueta: String
     var placeholder: String = ""
@@ -443,11 +442,6 @@ struct ActividadesCampoTexto: View {
         self.error = error
     }
 
-    private var filo: Color {
-        if error { return NxColors.danger }
-        return foco ? NxColors.brand : NxColors.campo
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(etiqueta)
@@ -469,11 +463,7 @@ struct ActividadesCampoTexto: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 14)
             .frame(minHeight: 52, alignment: .topLeading)
-            .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-                    .strokeBorder(filo, lineWidth: foco || error ? 2 : 1)
-            )
+            .modifier(NxFondoDeCampo(enfocado: foco, error: error))
             .accessibilityLabel(etiqueta)
         }
     }

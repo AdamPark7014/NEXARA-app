@@ -114,10 +114,7 @@ struct CampoVehiculo: View {
             .tint(NxColors.brand)
             .padding(.horizontal, 12)
             .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
-            .overlay {
-                RoundedRectangle(cornerRadius: radioCampo, style: .continuous)
-                    .strokeBorder(enfocado ? NxColors.brand : NxColors.campo, lineWidth: enfocado ? 2 : 1)
-            }
+            .modifier(NxFondoDeCampo(enfocado: enfocado))
             .contentShape(Rectangle())
             .onTapGesture { if habilitado { enfocado = true } }
         }
@@ -137,11 +134,7 @@ struct CampoSinImporte: View {
                 .foregroundStyle(NxColors.fg2)
                 .padding(.horizontal, 12)
                 .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
-                .background(NxColors.sunken, in: RoundedRectangle(cornerRadius: radioCampo, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: radioCampo, style: .continuous)
-                        .strokeBorder(NxColors.campo, lineWidth: 1)
-                }
+                .modifier(NxFondoDeCampo())
         }
     }
 }
@@ -175,10 +168,7 @@ struct CampoNivelGasolina: View {
                 .padding(.horizontal, 12)
                 .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
                 .contentShape(Rectangle())
-                .overlay {
-                    RoundedRectangle(cornerRadius: radioCampo, style: .continuous)
-                        .strokeBorder(NxColors.campo, lineWidth: 1)
-                }
+                .modifier(NxFondoDeCampo())
             }
             .disabled(!habilitado)
             .accessibilityLabel("Gasolina")

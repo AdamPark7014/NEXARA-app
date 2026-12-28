@@ -583,7 +583,7 @@ private enum AbiertoEnAlmacen: Identifiable, Hashable {
 }
 
 /// Una existencia en dos renglones —el nombre y «Quedan 2 · mínimo 5 · Bodega central»— con su chip de
-/// estado («Agotado», «Bajo mínimo», «En existencia») y, si hay punto de reorden, la barra de nivel de un
+/// estado («Agotado», «Bajo mínimo») y, si hay punto de reorden, la barra de nivel de un
 /// solo color con su número.
 private struct FilaDeExistencia: View {
     let nivel: StockNivel
@@ -592,7 +592,8 @@ private struct FilaDeExistencia: View {
 
     var body: some View {
         let tono: NxTone = nivel.agotado ? .danger : (nivel.bajoMinimo ? .warning : .success)
-        let estado = nivel.agotado ? "Agotado" : (nivel.bajoMinimo ? "Bajo mínimo" : "En existencia")
+        // Lo normal no lleva chip: «En existencia» en cada renglón tapaba al que sí pide algo.
+        let estado: String? = nivel.agotado ? "Agotado" : (nivel.bajoMinimo ? "Bajo mínimo" : nil)
         MoreTarjeta(onClick: onAbrir) {
             VStack(alignment: .leading, spacing: NxSpacing.xs) {
                 HStack(spacing: NxSpacing.s) {
@@ -601,7 +602,7 @@ private struct FilaDeExistencia: View {
                         .foregroundStyle(NxColors.fg)
                         .lineLimit(2)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    NxStatusChip(text: estado, tone: tono)
+                    if let estado { NxStatusChip(text: estado, tone: tono) }
                     if let onBorrar {
                         NxMasDeFila(de: nivel.titulo, titulo: "Borrar para siempre", accion: onBorrar)
                     }

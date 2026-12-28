@@ -375,7 +375,10 @@ fun GastosScreen(vm: GastosViewModel = viewModel()) {
                     gasto.id?.let { vm.autorizar(it) }
                 }) { Text("Aprobar", color = NxColors.BrandDark) }
             },
-            dismissButton = { TextButton(onClick = { porAprobar = null }) { Text("Cancelar") } },
+            // Tocar fuera cancela; aquí, lo que hace falta para decidir: verlo antes.
+            dismissButton = {
+                TextButton(onClick = { porAprobar = null; abiertoId = gasto.id }) { Text(if (GastosRules.sinComprobante(gasto)) "Ver el gasto" else "Ver el comprobante") }
+            },
         )
     }
 

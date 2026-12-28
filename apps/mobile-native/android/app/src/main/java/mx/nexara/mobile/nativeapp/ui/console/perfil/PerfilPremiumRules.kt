@@ -123,7 +123,7 @@ object PerfilPremiumRules {
             val medidas = a.medidas ?: 0
             val terminadas = a.terminadas ?: 0
             salida += if (medidas <= 0) {
-                NumeroMes("actividades", "0", "Actividades", "sin plazos este mes", 0f)
+                NumeroMes("actividades", "0", "Actividades", "con plazo este mes", 0f)
             } else {
                 NumeroMes(
                     "actividades", terminadas.toString(), if (terminadas == 1) "Actividad" else "Actividades",
