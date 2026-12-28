@@ -2,8 +2,6 @@ Módulos
 Viáticos
 Viáticos
 Pedir viático
-$260.00
-Tienes para gastar
 Por comprobar: 1. $260.00. Te toca 1
 Por comprobar, Te toca 1, 1, $260.00
 Por comprobar

@@ -1,6 +1,7 @@
 Lunes 28 de diciembre
 Hola, Elena
-Notificaciones
+Notificaciones, 1 sin leer
+1
 Tu perfil
 EC
 Ahora · Por iniciar, Conciliar gastos de la semana, Evidencia 0 de 4, En tiempo
@@ -27,18 +28,36 @@ Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-Proyectos, Obra y cotizaciones
-Proyectos, Obra y cotizaciones
+En jornada desde 14:51
+GPS activo
+20 min
+hoy
+Comida
+Comida
+Terminar jornada
+Tu lugar, Sin lugar aún
+Tu lugar
+Sin lugar aún
+Semana
+Mes
+Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
+Mis pendientes
+Anotar
+Anotar
+Proyectos, 1 en obra
+Proyectos, 1, en obra
 Proyectos
-Obra y cotizaciones
+1
+en obra
 Servicios, Pólizas y tickets
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
-Operativo, Tareas de la oficina
-Operativo, Tareas de la oficina
+Operativo, 1 tarea
+Operativo, 1, tarea
 Operativo
-Tareas de la oficina
+1
+tarea
 Inicio
 Inicio
 Inicio

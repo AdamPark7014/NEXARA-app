@@ -3,10 +3,10 @@ Vehículos
 Vehículos
 Agregar
 Te toca decidir
-Chevrolet Tornado · TSK-77-20. Pablo Nieto · 28 dic 09:01 a 13:55 · Llevar cámaras y escalera
-Chevrolet Tornado · TSK-77-20, Pablo Nieto · 28 dic 09:01 a 13:55 · Llevar cámaras y escalera, Ver o rechazar
+Chevrolet Tornado · TSK-77-20. Pablo Nieto · 28 dic 14:01 a 18:55 · Llevar cámaras y escalera
+Chevrolet Tornado · TSK-77-20, Pablo Nieto · 28 dic 14:01 a 18:55 · Llevar cámaras y escalera, Ver o rechazar
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 28 dic 09:01 a 13:55 · Llevar cámaras y escalera
+Pablo Nieto · 28 dic 14:01 a 18:55 · Llevar cámaras y escalera
 Ver o rechazar
 Aprobar Chevrolet Tornado · TSK-77-20
 Revisión de vehículos. Sin daños por revisar
@@ -14,9 +14,9 @@ Revisión
 Sin daños por revisar
 Prestados y apartados
 Asignar
-Nissan NP300 blanca, Ana Solís · regresa hoy, 12:55, Estado: Por recoger
+Nissan NP300 blanca, Ana Solís · regresa hoy, 17:55, Estado: Por recoger
 Nissan NP300 blanca
-Ana Solís · regresa hoy, 12:55
+Ana Solís · regresa hoy, 17:55
 Por recoger
 Mantenimiento y papeles, Servicios, seguro, verificación y datos de la unidad
 Mantenimiento y papeles
@@ -26,7 +26,7 @@ Toca una para sacarla o pedirla
 Toyota Hilux gris, TPD-52-31
 Toyota Hilux gris
 TPD-52-31
-Ya las pidió alguien · 1
+Apartadas · 1
 Chevrolet Tornado, TSK-77-20, Estado: Ya la pidieron
 Chevrolet Tornado
 TSK-77-20

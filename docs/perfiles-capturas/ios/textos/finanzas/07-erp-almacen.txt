@@ -5,21 +5,17 @@ Pedir compra, Te avisamos cuando se apruebe
 Pedir compra
 Te avisamos cuando se apruebe
 4 productos
-Cable UTP Cat 6, Estado: En existencia, Hay 610 metros · Almacén central
+Cable UTP Cat 6, Hay 610 metros · Almacén central
 Cable UTP Cat 6
-En existencia
 Hay 610 metros · Almacén central
-Conector RJ45 Cat 6, Estado: En existencia, Hay 200 piezas · Almacén central
+Conector RJ45 Cat 6, Hay 200 piezas · Almacén central
 Conector RJ45 Cat 6
-En existencia
 Hay 200 piezas · Almacén central
-Cámara domo 4 MP, Estado: En existencia, Hay 6 piezas · Almacén central
+Cámara domo 4 MP, Hay 6 piezas · Almacén central
 Cámara domo 4 MP
-En existencia
 Hay 6 piezas · Almacén central
-Tubo conduit 3/4, Estado: En existencia, Hay 45 piezas · 12 reservados · Almacén central
+Tubo conduit 3/4, Hay 45 piezas · 12 reservados · Almacén central
 Tubo conduit 3/4
-En existencia
 Hay 45 piezas · 12 reservados · Almacén central
 Material para el personal, Pedir, asignar, entregar y comprobar
 Material para el personal

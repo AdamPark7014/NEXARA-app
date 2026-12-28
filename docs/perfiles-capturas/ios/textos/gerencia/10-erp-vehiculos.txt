@@ -1,7 +1,7 @@
 Módulos
 Vehículos
 Vehículos
-Asignar vehículo
+Agregar
 Periodo anterior
 Diciembre 2026
 Periodo siguiente
@@ -10,18 +10,18 @@ Revisión
 Sin daños por revisar
 Prestados y apartados
 Asignar
-Nissan NP300 blanca, Ana Solís · regresa hoy, 13:06, Estado: Por recoger
+Nissan NP300 blanca, Ana Solís · regresa hoy, 18:51, Estado: Por recoger
 Nissan NP300 blanca
-Ana Solís · regresa hoy, 13:06
+Ana Solís · regresa hoy, 18:51
 Por recoger
 Mantenimiento y papeles, Servicios, seguro, verificación y datos de la unidad
 Mantenimiento y papeles
 Servicios, seguro, verificación y datos de la unidad
 Solicitudes por aprobar · 1
-Chevrolet Tornado · TSK-77-20, Pablo Nieto, 28 dic, 09:12 → 28 dic, 14:06, Configurar el grabador, «Llevar cámaras y escalera»
+Chevrolet Tornado · TSK-77-20, Pablo Nieto, 28 dic, 14:57 → 28 dic, 19:51, Configurar el grabador, «Llevar cámaras y escalera»
 Chevrolet Tornado · TSK-77-20
 Pablo Nieto
-28 dic, 09:12 → 28 dic, 14:06
+28 dic, 14:57 → 28 dic, 19:51
 Configurar el grabador
 «Llevar cámaras y escalera»
 Rechazar

@@ -1,2 +1,16 @@
+Asa de la hoja
 Pedir vehículo
-Dar de alta unidad
+Cancelar
+Vehículo: Elige el vehículo
+Vehículo
+Actividad
+Elige la actividad
+Elige la actividad
+Sale: 28 dic, 14:30
+28 dic, 14:30
+Sale
+Regresa: 28 dic, 18:00
+28 dic, 18:00
+Regresa
+Elige el vehículo.
+Enviar solicitud
