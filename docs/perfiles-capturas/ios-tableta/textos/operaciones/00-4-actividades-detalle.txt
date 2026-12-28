@@ -21,15 +21,9 @@ Mi equipo
 3
 Traslados
 Ruta del día
-1, Por empezar, Revisar material de la semana, Entrega hoy 15:11, Plan 1 h, Evidencia 0 de 4, Sigue: Foto de inicio, En tiempo
-Por empezar · en tiempo, Revisar material de la semana, AN-0004
-Por empezar · en tiempo
+Hoy
 Revisar material de la semana
-AN-0004
-Evidencia: 0 de 4 pasos
-Sigue: Foto de inicio
-Iniciar actividad
-Iniciar actividad
+Revisar material de la semana
 Asignarme una actividad, Eliges qué y cuándo
 Asignarme una actividad
 Eliges qué y cuándo
@@ -39,8 +33,37 @@ Si acepta, la actividad queda a su nombre
 Anteriores, Lo que cerraste en los últimos 30 días
 Anteriores
 Lo que cerraste en los últimos 30 días
-Atrás
-Anteriores
-Anteriores
-Sin actividades anteriores
-Aquí aparece lo que cierres durante los últimos 30 días.
+Detalle de actividad
+Detalle de actividad
+Revisar material de la semana
+En curso
+Administrativa · Folio AN-0004
+Detalle
+Evidencias
+Historial
+Indicaciones generales, Dejarlo listo hoy y avisar si falta algo.
+Indicaciones generales
+Dejarlo listo hoy y avisar si falta algo.
+Empezar
+Empezar
+dom 27 dic, 19:16
+Evidencia de lo que hiciste
+2
+Evidencia de lo que hiciste
+Documentos
+PDF, Excel, Word o PowerPoint
+Aún no hay archivos
+Adjuntar archivo
+Adjuntar archivo
+Formulario
+3
+Formulario
+Terminar
+4
+Terminar
+Listo: Empezar. Siguiente: Evidencia de lo que hiciste
+Tomar foto
+Tomar foto
+Adjuntar foto
+Pausar
+Pausar

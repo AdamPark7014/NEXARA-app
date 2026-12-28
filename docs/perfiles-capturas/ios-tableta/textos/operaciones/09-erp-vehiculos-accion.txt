@@ -1,25 +1,18 @@
 Asa de la hoja
-Asignar vehículo
+Salida del vehículo
 Cancelar
-A quién
-Elige a la persona
-Elige a la persona
-Vehículo: Elige el vehículo
-Vehículo
-Actividad (opcional)
-Primero elige a la persona
-¿Para qué es?
-Proyecto
-Servicio
-Operativo
-Proyecto, Elegir
-Proyecto
-Elegir
-Sale: 27 dic, 13:00
-27 dic, 13:00
-Sale
-Regresa: 27 dic, 18:00
-27 dic, 18:00
-Regresa
-Elige a la persona.
-Asignar
+Exterior
+4 caras
+Por qué solo cámara
+Tomar foto: Frente
+Frente
+Tomar foto: Trasera
+Trasera
+Tomar foto: Lateral izq.
+Lateral izq.
+Tomar foto: Lateral der.
+Lateral der.
+Interior
+2 fotos
+Faltan fotos: Frente, Trasera, Lateral izq., Lateral der., Interior frente, Interior atrás
+Continuar

@@ -1,8 +1,6 @@
 Volver a Inicio
 NEXARA, ir a Inicio
 NEXARA
-Buscar módulo, cliente, folio o persona
-Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
 Notificaciones, 7 sin leer
@@ -11,18 +9,20 @@ Mi perfil
 DS
 Módulos
 Módulos
-Proyectos, Obra y cotizaciones
+Proyectos, 1 en obra
 Proyectos
-Obra y cotizaciones
+1
+en obra
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
 Comercial, Ventas y entregas
 Comercial
 Ventas y entregas
-Operativo, Tareas de la oficina
+Operativo, 5 tareas
 Operativo
-Tareas de la oficina
+5
+tareas
 Todos
 Cotizaciones, favorito
 Cotizaciones
@@ -53,3 +53,9 @@ por aprobar
 Cotizaciones, favorito
 Cotizaciones
 Propuestas y seguimiento
+En curso: Revisar material de la semana, llevas 1 minuto. Toca para abrir.
+Revisar material de la semana
+Revisar material de la semana
+1 min
+Pausar Revisar material de la semana
+Pausar

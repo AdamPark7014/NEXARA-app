@@ -18,11 +18,11 @@ Te faltan 3 actividades para entrar, Cuentan las terminadas con horas planeadas.
 Te faltan 3 actividades para entrar
 Cuentan las terminadas con horas planeadas.
 Sin lugar todavía
-Diego Santillán (tú), 0 actividades, Faltan 3
+Diego Santillán (tú), 0 actividades, Cuentan 0 de 3
 DS
 Diego Santillán (tú)
 0 actividades
-Faltan 3
+Cuentan 0 de 3
 5 más, Sin actividades terminadas
 5 más
 Sin actividades terminadas
@@ -35,3 +35,9 @@ Esta semana
 ·
 21 – 27 dic
 Periodo siguiente
+Desempeño
+DS
+Diego Santillán
+Encargado de proyectos · con Fernando Lara · 21 – 27 dic
+Sin actividades terminadas en este periodo
+Aquí salen las que se terminen con horas planeadas.

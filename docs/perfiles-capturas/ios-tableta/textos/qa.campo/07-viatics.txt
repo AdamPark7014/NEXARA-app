@@ -12,19 +12,46 @@ Módulos
 Viáticos
 Viáticos
 Pedir viático
-Paso 1, Por autorizar: 1. $350.00. Project manager y luego Dirección
-1, Por autorizar, Project manager y luego Dirección, 1, $350.00
-1
-Por autorizar
+Por aprobar: 1. $350.00. Project manager y luego Dirección
+Por aprobar, Project manager y luego Dirección, 1, $350.00
+Por aprobar
 Project manager y luego Dirección
 1
 $350.00
 Todos
-Gasolina al Plantel Norte. $350.00. Cámaras Plantel Norte. Paso 1 de 5 · Por autorizar. Por aprobar
+Gasolina al Plantel Norte. $350.00. Cámaras Plantel Norte. Por aprobar. Por aprobar
 Gasolina al Plantel Norte
 Cámaras Plantel Norte · Gasolina · 27 dic
-Paso 1 de 5 · Por autorizar
+Por aprobar
 $350.00
-Elige un viático, Aquí ves sus tickets sin perder la lista.
-Elige un viático
-Aquí ves sus tickets sin perder la lista.
+Viático
+Viático
+Gasolina al Plantel Norte
+Cámaras Plantel Norte · Gasolina · 27 dic
+Por aprobar
+Por aprobar
+Cómo va
+Solicitud
+Project manager
+Dirección
+Depósito
+Tickets
+Importes
+Solicitado
+$350.00
+Aprobado
+—
+Comprobado
+$0.00
+Saldo
+—
+Todavía no subes tickets contra este anticipo.
+Falta subir tickets por $350.00.
+Reparto entre actividades
+Todo el costo cae en una sola actividad.
+Repartir entre actividades
+Repartir entre actividades
+Editar
+Editar
+Cancelar solicitud
+Mientras nadie lo haya firmado lo corriges o lo retiras; después lo decide quien aprueba.

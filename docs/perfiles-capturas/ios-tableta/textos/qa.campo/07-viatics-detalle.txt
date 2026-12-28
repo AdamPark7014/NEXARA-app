@@ -1,30 +1,14 @@
-NEXARA, ir a Inicio
-NEXARA
-Buscar módulo, cliente, folio o persona
-Buscar módulo, cliente, folio o persona…
-Nexi y tus chats
-Cambiar a tema oscuro
-Notificaciones, 2 sin leer
-2
-Mi perfil
-PN
-Módulos
-Viáticos
-Viáticos
-Pedir viático
-Paso 1, Por autorizar: 1. $350.00. Project manager y luego Dirección
-1, Por autorizar, Project manager y luego Dirección, 1, $350.00
-1
-Por autorizar
-Project manager y luego Dirección
-1
+Asa de la hoja
+Repartir viático
+Cancelar
+Total a repartir
+Es el monto solicitado; la suma tiene que dar esto, al centavo.
+Total
 $350.00
-Por autorizar
-Gasolina al Plantel Norte. $350.00. Cámaras Plantel Norte. Por aprobar
-Gasolina al Plantel Norte
-Cámaras Plantel Norte · Gasolina · 27 dic
-Por aprobar
-$350.00
-Elige un viático, Aquí ves sus tickets sin perder la lista.
-Elige un viático
-Aquí ves sus tickets sin perder la lista.
+Repartido
+$0.00
+Faltan $350.00
+Agregar actividad
+Agregar actividad
+Agrega al menos una actividad al reparto
+Guardar

@@ -1,3 +1,6 @@
+direccion.operaciones: Inicio de tableta no trae resumen
+operaciones: Inicio de tableta no trae resumen
+qa.campo: Inicio de tableta no trae resumen
 
 Lo que tardó más de 3 segundos:
 
@@ -70,4 +73,11 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
+  14 403 GET /api/gps/team · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team
    1 503 GET /api/health · usuario - · Internal server error
+   1 403 GET /api/workflow/delegaciones/mias · usuario 8 · Tu rol (coord_operaciones) no puede acceder a GET /api/workflow/delegaciones/mias
+   1 403 GET /api/workflow/delegaciones/mias · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/workflow/delegaciones/mias
+   1 403 GET /api/stock/por-recibir · usuario 8 · No tienes permisos para esta acción
+   1 403 GET /api/stock/por-recibir · usuario 7 · No tienes permisos para esta acción
+   1 403 GET /api/gestion-viaticos/viaticos/3/comprobacion · usuario 8 · Solo quien gastó y administración ven la comprobación de este viático.
+   1 403 GET /api/gestion-viaticos/viaticos/3/comprobacion · usuario 7 · Solo quien gastó y administración ven la comprobación de este viático.

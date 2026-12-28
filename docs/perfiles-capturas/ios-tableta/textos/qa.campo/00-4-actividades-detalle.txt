@@ -15,19 +15,12 @@ Hoy, 2
 Hoy
 2
 Ruta del día
-2, Por empezar, Configurar el grabador, Entrega hoy 15:11, Plan 1 h, Evidencia 0 de 4, Sigue: Empezar, En tiempo
-Por empezar · en tiempo, Configurar el grabador, AN-0002
-Por empezar · en tiempo
-Configurar el grabador
-AN-0002
-Evidencia: 0 de 4 pasos
-Sigue: Empezar
-Iniciar actividad
-Iniciar actividad
-Siguen hoy
+Hoy
 Instalar 4 cámaras en el acceso, En revisión
 Instalar 4 cámaras en el acceso
 En revisión
+Configurar el grabador
+Configurar el grabador
 Asignarme una actividad, Eliges qué y cuándo
 Asignarme una actividad
 Eliges qué y cuándo
@@ -37,8 +30,36 @@ Si acepta, la actividad queda a su nombre
 Anteriores, Lo que cerraste en los últimos 30 días
 Anteriores
 Lo que cerraste en los últimos 30 días
-Atrás
-Anteriores
-Anteriores
-Sin actividades anteriores
-Aquí aparece lo que cierres durante los últimos 30 días.
+Detalle de actividad
+Detalle de actividad
+Configurar el grabador
+En curso
+Actividad · Folio AN-0002
+Detalle
+Evidencias
+Historial
+Indicaciones generales, Dejar el área limpia y tomar foto de cada equipo.
+Indicaciones generales
+Dejar el área limpia y tomar foto de cada equipo.
+Empezar
+Empezar
+dom 27 dic, 19:03
+Evidencia de lo que hiciste
+2
+Evidencia de lo que hiciste
+Documentos
+PDF, Excel, Word o PowerPoint
+Aún no hay archivos
+Adjuntar archivo
+Adjuntar archivo
+Formulario
+3
+Formulario
+Terminar
+4
+Terminar
+Tomar foto
+Tomar foto
+Adjuntar foto
+Pausar
+Pausar

@@ -21,15 +21,9 @@ Mi equipo
 6
 Traslados
 Ruta del día
-1, Por empezar, Plan de trabajo de mañana, Entrega hoy 15:11, Plan 1 h, Evidencia 0 de 4, Sigue: Empezar, En tiempo
-Por empezar · en tiempo, Plan de trabajo de mañana, AN-0006
-Por empezar · en tiempo
+Hoy
 Plan de trabajo de mañana
-AN-0006
-Evidencia: 0 de 4 pasos
-Sigue: Empezar
-Iniciar actividad
-Iniciar actividad
+Plan de trabajo de mañana
 Asignarme una actividad, Eliges qué y cuándo
 Asignarme una actividad
 Eliges qué y cuándo
@@ -39,8 +33,36 @@ Si acepta, la actividad queda a su nombre
 Anteriores, Lo que cerraste en los últimos 30 días
 Anteriores
 Lo que cerraste en los últimos 30 días
-Atrás
-Anteriores
-Anteriores
-Sin actividades anteriores
-Aquí aparece lo que cierres durante los últimos 30 días.
+Detalle de actividad
+Detalle de actividad
+Plan de trabajo de mañana
+En curso
+Administrativa · Folio AN-0006
+Detalle
+Evidencias
+Historial
+Indicaciones generales, Dejarlo listo hoy y avisar si falta algo.
+Indicaciones generales
+Dejarlo listo hoy y avisar si falta algo.
+Empezar
+Empezar
+dom 27 dic, 19:32
+Evidencia de lo que hiciste
+2
+Evidencia de lo que hiciste
+Documentos
+PDF, Excel, Word o PowerPoint
+Adjuntar archivo
+Adjuntar archivo
+Formulario
+3
+Formulario
+Terminar
+4
+Terminar
+Tomar foto, Adjunta el archivo de lo que hiciste o toma una foto.
+Tomar foto
+Adjunta el archivo de lo que hiciste o toma una foto.
+Adjuntar foto
+Pausar
+Pausar

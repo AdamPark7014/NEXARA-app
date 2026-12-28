@@ -11,35 +11,36 @@ DS
 Módulos
 Aprobaciones
 Aprobaciones
-Viáticos por autorizar · 1
+Viáticos por aprobar · 1
 Gasolina al Plantel Norte. Pablo Nieto · $350.00 · Gasolina · Cámaras Plantel Norte
-Gasolina al Plantel Norte, Pablo Nieto · $350.00 · Gasolina · Cámaras Plantel Norte, Ver o rechazar
+Gasolina al Plantel Norte, Pablo Nieto · $350.00 · Gasolina · Cámaras Plantel Norte
 Gasolina al Plantel Norte
 Pablo Nieto · $350.00 · Gasolina · Cámaras Plantel Norte
-Ver o rechazar
-Autorizar Gasolina al Plantel Norte
 Permisos y cambios · 2
 Permiso · Pablo Nieto. 8 ene · de 16:00 a 18:00 · Cita médica
-Permiso · Pablo Nieto, 8 ene · de 16:00 a 18:00 · Cita médica, Ver o rechazar
+Permiso · Pablo Nieto, 8 ene · de 16:00 a 18:00 · Cita médica
 Permiso · Pablo Nieto
 8 ene · de 16:00 a 18:00 · Cita médica
-Ver o rechazar
-Aprobar Permiso · Pablo Nieto
 Vacaciones · Ana Solís. Del 16 ene al 20 ene · 3 días · Viaje familiar
-Vacaciones · Ana Solís, Del 16 ene al 20 ene · 3 días · Viaje familiar, Ver o rechazar
+Vacaciones · Ana Solís, Del 16 ene al 20 ene · 3 días · Viaje familiar
 Vacaciones · Ana Solís
 Del 16 ene al 20 ene · 3 días · Viaje familiar
-Ver o rechazar
-Aprobar Vacaciones · Ana Solís
 Evidencias por revisar
 1 te toca · 1 se ve bien
 La IA sugiere; la decisión y las estrellas siguen siendo tuyas.
 Instalar 4 cámaras en el acceso, Se ve bien, falta el visto bueno
-Pablo Nieto · enviada hace 20 min
+Pablo Nieto · enviada hace 22 min
 Instalar 4 cámaras en el acceso
 Se ve bien, falta el visto bueno
-Pablo Nieto · enviada hace 20 min
+Pablo Nieto · enviada hace 22 min
 Aprobar la que se ve bien
-Elige qué revisar, Aquí ves el detalle sin perder la lista.
-Elige qué revisar
-Aquí ves el detalle sin perder la lista.
+Por decidir
+Por decidir
+Gasolina al Plantel Norte
+$350.00
+Pablo Nieto
+Lo pide
+Gasolina · Cámaras Plantel Norte
+Detalle
+Rechazar
+Aprobar

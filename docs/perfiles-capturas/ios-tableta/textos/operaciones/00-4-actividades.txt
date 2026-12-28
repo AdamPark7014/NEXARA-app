@@ -21,15 +21,9 @@ Mi equipo
 3
 Traslados
 Ruta del día
-1, Por empezar, Revisar material de la semana, Entrega hoy 15:11, Plan 1 h, Evidencia 0 de 4, Sigue: Foto de inicio, En tiempo
-Por empezar · en tiempo, Revisar material de la semana, AN-0004
-Por empezar · en tiempo
+Hoy
 Revisar material de la semana
-AN-0004
-Evidencia: 0 de 4 pasos
-Sigue: Foto de inicio
-Iniciar actividad
-Iniciar actividad
+Revisar material de la semana
 Asignarme una actividad, Eliges qué y cuándo
 Asignarme una actividad
 Eliges qué y cuándo
@@ -39,6 +33,65 @@ Si acepta, la actividad queda a su nombre
 Anteriores, Lo que cerraste en los últimos 30 días
 Anteriores
 Lo que cerraste en los últimos 30 días
-Elige una actividad, Aquí ves su detalle sin perder la lista.
-Elige una actividad
-Aquí ves su detalle sin perder la lista.
+Detalle de actividad
+Detalle de actividad
+Revisar material de la semana
+Por empezar
+Administrativa · Folio AN-0004
+Detalle
+Evidencias
+Historial
+Tiempo. 0 min de 1 h planeadas: aún sin tiempo. Evidencia 0/4
+Tiempo
+0/4
+0 min
+de 1 h planeadas
+Entrega, 27 dic
+Entrega
+27 dic
+Herramientas a ocupar
+Nadie ha dicho qué hay que llevar.
+Definir herramientas
+Pasos de evidencia
+0 de 4
+Empezar, Sigue, Estado: Sigue
+1
+Empezar
+Sigue
+Sigue
+Evidencia de lo que hiciste, Pendiente
+2
+Evidencia de lo que hiciste
+Pendiente
+Formulario, Pendiente
+3
+Formulario
+Pendiente
+Terminar, Pendiente
+4
+Terminar
+Pendiente
+Datos de la actividad
+Editar
+Qué hay que hacer
+Indicaciones
+Dejarlo listo hoy y avisar si falta algo.
+Creador, Fernando Lara
+Creador
+Fernando Lara
+Tipo, ADMINISTRATIVA
+Tipo
+ADMINISTRATIVA
+Asignar a esta actividad
+Queda apartado para la persona; al terminar, comprueba su uso.
+Asignar vehículo
+Vehículo
+Asignar viático
+Viático
+Documentos
+Opcional: PowerPoint, Excel, Word o PDF
+Aún no hay archivos
+Adjuntar archivo
+Adjuntar archivo
+Iniciar actividad
+Iniciar actividad
