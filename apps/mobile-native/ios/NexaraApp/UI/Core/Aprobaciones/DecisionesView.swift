@@ -392,7 +392,7 @@ struct FilaDeDecision: View {
         VStack(alignment: .leading, spacing: 0) {
             if soloAcciones {
                 ComprobanteDeDecision(elemento: elemento).padding(.bottom, NxSpacing.s)
-                if grupo.clave == "viaticos", NxFicha.viatico(elemento.id).seAbre {
+                if grupo.clave == .viaticos, NxFicha.viatico(elemento.id).seAbre {
                     NxRenglonFicha(etiqueta: "Ver completo", valor: DecisionesRules.tituloElemento(elemento), ficha: .viatico(elemento.id))
                 }
                 if let motivoNo = botones.motivoNo {
@@ -559,7 +559,7 @@ struct DecisionDetalleView: View {
                     if let persona = elemento.persona, !persona.isEmpty { NxFormRow(persona, detalle: "Lo pide") }
                     if !elemento.detalle.isEmpty { NxFormRow(elemento.detalle, detalle: "Detalle") }
                 }
-                if grupo.clave == "viaticos", NxFicha.viatico(elemento.id).seAbre {
+                if grupo.clave == .viaticos, NxFicha.viatico(elemento.id).seAbre {
                     NxRenglonFicha(etiqueta: "Ver completo", valor: DecisionesRules.tituloElemento(elemento), ficha: .viatico(elemento.id), enHoja: true)
                 }
                 ComprobanteDeDecision(elemento: elemento, alto: 320)
