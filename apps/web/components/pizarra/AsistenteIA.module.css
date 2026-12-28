@@ -25,6 +25,7 @@
 }
 
 .titulo {
+  flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -51,9 +52,14 @@
   align-items: center;
   column-gap: var(--ui-s3);
   min-height: 42px;
-  padding: var(--ui-s1) 0;
+  padding: 10px 0;
   border-bottom: 1px solid var(--ui-border);
   min-width: 0;
+}
+
+/* El lápiz no engorda el renglón: su área de toque usa el aire de arriba y abajo. */
+.renglon:not([data-abierto="true"]) > .lapiz {
+  margin-block: -10px;
 }
 
 .renglon:last-child {
@@ -130,6 +136,9 @@
   width: var(--lapiz, 32px);
   height: var(--lapiz, 32px);
   padding: 0;
+  /* El dibujo del lápiz (16 px) queda al ras de la tarjeta; su área de toque sobresale. */
+  justify-self: end;
+  margin-right: calc((16px - var(--lapiz, 32px)) / 2);
   border: 0;
   border-radius: var(--ui-radius-sm);
   background: transparent;
@@ -250,7 +259,8 @@
 }
 
 .mas > summary > svg {
-  justify-self: center;
+  justify-self: end;
+  margin-right: -2px;
   font-size: 20px;
   color: var(--ui-fg-3);
   transition: transform 0.15s;
@@ -285,14 +295,14 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: 64px;
-  height: 64px;
+  width: 52px;
+  height: 52px;
 }
 
 /* Halo que late mientras escucha (cambia de forma, no solo de color). */
 .anillo {
   position: absolute;
-  inset: 0;
+  inset: -6px;
   border-radius: 50%;
   background: var(--ui-brand-soft);
   opacity: 0;
@@ -385,6 +395,7 @@
 /* Sin nada que decir (ya hay tarjetas), la línea no ocupa espacio. */
 .estado[data-vacio="true"] {
   min-height: 0;
+  margin-top: calc(-1 * var(--ui-s1));
 }
 
 .oyendo {
@@ -466,7 +477,7 @@
 textarea.instruccion {
   field-sizing: content;
   height: auto;
-  min-height: 44px;
+  min-height: 52px;
   max-height: 40vh;
   resize: none;
 }
@@ -539,13 +550,14 @@ textarea.instruccion {
   font-size: 24px;
   line-height: 1.15;
   font-weight: 700;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
   color: var(--ui-fg);
 }
 
 .heroTexto {
   margin: 0;
   max-width: 34ch;
+  text-wrap: balance;
   font-size: var(--ui-fs-body);
   line-height: 1.45;
   color: var(--ui-fg-muted);
@@ -722,8 +734,8 @@ textarea.instruccion {
 }
 
 .entrada[data-chat="true"] .micro {
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
 }
 
 .entrada[data-chat="true"] .botonMicro {
@@ -777,4 +789,97 @@ textarea.instruccion {
   gap: var(--ui-s3);
   min-height: 42px;
   border-top: 1px solid var(--ui-border);
+}
+
+.espera span {
+  background-image: linear-gradient(90deg, var(--ui-border) 0%, var(--ui-hover) 50%, var(--ui-border) 100%);
+}
+
+/* «1 de 2 · Héctor Zamudio», con «Descartar» del otro lado: el título se queda con todo el ancho. */
+.deQuien {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-s2);
+  min-width: 0;
+  font-size: var(--ui-fs-meta);
+  line-height: var(--ui-lh-meta);
+  color: var(--ui-fg-2);
+}
+
+.deQuien .descartar {
+  margin-right: calc(-1 * var(--ui-s3));
+}
+
+.deQuien > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.deQuien strong {
+  color: var(--ui-fg);
+}
+
+.principal.principal:disabled {
+  opacity: 1;
+  background: var(--ui-hover);
+  border-color: transparent;
+  color: var(--ui-fg-3);
+}
+
+.reintentar {
+  flex: none;
+}
+
+/* En el pie del cajón: lleva a la pregunta que falta. */
+.faltaBarra {
+  min-height: 36px;
+  min-width: 0;
+  padding: 0 var(--ui-s1);
+  border: 0;
+  border-radius: var(--ui-radius-sm);
+  background: none;
+  font: inherit;
+  font-size: var(--ui-fs-meta);
+  color: var(--ui-fg-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.faltaBarra:hover {
+  color: var(--ui-fg);
+}
+
+.faltaBarra:active {
+  opacity: 0.7;
+}
+
+.faltaBarra:focus-visible {
+  outline: 2px solid var(--ui-brand-text);
+  outline-offset: 1px;
+}
+
+@media (pointer: coarse) {
+  .faltaBarra,
+  .reintentar.reintentar {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 640px) {
+  .porVenir {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ui-s1);
+    padding: 10px 0;
+  }
+}
+
+/* En la pila ya hay separación: el aviso no suma la suya. */
+.caja [role="alert"],
+.caja [role="status"] {
+  margin-bottom: 0;
 }

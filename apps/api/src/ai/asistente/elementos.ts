@@ -509,9 +509,9 @@ export function camposDeElementos(
 export function avisoCantidadPorConfirmar(campos: CampoEvidenciaPropuesto[]): string | null {
   const vago = campos.find((c) => /cantidad por confirmar/i.test(c.nombre));
   if (!vago) return null;
-  if (/^C[aá]maras?\b/i.test(vago.nombre)) return 'No dijiste cuántas cámaras: ajusta los campos de evidencia.';
+  if (/^C[aá]maras?\b/i.test(vago.nombre)) return 'Falta decir cuántas cámaras son.';
   const base = vago.nombre.replace(/\s*\(cantidad por confirmar\)\s*/i, '').trim() || 'equipos';
-  return `No dijiste la cantidad de ${base.toLowerCase()}: ajusta los campos de evidencia.`;
+  return `Falta decir cuánto es de ${base.toLowerCase()}.`;
 }
 
 const ES_TRAMO = /^(.+) · tramo \d+ \(\d+ a \d+ m\)$/;
@@ -545,7 +545,7 @@ export function lineaAlcanceEvidencia(campos: CampoEvidenciaPropuesto[]): string
   const tramos = resumenDeTramos(campos);
   const vagoCam = campos.find((c) => /^C[aá]maras?\b/i.test(c.nombre) && /cantidad por confirmar/i.test(c.nombre));
   if (vagoCam) {
-    return `Alcance: cámaras (cantidad por confirmar). Evidencia: foto antes, durante y después de cada una; ajusta la cantidad.${pruebas ? ' Más pruebas y entrega.' : ''}`;
+    return `Alcance: cámaras (cantidad por confirmar). Evidencia: foto antes, durante y después de cada una.${pruebas ? ' Más pruebas y entrega.' : ''}`;
   }
   const cams = campos.filter((c) => /^Cámara \d+$/i.test(c.nombre));
   if (cams.length) {

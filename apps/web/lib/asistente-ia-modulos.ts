@@ -53,3 +53,12 @@ export function componerRespuestas(preguntas: readonly PreguntaAsistente[], r: R
 export function omitidasDe(preguntas: readonly PreguntaAsistente[], r: Respuestas): string[] {
   return preguntas.filter((q) => !q.obligatoria && !estaContestada(q, r)).map(claveDePregunta);
 }
+
+/** Encabezado de las preguntas: lo opcional se dice opcional, porque con eso pendiente ya se puede asignar. */
+export function tituloDeFaltantes(preguntas: readonly PreguntaAsistente[]): string {
+  const faltan = preguntas.filter((q) => q.obligatoria).length;
+  const opcionales = preguntas.length - faltan;
+  if (!faltan) return opcionales === 1 ? "1 dato opcional" : `${opcionales} datos opcionales`;
+  const base = faltan === 1 ? "Me falta un dato" : `Me faltan ${faltan} datos`;
+  return opcionales ? `${base} y ${opcionales} ${opcionales === 1 ? "opcional" : "opcionales"}` : base;
+}

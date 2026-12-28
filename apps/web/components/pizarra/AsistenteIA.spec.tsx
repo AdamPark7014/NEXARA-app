@@ -605,7 +605,11 @@ describe("AsistenteIA", () => {
     await usuario.click(screen.getByRole("button", { name: /Preparar actividades/ }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/tardó demasiado.*Tu instrucción sigue aquí/);
     expect(caja).toHaveValue("que Carolina revise el DVR");
-    expect(screen.getByRole("button", { name: /Preparar actividades/ })).toBeEnabled();
+    // Tras el error manda «Reintentar»; si corrige el texto, vuelve el botón de siempre.
+    expect(screen.queryByRole("button", { name: /Preparar actividades/ })).toBeNull();
+    await usuario.click(screen.getByRole("button", { name: "Reintentar" }));
+    await waitFor(() => expect(api.interpretar).toHaveBeenCalledTimes(2));
+    expect(api.interpretar.mock.calls[1][1]).toBe("que Carolina revise el DVR");
   });
 
   it("se puede cambiar el tipo: una compra pasa a servicio con su cliente y su tipo de servicio", async () => {

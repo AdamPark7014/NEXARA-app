@@ -1172,6 +1172,8 @@ final class AsistenteIaRulesTests: XCTestCase {
         // El renglón vacío no manda a elegir lo que ya se pregunta arriba.
         XCTAssertEqual(AsistenteIaRules.porElegir(tarjeta, "proyecto"), "Contéstalo arriba")
         XCTAssertEqual(AsistenteIaRules.porElegir(tarjeta, "lugar"), "Elegir…")
+        // El cliente que no se pregunta se enseña tal cual.
+        XCTAssertEqual(AsistenteIaRules.clientePorConfirmar(tarjeta, "Guardería"), "Guardería")
         let proyectos = AsistenteIaRules.opciones(try respuestaDeDos().opciones).proyectos
         let elegida = AsistenteIaRules.conProyectoElegido(tarjeta, proyectos[0])
         XCTAssertEqual(AsistenteIaRules.bloqueos(elegida, proyectos: 2), [])

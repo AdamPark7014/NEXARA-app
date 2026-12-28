@@ -7,7 +7,7 @@ import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import RemoveIcon from "@mui/icons-material/Remove";
 import { Button, Input, Textarea } from "@/components/base";
 import type { PreguntaAsistente } from "@/lib/asistente-ia-api";
-import { claveDePregunta, componerRespuestas, entradaDe, estaContestada, omitidasDe, sePuedeMandar, siguientePregunta, tituloDe, type Respuestas } from "@/lib/asistente-ia-modulos";
+import { claveDePregunta, componerRespuestas, entradaDe, estaContestada, omitidasDe, sePuedeMandar, siguientePregunta, tituloDe, tituloDeFaltantes, type Respuestas } from "@/lib/asistente-ia-modulos";
 import s from "./ModulosDePreguntas.module.css";
 
 const CANTIDADES = [1, 2, 4, 8, 16];
@@ -87,7 +87,7 @@ export default function ModulosDePreguntas({ preguntas, deQuien, ocupado, titulo
     <section className={s.modulo} aria-labelledby={`${id}-t`}>
       <header className={s.cabeza}>
         <h3 id={`${id}-t`} ref={tituloRef} tabIndex={-1} className={s.titulo}>
-          {varias ? `Me faltan ${preguntas.length} datos` : "Me falta un dato"}
+          {tituloDeFaltantes(preguntas)}
         </h3>
         {varias ? <span className={s.cuenta}>{n + 1} de {preguntas.length}</span> : null}
       </header>
@@ -190,7 +190,7 @@ export default function ModulosDePreguntas({ preguntas, deQuien, ocupado, titulo
         <span className={s.hueco} />
         {!q.obligatoria && !contestada ? <Button variant="ghost" size="sm" className={s.boton} disabled={ocupado} onClick={saltar}>Saltar</Button> : null}
         {esFinal || contestada || entrada !== "opciones" || escribeOtra ? (
-          <Button variant="primary" size="sm" className={s.boton} disabled={ocupado || !(esFinal || contestada)} onClick={seguir}>
+          <Button variant="primary" size="sm" className={s.boton} data-principal="true" disabled={ocupado || !(esFinal || contestada)} onClick={seguir}>
             {!varias ? "Enviar respuesta" : esFinal ? "Enviar respuestas" : "Siguiente"}
           </Button>
         ) : null}

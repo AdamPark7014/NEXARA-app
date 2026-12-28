@@ -108,7 +108,7 @@ internal fun ModulosDePreguntas(
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        if (varias) "Me faltan ${preguntas.size} datos" else "Me falta un dato",
+                        ModulosIaRules.tituloDeFaltantes(preguntas),
                         style = MaterialTheme.typography.labelMedium,
                         color = NxColors.Fg2,
                         modifier = Modifier.weight(1f).semantics { heading() },

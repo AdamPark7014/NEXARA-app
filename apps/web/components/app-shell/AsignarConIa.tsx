@@ -7,7 +7,7 @@
  */
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import AsistenteIA from "@/components/pizarra/AsistenteIA";
 import { lockScroll } from "@/components/ui/useScrollLock";
 import { ShellIcon } from "./ShellIcons";
@@ -30,13 +30,18 @@ export default function AsignarConIa({
   formularioHref?: string | null;
 }) {
   const panel = useRef<HTMLDivElement>(null);
-  const cerrar = useRef<HTMLButtonElement>(null);
+  const titulo = useRef<HTMLHeadingElement>(null);
+  /** Dónde pinta el asistente el botón que asigna: el pie, siempre a la vista. */
+  const [barra, setBarra] = useState<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
     const previo = document.activeElement as HTMLElement | null;
     const soltar = lockScroll();
-    const raf = window.requestAnimationFrame(() => cerrar.current?.focus());
+    const raf = window.requestAnimationFrame(() => {
+      // El asistente pudo haber puesto ya el foco en su campo.
+      if (!panel.current?.contains(document.activeElement)) titulo.current?.focus();
+    });
     const alTeclear = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
@@ -74,7 +79,7 @@ export default function AsignarConIa({
       <div ref={panel} className={styles.cajon} role="dialog" aria-modal="true" aria-labelledby="asignar-ia-titulo">
         <header className={styles.cabeza}>
           <div className={styles.titulos}>
-            <h2 id="asignar-ia-titulo" className={styles.titulo}>
+            <h2 ref={titulo} tabIndex={-1} id="asignar-ia-titulo" className={styles.titulo}>
               {paraMi ? "Asignarme con IA" : "Asignar con IA"}
             </h2>
             <p className={styles.subtitulo}>
@@ -84,17 +89,17 @@ export default function AsignarConIa({
           <kbd className={styles.esc} aria-hidden="true">
             Esc
           </kbd>
-          <button ref={cerrar} type="button" className={styles.cerrar} onClick={onClose} aria-label="Cerrar">
+          <button type="button" className={styles.cerrar} onClick={onClose} aria-label="Cerrar">
             <ShellIcon name="x" size={18} />
           </button>
         </header>
         <div className={styles.cuerpo}>
-          <AsistenteIA enPanel dictarAlAbrir={dictar} onCreada={() => undefined} />
+          <AsistenteIA enPanel barra={barra} alTerminar={onClose} dictarAlAbrir={dictar} onCreada={() => undefined} />
         </div>
         <footer className={styles.pie}>
           {formularioHref ? (
-            <Link href={formularioHref} className={styles.enlace} onClick={onClose}>
-              Formulario completo
+            <Link href={formularioHref} className={styles.enlace} aria-label="Formulario completo" onClick={onClose}>
+              Formulario<span>&nbsp;completo</span>
             </Link>
           ) : (
             <span />
@@ -102,6 +107,7 @@ export default function AsignarConIa({
           <button type="button" className={styles.cancelar} onClick={onClose}>
             Cancelar
           </button>
+          <div ref={setBarra} className={styles.accion} />
         </footer>
       </div>
     </div>

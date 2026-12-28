@@ -54,6 +54,10 @@
   font-weight: 700;
   line-height: 1.3;
   color: var(--ui-fg);
+
+  &:focus {
+    outline: none;
+  }
 }
 
 .subtitulo {
@@ -143,11 +147,20 @@
   border-top: 1px solid var(--ui-border-subtle);
 
   @media (max-height: 480px) {
-    padding-block: 4px max(4px, env(safe-area-inset-bottom, 0px));
+    padding-block: 8px max(8px, env(safe-area-inset-bottom, 0px));
   }
 }
 
 .enlace {
+  flex: none;
+
+  /* En el teléfono, con el botón de asignar al lado, basta «Formulario». */
+  @media (max-width: 480px) {
+    .pie:has(.accion:not(:empty)) & > span {
+      display: none;
+    }
+  }
+
   display: inline-flex;
   align-items: center;
   min-height: 36px;
@@ -174,9 +187,16 @@
   box-shadow: inset 0 0 0 1px var(--ui-border);
   color: var(--ui-fg);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--ui-text-sm);
   font-weight: 600;
   cursor: pointer;
+
+  /* En el teléfono, con algo por asignar, el sitio es del botón que asigna; para salir está la «X». */
+  @media (max-width: 640px) {
+    .pie:has(.accion:not(:empty)) & {
+      display: none;
+    }
+  }
 
   &:hover {
     background: var(--ui-hover);
@@ -190,6 +210,27 @@
   @media (pointer: coarse) {
     height: 44px;
   }
+}
+
+.accion {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  min-width: 0;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.pie:has(.accion:not(:empty)) .cancelar {
+  margin-left: auto;
+}
+
+/* Ya asignado no hay nada que cancelar: se cierra con «Listo». */
+.pie:has([data-terminado]) .cancelar {
+  display: none;
 }
 
 @keyframes veloEntra {

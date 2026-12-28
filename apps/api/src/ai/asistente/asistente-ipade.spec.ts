@@ -87,7 +87,7 @@ describe('asignar con IA: IPADE y campos de evidencia', () => {
       ctx,
     );
     expect(p.camposEvidencia[0]!.nombre).toBe('Cámaras (cantidad por confirmar)');
-    expect(p.avisos.join(' ')).toMatch(/No dijiste cuántas cámaras/);
+    expect(p.avisos.join(' ')).toMatch(/Falta decir cuántas cámaras/);
     expect(p.indicaciones).toMatch(/cantidad por confirmar/);
   });
 });

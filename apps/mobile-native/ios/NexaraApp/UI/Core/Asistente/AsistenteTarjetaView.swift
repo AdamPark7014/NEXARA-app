@@ -414,7 +414,7 @@ struct AsistenteTarjeta: View {
     @ViewBuilder
     private var encabezado: some View {
         if total > 1 {
-            Text("Actividad \(numero) de \(total)")
+            Text("\(numero) de \(total)" + (modelo.paraMi ? "" : (propuesta.responsableNombre.map { " · \($0)" } ?? "")))
                 .font(NxType.bodySmall)
                 .foregroundStyle(NxColors.muted)
         }
@@ -593,7 +593,7 @@ struct AsistenteTarjeta: View {
                 }
             }
             NxInsetDivider()
-            filaDato("Cliente", valor: textoCliente, pendiente: propuesta.tipo == .servicio && propuesta.clienteId == nil && !(propuesta.unico != nil && propuesta.clienteNuevo != nil), accion: accionDelCliente)
+            filaDato("Cliente", valor: AsistenteIaRules.clientePorConfirmar(propuesta, textoCliente), pendiente: propuesta.tipo == .servicio && propuesta.clienteId == nil && !(propuesta.unico != nil && propuesta.clienteNuevo != nil), accion: accionDelCliente)
             filasDeDestino
             NxInsetDivider()
             filaDato("Cuándo", valor: textoCuando, pendiente: propuesta.dia == nil) {

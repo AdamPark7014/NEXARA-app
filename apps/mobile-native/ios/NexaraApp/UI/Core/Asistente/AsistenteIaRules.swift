@@ -959,6 +959,14 @@ enum AsistenteIaRules {
         return abierta ? "Contéstalo arriba" : "Elegir…"
     }
 
+    /// El cliente propuesto que todavía se pregunta arriba no se enseña como un hecho.
+    static func clientePorConfirmar(_ propuesta: AsistentePropuesta, _ texto: String) -> String {
+        let abierta = propuesta.preguntas.contains { $0.clave == "cliente" && $0.obligatoria && !resuelta($0, en: propuesta) }
+        if !abierta { return texto }
+        if texto == "Sin cliente" { return "Contéstalo arriba" }
+        return "\(propuesta.clienteNuevo ?? texto) · por confirmar arriba"
+    }
+
     /// Las que siguen abiertas en alguna tarjeta por crear, en el orden de la API.
     static func preguntasAbiertas(_ preguntas: [AsistentePregunta], en propuestas: [AsistentePropuesta]) -> [AsistentePregunta] {
         preguntas.filter { pregunta in

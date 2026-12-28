@@ -25,6 +25,14 @@ final class ModulosIaRulesTests: XCTestCase {
         XCTAssertEqual(ModulosIaRules.titulo(de: vacia), "Dato")
     }
 
+    func testLoOpcionalSeDiceOpcional() {
+        XCTAssertEqual(ModulosIaRules.tituloDeFaltantes(todas), "Me falta un dato y 2 opcionales")
+        XCTAssertEqual(ModulosIaRules.tituloDeFaltantes([sistema, lugar]), "Me falta un dato y 1 opcional")
+        XCTAssertEqual(ModulosIaRules.tituloDeFaltantes([sistema]), "Me falta un dato")
+        XCTAssertEqual(ModulosIaRules.tituloDeFaltantes([cantidad, lugar]), "2 datos opcionales")
+        XCTAssertEqual(ModulosIaRules.tituloDeFaltantes([lugar]), "1 dato opcional")
+    }
+
     func testLoObligatorioNoSeSaltaYEnviarSaleAlFinal() {
         XCTAssertFalse(ModulosIaRules.sePuedeMandar(todas, [cantidad.id: .dicha("4")]))
         XCTAssertTrue(ModulosIaRules.sePuedeMandar(todas, [sistema.id: .dicha("CCTV")]))

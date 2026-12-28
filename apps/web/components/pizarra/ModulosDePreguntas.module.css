@@ -285,6 +285,14 @@
   gap: var(--ui-s2);
 }
 
+/* Apagado de verdad: ni bloque negro lavado ni gris brillante en oscuro. */
+.boton[data-principal="true"]:disabled {
+  opacity: 1;
+  background: var(--ui-hover);
+  border-color: transparent;
+  color: var(--ui-fg-3);
+}
+
 .pie:not(:has(button)) {
   display: none;
 }
@@ -316,6 +324,14 @@
 
   .pasos:has(li:nth-child(4)) {
     margin-block: -14px;
+  }
+}
+
+/* Teléfono acostado: la pregunta y sus respuestas, en la misma pantalla. */
+@media (max-height: 480px) {
+  .modulo {
+    gap: var(--ui-s2);
+    padding: var(--ui-s3);
   }
 }
 

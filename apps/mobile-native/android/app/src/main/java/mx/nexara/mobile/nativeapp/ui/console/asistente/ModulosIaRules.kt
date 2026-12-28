@@ -67,6 +67,15 @@ object ModulosIaRules {
     fun omitidas(preguntas: List<Pregunta>, r: Map<String, String?>): List<String> =
         preguntas.filter { !it.obligatoria && !estaContestada(it, r) }.map(::clave)
 
+    /** Encabezado de las preguntas: lo opcional se dice opcional, porque con eso pendiente ya se puede asignar. */
+    fun tituloDeFaltantes(preguntas: List<Pregunta>): String {
+        val faltan = preguntas.count { it.obligatoria }
+        val opcionales = preguntas.size - faltan
+        if (faltan == 0) return if (opcionales == 1) "1 dato opcional" else "$opcionales datos opcionales"
+        val base = if (faltan == 1) "Me falta un dato" else "Me faltan $faltan datos"
+        return if (opcionales == 0) base else "$base y $opcionales ${if (opcionales == 1) "opcional" else "opcionales"}"
+    }
+
     /** Solo dígitos, sin ceros a la izquierda y hasta 9999. */
     fun cantidadEscrita(texto: String): String = texto.filter { it in '0'..'9' }.trimStart('0').take(4)
 

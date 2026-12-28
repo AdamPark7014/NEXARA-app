@@ -83,6 +83,16 @@ enum ModulosIaRules {
         preguntas.filter { !$0.obligatoria && !estaContestada($0, r) }.map(\.id)
     }
 
+    /// Encabezado de las preguntas: lo opcional se dice opcional, porque con eso pendiente ya se puede asignar.
+    static func tituloDeFaltantes(_ preguntas: [AsistentePregunta]) -> String {
+        let faltan = preguntas.filter { $0.obligatoria }.count
+        let opcionales = preguntas.count - faltan
+        if faltan == 0 { return opcionales == 1 ? "1 dato opcional" : "\(opcionales) datos opcionales" }
+        let base = faltan == 1 ? "Me falta un dato" : "Me faltan \(faltan) datos"
+        if opcionales == 0 { return base }
+        return "\(base) y \(opcionales) \(opcionales == 1 ? "opcional" : "opcionales")"
+    }
+
     /// Solo dígitos, sin ceros a la izquierda y hasta 9999.
     static func cantidadEscrita(_ texto: String) -> String {
         String(texto.filter { ("0"..."9").contains($0) }.drop(while: { $0 == "0" }).prefix(4))

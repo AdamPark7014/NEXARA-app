@@ -55,6 +55,16 @@ class ModulosIaRulesTest {
     }
 
     @Test
+    fun loOpcionalSeDiceOpcional() {
+        assertEquals("Me falta un dato y 2 opcionales", ModulosIaRules.tituloDeFaltantes(todas))
+        assertEquals("Me falta un dato y 1 opcional", ModulosIaRules.tituloDeFaltantes(listOf(sistema, lugar)))
+        assertEquals("Me falta un dato", ModulosIaRules.tituloDeFaltantes(listOf(sistema)))
+        assertEquals("Me faltan 2 datos", ModulosIaRules.tituloDeFaltantes(listOf(sistema, sistema.copy(clave = "que"))))
+        assertEquals("2 datos opcionales", ModulosIaRules.tituloDeFaltantes(listOf(cantidad, lugar)))
+        assertEquals("1 dato opcional", ModulosIaRules.tituloDeFaltantes(listOf(lugar)))
+    }
+
+    @Test
     fun loEscritoEnLaCajaNoSePierdeNiSeRepite() {
         assertEquals("CCTV", ModulosIaRules.conLoEscrito(" ", "CCTV"))
         assertEquals("CCTV\nes el jueves", ModulosIaRules.conLoEscrito("es el jueves", "CCTV"))

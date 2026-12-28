@@ -442,6 +442,13 @@ object AsistenteIaRules {
     fun porElegir(p: Propuesta, clave: String): String =
         if (preguntasQueBloquean(p).any { it.clave == clave }) "Contéstalo arriba" else "Elegir…"
 
+    /** El cliente propuesto que todavía se pregunta arriba no se enseña como un hecho. */
+    fun clientePorConfirmar(p: Propuesta, texto: String): String = when {
+        preguntasQueBloquean(p).none { it.clave == "cliente" } -> texto
+        texto == "Sin cliente" -> "Contéstalo arriba"
+        else -> "${p.clienteNuevo ?: texto} · por confirmar arriba"
+    }
+
     /** Las que siguen abiertas en el bloque de arriba: se quitan si ya se resolvieron a mano o si su actividad ya se creó. */
     fun preguntasAbiertas(preguntas: List<Pregunta>, propuestas: List<Propuesta>): List<Pregunta> = preguntas.filter { q ->
         q.indices.isEmpty() || propuestas.any { !it.yaCreada && q in it.preguntas && !resueltaAMano(it, q) }

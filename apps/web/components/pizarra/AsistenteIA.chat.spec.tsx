@@ -108,9 +108,9 @@ function respuesta(propuestas: PropuestaActividad[], preguntas: PreguntaAsistent
 
 const PEDIDO = "Héctor y Bruno instalan 8 cámaras en Alameda mañana de 9 a 2";
 
-async function pedir() {
+async function pedir(props: React.ComponentProps<typeof AsistenteIA> = {}) {
   const usuario = userEvent.setup();
-  render(<AsistenteIA />);
+  render(<AsistenteIA {...props} />);
   await usuario.type(await screen.findByLabelText("Instrucción para la IA"), PEDIDO);
   await usuario.click(screen.getByRole("button", { name: /Preparar actividades/ }));
   await screen.findByRole("list", { name: "Lo que has pedido" });
@@ -145,7 +145,7 @@ describe("AsistenteIA en chat", () => {
     expect(screen.getByRole("heading", { name: "Me falta un dato" })).toBeInTheDocument();
     expect(screen.getAllByText("Proyectos · Instalación")).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Asignar 0 de 2" })).toBeDisabled();
-    expect(screen.getByRole("list", { name: "Lo que falta para asignarlas todas" })).toHaveTextContent(`Héctor Zamudio: ${SUCURSAL.texto}`);
+    expect(screen.getByRole("list", { name: "Lo que falta para asignarlas todas" })).toHaveTextContent(/^Falta contestar arriba: lugar\.$/);
     // El foco queda en las preguntas; la caja también las lee al lector de pantalla.
     const caja = screen.getByLabelText("Contesta o corrige aquí");
     expect(caja).toHaveValue("");
@@ -172,8 +172,8 @@ describe("AsistenteIA en chat", () => {
   it("con varias preguntas va una por una, se puede regresar y se mandan de una vez", async () => {
     api.interpretar.mockResolvedValueOnce(respuesta([instalacion(HECTOR), instalacion(BRUNO)], [SUCURSAL, DIAS])).mockResolvedValueOnce(respuesta([instalacion(HECTOR, true)]));
     const usuario = await pedir();
-    expect(screen.getByRole("heading", { name: "Me faltan 2 datos" })).toBeInTheDocument();
-    expect(screen.getByText("1 de 2")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Me falta un dato y 1 opcional" })).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Me falta un dato y 1 opcional" })).getByText("1 de 2")).toBeInTheDocument();
     expect(screen.queryByText(DIAS.texto)).toBeNull();
     await usuario.click(screen.getByRole("button", { name: "Campus Norte" }));
     // Al tocar pasa sola a la siguiente, con el foco en ella.
@@ -273,6 +273,29 @@ describe("AsistenteIA en chat", () => {
     for (const k of ["projectId", "tipoClave", "destino", "branchName"]) expect(cuerpo).not.toHaveProperty(k);
   });
 
+  it("en el cajón, asignar va en el pie y cada tarjeta dice de quién es", async () => {
+    const pie = document.body.appendChild(document.createElement("div"));
+    api.interpretar.mockResolvedValueOnce(respuesta([instalacion(HECTOR), instalacion(BRUNO)], [SUCURSAL])).mockResolvedValueOnce(respuesta([instalacion(HECTOR, true), instalacion(BRUNO, true)]));
+    const cerrar = vi.fn();
+    const usuario = await pedir({ enPanel: true, barra: pie, alTerminar: cerrar });
+    expect(within(pie).getByRole("button", { name: "Asignar 0 de 2" })).toBeDisabled();
+    expect(screen.getAllByRole("button", { name: /^Asignar/ })).toHaveLength(1);
+    // Lo que falta se dice una vez y lleva a la pregunta.
+    expect(within(screen.getByRole("list", { name: "Lo que falta para asignarlas todas" })).getAllByRole("listitem")).toHaveLength(1);
+    await usuario.click(within(pie).getByRole("button", { name: /^Falta: / }));
+    expect(screen.getByRole("heading", { name: "Me falta un dato" })).toHaveFocus();
+    await usuario.click(screen.getByRole("button", { name: "Campus Norte" }));
+    expect(await within(pie).findByRole("button", { name: "Asignar 2" })).toBeEnabled();
+    expect(within(pie).queryByRole("button", { name: /^Falta: / })).toBeNull();
+    expect(screen.getByText(/1 de 2/)).toHaveTextContent(`1 de 2 · ${HECTOR.nombre}`);
+    api.crearActividad.mockResolvedValue({ id: 71, anNumber: "AN-71" });
+    await usuario.click(within(pie).getByRole("button", { name: "Asignar 2" }));
+    await usuario.click(await within(pie).findByRole("button", { name: "Listo" }));
+    expect(cerrar).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(new RegExp(`Ya se le avisó a ${HECTOR.nombre}`))).toBeInTheDocument();
+    pie.remove();
+  });
+
   it("si la IA falla o no entiende la respuesta, no se pierde ni lo escrito ni las tarjetas", async () => {
     api.interpretar
       .mockResolvedValueOnce(respuesta([instalacion(HECTOR), instalacion(BRUNO)], [SUCURSAL]))
@@ -280,9 +303,9 @@ describe("AsistenteIA en chat", () => {
       .mockResolvedValueOnce({ ...respuesta([]), aclaracion: "¿A cuál te refieres?" });
     const usuario = await pedir();
     await usuario.click(screen.getByRole("button", { name: "Campus Norte" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/Tu respuesta sigue aquí: vuelve a tocar «Enviar»/);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Tu respuesta sigue aquí/);
     expect(screen.getByLabelText("Contesta o corrige aquí")).toHaveValue("Campus Norte");
-    await usuario.click(screen.getByRole("button", { name: "Enviar" }));
+    await usuario.click(screen.getByRole("button", { name: "Reintentar" }));
     expect(await screen.findByText("¿A cuál te refieres?")).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Confirmar y asignar" })).toHaveLength(2);
     expect(screen.getByLabelText("Contesta o corrige aquí")).toHaveValue("Campus Norte");

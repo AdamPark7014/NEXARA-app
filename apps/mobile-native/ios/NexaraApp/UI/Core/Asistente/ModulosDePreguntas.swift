@@ -29,7 +29,7 @@ struct ModulosDePreguntas: View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    Text(varias ? "Me faltan \(preguntas.count) datos" : "Me falta un dato")
+                    Text(ModulosIaRules.tituloDeFaltantes(preguntas))
                         .font(NxType.labelMedium)
                         .accessibilityAddTraits(.isHeader)
                     Spacer()

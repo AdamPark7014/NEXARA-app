@@ -222,6 +222,10 @@ class AsistenteIaChatTest {
         // El renglón vacío no manda a elegir lo que ya se pregunta arriba.
         assertEquals("Contéstalo arriba", AsistenteIaRules.porElegir(con("lugar", sinNada), "lugar"))
         assertEquals("Elegir…", AsistenteIaRules.porElegir(con("lugar", sinNada), "proyecto"))
+        // Ni enseña como un hecho el cliente que todavía se pregunta.
+        assertEquals("Contéstalo arriba", AsistenteIaRules.clientePorConfirmar(con("cliente", sinNada), "Sin cliente"))
+        assertEquals("Guardería · por confirmar arriba", AsistenteIaRules.clientePorConfirmar(con("cliente", sinNada), "Guardería"))
+        assertEquals("Guardería", AsistenteIaRules.clientePorConfirmar(con("lugar", sinNada), "Guardería"))
         assertEquals("Elegir…", AsistenteIaRules.porElegir(con("lugar", sinNada, obligatoria = false), "lugar"))
         // Para mí no se pregunta quién.
         assertFalse("¿quien?" in AsistenteIaRules.bloqueos(con("quien", sinNada), paraMi = true))

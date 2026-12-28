@@ -2,6 +2,7 @@
 
 import { nombreProyectoValido, sugerirNombreProyecto } from "@/lib/proyecto-nombre";
 import PreguntaProyecto from "@/components/costos/PreguntaProyecto";
+import { createPortal } from "react-dom";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import AutoAwesomeOutlinedIcon from "@mui/icons-material/AutoAwesomeOutlined";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
@@ -277,12 +278,18 @@ export default function AsistenteIA({
   onCreada,
   enPanel = false,
   dictarAlAbrir = false,
+  barra = null,
+  alTerminar,
 }: {
   onCreada?: () => void;
   /** Dentro del cajón de la barra superior: el cajón ya trae el título, así que aquí no se repite ni se enmarca. */
   enPanel?: boolean;
   /** Empieza a dictar en cuanto el asistente está listo (el micrófono de la barra superior). */
   dictarAlAbrir?: boolean;
+  /** El pie del cajón: ahí se pinta el botón que asigna. Sin él, va al final de las tarjetas. */
+  barra?: HTMLElement | null;
+  /** «Listo», cuando ya no queda nada por asignar: cierra el cajón. */
+  alTerminar?: () => void;
 }) {
   const { user, token } = useUser();
   const [disponible, setDisponible] = useState(false);
@@ -354,6 +361,8 @@ export default function AsistenteIA({
       onCreada={onCreada}
       enPanel={enPanel}
       dictarAlAbrir={dictarAlAbrir}
+      barra={barra}
+      alTerminar={alTerminar}
       verCosto={v2 === ROLES.CEO || Boolean(user?.isSuperAdmin)}
     />
   );
@@ -369,6 +378,8 @@ function Contenido({
   onCreada,
   enPanel,
   dictarAlAbrir,
+  barra,
+  alTerminar,
   verCosto,
 }: {
   token: string;
@@ -381,6 +392,8 @@ function Contenido({
   onCreada?: () => void;
   enPanel: boolean;
   dictarAlAbrir: boolean;
+  barra: HTMLElement | null;
+  alTerminar?: () => void;
   verCosto: boolean;
 }) {
   /** Desde que empieza a escribir o dictar hasta que confirma cada tarjeta. */
@@ -524,7 +537,7 @@ function Contenido({
         // Lo escrito o dictado no se borra: basta volver a intentar.
         setTexto((escrito) => (limpio.includes(escrito.trim()) ? limpio : escrito));
         setError(
-          `${formatApiError(e, "La IA no respondió.")} ${sigue ? "Tu respuesta sigue aquí: vuelve a tocar «Enviar»." : "Tu instrucción sigue aquí: vuelve a tocar «Preparar actividades»."}`,
+          `${formatApiError(e, "La IA no respondió.")} ${sigue ? "Tu respuesta sigue aquí." : "Tu instrucción sigue aquí."}`,
         );
       } finally {
         pensandoRef.current = false;
@@ -575,6 +588,11 @@ function Contenido({
     base.current = "";
     dictado.iniciar();
   }, [dictarAlAbrir, dictado]);
+
+  // En el cajón, con ratón y teclado se abre listo para escribir. Con el dedo no: abriría el teclado encima.
+  useEffect(() => {
+    if (enPanel && !dictarAlAbrir && window.matchMedia?.("(pointer: fine)")?.matches) cajaRef.current?.focus();
+  }, [enPanel, dictarAlAbrir]);
 
   const ajustar = (i: number, cambio: Ajustes) => setAjustes((prev) => ({ ...prev, [i]: { ...prev[i], ...cambio } }));
 
@@ -1028,12 +1046,17 @@ function Contenido({
 
   const pendientes = propuestas.map((p, i) => ({ p, i })).filter(({ i }) => !estados[i]?.creada && !estados[i]?.descartada);
   const porCrear = pendientes.map(({ p, i }) => {
-    const { motivos, responsableNombre, payload, solicitud } = armar(p, i);
+    const { motivos, bloquean, responsableNombre, payload, solicitud } = armar(p, i);
     const titulo = String(payload.titulo ?? p.titulo);
-    return { p, i, titulo, motivos, solicitud: Boolean(solicitud), persona: paraMi ? titulo : responsableNombre ?? p.textoResponsable };
+    return { p, i, titulo, motivos, bloquean, solicitud: Boolean(solicitud), autoriza: solicitud?.a?.nombre, persona: paraMi ? titulo : responsableNombre ?? p.textoResponsable };
   });
   const listas = porCrear.filter((x) => !x.motivos.length);
-  const resumen = resumenDeCrear(porCrear);
+  // Lo que ya se pregunta arriba vale para todas: se dice una vez, no una por persona.
+  const faltaArriba = [...new Set(porCrear.flatMap((x) => x.bloquean.map((q) => tituloDe(q).toLowerCase())))].join(", ");
+  const resumen = {
+    texto: resumenDeCrear(porCrear).texto,
+    faltan: resumenDeCrear(porCrear.map((x) => ({ ...x, motivos: x.motivos.filter((m) => !x.bloquean.some((q) => q.texto === m)) }))).faltan,
+  };
 
   const crearTodas = async () => {
     if (creandoTodas) return;
@@ -1071,6 +1094,44 @@ function Contenido({
   // En reposo la caja es una sola línea: lo demás aparece cuando ya hay algo que preparar.
   const enUso = Boolean(texto.trim() || respuesta || ocupado);
 
+  // En el cajón, el botón que asigna va en el pie, siempre a la vista: las tarjetas pueden ocupar varias pantallas.
+  const enBarra = barra !== null;
+  const soloPiden = listas.length > 0 && listas.every((x) => x.solicitud);
+  const autorizan = [...new Set(listas.map((x) => x.autoriza?.replace(/ \(.*\)$/, "")))];
+  const botonTodas = (
+    <Button
+      variant="primary"
+      className={`${c.tap} ${s.principal}`}
+      disabled={!listas.length || creando || pensando}
+      aria-busy={creandoTodas}
+      aria-describedby={faltaArriba || resumen.faltan.length ? `${idBase}-por-crear` : undefined}
+      onClick={() => void crearTodas()}
+    >
+      {creandoTodas
+        ? "Enviando…"
+        : soloPiden
+          ? `${resumen.texto.replace("Asignar", "Solicitar")}${autorizan.length === 1 && autorizan[0] ? ` a ${autorizan[0]}` : ""}`
+          : resumen.texto}
+    </Button>
+  );
+  const una = porCrear[0];
+  const botonUna = una ? (
+    <Button
+      ref={(el) => {
+        confirmarRefs.current[una.i] = el;
+      }}
+      variant="primary"
+      className={`${c.tap} ${s.principal}`}
+      disabled={una.motivos.length > 0 || creando || pensando}
+      aria-busy={creando}
+      onClick={() => void crear(una.i, una.p)}
+    >
+      {una.solicitud
+        ? creando ? "Enviando…" : `Solicitar a ${una.autoriza?.replace(/ \(.*\)$/, "") ?? "tu superior"}`
+        : creando ? "Creando…" : "Confirmar y asignar"}
+    </Button>
+  ) : null;
+
   return (
     <Envoltura enPanel={enPanel} paraMi={paraMi}>
       <div className={c.pila}>
@@ -1089,8 +1150,8 @@ function Contenido({
             <h3 className={s.heroTitulo}>{paraMi ? "¿Qué vas a hacer?" : "¿Qué hay que hacer?"}</h3>
             <p className={s.heroTexto}>
               {paraMi
-                ? "Dilo como lo dirías en voz alta. Nexi arma cada actividad y tú la revisas antes de crearla."
-                : "Dilo como se lo dirías a tu equipo. Nexi arma cada actividad y tú la revisas antes de asignarla."}
+                ? "Dilo como lo dirías en voz alta y Nexi arma cada actividad."
+                : "Dilo como se lo dirías a tu equipo y Nexi arma cada actividad."}
             </p>
           </div>
         ) : null}
@@ -1147,12 +1208,13 @@ function Contenido({
               readOnly={dictado.estado !== "inactivo"}
               data-vivo={escuchando ? "true" : undefined}
               className={s.instruccion}
-              placeholder={enChat ? (vigentes.length ? "O dilo con tus palabras" : "Contesta o corrige aquí") : paraMi ? "Qué vas a hacer, dónde y cuándo…" : "Quién, qué, dónde y cuándo…"}
+              placeholder={enChat ? "Contesta o corrige aquí" : paraMi ? "Qué vas a hacer, dónde y cuándo…" : "Quién, qué, dónde y cuándo…"}
               aria-label={enChat ? "Contesta o corrige aquí" : "Instrucción para la IA"}
               aria-describedby={vigentes.length ? `${idBase}-preguntas` : undefined}
               onChange={(e) => {
                 cronometro.arrancar();
                 setTexto(e.target.value);
+                setError(null);
               }}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !ocupado) void enviar(texto);
@@ -1165,6 +1227,22 @@ function Contenido({
             </div>
           </div>
         </div>
+
+        {error ? (
+          <Alert
+            tone="danger"
+            role="alert"
+            action={
+              texto.trim() ? (
+                <Button size="sm" variant="secondary" className={s.reintentar} disabled={ocupado} onClick={() => void enviar(texto)}>
+                  Reintentar
+                </Button>
+              ) : undefined
+            }
+          >
+            {error}
+          </Alert>
+        ) : null}
 
         {!enUso && !propuestas.length ? (
           <div className={s.ejemplos}>
@@ -1199,17 +1277,17 @@ function Contenido({
 
         {enUso ? (
         <div className={c.fila}>
-          {/* Con preguntas abiertas y nada escrito, el botón que manda es el de las preguntas. */}
-          {vigentes.length && !texto.trim() && !pensando ? null : (
+          {/* Ya en la conversación, sin nada escrito no hay qué enviar; tras un error, «Reintentar». */}
+          {(enChat && !texto.trim() && !pensando) || (error && texto.trim()) ? null : (
             <Button
               variant={!dictado.soportado || (texto.trim() && !vigentes.length) ? "primary" : "secondary"}
-              className={c.tap}
+              className={`${c.tap} ${s.principal}`}
               onClick={() => void enviar(texto)}
               disabled={!texto.trim() || ocupado}
               aria-busy={pensando}
-              kbd="Ctrl+Enter"
+              kbd={texto.trim() && !ocupado ? "Ctrl+Enter" : undefined}
             >
-              {pensando ? "Preparando…" : enChat ? "Enviar" : "Preparar actividades"}
+              {enChat ? "Enviar" : "Preparar actividades"}
             </Button>
           )}
           {!dictado.soportado ? (
@@ -1224,13 +1302,13 @@ function Contenido({
             />
           ) : null}
           {respuesta || texto ? (
-            <Button variant="ghost" className={c.tap} onClick={limpiar} disabled={pensando || creando}>
+            <Button variant={enChat || error ? "secondary" : "ghost"} className={c.tap} onClick={limpiar} disabled={pensando || creando}>
               {enChat ? "Empezar otro pedido" : "Limpiar"}
             </Button>
           ) : null}
         </div>
         ) : null}
-        {enUso && !enChat ? (
+        {enUso && !enChat && !pensando && !error ? (
           <p className={s.privacidad}>
             {dictado.soportado
               ? "El dictado usa el reconocimiento de voz de tu navegador."
@@ -1243,11 +1321,6 @@ function Contenido({
             {dictado.error}
           </Alert>
         ) : null}
-        {error ? (
-          <Alert tone="danger" role="alert">
-            {error}
-          </Alert>
-        ) : null}
         {respuesta?.aclaracion ? (
           <Alert tone="info" role="status">
             {respuesta.aclaracion}
@@ -1256,7 +1329,7 @@ function Contenido({
 
         {/* Mientras se arma, la forma de la tarjeta que viene: ya se dice «Entendiendo…» arriba. */}
         {pensando && !propuestas.length ? (
-          <div className={s.propuesta} aria-hidden="true">
+          <div className={`${s.propuesta} ${s.espera}`} aria-hidden="true">
             <Skeleton width="60%" height={16} />
             {[72, 48, 56, 64].map((ancho) => (
               <div key={ancho} className={s.porVenir}>
@@ -1269,7 +1342,6 @@ function Contenido({
 
         {propuestas.length ? (
           <h3 className={s.esto}>
-            <Presencia talla={28} quieta />
             Esto entendí{propuestas.length > 1 ? ` · ${propuestas.length} actividades` : ""}
             {listoEnMs != null ? <span className={c.tenue}> · listo en {(listoEnMs / 1000).toFixed(1)} s</span> : null}
           </h3>
@@ -1367,8 +1439,9 @@ function Contenido({
                 : p.clienteComercial
                   ? `Comercial · «${p.clienteComercial.nombre}»`
                   : "Operativo";
-          // Lo que ya se dice en su renglón no se repite abajo.
-          const notasPie = p.avisos.filter((a) => a !== p.notaResponsable && a !== p.notaCliente && !a.startsWith("Falta claridad:") && !(verProyecto && a.startsWith("Queda en Proyectos: «")));
+          // Lo que ya se dice en su renglón, o se pregunta arriba, no se repite abajo.
+          const preguntaCantidad = vigentes.some((q) => q.clave === "cantidad" && q.indices.includes(i));
+          const notasPie = p.avisos.filter((a) => a !== p.notaResponsable && a !== p.notaCliente && !a.startsWith("Falta claridad:") && !(verProyecto && a.startsWith("Queda en Proyectos: «")) && !(preguntaCantidad && a.startsWith("Falta decir cuánt")));
 
           const masDetalles = [
             sistema || null,
@@ -1448,7 +1521,7 @@ function Contenido({
                   </Alert>
                 ) : null}
                 <div className={c.fila}>
-                  <span className={c.ok}>Creada{est.creada.folio ? ` · ${est.creada.folio}` : ""}. Ya se le avisó.</span>
+                  <span className={c.ok}>Creada{est.creada.folio ? ` · ${est.creada.folio}` : ""}. {paraMi || !nombrePersona ? "Ya se le avisó." : `Ya se le avisó a ${nombrePersona}.`}</span>
                   <ButtonLink href={`/erp/actividades/${est.creada.id}`} size="sm" iconEnd={<ArrowForwardIcon />}>
                     Abrir
                   </ButtonLink>
@@ -1458,8 +1531,23 @@ function Contenido({
             );
           }
 
+          const descartar = (
+            <Button variant="ghost" size="sm" className={s.descartar} onClick={() => setEstados((prev) => ({ ...prev, [i]: { descartada: true } }))}>
+              Descartar
+            </Button>
+          );
           return (
             <div key={i} className={s.propuesta}>
+              {/* Con varias tarjetas del mismo trabajo, lo primero que se lee es de quién es cada una. */}
+              {propuestas.length > 1 ? (
+                <div className={s.deQuien}>
+                  <span>
+                    {i + 1} de {propuestas.length}
+                    {!paraMi && nombrePersona ? <strong> · {nombrePersona}</strong> : null}
+                  </span>
+                  {descartar}
+                </div>
+              ) : null}
               <div className={s.encabezado}>
                 <ActivityKindIcon kind={tipo} />
                 {abierto("titulo") || !titulo.trim() ? (
@@ -1483,9 +1571,7 @@ function Contenido({
                 >
                   {abierto("titulo") ? <CheckIcon aria-hidden /> : <EditOutlinedIcon aria-hidden />}
                 </button>
-                <Button variant="ghost" size="sm" className={s.descartar} onClick={() => setEstados((prev) => ({ ...prev, [i]: { descartada: true } }))}>
-                  Descartar
-                </Button>
+                {propuestas.length > 1 ? null : descartar}
               </div>
 
               {duda ? (
@@ -1723,17 +1809,19 @@ function Contenido({
                     )
                   }
                   nota={
-                    pendiente
-                      ? pideCliente ? "Nuevo: por autorizar" : "Nuevo: alta al confirmar"
-                      : clienteNuevo
-                        ? "Cliente nuevo: completa su ficha en Clientes."
-                        : aj.clientId === undefined && corrCliente
-                          ? textoCorreccion(corrCliente)
-                          : !p.cliente && !clienteDelProyecto && p.textoCliente && !lugar
-                            ? `«${p.textoCliente}» no está registrado`
-                            : undefined
+                    nombreCliente && pregunta("cliente")
+                      ? "Por confirmar arriba"
+                      : pendiente
+                        ? pideCliente ? "Nuevo: por autorizar" : "Nuevo: alta al confirmar"
+                        : clienteNuevo
+                          ? "Cliente nuevo: completa su ficha en Clientes."
+                          : aj.clientId === undefined && corrCliente
+                            ? textoCorreccion(corrCliente)
+                            : !p.cliente && !clienteDelProyecto && p.textoCliente && !lugar
+                              ? `«${p.textoCliente}» no está registrado`
+                              : undefined
                   }
-                  supuesto={Boolean(pendiente)}
+                  supuesto={Boolean(pendiente) || (Boolean(nombreCliente) && pregunta("cliente"))}
                   explicacion={p.notaCliente ?? undefined}
                   abierto={abierto("cliente") || sinClienteDeServicio || parecidosCliente.length > 0}
                   obligado={sinClienteDeServicio || parecidosCliente.length > 0}
@@ -2058,7 +2146,7 @@ function Contenido({
                   etiqueta="Cuándo"
                   valor={agenda.dia ? textoCuando(agenda, hoyISO()) : <span className={s.vacio}>{tipo === "servicio" || tipo === "obra" ? "Indica el día" : "Sin fecha"}</span>}
                   nota={etapa ? `Etapa: ${etapa}` : p.agenda?.diaDicho === false && aj.dia === undefined ? "No dijiste cuándo" : agenda.dia && !agenda.horaDicha ? "Hora sugerida" : undefined}
-                  supuesto={!etapa && p.agenda?.diaDicho === false && aj.dia === undefined}
+                  supuesto={!etapa && ((p.agenda?.diaDicho === false && aj.dia === undefined) || Boolean(agenda.dia && !agenda.horaDicha))}
                   abierto={abierto("cuando") || agendaMal}
                   obligado={agendaMal}
                   onAlternar={() => alternar("cuando")}
@@ -2358,6 +2446,7 @@ function Contenido({
                 ) : (
                   <span />
                 )}
+                {enBarra && pendientes.length === 1 ? null : (
                 <Button
                   ref={(el) => {
                     confirmarRefs.current[i] = el;
@@ -2370,36 +2459,44 @@ function Contenido({
                 >
                   {solicitud ? (est.creando ? "Enviando…" : `Solicitar a ${solicitud.a?.nombre ?? "tu superior"}`) : est.creando ? "Creando…" : "Confirmar y asignar"}
                 </Button>
+                )}
               </div>
             </div>
           );
         })}
 
-        {pendientes.length > 1 ? (
-          <div className={c.pila}>
-            <div className={s.todas}>
-              <Button
-                variant="primary"
-                className={c.tap}
-                disabled={!listas.length || creando || pensando}
-                aria-busy={creandoTodas}
-                aria-describedby={resumen.faltan.length ? `${idBase}-por-crear` : undefined}
-                onClick={() => void crearTodas()}
-              >
-                {creandoTodas ? "Enviando…" : listas.length && listas.every((x) => x.solicitud) ? resumen.texto.replace("Asignar", "Solicitar") : resumen.texto}
-              </Button>
-            </div>
-            {resumen.faltan.length ? (
-              <ul id={`${idBase}-por-crear`} className={s.faltan} aria-label="Lo que falta para asignarlas todas">
-                {resumen.faltan.map((x, n) => (
-                  <li key={n}>
-                    <strong>{x.quien}:</strong> {x.motivo}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
+        {pendientes.length > 1 && !enBarra ? <div className={s.todas}>{botonTodas}</div> : null}
+        {pendientes.length > 1 && (faltaArriba || resumen.faltan.length) ? (
+          <ul id={`${idBase}-por-crear`} className={s.faltan} aria-label="Lo que falta para asignarlas todas">
+            {faltaArriba ? <li>Falta contestar arriba: {faltaArriba}.</li> : null}
+            {resumen.faltan.map((x, n) => (
+              <li key={n}>
+                <strong>{x.quien}:</strong> {x.motivo}
+              </li>
+            ))}
+          </ul>
         ) : null}
+        {barra && alTerminar && respuesta && propuestas.length > 0 && pendientes.length === 0
+          ? createPortal(
+              <Button variant="primary" className={c.tap} data-terminado="true" onClick={alTerminar}>
+                Listo
+              </Button>,
+              barra,
+            )
+          : null}
+        {barra && pendientes.length
+          ? createPortal(
+              <>
+                {faltaArriba ? (
+                  <button type="button" className={s.faltaBarra} onClick={() => preguntasRef.current?.focus()}>
+                    Falta: {faltaArriba}
+                  </button>
+                ) : null}
+                {pendientes.length > 1 ? botonTodas : botonUna}
+              </>,
+              barra,
+            )
+          : null}
         {respuesta && propuestas.length > 0 && pendientes.length === 0 ? (
           <p className={c.ok}>{Object.values(estados).some((e) => e.creada?.solicitud) ? "Listo. Te avisamos cuando autoricen lo que pediste." : "Listo. Todo quedó asignado."}</p>
         ) : null}

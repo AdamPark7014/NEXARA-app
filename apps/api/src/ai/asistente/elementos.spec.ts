@@ -156,7 +156,7 @@ describe('camposDeElementos', () => {
     expect(c[0]!.momentos).toEqual(['ANTES', 'EN_PROGRESO', 'DESPUES']);
     expect(c.map((x) => x.nombre)).toContain('Grabador (NVR)');
     expect(c.map((x) => x.nombre)).toContain('Pruebas y entrega');
-    expect(avisoCantidadPorConfirmar(c)).toBe('No dijiste cuántas cámaras: ajusta los campos de evidencia.');
+    expect(avisoCantidadPorConfirmar(c)).toBe('Falta decir cuántas cámaras son.');
   });
 
   it('linea de alcance para 4 cámaras', () => {

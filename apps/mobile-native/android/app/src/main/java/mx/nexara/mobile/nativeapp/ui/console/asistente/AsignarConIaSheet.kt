@@ -863,7 +863,7 @@ internal fun TarjetaPropuesta(
     var masOpciones by remember { mutableStateOf(false) }
     envolver {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (total > 1) Text("Actividad $posicion de $total", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+            if (total > 1) Text("$posicion de $total" + (p.responsableNombre?.takeIf { !paraMi }?.let { " · $it" } ?: ""), style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
             CampoTexto(p.titulo, "Título", !bloqueada, minLineas = 1) { v -> vm.editar(p.indice) { it.copy(titulo = v) } }
 
             if (eligeTipo) {
@@ -924,11 +924,11 @@ internal fun TarjetaPropuesta(
                 )
                 NxFila(
                     principal = "Cliente",
-                    secundario = when {
+                    secundario = AsistenteIaRules.clientePorConfirmar(p, when {
                         AsistenteIaRules.esInterna(p) -> "Interna de la oficina"
                         p.unico != null && p.clienteNuevo != null -> "${p.clienteNuevo} · ${if (altas?.cliente == false) "nuevo, lo autoriza tu superior" else "nuevo, se crea al confirmar"}"
                         else -> p.clienteNombre ?: p.clienteDelProyecto?.nombre ?: p.clienteNuevo?.let { "«$it» no está registrado" } ?: p.textoCliente ?: "Sin cliente"
-                    },
+                    }),
                     onClick = if (bloqueada || clientes.isEmpty() || AsistenteIaRules.esInterna(p)) null else ({ selector = Selector.Cliente }),
                     separador = conRenglonProyecto || conRenglonLugar || p.sistema != null || traslado != null,
                 )

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PreguntaAsistente } from "@/lib/asistente-ia-api";
-import { claveDePregunta, componerRespuestas, entradaDe, omitidasDe, sePuedeMandar, siguientePregunta } from "./asistente-ia-modulos";
+import { claveDePregunta, componerRespuestas, entradaDe, omitidasDe, sePuedeMandar, siguientePregunta, tituloDeFaltantes } from "./asistente-ia-modulos";
 
 const q = (x: Partial<PreguntaAsistente>): PreguntaAsistente => ({ clave: "lugar", texto: "¿Dónde?", opciones: [], obligatoria: true, indices: [0], ...x });
 const LUGAR = q({ texto: "¿A qué sucursal?", opciones: ["Norte", "Sur"] });
@@ -14,6 +14,14 @@ describe("los módulos de «Asignar con IA»", () => {
     const r = { [claveDePregunta(LUGAR)]: "Norte", [claveDePregunta(SISTEMA)]: "Cámaras (CCTV)", [claveDePregunta(CUANTOS)]: "8", [claveDePregunta(CUANDO)]: "el jueves  a las 9" };
     expect(componerRespuestas(todas, r)).toBe("Norte\nSistema de «Revisar equipo»: Cámaras (CCTV)\nEn «Revisar equipo» son 8 cámaras\nCuándo: el jueves a las 9");
     expect(componerRespuestas([LUGAR], { [claveDePregunta(LUGAR)]: "Bodega 3" })).toBe("Bodega 3");
+  });
+
+  it("lo opcional se dice opcional: con eso pendiente ya se puede asignar", () => {
+    expect(tituloDeFaltantes(todas)).toBe("Me faltan 2 datos y 2 opcionales");
+    expect(tituloDeFaltantes([LUGAR])).toBe("Me falta un dato");
+    expect(tituloDeFaltantes([LUGAR, CUANDO])).toBe("Me falta un dato y 1 opcional");
+    expect(tituloDeFaltantes([CUANTOS, CUANDO])).toBe("2 datos opcionales");
+    expect(tituloDeFaltantes([CUANDO])).toBe("1 dato opcional");
   });
 
   it("lo obligatorio detiene el envío; lo opcional se salta y no se vuelve a preguntar", () => {
