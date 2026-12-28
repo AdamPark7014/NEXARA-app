@@ -239,7 +239,7 @@ class CapturasChatTest {
         ChatComposeBar(
             draft = "", onDraftChange = {}, onSend = {}, onPickActivity = {}, onPickEvidence = {}, attachMenuExpanded = false,
             onAttachClick = {}, onAttachMenuDismiss = {}, onPickImage = {}, onPickPdf = {}, placeholder = "Escribe un mensaje", sending = false, uploading = false,
-            nota = rememberNotaDeVoz { _, _ -> }, adjuntarEnHoja = true, onPickMention = {}, onPickCamera = {},
+            nota = rememberNotaDeVoz { _, _ -> }, adjuntarEnHoja = true, arroba = ChatArrobaEnBarra(emptyList(), conNexi = true, mutableListOf()), onPickCamera = {},
         )
     }
 

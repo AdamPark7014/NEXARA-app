@@ -395,7 +395,8 @@ internal fun ChatAdjuntarContenido(
     onCamara: () -> Unit,
     onFotos: () -> Unit,
     onArchivo: () -> Unit,
-    onUbicacion: () -> Unit,
+    /** `null` dentro de un hilo: la ubicación siempre sale como mensaje suelto. */
+    onUbicacion: (() -> Unit)?,
     onCotizacion: () -> Unit,
     onActividad: () -> Unit,
     onEvidencia: () -> Unit,
@@ -408,7 +409,8 @@ internal fun ChatAdjuntarContenido(
             ChatBaldosaAccion(Icons.Outlined.PhotoCamera, "Cámara", 0xFF3F72A8, onCamara, Modifier.weight(1f))
             ChatBaldosaAccion(Icons.Outlined.Photo, "Fotos", 0xFF2F8A5B, onFotos, Modifier.weight(1f))
             ChatBaldosaAccion(Icons.AutoMirrored.Outlined.InsertDriveFile, "Archivo", 0xFFB8732E, onArchivo, Modifier.weight(1f))
-            ChatBaldosaAccion(Icons.Filled.LocationOn, "Ubicación", 0xFFC1463D, onUbicacion, Modifier.weight(1f), nuevo = true)
+            if (onUbicacion != null) ChatBaldosaAccion(Icons.Filled.LocationOn, "Ubicación", 0xFFC1463D, onUbicacion, Modifier.weight(1f), nuevo = true)
+            else Spacer(Modifier.weight(1f))
         }
         Text(
             "LIGAS DEL SISTEMA",

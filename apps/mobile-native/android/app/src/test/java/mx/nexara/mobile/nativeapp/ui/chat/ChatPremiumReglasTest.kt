@@ -501,7 +501,7 @@ class ChatPremiumReglasTest {
     fun elMenuDeUnMensajeAjenoEsElDeLaMaqueta() {
         val m = msg(hilo = 2)
         assertEquals(
-            listOf(AccionMensaje.RESPONDER, AccionMensaje.REENVIAR, AccionMensaje.COPIAR, AccionMensaje.FIJAR, AccionMensaje.VER_HILO, AccionMensaje.CREAR_ACTIVIDAD),
+            listOf(AccionMensaje.RESPONDER, AccionMensaje.REENVIAR, AccionMensaje.COPIAR, AccionMensaje.FIJAR, AccionMensaje.VER_HILO, AccionMensaje.CREAR_ACTIVIDAD, AccionMensaje.INFO),
             ChatMenuMensaje.acciones(m, esPropio = false, puedeCopiar = true, puedeCrearActividad = true, puedeEliminar = false),
         )
     }
@@ -509,7 +509,7 @@ class ChatPremiumReglasTest {
     @Test
     fun elMenuDeLoPropioSumaEditarYEliminarAlFinal() {
         val acciones = ChatMenuMensaje.acciones(msg(), esPropio = true, puedeCopiar = true, puedeCrearActividad = false, puedeEliminar = true)
-        assertEquals(listOf(AccionMensaje.RESPONDER, AccionMensaje.REENVIAR, AccionMensaje.COPIAR, AccionMensaje.FIJAR, AccionMensaje.EDITAR, AccionMensaje.ELIMINAR), acciones)
+        assertEquals(listOf(AccionMensaje.RESPONDER, AccionMensaje.REENVIAR, AccionMensaje.COPIAR, AccionMensaje.FIJAR, AccionMensaje.INFO, AccionMensaje.EDITAR, AccionMensaje.ELIMINAR), acciones)
         assertEquals("lo destructivo siempre al final", AccionMensaje.ELIMINAR, acciones.last())
     }
 
@@ -528,7 +528,7 @@ class ChatPremiumReglasTest {
         val acciones = ChatMenuMensaje.acciones(voz, esPropio = false, puedeCopiar = false, puedeCrearActividad = true, puedeEliminar = false)
         assertFalse(AccionMensaje.COPIAR in acciones)
         assertTrue("el cuerpo técnico «Archivo: …» no es nulo: se sigue ofreciendo como antes", AccionMensaje.CREAR_ACTIVIDAD in acciones)
-        assertEquals(listOf(AccionMensaje.RESPONDER), ChatMenuMensaje.acciones(msg(id = 0, body = ""), false, false, false, false).filter { it != AccionMensaje.FIJAR })
+        assertEquals(listOf(AccionMensaje.RESPONDER, AccionMensaje.INFO), ChatMenuMensaje.acciones(msg(id = 0, body = ""), false, false, false, false).filter { it != AccionMensaje.FIJAR })
     }
 
     @Test

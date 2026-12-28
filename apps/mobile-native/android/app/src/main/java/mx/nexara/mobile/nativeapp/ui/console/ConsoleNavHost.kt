@@ -2046,6 +2046,7 @@ fun ConsoleNavHost(
     }
     }
     }
+    }
     pausandoActividadId?.let { id ->
         PausarPropiaDialog(
             activityId = id,

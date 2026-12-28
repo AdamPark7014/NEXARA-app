@@ -13,6 +13,7 @@ function armar(opts: { kind?: ChatChannelKind; slug?: string | null; direccion?:
     user: { findUnique: async ({ where }: any) => ({ nombre: nombres[where.id] }), findFirst: async ({ where }: any) => ({ id: where.id, nombre: nombres[where.id] }) },
     chatChannel: {
       findFirst: async ({ include }: any) => {
+        if (!include) return canal; // salir: solo pregunta por el canal
         const u = include.members.where.userId;
         return { ...canal, members: miembros.has(u) ? [{ userId: u, role: miembros.get(u) }] : [], retirados: retirados.has(u) ? [{ id: 1 }] : [] };
       },

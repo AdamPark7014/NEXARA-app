@@ -148,9 +148,9 @@ class ChatLigasTest {
     // ── Selector «Ligar» ────────────────────────────────────────────────────
 
     @Test
-    fun `el selector tiene las diez pestanas de la web, con recibos al final`() {
+    fun `el selector tiene nueve pestanas sin personas (van con la arroba), con recibos al final`() {
         assertEquals(
-            listOf("ACTIVITY", "USER", "QUOTE", "ATTENDANCE", "CLIENT", "PROJECT", "EVIDENCE", "VIATIC", "INVOICE", "PAYROLL_RECEIPT"),
+            listOf("ACTIVITY", "QUOTE", "ATTENDANCE", "CLIENT", "PROJECT", "EVIDENCE", "VIATIC", "INVOICE", "PAYROLL_RECEIPT"),
             ChatLigas.PESTANAS_LIGAR.map { it.kind },
         )
         assertEquals("Recibos", ChatLigas.PESTANAS_LIGAR.last().etiqueta)
