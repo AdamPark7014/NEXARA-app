@@ -606,7 +606,6 @@ fun ConsoleNavHost(
     var chatBorrador by remember { mutableStateOf<String?>(null) }
     /** `?vista=mias|equipo` que llegó por deep link a Actividades. */
     var actividadesVista by remember { mutableStateOf<String?>(null) }
-    var proyectoResaltado by remember { mutableStateOf<Long?>(null) }
     /** `comidas` cuando un aviso de hora de comida abre Asistencias. */
     var attendanceTab by remember { mutableStateOf<String?>(null) }
     /** «Registrar regreso» (tarjeta «Ahora» o actividad): Vehículos abre directo el checklist de regreso y apaga la bandera. */
@@ -737,11 +736,11 @@ fun ConsoleNavHost(
                     ConsoleRoutes.cotizacionDetalle(link.entityId!!)
                 extra == CoreExtraModule.FACTURAS && (link.entityId ?: 0L) > 0L ->
                     ConsoleRoutes.facturaDetalle(link.entityId!!)
-                // Igual con un proyecto: va primero y marcado en su lista.
-                extra == CoreExtraModule.PROYECTOS && (link.entityId ?: 0L) > 0L -> {
-                    proyectoResaltado = link.entityId
-                    ConsoleRoutes.forExtra(extra)
-                }
+                // Un aviso abre lo que anuncia, no una lista donde buscarlo.
+                extra == CoreExtraModule.PROYECTOS && (link.entityId ?: 0L) > 0L ->
+                    ConsoleRoutes.proyectoDetalle(link.entityId!!)
+                extra == CoreExtraModule.REUNIONES && (link.entityId ?: 0L) > 0L ->
+                    ConsoleRoutes.reunionDetalle(link.entityId!!)
                 // Los avisos de material abren esa pestaña.
                 extra == CoreExtraModule.HERRAMIENTAS -> {
                     val reglas = mx.nexara.mobile.nativeapp.ui.console.herramientas.HerramientasRules
@@ -1135,7 +1134,7 @@ fun ConsoleNavHost(
     val atras = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     val abrirUsuarios: (() -> Unit)? = if (CoreExtraModule.USUARIOS in extras) ({ irA(ConsoleRoutes.Usuarios) }) else null
     // Lo que se nombra en una pantalla abre su ficha, si la cuenta abre ese módulo.
-    val fichasDe: (NavHostController) -> AbrirFicha = remember(extras, userAlDia) {
+    val fichasDe: (NavHostController) -> AbrirFicha = remember(extras, modules, userAlDia) {
         { nav ->
             fun ir(puede: Boolean, ruta: (Long) -> String): ((Long) -> Unit)? =
                 if (puede) ({ id -> nav.navigate(ruta(id)) { launchSingleTop = true } }) else null
@@ -1147,6 +1146,7 @@ fun ConsoleNavHost(
                 factura = ir(CoreExtraModule.FACTURAS in extras) { ConsoleRoutes.facturaDetalle(it) },
                 viatico = ir(CoreExtraModule.VIATICOS in extras) { ConsoleRoutes.viaticoDetalle(it) },
                 clienteComercial = ir(veClientes) { ConsoleRoutes.clientDetail(it) },
+                actividad = ir(CoreModule.ACTIVIDADES in modules) { ConsoleRoutes.activity(it) },
             )
         }
     }
@@ -1579,7 +1579,6 @@ fun ConsoleNavHost(
                         ProyectosScreen(
                             recargar = recargar,
                             onRecargaConsumida = { entry.savedStateHandle[ConsoleRoutes.PROYECTOS_CHANGED_KEY] = false },
-                            resaltarId = proyectoResaltado,
                             onOpenProyecto = { id ->
                                 abrir(ConsoleRoutes.proyectoDetalle(id))
                             },

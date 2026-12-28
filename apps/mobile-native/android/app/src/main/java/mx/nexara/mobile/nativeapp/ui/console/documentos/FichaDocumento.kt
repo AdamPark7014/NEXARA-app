@@ -1,5 +1,8 @@
 package mx.nexara.mobile.nativeapp.ui.console.documentos
 
+import mx.nexara.mobile.nativeapp.ui.console.util.con
+import mx.nexara.mobile.nativeapp.ui.console.util.NxRenglonFicha
+import mx.nexara.mobile.nativeapp.ui.console.util.LocalAbrirFicha
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -140,7 +143,9 @@ internal fun FichaDocumento(
             HojaDocumento(f)
             Text(DocumentosRules.pista(f, editable), style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
             Dato("Tipo", Tipo.de(f.tipo).nombre)
-            Dato("De qué es", if (Destino.de(f.destino) == Destino.INTERNO) "Interno" else "${Destino.de(f.destino).nombre} · ${DocumentosRules.ligaDe(f)}")
+            val abrirProyecto = LocalAbrirFicha.current.proyecto.con(f.proyecto?.id)
+            if (abrirProyecto != null) NxRenglonFicha("De qué es", "Proyecto · ${DocumentosRules.ligaDe(f)}", onClick = abrirProyecto)
+            else Dato("De qué es", if (Destino.de(f.destino) == Destino.INTERNO) "Interno" else "${Destino.de(f.destino).nombre} · ${DocumentosRules.ligaDe(f)}")
             if (f.acceso?.corregir == true) {
                 CorregirBoton(
                     modulo = ModuloCorreccion.DOCUMENTO,

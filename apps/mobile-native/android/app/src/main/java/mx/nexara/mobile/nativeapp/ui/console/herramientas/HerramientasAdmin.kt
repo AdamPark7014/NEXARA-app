@@ -1,5 +1,8 @@
 package mx.nexara.mobile.nativeapp.ui.console.herramientas
 
+import mx.nexara.mobile.nativeapp.ui.console.util.con
+import mx.nexara.mobile.nativeapp.ui.console.util.NxRenglonFicha
+import mx.nexara.mobile.nativeapp.ui.console.util.LocalAbrirFicha
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -377,7 +380,9 @@ private fun TarjetaPrestamoEmpresa(
                 overflow = TextOverflow.Ellipsis,
             )
             // Con plazo a la derecha, el estado se dice aquí junto al proyecto.
-            listOfNotNull(HerramientasRules.etiquetaEstadoEmpresa(prestamo.status).takeIf { plazo != null }, para).joinToString(" · ").ifEmpty { null }?.let {
+            val abrirActividad = LocalAbrirFicha.current.actividad.con(prestamo.activityId)
+            if (abrirActividad != null) NxRenglonFicha("Para", para ?: "Ver la actividad", onClick = abrirActividad)
+            listOfNotNull(HerramientasRules.etiquetaEstadoEmpresa(prestamo.status).takeIf { plazo != null }, para.takeIf { abrirActividad == null }).joinToString(" · ").ifEmpty { null }?.let {
                 Text(it, fontSize = 13.sp, color = NxColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             listOfNotNull(

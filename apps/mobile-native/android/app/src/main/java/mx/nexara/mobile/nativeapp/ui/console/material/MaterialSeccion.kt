@@ -1,5 +1,8 @@
 package mx.nexara.mobile.nativeapp.ui.console.material
 
+import mx.nexara.mobile.nativeapp.ui.console.util.con
+import mx.nexara.mobile.nativeapp.ui.console.util.NxRenglonFicha
+import mx.nexara.mobile.nativeapp.ui.console.util.LocalAbrirFicha
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -116,6 +119,7 @@ private fun FilaDeMaterial(
             }
             MaterialRules.Estatus.de(x)?.let { NxStatusChip(it.texto, it.tono.nx()) }
         }
+        LocalAbrirFicha.current.actividad.con(x.actividad?.id)?.let { NxRenglonFicha("Actividad", trabajo, onClick = it) }
         x.items.orEmpty().forEach { r ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 FotoDePieza(r.imagenUrl, TipoDePieza.MATERIAL)

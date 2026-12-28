@@ -358,6 +358,9 @@ object AprobacionesRules {
         val cubresANombre: String? = null,
         /** `USD` y demás cuando el importe no es en pesos; `null` en pesos. */
         val otraMoneda: String? = null,
+        /** Lo que se firma: `VIATIC`, `COTIZACION`… y su id, para abrirlo completo antes de decidir. */
+        val entidad: String? = null,
+        val entidadId: Long? = null,
         /** «Folio 1187»: el id de lo que se autoriza. */
         val folio: String? = null,
         /** De qué se trata, tal cual lo titula el servidor («Pipa de agua para la obra»). */
@@ -423,6 +426,8 @@ object AprobacionesRules {
             solicitaRol = instancia?.startedBy?.role?.nombre?.trim()?.ifEmpty { null } ?: SIN_DATO,
             solicitaFoto = instancia?.startedBy?.avatarUrl?.trim()?.ifEmpty { null },
             solicitaId = instancia?.startedBy?.id?.takeIf { it > 0 },
+            entidad = instancia?.entityType,
+            entidadId = instancia?.entityId,
             importe = centavos?.let { Dinero.pesos(it) + (moneda?.let { m -> " $m" } ?: "") } ?: SIN_DATO,
             // Lo que no está en pesos no entra a las sumas de la bandeja (se mezclarían monedas).
             importeCentavos = if (moneda == null) centavos else null,

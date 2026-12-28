@@ -1,5 +1,9 @@
 package mx.nexara.mobile.nativeapp.ui.console.vehiculos
 
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.VisorDeComprobante
+import mx.nexara.mobile.nativeapp.ui.console.util.con
+import mx.nexara.mobile.nativeapp.ui.console.util.NxRenglonFicha
+import mx.nexara.mobile.nativeapp.ui.console.util.LocalAbrirFicha
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -334,11 +338,7 @@ private fun TarjetaDano(h: HallazgoDanoDto, onConfirmar: (HallazgoDanoDto) -> Un
             )
             confianza?.let { Text("$it · la IA puede equivocarse", style = MaterialTheme.typography.bodySmall, color = c.muted) }
             h.control?.actividad?.let { a ->
-                Text(
-                    listOfNotNull(a.titulo).joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = c.muted,
-                )
+                a.titulo?.takeIf { it.isNotBlank() }?.let { NxRenglonFicha("Actividad", it, onClick = LocalAbrirFicha.current.actividad.con(a.id)) }
             }
         }
         // Dos pesos distintos: «Confirmar daño» de contorno en la marca (abre la hoja con costo y quién paga, que sí lleva el primario) y
@@ -358,6 +358,8 @@ private fun TarjetaDano(h: HallazgoDanoDto, onConfirmar: (HallazgoDanoDto) -> Un
 @Composable
 private fun FotoAntesDespues(titulo: String, url: String?, descripcion: String, modifier: Modifier = Modifier) {
     val c = NxTheme.colors
+    var abierta by remember(url) { mutableStateOf(false) }
+    if (abierta && !url.isNullOrBlank()) VisorDeComprobante(url = url, titulo = descripcion, onClose = { abierta = false })
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(
             Modifier
@@ -373,7 +375,8 @@ private fun FotoAntesDespues(titulo: String, url: String?, descripcion: String, 
                     Text("Sin foto", style = MaterialTheme.typography.bodySmall, color = c.muted)
                 }
             } else {
-                ProtectedImage(url = url, contentDescription = descripcion, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                ProtectedImage(url = url, contentDescription = descripcion, contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Ver en grande") { abierta = true })
             }
         }
         Text(titulo, style = MaterialTheme.typography.labelMedium, color = c.fg2, modifier = Modifier.padding(start = 2.dp))

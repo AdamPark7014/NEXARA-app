@@ -1,5 +1,8 @@
 package mx.nexara.mobile.nativeapp.ui.console.vehiculos
 
+import mx.nexara.mobile.nativeapp.ui.console.util.con
+import mx.nexara.mobile.nativeapp.ui.console.util.NxRenglonFicha
+import mx.nexara.mobile.nativeapp.ui.console.util.LocalAbrirFicha
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.material.icons.filled.Add
@@ -727,7 +730,7 @@ internal fun AsignacionActivaCard(
                 act.titulo?.takeIf { it.isNotBlank() },
                 act.proyecto?.takeIf { it.isNotBlank() },
             ).joinToString(" · ")
-            if (linea.isNotBlank()) Text("Va a $linea", style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate, maxLines = 2, modifier = SangriaMosaico)
+            if (linea.isNotBlank()) NxRenglonFicha("Va a", linea, SangriaMosaico, onClick = LocalAbrirFicha.current.actividad.con(act.id))
         }
         PrestamosRules.quienLoAsigno(activa.asignadoPor, activa.nota)?.let {
             Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, maxLines = 3, modifier = SangriaMosaico)

@@ -1,5 +1,9 @@
 package mx.nexara.mobile.nativeapp.ui.console.viaticos
 
+import androidx.compose.foundation.clickable
+import mx.nexara.mobile.nativeapp.ui.console.util.con
+import mx.nexara.mobile.nativeapp.ui.console.util.NxRenglonFicha
+import mx.nexara.mobile.nativeapp.ui.console.util.LocalAbrirFicha
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -439,7 +443,6 @@ private fun Encabezado(viatico: ViaticoDto) {
                     PasosViaticosRules.cargo(viatico),
                     viatico.usuario?.nombre?.trim()?.takeIf { it.isNotEmpty() },
                     viatico.fechaSolicitud?.takeIf { it.isNotBlank() }?.let(NxFormat::date),
-                    viatico.actividad?.anNumber?.trim()?.takeIf { it.isNotEmpty() },
                     viatico.contabilidadRef?.trim()?.takeIf { it.isNotEmpty() },
                 ).joinToString(" · "),
                 style = MaterialTheme.typography.labelMedium,
@@ -451,6 +454,15 @@ private fun Encabezado(viatico: ViaticoDto) {
                 color = NxColors.BrandDark,
             )
             ChipsDeViatico(viatico)
+            // De qué es, cada cosa a un toque de su ficha.
+            val fichas = LocalAbrirFicha.current
+            viatico.actividad?.let { a ->
+                val folio = a.anNumber?.trim().orEmpty()
+                if (folio.isNotEmpty()) NxRenglonFicha("Actividad", folio, onClick = fichas.actividad.con(viatico.actividadId ?: a.id))
+            }
+            viatico.project?.name?.trim()?.takeIf { it.isNotEmpty() }?.let {
+                NxRenglonFicha("Proyecto", it, onClick = fichas.proyecto.con(viatico.project.id))
+            }
         }
     }
 }
@@ -540,9 +552,16 @@ private fun BloqueReparto(
                     "El costo se divide en ${partes.size} actividades."
                 },
             )
+            val abrirActividad = LocalAbrirFicha.current.actividad
             partes.forEach { parte ->
+                val abrir = abrirActividad.con(parte.actividadId)
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = if (abrir != null) {
+                        Modifier.fillMaxWidth().heightIn(min = AlturaToque)
+                            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Abrir la actividad", onClick = abrir)
+                    } else {
+                        Modifier.fillMaxWidth()
+                    },
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

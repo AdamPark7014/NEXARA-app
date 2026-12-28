@@ -1,5 +1,8 @@
 package mx.nexara.mobile.nativeapp.ui.console.aprobaciones
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.clickable
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.VisorDeComprobante
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonDeFila
 import androidx.compose.ui.Alignment
@@ -260,6 +263,7 @@ internal fun FilaDeDecision(
     if (soloAcciones) {
         Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 12.dp)) {
             ComprobanteDeDecision(elemento, Modifier.padding(bottom = 8.dp))
+            if (elemento.claveApi == "viaticos") VerLoQueSeFirma(elemento.titulo, "VIATIC", elemento.id)
             DecisionesRules.motivoNoSeDecide(elemento)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxTheme.colors.fg2) }
             acciones?.invoke()
         }
@@ -300,11 +304,14 @@ internal fun FilaDeDecision(
 @Composable
 private fun ComprobanteDeDecision(elemento: DecisionesRules.Elemento, modifier: Modifier = Modifier, alto: Int = 200) {
     val url = elemento.comprobante ?: return
+    var abierto by remember(url) { mutableStateOf(false) }
+    if (abierto) VisorDeComprobante(url = url, titulo = "Comprobante", onClose = { abierto = false })
     ProtectedImage(
         url = url,
         contentDescription = "Comprobante de ${elemento.titulo}",
         contentScale = ContentScale.Fit,
-        modifier = modifier.fillMaxWidth().height(alto.dp).clip(RoundedCornerShape(12.dp)).background(NxTheme.colors.sunken),
+        modifier = modifier.fillMaxWidth().height(alto.dp).clip(RoundedCornerShape(12.dp)).background(NxTheme.colors.sunken)
+            .clickable(role = Role.Button, onClickLabel = "Ver en grande") { abierto = true },
     )
 }
 
@@ -353,6 +360,7 @@ internal fun DetalleDeDecision(
                 NxFila(principal = valor, secundario = nombre, flecha = false, separador = i < datos.lastIndex)
             }
         }
+        if (elemento.claveApi == "viaticos") VerLoQueSeFirma(elemento.titulo, "VIATIC", elemento.id)
         ComprobanteDeDecision(elemento, alto = 320)
         listOfNotNull(DecisionesRules.motivoNoSeDecide(elemento), elemento.confirmar.takeIf { decide }).forEach {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = NxTheme.colors.fg2)

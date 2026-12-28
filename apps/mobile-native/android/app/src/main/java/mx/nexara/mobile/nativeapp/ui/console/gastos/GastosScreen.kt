@@ -224,6 +224,7 @@ fun GastosScreen(vm: GastosViewModel = viewModel()) {
                         item(key = "encabezado") {
                             NxEncabezadoDeModulo(
                                 cifras = cifras,
+                                onCifra = { clave -> GastosRules.Filtro.porClave(clave)?.let(vm::alternarFiltro) },
                                 pastillas = GastosRules.Filtro.entries.map { opcion ->
                                     NxPastilla(etiqueta = opcion.etiqueta, conteo = conteos[opcion], seleccionada = opcion == filtro, onClick = { vm.alternarFiltro(opcion) })
                                 },

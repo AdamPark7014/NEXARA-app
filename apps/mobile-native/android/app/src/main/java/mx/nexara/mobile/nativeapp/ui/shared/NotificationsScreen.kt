@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.shared
 
+import mx.nexara.mobile.nativeapp.access.DeepLinkParser
 import android.app.Application
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -415,7 +416,7 @@ fun NotificationsScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     if (state.viewMode == NotificationViewMode.FEED) {
-                        feedItems(state, onRetry = vm::loadFeed)
+                        feedItems(state, onRetry = vm::loadFeed, onAbrir = onOpenDestination)
                         return@LazyColumn
                     }
 
@@ -526,6 +527,7 @@ private fun NotificationFilterRow(
 private fun LazyListScope.feedItems(
     state: NotificationsUiState,
     onRetry: () -> Unit,
+    onAbrir: ((DeepLinkDestination) -> Unit)?,
 ) {
     when {
         state.isLoading && state.feedItems.isEmpty() -> item { NxSkeletonList() }
@@ -537,7 +539,9 @@ private fun LazyListScope.feedItems(
             val item = state.feedItems[idx]
             val title = (item["title"] as? String).orEmpty().ifBlank { "Evento" }
             val subtitle = (item["subtitle"] as? String).orEmpty()
-            NxCard {
+            // La API ya dice a dónde lleva cada cosa; sin destino en la app, el renglón solo se lee.
+            val destino = remember(item) { (item["deepLink"] as? String)?.takeIf { it.isNotBlank() }?.let(DeepLinkParser::parseWebPath) }
+            NxCard(onClick = if (destino != null && onAbrir != null) ({ onAbrir(destino) }) else null) {
                 Text(title, style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
                 if (subtitle.isNotBlank()) {
                     Text(subtitle, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)

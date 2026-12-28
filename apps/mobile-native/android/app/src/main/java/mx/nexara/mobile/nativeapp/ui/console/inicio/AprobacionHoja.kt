@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.inicio
 
+import mx.nexara.mobile.nativeapp.ui.console.aprobaciones.VerLoQueSeFirma
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -145,6 +146,7 @@ internal fun androidx.compose.foundation.layout.ColumnScope.AprobacionHojaConten
             NxFila(principal = "Espera", secundario = "${p.esperaTexto} · llegó ${p.recibida.replaceFirstChar { it.lowercase() }}", flecha = false, separador = false)
         }
     }
+    if (p != null) VerLoQueSeFirma(p.titulo, p.entidad, p.entidadId, Modifier.padding(horizontal = 16.dp))
     error?.let {
         Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     }

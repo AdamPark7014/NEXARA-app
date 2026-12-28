@@ -1,5 +1,10 @@
 package mx.nexara.mobile.nativeapp.ui.console.gastos
 
+import mx.nexara.mobile.nativeapp.ui.console.util.con
+import mx.nexara.mobile.nativeapp.ui.console.util.NxRenglonFicha
+import mx.nexara.mobile.nativeapp.ui.console.util.LocalAbrirFicha
+import androidx.compose.foundation.clickable
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.VisorDeComprobante
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.RegresarDecisionRules
@@ -180,6 +185,10 @@ internal fun HojaDeGasto(
             DatoDeGasto("Fecha del gasto", GastosRules.fechaLarga(gasto.fechaGasto ?: gasto.fechaSolicitud))
             DatoDeGasto("Categoría", GastosRules.categoriaTexto(gasto))
             DatoDeGasto("De quién", GastosRules.solicitanteTexto(gasto))
+            gasto.actividad?.let { a ->
+                val nombre = listOfNotNull(a.anNumber, a.titulo).filter { it.isNotBlank() }.joinToString(" · ")
+                if (nombre.isNotEmpty()) NxRenglonFicha("Actividad", nombre, onClick = LocalAbrirFicha.current.actividad.con(a.id))
+            }
             DatoDeGasto("Se repite cada mes", if (gasto.esRecurrente == true) "Sí" else null)
             // El folio de la póliza solo existe cuando el API ya lo escribió.
             DatoDeGasto("Folio contable", gasto.contabilidadRef?.trim()?.ifEmpty { null })
@@ -199,6 +208,9 @@ internal fun HojaDeGasto(
                     maxLines = 2,
                 )
             } else {
+                var abierto by remember(gasto.id) { mutableStateOf(false) }
+                val ticket = gasto.ticketEvidenciaUrl
+                if (abierto && ticket != null) VisorDeComprobante(url = ticket, titulo = "Comprobante", onClose = { abierto = false })
                 ProtectedImage(
                     url = gasto.ticketEvidenciaUrl,
                     contentDescription = "Comprobante del gasto",
@@ -206,7 +218,8 @@ internal fun HojaDeGasto(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(240.dp)
-                        .clip(RoundedCornerShape(NxUi.RadiusLg)),
+                        .clip(RoundedCornerShape(NxUi.RadiusLg))
+                        .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Ver en grande") { abierto = true },
                 )
             }
         }

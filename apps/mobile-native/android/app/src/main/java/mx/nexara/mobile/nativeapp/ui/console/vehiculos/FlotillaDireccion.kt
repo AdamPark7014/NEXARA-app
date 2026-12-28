@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.vehiculos
 
+import mx.nexara.mobile.nativeapp.ui.console.util.con
+import mx.nexara.mobile.nativeapp.ui.console.util.LocalAbrirFicha
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import android.app.Application
 import androidx.activity.compose.BackHandler
@@ -611,7 +613,7 @@ private fun FilaCifra(etiqueta: String, valor: String, nota: String? = null, sep
 
 /** Un renglón con su importe a la derecha. El nombre va en su propia línea, como en toda la app. */
 @Composable
-private fun FilaImporte(titulo: String, detalle: String?, importe: String, extra: String? = null, separador: Boolean = true) {
+private fun FilaImporte(titulo: String, detalle: String?, importe: String, extra: String? = null, separador: Boolean = true, onClick: (() -> Unit)? = null) {
     NxFila(
         principal = titulo,
         secundario = detalle,
@@ -628,7 +630,8 @@ private fun FilaImporte(titulo: String, detalle: String?, importe: String, extra
                 }
             }
         },
-        flecha = false,
+        onClick = onClick,
+        flecha = onClick != null,
         separador = separador,
     )
 }
@@ -713,6 +716,7 @@ internal fun FichaDireccionContenido(
             }
             item(key = "viajes") {
                 val viajes = f.viajes.orEmpty()
+                val abrirActividad = LocalAbrirFicha.current.actividad
                 NxGrupo(titulo = "Viajes") {
                     if (viajes.isEmpty()) FilaVacia("Sin viajes registrados.")
                     viajes.forEachIndexed { i, t ->
@@ -725,6 +729,7 @@ internal fun FichaDireccionContenido(
                             ).joinToString(" · "),
                             importe = FlotillaRules.pesos(t.importe),
                             separador = i < viajes.lastIndex,
+                            onClick = abrirActividad.con(t.actividad?.id),
                         )
                     }
                 }

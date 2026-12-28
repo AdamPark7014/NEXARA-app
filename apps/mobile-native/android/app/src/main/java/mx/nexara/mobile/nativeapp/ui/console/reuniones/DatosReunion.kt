@@ -1,5 +1,8 @@
 package mx.nexara.mobile.nativeapp.ui.console.reuniones
 
+import mx.nexara.mobile.nativeapp.ui.console.util.con
+import mx.nexara.mobile.nativeapp.ui.console.util.NxRenglonFicha
+import mx.nexara.mobile.nativeapp.ui.console.util.LocalAbrirFicha
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -90,6 +93,11 @@ private fun Datos(r: ReunionDetalleDto, s: ReunionDetalleUiState, acciones: Acci
     NotaDeReunion(
         listOfNotNull(ReunionesRules.TIPO[r.tipo], ReunionesRules.deQueEsDetalle(r.deQueEs), r.facilitador?.nombre?.let { "la conduce $it" }).joinToString(" · "),
     )
+    r.deQueEs?.takeIf { it.destino == "PROYECTO" }?.let { d ->
+        LocalAbrirFicha.current.proyecto.con(d.id)?.let {
+            NxGrupo { NxRenglonFicha("Proyecto", d.nombre?.ifBlank { null } ?: "Ver el proyecto", Modifier.padding(horizontal = NxMedidas.MargenLateral), onClick = it) }
+        }
+    }
     if (r.estado == "PROGRAMADA" && r.medio != "LLAMADA") Videollamada(r, s, acciones)
     Quienes(r, conduce, acciones)
     DeFuera(r, conduce, acciones)

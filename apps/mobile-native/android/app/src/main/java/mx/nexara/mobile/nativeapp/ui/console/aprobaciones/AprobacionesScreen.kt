@@ -799,6 +799,7 @@ private fun HojaDeAprobacion(
                 modifier = Modifier.weight(1f),
             )
         }
+        VerLoQueSeFirma(fila.titulo, fila.entidad, fila.entidadId, alAbrir = onCerrar)
         Text(fila.paso, style = MaterialTheme.typography.labelMedium, color = NxColors.Slate)
         // ¿Falta algo para decidir? Se le escribe a quien la pidió sin salir a buscarlo: abre su chat con el folio ya escrito.
         NxPersonaAcciones(
