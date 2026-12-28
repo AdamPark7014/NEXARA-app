@@ -90,6 +90,7 @@ export const EXCEPCIONES_BORRADO: Readonly<Record<string, string>> = {
   'me/mi-perfil.controller.ts:dispositivos/:id': 'Cerrar una sesión propia (la fila de la sesión se queda, con revokedAt)',
   'chat/chat.controller.ts:channels/:id/leave': 'Salir de un canal (no borra el canal)',
   'chat/chat.controller.ts:messages/:id': 'Regla propia del chat: el mensaje propio en su ventana; ajenos solo Christian',
+  'chat/chat.controller.ts:stickers/:id': 'Sticker propio de la colección; los ya mandados se siguen viendo',
   'ai/asistente-chat/asistente-chat.controller.ts:conversacion': 'Conversación propia con el asistente',
   'ai/asistente-chat/asistente-chat.controller.ts:conocimiento/:id': 'Texto de ayuda del asistente que capturó quien lo borra',
   'ventas/ventas-reportes.controller.ts:notificaciones/:id': 'Aviso de ventas propio',
