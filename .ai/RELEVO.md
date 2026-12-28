@@ -5,6 +5,15 @@
 
 
 
+- **2026-12-28 00:42 México (28-12 06:42 UTC) · claude-code (laptop, hilo «Asignar con IA») · Pulido de «Asignar con IA» y capturas que ya no mienten.** EN MAIN, SIN DESPLEGAR.
+  Web: objetivos de 44 px en táctil, bordes visibles, un solo botón principal, «Sucursal» y «Sistema» dentro de «Más detalles», esqueleto mientras la IA arma la tarjeta y encabezado bajo con el teléfono acostado. `components/base/estados.module.css`: en el teléfono el aviso ya no manda su ícono a otro renglón (vale para todo el panel).
+  Apps: quien solo solicita lee «(por autorizar)». Android: al contestar, el micrófono va de 48 junto a «Enviar».
+  Capturas: el robot de iPhone no bajaba el Inicio y tocaba la pestaña Chat, y la prueba pasaba con esa foto; el de Android no llegaba al botón. Ahora comprueban que se vea la propuesta. `ios-screenshots.yml` y `android-capturas.yml` guardan las imágenes y luego terminan en rojo si algo no salió (en iPhone, cualquier prueba de capturas fallida).
+  Capataz (`C:\dev\scripts\capataz\lib\medidor.js`), dos falsos positivos corregidos: `campo-borde-invisible` mide el color más débil cuando el borde es un degradado pintado con `background-clip: border-box` (antes leía «transparente»); `tarjeta-gigante`/`tarjeta-grande` no cuentan una ficha con 4 o más botones `aria-expanded` (formulario en modo lectura). Caso en `prueba/limpia.html`. Si la prueba completa falla, se regresan.
+  Nota con las reglas nuevas: 10/10 a 390 y 1536; 6.9 en los 11 tamaños, con 5 defectos ya corregidos y sin volver a medir.
+  Pruebas: web tipos 0 y 304 de lo tocado; API 701 del asistente. Android y iOS sin compilar aquí: lo dice la CI.
+  Falta: 11 tamaños otra vez, nota con las reglas anteriores, revisión a ojo, capturas nuevas de las dos apps y el visto bueno de Adam.
+  Web: hecho. API: hecho (un texto). Android e iOS: escrito, por compilar.
 - **2026-12-28 00:40 México (28-12 06:40 UTC) · claude-code (laptop, hilo «Rehacer los módulos en el teléfono») · Foto que abre la ficha, tableta, viáticos y pruebas de iPhone.** SIN DESPLEGAR; nada de esto se había compilado antes de subir, lo compila su CI.
   Las dos apps: tocar la foto de una persona abre su ficha (la del chat) en unas 20 pantallas. «Vaciar borrador» en Supervisión pide confirmación. «Te toca decidir» enseña título y motivo sin cortar. «Pedir compra» va arriba del inventario y «Lotes y caducidad» abajo.
   Tableta Android: títulos alineados, listas centradas y Operativo con el detalle al lado. Viáticos: ya no repite su estado ni pide tickets antes del depósito.
