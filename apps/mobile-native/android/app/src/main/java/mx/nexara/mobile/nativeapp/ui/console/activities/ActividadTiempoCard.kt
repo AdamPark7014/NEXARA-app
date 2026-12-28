@@ -92,6 +92,8 @@ fun ActividadTiempoCard(
     /** A1 «Obra»: pasos de evidencia hechos de los que lleva (el trazo interior del anillo) y su texto «2/4» para el centro. */
     avanceEvidencia: Float? = null,
     pasosTexto: String? = null,
+    /** Desde cuándo corre y la entrega, junto al tiempo (tableta): en el teléfono van en su tira. */
+    datos: List<Pair<String, String>> = emptyList(),
 ) {
     val m = ActividadTiempoRules.medidorDe(detail, miFila)
     if (!ActividadTiempoRules.visible(m)) return
@@ -104,24 +106,9 @@ fun ActividadTiempoCard(
             .clip(shape)
             .background(TiempoFondo)
             .border(1.dp, NxTheme.colors.border, shape)
-            .padding(horizontal = 20.dp, vertical = 18.dp),
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Tiempo", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = TiempoTenue)
-            if (enCurso) {
-                Text(
-                    "En curso",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = NxTheme.colors.brandText,
-                    modifier = Modifier
-                        .clip(NxShapes.Pill)
-                        .background(TiempoVerde.copy(alpha = 0.25f))
-                        .padding(horizontal = 8.dp, vertical = 2.dp),
-                )
-            }
-        }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             if (m.plan != null) {
                 // El anillo con brillo del Inicio: por fuera el tiempo contra el plan; por dentro, la evidencia (si la actividad la lleva).
@@ -130,25 +117,39 @@ fun ActividadTiempoCard(
                     avanceTiempo = m.avance ?: 0f,
                     avanceEvidencia = avanceEvidencia,
                     excedida = m.estado == ActividadTiempoRules.Estado.EXCEDIDA,
-                    tamano = 96.dp,
+                    tamano = 72.dp,
                     modifier = Modifier.semantics { contentDescription = descripcion },
                 ) {
                     if (pasosTexto != null) {
-                        Text(pasosTexto, fontFamily = InterTight, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TiempoTexto, style = TextStyle(fontFeatureSettings = "tnum"), maxLines = 1)
+                        Text(pasosTexto, fontFamily = InterTight, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TiempoTexto, style = TextStyle(fontFeatureSettings = "tnum"), maxLines = 1)
                     }
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.weight(1f)) {
-                Text(
-                    ActividadTiempoRules.realTexto(m),
-                    fontFamily = InterTight,
-                    fontSize = 28.sp,
-                    lineHeight = 34.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = TiempoTexto,
-                    style = TextStyle(fontFeatureSettings = "tnum"),
-                    maxLines = 1,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        ActividadTiempoRules.realTexto(m),
+                        fontFamily = InterTight,
+                        fontSize = 24.sp,
+                        lineHeight = 30.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TiempoTexto,
+                        style = TextStyle(fontFeatureSettings = "tnum"),
+                        maxLines = 1,
+                    )
+                    if (enCurso) {
+                        Text(
+                            "En curso",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = NxTheme.colors.brandText,
+                            modifier = Modifier
+                                .clip(NxShapes.Pill)
+                                .background(TiempoVerde.copy(alpha = 0.25f))
+                                .padding(horizontal = 8.dp, vertical = 2.dp),
+                        )
+                    }
+                }
                 Text(ActividadTiempoRules.contraTexto(m), fontSize = 13.sp, color = TiempoTenue)
                 // Sin empezar no hay nada que calificar: «0 min · dentro de lo planeado» sonaba a trabajo hecho.
                 if (m.real > 0) Text(
@@ -162,6 +163,12 @@ fun ActividadTiempoCard(
                         .background(tono.pildora)
                         .padding(horizontal = 9.dp, vertical = 2.dp),
                 )
+            }
+            datos.forEach { (etiqueta, valor) ->
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(etiqueta, fontSize = 12.sp, color = TiempoTenue, maxLines = 1)
+                    Text(valor, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = TiempoTexto, maxLines = 1)
+                }
             }
         }
         ActividadTiempoRules.pieEstandar(detail.tiempoEstandarMin, m)?.let {

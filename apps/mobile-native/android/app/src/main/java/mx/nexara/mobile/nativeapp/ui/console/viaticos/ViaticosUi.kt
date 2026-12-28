@@ -282,7 +282,8 @@ fun ParDeImportes(
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        if (maxWidth >= 480.dp) {
+        // Como en iPhone, a dos columnas; una sobre otra solo con la letra muy grande.
+        if (maxWidth >= 280.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Importe(izquierdaLabel, izquierdaCentavos, NxTone.Neutral, Modifier.weight(1f))
                 Importe(derechaLabel, derechaCentavos, derechaTono, Modifier.weight(1f))
@@ -315,7 +316,7 @@ fun Importe(
         Text(
             texto,
             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
-            color = if (tono == NxTone.Neutral) NxColors.Slate else tono.fg(),
+            color = if (centavos == null) NxColors.Muted else if (tono == NxTone.Neutral) NxColors.Slate else tono.fg(),
         )
     }
 }

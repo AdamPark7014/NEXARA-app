@@ -537,6 +537,9 @@ fun ActivityDetailScreen(
                                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                     ActivityPlaceCard(detail = detail, onOpenMap = { url -> openExternalUrl(context, url) }, posicion = posicionPropia)
                                     // «Tiempo» (28-10): lo trabajado contra el plan y el tope, antes de la tira.
+                                    val conTiempo = ActividadTiempoRules.visible(ActividadTiempoRules.medidorDe(detail, miFila))
+                                    // En tableta la tira va dentro de la tarjeta: aparte, los pasos quedaban bajo la barra fija.
+                                    val tiraAdentro = conTiempo && mx.nexara.mobile.nativeapp.ui.enterprise.nxModoEscritorio()
                                     ActividadTiempoCard(
                                         detail = detail,
                                         miFila = miFila,
@@ -546,12 +549,9 @@ fun ActivityDetailScreen(
                                             ?.let { l -> l.count { it.estado == ActivityDockRules.PasoEstado.HECHO }.toFloat() / l.size },
                                         pasosTexto = pasosFicha.takeIf { captura && it.isNotEmpty() }
                                             ?.let { l -> "${l.count { it.estado == ActivityDockRules.PasoEstado.HECHO }}/${l.size}" },
+                                        datos = if (tiraAdentro) datosDeLaTira(detail, sesion, conTiempo = true) else emptyList(),
                                     )
-                                    ActivityFactsStrip(
-                                        detail = detail,
-                                        sesion = sesion,
-                                        conTiempo = ActividadTiempoRules.visible(ActividadTiempoRules.medidorDe(detail, miFila)),
-                                    )
+                                    if (!tiraAdentro) ActivityFactsStrip(detail = detail, sesion = sesion, conTiempo = conTiempo)
                                     // «Pedirle apoyo solo en esta»: la cotización que se trabaja en esta actividad.
                                     CotizacionAbiertaSection(
                                         activityId = detail.id,

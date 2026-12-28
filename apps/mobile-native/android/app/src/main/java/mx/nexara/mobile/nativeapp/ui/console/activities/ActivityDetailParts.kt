@@ -290,16 +290,8 @@ fun ActivityPlaceCard(
     }
 }
 
-/** Tira de tres datos: plan, real y entrega (o la hora de inicio real). */
-@Composable
-fun ActivityFactsStrip(
-    detail: ActivityDto,
-    sesion: SesionActividad?,
-    modifier: Modifier = Modifier,
-    /** La tarjeta «Tiempo» ya enseña plan y real: aquí queda desde cuándo corre y la entrega. */
-    conTiempo: Boolean = false,
-) {
-    val c = NxTheme.colors
+/** Plan, real y entrega (o la hora de inicio real). Vacía si no se sabe ninguno. */
+internal fun datosDeLaTira(detail: ActivityDto, sesion: SesionActividad?, conTiempo: Boolean): List<Pair<String, String>> {
     val plan = CoreActivityRules.formatMinutes(detail.minutosPlan)
     val real = CoreActivityRules.formatMinutes(detail.minutosReales)
     // Con hora compromiso («Entregar a más tardar»), la hora es lo que importa en el día.
@@ -314,7 +306,21 @@ fun ActivityFactsStrip(
         if (corriendo != null) "Desde" to corriendo else ("Real" to real).takeIf { !conTiempo },
         "Entrega" to (entrega ?: "—"),
     )
-    if (celdas.all { it.second == "—" }) return
+    return if (celdas.all { it.second == "—" }) emptyList() else celdas
+}
+
+/** Tira de tres datos: plan, real y entrega (o la hora de inicio real). */
+@Composable
+fun ActivityFactsStrip(
+    detail: ActivityDto,
+    sesion: SesionActividad?,
+    modifier: Modifier = Modifier,
+    /** La tarjeta «Tiempo» ya enseña plan y real: aquí queda desde cuándo corre y la entrega. */
+    conTiempo: Boolean = false,
+) {
+    val c = NxTheme.colors
+    val celdas = datosDeLaTira(detail, sesion, conTiempo)
+    if (celdas.isEmpty()) return
     val shape = RoundedCornerShape(NxDimens.PanelRadius)
     Row(
         modifier = modifier

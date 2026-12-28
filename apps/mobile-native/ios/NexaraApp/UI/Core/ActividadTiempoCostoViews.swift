@@ -151,19 +151,6 @@ struct ActivityTiempoCard: View {
     private var tarjeta: some View {
         let colores = tono
         return VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .center, spacing: 8) {
-                Text("Tiempo")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Self.tenue)
-                if enCurso {
-                    Text("En curso")
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(NxColors.brandText)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 2)
-                        .background(NxColors.brandText.opacity(0.25), in: Capsule())
-                }
-            }
             HStack(alignment: .center, spacing: 16) {
                 if medidor.plan != nil {
                     // Por fuera el tiempo contra el plan; por dentro, la evidencia (si la actividad la lleva).
@@ -171,11 +158,11 @@ struct ActivityTiempoCard: View {
                         avanceTiempo: medidor.avance ?? 0,
                         avanceEvidencia: avanceEvidencia,
                         excedida: medidor.estado == .excedida,
-                        tamano: 96
+                        tamano: 72
                     ) {
                         if let pasosTexto {
                             Text(pasosTexto)
-                                .font(NxFont.display(size: 18))
+                                .font(NxFont.display(size: 15))
                                 .monospacedDigit()
                                 .foregroundStyle(NxColors.fg)
                                 .lineLimit(1)
@@ -184,12 +171,22 @@ struct ActivityTiempoCard: View {
                     .accessibilityHidden(true)
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(ActividadTiempoRules.realTexto(medidor))
-                        .font(NxFont.display(size: 28))
-                        .monospacedDigit()
-                        .foregroundStyle(NxColors.fg)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                    HStack(alignment: .center, spacing: 8) {
+                        Text(ActividadTiempoRules.realTexto(medidor))
+                            .font(NxFont.display(size: 24))
+                            .monospacedDigit()
+                            .foregroundStyle(NxColors.fg)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                        if enCurso {
+                            Text("En curso")
+                                .font(.system(size: 12, weight: .bold))
+                                .foregroundStyle(NxColors.brandText)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 2)
+                                .background(NxColors.brandText.opacity(0.25), in: Capsule())
+                        }
+                    }
                     Text(ActividadTiempoRules.contraTexto(medidor))
                         .font(.system(size: 13))
                         .foregroundStyle(Self.tenue)

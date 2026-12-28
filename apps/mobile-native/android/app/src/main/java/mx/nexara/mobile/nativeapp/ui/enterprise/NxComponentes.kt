@@ -387,6 +387,9 @@ fun NxSheet(
             }
         }
     }
+    // En tableta la acción va arriba a la derecha, como en iPad: abajo se comía dos renglones del formulario.
+    val accionArriba = nxModoEscritorio() && titulo != null && pie == null && etiquetaDestructiva == null &&
+        onAccion != null && (etiquetaAccion?.length ?: 0) in 1..ACCION_ARRIBA_MAXIMO
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = estado,
@@ -394,6 +397,7 @@ fun NxSheet(
         containerColor = nxColorDeHoja(),
         dragHandle = { NxAsaDeHoja() },
         modifier = modifier,
+        sheetMaxWidth = nxAnchoDeHoja(),
     ) {
         BackHandler(enabled = protegida || accionCargando || pregunta) { if (!accionCargando) salir() }
         if (preguntando) NxPreguntaSalir(onSalir = { preguntando = false; onDismiss() }, onSeguir = { preguntando = false })
@@ -414,11 +418,20 @@ fun NxSheet(
                 onDestructiva = onDestructiva,
                 etiquetaCancelar = etiquetaCancelar,
                 pie = pie,
+                accionArriba = accionArriba,
                 contenido = contenido,
             )
         }
     }
 }
+
+/** El ancho de la hoja: el de Material en el teléfono y uno de formulario cómodo en la tableta. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun nxAnchoDeHoja(): androidx.compose.ui.unit.Dp = if (nxModoEscritorio()) 760.dp else androidx.compose.material3.BottomSheetDefaults.SheetMaxWidth
+
+/** Lo más largo que cabe junto al título sin apretarlo («Mandar a revisión»). */
+private const val ACCION_ARRIBA_MAXIMO = 22
 
 /**
  * Lo de adentro de [NxSheet] (título centrado, contenido que se desplaza y la acción fija abajo), aparte del
@@ -441,8 +454,11 @@ internal fun NxHojaContenido(
     etiquetaCancelar: String?,
     pie: (@Composable ColumnScope.() -> Unit)? = null,
     motivoDeshabilitada: String? = null,
+    /** La acción junto al título en vez de fija abajo (hoja de tableta). */
+    accionArriba: Boolean = false,
     contenido: @Composable ColumnScope.() -> Unit,
 ) {
+    val motivo = motivoDeshabilitada?.takeIf { etiquetaAccion != null && it.isNotBlank() && !accionHabilitada && !accionCargando }
     CompositionLocalProvider(LocalNxVistaDeHoja provides LocalView.current) {
         Column(
             modifier = modifier
@@ -463,7 +479,7 @@ internal fun NxHojaContenido(
                         textAlign = TextAlign.Center,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = 80.dp).semantics { heading() },
+                        modifier = Modifier.padding(horizontal = if (accionArriba) 220.dp else 80.dp).semantics { heading() },
                     )
                     etiquetaCancelar?.let {
                         Box(
@@ -477,6 +493,25 @@ internal fun NxHojaContenido(
                             Text(it, style = MaterialTheme.typography.bodyLarge, color = NxColors.BrandDark, maxLines = 1)
                         }
                     }
+                    if (accionArriba && onAccion != null && etiquetaAccion != null) {
+                        NxPrimaryButton(
+                            text = etiquetaAccion,
+                            onClick = onAccion,
+                            modifier = Modifier.align(Alignment.CenterEnd),
+                            enabled = accionHabilitada,
+                            loading = accionCargando,
+                            compacto = true,
+                        )
+                    }
+                }
+                if (accionArriba && motivo != null) {
+                    Text(
+                        motivo,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NxColors.Muted,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = NxMedidas.MargenLateral).padding(top = 4.dp),
+                    )
                 }
                 Spacer(Modifier.height(4.dp))
                 HorizontalDivider(color = NxColors.Border)
@@ -511,6 +546,8 @@ internal fun NxHojaContenido(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     content = pie,
                 )
+            } else if (accionArriba) {
+                Unit
             } else if ((onAccion != null && etiquetaAccion != null) || (onDestructiva != null && etiquetaDestructiva != null)) {
                 // Sin primaria, la de peligro va sola: antes no salía («Quitar» de un documento, «Anular», «Quitar del plan»).
                 // El filo dice que arriba hay más por bajar: sin él, el último campo parecía cortado por el botón.
@@ -519,7 +556,7 @@ internal fun NxHojaContenido(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = NxMedidas.MargenLateral).padding(top = 12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    motivoDeshabilitada?.takeIf { etiquetaAccion != null && it.isNotBlank() && !accionHabilitada && !accionCargando }?.let {
+                    motivo?.let {
                         Text(
                             it,
                             style = MaterialTheme.typography.bodySmall,
@@ -624,6 +661,7 @@ fun NxModalSheet(
         containerColor = nxColorDeHoja(),
         dragHandle = { NxAsaDeHoja() },
         modifier = modifier,
+        sheetMaxWidth = nxAnchoDeHoja(),
         content = { CompositionLocalProvider(LocalNxVistaDeHoja provides LocalView.current) { content() } },
     )
 }
