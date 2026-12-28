@@ -51,7 +51,7 @@ describe('videos del chat', () => {
   const armar = (pedir?: typeof fetch) => {
     const s = new VideosChatService();
     (s as any).almacen = pedir ? new AlmacenS3(CFG, pedir) : null;
-    (s as any).logger = { warn: jest.fn(), error: jest.fn(), log: jest.fn() };
+    (s as any).logger = { warn: jest.fn(), debug: jest.fn(), error: jest.fn(), log: jest.fn() };
     return s;
   };
   const enDisco = () => fs.readdirSync(path.join(raiz, 'chat', 'videos'));

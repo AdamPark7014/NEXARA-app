@@ -63,7 +63,7 @@ export class VideosChatService {
   }
 
   /** Los que no alcanzaron a pasar (reinicio, Backblaze sin contestar). */
-  @Cron('*/10 * * * *', { name: 'chat-videos-al-almacen', timeZone: 'UTC' })
+  @Cron('*/10 * * * *', { name: 'chat-videos-al-almacen' })
   async moverPendientes() {
     await runScheduledJob('chat:videos-al-almacen', this.logger, async () => {
       if (!this.almacen) return 0;
