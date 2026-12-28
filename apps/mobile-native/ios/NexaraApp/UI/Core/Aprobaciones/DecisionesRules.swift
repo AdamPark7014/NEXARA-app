@@ -282,10 +282,10 @@ enum DecisionesRules {
         return aviso
     }
 
-    /// Lo mismo para un elemento: el de su módulo y, si no tiene, «Aprobaste «Casetas».» con el verbo de su botón.
+    /// Lo mismo para un elemento, diciendo cuál fue: «Aprobaste «Casetas».» con el verbo de su botón.
     static func mensajeListo(grupo: GrupoDecision, elemento: ElementoDecision, aprobar: Bool) -> String {
         switch grupo.clave {
-        case .gastos, .vehiculos, .herramientas, .materiales, .incidencias: return mensajeListo(clave: grupo.clave, aprobar: aprobar)
+        case .incidencias: return mensajeListo(clave: grupo.clave, aprobar: aprobar)
         default: break
         }
         let verbo: String
@@ -297,7 +297,8 @@ enum DecisionesRules {
             default: verbo = "Aprobaste"
             }
         }
-        return "\(verbo) «\(tituloElemento(elemento))»."
+        let apartado = grupo.clave == .materiales && aprobar ? " Quedó apartado." : ""
+        return "\(verbo) «\(tituloElemento(elemento))».\(apartado)"
     }
 
     // MARK: «Te toca decidir» del Inicio

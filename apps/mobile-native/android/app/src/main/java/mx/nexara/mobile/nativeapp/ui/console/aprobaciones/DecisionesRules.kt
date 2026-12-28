@@ -383,14 +383,16 @@ object DecisionesRules {
     /** Qué se le dice a quien acaba de decidir, una vez que el servidor confirmó. */
     fun mensajeDecidido(clave: Clave, aprobar: Boolean): String = if (aprobar) clave.aprobada else clave.rechazada
 
-    /** El de una fila: el de su módulo y, si no tiene, «Aprobaste «Casetas».» con el verbo de su botón. */
-    fun mensajeDecidido(e: Elemento, aprobar: Boolean): String = mensajeDecidido(e.clave, aprobar).ifEmpty {
+    /** El de una fila, diciendo cuál fue: «Aprobaste «Casetas».» con el verbo de su botón. */
+    fun mensajeDecidido(e: Elemento, aprobar: Boolean): String {
+        if (e.clave == Clave.INCIDENCIAS) return mensajeDecidido(e.clave, aprobar)
         val verbo = when {
             !aprobar -> "Rechazaste"
             textoAccion(e) == "Aceptar" -> "Aceptaste"
             else -> "Aprobaste"
         }
-        "$verbo «${e.titulo}»."
+        val apartado = if (e.clave == Clave.MATERIALES && aprobar) " Quedó apartado." else ""
+        return "$verbo «${e.titulo}».$apartado"
     }
 
     /** Una decisión lista para mandar: método, ruta relativa a la API y cuerpo JSON. */

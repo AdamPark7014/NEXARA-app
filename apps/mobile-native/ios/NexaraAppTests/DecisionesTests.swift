@@ -438,6 +438,9 @@ final class DecisionesTests: XCTestCase {
         )
         XCTAssertEqual(DecisionesRules.mensajeListo(grupo: grupo, elemento: viatico, aprobar: true), "Aprobaste «Casetas».")
         XCTAssertEqual(DecisionesRules.mensajeListo(grupo: grupo, elemento: viatico, aprobar: false), "Rechazaste «Casetas».")
+        // El aviso dice cuál fue, también en gastos y material: tapa la tarjeta y no se sabía qué se aprobó.
+        XCTAssertEqual(DecisionesRules.mensajeListo(grupo: GrupoDecision(clave: .gastos), elemento: viatico, aprobar: true), "Aprobaste «Casetas».")
+        XCTAssertEqual(DecisionesRules.mensajeListo(grupo: GrupoDecision(clave: .materiales), elemento: viatico, aprobar: true), "Aprobaste «Casetas». Quedó apartado.")
         let fila = DecisionesRules.Fila(grupo: grupo, elemento: viatico)
         XCTAssertEqual(DecisionesRules.lineaEnInicio(fila), "Viáticos por aprobar · Persona Uno · $1,800.00 · Transporte")
         // Cerrada, la fila dice el asunto en corto: el título entero se cortaba.

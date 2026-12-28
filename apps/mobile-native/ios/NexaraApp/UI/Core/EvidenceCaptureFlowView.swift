@@ -1072,9 +1072,12 @@ struct EvidenceCaptureFlowView: View {
 
     private func photoSummary(url: String?, time: String?, latitude: Double?, longitude: Double?, label: String) -> some View {
         HStack(spacing: 10) {
-            AuthenticatedImage(url: url)
-                .frame(width: 72, height: 72)
-                .clipShape(RoundedRectangle(cornerRadius: NxRadius.s))
+            // El trabajo de oficina empieza sin foto: ahí va solo la hora, no una imagen rota.
+            if let url, !url.isEmpty {
+                AuthenticatedImage(url: url)
+                    .frame(width: 72, height: 72)
+                    .clipShape(RoundedRectangle(cornerRadius: NxRadius.s))
+            }
             VStack(alignment: .leading, spacing: 4) {
                 if let when = CoreFormat.when(time) {
                     Text(when).font(.system(size: 12)).foregroundStyle(NxColors.muted)

@@ -419,6 +419,9 @@ class DecisionesRulesTest {
         assertEquals("Solicitudes de RH", DecisionesRules.grupoCorto("Solicitudes de RH"))
         assertEquals("Aprobaste «Casetas».", DecisionesRules.mensajeDecidido(e, true))
         assertEquals("Rechazaste «Casetas».", DecisionesRules.mensajeDecidido(e, false))
+        // El aviso dice cuál fue, también en gastos y material.
+        assertEquals("Aprobaste «Casetas».", DecisionesRules.mensajeDecidido(e.copy(clave = Clave.GASTOS), true))
+        assertEquals("Aprobaste «Casetas». Quedó apartado.", DecisionesRules.mensajeDecidido(e.copy(clave = Clave.MATERIALES), true))
     }
 
     @Test

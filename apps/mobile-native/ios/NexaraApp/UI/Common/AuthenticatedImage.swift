@@ -140,6 +140,7 @@ struct AuthenticatedImage: View {
 
     @State private var image: UIImage?
     @State private var failed = false
+    @State private var intento = 0
     /// El servidor respondió 404: el archivo ya no existe.
     @State private var missing = false
 
@@ -168,15 +169,37 @@ struct AuthenticatedImage: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Archivo no disponible")
             } else if failed {
-                Image(systemName: "photo")
-                    .font(.title3)
-                    .foregroundStyle(.secondary)
+                // No llegó (sin señal o el servidor no contestó): se vuelve a pedir con un toque.
+                ViewThatFits {
+                    VStack(spacing: 4) {
+                        Image(systemName: "arrow.clockwise").font(.title3)
+                        Text("No cargó. Toca para reintentar")
+                            .font(.caption.weight(.semibold))
+                            .lineLimit(1)
+                    }
+                    VStack(spacing: 2) {
+                        Image(systemName: "arrow.clockwise").font(.body)
+                        Text("No cargó")
+                            .font(.caption2.weight(.semibold))
+                            .lineLimit(1)
+                    }
+                    Image(systemName: "arrow.clockwise").font(.body)
+                }
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
+                .onTapGesture { intento += 1 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("La foto no cargó")
+                .accessibilityHint("Toca para reintentar")
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { intento += 1 }
             } else {
                 ProgressView()
             }
         }
         .clipped()
-        .task(id: url) { await load() }
+        .task(id: "\(url ?? "")#\(intento)") { await load() }
     }
 
     @MainActor

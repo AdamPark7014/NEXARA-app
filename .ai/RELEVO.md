@@ -5,6 +5,10 @@
 
 
 
+- **2026-12-28 11:07 UTC · claude-code · hilo «Rehacer los módulos en el teléfono».** Hallazgos medianos de iPhone y iPad. SIN DESPLEGAR
+  - Una actividad de oficina empieza sin foto: el paso «Empezar» ya no enseña una imagen rota (iPhone y iPad; Android ya lo hacía bien).
+  - Una foto que no cargó lo dice y se vuelve a pedir con un toque (iPhone y iPad).
+  - Al decidir, el aviso dice qué fue («Aprobaste «Casetas».»), también en gastos, vehículos, herramienta y material. Android e iPhone. Web y API: no aplica.
 - **2026-12-28 11:02 UTC · claude-code · hilo «Rehacer los módulos en el teléfono».** Lo grave de las tareas en iPhone (calificadas de 5 a 7) y del iPad (de 5 a 7). SIN DESPLEGAR
   - La actividad enseña lo «Ya asignado» (viáticos, herramienta y material, con persona y estado) en web, Android e iPhone: `GET asignaciones/actividades/:id/recursos`, solo a quien asigna y solo de lo que asigna. El vehículo ya lo dice su bloque.
   - «Te toca decidir» dice de qué actividad y proyecto es cada viático, o «Sin actividad ligada».
