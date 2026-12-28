@@ -218,7 +218,8 @@ struct DesempenoView: View {
                 let sinNada = d.sinLugar.filter(DesempenoRules.sinNada)
                 let conAlgo = d.sinLugar.filter { !DesempenoRules.sinNada($0) }
                 let visibles = verSinNada ? d.sinLugar : conAlgo
-                NxAgrupada(pie: "Para entrar hacen falta \(d.minimoMedidas) terminadas que tengan horas planeadas; las demás no cuentan aquí.", vidrio: true) {
+                // Si él tampoco tiene lugar, «Te faltan 3…» ya lo dijo arriba.
+                NxAgrupada(pie: d.sinLugar.contains { $0.soyYo } ? nil : "Para entrar hacen falta \(d.minimoMedidas) terminadas que tengan horas planeadas; las demás no cuentan aquí.", vidrio: true) {
                     ForEach(Array(visibles.enumerated()), id: \.element.id) { indice, f in
                         if indice > 0 { NxAgrupadaDivisor() }
                         filaSinLugar(f, minimo: d.minimoMedidas)

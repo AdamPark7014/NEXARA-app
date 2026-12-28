@@ -28,11 +28,11 @@ object AusenciasRules {
     )
 
     /** Lo que alguien pide, en sus palabras. */
-    enum class Que(val texto: String) {
-        VACACIONES("Vacaciones"),
-        DIA("Faltar uno o más días"),
-        HORAS("Salir antes o unas horas"),
-        INCAPACIDAD("Incapacidad"),
+    enum class Que(val texto: String, /** El botón dice qué se pide: «Enviar» dejaba pasar la opción que ya venía puesta. */ val boton: String) {
+        VACACIONES("Vacaciones", "Pedir vacaciones"),
+        DIA("Faltar uno o más días", "Pedir permiso"),
+        HORAS("Salir antes o unas horas", "Pedir permiso"),
+        INCAPACIDAD("Incapacidad", "Avisar incapacidad"),
     }
 
     fun tipoDe(que: Que, conGoce: Boolean): String = when (que) {

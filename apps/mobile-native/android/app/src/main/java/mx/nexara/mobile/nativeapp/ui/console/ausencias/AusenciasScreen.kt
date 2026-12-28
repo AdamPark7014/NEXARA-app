@@ -404,7 +404,7 @@ private fun HojaPedir(vm: AusenciasViewModel, envio: EnvioAusencias, onCerrar: (
     NxSheet(
         onDismiss = { if (!envio.enviando) onCerrar() },
         titulo = "Pedir días o permiso",
-        etiquetaAccion = "Enviar",
+        etiquetaAccion = que.boton,
         onAccion = {
             vm.pedir(
                 tipo = AusenciasRules.tipoDe(que, conGoce),

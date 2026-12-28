@@ -80,7 +80,7 @@ struct PedirDiasView: View {
     var body: some View {
         NxSheet(
             title: "Pedir días o permiso",
-            actionLabel: "Enviar",
+            actionLabel: que.boton,
             actionEnabled: falta == nil && !modelo.enviando,
             actionLoading: modelo.enviando,
             disabledReason: falta,

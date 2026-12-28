@@ -87,7 +87,7 @@ describe("Vacaciones y permisos", () => {
     fireEvent.click(screen.getByRole("button", { name: "Salir antes o unas horas" }));
     fireEvent.click(screen.getByRole("button", { name: "lunes 28" }));
     fireEvent.change(screen.getByLabelText("Motivo"), { target: { value: "Cita médica" } });
-    fireEvent.click(screen.getByRole("button", { name: "Enviar solicitud" }));
+    fireEvent.click(screen.getByRole("button", { name: "Pedir permiso" }));
     await waitFor(() =>
       expect(m.solicitarAusencia).toHaveBeenCalledWith("tok", {
         tipo: "PERSONAL", desde: "2026-12-28", hasta: "2026-12-28", horaDesde: "16:00", horaHasta: "18:00", motivo: "Cita médica",

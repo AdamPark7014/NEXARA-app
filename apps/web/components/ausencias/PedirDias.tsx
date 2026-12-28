@@ -85,7 +85,7 @@ export default function PedirDias({ token, onCerrar, onGuardado }: { token: stri
             Cancelar
           </Button>
           <Button variant="primary" loading={ocupado} onClick={() => void enviar()}>
-            Enviar solicitud
+            {que === "vacaciones" ? "Pedir vacaciones" : que === "incapacidad" ? "Avisar incapacidad" : "Pedir permiso"}
           </Button>
         </>
       }

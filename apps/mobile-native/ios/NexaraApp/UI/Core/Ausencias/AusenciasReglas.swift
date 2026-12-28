@@ -25,6 +25,15 @@ enum AusenciasReglas {
         case dia = "Faltar uno o más días"
         case horas = "Salir antes o unas horas"
         case incapacidad = "Incapacidad"
+
+        /// El botón dice qué se pide: «Enviar» dejaba pasar la opción que ya venía puesta.
+        var boton: String {
+            switch self {
+            case .vacaciones: return "Pedir vacaciones"
+            case .dia, .horas: return "Pedir permiso"
+            case .incapacidad: return "Avisar incapacidad"
+            }
+        }
     }
 
     static func tipo(de que: Que, conGoce paga: Bool) -> String {
