@@ -1,0 +1,13 @@
+{
+  "id": 905,
+  "nombre": "Sofía Martínez Ruiz",
+  "email": "sofia.martinez@demo.nexara.mx",
+  "puesto": "Administración",
+  "area": "Operaciones",
+  "avatarUrl": null,
+  "activa": true,
+  "soyYo": false,
+  "jefe": null,
+  "equipo": [],
+  "puede": {}
+}

@@ -35,4 +35,12 @@ class ChatMencionesBorradorTest {
         val m = ChatMencionesBorrador.Mencion("@Ana", "[@Ana](user:3)")
         assertEquals("[@Ana](user:3) y [@Ana](user:3)", ChatMencionesBorrador.aMarkdown("@Ana y @Ana", listOf(m, m)))
     }
+
+    /** Con la @ a media frase, la segunda mención puede quedar antes que la primera en el texto. */
+    @Test
+    fun enCualquierOrdenCadaQuienLlevaSuCodigo() {
+        val ana = ChatMencionesBorrador.Mencion("@Ana", "[@Ana](user:3)")
+        val luis = ChatMencionesBorrador.Mencion("@Luis", "[@Luis](user:5)")
+        assertEquals("[@Luis](user:5) y [@Ana](user:3)", ChatMencionesBorrador.aMarkdown("@Luis y @Ana", listOf(ana, luis)))
+    }
 }

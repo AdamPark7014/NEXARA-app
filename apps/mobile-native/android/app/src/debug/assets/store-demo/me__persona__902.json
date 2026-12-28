@@ -1,0 +1,13 @@
+{
+  "id": 902,
+  "nombre": "Diego Ramírez Soto",
+  "email": "diego.ramirez@demo.nexara.mx",
+  "puesto": "Técnico",
+  "area": "Operaciones",
+  "avatarUrl": null,
+  "activa": true,
+  "soyYo": false,
+  "jefe": null,
+  "equipo": [],
+  "puede": {}
+}

@@ -1,0 +1,13 @@
+{
+  "id": 903,
+  "nombre": "Fernanda Cruz Molina",
+  "email": "fernanda.cruz@demo.nexara.mx",
+  "puesto": "Ventas",
+  "area": "Operaciones",
+  "avatarUrl": null,
+  "activa": true,
+  "soyYo": false,
+  "jefe": null,
+  "equipo": [],
+  "puede": {}
+}

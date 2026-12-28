@@ -1,0 +1,26 @@
+{
+  "hasMore": false,
+  "messages": [
+    {
+      "id": 7003,
+      "channelId": 201,
+      "authorId": 904,
+      "parentId": null,
+      "body": "[@Tú](user:1) ¿me ayudas a conseguir 2 patch panel para la bodega?",
+      "attachmentUrl": null,
+      "attachmentName": null,
+      "createdAt": "2026-10-05T17:02:00.000Z",
+      "author": {
+        "id": 904,
+        "nombre": "Javier Morales Ortega",
+        "avatarUrl": null
+      },
+      "channel": {
+        "id": 201,
+        "name": "operaciones",
+        "kind": "PUBLIC",
+        "slug": "operaciones"
+      }
+    }
+  ]
+}

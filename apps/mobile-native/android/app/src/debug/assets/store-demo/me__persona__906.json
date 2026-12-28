@@ -1,0 +1,13 @@
+{
+  "id": 906,
+  "nombre": "Ricardo Hernández Vega",
+  "email": "ricardo.hernandez@demo.nexara.mx",
+  "puesto": "Ingeniería",
+  "area": "Operaciones",
+  "avatarUrl": null,
+  "activa": true,
+  "soyYo": false,
+  "jefe": null,
+  "equipo": [],
+  "puede": {}
+}

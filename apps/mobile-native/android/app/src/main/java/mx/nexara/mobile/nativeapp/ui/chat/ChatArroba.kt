@@ -3,10 +3,7 @@ package mx.nexara.mobile.nativeapp.ui.chat
 import java.text.Normalizer
 import mx.nexara.mobile.nativeapp.data.api.ChatMencionableDto
 
-/**
- * La @ como en WhatsApp (Adam, 27-12-2026): en cuanto se escribe, salen las personas de la conversación, y en un grupo Nexi
- * hasta arriba. Actividades, cotizaciones y lo demás no van aquí: van en «Adjuntar o ligar». Sin Android: `ChatArrobaTest`.
- */
+/** Lo que el redactor necesita para ofrecer la @: a quién y con qué menciones ya puestas. */
 internal class ChatArrobaEnBarra(
     val personas: List<ChatMencionableDto>,
     val conNexi: Boolean,
@@ -16,6 +13,10 @@ internal class ChatArrobaEnBarra(
     val conBoton: Boolean = true,
 )
 
+/**
+ * La @ como en WhatsApp (Adam, 27-12-2026): en cuanto se escribe, salen las personas de la conversación, y en un grupo Nexi
+ * hasta arriba. Actividades, cotizaciones y lo demás no van aquí: van en «Adjuntar o ligar». Sin Android: `ChatArrobaTest`.
+ */
 internal object ChatArroba {
     /** Lo que se está escribiendo tras la @: dónde empieza y qué lleva. */
     data class Consulta(val inicio: Int, val fin: Int, val texto: String)

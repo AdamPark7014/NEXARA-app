@@ -1,0 +1,44 @@
+[
+  {
+    "id": 901,
+    "nombre": "Mariana López Herrera",
+    "puesto": "Coordinadora de proyectos",
+    "avatarUrl": null,
+    "enGrupo": true
+  },
+  {
+    "id": 902,
+    "nombre": "Diego Ramírez Soto",
+    "puesto": "Técnico",
+    "avatarUrl": null,
+    "enGrupo": true
+  },
+  {
+    "id": 903,
+    "nombre": "Fernanda Cruz Molina",
+    "puesto": "Ventas",
+    "avatarUrl": null,
+    "enGrupo": true
+  },
+  {
+    "id": 904,
+    "nombre": "Javier Morales Ortega",
+    "puesto": "Técnico",
+    "avatarUrl": null,
+    "enGrupo": true
+  },
+  {
+    "id": 905,
+    "nombre": "Sofía Martínez Ruiz",
+    "puesto": "Administración",
+    "avatarUrl": null,
+    "enGrupo": true
+  },
+  {
+    "id": 906,
+    "nombre": "Ricardo Hernández Vega",
+    "puesto": "Ingeniería",
+    "avatarUrl": null,
+    "enGrupo": true
+  }
+]

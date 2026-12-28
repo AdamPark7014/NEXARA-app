@@ -163,7 +163,7 @@ export function ChannelPanel({
   }, [detail?.id]);
   const abrirFicha = useFichaPersona();
   // Lo último que trae foto, archivo o link: al cambiar se vuelve a contar lo compartido.
-  const pulso = useMemo(() => messages.findLast((m) => m.id > 0 && (m.attachmentUrl || /https?:\/\/|\]\(\//.test(m.body)))?.id ?? 0, [messages]);
+  const pulso = useMemo(() => messages.filter((m) => m.id > 0 && (m.attachmentUrl || /https?:\/\/|\]\(\//.test(m.body))).at(-1)?.id ?? 0, [messages]);
 
   const miembros = detail?.members ?? [];
   const aguja = q.trim().toLowerCase();

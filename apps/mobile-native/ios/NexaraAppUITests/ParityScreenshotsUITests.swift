@@ -1329,6 +1329,62 @@ final class ParityScreenshotsUITests: XCTestCase {
         cerrarRecorrido()
     }
 
+    /// Lo que el chat aprendió de WhatsApp (Adam, 27-12-2026): la @, deslizar un mensaje para ver su info, tocar el
+    /// encabezado para ver la info del grupo y lo que se ha compartido. Capturas 270 a 273.
+    func testChatInfo() throws {
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "La app no llegó a primer plano")
+        despejarAlertas()
+        guard buscar(pestana("tab-inicio", "Inicio"), timeout: 30) != nil, irA("tab-chat", "Chat") else {
+            adjuntarJerarquia("dbg-chat-info-sin-shell")
+            XCTFail("No se llegó a «Chat» en el demo")
+            return
+        }
+        let por = { (id: String) in self.app.descendants(matching: .any).matching(identifier: id).firstMatch }
+        let fila = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@ AND identifier != %@", "chat-fila-", "chat-fila-asistente")).firstMatch
+        guard tocarSiExiste([fila], timeout: 8) else {
+            adjuntarJerarquia("dbg-chat-info-sin-fila")
+            XCTFail("No hay conversaciones en la lista de Chat")
+            return
+        }
+        Thread.sleep(forTimeInterval: 1.5)
+        numero = 269
+        if tocarSiExiste([por("chat-campo-mensaje")], timeout: 4) {
+            app.typeText("@")
+            XCTAssertTrue(por("chat-lista-arroba").waitForExistence(timeout: 4), "Al escribir @ no salió la lista de personas")
+            capturar("chat-arroba")
+            app.typeText(XCUIKeyboardKey.delete.rawValue)
+        } else {
+            omitir("chat-arroba: no hay campo de mensaje")
+        }
+        let mensaje = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "chat-mensaje-")).firstMatch
+        if buscar([mensaje], timeout: 6) != nil {
+            mensaje.swipeLeft()
+            XCTAssertTrue(por("chat-info-mensaje").waitForExistence(timeout: 4), "Deslizar a la izquierda no abrió la info del mensaje")
+            Thread.sleep(forTimeInterval: 0.8)
+            capturar("chat-info-mensaje")
+            let cerrar = app.buttons.matching(NSPredicate(format: "label == %@ OR label == %@", "Cerrar", "Listo")).firstMatch
+            if !tocarSiExiste([cerrar], timeout: 3) { app.swipeDown(velocity: .fast) }
+            Thread.sleep(forTimeInterval: 0.8)
+        } else {
+            omitir("chat-info-mensaje: no hay mensajes en la conversación")
+        }
+        guard tocarSiExiste([por("chat-encabezado")], timeout: 4) else {
+            XCTFail("El encabezado de la conversación no se puede tocar")
+            return
+        }
+        XCTAssertTrue(por("chat-info").waitForExistence(timeout: 4), "Tocar el encabezado no abrió la info")
+        Thread.sleep(forTimeInterval: 0.8)
+        capturar("chat-info")
+        if tocarSiExiste([por("chat-info-compartido")], timeout: 4) {
+            Thread.sleep(forTimeInterval: 0.8)
+            capturar("chat-compartido")
+        } else {
+            omitir("chat-compartido: la info no lo ofreció")
+        }
+        cerrarRecorrido()
+    }
+
     // MARK: - Acciones de la ficha de cotización (05-12)
     //   81 «Otras acciones» · 85-87 hojas «Pasar a un compañero» (sin elegir y elegido) y «Descartar»
 

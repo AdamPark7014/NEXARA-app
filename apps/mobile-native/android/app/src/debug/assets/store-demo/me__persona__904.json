@@ -1,0 +1,13 @@
+{
+  "id": 904,
+  "nombre": "Javier Morales Ortega",
+  "email": "javier.morales@demo.nexara.mx",
+  "puesto": "Técnico",
+  "area": "Operaciones",
+  "avatarUrl": null,
+  "activa": true,
+  "soyYo": false,
+  "jefe": null,
+  "equipo": [],
+  "puede": {}
+}

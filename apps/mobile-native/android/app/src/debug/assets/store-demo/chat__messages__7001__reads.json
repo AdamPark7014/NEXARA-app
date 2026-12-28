@@ -1,0 +1,37 @@
+{
+  "messageId": 7001,
+  "seen": [
+    {
+      "id": 901,
+      "nombre": "Mariana López Herrera",
+      "avatarUrl": null,
+      "readAt": "2026-10-05T16:26:00.000Z"
+    },
+    {
+      "id": 902,
+      "nombre": "Diego Ramírez Soto",
+      "avatarUrl": null,
+      "readAt": "2026-10-05T16:27:00.000Z"
+    },
+    {
+      "id": 904,
+      "nombre": "Javier Morales Ortega",
+      "avatarUrl": null,
+      "readAt": "2026-10-05T16:30:00.000Z"
+    }
+  ],
+  "pending": [
+    {
+      "id": 903,
+      "nombre": "Fernanda Cruz Molina",
+      "avatarUrl": null,
+      "delivered": true
+    },
+    {
+      "id": 905,
+      "nombre": "Sofía Martínez Ruiz",
+      "avatarUrl": null,
+      "delivered": false
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "id": 901,
+  "nombre": "Mariana López Herrera",
+  "email": "mariana.lopez@demo.nexara.mx",
+  "puesto": "Coordinadora de proyectos",
+  "area": "Operaciones",
+  "avatarUrl": null,
+  "activa": true,
+  "soyYo": false,
+  "jefe": null,
+  "equipo": [],
+  "puede": {}
+}
