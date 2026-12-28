@@ -1,5 +1,9 @@
 package mx.nexara.mobile.nativeapp.ui.console.aprobaciones
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import mx.nexara.mobile.nativeapp.ui.console.util.con
+import mx.nexara.mobile.nativeapp.ui.console.util.LocalAbrirFicha
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -58,21 +62,32 @@ internal fun LazyListScope.seccionNoCumplidas(
     item(key = "no-cumplidas-lista") {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             NxGrupo {
+                val abrirActividad = LocalAbrirFicha.current.actividad
                 items.forEachIndexed { i, item ->
                     val marcada = item.id in elegidas
+                    // La fila abre la actividad y la casilla la elige; sin ficha que abrir, toda la fila elige.
+                    val abrir = abrirActividad.con(item.id)
                     NxFila(
                         principal = item.titulo,
                         secundario = listOf(NoCumplidasRules.linea(item), NoCumplidasRules.fechas(item))
                             .filter { it.isNotBlank() }
                             .joinToString("\n"),
-                        modifier = Modifier.toggleable(
+                        onClick = abrir,
+                        modifier = if (abrir != null) Modifier else Modifier.toggleable(
                             value = marcada,
                             enabled = !enviando,
                             role = Role.Checkbox,
                             onValueChange = { onAlternar(item.id) },
                         ),
                         inicio = { NxAvatar(nombre = item.responsable ?: item.titulo, fotoUrl = item.avatarUrl, lado = 40.dp) },
-                        fin = { Checkbox(checked = marcada, onCheckedChange = null, enabled = !enviando) },
+                        fin = {
+                            Checkbox(
+                                checked = marcada,
+                                onCheckedChange = if (abrir != null) ({ onAlternar(item.id) }) else null,
+                                enabled = !enviando,
+                                modifier = Modifier.semantics { contentDescription = "Elegir ${item.titulo}" },
+                            )
+                        },
                         flecha = false,
                         separador = i < items.lastIndex,
                         maxLineasSecundario = 3,

@@ -63,31 +63,65 @@ private struct FilaNoCumplida: View {
     let habilitada: Bool
     let onAlternar: () -> Void
 
+    /// La fila abre la actividad y el círculo la elige; sin ficha que abrir, toda la fila elige.
     var body: some View {
+        if NxFicha.actividad(item.id).seAbre {
+            HStack(alignment: .top, spacing: 0) {
+                NxAbreFicha(ficha: .actividad(item.id)) { _ in
+                    datos
+                        .padding(.leading, NxSpacing.screenH)
+                        .padding(.vertical, NxSpacing.m)
+                }
+                Button(action: onAlternar) {
+                    circulo
+                        .padding(.top, NxSpacing.m)
+                        .frame(minWidth: 56, minHeight: 56, alignment: .top)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(!habilitada)
+                .accessibilityLabel("Elegir \(item.titulo)")
+                .accessibilityAddTraits(marcada ? [.isButton, .isSelected] : .isButton)
+            }
+        } else {
+            filaQueElige
+        }
+    }
+
+    private var circulo: some View {
+        Image(systemName: marcada ? "checkmark.circle.fill" : "circle")
+            .font(.system(size: 22, weight: .regular))
+            .foregroundStyle(marcada ? NxColors.brand : NxColors.muted)
+    }
+
+    private var datos: some View {
+        HStack(alignment: .top, spacing: NxSpacing.m) {
+            NxAvatar(nombre: item.responsable ?? item.titulo, url: item.avatarUrl, size: 40, estilo: .persona)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.titulo)
+                    .font(NxV2Type.cuerpoFuerte)
+                    .foregroundStyle(NxColors.fg)
+                    .fixedSize(horizontal: false, vertical: true)
+                let linea = NoCumplidasRules.linea(item)
+                if !linea.isEmpty {
+                    Text(linea)
+                        .font(NxV2Type.secundario)
+                        .foregroundStyle(NxColors.fg2)
+                }
+                Text(NoCumplidasRules.fechas(item))
+                    .font(NxV2Type.nota)
+                    .foregroundStyle(NxColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var filaQueElige: some View {
         Button(action: onAlternar) {
             HStack(alignment: .top, spacing: NxSpacing.m) {
-                NxAvatar(nombre: item.responsable ?? item.titulo, url: item.avatarUrl, size: 40, estilo: .persona)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(item.titulo)
-                        .font(NxV2Type.cuerpoFuerte)
-                        .foregroundStyle(NxColors.fg)
-                        .fixedSize(horizontal: false, vertical: true)
-                    let linea = NoCumplidasRules.linea(item)
-                    if !linea.isEmpty {
-                        Text(linea)
-                            .font(NxV2Type.secundario)
-                            .foregroundStyle(NxColors.fg2)
-                    }
-                    Text(NoCumplidasRules.fechas(item))
-                        .font(NxV2Type.nota)
-                        .foregroundStyle(NxColors.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: marcada ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 22, weight: .regular))
-                    .foregroundStyle(marcada ? NxColors.brand : NxColors.muted)
-                    .accessibilityHidden(true)
+                datos
+                circulo.accessibilityHidden(true)
             }
             .padding(.horizontal, NxSpacing.screenH)
             .padding(.vertical, NxSpacing.m)
