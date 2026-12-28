@@ -219,6 +219,10 @@ class AsistenteIaChatTest {
         assertTrue("¿lugar?" in AsistenteIaRules.bloqueos(con("lugar", sinNada)))
         assertFalse("¿lugar?" in AsistenteIaRules.bloqueos(AsistenteIaRules.conLugar(con("lugar", sinNada), null, "Bodega 3")))
         assertFalse("¿lugar?" in AsistenteIaRules.bloqueos(con("lugar", sinNada, obligatoria = false)))
+        // El renglón vacío no manda a elegir lo que ya se pregunta arriba.
+        assertEquals("Contéstalo arriba", AsistenteIaRules.porElegir(con("lugar", sinNada), "lugar"))
+        assertEquals("Elegir…", AsistenteIaRules.porElegir(con("lugar", sinNada), "proyecto"))
+        assertEquals("Elegir…", AsistenteIaRules.porElegir(con("lugar", sinNada, obligatoria = false), "lugar"))
         // Para mí no se pregunta quién.
         assertFalse("¿quien?" in AsistenteIaRules.bloqueos(con("quien", sinNada), paraMi = true))
     }

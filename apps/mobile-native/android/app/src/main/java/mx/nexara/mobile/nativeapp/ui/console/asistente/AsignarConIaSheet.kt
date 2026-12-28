@@ -938,9 +938,9 @@ internal fun TarjetaPropuesta(
                         secundario = p.proyectoNombre ?: when {
                             p.proyectoNuevo != null -> "${p.proyectoNuevo} · ${if (solicitud != null || altas?.proyecto == false) "nuevo, lo autoriza tu superior" else "nuevo, se crea al confirmar"}"
                             p.proyectoId != null -> "Proyecto elegido"
-                            p.unico != null -> "Elegir…"
+                            p.unico != null -> AsistenteIaRules.porElegir(p, "proyecto")
                             delCliente.isEmpty() -> "Sin proyectos en la lista"
-                            else -> "Elegir…"
+                            else -> AsistenteIaRules.porElegir(p, "proyecto")
                         },
                         onClick = if (bloqueada || (p.unico == null && delCliente.isEmpty() && p.proyectoId == null)) null else ({ selector = Selector.Proyecto }),
                         separador = conRenglonLugar || p.sistema != null || traslado != null,
@@ -949,7 +949,7 @@ internal fun TarjetaPropuesta(
                 if (conRenglonLugar) {
                     NxFila(
                         principal = "Sucursal o lugar",
-                        secundario = p.lugar ?: "Elegir…",
+                        secundario = p.lugar ?: AsistenteIaRules.porElegir(p, "lugar"),
                         onClick = if (bloqueada) null else ({ selector = Selector.Lugar }),
                         separador = p.sistema != null || traslado != null,
                     )

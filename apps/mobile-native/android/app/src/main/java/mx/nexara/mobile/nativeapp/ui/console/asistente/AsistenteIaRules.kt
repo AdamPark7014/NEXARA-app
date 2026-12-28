@@ -438,6 +438,10 @@ object AsistenteIaRules {
     /** Las preguntas de esta tarjeta que impiden crearla. */
     fun preguntasQueBloquean(p: Propuesta): List<Pregunta> = p.preguntas.filter { it.obligatoria && !resueltaAMano(p, it) }
 
+    /** Un renglón vacío no manda a elegir lo que ya se está preguntando arriba. */
+    fun porElegir(p: Propuesta, clave: String): String =
+        if (preguntasQueBloquean(p).any { it.clave == clave }) "Contéstalo arriba" else "Elegir…"
+
     /** Las que siguen abiertas en el bloque de arriba: se quitan si ya se resolvieron a mano o si su actividad ya se creó. */
     fun preguntasAbiertas(preguntas: List<Pregunta>, propuestas: List<Propuesta>): List<Pregunta> = preguntas.filter { q ->
         q.indices.isEmpty() || propuestas.any { !it.yaCreada && q in it.preguntas && !resueltaAMano(it, q) }

@@ -1719,7 +1719,7 @@ function Contenido({
                         {tipoDeCliente ? <span className={s.detalle}> · {tipoDeCliente}</span> : null}
                       </>
                     ) : (
-                      <span className={s.vacio}>{sinClienteDeServicio ? "Elige el cliente" : "Sin cliente"}</span>
+                      <span className={s.vacio}>{pregunta("cliente") ? "Contéstalo arriba" : sinClienteDeServicio ? "Elige el cliente" : "Sin cliente"}</span>
                     )
                   }
                   nota={
@@ -1843,7 +1843,7 @@ function Contenido({
                           {nombreCliente && !proyectoNuevo.includes(nombreCliente) ? <span className={s.detalle}> · {nombreCliente}</span> : null}
                         </>
                       ) : (
-                        <span className={s.vacio}>{faltaProyecto ? "Elige el proyecto" : "Sin proyecto"}</span>
+                        <span className={s.vacio}>{pregunta("proyecto") ? "Contéstalo arriba" : faltaProyecto ? "Elige el proyecto" : "Sin proyecto"}</span>
                       ))
                     }
                     nota={!proyectoId && proyectoNuevo ? pideProyecto || solicitud ? "Nuevo: por autorizar" : "Nuevo: al confirmar" : undefined}
