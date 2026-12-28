@@ -110,6 +110,15 @@ enum VehiculoDeActividadRules {
 
     static let recordatorioFuera = "La unidad sigue en uso. Al terminar, usa «Registrar regreso», con sus fotos, en Más › Vehículos."
 
+    /// Con el botón a la vista no hace falta decir a dónde ir (Android `RECORDATORIO_FUERA_CON_BOTON`).
+    static let recordatorioFueraConBoton = "La unidad sigue en uso. Al terminar, registra el regreso con sus fotos."
+
+    /// La unidad sigue fuera y quien mira responde por ella (encargado o, si no hay, solicitante): a los demás, solo el aviso.
+    static func puedeRegistrarRegreso(_ uso: UsoVehiculoActividad, miId: Int?) -> Bool {
+        guard let miId, sigueFuera(uso), let responde = uso.encargado?.id ?? uso.solicitante?.id else { return false }
+        return responde == miId
+    }
+
     private static func limpio(_ texto: String?) -> String? {
         guard let t = texto?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty else { return nil }
         return t
@@ -214,11 +223,19 @@ private struct TarjetaDeUso: View {
             }
 
             if VehiculoDeActividadRules.sigueFuera(uso) {
-                Text(VehiculoDeActividadRules.recordatorioFuera)
+                let conBoton = VehiculoDeActividadRules.puedeRegistrarRegreso(uso, miId: SessionStore.shared.currentUser?.id)
+                    && CoreNavigation.canOpenExtra(SessionStore.shared.currentUser, .vehiculos)
+                Text(conBoton ? VehiculoDeActividadRules.recordatorioFueraConBoton : VehiculoDeActividadRules.recordatorioFuera)
                     .font(NxType.bodyMedium)
                     .foregroundStyle(NxColors.fg2)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, NxSpacing.xs)
+                if conBoton {
+                    NxPrimaryButton("Registrar regreso", systemImage: "car") {
+                        DeepLinkCoordinator.shared.ingest(destination: .core(CoreLink(module: .actividades, extra: .vehiculos)))
+                    }
+                    .padding(.top, NxSpacing.xs)
+                }
             }
         }
     }

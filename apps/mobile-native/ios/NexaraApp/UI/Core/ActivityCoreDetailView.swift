@@ -844,7 +844,14 @@ struct ActivityCoreDetailView: View {
                 ActivityDetailRow(label: "Responsable", value: nested("responsable", "nombre"))
             }
             ActivityDetailRow(label: "Creador", value: nested("creador", "nombre"))
-            if !core { ActivityDetailRow(label: "Cliente", value: nested("client", "name")) }
+            // En Core el cliente ya está en el lugar: aquí solo sale si abre su ficha.
+            let clienteFicha = ((raw["client"] as? [String: Any])?["salesClients"] as? [[String: Any]])?.first
+                .flatMap { ActivityParse.int($0["id"]) }.map { NxFicha.clienteComercial($0) }
+            if !core || clienteFicha?.seAbre == true {
+                NxAbreFicha(ficha: clienteFicha) { abre in
+                    ActivityDetailRow(label: "Cliente", value: nested("client", "name"), abre: abre)
+                }
+            }
             // La web también enseña el proyecto y, con varias personas, el equipo.
             let proyectoId = (raw["project"] as? [String: Any]).flatMap { ActivityParse.int($0["id"]) }
             NxAbreFicha(ficha: proyectoId.map { .proyecto($0) }) { abre in

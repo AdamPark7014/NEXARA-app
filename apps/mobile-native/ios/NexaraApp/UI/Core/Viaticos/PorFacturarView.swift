@@ -146,5 +146,8 @@ struct PorFacturarView: View {
             }
         }
         .nxCard(padding: NxSpacing.screenH)
+        // Toda la tarjeta abre su viático, como en Android; los botones de adentro siguen con lo suyo.
+        .contentShape(Rectangle())
+        .onTapGesture { if let viaticoId = t.viaticoId { onAbrirViatico(viaticoId) } }
     }
 }

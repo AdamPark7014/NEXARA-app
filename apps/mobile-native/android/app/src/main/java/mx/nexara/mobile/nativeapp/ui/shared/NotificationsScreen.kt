@@ -583,7 +583,8 @@ internal fun NotificationCard(
         modifier = Modifier.semantics {
             if (isNew) stateDescription = "Nuevo"
         },
-        onClick = { if (navigable) onOpen() },
+        // Un aviso que no lleva a nada no se ve ni se siente tocable; se elimina deslizando.
+        onClick = if (navigable) onOpen else null,
         onLongClick = { if (!saving) menu = true },
         contentPadding = PaddingValues(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 16.dp),
     ) {

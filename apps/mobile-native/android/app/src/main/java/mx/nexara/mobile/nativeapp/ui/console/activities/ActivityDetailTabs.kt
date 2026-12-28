@@ -212,7 +212,9 @@ fun ActivityInfoTab(
                             ADetailRow("Responsable", a.responsable?.nombre.orEmpty())
                         }
                         ADetailRow("Creador", a.creador?.nombre.orEmpty())
-                        if (!core) ADetailRow("Cliente", a.client?.name.orEmpty())
+                        // En Core el cliente ya está en el lugar: aquí solo sale si abre su ficha.
+                        val abrirCliente = LocalAbrirFicha.current.clienteComercial.con(a.client?.salesClients?.firstOrNull()?.id)
+                        if (!core || abrirCliente != null) ADetailRow("Cliente", a.client?.name.orEmpty(), onClick = abrirCliente)
                         ADetailRow("Proyecto", a.project?.title.orEmpty(), onClick = LocalAbrirFicha.current.proyecto.con(a.project?.id))
                         // El diseño se arma y se abre en la computadora; aquí solo se dice.
                         if ((a.cctvDisenoId ?: 0) > 0) {
