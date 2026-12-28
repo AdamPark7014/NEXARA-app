@@ -279,11 +279,13 @@ struct TarjetaInventario: View {
     /// Solo quien administra.
     var onEditar: (() -> Void)? = nil
 
+    @State private var abierta = false
+
     var body: some View {
         let renglones = HerramientasReglas.renglonesPieza(pieza)
         let chip = HerramientasReglas.chipDePieza(pieza, quien: quien)
 
-        MoreTarjeta {
+        MoreTarjeta(onClick: { abierta = true }) {
             VStack(alignment: .leading, spacing: NxSpacing.xs) {
                 HStack(alignment: .firstTextBaseline, spacing: NxSpacing.s) {
                     Text(HerramientasReglas.tituloPieza(pieza))
@@ -324,5 +326,59 @@ struct TarjetaInventario: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .accessibilityElement(children: onBorrar == nil && onEditar == nil ? .combine : .contain)
+        .sheet(isPresented: $abierta) {
+            HojaDeHerramienta(pieza: pieza, quien: quien, onCerrar: { abierta = false })
+        }
+    }
+}
+
+/// La herramienta por dentro: sus fotos (se ven en grande), con qué se identifica, quién la trae y para qué.
+private struct HojaDeHerramienta: View {
+    let pieza: PiezaDeInventario
+    let quien: String?
+    let onCerrar: () -> Void
+
+    private struct Dato: Identifiable {
+        let id: String
+        let valor: String
+    }
+
+    private var fotos: [Dato] {
+        dato("La herramienta", pieza.panoramicPhotoUrl) + dato("Número de serie", pieza.serialPhotoUrl)
+    }
+
+    private var datos: [Dato] {
+        dato("Código", pieza.codigoInterno) + dato("Modelo", pieza.model) + dato("Serie", pieza.serialNumber)
+            + dato("La trae", quien) + dato("Para", SeguimientoHerramientas.paraQue(pieza.poseedor?.para))
+    }
+
+    private func dato(_ nombre: String, _ valor: String?) -> [Dato] {
+        let limpio = (valor ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return limpio.isEmpty ? [] : [Dato(id: nombre, valor: limpio)]
+    }
+
+    var body: some View {
+        let chip = HerramientasReglas.chipDePieza(pieza, quien: quien)
+        NxSheet(title: HerramientasReglas.tituloPieza(pieza), cancelLabel: "Cerrar", onCancel: onCerrar) {
+            VStack(alignment: .leading, spacing: NxSpacing.m) {
+                NxStatusChip(text: chip.texto, tone: chip.tono.nx)
+                if !fotos.isEmpty {
+                    HStack(alignment: .top, spacing: 12) {
+                        ForEach(fotos) { foto in
+                            NxFotoQueAbre(url: foto.valor, titulo: foto.id) {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    AuthenticatedImage(url: foto.valor, contentMode: .fill, background: NxColors.sunken)
+                                        .frame(maxWidth: .infinity)
+                                        .frame(height: 150)
+                                        .clipShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
+                                    Text(foto.id).font(NxType.bodySmall).foregroundStyle(NxColors.muted)
+                                }
+                            }
+                        }
+                    }
+                }
+                ForEach(datos) { d in NxRenglonFicha(etiqueta: d.id, valor: d.valor, ficha: nil) }
+            }
+        }
     }
 }

@@ -1,5 +1,10 @@
 package mx.nexara.mobile.nativeapp.ui.console.herramientas
 
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.VisorDeComprobante
+import mx.nexara.mobile.nativeapp.ui.common.ProtectedImage
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.clickable
 import mx.nexara.mobile.nativeapp.ui.console.util.con
 import mx.nexara.mobile.nativeapp.ui.console.util.NxRenglonFicha
 import mx.nexara.mobile.nativeapp.ui.console.util.LocalAbrirFicha
@@ -493,7 +498,9 @@ internal fun LazyListScope.seccionInventario(
         ListaDeHerramientas(piezas) { pieza ->
             val quien = HerramientasRules.quienLaTrae(pieza, prestamos, kits, hoy)
             val (chip, tono) = HerramientasRules.chipDePieza(pieza, quien)
-            FilaDeHerramienta {
+            var abierta by remember(pieza.id) { mutableStateOf(false) }
+            if (abierta) HojaDeHerramienta(pieza, quien) { abierta = false }
+            FilaDeHerramienta(Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Ver la herramienta") { abierta = true }) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
@@ -531,6 +538,45 @@ internal fun LazyListScope.seccionInventario(
                     }
                 }
             }
+        }
+    }
+}
+
+/** La herramienta por dentro: sus fotos (se ven en grande), con qué se identifica, quién la trae y para qué. */
+@Composable
+private fun HojaDeHerramienta(pieza: KitPiezaDto, quien: String?, onCerrar: () -> Unit) {
+    val (chip, tono) = HerramientasRules.chipDePieza(pieza, quien)
+    val fotos = listOf("La herramienta" to pieza.panoramicPhotoUrl, "Número de serie" to pieza.serialPhotoUrl)
+        .mapNotNull { (nombre, url) -> url?.takeIf { it.isNotBlank() }?.let { nombre to it } }
+    val datos = listOf(
+        "Código" to pieza.codigoInterno,
+        "Modelo" to pieza.model,
+        "Serie" to pieza.serialNumber,
+        "La trae" to quien,
+        "Para" to SeguimientoHerramientas.paraQue(pieza.poseedor?.para),
+    ).mapNotNull { (nombre, valor) -> valor?.trim()?.takeIf { it.isNotEmpty() }?.let { nombre to it } }
+    var enGrande by remember { mutableStateOf<Pair<String, String>?>(null) }
+    enGrande?.let { (nombre, url) -> VisorDeComprobante(url = url, titulo = nombre, onClose = { enGrande = null }) }
+    NxSheet(onDismiss = onCerrar, titulo = HerramientasRules.tituloPieza(pieza)) {
+        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            NxStatusChip(chip, tono.nx())
+            if (fotos.isNotEmpty()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    fotos.forEach { (nombre, url) ->
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            ProtectedImage(
+                                url = url,
+                                contentDescription = nombre,
+                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                modifier = Modifier.fillMaxWidth().height(150.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                                    .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Ver en grande") { enGrande = nombre to url },
+                            )
+                            Text(nombre, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+                        }
+                    }
+                }
+            }
+            datos.forEach { (nombre, valor) -> NxRenglonFicha(nombre, valor, onClick = null) }
         }
     }
 }
