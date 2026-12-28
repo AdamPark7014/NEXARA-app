@@ -168,8 +168,9 @@ async function jornada() {
   // Lo de escritorio va con su tipo, como al asignar desde la app: sin él, conciliar gastos pedía fotos de cada equipo.
   const OFICINA = { tipoClave: 'operativo.oficina', coreKind: 'administrativa', ticketType: 'OTRO', ticketTypeCustom: 'ADMINISTRATIVA', indicaciones: 'Dejarlo listo hoy y avisar si falta algo.', evidencePhotoRequired: undefined };
   const revisada = await asigna('operaciones', 'qa.campo', 'Instalar 4 cámaras en el acceso', 2);
-  await asigna('operaciones', 'qa.campo', 'Configurar el grabador', 3);
+  const grabador = await asigna('operaciones', 'qa.campo', 'Configurar el grabador', 3);
   const corriendo = await asigna('operaciones', 'qa.campo2', 'Canalizar el pasillo B', 2);
+  const enlace = await asigna('operaciones', 'qa.soporte', 'Revisar el enlace del Plantel Norte', 3);
   await asigna('direccion.operaciones', 'operaciones', 'Revisar material de la semana', 3, OFICINA);
   await asigna('direccion.operaciones', 'qa.arquitecto', 'Levantamiento del Plantel Norte', 3, { indicaciones: 'Medir recorridos y ubicar cada cámara.' });
   await asigna('gerencia', 'direccion.operaciones', 'Plan de trabajo de mañana', 3, OFICINA);
@@ -186,18 +187,19 @@ async function jornada() {
   await pide('qa.campo', 'POST', `${e}/exit-photo`, { photoUrl: await foto(), ...LUGAR }, 'foto final');
   await pide('qa.campo2', 'POST', `/me/activities/${corriendo.id}/iniciar`, {}, 'iniciar actividad');
 
-  const viatico = async (de, monto, motivo, categoria) => pide(de, 'POST', '/viatics', await forma({ montoSolicitado: monto, motivo, categoria, destino: 'PROYECTO', proyectoId }), `pedir viático de $${monto}`);
-  await viatico('qa.campo', 350, 'Gasolina al Plantel Norte', 'COMBUSTIBLE');
-  const porFirmar = await viatico('qa.campo2', 480, 'Comida del equipo', 'ALIMENTACION');
-  const pagado = await viatico('qa.soporte', 260, 'Taxi con equipo', 'TRANSPORTE');
+  // Todo viático y todo vehículo va ligado a una actividad que ya existe (Adam, 28-12-2026).
+  const viatico = async (de, monto, motivo, categoria, actividad) => pide(de, 'POST', '/viatics', await forma({ montoSolicitado: monto, motivo, categoria, actividadId: actividad.id }), `pedir viático de $${monto}`);
+  await viatico('qa.campo', 350, 'Gasolina al Plantel Norte', 'COMBUSTIBLE', grabador);
+  const porFirmar = await viatico('qa.campo2', 480, 'Comida del equipo', 'ALIMENTACION', corriendo);
+  const pagado = await viatico('qa.soporte', 260, 'Taxi con equipo', 'TRANSPORTE', enlace);
   for (const v of [porFirmar, pagado]) await pide('operaciones', 'PATCH', `/viatics/${v.id}/approve`, { action: 'approve' }, 'visto bueno del encargado');
   await pide('gerencia', 'PATCH', `/viatics/${pagado.id}/approve`, { action: 'approve' }, 'autorizar viático');
   await pide('lizeth.antonio', 'POST', `/viatics/panel/${pagado.id}/pagar`, await forma({ monto: 260 }, { comprobante: 1 }), 'pagar viático');
 
   const unidades = await pide('qa.campo', 'GET', '/vehicles/inventory', null, 'ver unidades');
-  const pideUnidad = (de, n, desde, hasta, motivoUso) => pide(de, 'POST', '/vehicles', { destino: 'PROYECTO', proyectoId, vehicleId: unidades.find((u) => u.nombre.startsWith(n))?.id, motivoUso, fechaInicioSolicitada: hora(desde), fechaFinSolicitada: hora(hasta) }, 'pedir vehículo');
-  await pideUnidad('qa.campo', 'Chevrolet', 0.1, 5, 'Llevar cámaras y escalera');
-  const prestada = await pideUnidad('qa.soporte', 'Nissan', 0.1, 4, 'Mantenimiento en sitio');
+  const pideUnidad = (de, n, desde, hasta, motivoUso, actividad) => pide(de, 'POST', '/vehicles', { actividadId: actividad.id, vehicleId: unidades.find((u) => u.nombre.startsWith(n))?.id, motivoUso, fechaInicioSolicitada: hora(desde), fechaFinSolicitada: hora(hasta) }, 'pedir vehículo');
+  await pideUnidad('qa.campo', 'Chevrolet', 0.1, 5, 'Llevar cámaras y escalera', grabador);
+  const prestada = await pideUnidad('qa.soporte', 'Nissan', 0.1, 4, 'Mantenimiento en sitio', enlace);
   for (const q of ['lizeth.antonio', 'gerencia']) await pide(q, 'PATCH', `/vehicles/${prestada.id}/approve`, { action: 'approve' }, 'autorizar vehículo');
 
   for (const [toolName, model, serialNumber] of [['Taladro inalámbrico', 'DCD771', 'TL-0091'], ['Ponchadora de red', 'RJ45 Pro', 'PN-0233'], ['Escalera de tijera', '6 peldaños', 'ES-0014']]) {
@@ -215,7 +217,7 @@ async function jornada() {
   await pide('qa.campo', 'POST', '/ausencias/solicitar', { tipo: 'PERSONAL', desde: dia(12), hasta: dia(12), motivo: 'Cita médica', horaDesde: '16:00', horaHasta: '18:00' }, 'pedir permiso');
   await pide('qa.soporte', 'POST', '/ausencias/solicitar', { tipo: 'VACATION', desde: dia(20), hasta: dia(24), motivo: 'Viaje familiar' }, 'pedir vacaciones');
   await pide('administracion.ventas', 'POST', '/me/pedidos-compra', { title: 'Cable para Plantel Norte', priority: 'MEDIA', items: [{ description: 'Bobina UTP Cat 6', quantity: 2 }] }, 'pedir compra');
-  await pide('lizeth.antonio', 'POST', '/expenses', await forma({ concepto: 'Papelería', monto: 850, categoria: 'OFICINA', esRecurrente: false, fecha: dia(0) }, { ticketEvidencia: 1 }), 'registrar gasto');
+  await pide('finanzas', 'POST', '/expenses', await forma({ concepto: 'Papelería', monto: 850, categoria: 'OFICINA', esRecurrente: false, fecha: dia(0) }, { ticketEvidencia: 1 }), 'registrar gasto');
 
   await pide('administracion.ventas', 'POST', '/cotizaciones', {
     segmento: 'COMERCIAL', salesClientId: cliente.id, clientName: 'Colegio Montebello', trabajo: 'OTRO', projectName: 'Accesos del Plantel Norte',

@@ -21,7 +21,7 @@ def iniciar(titulo):
 # Todo viático y todo vehículo va ligado a una actividad que ya existe (Adam, 28-12-2026).
 LIGAR = [("toca", r"^Elige la actividad"), ("toca", r"^Configurar el grabador")]
 # Al pedir, la que trae corriendo ya viene puesta; si no trae ninguna, se busca.
-LIGAR_AL_PEDIR = [("espera", "3"), ("si", r"^Elige la actividad"), ("espera", "3"), ("otra", r"^¿A qué actividad\?$", "toca", r"^Configurar el grabador")]
+LIGAR_AL_PEDIR = [("espera", "3"), ("si", r"^Elige la actividad"), ("espera", "3"), ("otra", r"^¿A qué actividad\?$", "toca", r"^(Configurar el grabador|Revisar el enlace|Lámina de accesos|Levantamiento del Plantel|Conciliar gastos)")]
 VIATICO = lambda motivo: MODULO("Viáticos") + [
     ("abajo", r"^Pedir viático$"), ("escribe", r"^¿Cuánto\?$", "120"), *LIGAR_AL_PEDIR, ("toca", r"^Comidas$"),
     ("escribe", r"^Motivo$", motivo), ("abajo", r"^Pedir viático$"), ("no", r"^¿Cuánto\?$"), ("ve", motivo)]
@@ -82,7 +82,7 @@ TAREAS = {
     "operaciones": [
         ("Iniciar una actividad", iniciar("Revisar material")),
         ("Aprobar un viático", MODULO("Aprobaciones") + [("toca", r"^Aprobar Gasolina"), ("no", r"^(Aprobar|Deshacer) Gasolina")]),
-        ("Aprobar una evidencia", MODULO("Aprobaciones") + [("toca", r"^(AN-0001 · )?Instalar 4 cámaras"), ("toca", r"^Aprobar"), ("abajo", r"^Aprobar$"), ("no", r"^Nota \(opcional\)"), ("ve", r"todo aprobado"), ("no", r"^En revisión$")]),
+        ("Aprobar una evidencia", MODULO("Aprobaciones") + [("toca", r"^(AN-0001 · )?Instalar 4 cámaras"), ("toca", r"^Aprobar"), ("abajo", r"^Aprobar$"), ("no", r"^Nota \(opcional\)"), ("ve", r"^Terminada$|todo aprobado"), ("no", r"^En revisión$")]),
         ("Agregar al plan de mañana", MODULO("Supervisión") + [("toca", r"^Agregar al plan$|^Agregar$"), ("toca", r"^¿Quién lo hace\?$"), ("toca", r"^Marco Ruiz"), ("escribe", r"^¿Qué va a hacer\?$", "Probar enlaces"), ("toca", r"^Interna$"), ("abajo", r"^Agregar$"), ("no", r"^¿Qué va a hacer"), ("ve", r"Probar enlaces")]),
         ("Dar de alta un cliente final", MODULO("Comercial") + [("toca", r"^Nuevo cliente final$"), ("escribe", r"^Nombre o razón social$", "Taller Roble"), ("abajo", r"^Guardar$"), ("no", r"^Nombre o razón social$"), ("ve", r"Taller Roble")]),
         ("Pedir una compra", COMPRA("Canaleta")),
@@ -104,7 +104,6 @@ TAREAS = {
     "lizeth.antonio": [
         ("Asignar un vehículo", ASIGNAR_VEHICULO),
         ("Aprobar un vehículo", MODULO("Aprobaciones") + [("toca", r"^Aprobar Chevrolet"), ("no", r"^(Aprobar|Deshacer) Chevrolet")]),
-        ("Rechazar una compra con motivo", MODULO("Aprobaciones") + [("toca", r"^REQ-"), ("toca", r"^Rechazar REQ-"), ("escribe", r"[Mm]otivo|[Pp]or qué", "Ya hay en bodega"), ("abajo", r"^Rechazar"), ("no", r"^REQ-")]),
         ("Dar de alta una unidad", MODULO("Vehículos") + [("toca", r"^Agregar$"), ("toca", r"^Dar de alta unidad$"), ("escribe", r"^Nombre", "Ford Ranger gris"), ("escribe", r"^Placas", "TRX-10-22"), ("abajo", r"^(Guardar|Dar de alta)"), ("no", r"^Placas"), ("ve", r"Ford Ranger")]),
     ],
     "tere.garcia": [
@@ -132,8 +131,9 @@ TAREAS = {
         ("Asignar un vehículo", ASIGNAR_VEHICULO),
         ("Asignar una herramienta", ASIGNAR_HERRAMIENTA),
         ("Asignar un viático", ASIGNAR_VIATICO),
-        ("Asignar material desde la actividad", ASIGNAR_EN_ACTIVIDAD(r"^Levantamiento del Plantel")),
+        ("Asignar material desde la actividad", ASIGNAR_EN_ACTIVIDAD(r"(^|· )Levantamiento del Plantel")),
         ("Ver en Almacén el material asignado", MATERIAL_DE(r"^Jorge Luna")),
+        ("Rechazar una compra con motivo", MODULO("Aprobaciones") + [("toca", r"^REQ-"), ("toca", r"^Rechazar REQ-"), ("escribe", r"[Mm]otivo|[Pp]or qué", "Ya hay en bodega"), ("abajo", r"^Rechazar"), ("no", r"^REQ-")]),
         ("Aprobar un gasto", MODULO("Aprobaciones") + [("toca", r"^Aprobar Papelería"), ("no", r"^(Aprobar|Deshacer) Papelería")]),
         ("Rechazar un viático con motivo", MODULO("Aprobaciones") + [("toca", r"^Comida"), ("toca", r"^Rechazar Comida"), ("escribe", r"[Mm]otivo|[Pp]or qué", "Falta el ticket"), ("abajo", r"^Rechazar"), ("no", r"^Comida")]),
         ("Convocar una reunión", REUNION("Revision de cartera")),
