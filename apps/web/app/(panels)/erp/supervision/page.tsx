@@ -1,5 +1,6 @@
 "use client";
 
+import { irALista } from "@/lib/ir-a-lista";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AssignmentTurnedInOutlinedIcon from "@mui/icons-material/AssignmentTurnedInOutlined";
 import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
@@ -362,9 +363,9 @@ export default function SupervisionPage() {
       stats={
         esPlan && (recibePlanes || !delDia) && !(errorPlan && !delDia) ? (
           <StatRow cols={4} ariaLabel="Los planes de ese día">
-            <Stat label={coordinadores.length === 1 ? "coordinador" : "coordinadores"} value={coordinadores.length} loading={!delDia} icon={<GroupsOutlinedIcon />} iconTone="info" />
-            <Stat label={llegaron === 1 ? "plan recibido" : "planes recibidos"} value={llegaron} loading={!delDia} icon={<AssignmentTurnedInOutlinedIcon />} iconTone="success" />
-            <Stat label={faltan === 1 ? "falta por mandar" : "faltan por mandar"} value={faltan} loading={!delDia} icon={<ScheduleOutlinedIcon />} iconTone="warning" />
+            <Stat label={coordinadores.length === 1 ? "coordinador" : "coordinadores"} value={coordinadores.length} loading={!delDia} icon={<GroupsOutlinedIcon />} iconTone="info" onClick={esPlan && recibePlanes && coordinadores.length ? () => irALista("coordinadores") : undefined} />
+            <Stat label={llegaron === 1 ? "plan recibido" : "planes recibidos"} value={llegaron} loading={!delDia} icon={<AssignmentTurnedInOutlinedIcon />} iconTone="success" onClick={esPlan && recibePlanes && coordinadores.length ? () => irALista("coordinadores") : undefined} />
+            <Stat label={faltan === 1 ? "falta por mandar" : "faltan por mandar"} value={faltan} loading={!delDia} icon={<ScheduleOutlinedIcon />} iconTone="warning" onClick={esPlan && recibePlanes && coordinadores.length ? () => irALista("coordinadores") : undefined} />
             {delDia && !delDia.puedeCerrar ? (
               <Stat label="hora para mandarlo" value={enDoce(delDia.horaPlan)} icon={<SendOutlinedIcon />} iconTone="violet" />
             ) : (
@@ -421,6 +422,7 @@ export default function SupervisionPage() {
               ) : null}
               {recibePlanes ? (
                 <>
+                  <div id="coordinadores">
                   <Coordinadores
                     token={token}
                     fecha={fecha}
@@ -432,6 +434,7 @@ export default function SupervisionPage() {
                     }}
                     onCambio={recargar}
                   />
+                  </div>
                   {delDia.puedeCerrar ? (
                     <>
                       {ajenas.length ? (

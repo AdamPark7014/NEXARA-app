@@ -124,6 +124,18 @@ export default function ReabastecimientoPanel() {
     [filas],
   );
 
+  // Tocar una cifra deja solo su material; tocarla otra vez regresa toda la lista.
+  const [solo, setSolo] = useState<"comprar" | "acaba" | "aprieta" | null>(null);
+  const elegir = (c: "comprar" | "acaba" | "aprieta", n: number) => (n > 0 ? () => setSolo((antes) => (antes === c ? null : c)) : undefined);
+  const filtradas = !solo
+    ? filas
+    : filas.filter((f) => {
+        if (solo === "comprar") return f.reponer;
+        const d = f.diasDeCobertura;
+        return d != null && (solo === "acaba" ? d <= 2 : d > 2 && d <= 7);
+      });
+  const visibles = filtradas.length ? filtradas : filas;
+
   const columnas: Column<RenglonReabastecimiento>[] = [
     {
       key: "producto",
@@ -242,6 +254,8 @@ export default function ReabastecimientoPanel() {
           <Stat
             label="Por comprar"
             value={porComprar}
+            onClick={elegir("comprar", porComprar)}
+            pressed={solo === "comprar"}
             hint="llegaron a su mínimo"
             tone={porComprar > 0 ? "brand" : "default"}
             icon={<ShoppingCartOutlinedIcon />}
@@ -249,6 +263,8 @@ export default function ReabastecimientoPanel() {
           <Stat
             label="Se acaban ya"
             value={seAcaba}
+            onClick={elegir("acaba", seAcaba)}
+            pressed={solo === "acaba"}
             hint="2 días o menos"
             tone={seAcaba > 0 ? "danger" : "default"}
             icon={<ReportProblemOutlinedIcon />}
@@ -258,6 +274,8 @@ export default function ReabastecimientoPanel() {
           <Stat
             label="Aprietan"
             value={aprietan}
+            onClick={elegir("aprieta", aprietan)}
+            pressed={solo === "aprieta"}
             hint="menos de una semana"
             tone={aprietan > 0 ? "warning" : "default"}
             icon={<HourglassBottomOutlinedIcon />}
@@ -317,7 +335,7 @@ export default function ReabastecimientoPanel() {
         ) : error && filas.length === 0 ? null : (
           <DataTable
             columns={columnas}
-            rows={filas}
+            rows={visibles}
             rowKey={(r) => r.stockLevelId}
             density="compact"
             flush

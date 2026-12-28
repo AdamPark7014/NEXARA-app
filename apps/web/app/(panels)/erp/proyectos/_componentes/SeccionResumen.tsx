@@ -272,9 +272,11 @@ export default function SeccionResumen({
             etapaActual?.plannedDate ? `${textoEtapas} · ${formatoFecha(etapaActual.plannedDate, false)}` : textoEtapas
           }
           icon={<TrendingUpRoundedIcon />}
+          onClick={() => irA?.("cronograma")}
         />
         <Stat
           label="Semáforo"
+          onClick={() => irA?.("cronograma")}
           value={r.etiqueta}
           hint={r.hitosVencidos > 0 ? `${r.hitosVencidos} etapa${r.hitosVencidos === 1 ? "" : "s"} con la fecha vencida` : r.motivo}
           icon={<TrafficOutlinedIcon />}
@@ -293,6 +295,7 @@ export default function SeccionResumen({
               : "Captúralos en Requerimientos"
           }
           icon={<ChecklistRoundedIcon />}
+          onClick={() => irA?.("requerimientos")}
           tone={r.requerimientos.pendientes ? "warning" : "default"}
         />
         <Stat
@@ -306,6 +309,7 @@ export default function SeccionResumen({
               : "Prográmalas en Actividades"
           }
           icon={<TaskAltRoundedIcon />}
+          onClick={() => irA?.("actividades")}
         />
       </StatRow>
 
@@ -335,7 +339,7 @@ export default function SeccionResumen({
             ))}
           </ul>
           {deLaCotizacion.length > 4 && irA ? (
-            <LinkButton onClick={() => irA("alcance")}>
+            <LinkButton onClick={() => irA?.("alcance")}>
               Y {deLaCotizacion.length - 4} {deLaCotizacion.length === 5 ? "partida más" : "partidas más"}
             </LinkButton>
           ) : null}

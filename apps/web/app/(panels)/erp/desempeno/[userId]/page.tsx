@@ -2,6 +2,7 @@
 
 /** Desempeño de una persona: su semana, qué la bajó y cada actividad del periodo contra sus horas planeadas. */
 
+import { irALista } from "@/lib/ir-a-lista";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -41,6 +42,7 @@ export default function DesempenoPersonaPage() {
   const [data, setData] = useState<Detalle | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
+  const [soloNoCumplidas, setSoloNoCumplidas] = useState(false);
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
@@ -68,6 +70,14 @@ export default function DesempenoPersonaPage() {
     void cargar();
   }, [cargar]);
 
+  const noCumplidas = data?.actividades.filter((a) => a.resultado === "NO_CUMPLIDA") ?? [];
+  const visibles = soloNoCumplidas && noCumplidas.length ? noCumplidas : (data?.actividades ?? []);
+  const verLista = data?.actividades.length
+    ? () => {
+        setSoloNoCumplidas(false);
+        irALista("actividades-del-periodo");
+      }
+    : undefined;
   const r = data?.resumen;
   const f = data?.forma;
   const yo = user?.id === userId;
@@ -86,10 +96,20 @@ export default function DesempenoPersonaPage() {
       stats={
         data && r && f ? (
           <StatRow cols={4} ariaLabel="Resumen del periodo">
-            <Stat label="índice" value={r.indice ?? "—"} title={`${r.horasPlan} h planeadas, ${r.horasReales} h reales`} />
-            <Stat label="en tiempo y forma" value={pct(f.enFormaPct)} title={`${f.enForma} de ${f.total}`} />
-            {f.estrellas != null ? <Stat label="estrellas" value={f.estrellas.toFixed(1)} title={`${f.calificadas} calificadas`} /> : <Stat label="con evidencia completa" value={pct(f.evidenciaPct)} />}
-            <Stat label="no cumplidas" value={f.noCumplidas} />
+            <Stat label="índice" value={r.indice ?? "—"} title={`${r.horasPlan} h planeadas, ${r.horasReales} h reales`} onClick={verLista} />
+            <Stat label="en tiempo y forma" value={pct(f.enFormaPct)} title={`${f.enForma} de ${f.total}`} onClick={verLista} />
+            {f.estrellas != null ? <Stat label="estrellas" value={f.estrellas.toFixed(1)} title={`${f.calificadas} calificadas`} onClick={verLista} /> : <Stat label="con evidencia completa" value={pct(f.evidenciaPct)} onClick={verLista} />}
+            <Stat label="no cumplidas" value={f.noCumplidas}
+              pressed={soloNoCumplidas && noCumplidas.length > 0}
+              onClick={
+                noCumplidas.length
+                  ? () => {
+                      setSoloNoCumplidas((v) => !v);
+                      irALista("actividades-del-periodo");
+                    }
+                  : undefined
+              }
+            />
           </StatRow>
         ) : null
       }
@@ -129,8 +149,8 @@ export default function DesempenoPersonaPage() {
             {data.lectura ? <p className={s.lectura}>{data.lectura}</p> : null}
           </section>
           <Card pad={false}>
-            <ul className={s.actividades} aria-label="Actividades del periodo">
-              {data.actividades.map((a) => (
+            <ul id="actividades-del-periodo" className={s.actividades} aria-label="Actividades del periodo">
+              {visibles.map((a) => (
                 <Actividad key={a.id} a={a} conLiga={data.veDetalle} />
               ))}
             </ul>

@@ -73,6 +73,7 @@ const fecha = (iso: string) => new Date(iso).toLocaleDateString('es-MX');
 const ToolMyKitPanel: React.FC = () => {
   const { user } = useUser();
   const [items, setItems] = useState<KitAssignment[]>([]);
+  const [solo, setSolo] = useState<'KIT' | 'LOAN' | 'INCIDENTE' | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   // Mientras la lista no haya llegado ni una vez, no se puede decir «no tienes».
@@ -185,6 +186,15 @@ const ToolMyKitPanel: React.FC = () => {
   const loanCount = items.filter(i => i.assignmentType === 'LOAN').length;
   const incidentCount = items.reduce((acc, i) => acc + (i.events?.filter(e => e.resolution === 'PENDING').length ?? 0), 0);
 
+  // Tocar una cifra deja solo lo suyo; tocarla otra vez regresa todo.
+  const cumple: Record<'KIT' | 'LOAN' | 'INCIDENTE', (i: KitAssignment) => boolean> = {
+    KIT: (i) => i.assignmentType === 'KIT',
+    LOAN: (i) => i.assignmentType === 'LOAN',
+    INCIDENTE: (i) => Boolean(i.events?.some((e) => e.resolution === 'PENDING')),
+  };
+  const alternar = (c: keyof typeof cumple) => (items.some(cumple[c]) ? () => setSolo((antes) => (antes === c ? null : c)) : undefined);
+  const visibles = solo && items.some(cumple[solo]) ? items.filter(cumple[solo]) : items;
+
   return (
     <Card>
       <CardHead title={TITLE} subtitle={SUBTITLE} />
@@ -197,17 +207,21 @@ const ToolMyKitPanel: React.FC = () => {
 
         {items.length > 0 && (
           <StatRow ariaLabel="Resumen de mi kit" className={styles.stats}>
-            <Stat label="Herramientas" value={items.length} icon={<HandymanOutlinedIcon fontSize="inherit" />} />
-            <Stat label="Kit base" value={kitCount} icon={<Inventory2OutlinedIcon fontSize="inherit" />} />
+            <Stat label="Herramientas" value={items.length} onClick={() => setSolo(null)} pressed={!solo} icon={<HandymanOutlinedIcon fontSize="inherit" />} />
+            <Stat label="Kit base" value={kitCount} onClick={alternar('KIT')} pressed={solo === 'KIT'} icon={<Inventory2OutlinedIcon fontSize="inherit" />} />
             <Stat
               label="Préstamos"
               value={loanCount}
+              onClick={alternar('LOAN')}
+              pressed={solo === 'LOAN'}
               icon={<SwapHorizOutlinedIcon fontSize="inherit" />}
               iconTone="info"
             />
             <Stat
               label="Incidentes"
               value={incidentCount}
+              onClick={alternar('INCIDENTE')}
+              pressed={solo === 'INCIDENTE'}
               tone={incidentCount > 0 ? 'danger' : 'success'}
               icon={<ReportProblemOutlinedIcon fontSize="inherit" />}
               hint={incidentCount > 0 ? "Pendientes de resolución" : "Sin incidentes activos"}
@@ -232,7 +246,7 @@ const ToolMyKitPanel: React.FC = () => {
           />
         ) : (
           <ul className={styles.list} aria-label="Herramientas de mi kit">
-            {items.map((item) => {
+            {visibles.map((item) => {
               const panoramicSrc = item.inventoryItem.panoramicPhotoUrl
                 ? resolveAssetUrl(item.inventoryItem.panoramicPhotoUrl)
                 : '';

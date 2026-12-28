@@ -1,5 +1,6 @@
 "use client";
 
+import { irALista } from "@/lib/ir-a-lista";
 import { useCallback, useEffect, useState } from "react";
 import AccessTimeRoundedIcon from "@mui/icons-material/AccessTimeRounded";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
@@ -148,6 +149,18 @@ export default function VentasPage() {
     void cargarResumen();
   };
 
+  // «Vencen hoy» vive debajo del embudo: si se toca desde Prospectos, primero cambia y al llegar baja a la lista.
+  const [buscaSeguimientos, setBuscaSeguimientos] = useState(false);
+  useEffect(() => {
+    if (!buscaSeguimientos || seccion !== "embudo" || !embudo || !seguimientos) return;
+    setBuscaSeguimientos(false);
+    irALista("seguimientos-de-hoy");
+  }, [buscaSeguimientos, seccion, embudo, seguimientos]);
+  const verSeguimientos = () => {
+    setBuscaSeguimientos(true);
+    cambiarSeccion("embudo");
+  };
+
   const cambiarSeccion = (v: Seccion) => {
     if (v === seccion) return;
     setSeccion(v);
@@ -276,13 +289,15 @@ export default function VentasPage() {
         primaryAction={accionPrincipal}
         stats={
           <StatRow cols={4} ariaLabel={deEquipo ? "Cifras del equipo" : "Tus cifras"}>
-            <Stat label="prospectos abiertos" value={cifras?.prospectos ?? 0} loading={!cifras} icon={<GroupOutlinedIcon />} iconTone="info" />
+            <Stat label="prospectos abiertos" value={cifras?.prospectos ?? 0} loading={!cifras} icon={<GroupOutlinedIcon />} iconTone="info" onClick={seccion === "prospectos" && estado === "abiertos" ? undefined : () => (setEstado("abiertos"), cambiarSeccion("prospectos"))} ariaLabel="Ver los prospectos abiertos" />
             <Stat
               label="en juego"
               value={montoCorto(cifras?.valorAbierto ?? 0)}
               title={cifras?.oportunidades === 1 ? "1 oportunidad abierta" : `${cifras?.oportunidades ?? 0} oportunidades abiertas`}
               loading={!cifras}
               icon={<PaymentsOutlinedIcon />}
+              onClick={seccion === "embudo" ? undefined : () => cambiarSeccion("embudo")}
+              ariaLabel="Ver lo que está en juego en el embudo"
               iconTone="violet"
             />
             <Stat
@@ -294,7 +309,7 @@ export default function VentasPage() {
               onClick={() => setVista("sin_dueno")}
               ariaLabel={`Ver los ${resumen?.prospectosSinDueno ?? 0} prospectos sin dueño`}
             />
-            <Stat label="seguimientos vencen hoy" value={cifras?.seguimientosHoy ?? "—"} loading={!cifras} icon={<AccessTimeRoundedIcon />} iconTone="danger" />
+            <Stat label="seguimientos vencen hoy" value={cifras?.seguimientosHoy ?? "—"} loading={!cifras} icon={<AccessTimeRoundedIcon />} iconTone="danger" onClick={cifras?.seguimientosHoy ? verSeguimientos : undefined} />
           </StatRow>
         }
         before={
@@ -370,7 +385,11 @@ export default function VentasPage() {
                 onSeguimiento={setAgendar}
                 onVerProspectos={() => cambiarSeccion("prospectos")}
               />
-              {seguimientos ? <SeguimientosDeHoy filas={seguimientos} deEquipo={vista === "equipo" && veEquipo} onHecho={setCerrarSeguimiento} /> : null}
+              {seguimientos ? (
+                <div id="seguimientos-de-hoy">
+                  <SeguimientosDeHoy filas={seguimientos} deEquipo={vista === "equipo" && veEquipo} onHecho={setCerrarSeguimiento} />
+                </div>
+              ) : null}
             </>
           ) : null
         ) : (

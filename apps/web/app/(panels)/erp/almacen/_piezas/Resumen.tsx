@@ -1,5 +1,6 @@
 "use client";
 
+import { irALista } from "@/lib/ir-a-lista";
 import Link from "next/link";
 import { useState } from "react";
 import AttachMoneyRoundedIcon from "@mui/icons-material/AttachMoneyRounded";
@@ -78,6 +79,7 @@ export default function Resumen({
         <Stat
           label="bajo el mínimo"
           value={datos?.bajoMinimo.length ?? 0}
+          onClick={datos?.bajoMinimo.length ? () => irALista("alm-minimo") : undefined}
           loading={!datos}
           icon={<WarningAmberRoundedIcon />}
           iconTone={datos?.bajoMinimo.length ? "danger" : "success"}

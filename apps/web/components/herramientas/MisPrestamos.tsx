@@ -119,6 +119,14 @@ export default function MisPrestamos() {
     [items, vencida],
   );
 
+  // Tocar una cifra deja solo sus préstamos; tocarla otra vez los regresa todos.
+  const [solo, setSolo] = useState<"enUso" | "porRecoger" | "vencidas" | null>(null);
+  const elegir = (c: "enUso" | "porRecoger" | "vencidas") => (cuentas[c] > 0 ? () => setSolo((antes) => (antes === c ? null : c)) : undefined);
+  const visibles =
+    solo && cuentas[solo] > 0
+      ? items.filter((r) => (solo === "vencidas" ? vencida(r) : r.status === (solo === "enUso" ? "IN_USE" : "APPROVED")))
+      : items;
+
   const abrirPlazo = (r: ToolRequestRow) => {
     setPlazo(r);
     setNuevaFecha(primerDiaDePlazo(r.expectedReturnDate));
@@ -246,10 +254,12 @@ export default function MisPrestamos() {
     <div className={s.pila}>
       {!cargando || items.length > 0 ? (
         <StatRow ariaLabel="Resumen de mis préstamos" cols={3}>
-          <Stat label="Las traigo yo" value={cuentas.enUso} hint="en uso" tone="brand" icon={<HandymanOutlined />} />
+          <Stat label="Las traigo yo" value={cuentas.enUso} hint="en uso" tone="brand" icon={<HandymanOutlined />} onClick={elegir("enUso")} pressed={solo === "enUso"} />
           <Stat
             label="Por recoger"
             value={cuentas.porRecoger}
+            onClick={elegir("porRecoger")}
+            pressed={solo === "porRecoger"}
             hint="aprobadas, esperan en almacén"
             tone={cuentas.porRecoger > 0 ? "warning" : "default"}
             icon={<HourglassBottomOutlined />}
@@ -258,6 +268,8 @@ export default function MisPrestamos() {
           <Stat
             label="Vencidas"
             value={cuentas.vencidas}
+            onClick={elegir("vencidas")}
+            pressed={solo === "vencidas"}
             hint="ya pasó su fecha de devolución"
             tone={cuentas.vencidas > 0 ? "danger" : "success"}
             icon={<ReportProblemOutlined />}
@@ -291,7 +303,7 @@ export default function MisPrestamos() {
         ) : error && items.length === 0 ? null : (
           <DataTable<ToolRequestRow>
             columns={columnas}
-            rows={items}
+            rows={visibles}
             rowKey={(r) => r.id}
             flush
             ariaLabel="Mis préstamos de herramienta"
@@ -301,7 +313,7 @@ export default function MisPrestamos() {
             emptyDescription="Cuando pidas una herramienta o te la asignen, aquí verás en qué va y el código para recogerla."
           />
         )}
-        {!cargando && items.length > 0 ? <ListFooter total={items.length} unit="préstamos" /> : null}
+        {!cargando && items.length > 0 ? <ListFooter total={visibles.length} unit="préstamos" /> : null}
       </Card>
 
       {plazo ? (
