@@ -11,11 +11,13 @@ Viáticos
 Viáticos
 Favoritos
 Editar
-Aprobaciones, favorito
+Aprobaciones, 1 por aprobar, favorito
 Aprobaciones
-Lo que espera tu aprobación
+1
+por aprobar
 Módulos
-Notificaciones
+Notificaciones, 2 sin leer
+2
 Mi perfil
 Inicio
 Inicio

@@ -30,16 +30,16 @@ Viáticos
 Viáticos
 Favoritos
 Listo
-Aprobaciones, 3 por aprobar, favorito
+Aprobaciones, 4 por aprobar, favorito
 Aprobaciones
-3
+4
 por aprobar
 Cotizaciones, favorito
 Cotizaciones
 Propuestas y seguimiento
 Módulos
-Notificaciones, 8 sin leer
-8
+Notificaciones, 11 sin leer
+11
 Mi perfil
 Inicio
 Inicio

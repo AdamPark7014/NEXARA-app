@@ -3,6 +3,8 @@ Pedir herramienta
 Cancelar
 Herramienta
 Elige la herramienta
+Actividad (opcional)
+Sin actividad
 ¿Para qué es?
 Proyecto
 Servicio

@@ -1,9 +1,23 @@
-Todavía no pides viáticos
-Pídelo antes de gastar: di cuánto y para qué. El ticket se sube después, cuando ya gastaste.
-Pedir viático
+Míos
+Solicitudes
+Persona, motivo o monto
+Persona, motivo o monto
+Por aprobar: 2. $830.00. Te toca 1
+Por aprobar
+Te toca 1
+2
+$830.00
+Por comprobar: 1. $260.00. Quien gastó sube sus tickets
+Por comprobar
+Quien gastó sube sus tickets
+1
+$260.00
+Por aprobar
+Pablo Nieto. Gasolina al Plantel Norte. $350.00. Operativo. Te toca a ti.
+Marco Ruiz. Comida del equipo. $480.00. Operativo. Con dirección.
 Volver
 Viáticos
-Pedir viático
+Asignar viático
 Inicio
 Inicio
 Actividades, 1 sin leer

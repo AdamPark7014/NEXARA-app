@@ -1,3 +1,9 @@
+Por empezar · en tiempo
+Configurar el grabador
+AN-0002
+Más acciones de la actividad
+Evidencia: 0 de 4 pasos, Sigue: Empezar
+Iniciar
 Accesos rápidos
 Editar
 Pedir herramienta
@@ -13,10 +19,10 @@ Tu meta de hoy: 1 de 2 actividades hechas
 Tu meta de hoy
 1 de 2 actividades hechas
 50 %
-En jornada desde 07:51, GPS activo, llevas 8 min
-En jornada desde 07:51
+En jornada desde 08:26, GPS activo, llevas 7 min
+En jornada desde 08:26
 GPS activo
-8 min
+7 min
 hoy
 Comida
 Terminar jornada
@@ -25,16 +31,6 @@ Semana
 Semana
 Mes
 Mes
-¿Qué sigue?
-Limpiar y ordenar la camioneta
-30 minutos
-Empezar
-Inventariar el material que traigo
-30 minutos
-Empezar
-Preparar la herramienta de mañana
-20 minutos
-Empezar
 Mis pendientes
 Anotar
 Inicio

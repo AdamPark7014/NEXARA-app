@@ -2,35 +2,35 @@ Pagar
 Semana
 Lista de pagos
 Sin sueldo capturado
+Capturar sueldos en Usuarios
+Sin sueldo no se puede pagar: va en la ficha de cada quien
 Ana Solís
-1 de 1 días
+1 de 1 día
 —
 Diego Santillán
-1 de 1 días
+1 de 1 día
 —
 Elena Castro
-1 de 1 días
+1 de 1 día
 —
 Fernando Lara
 1 día trabajado
 —
 Hugo Paredes
-1 de 1 días
+1 de 1 día
 —
 Jorge Luna
 1 día trabajado
 —
 Marco Ruiz
-1 de 1 días
+1 de 1 día
 —
 Pablo Nieto
-1 de 1 días
+1 de 1 día
 —
 Sofía Vega
-1 de 1 días
+1 de 1 día
 —
-Capturar sueldos en Usuarios
-En la ficha de cada quien
 Volver
 Nómina
 Inicio

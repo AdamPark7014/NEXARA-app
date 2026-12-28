@@ -3,21 +3,25 @@ Diciembre 2026
 Periodo siguiente, no disponible: este es el mes actual
 Revisión de vehículos
 Revisión
-Sin daños por revisar. Toca para ver las incidencias
+Sin daños por revisar
 Prestados y apartados
 Asignar
-Nadie trae vehículo
+Nissan NP300 blanca
+Ana Solís · regresa hoy, 12:26
+Por recoger
 Mantenimiento y papeles
 Servicios, seguro, verificación y datos de la unidad
+Solicitudes por aprobar · 1
+Chevrolet Tornado · TSK-77-20
+Pablo Nieto
+28 dic, 08:32 → 28 dic, 13:26
+Configurar el grabador
+«Llevar cámaras y escalera»
+Rechazar
+Aprobar
 Este mes
 Todavía no hay gastos ni recorridos
 Por atender · 3
-Chevrolet Tornado: sin ficha
-Súbele el manual y sus datos para sacarle costo y programa de servicio.
-Nissan NP300 blanca: sin ficha
-Súbele el manual y sus datos para sacarle costo y programa de servicio.
-Toyota Hilux gris: sin ficha
-Súbele el manual y sus datos para sacarle costo y programa de servicio.
 Volver
 Vehículos
 Asignar vehículo

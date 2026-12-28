@@ -1,7 +1,20 @@
 Solicitudes
 Reporte
-Tu equipo no tiene viáticos.
-Lo que pidan aparecerá aquí, en el paso en que vaya.
+Persona, motivo o monto
+Persona, motivo o monto
+Por aprobar: 2. $830.00. Te toca 1
+Por aprobar
+Te toca 1
+2
+$830.00
+Por comprobar: 1. $260.00. Quien gastó sube sus tickets
+Por comprobar
+Quien gastó sube sus tickets
+1
+$260.00
+Por aprobar
+Marco Ruiz. Comida del equipo. $480.00. Operativo. Te toca a ti.
+Pablo Nieto. Gasolina al Plantel Norte. $350.00. Operativo. Con project manager.
 Volver
 Viáticos
 Asignar viático

@@ -1,6 +1,9 @@
 Bajo mínimo
 Inventario
 Movimientos
+Pedir, comprar y más
+Material, órdenes, proveedores y almacenes
+Abrir
 4 productos
 Toca un producto para mover, apartar o cambiar su mínimo.
 Cable UTP Cat 6
@@ -22,8 +25,6 @@ Hay 45 piezas · 12 reservados · Almacén central
 Hace falta un conteo
 Nunca se ha contado
 Programar
-Faltan costos para saber cuánto vale el inventario
-4 artículos · 4 sin costo capturado
 Volver
 Almacén
 Inicio

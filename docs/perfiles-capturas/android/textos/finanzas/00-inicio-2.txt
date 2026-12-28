@@ -1,10 +1,21 @@
+Iniciar
+Accesos rápidos
+Editar
+Cotizar
+Cotizar
+Facturar
+Facturar
+Registrar gasto
+Registrar gasto
+Pedir viático
+Pedir viático
 Tu día
 Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 05:40, GPS activo, llevas 23 min
-En jornada desde 05:40
+En jornada desde 08:26, GPS activo, llevas 23 min
+En jornada desde 08:26
 GPS activo
 23 min
 hoy
@@ -15,16 +26,6 @@ Semana
 Semana
 Mes
 Mes
-¿Qué sigue?
-Archivar comprobantes del mes
-1 hora
-Empezar
-Revisar gastos sin comprobante
-45 minutos
-Empezar
-Limpiar y ordenar el escritorio
-15 minutos
-Empezar
 Mis pendientes
 Anotar
 Proyectos, 1 en obra

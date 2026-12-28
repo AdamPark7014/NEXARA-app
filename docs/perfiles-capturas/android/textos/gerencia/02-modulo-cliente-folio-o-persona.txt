@@ -47,11 +47,11 @@ Centro de control
 Control
 Favoritos
 Editar
-Aprobaciones, 3 por aprobar, favorito
+Aprobaciones, 6 por aprobar, favorito
 Cotizaciones, favorito
 Módulos
-Notificaciones, 13 sin leer
-13
+Notificaciones, 16 sin leer
+16
 Mi perfil
 Inicio
 Inicio

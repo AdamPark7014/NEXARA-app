@@ -4,7 +4,7 @@ Cancelar
 Vehículo: Elige el vehículo
 Actividad
 Elige la actividad
-Sale: 28 dic, 06:00
+Sale: 28 dic, 09:00
 Regresa: 28 dic, 18:00
 Nota (opcional)
 Elige el vehículo.

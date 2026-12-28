@@ -1,6 +1,19 @@
-Todavía no hay gastos
-El primero se registra con la foto de su ticket.
-Registrar un gasto
+Por aprobar: $850.00, 1 gasto esperando
+$850.00
+Por aprobar
+Todos
+1
+Por aprobar
+1
+Por pagar
+0
+Sin comprobante
+Todos los gastos
+Papelería, $850.00, Por aprobar, 28 dic
+Papelería
+Otro · Elena Castro
+$850.00
+28 dic
 Volver
 Gastos
 Reporte por fechas
