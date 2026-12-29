@@ -208,8 +208,20 @@ object InicioRules {
         )
     }
 
+    /** El folio entre paréntesis se cortaba a media clave en la fila («(NEX-HP00002402-…»); completo está en la actividad. */
+    private val FOLIO = Regex("""\s*\([A-Z]{2,5}-[A-Z0-9-]+\)""")
+
+    /** Lo de hoy: sin fecha, de hoy o vencida; lo que ya corre también. «Para mañana» no cuenta en la meta de hoy. */
+    fun esDeHoy(a: MyActivityItemDto, hoy: java.time.LocalDate): Boolean {
+        if (a.enCurso == true || a.enPausa == true || yaEnviada(a)) return true
+        val vence = a.fechaMaxima?.let { iso ->
+            runCatching { java.time.Instant.parse(iso).atZone(java.time.ZoneId.of("America/Mexico_City")).toLocalDate() }.getOrNull()
+        } ?: return true
+        return !vence.isAfter(hoy)
+    }
+
     fun titulo(a: MyActivityItemDto): String =
-        a.titulo?.trim()?.takeIf { it.isNotEmpty() } ?: a.anNumber?.trim()?.takeIf { it.isNotEmpty() } ?: "Actividad #${a.id}"
+        a.titulo?.replace(FOLIO, "")?.trim()?.takeIf { it.isNotEmpty() } ?: a.anNumber?.trim()?.takeIf { it.isNotEmpty() } ?: "Actividad #${a.id}"
 
     fun jornada(abierta: Boolean, hayEntrada: Boolean, haySalida: Boolean): Jornada = when {
         abierta -> Jornada.EN_JORNADA

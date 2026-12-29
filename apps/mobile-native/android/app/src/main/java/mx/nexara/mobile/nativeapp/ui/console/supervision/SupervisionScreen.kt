@@ -329,7 +329,11 @@ private fun MiPlan(vm: SupervisionViewModel, datos: PlanesSupervisionDto, onHoja
             NxGrupo(titulo = "Tu plan") {
                 NxFila(
                     principal = "Todavía no lo mandas",
-                    secundario = "Agrega lo que se va a hacer ese día y mándalo antes de las ${SupervisionRules.enHoras(datos.horaPlan)}.",
+                    secundario = SupervisionRules.entregaDelPlan(
+                        vm.diaPlan.collectAsState().value,
+                        datos.horaPlan,
+                        java.time.LocalDateTime.now(java.time.ZoneId.of("America/Mexico_City")),
+                    ),
                     separador = false,
                     maxLineasSecundario = 3,
                 )

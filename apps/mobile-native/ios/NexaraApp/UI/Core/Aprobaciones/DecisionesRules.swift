@@ -313,6 +313,14 @@ enum DecisionesRules {
     /// Cuántas caben en Inicio sin tocar «Ver las N», igual que la web.
     static let enInicio = 3
 
+    /// «28 dic 22:42» no se parte en dos renglones («28 / dic»).
+    static func sinPartirFechas(_ texto: String) -> String {
+        let mes = "(ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)"
+        return texto
+            .replacingOccurrences(of: #"(\d{1,2}) "# + mes + #"\b"#, with: "$1\u{00A0}$2", options: .regularExpression)
+            .replacingOccurrences(of: mes + #" (\d{1,2}:\d{2})"#, with: "$1\u{00A0}$2", options: .regularExpression)
+    }
+
     /// Todas las decisiones en una sola fila: primero lo que se decide ahí mismo y, dentro de eso, lo de más dinero (como
     /// `ordenarDecisiones` de la web). `sin`: lo que ese Inicio ya enseña en otra parte.
     static func paraInicio(_ grupos: [GrupoDecision], sin: Set<ClaveDecision> = []) -> [Fila] {

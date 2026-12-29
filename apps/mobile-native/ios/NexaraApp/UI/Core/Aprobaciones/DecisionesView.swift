@@ -410,7 +410,7 @@ struct FilaDeDecision: View {
                         .foregroundStyle(NxColors.fg)
                         .fixedSize(horizontal: false, vertical: true)
                     if !secundario.isEmpty {
-                        Text(secundario)
+                        Text(DecisionesRules.sinPartirFechas(secundario))
                             .font(NxV2Type.secundario)
                             .foregroundStyle(NxColors.fg2)
                             .fixedSize(horizontal: false, vertical: true)

@@ -29,6 +29,7 @@ import mx.nexara.mobile.nativeapp.data.console.ControlSemanaRepository
 import mx.nexara.mobile.nativeapp.ui.console.horarios.HorariosRules
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.CampoImporte
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAbrirPrimero
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
@@ -72,6 +73,8 @@ internal fun EquipoDeLaSemana(lunes: LocalDate, vuelta: Int, onAbrir: (Long) -> 
             c.filas.isNullOrEmpty() -> NotaDeSemana("No hay personas con nómina en esta semana.")
             else -> {
                 val (conFalta, sinFalta) = ControlSemanaRules.porFaltas(c.filas)
+                val primera = (conFalta + sinFalta).firstNotNullOfOrNull { it.userId }
+                NxAbrirPrimero(ID_CONTROL_SEMANA.takeIf { primera != null }) { primera?.let(onAbrir) }
                 listOf("Con faltas" to conFalta, "Sin faltas" to sinFalta).forEach { (titulo, filas) ->
                     if (filas.isNotEmpty()) NxGrupo(titulo = "$titulo · ${filas.size}") {
                         filas.forEachIndexed { i, f ->

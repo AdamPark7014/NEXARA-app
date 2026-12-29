@@ -294,9 +294,10 @@ struct InicioView: View {
 
     /// «1 de 5 actividades hechas»; `nil` si hoy no hay ninguna.
     private var metaDeHoy: (hechas: Int, total: Int)? {
-        let total = store.hechasHoy + store.open.count
+        let deHoy = store.open.filter { InicioRules.esDeHoy($0, ahora: NxClock.now) }
+        let total = store.hechasHoy + deHoy.count
         // La ya entregada cuenta como hecha: solo falta que su jefe la revise (igual que Desempeño).
-        let hechas = store.hechasHoy + store.open.filter(InicioRules.yaEnviada).count
+        let hechas = store.hechasHoy + deHoy.filter(InicioRules.yaEnviada).count
         return tieneActividades && !esDireccion && total > 0 ? (hechas, total) : nil
     }
 

@@ -59,8 +59,8 @@ internal fun PasosViaticos(
                     Modifier.size(24.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    // Un punto, no el número del paso: junto a «1» y «Te toca 1» se leía como otra cantidad.
-                    Box(Modifier.size(10.dp).background(if (activo || toca) NxColors.BrandDark else NxColors.BorderSubtle, CircleShape))
+                    // Un punto, no el número del paso: junto a «1» y «Te toca 1» se leía como otra cantidad. Solo si te toca: gris parecía una opción apagada.
+                    Box(Modifier.size(10.dp).background(if (activo || toca) NxColors.BrandDark else Color.Transparent, CircleShape))
                 }
                 Column(Modifier.weight(1f)) {
                     Text(r.paso.titulo, style = MaterialTheme.typography.titleSmall, color = NxColors.Slate, maxLines = 1)

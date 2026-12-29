@@ -272,7 +272,7 @@ internal fun FilaDeDecision(
         Column(Modifier.fillMaxWidth()) {
             NxFila(
                 principal = elemento.titulo,
-                secundario = secundario,
+                secundario = DecisionesRules.sinPartirFechas(secundario),
                 inicio = { NxMosaico(tinta, icono, lado = 40.dp, clave = dibujoDeDecision(elemento.clave)) },
                 flecha = false,
                 separador = separador && acciones == null,

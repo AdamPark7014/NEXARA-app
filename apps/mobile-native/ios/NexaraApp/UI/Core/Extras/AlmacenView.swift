@@ -596,21 +596,24 @@ private struct FilaDeExistencia: View {
         let estado: String? = nivel.agotado ? "Agotado" : (nivel.bajoMinimo ? "Bajo mínimo" : nil)
         MoreTarjeta(onClick: onAbrir) {
             VStack(alignment: .leading, spacing: NxSpacing.xs) {
+                // El «···» mide 44 de alto: va al lado de los dos renglones, no entre el nombre y lo que hay.
                 HStack(spacing: NxSpacing.s) {
-                    Text(nivel.titulo)
-                        .font(NxType.titleSmall)
-                        .foregroundStyle(NxColors.fg)
-                        .lineLimit(2)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(nivel.titulo)
+                            .font(NxType.titleSmall)
+                            .foregroundStyle(NxColors.fg)
+                            .lineLimit(2)
+                        Text(AlmacenReglas.detalleExistencia(nivel))
+                            .font(NxType.bodySmall)
+                            .foregroundStyle(NxColors.muted)
+                            .lineLimit(2)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     if let estado { NxStatusChip(text: estado, tone: tono) }
                     if let onBorrar {
                         NxMasDeFila(de: nivel.titulo, titulo: "Borrar para siempre", accion: onBorrar)
                     }
                 }
-                Text(AlmacenReglas.detalleExistencia(nivel))
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.muted)
-                    .lineLimit(2)
                 if let progreso = nivel.progreso {
                     NxProgressBar(valor: progreso, tint: tono.solid)
                         .padding(.top, NxSpacing.xxs)

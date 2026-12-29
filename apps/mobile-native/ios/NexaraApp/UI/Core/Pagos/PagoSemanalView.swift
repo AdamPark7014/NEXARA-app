@@ -139,7 +139,7 @@ struct PagoSemanalView: View {
                 // Al cambiar de semana se lee la nueva desde cero.
                 ControlSemanaView(lunes: lunes, onCambio: { Task { await cargar() } }).id(lunes)
             case .persona(let id):
-                ControlSemanaView(lunes: lunes, personaInicial: id, onCambio: { corregidas += 1 })
+                ControlSemanaView(lunes: lunes, personaInicial: id, onCambio: { corregidas += 1 }).id("\(lunes)-\(id)")
             case .cuenta(let fila):
                 DetallePagoView(
                     lunes: lunes,

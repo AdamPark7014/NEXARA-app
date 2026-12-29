@@ -131,7 +131,7 @@ object DesempenoRules {
 
     /** «1 hecha» junto a «Faltan 3» se desmentía: una hecha sin horas planeadas no cuenta, y aquí se dice cuántas sí. */
     fun faltanParaLugar(minimo: Int, medidas: Int): String =
-        "$medidas de $minimo para entrar"
+        "$medidas de $minimo medidas"
 
     fun vacioDetalle(minimo: Int): String =
         "Para entrar al ranking hacen falta $minimo actividades terminadas con horas planeadas."

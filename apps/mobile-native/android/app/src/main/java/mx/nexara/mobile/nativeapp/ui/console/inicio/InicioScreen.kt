@@ -320,9 +320,10 @@ fun InicioScreen(
             val direccionYaEntro = state.esDireccion &&
                 (attendance?.current?.isOpen == true || attendance?.misChecadas.orEmpty().any { it.type.equals("entrada", true) })
             // «Tu meta de hoy»: cuántas de hoy van terminadas; solo si hoy hay algo que medir.
-            val totalHoy = state.hechasHoy + state.open.size
+            val deHoy = state.open.filter { InicioRules.esDeHoy(it, java.time.LocalDate.now(java.time.ZoneId.of("America/Mexico_City"))) }
+            val totalHoy = state.hechasHoy + deHoy.size
             // La ya entregada cuenta como hecha: solo falta que su jefe la revise (igual que Desempeño).
-            val meta = (state.hechasHoy + state.open.count(InicioRules::yaEnviada) to totalHoy).takeIf { state.tieneActividades && !state.esDireccion && !state.isLoading && totalHoy > 0 }
+            val meta = (state.hechasHoy + deHoy.count(InicioRules::yaEnviada) to totalHoy).takeIf { state.tieneActividades && !state.esDireccion && !state.isLoading && totalHoy > 0 }
             val conEntrada = attendance?.current?.isOpen == true || attendance?.misChecadas.orEmpty().any { it.type.equals("entrada", true) }
             val jornadaHero: (@Composable () -> Unit)? =
                 if (puedeChecar && attendanceVm != null && attendance != null) {

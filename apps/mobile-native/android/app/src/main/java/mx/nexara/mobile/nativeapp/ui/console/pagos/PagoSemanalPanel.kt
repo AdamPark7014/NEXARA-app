@@ -1,7 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.pagos
 
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAbrirPrimero
-import mx.nexara.mobile.nativeapp.ui.enterprise.nxModoEscritorio
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
@@ -317,16 +316,14 @@ fun PagoSemanalPanel(modifier: Modifier = Modifier, onVerRecibo: (Long) -> Unit 
     LaunchedEffect(Unit) { vm.cargar() }
     val abrirControl = { vm.cerrar(); control = 0L }
     val abrirCuenta = { fila: PagoFilaDto -> control = null; vm.abrir(fila) }
-    // En tableta el panel derecho no se queda vacío: RH entra al control de la semana; dirección, a la primera cuenta por pagar.
+    // En tableta el panel derecho no se queda vacío: dirección entra a la primera cuenta por pagar.
     val ocultos = state.datos?.montosOcultos == true
-    val alLado = nxModoEscritorio()
     // Sube al corregir a alguien: la lista de RH se vuelve a leer.
     var corregidas by remember { mutableIntStateOf(0) }
     val filas = state.datos?.filas.orEmpty()
     val primera = filas.firstOrNull { PagoSemanalRules.centavos(it.saldo?.saldo) > 0 } ?: filas.firstOrNull()
-    NxAbrirPrimero(if (ocultos) ID_CONTROL_SEMANA else primera?.userId, filtro = lunes.toString()) {
-        if (ocultos) abrirControl() else primera?.let(abrirCuenta)
-    }
+    // A RH se lo abre su propia lista (`EquipoDeLaSemana`): la primera persona con faltas, no la misma lista dos veces.
+    NxAbrirPrimero(if (ocultos) null else primera?.userId, filtro = lunes.toString()) { primera?.let(abrirCuenta) }
 
     NxPullToRefreshBox(isRefreshing = state.refrescando, onRefresh = vm::cargar, modifier = modifier) {
         LazyColumn(
@@ -366,11 +363,9 @@ fun PagoSemanalPanel(modifier: Modifier = Modifier, onVerRecibo: (Long) -> Unit 
                 error != null -> item(key = "error") { NxErrorBlock(error, onRetry = vm::cargar) }
                 datos == null -> item(key = "esqueleto") { NxSkeletonList(itemCount = 5, itemHeight = 64.dp) }
                 datos.montosOcultos == true -> {
-                    // RH revisa y corrige los días aunque no vea dinero: la gente va aquí mismo, con quien faltó primero. En tableta
-                    // esa lista ya está en el panel de al lado.
+                    // RH revisa y corrige los días aunque no vea dinero: la gente va aquí mismo, con quien faltó primero.
                     item(key = "control") {
-                        if (alLado) NxGrupo { FilaDeControl(separador = false, onClick = abrirControl) }
-                        else key(lunes) { EquipoDeLaSemana(lunes, corregidas) { control = it } }
+                        key(lunes) { EquipoDeLaSemana(lunes, corregidas) { control = it } }
                     }
                     item(key = "oculto") {
                         Text("Los montos los ven dirección y contabilidad.", style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted)
@@ -433,8 +428,8 @@ fun PagoSemanalPanel(modifier: Modifier = Modifier, onVerRecibo: (Long) -> Unit 
 
     detalle?.let { HojaDetallePago(it, vm, recibos, onVerRecibo) { id -> vm.cerrar(); control = id } }
     control?.let { id ->
-        // Con el panel al lado se puede cambiar de semana sin cerrarlo: se lee la nueva desde cero.
-        key(lunes) { ControlSemanaHoja(lunes, personaInicial = id.takeIf { it > 0 }, onCambio = { corregidas++; vm.cargar() }, onCerrar = { control = null }) }
+        // Con el panel al lado se puede cambiar de semana o de persona sin cerrarlo: se lee desde cero (decía «Esa persona no está»).
+        key(lunes, id) { ControlSemanaHoja(lunes, personaInicial = id.takeIf { it > 0 }, onCambio = { corregidas++; vm.cargar() }, onCerrar = { control = null }) }
     }
     if (prenomina) {
         PrenominaHoja(

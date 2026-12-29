@@ -93,6 +93,16 @@ enum SupervisionReglas {
         return String(format: "%02d:%02d", m / 60, m % 60)
     }
 
+    /// Qué hacer con el plan de `dia`: se manda el día hábil anterior antes de `horaPlan`; pasada esa hora ya no se dice «antes de».
+    static func entregaDelPlan(_ dia: String?, horaPlan: String?, hoy: String, ahora: Date) -> String {
+        guard let limite = minutos(horaPlan) else { return "Agrega lo que se va a hacer ese día y mándalo." }
+        let van = minutos(formato("HH:mm", "en_US_POSIX", zona: "America/Mexico_City").string(from: ahora)) ?? 0
+        if let dia, !dia.isEmpty, dia <= hoy || (dia == siguienteHabil(hoy) && van >= limite) {
+            return "Era para antes de las \(enHoras(horaPlan)). Agrega lo que se va a hacer y mándalo ya."
+        }
+        return "Agrega lo que se va a hacer ese día y mándalo antes de las \(enHoras(horaPlan))."
+    }
+
     /// La hora de México de un momento: «4:52 p.m.»
     static func horaDelDia(_ iso: String?) -> String {
         guard let iso else { return "" }

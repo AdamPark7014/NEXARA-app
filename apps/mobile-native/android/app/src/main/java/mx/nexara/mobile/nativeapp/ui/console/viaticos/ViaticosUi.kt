@@ -89,6 +89,12 @@ fun CampoImporte(
             textAlign = TextAlign.End,
         ),
         visualTransformation = MoneyVisualTransformation,
+        // El foco es el de la marca en todos los campos: con el tema del módulo salía morado.
+        colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = NxColors.Brand,
+            focusedLabelColor = NxColors.Brand,
+            cursorColor = NxColors.Brand,
+        ),
         supportingText = when {
             error != null -> {
                 { Text(error, color = MaterialTheme.colorScheme.error) }

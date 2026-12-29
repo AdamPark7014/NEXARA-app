@@ -334,6 +334,12 @@ object DecisionesRules {
     /** Cuántas caben en Inicio sin tocar «Ver las N», igual que la web (`EN_INICIO`). */
     const val EN_INICIO = 3
 
+    private val DIA_Y_MES = Regex("""(\d{1,2}) (ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)\b(?: (\d{1,2}:\d{2}))?""")
+
+    /** «28 dic 22:42» no se parte en dos renglones («28 / dic»). */
+    fun sinPartirFechas(texto: String): String =
+        texto.replace(DIA_Y_MES) { m -> m.groupValues.drop(1).filter { it.isNotEmpty() }.joinToString("\u00A0") }
+
     /**
      * Todas las decisiones en una sola fila: primero lo que se decide ahí mismo y, dentro de eso, lo de más dinero (como
      * `ordenarDecisiones` de la web). [sin]: lo que ese Inicio ya enseña en otra parte.

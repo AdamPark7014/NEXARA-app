@@ -191,4 +191,12 @@ class SupervisionRulesTest {
         assertEquals(listOf("Caro", "Dora", "Beto", "Ana"), con.map { it.nombre })
         assertEquals(listOf("Fer", "Eva"), sin.map { it.nombre })
     }
+
+    @Test
+    fun `pasada la hora el plan ya no dice antes de`() {
+        val martes = java.time.LocalDate.of(2026, 12, 29)
+        fun a(h: Int) = SupervisionRules.entregaDelPlan(martes, "17:00", java.time.LocalDateTime.of(2026, 12, 28, h, 0))
+        org.junit.Assert.assertTrue(a(16).contains("mándalo antes de las 17:00"))
+        org.junit.Assert.assertTrue(a(22).startsWith("Era para antes de las 17:00"))
+    }
 }

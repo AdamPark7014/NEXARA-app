@@ -87,6 +87,18 @@ object SupervisionRules {
         "${h.hour.toString().padStart(2, '0')}:${h.minute.toString().padStart(2, '0')}"
     }.orEmpty()
 
+    /** Qué hacer con el plan de [dia]: se manda el día hábil anterior antes de [horaPlan]; pasada esa hora ya no se dice «antes de». */
+    fun entregaDelPlan(dia: LocalDate?, horaPlan: String?, ahora: java.time.LocalDateTime): String {
+        val hora = horaDe(horaPlan)
+        val hoy = ahora.toLocalDate()
+        val tarde = dia != null && (!dia.isAfter(hoy) || (hora != null && dia == siguienteHabil(hoy) && !ahora.toLocalTime().isBefore(hora)))
+        return when {
+            tarde && hora != null -> "Era para antes de las ${enHoras(horaPlan)}. Agrega lo que se va a hacer y mándalo ya."
+            hora != null -> "Agrega lo que se va a hacer ese día y mándalo antes de las ${enHoras(horaPlan)}."
+            else -> "Agrega lo que se va a hacer ese día y mándalo."
+        }
+    }
+
     /** La hora de México de un momento: «16:52» */
     fun horaDelDia(iso: String?): String =
         runCatching { enHoras(Instant.parse(iso).atZone(MEXICO).toLocalTime().toString()) }.getOrDefault("")

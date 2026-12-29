@@ -202,7 +202,7 @@ struct PasosViaticosVista: View {
             HStack(spacing: 12) {
                 // Un punto, no el número del paso: junto a «1» y «Te toca 1» se leía como otra cantidad.
                 Circle()
-                    .fill(activo || toca ? NxColors.brandDeep : NxColors.borderSubtle)
+                    .fill(activo || toca ? NxColors.brandDeep : Color.clear)
                     .frame(width: 10, height: 10)
                     .frame(width: 24, height: 24)
                 VStack(alignment: .leading, spacing: 1) {

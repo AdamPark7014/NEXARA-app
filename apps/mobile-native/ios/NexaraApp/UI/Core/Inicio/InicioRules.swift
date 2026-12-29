@@ -191,8 +191,19 @@ enum InicioRules {
     }
 
     /// Título, folio o «Actividad #id».
+    /// Lo de hoy: sin fecha, de hoy o vencida; lo que ya corre también. «Para mañana» no cuenta en la meta de hoy.
+    static func esDeHoy(_ a: MyActivityItem, ahora: Date) -> Bool {
+        if a.enCurso == true || a.enPausa == true || yaEnviada(a) { return true }
+        guard let iso = a.fechaMaxima else { return true }
+        let conMs = ISO8601DateFormatter()
+        conMs.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        guard let vence = conMs.date(from: iso) ?? ISO8601DateFormatter().date(from: iso) else { return true }
+        return OperativoRules.hoyMexico(vence) <= OperativoRules.hoyMexico(ahora)
+    }
+
+    /// El folio entre paréntesis se cortaba a media clave en la fila («(NEX-HP00002402-…»); completo está en la actividad.
     static func titulo(_ a: MyActivityItem) -> String {
-        ActividadesTexto.limpio(a.titulo) ?? ActividadesTexto.limpio(a.anNumber) ?? "Actividad #\(a.id)"
+        ActividadesTexto.limpio(a.titulo?.replacingOccurrences(of: #"\s*\([A-Z]{2,5}-[A-Z0-9-]+\)"#, with: "", options: .regularExpression)) ?? ActividadesTexto.limpio(a.anNumber) ?? "Actividad #\(a.id)"
     }
 
     static func jornada(abierta: Bool, hayEntrada: Bool, haySalida: Bool) -> Jornada {

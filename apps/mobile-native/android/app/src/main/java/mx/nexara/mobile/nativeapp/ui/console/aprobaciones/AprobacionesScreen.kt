@@ -579,7 +579,7 @@ private fun SeccionEvidencias(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         NxSectionTitle(
             title = BandejaRules.titulo(evidencias),
-            subtitle = if (evidencias.teTocan.isEmpty()) "No tienes que hacer nada con estas." else listOfNotNull(
+            subtitle = if (evidencias.teTocan.isEmpty()) "Las aprueba su jefe. Si no está, puedes hacerlo tú." else listOfNotNull(
                 listOfNotNull(BandejaRules.resumen(evidencias), BandejaRules.resumenPrevio(evidencias)).filter { it.isNotBlank() }.joinToString(" · "),
                 // Solo cuando hay algo que decidir aquí: si las revisa otro jefe, «la decisión es tuya» no es cierto.
                 BandejaRules.NOTA_IA_SUGIERE.takeIf { BandejaRules.resumenPrevio(evidencias) != null },

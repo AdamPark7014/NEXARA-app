@@ -182,7 +182,7 @@ struct SupervisionView: View {
                 NxFormGroup(header: "Tu plan") {
                     NxFila(
                         titulo: "Todavía no lo mandas",
-                        subtitulo: "Agrega lo que se va a hacer ese día y mándalo antes de las \(SupervisionReglas.enHoras(datos.horaPlan))."
+                        subtitulo: SupervisionReglas.entregaDelPlan(modelo.diaPlan, horaPlan: datos.horaPlan, hoy: modelo.hoy, ahora: NxClock.now)
                     )
                 }
             }

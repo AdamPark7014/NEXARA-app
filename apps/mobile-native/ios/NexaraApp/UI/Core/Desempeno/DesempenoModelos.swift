@@ -263,7 +263,7 @@ enum DesempenoRepository {
 enum DesempenoRules {
     /// «1 hecha» junto a «Faltan 3» se desmentía: una hecha sin horas planeadas no cuenta, y aquí se dice cuántas sí.
     static func faltanParaLugar(minimo: Int, medidas: Int) -> String {
-        "\(medidas) de \(minimo) para entrar"
+        "\(medidas) de \(minimo) medidas"
     }
 
     enum Periodo: String, CaseIterable, Identifiable {
