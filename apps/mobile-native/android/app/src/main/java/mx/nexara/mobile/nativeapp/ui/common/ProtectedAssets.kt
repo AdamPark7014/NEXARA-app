@@ -58,6 +58,8 @@ import mx.nexara.mobile.nativeapp.data.api.resolveProtectedUploadUrl
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.ui.util.downloadAuthedToCache
 import mx.nexara.mobile.nativeapp.ui.util.openExternalUrl
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 
 /**
@@ -90,16 +92,24 @@ object ProtectedAssets {
         return ((imageLoader(context).execute(pedido) as? SuccessResult)?.drawable)?.toBitmap()
     }
 
+    /**
+     * ¿Esta dirección es de nuestro servidor? Mismo protocolo, nombre y puerto; si el origen no se puede leer, no lo es.
+     * Un enlace de fuera o el mismo servidor sin cifrar nunca reciben la sesión.
+     */
+    internal fun esDelServidor(url: HttpUrl, origen: String): Boolean {
+        val nuestro = origen.toHttpUrlOrNull() ?: return false
+        return url.scheme == nuestro.scheme && url.host == nuestro.host && url.port == nuestro.port
+    }
+
     private fun build(context: Context): ImageLoader {
         val auth = AuthRepository(context)
-        val apiHost = runCatching { java.net.URI(apiAssetOrigin()).host }.getOrNull()
+        val origen = apiAssetOrigin()
         val client = OkHttpClient.Builder()
             .connectTimeout(18, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
             .addInterceptor { chain ->
                 val request = chain.request()
-                val sameHost = apiHost == null || request.url.host.equals(apiHost, ignoreCase = true)
-                if (!sameHost) return@addInterceptor chain.proceed(request)
+                if (!esDelServidor(request.url, origen)) return@addInterceptor chain.proceed(request)
                 // Al API siempre con la identidad del teléfono; la sesión, si la hay.
                 val builder = ApiClient.aplicarIdentidad(request.newBuilder())
                 val token = auth.token()

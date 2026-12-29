@@ -23,6 +23,7 @@
 - **2026-12-29 08:30 UTC · claude-code · hilo «Chat»: el cierre de Android ya no ocurre; las fotos del chat no cargaban.** SIN DESPLEGAR.
   - 60713f5cb con la CI 52445820548 toda en verde. Android simulado (52471848362): 14 de 17 casos listos, ningún cierre, ningún envío doble.
   - Los 3 atorados son una misma falla: el cargador general de imágenes de Android no mandaba la sesión y `/uploads` contesta 401. Se veía el ícono roto en stickers, fotos del chat, galería de la info y fotos de tickets y portales. Corregido en `NexaraApplication` (usa el cargador de `ProtectedAssets`). Falta CI y repetir la prueba.
+  - La sesión solo viaja a nuestro servidor (mismo protocolo, nombre y puerto): `ProtectedAssets.esDelServidor`, también al bajar un adjunto, que antes la mandaba a cualquier dirección. Prueba en `ProtectedAssetsTest`.
   - Las versiones 1.5.2 a 1.5.9 subidas a Google Play traen el código que agregaba el mensaje dos veces, y el cargador sin sesión es de antes. iPhone no: ya quitaba repetidos y pide las fotos con sesión.
 - **2026-12-29 04:00 UTC · claude-code · hilo «Chat»: arreglos salidos de probarlo en Android simulado.** EN LOCAL, sin compilar ni probar; suben en su turno. SIN DESPLEGAR. Sin migración nueva.
   - Android se cerraba al enviar: el mensaje entraba dos veces a la lista (respuesta del servidor y actualización). Causa casi segura, falta confirmarla con otra corrida. El código es del 26-08 y vale también para texto: puede pasar en la app publicada.

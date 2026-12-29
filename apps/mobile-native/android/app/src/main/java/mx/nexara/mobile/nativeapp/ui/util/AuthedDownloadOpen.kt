@@ -5,7 +5,10 @@ import android.content.Intent
 import androidx.core.content.FileProvider
 import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.ApiClient
+import mx.nexara.mobile.nativeapp.data.api.apiAssetOrigin
 import mx.nexara.mobile.nativeapp.data.api.toAbsoluteAssetUrl
+import mx.nexara.mobile.nativeapp.ui.common.ProtectedAssets
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
@@ -35,10 +38,13 @@ fun downloadAuthedToCache(context: Context, urlOrPath: String, preferredFilename
         .writeTimeout(30, TimeUnit.SECONDS)
         .build()
 
-    val req = ApiClient.aplicarIdentidad(Request.Builder())
-        .url(abs)
-        .header("Authorization", "Bearer $token")
-        .build()
+    // La sesión solo viaja a nuestro servidor: un adjunto puede apuntar a una dirección de fuera.
+    val pedido = Request.Builder().url(abs)
+    val req = if (ProtectedAssets.esDelServidor(abs.toHttpUrl(), apiAssetOrigin())) {
+        ApiClient.aplicarIdentidad(pedido).header("Authorization", "Bearer $token").build()
+    } else {
+        pedido.build()
+    }
     val bytes = client.newCall(req).execute().use { res ->
         if (!res.isSuccessful) throw IllegalStateException("HTTP ${res.code}")
         res.body?.bytes() ?: throw IllegalStateException("Empty body")
