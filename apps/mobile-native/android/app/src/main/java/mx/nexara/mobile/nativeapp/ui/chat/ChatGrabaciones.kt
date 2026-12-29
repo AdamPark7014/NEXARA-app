@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import java.io.File
+import mx.nexara.mobile.nativeapp.data.api.ChatUploadResponse
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 
@@ -27,6 +28,8 @@ data class ChatGrabacionSinEnviar(
     val padreId: Long?,
     val carrilId: Long?,
     val motivo: String,
+    /** Ya está en el servidor y lo que falló fue el mensaje: reintentar no la sube de nuevo, así el servidor reconoce el mismo envío. */
+    val subida: ChatUploadResponse? = null,
 )
 
 /** Las de esta conversación; dentro de un hilo, solo las de ese hilo. */

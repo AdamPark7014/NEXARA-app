@@ -39,6 +39,15 @@ struct ChatPendiente: Identifiable, Equatable {
     let creadoEn: Date
     /// Carril de la sala del cliente donde va (`ChatSala.swift`); `nil` fuera de una sala o en un hilo.
     var audienciaId: Int64? = nil
+    /// La grabación ya está en el servidor y lo que falló fue el mensaje: reintentar no la sube de nuevo, así el servidor
+    /// reconoce el mismo envío.
+    var subida: Subida? = nil
+
+    struct Subida: Equatable {
+        let url: String
+        let nombre: String
+        let duracionMs: Int?
+    }
 }
 
 /// Una nota de voz recién grabada, lista para subir.

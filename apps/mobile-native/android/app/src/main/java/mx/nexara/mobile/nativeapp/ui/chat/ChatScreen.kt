@@ -2020,6 +2020,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun subirGrabacion(g: ChatGrabacionSinEnviar) {
         _state.update { it.copy(grabacionesSinEnviar = it.grabacionesSinEnviar - g) }
+        var subida = g.subida
         subirYMandar(
             canalId = g.canalId,
             padreId = g.padreId,
@@ -2027,10 +2028,11 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             texto = "",
             duracionMs = g.duracionMs,
             subir = {
-                if (g.esVideo) repo.subirVideo(g.archivo, g.duracionMs ?: 0L) else repo.uploadAttachment(Uri.fromFile(g.archivo), g.duracionMs)
+                subida ?: (if (g.esVideo) repo.subirVideo(g.archivo, g.duracionMs ?: 0L) else repo.uploadAttachment(Uri.fromFile(g.archivo), g.duracionMs))
+                    .also { subida = it }
             },
             onEnviado = { runCatching { g.archivo.delete() } },
-            onFalla = { motivo -> _state.update { it.copy(grabacionesSinEnviar = it.grabacionesSinEnviar + g.copy(motivo = motivo)) } },
+            onFalla = { motivo -> _state.update { it.copy(grabacionesSinEnviar = it.grabacionesSinEnviar + g.copy(motivo = motivo, subida = subida)) } },
         )
     }
 
