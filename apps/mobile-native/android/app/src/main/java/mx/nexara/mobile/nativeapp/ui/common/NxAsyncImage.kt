@@ -46,7 +46,7 @@ fun NxAsyncImage(
                     .background(NxColors.Sunken),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Default.BrokenImage, contentDescription = null, tint = NxColors.Muted)
+                Icon(Icons.Default.BrokenImage, contentDescription = contentDescription?.let { "$it: no se pudo cargar" }, tint = NxColors.Muted)
             }
         },
     )

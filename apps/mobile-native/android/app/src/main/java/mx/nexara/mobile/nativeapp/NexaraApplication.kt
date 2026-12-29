@@ -3,8 +3,6 @@ package mx.nexara.mobile.nativeapp
 import android.app.Application
 import coil.ImageLoader
 import coil.ImageLoaderFactory
-import coil.disk.DiskCache
-import coil.memory.MemoryCache
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -14,6 +12,7 @@ import mx.nexara.mobile.nativeapp.data.realtime.RealtimeBus
 import mx.nexara.mobile.nativeapp.push.NexaraNotifications
 import mx.nexara.mobile.nativeapp.push.NexaraPushRenderer
 import mx.nexara.mobile.nativeapp.push.PushPayload
+import mx.nexara.mobile.nativeapp.ui.common.ProtectedAssets
 
 class NexaraApplication : Application(), ImageLoaderFactory {
     override fun onCreate() {
@@ -43,21 +42,6 @@ class NexaraApplication : Application(), ImageLoaderFactory {
         }
     }
 
-    override fun newImageLoader(): ImageLoader {
-        return ImageLoader.Builder(this)
-            .memoryCache {
-                MemoryCache.Builder(this)
-                    .maxSizePercent(0.25)
-                    .build()
-            }
-            .diskCache {
-                DiskCache.Builder()
-                    .directory(cacheDir.resolve("image_cache"))
-                    .maxSizeBytes(256L * 1024 * 1024)
-                    .build()
-            }
-            .crossfade(true)
-            .respectCacheHeaders(true)
-            .build()
-    }
+    // El mismo cargador para toda la app: con otro, sin la sesión, el servidor negaba las fotos y los stickers del chat.
+    override fun newImageLoader(): ImageLoader = ProtectedAssets.imageLoader(this)
 }
