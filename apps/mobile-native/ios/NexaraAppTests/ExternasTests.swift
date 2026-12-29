@@ -62,6 +62,10 @@ final class TereMenuYNominaTests: XCTestCase {
         XCTAssertTrue(AsistenciasAccess.canSeeTrajectory(persona("dir_operaciones", "luis@nexara.com.mx")))
         XCTAssertTrue(AsistenciasAccess.canSeeTrajectory(persona("coord_operaciones", "david@nexara.com.mx")))
         XCTAssertFalse(AsistenciasAccess.canSeeTrajectory(persona("coord_admin", "liz@nexara.com.mx")))
+        // El arquitecto, «Solo la suya» (Adam, 29-12-2026).
+        XCTAssertFalse(AsistenciasAccess.mode(for: persona("arquitecto", "obra@ejemplo.test")).canManageTeam)
+        XCTAssertTrue(AsistenciasAccess.mode(for: persona("arquitecto", "obra@ejemplo.test")).canRegisterSelf)
+        XCTAssertTrue(AsistenciasAccess.mode(for: persona("coord_operaciones", "david@nexara.com.mx")).canManageTeam)
     }
 
     func testNominaSinContabilidadSoloControlSemanal() {

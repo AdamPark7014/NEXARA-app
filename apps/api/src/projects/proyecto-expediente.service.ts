@@ -1,4 +1,4 @@
-import { sinMargenAjeno, sinViaticosAjenos } from '../common/rbac/solo-lo-suyo.js';
+import { sinMargenAjeno, sinViaticosAjenos, soloSuAsistencia } from '../common/rbac/solo-lo-suyo.js';
 import { esSuyaLaCotizacion, sinSuMargen } from '../cotizaciones/margen-ajeno.js';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -211,7 +211,8 @@ export class ProyectoExpedienteService {
         this.prisma.attendance.findMany({
           where: {
             companyId: tenantId,
-            userId: { in: gente },
+            // La entrada y salida del día es asistencia; cuándo trabajó en el proyecto, no.
+            userId: { in: soloSuAsistencia(user) ? gente.filter((g) => g === user?.id) : gente },
             workDate: { gte: new Date(`${dias[0]}T00:00:00Z`), lte: new Date(`${dias[dias.length - 1]}T00:00:00Z`) },
           },
           select: { userId: true, type: true, timestamp: true, workDate: true },

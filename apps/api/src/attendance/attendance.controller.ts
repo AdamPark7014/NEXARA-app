@@ -7,6 +7,7 @@ import { CreateAttendanceDto } from './dto/create-attendance.dto';
 import { AuthGuard } from '@nestjs/passport';
 import { RBAC, RbacGuard } from '../common/rbac.guard.js';
 import { PERMISSIONS } from '../common/permissions.js';
+import { soloSuAsistencia } from '../common/rbac/solo-lo-suyo.js';
 import { CurrentCompanyId } from '../common/tenant/current-company.decorator.js';
 import { ExcelExportService } from '../common/excel-export.service.js';
 import { COLUMNAS_ASISTENCIA_HIBRIDA } from '../common/excel/reportes.js';
@@ -77,8 +78,8 @@ export class AttendanceController {
   @UseGuards(AuthGuard('jwt'), RbacGuard)
   @RBAC({ anyPermissions: [PERMISSIONS.ATTENDANCE_VIEW, PERMISSIONS.ATTENDANCE_MANAGE, PERMISSIONS.CONSOLE_ADMIN] })
   @Get('trabajando-sin-entrada')
-  async trabajandoSinEntrada(@CurrentCompanyId() companyId: number | null) {
-    if (companyId == null) return { personas: [] as { userId: number; nombre: string }[] };
+  async trabajandoSinEntrada(@Req() req: any, @CurrentCompanyId() companyId: number | null) {
+    if (companyId == null || soloSuAsistencia(req.user)) return { personas: [] as { userId: number; nombre: string }[] };
     const [sesiones, jornadas] = await Promise.all([
       this.prisma.activityWorkSession.findMany({
         where: { companyId, endedAt: null },
@@ -393,7 +394,8 @@ export class AttendanceController {
    */
   @UseGuards(AuthGuard('jwt'), RbacGuard)
   // RH (HR_VIEW) lo lee para el tablero de asistencias de toda la empresa (18-11-2026).
-  @RBAC({ anyPermissions: [PERMISSIONS.ATTENDANCE_MANAGE, PERMISSIONS.HR_VIEW] })
+  // Entra quien ve la suya; de quién la ve lo decide el servicio, que a los demás les contesta 403 (29-12-2026).
+  @RBAC({ anyPermissions: [PERMISSIONS.ATTENDANCE_VIEW, PERMISSIONS.ATTENDANCE_MANAGE, PERMISSIONS.HR_VIEW] })
   @Get('hierarchy/range')
   async hierarchyRange(
     @Req() req: any,

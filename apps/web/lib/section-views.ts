@@ -872,7 +872,7 @@ export function getAttendanceViewMode(
     // Supervisor general (Luis): ve a todo su equipo y también checa su jornada.
     v2 === ROLES.DIR_OPERACIONES ||
     v2 === ROLES.COORD_OPERACIONES ||
-    v2 === ROLES.ARQUITECTO ||
+    // El arquitecto no: «Solo la suya» (Adam, 29-12-2026).
     v2 === ROLES.ING_SOPORTE
   ) {
     return 'manage_register';

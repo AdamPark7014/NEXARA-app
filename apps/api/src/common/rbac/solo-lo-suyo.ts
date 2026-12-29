@@ -17,6 +17,9 @@ const ROLES_SIN_EVIDENCIA_AJENA = new Set(['coord_admin']);
  */
 const ROLES_SIN_DINERO_AJENO = new Set(['arquitecto']);
 
+/** Del arquitecto, «Solo la suya» (Adam, 29-12-2026): ni ve ni corrige la asistencia, las fotos o las comidas de los demás. */
+const ROLES_SOLO_SU_ASISTENCIA = new Set(['arquitecto']);
+
 export type QuienMira = { roleKey?: string | null; email?: string | null; isSuperAdmin?: boolean | null } | null | undefined;
 
 const conRol = (user: QuienMira, roles: Set<string>) =>
@@ -29,6 +32,7 @@ export const viaticosQueVeElArquitecto = (userId: number) => ({
   OR: [{ usuarioId: userId }, { proyecto: { responsableId: userId } }, { destino: null, Activity: { project: { responsableId: userId } } }],
 });
 export const sinMargenAjeno = (user: QuienMira): boolean => conRol(user, ROLES_SIN_DINERO_AJENO);
+export const soloSuAsistencia = (user: QuienMira): boolean => conRol(user, ROLES_SOLO_SU_ASISTENCIA);
 export const sinEvidenciaAjena = (user: QuienMira): boolean => conRol(user, ROLES_SIN_EVIDENCIA_AJENA);
 
 /**

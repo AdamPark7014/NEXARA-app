@@ -4,6 +4,8 @@
  * directo y cualquiera por encima en el árbol `managerId` también.
  */
 
+import { soloSuAsistencia } from '../../common/rbac/solo-lo-suyo.js';
+
 export type ActorHorario = {
   id: number;
   email?: string | null;
@@ -61,6 +63,7 @@ export function puedeProgramarHorario(
 ): DecisionPermisoHorario {
   if (!actor?.id) return { ok: false, motivo: 'sin_actor' };
   if (actor.id === targetId) return { ok: false, motivo: 'si_mismo' };
+  if (soloSuAsistencia(actor)) return { ok: false, motivo: 'sin_alcance' };
   if (esRhODireccion(actor)) return { ok: true, motivo: 'rh_direccion' };
   if (esJefeOSuperior(actor.id, targetId, personas)) return { ok: true, motivo: 'jerarquia' };
   return { ok: false, motivo: 'sin_alcance' };
@@ -74,6 +77,7 @@ export function puedeVerHorario(
 ): boolean {
   if (!actor?.id) return false;
   if (actor.id === targetId) return true;
+  if (soloSuAsistencia(actor)) return false;
   if (esRhODireccion(actor)) return true;
   // Alcance hacia abajo: target en el subárbol del actor.
   return esJefeOSuperior(actor.id, targetId, personas);

@@ -10,6 +10,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { soloSuAsistencia } from '../common/rbac/solo-lo-suyo.js';
 import { isNonEmployeeEmail } from '../common/platform-accounts.js';
 import { companyWhere, requireCompanyId } from '../common/tenant/tenant-scope.js';
 import { workDateKey } from '../common/time/workday.js';
@@ -170,7 +171,8 @@ export class GuardiasService {
           f,
           programableIds.has(f.userId) && fechaClave(f.fecha) >= hoy,
           hoy,
-          entradas ? (entradas.get(`${f.userId}|${fechaClave(f.fecha)}`) ?? null) : undefined,
+          // A qué hora entró otra persona no lo ve quien solo ve su asistencia.
+          entradas && (f.userId === actor.id || !soloSuAsistencia(actor)) ? (entradas.get(`${f.userId}|${fechaClave(f.fecha)}`) ?? null) : undefined,
         ),
       ),
     };

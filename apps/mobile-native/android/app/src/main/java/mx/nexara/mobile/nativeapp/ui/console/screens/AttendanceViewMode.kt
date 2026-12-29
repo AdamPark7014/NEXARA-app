@@ -32,7 +32,6 @@ enum class AttendanceViewMode {
 internal object AttendanceRoles {
     const val SUPER_ADMIN = "super_admin"
     const val CEO = "ceo"
-    const val ARQUITECTO = "arquitecto"
     const val DIR_OPERACIONES = "dir_operaciones"
     const val DIR_ADMIN = "dir_admin"
     const val COORD_ADMIN = "coord_admin"
@@ -80,7 +79,7 @@ fun attendanceViewMode(
     if (v2 in AttendanceRoles.HR_MANAGERS ||
         v2 == AttendanceRoles.DIR_OPERACIONES ||
         v2 == AttendanceRoles.COORD_OPERACIONES ||
-        v2 == AttendanceRoles.ARQUITECTO ||
+        // El arquitecto no: «Solo la suya» (Adam, 29-12-2026).
         v2 == AttendanceRoles.ING_SOPORTE
     ) {
         return AttendanceViewMode.MANAGE_REGISTER

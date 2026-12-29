@@ -16,6 +16,7 @@ import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { NotificationHierarchyService } from '../notifications/notification-hierarchy.service';
 import { NotificationsService, type INotificationPayload } from '../notifications/notifications.service';
 import { PERMISSIONS } from '../common/permissions.js';
+import { soloSuAsistencia } from '../common/rbac/solo-lo-suyo.js';
 import { detectDeviceFromUserAgent } from '../common/device-detector.js';
 import { companyWhere, requireCompanyId } from '../common/tenant/tenant-scope.js';
 import { NotificationType, Prisma } from '@prisma/client';
@@ -1064,8 +1065,8 @@ export class AttendanceService {
     const soloUno = Number.isInteger(pedido) && pedido > 0 ? pedido : null;
 
     const todos = this.puedeCorregirChecadas(actor) || esDeTodaLaEmpresa(actor);
-    let visibles: number[] | null = null;
-    if (!todos) {
+    let visibles: number[] | null = soloSuAsistencia(actor) ? [actor.id] : null;
+    if (!todos && !visibles) {
       const users = await this.prisma.user.findMany({
         where: { isActive: true, companyMemberships: { some: { companyId: tenantId } } },
         select: { id: true, email: true, managerId: true },
@@ -2220,6 +2221,7 @@ export class AttendanceService {
     targetId: number,
     tenantId: number,
   ): Promise<boolean> {
+    if (soloSuAsistencia(actor)) return targetId === actor.id;
     if (this.puedeCorregirChecadas(actor) || esDeTodaLaEmpresa(actor)) return true;
     const users = await this.prisma.user.findMany({
       where: { isActive: true, companyMemberships: { some: { companyId: tenantId } } },
@@ -3086,6 +3088,7 @@ export class AttendanceService {
     email?: string | null;
     permissions?: string[];
   }): boolean {
+    if (soloSuAsistencia(viewer)) return false;
     if (viewer.isSuperAdmin) return true;
     if (viewer.roleKey === 'ceo') return true;
     // RH (Tere) supervisa al personal de toda la empresa, no solo su rama.
@@ -3136,7 +3139,7 @@ export class AttendanceService {
    *   los de campo suelen estar en otro depto. que su coordinador).
    */
   private async getAccessibleUsers(
-    currentUser: { id: number; departmentId: number; permissions?: string[]; isSuperAdmin?: boolean },
+    currentUser: { id: number; departmentId: number; permissions?: string[]; isSuperAdmin?: boolean; roleKey?: string | null; email?: string | null },
     companyId?: number | null,
   ) {
     if (!currentUser?.id) {
@@ -3147,6 +3150,13 @@ export class AttendanceService {
       isActive: true,
       companyMemberships: { some: { companyId: tenantId } },
     };
+    // La app que ya tiene instalada pide el tablero: se le contesta con él mismo, no con un error.
+    if (soloSuAsistencia(currentUser)) {
+      return this.prisma.user.findMany({
+        where: { id: currentUser.id, ...membership },
+        include: { role: true, department: true, perfil: { select: { telefono: true } } },
+      });
+    }
     const isSuperAdmin = Boolean(currentUser.isSuperAdmin);
     const isConsoleAdmin = Boolean(currentUser.permissions?.includes(PERMISSIONS.CONSOLE_ADMIN));
     // RH lee asistencias del personal (HR_VIEW) aunque no las gestione.

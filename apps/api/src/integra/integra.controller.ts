@@ -3,6 +3,7 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   HttpCode,
   HttpStatus,
@@ -37,6 +38,7 @@ import { Type } from 'class-transformer';
 import { Observable, interval, switchMap, startWith, catchError, of, map, merge } from 'rxjs';
 import { RbacGuard } from '../common/rbac.guard';
 import { CurrentUser } from '../common/current-user.decorator';
+import { soloSuAsistencia } from '../common/rbac/solo-lo-suyo.js';
 import { CurrentCompanyId } from '../common/tenant/current-company.decorator.js';
 import { IntegraArtemisService } from './integra-artemis.service';
 import { ServiceClientsService } from '../service-clients/service-clients.service.js';
@@ -1644,6 +1646,7 @@ export class IntegraController {
   @Get('attendance')
   @ApiOperation({ summary: 'Asistencia deducida de los accesos concedidos' })
   async attendance(
+    @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
     @Query('siteId') siteId?: string,
     @Query('from') from?: string,
@@ -1651,6 +1654,7 @@ export class IntegraController {
     @Query('personId') personId?: string,
   ) {
     if (!companyId) throw new BadRequestException('Empresa requerida');
+    if (soloSuAsistencia(user)) throw new ForbiddenException('La asistencia de los demás no está en tu perfil.');
     // Por defecto, la semana en curso: es la ventana con la que se mira esto.
     const end = to ? new Date(to) : new Date();
     const start = from ? new Date(from) : new Date(end.getTime() - 7 * 86_400_000);

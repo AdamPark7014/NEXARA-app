@@ -27,7 +27,7 @@ enum AsistenciasAccess {
         RolePanelMatrix.coordOperaciones,
         // Supervisor general (Luis): ve a su equipo y también checa.
         RolePanelMatrix.dirOperaciones,
-        RolePanelMatrix.arquitecto,
+        // El arquitecto no: «Solo la suya» (Adam, 29-12-2026).
         RolePanelMatrix.ingSoporte,
     ]
 

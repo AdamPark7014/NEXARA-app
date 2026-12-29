@@ -62,7 +62,7 @@ class AttendanceViewModeTest {
 
     @Test
     fun `coordinadores administran y checan`() {
-        listOf("dir_admin", "coord_admin", "coord_operaciones", "arquitecto", "ing_soporte")
+        listOf("dir_admin", "coord_admin", "coord_operaciones", "ing_soporte")
             .forEach { key ->
                 val m = mode(roleKey = key)
                 assertEquals("rol $key", AttendanceViewMode.MANAGE_REGISTER, m)
@@ -77,6 +77,12 @@ class AttendanceViewModeTest {
         assertEquals(AttendanceViewMode.REGISTER, m)
         assertTrue(m.canRegisterSelf)
         assertFalse(m.canManageTeam)
+    }
+
+    /** Adam, 29-12-2026: «Solo la suya». */
+    @Test
+    fun `el arquitecto solo ve la suya`() {
+        assertEquals(AttendanceViewMode.REGISTER, mode(roleKey = "arquitecto"))
     }
 
     @Test

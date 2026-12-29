@@ -13,6 +13,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { requireCompanyId } from '../common/tenant/tenant-scope.js';
 import { workDateColumn, workDayBounds } from '../common/time/workday.js';
+import { soloSuAsistencia } from '../common/rbac/solo-lo-suyo.js';
 import { esDireccion, type Alcanzador } from '../me/equipo-alcance.js';
 import { primerNombre } from '../celebrations/celebraciones.js';
 import {
@@ -273,6 +274,7 @@ export class MotivosAvisoService {
   async porDecidir(actor: Alcanzador, companyId: number | null | undefined, ahora = new Date()): Promise<MotivoAvisoDto[]> {
     const tenantId = requireCompanyId(companyId);
     const desde = workDateColumn(new Date(ahora.getTime() - 7 * 86_400_000));
+    if (soloSuAsistencia(actor)) return [];
     const direccion = esDireccion(actor);
     const gente = direccion
       ? null
@@ -319,6 +321,7 @@ export class MotivosAvisoService {
     if (!fila) throw new NotFoundException('Motivo no encontrado');
     const persona = await this.prisma.user.findUnique({ where: { id: fila.userId }, select: { managerId: true } });
     if (
+      soloSuAsistencia(actor) ||
       !puedeDecidir({
         decideId: actor.id,
         personaId: fila.userId,

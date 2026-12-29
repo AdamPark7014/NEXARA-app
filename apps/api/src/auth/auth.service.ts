@@ -12,7 +12,7 @@ import { JwtService } from '@nestjs/jwt';
 import { LoginDto } from './dto/login.dto.js';
 import * as bcrypt from 'bcryptjs';
 import { PERMISSIONS } from '../common/permissions.js';
-import { PERMISOS_SOLO_VIATICOS_Y_VEHICULOS } from '../common/rbac/solo-lo-suyo.js';
+import { PERMISOS_SOLO_VIATICOS_Y_VEHICULOS, soloSuAsistencia } from '../common/rbac/solo-lo-suyo.js';
 import { NotificationType } from '@prisma/client';
 import { detectDeviceDetails } from '../common/device-detector.js';
 import {
@@ -854,6 +854,9 @@ export class AuthService {
     if (roleKey === 'coord_admin') {
       for (const permiso of set) if (!PERMISOS_SOLO_VIATICOS_Y_VEHICULOS.has(permiso)) set.delete(permiso);
     }
+
+    // El arquitecto solo ve la suya (Adam, 29-12-2026).
+    if (soloSuAsistencia({ roleKey, email })) set.delete(PERMISSIONS.ATTENDANCE_MANAGE);
 
     return this.applyToolsManageByEmail(Array.from(set), email);
   }

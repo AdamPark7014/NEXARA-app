@@ -12,6 +12,7 @@ import { CreateLunchBreakDto, RevisarComidaDto, UpdateLunchBreakDto, type FotoDe
 import { companyWhere, requireCompanyId } from '../../common/tenant/tenant-scope.js';
 import { parseWorkDate, workDateColumn, workDateKey, workDayAtClock } from '../../common/time/workday.js';
 import { claveCitado, horarioCitado, leerCitados } from '../horario/citados.js';
+import { soloSuAsistencia } from '../../common/rbac/solo-lo-suyo.js';
 import { NON_EMPLOYEE_EMAILS, sinChecador } from '../../common/platform-accounts.js';
 import { horaAviso } from '../../notifications/notification-push-meta.js';
 import { resolveAccessScheduleKey } from '../../integra/access-schedule-defaults.js';
@@ -557,6 +558,7 @@ export class LunchBreaksService {
     const visibles = usuarios.filter(
       (u) =>
         u.id !== viewer.id &&
+        !soloSuAsistencia(viewer) &&
         !SIN_COMIDA.has(norm(u.email)) &&
         // Las externas (Tere, Liz) no registran comida: no salen como «sin registrar».
         !sinChecador(u) &&
@@ -612,7 +614,7 @@ export class LunchBreaksService {
     if (row.userId === viewer.id) {
       throw new ForbiddenException('No puedes aprobar tu propia comida');
     }
-    if (!this.esSupervisorGeneral(viewer) && !(await this.esJefeDe(viewer.id, row.userId))) {
+    if (soloSuAsistencia(viewer) || (!this.esSupervisorGeneral(viewer) && !(await this.esJefeDe(viewer.id, row.userId)))) {
       throw new ForbiddenException('Solo sus superiores pueden aprobar o rechazar esta comida');
     }
     const aprobada = dto.decision === 'aprobar';
@@ -648,6 +650,7 @@ export class LunchBreaksService {
 
   /** Christian y cuentas de plataforma supervisan a toda la empresa. */
   private esSupervisorGeneral(viewer: LunchViewer) {
+    if (soloSuAsistencia(viewer)) return false;
     return (
       Boolean(viewer.isSuperAdmin) ||
       viewer.roleKey === 'ceo' ||

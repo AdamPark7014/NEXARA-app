@@ -5,6 +5,7 @@ import { IntegraPushService } from '../integra/integra-push.service';
 import { AttendanceService } from './attendance.service';
 import { buildAccessScheduleAssignment } from '../integra/access-schedule-defaults.js';
 import { PERMISSIONS } from '../common/permissions.js';
+import { soloSuAsistencia } from '../common/rbac/solo-lo-suyo.js';
 import { requireCompanyId } from '../common/tenant/tenant-scope.js';
 import { workDateColumn, workDateKey, workDayEnd, workDayStart } from '../common/time/workday.js';
 import { claveCitado, horarioCitado, leerCitados } from './horario/citados.js';
@@ -390,7 +391,7 @@ export class AttendanceHybridService {
       role: { select: { accesoConsoleAdmin: true, orgRoleKey: true } },
     } as const;
 
-    if (selfOnly) {
+    if (selfOnly || soloSuAsistencia(currentUser)) {
       return this.prisma.user.findMany({
         where: { id: currentUser.id, ...membership },
         select,

@@ -10,6 +10,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationHierarchyService } from '../notifications/notification-hierarchy.service';
 import { PERMISSIONS } from '../common/permissions.js';
+import { soloSuAsistencia } from '../common/rbac/solo-lo-suyo.js';
 import { isCeoEquivalentEmail, isNonEmployeeEmail } from '../common/platform-accounts.js';
 import { companyWhere, requireCompanyId } from '../common/tenant/tenant-scope.js';
 import { parseWorkDate, workDateColumn, workDateKey, workDayBounds } from '../common/time/workday.js';
@@ -210,8 +211,7 @@ export class AttendanceJustificationsService {
       userId === viewer.id ||
       Boolean(viewer.isSuperAdmin) ||
       canJustifyAbsence(viewer) ||
-      perms.has(PERMISSIONS.ATTENDANCE_MANAGE) ||
-      perms.has(PERMISSIONS.CONSOLE_ADMIN);
+      (!soloSuAsistencia(viewer) && (perms.has(PERMISSIONS.ATTENDANCE_MANAGE) || perms.has(PERMISSIONS.CONSOLE_ADMIN)));
     if (!puede) throw new ForbiddenException('No puedes ver las faltas de otra persona');
     return this.listForUsers([userId], String(query?.from ?? ''), String(query?.to ?? ''), tenantId).then(
       (map) => map.get(userId) ?? [],

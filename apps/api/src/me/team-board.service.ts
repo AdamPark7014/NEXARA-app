@@ -9,6 +9,7 @@ import {
   workDayBounds,
   workDayEnd,
 } from '../common/time/workday.js';
+import { soloSuAsistencia } from '../common/rbac/solo-lo-suyo.js';
 import { isNonEmployeeEmail, sinActividades } from '../common/platform-accounts.js';
 import {
   limiteDeActividad,
@@ -1054,6 +1055,9 @@ export class TeamBoardService {
         }
       }
     }
+
+    // La pizarra y el desempeño salen de las checadas: quien solo ve la suya se ve a sí mismo.
+    if (soloSuAsistencia(viewerResolved)) scoped = scoped.filter((u) => u.id === viewer.id);
 
     // Quien no es empleado (Christian, Adam, Claudia de pruebas, cuenta demo) nunca sale en la pizarra.
     scoped = scoped.filter((u) => !isNonEmployeeEmail(u.email));
