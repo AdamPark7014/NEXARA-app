@@ -32,7 +32,7 @@ SE_LEE_FEO = re.compile(r"HTTP|\b50\d\b|Gateway|<html|Exception|JSON|Unexpected|
 class Averia:
     """Le dice a `averias.py` qué falla toca y recuerda lo que había en pantalla antes de ella."""
     carpeta = Path(os.environ.get("AVERIAS") or ".")
-    numero, modo, antes, hallazgos, desde = 0, "bien", set(), [], 0
+    numero, modo, antes, hallazgos, desde, grabaciones = 0, "bien", set(), [], 0, set()
 
     @classmethod
     def poner(cls, modo):
@@ -92,6 +92,17 @@ def hallar(patron, ultimo=False, vueltas=18):
     return None
 
 
+def grabaciones():
+    return set(r.sh(f"ls /data/data/{r.APP}/cache | grep '^mensaje-de-video-'").split())
+
+
+def cierres():
+    """Por qué se cerró la app, sin contar las veces que la cierra esta prueba."""
+    salidas = re.split(r"\n\s*ApplicationExitInfo #", r.sh(f"dumpsys activity exit-info {r.APP}"))[1:]
+    malas = [re.sub(r"\s+", " ", s)[:500] for s in salidas if not re.search(r"USER REQUESTED|PERMISSION CHANGE|PACKAGE UPDATED", s)]
+    return ["", "Cierres de la app que no pidió la prueba:", *(malas or ["ninguno"]), *(["", r.adb("logcat", "-b", "crash", "-d")[-9000:]] if malas else [])]
+
+
 def hacer(paso):
     """Devuelve si el paso se pudo."""
     que, patron = paso[0], paso[1]
@@ -130,9 +141,9 @@ def hacer(paso):
         return not any(re.search(patron, json.loads(x)["ruta"]) for x in envios)
     if que == "limpio":
         time.sleep(3)
-        quedan = r.sh(f"ls /data/data/{r.APP}/cache | grep '^mensaje-de-video-'").strip()
+        quedan = grabaciones() - Averia.grabaciones
         if quedan:
-            Averia.hallazgos.append(f"QUEDÓ EN EL TELÉFONO: {quedan[:160]}")
+            Averia.hallazgos.append(f"QUEDÓ EN EL TELÉFONO: {sorted(quedan)}")
         return not quedan
     if que == "mueve":
         uno = r.adb("exec-out", "screencap", "-p", binario=True)
@@ -215,7 +226,7 @@ def tareas(cuenta):
     for n, (nombre, pasos) in enumerate(TAREAS.get(cuenta, []), start=1):
         r.abrir()
         Averia.hallazgos, desde = [], Averia.cuantos()
-        Averia.desde = desde
+        Averia.desde, Averia.grabaciones = desde, grabaciones() if CON_FALLAS else set()
         atorado = intentar(pasos)
         if CON_FALLAS:
             Averia.poner("bien")
@@ -241,7 +252,7 @@ def main():
             todos += tareas(cuenta)
         except Exception as e:  # noqa: BLE001
             todos.append(f"ATORADA   {cuenta} · la corrida se cortó ({type(e).__name__}: {e})")
-    (r.SALIDA / f"avisos-{sys.argv[2]}.txt").write_text("\n".join(todos + r.avisos) + "\n", encoding="utf-8")
+    (r.SALIDA / f"avisos-{sys.argv[2]}.txt").write_text("\n".join(todos + r.avisos + (cierres() if CON_FALLAS else [])) + "\n", encoding="utf-8")
 
 
 main()

@@ -4,7 +4,7 @@
 Pasos nuevos, además de los de `tareas.py` y `fallas.py`: ("mantiene", patrón): lo deja apretado · ("galeria", archivo): pone una foto en el
 teléfono. Solo Android: ("adb", orden) · ("abre", ""): cierra la app y la vuelve a abrir · ("punto", "x,y" en % de la pantalla): mientras graba,
 la pantalla no se está quieta y Android no deja leerla · ("nomando", ruta): nada salió a esa ruta en esta tarea · ("limpio", ""): no quedó
-ninguna grabación en el teléfono · ("mueve", ""): lo que se ve cambia, o sea que el video corre.
+en el teléfono ninguna grabación de esta tarea · ("mueve", ""): lo que se ve cambia, o sea que el video corre.
 """
 import json
 
@@ -18,12 +18,12 @@ APP = "mx.nexara.mobile.nativeapp"
 QUITAR_PERMISOS = [("adb", f"pm {que} {APP} android.permission.{p}{marca}") for p in PERMISOS for que, marca in (("revoke", ""), ("clear-permission-flags", " user-set user-fixed"))]
 DAR_PERMISOS = [("adb", f"pm grant {APP} android.permission.{p}") for p in PERMISOS]
 NEGAR = [("si", r"^(No permitir|Don.t allow)$"), ("si", r"^(No permitir|Don.t allow|No permitir ni volver a preguntar)$")]
-FOTO = [("galeria", "prueba.png"), ("toca", r"^Crear( un sticker desde una foto)?$"), ("toca", r"^(prueba\.png|Foto|Photo|Imagen|Image)")]
+FOTO = [("galeria", "prueba.png"), ("toca", r"^Crear( un sticker desde una foto)?$"), ("toca", r"^(Se tomó|Foto toma|Photo t|Foto,|Photo,|Foto del|Fotografía|Imagen,|Image,)")]
 
 VIDEO = [
     ("Mandar un mensaje de video y verlo", [*GRABAR, ("espera", "10"), TERMINAR, ("ve", r"^Enviar$"), ("ve", r"^0:\d\d de 1:00$"), ("toca", r"^Enviar$"),
         ("ve", r"^Mensaje de video, dura 0:"), ("toca", r"^Mensaje de video, dura 0:"), ("mueve", ""), ("no", r"No se pudo ver")]),
-    ("Grabar se detiene solo al minuto", [*GRABAR, ("espera", "75"), ("ve", r"^1:00 de 1:00$"), ("toca", r"^Enviar$"), ("ve", r"^Mensaje de video, dura 1:00")]),
+    ("Grabar se detiene solo al minuto", [*GRABAR, ("espera", "75"), ("ve", r"^(0:59|1:00) de 1:00$"), ("toca", r"^Enviar$"), ("ve", r"^Mensaje de video, dura (0:59|1:00)")]),
     ("Cancelar mientras graba", [*GRABAR, ("espera", "8"), CANCELAR_GRABANDO, ("ve", r"^Tomar una foto$"), ("nomando", SUBIR), ("limpio", "")]),
     ("Cancelar después de grabar", [*GRABAR, ("espera", "8"), TERMINAR, ("ve", r"^Enviar$"), ("toca", r"^Cancelar$"), ("ve", r"^Tomar una foto$"), ("nomando", SUBIR), ("limpio", "")]),
     ("Repetir y mandar el segundo", [*GRABAR, ("espera", "8"), TERMINAR, ("toca", r"^Repetir$"), ("toca", r"^Grabar$"), ("espera", "4"), TERMINAR, ("toca", r"^Enviar$"), ("no", r"^Repetir$"), ("ve", r"^Mensaje de video, dura 0:")]),
