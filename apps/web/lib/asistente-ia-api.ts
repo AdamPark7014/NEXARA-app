@@ -861,7 +861,7 @@ export function payloadFinal(
     const clienteId = Number(out.clientId) || null;
     // Si es una sucursal registrada (del cliente elegido), se llenan sus datos como en el formulario.
     const suc = lugar
-      ? ctx.sucursales?.find((x) => (!clienteId || x.clientId === clienteId) && x.nombre.trim().toLowerCase() === lugar.toLowerCase())
+      ? ctx.sucursales?.find((x) => (!clienteId || x.clientId === clienteId) && (x.nombre.trim().toLowerCase() === lugar.toLowerCase() || x.branchNumber?.trim() === lugar))
       : undefined;
     if (suc) {
       out.branchName = suc.nombre.slice(0, 160);

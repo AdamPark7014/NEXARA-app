@@ -306,4 +306,11 @@ class AsistenteIaRulesTest {
         assertEquals(2_000L, esperas.first())
         assertEquals(60_000L, esperas.last())
     }
+
+    @Test
+    fun `la sucursal se elige con su numero`() {
+        val tienda = mx.nexara.mobile.nativeapp.data.api.SucursalOpcionDto(id = 1L, nombre = "Lago Azul", clientId = 75L, branchNumber = "611")
+        assertEquals("Lago Azul · 611", AsistenteIaRules.nombreConNumero(tienda))
+        assertEquals("Lago Azul", AsistenteIaRules.nombreConNumero(tienda.copy(branchNumber = " ")))
+    }
 }

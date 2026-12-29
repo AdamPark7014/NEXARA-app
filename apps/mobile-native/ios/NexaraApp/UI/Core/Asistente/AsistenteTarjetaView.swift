@@ -897,7 +897,7 @@ struct AsistenteTarjeta: View {
         case .lugar:
             AsistenteSelectorSheet(
                 titulo: "¿A dónde van?",
-                opciones: sucursales.map { AsistenteOpcion(id: $0.id, titulo: $0.nombre, detalle: $0.direccion) },
+                opciones: sucursales.map { AsistenteOpcion(id: $0.id, titulo: AsistenteIaRules.nombreConNumero($0), detalle: $0.direccion) },
                 // Un lugar escrito a mano no es ninguna de la lista (-1): no se marca «Sin lugar».
                 seleccionado: propuesta.sucursalId ?? (propuesta.lugar == nil ? nil : -1),
                 opcionVacia: "Sin lugar",

@@ -219,6 +219,8 @@ describe("asistente IA en la pizarra", () => {
       branchCity: "Puebla",
       branchAddress: "Av. 1",
     });
+    // También con su número.
+    expect(payloadFinal(lista, { lugar: "7" }, { sucursales })).toMatchObject({ branchName: "CEDIS Puebla", branchNumber: "7" });
     const libre = payloadFinal(lista, { lugar: " Tienda Maja " }, { sucursales });
     expect(libre.branchName).toBe("Tienda Maja");
     expect(libre.branchNumber).toBeUndefined();

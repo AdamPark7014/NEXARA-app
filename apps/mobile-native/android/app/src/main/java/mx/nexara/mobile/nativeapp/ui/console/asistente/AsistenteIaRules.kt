@@ -384,6 +384,10 @@ object AsistenteIaRules {
     fun sucursalesPara(p: Propuesta, sucursales: List<SucursalOpcionDto>): List<SucursalOpcionDto> =
         if (p.clienteId != null) sucursales.filter { it.clientId == p.clienteId } else emptyList()
 
+    /** «Lago Azul · 611»: con el número se busca y no se confunden dos parecidas. */
+    fun nombreConNumero(s: SucursalOpcionDto): String =
+        s.branchNumber?.trim()?.takeIf { it.isNotEmpty() }?.let { "${s.nombre} · $it" } ?: s.nombre
+
     /** El renglón Proyecto sale si el tipo lo pide, si ya hay uno, si se preguntó o si el cliente tiene proyectos. */
     fun muestraProyecto(p: Propuesta, proyectos: List<ProyectoOpcionDto>): Boolean =
         llevaProyecto(p) || p.proyectoId != null || p.unico == null && (p.preguntas.any { it.clave == "proyecto" } ||

@@ -722,6 +722,12 @@ enum AsistenteIaRules {
         return sucursales.filter { $0.clienteId == cliente }
     }
 
+    /// «Lago Azul · 611»: con el número se busca y no se confunden dos parecidas.
+    static func nombreConNumero(_ sucursal: AsistenteSucursal) -> String {
+        guard let numero = sucursal.numero else { return sucursal.nombre }
+        return "\(sucursal.nombre) · \(numero)"
+    }
+
     /// «Campus Norte, Av. Las Torres 100 · 35 min ida y vuelta».
     static func textoTraslado(_ traslado: AsistenteTraslado) -> String {
         let donde = conDireccion(traslado.lugar, traslado.direccion)

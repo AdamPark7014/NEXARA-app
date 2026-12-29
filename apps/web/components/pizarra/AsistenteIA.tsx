@@ -1478,7 +1478,7 @@ function Contenido({
                   {sucursalesLista.length ? (
                     <datalist id={`asistente-lugares-${i}`}>
                       {sucursalesLista.map((x) => (
-                        <option key={x.id} value={x.nombre} />
+                        <option key={x.id} value={x.nombre} label={x.branchNumber ? `${x.nombre} · ${x.branchNumber}` : undefined} />
                       ))}
                     </datalist>
                   ) : null}

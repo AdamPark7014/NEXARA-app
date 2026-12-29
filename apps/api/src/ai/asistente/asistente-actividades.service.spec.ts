@@ -156,6 +156,29 @@ describe('AsistenteActividadesService', () => {
     }
     const texto = 'que Bruno instale 4 cámaras en Instituto Fresnedo, Campus Fresno';
 
+    it('las sucursales de Servicios se buscan aquí: a la IA solo le llega la que dijeron', async () => {
+      const { servicio, claude } = conRuta(jest.fn(async () => null));
+      const contesta = claude.json.getMockImplementation()!;
+      claude.json.mockImplementation(async (...x: unknown[]) => {
+        const r = await contesta(...x);
+        return { ...r, datos: { acciones: [{ ...accion, tipo: 'servicio', sub: 'CORRECTIVO', titulo: 'Revisar 4 cámaras', cliente: 'Neto', lugar: 'Neto 611' }], aclaracion: null } };
+      });
+      const s = servicio as any;
+      s.prisma.serviceClient.findMany.mockResolvedValue([{ id: 75, name: 'Venteks', servicioCliente: { archivadoEn: null }, salesClients: [] }]);
+      s.prisma.serviceClientBranch.findMany.mockResolvedValue([]);
+      const nombres = ['Lago Azul', 'La Granada', 'Ocotepa', 'Benito Luna', 'San Telmo', 'Las Naranjas', 'Robledal', 'Calle 5'];
+      s.prisma.servicioSucursal = {
+        findMany: jest.fn().mockResolvedValue(nombres.map((nombre, i) => ({ id: i + 1, clave: String(611 + i), nombre, direccion: `Calle ${i}`, ciudad: 'Puebla', estado: 'Puebla', latitud: null, longitud: null, cliente: { clienteOperacionId: 75 } }))),
+      };
+      const res = await servicio.interpretar('que Bruno revise 4 cámaras en Neto 611', { id: 7, nombre: 'Ana', email: 'operaciones@nexara.com.mx' }, 1, { version: 4 });
+      const enviado = JSON.stringify(claude.json.mock.calls[0]);
+      expect(enviado).toContain('Lago Azul');
+      expect(enviado).not.toContain('La Granada');
+      expect(res.propuestas[0]).toMatchObject({ cliente: { id: 75 }, payload: { branchName: 'Lago Azul', branchNumber: '611' } });
+      expect(res.opciones?.sucursales).toHaveLength(8);
+      expect(s.prisma.servicioSucursal.findMany.mock.calls[0][0].where).toMatchObject({ companyId: 1, activa: true });
+    });
+
     it('la ruta se pide mientras la IA lee, una sola vez', async () => {
       const orden: string[] = [];
       const ruta = jest.fn(async () => { orden.push('ruta'); return { idaMin: 20, vueltaMin: 22 }; });

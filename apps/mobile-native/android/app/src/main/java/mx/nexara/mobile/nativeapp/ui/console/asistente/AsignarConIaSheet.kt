@@ -1101,7 +1101,7 @@ internal fun TarjetaPropuesta(
         )
         Selector.Lugar -> SelectorDialog(
             titulo = "Sucursal o lugar",
-            opciones = AsistenteIaRules.sucursalesPara(p, sucursales).map { it.id to it.nombre },
+            opciones = AsistenteIaRules.sucursalesPara(p, sucursales).map { it.id to AsistenteIaRules.nombreConNumero(it) },
             opcionVacia = "Sin lugar",
             onElegir = { id -> vm.elegirLugar(p.indice, sucursales.firstOrNull { it.id == id }); selector = null },
             onCerrar = { selector = null },

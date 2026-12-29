@@ -45,7 +45,8 @@ import { esDeObra, ladoDicho, modoDe, sistemaLeido, tipoPorCliente, trabajoLeido
 import { agruparMismoTrabajo, deOtrasActividades, esPorPersona, igualar, tramoDelGrupo } from './mismo-trabajo.js';
 import { conQuienEscribe } from './quien-escribe.js';
 import { leerSistema, SISTEMAS } from '../../activities/sistemas-actividad.js';
-import { contestado, juntarPreguntas, preguntaAlcance, preguntaProyectoDeInstalacion, preguntaCantidad, preguntaCuando, preguntaFalla, preguntaSistema, SIN_SISTEMA, preguntaCliente, preguntaClienteAmbiguo, preguntaClienteParecido, preguntaCualCliente, preguntaDeDondeVienen, preguntaEsEsteCliente, preguntaLado, preguntaNombreDeProyecto, preguntaParaQuienEs, preguntaProyectoONuevo, preguntaDias, preguntaLugar, preguntaProyecto, preguntaQuien, preguntaQuienSugerido, preguntaSiEsNuevo, preguntaSucursal, type Pregunta } from './preguntas.js';
+import { dijeronQueNoEsTienda, etiquetaDeTienda, leerTiendas, nombraAlDueno, tiendaDeAccion } from './tiendas-dichas.js';
+import { contestado, preguntaTienda, juntarPreguntas, preguntaAlcance, preguntaProyectoDeInstalacion, preguntaCantidad, preguntaCuando, preguntaFalla, preguntaSistema, SIN_SISTEMA, preguntaCliente, preguntaClienteAmbiguo, preguntaClienteParecido, preguntaCualCliente, preguntaDeDondeVienen, preguntaEsEsteCliente, preguntaLado, preguntaNombreDeProyecto, preguntaParaQuienEs, preguntaProyectoONuevo, preguntaDias, preguntaLugar, preguntaProyecto, preguntaQuien, preguntaQuienSugerido, preguntaSiEsNuevo, preguntaSucursal, type Pregunta } from './preguntas.js';
 import { diasDichos, minutosPedidos, pidenUnSoloDia, tiemposDichos } from './tiempo-dicho.js';
 import { fechasLaborablesEnRango, MINUTOS_JORNADA_NETOS } from '../../activities/actividad-un-solo-dia.js';
 import { ausenciaDe, avisoAusencia, avisoCarga, cargaDe, ordenarPorDisponibilidad, type Ausencia, type CargaDia } from './disponibilidad.js';
@@ -396,6 +397,14 @@ function compararConCatalogo(instruccion: string, catalogos: CatalogosNexara): C
     return delCliente.get(nombre)!;
   };
   const sucursales = elegir(catalogos.sucursales, 'sucursal', (s) => s.id, (s) => s.name, undefined, (s) => palabrasDelCliente(s.clientName));
+  // De los clientes con cientos de sucursales solo van las que dijeron, con su cliente («Neto 611» → Venteks, Lago Azul).
+  const lectura = leerTiendas([instruccion], catalogos.tiendas);
+  const tiendas = (lectura?.menciones ?? []).flatMap((m) => {
+    const suyas = m.candidatas.slice(0, MAX_COINCIDENCIAS);
+    for (const t of suyas) if (normalizar(m.dicho) !== normalizar(t.name)) comoSeDijo[`sucursal:${t.id}`] = m.dicho;
+    return suyas;
+  }).slice(0, MAX_COINCIDENCIAS);
+  if (tiendas.length) sucursales.push(...tiendas);
   const proyectos = elegir(catalogos.proyectos, 'proyecto', (p) => p.id, (p) => p.title);
   const deOtros = new Set([...sucursales.map((s) => s.clientId), ...proyectos.map((p) => p.clientId)]);
   const clientesPosibles = catalogos.clientes.filter((c) => !soloGiro(c.name) && (deOtros.has(c.id) || mencionaAlCliente(instruccion, dichas, c.name)));
@@ -413,6 +422,7 @@ function compararConCatalogo(instruccion: string, catalogos: CatalogosNexara): C
     // Solo sucursales de clientes que quedaron (o de los que se nombró la sucursal).
     sucursales: sucursales.filter((s) => clientes.some((c) => c.id === s.clientId)),
     proyectos,
+    tiendas,
     nombresUsados: nombresUsados.slice(0, MAX_COINCIDENCIAS),
     comoSeDijo,
   };
@@ -436,6 +446,7 @@ export function bloqueCoincidencias(rel: CatalogosNexara & { comoSeDijo?: Record
     `Personas: ${lista(rel.personas.map((p) => p.nombre + dicho(`persona:${p.id}`)), 'ninguna')}`,
     `Clientes: ${lista(rel.clientes.map(cliente))}`,
     `Proyectos: ${lista(rel.proyectos.map((p) => `${p.title} (${p.clientName})${dicho(`proyecto:${p.id}`)}`))}`,
+    rel.sucursales.length > 1 && new Set(rel.sucursales.map((s) => s.clientId)).size === 1 && rel.tiendas?.length ? 'Si van a varias sucursales, cada una es una acción aparte con su lugar.' : null,
     usados ? `Otros nombres ya usados (no son clientes): ${usados.join('; ')}` : null,
   ]
     .filter(Boolean)
@@ -864,6 +875,8 @@ export type CatalogosNexara = {
   proyectos: ProyectoNexara[];
   /** Clientes comerciales (`ClienteFinal`) activos: levantamientos y cotizaciones de quien no es cliente de servicio. */
   clientesComerciales?: ClienteNexara[];
+  /** Sucursales de los clientes de Servicios (pueden ser cientos): solo se usan las que se nombran (`tiendas-dichas.ts`). */
+  tiendas?: SucursalNexara[];
   /**
    * Nombres propios ya escritos en actividades que no son clientes («Toks», «Sephora»), para
    * escribir igual lo que el dictado oyó distinto. Opcional: el eval y las pruebas no lo usan.
@@ -1042,6 +1055,8 @@ export type ContextoPropuesta = {
   mensajes?: readonly string[];
   /** Quien escribe, si puede llevar actividades propias: recibe las que dijo suyas. No se sugiere para lo demás. */
   yo?: PersonaAsignable | null;
+  /** Todo el pedido es un solo trabajo: la sucursal que dijeron es la suya aunque la IA no la repita. */
+  unSoloTrabajo?: boolean;
 };
 
 /** Horas de trabajo de la persona en un día, sin la comida (la cuadrilla 8, la oficina 7): lo mismo que acepta el alta. */
@@ -1120,7 +1135,7 @@ export function construirPropuestas(acciones: AccionPlan[], catalogos: Catalogos
       listas.set(g[i]!, { ...a, grupo: { i, de: porPersona ? 1 : g.length, recibe: comun, dicho, conActividad, deOtros, tiempoDeOtra } });
     });
   }
-  const base = unSoloProyectoPorCliente(sueltas.map((a) => plazoEnUnDia(construirPropuesta(listas.get(a)!, catalogos, { ...contexto, elegidas }))));
+  const base = unSoloProyectoPorCliente(sueltas.map((a) => plazoEnUnDia(construirPropuesta(listas.get(a)!, catalogos, { ...contexto, elegidas, unSoloTrabajo: grupos.length === 1 }))));
   // Varios días → N actividades de un día (cantidad/tiempo por día), no un periodo multi-día.
   // Sin recorte: cortar aquí perdería días de trabajo sin avisar.
   return expandirPropuestasMultiDia(base);
@@ -1199,6 +1214,11 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
     subtipo = tipoDelTitulo({ coreKind: 'tarea', ticketTypeCustom: equivalente, titulo: accion.titulo })?.ticketTypeCustom ?? equivalente;
     tipo = 'tarea';
   };
+  // «Neto 611» es una sucursal de Venteks: el cliente y el lugar salen del padrón, no de lo que escribió la IA.
+  const mensajesDelPedido = contexto.mensajes ?? (contexto.instruccion ? [contexto.instruccion] : []);
+  const enTienda = tiendaDeAccion(accion, leerTiendas(mensajesDelPedido, catalogos.tiendas), Boolean(contexto.unSoloTrabajo));
+  const fueraDeTienda = Boolean(enTienda?.fuera) || dijeronQueNoEsTienda(mensajesDelPedido.slice(1));
+  if (enTienda) accion = { ...accion, cliente: enTienda.dueno.name, sitio: enTienda.fuera || (fueraDeTienda && !nombraAlDueno(accion.sitio, enTienda.dueno.name)) ? accion.sitio : null };
   const avisos: string[] = [];
   const preguntas: Array<Omit<Pregunta, 'indices'>> = [];
   const dichoAqui = accion.grupo?.dicho ?? (contexto.instruccion ? [contexto.instruccion] : []);
@@ -1325,6 +1345,7 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
   const suyas = cliente ? catalogos.sucursales.filter((s) => s.clientId === cliente!.id) : [];
   const respuestas = Math.max(0, dichoAqui.length - 1);
   if (!sucursal && cliente) sucursal = nombradoEn(dichoAqui, suyas, (s) => s.name, cliente.nombre, respuestas);
+  if (enTienda && !fueraDeTienda && cliente?.id === enTienda.dueno.id) sucursal = enTienda.elegida ?? null;
   if (sucursal) anotar('sucursal', sucursal.name, corregido(sucursal.name, sitio));
 
   // El tipo sale del cliente registrado y del trabajo, igual para todos los que hacen lo mismo. Lo que leyó la IA solo
@@ -1905,7 +1926,10 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
   } else if (sinRegistrar && !cualCliente && !seccionDicha && !proyectoNuevoCliente) preguntas.push(preguntaCliente(sinRegistrar));
   else if (!cliente && !clienteNuevo && !clienteComercial && !proyectoNuevoCliente && clienteCandidatos.length === 1 && textoClienteDicho && modo) preguntas.push(preguntaClienteParecido(textoClienteDicho, clienteCandidatos[0]!.nombre));
   else if (!cliente && !clienteNuevo && !clienteComercial && !proyectoNuevoCliente && clienteCandidatos.length > 1) preguntas.push(preguntaClienteAmbiguo(textoCliente ?? 'ese cliente', clienteCandidatos.slice(0, 4).map((c) => c.nombre)));
-  if (cliente && enCampo && !sinTraslado && !sucursal && !lugarLibre) {
+  const faltaTienda = Boolean(enTienda && !fueraDeTienda && !sucursal && cliente?.id === enTienda.dueno.id && (enCampo ? !sinTraslado : enTienda.entre.length));
+  if (faltaTienda) {
+    preguntas.push(preguntaTienda(cliente!.nombre, enTienda!.dicho, enTienda!.entre.map(etiquetaDeTienda), enCampo));
+  } else if (cliente && enCampo && !sinTraslado && !sucursal && !lugarLibre) {
     preguntas.push(suyas.length > 1 ? preguntaSucursal(cliente.nombre, suyas.map((s) => s.name)) : preguntaLugar(cliente.nombre));
   }
   // Lo que en la práctica se queda vacío (de las últimas 500 reales: sin sistema todas, sin indicaciones 6 de 10). Solo lo

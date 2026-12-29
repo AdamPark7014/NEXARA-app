@@ -945,7 +945,7 @@ final class AsistenteIaRulesTests: XCTestCase {
         )
         XCTAssertEqual(largo.falla, .otra)
         XCTAssertEqual(largo.mensaje, "La instrucción no puede pasar de 2000 caracteres.")
-        // 401: sesión vencida.
+        // 7301: sesión vencida.
         let vencida = AsistenteIaRules.clasificar(ApiError.http(401, nil))
         XCTAssertEqual(vencida.falla, .otra)
         XCTAssertEqual(vencida.mensaje, "Sesión expirada, inicia sesión de nuevo.")
@@ -1282,6 +1282,9 @@ final class AsistenteIaRulesTests: XCTestCase {
         XCTAssertEqual(AsistenteIaRules.proyectosDisponibles(tarjeta, opciones.proyectos).map { $0.id }, [71, 72])
         XCTAssertEqual(AsistenteIaRules.sucursalesDisponibles(tarjeta, opciones.sucursales).map { $0.id }, [81, 82])
         XCTAssertEqual(AsistenteIaRules.detalleDeCliente(opciones.sectores[50]), "De proyecto · De servicio")
+        // Con el número no se confunden dos sucursales parecidas.
+        let tienda = AsistenteSucursal(id: 1, nombre: "Lago Azul", clienteId: 50, numero: "611", ciudad: nil, estado: nil, direccion: nil)
+        XCTAssertEqual(AsistenteIaRules.nombreConNumero(tienda), "Lago Azul · 611")
         XCTAssertNil(AsistenteIaRules.detalleDeCliente(opciones.sectores[51]))
         // Sin cliente se ofrecen todos, y elegir uno pone su cliente.
         tarjeta.clienteId = nil

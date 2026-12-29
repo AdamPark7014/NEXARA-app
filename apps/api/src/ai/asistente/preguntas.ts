@@ -1,3 +1,4 @@
+import { NO_ES_TIENDA } from './tiendas-dichas.js';
 import { ES_CLIENTE_NUEVO, ES_DE_PROYECTO, ES_DE_SERVICIO, ES_INTERNO, ES_OTRO_CLIENTE, ES_PROYECTO_NUEVO } from './casar.js';
 
 /**
@@ -49,7 +50,7 @@ const enModulo = (p: Pregunta): Pregunta => {
   // «¿De qué proyecto de X es: «A» o «B»?» → «¿De qué proyecto de X es?»
   const antes = p.opciones.length > 1 ? /^(¿.+?): (.+)\?$/.exec(p.texto) : null;
   const corta = antes && p.opciones.some((o) => antes[2]!.includes(o)) ? { corta: `${antes[1]}?` } : {};
-  return { ...p, ...corta, titulo: p.titulo ?? titulo, ejemplo, entrada: entrada === 'opciones' && !p.opciones.length ? 'texto' : entrada === 'texto' && p.opciones.length ? 'opciones' : entrada };
+  return { ...p, ...corta, titulo: p.titulo ?? titulo, ejemplo: p.ejemplo ?? ejemplo, entrada: entrada === 'opciones' && !p.opciones.length ? 'texto' : entrada === 'texto' && p.opciones.length ? 'opciones' : entrada };
 };
 /** Más preguntas que estas cansan: sobran primero las que se pueden saltar. */
 const MAX_PREGUNTAS = 6;
@@ -145,6 +146,18 @@ export const preguntaSucursal = (cliente: string, sucursales: readonly string[])
   texto: `¿A qué sucursal de ${cliente} se trasladan: ${lista(sucursales.slice(0, 6))}${sucursales.length > 6 ? ' u otra' : ''}?`,
   opciones: sucursales.slice(0, 6),
   obligatoria: true,
+});
+
+/** Un cliente con muchas sucursales: se escribe el número o el nombre; si dos se parecen, se elige (Adam, 29-12-2026). */
+export const preguntaTienda = (cliente: string, dicho: string | null, posibles: readonly string[], obligatoria: boolean): Omit<Pregunta, 'indices'> => ({
+  clave: 'lugar',
+  titulo: 'Sucursal',
+  texto: posibles.length
+    ? `${dicho ? `¿Cuál sucursal de ${cliente} es «${dicho}»` : `¿A qué sucursal de ${cliente} van`}: ${lista(posibles.slice(0, 6))}${posibles.length > 6 ? ' u otra' : ''}?${posibles.length > 6 ? ' También puedes escribir su número.' : ''}`
+    : `${dicho ? `No encontré «${dicho}» entre las sucursales de ${cliente}. ` : ''}¿A qué sucursal de ${cliente} van? Escribe su número o su nombre.`,
+  opciones: [...posibles.slice(0, 6), NO_ES_TIENDA],
+  ejemplo: 'Número o nombre de la sucursal',
+  obligatoria,
 });
 
 export const preguntaLugar = (cliente: string | null): Omit<Pregunta, 'indices'> => ({

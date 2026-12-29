@@ -6,6 +6,7 @@ import { ClaudeService, type UsoClaude } from '../claude/claude.service.js';
 import { ComplejidadService } from '../complejidad/complejidad.service.js';
 import { ParametrosService } from '../../parametros/parametros.service.js';
 import { TRAMO_MAX_FABRICA_M } from './elementos.js';
+import { BASE_ID_TIENDA } from './tiendas-dichas.js';
 import {
   CONFIG_ASISTENTE,
   construirPropuestas,
@@ -318,7 +319,8 @@ export class AsistenteActividadesService {
           .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
         // Con el nombre del cliente: «Gestión de vigilancia» sola no dice de quién es (Adam, 18-12-2026).
         proyectos: catalogos.proyectos.map((p) => ({ id: p.id, nombre: p.title, clientId: p.clientId, clienteNombre: p.clientName || null })),
-        sucursales: catalogos.sucursales.map((s) => ({
+        // Las de Servicios son cientos: solo van las de los clientes que salieron en las tarjetas.
+        sucursales: [...catalogos.sucursales, ...(catalogos.tiendas ?? []).filter((t) => propuestas.some((p) => p.cliente?.id === t.clientId))].map((s) => ({
           id: s.id,
           nombre: s.name,
           clientId: s.clientId,
@@ -475,7 +477,7 @@ export class AsistenteActividadesService {
     const suDisponibilidad = Promise.all([listaDePersonas, deQuienEscribe]).then(([lista, yo]) =>
       this.disponibilidad(companyId, [...new Set([...(lista as any[]).map((p) => Number(p.id)), ...(yo ? [Number(yo.id)] : [])])]),
     );
-    const [personas, autor, disponibles, clientes, sucursales, proyectos, recientes, comerciales] = await Promise.all([
+    const [personas, autor, disponibles, clientes, sucursales, proyectos, recientes, comerciales, deServicios] = await Promise.all([
       listaDePersonas,
       deQuienEscribe,
       suDisponibilidad,
@@ -513,6 +515,17 @@ export class AsistenteActividadesService {
       Promise.resolve()
         .then(() => this.prisma.clienteFinal.findMany({ where: { companyId, archivadoAt: null }, select: { id: true, nombre: true }, take: 2000 }))
         .catch(() => [] as Array<{ id: number; nombre: string }>),
+      // Sucursales de Servicios (Venteks tiene 257 tiendas Neto). Si falla, el lugar se escribe como antes.
+      Promise.resolve()
+        .then(() =>
+          this.prisma.servicioSucursal.findMany({
+            where: { companyId, activa: true, cliente: { archivadoEn: null, clienteOperacionId: { not: null } } },
+            select: { id: true, clave: true, nombre: true, direccion: true, ciudad: true, estado: true, latitud: true, longitud: true, cliente: { select: { clienteOperacionId: true } } },
+            orderBy: { id: 'asc' },
+            take: 5000,
+          }),
+        )
+        .catch(() => []),
     ]);
     // Cada cliente con las secciones en las que de verdad está. El que no está en ninguna no se propone: el alta lo rechaza.
     const conProyecto = new Set(proyectos.map((p) => p.clientId));
@@ -542,6 +555,22 @@ export class AsistenteActividadesService {
         lat: latitud == null ? null : Number(latitud),
         lng: longitud == null ? null : Number(longitud),
       })),
+      tiendas: (deServicios ?? []).flatMap((s) => {
+        const dueno = deAlguna.find((c) => c.id === s.cliente.clienteOperacionId);
+        if (!dueno) return [];
+        return [{
+          id: BASE_ID_TIENDA + s.id,
+          clientId: dueno.id,
+          clientName: dueno.name,
+          name: s.nombre,
+          branchNumber: s.clave,
+          address: s.direccion,
+          city: s.ciudad,
+          state: s.estado,
+          lat: s.latitud == null ? null : Number(s.latitud),
+          lng: s.longitud == null ? null : Number(s.longitud),
+        }];
+      }),
       proyectos: proyectos.map(({ client, ...p }) => ({ ...p, clientName: client?.name ?? '' })),
       nombresUsados: nombresPropiosDe(recientes.map((a) => ({ titulo: a.titulo, lugar: a.branchName }))),
       actividades: recientes.map((a) => ({
