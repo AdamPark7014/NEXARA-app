@@ -24,7 +24,7 @@ import { esActividadDeCotizacion } from '../cotizaciones/actividad-de-cotizacion
 import { PrismaService } from '../prisma/prisma.service.js';
 import { companyWhere } from '../common/tenant/tenant-scope.js';
 import { isCeoEquivalentEmail, sinChecador } from '../common/platform-accounts.js';
-import { workDateColumn, workDayBounds, workDayStart } from '../common/time/workday.js';
+import { TURNO_DE_NOCHE_MS, workDateColumn, workDayBounds, workDayStart } from '../common/time/workday.js';
 import { esCerradaParaLaCola, loQueSeMuestra } from './lo-que-se-muestra.js';
 import { anterioresEnRango, leerRangoAnteriores, type RangoAnteriores } from './anteriores-rango.js';
 import {
@@ -68,8 +68,6 @@ import { errorDeHorasPlan, type MotivoFinSesion } from '../activities/sessions/s
 import { TrayectosService } from '../activities/trayectos/trayectos.service.js';
 
 const CEO_EMAIL = 'gerencia@nexara.com.mx';
-/** Lo que dura de más un turno de noche: una salida que se olvidó ayer en la mañana ya no cuenta como entrada. */
-const TURNO_DE_NOCHE_MS = 16 * 3_600_000;
 
 /** Encargados de área: ordenan su cola (con justificación). Autoasignarse lo puede cualquiera. */
 export const AREA_MANAGER_EMAILS = new Set<string>([

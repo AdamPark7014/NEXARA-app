@@ -49,7 +49,7 @@ import { buscarPorCerrar } from '../activities/por-cerrar.js';
 import { NO_CUMPLIDA_VIGENTE_DESDE } from '../activities/incumplimiento.js';
 import { DomainEventBusService } from '../domain-events/domain-event-bus.service.js';
 import { HorarioService } from './horario/horario.service.js';
-import { parseWorkDate, workDateColumn, workDateKey, workDayBounds, workDayEnd, workDayStart } from '../common/time/workday.js';
+import { TURNO_DE_NOCHE_MS, parseWorkDate, workDateColumn, workDateKey, workDayBounds, workDayEnd, workDayStart } from '../common/time/workday.js';
 import { DOMAIN_EVENTS, type EntradaDeJornada, type SalidaDeJornada } from '../domain-events/domain-event.types.js';
 import { diaDeGuardia } from '../guardias/guardias-reglas.js';
 import { festivoSinLaborar } from '../festivos/festivos-datos.js';
@@ -3177,6 +3177,25 @@ export class AttendanceService {
     });
   }
 
+  /** La entrada de anoche de quien sigue con la jornada abierta hoy (turno de noche); `null` si ya salió o si `inicio` no es hoy. */
+  private async entradaDeAnoche(userId: number, tenant: ReturnType<typeof companyWhere>, inicio: Date, ahora: Date) {
+    if (ahora < inicio || ahora.getTime() - inicio.getTime() >= 24 * 3_600_000) return null;
+    const jornada = await this.prisma.attendanceDay.findFirst({
+      where: {
+        userId,
+        isOpen: true,
+        lastEntryAt: { gte: new Date(ahora.getTime() - TURNO_DE_NOCHE_MS), lt: inicio },
+        ...tenant,
+      },
+      select: { lastEntryAt: true },
+    });
+    if (!jornada?.lastEntryAt) return null;
+    return this.prisma.attendance.findFirst({
+      where: { userId, type: 'entrada', timestamp: { gte: jornada.lastEntryAt, lt: inicio }, ...tenant },
+      orderBy: { timestamp: 'desc' },
+    });
+  }
+
   /**
    * Obtiene estadísticas de asistencia para múltiples usuarios en un rango
    * Respeta la jerarquía de acceso
@@ -3363,6 +3382,12 @@ export class AttendanceService {
           },
           orderBy: { timestamp: 'asc' },
         });
+
+        // El tablero de hoy pasada la medianoche: quien entró anoche y sigue dentro sale con esa entrada, no «sin entrada».
+        if (from === to && !attendances.length) {
+          const deAnoche = await this.entradaDeAnoche(user.id, tenant, start, new Date());
+          if (deAnoche) attendances.push(deAnoche);
+        }
 
         const correccionesPorChecada = await this.correccionesDe(attendances.map((a) => a.id));
 

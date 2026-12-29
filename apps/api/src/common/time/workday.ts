@@ -170,6 +170,9 @@ export function workDayEnd(instante: Date, tz = WORKDAY_TIMEZONE): Date {
   return new Date(inicioSiguiente.getTime() - 1);
 }
 
+/** Lo que dura de más un turno de noche: una salida que se olvidó ayer en la mañana ya no cuenta como entrada. */
+export const TURNO_DE_NOCHE_MS = 16 * 3_600_000;
+
 /** Principio y fin del día laboral, para filtrar por rango. */
 export function workDayBounds(instante: Date, tz = WORKDAY_TIMEZONE): { start: Date; end: Date } {
   return { start: workDayStart(instante, tz), end: workDayEnd(instante, tz) };
