@@ -5,6 +5,13 @@
 
 
 
+- **2026-12-29 10:55 UTC · claude-code (nube) · hilo «Buscar mejoras en todo Nexara»: piezas de terceros al día.** SIN DESPLEGAR. Sin migraciones.
+  - `npm audit` de lo que corre en producción: de 59 avisos a 46, ya sin críticos. Cuatro commits: indirectas (socket.io, ws, tar, cross-spawn); node-forge 1.5.0 fija, sharp 0.35.6 y basic-ftp 6.2.8; la vista previa de Excel de la web lee con exceljs (`lib/excel-vista-previa.ts`) y `xlsx` sale del proyecto; zod 4 en la API.
+  - Pruebas sobre b71213a52: tipos, 13,814 de API, 5,016 de web y compilación de API y web en verde. Falta la CI.
+  - **Al publicar, comprobar sharp:** subir una foto (evidencia o perfil) y verla; sharp cambió de binario de imágenes. Y bajar un Excel con vista previa.
+  - No forzar `unzipper` 0.12 por override: rompe la compilación de la web (pide `@aws-sdk/client-s3`).
+  - Fuera a propósito: pdfjs 3 a 4 (hay que verlo en navegador; el código ya pasa `isEvalSupported: false`), Nest 10 a 12 y Next 15 a 16 (decide Adam).
+  - Web: hecho. API: hecho. Android e iOS: no aplica (no usan estas piezas).
 - **2026-12-29 07:22 UTC · claude-code · hilo «Asignar con IA».** 2dcf478a6 comprobado e iPhone revisado a ojo. SIN DESPLEGAR
   - CI 52445820548 (sobre 60713f5cb, incluye 2dcf478a6) en verde completa. Capturas de iPhone 52445820570: «Falta 1 dato: contéstalo arriba.» sale bien, en claro y oscuro.
   - iPhone: las filas que solo informan («Sistema», «Para ti», «Lo fija el sistema») salían casi borradas por ser botones deshabilitados; ya se leen como las demás. Sin compilar. Android: no aplica (usa `NxFila` sin acción). Web y API: no aplica.
