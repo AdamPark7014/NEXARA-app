@@ -5,9 +5,9 @@ Pablo Nieto · Hoy, lunes 28 de diciembre
 Poner salida, No checó su salida
 Poner salida
 No checó su salida
-Cambiar hora de la entrada, Ahora dice 16:07
+Cambiar hora de la entrada, Ahora dice 20:27
 Cambiar hora de la entrada
-Ahora dice 16:07
+Ahora dice 20:27
 Quitar entrada, Ese día queda sin jornada
 Quitar entrada
 Ese día queda sin jornada
