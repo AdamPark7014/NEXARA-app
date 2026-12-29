@@ -168,26 +168,33 @@ struct AsistenciasEquipoTab: View {
         ) {
             NxAgrupada(vidrio: true) {
                 NxParejas(visibles, abierta: expandida) { row in
-                    PersonaRow(
-                        row: row,
-                        esHoy: vm.isToday,
-                        expandida: expandida == row.id,
-                        onToggle: {
-                            withAnimation(.easeOut(duration: 0.15)) {
-                                expandida = expandida == row.id ? nil : row.id
-                            }
-                        },
-                        onPhoto: onPhoto,
-                        onJustificar: justificar(row),
-                        onQuitarJustificacion: quitarJustificacion(row),
-                        marcarUniforme: uniforme(row),
-                        fecha: vm.dateString,
-                        versionBitacora: vm.versionBitacora,
-                        onCorregir: corregir(row)
-                    )
+                    persona(row, soloDetalle: false)
+                } debajo: { row in
+                    persona(row, soloDetalle: true)
                 }
             }
         }
+    }
+
+    private func persona(_ row: AttendanceDayRow, soloDetalle: Bool) -> some View {
+        PersonaRow(
+            row: row,
+            esHoy: vm.isToday,
+            expandida: expandida == row.id,
+            soloDetalle: soloDetalle,
+            onToggle: {
+                withAnimation(.easeOut(duration: 0.15)) {
+                    expandida = expandida == row.id ? nil : row.id
+                }
+            },
+            onPhoto: onPhoto,
+            onJustificar: justificar(row),
+            onQuitarJustificacion: quitarJustificacion(row),
+            marcarUniforme: uniforme(row),
+            fecha: vm.dateString,
+            versionBitacora: vm.versionBitacora,
+            onCorregir: corregir(row)
+        )
     }
 
     /// «Justificar falta»: solo Christian, en un día sin entrada que no sea futuro.
@@ -243,6 +250,8 @@ private struct PersonaRow: View {
     let row: AttendanceDayRow
     let esHoy: Bool
     let expandida: Bool
+    /// La lista pinta la fila y, debajo del renglón, su detalle: cada parte por separado (`NxParejas`).
+    let soloDetalle: Bool
     let onToggle: () -> Void
     let onPhoto: (CorePhotoItem) -> Void
     let onJustificar: (() -> Void)?
@@ -271,8 +280,14 @@ private struct PersonaRow: View {
         )
     }
 
+    @ViewBuilder
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        if soloDetalle {
+            detalle
+                .padding(.horizontal, NxSpacing.screenH)
+                .padding(.top, 4)
+                .padding(.bottom, 12)
+        } else {
             HStack(spacing: 0) {
                 Button(action: onToggle) { cabeza }
                     .buttonStyle(.plain)
@@ -282,12 +297,6 @@ private struct PersonaRow: View {
                         .padding(.trailing, 14)
                         .accessibilityLabel("Justificar falta de \(row.member.displayName)")
                 }
-            }
-
-            if expandida {
-                detalle
-                    .padding(.horizontal, NxSpacing.screenH)
-                    .padding(.bottom, 12)
             }
         }
     }

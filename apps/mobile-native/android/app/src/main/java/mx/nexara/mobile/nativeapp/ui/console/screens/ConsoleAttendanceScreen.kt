@@ -1312,11 +1312,7 @@ private fun EquipoTab(
                             onAccion = { completas = completas + sec.name },
                         ) {
                             NxGrupo(vidrio = true) {
-                                mx.nexara.mobile.nativeapp.ui.enterprise.NxParejas(
-                                    if (todas) gente else gente.take(AsistenciaEquipoListas.LIMITE),
-                                    abierta = { it.userId == expandida },
-                                    separador = { HorizontalDivider(color = NxUi.BorderSubtle) },
-                                ) { persona ->
+                                val parte: @Composable (AttendancePersona, Boolean) -> Unit = { persona, soloDetalle ->
                                 val hayCorreccion = CorreccionAsistenciaRules.opciones(
                                     permisosCorreccion, persona, correcciones.yoId, correcciones.sobreMi, state.fecha, hoyIso(),
                                 ).isNotEmpty()
@@ -1325,6 +1321,8 @@ private fun EquipoTab(
                                     ahora = ahora,
                                     esHoy = esHoy,
                                     expandida = expandida == persona.userId,
+                                    conCabeza = !soloDetalle,
+                                    conDetalle = soloDetalle,
                                     onToggle = {
                                         expandida = if (expandida == persona.userId) null else persona.userId
                                     },
@@ -1354,6 +1352,12 @@ private fun EquipoTab(
                                     },
                                 )
                                 }
+                                mx.nexara.mobile.nativeapp.ui.enterprise.NxParejas(
+                                    if (todas) gente else gente.take(AsistenciaEquipoListas.LIMITE),
+                                    abierta = { it.userId == expandida },
+                                    separador = { HorizontalDivider(color = NxUi.BorderSubtle) },
+                                    debajo = { parte(it, true) },
+                                ) { parte(it, false) }
                             }
                         }
                     }
@@ -1779,12 +1783,15 @@ internal fun PersonaRow(
     uniforme: (@Composable () -> Unit)? = null,
     /** «Cambios de este día» de la persona; solo se pasa con la fila abierta. */
     bitacoraDia: (@Composable () -> Unit)? = null,
+    /** La lista del equipo pinta la fila y, debajo del renglón, su detalle: cada parte por separado (`NxParejas`). */
+    conCabeza: Boolean = true,
+    conDetalle: Boolean = true,
 ) {
     // «Sin entrada» hoy: al abrir la fila, «Escribir» ya lleva el saludo preguntando por qué (y «Llamar», si hay teléfono).
     val sinEntradaHoy = esHoy && persona.estado == AttendanceEstado.AUSENTE
     val c = NxTheme.colors
     Column(Modifier.fillMaxWidth()) {
-        mx.nexara.mobile.nativeapp.ui.enterprise.NxFilaMaqueta(
+        if (conCabeza) mx.nexara.mobile.nativeapp.ui.enterprise.NxFilaMaqueta(
             titulo = persona.nombre,
             subtitulo = AsistenciaEquipoListas.lineaDeFila(persona, ahora, esHoy),
             colorSubtitulo = if (AsistenciaEquipoListas.fueraDeSitio(persona) != null) nxTinta(AttendanceBadges.AMBAR) else NxColors.Muted,
@@ -1812,7 +1819,7 @@ internal fun PersonaRow(
             },
         )
 
-        if (expandida) {
+        if (expandida && conDetalle) {
             Column(
                 Modifier.fillMaxWidth().padding(start = NxMedidas.MargenLateral, end = NxMedidas.MargenLateral, bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),

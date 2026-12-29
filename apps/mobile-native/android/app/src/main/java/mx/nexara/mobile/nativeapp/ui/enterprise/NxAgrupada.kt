@@ -106,24 +106,24 @@ private val AnchoDeParejas = 760.dp
 /**
  * Las filas de un grupo: una debajo de otra en el teléfono y de dos en dos en la tableta acostada, donde una sola columna dejaba
  * medio renglón en blanco y la mitad de la lista fuera de la pantalla. Para renglones con acciones, que no abren una ficha.
- * [abierta]: la fila desplegada va a todo lo ancho (y su pareja también), para no dejar un hueco del alto del detalle al lado.
+ * [abierta]: su detalle ([debajo]) sale debajo del renglón, a todo lo ancho; las filas no cambian de lugar al abrir una.
  */
 @Composable
 fun <T> NxParejas(
     items: List<T>,
     abierta: (T) -> Boolean = { false },
     separador: @Composable () -> Unit = { HorizontalDivider(color = NxColors.BorderSubtle, modifier = Modifier.padding(start = 14.dp)) },
+    debajo: @Composable (T) -> Unit = {},
     fila: @Composable (T) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val porRenglon = if (maxWidth >= AnchoDeParejas && items.size > 1) 2 else 1
         Column(Modifier.fillMaxWidth()) {
-            val renglones = items.chunked(porRenglon).flatMap { par ->
-                if (porRenglon == 1 || par.any(abierta)) par.map { listOf(it) to true } else listOf(par to false)
-            }
-            renglones.forEachIndexed { i, (juntos, aTodoLoAncho) ->
+            // En pareja, la abierta y su detalle llevan el mismo fondo: así se sabe de cuál de las dos es.
+            val hundido = NxTheme.colors.sunken
+            items.chunked(porRenglon).forEachIndexed { i, juntos ->
                 if (i > 0) separador()
-                if (aTodoLoAncho) {
+                if (porRenglon == 1) {
                     fila(juntos.first())
                 } else {
                     // Una raya entre las dos columnas: sin ella dos solicitudes con botones parecían una sola.
@@ -133,9 +133,12 @@ fun <T> NxParejas(
                             if (juntos.size > 1) drawLine(raya, Offset(size.width / 2, 0f), Offset(size.width / 2, size.height), 1.dp.toPx())
                         },
                     ) {
-                        juntos.forEach { Box(Modifier.weight(1f)) { fila(it) } }
+                        juntos.forEach { Box(Modifier.weight(1f).then(if (abierta(it)) Modifier.background(hundido) else Modifier)) { fila(it) } }
                         if (juntos.size == 1) Spacer(Modifier.weight(1f))
                     }
+                }
+                juntos.firstOrNull(abierta)?.let { suya ->
+                    Box(Modifier.fillMaxWidth().then(if (porRenglon > 1) Modifier.background(hundido) else Modifier)) { debajo(suya) }
                 }
             }
         }

@@ -151,34 +151,37 @@ struct NxAgrupadaDivisor: View {
 
 /// Las filas de un grupo: una debajo de otra en el iPhone y de dos en dos en el iPad acostado, donde una sola columna dejaba medio
 /// renglón en blanco y la mitad de la lista fuera de la pantalla. Para renglones con acciones, que no abren una ficha (Android `NxParejas`).
-/// `abierta`: la fila desplegada va a todo lo ancho (y su pareja también), para no dejar un hueco del alto del detalle al lado.
-struct NxParejas<Item: Identifiable, Fila: View>: View {
+/// `abierta`: su detalle (`debajo`) sale debajo del renglón, a todo lo ancho; las filas no cambian de lugar al abrir una.
+struct NxParejas<Item: Identifiable, Fila: View, Debajo: View>: View {
     let items: [Item]
     let abierta: Item.ID?
     let fila: (Item) -> Fila
+    let debajo: (Item) -> Debajo
     @Environment(\.nxAnchoDePaneles) private var ancho
 
-    init(_ items: [Item], abierta: Item.ID? = nil, @ViewBuilder fila: @escaping (Item) -> Fila) {
+    init(
+        _ items: [Item],
+        abierta: Item.ID?,
+        @ViewBuilder fila: @escaping (Item) -> Fila,
+        @ViewBuilder debajo: @escaping (Item) -> Debajo
+    ) {
         self.items = items
         self.abierta = abierta
         self.fila = fila
+        self.debajo = debajo
     }
 
     private struct Renglon: Identifiable {
         let primero: Item
         let segundo: Item?
-        var aTodoLoAncho = false
         var id: Item.ID { primero.id }
+        func tiene(_ clave: Item.ID?) -> Item? { [primero, segundo].compactMap { $0 }.first { $0.id == clave } }
     }
 
     private var renglones: [Renglon] {
         guard ancho != nil, items.count > 1 else { return items.map { Renglon(primero: $0, segundo: nil) } }
-        return stride(from: 0, to: items.count, by: 2).flatMap { i -> [Renglon] in
-            let par = Array(items[i..<min(i + 2, items.count)])
-            if let abierta, par.contains(where: { $0.id == abierta }) {
-                return par.map { Renglon(primero: $0, segundo: nil, aTodoLoAncho: true) }
-            }
-            return [Renglon(primero: par[0], segundo: par.count > 1 ? par[1] : nil)]
+        return stride(from: 0, to: items.count, by: 2).map { i in
+            Renglon(primero: items[i], segundo: i + 1 < items.count ? items[i + 1] : nil)
         }
     }
 
@@ -186,14 +189,16 @@ struct NxParejas<Item: Identifiable, Fila: View>: View {
         let juntos = ancho != nil && items.count > 1
         ForEach(Array(renglones.enumerated()), id: \.element.id) { indice, renglon in
             if indice > 0 { NxAgrupadaDivisor() }
-            if juntos && !renglon.aTodoLoAncho {
+            if juntos {
                 HStack(alignment: .top, spacing: 0) {
                     fila(renglon.primero)
                         .frame(maxWidth: .infinity, alignment: .topLeading)
+                        .background(fondo(renglon.primero))
                     if let segundo = renglon.segundo {
                         fila(segundo)
                             .id(segundo.id)
                             .frame(maxWidth: .infinity, alignment: .topLeading)
+                            .background(fondo(segundo))
                     } else {
                         Color.clear.frame(maxWidth: .infinity, maxHeight: 0)
                     }
@@ -207,7 +212,21 @@ struct NxParejas<Item: Identifiable, Fila: View>: View {
             } else {
                 fila(renglon.primero)
             }
+            if let suya = renglon.tiene(abierta) {
+                debajo(suya)
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+                    .background(juntos ? NxColors.sunken : Color.clear)
+            }
         }
+    }
+
+    /// En pareja, la persona abierta y su detalle llevan el mismo fondo: así se sabe de cuál de las dos es.
+    private func fondo(_ item: Item) -> Color { item.id == abierta ? NxColors.sunken : Color.clear }
+}
+
+extension NxParejas where Debajo == EmptyView {
+    init(_ items: [Item], @ViewBuilder fila: @escaping (Item) -> Fila) {
+        self.init(items, abierta: nil, fila: fila, debajo: { _ in EmptyView() })
     }
 }
 
