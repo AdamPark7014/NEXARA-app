@@ -37,6 +37,18 @@ enum TerminarJornadaRules {
         return "Si sigues: " + partes.joined(separator: mismas ? " y " : "; además, ") + "."
     }
 
+    /// Lo que vence hoy sin empezar no se «termina»: se abre.
+    static func etiquetaTerminar(_ riesgo: RiesgoSalida?) -> String {
+        (riesgo?.corriendo ?? []).isEmpty ? "Ver la actividad" : "Terminar la actividad"
+    }
+
+    static func subtitulo(_ riesgo: RiesgoSalida?) -> String {
+        guard textoSiSigues(riesgo) != nil else { return "Es tu salida del día." }
+        return (riesgo?.corriendo ?? []).isEmpty
+            ? "Es tu salida del día. Te queda trabajo de hoy sin entregar."
+            : "Es tu salida del día. Tu actividad sigue abierta."
+    }
+
     /// A cuál lleva «Terminar la actividad»: la que corre o, si ninguna, la que vence.
     static func actividadParaTerminar(_ riesgo: RiesgoSalida?) -> Int? {
         let todas = (riesgo?.corriendo ?? []) + (riesgo?.porCerrar ?? [])
@@ -84,7 +96,7 @@ struct TerminarJornadaContenido: View {
     var body: some View {
         let nota = TerminarJornadaRules.textoSiSigues(riesgo)
         VStack(alignment: .leading, spacing: NxSpacing.listGap) {
-            Text(nota != nil ? "Es tu salida del día. Tu actividad sigue abierta." : "Es tu salida del día.")
+            Text(TerminarJornadaRules.subtitulo(riesgo))
                 .font(NxType.bodyMedium)
                 .foregroundStyle(NxColors.fg2)
                 .fixedSize(horizontal: false, vertical: true)
@@ -137,7 +149,7 @@ private struct TerminarJornadaHoja: View {
         NxSheet(
             // Título corto: con «¿Cerrar tu jornada?» chocaba con la acción «Cerrar jornada» (ronda 3).
             title: "Tu salida",
-            actionLabel: terminarActividad == nil ? "Cerrar jornada" : "Terminar la actividad",
+            actionLabel: terminarActividad == nil ? "Cerrar jornada" : TerminarJornadaRules.etiquetaTerminar(riesgo),
             actionEnabled: !cargando,
             disabledReason: "Revisando qué se detiene…",
             size: .ajustada,

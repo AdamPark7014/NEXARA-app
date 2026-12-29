@@ -203,7 +203,9 @@ struct TarjetaPrestamoEmpresa: View {
                     .font(NxFont.fijo(size: 13))
                     .foregroundStyle(NxColors.muted)
                     .lineLimit(1)
-                let abreActividad = prestamo.activityId.map { NxFicha.actividad($0).seAbre } ?? false
+                // Ventas y finanzas solo abren sus actividades: en la de otro el toque acababa en «Esta actividad no es tuya».
+                let abreActividad = !SoloSusTareasRules.aplica(SessionStore.shared.currentUser)
+                    && (prestamo.activityId.map { NxFicha.actividad($0).seAbre } ?? false)
                 if abreActividad, let id = prestamo.activityId {
                     NxRenglonFicha(etiqueta: "Para", valor: para ?? prestamo.actividadTitulo?.nilSiVacio ?? "Ver la actividad", ficha: .actividad(id))
                 }

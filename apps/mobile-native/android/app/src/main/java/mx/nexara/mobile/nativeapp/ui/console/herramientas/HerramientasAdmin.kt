@@ -385,7 +385,12 @@ private fun TarjetaPrestamoEmpresa(
                 overflow = TextOverflow.Ellipsis,
             )
             // Con plazo a la derecha, el estado se dice aquí junto al proyecto.
-            val abrirActividad = LocalAbrirFicha.current.actividad.con(prestamo.activityId)
+            // Ventas y finanzas solo abren sus actividades: en la de otro el toque acababa en «Esta actividad no es tuya».
+            val contexto = androidx.compose.ui.platform.LocalContext.current
+            val soloLasSuyas = androidx.compose.runtime.remember(contexto) {
+                mx.nexara.mobile.nativeapp.ui.console.PorRol.soloSusTareas(mx.nexara.mobile.nativeapp.data.AuthRepository(contexto).loadSession())
+            }
+            val abrirActividad = LocalAbrirFicha.current.actividad.con(prestamo.activityId).takeUnless { soloLasSuyas }
             if (abrirActividad != null) NxRenglonFicha("Para", para ?: prestamo.activity?.titulo?.takeIf { it.isNotBlank() } ?: "Ver la actividad", onClick = abrirActividad)
             listOfNotNull(HerramientasRules.etiquetaEstadoEmpresa(prestamo.status).takeIf { plazo != null }, para.takeIf { abrirActividad == null }).joinToString(" · ").ifEmpty { null }?.let {
                 Text(it, fontSize = 13.sp, color = NxColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -55,6 +55,16 @@ object TerminarJornadaRules {
         return "Si sigues: " + partes.joinToString(if (mismas) " y " else "; además, ") + "."
     }
 
+    /** Lo que vence hoy sin empezar no se «termina»: se abre. */
+    fun etiquetaTerminar(riesgo: RiesgoSalidaDto?): String =
+        if (riesgo?.corriendo.isNullOrEmpty()) "Ver la actividad" else "Terminar la actividad"
+
+    fun subtitulo(riesgo: RiesgoSalidaDto?): String = "Es tu salida del día." + when {
+        textoSiSigues(riesgo) == null -> ""
+        riesgo?.corriendo.isNullOrEmpty() -> " Te queda trabajo de hoy sin entregar."
+        else -> " Tu actividad sigue abierta."
+    }
+
     /** A cuál lleva «Terminar la actividad»: la que corre o, si ninguna, la que vence. */
     fun actividadParaTerminar(riesgo: RiesgoSalidaDto?): Long? =
         (riesgo?.corriendo.orEmpty() + riesgo?.porCerrar.orEmpty()).firstOrNull { it.id > 0 }?.id
@@ -100,7 +110,7 @@ internal fun TerminarJornadaContenido(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            if (nota != null) "Es tu salida del día. Tu actividad sigue abierta." else "Es tu salida del día.",
+            TerminarJornadaRules.subtitulo(riesgo),
             fontSize = 15.sp,
             color = c.fg2,
         )
@@ -163,7 +173,7 @@ internal fun TerminarJornadaHoja(
     NxSheet(
         onDismiss = onCerrar,
         titulo = "Tu salida",
-        etiquetaAccion = if (terminar != null) "Terminar la actividad" else "Cerrar jornada",
+        etiquetaAccion = if (terminar != null) TerminarJornadaRules.etiquetaTerminar(riesgo) else "Cerrar jornada",
         onAccion = terminar ?: cerrarJornada,
         accionHabilitada = !cargando,
         motivoDeshabilitada = "Revisando qué se detiene…",

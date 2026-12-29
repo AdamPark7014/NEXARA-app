@@ -155,6 +155,17 @@ describe('iniciar sin entrada (Adam, 11-12-2026)', () => {
     expect(prisma.activityAssignee.update).toHaveBeenCalled();
   });
 
+  it('pasada la medianoche inicia con la jornada de anoche todavía abierta', async () => {
+    const { service, prisma } = conAsistencia({});
+    const buscar = jest.fn(async ({ where }: { where: { isOpen?: boolean } }) => (where.isOpen ? { id: 9 } : null));
+    Object.assign(prisma, { attendanceDay: { findFirst: buscar } });
+    await service.iniciar(VIEWER, 7, 10);
+    expect(prisma.activityAssignee.update).toHaveBeenCalled();
+    // Una salida olvidada de la mañana de ayer no cuenta: se pide la entrada de hoy.
+    const { gte, lte } = (buscar.mock.calls.at(-1)?.[0] as { where: { lastEntryAt: { gte: Date; lte: Date } } }).where.lastEntryAt;
+    expect(lte.getTime() - gte.getTime()).toBe(16 * 3_600_000);
+  });
+
   it('con guardia inicia: su foto de entrada abre la jornada', async () => {
     const { service, prisma } = conAsistencia({ guardia: { id: 2 } });
     await service.iniciar(VIEWER, 7, 10);

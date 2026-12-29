@@ -68,6 +68,8 @@ import { errorDeHorasPlan, type MotivoFinSesion } from '../activities/sessions/s
 import { TrayectosService } from '../activities/trayectos/trayectos.service.js';
 
 const CEO_EMAIL = 'gerencia@nexara.com.mx';
+/** Lo que dura de más un turno de noche: una salida que se olvidó ayer en la mañana ya no cuenta como entrada. */
+const TURNO_DE_NOCHE_MS = 16 * 3_600_000;
 
 /** Encargados de área: ordenan su cola (con justificación). Autoasignarse lo puede cualquiera. */
 export const AREA_MANAGER_EMAILS = new Set<string>([
@@ -489,6 +491,12 @@ export class MyActivitiesService {
         }),
       ]);
       if (marca || jornada || guardia) return;
+      // Turno de noche: entró ayer y sigue dentro. La jornada es del día de su entrada, así que «hoy» no la encuentra.
+      const deAnoche = await this.prisma.attendanceDay.findFirst({
+        where: { userId: viewer.id, isOpen: true, lastEntryAt: { gte: new Date(ahora.getTime() - TURNO_DE_NOCHE_MS), lte: ahora } },
+        select: { id: true },
+      });
+      if (deAnoche) return;
     } catch (error) {
       this.logger.warn(`Entrada de hoy u${viewer.id}: ${error instanceof Error ? error.message : String(error)}`);
       return;

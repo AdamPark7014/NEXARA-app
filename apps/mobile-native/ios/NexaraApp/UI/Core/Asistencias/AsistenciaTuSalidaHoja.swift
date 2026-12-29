@@ -117,7 +117,7 @@ private struct AsistenciaTuSalidaHoja: View {
     var body: some View {
         NxSheet(
             title: "Tu salida",
-            actionLabel: terminarActividad == nil ? "Cerrar jornada" : "Terminar la actividad",
+            actionLabel: terminarActividad == nil ? "Cerrar jornada" : TerminarJornadaRules.etiquetaTerminar(riesgo),
             actionEnabled: !cargando,
             disabledReason: "Revisando qué se detiene…",
             size: .ajustada,
