@@ -10,6 +10,11 @@
 #   --migraciones a,b    las migraciones revisadas que pueden correr. Cualquier otra entre lo que hay en producción y el
 #                        commit detiene todo antes de tocar nada. Si ya corrieron, no pasa nada.
 #   --solo-revisar       hace las comprobaciones y se detiene antes del respaldo
+#   --imagenes <registro> no compila en el servidor: baja las dos imágenes ya armadas en GitHub (Actions → «Armar
+#                        imágenes para publicar», con el mismo commit). <registro> es ghcr.io/<dueño>. Antes de usarlas
+#                        comprueba que son de ese commit, de este tipo de máquina y, la web, que se compiló con los
+#                        mismos datos públicos que tiene este servidor. Si algo no cuadra se detiene sin tocar nada;
+#                        la misma línea sin --imagenes compila aquí, como siempre.
 #
 # Sigue aunque se cierre la terminal: corre en segundo plano y deja su salida en /root/publicar-<commit>.log. Volver a
 # pegar la misma línea es seguro: espera a la que esté corriendo y, si ya quedó publicado, lo dice y termina.
@@ -32,12 +37,14 @@ alto() { echo "ALTO: $1"; exit 1; }
 NUEVO=""
 MIGRACIONES=""
 SOLO_REVISAR=0
+REGISTRO=""
 ADENTRO=0
 ARGS=("$@")
 while [ $# -gt 0 ]; do
   case "$1" in
     --migraciones) MIGRACIONES="${2:-}"; shift 2 || alto 'faltan las migraciones' ;;
     --solo-revisar) SOLO_REVISAR=1; shift ;;
+    --imagenes) REGISTRO="${2:-}"; shift 2 || alto 'falta el registro de las imágenes' ;;
     --adentro) ADENTRO=1; shift ;;
     -*) alto "no conozco la opción $1" ;;
     *) [ -z "$NUEVO" ] || alto 'es un solo commit'; NUEVO="$1"; shift ;;
@@ -45,6 +52,7 @@ while [ $# -gt 0 ]; do
 done
 [[ "$NUEVO" =~ ^[0-9a-f]{40}$ ]] || alto 'falta el commit completo (40 letras y números)'
 [[ "$MIGRACIONES" =~ ^[A-Za-z0-9_,]*$ ]] || alto 'los nombres de las migraciones no se leen bien'
+[ -z "$REGISTRO" ] || [[ "$REGISTRO" =~ ^[a-z0-9.-]+(:[0-9]+)?(/[a-z0-9._-]+)+$ ]] || alto 'el registro va en minúsculas, como ghcr.io/dueno'
 
 # ── Segundo plano: si se cierra la terminal o se corta la conexión, la publicación termina igual. ──
 if [ "$ADENTRO" = 0 ]; then
@@ -103,37 +111,73 @@ done <<< "$CAMBIOS"
 [ -z "$(git diff --name-only "$V" "$NUEVO" -- deploy/docker-compose.nexara.yml)" ] || alto 'cambió la configuración de Docker: ese commit no se publica con este script'
 echo "Migraciones por correr:${NUEVAS:- ninguna}"
 
-# 4. Disco.
+# 4. Disco. Bajar imágenes ya armadas pide menos que compilar aquí.
+MINIMO_GB=6; [ -z "$REGISTRO" ] || MINIMO_GB=4
 echo "Disco libre: $(libre) GB"
-[ "$(libre)" -ge 6 ] || alto 'hay menos de 6 GB libres'
-[ "$SOLO_REVISAR" = 0 ] || { echo 'REVISADO: todo en orden. No publiqué nada (--solo-revisar).'; exit 0; }
+[ "$(libre)" -ge "$MINIMO_GB" ] || alto "hay menos de $MINIMO_GB GB libres"
+
+# 4b. Con --imagenes: bajarlas y comprobarlas ANTES del respaldo. Todavía no se usa ninguna; si algo no cuadra,
+#     no se tocó nada. Quedan guardadas con su nombre del registro hasta el paso 6.
+etiqueta() { docker image inspect -f "{{index .Config.Labels \"$2\"}}" "$1" 2>/dev/null; }
+quitar_bajadas() { local x; for x in api web; do docker rmi "$REGISTRO/nexara-$x:$NUEVO" > /dev/null 2>&1; done; return 0; }
+if [ -n "$REGISTRO" ]; then
+  HUELLA_GUION=$(mktemp) || alto 'no pude crear un archivo temporal'
+  git show "$NUEVO:deploy/huella-web.sh" > "$HUELLA_GUION" 2>/dev/null || alto 'ese commit todavía no trae deploy/huella-web.sh: publícalo sin --imagenes'
+  HUELLA_AQUI=$("${C[@]}" config --environment 2>/dev/null | bash "$HUELLA_GUION") || alto 'no pude leer los datos públicos de la web en este servidor'
+  rm -f "$HUELLA_GUION"
+  [[ "$HUELLA_AQUI" =~ ^[0-9a-f]{64}$ ]] || alto 'no pude sacar la huella de los datos públicos de la web'
+  MAQUINA=$(docker version -f '{{.Server.Arch}}') || alto 'no pude leer el tipo de esta máquina'
+  for s in api web; do
+    I="$REGISTRO/nexara-$s:$NUEVO"
+    echo "$(hora) Bajando $s"
+    docker pull -q "$I" > /dev/null || { quitar_bajadas; alto "no encontré $I. ¿Ya corrió «Armar imágenes para publicar» con este commit? No toqué nada"; }
+    [ "$(etiqueta "$I" org.opencontainers.image.revision)" = "$NUEVO" ] || { quitar_bajadas; alto "la imagen de $s no es de ese commit; no toqué nada"; }
+    [ "$(docker image inspect -f '{{.Architecture}}' "$I")" = "$MAQUINA" ] || { quitar_bajadas; alto "la imagen de $s no es para este tipo de máquina ($MAQUINA); no toqué nada"; }
+  done
+  [ "$(etiqueta "$REGISTRO/nexara-web:$NUEVO" mx.nexara.huella-web)" = "$HUELLA_AQUI" ] || {
+    quitar_bajadas; alto 'la web se armó con datos públicos distintos a los de este servidor (revisa las Variables WEB_NEXT_PUBLIC_* en GitHub); no toqué nada'
+  }
+  echo "$(hora) Imágenes bajadas y comprobadas"
+fi
+if [ "$SOLO_REVISAR" != 0 ]; then
+  [ -z "$REGISTRO" ] || quitar_bajadas
+  echo 'REVISADO: todo en orden. No publiqué nada (--solo-revisar).'; exit 0
+fi
 
 # 5. Respaldo de la base, comprobado, y de las imágenes de hoy.
 umask 077
 mkdir -p "$SALIDAS/respaldos-predeploy"
 R="$SALIDAS/respaldos-predeploy/nexara-$(date -u +%Y%m%d-%H%M%S)-antes-${NUEVO:0:8}.dump"
-docker exec nexara-db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc --exclude-table-data=integra_push_events' > "$R" || alto 'falló el respaldo; no toqué nada'
-docker exec -i nexara-db pg_restore --list < "$R" > /dev/null || alto 'el respaldo no se puede leer; no toqué nada'
+docker exec nexara-db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc --exclude-table-data=integra_push_events' > "$R" || { [ -z "$REGISTRO" ] || quitar_bajadas; alto 'falló el respaldo; no toqué nada'; }
+docker exec -i nexara-db pg_restore --list < "$R" > /dev/null || { [ -z "$REGISTRO" ] || quitar_bajadas; alto 'el respaldo no se puede leer; no toqué nada'; }
 echo "$(hora) Respaldo listo: $R ($(du -h "$R" | cut -f1))"
 umask 022
-docker tag nexara-api:latest nexara-api:prev && docker tag nexara-web:latest nexara-web:prev || alto 'no pude guardar la versión anterior; no toqué nada'
+docker tag nexara-api:latest nexara-api:prev && docker tag nexara-web:latest nexara-web:prev || { [ -z "$REGISTRO" ] || quitar_bajadas; alto 'no pude guardar la versión anterior; no toqué nada'; }
 regresar_imagenes() { docker tag nexara-api:prev nexara-api:latest; docker tag nexara-web:prev nexara-web:latest; }
 
-# 6. Construir las dos antes de tocar lo que está en vivo.
-git merge -q --ff-only "$NUEVO" || alto 'no pude avanzar el código'
-[ "$(git rev-parse HEAD)" = "$NUEVO" ] || alto 'el código no quedó en ese commit'
+# 6. Las dos imágenes listas antes de tocar lo que está en vivo: bajadas (--imagenes) o construidas aquí.
+git merge -q --ff-only "$NUEVO" || { [ -z "$REGISTRO" ] || quitar_bajadas; alto 'no pude avanzar el código'; }
+[ "$(git rev-parse HEAD)" = "$NUEVO" ] || { [ -z "$REGISTRO" ] || quitar_bajadas; alto 'el código no quedó en ese commit'; }
 export GIT_SHA=$NUEVO BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ) DOCKER_BUILDKIT=1
-for s in api web; do
-  if [ "$(usado)" -ge 90 ]; then
-    echo 'Disco al 90 % o más: vacío la caché de construcción'
-    docker builder prune -af > /dev/null
-  fi
-  [ "$(libre)" -ge 4 ] || { regresar_imagenes; alto "menos de 4 GB libres antes de construir $s; sigue la versión anterior"; }
-  echo "$(hora) Construyendo $s (tarda varios minutos)"
-  "${C[@]}" build "$s" > "$SALIDAS/publicar-${NUEVO:0:8}-$s.log" 2>&1 || {
-    tail -20 "$SALIDAS/publicar-${NUEVO:0:8}-$s.log"; regresar_imagenes; alto "no se construyó $s; sigue la versión anterior"
-  }
-done
+if [ -n "$REGISTRO" ]; then
+  for s in api web; do
+    docker tag "$REGISTRO/nexara-$s:$NUEVO" "nexara-$s:latest" || { regresar_imagenes; quitar_bajadas; alto "no pude dejar lista la imagen de $s; sigue la versión anterior"; }
+  done
+  quitar_bajadas # solo quita el nombre del registro; la imagen sigue como nexara-<servicio>:latest
+  echo "$(hora) Imágenes listas, sin compilar aquí"
+else
+  for s in api web; do
+    if [ "$(usado)" -ge 90 ]; then
+      echo 'Disco al 90 % o más: vacío la caché de construcción'
+      docker builder prune -af > /dev/null
+    fi
+    [ "$(libre)" -ge 4 ] || { regresar_imagenes; alto "menos de 4 GB libres antes de construir $s; sigue la versión anterior"; }
+    echo "$(hora) Construyendo $s (tarda varios minutos)"
+    "${C[@]}" build "$s" > "$SALIDAS/publicar-${NUEVO:0:8}-$s.log" 2>&1 || {
+      tail -20 "$SALIDAS/publicar-${NUEVO:0:8}-$s.log"; regresar_imagenes; alto "no se construyó $s; sigue la versión anterior"
+    }
+  done
+fi
 
 # 7. Migraciones. Solo se aceptan las que la versión anterior también soporta (se revisa antes de ponerlas en la línea).
 echo "$(hora) Migrando"

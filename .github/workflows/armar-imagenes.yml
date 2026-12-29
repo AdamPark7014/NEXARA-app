@@ -1,0 +1,107 @@
+name: Armar imágenes para publicar
+
+# Arma las imágenes de la API y de la web FUERA del servidor, para que publicar ya no compile ahí
+# (el servidor llegó al 95 % de disco y dos veces no cupo una publicación).
+#
+# - Solo corre a mano (Actions → «Armar imágenes para publicar» → Run workflow) y solo sobre un commit
+#   que ya está en main. No publica nada en producción: deja las imágenes guardadas en el registro de
+#   GitHub (ghcr.io) con el commit como etiqueta. Quien publica las baja con
+#   `deploy/publicar.sh <commit> --imagenes ghcr.io/<dueño>`.
+# - No usa secretos nuevos: entra al registro con el permiso propio de esta ejecución (GITHUB_TOKEN).
+# - La API no lleva ningún dato dentro: sus llaves las pone el servidor al arrancar.
+# - La web sí lleva dentro sus datos PÚBLICOS (dirección de la API, clave web de Maps, teléfono): son los
+#   mismos que cualquiera ve en el navegador. Se leen de las Variables del repositorio
+#   (Settings → Secrets and variables → Actions → Variables), con el mismo nombre que en
+#   deploy/.env.nexara: WEB_NEXT_PUBLIC_API_URL, WEB_NEXT_PUBLIC_SOCKET_URL, etc. NO van como Secrets.
+#   La imagen guarda una huella de esos datos y publicar.sh la compara con la del servidor: si no son
+#   iguales, no la usa.
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: 'Commit completo de main (40 letras y números)'
+        required: true
+        type: string
+
+# Sin permisos de más: leer el código y escribir paquetes.
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: armar-imagenes-${{ inputs.commit }}
+  cancel-in-progress: false
+
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 60
+
+jobs:
+  armar:
+    name: Armar ${{ matrix.servicio }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: true
+      matrix:
+        servicio: [api, web]
+    env:
+      COMMIT: ${{ inputs.commit }}
+      SERVICIO: ${{ matrix.servicio }}
+      WEB_NEXT_PUBLIC_API_URL: ${{ vars.WEB_NEXT_PUBLIC_API_URL }}
+      WEB_NEXT_PUBLIC_SOCKET_URL: ${{ vars.WEB_NEXT_PUBLIC_SOCKET_URL }}
+      WEB_NEXT_PUBLIC_BASE_URL: ${{ vars.WEB_NEXT_PUBLIC_BASE_URL }}
+      WEB_NEXT_PUBLIC_API_ASSET_ORIGIN: ${{ vars.WEB_NEXT_PUBLIC_API_ASSET_ORIGIN }}
+      WEB_NEXT_PUBLIC_ALLOW_CROSS_ORIGIN_API: ${{ vars.WEB_NEXT_PUBLIC_ALLOW_CROSS_ORIGIN_API }}
+      WEB_NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: ${{ vars.WEB_NEXT_PUBLIC_GOOGLE_MAPS_API_KEY }}
+      WEB_NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID: ${{ vars.WEB_NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID }}
+      WEB_NEXT_PUBLIC_WEB_PUSH_PUBLIC_KEY: ${{ vars.WEB_NEXT_PUBLIC_WEB_PUSH_PUBLIC_KEY }}
+      WEB_NEXT_PUBLIC_WEB_PUSH_CONSENT_MODE: ${{ vars.WEB_NEXT_PUBLIC_WEB_PUSH_CONSENT_MODE }}
+      WEB_NEXT_PUBLIC_GA_MEASUREMENT_ID: ${{ vars.WEB_NEXT_PUBLIC_GA_MEASUREMENT_ID }}
+      WEB_NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: ${{ vars.WEB_NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }}
+      WEB_NEXT_PUBLIC_BING_SITE_VERIFICATION: ${{ vars.WEB_NEXT_PUBLIC_BING_SITE_VERIFICATION }}
+      WEB_NEXT_PUBLIC_CONTACT_PHONE: ${{ vars.WEB_NEXT_PUBLIC_CONTACT_PHONE }}
+      WEB_NEXT_PUBLIC_CONTACT_EMAIL: ${{ vars.WEB_NEXT_PUBLIC_CONTACT_EMAIL }}
+      WEB_NEXT_PUBLIC_CITY: ${{ vars.WEB_NEXT_PUBLIC_CITY }}
+      WEB_NEXT_PUBLIC_STATE: ${{ vars.WEB_NEXT_PUBLIC_STATE }}
+    steps:
+      - name: Revisar el commit pedido
+        run: |
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Falta el commit completo (40 letras y números)."; exit 1; }
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: El commit está en main
+        run: |
+          git fetch -q origin main
+          git merge-base --is-ancestor "$COMMIT" origin/main || { echo "::error::Ese commit no está en main."; exit 1; }
+          [ "$(git rev-parse HEAD)" = "$COMMIT" ] || { echo "::error::El código no quedó en ese commit."; exit 1; }
+
+      - name: Datos públicos de la web
+        if: matrix.servicio == 'web'
+        run: |
+          [ -n "$WEB_NEXT_PUBLIC_API_URL" ] || { echo "::error::Faltan las Variables WEB_NEXT_PUBLIC_* del repositorio (Settings → Secrets and variables → Actions → Variables)."; exit 1; }
+          echo "HUELLA_WEB=$(env | bash deploy/huella-web.sh)" >> "$GITHUB_ENV"
+
+      - name: Entrar al registro de GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Armar y guardar la imagen
+        run: bash deploy/armar-imagen.sh "$SERVICIO" "$COMMIT" "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}" --subir | tee armar.log
+
+      - name: Resumen
+        if: always()
+        run: |
+          {
+            echo "### Imagen de $SERVICIO"
+            echo ""
+            echo '```'
+            grep -E '^(IMAGEN|HUELLA|TAMANO)=' armar.log 2>/dev/null || echo "No se armó."
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
