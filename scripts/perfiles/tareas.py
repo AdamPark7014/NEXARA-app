@@ -23,8 +23,9 @@ LIGAR = [("toca", r"^Elige la actividad"), ("toca", r"^Configurar el grabador")]
 # Al pedir, la que trae corriendo ya viene puesta; si no trae ninguna, se busca.
 LIGAR_AL_PEDIR = [("espera", "3"), ("si", r"^Elige la actividad"), ("espera", "3"), ("otra", r"^¿A qué actividad\?$", "toca", r"^(Configurar el grabador|Revisar el enlace|Lámina de accesos|Levantamiento del Plantel|Conciliar gastos)")]
 VIATICO = lambda motivo: MODULO("Viáticos") + [
-    ("abajo", r"^Pedir viático$"), ("escribe", r"^¿Cuánto\?$", "120"), *LIGAR_AL_PEDIR, ("toca", r"^Comidas$"),
-    ("escribe", r"^Motivo$", motivo), ("abajo", r"^Pedir viático$"), ("no", r"^¿Cuánto\?$"), ("ve", motivo)]
+    ("abajo", r"^Pedir viático$"), ("escribe", r"^¿Cuánto\?$", "120"),
+    # En el orden de la hoja: «Motivo» va arriba y el robot solo baja, no regresa.
+    ("escribe", r"^Motivo$", motivo), *LIGAR_AL_PEDIR, ("toca", r"^Comidas$"), ("abajo", r"^Pedir viático$"), ("no", r"^¿Cuánto\?$"), ("ve", motivo)]
 # Asignar sin que lo pidan: el «+» abre el menú o, con una sola opción, directo el formulario.
 ASIGNAR_VEHICULO = MODULO("Vehículos") + [
     ("toca", r"^(Agregar|Asignar vehículo)$"), ("si", r"^Asignar vehículo$", r"^Elige a la persona"), ("toca", r"^Elige a la persona"), ("toca", r"^Marco Ruiz"), ("no", r"^¿A quién\?$"),

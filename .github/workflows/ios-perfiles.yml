@@ -199,7 +199,7 @@ jobs:
           for f in "$HOME"/Library/Logs/DiagnosticReports/NexaraApp-*.ips; do
             [ -f "$f" ] || continue
             echo "== $(basename "$f")"; cierres=$((cierres+1))
-            tail -n +2 "$f" | jq -r '. as $r | (.exception | tostring), (.termination | tostring), (.asi | tostring), (.lastExceptionBacktrace // [] | .[:25][] | "  ex \($r.usedImages[.imageIndex].name // "?") \(.symbol // "?") \(.sourceFile // ""):\(.sourceLine // "")"), (.threads[.faultingThread].frames[:40][] | "  \($r.usedImages[.imageIndex].name // "?") \(.symbol // "?") \(.sourceFile // ""):\(.sourceLine // "")")' || head -c 4000 "$f"
+            tail -n +2 "$f" | jq -r '. as $r | (.exception | tostring), (.termination | tostring), (.asi | tostring), (.lastExceptionBacktrace // [] | .[:25][] | "  ex \($r.usedImages[.imageIndex].name // "?") \(.symbol // "?") \(.sourceFile // ""):\(.sourceLine // "")"), ("  hilo \(.faultingThread) \(.threads[.faultingThread].name // "") \(.threads[.faultingThread].queue // "")"), (.threads[.faultingThread].frames[:120][] | "  \($r.usedImages[.imageIndex].name // "?") \(.symbol // "?") \(.sourceFile // ""):\(.sourceLine // "")")' || head -c 4000 "$f"
           done
           [ "$cierres" -eq 0 ] || { echo "::error::La app se cerró sola $cierres veces"; exit 1; }
 

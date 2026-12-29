@@ -75,7 +75,13 @@ final class NxShellChrome: ObservableObject {
     /// iPad: el detalle que va a la derecha de la lista a la vista (`nxDetalle`).
     @Published private(set) var panel: NxPanelDerecho?
 
-    func ponerPanel(_ nuevo: NxPanelDerecho) { panel = nuevo }
+    /// Sin animación: la pila del panel nunca se estrena a media transición de la lista. En una corrida del iPad (29-12-2026) la app
+    /// se cerró al armar una pila de navegación; esta es la causa probable, no comprobada.
+    func ponerPanel(_ nuevo: NxPanelDerecho) {
+        var directo = Transaction(animation: nil)
+        directo.disablesAnimations = true
+        withTransaction(directo) { panel = nuevo }
+    }
 
     /// Solo lo quita quien lo puso: al cambiar de pantalla, la nueva aparece antes de que se vaya la anterior.
     func quitarPanel(_ token: UUID) {
