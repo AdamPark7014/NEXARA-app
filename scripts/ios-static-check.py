@@ -44,6 +44,11 @@ TOP_DECL = re.compile(
 # Un `extension X` sobre un tipo que no existe tampoco compila.
 EXT = re.compile(r'^extension\s+([A-Z]\w*)', re.M)
 
+# Las reglas puras se llaman por su nombre (`BandejaRules.linea(…)`). Si ese nombre no existe en iOS -- por ejemplo, porque
+# asi se llama en Android -- no compila, y antes solo se sabia tras media hora en GitHub (29-12-2026, `ActividadesRules`).
+REGLA_DECL = re.compile(r'\b(?:struct|class|enum|actor|protocol|typealias)\s+([A-Z]\w*(?:Rules|Reglas|Texto))\b')
+REGLA_USO = re.compile(r'(?<![\w.])([A-Z]\w*(?:Rules|Reglas|Texto))\s*\.\s*\w')
+
 # Tipos del sistema sobre los que si es legitimo extender.
 SYSTEM_TYPES = {
     'String', 'Int', 'Double', 'Bool', 'Date', 'Data', 'URL', 'Array', 'Set',
@@ -191,6 +196,8 @@ def analyze():
 
     desbalanceados = []
     async_let = []
+    reglas = set()
+    usos = collections.defaultdict(set)
 
     for path in files:
         with open(path, encoding='utf-8', errors='ignore') as handle:
@@ -208,6 +215,10 @@ def analyze():
             desbalanceados.append((rel(path), detalle))
         async_let += ['%s:%d' % (rel(path), linea_de(src, m.start()))
                       for m in re.finditer(r'\basync let\b', limpio)]
+
+        reglas.update(REGLA_DECL.findall(limpio))
+        for m in REGLA_USO.finditer(limpio):
+            usos[m.group(1)].add('%s:%d' % (rel(path), linea_de(src, m.start())))
 
         for modifiers, _kind, name in TOP_DECL.findall(src):
             file_scoped = 'private' in modifiers or 'fileprivate' in modifiers
@@ -251,6 +262,15 @@ def analyze():
                 'files': where,
                 'msg': "`extension %s` pero '%s' no se declara en el proyecto"
                        % (name, name),
+            })
+
+    for name, where in sorted(usos.items()):
+        if name not in reglas:
+            problems.append({
+                'kind': 'regla-inexistente',
+                'symbol': name,
+                'files': sorted(where),
+                'msg': "se usa '%s' pero no se declara en el proyecto" % name,
             })
 
     # Compila, pero cierra la app: con el Swift de Xcode 26 varios `async let` en una misma funcion pueden liberar su

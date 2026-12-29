@@ -84,7 +84,7 @@ enum BandejaRules {
     static func lineaPrevia(_ r: RevisionPendiente) -> String? {
         guard let p = r.prerevision else { return nil }
         if r.paraTi == false {
-            let jefe = ActividadesRules.nombreCorto(r.jefe)
+            let jefe = ActividadesTexto.nombreCorto(r.jefe)
             return jefe.isEmpty ? "La aprueba su jefe" : "La aprueba \(jefe)"
         }
         if estadoPrevio(r) == bien { return "Se ve bien, falta el visto bueno" }
