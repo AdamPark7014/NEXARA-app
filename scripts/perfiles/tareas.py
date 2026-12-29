@@ -28,7 +28,7 @@ VIATICO = lambda motivo: MODULO("Viáticos") + [
 # Asignar sin que lo pidan: el «+» abre el menú o, con una sola opción, directo el formulario.
 ASIGNAR_VEHICULO = MODULO("Vehículos") + [
     ("toca", r"^(Agregar|Asignar vehículo)$"), ("si", r"^Asignar vehículo$", r"^Elige a la persona"), ("toca", r"^Elige a la persona"), ("toca", r"^Marco Ruiz"), ("no", r"^¿A quién\?$"),
-    ("toca", r"^Vehículo(:|$)"), ("toca", r"^Toyota"), *LIGAR, ("abajo", r"^Asignar$"), ("no", r"^A quién$"), ("ve", r"queda apartado para Marco|^Marco Ruiz · regresa")]
+    ("toca", r"^Vehículo(:|$)"), ("toca", r"^Toyota"), *LIGAR, ("abajo", r"^Asignar$"), ("no", r"^A quién$"), ("ve", r"Marco Ruiz · (sale|regresa)")]
 ASIGNAR_HERRAMIENTA = MODULO("Herramientas") + [
     ("toca", r"^Asignar herramienta$"), ("toca", r"^Elige a la persona"), ("toca", r"^Marco Ruiz"), ("no", r"^¿A quién\?$"),
     ("toca", r"^Elige la herramienta"), ("escribe", r"^Nombre, modelo o serie$", "Taladro"), ("toca", r"^Taladro"), ("toca", r"^Listo$"),
@@ -128,7 +128,7 @@ TAREAS = {
     "gerencia": [
         # Ventas es de quien vende: dirección, el puesto de ventas o quien tenga «También vende».
         ("Registrar un prospecto", MODULO("Ventas") + [("toca", r"^Nuevo prospecto$"), ("escribe", r"^Nombre de la persona$", "Laura Campos"), ("escribe", r"^Empresa$", "Clinica Alba"), ("escribe", r"^Teléfono$", "2225550101"), ("abajo", r"^(Guardar|Registrar|Crear|Agregar)"), ("no", r"^Empresa$"), ("ve", r"Laura Campos|Clinica Alba")]),
-        ("Asignar un vehículo", ASIGNAR_VEHICULO),
+        ("Asignar un vehículo", ASIGNAR_VEHICULO + [("ve", r"Apartada para Marco Ruiz")]),
         ("Asignar una herramienta", ASIGNAR_HERRAMIENTA),
         ("Asignar un viático", ASIGNAR_VIATICO),
         ("Asignar material desde la actividad", ASIGNAR_EN_ACTIVIDAD(r"(^|· )Levantamiento del Plantel")),
