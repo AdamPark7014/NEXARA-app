@@ -113,6 +113,9 @@ struct VehiculosView: View {
         datos.activa == nil && datos.solicitudes.isEmpty && disponibles.isEmpty && datos.flotilla.isEmpty
     }
 
+    /// Cuántas veces se volvió a leer: la flotilla de dirección relee con ella.
+    @State private var vueltas = 0
+
     /// En demo, solo con `NEXARA_DEMO_CEO=1`: la persona ficticia sigue viendo las pantallas de campo.
     private var esDireccion: Bool {
         DemoMode.isActive ? DemoMode.inicioDireccion : CoreActivityRules.isCeoOrSuperAdmin(session.currentUser)
@@ -131,7 +134,7 @@ struct VehiculosView: View {
     var body: some View {
         Group {
             if esDireccion {
-                FlotillaDireccionView {
+                FlotillaDireccionView(vuelta: vueltas) {
                     if muestraRevision {
                         RevisionVehiculosAcceso(porRevisar: porRevisar)
                     }
@@ -541,6 +544,8 @@ struct VehiculosView: View {
         cargando = true
         do {
             datos = try await VehiculosRepository.shared.misVehiculos()
+            // La primera lectura coincide con la que la flotilla de dirección hace al abrir.
+            if cargado { vueltas += 1 }
             cargado = true
             error = nil
         } catch {

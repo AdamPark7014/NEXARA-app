@@ -364,6 +364,7 @@ fun VehiculosScreen(
                 },
                 onAviso = vm::avisar,
                 onAbrirHistorial = onOpenHistorial,
+                vuelta = state.vueltas,
             )
             NxSnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
         }

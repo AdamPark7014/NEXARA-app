@@ -7,8 +7,11 @@ import SwiftUI
 /// Va dentro del `NavigationStack` del shell. `encabezado` es la tarjeta de lo que él traiga, si trae algo.
 struct FlotillaDireccionView<Encabezado: View>: View {
     private let encabezado: Encabezado
+    /// Sube cada vez que la pantalla relee (asignar, prestar, regresar): la flotilla se lee por su cuenta y seguía diciendo «Disponible».
+    private let vuelta: Int
 
-    init(@ViewBuilder encabezado: () -> Encabezado) {
+    init(vuelta: Int = 0, @ViewBuilder encabezado: () -> Encabezado) {
+        self.vuelta = vuelta
         self.encabezado = encabezado()
     }
 
@@ -111,7 +114,7 @@ struct FlotillaDireccionView<Encabezado: View>: View {
         }
         .nxScreenBackground()
         .nxRecargable { await cargar() }
-        .task { await cargar() }
+        .task(id: vuelta) { await cargar() }
         .nxAbrirPrimero(vehiculos.first?.id) { _ in abierto = vehiculos.first }
         .nxDetalle(item: $abierto, id: { $0.id }, activo: !vehiculos.isEmpty, vacio: "Elige un vehículo", "Aquí ves su ficha sin perder la lista.") { vehiculo in
             FichaDireccionView(vehiculo: vehiculo)

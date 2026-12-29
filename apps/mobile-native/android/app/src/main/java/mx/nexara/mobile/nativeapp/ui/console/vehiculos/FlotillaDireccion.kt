@@ -221,9 +221,17 @@ internal fun FlotillaDireccionScreen(
     onAviso: (String) -> Unit = {},
     /** Abre el Historial de un vehículo (su id y su nombre como referencia); `null` = no se ofrece. */
     onAbrirHistorial: ((Long, String?) -> Unit)? = null,
+    /** Sube cada vez que la pantalla relee (asignar, prestar, regresar): la flotilla se lee por su cuenta y seguía diciendo «Disponible». */
+    vuelta: Int = 0,
 ) {
     val vm: FlotillaDireccionViewModel = viewModel()
     val state by vm.state.collectAsState()
+    var vista by remember { mutableStateOf(vuelta) }
+    LaunchedEffect(vuelta) {
+        // La primera lectura de la pantalla coincide con la que la flotilla ya hizo al abrir.
+        if (vuelta != vista && vista > 0) vm.cargar()
+        vista = vuelta
+    }
     var rechazando by remember { mutableStateOf<SolicitudVehiculoDto?>(null) }
 
     LaunchedEffect(state.aviso) {

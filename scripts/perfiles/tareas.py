@@ -160,6 +160,9 @@ def repetidas(lista, cual, veces):
             if not re.search(cual, nombre):
                 continue
             texto = next((p[2] for p in pasos if p[0] == "escribe"), None)
+            # Lo que se escribe para buscar algo que ya existe («Cable») no se cambia: no lo encontraría.
+            if texto and any(p[0] == "toca" and texto in p[1] for p in pasos):
+                texto = None
             otro = f"{texto} {chr(65 + n // 26)} {chr(65 + n % 26)}"
             salida.append((f"{nombre} {n + 1}", [tuple(x.replace(texto, otro) if texto else x for x in p) for p in pasos]))
     return salida
