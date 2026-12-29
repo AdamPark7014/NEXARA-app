@@ -519,6 +519,26 @@ internal fun Modifier.nxDesvaneceSiSigue(scroll: androidx.compose.foundation.Scr
     lienzo.restore()
 }
 
+/** Lo que sube bajo la hora se desvanece en vez de cortarse en seco a media letra (iPhone ya lo hacía). Va en la lista. */
+internal fun Modifier.nxDesvaneceArriba(lista: androidx.compose.foundation.lazy.LazyListState, hora: Dp = 0.dp): Modifier = drawWithContent {
+    if (!lista.canScrollBackward) {
+        drawContent()
+        return@drawWithContent
+    }
+    val lienzo = drawContext.canvas
+    lienzo.saveLayer(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height), androidx.compose.ui.graphics.Paint())
+    drawContent()
+    // Ya bajo la hora ([hora]: lo que ocupa la barra del sistema), donde se ve.
+    val y0 = hora.toPx()
+    val h = (y0 + NxMedidas.DegradadoCarrusel.toPx()).coerceAtMost(size.height)
+    drawRect(
+        brush = Brush.verticalGradient(colors = listOf(Color.Transparent, Color.Black), startY = y0, endY = h),
+        size = androidx.compose.ui.geometry.Size(size.width, h),
+        blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+    )
+    lienzo.restore()
+}
+
 /**
  * Saca un hijo del margen horizontal de su contenedor ([margen] por lado): la fila llega al borde de
  * la pantalla aunque la lista tenga relleno. El contenido se sigue alineando con el margen si se

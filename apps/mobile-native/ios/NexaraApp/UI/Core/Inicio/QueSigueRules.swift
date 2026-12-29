@@ -20,8 +20,8 @@ enum QueSigueRules {
         modulos.first { $0.webPath == href }
     }
 
-    /// Lo que ya debe la persona (recoger su vehículo, comprobar su viático), no una idea para llenar el rato.
-    static func esSuya(_ s: SugerenciaQueSigue) -> Bool { s.tipo == "viatico" || s.tipo == "vehiculo" }
+    /// Lo que ya debe la persona (recoger su vehículo, comprobar su viático, lo que espera a su puesto), no una idea para llenar el rato.
+    static func esSuya(_ s: SugerenciaQueSigue) -> Bool { s.tipo == "viatico" || s.tipo == "vehiculo" || s.tipo == "puesto" }
 
     /// Todo lo que ya es suyo: además, su actividad abierta y lo que anotó en sus pendientes.
     static func esTrabajoSuyo(_ s: SugerenciaQueSigue) -> Bool { esSuya(s) || s.tipo == "abierta" || s.tipo == "pendiente" }

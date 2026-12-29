@@ -18,6 +18,8 @@ import {
   normalizarTitulo,
   planDeSugerencia,
   sugerenciaDeDeposito,
+  sugerenciaDeTimbrar,
+  sugerenciasDeCoordinacion,
   sugerenciaParaAviso,
   type AreaDeTrabajo,
   type DatosQueSigue,
@@ -209,9 +211,43 @@ export class QueSigueService {
   async queSigue(viewer: Viewer, companyIdRaw: number | null) {
     const companyId = requireCompanyId(companyIdRaw);
     const [area, deposito] = await Promise.all([this.areaDe(viewer), this.porDepositar(viewer, companyId)]);
-    if (!area) return { aplica: deposito != null, area: null, sugerencias: deposito ? [deposito] : [], resumen: null };
+    const puesto = [...(deposito ? [deposito] : []), ...(await this.delPuesto(viewer, companyId, area))];
+    if (!area) return { aplica: puesto.length > 0, area: null, sugerencias: puesto.slice(0, MAX_SUGERENCIAS), resumen: null };
     const { sugerencias, resumen } = armarSugerencias(await this.datos(viewer, companyId, area, new Date()));
-    return { aplica: true as const, area, sugerencias: deposito ? [deposito, ...sugerencias].slice(0, MAX_SUGERENCIAS) : sugerencias, resumen };
+    return { aplica: true as const, area, sugerencias: [...puesto, ...sugerencias].slice(0, MAX_SUGERENCIAS), resumen };
+  }
+
+  /** Lo que espera a su puesto: a quien lleva vehículos y viáticos, y a la contadora. Su Inicio no decía nada de su trabajo. */
+  private async delPuesto(viewer: Viewer, companyId: number, area: AreaDeTrabajo | null, ahora = new Date()): Promise<Sugerencia[]> {
+    if (viewer.roleKey === ROLES.COORD_ADMIN) {
+      return this.seguro([] as Sugerencia[], async () => {
+        const hoy = workDateKey(ahora);
+        const [prestamos, sinComprobar] = await Promise.all([
+          this.prisma.vehicleControl.findMany({
+            where: { companyId, estatusAprobacion: 'Aprobado', entregaEstatus: { in: ['Pendiente', 'En uso'] } },
+            take: 500,
+            select: { entregaEstatus: true, fechaInicioAprobada: true, fechaFinAprobada: true },
+          }),
+          pagadosSinCubrir(this.prisma, companyId),
+        ]);
+        const fuera = prestamos.filter((p) => p.entregaEstatus === 'En uso');
+        // Vencido sin recogerse ya no sale: no se le pide entregarlo.
+        const salen = prestamos.filter((p) => p.entregaEstatus === 'Pendiente' && p.fechaInicioAprobada && workDateKey(p.fechaInicioAprobada) <= hoy && (!p.fechaFinAprobada || p.fechaFinAprobada > ahora));
+        return sugerenciasDeCoordinacion({
+          salen: salen.length,
+          fuera: fuera.length,
+          tarde: fuera.filter((p) => p.fechaFinAprobada && p.fechaFinAprobada < ahora).length,
+          sinComprobar: sinComprobar.length,
+        });
+      });
+    }
+    if (area === 'contabilidad') {
+      return this.seguro([] as Sugerencia[], async () => {
+        const s = sugerenciaDeTimbrar(await this.prisma.invoice.count({ where: { companyId, deletedAt: null, isCancelled: false, type: 'ACCOUNTS_RECEIVABLE', status: 'DRAFT' } }));
+        return s ? [s] : [];
+      });
+    }
+    return [];
   }
 
   /** Lo autorizado que espera depósito, solo para coordinación administrativa: su Inicio decía «Sin actividades» con dinero por mandar. */

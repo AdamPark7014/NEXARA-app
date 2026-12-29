@@ -43,6 +43,7 @@ class QueSigueRulesTest {
     fun loQueDebeAbreSuModuloSiLoTiene() {
         val vehiculo = SugerenciaDto(clave = "vehiculo:7", tipo = "vehiculo", accion = "abrir", href = "/erp/vehiculos")
         assertTrue(QueSigueRules.esSuya(vehiculo))
+        assertTrue(QueSigueRules.esSuya(SugerenciaDto(clave = "puesto:timbrar", tipo = "puesto")))
         assertEquals(QueSigueRules.Boton.ABRIR_MODULO, QueSigueRules.botonDe(vehiculo, listOf(CoreExtraModule.VEHICULOS)))
         assertEquals(QueSigueRules.Boton.NINGUNO, QueSigueRules.botonDe(vehiculo, listOf(CoreExtraModule.VIATICOS)))
         assertFalse(QueSigueRules.esSuya(SugerenciaDto(clave = "fija:escritorio", tipo = "fija")))

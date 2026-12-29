@@ -19,8 +19,8 @@ object QueSigueRules {
     /** El módulo del teléfono que abre la liga («/erp/vehiculos»); una pantalla más adentro que solo está en la web, no. */
     fun moduloDe(href: String?, modulos: List<CoreExtraModule>): CoreExtraModule? = modulos.firstOrNull { it.webPath == href }
 
-    /** Lo que ya debe la persona (recoger su vehículo, comprobar su viático), no una idea para llenar el rato. */
-    fun esSuya(s: SugerenciaDto): Boolean = s.tipo == "viatico" || s.tipo == "vehiculo"
+    /** Lo que ya debe la persona (recoger su vehículo, comprobar su viático, lo que espera a su puesto), no una idea para llenar el rato. */
+    fun esSuya(s: SugerenciaDto): Boolean = s.tipo == "viatico" || s.tipo == "vehiculo" || s.tipo == "puesto"
 
     /** Todo lo que ya es suyo: además, su actividad abierta y lo que anotó en sus pendientes. */
     fun esTrabajoSuyo(s: SugerenciaDto): Boolean = esSuya(s) || s.tipo == "abierta" || s.tipo == "pendiente"

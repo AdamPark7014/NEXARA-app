@@ -35,6 +35,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
@@ -58,6 +60,7 @@ import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.ui.semantics.Role
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxDesvaneceArriba
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import mx.nexara.mobile.nativeapp.ui.enterprise.Button
@@ -275,8 +278,10 @@ fun InicioScreen(
         // Fase 0 del Inicio premium: el fondo de página con dos luces suaves arriba (en vez del gris liso).
         modifier = Modifier.fillMaxSize().nxFondoProfundo(),
     ) {
+        val lista = androidx.compose.foundation.lazy.rememberLazyListState()
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            state = lista,
+            modifier = Modifier.fillMaxSize().nxDesvaneceArriba(lista, androidx.compose.foundation.layout.WindowInsets.statusBars.asPaddingValues().calculateTopPadding()),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones),
         ) {

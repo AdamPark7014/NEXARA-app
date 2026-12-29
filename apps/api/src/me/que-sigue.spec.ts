@@ -10,6 +10,8 @@ import {
   normalizarTitulo,
   planDeSugerencia,
   sugerenciaDeDeposito,
+  sugerenciaDeTimbrar,
+  sugerenciasDeCoordinacion,
   sugerenciaParaAviso,
   type DatosQueSigue,
 } from './que-sigue';
@@ -210,6 +212,26 @@ describe('lo que espera depósito', () => {
       titulo: 'Depositar 2 viáticos',
       detalle: 'Ya autorizados · suman $1,000',
     });
+  });
+});
+
+describe('lo que espera a cada puesto', () => {
+  it('vehículos: primero lo que no ha vuelto, luego lo que sale hoy', () => {
+    expect(sugerenciasDeCoordinacion({ salen: 0, fuera: 0, tarde: 0, sinComprobar: 0 })).toEqual([]);
+    expect(sugerenciasDeCoordinacion({ salen: 2, fuera: 1, tarde: 0, sinComprobar: 0 })).toMatchObject([
+      { tipo: 'vehiculo', titulo: '2 vehículos por entregar hoy', detalle: '1 anda fuera', href: '/erp/vehiculos' },
+    ]);
+    expect(sugerenciasDeCoordinacion({ salen: 1, fuera: 2, tarde: 1, sinComprobar: 3 })).toMatchObject([
+      { titulo: '1 vehículo no ha regresado', detalle: 'Ya pasó su hora · 1 por entregar hoy · 1 anda fuera' },
+      { tipo: 'viatico', titulo: '3 viáticos por comprobar', href: '/erp/finance/viatics' },
+    ]);
+    expect(sugerenciasDeCoordinacion({ salen: 0, fuera: 1, tarde: 0, sinComprobar: 0 })).toMatchObject([{ titulo: '1 vehículo anda fuera', detalle: null }]);
+  });
+
+  it('a la contadora, lo que falta timbrar', () => {
+    expect(sugerenciaDeTimbrar(0)).toBeNull();
+    expect(sugerenciaDeTimbrar(1)).toMatchObject({ titulo: '1 factura por timbrar', detalle: 'Está hecha y no tiene folio fiscal.', href: '/erp/invoicing' });
+    expect(sugerenciaDeTimbrar(4)).toMatchObject({ titulo: '4 facturas por timbrar', detalle: 'Están hechas y no tienen folio fiscal.' });
   });
 });
 

@@ -83,7 +83,7 @@ export const LISTA_FIJA: Record<AreaDeTrabajo, Fija[]> = {
   oficina: [{ clave: 'archivo', titulo: 'Ordenar y archivar papeles', minutos: 30 }, ESCRITORIO],
 };
 
-export type TipoSugerencia = 'abierta' | 'viatico' | 'vehiculo' | 'pendiente' | 'cotizacion' | 'contacto' | 'revisar' | 'obra' | 'banco' | 'seguir' | 'fija';
+export type TipoSugerencia = 'abierta' | 'viatico' | 'vehiculo' | 'pendiente' | 'cotizacion' | 'contacto' | 'revisar' | 'obra' | 'banco' | 'seguir' | 'fija' | 'puesto';
 
 export type Sugerencia = {
   /** Con ella «Empezar» vuelve a buscar la sugerencia: el navegador no decide qué se crea. */
@@ -370,6 +370,37 @@ export function sugerenciaDeDeposito(porPagar: Array<{ id: number; persona: stri
     href: '/erp/finance/viatics',
     aviso: { title: titulo, message: `${detalle}. Ya están autorizados.` },
   };
+}
+
+/** Lo que espera a quien lleva vehículos y viáticos (coordinación administrativa): lo que sale, lo que no ha vuelto y lo que falta comprobar. */
+export function sugerenciasDeCoordinacion(d: { salen: number; fuera: number; tarde: number; sinComprobar: number }): Sugerencia[] {
+  const lista: Sugerencia[] = [];
+  if (d.salen + d.fuera > 0) {
+    const titulo = d.tarde > 0
+      ? d.tarde === 1 ? '1 vehículo no ha regresado' : `${d.tarde} vehículos no han regresado`
+      : d.salen > 0
+        ? d.salen === 1 ? '1 vehículo por entregar hoy' : `${d.salen} vehículos por entregar hoy`
+        : d.fuera === 1 ? '1 vehículo anda fuera' : `${d.fuera} vehículos andan fuera`;
+    const enTiempo = d.fuera - d.tarde;
+    const detalle = [
+      d.tarde > 0 && 'Ya pasó su hora',
+      d.tarde > 0 && d.salen > 0 && `${d.salen} por entregar hoy`,
+      enTiempo > 0 && (d.tarde > 0 || d.salen > 0) && (enTiempo === 1 ? '1 anda fuera' : `${enTiempo} andan fuera`),
+    ].filter(Boolean).join(' · ') || null;
+    lista.push({ clave: 'puesto:vehiculos', tipo: 'vehiculo', titulo, detalle, accion: 'abrir', href: '/erp/vehiculos', aviso: { title: titulo, message: detalle ?? 'Míralo en Vehículos.' } });
+  }
+  if (d.sinComprobar > 0) {
+    const titulo = d.sinComprobar === 1 ? '1 viático por comprobar' : `${d.sinComprobar} viáticos por comprobar`;
+    lista.push({ clave: 'puesto:comprobar', tipo: 'viatico', titulo, detalle: 'Ya se depositaron y faltan tickets.', accion: 'abrir', href: '/erp/finance/viatics', aviso: { title: titulo, message: 'Ya se depositaron y faltan tickets.' } });
+  }
+  return lista;
+}
+
+/** A la contadora: las facturas hechas que nadie ha timbrado. */
+export function sugerenciaDeTimbrar(cuantas: number): Sugerencia | null {
+  if (cuantas <= 0) return null;
+  const titulo = cuantas === 1 ? '1 factura por timbrar' : `${cuantas} facturas por timbrar`;
+  return { clave: 'puesto:timbrar', tipo: 'puesto', titulo, detalle: `${cuantas === 1 ? 'Está hecha y no tiene' : 'Están hechas y no tienen'} folio fiscal.`, accion: 'abrir', href: '/erp/invoicing', aviso: { title: titulo, message: 'Míralas en Facturación.' } };
 }
 
 /** Lo que va a crear «Empezar» con esta clave. Sale de los datos del servidor, nunca del navegador. */
