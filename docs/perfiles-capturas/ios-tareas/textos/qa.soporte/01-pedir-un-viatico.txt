@@ -1,45 +1,24 @@
-Módulos
-Viáticos
-Viáticos
+Asa de la hoja
 Pedir viático
-Por aprobar: 1. $120.00. Project manager y luego Dirección
-Por aprobar, Project manager y luego Dirección, 1, $120.00
-Por aprobar
-Project manager y luego Dirección
-1
-$120.00
-Por comprobar: 1. $260.00. Te toca 1
-Por comprobar, Te toca 1, 1, $260.00
-Por comprobar
-Te toca 1
-1
-$260.00
-Todos
-Pasaje a la bodega. $120.00. Operativo. Por aprobar. Por aprobar
-Pasaje a la bodega
-Operativo · Comidas · 28 dic
-Por aprobar
-$120.00
-Taxi con equipo. $260.00. Operativo. Por comprobar. Pagado · falta comprobar. Comprobado $0.00 de $260.00 · Falta $260.00
-Taxi con equipo
-Operativo · Transporte · 28 dic
-Por comprobar
-Comprobado $0.00 de $260.00 · Falta $260.00
-$260.00
-Comprobar Taxi con equipo
-Inicio
-Inicio
-Inicio
-Actividades, 1 pendiente
-1, Actividades
-1
-Actividades
-Chat
-Chat
-Chat
-Asistencia
-Asistencia
-Asistencia
-Módulos
-Módulos
-Módulos
+Cancelar
+Lo que necesitas, con centavos.
+Actividad
+Revisar el enlace del Plantel Norte, Cámaras Plantel Norte · Ana Solís · mar 29 dic · AN-0004
+Revisar el enlace del Plantel Norte
+Cámaras Plantel Norte · Ana Solís · mar 29 dic · AN-0004
+Fuera de la ciudad
+Agrega hospedaje y casetas.
+Tipo de gasto
+Comidas
+Gasolina
+Herramienta y material
+Transporte
+Otros
+Foto del ticket (opcional)
+Tomar foto del ticket
+Tomar foto del ticket
+Solo si ya gastaste. Si no, súbelo cuando compruebes.
+Lo autorizan project manager y dirección. Sin señal, se guarda y se manda solo.
+Escribe el motivo
+Pedir viático
+Dictar

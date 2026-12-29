@@ -50,9 +50,9 @@ Acta de entrega
 Sube el acta o documento de entrega.
 Resumen
 Inicio
-28 dic
+29 dic
 Entrega
-28 dic
+29 dic
 Para cerrar el proyecto
 0 de 2 · no se puede cerrar con pendientes
 Todas las actividades cerradas, pendiente, Todavía no hay actividades
@@ -61,11 +61,3 @@ Todavía no hay actividades
 Acta de entrega firmada, pendiente, Súbela en Documentos
 Acta de entrega firmada
 Súbela en Documentos
-Equipo y su papel
-Diego Santillán, Encargado de proyectos, Responsable
-DS
-Diego Santillán
-Encargado de proyectos
-Responsable
-Agregar persona
-Agregar persona

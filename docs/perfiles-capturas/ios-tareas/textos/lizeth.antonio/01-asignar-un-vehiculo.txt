@@ -3,10 +3,10 @@ Vehículos
 Vehículos
 Agregar
 Te toca decidir
-Chevrolet Tornado · TSK-77-20. Pablo Nieto · 28 dic 15:46 a 20:40 · Llevar cámaras y escalera
-Chevrolet Tornado · TSK-77-20, Pablo Nieto · 28 dic 15:46 a 20:40 · Llevar cámaras y escalera, Ver o rechazar
+Chevrolet Tornado · TSK-77-20. Pablo Nieto · 29 dic 16:12 a 21:06 · Llevar cámaras y escalera · Libre en esas fechas
+Chevrolet Tornado · TSK-77-20, Pablo Nieto · 29 dic 16:12 a 21:06 · Llevar cámaras y escalera, Ver o rechazar
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 28 dic 15:46 a 20:40 · Llevar cámaras y escalera
+Pablo Nieto · 29 dic 16:12 a 21:06 · Llevar cámaras y escalera
 Ver o rechazar
 Aprobar Chevrolet Tornado · TSK-77-20
 Revisión de vehículos. Sin daños por revisar
@@ -14,24 +14,19 @@ Revisión
 Sin daños por revisar
 Prestados y apartados
 Asignar
-Nissan NP300 blanca, Ana Solís · regresa hoy, 19:40, Estado: Por recoger
+Nissan NP300 blanca, Ana Solís · sale hoy, 16:12, Estado: Por recoger
 Nissan NP300 blanca
-Ana Solís · regresa hoy, 19:40
+Ana Solís · sale hoy, 16:12
 Por recoger
-Toyota Hilux gris, Marco Ruiz · regresa hoy, 18:00, Estado: Por recoger
+Toyota Hilux gris, Marco Ruiz · sale hoy, 16:30, Estado: Por recoger
 Toyota Hilux gris
-Marco Ruiz · regresa hoy, 18:00
+Marco Ruiz · sale hoy, 16:30
 Por recoger
 Mantenimiento y papeles, Servicios, seguro, verificación y datos de la unidad
 Mantenimiento y papeles
 Servicios, seguro, verificación y datos de la unidad
 Disponibles · 0
-Las que hay ya están apartadas
-Apartadas · 1
-Chevrolet Tornado, TSK-77-20, Estado: Ya la pidieron
-Chevrolet Tornado
-TSK-77-20
-Ya la pidieron
+Las que hay ya están pedidas
 Inicio
 Inicio
 Inicio

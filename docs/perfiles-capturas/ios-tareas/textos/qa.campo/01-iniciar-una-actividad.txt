@@ -1,33 +1,5 @@
-Actividades
-Detalle de actividad
-Detalle de actividad
-Configurar el grabador
-En curso
-Actividad · Folio AN-0002
-Detalle
-Evidencias
-Historial
-Indicaciones generales, Dejar el área limpia y tomar foto de cada equipo.
-Indicaciones generales
-Dejar el área limpia y tomar foto de cada equipo.
-Empezar
-Empezar
-lun 28 dic, 14:57
-Evidencia de lo que hiciste
-2
-Evidencia de lo que hiciste
-Documentos
-PDF, Excel, Word o PowerPoint
-Aún no hay archivos
-Adjuntar foto
-Adjuntar foto
-Formulario
-3
-Formulario
-Terminar
-4
-Terminar
-Adjuntar archivo
-Adjuntar archivo
+Cancelar
+Tu foto de entrada
+No hay cámara disponible en este dispositivo.
 Tomar foto
-Pausar
+Usar cámara frontal

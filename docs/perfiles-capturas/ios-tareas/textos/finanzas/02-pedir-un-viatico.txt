@@ -1,35 +1,24 @@
-Módulos
-Viáticos
-Viáticos
+Asa de la hoja
 Pedir viático
-Por aprobar: 1. $120.00. Project manager y luego Dirección
-Por aprobar, Project manager y luego Dirección, 1, $120.00
-Por aprobar
-Project manager y luego Dirección
-1
-$120.00
-Todos
-Mensajeria. $120.00. Operativo. Por aprobar. Por aprobar
-Mensajeria
-Operativo · Comidas · 28 dic
-Por aprobar
-$120.00
-Míos
-Solicitudes
-Reporte
-Inicio
-Inicio
-Inicio
-Actividades, 1 pendiente
-1, Actividades
-1
-Actividades
-Chat
-Chat
-Chat
-Asistencia
-Asistencia
-Asistencia
-Módulos
-Módulos
-Módulos
+Cancelar
+Lo que necesitas, con centavos.
+Actividad
+Conciliar gastos de la semana, mar 29 dic · AN-0010
+Conciliar gastos de la semana
+mar 29 dic · AN-0010
+Fuera de la ciudad
+Agrega hospedaje y casetas.
+Tipo de gasto
+Comidas
+Gasolina
+Herramienta y material
+Transporte
+Otros
+Foto del ticket (opcional)
+Tomar foto del ticket
+Tomar foto del ticket
+Solo si ya gastaste. Si no, súbelo cuando compruebes.
+Lo autorizan project manager y dirección. Sin señal, se guarda y se manda solo.
+Escribe el motivo
+Pedir viático
+Dictar

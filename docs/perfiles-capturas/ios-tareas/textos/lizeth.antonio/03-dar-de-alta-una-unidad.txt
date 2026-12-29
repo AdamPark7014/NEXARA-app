@@ -7,13 +7,13 @@ Revisión
 Sin daños por revisar
 Prestados y apartados
 Asignar
-Nissan NP300 blanca, Ana Solís · regresa hoy, 19:40, Estado: Por recoger
+Nissan NP300 blanca, Ana Solís · sale hoy, 16:12, Estado: Por recoger
 Nissan NP300 blanca
-Ana Solís · regresa hoy, 19:40
+Ana Solís · sale hoy, 16:12
 Por recoger
-Toyota Hilux gris, Marco Ruiz · regresa hoy, 18:00, Estado: Por recoger
+Toyota Hilux gris, Marco Ruiz · sale hoy, 16:30, Estado: Por recoger
 Toyota Hilux gris
-Marco Ruiz · regresa hoy, 18:00
+Marco Ruiz · sale hoy, 16:30
 Por recoger
 Mantenimiento y papeles, Servicios, seguro, verificación y datos de la unidad
 Mantenimiento y papeles
@@ -23,7 +23,7 @@ Toca una para sacarla o pedirla
 Ford Ranger gris, TRX-10-22
 Ford Ranger gris
 TRX-10-22
-Apartadas · 1
+Pedidas, sin autorizar · 1
 Chevrolet Tornado, TSK-77-20, Estado: Ya la pidieron
 Chevrolet Tornado
 TSK-77-20
