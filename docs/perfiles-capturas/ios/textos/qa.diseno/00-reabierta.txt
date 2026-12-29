@@ -11,7 +11,6 @@ Lámina de accesos para el cliente
 AN-0008
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
-Sigue: Empezar
 Iniciar
 Iniciar
 Accesos rápidos
@@ -22,15 +21,15 @@ Pedir viático
 Pedir viático
 Cargar gasolina
 Cargar gasolina
-Sacar vehículo
-Sacar vehículo
+Pedir vehículo
+Pedir vehículo
 Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 14:51
+En jornada desde 22:36
 GPS activo
-50 min
+48 min
 hoy
 Comida
 Comida

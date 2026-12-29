@@ -1,10 +1,13 @@
 Módulos
 Centro de control
 Centro de control
-Actualizado 28 dic, 15:07
-por corregir: 4
-4
-por corregir
+Actualizado 28 dic, 22:50
+temas por corregir: 5
+5
+temas por corregir
+con falla: 1
+1
+con falla
 Aprobaciones detenidas
 Ninguna pasó de su plazo
 Los recordatorios de lo que espera aprobación están apagados. Cuenta solo horas de trabajo.
@@ -15,6 +18,9 @@ Importante · Personal
 6 personas con un rol que no coincide con su puesto, Importante · Personal
 6 personas con un rol que no coincide con su puesto
 Importante · Personal
+1 actividad abierta dura más de un día o no cabe en una jornada, Por revisar · Actividades
+1 actividad abierta dura más de un día o no cabe en una jornada
+Por revisar · Actividades
 1 actividad finalizada con evidencia sin aprobar, Por revisar · Actividades
 1 actividad finalizada con evidencia sin aprobar
 Por revisar · Actividades

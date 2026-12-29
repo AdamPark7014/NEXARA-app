@@ -11,7 +11,6 @@ Configurar el grabador
 AN-0002
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
-Sigue: Empezar
 Iniciar
 Iniciar
 Accesos rápidos
@@ -22,19 +21,12 @@ Pedir viático
 Pedir viático
 Cargar gasolina
 Cargar gasolina
-Sacar vehículo
-Sacar vehículo
+Pedir vehículo
+Pedir vehículo
 Tu día
 Tu meta de hoy
 1 de 2 actividades hechas
 50 %
-En jornada desde 13:40
-GPS activo
-3 min
-hoy
-Comida
-Comida
-Terminar jornada
 Tu lugar, Sin lugar aún
 Tu lugar
 Sin lugar aún

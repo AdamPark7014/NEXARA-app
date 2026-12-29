@@ -9,11 +9,11 @@ Vehículo
 Actividad
 Elige la actividad
 Elige la actividad
-Sale: 28 dic, 14:00
-28 dic, 14:00
+Sale: 28 dic, 23:00
+28 dic, 23:00
 Sale
-Regresa: 28 dic, 18:00
-28 dic, 18:00
+Regresa: 29 dic, 18:00
+29 dic, 18:00
 Regresa
 Elige a la persona.
 Asignar

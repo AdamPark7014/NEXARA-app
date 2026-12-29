@@ -4,7 +4,7 @@ Cancelar
 Foto del ticket
 Tomar foto del ticket
 Tomar foto del ticket
-Obligatoria: sin ella el gasto no se puede deducir.
+Obligatoria. Para deducirlo hace falta, además, su factura.
 Pesos, con IVA incluido.
 ¿En qué se gastó?
 Categoría

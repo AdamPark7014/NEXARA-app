@@ -11,7 +11,6 @@ Revisar el enlace del Plantel Norte
 AN-0004
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
-Sigue: Foto de inicio
 Iniciar
 Iniciar
 Te toca
@@ -29,15 +28,15 @@ Pedir viático
 Pedir viático
 Cargar gasolina
 Cargar gasolina
-Sacar vehículo
-Sacar vehículo
+Pedir vehículo
+Pedir vehículo
 Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 14:51
+En jornada desde 22:36
 GPS activo
-42 min
+40 min
 hoy
 Comida
 Comida
