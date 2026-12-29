@@ -172,6 +172,17 @@ final class AlmacenVehiculosReglasTests: XCTestCase {
         )
     }
 
+    func testEstadoDeAsignacion_pasadaLaHoraDiceSinRecoger() {
+        let nueve = Date(timeIntervalSince1970: 1_798_556_400)
+        XCTAssertFalse(FlotillaRules.sinRecoger(inicio: nueve, ahora: nueve.addingTimeInterval(600)))
+        XCTAssertTrue(FlotillaRules.sinRecoger(inicio: nueve, ahora: nueve.addingTimeInterval(960)))
+        XCTAssertFalse(FlotillaRules.sinRecoger(inicio: nil, ahora: nueve))
+        XCTAssertEqual(
+            FlotillaRules.estadoDeAsignacion(requiereSalida: true, requiereDevolucion: false, sinRecoger: true),
+            FlotillaRules.EstadoMostrado(texto: "Sin recoger", tono: .aviso)
+        )
+    }
+
     func testEstadoDeUnidad_unaLibreDiceDisponible() throws {
         let libre = try vehiculo(#"{"id":12,"nombre":"Nissan NP300","placas":"DEM-456-B","estatus":"Disponible","disponible":true}"#)
         let estado = FlotillaRules.estadoDeUnidad(libre, solicitudes: [])

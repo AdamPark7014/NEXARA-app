@@ -775,7 +775,10 @@ private struct AsignacionActivaCard: View {
 
     /// El chip dice el estado real del vehículo («En uso»), no de dónde vino («Solicitud»).
     private var estado: FlotillaRules.EstadoMostrado {
-        FlotillaRules.estadoDeAsignacion(requiereSalida: activa.requiereSalida, requiereDevolucion: activa.requiereDevolucion)
+        FlotillaRules.estadoDeAsignacion(
+            requiereSalida: activa.requiereSalida, requiereDevolucion: activa.requiereDevolucion,
+            sinRecoger: FlotillaRules.sinRecoger(inicio: PrestamosReglas.instante(activa.inicio), ahora: NxClock.now)
+        )
     }
 
     private var salidaRequest: ChecklistRequest {

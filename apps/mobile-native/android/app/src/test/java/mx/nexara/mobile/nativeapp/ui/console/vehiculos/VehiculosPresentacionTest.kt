@@ -18,6 +18,16 @@ class VehiculosPresentacionTest {
     }
 
     @Test
+    fun `pasada la hora de salida dice sin recoger`() {
+        val nueve = java.time.Instant.parse("2026-12-29T15:00:00Z")
+        assertEquals(false, FlotillaRules.sinRecoger(nueve, nueve.plusSeconds(10 * 60L)))
+        assertEquals(true, FlotillaRules.sinRecoger(nueve, nueve.plusSeconds(16 * 60L)))
+        assertEquals(false, FlotillaRules.sinRecoger(null, nueve))
+        assertEquals("Sin recoger", FlotillaRules.estadoDeAsignacion(pideSalida = true, pideDevolucion = false, sinRecoger = true))
+        assertEquals("En uso", FlotillaRules.estadoDeAsignacion(pideSalida = false, pideDevolucion = true, sinRecoger = true))
+    }
+
+    @Test
     fun `los kilometros llevan coma de miles`() {
         assertEquals("48,210 km", NxFormatoCampo.km(48210.0))
         assertEquals("48,210 km", FlotillaRules.km(48210.0))

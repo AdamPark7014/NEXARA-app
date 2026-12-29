@@ -95,9 +95,11 @@ object PasosViaticosRules {
     fun inicial(resumen: List<Resumen>): Paso? = resumen.firstOrNull { it.teTocan > 0 }?.paso
 
     /** Si la pantalla abre en «Solicitudes»: algo de los demás le espera a quien mira, o lo suyo está vacío y lo de su gente no. */
-    fun abreEnSolicitudes(mios: List<ViaticoDto>, delEquipo: List<ViaticoDto>, quien: Quien, hayPorFacturar: Boolean = false): Boolean =
-        // Quien factura y no tiene nada que atender abre en lo que le falta por facturar, no en lo que resuelven otros.
-        inicial(resumen(delEquipo, quien)) != null || (mios.isEmpty() && delEquipo.isNotEmpty() && !hayPorFacturar)
+    fun abreEnSolicitudes(mios: List<ViaticoDto>, delEquipo: List<ViaticoDto>, quien: Quien): Boolean =
+        algoLeEspera(delEquipo, quien) || (mios.isEmpty() && delEquipo.isNotEmpty())
+
+    /** Algo de los demás espera a quien mira. */
+    fun algoLeEspera(delEquipo: List<ViaticoDto>, quien: Quien): Boolean = inicial(resumen(delEquipo, quien)) != null
 
     /** Los de un paso (todos sin paso), primero los que le tocan a quien mira. */
     fun enPaso(lista: List<ViaticoDto>, paso: Paso?, quien: Quien): List<ViaticoDto> =

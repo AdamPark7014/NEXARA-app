@@ -110,6 +110,7 @@ fun ViaticosScreen(
     // Sin viáticos propios, «Míos» no dice nada: quien factura abre en lo que le falta por facturar.
     val actual = elegida?.takeIf { it in pestanas }
         ?: Pestana.FACTURAR.takeIf { it in pestanas && state.mios.isEmpty() }
+        ?: Pestana.EQUIPO.takeIf { it in pestanas && PasosViaticosRules.abreEnSolicitudes(state.mios, state.delEquipo, state.quien) }
         ?: pestanas.first()
     /** Cuántos ha pedido desde aquí: cada uno vuelve a abrir la lista en «Todos». */
     var pedidos by rememberSaveable { mutableStateOf(0) }
@@ -131,7 +132,8 @@ fun ViaticosScreen(
     // Quien atiende abre en lo que le espera. Se decide una vez, al leer del servidor: al resolver el último no lo mueve de pestaña.
     LaunchedEffect(state.loading) {
         if (state.loading || elegida != null || state.vacio) return@LaunchedEffect
-        elegida = if (hayEquipo && PasosViaticosRules.abreEnSolicitudes(state.mios, state.delEquipo, state.quien, porFacturar.isNotEmpty())) Pestana.EQUIPO else pestanas.first().takeIf { state.mios.isNotEmpty() }
+        // Sin nada propio ni nada que le espere no se fija: «Por facturar» llega después y es lo suyo de quien factura.
+        elegida = if (hayEquipo && PasosViaticosRules.algoLeEspera(state.delEquipo, state.quien)) Pestana.EQUIPO else pestanas.first().takeIf { state.mios.isNotEmpty() }
     }
 
     val base = if (enEquipo) state.delEquipo else state.mios

@@ -259,10 +259,17 @@ enum FlotillaRules {
 
     /// El vehículo que traigo: «En uso» si ya salió y falta regresarlo; «Por recoger» si
     /// todavía falta la salida.
-    static func estadoDeAsignacion(requiereSalida: Bool, requiereDevolucion: Bool) -> EstadoMostrado {
+    static func estadoDeAsignacion(requiereSalida: Bool, requiereDevolucion: Bool, sinRecoger: Bool = false) -> EstadoMostrado {
         if requiereDevolucion { return EstadoMostrado(texto: textoEnUso, tono: .marca) }
+        if requiereSalida && sinRecoger { return EstadoMostrado(texto: "Sin recoger", tono: .aviso) }
         if requiereSalida { return EstadoMostrado(texto: "Por recoger", tono: .marca) }
         return EstadoMostrado(texto: "Asignado", tono: .neutro)
+    }
+
+    /// Ya pasó la hora de salida (con 15 minutos de gracia) y nadie ha registrado que salió.
+    static func sinRecoger(inicio: Date?, ahora: Date) -> Bool {
+        guard let inicio else { return false }
+        return inicio.addingTimeInterval(15 * 60) < ahora
     }
 
     /// ¿Hay una solicitud MÍA todavía sin decidir para esta unidad? Se cruza por placas (o por

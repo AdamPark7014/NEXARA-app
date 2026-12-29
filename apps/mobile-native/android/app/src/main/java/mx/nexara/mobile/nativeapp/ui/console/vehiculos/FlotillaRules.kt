@@ -59,11 +59,16 @@ object FlotillaRules {
     }
 
     /** El chip de la tarjeta del vehículo que traes: en qué está, no de dónde salió. */
-    fun estadoDeAsignacion(pideSalida: Boolean, pideDevolucion: Boolean): String = when {
+    fun estadoDeAsignacion(pideSalida: Boolean, pideDevolucion: Boolean, sinRecoger: Boolean = false): String = when {
         pideDevolucion -> "En uso"
+        pideSalida && sinRecoger -> "Sin recoger"
         pideSalida -> "Por recoger"
         else -> "Asignado"
     }
+
+    /** Ya pasó la hora de salida (con 15 minutos de gracia) y nadie ha registrado que salió. */
+    fun sinRecoger(inicio: java.time.Instant?, ahora: java.time.Instant): Boolean =
+        inicio != null && inicio.plusSeconds(15 * 60L) < ahora
 
     /** Nivel de combustible para el medidor: rojo con ¼ o menos (hay que cargar), ámbar hasta ½, verde arriba. */
     enum class NivelCombustible { BAJO, MEDIO, BIEN }

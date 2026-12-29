@@ -12,6 +12,13 @@
   - Probado: 7 casos de `publicar.sh --solo-revisar` en un servidor simulado y los argumentos de armado. **No probado:** armar las imágenes completas ni etiquetar y reiniciar con imágenes bajadas; se ve en la primera corrida real.
   - Para activar: cargar las 16 Variables `WEB_NEXT_PUBLIC_*` del repo con los valores de `deploy/.env.nexara` (son datos públicos, no Secrets), correr el flujo, hacer públicos los dos paquetes y confirmar que el servidor es amd64. Regresar: imágenes `:prev` y respaldo, como hoy.
   - Web, API, Android, iOS: no aplica (solo cambia cómo se publica).
+- **2026-12-29 14:48 UTC · claude-code · Teléfono y tableta: octava tanda en local, sin compilar ni subir** (sin desplegar).
+  - Base: séptima tanda en main, b71213a52 (CI 52496674491 en verde). Notas con la letra nueva: entre 5.5 y 7.5 según perfil y aparato; iPad sin nota. Lejos del 10.
+  - Hecho en las dos apps: Inicio (cliente y entrega en la tarjeta, puesto, «1 va tarde»), decisiones con día y quién más falta, cifras que se perdían en tableta, evidencias con las fotos primero, nómina dice qué días faltó, vehículos («Sin regresar», «Sin recoger» pasada la hora, para cuándo está apartado), dibujos distintos para atender y para pedir, Viáticos de quien factura abre en «Por facturar», perfil a medias sin rojo, Servicios vacío ofrece los terminados.
+  - Permisos: se leyeron cinco dudas en el servidor sin cambiar nada (finanzas y gastos, arquitecto y evidencia, ventas, reuniones, diseño); las lleva el coordinador a Adam. No se tocó ningún permiso.
+  - Pruebas: API que-sigue, decisiones y vehículos en verde. Android e iPhone sin compilar: falta la CI.
+  - Web: no aplica en esta tanda. API: hecho (tipo puesto, decisiones, apartado de vehículos). Android e iOS: escrito, pendiente de compilar.
+  - Falta: montar sobre main, subir cuando avise el coordinador, capturas nuevas en cuatro aparatos y volver a calificar.
 - **2026-12-29 10:55 UTC · claude-code (nube) · hilo «Buscar mejoras en todo Nexara»: piezas de terceros al día.** SIN DESPLEGAR. Sin migraciones.
   - `npm audit` de lo que corre en producción: de 59 avisos a 46, ya sin críticos. Cuatro commits: indirectas (socket.io, ws, tar, cross-spawn); node-forge 1.5.0 fija, sharp 0.35.6 y basic-ftp 6.2.8; la vista previa de Excel de la web lee con exceljs (`lib/excel-vista-previa.ts`) y `xlsx` sale del proyecto; zod 4 en la API.
   - Pruebas sobre b71213a52: tipos, 13,814 de API, 5,016 de web y compilación de API y web en verde. Falta la CI.

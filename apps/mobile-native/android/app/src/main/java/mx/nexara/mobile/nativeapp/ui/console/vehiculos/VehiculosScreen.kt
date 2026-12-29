@@ -796,8 +796,12 @@ internal fun AsignacionActivaCard(
                 modifier = Modifier.weight(1f),
             )
             // El chip dice en qué está el vehículo, no de dónde salió (antes decía «Solicitud» aun en uso).
+            val sinRecoger = activa.pideSalida && !activa.pideDevolucion && FlotillaRules.sinRecoger(PrestamosRules.instante(activa.inicio), ahora)
             if (tarde) NxStatusChip("Va tarde", NxTone.Danger)
-            else NxStatusChip(FlotillaRules.estadoDeAsignacion(activa.pideSalida, activa.pideDevolucion), NxTone.Brand)
+            else NxStatusChip(
+                FlotillaRules.estadoDeAsignacion(activa.pideSalida, activa.pideDevolucion, sinRecoger),
+                if (sinRecoger) NxTone.Warning else NxTone.Brand,
+            )
         }
         // La actividad a la que va la unidad (folio, título y cliente): sin ella el técnico no sabe para qué trabajo salió.
         activa.actividad?.let { act ->
