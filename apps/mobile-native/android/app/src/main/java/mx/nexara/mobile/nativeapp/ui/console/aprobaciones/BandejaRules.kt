@@ -3,6 +3,7 @@ package mx.nexara.mobile.nativeapp.ui.console.aprobaciones
 import mx.nexara.mobile.nativeapp.data.api.LoteItemDto
 import mx.nexara.mobile.nativeapp.data.api.RevisionPendienteDto
 import mx.nexara.mobile.nativeapp.data.parametros.ParametrosEmpresa
+import mx.nexara.mobile.nativeapp.ui.console.activities.CoreActivityRules
 
 /**
  * La bandeja de Aprobaciones junta lo que espera tu firma, venga de donde venga.
@@ -81,7 +82,7 @@ object BandejaRules {
     /** La línea de cada fila: «Revísalo · Falta la foto de salida.» o «Se ve bien, falta el visto bueno». Null sin revisión previa. */
     fun lineaPrevia(r: RevisionPendienteDto): String? {
         val p = r.prerevision ?: return null
-        if (r.paraTi == false) return "La aprueba su jefe"
+        if (r.paraTi == false) return CoreActivityRules.shortName(r.jefe).ifBlank { null }?.let { "La aprueba $it" } ?: "La aprueba su jefe"
         val primero = p.motivos.orEmpty().firstOrNull()?.takeIf { it.isNotBlank() }
         return if (estadoPrevio(r) == BIEN) "Se ve bien, falta el visto bueno" else listOfNotNull("Revísalo", primero).joinToString(" · ")
     }

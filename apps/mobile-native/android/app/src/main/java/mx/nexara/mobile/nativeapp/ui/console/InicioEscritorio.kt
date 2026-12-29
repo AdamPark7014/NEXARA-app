@@ -502,7 +502,8 @@ private fun CuadroGrande(
         if (cifras != null && angosto) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 cifras.forEach { n ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Al centro y no por línea base: esa no cuenta en el alto de la tarjeta y la última cifra salía cortada.
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
                             n.valor.toString(),
                             fontFamily = LetraNexara,
@@ -510,9 +511,9 @@ private fun CuadroGrande(
                             fontSize = 18.sp,
                             color = colorDeTono(n.tono),
                             maxLines = 1,
-                            modifier = Modifier.widthIn(min = 24.dp).alignByBaseline(),
+                            modifier = Modifier.widthIn(min = 24.dp),
                         )
-                        Text(n.etiqueta, fontSize = 13.sp, lineHeight = 16.sp, color = c.fg2, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.alignByBaseline())
+                        Text(n.etiqueta, fontSize = 13.sp, lineHeight = 16.sp, color = c.fg2, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -629,6 +630,8 @@ internal fun InicioDeEscritorio(
     onResumen: () -> Unit,
     onPestana: (String) -> Unit,
     onModulo: (ModulosRules.Modulo) -> Unit,
+    /** «9 / 9 con entrada» lleva a la gente, no a la jornada propia. */
+    onEquipo: () -> Unit = { onPestana(ConsoleRoutes.Attendance) },
     /** Cifras ya armadas (capturas); sin ellas se piden a la API. */
     datosFijos: DatosDeInicio? = null,
     /** Con tu día al lado ([InicioConTuDia]) no se repiten aquí «Resumen», lo que decides, lo tuyo ni tu entrada. */
@@ -668,7 +671,7 @@ internal fun InicioDeEscritorio(
             add(ChipDeInicio("mi-jornada", valor, etiqueta, Icons.Outlined.Schedule, if (falta) InicioCifrasRules.Tono.ALERTA else InicioCifrasRules.Tono.NORMAL) { onPestana(ConsoleRoutes.Attendance) })
         }
         asistencia.equipo?.let { a ->
-            add(ChipDeInicio("asistencia", "${a.presentes} / ${a.total}", "con entrada", Icons.Outlined.Schedule, onClick = if (ConsoleRoutes.Attendance in tabs) ({ onPestana(ConsoleRoutes.Attendance) }) else null))
+            add(ChipDeInicio("asistencia", "${a.presentes} / ${a.total}", "con entrada", Icons.Outlined.Schedule, onClick = if (ConsoleRoutes.Attendance in tabs) onEquipo else null))
         }
         datos.porRevisar?.takeIf { it > 0 }?.let { n ->
             add(ChipDeInicio("revisar", n.toString(), if (n == 1) "evidencia por revisar" else "evidencias por revisar", Icons.Outlined.Visibility, onClick = if (ConsoleRoutes.Activities in tabs) ({ onPestana(ConsoleRoutes.Activities) }) else null))
@@ -776,10 +779,13 @@ internal fun cifrasDeInicio(cuadros: Set<ModulosRules.Vertiente>, conDecidir: Bo
                 datos = datos.copy(porRevisar = mias?.count { it.paraTi != false })
             }
             if (conDecidir) launch {
-                datos = datos.copy(decidir = AprobacionesRepository(app).cuantasEsperan())
+                // Primero se lee y luego se copia: con todo en una línea se copiaba lo de antes de esperar y borraba las cifras que ya habían llegado.
+                val cuantas = AprobacionesRepository(app).cuantasEsperan()
+                datos = datos.copy(decidir = cuantas)
             }
         }
-        datos = datos.copy(leidas = true)
+        // Sin áreas todavía (los permisos no han llegado) no se ha leído nada: el esqueleto sigue.
+        datos = datos.copy(leidas = cuadros.isNotEmpty())
         // Lo que está por decidir y por revisar no se guarda: cambia con cada toque y viejo engaña.
         ultimasCifras = quien to datos.copy(decidir = null, porRevisar = null)
     }

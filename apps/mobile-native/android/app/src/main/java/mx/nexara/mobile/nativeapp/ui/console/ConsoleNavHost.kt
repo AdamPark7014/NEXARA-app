@@ -1289,6 +1289,10 @@ fun ConsoleNavHost(
                         tabs = tabs.map { it.route }.toSet(),
                         onResumen = { navController.navigate(ConsoleRoutes.Resumen) { launchSingleTop = true } },
                         onPestana = selectTab,
+                        onEquipo = {
+                            attendanceTab = "equipo"
+                            selectTab(ConsoleRoutes.Attendance)
+                        },
                         onModulo = { modulo ->
                             val ruta = modulo.extra?.let { ConsoleRoutes.forExtra(it) } ?: ConsoleRoutes.Clients
                             navController.navigate(ruta) { launchSingleTop = true }

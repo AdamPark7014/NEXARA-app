@@ -953,7 +953,7 @@ struct EvidenceCaptureFlowView: View {
                     .disabled(busy || confirmedPhotoURLs.count >= Self.maxEvidencePhotos)
                 }
 
-                if dockHost == nil || deEscritorio || hechas >= photoRequired {
+                if dockHost == nil || hechas >= photoRequired {
                     Button {
                         errorText = nil
                         campoAdjunto = nil
@@ -967,6 +967,15 @@ struct EvidenceCaptureFlowView: View {
                 }
             }
             .font(NxType.bodyMedium)
+            // En oficina el pie ya trae «Adjuntar archivo» y «Tomar foto»: la foto guardada va como enlace, no como tercer botón.
+            if dockHost != nil, deEscritorio, hechas < photoRequired {
+                NxTextButton("Elegir una foto guardada") {
+                    errorText = nil
+                    campoAdjunto = nil
+                    showAttachMenu = true
+                }
+                .disabled(busy || confirmedPhotoURLs.count >= Self.maxEvidencePhotos)
+            }
             if dockHost == nil {
                 Button {
                     Task { await sendEvidencePhotos() }

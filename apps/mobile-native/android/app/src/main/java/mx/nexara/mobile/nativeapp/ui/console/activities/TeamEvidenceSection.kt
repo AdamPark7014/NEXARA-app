@@ -10,6 +10,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -599,6 +600,41 @@ private fun EvidenceContent(
     val pasos = CoreActivityRules.evidenceStepsForKind(coreKind)
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Las fotos arriba: es lo que se revisa. Los pasos, con su hora, van debajo.
+        val puntas = listOfNotNull(
+            set.entrada?.let { Triple(if (CoreActivityRules.esComercial(coreKind)) "Inicio" else "Entrada", ev.entryPhotoUploadedAt, STEP_ENTRY) to it },
+            set.salida?.let { Triple(if (CoreActivityRules.esComercial(coreKind)) "Conclusión" else "Salida", ev.exitPhotoUploadedAt, STEP_EXIT) to it },
+        )
+        if (puntas.isNotEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                puntas.forEach { (seccion, idx) ->
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        SectionTitle(seccion.first, seccion.second, seccion.third, onDevolverPaso)
+                        PhotoThumb(set.fotos[idx], 160.dp) { onOpenVisor(set.fotos, idx) }
+                    }
+                }
+            }
+        }
+
+        if (set.sitio.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                SectionTitle("Fotos en sitio (${set.sitio.size})", ev.evidencePhotosUploadedAt, STEP_PHOTOS, onDevolverPaso)
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val porFila = (maxWidth / 150.dp).toInt().coerceIn(2, 4)
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        set.sitio.chunked(porFila).forEach { fila ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                fila.forEach { idx ->
+                                    Box(Modifier.weight(1f)) { PhotoThumb(set.fotos[idx], 120.dp) { onOpenVisor(set.fotos, idx) } }
+                                }
+                                repeat(porFila - fila.size) { Spacer(Modifier.weight(1f)) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         pasos.forEach { step ->
             val hora = CoreActivityRules.horaPaso(ev, step)
             val hecho = hora != null
@@ -646,40 +682,6 @@ private fun EvidenceContent(
                         else -> NxColors.Muted
                     },
                 )
-            }
-        }
-
-        val entrada = set.entrada
-        if (entrada != null) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                SectionTitle(
-                    if (CoreActivityRules.esComercial(coreKind)) "Inicio" else "Entrada",
-                    ev.entryPhotoUploadedAt,
-                    STEP_ENTRY,
-                    onDevolverPaso,
-                )
-                PhotoThumb(set.fotos[entrada], 160.dp) { onOpenVisor(set.fotos, entrada) }
-            }
-        }
-        val salida = set.salida
-        if (salida != null) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                SectionTitle(
-                    if (CoreActivityRules.esComercial(coreKind)) "Conclusión" else "Salida",
-                    ev.exitPhotoUploadedAt,
-                    STEP_EXIT,
-                    onDevolverPaso,
-                )
-                PhotoThumb(set.fotos[salida], 160.dp) { onOpenVisor(set.fotos, salida) }
-            }
-        }
-
-        if (set.sitio.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                SectionTitle("Fotos en sitio (${set.sitio.size})", ev.evidencePhotosUploadedAt, STEP_PHOTOS, onDevolverPaso)
-                set.sitio.forEach { idx ->
-                    PhotoThumb(set.fotos[idx], 110.dp) { onOpenVisor(set.fotos, idx) }
-                }
             }
         }
 

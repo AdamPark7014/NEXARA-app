@@ -83,7 +83,10 @@ enum BandejaRules {
     /// La línea de cada fila: «Revísalo · Falta la foto de salida.» o «Se ve bien». nil sin revisión previa.
     static func lineaPrevia(_ r: RevisionPendiente) -> String? {
         guard let p = r.prerevision else { return nil }
-        if r.paraTi == false { return "La aprueba su jefe" }
+        if r.paraTi == false {
+            let jefe = ActividadesRules.nombreCorto(r.jefe)
+            return jefe.isEmpty ? "La aprueba su jefe" : "La aprueba \(jefe)"
+        }
         if estadoPrevio(r) == bien { return "Se ve bien, falta el visto bueno" }
         let primero = (p.motivos ?? []).first { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
         return ["Revísalo", primero].compactMap { $0 }.joined(separator: " · ")

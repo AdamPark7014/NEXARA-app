@@ -41,9 +41,9 @@ final class CifrasDeVertientesTests: XCTestCase {
         """#)
         let cifras = CifrasDeVertientes.operativo(tablero)
         // Operativo cuenta lo interno, como la web: tareas, traslados y lo que va tarde.
-        XCTAssertEqual(cifras.linea, "1 tarea · 1 traslado · 1 van tarde")
+        XCTAssertEqual(cifras.linea, "1 tarea · 1 traslado · 1 va tarde")
         XCTAssertEqual(cifras.detalle, "Proyecto 1 · Traslado 1 · Interna 1")
-        XCTAssertEqual(CifrasDeVertientes.operativo(tablero, tareasAbiertas: 7).linea, "7 tareas · 1 traslado · 1 van tarde")
+        XCTAssertEqual(CifrasDeVertientes.operativo(tablero, tareasAbiertas: 7).linea, "7 tareas · 1 traslado · 1 va tarde")
     }
 
     func testOperativoCuentaSoloTrasladosInternos() throws {

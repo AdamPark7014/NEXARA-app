@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -351,6 +352,7 @@ fun NxSheet(
                 onDestructiva = onDestructiva,
                 etiquetaCancelar = etiquetaCancelar,
                 pie = pie,
+                enPanel = true,
                 contenido = contenido,
             )
         }
@@ -457,6 +459,8 @@ internal fun NxHojaContenido(
     motivoDeshabilitada: String? = null,
     /** La acción junto al título en vez de fija abajo (hoja de tableta). */
     accionArriba: Boolean = false,
+    /** En el panel derecho es una ficha y no una hoja: título a la izquierda y una «X» a la derecha. */
+    enPanel: Boolean = false,
     contenido: @Composable ColumnScope.() -> Unit,
 ) {
     val motivo = motivoDeshabilitada?.takeIf { etiquetaAccion != null && it.isNotBlank() && !accionHabilitada && !accionCargando }
@@ -467,7 +471,34 @@ internal fun NxHojaContenido(
                 .nxTopeDeAlto(fraccionDeAlto ?: TopeDeHoja)
                 .navigationBarsPadding(),
         ) {
-            if (titulo != null) {
+            if (titulo != null && enPanel) {
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = NxMedidas.MargenLateral, end = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        titulo,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = NxColors.Slate,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f).semantics { heading() },
+                    )
+                    etiquetaCancelar?.let {
+                        Box(
+                            Modifier
+                                .size(NxMedidas.Tactil)
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable(role = Role.Button, enabled = !accionCargando, onClick = onDismiss)
+                                .semantics { contentDescription = it },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(Icons.Outlined.Close, contentDescription = null, tint = NxColors.Muted, modifier = Modifier.size(22.dp))
+                        }
+                    }
+                }
+                HorizontalDivider(color = NxColors.Border)
+            } else if (titulo != null) {
                 // Salida a la izquierda y título al centro, igual que la hoja de iPhone (`NxSheet.swift`).
                 Box(
                     Modifier.fillMaxWidth().heightIn(min = NxMedidas.Tactil).padding(horizontal = NxMedidas.MargenLateral),

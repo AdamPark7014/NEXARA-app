@@ -54,10 +54,27 @@ enum ControlSemanaReglas {
         (filas.filter { ($0.faltas ?? 0) > 0 }, filas.filter { ($0.faltas ?? 0) <= 0 })
     }
 
+    /// «Faltó lun y mié»: qué días, que es lo que RH corrige. nil si el servidor no manda los días o son más de tres.
+    static func diasDeFalta(_ f: FilaControl) -> String? {
+        let lector = DateFormatter()
+        lector.locale = Locale(identifier: "en_US_POSIX")
+        lector.timeZone = TimeZone(identifier: "UTC")
+        lector.dateFormat = "yyyy-MM-dd"
+        var calendario = Calendar(identifier: .gregorian)
+        calendario.timeZone = TimeZone(identifier: "UTC") ?? .current
+        let semana = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"]
+        let dias: [String] = (f.dias ?? []).filter { $0.falta == true }.compactMap { d in
+            guard let dia = lector.date(from: String((d.fecha ?? "").prefix(10))) else { return nil }
+            return semana[calendario.component(.weekday, from: dia) - 1]
+        }
+        guard let ultimo = dias.last, dias.count <= 3, dias.count == (f.faltas ?? 0) else { return nil }
+        return "Faltó " + (dias.count == 1 ? ultimo : dias.dropLast().joined(separator: ", ") + " y " + ultimo)
+    }
+
     static func resumenPersona(_ f: FilaControl) -> String {
         let faltas = f.faltas ?? 0
         let pendientes = porAceptar(f).count
-        var partes = [faltas == 0 ? "Sin faltas" : faltas == 1 ? "1 falta" : "\(faltas) faltas"]
+        var partes = [diasDeFalta(f) ?? (faltas == 0 ? "Sin faltas" : faltas == 1 ? "1 falta" : "\(faltas) faltas")]
         // A contabilidad el servidor no le manda los días: sin ellos «0 min» sería falso.
         if !(f.dias ?? []).isEmpty, (f.horasTotales ?? 0) > 0 { partes.append("\(tiempo(f.horasTotales)) trabajadas") }
         if pendientes > 0 { partes.append(pendientes == 1 ? "1 descuento por aceptar" : "\(pendientes) descuentos por aceptar") }

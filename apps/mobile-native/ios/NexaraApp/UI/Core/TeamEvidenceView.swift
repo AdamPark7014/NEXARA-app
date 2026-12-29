@@ -1278,13 +1278,14 @@ private struct TeamEvidenceContent: View {
     var body: some View {
         let fotoSet = TeamEvidenceUI.fotos(evidence, nombre: nombre, etiqueta: etiqueta)
         VStack(alignment: .leading, spacing: 12) {
-            stepGrid
+            // Las fotos arriba: es lo que se revisa. Los pasos, con su hora, van debajo.
             if fotoSet.entrada != nil || fotoSet.salida != nil {
                 entryExitRow(fotoSet)
             }
             if !fotoSet.sitio.isEmpty {
                 siteSection(fotoSet)
             }
+            stepGrid
             if let url = evidence.serviceSheetPdfUrl, teHasText(url) {
                 VStack(alignment: .leading, spacing: 6) {
                     TeamSectionTitle(
@@ -1362,7 +1363,7 @@ private struct TeamEvidenceContent: View {
     // MARK: Fotos
 
     private func entryExitRow(_ fotoSet: TeamEvidenceUI.PhotoSet) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+        HStack(alignment: .top, spacing: 12) {
             if let index = fotoSet.entrada {
                 VStack(alignment: .leading, spacing: 6) {
                     TeamSectionTitle(
@@ -1402,11 +1403,12 @@ private struct TeamEvidenceContent: View {
                 step: CoreEvidence.evidencePhotos,
                 onDevolverPaso: onDevolverPaso
             )
-            ForEach(fotoSet.sitio, id: \.self) { index in
-                TeamPhotoThumb(item: fotoSet.items[index], label: fotoSet.labels[index], height: 110) {
-                    onOpenVisor(fotoSet.items, index)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 12, alignment: .top)], alignment: .leading, spacing: 12) {
+                ForEach(fotoSet.sitio, id: \.self) { index in
+                    TeamPhotoThumb(item: fotoSet.items[index], label: fotoSet.labels[index], height: 120) {
+                        onOpenVisor(fotoSet.items, index)
+                    }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }

@@ -1153,7 +1153,12 @@ fun EvidenceCaptureFlow(
                         onRemove = { index -> removeDraftPhoto(index) },
                     )
                     // Con el pie a la vista, «Tomar foto» y «Adjuntar» ya están abajo: aquí solo queda lo que el pie deja de ofrecer.
-                    if (dockHost != null && (deEscritorio || hechas >= photoRequired)) {
+                    if (dockHost != null && deEscritorio && hechas < photoRequired) {
+                        // En oficina el pie ya trae «Adjuntar archivo» y «Tomar foto»: la foto guardada va como enlace, no como tercer botón.
+                        TextButton(onClick = { abrirAdjunto(KIND_EVIDENCE) }, enabled = !busy && drafts.size < MAX_EVIDENCE_PHOTOS) {
+                            Text("Elegir una foto guardada")
+                        }
+                    } else if (dockHost != null && hechas >= photoRequired) {
                         NxSecondaryButton(
                             text = if (deEscritorio) "Adjuntar foto" else "Adjuntar",
                             onClick = { abrirAdjunto(KIND_EVIDENCE) },

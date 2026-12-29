@@ -781,11 +781,11 @@ fun ConsoleAttendanceScreen(
     var tab by remember { mutableStateOf(if (initialTab == TAB_COMIDAS) TAB_COMIDAS else TAB_EQUIPO) }
     var verHistorial by remember { mutableStateOf(false) }
     LaunchedEffect(initialTab) {
-        if (initialTab == TAB_COMIDAS) tab = TAB_COMIDAS
+        if (initialTab == TAB_COMIDAS || initialTab == TAB_EQUIPO) tab = initialTab
     }
 
     // «Equipo» sin nadie a cargo no dice nada: quien también checa abre en «Mía». Se decide una vez, con la primera lectura.
-    var pestanaDecidida by rememberSaveable { mutableStateOf(false) }
+    var pestanaDecidida by rememberSaveable { mutableStateOf(initialTab == TAB_EQUIPO) }
     LaunchedEffect(state.isLoading) {
         if (state.isLoading || pestanaDecidida || state.error != null) return@LaunchedEffect
         pestanaDecidida = true

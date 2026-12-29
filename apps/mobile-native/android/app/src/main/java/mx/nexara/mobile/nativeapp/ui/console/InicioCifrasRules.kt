@@ -96,7 +96,7 @@ object InicioCifrasRules {
             listOf(
                 Cifra(tareas, if (tareas == 1) "tarea" else "tareas"),
                 Cifra(it.trasladosInternos, if (it.trasladosInternos == 1) "traslado" else "traslados"),
-                Cifra(it.vanTarde, "van tarde", if (it.vanTarde > 0) Tono.PELIGRO else Tono.NORMAL),
+                Cifra(it.vanTarde, if (it.vanTarde == 1) "va tarde" else "van tarde", if (it.vanTarde > 0) Tono.PELIGRO else Tono.NORMAL),
             )
         }
         ModulosRules.Vertiente.COMERCIAL -> r?.let {

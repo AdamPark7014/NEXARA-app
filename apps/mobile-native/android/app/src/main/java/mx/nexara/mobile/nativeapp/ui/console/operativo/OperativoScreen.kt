@@ -104,6 +104,15 @@ fun OperativoScreen(
     val primera = ordenadas?.firstOrNull()?.id
     mx.nexara.mobile.nativeapp.ui.enterprise.NxAbrirPrimero(primera, filtro = "${state.vista}-${state.terminadas}") { onAbrirActividad(it) }
 
+    // Sin nada en la lista, un solo aviso a todo el ancho: con el panel salían dos vacíos lado a lado.
+    mx.nexara.mobile.nativeapp.ui.enterprise.NxSoloLista(
+        cargado && when (state.vista) {
+            OperativoRules.Vista.CLIENTES -> clientes.isNullOrEmpty()
+            OperativoRules.Vista.PROSPECTOS -> true
+            else -> ordenadas.isNullOrEmpty()
+        },
+    )
+
     NxScreenScaffold(isRefreshing = state.refrescando, onRefresh = vm::refrescar) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),

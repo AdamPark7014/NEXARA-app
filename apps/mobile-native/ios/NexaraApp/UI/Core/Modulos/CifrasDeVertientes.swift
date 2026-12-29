@@ -83,7 +83,7 @@ enum CifrasDeVertientes {
         let tareas = tareasAbiertas ?? porTipo[.tarea] ?? 0
         let traslados = trasladosInternos
         return Cifras(
-            linea: "\(tareas) \(tareas == 1 ? "tarea" : "tareas") · \(traslados) \(traslados == 1 ? "traslado" : "traslados") · \(tarde) van tarde",
+            linea: "\(tareas) \(tareas == 1 ? "tarea" : "tareas") · \(traslados) \(traslados == 1 ? "traslado" : "traslados") · \(tarde) \(tarde == 1 ? "va" : "van") tarde",
             detalle: detalle.isEmpty ? nil : detalle
         )
     }
