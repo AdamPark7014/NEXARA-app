@@ -19,6 +19,5 @@ Convocados
 Elegir personas
 Invitados de fuera
 Alguien de otra empresa. No necesita cuenta.
-Agregar invitado de fuera
 Elige a quién convocar.
 Convocar

@@ -6,13 +6,13 @@ Aprobar Papelería
 Aprobar
 Préstamos de vehículo · 1
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 28 dic 22:00 a 29 dic 02:54 · Llevar cámaras y escalera · Libre en esas fechas
+Pablo Nieto · 29 dic 04:38 a 09:32 · Llevar cámaras y escalera · Libre en esas fechas
 Ver o rechazar
 Aprobar Chevrolet Tornado · TSK-77-20
 Aprobar
 Herramienta por aprobar · 1
 Escalera de tijera
-Pablo Nieto · 28 dic al 29 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
+Pablo Nieto · 29 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
 Ver o rechazar
 Aprobar Escalera de tijera
 Aprobar
@@ -25,10 +25,8 @@ Aprobar
 Requisiciones por aprobar · 1
 REQ-000001 · Cable para Plantel Norte
 Hugo Paredes · 2 Bobina UTP Cat 6 · Sin costo estimado
-Ver o rechazar
 Aprobar REQ-000001 · Cable para Plantel Norte
 Aprobar
-Material por aprobar · 1
 Volver
 Aprobaciones
 Inicio

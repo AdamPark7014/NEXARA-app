@@ -1,3 +1,13 @@
+Accesos rápidos
+Editar
+Cotizar
+Cotizar
+Pedir viático
+Pedir viático
+Pedir herramienta
+Pedir herramienta
+Pedir material
+Pedir material
 Tu equipo en el mapa
 Ver a todos
 Mapa del equipo: 3 en jornada. Toca para abrir el mapa.
@@ -9,8 +19,8 @@ Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 21:53, GPS activo, llevas 7 min
-En jornada desde 21:53
+En jornada desde 04:31, GPS activo, llevas 7 min
+En jornada desde 04:31
 GPS activo
 7 min
 hoy
@@ -21,17 +31,6 @@ Semana
 Semana
 Mes
 Mes
-Mis pendientes
-Anotar
-Proyectos, 1 en obra
-Proyectos
-1
-Servicios, Pólizas y tickets
-Servicios
-Pólizas y tickets
-Operativo, 5 tareas
-Operativo
-5
 Inicio
 Inicio
 Actividades, 1 sin leer

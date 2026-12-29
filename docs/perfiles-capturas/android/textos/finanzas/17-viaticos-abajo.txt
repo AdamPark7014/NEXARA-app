@@ -2,7 +2,6 @@ Cerrar hoja
 Pedir viático
 Cancelar
 $
-¿Cuánto?
 Lo que necesitas, con centavos.
 Motivo
 Actividad
