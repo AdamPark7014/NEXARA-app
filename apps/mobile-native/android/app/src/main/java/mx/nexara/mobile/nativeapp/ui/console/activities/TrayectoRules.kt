@@ -103,7 +103,7 @@ object TrayectoRules {
     )
 
     fun deOficina(coreKind: String?, ticketTypeCustom: String?): Boolean =
-        coreKind == CoreActivityKinds.TAREA && ticketTypeCustom?.trim() in TAREAS_DE_OFICINA
+        coreKind == CoreActivityKinds.ADMINISTRATIVA || coreKind == CoreActivityKinds.TAREA && ticketTypeCustom?.trim() in TAREAS_DE_OFICINA
 
     /** Estatus que ya no admiten tramos nuevos. */
     fun cancelada(estatus: String?): Boolean =

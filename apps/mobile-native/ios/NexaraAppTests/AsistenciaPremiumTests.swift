@@ -545,5 +545,8 @@ final class AsistenciaPremiumTests: XCTestCase {
         XCTAssertEqual(linea(.ausente, hoy: false), "No registró entrada")
         XCTAssertEqual(linea(.ausente, trabajando: true), "Con actividad en curso, sin entrada")
         XCTAssertEqual(linea(.presente), "Jornada abierta · Operaciones")
+        XCTAssertEqual(AttendanceUx.fueraDeSitioDeFila(["Corregida", "Fuera de sitio · 8.4 km de Oficina"]), "Fuera de sitio · 8.4 km")
+        XCTAssertEqual(AttendanceUx.fueraDeSitioDeFila(["Fuera de sitio"]), "Fuera de sitio")
+        XCTAssertNil(AttendanceUx.fueraDeSitioDeFila(["Corregida"]))
     }
 }

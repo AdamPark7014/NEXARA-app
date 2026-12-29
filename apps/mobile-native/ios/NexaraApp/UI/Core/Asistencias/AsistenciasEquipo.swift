@@ -167,7 +167,7 @@ struct AsistenciasEquipoTab: View {
             onAccion: { completas.insert(sec.id) }
         ) {
             NxAgrupada(vidrio: true) {
-                NxParejas(visibles) { row in
+                NxParejas(visibles, abierta: expandida) { row in
                     PersonaRow(
                         row: row,
                         esHoy: vm.isToday,
@@ -299,7 +299,8 @@ private struct PersonaRow: View {
             NxFilaMaqueta(
                 .persona(nombre: row.member.displayName, url: row.member.avatarUrl, punto: row.estado.color),
                 titulo: row.member.displayName,
-                subtitulo: linea(ahora: ahora)
+                subtitulo: linea(ahora: ahora),
+                colorSubtitulo: fueraDeSitio == nil ? NxColors.muted : AttendanceBadges.ambar
             ) {
                 if let horas = AttendanceUx.horasDeFila(estado: row.estado, entrada: row.checkIn, salida: row.checkOut, ahora: ahora) {
                     NxValorFila(valor: horas)
@@ -308,6 +309,9 @@ private struct PersonaRow: View {
         }
         .accessibilityElement(children: .combine)
     }
+
+    /// «Fuera de sitio · 8.4 km»: se lee en la lista, sin abrir a la persona.
+    private var fueraDeSitio: String? { AttendanceUx.fueraDeSitioDeFila(row.avisos.map(\.texto)) }
 
     private func linea(ahora: Date) -> String {
         if row.estado == .justificada {
@@ -318,7 +322,7 @@ private struct PersonaRow: View {
             estado: row.estado,
             entrada: row.checkIn,
             salida: row.checkOut,
-            departamento: row.member.department,
+            departamento: fueraDeSitio ?? row.member.department,
             trabajandoSinEntrada: row.trabajandoSinEntrada,
             esHoy: esHoy
         )

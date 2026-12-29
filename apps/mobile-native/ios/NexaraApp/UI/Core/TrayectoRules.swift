@@ -121,7 +121,7 @@ enum TrayectoRules {
     ]
 
     static func deOficina(coreKind: String?, ticketTypeCustom: String?) -> Bool {
-        coreKind == "tarea" && tareasDeOficina.contains((ticketTypeCustom ?? "").trimmingCharacters(in: .whitespacesAndNewlines))
+        coreKind == "administrativa" || coreKind == "tarea" && tareasDeOficina.contains((ticketTypeCustom ?? "").trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
     /// Estatus que ya no admiten tramos nuevos.

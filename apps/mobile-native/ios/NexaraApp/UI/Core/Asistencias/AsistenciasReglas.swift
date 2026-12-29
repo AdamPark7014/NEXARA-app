@@ -529,6 +529,14 @@ enum AttendanceUx {
         return NxFormat.duracion(segundos: segundos)
     }
 
+    /// «Fuera de sitio · 8.4 km de Oficina» → «Fuera de sitio · 8.4 km»; el sitio exacto va en el detalle. `nil` si nadie lo marcó.
+    static func fueraDeSitioDeFila(_ avisos: [String]) -> String? {
+        guard let aviso = avisos.first(where: { $0.hasPrefix("Fuera de sitio") }) else { return nil }
+        let partes = aviso.components(separatedBy: " · ")
+        guard partes.count > 1 else { return partes[0] }
+        return "\(partes[0]) · \(partes[1].components(separatedBy: " de ")[0])"
+    }
+
     /// La línea de cada persona: «Entrada 08:31 · Operaciones», «08:31 a 18:02», «Aún sin entrada hoy».
     static func lineaDeFila(
         estado: AttendanceEstado,

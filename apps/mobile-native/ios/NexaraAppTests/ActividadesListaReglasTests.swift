@@ -68,11 +68,13 @@ final class ActividadesListaReglasTests: XCTestCase {
             try persona(4, "sin_actividad", ["entradaHoyAt": entrada, "salidaHoyAt": "2026-12-18T20:00:00.000Z"]),
             try persona(5, "libre", ["entradaHoyAt": entrada]),
             try persona(6, "activo", ["entradaHoyAt": entrada, "openActivities": [["id": 9, "titulo": "Plan de mañana"]]]),
+            try persona(7, "activo", ["entradaHoyAt": entrada, "openActivities": [["id": 8, "titulo": "Rack", "estatus": "Por Validar", "progressPct": 100]]]),
         ]
         let g = Reglas.grupos(equipo, ahora: ahora)
         XCTAssertEqual(g.porEmpezar.map(\.id), [6])
         XCTAssertEqual(g.necesitan.map(\.id), [2, 3])
         XCTAssertEqual(g.trabajando.map(\.id), [1])
-        XCTAssertEqual(g.demas.map(\.id), [4, 5])
+        XCTAssertEqual(g.demas.map(\.id), [4, 5, 7])
+        XCTAssertEqual(g.demas.last.map { Reglas.persona($0, ahora: ahora).texto }, "En revisión · Rack")
     }
 }

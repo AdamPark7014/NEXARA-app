@@ -111,8 +111,14 @@ internal object AsistenciaEquipoListas {
         return NxFormatoCampo.duracionMs(lapso.toMillis())
     }
 
+    /** «Fuera de sitio · 8.4 km»: se lee en la lista, sin abrir a la persona. El sitio exacto va en su detalle. */
+    fun fueraDeSitio(p: AttendancePersona): String? = (p.avisosEntrada + p.avisosSalida)
+        .firstOrNull { it.texto.startsWith("Fuera de sitio") }?.texto?.split(" · ")
+        ?.let { partes -> listOfNotNull(partes[0], partes.getOrNull(1)?.substringBefore(" de ")).joinToString(" · ") }
+
     /** La línea de cada persona: «Entrada 08:31 · Operaciones», «08:31 a 18:02», «Aún sin entrada hoy». */
     fun lineaDeFila(p: AttendancePersona, ahora: Instant, esHoy: Boolean): String {
+        val lugar = fueraDeSitio(p) ?: p.departamento
         val entrada = parseInstante(p.entradaIso)?.let { AttendanceUx.hora(it) }
         val salida = parseInstante(p.salidaIso)?.let { AttendanceUx.hora(it) }
         val partes = when (seccionDe(p, ahora)) {
@@ -122,9 +128,9 @@ internal object AsistenciaEquipoListas {
                 else -> "No registró entrada"
             }
             Seccion.JUSTIFICADA -> return "Con justificación"
-            Seccion.EN_JORNADA -> listOf(entrada?.let { "Entrada $it" } ?: "Jornada abierta", p.departamento)
+            Seccion.EN_JORNADA -> listOf(entrada?.let { "Entrada $it" } ?: "Jornada abierta", lugar)
             Seccion.SIN_SALIDA -> listOf(entrada?.let { "Entrada $it" }, "no registró su salida")
-            Seccion.YA_SALIERON -> listOf(if (entrada != null && salida != null) "$entrada a $salida" else "Jornada cerrada", p.departamento)
+            Seccion.YA_SALIERON -> listOf(if (entrada != null && salida != null) "$entrada a $salida" else "Jornada cerrada", lugar)
         }
         return partes.filterNot { it.isNullOrBlank() }.joinToString(" · ")
     }

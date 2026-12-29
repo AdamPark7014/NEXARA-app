@@ -504,18 +504,22 @@ private fun BloqueImportes(viatico: ViaticoDto) {
             textoTope(viatico)?.let { tope ->
                 Text(tope, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
             }
-            HorizontalDivider()
-            ParDeImportes(
-                izquierdaLabel = "Comprobado",
-                izquierdaCentavos = comprobado ?: 0L,
-                derechaLabel = "Saldo",
-                derechaCentavos = saldo,
-                derechaTono = when {
-                    saldo == null || saldo == 0L -> NxTone.Success
-                    saldo > 0L -> NxTone.Info
-                    else -> NxTone.Brand
-                },
-            )
+            // Antes del depósito eran «Comprobado $0.00» y «Saldo —»; después, sin saldo todavía, se dice cuánto falta.
+            if (viatico.estaPagado() || comprobado != null) {
+                HorizontalDivider()
+                ParDeImportes(
+                    izquierdaLabel = "Comprobado",
+                    izquierdaCentavos = comprobado ?: 0L,
+                    derechaLabel = if (saldo == null) "Por comprobar" else "Saldo",
+                    derechaCentavos = saldo ?: ((aprobado ?: solicitado) - (comprobado ?: 0L)).coerceAtLeast(0L),
+                    derechaTono = when {
+                        saldo == null -> NxTone.Warning
+                        saldo == 0L -> NxTone.Success
+                        saldo > 0L -> NxTone.Info
+                        else -> NxTone.Brand
+                    },
+                )
+            }
             liquidacion?.desglose?.takeIf { viatico.estaPagado() }?.let {
                 Text(it, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
             }

@@ -93,6 +93,7 @@ enum ActividadesListaReglas {
             let lugar = ActividadesTexto.limpio(abierta?.cliente) ?? ActividadesTexto.limpio(abierta?.proyecto)
             let texto = [lugar, ActividadesEquipo.queHace(user)].compactMap { $0 }.joined(separator: " · ")
             if (user.enCorreccion ?? 0) > 0 { return Linea(texto: "Corrigiendo · \(texto)", tono: .warning) }
+            if esperaRevision(user) { return Linea(texto: "En revisión · \(texto)") }
             return Linea(texto: porEmpezar(user) ? "Por empezar · \(texto)" : texto)
         case .libre:
             guard let minutos = ActividadesTexto.minutosDesde(user.idleSinceAt, ahora: ahora), minutos >= 1 else {
@@ -114,16 +115,25 @@ enum ActividadesListaReglas {
         }
     }
 
+    /// Todo lo que tiene abierto ya lo entregó y espera a su jefe: tampoco está «trabajando».
+    static func esperaRevision(_ user: TeamBoardUser) -> Bool {
+        let abiertas = user.openActivities ?? []
+        guard ActividadesEquipo.aro(user.status) == .trabajando, !abiertas.isEmpty, (user.enCorreccion ?? 0) == 0 else { return false }
+        return abiertas.allSatisfy { $0.enCurso != true && $0.enPausa != true && ($0.estatus ?? "").lowercased().contains("validar") }
+    }
+
     /// Ya se la asignaron, pero nadie la ha iniciado: no está «trabajando».
     static func porEmpezar(_ user: TeamBoardUser) -> Bool {
         ActividadesEquipo.aro(user.status) == .trabajando && !(user.openActivities ?? []).isEmpty
-            && user.activityStartedAt == nil && avance(user) == nil
+            && user.activityStartedAt == nil && avance(user) == nil && !esperaRevision(user)
     }
 
     /// Lo de la derecha de quien trabaja: «50 %», «en pausa» o «en curso»; nil si no hay dato.
     static func avance(_ user: TeamBoardUser) -> String? {
         guard let abierta = user.openActivities?.first else { return nil }
         if abierta.enPausa == true { return "en pausa" }
+        // «100 %» de algo que aún puede regresar no dice nada: su línea ya dice «En revisión».
+        if esperaRevision(user) { return nil }
         if let pct = abierta.progressPct, pct.isFinite, pct > 0 { return "\(Int(min(pct, 100).rounded())) %" }
         return abierta.enCurso == true ? "en curso" : nil
     }
@@ -143,7 +153,7 @@ enum ActividadesListaReglas {
         g.necesitan = a.atrasados.map { $0.persona } + a.sinNada.map { $0.persona } + a.sinEntrada.map { $0.persona }
         let ya = Set(g.necesitan.map { $0.id })
         for user in users where !ya.contains(user.id) {
-            if porEmpezar(user) { g.porEmpezar.append(user) } else if ActividadesEquipo.aro(user.status) == .trabajando { g.trabajando.append(user) } else { g.demas.append(user) }
+            if porEmpezar(user) { g.porEmpezar.append(user) } else if ActividadesEquipo.aro(user.status) == .trabajando, !esperaRevision(user) { g.trabajando.append(user) } else { g.demas.append(user) }
         }
         return g
     }

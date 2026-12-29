@@ -151,26 +151,34 @@ struct NxAgrupadaDivisor: View {
 
 /// Las filas de un grupo: una debajo de otra en el iPhone y de dos en dos en el iPad acostado, donde una sola columna dejaba medio
 /// renglón en blanco y la mitad de la lista fuera de la pantalla. Para renglones con acciones, que no abren una ficha (Android `NxParejas`).
+/// `abierta`: la fila desplegada va a todo lo ancho (y su pareja también), para no dejar un hueco del alto del detalle al lado.
 struct NxParejas<Item: Identifiable, Fila: View>: View {
     let items: [Item]
+    let abierta: Item.ID?
     let fila: (Item) -> Fila
     @Environment(\.nxAnchoDePaneles) private var ancho
 
-    init(_ items: [Item], @ViewBuilder fila: @escaping (Item) -> Fila) {
+    init(_ items: [Item], abierta: Item.ID? = nil, @ViewBuilder fila: @escaping (Item) -> Fila) {
         self.items = items
+        self.abierta = abierta
         self.fila = fila
     }
 
     private struct Renglon: Identifiable {
         let primero: Item
         let segundo: Item?
+        var aTodoLoAncho = false
         var id: Item.ID { primero.id }
     }
 
     private var renglones: [Renglon] {
         guard ancho != nil, items.count > 1 else { return items.map { Renglon(primero: $0, segundo: nil) } }
-        return stride(from: 0, to: items.count, by: 2).map { i in
-            Renglon(primero: items[i], segundo: i + 1 < items.count ? items[i + 1] : nil)
+        return stride(from: 0, to: items.count, by: 2).flatMap { i -> [Renglon] in
+            let par = Array(items[i..<min(i + 2, items.count)])
+            if let abierta, par.contains(where: { $0.id == abierta }) {
+                return par.map { Renglon(primero: $0, segundo: nil, aTodoLoAncho: true) }
+            }
+            return [Renglon(primero: par[0], segundo: par.count > 1 ? par[1] : nil)]
         }
     }
 
@@ -178,7 +186,7 @@ struct NxParejas<Item: Identifiable, Fila: View>: View {
         let juntos = ancho != nil && items.count > 1
         ForEach(Array(renglones.enumerated()), id: \.element.id) { indice, renglon in
             if indice > 0 { NxAgrupadaDivisor() }
-            if juntos {
+            if juntos && !renglon.aTodoLoAncho {
                 HStack(alignment: .top, spacing: 0) {
                     fila(renglon.primero)
                         .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -188,6 +196,12 @@ struct NxParejas<Item: Identifiable, Fila: View>: View {
                             .frame(maxWidth: .infinity, alignment: .topLeading)
                     } else {
                         Color.clear.frame(maxWidth: .infinity, maxHeight: 0)
+                    }
+                }
+                // Una raya entre las dos columnas: sin ella dos solicitudes con botones parecían una sola.
+                .overlay {
+                    if renglon.segundo != nil {
+                        Rectangle().fill(NxColors.border).frame(width: 1).allowsHitTesting(false).accessibilityHidden(true)
                     }
                 }
             } else {

@@ -1314,6 +1314,7 @@ private fun EquipoTab(
                             NxGrupo(vidrio = true) {
                                 mx.nexara.mobile.nativeapp.ui.enterprise.NxParejas(
                                     if (todas) gente else gente.take(AsistenciaEquipoListas.LIMITE),
+                                    abierta = { it.userId == expandida },
                                     separador = { HorizontalDivider(color = NxUi.BorderSubtle) },
                                 ) { persona ->
                                 val hayCorreccion = CorreccionAsistenciaRules.opciones(
@@ -1786,6 +1787,7 @@ internal fun PersonaRow(
         mx.nexara.mobile.nativeapp.ui.enterprise.NxFilaMaqueta(
             titulo = persona.nombre,
             subtitulo = AsistenciaEquipoListas.lineaDeFila(persona, ahora, esHoy),
+            colorSubtitulo = if (AsistenciaEquipoListas.fueraDeSitio(persona) != null) nxTinta(AttendanceBadges.AMBAR) else NxColors.Muted,
             modifier = Modifier.clickable(onClickLabel = if (expandida) "Ocultar detalle" else "Ver detalle", onClick = onToggle),
             izquierda = {
                 Box {

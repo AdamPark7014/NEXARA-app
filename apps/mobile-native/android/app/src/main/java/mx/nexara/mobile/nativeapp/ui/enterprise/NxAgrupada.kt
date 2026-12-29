@@ -27,6 +27,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -104,22 +106,33 @@ private val AnchoDeParejas = 760.dp
 /**
  * Las filas de un grupo: una debajo de otra en el teléfono y de dos en dos en la tableta acostada, donde una sola columna dejaba
  * medio renglón en blanco y la mitad de la lista fuera de la pantalla. Para renglones con acciones, que no abren una ficha.
+ * [abierta]: la fila desplegada va a todo lo ancho (y su pareja también), para no dejar un hueco del alto del detalle al lado.
  */
 @Composable
 fun <T> NxParejas(
     items: List<T>,
+    abierta: (T) -> Boolean = { false },
     separador: @Composable () -> Unit = { HorizontalDivider(color = NxColors.BorderSubtle, modifier = Modifier.padding(start = 14.dp)) },
     fila: @Composable (T) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val porRenglon = if (maxWidth >= AnchoDeParejas && items.size > 1) 2 else 1
         Column(Modifier.fillMaxWidth()) {
-            items.chunked(porRenglon).forEachIndexed { i, juntos ->
+            val renglones = items.chunked(porRenglon).flatMap { par ->
+                if (porRenglon == 1 || par.any(abierta)) par.map { listOf(it) to true } else listOf(par to false)
+            }
+            renglones.forEachIndexed { i, (juntos, aTodoLoAncho) ->
                 if (i > 0) separador()
-                if (porRenglon == 1) {
+                if (aTodoLoAncho) {
                     fila(juntos.first())
                 } else {
-                    Row(Modifier.fillMaxWidth()) {
+                    // Una raya entre las dos columnas: sin ella dos solicitudes con botones parecían una sola.
+                    val raya = NxColors.BorderSubtle
+                    Row(
+                        Modifier.fillMaxWidth().drawBehind {
+                            if (juntos.size > 1) drawLine(raya, Offset(size.width / 2, 0f), Offset(size.width / 2, size.height), 1.dp.toPx())
+                        },
+                    ) {
                         juntos.forEach { Box(Modifier.weight(1f)) { fila(it) } }
                         if (juntos.size == 1) Spacer(Modifier.weight(1f))
                     }

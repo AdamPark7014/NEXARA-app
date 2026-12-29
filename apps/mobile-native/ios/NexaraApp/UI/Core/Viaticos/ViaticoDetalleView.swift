@@ -304,14 +304,17 @@ struct ViaticoDetalleView: View {
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
                 }
-                Rectangle().fill(NxColors.border).frame(height: 1)
-                ParDeImportes(
-                    izquierda: "Comprobado",
-                    izquierdaCentavos: comprobado ?? 0,
-                    derecha: "Saldo",
-                    derechaCentavos: saldo,
-                    derechaTono: tonoSaldo
-                )
+                // Antes del depósito eran «Comprobado $0.00» y «Saldo —»; después, sin saldo todavía, se dice cuánto falta.
+                if viatico.estaPagado || comprobado != nil {
+                    Rectangle().fill(NxColors.border).frame(height: 1)
+                    ParDeImportes(
+                        izquierda: "Comprobado",
+                        izquierdaCentavos: comprobado ?? 0,
+                        derecha: saldo == nil ? "Por comprobar" : "Saldo",
+                        derechaCentavos: saldo ?? max((aprobado ?? solicitado) - (comprobado ?? 0), 0),
+                        derechaTono: saldo == nil ? .warning : tonoSaldo
+                    )
+                }
                 if viatico.estaPagado, let desglose = viatico.liquidacion?.desglose {
                     Text(desglose)
                         .font(NxType.bodyLarge.weight(.semibold))

@@ -102,7 +102,13 @@ object ActividadesListaRules {
             val abierta = user.openActivities.orEmpty().firstOrNull()
             val lugar = abierta?.cliente?.trim()?.takeIf { it.isNotEmpty() } ?: abierta?.proyecto?.trim()?.takeIf { it.isNotEmpty() }
             val texto = listOfNotNull(lugar, EquipoEstado.queHace(user)).joinToString(" · ")
-            if ((user.enCorreccion ?: 0) > 0) Linea("Corrigiendo · $texto", NxTone.Warning) else Linea(if (porEmpezar(user)) "Por empezar · $texto" else texto)
+            if ((user.enCorreccion ?: 0) > 0) Linea("Corrigiendo · $texto", NxTone.Warning) else Linea(
+                when {
+                    esperaRevision(user) -> "En revisión · $texto"
+                    porEmpezar(user) -> "Por empezar · $texto"
+                    else -> texto
+                },
+            )
         }
         EquipoAro.LIBRE -> Linea(haceDe(user.idleSinceAt, ahora)?.let { "Terminó hace $it" } ?: "Acaba de terminar")
         EquipoAro.SIN_ACTIVIDAD -> when (EquipoEstado.motivoSinActividad(user)) {
@@ -112,14 +118,23 @@ object ActividadesListaRules {
         }
     }
 
+    /** Todo lo que tiene abierto ya lo entregó y espera a su jefe: tampoco está «trabajando». */
+    fun esperaRevision(user: TeamBoardUserDto): Boolean {
+        val abiertas = user.openActivities.orEmpty()
+        return EquipoEstado.aro(user.status) == EquipoAro.TRABAJANDO && abiertas.isNotEmpty() && (user.enCorreccion ?: 0) == 0 &&
+            abiertas.all { it.enCurso != true && it.enPausa != true && it.estatus.orEmpty().contains("validar", ignoreCase = true) }
+    }
+
     /** Ya se la asignaron, pero nadie la ha iniciado: no está «trabajando». */
     fun porEmpezar(user: TeamBoardUserDto): Boolean =
-        EquipoEstado.aro(user.status) == EquipoAro.TRABAJANDO && !user.openActivities.isNullOrEmpty() && user.activityStartedAt == null && avance(user) == null
+        EquipoEstado.aro(user.status) == EquipoAro.TRABAJANDO && !user.openActivities.isNullOrEmpty() && user.activityStartedAt == null && avance(user) == null && !esperaRevision(user)
 
     /** Lo de la derecha de quien trabaja: «50 %», «en pausa» o «en curso»; `null` si no hay dato. */
     fun avance(user: TeamBoardUserDto): String? {
         val abierta = user.openActivities.orEmpty().firstOrNull() ?: return null
         if (abierta.enPausa == true) return "en pausa"
+        // «100 %» de algo que aún puede regresar no dice nada: su línea ya dice «En revisión».
+        if (esperaRevision(user)) return null
         val pct = abierta.progressPct?.takeIf { !it.isNaN() && !it.isInfinite() && it > 0 }
         if (pct != null) return "${Math.round(pct.coerceAtMost(100.0))} %"
         return if (abierta.enCurso == true) "en curso" else null
@@ -143,8 +158,9 @@ object ActividadesListaRules {
         val necesitan = a.atrasados.map { it.persona } + a.sinNada.map { it.persona } + a.sinEntrada.map { it.persona }
         val ya = necesitan.map { it.id }.toSet()
         val (conTrabajo, demas) = users.filter { it.id !in ya }.partition { EquipoEstado.aro(it.status) == EquipoAro.TRABAJANDO }
-        val (porEmpezar, trabajando) = conTrabajo.partition(::porEmpezar)
-        return Grupos(necesitan, trabajando, porEmpezar, demas)
+        val (porEmpezar, iniciadas) = conTrabajo.partition(::porEmpezar)
+        val (enRevision, trabajando) = iniciadas.partition(::esperaRevision)
+        return Grupos(necesitan, trabajando, porEmpezar, enRevision + demas)
     }
 
     // ── Renglón de una que yo repartí ───────────────────────────────────────

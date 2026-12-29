@@ -86,6 +86,7 @@ class TrayectoRulesTest {
         assertTrue(r.deOficina("tarea", "Reporte / documentación"))
         assertFalse(r.deOficina("tarea", "Instalación"))
         assertFalse(r.deOficina("servicio", "Reporte / documentación"))
+        assertTrue(r.deOficina("administrativa", null))
     }
 
     @Test
