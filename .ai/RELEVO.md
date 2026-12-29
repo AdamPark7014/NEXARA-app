@@ -5,6 +5,10 @@
 
 
 
+- **2026-12-29 00:20 UTC · claude-code · hilo «Asignar con IA».** Nota automática 10/10. SIN DESPLEGAR
+  - Capataz: 10/10 automático, 11 tamaños, claro y oscuro, 7 pantallas, 0 hallazgos (`C:\dev\datos\capataz\nexara-asignar-ia-final-asignar\2026-12-28_1653`). La prueba completa de la herramienta (`prueba.mjs`) pasó.
+  - CI 52405293405 (c7cfebf23) en verde completa; incluye 81248fe06, 4b906b0a0 y c37726977.
+  - Falta: revisión a ojo de esas capturas, la segunda cifra (copia del capataz sin los cambios, en 390, 844 y 1366) y el visto bueno de Adam para desplegar.
 - **2026-12-29 01:30 UTC · claude-code · hilo «Chat»: mensajes de video y stickers propios en API, web, Android e iOS.** SIN DESPLEGAR (falta el OK de Adam). **Trae migración:** `20261228060000_chat_stickers`.
   - Reglas de Adam (28-12): quita gente solo quien creó el grupo o dirección; videos de hasta 60 s guardados en Backblaze; stickers propios desde una foto.
   - Falta para que los videos funcionen en producción: cubeta y llave propias en Backblaze (variables `CHAT_VIDEOS_S3_*`). No están creadas; se piden a Adam.
