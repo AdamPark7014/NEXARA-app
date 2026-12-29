@@ -5,11 +5,16 @@
 
 
 
+- **2026-12-29 02:48 UTC · claude-code · hilo «Asignar con IA».** Arreglos de las apps comprobados y un texto menos. SIN DESPLEGAR
+  - 1786bb4b5: CI 52430523676 en verde completa. Android revisado con capturas nuevas (52430579924): botón fijo, duración a la vista y «Más opciones» completo.
+  - Android e iPhone: si lo que falta ya se pregunta arriba, junto al botón dice «Falta 1 dato: contéstalo arriba.» y no repite la pregunta. Web: ya decía «Falta 1 dato». API: no aplica. Sin compilar hasta que suba.
+  - **El 10/10 de abajo no cuenta:** la maqueta nombraba Inter como «InterC» y la regla que topa en 8.9 no pudo reconocerla. Se mide otra vez con IBM Plex Sans (elegida por Adam) ya en main.
+  - Falta: su CI, esa medición y el visto bueno de Adam.
 - **2026-12-29 01:05 UTC · claude-code · hilo «Asignar con IA».** Tres detalles vistos en las capturas de Android. SIN DESPLEGAR
   - Android: con varias propuestas, el botón de todas va fijo abajo y dice qué falta, como iPhone y web (antes al final de la lista).
   - Android: la duración elegida se lee en el rótulo («Cuánto tiempo · 7 h»); la que no es redonda ya sale en las opciones.
   - Android e iPhone: si ninguna se va a crear, el botón dice «Solicitar 2 a David Mora», no «Asignar 2». Web: ya lo hacía. API: no aplica.
-  - Pruebas nuevas en las dos apps; las compila y corre GitHub, en la laptop no se han corrido.
+  - Pruebas nuevas en las dos apps, en verde en GitHub.
 - **2026-12-29 00:20 UTC · claude-code · hilo «Asignar con IA».** Nota automática 10/10. SIN DESPLEGAR
   - Capataz: 10/10 automático, 11 tamaños, claro y oscuro, 7 pantallas, 0 hallazgos (`C:\dev\datos\capataz\nexara-asignar-ia-final-asignar\2026-12-28_1653`). La prueba completa de la herramienta (`prueba.mjs`) pasó.
   - CI 52405293405 (c7cfebf23) en verde completa; incluye 81248fe06, 4b906b0a0 y c37726977.

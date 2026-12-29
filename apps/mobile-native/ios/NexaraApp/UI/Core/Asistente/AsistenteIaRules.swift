@@ -1178,6 +1178,20 @@ enum AsistenteIaRules {
         return orden.map { "\(enLista(personas[$0] ?? [])): \($0)" }
     }
 
+    /// Si solo faltan las preguntas que ya se ven arriba, no se repiten: «Falta 1 dato: contéstalo arriba.», como en la web.
+    static func soloFaltaArriba(motivos: [String], arriba: [String]) -> String? {
+        var preguntas: [String] = []
+        for texto in arriba where !texto.isEmpty && !preguntas.contains(texto) && motivos.contains(where: { $0.contains(texto) }) {
+            preguntas.append(texto)
+        }
+        guard !preguntas.isEmpty else { return nil }
+        for motivo in motivos {
+            let resto = preguntas.reduce(motivo) { $0.replacingOccurrences(of: $1, with: "") }
+            if !resto.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return nil }
+        }
+        return preguntas.count == 1 ? "Falta 1 dato: contéstalo arriba." : "Faltan \(preguntas.count) datos: contéstalos arriba."
+    }
+
     /// «Ana», «Ana y Luis», «Ana, Luis y Eva».
     private static func enLista(_ nombres: [String]) -> String {
         guard nombres.count > 1, let ultimo = nombres.last else { return nombres.first ?? "" }

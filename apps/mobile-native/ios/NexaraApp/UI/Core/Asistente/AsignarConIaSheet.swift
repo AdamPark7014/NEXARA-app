@@ -783,6 +783,8 @@ struct AsignarConIaSheet: View {
     private var avisosDeAsignar: [String] {
         if modelo.hayCreandose { return [] }
         if modelo.contestando { return ["Leyendo tu respuesta…"] }
+        let motivos = pendientes.flatMap { modelo.bloqueos(de: $0) }
+        if let corto = AsistenteIaRules.soloFaltaArriba(motivos: motivos, arriba: modelo.conChat ? modelo.preguntasAbiertas.map { $0.texto } : []) { return [corto] }
         if pendientes.count == 1, let propuesta = pendientes.first {
             return modelo.bloqueos(de: propuesta).first.map { [$0] } ?? []
         }

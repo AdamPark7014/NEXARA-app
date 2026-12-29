@@ -167,7 +167,9 @@ fun AsignarConIaSheet(
             state.fase == FaseAsistente.PROPUESTAS && AsistenteIaRules.bloqueos(it, vm.permitidosPara(it), state.paraMi, state.proyectos, state.altas).isEmpty()
         } ?: varias?.let { state.fase == FaseAsistente.PROPUESTAS && it.listas.isNotEmpty() } ?: true,
         accionCargando = unica?.creacion is AsistenteIaRules.Creacion.Creando || (varias != null && state.hayCreacionEnCurso),
-        motivoDeshabilitada = varias?.takeIf { it.listas.isEmpty() }?.let(AsistenteIaRules::textoFaltan),
+        motivoDeshabilitada = varias?.takeIf { it.listas.isEmpty() }?.let { r ->
+            AsistenteIaRules.textoFaltan(r, if (state.respondiendo) state.preguntas.map { it.texto } else emptyList())
+        },
         etiquetaCancelar = if (state.propuestas.any { it.yaCreada }) "Cerrar" else "Cancelar",
         pie = if (pidiendo) ({ EntradaPie(state, vm, microfono) }) else null,
     ) {

@@ -361,6 +361,11 @@ class AsistenteIaChatTest {
         assertTrue(ninguna.listas.isEmpty())
         // Lo mismo para las dos se dice una vez, sobre el botón apagado.
         assertEquals("Héctor Zamudio y Bruno Alcázar: ${preguntas.single().texto}", AsistenteIaRules.textoFaltan(ninguna))
+        // Si la pregunta ya se ve arriba, no se repite; lo que no está arriba sí se dice.
+        val arriba = listOf(preguntas.single().texto)
+        assertEquals("Falta 1 dato: contéstalo arriba.", AsistenteIaRules.textoFaltan(ninguna, arriba))
+        val mezcla = ninguna.copy(faltan = ninguna.faltan + ("Ana Ruiz" to "Elige el proyecto."))
+        assertTrue("Ana Ruiz: Elige el proyecto." in AsistenteIaRules.textoFaltan(mezcla, arriba))
         val una = AsistenteIaRules.resumenCrear(listOf(AsistenteIaRules.conProyectoElegido(dos[0], proyectos[0]), dos[1]), todos)
         assertEquals("Asignar 1 de 2", AsistenteIaRules.etiquetaCrearTodas(una))
         assertEquals(listOf(0), una.listas)

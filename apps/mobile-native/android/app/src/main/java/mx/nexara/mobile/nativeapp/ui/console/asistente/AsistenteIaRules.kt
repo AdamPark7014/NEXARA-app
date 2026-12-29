@@ -574,12 +574,25 @@ object AsistenteIaRules {
         return "$verbo ${r.listas.size}" + r.autoriza?.takeIf { r.soloPiden }?.let { " a $it" }.orEmpty()
     }
 
-    /** Lo que se lee sobre el botón apagado: «Diego y Javier: ¿De qué proyecto es?». Lo mismo para varios va junto. */
-    fun textoFaltan(r: ResumenCrear): String =
-        r.faltan.groupBy({ it.second }, { it.first }).entries.joinToString("\n") { (motivo, quienes) ->
+    /**
+     * Lo que se lee sobre el botón apagado: «Diego y Javier: Elige el proyecto.». Lo mismo para varios va junto. Si solo
+     * faltan las preguntas que ya se ven [arriba], no se repiten: «Falta 1 dato: contéstalo arriba.», como en la web.
+     */
+    fun textoFaltan(r: ResumenCrear, arriba: List<String> = emptyList()): String =
+        soloFaltaArriba(r.faltan.map { it.second }, arriba) ?: r.faltan.groupBy({ it.second }, { it.first }).entries.joinToString("\n") { (motivo, quienes) ->
             val juntos = if (quienes.size == 1) quienes.single() else quienes.dropLast(1).joinToString(", ") + " y " + quienes.last()
             "$juntos: $motivo"
         }
+
+    private fun soloFaltaArriba(motivos: List<String>, arriba: List<String>): String? {
+        val preguntas = arriba.filter { q -> q.isNotBlank() && motivos.any { q in it } }.distinct()
+        val sobra = motivos.any { m -> preguntas.fold(m) { resto, q -> resto.replace(q, "") }.isNotBlank() }
+        return when {
+            preguntas.isEmpty() || sobra -> null
+            preguntas.size == 1 -> "Falta 1 dato: contéstalo arriba."
+            else -> "Faltan ${preguntas.size} datos: contéstalos arriba."
+        }
+    }
 
     /** Las duraciones que se ofrecen; la que ya trae la propuesta siempre está, aunque no sea de las redondas. */
     fun duracionesPara(actual: Int?): List<Int> =

@@ -1431,6 +1431,10 @@ final class AsistenteIaRulesTests: XCTestCase {
         XCTAssertEqual(AsistenteIaRules.textoAsignar(listas: 1, total: 1, fallo: true), "Reintentar")
         let tarjetas = try dosTarjetas()
         let mismo = "¿De qué proyecto es?"
+        // Lo que ya se pregunta arriba no se repite junto al botón; lo que no está arriba sí se dice.
+        XCTAssertEqual(AsistenteIaRules.soloFaltaArriba(motivos: [mismo, mismo], arriba: [mismo]), "Falta 1 dato: contéstalo arriba.")
+        XCTAssertNil(AsistenteIaRules.soloFaltaArriba(motivos: [mismo, "Elige el proyecto."], arriba: [mismo]))
+        XCTAssertNil(AsistenteIaRules.soloFaltaArriba(motivos: [], arriba: [mismo]))
         XCTAssertEqual(
             AsistenteIaRules.faltaPorPersona([(propuesta: tarjetas[0], motivos: [mismo]), (propuesta: tarjetas[1], motivos: [mismo])]),
             ["Héctor Zamudio y Bruno Alcázar: ¿De qué proyecto es?"]
