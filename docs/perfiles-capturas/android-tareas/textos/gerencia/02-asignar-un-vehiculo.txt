@@ -1,29 +1,22 @@
-Periodo anterior
-Diciembre 2026
-Periodo siguiente, no disponible: este es el mes actual
-Revisión de vehículos
-Revisión
-Sin daños por revisar
-Prestados y apartados
-Asignar
-Nissan NP300 blanca
-Ana Solís · regresa hoy, 16:50
-Por recoger
-Toyota Hilux gris
-Marco Ruiz · regresa hoy, 18:00
-Por recoger
-Mantenimiento y papeles
-Servicios, seguro, verificación y datos de la unidad
-Solicitudes por aprobar · 1
-Chevrolet Tornado · TSK-77-20
-Pablo Nieto
-28 dic, 12:56 → 28 dic, 17:50
-Configurar el grabador
-«Llevar cámaras y escalera»
-Rechazar
-Aprobar
 Este mes
 Todavía no hay gastos ni recorridos
+Por atender · 3
+Chevrolet Tornado: sin ficha
+Súbele el manual y sus datos para sacarle costo y programa de servicio.
+Nissan NP300 blanca: sin ficha
+Súbele el manual y sus datos para sacarle costo y programa de servicio.
+Toyota Hilux gris: sin ficha
+Súbele el manual y sus datos para sacarle costo y programa de servicio.
+Flotilla
+3 en total, 0 afuera
+Chevrolet Tornado · TSK-77-20
+La pidió Pablo Nieto
+Por aprobar
+Nissan NP300 blanca · TRB-41-08
+Apartada para Ana Solís
+Por recoger
+Toyota Hilux gris · TPD-52-31
+Disponible
 Volver
 Vehículos
 Agregar

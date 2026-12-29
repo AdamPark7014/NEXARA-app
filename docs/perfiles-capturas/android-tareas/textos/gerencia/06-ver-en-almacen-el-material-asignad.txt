@@ -1,5 +1,15 @@
 Filtro: Por atender
 Por atender
+Jorge Luna
+Levantamiento del Plantel Norte · para el 29 dic
+Apartado
+Actividad
+Levantamiento del Plantel Norte
+Cable UTP Cat 6
+15 m
+Lo asignó Andrés Villalba
+Cancelar
+Entregar
 Marco Ruiz
 Canalizar el pasillo B
 Apartado
@@ -15,11 +25,6 @@ Cámaras Plantel Norte
 Por aprobar
 Cable UTP Cat 6
 80 m
-Conector RJ45 Cat 6
-20 pz
-Para el acceso
-Rechazar
-Aprobar
 Volver
 Material
 Asignar material
