@@ -4,7 +4,8 @@
 #   bash deploy/armar-imagen.sh <api|web> <commit de 40> <registro> [--subir]
 #
 #   <registro>   a dónde va, sin el nombre de la imagen: ghcr.io/<dueño>
-#   --subir      la manda al registro. Sin esto se queda en esta máquina (para probar).
+#   --subir      la manda al registro, después de revisarla (deploy/revisar-imagen.sh). Sin esto se queda en esta
+#                máquina (para probar).
 #
 # La usa .github/workflows/armar-imagenes.yml. La imagen queda como <registro>/nexara-<servicio>:<commit> y lleva
 # dos etiquetas que publicar.sh revisa antes de usarla: el commit (org.opencontainers.image.revision) y, en la web,
@@ -39,10 +40,13 @@ if [ "$SERVICIO" = web ]; then
   done
 fi
 
-if [ "$SUBIR" = --subir ]; then ARGS+=(--push); else ARGS+=(--load); fi
-
-DOCKER_BUILDKIT=1 docker buildx build "${ARGS[@]}" . >&2
+# Se arma en esta máquina, se revisa y solo entonces se manda: una imagen con algo que no debe salir no llega al registro.
+DOCKER_BUILDKIT=1 docker buildx build "${ARGS[@]}" --load . >&2
 
 echo "IMAGEN=$IMAGEN"
 [ -z "$HUELLA" ] || echo "HUELLA=$HUELLA"
-[ "$SUBIR" = --subir ] || echo "TAMANO=$(docker image inspect -f '{{.Size}}' "$IMAGEN" | awk '{printf "%.0f MB", $1/1048576}')"
+echo "TAMANO=$(docker image inspect -f '{{.Size}}' "$IMAGEN" | awk '{printf "%.0f MB", $1/1048576}')"
+bash deploy/revisar-imagen.sh "$IMAGEN"
+[ "$SUBIR" = --subir ] || exit 0
+docker push "$IMAGEN" >&2
+echo "GUARDADA=$(docker image inspect -f '{{index .RepoDigests 0}}' "$IMAGEN" 2>/dev/null || echo "$IMAGEN")"

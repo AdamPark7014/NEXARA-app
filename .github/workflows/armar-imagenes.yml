@@ -8,6 +8,8 @@ name: Armar imágenes para publicar
 #   GitHub (ghcr.io) con el commit como etiqueta. Quien publica las baja con
 #   `deploy/publicar.sh <commit> --imagenes ghcr.io/<dueño>`.
 # - No usa secretos nuevos: entra al registro con el permiso propio de esta ejecución (GITHUB_TOKEN).
+# - Cada imagen se revisa antes de guardarse (deploy/revisar-imagen.sh): con un .env, una llave, un respaldo o un
+#   archivo subido dentro, el armado falla y no se guarda nada.
 # - La API no lleva ningún dato dentro: sus llaves las pone el servidor al arrancar.
 # - La web sí lleva dentro sus datos PÚBLICOS (dirección de la API, clave web de Maps, teléfono): son los
 #   mismos que cualquiera ve en el navegador. Se leen de las Variables del repositorio
@@ -102,6 +104,6 @@ jobs:
             echo "### Imagen de $SERVICIO"
             echo ""
             echo '```'
-            grep -E '^(IMAGEN|HUELLA|TAMANO)=' armar.log 2>/dev/null || echo "No se armó."
+            grep -E '^(IMAGEN|HUELLA|TAMANO|REVISADOS|REVISION|ENCONTRADO|ALTO|GUARDADA)' armar.log 2>/dev/null || echo "No se armó."
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
