@@ -327,6 +327,10 @@ final class ApiClient {
         // Chat: el asistente de #general y las tarjetas de las ligas son consultas del momento
         // (Android `SOLO_EN_LINEA`). Encoladas, la respuesta llegaría a nadie.
         if path == "chat/asistente" || path == "chat/ligas" { return true }
+        // Subir una foto, un audio o un video del chat, y crear, guardar o quitar un sticker: hace falta la respuesta (la
+        // dirección del archivo). Encolada, nadie la usa y quedaba «por enviar»; así la grabación ofrece «Reintentar».
+        if path == "chat/upload" || path == "chat/stickers" || path.hasPrefix("chat/stickers/") { return true }
+        if path.hasPrefix("chat/messages/"), path.hasSuffix("/sticker") { return true }
         // Borrar la conversación con el asistente: encolado, se borraría también lo que se pregunte después.
         if path.hasPrefix("chat/asistente/") { return true }
         // Mesa de clientes: la nota del hilo de un prospecto y quién entra o sale del hilo las decide el API en el

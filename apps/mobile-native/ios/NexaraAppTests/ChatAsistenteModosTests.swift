@@ -241,6 +241,14 @@ final class ChatAsistenteModosTests: XCTestCase {
         XCTAssertFalse(ApiClient.isNeverQueued(path: "chat/channels/3/messages"))
     }
 
+    func testLoQueSeSubeAlChatNoSeEncola() {
+        XCTAssertTrue(ApiClient.isNeverQueued(path: "chat/upload"))
+        XCTAssertTrue(ApiClient.isNeverQueued(path: "chat/stickers"))
+        XCTAssertTrue(ApiClient.isNeverQueued(path: "chat/stickers/4"))
+        XCTAssertTrue(ApiClient.isNeverQueued(path: "chat/messages/9/sticker"))
+        XCTAssertFalse(ApiClient.isNeverQueued(path: "chat/messages/9/reactions"))
+    }
+
     func testNexiSeArrobaYSuPdfSeSeparaDelTexto() {
         XCTAssertTrue(ChatAsistente.debePreguntar("@Nexi mis pendientes", slug: "general", parentId: nil, conAdjunto: false))
         let partes = ChatAsistente.separarArchivo("Listo.\n[Informe-IPADE-2026-12-19.pdf](/uploads/chat/1-a-Informe.pdf)")

@@ -56,6 +56,16 @@ class OfflineQueueRulesTest {
     }
 
     @Test
+    fun `lo que se sube al chat no se encola`() {
+        // Encolada, el mensaje salía sin su video o su nota de voz y la grabación se perdía.
+        assertFalse(OfflineHttpInterceptor.isQueueable("$base/chat/upload", "POST"))
+        assertFalse(OfflineHttpInterceptor.isQueueable("$base/chat/stickers", "POST"))
+        assertFalse(OfflineHttpInterceptor.isQueueable("$base/chat/stickers/4", "DELETE"))
+        assertFalse(OfflineHttpInterceptor.isQueueable("$base/chat/messages/9/sticker", "POST"))
+        assertTrue(OfflineHttpInterceptor.isQueueable("$base/chat/messages/9/reactions", "POST"))
+    }
+
+    @Test
     fun `el chat privado del asistente y la mesa de clientes solo en linea`() {
         // Borrar la conversación con el asistente: encolado, se borraría también lo que se pregunte después.
         assertFalse(OfflineHttpInterceptor.isQueueable("$base/chat/asistente/conversacion", "DELETE"))

@@ -247,6 +247,13 @@ internal fun ChatGrabarVideoDialogo(onEnviar: (File, Long) -> Unit, onCerrar: ()
     }
     AlVolverALaPantalla { permitido = conPermiso() }
     LaunchedEffect(Unit) { if (!permitido) pedir.launch(permisos) }
+    // Si la app se cerró con un video a medias, su archivo se quedaba para siempre. De más de un día ya nadie lo va a mandar.
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) {
+            val ayer = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
+            context.cacheDir.listFiles { f -> f.name.startsWith("mensaje-de-video-") && f.lastModified() < ayer }?.forEach { it.delete() }
+        }
+    }
 
     val captura = remember {
         VideoCapture.withOutput(

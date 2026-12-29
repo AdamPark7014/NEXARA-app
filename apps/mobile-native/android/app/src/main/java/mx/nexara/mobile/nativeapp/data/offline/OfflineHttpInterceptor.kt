@@ -195,6 +195,9 @@ class OfflineHttpInterceptor(
             // Encoladas, la respuesta llegaría a nadie (y la pregunta gastaría IA horas después).
             "/chat/asistente",
             "/chat/ligas",
+            // Subir una foto, un audio o un video del chat, y crear o quitar un sticker: hace falta la respuesta (la dirección
+            // del archivo). Encolada, el mensaje salía sin su video y la grabación se perdía; así queda con «Reintentar».
+            "/chat/upload", "/chat/stickers",
             // Mesa de clientes: la nota del hilo de un prospecto y quién entra o sale del hilo las decide el API en el
             // momento (¿sigue en el hilo?, ¿lleva la mesa?). Sin señal se avisa y la nota se queda en la caja.
             "/chat/mesa-clientes/",
@@ -227,6 +230,9 @@ class OfflineHttpInterceptor(
 
         /** Incidencias y recomendaciones: avisan por el chat al registrarse; encoladas saldrían repetidas o ya resueltas por otro. */
         private val INCIDENCIA_DE_ACTIVIDAD = Regex("""/activities/\d+/(incidencias|recomendaciones)(/|$)""")
+
+        /** Guardar en los míos el sticker de un mensaje: la respuesta es el sticker. */
+        private val STICKER_DE_UN_MENSAJE = Regex("""/chat/messages/\d+/sticker/?$""")
 
         /**
          * Corregir, quitar, juntar o separar un ticket ya subido, y revisarlo (Adam, 21-12-2026): la API puede negarlo (alguien
@@ -329,6 +335,7 @@ class OfflineHttpInterceptor(
             if (SOLO_EN_LINEA.any { ruta.contains(it) }) return false
             if (CAMBIO_DE_TICKET.containsMatchIn(ruta)) return false
             if (INCIDENCIA_DE_ACTIVIDAD.containsMatchIn(ruta)) return false
+            if (STICKER_DE_UN_MENSAJE.containsMatchIn(ruta)) return false
             if (GESTION_DE_SERVICIOS.containsMatchIn(ruta)) return false
             if (CORRECCION_DE_ASISTENCIA.containsMatchIn(ruta)) return false
             if (REVISION_DE_ZONA.containsMatchIn(ruta)) return false
