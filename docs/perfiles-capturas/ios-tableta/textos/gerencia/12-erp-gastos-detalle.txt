@@ -34,12 +34,12 @@ Rechazados, 0
 Rechazados
 0
 Todos los gastos
-Papelería, $850.00, Pagado, 28 dic
-Papelería, Otro · Elena Castro, $850.00, 28 dic, Estado: Pagado
+Papelería, $850.00, Pagado, 29 dic
+Papelería, Otro · Elena Castro, $850.00, 29 dic, Estado: Pagado
 Papelería
 Otro · Elena Castro
 $850.00
-28 dic
+29 dic
 Pagado
 Elige un gasto, Aquí ves su comprobante sin perder la lista.
 Elige un gasto

@@ -6,7 +6,7 @@ Pablo Nieto
 Ingeniero de campo
 Operaciones
 Cambiar foto
-En jornada · 01:23
+En jornada · 07:19
 Lo tuyo hoy
 Actividades · 1, En curso: Configurar el grabador · Operativo
 Actividades · 1
@@ -23,7 +23,7 @@ Mis números
 Mes anterior
 Mes: diciembre
 Mes siguiente
-0.1 h
+0.3 h
 horas
 de 176 h del mes
 5%
@@ -34,9 +34,9 @@ actividad
 de 1 con plazo
 Actividades del mes: todas a tiempo.
 Lo mío
-Asistencia y horas. 6 min esta semana
+Asistencia y horas. 15 min esta semana
 Asistencia y horas
-6 min esta semana
+15 min esta semana
 Mis viáticos. Pide y comprueba tus gastos
 Mis viáticos
 Pide y comprueba tus gastos
@@ -63,7 +63,7 @@ Contacto, datos personales y trabajo
 Tu semana
 —
 L
-6 min
+15 min
 M
 —
 M
@@ -71,7 +71,7 @@ M
 J
 —
 V
-6 min esta semana
+15 min esta semana
 Lo que puedes hacer, Según tu puesto en la empresa
 Lo que puedes hacer
 Según tu puesto en la empresa

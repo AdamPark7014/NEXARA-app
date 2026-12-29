@@ -9,7 +9,7 @@ Notificaciones, 3 sin leer
 Mi perfil
 EC
 Martes 29 de diciembre
-Buenas noches, Elena
+Buenos días, Elena
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1, en obra, 0, por cerrar, 0, en riesgo
 Proyectos
@@ -116,12 +116,10 @@ Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 23:38
-GPS apagado
+En jornada desde 06:20
+GPS activo
 26 min
 hoy
-Activar ubicación
-Activar ubicación
 Comida
 Comida
 Terminar jornada

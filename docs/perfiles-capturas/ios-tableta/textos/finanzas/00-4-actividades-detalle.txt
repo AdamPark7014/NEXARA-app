@@ -30,56 +30,35 @@ Lo que cerraste en los últimos 30 días
 Detalle de actividad
 Detalle de actividad
 Conciliar gastos de la semana
-Por empezar
+En curso
 Administrativa · Folio AN-0010
 Detalle
 Evidencias
 Historial
-Tiempo. 0 min de 1 h planeadas: aún sin tiempo. Evidencia 0/4
-0/4
-0 min
-de 1 h planeadas
-Entrega, 29 dic
-Entrega
-29 dic
-Pasos de evidencia
-0 de 4
-Empezar, Sigue, Estado: Sigue
-1
+Indicaciones generales, Cada gasto con su comprobante.
+Indicaciones generales
+Cada gasto con su comprobante.
 Empezar
-Sigue
-Sigue
-Evidencia de lo que hiciste, Pendiente
+Empezar
+mar 29 dic, 06:48
+Evidencia de lo que hiciste
 2
 Evidencia de lo que hiciste
-Pendiente
-Formulario, Pendiente
+Documentos
+PDF, Excel, Word o PowerPoint
+Aún no hay archivos
+Adjuntar foto
+Adjuntar foto
+Formulario
 3
 Formulario
-Pendiente
-Terminar, Pendiente
+Terminar
 4
 Terminar
-Pendiente
-Datos de la actividad
-Editar
-Qué hay que hacer
-Indicaciones
-Cada gasto con su comprobante.
-Creador, Andrés Villalba
-Creador
-Andrés Villalba
-Tipo, Administrativa
-Tipo
-Administrativa
-Documentos
-Opcional: PowerPoint, Excel, Word o PDF
-Aún no hay archivos
+Listo: Empezar. Siguiente: Evidencia de lo que hiciste
 Adjuntar archivo
 Adjuntar archivo
-Incidencias · 0
-Registrar incidencia
-Registrar incidencia
-Registra tu entrada antes de iniciar la actividad. Sin entrada no se cuenta el día.
-Iniciar actividad
-Iniciar actividad
+Tomar foto
+Tomar foto
+Pausar
+Pausar

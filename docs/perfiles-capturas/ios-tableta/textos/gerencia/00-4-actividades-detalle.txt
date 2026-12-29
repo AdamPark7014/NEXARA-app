@@ -88,9 +88,9 @@ Sofía Vega
 Por empezar · Lámina de accesos para el cliente
 Ligar a cliente o proyecto
 Esperan tu revisión
-Instalar 4 cámaras en el acceso, Pablo Nieto · enviada hace 5 min, Revisar
+Instalar 4 cámaras en el acceso, Pablo Nieto · enviada hace 4 min, Revisar
 Instalar 4 cámaras en el acceso
-Pablo Nieto · enviada hace 5 min
+Pablo Nieto · enviada hace 4 min
 Revisar
 Las que repartiste
 Conciliar gastos de la semana, Elena Castro · Sin iniciar
@@ -113,15 +113,15 @@ Acciones
 Detalle
 Evidencias
 Historial
-Tiempo, en curso. 5 min de 1 h planeadas: dentro de lo planeado
-5 min
+Tiempo, en curso. 4 min de 1 h planeadas: dentro de lo planeado
+4 min
 En curso
 de 1 h planeadas
 dentro de lo planeado
 Tope: 1 h 15 min (plan + 25 %)
-Entrega, 29 dic
+Entrega, Antes de 08:20
 Entrega
-29 dic
+Antes de 08:20
 Herramientas a ocupar
 Nadie ha dicho qué hay que llevar.
 Definir herramientas
@@ -146,15 +146,15 @@ Tiempo por omisión 1 h · Supuesto: sin historial del tipo: 1 h
 Tipo, Preventivo
 Tipo
 Preventivo
-Asignación, 28 dic, 23:38
+Asignación, 29 dic, 06:20
 Asignación
-28 dic, 23:38
-Inicio, 28 dic, 23:38
+29 dic, 06:20
+Inicio, 29 dic, 06:20
 Inicio
-28 dic, 23:38
-Entrega esperada, 29 dic
+29 dic, 06:20
+Entrega esperada, 29 dic · a más tardar 08:20
 Entrega esperada
-29 dic
+29 dic · a más tardar 08:20
 Costo directo
 Viáticos · 1, $480.00
 Viáticos · 1

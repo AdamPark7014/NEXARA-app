@@ -15,11 +15,11 @@ Grupo: Campo y soporte
 Campo y soporte
 ¿Cómo se calcula?
 Sin lugar todavía
-Pablo Nieto, 1 hecha, 0 de 3 para entrar
+Pablo Nieto, 1 hecha, 0 de 3 medidas
 PN
 Pablo Nieto
 1 hecha
-0 de 3 para entrar
+0 de 3 medidas
 2 más, Sin actividades terminadas
 2 más
 Sin actividades terminadas
@@ -53,21 +53,6 @@ Periodo siguiente
 Desempeño
 PN
 Pablo Nieto
-Ingeniero de campo · con Diego Santillán · 28 dic – 3 ene
+Ingeniero de campo · 28 dic – 3 ene
 Escribir
 Escribir
-1 de 1
-en tiempo y forma
-100 %
-con evidencia
-Día por día
-L
-M
-M
-J
-V
-En tiempo y forma
-AN-0001 · Instalar 4 cámaras en el acceso, Estado: Sin tiempo registrado, lun 28 dic · Por revisar · Plan 1 h
-AN-0001 · Instalar 4 cámaras en el acceso
-Sin tiempo registrado
-lun 28 dic · Por revisar · Plan 1 h

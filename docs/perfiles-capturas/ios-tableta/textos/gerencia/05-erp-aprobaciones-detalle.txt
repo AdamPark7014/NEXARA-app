@@ -12,10 +12,10 @@ Módulos
 Aprobaciones
 Aprobaciones
 Préstamos de vehículo · 1
-Chevrolet Tornado · TSK-77-20. Pablo Nieto · 28 dic 23:44 a 29 dic 04:38 · Llevar cámaras y escalera · Libre en esas fechas
-Chevrolet Tornado · TSK-77-20, Pablo Nieto · 28 dic 23:44 a 29 dic 04:38 · Llevar cámaras y escalera · Libre en esas fechas
+Chevrolet Tornado · TSK-77-20. Pablo Nieto · 29 dic 06:26 a 11:20 · Llevar cámaras y escalera · Libre en esas fechas
+Chevrolet Tornado · TSK-77-20, Pablo Nieto · 29 dic 06:26 a 11:20 · Llevar cámaras y escalera · Libre en esas fechas
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 28 dic 23:44 a 29 dic 04:38 · Llevar cámaras y escalera · Libre en esas fechas
+Pablo Nieto · 29 dic 06:26 a 11:20 · Llevar cámaras y escalera · Libre en esas fechas
 Herramienta por aprobar · 1
 Escalera de tijera. Pablo Nieto · 29 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
 Escalera de tijera, Pablo Nieto · 29 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
@@ -37,7 +37,7 @@ Material por aprobar · 1
 80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
 Pablo Nieto · Hay de todo en almacén · Para el acceso
 Evidencias que revisa otro jefe
-No tienes que hacer nada con estas.
+Las aprueba su jefe. Si no está, puedes hacerlo tú.
 Instalar 4 cámaras en el acceso, La aprueba su jefe
 Pablo Nieto · enviada hace 11 min
 Instalar 4 cámaras en el acceso
@@ -49,8 +49,8 @@ Chevrolet Tornado · TSK-77-20
 Lo pide, Pablo Nieto
 Lo pide
 Pablo Nieto
-Detalle, 28 dic 23:44 a 29 dic 04:38 · Llevar cámaras y escalera · Libre en esas fechas
+Detalle, 29 dic 06:26 a 11:20 · Llevar cámaras y escalera · Libre en esas fechas
 Detalle
-28 dic 23:44 a 29 dic 04:38 · Llevar cámaras y escalera · Libre en esas fechas
+29 dic 06:26 a 11:20 · Llevar cámaras y escalera · Libre en esas fechas
 Rechazar
 Aprobar

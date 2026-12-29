@@ -34,12 +34,12 @@ Rechazados, 0
 Rechazados
 0
 Todos los gastos
-Papelería, $850.00, Aprobado, 28 dic
-Papelería, Otro · Elena Castro, $850.00, 28 dic, Estado: Aprobado
+Papelería, $850.00, Aprobado, 29 dic
+Papelería, Otro · Elena Castro, $850.00, 29 dic, Estado: Aprobado
 Papelería
 Otro · Elena Castro
 $850.00
-28 dic
+29 dic
 Aprobado
 Gasto
 Cerrar
@@ -47,13 +47,13 @@ Papelería
 $850.00
 Aprobado
 Fecha del gasto
-28 dic
+29 dic
 Categoría
 Otro
 De quién
 Elena Castro
 Folio contable
-GAS-1-2026-12-28
+GAS-1-2026-12-29
 Comprobante
 Comprobante del gasto
 Al marcarlo, queda registrado en contabilidad con su folio.
