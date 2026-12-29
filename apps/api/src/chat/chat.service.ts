@@ -28,6 +28,7 @@ import { appUrls } from '../common/app-urls.js';
 import { buildReceipts, type ChatReceipt } from './chat-receipt.js';
 import { citaDeRespuesta, motivoParaNoEliminarPropio, puedeEliminarMensajesDeChat } from './chat-delete-permission.js';
 import { AUTOR_ASISTENTE, NOMBRE_ASISTENTE } from './asistente-autor.js';
+import { esArchivoDelChat } from './adjunto-del-chat.js';
 import { duracionParaGuardar, esAdjuntoDeAudio, leerDuracionMs } from './nota-de-voz.js';
 import { revisarParaCliente } from './guardia-cliente.js';
 import { audienciaParaGuardar, destinatariosDeAudiencia, filtroAudiencia, vistaPreviaPublica } from './chat-audiencias.js';
@@ -1182,6 +1183,9 @@ export class ChatService {
     const body = (input.body ?? '').trim();
     if (!body && !input.attachmentUrl) {
       throw new BadRequestException('El mensaje no puede estar vacío');
+    }
+    if (input.attachmentUrl && !esArchivoDelChat(input.attachmentUrl)) {
+      throw new BadRequestException('Ese archivo no está en el chat. Súbelo otra vez.');
     }
     if (body.length > 8000) throw new BadRequestException('Mensaje demasiado largo');
     const duracion = leerDuracionMs(input.duracionMs);
