@@ -10,8 +10,9 @@ Atrasados
 0
 Datos por llenar
 Cámaras Plantel Norte
-Falta tipo de proyecto y 7 más · Colegio Montebello · Diego Santillán
+Colegio Montebello · Diego Santillán
 0 de 1 actividad
+Faltan 8 datos
 Proyecto
 En curso
 Cambiar el estado del proyecto
@@ -49,6 +50,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 19 sin leer
-19
+Notificaciones, 7 sin leer
+7
 Mi perfil

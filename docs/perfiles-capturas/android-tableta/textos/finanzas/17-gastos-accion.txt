@@ -1,8 +1,10 @@
 Cerrar hoja
 Registrar un gasto
 Cancelar
+Registrar gasto
+Captura cuánto se gastó
 Foto del ticket
-Obligatoria: sin ella el gasto no se puede deducir.
+Obligatoria. Para deducirlo hace falta, además, su factura.
 Tomar foto del ticket
 $
 ¿Cuánto?
@@ -24,5 +26,3 @@ Ayer
 26 dic
 25 dic
 Otra fecha: sin fecha
-Captura cuánto se gastó
-Registrar gasto

@@ -1,6 +1,8 @@
 Cerrar hoja
 Nueva orden de compra
 Cancelar
+Crear orden
+Escribe el proveedor
 Proveedor
 Artículo
 1
@@ -9,5 +11,3 @@ Precio por pieza
 Otro artículo
 ¿Cuándo llega? (opcional): sin fecha
 Total $0.00
-Escribe el proveedor
-Crear orden

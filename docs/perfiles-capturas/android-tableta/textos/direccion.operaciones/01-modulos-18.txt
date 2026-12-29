@@ -1,11 +1,13 @@
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
-Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
+1
+en obra
+0
+por cerrar
+0
+en riesgo
+Servicios, Clientes de servicio y sus sucursales
 Comercial, Clientes que solo piden suministro de equipo
-Comercial
-Clientes que solo piden suministro de equipo
 Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente
-Operativo
-Lo interno: tareas, traslados y lo administrativo, sin cliente
 Módulos
 Actividades
 Actividades
@@ -50,7 +52,7 @@ Por empezar · en tiempo
 Plan de trabajo de mañana
 AN-0007
 Más acciones de la actividad
-Evidencia: 0 de 4 pasos, Sigue: Empezar
+Evidencia: 0 de 4 pasos
 Iniciar
 Accesos rápidos
 Editar
@@ -74,6 +76,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 19 sin leer
-19
+Notificaciones, 7 sin leer
+7
 Mi perfil

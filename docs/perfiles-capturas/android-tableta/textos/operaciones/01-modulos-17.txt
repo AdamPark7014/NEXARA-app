@@ -1,11 +1,13 @@
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
+1
+en obra
+0
+por cerrar
+0
+en riesgo
 Servicios, Clientes de servicio y sus sucursales
 Comercial, Clientes que solo piden suministro de equipo
-Comercial
-Clientes que solo piden suministro de equipo
 Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente
-Operativo
-Lo interno: tareas, traslados y lo administrativo, sin cliente
 Módulos
 Actividades
 Actividades
@@ -47,7 +49,7 @@ Por empezar · en tiempo
 Revisar material de la semana
 AN-0005
 Más acciones de la actividad
-Evidencia: 0 de 4 pasos, Sigue: Empezar
+Evidencia: 0 de 4 pasos
 Iniciar
 Te toca decidir
 Ver las 4
@@ -81,6 +83,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 15 sin leer
-15
+Notificaciones, 7 sin leer
+7
 Mi perfil

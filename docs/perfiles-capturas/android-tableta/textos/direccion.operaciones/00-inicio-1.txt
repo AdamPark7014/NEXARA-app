@@ -1,6 +1,8 @@
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
+Proyectos
 Obra, instalaciones, CCTV, planeación, cronología y cierre
 Servicios, Clientes de servicio y sus sucursales
+Servicios
 Clientes de servicio y sus sucursales
 Comercial, Clientes que solo piden suministro de equipo
 Comercial
@@ -52,7 +54,7 @@ Por empezar · en tiempo
 Plan de trabajo de mañana
 AN-0007
 Más acciones de la actividad
-Evidencia: 0 de 4 pasos, Sigue: Empezar
+Evidencia: 0 de 4 pasos
 Iniciar
 Accesos rápidos
 Editar
@@ -76,6 +78,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 18 sin leer
-18
+Notificaciones, 7 sin leer
+7
 Mi perfil

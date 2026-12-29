@@ -1,8 +1,8 @@
 Cerrar hoja
 Programar conteo
 Cancelar
+Programar
 Almacén
 Almacén central
 ¿Qué día se cuenta?: 28 dic
 Notas (opcional)
-Programar

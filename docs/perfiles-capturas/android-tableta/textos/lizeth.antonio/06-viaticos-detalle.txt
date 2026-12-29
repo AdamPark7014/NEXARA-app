@@ -21,10 +21,12 @@ Marco Ruiz. Comida del equipo. $480.00. Operativo. Con dirección.
 Pablo Nieto. Gasolina al Plantel Norte. $350.00. Operativo. Con project manager.
 Viático
 Comida del equipo
-Comidas · Operativo · 28 dic
+Comidas · Operativo · Marco Ruiz · 28 dic
 Por aprobar
-Solicitud listo, Diego listo, Dirección en curso, Depósito pendiente, Tickets pendiente
-Solicitud
+Actividad
+AN-0003
+Lo pidió Marco listo, Diego listo, Dirección en curso, Depósito pendiente, Tickets pendiente
+Lo pidió Marco
 Diego
 Dirección
 Depósito

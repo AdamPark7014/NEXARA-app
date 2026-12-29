@@ -1,11 +1,13 @@
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
+1
+en obra
+0
+por cerrar
+0
+en riesgo
 Servicios, Clientes de servicio y sus sucursales
 Comercial, Clientes que solo piden suministro de equipo
-Comercial
-Clientes que solo piden suministro de equipo
 Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente
-Operativo
-Lo interno: tareas, traslados y lo administrativo, sin cliente
 Módulos
 Actividades
 Actividades
@@ -53,7 +55,7 @@ Por empezar · en tiempo
 Conciliar gastos de la semana
 AN-0010
 Más acciones de la actividad
-Evidencia: 0 de 4 pasos, Sigue: Empezar
+Evidencia: 0 de 4 pasos
 Iniciar
 Accesos rápidos
 Editar
@@ -70,10 +72,10 @@ Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 12:53, GPS activo, llevas 1 h 03 min
-En jornada desde 12:53
+En jornada desde 21:55, GPS activo, llevas 1 h 14 min
+En jornada desde 21:55
 GPS activo
-1 h 03 min
+1 h 14 min
 hoy
 Comida
 Terminar jornada

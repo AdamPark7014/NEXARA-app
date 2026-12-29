@@ -12,17 +12,17 @@ Pedir viático
 Pedir viático
 Cargar gasolina
 Cargar gasolina
-Sacar vehículo
-Sacar vehículo
+Pedir vehículo
+Pedir vehículo
 Tu día
 Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 12:53, GPS activo, llevas 34 min
-En jornada desde 12:53
+En jornada desde 22:02, GPS activo, llevas 33 min
+En jornada desde 22:02
 GPS activo
-34 min
+33 min
 hoy
 Comida
 Terminar jornada
@@ -34,7 +34,7 @@ Mes
 Mis pendientes
 Anotar
 Lunes, 28 de diciembre
-Buenas tardes, Ana
+Buenas noches, Ana
 Módulos
 Actividades
 Actividades

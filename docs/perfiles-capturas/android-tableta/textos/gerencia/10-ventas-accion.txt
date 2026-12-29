@@ -8,7 +8,7 @@ Nombre de la persona
 Empresa
 Teléfono
 Correo
-¿Cómo llegó?
+¿Cómo llegó? (opcional)
 Recomendación
 Visita
 Llamada

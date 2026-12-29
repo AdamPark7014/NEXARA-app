@@ -5,19 +5,19 @@ Abiertas
 Ver terminadas
 Revisar material de la semana
 AN-0005 · Diego Santillán
-Para hoy
+Para mañana
 Plan de trabajo de mañana
 AN-0007 · Fernando Lara
-Para hoy
+Para mañana
 Lámina de accesos para el cliente
 AN-0008 · Sofía Vega
-Para hoy
+Para mañana
 Cotizar accesos del Colegio Montebello
 AN-0009 · Hugo Paredes
-Para hoy
+Para mañana
 Conciliar gastos de la semana
 AN-0010 · Elena Castro
-Para hoy
+Para mañana
 Detalle de actividad
 Revisar material de la semana
 Por empezar
@@ -30,7 +30,7 @@ Historial
 0 min
 de 1 h planeadas
 Entrega
-28 dic
+29 dic
 Herramientas a ocupar
 Nadie ha dicho qué hay que llevar.
 Definir herramientas
@@ -44,6 +44,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 21 sin leer
-21
+Notificaciones, 6 sin leer
+6
 Mi perfil

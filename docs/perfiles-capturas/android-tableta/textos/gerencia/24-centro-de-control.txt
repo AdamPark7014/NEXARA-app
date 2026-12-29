@@ -1,10 +1,10 @@
 Resumen
 Reglas
 Empresa
-Actualizado 28 dic, 13:49
-por corregir: 4
+Actualizado 28 dic, 23:01
+temas por corregir: 4
 4
-por corregir
+temas por corregir
 Aprobaciones detenidas
 Ninguna pasó de su plazo
 Los recordatorios de lo que espera aprobación están apagados. Cuenta solo horas de trabajo.
@@ -24,8 +24,8 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 21 sin leer
-21
+Notificaciones, 6 sin leer
+6
 Mi perfil
 Volver
 Centro de control

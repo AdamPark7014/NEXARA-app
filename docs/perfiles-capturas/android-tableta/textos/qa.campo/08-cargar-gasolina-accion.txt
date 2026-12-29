@@ -6,7 +6,7 @@ Elige el vehículo.
 Vehículo: Elige el vehículo
 Actividad
 Configurar el grabador
-lun 28 dic · AN-0002
-Sale: 28 dic, 13:30
-Regresa: 28 dic, 18:00
+mar 29 dic · AN-0002
+Sale: 29 dic, 09:00
+Regresa: 29 dic, 18:00
 Nota (opcional)

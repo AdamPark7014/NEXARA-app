@@ -4,7 +4,7 @@ Comidas
 Horario
 Ver otro día
 En jornada
-Desde las 12:53 · 56 min
+Desde las 22:02 · 55 min
 Al terminar se guardan tu foto y el lugar
 Comida
 Terminar jornada
@@ -14,7 +14,7 @@ Fuera de sitio · 8.4 km de Oficina
 Hoy
 Entrada
 Registrada
-12:53
+22:02
 Comida
 Te toca de 15:00 a 16:00
 —
@@ -29,8 +29,8 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 2 sin leer
-2
+Notificaciones, 1 sin leer
+1
 Mi perfil
 Volver
 Asistencia

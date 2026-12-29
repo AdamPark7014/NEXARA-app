@@ -17,6 +17,7 @@ sin actividad
 Libres, 0, nadie por ahora
 0
 libres
+7 personas más por empezar su actividad
 Buscar persona
 Buscar persona
 Qué actividades ver: Todas
@@ -37,10 +38,6 @@ Trabajando
 Ana Solís
 Por empezar · Revisar el enlace del Plantel Norte
 + Ligar a cliente o proyecto
-Trabajando
-Diego Santillán
-Por empezar · Revisar material de la semana
-+ Ligar a cliente o proyecto
 Equipo
 Marco Ruiz
 Ingeniero de campo
@@ -55,23 +52,23 @@ A tiempo
 Eficiencia
 —
 plan 1 h
-real 16 min
+real 14 min
 Productividad
-100 %
-16 min
-de 16 min
+93 %
+14 min
+de 15 min
 Cerradas
 0/1
 ninguna rechazada
 Entrada hoy
-12:55
+22:04
 Entrada registrada
 Tiempo en sitio
-16 min
+15 min
 Desde la entrada
 En actividad
-16 min
-Desde 12:55
+14 min
+Desde 22:05
 Actividad en curso
 AN-0003
 Canalizar el pasillo B

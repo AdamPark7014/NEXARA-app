@@ -38,7 +38,6 @@ Servicio
 Cliente final
 Subtotal (con margen 20 %)
 Impuestos
-$2,881.92
 Solo suministro: esta propuesta no cobra instalación.
 Cada importe lleva IVA; el margen se suma en el total.
 Total
@@ -53,6 +52,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 15 sin leer
-15
+Notificaciones, 7 sin leer
+7
 Mi perfil

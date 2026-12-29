@@ -21,10 +21,12 @@ Marco Ruiz. Comida del equipo. $480.00. Operativo. Por aprobar. Con dirección.
 Pablo Nieto. Gasolina al Plantel Norte. $350.00. Operativo. Por aprobar. Con project manager.
 Viático
 Taxi con equipo
-Transporte · Operativo · 28 dic · JE-000001
+Transporte · Operativo · Ana Solís · 28 dic · JE-000001
 Por comprobar
-Solicitud listo, Diego listo, Andrés listo, Depósito listo, Tickets en curso
-Solicitud
+Actividad
+AN-0004
+Lo pidió Ana listo, Diego listo, Andrés listo, Depósito listo, Tickets en curso
+Lo pidió Ana
 Diego
 Andrés
 Depósito
@@ -44,6 +46,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 19 sin leer
-19
+Notificaciones, 7 sin leer
+7
 Mi perfil

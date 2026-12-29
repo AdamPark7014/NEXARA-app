@@ -12,13 +12,13 @@ Cuentan las terminadas con horas planeadas.
 Sin lugar todavía
 Pablo Nieto (tú)
 1 hecha
-Cuentan 0 de 3
+0 de 3 para entrar
 2 más
 Sin actividades terminadas
 Pablo Nieto
 Ingeniero de campo · con Diego Santillán · Esta semana
-en tiempo y forma: 100 %
-100 %
+en tiempo y forma: 1 de 1
+1 de 1
 en tiempo y forma
 con evidencia: 100 %
 100 %
@@ -41,6 +41,6 @@ Cambiar a tema oscuro
 Notificaciones, 2 sin leer
 2
 Mi perfil
-En curso: Configurar el grabador, llevas 9 minutos. Toca para abrir.
+En curso: Configurar el grabador, llevas 8 minutos. Toca para abrir.
 Configurar el grabador
 Pausar

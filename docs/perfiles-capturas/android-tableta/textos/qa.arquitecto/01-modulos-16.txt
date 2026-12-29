@@ -1,4 +1,5 @@
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
+Obra, instalaciones, CCTV, planeación, cronología y cierre
 1
 en obra
 0
@@ -6,7 +7,9 @@ por cerrar
 0
 en riesgo
 Comercial, Clientes que solo piden suministro de equipo
+Clientes que solo piden suministro de equipo
 Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente
+Lo interno: tareas, traslados y lo administrativo, sin cliente
 Módulos
 Actividades
 Actividades
@@ -48,7 +51,7 @@ Por empezar · en tiempo
 Levantamiento del Plantel Norte
 AN-0006
 Más acciones de la actividad
-Evidencia: 0 de 4 pasos, Sigue: Foto de inicio
+Evidencia: 0 de 4 pasos
 Iniciar
 Accesos rápidos
 Editar
@@ -58,17 +61,17 @@ Pedir viático
 Pedir viático
 Pedir herramienta
 Pedir herramienta
-Sacar vehículo
-Sacar vehículo
+Pedir vehículo
+Pedir vehículo
 Tu día
 Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 13:02, GPS activo, llevas 16 min
-En jornada desde 13:02
+En jornada desde 21:59, GPS activo, llevas 11 min
+En jornada desde 21:59
 GPS activo
-16 min
+11 min
 hoy
 Comida
 Terminar jornada

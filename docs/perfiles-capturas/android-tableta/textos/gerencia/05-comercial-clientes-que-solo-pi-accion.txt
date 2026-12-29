@@ -1,6 +1,8 @@
 Cerrar hoja
 Nuevo cliente final
 Cancelar
+Guardar
+Escribe el nombre del cliente
 Quien compra algo suelto, sin proyecto ni póliza de servicio
 Nombre o razón social
 Contacto (opcional)
@@ -8,5 +10,3 @@ Teléfono (opcional)
 Correo (opcional)
 RFC, solo si pide factura (opcional)
 Notas (opcional)
-Escribe el nombre del cliente
-Guardar

@@ -20,10 +20,12 @@ Pablo Nieto. Gasolina al Plantel Norte. $350.00. Operativo. Te toca a ti.
 Marco Ruiz. Comida del equipo. $480.00. Operativo. Con dirección.
 Viático
 Gasolina al Plantel Norte
-Gasolina · Operativo · 28 dic
+Gasolina · Operativo · Pablo Nieto · 28 dic
 Por aprobar
-Solicitud listo, Project manager en curso, Dirección pendiente, Depósito pendiente, Tickets pendiente
-Solicitud
+Actividad
+AN-0002
+Lo pidió Pablo listo, Project manager en curso, Dirección pendiente, Depósito pendiente, Tickets pendiente
+Lo pidió Pablo
 Project manager
 Dirección
 Depósito
@@ -41,6 +43,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 15 sin leer
-15
+Notificaciones, 7 sin leer
+7
 Mi perfil

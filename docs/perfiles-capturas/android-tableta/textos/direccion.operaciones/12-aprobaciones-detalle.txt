@@ -1,9 +1,9 @@
 Volver
 Aprobaciones
-Evidencias por revisar
-1 la aprueba otro jefe
+Evidencias que revisa otro jefe
+No tienes que hacer nada con estas.
 Instalar 4 cámaras en el acceso
-Se ve bien, falta el visto bueno
+La aprueba su jefe
 Pablo Nieto · enviada hace 1 h
 Detalle de actividad
 Instalar 4 cámaras en el acceso
@@ -18,12 +18,12 @@ Actualizar
 Pablo Nieto
 La ejecuta
 Por revisar
-Recibió lun 28 dic · 12:56 de Diego Santillán
-Envió lun 28 dic · 12:56
+Recibió lun 28 dic · 22:03 de Diego Santillán
+Envió lun 28 dic · 22:03
 Foto de entrada
-lun 28 dic · 12:56
+lun 28 dic · 22:03
 Fotos en sitio
-lun 28 dic · 12:56
+lun 28 dic · 22:03
 Formulario
 Aprobar
 Devolver
@@ -32,6 +32,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 19 sin leer
-19
+Notificaciones, 7 sin leer
+7
 Mi perfil

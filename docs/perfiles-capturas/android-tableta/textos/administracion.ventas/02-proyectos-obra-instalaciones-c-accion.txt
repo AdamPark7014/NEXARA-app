@@ -1,6 +1,8 @@
 Cerrar hoja
 Nuevo proyecto
 Cancelar
+Crear proyecto
+Elige el cliente.
 Elige el cliente
 Del padrón de proyectos, o dalo de alta
 Tipo de proyecto: Elige el tipo
@@ -9,5 +11,4 @@ Empieza: sin fecha
 Termina: sin fecha
 Quién lo lleva: Hugo Paredes
 Descripción (opcional)
-Elige el cliente.
-Crear proyecto
+Número de sitios (opcional)

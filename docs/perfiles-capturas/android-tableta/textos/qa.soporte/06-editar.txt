@@ -6,4 +6,4 @@ Elige hasta 4
 Pedir herramienta
 Pedir viático
 Cargar gasolina
-Sacar vehículo
+Pedir vehículo

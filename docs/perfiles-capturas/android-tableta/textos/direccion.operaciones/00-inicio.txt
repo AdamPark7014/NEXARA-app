@@ -1,5 +1,5 @@
 Lunes, 28 de diciembre
-Buenas tardes, Fernando
+Buenas noches, Fernando
 Lo que te espera hoy
 8 / 8 con entrada
 8 / 8
@@ -33,15 +33,28 @@ Documentos
 Documentos
 Con portada Nexara
 Aprobaciones
+Aprobaciones
+Lo que te toca decidir
 Supervisión
+Supervisión
+Plan y cierre del día
 Desempeño
+Desempeño
+Rendimiento por rango
 Almacén
+Almacén
+Inventario y salidas
 Herramientas
+Herramientas
+Lo que traes y lo que hay
+Vehículos
+Reuniones
+Viáticos
 Por empezar · en tiempo
 Plan de trabajo de mañana
 AN-0007
 Más acciones de la actividad
-Evidencia: 0 de 4 pasos, Sigue: Empezar
+Evidencia: 0 de 4 pasos
 Iniciar
 Accesos rápidos
 Editar
@@ -65,6 +78,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 18 sin leer
-18
+Notificaciones, 7 sin leer
+7
 Mi perfil

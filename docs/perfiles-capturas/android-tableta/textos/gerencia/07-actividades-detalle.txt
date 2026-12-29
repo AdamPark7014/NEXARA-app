@@ -19,6 +19,7 @@ sin actividad
 Libres, 0, nadie por ahora
 0
 libres
+7 personas más por empezar su actividad
 Buscar persona
 Buscar persona
 Qué actividades ver: Todas
@@ -39,10 +40,6 @@ Trabajando
 Ana Solís
 Por empezar · Revisar el enlace del Plantel Norte
 + Ligar a cliente o proyecto
-Trabajando
-Diego Santillán
-Por empezar · Revisar material de la semana
-+ Ligar a cliente o proyecto
 Equipo
 Marco Ruiz
 Ingeniero de campo
@@ -57,23 +54,23 @@ A tiempo
 Eficiencia
 —
 plan 1 h
-real 25 min
+real 30 min
 Productividad
 100 %
-25 min
-de 25 min
+30 min
+de 30 min
 Cerradas
 0/1
 ninguna rechazada
 Entrada hoy
-12:53
+21:55
 Entrada registrada
 Tiempo en sitio
-25 min
+30 min
 Desde la entrada
 En actividad
-25 min
-Desde 12:53
+30 min
+Desde 21:55
 Actividad en curso
 AN-0003
 Canalizar el pasillo B
@@ -82,6 +79,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 21 sin leer
-21
+Notificaciones, 6 sin leer
+6
 Mi perfil

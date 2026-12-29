@@ -29,11 +29,10 @@ Categoría
 Otro
 De quién
 Elena Castro
-Actividad
-SYS-ADMIN-GASTOS · Gastos administrativos
 Comprobante
 Comprobante del gasto
 Está esperando a que Dirección o la contadora lo apruebe. Tú no tienes que hacer nada.
+Editar
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…

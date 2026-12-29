@@ -29,8 +29,6 @@ Categoría
 Otro
 De quién
 Elena Castro
-Actividad
-SYS-ADMIN-GASTOS · Gastos administrativos
 Comprobante
 Comprobante del gasto
 Aprobar
@@ -40,6 +38,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 21 sin leer
-21
+Notificaciones, 6 sin leer
+6
 Mi perfil
