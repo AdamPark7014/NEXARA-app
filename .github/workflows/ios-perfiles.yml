@@ -163,14 +163,31 @@ jobs:
                 xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/pulso/muestra-$n.png" > /dev/null 2>&1 || true
               fi
             done ) &
-          for c in $TOCAN; do
+          # A ratos el simulador deja de contestar («Failed to get matching snapshots»): esa cuenta se repite una vez con el
+          # simulador reiniciado, y si vuelve a fallar se siguen las demás. La corrida queda en rojo de todos modos.
+          recorrer() {
             xcrun simctl uninstall "$UDID" mx.nexara.mobile.NexaraApp || true
             xcrun simctl keychain "$UDID" reset || true
-            TEST_RUNNER_PERFILES_PANTALLA="$PANTALLA" TEST_RUNNER_PERFILES_CUENTAS="$c" TEST_RUNNER_PERFILES_CLAVE="$PERFILES_CLAVE" TEST_RUNNER_PERFILES_SALIDA="$GITHUB_WORKSPACE/build/perfiles" \
+            TEST_RUNNER_PERFILES_PANTALLA="$PANTALLA" TEST_RUNNER_PERFILES_CUENTAS="$1" TEST_RUNNER_PERFILES_CLAVE="$PERFILES_CLAVE" TEST_RUNNER_PERFILES_SALIDA="$GITHUB_WORKSPACE/build/perfiles" \
               xcodebuild test-without-building -project NexaraApp.xcodeproj -scheme NexaraApp -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" \
               -only-testing:NexaraAppUITests/PerfilesUITests 2>&1 | grep -E "error:|Test Case|\*\*" | tail -15
+          }
+          FALLARON=""
+          for c in $TOCAN; do
+            recorrer "$c" && continue
+            if [ "$MODO" = recorrido ]; then
+              echo "::warning::$c falló; se repite con el simulador reiniciado"
+              rm -rf "$GITHUB_WORKSPACE/build/perfiles/$c"
+              xcrun simctl shutdown "$UDID" || true
+              xcrun simctl boot "$UDID" || true
+              xcrun simctl bootstatus "$UDID" -b || true
+              xcrun simctl location "$UDID" set 19.0414,-98.2063 || true
+              recorrer "$c" && continue
+            fi
+            FALLARON="$FALLARON $c"
           done
           test -d "$GITHUB_WORKSPACE/build/perfiles"
+          [ -z "$FALLARON" ] || { echo "::error::Fallaron:$FALLARON"; exit 1; }
 
       - name: Si la app se cerró sola, dónde
         if: always() && env.TOCAN != ''
