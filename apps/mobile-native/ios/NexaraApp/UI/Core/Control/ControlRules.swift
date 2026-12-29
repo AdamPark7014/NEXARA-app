@@ -399,6 +399,11 @@ enum ControlRules {
         }.map(\.element)
     }
 
+    /// Cuántos servicios fallan ahora: va en las cifras de arriba, al final de la pantalla nadie lo veía.
+    static func fallas(_ r: ResumenControl) -> Int {
+        (bloque(r.salud).datos.map { salud($0) } ?? []).filter { $0.estado == "rojo" }.count
+    }
+
     /// Lo que dice la fila «Servidor y servicios» cerrada. `alerta`: ¿hay algo que ver?
     static func resumenSalud(_ s: [Salud]) -> (texto: String, alerta: Bool) {
         let mal = s.filter { $0.estado == "rojo" }.count

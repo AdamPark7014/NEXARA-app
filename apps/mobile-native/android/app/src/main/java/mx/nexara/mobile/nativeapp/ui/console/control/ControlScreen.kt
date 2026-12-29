@@ -166,16 +166,22 @@ private fun Contenido(r: ResumenControlDto, aviso: String?, onDescartarAviso: ()
             AvisoDeControl("Nexara está en pausa: las funciones automáticas nuevas están apagadas. Se reanudan en Reglas.", NARANJA)
         }
         item {
+            val fallas = ControlRules.fallas(r)
             NxCifrasCompactas(
                 listOf(
                     NxMetric("espera", "por aprobar", tres.espera?.cifra ?: "—", color = if (tres.espera?.alerta == true) NARANJA else null),
-                    NxMetric("encontro", "por corregir", tres.encontro?.cifra ?: "—", color = if (tres.encontro?.alerta == true) NARANJA else null),
-                    NxMetric("hizo", "automáticas", tres.hizo?.cifra ?: "—"),
+                    NxMetric("encontro", "temas por corregir", tres.encontro?.cifra ?: "—", color = if (tres.encontro?.alerta == true) NARANJA else null),
+                    if (fallas > 0) NxMetric("fallas", "con falla", fallas.toString(), color = NxColors.DangerText)
+                    else NxMetric("hizo", "automáticas", tres.hizo?.cifra ?: "—"),
                 ),
                 onSelect = { clave ->
                     when (clave) {
                         "espera" -> alcance.launch { lista.animateScrollToItem(primeraSeccion) }
                         "encontro" -> alcance.launch { lista.animateScrollToItem(primeraSeccion + 1) }
+                        "fallas" -> {
+                            if (abierta != "salud") alternar("salud")
+                            alcance.launch { lista.animateScrollToItem(primeraSeccion + 2) }
+                        }
                         else -> onReglas()
                     }
                 },

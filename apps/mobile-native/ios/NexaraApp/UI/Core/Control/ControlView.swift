@@ -210,6 +210,7 @@ struct ControlView: View {
         // El reloj de la app (en el demo, la mañana fija de las 09:41), no `Date()`.
         let ahora = ControlRules.instante(r.generadoAt) ?? NxClock.now
         let tres = ControlRules.tres(r, ahora: ahora)
+        let fallas = ControlRules.fallas(r)
 
         Text("Actualizado \(ControlRules.diaCorto(ahora, ahora: NxClock.now)), \(ControlRules.horaCorta(ahora))")
             .font(.system(size: 13))
@@ -227,8 +228,13 @@ struct ControlView: View {
         }
         NxCifrasCompactas(cifras: [
             NxCifraCompacta(id: "espera", valor: tres.espera?.cifra ?? "—", etiqueta: "por aprobar", color: tres.espera?.alerta == true ? NxColors.warningText : nil, onTap: { irA("detenidas") }),
-            NxCifraCompacta(id: "encontro", valor: tres.encontro?.cifra ?? "—", etiqueta: "por corregir", color: tres.encontro?.alerta == true ? NxColors.warningText : nil, onTap: { irA("corregir") }),
-            NxCifraCompacta(id: "hizo", valor: tres.hizo?.cifra ?? "—", etiqueta: "automáticas", onTap: { pestana = 1 }),
+            NxCifraCompacta(id: "encontro", valor: tres.encontro?.cifra ?? "—", etiqueta: "temas por corregir", color: tres.encontro?.alerta == true ? NxColors.warningText : nil, onTap: { irA("corregir") }),
+            fallas > 0
+                ? NxCifraCompacta(id: "fallas", valor: "\(fallas)", etiqueta: "con falla", color: NxColors.dangerText, onTap: {
+                    abierta = "salud"
+                    irA("salud")
+                })
+                : NxCifraCompacta(id: "hizo", valor: tres.hizo?.cifra ?? "—", etiqueta: "automáticas", onTap: { pestana = 1 }),
         ])
 
         // Lo que espera tu aprobación va primero en el teléfono (como en la web a lo angosto).
@@ -247,6 +253,7 @@ struct ControlView: View {
         }
         .id("corregir")
         NxSeccionMaqueta("Cómo está Nexara") { comoEsta(r) }
+            .id("salud")
     }
 
     // MARK: Piezas

@@ -284,6 +284,9 @@ object ControlRules {
         }.sortedBy { peso[it.estado] }
     }
 
+    /** Cuántos servicios fallan ahora: va en las cifras de arriba, al final de la pantalla nadie lo veía. */
+    fun fallas(r: ResumenControlDto): Int = (bloque(r.salud) as? Bloque.Listo)?.let { b -> salud(b.datos).count { it.estado == "rojo" } } ?: 0
+
     /** Lo que dice la fila «Servidor y servicios» cerrada. El segundo valor: ¿hay algo que ver? */
     fun resumenSalud(s: List<Salud>): Pair<String, Boolean> {
         val mal = s.count { it.estado == "rojo" }
