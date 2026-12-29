@@ -6,7 +6,7 @@ Por empezar · en tiempo
 Levantamiento del Plantel Norte
 AN-0006
 Más acciones de la actividad
-Evidencia: 0 de 4 pasos, Sigue: Foto de inicio
+Evidencia: 0 de 4 pasos
 Iniciar
 Accesos rápidos
 Editar
@@ -16,17 +16,17 @@ Pedir viático
 Pedir viático
 Pedir herramienta
 Pedir herramienta
-Sacar vehículo
-Sacar vehículo
+Pedir vehículo
+Pedir vehículo
 Tu día
 Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 12:49, GPS activo, llevas 7 min
-En jornada desde 12:49
+En jornada desde 21:53, GPS activo, llevas 9 min
+En jornada desde 21:53
 GPS activo
-7 min
+9 min
 hoy
 Comida
 Terminar jornada

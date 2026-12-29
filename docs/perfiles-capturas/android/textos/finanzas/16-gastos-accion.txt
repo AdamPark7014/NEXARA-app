@@ -2,7 +2,7 @@ Cerrar hoja
 Registrar un gasto
 Cancelar
 Foto del ticket
-Obligatoria: sin ella el gasto no se puede deducir.
+Obligatoria. Para deducirlo hace falta, además, su factura.
 Tomar foto del ticket
 $
 ¿Cuánto?

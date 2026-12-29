@@ -1,10 +1,10 @@
 Resumen
 Reglas
 Empresa
-Actualizado 28 dic, 13:10
-por corregir: 4
+Actualizado 28 dic, 22:19
+temas por corregir: 4
 4
-por corregir
+temas por corregir
 Aprobaciones detenidas
 Ninguna pasó de su plazo
 Los recordatorios de lo que espera aprobación están apagados. Cuenta solo horas de trabajo.
@@ -20,6 +20,7 @@ Por revisar · Actividades
 Datos que Nexara encontró mal.
 Cómo está Nexara
 Servidor y servicios
+3 por revisar
 Volver
 Centro de control
 Inicio

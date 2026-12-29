@@ -1,6 +1,7 @@
 Resumen
 Reglas
 Empresa
+Ninguna pasó de su plazo
 Los recordatorios de lo que espera aprobación están apagados. Cuenta solo horas de trabajo.
 Por corregir
 9 personas con acceso que no coincide con su estado en RH
