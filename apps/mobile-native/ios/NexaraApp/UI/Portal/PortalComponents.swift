@@ -228,7 +228,7 @@ struct PortalOutlinedField: View {
     private var etiqueta: some View {
         if floating {
             Text(label)
-                .font(.system(size: 12))
+                .font(NxFont.fijo(size: 12))
                 .foregroundStyle(labelColor)
                 .lineLimit(1)
                 .padding(.horizontal, 4)
@@ -287,7 +287,7 @@ struct PortalDropdownField: View {
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
                     .strokeBorder(NxColors.borderStrong, lineWidth: 1)
                 Text(label)
-                    .font(.system(size: 12))
+                    .font(NxFont.fijo(size: 12))
                     .foregroundStyle(NxColors.muted)
                     .lineLimit(1)
                     .padding(.horizontal, 4)
@@ -357,7 +357,7 @@ struct PortalScreenTitle: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(title)
-                .font(.system(size: 22, weight: .bold))
+                .font(NxFont.fijo(size: 22, weight: .bold))
                 .foregroundStyle(NxColors.fg)
                 .accessibilityAddTraits(.isHeader)
             Text(subtitle)
@@ -585,7 +585,7 @@ struct PortalDetailRow: View {
                     .foregroundStyle(NxColors.muted)
                 Spacer(minLength: NxSpacing.s)
                 Text(value)
-                    .font(.system(size: 13, weight: .medium))
+                    .font(NxFont.fijo(size: 13, weight: .medium))
                     .foregroundStyle(NxColors.fg)
                     .multilineTextAlignment(.trailing)
             }

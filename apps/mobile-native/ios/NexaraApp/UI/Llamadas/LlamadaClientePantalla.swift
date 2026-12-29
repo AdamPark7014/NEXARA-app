@@ -52,7 +52,7 @@ struct LlamadaClientePantalla: View {
         VStack(spacing: 6) {
             LlamadaEtiqueta(texto: s.reunion != nil ? "Videollamada" : LlamadaTextos.carril(s.llamada?.carril) ?? "NEXARA")
             Text(s.reunion ?? LlamadaClienteRules.nombre(s.llamada))
-                .font(.system(size: 24, weight: .semibold))
+                .font(NxFont.fijo(size: 24, weight: .semibold))
                 .tracking(-0.6)
                 .foregroundStyle(LlamadaTono.texto)
                 .multilineTextAlignment(.center)
@@ -76,7 +76,7 @@ struct LlamadaClientePantalla: View {
     }
 
     private func textoDeError(_ texto: String) -> some View {
-        Text(texto).font(.system(size: 14)).foregroundStyle(LlamadaTono.coral).multilineTextAlignment(.center)
+        Text(texto).font(NxFont.fijo(size: 14)).foregroundStyle(LlamadaTono.coral).multilineTextAlignment(.center)
     }
 
     // MARK: En medio
@@ -110,7 +110,7 @@ struct LlamadaClientePantalla: View {
                     // El halo se dibuja fuera de la esfera, hasta un cuarto de su talla: este margen lo deja completo.
                     PresenciaAsistente(estado: estado, talla: talla).padding(talla * 0.26)
                     Text(texto)
-                        .font(.system(size: talla < 100 ? 19 : 21, weight: .medium))
+                        .font(NxFont.fijo(size: talla < 100 ? 19 : 21, weight: .medium))
                         .foregroundStyle(LlamadaTono.texto)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: 560)

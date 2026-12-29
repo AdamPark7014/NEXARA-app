@@ -98,7 +98,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.fondo
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxFondoProfundo
 import mx.nexara.mobile.nativeapp.ui.enterprise.texto
-import mx.nexara.mobile.nativeapp.ui.theme.InterTight
+import mx.nexara.mobile.nativeapp.ui.theme.LetraNexara
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxHojaCuando
 
 /*
@@ -151,7 +151,7 @@ fun PerfilPaginaContenido(
             Text(
                 titulo,
                 Modifier.semantics { heading() },
-                fontFamily = InterTight,
+                fontFamily = LetraNexara,
                 fontSize = 30.sp,
                 lineHeight = 36.sp,
                 fontWeight = FontWeight.Bold,
@@ -389,7 +389,7 @@ private fun HoraTile(etiqueta: String, hora: String, modifier: Modifier, onClick
         verticalArrangement = Arrangement.Center,
     ) {
         Text(etiqueta, fontSize = 14.sp, color = c.fg2)
-        Text(hora, fontFamily = InterTight, fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold, color = c.fg, maxLines = 1)
+        Text(hora, fontFamily = LetraNexara, fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold, color = c.fg, maxLines = 1)
     }
 }
 
@@ -430,7 +430,7 @@ fun PerfilSeguridadContenido(
                 NxGlifoBiometrico(Icons.Outlined.Fingerprint, tamano = 168.dp)
                 Text(
                     if (protegida) "Tu sesión está protegida" else "Protege tu sesión",
-                    fontFamily = InterTight,
+                    fontFamily = LetraNexara,
                     fontSize = 24.sp,
                     lineHeight = 30.sp,
                     fontWeight = FontWeight.Bold,
@@ -675,7 +675,7 @@ fun PerfilContrasenaContenido(
                         tint = if (ui.exito.advertencia) c.warning else c.success,
                         modifier = Modifier.size(56.dp),
                     )
-                    Text(ui.exito.titulo, fontFamily = InterTight, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = c.fg, textAlign = TextAlign.Center)
+                    Text(ui.exito.titulo, fontFamily = LetraNexara, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = c.fg, textAlign = TextAlign.Center)
                     Text(ui.exito.detalle, fontSize = 16.sp, lineHeight = 22.sp, color = if (ui.exito.advertencia) NxTone.Warning.texto() else c.fg2, textAlign = TextAlign.Center)
                 }
             }

@@ -49,21 +49,13 @@ const interTight = localFont({
 
 // Ninguna fuente lleva preload: dos instancias de la misma familia generan archivos distintos y el navegador bajaba
 // el precargado y además el que gana en la hoja de estilos (205 KB en la portada, 90 KB sin los avisos).
-// Paneles (ERP y demás): Inter a 14 px.
-const inter = localFont({
-  src: "./fonts/inter-var-latin.woff2",
-  weight: "100 900",
+// Plataforma (ERP, entrada y portal): IBM Plex Sans en texto, títulos y cifras. La eligió Adam el 28-12-2026 en lugar de
+// Inter. El sitio público sigue con Inter e Inter Tight.
+const plex = localFont({
+  src: "./fonts/ibm-plex-sans-var-latin.woff2",
+  weight: "100 700",
   display: "swap",
   variable: "--nx-font-app",
-  preload: false,
-});
-
-// Paneles: títulos y cifras en Inter Tight, la letra de exhibición del sitio público (28-10).
-const display = localFont({
-  src: "./fonts/inter-tight-var-latin.woff2",
-  weight: "100 900",
-  display: "swap",
-  variable: "--ui-font-display-face",
   preload: false,
 });
 
@@ -280,7 +272,7 @@ export default function RootLayout({
     <html
       lang="es-MX"
       suppressHydrationWarning
-      className={`${spaceGrotesk.variable} ${inter.variable} ${interTight.variable} ${manrope.variable} ${plusJakarta.variable} ${display.variable}`}
+      className={`${spaceGrotesk.variable} ${plex.variable} ${interTight.variable} ${manrope.variable} ${plusJakarta.variable}`}
     >
       <body suppressHydrationWarning>
         {/* Tema del sitio público antes del primer pintado: claro, salvo que la persona haya elegido oscuro. */}

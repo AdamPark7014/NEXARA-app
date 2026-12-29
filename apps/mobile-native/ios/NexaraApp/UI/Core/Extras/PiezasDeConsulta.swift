@@ -184,7 +184,7 @@ struct ChipDeFiltroMaterial: View {
     var body: some View {
         Button(action: onClick) {
             Text(texto)
-                .font(.system(size: 13, weight: seleccionado ? .semibold : .medium))
+                .font(NxFont.fijo(size: 13, weight: seleccionado ? .semibold : .medium))
                 .lineLimit(1)
                 .foregroundStyle(seleccionado ? NxColors.surface : NxColors.fg2)
                 .padding(.horizontal, 14)
@@ -356,7 +356,7 @@ struct MarcoDelineado<Contenido: View>: View {
             .overlay(alignment: .topLeading) {
                 if flota {
                     Text(etiqueta)
-                        .font(.system(size: 12, weight: .regular))
+                        .font(NxFont.fijo(size: 12, weight: .regular))
                         .foregroundStyle(tinta)
                         .lineLimit(1)
                         .padding(.leading, 16)

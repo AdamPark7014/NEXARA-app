@@ -483,24 +483,24 @@ private struct TarjetaViatico: View {
                 quien
                 VStack(alignment: .leading, spacing: 1) {
                     Text(viatico.titulo)
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(NxFont.fijo(size: 15, weight: .semibold))
                         .foregroundStyle(NxColors.fg)
                         .lineLimit(2)
                     if !meta.isEmpty {
                         Text(meta)
-                            .font(.system(size: 13))
+                            .font(NxFont.fijo(size: 13))
                             .foregroundStyle(NxColors.muted)
                             .lineLimit(2)
                     }
                     if !lineaDeEstado.isEmpty {
                         Text(lineaDeEstado)
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(NxFont.fijo(size: 12, weight: .semibold))
                             .foregroundStyle(estado.tono.fg)
                             .lineLimit(2)
                     }
                     if let desglose {
                         Text(desglose)
-                            .font(.system(size: 12))
+                            .font(NxFont.fijo(size: 12))
                             .foregroundStyle(NxColors.fg2)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -519,7 +519,7 @@ private struct TarjetaViatico: View {
                     if viatico.fueRecortado {
                         // El jefe recortó la cifra: se dice, no se esconde.
                         Text("de \(Dinero.pesos(viatico.solicitadoCentavos))")
-                            .font(.system(size: 11))
+                            .font(NxFont.fijo(size: 11))
                             .foregroundStyle(NxColors.muted)
                     }
                     if conAccion { Color.clear.frame(width: 100, height: 40) }

@@ -63,7 +63,7 @@ struct ActivityAdjuntosSection: View {
             contenido
             if let errorAccion {
                 Text(errorAccion).nxSeVe(errorAccion)
-                    .font(.system(size: 13))
+                    .font(NxFont.fijo(size: 13))
                     .foregroundStyle(NxColors.dangerText)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -120,7 +120,7 @@ struct ActivityAdjuntosSection: View {
                 .foregroundStyle(NxColors.fg)
                 .accessibilityAddTraits(.isHeader)
             Text(comoEvidencia ? ActivityAdjuntosRules.subtituloEvidencia : ActivityAdjuntosRules.subtitulo)
-                .font(.system(size: 13))
+                .font(NxFont.fijo(size: 13))
                 .foregroundStyle(NxColors.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -137,7 +137,7 @@ struct ActivityAdjuntosSection: View {
             NxErrorBlock(message: errorCarga) { recarga += 1 }
         } else if adjuntos.isEmpty {
             Text(ActivityAdjuntosRules.vacio)
-                .font(.system(size: 13))
+                .font(NxFont.fijo(size: 13))
                 .foregroundStyle(NxColors.muted)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 4)
@@ -347,7 +347,7 @@ private struct AdjuntoFila: View {
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(adjunto.nombre)
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(NxFont.fijo(size: 15, weight: .semibold))
                             .foregroundStyle(NxColors.fg)
                             .lineLimit(2)
                             .multilineTextAlignment(.leading)
@@ -355,7 +355,7 @@ private struct AdjuntoFila: View {
                             VStack(alignment: .leading, spacing: 1) {
                                 ForEach(Array(lineas.enumerated()), id: \.offset) { _, linea in
                                     Text(linea)
-                                        .font(.system(size: 12))
+                                        .font(NxFont.fijo(size: 12))
                                         .foregroundStyle(NxColors.muted)
                                         .lineLimit(2)
                                         .multilineTextAlignment(.leading)

@@ -143,7 +143,7 @@ private struct ChipDeActividad: View {
         } label: {
             HStack(spacing: 6) {
                 if encendido { Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).accessibilityHidden(true) }
-                Text(encendido ? "Será actividad" : "Crear actividad").font(Font.system(.footnote, weight: .semibold))
+                Text(encendido ? "Será actividad" : "Crear actividad").font(NxFont.texto(13, weight: .semibold, relativeTo: .footnote))
             }
             .foregroundStyle(encendido ? NxColors.brandText : NxColors.fg)
             .padding(.horizontal, 14)

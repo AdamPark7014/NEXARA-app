@@ -79,12 +79,12 @@ struct ActivityTrayectoCard: View {
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(titulo)
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(NxFont.fijo(size: 15, weight: .semibold))
                             .foregroundStyle(NxColors.fg)
                             .fixedSize(horizontal: false, vertical: true)
                         if let detalle = estado.detalle {
                             Text(detalle)
-                                .font(.system(size: 13))
+                                .font(NxFont.fijo(size: 13))
                                 .foregroundStyle(NxColors.muted)
                                 .lineSpacing(2)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -120,12 +120,12 @@ struct ActivityTrayectoCard: View {
                 VStack(alignment: .leading, spacing: 2) {
                     if estado.titulo == nil {
                         Text("Trayecto")
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(NxFont.fijo(size: 13, weight: .semibold))
                             .foregroundStyle(NxColors.fg)
                     }
                     ForEach(Array(estado.resumen.enumerated()), id: \.offset) { _, linea in
                         Text(linea)
-                            .font(.system(size: 13))
+                            .font(NxFont.fijo(size: 13))
                             .foregroundStyle(NxColors.muted)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -163,7 +163,7 @@ struct ActivityTrayectoCard: View {
         }
         if let errorRuta {
             Text(errorRuta).nxSeVe(errorRuta)
-                .font(.system(size: 13))
+                .font(NxFont.fijo(size: 13))
                 .foregroundStyle(NxColors.dangerText)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -174,7 +174,7 @@ struct ActivityTrayectoCard: View {
     private func rutaEnCamino(_ tramo: ActivityTrayecto) -> some View {
         if let aviso = TrayectoRutaRules.avisoDesvio(desvio) {
             Text(aviso)
-                .font(.system(size: 14, weight: .semibold))
+                .font(NxFont.fijo(size: 14, weight: .semibold))
                 .foregroundStyle(NxColors.dangerText)
                 .fixedSize(horizontal: false, vertical: true)
         }

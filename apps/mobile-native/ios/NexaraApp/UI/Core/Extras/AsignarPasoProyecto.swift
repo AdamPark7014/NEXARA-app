@@ -183,7 +183,7 @@ struct HojaAsignarPaso: View {
         ) {
             VStack(alignment: .leading, spacing: 14) {
                 if paso == nil && !proyecto.isEmpty {
-                    Text("Para el proyecto \(proyecto)").font(.system(size: 13)).foregroundStyle(NxColors.muted)
+                    Text("Para el proyecto \(proyecto)").font(NxFont.fijo(size: 13)).foregroundStyle(NxColors.muted)
                 }
                 if pideTipo { campoTipo }
                 NxOutlinedCampo(label: paso == nil ? "¿Qué hay que hacer? *" : "Título", text: $titulo)
@@ -196,7 +196,7 @@ struct HojaAsignarPaso: View {
                 if pideSistema { campoSistema }
                 if pasoVigente != nil { camposDelPaso }
                 if let fallo {
-                    Text(fallo).font(.system(size: 13)).foregroundStyle(NxColors.dangerText)
+                    Text(fallo).font(NxFont.fijo(size: 13)).foregroundStyle(NxColors.dangerText)
                 }
             }
         }
@@ -249,7 +249,7 @@ struct HojaAsignarPaso: View {
         .accessibilityIdentifier("proyecto-actividad-tipo")
         if let tipo {
             Text("\(tipo.ayuda) \(tipo.cierreTexto)")
-                .font(.system(size: 13)).foregroundStyle(NxColors.muted)
+                .font(NxFont.fijo(size: 13)).foregroundStyle(NxColors.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -275,7 +275,7 @@ struct HojaAsignarPaso: View {
         if sistemaEsOtro {
             NxOutlinedCampo(label: "¿Qué sistema es?", text: $otroSistema)
             if !otroSistema.isEmpty, let aviso = SistemasActividadRules.validar(valorSistema) {
-                Text(aviso).font(.system(size: 13)).foregroundStyle(NxColors.dangerText)
+                Text(aviso).font(NxFont.fijo(size: 13)).foregroundStyle(NxColors.dangerText)
             }
         }
     }
@@ -286,7 +286,7 @@ struct HojaAsignarPaso: View {
         etiqueta("¿Qué deben documentar?")
         NxOutlinedCampo(label: "Una cosa por renglón", text: $indicaciones, multiline: true, minLines: 5)
         Text("Les llega como indicaciones de la actividad.")
-            .font(.system(size: 12)).foregroundStyle(NxColors.muted)
+            .font(NxFont.fijo(size: 12)).foregroundStyle(NxColors.muted)
         Button {
             Task { await redactar() }
         } label: {
@@ -294,7 +294,7 @@ struct HojaAsignarPaso: View {
         }
         .disabled(redactando)
         if let avisoIa {
-            Text(avisoIa).font(.system(size: 13)).foregroundStyle(NxColors.muted)
+            Text(avisoIa).font(NxFont.fijo(size: 13)).foregroundStyle(NxColors.muted)
         }
     }
 
@@ -303,7 +303,7 @@ struct HojaAsignarPaso: View {
         etiqueta("Van también (opcional)")
         ForEach(vanTambien) { p in
             HStack {
-                Text(p.nombre).font(.system(size: 15)).foregroundStyle(NxColors.fg)
+                Text(p.nombre).font(NxFont.fijo(size: 15)).foregroundStyle(NxColors.fg)
                 Spacer()
                 Button { vanTambien.removeAll { $0.id == p.id } } label: {
                     Image(systemName: "xmark.circle.fill").foregroundStyle(NxColors.muted)
@@ -319,12 +319,12 @@ struct HojaAsignarPaso: View {
     }
 
     private func etiqueta(_ texto: String) -> some View {
-        Text(texto).font(.system(size: 13, weight: .semibold)).foregroundStyle(NxColors.fg)
+        Text(texto).font(NxFont.fijo(size: 13, weight: .semibold)).foregroundStyle(NxColors.fg)
     }
 
     private func caja(_ texto: String) -> some View {
         Text(texto)
-            .font(.system(size: 15, weight: .semibold))
+            .font(NxFont.fijo(size: 15, weight: .semibold))
             .foregroundStyle(NxColors.fg)
             .lineLimit(1)
             .padding(.horizontal, 12)

@@ -51,7 +51,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxGlifoBiometrico
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxAccesoCorto
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxFondoProfundo
-import mx.nexara.mobile.nativeapp.ui.theme.InterTight
+import mx.nexara.mobile.nativeapp.ui.theme.LetraNexara
 
 /**
  * «Activa huella o rostro» (20-12-2026): aparece UNA sola vez, justo después del primer inicio de sesión con éxito, si el teléfono
@@ -140,7 +140,7 @@ fun ActivaBiometriaContenido(
                     Spacer(Modifier.height(8.dp))
                     Text(
                         "Activa huella o rostro",
-                        fontFamily = InterTight,
+                        fontFamily = LetraNexara,
                         fontSize = 32.sp,
                         lineHeight = 34.sp,
                         fontWeight = FontWeight.Bold,

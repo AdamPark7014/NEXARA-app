@@ -295,7 +295,7 @@ struct FacturaDetalleView: View {
                 ProgressView()
             } else {
                 Text("PDF y XML")
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(NxFont.fijo(size: 17, weight: .semibold))
                     .foregroundStyle(NxColors.brandText)
             }
         }

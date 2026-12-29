@@ -51,7 +51,7 @@ import mx.nexara.mobile.nativeapp.data.api.ActivityDto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAnilloBrillo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxDimens
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
-import mx.nexara.mobile.nativeapp.ui.theme.InterTight
+import mx.nexara.mobile.nativeapp.ui.theme.LetraNexara
 
 /**
  * Tarjeta CLARA con los tokens del tema (capataz 13-12: la banda oscura era lo único oscuro del detalle y pesaba
@@ -121,7 +121,7 @@ fun ActividadTiempoCard(
                     modifier = Modifier.semantics { contentDescription = descripcion },
                 ) {
                     if (pasosTexto != null) {
-                        Text(pasosTexto, fontFamily = InterTight, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TiempoTexto, style = TextStyle(fontFeatureSettings = "tnum"), maxLines = 1)
+                        Text(pasosTexto, fontFamily = LetraNexara, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TiempoTexto, style = TextStyle(fontFeatureSettings = "tnum"), maxLines = 1)
                     }
                 }
             }
@@ -129,7 +129,7 @@ fun ActividadTiempoCard(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         ActividadTiempoRules.realTexto(m),
-                        fontFamily = InterTight,
+                        fontFamily = LetraNexara,
                         fontSize = 24.sp,
                         lineHeight = 30.sp,
                         fontWeight = FontWeight.Bold,

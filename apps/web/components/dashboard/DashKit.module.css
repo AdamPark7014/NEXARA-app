@@ -1,6 +1,6 @@
 /* NEXARA · DashKit — tableros de Core
    28-10 (propuesta UI/UX aprobada): banda de entrada oscura con el brillo del sitio público,
-   tarjetas que flotan con sombra larga, etiquetas en minúsculas y cifras en Inter Tight. */
+   tarjetas que flotan con sombra larga, etiquetas en minúsculas y cifras en la letra de la plataforma. */
 
 .page {
   display: flex;

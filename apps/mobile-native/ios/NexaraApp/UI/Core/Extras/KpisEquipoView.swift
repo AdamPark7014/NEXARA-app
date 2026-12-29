@@ -354,7 +354,7 @@ private struct FilasDeDatosKpi: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Text(dato.valor)
-                    .font(.system(.title3, weight: .bold))
+                    .font(NxFont.texto(20, weight: .bold, relativeTo: .title3))
                     .monospacedDigit()
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(1)
@@ -463,7 +463,7 @@ private struct TarjetaDePersonaKpi: View {
                     if !fila.motivos.isEmpty {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Por qué el semáforo marca «\(semaforo.etiqueta)»")
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(NxFont.fijo(size: 12, weight: .semibold))
                                 .foregroundStyle(NxColors.fg)
                             ForEach(fila.motivos, id: \.self) { motivo in
                                 Text(motivo)
@@ -514,7 +514,7 @@ private struct DatoPlanoKpi: View {
                     .fill(dato.tono.solid)
                     .frame(width: 8, height: 8)
                 Text(dato.valor)
-                    .font(.system(size: 22, weight: .bold))
+                    .font(NxFont.fijo(size: 22, weight: .bold))
                     .monospacedDigit()
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(1)
@@ -541,12 +541,12 @@ private struct PilaresDelIndiceKpi: View {
     var body: some View {
         VStack(alignment: .leading, spacing: NxSpacing.s) {
             Text(KpisEquipoRules.tituloPilares(totales))
-                .font(.system(size: 12, weight: .semibold))
+                .font(NxFont.fijo(size: 12, weight: .semibold))
                 .foregroundStyle(NxColors.fg)
             ForEach(KpisEquipoRules.pilares(totales)) { pilar in
                 VStack(alignment: .leading, spacing: 4) {
                     Text(KpisEquipoRules.nombreDeCampo(pilar))
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(NxFont.fijo(size: 13, weight: .semibold))
                         .foregroundStyle(NxColors.fg)
                     NxProgressBar(valor: pilar.pct.map { Double($0) / 100 }, tint: pilar.tono.tono.solid)
                     Text(KpisEquipoRules.partesDelPilar(pilar))
@@ -568,7 +568,7 @@ private struct DiagnosticoKpi: View {
         if !lineas.isEmpty {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Solo para leer: no cuenta en el índice")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(NxFont.fijo(size: 12, weight: .semibold))
                     .foregroundStyle(NxColors.fg)
                 ForEach(Array(lineas.enumerated()), id: \.offset) { _, linea in
                     Text("\(linea.etiqueta): \(linea.valor)")

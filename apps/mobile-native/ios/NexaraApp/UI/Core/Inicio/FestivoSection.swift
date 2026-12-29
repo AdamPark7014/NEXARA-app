@@ -87,10 +87,10 @@ struct FestivoLaboraTarjeta: View {
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Nota de dirección")
-                                .font(.system(size: 13))
+                                .font(NxFont.fijo(size: 13))
                                 .foregroundStyle(NxColors.muted)
                             Text(nota)
-                                .font(.system(size: 15))
+                                .font(NxFont.fijo(size: 15))
                                 .lineSpacing(4)
                                 .foregroundStyle(NxColors.fg2)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -106,7 +106,7 @@ struct FestivoLaboraTarjeta: View {
 
 // MARK: - Piezas
 
-/// La banda oscura de «Hoy descansas»: chip blanco translúcido, el título en Inter Tight 28 y el texto del descanso
+/// La banda oscura de «Hoy descansas»: chip blanco translúcido, el título en 28 y el texto del descanso
 /// pagado, sobre la superficie plana del token oscuro (sin resplandor ni sombra).
 private struct FestivoDescansaBanda: View {
     let festivo: Festivo
@@ -145,12 +145,12 @@ private struct FestivoSiguienteDiaTarjeta: View {
             HStack(alignment: .center, spacing: 14) {
                 VStack(alignment: .center, spacing: 0) {
                     Text(FestivoRules.mesCorto(siguiente))
-                        .font(.system(size: 12, weight: .bold))
+                        .font(NxFont.fijo(size: 12, weight: .bold))
                     Text(verbatim: String(FestivoRules.diaDelMes(siguiente)))
                         .font(NxType.titleMedium)
                         .monospacedDigit()
                     Text(FestivoRules.diaSemanaCorto(siguiente))
-                        .font(.system(size: 12))
+                        .font(NxFont.fijo(size: 12))
                 }
                 .foregroundStyle(NxColors.brandText)
                 .lineLimit(1)
@@ -159,10 +159,10 @@ private struct FestivoSiguienteDiaTarjeta: View {
                 .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Siguiente día de trabajo")
-                        .font(.system(size: 13))
+                        .font(NxFont.fijo(size: 13))
                         .foregroundStyle(NxColors.muted)
                     Text(FestivoRules.vuelves(hoy: hoy, siguiente: siguiente))
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(NxFont.fijo(size: 15, weight: .semibold))
                         .foregroundStyle(NxColors.fg)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -181,19 +181,19 @@ private struct FestivoProximosTarjeta: View {
             FestivoTarjeta {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Próximos festivos")
-                        .font(.system(size: 13, weight: .bold))
+                        .font(NxFont.fijo(size: 13, weight: .bold))
                         .foregroundStyle(NxColors.fg2)
                         .accessibilityAddTraits(.isHeader)
                     ForEach(Array(proximos.enumerated()), id: \.offset) { _, p in
                         HStack(alignment: .center, spacing: 10) {
                             Text(p.dia)
-                                .font(.system(size: 15))
+                                .font(NxFont.fijo(size: 15))
                                 .foregroundStyle(NxColors.muted)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.85)
                                 .frame(width: 76, alignment: .leading)
                             Text(p.nombre)
-                                .font(.system(size: 15, weight: .medium))
+                                .font(NxFont.fijo(size: 15, weight: .medium))
                                 .foregroundStyle(NxColors.fg)
                                 .lineLimit(2)
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -208,7 +208,7 @@ private struct FestivoProximosTarjeta: View {
     }
 }
 
-/// Entrada, salida o jornada del festivo trabajado: etiqueta 12 gris y la cifra en Inter Tight 18,
+/// Entrada, salida o jornada del festivo trabajado: etiqueta 12 gris y la cifra en 18,
 /// sobre la superficie hundida.
 private struct FestivoCifraBaldosa: View {
     let cifra: FestivoRules.Cifra
@@ -216,7 +216,7 @@ private struct FestivoCifraBaldosa: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(cifra.etiqueta)
-                .font(.system(size: 12))
+                .font(NxFont.fijo(size: 12))
                 .foregroundStyle(NxColors.muted)
                 .lineLimit(1)
             Text(cifra.valor)
@@ -282,7 +282,7 @@ private struct FestivoChip: View {
 
     var body: some View {
         Text(texto)
-            .font(.system(size: 12, weight: .semibold))
+            .font(NxFont.fijo(size: 12, weight: .semibold))
             .foregroundStyle(color)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, chico ? 9 : 10)

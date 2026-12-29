@@ -90,7 +90,7 @@ struct CalendarioDeDias: View {
         let tinta = elegido ? Color.white : (ocupado != nil ? NxColors.brandText : (habilitado ? NxColors.fg : NxColors.muted))
         return Button { onTocar(dia) } label: {
             Text(String(Int(dia.suffix(2)) ?? 0))
-                .font(.system(size: 16, weight: elegido || esHoy ? .semibold : .regular))
+                .font(NxFont.fijo(size: 16, weight: elegido || esHoy ? .semibold : .regular))
                 .monospacedDigit()
                 .foregroundStyle(tinta)
                 .frame(maxWidth: .infinity, minHeight: 44)

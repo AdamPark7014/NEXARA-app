@@ -103,7 +103,7 @@ private struct NxBarraFlotanteBoton: View {
                     .overlay(alignment: .topTrailing) {
                         if item.badge > 0 {
                             Text(item.badge > 99 ? "99+" : "\(item.badge)")
-                                .font(.system(size: 10, weight: .bold))
+                                .font(NxFont.fijo(size: 10, weight: .bold))
                                 .monospacedDigit()
                                 .foregroundStyle(Color.white)
                                 .padding(.horizontal, 4)
@@ -115,7 +115,7 @@ private struct NxBarraFlotanteBoton: View {
                         }
                     }
                 Text(item.title)
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(NxFont.fijo(size: 11, weight: .semibold))
                     .foregroundStyle(elegida ? NxColors.fg : NxColors.muted)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)

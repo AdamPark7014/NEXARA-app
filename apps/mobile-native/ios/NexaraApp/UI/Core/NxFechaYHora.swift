@@ -177,7 +177,7 @@ struct CampoQueAbre: View {
             .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
 
             Text(etiqueta)
-                .font(.system(size: arriba ? 12 : 16, weight: .regular))
+                .font(NxFont.fijo(size: arriba ? 12 : 16, weight: .regular))
                 .foregroundStyle(NxColors.muted)
                 .lineLimit(1)
                 .padding(.leading, 16)

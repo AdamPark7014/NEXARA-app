@@ -72,7 +72,7 @@ private struct GeoIconText: View {
                 .frame(width: size * 1.25, height: size * 1.25)
                 .accessibilityHidden(true)
             Text(text)
-                .font(.system(size: size, weight: weight))
+                .font(NxFont.fijo(size: size, weight: weight))
                 .geoLinea(size)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -137,10 +137,10 @@ struct ActivityGeofenceAlertRow: View {
                         color: ActivityGeofenceUI.rojoTexto
                     )
                     Text(ActivityGeofence.horaDe(alert.detectedAt))
-                        .font(.system(size: 12))
+                        .font(NxFont.fijo(size: 12))
                         .foregroundStyle(NxColors.fg)
                     Text("hasta \(ActivityGeofenceUI.distance(hasta))")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(NxFont.fijo(size: 12, weight: .semibold))
                         .foregroundStyle(ActivityGeofenceUI.rojoTexto)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -158,14 +158,14 @@ struct ActivityGeofenceAlertRow: View {
             .foregroundStyle(NxColors.muted)
             if alert.hasJustificationText {
                 Text("Motivo: \(alert.justificacion ?? "")")
-                    .font(.system(size: 12))
+                    .font(NxFont.fijo(size: 12))
                     .foregroundStyle(NxColors.fg)
                     .geoLinea(12)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let objecion = alert.textoObjecion {
                 Text(objecion)
-                    .font(.system(size: 12))
+                    .font(NxFont.fijo(size: 12))
                     .foregroundStyle(ActivityGeofenceUI.rojoTexto)
                     .geoLinea(12)
                     .fixedSize(horizontal: false, vertical: true)
@@ -265,7 +265,7 @@ struct ActivityGeofenceCard: View {
             }
         } else if let error {
             Text(error).nxSeVe(error)
-                .font(.system(size: 12))
+                .font(NxFont.fijo(size: 12))
                 .foregroundStyle(NxColors.muted)
                 .geoLinea(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -295,16 +295,16 @@ struct ActivityGeofenceCard: View {
                 NxStatusChip(text: chip.text, tone: chip.tone, systemImage: chip.systemImage)
             }
             Text(parrafo)
-                .font(.system(size: 12))
+                .font(NxFont.fijo(size: 12))
                 .foregroundStyle(NxColors.muted)
                 .geoLinea(12)
                 .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Inicio")
-                    .font(.system(size: 12, weight: .bold))
+                    .font(NxFont.fijo(size: 12, weight: .bold))
                     .foregroundStyle(NxColors.muted)
                 Text(ActivityGeofence.horaDe(e.origen?.at))
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(NxFont.fijo(size: 12, weight: .semibold))
                     .foregroundStyle(NxColors.fg)
             }
             if let ultimo = e.ultimo {
@@ -317,23 +317,23 @@ struct ActivityGeofenceCard: View {
                         color: NxColors.fg
                     )
                     Text(ActivityGeofence.horaDe(ultimo.at))
-                        .font(.system(size: 12))
+                        .font(NxFont.fijo(size: 12))
                         .foregroundStyle(NxColors.fg)
                     Text("a \(ActivityGeofenceUI.distance(ultimo.distanciaM)) del inicio")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(NxFont.fijo(size: 12, weight: .semibold))
                         .foregroundStyle(NxColors.fg)
                 }
             }
             if !e.puntos.isEmpty {
                 Text(e.seguimientoActivo ? "Seguimiento cada ~10 min" : "Recorrido registrado")
-                    .font(.system(size: 12, weight: .bold))
+                    .font(NxFont.fijo(size: 12, weight: .bold))
                     .foregroundStyle(NxColors.muted)
                 ForEach(Array(e.puntos.prefix(ActivityGeofenceCard.puntosVisibles).enumerated()), id: \.offset) { _, punto in
                     filaPunto(punto, radio: radio)
                 }
             } else if e.seguimientoActivo {
                 Text("Aún no llega tu primer punto de seguimiento.")
-                    .font(.system(size: 12))
+                    .font(NxFont.fijo(size: 12))
                     .foregroundStyle(NxColors.muted)
                     .geoLinea(12)
                     .fixedSize(horizontal: false, vertical: true)
@@ -355,10 +355,10 @@ struct ActivityGeofenceCard: View {
         let fuera = (punto.distanciaM ?? 0) > radio
         return VStack(alignment: .leading, spacing: 2) {
             Text(ActivityGeofence.horaDe(punto.at))
-                .font(.system(size: 12))
+                .font(NxFont.fijo(size: 12))
                 .foregroundStyle(NxColors.fg)
             Text(ActivityGeofenceUI.distance(punto.distanciaM))
-                .font(.system(size: 12, weight: .semibold))
+                .font(NxFont.fijo(size: 12, weight: .semibold))
                 .foregroundStyle(fuera ? ActivityGeofenceUI.rojoTexto : NxColors.verde)
         }
     }

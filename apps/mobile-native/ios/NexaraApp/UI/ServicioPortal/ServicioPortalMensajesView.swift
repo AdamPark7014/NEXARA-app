@@ -89,7 +89,7 @@ struct ServicioPortalMensajesView: View {
                         HStack(spacing: 6) {
                             Circle().fill(color).frame(width: 8, height: 8)
                             Text(ServicioPortalRules.nombreCarril(c))
-                                .font(.system(size: 13, weight: elegido ? .semibold : .medium))
+                                .font(NxFont.fijo(size: 13, weight: elegido ? .semibold : .medium))
                                 .foregroundStyle(NxColors.fg)
                                 .lineLimit(1)
                         }

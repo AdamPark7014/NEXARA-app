@@ -87,7 +87,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPanelMarca
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxAccesoCorto
-import mx.nexara.mobile.nativeapp.ui.theme.InterTight
+import mx.nexara.mobile.nativeapp.ui.theme.LetraNexara
 import mx.nexara.mobile.nativeapp.ui.util.openExternalUrl
 
 private const val PRIVACY_POLICY_URL = NexaraAppMeta.PRIVACY_URL
@@ -183,7 +183,7 @@ fun LoginContenido(
                 ) {
                     Text(
                         "Iniciar sesión",
-                        fontFamily = InterTight,
+                        fontFamily = LetraNexara,
                         fontSize = 30.sp,
                         lineHeight = 32.sp,
                         fontWeight = FontWeight.Bold,

@@ -600,13 +600,13 @@ struct ActivityPreviousProgressCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             Text(detalle)
-                .font(.system(size: 13))
+                .font(NxFont.fijo(size: 13))
                 .foregroundStyle(NxColors.muted)
                 .fixedSize(horizontal: false, vertical: true)
 
             if fotos.isEmpty {
                 Text("No alcanzó a subir fotos.")
-                    .font(.system(size: 13))
+                    .font(NxFont.fijo(size: 13))
                     .foregroundStyle(NxColors.muted)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -642,11 +642,11 @@ struct ActivityPreviousProgressCard: View {
             ForEach(Array(campos.enumerated()), id: \.offset) { _, campo in
                 HStack(alignment: .top, spacing: 10) {
                     Text(campo.label)
-                        .font(.system(size: 13))
+                        .font(NxFont.fijo(size: 13))
                         .foregroundStyle(NxColors.muted)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Text(campo.value)
-                        .font(.system(size: 13))
+                        .font(NxFont.fijo(size: 13))
                         .foregroundStyle(NxColors.fg)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)

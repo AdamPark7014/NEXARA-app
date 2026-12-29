@@ -32,10 +32,10 @@ SUBTEXTO = (207, 236, 228)
 BISEL = (15, 23, 42)
 SOMBRA = (6, 40, 34)
 
-# La misma letra de los títulos de la app (Inter Tight, licencia OFL): así sale igual en Windows, Linux y Mac.
+# La misma letra de los títulos de la app (IBM Plex Sans, licencia OFL): así sale igual en Windows, Linux y Mac.
 FUENTES = Path(__file__).resolve().parents[2] / "apps/mobile-native/android/app/src/main/res/font"
-FUENTE_TITULO = str(FUENTES / "inter_tight_bold.ttf")
-FUENTE_SUBTITULO = str(FUENTES / "inter_tight_semibold.ttf")
+FUENTE_TITULO = str(FUENTES / "ibm_plex_sans_bold.ttf")
+FUENTE_SUBTITULO = str(FUENTES / "ibm_plex_sans_semibold.ttf")
 
 # (nombre, titular, bajada) en el orden en que salen en la tienda.
 CAPTURAS = [

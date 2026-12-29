@@ -20,60 +20,80 @@ import UIKit
 /// el diseño no se mueve, solo crece o encoge cuando la persona lo pide. `NxV2Type` (Inicio, listas agrupadas, título
 /// grande) usa los mismos escalones y la misma familia: ya no hay dos tipografías. Nada por debajo de 12.
 enum NxType {
-    /// 22 SemiBold: título de pantalla (Inter Tight, como el título grande y las cifras de `NxV2Type`).
+    /// 22 SemiBold: título de pantalla (como el título grande y las cifras de `NxV2Type`).
     static let headlineSmall = NxFont.titulo(22, relativeTo: .title2)
     /// 22 SemiBold: título de pantalla (mismo que `headlineSmall`; un solo escalón).
     static let titleLarge = NxFont.titulo(22, relativeTo: .title2)
-    /// 18 Inter Tight: encabezado de sección.
+    /// 18 SemiBold: encabezado de sección.
     static let titleMedium = NxFont.titulo(18, relativeTo: .headline)
     /// 15 SemiBold: título de tarjeta y de fila.
-    static let titleSmall = Font.system(.subheadline, weight: .semibold)
+    static let titleSmall = NxFont.texto(15, weight: .semibold, relativeTo: .subheadline)
     /// 15 normal: cuerpo.
-    static let bodyLarge = Font.system(.subheadline, weight: .regular)
+    static let bodyLarge = NxFont.texto(15, weight: .regular, relativeTo: .subheadline)
     /// 15 normal: cuerpo.
-    static let bodyMedium = Font.system(.subheadline, weight: .regular)
+    static let bodyMedium = NxFont.texto(15, weight: .regular, relativeTo: .subheadline)
     /// 13 normal: secundario.
-    static let bodySmall = Font.system(.footnote, weight: .regular)
+    static let bodySmall = NxFont.texto(13, weight: .regular, relativeTo: .footnote)
     /// 15 SemiBold (texto de botones).
-    static let labelLarge = Font.system(.subheadline, weight: .semibold)
+    static let labelLarge = NxFont.texto(15, weight: .semibold, relativeTo: .subheadline)
     /// 12 Medium: la mínima.
-    static let labelMedium = Font.system(.caption, weight: .medium)
+    static let labelMedium = NxFont.texto(12, weight: .medium, relativeTo: .caption)
     /// 12 Medium: la mínima.
-    static let labelSmall = Font.system(.caption, weight: .medium)
+    static let labelSmall = NxFont.texto(12, weight: .medium, relativeTo: .caption)
     /// 12 SemiBold: chips, insignias y estados.
-    static let chip = Font.system(.caption, weight: .semibold)
+    static let chip = NxFont.texto(12, weight: .semibold, relativeTo: .caption)
     /// 22 Bold: la cifra de una tira o de una tarjeta de dato (usa `.monospacedDigit()` al pintarla).
-    static let cifra = Font.system(.title2, weight: .bold)
+    static let cifra = NxFont.texto(22, weight: .bold, relativeTo: .title2)
 }
 
-/// Letra de los títulos de Core (canvas «App · Mi día», 28-10; Android `InterTight` de
-/// `ui/theme/Type.kt`): Inter Tight Bold y SemiBold. Los TTF van en `Resources/Fonts/` y se
-/// registran con `UIAppFonts` (Info.plist). Tamaño fijo, como `NxType`.
+/// Letra de toda la app: IBM Plex Sans (Adam, 28-12-2026; Android `LetraNexara` de `ui/theme/Type.kt`, web
+/// `--ui-font`). Los TTF van en `Resources/Fonts/` y se registran con `UIAppFonts` (Info.plist).
 ///
-/// Si la fuente no llegó al paquete (proyecto generado sin los TTF), cae a la del sistema con
-/// el mismo tamaño y peso en vez de a la regular que daría `Font.custom` por su cuenta.
+/// Si un TTF no llegó al paquete, cae a la del sistema con el mismo tamaño y peso en vez de a la regular que daría
+/// `Font.custom` por su cuenta. Los íconos (`Image(systemName:)`) siguen con `.system`: son símbolos, no letra.
 enum NxFont {
-    /// Nombres PostScript de los TTF.
-    static let interTightBold = "InterTight-Bold"
-    static let interTightSemiBold = "InterTight-SemiBold"
+    /// Nombres PostScript de los TTF (así los abrevia IBM).
+    static let normal = "IBMPlexSans"
+    static let media = "IBMPlexSans-Medm"
+    static let seminegrita = "IBMPlexSans-SmBld"
+    static let negrita = "IBMPlexSans-Bold"
 
-    private static let hayBold = UIFont(name: interTightBold, size: 12) != nil
-    private static let haySemiBold = UIFont(name: interTightSemiBold, size: 12) != nil
+    private static let disponibles = Set(
+        [normal, media, seminegrita, negrita].filter { UIFont(name: $0, size: 12) != nil }
+    )
 
-    /// Título de Core en Inter Tight: `.bold` (o más) usa Bold; lo demás, SemiBold.
-    static func display(size: CGFloat, weight: Font.Weight = .bold) -> Font {
-        let negrita = weight == .bold || weight == .heavy || weight == .black
-        let nombre = negrita ? interTightBold : interTightSemiBold
-        let disponible = negrita ? hayBold : haySemiBold
-        guard disponible else { return Font.system(size: size, weight: negrita ? weight : .semibold) }
+    /// El TTF de cada peso; nil si no está en el paquete.
+    private static func nombre(_ peso: Font.Weight) -> String? {
+        let elegido: String
+        switch peso {
+        case .bold, .heavy, .black: elegido = negrita
+        case .semibold: elegido = seminegrita
+        case .medium: elegido = media
+        default: elegido = normal
+        }
+        return disponibles.contains(elegido) ? elegido : nil
+    }
+
+    /// Texto de tamaño fijo (el que antes era `.system(size:weight:)`).
+    static func fijo(size: CGFloat, weight: Font.Weight = .regular) -> Font {
+        guard let nombre = nombre(weight) else { return Font.system(size: size, weight: weight) }
         return Font.custom(nombre, fixedSize: size)
     }
 
-    /// Título que sí crece con Dynamic Type (maquetas 16-12: Inter Tight 600, trazo apretado).
-    /// Sin el TTF cae a la del sistema en seminegrita con el mismo estilo de texto.
+    /// Texto que crece con Dynamic Type.
+    static func texto(_ size: CGFloat, weight: Font.Weight = .regular, relativeTo estilo: Font.TextStyle) -> Font {
+        guard let nombre = nombre(weight) else { return Font.system(estilo, weight: weight) }
+        return Font.custom(nombre, size: size, relativeTo: estilo)
+    }
+
+    /// Título de Core de tamaño fijo.
+    static func display(size: CGFloat, weight: Font.Weight = .bold) -> Font {
+        fijo(size: size, weight: weight)
+    }
+
+    /// Título en seminegrita que crece con Dynamic Type.
     static func titulo(_ size: CGFloat, relativeTo estilo: Font.TextStyle) -> Font {
-        guard haySemiBold else { return Font.system(estilo, weight: .semibold) }
-        return Font.custom(interTightSemiBold, size: size, relativeTo: estilo)
+        texto(size, weight: .semibold, relativeTo: estilo)
     }
 }
 
@@ -99,15 +119,15 @@ enum NxTextStyle {
         }
     }
 
-    /// Interlineado de 1,3–1,45× (SISTEMA-APPS): ≈ 1,37× el tamaño, es decir 0,17 × tamaño de
-    /// espacio extra sobre el alto natural de la fuente del sistema (≈ 1,2×).
+    /// Interlineado de 1,3–1,45× (SISTEMA-APPS): ≈ 1,37× el tamaño. IBM Plex Sans ya mide 1,3× por sí sola, así que
+    /// solo se le suma 0,07 × tamaño.
     var lineSpacing: CGFloat {
         switch self {
-        case .headlineSmall, .titleLarge: return 3.7   // 22
-        case .titleMedium: return 2.9                  // 17
-        case .titleSmall, .bodyLarge, .bodyMedium, .labelLarge: return 2.5   // 15
-        case .bodySmall: return 2.2                    // 13
-        case .labelMedium, .labelSmall: return 2       // 12
+        case .headlineSmall, .titleLarge: return 1.5   // 22
+        case .titleMedium: return 1.3                  // 18
+        case .titleSmall, .bodyLarge, .bodyMedium, .labelLarge: return 1   // 15
+        case .bodySmall: return 0.9                    // 13
+        case .labelMedium, .labelSmall: return 0.8     // 12
         }
     }
 }
@@ -715,7 +735,7 @@ struct NxMetricStrip: View {
                 .minimumScaleFactor(0.6)
             if let pista = metric.pista, !pista.isEmpty {
                 Text(pista)
-                    .font(Font.system(.caption))
+                    .font(NxFont.texto(12, relativeTo: .caption))
                     .foregroundStyle(NxColors.muted)
                     .lineLimit(max(metric.pistaLineas, 1))
             }
@@ -797,12 +817,12 @@ struct NxFilterPill: View {
                     Circle().fill(color).frame(width: 8, height: 8)
                 }
                 Text(label)
-                    .font(Font.system(.footnote, weight: .semibold))
+                    .font(NxFont.texto(13, weight: .semibold, relativeTo: .footnote))
                     .foregroundStyle(tinta)
                     .lineLimit(1)
                 if let count {
                     Text(NxFormat.integer(count))
-                        .font(Font.system(.footnote, weight: .semibold))
+                        .font(NxFont.texto(13, weight: .semibold, relativeTo: .footnote))
                         .monospacedDigit()
                         .foregroundStyle(tinta.opacity(0.7))
                         .lineLimit(1)
@@ -880,7 +900,7 @@ struct NxSegmented: View {
                 let on = i == selectedIndex
                 Button { onSelect(i) } label: {
                     Text(label)
-                        .font(Font.system(.footnote, weight: .semibold))
+                        .font(NxFont.texto(13, weight: .semibold, relativeTo: .footnote))
                         .foregroundStyle(on ? NxColors.surface : NxColors.fg2)
                         .lineLimit(1)
                         .padding(.horizontal, 14)
@@ -1255,7 +1275,7 @@ struct NxUnderlineTabs<ID: Hashable>: View {
                         .accessibilityHidden(true)
                 }
                 Text(tab.title)
-                    .font(Font.system(.footnote, weight: .semibold))
+                    .font(NxFont.texto(13, weight: .semibold, relativeTo: .footnote))
                     .lineLimit(1)
             }
             .foregroundStyle(on ? NxColors.surface : NxColors.fg2)
@@ -1682,7 +1702,7 @@ struct MoreAvisoDesactualizado: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 0) {
                 Text("Sigues viendo lo último que se pudo cargar")
-                    .font(Font.system(.footnote, weight: .semibold))
+                    .font(NxFont.texto(13, weight: .semibold, relativeTo: .footnote))
                     .foregroundStyle(NxColors.fg)
                 Text(mensaje)
                     .font(NxType.labelSmall)

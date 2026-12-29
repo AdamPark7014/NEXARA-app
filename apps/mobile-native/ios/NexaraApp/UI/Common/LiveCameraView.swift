@@ -307,7 +307,7 @@ struct GeoPhotoCaptureView: View {
                         .background(Color.black.opacity(0.45), in: Capsule())
                     Spacer()
                     Text(title)
-                        .font(.subheadline.bold())
+                        .font(NxFont.texto(15, weight: .bold, relativeTo: .subheadline))
                         .foregroundStyle(Color.white)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
@@ -318,7 +318,7 @@ struct GeoPhotoCaptureView: View {
 
                 if let subtitulo {
                     Text(subtitulo)
-                        .font(.footnote)
+                        .font(NxFont.texto(13, weight: .regular, relativeTo: .footnote))
                         .foregroundStyle(Color.white)
                         .multilineTextAlignment(.center)
                         .padding(10)
@@ -327,7 +327,7 @@ struct GeoPhotoCaptureView: View {
                 }
                 if let aviso, !aviso.isEmpty {
                     Text(aviso)
-                        .font(.footnote)
+                        .font(NxFont.texto(13, weight: .regular, relativeTo: .footnote))
                         .foregroundStyle(Color.white)
                         .multilineTextAlignment(.center)
                         .padding(12)
@@ -336,7 +336,7 @@ struct GeoPhotoCaptureView: View {
                 }
                 if let error = camera.errorMessage {
                     Text(error)
-                        .font(.footnote)
+                        .font(NxFont.texto(13, weight: .regular, relativeTo: .footnote))
                         .foregroundStyle(Color.white)
                         .multilineTextAlignment(.center)
                         .padding(12)
@@ -346,7 +346,7 @@ struct GeoPhotoCaptureView: View {
                 }
                 if let message {
                     Text(message)
-                        .font(.footnote)
+                        .font(NxFont.texto(13, weight: .regular, relativeTo: .footnote))
                         .foregroundStyle(Color.white)
                         .padding(10)
                         .background(Color.black.opacity(0.6), in: RoundedRectangle(cornerRadius: NxRadius.m))
@@ -356,7 +356,7 @@ struct GeoPhotoCaptureView: View {
 
                 if locating {
                     Label("Obteniendo ubicación…", systemImage: "location")
-                        .font(.footnote.weight(.semibold))
+                        .font(NxFont.texto(13, weight: .semibold, relativeTo: .footnote))
                         .foregroundStyle(Color.white)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
@@ -366,7 +366,7 @@ struct GeoPhotoCaptureView: View {
                 // La ráfaga dice «Toca «Tomar foto»»: el obturador lleva ese nombre a la vista.
                 if onRafaga != nil {
                     Text("Tomar foto")
-                        .font(.footnote.weight(.semibold))
+                        .font(NxFont.texto(13, weight: .semibold, relativeTo: .footnote))
                         .foregroundStyle(Color.white)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 4)
@@ -436,7 +436,7 @@ struct GeoPhotoCaptureView: View {
     private func preview(_ photo: CapturedGeoPhoto) -> some View {
         VStack(spacing: 12) {
             Text(title)
-                .font(.headline)
+                .font(NxFont.texto(17, weight: .semibold, relativeTo: .headline))
                 .foregroundStyle(Color.white)
                 .padding(.top, 12)
 
@@ -453,7 +453,7 @@ struct GeoPhotoCaptureView: View {
                     openURL(mapUrl)
                 } label: {
                     Label("Ubicación capturada · Ver en mapa", systemImage: "mappin.and.ellipse")
-                        .font(.subheadline.weight(.semibold))
+                        .font(NxFont.texto(15, weight: .semibold, relativeTo: .subheadline))
                         .foregroundStyle(Color.green)
                 }
             } else if locating {
@@ -464,7 +464,7 @@ struct GeoPhotoCaptureView: View {
 
             if let message {
                 Text(message)
-                    .font(.footnote)
+                    .font(NxFont.texto(13, weight: .regular, relativeTo: .footnote))
                     .foregroundStyle(photo.coords == nil && requireLocation ? Color.red : Color.orange)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal)

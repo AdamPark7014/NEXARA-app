@@ -237,7 +237,7 @@ struct InicioTuLugar: View {
                     ForEach(lectura.cifras, id: \.etiqueta) { cifra in
                         VStack(alignment: .leading, spacing: 1) {
                             Text("\(cifra.valor)")
-                                .font(.system(size: 19, weight: .bold))
+                                .font(NxFont.fijo(size: 19, weight: .bold))
                                 .monospacedDigit()
                                 .foregroundStyle(cifra.destaca ? NxColors.brandText : NxColors.fg)
                             Text(cifra.etiqueta.lowercased())

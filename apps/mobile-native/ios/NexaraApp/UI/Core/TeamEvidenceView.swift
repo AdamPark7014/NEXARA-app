@@ -449,7 +449,7 @@ private struct TeIconText: View {
                     .accessibilityHidden(true)
             }
             Text(text)
-                .font(.system(size: size, weight: weight))
+                .font(NxFont.fijo(size: size, weight: weight))
                 .foregroundStyle(color)
                 .lineLimit(lineLimit)
                 .fixedSize(horizontal: false, vertical: true)
@@ -483,7 +483,7 @@ private struct TeSoftNote: View {
                     .accessibilityHidden(true)
             }
             Text(text)
-                .font(.system(size: 13))
+                .font(NxFont.fijo(size: 13))
                 .foregroundStyle(NxColors.fg)
                 .lineSpacing(2.4)
                 .fixedSize(horizontal: false, vertical: true)
@@ -559,7 +559,7 @@ private struct TeButtonLabel: View {
                 .frame(width: 18, height: 18)
                 .accessibilityHidden(true)
             Text(title)
-                .font(.system(size: 15, weight: weight))
+                .font(NxFont.fijo(size: 15, weight: weight))
         }
     }
 }
@@ -579,7 +579,7 @@ private struct TeamRetryRow: View {
     var body: some View {
         HStack(alignment: .center, spacing: 8) {
             Text(message)
-                .font(.system(size: 13))
+                .font(NxFont.fijo(size: 13))
                 .foregroundStyle(NxColors.muted)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -669,7 +669,7 @@ struct TeamEvidenceView: View {
             TeamLoadingText()
         } else if ajena {
             Text("Las ven quien la hace y su jefe.")
-                .font(.system(size: 13))
+                .font(NxFont.fijo(size: 13))
                 .foregroundStyle(NxColors.muted)
         } else if let error {
             TeamRetryRow(message: error) { reload += 1 }
@@ -773,7 +773,7 @@ struct TeamEvidenceView: View {
                     reload += 1
                 } label: {
                     Text(loading ? "Actualizando…" : "Actualizar")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(NxFont.fijo(size: 13, weight: .semibold))
                         .foregroundStyle(loading ? NxColors.muted : NxColors.brandText)
                         .frame(minHeight: NxMetrics.minTap)
                         .contentShape(Rectangle())
@@ -851,7 +851,7 @@ struct TeamEvidenceCompactView: View {
             TeamLoadingText()
         } else if ajena {
             Text("Las ven quien la hace y su jefe.")
-                .font(.system(size: 13))
+                .font(NxFont.fijo(size: 13))
                 .foregroundStyle(NxColors.muted)
         } else if let error {
             TeamRetryRow(message: error) { reload += 1 }
@@ -941,7 +941,7 @@ private struct TeamCompactMemberRow: View {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(alignment: .center, spacing: 6) {
                         Text(CoreFormat.shortName(member.nombre))
-                            .font(.system(size: 15, weight: .bold))
+                            .font(NxFont.fijo(size: 15, weight: .bold))
                             .foregroundStyle(NxColors.fg)
                             .lineLimit(1)
                         if let score = member.eficienciaScore, score > 0 {
@@ -1182,7 +1182,7 @@ private struct TeamMemberCard: View {
             abierta.toggle()
         } label: {
             Text(abierta ? "Ocultar" : "Ver detalle")
-                .font(.system(size: 15, weight: .semibold))
+                .font(NxFont.fijo(size: 15, weight: .semibold))
                 .foregroundStyle(NxColors.brandText)
                 .padding(.horizontal, 12)
                 .frame(minHeight: 40)
@@ -1211,7 +1211,7 @@ private struct TeamMemberCard: View {
         }
         if member.splits {
             Text(repartioTexto)
-                .font(.system(size: 13))
+                .font(NxFont.fijo(size: 13))
                 .foregroundStyle(NxColors.muted)
                 .fixedSize(horizontal: false, vertical: true)
         } else if let ev = member.evidence {
@@ -1226,13 +1226,13 @@ private struct TeamMemberCard: View {
             )
         } else {
             Text("Aún no empieza a subir evidencias.")
-                .font(.system(size: 13))
+                .font(NxFont.fijo(size: 13))
                 .foregroundStyle(NxColors.muted)
         }
         TeamReviewHistory(revisiones: revisiones, coreKind: coreKind, nombre: member.nombre, onOpenVisor: onOpenVisor)
         if !member.zoneAlerts.isEmpty {
             Text("Salidas de zona (\(member.zoneAlerts.count))")
-                .font(.system(size: 13, weight: .heavy))
+                .font(NxFont.fijo(size: 13, weight: .heavy))
                 .foregroundStyle(TeamEvidenceUI.errorRed)
             ForEach(member.zoneAlerts) { alert in
                 TeamZoneAlertRow(alert: alert) { abrirFotoZona(alert) }
@@ -1343,7 +1343,7 @@ private struct TeamEvidenceContent: View {
                 iconTint: color ?? NxColors.muted
             )
             Text(detalle)
-                .font(.system(size: 12, weight: corregido ? .semibold : .regular))
+                .font(NxFont.fijo(size: 12, weight: corregido ? .semibold : .regular))
                 .foregroundStyle(detalleColor)
         }
         .padding(.horizontal, 10)
@@ -1424,16 +1424,16 @@ private struct TeamEvidenceContent: View {
             )
             if entries.isEmpty {
                 Text("Sin datos capturados.")
-                    .font(.system(size: 13))
+                    .font(NxFont.fijo(size: 13))
                     .foregroundStyle(NxColors.muted)
             }
             ForEach(Array(entries.enumerated()), id: \.offset) { _, entry in
                 VStack(alignment: .leading, spacing: 3) {
                     Text(entry.label)
-                        .font(.system(size: 12, weight: .bold))
+                        .font(NxFont.fijo(size: 12, weight: .bold))
                         .foregroundStyle(NxColors.muted)
                     Text(entry.value)
-                        .font(.system(size: 15))
+                        .font(NxFont.fijo(size: 15))
                         .foregroundStyle(NxColors.fg)
                         .lineSpacing(3.2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1458,11 +1458,11 @@ private struct TeamSectionTitle: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .center, spacing: 6) {
                 Text(title)
-                    .font(.system(size: 13, weight: .heavy))
+                    .font(NxFont.fijo(size: 13, weight: .heavy))
                     .foregroundStyle(NxColors.fg)
                 if let cuando = TeamEvidenceTime.when(time) {
                     Text(cuando)
-                        .font(.system(size: 12))
+                        .font(NxFont.fijo(size: 12))
                         .foregroundStyle(NxColors.muted)
                 }
             }
@@ -1505,7 +1505,7 @@ private struct TeamPhotoThumb: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Ver foto: \(item.title)")
             Text(label)
-                .font(.system(size: 12, weight: .semibold))
+                .font(NxFont.fijo(size: 12, weight: .semibold))
                 .foregroundStyle(NxColors.fg)
                 .lineLimit(1)
             if let url = TeamEvidenceUI.mapsURL(latitude: item.latitude, longitude: item.longitude) {
@@ -1610,7 +1610,7 @@ private struct TeamReviewHistory: View {
         if !revisiones.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Revisiones (\(revisiones.count))")
-                    .font(.system(size: 13, weight: .heavy))
+                    .font(NxFont.fijo(size: 13, weight: .heavy))
                     .foregroundStyle(NxColors.fg)
                 ForEach(revisiones) { revision in
                     row(revision)
@@ -1627,23 +1627,23 @@ private struct TeamReviewHistory: View {
         let abiertaAqui = abierta == revision.id
         return VStack(alignment: .leading, spacing: 4) {
             Text(tone.label)
-                .font(.system(size: 13, weight: .bold))
+                .font(NxFont.fijo(size: 13, weight: .bold))
                 .foregroundStyle(NxColors.fg)
             Text(byline)
-                .font(.system(size: 12))
+                .font(NxFont.fijo(size: 12))
                 .foregroundStyle(NxColors.muted)
             if let score = revision.calificacion, score > 0 {
                 CoreStars(value: score)
             }
             if revision.decision == "DEVUELTA_PASOS" && !revision.pasos.isEmpty {
                 Text("Corregir: \(TeamEvidenceUI.stepList(revision.pasos, coreKind: coreKind))")
-                    .font(.system(size: 13))
+                    .font(NxFont.fijo(size: 13))
                     .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if teHasText(revision.observaciones) {
                 Text(revision.observaciones)
-                    .font(.system(size: 13))
+                    .font(NxFont.fijo(size: 13))
                     .foregroundStyle(NxColors.fg)
                     .lineSpacing(2.8)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1653,7 +1653,7 @@ private struct TeamReviewHistory: View {
                     abierta = abiertaAqui ? nil : revision.id
                 } label: {
                     Text(abiertaAqui ? "Ocultar lo que se devolvió" : "Ver lo que se devolvió")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(NxFont.fijo(size: 13, weight: .semibold))
                         .foregroundStyle(NxColors.brandText)
                         .padding(.vertical, 4)
                         .contentShape(Rectangle())
@@ -1708,17 +1708,17 @@ private struct TeamZoneAlertRow: View {
                 NxStatusChip(text: alert.estadoTexto, tone: ActivityGeofenceUI.alertTone(alert))
             }
             Text(alert.returnedAt != nil ? "Regresó a las \(TeamEvidenceTime.hora(alert.returnedAt))" : "Sigue fuera de la zona")
-                .font(.system(size: 12))
+                .font(NxFont.fijo(size: 12))
                 .foregroundStyle(NxColors.muted)
             if let motivo = alert.justificacion, teHasText(motivo) {
                 Text("Motivo: \(motivo)")
-                    .font(.system(size: 12))
+                    .font(NxFont.fijo(size: 12))
                     .foregroundStyle(NxColors.fg)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let objecion = alert.textoObjecion {
                 Text(objecion)
-                    .font(.system(size: 12))
+                    .font(NxFont.fijo(size: 12))
                     .foregroundStyle(TeamEvidenceUI.errorRed)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -2079,11 +2079,11 @@ struct CorePhotoViewer: View {
         HStack(alignment: .center, spacing: 8) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(current?.title ?? "")
-                    .font(.system(size: 15, weight: .heavy))
+                    .font(NxFont.fijo(size: 15, weight: .heavy))
                     .foregroundStyle(Color.white)
                     .lineLimit(2)
                 Text(subtitulo)
-                    .font(.system(size: 13))
+                    .font(NxFont.fijo(size: 13))
                     .foregroundStyle(Color.white.opacity(0.8))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -2144,7 +2144,7 @@ struct CorePhotoViewer: View {
                     .buttonStyle(.plain)
                 } else {
                     Text("Sin ubicación registrada")
-                        .font(.system(size: 13))
+                        .font(NxFont.fijo(size: 13))
                         .foregroundStyle(Color.white.opacity(0.6))
                 }
             }

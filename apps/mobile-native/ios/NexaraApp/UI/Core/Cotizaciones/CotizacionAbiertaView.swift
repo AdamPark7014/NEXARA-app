@@ -43,9 +43,9 @@ struct CotizacionAbiertaSeccion: View {
                 .accessibilityAddTraits(.isHeader)
             let sobre = [a.titulo ?? "", a.cliente ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
             if !sobre.isEmpty {
-                Text(sobre).font(.subheadline).foregroundStyle(NxColors.fg)
+                Text(sobre).font(NxFont.texto(15, weight: .regular, relativeTo: .subheadline)).foregroundStyle(NxColors.fg)
             }
-            Text(CotizacionAbiertaReglas.detalle(a)).font(.footnote).foregroundStyle(NxColors.muted)
+            Text(CotizacionAbiertaReglas.detalle(a)).font(NxFont.texto(13, weight: .regular, relativeTo: .footnote)).foregroundStyle(NxColors.muted)
             if a.puedeEditar == true {
                 NxPrimaryButton("Abrir la cotización") { editando = true }
             }
@@ -112,7 +112,7 @@ private struct HojaCotizacionAbierta: View {
             VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 ErrorEnHoja(texto: error)
                 Text("Quien te la pidió revisa y la envía al cliente.")
-                    .font(.footnote)
+                    .font(NxFont.texto(13, weight: .regular, relativeTo: .footnote))
                     .foregroundStyle(NxColors.muted)
                 ForEach($partidas) { $partida in
                     campos($partida)
@@ -121,7 +121,7 @@ private struct HojaCotizacionAbierta: View {
                     NxTextButton("Agregar partida") { partidas = CotizacionAbiertaReglas.conOtro(partidas) }
                 }
                 Text("Suma antes de IVA: \(NxFormat.mxn(CotizacionAbiertaReglas.suma(partidas)))")
-                    .font(.headline)
+                    .font(NxFont.texto(17, weight: .semibold, relativeTo: .headline))
                     .foregroundStyle(NxColors.fg)
             }
         }

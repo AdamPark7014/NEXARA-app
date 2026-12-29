@@ -224,17 +224,17 @@ struct BarcodeScannerSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(titulo)
-                .font(.system(size: 17, weight: .bold))
+                .font(NxFont.fijo(size: 17, weight: .bold))
                 .foregroundStyle(Color.white)
                 .accessibilityAddTraits(.isHeader)
             Text(subtitulo)
-                .font(.system(size: 13))
+                .font(NxFont.fijo(size: 13))
                 .foregroundStyle(Self.gris)
                 .fixedSize(horizontal: false, vertical: true)
             visor
             if let error {
                 Text(error).nxSeVe(error)
-                    .font(.system(size: 13))
+                    .font(NxFont.fijo(size: 13))
                     .foregroundStyle(Self.rojoClaro)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -270,7 +270,7 @@ struct BarcodeScannerSheet: View {
                 guia
                 if !listo && error == nil {
                     Text("Abriendo cámara…")
-                        .font(.system(size: 15))
+                        .font(NxFont.fijo(size: 15))
                         .foregroundStyle(Color.white)
                 }
             case .demo:
@@ -312,7 +312,7 @@ struct BarcodeScannerSheet: View {
     private func sinCamara(_ texto: String, boton: String, accion: @escaping () -> Void) -> some View {
         VStack(alignment: .center, spacing: 10) {
             Text(texto)
-                .font(.system(size: 15))
+                .font(NxFont.fijo(size: 15))
                 .foregroundStyle(Color.white)
                 .fixedSize(horizontal: false, vertical: true)
             Button(boton, action: accion)

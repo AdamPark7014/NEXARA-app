@@ -290,7 +290,7 @@ struct ClienteDetailView: View {
                 .foregroundStyle(NxColors.muted)
             Spacer(minLength: 0)
             Text(texto ?? "—")
-                .font(.system(size: 15, weight: .semibold))
+                .font(NxFont.fijo(size: 15, weight: .semibold))
                 .foregroundStyle(abre != nil && texto != nil ? NxColors.brandText : NxColors.fg)
                 .multilineTextAlignment(.trailing)
         }
@@ -413,7 +413,7 @@ struct ClienteDetailView: View {
 
     private func tituloPanel(_ texto: String) -> some View {
         Text(texto)
-            .font(.system(size: 17, weight: .semibold))
+            .font(NxFont.fijo(size: 17, weight: .semibold))
             .foregroundStyle(NxColors.fg)
             .accessibilityAddTraits(.isHeader)
     }

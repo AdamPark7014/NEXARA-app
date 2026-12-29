@@ -609,7 +609,7 @@ struct CotizacionDetalleView: View {
                         ProgressView()
                     } else {
                         Text("PDF")
-                            .font(.system(size: 17, weight: .semibold))
+                            .font(NxFont.fijo(size: 17, weight: .semibold))
                             .foregroundStyle(NxColors.brandText)
                     }
                 }
@@ -885,7 +885,7 @@ struct CotizacionDetalleView: View {
         if let centavos = CotizacionEtapasRules.totalCentavos(cotizacion) {
             let partes = CotizacionesRules.partesDeImporte(centavos)
             let enteros = Text(partes.entero).font(NxType.cifra).foregroundStyle(NxColors.fg)
-            let centimos = Text(partes.decimales).font(Font.system(.footnote, weight: .semibold)).foregroundStyle(NxColors.muted)
+            let centimos = Text(partes.decimales).font(NxFont.texto(13, weight: .semibold, relativeTo: .footnote)).foregroundStyle(NxColors.muted)
             let junto = enteros + centimos
             junto
                 .monospacedDigit()
@@ -1168,7 +1168,7 @@ struct CotizacionDetalleView: View {
                     ForEach(Array(partes.enumerated()), id: \.offset) { _, parte in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(Self.limpio(parte.titulo) ?? "Condición")
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(NxFont.fijo(size: 12, weight: .semibold))
                                 .foregroundStyle(NxColors.fg)
                             Text(parte.texto ?? "")
                                 .font(NxType.bodySmall)
@@ -1330,7 +1330,7 @@ private struct ParticipantesDeCotizacion: View {
                     HStack(alignment: .center, spacing: 8) {
                         VStack(alignment: .leading, spacing: 0) {
                             Text(persona.nombre ?? "")
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(NxFont.fijo(size: 13, weight: .semibold))
                                 .foregroundStyle(NxColors.fg)
                             if let pie = pie(persona) {
                                 Text(pie)

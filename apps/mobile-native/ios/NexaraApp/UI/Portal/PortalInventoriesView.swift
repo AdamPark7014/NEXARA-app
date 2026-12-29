@@ -513,7 +513,7 @@ struct PortalInventoryDetailView: View {
         let meta = Self.itemMeta(item)
         return NxPanelShell(padding: 12) {
             Text(item.itemName.isEmpty ? "Equipo" : item.itemName)
-                .font(.system(size: 15, weight: .medium))
+                .font(NxFont.fijo(size: 15, weight: .medium))
                 .foregroundStyle(NxColors.fg)
             if !meta.isEmpty {
                 Text(meta)

@@ -241,7 +241,7 @@ struct PerfilTamanoDeLetraView: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 12) {
                     Text("A")
-                        .font(.system(size: 13, weight: .regular))
+                        .font(NxFont.fijo(size: 13, weight: .regular))
                         .foregroundStyle(NxColors.fg2)
                         .accessibilityHidden(true)
                     Slider(
@@ -258,7 +258,7 @@ struct PerfilTamanoDeLetraView: View {
                     .accessibilityValue(PerfilV2Rules.etiquetaDeEscala(pasoBorrador))
                     .accessibilityIdentifier("perfil-tamano-letra")
                     Text("A")
-                        .font(.system(size: 22, weight: .regular))
+                        .font(NxFont.fijo(size: 22, weight: .regular))
                         .foregroundStyle(NxColors.fg)
                         .accessibilityHidden(true)
                 }

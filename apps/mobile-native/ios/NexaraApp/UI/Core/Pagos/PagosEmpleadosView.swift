@@ -316,7 +316,7 @@ private struct FilaDePago: View {
                     NxDinero.texto(
                         monto,
                         fuente: .system(size: 17, weight: .bold),
-                        centavos: Font.system(.footnote, weight: .semibold)
+                        centavos: NxFont.texto(13, weight: .semibold, relativeTo: .footnote)
                     )
                         // Un importe ilegible no grita en rojo, pero tampoco se disfraza
                         // de cifra: va en gris y dice «—».

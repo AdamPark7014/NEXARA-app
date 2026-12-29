@@ -223,7 +223,7 @@ private struct HojaNuevaOrden: View {
                 }
                 NxFechaCampo(label: "¿Cuándo llega? (opcional)", value: $f.llega, fondoEtiqueta: NxColors.elevada)
                 Text("Total \(NxFormat.mxn(OrdenCompraReglas.total(f)))")
-                    .font(.headline)
+                    .font(NxFont.texto(17, weight: .semibold, relativeTo: .headline))
                     .foregroundStyle(NxColors.fg)
             }
         }
@@ -251,7 +251,7 @@ private struct HojaNuevaOrden: View {
         }
         if OrdenCompraReglas.esNuevo(modelo.proveedores, f.proveedor) {
             Text("Es un proveedor nuevo: se da de alta con la orden.")
-                .font(.footnote)
+                .font(NxFont.texto(13, weight: .regular, relativeTo: .footnote))
                 .foregroundStyle(NxColors.muted)
         }
     }
@@ -319,17 +319,17 @@ private struct FichaDeOrden: View {
         MoreTarjeta {
             VStack(alignment: .leading, spacing: NxSpacing.xs) {
                 Text(orden.supplier?.name ?? "Proveedor")
-                    .font(.subheadline.weight(.semibold))
+                    .font(NxFont.texto(15, weight: .semibold, relativeTo: .subheadline))
                     .foregroundStyle(NxColors.fg)
                 Text([orden.poNumber ?? "", total].filter { !$0.isEmpty }.joined(separator: " · "))
-                    .font(.caption)
+                    .font(NxFont.texto(12, weight: .regular, relativeTo: .caption))
                     .foregroundStyle(NxColors.muted)
                 Text(partidas)
-                    .font(.subheadline)
+                    .font(NxFont.texto(15, weight: .regular, relativeTo: .subheadline))
                     .foregroundStyle(NxColors.fg)
                 if let llega = orden.expectedDate {
                     Text("Llega el \(NxFormat.fechaLegible(String(llega.prefix(10))))")
-                        .font(.footnote)
+                        .font(NxFont.texto(13, weight: .regular, relativeTo: .footnote))
                         .foregroundStyle(NxColors.muted)
                 }
                 NxStatusChip(text: OrdenCompraReglas.estado(orden.status), tone: tonoDeCompra(OrdenCompraReglas.tono(orden.status)))

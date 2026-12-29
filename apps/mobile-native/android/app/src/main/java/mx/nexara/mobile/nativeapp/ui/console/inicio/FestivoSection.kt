@@ -43,7 +43,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxFlotante
 import mx.nexara.mobile.nativeapp.ui.theme.NxTokens
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
-import mx.nexara.mobile.nativeapp.ui.theme.InterTight
+import mx.nexara.mobile.nativeapp.ui.theme.LetraNexara
 
 /** Naranja de «festivo trabajado» (tablero «App · a quien le toca laborar»). */
 private val FestivoTrabajadoFondo: Color
@@ -82,7 +82,7 @@ private fun FestivoDescansaBanda(f: FestivoDto) {
         Chip(FestivoRules.chip(f, FestivoRules.Estado.DESCANSA), NxTokens.Dark.Fg.copy(alpha = 0.14f), NxTokens.Dark.Fg)
         Text(
             FestivoRules.TITULO_DESCANSA,
-            fontFamily = InterTight,
+            fontFamily = LetraNexara,
             fontSize = 28.sp,
             lineHeight = 34.sp,
             fontWeight = FontWeight.Bold,
@@ -110,7 +110,7 @@ private fun SiguienteDiaTarjeta(hoy: LocalDate, siguiente: LocalDate) {
                 Text(FestivoRules.mesCorto(siguiente), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = NxColors.BrandDark, lineHeight = 12.sp)
                 Text(
                     siguiente.dayOfMonth.toString(),
-                    fontFamily = InterTight,
+                    fontFamily = LetraNexara,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
                     color = NxColors.BrandDark,
@@ -168,7 +168,7 @@ internal fun FestivoLaboraTarjeta(
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         FestivoRules.tituloLabora(f),
-                        fontFamily = InterTight,
+                        fontFamily = LetraNexara,
                         fontSize = 19.sp,
                         lineHeight = 24.sp,
                         fontWeight = FontWeight.Bold,
@@ -190,7 +190,7 @@ internal fun FestivoLaboraTarjeta(
                                 verticalArrangement = Arrangement.spacedBy(2.dp),
                             ) {
                                 Text(cifra.etiqueta, fontSize = 12.sp, color = c.muted)
-                                Text(cifra.valor, fontFamily = InterTight, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = c.fg)
+                                Text(cifra.valor, fontFamily = LetraNexara, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = c.fg)
                             }
                         }
                     }

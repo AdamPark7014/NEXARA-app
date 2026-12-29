@@ -192,14 +192,14 @@ struct FormatosView: View {
     private var contenido: some View {
         if let fallo {
             Text(fallo)
-                .font(.system(size: 13))
+                .font(NxFont.fijo(size: 13))
                 .foregroundStyle(NxColors.dangerText)
                 .fixedSize(horizontal: false, vertical: true)
         }
         NxAvisoDeApoyo(noCargaron) { Task { await cargarListas() } }
         // Primero el camino de la web: la persona, luego el tipo que puede recibir y su proyecto, servicio o cliente.
         Text("Elige a la persona: verás los tipos que puede recibir y el proyecto, servicio o cliente, igual que en la web.")
-            .font(.system(size: 13))
+            .font(NxFont.fijo(size: 13))
             .foregroundStyle(NxColors.muted)
             .fixedSize(horizontal: false, vertical: true)
         Menu {
@@ -208,7 +208,7 @@ struct FormatosView: View {
             }
         } label: {
             Text("¿A quién se la asignas?")
-                .font(.system(size: 15, weight: .semibold))
+                .font(NxFont.fijo(size: 15, weight: .semibold))
                 .foregroundStyle(NxColors.fg)
                 .lineLimit(1)
                 .padding(.horizontal, 12)
@@ -227,7 +227,7 @@ struct FormatosView: View {
         }
         titulo("O elige un atajo")
         Text("Un atajo ya trae las actividades, sus pasos y su evidencia.")
-            .font(.system(size: 13))
+            .font(NxFont.fijo(size: 13))
             .foregroundStyle(NxColors.muted)
         if formatos == nil && fallo == nil {
             NxSkeletonList(itemCount: 2, itemHeight: 72)
@@ -257,7 +257,7 @@ struct FormatosView: View {
         } label: {
             HStack(spacing: 6) {
                 Text(elegido?.nombre ?? "Elige un atajo")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(NxFont.fijo(size: 15, weight: .semibold))
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(1)
                 Spacer(minLength: 4)
@@ -308,7 +308,7 @@ struct FormatosView: View {
 
     private func titulo(_ texto: String) -> some View {
         Text(texto)
-            .font(.system(size: 13, weight: .semibold))
+            .font(NxFont.fijo(size: 13, weight: .semibold))
             .foregroundStyle(NxColors.fg)
     }
 
@@ -319,7 +319,7 @@ struct FormatosView: View {
         if let elegidoCliente = cliente {
             HStack(alignment: .center, spacing: 8) {
                 Text(elegidoCliente.name)
-                    .font(.system(size: 15))
+                    .font(NxFont.fijo(size: 15))
                     .foregroundStyle(NxColors.fg)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 NxIconButton(systemName: "xmark", label: "Quitar cliente", tint: NxColors.muted) {
@@ -332,7 +332,7 @@ struct FormatosView: View {
             // Sin escribir ya salen los recientes de las tres listas, con su etiqueta (Adam, 18-12-2026).
             if clientesCargados, let vacio = BuscadorClientesRules.vacio(clientes, texto: buscaCliente) {
                 Text(vacio)
-                    .font(.system(size: 13))
+                    .font(NxFont.fijo(size: 13))
                     .foregroundStyle(NxColors.muted)
                     .padding(.vertical, 6)
             }
@@ -342,11 +342,11 @@ struct FormatosView: View {
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(opcion.name)
-                            .font(.system(size: 15))
+                            .font(NxFont.fijo(size: 15))
                             .foregroundStyle(NxColors.fg)
                         if let etiqueta = BuscadorClientesRules.etiqueta(opcion) {
                             Text(etiqueta)
-                                .font(.system(size: 12))
+                                .font(NxFont.fijo(size: 12))
                                 .foregroundStyle(NxColors.muted)
                         }
                     }
@@ -379,7 +379,7 @@ struct FormatosView: View {
             }
         } label: {
             Text(responsable?.nombre ?? "Elige a la persona")
-                .font(.system(size: 15, weight: .semibold))
+                .font(NxFont.fijo(size: 15, weight: .semibold))
                 .foregroundStyle(NxColors.fg)
                 .lineLimit(1)
                 .padding(.horizontal, 12)
@@ -392,7 +392,7 @@ struct FormatosView: View {
         }
         if intento && responsable == nil {
             Text("Elige quién la lleva")
-                .font(.system(size: 12))
+                .font(NxFont.fijo(size: 12))
                 .foregroundStyle(NxColors.dangerText)
         }
     }
@@ -414,7 +414,7 @@ struct FormatosView: View {
             NxIconButton(systemName: "minus", label: "Menos") { cambiarCantidad(cantidad - 1) }
                 .disabled(cantidad <= 1)
             Text("\(cantidad)")
-                .font(.system(size: 17, weight: .semibold))
+                .font(NxFont.fijo(size: 17, weight: .semibold))
                 .monospacedDigit()
                 .foregroundStyle(NxColors.fg)
             NxIconButton(systemName: "plus", label: "Más") { cambiarCantidad(cantidad + 1) }
@@ -450,7 +450,7 @@ struct FormatosView: View {
                 }
             }
             Text(FormatosRules.evidencia(renglon.base))
-                .font(.system(size: 12))
+                .font(NxFont.fijo(size: 12))
                 .foregroundStyle(NxColors.brandText)
         }
     }
@@ -487,7 +487,7 @@ struct FormatosView: View {
         VStack(alignment: .leading, spacing: 6) {
             if !res.actividades.isEmpty {
                 Text(textoListo(res))
-                    .font(.system(size: 15))
+                    .font(NxFont.fijo(size: 15))
                     .foregroundStyle(NxColors.fg)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -496,7 +496,7 @@ struct FormatosView: View {
                     actividadAbierta = actividad.id
                 } label: {
                     Text("\(actividad.anNumber ?? "") \(actividad.titulo)")
-                        .font(.system(size: 13))
+                        .font(NxFont.fijo(size: 13))
                         .foregroundStyle(NxColors.brandText)
                         .multilineTextAlignment(.leading)
                         .padding(.vertical, 4)
@@ -506,7 +506,7 @@ struct FormatosView: View {
             }
             ForEach(res.fallidas, id: \.self) { fallida in
                 Text("No se pudo crear: \(fallida.titulo) (\(fallida.motivo))")
-                    .font(.system(size: 13))
+                    .font(NxFont.fijo(size: 13))
                     .foregroundStyle(NxColors.dangerText)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -527,7 +527,7 @@ struct FormatosView: View {
             let linea: String = aviso.map { "\(FormatosRules.total(total)) · \($0)" } ?? FormatosRules.total(total)
             VStack(alignment: .leading, spacing: 6) {
                 Text(linea)
-                    .font(.system(size: 13))
+                    .font(NxFont.fijo(size: 13))
                     .foregroundStyle(intento && aviso != nil ? NxColors.dangerText : NxColors.fg2)
                     .fixedSize(horizontal: false, vertical: true)
                 NxPrimaryButton(

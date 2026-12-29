@@ -216,7 +216,7 @@ struct HojaConvenio: View {
         }
         CampoDeConvenio(etiqueta: "Pedido mínimo", texto: $c.minimo)
         Text("Lo que no esté pactado, déjalo vacío. El límite de crédito avisa al comprar; no detiene la orden.")
-            .font(.footnote)
+            .font(NxFont.texto(13, weight: .regular, relativeTo: .footnote))
             .foregroundStyle(NxColors.muted)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -302,7 +302,7 @@ private struct HojaPrecioVolumen: View {
                 }
                 NxFechaCampo(label: "Válido hasta (opcional)", value: $p.vence, fondoEtiqueta: NxColors.elevada)
                 Text("Al comprar se usa el de la cantidad más alta que se alcance, en lugar del descuento.")
-                    .font(.footnote)
+                    .font(NxFont.texto(13, weight: .regular, relativeTo: .footnote))
                     .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
                 if let id = antes.id, !antes.retirado {
@@ -385,7 +385,7 @@ private struct HojaCalcularCompra: View {
         return VStack(alignment: .leading, spacing: NxSpacing.s) {
             HStack(spacing: NxSpacing.s) {
                 Text(nombre)
-                    .font(.subheadline.weight(.semibold))
+                    .font(NxFont.texto(15, weight: .semibold, relativeTo: .subheadline))
                     .foregroundStyle(NxColors.fg)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Button { partidas.removeAll { $0.producto == id } } label: {

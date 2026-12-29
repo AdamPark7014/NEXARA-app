@@ -343,7 +343,7 @@ private struct FilaIncidencia: View {
                 VStack(alignment: .trailing, spacing: 4) {
                     if let costo {
                         Text(costo)
-                            .font(.system(size: 15, weight: .semibold).monospacedDigit())
+                            .font(NxFont.fijo(size: 15, weight: .semibold).monospacedDigit())
                             .foregroundStyle(NxColors.fg)
                             .lineLimit(1)
                     }

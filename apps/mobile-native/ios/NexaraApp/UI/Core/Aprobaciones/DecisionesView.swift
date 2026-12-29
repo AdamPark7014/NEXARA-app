@@ -567,7 +567,7 @@ struct DecisionDetalleView: View {
                         .accessibilityAddTraits(.isHeader)
                     if let monto = DecisionesRules.montoTexto(elemento.montoCentavos) {
                         Text(monto)
-                            .font(.system(size: 28, weight: .bold))
+                            .font(NxFont.fijo(size: 28, weight: .bold))
                             .monospacedDigit()
                             .foregroundStyle(NxColors.fg)
                     }

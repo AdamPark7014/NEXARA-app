@@ -219,7 +219,7 @@ struct PasosViaticosVista: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .trailing, spacing: 1) {
                     Text("\(r.cuantos)")
-                        .font(.system(size: 17, weight: .bold).monospacedDigit())
+                        .font(NxFont.fijo(size: 17, weight: .bold).monospacedDigit())
                         .foregroundStyle(r.cuantos == 0 ? NxColors.muted : NxColors.fg)
                     if let dinero {
                         Text(dinero)

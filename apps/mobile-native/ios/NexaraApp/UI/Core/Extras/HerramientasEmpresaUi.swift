@@ -74,23 +74,23 @@ struct TarjetaPorAprobar: View {
             // Lo que decide, en tres líneas, igual que en Android: la pieza, quién la pide y para cuándo.
             VStack(alignment: .leading, spacing: 2) {
                 Text(HerramientasReglas.tituloPrestamo(prestamo))
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(NxFont.fijo(size: 15, weight: .semibold))
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(1)
                 Text(HerramientasReglas.nombreDe(prestamo))
-                    .font(.system(size: 13))
+                    .font(NxFont.fijo(size: 13))
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(1)
                 let detalle: [String] = renglones + (devolver.isEmpty ? [] : ["La regresaría el \(devolver)"]) + [para].compactMap { $0 }
                 if !detalle.isEmpty {
                     Text(detalle.joined(separator: " · "))
-                        .font(.system(size: 13))
+                        .font(NxFont.fijo(size: 13))
                         .foregroundStyle(NxColors.muted)
                         .lineLimit(2)
                 }
                 if let motivo = prestamo.reason?.nilSiVacio {
                     Text("«\(motivo)»")
-                        .font(.system(size: 13))
+                        .font(NxFont.fijo(size: 13))
                         .foregroundStyle(NxColors.muted)
                         .lineLimit(2)
                 }
@@ -128,21 +128,21 @@ struct TarjetaRenovacion: View {
         MoreTarjeta {
             VStack(alignment: .leading, spacing: 2) {
                 Text(HerramientasReglas.tituloRenovacion(renovacion))
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(NxFont.fijo(size: 15, weight: .semibold))
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(1)
                 Text("\(HerramientasReglas.nombreDe(renovacion)) · Prórroga por aprobar")
-                    .font(.system(size: 13))
+                    .font(NxFont.fijo(size: 13))
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(1)
                 if !despues.isEmpty {
                     Text(antes.isEmpty ? "Hasta el \(despues)" : "Del \(antes) al \(despues)")
-                        .font(.system(size: 13))
+                        .font(NxFont.fijo(size: 13))
                         .foregroundStyle(NxColors.muted)
                 }
                 if let motivo = renovacion.renewalReason?.nilSiVacio {
                     Text("«\(motivo)»")
-                        .font(.system(size: 13))
+                        .font(NxFont.fijo(size: 13))
                         .foregroundStyle(NxColors.muted)
                         .lineLimit(2)
                 }
@@ -185,7 +185,7 @@ struct TarjetaPrestamoEmpresa: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 12) {
                     Text(HerramientasReglas.tituloPrestamo(prestamo))
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(NxFont.fijo(size: 15, weight: .semibold))
                         .foregroundStyle(NxColors.fg)
                         .lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -200,7 +200,7 @@ struct TarjetaPrestamoEmpresa: View {
                     }
                 }
                 Text(([HerramientasReglas.nombreDe(prestamo)] + renglones).joined(separator: " · "))
-                    .font(.system(size: 13))
+                    .font(NxFont.fijo(size: 13))
                     .foregroundStyle(NxColors.muted)
                     .lineLimit(1)
                 let abreActividad = prestamo.activityId.map { NxFicha.actividad($0).seAbre } ?? false
@@ -211,7 +211,7 @@ struct TarjetaPrestamoEmpresa: View {
                 let abajo = [plazo == nil ? nil : HerramientasReglas.etiquetaEstadoEmpresa(prestamo.status), abreActividad ? nil : para].compactMap { $0 }
                 if !abajo.isEmpty {
                     Text(abajo.joined(separator: " · "))
-                        .font(.system(size: 13))
+                        .font(NxFont.fijo(size: 13))
                         .foregroundStyle(NxColors.muted)
                         .lineLimit(1)
                 }

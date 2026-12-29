@@ -682,18 +682,18 @@ struct ActivityDetailRow: View {
         if !v.isEmpty && v != "—" {
             HStack(alignment: .top, spacing: 8) {
                 Text(label)
-                    .font(.system(size: 13))
+                    .font(NxFont.fijo(size: 13))
                     .foregroundStyle(NxColors.muted)
                 Spacer(minLength: 8)
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(v)
-                        .font(.system(size: 13, weight: .medium))
+                        .font(NxFont.fijo(size: 13, weight: .medium))
                         .foregroundStyle(NxColors.fg)
                         .multilineTextAlignment(.trailing)
                         .fixedSize(horizontal: false, vertical: true)
                     if !n.isEmpty {
                         Text(n)
-                            .font(.system(size: 12))
+                            .font(NxFont.fijo(size: 12))
                             .foregroundStyle(NxColors.muted)
                             .multilineTextAlignment(.trailing)
                             .fixedSize(horizontal: false, vertical: true)
@@ -738,14 +738,14 @@ struct ActivityStepIndicator: View {
             case .actual:
                 Circle().fill(NxColors.brand)
                 Text("\(numero)")
-                    .font(.system(size: 13, weight: .bold))
+                    .font(NxFont.fijo(size: 13, weight: .bold))
                     .monospacedDigit()
                     .foregroundStyle(Color.white)
             case .pendiente:
                 Circle().fill(NxColors.sunken)
                 Circle().strokeBorder(NxColors.borderStrong, lineWidth: 1)
                 Text("\(numero)")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(NxFont.fijo(size: 13, weight: .semibold))
                     .monospacedDigit()
                     .foregroundStyle(NxColors.muted)
             }

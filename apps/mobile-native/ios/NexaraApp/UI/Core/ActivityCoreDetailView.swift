@@ -516,12 +516,12 @@ struct ActivityCoreDetailView: View {
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(aviso)
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(NxFont.fijo(size: 13, weight: .semibold))
                             .foregroundStyle(NxColors.dangerText)
                             .fixedSize(horizontal: false, vertical: true)
                         if let cuando = ActivityDetailFormat.when(text("cancelledAt")) {
                             Text(cuando)
-                                .font(.system(size: 12))
+                                .font(NxFont.fijo(size: 12))
                                 .foregroundStyle(NxColors.muted)
                         }
                     }
@@ -544,22 +544,22 @@ struct ActivityCoreDetailView: View {
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(aviso.titulo)
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(NxFont.fijo(size: 13, weight: .semibold))
                             .foregroundStyle(NxColors.dangerText)
                             .fixedSize(horizontal: false, vertical: true)
                         Text([aviso.origen, ActivityDetailFormat.when(aviso.registradoAt)].compactMap { $0 }.joined(separator: " · "))
-                            .font(.system(size: 12))
+                            .font(NxFont.fijo(size: 12))
                             .foregroundStyle(NxColors.muted)
                             .fixedSize(horizontal: false, vertical: true)
                         if let observaciones = aviso.observaciones {
                             Text(observaciones)
-                                .font(.system(size: 13))
+                                .font(NxFont.fijo(size: 13))
                                 .foregroundStyle(NxColors.fg2)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         if let pendientes = aviso.pendientes {
                             Text(pendientes)
-                                .font(.system(size: 12))
+                                .font(NxFont.fijo(size: 12))
                                 .foregroundStyle(NxColors.dangerText)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -583,12 +583,12 @@ struct ActivityCoreDetailView: View {
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(nota)
-                            .font(.system(size: 13))
+                            .font(NxFont.fijo(size: 13))
                             .foregroundStyle(NxColors.fg2)
                             .fixedSize(horizontal: false, vertical: true)
                         if let motivo = incumplimiento?.motivoReprogramacion {
                             Text("Motivo: \(motivo)")
-                                .font(.system(size: 12))
+                                .font(NxFont.fijo(size: 12))
                                 .foregroundStyle(NxColors.muted)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -984,7 +984,7 @@ struct ActivityCoreDetailView: View {
                                 .foregroundStyle(NxColors.fg)
                         }
                         Text("En despacho tu parte es pasarla a quien la ejecuta; no subes evidencias.")
-                            .font(.system(size: 13))
+                            .font(NxFont.fijo(size: 13))
                             .foregroundStyle(NxColors.muted)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -1382,7 +1382,7 @@ private struct ActivityEditPanels: View {
                 ActivityDateField(label: "Finalización", value: $fechaFin, conHora: true)
                 if let saveError, !saveError.isEmpty {
                     Text(saveError).nxSeVe(saveError)
-                        .font(.system(size: 13))
+                        .font(NxFont.fijo(size: 13))
                         .foregroundStyle(NxColors.dangerText)
                 }
                 HStack(spacing: 8) {

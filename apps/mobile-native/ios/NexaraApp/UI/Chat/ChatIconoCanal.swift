@@ -56,13 +56,13 @@ struct ChatCuadroCanal: View {
                     .aspectRatio(contentMode: .fill)
             } else if !canal.icono.isEmpty {
                 Text(canal.icono)
-                    .font(.system(size: lado * 0.5))
+                    .font(NxFont.fijo(size: lado * 0.5))
             } else if case .glifo(let tipo) = ChatGlifoRules.contenido(canal: canal, hayFoto: false) {
                 // Sin foto ni ícono del API: el glifo de su tipo (herramienta, candado, megáfono o #), 20-12-2026.
                 ChatGlifoCanal(tipo: tipo, lado: lado)
             } else {
                 Text(ChatV2Rules.monograma(canal.name))
-                    .font(.system(size: lado * 0.35, weight: .bold))
+                    .font(NxFont.fijo(size: lado * 0.35, weight: .bold))
                     .foregroundStyle(Color.white)
             }
         }

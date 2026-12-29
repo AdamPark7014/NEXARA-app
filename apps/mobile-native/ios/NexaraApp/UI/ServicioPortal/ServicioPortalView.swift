@@ -67,14 +67,14 @@ private struct ServicioPortalBarra: ViewModifier {
             ToolbarItem(placement: .principal) {
                 VStack(spacing: 0) {
                     Text(modelo.tituloBarra)
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(NxFont.fijo(size: 16, weight: .semibold))
                         .foregroundStyle(Color.white)
                         .lineLimit(1)
                         .truncationMode(.tail)
                         .accessibilityAddTraits(.isHeader)
                     if let sub = modelo.subtituloBarra {
                         Text(sub)
-                            .font(.system(size: 12, weight: .regular))
+                            .font(NxFont.fijo(size: 12, weight: .regular))
                             .foregroundStyle(Color.white.opacity(0.8))
                             .lineLimit(1)
                             .truncationMode(.tail)

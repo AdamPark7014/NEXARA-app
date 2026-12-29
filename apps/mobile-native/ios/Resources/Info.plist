@@ -39,8 +39,10 @@
     <true/>
     <key>UIAppFonts</key>
     <array>
-        <string>InterTight-Bold.ttf</string>
-        <string>InterTight-SemiBold.ttf</string>
+        <string>IBMPlexSans-Regular.ttf</string>
+        <string>IBMPlexSans-Medium.ttf</string>
+        <string>IBMPlexSans-SemiBold.ttf</string>
+        <string>IBMPlexSans-Bold.ttf</string>
     </array>
     <key>UISupportedInterfaceOrientations</key>
     <array>

@@ -219,7 +219,7 @@ struct HorarioRenglon: View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(titulo)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(NxFont.fijo(size: 15, weight: .semibold))
                     .foregroundStyle(NxColors.fg)
                 if let detalle, !detalle.isEmpty {
                     Text(detalle).font(NxType.bodySmall).foregroundStyle(NxColors.muted)
@@ -227,7 +227,7 @@ struct HorarioRenglon: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Text(valor)
-                .font(.system(size: 15, weight: .semibold))
+                .font(NxFont.fijo(size: 15, weight: .semibold))
                 .monospacedDigit()
                 .foregroundStyle(NxColors.fg)
         }

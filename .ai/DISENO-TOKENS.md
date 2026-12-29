@@ -154,7 +154,7 @@ Extra, para datos: `--ui-fs-stat` / `--ui-lh-stat` / `--ui-fw-stat` / `--ui-trac
 Los tamaños crudos (`--ui-text-xs` … `--ui-text-stat`) **siguen existiendo** y los
 papeles apuntan a ellos. Código existente no se rompe; código nuevo usa el papel.
 
-Fuentes: `--ui-font` (Inter, toda la interfaz) y `--ui-font-mono` (identificadores,
+Fuentes: `--ui-font` (IBM Plex Sans, toda la interfaz de la plataforma desde el 28-12-2026; el sitio público sigue en Inter) y `--ui-font-mono` (identificadores,
 UUID, folios, JSON).
 
 ---

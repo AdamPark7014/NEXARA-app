@@ -53,7 +53,7 @@ struct NxValorFila: View {
                 .lineLimit(1)
             if let nota, !nota.isEmpty {
                 Text(nota)
-                    .font(.system(size: 11, weight: .medium))
+                    .font(NxFont.fijo(size: 11, weight: .medium))
                     .foregroundStyle(NxColors.muted)
                     .lineLimit(1)
             }
@@ -102,12 +102,12 @@ struct NxFilaMaqueta<Derecha: View>: View {
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text(titulo)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(NxFont.fijo(size: 15, weight: .semibold))
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(2)
                 if let subtitulo, !subtitulo.isEmpty {
                     Text(subtitulo)
-                        .font(.system(size: 13, weight: .regular))
+                        .font(NxFont.fijo(size: 13, weight: .regular))
                         .foregroundStyle(colorSubtitulo)
                         .lineLimit(2)
                 }

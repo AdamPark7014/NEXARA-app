@@ -20,7 +20,7 @@
   --login-line-soft: #e1e6ec;
   --login-bg: #f7f9fb;
   --login-night: #0d1117;
-  --login-display: var(--ui-font-display-face, "Inter Tight"), var(--nx-font-app, "Inter"), system-ui, sans-serif;
+  --login-display: var(--nx-font-app, "IBM Plex Sans"), system-ui, sans-serif;
 
   /* Encima del `body::before` decorativo de los estilos globales (fijo, z-index 0). */
   position: relative;
@@ -30,7 +30,7 @@
   min-height: 100dvh;
   display: grid;
   grid-template-columns: minmax(420px, 44fr) 56fr;
-  font-family: var(--nx-font-app, "Inter"), var(--nx-font-body, "Inter"), system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: var(--nx-font-app, "IBM Plex Sans"), system-ui, -apple-system, "Segoe UI", sans-serif;
   color: var(--login-ink);
   background: var(--login-bg);
   -webkit-font-smoothing: antialiased;

@@ -165,12 +165,12 @@ struct FilaQueAbre: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(titulo)
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(NxFont.fijo(size: 15, weight: .semibold))
                         .foregroundStyle(NxColors.fg)
                         .lineLimit(2)
                     if !detalle.isEmpty {
                         Text(detalle)
-                            .font(.system(size: 13))
+                            .font(NxFont.fijo(size: 13))
                             .foregroundStyle(NxColors.muted)
                             .lineLimit(2)
                     }
@@ -179,7 +179,7 @@ struct FilaQueAbre: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if let valor {
                     Text(valor)
-                        .font(.system(size: 15, weight: .medium))
+                        .font(NxFont.fijo(size: 15, weight: .medium))
                         .foregroundStyle(NxColors.fg2)
                         .lineLimit(1)
                         .layoutPriority(1)
@@ -215,7 +215,7 @@ struct RotuloDeHoja: View {
     init(_ texto: String) { self.texto = texto }
 
     var body: some View {
-        Text(texto).font(.system(size: 15, weight: .semibold)).foregroundStyle(NxColors.fg)
+        Text(texto).font(NxFont.fijo(size: 15, weight: .semibold)).foregroundStyle(NxColors.fg)
     }
 }
 

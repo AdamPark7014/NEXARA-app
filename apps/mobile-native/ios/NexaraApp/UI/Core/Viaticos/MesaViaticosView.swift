@@ -209,17 +209,17 @@ struct TicketsDeMesaView: View {
                     NxIconoTintado(clave: "viaticos")
                     VStack(alignment: .leading, spacing: 1) {
                         Text(fila.titulo.isEmpty ? MesaViaticosRules.etiqueta(fila.urgencia) : fila.titulo)
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(NxFont.fijo(size: 15, weight: .semibold))
                             .foregroundStyle(NxColors.fg)
                             .lineLimit(2)
                         if !fila.resumen.isEmpty {
                             Text(fila.resumen)
-                                .font(.system(size: 13))
+                                .font(NxFont.fijo(size: 13))
                                 .foregroundStyle(NxColors.muted)
                                 .lineLimit(3)
                         }
                         Text(MesaViaticosRules.etiqueta(fila.urgencia))
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(NxFont.fijo(size: 12, weight: .semibold))
                             .foregroundStyle(fila.venceHoy ? NxColors.dangerText : NxColors.muted)
                     }
                     .multilineTextAlignment(.leading)

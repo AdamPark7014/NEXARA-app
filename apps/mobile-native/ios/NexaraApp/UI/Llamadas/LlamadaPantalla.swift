@@ -117,7 +117,7 @@ private struct Entrante: View {
                 .padding(tam * 0.1)
                 .overlay(Circle().stroke(Color.white.opacity(0.05), lineWidth: 1))
             Text(de)
-                .font(.system(size: tam > 90 ? 30 : 24, weight: .semibold))
+                .font(NxFont.fijo(size: tam > 90 ? 30 : 24, weight: .semibold))
                 .tracking(-0.6)
                 .foregroundStyle(LlamadaTono.texto)
                 .multilineTextAlignment(.center)
@@ -126,7 +126,7 @@ private struct Entrante: View {
                 .padding(.top, tam > 90 ? 20 : 12)
             if let nota, !nota.isEmpty {
                 Text(nota)
-                    .font(.subheadline)
+                    .font(NxFont.texto(15, weight: .regular, relativeTo: .subheadline))
                     .foregroundStyle(LlamadaTono.tenue)
                     .multilineTextAlignment(.center)
                     .lineLimit(3)
@@ -235,13 +235,13 @@ private struct EnCurso: View {
         VStack(spacing: 4) {
             LlamadaEtiqueta(texto: LlamadaTextos.tipo(origen: l?.origen, carril: l?.carril, video: l?.video == true))
             Text(l.map { LlamadaTextos.titulo($0, yoId: yoId) } ?? "Llamada")
-                .font(.system(size: 22, weight: .semibold))
+                .font(NxFont.fijo(size: 22, weight: .semibold))
                 .tracking(-0.5)
                 .foregroundStyle(LlamadaTono.texto)
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
             if let asunto = l.flatMap(LlamadaTextos.asunto) {
-                Text(asunto).font(.footnote).foregroundStyle(LlamadaTono.tenue).multilineTextAlignment(.center).lineLimit(2)
+                Text(asunto).font(NxFont.texto(13, weight: .regular, relativeTo: .footnote)).foregroundStyle(LlamadaTono.tenue).multilineTextAlignment(.center).lineLimit(2)
             }
             if conMinuta { LlamadaChipMinuta(grabando: centro.grabando).padding(.top, 6) }
         }
@@ -283,12 +283,12 @@ private struct EnCurso: View {
                 .monospacedDigit()
             if acostado, let l {
                 Text(LlamadaTextos.titulo(l, yoId: yoId))
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(NxFont.fijo(size: 14, weight: .semibold))
                     .foregroundStyle(LlamadaTono.texto)
                     .lineLimit(1)
             }
             Text(centro.aviso ?? LlamadaTextos.cuantosEnLlamada(dentro))
-                .font(.system(size: 13))
+                .font(NxFont.fijo(size: 13))
                 .foregroundStyle(centro.aviso != nil ? LlamadaTono.coral : LlamadaTono.tenue)
                 .lineLimit(1)
             Spacer(minLength: 6)
@@ -305,7 +305,7 @@ private struct EnCurso: View {
             barra(l, acostado: acostado)
             if let nota = l?.yo?.nota, !nota.isEmpty {
                 Text("Te la presentan: \(nota)")
-                    .font(.footnote)
+                    .font(NxFont.texto(13, weight: .regular, relativeTo: .footnote))
                     .foregroundStyle(LlamadaTono.texto)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 12)
@@ -316,7 +316,7 @@ private struct EnCurso: View {
                 LlamadaEspera(p: p, ocupado: admitiendo != nil) { admitir(p, $0) }.frame(maxWidth: 560)
             }
             if let avisoEspera {
-                Text(avisoEspera).font(.footnote).foregroundStyle(LlamadaTono.coral)
+                Text(avisoEspera).font(NxFont.texto(13, weight: .regular, relativeTo: .footnote)).foregroundStyle(LlamadaTono.coral)
             }
             LlamadaMosaico(cuadros: centro.cuadros, acostado: acostado)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -459,16 +459,16 @@ private struct ElegirPersona: View {
                         }
                     }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(c.nombre ?? "").font(.system(size: 15, weight: .semibold)).foregroundStyle(LlamadaTono.texto).lineLimit(1)
+                    Text(c.nombre ?? "").font(NxFont.fijo(size: 15, weight: .semibold)).foregroundStyle(LlamadaTono.texto).lineLimit(1)
                     let detalle = LlamadaTextos.detalleColega(c)
                     if !detalle.isEmpty {
-                        Text(detalle).font(.system(size: 12.5)).foregroundStyle(LlamadaTono.tenue).lineLimit(1)
+                        Text(detalle).font(NxFont.fijo(size: 12.5)).foregroundStyle(LlamadaTono.tenue).lineLimit(1)
                     }
                 }
                 Spacer(minLength: 8)
                 if esEl {
                     Text("Elegido")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(NxFont.fijo(size: 12, weight: .semibold))
                         .foregroundStyle(LlamadaTono.hablaTexto)
                         .padding(.horizontal, 9)
                         .padding(.vertical, 4)
@@ -493,14 +493,14 @@ private struct ElegirPersona: View {
             HStack(spacing: 12) {
                 LlamadaAvatar(nombre: c.nombre ?? "", tam: 40)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(c.nombre ?? "").font(.system(size: 15, weight: .semibold)).foregroundStyle(LlamadaTono.texto).lineLimit(1)
+                    Text(c.nombre ?? "").font(NxFont.fijo(size: 15, weight: .semibold)).foregroundStyle(LlamadaTono.texto).lineLimit(1)
                     Text([c.contacto, LlamadaTextos.comoLlegaInvitacion(c)].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
-                        .font(.system(size: 12.5)).foregroundStyle(LlamadaTono.tenue).lineLimit(2)
+                        .font(NxFont.fijo(size: 12.5)).foregroundStyle(LlamadaTono.tenue).lineLimit(2)
                 }
                 Spacer(minLength: 8)
                 if esEl {
                     Text("Elegido")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(NxFont.fijo(size: 12, weight: .semibold))
                         .foregroundStyle(LlamadaTono.hablaTexto)
                         .padding(.horizontal, 9)
                         .padding(.vertical, 4)
@@ -518,12 +518,12 @@ private struct ElegirPersona: View {
     private var panel: some View {
         VStack(spacing: 10) {
             if let aviso {
-                Text(aviso).font(.footnote).foregroundStyle(LlamadaTono.coral).frame(maxWidth: .infinity, alignment: .leading)
+                Text(aviso).font(NxFont.texto(13, weight: .regular, relativeTo: .footnote)).foregroundStyle(LlamadaTono.coral).frame(maxWidth: .infinity, alignment: .leading)
             }
             if let cliente {
                 if let invitado {
                     Text("\(invitado) Entra en cuanto lo abra, sin sala de espera desde su portal.")
-                        .font(.footnote)
+                        .font(NxFont.texto(13, weight: .regular, relativeTo: .footnote))
                         .foregroundStyle(LlamadaTono.tenue)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     principal("Listo", habilitado: true) { cerrar() }
@@ -541,7 +541,7 @@ private struct ElegirPersona: View {
                     principal("Presentar primero") { pasar(directo: false) }
                     Button { pasar(directo: true) } label: {
                         Text("Pasar directo")
-                            .font(.system(size: 15, weight: .medium))
+                            .font(NxFont.fijo(size: 15, weight: .medium))
                             .foregroundStyle(LlamadaTono.texto)
                             .frame(maxWidth: .infinity, minHeight: 48)
                             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(LlamadaTono.linea2))
@@ -554,7 +554,7 @@ private struct ElegirPersona: View {
                 Text(elegido == nil
                      ? "Elige a quién. «Presentar primero» te deja hablar con esa persona antes de soltar la llamada; «Pasar directo» la manda de una vez."
                      : "«Presentar primero»: a \(pila) le suena con el resumen y tú sigues en la llamada hasta que te despidas. «Pasar directo»: sales en cuanto conteste.")
-                    .font(.footnote)
+                    .font(NxFont.texto(13, weight: .regular, relativeTo: .footnote))
                     .foregroundStyle(LlamadaTono.tenue)
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else {
@@ -570,7 +570,7 @@ private struct ElegirPersona: View {
         let activo = habilitado ?? (elegido != nil && !enviando)
         return Button(action: accion) {
             Text(texto)
-                .font(.system(size: 15, weight: .semibold))
+                .font(NxFont.fijo(size: 15, weight: .semibold))
                 .foregroundStyle(LlamadaTono.claroTexto)
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .background(LlamadaTono.claro.opacity(activo ? 1 : 0.5), in: RoundedRectangle(cornerRadius: 12, style: .continuous))

@@ -137,7 +137,7 @@ struct MapaEquipoPantalla: View {
 
     private func pinDeGrupo(_ cuantas: Int) -> some View {
         Text("\(cuantas)")
-            .font(.system(size: 16, weight: .bold))
+            .font(NxFont.fijo(size: 16, weight: .bold))
             .foregroundStyle(Color.white)
             .frame(width: 44, height: 44)
             .background(NxColors.brand, in: Circle())

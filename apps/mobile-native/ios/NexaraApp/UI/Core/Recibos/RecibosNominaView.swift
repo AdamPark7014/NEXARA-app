@@ -125,7 +125,7 @@ struct ReciboFilaLista: View {
                 NxDinero.texto(
                     RecibosNominaRules.dinero(recibo.total),
                     fuente: NxV2Type.cuerpoFuerte,
-                    centavos: Font.system(.footnote, weight: .semibold)
+                    centavos: NxFont.texto(13, weight: .semibold, relativeTo: .footnote)
                 )
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(1)

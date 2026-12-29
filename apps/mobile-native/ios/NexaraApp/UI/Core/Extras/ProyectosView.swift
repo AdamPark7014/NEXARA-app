@@ -242,14 +242,14 @@ private struct TarjetaDeProyecto: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text(proyecto.title)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(NxFont.fijo(size: 15, weight: .semibold))
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if let avance {
                     Text("\(avance) %")
-                        .font(.system(size: 15, weight: .bold))
+                        .font(NxFont.fijo(size: 15, weight: .bold))
                         .monospacedDigit()
                         .foregroundStyle(NxColors.fg)
                         .accessibilityLabel("Avance \(avance) %")
@@ -257,7 +257,7 @@ private struct TarjetaDeProyecto: View {
             }
             // De quién es, completo; cómo va, abajo junto a sus fechas. En un renglón se cortaba el responsable.
             Text(proyecto.contextoTexto)
-                .font(.system(size: 13))
+                .font(NxFont.fijo(size: 13))
                 .foregroundStyle(NxColors.muted)
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
@@ -268,14 +268,14 @@ private struct TarjetaDeProyecto: View {
                     .accessibilityHidden(true)
             } else {
                 Text(proyecto.resumen?.avance?.texto ?? "Sin avance que calcular")
-                    .font(.system(size: 13))
+                    .font(NxFont.fijo(size: 13))
                     .foregroundStyle(NxColors.muted)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             (Text(ProyectosRules.etiquetaChip(proyecto)).foregroundColor(tinta).fontWeight(.medium)
                 + Text(ProyectosRules.lineaDeFechas(proyecto).map { " · \($0)" } ?? "").foregroundColor(NxColors.muted))
-                .font(.system(size: 13))
+                .font(NxFont.fijo(size: 13))
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)

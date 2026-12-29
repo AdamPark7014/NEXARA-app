@@ -158,7 +158,7 @@ struct AuthenticatedImage: View {
                         Image(systemName: "exclamationmark.triangle")
                             .font(.title3)
                         Text("Archivo no disponible")
-                            .font(.caption.weight(.semibold))
+                            .font(NxFont.texto(12, weight: .semibold, relativeTo: .caption))
                             .lineLimit(1)
                     }
                     Image(systemName: "exclamationmark.triangle")
@@ -174,13 +174,13 @@ struct AuthenticatedImage: View {
                     VStack(spacing: 4) {
                         Image(systemName: "arrow.clockwise").font(.title3)
                         Text("No cargó. Toca para reintentar")
-                            .font(.caption.weight(.semibold))
+                            .font(NxFont.texto(12, weight: .semibold, relativeTo: .caption))
                             .lineLimit(1)
                     }
                     VStack(spacing: 2) {
                         Image(systemName: "arrow.clockwise").font(.body)
                         Text("No cargó")
-                            .font(.caption2.weight(.semibold))
+                            .font(NxFont.texto(11, weight: .semibold, relativeTo: .caption2))
                             .lineLimit(1)
                     }
                     Image(systemName: "arrow.clockwise").font(.body)

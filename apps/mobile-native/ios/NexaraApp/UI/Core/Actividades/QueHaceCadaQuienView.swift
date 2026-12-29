@@ -143,7 +143,7 @@ struct QueHaceCadaQuienView: View {
                         ) {
                             VStack(alignment: .trailing, spacing: 4) {
                                 Text(QueHaceCadaQuienRules.duracion(f.minutos))
-                                    .font(.system(size: 15, weight: .semibold).monospacedDigit())
+                                    .font(NxFont.fijo(size: 15, weight: .semibold).monospacedDigit())
                                     .foregroundStyle(f.pasada == true ? NxColors.dangerText : NxColors.fg)
                                 if f.pasada == true {
                                     NxStatusChip(text: "Pasada", tone: .danger)
@@ -173,7 +173,7 @@ struct QueHaceCadaQuienView: View {
 
     private func cifra(_ n: Int, peligro: Bool = false) -> some View {
         Text("\(n)")
-            .font(.system(size: 17, weight: .bold).monospacedDigit())
+            .font(NxFont.fijo(size: 17, weight: .bold).monospacedDigit())
             .foregroundStyle(peligro ? NxColors.dangerText : NxColors.fg)
     }
 

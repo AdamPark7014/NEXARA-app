@@ -762,7 +762,7 @@ struct TeamMemberDetailView: View {
             NxPanelShell(spacing: 6) {
                 if let avisoPausa {
                     Text(avisoPausa)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(NxFont.fijo(size: 13, weight: .semibold))
                         .foregroundStyle(NxColors.successText)
                 }
                 PausarDeEquipoSection(userId: p.id, nombre: p.nombre, actividades: conReloj) { mensaje in
@@ -829,7 +829,7 @@ private struct ActEstadoExtras: View {
             VStack(alignment: .leading, spacing: 6) {
                 if let fin {
                     Text(ActividadesTexto.terminoTexto(finishedAt: fin.finishedAt, lateMinutes: fin.lateMinutes))
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(NxFont.fijo(size: 12, weight: .semibold))
                         .foregroundStyle((fin.lateMinutes ?? 0) > 0 ? NxColors.dangerText : NxColors.successText)
                         .lineLimit(2)
                 }
@@ -881,12 +881,12 @@ private struct ActKpiTile: View {
                 .foregroundStyle(NxColors.fg2)
                 .lineLimit(1)
             Text(tile.valor)
-                .font(.system(size: 22, weight: .bold))
+                .font(NxFont.fijo(size: 22, weight: .bold))
                 .monospacedDigit()
                 .foregroundStyle(tile.color)
                 .lineLimit(1)
             Text(tile.pie)
-                .font(.system(size: 12))
+                .font(NxFont.fijo(size: 12))
                 .foregroundStyle(NxColors.muted)
                 .lineLimit(2)
         }
@@ -914,7 +914,7 @@ private struct ActPersonStat: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             Text(hint)
-                .font(.system(size: 12))
+                .font(NxFont.fijo(size: 12))
                 .foregroundStyle(NxColors.muted)
                 .lineLimit(2)
         }
@@ -1001,12 +1001,12 @@ private struct ActHistorialCard: View {
                 if h.evidence != nil {
                     ForEach(Array(entradas.enumerated()), id: \.offset) { _, entrada in
                         (Text("\(entrada.label): ").bold() + Text(entrada.value))
-                            .font(.system(size: 13))
+                            .font(NxFont.fijo(size: 13))
                             .foregroundStyle(NxColors.fg)
                     }
                 } else {
                     Text("Sin evidencia de esta persona.")
-                        .font(.system(size: 13))
+                        .font(NxFont.fijo(size: 13))
                         .foregroundStyle(NxColors.muted)
                 }
                 Button("Abrir actividad", action: onOpen)
@@ -1038,7 +1038,7 @@ struct ActLineaIcono: View {
                 .foregroundStyle(iconColor ?? color)
                 .accessibilityHidden(true)
             Text(text)
-                .font(.system(size: fontSize))
+                .font(NxFont.fijo(size: fontSize))
                 .foregroundStyle(color)
                 .lineLimit(lineLimit)
                 .multilineTextAlignment(.leading)
@@ -1052,7 +1052,7 @@ struct ActNotaConMargen: View {
 
     var body: some View {
         Text(text)
-            .font(.system(size: 13))
+            .font(NxFont.fijo(size: 13))
             .foregroundStyle(NxColors.fg2)
             .lineSpacing(3)
             .padding(.leading, 12)

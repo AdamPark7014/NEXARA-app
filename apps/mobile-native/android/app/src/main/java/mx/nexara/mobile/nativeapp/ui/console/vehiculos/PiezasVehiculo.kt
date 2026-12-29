@@ -60,7 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.theme.NxTokens
-import mx.nexara.mobile.nativeapp.ui.theme.InterTight
+import mx.nexara.mobile.nativeapp.ui.theme.LetraNexara
 
 /**
  * Las piezas de «Cargar gasolina» y «Regreso del vehículo» (mockups `AppGasolina` y `AppRegreso`
@@ -86,7 +86,7 @@ internal fun EncabezadoVehiculo(titulo: String, lineas: List<String>) {
     Column {
         Text(
             titulo,
-            fontFamily = InterTight,
+            fontFamily = LetraNexara,
             fontWeight = FontWeight.SemiBold,
             fontSize = 28.sp,
             lineHeight = 34.sp,

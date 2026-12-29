@@ -552,8 +552,8 @@ private struct FilaDeCotizacion: View {
         // Los centavos más chicos (`NxDinero`): «$51,063» pesa en la fila, «.20» solo acompaña.
         NxDinero.texto(
             CotizacionesRules.montoDeFila(cotizacion),
-            fuente: Font.system(.title3, weight: .bold),
-            centavos: Font.system(.footnote, weight: .semibold)
+            fuente: NxFont.texto(20, weight: .bold, relativeTo: .title3),
+            centavos: NxFont.texto(13, weight: .semibold, relativeTo: .footnote)
         )
             .foregroundStyle(NxColors.fg)
             .lineLimit(1)

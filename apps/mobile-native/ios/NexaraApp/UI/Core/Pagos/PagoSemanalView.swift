@@ -375,7 +375,7 @@ private struct RenglonDePago: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Text(valor)
-                .font(.system(size: 15, weight: enNegritas ? .bold : .semibold))
+                .font(NxFont.fijo(size: 15, weight: enNegritas ? .bold : .semibold))
                 .monospacedDigit()
                 .foregroundStyle(NxColors.fg)
         }
@@ -470,7 +470,7 @@ struct DetallePagoView: View {
                             .foregroundStyle(NxColors.muted)
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
                             Text(HorariosReglas.pesos(datos.saldo?.saldo))
-                                .font(.system(size: 28, weight: .bold))
+                                .font(NxFont.fijo(size: 28, weight: .bold))
                                 .monospacedDigit()
                                 .foregroundStyle(NxColors.fg)
                             Text("MXN")

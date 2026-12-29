@@ -141,7 +141,7 @@ struct ChatSalaBarra: View {
         HStack(spacing: 6) {
             Circle().fill(color).frame(width: 7, height: 7)
             Text(nombre)
-                .font(.system(size: 13, weight: .semibold))
+                .font(NxFont.fijo(size: 13, weight: .semibold))
                 .lineLimit(1)
             if externa {
                 Image(systemName: "eye").font(.system(size: 10, weight: .semibold)).foregroundStyle(color)
@@ -172,7 +172,7 @@ struct ChatSalaDondeEscribes: View {
         HStack(spacing: 8) {
             Circle().fill(ChatSalaRules.color(carril.clave)).frame(width: 7, height: 7)
             Text("En «\(carril.nombre)»")
-                .font(.system(size: 12, weight: .semibold))
+                .font(NxFont.fijo(size: 12, weight: .semibold))
                 .foregroundStyle(NxColors.fg)
             Text(carril.externa ? "LO VE EL CLIENTE" : "SOLO EL EQUIPO")
                 .font(.system(size: 10, weight: .medium, design: .monospaced))

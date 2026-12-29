@@ -120,7 +120,7 @@ struct NxPanelMarca: View {
                         .foregroundStyle(Color.white)
                         .padding(.top, 16)
                     Text("Tu operación, en tiempo real")
-                        .font(.system(size: 16, weight: .regular))
+                        .font(NxFont.fijo(size: 16, weight: .regular))
                         .foregroundStyle(NxColors.rgb(NxAcceso.apoyoPanel))
                         .padding(.top, 10)
                 }

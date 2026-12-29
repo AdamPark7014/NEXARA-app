@@ -140,7 +140,7 @@ struct CoreChip: View {
                     .accessibilityHidden(true)
             }
             Text(text)
-                .font(.system(size: 12, weight: .semibold))
+                .font(NxFont.fijo(size: 12, weight: .semibold))
                 .lineLimit(1)
         }
         .padding(.horizontal, 10)
@@ -232,7 +232,7 @@ struct CoreProgressBar: View {
             .frame(height: 8)
             if showsLabel {
                 Text(NxFormat.percent(Int(v.rounded())))
-                    .font(.system(size: 12, weight: .bold))
+                    .font(NxFont.fijo(size: 12, weight: .bold))
                     .monospacedDigit()
                     .foregroundStyle(NxColors.fg)
                     .frame(minWidth: 44, alignment: .trailing)
@@ -260,7 +260,7 @@ struct CoreStatCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(NxFormat.integer(value))
-                .font(.system(size: 22, weight: .bold))
+                .font(NxFont.fijo(size: 22, weight: .bold))
                 .monospacedDigit()
                 .foregroundStyle(color ?? NxColors.fg)
             Text(label)

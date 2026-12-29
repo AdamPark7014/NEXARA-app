@@ -178,7 +178,7 @@ struct HojaDeGasto: View {
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(alignment: .center, spacing: 10) {
                     Text(GastosRules.montoTexto(gasto))
-                        .font(.system(size: 28, weight: .bold).monospacedDigit())
+                        .font(NxFont.fijo(size: 28, weight: .bold).monospacedDigit())
                         .foregroundStyle(NxColors.fg)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)

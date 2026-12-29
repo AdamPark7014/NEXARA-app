@@ -385,7 +385,7 @@ struct AsignarConIaSheet: View {
     private var ejemplos: some View {
         VStack(alignment: .leading, spacing: 8) {
             Label("Así se le habla", systemImage: "sparkles")
-                .font(.system(size: 12.5, weight: .semibold))
+                .font(NxFont.fijo(size: 12.5, weight: .semibold))
                 .foregroundStyle(NxColors.muted)
                 .padding(.horizontal, 2)
             ForEach(AsistenteIaRules.ejemplosDeMaqueta(paraMi: modelo.paraMi)) { ejemplo in
@@ -397,14 +397,14 @@ struct AsignarConIaSheet: View {
                         NxIconoTintado(clave: ejemplo.icono)
                         VStack(alignment: .leading, spacing: 6) {
                             Text(ejemplo.texto)
-                                .font(.system(size: 14))
+                                .font(NxFont.fijo(size: 14))
                                 .foregroundStyle(NxColors.fg)
                                 .multilineTextAlignment(.leading)
                                 .fixedSize(horizontal: false, vertical: true)
                             HStack(spacing: 5) {
                                 ForEach(ejemplo.etiquetas, id: \.self) { etiqueta in
                                     Text(etiqueta)
-                                        .font(.system(size: 11, weight: .semibold))
+                                        .font(NxFont.fijo(size: 11, weight: .semibold))
                                         .foregroundStyle(NxColors.fg2)
                                         .padding(.horizontal, 8)
                                         .padding(.vertical, 3)

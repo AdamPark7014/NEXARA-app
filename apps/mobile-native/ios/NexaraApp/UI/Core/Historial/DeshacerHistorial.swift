@@ -175,7 +175,7 @@ struct DeshacerPie: View {
             VStack(alignment: .leading, spacing: NxSpacing.s) {
                 if let deshechaTexto {
                     Text(deshechaTexto)
-                        .font(.caption)
+                        .font(NxFont.texto(12, weight: .regular, relativeTo: .caption))
                         .foregroundStyle(NxColors.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -185,7 +185,7 @@ struct DeshacerPie: View {
                 }
                 if let aviso {
                     Text(aviso.texto)
-                        .font(.footnote)
+                        .font(NxFont.texto(13, weight: .regular, relativeTo: .footnote))
                         .foregroundStyle(tinta(aviso.tono))
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -244,18 +244,18 @@ struct HojaDeshacer: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Text(entrada.fecha.map { "Estos datos vuelven a como estaban antes de las \(HistorialReglas.hora($0))." }
                     ?? "Estos datos vuelven a como estaban.")
-                    .font(.subheadline)
+                    .font(NxFont.texto(15, weight: .regular, relativeTo: .subheadline))
                     .foregroundStyle(NxColors.fg2)
                     .fixedSize(horizontal: false, vertical: true)
                 VStack(alignment: .leading, spacing: NxSpacing.s) {
                     ForEach(Array(entrada.campos.enumerated()), id: \.offset) { indice, campo in
                         if indice > 0 { Divider() }
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(campo.etiqueta).font(.caption).foregroundStyle(NxColors.muted)
+                            Text(campo.etiqueta).font(NxFont.texto(12, weight: .regular, relativeTo: .caption)).foregroundStyle(NxColors.muted)
                             (Text(campo.despues ?? "Sin dato").strikethrough(campo.despues != nil).foregroundColor(NxColors.muted)
                                 + Text("  →  ").foregroundColor(NxColors.muted)
                                 + Text(campo.antes ?? "Sin dato").fontWeight(.semibold).foregroundColor(NxColors.fg))
-                                .font(.subheadline)
+                                .font(NxFont.texto(15, weight: .regular, relativeTo: .subheadline))
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         .accessibilityElement(children: .ignore)
@@ -265,7 +265,7 @@ struct HojaDeshacer: View {
                 .padding(NxSpacing.m)
                 .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(NxColors.borderSubtle, lineWidth: 1))
                 Text("Queda en el historial que tú lo deshiciste.")
-                    .font(.footnote)
+                    .font(NxFont.texto(13, weight: .regular, relativeTo: .footnote))
                     .foregroundStyle(NxColors.muted)
             }
         }

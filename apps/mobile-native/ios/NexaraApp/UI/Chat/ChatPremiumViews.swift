@@ -383,7 +383,7 @@ struct ChatMenuMensaje: View {
             onReaccion(emoji)
         } label: {
             Text(emoji)
-                .font(.system(size: 25))
+                .font(NxFont.fijo(size: 25))
                 .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
                 .contentShape(Rectangle())
         }

@@ -332,7 +332,7 @@ private struct FilaRankingView: View {
         let nivel = DesempenoRules.nivel(r.nivel)
         HStack(spacing: 12) {
             Text("\(fila.lugar ?? 0)")
-                .font(.system(size: 15, weight: .bold))
+                .font(NxFont.fijo(size: 15, weight: .bold))
                 .monospacedDigit()
                 .foregroundStyle((fila.lugar ?? 99) <= 3 ? NxColors.brandText : NxColors.fg2)
                 .frame(width: 20)
@@ -340,11 +340,11 @@ private struct FilaRankingView: View {
             // Dos líneas y la barra; la evidencia y las estrellas de cada quien van en su ficha.
             VStack(alignment: .leading, spacing: 2) {
                 Text(fila.persona.nombre + (fila.soyYo ? " (tú)" : ""))
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(NxFont.fijo(size: 15, weight: .semibold))
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(1)
                 Text(DesempenoForma.hechas(fila.forma) ?? DesempenoRules.lectura(r))
-                    .font(.system(size: 13))
+                    .font(NxFont.fijo(size: 13))
                     .foregroundStyle(NxColors.muted)
                     .lineLimit(1)
                 GeometryReader { geo in
@@ -363,7 +363,7 @@ private struct FilaRankingView: View {
             VStack(alignment: .trailing, spacing: 0) {
                 ValorDeFila(texto: r.indice.map(String.init) ?? "—")
                 if let nivel {
-                    Text(nivel.texto).font(.system(size: 13, weight: .medium)).foregroundStyle(nivel.tono.fg)
+                    Text(nivel.texto).font(NxFont.fijo(size: 13, weight: .medium)).foregroundStyle(nivel.tono.fg)
                 }
             }
         }
@@ -390,7 +390,7 @@ private struct ValorDeFila: View {
     var color: Color = NxColors.fg
 
     var body: some View {
-        Text(texto).font(.system(size: 15, weight: .bold)).monospacedDigit().foregroundStyle(color).lineLimit(1)
+        Text(texto).font(NxFont.fijo(size: 15, weight: .bold)).monospacedDigit().foregroundStyle(color).lineLimit(1)
     }
 }
 
@@ -404,7 +404,7 @@ struct AtencionSolicitudesCard: View {
                 NxFilaMaqueta(.persona(nombre: a.nombre, url: a.avatarUrl, punto: nil), titulo: a.nombre, subtitulo: "Últimos 30 días") {
                     VStack(alignment: .trailing, spacing: 0) {
                         ValorDeFila(texto: a.dentroDeMetaPct.map { "\(Int($0.rounded())) %" } ?? "—", color: DesempenoRules.tonoAtencion(a).fg)
-                        Text("a tiempo").font(.system(size: 13)).foregroundStyle(NxColors.muted)
+                        Text("a tiempo").font(NxFont.fijo(size: 13)).foregroundStyle(NxColors.muted)
                     }
                 }
                 NxAgrupadaDivisor()

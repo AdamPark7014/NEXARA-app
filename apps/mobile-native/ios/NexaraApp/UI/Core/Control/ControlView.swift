@@ -213,7 +213,7 @@ struct ControlView: View {
         let fallas = ControlRules.fallas(r)
 
         Text("Actualizado \(ControlRules.diaCorto(ahora, ahora: NxClock.now)), \(ControlRules.horaCorta(ahora))")
-            .font(.system(size: 13))
+            .font(NxFont.fijo(size: 13))
             .foregroundStyle(NxColors.muted)
         if let aviso = modelo.avisoRefresco {
             MoreAvisoDesactualizado(mensaje: aviso, onCerrar: { modelo.avisoRefresco = nil })
@@ -351,11 +351,11 @@ struct ControlView: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(titulo)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(NxFont.fijo(size: 15, weight: .semibold))
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(3)
                 (Text(estado).foregroundColor(tinta).fontWeight(.medium) + Text(detalle.isEmpty ? "" : " · \(detalle)").foregroundColor(NxColors.muted))
-                    .font(.system(size: 13))
+                    .font(NxFont.fijo(size: 13))
                     .lineLimit(2)
             }
             .multilineTextAlignment(.leading)
@@ -396,12 +396,12 @@ struct ControlView: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(c.titulo)
-                    .font(.system(size: 14, weight: .medium))
+                    .font(NxFont.fijo(size: 14, weight: .medium))
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(2)
                 if !c.detalle.isEmpty {
                     Text(c.detalle)
-                        .font(.system(size: 13))
+                        .font(NxFont.fijo(size: 13))
                         .foregroundStyle(NxColors.muted)
                         .lineLimit(3)
                 }

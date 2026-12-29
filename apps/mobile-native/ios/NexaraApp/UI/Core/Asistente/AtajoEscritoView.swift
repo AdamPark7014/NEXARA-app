@@ -249,10 +249,10 @@ struct AtajoEscritoCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Escribe el atajo")
-                .font(.system(size: 15, weight: .semibold))
+                .font(NxFont.fijo(size: 15, weight: .semibold))
                 .foregroundStyle(NxColors.fg)
             Text("Dime qué asignar en una línea. Te digo lo que entendí y, si está bien, lo aplicas.")
-                .font(.system(size: 13))
+                .font(NxFont.fijo(size: 13))
                 .foregroundStyle(NxColors.muted)
                 .fixedSize(horizontal: false, vertical: true)
             selectorPersona
@@ -281,7 +281,7 @@ struct AtajoEscritoCard: View {
         } label: {
             HStack(spacing: 6) {
                 Text(modelo.persona?.nombre ?? "¿A quién se la asignas?")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(NxFont.fijo(size: 15, weight: .semibold))
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(1)
                 Spacer(minLength: 4)
@@ -333,7 +333,7 @@ struct AtajoEscritoCard: View {
     private var resultado: some View {
         if let mensaje = modelo.mensaje {
             Text(mensaje)
-                .font(.system(size: 13))
+                .font(NxFont.fijo(size: 13))
                 .foregroundStyle(NxColors.dangerText)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -342,7 +342,7 @@ struct AtajoEscritoCard: View {
             entendido
         case .creando:
             Text("Creando…")
-                .font(.system(size: 13))
+                .font(NxFont.fijo(size: 13))
                 .foregroundStyle(NxColors.muted)
         case .listo:
             listo
@@ -355,7 +355,7 @@ struct AtajoEscritoCard: View {
         VStack(alignment: .leading, spacing: 10) {
             if let aclaracion = modelo.aclaracion {
                 Text(aclaracion)
-                    .font(.system(size: 13))
+                    .font(NxFont.fijo(size: 13))
                     .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -382,16 +382,16 @@ struct AtajoEscritoCard: View {
                 .font(NxType.labelMedium.weight(.semibold))
                 .foregroundStyle(NxColors.brandText)
             Text(linea.titulo)
-                .font(.system(size: 15, weight: .semibold))
+                .font(NxFont.fijo(size: 15, weight: .semibold))
                 .foregroundStyle(NxColors.fg)
                 .fixedSize(horizontal: false, vertical: true)
             Text(linea.detalle)
-                .font(.system(size: 13))
+                .font(NxFont.fijo(size: 13))
                 .foregroundStyle(NxColors.muted)
                 .fixedSize(horizontal: false, vertical: true)
             ForEach(motivos, id: \.self) { motivo in
                 Text(motivo)
-                    .font(.system(size: 12))
+                    .font(NxFont.fijo(size: 12))
                     .foregroundStyle(NxColors.warningText)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -405,18 +405,18 @@ struct AtajoEscritoCard: View {
         VStack(alignment: .leading, spacing: 8) {
             if modelo.creadas > 0 {
                 Text(AtajoEscritoRules.textoListo(creadas: modelo.creadas, persona: modelo.persona?.nombre ?? ""))
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(NxFont.fijo(size: 14, weight: .semibold))
                     .foregroundStyle(NxColors.brandText)
             }
             ForEach(modelo.fallos, id: \.self) { fallo in
                 Text(fallo)
-                    .font(.system(size: 13))
+                    .font(NxFont.fijo(size: 13))
                     .foregroundStyle(NxColors.dangerText)
                     .fixedSize(horizontal: false, vertical: true)
             }
             ForEach(modelo.avisos, id: \.self) { aviso in
                 Text(aviso)
-                    .font(.system(size: 12))
+                    .font(NxFont.fijo(size: 12))
                     .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -431,7 +431,7 @@ struct AtajoEscritoCard: View {
     private var pendientes: some View {
         if modelo.pendientes > 0, let persona = modelo.persona {
             Text(AtajoEscritoRules.textoPendientes(modelo.pendientes, persona: persona.nombre))
-                .font(.system(size: 13))
+                .font(NxFont.fijo(size: 13))
                 .foregroundStyle(NxColors.warningText)
                 .fixedSize(horizontal: false, vertical: true)
             NxSecondaryButton("Abrir el formulario de \(persona.nombre)", fullWidth: true) {

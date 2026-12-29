@@ -158,11 +158,11 @@ private struct FilaFaltante: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(ResumenAlmacenReglas.titulo(faltante))
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(NxFont.fijo(size: 15, weight: .semibold))
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(1)
                 Text(ResumenAlmacenReglas.detalle(faltante))
-                    .font(.system(size: 13))
+                    .font(NxFont.fijo(size: 13))
                     .foregroundStyle(NxColors.muted)
                     .lineLimit(1)
                 NxProgressBar(valor: ResumenAlmacenReglas.avance(faltante), tint: tono.solid)

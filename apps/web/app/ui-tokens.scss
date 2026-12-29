@@ -26,15 +26,15 @@
      porque `--ui-font*` los consume desde `:root` (html) y no vería una
      definición puesta más abajo, en `body`. Los valores replican el
      fallback que ya se estaba aplicando: no cambian nada visualmente. */
-  --nx-font-app: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --nx-font-app: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --ds-font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
   --nx-font-mono: var(--ds-font-mono);
 
-  --ui-font: var(--nx-font-app, "Inter"), "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ui-font: var(--nx-font-app, "IBM Plex Sans"), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --ui-font-mono: var(--ds-font-mono, "JetBrains Mono"), ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
-  /* Títulos y cifras: Inter Tight, la misma letra de exhibición del sitio público (28-10).
-     El texto corrido sigue en Inter. */
-  --ui-font-display: var(--ui-font-display-face, "Inter Tight"), var(--ui-font);
+  /* Títulos y cifras: la misma IBM Plex Sans del texto (Adam, 28-12-2026). Se conserva el nombre por si un día
+     llevan otra. */
+  --ui-font-display: var(--ui-font);
 
   /* ----------------------------------------------------------
      Tipografía · tamaños crudos (escala heredada, se conserva)
@@ -529,9 +529,9 @@ body.dark {
 }
 
 /* ------------------------------------------------------------
-   Dentro del shell de los paneles: tipografía única (Inter 14 px).
+   Dentro del shell de los paneles: tipografía única (IBM Plex Sans 14 px).
    Los módulos que piden Space Grotesk / Manrope por variable heredan
-   Inter sin tocar su código; su color y su forma no cambian aquí.
+   IBM Plex Sans sin tocar su código; su color y su forma no cambian aquí.
    ------------------------------------------------------------ */
 .nx-app-shell,
 body:has(.nx-app-shell) {
@@ -544,7 +544,6 @@ body:has(.nx-app-shell) {
   font-size: var(--ui-text-base);
   line-height: 1.5;
   letter-spacing: normal;
-  font-feature-settings: "cv11", "ss01";
 
   /* Homologación (28-10): los módulos que todavía leen los semánticos viejos de
      `globals.scss` (`--primary` azul #2563EB, `--surface`, `--text-primary`…) toman
@@ -592,8 +591,7 @@ body:has(.nx-app-shell) {
   width: auto;
 }
 
-/* La letra de exhibición solo en el título de página. En los títulos de sección, de 15 a 18 px, Inter Tight
-   se veía apretada: ahí va Inter. */
+/* Título de página con su interletra cerrada; los de sección, de 15 a 18 px, casi al natural. */
 .nx-app-shell h1 {
   font-family: var(--ui-font-display);
   letter-spacing: var(--ui-tracking-page);

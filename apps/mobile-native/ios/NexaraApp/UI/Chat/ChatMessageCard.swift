@@ -920,7 +920,7 @@ struct ChatReactorsSheet: View {
             Spacer(minLength: 0)
             if active == Self.all {
                 Text(emoji)
-                    .font(.system(size: 17))
+                    .font(NxFont.fijo(size: 17))
             }
         }
         .padding(.horizontal, NxSpacing.screenH)

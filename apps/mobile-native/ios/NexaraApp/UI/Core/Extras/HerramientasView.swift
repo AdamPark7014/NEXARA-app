@@ -317,7 +317,7 @@ struct HerramientasView: View {
         // Solo si algo se pasó de fecha: «1 abierto» sin nada debajo (lo abierto estaba en «Por aprobar») confundía.
         if let resumen = vm.resumenEmpresa, vm.estado.empresa.contains(where: { HerramientasReglas.estaVencido($0, hoy: vm.hoy) }) {
             Text(resumen)
-                .font(.system(size: 13, weight: .semibold))
+                .font(NxFont.fijo(size: 13, weight: .semibold))
                 .foregroundStyle(NxColors.dangerText)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 4)
@@ -514,7 +514,7 @@ struct HerramientasView: View {
         if let resumen = HerramientasReglas.resumenPrestamos(vm.estado.prestamos, hoy: vm.hoy),
            vm.estado.prestamos.contains(where: { HerramientasReglas.estaVencido($0, hoy: vm.hoy) }) {
             Text(resumen)
-                .font(.system(size: 13, weight: .semibold))
+                .font(NxFont.fijo(size: 13, weight: .semibold))
                 .foregroundStyle(NxColors.dangerText)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 4)

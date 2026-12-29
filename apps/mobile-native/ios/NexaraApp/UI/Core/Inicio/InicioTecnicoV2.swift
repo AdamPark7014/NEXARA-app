@@ -173,7 +173,7 @@ private struct InicioAhoraContenido: View {
                             .minimumScaleFactor(0.85)
                     }
                     Text(InicioRules.titulo(item))
-                        .font(Font.system(.callout, weight: .semibold))
+                        .font(NxFont.texto(16, weight: .semibold, relativeTo: .callout))
                         .foregroundStyle(NxColors.fg)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)

@@ -69,8 +69,8 @@ struct NxCifrasCompactas: View {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 NxDinero.texto(
                     visibles[0].valor,
-                    fuente: Font.system(.headline, weight: .bold),
-                    centavos: Font.system(.caption, weight: .bold)
+                    fuente: NxFont.texto(17, weight: .bold, relativeTo: .headline),
+                    centavos: NxFont.texto(12, weight: .bold, relativeTo: .caption)
                 )
                 .foregroundStyle(visibles[0].color ?? NxColors.fg)
                 Text(visibles[0].etiqueta)
@@ -114,8 +114,8 @@ struct NxCifrasCompactas: View {
         VStack(alignment: .leading, spacing: 1) {
             NxDinero.texto(
                 cifra.valor,
-                fuente: Font.system(.headline, weight: .bold),
-                centavos: Font.system(.caption, weight: .bold)
+                fuente: NxFont.texto(17, weight: .bold, relativeTo: .headline),
+                centavos: NxFont.texto(12, weight: .bold, relativeTo: .caption)
             )
             .foregroundStyle(cifra.color ?? NxColors.fg)
             .lineLimit(1)
@@ -262,7 +262,7 @@ struct NxFiltroEnMenu: View {
             } label: {
                 HStack(spacing: 4) {
                     Text(texto(elegida))
-                        .font(.system(.subheadline, weight: .semibold))
+                        .font(NxFont.texto(15, weight: .semibold, relativeTo: .subheadline))
                         .foregroundStyle(NxColors.fg)
                         .lineLimit(1)
                     Image(systemName: "chevron.down")

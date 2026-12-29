@@ -5,6 +5,12 @@
 
 
 
+- **2026-12-29 03:55 UTC · claude-code (nube) · hilo «Elegir la letra de la plataforma».** Adam eligió IBM Plex Sans (28-12) en lugar de Inter. SIN DESPLEGAR. Sin migraciones.
+  - Web: ERP, entrada, portal `/servicio` y llamadas (`plex` en `app/layout.tsx`, `--ui-font` y `--ui-font-display` en `ui-tokens.scss`). El sitio público sigue en Inter e Inter Tight. Se quitó `--ui-font-display-face`.
+  - Android: `LetraNexara` (antes `InterTight`) en toda la escala de `Type.kt`; el texto ya no va en Roboto.
+  - iPhone: `NxFont` con `fijo`, `texto`, `titulo` y `display`. En textos, usar `NxFont.fijo(size:weight:)` y no `.system(size:)`; los íconos siguen con `.system`. Interlineado de `NxTextStyle` bajado porque Plex ya mide 1.3×.
+  - API: no aplica. Siguen en Inter los PDF y las páginas propias del programa de escritorio.
+  - Pruebas: tipos de la web, 5,012 pruebas web y compilación de producción en verde; Inicio, Cotizaciones y Chat vistos a 1440 y 390. Android e iPhone se compilan en GitHub.
 - **2026-12-29 01:05 UTC · claude-code · hilo «Asignar con IA».** Tres detalles vistos en las capturas de Android. SIN DESPLEGAR
   - Android: con varias propuestas, el botón de todas va fijo abajo y dice qué falta, como iPhone y web (antes al final de la lista).
   - Android: la duración elegida se lee en el rótulo («Cuánto tiempo · 7 h»); la que no es redonda ya sale en las opciones.

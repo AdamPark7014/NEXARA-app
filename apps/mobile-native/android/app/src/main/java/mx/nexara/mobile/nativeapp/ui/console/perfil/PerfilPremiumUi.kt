@@ -67,7 +67,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.fondo
 import mx.nexara.mobile.nativeapp.ui.enterprise.punto
 import mx.nexara.mobile.nativeapp.ui.enterprise.texto
-import mx.nexara.mobile.nativeapp.ui.theme.InterTight
+import mx.nexara.mobile.nativeapp.ui.theme.LetraNexara
 
 /*
  * Perfil premium (20-12-2026), piezas de la pantalla principal: hero con anillo de perfil completo, «Mis números del mes»,
@@ -81,7 +81,7 @@ fun PerfilTituloSeccion(texto: String, modifier: Modifier = Modifier) {
     Text(
         texto,
         modifier = modifier.semantics { heading() },
-        fontFamily = InterTight,
+        fontFamily = LetraNexara,
         fontSize = 19.sp,
         lineHeight = 25.sp,
         fontWeight = FontWeight.SemiBold,
@@ -242,7 +242,7 @@ fun PerfilHeroPremium(
             Text(
                 nombre,
                 modifier = Modifier.semantics { heading() },
-                fontFamily = InterTight,
+                fontFamily = LetraNexara,
                 fontSize = 22.sp,
                 lineHeight = 28.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -395,7 +395,7 @@ private fun NumeroColumna(n: PerfilPremiumRules.NumeroMes, modifier: Modifier = 
     Column(modifier.padding(horizontal = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
             if (n.clave == "horas") "${n.valor} h" else n.valor,
-            fontFamily = InterTight,
+            fontFamily = LetraNexara,
             fontSize = 26.sp,
             fontWeight = FontWeight.Bold,
             // Verde solo cuando va bien: un 0 % en verde decía lo contrario.
