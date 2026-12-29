@@ -71,14 +71,17 @@ struct ChatStickersSheet: View {
                 }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 76), spacing: 8)], spacing: 8) {
                     Button { eligiendo = true } label: {
-                        VStack(spacing: 4) {
-                            Image(systemName: "plus").font(.system(size: 20, weight: .semibold))
-                            Text("Crear").font(NxV2Type.notaFuerte)
-                        }
-                        .foregroundStyle(NxColors.brandText)
-                        .frame(maxWidth: .infinity)
-                        .aspectRatio(1, contentMode: .fit)
-                        .background(NxColors.brandSoft, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
+                        // El cuadro manda y el texto va encima: al revés, el botón se quedaba del alto del texto.
+                        RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
+                            .fill(NxColors.brandSoft)
+                            .aspectRatio(1, contentMode: .fit)
+                            .overlay {
+                                VStack(spacing: 4) {
+                                    Image(systemName: "plus").font(.system(size: 20, weight: .semibold))
+                                    Text("Crear").font(NxV2Type.notaFuerte)
+                                }
+                                .foregroundStyle(NxColors.brandText)
+                            }
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Crear un sticker desde una foto")
