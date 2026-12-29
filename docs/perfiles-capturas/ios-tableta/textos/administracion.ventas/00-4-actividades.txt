@@ -5,115 +5,13 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 4 sin leer
-4
+Notificaciones, 3 sin leer
+3
 Mi perfil
 HP
 Actividades
 Actividades
-Hoy, 2
 Hoy
-2
-Ruta del día
-Hoy
-Cotizar accesos del Colegio Montebello
-Cotizar accesos del Colegio Montebello
-Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001), Atrasada · Colegio Montebello
-Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
-Atrasada · Colegio Montebello
-Asignarme una actividad, Eliges qué y cuándo
-Asignarme una actividad
-Eliges qué y cuándo
-Pedirle algo a un compañero, Si acepta, la actividad queda a su nombre
-Pedirle algo a un compañero
-Si acepta, la actividad queda a su nombre
-Anteriores, Lo que cerraste en los últimos 30 días
-Anteriores
-Lo que cerraste en los últimos 30 días
-Detalle de actividad
-Detalle de actividad
-Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
-Por empezar
-Atrasada
-Comercial · Folio AN-0011
-Detalle
-Evidencias
-Historial
-Colegio Montebello
-Cómo llegar
-Cómo llegar
-Contacto en sitio
-Correo
-Correo
-Tiempo. 0 min de 30 min planeadas: aún sin tiempo. Evidencia 0/4
-0/4
-0 min
-de 30 min planeadas
-Entrega, 28 dic
-Entrega
-28 dic
-¿Vas al sitio?
-«Iniciar trayecto» mide el camino; se cierra solo al iniciar la actividad.
-Transporte
-Auto
-Ver la ruta y el pasaje
-Ver la ruta y el pasaje
-Iniciar trayecto
-Iniciar trayecto
-Herramientas a ocupar
-Pasos de evidencia
-0 de 4
-Inicio de actividad, Sigue, Estado: Sigue
-1
-Inicio de actividad
-Sigue
-Sigue
-Fotos en sitio, Pendiente
-2
-Fotos en sitio
-Pendiente
-Formulario, Pendiente
-3
-Formulario
-Pendiente
-Conclusión de actividad, Pendiente
-4
-Conclusión de actividad
-Pendiente
-Datos de la actividad
-Editar
-Qué hay que hacer
-Descripción
-Hacer la cotización y enviársela al cliente.
-Indicaciones
-Evidencia: la cotización enviada al cliente. Foto de entrada y de salida como siempre.
-Creador, Hugo Paredes
-Creador
-Hugo Paredes
-Cliente, Colegio Montebello
-Cliente
-Colegio Montebello
-Proyecto, Cámaras Plantel Norte
-Proyecto
-Cámaras Plantel Norte
-Tipo, Preventivo
-Tipo
-Preventivo
-Cotización
-NEX-HP00002402-0001 · Borrador · $20,893.92
-NEX-HP00002402-0001 · Borrador · $20,893.92
-Las fotos del levantamiento de esta actividad salen como anexos (03 Planos) de la propuesta.
-Ver propuesta en PDF
-Ver propuesta en PDF
-Asignar a esta actividad
-Queda apartado para la persona; al terminar, comprueba su uso.
-Asignar herramienta
-Herramienta
-Asignar material
-Material
-Documentos
-Opcional: PowerPoint, Excel, Word o PDF
-Adjuntar archivo
-Adjuntar archivo
-Iniciar actividad
-Iniciar actividad
+Elige una actividad, Aquí ves su detalle sin perder la lista.
+Elige una actividad
+Aquí ves su detalle sin perder la lista.

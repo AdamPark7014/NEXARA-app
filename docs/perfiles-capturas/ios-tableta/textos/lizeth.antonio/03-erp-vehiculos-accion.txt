@@ -14,5 +14,9 @@ Tomar foto: Lateral der.
 Lateral der.
 Interior
 2 fotos
+Tomar foto: Interior frente
+Interior frente
+Tomar foto: Interior atrás
+Interior atrás
 Faltan fotos: Frente, Trasera, Lateral izq., Lateral der., Interior frente, Interior atrás
 Continuar

@@ -4,12 +4,15 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 14 sin leer
-14
+Notificaciones, 7 sin leer
+7
 Mi perfil
 DS
-Lunes 28 de diciembre
-Buenas tardes, Diego
+Martes 29 de diciembre
+Buenas noches, Diego
+3 / 3 con entrada
+3 / 3
+con entrada
 1 evidencia por revisar
 1
 evidencia por revisar
@@ -97,7 +100,6 @@ Revisar material de la semana
 AN-0005
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
-Sigue: Empezar
 Iniciar
 Iniciar
 Te toca decidir
@@ -108,16 +110,16 @@ Gasolina al Plantel Norte
 Pablo Nieto · $350.00 · Viáticos
 Ver o rechazar
 Aprobar Gasolina al Plantel Norte
-Permiso · Pablo Nieto. 9 ene de 16:00 a 18:00 · Cita médica
-Permiso · Pablo Nieto, 9 ene de 16:00 a 18:00 · Cita médica, Ver o rechazar
+Permiso · Pablo Nieto. 10 ene de 16:00 a 18:00 · Cita médica
+Permiso · Pablo Nieto, 10 ene de 16:00 a 18:00 · Cita médica, Ver o rechazar
 Permiso · Pablo Nieto
-9 ene de 16:00 a 18:00 · Cita médica
+10 ene de 16:00 a 18:00 · Cita médica
 Ver o rechazar
 Aprobar Permiso · Pablo Nieto
-Vacaciones · Ana Solís. Del 17 ene al 21 ene (4 días) · Viaje familiar
-Vacaciones · Ana Solís, Del 17 ene al 21 ene (4 días) · Viaje familiar, Ver o rechazar
+Vacaciones · Ana Solís. Del 18 ene al 22 ene (5 días) · Viaje familiar
+Vacaciones · Ana Solís, Del 18 ene al 22 ene (5 días) · Viaje familiar, Ver o rechazar
 Vacaciones · Ana Solís
-Del 17 ene al 21 ene (4 días) · Viaje familiar
+Del 18 ene al 22 ene (5 días) · Viaje familiar
 Ver o rechazar
 Aprobar Vacaciones · Ana Solís
 Accesos rápidos
@@ -141,7 +143,7 @@ Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 16:09
+En jornada desde 01:23
 GPS activo
 13 min
 hoy

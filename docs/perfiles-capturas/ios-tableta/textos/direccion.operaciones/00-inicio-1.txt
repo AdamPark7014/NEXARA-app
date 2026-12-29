@@ -4,12 +4,12 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 18 sin leer
-18
+Notificaciones, 7 sin leer
+7
 Mi perfil
 FL
-Lunes 28 de diciembre
-Buenas tardes, Fernando
+Martes 29 de diciembre
+Buenas noches, Fernando
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1, en obra, 0, por cerrar, 0, en riesgo
 Proyectos
@@ -97,7 +97,6 @@ Plan de trabajo de mañana
 AN-0007
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
-Sigue: Empezar
 Iniciar
 Iniciar
 Accesos rápidos
@@ -122,9 +121,9 @@ Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 16:09
+En jornada desde 01:23
 GPS activo
-32 min
+29 min
 hoy
 Comida
 Comida

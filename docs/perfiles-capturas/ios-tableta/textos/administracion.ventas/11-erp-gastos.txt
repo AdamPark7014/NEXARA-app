@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 3 sin leer
-3
+Notificaciones, 2 sin leer
+2
 Mi perfil
 HP
 Módulos
@@ -47,9 +47,6 @@ Cerrar
 Papelería
 $850.00
 Por aprobar
-Actividad, SYS-ADMIN-GASTOS · Gastos administrativos
-Actividad
-SYS-ADMIN-GASTOS · Gastos administrativos
 Fecha del gasto
 28 dic
 Categoría

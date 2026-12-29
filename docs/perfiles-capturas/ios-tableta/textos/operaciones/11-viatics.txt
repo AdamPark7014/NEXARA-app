@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 14 sin leer
-14
+Notificaciones, 7 sin leer
+7
 Mi perfil
 DS
 Módulos
@@ -28,20 +28,20 @@ Todos
 Ana Solís. Taxi con equipo. $260.00. Operativo. Por comprobar. Falta comprobar. Comprobado $0.00 de $260.00 · Falta $260.00
 AS
 Taxi con equipo
-Ana Solís · Operativo · Transporte · 28 dic
+Ana Solís · Operativo · Transporte · 29 dic
 Por comprobar
 Comprobado $0.00 de $260.00 · Falta $260.00
 $260.00
 Marco Ruiz. Comida del equipo. $480.00. Operativo. Por aprobar. Con dirección
 MR
 Comida del equipo
-Marco Ruiz · Operativo · Comidas · 28 dic
+Marco Ruiz · Operativo · Comidas · 29 dic
 Por aprobar · Con dirección
 $480.00
 Pablo Nieto. Gasolina al Plantel Norte. $350.00. Operativo. Por aprobar. Con dirección
 PN
 Gasolina al Plantel Norte
-Pablo Nieto · Operativo · Gasolina · 28 dic
+Pablo Nieto · Operativo · Gasolina · 29 dic
 Por aprobar · Con dirección
 $350.00
 Míos
@@ -49,11 +49,14 @@ Solicitudes
 Viático
 Viático
 Taxi con equipo
-Operativo · Transporte · 28 dic · JE-000001
+Ana Solís · Operativo · Transporte · 29 dic · JE-000001
 Por comprobar
 Pagado · falta comprobar
+Actividad, AN-0004 · Revisar el enlace del Plantel Norte
+Actividad
+AN-0004 · Revisar el enlace del Plantel Norte
 Cómo va
-Solicitud
+Lo pidió Ana
 Diego
 Andrés
 Depósito

@@ -21,16 +21,19 @@ $350.00
 Todos
 Gasolina al Plantel Norte. $350.00. Operativo. Por aprobar. Por aprobar
 Gasolina al Plantel Norte
-Operativo · Gasolina · 28 dic
+Operativo · Gasolina · 29 dic
 Por aprobar
 $350.00
 Viático
 Viático
 Gasolina al Plantel Norte
-Operativo · Gasolina · 28 dic
+Pablo Nieto · Operativo · Gasolina · 29 dic
 Por aprobar
+Actividad, AN-0002 · Configurar el grabador
+Actividad
+AN-0002 · Configurar el grabador
 Cómo va
-Solicitud
+Lo pidió Pablo
 Project manager
 Dirección
 Depósito

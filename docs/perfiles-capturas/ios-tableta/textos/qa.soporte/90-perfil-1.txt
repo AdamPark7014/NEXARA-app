@@ -6,11 +6,10 @@ Ana Solís
 Ingeniera de soporte
 Operaciones
 Cambiar foto
-En jornada · 16:25
 Lo tuyo hoy
-Actividades · 1, En curso: Revisar el enlace del Plantel Norte · Operativo
+Actividades · 1, Sigue: Revisar el enlace del Plantel Norte · Operativo
 Actividades · 1
-En curso: Revisar el enlace del Plantel Norte · Operativo
+Sigue: Revisar el enlace del Plantel Norte · Operativo
 Viáticos · $260.00, 1 por comprobar, Pide atención
 Viáticos · $260.00
 1 por comprobar
@@ -23,19 +22,19 @@ Mis números
 Mes anterior
 Mes: diciembre
 Mes siguiente
-0.9 h
+1.1 h
 horas
 de 176 h del mes
 0%
 puntualidad
-0 de 19 días
+0 de 19 días · 18 sin checar
 0
 actividades
 con plazo este mes
 Lo mío
-Asistencia y horas. 56 min esta semana
+Asistencia y horas. 21 min esta semana
 Asistencia y horas
-56 min esta semana
+21 min esta semana
 Mis viáticos. Pide y comprueba tus gastos
 Mis viáticos
 Pide y comprueba tus gastos
@@ -60,7 +59,7 @@ Mis datos, Contacto, datos personales y trabajo
 Mis datos
 Contacto, datos personales y trabajo
 Tu semana
-56 min
+21 min
 L
 —
 M
@@ -70,7 +69,7 @@ M
 J
 —
 V
-56 min esta semana
+21 min esta semana
 Lo que puedes hacer, Según tu puesto en la empresa
 Lo que puedes hacer
 Según tu puesto en la empresa

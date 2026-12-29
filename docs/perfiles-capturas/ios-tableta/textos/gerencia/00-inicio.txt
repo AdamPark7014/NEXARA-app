@@ -4,55 +4,30 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 21 sin leer
-21
+Notificaciones
 Mi perfil
 AV
 Lunes 28 de diciembre
-Buenas tardes, Andrés
+Buenas noches, Andrés
 9 / 9 con entrada
 9 / 9
 con entrada
-Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
-Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1, en obra, 0, por cerrar, 0, en riesgo
+Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
+Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
 Proyectos
 Obra, instalaciones, CCTV, planeación, cronología y cierre
-1
-en obra
-0
-por cerrar
-0
-en riesgo
-Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
-Servicios, Clientes de servicio y sus sucursales, 0, clientes, 0, tickets abiertos, 0, anteriores
+Servicios, Clientes de servicio y sus sucursales
+Servicios, Clientes de servicio y sus sucursales
 Servicios
 Clientes de servicio y sus sucursales
-0
-clientes
-0
-tickets abiertos
-0
-anteriores
-Comercial, Clientes que solo piden suministro de equipo, 0 clientes finales, 0 ventas abiertas, 0 prospectos
-Comercial, Clientes que solo piden suministro de equipo, 0, clientes finales, 0, ventas abiertas, 0, prospectos
+Comercial, Clientes que solo piden suministro de equipo
+Comercial, Clientes que solo piden suministro de equipo
 Comercial
 Clientes que solo piden suministro de equipo
-0
-clientes finales
-0
-ventas abiertas
-0
-prospectos
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 5 tareas, 0 traslados, 0 van tarde
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 5, tareas, 0, traslados, 0, van tarde
+Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente
+Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente
 Operativo
 Lo interno: tareas, traslados y lo administrativo, sin cliente
-5
-tareas
-0
-traslados
-0
-van tarde
 Módulos
 Actividades
 Actividades
@@ -130,18 +105,12 @@ Comida del equipo
 Marco Ruiz · $480.00 · Viáticos
 Ver o rechazar
 Aprobar Comida del equipo
-Chevrolet Tornado · TSK-77-20. Pablo Nieto · 28 dic 16:31 a 21:25 · Llevar cámaras y escalera
-Chevrolet Tornado · TSK-77-20, Pablo Nieto · 28 dic 16:31 a 21:25 · Llevar cámaras y escalera, Ver o rechazar
+Chevrolet Tornado · TSK-77-20. Pablo Nieto · 28 dic 23:44 a 29 dic 04:38 · Llevar cámaras y escalera · Libre en esas fechas
+Chevrolet Tornado · TSK-77-20, Pablo Nieto · 28 dic 23:44 a 29 dic 04:38 · Llevar cámaras y escalera, Ver o rechazar
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 28 dic 16:31 a 21:25 · Llevar cámaras y escalera
+Pablo Nieto · 28 dic 23:44 a 29 dic 04:38 · Llevar cámaras y escalera
 Ver o rechazar
 Aprobar Chevrolet Tornado · TSK-77-20
-Cómo va cada puesto
-Desempeño
-Campo y soporte
-Administración y mandos
-Aún nadie junta 3 actividades medidas esta semana.
-Ver completo · 3 personas
 Hoy en el equipo
 Nadie necesita atención ahora
 Ver a todos

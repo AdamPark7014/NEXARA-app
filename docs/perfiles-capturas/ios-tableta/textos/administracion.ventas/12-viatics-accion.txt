@@ -3,9 +3,8 @@ Pedir viático
 Cancelar
 Lo que necesitas, con centavos.
 Actividad
-Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001), Colegio Montebello · lun 28 dic · AN-0011
-Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
-Colegio Montebello · lun 28 dic · AN-0011
+Elige la actividad
+Elige la actividad
 Fuera de la ciudad
 Agrega hospedaje y casetas.
 Tipo de gasto
@@ -21,6 +20,9 @@ Solo si ya gastaste. Si no, súbelo cuando compruebes.
 Lo autorizan project manager y dirección. Sin señal, se guarda y se manda solo.
 Captura cuánto necesitas
 Pedir viático
+deshacer
+Rehacer
+Pegar
 Tabulador
 Deshacer
 Rehacer

@@ -5,8 +5,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 18 sin leer
-18
+Notificaciones, 7 sin leer
+7
 Mi perfil
 FL
 Actividades
@@ -36,34 +36,11 @@ Lo que cerraste en los últimos 30 días
 Detalle de actividad
 Detalle de actividad
 Plan de trabajo de mañana
-En curso
+Por empezar
 Administrativa · Folio AN-0007
 Detalle
 Evidencias
 Historial
-Indicaciones generales, Dejarlo listo hoy y avisar si falta algo.
-Indicaciones generales
-Dejarlo listo hoy y avisar si falta algo.
-Empezar
-Empezar
-lun 28 dic, 16:43
-Evidencia de lo que hiciste
-2
-Evidencia de lo que hiciste
-Documentos
-PDF, Excel, Word o PowerPoint
-Aún no hay archivos
-Adjuntar foto
-Adjuntar foto
-Formulario
-3
-Formulario
-Terminar
-4
-Terminar
-Adjuntar archivo
-Adjuntar archivo
-Tomar foto
-Tomar foto
-Pausar
-Pausar
+Actividad iniciada
+Iniciar actividad
+Iniciar actividad

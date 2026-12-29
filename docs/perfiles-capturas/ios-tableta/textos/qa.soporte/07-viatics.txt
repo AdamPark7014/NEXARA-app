@@ -28,11 +28,14 @@ Comprobar Taxi con equipo
 Viático
 Viático
 Taxi con equipo
-Operativo · Transporte · 28 dic · JE-000001
+Ana Solís · Operativo · Transporte · 28 dic · JE-000001
 Por comprobar
 Pagado · falta comprobar
+Actividad, AN-0004 · Revisar el enlace del Plantel Norte
+Actividad
+AN-0004 · Revisar el enlace del Plantel Norte
 Cómo va
-Solicitud
+Lo pidió Ana
 Diego
 Andrés
 Depósito

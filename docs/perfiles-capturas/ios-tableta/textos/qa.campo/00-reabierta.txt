@@ -8,8 +8,8 @@ Notificaciones, 2 sin leer
 2
 Mi perfil
 PN
-Lunes 28 de diciembre
-Buenas tardes, Pablo
+Martes 29 de diciembre
+Buenas noches, Pablo
 Módulos
 Actividades
 Actividades
@@ -54,15 +54,15 @@ Pedir viático
 Pedir viático
 Cargar gasolina
 Cargar gasolina
-Sacar vehículo
-Sacar vehículo
+Pedir vehículo
+Pedir vehículo
 Tu día
 Tu meta de hoy
 1 de 2 actividades hechas
 50 %
-En jornada desde 16:09
+En jornada desde 01:23
 GPS activo
-5 min
+6 min
 hoy
 Comida
 Comida
