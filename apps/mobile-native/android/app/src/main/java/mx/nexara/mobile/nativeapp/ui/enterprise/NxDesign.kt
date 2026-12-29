@@ -257,7 +257,7 @@ fun NxBellButton(
 
 /**
  * La barra de título de las pantallas de detalle y de formulario. Es la MISMA fila que la cabecera de las pestañas
- * ([NxLargeTopBar] ya colapsada): misma fuente (Inter Tight 22), misma posición del título y de las acciones, 56 dp. Con la
+ * ([NxLargeTopBar] ya colapsada): misma fuente (seminegrita 22), misma posición del título y de las acciones, 56 dp. Con la
  * tinta de un módulo ([LocalNxModulo]) el fondo es el suave del módulo (Ola 1 de UI/UX, 19-12-2026, puntos 1 y 2).
  */
 @Composable
@@ -348,7 +348,7 @@ internal fun NxFilaDeCabecera(
                     .weight(1f)
                     .padding(end = 8.dp)
                     .semantics { heading() },
-                // La misma fuente en todas las cabeceras: Inter Tight de los títulos (antes la grande salía en Roboto).
+                // La misma fuente en todas las cabeceras: la de los títulos (antes la grande salía en Roboto).
                 style = MaterialTheme.typography.titleLarge,
                 fontSize = tamTitulo.sp,
                 lineHeight = (tamTitulo * 1.25f).sp,

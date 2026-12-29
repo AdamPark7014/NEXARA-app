@@ -785,7 +785,7 @@ private struct InicioJornadaCard: View {
                         .frame(width: 16, height: 16)
                         .accessibilityHidden(true)
                     Text(notice)
-                        .font(.system(size: 13))
+                        .font(NxFont.fijo(size: 13))
                         .foregroundStyle(esError ? NxColors.dangerText : NxColors.fg2)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
@@ -972,11 +972,11 @@ private struct InicioJornadaCard: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(titulo)
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(NxFont.fijo(size: 15, weight: .semibold))
                         .foregroundStyle(NxColors.fg)
                         .lineLimit(2)
                     Text(detalle)
-                        .font(.system(size: 13))
+                        .font(NxFont.fijo(size: 13))
                         .foregroundStyle(NxColors.muted)
                         // «Terminar jornada» es ancho: el detalle tiene menos lugar en la jornada abierta.
                         .lineLimit(jornada == .enJornada ? 3 : 2)
@@ -1017,11 +1017,11 @@ private struct InicioJornadaCard: View {
                 Button(action: onDeshacer) {
                     HStack(alignment: .center, spacing: 12) {
                         Text("¿Fue un error?")
-                            .font(.system(size: 15))
+                            .font(NxFont.fijo(size: 15))
                             .foregroundStyle(NxColors.fg2)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         Text("Deshacer · quedan \(minutosDeshacer) min")
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(NxFont.fijo(size: 15, weight: .semibold))
                             .foregroundStyle(NxColors.brandText)
                     }
                     .padding(.horizontal, 16)
@@ -1041,7 +1041,7 @@ private struct InicioJornadaCard: View {
                             .frame(width: 18, height: 18)
                             .accessibilityHidden(true)
                         Text("Comida")
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(NxFont.fijo(size: 15, weight: .semibold))
                             .foregroundStyle(NxColors.fg)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         Image(systemName: "chevron.right")
@@ -1089,7 +1089,7 @@ private struct InicioJornadaBoton: View {
                         .accessibilityHidden(true)
                 }
                 Text(loading ? "…" : title)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(NxFont.fijo(size: 15, weight: .semibold))
                     .lineLimit(1)
             }
             .foregroundStyle(primario ? NxColors.primarioTexto : NxColors.fg)
@@ -1136,11 +1136,11 @@ private struct InicioAvisoCard: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(aviso.titulo)
-                        .font(.system(size: 15, weight: .bold))
+                        .font(NxFont.fijo(size: 15, weight: .bold))
                         .foregroundStyle(tono.texto)
                         .lineLimit(2)
                     Text(aviso.detalle)
-                        .font(.system(size: 13))
+                        .font(NxFont.fijo(size: 13))
                         .foregroundStyle(tono.texto.opacity(0.85))
                         .lineLimit(2)
                 }

@@ -568,7 +568,7 @@ struct CodigoDeRecoleccion: View {
                 .font(NxType.labelSmall)
                 .foregroundStyle(NxColors.muted)
             Text(agrupado)
-                .font(.system(size: 22, weight: .bold))
+                .font(NxFont.fijo(size: 22, weight: .bold))
                 .foregroundStyle(NxTone.info.fg)
             if !caduca.isEmpty {
                 Text("Sirve hasta el \(caduca)")

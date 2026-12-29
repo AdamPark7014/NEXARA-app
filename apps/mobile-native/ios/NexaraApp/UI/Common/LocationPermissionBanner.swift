@@ -34,7 +34,7 @@ struct LocationPermissionBanner: View {
                         .font(NxType.titleSmall)
                         .foregroundStyle(NxColors.fg)
                     Text(message)
-                        .font(.system(size: 12))
+                        .font(NxFont.fijo(size: 12))
                         .foregroundStyle(NxColors.muted)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(alignment: .center, spacing: 8) {

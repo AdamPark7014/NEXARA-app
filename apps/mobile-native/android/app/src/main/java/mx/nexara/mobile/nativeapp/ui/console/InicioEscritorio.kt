@@ -96,7 +96,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxMosaico
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTinta
-import mx.nexara.mobile.nativeapp.ui.theme.InterTight
+import mx.nexara.mobile.nativeapp.ui.theme.LetraNexara
 import mx.nexara.mobile.nativeapp.ui.theme.NxPreferencias
 import mx.nexara.mobile.nativeapp.ui.theme.NxTema
 import mx.nexara.mobile.nativeapp.ui.theme.NxTokens
@@ -245,7 +245,7 @@ internal fun NxBarraSuperiorEscritorio(
             Box(Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)).background(NxTokens.Dark.Bg), contentAlignment = Alignment.Center) {
                 Image(painterResource(R.drawable.logo_nexara), contentDescription = null, modifier = Modifier.size(26.dp), contentScale = ContentScale.Fit)
             }
-            Text("NEXARA", fontFamily = InterTight, fontWeight = FontWeight.Bold, fontSize = 16.sp, letterSpacing = 1.sp, color = c.fg)
+            Text("NEXARA", fontFamily = LetraNexara, fontWeight = FontWeight.Bold, fontSize = 16.sp, letterSpacing = 1.sp, color = c.fg)
         }
         // Buscar: abre Módulos con su búsqueda (módulo, cliente, folio o persona), como Ctrl K en la web. Ocupa lo que
         // sobra hasta 460 dp, pegado a los botones: la barra llega a la orilla derecha como la de la web.
@@ -402,7 +402,7 @@ internal fun InicioDeCuadros(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(fecha, fontSize = 14.sp, color = c.fg2)
-                    Text(titulo, fontFamily = InterTight, fontWeight = FontWeight.Bold, fontSize = 28.sp, color = c.fg, modifier = Modifier.semantics { heading() })
+                    Text(titulo, fontFamily = LetraNexara, fontWeight = FontWeight.Bold, fontSize = 28.sp, color = c.fg, modifier = Modifier.semantics { heading() })
                     if (frase.isNotEmpty()) Text(frase, fontSize = 15.sp, color = c.fg2)
                 }
                 if (chips.isNotEmpty() && alLado) ChipsDeHoy(chips)
@@ -431,7 +431,7 @@ internal fun InicioDeCuadros(
                 }
             }
         }
-        Text("Módulos", fontFamily = InterTight, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = c.fg, modifier = Modifier.semantics { heading() })
+        Text("Módulos", fontFamily = LetraNexara, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = c.fg, modifier = Modifier.semantics { heading() })
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val cols = InicioEscritorioRules.columnas(mosaicos.size, maxWidth.value.toInt())
             Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -478,7 +478,7 @@ private fun CuadroGrande(
         val dibujo = @Composable { if (NxIconoColor.tiene(v.name)) NxIconoColorCuadro(v.name, lado = 48.dp) else NxMosaico(tinta, cuadro.icono(), lado = 48.dp) }
         val textos = @Composable { m: Modifier ->
             Column(m, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(v.titulo, fontFamily = InterTight, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(v.titulo, fontFamily = LetraNexara, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(v.frase, fontSize = 13.sp, lineHeight = 17.sp, color = c.fg2, minLines = if (angosto) 3 else 2, maxLines = if (angosto) 3 else 2, overflow = TextOverflow.Ellipsis)
             }
         }
@@ -505,7 +505,7 @@ private fun CuadroGrande(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
                             n.valor.toString(),
-                            fontFamily = InterTight,
+                            fontFamily = LetraNexara,
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp,
                             color = colorDeTono(n.tono),
@@ -524,7 +524,7 @@ private fun CuadroGrande(
                     Column(Modifier.weight(1f)) {
                         Text(
                             n.valor.toString(),
-                            fontFamily = InterTight,
+                            fontFamily = LetraNexara,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp,
                             color = colorDeTono(n.tono),

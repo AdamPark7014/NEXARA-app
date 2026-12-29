@@ -24,7 +24,7 @@ struct HojaComparaciones: View {
                 NxTextButton("Nueva comparación") { abrir(.nueva) }
                 if modelo.comparaciones.isEmpty {
                     Text("Elige algo que ya se pidió y a quién preguntarle. Anotas lo que te cotiza cada quien y se compra al que convenga.")
-                        .font(.subheadline)
+                        .font(NxFont.texto(15, weight: .regular, relativeTo: .subheadline))
                         .foregroundStyle(NxColors.muted)
                 }
                 ForEach(CompararPreciosReglas.ordenadas(modelo.comparaciones)) { c in
@@ -56,10 +56,10 @@ struct HojaComparaciones: View {
         MoreTarjeta(onClick: { abrir(.comparar(c)) }) {
             VStack(alignment: .leading, spacing: NxSpacing.xs) {
                 Text(CompararPreciosReglas.titulo(c))
-                    .font(.subheadline.weight(.semibold))
+                    .font(NxFont.texto(15, weight: .semibold, relativeTo: .subheadline))
                     .foregroundStyle(NxColors.fg)
                 Text(detalle(c))
-                    .font(.caption)
+                    .font(NxFont.texto(12, weight: .regular, relativeTo: .caption))
                     .foregroundStyle(NxColors.muted)
                 NxStatusChip(text: CompararPreciosReglas.estado(c.status), tone: tonoDeCompra(CompararPreciosReglas.tono(c.status)))
             }
@@ -130,7 +130,7 @@ private struct HojaNuevaComparacion: View {
 
     private func nota(_ texto: String) -> some View {
         Text(texto)
-            .font(.footnote)
+            .font(NxFont.texto(13, weight: .regular, relativeTo: .footnote))
             .foregroundStyle(NxColors.muted)
     }
 
@@ -248,17 +248,17 @@ private struct HojaComparar: View {
     private func precios(_ d: ComparacionDetalle) -> some View {
         if let folio = d.rfq?.awardedPurchaseOrder?.poNumber {
             Text("Se compró con la orden \(folio).")
-                .font(.subheadline)
+                .font(NxFont.texto(15, weight: .regular, relativeTo: .subheadline))
                 .foregroundStyle(NxColors.fg)
         }
         if let notas = d.rfq?.notes, !notas.isEmpty {
             Text(notas)
-                .font(.subheadline)
+                .font(NxFont.texto(15, weight: .regular, relativeTo: .subheadline))
                 .foregroundStyle(NxColors.muted)
         }
         if abierta {
             Text("Anota lo que te cotizó cada quien. La orden sale con estos precios, sin sumarles IVA.")
-                .font(.footnote)
+                .font(NxFont.texto(13, weight: .regular, relativeTo: .footnote))
                 .foregroundStyle(NxColors.muted)
         }
         ForEach(d.suppliers ?? []) { p in
@@ -275,10 +275,10 @@ private struct HojaComparar: View {
         return MoreTarjeta {
             VStack(alignment: .leading, spacing: NxSpacing.s) {
                 Text(p.supplierName ?? "Proveedor")
-                    .font(.subheadline.weight(.semibold))
+                    .font(NxFont.texto(15, weight: .semibold, relativeTo: .subheadline))
                     .foregroundStyle(NxColors.fg)
                 Text("\(NxFormat.mxn(p.totalPrice ?? 0)) · \(CompararPreciosReglas.avance(p))")
-                    .font(.caption)
+                    .font(NxFont.texto(12, weight: .regular, relativeTo: .caption))
                     .foregroundStyle(NxColors.muted)
                 ForEach(CompararPreciosReglas.ventajas(d, p), id: \.self) { ventaja in
                     NxStatusChip(text: ventaja, tone: .success)
@@ -290,7 +290,7 @@ private struct HojaComparar: View {
                     NxSecondaryButton("Comprarle a este proveedor", enabled: motivo == nil && !modelo.enviando) { elegido = p }
                     if let motivo {
                         Text(motivo)
-                            .font(.footnote)
+                            .font(NxFont.texto(13, weight: .regular, relativeTo: .footnote))
                             .foregroundStyle(NxColors.muted)
                     }
                 }
@@ -313,7 +313,7 @@ private struct HojaComparar: View {
     private func renglon(_ r: RenglonDePrecio) -> some View {
         VStack(alignment: .leading, spacing: NxSpacing.xs) {
             Text("\(AlmacenReglas.cantidad(r.quantity?.value ?? 0)) × \(r.description ?? "")")
-                .font(.subheadline)
+                .font(NxFont.texto(15, weight: .regular, relativeTo: .subheadline))
                 .foregroundStyle(NxColors.fg)
             HStack(alignment: .center, spacing: NxSpacing.s) {
                 CampoDelineado(

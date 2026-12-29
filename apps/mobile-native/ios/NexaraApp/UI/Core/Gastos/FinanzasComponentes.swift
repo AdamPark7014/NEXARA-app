@@ -56,13 +56,13 @@ struct FinanzasCampoContorno: View {
 
             if let error {
                 Text(error).nxSeVe(error)
-                    .font(.system(size: 12))
+                    .font(NxFont.fijo(size: 12))
                     .foregroundStyle(NxColors.dangerText)
                     .padding(.horizontal, 16)
                     .fixedSize(horizontal: false, vertical: true)
             } else if let ayuda, !ayuda.isEmpty {
                 Text(ayuda)
-                    .font(.system(size: 12))
+                    .font(NxFont.fijo(size: 12))
                     .foregroundStyle(NxColors.fg2)
                     .padding(.horizontal, 16)
                     .fixedSize(horizontal: false, vertical: true)
@@ -88,7 +88,7 @@ struct FinanzasCampoContorno: View {
     private var etiquetaFlotante: some View {
         if flotante {
             Text(etiqueta)
-                .font(.system(size: 12))
+                .font(NxFont.fijo(size: 12))
                 .foregroundStyle(colorEtiqueta)
                 .lineLimit(1)
                 .padding(.leading, 16)

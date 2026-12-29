@@ -116,7 +116,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxHaptics
-import mx.nexara.mobile.nativeapp.ui.theme.InterTight
+import mx.nexara.mobile.nativeapp.ui.theme.LetraNexara
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxHojaCuando
 
 /**
@@ -292,7 +292,7 @@ private fun Presentacion(paraMi: Boolean, atento: Boolean) {
         PresenciaAsistente(estado = if (atento) EstadoPresencia.ATENTO else EstadoPresencia.REPOSO, talla = 56.dp)
         Text(
             if (paraMi) "¿Qué vas a hacer?" else "¿Qué hay que hacer?",
-            fontFamily = InterTight,
+            fontFamily = LetraNexara,
             fontWeight = FontWeight.Bold,
             fontSize = 25.sp,
             color = NxColors.Slate,

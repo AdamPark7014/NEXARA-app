@@ -76,7 +76,7 @@ struct LlamadaAvatar: View {
 
     var body: some View {
         Text(LlamadaTextos.iniciales(nombre))
-            .font(.system(size: tam * 0.33, weight: .semibold))
+            .font(NxFont.fijo(size: tam * 0.33, weight: .semibold))
             .foregroundStyle(Color(rgb: 0xE8EDF3))
             .frame(width: tam, height: tam)
             .background(LlamadaTono.avatar, in: Circle())
@@ -118,7 +118,7 @@ struct LlamadaPastilla: View {
     var body: some View {
         Button(action: accion) {
             Text(texto)
-                .font(.system(size: 14.5, weight: .medium))
+                .font(NxFont.fijo(size: 14.5, weight: .medium))
                 .foregroundStyle(clara ? LlamadaTono.claroTexto : LlamadaTono.texto)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
@@ -168,7 +168,7 @@ struct LlamadaBoton: View {
             .accessibilityLabel(etiqueta)
             if conEtiqueta {
                 Text(etiqueta)
-                    .font(.system(size: 11))
+                    .font(NxFont.fijo(size: 11))
                     .foregroundStyle(LlamadaTono.tenue)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -226,7 +226,7 @@ struct LlamadaCuadro: View {
                 HStack(spacing: 7) {
                     LlamadaBarras(habla: c.hablando)
                     Text(c.local ? "Tú" : c.nombre)
-                        .font(.system(size: 12.5, weight: .semibold))
+                        .font(NxFont.fijo(size: 12.5, weight: .semibold))
                         .foregroundStyle(LlamadaTono.texto)
                         .lineLimit(1)
                 }

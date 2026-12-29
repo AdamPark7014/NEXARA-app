@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.sp
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.MoneyVisualTransformation
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
-import mx.nexara.mobile.nativeapp.ui.theme.InterTight
+import mx.nexara.mobile.nativeapp.ui.theme.LetraNexara
 
 /** Cómo va la lectura de la foto del tablero. */
 internal enum class LecturaTablero { SIN_FOTO, LEYENDO, LEIDA, NO_SE_PUDO }
@@ -133,7 +133,7 @@ private fun KmDelViaje(kmInicio: Int, kmFinal: Int?) {
                 kmFinal != null -> "Revisa el número"
                 else -> "—"
             },
-            fontFamily = InterTight,
+            fontFamily = LetraNexara,
             fontWeight = FontWeight.SemiBold,
             fontSize = if (recorridos != null) 20.sp else 15.sp,
             color = if (recorridos == null && kmFinal != null) NxColors.Danger else NxColors.Slate,

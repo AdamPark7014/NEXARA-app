@@ -51,7 +51,7 @@ struct HojaMinimo: View {
             VStack(alignment: .leading, spacing: NxSpacing.m) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(AlmacenReglas.existencia(nivel))
-                        .font(.system(size: 28, weight: .bold))
+                        .font(NxFont.fijo(size: 28, weight: .bold))
                         .monospacedDigit()
                         .foregroundStyle(nivel.agotado ? NxColors.dangerText : NxColors.fg)
                     Text([nivel.product?.sku.nilSiVacio, nivel.warehouse?.name.nilSiVacio ?? nivel.warehouse?.code.nilSiVacio].compactMap { $0 }.joined(separator: " · "))

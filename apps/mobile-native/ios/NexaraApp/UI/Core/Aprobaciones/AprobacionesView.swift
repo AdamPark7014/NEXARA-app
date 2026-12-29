@@ -942,8 +942,8 @@ private struct FilaDeAprobacion: View {
             // Los centavos más chicos (`NxDinero`): en una lista el «.00» no compite con los pesos.
             NxDinero.texto(
                 fila.importe,
-                fuente: Font.system(.title3, weight: .bold),
-                centavos: Font.system(.footnote, weight: .bold)
+                fuente: NxFont.texto(20, weight: .bold, relativeTo: .title3),
+                centavos: NxFont.texto(13, weight: .bold, relativeTo: .footnote)
             )
             .foregroundStyle(NxColors.fg)
             .lineLimit(1)
@@ -990,17 +990,17 @@ struct CintaDeDecision: View {
         HStack(alignment: .center, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(fallo ? "La decisión no se registró" : "Listo")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(NxFont.fijo(size: 13, weight: .semibold))
                     .foregroundStyle(tinta)
                 Text(texto)
-                    .font(.system(size: 13))
+                    .font(NxFont.fijo(size: 13))
                     .foregroundStyle(NxColors.fg)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Button(action: onCerrar) {
                 Text("Cerrar")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(NxFont.fijo(size: 13, weight: .semibold))
                     .foregroundStyle(NxColors.fg2)
                     .padding(.horizontal, 12)
                     .nxTapTarget()

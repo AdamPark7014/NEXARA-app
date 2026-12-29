@@ -11,6 +11,8 @@ struct NexaraApp: App {
         WindowGroup {
             AppLockGate {
                 RootView()
+                    // La letra de quien no pide un tamaño (campos, botones, textos sueltos): IBM Plex Sans, no la del sistema.
+                    .font(NxFont.texto(17, relativeTo: .body))
                     .environmentObject(session)
                     .environmentObject(appState)
             }

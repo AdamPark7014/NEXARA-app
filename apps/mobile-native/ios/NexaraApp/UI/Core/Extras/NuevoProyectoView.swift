@@ -183,7 +183,7 @@ struct ElegirEnMenu<Opciones: View>: View {
             // Con algo elegido, la etiqueta sube en chico dentro del campo, como en los demás.
             if !descansa {
                 Text(etiqueta)
-                    .font(.system(size: 12))
+                    .font(NxFont.fijo(size: 12))
                     .foregroundStyle(NxColors.muted)
                     .lineLimit(1)
                     .padding(.leading, 16)

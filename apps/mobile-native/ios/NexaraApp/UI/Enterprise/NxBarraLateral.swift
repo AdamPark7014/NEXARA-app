@@ -100,7 +100,7 @@ private struct NxRielBoton: View {
                         }
                     }
                 Text(item.title)
-                    .font(.system(size: 12, weight: selected ? .semibold : .medium))
+                    .font(NxFont.fijo(size: 12, weight: selected ? .semibold : .medium))
                     .foregroundStyle(selected ? NxColors.fg : NxColors.muted)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)

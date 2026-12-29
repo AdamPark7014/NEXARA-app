@@ -96,7 +96,7 @@ struct ChatBotonNuevo: View {
                 Image(systemName: "pencil")
                 Text("Nuevo")
             }
-                .font(.system(size: 15, weight: .semibold))
+                .font(NxFont.fijo(size: 15, weight: .semibold))
                 .foregroundStyle(NxColors.surface)
                 .padding(.horizontal, 16)
                 .frame(height: 40)
@@ -383,7 +383,7 @@ struct ChatMenuMensaje: View {
             onReaccion(emoji)
         } label: {
             Text(emoji)
-                .font(.system(size: 25))
+                .font(NxFont.fijo(size: 25))
                 .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
                 .contentShape(Rectangle())
         }

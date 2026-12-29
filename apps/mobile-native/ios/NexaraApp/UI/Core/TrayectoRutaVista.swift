@@ -25,18 +25,18 @@ struct TrayectoRutaVista: View {
             }
             if let resumen, !resumen.isEmpty {
                 Text(resumen)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(NxFont.fijo(size: 14, weight: .semibold))
                     .foregroundStyle(NxColors.fg)
             }
             if let pasaje {
                 Text(pasaje)
-                    .font(.system(size: 13))
+                    .font(NxFont.fijo(size: 13))
                     .foregroundStyle(NxColors.fg)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let aviso {
                 Text(aviso)
-                    .font(.system(size: 13))
+                    .font(NxFont.fijo(size: 13))
                     .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -48,7 +48,7 @@ struct TrayectoRutaVista: View {
                         .frame(width: 20)
                         .accessibilityHidden(true)
                     Text(TrayectoRutaRules.textoPaso(paso))
-                        .font(.system(size: 13))
+                        .font(NxFont.fijo(size: 13))
                         .foregroundStyle(NxColors.fg)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)

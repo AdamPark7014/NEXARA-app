@@ -102,7 +102,7 @@ struct QueSigueSection: View {
                 .foregroundStyle(NxColors.fg)
             if let error {
                 Text(error).nxSeVe(error)
-                    .font(.system(size: 13))
+                    .font(NxFont.fijo(size: 13))
                     .foregroundStyle(NxColors.dangerText)
             }
             ForEach(sugerencias) { s in
@@ -110,7 +110,7 @@ struct QueSigueSection: View {
             }
             if !hayAgenda, !soloLoSuyo, let resumen = d.resumen {
                 Text(resumen)
-                    .font(.system(size: 13))
+                    .font(NxFont.fijo(size: 13))
                     .foregroundStyle(NxColors.muted)
             }
         }
@@ -123,12 +123,12 @@ struct QueSigueSection: View {
         HStack(alignment: .center, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(s.titulo)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(NxFont.fijo(size: 15, weight: .semibold))
                     .foregroundStyle(NxColors.fg)
                     .fixedSize(horizontal: false, vertical: true)
                 if let detalle = s.detalle {
                     Text(detalle)
-                        .font(.system(size: 13))
+                        .font(NxFont.fijo(size: 13))
                         .foregroundStyle(NxColors.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -171,7 +171,7 @@ struct QueSigueSection: View {
                         anotando = true
                     } label: {
                         Label("Anotar", systemImage: "plus")
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(NxFont.fijo(size: 15, weight: .semibold))
                             .foregroundStyle(NxColors.brandText)
                             .frame(minHeight: NxMetrics.minTap)
                     }
@@ -181,7 +181,7 @@ struct QueSigueSection: View {
             }
             if !haySugerencias, let error {
                 Text(error)
-                    .font(.system(size: 13))
+                    .font(NxFont.fijo(size: 13))
                     .foregroundStyle(NxColors.dangerText)
             }
             if anotando {
@@ -238,7 +238,7 @@ struct QueSigueSection: View {
             .disabled(ocupado)
             .accessibilityLabel("Palomear \(p.texto)")
             Text(p.texto)
-                .font(.system(size: 15))
+                .font(NxFont.fijo(size: 15))
                 .foregroundStyle(NxColors.fg)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)

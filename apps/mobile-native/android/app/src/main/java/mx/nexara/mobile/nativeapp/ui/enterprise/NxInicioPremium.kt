@@ -62,7 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.pow
 import mx.nexara.mobile.nativeapp.R
-import mx.nexara.mobile.nativeapp.ui.theme.InterTight
+import mx.nexara.mobile.nativeapp.ui.theme.LetraNexara
 import mx.nexara.mobile.nativeapp.ui.theme.NxTokens
 
 /*
@@ -383,7 +383,7 @@ fun NxCabeceraMarca(
             if (!soloSaludo) LogoNexara(28.dp)
             Text(
                 saludo,
-                fontFamily = InterTight,
+                fontFamily = LetraNexara,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
                 color = c.fg,
@@ -406,7 +406,7 @@ fun NxCabeceraMarca(
             Text(fecha, fontSize = 13.sp, color = c.fg2, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 saludo,
-                fontFamily = InterTight,
+                fontFamily = LetraNexara,
                 fontSize = 30.sp,
                 lineHeight = 36.sp,
                 fontWeight = FontWeight.Bold,

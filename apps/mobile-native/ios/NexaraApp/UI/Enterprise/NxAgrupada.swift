@@ -19,19 +19,19 @@ enum NxV2Type {
     static let pantalla = NxFont.titulo(30, relativeTo: .largeTitle)
     /// Título de bloque protagonista (22).
     static let titulo = NxFont.titulo(22, relativeTo: .title2)
-    /// Encabezado de sección (19, Inter Tight).
+    /// Encabezado de sección (19).
     static let seccion = NxFont.titulo(19, relativeTo: .title3)
     /// Lo que se lee de corrido (16): los mensajes del chat y del asistente.
-    static let lectura = Font.system(.callout, weight: .regular)
+    static let lectura = NxFont.texto(16, weight: .regular, relativeTo: .callout)
     /// Cuerpo y título de fila (15).
-    static let cuerpo = Font.system(.subheadline, weight: .regular)
-    static let cuerpoFuerte = Font.system(.subheadline, weight: .semibold)
+    static let cuerpo = NxFont.texto(15, weight: .regular, relativeTo: .subheadline)
+    static let cuerpoFuerte = NxFont.texto(15, weight: .semibold, relativeTo: .subheadline)
     /// Secundario (13).
-    static let secundario = Font.system(.footnote, weight: .regular)
-    static let secundarioFuerte = Font.system(.footnote, weight: .semibold)
+    static let secundario = NxFont.texto(13, weight: .regular, relativeTo: .footnote)
+    static let secundarioFuerte = NxFont.texto(13, weight: .semibold, relativeTo: .footnote)
     /// Mínimo (12): horas, insignias, pie de las filas.
-    static let nota = Font.system(.caption, weight: .regular)
-    static let notaFuerte = Font.system(.caption, weight: .semibold)
+    static let nota = NxFont.texto(12, weight: .regular, relativeTo: .caption)
+    static let notaFuerte = NxFont.texto(12, weight: .semibold, relativeTo: .caption)
     /// Cifra protagonista (usa `.monospacedDigit()` al pintarla).
     static let cifra = NxFont.titulo(22, relativeTo: .title2)
     static let cifraGrande = NxFont.titulo(32, relativeTo: .largeTitle)

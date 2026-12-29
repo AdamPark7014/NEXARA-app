@@ -62,7 +62,7 @@ struct ChatPalomitas: View {
                     .offset(x: 5)
             }
         }
-        .font(.system(size: 11, weight: .bold))
+        .font(NxFont.fijo(size: 11, weight: .bold))
         .foregroundStyle(tinta)
         .frame(width: 18, height: 14, alignment: .leading)
         .accessibilityElement(children: .ignore)

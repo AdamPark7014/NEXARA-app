@@ -436,7 +436,7 @@
 
 /* ── Estilo de las maquetas aprobadas (Adam, 16-12-2026: «más visual, futurista, limpio y tech tipo Apple»; maquetas
    aprobadas a las 16:10 UTC, fichas en /mnt/project-files/maquetas/tokens-estilo.json). Solo la conversación del
-   asistente: fondo de tinta con retícula fina, tarjetas con filo de 1 px, títulos en Inter Tight, etiquetas en mono
+   asistente: fondo de tinta con retícula fina, tarjetas con filo de 1 px, títulos en la letra de la plataforma, etiquetas en mono
    y el botón principal oscuro sobre claro (claro sobre oscuro). El único elemento vivo sigue siendo el orbe. ── */
 .raiz {
   --as-ink: #f3f4f6;

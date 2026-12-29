@@ -476,7 +476,7 @@ struct PortalTicketDetailView: View {
         let evidencias = t.evidenceFiles
         if !evidencias.isEmpty {
             Text("Evidencias (\(evidencias.count))")
-                .font(.system(size: 17, weight: .semibold))
+                .font(NxFont.fijo(size: 17, weight: .semibold))
                 .foregroundStyle(NxColors.fg)
             ForEach(Array(evidencias.prefix(20))) { evidence in
                 evidenceCard(evidence)
@@ -500,7 +500,7 @@ struct PortalTicketDetailView: View {
         HStack(alignment: .top, spacing: NxSpacing.s) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(t.title.isEmpty ? "Ticket #\(t.id)" : t.title)
-                    .font(.system(size: 22, weight: .bold))
+                    .font(NxFont.fijo(size: 22, weight: .bold))
                     .foregroundStyle(NxColors.fg)
                     .fixedSize(horizontal: false, vertical: true)
                 if !t.anNumber.isEmpty {
@@ -525,7 +525,7 @@ struct PortalTicketDetailView: View {
         let tipo = t.ticketType.isEmpty ? t.urgency : t.ticketType
         return NxPanelShell(padding: 14) {
             Text("Operación / SLA")
-                .font(.system(size: 17, weight: .semibold))
+                .font(NxFont.fijo(size: 17, weight: .semibold))
                 .foregroundStyle(NxColors.fg)
             // Android pintaba la prioridad cruda («HIGH», «—»); aquí con su
             // etiqueta, como el renglón de la lista.
@@ -540,7 +540,7 @@ struct PortalTicketDetailView: View {
             PortalDetailRow(label: "Cierre", value: portalOptionalDateTime(t.completedAt))
             if t.isOpen {
                 Text("Antigüedad: \(ageH)h\(ageH >= 48 ? " · fuera de ventana" : "")")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(NxFont.fijo(size: 13, weight: .semibold))
                     .foregroundStyle(ageH >= 48 ? NxColors.dangerText : NxColors.muted)
             }
         }
@@ -549,7 +549,7 @@ struct PortalTicketDetailView: View {
     private func sheetPanel(_ sheet: [String: Any]) -> some View {
         NxPanelShell(padding: 14) {
             Text("Hoja de servicio")
-                .font(.system(size: 17, weight: .semibold))
+                .font(NxFont.fijo(size: 17, weight: .semibold))
                 .foregroundStyle(NxColors.fg)
             PortalDetailRow(label: "Estado", value: ConsoleHelpers.mapStr(sheet, "status", "estatus", "estado"))
             PortalDetailRow(label: "Técnico", value: ConsoleHelpers.mapStr(sheet, "technicianName", "userName", "responsable"))
@@ -563,7 +563,7 @@ struct PortalTicketDetailView: View {
         let title = ev.title.isEmpty ? "Evidencia" : ev.title
         return NxPanelShell(padding: 12) {
             Text(title)
-                .font(.system(size: 15, weight: .medium))
+                .font(NxFont.fijo(size: 15, weight: .medium))
                 .foregroundStyle(NxColors.fg)
             if !ev.comments.isEmpty {
                 Text(ev.comments)
@@ -602,7 +602,7 @@ struct PortalTicketDetailView: View {
         let canSend = !vm.saving && !vm.commentDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         return NxPanelShell(padding: 14) {
             Text("Comentarios")
-                .font(.system(size: 17, weight: .semibold))
+                .font(NxFont.fijo(size: 17, weight: .semibold))
                 .foregroundStyle(NxColors.fg)
             if lines.isEmpty {
                 Text("Sin comentarios")

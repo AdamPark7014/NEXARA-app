@@ -136,7 +136,7 @@ struct DespachoPendingPanel: View {
             }
             if let loadError {
                 Text(loadError).nxSeVe(loadError)
-                    .font(.system(size: 13))
+                    .font(NxFont.fijo(size: 13))
                     .foregroundStyle(Self.rojoTexto)
             }
             ForEach(despachos) { actividad in
@@ -144,7 +144,7 @@ struct DespachoPendingPanel: View {
             }
             if let mensaje {
                 Text(mensaje.texto)
-                    .font(.system(size: 13))
+                    .font(NxFont.fijo(size: 13))
                     .foregroundStyle(mensaje.exito ? Self.verdeTexto : Self.rojoTexto)
             }
         }
@@ -204,7 +204,7 @@ struct DespachoPendingPanel: View {
     private func eleccion(_ a: TeamBoardOpenActivity) -> some View {
         if candidatos.isEmpty {
             Text("No hay gente de tu equipo en el tablero.")
-                .font(.system(size: 13))
+                .font(NxFont.fijo(size: 13))
                 .foregroundStyle(NxColors.muted)
         } else {
             Text(esLuis ? "Elige al coordinador de servicio" : "Elige a quién asignas")
@@ -373,7 +373,7 @@ struct ReprogramarDespachoInline: View {
                     .disabled(saving)
                     if let error {
                         Text(error).nxSeVe(error)
-                            .font(.system(size: 13))
+                            .font(NxFont.fijo(size: 13))
                             .foregroundStyle(NxColors.dangerText)
                     }
                     HStack(spacing: 8) {
@@ -445,7 +445,7 @@ struct ActividadesCampoTexto: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(etiqueta)
-                .font(.system(size: 12))
+                .font(NxFont.fijo(size: 12))
                 .foregroundStyle(error ? NxColors.dangerText : (foco ? NxColors.brandText : NxColors.muted))
             Group {
                 if lineas > 1 {
@@ -455,7 +455,7 @@ struct ActividadesCampoTexto: View {
                     TextField("", text: $texto, prompt: Text(placeholder).foregroundColor(NxColors.fg4))
                 }
             }
-            .font(.system(size: 15))
+            .font(NxFont.fijo(size: 15))
             .foregroundStyle(NxColors.fg)
             .tint(NxColors.brand)
             .keyboardType(teclado)

@@ -98,7 +98,7 @@ struct AprobacionDetalleView: View {
             }
             if fila.traeImporte {
                 Text(fila.importe)
-                    .font(.system(size: 28, weight: .bold))
+                    .font(NxFont.fijo(size: 28, weight: .bold))
                     .monospacedDigit()
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(1)

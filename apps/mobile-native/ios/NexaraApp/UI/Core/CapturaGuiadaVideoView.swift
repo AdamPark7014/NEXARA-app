@@ -298,7 +298,7 @@ struct VueltaVideoView: View {
             if camara.grabando {
                 VStack(spacing: 8) {
                     Text(CapturaGuiadaFlujoRules.relojTexto(transcurridoSeg: camara.transcurridoSeg))
-                        .font(.system(size: 22, weight: .bold).monospacedDigit())
+                        .font(NxFont.fijo(size: 22, weight: .bold).monospacedDigit())
                         .foregroundStyle(NxTokens.Dark.fg)
                     NxProgressBar(
                         valor: min(camara.transcurridoSeg / Double(CapturaGuiadaRules.duracionMaxSeg), 1),

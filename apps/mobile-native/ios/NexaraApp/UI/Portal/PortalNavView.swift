@@ -239,7 +239,7 @@ struct PortalHomeView: View {
                 Spacer().frame(height: 8)
             }
             Text(p.name)
-                .font(.system(size: 22, weight: .bold))
+                .font(NxFont.fijo(size: 22, weight: .bold))
                 .foregroundStyle(NxColors.fg)
             if p.isBranch && !p.branchNumber.isEmpty {
                 Text("Sucursal: \(p.branchNumber)")

@@ -47,7 +47,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mx.nexara.mobile.nativeapp.R
-import mx.nexara.mobile.nativeapp.ui.theme.InterTight
+import mx.nexara.mobile.nativeapp.ui.theme.LetraNexara
 
 /*
  * Pantallas de acceso premium (20-12-2026, maqueta `pantallas-premium/login.html`, dirección A «Jornada» que Adam eligió): el
@@ -159,7 +159,7 @@ fun NxPanelMarca(
                 Spacer(Modifier.width(14.dp))
                 Text(
                     "NEXARA",
-                    fontFamily = InterTight,
+                    fontFamily = LetraNexara,
                     fontSize = 26.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 5.sp,
@@ -172,7 +172,7 @@ fun NxPanelMarca(
                 Spacer(Modifier.height(16.dp))
                 Text(
                     "NEXARA",
-                    fontFamily = InterTight,
+                    fontFamily = LetraNexara,
                     fontSize = 32.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 6.4.sp,

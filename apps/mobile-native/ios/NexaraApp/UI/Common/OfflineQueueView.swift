@@ -112,7 +112,7 @@ struct OfflineQueueView: View {
                             .accessibilityHidden(true)
                         Text(message)
                     }
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(NxFont.fijo(size: 15, weight: .semibold))
                     .foregroundStyle(messageError ? NxColors.dangerText : NxColors.successText)
                 }
             }
@@ -223,7 +223,7 @@ struct OfflineQueueView: View {
                 .tint(NxColors.brand)
                 .frame(width: 18, height: 18)
             Text("Volvió la señal: enviando…")
-                .font(.system(size: 12, weight: .semibold))
+                .font(NxFont.fijo(size: 12, weight: .semibold))
                 .foregroundStyle(NxColors.brandText)
         }
         .padding(.horizontal, 14)
@@ -257,7 +257,7 @@ struct OfflineQueueView: View {
                 .foregroundStyle(NxColors.muted)
             Spacer(minLength: 8)
             Text(valor)
-                .font(.system(size: 17, weight: .bold))
+                .font(NxFont.fijo(size: 17, weight: .bold))
                 .foregroundStyle(color)
         }
         .accessibilityElement(children: .combine)
@@ -286,7 +286,7 @@ struct OfflineQueueView: View {
                 HStack(alignment: .center, spacing: 0) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(kind.label)
-                            .font(.system(size: 17, weight: .semibold))
+                            .font(NxFont.fijo(size: 17, weight: .semibold))
                             .foregroundStyle(NxColors.fg)
                         if let rechazo = item.rechazo {
                             Text(rechazo)

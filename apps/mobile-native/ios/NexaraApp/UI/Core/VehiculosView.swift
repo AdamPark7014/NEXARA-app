@@ -774,7 +774,7 @@ private struct AsignacionActivaCard: View {
             HStack(alignment: .center, spacing: NxSpacing.s) {
                 MosaicoDeVehiculo()
                 Text(nombre)
-                    .font(Font.system(.title3, weight: .bold))
+                    .font(NxFont.texto(20, weight: .bold, relativeTo: .title3))
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(2)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -1053,16 +1053,16 @@ private struct SolicitudVehiculoRow: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(titulo)
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(NxFont.fijo(size: 15, weight: .semibold))
                         .foregroundStyle(NxColors.fg)
                         .lineLimit(1)
                     Text(periodo)
-                        .font(.system(size: 13))
+                        .font(NxFont.fijo(size: 13))
                         .foregroundStyle(NxColors.muted)
                         .lineLimit(2)
                     // El estado con su color, quién se lo asignó y, si se rechazó o se canceló, por qué con sus palabras.
                     Text([estado.texto, PrestamosReglas.quienLoAsigno(solicitud.asignadoPor), solicitud.respuesta?.nilSiVacio.map { "«\($0)»" }].compactMap { $0 }.joined(separator: " · "))
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(NxFont.fijo(size: 13, weight: .semibold))
                         .foregroundStyle(estado.tono.fg)
                         .fixedSize(horizontal: false, vertical: true)
                 }

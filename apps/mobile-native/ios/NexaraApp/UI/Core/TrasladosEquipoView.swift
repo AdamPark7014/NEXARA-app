@@ -285,7 +285,7 @@ struct TrasladosEquipoView: View {
     private func cifra(_ valor: String, _ texto: String, peligro: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(valor)
-                .font(.system(size: 22, weight: .semibold))
+                .font(NxFont.fijo(size: 22, weight: .semibold))
                 .monospacedDigit()
                 .foregroundStyle(peligro ? NxColors.dangerText : NxColors.fg)
                 .lineLimit(1)
@@ -313,16 +313,16 @@ struct TrasladosEquipoView: View {
                 NxAvatar(nombre: t.persona.nombre, url: t.persona.avatarUrl, size: 40).nxCaraAbre(t.persona.id)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(t.destino.map { "\(t.persona.nombre) a \($0)" } ?? t.persona.nombre)
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(NxFont.fijo(size: 15, weight: .semibold))
                         .foregroundStyle(NxColors.fg)
                         .lineLimit(2)
                     Text(TrasladosEquipoRules.lineaDeTiempo(t))
-                        .font(.system(size: 13))
+                        .font(NxFont.fijo(size: 13))
                         .monospacedDigit()
                         .foregroundStyle(NxColors.muted)
                     if let deQue {
                         Text(deQue)
-                            .font(.system(size: 13))
+                            .font(NxFont.fijo(size: 13))
                             .foregroundStyle(NxColors.muted)
                             .lineLimit(1)
                     }
@@ -332,7 +332,7 @@ struct TrasladosEquipoView: View {
             }
             if t.estado == "fuera_de_ruta", let nota {
                 Text(nota)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(NxFont.fijo(size: 13, weight: .semibold))
                     .foregroundStyle(NxColors.dangerText)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -349,13 +349,13 @@ struct TrasladosEquipoView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     ForEach(Array(pasos.enumerated()), id: \.offset) { _, p in
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(p.texto).font(.system(size: 13)).foregroundStyle(NxColors.fg)
+                            Text(p.texto).font(NxFont.fijo(size: 13)).foregroundStyle(NxColors.fg)
                                 .fixedSize(horizontal: false, vertical: true)
-                            Text(TrasladosEquipoRules.datoDelPaso(p)).font(.system(size: 12)).foregroundStyle(NxColors.muted)
+                            Text(TrasladosEquipoRules.datoDelPaso(p)).font(NxFont.fijo(size: 12)).foregroundStyle(NxColors.muted)
                         }
                     }
                     if let nota, t.estado != "fuera_de_ruta" {
-                        Text(nota).font(.system(size: 13)).foregroundStyle(NxColors.fg2)
+                        Text(nota).font(NxFont.fijo(size: 13)).foregroundStyle(NxColors.fg2)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Button("Abrir la actividad") { onOpenActivity(t.activityId) }

@@ -50,7 +50,7 @@ import mx.nexara.mobile.nativeapp.ui.console.vehiculos.GasolinaRules.Rendimiento
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.MoneyVisualTransformation
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
-import mx.nexara.mobile.nativeapp.ui.theme.InterTight
+import mx.nexara.mobile.nativeapp.ui.theme.LetraNexara
 
 /** Qué foto está abierta en la cámara. */
 private enum class FotoCarga(val titulo: String, val pista: String) {
@@ -377,7 +377,7 @@ private fun TarjetaRendimiento(r: Rendimiento) {
     ) {
         Text(
             GasolinaRules.tituloRendimiento(r),
-            fontFamily = InterTight,
+            fontFamily = LetraNexara,
             fontWeight = FontWeight.SemiBold,
             fontSize = 22.sp,
             lineHeight = 26.sp,

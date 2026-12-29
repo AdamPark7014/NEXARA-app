@@ -40,21 +40,21 @@ enum NxDinero {
 
     /// La cifra protagonista de una tarjeta o tira (22 negrita); centavos a 13.
     static func cifra(_ valor: String) -> Text {
-        texto(valor, fuente: NxType.cifra, centavos: Font.system(.footnote, weight: .semibold))
+        texto(valor, fuente: NxType.cifra, centavos: NxFont.texto(13, weight: .semibold, relativeTo: .footnote))
     }
 
     /// Un total o un monto de encabezado (17 seminegrita); centavos a 12.
     static func total(_ valor: String) -> Text {
-        texto(valor, fuente: NxType.titleMedium, centavos: Font.system(.caption, weight: .semibold))
+        texto(valor, fuente: NxType.titleMedium, centavos: NxFont.texto(12, weight: .semibold, relativeTo: .caption))
     }
 
     /// El monto de una fila de lista (15 seminegrita); centavos a 12.
     static func fila(_ valor: String) -> Text {
-        texto(valor, fuente: NxType.titleSmall, centavos: Font.system(.caption, weight: .medium))
+        texto(valor, fuente: NxType.titleSmall, centavos: NxFont.texto(12, weight: .medium, relativeTo: .caption))
     }
 
     /// Una cifra dentro de un párrafo o de una línea secundaria (13); centavos a 12.
     static func nota(_ valor: String) -> Text {
-        texto(valor, fuente: NxType.bodySmall, centavos: Font.system(.caption, weight: .regular))
+        texto(valor, fuente: NxType.bodySmall, centavos: NxFont.texto(12, weight: .regular, relativeTo: .caption))
     }
 }

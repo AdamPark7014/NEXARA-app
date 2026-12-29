@@ -375,7 +375,7 @@ struct LoginView: View {
             .font(NxType.bodySmall)
             .foregroundColor(NxColors.fg2)
             + Text("Política de privacidad")
-            .font(.system(.footnote, weight: .semibold))
+            .font(NxFont.texto(13, weight: .semibold, relativeTo: .footnote))
             .foregroundColor(NxColors.brandText)
             .underline())
             .onTapGesture { openURL(NxAppMeta.privacidadURL) }

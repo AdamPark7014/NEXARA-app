@@ -47,7 +47,7 @@ struct ActividadesMapaPin: View {
                 .overlay(Circle().strokeBorder(Color.white, lineWidth: 3))
             if let numero {
                 Text("\(numero)")
-                    .font(.system(size: seleccionada ? 15 : 13, weight: .bold))
+                    .font(NxFont.fijo(size: seleccionada ? 15 : 13, weight: .bold))
                     .monospacedDigit()
                     .foregroundStyle(Color.white)
             }

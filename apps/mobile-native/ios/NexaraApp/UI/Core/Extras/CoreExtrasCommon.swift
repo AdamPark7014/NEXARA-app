@@ -117,7 +117,7 @@ struct CoreExtrasSemaforoBadge: View {
 
     var body: some View {
         Label(texto ?? semaforo.etiqueta, systemImage: semaforo.systemImage)
-            .font(.system(size: 12, weight: .semibold))
+            .font(NxFont.fijo(size: 12, weight: .semibold))
             .foregroundStyle(semaforo.tono.fg)
             .labelStyle(.titleAndIcon)
     }
@@ -137,7 +137,7 @@ struct CoreExtrasAvisoDesactualizado: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Sigues viendo lo último que se pudo cargar")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(NxFont.fijo(size: 13, weight: .semibold))
                     .foregroundStyle(NxColors.fg)
                 Text(mensaje)
                     .font(NxType.labelSmall)
@@ -196,7 +196,7 @@ struct CoreExtrasDatoFila: View {
     var body: some View {
         LabeledContent {
             Text(valor)
-                .font(.body.weight(.semibold))
+                .font(NxFont.texto(17, weight: .semibold, relativeTo: .body))
                 .foregroundStyle(semaforo == .sinDatos ? NxColors.fg : semaforo.tono.fg)
         } label: {
             VStack(alignment: .leading, spacing: 1) {

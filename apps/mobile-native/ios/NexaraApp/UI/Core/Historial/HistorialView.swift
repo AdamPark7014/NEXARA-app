@@ -28,7 +28,7 @@ private struct HistorialLetra: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        content.font(.system(size: tamano, weight: peso))
+        content.font(NxFont.fijo(size: tamano, weight: peso))
     }
 }
 

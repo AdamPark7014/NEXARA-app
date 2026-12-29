@@ -199,7 +199,7 @@ private struct Grabando: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             Text(GrabacionReglas.reloj(ms: motor.transcurridoMs))
-                .font(Font.system(.largeTitle, weight: .semibold))
+                .font(NxFont.texto(34, weight: .semibold, relativeTo: .largeTitle))
                 .monospacedDigit()
                 .foregroundStyle(NxColors.fg)
                 .accessibilityLabel("Llevas \(MinutaReglas.duracionLegible(ms: motor.transcurridoMs)) grabando")

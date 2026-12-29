@@ -818,7 +818,7 @@ struct CapturaGuiadaView: View {
                 )
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Gasolina")
-                        .font(.system(size: 13))
+                        .font(NxFont.fijo(size: 13))
                         .foregroundStyle(NxColors.fg2)
                     selectorNivel
                 }

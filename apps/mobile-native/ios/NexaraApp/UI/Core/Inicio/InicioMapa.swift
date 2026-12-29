@@ -291,7 +291,7 @@ struct InicioMapaEquipo: View {
             )
         } else {
             Text("\(grupo.personas.count)")
-                .font(.system(size: 14, weight: .bold))
+                .font(NxFont.fijo(size: 14, weight: .bold))
                 .foregroundStyle(Color.white)
                 .frame(width: 34, height: 34)
                 .background(NxColors.brand, in: Circle())
@@ -358,8 +358,8 @@ struct InicioMapaEquipo: View {
                     ForEach(leyenda, id: \.clave) { item in
                         HStack(spacing: 6) {
                             Circle().fill(colorDeLeyenda(item.clave)).frame(width: 8, height: 8)
-                            Text("\(item.cantidad)").font(.system(size: 12, weight: .bold)).foregroundStyle(NxColors.fg)
-                            Text(item.texto).font(.system(size: 12, weight: .medium)).foregroundStyle(NxColors.muted)
+                            Text("\(item.cantidad)").font(NxFont.fijo(size: 12, weight: .bold)).foregroundStyle(NxColors.fg)
+                            Text(item.texto).font(NxFont.fijo(size: 12, weight: .medium)).foregroundStyle(NxColors.muted)
                         }
                     }
                     Spacer(minLength: 0)

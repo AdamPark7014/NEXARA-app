@@ -16,13 +16,13 @@ struct ArchivoView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 Text(tipo.explicacion)
-                    .font(.subheadline)
+                    .font(NxFont.texto(15, weight: .regular, relativeTo: .subheadline))
                     .foregroundStyle(.secondary)
                 if let error {
                     NxErrorState(message: error, retry: { Task { await cargar() } })
                 }
                 if let aviso {
-                    Text(aviso).font(.subheadline).foregroundStyle(.secondary)
+                    Text(aviso).font(NxFont.texto(15, weight: .regular, relativeTo: .subheadline)).foregroundStyle(.secondary)
                 }
                 if let filas {
                     if filas.isEmpty {
@@ -80,8 +80,8 @@ struct ArchivoView: View {
         HStack(spacing: 12) {
             Button { abrir = ArchivoDestino(id: f.id) } label: {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(f.titulo).font(.body.weight(.medium)).foregroundStyle(.primary).multilineTextAlignment(.leading)
-                    Text(f.detalle).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.leading)
+                    Text(f.titulo).font(NxFont.texto(17, weight: .medium, relativeTo: .body)).foregroundStyle(.primary).multilineTextAlignment(.leading)
+                    Text(f.detalle).font(NxFont.texto(13, weight: .regular, relativeTo: .footnote)).foregroundStyle(.secondary).multilineTextAlignment(.leading)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())

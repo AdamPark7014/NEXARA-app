@@ -1,7 +1,7 @@
 /*
  * Llamadas, con el estilo que Adam aprobó para toda la plataforma (16-12-2026, «Maquetas Nexara · todos los
  * módulos», pantalla «Videollamada en curso»): tinta #07090c con retícula tenue, tarjetas #10141a con borde de un
- * pelo, Inter Tight en títulos, etiquetas en JetBrains Mono, iniciales sobre fondo neutro y un solo elemento vivo
+ * pelo, la letra de la plataforma en títulos, etiquetas en JetBrains Mono, iniciales sobre fondo neutro y un solo elemento vivo
  * (el orbe del asistente). Botón principal claro sobre oscuro; verde de acción #17806a; colgar en coral.
  * La llamada siempre es oscura, como en el teléfono.
  */
@@ -35,12 +35,12 @@
   --rojo: var(--bad);
   --verde: var(--accion);
   color: var(--tx);
-  font-family: Inter, system-ui, sans-serif;
+  font-family: var(--ui-font);
   -webkit-font-smoothing: antialiased;
 }
 
 .titulo {
-  font-family: "Inter Tight", Inter, system-ui, sans-serif;
+  font-family: var(--ui-font-display);
   letter-spacing: -0.03em;
   font-weight: 600;
 }

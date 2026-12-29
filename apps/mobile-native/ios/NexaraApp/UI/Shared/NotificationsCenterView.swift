@@ -140,7 +140,7 @@ struct NotificationsCenterView: View {
                 Task { await marcarTodasLeidas() }
             } label: {
                 Text("Marcar todas como leídas")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(NxFont.fijo(size: 13, weight: .semibold))
                     .foregroundStyle(NxColors.brandText)
                     .padding(.horizontal, NxSpacing.xs)
                     .nxTapTarget()
@@ -232,7 +232,7 @@ struct NotificationsCenterView: View {
             iconoDeAviso(simbolo, nueva: nueva)
             VStack(alignment: .leading, spacing: 4) {
                 Text(titulo.isEmpty ? "Notificación" : titulo)
-                    .font(.system(size: 15, weight: nueva ? .semibold : .regular))
+                    .font(NxFont.fijo(size: 15, weight: nueva ? .semibold : .regular))
                     .foregroundStyle(NxColors.fg)
                     .fixedSize(horizontal: false, vertical: true)
                 if !mensaje.isEmpty {

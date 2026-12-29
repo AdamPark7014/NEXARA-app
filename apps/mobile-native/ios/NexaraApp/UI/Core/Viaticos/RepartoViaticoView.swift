@@ -324,7 +324,7 @@ private struct MarcadorReparto: View {
                     derechaCentavos: sumaCentavos
                 )
                 Text(estado)
-                    .font(.system(size: 17, weight: .bold))
+                    .font(NxFont.fijo(size: 17, weight: .bold))
                     .foregroundStyle(color)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 14)

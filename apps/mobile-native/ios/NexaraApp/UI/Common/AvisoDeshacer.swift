@@ -54,10 +54,10 @@ private struct AvisoDeshacerTarjeta: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(texto)
-                        .font(.subheadline.weight(.semibold))
+                        .font(NxFont.texto(15, weight: .semibold, relativeTo: .subheadline))
                         .fixedSize(horizontal: false, vertical: true)
                     if fase == .contando, let detalle = oferta.detalle {
-                        Text(detalle).font(.footnote).opacity(0.72)
+                        Text(detalle).font(NxFont.texto(13, weight: .regular, relativeTo: .footnote)).opacity(0.72)
                     }
                 }
                 Spacer(minLength: 0)
@@ -65,9 +65,9 @@ private struct AvisoDeshacerTarjeta: View {
                 case .contando:
                     Button(action: deshacer) {
                         HStack(spacing: 8) {
-                            Text("Deshacer").font(.subheadline.weight(.bold))
+                            Text("Deshacer").font(NxFont.texto(15, weight: .bold, relativeTo: .subheadline))
                             Text("\(segundos)")
-                                .font(.caption.weight(.bold).monospacedDigit())
+                                .font(NxFont.texto(12, weight: .bold, relativeTo: .caption).monospacedDigit())
                                 .frame(width: 22, height: 22)
                                 .background(Circle().fill(Color.white.opacity(0.12)))
                         }

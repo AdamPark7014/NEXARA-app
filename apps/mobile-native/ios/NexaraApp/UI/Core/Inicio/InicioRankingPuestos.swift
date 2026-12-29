@@ -101,7 +101,7 @@ struct InicioRankingPuestos: View {
                     NxAgrupada(pie: pie, vidrio: true) {
                         if filas.isEmpty {
                             Text("Aún nadie junta \(ranking.minimoMedidas) actividades medidas esta semana.")
-                                .font(.system(size: 13))
+                                .font(NxFont.fijo(size: 13))
                                 .foregroundStyle(NxColors.muted)
                                 .padding(14)
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -143,7 +143,7 @@ struct InicioRankingPuestos: View {
                         modelo.grupo = g.id
                     } label: {
                         Text(InicioRankingReglas.chip(g))
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(NxFont.fijo(size: 13, weight: .semibold))
                             .foregroundStyle(activo ? NxColors.surface : NxColors.fg2)
                             .padding(.horizontal, 12)
                             .frame(height: 32)
@@ -192,7 +192,7 @@ struct InicioRankingPuestos: View {
         default: fondo = NxColors.borderSubtle
         }
         return Text(lugar.map(String.init) ?? "–")
-            .font(.system(size: 11, weight: .bold))
+            .font(NxFont.fijo(size: 11, weight: .bold))
             .monospacedDigit()
             .foregroundStyle((lugar ?? 99) <= 3 ? Color.white : NxColors.fg2)
             .frame(width: 22, height: 22)

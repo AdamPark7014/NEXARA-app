@@ -120,7 +120,7 @@ struct OfflineBanner: View {
                 VStack(alignment: .leading, spacing: 1) {
                     ForEach(Array(lineas.enumerated()), id: \.offset) { i, linea in
                         Text(linea)
-                            .font(.system(size: i == 0 ? 13 : 12, weight: i == 0 ? .semibold : .regular))
+                            .font(NxFont.fijo(size: i == 0 ? 13 : 12, weight: i == 0 ? .semibold : .regular))
                             .foregroundStyle(i == 0 ? tono : NxColors.fg2)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .fixedSize(horizontal: false, vertical: true)
@@ -128,12 +128,12 @@ struct OfflineBanner: View {
                 }
                 if revisar {
                     Text("Revisar")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(NxFont.fijo(size: 13, weight: .semibold))
                         .foregroundStyle(tono)
                         .fixedSize()
                 } else if reintentar {
                     Text(syncing ? "Enviando…" : "Reintentar")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(NxFont.fijo(size: 13, weight: .semibold))
                         .foregroundStyle(tono)
                         .fixedSize()
                 }

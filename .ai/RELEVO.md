@@ -9,6 +9,12 @@
   - CI 52445820548 (sobre 60713f5cb, incluye 2dcf478a6) en verde completa. Capturas de iPhone 52445820570: «Falta 1 dato: contéstalo arriba.» sale bien, en claro y oscuro.
   - iPhone: las filas que solo informan («Sistema», «Para ti», «Lo fija el sistema») salían casi borradas por ser botones deshabilitados; ya se leen como las demás. Sin compilar. Android: no aplica (usa `NxFila` sin acción). Web y API: no aplica.
   - Falta: compilar esto, medir con IBM Plex Sans en main y el visto bueno de Adam.
+- **2026-12-29 03:55 UTC · claude-code (nube) · hilo «Elegir la letra de la plataforma».** Adam eligió IBM Plex Sans (28-12) en lugar de Inter. SIN DESPLEGAR. Sin migraciones.
+  - Web: ERP, entrada, portal `/servicio` y llamadas (`plex` en `app/layout.tsx`, `--ui-font` y `--ui-font-display` en `ui-tokens.scss`). El sitio público sigue en Inter e Inter Tight. Se quitó `--ui-font-display-face`.
+  - Android: `LetraNexara` (antes `InterTight`) en toda la escala de `Type.kt`; el texto ya no va en Roboto.
+  - iPhone: `NxFont` con `fijo`, `texto`, `titulo` y `display`. En textos, usar `NxFont.fijo(size:weight:)` y no `.system(size:)`; los íconos siguen con `.system`. Interlineado de `NxTextStyle` bajado porque Plex ya mide 1.3×.
+  - API: no aplica. Siguen en Inter los PDF y las páginas propias del programa de escritorio.
+  - Pruebas: tipos de la web, 5,012 pruebas web y compilación de producción en verde; Inicio, Cotizaciones y Chat vistos a 1440 y 390. Android e iPhone se compilan en GitHub.
 - **2026-12-29 02:48 UTC · claude-code · hilo «Asignar con IA».** Arreglos de las apps comprobados y un texto menos. SIN DESPLEGAR
   - 1786bb4b5: CI 52430523676 en verde completa. Android revisado con capturas nuevas (52430579924): botón fijo, duración a la vista y «Más opciones» completo.
   - Android e iPhone: si lo que falta ya se pregunta arriba, junto al botón dice «Falta 1 dato: contéstalo arriba.» y no repite la pregunta. Web: ya decía «Falta 1 dato». API: no aplica. Sin compilar hasta que suba.

@@ -172,13 +172,13 @@ enum ChatMarkup {
                 var run = AttributedString(label)
                 if href.hasPrefix("user:") {
                     run[UI.ForegroundColorAttribute.self] = mention
-                    run[UI.FontAttribute.self] = Font.system(size: 15, weight: .semibold)
+                    run[UI.FontAttribute.self] = NxFont.fijo(size: 15, weight: .semibold)
                     // Tocar a alguien arrobado abre su ficha (Nexi no tiene).
                     if ChatArroba.idDePersona(href) != nil {
                         run[AttributeScopes.FoundationAttributes.LinkAttribute.self] = linkURL(href)
                     }
                 } else {
-                    run[UI.FontAttribute.self] = Font.system(size: 15, weight: .medium)
+                    run[UI.FontAttribute.self] = NxFont.fijo(size: 15, weight: .medium)
                     run[UI.UnderlineStyleAttribute.self] = Text.LineStyle.single
                     run[AttributeScopes.FoundationAttributes.LinkAttribute.self] = linkURL(href)
                 }

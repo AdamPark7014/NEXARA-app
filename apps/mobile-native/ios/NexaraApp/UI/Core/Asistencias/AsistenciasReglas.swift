@@ -62,7 +62,7 @@ struct AsisIconText: View {
                     .accessibilityHidden(true)
             }
             Text(text)
-                .font(.system(size: fontSize, weight: weight))
+                .font(NxFont.fijo(size: fontSize, weight: weight))
                 .foregroundStyle(color)
                 .lineLimit(lineLimit)
                 .fixedSize(horizontal: false, vertical: true)
@@ -132,7 +132,7 @@ struct AsisSoftNote: View {
                     .accessibilityHidden(true)
             }
             Text(text)
-                .font(.system(size: 13))
+                .font(NxFont.fijo(size: 13))
                 .foregroundStyle(NxColors.fg)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -166,12 +166,12 @@ struct FaltaJustificadaNota: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(FaltasJustificadas.texto(justificacion))
-                .font(.system(size: 13, weight: .semibold))
+                .font(NxFont.fijo(size: 13, weight: .semibold))
                 .foregroundStyle(AttendanceEstado.justificada.textColor)
                 .fixedSize(horizontal: false, vertical: true)
             if let quien = FaltasJustificadas.quien(justificacion) {
                 Text(quien)
-                    .font(.system(size: 12))
+                    .font(NxFont.fijo(size: 12))
                     .foregroundStyle(NxColors.muted)
             }
         }

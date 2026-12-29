@@ -123,7 +123,7 @@ struct NxOutlinedCampo: View {
                 .accessibilityLabel(label)
 
             Text(label)
-                .font(.system(size: arriba ? 12 : 16, weight: .regular))
+                .font(NxFont.fijo(size: arriba ? 12 : 16, weight: .regular))
                 .foregroundStyle(focused ? NxColors.brandText : NxColors.muted)
                 .lineLimit(1)
                 .padding(.leading, 16)
@@ -168,7 +168,7 @@ struct NxFiltroChipM3: View {
                         .accessibilityHidden(true)
                 }
                 Text(label)
-                    .font(Font.system(.footnote, weight: .semibold))
+                    .font(NxFont.texto(13, weight: .semibold, relativeTo: .footnote))
                     .foregroundStyle(selected ? NxColors.surface : NxColors.fg2)
                     .lineLimit(1)
             }

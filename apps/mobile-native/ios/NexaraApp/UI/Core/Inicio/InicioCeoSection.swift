@@ -74,13 +74,13 @@ private struct InicioCeoBanda: View {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .center, spacing: 8) {
                     Text("EN JORNADA")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(NxFont.fijo(size: 12, weight: .semibold))
                         .tracking(0.5)
                         .foregroundStyle(Self.tenue)
                         .lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Text("Ver equipo ›")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(NxFont.fijo(size: 13, weight: .semibold))
                         .foregroundStyle(Color.white)
                         .lineLimit(1)
                 }
@@ -115,7 +115,7 @@ private struct InicioCeoBanda: View {
     }
 }
 
-/// Una cifra de la banda (Android `Cifra`): número en Inter Tight 22 y su etiqueta, sobre
+/// Una cifra de la banda (Android `Cifra`): número en seminegrita 22 y su etiqueta, sobre
 /// una baldosa blanca al 8 %.
 private struct InicioCeoCifra: View {
     let n: Int
@@ -130,7 +130,7 @@ private struct InicioCeoCifra: View {
                 .foregroundStyle(color)
                 .lineLimit(1)
             Text(etiqueta)
-                .font(.system(size: 12))
+                .font(NxFont.fijo(size: 12))
                 .foregroundStyle(NxTokens.Dark.fg2)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
@@ -156,11 +156,11 @@ private struct InicioCeoPendientesCard: View {
                     HStack(alignment: .center, spacing: 12) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(p.titulo)
-                                .font(.system(size: 15, weight: .semibold))
+                                .font(NxFont.fijo(size: 15, weight: .semibold))
                                 .foregroundStyle(NxColors.fg)
                                 .lineLimit(1)
                             Text(p.detalle)
-                                .font(.system(size: 13))
+                                .font(NxFont.fijo(size: 13))
                                 .foregroundStyle(NxColors.muted)
                                 .lineLimit(1)
                         }
@@ -199,11 +199,11 @@ private struct InicioCeoDesempenoCard: View {
                 )
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Desempeño · 7 días")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(NxFont.fijo(size: 15, weight: .semibold))
                         .foregroundStyle(NxColors.fg)
                     ForEach(desempeno.renglones, id: \.self) { renglon in
                         Text(renglon)
-                            .font(.system(size: 13))
+                            .font(NxFont.fijo(size: 13))
                             .foregroundStyle(NxColors.fg2)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -283,12 +283,12 @@ private struct InicioCeoAtenderCard: View {
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(r.titulo)
-                                .font(.system(size: 15, weight: .semibold))
+                                .font(NxFont.fijo(size: 15, weight: .semibold))
                                 .foregroundStyle(NxColors.fg)
                                 .lineLimit(1)
                             if let detalle = r.detalle {
                                 Text(detalle)
-                                    .font(.system(size: 13))
+                                    .font(NxFont.fijo(size: 13))
                                     .foregroundStyle(NxColors.muted)
                                     .lineLimit(1)
                             }

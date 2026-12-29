@@ -148,7 +148,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxTapaLaHora
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.icon
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxFlotante
-import mx.nexara.mobile.nativeapp.ui.theme.InterTight
+import mx.nexara.mobile.nativeapp.ui.theme.LetraNexara
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 /**
@@ -1164,7 +1164,7 @@ internal fun ActualCard(
         ) {
             Text(
                 InicioRules.titulo(a),
-                fontFamily = InterTight,
+                fontFamily = LetraNexara,
                 fontSize = 22.sp,
                 lineHeight = 28.sp,
                 fontWeight = FontWeight.Bold,
@@ -1179,7 +1179,7 @@ internal fun ActualCard(
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 segundos?.let { InicioRules.reloj(it) } ?: (InicioRules.horaDe(a.fechaInicio) ?: "—"),
-                fontFamily = InterTight,
+                fontFamily = LetraNexara,
                 fontSize = 28.sp,
                 lineHeight = 34.sp,
                 fontWeight = FontWeight.Bold,

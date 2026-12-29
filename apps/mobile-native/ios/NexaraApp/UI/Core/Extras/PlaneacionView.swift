@@ -96,7 +96,7 @@ struct PlaneacionHoja: View {
 
     private func nota(_ texto: String) -> some View {
         Text(texto)
-            .font(.footnote)
+            .font(NxFont.texto(13, weight: .regular, relativeTo: .footnote))
             .foregroundStyle(NxColors.muted)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -175,12 +175,12 @@ private struct RepartoHoja: View {
                 ErrorEnHoja(texto: problema ?? envio.error)
                 if let reparto = plan.reparto {
                     Text(ProyectoDetalleRules.pieDelReparto(reparto))
-                        .font(.footnote)
+                        .font(NxFont.texto(13, weight: .regular, relativeTo: .footnote))
                         .foregroundStyle(NxColors.muted)
                 }
                 ForEach(PlaneacionReglas.porRepartir(plan, celdas), id: \.self) { falta in
                     Text(falta)
-                        .font(.subheadline)
+                        .font(NxFont.texto(15, weight: .regular, relativeTo: .subheadline))
                         .foregroundStyle(NxColors.warningText)
                 }
                 ForEach(plan.reparto?.personas ?? []) { p in
@@ -205,10 +205,10 @@ private struct RepartoHoja: View {
         return MoreTarjeta {
             VStack(alignment: .leading, spacing: NxSpacing.s) {
                 Text(p.nombre ?? "Persona")
-                    .font(.subheadline.weight(.semibold))
+                    .font(NxFont.texto(15, weight: .semibold, relativeTo: .subheadline))
                     .foregroundStyle(NxColors.fg)
                 Text(carga.texto)
-                    .font(.caption)
+                    .font(NxFont.texto(12, weight: .regular, relativeTo: .caption))
                     .foregroundStyle(NxColors.muted)
                 if carga.pasaLaJornada {
                     NxStatusChip(text: "No cabe en su jornada", tone: .warning)

@@ -68,7 +68,7 @@ struct RotuloLectura: View {
                     .tint(NxColors.brandText)
             }
             Text(texto)
-                .font(.system(size: 13, weight: .medium))
+                .font(NxFont.fijo(size: 13, weight: .medium))
                 .foregroundStyle(NxColors.brandText)
         }
     }
@@ -79,7 +79,7 @@ private struct EtiquetaDeCampo: View {
 
     var body: some View {
         Text(texto)
-            .font(.system(size: 13))
+            .font(NxFont.fijo(size: 13))
             .foregroundStyle(NxColors.fg2)
     }
 }
@@ -109,7 +109,7 @@ struct CampoVehiculo: View {
                     .disabled(!habilitado)
                     .accessibilityLabel(etiqueta)
             }
-            .font(.system(size: tamano, weight: negrita ? .semibold : .regular))
+            .font(NxFont.fijo(size: tamano, weight: negrita ? .semibold : .regular))
             .foregroundStyle(NxColors.fg)
             .tint(NxColors.brand)
             .padding(.horizontal, 12)
@@ -130,7 +130,7 @@ struct CampoSinImporte: View {
         VStack(alignment: .leading, spacing: 4) {
             EtiquetaDeCampo(texto: etiqueta)
             Text(texto)
-                .font(.system(size: 13))
+                .font(NxFont.fijo(size: 13))
                 .foregroundStyle(NxColors.fg2)
                 .padding(.horizontal, 12)
                 .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
@@ -158,7 +158,7 @@ struct CampoNivelGasolina: View {
             } label: {
                 HStack {
                     Text(nivel == nil ? "Elegir nivel" : GasolinaRules.textoNivel(nivel))
-                        .font(.system(size: 15))
+                        .font(NxFont.fijo(size: 15))
                         .foregroundStyle(nivel == nil ? NxColors.fg2 : NxColors.fg)
                     Spacer(minLength: 8)
                     Image(systemName: "chevron.down")
@@ -273,7 +273,7 @@ struct BotonVehiculo: View {
             HStack(spacing: 8) {
                 if enviando { SpinnerDeBoton() }
                 Text(texto)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(NxFont.fijo(size: 15, weight: .semibold))
             }
             // Deshabilitado, legible: letra `muted` sobre relleno `border` (no gris sobre gris).
             .foregroundStyle(habilitado ? Color.white : NxColors.muted)
@@ -295,7 +295,7 @@ struct AvisoLectura: View {
 
     var body: some View {
         Text(texto)
-            .font(.system(size: 13))
+            .font(NxFont.fijo(size: 13))
             .foregroundStyle(NxColors.warningText)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 12)

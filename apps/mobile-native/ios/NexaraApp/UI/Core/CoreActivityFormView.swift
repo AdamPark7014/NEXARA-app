@@ -641,9 +641,9 @@ struct CoreActivityFormView: View {
                             // Lo da el tiempo estándar: para otro tiempo, «Cambiar el tiempo» pide el motivo.
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("¿Cuánto tiempo toma?")
-                                    .font(.subheadline.weight(.semibold))
+                                    .font(NxFont.texto(15, weight: .semibold, relativeTo: .subheadline))
                                 Text(CoreComplejidad.formatoMinutos(fijo))
-                                    .font(.title3.weight(.bold))
+                                    .font(NxFont.texto(20, weight: .bold, relativeTo: .title3))
                                 Text("Lo da el tiempo estándar. Para poner otro, usa «Cambiar el tiempo» arriba (pide motivo).")
                                     .font(NxType.bodySmall)
                                     .foregroundStyle(NxColors.muted)
@@ -653,7 +653,7 @@ struct CoreActivityFormView: View {
                         } else {
                             VStack(alignment: .leading, spacing: 8) {
                                 Text("¿Cuánto tiempo toma?")
-                                    .font(.subheadline.weight(.semibold))
+                                    .font(NxFont.texto(15, weight: .semibold, relativeTo: .subheadline))
                                 Text(Self.durationLabel(horas: estimadoHoras, minutos: estimadoMinutos))
                                     .font(NxType.bodySmall)
                                     .foregroundStyle(NxColors.muted)
@@ -678,7 +678,7 @@ struct CoreActivityFormView: View {
                         }
                         VStack(alignment: .leading, spacing: 8) {
                             Text("Tope máximo (opcional)")
-                                .font(.subheadline.weight(.semibold))
+                                .font(NxFont.texto(15, weight: .semibold, relativeTo: .subheadline))
                             Text(Self.durationLabel(horas: maximoHoras, minutos: maximoMinutos))
                                 .font(NxType.bodySmall)
                                 .foregroundStyle(NxColors.muted)
@@ -723,7 +723,7 @@ struct CoreActivityFormView: View {
                     }
                 if intentado, EvidenciaIARules.descripcionCorta(indicaciones) {
                     Text("Describe la actividad con al menos 4 palabras.")
-                        .font(.footnote)
+                        .font(NxFont.texto(13, weight: .regular, relativeTo: .footnote))
                         .foregroundStyle(NxColors.dangerText)
                 }
                 evidenciaIAPanel
@@ -941,7 +941,7 @@ struct CoreActivityFormView: View {
         if let unidad {
             VStack(alignment: .leading, spacing: 6) {
                 Text(unidad.pregunta)
-                    .font(.subheadline.weight(.semibold))
+                    .font(NxFont.texto(15, weight: .semibold, relativeTo: .subheadline))
                 HStack(spacing: 12) {
                     TextField("0", text: cantidadEstandarTexto)
                         .keyboardType(.numberPad)
@@ -982,7 +982,7 @@ struct CoreActivityFormView: View {
                 .font(NxType.labelMedium.weight(.semibold))
                 .foregroundStyle(NxColors.brand)
             Text(total.map { CoreComplejidad.formatoMinutos($0) } ?? "—")
-                .font(.title2.weight(.bold))
+                .font(NxFont.texto(22, weight: .bold, relativeTo: .title2))
             ForEach(Array((resultado?.desglose ?? []).enumerated()), id: \.offset) { _, renglon in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(renglon.concepto)
@@ -1094,7 +1094,7 @@ struct CoreActivityFormView: View {
         } label: {
             VStack(alignment: .leading, spacing: 2) {
                 Text(nivel.label)
-                    .font(.subheadline.weight(.bold))
+                    .font(NxFont.texto(15, weight: .bold, relativeTo: .subheadline))
                 Text(mediana.map { CoreComplejidad.formatoMinutos($0) } ?? nivel.ayuda)
                     .font(NxType.labelMedium)
                     .foregroundStyle(on ? NxColors.brand : NxColors.muted)
@@ -1352,34 +1352,34 @@ struct CoreActivityFormView: View {
         if revisandoEvidencia && evidenciaIA == nil {
             HStack(spacing: 8) {
                 ProgressView()
-                Text("Revisando la descripción…").font(.footnote).foregroundStyle(NxColors.muted)
+                Text("Revisando la descripción…").font(NxFont.texto(13, weight: .regular, relativeTo: .footnote)).foregroundStyle(NxColors.muted)
             }
         } else if let ev = evidenciaIA {
             VStack(alignment: .leading, spacing: 8) {
                 if !ev.suficiente && !ev.faltan.isEmpty {
                     Label("Le falta detalle a la descripción", systemImage: "exclamationmark.bubble")
-                        .font(.subheadline.weight(.semibold))
+                        .font(NxFont.texto(15, weight: .semibold, relativeTo: .subheadline))
                         .foregroundStyle(NxColors.dangerText)
                     ForEach(ev.faltan, id: \.self) { f in
-                        Text("• " + f).font(.footnote)
+                        Text("• " + f).font(NxFont.texto(13, weight: .regular, relativeTo: .footnote))
                     }
                 }
                 if !ev.campos.isEmpty {
                     Label("Fotos que se pedirán", systemImage: "camera.viewfinder")
-                        .font(.subheadline.weight(.semibold))
+                        .font(NxFont.texto(15, weight: .semibold, relativeTo: .subheadline))
                         .foregroundStyle(NxColors.brand)
                     ForEach(ev.campos, id: \.self) { c in
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(c.nombre).font(.footnote.weight(.semibold))
+                            Text(c.nombre).font(NxFont.texto(13, weight: .semibold, relativeTo: .footnote))
                             Text(c.momentos.map(EvidenciaIARules.etiquetaMomento).joined(separator: " · "))
-                                .font(.caption)
+                                .font(NxFont.texto(12, weight: .regular, relativeTo: .caption))
                                 .foregroundStyle(NxColors.muted)
                         }
                     }
                 }
                 if let archivo = ev.archivo {
                     Label("Adjuntar: \(archivo)", systemImage: "paperclip")
-                        .font(.footnote)
+                        .font(NxFont.texto(13, weight: .regular, relativeTo: .footnote))
                         .foregroundStyle(NxColors.muted)
                 }
             }
@@ -1618,7 +1618,7 @@ struct CoreTiempoCalculadoSection: View {
                 } else if let dato {
                     if let resumen = dato.resumen {
                         Text(resumen)
-                            .font(.subheadline.weight(.semibold))
+                            .font(NxFont.texto(15, weight: .semibold, relativeTo: .subheadline))
                     }
                     if let entrega = dato.entrega(inicio: inicio) {
                         Text(entrega)

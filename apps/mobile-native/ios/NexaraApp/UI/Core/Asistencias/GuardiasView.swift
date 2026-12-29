@@ -163,7 +163,7 @@ struct GuardiasView: View {
             NxAvatar(nombre: nombre, url: g.persona?.avatarUrl, size: 36, estilo: .persona).nxCaraAbre(g.persona?.id)
             VStack(alignment: .leading, spacing: 4) {
                 Text(nombre)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(NxFont.fijo(size: 15, weight: .semibold))
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(2)
                 HStack(spacing: 8) {

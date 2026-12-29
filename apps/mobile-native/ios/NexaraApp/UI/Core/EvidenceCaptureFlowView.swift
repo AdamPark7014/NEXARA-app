@@ -490,17 +490,17 @@ struct EvidenceCaptureFlowView: View {
                 }
                 if let message {
                     NxIconText(systemName: "checkmark.circle.fill", text: message)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(NxFont.fijo(size: 13, weight: .semibold))
                         .foregroundStyle(NxColors.successText)
                 }
                 if let errorText {
-                    Text(errorText).nxSeVe(errorText).font(.system(size: 13, weight: .semibold)).foregroundStyle(NxColors.dangerText)
+                    Text(errorText).nxSeVe(errorText).font(NxFont.fijo(size: 13, weight: .semibold)).foregroundStyle(NxColors.dangerText)
                 }
                 if dockHost == nil, !isLocked, CoreEvidence.puedeRegresarAFotos(currentStep, correccion: isCorrection) {
                     Button("Regresar a fotos") {
                         Task { await regresarAFotos() }
                     }
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(NxFont.fijo(size: 13, weight: .semibold))
                     .disabled(busy)
                 }
             }
@@ -534,7 +534,7 @@ struct EvidenceCaptureFlowView: View {
                 .foregroundStyle(color)
             Text(text)
         }
-        .font(.system(size: 13, weight: .semibold))
+        .font(NxFont.fijo(size: 13, weight: .semibold))
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(color.opacity(0.1), in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
@@ -558,10 +558,10 @@ struct EvidenceCaptureFlowView: View {
                 )
             }
             Text(CoreEvidence.camposSummary(campos))
-                .font(.system(size: 12, weight: .semibold))
+                .font(NxFont.fijo(size: 12, weight: .semibold))
                 .foregroundStyle(faltan == 0 ? NxColors.successText : NxColors.muted)
             Text("En cada punto: Tomar foto (cámara) o Adjuntar (galería o archivo).")
-                .font(.system(size: 12))
+                .font(NxFont.fijo(size: 12))
                 .foregroundStyle(NxColors.muted)
             ForEach(CoreEvidence.ordered(campos), id: \.rowKey) { campo in
                 campoRow(campo)
@@ -577,7 +577,7 @@ struct EvidenceCaptureFlowView: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
                     Text(CoreEvidence.campoName(campo))
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(NxFont.fijo(size: 13, weight: .semibold))
                     Spacer()
                     if CoreEvidence.isCampoDone(campo) {
                         CoreChip(text: "Listo", color: NxColors.successText)
@@ -642,7 +642,7 @@ struct EvidenceCaptureFlowView: View {
             .buttonStyle(.plain)
             .disabled(!canCapture)
             Text(CoreEvidence.momentoLabel(momento))
-                .font(.system(size: 12, weight: .semibold))
+                .font(NxFont.fijo(size: 12, weight: .semibold))
                 .foregroundStyle(taken ? NxColors.fg : NxColors.muted)
             HStack(spacing: 8) {
                 Button {
@@ -797,7 +797,7 @@ struct EvidenceCaptureFlowView: View {
                 }
                 if !isEntry, let exitBlocked {
                     NxIconText(systemName: "location.slash", text: exitBlocked, tint: NxColors.dangerText)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(NxFont.fijo(size: 13, weight: .semibold))
                         .foregroundStyle(NxColors.dangerText)
                         .padding(10)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -880,7 +880,7 @@ struct EvidenceCaptureFlowView: View {
             }
             if isCorrection && !(flow?.photoList.isEmpty ?? true) {
                 Text("Las fotos que envíes reemplazan a las anteriores.")
-                    .font(.system(size: 12))
+                    .font(NxFont.fijo(size: 12))
                     .foregroundStyle(NxColors.warningText)
             }
             // Miniaturas: las de esta sesión (UIImage) + las ya guardadas al salir y volver
@@ -931,12 +931,12 @@ struct EvidenceCaptureFlowView: View {
             }
             if !deEscritorio {
                 Text("\(confirmedPhotoURLs.count) de \(photoRequired) fotos")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(NxFont.fijo(size: 12, weight: .semibold))
                     .foregroundStyle(confirmedPhotoURLs.count >= photoRequired ? NxColors.successText : NxColors.muted)
             }
             if confirmedPhotoURLs.count > pendingPhotos.count {
                 Text("Ya tienes \(confirmedPhotoURLs.count - pendingPhotos.count) \(confirmedPhotoURLs.count - pendingPhotos.count == 1 ? "guardada" : "guardadas") de antes: puedes seguir agregando o quitarlas.")
-                    .font(.system(size: 12))
+                    .font(NxFont.fijo(size: 12))
                     .foregroundStyle(NxColors.muted)
             }
             // Con el pie a la vista, «Tomar foto» y «Adjuntar» ya están abajo: aquí solo queda lo que el pie deja de ofrecer.
@@ -1010,7 +1010,7 @@ struct EvidenceCaptureFlowView: View {
             }
             if !formComplete {
                 Text(formularioPorTipo ? "Llena los campos con * para continuar." : "Cuenta qué se hizo para continuar.")
-                    .font(.system(size: 12))
+                    .font(NxFont.fijo(size: 12))
                     .foregroundStyle(NxColors.muted)
             }
         }
@@ -1061,7 +1061,7 @@ struct EvidenceCaptureFlowView: View {
                 ForEach(camposDelFormulario) { field in
                     if let value = values[field.key]?.displayText {
                         (Text("\(field.label): ").bold() + Text(value))
-                            .font(.system(size: 12))
+                            .font(NxFont.fijo(size: 12))
                     }
                 }
             }
@@ -1080,13 +1080,13 @@ struct EvidenceCaptureFlowView: View {
             }
             VStack(alignment: .leading, spacing: 4) {
                 if let when = CoreFormat.when(time) {
-                    Text(when).font(.system(size: 12)).foregroundStyle(NxColors.muted)
+                    Text(when).font(NxFont.fijo(size: 12)).foregroundStyle(NxColors.muted)
                 }
                 if let mapUrl = CoreMaps.url(latitude: latitude, longitude: longitude, label: label) {
                     Link(destination: mapUrl) {
                         Label("Ver en mapa", systemImage: "mappin.and.ellipse")
                     }
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(NxFont.fijo(size: 12, weight: .semibold))
                 }
             }
         }

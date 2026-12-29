@@ -362,7 +362,7 @@ struct ViaticoDetalleView: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         Text(Dinero.pesos(parte.centavos))
-                            .font(.system(size: 15, weight: .semibold).monospacedDigit())
+                            .font(NxFont.fijo(size: 15, weight: .semibold).monospacedDigit())
                             .foregroundStyle(NxColors.fg)
                         if abre {
                             Image(systemName: "chevron.right")

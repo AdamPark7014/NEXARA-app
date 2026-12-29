@@ -463,7 +463,7 @@ private struct PanelHoy: View {
                 }
             }
             Text(cifra.valor)
-                .font(.system(.title, weight: .bold))
+                .font(NxFont.texto(28, weight: .bold, relativeTo: .title))
                 .monospacedDigit()
                 .foregroundStyle(tinta(cifra.clave))
                 .lineLimit(1)

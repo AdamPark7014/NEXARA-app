@@ -23,7 +23,7 @@ struct LlamadaDetalles: View {
                         if centro.minuta { notasEnVivo }
                         HStack(spacing: 8) {
                             Image(systemName: "lock.fill").font(.system(size: 12))
-                            Text(LlamadaTextos.privacidad(minuta: centro.minuta)).font(.system(size: 12.5))
+                            Text(LlamadaTextos.privacidad(minuta: centro.minuta)).font(NxFont.fijo(size: 12.5))
                         }
                         .foregroundStyle(LlamadaTono.tenue2)
                         .accessibilityElement(children: .combine)
@@ -63,7 +63,7 @@ struct LlamadaDetalles: View {
         bloque("Notas en vivo", derecha: "cada 30 s", presencia: centro.notas.isEmpty ? .reposo : .atento) {
             if centro.notas.isEmpty {
                 Text("Las notas aparecen aquí mientras hablan. La minuta sale al colgar.")
-                    .font(.system(size: 14))
+                    .font(NxFont.fijo(size: 14))
                     .foregroundStyle(LlamadaTono.tenue)
             }
             ForEach(centro.notas, id: \.self) { renglon(nil, $0) }
@@ -80,7 +80,7 @@ struct LlamadaDetalles: View {
                 LlamadaEtiqueta(texto: titulo).accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 8)
                 if let derecha {
-                    Text(derecha).font(.system(size: 12.5)).monospacedDigit().foregroundStyle(LlamadaTono.tenue2)
+                    Text(derecha).font(NxFont.fijo(size: 12.5)).monospacedDigit().foregroundStyle(LlamadaTono.tenue2)
                 }
             }
             contenido()
@@ -90,7 +90,7 @@ struct LlamadaDetalles: View {
     private func renglon(_ quien: String?, _ texto: String) -> some View {
         (Text(quien.map { "\($0)  " } ?? "").fontWeight(.semibold).foregroundColor(LlamadaTono.texto)
             + Text(texto).foregroundColor(quien == nil ? LlamadaTono.texto : LlamadaTono.tenue))
-            .font(.system(size: 14))
+            .font(NxFont.fijo(size: 14))
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 12)
             .padding(.vertical, 9)
@@ -104,14 +104,14 @@ struct LlamadaDetalles: View {
             LlamadaAvatar(nombre: p.nombre ?? "", tam: 38, foto: p.foto)
             VStack(alignment: .leading, spacing: 2) {
                 Text(p.userId == yoId ? "\(p.nombre ?? "") (tú)" : p.nombre ?? "")
-                    .font(.system(size: 15, weight: .medium)).foregroundStyle(LlamadaTono.texto).lineLimit(1)
+                    .font(NxFont.fijo(size: 15, weight: .medium)).foregroundStyle(LlamadaTono.texto).lineLimit(1)
                 if let detalle = LlamadaTextos.detalleParticipante(p) {
-                    Text(detalle).font(.system(size: 13)).foregroundStyle(LlamadaTono.tenue).lineLimit(1)
+                    Text(detalle).font(NxFont.fijo(size: 13)).foregroundStyle(LlamadaTono.tenue).lineLimit(1)
                 }
             }
             Spacer(minLength: 8)
             Text(dentro ? "Dentro" : "Sonando")
-                .font(.system(size: 12, weight: .semibold))
+                .font(NxFont.fijo(size: 12, weight: .semibold))
                 .foregroundStyle(tinta)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 4)
@@ -129,7 +129,7 @@ struct LlamadaChipMinuta: View {
         HStack(spacing: 6) {
             PresenciaAsistente(estado: grabando ? .atento : .reposo, talla: 20)
             Text(grabando ? "NEXARA toma la minuta" : "Con minuta")
-                .font(.system(size: 12.5, weight: .medium))
+                .font(NxFont.fijo(size: 12.5, weight: .medium))
                 .foregroundStyle(LlamadaTono.texto)
                 .lineLimit(1)
         }
@@ -156,7 +156,7 @@ struct LlamadaEspera: View {
                 LlamadaAvatar(nombre: p.nombre ?? "", tam: 36, foto: p.foto)
                 (Text(p.nombre?.nilSiVacio ?? "Invitado").fontWeight(.semibold).foregroundColor(LlamadaTono.texto)
                     + Text(" \(LlamadaMinuta.pideEntrar(p))").foregroundColor(LlamadaTono.tenue))
-                    .font(.system(size: 14))
+                    .font(NxFont.fijo(size: 14))
                     .lineLimit(3)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }

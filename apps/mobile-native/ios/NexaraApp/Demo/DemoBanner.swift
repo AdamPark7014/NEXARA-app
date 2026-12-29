@@ -13,14 +13,14 @@ struct DemoBanner: View {
                 .imageScale(.small)
                 .accessibilityHidden(true)
             Text("Demostración · datos ficticios")
-                .font(.caption.weight(.semibold))
+                .font(NxFont.texto(12, weight: .semibold, relativeTo: .caption))
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
             Button {
                 DemoMode.exit()
             } label: {
                 Text("Salir")
-                    .font(.caption.weight(.bold))
+                    .font(NxFont.texto(12, weight: .bold, relativeTo: .caption))
                     .padding(.horizontal, 10)
                     .padding(.vertical, 3)
                     .background(Color.white.opacity(0.22), in: Capsule())

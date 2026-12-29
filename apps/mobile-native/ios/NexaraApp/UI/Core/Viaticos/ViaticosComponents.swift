@@ -49,13 +49,13 @@ struct CampoImporte: View {
             ) {
                 HStack(spacing: 12) {
                     Text("$")
-                        .font(.system(size: 22, weight: .bold))
+                        .font(NxFont.fijo(size: 22, weight: .bold))
                         .foregroundStyle(NxColors.muted)
                         .frame(width: 20)
                         .accessibilityHidden(true)
                     TextField("", text: texto)
                         .keyboardType(.decimalPad)
-                        .font(.system(size: 22, weight: .bold))
+                        .font(NxFont.fijo(size: 22, weight: .bold))
                         .foregroundStyle(NxColors.fg)
                         .tint(NxColors.brand)
                         .multilineTextAlignment(.trailing)
@@ -110,7 +110,7 @@ struct ImporteLabel: View {
                 .font(NxType.labelMedium)
                 .foregroundStyle(NxColors.muted)
             Text(texto)
-                .font(.system(size: 22, weight: .bold))
+                .font(NxFont.fijo(size: 22, weight: .bold))
                 .foregroundStyle(tono == .neutral ? NxColors.fg : tono.fg)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
@@ -311,7 +311,7 @@ struct ChipLargoViatico: View {
 
     var body: some View {
         Text(texto)
-            .font(.system(size: 12, weight: .semibold))
+            .font(NxFont.fijo(size: 12, weight: .semibold))
             .foregroundStyle(tono.fg)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 10)

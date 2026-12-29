@@ -60,7 +60,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxAccesoCorto
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxFondoProfundo
-import mx.nexara.mobile.nativeapp.ui.theme.InterTight
+import mx.nexara.mobile.nativeapp.ui.theme.LetraNexara
 
 private val Slate: Color
     @Composable @ReadOnlyComposable get() = NxColors.Slate
@@ -114,7 +114,7 @@ fun AppLockScreen(
                     NxBaldosaLogo(36.dp, marino = true)
                     Text(
                         "NEXARA",
-                        fontFamily = InterTight,
+                        fontFamily = LetraNexara,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 3.6.sp,
@@ -135,7 +135,7 @@ fun AppLockScreen(
                     }
                     Text(
                         ActivaBiometriaReglas.saludoDeDesbloqueo(nombre, correo),
-                        fontFamily = InterTight,
+                        fontFamily = LetraNexara,
                         fontSize = 32.sp,
                         lineHeight = 34.sp,
                         fontWeight = FontWeight.Bold,

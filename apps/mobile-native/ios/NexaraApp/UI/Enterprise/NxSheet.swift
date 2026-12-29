@@ -298,7 +298,7 @@ struct NxSheet<Content: View>: View {
                     if cuidaLoEscrito && escrita.conAlgo { preguntaSalir = true } else { onCancel() }
                 } label: {
                     Text(cancelLabel)
-                        .font(Font.system(.body))
+                        .font(NxFont.texto(17, relativeTo: .body))
                         .foregroundStyle(NxColors.brandText)
                         .lineLimit(1)
                         .frame(minWidth: NxMetrics.minTap, minHeight: NxMetrics.minTap, alignment: .leading)
@@ -434,7 +434,7 @@ struct NxChoiceList<ID: Hashable>: View {
                 }
                 VStack(alignment: .leading, spacing: 1) {
                     Text(opcion.titulo)
-                        .font(Font.system(.subheadline, weight: elegida ? .semibold : .regular))
+                        .font(NxFont.texto(15, weight: elegida ? .semibold : .regular, relativeTo: .subheadline))
                         .foregroundStyle(elegida ? NxColors.brandText : NxColors.fg)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
@@ -597,7 +597,7 @@ struct NxPeriodNavigator: View {
                     .minimumScaleFactor(0.85)
                 if haySubtitulo {
                     Text(subtitulo ?? "")
-                        .font(Font.system(.caption))
+                        .font(NxFont.texto(12, relativeTo: .caption))
                         .foregroundStyle(NxColors.muted)
                         .lineLimit(1)
                 }
