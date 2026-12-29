@@ -769,7 +769,7 @@ jobs:
       # El bot commitea los PNG verificados directo en main (sin ramas ni PR) para que
       # se reciban con `git pull`, sin descargar artefactos.
       - name: Commit de las capturas en main
-        if: ${{ always() && steps.verificar.outputs.hay_capturas == 'true' }}
+        if: ${{ github.ref == 'refs/heads/main' && always() && steps.verificar.outputs.hay_capturas == 'true' }}
         env:
           # Con unas pantallas, o con el recorrido cortado, se agregan las que salieron y las demas se quedan.
           COMPLETAS: ${{ steps.capturar.outcome == 'success' && !inputs.pruebas }}

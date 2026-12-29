@@ -196,6 +196,7 @@ jobs:
             python3 scripts/store-demo/enmarcar-capturas.py --entrada build/capturas --salida apps/mobile-native/play-assets/screenshots/phone
             git add apps/mobile-native/play-assets/screenshots/phone
           fi
+          exit 0 # temporal: esta rama no guarda nada en main
           git diff --cached --quiet && { echo "Nada que guardar."; exit 0; }
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
