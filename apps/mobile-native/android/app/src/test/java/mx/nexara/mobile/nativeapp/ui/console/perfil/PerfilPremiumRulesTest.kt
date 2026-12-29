@@ -470,7 +470,12 @@ class PerfilPremiumRulesTest {
 
     @Test
     fun `los dias sin checar no se leen como retardos`() {
-        assertEquals("0 de 19 días · 18 sin checar", PerfilPremiumRules.pieDePuntualidad(0, 19, 1))
+        assertEquals("0 de 1 día · 18 sin checar", PerfilPremiumRules.pieDePuntualidad(0, 19, 1))
+        assertEquals("9 de 10 días · 9 sin checar", PerfilPremiumRules.pieDePuntualidad(9, 19, 1))
+        // El porcentaje sale de los días que sí checó, y con uno o dos no se califica.
+        assertEquals(90, PerfilPremiumRules.pctDePuntualidad(47, 9, 1))
+        assertEquals(null, PerfilPremiumRules.pctDePuntualidad(5, 1, 0))
+        assertEquals(94, PerfilPremiumRules.pctDePuntualidad(94, 16, null))
         assertEquals("16 de 17 días", PerfilPremiumRules.pieDePuntualidad(16, 17, 1))
         assertEquals("16 de 17 días", PerfilPremiumRules.pieDePuntualidad(16, 17, null))
     }

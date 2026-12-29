@@ -464,7 +464,10 @@ final class PerfilPremiumRulesTests: XCTestCase {
     }
 
     func testLosDiasSinChecarNoSeLeenComoRetardos() {
-        XCTAssertEqual(PerfilPremiumRules.pieDePuntualidad(.init(pct: 0, puntuales: 0, esperados: 19, retardos: 1)), "0 de 19 días · 18 sin checar")
+        XCTAssertEqual(PerfilPremiumRules.pieDePuntualidad(.init(pct: 0, puntuales: 0, esperados: 19, retardos: 1)), "0 de 1 día · 18 sin checar")
+        // El porcentaje sale de los días que sí checó, y con uno o dos no se califica.
+        XCTAssertEqual(PerfilPremiumRules.pctDePuntualidad(.init(pct: 47, puntuales: 9, esperados: 19, retardos: 1)), 90)
+        XCTAssertNil(PerfilPremiumRules.pctDePuntualidad(.init(pct: 5, puntuales: 1, esperados: 20, retardos: 0)))
         XCTAssertEqual(PerfilPremiumRules.pieDePuntualidad(.init(pct: 94, puntuales: 16, esperados: 17, retardos: 1)), "16 de 17 días")
     }
 }

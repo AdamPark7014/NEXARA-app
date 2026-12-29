@@ -92,11 +92,22 @@ enum PerfilPremiumRules {
         return resto == 0 ? "\(entero)" : "\(entero).\(resto)"
     }
 
-    /// «0 de 19 días» se leía como 19 retardos: los días sin checar se dicen aparte.
+    /// Con menos días checados que estos no se califica a nadie: un «100 %» o un «0 %» de un día no dice nada.
+    private static let diasParaCalificar = 3
+
+    /// La puntualidad es de los días que sí checó; los que no, se dicen aparte: «5 %» por 19 días sin checar acusaba de
+    /// llegar tarde a quien no llegó tarde.
     static func pieDePuntualidad(_ p: MiResumenMes.Puntualidad) -> String {
-        let base = "\(p.puntuales) de \(p.esperados) días"
-        let sinChecar = p.esperados - p.puntuales - p.retardos
+        let checados = p.puntuales + p.retardos
+        let base = "\(p.puntuales) de \(checados) \(checados == 1 ? "día" : "días")"
+        let sinChecar = p.esperados - checados
         return sinChecar > 0 ? "\(base) · \(sinChecar) sin checar" : base
+    }
+
+    /// El porcentaje a enseñar; `nil` = aún no hay con qué calificar.
+    static func pctDePuntualidad(_ p: MiResumenMes.Puntualidad) -> Int? {
+        let checados = p.puntuales + p.retardos
+        return checados < diasParaCalificar ? nil : porcentaje(Double(p.puntuales), Double(checados))
     }
 
     private static func porcentaje(_ parte: Double, _ todo: Double) -> Int {
@@ -136,7 +147,7 @@ enum PerfilPremiumRules {
         if let p = r.puntualidad {
             // Sin una sola hora registrada no hay puntualidad que medir: «0 %» acusaba a quien no checa.
             let sinChecadas = p.puntuales == 0 && (r.horas.map { $0.trabajadas <= 0 } ?? false)
-            if let pct = p.pct, !sinChecadas {
+            if let pct = pctDePuntualidad(p), !sinChecadas {
                 salida.append(
                     NumeroMes(
                         clave: "puntualidad",
@@ -152,7 +163,7 @@ enum PerfilPremiumRules {
                         clave: "puntualidad",
                         valor: "—",
                         titulo: "Puntualidad",
-                        pie: "aún sin días que medir",
+                        pie: !sinChecadas && p.puntuales + p.retardos > 0 ? pieDePuntualidad(p) : "aún sin días que medir",
                         fraccion: 0
                     )
                 )

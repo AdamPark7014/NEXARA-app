@@ -404,7 +404,7 @@ const SELECT_ASIGNACION = {
       creadoPorId: true,
       creador: { select: { id: true, nombre: true, avatarUrl: true } },
       project: { select: { title: true } },
-      client: { select: { name: true } },
+      client: { select: { name: true } }, clienteFinal: { select: { nombre: true } },
       activityEvidences: { select: { userId: true, status: true } },
       scheduleChanges: {
         orderBy: { createdAt: 'desc' },
@@ -1500,7 +1500,7 @@ export class MyActivitiesService {
         asignadaPor: a.creador ? { id: a.creador.id, nombre: a.creador.nombre, avatarUrl: a.creador.avatarUrl } : null,
         autoAsignada: a.creadoPorId === viewer.id,
         proyecto: a.project?.title ?? null,
-        cliente: a.client?.name ?? null,
+        cliente: a.client?.name ?? a.clienteFinal?.nombre ?? null,
         evidenceStatus: statusByUser.get(viewer.id) ?? null,
         deEscritorio: esDeEscritorio(a),
         orden: row.ordenEjecucion,
@@ -1667,7 +1667,7 @@ export class MyActivitiesService {
         creadoPorId: true,
         creador: { select: { id: true, nombre: true, avatarUrl: true } },
         project: { select: { title: true } },
-        client: { select: { name: true } },
+        client: { select: { name: true } }, clienteFinal: { select: { nombre: true } },
         activityEvidences: { select: { userId: true, status: true } },
         scheduleChanges: {
           orderBy: { createdAt: 'desc' as const },

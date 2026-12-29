@@ -148,6 +148,19 @@ enum InicioRules {
         return (i, steps.count)
     }
 
+    /// Bajo el título en Inicio: de quién es y para cuándo, «Colegio Montebello · entrega hoy 17:00». Sin ninguno, el folio.
+    static func dondeYCuando(_ a: MyActivityItem, ahora: Date = NxClock.now) -> String {
+        let cuando = yaEnviada(a) ? "" : ActividadesTexto.cuandoMx(a.fechaMaxima, ahora: ahora)
+        let texto = [lugar(a), cuando.isEmpty ? nil : "entrega \(cuando)"].compactMap { $0 }.joined(separator: " · ")
+        let final = texto.isEmpty ? (ActividadesTexto.limpio(a.anNumber) ?? "") : texto
+        return final.prefix(1).uppercased() + final.dropFirst()
+    }
+
+    /// «Cómo llegar» a la vista: solo antes de empezar, con lugar y si no es de escritorio. Después queda en «…».
+    static func comoLlegarALaVista(_ a: MyActivityItem, accion: Accion, conPunto: Bool) -> Bool {
+        accion.kind == .iniciar && a.deEscritorio != true && (conPunto || lugar(a) != nil)
+    }
+
     /// Cliente o proyecto: dónde es el trabajo.
     static func lugar(_ a: MyActivityItem) -> String? {
         ActividadesTexto.limpio(a.cliente) ?? ActividadesTexto.limpio(a.proyecto)

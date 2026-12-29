@@ -229,9 +229,9 @@ internal fun AhoraTarjeta(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    val secundaria = listOfNotNull(lugar, a.anNumber?.takeIf { it.isNotBlank() }).joinToString(" · ")
+                    val secundaria = InicioRules.dondeYCuando(a)
                     if (secundaria.isNotEmpty()) {
-                        Text(secundaria, style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(secundaria, style = MaterialTheme.typography.bodySmall, color = c.fg2, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 run {
@@ -336,7 +336,12 @@ internal fun AhoraTarjeta(
                 BotonPausar(onClick = onPausar, modifier = m)
             }
             // La principal y «Pausar» en la misma fila, a la altura del pulgar; con letra grande o acostado se apilan para que no se corten.
-            if (!pausable) {
+            if (!pausable && InicioRules.comoLlegarALaVista(a, accion, destino != null)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    principal(Modifier.weight(1f))
+                    BotonLlegar(lugar) { if (destino != null) comoLlegar(context, destino, lugar) else lugar?.let { abrirMapa(context, it) } }
+                }
+            } else if (!pausable) {
                 principal(Modifier.fillMaxWidth())
             } else if (horizontal || LocalDensity.current.fontScale >= 1.3f) {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) { principal(Modifier.fillMaxWidth()); pausar(Modifier.fillMaxWidth()) }
@@ -382,6 +387,24 @@ internal fun AhoraTarjeta(
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { info(); acciones() }
         }
+    }
+}
+
+/** «Cómo llegar» junto a «Iniciar»: un cuadro del alto del botón, a un toque, para quien todavía no sale al sitio. */
+@Composable
+private fun BotonLlegar(lugar: String?, onClick: () -> Unit) {
+    val c = NxTheme.colors
+    val forma = RoundedCornerShape(16.dp)
+    Box(
+        Modifier
+            .size(56.dp)
+            .clip(forma)
+            .background(c.sunken)
+            .border(1.dp, c.border, forma)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(Icons.Outlined.Navigation, contentDescription = "Cómo llegar a ${lugar ?: "la actividad"}", tint = c.brandText, modifier = Modifier.size(22.dp))
     }
 }
 

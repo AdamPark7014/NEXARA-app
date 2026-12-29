@@ -159,6 +159,17 @@ object InicioRules {
     fun lugar(a: MyActivityItemDto): String? =
         a.cliente?.trim()?.takeIf { it.isNotEmpty() } ?: a.proyecto?.trim()?.takeIf { it.isNotEmpty() }
 
+    /** Bajo el título en Inicio: de quién es y para cuándo, «Colegio Montebello · entrega hoy 17:00». Sin ninguno de los dos, el folio. */
+    fun dondeYCuando(a: MyActivityItemDto, ahora: java.time.Instant = mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj.ahora()): String {
+        val entrega = if (yaEnviada(a)) null else mx.nexara.mobile.nativeapp.ui.console.activities.EquipoEstado.cuandoMx(a.fechaMaxima, ahora).takeIf { it.isNotEmpty() }?.let { "entrega $it" }
+        val texto = listOfNotNull(lugar(a), entrega).joinToString(" · ")
+        return texto.ifEmpty { a.anNumber?.trim().orEmpty() }.replaceFirstChar { it.uppercaseChar() }
+    }
+
+    /** «Cómo llegar» a la vista: solo antes de empezar, con lugar y si no es de escritorio. Después queda en «…». */
+    fun comoLlegarALaVista(a: MyActivityItemDto, accion: Accion, conPunto: Boolean): Boolean =
+        accion.kind == AccionKind.INICIAR && a.deEscritorio != true && (conPunto || lugar(a) != null)
+
     /**
      * El único aviso de Inicio, por orden de urgencia: una actividad devuelta,
      * una que un jefe te pausó, una atrasada (semáforo rojo). Nada más: un aviso

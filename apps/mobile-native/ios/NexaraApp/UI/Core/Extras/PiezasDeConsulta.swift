@@ -286,8 +286,8 @@ struct SpinnerDeBoton: View {
 
 // MARK: - Campo de texto
 
-/// El fondo de todos los campos de iPhone (texto, importe, fecha y hora): relleno suave como los de Ajustes, y no el contorno
-/// con la etiqueta cortando el borde, que es de Android. El relleno deja pasar lo de atrás: sirve en tarjeta, hoja y pantalla.
+/// El fondo de todos los campos de iPhone (texto, importe, fecha y hora): blanco con filo, como el buscador y el acceso, y la
+/// etiqueta dentro. El relleno gris de antes se leía como campo apagado, igual que el botón que espera datos (29-12-2026).
 struct NxFondoDeCampo: ViewModifier {
     var enfocado = false
     var error = false
@@ -295,10 +295,10 @@ struct NxFondoDeCampo: ViewModifier {
     func body(content: Content) -> some View {
         let forma = RoundedRectangle(cornerRadius: NxRadius.campo, style: .continuous)
         content
-            .background(NxColors.campo.opacity(0.16), in: forma)
+            .background(NxColors.card, in: forma)
             .overlay {
                 forma.strokeBorder(
-                    error ? NxColors.danger : (enfocado ? NxColors.brand : NxColors.border),
+                    error ? NxColors.danger : (enfocado ? NxColors.brand : NxColors.campo),
                     lineWidth: enfocado || error ? 1.5 : 1
                 )
             }

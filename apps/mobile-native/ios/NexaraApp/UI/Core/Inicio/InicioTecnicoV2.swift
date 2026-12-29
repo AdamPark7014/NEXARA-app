@@ -178,12 +178,14 @@ private struct InicioAhoraContenido: View {
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
-                    let secundaria = ActividadesPremiumReglas.clienteYFolio(item)
+                    let secundaria = InicioRules.dondeYCuando(item)
                     if !secundaria.isEmpty {
                         Text(secundaria)
                             .font(NxV2Type.secundario)
-                            .foregroundStyle(NxColors.muted)
-                            .lineLimit(1)
+                            .foregroundStyle(NxColors.fg2)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -267,7 +269,11 @@ private struct InicioAhoraContenido: View {
         } else {
             HStack(spacing: 8) {
                 botonPrincipal(acciones.principal)
-                if acciones.pausar { botonPausar.frame(width: 116) }
+                if acciones.pausar {
+                    botonPausar.frame(width: 116)
+                } else if InicioRules.comoLlegarALaVista(item, accion: acciones.principal.accion, conPunto: destino != nil) {
+                    botonLlegar
+                }
             }
         }
     }
@@ -312,6 +318,34 @@ private struct InicioAhoraContenido: View {
         .accessibilityIdentifier("inicio-ahora-pausar")
     }
 
+    private func abrirMapa() {
+        if let destino {
+            InicioMapaIndicaciones.abrir(punto: destino.punto, nombre: lugar ?? destino.direccion)
+        } else if let url = urlMapa {
+            openURL(url)
+        }
+    }
+
+    /// «Cómo llegar» junto a «Iniciar»: a un toque, para quien todavía no sale al sitio.
+    private var botonLlegar: some View {
+        Button {
+            NxHaptics.tick()
+            abrirMapa()
+        } label: {
+            Image(systemName: "location.fill")
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(NxColors.brandText)
+                .frame(width: 56)
+                .frame(minHeight: NxProfundidad.botonAlto)
+                .background(NxColors.sunken, in: RoundedRectangle(cornerRadius: NxRadius.boton, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: NxRadius.boton, style: .continuous).strokeBorder(NxColors.border, lineWidth: 1))
+                .contentShape(RoundedRectangle(cornerRadius: NxRadius.boton, style: .continuous))
+        }
+        .buttonStyle(NxPressableStyle())
+        .accessibilityLabel("Cómo llegar a \(lugar ?? "la actividad")")
+        .accessibilityIdentifier("inicio-ahora-llegar")
+    }
+
     /// «…» de la cabecera: lo que se usa de vez en cuando.
     private var menuMas: some View {
         Menu {
@@ -323,13 +357,7 @@ private struct InicioAhoraContenido: View {
                 }
             }
             if destino != nil || urlMapa != nil {
-                Button {
-                    if let destino {
-                        InicioMapaIndicaciones.abrir(punto: destino.punto, nombre: lugar ?? destino.direccion)
-                    } else if let url = urlMapa {
-                        openURL(url)
-                    }
-                } label: {
+                Button(action: abrirMapa) {
                     Label("Cómo llegar", systemImage: "location.fill")
                 }
             }

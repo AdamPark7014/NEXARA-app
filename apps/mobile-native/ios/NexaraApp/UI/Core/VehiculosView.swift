@@ -54,6 +54,10 @@ struct VehiculosView: View {
     @State private var porRevisar: Int?
     /// La unidad libre que se tocó: sus acciones («Registrar salida», «Solicitar») salen en una hoja de acciones (Ola 2).
     @State private var elegida: VehiculoFlota?
+    /// Se quiso cargar gasolina sin traer unidad: se elige ahí mismo en cuál se sale.
+    @State private var gasolinaSinSalida = false
+    /// Préstamos que esta persona autoriza y ya salen arriba, en «Te toca decidir».
+    @State private var porDecidir = 0
     /// Lo que se busca con la lupa del título (solo con una flota grande).
     @State private var consulta = ""
 
@@ -93,16 +97,41 @@ struct VehiculosView: View {
         }
     }
 
+    private func salir(en vehiculo: VehiculoFlota) {
+        abrirChecklist(ChecklistRequest(
+            accion: .salida(asignacion: vehiculo.id, inventario: true),
+            vehiculo: vehiculo.titulo,
+            odometroInicio: nil,
+            vehiculoId: vehiculo.id
+        ))
+    }
+
+    /// «Cargar gasolina» sin unidad afuera: la apartada para ti y las libres; sin ninguna, pedir una.
+    @ViewBuilder
+    private var enCualVas: some View {
+        let libres = disponibles.filter { !apartada($0) }
+        if let activa = datos.activa, activa.requiereSalida {
+            Button(activa.vehiculo?.titulo ?? "El que tienes apartado") {
+                abrirChecklist(ChecklistRequest(
+                    accion: .salida(asignacion: activa.id, inventario: activa.esInventario),
+                    vehiculo: activa.vehiculo?.titulo ?? "Vehículo",
+                    odometroInicio: nil,
+                    vehiculoId: activa.vehiculo?.id
+                ))
+            }
+        }
+        ForEach(libres) { unidad in
+            Button(unidad.titulo) { salir(en: unidad) }
+        }
+        if libres.isEmpty, datos.activa == nil, !datos.flotilla.isEmpty {
+            Button("Pedir vehículo") { pidiendo = PedirVehiculo(vehiculoId: nil) }
+        }
+        Button("Cancelar", role: .cancel) {}
+    }
+
     @ViewBuilder
     private func opcionesDe(_ vehiculo: VehiculoFlota) -> some View {
-        Button(FlotillaRules.accionRegistrarSalida) {
-            abrirChecklist(ChecklistRequest(
-                accion: .salida(asignacion: vehiculo.id, inventario: true),
-                vehiculo: vehiculo.titulo,
-                odometroInicio: nil,
-                vehiculoId: vehiculo.id
-            ))
-        }
+        Button(FlotillaRules.accionRegistrarSalida) { salir(en: vehiculo) }
         if !laPediste(vehiculo) {
             Button("Pedir para otro día") { pidiendo = PedirVehiculo(vehiculoId: vehiculo.id) }
         }
@@ -175,6 +204,11 @@ struct VehiculosView: View {
         // Al volver de «Revisión» el recuento ya cambió.
         .onAppear { Task { await cargarPorRevisar() } }
         .avisoSnackbar($mensaje)
+        .confirmationDialog(GasolinaRules.sinUnidadTitulo, isPresented: $gasolinaSinSalida, titleVisibility: .visible) {
+            enCualVas
+        } message: {
+            Text(GasolinaRules.sinUnidad)
+        }
         // Las dos son `NxSheet` (la hoja única): el «Cancelar» lo pone la hoja y pregunta antes de tirar fotos.
         // Con la captura guiada prendida, salida y regreso van por sus 5 pasos; apagada, el check list de siempre.
         .sheet(item: $checklist) { req in
@@ -282,7 +316,8 @@ struct VehiculosView: View {
                             onOpenActivity: { _ in },
                             onOpenAprobaciones: nil,
                             solo: .vehiculos,
-                            onDecidida: { Task { await cargar() } }
+                            onDecidida: { Task { await cargar() } },
+                            onCuantas: { porDecidir = $0 }
                         )
                         RevisionVehiculosAcceso(porRevisar: porRevisar)
                     }
@@ -318,8 +353,9 @@ struct VehiculosView: View {
                     let libres = disponibles.filter { !apartada($0) }.count
                     let libresVistas = disponiblesVisibles.filter { !apartada($0) }
                     // La que pediste tú ya está en «Lo que sigue», con su «Cancelar».
-                    // Y quien revisa las tiene arriba, en «Te toca decidir»: cada unidad sale una vez.
-                    let pedidasVistas = muestraRevision ? [] : disponiblesVisibles.filter { apartada($0) && !laPediste($0) }
+                    // Y quien las autoriza las tiene arriba, en «Te toca decidir»: cada unidad sale una vez. Revisar no es
+                    // autorizar: a quien solo revisa no le llega la decisión, y la unidad desaparecía de la pantalla.
+                    let pedidasVistas = muestraRevision && porDecidir > 0 ? [] : disponiblesVisibles.filter { apartada($0) && !laPediste($0) }
                     VStack(alignment: .leading, spacing: 8) {
                         NxTituloConLupa(
                             titulo: "Disponibles · \(libres)",
@@ -561,7 +597,7 @@ struct VehiculosView: View {
         guard GasolinaRules.cargarAlAbrir, error == nil else { return }
         GasolinaRules.cargarAlAbrir = false
         guard let activa = datos.activa, let req = GasolinaRequest(activa) else {
-            mensaje = GasolinaRules.sinUnidad
+            gasolinaSinSalida = true
             return
         }
         gasolina = req

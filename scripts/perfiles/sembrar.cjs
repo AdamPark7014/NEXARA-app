@@ -167,14 +167,16 @@ async function jornada() {
   }, `asignar «${titulo}»`);
   // Lo de escritorio va con su tipo, como al asignar desde la app: sin él, conciliar gastos pedía fotos de cada equipo.
   const OFICINA = { tipoClave: 'operativo.oficina', coreKind: 'administrativa', ticketType: 'OTRO', ticketTypeCustom: 'ADMINISTRATIVA', indicaciones: 'Dejarlo listo hoy y avisar si falta algo.', evidencePhotoRequired: undefined };
-  const revisada = await asigna('operaciones', 'qa.campo', 'Instalar 4 cámaras en el acceso', 2);
-  const grabador = await asigna('operaciones', 'qa.campo', 'Configurar el grabador', 3);
-  const corriendo = await asigna('operaciones', 'qa.campo2', 'Canalizar el pasillo B', 2);
-  const enlace = await asigna('operaciones', 'qa.soporte', 'Revisar el enlace del Plantel Norte', 3);
+  // El trabajo de obra va en su proyecto, como en la vida real: sin él, el Inicio no decía de qué cliente es ni a dónde ir.
+  const OBRA = (tipoClave, coreKind, ticketType, ticketTypeCustom, mas = {}) => ({ projectId: proyectoId, tipoClave, coreKind, ticketType, ticketTypeCustom, ...mas });
+  const revisada = await asigna('operaciones', 'qa.campo', 'Instalar 4 cámaras en el acceso', 2, OBRA('proyectos.instalacion', 'obra', 'INSTALACION'));
+  const grabador = await asigna('operaciones', 'qa.campo', 'Configurar el grabador', 3, OBRA('proyectos.configuracion', 'proyecto', 'OTRO', 'Configuración y soporte remoto'));
+  const corriendo = await asigna('operaciones', 'qa.campo2', 'Canalizar el pasillo B', 2, OBRA('proyectos.cableado', 'obra', 'INSTALACION'));
+  const enlace = await asigna('operaciones', 'qa.soporte', 'Revisar el enlace del Plantel Norte', 3, OBRA('proyectos.correccion', 'proyecto', 'OTRO', 'Corrección o soporte'));
   await asigna('direccion.operaciones', 'operaciones', 'Revisar material de la semana', 3, OFICINA);
-  await asigna('direccion.operaciones', 'qa.arquitecto', 'Levantamiento del Plantel Norte', 3, { indicaciones: 'Medir recorridos y ubicar cada cámara.' });
+  await asigna('direccion.operaciones', 'qa.arquitecto', 'Levantamiento del Plantel Norte', 3, OBRA('proyectos.levantamiento', 'proyecto', 'OTRO', 'Levantamiento', { indicaciones: 'Medir recorridos y ubicar cada cámara.' }));
   await asigna('gerencia', 'direccion.operaciones', 'Plan de trabajo de mañana', 3, OFICINA);
-  await asigna('gerencia', 'qa.diseno', 'Lámina de accesos para el cliente', 3, { ...OFICINA, indicaciones: 'Una lámina por acceso, con medidas.' });
+  await asigna('gerencia', 'qa.diseno', 'Lámina de accesos para el cliente', 3, OBRA('proyectos.planos', 'proyecto', 'OTRO', 'Diseño, CAD y memoria técnica', { indicaciones: 'Una lámina por acceso, con medidas.', evidencePhotoRequired: undefined }));
   await asigna('direccion.operaciones', 'administracion.ventas', 'Cotizar accesos del Colegio Montebello', 3, { ...OFICINA, indicaciones: 'Con el precio de esta semana.' });
   await asigna('gerencia', 'finanzas', 'Conciliar gastos de la semana', 3, { ...OFICINA, indicaciones: 'Cada gasto con su comprobante.' });
 

@@ -236,6 +236,8 @@ struct TeTocaDecidirSuelta: View {
     var solo: ClaveDecision? = nil
     /// Se decidió algo: la frase y la cifra del saludo se releen.
     var onDecidida: () -> Void = {}
+    /// Cuántas de esas hay por decidir: quien pinta lo mismo abajo no lo repite.
+    var onCuantas: (Int) -> Void = { _ in }
 
     @StateObject private var modelo = TeTocaDecidirModelo()
     @Environment(\.scenePhase) private var scenePhase
@@ -255,11 +257,16 @@ struct TeTocaDecidirSuelta: View {
             .padding(.bottom, solo == nil ? 0 : NxSpacing.sectionGap)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .onChange(of: cuantas, initial: true) { _, n in onCuantas(n) }
         .task { await modelo.cargar() }
         .onChange(of: scenePhase) { _, fase in
             if fase == .active { Task { await modelo.refrescar() } }
         }
         .refreshOnModels(TeTocaDecidirModelo.modelos) { await modelo.cargar() }
+    }
+
+    private var cuantas: Int {
+        modelo.grupos.filter { solo == nil || $0.clave == solo }.reduce(0) { $0 + $1.elementos.count }
     }
 
     /// Qué puede abrir «Revisar» según las pantallas que tiene esta persona.

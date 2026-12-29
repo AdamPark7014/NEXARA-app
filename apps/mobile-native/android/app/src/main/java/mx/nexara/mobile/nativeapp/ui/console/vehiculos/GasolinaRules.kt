@@ -15,7 +15,8 @@ object GasolinaRules {
     /** El acceso «Cargar gasolina» de Inicio: Vehículos abre directo la carga de la unidad que traes. */
     var cargarAlAbrir: Boolean = false
 
-    const val SIN_UNIDAD = "Primero registra la salida del vehículo; después cargas la gasolina"
+    const val SIN_UNIDAD_TITULO = "¿En qué vehículo vas?"
+    const val SIN_UNIDAD = "Primero registra la salida; después cargas la gasolina."
 
     /** Lo que mide el rendimiento de una carga anterior. */
     data class CargaPrevia(val odometro: Int, val litros: Double, val tanqueLleno: Boolean)

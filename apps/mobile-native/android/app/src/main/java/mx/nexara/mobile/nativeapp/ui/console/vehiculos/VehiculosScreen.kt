@@ -1,6 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.vehiculos
 
 import mx.nexara.mobile.nativeapp.ui.console.inicio.TeTocaDecidirSuelta
+import mx.nexara.mobile.nativeapp.ui.console.inicio.TeTocaDecidirViewModel
 import mx.nexara.mobile.nativeapp.ui.console.aprobaciones.DecisionesRules
 import mx.nexara.mobile.nativeapp.ui.console.util.con
 import mx.nexara.mobile.nativeapp.ui.console.util.NxRenglonFicha
@@ -152,6 +153,8 @@ fun VehiculosScreen(
     } else {
         null
     }
+    /** Se quiso cargar gasolina sin traer unidad: se elige ahí mismo en cuál se sale. */
+    var gasolinaSinSalida by remember { mutableStateOf(false) }
     var dandoDeAlta by remember { mutableStateOf(false) }
     var asignando by remember { mutableStateOf(false) }
     /** El préstamo que se ve de cerca (quien gestiona). */
@@ -177,7 +180,7 @@ fun VehiculosScreen(
         GasolinaRules.cargarAlAbrir = false
         val activa = state.activa?.takeIf { it.pideDevolucion }
         val unidad = activa?.vehiculo?.id?.takeIf { it > 0 }
-        if (activa != null && unidad != null) vm.abrirGasolina(unidad, nombreDe(activa), activa.prestamoDeGasolina()) else vm.avisar(GasolinaRules.SIN_UNIDAD)
+        if (activa != null && unidad != null) vm.abrirGasolina(unidad, nombreDe(activa), activa.prestamoDeGasolina()) else gasolinaSinSalida = true
     }
 
     // El acceso «Pedir vehículo» de Inicio abre la hoja, no la lista.
@@ -280,6 +283,40 @@ fun VehiculosScreen(
             soltando = null
         },
     )
+    if (gasolinaSinSalida) {
+        val apartadaTuya = state.activa?.takeIf { it.pideSalida }
+        val libresYa = state.disponibles.filter { it.pedidaPorOtro != true && !PrestamosRules.tieneSolicitudPendiente(it, state.solicitudes) }
+        val salir: (FlujoChecklist) -> Unit = { gasolinaSinSalida = false; vm.abrirChecklist(it) }
+        val pedir = { gasolinaSinSalida = false; pidiendo = PedirVehiculo(null) }
+        val hayEnCual = apartadaTuya != null || libresYa.isNotEmpty()
+        NxSheet(
+            onDismiss = { gasolinaSinSalida = false },
+            titulo = if (hayEnCual) GasolinaRules.SIN_UNIDAD_TITULO else "No traes vehículo",
+            subtitulo = if (hayEnCual) GasolinaRules.SIN_UNIDAD else "Hoy no hay ninguno libre: pide uno con fecha.",
+            etiquetaAccion = if (hayEnCual || state.flotilla.isEmpty()) null else "Pedir vehículo",
+            onAccion = if (hayEnCual || state.flotilla.isEmpty()) null else pedir,
+            etiquetaCancelar = "Cancelar",
+        ) {
+            if (hayEnCual) NxGrupo {
+                apartadaTuya?.let { a ->
+                    NxFila(
+                        principal = nombreDe(a),
+                        secundario = "Apartado para ti",
+                        onClick = { salir(FlujoChecklist(id = a.id ?: 0L, vehiculo = nombreDe(a), devolucion = false, inventario = a.esInventario)) },
+                        separador = libresYa.isNotEmpty(),
+                    )
+                }
+                libresYa.forEachIndexed { i, v ->
+                    NxFila(
+                        principal = v.nombre?.takeIf { it.isNotBlank() } ?: v.etiqueta(),
+                        secundario = v.placas,
+                        onClick = { salir(FlujoChecklist(id = v.id ?: 0L, vehiculo = v.etiqueta(), devolucion = false, inventario = true)) },
+                        separador = i < libresYa.lastIndex,
+                    )
+                }
+            }
+        }
+    }
     val tarjeta: @Composable (AsignacionActivaDto) -> Unit = { activa ->
         AsignacionActivaCard(
             activa = activa,
@@ -395,8 +432,10 @@ fun VehiculosScreen(
     val libres = state.disponibles.count { !apartada(it) }
     val (conDuenio, libresVistas) = disponiblesVistos.partition(apartada)
     // La que pediste tú ya está en «Lo que sigue», con su «Cancelar».
-    // Y quien revisa las tiene arriba, en «Te toca decidir»: cada unidad sale una vez.
-    val pedidasVistas = if (puedeRevisar) emptyList() else conDuenio.filterNot { PrestamosRules.tieneSolicitudPendiente(it, state.solicitudes) }
+    // Y quien las autoriza las tiene arriba, en «Te toca decidir»: cada unidad sale una vez. Revisar no es autorizar: a quien
+    // solo revisa el servidor no le manda la decisión, y la unidad desaparecía de la pantalla.
+    val arribaPorDecidir = puedeRevisar && viewModel<TeTocaDecidirViewModel>().state.collectAsState().value.grupos.any { it.clave == DecisionesRules.Clave.VEHICULOS && it.elementos.isNotEmpty() }
+    val pedidasVistas = if (arribaPorDecidir) emptyList() else conDuenio.filterNot { PrestamosRules.tieneSolicitudPendiente(it, state.solicitudes) }
 
     NxScreenScaffold(isRefreshing = state.refreshing, onRefresh = { vm.load(refresh = true) }) {
         AccionesDeVehiculos(

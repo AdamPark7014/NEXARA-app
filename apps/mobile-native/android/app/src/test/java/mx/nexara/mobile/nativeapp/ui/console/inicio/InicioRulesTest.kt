@@ -48,6 +48,19 @@ class InicioRulesTest {
     )
 
     @Test
+    fun `la tarjeta dice de quien es y para cuando y ensena como llegar antes de empezar`() {
+        val ahora = java.time.Instant.parse("2026-12-29T17:00:00Z")
+        val obra = act(1, cliente = "Colegio Montebello").copy(anNumber = "AN-0156", fechaMaxima = "2026-12-29T23:00:00Z")
+        assertEquals("Colegio Montebello · entrega hoy 17:00", InicioRules.dondeYCuando(obra, ahora))
+        assertEquals("Entrega hoy 17:00", InicioRules.dondeYCuando(obra.copy(cliente = null), ahora))
+        assertEquals("AN-0156", InicioRules.dondeYCuando(obra.copy(cliente = null, fechaMaxima = null), ahora))
+        val iniciar = InicioRules.Accion(AccionKind.INICIAR, "Iniciar", tab = null)
+        assertTrue(InicioRules.comoLlegarALaVista(obra, iniciar, conPunto = false))
+        assertEquals(false, InicioRules.comoLlegarALaVista(obra.copy(deEscritorio = true), iniciar, conPunto = false))
+        assertEquals(false, InicioRules.comoLlegarALaVista(obra.copy(cliente = null), iniciar, conPunto = false))
+    }
+
+    @Test
     fun laDeAhoraEsLaQueTieneElRelojCorriendo() {
         val open = listOf(act(1), act(2, enCurso = true, estatus = "En Proceso"), act(3))
         assertEquals(2L, InicioRules.actividadActual(open)?.id)

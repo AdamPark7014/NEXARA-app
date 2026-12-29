@@ -28,6 +28,16 @@ final class InicioTecnicoV2Tests: XCTestCase {
 
     // MARK: La actividad «de ahora»
 
+    func testDiceDeQuienEsYParaCuandoYComoLlegarAntesDeEmpezar() throws {
+        let ahora = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-12-29T17:00:00Z"))
+        let obra = try actividad(["cliente": "Colegio Montebello", "fechaMaxima": "2026-12-29T23:00:00Z", "anNumber": "AN-0156"])
+        XCTAssertEqual(InicioRules.dondeYCuando(obra, ahora: ahora), "Colegio Montebello · entrega hoy 17:00")
+        XCTAssertEqual(InicioRules.dondeYCuando(try actividad(["anNumber": "AN-0156"]), ahora: ahora), "AN-0156")
+        let iniciar = InicioRules.Accion(kind: .iniciar, label: "Iniciar", tab: nil)
+        XCTAssertTrue(InicioRules.comoLlegarALaVista(obra, accion: iniciar, conPunto: false))
+        XCTAssertFalse(InicioRules.comoLlegarALaVista(try actividad(["cliente": "Colegio", "deEscritorio": true]), accion: iniciar, conPunto: false))
+    }
+
     func testLaYaEnviadaDejaElLugarALaQueSigue() throws {
         let enviada = try actividad(["id": 1, "evidenceStatus": "COMPLETED", "inicioRealAt": "2026-12-25T15:00:00Z"])
         let segunda = try actividad(["id": 2]), tercera = try actividad(["id": 3])

@@ -89,10 +89,26 @@ object PerfilPremiumRules {
         else String.format(Locale.forLanguageTag("es-MX"), "%.1f", redondeado)
     }
 
-    /** «0 de 19 días» se leía como 19 retardos: los días sin checar se dicen aparte. Sin el dato de retardos, como antes. */
+    /** Con menos días checados que estos no se califica a nadie: un «100 %» o un «0 %» de un día no dice nada. */
+    private const val DIAS_PARA_CALIFICAR = 3
+
+    /**
+     * La puntualidad es de los días que sí checó; los que no, se dicen aparte: «5 %» por 19 días sin checar acusaba de
+     * llegar tarde a quien no llegó tarde. Sin el dato de retardos (servidor viejo), como venga.
+     */
     fun pieDePuntualidad(puntuales: Int, esperados: Int, retardos: Int?): String {
-        val sinChecar = if (retardos == null) 0 else (esperados - puntuales - retardos).coerceAtLeast(0)
-        return if (sinChecar == 0) "$puntuales de $esperados días" else "$puntuales de $esperados días · $sinChecar sin checar"
+        if (retardos == null) return "$puntuales de $esperados días"
+        val checados = puntuales + retardos
+        val sinChecar = (esperados - checados).coerceAtLeast(0)
+        val base = "$puntuales de $checados ${if (checados == 1) "día" else "días"}"
+        return if (sinChecar == 0) base else "$base · $sinChecar sin checar"
+    }
+
+    /** El porcentaje a enseñar; `null` = aún no hay con qué calificar. */
+    fun pctDePuntualidad(pct: Int?, puntuales: Int, retardos: Int?): Int? {
+        if (retardos == null) return pct
+        val checados = puntuales + retardos
+        return if (checados < DIAS_PARA_CALIFICAR) null else porcentaje(puntuales.toDouble(), checados.toDouble())
     }
 
     fun numeros(r: MiResumenMesDto): List<NumeroMes> {
@@ -114,9 +130,11 @@ object PerfilPremiumRules {
         }
         r.puntualidad?.let { p ->
             // Sin una sola hora registrada no hay puntualidad que medir: «0 %» acusaba a quien no checa.
-            val pct = p.pct.takeUnless { (p.puntuales ?: 0) == 0 && r.horas != null && (r.horas.trabajadas ?: 0.0) <= 0.0 }
+            val sinChecadas = (p.puntuales ?: 0) == 0 && r.horas != null && (r.horas.trabajadas ?: 0.0) <= 0.0
+            val pct = if (sinChecadas) null else pctDePuntualidad(p.pct, p.puntuales ?: 0, p.retardos)
             salida += if (pct == null) {
-                NumeroMes("puntualidad", "—", "Puntualidad", "aún sin días que medir", 0f)
+                val hayDias = !sinChecadas && p.retardos != null && (p.puntuales ?: 0) + p.retardos > 0
+                NumeroMes("puntualidad", "—", "Puntualidad", if (hayDias) pieDePuntualidad(p.puntuales ?: 0, p.esperados ?: 0, p.retardos) else "aún sin días que medir", 0f)
             } else {
                 NumeroMes(
                     "puntualidad", "$pct%", "Puntualidad",

@@ -9,7 +9,8 @@ import Foundation
 enum GasolinaRules {
     /// El acceso «Cargar gasolina» de Inicio: Vehículos abre directo la carga de la unidad que traes.
     @MainActor static var cargarAlAbrir = false
-    static let sinUnidad = "Primero registra la salida del vehículo; después cargas la gasolina"
+    static let sinUnidadTitulo = "¿En qué vehículo vas?"
+    static let sinUnidad = "Primero registra la salida; después cargas la gasolina."
 
     /// Lo que mide el rendimiento de una carga anterior.
     struct CargaPrevia: Hashable {
