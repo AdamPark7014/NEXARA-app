@@ -110,6 +110,7 @@ struct PedirDiasView: View {
                     minimo: que == .incapacidad ? nil : AttendanceClock.dayString(NxClock.now)
                 )
                 if !fechas.isEmpty { Nota(texto: AusenciasReglas.enPalabras(fechas)) }
+                if que != .incapacidad, let aviso = AusenciasReglas.avisoDeDomingo(fechas) { Nota(texto: aviso) }
                 if que == .horas { HorasView(horas: $horas, habilitado: !modelo.enviando) }
                 if que == .horas || que == .dia {
                     OpcionesEnChips(opciones: [(valor: true, texto: "Con goce"), (valor: false, texto: "Sin goce")], elegida: conGoce) {

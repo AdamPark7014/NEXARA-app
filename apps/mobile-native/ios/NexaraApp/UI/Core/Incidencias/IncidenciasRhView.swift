@@ -37,6 +37,7 @@ private struct GrupoDeIncidencias: View {
     let titulo: String?
     let filas: [IncidenciaFila]
     let propias: Bool
+    var conDia = true
     let onAbrir: (Int) -> Void
 
     var body: some View {
@@ -56,7 +57,7 @@ private struct GrupoDeIncidencias: View {
 
     private func renglon(_ f: IncidenciaFila) -> String {
         var partes: [String] = propias ? [] : [f.titulo ?? ""]
-        partes.append(IncidenciasRhReglas.cuando(f.fecha, hoy: NxHoraMexico.hoy()))
+        if conDia { partes.append(IncidenciasRhReglas.cuando(f.fecha, hoy: NxHoraMexico.hoy())) }
         if f.situacion?.clave == IncidenciasRhReglas.porDecidir {
             if propias, f.versionPedida == true, f.conVersion != true { partes.append("Piden tu versión") }
             if !propias, f.conVersion == true { partes.append("Ya contó su versión") }
@@ -155,8 +156,8 @@ struct TableroDeIncidenciasView: View {
                     systemImage: CoreExtraModule.usuarios.systemImage
                 )
             } else {
-                ForEach(IncidenciasRhReglas.grupos(filas, autoriza: tablero.acceso?.autoriza == true, yo: tablero.acceso?.yo), id: \.titulo) { g in
-                    GrupoDeIncidencias(titulo: g.titulo, filas: g.filas, propias: false) { abierta = IncidenciaAbierta(id: $0) }
+                ForEach(IncidenciasRhReglas.grupos(filas, autoriza: tablero.acceso?.autoriza == true, yo: tablero.acceso?.yo).flatMap { IncidenciasRhReglas.porDia($0, hoy: NxHoraMexico.hoy()) }, id: \.titulo) { g in
+                    GrupoDeIncidencias(titulo: g.titulo, filas: g.filas, propias: false, conDia: g.conDia) { abierta = IncidenciaAbierta(id: $0) }
                 }
             }
         } else {

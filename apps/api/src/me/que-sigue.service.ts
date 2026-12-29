@@ -17,6 +17,7 @@ import {
   MAX_SUGERENCIAS,
   normalizarTitulo,
   planDeSugerencia,
+  sugerenciaDeCobrar,
   sugerenciaDeDeposito,
   sugerenciaDeTimbrar,
   sugerenciasDeCoordinacion,
@@ -250,8 +251,19 @@ export class QueSigueService {
     }
     if (area === 'contabilidad') {
       return this.seguro([] as Sugerencia[], async () => {
-        const s = sugerenciaDeTimbrar(await this.prisma.invoice.count({ where: { companyId, deletedAt: null, isCancelled: false, type: 'ACCOUNTS_RECEIVABLE', status: 'DRAFT' } }));
-        return s ? [s] : [];
+        const base = { companyId, deletedAt: null, isCancelled: false, type: 'ACCOUNTS_RECEIVABLE' as const };
+        const [porTimbrar, vencidas] = await Promise.all([
+          this.prisma.invoice.count({ where: { ...base, status: 'DRAFT' } }),
+          // Las mismas vencidas que cuenta Facturación: sin notas de crédito.
+          this.prisma.invoice.findMany({
+            where: { ...base, NOT: { cfdiRelationType: '01', cfdiRelatedUuids: { not: null } }, status: { in: ['SENT', 'PARTIALLY_PAID', 'OVERDUE'] }, dueDate: { lt: workDateColumn(ahora) } },
+            orderBy: { dueDate: 'asc' },
+            take: 500,
+            select: { totalAmount: true, paidAmount: true, currency: true, client: { select: { name: true } } },
+          }),
+        ]);
+        const cobrar = sugerenciaDeCobrar(vencidas.map((f) => ({ cliente: f.client?.name ?? null, falta: Number(f.totalAmount) - Number(f.paidAmount), moneda: f.currency })));
+        return [cobrar, sugerenciaDeTimbrar(porTimbrar)].filter((s): s is Sugerencia => s !== null);
       });
     }
     return [];

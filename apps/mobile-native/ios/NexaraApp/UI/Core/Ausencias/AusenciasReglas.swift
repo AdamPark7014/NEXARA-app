@@ -137,6 +137,14 @@ enum AusenciasReglas {
         enRangos(fechas).map { rangoCorto($0.desde, $0.hasta) }.joined(separator: ", ")
     }
 
+    /// Un domingo casi nunca se trabaja: se avisa, no se impide (hay quien sí tiene turno).
+    static func avisoDeDomingo(_ fechas: Set<String>) -> String? {
+        let domingos = fechas.filter { HorariosReglas.sumar(HorariosReglas.lunes($0), 6) == $0 }.sorted()
+        guard let primero = domingos.first else { return nil }
+        let cual = domingos.count == 1 ? "El \(rangoCorto(primero, primero)) es domingo" : "Elegiste \(domingos.count) domingos"
+        return cual + ": si no te toca trabajar, no hace falta pedirlo."
+    }
+
     static func cuantos(_ n: Int) -> String { n == 1 ? "1 día" : "\(n) días" }
 
     static func personas(_ n: Int) -> String { n == 1 ? "1 persona" : "\(n) personas" }

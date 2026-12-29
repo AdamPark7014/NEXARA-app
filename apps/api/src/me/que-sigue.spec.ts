@@ -10,6 +10,7 @@ import {
   normalizarTitulo,
   planDeSugerencia,
   sugerenciaDeDeposito,
+  sugerenciaDeCobrar,
   sugerenciaDeTimbrar,
   sugerenciasDeCoordinacion,
   sugerenciaParaAviso,
@@ -227,6 +228,15 @@ describe('lo que espera a cada puesto', () => {
     ]);
     expect(sugerenciasDeCoordinacion({ salen: 0, fuera: 1, tarde: 0, sinComprobar: [] })).toMatchObject([{ titulo: '1 vehículo anda fuera', detalle: null }]);
     expect(sugerenciasDeCoordinacion({ salen: 0, fuera: 0, tarde: 0, sinComprobar: [{ persona: 'Ana Solís', falta: 260 }] })).toMatchObject([{ titulo: 'Ana Solís debe tickets', detalle: 'Ya se depositó · faltan $260' }]);
+  });
+
+  it('a la contadora, lo vencido sin cobrar, sin sumar monedas distintas', () => {
+    const f = (cliente: string | null, falta: number, moneda = 'MXN') => ({ cliente, falta, moneda });
+    expect(sugerenciaDeCobrar([])).toBeNull();
+    expect(sugerenciaDeCobrar([f('Acme', 0)])).toBeNull();
+    expect(sugerenciaDeCobrar([f('Acme', 1160)])).toMatchObject({ titulo: '1 factura vencida sin cobrar', detalle: 'Acme · faltan $1,160', href: '/erp/invoicing' });
+    expect(sugerenciaDeCobrar([f('Acme', 1000), f('Beta', 500)])).toMatchObject({ titulo: '2 facturas vencidas sin cobrar', detalle: '2 clientes · faltan $1,500' });
+    expect(sugerenciaDeCobrar([f('Acme', 1000), f('Acme', 500, 'USD')])?.detalle).toBe('Acme');
   });
 
   it('a la contadora, lo que falta timbrar', () => {

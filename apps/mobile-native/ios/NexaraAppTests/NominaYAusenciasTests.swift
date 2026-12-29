@@ -16,6 +16,12 @@ final class NominaYAusenciasTests: XCTestCase {
         XCTAssertEqual(AusenciasReglas.rangoCorto("2026-12-28", "2026-12-29"), "28 al 29 dic")
     }
 
+    func testAvisaSiPidioUnDomingo() {
+        XCTAssertNil(AusenciasReglas.avisoDeDomingo(["2026-12-26"]))
+        XCTAssertEqual(AusenciasReglas.avisoDeDomingo(["2026-12-26", "2026-12-27"]), "El 27 dic es domingo: si no te toca trabajar, no hace falta pedirlo.")
+        XCTAssertEqual(AusenciasReglas.avisoDeDomingo(["2026-12-27", "2027-01-03"]), "Elegiste 2 domingos: si no te toca trabajar, no hace falta pedirlo.")
+    }
+
     func testElCalendarioEmpiezaEnLunesYCambiaDeAnio() {
         XCTAssertEqual(AusenciasReglas.tituloMes("2026-12"), "Diciembre 2026")
         XCTAssertEqual(AusenciasReglas.sumarMeses("2026-12", 1), "2027-01")

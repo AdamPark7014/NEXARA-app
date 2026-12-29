@@ -409,6 +409,20 @@ export function sugerenciaDeTimbrar(cuantas: number): Sugerencia | null {
   return { clave: 'puesto:timbrar', tipo: 'puesto', titulo, detalle: `${cuantas === 1 ? 'Está hecha y no tiene' : 'Están hechas y no tienen'} folio fiscal.`, accion: 'abrir', href: '/erp/invoicing', aviso: { title: titulo, message: 'Míralas en Facturación.' } };
 }
 
+/** A la contadora: lo facturado cuyo plazo ya pasó y sigue sin cobrarse. La suma solo sale en pesos: no se mezclan monedas. */
+export function sugerenciaDeCobrar(vencidas: Array<{ cliente: string | null; falta: number; moneda: string }>): Sugerencia | null {
+  const debe = vencidas.filter((f) => f.falta > 0);
+  if (!debe.length) return null;
+  const titulo = debe.length === 1 ? '1 factura vencida sin cobrar' : `${debe.length} facturas vencidas sin cobrar`;
+  const enPesos = debe.every((f) => f.moneda === 'MXN');
+  const clientes = [...new Set(debe.map((f) => f.cliente?.trim()).filter(Boolean))];
+  const detalle = [
+    clientes.length === 1 ? clientes[0] : clientes.length > 1 ? `${clientes.length} clientes` : null,
+    enPesos && `faltan ${dinero(debe.reduce((s, f) => s + f.falta, 0))}`,
+  ].filter(Boolean).join(' · ') || null;
+  return { clave: 'puesto:cobrar', tipo: 'puesto', titulo, detalle, accion: 'abrir', href: '/erp/invoicing', aviso: { title: titulo, message: detalle ?? 'Míralas en Facturación.' } };
+}
+
 /** Lo que va a crear «Empezar» con esta clave. Sale de los datos del servidor, nunca del navegador. */
 export function planDeSugerencia(clave: string, d: DatosQueSigue): PlanDeActividad | null {
   const [tipo, resto] = clave.split(':');

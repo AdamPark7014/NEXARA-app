@@ -21,6 +21,17 @@ final class IncidenciasRhReglasTests: XCTestCase {
         XCTAssertEqual(R.grupos(filas, autoriza: true, yo: 5).first?.filas.map { $0.id }, [2, 3])
     }
 
+    func testDesdeCincoSeSeparanPorDiaLoMasNuevoPrimero() {
+        func g(_ dias: [String]) -> R.Grupo {
+            R.Grupo(titulo: "Te toca decidir", filas: dias.enumerated().map { IncidenciaFila(id: $0.offset + 1, fecha: $0.element) })
+        }
+        let pocas = g(["2026-12-24", "2026-12-23"])
+        XCTAssertEqual(R.porDia(pocas, hoy: hoy).map { $0.titulo }, ["Te toca decidir"])
+        let muchas = R.porDia(g(["2026-12-23", "2026-12-24", "2026-12-24", "2026-12-14", "2026-12-24"]), hoy: hoy)
+        XCTAssertEqual(muchas.map { $0.titulo }, ["Te toca decidir · Hoy", "Te toca decidir · Ayer", "Te toca decidir · Lun 14"])
+        XCTAssertEqual(muchas.first?.filas.map { $0.id }, [2, 3, 5])
+    }
+
     func testLasFechasComoEnLaWeb() {
         XCTAssertEqual(R.cuando("2026-12-24", hoy: hoy), "Hoy")
         XCTAssertEqual(R.cuando("2026-12-23", hoy: hoy), "Ayer")

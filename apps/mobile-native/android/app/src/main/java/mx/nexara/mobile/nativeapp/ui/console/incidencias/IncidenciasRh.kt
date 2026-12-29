@@ -103,14 +103,14 @@ private fun pesos(n: Double): String = Dinero.pesos((n * 100).roundToLong())
 private fun Nota(texto: String) = Text(texto, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
 
 @Composable
-private fun FilaDeIncidencia(f: IncidenciaFilaDto, propia: Boolean, separador: Boolean, onAbrir: () -> Unit) {
+private fun FilaDeIncidencia(f: IncidenciaFilaDto, propia: Boolean, separador: Boolean, conDia: Boolean = true, onAbrir: () -> Unit) {
     val hoy = NxFormat.hoyMexico()
     val aviso = when {
         propia && f.versionPedida == true && f.conVersion != true && f.situacion?.clave == IncidenciasRhRules.POR_DECIDIR -> "Piden tu versión"
         !propia && f.conVersion == true && f.situacion?.clave == IncidenciasRhRules.POR_DECIDIR -> "Ya contó su versión"
         else -> null
     }
-    val cuando = IncidenciasRhRules.cuando(f.fecha, hoy)
+    val cuando = if (conDia) IncidenciasRhRules.cuando(f.fecha, hoy) else ""
     NxFila(
         principal = if (propia) f.titulo.orEmpty() else f.persona?.nombre ?: "Persona",
         secundario = listOfNotNull(if (propia) null else f.titulo, cuando, aviso).filter { it.isNotBlank() }.joinToString(" · "),
@@ -122,9 +122,9 @@ private fun FilaDeIncidencia(f: IncidenciaFilaDto, propia: Boolean, separador: B
 }
 
 @Composable
-private fun GrupoDeIncidencias(titulo: String?, filas: List<IncidenciaFilaDto>, propias: Boolean, onAbrir: (Long) -> Unit) {
+private fun GrupoDeIncidencias(titulo: String?, filas: List<IncidenciaFilaDto>, propias: Boolean, conDia: Boolean = true, onAbrir: (Long) -> Unit) {
     NxGrupo(titulo = titulo) {
-        filas.forEachIndexed { i, f -> FilaDeIncidencia(f, propias, separador = i < filas.lastIndex) { onAbrir(f.id) } }
+        filas.forEachIndexed { i, f -> FilaDeIncidencia(f, propias, separador = i < filas.lastIndex, conDia = conDia) { onAbrir(f.id) } }
     }
 }
 
@@ -204,8 +204,8 @@ internal fun TableroDeIncidencias(repo: PersonalRepository, puedeEscribir: Boole
                 subtitle = "Las de Asistencia, Almacén y Actividades llegan solas.",
                 icon = IconosModulo.Usuarios,
             )
-            else -> IncidenciasRhRules.grupos(t.incidencias, t.acceso?.autoriza == true, t.acceso?.yo).forEach { g ->
-                GrupoDeIncidencias(g.titulo, g.filas, propias = false) { abierta = it }
+            else -> IncidenciasRhRules.grupos(t.incidencias, t.acceso?.autoriza == true, t.acceso?.yo).flatMap { IncidenciasRhRules.porDia(it, hoy) }.forEach { g ->
+                GrupoDeIncidencias(g.titulo, g.filas, propias = false, conDia = g.conDia) { abierta = it }
             }
         }
     }

@@ -25,7 +25,17 @@ object IncidenciasRhRules {
     /** Las que pueden esperar a que alguien decida qué procede; lo demás es un dato de nómina. */
     fun seDecide(tipo: String): Boolean = tipo == "RETARDO" || tipo == "FALTA_INJUSTIFICADA" || tipo == "OTRO"
 
-    data class Grupo(val titulo: String, val filas: List<IncidenciaFilaDto>)
+    /** [conDia]: si cada renglón dice su día; agrupadas por día ya lo dice el título. */
+    data class Grupo(val titulo: String, val filas: List<IncidenciaFilaDto>, val conDia: Boolean = true)
+
+    /** Desde cuántas se separan por día: siete renglones iguales no se distinguían. */
+    private const val MINIMO_POR_DIA = 5
+
+    fun porDia(g: Grupo, hoy: LocalDate): List<Grupo> {
+        if (g.filas.size < MINIMO_POR_DIA || g.filas.any { it.fecha.isNullOrBlank() }) return listOf(g)
+        return g.filas.groupBy { it.fecha.orEmpty().take(10) }.toSortedMap(reverseOrder())
+            .map { (dia, filas) -> Grupo("${g.titulo} · ${cuando(dia, hoy)}", filas, conDia = false) }
+    }
 
     /** Primero lo que espera a quien mira (nunca lo suyo), luego lo que espera a otra persona y al final lo cerrado. */
     fun grupos(filas: List<IncidenciaFilaDto>, autoriza: Boolean, yo: Long?): List<Grupo> {

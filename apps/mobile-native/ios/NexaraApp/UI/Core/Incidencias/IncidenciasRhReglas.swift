@@ -15,6 +15,17 @@ enum IncidenciasRhReglas {
     struct Grupo: Equatable {
         let titulo: String
         let filas: [IncidenciaFila]
+        /// Si cada renglón dice su día; agrupadas por día ya lo dice el título.
+        var conDia = true
+    }
+
+    /// Desde cinco se separan por día: siete renglones iguales no se distinguían.
+    static func porDia(_ g: Grupo, hoy: String) -> [Grupo] {
+        guard g.filas.count >= 5, !g.filas.contains(where: { ($0.fecha ?? "").isEmpty }) else { return [g] }
+        let dias = Dictionary(grouping: g.filas) { String(($0.fecha ?? "").prefix(10)) }
+        return dias.keys.sorted(by: >).map { dia in
+            Grupo(titulo: "\(g.titulo) · \(cuando(dia, hoy: hoy))", filas: dias[dia] ?? [], conDia: false)
+        }
     }
 
     /// Primero lo que espera a quien mira (nunca lo suyo), luego lo que espera a otra persona y al final lo cerrado.

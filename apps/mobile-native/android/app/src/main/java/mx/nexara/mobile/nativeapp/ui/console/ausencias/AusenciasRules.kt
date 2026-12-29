@@ -71,6 +71,13 @@ object AusenciasRules {
     /** Días sueltos en palabras: «28 al 31 dic, 4 ene». */
     fun fechasEnPalabras(fechas: Collection<LocalDate>): String = enRangos(fechas).joinToString(", ") { (a, b) -> rangoCorto(a, b) }
 
+    /** Un domingo casi nunca se trabaja: se avisa, no se impide (hay quien sí tiene turno). */
+    fun avisoDeDomingo(fechas: Collection<LocalDate>): String? {
+        val domingos = fechas.filter { it.dayOfWeek == java.time.DayOfWeek.SUNDAY }
+        if (domingos.isEmpty()) return null
+        return (if (domingos.size == 1) "El ${rangoCorto(domingos[0], domingos[0])} es domingo" else "Elegiste ${domingos.size} domingos") + ": si no te toca trabajar, no hace falta pedirlo."
+    }
+
     fun dias(n: Int): String = if (n == 1) "1 día" else "$n días"
 
     /** «Lunes 28 dic, de 16:00 a 18:00» · «28 al 31 dic · 4 días» */

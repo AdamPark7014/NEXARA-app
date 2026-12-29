@@ -32,6 +32,16 @@ class IncidenciasRhRulesTest {
     }
 
     @Test
+    fun `desde cinco se separan por dia, lo mas nuevo primero`() {
+        fun g(vararg dias: String) = IncidenciasRhRules.Grupo("Te toca decidir", dias.mapIndexed { i, d -> IncidenciaFilaDto(id = i + 1L, fecha = d) })
+        val pocas = g("2026-12-24", "2026-12-23")
+        assertEquals(listOf(pocas), r.porDia(pocas, hoy))
+        val muchas = r.porDia(g("2026-12-23", "2026-12-24", "2026-12-24", "2026-12-14", "2026-12-24"), hoy)
+        assertEquals(listOf("Te toca decidir · Hoy", "Te toca decidir · Ayer", "Te toca decidir · Lun 14"), muchas.map { it.titulo })
+        assertEquals(listOf(2L, 3L, 5L), muchas.first().filas.map { it.id })
+    }
+
+    @Test
     fun `las fechas como en la web`() {
         assertEquals("Hoy", r.cuando("2026-12-24", hoy))
         assertEquals("Ayer", r.cuando("2026-12-23", hoy))

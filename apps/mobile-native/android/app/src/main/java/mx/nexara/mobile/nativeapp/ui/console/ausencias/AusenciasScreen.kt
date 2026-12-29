@@ -435,6 +435,7 @@ private fun HojaPedir(vm: AusenciasViewModel, envio: EnvioAusencias, onCerrar: (
             minimo = hoy.takeIf { que != AusenciasRules.Que.INCAPACIDAD },
         )
         if (fechas.isNotEmpty()) Nota(AusenciasRules.fechasEnPalabras(fechas))
+        if (que != AusenciasRules.Que.INCAPACIDAD) AusenciasRules.avisoDeDomingo(fechas)?.let { Nota(it) }
         if (porHoras) Horas(desde, hasta, { desde = it }, { hasta = it })
         if (porHoras || que == AusenciasRules.Que.DIA) Opciones(listOf(true to "Con goce", false to "Sin goce"), conGoce) { conGoce = it }
         NxFormTextField(

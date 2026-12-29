@@ -41,6 +41,14 @@ class AusenciasRulesTest {
     }
 
     @Test
+    fun `avisa si pidio un domingo`() {
+        val sabado = LocalDate.of(2026, 12, 26)
+        assertNull(AusenciasRules.avisoDeDomingo(listOf(sabado)))
+        assertEquals("El 27 dic es domingo: si no te toca trabajar, no hace falta pedirlo.", AusenciasRules.avisoDeDomingo(listOf(sabado, sabado.plusDays(1))))
+        assertEquals("Elegiste 2 domingos: si no te toca trabajar, no hace falta pedirlo.", AusenciasRules.avisoDeDomingo(listOf(sabado.plusDays(1), sabado.plusDays(8))))
+    }
+
+    @Test
     fun `antes de enviar dice que falta`() {
         val dia = setOf(d("2026-12-28"))
         val q = AusenciasRules.Que.HORAS
