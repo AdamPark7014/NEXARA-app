@@ -1,0 +1,123 @@
+ATORADA   qa.campo · Mandar un mensaje de video y verlo · paso 9 de 12: ('ve', '^Mensaje de video, dura 0:')
+          · mandó: PATCH /api/chat/channels/1/read 200 (bien) · POST /api/chat/upload 201 (bien) · POST /api/chat/channels/1/messages 201 (bien) · PATCH /api/chat/channels/1/read 200 (bien)
+          · se veía: Archivos | Calendario | Cámara | Chrome | Configuración | Contactos | Drive | Fotos | Gmail | Google | Maps | Mensajes | NEXARA | Reloj | Seguridad | Teléfono | TMoble | YouTube | YT Music | Todas las apps | Buscar | App de Google | Búsqueda web y más | Búsqueda por voz | Google Lens | Pantalla principal
+ATORADA   qa.campo · Grabar se detiene solo al minuto · paso 5 de 7: ('ve', '^1:00 de 1:00$')
+          · mandó: PATCH /api/chat/channels/1/read 200 (bien)
+          · se veía: Mensaje de video | 0:59 de 1:00 | Enviar | Cancelar | Repetir
+ATORADA   qa.campo · Cancelar mientras graba · paso 8 de 8: ('limpio', '')
+          · QUEDÓ EN EL TELÉFONO: mensaje-de-video-1798511018750.mp4
+          · mandó: PATCH /api/chat/channels/1/read 200 (bien)
+          · se veía: Hoy | Mensaje de video, dura 0:06 | 0:06 | 20:22 | Enviado | Volver a las conversaciones | # general | 12 miembros | Opciones del canal | Adjuntar o ligar | Escribe o pídele algo a @Nexi… | Stickers | Tomar una foto | Nota de voz. Mantén pulsado para grabar, suelta para enviar
+ATORADA   qa.campo · Cancelar después de grabar · paso 10 de 10: ('limpio', '')
+          · QUEDÓ EN EL TELÉFONO: mensaje-de-video-1798511018750.mp4
+          · mandó: PATCH /api/chat/channels/1/read 200 (bien)
+          · se veía: Hoy | Mensaje de video, dura 0:06 | 0:06 | 20:22 | Enviado | Volver a las conversaciones | # general | 12 miembros | Opciones del canal | Adjuntar o ligar | Escribe o pídele algo a @Nexi… | Stickers | Tomar una foto | Nota de voz. Mantén pulsado para grabar, suelta para enviar
+LISTA     qa.campo · Repetir y mandar el segundo
+LISTA     qa.campo · Cambiar de cámara
+ATORADA   qa.campo · Mandar sin señal y reintentar · paso 9 de 15: ('ve', '^Tu mensaje de video no se envió$')
+          · mandó: PATCH /api/chat/channels/1/read 200 (bien)
+          · se veía: El servidor no contesta | Ves lo último guardado · 2 por enviar | Reintentar | Hoy | Mensaje de video, dura 0:06 | 0:06 | 20:22 | Enviado | 20:28 | Volver a las conversaciones | # general | 12 miembros | Opciones del canal | Adjuntar o ligar | Escribe o pídele algo a @Nexi… | Stickers | Tomar una foto | Nota de voz. Mantén pulsado para grabar, suelta para enviar
+ATORADA   qa.campo · Mandar con el servidor caído y descartar · paso 14 de 14: ('limpio', '')
+          · QUEDÓ EN EL TELÉFONO: mensaje-de-video-1798511018750.mp4
+mensaje-de-video-1798511365214.mp4
+          · mandó: PATCH /api/chat/channels/1/read 200 (bien) · POST /api/chat/upload 502 (caido)
+          · se veía: Un cambio no se pudo enviar | Siguen guardados en tu teléfono | Revisar | Hoy | Mensaje de video, dura 0:06 | 0:06 | 20:22 | Enviado | 20:28 | Volver a las conversaciones | # general | 12 miembros | Opciones del canal | Adjuntar o ligar | Escribe o pídele algo a @Nexi… | Stickers | Tomar una foto | Nota de voz. Mantén pulsado para grabar, suelta para enviar
+LISTA     qa.campo · Mandar con señal lenta
+LISTA     qa.campo · Negar cámara y micrófono
+LISTA     qa.campo · Dar el permiso y grabar
+ATORADA   qa.campo · Crear un sticker y mandarlo · paso 7 de 12: ('ve', '^La parte de la foto')
+          · mandó: PATCH /api/chat/channels/1/read 200 (bien)
+          · se veía: Esta app solo puede acceder a las fotos que selecciones | Recientes | Se tomó Foto a la(s) 28 dic 2026, 8:36:19 p.m. | Cancelar | Fotos | Álbumes | Más opciones
+ATORADA   qa.campo · Guardar un sticker de la conversación · paso 3 de 6: ('mantiene', '^Sticker$')
+          · mandó: PATCH /api/chat/channels/1/read 200 (bien)
+          · se veía: Un cambio no se pudo enviar | Siguen guardados en tu teléfono | Revisar | Mensaje de video, dura 0:06 | 0:06 | 20:22 | Enviado | 20:28 | Mensaje de video, dura 0:03 | 0:03 | 20:33 | Volver a las conversaciones | # general | 12 miembros | Opciones del canal | Adjuntar o ligar | Escribe o pídele algo a @Nexi… | Stickers | Tomar una foto | Nota de voz. Mantén pulsado para grabar, suelta para enviar
+ATORADA   qa.campo · Crear un sticker sin señal · paso 8 de 13: ('abajo', '^Crear sticker$')
+          · mandó: PATCH /api/chat/channels/1/read 200 (bien)
+          · se veía: Esta app solo puede acceder a las fotos que selecciones | Elegir cuenta de Google Fotos | Para incluir las fotos de Google Fotos aquí, elige una cuenta en la app | Descartar | Recientes | Se tomó Foto a la(s) 28 dic 2026, 8:37:57 p.m. | Cancelar | Fotos | Álbumes | Más opciones
+ATORADA   qa.campo · Mandar un sticker con el servidor caído · paso 5 de 6: ('toca', '^Mandar mi sticker 1$')
+          · mandó: PATCH /api/chat/channels/1/read 200 (bien)
+          · se veía: Cerrar hoja | Stickers | Cerrar | Hazlos con tus fotos y mándalos de un toque. | Crear
+ATORADA   qa.campo · Mandar un sticker y perder la respuesta · paso 5 de 8: ('toca', '^Mandar mi sticker 1$')
+          · mandó: PATCH /api/chat/channels/1/read 200 (bien)
+          · se veía: Cerrar hoja | Stickers | Cerrar | Hazlos con tus fotos y mándalos de un toque. | Crear
+ATORADA   qa.campo · Quitar mis stickers · paso 4 de 10: ('toca', '^Editar$')
+          · mandó: PATCH /api/chat/channels/1/read 200 (bien)
+          · se veía: Cerrar hoja | Stickers | Cerrar | Hazlos con tus fotos y mándalos de un toque. | Crear
+qa.campo/07-mandar-sin-senal-y-reintentar: ['Reintentar']
+qa.campo/08-mandar-con-el-servidor-caido-y-des: ['Un cambio no se pudo enviar']
+qa.campo/09-mandar-con-senal-lenta: ['Un cambio no se pudo enviar']
+qa.campo/10-negar-camara-y-microfono: ['Un cambio no se pudo enviar']
+qa.campo/13-guardar-un-sticker-de-la-conversac: ['Un cambio no se pudo enviar']
+
+Un día de trabajo por la API:
+ok    checar entrada (operaciones) 
+ok    checar entrada (qa.arquitecto) 
+ok    checar entrada (qa.campo) 
+ok    checar entrada (qa.campo2) 
+ok    checar entrada (qa.soporte) 
+ok    checar entrada (qa.diseno) 
+ok    checar entrada (administracion.ventas) 
+ok    checar entrada (finanzas) 
+ok    checar entrada (direccion.operaciones) 
+ok    foto de perfil (direccion.operaciones) 
+ok    foto de perfil (operaciones) 
+ok    foto de perfil (lizeth.antonio) 
+ok    foto de perfil (tere.garcia) 
+ok    foto de perfil (administracion.ventas) 
+ok    foto de perfil (finanzas) 
+ok    foto de perfil (qa.arquitecto) 
+ok    foto de perfil (qa.campo) 
+ok    foto de perfil (qa.campo2) 
+ok    foto de perfil (qa.soporte) 
+ok    foto de perfil (qa.diseno) 
+ok    alta de cliente (administracion.ventas) 
+ok    alta rápida de proyecto (operaciones) 
+ok    asignar «Instalar 4 cámaras en el acceso» (operaciones) 
+ok    asignar «Configurar el grabador» (operaciones) 
+ok    asignar «Canalizar el pasillo B» (operaciones) 
+ok    asignar «Revisar el enlace del Plantel Norte» (operaciones) 
+ok    asignar «Revisar material de la semana» (direccion.operaciones) 
+ok    asignar «Levantamiento del Plantel Norte» (direccion.operaciones) 
+ok    asignar «Plan de trabajo de mañana» (gerencia) 
+ok    asignar «Lámina de accesos para el cliente» (gerencia) 
+ok    asignar «Cotizar accesos del Colegio Montebello» (direccion.operaciones) 
+ok    asignar «Conciliar gastos de la semana» (gerencia) 
+ok    iniciar actividad (qa.campo) 
+ok    foto de entrada (qa.campo) 
+ok    foto de evidencia (qa.campo) 
+ok    foto de evidencia (qa.campo) 
+ok    enviar evidencias (qa.campo) 
+ok    hoja de servicio (qa.campo) 
+ok    foto final (qa.campo) 
+ok    iniciar actividad (qa.campo2) 
+ok    pedir viático de $350 (qa.campo) 
+ok    pedir viático de $480 (qa.campo2) 
+ok    pedir viático de $260 (qa.soporte) 
+ok    visto bueno del encargado (operaciones) 
+ok    visto bueno del encargado (operaciones) 
+ok    autorizar viático (gerencia) 
+ok    pagar viático (lizeth.antonio) 
+ok    ver unidades (qa.campo) 
+ok    pedir vehículo (qa.campo) 
+ok    pedir vehículo (qa.soporte) 
+ok    autorizar vehículo (lizeth.antonio) 
+ok    autorizar vehículo (gerencia) 
+ok    alta de herramienta Taladro inalámbrico (administracion.ventas) 
+ok    alta de herramienta Ponchadora de red (administracion.ventas) 
+ok    alta de herramienta Escalera de tijera (administracion.ventas) 
+ok    pedir herramienta (qa.campo) 
+ok    asignar herramienta (administracion.ventas) 
+ok    pedir material (qa.campo) 
+ok    asignar material (administracion.ventas) 
+ok    pedir permiso (qa.campo) 
+ok    pedir vacaciones (qa.soporte) 
+ok    pedir compra (administracion.ventas) 
+ok    registrar gasto (finanzas) 
+ok    crear cotización (administracion.ventas) 
+ok    agendar reunión (tere.garcia) 
+
+Todo salió.
+
+Respuestas con error que recibió la app:
+     20 403 GET /api/gps/team · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team
+      1 400 POST /api/chat/channels/1/messages · usuario 25 · El mensaje no puede estar vacío
