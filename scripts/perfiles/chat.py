@@ -18,7 +18,7 @@ APP = "mx.nexara.mobile.nativeapp"
 QUITAR_PERMISOS = [("adb", f"pm {que} {APP} android.permission.{p}{marca}") for p in PERMISOS for que, marca in (("revoke", ""), ("clear-permission-flags", " user-set user-fixed"))]
 DAR_PERMISOS = [("adb", f"pm grant {APP} android.permission.{p}") for p in PERMISOS]
 NEGAR = [("si", r"^(No permitir|Don.t allow)$"), ("si", r"^(No permitir|Don.t allow|No permitir ni volver a preguntar)$")]
-FOTO = [("galeria", "prueba.png"), ("toca", r"^Crear( un sticker desde una foto)?$"), ("toca", r"^(Se tomó|Foto toma|Photo t|Foto,|Photo,|Foto del|Fotografía|Imagen,|Image,)")]
+FOTO = [("galeria", "prueba.png"), ("toca", r"^Crear( un sticker desde una foto)?$"), ("espera", "6"), ("toca", r"^(Se tomó|Foto toma|Photo t|Foto,|Photo,|Foto del|Fotografía|Imagen,|Image,)")]
 
 VIDEO = [
     ("Mandar un mensaje de video y verlo", [*GRABAR, ("espera", "10"), TERMINAR, ("ve", r"^Enviar$"), ("ve", r"^0:\d\d de 1:00$"), ("toca", r"^Enviar$"),
@@ -39,9 +39,9 @@ VIDEO = [
         ("espera", "8"), TERMINAR, ("ve", r"^Enviar$"), *DAR_PERMISOS]),
 ]
 STICKER = [
-    ("Crear un sticker y mandarlo", [*STICKERS, *FOTO, ("ve", r"^La parte de la foto"), ("toca", r"^Círculo$"), ("abajo", r"^Crear sticker$"), ("ve", r"^Mandar mi sticker 1$"), ("toca", r"^Mandar mi sticker 1$"), ("ve", r"^Sticker$")]),
+    ("Crear un sticker y mandarlo", [*STICKERS, *FOTO, ("ve", r"^La parte de la foto"), ("toca", r"^Círculo$"), ("abajo", r"^Crear( sticker)?$"), ("ve", r"^Mandar mi sticker 1$"), ("toca", r"^Mandar mi sticker 1$"), ("ve", r"^Sticker$")]),
     ("Guardar un sticker de la conversación", [*SALA, ("mantiene", r"^Sticker$"), ("toca", r"^Guardar en mis stickers$"), ("toca", r"^Stickers$"), ("ve", r"^Mandar mi sticker 1$")]),
-    ("Crear un sticker sin señal", [*STICKERS, *FOTO, ("averia", "corte"), ("abajo", r"^Crear sticker$"), ("dice", ""), ("averia", "bien"), ("espera", "3"), ("abajo", r"^Crear sticker$"), ("ve", r"^Mandar mi sticker 2$")]),
+    ("Crear un sticker sin señal", [*STICKERS, *FOTO, ("averia", "corte"), ("abajo", r"^Crear( sticker)?$"), ("dice", ""), ("averia", "bien"), ("espera", "3"), ("abajo", r"^Crear( sticker)?$"), ("ve", r"^Mandar mi sticker 2$")]),
     ("Mandar un sticker con el servidor caído", [*STICKERS, ("averia", "caido"), ("toca", r"^Mandar mi sticker 1$"), ("dice", "")]),
     ("Mandar un sticker y perder la respuesta", [*STICKERS, ("averia", "perdida"), ("toca", r"^Mandar mi sticker 1$"), ("averia", "bien"), ("espera", "8"), ("ve", r"^Sticker$")]),
     ("Quitar mis stickers", [*STICKERS, ("toca", r"^Editar$"), *[("si", r"^Quitar mi sticker 1$")] * 4, ("no", r"^Quitar mi sticker"), ("ve", r"^Hazlos con tus fotos")]),
