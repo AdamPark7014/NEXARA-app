@@ -47,9 +47,6 @@ Cerrar
 Papelería
 $850.00
 Pagado
-Actividad, SYS-ADMIN-GASTOS · Gastos administrativos
-Actividad
-SYS-ADMIN-GASTOS · Gastos administrativos
 Fecha del gasto
 28 dic
 Categoría

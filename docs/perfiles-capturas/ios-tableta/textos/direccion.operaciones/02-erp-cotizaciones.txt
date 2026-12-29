@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 18 sin leer
-18
+Notificaciones, 7 sin leer
+7
 Mi perfil
 FL
 Módulos
@@ -47,7 +47,7 @@ Etapas
 Partidas
 Historial
 Borrador
-Elaboró Hugo Paredes · 28 dic
+Elaboró Hugo Paredes · 29 dic
 Enviada
 Ganada
 Proyecto
@@ -61,7 +61,7 @@ Anticipo
 Forma de pago
 50 % de anticipo para confirmar el pedido y programar el suministro; el 50 % restante contra entrega del equipo.
 Vigencia
-Hasta el 12 ene 2027
+Hasta el 13 ene 2027
 La cotización
 Contacto
 Colegio Montebello
@@ -70,7 +70,7 @@ Accesos del Plantel Norte
 Segmento
 Comercial
 Emisión
-28 dic
+29 dic
 Correo
 compras@montebello.example
 Elaboró

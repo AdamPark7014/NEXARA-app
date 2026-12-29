@@ -2,7 +2,7 @@ Asa de la hoja
 Nuevo prospecto
 Cancelar
 Queda a tu nombre. Con un teléfono o un correo basta para encontrarlo.
-¿Cómo llegó?
+¿Cómo llegó? (opcional)
 Recomendación
 Visita
 Llamada

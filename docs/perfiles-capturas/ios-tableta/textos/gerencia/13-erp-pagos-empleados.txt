@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 20 sin leer
-20
+Notificaciones, 5 sin leer
+5
 Mi perfil
 AV
 Módulos
@@ -72,6 +72,8 @@ Ana Solís
 Cancelar
 28 dic 2026 – 3 ene 2027
 No tiene sueldo semanal capturado.
+Tiene 21 min extra sin aprobar. Si no se aprueban antes de pagar, no entran.
+Aprobar horas extra
 Conceptos
 Sueldo del periodo, 7 días · 7 días por adelantado, $0.00
 Sueldo del periodo
@@ -101,9 +103,9 @@ Ninguna
 Horas extra pagadas, Ninguna
 Horas extra pagadas
 Ninguna
-Llegó tarde, 1 vez, 6 h 26 min
+Llegó tarde, 1 vez, 13 h 39 min
 Llegó tarde
-1 vez, 6 h 26 min
+1 vez, 13 h 39 min
 Salió antes sin permiso, Nunca
 Salió antes sin permiso
 Nunca

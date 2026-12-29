@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 2 sin leer
-2
+Notificaciones, 1 sin leer
+1
 Mi perfil
 JL
 Módulos
@@ -48,27 +48,3 @@ Míos
 Solicitudes
 Viático
 Viático
-Taxi con equipo
-Operativo · Transporte · 28 dic · JE-000001
-Por comprobar
-Pagado · falta comprobar
-Cómo va
-Solicitud
-Diego
-Andrés
-Depósito
-Tickets
-Importes
-Solicitado
-$260.00
-Aprobado
-$260.00
-Comprobado
-$0.00
-Saldo
-—
-Comprobado $0.00 de $260.00 · Falta $260.00
-Todavía no hay tickets de este anticipo.
-Reparto entre actividades
-Todo el costo cae en una sola actividad.
-Pagado: ya quedó en contabilidad y el reparto queda fijo

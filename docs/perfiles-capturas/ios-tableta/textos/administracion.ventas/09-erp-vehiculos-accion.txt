@@ -4,11 +4,10 @@ Cancelar
 Vehículo: Elige el vehículo
 Vehículo
 Actividad
-Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001), Colegio Montebello · lun 28 dic · AN-0011
-Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
-Colegio Montebello · lun 28 dic · AN-0011
-Sale: 28 dic, 18:30
-28 dic, 18:30
+Elige la actividad
+Elige la actividad
+Sale: 29 dic, 01:00
+29 dic, 01:00
 Sale
 Regresa: 29 dic, 18:00
 29 dic, 18:00

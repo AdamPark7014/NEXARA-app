@@ -8,8 +8,8 @@ $350.00
 Repartido
 $350.00
 Cuadra exacto
-Actividad #2
-Quitar Actividad #2 del reparto
+AN-0002
+Quitar AN-0002 del reparto
 Agregar actividad
 Agregar actividad
 Guardar

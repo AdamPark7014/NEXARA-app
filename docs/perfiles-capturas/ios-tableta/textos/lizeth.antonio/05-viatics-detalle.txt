@@ -43,10 +43,13 @@ Reporte
 Viático
 Viático
 Comida del equipo
-Operativo · Comidas · 28 dic
+Marco Ruiz · Operativo · Comidas · 28 dic
 Por aprobar
+Actividad, AN-0003 · Canalizar el pasillo B
+Actividad
+AN-0003 · Canalizar el pasillo B
 Cómo va
-Solicitud
+Lo pidió Marco
 Diego
 Dirección
 Depósito

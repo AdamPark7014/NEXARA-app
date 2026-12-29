@@ -6,7 +6,7 @@ Pablo Nieto
 Ingeniero de campo
 Operaciones
 Cambiar foto
-En jornada · 16:09
+En jornada · 01:23
 Lo tuyo hoy
 Actividades · 1, En curso: Configurar el grabador · Operativo
 Actividades · 1
@@ -26,9 +26,9 @@ Mes siguiente
 0.1 h
 horas
 de 176 h del mes
-0%
+5%
 puntualidad
-0 de 19 días
+1 de 20 días · 19 sin checar
 1
 actividad
 de 1 con plazo
@@ -61,9 +61,9 @@ Mis datos, Contacto, datos personales y trabajo
 Mis datos
 Contacto, datos personales y trabajo
 Tu semana
-6 min
-L
 —
+L
+6 min
 M
 —
 M

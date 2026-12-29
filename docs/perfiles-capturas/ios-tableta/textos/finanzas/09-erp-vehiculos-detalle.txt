@@ -1,16 +1,17 @@
 Asa de la hoja
 Pedir vehículo
 Cancelar
-Vehículo: Nissan NP300 blanca · TRB-41-08 · apartado desde hoy, 16:31
-Nissan NP300 blanca · TRB-41-08 · apartado desde hoy, 16:31
+Vehículo: Nissan NP300 blanca · TRB-41-08 · apartado desde ayer, 23:44
+Nissan NP300 blanca · TRB-41-08 · apartado desde ayer, 23:44
 Actividad
-Conciliar gastos de la semana, lun 28 dic · AN-0010
-Conciliar gastos de la semana
-lun 28 dic · AN-0010
-Sale: 28 dic, 17:00
-28 dic, 17:00
+Elige la actividad
+Elige la actividad
+Sale: 29 dic, 00:30
+29 dic, 00:30
 Sale
-Regresa: 28 dic, 18:00
-28 dic, 18:00
+Regresa: 29 dic, 18:00
+29 dic, 18:00
 Regresa
+Nissan NP300 blanca está apartado desde ayer, 23:44 hasta hoy, 03:38. Mueve las fechas o elige otro.
+Elige la actividad.
 Enviar solicitud

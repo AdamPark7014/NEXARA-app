@@ -4,11 +4,10 @@ Cancelar
 Vehículo: Elige el vehículo
 Vehículo
 Actividad
-Revisar el enlace del Plantel Norte, lun 28 dic · AN-0004
-Revisar el enlace del Plantel Norte
-lun 28 dic · AN-0004
-Sale: 28 dic, 17:30
-28 dic, 17:30
+Elige la actividad
+Elige la actividad
+Sale: 29 dic, 01:00
+29 dic, 01:00
 Sale
 Regresa: 29 dic, 18:00
 29 dic, 18:00

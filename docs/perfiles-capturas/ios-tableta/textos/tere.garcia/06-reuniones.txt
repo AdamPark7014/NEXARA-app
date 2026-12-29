@@ -13,7 +13,10 @@ Reuniones
 Reuniones
 Grabar
 Nueva reunión
-Mañana
+reunión hoy: 1
+1
+reunión hoy
+Hoy
 Arranque del día, En persona · 2 personas · la convocaste tú, 10:00
 Arranque del día
 En persona · 2 personas · la convocaste tú
@@ -24,10 +27,10 @@ Llamadas
 Reunión
 Reunión
 Reunión
-Mañana
+Programada
 Más de esta reunión
 Arranque del día
-Mañana 10:00 · en persona
+Hoy 10:00 · en persona
 DS
 PN
 Reunión diaria · Interna · la conduce Rosa Méndez

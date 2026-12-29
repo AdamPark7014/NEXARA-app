@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 20 sin leer
-20
+Notificaciones, 5 sin leer
+5
 Mi perfil
 AV
 Módulos
@@ -42,10 +42,13 @@ Reporte
 Viático
 Viático
 Comida del equipo
-Operativo · Comidas · 28 dic
+Marco Ruiz · Operativo · Comidas · 28 dic
 Por aprobar
+Actividad, AN-0003 · Canalizar el pasillo B
+Actividad
+AN-0003 · Canalizar el pasillo B
 Cómo va
-Solicitud
+Lo pidió Marco
 Diego
 Dirección
 Depósito

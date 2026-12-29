@@ -8,8 +8,8 @@ Notificaciones, 3 sin leer
 3
 Mi perfil
 EC
-Lunes 28 de diciembre
-Buenas tardes, Elena
+Martes 29 de diciembre
+Buenas noches, Elena
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1, en obra, 0, por cerrar, 0, en riesgo
 Proyectos
@@ -100,7 +100,6 @@ Conciliar gastos de la semana
 AN-0010
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
-Sigue: Empezar
 Iniciar
 Iniciar
 Accesos rápidos
@@ -117,10 +116,12 @@ Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 16:25
-GPS activo
-22 min
+En jornada desde 23:38
+GPS apagado
+26 min
 hoy
+Activar ubicación
+Activar ubicación
 Comida
 Comida
 Terminar jornada

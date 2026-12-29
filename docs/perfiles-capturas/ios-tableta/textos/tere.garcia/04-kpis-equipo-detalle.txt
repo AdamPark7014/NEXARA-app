@@ -15,11 +15,11 @@ Grupo: Campo y soporte
 Campo y soporte
 ¿Cómo se calcula?
 Sin lugar todavía
-Pablo Nieto, 1 hecha, Cuentan 0 de 3
+Pablo Nieto, 1 hecha, 0 de 3 para entrar
 PN
 Pablo Nieto
 1 hecha
-Cuentan 0 de 3
+0 de 3 para entrar
 2 más, Sin actividades terminadas
 2 más
 Sin actividades terminadas
@@ -64,9 +64,9 @@ Historial
 Tiempo. 0 min de 1 h planeadas: aún sin tiempo
 0 min
 de 1 h planeadas
-Entrega, Antes de 19:28
+Entrega, 29 dic
 Entrega
-Antes de 19:28
+29 dic
 Datos de la actividad
 Editar
 Qué hay que hacer
@@ -88,15 +88,15 @@ Tiempo por omisión 1 h · Supuesto: sin historial del tipo: 1 h
 Tipo, Preventivo
 Tipo
 Preventivo
-Asignación, 28 dic, 17:28
+Asignación, 28 dic, 23:55
 Asignación
-28 dic, 17:28
-Inicio, 28 dic, 17:28
+28 dic, 23:55
+Inicio, 28 dic, 23:55
 Inicio
-28 dic, 17:28
-Entrega esperada, 28 dic · a más tardar 19:28
+28 dic, 23:55
+Entrega esperada, 29 dic
 Entrega esperada
-28 dic · a más tardar 19:28
+29 dic
 Documentos
 Opcional: PowerPoint, Excel, Word o PDF
 Aún no hay archivos

@@ -3,9 +3,8 @@ Pedir viático
 Cancelar
 Lo que necesitas, con centavos.
 Actividad
-Lámina de accesos para el cliente, lun 28 dic · AN-0008
-Lámina de accesos para el cliente
-lun 28 dic · AN-0008
+Elige la actividad
+Elige la actividad
 Fuera de la ciudad
 Agrega hospedaje y casetas.
 Tipo de gasto
@@ -21,6 +20,9 @@ Solo si ya gastaste. Si no, súbelo cuando compruebes.
 Lo autorizan project manager y dirección. Sin señal, se guarda y se manda solo.
 Captura cuánto necesitas
 Pedir viático
+deshacer
+Rehacer
+Pegar
 Tabulador
 Deshacer
 Rehacer

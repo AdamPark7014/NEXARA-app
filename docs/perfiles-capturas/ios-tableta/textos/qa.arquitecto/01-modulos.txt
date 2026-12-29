@@ -3,8 +3,8 @@ NEXARA, ir a Inicio
 NEXARA
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 2 sin leer
-2
+Notificaciones, 1 sin leer
+1
 Mi perfil
 JL
 Módulos
@@ -49,9 +49,3 @@ Lo que espera tu aprobación
 Cotizaciones, favorito
 Cotizaciones
 Propuestas y seguimiento
-En curso: Levantamiento del Plantel Norte, llevas 1 minuto. Toca para abrir.
-Levantamiento del Plantel Norte
-Levantamiento del Plantel Norte
-1 min
-Pausar Levantamiento del Plantel Norte
-Pausar

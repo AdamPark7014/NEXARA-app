@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 20 sin leer
-20
+Notificaciones, 5 sin leer
+5
 Mi perfil
 AV
 Módulos
@@ -20,18 +20,18 @@ Revisión
 Sin daños por revisar
 Prestados y apartados
 Asignar
-Nissan NP300 blanca, Ana Solís · regresa hoy, 20:25, Estado: Por recoger
+Nissan NP300 blanca, Ana Solís · sale hoy, 23:44, Estado: Por recoger
 Nissan NP300 blanca
-Ana Solís · regresa hoy, 20:25
+Ana Solís · sale hoy, 23:44
 Por recoger
 Mantenimiento y papeles, Servicios, seguro, verificación y datos de la unidad
 Mantenimiento y papeles
 Servicios, seguro, verificación y datos de la unidad
 Solicitudes por aprobar · 1
-Chevrolet Tornado · TSK-77-20, Pablo Nieto, 28 dic, 16:31 → 28 dic, 21:25, Configurar el grabador, «Llevar cámaras y escalera»
+Chevrolet Tornado · TSK-77-20, Pablo Nieto, 28 dic, 23:44 → 29 dic, 04:38, Configurar el grabador, «Llevar cámaras y escalera»
 Chevrolet Tornado · TSK-77-20
 Pablo Nieto
-28 dic, 16:31 → 28 dic, 21:25
+28 dic, 23:44 → 29 dic, 04:38
 Configurar el grabador
 «Llevar cámaras y escalera»
 Rechazar
@@ -66,15 +66,6 @@ Ficha
 Chevrolet Tornado · TSK-77-20
 La pidió Pablo Nieto
 Datos, servicios y papeles
-Cada kilómetro, —
-Cada kilómetro
-—
-Rendimiento, —
-Rendimiento
-—
-Odómetro, —
-Odómetro
-—
 Próximo servicio, Sin programa
 Próximo servicio
 Sin programa

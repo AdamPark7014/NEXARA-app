@@ -5,8 +5,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 18 sin leer
-18
+Notificaciones, 7 sin leer
+7
 Mi perfil
 FL
 Actividades
@@ -45,30 +45,35 @@ Tiempo. 0 min de 1 h planeadas: aún sin tiempo. Evidencia 0/4
 0/4
 0 min
 de 1 h planeadas
-Entrega, 28 dic
+Entrega, 29 dic
 Entrega
-28 dic
-Herramientas a ocupar
-Nadie ha dicho qué hay que llevar.
-Definir herramientas
+29 dic
+¿Vas al sitio?
+«Iniciar trayecto» mide el camino; se cierra solo al iniciar la actividad.
+Transporte
+Auto
+Ver la ruta y el pasaje
+Ver la ruta y el pasaje
+Iniciar trayecto
+Iniciar trayecto
 Pasos de evidencia
 0 de 4
-Empezar, Sigue, Estado: Sigue
+Foto de entrada, Sigue, Estado: Sigue
 1
-Empezar
+Foto de entrada
 Sigue
 Sigue
-Evidencia de lo que hiciste, Pendiente
+Fotos en sitio, Pendiente
 2
-Evidencia de lo que hiciste
+Fotos en sitio
 Pendiente
 Formulario, Pendiente
 3
 Formulario
 Pendiente
-Terminar, Pendiente
+Foto de salida, Pendiente
 4
-Terminar
+Foto de salida
 Pendiente
 Datos de la actividad
 Editar
@@ -92,11 +97,5 @@ Opcional: PowerPoint, Excel, Word o PDF
 Aún no hay archivos
 Adjuntar archivo
 Adjuntar archivo
-Incidencias · 0
-Registrar incidencia
-Registrar incidencia
-Recomendaciones · 0
-Registrar recomendación
-Registrar recomendación
 Iniciar actividad
 Iniciar actividad

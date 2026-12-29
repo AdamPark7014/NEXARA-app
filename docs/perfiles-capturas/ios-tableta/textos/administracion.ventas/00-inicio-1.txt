@@ -4,12 +4,12 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 4 sin leer
-4
+Notificaciones, 3 sin leer
+3
 Mi perfil
 HP
-Lunes 28 de diciembre
-Buenas tardes, Hugo
+Martes 29 de diciembre
+Buenas noches, Hugo
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1, en obra, 0, por cerrar, 0, en riesgo
 Proyectos
@@ -103,14 +103,13 @@ Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001
 Colegio Montebello · AN-0011
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
-Sigue: Empezar
 Iniciar
 Iniciar
 Te toca decidir
-Escalera de tijera. Pablo Nieto · 28 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
-Escalera de tijera, Pablo Nieto · 28 dic · Cámaras Plantel Norte, Ver o rechazar
+Escalera de tijera. Pablo Nieto · 29 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
+Escalera de tijera, Pablo Nieto · 29 dic · Cámaras Plantel Norte, Ver o rechazar
 Escalera de tijera
-Pablo Nieto · 28 dic · Cámaras Plantel Norte
+Pablo Nieto · 29 dic · Cámaras Plantel Norte
 Ver o rechazar
 Aprobar Escalera de tijera
 80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6. Pablo Nieto · Hay de todo en almacén · Para el acceso
@@ -133,10 +132,12 @@ Tu día
 Tu meta de hoy
 0 de 2 actividades hechas
 0 %
-En jornada desde 17:28
-GPS activo
-32 min
+En jornada desde 23:54
+GPS apagado
+24 min
 hoy
+Activar ubicación
+Activar ubicación
 Comida
 Comida
 Terminar jornada

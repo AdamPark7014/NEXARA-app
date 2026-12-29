@@ -5,8 +5,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 2 sin leer
-2
+Notificaciones, 1 sin leer
+1
 Mi perfil
 JL
 Asistencia
@@ -18,47 +18,11 @@ Horarios
 Guardias
 Festivos
 Ver otro día
-Con entrada, 8
-8, con entrada
-8
-con entrada
-Sin entrada, 0
-0, sin entrada
-0
-sin entrada
-En comida, 0
-0, en comida
-0
-en comida
-En jornada
-Ver los 8
-Ana Solís, Entrada 16:25 · Operaciones, 40 min
-AS
-Ana Solís
-Entrada 16:25 · Operaciones
-40 min
-Diego Santillán, Entrada 16:25 · Operaciones, 40 min
-DS
-Diego Santillán
-Entrada 16:25 · Operaciones
-40 min
-Elena Castro, Entrada 16:25 · Operaciones, 40 min
-EC
-Elena Castro
-Entrada 16:25 · Operaciones
-40 min
-Fernando Lara, Entrada 16:25 · Operaciones, 40 min
-FL
-Fernando Lara
-Entrada 16:25 · Operaciones
-40 min
-Hugo Paredes, Entrada 16:25 · Operaciones, 40 min
-HP
-Hugo Paredes
-Entrada 16:25 · Operaciones
-40 min
-Marco Ruiz, Entrada 16:25 · Operaciones, 40 min
-MR
-Marco Ruiz
-Entrada 16:25 · Operaciones
-40 min
+Jornada en curso
+Desde las 23:38 · 47 min
+Terminar jornada
+No puedo iniciar una actividad: dejar motivo
+No puedo iniciar una actividad: dejar motivo
+Nadie en tu equipo
+No hay personas a tu cargo para hoy, martes 29 de diciembre.
+Ver mi asistencia

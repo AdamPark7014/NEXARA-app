@@ -4,12 +4,12 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 2 sin leer
-2
+Notificaciones, 1 sin leer
+1
 Mi perfil
 SV
-Lunes 28 de diciembre
-Buenas tardes, Sofía
+Martes 29 de diciembre
+Buenas noches, Sofía
 Módulos
 Actividades
 Actividades
@@ -32,18 +32,15 @@ Internas y con clientes
 Viáticos
 Viáticos
 Dinero para salir
-Ahora · En curso, Lámina de accesos para el cliente, llevas 1 minuto, Evidencia 1 de 4, En tiempo
-Ahora · 1 min · en tiempo, Lámina de accesos para el cliente, AN-0008
-Ahora · 1 min · en tiempo
+Ahora · Por iniciar, Lámina de accesos para el cliente, Evidencia 0 de 4, En tiempo
+Por empezar · en tiempo, Lámina de accesos para el cliente, AN-0008
+Por empezar · en tiempo
 Lámina de accesos para el cliente
 AN-0008
 Más acciones de la actividad
-Evidencia: 1 de 4 pasos
-Sigue: Evidencia de lo que hiciste
-Adjuntar evidencia
-Adjuntar evidencia
-Pausar
-Pausar
+Evidencia: 0 de 4 pasos
+Iniciar
+Iniciar
 Accesos rápidos
 Editar
 Pedir herramienta
@@ -52,16 +49,18 @@ Pedir viático
 Pedir viático
 Cargar gasolina
 Cargar gasolina
-Sacar vehículo
-Sacar vehículo
+Pedir vehículo
+Pedir vehículo
 Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 16:25
-GPS activo
-1 h 6 min
+En jornada desde 23:38
+GPS apagado
+1 h 15 min
 hoy
+Activar ubicación
+Activar ubicación
 Comida
 Comida
 Terminar jornada
@@ -71,3 +70,6 @@ Sin lugar aún
 Semana
 Mes
 Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
+Mis pendientes
+Anotar
+Anotar

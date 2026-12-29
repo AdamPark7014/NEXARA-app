@@ -18,64 +18,66 @@ Guardias
 Festivos
 Trayectoria
 Ver otro día
-Con entrada, 9
-9, con entrada
-9
-con entrada
-Sin entrada, 0
-0, sin entrada
+Con entrada, 0
+0, con entrada
 0
+con entrada
+Sin entrada, 9
+9, sin entrada
+9
 sin entrada
 En comida, 0
 0, en comida
 0
 en comida
-En jornada
-Ver los 9
-Ana Solís, Entrada 17:28 · Operaciones, 21 min
+Sin entrada
+Ana Solís, Con actividad en curso, sin entrada
 AS
 Ana Solís
-Entrada 17:28 · Operaciones
-21 min
+Con actividad en curso, sin entrada
 Ingeniera de soporte
-Entrada
-17:28
-Salida
-Sin salida
-Fuera de sitio · 8.4 km de Oficina
-Foto de entrada
-Entrada
-Uniforme
-Con uniforme
-Sin uniforme
-Sin revisar
-Mapa de entrada
 Escribir
 Escribir
 Corregir
+Justificar falta
 Ver qué está haciendo
-Diego Santillán, Entrada 17:28 · Operaciones, 21 min
+Diego Santillán, Con actividad en curso, sin entrada
 DS
 Diego Santillán
-Entrada 17:28 · Operaciones
-21 min
-Elena Castro, Entrada 17:28 · Operaciones, 21 min
+Con actividad en curso, sin entrada
+Justificar falta de Diego Santillán
+Elena Castro, Con actividad en curso, sin entrada
 EC
 Elena Castro
-Entrada 17:28 · Operaciones
-21 min
-Fernando Lara, Entrada 17:28 · Operaciones, 21 min
+Con actividad en curso, sin entrada
+Justificar falta de Elena Castro
+Fernando Lara, Con actividad en curso, sin entrada
 FL
 Fernando Lara
-Entrada 17:28 · Operaciones
-21 min
-Hugo Paredes, Entrada 17:28 · Operaciones, 21 min
+Con actividad en curso, sin entrada
+Justificar falta de Fernando Lara
+Hugo Paredes, Con actividad en curso, sin entrada
 HP
 Hugo Paredes
-Entrada 17:28 · Operaciones
-21 min
-Jorge Luna, Entrada 17:28 · Operaciones, 21 min
+Con actividad en curso, sin entrada
+Justificar falta de Hugo Paredes
+Jorge Luna, Con actividad en curso, sin entrada
 JL
 Jorge Luna
-Entrada 17:28 · Operaciones
-21 min
+Con actividad en curso, sin entrada
+Justificar falta de Jorge Luna
+Marco Ruiz, Con actividad en curso, sin entrada
+MR
+Marco Ruiz
+Con actividad en curso, sin entrada
+Justificar falta de Marco Ruiz
+Pablo Nieto, Con actividad en curso, sin entrada
+PN
+Pablo Nieto
+Con actividad en curso, sin entrada
+Justificar falta de Pablo Nieto
+Sofía Vega, Con actividad en curso, sin entrada
+SV
+Sofía Vega
+Con actividad en curso, sin entrada
+Justificar falta de Sofía Vega

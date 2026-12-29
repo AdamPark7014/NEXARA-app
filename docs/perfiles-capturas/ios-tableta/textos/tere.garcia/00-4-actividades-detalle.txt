@@ -17,13 +17,13 @@ Mi equipo
 Semana
 Mes
 Traslados
-Trabajando, 2, y 7 por empezar
-2, trabajando
-2
+Trabajando, 1, y 7 por empezar
+1, trabajando
+1
 trabajando
-Atrasados, 0, nadie va tarde
-0, atrasados
-0
+Atrasados, 1, con actividad atrasada
+1, atrasados
+1
 atrasados
 Sin actividad, 0, nadie sin actividad
 0, sin actividad
@@ -33,20 +33,21 @@ Libres, 0, nadie por ahora
 0, libres
 0
 libres
+7 personas más por empezar su actividad
 Qué actividades ver: Todas
+Necesitan algo
+Hugo Paredes, Atrasada 10 min · Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
+HP
+Hugo Paredes
+Atrasada 10 min · Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
+Escribir a Hugo Paredes
 Trabajando
 Ver tiempos
-Marco Ruiz, Canalizar el pasillo B, en curso
+Marco Ruiz, Canalizar el pasillo B, en pausa
 MR
 Marco Ruiz
 Canalizar el pasillo B
-en curso
-Ligar a cliente o proyecto
-Pablo Nieto, Instalar 4 cámaras en el acceso, 100 %
-PN
-Pablo Nieto
-Instalar 4 cámaras en el acceso
-100 %
+en pausa
 Ligar a cliente o proyecto
 Por empezar
 Ana Solís, Por empezar · Revisar el enlace del Plantel Norte
@@ -69,65 +70,69 @@ FL
 Fernando Lara
 Por empezar · Plan de trabajo de mañana
 Ligar a cliente o proyecto
-Hugo Paredes, Por empezar · Cotizar accesos del Colegio Montebello
-HP
-Hugo Paredes
-Por empezar · Cotizar accesos del Colegio Montebello
+Jorge Luna, Por empezar · Levantamiento del Plantel Norte
+JL
+Jorge Luna
+Por empezar · Levantamiento del Plantel Norte
 Ligar a cliente o proyecto
-Ver 2 más
-Marco Ruiz
+Pablo Nieto, Por empezar · Configurar el grabador
+PN
+Pablo Nieto
+Por empezar · Configurar el grabador
+Ligar a cliente o proyecto
+Sofía Vega, Por empezar · Lámina de accesos para el cliente
+SV
+Sofía Vega
+Por empezar · Lámina de accesos para el cliente
+Ligar a cliente o proyecto
+Hugo Paredes
 Detalle de actividad
 Detalle de actividad
-Canalizar el pasillo B
-En curso
-Actividad · Folio AN-0003
+Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
+Por empezar
+Atrasada
+Comercial · Folio AN-0011
 Acciones de la actividad
 Acciones
 Detalle
 Evidencias
 Historial
-Tiempo, en curso. 20 min de 1 h planeadas: dentro de lo planeado
-20 min
-En curso
-de 1 h planeadas
-dentro de lo planeado
-Tope: 1 h 15 min (plan + 25 %)
-Entrega, Antes de 19:28
+Colegio Montebello
+Cómo llegar
+Cómo llegar
+Contacto en sitio
+Correo
+Correo
+Tiempo. 0 min de 45 min planeadas: aún sin tiempo
+0 min
+de 45 min planeadas
+Entrega, 28 dic
 Entrega
-Antes de 19:28
-Herramientas a ocupar
-Nadie ha dicho qué hay que llevar.
-Definir herramientas
+28 dic
 Datos de la actividad
 Editar
 Qué hay que hacer
+Descripción
+Hacer la cotización y enviársela al cliente.
 Indicaciones
-Dejar el área limpia y tomar foto de cada equipo.
-Folio, AN-0003
-Folio
-AN-0003
-Responsable, Marco Ruiz
-Responsable
-Marco Ruiz
-Creador, Diego Santillán
+Evidencia: la cotización enviada al cliente. Foto de entrada y de salida como siempre.
+Creador, Hugo Paredes
 Creador
-Diego Santillán
-Tiempo estándar, 1 h, Tiempo por omisión 1 h · Supuesto: sin historial del tipo: 1 h
-Tiempo estándar
-1 h
-Tiempo por omisión 1 h · Supuesto: sin historial del tipo: 1 h
+Hugo Paredes
+Cliente, Colegio Montebello
+Cliente
+Colegio Montebello
+Proyecto, Cámaras Plantel Norte
+Proyecto
+Cámaras Plantel Norte
 Tipo, Preventivo
 Tipo
 Preventivo
-Asignación, 28 dic, 17:28
-Asignación
-28 dic, 17:28
-Inicio, 28 dic, 17:28
-Inicio
-28 dic, 17:28
-Entrega esperada, 28 dic · a más tardar 19:28
-Entrega esperada
-28 dic · a más tardar 19:28
+Cotización
+NEX-HP00002402-0001 · Borrador · $20,893.92
+Las fotos del levantamiento de esta actividad salen como anexos (03 Planos) de la propuesta.
+Ver propuesta en PDF
+Ver propuesta en PDF
 Documentos
 Opcional: PowerPoint, Excel, Word o PDF
 Aún no hay archivos
@@ -136,8 +141,7 @@ Adjuntar archivo
 Evidencias del equipo
 En curso
 Aprobadas 0 de 1
-Diego Santillán › Marco Ruiz
-Marco Ruiz
+Hugo Paredes
 En curso
 Sin fotos aún
 0 %

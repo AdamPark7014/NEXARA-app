@@ -15,11 +15,11 @@ Grupo: Campo y soporte
 Campo y soporte
 ¿Cómo se calcula?
 Sin lugar todavía
-Pablo Nieto, 1 hecha, Cuentan 0 de 3
+Pablo Nieto, 1 hecha, 0 de 3 para entrar
 PN
 Pablo Nieto
 1 hecha
-Cuentan 0 de 3
+0 de 3 para entrar
 2 más, Sin actividades terminadas
 2 más
 Sin actividades terminadas
@@ -56,7 +56,7 @@ Pablo Nieto
 Ingeniero de campo · con Diego Santillán · 28 dic – 3 ene
 Escribir
 Escribir
-100 %
+1 de 1
 en tiempo y forma
 100 %
 con evidencia

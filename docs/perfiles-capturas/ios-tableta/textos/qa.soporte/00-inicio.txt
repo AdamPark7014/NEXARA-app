@@ -8,8 +8,8 @@ Notificaciones, 4 sin leer
 4
 Mi perfil
 AS
-Lunes 28 de diciembre
-Buenas tardes, Ana
+Martes 29 de diciembre
+Buenas noches, Ana
 Módulos
 Actividades
 Actividades
@@ -41,7 +41,6 @@ Revisar el enlace del Plantel Norte
 AN-0004
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
-Sigue: Foto de inicio
 Iniciar
 Iniciar
 Te toca
@@ -59,16 +58,18 @@ Pedir viático
 Pedir viático
 Cargar gasolina
 Cargar gasolina
-Sacar vehículo
-Sacar vehículo
+Pedir vehículo
+Pedir vehículo
 Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 16:25
-GPS activo
-52 min
+En jornada desde 23:38
+GPS apagado
+1 h
 hoy
+Activar ubicación
+Activar ubicación
 Comida
 Comida
 Terminar jornada
