@@ -1,5 +1,5 @@
 import { armarDecisiones, disponibilidadDeVehiculo, CUBRE, DecisionesService, puedeDecidir, puedeDecidirExtra } from './decisiones.service';
-import { anioDeTrabajo, COMO_SE_DECIDE, contextoDeAusencia, costoEstimado, deFirmas, deRequisiciones, deRh, diasDePrestamo, horarioDeVehiculo, loQueHay, resumenRh } from './decisiones-extra';
+import { anioDeTrabajo, COMO_SE_DECIDE, contextoDeAusencia, costoEstimado, deFirmas, deRequisiciones, deRh, diasDePrestamo, horarioDeVehiculo, loQueHay, deMateriales, resumenRh, paraQueTrabajo } from './decisiones-extra';
 
 const contadora = { id: 7, roleKey: 'contabilidad', permissions: ['contabilidad.manage'], email: 'conta@x.mx' };
 
@@ -305,5 +305,20 @@ describe('«Te toca decidir» · viáticos y lo demás que se aprueba', () => {
     expect(contextoDeAusencia('PERMISO', null, 0, true)).toBe('Cae en fin de semana y no tiene turno puesto');
     expect(resumenRh('AJUSTE_SUELDO', { sueldoAnterior: 1000, sueldoNuevo: 1200 })).toBe('De $1,000.00 a $1,200.00 a la semana');
     expect(deRh([{ id: 1, tipo: 'CAMBIO_JEFE', payload: { jefeNombre: 'Eva' }, user: { nombre: 'Ana' } }])[1][0]).toMatchObject({ titulo: 'Cambio de jefe · Ana', detalle: 'Reportaría a Eva' });
+  });
+});
+
+describe('para qué trabajo se pide', () => {
+  it('dice la actividad y su proyecto, sin repetir lo que ya trae el motivo', () => {
+    const x = { activity: { titulo: 'Cambiar cámara' }, proyecto: { title: 'Plaza Norte' } };
+    expect(paraQueTrabajo(x)).toBe('Cambiar cámara · Plaza Norte');
+    expect(paraQueTrabajo(x, 'cambiar cámara')).toBe('Plaza Norte');
+    expect(paraQueTrabajo({ actividad: { titulo: 'Entrega' }, servicioCliente: { nombre: 'Entrega' } })).toBe('Entrega');
+    expect(paraQueTrabajo({})).toBeNull();
+  });
+
+  it('el material trae para cuándo, la actividad y el proyecto', () => {
+    const [, [m]] = deMateriales([{ id: 1, items: [], paraCuando: '2026-12-30', activity: { titulo: 'Cablear' }, proyecto: { title: 'Plaza Norte' }, nota: 'Urge' }]);
+    expect(m!.detalle).toBe('Para el 30 dic · Cablear · Plaza Norte · Urge');
   });
 });

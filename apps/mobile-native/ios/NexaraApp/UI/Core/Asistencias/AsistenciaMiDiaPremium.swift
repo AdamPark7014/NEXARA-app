@@ -338,7 +338,8 @@ struct AsistenciaMiDiaView: View {
             comida: datos.comida,
             salida: AttendanceClock.parse(salidaIso),
             ahora: NxClock.now,
-            ventanaComida: datos.ventanaComida
+            ventanaComida: datos.ventanaComida,
+            finComida: datos.finComida
         )
         return NxSeccionMaqueta("Hoy", identificador: "asistencia-hoy") {
             NxAgrupada(vidrio: true) {

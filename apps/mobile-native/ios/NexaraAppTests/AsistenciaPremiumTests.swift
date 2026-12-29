@@ -511,6 +511,13 @@ final class AsistenciaPremiumTests: XCTestCase {
             Reglas.filasHoy(entrada: entrada, comida: nil, salida: nil, ahora: entrada, ventanaComida: "15:00 a 16:00")[1].subtitulo,
             "Te toca de 15:00 a 16:00"
         )
+        XCTAssertEqual(
+            Reglas.filasHoy(
+                entrada: entrada, comida: nil, salida: nil, ahora: entrada.addingTimeInterval(9 * 3600),
+                ventanaComida: "15:00 a 16:00", finComida: entrada.addingTimeInterval(7 * 3600)
+            )[1].subtitulo,
+            "Era de 15:00 a 16:00 · sin registrar"
+        )
     }
 
     func testFilasSemana() {

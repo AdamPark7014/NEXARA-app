@@ -30,6 +30,7 @@ import {
   diasDePrestamo,
   horarioDeVehiculo,
   juntar,
+  paraQueTrabajo,
   deBajas,
   deCargos,
   deIncidencias,
@@ -446,7 +447,7 @@ export class DecisionesService {
           where: { ...empresa, estatus: 'PENDIENTE', NOT: { usuarioId: yo } },
           orderBy: { createdAt: 'asc' },
           take: 100,
-          select: { id: true, createdAt: true, nota: true, usuario, activity: { select: { titulo: true } }, items: {
+          select: { id: true, createdAt: true, nota: true, usuario, paraCuando: true, activity: { select: { titulo: true } }, proyecto: { select: { title: true } }, servicioCliente: { select: { nombre: true } }, items: {
               select: {
                 pedida: true,
                 product: { select: { name: true, tipoArticulo: true, unitName: true, stockLevels: { where: { companyId }, select: { warehouseId: true, quantity: true, reservedQty: true } } } },
@@ -553,7 +554,7 @@ export class DecisionesService {
             where: { ...empresa, estatusAprobacion: 'Pendiente', NOT: { solicitanteId: yo } },
             orderBy: { fechaSolicitud: 'asc' },
             take: 200,
-            select: { id: true, vehicleId: true, nombreVehiculo: true, placasVehiculo: true, motivoUso: true, fechaSolicitud: true, fechaInicioSolicitada: true, fechaFinSolicitada: true, approvalStep: true, solicitante: usuario, proyecto: { select: { title: true } }, servicioCliente: { select: { nombre: true } } },
+            select: { id: true, vehicleId: true, nombreVehiculo: true, placasVehiculo: true, motivoUso: true, fechaSolicitud: true, fechaInicioSolicitada: true, fechaFinSolicitada: true, approvalStep: true, solicitante: usuario, actividad: { select: { titulo: true } }, proyecto: { select: { title: true } }, servicioCliente: { select: { nombre: true } } },
           })
         : [],
       puede.herramientas
@@ -569,6 +570,7 @@ export class DecisionesService {
               expectedReturnDate: true,
               requestDate: true,
               usuario,
+              activity: { select: { titulo: true } },
               proyecto: { select: { title: true } },
               servicioCliente: { select: { nombre: true } },
             },
@@ -649,7 +651,7 @@ export function armarDecisiones(d: { actor: any; gastos: any[]; vehiculos: any[]
       id: v.id,
       titulo: [v.nombreVehiculo, v.placasVehiculo].filter(Boolean).join(' · ') || `Solicitud ${v.id}`,
       // El choque va primero: es lo único que cambia la decisión.
-      detalle: juntar(v.choque, (v.approvalStep ?? 0) > 0 ? 'Falta la firma final' : null, horarioDeVehiculo(v.fechaInicioSolicitada, v.fechaFinSolicitada), v.proyecto?.title ?? v.servicioCliente?.nombre, v.motivoUso, v.libre),
+      detalle: juntar(v.choque, (v.approvalStep ?? 0) > 0 ? 'Falta la firma final' : null, horarioDeVehiculo(v.fechaInicioSolicitada, v.fechaFinSolicitada), paraQueTrabajo(v, v.motivoUso), v.motivoUso, v.libre),
       ...quienPide(v.solicitante),
       monto: null,
       fecha: (v.fechaInicioSolicitada ?? v.fechaSolicitud) ? new Date(v.fechaInicioSolicitada ?? v.fechaSolicitud).toISOString() : null,
@@ -663,7 +665,7 @@ export function armarDecisiones(d: { actor: any; gastos: any[]; vehiculos: any[]
     d.herramientas.map((h) => ({
       id: h.id,
       titulo: h.toolName || `Solicitud ${h.id}`,
-      detalle: juntar(diasDePrestamo(h.startDate, h.expectedReturnDate), h.proyecto?.title ?? h.servicioCliente?.nombre, h.reason),
+      detalle: juntar(diasDePrestamo(h.startDate, h.expectedReturnDate), paraQueTrabajo(h, h.reason), h.reason),
       ...quienPide(h.usuario),
       monto: null,
       fecha: h.requestDate ? new Date(h.requestDate).toISOString() : null,

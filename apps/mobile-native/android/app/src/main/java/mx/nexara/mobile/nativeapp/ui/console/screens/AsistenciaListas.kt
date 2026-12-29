@@ -160,7 +160,12 @@ internal object AsistenciaEquipoListas {
                     "En comida desde las ${AttendanceUx.hora(desde)} · ${Duration.between(desde, ahora).toMinutes().coerceAtLeast(0)} min",
                     AttendanceUx.hora(desde), Tono.MARCA,
                 )
-                comida?.debeRegistrar == true -> Fila("comida", "Comida", "Te toca de ${ComidasRules.ventanaTexto(comida.ventana)}", "—", Tono.APAGADO)
+                comida?.debeRegistrar == true -> {
+                    // «Te toca de 15:00 a 16:00» seguía saliendo a las seis de la tarde.
+                    val yaPaso = parseInstante(comida.ventana?.fin)?.let { ahora > it } == true
+                    val horas = ComidasRules.ventanaTexto(comida.ventana)
+                    Fila("comida", "Comida", if (yaPaso) "Era de $horas · sin registrar" else "Te toca de $horas", "—", Tono.APAGADO)
+                }
                 else -> Fila("comida", "Comida", "Sin registrar todavía", "—", Tono.APAGADO)
             },
             if (salida != null) {

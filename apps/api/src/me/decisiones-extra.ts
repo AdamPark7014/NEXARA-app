@@ -121,6 +121,15 @@ const iso = (v: unknown) => {
   const d = v ? new Date(v as string) : null;
   return d && !Number.isNaN(d.getTime()) ? d.toISOString() : null;
 };
+/** Para qué trabajo se pide: la actividad y su proyecto o cliente. Lo que [dicho] ya trae escrito no se repite. */
+export function paraQueTrabajo(x: any, dicho?: string | null): string | null {
+  const ya = (dicho ?? '').trim().toLowerCase();
+  const partes = [x.activity?.titulo ?? x.actividad?.titulo, x.proyecto?.title ?? x.servicioCliente?.nombre]
+    .map((p) => String(p ?? '').trim())
+    .filter((p, i, todas) => p && p.toLowerCase() !== ya && todas.findIndex((q) => q.toLowerCase() === p.toLowerCase()) === i);
+  return partes.join(' · ') || null;
+}
+
 export const juntar = (...partes: Array<string | null | undefined>) => partes.map((p) => (p ?? '').trim()).filter(Boolean).join(' · ');
 const pesos = (n: number) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(n);
 /** «21 dic»: las fechas de un permiso son días, no horas, y se leen tal cual se guardaron. */
@@ -447,7 +456,7 @@ export function deMateriales(filas: any[]): GrupoExtra {
       return {
         id: m.id,
         titulo: cosas.length > 2 ? `${cosas.slice(0, 2).join(', ')} y ${cosas.length - 2} más` : cosas.join(' y ') || `Material ${m.id}`,
-        detalle: juntar(loQueHay(m.items ?? []), m.activity?.titulo, m.nota),
+        detalle: juntar(loQueHay(m.items ?? []), dia(m.paraCuando) ? `Para el ${dia(m.paraCuando)}` : null, paraQueTrabajo(m, m.nota), m.nota),
         ...quien(m.usuario),
         monto: null,
         fecha: iso(m.createdAt),

@@ -656,7 +656,8 @@ enum AsistenciaPremiumReglas {
         comida: Comida?,
         salida: Date?,
         ahora: Date,
-        ventanaComida: String? = nil
+        ventanaComida: String? = nil,
+        finComida: Date? = nil
     ) -> [FilaLista] {
         var filas: [FilaLista] = []
         if let entrada {
@@ -680,8 +681,11 @@ enum AsistenciaPremiumReglas {
                                        valor: AttendanceClock.shortTime(comida.desde), tono: .marca))
             }
         } else {
+            // «Te toca de 15:00 a 16:00» seguía saliendo a las seis de la tarde.
+            let yaPaso = finComida.map { ahora > $0 } ?? false
             filas.append(FilaLista(id: "comida", dibujo: "comida", titulo: "Comida",
-                                   subtitulo: ventanaComida.map { "Te toca de \($0)" } ?? "Sin registrar todavía",
+                                   subtitulo: ventanaComida.map { yaPaso ? "Era de \($0) · sin registrar" : "Te toca de \($0)" }
+                                       ?? "Sin registrar todavía",
                                    valor: "—", tono: .apagado))
         }
         if let salida {

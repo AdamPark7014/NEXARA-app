@@ -6,6 +6,7 @@ import mx.nexara.mobile.nativeapp.data.api.AttendanceDayDto
 import mx.nexara.mobile.nativeapp.data.api.AttendanceEventDto
 import mx.nexara.mobile.nativeapp.data.api.ComidaMiDiaDto
 import mx.nexara.mobile.nativeapp.data.api.ComidaRegistroDto
+import mx.nexara.mobile.nativeapp.data.api.ComidaVentanaDto
 import mx.nexara.mobile.nativeapp.ui.console.screens.AsistenciaEquipoListas.Seccion
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -85,6 +86,14 @@ class AsistenciaListasTest {
             "Te toca de 15:00 a 16:00",
             AsistenciaEquipoListas.filasHoy(entrada, ComidaMiDiaDto(debeRegistrar = true), null, ahora)[1].subtitulo,
         )
+        // 15:00 a 16:00 en México; se mira a las 15:30 y a las 18:00.
+        val conVentana = ComidaMiDiaDto(
+            debeRegistrar = true,
+            ventana = ComidaVentanaDto(inicio = "2026-12-18T21:00:00Z", fin = "2026-12-18T22:00:00Z"),
+        )
+        fun a(hora: String) = AsistenciaEquipoListas.filasHoy(entrada, conVentana, null, Instant.parse(hora))[1].subtitulo
+        assertEquals("Te toca de 15:00 a 16:00", a("2026-12-18T21:30:00Z"))
+        assertEquals("Era de 15:00 a 16:00 · sin registrar", a("2026-12-19T00:00:00Z"))
     }
 
     @Test

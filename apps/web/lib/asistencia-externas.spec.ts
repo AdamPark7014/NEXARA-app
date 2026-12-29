@@ -26,6 +26,15 @@ describe("El arquitecto ve «Solo la suya» (Adam, 29-12-2026)", () => {
   });
 });
 
+describe("El arquitecto ve «Solo la suya» (Adam, 29-12-2026)", () => {
+  it("checa la suya y no ve la de los demás", () => {
+    const config = getAttendanceSectionConfig({ email: "obra@ejemplo.test", roleKey: "arquitecto" });
+    expect(config.canRegisterSelf).toBe(true);
+    expect(config.canManageTeam).toBe(false);
+    expect(getAttendanceSectionConfig({ email: "ops@ejemplo.test", roleKey: "coord_operaciones" }).canManageTeam).toBe(true);
+  });
+});
+
 describe("Liz no entra a Asistencias ni a Comidas (Adam, 18-12-2026: «tampoco tiene que meter… asistencias, ni de comida»)", () => {
   const liz = { email: "lizeth.antonio@nexara.com.mx", roleKey: "coord_admin" };
 

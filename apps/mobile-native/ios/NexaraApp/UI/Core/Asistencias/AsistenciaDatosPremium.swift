@@ -64,10 +64,13 @@ final class AsistenciaDiaStore: ObservableObject {
     @Published private(set) var comida: AsistenciaPremiumReglas.Comida?
     /// «15:00 a 16:00», si a esta persona le toca registrar comida.
     @Published private(set) var ventanaComida: String?
+    /// A qué hora acaba esa ventana hoy.
+    @Published private(set) var finComida: Date?
 
     func cargar() async {
         if let dia = try? await LunchCoreRepository.shared.myDay() {
             ventanaComida = dia.debeRegistrar ? dia.windowText : nil
+            finComida = CoreFormat.date(dia.ventana?.fin)
             if let registro = dia.registro, let salida = CoreFormat.date(registro.checkinTime) {
                 comida = AsistenciaPremiumReglas.Comida(desde: salida, hasta: CoreFormat.date(registro.checkoutTime))
             } else {
