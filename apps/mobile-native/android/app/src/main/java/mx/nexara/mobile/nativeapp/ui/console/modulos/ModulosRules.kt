@@ -195,7 +195,7 @@ object ModulosRules {
         PROYECTOS("Proyectos", "Obra, instalaciones, CCTV, planeación, cronología y cierre"),
         SERVICIOS("Servicios", "Clientes de servicio y sus sucursales"),
         COMERCIAL("Comercial", "Clientes que solo piden suministro de equipo"),
-        OPERATIVO("Operativo", "Lo interno: tareas, traslados y lo administrativo, sin cliente"),
+        OPERATIVO("Operativo", "Tareas internas, traslados y lo administrativo"),
     }
 
     /** Un cuadro grande: la vertiente y el módulo que abre (`null` = la pestaña Actividades). */

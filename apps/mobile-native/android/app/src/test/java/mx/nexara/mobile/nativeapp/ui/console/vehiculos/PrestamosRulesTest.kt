@@ -94,6 +94,10 @@ class PrestamosRulesTest {
         assertEquals(aviso, PrestamosRules.avisoDeUnidad(v, "2026-12-24T15:00", ahora, regresa = "2026-12-24T17:00"))
         // Antes de que salga o después de que vuelva no estorba.
         assertNull(PrestamosRules.avisoDeUnidad(v, "2026-12-24T13:00", ahora, regresa = "2026-12-24T15:30"))
+        // «Salir …» propone cuando queda libre, y ya no choca.
+        val libre = PrestamosRules.libreDesde(v, "2026-12-24T17:00", ahora, regresa = "2026-12-24T18:00")!!
+        assertNull(PrestamosRules.avisoDeUnidad(v, PrestamosRules.aCampo(libre), ahora, regresa = PrestamosRules.aCampo(libre.plusSeconds(3600))))
+        assertNull(PrestamosRules.libreDesde(v, "2026-12-24T13:00", ahora, regresa = "2026-12-24T15:30"))
         assertNull(PrestamosRules.avisoDeUnidad(v, "2026-12-25T08:00", ahora, regresa = "2026-12-25T18:00"))
     }
 

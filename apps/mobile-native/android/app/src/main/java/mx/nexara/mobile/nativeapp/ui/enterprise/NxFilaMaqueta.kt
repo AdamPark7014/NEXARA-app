@@ -44,7 +44,7 @@ object NxIconoTinte {
         return when (nombre) {
             "barras", "asistencia", "maleta", "cotizaciones", "chat", "herramientas", "comercial" -> Color(59, 125, 216).copy(alpha = 0.11f)
             "servicios", "reuniones" -> Color(124, 98, 201).copy(alpha = 0.12f)
-            "operativo", "vehiculo" -> Color(240, 138, 60).copy(alpha = 0.13f)
+            "operativo", "vehiculo", "comida" -> Color(240, 138, 60).copy(alpha = 0.13f)
             "aprobaciones", "actividades", "inicio", "usuarios", "tarjeta" -> Color(43, 179, 160).copy(alpha = 0.13f)
             "desempeno", "almacen" -> Color(245, 185, 66).copy(alpha = 0.17f)
             "incidencias" -> Color(229, 72, 58).copy(alpha = 0.11f)

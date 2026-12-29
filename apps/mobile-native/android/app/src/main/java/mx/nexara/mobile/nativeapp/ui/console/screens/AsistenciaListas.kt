@@ -152,16 +152,16 @@ internal object AsistenciaEquipoListas {
             },
             when {
                 desde != null && hasta != null -> Fila(
-                    "pagos", "Comida", "De ${AttendanceUx.hora(desde)} a ${AttendanceUx.hora(hasta)}",
+                    "comida", "Comida", "De ${AttendanceUx.hora(desde)} a ${AttendanceUx.hora(hasta)}",
                     "${Duration.between(desde, hasta).toMinutes().coerceAtLeast(0)} min", Tono.NORMAL,
                 )
                 desde != null -> Fila(
-                    "pagos", "Comida",
+                    "comida", "Comida",
                     "En comida desde las ${AttendanceUx.hora(desde)} · ${Duration.between(desde, ahora).toMinutes().coerceAtLeast(0)} min",
                     AttendanceUx.hora(desde), Tono.MARCA,
                 )
-                comida?.debeRegistrar == true -> Fila("pagos", "Comida", "Te toca de ${ComidasRules.ventanaTexto(comida.ventana)}", "—", Tono.APAGADO)
-                else -> Fila("pagos", "Comida", "Sin registrar todavía", "—", Tono.APAGADO)
+                comida?.debeRegistrar == true -> Fila("comida", "Comida", "Te toca de ${ComidasRules.ventanaTexto(comida.ventana)}", "—", Tono.APAGADO)
+                else -> Fila("comida", "Comida", "Sin registrar todavía", "—", Tono.APAGADO)
             },
             if (salida != null) {
                 Fila("operativo", "Salida", "Registrada", AttendanceUx.hora(salida), Tono.NORMAL)

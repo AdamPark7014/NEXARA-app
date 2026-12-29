@@ -62,7 +62,7 @@ export default function SinMinuta({
       <p className={s.pista}>
         {puedeGrabar
           ? "Graba la reunión y al concluir NEXARA escribe la minuta con sus acuerdos. También sirve pegar o dictar tus notas."
-          : "Pega, dicta o sube tus notas y NEXARA escribe la minuta con sus acuerdos. Grabar no está disponible por ahora."}
+          : "Pega, dicta o sube tus notas y NEXARA escribe la minuta con sus acuerdos."}
       </p>
       <div className={s.junto}>
         {puedeGrabar ? (

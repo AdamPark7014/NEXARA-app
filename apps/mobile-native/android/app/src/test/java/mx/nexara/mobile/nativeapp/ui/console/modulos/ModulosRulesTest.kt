@@ -138,7 +138,7 @@ class ModulosRulesTest {
             v.map { it.vertiente },
         )
         assertEquals("Clientes que solo piden suministro de equipo", ModulosRules.Vertiente.COMERCIAL.frase)
-        assertEquals("Lo interno: tareas, traslados y lo administrativo, sin cliente", ModulosRules.Vertiente.OPERATIVO.frase)
+        assertEquals("Tareas internas, traslados y lo administrativo", ModulosRules.Vertiente.OPERATIVO.frase)
         // Comercial y Operativo abren el módulo Operativo, cada una en su área; Clientes queda abajo.
         assertEquals(
             listOf(CoreExtraModule.PROYECTOS.key, CoreExtraModule.SERVICIOS.key, CoreExtraModule.OPERATIVO.key, CoreExtraModule.OPERATIVO.key),

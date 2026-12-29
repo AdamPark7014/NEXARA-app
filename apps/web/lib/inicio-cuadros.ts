@@ -40,7 +40,7 @@ export const VERTIENTES: readonly Vertiente[] = [
   { clave: "proyectos", nombre: "Proyectos", frase: "Obra, instalaciones, CCTV, planeación, cronología y cierre", tinta: "proyectos", glifo: "folder", destinos: ["erp-proyectos"] },
   { clave: "servicios", nombre: "Servicios", frase: "Clientes de servicio y sus sucursales", tinta: "asistencia", glifo: "users", destinos: ["erp-servicios"] },
   { clave: "comercial", nombre: "Comercial", frase: "Clientes que solo piden suministro de equipo", tinta: "clientes", glifo: "cart", destinos: ["erp-operativo", "erp-ventas"], consulta: { area: "comercial" } },
-  { clave: "operativo", nombre: "Operativo", frase: "Lo interno: tareas, traslados y lo administrativo, sin cliente", tinta: "almacen", glifo: "task", destinos: ["erp-operativo", "pizarra", "mis-actividades"], consulta: { area: "interna" } },
+  { clave: "operativo", nombre: "Operativo", frase: "Tareas internas, traslados y lo administrativo", tinta: "almacen", glifo: "task", destinos: ["erp-operativo", "pizarra", "mis-actividades"], consulta: { area: "interna" } },
 ];
 
 /** La dirección del cuadro: la del módulo y, si es Operativo, el área que abre. */

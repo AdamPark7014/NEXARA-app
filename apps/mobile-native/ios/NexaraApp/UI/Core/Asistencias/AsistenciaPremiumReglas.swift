@@ -670,17 +670,17 @@ enum AsistenciaPremiumReglas {
         if let comida {
             if let hasta = comida.hasta {
                 let minutos = max(0, Int(hasta.timeIntervalSince(comida.desde) / 60))
-                filas.append(FilaLista(id: "comida", dibujo: "pagos", titulo: "Comida",
+                filas.append(FilaLista(id: "comida", dibujo: "comida", titulo: "Comida",
                                        subtitulo: "De \(AttendanceClock.shortTime(comida.desde)) a \(AttendanceClock.shortTime(hasta))",
                                        valor: "\(minutos) min", tono: .normal))
             } else {
                 let minutos = max(0, Int(ahora.timeIntervalSince(comida.desde) / 60))
-                filas.append(FilaLista(id: "comida", dibujo: "pagos", titulo: "Comida",
+                filas.append(FilaLista(id: "comida", dibujo: "comida", titulo: "Comida",
                                        subtitulo: "En comida desde las \(AttendanceClock.shortTime(comida.desde)) · \(minutos) min",
                                        valor: AttendanceClock.shortTime(comida.desde), tono: .marca))
             }
         } else {
-            filas.append(FilaLista(id: "comida", dibujo: "pagos", titulo: "Comida",
+            filas.append(FilaLista(id: "comida", dibujo: "comida", titulo: "Comida",
                                    subtitulo: ventanaComida.map { "Te toca de \($0)" } ?? "Sin registrar todavía",
                                    valor: "—", tono: .apagado))
         }

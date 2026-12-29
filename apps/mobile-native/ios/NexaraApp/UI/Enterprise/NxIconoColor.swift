@@ -42,7 +42,7 @@ enum NxIconoColor {
     static let nombres: Set<String> = [
         "barras", "actividades", "asistencia", "desempeno", "cotizaciones", "documentos", "planos", "maleta", "inicio",
         "modulos", "tarjeta", "pagos", "factura", "vehiculo", "herramientas", "reuniones", "ventas", "usuarios",
-        "incidencias", "almacen", "aprobaciones", "chat", "servicios", "operativo", "comercial", "control",
+        "incidencias", "almacen", "aprobaciones", "comida", "chat", "servicios", "operativo", "comercial", "control",
     ]
 
     static func tiene(_ clave: String?) -> Bool { clave.map { dibujo($0) != nil } ?? false }
@@ -101,6 +101,8 @@ enum NxIconoColor {
             r(5, 5, 20, 9, tealCl, 2.5); r(3, 9, 26, 19, teal, 4); r(19, 15, 10, 7, tealOsc, 3); c(23, 18.5, 1.5, .white)
         case "pagos":
             r(6, 5, 23, 15, verdeCl, 3); r(3, 11, 23, 15, verde, 3); c(14.5, 18.5, 3.6, .white); c(7, 15, 1.3, .white, 0.7); c(22, 22, 1.3, .white, 0.7)
+        case "comida":
+            c(18, 16, 11, naranja); c(18, 16, 7, .white); c(18, 16, 4, amarillo); r(3, 4, 1.6, 8, tinta, 0.8); r(5.6, 4, 1.6, 8, tinta, 0.8); r(3, 10, 4.2, 3, tinta, 1.2); r(4.2, 11, 1.8, 17, tinta, 0.9)
         case "factura":
             p(rosa, [(7, 3), (25, 3), (25, 28), (22, 26), (19, 28), (16, 26), (13, 28), (10, 26), (7, 28)]); r(11, 8.5, 10, 2.2, .white, 1.1); r(11, 13.5, 10, 2.2, .white, 1.1, 0.8); r(11, 18.5, 6, 2.2, amarillo, 1.1)
         case "vehiculo":

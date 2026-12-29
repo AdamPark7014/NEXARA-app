@@ -65,7 +65,7 @@ object NxIconoColor {
     val NOMBRES: Set<String> = setOf(
         "barras", "actividades", "asistencia", "desempeno", "cotizaciones", "documentos", "planos", "maleta", "inicio",
         "modulos", "tarjeta", "pagos", "factura", "vehiculo", "herramientas", "reuniones", "ventas", "usuarios",
-        "incidencias", "almacen", "aprobaciones", "chat", "servicios", "operativo", "comercial", "control",
+        "incidencias", "almacen", "aprobaciones", "comida", "chat", "servicios", "operativo", "comercial", "control",
     )
 
     fun tiene(clave: String?): Boolean = clave != null && dibujo(clave) != null
@@ -109,6 +109,7 @@ object NxIconoColor {
             "modulos" -> { r(3f, 3f, 12f, 12f, azul, 3.5f); r(17f, 3f, 12f, 12f, naranja, 6f); r(3f, 17f, 12f, 12f, amarillo, 3.5f); r(17f, 17f, 12f, 12f, teal, 3.5f) }
             "tarjeta" -> { r(5f, 5f, 20f, 9f, tealCl, 2.5f); r(3f, 9f, 26f, 19f, teal, 4f); r(19f, 15f, 10f, 7f, tealOsc, 3f); c(23f, 18.5f, 1.5f, Color.White) }
             "pagos" -> { r(6f, 5f, 23f, 15f, verdeCl, 3f); r(3f, 11f, 23f, 15f, verde, 3f); c(14.5f, 18.5f, 3.6f, Color.White); c(7f, 15f, 1.3f, Color.White, 0.7f); c(22f, 22f, 1.3f, Color.White, 0.7f) }
+            "comida" -> { c(18f, 16f, 11f, naranja); c(18f, 16f, 7f, Color.White); c(18f, 16f, 4f, amarillo); r(3f, 4f, 1.6f, 8f, tinta, 0.8f); r(5.6f, 4f, 1.6f, 8f, tinta, 0.8f); r(3f, 10f, 4.2f, 3f, tinta, 1.2f); r(4.2f, 11f, 1.8f, 17f, tinta, 0.9f) }
             "factura" -> { p(rosa, 7f to 3f, 25f to 3f, 25f to 28f, 22f to 26f, 19f to 28f, 16f to 26f, 13f to 28f, 10f to 26f, 7f to 28f); r(11f, 8.5f, 10f, 2.2f, Color.White, 1.1f); r(11f, 13.5f, 10f, 2.2f, Color.White, 1.1f, 0.8f); r(11f, 18.5f, 6f, 2.2f, amarillo, 1.1f) }
             "vehiculo" -> { p(azulCl, 7f to 14f, 10f to 8f, 20f to 8f, 23f to 14f); r(3f, 13f, 26f, 10f, naranja, 3f); r(3f, 16f, 4f, 2.5f, amarillo, 1f); c(9.5f, 23.5f, 3.4f, tinta); c(9.5f, 23.5f, 1.3f, gris); c(22.5f, 23.5f, 3.4f, tinta); c(22.5f, 23.5f, 1.3f, gris) }
             "herramientas" -> { rotate(-45f, Offset(16f * u, 16f * u)) { r(15f, 4f, 2f, 14f, gris, 1f); r(13f, 17f, 6f, 12f, naranja, 3f) }; rotate(45f, Offset(16f * u, 16f * u)) { r(14.5f, 10f, 3f, 19f, azul, 1.5f); c(16f, 8f, 5.5f, azul); r(14.2f, 1.5f, 3.6f, 6f, Color.White, 1f) } }

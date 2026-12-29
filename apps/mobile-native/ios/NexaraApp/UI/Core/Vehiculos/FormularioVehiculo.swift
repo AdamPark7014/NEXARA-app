@@ -169,6 +169,15 @@ private struct FormularioVehiculo: View {
                         .foregroundStyle(NxColors.warningText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                // La salida del choque a un toque: sale cuando queda libre y se conserva cuánto dura el viaje.
+                if let libre = Reglas.libreDesde(vehiculo, sale: sale, ahora: NxClock.now, regresa: regresa) {
+                    NxBotonDeFila(titulo: "Salir \(Reglas.momento(libre, ahora: NxClock.now))", habilitado: !enviando, accion: {
+                        let dura = regresa > sale ? regresa.timeIntervalSince(sale) : 4 * 3600
+                        sale = libre
+                        regresa = libre.addingTimeInterval(dura)
+                        tocoFechas = true
+                    })
+                }
                 CampoDelineado(etiqueta: "Nota (opcional)", texto: $nota, habilitado: !enviando, maxLargo: Reglas.maxNota)
             }
         }

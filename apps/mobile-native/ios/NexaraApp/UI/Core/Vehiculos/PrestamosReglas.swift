@@ -209,6 +209,14 @@ enum PrestamosReglas {
         return "\(nombre(v)) anda afuera hasta \(momento(libre, ahora: ahora)). Mueve la salida o elige otro."
     }
 
+    /// Si la unidad está ocupada a esa hora, desde cuándo se puede (a los 5 minutos siguientes); `nil` si no choca o no se sabe.
+    static func libreDesde(_ v: VehiculoPedible?, sale: Date, ahora: Date, regresa: Date? = nil) -> Date? {
+        guard let v, v.enRevision != true, aviso(v, sale: sale, ahora: ahora, regresa: regresa) != nil else { return nil }
+        let libre = instante(v.apartadoDesde) != nil ? instante(v.apartadoHasta) : instante(v.ocupadoHasta)
+        guard let libre, libre > ahora else { return nil }
+        return Date(timeIntervalSince1970: (libre.timeIntervalSince1970 / 300).rounded(.up) * 300)
+    }
+
     static func fallaDePeriodo(sale: Date, regresa: Date, ahora: Date) -> String? {
         if regresa <= sale { return "El regreso tiene que ser después de la salida." }
         if regresa <= ahora { return "La hora de regreso ya pasó." }

@@ -305,7 +305,7 @@ struct SinMinuta: View {
                 Text(
                     puedeGrabar
                         ? "Graba la reunión y al concluir NEXARA escribe la minuta con sus acuerdos. También sirve pegar o dictar tus notas."
-                        : "Pega o dicta tus notas y NEXARA escribe la minuta con sus acuerdos. Grabar no está disponible por ahora."
+                        : "Pega o dicta tus notas y NEXARA escribe la minuta con sus acuerdos."
                 )
                 .font(NxType.bodyMedium)
                 .foregroundStyle(NxColors.fg2)

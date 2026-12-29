@@ -124,7 +124,7 @@ internal fun SinMinuta(puedeGrabar: Boolean, yaPaso: Boolean, principal: Boolean
                 if (puedeGrabar) {
                     "Graba la reunión y al concluir NEXARA escribe la minuta con sus acuerdos. También sirve pegar o dictar tus notas."
                 } else {
-                    "Pega o dicta tus notas y NEXARA escribe la minuta con sus acuerdos. Grabar no está disponible por ahora."
+                    "Pega o dicta tus notas y NEXARA escribe la minuta con sus acuerdos."
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = NxColors.Fg2,

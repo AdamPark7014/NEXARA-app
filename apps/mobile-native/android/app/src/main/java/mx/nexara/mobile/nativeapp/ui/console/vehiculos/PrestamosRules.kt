@@ -208,6 +208,15 @@ object PrestamosRules {
         return if (libre > salida) "${nombreDe(v)} anda afuera hasta ${momento(libre, ahora)}. Mueve la salida o elige otro." else null
     }
 
+    /** Si la unidad está ocupada a esa hora, desde cuándo se puede (a los 5 minutos siguientes); `null` si no choca o no se sabe. */
+    fun libreDesde(v: VehiculoPedibleDto?, sale: String, ahora: Instant, regresa: String = ""): Instant? {
+        if (v == null || v.enRevision == true || avisoDeUnidad(v, sale, ahora, regresa = regresa) == null) return null
+        val libre = (if (instante(v.apartadoDesde) != null) instante(v.apartadoHasta) else instante(v.ocupadoHasta)) ?: return null
+        if (libre <= ahora) return null
+        val cinco = 5 * 60L
+        return Instant.ofEpochSecond((libre.epochSecond + cinco - 1) / cinco * cinco)
+    }
+
     fun fallaDePeriodo(sale: String, regresa: String, ahora: Instant): String? {
         val a = deCampo(sale) ?: return "Di cuándo sale."
         val b = deCampo(regresa) ?: return "Di cuándo regresa."

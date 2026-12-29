@@ -13,7 +13,7 @@ enum NxIconoTinte {
         switch nombre {
         case "barras", "asistencia", "maleta", "cotizaciones", "chat", "herramientas", "comercial": (r, g, b, a) = (59, 125, 216, 0.11)
         case "servicios", "reuniones": (r, g, b, a) = (124, 98, 201, 0.12)
-        case "operativo", "vehiculo": (r, g, b, a) = (240, 138, 60, 0.13)
+        case "operativo", "vehiculo", "comida": (r, g, b, a) = (240, 138, 60, 0.13)
         case "aprobaciones", "actividades", "inicio", "usuarios", "tarjeta": (r, g, b, a) = (43, 179, 160, 0.13)
         case "desempeno", "almacen": (r, g, b, a) = (245, 185, 66, 0.17)
         case "incidencias": (r, g, b, a) = (229, 72, 58, 0.11)

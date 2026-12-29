@@ -28,6 +28,7 @@ import mx.nexara.mobile.nativeapp.ui.console.asignar.CampoAQuien
 import mx.nexara.mobile.nativeapp.ui.console.asignar.ParaQuien
 import mx.nexara.mobile.nativeapp.ui.console.asignar.rememberParaQuien
 import mx.nexara.mobile.nativeapp.ui.console.util.NxAvisoDeAccion
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonDeFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCampoFechaHora
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
@@ -223,6 +224,21 @@ private fun FormularioVehiculo(
         NxCampoFechaHora("Regresa", regresa, { regresa = it; tocoFechas = true })
         PrestamosRules.avisoDeUnidad(vehiculo, sale, ahora, asigna, regresa)?.let {
             Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.WarningText)
+        }
+        // La salida del choque a un toque: sale cuando queda libre y se conserva cuánto dura el viaje.
+        PrestamosRules.libreDesde(vehiculo, sale, ahora, regresa)?.let { libre ->
+            NxBotonDeFila(
+                titulo = "Salir ${PrestamosRules.momento(libre, ahora)}",
+                onClick = {
+                    val a = PrestamosRules.deCampo(sale)
+                    val b = PrestamosRules.deCampo(regresa)
+                    val dura = if (a != null && b != null && b > a) java.time.Duration.between(a, b) else java.time.Duration.ofHours(4)
+                    sale = PrestamosRules.aCampo(libre)
+                    regresa = PrestamosRules.aCampo(libre.plus(dura))
+                    tocoFechas = true
+                },
+                habilitado = !enviando,
+            )
         }
         NxFormTextField(
             value = nota,

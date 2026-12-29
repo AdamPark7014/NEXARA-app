@@ -589,7 +589,7 @@ final class ModulosRulesTests: XCTestCase {
         // Mismo orden y frases que la web (18-12-2026).
         XCTAssertEqual(v.map { $0.vertiente }, [.proyectos, .servicios, .comercial, .operativo])
         XCTAssertEqual(ModulosRules.Vertiente.comercial.frase, "Clientes que solo piden suministro de equipo")
-        XCTAssertEqual(ModulosRules.Vertiente.operativo.frase, "Lo interno: tareas, traslados y lo administrativo, sin cliente")
+        XCTAssertEqual(ModulosRules.Vertiente.operativo.frase, "Tareas internas, traslados y lo administrativo")
         // Comercial y Operativo abren el módulo Operativo, cada una en su área; Clientes queda abajo.
         XCTAssertEqual(
             v.map { $0.modulo?.clave },

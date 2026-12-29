@@ -487,7 +487,7 @@ enum ModulosRules {
             case .proyectos: return "Obra, instalaciones, CCTV, planeación, cronología y cierre"
             case .servicios: return "Clientes de servicio y sus sucursales"
             case .comercial: return "Clientes que solo piden suministro de equipo"
-            case .operativo: return "Lo interno: tareas, traslados y lo administrativo, sin cliente"
+            case .operativo: return "Tareas internas, traslados y lo administrativo"
             }
         }
     }
