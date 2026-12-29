@@ -1,5 +1,5 @@
 Mensaje de video
-0:04 de 1:00
+0:03 de 1:00
 Enviar
 Cancelar
 Repetir
