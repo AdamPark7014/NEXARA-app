@@ -24,6 +24,11 @@
   - Diseño web: 8.9 en la última medición completa buena, 8.4 en la última de teléfono y tableta; falta la medición final. La letra Inter topa la nota en 8.9 y eso lo decide Adam.
   - Pendiente: CI en verde, medición final con todas las medidas, capturas de las tres plataformas y prueba en teléfono.
 
+- **2026-12-29 01:35 UTC · claude-code · Teléfono y tableta: quinta tanda en verde y sexta en local** (sin desplegar).
+  - Quinta tanda en main (79ed2f3b3), CI 52415057806 toda en verde: es el nuevo punto seguro de código. «Tipos y tests» se colgó al descargar el repo y pasó en la repetición; `ci.yml` ahora corta esas descargas al minuto.
+  - Calificación con revisores nuevos sobre capturas de b8661cf59 (antes de la cuarta y quinta tandas): iPhone 5 a 7, iPad 4.5 a 6.5. Lejos del 10.
+  - Sexta tanda, en commits locales y sin compilar en GitHub: aviso si el vehículo ya está apartado (API `apartadoHasta`, web, Android, iPhone); al aprobar un préstamo se dice si la unidad está ocupada o libre (API); menú fijo al escribir en iPad; evidencias de otro jefe aparte; días sin checar aparte de los retardos; plan del día y salida con opciones claras; fotos del vehículo en rejilla; «Cancelar el préstamo» al final y en rojo.
+  - Pruebas locales de API y web de lo tocado, en verde. Falta: subir cuando el coordinador dé el turno, compilar Android e iPhone, capturas nuevas y volver a calificar.
 - **2026-12-28 22:30 UTC (claude-code, mismo hilo): una cotización perdida o duplicada ya no deja atorada su actividad. API, SIN DESPLEGAR. Sin migraciones.**
   - Falla: el paso Formulario de una actividad de cotización solo se cubría con la cotización enviada. Rechazada sin enviarse, no había forma de seguir.
   - Corrección: `hojaDeCotizacion` cubre el paso también con una rechazada o vencida y guarda resultado y motivo (sin inventar fecha de envío). No la da por hecha: tras la foto de salida la revisa un superior. El aviso dice qué hacer si se perdió o está duplicada.

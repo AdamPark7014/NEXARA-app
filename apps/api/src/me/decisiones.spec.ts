@@ -1,4 +1,4 @@
-import { armarDecisiones, CUBRE, DecisionesService, puedeDecidir, puedeDecidirExtra } from './decisiones.service';
+import { armarDecisiones, disponibilidadDeVehiculo, CUBRE, DecisionesService, puedeDecidir, puedeDecidirExtra } from './decisiones.service';
 import { COMO_SE_DECIDE, costoEstimado, deFirmas, deRequisiciones, deRh, diasDePrestamo, horarioDeVehiculo, loQueHay, resumenRh } from './decisiones-extra';
 
 const contadora = { id: 7, roleKey: 'contabilidad', permissions: ['contabilidad.manage'], email: 'conta@x.mx' };
@@ -85,6 +85,18 @@ describe('«Lo que me toca decidir»', () => {
     expect(compras[0]!.detalle).toBe('2 Bobina, 1 Rack y 3 más · Sin costo estimado');
     expect(costoEstimado([{ quantity: '2', estimatedCost: '900' }, { quantity: '1', estimatedCost: '100.5' }])).toBe(1900.5);
     expect(costoEstimado([{ quantity: '2', estimatedCost: '900' }, { quantity: '1', estimatedCost: null }])).toBeNull();
+  });
+
+  it('vehículo: dice si ya es de alguien en esas fechas, antes que lo demás', () => {
+    const v = { id: 3, vehicleId: 7, nombreVehiculo: 'Tornado', fechaInicioSolicitada: '2026-12-27T15:00:00Z', fechaFinSolicitada: '2026-12-28T00:30:00Z', motivoUso: 'Llevar cable' };
+    const otro = (o: object) => ({ id: 9, vehicleId: 7, fechaInicioAprobada: '2026-12-27T18:00:00Z', fechaFinAprobada: '2026-12-27T23:00:00Z', solicitante: { nombre: 'Ana Solís' }, ...o });
+    expect(disponibilidadDeVehiculo(v, [otro({})]).choque).toMatch(/^Ocupado: lo tiene Ana Solís hasta el /);
+    expect(disponibilidadDeVehiculo(v, [otro({ vehicleId: 8 }), otro({ id: 3 })])).toEqual({ choque: null, libre: 'Libre en esas fechas' });
+    expect(disponibilidadDeVehiculo(v, [otro({ fechaInicioAprobada: '2026-12-29T18:00:00Z', fechaFinAprobada: '2026-12-29T23:00:00Z' })]).libre).toBe('Libre en esas fechas');
+    // Sin unidad elegida no se promete nada.
+    expect(disponibilidadDeVehiculo({ ...v, vehicleId: null }, [])).toEqual({ choque: null, libre: null });
+    const r = armarDecisiones({ actor: { id: 1, isSuperAdmin: true }, gastos: [], vehiculos: [{ ...v, ...disponibilidadDeVehiculo(v, [otro({})]) }], herramientas: [], cotizaciones: [] });
+    expect(r.grupos[0]!.elementos[0]!.detalle).toMatch(/^Ocupado: lo tiene Ana Solís .* · 27 dic 09:00 a 18:30 · Llevar cable$/);
   });
 
   it('material: dice si el almacén alcanza, contando solo lo libre', () => {

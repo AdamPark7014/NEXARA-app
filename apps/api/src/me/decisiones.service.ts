@@ -20,6 +20,7 @@ import { esDireccion as esDireccionQueDecide } from './equipo-alcance.js';
 import { pasaRuta } from '../common/rbac/pasa-ruta.js';
 import { puedeAsignar } from '../asignaciones/acceso-asignar.js';
 import { papelEnIncidencias } from '../hr/incidencias/incidencias-reglas.js';
+import { fechaHora, seEnciman } from '../vehicles/prestamos-reglas.js';
 import { MyActivitiesService } from './my-activities.service.js';
 import {
   COMO_SE_DECIDE,
@@ -187,6 +188,25 @@ export class DecisionesService {
       this.logger.warn(`Te toca decidir: no se pudo leer ${que} (${String(error)})`);
       return [];
     }
+  }
+
+  /** A cada préstamo por aprobar le dice si la unidad ya es de alguien en esas fechas. */
+  private async conDisponibilidad(vehiculos: any[], empresa: Record<string, unknown>): Promise<void> {
+    const unidades = [...new Set(vehiculos.map((v) => v.vehicleId).filter(Boolean))];
+    if (!unidades.length) return;
+    let leido = false;
+    const prestamos = await this.leer('los vehículos ocupados', async () => {
+      const filas = await (this.prisma as any).vehicleControl.findMany({
+        where: { ...empresa, vehicleId: { in: unidades }, estatusAprobacion: 'Aprobado', entregaEstatus: { in: ['Pendiente', 'En uso'] } },
+        orderBy: { fechaInicioAprobada: 'asc' },
+        take: 500,
+        select: { id: true, vehicleId: true, fechaInicio: true, fechaInicioAprobada: true, fechaFinAprobada: true, solicitante: { select: { nombre: true } }, encargado: { select: { nombre: true } } },
+      });
+      leido = true;
+      return filas;
+    });
+    // Sin poder leerlos no se afirma que está libre.
+    if (leido) for (const v of vehiculos) Object.assign(v, disponibilidadDeVehiculo(v, prestamos));
   }
 
   /** Solo los viáticos que esta persona autoriza AHORA, con la cadena de cada uno (`autorizan-viaticos.ts`). */
@@ -486,7 +506,7 @@ export class DecisionesService {
             where: { ...empresa, estatusAprobacion: 'Pendiente', NOT: { solicitanteId: yo } },
             orderBy: { fechaSolicitud: 'asc' },
             take: 200,
-            select: { id: true, nombreVehiculo: true, placasVehiculo: true, motivoUso: true, fechaSolicitud: true, fechaInicioSolicitada: true, fechaFinSolicitada: true, approvalStep: true, solicitante: usuario, proyecto: { select: { title: true } }, servicioCliente: { select: { nombre: true } } },
+            select: { id: true, vehicleId: true, nombreVehiculo: true, placasVehiculo: true, motivoUso: true, fechaSolicitud: true, fechaInicioSolicitada: true, fechaFinSolicitada: true, approvalStep: true, solicitante: usuario, proyecto: { select: { title: true } }, servicioCliente: { select: { nombre: true } } },
           })
         : [],
       puede.herramientas
@@ -525,9 +545,20 @@ export class DecisionesService {
 
     const vehiculosMios: any[] = [];
     for (const v of vehiculos) if (await this.vehiculoEsMio(v, actor, tenantId)) vehiculosMios.push(v);
+    await this.conDisponibilidad(vehiculosMios, empresa);
 
     return { ...armarDecisiones({ actor, gastos, vehiculos: vehiculosMios, herramientas, cotizaciones, extras }), cubre: CUBRE };
   }
+}
+
+/** ¿La unidad está libre en las fechas que piden? Sin unidad o sin fechas no se dice nada. */
+export function disponibilidadDeVehiculo(v: any, prestamos: any[]): { choque: string | null; libre: string | null } {
+  if (!v.vehicleId || !v.fechaInicioSolicitada || !v.fechaFinSolicitada) return { choque: null, libre: null };
+  const pide = { desde: v.fechaInicioSolicitada, hasta: v.fechaFinSolicitada };
+  const otro = prestamos.find((o) => o.id !== v.id && o.vehicleId === v.vehicleId && seEnciman(pide, { desde: o.fechaInicio ?? o.fechaInicioAprobada, hasta: o.fechaFinAprobada }));
+  if (!otro) return { choque: null, libre: 'Libre en esas fechas' };
+  const persona = (otro.encargado ?? otro.solicitante)?.nombre ?? 'otra persona';
+  return { choque: `Ocupado: lo tiene ${persona}${otro.fechaFinAprobada ? ` hasta el ${fechaHora(otro.fechaFinAprobada)}` : ''}`, libre: null };
 }
 
 /** Sin base de datos: lo que las pruebas revisan. */
@@ -570,7 +601,8 @@ export function armarDecisiones(d: { actor: any; gastos: any[]; vehiculos: any[]
     d.vehiculos.map((v) => ({
       id: v.id,
       titulo: [v.nombreVehiculo, v.placasVehiculo].filter(Boolean).join(' · ') || `Solicitud ${v.id}`,
-      detalle: juntar((v.approvalStep ?? 0) > 0 ? 'Falta la firma final' : null, horarioDeVehiculo(v.fechaInicioSolicitada, v.fechaFinSolicitada), v.proyecto?.title ?? v.servicioCliente?.nombre, v.motivoUso),
+      // El choque va primero: es lo único que cambia la decisión.
+      detalle: juntar(v.choque, (v.approvalStep ?? 0) > 0 ? 'Falta la firma final' : null, horarioDeVehiculo(v.fechaInicioSolicitada, v.fechaFinSolicitada), v.proyecto?.title ?? v.servicioCliente?.nombre, v.motivoUso, v.libre),
       ...quienPide(v.solicitante),
       monto: null,
       fecha: (v.fechaInicioSolicitada ?? v.fechaSolicitud) ? new Date(v.fechaInicioSolicitada ?? v.fechaSolicitud).toISOString() : null,
