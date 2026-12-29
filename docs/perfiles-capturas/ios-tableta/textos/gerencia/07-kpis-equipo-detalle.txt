@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 5 sin leer
-5
+Notificaciones, 15 sin leer
+15
 Mi perfil
 AV
 Módulos
@@ -37,9 +37,9 @@ Atendidas, 1 aprobada · 0 rechazadas, 1
 Atendidas
 1 aprobada · 0 rechazadas
 1
-Esperando, la más vieja 12 min, 1
+Esperando, la más vieja 18 min, 1
 Esperando
-la más vieja 12 min
+la más vieja 18 min
 1
 Viáticos y vehículos: qué tan rápido los aprueba o rechaza. Meta: 4 h.
 Semana
@@ -56,17 +56,16 @@ Detalle de actividad
 Instalar 4 cámaras en el acceso
 En revisión
 Actividad · Folio AN-0001
-Acciones de la actividad
-Acciones
 Detalle
 Evidencias
 Historial
 Tiempo. 0 min de 1 h planeadas: aún sin tiempo
 0 min
 de 1 h planeadas
-Entrega, Antes de 08:20
+Entrega, Antes de 10:46
 Entrega
-Antes de 08:20
+Antes de 10:46
+Herramientas a ocupar
 Datos de la actividad
 Editar
 Qué hay que hacer
@@ -88,33 +87,17 @@ Tiempo por omisión 1 h · Supuesto: sin historial del tipo: 1 h
 Tipo, Preventivo
 Tipo
 Preventivo
-Asignación, 29 dic, 06:20
+Asignación, 29 dic, 08:46
 Asignación
-29 dic, 06:20
-Inicio, 29 dic, 06:20
+29 dic, 08:46
+Inicio, 29 dic, 08:46
 Inicio
-29 dic, 06:20
-Entrega esperada, 29 dic · a más tardar 08:20
+29 dic, 08:46
+Entrega esperada, 29 dic · a más tardar 10:46
 Entrega esperada
-29 dic · a más tardar 08:20
+29 dic · a más tardar 10:46
 Documentos
 Opcional: PowerPoint, Excel, Word o PDF
-Aún no hay archivos
 Adjuntar archivo
 Adjuntar archivo
 Evidencias del equipo
-En revisión
-Aprobadas 0 de 1
-1 por revisar
-Diego Santillán › Pablo Nieto
-Pablo Nieto
-Por revisar
-4 fotos · Formulario
-100 %
-Revisar evidencias
-Incidencias · 0
-Registrar incidencia
-Registrar incidencia
-Recomendaciones · 0
-Registrar recomendación
-Registrar recomendación

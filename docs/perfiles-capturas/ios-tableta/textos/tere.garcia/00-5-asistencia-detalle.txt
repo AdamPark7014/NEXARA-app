@@ -18,66 +18,78 @@ Guardias
 Festivos
 Trayectoria
 Ver otro día
-Con entrada, 0
-0, con entrada
-0
-con entrada
-Sin entrada, 9
-9, sin entrada
+Con entrada, 9
+9, con entrada
 9
+con entrada
+Sin entrada, 0
+0, sin entrada
+0
 sin entrada
 En comida, 0
 0, en comida
 0
 en comida
-Sin entrada
-Ana Solís, Con actividad en curso, sin entrada
+En jornada
+Ana Solís, Entrada 08:26 · Operaciones, 23 min
 AS
 Ana Solís
-Con actividad en curso, sin entrada
+Entrada 08:26 · Operaciones
+23 min
 Ingeniera de soporte
+Entrada
+08:26
+Salida
+Sin salida
+Fuera de sitio · 8.4 km de Oficina
+Foto de entrada
+Entrada
+Uniforme
+Con uniforme
+Sin uniforme
+Sin revisar
+Mapa de entrada
 Escribir
 Escribir
 Corregir
-Justificar falta
 Ver qué está haciendo
-Diego Santillán, Con actividad en curso, sin entrada
+Diego Santillán, Entrada 08:26 · Operaciones, 23 min
 DS
 Diego Santillán
-Con actividad en curso, sin entrada
-Justificar falta de Diego Santillán
-Elena Castro, Con actividad en curso, sin entrada
+Entrada 08:26 · Operaciones
+23 min
+Elena Castro, Entrada 08:26 · Operaciones, 23 min
 EC
 Elena Castro
-Con actividad en curso, sin entrada
-Justificar falta de Elena Castro
-Fernando Lara, Con actividad en curso, sin entrada
+Entrada 08:26 · Operaciones
+23 min
+Fernando Lara, Entrada 08:26 · Operaciones, 23 min
 FL
 Fernando Lara
-Con actividad en curso, sin entrada
-Justificar falta de Fernando Lara
-Hugo Paredes, Con actividad en curso, sin entrada
+Entrada 08:26 · Operaciones
+23 min
+Hugo Paredes, Entrada 08:26 · Operaciones, 23 min
 HP
 Hugo Paredes
-Con actividad en curso, sin entrada
-Justificar falta de Hugo Paredes
-Jorge Luna, Con actividad en curso, sin entrada
+Entrada 08:26 · Operaciones
+23 min
+Jorge Luna, Entrada 08:26 · Operaciones, 23 min
 JL
 Jorge Luna
-Con actividad en curso, sin entrada
-Justificar falta de Jorge Luna
-Marco Ruiz, Con actividad en curso, sin entrada
+Entrada 08:26 · Operaciones
+23 min
+Marco Ruiz, Entrada 08:26 · Operaciones, 23 min
 MR
 Marco Ruiz
-Con actividad en curso, sin entrada
-Justificar falta de Marco Ruiz
-Pablo Nieto, Con actividad en curso, sin entrada
+Entrada 08:26 · Operaciones
+23 min
+Pablo Nieto, Entrada 08:26 · Operaciones, 23 min
 PN
 Pablo Nieto
-Con actividad en curso, sin entrada
-Justificar falta de Pablo Nieto
-Sofía Vega, Con actividad en curso, sin entrada
+Entrada 08:26 · Operaciones
+23 min
+Sofía Vega, Entrada 08:26 · Operaciones, 23 min
 SV
 Sofía Vega
-Con actividad en curso, sin entrada
-Justificar falta de Sofía Vega
+Entrada 08:26 · Operaciones
+23 min

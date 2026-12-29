@@ -3,8 +3,7 @@ NEXARA, ir a Inicio
 NEXARA
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 3 sin leer
-3
+Notificaciones
 Mi perfil
 HP
 Módulos
@@ -52,3 +51,9 @@ Aprobaciones, favorito
 Aprobaciones
 Cotizaciones, favorito
 Cotizaciones
+En curso: Cotizar accesos del Colegio Montebello, llevas 2 minutos. Toca para abrir.
+Cotizar accesos del Colegio Montebello
+Cotizar accesos del Colegio Montebello
+2 min
+Pausar Cotizar accesos del Colegio Montebello
+Pausar

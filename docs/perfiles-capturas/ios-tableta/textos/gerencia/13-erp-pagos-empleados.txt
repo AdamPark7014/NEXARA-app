@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 5 sin leer
-5
+Notificaciones, 15 sin leer
+15
 Mi perfil
 AV
 Módulos
@@ -16,97 +16,9 @@ Semana · 28 dic 2026 – 3 ene 2027
 Semana · 28 dic 2026 – 3 ene 2027
 Periodo siguiente
 Elegir periodo
-Capturar sueldos en Usuarios, Sin sueldo no se puede pagar: va en la ficha de cada quien
-Capturar sueldos en Usuarios
-Sin sueldo no se puede pagar: va en la ficha de cada quien
-Sin sueldo capturado
-Ana Solís, 1 de 2 días · 1 falta, —
-AS
-Ana Solís
-1 de 2 días · 1 falta
-—
-Diego Santillán, 1 de 2 días · 1 falta, —
-DS
-Diego Santillán
-1 de 2 días · 1 falta
-—
-Elena Castro, 1 de 2 días · 1 falta, —
-EC
-Elena Castro
-1 de 2 días · 1 falta
-—
-Fernando Lara, 1 día trabajado, —
-FL
-Fernando Lara
-1 día trabajado
-—
-Hugo Paredes, 1 de 2 días · 1 falta, —
-HP
-Hugo Paredes
-1 de 2 días · 1 falta
-—
-Jorge Luna, 1 día trabajado, —
-JL
-Jorge Luna
-1 día trabajado
-—
-Marco Ruiz, 1 de 2 días · 1 falta, —
-MR
-Marco Ruiz
-1 de 2 días · 1 falta
-—
-Pablo Nieto, 1 de 2 días · 1 falta, —
-PN
-Pablo Nieto
-1 de 2 días · 1 falta
-—
-Sofía Vega, 1 de 2 días · 1 falta, —
-SV
-Sofía Vega
-1 de 2 días · 1 falta
-—
 Pagar
 Semana
 Lista de pagos
-Ana Solís
-Cancelar
-28 dic 2026 – 3 ene 2027
-No tiene sueldo semanal capturado.
-Tiene 19 min extra sin aprobar. Si no se aprueban antes de pagar, no entran.
-Aprobar horas extra
-Conceptos
-Sueldo del periodo, 7 días · 6 días por adelantado, $0.00
-Sueldo del periodo
-7 días · 6 días por adelantado
-$0.00
-Total, $0.00
-Total
-$0.00
-Agregar un ajuste
-Agregar un ajuste
-Asistencia
-Días trabajados, 1 de 2
-Días trabajados
-1 de 2
-Faltas sin justificar, 1
-Faltas sin justificar
-1
-Faltas justificadas, 0
-Faltas justificadas
-0
-Vacaciones y permisos, 0
-Vacaciones y permisos
-0
-Horas trabajadas, Ninguna
-Horas trabajadas
-Ninguna
-Horas extra pagadas, Ninguna
-Horas extra pagadas
-Ninguna
-Llegó tarde, Nunca
-Llegó tarde
-Nunca
-Salió antes sin permiso, Nunca
-Salió antes sin permiso
-Nunca
-Capturar sueldo
+Elige a una persona, Aquí ves su cuenta sin perder la lista.
+Elige a una persona
+Aquí ves su cuenta sin perder la lista.

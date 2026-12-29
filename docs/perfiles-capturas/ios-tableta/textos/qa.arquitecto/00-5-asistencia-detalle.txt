@@ -1,18 +1,90 @@
-Asa de la hoja
-Tu salida
-Cancelar
-Buscando ubicación…
-Buscando ubicación…
-Entrada, 23:38
+Volver a Inicio
+NEXARA, ir a Inicio
+NEXARA
+Buscar módulo, cliente, folio o persona
+Buscar módulo, cliente, folio o persona…
+Nexi y tus chats
+Cambiar a tema oscuro
+Notificaciones, 1 sin leer
+1
+Mi perfil
+JL
+Asistencia
+Asistencia
+Mía
+Equipo
+Comidas
+Horarios
+Guardias
+Festivos
+Ver otro día
+Con entrada, 8
+8, con entrada
+8
+con entrada
+Sin entrada, 0
+0, sin entrada
+0
+sin entrada
+En comida, 0
+0, en comida
+0
+en comida
+En jornada
+Ana Solís, Entrada 08:46 · Operaciones, 58 min
+AS
+Ana Solís
+Entrada 08:46 · Operaciones
+58 min
+Ingeniera de soporte
 Entrada
-23:38
-Salida, 00:26
+08:46
 Salida
-00:26
-Trabajadas, 0:47 h
-Trabajadas
-0:47 h
-Es tu salida del día. Tu actividad sigue abierta.
-Si sigues: AN-0006 queda «No cumplida» porque vence hoy y no la has entregado.
-Salir sin terminarla
-Terminar la actividad
+Sin salida
+Fuera de sitio · 8.4 km de Oficina
+Foto de entrada
+Entrada
+Uniforme
+Con uniforme
+Sin uniforme
+Sin revisar
+Mapa de entrada
+Escribir
+Escribir
+Corregir
+Ver qué está haciendo
+Diego Santillán, Entrada 08:46 · Operaciones, 58 min
+DS
+Diego Santillán
+Entrada 08:46 · Operaciones
+58 min
+Elena Castro, Entrada 08:46 · Operaciones, 58 min
+EC
+Elena Castro
+Entrada 08:46 · Operaciones
+58 min
+Fernando Lara, Entrada 08:46 · Operaciones, 58 min
+FL
+Fernando Lara
+Entrada 08:46 · Operaciones
+58 min
+Hugo Paredes, Entrada 08:46 · Operaciones, 58 min
+HP
+Hugo Paredes
+Entrada 08:46 · Operaciones
+58 min
+Marco Ruiz, Entrada 08:46 · Operaciones, 58 min
+MR
+Marco Ruiz
+Entrada 08:46 · Operaciones
+58 min
+Pablo Nieto, Entrada 08:46 · Operaciones, 58 min
+PN
+Pablo Nieto
+Entrada 08:46 · Operaciones
+58 min
+Sofía Vega, Entrada 08:46 · Operaciones, 58 min
+SV
+Sofía Vega
+Entrada 08:46 · Operaciones
+58 min

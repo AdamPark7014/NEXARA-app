@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 5 sin leer
-5
+Notificaciones, 15 sin leer
+15
 Mi perfil
 AV
 Nómina
@@ -86,6 +86,4 @@ PC
 Sin verificación en dos pasos
 1 sesión abierta
 Expediente laboral
-Editar
 Cerrar sus sesiones
-Desactivar la cuenta

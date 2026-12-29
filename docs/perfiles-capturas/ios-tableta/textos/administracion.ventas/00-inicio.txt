@@ -8,7 +8,7 @@ Notificaciones
 Mi perfil
 HP
 Martes 29 de diciembre
-Buenas noches, Hugo
+Buenos días, Hugo
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
 Proyectos
@@ -68,14 +68,11 @@ Dinero para salir
 Facturación
 Facturación
 Emitidas y por emitir
-«Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)» va atrasada, Pasó su fecha límite: empiézala ya o avisa a tu jefe.
-«Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)» va atrasada
-Pasó su fecha límite: empiézala ya o avisa a tu jefe.
-Ahora · Por iniciar, Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001), Colegio Montebello, Evidencia 0 de 4, Atrasada
-Por empezar · atrasada, Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001), Colegio Montebello · AN-0011
-Por empezar · atrasada
-Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
-Colegio Montebello · AN-0011
+Ahora · Por iniciar, Cotizar accesos del Colegio Montebello, Evidencia 0 de 4, En tiempo
+Por empezar · en tiempo, Cotizar accesos del Colegio Montebello, AN-0009
+Por empezar · en tiempo
+Cotizar accesos del Colegio Montebello
+AN-0009
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
@@ -96,6 +93,6 @@ Tu meta de hoy
 0 %
 Siguen hoy
 Ver todas
-Cotizar accesos del Colegio Montebello, 1 h
-Cotizar accesos del Colegio Montebello
-1 h
+Cotización Accesos del Plantel Norte de Colegio Montebello, 45 min
+Cotización Accesos del Plantel Norte de Colegio Montebello
+45 min

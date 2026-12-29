@@ -9,7 +9,7 @@ Notificaciones, 3 sin leer
 Mi perfil
 HP
 Martes 29 de diciembre
-Buenas noches, Hugo
+Buenos días, Hugo
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1, en obra, 0, por cerrar, 0, en riesgo
 Proyectos
@@ -40,15 +40,15 @@ clientes finales
 ventas abiertas
 0
 prospectos
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 1 tarea, 0 traslados, 1 van tarde
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 1, tarea, 0, traslados, 1, van tarde
+Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 1 tarea, 0 traslados, 0 van tarde
+Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 1, tarea, 0, traslados, 0, van tarde
 Operativo
 Lo interno: tareas, traslados y lo administrativo, sin cliente
 1
 tarea
 0
 traslados
-1
+0
 van tarde
 Módulos
 Actividades
@@ -93,14 +93,11 @@ Dinero para salir
 Facturación
 Facturación
 Emitidas y por emitir
-«Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)» va atrasada, Pasó su fecha límite: empiézala ya o avisa a tu jefe.
-«Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)» va atrasada
-Pasó su fecha límite: empiézala ya o avisa a tu jefe.
-Ahora · Por iniciar, Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001), Colegio Montebello, Evidencia 0 de 4, Atrasada
-Por empezar · atrasada, Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001), Colegio Montebello · AN-0011
-Por empezar · atrasada
-Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
-Colegio Montebello · AN-0011
+Ahora · Por iniciar, Cotizar accesos del Colegio Montebello, Evidencia 0 de 4, En tiempo
+Por empezar · en tiempo, Cotizar accesos del Colegio Montebello, AN-0009
+Por empezar · en tiempo
+Cotizar accesos del Colegio Montebello
+AN-0009
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
@@ -132,12 +129,10 @@ Tu día
 Tu meta de hoy
 0 de 2 actividades hechas
 0 %
-En jornada desde 23:54
-GPS apagado
-24 min
+En jornada desde 08:26
+GPS activo
+34 min
 hoy
-Activar ubicación
-Activar ubicación
 Comida
 Comida
 Terminar jornada
@@ -149,9 +144,9 @@ Mes
 Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
 Siguen hoy
 Ver todas
-Cotizar accesos del Colegio Montebello, 1 h
-Cotizar accesos del Colegio Montebello
-1 h
+Cotización Accesos del Plantel Norte de Colegio Montebello, 45 min
+Cotización Accesos del Plantel Norte de Colegio Montebello
+45 min
 Mis pendientes
 Anotar
 Anotar

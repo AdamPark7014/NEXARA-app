@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 5 sin leer
-5
+Notificaciones, 15 sin leer
+15
 Mi perfil
 AV
 Módulos
@@ -20,22 +20,34 @@ Revisión
 Sin daños por revisar
 Prestados y apartados
 Asignar
-Nissan NP300 blanca, Ana Solís · sale hoy, 06:26, Estado: Por recoger
+Nissan NP300 blanca, Ana Solís · sale hoy, 08:52, Estado: Por recoger
 Nissan NP300 blanca
-Ana Solís · sale hoy, 06:26
+Ana Solís · sale hoy, 08:52
 Por recoger
 Mantenimiento y papeles, Servicios, seguro, verificación y datos de la unidad
 Mantenimiento y papeles
 Servicios, seguro, verificación y datos de la unidad
 Solicitudes por aprobar · 1
-Chevrolet Tornado · TSK-77-20, Pablo Nieto, 29 dic, 06:26 → 29 dic, 11:20, Configurar el grabador, «Llevar cámaras y escalera»
+Chevrolet Tornado · TSK-77-20, Pablo Nieto, 29 dic, 08:52 → 29 dic, 13:46, Configurar el grabador, «Llevar cámaras y escalera»
 Chevrolet Tornado · TSK-77-20
 Pablo Nieto
-29 dic, 06:26 → 29 dic, 11:20
+29 dic, 08:52 → 29 dic, 13:46
 Configurar el grabador
 «Llevar cámaras y escalera»
 Rechazar
 Aprobar
+Este mes
+Todavía no hay gastos ni recorridos
+Por atender · 3
+Chevrolet Tornado: sin ficha, Falta subir su manual.
+Chevrolet Tornado: sin ficha
+Falta subir su manual.
+Nissan NP300 blanca: sin ficha, Falta subir su manual.
+Nissan NP300 blanca: sin ficha
+Falta subir su manual.
+Toyota Hilux gris: sin ficha, Falta subir su manual.
+Toyota Hilux gris: sin ficha
+Falta subir su manual.
 Flotilla
 3 en total, 0 afuera
 Chevrolet Tornado · TSK-77-20, La pidió Pablo Nieto, Estado: Por aprobar
@@ -54,3 +66,16 @@ Ficha
 Chevrolet Tornado · TSK-77-20
 La pidió Pablo Nieto
 Datos, servicios y papeles
+Próximo servicio, Sin programa
+Próximo servicio
+Sin programa
+Gasolina
+Sin cargas todavía.
+Viajes
+Sin viajes registrados.
+Mantenimiento
+Sin servicios registrados.
+Falta su precio de compra para calcular lo que cuesta: ponlo en «Datos, servicios y papeles».
+Quién cambió qué, Cambios, notas y lo que Nexara hace sola.
+Quién cambió qué
+Cambios, notas y lo que Nexara hace sola.

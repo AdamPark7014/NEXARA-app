@@ -18,11 +18,56 @@ Horarios
 Guardias
 Festivos
 Ver otro día
-Jornada en curso
-Desde las 23:38 · 47 min
-Terminar jornada
-No puedo iniciar una actividad: dejar motivo
-No puedo iniciar una actividad: dejar motivo
-Nadie en tu equipo
-No hay personas a tu cargo para hoy, martes 29 de diciembre.
-Ver mi asistencia
+Con entrada, 8
+8, con entrada
+8
+con entrada
+Sin entrada, 0
+0, sin entrada
+0
+sin entrada
+En comida, 0
+0, en comida
+0
+en comida
+En jornada
+Ana Solís, Entrada 08:46 · Operaciones, 58 min
+AS
+Ana Solís
+Entrada 08:46 · Operaciones
+58 min
+Diego Santillán, Entrada 08:46 · Operaciones, 58 min
+DS
+Diego Santillán
+Entrada 08:46 · Operaciones
+58 min
+Elena Castro, Entrada 08:46 · Operaciones, 57 min
+EC
+Elena Castro
+Entrada 08:46 · Operaciones
+57 min
+Fernando Lara, Entrada 08:46 · Operaciones, 57 min
+FL
+Fernando Lara
+Entrada 08:46 · Operaciones
+57 min
+Hugo Paredes, Entrada 08:46 · Operaciones, 58 min
+HP
+Hugo Paredes
+Entrada 08:46 · Operaciones
+58 min
+Marco Ruiz, Entrada 08:46 · Operaciones, 58 min
+MR
+Marco Ruiz
+Entrada 08:46 · Operaciones
+58 min
+Pablo Nieto, Entrada 08:46 · Operaciones, 58 min
+PN
+Pablo Nieto
+Entrada 08:46 · Operaciones
+58 min
+Sofía Vega, Entrada 08:46 · Operaciones, 58 min
+SV
+Sofía Vega
+Entrada 08:46 · Operaciones
+58 min

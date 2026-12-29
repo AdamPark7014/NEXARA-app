@@ -9,7 +9,7 @@ Notificaciones, 4 sin leer
 Mi perfil
 AS
 Martes 29 de diciembre
-Buenas noches, Ana
+Buenos días, Ana
 Módulos
 Actividades
 Actividades
@@ -64,12 +64,10 @@ Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 23:38
-GPS apagado
-1 h
+En jornada desde 08:46
+GPS activo
+1 h 13 min
 hoy
-Activar ubicación
-Activar ubicación
 Comida
 Comida
 Terminar jornada

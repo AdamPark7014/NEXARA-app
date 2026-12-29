@@ -22,69 +22,49 @@ Filtro: Todas 11
 Todas 11
 Buscar
 Ana Solís, Ingeniera de soporte · Operaciones
-Entró ayer
 AS
 Ana Solís
 Ingeniera de soporte · Operaciones
-Entró ayer
 Carmen Ibarra, Viáticos y vehículos · Operaciones
-Entró ayer
 CI
 Carmen Ibarra
 Viáticos y vehículos · Operaciones
-Entró ayer
 Diego Santillán, Encargado de proyectos · Operaciones
-Entró ayer
 DS
 Diego Santillán
 Encargado de proyectos · Operaciones
-Entró ayer
 Elena Castro, Contabilidad · Operaciones
-Entró ayer
 EC
 Elena Castro
 Contabilidad · Operaciones
-Entró ayer
 Fernando Lara, Supervisor general · Operaciones
-Entró ayer
 FL
 Fernando Lara
 Supervisor general · Operaciones
-Entró ayer
 Hugo Paredes, Ventas · Operaciones
-Entró ayer
 HP
 Hugo Paredes
 Ventas · Operaciones
-Entró ayer
 Jorge Luna, Arquitecto de obra · Operaciones
-Entró ayer
 JL
 Jorge Luna
 Arquitecto de obra · Operaciones
-Entró ayer
 Marco Ruiz, Ingeniero de campo · Operaciones
-Entró ayer
 MR
 Marco Ruiz
 Ingeniero de campo · Operaciones
-Entró ayer
 Pablo Nieto, Ingeniero de campo · Operaciones
-Entró ayer
 PN
 Pablo Nieto
 Ingeniero de campo · Operaciones
-Entró ayer
 Rosa Méndez, Recursos Humanos · Operaciones
 RM
 Rosa Méndez
 Recursos Humanos · Operaciones
 Sofía Vega, Diseño · Operaciones
-Entró ayer
 SV
 Sofía Vega
 Diseño · Operaciones
-Entró ayer
 Cuenta
 Cuenta
 Ana Solís
@@ -101,7 +81,7 @@ Número de empleado
 Diego Santillán
 Jefe directo
 Acceso
-Entró ayer
+Entró hoy
 PC
 Sin verificación en dos pasos
 1 sesión abierta

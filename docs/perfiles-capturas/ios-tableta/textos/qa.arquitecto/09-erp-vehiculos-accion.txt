@@ -6,8 +6,8 @@ Vehículo
 Actividad
 Elige la actividad
 Elige la actividad
-Sale: 29 dic, 01:00
-29 dic, 01:00
+Sale: 29 dic, 10:00
+29 dic, 10:00
 Sale
 Regresa: 29 dic, 18:00
 29 dic, 18:00
