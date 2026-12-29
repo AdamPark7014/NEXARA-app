@@ -39,6 +39,7 @@ import {
 import { workDateKey, workDateRange } from '../common/time/workday.js';
 import { avisarSiNoSeDeshizo } from '../deshacer/aviso-diferido.js';
 import { esForaneo, limpiarDestino, pagadosSinCubrir, type DestinoLimpio } from './destino-gasto.js';
+import { sinViaticosAjenos, viaticosQueVeElArquitecto } from '../common/rbac/solo-lo-suyo.js';
 import { destinoDeFila } from './panel-gastos.service.js';
 import { faltaDepositar, pagadoPorNomina, porDepositar, sumaPorNomina } from './pagado-por-nomina.js';
 import { pesos as enPesos } from '../gestion-viaticos/comprobacion-tickets.js';
@@ -245,6 +246,11 @@ export class ViaticosService implements OnModuleInit {
       currentUser.permissions?.includes('viatics.manage')
     ) {
       const role = this.resolveActorRole(currentUser);
+      // El arquitecto ve los suyos y los de los proyectos que lleva, que firma primero (24-12-2026). Los demás de su área
+      // ya no (Adam, 29-12-2026), y sin departamento tampoco se le abre la empresa.
+      if (role === ROLES.ARQUITECTO) {
+        return { deletedAt: null, ...tenant, ...viaticosQueVeElArquitecto(Number(currentUser.id)) };
+      }
       if (!currentUser.departmentId || role === ROLES.CEO || role === ROLES.DIR_ADMIN || role === ROLES.CONTABILIDAD || role === ROLES.COORD_ADMIN) {
         return { deletedAt: null, ...tenant };
       }
@@ -256,15 +262,6 @@ export class ViaticosService implements OnModuleInit {
           ],
         },
       };
-      // El arquitecto firma primero los de los proyectos que lleva, los pida quien los pida (24-12-2026), y ve los suyos.
-      if (role === ROLES.ARQUITECTO) {
-        const suyo = { responsableId: Number(currentUser.id) };
-        return {
-          deletedAt: null,
-          ...tenant,
-          OR: [suArea, { usuarioId: currentUser.id }, { proyecto: suyo }, { destino: null, Activity: { project: suyo } }],
-        };
-      }
       // El project manager firma primero los de cualquier área: si solo veía la suya, los demás se quedaban sin firma.
       return role === ROLES.COORD_OPERACIONES
         ? { deletedAt: null, ...tenant, OR: [suArea, { estatus: 'Pendiente' }, { usuarioId: currentUser.id }] }
@@ -955,7 +952,7 @@ export class ViaticosService implements OnModuleInit {
       actor?.isSuperAdmin ||
       actor?.permissions?.includes('viatics.manage') ||
       actor?.permissions?.includes('CONSOLE_ADMIN');
-    if (administra) return;
+    if (administra && !sinViaticosAjenos(actor)) return;
     if (Number(viatico.usuarioId) === Number(actor?.id)) return;
     throw new ForbiddenException(
       `Solo puedes ${accion} tus propios viáticos: este es de otra persona, pídeselo a quien administra viáticos.`,

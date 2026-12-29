@@ -325,7 +325,7 @@ enum CotizacionEtapasRules {
             if !faltas.isEmpty {
                 return SiguientePaso(
                     titulo: "Para enviarla",
-                    texto: "Falta \(faltas.joined(separator: " y ")): tócala en «Editar».",
+                    texto: "Falta \(faltas.joined(separator: " y ")): \(CotizacionesRules.dondeSeCompleta(detalle)).",
                     urgente: false
                 )
             }

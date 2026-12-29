@@ -220,3 +220,13 @@ describe("campos del resumen", () => {
     expect(fechaLarga(null)).toBeNull();
   });
 });
+
+it("la que lleva otra persona no ofrece editar, retomar ni el PDF interno", () => {
+  for (const estado of ["BORRADOR", "ENVIADA", "APROBADA", "RECHAZADA", "VENCIDA"] as const) {
+    const p = planDeAcciones({ estado, bloqueada: estado !== "BORRADOR", hilo: null, margenReservado: true }, true);
+    const ofrece = [p.principal, ...p.secundarias, ...p.menu];
+    for (const a of ["editar", "editor", "retomar", "revision", "pdf-interno"]) expect(ofrece).not.toContain(a);
+    expect([p.principal, ...p.secundarias].filter((a) => a === "pdf")).toHaveLength(1);
+  }
+  expect(accionDelPanel({ estado: "BORRADOR", bloqueada: false, hilo: null, autorizacion: null, margenReservado: true }, ["el cliente"])).toBe("pdf");
+});

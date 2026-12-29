@@ -1,3 +1,5 @@
+import { sinMargenAjeno, sinViaticosAjenos } from '../common/rbac/solo-lo-suyo.js';
+import { esSuyaLaCotizacion } from '../cotizaciones/margen-ajeno.js';
 import { ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { requireCompanyId } from '../common/tenant/tenant-scope.js';
@@ -34,9 +36,14 @@ export const ETIQUETA_RUBRO: Record<Rubro, string> = {
   SUBCONTRATO: 'Subcontratos',
 };
 
+const costoReservado = (q: { createdById?: number | null; asignadoAId?: number | null } | null, actor: ActorCostos): boolean =>
+  sinMargenAjeno(actor) && !esSuyaLaCotizacion(q, actor.id);
+
 const SELECCION_COTIZACION = {
   id: true,
   quoteNumber: true,
+  createdById: true,
+  asignadoAId: true,
   subtotal: true,
   discountTotal: true,
   marginPercent: true,
@@ -204,7 +211,7 @@ export class CostosProyectoService {
         margenCotizado: ganancia ? margenCotizado : null,
         semaforoMargen: !ganancia || margenReal?.pct == null ? null : margenReal.pct < 0 ? 'rojo' : margenCotizado?.pct == null ? null : margenReal.pct >= margenCotizado.pct - 5 ? 'verde' : 'ambar',
         sobrecosto: cotizado != null && costo > cotizado,
-        ...(opciones.paraReporte ? { costoCotizado: cotizado == null ? null : redondear(cotizado) } : {}),
+        ...(opciones.paraReporte ? { costoCotizado: cotizado == null || costoReservado(p.cotizacion, actor) ? null : redondear(cotizado) } : {}),
       };
     });
 
@@ -329,7 +336,8 @@ export class CostosProyectoService {
     const salud = calcularSalud({ ...p, actividades: p.activities, hitos: p.milestones, fichaCompleta: ficha.fichaOk });
 
     const real: TotalesRubro = sumarPorRubro(filas);
-    const cotizado = p.cotizacion ? cotizadoPorRubro(partidasDe(p.cotizacion.items)) : null;
+    // El costo de una cotización ajena, junto a su precio, es su margen: al arquitecto no le sale (Adam, 29-12-2026).
+    const cotizado = p.cotizacion && !costoReservado(p.cotizacion, actor) ? cotizadoPorRubro(partidasDe(p.cotizacion.items)) : null;
     const porRubroCotizado = cotizado?.porRubro ?? rubrosEnCero();
     const directoCotizado = cotizado ? sumaDe(porRubroCotizado) : null;
     const directoReal = sumaDe(real);
@@ -364,7 +372,8 @@ export class CostosProyectoService {
         real: real[r],
         diferencia: cotizado ? redondear(real[r] - porRubroCotizado[r]) : null,
         consumidoPct: cotizado && porRubroCotizado[r] > 0 ? redondear(real[r] / porRubroCotizado[r] * 100, 1) : null,
-        movimientos: r === 'MANO_OBRA' && !veTodo ? [] : filas.filter((f) => f.rubro === r).map((f) => ({
+        // Tampoco uno por uno los viáticos de otros, salvo en el proyecto que lleva.
+        movimientos: (r === 'MANO_OBRA' && !veTodo) || (r === 'VIATICO_GASTO' && sinViaticosAjenos(actor) && actor.id !== p.responsableId) ? [] : filas.filter((f) => f.rubro === r).map((f) => ({
           origen: f.origen, fecha: f.fecha.toISOString(), actividadId: f.activityId,
           cantidad: numero(f.cantidad), unidad: f.unidad, importe: numero(f.importe), nota: f.nota,
         })),

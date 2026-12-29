@@ -210,8 +210,15 @@ export const REGLAS_DE_DETALLE_DINERO: Partial<Record<ClaveTipo, ReglaDeDetalle>
 
 /** Lo que hay que leer del registro para aplicar su regla de detalle (más que solo el id). */
 const SELECT_DETALLE_DINERO: Partial<Record<ClaveTipo, Record<string, unknown>>> = {
-  Viatico: { id: true, usuarioId: true, User: { select: { departmentId: true, role: { select: { accesoConsoleAdmin: true } } } } },
+  Viatico: { id: true, usuarioId: true, destino: true, proyecto: { select: { responsableId: true } }, Activity: { select: { project: { select: { responsableId: true } } } }, User: { select: { departmentId: true, role: { select: { accesoConsoleAdmin: true } } } } },
 };
+
+/** El viático es de un proyecto que lleva esta persona (directo, o por su actividad si no dice destino). */
+export function esDeSuProyecto(fila: Record<string, any>, userId: unknown): boolean {
+  const yo = Number(userId);
+  if (!yo) return false;
+  return Number(fila['proyecto']?.responsableId) === yo || (fila['destino'] == null && Number(fila['Activity']?.project?.responsableId) === yo);
+}
 
 /**
  * Lo mismo que filtra `ViaticosService.buildListWhere` para ABRIR un viático. Va con las mismas cadenas que usa ese
@@ -223,6 +230,7 @@ export function puedeVerDetalleViatico(user: UsuarioDeSesion, fila: Record<strin
   const administra = permisos.includes('CONSOLE_ADMIN') || permisos.includes(PERMISSIONS.VIATICS_MANAGE);
   if (!administra) return Number(fila['usuarioId']) === Number(user.id);
   const rol = user.roleKey ?? null;
+  if (rol === ROLES.ARQUITECTO) return Number(fila['usuarioId']) === Number(user.id) || esDeSuProyecto(fila, user.id);
   if (!user.departmentId || rol === ROLES.CEO || rol === ROLES.DIR_ADMIN || rol === ROLES.CONTABILIDAD) return true;
   const dueno = fila['User'] as { departmentId?: number | null; role?: { accesoConsoleAdmin?: boolean | null } | null } | null | undefined;
   return dueno?.departmentId === user.departmentId && dueno?.role?.accesoConsoleAdmin === false;

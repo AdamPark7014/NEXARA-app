@@ -380,7 +380,9 @@ internal fun DockDeCotizacion(
                     color = c.fg,
                     modifier = Modifier.weight(1f),
                 )
-                if (accion != null) {
+                if (accion != null && cotizacion.margenReservado == true) {
+                    NxTextButton(text = if (descargando) "Bajando…" else "PDF", onClick = onPdf, enabled = !descargando, icon = Icons.Default.PictureAsPdf, contentColor = c.fg2)
+                } else if (accion != null) {
                     Box {
                         NxTextButton(
                             text = if (descargando) "Bajando…" else "PDF",
@@ -394,7 +396,7 @@ internal fun DockDeCotizacion(
                             DropdownMenuItem(text = { Text("PDF interno (con costo y margen)") }, onClick = { menu = false; onPdfInterno() })
                         }
                     }
-                } else {
+                } else if (cotizacion.margenReservado != true) {
                     NxTextButton(text = "PDF interno", onClick = onPdfInterno, enabled = !descargando, contentColor = c.fg2)
                 }
             }
@@ -835,7 +837,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.partidasDeCotizacion
         item(key = "partidas-vacio") {
             NxEmptyState(
                 title = "Sin partidas",
-                subtitle = "Esta cotización todavía no tiene conceptos capturados; agrégalos en «Editar».",
+                subtitle = if (cotizacion.margenReservado == true) "Quien la lleva todavía no captura conceptos." else "Esta cotización todavía no tiene conceptos capturados; agrégalos en «Editar».",
                 icon = IconosModulo.Cotizaciones,
             )
         }

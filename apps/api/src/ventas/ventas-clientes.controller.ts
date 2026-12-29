@@ -29,6 +29,7 @@ import { CurrentCompanyId } from '../common/tenant/current-company.decorator.js'
 import { SalesPaginationQueryDto } from './dto/sales-pagination-query.dto.js';
 import { getUploadSubdir } from '../common/upload-paths.js';
 import { SatService } from '../pac/sat.service.js';
+import { SinMargenDeVentaInterceptor } from '../cotizaciones/margen-ajeno.interceptor.js';
 import { OcultarMontosInterceptor } from '../common/visibilidad/ocultar-montos.interceptor.js';
 import { assertBorradoDefinitivo } from '../common/borrado-definitivo.js';
 
@@ -45,7 +46,7 @@ const SALES_MANAGE_ACCESS = [
 ];
 
 @Controller('ventas/clientes')
-@UseInterceptors(OcultarMontosInterceptor)
+@UseInterceptors(OcultarMontosInterceptor, SinMargenDeVentaInterceptor)
 export class VentasClientesController {
   constructor(
     private readonly ventasService: VentasService,

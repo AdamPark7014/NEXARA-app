@@ -1,3 +1,5 @@
+import { sinMargenAjeno } from '../common/rbac/solo-lo-suyo.js';
+import { esSuyaLaCotizacion } from '../cotizaciones/margen-ajeno.js';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { CatalogService } from '../catalog/catalog.service.js';
 import { CotizacionesService } from '../cotizaciones/cotizaciones.service.js';
@@ -281,8 +283,11 @@ export class ExistenciasCctvService {
     const sinPrecio = partidas.filter((p) => p.notes === SIN_PRECIO).length;
     const memoria = normalizarOpciones({ memoria: cuerpo?.memoria }).memoria;
 
-    const actual = cuerpo?.nueva === true || !diseno.cotizacionId ? null : await this.prisma.cotizacion.findFirst({ where: { id: diseno.cotizacionId, companyId: empresa }, select: { id: true, status: true, quoteNumber: true } });
+    const actual = cuerpo?.nueva === true || !diseno.cotizacionId ? null : await this.prisma.cotizacion.findFirst({ where: { id: diseno.cotizacionId, companyId: empresa }, select: { id: true, status: true, quoteNumber: true, createdById: true, asignadoAId: true } });
     if (actual) {
+      if (sinMargenAjeno(actor) && !esSuyaLaCotizacion(actual, actor.id)) {
+        throw new ConflictException(`La cotización ${actual.quoteNumber} la lleva otra persona. Pídele que la actualice, o crea otra desde aquí.`);
+      }
       if (estaBloqueada(actual.status) || esFinal(actual.status)) {
         throw new ConflictException(`La cotización ${actual.quoteNumber} ya salió al cliente. Ábrela para hacer una versión nueva, o crea otra desde aquí.`);
       }

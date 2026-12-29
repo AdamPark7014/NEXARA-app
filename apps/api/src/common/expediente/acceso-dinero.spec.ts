@@ -183,6 +183,15 @@ describe('puedeVerDetalleViatico · lo mismo que filtra ViaticosService.buildLis
     expect(puedeVerDetalleViatico({ permissions: [PERMISSIONS.VIATICS_VIEW] }, fila)).toBe(false);
   });
 
+  it('el arquitecto, los suyos y los de los proyectos que lleva; los demás de su departamento no', () => {
+    const arq = conPermisos(40, [PERMISSIONS.VIATICS_MANAGE], { departmentId: 4, roleKey: 'arquitecto' });
+    expect(puedeVerDetalleViatico(arq, fila)).toBe(false);
+    expect(puedeVerDetalleViatico(arq, { ...fila, usuarioId: 40 })).toBe(true);
+    expect(puedeVerDetalleViatico(arq, { ...fila, proyecto: { responsableId: 40 } })).toBe(true);
+    expect(puedeVerDetalleViatico(arq, { ...fila, destino: null, Activity: { project: { responsableId: 40 } } })).toBe(true);
+    expect(puedeVerDetalleViatico(arq, { ...fila, destino: 'GENERAL', Activity: { project: { responsableId: 40 } } })).toBe(false);
+  });
+
   it('quien administra viáticos y no tiene departamento ve todos', () => {
     expect(puedeVerDetalleViatico(conPermisos(40, [PERMISSIONS.VIATICS_MANAGE]), fila)).toBe(true);
     expect(puedeVerDetalleViatico(conPermisos(40, ['CONSOLE_ADMIN']), fila)).toBe(true);
@@ -383,12 +392,19 @@ describe('activo · el historial lo ve quien puede abrir el detalle', () => {
     expect(await servicio.puedeVer('Viatico', 99_999_999_999, superadmin, EMPRESA)).toBe(false);
   });
 
-  it('la consulta del viático lleva la empresa y pide solo lo que mira la regla (dueño y su departamento)', async () => {
+  it('la consulta del viático lleva la empresa y pide solo lo que mira la regla (dueño, su departamento y quién lleva el proyecto)', async () => {
     const { servicio, prisma } = armarBase({ modo: 'activo' });
     await servicio.acceso('Viatico', 5, duenoDelViatico, EMPRESA);
     expect(prisma.viatico.findFirst).toHaveBeenCalledWith({
       where: { id: 5, companyId: EMPRESA, deletedAt: null },
-      select: { id: true, usuarioId: true, User: { select: { departmentId: true, role: { select: { accesoConsoleAdmin: true } } } } },
+      select: {
+        id: true,
+        usuarioId: true,
+        destino: true,
+        proyecto: { select: { responsableId: true } },
+        Activity: { select: { project: { select: { responsableId: true } } } },
+        User: { select: { departmentId: true, role: { select: { accesoConsoleAdmin: true } } } },
+      },
     });
     await servicio.acceso('Expense', 5, contadora, EMPRESA);
     expect(prisma.expense.findFirst).toHaveBeenCalledWith({ where: { id: 5, companyId: EMPRESA, deletedAt: null }, select: { id: true } });

@@ -22,6 +22,7 @@ import {
 } from '../../common/excel/etiquetas.js';
 import type { ColumnaReporte } from '../../common/excel/reporte-excel.js';
 import { pdfMoney, pdfFecha } from '../../common/pdf/nexara-pdf-theme.js';
+import { esSuyaLaCotizacion, sinSuMargen } from '../../cotizaciones/margen-ajeno.js';
 import { periodoLegible, type Periodo } from './catalogo.js';
 import { TOPE_DETALLE_PDF, TOPE_FILAS, agrupar, avisoDeTope, centavos, notaDeDetalle, num, numONada, type ReporteArmado } from './armado.js';
 
@@ -435,12 +436,14 @@ export async function armarVehiculos(prisma: PrismaService, companyId: number, p
 
 const VERTIENTE: Record<'PROYECTO' | 'SERVICIO' | 'OPERATIVO', string> = { PROYECTO: 'Proyecto', SERVICIO: 'Servicio', OPERATIVO: 'Cliente comercial' };
 
-export async function armarCotizaciones(prisma: PrismaService, companyId: number, p: Periodo, visibles: { donde: Prisma.CotizacionWhereInput; todas: boolean }): Promise<ReporteArmado> {
+export async function armarCotizaciones(prisma: PrismaService, companyId: number, p: Periodo, visibles: { donde: Prisma.CotizacionWhereInput; todas: boolean; margenSoloDe?: number }): Promise<ReporteArmado> {
   const cotizaciones = await prisma.cotizacion.findMany({
     where: { AND: [{ ...companyWhere(companyId), deletedAt: null, issueDate: workDateRange(p.desde, p.hasta) }, visibles.donde] },
     orderBy: [{ issueDate: 'desc' }, { id: 'desc' }],
     take: TOPE_FILAS,
     select: {
+      createdById: true,
+      asignadoAId: true,
       quoteNumber: true,
       issueDate: true,
       validUntil: true,
@@ -451,6 +454,7 @@ export async function armarCotizaciones(prisma: PrismaService, companyId: number
       clientName: true,
       currency: true,
       marginPercent: true,
+      marginMode: true,
       subtotal: true,
       taxTotal: true,
       total: true,
@@ -471,6 +475,9 @@ export async function armarCotizaciones(prisma: PrismaService, companyId: number
   });
   const filas = cotizaciones.map((q) => {
     const lugar = aDondeSeMando(q);
+    const ajena = Boolean(visibles.margenSoloDe && !esSuyaLaCotizacion(q, visibles.margenSoloDe));
+    // Con el margen fuera del subtotal, el total lo delataría.
+    const importes = ajena ? sinSuMargen({ marginPercent: q.marginPercent, marginMode: q.marginMode, subtotal: q.subtotal, taxTotal: q.taxTotal }) : q;
     return {
       folio: q.quoteNumber,
       fecha: q.issueDate,
@@ -481,10 +488,10 @@ export async function armarCotizaciones(prisma: PrismaService, companyId: number
       elaboro: q.createdBy?.nombre ?? '',
       laLleva: q.asignadoA?.nombre ?? '',
       moneda: (q.currency || 'MXN').toUpperCase(),
-      subtotal: num(q.subtotal),
-      iva: num(q.taxTotal),
+      subtotal: num(importes.subtotal),
+      iva: num(importes.taxTotal),
       total: num(q.total),
-      margen: margenDeCotizacion(q.items, q.marginPercent).porcentaje,
+      margen: ajena ? null : margenDeCotizacion(q.items, q.marginPercent).porcentaje,
       seMandoA: lugar ? VERTIENTE[lugar.tipo] : 'Todavía a ningún lado',
       destino: lugar?.nombre ?? '',
       enviada: q.sentAt,
@@ -510,7 +517,7 @@ export async function armarCotizaciones(prisma: PrismaService, companyId: number
     filas: filas.length,
     notas: [
       visibles.todas ? 'Trae todas las cotizaciones, por su fecha de emisión.' : 'Trae las que hiciste, las que llevas y aquellas a las que te sumaron, por su fecha de emisión.',
-      'El margen es sobre el costo. Sale vacío cuando alguna partida no tiene costo capturado.',
+      `El margen es sobre el costo. Sale vacío cuando alguna partida no tiene costo capturado${visibles.margenSoloDe ? ' y en las que lleva otra persona' : ''}.`,
       ...(unaMoneda ? [] : ['Hay más de una moneda: los totales por moneda están en la hoja «Por estado».']),
       ...avisoDeTope(filas.length),
     ],

@@ -67,6 +67,8 @@ class EditarCotizacionRulesTest {
         assertTrue(EditarCotizacionRules.puede(guardada))
         assertFalse(EditarCotizacionRules.puede(guardada.copy(estado = "APROBADA")))
         assertFalse(EditarCotizacionRules.puede(guardada.copy(currency = "EUR")))
+        // La lleva otra persona y no se ve su margen: guardarla la dejaría sin costos.
+        assertFalse(EditarCotizacionRules.puede(guardada.copy(margenReservado = true)))
         val usd = guardada.copy(currency = "USD")
         assertTrue(EditarCotizacionRules.puede(usd))
         assertEquals("USD", EditarCotizacionRules.valoresDe(usd).moneda)

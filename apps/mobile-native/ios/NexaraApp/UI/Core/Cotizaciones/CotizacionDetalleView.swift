@@ -601,8 +601,10 @@ struct CotizacionDetalleView: View {
                     Button { Task { await bajarPdf(interno: false) } } label: {
                         Label("PDF final", systemImage: "doc.richtext")
                     }
-                    Button { Task { await bajarPdf(interno: true) } } label: {
-                        Label("PDF interno (costo y margen)", systemImage: "lock.doc")
+                    if cotizacion?.margenReservado != true {
+                        Button { Task { await bajarPdf(interno: true) } } label: {
+                            Label("PDF interno (costo y margen)", systemImage: "lock.doc")
+                        }
                     }
                 } label: {
                     if descargandoPdf {

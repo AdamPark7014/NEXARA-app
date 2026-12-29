@@ -143,5 +143,15 @@ describe('viático de un proyecto que lleva un arquitecto', () => {
       { destino: null, Activity: { project: { responsableId: 30 } } },
     ]));
     expect(where.companyId).toBe(1);
+    // Los demás de su área ya no (Adam, 29-12-2026); sin departamento tampoco ve los de toda la empresa.
+    expect(where.OR).toHaveLength(3);
+    expect(servicio.buildListWhere({ ...ARQ, departmentId: null, permissions: ['viatics.manage'] }, 1).OR).toEqual(where.OR);
+  });
+
+  it('comprobar o repartir, solo los suyos', () => {
+    const servicio: any = new ViaticosService({} as never, {} as never, {} as never, {} as never, {} as never);
+    const quien = { ...ARQ, permissions: ['viatics.manage'] };
+    expect(() => servicio.assertPuedeTocarSuViatico({ usuarioId: 20 }, quien, 'comprobar')).toThrow('Solo puedes comprobar tus propios viáticos');
+    expect(() => servicio.assertPuedeTocarSuViatico({ usuarioId: 30 }, quien, 'comprobar')).not.toThrow();
   });
 });

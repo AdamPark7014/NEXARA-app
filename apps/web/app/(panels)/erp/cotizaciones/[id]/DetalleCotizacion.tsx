@@ -84,7 +84,7 @@ export default function DetalleCotizacion({
   const plan = useMemo(() => {
     const base = planDeAcciones(detalle, veCostos);
     // Un borrador al que le falta algo no se envía: lo siguiente lógico es seguir editándolo.
-    if (detalle.estado === "BORRADOR" && !lista) {
+    if (detalle.estado === "BORRADOR" && !lista && !detalle.margenReservado) {
       return { ...base, principal: "editar" as const, secundarias: ["enviar", "pdf"] as AccionDeDetalle[] };
     }
     return base;
@@ -384,7 +384,7 @@ export default function DetalleCotizacion({
             <div className={s.partidasCabeza}>
               <h2>Partidas · <span className="nx-tnum">{renglones.length}</span></h2>
               <span className={s.espacio} />
-              {!detalle.bloqueada && detalle.estado === "BORRADOR" ? (
+              {!detalle.bloqueada && !detalle.margenReservado && detalle.estado === "BORRADOR" ? (
                 <Link href={hrefEditor} className={s.enlaceAccion}>
                   <Ico nombre="pencil" size={14} />
                   Editar partidas
@@ -466,7 +466,7 @@ export default function DetalleCotizacion({
             ) : (
               <p className={s.nota} style={{ padding: "4px 20px 16px" }}>
                 Todavía no tiene partidas.{" "}
-                {detalle.estado === "BORRADOR" ? (
+                {detalle.estado === "BORRADOR" && !detalle.margenReservado ? (
                   <Link href={hrefEditor} className={s.enlaceAccion}>Agregar partidas</Link>
                 ) : null}
               </p>

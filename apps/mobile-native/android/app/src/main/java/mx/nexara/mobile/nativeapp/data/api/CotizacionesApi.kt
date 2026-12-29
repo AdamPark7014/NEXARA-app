@@ -821,6 +821,8 @@ data class CotizacionDetalleDto(
     /** false = el cliente no requiere factura: la cotización va sin IVA. */
     val conIva: Boolean? = null,
     val total: String? = null,
+    /** La lleva otra persona y quien mira no ve el margen ajeno: llega con los precios del cliente, sin PDF interno y sin editar. */
+    val margenReservado: Boolean? = null,
     /** Margen general (número del servidor, como texto); null si no se capturó. Dónde se aplicó lo dice [marginMode]. */
     val marginPercent: String? = null,
     /** `ANTES_IVA` · `DESPUES_IVA`. Sin el campo (API vieja o cotización de antes) se lee como `DESPUES_IVA`: la forma de siempre. */

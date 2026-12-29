@@ -35,6 +35,7 @@ import {
 import { alcanceDeReportes, type QuienReporta } from './alcance.js';
 import type { ReporteArmado } from './armado.js';
 import { armarActividades, armarAsistencia, armarIndicadores, desdeQueSeChecaEn, justificacionesDe } from './datos-personas.js';
+import { sinMargenAjeno } from '../../common/rbac/solo-lo-suyo.js';
 import { armarCotizaciones, armarFacturas, armarProyectos, armarVehiculos, armarViaticos } from './datos-dinero.js';
 import { armarEvidencias, pdfDeEvidencias } from './datos-evidencias.js';
 import { armarClientes, armarUsuarios } from './datos-padrones.js';
@@ -104,9 +105,10 @@ export class ReportesService {
    * «Cada quien ve solo sus cotizaciones, excepto dirección, o las que le compartieron» (Adam, 20-11-2026). Un Excel con
    * todas se va de la plataforma, así que aquí la regla vale siempre, también con el interruptor de visibilidad apagado.
    */
-  private cotizacionesDe(q: QuienDescarga): { donde: Prisma.CotizacionWhereInput; todas: boolean } {
-    if (this.direccion(q) || tieneAcceso(q, ACCESOS.COTIZACIONES_VER_TODAS)) return { donde: {}, todas: true };
-    return { donde: { OR: [{ createdById: q.id }, { asignadoAId: q.id }, { participantes: { some: { userId: q.id } } }] }, todas: false };
+  private cotizacionesDe(q: QuienDescarga): { donde: Prisma.CotizacionWhereInput; todas: boolean; margenSoloDe?: number } {
+    const suMargen = sinMargenAjeno(q) ? { margenSoloDe: q.id } : {};
+    if (this.direccion(q) || tieneAcceso(q, ACCESOS.COTIZACIONES_VER_TODAS)) return { donde: {}, todas: true, ...suMargen };
+    return { donde: { OR: [{ createdById: q.id }, { asignadoAId: q.id }, { participantes: { some: { userId: q.id } } }] }, todas: false, ...suMargen };
   }
 
   private async alcance(q: QuienDescarga, companyId: number): Promise<AlcanceReportes> {

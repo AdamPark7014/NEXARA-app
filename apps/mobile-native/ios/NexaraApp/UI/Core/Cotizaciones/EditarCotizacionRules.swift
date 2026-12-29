@@ -10,7 +10,7 @@ enum EditarCotizacionRules {
 
     /// Una ganada ya no se cambia (la API la rechaza) y aquí se cotiza en pesos o en dólares: otra moneda no ofrece «Editar».
     static func puede(_ d: CotizacionDetalle) -> Bool {
-        d.id != nil && d.items != nil && CotizacionesRules.estado(d.estado) != .aprobada && R.monedaDe(d.currency) != nil
+        d.margenReservado != true && d.id != nil && d.items != nil && CotizacionesRules.estado(d.estado) != .aprobada && R.monedaDe(d.currency) != nil
     }
 
     /// Ya salió o se cerró: guardar conserva la versión que vio el cliente y la regresa a borrador.

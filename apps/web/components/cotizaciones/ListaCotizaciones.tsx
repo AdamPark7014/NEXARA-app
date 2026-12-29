@@ -47,7 +47,7 @@ function Contenido({ row, meta, minimo, ahora, casilla }: { row: CotizacionRow; 
           </span>
         ) : null}
       </span>
-      <MargenChico porcentaje={row.margen} meta={meta} minimo={minimo} className={s.margen} />
+      {row.margenReservado ? <span className={s.margen} /> : <MargenChico porcentaje={row.margen} meta={meta} minimo={minimo} className={s.margen} />}
       <span className={s.monto}>
         {montoSinCentavos(Number(row.total || 0), row.currency ?? "MXN")}
         {row.currency && row.currency.toUpperCase() !== "MXN" ? <small> {row.currency.toUpperCase()}</small> : null}

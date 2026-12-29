@@ -734,7 +734,7 @@ object CotizacionesRules {
         if (estado(d.estado) != Estado.BORRADOR) return null
         val faltas = faltasParaEnviar(d)
         if (faltas.isEmpty()) return null
-        return "Para marcarla como enviada falta ${faltas.joinToString(" y ")}: tócala en «Editar»."
+        return "Para marcarla como enviada falta ${faltas.joinToString(" y ")}: ${if (d.margenReservado == true) "lo completa quien la lleva" else "tócala en «Editar»"}."
     }
 
     fun confirmacionGanar(d: CotizacionDetalleDto): String {

@@ -537,6 +537,8 @@ struct CotizacionDetalle: Decodable, Hashable {
     /// Lo que la ficha de la dirección v2 necesita para decidir (la web ya lo pinta; `presentar` lo manda siempre).
     /// Porcentaje de margen sobre el total con IVA (`20` = 20 %); `nil` si no se capturó.
     var marginPercent: String? = nil
+    /// La lleva otra persona y quien mira no ve el margen ajeno: llega con los precios del cliente, sin PDF interno y sin editar.
+    var margenReservado: Bool? = nil
     /// Suma de los descuentos de las partidas (antes de IVA).
     var discountTotal: String? = nil
     /// Dónde se aplicó el margen general: `ANTES_IVA` (las nuevas: subtotal, IVA y demás ya lo traen) o `DESPUES_IVA`
@@ -574,7 +576,7 @@ struct CotizacionDetalle: Decodable, Hashable {
     private enum CodingKeys: String, CodingKey {
         case autorizacion, margen, objetivo, alcanceBloques, planos, terminosBase
         case salesClientId
-        case marginPercent, discountTotal, atencion, deliveryTime, aceptadaAt, updatedAt, hilo, opciones, items
+        case margenReservado, marginPercent, discountTotal, atencion, deliveryTime, aceptadaAt, updatedAt, hilo, opciones, items
         case marginMode, iepsTotal, retentionTotal, marginSubtotalAmount
         case id, folio, folioBase, quoteNumber, conNomenclatura, necesitaRefolio, revision
         case cadenaParticipantes, estado, estadoEtiqueta, bloqueada, segmento, segmentoEtiqueta
@@ -633,6 +635,7 @@ struct CotizacionDetalle: Decodable, Hashable {
         actividades = CotizacionLectura.lista(c, .actividades, CotizacionActividad.self)
         salesClientId = CotizacionLectura.entero(c, .salesClientId)
         marginPercent = CotizacionLectura.texto(c, .marginPercent)
+        margenReservado = CotizacionLectura.booleano(c, .margenReservado)
         discountTotal = CotizacionLectura.texto(c, .discountTotal)
         marginMode = CotizacionLectura.texto(c, .marginMode)
         iepsTotal = CotizacionLectura.texto(c, .iepsTotal)

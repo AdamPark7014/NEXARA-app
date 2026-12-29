@@ -8,7 +8,9 @@ import { checkUrlAccess } from '../../common/rbac/url-matrix.js';
 import { LEGACY_TO_V2, ROLES, type RoleKey } from '../../common/rbac/roles.v2.js';
 import { puedeVerCliente } from '../../ventas/client-access.js';
 import { ChatService } from '../chat.service.js';
+import { esDeSuProyecto } from '../../common/expediente/acceso-registro.js';
 import { isCeoEquivalentEmail } from '../../common/platform-accounts.js';
+import { sinViaticosAjenos, viaticosQueVeElArquitecto } from '../../common/rbac/solo-lo-suyo.js';
 import { normalizarFolioRecibo } from '../../employee-payments/recibos/recibo-reglas.js';
 import {
   ESTADO_COTIZACION,
@@ -488,6 +490,9 @@ export class LigasService {
         montoAprobado: true,
         fechaSolicitud: true,
         User: { select: { nombre: true, departmentId: true, avatarUrl: true } },
+        destino: true,
+        proyecto: { select: { responsableId: true } },
+        Activity: { select: { project: { select: { responsableId: true } } } },
       },
     });
     // El mismo alcance que la lista de viáticos (`ViaticosService.buildListWhere`): quien gestiona ve
@@ -498,9 +503,11 @@ export class LigasService {
       user.isSuperAdmin ||
       (user.permissions ?? []).includes(PERMISSIONS.VIATICS_MANAGE) ||
       (user.permissions ?? []).includes('console.admin');
+    // El arquitecto, solo los suyos y los de los proyectos que lleva (Adam, 29-12-2026).
+    const soloSuyos = sinViaticosAjenos(user);
     const empresaCompleta =
       user.isSuperAdmin ||
-      (gestiona && (!user.departmentId || rol === ROLES.CEO || rol === ROLES.DIR_ADMIN || rol === ROLES.CONTABILIDAD));
+      (gestiona && !soloSuyos && (!user.departmentId || rol === ROLES.CEO || rol === ROLES.DIR_ADMIN || rol === ROLES.CONTABILIDAD));
     return items.map(({ ref, liga }) => {
       const v = filas.find((x) => x.id === liga.id);
       const href = rutaDeLiga.viatico(liga.id);
@@ -509,7 +516,8 @@ export class LigasService {
       const enAlcance =
         v.usuarioId === user.id ||
         empresaCompleta ||
-        (gestiona && Boolean(user.departmentId) && v.User?.departmentId === user.departmentId);
+        (gestiona && soloSuyos && esDeSuProyecto(v, user.id)) ||
+        (gestiona && !soloSuyos && Boolean(user.departmentId) && v.User?.departmentId === user.departmentId);
       if (!puedeVer || !enAlcance) return tarjetaGenerica(ref, 'viatico', href, SIN_ACCESO, folio);
       const total = numero(v.montoAprobado) ?? numero(v.montoSolicitado);
       return {
@@ -724,7 +732,9 @@ export class LigasService {
         const empresa =
           user.isSuperAdmin ||
           (gestiona && (!user.departmentId || rol === ROLES.CEO || rol === ROLES.DIR_ADMIN || rol === ROLES.CONTABILIDAD));
-        const alcance: Prisma.ViaticoWhereInput = empresa
+        const alcance: Prisma.ViaticoWhereInput = gestiona && sinViaticosAjenos(user)
+          ? viaticosQueVeElArquitecto(user.id)
+          : empresa
           ? {}
           : gestiona && user.departmentId
             ? { OR: [{ usuarioId: user.id }, { User: { departmentId: user.departmentId } }] }

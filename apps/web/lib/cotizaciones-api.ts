@@ -221,6 +221,8 @@ export type CotizacionRow = {
   proyectoId?: number | null;
   /** Lo que deja sobre su costo, en %. `null`: no se puede medir (faltan costos). Una API vieja no lo trae. */
   margen?: number | null;
+  /** La lleva otra persona y quien mira no ve el margen ajeno: no se escribe nada en su lugar. */
+  margenReservado?: boolean;
   /** Solo en «Mandadas»: dónde quedó. */
   mandadaA?: { tipo: "PROYECTO" | "SERVICIO" | "OPERATIVO"; id: number; nombre: string } | null;
   revision?: number;
@@ -294,6 +296,8 @@ export type CotizacionDetalle = {
   faltaDestino?: boolean;
   /** Los tres siguientes solo vienen al abrirla (`GET core/:id`), no en lo que contesta una acción. */
   margen?: MargenDeCotizacion | null;
+  /** La lleva otra persona y quien mira no ve el margen ajeno: llega con los precios del cliente y no se edita. */
+  margenReservado?: boolean;
   autorizacion?: AutorizacionDeCotizacion | null;
   /** `restringida`: nadie más entra a ella, salvo dirección. */
   laVen?: { restringida: boolean; personas: Array<{ id: number; nombre: string; avatarUrl: string | null }> } | null;

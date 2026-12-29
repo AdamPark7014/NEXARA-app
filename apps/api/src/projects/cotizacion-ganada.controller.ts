@@ -7,6 +7,7 @@ import { RBAC, RbacGuard } from '../common/rbac.guard.js';
 import { CurrentCompanyId } from '../common/tenant/current-company.decorator.js';
 import { MEDIOS_ACEPTACION, type MedioAceptacion } from '../cotizaciones/hilo-negocio.js';
 import { CotizacionGanadaService } from './cotizacion-ganada.service.js';
+import { MargenAjenoInterceptor } from '../cotizaciones/margen-ajeno.interceptor.js';
 import { OcultarMontosInterceptor } from '../common/visibilidad/ocultar-montos.interceptor.js';
 
 class GanarCotizacionDto {
@@ -18,7 +19,7 @@ class GanarCotizacionDto {
 /** Vive aquí y no en cotizaciones porque crea un proyecto: `projects` conoce a `cotizaciones`, no al revés. */
 @Controller('cotizaciones')
 @UseGuards(RbacGuard)
-@UseInterceptors(OcultarMontosInterceptor)
+@UseInterceptors(OcultarMontosInterceptor, MargenAjenoInterceptor)
 export class CotizacionGanadaController {
   constructor(private readonly ganada: CotizacionGanadaService) {}
 

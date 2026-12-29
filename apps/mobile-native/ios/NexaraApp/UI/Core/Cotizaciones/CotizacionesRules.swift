@@ -543,7 +543,12 @@ enum CotizacionesRules {
     /// «Antes falta al menos una partida y elegir o crear el cliente.» `nil` si no falta nada.
     static func textoFaltas(_ detalle: CotizacionDetalle) -> String? {
         let faltas = faltasParaEnviar(detalle)
-        return faltas.isEmpty ? nil : "Antes falta \(faltas.joined(separator: " y ")): tócala en «Editar»."
+        return faltas.isEmpty ? nil : "Antes falta \(faltas.joined(separator: " y ")): \(dondeSeCompleta(detalle))."
+    }
+
+    /// La que lleva otra persona no se edita aquí: la completa ella.
+    static func dondeSeCompleta(_ detalle: CotizacionDetalle) -> String {
+        detalle.margenReservado == true ? "lo completa quien la lleva" : "tócala en «Editar»"
     }
 
     /// «La ganamos»: quien lleva la cotización cierra una enviada cuando el cliente aceptó, igual que en la web (`POST cotizaciones/:id/ganar`: la deja

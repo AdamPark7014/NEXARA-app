@@ -1,3 +1,4 @@
+import { sinMargenAjeno, sinViaticosAjenos } from '../common/rbac/solo-lo-suyo.js';
 import { FACTURA_DE_PARTIDA, partidaFacturada } from '../accounting/partida-facturada.js';
 import { puedeAltaRapidaDeProyecto } from '../projects/alta-rapida-access.js';
 import { contarEs } from '../common/contar-es.js';
@@ -2233,6 +2234,9 @@ export class VentasService {
    */
   async validateProjectBudget(projectId: number, user?: any, companyId?: number | null) {
     const costs = await this.calculateProjectCosts(projectId, user, companyId ?? user?.companyId);
+    if (sinMargenAjeno(user)) {
+      return { valid: !costs.isOverBudget, message: costs.isOverBudget ? 'Los costos superan el presupuesto.' : 'Presupuesto OK.' };
+    }
 
     if (costs.isOverBudget) {
       return {
@@ -2737,7 +2741,7 @@ export class VentasService {
     this.assertOwnerAccess(project.opportunity?.ownerId, user, 'proyecto');
 
     return this.prisma.viatico.findMany({
-      where: { projectId },
+      where: { projectId, ...(sinViaticosAjenos(user) ? { usuarioId: Number(user.id) } : {}) },
       include: { User: true },
       orderBy: { fechaSolicitud: 'desc' },
     });

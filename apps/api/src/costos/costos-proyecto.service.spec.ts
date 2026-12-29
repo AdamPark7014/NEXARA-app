@@ -124,4 +124,20 @@ describe('CostosProyectoService: lectura del maestro', () => {
     expect(r.manoDeObra.importe).toBe(0);
     await expect(servicio.lista(1, { id: 8, roleKey: 'ing_campo' })).rejects.toThrow('Solo dirección');
   });
+
+  it('al arquitecto no le sale el costo de una cotización ajena ni los viáticos de otros, uno por uno', async () => {
+    const { servicio, prisma, proyecto } = preparar() as any;
+    prisma.costoMovimiento.findMany.mockResolvedValue([{ origen: 'GASTO:1', activityId: 11, rubro: 'VIATICO_GASTO', importe: 150, cantidad: 1, unidad: 'gasto', userId: null, nota: null, fecha: new Date(), detalle: null }]);
+    const rubro = (r: any) => r.rubros.find((x: any) => x.rubro === 'VIATICO_GASTO');
+    const ajena = await servicio.proyecto(1, 7, { id: 30, roleKey: 'arquitecto' });
+    expect(ajena.directo.cotizado).toBeNull();
+    expect(ajena.rubros.every((x: any) => x.cotizado === null)).toBe(true);
+    expect(rubro(ajena)).toMatchObject({ real: 150, movimientos: [] });
+    const lleva = await servicio.proyecto(1, 7, { id: 8, roleKey: 'arquitecto' });
+    expect(lleva.directo.cotizado).toBeNull();
+    expect(rubro(lleva).movimientos).toHaveLength(1);
+    const otro = await servicio.proyecto(1, 7, { id: 30, roleKey: 'dir_operaciones' });
+    expect(otro.directo.cotizado).toBe(1000);
+    expect(rubro(otro).movimientos).toHaveLength(1);
+  });
 });

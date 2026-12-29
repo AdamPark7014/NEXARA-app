@@ -341,4 +341,15 @@ describe('plano en la cotización', () => {
     const { s } = armar();
     await expect(s.adjuntarPlano(3, { buffer: Buffer.from('x') }, 'x', 1)).rejects.toThrow(BadRequestException);
   });
+
+  it('el arquitecto no pisa la cotización de otra persona; la suya sí la actualiza', async () => {
+    const arq = { id: 30, email: 'a@x.mx', roleKey: 'arquitecto', nombre: null } as never;
+    const con = (createdById: number) => armar({ ct: [FILA_CT], diseno: { id: 3, nombre: 'X', clienteId: null, cotizacionId: 500 }, cotizacion: { id: 500, status: 'DRAFT', quoteNumber: 'NX-500', createdById } as never });
+    const ajena = con(7);
+    await expect(ajena.s.pasarACotizacion(arq, 3, { lineas: [linea()] }, 1)).rejects.toThrow('la lleva otra persona');
+    expect(ajena.cotizaciones.update).not.toHaveBeenCalled();
+    const suya = con(30);
+    await suya.s.pasarACotizacion(arq, 3, { lineas: [linea()] }, 1);
+    expect(suya.cotizaciones.update).toHaveBeenCalled();
+  });
 });

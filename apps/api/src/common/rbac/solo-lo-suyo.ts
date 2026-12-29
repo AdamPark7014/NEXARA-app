@@ -11,12 +11,24 @@ const ROLES_SOLO_SUS_TAREAS = new Set(['coord_admin', 'administrativo', 'coord_v
 /** Lizeth «ya no tiene por qué ver evidencias» (Adam, 28-12-2026): solo la que ella misma sube. */
 const ROLES_SIN_EVIDENCIA_AJENA = new Set(['coord_admin']);
 
+/**
+ * Al arquitecto se le quitan los viáticos de otros y el margen de ganancia (Adam, 29-12-2026). Se queda con los suyos, los de
+ * los proyectos que lleva (los firma primero, 24-12-2026) y el margen de las cotizaciones que él hace o le pasaron.
+ */
+const ROLES_SIN_DINERO_AJENO = new Set(['arquitecto']);
+
 export type QuienMira = { roleKey?: string | null; email?: string | null; isSuperAdmin?: boolean | null } | null | undefined;
 
 const conRol = (user: QuienMira, roles: Set<string>) =>
   Boolean(user && !user.isSuperAdmin && !isCeoEquivalentEmail(user.email ?? '') && roles.has((user.roleKey ?? '').trim()));
 
 export const soloSusTareas = (user: QuienMira): boolean => conRol(user, ROLES_SOLO_SUS_TAREAS);
+export const sinViaticosAjenos = (user: QuienMira): boolean => conRol(user, ROLES_SIN_DINERO_AJENO);
+/** Los que sí ve: los suyos y los de los proyectos que lleva (directo, o por su actividad si no dice destino). */
+export const viaticosQueVeElArquitecto = (userId: number) => ({
+  OR: [{ usuarioId: userId }, { proyecto: { responsableId: userId } }, { destino: null, Activity: { project: { responsableId: userId } } }],
+});
+export const sinMargenAjeno = (user: QuienMira): boolean => conRol(user, ROLES_SIN_DINERO_AJENO);
 export const sinEvidenciaAjena = (user: QuienMira): boolean => conRol(user, ROLES_SIN_EVIDENCIA_AJENA);
 
 /**

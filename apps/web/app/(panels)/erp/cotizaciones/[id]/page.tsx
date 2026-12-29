@@ -130,7 +130,8 @@ function Contenido() {
     };
   }, [idAbierto]);
 
-  if (detalle && !editando) {
+  // La de otra persona sin margen no se edita, aunque se llegue por el enlace del editor.
+  if (detalle && (!editando || detalle.margenReservado)) {
     return <DetalleCotizacion key={detalle.id} detalle={detalle} alActualizar={setDetalle} />;
   }
 

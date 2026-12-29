@@ -12,6 +12,8 @@ import { leerCatalogoDeHoy } from './costo-de-hoy.consulta.js';
 import { modelosDePartidas, propuestaConCostos, umbralAvisoDesde } from './costo-de-hoy.js';
 import { CANDIDATOS_FIJOS, candidatoDelMayorista, candidatosDeUsadas, consultasDeCatalogo, type CandidatoPartida } from './emparejar-partidas.js';
 import { normalizarTexto } from './partidas-frecuentes.js';
+import { sinCostoAjeno } from './margen-ajeno.js';
+import { sinMargenAjeno } from '../common/rbac/solo-lo-suyo.js';
 
 /** Renglones recientes que se comparan con lo pedido; lo más viejo ya no da un precio útil. */
 const PARTIDAS_RECIENTES = 1_500;
@@ -86,9 +88,11 @@ export class CotizarFraseService {
           imagenUrl: true,
           grupo: true,
           createdAt: true,
+          cotizacion: { select: { createdById: true, asignadoAId: true, marginPercent: true } },
         },
       }),
     ]);
+    const usadas = sinMargenAjeno(opciones.actor) ? sinCostoAjeno(filas, opciones.actor?.id) : filas;
 
     const generico = padron.find((c) => normalizarTexto(c.name) === normalizarTexto(CLIENTE_GENERICO));
     const propuesta = await armarPropuesta<UsoClaude>(pedido, {
@@ -97,7 +101,7 @@ export class CotizarFraseService {
         .filter((c) => c.clientName)
         .map((c) => ({ nombre: c.clientName!, salesClientId: c.salesClientId ?? null })),
       generico: generico ? { id: generico.id } : null,
-      candidatos: [...candidatosDeUsadas(filas), ...CANDIDATOS_FIJOS],
+      candidatos: [...candidatosDeUsadas(usadas), ...CANDIDATOS_FIJOS],
       buscarCatalogo: (concepto) => this.delMayorista(concepto),
       preguntarIa: async (frase) => {
         if (!this.claude.disponible()) throw new Error('IA no disponible');

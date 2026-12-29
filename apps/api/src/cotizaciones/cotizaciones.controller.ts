@@ -41,12 +41,13 @@ import { RedactarTextosDto } from './dto/redactar-textos.dto.js';
 import { RedactarTextosService } from './redactar-textos.service.js';
 import { VistaPreviaTotalesDto } from './dto/vista-previa-totales.dto.js';
 import { vistaPreviaDeTotales } from './totales-vista-previa.js';
+import { MargenAjenoInterceptor } from './margen-ajeno.interceptor.js';
 import { valoresPorOmisionCotizacion } from './cotizacion-valores.js';
 
 @Controller('cotizaciones')
 @UseGuards(UrlAccessGuard)
 // Quién ve qué: toda ruta con `:id` responde 404 si quien pregunta no ve esa cotización.
-@UseInterceptors(CotizacionVisibleInterceptor)
+@UseInterceptors(CotizacionVisibleInterceptor, MargenAjenoInterceptor)
 export class CotizacionesController {
   constructor(
     private readonly cotizacionesService: CotizacionesService,
@@ -228,7 +229,7 @@ export class CotizacionesController {
     @Body() dto: GuardarPlantillaDto,
     @CurrentCompanyId() companyId: number | null,
   ) {
-    return this.cotizacionesService.guardarPlantilla(dto, user?.id, companyId);
+    return this.cotizacionesService.guardarPlantilla(dto, user?.id, companyId, user);
   }
 
   @UseGuards(RbacGuard)

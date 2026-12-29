@@ -1,3 +1,5 @@
+import { sinMargenAjeno, sinViaticosAjenos } from '../common/rbac/solo-lo-suyo.js';
+import { esSuyaLaCotizacion, sinSuMargen } from '../cotizaciones/margen-ajeno.js';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -30,13 +32,13 @@ export class ProyectoExpedienteService {
     id: number,
     companyId?: number | null,
     /** Quién mira: decide si salen las facturas (son de Contabilidad). */
-    user?: { isSuperAdmin?: boolean | null; permissions?: string[] | null } | null,
+    user?: { id?: number | null; roleKey?: string | null; email?: string | null; isSuperAdmin?: boolean | null; permissions?: string[] | null } | null,
   ) {
     const tenantId = requireCompanyId(companyId);
     const proyecto = await this.prisma.operationalProject.findFirst({
       where: { id, ...(companyWhere(tenantId) as Prisma.OperationalProjectWhereInput) },
       select: {
-        id: true, companyId: true, clientId: true, cotizacionId: true, status: true, fuente: true, fuenteRef: true,
+        id: true, companyId: true, clientId: true, cotizacionId: true, status: true, responsableId: true, fuente: true, fuenteRef: true,
         milestones: { select: { plannedDate: true, status: true } },
       },
     });
@@ -60,7 +62,7 @@ export class ProyectoExpedienteService {
     const cotPorActividad = new Set(actividades.map((a) => a.cotizacionId).filter((x): x is number => x != null));
     const idsLigados = [...new Set([...(p.cotizacionId ? [p.cotizacionId] : []), ...cotPorActividad])];
 
-    const cotizaciones = await this.prisma.cotizacion.findMany({
+    const leidas = await this.prisma.cotizacion.findMany({
       where: {
         companyId: tenantId,
         deletedAt: null,
@@ -69,10 +71,13 @@ export class ProyectoExpedienteService {
       select: {
         id: true, status: true, folioEnviado: true, projectName: true, subtotal: true, total: true, currency: true,
         createdAt: true, updatedAt: true, createdById: true, proyectoId: true, destino: true,
+        asignadoAId: true, marginPercent: true, marginMode: true,
       },
       orderBy: { updatedAt: 'desc' },
       take: TOPE,
     });
+    const reservado = sinMargenAjeno(user);
+    const cotizaciones = leidas.map((c) => (reservado && !esSuyaLaCotizacion(c, user?.id) ? sinSuMargen(c) : c));
     const cotIds = cotizaciones.map((c) => c.id);
 
     // Diseños mandados con «Mandar al proyecto»: dejan un plano `cctv-<disenoId>-…pdf` en los documentos del proyecto.
@@ -116,6 +121,8 @@ export class ProyectoExpedienteService {
             where: {
               companyId: tenantId,
               deletedAt: null,
+              // Los de otros, el arquitecto solo en los proyectos que lleva (Adam, 29-12-2026).
+              ...(sinViaticosAjenos(user) && p.responsableId !== user?.id ? { usuarioId: user?.id ?? -1 } : {}),
               OR: [{ proyectoId: p.id }, ...(actividadIds.length ? [{ actividadId: { in: actividadIds } }] : [])],
             },
             select: {

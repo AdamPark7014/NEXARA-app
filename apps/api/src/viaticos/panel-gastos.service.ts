@@ -3,6 +3,7 @@
  * de gastos… asignar viáticos o percibir… le cargan su ticket y le ponen de qué proyecto, de qué servicio… o por qué
  * razón». Una sola lectura resumida: lo que espera a Liz, por destino, y la lista para trabajar.
  */
+import { sinViaticosAjenos, viaticosQueVeElArquitecto } from '../common/rbac/solo-lo-suyo.js';
 import { Injectable, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { requireCompanyId } from '../common/tenant/tenant-scope.js';
@@ -193,6 +194,7 @@ export class PanelGastosService {
       where: {
         companyId: cid,
         deletedAt: null,
+        ...(sinViaticosAjenos(actor) ? { AND: [viaticosQueVeElArquitecto(Number(actor.id))] } : {}),
         OR: [
           { estatus: { in: ['Pendiente', 'Aprobado'] } },
           { id: { in: sinCubrir } },

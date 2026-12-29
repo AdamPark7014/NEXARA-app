@@ -17,6 +17,7 @@ import { RBAC, RbacGuard } from '../common/rbac.guard.js';
 import { PERMISSIONS } from '../common/permissions.js';
 import { CurrentUser } from '../common/current-user.decorator.js';
 import { CurrentCompanyId } from '../common/tenant/current-company.decorator.js';
+import { MargenAjenoInterceptor } from '../cotizaciones/margen-ajeno.interceptor.js';
 import { OcultarMontosInterceptor } from '../common/visibilidad/ocultar-montos.interceptor.js';
 import { CotizacionVisibleInterceptor } from '../common/visibilidad/cotizacion-visible.interceptor.js';
 
@@ -26,7 +27,7 @@ const SALES_MANAGE_ACCESS = [PERMISSIONS.SALES_MANAGE, PERMISSIONS.PANEL_VENTAS]
 // `CotizacionVisibleInterceptor`: las rutas con `:id` o `:cotizacionId` responden 404 si quien pregunta no
 // puede ver esa cotización, igual que en `/cotizaciones`.
 @Controller('ventas/cotizaciones')
-@UseInterceptors(OcultarMontosInterceptor, CotizacionVisibleInterceptor)
+@UseInterceptors(OcultarMontosInterceptor, CotizacionVisibleInterceptor, MargenAjenoInterceptor)
 export class VentasCotizacionesController {
   constructor(private readonly ventasService: VentasService) {}
 

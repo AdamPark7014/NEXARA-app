@@ -1,10 +1,13 @@
 import { conservarPartidas } from './conservar-partidas.js';
+import { sinMargenAjeno } from '../common/rbac/solo-lo-suyo.js';
+import { COTIZACION_AJENA, esSuyaLaCotizacion, sinCostoAjeno, sinSuMargen } from './margen-ajeno.js';
 import { reglasActivas, veTodasLasCotizaciones, whereCotizacionesVisibles, type Actor } from '../common/visibilidad/visibilidad.js';
 import { inicioDeMesMx } from '../crm/crm-reglas.js';
 import { seccionesDelCliente } from '../activities/seccion-del-cliente.js';
 import { MENSAJE_FALTA_DESTINO, SOLO_SIN_DESTINO, faltaDestinoPara, tieneDestino, vaASuClienteFinal, type ClienteDeLaCotizacion } from './destino-cotizacion.js';
 import {
   BadRequestException,
+  ForbiddenException,
   ConflictException,
   HttpException,
   HttpStatus,
@@ -624,6 +627,11 @@ export class CotizacionesService {
     return created;
   }
 
+  /** La de otra persona, sin su margen, a quien no le toca verlo. */
+  private comoLaVe<T extends { createdById?: number | null; asignadoAId?: number | null }>(q: T, actor?: Actor): T {
+    return sinMargenAjeno(actor) && !esSuyaLaCotizacion(q, actor?.id) ? sinSuMargen(q) : q;
+  }
+
   async findAll(query?: PaginationQueryDto, companyId?: number | null, actor?: Actor) {
     const include = { items: true, createdBy: true };
     // Quién ve qué: con actor (petición HTTP), solo sus cotizaciones visibles, filtrado en la consulta.
@@ -646,13 +654,14 @@ export class CotizacionesService {
         this.db.cotizacion.findMany({ where, orderBy: { createdAt: 'desc' }, include, skip: query.skip, take: query.take }),
         this.db.cotizacion.count({ where }),
       ]);
-      return buildPaginatedResponse(data, total, query);
+      return buildPaginatedResponse(data.map((q) => this.comoLaVe(q, actor)), total, query);
     }
-    return this.db.cotizacion.findMany({
+    const todas = await this.db.cotizacion.findMany({
       where: tenant,
       orderBy: { createdAt: 'desc' },
       include,
     });
+    return todas.map((q) => this.comoLaVe(q, actor));
   }
 
   async findOne(id: number, companyId?: number | null) {
@@ -903,7 +912,7 @@ export class CotizacionesService {
     const [delMes, borradoresViejos, esperanTrabajo, esperanTodas, umbrales] = await Promise.all([
       this.db.cotizacion.findMany({
         where: { ...visibles, createdAt: { gte: inicioDeMesMx(ahora) }, status: { not: CotizacionStatus.REJECTED } },
-        select: { total: true, currency: true, marginPercent: true, items: { select: SELECT_PARTIDA_MARGEN } },
+        select: { total: true, currency: true, marginPercent: true, createdById: true, asignadoAId: true, items: { select: SELECT_PARTIDA_MARGEN } },
       }),
       this.db.cotizacion.count({
         where: { ...visibles, archivadaAt: null, ...SOLO_SIN_DESTINO, status: CotizacionStatus.DRAFT, updatedAt: { lt: haceDias(DIAS_BORRADOR_VIEJO) } },
@@ -914,7 +923,7 @@ export class CotizacionesService {
     ]);
     return {
       mes: { cuantas: delMes.length, montos: montosPorMoneda(delMes) },
-      margenMedio: margenMedio(delMes),
+      margenMedio: margenMedio(sinMargenAjeno(actor) ? delMes.filter((q) => esSuyaLaCotizacion(q, actor?.id)) : delMes),
       meta: META_MARGEN,
       minimo: umbrales?.margenMinimoCotizacion ?? null,
       borradoresViejos,
@@ -991,8 +1000,10 @@ export class CotizacionesService {
       },
     });
 
+    const reservado = sinMargenAjeno(actor);
     return filas.map((quote) => {
       const estado = estadoDesdeDb(quote.status);
+      const margenReservado = reservado && !esSuyaLaCotizacion(quote, actor?.id);
       const segmento = normalizarSegmento(quote.segmento);
       // Clave de quien la hizo: la congelada en el folio o, en los borradores viejos, la que tendría
       // hoy (misma regla que al emitir). Así la lista dice de quién es aunque nadie más haya intervenido.
@@ -1033,7 +1044,8 @@ export class CotizacionesService {
         aceptadaAt: quote.aceptadaAt ?? null,
         proyectoId: quote.proyectos?.[0]?.id ?? null,
         /** Cuánto deja sobre su costo, en %. `null` = no se puede medir (faltan costos). */
-        margen: margenDeCotizacion(quote.items ?? [], quote.marginPercent).porcentaje,
+        margen: margenReservado ? null : margenDeCotizacion(quote.items ?? [], quote.marginPercent).porcentaje,
+        ...(margenReservado ? { margenReservado } : {}),
         ...(cual === 'mandadas' ? { mandadaA: aDondeSeMando(quote) } : {}),
         revision: quote.revision,
         elaboro: autor
@@ -2185,9 +2197,10 @@ export class CotizacionesService {
         imagenUrl: true,
         grupo: true,
         createdAt: true,
+        cotizacion: { select: { createdById: true, asignadoAId: true, marginPercent: true } },
       },
     });
-    const sugerencias = partidasFrecuentes(filas, q);
+    const sugerencias = partidasFrecuentes(sinMargenAjeno(opciones.actor) ? sinCostoAjeno(filas, opciones.actor?.id) : filas, q);
     // CT vende en pesos: en una cotización en dólares no hay con qué comparar.
     if (moneda === 'USD') return sugerencias;
     const catalogo = await leerCatalogoDeHoy(this.db, modelosComparables(sugerencias), await this.umbralDeCosto(companyId));
@@ -2378,10 +2391,13 @@ export class CotizacionesService {
     datos: { nombre: string; cotizacionId: number; conPartidas?: boolean },
     userId?: number,
     companyId?: number | null,
+    actor?: Actor,
   ) {
     const nombre = String(datos.nombre ?? '').replace(/\s+/g, ' ').trim().slice(0, 120);
     if (nombre.length < 2) throw new BadRequestException('Ponle nombre a la plantilla.');
     const quote = await this.findOne(Number(datos.cotizacionId), companyId);
+    // La plantilla guarda costos y margen: de una cotización ajena sería otra forma de verlos.
+    if (sinMargenAjeno(actor) && !esSuyaLaCotizacion(quote, actor?.id)) throw new ForbiddenException(COTIZACION_AJENA);
     const contenido = contenidoDesdeCotizacion(quote as any, Boolean(datos.conPartidas));
     const fila = await this.plantillasDb.create({
       data: {

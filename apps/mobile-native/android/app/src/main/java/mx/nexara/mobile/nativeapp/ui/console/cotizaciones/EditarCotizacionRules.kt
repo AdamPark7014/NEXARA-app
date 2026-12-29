@@ -20,7 +20,7 @@ object EditarCotizacionRules {
 
     /** Una ganada ya no se cambia (la API la rechaza) y aquí se cotiza en pesos o en dólares: otra moneda no ofrece «Editar». */
     fun puede(d: CotizacionDetalleDto): Boolean =
-        d.id != null && d.items != null && d.estado?.trim()?.uppercase() != "APROBADA" && NuevaCotizacionRules.monedaDe(d.currency) != null
+        d.margenReservado != true && d.id != null && d.items != null && d.estado?.trim()?.uppercase() != "APROBADA" && NuevaCotizacionRules.monedaDe(d.currency) != null
 
     /** Ya salió o se cerró: guardar conserva la versión que vio el cliente y la regresa a borrador. */
     fun avisoDeVersion(d: CotizacionDetalleDto): String? =

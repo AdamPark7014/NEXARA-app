@@ -70,9 +70,9 @@ export function pasosDelPanel(d: Pick<CotizacionDetalle, "estado" | "sentAt" | "
 /** Lo que dice el botón grande del panel. `esperar` no se puede tocar: la tiene dirección. */
 export type AccionDePanel = "pedir-aprobacion" | "esperar" | AccionDeDetalle;
 
-export function accionDelPanel(d: Pick<CotizacionDetalle, "estado" | "bloqueada" | "hilo" | "autorizacion">, faltas: readonly string[]): AccionDePanel {
+export function accionDelPanel(d: Pick<CotizacionDetalle, "estado" | "bloqueada" | "hilo" | "autorizacion" | "margenReservado">, faltas: readonly string[]): AccionDePanel {
   if (d.estado === "BORRADOR") {
-    if (faltas.length) return "editar";
+    if (faltas.length) return d.margenReservado ? "pdf" : "editar";
     if (d.autorizacion?.motivo && d.autorizacion.estado === "por_pedir") return "pedir-aprobacion";
     if (d.autorizacion?.motivo && d.autorizacion.estado === "pendiente") return "esperar";
     return "enviar";
@@ -126,9 +126,18 @@ export type PlanDeAcciones = {
  * tal cual); aquí solo se ordena lo que se ofrece.
  */
 export function planDeAcciones(
-  d: Pick<CotizacionDetalle, "estado" | "bloqueada"> & { hilo?: Pick<HiloNegocio, "proyecto"> | null },
+  d: Pick<CotizacionDetalle, "estado" | "bloqueada" | "margenReservado"> & { hilo?: Pick<HiloNegocio, "proyecto"> | null },
   veCostos: boolean,
 ): PlanDeAcciones {
+  if (d.margenReservado) {
+    // La lleva otra persona: ni editarla (se guardaría sin su costo) ni su PDF interno.
+    const plan = planDeAcciones({ ...d, margenReservado: false }, false);
+    const queda = (a: AccionDeDetalle) => !["editar", "editor", "retomar", "revision"].includes(a);
+    const secundarias = plan.secundarias.filter(queda);
+    return queda(plan.principal)
+      ? { principal: plan.principal, secundarias, menu: plan.menu.filter(queda) }
+      : { principal: "pdf", secundarias: secundarias.filter((a) => a !== "pdf"), menu: plan.menu.filter(queda) };
+  }
   const interno: AccionDeDetalle[] = veCostos ? ["pdf-interno"] : [];
   switch (d.estado) {
     case "BORRADOR":
