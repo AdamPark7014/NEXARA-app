@@ -1,12 +1,9 @@
-Cancelar
-Fotos
-Colecciones
+Asa de la hoja
+Stickers
 Cerrar
-Obtener detalles…
-Obtener detalles…
-Cerrar
-Obtener detalles…
-Obtener detalles…
-Ordenar y filtrar
-Buscar
- Ubicación incluida
+Mis stickers
+Editar
+Crear un sticker desde una foto
+Crear
+Mandar mi sticker 1
+Mandar mi sticker 2

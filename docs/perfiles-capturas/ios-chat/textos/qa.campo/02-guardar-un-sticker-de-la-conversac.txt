@@ -1,12 +1,8 @@
-Chat
-# general
-# general, 12 personas
-# general
-12 personas
-Opciones
-Conversación del equipo
-Aún no hay mensajes
-Escribe el primero en la barra de abajo.
-Adjuntar o ligar
+Asa de la hoja
 Stickers
-Nota de voz
+Cerrar
+Mis stickers
+Editar
+Crear un sticker desde una foto
+Crear
+Mandar mi sticker 1

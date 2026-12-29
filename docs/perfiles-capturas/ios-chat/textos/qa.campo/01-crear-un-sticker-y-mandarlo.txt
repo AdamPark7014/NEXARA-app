@@ -1,7 +1,12 @@
-Asa de la hoja
-Crear sticker
-Atrás
-Cuadro
-Círculo
-Sin fondo
-Crear
+Chat
+# general
+# general, 12 personas
+# general
+12 personas
+Opciones
+Conversación del equipo
+Hoy
+03:30
+Adjuntar o ligar
+Stickers
+Nota de voz

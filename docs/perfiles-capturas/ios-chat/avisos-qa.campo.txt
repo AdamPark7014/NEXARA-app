@@ -1,28 +1,22 @@
-ATORADA   qa.campo · Crear un sticker y mandarlo · paso 10 de 12: ["ve", "^Mandar mi sticker 1$"]
-ATORADA   qa.campo · Guardar un sticker de la conversación · paso 3 de 6: ["mantiene", "^Sticker$"]
-ATORADA   qa.campo · Crear un sticker sin señal · paso 6 de 13: ["toca", "^(Se tomó|Foto toma|Photo t|Foto,|Photo,|Foto del|Fotografía|Imagen,|Image,)"]
-ATORADA   qa.campo · Mandar un sticker con el servidor caído · paso 5 de 6: ["toca", "^Mandar mi sticker 1$"]
-ATORADA   qa.campo · Mandar un sticker y perder la respuesta · paso 5 de 8: ["toca", "^Mandar mi sticker 1$"]
-ATORADA   qa.campo · Quitar mis stickers · paso 4 de 10: ["toca", "^Editar$"]
+LISTA     qa.campo · Crear un sticker y mandarlo
+LISTA     qa.campo · Guardar un sticker de la conversación
+LISTA     qa.campo · Crear un sticker sin señal
+LISTA     qa.campo · Mandar un sticker con el servidor caído
+qa.campo/05-mandar-un-sticker-y-perder-la-resp: ["Pendientes de enviar: 2, Reintentar", "Reintentar"]
+LISTA     qa.campo · Mandar un sticker y perder la respuesta
+LISTA     qa.campo · Quitar mis stickers
 
 Lo que tardó más de 3 segundos:
-02:26:25 4.4 s bien POST /api/auth/login
-02:26:37 11.7 s bien GET /api/company/mine
-02:26:37 9.4 s bien GET /api/gps/me
-02:26:37 8.5 s bien GET /api/company/mine
-02:26:44 4.0 s bien POST /api/gps
-02:27:38 18.4 s bien GET /api/chat/channels/1/messages
-02:27:44 3.5 s bien GET /api/chat/channels/1/messages
-02:28:28 3.5 s bien GET /api/chat/asistente/estado
-02:28:28 3.5 s bien GET /api/me/activities
-02:28:28 3.8 s bien GET /api/company/mine
-02:28:28 3.8 s bien GET /api/me/decisiones
-02:28:29 4.2 s bien GET /api/gps/me
-02:28:29 4.2 s bien GET /api/attendance/estado-jornada
-02:28:32 3.1 s bien GET /api/desempeno/mi-lugar
-02:28:32 3.0 s bien GET /api/me/activities
-02:30:41 3.1 s bien GET /api/gps/me
-02:30:41 3.3 s bien GET /api/me/activities
+03:28:27 5.6 s bien GET /api/gps/me
+03:28:27 5.3 s bien GET /api/company/mine
+03:28:29 4.0 s bien GET /api/attendance/estado-jornada
+03:28:29 4.1 s bien GET /api/chat/asistente/estado
+03:28:29 4.2 s bien GET /api/me/activities
+03:28:29 4.1 s bien GET /api/festivos/mio
+03:28:30 3.2 s bien GET /api/me/decisiones
+03:28:31 3.8 s bien GET /api/me/navigation
+03:29:42 9.1 s bien GET /api/chat/channels/1/messages
+03:32:42 3.2 s bien GET /api/gps/me
 
 Un día de trabajo por la API:
 ok    checar entrada (operaciones) 
