@@ -190,7 +190,7 @@ internal fun AhoraTarjeta(
     var anotando by remember(a.id) { mutableStateOf(false) }
     if (anotando) {
         // El historial de la actividad con su campo de nota, como en iPhone; el API decide si esta persona puede escribir.
-        mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet(onDismiss = { anotando = false }, titulo = "Nota", desplazable = false) {
+        mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet(onDismiss = { anotando = false }, titulo = "Notas e historial", desplazable = false) {
             mx.nexara.mobile.nativeapp.ui.console.historial.HistorialScreen(
                 tipo = mx.nexara.mobile.nativeapp.ui.console.historial.HISTORIAL_TIPO_ACTIVIDAD,
                 registroId = a.id,

@@ -69,7 +69,7 @@ struct NuevoProspectoView: View {
                 CampoDelineado(etiqueta: "Empresa", texto: $d.empresa, maxLargo: 200)
                 CampoDelineado(etiqueta: "Teléfono", texto: $d.telefono, teclado: .phonePad, maxLargo: 60)
                 CampoDelineado(etiqueta: "Correo", texto: $d.correo, teclado: .emailAddress, maxLargo: 200)
-                RotuloDeVentas(texto: "¿Cómo llegó?")
+                RotuloDeVentas(texto: "¿Cómo llegó? (opcional)")
                 OpcionesEnChips(opciones: VentasReglas.origenes, elegida: d.origen) { d.origen = $0 }
                 CampoDelineado(etiqueta: "Lo que busca (opcional)", texto: $d.notas, multilinea: true, minLineas: 3, maxLargo: 4000)
                 ErrorEnHoja(texto: modelo.errorHoja)

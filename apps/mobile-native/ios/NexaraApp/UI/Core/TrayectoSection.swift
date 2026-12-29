@@ -101,7 +101,8 @@ struct ActivityTrayectoCard: View {
             }
             switch estado.accion {
             case .iniciarIda:
-                TrayectoBoton(texto: "Iniciar trayecto", icono: "car", primario: true, enviando: enviando) {
+                // El botón lleno es «Iniciar actividad», en la barra de abajo: dos llenos no dicen cuál va primero.
+                TrayectoBoton(texto: "Iniciar trayecto", icono: "car", primario: false, enviando: enviando) {
                     Task { await enviar(.iniciarIda) }
                 }
             case .regreso:

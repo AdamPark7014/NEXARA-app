@@ -127,7 +127,7 @@ struct NuevoProspecto: Encodable, Hashable {
     var empresa = ""
     var telefono = ""
     var correo = ""
-    var origen = "recomendacion"
+    var origen = ""
     var notas = ""
 }
 

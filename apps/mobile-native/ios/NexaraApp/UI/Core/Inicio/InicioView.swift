@@ -647,7 +647,7 @@ private struct InicioNotaHoja: View {
                 registroId: item.id,
                 encabezado: InicioRules.titulo(item)
             )
-            .nxBrandNavBar(title: "Nota")
+            .nxBrandNavBar(title: "Notas e historial")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Cerrar", action: onCerrar)

@@ -249,7 +249,7 @@ internal fun TrayectoCard(
                 }
             }
             when (estado.accion) {
-                TrayectoRules.Accion.INICIAR_IDA -> TrayectoBoton("Iniciar trayecto", Icons.Outlined.DirectionsCar, true, enviando) {
+                TrayectoRules.Accion.INICIAR_IDA -> TrayectoBoton("Iniciar trayecto", Icons.Outlined.DirectionsCar, false, enviando) {
                     enviar(estado.accion)
                 }
                 TrayectoRules.Accion.REGRESO -> TrayectoBoton("Regreso a la oficina", Icons.Outlined.Home, true, enviando) {
@@ -274,7 +274,7 @@ internal fun TrayectoCard(
 
 @Composable
 private fun TrayectoBoton(texto: String, icono: ImageVector, primario: Boolean, enviando: Boolean, onClick: () -> Unit) {
-    // Los botones del sistema: uno primario lleno y el resto en contorno.
+    // Los botones del sistema: uno primario lleno y el resto en contorno. Antes de iniciar, el primario es «Iniciar actividad», abajo.
     if (primario) {
         NxPrimaryButton(text = texto, onClick = onClick, loading = enviando, icon = icono)
     } else {

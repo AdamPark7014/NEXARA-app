@@ -56,6 +56,8 @@ struct ActivityCoreDetailView: View {
     @State private var dockEvidencias: EvidenceDockAction?
     @State private var revisionEnDock: RevisionEnDock?
     @State private var iniciando = false
+    /// Ya se inició o reanudó y falta releer la actividad: el botón sigue ocupado para no ofrecer lo que ya se hizo.
+    @State private var poniendoseAlDia = false
     @State private var reanudando = false
     @State private var dockError: String?
     @State private var pausando = false
@@ -1125,7 +1127,7 @@ struct ActivityCoreDetailView: View {
                 ActivityDockBar(
                     label: d.label,
                     systemImage: d.systemImage,
-                    loading: iniciando || reanudando,
+                    loading: iniciando || reanudando || poniendoseAlDia,
                     hint: d.hint,
                     secondary: secundariasDetalle(d),
                     onPrimary: { primaria(d) }
@@ -1198,6 +1200,7 @@ struct ActivityCoreDetailView: View {
         do {
             try await CoreRepository.shared.iniciarActividad(activityId: activityId)
             EvidenciaApertura.pedirCamara(activityId)
+            poniendoseAlDia = true
             recarga += 1
             tab = .evidencias
             snack = "Actividad iniciada"
@@ -1217,6 +1220,7 @@ struct ActivityCoreDetailView: View {
         defer { reanudando = false }
         do {
             try await CoreRepository.shared.reanudarActividad(activityId: activityId)
+            poniendoseAlDia = true
             recarga += 1
             snack = "Tu reloj volvió a correr"
         } catch {
@@ -1267,6 +1271,7 @@ struct ActivityCoreDetailView: View {
                     : "No se pudo actualizar la actividad — sigue viendo lo anterior"
             }
         }
+        poniendoseAlDia = false
         // Opcional: sin respuesta (403, sin red) no se ofrece nada; el API vuelve a validar al guardar.
         acciones = try? await CoreRepository.shared.superiorActions(activityId: activityId)
     }

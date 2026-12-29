@@ -107,7 +107,8 @@ internal fun HojaNuevoProspecto(vm: VentasViewModel, state: VentasUiState, onCer
     var empresa by rememberSaveable { mutableStateOf("") }
     var telefono by rememberSaveable { mutableStateOf("") }
     var correo by rememberSaveable { mutableStateOf("") }
-    var origen by rememberSaveable { mutableStateOf("recomendacion") }
+    // Sin elegir de antemano: todos quedaban como «recomendación» aunque nadie lo hubiera dicho.
+    var origen by rememberSaveable { mutableStateOf("") }
     var notas by rememberSaveable { mutableStateOf("") }
     HojaFormulario(
         titulo = "Nuevo prospecto",
@@ -123,7 +124,7 @@ internal fun HojaNuevoProspecto(vm: VentasViewModel, state: VentasUiState, onCer
         NxFormTextField(value = empresa, onValueChange = { empresa = it.take(200) }, label = "Empresa")
         NxFormTextField(value = telefono, onValueChange = { telefono = it.take(60) }, label = "Teléfono", keyboardType = KeyboardType.Phone)
         NxFormTextField(value = correo, onValueChange = { correo = it.take(200) }, label = "Correo", keyboardType = KeyboardType.Email)
-        Rotulo("¿Cómo llegó?")
+        Rotulo("¿Cómo llegó? (opcional)")
         Opciones(VentasRules.ORIGENES, origen) { origen = it }
         NxFormTextField(
             value = notas,

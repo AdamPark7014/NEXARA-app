@@ -93,9 +93,9 @@ fun NxFilaMaqueta(
     ) {
         izquierda?.invoke()
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(titulo, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(titulo, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.fg, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (!subtitulo.isNullOrBlank()) {
-                Text(subtitulo, fontSize = 13.sp, color = colorSubtitulo, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(subtitulo, fontSize = 13.sp, color = colorSubtitulo, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
         derecha?.invoke()

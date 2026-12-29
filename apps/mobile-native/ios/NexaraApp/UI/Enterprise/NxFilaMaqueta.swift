@@ -104,12 +104,12 @@ struct NxFilaMaqueta<Derecha: View>: View {
                 Text(titulo)
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(NxColors.fg)
-                    .lineLimit(1)
+                    .lineLimit(2)
                 if let subtitulo, !subtitulo.isEmpty {
                     Text(subtitulo)
                         .font(.system(size: 13, weight: .regular))
                         .foregroundStyle(colorSubtitulo)
-                        .lineLimit(1)
+                        .lineLimit(2)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
