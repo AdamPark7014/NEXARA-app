@@ -4720,7 +4720,7 @@ internal fun ChatMessageCard(
                 }
             }
             Row(
-                modifier = if (suelto) Modifier.background(bubbleColor, CircleShape).padding(horizontal = 8.dp, vertical = 2.dp) else Modifier,
+                modifier = if (suelto) Modifier.align(if (isOwn) Alignment.End else Alignment.Start).background(bubbleColor, CircleShape).padding(horizontal = 8.dp, vertical = 2.dp) else Modifier,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

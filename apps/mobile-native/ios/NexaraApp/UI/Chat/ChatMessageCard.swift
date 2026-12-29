@@ -311,7 +311,7 @@ struct ChatMessageCard: View {
     }
 
     private var bubbleCuerpo: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: suelto && isOwn ? .trailing : .leading, spacing: 4) {
             VStack(alignment: .leading, spacing: 4) {
                 if let carril { ChatEtiquetaCarril(carril: carril, color: metaText) }
                 header
