@@ -5,6 +5,15 @@
 
 
 
+- **2026-12-29 (22:20 UTC) · claude-code · hilo «Asignar con IA»: reconoce la sucursal por número o por nombre.** SIN DESPLEGAR. Sin migraciones.
+  - «Neto» más el número o el nombre da el cliente (Venteks) y la sucursal de `servicio_sucursales`. Si dos se parecen, no existe o no dijeron cuál, pregunta «Sucursal»; se puede contestar «No es en una tienda».
+  - Lo resuelve el servidor en `ai/asistente/tiendas-dichas.ts`; a la IA solo le llegan las que se nombraron (máximo 8), nunca el padrón. La marca se liga al cliente en `MARCAS`. Solo aplica a clientes con 7 sucursales o más; los demás siguen igual.
+  - Medido en local contra las 257 reales, fuera del repo: los 257 números dan con la suya; por nombre, ninguna equivocada, y las que se parecen a otra se preguntan. En el repo van tiendas inventadas.
+  - Límite: la asistencia no mide la distancia a estas tiendas, porque usa `service_client_branches`.
+  - Pruebas en local: `src/ai` 1,324 y web del asistente 108 en verde; tipos de la web en verde. Android e iPhone los compila GitHub.
+  - Web, Android e iOS: el selector enseña «nombre · número»; en la web también se puede escribir el número. API: hecho.
+  - De lo anterior: CI 52496674491 en verde y capturas de Android 52533126725 e iPhone 52501099214 sin defectos a ojo. Capataz de la web con IBM Plex Sans: 10/10 con la herramienta ajustada por este hilo y **7.8/10 sin esos ajustes**. Dos de los seis defectos son una medida cierta, la tarjeta para confirmar ocupa 104 % del alto del teléfono, y esa excepción no la ha aprobado Adam.
+  - Falta: ver en pantalla la pregunta «Sucursal», el capataz antes de desplegar y el visto bueno de Adam.
 - **2026-12-29 (22:12 UTC) · claude-code · Buscar la sucursal por número o nombre en Servicios.** SIN DESPLEGAR. Sin migraciones.
   - Ficha del cliente, pestaña Sucursales: buscador cuando hay más de 5. «Nuevo ticket»: la sucursal se elige en una lista con buscador. Las apps enseñan 40 y «Ver más»; Android ya no ofrece sucursales inactivas al levantar un ticket (iPhone y web ya no las ofrecían).
   - Al verlo en pantalla salieron dos defectos que las pruebas no veían, corregidos: el buscador se estiraba 300 px en computadora, y la lista del `Selector` se abría detrás de un `Cajon`. Esto último era del componente común: `Flotante` se colgaba siempre de `.nx-app-shell`, que aísla sus capas; ahora solo si su control vive dentro. Vale para todo `Selector` o `SelectorFecha` en un cajón.
