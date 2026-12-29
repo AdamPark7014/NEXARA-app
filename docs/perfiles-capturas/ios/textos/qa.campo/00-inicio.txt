@@ -4,15 +4,16 @@ Notificaciones, 2 sin leer
 2
 Tu perfil
 PN
-Ahora · Por iniciar, Configurar el grabador, Evidencia 0 de 4, En tiempo
-Por empezar · en tiempo, Configurar el grabador, AN-0002
+Ahora · Por iniciar, Configurar el grabador, Colegio Montebello, Evidencia 0 de 4, En tiempo
+Por empezar · en tiempo, Configurar el grabador, Colegio Montebello · entrega hoy 17:51
 Por empezar · en tiempo
 Configurar el grabador
-AN-0002
+Colegio Montebello · entrega hoy 17:51
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
 Iniciar
+Cómo llegar a Colegio Montebello
 Accesos rápidos
 Editar
 Pedir herramienta
@@ -27,7 +28,7 @@ Tu día
 Tu meta de hoy
 1 de 2 actividades hechas
 50 %
-En jornada desde 05:01
+En jornada desde 14:51
 GPS activo
 3 min
 hoy

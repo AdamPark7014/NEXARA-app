@@ -5,10 +5,10 @@ Notificaciones, 1 sin leer
 Tu perfil
 EC
 Ahora · Por iniciar, Conciliar gastos de la semana, Evidencia 0 de 4, En tiempo
-Por empezar · en tiempo, Conciliar gastos de la semana, AN-0010
+Por empezar · en tiempo, Conciliar gastos de la semana, Entrega hoy 17:43
 Por empezar · en tiempo
 Conciliar gastos de la semana
-AN-0010
+Entrega hoy 17:43
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
@@ -27,9 +27,9 @@ Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 06:06
+En jornada desde 14:43
 GPS activo
-21 min
+17 min
 hoy
 Comida
 Comida

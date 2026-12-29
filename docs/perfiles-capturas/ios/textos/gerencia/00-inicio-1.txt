@@ -1,7 +1,7 @@
 Martes 29 de diciembre
 Hola, Andrés
-Notificaciones, 6 sin leer
-6
+Notificaciones, 21 sin leer
+21
 Tu perfil
 AV
 Proyectos, 1 en obra
@@ -13,10 +13,10 @@ Servicios, Pólizas y tickets
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
-Operativo, 5 tareas
-Operativo, 5, tareas
+Operativo, 4 tareas
+Operativo, 4, tareas
 Operativo
-5
+4
 tareas
 Tu equipo en el mapa
 Ver a todos
@@ -33,16 +33,16 @@ Papelería
 Elena Castro · $850.00 · Gastos
 Ver comprobante o rechazar
 Aprobar Papelería
-Comida del equipo. Marco Ruiz · $480.00 · Comidas · Canalizar el pasillo B
+Comida del equipo. Marco Ruiz · $480.00 · Comidas · Canalizar el pasillo B · Cámaras Plantel Norte
 Comida del equipo, Marco Ruiz · $480.00 · Viáticos, Ver o rechazar
 Comida del equipo
 Marco Ruiz · $480.00 · Viáticos
 Ver o rechazar
 Aprobar Comida del equipo
-Chevrolet Tornado · TSK-77-20. Pablo Nieto · 29 dic 06:12 a 11:06 · Llevar cámaras y escalera · Libre en esas fechas
-Chevrolet Tornado · TSK-77-20, Pablo Nieto · 29 dic 06:12 a 11:06 · Llevar cámaras y escalera, Ver o rechazar
+Chevrolet Tornado · TSK-77-20. Pablo Nieto · 29 dic 14:49 a 19:43 · Llevar cámaras y escalera · Libre en esas fechas
+Chevrolet Tornado · TSK-77-20, Pablo Nieto · 29 dic 14:49 a 19:43 · Llevar cámaras y escalera, Ver o rechazar
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 29 dic 06:12 a 11:06 · Llevar cámaras y escalera
+Pablo Nieto · 29 dic 14:49 a 19:43 · Llevar cámaras y escalera
 Ver o rechazar
 Aprobar Chevrolet Tornado · TSK-77-20
 Cómo va cada puesto

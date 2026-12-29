@@ -1,166 +1,166 @@
-Optional(Attributes: Application, 0x10230c3e0, pid: 11452, label: 'NEXARA'
+Optional(Attributes: Application, 0x1062abc80, pid: 33100, label: 'NEXARA'
 Element subtree:
- →Application, 0x10230c3e0, pid: 11452, label: 'NEXARA'
-    Window (Main), 0x1023384e0, {{0.0, 0.0}, {440.0, 956.0}}
-      Other, 0x102338850, {{0.0, 0.0}, {440.0, 956.0}}
-        Other, 0x10232d290, {{0.0, 0.0}, {440.0, 956.0}}
-          Other, 0x1023392c0, {{0.0, 0.0}, {440.0, 956.0}}
-            Other, 0x102338f40, {{0.0, 0.0}, {440.0, 956.0}}
-              Other, 0x10234c310, {{0.0, 0.0}, {440.0, 956.0}}
-                Other, 0x10234e9d0, {{0.0, 0.0}, {440.0, 956.0}}
-                  Other, 0x10234ed60, {{0.0, 0.0}, {440.0, 956.0}}
-                    Other, 0x10234fc50, {{0.0, 0.0}, {440.0, 956.0}}
-                      Other, 0x10234f100, {{0.0, 0.0}, {440.0, 956.0}}
-                        Other, 0x10234d840, {{0.0, 0.0}, {440.0, 956.0}}
-                          Other, 0x10234dbc0, {{0.0, 62.0}, {440.0, 802.0}}
-                          Other, 0x10234e640, {{0.0, 0.0}, {440.0, 956.0}}
-                            Other, 0x10234e2c0, {{0.0, 0.0}, {440.0, 956.0}}
-                              Other, 0x10234df40, {{0.0, 0.0}, {440.0, 956.0}}
-                                Other, 0x10234ca20, {{0.0, 0.0}, {440.0, 956.0}}
-                                  Other, 0x10234cda0, {{0.0, 0.0}, {440.0, 956.0}}
-                                    Other, 0x10234d4c0, {{0.0, 0.0}, {440.0, 956.0}}
-                                    ScrollView, 0x10234d140, {{0.0, 0.0}, {440.3, 956.0}}
-                                      Other, 0x10234c690, {{0.0, 62.0}, {440.5, 1491.3}}
-                                        StaticText, 0x102339610, {{67.7, 78.0}, {127.7, 15.7}}, label: 'Martes 29 de diciembre'
-                                        StaticText, 0x10233a070, {{67.7, 95.7}, {138.7, 36.7}}, label: 'Hola, Hugo'
-                                        Button, 0x102339cd0, {{324.2, 83.3}, {44.3, 44.0}}, identifier: 'bell-button', label: 'Notificaciones, 3 sin leer'
-                                          Image, 0x10233a3c0, {{324.2, 83.3}, {44.3, 44.0}}, identifier: 'bell', label: 'Notificaciones'
-                                          StaticText, 0x102338bc0, {{348.5, 87.3}, {18.0, 18.0}}, label: '3'
-                                        Button, 0x102338180, {{380.5, 83.3}, {44.0, 44.0}}, identifier: 'inicio-perfil-avatar', label: 'Tu perfil'
-                                          StaticText, 0x102323830, {{393.8, 97.2}, {17.3, 16.3}}, label: 'HP'
-                                          Image, 0x10231b750, {{382.5, 85.3}, {40.0, 40.0}}
-                                        Other, 0x102343300, {{15.5, 154.3}, {409.0, 211.3}}, identifier: 'inicio-ahora'
-                                          Button, 0x102328e70, {{29.5, 168.3}, {341.0, 78.3}}, identifier: 'inicio-ahora-detalle', label: 'Ahora · Por iniciar, Cotizar accesos del Colegio Montebello, Evidencia 0 de 4, En tiempo'
-                                            Button, 0x102336c30, {{29.5, 168.3}, {341.0, 78.3}}, label: 'Por empezar · en tiempo, Cotizar accesos del Colegio Montebello, AN-0009'
-                                              Other, 0x10234bf90, {{29.5, 185.7}, {44.0, 44.0}}
-                                              StaticText, 0x10234bc00, {{97.5, 168.3}, {136.0, 15.7}}, label: 'Por empezar · en tiempo'
-                                              StaticText, 0x102337e10, {{85.5, 186.0}, {146.7, 41.7}}, label: 'Cotizar accesos del Colegio Montebello'
-                                              StaticText, 0x10234b4f0, {{85.5, 229.7}, {54.0, 17.0}}, label: 'AN-0009'
-                                          Button, 0x10234b870, {{374.5, 168.3}, {44.0, 36.0}}, identifier: 'inicio-ahora-mas', label: 'Más acciones de la actividad'
-                                            Button, 0x10234abf0, {{374.7, 168.3}, {44.0, 36.0}}
-                                              Image, 0x10234af80, {{374.5, 168.3}, {44.0, 36.0}}, identifier: 'ellipsis', label: 'Más'
-                                          StaticText, 0x102345050, {{29.5, 258.7}, {381.0, 31.0}}, label: 'Evidencia: 0 de 4 pasos'
-                                          Button, 0x102348ec0, {{29.5, 301.7}, {381.0, 50.0}}, identifier: 'inicio-ahora-iniciar', label: 'Iniciar'
-                                            Image, 0x102349a50, {{187.5, 319.3}, {13.3, 15.0}}, identifier: 'play.fill', label: 'Reproducir'
-                                            StaticText, 0x10234a860, {{29.5, 301.7}, {381.0, 50.0}}, label: 'Iniciar'
-                                        StaticText, 0x10234a4f0, {{19.7, 383.7}, {124.3, 25.0}}, identifier: 'te-toca-decidir', label: 'Te toca decidir'
-                                        Button, 0x10234a160, {{29.5, 426.7}, {299.7, 72.7}}, identifier: 'te-toca-decidir', label: 'Escalera de tijera. Pablo Nieto · 29 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso'
-                                          Button, 0x102349de0, {{29.5, 426.7}, {299.7, 72.7}}, label: 'Escalera de tijera, Pablo Nieto · 29 dic · Cámaras Plantel Norte, Ver o rechazar'
-                                            Other, 0x102347580, {{29.5, 443.0}, {40.0, 40.0}}
-                                            StaticText, 0x102347900, {{81.7, 426.7}, {120.3, 19.7}}, label: 'Escalera de tijera'
-                                            StaticText, 0x102348380, {{81.7, 447.3}, {178.7, 34.0}}, label: 'Pablo Nieto · 29 dic · Cámaras Plantel Norte'
-                                            StaticText, 0x102348000, {{81.7, 482.3}, {86.7, 17.0}}, label: 'Ver o rechazar'
-                                        Button, 0x102347c80, {{337.2, 441.0}, {73.3, 44.0}}, identifier: 'te-toca-decidir', label: 'Aprobar Escalera de tijera'
-                                        Button, 0x1023453e0, {{29.5, 520.3}, {299.7, 92.0}}, identifier: 'te-toca-decidir', label: '80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6. Pablo Nieto · Hay de todo en almacén · Para el acceso'
-                                          Button, 0x102345750, {{29.5, 520.3}, {299.7, 92.0}}, label: '80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6, Pablo Nieto · Hay de todo en almacén · Para el acceso, Ver o rechazar'
-                                            Other, 0x102346ea0, {{29.5, 546.3}, {40.0, 40.0}}
-                                            StaticText, 0x102345e00, {{81.7, 520.3}, {247.3, 39.0}}, label: '80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6'
-                                            StaticText, 0x102345ab0, {{81.7, 560.3}, {228.7, 34.0}}, label: 'Pablo Nieto · Hay de todo en almacén · Para el acceso'
-                                            StaticText, 0x102344600, {{81.7, 595.3}, {86.7, 17.0}}, label: 'Ver o rechazar'
-                                        Button, 0x102344cf0, {{337.2, 544.3}, {73.3, 44.0}}, identifier: 'te-toca-decidir', label: 'Aprobar 80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6'
-                                        Other, 0x102344980, {{15.5, 640.3}, {408.7, 136.0}}, identifier: 'inicio-accesos'
-                                          StaticText, 0x1023442a0, {{19.7, 649.8}, {143.0, 25.0}}, label: 'Accesos rápidos'
-                                          Button, 0x1023418d0, {{376.2, 640.3}, {44.3, 44.0}}, label: 'Editar'
-                                          Button, 0x102342a30, {{15.5, 692.3}, {96.3, 84.0}}, identifier: 'inicio-acceso-cotizar', label: 'Cotizar'
-                                            Other, 0x102343f50, {{48.5, 700.3}, {30.3, 30.0}}
-                                            StaticText, 0x102343c00, {{15.5, 692.3}, {96.3, 84.0}}, label: 'Cotizar'
-                                          Button, 0x102343880, {{119.8, 692.3}, {96.0, 84.0}}, identifier: 'inicio-acceso-facturar', label: 'Facturar'
-                                            Other, 0x102342d90, {{152.8, 700.3}, {30.0, 30.0}}
-                                            StaticText, 0x1023426b0, {{119.8, 692.3}, {96.0, 84.0}}, label: 'Facturar'
-                                          Button, 0x102342310, {{223.8, 692.3}, {96.3, 84.0}}, identifier: 'inicio-acceso-registrar-gasto', label: 'Registrar gasto'
-                                            Other, 0x10233ee10, {{256.8, 700.3}, {30.3, 30.0}}
-                                            StaticText, 0x102341560, {{223.8, 692.3}, {96.3, 84.0}}, label: 'Registrar gasto'
-                                          Button, 0x1023411f0, {{328.2, 692.3}, {96.0, 84.0}}, identifier: 'inicio-acceso-registrar-viatico', label: 'Pedir viático'
-                                            Other, 0x102340e70, {{361.2, 700.3}, {30.0, 30.0}}
-                                            StaticText, 0x1023403c0, {{328.2, 692.3}, {96.0, 84.0}}, label: 'Pedir viático'
-                                        StaticText, 0x102340ad0, {{19.7, 830.3}, {51.3, 25.0}}, label: 'Tu día'
-                                        Other, 0x102340740, {{15.5, 863.3}, {409.0, 57.7}}, identifier: 'inicio-meta-hoy', label: 'Tu meta de hoy: 0 de 2 actividades hechas'
-                                          Other, 0x102340030, {{29.5, 874.3}, {36.0, 36.0}}
-                                          StaticText, 0x10233ea90, {{77.7, 873.3}, {105.7, 19.7}}, label: 'Tu meta de hoy'
-                                          StaticText, 0x10233d370, {{77.7, 894.0}, {151.0, 17.0}}, label: '0 de 2 actividades hechas'
-                                          StaticText, 0x10233e720, {{381.3, 881.7}, {29.0, 21.0}}, label: '0 %'
-                                        Other, 0x10233e3b0, {{15.5, 922.0}, {409.0, 57.7}}, identifier: 'inicio-jornada-linea', label: 'En jornada desde 06:10, GPS activo, 18 min'
-                                          Other, 0x10233bee0, {{29.5, 933.0}, {36.0, 36.0}}
-                                          StaticText, 0x10233d000, {{77.7, 932.0}, {164.7, 19.7}}, label: 'En jornada desde 06:10'
-                                          StaticText, 0x10233cc80, {{77.7, 952.7}, {62.7, 17.0}}, label: 'GPS activo'
-                                          StaticText, 0x10233c920, {{359.0, 933.2}, {51.3, 21.0}}, label: '18 min'
-                                          StaticText, 0x10233c5b0, {{392.0, 954.2}, {18.3, 14.3}}, label: 'hoy'
-                                        Button, 0x10233c230, {{29.5, 979.7}, {186.3, 44.0}}, label: 'Comida'
-                                          Image, 0x10233aa70, {{88.5, 993.3}, {10.0, 16.7}}, identifier: 'fork.knife', label: 'Comida'
-                                          StaticText, 0x10233bb70, {{29.5, 979.7}, {186.3, 44.0}}, label: 'Comida'
-                                        Button, 0x10233b7d0, {{223.8, 979.7}, {186.7, 44.0}}, label: 'Terminar jornada'
-                                        Other, 0x10233a710, {{15.5, 1053.7}, {409.0, 104.0}}, identifier: 'inicio-tu-lugar'
-                                          Other, 0x10233b480, {{31.5, 1067.7}, {36.0, 36.0}}
-                                          StaticText, 0x10233b140, {{79.7, 1068.0}, {91.0, 35.3}}, label: 'Tu lugar, Sin lugar aún'
-                                            StaticText, 0x102339980, {{79.7, 1068.0}, {43.3, 15.7}}, label: 'Tu lugar'
-                                            StaticText, 0x10233add0, {{79.7, 1083.7}, {91.0, 19.7}}, label: 'Sin lugar aún'
-                                          Button, 0x102336f80, {{270.5, 1063.7}, {77.3, 44.0}}, identifier: 'inicio-tu-lugar-periodo', label: 'Semana', Selected
-                                          Button, 0x102337a90, {{355.8, 1063.7}, {52.7, 44.0}}, identifier: 'inicio-tu-lugar-periodo', label: 'Mes'
-                                          StaticText, 0x10234fff0, {{31.7, 1113.7}, {358.0, 34.0}}, label: 'Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.'
-                                        Other, 0x102350370, {{15.5, 1175.7}, {409.0, 129.0}}, identifier: 'inicio-sigue-hoy'
-                                          StaticText, 0x1023506e0, {{19.7, 1185.2}, {96.3, 25.0}}, label: 'Siguen hoy'
-                                          Button, 0x102350a30, {{355.5, 1175.7}, {65.0, 44.0}}, label: 'Ver todas'
-                                          Button, 0x102350da0, {{15.5, 1227.7}, {409.0, 77.0}}, label: 'Cotización Accesos del Plantel Norte de Colegio Montebello, 45 min'
-                                            Other, 0x102351100, {{29.5, 1248.3}, {36.0, 36.0}}
-                                            StaticText, 0x102351460, {{77.5, 1237.7}, {279.0, 39.0}}, label: 'Cotización Accesos del Plantel Norte de Colegio Montebello'
-                                            StaticText, 0x1023517f0, {{77.5, 1277.7}, {40.7, 17.0}}, label: '45 min'
-                                            Image, 0x102351b50, {{403.2, 1260.3}, {6.7, 11.7}}, identifier: 'chevron.right', label: 'Adelante'
-                                        StaticText, 0x102351ee0, {{31.7, 1338.8}, {126.7, 23.7}}, label: 'Mis pendientes'
-                                        Button, 0x102352250, {{338.2, 1340.8}, {70.2, 19.7}}, identifier: 'pendientes-anotar', label: 'Anotar'
-                                          Image, 0x1023525b0, {{338.2, 1344.7}, {12.7, 12.7}}, identifier: 'plus', label: 'Agregar'
-                                          StaticText, 0x102352940, {{338.2, 1340.8}, {70.2, 19.7}}, label: 'Anotar'
-                                        Other, 0x102352cd0, {{15.5, 1396.7}, {409.0, 132.7}}, identifier: 'inicio-vertientes'
-                                          Button, 0x102353060, {{15.5, 1396.7}, {131.0, 132.7}}, identifier: 'inicio-vertiente-proyectos', label: 'Proyectos, 1 en obra'
-                                            Button, 0x1023533d0, {{15.5, 1396.7}, {131.0, 132.7}}, label: 'Proyectos, 1, en obra'
-                                              Other, 0x102353740, {{27.5, 1408.7}, {34.0, 34.0}}
-                                              StaticText, 0x102353ab0, {{27.5, 1450.7}, {60.0, 17.0}}, label: 'Proyectos'
-                                              StaticText, 0x102353e20, {{27.5, 1467.7}, {15.7, 34.0}}, label: '1'
-                                              StaticText, 0x102354170, {{27.5, 1501.7}, {41.0, 15.7}}, label: 'en obra'
-                                          Button, 0x102232dc0, {{154.5, 1396.7}, {131.0, 132.7}}, identifier: 'inicio-vertiente-servicios', label: 'Servicios, Pólizas y tickets'
-                                            Button, 0x1022466d0, {{154.5, 1396.7}, {131.0, 132.7}}, label: 'Servicios, Pólizas y tickets'
-                                              Other, 0x10224fb50, {{166.5, 1408.7}, {34.0, 34.0}}
-                                              StaticText, 0x102246d60, {{166.5, 1450.7}, {55.0, 17.0}}, label: 'Servicios'
-                                              StaticText, 0x1022496e0, {{166.5, 1469.7}, {85.7, 15.7}}, label: 'Pólizas y tickets'
-                                          Button, 0x10224f7d0, {{293.5, 1396.7}, {131.0, 132.7}}, identifier: 'inicio-vertiente-operativo', label: 'Operativo, 1 tarea'
-                                            Button, 0x10224f450, {{293.5, 1396.7}, {131.0, 132.7}}, label: 'Operativo, 1, tarea'
-                                              Other, 0x1022470d0, {{305.5, 1408.7}, {34.0, 34.0}}
-                                              StaticText, 0x10224ed10, {{305.5, 1450.7}, {59.0, 17.0}}, label: 'Operativo'
-                                              StaticText, 0x102249340, {{305.5, 1467.7}, {15.7, 34.0}}, label: '1'
-                                              StaticText, 0x10224f0b0, {{305.5, 1501.7}, {28.0, 15.7}}, label: 'tarea'
-                                      Other, 0x102248c30, {{407.3, 62.0}, {30.0, 802.0}}, label: 'Barra de desplazamiento vertical, 2 páginas', value: 0%
-                                        Other, 0x10224a860, {{434.3, 71.7}, {3.0, 789.3}}
-                                      Other, 0x102247b00, {{407.3, 62.0}, {30.0, 802.0}}, label: 'Barra de desplazamiento vertical, 2 páginas', value: 0%
-                                        Other, 0x102242bb0, {{434.3, 71.7}, {3.0, 789.3}}
-                                    Other, 0x102247e70, {{-0.3, 0.0}, {440.7, 956.0}}
-                                    Other, 0x1022477a0, {{-0.3, 0.0}, {440.7, 72.0}}
-              Other, 0x102243630, {{0.0, 852.0}, {440.0, 104.0}}, identifier: 'barra-inferior'
-                Other, 0x102246a10, {{0.0, 852.0}, {440.0, 104.0}}
-                Button, 0x102243980, {{18.0, 874.0}, {80.7, 66.0}}, identifier: 'tab-inicio', label: 'Inicio', Selected
-                  Button, 0x102248530, {{18.0, 874.0}, {80.7, 66.0}}, label: 'Inicio'
-                    Other, 0x102242830, {{45.3, 885.3}, {26.0, 26.0}}
-                    StaticText, 0x1022413e0, {{18.0, 874.0}, {80.7, 66.0}}, label: 'Inicio'
-                Button, 0x102241740, {{98.7, 874.0}, {81.0, 66.0}}, identifier: 'tab-actividades', label: 'Actividades, 2 pendientes'
-                  Button, 0x1022873e0, {{98.7, 874.0}, {81.0, 66.0}}, label: '2, Actividades'
-                    Other, 0x102288040, {{126.3, 885.3}, {26.0, 26.0}}
-                    StaticText, 0x102287800, {{154.7, 879.8}, {6.0, 13.0}}, label: '2'
-                    StaticText, 0x10228b880, {{109.2, 917.8}, {60.0, 14.3}}, label: 'Actividades'
-                Button, 0x10228bca0, {{179.7, 874.0}, {80.7, 66.0}}, identifier: 'tab-chat', label: 'Chat'
-                  Button, 0x10228b120, {{179.7, 874.0}, {80.7, 66.0}}, label: 'Chat'
-                    Other, 0x10228b240, {{207.0, 885.3}, {26.0, 26.0}}
-                    StaticText, 0x10228b360, {{179.7, 874.0}, {80.7, 66.0}}, label: 'Chat'
-                Button, 0x10228b480, {{260.3, 874.0}, {81.0, 66.0}}, identifier: 'tab-asistencias', label: 'Asistencia'
-                  Button, 0x10228c0c0, {{260.3, 874.0}, {81.0, 66.0}}, label: 'Asistencia'
-                    Other, 0x10228c1e0, {{288.0, 885.3}, {26.0, 26.0}}
-                    StaticText, 0x10228c300, {{260.3, 874.0}, {81.0, 66.0}}, label: 'Asistencia'
-                Button, 0x10228c420, {{341.3, 874.0}, {80.7, 66.0}}, identifier: 'tab-mas', label: 'Módulos'
-                  Button, 0x10228c540, {{341.3, 874.0}, {80.7, 66.0}}, label: 'Módulos'
-                    Other, 0x10228c660, {{368.7, 885.3}, {26.0, 26.0}}
-                    StaticText, 0x10228c780, {{341.3, 874.0}, {80.7, 66.0}}, label: 'Módulos'
+ →Application, 0x1062abc80, pid: 33100, label: 'NEXARA'
+    Window (Main), 0x10629bca0, {{0.0, 0.0}, {440.0, 956.0}}
+      Other, 0x106233070, {{0.0, 0.0}, {440.0, 956.0}}
+        Other, 0x106233e40, {{0.0, 0.0}, {440.0, 956.0}}
+          Other, 0x106214160, {{0.0, 0.0}, {440.0, 956.0}}
+            Other, 0x106232cf0, {{0.0, 0.0}, {440.0, 956.0}}
+              Other, 0x106233760, {{0.0, 0.0}, {440.0, 956.0}}
+                Other, 0x106232270, {{0.0, 0.0}, {440.0, 956.0}}
+                  Other, 0x106232950, {{0.0, 0.0}, {440.0, 956.0}}
+                    Other, 0x106233400, {{0.0, 0.0}, {440.0, 956.0}}
+                      Other, 0x106231800, {{0.0, 0.0}, {440.0, 956.0}}
+                        Other, 0x106232600, {{0.0, 0.0}, {440.0, 956.0}}
+                          Other, 0x106231ef0, {{0.0, 62.0}, {440.0, 802.0}}
+                          Other, 0x106231b80, {{0.0, 0.0}, {440.0, 956.0}}
+                            Other, 0x10622b8c0, {{0.0, 0.0}, {440.0, 956.0}}
+                              Other, 0x10622a430, {{0.0, 0.0}, {440.0, 956.0}}
+                                Other, 0x10622c2f0, {{0.0, 0.0}, {440.0, 956.0}}
+                                  Other, 0x106233ad0, {{0.0, 0.0}, {440.0, 956.0}}
+                                    Other, 0x1062341d0, {{0.0, 0.0}, {440.0, 956.0}}
+                                    ScrollView, 0x106234540, {{0.0, 0.0}, {440.3, 956.0}}
+                                      Other, 0x1062348c0, {{0.0, 62.0}, {440.5, 1491.3}}
+                                        StaticText, 0x106234c30, {{67.7, 78.0}, {127.7, 15.7}}, label: 'Martes 29 de diciembre'
+                                        StaticText, 0x106234f90, {{67.7, 95.7}, {138.7, 36.7}}, label: 'Hola, Hugo'
+                                        Button, 0x1062352e0, {{324.2, 83.3}, {44.3, 44.0}}, identifier: 'bell-button', label: 'Notificaciones, 3 sin leer'
+                                          Image, 0x106235660, {{324.2, 83.3}, {44.3, 44.0}}, identifier: 'bell', label: 'Notificaciones'
+                                          StaticText, 0x1062359e0, {{348.5, 87.3}, {18.0, 18.0}}, label: '3'
+                                        Button, 0x106235d30, {{380.5, 83.3}, {44.0, 44.0}}, identifier: 'inicio-perfil-avatar', label: 'Tu perfil'
+                                          StaticText, 0x1062360a0, {{393.8, 97.2}, {17.3, 16.3}}, label: 'HP'
+                                          Image, 0x106236410, {{382.5, 85.3}, {40.0, 40.0}}
+                                        Other, 0x106236770, {{15.5, 154.3}, {409.0, 211.3}}, identifier: 'inicio-ahora'
+                                          Button, 0x106236ad0, {{29.5, 168.3}, {341.0, 78.3}}, identifier: 'inicio-ahora-detalle', label: 'Ahora · Por iniciar, Cotizar accesos del Colegio Montebello, Evidencia 0 de 4, En tiempo'
+                                            Button, 0x106236e40, {{29.5, 168.3}, {341.0, 78.3}}, label: 'Por empezar · en tiempo, Cotizar accesos del Colegio Montebello, Entrega hoy 17:53'
+                                              Other, 0x106237190, {{29.5, 185.7}, {44.0, 44.0}}
+                                              StaticText, 0x106237500, {{97.5, 168.3}, {136.0, 15.7}}, label: 'Por empezar · en tiempo'
+                                              StaticText, 0x1062378a0, {{85.5, 186.0}, {146.7, 41.7}}, label: 'Cotizar accesos del Colegio Montebello'
+                                              StaticText, 0x106237c00, {{85.5, 229.7}, {107.7, 17.0}}, label: 'Entrega hoy 17:53'
+                                          Button, 0x106237f80, {{374.5, 168.3}, {44.0, 36.0}}, identifier: 'inicio-ahora-mas', label: 'Más acciones de la actividad'
+                                            Button, 0x106238310, {{374.7, 168.3}, {44.0, 36.0}}
+                                              Image, 0x1062386b0, {{374.5, 168.3}, {44.0, 36.0}}, identifier: 'ellipsis', label: 'Más'
+                                          StaticText, 0x106238a30, {{29.5, 258.7}, {381.0, 31.0}}, label: 'Evidencia: 0 de 4 pasos'
+                                          Button, 0x106238dd0, {{29.5, 301.7}, {381.0, 50.0}}, identifier: 'inicio-ahora-iniciar', label: 'Iniciar'
+                                            Image, 0x106239130, {{187.5, 319.3}, {13.3, 15.0}}, identifier: 'play.fill', label: 'Reproducir'
+                                            StaticText, 0x1062394b0, {{29.5, 301.7}, {381.0, 50.0}}, label: 'Iniciar'
+                                        StaticText, 0x106239830, {{19.7, 383.7}, {124.3, 25.0}}, identifier: 'te-toca-decidir', label: 'Te toca decidir'
+                                        Button, 0x106239ba0, {{29.5, 426.7}, {299.7, 72.7}}, identifier: 'te-toca-decidir', label: 'Escalera de tijera. Pablo Nieto · 29 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso'
+                                          Button, 0x106239f40, {{29.5, 426.7}, {299.7, 72.7}}, label: 'Escalera de tijera, Pablo Nieto · 29 dic · Cámaras Plantel Norte, Ver o rechazar'
+                                            Other, 0x10623a2c0, {{29.5, 443.0}, {40.0, 40.0}}
+                                            StaticText, 0x10623a620, {{81.7, 426.7}, {120.3, 19.7}}, label: 'Escalera de tijera'
+                                            StaticText, 0x10623a970, {{81.7, 447.3}, {178.7, 34.0}}, label: 'Pablo Nieto · 29 dic · Cámaras Plantel Norte'
+                                            StaticText, 0x10623b480, {{81.7, 482.3}, {86.7, 17.0}}, label: 'Ver o rechazar'
+                                        Button, 0x10623b7d0, {{337.2, 441.0}, {73.3, 44.0}}, identifier: 'te-toca-decidir', label: 'Aprobar Escalera de tijera'
+                                        Button, 0x10623bb40, {{29.5, 520.3}, {299.7, 92.0}}, identifier: 'te-toca-decidir', label: '80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6. Pablo Nieto · Hay de todo en almacén · Para el acceso'
+                                          Button, 0x10623be80, {{29.5, 520.3}, {299.7, 92.0}}, label: '80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6, Pablo Nieto · Hay de todo en almacén · Para el acceso, Ver o rechazar'
+                                            Other, 0x10623c540, {{29.5, 546.3}, {40.0, 40.0}}
+                                            StaticText, 0x10623c8b0, {{81.7, 520.3}, {247.3, 39.0}}, label: '80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6'
+                                            StaticText, 0x10623cc00, {{81.7, 560.3}, {228.7, 34.0}}, label: 'Pablo Nieto · Hay de todo en almacén · Para el acceso'
+                                            StaticText, 0x10623cf60, {{81.7, 595.3}, {86.7, 17.0}}, label: 'Ver o rechazar'
+                                        Button, 0x10623d2c0, {{337.2, 544.3}, {73.3, 44.0}}, identifier: 'te-toca-decidir', label: 'Aprobar 80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6'
+                                        Other, 0x10623d620, {{15.5, 640.3}, {408.7, 136.0}}, identifier: 'inicio-accesos'
+                                          StaticText, 0x10623d980, {{19.7, 649.8}, {143.0, 25.0}}, label: 'Accesos rápidos'
+                                          Button, 0x10623dce0, {{376.2, 640.3}, {44.3, 44.0}}, label: 'Editar'
+                                          Button, 0x10623e080, {{15.5, 692.3}, {96.3, 84.0}}, identifier: 'inicio-acceso-cotizar', label: 'Cotizar'
+                                            Other, 0x10623e420, {{48.5, 700.3}, {30.3, 30.0}}
+                                            StaticText, 0x10623e7a0, {{15.5, 692.3}, {96.3, 84.0}}, label: 'Cotizar'
+                                          Button, 0x10623eb20, {{119.8, 692.3}, {96.0, 84.0}}, identifier: 'inicio-acceso-facturar', label: 'Facturar'
+                                            Other, 0x10623ee90, {{152.8, 700.3}, {30.0, 30.0}}
+                                            StaticText, 0x10623f230, {{119.8, 692.3}, {96.0, 84.0}}, label: 'Facturar'
+                                          Button, 0x10623f5a0, {{223.8, 692.3}, {96.3, 84.0}}, identifier: 'inicio-acceso-registrar-gasto', label: 'Registrar gasto'
+                                            Other, 0x10623f900, {{256.8, 700.3}, {30.3, 30.0}}
+                                            StaticText, 0x10623fc60, {{223.8, 692.3}, {96.3, 84.0}}, label: 'Registrar gasto'
+                                          Button, 0x10623ffd0, {{328.2, 692.3}, {96.0, 84.0}}, identifier: 'inicio-acceso-registrar-viatico', label: 'Pedir viático'
+                                            Other, 0x106240350, {{361.2, 700.3}, {30.0, 30.0}}
+                                            StaticText, 0x1062406e0, {{328.2, 692.3}, {96.0, 84.0}}, label: 'Pedir viático'
+                                        StaticText, 0x106240a60, {{19.7, 830.3}, {51.3, 25.0}}, label: 'Tu día'
+                                        Other, 0x106240dd0, {{15.5, 863.3}, {409.0, 57.7}}, identifier: 'inicio-meta-hoy', label: 'Tu meta de hoy: 0 de 2 actividades hechas'
+                                          Other, 0x106241150, {{29.5, 874.3}, {36.0, 36.0}}
+                                          StaticText, 0x1062414d0, {{77.7, 873.3}, {105.7, 19.7}}, label: 'Tu meta de hoy'
+                                          StaticText, 0x106241840, {{77.7, 894.0}, {151.0, 17.0}}, label: '0 de 2 actividades hechas'
+                                          StaticText, 0x106241bc0, {{381.3, 881.7}, {29.0, 21.0}}, label: '0 %'
+                                        Other, 0x106241f60, {{15.5, 922.0}, {409.0, 57.7}}, identifier: 'inicio-jornada-linea', label: 'En jornada desde 14:53, GPS activo, 24 min'
+                                          Other, 0x1062422b0, {{29.5, 933.0}, {36.0, 36.0}}
+                                          StaticText, 0x106242610, {{77.7, 932.0}, {164.7, 19.7}}, label: 'En jornada desde 14:53'
+                                          StaticText, 0x106242990, {{77.7, 952.7}, {62.7, 17.0}}, label: 'GPS activo'
+                                          StaticText, 0x106242d00, {{359.0, 933.2}, {51.3, 21.0}}, label: '24 min'
+                                          StaticText, 0x106243060, {{392.0, 954.2}, {18.3, 14.3}}, label: 'hoy'
+                                        Button, 0x1062433c0, {{29.5, 979.7}, {186.3, 44.0}}, label: 'Comida'
+                                          Image, 0x106243710, {{88.5, 993.3}, {10.0, 16.7}}, identifier: 'fork.knife', label: 'Comida'
+                                          StaticText, 0x106243a90, {{29.5, 979.7}, {186.3, 44.0}}, label: 'Comida'
+                                        Button, 0x106243df0, {{223.8, 979.7}, {186.7, 44.0}}, label: 'Terminar jornada'
+                                        Other, 0x106244150, {{15.5, 1053.7}, {409.0, 104.0}}, identifier: 'inicio-tu-lugar'
+                                          Other, 0x1062444b0, {{31.5, 1067.7}, {36.0, 36.0}}
+                                          StaticText, 0x106244800, {{79.7, 1068.0}, {91.0, 35.3}}, label: 'Tu lugar, Sin lugar aún'
+                                            StaticText, 0x106245300, {{79.7, 1068.0}, {43.3, 15.7}}, label: 'Tu lugar'
+                                            StaticText, 0x106245680, {{79.7, 1083.7}, {91.0, 19.7}}, label: 'Sin lugar aún'
+                                          Button, 0x1062459d0, {{270.5, 1063.7}, {77.3, 44.0}}, identifier: 'inicio-tu-lugar-periodo', label: 'Semana', Selected
+                                          Button, 0x106245d30, {{355.8, 1063.7}, {52.7, 44.0}}, identifier: 'inicio-tu-lugar-periodo', label: 'Mes'
+                                          StaticText, 0x1062460a0, {{31.7, 1113.7}, {358.0, 34.0}}, label: 'Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.'
+                                        Other, 0x106246410, {{15.5, 1175.7}, {409.0, 129.0}}, identifier: 'inicio-sigue-hoy'
+                                          StaticText, 0x106246770, {{19.7, 1185.2}, {96.3, 25.0}}, label: 'Siguen hoy'
+                                          Button, 0x106246ad0, {{355.5, 1175.7}, {65.0, 44.0}}, label: 'Ver todas'
+                                          Button, 0x1062475e0, {{15.5, 1227.7}, {409.0, 77.0}}, label: 'Cotización Accesos del Plantel Norte de Colegio Montebello, 45 min'
+                                            Other, 0x106247960, {{29.5, 1248.3}, {36.0, 36.0}}
+                                            StaticText, 0x106247cd0, {{77.5, 1237.7}, {279.0, 39.0}}, label: 'Cotización Accesos del Plantel Norte de Colegio Montebello'
+                                            StaticText, 0x106248040, {{77.5, 1277.7}, {40.7, 17.0}}, label: '45 min'
+                                            Image, 0x1062483c0, {{403.2, 1260.3}, {6.7, 11.7}}, identifier: 'chevron.right', label: 'Adelante'
+                                        StaticText, 0x106248760, {{31.7, 1338.8}, {126.7, 23.7}}, label: 'Mis pendientes'
+                                        Button, 0x106248b00, {{338.2, 1340.8}, {70.2, 19.7}}, identifier: 'pendientes-anotar', label: 'Anotar'
+                                          Image, 0x106248e80, {{338.2, 1344.7}, {12.7, 12.7}}, identifier: 'plus', label: 'Agregar'
+                                          StaticText, 0x1062491d0, {{338.2, 1340.8}, {70.2, 19.7}}, label: 'Anotar'
+                                        Other, 0x106249540, {{15.5, 1396.7}, {409.0, 132.7}}, identifier: 'inicio-vertientes'
+                                          Button, 0x1062498c0, {{15.5, 1396.7}, {131.0, 132.7}}, identifier: 'inicio-vertiente-proyectos', label: 'Proyectos, 1 en obra'
+                                            Button, 0x106249c40, {{15.5, 1396.7}, {131.0, 132.7}}, label: 'Proyectos, 1, en obra'
+                                              Other, 0x106249f90, {{27.5, 1408.7}, {34.0, 34.0}}
+                                              StaticText, 0x10624a2f0, {{27.5, 1450.7}, {60.0, 17.0}}, label: 'Proyectos'
+                                              StaticText, 0x10624a680, {{27.5, 1467.7}, {15.7, 34.0}}, label: '1'
+                                              StaticText, 0x10624a9f0, {{27.5, 1501.7}, {41.0, 15.7}}, label: 'en obra'
+                                          Button, 0x10624ad50, {{154.5, 1396.7}, {131.0, 132.7}}, identifier: 'inicio-vertiente-servicios', label: 'Servicios, Pólizas y tickets'
+                                            Button, 0x10624b090, {{154.5, 1396.7}, {131.0, 132.7}}, label: 'Servicios, Pólizas y tickets'
+                                              Other, 0x10624b400, {{166.5, 1408.7}, {34.0, 34.0}}
+                                              StaticText, 0x10624b750, {{166.5, 1450.7}, {55.0, 17.0}}, label: 'Servicios'
+                                              StaticText, 0x10624baa0, {{166.5, 1469.7}, {85.7, 15.7}}, label: 'Pólizas y tickets'
+                                          Button, 0x10624bdf0, {{293.5, 1396.7}, {131.0, 132.7}}, identifier: 'inicio-vertiente-operativo', label: 'Operativo, 1 tarea'
+                                            Button, 0x10624c150, {{293.5, 1396.7}, {131.0, 132.7}}, label: 'Operativo, 1, tarea'
+                                              Other, 0x10624c4b0, {{305.5, 1408.7}, {34.0, 34.0}}
+                                              StaticText, 0x10624c830, {{305.5, 1450.7}, {59.0, 17.0}}, label: 'Operativo'
+                                              StaticText, 0x10624cbc0, {{305.5, 1467.7}, {15.7, 34.0}}, label: '1'
+                                              StaticText, 0x10624cf20, {{305.5, 1501.7}, {28.0, 15.7}}, label: 'tarea'
+                                      Other, 0x10624d2c0, {{407.3, 62.0}, {30.0, 802.0}}, label: 'Barra de desplazamiento vertical, 2 páginas', value: 0%
+                                        Other, 0x10624d610, {{434.3, 71.7}, {3.0, 789.3}}
+                                      Other, 0x10624d9a0, {{407.3, 62.0}, {30.0, 802.0}}, label: 'Barra de desplazamiento vertical, 2 páginas', value: 0%
+                                        Other, 0x10624dd20, {{434.3, 71.7}, {3.0, 789.3}}
+                                    Other, 0x10624e070, {{-0.3, 0.0}, {440.7, 956.0}}
+                                    Other, 0x10624e410, {{-0.3, 0.0}, {440.7, 72.0}}
+              Other, 0x10624e790, {{0.0, 852.0}, {440.0, 104.0}}, identifier: 'barra-inferior'
+                Other, 0x10624eae0, {{0.0, 852.0}, {440.0, 104.0}}
+                Button, 0x10624ee40, {{18.0, 874.0}, {80.7, 66.0}}, identifier: 'tab-inicio', label: 'Inicio', Selected
+                  Button, 0x10624f1c0, {{18.0, 874.0}, {80.7, 66.0}}, label: 'Inicio'
+                    Other, 0x10624f520, {{45.3, 885.3}, {26.0, 26.0}}
+                    StaticText, 0x10624f870, {{18.0, 874.0}, {80.7, 66.0}}, label: 'Inicio'
+                Button, 0x10624fbd0, {{98.7, 874.0}, {81.0, 66.0}}, identifier: 'tab-actividades', label: 'Actividades, 2 pendientes'
+                  Button, 0x10624ff50, {{98.7, 874.0}, {81.0, 66.0}}, label: '2, Actividades'
+                    Other, 0x1062502d0, {{126.3, 885.3}, {26.0, 26.0}}
+                    StaticText, 0x106250640, {{154.7, 879.8}, {6.0, 13.0}}, label: '2'
+                    StaticText, 0x1062509b0, {{109.2, 917.8}, {60.0, 14.3}}, label: 'Actividades'
+                Button, 0x106250d10, {{179.7, 874.0}, {80.7, 66.0}}, identifier: 'tab-chat', label: 'Chat'
+                  Button, 0x106251070, {{179.7, 874.0}, {80.7, 66.0}}, label: 'Chat'
+                    Other, 0x1062513d0, {{207.0, 885.3}, {26.0, 26.0}}
+                    StaticText, 0x106251750, {{179.7, 874.0}, {80.7, 66.0}}, label: 'Chat'
+                Button, 0x106251ad0, {{260.3, 874.0}, {81.0, 66.0}}, identifier: 'tab-asistencias', label: 'Asistencia'
+                  Button, 0x106251e60, {{260.3, 874.0}, {81.0, 66.0}}, label: 'Asistencia'
+                    Other, 0x1062521b0, {{288.0, 885.3}, {26.0, 26.0}}
+                    StaticText, 0x106252540, {{260.3, 874.0}, {81.0, 66.0}}, label: 'Asistencia'
+                Button, 0x1062528b0, {{341.3, 874.0}, {80.7, 66.0}}, identifier: 'tab-mas', label: 'Módulos'
+                  Button, 0x106252c20, {{341.3, 874.0}, {80.7, 66.0}}, label: 'Módulos'
+                    Other, 0x106252f60, {{368.7, 885.3}, {26.0, 26.0}}
+                    StaticText, 0x1062532d0, {{341.3, 874.0}, {80.7, 66.0}}, label: 'Módulos'
 Path to element:
- →Application, 0x10230c3e0, pid: 11452, label: 'NEXARA'
+ →Application, 0x1062abc80, pid: 33100, label: 'NEXARA'
 Query chain:
  →Find: Target Application 'mx.nexara.mobile.NexaraApp'
   Output: {
-    Application, 0x10228aaa0, pid: 11452, label: 'NEXARA'
+    Application, 0x106453490, pid: 33100, label: 'NEXARA'
   }
 )

@@ -4,11 +4,11 @@ Notificaciones, 1 sin leer
 1
 Tu perfil
 SV
-Ahora · Por iniciar, Lámina de accesos para el cliente, Evidencia 0 de 4, En tiempo
-Por empezar · en tiempo, Lámina de accesos para el cliente, AN-0008
+Ahora · Por iniciar, Lámina de accesos para el cliente, Colegio Montebello, Evidencia 0 de 4, En tiempo
+Por empezar · en tiempo, Lámina de accesos para el cliente, Colegio Montebello · entrega hoy 17:43
 Por empezar · en tiempo
 Lámina de accesos para el cliente
-AN-0008
+Colegio Montebello · entrega hoy 17:43
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
@@ -27,9 +27,9 @@ Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 06:06
+En jornada desde 14:43
 GPS activo
-45 min
+44 min
 hoy
 Comida
 Comida

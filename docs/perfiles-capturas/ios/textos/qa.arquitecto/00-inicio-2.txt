@@ -4,15 +4,16 @@ Notificaciones, 1 sin leer
 1
 Tu perfil
 JL
-Ahora · Por iniciar, Levantamiento del Plantel Norte, Evidencia 0 de 4, En tiempo
-Por empezar · en tiempo, Levantamiento del Plantel Norte, AN-0006
+Ahora · Por iniciar, Levantamiento del Plantel Norte, Colegio Montebello, Evidencia 0 de 4, En tiempo
+Por empezar · en tiempo, Levantamiento del Plantel Norte, Colegio Montebello · entrega hoy 17:43
 Por empezar · en tiempo
 Levantamiento del Plantel Norte
-AN-0006
+Colegio Montebello · entrega hoy 17:43
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
 Iniciar
+Cómo llegar a Colegio Montebello
 Accesos rápidos
 Editar
 Cotizar
@@ -27,9 +28,9 @@ Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 06:06
+En jornada desde 14:43
 GPS activo
-31 min
+28 min
 hoy
 Comida
 Comida
@@ -48,10 +49,10 @@ Proyectos, 1, en obra
 Proyectos
 1
 en obra
-Operativo, 5 tareas
-Operativo, 5, tareas
+Operativo, 4 tareas
+Operativo, 4, tareas
 Operativo
-5
+4
 tareas
 Inicio
 Inicio

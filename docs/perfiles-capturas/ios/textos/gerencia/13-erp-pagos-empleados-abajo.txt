@@ -10,50 +10,50 @@ Capturar sueldos en Usuarios, Sin sueldo no se puede pagar: va en la ficha de ca
 Capturar sueldos en Usuarios
 Sin sueldo no se puede pagar: va en la ficha de cada quien
 Sin sueldo capturado
-Ana Solís, 1 de 2 días · 1 falta, —
+Ana Solís, 1 de 2 días · 1 falta · 1 retardo, —
 AS
 Ana Solís
-1 de 2 días · 1 falta
+1 de 2 días · 1 falta · 1 retardo
 —
-Diego Santillán, 1 de 2 días · 1 falta, —
+Diego Santillán, 1 de 2 días · 1 falta · 1 retardo, —
 DS
 Diego Santillán
-1 de 2 días · 1 falta
+1 de 2 días · 1 falta · 1 retardo
 —
-Elena Castro, 1 de 2 días · 1 falta, —
+Elena Castro, 1 de 2 días · 1 falta · 1 retardo, —
 EC
 Elena Castro
-1 de 2 días · 1 falta
+1 de 2 días · 1 falta · 1 retardo
 —
 Fernando Lara, 1 día trabajado, —
 FL
 Fernando Lara
 1 día trabajado
 —
-Hugo Paredes, 1 de 2 días · 1 falta, —
+Hugo Paredes, 1 de 2 días · 1 falta · 1 retardo, —
 HP
 Hugo Paredes
-1 de 2 días · 1 falta
+1 de 2 días · 1 falta · 1 retardo
 —
 Jorge Luna, 1 día trabajado, —
 JL
 Jorge Luna
 1 día trabajado
 —
-Marco Ruiz, 1 de 2 días · 1 falta, —
+Marco Ruiz, 1 de 2 días · 1 falta · 1 retardo, —
 MR
 Marco Ruiz
-1 de 2 días · 1 falta
+1 de 2 días · 1 falta · 1 retardo
 —
-Pablo Nieto, 1 de 2 días · 1 falta, —
+Pablo Nieto, 1 de 2 días · 1 falta · 1 retardo, —
 PN
 Pablo Nieto
-1 de 2 días · 1 falta
+1 de 2 días · 1 falta · 1 retardo
 —
-Sofía Vega, 1 de 2 días · 1 falta, —
+Sofía Vega, 1 de 2 días · 1 falta · 1 retardo, —
 SV
 Sofía Vega
-1 de 2 días · 1 falta
+1 de 2 días · 1 falta · 1 retardo
 —
 Pagar
 Semana

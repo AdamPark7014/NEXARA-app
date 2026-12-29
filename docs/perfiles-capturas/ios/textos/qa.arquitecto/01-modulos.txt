@@ -11,9 +11,9 @@ en obra
 Comercial, Ventas y entregas
 Comercial
 Ventas y entregas
-Operativo, 5 tareas
+Operativo, 4 tareas
 Operativo
-5
+4
 tareas
 Todos
 Cotizaciones, favorito

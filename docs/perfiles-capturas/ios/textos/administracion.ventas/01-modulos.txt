@@ -4,18 +4,18 @@ Notificaciones, 3 sin leer
 3
 Tu perfil
 HP
-Proyectos, Obra y cotizaciones
+Proyectos, 1 en obra
 Proyectos
-Obra y cotizaciones
+1 en obra
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
 Comercial, Ventas y entregas
 Comercial
 Ventas y entregas
-Operativo, Tareas de la oficina
+Operativo, 1 tarea
 Operativo
-Tareas de la oficina
+1 tarea
 Todos
 Cotizaciones, favorito
 Cotizaciones
@@ -43,10 +43,13 @@ Facturación
 Facturación
 Favoritos
 Editar
-Aprobaciones, favorito
+Aprobaciones, 2 por aprobar, favorito
 Aprobaciones
+2
+por aprobar
 Cotizaciones, favorito
 Cotizaciones
+Propuestas y seguimiento
 Inicio
 Inicio
 Inicio

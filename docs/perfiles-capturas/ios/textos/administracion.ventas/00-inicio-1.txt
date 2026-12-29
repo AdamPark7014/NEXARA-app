@@ -5,10 +5,10 @@ Notificaciones, 3 sin leer
 Tu perfil
 HP
 Ahora · Por iniciar, Cotizar accesos del Colegio Montebello, Evidencia 0 de 4, En tiempo
-Por empezar · en tiempo, Cotizar accesos del Colegio Montebello, AN-0009
+Por empezar · en tiempo, Cotizar accesos del Colegio Montebello, Entrega hoy 17:53
 Por empezar · en tiempo
 Cotizar accesos del Colegio Montebello
-AN-0009
+Entrega hoy 17:53
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
@@ -40,9 +40,9 @@ Tu día
 Tu meta de hoy
 0 de 2 actividades hechas
 0 %
-En jornada desde 06:10
+En jornada desde 14:53
 GPS activo
-18 min
+24 min
 hoy
 Comida
 Comida

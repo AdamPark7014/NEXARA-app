@@ -5,10 +5,10 @@ Notificaciones, 3 sin leer
 Tu perfil
 HP
 Ahora · Por iniciar, Cotizar accesos del Colegio Montebello, Evidencia 0 de 4, En tiempo
-Por empezar · en tiempo, Cotizar accesos del Colegio Montebello, AN-0009
+Por empezar · en tiempo, Cotizar accesos del Colegio Montebello, Entrega hoy 17:53
 Por empezar · en tiempo
 Cotizar accesos del Colegio Montebello
-AN-0009
+Entrega hoy 17:53
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
@@ -40,23 +40,41 @@ Tu día
 Tu meta de hoy
 0 de 2 actividades hechas
 0 %
+En jornada desde 14:53
+GPS activo
+25 min
+hoy
+Comida
+Comida
+Terminar jornada
+Tu lugar, Sin lugar aún
+Tu lugar
+Sin lugar aún
+Semana
+Mes
+Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
 Siguen hoy
 Ver todas
 Cotización Accesos del Plantel Norte de Colegio Montebello, 45 min
 Cotización Accesos del Plantel Norte de Colegio Montebello
 45 min
-Proyectos, Obra y cotizaciones
-Proyectos, Obra y cotizaciones
+Mis pendientes
+Anotar
+Anotar
+Proyectos, 1 en obra
+Proyectos, 1, en obra
 Proyectos
-Obra y cotizaciones
+1
+en obra
 Servicios, Pólizas y tickets
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
-Operativo, Tareas de la oficina
-Operativo, Tareas de la oficina
+Operativo, 1 tarea
+Operativo, 1, tarea
 Operativo
-Tareas de la oficina
+1
+tarea
 Inicio
 Inicio
 Inicio

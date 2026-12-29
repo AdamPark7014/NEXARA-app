@@ -1,14 +1,14 @@
 Martes 29 de diciembre
 Hola, Fernando
-Notificaciones, 7 sin leer
-7
+Notificaciones, 18 sin leer
+18
 Tu perfil
 FL
 Ahora · Por iniciar, Plan de trabajo de mañana, Evidencia 0 de 4, En tiempo
-Por empezar · en tiempo, Plan de trabajo de mañana, AN-0007
+Por empezar · en tiempo, Plan de trabajo de mañana, Entrega hoy 17:51
 Por empezar · en tiempo
 Plan de trabajo de mañana
-AN-0007
+Entrega hoy 17:51
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
@@ -35,9 +35,9 @@ Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 05:01
+En jornada desde 14:51
 GPS activo
-19 min
+24 min
 hoy
 Comida
 Comida
@@ -57,10 +57,10 @@ Servicios, Pólizas y tickets
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
-Operativo, 5 tareas
-Operativo, 5, tareas
+Operativo, 4 tareas
+Operativo, 4, tareas
 Operativo
-5
+4
 tareas
 Inicio
 Inicio

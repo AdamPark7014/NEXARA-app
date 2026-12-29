@@ -10,18 +10,18 @@ Revisión
 Sin daños por revisar
 Prestados y apartados
 Asignar
-Nissan NP300 blanca, Ana Solís · sale hoy, 06:12, Estado: Por recoger
+Nissan NP300 blanca, Ana Solís · sale hoy, 14:49, Estado: Por recoger
 Nissan NP300 blanca
-Ana Solís · sale hoy, 06:12
+Ana Solís · sale hoy, 14:49
 Por recoger
 Mantenimiento y papeles, Servicios, seguro, verificación y datos de la unidad
 Mantenimiento y papeles
 Servicios, seguro, verificación y datos de la unidad
 Solicitudes por aprobar · 1
-Chevrolet Tornado · TSK-77-20, Pablo Nieto, 29 dic, 06:12 → 29 dic, 11:06, Configurar el grabador, «Llevar cámaras y escalera»
+Chevrolet Tornado · TSK-77-20, Pablo Nieto, 29 dic, 14:49 → 29 dic, 19:43, Configurar el grabador, «Llevar cámaras y escalera»
 Chevrolet Tornado · TSK-77-20
 Pablo Nieto
-29 dic, 06:12 → 29 dic, 11:06
+29 dic, 14:49 → 29 dic, 19:43
 Configurar el grabador
 «Llevar cámaras y escalera»
 Rechazar
@@ -44,10 +44,10 @@ Chevrolet Tornado · TSK-77-20, La pidió Pablo Nieto, Estado: Por aprobar
 Chevrolet Tornado · TSK-77-20
 La pidió Pablo Nieto
 Por aprobar
-Nissan NP300 blanca · TRB-41-08, Apartada para Ana Solís, Estado: Por recoger
+Nissan NP300 blanca · TRB-41-08, Apartada para Ana Solís · hasta hoy, 18:43, Estado: No la ha recogido
 Nissan NP300 blanca · TRB-41-08
-Apartada para Ana Solís
-Por recoger
+Apartada para Ana Solís · hasta hoy, 18:43
+No la ha recogido
 Toyota Hilux gris · TPD-52-31, Estado: Disponible
 Toyota Hilux gris · TPD-52-31
 Disponible

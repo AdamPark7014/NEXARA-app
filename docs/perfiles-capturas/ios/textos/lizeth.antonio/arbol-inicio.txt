@@ -1,86 +1,96 @@
-Optional(Attributes: Application, 0x1029410e0, pid: 71439, label: 'NEXARA'
+Optional(Attributes: Application, 0x103c34a80, pid: 76246, label: 'NEXARA'
 Element subtree:
- →Application, 0x1029410e0, pid: 71439, label: 'NEXARA'
-    Window (Main), 0x10293fbc0, {{0.0, 0.0}, {440.0, 956.0}}
-      Other, 0x102937310, {{0.0, 0.0}, {440.0, 956.0}}
-        Other, 0x10292f5e0, {{0.0, 0.0}, {440.0, 956.0}}
-          Other, 0x102930050, {{0.0, 0.0}, {440.0, 956.0}}
-            Other, 0x10291ee00, {{0.0, 0.0}, {440.0, 956.0}}
-              Other, 0x102937910, {{0.0, 0.0}, {440.0, 956.0}}
-                Other, 0x10294d9f0, {{0.0, 0.0}, {440.0, 956.0}}
-                  Other, 0x10294db10, {{0.0, 0.0}, {440.0, 956.0}}
-                    Other, 0x10294dc30, {{0.0, 0.0}, {440.0, 956.0}}
-                      Other, 0x10294dd50, {{0.0, 0.0}, {440.0, 956.0}}
-                        Other, 0x10294de70, {{0.0, 0.0}, {440.0, 956.0}}
-                          Other, 0x10294df90, {{0.0, 62.0}, {440.0, 802.0}}
-                          Other, 0x10294e0b0, {{0.0, 0.0}, {440.0, 956.0}}
-                            Other, 0x10294e1d0, {{0.0, 0.0}, {440.0, 956.0}}
-                              Other, 0x10294e2f0, {{0.0, 0.0}, {440.0, 956.0}}
-                                Other, 0x10294e410, {{0.0, 0.0}, {440.0, 956.0}}
-                                  Other, 0x10294e530, {{0.0, 0.0}, {440.0, 956.0}}
-                                    Other, 0x10294e8c0, {{0.0, 0.0}, {440.0, 956.0}}
-                                    ScrollView, 0x10294e9e0, {{0.0, 0.0}, {440.3, 956.0}}
-                                      Other, 0x10294eb00, {{0.0, 62.0}, {440.5, 450.0}}
-                                        StaticText, 0x10294ec20, {{67.7, 78.0}, {127.7, 15.7}}, label: 'Martes 29 de diciembre'
-                                        StaticText, 0x10294ed40, {{67.7, 95.7}, {172.0, 36.7}}, label: 'Hola, Carmen'
-                                        Button, 0x10294ee60, {{324.2, 83.3}, {44.3, 44.0}}, identifier: 'bell-button', label: 'Notificaciones, 2 sin leer'
-                                          Image, 0x10294ef80, {{324.2, 83.3}, {44.3, 44.0}}, identifier: 'bell', label: 'Notificaciones'
-                                          StaticText, 0x10294f0a0, {{348.5, 87.3}, {18.0, 18.0}}, label: '2'
-                                        Button, 0x10294f1c0, {{380.5, 83.3}, {44.0, 44.0}}, identifier: 'inicio-perfil-avatar', label: 'Tu perfil'
-                                          StaticText, 0x10294f2e0, {{395.7, 97.2}, {13.7, 16.3}}, label: 'CI'
-                                          Image, 0x10294f400, {{382.5, 85.3}, {40.0, 40.0}}
-                                        StaticText, 0x10294f520, {{19.7, 154.3}, {124.3, 25.0}}, identifier: 'te-toca-decidir', label: 'Te toca decidir'
-                                        Button, 0x10294f640, {{29.5, 197.3}, {299.7, 72.7}}, identifier: 'te-toca-decidir', label: 'Chevrolet Tornado · TSK-77-20. Pablo Nieto · 29 dic 06:16 a 11:10 · Llevar cámaras y escalera · Libre en esas fechas'
-                                          Button, 0x10294f760, {{29.5, 197.3}, {299.7, 72.7}}, label: 'Chevrolet Tornado · TSK-77-20, Pablo Nieto · 29 dic 06:16 a 11:10 · Llevar cámaras y escalera, Ver o rechazar'
-                                            Other, 0x10294f880, {{29.5, 213.7}, {40.0, 40.0}}
-                                            StaticText, 0x10294f9a0, {{81.7, 197.3}, {215.0, 19.7}}, label: 'Chevrolet Tornado · TSK-77-20'
-                                            StaticText, 0x10294fac0, {{81.7, 218.0}, {247.3, 34.0}}, label: 'Pablo Nieto · 29 dic 06:16 a 11:10 · Llevar cámaras y escalera'
-                                            StaticText, 0x10294fbe0, {{81.7, 253.0}, {86.7, 17.0}}, label: 'Ver o rechazar'
-                                        Button, 0x10294fd00, {{337.2, 211.7}, {73.3, 44.0}}, identifier: 'te-toca-decidir', label: 'Aprobar Chevrolet Tornado · TSK-77-20'
-                                        Other, 0x10294fe20, {{15.5, 298.0}, {408.7, 136.0}}, identifier: 'inicio-accesos'
-                                          StaticText, 0x10294ff40, {{19.7, 307.5}, {143.0, 25.0}}, label: 'Accesos rápidos'
-                                          Button, 0x102950060, {{376.2, 298.0}, {44.3, 44.0}}, label: 'Editar'
-                                          Button, 0x102950180, {{15.5, 350.0}, {96.3, 84.0}}, identifier: 'inicio-acceso-depositar-viaticos', label: 'Revisar viáticos'
-                                            Other, 0x1029502a0, {{48.5, 358.0}, {30.3, 30.0}}
-                                            StaticText, 0x1029503c0, {{15.5, 350.0}, {96.3, 84.0}}, label: 'Revisar viáticos'
-                                          Button, 0x1029504e0, {{119.8, 350.0}, {96.0, 84.0}}, identifier: 'inicio-acceso-ver-vehiculos', label: 'Ver vehículos'
-                                            Other, 0x102950600, {{152.8, 358.0}, {30.0, 30.0}}
-                                            StaticText, 0x102950720, {{119.8, 350.0}, {96.0, 84.0}}, label: 'Ver vehículos'
-                                          Button, 0x102950840, {{223.8, 350.0}, {96.3, 84.0}}, identifier: 'inicio-acceso-registrar-viatico', label: 'Pedir viático'
-                                            Other, 0x102950960, {{256.8, 358.0}, {30.3, 30.0}}
-                                            StaticText, 0x102950a80, {{223.8, 350.0}, {96.3, 84.0}}, label: 'Pedir viático'
-                                          Button, 0x102950ba0, {{328.2, 350.0}, {96.0, 84.0}}, identifier: 'inicio-acceso-sacar-vehiculo', label: 'Pedir vehículo'
-                                            Other, 0x102950cc0, {{361.2, 358.0}, {30.0, 30.0}}
-                                            StaticText, 0x102950de0, {{328.2, 350.0}, {96.0, 84.0}}, label: 'Pedir vehículo'
-                                      Other, 0x102950f00, {{407.3, 62.0}, {30.0, 802.0}}, label: 'Barra de desplazamiento vertical, 1 página', value: 0%
-                                        Other, 0x102951020, {{434.3, 303.7}, {3.0, 557.3}}
-                                      Other, 0x102951140, {{407.3, 62.0}, {30.0, 802.0}}, label: 'Barra de desplazamiento vertical, 1 página', value: 0%
-                                        Other, 0x102951260, {{434.3, 303.7}, {3.0, 557.3}}
-                                    Other, 0x102951380, {{-0.3, 0.0}, {440.7, 956.0}}
-                                    Other, 0x1029514a0, {{-0.3, 0.0}, {440.7, 72.0}}
-              Other, 0x1029515c0, {{0.0, 852.0}, {440.0, 104.0}}, identifier: 'barra-inferior'
-                Other, 0x1029516e0, {{0.0, 852.0}, {440.0, 104.0}}
-                Button, 0x102951800, {{18.0, 874.0}, {101.0, 66.0}}, identifier: 'tab-inicio', label: 'Inicio', Selected
-                  Button, 0x102951920, {{18.0, 874.0}, {101.0, 66.0}}, label: 'Inicio'
-                    Other, 0x102951a40, {{55.7, 885.3}, {26.0, 26.0}}
-                    StaticText, 0x102951b60, {{18.0, 874.0}, {101.0, 66.0}}, label: 'Inicio'
-                Button, 0x102951c80, {{119.0, 874.0}, {101.0, 66.0}}, identifier: 'tab-actividades', label: 'Actividades'
-                  Button, 0x102951da0, {{119.0, 874.0}, {101.0, 66.0}}, label: 'Actividades'
-                    Other, 0x102951ec0, {{156.7, 885.3}, {26.0, 26.0}}
-                    StaticText, 0x102951fe0, {{119.0, 874.0}, {101.0, 66.0}}, label: 'Actividades'
-                Button, 0x102952100, {{220.0, 874.0}, {101.0, 66.0}}, identifier: 'tab-chat', label: 'Chat'
-                  Button, 0x102952220, {{220.0, 874.0}, {101.0, 66.0}}, label: 'Chat'
-                    Other, 0x102952340, {{257.7, 885.3}, {26.0, 26.0}}
-                    StaticText, 0x102952460, {{220.0, 874.0}, {101.0, 66.0}}, label: 'Chat'
-                Button, 0x102952580, {{321.0, 874.0}, {101.0, 66.0}}, identifier: 'tab-mas', label: 'Módulos'
-                  Button, 0x1029526a0, {{321.0, 874.0}, {101.0, 66.0}}, label: 'Módulos'
-                    Other, 0x1029527c0, {{358.7, 885.3}, {26.0, 26.0}}
-                    StaticText, 0x1029528e0, {{321.0, 874.0}, {101.0, 66.0}}, label: 'Módulos'
+ →Application, 0x103c34a80, pid: 76246, label: 'NEXARA'
+    Window (Main), 0x103c0f150, {{0.0, 0.0}, {440.0, 956.0}}
+      Other, 0x103c2f2b0, {{0.0, 0.0}, {440.0, 956.0}}
+        Other, 0x103c269c0, {{0.0, 0.0}, {440.0, 956.0}}
+          Other, 0x103c361f0, {{0.0, 0.0}, {440.0, 956.0}}
+            Other, 0x103c0e940, {{0.0, 0.0}, {440.0, 956.0}}
+              Other, 0x103c37d00, {{0.0, 0.0}, {440.0, 956.0}}
+                Other, 0x103c3cee0, {{0.0, 0.0}, {440.0, 956.0}}
+                  Other, 0x103c30b50, {{0.0, 0.0}, {440.0, 956.0}}
+                    Other, 0x103c40620, {{0.0, 0.0}, {440.0, 956.0}}
+                      Other, 0x103c40200, {{0.0, 0.0}, {440.0, 956.0}}
+                        Other, 0x103c3d500, {{0.0, 0.0}, {440.0, 956.0}}
+                          Other, 0x103c3d620, {{0.0, 62.0}, {440.0, 802.0}}
+                          Other, 0x103c3d740, {{0.0, 0.0}, {440.0, 956.0}}
+                            Other, 0x103c3d860, {{0.0, 0.0}, {440.0, 956.0}}
+                              Other, 0x103c3d980, {{0.0, 0.0}, {440.0, 956.0}}
+                                Other, 0x103c3daa0, {{0.0, 0.0}, {440.0, 956.0}}
+                                  Other, 0x103c3dbc0, {{0.0, 0.0}, {440.0, 956.0}}
+                                    Other, 0x103c3dce0, {{0.0, 0.0}, {440.0, 956.0}}
+                                    ScrollView, 0x103c3de00, {{0.0, 0.0}, {440.3, 956.0}}
+                                      Other, 0x103c3df20, {{0.0, 62.0}, {440.5, 685.7}}
+                                        StaticText, 0x103c3e040, {{67.7, 78.0}, {127.7, 15.7}}, label: 'Martes 29 de diciembre'
+                                        StaticText, 0x103c3e160, {{67.7, 95.7}, {172.0, 36.7}}, label: 'Hola, Carmen'
+                                        Button, 0x103c3e280, {{324.2, 83.3}, {44.3, 44.0}}, identifier: 'bell-button', label: 'Notificaciones, 2 sin leer'
+                                          Image, 0x103c3e3a0, {{324.2, 83.3}, {44.3, 44.0}}, identifier: 'bell', label: 'Notificaciones'
+                                          StaticText, 0x103c3e4c0, {{348.5, 87.3}, {18.0, 18.0}}, label: '2'
+                                        Button, 0x103c3e5e0, {{380.5, 83.3}, {44.0, 44.0}}, identifier: 'inicio-perfil-avatar', label: 'Tu perfil'
+                                          StaticText, 0x103c3e700, {{395.7, 97.2}, {13.7, 16.3}}, label: 'CI'
+                                          Image, 0x103c3e820, {{382.5, 85.3}, {40.0, 40.0}}
+                                        StaticText, 0x103c3e940, {{19.7, 154.3}, {124.3, 25.0}}, identifier: 'te-toca-decidir', label: 'Te toca decidir'
+                                        Button, 0x103c3ea60, {{29.5, 197.3}, {299.7, 72.7}}, identifier: 'te-toca-decidir', label: 'Chevrolet Tornado · TSK-77-20. Pablo Nieto · 29 dic 14:59 a 19:53 · Llevar cámaras y escalera · Libre en esas fechas'
+                                          Button, 0x103c3eb80, {{29.5, 197.3}, {299.7, 72.7}}, label: 'Chevrolet Tornado · TSK-77-20, Pablo Nieto · 29 dic 14:59 a 19:53 · Llevar cámaras y escalera, Ver o rechazar'
+                                            Other, 0x103c3eca0, {{29.5, 213.7}, {40.0, 40.0}}
+                                            StaticText, 0x103c3edc0, {{81.7, 197.3}, {215.0, 19.7}}, label: 'Chevrolet Tornado · TSK-77-20'
+                                            StaticText, 0x103c3eee0, {{81.7, 218.0}, {247.3, 34.0}}, label: 'Pablo Nieto · 29 dic 14:59 a 19:53 · Llevar cámaras y escalera'
+                                            StaticText, 0x103c3f000, {{81.7, 253.0}, {86.7, 17.0}}, label: 'Ver o rechazar'
+                                        Button, 0x103c3f120, {{337.2, 211.7}, {73.3, 44.0}}, identifier: 'te-toca-decidir', label: 'Aprobar Chevrolet Tornado · TSK-77-20'
+                                        StaticText, 0x103c3f240, {{31.7, 312.0}, {59.7, 23.7}}, label: 'Te toca'
+                                        StaticText, 0x103c3f360, {{31.7, 357.8}, {189.7, 19.7}}, label: '1 vehículo por entregar hoy'
+                                        Button, 0x103c3f480, {{353.8, 345.7}, {54.7, 44.0}}, label: 'Abrir'
+                                        StaticText, 0x103c3f5a0, {{31.7, 402.3}, {165.3, 19.7}}, label: '1 viático por comprobar'
+                                        StaticText, 0x103c3f6c0, {{31.7, 424.0}, {195.3, 17.0}}, label: 'Ya se depositaron y faltan tickets.'
+                                        Button, 0x103c3f7e0, {{353.8, 399.7}, {54.7, 44.0}}, label: 'Abrir'
+                                        Other, 0x103c3f900, {{15.5, 477.7}, {408.7, 136.0}}, identifier: 'inicio-accesos'
+                                          StaticText, 0x103c3fa20, {{19.7, 487.2}, {143.0, 25.0}}, label: 'Accesos rápidos'
+                                          Button, 0x103c3fb40, {{376.2, 477.7}, {44.3, 44.0}}, label: 'Editar'
+                                          Button, 0x103c3fc60, {{15.5, 529.7}, {96.3, 84.0}}, identifier: 'inicio-acceso-depositar-viaticos', label: 'Revisar viáticos'
+                                            Other, 0x103c3fd80, {{48.5, 537.7}, {30.3, 30.0}}
+                                            StaticText, 0x103c3fea0, {{15.5, 529.7}, {96.3, 84.0}}, label: 'Revisar viáticos'
+                                          Button, 0x103c38580, {{119.8, 529.7}, {96.0, 84.0}}, identifier: 'inicio-acceso-ver-vehiculos', label: 'Ver vehículos'
+                                            Other, 0x103c386a0, {{152.8, 537.7}, {30.0, 30.0}}
+                                            StaticText, 0x103c387c0, {{119.8, 529.7}, {96.0, 84.0}}, label: 'Ver vehículos'
+                                          Button, 0x103c388e0, {{223.8, 529.7}, {96.3, 84.0}}, identifier: 'inicio-acceso-registrar-viatico', label: 'Pedir viático'
+                                            Other, 0x103c38a00, {{256.8, 537.7}, {30.3, 30.0}}
+                                            StaticText, 0x103c38b20, {{223.8, 529.7}, {96.3, 84.0}}, label: 'Pedir viático'
+                                          Button, 0x103c38c40, {{328.2, 529.7}, {96.0, 84.0}}, identifier: 'inicio-acceso-sacar-vehiculo', label: 'Pedir vehículo'
+                                            Other, 0x103c38d60, {{361.2, 537.7}, {30.0, 30.0}}
+                                            StaticText, 0x103c38e80, {{328.2, 529.7}, {96.0, 84.0}}, label: 'Pedir vehículo'
+                                        StaticText, 0x103c38fa0, {{31.7, 683.8}, {126.7, 23.7}}, label: 'Mis pendientes'
+                                        Button, 0x103c390c0, {{338.2, 685.8}, {70.2, 19.7}}, identifier: 'pendientes-anotar', label: 'Anotar'
+                                          Image, 0x103c391e0, {{338.2, 689.7}, {12.7, 12.7}}, identifier: 'plus', label: 'Agregar'
+                                          StaticText, 0x103c39300, {{338.2, 685.8}, {70.2, 19.7}}, label: 'Anotar'
+                                      Other, 0x103c39420, {{407.3, 62.0}, {30.0, 802.0}}, label: 'Barra de desplazamiento vertical, 1 página', value: 0%
+                                        Other, 0x103c39540, {{434.3, 303.7}, {3.0, 557.3}}
+                                      Other, 0x103c39660, {{407.3, 62.0}, {30.0, 802.0}}, label: 'Barra de desplazamiento vertical, 1 página', value: 0%
+                                        Other, 0x103c39780, {{434.3, 303.7}, {3.0, 557.3}}
+                                    Other, 0x103c398a0, {{-0.3, 0.0}, {440.7, 956.0}}
+                                    Other, 0x103c3b320, {{-0.3, 0.0}, {440.7, 72.0}}
+              Other, 0x103c3b440, {{0.0, 852.0}, {440.0, 104.0}}, identifier: 'barra-inferior'
+                Other, 0x103c3b560, {{0.0, 852.0}, {440.0, 104.0}}
+                Button, 0x103c3b680, {{18.0, 874.0}, {101.0, 66.0}}, identifier: 'tab-inicio', label: 'Inicio', Selected
+                  Button, 0x103c3b7a0, {{18.0, 874.0}, {101.0, 66.0}}, label: 'Inicio'
+                    Other, 0x103c3b8c0, {{55.7, 885.3}, {26.0, 26.0}}
+                    StaticText, 0x103c3b9e0, {{18.0, 874.0}, {101.0, 66.0}}, label: 'Inicio'
+                Button, 0x103c3bb00, {{119.0, 874.0}, {101.0, 66.0}}, identifier: 'tab-actividades', label: 'Actividades'
+                  Button, 0x103c3bc20, {{119.0, 874.0}, {101.0, 66.0}}, label: 'Actividades'
+                    Other, 0x103c3bd40, {{156.7, 885.3}, {26.0, 26.0}}
+                    StaticText, 0x103c3be60, {{119.0, 874.0}, {101.0, 66.0}}, label: 'Actividades'
+                Button, 0x103c3bf80, {{220.0, 874.0}, {101.0, 66.0}}, identifier: 'tab-chat', label: 'Chat'
+                  Button, 0x103c3c0a0, {{220.0, 874.0}, {101.0, 66.0}}, label: 'Chat'
+                    Other, 0x103c3c1c0, {{257.7, 885.3}, {26.0, 26.0}}
+                    StaticText, 0x103c3c2e0, {{220.0, 874.0}, {101.0, 66.0}}, label: 'Chat'
+                Button, 0x103c3c400, {{321.0, 874.0}, {101.0, 66.0}}, identifier: 'tab-mas', label: 'Módulos'
+                  Button, 0x103c3c520, {{321.0, 874.0}, {101.0, 66.0}}, label: 'Módulos'
+                    Other, 0x103c3c640, {{358.7, 885.3}, {26.0, 26.0}}
+                    StaticText, 0x103c3c760, {{321.0, 874.0}, {101.0, 66.0}}, label: 'Módulos'
 Path to element:
- →Application, 0x1029410e0, pid: 71439, label: 'NEXARA'
+ →Application, 0x103c34a80, pid: 76246, label: 'NEXARA'
 Query chain:
  →Find: Target Application 'mx.nexara.mobile.NexaraApp'
   Output: {
-    Application, 0x102954a20, pid: 71439, label: 'NEXARA'
+    Application, 0x103c6af20, pid: 76246, label: 'NEXARA'
   }
 )
