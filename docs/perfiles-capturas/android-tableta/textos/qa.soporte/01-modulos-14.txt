@@ -1,3 +1,4 @@
+Te toca
 Recoger Nissan NP300 blanca
 Ya te lo aprobaron. Falta registrar la salida.
 Abrir
@@ -19,10 +20,10 @@ Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 04:31, GPS activo, llevas 34 min
-En jornada desde 04:31
+En jornada desde 14:23, GPS activo, llevas 36 min
+En jornada desde 14:23
 GPS activo
-34 min
+36 min
 hoy
 Comida
 Terminar jornada
@@ -34,7 +35,7 @@ Mes
 Mis pendientes
 Anotar
 Martes, 29 de diciembre
-Buenos días, Ana
+Buenas tardes, Ana
 Módulos
 Actividades
 Actividades

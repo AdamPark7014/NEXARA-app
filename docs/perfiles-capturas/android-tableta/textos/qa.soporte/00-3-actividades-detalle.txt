@@ -1,14 +1,41 @@
-Queda a tu nombre. Ponle día y hora; el tiempo lo calcula el sistema.
-1 · ¿De qué área es?
-Proyectos
-Obra de un proyecto: levantamiento, planos, cableado, instalación, configuración y entrega.
-Servicios
-Clientes de servicio: preventivos, correctivos y emergencias.
-Comercial
-Solo suministro: equipo, consumibles o licencias. Si se instala o hay que ir a levantar, va en Proyectos.
-Operativo
-Interno, sin cliente: oficina, compras, trámites y traslados.
-Elige un tipo para continuar.
+Volver
+Actividades
+Hoy
+1
+Actividad, cliente o folio
+Actividad, cliente o folio
+Ruta del día
+Hoy
+Revisar el enlace del Plantel Norte
+Colegio Montebello
+Asignarme una actividad
+Eliges qué y cuándo
+Pedirle algo a un compañero
+Si acepta, la actividad queda a su nombre
+Anteriores
+Lo que ya terminaste, por fecha
+Detalle de actividad
+Revisar el enlace del Plantel Norte
+Por empezar
+Proyecto · Folio AN-0004
+Detalle
+Evidencias
+Historial
+Colegio Montebello
+Cómo llegar
+CONTACTO EN SITIO
+Correo
+0 min de 1 h planeadas: aún sin tiempo. Evidencia 0/4
+0 min
+de 1 h planeadas
+Entrega
+29 dic
+¿Vas al sitio?
+«Iniciar trayecto» mide el camino; se cierra solo al iniciar la actividad.
+Transporte
+Auto
+Iniciar actividad
+Queda registrada tu hora real de inicio.
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
@@ -17,5 +44,3 @@ Cambiar a tema oscuro
 Notificaciones, 4 sin leer
 4
 Mi perfil
-Volver
-Nueva actividad

@@ -1,4 +1,4 @@
-administracion.ventas: no volví a encontrar «Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores»
+
 
 Un día de trabajo por la API:
 ok    checar entrada (operaciones) 

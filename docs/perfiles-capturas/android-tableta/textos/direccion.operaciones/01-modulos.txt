@@ -1,5 +1,5 @@
 Martes, 29 de diciembre
-Buenos días, Fernando
+Buenas tardes, Fernando
 Lo que te espera hoy
 8 / 8 con entrada
 8 / 8
@@ -13,15 +13,33 @@ en obra
 por cerrar
 0
 en riesgo
-Servicios, Clientes de servicio y sus sucursales
+Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
 Servicios
 Clientes de servicio y sus sucursales
-Comercial, Clientes que solo piden suministro de equipo
+0
+clientes
+0
+tickets abiertos
+0
+anteriores
+Comercial, Clientes que solo piden suministro de equipo, 0 clientes finales, 0 ventas abiertas, 0 prospectos
 Comercial
 Clientes que solo piden suministro de equipo
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente
+0
+clientes finales
+0
+ventas abiertas
+0
+prospectos
+Operativo, Tareas internas, traslados y lo administrativo, 4 tareas, 0 traslados, 0 van tarde
 Operativo
-Lo interno: tareas, traslados y lo administrativo, sin cliente
+Tareas internas, traslados y lo administrativo
+4
+tareas
+0
+traslados
+0
+van tarde
 Módulos
 Actividades
 Actividades
@@ -45,7 +63,7 @@ Almacén
 Herramientas
 Por empezar · en tiempo
 Plan de trabajo de mañana
-AN-0007
+Entrega hoy 17:23
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
@@ -71,6 +89,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 7 sin leer
-7
+Notificaciones, 18 sin leer
+18
 Mi perfil

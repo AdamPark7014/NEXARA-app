@@ -6,34 +6,32 @@ Guardias
 Festivos
 Trayectoria
 Ver otro día
+Con entrada, 3
+3
+con entrada
+Sin entrada, 0
+0
+sin entrada
+En comida, 0
+0
+en comida
 En jornada
-Desde las 04:32 · 18 min
-Al terminar se guardan tu foto y el lugar
-Comida
-Terminar jornada
-No puedo iniciar una actividad: dejar motivo
-Entrada
-Fuera de sitio · 8.4 km de Oficina
-Hoy
-Entrada
-Registrada
-04:32
-Comida
-Te toca de 15:00 a 16:00
-—
-Salida
-Al terminar tu jornada
-—
-Compartiendo tu ubicación
-Se apaga sola al terminar
-Detener
+Ana Solís
+Entrada 14:23 · Fuera de sitio · 8.4 km
+12 min
+Marco Ruiz
+Entrada 14:23 · Fuera de sitio · 8.4 km
+12 min
+Pablo Nieto
+Entrada 14:23 · Fuera de sitio · 8.4 km
+12 min
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 7 sin leer
-7
+Notificaciones, 14 sin leer
+14
 Mi perfil
 Volver
 Asistencia

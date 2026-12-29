@@ -5,8 +5,7 @@ Horario
 Ver otro día
 Tu hora de comida
 Horario: 15:00 a 16:00. Registra tu salida y tu regreso con foto.
-Fuera de horario
-Si sales a comer ahora tendrás que escribir por qué; tu jefe lo aprobará o rechazará.
+Es tu horario
 Salir a comer
 Corregir mi comida
 NEXARA, ir a Inicio

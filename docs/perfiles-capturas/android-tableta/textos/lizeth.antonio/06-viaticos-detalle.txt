@@ -17,14 +17,16 @@ Quien gastó sube sus tickets
 1
 $260.00
 Por aprobar
-Marco Ruiz. Comida del equipo. $480.00. Operativo. Con dirección.
-Pablo Nieto. Gasolina al Plantel Norte. $350.00. Operativo. Con project manager.
+Marco Ruiz. Comida del equipo. $480.00. Cámaras Plantel Norte. Con dirección.
+Pablo Nieto. Gasolina al Plantel Norte. $350.00. Cámaras Plantel Norte. Con project manager.
 Viático
 Comida del equipo
-Comidas · Operativo · Marco Ruiz · 29 dic
+Comidas · Cámaras Plantel Norte · Marco Ruiz · 29 dic
 Por aprobar
 Actividad
 AN-0003
+Proyecto
+Cámaras Plantel Norte
 Lo pidió Marco listo, Diego listo, Dirección en curso, Depósito pendiente, Tickets pendiente
 Lo pidió Marco
 Diego
@@ -34,8 +36,6 @@ Tickets
 Importes
 Solicitado: $480.00
 Aprobado: sin dato
-Comprobado: $0.00
-Saldo: sin dato
 Reparto entre actividades
 Todo el costo cae en una sola actividad.
 NEXARA, ir a Inicio

@@ -16,7 +16,7 @@ Sin actividades terminadas
 Para entrar hacen falta 3 terminadas que tengan horas planeadas; las demás no cuentan aquí.
 Atención a solicitudes
 Carmen Ibarra
-Últimos 30 días
+Cuenta los últimos 30 días, no la semana
 100 %
 a tiempo
 Responde en
@@ -25,7 +25,7 @@ Atendidas
 1 aprobada · 0 rechazadas
 1
 Esperando
-la más vieja 24 min
+la más vieja 18 min
 1
 Pablo Nieto
 Ingeniero de campo · con Diego Santillán · Esta semana
@@ -52,6 +52,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 2 sin leer
-2
+Notificaciones, 3 sin leer
+3
 Mi perfil

@@ -25,18 +25,19 @@ Trabajando
 Ver tiempos
 Trabajando
 Marco Ruiz
-Canalizar el pasillo B
+Colegio Montebello · Canalizar el pasillo B
 en curso
-+ Ligar a cliente o proyecto
 Trabajando
 Pablo Nieto
-Instalar 4 cámaras en el acceso
+Colegio Montebello · Instalar 4 cámaras en el acceso
 100 %
-+ Ligar a cliente o proyecto
 Por empezar
 Trabajando
 Ana Solís
-Por empezar · Revisar el enlace del Plantel Norte
+Por empezar · Colegio Montebello · Revisar el enlace del Plantel Norte
+Trabajando
+Diego Santillán
+Por empezar · Revisar material de la semana
 + Ligar a cliente o proyecto
 Equipo
 Marco Ruiz
@@ -52,23 +53,23 @@ A tiempo
 Eficiencia
 —
 plan 1 h
-real 10 min
+real 9 min
 Productividad
 100 %
-10 min
-de 10 min
+9 min
+de 9 min
 Cerradas
 0/1
 ninguna rechazada
 Entrada hoy
-04:31
+14:24
 Entrada registrada
 Tiempo en sitio
-10 min
+9 min
 Desde la entrada
 En actividad
-10 min
-Desde 04:31
+9 min
+Desde 14:24
 Actividad en curso
 AN-0003
 NEXARA, ir a Inicio
@@ -76,6 +77,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 2 sin leer
-2
+Notificaciones, 3 sin leer
+3
 Mi perfil

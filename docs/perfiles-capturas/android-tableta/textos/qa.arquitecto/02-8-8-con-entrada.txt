@@ -5,27 +5,40 @@ Horarios
 Guardias
 Festivos
 Ver otro día
+Con entrada, 8
+8
+con entrada
+Sin entrada, 0
+0
+sin entrada
+En comida, 0
+0
+en comida
 En jornada
-Desde las 04:31 · 20 min
-Al terminar se guardan tu foto y el lugar
-Comida
-Terminar jornada
-No puedo iniciar una actividad: dejar motivo
-Entrada
-Fuera de sitio · 8.4 km de Oficina
-Hoy
-Entrada
-Registrada
-04:31
-Comida
-Te toca de 15:00 a 16:00
-—
-Salida
-Al terminar tu jornada
-—
-Compartiendo tu ubicación
-Se apaga sola al terminar
-Detener
+Ana Solís
+Entrada 14:24 · Fuera de sitio · 8.4 km
+13 min
+Diego Santillán
+Entrada 14:24 · Fuera de sitio · 8.4 km
+13 min
+Elena Castro
+Entrada 14:24 · Fuera de sitio · 8.4 km
+13 min
+Fernando Lara
+Entrada 14:24 · Fuera de sitio · 8.4 km
+13 min
+Hugo Paredes
+Entrada 14:24 · Fuera de sitio · 8.4 km
+13 min
+Marco Ruiz
+Entrada 14:24 · Fuera de sitio · 8.4 km
+13 min
+Pablo Nieto
+Entrada 14:24 · Fuera de sitio · 8.4 km
+13 min
+Sofía Vega
+Entrada 14:24 · Fuera de sitio · 8.4 km
+13 min
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…

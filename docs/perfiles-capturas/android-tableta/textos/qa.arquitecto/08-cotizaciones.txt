@@ -36,18 +36,17 @@ Antes de que salga, di a dónde va. Al mandarla sale de Cotizaciones y queda en 
 Proyecto
 Servicio
 Cliente final
-Subtotal (con margen 20 %)
+Subtotal
 Impuestos
 $2,881.92
 Solo suministro: esta propuesta no cobra instalación.
 Partidas · 2
-Cada importe lleva IVA; el margen se suma en el total.
+Cada importe lleva IVA.
 Total
 $20,893.92
 PDF
 Elige si va a un proyecto, a un cliente de servicio o a un cliente final.
 Ya la envié
-Editar
 Enviar por correo
 NEXARA, ir a Inicio
 NEXARA

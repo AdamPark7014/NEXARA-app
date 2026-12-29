@@ -1,21 +1,45 @@
 Martes, 29 de diciembre
-Buenas noches, Andrés
+Buenas tardes, Andrés
 Lo que te espera hoy
 9 / 9 con entrada
 9 / 9
 con entrada
-Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
+Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos
 Obra, instalaciones, CCTV, planeación, cronología y cierre
-Servicios, Clientes de servicio y sus sucursales
+1
+en obra
+0
+por cerrar
+0
+en riesgo
+Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
 Servicios
 Clientes de servicio y sus sucursales
-Comercial, Clientes que solo piden suministro de equipo
+0
+clientes
+0
+tickets abiertos
+0
+anteriores
+Comercial, Clientes que solo piden suministro de equipo, 0 clientes finales, 0 ventas abiertas, 0 prospectos
 Comercial
 Clientes que solo piden suministro de equipo
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente
+0
+clientes finales
+0
+ventas abiertas
+0
+prospectos
+Operativo, Tareas internas, traslados y lo administrativo, 4 tareas, 0 traslados, 0 van tarde
 Operativo
-Lo interno: tareas, traslados y lo administrativo, sin cliente
+Tareas internas, traslados y lo administrativo
+4
+tareas
+0
+traslados
+0
+van tarde
 Módulos
 Actividades
 Actividades
@@ -33,25 +57,10 @@ Documentos
 Documentos
 Con portada Nexara
 Aprobaciones
-Aprobaciones
-Lo que te toca decidir
 Supervisión
-Supervisión
-Plan y cierre del día
 Desempeño
-Desempeño
-Rendimiento por rango
 Almacén
-Almacén
-Inventario y salidas
 Herramientas
-Herramientas
-Lo que traes y lo que hay
-Vehículos
-Reuniones
-Gastos
-Nómina
-Viáticos
 Tu equipo en el mapa
 Ver a todos
 Mapa del equipo: 9 en jornada. Toca para abrir el mapa.
@@ -71,7 +80,7 @@ Ver o rechazar
 Aprobar Comida del equipo
 Aprobar
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 29 dic 04:39 a 09:33 · Llevar cámaras y escalera
+Pablo Nieto · 29 dic 14:30 a 19:24 · Llevar cámaras y escalera
 Ver o rechazar
 Aprobar Chevrolet Tornado · TSK-77-20
 Aprobar
@@ -84,6 +93,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 6 sin leer
-6
+Notificaciones, 21 sin leer
+21
 Mi perfil

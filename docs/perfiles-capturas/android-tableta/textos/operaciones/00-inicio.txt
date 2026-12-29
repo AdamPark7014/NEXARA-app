@@ -1,21 +1,48 @@
 Martes, 29 de diciembre
-Buenas noches, Diego
+Buenas tardes, Diego
 Lo que te espera hoy
 3 / 3 con entrada
 3 / 3
 con entrada
-Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
+1 evidencia por revisar
+1
+evidencia por revisar
+Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos
 Obra, instalaciones, CCTV, planeación, cronología y cierre
-Servicios, Clientes de servicio y sus sucursales
+1
+en obra
+0
+por cerrar
+0
+en riesgo
+Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
 Servicios
 Clientes de servicio y sus sucursales
-Comercial, Clientes que solo piden suministro de equipo
+0
+clientes
+0
+tickets abiertos
+0
+anteriores
+Comercial, Clientes que solo piden suministro de equipo, 0 clientes finales, 0 ventas abiertas, 0 prospectos
 Comercial
 Clientes que solo piden suministro de equipo
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente
+0
+clientes finales
+0
+ventas abiertas
+0
+prospectos
+Operativo, Tareas internas, traslados y lo administrativo, 4 tareas, 0 traslados, 0 van tarde
 Operativo
-Lo interno: tareas, traslados y lo administrativo, sin cliente
+Tareas internas, traslados y lo administrativo
+4
+tareas
+0
+traslados
+0
+van tarde
 Módulos
 Actividades
 Actividades
@@ -33,25 +60,13 @@ Aprobaciones
 Aprobaciones
 Lo que te toca decidir
 Supervisión
-Supervisión
-Plan y cierre del día
 Desempeño
-Desempeño
-Rendimiento por rango
 Almacén
-Almacén
-Inventario y salidas
 Herramientas
-Herramientas
-Lo que traes y lo que hay
 Vehículos
-Vehículos
-Estado y préstamos
-Reuniones
-Viáticos
 Por empezar · en tiempo
 Revisar material de la semana
-AN-0005
+Entrega hoy 17:23
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
@@ -63,12 +78,12 @@ Ver o rechazar
 Aprobar Gasolina al Plantel Norte
 Aprobar
 Permiso · Pablo Nieto
-10 ene de 16:00 a 18:00 · Cita médica
+dom 10 ene de 16:00 a 18:00 · Cita médica
 Ver o rechazar
 Aprobar Permiso · Pablo Nieto
 Aprobar
 Vacaciones · Ana Solís
-Del 18 ene al 22 ene (5 días) · Viaje familiar
+Del lun 18 ene al vie 22 ene (5 días) · Viaje familiar
 Ver o rechazar
 Aprobar Vacaciones · Ana Solís
 Aprobar
@@ -83,6 +98,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 7 sin leer
-7
+Notificaciones, 14 sin leer
+14
 Mi perfil

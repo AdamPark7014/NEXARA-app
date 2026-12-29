@@ -17,15 +17,17 @@ Quien gastó sube sus tickets
 1
 $260.00
 Todos
-Ana Solís. Taxi con equipo. $260.00. Operativo. Por comprobar. Falta comprobar. Comprobado $0.00 de $260.00 · Falta $260.00.
-Marco Ruiz. Comida del equipo. $480.00. Operativo. Por aprobar. Con dirección.
-Pablo Nieto. Gasolina al Plantel Norte. $350.00. Operativo. Por aprobar. Con project manager.
+Ana Solís. Taxi con equipo. $260.00. Cámaras Plantel Norte. Por comprobar. Falta comprobar. Comprobado $0.00 de $260.00 · Falta $260.00.
+Marco Ruiz. Comida del equipo. $480.00. Cámaras Plantel Norte. Por aprobar. Con dirección.
+Pablo Nieto. Gasolina al Plantel Norte. $350.00. Cámaras Plantel Norte. Por aprobar. Con project manager.
 Viático
 Taxi con equipo
-Transporte · Operativo · Ana Solís · 29 dic · JE-000001
+Transporte · Cámaras Plantel Norte · Ana Solís · 29 dic · JE-000001
 Por comprobar
 Actividad
 AN-0004
+Proyecto
+Cámaras Plantel Norte
 Lo pidió Ana listo, Diego listo, Andrés listo, Depósito listo, Tickets en curso
 Lo pidió Ana
 Diego
@@ -36,11 +38,10 @@ Importes
 Solicitado: $260.00
 Aprobado: $260.00
 Comprobado: $0.00
-Saldo: sin dato
+Por comprobar: $260.00
 Comprobado $0.00 de $260.00 · Falta $260.00
 Todavía no hay tickets de este anticipo.
 Reparto entre actividades
-Todo el costo cae en una sola actividad.
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…

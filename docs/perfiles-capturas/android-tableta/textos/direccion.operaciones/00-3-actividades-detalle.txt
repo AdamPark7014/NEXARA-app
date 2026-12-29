@@ -9,9 +9,6 @@ Para hoy
 Plan de trabajo de mañana
 AN-0007 · Fernando Lara
 Para hoy
-Lámina de accesos para el cliente
-AN-0008 · Sofía Vega
-Para hoy
 Cotizar accesos del Colegio Montebello
 AN-0009 · Hugo Paredes
 Para hoy
@@ -44,6 +41,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 7 sin leer
-7
+Notificaciones, 18 sin leer
+18
 Mi perfil

@@ -6,6 +6,6 @@ Elige el vehículo.
 Vehículo: Elige el vehículo
 Actividad
 Elige la actividad
-Sale: 29 dic, 05:30
+Sale: 29 dic, 15:00
 Regresa: 29 dic, 18:00
 Nota (opcional)

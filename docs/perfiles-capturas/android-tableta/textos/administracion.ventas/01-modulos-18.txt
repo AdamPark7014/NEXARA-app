@@ -12,8 +12,20 @@ clientes
 tickets abiertos
 0
 anteriores
-Comercial, Clientes que solo piden suministro de equipo
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente
+Comercial, Clientes que solo piden suministro de equipo, 0 clientes finales, 0 ventas abiertas, 0 prospectos
+0
+clientes finales
+0
+ventas abiertas
+0
+prospectos
+Operativo, Tareas internas, traslados y lo administrativo, 1 tarea, 0 traslados, 0 van tarde
+1
+tarea
+0
+traslados
+0
+van tarde
 Módulos
 Actividades
 Actividades
@@ -59,7 +71,7 @@ Facturación
 Emitidas y por emitir
 Por empezar · en tiempo
 Cotizar accesos del Colegio Montebello
-AN-0009
+Entrega hoy 17:24
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar

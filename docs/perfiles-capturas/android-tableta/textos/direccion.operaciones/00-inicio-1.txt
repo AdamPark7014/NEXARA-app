@@ -1,15 +1,35 @@
-Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
-Proyectos
+Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Obra, instalaciones, CCTV, planeación, cronología y cierre
-Servicios, Clientes de servicio y sus sucursales
-Servicios
+1
+en obra
+0
+por cerrar
+0
+en riesgo
+Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
 Clientes de servicio y sus sucursales
-Comercial, Clientes que solo piden suministro de equipo
-Comercial
+0
+clientes
+0
+tickets abiertos
+0
+anteriores
+Comercial, Clientes que solo piden suministro de equipo, 0 clientes finales, 0 ventas abiertas, 0 prospectos
 Clientes que solo piden suministro de equipo
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente
-Operativo
-Lo interno: tareas, traslados y lo administrativo, sin cliente
+0
+clientes finales
+0
+ventas abiertas
+0
+prospectos
+Operativo, Tareas internas, traslados y lo administrativo, 4 tareas, 0 traslados, 0 van tarde
+Tareas internas, traslados y lo administrativo
+4
+tareas
+0
+traslados
+0
+van tarde
 Módulos
 Actividades
 Actividades
@@ -52,7 +72,7 @@ Viáticos
 Dinero para salir
 Por empezar · en tiempo
 Plan de trabajo de mañana
-AN-0007
+Entrega hoy 17:23
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
@@ -78,6 +98,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 7 sin leer
-7
+Notificaciones, 18 sin leer
+18
 Mi perfil

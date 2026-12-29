@@ -1,26 +1,6 @@
-Volver
-Vehículos
-Pedir vehículo
-Disponibles · 1
-Toca una para sacarla o pedirla
+Cerrar hoja
+¿En qué vehículo vas?
+Cancelar
+Primero registra la salida; después cargas la gasolina.
 Toyota Hilux gris
 TPD-52-31
-Pedidas, sin autorizar · 1
-Chevrolet Tornado
-TSK-77-20
-Ya la pidieron
-No disponibles · 1
-Toca una para pedirla otro día
-Nissan NP300 blanca
-TRB-41-08 · apartado desde hoy, 04:37
-NEXARA, ir a Inicio
-NEXARA
-Buscar módulo, cliente, folio o persona…
-Nexi y tus chats
-Cambiar a tema oscuro
-Notificaciones, 1 sin leer
-1
-Mi perfil
-En curso: Lámina de accesos para el cliente, llevas 4 minutos. Toca para abrir.
-Lámina de accesos para el cliente
-Pausar

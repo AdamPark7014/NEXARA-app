@@ -1,18 +1,36 @@
 Martes, 29 de diciembre
-Buenas noches, Jorge
+Buenas tardes, Jorge
 Lo que te espera hoy
 8 / 8 con entrada
 8 / 8
 con entrada
-Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
+Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos
 Obra, instalaciones, CCTV, planeación, cronología y cierre
-Comercial, Clientes que solo piden suministro de equipo
+1
+en obra
+0
+por cerrar
+0
+en riesgo
+Comercial, Clientes que solo piden suministro de equipo, 0 clientes finales, 0 ventas abiertas, 0 prospectos
 Comercial
 Clientes que solo piden suministro de equipo
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente
+0
+clientes finales
+0
+ventas abiertas
+0
+prospectos
+Operativo, Tareas internas, traslados y lo administrativo, 4 tareas, 0 traslados, 0 van tarde
 Operativo
-Lo interno: tareas, traslados y lo administrativo, sin cliente
+Tareas internas, traslados y lo administrativo
+4
+tareas
+0
+traslados
+0
+van tarde
 Módulos
 Actividades
 Actividades
@@ -30,28 +48,17 @@ Aprobaciones
 Aprobaciones
 Lo que te toca decidir
 Supervisión
-Supervisión
-Plan y cierre del día
 Desempeño
-Desempeño
-Rendimiento por rango
 Almacén
-Almacén
-Inventario y salidas
 Herramientas
-Herramientas
-Lo que traes y lo que hay
 Vehículos
-Vehículos
-Estado y préstamos
-Reuniones
-Viáticos
 Por empezar · en tiempo
 Levantamiento del Plantel Norte
-AN-0006
+Colegio Montebello · entrega hoy 17:24
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
+Cómo llegar a Colegio Montebello
 Accesos rápidos
 Editar
 Cotizar
@@ -67,10 +74,10 @@ Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 04:31, GPS activo, llevas 11 min
-En jornada desde 04:31
+En jornada desde 14:24, GPS activo, llevas 6 min
+En jornada desde 14:24
 GPS activo
-11 min
+6 min
 hoy
 Comida
 Terminar jornada

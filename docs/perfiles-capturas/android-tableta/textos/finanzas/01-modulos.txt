@@ -1,5 +1,5 @@
 Martes, 29 de diciembre
-Buenos días, Elena
+Buenas tardes, Elena
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos
 Obra, instalaciones, CCTV, planeación, cronología y cierre
@@ -9,15 +9,33 @@ en obra
 por cerrar
 0
 en riesgo
-Servicios, Clientes de servicio y sus sucursales
+Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
 Servicios
 Clientes de servicio y sus sucursales
-Comercial, Clientes que solo piden suministro de equipo
+0
+clientes
+0
+tickets abiertos
+0
+anteriores
+Comercial, Clientes que solo piden suministro de equipo, 0 clientes finales, 0 ventas abiertas, 0 prospectos
 Comercial
 Clientes que solo piden suministro de equipo
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente
+0
+clientes finales
+0
+ventas abiertas
+0
+prospectos
+Operativo, Tareas internas, traslados y lo administrativo, 1 tarea, 0 traslados, 0 van tarde
 Operativo
-Lo interno: tareas, traslados y lo administrativo, sin cliente
+Tareas internas, traslados y lo administrativo
+1
+tarea
+0
+traslados
+0
+van tarde
 Módulos
 Actividades
 Actividades
@@ -46,7 +64,7 @@ Vehículos
 Vehículos
 Por empezar · en tiempo
 Conciliar gastos de la semana
-AN-0010
+Entrega hoy 17:24
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
@@ -65,10 +83,10 @@ Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 04:33, GPS activo, llevas 1 h 11 min
-En jornada desde 04:33
+En jornada desde 14:24, GPS activo, llevas 1 h 03 min
+En jornada desde 14:24
 GPS activo
-1 h 11 min
+1 h 03 min
 hoy
 Comida
 Terminar jornada
