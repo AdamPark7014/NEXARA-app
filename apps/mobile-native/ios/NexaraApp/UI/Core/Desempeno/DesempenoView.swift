@@ -401,7 +401,7 @@ struct AtencionSolicitudesCard: View {
     var body: some View {
         NxSeccionMaqueta("Atención a solicitudes") {
             NxAgrupada(pie: "Viáticos y vehículos: qué tan rápido los aprueba o rechaza. Meta: \(Int(a.metaHoras)) h.", vidrio: true) {
-                NxFilaMaqueta(.persona(nombre: a.nombre, url: a.avatarUrl, punto: nil), titulo: a.nombre, subtitulo: "Últimos 30 días") {
+                NxFilaMaqueta(.persona(nombre: a.nombre, url: a.avatarUrl, punto: nil), titulo: a.nombre, subtitulo: "Cuenta los últimos 30 días, no la semana") {
                     VStack(alignment: .trailing, spacing: 0) {
                         ValorDeFila(texto: a.dentroDeMetaPct.map { "\(Int($0.rounded())) %" } ?? "—", color: DesempenoRules.tonoAtencion(a).fg)
                         Text("a tiempo").font(NxFont.fijo(size: 13)).foregroundStyle(NxColors.muted)

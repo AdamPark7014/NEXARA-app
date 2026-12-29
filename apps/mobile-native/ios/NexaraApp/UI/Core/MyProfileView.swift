@@ -510,7 +510,7 @@ struct MyProfileView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 if !editando {
                     if pct < 100 {
-                        NxPrimaryButton("Completar perfil", systemImage: "square.and.pencil") {
+                        NxSecondaryButton("Completar perfil", systemImage: "square.and.pencil", fullWidth: true) {
                             saveMessage = nil
                             editando = true
                         }

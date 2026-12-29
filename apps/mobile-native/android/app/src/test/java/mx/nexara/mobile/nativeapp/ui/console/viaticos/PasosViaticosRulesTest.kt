@@ -44,6 +44,9 @@ class PasosViaticosRulesTest {
         // Nada le toca pero lo suyo está vacío.
         assertTrue(PasosViaticosRules.abreEnSolicitudes(emptyList(), porDepositar, tecnico))
         assertFalse(PasosViaticosRules.abreEnSolicitudes(emptyList(), emptyList(), gestora))
+        // Quien factura abre en lo que le falta por facturar, salvo que algo le espere.
+        assertFalse(PasosViaticosRules.abreEnSolicitudes(emptyList(), porDepositar, tecnico, hayPorFacturar = true))
+        assertTrue(PasosViaticosRules.abreEnSolicitudes(emptyList(), porDepositar, gestora, hayPorFacturar = true))
     }
 
     @Test

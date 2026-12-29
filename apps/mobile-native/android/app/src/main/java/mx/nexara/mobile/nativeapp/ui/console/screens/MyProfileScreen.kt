@@ -1025,7 +1025,8 @@ private fun ProfileCoreSummary(
     val pctColor = when {
         pct >= 80 -> NxColors.SuccessText
         pct >= 50 -> NxColors.WarningText
-        else -> NxColors.DangerText
+        // Un perfil a medias no es una falla: «0 %» grande y en rojo era lo primero que se veía.
+        else -> NxColors.Fg2
     }
     NxCard(contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1034,7 +1035,7 @@ private fun ProfileCoreSummary(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
                         NxFormatoCampo.porcentaje(pct),
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = MaterialTheme.typography.titleMedium,
                         color = pctColor,
                     )
                     LinearProgressIndicator(

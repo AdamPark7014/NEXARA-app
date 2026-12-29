@@ -562,7 +562,13 @@ fun MiniReproductor(
 @Composable
 private fun DibujoDeAcceso(acceso: InicioV2Rules.Acceso, lado: androidx.compose.ui.unit.Dp) {
     if (acceso != InicioV2Rules.Acceso.CARGAR_GASOLINA) {
-        mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColorCuadro(acceso.modulo.name, lado = lado)
+        // Atender a los demás no lleva el mismo dibujo que pedir para uno: había dos maletas y dos coches en la misma fila.
+        val clave = when (acceso) {
+            InicioV2Rules.Acceso.DEPOSITAR_VIATICOS -> "aprobaciones"
+            InicioV2Rules.Acceso.VER_VEHICULOS -> "operativo"
+            else -> acceso.modulo.name
+        }
+        mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColorCuadro(clave, lado = lado)
         return
     }
     val forma = RoundedCornerShape(lado * 0.3f)

@@ -560,11 +560,20 @@ private struct InicioAccesoMosaico: View {
                 .background(NxColors.card, in: RoundedRectangle(cornerRadius: lado * 0.3, style: .continuous))
                 .shadow(color: Color.black.opacity(0.10), radius: 8, x: 0, y: 4)
                 .accessibilityHidden(true)
-        } else if NxIconoColor.tiene(acceso.modulo.rawValue) {
+        } else if NxIconoColor.tiene(clave) {
             // El mismo dibujo que en Módulos y en Android.
-            NxIconoColorCuadro(clave: acceso.modulo.rawValue, lado: lado)
+            NxIconoColorCuadro(clave: clave, lado: lado)
         } else {
             glifo
+        }
+    }
+
+    /// Atender a los demás no lleva el mismo dibujo que pedir para uno: había dos maletas y dos coches en la misma fila.
+    private var clave: String {
+        switch acceso {
+        case .depositarViaticos: return "aprobaciones"
+        case .verVehiculos: return "operativo"
+        default: return acceso.modulo.rawValue
         }
     }
 

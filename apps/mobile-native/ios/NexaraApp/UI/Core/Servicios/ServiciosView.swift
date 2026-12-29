@@ -180,7 +180,10 @@ struct ServiciosView: View {
             NxEmptyState(
                 title: vista == .mios ? "No tienes tickets abiertos" : vista == .terminados ? "Sin tickets terminados" : "Sin tickets abiertos",
                 subtitle: vista == .mios ? "Cuando te asignen uno, aparece aquí." : vista == .terminados ? "Aquí quedan los que se cierran." : "Lo que reporta un cliente llega aquí.",
-                systemImage: CoreExtraModule.servicios.systemImage
+                systemImage: CoreExtraModule.servicios.systemImage,
+                // Sin nada abierto, lo que se busca es lo que ya se atendió.
+                actionLabel: vista == .terminados ? nil : "Ver terminados",
+                onAction: vista == .terminados ? nil : { cambiar(a: .terminados) }
             )
         } else {
             MoreCabecera(titulo: cifra?.rawValue ?? vista.rawValue, trailing: "\(visibles.count)")

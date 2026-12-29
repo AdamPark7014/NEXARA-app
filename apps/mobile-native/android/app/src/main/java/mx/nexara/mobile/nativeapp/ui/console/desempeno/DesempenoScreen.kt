@@ -439,7 +439,7 @@ private fun SeccionAtencion(a: AtencionPersonaDto) {
         NxGrupo(pie = DesempenoRules.subtituloAtencion(a), vidrio = true) {
             NxFilaMaqueta(
                 titulo = a.nombre.orEmpty(),
-                subtitulo = "Últimos 30 días",
+                subtitulo = "Cuenta los últimos 30 días, no la semana",
                 izquierda = { PersonAvatar(a.nombre, a.avatarUrl, size = 36.dp, userId = a.userId) },
                 derecha = {
                     Column(horizontalAlignment = Alignment.End) {

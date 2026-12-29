@@ -248,6 +248,9 @@ private fun ListaDeServicios(state: ServiciosUiState, vm: ServiciosViewModel, on
                         },
                         subtitle = if (state.vista == ServiciosRules.Vista.MIOS) "Cuando te asignen uno, aparece aquí." else if (state.vista == ServiciosRules.Vista.TERMINADOS) "Aquí quedan los que se cierran." else "Lo que reporta un cliente llega aquí.",
                         icon = IconosModulo.Servicios,
+                        // Sin nada abierto, lo que se busca es lo que ya se atendió.
+                        actionLabel = if (state.vista == ServiciosRules.Vista.TERMINADOS) null else "Ver terminados",
+                        onAction = if (state.vista == ServiciosRules.Vista.TERMINADOS) null else ({ vm.cambiarVista(ServiciosRules.Vista.TERMINADOS) }),
                     )
                 }
                 else -> {

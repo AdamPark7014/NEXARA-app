@@ -413,7 +413,9 @@ struct ViaticosView: View {
             if !pestanaPuesta, !todos.isEmpty {
                 let enEquipo = hayEquipo && PasosViaticosRules.abreEnSolicitudes(mios: mios, delEquipo: delEquipo, quien)
                 if enEquipo { pestana = .equipo }
-                pestanaPuesta = enEquipo || !mios.isEmpty
+                // Quien factura y no tiene nada que atender abre en «Por facturar» en cuanto llega.
+                let leToca = PasosViaticosRules.inicial(PasosViaticosRules.resumen(delEquipo, quien)) != nil
+                pestanaPuesta = !mios.isEmpty || (enEquipo && leToca)
             }
         } catch {
             // Se conserva lo que ya estaba: el aviso va arriba, no en su lugar.
