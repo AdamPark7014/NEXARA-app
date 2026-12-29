@@ -1,7 +1,7 @@
 Volver
 Aprobaciones
 Evidencias que revisa otro jefe
-No tienes que hacer nada con estas.
+Las aprueba su jefe. Si no está, puedes hacerlo tú.
 Instalar 4 cámaras en el acceso
 La aprueba su jefe
 Pablo Nieto · enviada hace 1 h
@@ -18,13 +18,12 @@ Actualizar
 Pablo Nieto
 La ejecuta
 Por revisar
-Recibió lun 28 dic · 22:03 de Diego Santillán
-Envió lun 28 dic · 22:03
+Recibió mar 29 dic · 04:32 de Diego Santillán
+Envió mar 29 dic · 04:32
 Foto de entrada
-lun 28 dic · 22:03
+mar 29 dic · 04:32
 Fotos en sitio
-lun 28 dic · 22:03
-Formulario
+mar 29 dic · 04:32
 Aprobar
 Devolver
 NEXARA, ir a Inicio

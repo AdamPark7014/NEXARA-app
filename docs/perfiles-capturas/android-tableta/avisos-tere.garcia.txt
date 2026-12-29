@@ -1,4 +1,4 @@
-
+administracion.ventas: no volví a encontrar «Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores»
 
 Un día de trabajo por la API:
 ok    checar entrada (operaciones) 
@@ -70,7 +70,7 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-     34 403 GET /api/gps/team · usuario 10 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
+     23 403 GET /api/gps/team · usuario 10 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
       2 403 GET /api/gestion-viaticos/por-facturar · usuario 10 · Solo la contadora o la gestora ven la lista por facturar.
       2 403 GET /api/gestion-viaticos/bandeja · usuario 10 · Solo la gestora de viáticos, dirección o la contadora ven esta bandeja.
       2 403 GET /api/costos/proyectos/1 · usuario 10 · Los costos de este proyecto no están disponibles para tu perfil

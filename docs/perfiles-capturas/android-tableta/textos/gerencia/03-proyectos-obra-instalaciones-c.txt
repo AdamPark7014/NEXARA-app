@@ -44,7 +44,6 @@ Fecha de inicio
 Fecha de fin
 Objetivo y entregable
 Cronograma
-Equipo con su papel
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…

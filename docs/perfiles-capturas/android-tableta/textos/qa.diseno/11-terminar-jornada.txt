@@ -3,5 +3,5 @@ Tu salida
 Cancelar
 Terminar la actividad
 Es tu salida del día. Tu actividad sigue abierta.
-Si sigues: se detiene el reloj de AN-0008.
+Si sigues: se detiene el reloj de AN-0008 y queda «No cumplida» porque vence hoy y no la has entregado.
 Salir sin terminarla

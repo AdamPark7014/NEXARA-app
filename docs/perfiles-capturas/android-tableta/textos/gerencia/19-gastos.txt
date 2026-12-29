@@ -11,11 +11,11 @@ Por aprobar
 Por pagar
 0
 Sin comprobante
-Papelería, $850.00, Por aprobar, 28 dic
+Papelería, $850.00, Por aprobar, 29 dic
 Papelería
 Otro · Elena Castro
 $850.00
-28 dic
+29 dic
 Aprobar Papelería
 Aprobar
 Gasto
@@ -24,7 +24,7 @@ Papelería
 $850.00
 Por aprobar
 Fecha del gasto
-28 dic 2026
+29 dic 2026
 Categoría
 Otro
 De quién

@@ -1,4 +1,4 @@
-Lunes, 28 de diciembre
+Martes, 29 de diciembre
 Buenas noches, Diego
 Lo que te espera hoy
 3 / 3 con entrada
@@ -13,9 +13,15 @@ en obra
 por cerrar
 0
 en riesgo
-Servicios, Clientes de servicio y sus sucursales
+Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
 Servicios
 Clientes de servicio y sus sucursales
+0
+clientes
+0
+tickets abiertos
+0
+anteriores
 Comercial, Clientes que solo piden suministro de equipo
 Comercial
 Clientes que solo piden suministro de equipo
@@ -57,24 +63,20 @@ Ver o rechazar
 Aprobar Gasolina al Plantel Norte
 Aprobar
 Permiso · Pablo Nieto
-9 ene de 16:00 a 18:00 · Cita médica
+10 ene de 16:00 a 18:00 · Cita médica
 Ver o rechazar
 Aprobar Permiso · Pablo Nieto
 Aprobar
 Vacaciones · Ana Solís
-Del 17 ene al 21 ene (4 días) · Viaje familiar
+Del 18 ene al 22 ene (5 días) · Viaje familiar
 Ver o rechazar
 Aprobar Vacaciones · Ana Solís
 Aprobar
 Accesos rápidos
 Editar
 Cotizar
-Cotizar
-Pedir viático
 Pedir viático
 Pedir herramienta
-Pedir herramienta
-Pedir material
 Pedir material
 NEXARA, ir a Inicio
 NEXARA

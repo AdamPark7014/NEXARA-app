@@ -20,8 +20,8 @@ Tu meta de hoy: 1 de 2 actividades hechas
 Tu meta de hoy
 1 de 2 actividades hechas
 50 %
-En jornada desde 22:02, GPS activo, llevas 25 min
-En jornada desde 22:02
+En jornada desde 04:31, GPS activo, llevas 25 min
+En jornada desde 04:31
 GPS activo
 25 min
 hoy
@@ -32,7 +32,7 @@ Semana
 Semana
 Mes
 Mes
-Lunes, 28 de diciembre
+Martes, 29 de diciembre
 Buenas noches, Pablo
 Módulos
 Actividades

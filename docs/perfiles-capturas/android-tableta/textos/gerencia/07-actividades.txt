@@ -54,26 +54,25 @@ A tiempo
 Eficiencia
 —
 plan 1 h
-real 29 min
+real 28 min
 Productividad
 100 %
-29 min
-de 29 min
+28 min
+de 28 min
 Cerradas
 0/1
 ninguna rechazada
 Entrada hoy
-21:55
+04:33
 Entrada registrada
 Tiempo en sitio
-29 min
+28 min
 Desde la entrada
 En actividad
-29 min
-Desde 21:55
+28 min
+Desde 04:33
 Actividad en curso
 AN-0003
-Canalizar el pasillo B
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…

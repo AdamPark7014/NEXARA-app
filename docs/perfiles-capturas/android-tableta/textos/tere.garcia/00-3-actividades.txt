@@ -61,17 +61,16 @@ Cerradas
 0/1
 ninguna rechazada
 Entrada hoy
-22:04
+04:31
 Entrada registrada
 Tiempo en sitio
 9 min
 Desde la entrada
 En actividad
 9 min
-Desde 22:05
+Desde 04:31
 Actividad en curso
 AN-0003
-Canalizar el pasillo B
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…

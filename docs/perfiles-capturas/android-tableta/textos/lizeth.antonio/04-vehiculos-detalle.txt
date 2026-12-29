@@ -3,7 +3,7 @@ Vehículos
 Agregar
 Te toca decidir
 Chevrolet Tornado · TSK-77-20
-Préstamos de vehículo · Pablo Nieto · 28 dic 22:05 a 29 dic 02:59 · Llevar cámaras y escalera · Libre en esas fechas
+Préstamos de vehículo · Pablo Nieto · 29 dic 04:37 a 09:31 · Llevar cámaras y escalera · Libre en esas fechas
 Rechazar Chevrolet Tornado · TSK-77-20
 Rechazar
 Aprobar Chevrolet Tornado · TSK-77-20
@@ -14,7 +14,7 @@ Sin daños por revisar
 Prestados y apartados
 Asignar
 Nissan NP300 blanca
-Ana Solís · sale hoy, 22:05
+Ana Solís · sale hoy, 04:37
 Por recoger
 Mantenimiento y papeles
 Servicios, seguro, verificación y datos de la unidad
@@ -25,7 +25,7 @@ TPD-52-31
 Nissan NP300 blanca
 Cerrar
 TRB-41-08 · Operativo
-Ana Solís · sale hoy, 22:05
+Ana Solís · sale hoy, 04:37
 Escribir a Ana Solís
 Escribir
 Registrar salida
