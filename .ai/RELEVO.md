@@ -10,6 +10,12 @@
   - Android e iPhone: si lo que falta ya se pregunta arriba, junto al botón dice «Falta 1 dato: contéstalo arriba.» y no repite la pregunta. Web: ya decía «Falta 1 dato». API: no aplica. Sin compilar hasta que suba.
   - **El 10/10 de abajo no cuenta:** la maqueta nombraba Inter como «InterC» y la regla que topa en 8.9 no pudo reconocerla. Se mide otra vez con IBM Plex Sans (elegida por Adam) ya en main.
   - Falta: su CI, esa medición y el visto bueno de Adam.
+- **2026-12-29 04:00 UTC · claude-code · hilo «Chat»: arreglos salidos de probarlo en Android simulado.** EN LOCAL, sin compilar ni probar; suben en su turno. SIN DESPLEGAR. Sin migración nueva.
+  - Android se cerraba al enviar: el mensaje entraba dos veces a la lista (respuesta del servidor y actualización). Causa casi segura, falta confirmarla con otra corrida. El código es del 26-08 y vale también para texto: puede pasar en la app publicada.
+  - Sin señal, subir foto, audio, video o sticker ya no se encola a medias; ofrece «Reintentar» (Android e iPhone).
+  - Lo grabado sin enviar se guarda en el teléfono, por persona, con lo ya subido (`ChatGrabacionesGuardadas`). El servidor contesta el mensaje que ya estaba si llega otra vez la misma grabación, sin texto, en el mismo chat, hilo y carril.
+  - Web, vistos a ojo: enviar siempre a la derecha, encabezado junto en tableta y columna centrada de 1120 px en monitores. Falta volver a medir; la última nota (8.9) es de antes de esto.
+  - Pendiente: CI, repetir `android-perfiles` con `modo=chat`, stickers en `ios-perfiles`, medir la web y OK de Adam para desplegar.
 - **2026-12-29 01:05 UTC · claude-code · hilo «Asignar con IA».** Tres detalles vistos en las capturas de Android. SIN DESPLEGAR
   - Android: con varias propuestas, el botón de todas va fijo abajo y dice qué falta, como iPhone y web (antes al final de la lista).
   - Android: la duración elegida se lee en el rótulo («Cuánto tiempo · 7 h»); la que no es redonda ya sale en las opciones.

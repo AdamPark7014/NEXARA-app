@@ -258,7 +258,7 @@ export default function ChannelHeaderV2({
               ) : (
                 <button
                   type="button"
-                  className={styles.cvTema}
+                  className={tema ? styles.cvTema : `${styles.cvTema} ${styles.cvTemaVacio}`}
                   style={detail ? undefined : { visibility: "hidden" }}
                   onClick={startTopicEdit}
                   aria-label={detail?.topic ? `Tema: ${detail.topic}. Editar tema` : "Añadir tema"}

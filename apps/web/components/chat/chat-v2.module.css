@@ -1894,6 +1894,8 @@ button.cvTema:hover {
   white-space: nowrap;
 }
 .sendBtn {
+  /* Siempre en la orilla derecha: sin la pista de teclas (teléfono y tableta) quedaba pegado a los íconos. */
+  margin-left: auto;
   width: 32px;
   height: 32px;
   flex: none;
@@ -3306,10 +3308,19 @@ button.cvTema:hover {
     margin-left: 0;
   }
 
+  /* La zona de 44 px crece hacia abajo: centrada, separaba el nombre del canal de su segundo renglón. */
+  .cvSub {
+    align-items: flex-start;
+  }
   button.cvTema {
     min-height: 44px;
     display: inline-flex;
-    align-items: center;
+    align-items: flex-start;
+  }
+  /* Sin tema no se ofrece aquí: con dedo está en «Más». */
+  button.cvTemaVacio,
+  .cvSub > :has(+ .cvTemaVacio) {
+    display: none;
   }
 
   /* «Visto por» con dedo: 44 px de alto REALES en el pie del globo (sin márgenes negativos que lo subían sobre el texto o
@@ -3536,5 +3547,13 @@ button.cvTema:hover {
   .composer .sendBtn {
     order: 3;
     flex: none;
+  }
+}
+
+/* Monitores anchos: la conversación y el redactor comparten una columna centrada; de orilla a orilla no se seguía el hilo. */
+@media (min-width: 1900px) {
+  .messagesInner,
+  .messages ~ .composerWrap {
+    padding-inline: max(24px, calc((100% - 1120px) / 2));
   }
 }
