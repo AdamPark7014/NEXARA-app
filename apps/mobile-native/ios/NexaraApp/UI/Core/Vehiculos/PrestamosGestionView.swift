@@ -126,11 +126,12 @@ struct HojaDelPrestamo: View {
                 NxFila(titulo: "Extender préstamo", chevron: true, onClick: { hoja = .extender })
                 NxInsetDivider()
             }
-            if salida != nil {
-                NxFila(titulo: "Cancelar el préstamo", chevron: true, onClick: { hoja = .cancelar })
-                NxInsetDivider()
-            }
             NxFila(titulo: "Reportar problema", chevron: true, onClick: { hoja = .reportar })
+            // Lo que no se quiere tocar por error va al final y en rojo.
+            if salida != nil {
+                NxInsetDivider()
+                NxFila(titulo: "Cancelar el préstamo", tituloColor: NxColors.dangerText, chevron: true, onClick: { hoja = .cancelar })
+            }
         }
     }
 

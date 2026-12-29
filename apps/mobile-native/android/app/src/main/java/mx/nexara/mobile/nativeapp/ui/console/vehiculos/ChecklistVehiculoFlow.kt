@@ -67,6 +67,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGlyph
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionHeader
 import mx.nexara.mobile.nativeapp.ui.enterprise.icon
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxModoEscritorio
 
 /** Los cuatro pasos del checklist, en orden. */
 private enum class Paso(val titulo: String) {
@@ -397,14 +398,21 @@ private fun RejillaFotos(
     fotos: Map<String, GeoPhoto>,
     onTomar: (Slot) -> Unit,
 ) {
+    // De dos en dos en el teléfono y de tres en tres en tableta: una por renglón obligaba a bajar por toda la hoja.
+    val columnas = if (nxModoEscritorio()) 3 else 2
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        slots.forEach { slot ->
-            CasillaFoto(
-                slot = slot,
-                foto = fotos[slot.id],
-                onTomar = { onTomar(slot) },
-                modifier = Modifier.fillMaxWidth(),
-            )
+        slots.chunked(columnas).forEach { fila ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                fila.forEach { slot ->
+                    CasillaFoto(
+                        slot = slot,
+                        foto = fotos[slot.id],
+                        onTomar = { onTomar(slot) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                repeat(columnas - fila.size) { Spacer(Modifier.weight(1f)) }
+            }
         }
     }
 }

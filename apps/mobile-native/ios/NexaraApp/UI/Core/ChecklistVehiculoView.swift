@@ -403,7 +403,8 @@ struct ChecklistVehiculoView: View {
     // MARK: Casillas de foto
 
     private func cuadricula(_ slots: [SlotChecklist]) -> some View {
-        LazyVGrid(columns: [GridItem(.flexible())], spacing: NxSpacing.listGap) {
+        // De dos en dos en el teléfono y más en el iPad: una por renglón obligaba a bajar por toda la hoja.
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: NxSpacing.listGap)], spacing: NxSpacing.listGap) {
             ForEach(slots) { slot in
                 casilla(slot, alto: 128)
             }

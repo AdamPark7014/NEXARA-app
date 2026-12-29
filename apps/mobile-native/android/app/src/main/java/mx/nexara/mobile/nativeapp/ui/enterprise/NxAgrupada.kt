@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -162,6 +163,8 @@ fun NxFila(
     maxLineasSecundario: Int = 2,
     /** 1 en listas que se comparan de un vistazo (aprobaciones): todas las filas del mismo alto. */
     maxLineasPrincipal: Int = 2,
+    /** Rojo solo en lo que quita o cancela. */
+    colorPrincipal: Color = NxColors.Slate,
     negrita: Boolean = true,
     /** Una tercera línea dentro de la fila (p. ej. «Vence en 2 días»): queda ANTES del separador, con su fila. */
     extra: (@Composable () -> Unit)? = null,
@@ -191,7 +194,7 @@ fun NxFila(
                 Text(
                     principal,
                     style = if (negrita) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyLarge,
-                    color = NxColors.Slate,
+                    color = colorPrincipal,
                     maxLines = maxLineasPrincipal,
                     overflow = TextOverflow.Ellipsis,
                 )
