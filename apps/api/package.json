@@ -75,7 +75,7 @@
     "luxon": "^3.5.0",
     "mammoth": "^1.13.0",
     "multer": "^2.5.0",
-    "node-forge": "^1.6.0",
+    "node-forge": "1.5.0",
     "nodemailer": "^10.5.0",
     "openai": "^6.49.0",
     "passport": "^0.7.0",
