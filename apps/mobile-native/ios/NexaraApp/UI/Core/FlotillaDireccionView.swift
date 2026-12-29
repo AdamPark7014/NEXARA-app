@@ -477,12 +477,19 @@ struct FichaDireccionView: View {
     @ViewBuilder
     private func contenido(_ f: FichaDireccion) -> some View {
         NxAgrupada {
-            FilaCifra(etiqueta: "Cada kilómetro", valor: FlotillaRules.pesos2(f.costos?.porKm))
-            NxAgrupadaDivisor()
-            FilaCifra(etiqueta: "Rendimiento", valor: FlotillaRules.kmPorLitro(f.rendimiento?.usado))
-            NxAgrupadaDivisor()
-            FilaCifra(etiqueta: "Odómetro", valor: FlotillaRules.km(f.odometro?.km))
-            NxAgrupadaDivisor()
+            // Lo que no se sabe no se pinta: tres rayas seguidas no dicen nada.
+            if let porKm = f.costos?.porKm {
+                FilaCifra(etiqueta: "Cada kilómetro", valor: FlotillaRules.pesos2(porKm))
+                NxAgrupadaDivisor()
+            }
+            if let usado = f.rendimiento?.usado {
+                FilaCifra(etiqueta: "Rendimiento", valor: FlotillaRules.kmPorLitro(usado))
+                NxAgrupadaDivisor()
+            }
+            if let km = f.odometro?.km {
+                FilaCifra(etiqueta: "Odómetro", valor: FlotillaRules.km(km))
+                NxAgrupadaDivisor()
+            }
             FilaCifra(etiqueta: "Próximo servicio", valor: FlotillaRules.textoServicio(f.proximoServicio))
         }
         if let partes = f.costos?.desglose, !partes.isEmpty {

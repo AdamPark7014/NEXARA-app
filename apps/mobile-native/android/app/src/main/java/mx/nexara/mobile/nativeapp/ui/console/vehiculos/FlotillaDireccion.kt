@@ -663,8 +663,6 @@ internal fun FichaDireccionContenido(
             }
             NxSectionHeader(title = FlotillaRules.nombre(vehiculo), subtitle = FlotillaRules.quienLoTrae(vehiculo))
         }
-        // El historial no depende de que la ficha de costos haya cargado.
-        onAbrirHistorial?.let { abrir -> item(key = "historial") { HistorialEntrada(onAbrir = abrir) } }
         onUnidad?.let { abrir -> item(key = "unidad") { NxSecondaryButton("Datos, servicios y papeles", onClick = abrir) } }
         if (cargando && ficha == null) {
             item { NxSkeletonList(itemCount = 3, itemHeight = 96.dp) }
@@ -673,9 +671,10 @@ internal fun FichaDireccionContenido(
         ficha?.let { f ->
             item(key = "cifras") {
                 NxGrupo(titulo = "Este vehículo") {
-                    FilaCifra("Cada kilómetro", FlotillaRules.pesos2(f.costos?.porKm))
-                    FilaCifra("Rendimiento", FlotillaRules.kmPorLitro(f.rendimiento?.usado))
-                    FilaCifra("Odómetro", FlotillaRules.km(f.odometro?.km?.toDouble()))
+                    // Lo que no se sabe no se pinta: tres rayas seguidas no dicen nada.
+                    f.costos?.porKm?.let { FilaCifra("Cada kilómetro", FlotillaRules.pesos2(it)) }
+                    f.rendimiento?.usado?.let { FilaCifra("Rendimiento", FlotillaRules.kmPorLitro(it)) }
+                    f.odometro?.km?.let { FilaCifra("Odómetro", FlotillaRules.km(it.toDouble())) }
                     FilaCifra("Próximo servicio", FlotillaRules.textoServicio(f.proximoServicio), separador = false)
                 }
             }
@@ -770,6 +769,8 @@ internal fun FichaDireccionContenido(
                 }
             }
         }
+        // Al final: primero cómo está la unidad. No depende de que la ficha de costos haya cargado.
+        onAbrirHistorial?.let { abrir -> item(key = "historial") { HistorialEntrada(onAbrir = abrir) } }
         item { Spacer(Modifier.height(16.dp)) }
     }
 }

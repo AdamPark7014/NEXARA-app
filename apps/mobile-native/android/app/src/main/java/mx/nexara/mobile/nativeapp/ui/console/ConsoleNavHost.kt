@@ -1696,7 +1696,7 @@ fun ConsoleNavHost(
                     NxListaConDetalle(
                         entrada = entry,
                         irA = irA,
-                        nada = NxTextoNada("Elige un renglón", "Aquí ves su detalle sin perder la lista."),
+                        nada = NxTextoNada("Elige un cliente o una tarea", "Aquí ves su detalle sin perder la lista."),
                         dibujo = dibujoDeModulo,
                         tituloDe = ::tituloDeRuta,
                         barraDeLista = barraDeLista,
