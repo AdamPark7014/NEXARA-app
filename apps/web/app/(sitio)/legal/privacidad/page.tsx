@@ -130,13 +130,13 @@ export default function PrivacidadPage() {
         </p>
         <p className={styles.p}>
           Toda la comunicación entre la aplicación y nuestros servidores viaja{" "}
-          <strong>cifrada</strong>. La persona usuaria puede solicitar la eliminación de su cuenta
-          y de sus datos en{" "}
+          <strong>cifrada</strong>. Sin perjuicio de los periodos de conservación que exija la ley
+          o el contrato con la organización correspondiente, la persona usuaria puede solicitar la
+          eliminación de su cuenta y de sus datos en{" "}
           <a className={styles.link} href="/legal/eliminar-cuenta">
             nexara.com.mx/legal/eliminar-cuenta
           </a>
-          , sin perjuicio de los periodos de conservación que exija la ley o el contrato con la
-          organización correspondiente.
+          .
         </p>
       </section>
 

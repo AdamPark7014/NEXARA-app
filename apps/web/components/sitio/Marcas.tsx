@@ -25,7 +25,7 @@ export default function Marcas() {
     <section className={s.marcas} aria-label="Fabricantes">
       <div className={s.contenedor}>
         <p className={s.marcasTitulo}>Integramos tecnología de los fabricantes líderes.</p>
-        <ul className={v.panal}>
+        <ul className={v.panal} data-scroll-x="" tabIndex={0} aria-label="Marcas que instalamos">
           {MARCAS.map(([n, nombre], i) => (
             <li key={n} style={{ "--i": i } as CSSProperties}>
               <span className={v.celda}>

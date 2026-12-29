@@ -58,9 +58,9 @@ export default function Directorio({ titulo = "Explora más", lead, actual, excl
           {titulo}
         </h2>
         {lead ? <p className={i.directorioLead}>{lead}</p> : null}
-        <div className={`${i.directorioRejilla} ${s.deslizable}`} data-scroll-x="">
+        <ul className={`${i.directorioRejilla} ${s.deslizable}`} data-scroll-x="">
           {columnas.map((c, n) => (
-            <div key={c.titulo} className={i.directorioGrupo} data-luz="" style={{ "--c": SENALES[n % 5].color } as CSSProperties}>
+            <li key={c.titulo} className={i.directorioGrupo} data-luz="" style={{ "--c": SENALES[n % 5].color } as CSSProperties}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img className={i.directorioFoto} {...foto(c.foto, "(max-width: 734px) 82vw, (max-width: 1068px) 50vw, 320px")} alt={c.alt} loading="lazy" decoding="async" />
               <h3>{c.titulo.replace(/ empresarial$/, "")}</h3>
@@ -74,9 +74,9 @@ export default function Directorio({ titulo = "Explora más", lead, actual, excl
                   </li>
                 ))}
               </ul>
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
     </section>
   );

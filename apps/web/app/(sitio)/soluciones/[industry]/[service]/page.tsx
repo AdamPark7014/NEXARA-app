@@ -309,14 +309,10 @@ export default async function ProgrammaticLandingPage(props: { params: Promise<P
                 <span className={p.servicioIcono}>
                   <PublicIcon name={visual.icono} size={22} />
                 </span>
-                <p className={s.antetitulo}>Implementación</p>
+                <h2 id="entregamos-titulo" className={p.servicioTitulo}>
+                  Qué entregamos
+                </h2>
               </div>
-              <h2 id="entregamos-titulo" className={p.servicioTitulo}>
-                Qué entregamos
-              </h2>
-              <p className={p.servicioTexto}>
-                Alcance cerrado, probado y documentado.
-              </p>
               <ul className={p.lista}>
                 {service.deliverables.map((d) => (
                   <li key={d}>
@@ -327,7 +323,7 @@ export default async function ProgrammaticLandingPage(props: { params: Promise<P
               </ul>
               <p className={p.servicioEnlace}>
                 <Link href={`/servicios#${visual.ancla}`} className={s.enlace}>
-                  Ver {NOMBRE_LINEA[visual.ancla]} en Servicios
+                  Ver {NOMBRE_LINEA[visual.ancla]}
                   <Flecha />
                 </Link>
               </p>

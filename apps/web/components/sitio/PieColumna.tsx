@@ -7,8 +7,8 @@ import s from "./pie.module.css";
  * Una columna del pie. Con ancho de sobra es un título y su lista; en el teléfono el título es un botón que la
  * despliega, para que el pie no mida pantalla y media. Las ligas están siempre en la página.
  */
-export default function PieColumna({ titulo, abierta = false, children }: { titulo: string; abierta?: boolean; children: ReactNode }) {
-  const [vista, setVista] = useState(abierta);
+export default function PieColumna({ titulo, children }: { titulo: string; children: ReactNode }) {
+  const [vista, setVista] = useState(false);
   const id = useId();
   return (
     <nav aria-label={titulo} className={s.columna} data-abierta={vista ? "" : undefined}>

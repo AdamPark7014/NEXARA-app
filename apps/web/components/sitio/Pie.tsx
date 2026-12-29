@@ -125,7 +125,7 @@ export default function Pie() {
 
         <div className={s.columnas}>
           {COLUMNAS.map((c) => (
-            <PieColumna key={c.titulo} titulo={c.titulo} abierta={c.titulo === "Contacto"}>
+            <PieColumna key={c.titulo} titulo={c.titulo}>
               <ul className={s.lista}>
                 {c.enlaces.map((e) => (
                   <li key={e.href}>

@@ -770,16 +770,25 @@
 }
 
 @media (max-width: 734px) {
-  /* Catorce marcas en 4-3-4-3: el panal cierra parejo y ocupa menos alto. */
+  /* Catorce marcas en dos hileras que se deslizan de lado: siete y siete, encajadas como panal. */
   .panal {
-    --lado: min(104px, 21.6vw);
-    grid-template-columns: repeat(8, calc(var(--lado) / 2 - 2.5px));
+    --lado: 104px;
+    grid-template-rows: repeat(2, auto);
+    grid-template-columns: none;
+    grid-auto-columns: var(--lado);
+    grid-auto-flow: column;
+    justify-content: start;
+    margin-inline: calc(var(--gutter) * -1);
+    padding-inline: var(--gutter) calc(var(--gutter) + var(--lado) / 2);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
   }
   .panal li:nth-child(n) {
-    grid-column: span 2;
+    grid-column: auto;
   }
-  .panal li:nth-child(7n + 5) {
-    grid-column: 2 / span 2;
+  .panal li:nth-child(even) {
+    translate: calc(var(--lado) / 2 + 2.5px) 0;
   }
 }
 
@@ -1502,6 +1511,10 @@
 @media (max-width: 734px) {
   .puerta[data-abierta] > img {
     height: 120px;
+  }
+
+  .puerta:not([data-abierta]) button {
+    padding-block: 8px;
   }
 
   .puertaLista {

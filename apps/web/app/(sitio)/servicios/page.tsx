@@ -87,8 +87,8 @@ const ENTREGABLES: { foto: string; pos?: string; titulo: string; texto: string }
   { foto: "obra-tlaxcala-1", titulo: "Evidencia fotográfica", texto: "El antes y el después de cada punto." },
   { foto: "rack-nexara-led", pos: "center 30%", titulo: "Configuraciones respaldadas", texto: "Copias listas para restaurar." },
   { foto: "obra-cuautitlan-1", titulo: "Pruebas documentadas", texto: "Cableado certificado y grabación verificada." },
-  { foto: "tecnicos-mantenimiento-pc-colaboracion", pos: "center 70%", titulo: "Capacitación", texto: "Tu equipo opera lo básico sin depender de nadie." },
-  { foto: "descarga-equipo-camioneta-nexara", titulo: "Garantía y RMA", texto: "El trámite de reemplazo corre por nuestra cuenta." },
+  { foto: "tecnicos-mantenimiento-pc-colaboracion", pos: "center 70%", titulo: "Capacitación", texto: "Tu equipo opera lo básico por su cuenta." },
+  { foto: "descarga-equipo-camioneta-nexara", titulo: "Garantía y RMA", texto: "Nosotros tramitamos el reemplazo." },
 ];
 
 /** Dos formas de trabajar con NEXARA. */
@@ -178,7 +178,7 @@ const SERVICIOS: Servicio[] = [
     nav: "Soporte TI",
     titulo: "Soporte y gestión TI",
     texto:
-      "Con un tiempo comprometido.",
+      "Tiempos comprometidos.",
     puntos: [
       "Mesa de ayuda con SLA",
       "Atención remota y en sitio",
@@ -320,7 +320,6 @@ export default function PropuestaServicios() {
                   </Link>
                 </p>
                 <p className={ip.porIndustria}>
-                  Para{" "}
                   {INDUSTRIAS_SOLUCION.map((ind, n) => (
                     <span key={ind.slug}>
                       {n ? " · " : ""}
@@ -368,7 +367,6 @@ export default function PropuestaServicios() {
               </h2>
             </div>
             <p className={s.lead}>
-              Seis entregables por escrito.{" "}
               <Link href="/blog/que-debe-incluir-memoria-tecnica" className={s.enlace}>
                 Qué debe traer una memoria técnica
                 <Flecha />
@@ -400,7 +398,6 @@ export default function PropuestaServicios() {
                 Del diagnóstico <span className={s.tenue}>a la operación.</span>
               </h2>
             </div>
-            <p className={s.lead}>Evidencia, no promesas.</p>
           </div>
           <PasosFoto pasos={PASOS} etiqueta="Los tres pasos del método" />
         </div>
@@ -444,7 +441,6 @@ export default function PropuestaServicios() {
             <h2 id="industrias-servicios" className={s.titulo}>
               El mismo estándar, <span className={s.tenue}>en tu industria.</span>
             </h2>
-            <p className={s.lead}>Con el riesgo típico de cada una resuelto.</p>
           </header>
           <TarjetasRuta
             ir="Ver la industria"

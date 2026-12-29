@@ -724,6 +724,23 @@
   grid-column: 1 / -1;
 }
 
+/* Tan ancha, la foto va a la derecha y a su tamaño; el texto, a la izquierda sobre la noche. */
+@media (min-width: 901px) {
+  .nota:nth-child(5n + 3):last-child img {
+    left: auto;
+    right: 0;
+    width: 62%;
+  }
+
+  .nota:nth-child(5n + 3):last-child::before {
+    background: linear-gradient(90deg, #0b1220 38%, rgb(11 18 32 / 0.55) 56%, transparent 78%);
+  }
+
+  .nota:nth-child(5n + 3):last-child .notaTexto {
+    max-width: 48%;
+  }
+}
+
 .lectura {
   padding-bottom: clamp(48px, 6vw, 88px);
 }
@@ -815,4 +832,21 @@
   padding-block: 4px;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+/* Contacto: el título arriba, a todo lo ancho; debajo, los datos y el mapa parejos. */
+.sedes {
+  align-items: start;
+  margin-top: clamp(28px, 3.4vw, 48px);
+}
+
+.sedes dl {
+  margin-top: 0;
+}
+
+/* En el teléfono Contacto va a lo que se viene: escribir, llamar o llegar. */
+@media (max-width: 734px) {
+  .fotoCanales {
+    display: none;
+  }
 }

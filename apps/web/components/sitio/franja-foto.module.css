@@ -46,3 +46,10 @@
     aspect-ratio: 2 / 1;
   }
 }
+
+/* En el teléfono mandan las cifras: la foto de la sección alargaba Inicio y ya está en Proyectos. */
+@media (max-width: 734px) {
+  .par:has(.dosPorDos) .franja {
+    display: none;
+  }
+}

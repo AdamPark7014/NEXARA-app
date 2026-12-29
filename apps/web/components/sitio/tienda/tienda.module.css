@@ -120,6 +120,20 @@
   right: 29px;
 }
 
+/* El de la cámara de acceso baja: arriba le taparía el letrero a la fachada. */
+.nota[data-ancla="cam1"] i {
+  transform: rotate(42deg);
+}
+
+.nota[data-ancla="cam1"][data-izq] i {
+  transform: rotate(138deg);
+}
+
+.nota[data-ancla="cam1"] b {
+  top: 26px;
+  bottom: auto;
+}
+
 /* El rótulo del local no señala un punto: va en la esquina del plano. */
 .notaSitio::before,
 .notaSitio i {

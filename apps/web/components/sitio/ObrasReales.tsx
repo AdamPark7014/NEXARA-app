@@ -40,7 +40,7 @@ export default function ObrasReales() {
                   </li>
                   <li>
                     <PublicIcon name="camera" size={18} />
-                    {obra.fotos} fotos de evidencia
+                    {obra.fotos} fotos
                   </li>
                   <li>
                     <PublicIcon name="clock" size={18} />

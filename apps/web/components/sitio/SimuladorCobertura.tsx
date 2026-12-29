@@ -400,7 +400,7 @@ export default function SimuladorCobertura() {
         <p className={c.veredicto}>
           {zonasOk === ZONAS.length
             ? `Tres zonas cubiertas con ${camaras.length} ${camaras.length === 1 ? "cámara" : "cámaras"}.`
-            : "Los muebles y los muros tapan la vista."}
+            : "Quedan zonas sin vista."}
         </p>
         <div className={c.botones}>
           <button type="button" className={`${s.boton} ${s.botonSecundario}`} onClick={agregar} disabled={camaras.length >= MAX_CAMARAS}>

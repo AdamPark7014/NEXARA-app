@@ -41,8 +41,8 @@ const PREGUNTAS: Pregunta[] = [
     r: "Sí. Damos mantenimiento preventivo y correctivo a instalaciones existentes y te decimos qué conviene conservar y qué reemplazar.",
   },
   {
-    p: "¿Puedo visitar sus oficinas?",
-    r: "Sí, con cita previa, de lunes a viernes de 9:00 a 18:00, en Puebla o en la Ciudad de México.",
+    p: "¿Cuánto cuesta un proyecto?",
+    r: "Depende del sitio y del alcance. Después del diagnóstico te damos una propuesta por fases, con el precio de cada una por escrito.",
   },
   {
     p: "¿Atienden emergencias de soporte?",
@@ -173,12 +173,15 @@ export default async function PropuestaContacto({ searchParams }: { searchParams
 
       <section id="ubicacion" className={`${s.noche} ${s.seccion} ${s.seccionNoche}`} data-noche-zona="" aria-labelledby="ubicacion-titulo">
         <FondoNoche hilo="ninguno" />
-        <div className={`${s.contenedor} ${p.dos}`}>
+        <div className={s.contenedor}>
           <div data-aparecer>
             <p className={s.antetitulo}>Base de operación</p>
             <h2 id="ubicacion-titulo" className={s.titulo}>
               Puebla y <span className={s.tenue}>Ciudad de México.</span>
             </h2>
+          </div>
+          <div className={`${p.dos} ${x.sedes}`}>
+          <div data-aparecer>
             <dl className={s.datos}>
               <div className={s.dato}>
                 <dt className={s.datoEtiqueta}>{cdmx ? "Puebla" : "Dirección"}</dt>
@@ -223,6 +226,7 @@ export default async function PropuestaContacto({ searchParams }: { searchParams
               Mapa: <a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer">OpenFreeMap</a>, datos de{" "}
               <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>
             </p>
+          </div>
           </div>
         </div>
       </section>

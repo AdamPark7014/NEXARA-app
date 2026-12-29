@@ -115,7 +115,7 @@ export function notas(s: number): Record<Rotulo, number> {
     cam1: camara,
     cam4: camara,
     ap1: suave(2.78, 2.98, s) * (1 - suave(3.45, 3.75, s)),
-    rack: suave(3.78, 3.98, s) * (1 - suave(4.42, 4.7, s)),
+    rack: suave(3.78, 3.98, s) * (1 - suave(4.2, 4.36, s)),
     aviso: c.soporte,
   };
 }

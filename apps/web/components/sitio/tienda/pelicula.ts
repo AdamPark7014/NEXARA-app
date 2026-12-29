@@ -186,8 +186,10 @@ export function crearEscena(m: Montaje): Escena {
     // Apilado, el cuadro llena el ancho y llega hasta arriba; lo de abajo lo tapan las tarjetas.
     const e = (apilado ? Math.max(W / iw, (cy * 2) / ih) : Math.max(W / iw, H / ih)) * (AIRE + vida);
     const [w, h] = [iw * e, ih * e];
-    const x = apilado ? cx - w / 2 : limitar(cx - w * SUJETO.h, W - w, W * 0.16);
-    return { x: x + raton.sx * W * -0.006, y: (apilado ? cy - h / 2 : limitar(cy - h / 2, H - h, 0)) + raton.sy * H * -0.006, w, h };
+    // El corrimiento del ratón entra antes de los topes: después de ellos dejaba al descubierto una orilla del lienzo.
+    const x = cx - w * (apilado ? 0.5 : SUJETO.h) + raton.sx * W * -0.006;
+    const y = cy - h / 2 + raton.sy * H * -0.006;
+    return { x: limitar(x, W - w, apilado ? 0 : W * 0.16), y: apilado ? Math.min(0, y) : limitar(y, H - h, 0), w, h };
   }
   function enPantalla(id: Rotulo, s: number, p: Plan): [number, number, boolean] {
     const [x, y, z] = entreCuadros(rollo, id, s);
