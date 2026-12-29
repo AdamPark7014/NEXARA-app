@@ -168,6 +168,7 @@ fun NuevaFacturaScreen(
                 )
             }
             Opciones("Cómo se paga", FacturasRules.METODOS_SAT, b.metodo) { m -> vm.cambiar { it.copy(metodo = m) } }
+            FacturasRules.avisoDePue(b.metodo, b.emision, b.vencimiento)?.let { NotaDeHoja(it) }
             if (b.metodo == "PUE") {
                 Opciones("Forma de pago", FacturasRules.FORMAS_SAT, b.forma) { f -> vm.cambiar { it.copy(forma = f) } }
             } else {

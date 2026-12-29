@@ -24,11 +24,11 @@ enum ViaticoCadena {
         return primerNombre(espera)
     }
 
-    /// Con quién está uno por autorizar: «Con project manager», «Con dirección» o «Con Paula».
+    /// Con quién está uno por autorizar: «Con encargado de proyectos», «Con dirección» o «Con Paula».
     static func conQuien(_ v: Viatico) -> String {
         if !v.firmas.isEmpty || v.puedeDecidir?.espera == "Dirección" { return "Con dirección" }
         let arquitecto = arquitectoQueFalta(v)
-        return "Con " + (arquitecto.isEmpty ? "project manager" : arquitecto)
+        return "Con " + (arquitecto.isEmpty ? "encargado de proyectos" : arquitecto)
     }
 
     static func pasos(_ v: Viatico) -> [Paso] {
@@ -44,7 +44,7 @@ enum ViaticoCadena {
         let quien = primerNombre(v.usuario?.nombre)
         let firma = { (i: Int) -> String in i < v.firmas.count ? primerNombre(v.firmas[i]) : "" }
         let arquitecto = arquitectoQueFalta(v)
-        let primero = arquitecto.isEmpty ? "Project manager" : arquitecto
+        let primero = arquitecto.isEmpty ? "Encargado de proyectos" : arquitecto
         let base: [(String, String)] = [
             ("pidio", quien.isEmpty ? "Solicitud" : "Lo pidió \(quien)"),
             ("coordinacion", firma(0).isEmpty ? primero : firma(0)),
@@ -64,7 +64,7 @@ enum ViaticoCadena {
         }
     }
 
-    /// «Te toca a ti», «Con project manager», «Con dirección», «Falta comprobar», «Por revisar», «Comprobado» o «Rechazado».
+    /// «Te toca a ti», «Con encargado de proyectos», «Con dirección», «Falta comprobar», «Por revisar», «Comprobado» o «Rechazado».
     static func estadoEnBandeja(_ v: Viatico, puedeAutorizar: Bool) -> (texto: String, tono: NxTone) {
         if v.estatus == "Rechazado" { return ("Rechazado", .danger) }
         if v.puedeDecidir?.aprobar == true { return ("Te toca a ti", .warning) }

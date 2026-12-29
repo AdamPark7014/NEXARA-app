@@ -217,15 +217,16 @@ describe('lo que espera depósito', () => {
 
 describe('lo que espera a cada puesto', () => {
   it('vehículos: primero lo que no ha vuelto, luego lo que sale hoy', () => {
-    expect(sugerenciasDeCoordinacion({ salen: 0, fuera: 0, tarde: 0, sinComprobar: 0 })).toEqual([]);
-    expect(sugerenciasDeCoordinacion({ salen: 2, fuera: 1, tarde: 0, sinComprobar: 0 })).toMatchObject([
+    expect(sugerenciasDeCoordinacion({ salen: 0, fuera: 0, tarde: 0, sinComprobar: [] })).toEqual([]);
+    expect(sugerenciasDeCoordinacion({ salen: 2, fuera: 1, tarde: 0, sinComprobar: [] })).toMatchObject([
       { tipo: 'vehiculo', titulo: '2 vehículos por entregar hoy', detalle: '1 anda fuera', href: '/erp/vehiculos' },
     ]);
-    expect(sugerenciasDeCoordinacion({ salen: 1, fuera: 2, tarde: 1, sinComprobar: 3 })).toMatchObject([
+    expect(sugerenciasDeCoordinacion({ salen: 1, fuera: 2, tarde: 1, sinComprobar: [{ persona: 'Ana Solís', falta: 260 }, { persona: 'Pablo Nieto', falta: 40 }, { persona: 'Ana Solís', falta: 100 }] })).toMatchObject([
       { titulo: '1 vehículo no ha regresado', detalle: 'Ya pasó su hora · 1 por entregar hoy · 1 anda fuera' },
-      { tipo: 'viatico', titulo: '3 viáticos por comprobar', href: '/erp/finance/viatics' },
+      { tipo: 'viatico', titulo: '3 viáticos sin tickets', detalle: 'Ana Solís y Pablo Nieto · faltan $400', href: '/erp/finance/viatics' },
     ]);
-    expect(sugerenciasDeCoordinacion({ salen: 0, fuera: 1, tarde: 0, sinComprobar: 0 })).toMatchObject([{ titulo: '1 vehículo anda fuera', detalle: null }]);
+    expect(sugerenciasDeCoordinacion({ salen: 0, fuera: 1, tarde: 0, sinComprobar: [] })).toMatchObject([{ titulo: '1 vehículo anda fuera', detalle: null }]);
+    expect(sugerenciasDeCoordinacion({ salen: 0, fuera: 0, tarde: 0, sinComprobar: [{ persona: 'Ana Solís', falta: 260 }] })).toMatchObject([{ titulo: 'Ana Solís debe tickets', detalle: 'Ya se depositó · faltan $260' }]);
   });
 
   it('a la contadora, lo que falta timbrar', () => {

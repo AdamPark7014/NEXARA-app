@@ -21,7 +21,7 @@ enum PasosViaticosRules {
 
         var quien: String {
             switch self {
-            case .autorizar: return "Project manager y luego Dirección"
+            case .autorizar: return "Encargado de proyectos y luego Dirección"
             case .depositar, .revisar: return "Administración"
             case .comprobar: return "Quien gastó sube sus tickets"
             case .cerrado: return "Comprobados o rechazados"

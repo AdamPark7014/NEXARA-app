@@ -128,7 +128,7 @@ internal fun PrestamosDeQuienGestiona(
         }
         // Aparte: es de toda la flotilla, no de lo prestado.
         if (state.cargado && daMantenimiento) {
-            NxGrupo {
+            NxGrupo(titulo = "Toda la flotilla") {
                 NxFila(
                     principal = "Mantenimiento y papeles",
                     secundario = "Servicios, seguro, verificación y datos de la unidad",

@@ -77,7 +77,7 @@ class PasosViaticosRulesTest {
         assertEquals(2, pasos[1].cuantos)
         assertEquals(90_000L, pasos[1].centavos)
         assertEquals("Te tocan 2", pasos[1].detalle)
-        assertEquals("Project manager y luego Dirección", pasos[0].detalle)
+        assertEquals("Encargado de proyectos y luego Dirección", pasos[0].detalle)
         assertEquals(Paso.DEPOSITAR, PasosViaticosRules.inicial(pasos))
         assertNull(PasosViaticosRules.inicial(PasosViaticosRules.resumen(lista, tecnico)))
         assertEquals(listOf(2L, 3L), PasosViaticosRules.enPaso(lista, Paso.DEPOSITAR, gestora).map { it.id })

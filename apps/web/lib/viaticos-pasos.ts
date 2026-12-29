@@ -9,7 +9,7 @@ export type PasoId = "autorizar" | "depositar" | "comprobar" | "revisar" | "cerr
 export type DestinoViatico = "PROYECTO" | "SERVICIO" | "OPERATIVO";
 
 export const PASOS: ReadonlyArray<{ id: PasoId; titulo: string; quien: string }> = [
-  { id: "autorizar", titulo: "Por aprobar", quien: "Project manager y luego Dirección" },
+  { id: "autorizar", titulo: "Por aprobar", quien: "Encargado de proyectos y luego Dirección" },
   { id: "depositar", titulo: "Por depositar", quien: "Administración" },
   { id: "comprobar", titulo: "Por comprobar", quien: "Quien gastó sube sus tickets" },
   { id: "revisar", titulo: "Tickets por revisar", quien: "Administración" },

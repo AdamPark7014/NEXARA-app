@@ -174,9 +174,10 @@ enum PerfilPremiumRules {
                 salida.append(
                     NumeroMes(
                         clave: "actividades",
-                        valor: "0",
+                        // Solo cuenta lo entregado y lo vencido: con una para hoy, «0 con plazo este mes» era falso.
+                        valor: "—",
                         titulo: "Actividades",
-                        pie: "con plazo este mes",
+                        pie: "aún sin entregas que medir",
                         fraccion: 0
                     )
                 )

@@ -16,6 +16,7 @@ import mx.nexara.mobile.nativeapp.data.api.VehiculoFlotaDto
 import mx.nexara.mobile.nativeapp.data.api.VehiculoPedibleDto
 import mx.nexara.mobile.nativeapp.ui.console.asignar.AsignarRules
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 /**
  * Lo que las pantallas de vehículos dicen y ofrecen de un préstamo: en qué va, hasta cuándo, qué falta para pedirlo o extenderlo. Quién
@@ -287,10 +288,12 @@ object PrestamosRules {
         )
     }
 
-    fun estadoDeFila(v: FilaVehiculoDto): Pair<String, NxTone> = when {
+    fun estadoDeFila(v: FilaVehiculoDto, ahora: Instant = NxReloj.ahora()): Pair<String, NxTone> = when {
         v.atrasado == true -> "Va tarde" to NxTone.Danger
         v.extension != null -> "Pide más tiempo" to NxTone.Warning
         afuera(v) -> "Prestado" to NxTone.Info
+        // Ya pasó su hora y la unidad sigue apartada: alguien más la puede necesitar.
+        v.estado == "APARTADO" && FlotillaRules.sinRecoger(instante(v.desde), ahora) -> "Sin recoger" to NxTone.Warning
         v.estado == "APARTADO" -> "Por recoger" to NxTone.Info
         v.revision != null -> "En revisión" to NxTone.Warning
         else -> "Disponible" to NxTone.Success
@@ -302,7 +305,7 @@ object PrestamosRules {
         // Todavía no lo recogen: lo que importa es cuándo sale, no cuándo regresa.
         val sale = instante(v.desde).takeIf { v.estado == "APARTADO" }
         val cuando = when {
-            sale != null -> "sale ${momento(sale, ahora)}"
+            sale != null -> (if (FlotillaRules.sinRecoger(sale, ahora)) "debía salir " else "sale ") + momento(sale, ahora)
             fin == null -> "sin fecha de regreso"
             v.atrasado == true -> "debía regresar ${momento(fin, ahora)}"
             else -> "regresa ${momento(fin, ahora)}"

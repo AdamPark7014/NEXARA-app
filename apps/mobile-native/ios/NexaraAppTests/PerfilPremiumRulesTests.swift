@@ -111,8 +111,8 @@ final class PerfilPremiumRulesTests: XCTestCase {
         let numeros = R.numeros(resumen)
         XCTAssertEqual(numeros[0].valor, "—")
         XCTAssertEqual(numeros[0].pie, "aún sin días que medir")
-        XCTAssertEqual(numeros[1].valor, "0")
-        XCTAssertEqual(numeros[1].pie, "con plazo este mes")
+        XCTAssertEqual(numeros[1].valor, "—")
+        XCTAssertEqual(numeros[1].pie, "aún sin entregas que medir")
         XCTAssertNil(R.detalleActividades(resumen))
     }
 

@@ -306,7 +306,7 @@ private struct HojaConteo: View {
             .font(NxType.bodySmall)
             .foregroundStyle(NxColors.muted)
         if modelo.items.count > 6 {
-            NxSearchField(text: $consulta, placeholder: "Buscar por producto o SKU")
+            NxSearchField(text: $consulta, placeholder: "Buscar por producto o clave")
         }
         if visibles.isEmpty {
             Text("Ningún artículo coincide con «\(consulta)».")

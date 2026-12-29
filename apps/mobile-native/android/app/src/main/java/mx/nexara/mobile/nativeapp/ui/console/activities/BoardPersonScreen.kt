@@ -218,7 +218,7 @@ fun BoardPersonScreen(
                         modifier = Modifier.weight(1f),
                     )
                     PersonStat(
-                        label = "Tiempo en sitio",
+                        label = "En jornada",
                         value = CoreActivityRules.formatBoardMinutes(p.workedMinutes),
                         hint = "Desde la entrada",
                         modifier = Modifier.weight(1f),

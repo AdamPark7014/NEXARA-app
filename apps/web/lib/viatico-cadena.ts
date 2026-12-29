@@ -47,7 +47,7 @@ function arquitectoQueFalta(v: ViaticoCadena): string {
 /** Con quién está un viático por autorizar, para decir «Con …» y «Está con …». */
 export function conQuienEsta(v: ViaticoCadena): string {
   if (conPrimeraFirma(v) || v.estatus === "Aprobado_Coordinador" || v.puedeDecidir?.espera === "Dirección") return "Dirección";
-  return arquitectoQueFalta(v) || "project manager";
+  return arquitectoQueFalta(v) || "encargado de proyectos";
 }
 
 export function cadenaDeViatico(v: ViaticoCadena): PasoViatico[] {
@@ -58,7 +58,7 @@ export function cadenaDeViatico(v: ViaticoCadena): PasoViatico[] {
 
   const pasos: Array<{ id: string; etiqueta: string }> = [
     { id: "pidio", etiqueta: quien ? `Lo pidió ${quien}` : "Solicitud" },
-    { id: "coordinacion", etiqueta: primerNombre(firmas[0]?.userName) || arquitectoQueFalta(v) || "Project manager" },
+    { id: "coordinacion", etiqueta: primerNombre(firmas[0]?.userName) || arquitectoQueFalta(v) || "Encargado de proyectos" },
     { id: "direccion", etiqueta: primerNombre(firmas[1]?.userName) || "Dirección" },
     { id: "deposito", etiqueta: "Depósito" },
     { id: "comprobacion", etiqueta: "Comprobación" },

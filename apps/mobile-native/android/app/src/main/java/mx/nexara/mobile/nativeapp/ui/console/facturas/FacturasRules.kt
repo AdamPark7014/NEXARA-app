@@ -187,7 +187,15 @@ object FacturasRules {
         "G03" to "Gastos en general", "I04" to "Equipo de cómputo", "G01" to "Adquisición de mercancías", "I01" to "Construcciones",
         "I02" to "Mobiliario y equipo de oficina", "I08" to "Otra maquinaria y equipo", "S01" to "Sin efectos fiscales",
     )
-    val METODOS_SAT = listOf("PUE" to "Pago en una sola exhibición", "PPD" to "Pago en parcialidades")
+    val METODOS_SAT = listOf("PUE" to "Pago en una sola exhibición", "PPD" to "Pago en parcialidades o diferido")
+
+    /** PUE es para lo que se cobra en el mes de la factura: con vencimiento después se avisa, sin cambiarlo por la persona. */
+    fun avisoDePue(metodo: String, emision: String, vencimiento: String): String? {
+        val vence = vencimiento.take(7)
+        if (metodo != "PUE" || emision.length < 7 || vence.length < 7 || vence <= emision.take(7)) return null
+        return "Vence después del mes de la factura. Si te van a pagar hasta entonces, elige «Pago en parcialidades o diferido»."
+    }
+
     val FORMAS_SAT = listOf("03" to "Transferencia", "01" to "Efectivo", "02" to "Cheque", "04" to "Tarjeta de crédito", "28" to "Tarjeta de débito")
     val METODOS_DE_PAGO = listOf("SPEI" to "SPEI / Transferencia", "CASH" to "Efectivo", "CHECK" to "Cheque", "CARD" to "Tarjeta")
     val IVAS = listOf("16" to "16 %", "8" to "8 % (frontera)", "0" to "0 %")

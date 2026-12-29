@@ -97,10 +97,10 @@ object ViaticoCadenaRules {
         return if (v.estatus == "Pendiente" && espera !in listOf("", "Project manager", "Dirección")) primerNombre(espera) else ""
     }
 
-    /** Con quién está uno por autorizar: «Con project manager», «Con dirección» o «Con Paula». */
+    /** Con quién está uno por autorizar: «Con encargado de proyectos», «Con dirección» o «Con Paula». */
     fun conQuien(v: ViaticoDto): String =
         if (firmas(v.approvalTrail).isNotEmpty() || v.puedeDecidir?.espera == "Dirección") "Con dirección"
-        else "Con " + arquitectoQueFalta(v).ifEmpty { "project manager" }
+        else "Con " + arquitectoQueFalta(v).ifEmpty { "encargado de proyectos" }
 
     fun cadena(v: ViaticoDto): List<Paso> {
         val st = v.estatus ?: "Pendiente"
@@ -115,7 +115,7 @@ object ViaticoCadenaRules {
         val quien = primerNombre(v.usuario?.nombre)
         val base = listOf(
             "pidio" to (if (quien.isNotEmpty()) "Lo pidió $quien" else "Solicitud"),
-            "coordinacion" to primerNombre(firmas.getOrNull(0)).ifEmpty { arquitectoQueFalta(v) }.ifEmpty { "Project manager" },
+            "coordinacion" to primerNombre(firmas.getOrNull(0)).ifEmpty { arquitectoQueFalta(v) }.ifEmpty { "Encargado de proyectos" },
             "direccion" to primerNombre(firmas.getOrNull(1)).ifEmpty { "Dirección" },
             "deposito" to "Depósito",
             "comprobacion" to "Tickets",

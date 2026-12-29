@@ -337,7 +337,7 @@ private fun HojaConteo(id: Long, estado: ConteoAlmacenEstado, vm: ConteoAlmacenV
             estado.errorAlAbrir != null -> NxErrorBlock(estado.errorAlAbrir, onRetry = { vm.abrir(id) })
             abierto -> {
                 if (estado.items.size > 6) {
-                    NxSearchField(value = consulta, onValueChange = { consulta = it }, placeholder = "Buscar por producto o SKU")
+                    NxSearchField(value = consulta, onValueChange = { consulta = it }, placeholder = "Buscar por producto o clave")
                 }
                 val q = consulta.trim().lowercase()
                 val filas = estado.items.filter { r ->

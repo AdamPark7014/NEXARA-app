@@ -68,7 +68,7 @@ final class PasosViaticosTests: XCTestCase {
         XCTAssertEqual(pasos[1].cuantos, 2)
         XCTAssertEqual(pasos[1].centavos, 90_000)
         XCTAssertEqual(pasos[1].detalle, "Te tocan 2")
-        XCTAssertEqual(pasos[0].detalle, "Project manager y luego Dirección")
+        XCTAssertEqual(pasos[0].detalle, "Encargado de proyectos y luego Dirección")
         XCTAssertEqual(Rules.inicial(pasos), .depositar)
         XCTAssertNil(Rules.inicial(Rules.resumen(lista, tecnico)))
         XCTAssertEqual(Rules.enPaso(lista, .depositar, gestora).map(\.id), [2, 3])

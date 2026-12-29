@@ -173,6 +173,9 @@ struct NuevaFacturaView: View {
             CampoDelineado(etiqueta: "Tipo de cambio del DOF (pesos por \(modelo.borrador.moneda))", texto: tipoCambio, teclado: .decimalPad)
         }
         OpcionesDeFactura(titulo: "Cómo se paga", opciones: R.metodosSat, elegida: modelo.borrador.metodo) { modelo.borrador.metodo = $0 }
+        if let aviso = R.avisoDePue(metodo: modelo.borrador.metodo, emision: modelo.borrador.emision, vencimiento: modelo.borrador.vencimiento) {
+            NotaDeFactura(texto: aviso)
+        }
         if modelo.borrador.metodo == "PUE" {
             OpcionesDeFactura(titulo: "Forma de pago", opciones: R.formasSat, elegida: modelo.borrador.forma) { modelo.borrador.forma = $0 }
         } else {

@@ -929,7 +929,7 @@ struct EvidenceCaptureFlowView: View {
                     }
                 }
             }
-            if !deEscritorio {
+            if !deEscritorio, dockHost == nil {
                 Text("\(confirmedPhotoURLs.count) de \(photoRequired) fotos")
                     .font(NxFont.fijo(size: 12, weight: .semibold))
                     .foregroundStyle(confirmedPhotoURLs.count >= photoRequired ? NxColors.successText : NxColors.muted)

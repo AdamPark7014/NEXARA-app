@@ -221,10 +221,10 @@ class InicioV2RulesTest {
         assertEquals("Sin actividad · 1 h 20 min", equipo.excepciones.first().let { InicioV2Rules.detalleExcepcion(it.motivo, it.detalle) })
         assertEquals(listOf(3L), InicioV2Rules.sinEntrada(equipo).map { it.id })
         assertEquals(listOf(4L), equipo.vanBien.map { it.id })
-        assertEquals("Los 6 que van bien", InicioV2Rules.textoVanBien(6))
-        assertEquals("1 va bien", InicioV2Rules.textoVanBien(1))
+        assertEquals("6 sin actividades atrasadas", InicioV2Rules.textoVanBien(6))
+        assertEquals("1 sin actividades atrasadas", InicioV2Rules.textoVanBien(1))
         assertEquals("1 sin entrada", InicioV2Rules.textoSinEntrada(1))
-        assertEquals("Nadie necesita atención ahora", InicioV2Rules.encabezadoEquipo(equipo.copy(excepciones = emptyList())))
+        assertEquals("Nadie atrasado ni sin actividad", InicioV2Rules.encabezadoEquipo(equipo.copy(excepciones = emptyList())))
         assertEquals("Nadie en jornada ahora", InicioV2Rules.encabezadoEquipo(InicioV2Rules.EquipoExcepcion(emptyList(), emptyList(), 17)))
     }
 

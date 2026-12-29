@@ -2,6 +2,7 @@ import SwiftUI
 
 /// «¿Qué sigue?» y Mis pendientes (Velocidad Core, Ola 6): en Mi día, cuando no traes nada corriendo.
 /// «Empezar» crea la actividad a tu nombre y arranca el reloj, sin escribir nada.
+@MainActor
 struct QueSigueSection: View {
     let onOpenActivity: (Int) -> Void
     let onOpenActividades: () -> Void
@@ -20,7 +21,18 @@ struct QueSigueSection: View {
     /// Si pintó algo que ya debe: quien la llama no dice encima que está al día.
     var onHay: ((Bool) -> Void)? = nil
 
-    @State private var datos: QueSigueRespuesta?
+    @State private var leidos: QueSigueRespuesta?
+    /// Lo que Inicio pidió antes de pintarse y de quién es: la tarjeta sale con lo demás y no empuja al llegar.
+    private static var previa: (quien: String, datos: QueSigueRespuesta)?
+    static func precargar() async {
+        guard let quien = SessionStore.shared.currentUser?.id, let q = try? await QueSigueRepository.shared.queSigue() else { return }
+        previa = (quien, q)
+    }
+    private var datos: QueSigueRespuesta? {
+        if let leidos { return leidos }
+        guard let previa = Self.previa, previa.quien == SessionStore.shared.currentUser?.id else { return nil }
+        return previa.datos
+    }
     @State private var pendientes: [PendientePersonal] = []
     @State private var texto = ""
     @State private var ocupado = false
@@ -61,7 +73,7 @@ struct QueSigueSection: View {
     private func recargar() async {
         // Sin red o con una API vieja, esta parte no estorba: el resto de Mi día sigue.
         guard let q = try? await QueSigueRepository.shared.queSigue() else { return }
-        datos = q
+        leidos = q
         if let p = try? await QueSigueRepository.shared.pendientes() { pendientes = p }
     }
 

@@ -729,7 +729,7 @@ internal fun AltaPorCodigo(
         OutlinedTextField(
             value = sku,
             onValueChange = { sku = it.take(60) },
-            label = { Text("Clave / SKU (opcional, se genera sola)") },
+            label = { Text("Clave (opcional, se genera sola)") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )

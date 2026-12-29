@@ -42,7 +42,7 @@ const cuando = new Intl.DateTimeFormat("es-MX", { timeZone: "America/Mexico_City
 function queSigue(v: ViaticoDetalle): string {
   if (v.estatus === "Rechazado") return "Se rechazó.";
   const paso = pasosDe(v)[0];
-  if (paso === "autorizar") return `Está con ${conQuienEsta(v).replace("project manager", "el project manager")}.`;
+  if (paso === "autorizar") return `Está con ${conQuienEsta(v).replace("encargado de proyectos", "el encargado de proyectos")}.`;
   if (paso === "depositar") return "Aprobado: administración hace el depósito.";
   if (paso === "comprobar") return `Depositado: ${v.usuario?.nombre?.split(" ")[0] || "quien gastó"} sube sus tickets.`;
   if (paso === "revisar") return "Ya subió sus tickets: administración los revisa.";

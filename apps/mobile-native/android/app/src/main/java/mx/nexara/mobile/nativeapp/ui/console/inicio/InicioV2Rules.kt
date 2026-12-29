@@ -206,8 +206,8 @@ object InicioV2Rules {
     /** «3 sin entrada» / «1 sin entrada». */
     fun textoSinEntrada(cuantos: Int): String = "$cuantos sin entrada"
 
-    /** «Los 6 que van bien» / «1 va bien». */
-    fun textoVanBien(cuantos: Int): String = if (cuantos == 1) "1 va bien" else "Los $cuantos que van bien"
+    /** «6 sin actividades atrasadas»: solo mira actividades. «Van bien» se contradecía con los retardos de Nómina. */
+    fun textoVanBien(cuantos: Int): String = "$cuantos sin actividades atrasadas"
 
     /** Lo que cuenta de alguien sin actividad: cuánto lleva así («1 h 20 min») o, sin ese dato, su entrada. */
     fun detalleSinNada(minutos: Long?, entrada: String?): String? =
@@ -230,7 +230,7 @@ object InicioV2Rules {
 
     /** Solo habla de hoy: «Todo el equipo va bien» salía en domingo, con nadie en jornada y el índice en 49 (27-12). */
     fun encabezadoEquipo(e: EquipoExcepcion): String = when (e.excepciones.size) {
-        0 -> if (e.vanBien.isEmpty()) "Nadie en jornada ahora" else "Nadie necesita atención ahora"
+        0 -> if (e.vanBien.isEmpty()) "Nadie en jornada ahora" else "Nadie atrasado ni sin actividad"
         1 -> "1 necesita atención"
         else -> "${e.excepciones.size} necesitan atención"
     }

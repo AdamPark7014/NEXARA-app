@@ -89,7 +89,7 @@ enum ActividadesListaReglas {
             }
             return Linea(texto: "\(cabeza) · \(ActividadesEquipo.queHace(user))", tono: .danger)
         case .trabajando:
-            let abierta = user.openActivities?.first
+            let abierta = ActividadesEquipo.vigente(user)
             let lugar = ActividadesTexto.limpio(abierta?.cliente) ?? ActividadesTexto.limpio(abierta?.proyecto)
             let texto = [lugar, ActividadesEquipo.queHace(user)].compactMap { $0 }.joined(separator: " · ")
             if (user.enCorreccion ?? 0) > 0 { return Linea(texto: "Corrigiendo · \(texto)", tono: .warning) }
@@ -119,7 +119,7 @@ enum ActividadesListaReglas {
     static func esperaRevision(_ user: TeamBoardUser) -> Bool {
         let abiertas = user.openActivities ?? []
         guard ActividadesEquipo.aro(user.status) == .trabajando, !abiertas.isEmpty, (user.enCorreccion ?? 0) == 0 else { return false }
-        return abiertas.allSatisfy { $0.enCurso != true && $0.enPausa != true && ($0.estatus ?? "").lowercased().contains("validar") }
+        return abiertas.allSatisfy(ActividadesEquipo.entregada)
     }
 
     /// Ya se la asignaron, pero nadie la ha iniciado: no está «trabajando».
@@ -130,7 +130,7 @@ enum ActividadesListaReglas {
 
     /// Lo de la derecha de quien trabaja: «50 %», «en pausa» o «en curso»; nil si no hay dato.
     static func avance(_ user: TeamBoardUser) -> String? {
-        guard let abierta = user.openActivities?.first else { return nil }
+        guard let abierta = ActividadesEquipo.vigente(user) else { return nil }
         if abierta.enPausa == true { return "en pausa" }
         // «100 %» de algo que aún puede regresar no dice nada: su línea ya dice «En revisión».
         if esperaRevision(user) { return nil }

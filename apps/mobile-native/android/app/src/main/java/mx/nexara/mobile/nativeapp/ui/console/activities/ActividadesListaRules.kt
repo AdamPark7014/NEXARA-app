@@ -99,7 +99,7 @@ object ActividadesListaRules {
             Linea("Atrasada$tarde · ${EquipoEstado.queHace(user)}", NxTone.Danger)
         }
         EquipoAro.TRABAJANDO -> {
-            val abierta = user.openActivities.orEmpty().firstOrNull()
+            val abierta = EquipoEstado.vigente(user)
             val lugar = abierta?.cliente?.trim()?.takeIf { it.isNotEmpty() } ?: abierta?.proyecto?.trim()?.takeIf { it.isNotEmpty() }
             val texto = listOfNotNull(lugar, EquipoEstado.queHace(user)).joinToString(" · ")
             if ((user.enCorreccion ?: 0) > 0) Linea("Corrigiendo · $texto", NxTone.Warning) else Linea(
@@ -122,7 +122,7 @@ object ActividadesListaRules {
     fun esperaRevision(user: TeamBoardUserDto): Boolean {
         val abiertas = user.openActivities.orEmpty()
         return EquipoEstado.aro(user.status) == EquipoAro.TRABAJANDO && abiertas.isNotEmpty() && (user.enCorreccion ?: 0) == 0 &&
-            abiertas.all { it.enCurso != true && it.enPausa != true && it.estatus.orEmpty().contains("validar", ignoreCase = true) }
+            abiertas.all(EquipoEstado::entregada)
     }
 
     /** Ya se la asignaron, pero nadie la ha iniciado: no está «trabajando». */
@@ -131,7 +131,7 @@ object ActividadesListaRules {
 
     /** Lo de la derecha de quien trabaja: «50 %», «en pausa» o «en curso»; `null` si no hay dato. */
     fun avance(user: TeamBoardUserDto): String? {
-        val abierta = user.openActivities.orEmpty().firstOrNull() ?: return null
+        val abierta = EquipoEstado.vigente(user) ?: return null
         if (abierta.enPausa == true) return "en pausa"
         // «100 %» de algo que aún puede regresar no dice nada: su línea ya dice «En revisión».
         if (esperaRevision(user)) return null

@@ -76,5 +76,11 @@ final class ActividadesListaReglasTests: XCTestCase {
         XCTAssertEqual(g.trabajando.map(\.id), [1])
         XCTAssertEqual(g.demas.map(\.id), [4, 5, 7])
         XCTAssertEqual(g.demas.last.map { Reglas.persona($0, ahora: ahora).texto }, "En revisión · Rack")
+        // Entregó una y le falta empezar la otra: no está trabajando en la entregada.
+        let mixta = try persona(8, "activo", ["entradaHoyAt": entrada, "openActivities": [
+            ["id": 8, "titulo": "Rack", "estatus": "Por Validar", "progressPct": 100], ["id": 9, "titulo": "Grabador", "estatus": "Pendiente"],
+        ]])
+        XCTAssertTrue(Reglas.porEmpezar(mixta))
+        XCTAssertEqual(Reglas.persona(mixta, ahora: ahora).texto, "Por empezar · Grabador")
     }
 }

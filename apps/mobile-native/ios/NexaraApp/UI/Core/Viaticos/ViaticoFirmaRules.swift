@@ -10,7 +10,7 @@ enum ViaticoFirmaRules {
     static let topeProjectManager: Double = 5_000
 
     /// Las mismas palabras que la web (`gestion-viaticos`).
-    static let loAutorizaDireccion = "Lo autorizan project manager y dirección"
+    static let loAutorizaDireccion = "Lo autorizan el encargado de proyectos y dirección"
 
     /// `rol` nil = super admin, que firma cualquier paso. Lo asignado (origen `ASIGNACION`) no lo aprueba quien lo
     /// asignó, salvo dirección.

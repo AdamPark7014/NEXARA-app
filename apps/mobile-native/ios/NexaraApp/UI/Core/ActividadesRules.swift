@@ -764,9 +764,20 @@ enum ActividadesEquipo {
             .joined(separator: " · ")
     }
 
+    /// Ya la mandó completa y espera a su jefe.
+    static func entregada(_ a: TeamBoardOpenActivity) -> Bool {
+        a.enCurso != true && a.enPausa != true && ((a.estatus ?? "").lowercased().contains("validar") || (a.progressPct ?? 0) >= 100)
+    }
+
+    /// En lo que está: la primera que no ha entregado; si ya entregó todas, la primera.
+    static func vigente(_ user: TeamBoardUser) -> TeamBoardOpenActivity? {
+        let abiertas = user.openActivities ?? []
+        return abiertas.first { !entregada($0) } ?? abiertas.first
+    }
+
     /// Primer renglón de la tarjeta: qué está haciendo esa persona.
     static func queHace(_ user: TeamBoardUser) -> String {
-        if let t = ActividadesTexto.limpio(user.openActivities?.first?.titulo) { return t }
+        if let t = ActividadesTexto.limpio(vigente(user)?.titulo) { return t }
         if let t = ActividadesTexto.limpio(user.currentActivity?.titulo) { return t }
         if let t = ActividadesTexto.limpio(user.lastFinished?.titulo) { return "Última: \(t)" }
         return "Sin actividad asignada"

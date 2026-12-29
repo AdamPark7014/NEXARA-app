@@ -102,7 +102,7 @@ struct NuevoViaticoView: View {
                     NxErrorBlock(message: error)
                 }
 
-                Text("Lo autorizan project manager y dirección. Sin señal, se guarda y se manda solo.")
+                Text("Lo autorizan el encargado de proyectos y dirección. Sin señal, se guarda y se manda solo.")
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)

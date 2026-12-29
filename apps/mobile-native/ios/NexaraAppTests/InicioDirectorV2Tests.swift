@@ -433,8 +433,8 @@ final class InicioDirectorV2Tests: XCTestCase {
         XCTAssertEqual(InicioV2Rules.nombreCorto("Diego"), "Diego")
         XCTAssertEqual(InicioV2Rules.nombreCorto("   "), "Sin nombre")
         XCTAssertEqual(InicioV2Rules.nombreCorto(nil), "Sin nombre")
-        XCTAssertEqual(InicioV2Rules.textoVanBien(6), "Los 6 que van bien")
-        XCTAssertEqual(InicioV2Rules.textoVanBien(1), "1 va bien")
+        XCTAssertEqual(InicioV2Rules.textoVanBien(6), "6 sin actividades atrasadas")
+        XCTAssertEqual(InicioV2Rules.textoVanBien(1), "1 sin actividades atrasadas")
     }
 
     // MARK: Dinero

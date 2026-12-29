@@ -1195,7 +1195,8 @@ fun EvidenceCaptureFlow(
                             )
                         }
                     }
-                    if (!deEscritorio && drafts.size < photoRequired) {
+                    // Con el pie a la vista, él dice cuántas faltan.
+                    if (dockHost == null && !deEscritorio && drafts.size < photoRequired) {
                         Text(
                             if (photoRequired - drafts.size == 1) "Falta 1 foto." else "Faltan ${photoRequired - drafts.size} fotos.",
                             fontSize = 13.sp,

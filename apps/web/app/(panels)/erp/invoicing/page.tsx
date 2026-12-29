@@ -1093,10 +1093,10 @@ export default function InvoicingPage() {
               <option value="S01">S01 — Sin efectos fiscales</option>
             </Select>
           </Field>
-          <Field label="Método de pago SAT" hint="PPD obliga a timbrar un complemento por cada pago recibido.">
+          <Field label="Método de pago SAT" hint={form.satPaymentMethod === "PUE" && form.dueDate.slice(0, 7) > form.issueDate.slice(0, 7) ? "Vence después del mes de la factura. Si te van a pagar hasta entonces, elige PPD." : "PPD obliga a timbrar un complemento por cada pago recibido."}>
             <Select value={form.satPaymentMethod} onChange={(e) => setForm((f) => ({ ...f, satPaymentMethod: e.target.value as "PUE" | "PPD" }))}>
               <option value="PUE">PUE — Pago en una sola exhibición</option>
-              <option value="PPD">PPD — Pago en parcialidades (requiere complemento)</option>
+              <option value="PPD">PPD — Pago en parcialidades o diferido (requiere complemento)</option>
             </Select>
           </Field>
           <Field label="Forma de pago" hint={form.satPaymentMethod === "PPD" ? "En PPD va por definir: se indica en cada pago." : "Cómo pagó el cliente."}>

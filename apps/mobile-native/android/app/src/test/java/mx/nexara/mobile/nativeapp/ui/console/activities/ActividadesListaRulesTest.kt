@@ -95,6 +95,15 @@ class ActividadesListaRulesTest {
         assertEquals(listOf(7L, 4L, 5L), g.demas.map { it.id })
         assertEquals("En revisión · Rack", ActividadesListaRules.persona(g.demas.first(), ahora).texto)
         assertNull(ActividadesListaRules.avance(g.demas.first()))
+        // Entregó una y le falta empezar la otra: no está trabajando en la entregada.
+        val mixta = persona(8, "activo", entrada).copy(
+            openActivities = listOf(
+                TeamBoardOpenActivityDto(id = 8, titulo = "Rack", estatus = "Por Validar", progressPct = 100.0),
+                TeamBoardOpenActivityDto(id = 9, titulo = "Grabador", estatus = "Pendiente"),
+            ),
+        )
+        assertTrue(ActividadesListaRules.porEmpezar(mixta))
+        assertEquals("Por empezar · Grabador", ActividadesListaRules.persona(mixta, ahora).texto)
     }
 
     @Test

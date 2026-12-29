@@ -42,5 +42,5 @@ object ViaticoFirmaRules {
     fun puedeAsignar(administra: Boolean, rol: String?): Boolean = administra && rol?.trim()?.lowercase() != "arquitecto"
 
     /** Las mismas palabras que la web (`gestion-viaticos`). */
-    const val LO_AUTORIZA_DIRECCION = "Lo autorizan project manager y dirección"
+    const val LO_AUTORIZA_DIRECCION = "Lo autorizan el encargado de proyectos y dirección"
 }

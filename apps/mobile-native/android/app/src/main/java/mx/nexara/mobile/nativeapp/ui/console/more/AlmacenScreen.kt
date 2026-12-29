@@ -441,7 +441,7 @@ fun AlmacenScreen(
                         NxSearchField(
                             value = consulta,
                             onValueChange = vm::buscar,
-                            placeholder = "Buscar por producto, SKU o almacén",
+                            placeholder = "Buscar por producto, clave o almacén",
                         )
                     }
                 }

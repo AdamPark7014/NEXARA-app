@@ -178,7 +178,10 @@ enum FlotillaRules {
         if let conductor = v.conductor?.nombre, !conductor.isEmpty {
             return EstadoMostrado(texto: textoEnUso, tono: .marca)
         }
-        if v.apartadaPara?.isEmpty == false { return EstadoMostrado(texto: "Por recoger", tono: .info) }
+        if v.apartadaPara?.isEmpty == false {
+            if sinRecoger(inicio: PrestamosReglas.instante(v.apartadaDesde), ahora: NxClock.now) { return EstadoMostrado(texto: "Sin recoger", tono: .aviso) }
+            return EstadoMostrado(texto: "Por recoger", tono: .info)
+        }
         if v.pedidaPor?.isEmpty == false { return EstadoMostrado(texto: "Por aprobar", tono: .aviso) }
         if v.disponible { return EstadoMostrado(texto: textoDisponible, tono: .neutro) }
         let crudo = v.estatus.trimmingCharacters(in: .whitespacesAndNewlines)

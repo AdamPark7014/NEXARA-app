@@ -71,6 +71,8 @@ struct InicioView: View {
     @State private var enCola = 0
     /// Sube con cada recarga para que el Inicio de dirección vuelva a pedir lo suyo.
     @State private var refreshToken = 0
+    /// Ya contestó lo primero (actividades, jornada y lo que decide) o pasaron 2.5 s: cada respuesta empujaba lo de abajo.
+    @State private var listo = false
     /// La app pasó por segundo plano: al volver al frente se relee. Pasar por `inactive` solamente (Centro de control,
     /// Face ID, una alerta del sistema) no recarga: antes cada una disparaba todas las consultas de Inicio otra vez.
     @State private var volvioDelFondo = false
@@ -131,6 +133,9 @@ struct InicioView: View {
                 // Festivo (mockup aprobado el 29-10): si descansa, la banda sustituye a la jornada (ese
                 // día no se checa); si le toca, la tarjeta del horario lleva el botón de entrada.
                 let festivo = festivoDeHoy
+                if !esDireccion, tieneActividades, !listo {
+                    InicioTecnicoEsqueleto()
+                } else {
                 if festivo == .descansa, let festivos = store.festivos {
                     FestivoDescansaContenido(festivos: festivos)
                 } else if muestraJornada && !jornadaSabida {
@@ -158,6 +163,7 @@ struct InicioView: View {
                     actividades
                 }
                 if !esDireccion { vertientes }
+                }
             }
             .padding(.horizontal, NxSpacing.screenH)
             .padding(.bottom, NxSpacing.xl)
@@ -326,11 +332,12 @@ struct InicioView: View {
     private var loQueEspera: some View {
         VStack(alignment: .leading, spacing: 0) {
             teTocaDecidir
-            if store.actual != nil || hayQueDecidir, store.data != nil, QueSigueRules.mostrar(algoCorriendo: store.open.contains { $0.enCurso == true }) {
+            if store.actual != nil || hayQueDecidir, store.data != nil {
                 QueSigueSection(
                     onOpenActivity: { onOpenActivity($0, nil) },
                     onOpenActividades: onOpenActividades,
-                    hayAgenda: !store.siguientes.isEmpty,
+                    // Con el reloj andando solo queda lo que ya debe: al iniciar desaparecía el viático por comprobar.
+                    hayAgenda: !store.siguientes.isEmpty || store.open.contains { $0.enCurso == true },
                     actualId: store.actual?.id,
                     modulos: extras,
                     onAbrirModulo: { modulo in
@@ -585,9 +592,29 @@ struct InicioView: View {
         let porDecidir = Task { await modeloDecidir.refrescar() }
         // Dirección: su tablero lo pide `InicioDirectorModelo` (con el `refreshToken` de arriba); aquí no se repite.
         // Sus propias actividades sí: si su puesto no las lleva, el 403 las deja fuera.
-        await store.load(enabled: tieneActividades)
+        // La primera vez todo va a la par y se enseña junto.
+        let jornada = attendance
+        let miJornada: Task<Void, Never>? = tieneAsistencia ? Task { await jornada.loadMine() } : nil
+        if !listo, !esDireccion {
+            let tope = Task {
+                try? await Task.sleep(nanoseconds: 2_500_000_000)
+                if !Task.isCancelled { listo = true }
+            }
+            let modeloLugar = miLugar
+            let lugar = Task { await modeloLugar.precargar() }
+            let pendiente = Task { await QueSigueSection.precargar() }
+            await store.load(enabled: tieneActividades)
+            await miJornada?.value
+            await porDecidir.value
+            await lugar.value
+            await pendiente.value
+            tope.cancel()
+            listo = true
+        } else {
+            await store.load(enabled: tieneActividades)
+        }
         if tieneAsistencia {
-            await attendance.loadMine()
+            await miJornada?.value
             await ShiftGpsTracker.shared.resumeIfNeeded()
         }
         await festivos.value

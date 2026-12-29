@@ -755,7 +755,7 @@ struct AltaPorCodigoVista: View {
             multilinea: true
         )
         CampoDelineadoDeEscaneo(
-            etiqueta: "Clave / SKU (opcional, se genera sola)",
+            etiqueta: "Clave (opcional, se genera sola)",
             texto: $sku,
             maxLargo: 60,
             teclado: .asciiCapable

@@ -431,15 +431,15 @@ enum InicioV2Rules {
     /// Solo habla de hoy: «Todo el equipo va bien» salía en domingo, con nadie en jornada y el índice en 49 (27-12).
     static func encabezadoEquipo(_ equipo: EquipoExcepcion) -> String {
         switch equipo.excepciones.count {
-        case 0: return equipo.vanBien.isEmpty ? "Nadie en jornada ahora" : "Nadie necesita atención ahora"
+        case 0: return equipo.vanBien.isEmpty ? "Nadie en jornada ahora" : "Nadie atrasado ni sin actividad"
         case 1: return "1 necesita atención"
         default: return "\(equipo.excepciones.count) necesitan atención"
         }
     }
 
-    /// «Los 6 que van bien» / «1 va bien».
+    /// «6 sin actividades atrasadas»: solo mira actividades. «Van bien» se contradecía con los retardos de Nómina.
     static func textoVanBien(_ cuantos: Int) -> String {
-        cuantos == 1 ? "1 va bien" : "Los \(cuantos) que van bien"
+        "\(cuantos) sin actividades atrasadas"
     }
 
     /// Nombre y primer apellido; «Sin nombre» si no hay.

@@ -717,7 +717,7 @@ struct TeamMemberDetailView: View {
                 hint: p.clockInAt != nil ? "Entrada registrada" : "Sin registro"
             )
             ActPersonStat(
-                label: "Tiempo en sitio",
+                label: "En jornada",
                 value: ActividadesTexto.minutosPizarra(p.workedMinutes),
                 hint: "Desde la entrada"
             )

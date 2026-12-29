@@ -97,6 +97,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxRenglonAbierto
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 
 /** La persona abierta: su cuenta se carga aparte y su error no tapa la lista. */
@@ -642,6 +643,11 @@ private fun Cuenta(ui: PersonaPeriodoUi, d: PersonaPeriodoDto, cuenta: FormaDeCu
     }
 
     if (cuenta.ajustando) {
+        // Arriba y chico: al final quedaba cortado bajo «Registrar pago».
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Ajuste", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = NxColors.Slate)
+            NxTextButton("Quitar ajuste", onClick = { cuenta.ajustando = false }, enabled = libre)
+        }
         NxSegmented(
             options = listOf("Sumar", "Restar"),
             selectedIndex = if (cuenta.resta) 1 else 0,
@@ -651,7 +657,6 @@ private fun Cuenta(ui: PersonaPeriodoUi, d: PersonaPeriodoDto, cuenta: FormaDeCu
         CampoImporte(valor = cuenta.importe, onValorChange = { cuenta.importe = it }, label = "¿Cuánto?", enabled = libre)
         NxFormTextField(value = cuenta.motivo, onValueChange = { cuenta.motivo = it.take(300) }, label = "Motivo del ajuste", imeAction = ImeAction.Done)
         Text("Se guarda al registrar el pago.", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
-        NxSecondaryButton("Quitar ajuste", onClick = { cuenta.ajustando = false }, enabled = libre, modifier = Modifier.fillMaxWidth())
     } else {
         NxSecondaryButton("Agregar un ajuste", onClick = { cuenta.ajustando = true }, enabled = libre, icon = Icons.Outlined.Add, modifier = Modifier.fillMaxWidth())
     }

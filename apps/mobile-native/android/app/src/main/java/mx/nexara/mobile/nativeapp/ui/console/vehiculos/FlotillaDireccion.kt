@@ -583,6 +583,7 @@ private fun FilaVehiculo(v: VehiculoFlotaDto, delMes: VehiculoDelMesDto?, separa
         servicio?.estado == "PRONTO" -> "Servicio pronto" to NxTone.Warning
         FlotillaRules.atraso(v) != null -> FlotillaRules.atraso(v)!! to NxTone.Warning
         !v.conductor?.nombre.isNullOrBlank() -> "En uso" to NxTone.Brand
+        !v.apartadaPara.isNullOrBlank() && FlotillaRules.sinRecoger(PrestamosRules.instante(v.apartadaDesde), NxReloj.ahora()) -> "Sin recoger" to NxTone.Warning
         !v.apartadaPara.isNullOrBlank() -> "Por recoger" to NxTone.Info
         !v.pedidaPor.isNullOrBlank() -> "Por aprobar" to NxTone.Warning
         else -> "Disponible" to NxTone.Neutral

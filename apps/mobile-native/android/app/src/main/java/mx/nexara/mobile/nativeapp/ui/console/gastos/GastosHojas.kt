@@ -153,6 +153,20 @@ internal fun HojaDeGasto(
         // Fijo abajo: dentro de la ficha quedaba escondido bajo el comprobante.
         etiquetaDestructiva = if (decide && !pidiendoMotivo && GastosRules.puedeAutorizar(gasto)) "Rechazar" else null,
         onDestructiva = { if (!enviando) pidiendoMotivo = true },
+        // Lo mío sin revisar se corrige o se retira desde aquí. Fijo abajo: tras el comprobante, «Editar» salía cortado.
+        pie = if (puedeCancelarOEditar && id != null && etiqueta == null) {
+            {
+                NxAccionesSolicitudPropia(
+                    puedeEditar = true,
+                    puedeCancelar = true,
+                    enviando = enviando,
+                    onEditar = onEditar,
+                    onCancelar = onCancelarSolicitud,
+                )
+            }
+        } else {
+            null
+        },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
@@ -263,8 +277,7 @@ internal fun HojaDeGasto(
             errorPropio?.let { Text(it, modifier = Modifier.nxSeVe(it), fontSize = 13.sp, color = NxColors.DangerText) }
         }
 
-        // Lo mío sin revisar: se corrige o se retira desde aquí (no hace falta la computadora).
-        if (puedeCancelarOEditar && id != null) {
+        if (puedeCancelarOEditar && id != null && etiqueta != null) {
             NxAccionesSolicitudPropia(
                 puedeEditar = true,
                 puedeCancelar = true,

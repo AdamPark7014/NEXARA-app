@@ -261,7 +261,15 @@ enum FacturasReglas {
         ("G03", "Gastos en general"), ("I04", "Equipo de cómputo"), ("G01", "Adquisición de mercancías"), ("I01", "Construcciones"),
         ("I02", "Mobiliario y equipo de oficina"), ("I08", "Otra maquinaria y equipo"), ("S01", "Sin efectos fiscales"),
     ]
-    static let metodosSat: [Opcion] = [("PUE", "Pago en una sola exhibición"), ("PPD", "Pago en parcialidades")]
+    static let metodosSat: [Opcion] = [("PUE", "Pago en una sola exhibición"), ("PPD", "Pago en parcialidades o diferido")]
+
+    /// PUE es para lo que se cobra en el mes de la factura: con vencimiento después se avisa, sin cambiarlo por la persona.
+    static func avisoDePue(metodo: String, emision: String, vencimiento: String) -> String? {
+        let mes = String(emision.prefix(7)), vence = String(vencimiento.prefix(7))
+        guard metodo == "PUE", mes.count == 7, vence.count == 7, vence > mes else { return nil }
+        return "Vence después del mes de la factura. Si te van a pagar hasta entonces, elige «Pago en parcialidades o diferido»."
+    }
+
     static let formasSat: [Opcion] = [
         ("03", "Transferencia"), ("01", "Efectivo"), ("02", "Cheque"), ("04", "Tarjeta de crédito"), ("28", "Tarjeta de débito"),
     ]

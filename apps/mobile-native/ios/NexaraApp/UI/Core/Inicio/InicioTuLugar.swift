@@ -30,8 +30,19 @@ final class MiLugarModelo: ObservableObject {
         return actual.periodo != periodo.rawValue
     }
 
+    /// Inicio lo pide antes de pintarse; la tarjeta no lo vuelve a pedir al aparecer.
+    private var recienLeido = false
+    func precargar() async {
+        await cargar()
+        recienLeido = datos[periodo.rawValue] != nil
+    }
+
     func cargar() async {
         guard !sinPermiso else { return }
+        if recienLeido, datos[periodo.rawValue] != nil {
+            recienLeido = false
+            return
+        }
         let pedido = periodo
         cargando = true
         defer { cargando = false }

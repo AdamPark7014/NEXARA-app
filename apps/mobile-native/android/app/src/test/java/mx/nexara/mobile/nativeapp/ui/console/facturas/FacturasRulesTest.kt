@@ -103,6 +103,14 @@ class FacturasRulesTest {
     }
 
     @Test
+    fun `avisa cuando una sola exhibicion vence despues del mes`() {
+        assertTrue(FacturasRules.avisoDePue("PUE", "2026-12-29", "2027-01-28") != null)
+        assertNull(FacturasRules.avisoDePue("PUE", "2026-12-01", "2026-12-31"))
+        assertNull(FacturasRules.avisoDePue("PPD", "2026-12-29", "2027-01-28"))
+        assertNull(FacturasRules.avisoDePue("PUE", "2026-12-29", ""))
+    }
+
+    @Test
     fun `falta el complemento solo en parcialidades`() {
         val pago = FacturaPagoDto(id = 1, amount = "100")
         assertTrue(FacturasRules.faltaComplemento(timbrada, pago))

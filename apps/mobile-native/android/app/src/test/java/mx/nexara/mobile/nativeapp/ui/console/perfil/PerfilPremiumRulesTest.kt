@@ -159,7 +159,8 @@ class PerfilPremiumRulesTest {
         assertEquals("trabajadas en el mes", n[0].pie)
         assertEquals("—", n[1].valor)
         assertEquals(0f, n[1].fraccion, 0f)
-        assertEquals("con plazo este mes", n[2].pie)
+        assertEquals("—", n[2].valor)
+        assertEquals("aún sin entregas que medir", n[2].pie)
     }
 
     @Test

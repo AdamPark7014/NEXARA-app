@@ -421,11 +421,12 @@ fun InicioScreen(
                 val destinoAhora = state.destinoAhora?.takeIf { it.actividadId == actual?.id }?.punto
                 // Lo que ya debe (la evidencia de su equipo, la unidad por recoger) va junto a lo que decide, no hasta el final.
                 val loSuyo: @Composable () -> Unit = {
-                    if (!state.isLoading && QueSigueRules.mostrar(state.esDireccion, state.open.any { it.enCurso == true })) {
+                    if (!state.isLoading && !state.esDireccion) {
                         QueSigueSection(
                             onOpenActivity = { onOpenActivity(it, null) },
                             onOpenActividades = onOpenActividades,
-                            hayAgenda = state.siguientes.isNotEmpty(),
+                            // Con el reloj andando solo queda lo que ya debe: al iniciar desaparecía el viático por comprobar.
+                            hayAgenda = state.siguientes.isNotEmpty() || state.open.any { it.enCurso == true },
                             actualId = actual?.id,
                             onAbrirModulo = onAbrirModulo,
                             modulos = extras,

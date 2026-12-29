@@ -26,7 +26,7 @@ import {
   type PlanDeActividad,
   type Sugerencia,
 } from './que-sigue.js';
-import { pagadosSinCubrir } from '../viaticos/destino-gasto.js';
+import { faltaPorComprobar, pagadosSinCubrir } from '../viaticos/destino-gasto.js';
 import { pagadoPorNomina, porDepositar, sumaPorNomina } from '../viaticos/pagado-por-nomina.js';
 import { ROLES } from '../common/rbac/roles.v2.js';
 
@@ -228,7 +228,14 @@ export class QueSigueService {
             take: 500,
             select: { entregaEstatus: true, fechaInicioAprobada: true, fechaFinAprobada: true },
           }),
-          pagadosSinCubrir(this.prisma, companyId),
+          pagadosSinCubrir(this.prisma, companyId).then((ids) =>
+            ids.length
+              ? this.prisma.viatico.findMany({
+                  where: { id: { in: ids } },
+                  select: { montoComprobado: true, montoAprobado: true, montoSolicitado: true, User: { select: { nombre: true } } },
+                })
+              : [],
+          ),
         ]);
         const fuera = prestamos.filter((p) => p.entregaEstatus === 'En uso');
         // Vencido sin recogerse ya no sale: no se le pide entregarlo.
@@ -237,7 +244,7 @@ export class QueSigueService {
           salen: salen.length,
           fuera: fuera.length,
           tarde: fuera.filter((p) => p.fechaFinAprobada && p.fechaFinAprobada < ahora).length,
-          sinComprobar: sinComprobar.length,
+          sinComprobar: sinComprobar.map((v) => ({ persona: v.User?.nombre ?? null, falta: faltaPorComprobar(v) })),
         });
       });
     }

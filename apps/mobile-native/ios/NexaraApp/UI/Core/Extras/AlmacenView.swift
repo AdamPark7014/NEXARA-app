@@ -338,7 +338,7 @@ struct AlmacenView: View {
             NxFormGroup { PedirCompraFilas(modelo: compras) }
         }
         if !opera, vista == .todo || (faltantes?.count ?? datos.bajoMinimo.count) > 6 {
-            NxSearchField(text: $consulta, placeholder: "Buscar por producto, SKU o almacén")
+            NxSearchField(text: $consulta, placeholder: "Buscar por producto, clave o almacén")
         }
 
         let filas = visibles

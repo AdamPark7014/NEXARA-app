@@ -49,7 +49,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -421,9 +423,15 @@ internal fun InicioDeCuadros(
                 val angosto = (maxWidth - 16.dp * (porFila - 1)) / porFila < InicioEscritorioRules.CUADRO_ANGOSTO.dp
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     vertientes.chunked(porFila).forEach { fila ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max)) {
+                        // Todas miden lo que la más alta ya pintada: el alto calculado antes de pintar salía corto y cortaba la última cifra.
+                        var alto by remember(fila.map { cifras(it.first.vertiente) }, leyendoCifras, angosto) { mutableStateOf(0) }
+                        val minimo = with(LocalDensity.current) { alto.toDp() }
+                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth()) {
                             fila.forEach { (cuadro, tinta) ->
-                                CuadroGrande(cuadro, tinta, cifras(cuadro.vertiente), leyendoCifras, angosto, onClick = { onVertiente(cuadro) }, modifier = Modifier.weight(1f).fillMaxHeight())
+                                CuadroGrande(
+                                    cuadro, tinta, cifras(cuadro.vertiente), leyendoCifras, angosto, onClick = { onVertiente(cuadro) },
+                                    modifier = Modifier.weight(1f).onSizeChanged { if (it.height > alto) alto = it.height }.heightIn(min = minimo),
+                                )
                             }
                             repeat(porFila - fila.size) { Spacer(Modifier.weight(1f)) }
                         }
@@ -674,7 +682,7 @@ internal fun InicioDeEscritorio(
             add(ChipDeInicio("asistencia", "${a.presentes} / ${a.total}", "con entrada", Icons.Outlined.Schedule, onClick = if (ConsoleRoutes.Attendance in tabs) onEquipo else null))
         }
         datos.porRevisar?.takeIf { it > 0 }?.let { n ->
-            add(ChipDeInicio("revisar", n.toString(), if (n == 1) "evidencia por revisar" else "evidencias por revisar", Icons.Outlined.Visibility, onClick = if (ConsoleRoutes.Activities in tabs) ({ onPestana(ConsoleRoutes.Activities) }) else null))
+            add(ChipDeInicio("revisar", n.toString(), if (n == 1) "evidencia por revisar" else "evidencias por revisar", Icons.Outlined.Visibility, onClick = aprobaciones?.let { m -> { onModulo(m) } } ?: if (ConsoleRoutes.Activities in tabs) ({ onPestana(ConsoleRoutes.Activities) }) else null))
         }
     }
     InicioDeCuadros(

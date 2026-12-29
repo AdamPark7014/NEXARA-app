@@ -43,7 +43,7 @@ struct PrestamosDeQuienGestiona: View {
             }
             // Aparte: es de toda la flotilla, no de lo prestado.
             if daMantenimiento {
-                NxAgrupada {
+                NxAgrupada(titulo: "Toda la flotilla") {
                     NxFila(
                         titulo: "Mantenimiento y papeles",
                         subtitulo: "Servicios, seguro, verificación y datos de la unidad",

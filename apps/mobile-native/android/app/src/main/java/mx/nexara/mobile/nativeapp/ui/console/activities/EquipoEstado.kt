@@ -6,6 +6,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
+import mx.nexara.mobile.nativeapp.data.api.TeamBoardOpenActivityDto
 import mx.nexara.mobile.nativeapp.data.api.TeamBoardUserDto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetric
@@ -67,9 +68,17 @@ object EquipoEstado {
             else -> false
         }
 
+    /** Ya la mandó completa y espera a su jefe. */
+    fun entregada(a: TeamBoardOpenActivityDto): Boolean = a.enCurso != true && a.enPausa != true &&
+        (a.estatus.orEmpty().contains("validar", ignoreCase = true) || (a.progressPct ?: 0.0) >= 100.0)
+
+    /** En lo que está: la primera que no ha entregado; si ya entregó todas, la primera. */
+    fun vigente(user: TeamBoardUserDto): TeamBoardOpenActivityDto? =
+        user.openActivities.orEmpty().let { abiertas -> abiertas.firstOrNull { !entregada(it) } ?: abiertas.firstOrNull() }
+
     /** Primer renglón de la tarjeta: qué está haciendo esa persona, en una línea. */
     fun queHace(user: TeamBoardUserDto): String {
-        val abierta = user.openActivities.orEmpty().firstOrNull()?.titulo?.trim()?.takeIf { it.isNotEmpty() }
+        val abierta = vigente(user)?.titulo?.trim()?.takeIf { it.isNotEmpty() }
         if (abierta != null) return abierta
         val actual = user.currentActivity?.titulo?.trim()?.takeIf { it.isNotEmpty() }
         if (actual != null) return actual

@@ -286,7 +286,7 @@ describe("los cinco pasos, en orden", () => {
     render(<ViaticosPage />);
     const pasos = await screen.findByRole("list", { name: "Pasos de un viático" });
     expect(within(pasos).getAllByRole("button").map((b) => b.textContent?.replace(/\s+/g, " ").trim())).toEqual([
-      "1Por aprobar0 Project manager y luego Dirección",
+      "1Por aprobar0 Encargado de proyectos y luego Dirección",
       "2Por depositar1$400Te toca 1",
       "3Por comprobar1$400Quien gastó sube sus tickets",
       "4Tickets por revisar0 Administración",

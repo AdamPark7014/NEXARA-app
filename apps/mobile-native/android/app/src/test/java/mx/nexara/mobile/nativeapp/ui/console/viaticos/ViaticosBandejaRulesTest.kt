@@ -61,7 +61,7 @@ class ViaticosBandejaRulesTest {
 
         val r = ViaticoCadenaRules.cadena(v.copy(estatus = "Rechazado", approvalStep = 1, approvalTrail = "no es lista"))
         assertEquals(EstadoPaso.RECHAZADO, r[2].estado)
-        assertEquals("Project manager", r[1].etiqueta)
+        assertEquals("Encargado de proyectos", r[1].etiqueta)
 
         val comprobado = ViaticoCadenaRules.cadena(v.copy(estatus = "Pagado", ticketEvidenciaUrl = "t"))
         assertEquals(EstadoPaso.HECHO, comprobado.last().estado)
@@ -72,10 +72,10 @@ class ViaticosBandejaRulesTest {
         val v = ViaticoDto(id = 1, estatus = "Pendiente", puedeDecidir = DecisionViaticoDto(espera = "Paula Rey"))
         assertEquals("Paula", ViaticoCadenaRules.cadena(v)[1].etiqueta)
         assertEquals("Con Paula", ViaticoCadenaRules.conQuien(v))
-        assertEquals("Con project manager", ViaticoCadenaRules.conQuien(v.copy(puedeDecidir = null)))
-        assertEquals("Con project manager", ViaticoCadenaRules.conQuien(v.copy(puedeDecidir = DecisionViaticoDto(espera = "Project manager"))))
+        assertEquals("Con encargado de proyectos", ViaticoCadenaRules.conQuien(v.copy(puedeDecidir = null)))
+        assertEquals("Con encargado de proyectos", ViaticoCadenaRules.conQuien(v.copy(puedeDecidir = DecisionViaticoDto(espera = "Project manager"))))
         assertEquals("Con dirección", ViaticoCadenaRules.conQuien(v.copy(puedeDecidir = DecisionViaticoDto(espera = "Dirección"))))
-        assertEquals("Project manager", ViaticoCadenaRules.cadena(v.copy(puedeDecidir = DecisionViaticoDto(espera = "Dirección")))[1].etiqueta)
+        assertEquals("Encargado de proyectos", ViaticoCadenaRules.cadena(v.copy(puedeDecidir = DecisionViaticoDto(espera = "Dirección")))[1].etiqueta)
         val firmado = v.copy(approvalTrail = listOf(mapOf("action" to "approve", "userName" to "Paula Rey")), puedeDecidir = null)
         assertEquals("Con dirección", ViaticoCadenaRules.conQuien(firmado))
     }
@@ -90,7 +90,7 @@ class ViaticosBandejaRulesTest {
         assertEquals(EstadoPaso.ACTUAL, firmado[2].estado)
         // Regresada la decisión, empieza otra vez con el project manager.
         val regresado = ViaticoCadenaRules.cadena(v.copy(approvalTrail = listOf(firma, mapOf("action" to "revert"))))
-        assertEquals("Project manager", regresado[1].etiqueta)
+        assertEquals("Encargado de proyectos", regresado[1].etiqueta)
         assertEquals(EstadoPaso.ACTUAL, regresado[1].estado)
     }
 }

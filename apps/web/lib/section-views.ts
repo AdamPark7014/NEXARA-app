@@ -1340,7 +1340,7 @@ export function getErpViaticsAdminSectionConfig(user: UserAccessInput | null | u
       title: 'Viáticos',
       subtitle: canCreate
         ? 'Asigna y revisa los viáticos del equipo, y pide los tuyos si los necesitas.'
-        : 'Cada solicitud la firman el project manager y Dirección; administración deposita y revisa los tickets.',
+        : 'Cada solicitud la firman el encargado de proyectos y Dirección; administración deposita y revisa los tickets.',
     };
   }
   // El arquitecto firma primero los de los proyectos que lleva (24-12-2026): cuáles, lo dice la API por viático.

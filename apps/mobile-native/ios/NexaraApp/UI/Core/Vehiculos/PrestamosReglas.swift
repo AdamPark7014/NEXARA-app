@@ -285,11 +285,12 @@ enum PrestamosReglas {
         }
     }
 
-    static func estado(_ v: FilaVehiculo) -> (texto: String, tono: NxTone) {
+    static func estado(_ v: FilaVehiculo, ahora: Date = NxClock.now) -> (texto: String, tono: NxTone) {
         if v.atrasado == true { return ("Va tarde", .danger) }
         if v.extension != nil { return ("Pide más tiempo", .warning) }
         if afuera(v) { return ("Prestado", .info) }
-        if v.estado == "APARTADO" { return ("Por recoger", .info) }
+        // Ya pasó su hora y la unidad sigue apartada: alguien más la puede necesitar.
+        if v.estado == "APARTADO" { return FlotillaRules.sinRecoger(inicio: instante(v.desde), ahora: ahora) ? ("Sin recoger", .warning) : ("Por recoger", .info) }
         if v.revision != nil { return ("En revisión", .warning) }
         return ("Disponible", .success)
     }
@@ -302,7 +303,7 @@ enum PrestamosReglas {
         let cuando: String
         if v.estado == "APARTADO", let sale = instante(v.desde) {
             // Todavía no lo recogen: lo que importa es cuándo sale, no cuándo regresa.
-            cuando = "sale " + momento(sale, ahora: ahora)
+            cuando = (FlotillaRules.sinRecoger(inicio: sale, ahora: ahora) ? "debía salir " : "sale ") + momento(sale, ahora: ahora)
         } else if let fin = instante(v.hasta) {
             cuando = (v.atrasado == true ? "debía regresar " : "regresa ") + momento(fin, ahora: ahora)
         } else {

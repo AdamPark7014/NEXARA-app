@@ -373,7 +373,7 @@ export function sugerenciaDeDeposito(porPagar: Array<{ id: number; persona: stri
 }
 
 /** Lo que espera a quien lleva vehículos y viáticos (coordinación administrativa): lo que sale, lo que no ha vuelto y lo que falta comprobar. */
-export function sugerenciasDeCoordinacion(d: { salen: number; fuera: number; tarde: number; sinComprobar: number }): Sugerencia[] {
+export function sugerenciasDeCoordinacion(d: { salen: number; fuera: number; tarde: number; sinComprobar: Array<{ persona: string | null; falta: number }> }): Sugerencia[] {
   const lista: Sugerencia[] = [];
   if (d.salen + d.fuera > 0) {
     const titulo = d.tarde > 0
@@ -389,9 +389,15 @@ export function sugerenciasDeCoordinacion(d: { salen: number; fuera: number; tar
     ].filter(Boolean).join(' · ') || null;
     lista.push({ clave: 'puesto:vehiculos', tipo: 'vehiculo', titulo, detalle, accion: 'abrir', href: '/erp/vehiculos', aviso: { title: titulo, message: detalle ?? 'Míralo en Vehículos.' } });
   }
-  if (d.sinComprobar > 0) {
-    const titulo = d.sinComprobar === 1 ? '1 viático por comprobar' : `${d.sinComprobar} viáticos por comprobar`;
-    lista.push({ clave: 'puesto:comprobar', tipo: 'viatico', titulo, detalle: 'Ya se depositaron y faltan tickets.', accion: 'abrir', href: '/erp/finance/viatics', aviso: { title: titulo, message: 'Ya se depositaron y faltan tickets.' } });
+  if (d.sinComprobar.length > 0) {
+    // Con nombre: «1 viático por comprobar» se leía como propio y es de otra persona.
+    const nombres = [...new Set(d.sinComprobar.map((v) => v.persona?.trim()).filter(Boolean))] as string[];
+    const falta = dinero(d.sinComprobar.reduce((s, v) => s + v.falta, 0));
+    const titulo = nombres.length === 1 ? `${nombres[0]} debe tickets` : d.sinComprobar.length === 1 ? 'Un viático sin tickets' : `${d.sinComprobar.length} viáticos sin tickets`;
+    const detalle = nombres.length > 1
+      ? `${nombres.slice(0, 2).join(nombres.length === 2 ? ' y ' : ', ')}${nombres.length > 2 ? ` y ${nombres.length - 2} más` : ''} · faltan ${falta}`
+      : `Ya se depositó · faltan ${falta}`;
+    lista.push({ clave: 'puesto:comprobar', tipo: 'viatico', titulo, detalle, accion: 'abrir', href: '/erp/finance/viatics', aviso: { title: titulo, message: detalle } });
   }
   return lista;
 }

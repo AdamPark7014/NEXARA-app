@@ -11,7 +11,7 @@ import mx.nexara.mobile.nativeapp.data.api.ViaticoDto
  */
 object PasosViaticosRules {
     enum class Paso(val titulo: String, val quien: String) {
-        AUTORIZAR("Por aprobar", "Project manager y luego Dirección"),
+        AUTORIZAR("Por aprobar", "Encargado de proyectos y luego Dirección"),
         DEPOSITAR("Por depositar", "Administración"),
         COMPROBAR("Por comprobar", "Quien gastó sube sus tickets"),
         REVISAR("Tickets por revisar", "Administración"),
