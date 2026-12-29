@@ -128,6 +128,11 @@ const dia = (v: unknown) => {
   const t = iso(v);
   return t ? new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(t)) : null;
 };
+/** «mar 22 dic»: para dar un día libre importa qué día de la semana es. */
+const diaDeSemana = (v: unknown) => {
+  const t = iso(v);
+  return t ? `${new Intl.DateTimeFormat('es-MX', { weekday: 'short', timeZone: 'UTC' }).format(new Date(t)).replace('.', '')} ${dia(t)}` : null;
+};
 const enMexico = (v: unknown, opciones: Intl.DateTimeFormatOptions) => {
   const t = iso(v);
   return t ? new Intl.DateTimeFormat('es-MX', { ...opciones, timeZone: 'America/Mexico_City' }).format(new Date(t)) : null;
@@ -245,8 +250,8 @@ export function resumenRh(tipo: string, payload: any): string {
   switch (tipo) {
     case 'VACACIONES':
     case 'PERMISO': {
-      const del = dia(p.startDate);
-      const al = dia(p.endDate);
+      const del = diaDeSemana(p.startDate);
+      const al = diaDeSemana(p.endDate);
       const dias = num(p.days);
       // Cuándo va en un solo dato: el renglón corto de Inicio enseña dos, y el segundo tiene que ser el motivo.
       const cuando = [del && al && del !== al ? `Del ${del} al ${al}` : del, p.horaDesde ? `de ${p.horaDesde} a ${p.horaHasta}` : null, dias ? `(${dias} ${dias === 1 ? 'día' : 'días'})` : null];
@@ -266,13 +271,22 @@ export function resumenRh(tipo: string, payload: any): string {
   }
 }
 
+/** Lo que falta para decidir unos días: quién más de su equipo falta esas fechas y cuántas vacaciones ha tomado en el año. */
+export function contextoDeAusencia(tipo: string, choques: string[] = [], tomadas = 0): string {
+  const quienes = choques.length > 2 ? `${choques.slice(0, 2).join(', ')} y ${choques.length - 2} más` : choques.join(' y ');
+  return juntar(
+    quienes ? `${choques.length === 1 ? 'También falta' : 'También faltan'} ${quienes}` : null,
+    tipo === 'VACACIONES' && tomadas > 0 ? `Ha tomado ${tomadas} ${tomadas === 1 ? 'día' : 'días'} de vacaciones este año` : null,
+  );
+}
+
 export function deRh(filas: any[]): GrupoExtra {
   return [
     { clave: 'rhSolicitudes', titulo: 'Permisos y cambios', importe: null, href: '/erp/approvals#personal' },
     filas.map((s) => ({
       id: s.id,
       titulo: juntar(NOMBRE_RH[s.tipo] ?? enPalabras(s.tipo), nombre(s.user)),
-      detalle: resumenRh(s.tipo, s.payload),
+      detalle: juntar(resumenRh(s.tipo, s.payload), contextoDeAusencia(s.tipo, s.choques, s.tomadas)),
       ...quien(s.user),
       monto: null,
       fecha: iso(s.createdAt),

@@ -581,6 +581,7 @@ private fun FilaVehiculo(v: VehiculoFlotaDto, delMes: VehiculoDelMesDto?, separa
     val (chip, tono) = when {
         servicio?.estado == "VENCIDO" -> "Servicio vencido" to NxTone.Danger
         servicio?.estado == "PRONTO" -> "Servicio pronto" to NxTone.Warning
+        FlotillaRules.atraso(v) != null -> FlotillaRules.atraso(v)!! to NxTone.Warning
         !v.conductor?.nombre.isNullOrBlank() -> "En uso" to NxTone.Brand
         !v.apartadaPara.isNullOrBlank() -> "Por recoger" to NxTone.Info
         !v.pedidaPor.isNullOrBlank() -> "Por aprobar" to NxTone.Warning

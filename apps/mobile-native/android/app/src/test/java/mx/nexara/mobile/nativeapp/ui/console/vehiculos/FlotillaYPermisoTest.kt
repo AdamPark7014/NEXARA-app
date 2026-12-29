@@ -141,6 +141,13 @@ class FlotillaYPermisoTest {
     @Test
     fun `dice quien trae el vehiculo`() {
         assertEquals("Lo trae Juan", FlotillaRules.quienLoTrae(VehiculoFlotaDto(conductor = ConductorRefDto(nombre = "Juan"))))
+        val ahora = java.time.Instant.parse("2026-12-29T18:00:00Z")
+        val tarde = VehiculoFlotaDto(conductor = ConductorRefDto(nombre = "Juan"), proximaDevolucion = "2026-12-29T17:00:00.000Z")
+        assertEquals("Lo trae Juan · debía regresar hoy, 11:00", FlotillaRules.quienLoTrae(tarde, ahora))
+        assertEquals("Sin regresar", FlotillaRules.atraso(tarde, ahora))
+        val apartada = VehiculoFlotaDto(apartadaPara = "Eva", apartadaDesde = "2026-12-29T17:00:00.000Z", apartadaHasta = "2026-12-29T23:00:00.000Z")
+        assertEquals("Apartada para Eva · hasta hoy, 17:00", FlotillaRules.quienLoTrae(apartada, ahora))
+        assertEquals("No la ha recogido", FlotillaRules.atraso(apartada, ahora))
         assertEquals("Libre", FlotillaRules.quienLoTrae(VehiculoFlotaDto(disponible = true)))
         assertEquals("En taller", FlotillaRules.quienLoTrae(VehiculoFlotaDto(disponible = false, estatus = "En taller")))
     }

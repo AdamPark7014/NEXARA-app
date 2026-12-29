@@ -124,6 +124,8 @@ data class VehiculoFlotaDto(
     val pedidaPorOtro: Boolean? = null,
     /** Solo en la lista de quien administra: para quién está apartada y quién la pidió. */
     val apartadaPara: String? = null,
+    val apartadaDesde: String? = null,
+    val apartadaHasta: String? = null,
     val pedidaPor: String? = null,
 )
 

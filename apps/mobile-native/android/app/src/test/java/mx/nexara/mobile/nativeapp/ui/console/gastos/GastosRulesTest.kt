@@ -462,8 +462,8 @@ class GastosRulesTest {
     /** Adam, 28-12-2026: finanzas no aprueba gastos; se le dice quién sigue y que no le toca nada. */
     @Test
     fun aQuienSoloMiraSeLeDiceQueNoLeTocaNada() {
-        assertEquals("Está esperando a que Dirección o la contadora lo apruebe. Tú no tienes que hacer nada.", GastosRules.quienSigue(gasto(estatus = "Pendiente")))
-        assertEquals("Está esperando a que Dirección o la contadora lo apruebe.", GastosRules.quienSigue(gasto(estatus = "Pendiente", ticket = null)))
+        assertEquals("Lo aprueba Dirección. Tú no tienes que hacer nada.", GastosRules.quienSigue(gasto(estatus = "Pendiente")))
+        assertEquals("Lo aprueba Dirección.", GastosRules.quienSigue(gasto(estatus = "Pendiente", ticket = null)))
         assertNull(GastosRules.quienSigue(gasto(estatus = "Pagado")))
     }
 

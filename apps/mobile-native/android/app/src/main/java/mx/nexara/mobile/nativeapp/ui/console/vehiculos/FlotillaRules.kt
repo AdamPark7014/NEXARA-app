@@ -10,6 +10,7 @@ import mx.nexara.mobile.nativeapp.data.api.RepartoMesDto
 import mx.nexara.mobile.nativeapp.data.api.SolicitudVehiculoDto
 import mx.nexara.mobile.nativeapp.data.api.VehiculoFlotaDto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 /**
  * Reglas de la vista de dirección de Vehículos — Kotlin puro. Espejo de `apps/web/lib/vehiculos-ficha.ts`
@@ -184,15 +185,27 @@ object FlotillaRules {
             .ifBlank { "Vehículo" }
 
     /** Quién lo trae, y si no, en qué está. */
-    fun quienLoTrae(v: VehiculoFlotaDto): String {
+    fun quienLoTrae(v: VehiculoFlotaDto, ahora: java.time.Instant = NxReloj.ahora()): String {
         val conductor = v.conductor?.nombre?.takeIf { it.isNotBlank() }
         return when {
-            conductor != null -> "Lo trae $conductor"
-            !v.apartadaPara.isNullOrBlank() -> "Apartada para ${v.apartadaPara}"
+            conductor != null -> "Lo trae $conductor" + PrestamosRules.instante(v.proximaDevolucion)?.let {
+                " · ${if (it.isBefore(ahora)) "debía regresar" else "regresa"} ${PrestamosRules.momento(it, ahora)}"
+            }.orEmpty()
+            !v.apartadaPara.isNullOrBlank() -> "Apartada para ${v.apartadaPara}" + (
+                PrestamosRules.instante(v.apartadaDesde)?.takeIf { !it.isBefore(ahora) }?.let { " · sale ${PrestamosRules.momento(it, ahora)}" }
+                    ?: PrestamosRules.instante(v.apartadaHasta)?.let { " · hasta ${PrestamosRules.momento(it, ahora)}" }
+                ).orEmpty()
             !v.pedidaPor.isNullOrBlank() -> "La pidió ${v.pedidaPor}"
             v.disponible == true -> "Libre"
             else -> v.estatus?.takeIf { it.isNotBlank() } ?: "Sin asignar"
         }
+    }
+
+    /** Aviso de la unidad que se atrasó: la trae alguien que ya debía regresarla, o quien la apartó no ha pasado por ella. */
+    fun atraso(v: VehiculoFlotaDto, ahora: java.time.Instant = NxReloj.ahora()): String? = when {
+        !v.conductor?.nombre.isNullOrBlank() -> "Sin regresar".takeIf { PrestamosRules.instante(v.proximaDevolucion)?.isBefore(ahora) == true }
+        !v.apartadaPara.isNullOrBlank() -> "No la ha recogido".takeIf { PrestamosRules.instante(v.apartadaDesde)?.isBefore(ahora) == true }
+        else -> null
     }
 
     // ── A dónde se fue el dinero ────────────────────────────────────────────

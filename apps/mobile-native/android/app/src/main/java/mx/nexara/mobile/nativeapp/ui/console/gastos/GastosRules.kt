@@ -143,8 +143,8 @@ object GastosRules {
 
     /** Para quien solo lo mira: qué falta y quién lo hace. Lo pagado o rechazado no espera a nadie. */
     fun quienSigue(row: GastoDto): String? = when {
-        puedeAutorizar(row) -> "Está esperando a que Dirección o la contadora lo apruebe." + NADA_QUE_HACER.takeUnless { sinComprobante(row) }.orEmpty()
-        puedePagar(row) -> "Ya está aprobado: Dirección o la contadora lo paga." + NADA_QUE_HACER.takeUnless { sinComprobante(row) }.orEmpty()
+        puedeAutorizar(row) -> "Lo aprueba Dirección." + NADA_QUE_HACER.takeUnless { sinComprobante(row) }.orEmpty()
+        puedePagar(row) -> "Ya está aprobado: falta que Dirección lo pague." + NADA_QUE_HACER.takeUnless { sinComprobante(row) }.orEmpty()
         else -> null
     }
 

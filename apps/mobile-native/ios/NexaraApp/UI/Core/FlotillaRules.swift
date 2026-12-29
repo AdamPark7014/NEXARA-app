@@ -114,12 +114,35 @@ enum FlotillaRules {
     }
 
     /// Quién lo trae, y si no, en qué está.
-    static func quienLoTrae(_ v: VehiculoFlota) -> String {
-        if let conductor = v.conductor?.nombre, !conductor.isEmpty { return "Lo trae \(conductor)" }
-        if let para = v.apartadaPara, !para.isEmpty { return "Apartada para \(para)" }
+    static func quienLoTrae(_ v: VehiculoFlota, ahora: Date = NxClock.now) -> String {
+        if let conductor = v.conductor?.nombre, !conductor.isEmpty {
+            guard let regresa = instante(v.proximaDevolucion) else { return "Lo trae \(conductor)" }
+            return "Lo trae \(conductor) · \(regresa < ahora ? "debía regresar" : "regresa") \(PrestamosReglas.momento(regresa, ahora: ahora))"
+        }
+        if let para = v.apartadaPara, !para.isEmpty {
+            if let sale = instante(v.apartadaDesde), sale >= ahora { return "Apartada para \(para) · sale \(PrestamosReglas.momento(sale, ahora: ahora))" }
+            if let hasta = instante(v.apartadaHasta) { return "Apartada para \(para) · hasta \(PrestamosReglas.momento(hasta, ahora: ahora))" }
+            return "Apartada para \(para)"
+        }
         if let quien = v.pedidaPor, !quien.isEmpty { return "La pidió \(quien)" }
         if v.disponible { return textoDisponible }
         return v.estatus.isEmpty ? "Sin asignar" : v.estatus
+    }
+
+    private static func instante(_ iso: String?) -> Date? {
+        guard let iso, !iso.isEmpty else { return nil }
+        return FechaMexico.leer(iso)?.fecha
+    }
+
+    /// Aviso de la unidad que se atrasó: la trae alguien que ya debía regresarla, o quien la apartó no ha pasado por ella.
+    static func atraso(_ v: VehiculoFlota, ahora: Date = NxClock.now) -> String? {
+        if v.conductor?.nombre.isEmpty == false {
+            return instante(v.proximaDevolucion).map { $0 < ahora } == true ? "Sin regresar" : nil
+        }
+        if v.apartadaPara?.isEmpty == false {
+            return instante(v.apartadaDesde).map { $0 < ahora } == true ? "No la ha recogido" : nil
+        }
+        return nil
     }
 
     // MARK: Glosario de Vehículos
@@ -150,7 +173,8 @@ enum FlotillaRules {
 
     /// El chip de una fila de la flotilla de dirección: «En uso» (verde de marca) si alguien la trae; «Disponible» si
     /// está libre; si no, el estado que mande el servidor.
-    static func estadoDeFlotilla(_ v: VehiculoFlota) -> EstadoMostrado {
+    static func estadoDeFlotilla(_ v: VehiculoFlota, ahora: Date = NxClock.now) -> EstadoMostrado {
+        if let atraso = atraso(v, ahora: ahora) { return EstadoMostrado(texto: atraso, tono: .aviso) }
         if let conductor = v.conductor?.nombre, !conductor.isEmpty {
             return EstadoMostrado(texto: textoEnUso, tono: .marca)
         }

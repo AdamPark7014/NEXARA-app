@@ -1,5 +1,5 @@
 import { armarDecisiones, disponibilidadDeVehiculo, CUBRE, DecisionesService, puedeDecidir, puedeDecidirExtra } from './decisiones.service';
-import { COMO_SE_DECIDE, costoEstimado, deFirmas, deRequisiciones, deRh, diasDePrestamo, horarioDeVehiculo, loQueHay, resumenRh } from './decisiones-extra';
+import { COMO_SE_DECIDE, contextoDeAusencia, costoEstimado, deFirmas, deRequisiciones, deRh, diasDePrestamo, horarioDeVehiculo, loQueHay, resumenRh } from './decisiones-extra';
 
 const contadora = { id: 7, roleKey: 'contabilidad', permissions: ['contabilidad.manage'], email: 'conta@x.mx' };
 
@@ -290,8 +290,11 @@ describe('«Te toca decidir» · viáticos y lo demás que se aprueba', () => {
   });
 
   it('un permiso dice las fechas y los días; un cambio de sueldo, cuánto', () => {
-    expect(resumenRh('VACACIONES', { startDate: '2026-12-22', endDate: '2026-12-24', days: 3, reason: 'Viaje' })).toBe('Del 22 dic al 24 dic (3 días) · Viaje');
-    expect(resumenRh('PERMISO', { startDate: '2026-12-22', horaDesde: '16:00', horaHasta: '18:00' })).toBe('22 dic de 16:00 a 18:00 · Sin motivo escrito');
+    expect(resumenRh('VACACIONES', { startDate: '2026-12-22', endDate: '2026-12-24', days: 3, reason: 'Viaje' })).toBe('Del mar 22 dic al jue 24 dic (3 días) · Viaje');
+    expect(resumenRh('PERMISO', { startDate: '2026-12-22', horaDesde: '16:00', horaHasta: '18:00' })).toBe('mar 22 dic de 16:00 a 18:00 · Sin motivo escrito');
+    expect(contextoDeAusencia('VACACIONES', ['Ana', 'Marco', 'Sofía'], 4)).toBe('También faltan Ana, Marco y 1 más · Ha tomado 4 días de vacaciones este año');
+    expect(contextoDeAusencia('PERMISO', ['Ana'], 4)).toBe('También falta Ana');
+    expect(contextoDeAusencia('CAMBIO_JEFE')).toBe('');
     expect(resumenRh('AJUSTE_SUELDO', { sueldoAnterior: 1000, sueldoNuevo: 1200 })).toBe('De $1,000.00 a $1,200.00 a la semana');
     expect(deRh([{ id: 1, tipo: 'CAMBIO_JEFE', payload: { jefeNombre: 'Eva' }, user: { nombre: 'Ana' } }])[1][0]).toMatchObject({ titulo: 'Cambio de jefe · Ana', detalle: 'Reportaría a Eva' });
   });

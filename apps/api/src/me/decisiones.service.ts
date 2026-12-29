@@ -252,10 +252,10 @@ export class DecisionesService {
   }
 
   /** El criterio de `SolicitudAprobacionService.decidir`: dirección, todas las suyas; el jefe, los de su gente; RH, todos los permisos y vacaciones. */
-  private rhMias(actor: any, yo: number, companyId: number): Promise<any[]> {
+  private async rhMias(actor: any, yo: number, companyId: number): Promise<any[]> {
     const direccion = ['ceo', 'super_admin'].includes(String(actor?.roleKey));
     const rh = String(actor?.roleKey) === 'rh';
-    return (this.prisma as any).solicitudAprobacionRh.findMany({
+    const filas: any[] = await (this.prisma as any).solicitudAprobacionRh.findMany({
       where: {
         companyId,
         estado: 'PENDIENTE',
@@ -265,8 +265,36 @@ export class DecisionesService {
       },
       orderBy: { createdAt: 'asc' },
       take: 100,
-      select: { id: true, tipo: true, payload: true, createdAt: true, user: { select: { nombre: true, avatarUrl: true } } },
+      select: { id: true, tipo: true, payload: true, createdAt: true, userId: true, user: { select: { nombre: true, avatarUrl: true, managerId: true } } },
     });
+    return this.conAusencias(filas, companyId);
+  }
+
+  /** A cada permiso o vacaciones, quién más de su equipo falta esos días y lo que ya tomó. Si falla, se decide sin ese dato. */
+  private async conAusencias(filas: any[], companyId: number): Promise<any[]> {
+    const dias = filas
+      .filter((f) => ['VACACIONES', 'PERMISO'].includes(f.tipo) && f.userId && f.payload?.startDate)
+      .map((f) => ({ f, desde: new Date(f.payload.startDate), hasta: new Date(f.payload.endDate ?? f.payload.startDate) }))
+      .filter((d) => !Number.isNaN(d.desde.getTime()) && !Number.isNaN(d.hasta.getTime()));
+    if (!dias.length) return filas;
+    const desde = Math.min(...dias.map((d) => Date.UTC(d.desde.getUTCFullYear(), 0, 1)));
+    const hasta = Math.max(...dias.map((d) => Math.max(d.hasta.getTime(), Date.UTC(d.desde.getUTCFullYear(), 11, 31))));
+    let ausencias: any[];
+    try {
+      ausencias = await (this.prisma as any).leaveRequest.findMany({
+        where: { companyId, status: 'APPROVED', startDate: { lte: new Date(hasta) }, endDate: { gte: new Date(desde) } },
+        take: 2000,
+        select: { userId: true, type: true, startDate: true, endDate: true, days: true, user: { select: { nombre: true, managerId: true } } },
+      });
+    } catch {
+      return filas;
+    }
+    const porFila = new Map(dias.map(({ f, desde: a, hasta: b }) => {
+      const suyas = ausencias.filter((x) => x.userId === f.userId && x.type === 'VACATION' && new Date(x.startDate).getUTCFullYear() === a.getUTCFullYear());
+      const otros = ausencias.filter((x) => x.userId !== f.userId && f.user?.managerId && x.user?.managerId === f.user.managerId && new Date(x.startDate) <= b && new Date(x.endDate) >= a);
+      return [f, { tomadas: suyas.reduce((n, x) => n + (Number(x.days) || 0), 0), choques: [...new Set(otros.map((x) => x.user?.nombre).filter(Boolean))] }] as const;
+    }));
+    return filas.map((f) => ({ ...f, ...porFila.get(f) }));
   }
 
   /** Lo mismo que `MotivosAvisoService.porDecidir`: su gente directa; dirección, toda la empresa. */

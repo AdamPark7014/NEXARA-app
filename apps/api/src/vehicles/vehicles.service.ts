@@ -1672,6 +1672,8 @@ export class VehiclesService {
         return {
           ...this.filaFlotilla(a),
           apartadaPara: apartado?.solicitante?.nombre ?? null,
+          apartadaDesde: (apartado?.fechaInicioAprobada ?? null) as Date | null,
+          apartadaHasta: (apartado?.fechaFinAprobada ?? null) as Date | null,
           pedidaPor: pedido?.solicitante?.nombre ?? null,
         };
       }),
