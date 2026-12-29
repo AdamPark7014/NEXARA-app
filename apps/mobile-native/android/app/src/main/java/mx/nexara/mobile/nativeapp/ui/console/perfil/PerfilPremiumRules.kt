@@ -89,6 +89,12 @@ object PerfilPremiumRules {
         else String.format(Locale.forLanguageTag("es-MX"), "%.1f", redondeado)
     }
 
+    /** «0 de 19 días» se leía como 19 retardos: los días sin checar se dicen aparte. Sin el dato de retardos, como antes. */
+    fun pieDePuntualidad(puntuales: Int, esperados: Int, retardos: Int?): String {
+        val sinChecar = if (retardos == null) 0 else (esperados - puntuales - retardos).coerceAtLeast(0)
+        return if (sinChecar == 0) "$puntuales de $esperados días" else "$puntuales de $esperados días · $sinChecar sin checar"
+    }
+
     fun numeros(r: MiResumenMesDto): List<NumeroMes> {
         if (!seMide(r)) return emptyList()
         val salida = mutableListOf<NumeroMes>()
@@ -114,7 +120,7 @@ object PerfilPremiumRules {
             } else {
                 NumeroMes(
                     "puntualidad", "$pct%", "Puntualidad",
-                    "${p.puntuales ?: 0} de ${p.esperados ?: 0} días",
+                    pieDePuntualidad(p.puntuales ?: 0, p.esperados ?: 0, p.retardos),
                     (pct / 100f).coerceIn(0f, 1f),
                 )
             }

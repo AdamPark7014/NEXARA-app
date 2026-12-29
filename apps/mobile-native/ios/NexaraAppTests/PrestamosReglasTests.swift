@@ -77,6 +77,17 @@ final class PrestamosReglasTests: XCTestCase {
         XCTAssertNil(R.fallaDeExtension(en("2026-12-25T02:00:00Z"), hasta: hasta, ahora: ahora))
     }
 
+    func testPedirAvisaSiLaUnidadEstaApartadaEnEseRato() {
+        // Apartada el 24 de 16:00 a 20:00 (hora de México).
+        let v = VehiculoPedible(id: 1, nombre: "Frontier", disponible: false, apartadoDesde: "2026-12-24T22:00:00Z", apartadoHasta: "2026-12-25T02:00:00Z")
+        let aviso = "Frontier está apartado desde hoy, 16:00 hasta hoy, 20:00. Mueve las fechas o elige otro."
+        XCTAssertEqual(R.aviso(v, sale: en("2026-12-24T23:00:00Z"), ahora: ahora, regresa: en("2026-12-25T00:00:00Z")), aviso)
+        XCTAssertEqual(R.aviso(v, sale: en("2026-12-24T21:00:00Z"), ahora: ahora, regresa: en("2026-12-24T23:00:00Z")), aviso)
+        // Antes de que salga o después de que vuelva no estorba.
+        XCTAssertNil(R.aviso(v, sale: en("2026-12-24T19:00:00Z"), ahora: ahora, regresa: en("2026-12-24T21:30:00Z")))
+        XCTAssertNil(R.aviso(v, sale: en("2026-12-25T14:00:00Z"), ahora: ahora, regresa: en("2026-12-26T00:00:00Z")))
+    }
+
     func testPedirAvisaSiLaUnidadNoHabraVuelto() {
         let v = VehiculoPedible(id: 1, nombre: "Frontier", placas: "TXA", disponible: false, ocupadoHasta: "2026-12-25T00:00:00Z")
         XCTAssertEqual(R.opcion(v, ahora: ahora), "Frontier · TXA · afuera hasta hoy, 18:00")

@@ -462,4 +462,9 @@ final class PerfilPremiumRulesTests: XCTestCase {
         )
         XCTAssertEqual(R.datosParaSoporte(version: "v1.4.0", modelo: "iPhone 16", sistema: "18.1", correo: nil), "NEXARA v1.4.0\nEquipo: iPhone 16 · iOS 18.1")
     }
+
+    func testLosDiasSinChecarNoSeLeenComoRetardos() {
+        XCTAssertEqual(PerfilPremiumRules.pieDePuntualidad(.init(pct: 0, puntuales: 0, esperados: 19, retardos: 1)), "0 de 19 días · 18 sin checar")
+        XCTAssertEqual(PerfilPremiumRules.pieDePuntualidad(.init(pct: 94, puntuales: 16, esperados: 17, retardos: 1)), "16 de 17 días")
+    }
 }

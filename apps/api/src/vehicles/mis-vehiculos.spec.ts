@@ -121,8 +121,8 @@ describe('misVehiculos · qué se puede tomar o pedir', () => {
   it('para pedir con fecha manda todas las activas, sin decir quién las trae', async () => {
     const r = await armar([unidad(1), unidad(2, { activo: false }), unidad(3)], [{ vehicleAssetId: 3, descripcion: 'Balatas' }]);
     expect(r.flotilla).toEqual([
-      { id: 1, nombre: 'Unidad 1', placas: null, disponible: true, enRevision: false, ocupadoHasta: null, apartadoDesde: null },
-      { id: 3, nombre: 'Unidad 3', placas: null, disponible: false, enRevision: true, ocupadoHasta: null, apartadoDesde: null },
+      { id: 1, nombre: 'Unidad 1', placas: null, disponible: true, enRevision: false, ocupadoHasta: null, apartadoDesde: null, apartadoHasta: null },
+      { id: 3, nombre: 'Unidad 3', placas: null, disponible: false, enRevision: true, ocupadoHasta: null, apartadoDesde: null, apartadoHasta: null },
     ]);
   });
 });

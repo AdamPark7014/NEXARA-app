@@ -396,10 +396,10 @@ fun AprobacionesScreen(
                                 reprogramandoNoCumplidas = true
                             },
                         )
-                        if (state.evidencias.total > 0) {
-                            item(key = "evidencias") {
+                        BandejaRules.grupos(state.evidencias).forEach { grupo ->
+                            item(key = if (grupo.teTocan.isEmpty()) "evidencias-de-otros" else "evidencias") {
                                 SeccionEvidencias(
-                                    evidencias = state.evidencias,
+                                    evidencias = grupo,
                                     bloqueada = state.aprobandoLote || state.decidiendo != null,
                                     enviando = state.aprobandoLote,
                                     onLote = { pidiendoLote = true },
@@ -579,7 +579,7 @@ private fun SeccionEvidencias(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         NxSectionTitle(
             title = BandejaRules.titulo(evidencias),
-            subtitle = if (evidencias.teTocan.isEmpty()) "Aquí no tienes nada por aprobar." else listOfNotNull(
+            subtitle = if (evidencias.teTocan.isEmpty()) "No tienes que hacer nada con estas." else listOfNotNull(
                 listOfNotNull(BandejaRules.resumen(evidencias), BandejaRules.resumenPrevio(evidencias)).filter { it.isNotBlank() }.joinToString(" · "),
                 // Solo cuando hay algo que decidir aquí: si las revisa otro jefe, «la decisión es tuya» no es cierto.
                 BandejaRules.NOTA_IA_SUGIERE.takeIf { BandejaRules.resumenPrevio(evidencias) != null },

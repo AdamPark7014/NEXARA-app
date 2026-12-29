@@ -152,9 +152,14 @@ struct SupervisionView: View {
         )
     }
 
-    private func agregarOPegar(_ destino: DestinoRenglon) -> some View {
+    /// Sin nada armado, agregar es el paso que sigue; con algo, el principal es «Mandar el plan».
+    private func agregarOPegar(_ destino: DestinoRenglon, primero: Bool = false) -> some View {
         HStack(spacing: NxSpacing.s) {
-            NxSecondaryButton("Agregar", fullWidth: true) { modelo.abrir(.editar(modelo.nuevoRenglon(), nuevo: true, destino)) }
+            if primero {
+                NxPrimaryButton("Agregar", fullWidth: true) { modelo.abrir(.editar(modelo.nuevoRenglon(), nuevo: true, destino)) }
+            } else {
+                NxSecondaryButton("Agregar", fullWidth: true) { modelo.abrir(.editar(modelo.nuevoRenglon(), nuevo: true, destino)) }
+            }
             NxSecondaryButton("Pegar o dictar", fullWidth: true) { modelo.abrir(.pegar(destino)) }
         }
     }
@@ -177,11 +182,11 @@ struct SupervisionView: View {
                 NxFormGroup(header: "Tu plan") {
                     NxFila(
                         titulo: "Todavía no lo mandas",
-                        subtitulo: "Mándalo antes de las \(SupervisionReglas.enHoras(datos.horaPlan)) con lo que se va a hacer ese día."
+                        subtitulo: "Agrega lo que se va a hacer ese día y mándalo antes de las \(SupervisionReglas.enHoras(datos.horaPlan))."
                     )
                 }
             }
-            if enviado == nil || enviado?.acceso?.editar == true { agregarOPegar(.mio) }
+            if enviado == nil || enviado?.acceso?.editar == true { agregarOPegar(.mio, primero: enviado == nil && modelo.mias.isEmpty) }
             porMandar(
                 modelo.mias, .mio,
                 titulo: enviado == nil ? "Sin mandar" : "Agregar a tu plan",

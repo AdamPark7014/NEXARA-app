@@ -11,7 +11,7 @@ import { formatApiError } from "@/lib/erp-api";
 import { asignarVehiculo, fetchEstatusVehiculos } from "@/lib/gastos-panel-api";
 import { rotuloDeApoyo, useListaDeApoyo } from "@/lib/lista-de-apoyo";
 import { solicitarVehiculo, type VehiculoPedible } from "@/lib/vehiculos-api";
-import { aCampoFecha, comoPedible, conPunto, fechasDeActividad, momentoDe, regresoSugerido, salidaSugerida } from "@/lib/vehiculos-prestamos";
+import { aCampoFecha, avisoDeApartado, comoPedible, conPunto, fechasDeActividad, momentoDe, regresoSugerido, salidaSugerida } from "@/lib/vehiculos-prestamos";
 import s from "./vehiculos.module.css";
 
 const comoAnda = (v: VehiculoPedible) =>
@@ -80,7 +80,7 @@ export default function FormularioVehiculo({
           : `${v.nombre} está en revisión. Puedes pedirlo; quien autoriza te dice si ya estará listo.`
         : v.ocupadoHasta && new Date(v.ocupadoHasta).getTime() > new Date(sale).getTime()
           ? `${conPunto(`${v.nombre} anda afuera hasta ${momentoDe(v.ocupadoHasta)}`)} Mueve la salida o elige otro.`
-          : null;
+          : avisoDeApartado(v, sale, regresa);
 
   const enviar = async () => {
     if (!listo || guardando) return;

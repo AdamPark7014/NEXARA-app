@@ -27,6 +27,11 @@ enum BandejaRules {
         )
     }
 
+    /// Un grupo por quien decide: primero lo tuyo; lo de otro jefe aparte, para que no parezca pendiente tuyo.
+    static func grupos(_ e: Evidencias) -> [Evidencias] {
+        [Evidencias(teTocan: e.teTocan, deOtros: []), Evidencias(teTocan: [], deOtros: e.deOtros)].filter { $0.total > 0 }
+    }
+
     /// Sin nada que te toque no se llama «por revisar»: se dice que son de otro jefe.
     static func titulo(_ e: Evidencias) -> String {
         e.teTocan.isEmpty && !e.deOtros.isEmpty ? "Evidencias que revisa otro jefe" : "Evidencias por revisar"
@@ -50,7 +55,7 @@ enum BandejaRules {
 
     static let bien = "bien"
     static let revisalo = "revisalo"
-    static let notaIaSugiere = "La IA sugiere; la decisión y las estrellas siguen siendo tuyas."
+    static let notaIaSugiere = "La IA sugiere; tú decides y calificas."
 
     /// La API ya manda la revisión previa (en alguna fila).
     static func conPrevia(_ e: Evidencias) -> Bool { (e.teTocan + e.deOtros).contains { $0.prerevision != nil } }

@@ -105,7 +105,8 @@ struct TerminarJornadaContenido: View {
                     .background(NxColors.warningSoft, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
             }
             if nota != nil, let onCerrarIgual {
-                NxSecondaryButton("Cerrar jornada", fullWidth: true, tint: NxColors.dangerText, action: onCerrarIgual)
+                // Dos salidas claras: terminarla (la acción de la hoja) o irse dejándola abierta.
+                NxSecondaryButton("Salir sin terminarla", fullWidth: true, tint: NxColors.dangerText, action: onCerrarIgual)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

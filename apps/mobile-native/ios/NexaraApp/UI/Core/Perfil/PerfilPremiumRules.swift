@@ -92,6 +92,13 @@ enum PerfilPremiumRules {
         return resto == 0 ? "\(entero)" : "\(entero).\(resto)"
     }
 
+    /// «0 de 19 días» se leía como 19 retardos: los días sin checar se dicen aparte.
+    static func pieDePuntualidad(_ p: MiResumenMes.Puntualidad) -> String {
+        let base = "\(p.puntuales) de \(p.esperados) días"
+        let sinChecar = p.esperados - p.puntuales - p.retardos
+        return sinChecar > 0 ? "\(base) · \(sinChecar) sin checar" : base
+    }
+
     private static func porcentaje(_ parte: Double, _ todo: Double) -> Int {
         todo > 0 ? Int((parte / todo * 100).rounded()) : 0
     }
@@ -135,7 +142,7 @@ enum PerfilPremiumRules {
                         clave: "puntualidad",
                         valor: "\(pct)%",
                         titulo: "Puntualidad",
-                        pie: "\(p.puntuales) de \(p.esperados) días",
+                        pie: pieDePuntualidad(p),
                         fraccion: acotar(Double(pct) / 100)
                     )
                 )

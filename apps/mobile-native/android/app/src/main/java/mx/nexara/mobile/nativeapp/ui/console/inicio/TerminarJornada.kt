@@ -124,7 +124,8 @@ internal fun TerminarJornadaContenido(
             )
         }
         if (nota != null && onCerrarIgual != null) {
-            NxSecondaryButton("Cerrar jornada", onClick = onCerrarIgual, modifier = Modifier.fillMaxWidth(), contentColor = c.dangerText)
+            // Dos salidas claras: terminarla (el botón principal) o irse dejándola abierta.
+            NxSecondaryButton("Salir sin terminarla", onClick = onCerrarIgual, modifier = Modifier.fillMaxWidth(), contentColor = c.dangerText)
         }
     }
 }

@@ -467,4 +467,11 @@ class PerfilPremiumRulesTest {
             PerfilPremiumRules.datosParaSoporte("v1.4.0", "Pixel 8", "15", "diego@nexara.com.mx"),
         )
     }
+
+    @Test
+    fun `los dias sin checar no se leen como retardos`() {
+        assertEquals("0 de 19 días · 18 sin checar", PerfilPremiumRules.pieDePuntualidad(0, 19, 1))
+        assertEquals("16 de 17 días", PerfilPremiumRules.pieDePuntualidad(16, 17, 1))
+        assertEquals("16 de 17 días", PerfilPremiumRules.pieDePuntualidad(16, 17, null))
+    }
 }

@@ -221,7 +221,7 @@ private fun FormularioVehiculo(
         }
         NxCampoFechaHora("Sale", sale, { sale = it; tocoFechas = true })
         NxCampoFechaHora("Regresa", regresa, { regresa = it; tocoFechas = true })
-        PrestamosRules.avisoDeUnidad(vehiculo, sale, ahora, asigna)?.let {
+        PrestamosRules.avisoDeUnidad(vehiculo, sale, ahora, asigna, regresa)?.let {
             Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.WarningText)
         }
         NxFormTextField(

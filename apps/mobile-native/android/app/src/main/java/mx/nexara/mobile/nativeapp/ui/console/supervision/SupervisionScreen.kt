@@ -278,9 +278,17 @@ private fun PorMandar(
 }
 
 @Composable
-private fun AgregarOPegar(vm: SupervisionViewModel, destino: DestinoRenglon, onHoja: (HojaSupervision) -> Unit) {
+private fun AgregarOPegar(
+    vm: SupervisionViewModel,
+    destino: DestinoRenglon,
+    onHoja: (HojaSupervision) -> Unit,
+    /** Sin nada armado, agregar es el paso que sigue; con algo, el principal es «Mandar el plan». */
+    primero: Boolean = false,
+) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        NxSecondaryButton("Agregar", onClick = { onHoja(HojaSupervision.Editar(vm.nuevoRenglon(), nuevo = true, destino = destino)) }, modifier = Modifier.weight(1f))
+        val agregar = { onHoja(HojaSupervision.Editar(vm.nuevoRenglon(), nuevo = true, destino = destino)) }
+        if (primero) NxPrimaryButton("Agregar", onClick = agregar, modifier = Modifier.weight(1f))
+        else NxSecondaryButton("Agregar", onClick = agregar, modifier = Modifier.weight(1f))
         NxSecondaryButton("Pegar o dictar", onClick = { onHoja(HojaSupervision.Pegar(destino)) }, modifier = Modifier.weight(1f))
     }
 }
@@ -321,13 +329,13 @@ private fun MiPlan(vm: SupervisionViewModel, datos: PlanesSupervisionDto, onHoja
             NxGrupo(titulo = "Tu plan") {
                 NxFila(
                     principal = "Todavía no lo mandas",
-                    secundario = "Mándalo antes de las ${SupervisionRules.enHoras(datos.horaPlan)} con lo que se va a hacer ese día.",
+                    secundario = "Agrega lo que se va a hacer ese día y mándalo antes de las ${SupervisionRules.enHoras(datos.horaPlan)}.",
                     separador = false,
                     maxLineasSecundario = 3,
                 )
             }
         }
-        if (enviado == null || enviado.acceso?.editar == true) AgregarOPegar(vm, DestinoRenglon.Mio, onHoja)
+        if (enviado == null || enviado.acceso?.editar == true) AgregarOPegar(vm, DestinoRenglon.Mio, onHoja, primero = enviado == null && mias.isEmpty())
         PorMandar(
             vm, mias, DestinoRenglon.Mio,
             titulo = if (enviado != null) "Agregar a tu plan" else "Sin mandar",

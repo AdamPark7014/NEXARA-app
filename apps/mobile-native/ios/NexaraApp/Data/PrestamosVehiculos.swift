@@ -18,6 +18,7 @@ struct VehiculoPedible: Decodable, Identifiable, Hashable {
     var enRevision: Bool?
     var ocupadoHasta: String?
     var apartadoDesde: String?
+    var apartadoHasta: String?
 }
 
 struct PersonaDeVehiculo: Decodable, Hashable {

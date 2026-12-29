@@ -163,7 +163,7 @@ private struct FormularioVehiculo: View {
                 campoActividad
                 NxFechaHoraCampo(label: "Sale", fecha: tocando($sale), fondoEtiqueta: NxColors.elevada).disabled(enviando)
                 NxFechaHoraCampo(label: "Regresa", fecha: tocando($regresa), fondoEtiqueta: NxColors.elevada).disabled(enviando)
-                if let aviso = Reglas.aviso(vehiculo, sale: sale, ahora: NxClock.now, asigna: asigna) {
+                if let aviso = Reglas.aviso(vehiculo, sale: sale, ahora: NxClock.now, asigna: asigna, regresa: regresa) {
                     Text(aviso)
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.warningText)

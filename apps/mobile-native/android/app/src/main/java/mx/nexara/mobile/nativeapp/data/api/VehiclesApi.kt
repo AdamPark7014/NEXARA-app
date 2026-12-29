@@ -103,6 +103,7 @@ data class VehiculoPedibleDto(
     val enRevision: Boolean? = null,
     val ocupadoHasta: String? = null,
     val apartadoDesde: String? = null,
+    val apartadoHasta: String? = null,
 )
 
 data class VehiculoFlotaDto(

@@ -219,7 +219,7 @@ final class ParityScreenshotsUITests: XCTestCase {
         capturar("hoja-terminar-jornada")
 
         // La acción de la hoja única va arriba a la derecha y se llama «Cerrar jornada».
-        guard tocarSiExiste(textoTocable("Cerrar jornada"), timeout: 8) else {
+        guard tocarSiExiste(textoTocable("Salir sin terminarla"), timeout: 4) || tocarSiExiste(textoTocable("Cerrar jornada"), timeout: 8) else {
             adjuntarJerarquia("dbg-salida-sin-confirmar")
             XCTFail("No está «Cerrar jornada» en la hoja")
             return

@@ -1770,7 +1770,7 @@ export class VehiclesService {
       const fila = this.filaFlotilla(a);
       const apartado = apartadoPorOtro((a.controles ?? []) as any[], userId);
       const enRevision = taller.has(a.id) || estaEnTaller(a.estatus);
-      return { ...fila, disponible: fila.disponible && !apartado && !enRevision, enRevision, pedidaPorOtro: pedidasPorOtros.has(a.id), apartadoDesde: apartado?.fechaInicioAprobada ?? null };
+      return { ...fila, disponible: fila.disponible && !apartado && !enRevision, enRevision, pedidaPorOtro: pedidasPorOtros.has(a.id), apartadoDesde: apartado?.fechaInicioAprobada ?? null, apartadoHasta: apartado?.fechaFinAprobada ?? null };
     });
     const pendientes = controles.filter((c: any) => c.estatusAprobacion === 'Pendiente' && c.solicitanteId === userId);
     const cadenas = new Map<number, Awaited<ReturnType<VehiclesService['cadenaDe']>>>(
@@ -1854,6 +1854,7 @@ export class VehiclesService {
           enRevision: v.enRevision,
           ocupadoHasta: v.conductor ? v.proximaDevolucion : null,
           apartadoDesde: v.apartadoDesde,
+          apartadoHasta: v.apartadoHasta,
         })),
     };
   }

@@ -153,6 +153,7 @@ export type VehiculoPedible = {
   enRevision: boolean;
   ocupadoHasta: string | null;
   apartadoDesde: string | null;
+  apartadoHasta?: string | null;
 };
 
 export type MisVehiculos = {

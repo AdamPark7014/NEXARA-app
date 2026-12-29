@@ -188,14 +188,23 @@ object PrestamosRules {
         }
 
     /** No lo impide: avisa que quizá no se pueda. */
-    fun avisoDeUnidad(v: VehiculoPedibleDto?, sale: String, ahora: Instant, asigna: Boolean = false): String? {
+    fun avisoDeUnidad(v: VehiculoPedibleDto?, sale: String, ahora: Instant, asigna: Boolean = false, regresa: String = ""): String? {
         if (v == null) return null
         if (v.enRevision == true) {
             return if (asigna) "${nombreDe(v)} está en revisión. Asígnalo solo si ya se puede manejar."
             else "${nombreDe(v)} está en revisión. Puedes pedirlo; quien aprueba te dice si ya estará listo."
         }
-        val libre = instante(v.ocupadoHasta) ?: return null
         val salida = deCampo(sale) ?: return null
+        val desde = instante(v.apartadoDesde)
+        if (desde != null) {
+            // Ya es de otra persona en ese rato: se dice antes de mandarla, no después de que la rechacen.
+            val hasta = instante(v.apartadoHasta)
+            val seEnciman = (deCampo(regresa) ?: salida) > desde && (hasta == null || salida < hasta)
+            if (!seEnciman) return null
+            val cuando = "desde ${momento(desde, ahora)}" + hasta?.let { " hasta ${momento(it, ahora)}" }.orEmpty()
+            return "${nombreDe(v)} está apartado $cuando. Mueve las fechas o elige otro."
+        }
+        val libre = instante(v.ocupadoHasta) ?: return null
         return if (libre > salida) "${nombreDe(v)} anda afuera hasta ${momento(libre, ahora)}. Mueve la salida o elige otro." else null
     }
 
@@ -265,6 +274,7 @@ object PrestamosRules {
             enRevision = it.revision != null,
             ocupadoHasta = it.hasta.takeIf { _ -> afuera(it) },
             apartadoDesde = it.desde.takeIf { _ -> it.estado == "APARTADO" },
+            apartadoHasta = it.hasta.takeIf { _ -> it.estado == "APARTADO" },
         )
     }
 

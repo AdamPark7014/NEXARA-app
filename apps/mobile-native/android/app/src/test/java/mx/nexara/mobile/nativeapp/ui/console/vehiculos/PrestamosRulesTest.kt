@@ -86,6 +86,18 @@ class PrestamosRulesTest {
     }
 
     @Test
+    fun `pedir avisa si la unidad esta apartada en ese rato`() {
+        // Apartada el 24 de 16:00 a 20:00 (hora de México).
+        val v = VehiculoPedibleDto(id = 1, nombre = "Frontier", disponible = false, apartadoDesde = "2026-12-24T22:00:00Z", apartadoHasta = "2026-12-25T02:00:00Z")
+        val aviso = "Frontier está apartado desde hoy, 16:00 hasta hoy, 20:00. Mueve las fechas o elige otro."
+        assertEquals(aviso, PrestamosRules.avisoDeUnidad(v, "2026-12-24T17:00", ahora, regresa = "2026-12-24T18:00"))
+        assertEquals(aviso, PrestamosRules.avisoDeUnidad(v, "2026-12-24T15:00", ahora, regresa = "2026-12-24T17:00"))
+        // Antes de que salga o después de que vuelva no estorba.
+        assertNull(PrestamosRules.avisoDeUnidad(v, "2026-12-24T13:00", ahora, regresa = "2026-12-24T15:30"))
+        assertNull(PrestamosRules.avisoDeUnidad(v, "2026-12-25T08:00", ahora, regresa = "2026-12-25T18:00"))
+    }
+
+    @Test
     fun `pedir avisa si la unidad no habra vuelto`() {
         val v = VehiculoPedibleDto(id = 1, nombre = "Frontier", placas = "TXA", disponible = false, ocupadoHasta = "2026-12-25T00:00:00Z")
         assertEquals("Frontier · TXA · afuera hasta hoy, 18:00", PrestamosRules.opcion(v, ahora))

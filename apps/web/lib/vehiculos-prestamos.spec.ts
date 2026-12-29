@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FilaVehiculo } from "@/lib/gastos-panel-api";
 import type { AsignacionHistorial, FotoChecklist } from "@/lib/vehiculos-api";
-import { atajosDeExtension, buscarVehiculos, casillasDeFotos, contarVehiculos, estadoDeVehiculo, ordenarVehiculos, periodoDe, regresoSugerido, viajeDeLaFicha } from "./vehiculos-prestamos";
+import { avisoDeApartado, atajosDeExtension, buscarVehiculos, casillasDeFotos, contarVehiculos, estadoDeVehiculo, ordenarVehiculos, periodoDe, regresoSugerido, viajeDeLaFicha } from "./vehiculos-prestamos";
 
 const fila = (o: Partial<FilaVehiculo> = {}): FilaVehiculo => ({
   id: 1, nombre: "Camioneta 1", placas: "TXB-07-15", modelo: "Toyota Hilux", estado: "DISPONIBLE", conQuien: null, destino: null, destinoNombre: null,
@@ -74,5 +74,15 @@ describe("vehículos: fotos del viaje", () => {
     const h = [viaje({ id: 7, estatus: "Pendiente" }), viaje({ id: 5, estatus: "Devuelto", fin: "2026-12-10T00:00:00Z" }), viaje({ id: 6, estatus: "Devuelto", fin: "2026-12-12T00:00:00Z" })];
     expect(viajeDeLaFicha(fila(), h)).toMatchObject({ actual: false, viaje: { id: 6 } });
     expect(viajeDeLaFicha(fila({ estado: "PRESTADO", prestamoId: 7 }), h)).toMatchObject({ actual: true, viaje: { id: 7 } });
+  });
+});
+
+describe("avisoDeApartado", () => {
+  const v = { nombre: "Frontier", apartadoDesde: "2099-12-24T22:00:00.000Z", apartadoHasta: "2099-12-25T02:00:00.000Z" };
+  it("avisa solo si las fechas se enciman", () => {
+    expect(avisoDeApartado(v, "2099-12-24T23:00:00.000Z", "2099-12-25T00:00:00.000Z")).toMatch(/^Frontier está apartado desde .* hasta .*\. Mueve las fechas o elige otro\.$/);
+    expect(avisoDeApartado(v, "2099-12-24T19:00:00.000Z", "2099-12-24T21:00:00.000Z")).toBeNull();
+    expect(avisoDeApartado(v, "2099-12-25T14:00:00.000Z", "2099-12-25T20:00:00.000Z")).toBeNull();
+    expect(avisoDeApartado({ ...v, apartadoDesde: null }, "2099-12-24T23:00:00.000Z", "")).toBeNull();
   });
 });

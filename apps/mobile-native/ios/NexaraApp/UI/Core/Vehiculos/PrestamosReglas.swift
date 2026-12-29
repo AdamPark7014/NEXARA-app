@@ -191,12 +191,19 @@ enum PrestamosReglas {
     }
 
     /// No lo impide: avisa que quizá no se pueda.
-    static func aviso(_ v: VehiculoPedible?, sale: Date, ahora: Date, asigna: Bool = false) -> String? {
+    static func aviso(_ v: VehiculoPedible?, sale: Date, ahora: Date, asigna: Bool = false, regresa: Date? = nil) -> String? {
         guard let v else { return nil }
         if v.enRevision == true {
             return asigna
                 ? "\(nombre(v)) está en revisión. Asígnalo solo si ya se puede manejar."
                 : "\(nombre(v)) está en revisión. Puedes pedirlo; quien aprueba te dice si ya estará listo."
+        }
+        if let desde = instante(v.apartadoDesde) {
+            // Ya es de otra persona en ese rato: se dice antes de mandarla, no después de que la rechacen.
+            let hasta = instante(v.apartadoHasta)
+            guard (regresa ?? sale) > desde, hasta.map({ sale < $0 }) ?? true else { return nil }
+            let fin = hasta.map { " hasta \(momento($0, ahora: ahora))" } ?? ""
+            return "\(nombre(v)) está apartado desde \(momento(desde, ahora: ahora))\(fin). Mueve las fechas o elige otro."
         }
         guard let libre = instante(v.ocupadoHasta), libre > sale else { return nil }
         return "\(nombre(v)) anda afuera hasta \(momento(libre, ahora: ahora)). Mueve la salida o elige otro."
@@ -264,7 +271,8 @@ enum PrestamosReglas {
                 disponible: v.estado == "DISPONIBLE" && v.revision == nil,
                 enRevision: v.revision != nil,
                 ocupadoHasta: afuera(v) ? v.hasta : nil,
-                apartadoDesde: v.estado == "APARTADO" ? v.desde : nil
+                apartadoDesde: v.estado == "APARTADO" ? v.desde : nil,
+                apartadoHasta: v.estado == "APARTADO" ? v.hasta : nil
             )
         }
     }

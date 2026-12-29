@@ -194,4 +194,14 @@ export const comoPedible = (v: FilaVehiculo): VehiculoPedible => ({
   enRevision: Boolean(v.revision),
   ocupadoHasta: v.estado === "PRESTADO" ? v.hasta : null,
   apartadoDesde: v.estado === "APARTADO" ? v.desde : null,
+  apartadoHasta: v.estado === "APARTADO" ? v.hasta : null,
 });
+
+/** Ya es de otra persona en ese rato: se dice antes de mandarla, no después de que la rechacen. */
+export function avisoDeApartado(v: Pick<VehiculoPedible, "nombre" | "apartadoDesde" | "apartadoHasta">, sale: string, regresa: string): string | null {
+  if (!v.apartadoDesde || !sale) return null;
+  const ms = (x: string) => new Date(x).getTime();
+  if (ms(regresa || sale) <= ms(v.apartadoDesde) || (v.apartadoHasta && ms(sale) >= ms(v.apartadoHasta))) return null;
+  const hasta = v.apartadoHasta ? ` hasta ${momentoDe(v.apartadoHasta)}` : "";
+  return `${conPunto(`${v.nombre} está apartado desde ${momentoDe(v.apartadoDesde)}${hasta}`)} Mueve las fechas o elige otro.`;
+}

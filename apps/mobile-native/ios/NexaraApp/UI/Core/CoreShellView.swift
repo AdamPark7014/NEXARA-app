@@ -321,6 +321,8 @@ struct CoreShellView: View {
                     .onAppear { medir(geo.size) }
                     .onChange(of: geo.size) { _, nuevo in medir(nuevo) }
             }
+            // El teclado no es otra pantalla: sin esto, al escribir en el iPad la barra de arriba se volvía un menú lateral.
+            .ignoresSafeArea(.keyboard)
         }
         // La ficha de cualquier persona al tocar su foto o su nombre (27-12-2026).
         .nxConFichaDePersona()

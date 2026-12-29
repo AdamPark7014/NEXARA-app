@@ -33,6 +33,9 @@ object BandejaRules {
         return Evidencias(teTocan = teTocan, deOtros = deOtros)
     }
 
+    /** Un grupo por quien decide: primero lo tuyo; lo de otro jefe aparte, para que no parezca pendiente tuyo. */
+    fun grupos(e: Evidencias): List<Evidencias> = listOf(Evidencias(teTocan = e.teTocan), Evidencias(deOtros = e.deOtros)).filter { it.total > 0 }
+
     /** Sin nada que te toque no se llama «por revisar»: se dice que son de otro jefe. */
     fun titulo(e: Evidencias): String = if (e.teTocan.isEmpty() && e.deOtros.isNotEmpty()) "Evidencias que revisa otro jefe" else "Evidencias por revisar"
 
@@ -90,7 +93,7 @@ object BandejaRules {
         else -> "Aprobar $cuantas evidencias"
     }
 
-    const val NOTA_IA_SUGIERE = "La IA sugiere; la decisión y las estrellas siguen siendo tuyas."
+    const val NOTA_IA_SUGIERE = "La IA sugiere; tú decides y calificas."
 
     fun notaValida(nota: String): Boolean = nota.trim().length >= MIN_NOTA
 

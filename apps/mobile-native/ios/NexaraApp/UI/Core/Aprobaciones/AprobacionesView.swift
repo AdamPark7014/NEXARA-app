@@ -417,7 +417,7 @@ private struct SeccionEvidencias: View {
 
     /// «3 te tocan» y, con revisión previa, «2 revísalo primero · 1 se ve bien» y que la IA solo sugiere.
     private static func subtitulo(_ e: BandejaRules.Evidencias) -> String {
-        if e.teTocan.isEmpty { return "Aquí no tienes nada por aprobar." }
+        if e.teTocan.isEmpty { return "No tienes que hacer nada con estas." }
         guard let previo = BandejaRules.resumenPrevio(e) else { return BandejaRules.resumen(e) }
         let cuentas = [BandejaRules.resumen(e), previo].filter { !$0.isEmpty }.joined(separator: " · ")
         return cuentas + "\n" + BandejaRules.notaIaSugiere
@@ -696,9 +696,9 @@ struct AprobacionesView: View {
             if !modelo.noCumplidas.isEmpty {
                 SeccionNoCumplidas(modelo: modelo)
             }
-            if modelo.evidencias.total > 0 {
+            ForEach(Array(BandejaRules.grupos(modelo.evidencias).enumerated()), id: \.offset) { _, grupo in
                 SeccionEvidencias(
-                    evidencias: modelo.evidencias,
+                    evidencias: grupo,
                     bloqueada: modelo.ocupado,
                     enviando: modelo.aprobandoLote,
                     onLote: { pidiendoLote = true },
