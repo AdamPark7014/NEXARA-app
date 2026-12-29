@@ -23,6 +23,15 @@ class MandarCotizacionTest {
     }
 
     @Test
+    fun `empieza elegido lo que dice su segmento`() {
+        assertEquals(DestinoCotizacion.PROYECTO, DestinoCotizacionRules.sugerido("OBRA"))
+        assertEquals(DestinoCotizacion.PROYECTO, DestinoCotizacionRules.sugerido("LICITACION"))
+        assertEquals(DestinoCotizacion.SERVICIO, DestinoCotizacionRules.sugerido("SERVICIO"))
+        assertEquals(null, DestinoCotizacionRules.sugerido("COMERCIAL"))
+        assertEquals(null, DestinoCotizacionRules.sugerido(null))
+    }
+
+    @Test
     fun `dice que falta con el texto del servidor`() {
         assertEquals(
             "Elige si va a un proyecto, a un cliente de servicio o a un cliente final.",

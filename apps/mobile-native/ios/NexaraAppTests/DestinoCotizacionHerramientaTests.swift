@@ -13,6 +13,14 @@ final class DestinoCotizacionHerramientaTests: XCTestCase {
         XCTAssertNil(DestinoGastoRules.faltaCotizacion(.operativo, ligaId: 7))
     }
 
+    func testEmpiezaElegidoLoQueDiceSuSegmento() {
+        XCTAssertEqual(DestinoGastoRules.sugerido(segmento: "OBRA"), .proyecto)
+        XCTAssertEqual(DestinoGastoRules.sugerido(segmento: "LICITACION"), .proyecto)
+        XCTAssertEqual(DestinoGastoRules.sugerido(segmento: "SERVICIO"), .servicio)
+        XCTAssertNil(DestinoGastoRules.sugerido(segmento: "COMERCIAL"))
+        XCTAssertNil(DestinoGastoRules.sugerido(segmento: nil))
+    }
+
     func testHerramientaOperativoNoLlevaLiga() {
         XCTAssertNil(DestinoGastoRules.falta(.operativo, proyectoId: nil, clienteId: nil))
         let elegido = DestinoGastoRules.elegido(.proyecto, proyectoId: 31, clienteId: 31, foraneo: false)

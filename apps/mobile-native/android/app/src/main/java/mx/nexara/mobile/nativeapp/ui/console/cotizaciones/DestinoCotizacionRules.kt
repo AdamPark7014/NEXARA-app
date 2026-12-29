@@ -36,6 +36,13 @@ object DestinoCotizacionRules {
     /** Solo cuando el servidor lo pide: una API vieja no manda el campo y no se estorba a nadie. */
     fun pide(d: CotizacionDetalleDto?): Boolean = d?.faltaDestino == true
 
+    /** Con qué empieza elegido: lo que ya dice su segmento. «Comercial» no lo dice, y se pregunta. */
+    fun sugerido(segmento: String?): DestinoCotizacion? = when (segmento?.trim()?.uppercase()) {
+        "OBRA", "LICITACION" -> DestinoCotizacion.PROYECTO
+        "SERVICIO" -> DestinoCotizacion.SERVICIO
+        else -> null
+    }
+
     /** Con el texto del servidor (`limpiarDestino`); null si ya está completo. */
     fun falta(destino: DestinoCotizacion?, id: Long?): String? = when {
         destino == null -> "Elige si va a un proyecto, a un cliente de servicio o a un cliente final."

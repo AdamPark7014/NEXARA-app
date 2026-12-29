@@ -101,6 +101,15 @@ enum DestinoGastoRules {
         )
     }
 
+    /// Con qué empieza elegido el destino de una cotización: lo que ya dice su segmento. «Comercial» no lo dice, y se pregunta.
+    static func sugerido(segmento: String?) -> DestinoGasto? {
+        switch segmento?.trimmingCharacters(in: .whitespaces).uppercased() {
+        case "OBRA", "LICITACION": return .proyecto
+        case "SERVICIO": return .servicio
+        default: return nil
+        }
+    }
+
     /// Cotizaciones (8.2): los tres destinos llevan liga (el operativo es un cliente final). Mismo texto que la API.
     static func faltaCotizacion(_ destino: DestinoGasto?, ligaId: Int?) -> String? {
         guard let destino else { return "Di para qué es: un proyecto, un cliente de servicio o un cliente final." }

@@ -153,7 +153,7 @@ enum EditarCotizacionRules {
 
     /// El mismo texto con que abre la web (`DialogoEnvio.tsx`).
     static func mensajeInicial(_ d: CotizacionDetalle) -> String {
-        let saludo = texto(d.clientName).map { "Estimado(a) \($0):" } ?? "Buen día:"
+        let saludo = texto(d.clientName).map { "Buen día, \($0):" } ?? "Buen día:"
         let sobre = texto(d.projectName).map { " para «\($0)»" } ?? ""
         return "\(saludo)\n\nLe compartimos nuestra propuesta técnica\(sobre). Quedamos atentos a sus comentarios y a cualquier ajuste que necesite."
     }

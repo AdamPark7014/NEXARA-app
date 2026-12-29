@@ -300,7 +300,7 @@ struct CotizacionDetalleView: View {
 
     private func abrirCorreo(_ cotizacion: CotizacionDetalle) {
         errorAccion = nil
-        destinoEnvio = nil
+        destinoEnvio = DestinoGastoRules.sugerido(segmento: cotizacion.segmento)
         ligaEnvio = nil
         // Tras un envío fallido se conserva lo escrito; si no, se propone el del cliente.
         if correoPara.isEmpty { correoPara = cotizacion.clientEmail ?? cotizacion.sentToEmail ?? "" }
@@ -1001,7 +1001,7 @@ struct CotizacionDetalleView: View {
                         NxTextButton("Ya la envié") {
                             errorAccion = nil
                             medioElegido = nil
-                            destinoEnvio = nil
+                            destinoEnvio = DestinoGastoRules.sugerido(segmento: cotizacion.segmento)
                             ligaEnvio = nil
                             hoja = .comoSalio
                         }

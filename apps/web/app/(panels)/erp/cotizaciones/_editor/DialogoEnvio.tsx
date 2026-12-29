@@ -12,7 +12,7 @@ import Dialogo from "./Dialogo";
 import styles from "./editor.module.css";
 
 function mensajeInicial(cliente: string, proyecto: string) {
-  const saludo = cliente.trim() ? `Estimado(a) ${cliente.trim()}:` : "Buen día:";
+  const saludo = cliente.trim() ? `Buen día, ${cliente.trim()}:` : "Buen día:";
   const sobre = proyecto.trim() ? ` para «${proyecto.trim()}»` : "";
   return `${saludo}\n\nLe compartimos nuestra propuesta técnica${sobre}. Quedamos atentos a sus comentarios y a cualquier ajuste que necesite.`;
 }

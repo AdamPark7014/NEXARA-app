@@ -117,8 +117,8 @@ fun CotizacionDetalleScreen(
     val snackbar = rememberNxSnackbarHostState()
     var dialogo by remember { mutableStateOf<CotizacionesRules.Accion?>(null) }
     // «¿Para qué es?» (8.2): vive en la pantalla para que el diálogo de la acción la mande junto.
-    var destino by remember(cotizacionId) { mutableStateOf<DestinoCotizacion?>(null) }
-    var eleccion by remember(cotizacionId) { mutableStateOf<Pair<Long, String>?>(null) }
+    var destino by remember(cotizacionId, state.cotizacion?.segmento) { mutableStateOf(DestinoCotizacionRules.sugerido(state.cotizacion?.segmento)) }
+    var eleccion by remember(cotizacionId, state.cotizacion?.segmento) { mutableStateOf<Pair<Long, String>?>(null) }
     val borradorListo = state.cotizacion?.let { CotizacionesRules.accion(it) } == CotizacionesRules.Accion.MARCAR_ENVIADA
     val aprobacion = CotizacionAprobacionRules.paso(borradorListo, state.cotizacion?.autorizacion)
     // Mientras falta la firma no sale al cliente: el «¿para qué es?» se pregunta cuando ya se puede enviar.

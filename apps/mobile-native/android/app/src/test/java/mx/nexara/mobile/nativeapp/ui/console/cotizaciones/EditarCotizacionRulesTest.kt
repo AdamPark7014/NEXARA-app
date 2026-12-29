@@ -84,6 +84,6 @@ class EditarCotizacionRulesTest {
         assertNotNull(EditarCotizacionRules.problemaDeCorreo("ana@example.com", "beto"))
         assertNull(EditarCotizacionRules.problemaDeCorreo("ana@example.com", "b@example.com; c@example.com"))
         assertEquals(2, EditarCotizacionRules.copias("b@example.com, c@example.com").validas.size)
-        assertTrue(EditarCotizacionRules.mensajeInicial(guardada).startsWith("Estimado(a) Ana:"))
+        assertTrue(EditarCotizacionRules.mensajeInicial(guardada).startsWith("Buen día, Ana:"))
     }
 }

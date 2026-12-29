@@ -113,7 +113,7 @@ object EditarCotizacionRules {
 
     /** El mismo texto con que abre la web (`DialogoEnvio.tsx`). */
     fun mensajeInicial(d: CotizacionDetalleDto): String {
-        val saludo = texto(d.clientName)?.let { "Estimado(a) $it:" } ?: "Buen día:"
+        val saludo = texto(d.clientName)?.let { "Buen día, $it:" } ?: "Buen día:"
         val sobre = texto(d.projectName)?.let { " para «$it»" }.orEmpty()
         return "$saludo\n\nLe compartimos nuestra propuesta técnica$sobre. Quedamos atentos a sus comentarios y a cualquier ajuste que necesite."
     }

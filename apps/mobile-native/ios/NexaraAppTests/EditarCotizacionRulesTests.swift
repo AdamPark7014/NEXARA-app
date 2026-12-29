@@ -85,6 +85,6 @@ final class EditarCotizacionRulesTests: XCTestCase {
         XCTAssertNotNil(E.problemaDeCorreo(para: "ana@example.com", copias: "beto"))
         XCTAssertNil(E.problemaDeCorreo(para: "ana@example.com", copias: "b@example.com; c@example.com"))
         XCTAssertEqual(E.copias("b@example.com, c@example.com").validas.count, 2)
-        XCTAssertTrue(E.mensajeInicial(try guardada()).hasPrefix("Estimado(a) Ana:"))
+        XCTAssertTrue(E.mensajeInicial(try guardada()).hasPrefix("Buen día, Ana:"))
     }
 }

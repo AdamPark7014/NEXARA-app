@@ -269,15 +269,10 @@ internal fun ModulosContenido(
                             )
                         }
                         // Maqueta v4 (21-12, igual que iOS): las áreas como tarjetas de vidrio con su dibujo, nombre y frase.
-                        // Con cuatro en un teléfono van de dos en dos: en una tira de lado, «Operativo» quedaba fuera de la vista.
+                        // Con cuatro en un teléfono, tarjetas angostas: Adam las quiere «en una sola fila y abajo todos los módulos».
                         if (vertientes.size > 3 && LocalConfiguration.current.screenWidthDp < 600) {
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                vertientes.chunked(2).forEach { par ->
-                                    Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        par.forEach { c -> TarjetaAreaCorta(c, cifraDe(c), onClick = { onAbrirVertiente(c) }, modifier = Modifier.weight(1f).fillMaxHeight()) }
-                                        if (par.size == 1) Spacer(Modifier.weight(1f))
-                                    }
-                                }
+                            Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                vertientes.forEach { c -> TarjetaAreaCorta(c, cifraDe(c), onClick = { onAbrirVertiente(c) }, modifier = Modifier.weight(1f).fillMaxHeight()) }
                             }
                         } else {
                             Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -653,7 +648,7 @@ private fun colorDeArea(v: ModulosRules.Vertiente): Color = when (v) {
     ModulosRules.Vertiente.OPERATIVO -> Color(0xFFE67828)
 }
 
-/** La tarjeta cuando son cuatro: dibujo a la izquierda; nombre y su cifra («1 en obra») a la derecha. iOS: `tarjetaAreaCorta`. */
+/** La tarjeta cuando son cuatro en una fila: dibujo, nombre y su cifra («1 en obra»). Su frase no cabe: la dice TalkBack. iOS: `tarjetaAreaCorta`. */
 @Composable
 private fun TarjetaAreaCorta(
     cuadro: ModulosRules.CuadroVertiente,
@@ -663,26 +658,27 @@ private fun TarjetaAreaCorta(
 ) {
     val c = NxTheme.colors
     val texto = cifra?.let { "${it.valor} ${it.etiqueta}" } ?: InicioVertientesRules.frase(cuadro.vertiente)
-    Row(
+    Column(
         modifier
-            .heightIn(min = 72.dp)
+            .heightIn(min = 112.dp)
             .clip(NxFormaGrupo)
             .background(c.card)
             .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = "${cuadro.vertiente.titulo}, $texto" }
-            .padding(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = 4.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoTintado(cuadro.vertiente.name.lowercase(), lado = 40.dp)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(cuadro.vertiente.titulo, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.fg, maxLines = 1)
+        Text(cuadro.vertiente.titulo, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, color = c.fg, maxLines = 1, softWrap = false)
+        if (cifra != null) {
             Text(
                 texto,
-                fontSize = 13.sp,
-                lineHeight = 16.sp,
-                fontWeight = if (cifra != null) FontWeight.SemiBold else FontWeight.Normal,
-                color = if (cifra != null) colorDeArea(cuadro.vertiente) else c.muted,
+                fontSize = 12.sp,
+                lineHeight = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = colorDeArea(cuadro.vertiente),
+                textAlign = TextAlign.Center,
                 maxLines = 2,
             )
         }

@@ -248,32 +248,33 @@ struct ModulosView: View {
         .accessibilityHint("Abre \(cuadro.vertiente.titulo)")
     }
 
-    /// La tarjeta cuando son cuatro: dibujo a la izquierda; nombre y su cifra («1 en obra») a la derecha. Android: `TarjetaAreaCorta`.
+    /// La tarjeta cuando son cuatro en una fila: dibujo, nombre y su cifra («1 en obra»). Su frase no cabe: la dice VoiceOver.
+    /// Android: `TarjetaAreaCorta`.
     private func tarjetaAreaCorta(_ cuadro: ModulosRules.CuadroVertiente) -> some View {
         let cifra = modelo.cifrasVertientes[cuadro.vertiente].flatMap { CifrasDeVertientes.sinCeros($0.linea).first }
         let texto = cifra ?? InicioVertientesRules.frase(cuadro.vertiente)
         return Button {
             abrirArea(cuadro)
         } label: {
-            HStack(spacing: 10) {
+            VStack(spacing: 4) {
                 NxIconoTintado(clave: cuadro.vertiente.rawValue, lado: 40)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(cuadro.vertiente.titulo)
-                        .font(NxFont.fijo(size: 15, weight: .semibold))
-                        .foregroundStyle(NxColors.fg)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                    Text(texto)
-                        .font(NxFont.fijo(size: 13, weight: cifra == nil ? .regular : .semibold))
-                        .foregroundStyle(cifra == nil ? NxColors.muted : colorDeArea(cuadro.vertiente))
+                Text(cuadro.vertiente.titulo)
+                    .font(NxFont.fijo(size: 13, weight: .semibold))
+                    .foregroundStyle(NxColors.fg)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                if let cifra {
+                    Text(cifra)
+                        .font(NxFont.fijo(size: 12, weight: .semibold))
+                        .foregroundStyle(colorDeArea(cuadro.vertiente))
                         .lineLimit(2)
-                        .multilineTextAlignment(.leading)
+                        .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(12)
-            .frame(maxWidth: .infinity, minHeight: 72, maxHeight: .infinity)
+            .padding(.horizontal, 4)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: 112, maxHeight: .infinity, alignment: .top)
             .nxVidrio()
             .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         }
@@ -294,16 +295,11 @@ struct ModulosView: View {
                 }
                 .fixedSize(horizontal: false, vertical: true)
             } else {
-                // Con cuatro en un teléfono van de dos en dos: en una tira de lado, «Operativo» quedaba fuera de la vista.
-                VStack(spacing: 10) {
-                    ForEach(ModulosRules.partir(vertientes, de: 2), id: \.first?.id) { par in
-                        HStack(spacing: 10) {
-                            ForEach(par) { tarjetaAreaCorta($0) }
-                            if par.count == 1 { Color.clear.frame(maxWidth: .infinity) }
-                        }
-                        .fixedSize(horizontal: false, vertical: true)
-                    }
+                // Con cuatro en un teléfono, tarjetas angostas: Adam las quiere «en una sola fila y abajo todos los módulos».
+                HStack(alignment: .top, spacing: 8) {
+                    ForEach(vertientes) { tarjetaAreaCorta($0) }
                 }
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
