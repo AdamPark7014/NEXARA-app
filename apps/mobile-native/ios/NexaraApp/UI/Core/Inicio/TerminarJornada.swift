@@ -7,14 +7,26 @@ enum TerminarJornadaRules {
     /// La propia persona deshace su salida dentro de este tiempo; después, su jefe con motivo.
     static let ventanaDeshacer: TimeInterval = 10 * 60
 
-    private static func folios(_ lista: [ActividadEnRiesgo]?) -> [String] {
-        (lista ?? []).map { $0.folio }.filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    /// Por su nombre (nadie se sabe los folios); sin título, el folio.
+    private static func nombres(_ lista: [ActividadEnRiesgo]?) -> [String] {
+        (lista ?? []).compactMap { a in
+            let titulo = a.titulo.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !titulo.isEmpty {
+                return "«\(titulo.count > 48 ? titulo.prefix(47).trimmingCharacters(in: .whitespaces) + "…" : titulo)»"
+            }
+            let folio = a.folio.trimmingCharacters(in: .whitespacesAndNewlines)
+            return folio.isEmpty ? nil : folio
+        }
     }
 
-    /// «Si sigues: se detiene el reloj de AN-0368 y queda «No cumplida» porque vence hoy…».
+    private static func claves(_ lista: [ActividadEnRiesgo]?) -> Set<String> {
+        Set((lista ?? []).map { "\($0.id)|\($0.folio)" })
+    }
+
+    /// «Si sigues: se detiene el reloj de «Revisar el NVR» y queda «No cumplida» porque vence hoy…».
     static func textoSiSigues(_ riesgo: RiesgoSalida?) -> String? {
-        let corriendo = folios(riesgo?.corriendo)
-        let porCerrar = folios(riesgo?.porCerrar)
+        let corriendo = nombres(riesgo?.corriendo)
+        let porCerrar = nombres(riesgo?.porCerrar)
         if corriendo.isEmpty && porCerrar.isEmpty { return nil }
         func lista(_ folios: [String]) -> String {
             folios.count < 2 ? folios.joined() : folios.dropLast().joined(separator: ", ") + " y " + (folios.last ?? "")
@@ -22,7 +34,7 @@ enum TerminarJornadaRules {
         var partes: [String] = []
         if corriendo.count == 1 { partes.append("se detiene el reloj de \(corriendo[0])") }
         if corriendo.count > 1 { partes.append("se detienen los relojes de \(lista(corriendo))") }
-        let mismas = Set(corriendo) == Set(porCerrar)
+        let mismas = claves(riesgo?.corriendo) == claves(riesgo?.porCerrar)
         if !porCerrar.isEmpty {
             if mismas && porCerrar.count == 1 {
                 partes.append("queda «No cumplida» porque vence hoy y no la has entregado")
@@ -46,7 +58,9 @@ enum TerminarJornadaRules {
         guard textoSiSigues(riesgo) != nil else { return "Es tu salida del día." }
         return (riesgo?.corriendo ?? []).isEmpty
             ? "Es tu salida del día. Te queda trabajo de hoy sin entregar."
-            : "Es tu salida del día. Tu actividad sigue abierta."
+            : claves(riesgo?.corriendo).union(claves(riesgo?.porCerrar)).count > 1
+                ? "Es tu salida del día. Tus actividades siguen abiertas."
+                : "Es tu salida del día. Tu actividad sigue abierta."
     }
 
     /// A cuál lleva «Terminar la actividad»: la que corre o, si ninguna, la que vence.

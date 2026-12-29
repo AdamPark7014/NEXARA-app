@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.Instant
+import mx.nexara.mobile.nativeapp.data.api.ActividadEnRiesgoDto
 import mx.nexara.mobile.nativeapp.data.api.AttendanceRegisterResponse
 import mx.nexara.mobile.nativeapp.data.api.RiesgoSalidaDto
 import mx.nexara.mobile.nativeapp.ui.console.screens.ConsoleAttendanceViewModel
@@ -35,16 +36,25 @@ object TerminarJornadaRules {
     /** La propia persona deshace su salida dentro de este tiempo; después, su jefe con motivo. */
     const val VENTANA_DESHACER_MS = 10L * 60_000L
 
-    /** «Si sigues: se detiene el reloj de AN-0368 y queda «No cumplida» porque vence hoy…». */
+    /** Por su nombre (nadie se sabe los folios); sin título, el folio. */
+    private fun nombres(lista: List<ActividadEnRiesgoDto>?): List<String> = lista.orEmpty().mapNotNull { a ->
+        val titulo = a.titulo.trim()
+        when {
+            titulo.isNotEmpty() -> "«${if (titulo.length > 48) titulo.take(47).trimEnd() + "…" else titulo}»"
+            else -> a.folio.trim().ifBlank { null }
+        }
+    }
+
+    /** «Si sigues: se detiene el reloj de «Revisar el NVR» y queda «No cumplida» porque vence hoy…». */
     fun textoSiSigues(riesgo: RiesgoSalidaDto?): String? {
-        val corriendo = riesgo?.corriendo.orEmpty().map { it.folio }.filter { it.isNotBlank() }
-        val porCerrar = riesgo?.porCerrar.orEmpty().map { it.folio }.filter { it.isNotBlank() }
+        val corriendo = nombres(riesgo?.corriendo)
+        val porCerrar = nombres(riesgo?.porCerrar)
         if (corriendo.isEmpty() && porCerrar.isEmpty()) return null
         val partes = mutableListOf<String>()
         fun lista(folios: List<String>) = if (folios.size < 2) folios.joinToString() else folios.dropLast(1).joinToString(", ") + " y " + folios.last()
         if (corriendo.size == 1) partes += "se detiene el reloj de ${corriendo[0]}"
         if (corriendo.size > 1) partes += "se detienen los relojes de ${lista(corriendo)}"
-        val mismas = corriendo.toSet() == porCerrar.toSet()
+        val mismas = riesgo?.corriendo.orEmpty().map { it.id to it.folio }.toSet() == riesgo?.porCerrar.orEmpty().map { it.id to it.folio }.toSet()
         when {
             porCerrar.isEmpty() -> Unit
             mismas && porCerrar.size == 1 -> partes += "queda «No cumplida» porque vence hoy y no la has entregado"
@@ -62,6 +72,7 @@ object TerminarJornadaRules {
     fun subtitulo(riesgo: RiesgoSalidaDto?): String = "Es tu salida del día." + when {
         textoSiSigues(riesgo) == null -> ""
         riesgo?.corriendo.isNullOrEmpty() -> " Te queda trabajo de hoy sin entregar."
+        (riesgo?.corriendo.orEmpty() + riesgo?.porCerrar.orEmpty()).distinctBy { it.id to it.folio }.size > 1 -> " Tus actividades siguen abiertas."
         else -> " Tu actividad sigue abierta."
     }
 

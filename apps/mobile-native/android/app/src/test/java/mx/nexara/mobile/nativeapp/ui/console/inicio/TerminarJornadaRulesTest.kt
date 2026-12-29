@@ -8,7 +8,19 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class TerminarJornadaRulesTest {
-    private fun a(folio: String, id: Long = 1) = ActividadEnRiesgoDto(id = id, folio = folio, titulo = "x")
+    private fun a(folio: String, id: Long = 1, titulo: String = "") = ActividadEnRiesgoDto(id = id, folio = folio, titulo = titulo)
+
+    @Test
+    fun `se dicen por su nombre y el folio solo si no hay titulo`() {
+        val nvr = a("AN-1", 1, "Revisar el NVR")
+        val canaleta = a("AN-2", 2, "Fijar canaleta")
+        val riesgo = RiesgoSalidaDto(listOf(nvr), listOf(nvr, canaleta))
+        assertEquals(
+            "Si sigues: se detiene el reloj de «Revisar el NVR»; además, «Revisar el NVR» y «Fijar canaleta» quedan «No cumplida» porque vencen hoy y no las has entregado.",
+            TerminarJornadaRules.textoSiSigues(riesgo),
+        )
+        assertEquals("Es tu salida del día. Tus actividades siguen abiertas.", TerminarJornadaRules.subtitulo(riesgo))
+    }
 
     @Test
     fun `sin nada en juego no hay nota`() {
