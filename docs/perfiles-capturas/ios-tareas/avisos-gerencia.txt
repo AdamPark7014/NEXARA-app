@@ -1,5 +1,5 @@
 LISTA     gerencia · Registrar un prospecto
-ATORADA   gerencia · Asignar un vehículo · paso 14 de 14: ["ve", "queda apartado para Marco|^Marco Ruiz · regresa"]
+LISTA     gerencia · Asignar un vehículo
 LISTA     gerencia · Asignar una herramienta
 LISTA     gerencia · Asignar un viático
 LISTA     gerencia · Asignar material desde la actividad

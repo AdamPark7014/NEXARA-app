@@ -12,9 +12,9 @@ Historial
 Tiempo. 0 min de 1 h planeadas: aún sin tiempo
 0 min
 de 1 h planeadas
-Entrega, 28 dic
+Entrega, 29 dic
 Entrega
-28 dic
+29 dic
 Herramientas a ocupar
 Nadie ha dicho qué hay que llevar.
 Definir herramientas
@@ -39,12 +39,12 @@ Tiempo por omisión 1 h · Supuesto: sin historial del tipo: 1 h
 Tipo, Preventivo
 Tipo
 Preventivo
-Asignación, 28 dic, 20:28
+Asignación, 29 dic, 01:35
 Asignación
-28 dic, 20:28
-Entrega esperada, 28 dic
+29 dic, 01:35
+Entrega esperada, 29 dic
 Entrega esperada
-28 dic
+29 dic
 Asignar a esta actividad
 Queda apartado para la persona; al terminar, comprueba su uso.
 Asignar vehículo

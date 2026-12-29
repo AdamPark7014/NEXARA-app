@@ -24,13 +24,13 @@ Por aprobar
 Marco Ruiz. Comida del equipo. $480.00. Operativo. Te toca a ti
 MR
 Comida del equipo
-Marco Ruiz · Operativo · Comidas · 28 dic
+Marco Ruiz · Operativo · Comidas · 29 dic
 $480.00
 Aprobar Comida del equipo
 Pablo Nieto. Gasolina al Plantel Norte. $350.00. Operativo. Con project manager
 PN
 Gasolina al Plantel Norte
-Pablo Nieto · Operativo · Gasolina · 28 dic
+Pablo Nieto · Operativo · Gasolina · 29 dic
 Con project manager
 $350.00
 Solicitudes
@@ -50,8 +50,3 @@ Asistencia
 Módulos
 Módulos
 Módulos
-1 viático asignado · $150.00 en total
-Ya va aprobado, falta depositarlo
-Deshacer, quedan 1 segundos
-Deshacer
-1
