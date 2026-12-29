@@ -5,6 +5,15 @@
 
 
 
+- **2026-12-29 01:30 UTC · claude-code · hilo «Chat»: mensajes de video y stickers propios en API, web, Android e iOS.** SIN DESPLEGAR (falta el OK de Adam). **Trae migración:** `20261228060000_chat_stickers`.
+  - Reglas de Adam (28-12): quita gente solo quien creó el grupo o dirección; videos de hasta 60 s guardados en Backblaze; stickers propios desde una foto.
+  - Falta para que los videos funcionen en producción: cubeta y llave propias en Backblaze (variables `CHAT_VIDEOS_S3_*`). No están creadas; se piden a Adam.
+  - Web: stickers y videos sin burbuja, vista previa a dos renglones, y con el teléfono acostado ya se ven los mensajes. Los commits que dicen «no subir» se subieron a propósito, con acuerdo del coordinador, para que la CI compile Android e iPhone.
+  - Probado aquí sobre esta base: tipos de API y web, 181 pruebas web y 148 de API del chat; sticker y video de verdad en la web. Android: el compilador revisó el código sin errores, pero la laptop se quedó sin memoria al armarlo. Nada probado en un teléfono real.
+  - Android no trae «Sin fondo» en los stickers (la librería de Google está en beta).
+  - Diseño web: 8.9 en la última medición completa buena, 8.4 en la última de teléfono y tableta; falta la medición final. La letra Inter topa la nota en 8.9 y eso lo decide Adam.
+  - Pendiente: CI en verde, medición final con todas las medidas, capturas de las tres plataformas y prueba en teléfono.
+
 - **2026-12-28 22:30 UTC (claude-code, mismo hilo): una cotización perdida o duplicada ya no deja atorada su actividad. API, SIN DESPLEGAR. Sin migraciones.**
   - Falla: el paso Formulario de una actividad de cotización solo se cubría con la cotización enviada. Rechazada sin enviarse, no había forma de seguir.
   - Corrección: `hojaDeCotizacion` cubre el paso también con una rechazada o vencida y guarda resultado y motivo (sin inventar fecha de envío). No la da por hecha: tras la foto de salida la revisa un superior. El aviso dice qué hacer si se perdió o está duplicada.
