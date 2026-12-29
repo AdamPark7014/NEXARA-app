@@ -1,12 +1,8 @@
-Esta app solo puede acceder a las fotos que selecciones
-Elegir cuenta de Google Fotos
-Para incluir las fotos de Google Fotos aquí, elige una cuenta en la app
-Descartar
-Recientes
-Se tomó Foto a la(s) 28 dic 2026, 8:37:57 p.m.
-Cancelar
-Fotos
-Fotos
-Álbumes
-Álbumes
-Más opciones
+Cerrar hoja
+Stickers
+Cerrar
+Mis stickers
+Editar
+Crear
+Mandar mi sticker 1
+Mandar mi sticker 2

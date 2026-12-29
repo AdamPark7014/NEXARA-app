@@ -1,53 +1,112 @@
 ATORADA   qa.campo · Mandar un mensaje de video y verlo · paso 9 de 12: ('ve', '^Mensaje de video, dura 0:')
           · mandó: PATCH /api/chat/channels/1/read 200 (bien) · POST /api/chat/upload 201 (bien) · POST /api/chat/channels/1/messages 201 (bien) · PATCH /api/chat/channels/1/read 200 (bien)
           · se veía: Archivos | Calendario | Cámara | Chrome | Configuración | Contactos | Drive | Fotos | Gmail | Google | Maps | Mensajes | NEXARA | Reloj | Seguridad | Teléfono | TMoble | YouTube | YT Music | Todas las apps | Buscar | App de Google | Búsqueda web y más | Búsqueda por voz | Google Lens | Pantalla principal
-ATORADA   qa.campo · Grabar se detiene solo al minuto · paso 5 de 7: ('ve', '^1:00 de 1:00$')
-          · mandó: PATCH /api/chat/channels/1/read 200 (bien)
-          · se veía: Mensaje de video | 0:59 de 1:00 | Enviar | Cancelar | Repetir
-ATORADA   qa.campo · Cancelar mientras graba · paso 8 de 8: ('limpio', '')
-          · QUEDÓ EN EL TELÉFONO: mensaje-de-video-1798511018750.mp4
-          · mandó: PATCH /api/chat/channels/1/read 200 (bien)
-          · se veía: Hoy | Mensaje de video, dura 0:06 | 0:06 | 20:22 | Enviado | Volver a las conversaciones | # general | 12 miembros | Opciones del canal | Adjuntar o ligar | Escribe o pídele algo a @Nexi… | Stickers | Tomar una foto | Nota de voz. Mantén pulsado para grabar, suelta para enviar
-ATORADA   qa.campo · Cancelar después de grabar · paso 10 de 10: ('limpio', '')
-          · QUEDÓ EN EL TELÉFONO: mensaje-de-video-1798511018750.mp4
-          · mandó: PATCH /api/chat/channels/1/read 200 (bien)
-          · se veía: Hoy | Mensaje de video, dura 0:06 | 0:06 | 20:22 | Enviado | Volver a las conversaciones | # general | 12 miembros | Opciones del canal | Adjuntar o ligar | Escribe o pídele algo a @Nexi… | Stickers | Tomar una foto | Nota de voz. Mantén pulsado para grabar, suelta para enviar
+LISTA     qa.campo · Grabar se detiene solo al minuto
+LISTA     qa.campo · Cancelar mientras graba
+LISTA     qa.campo · Cancelar después de grabar
 LISTA     qa.campo · Repetir y mandar el segundo
 LISTA     qa.campo · Cambiar de cámara
 ATORADA   qa.campo · Mandar sin señal y reintentar · paso 9 de 15: ('ve', '^Tu mensaje de video no se envió$')
           · mandó: PATCH /api/chat/channels/1/read 200 (bien)
-          · se veía: El servidor no contesta | Ves lo último guardado · 2 por enviar | Reintentar | Hoy | Mensaje de video, dura 0:06 | 0:06 | 20:22 | Enviado | 20:28 | Volver a las conversaciones | # general | 12 miembros | Opciones del canal | Adjuntar o ligar | Escribe o pídele algo a @Nexi… | Stickers | Tomar una foto | Nota de voz. Mantén pulsado para grabar, suelta para enviar
-ATORADA   qa.campo · Mandar con el servidor caído y descartar · paso 14 de 14: ('limpio', '')
-          · QUEDÓ EN EL TELÉFONO: mensaje-de-video-1798511018750.mp4
-mensaje-de-video-1798511365214.mp4
-          · mandó: PATCH /api/chat/channels/1/read 200 (bien) · POST /api/chat/upload 502 (caido)
-          · se veía: Un cambio no se pudo enviar | Siguen guardados en tu teléfono | Revisar | Hoy | Mensaje de video, dura 0:06 | 0:06 | 20:22 | Enviado | 20:28 | Volver a las conversaciones | # general | 12 miembros | Opciones del canal | Adjuntar o ligar | Escribe o pídele algo a @Nexi… | Stickers | Tomar una foto | Nota de voz. Mantén pulsado para grabar, suelta para enviar
+          · se veía: El servidor no contesta | Ves lo último guardado · 2 por enviar | Reintentar | Mensaje de video, dura 0:07 | 0:07 | 21:03 | Enviado | Mensaje de video, dura 0:59 | 0:59 | 21:06 | Mensaje de video, dura 0:06 | 0:06 | 21:09 | Volver a las conversaciones | # general | 12 miembros | Opciones del canal | Adjuntar o ligar | Escribe o pídele algo a @Nexi… | Stickers | Tomar una foto | Nota de voz. Mantén pulsado para grabar, suelta para enviar
+LISTA     qa.campo · Mandar con el servidor caído y descartar
 LISTA     qa.campo · Mandar con señal lenta
 LISTA     qa.campo · Negar cámara y micrófono
 LISTA     qa.campo · Dar el permiso y grabar
-ATORADA   qa.campo · Crear un sticker y mandarlo · paso 7 de 12: ('ve', '^La parte de la foto')
-          · mandó: PATCH /api/chat/channels/1/read 200 (bien)
-          · se veía: Esta app solo puede acceder a las fotos que selecciones | Recientes | Se tomó Foto a la(s) 28 dic 2026, 8:36:19 p.m. | Cancelar | Fotos | Álbumes | Más opciones
+ATORADA   qa.campo · Crear un sticker y mandarlo · paso 12 de 12: ('ve', '^Sticker$')
+          · mandó: PATCH /api/chat/channels/1/read 200 (bien) · POST /api/chat/stickers 201 (bien) · POST /api/chat/channels/1/messages 201 (bien) · PATCH /api/chat/channels/1/read 200 (bien)
+          · se veía: Archivos | Calendario | Cámara | Chrome | Configuración | Contactos | Drive | Fotos | Gmail | Google | Maps | Mensajes | NEXARA | Reloj | Seguridad | Teléfono | TMoble | YouTube | YT Music | Todas las apps | Buscar | App de Google | Búsqueda web y más | Búsqueda por voz | Google Lens | Pantalla principal
 ATORADA   qa.campo · Guardar un sticker de la conversación · paso 3 de 6: ('mantiene', '^Sticker$')
           · mandó: PATCH /api/chat/channels/1/read 200 (bien)
-          · se veía: Un cambio no se pudo enviar | Siguen guardados en tu teléfono | Revisar | Mensaje de video, dura 0:06 | 0:06 | 20:22 | Enviado | 20:28 | Mensaje de video, dura 0:03 | 0:03 | 20:33 | Volver a las conversaciones | # general | 12 miembros | Opciones del canal | Adjuntar o ligar | Escribe o pídele algo a @Nexi… | Stickers | Tomar una foto | Nota de voz. Mantén pulsado para grabar, suelta para enviar
-ATORADA   qa.campo · Crear un sticker sin señal · paso 8 de 13: ('abajo', '^Crear sticker$')
+          · se veía: Un cambio no se pudo enviar | Siguen guardados en tu teléfono | Revisar | Mensaje de video, dura 0:06 | 0:06 | 21:09 | Enviado | 21:14 | 21:18 | Volver a las conversaciones | # general | 12 miembros | Opciones del canal | Adjuntar o ligar | Escribe o pídele algo a @Nexi… | Stickers | Tomar una foto | Nota de voz. Mantén pulsado para grabar, suelta para enviar
+ATORADA   qa.campo · Crear un sticker sin señal · paso 12 de 13: ('abajo', '^Crear sticker$')
+          · NO AVISA con corte: ['Cerrar hoja', 'Stickers', 'Cerrar', 'Mis stickers', 'Editar', 'Crear', 'Mandar mi sticker 1', 'Mandar mi sticker 2']
           · mandó: PATCH /api/chat/channels/1/read 200 (bien)
-          · se veía: Esta app solo puede acceder a las fotos que selecciones | Elegir cuenta de Google Fotos | Para incluir las fotos de Google Fotos aquí, elige una cuenta en la app | Descartar | Recientes | Se tomó Foto a la(s) 28 dic 2026, 8:37:57 p.m. | Cancelar | Fotos | Álbumes | Más opciones
-ATORADA   qa.campo · Mandar un sticker con el servidor caído · paso 5 de 6: ('toca', '^Mandar mi sticker 1$')
-          · mandó: PATCH /api/chat/channels/1/read 200 (bien)
-          · se veía: Cerrar hoja | Stickers | Cerrar | Hazlos con tus fotos y mándalos de un toque. | Crear
-ATORADA   qa.campo · Mandar un sticker y perder la respuesta · paso 5 de 8: ('toca', '^Mandar mi sticker 1$')
-          · mandó: PATCH /api/chat/channels/1/read 200 (bien)
-          · se veía: Cerrar hoja | Stickers | Cerrar | Hazlos con tus fotos y mándalos de un toque. | Crear
-ATORADA   qa.campo · Quitar mis stickers · paso 4 de 10: ('toca', '^Editar$')
-          · mandó: PATCH /api/chat/channels/1/read 200 (bien)
-          · se veía: Cerrar hoja | Stickers | Cerrar | Hazlos con tus fotos y mándalos de un toque. | Crear
+          · se veía: Cerrar hoja | Stickers | Cerrar | Mis stickers | Editar | Crear | Mandar mi sticker 1 | Mandar mi sticker 2
+LISTA     qa.campo · Mandar un sticker con el servidor caído
+ATORADA   qa.campo · Mandar un sticker y perder la respuesta · paso 8 de 8: ('ve', '^Sticker$')
+          · mandó: POST /api/chat/channels/1/messages 201 (perdida) · POST /api/chat/channels/1/messages 201 (perdida) · POST /api/chat/channels/1/messages 201 (perdida) · POST /api/chat/channels/1/messages 201 (perdida) · PATCH /api/chat/channels/1/read 200 (perdida) · POST /api/chat/channels/1/messages 201 (perdida)
+          · se veía: Un cambio no se pudo enviar | Siguen guardados en tu teléfono | Revisar | 0:06 | 21:09 | Enviado | Mensaje de video, dura 0:06 | 21:14 | 21:18 | 21:21 | Volver a las conversaciones | # general | 12 miembros | Opciones del canal | Adjuntar o ligar | Escribe o pídele algo a @Nexi… | Stickers | Tomar una foto | Nota de voz. Mantén pulsado para grabar, suelta para enviar
+LISTA     qa.campo · Quitar mis stickers
 qa.campo/07-mandar-sin-senal-y-reintentar: ['Reintentar']
 qa.campo/08-mandar-con-el-servidor-caido-y-des: ['Un cambio no se pudo enviar']
 qa.campo/09-mandar-con-senal-lenta: ['Un cambio no se pudo enviar']
 qa.campo/10-negar-camara-y-microfono: ['Un cambio no se pudo enviar']
 qa.campo/13-guardar-un-sticker-de-la-conversac: ['Un cambio no se pudo enviar']
+qa.campo/15-mandar-un-sticker-con-el-servidor-: ['Un cambio no se pudo enviar']
+qa.campo/16-mandar-un-sticker-y-perder-la-resp: ['Un cambio no se pudo enviar']
+
+Cierres de la app que no pidió la prueba:
+5: timestamp=2026-12-28 21:18:08.520 pid=13471 realUid=10209 packageUid=10209 definingUid=10209 user=0 process=mx.nexara.mobile.nativeapp reason=4 (APP CRASH(EXCEPTION)) subreason=0 (UNKNOWN) status=0 importance=100 pss=0.00 rss=0.00 description=crash state=empty trace=null
+
+azy.LazyListMeasuredItemProvider.getAndMeasure-0kLqBqw(LazyListMeasuredItemProvider.kt:55)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at androidx.compose.foundation.lazy.LazyListMeasuredItemProvider.getAndMeasure-0kLqBqw$default(LazyListMeasuredItemProvider.kt:49)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at androidx.compose.foundation.lazy.LazyListMeasureKt.measureLazyList-x0Ok8Vo(LazyListMeasure.kt:214)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at androidx.compose.foundation.lazy.LazyListKt$rememberLazyListMeasurePolicy$1$1.invoke-0kLqBqw(LazyList.kt:326)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at androidx.compose.foundation.lazy.LazyListKt$rememberLazyListMeasurePolicy$1$1.invoke(LazyList.kt:183)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at androidx.compose.foundation.lazy.layout.LazyLayoutKt$LazyLayout$3$2$1.invoke-0kLqBqw(LazyLayout.kt:119)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at androidx.compose.foundation.lazy.layout.LazyLayoutKt$LazyLayout$3$2$1.invoke(LazyLayout.kt:112)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at androidx.compose.ui.layout.LayoutNodeSubcompositionsState$createMeasurePolicy$1.measure-3p2s80s(SubcomposeLayout.kt:725)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at androidx.compose.ui.node.InnerNodeCoordinator.measure-BRTryo0(InnerNodeCoordinator.kt:135)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at androidx.compose.ui.graphics.SimpleGraphicsLayerModifier.measure-3p2s80s(GraphicsLayerModifier.kt:646)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at androidx.compose.ui.node.LayoutModifierNodeCoordinator.measure-BRTryo0(LayoutModifierNodeCoordinator.kt:188)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at androidx.compose.foundation.layout.FillNode.measure-3p2s80s(Size.kt:699)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at androidx.compose.ui.node.LayoutModifierNodeCoordinator.measure-BRTryo0(LayoutModifierNodeCoordinator.kt:188)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at androidx.compose.ui.node.LayoutNodeLayoutDelegate$performMeasureBlock$1.invoke(LayoutNodeLayoutDelegate.kt:316)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at androidx.compose.ui.node.LayoutNodeLayoutDelegate$performMeasureBlock$1.invoke(LayoutNodeLayoutDelegate.kt:315)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at androidx.compose.runtime.snapshots.Snapshot$Companion.observe(Snapshot.kt:2441)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at androidx.compose.runtime.snapshots.SnapshotStateObserver$ObservedScopeMap.observe(SnapshotStateObserver.kt:502)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at androidx.compose.runtime.snapshots.SnapshotStateObserver.observeReads(SnapshotStateObserver.kt:258)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at androidx.compose.ui.node.OwnerSnapshotObserver.observeReads$ui_release(OwnerSnapshotObserver.kt:133)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at androidx.compose.ui.node.OwnerSnapshotObserver.observeMeasureSnapshotReads$ui_release(OwnerSnapshotObserver.kt:113)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at androidx.compose.ui.node.LayoutNodeLayoutDelegate.performMeasure-BRTryo0(LayoutNodeLayoutDelegate.kt:1782)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at androidx.compose.ui.node.LayoutNodeLayoutDelegate.access$performMeasure-BRTryo0(LayoutNodeLayoutDelegate.kt:40)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at androidx.compose.ui.node.LayoutNodeLayoutDelegate$MeasurePassDelegate.remeasure-BRTryo0(LayoutNodeLayoutDelegate.kt:696)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at androidx.compose.ui.node.LayoutNode.remeasure-_Sx5XlM$ui_release(LayoutNode.kt:1222)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at androidx.compose.ui.node.LayoutNode.remeasure-_Sx5XlM$ui_release$default(LayoutNode.kt:1213)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at androidx.compose.ui.node.MeasureAndLayoutDelegate.doRemeasure-sdFAvZA(MeasureAndLayoutDelegate.kt:369)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at androidx.compose.ui.node.MeasureAndLayoutDelegate.remeasureAndRelayoutIfNeeded(MeasureAndLayoutDelegate.kt:566)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at androidx.compose.ui.node.MeasureAndLayoutDelegate.remeasureAndRelayoutIfNeeded$default(MeasureAndLayoutDelegate.kt:534)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at androidx.compose.ui.node.MeasureAndLayoutDelegate.measureAndLayout(MeasureAndLayoutDelegate.kt:390)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at androidx.compose.ui.platform.AndroidComposeView.measureAndLayout(AndroidComposeView.android.kt:1268)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at androidx.compose.ui.node.Owner.measureAndLayout$default(Owner.kt:248)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at androidx.compose.ui.platform.AndroidComposeView.dispatchDraw(AndroidComposeView.android.kt:1556)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at android.view.View.draw(View.java:24845)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at android.view.View.updateDisplayListIfDirty(View.java:23692)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at android.view.ViewGroup.recreateChildDisplayList(ViewGroup.java:4521)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at android.view.ViewGroup.dispatchGetDisplayList(ViewGroup.java:4494)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at android.view.View.updateDisplayListIfDirty(View.java:23646)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at android.view.ViewGroup.recreateChildDisplayList(ViewGroup.java:4521)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at android.view.ViewGroup.dispatchGetDisplayList(ViewGroup.java:4494)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at android.view.View.updateDisplayListIfDirty(View.java:23646)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at android.view.ViewGroup.recreateChildDisplayList(ViewGroup.java:4521)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at android.view.ViewGroup.dispatchGetDisplayList(ViewGroup.java:4494)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at android.view.View.updateDisplayListIfDirty(View.java:23646)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at android.view.ViewGroup.recreateChildDisplayList(ViewGroup.java:4521)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at android.view.ViewGroup.dispatchGetDisplayList(ViewGroup.java:4494)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at android.view.View.updateDisplayListIfDirty(View.java:23646)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at android.view.ThreadedRenderer.updateViewTreeDisplayList(ThreadedRenderer.java:694)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at android.view.ThreadedRenderer.updateRootDisplayList(ThreadedRenderer.java:700)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at android.view.ThreadedRenderer.draw(ThreadedRenderer.java:798)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at android.view.ViewRootImpl.draw(ViewRootImpl.java:5659)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at android.view.ViewRootImpl.performDraw(ViewRootImpl.java:5312)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at android.view.ViewRootImpl.performTraversals(ViewRootImpl.java:4303)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at android.view.ViewRootImpl.doTraversal(ViewRootImpl.java:2917)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at android.view.ViewRootImpl$TraversalRunnable.run(ViewRootImpl.java:10324)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1406)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1415)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at android.view.Choreographer.doCallbacks(Choreographer.java:1015)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at android.view.Choreographer.doFrame(Choreographer.java:945)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at android.view.Choreographer$FrameDisplayEventReceiver.run(Choreographer.java:1389)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at android.os.Handler.handleCallback(Handler.java:959)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at android.os.Handler.dispatchMessage(Handler.java:100)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at android.os.Looper.loopOnce(Looper.java:232)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at android.os.Looper.loop(Looper.java:317)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at android.app.ActivityThread.main(ActivityThread.java:8705)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at java.lang.reflect.Method.invoke(Native Method)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:580)
+12-28 21:18:08.515 13471 13471 E AndroidRuntime: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:886)
+
 
 Un día de trabajo por la API:
 ok    checar entrada (operaciones) 
