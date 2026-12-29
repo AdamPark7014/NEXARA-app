@@ -297,7 +297,7 @@ fun ActivityDetailScreen(
         val coords = withContext(Dispatchers.IO) { mx.nexara.mobile.nativeapp.util.DeviceLocation.ultimaConocida(context.applicationContext) }
         posicionPropia = mx.nexara.mobile.nativeapp.ui.console.inicio.InicioMapaRules.posicionPropia(coords)
     }
-    val pasosFicha = ActivityDockRules.pasos(flow, detail.coreKind, photoRequired)
+    val pasosFicha = ActivityDockRules.pasos(flow, detail.coreKind, photoRequired, detail.deEscritorio == true)
 
     val dockDetalle = ActivityDockRules.principal(
         puedeIniciar = puedeIniciar,
@@ -568,7 +568,7 @@ fun ActivityDetailScreen(
                                             entregada = TrayectoRules.entregada(detail.estatus, !flow?.exitPhotoUrl.isNullOrBlank()),
                                             cancelada = TrayectoRules.cancelada(detail.estatus),
                                             // La API ya dice qué tipo se hace en la computadora (cotizar, conciliar, planos): ahí no se sale al sitio.
-                                            deOficina = flow?.deEscritorio == true || TrayectoRules.deOficina(detail.coreKind, detail.ticketTypeCustom),
+                                            deOficina = (flow?.deEscritorio ?: detail.deEscritorio) == true || TrayectoRules.deOficina(detail.coreKind, detail.ticketTypeCustom),
                                             refreshKey = listOf(recarga, detail.estatus, miFila?.inicioRealAt, flowTick),
                                             onAviso = { mensaje -> scope.launch { snackbarHostState.showSnackbar(mensaje) } },
                                         )
@@ -587,7 +587,7 @@ fun ActivityDetailScreen(
                                     DatosDeEquiposSection(activityId = detail.id, puedeLlenar = captura, refreshKey = recarga)
                                     if (captura) {
                                         ActivityStepsCard(
-                                            pasos = ActivityDockRules.pasos(flow, detail.coreKind, photoRequired),
+                                            pasos = pasosFicha,
                                             onOpen = { selectedTab = ACTIVITY_TAB_EVIDENCIAS },
                                         )
                                     }

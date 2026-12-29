@@ -182,7 +182,8 @@ enum ActivityDockRules {
 
     /// Pasos de evidencia para la lista del detalle. Sin flujo = nada empezado:
     /// todo pendiente salvo el primero, que es el actual.
-    static func pasos(flow: EvidenceFlowState?, coreKind: String?, fotosRequeridas: Int) -> [Paso] {
+    /// `deEscritorio` es lo que ya dice el detalle: antes de iniciar no hay flujo y se prometían «Fotos en sitio» a trabajo de oficina.
+    static func pasos(flow: EvidenceFlowState?, coreKind: String?, fotosRequeridas: Int, deEscritorio: Bool = false) -> [Paso] {
         let steps = CoreEvidence.steps(for: coreKind)
         let current = flow?.status ?? CoreEvidence.entryPhoto
         let reviewStatus = flow?.reviewStatus
@@ -192,7 +193,7 @@ enum ActivityDockRules {
         let fotos = flow?.photoList.count ?? 0
         // Todo lo que va ANTES del paso actual ya se hizo, aunque la respuesta no traiga la URL de esa
         // foto: así nunca sale «0 de 5» con el paso 2 en marcha (ronda 2: cronómetro con 0 pasos).
-        let escritorio = flow?.deEscritorio == true && campos.isEmpty
+        let escritorio = (flow?.deEscritorio ?? deEscritorio) && campos.isEmpty
         let indiceActual = steps.firstIndex(of: current)
         return steps.enumerated().map { indice, s in
             let done: Bool

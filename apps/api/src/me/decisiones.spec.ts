@@ -1,5 +1,5 @@
 import { armarDecisiones, disponibilidadDeVehiculo, CUBRE, DecisionesService, puedeDecidir, puedeDecidirExtra } from './decisiones.service';
-import { COMO_SE_DECIDE, contextoDeAusencia, costoEstimado, deFirmas, deRequisiciones, deRh, diasDePrestamo, horarioDeVehiculo, loQueHay, resumenRh } from './decisiones-extra';
+import { anioDeTrabajo, COMO_SE_DECIDE, contextoDeAusencia, costoEstimado, deFirmas, deRequisiciones, deRh, diasDePrestamo, horarioDeVehiculo, loQueHay, resumenRh } from './decisiones-extra';
 
 const contadora = { id: 7, roleKey: 'contabilidad', permissions: ['contabilidad.manage'], email: 'conta@x.mx' };
 
@@ -295,6 +295,12 @@ describe('«Te toca decidir» · viáticos y lo demás que se aprueba', () => {
     expect(contextoDeAusencia('VACACIONES', ['Ana', 'Marco', 'Sofía'], 4)).toBe('También faltan Ana, Marco y 1 más · Ha tomado 4 días de vacaciones este año');
     expect(contextoDeAusencia('PERMISO', ['Ana'], 4)).toBe('También falta Ana');
     expect(contextoDeAusencia('CAMBIO_JEFE')).toBe('');
+    expect(contextoDeAusencia('VACACIONES', [], 4, false, { dias: 14, tomadas: 1 })).toBe('Nadie más de su equipo falta · Por ley le tocan 14 días al año · Lleva 1 registrado desde su aniversario');
+    expect(contextoDeAusencia('VACACIONES', [], 0, false, { dias: 0, tomadas: 0 })).toContain('todavía no le tocan vacaciones');
+    const ingreso = new Date('2024-03-10T00:00:00Z');
+    expect(anioDeTrabajo(ingreso, new Date('2027-01-18T00:00:00Z'))).toEqual({ cumplidos: 2, desde: new Date('2026-03-10T00:00:00Z') });
+    expect(anioDeTrabajo(ingreso, new Date('2027-03-10T00:00:00Z'))?.cumplidos).toBe(3);
+    expect(anioDeTrabajo(ingreso, new Date('2024-01-01T00:00:00Z'))).toBeNull();
     expect(contextoDeAusencia('PERMISO', [], 0, true)).toBe('Cae en fin de semana y no tiene turno puesto · Nadie más de su equipo falta');
     expect(contextoDeAusencia('PERMISO', null, 0, true)).toBe('Cae en fin de semana y no tiene turno puesto');
     expect(resumenRh('AJUSTE_SUELDO', { sueldoAnterior: 1000, sueldoNuevo: 1200 })).toBe('De $1,000.00 a $1,200.00 a la semana');

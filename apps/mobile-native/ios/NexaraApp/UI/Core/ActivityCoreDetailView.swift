@@ -334,7 +334,7 @@ struct ActivityCoreDetailView: View {
 
     /// Los pasos de evidencia de quien la ejecuta; vacío si solo consulta (sin trazo de evidencia en el anillo).
     private var pasosFicha: [ActivityDockRules.Paso] {
-        captura ? ActivityDockRules.pasos(flow: flow, coreKind: coreKind, fotosRequeridas: fotosRequeridas) : []
+        captura ? ActivityDockRules.pasos(flow: flow, coreKind: coreKind, fotosRequeridas: fotosRequeridas, deEscritorio: raw["deEscritorio"] as? Bool ?? false) : []
     }
 
     /// «Entregar a más tardar» de la actividad («17:00»), o nil si su límite es el fin del día.
@@ -699,7 +699,7 @@ struct ActivityCoreDetailView: View {
                                     entregada: TrayectoRules.entregada(estatus, fotoSalida: tieneFotoSalida),
                                     cancelada: TrayectoRules.cancelada(estatus),
                                     // La API ya dice qué tipo se hace en la computadora (cotizar, conciliar, planos): ahí no se sale al sitio.
-                                    deOficina: flow?.deEscritorio == true || TrayectoRules.deOficina(coreKind: text("coreKind"), ticketTypeCustom: text("ticketTypeCustom")),
+                                    deOficina: (flow?.deEscritorio ?? (raw["deEscritorio"] as? Bool)) == true || TrayectoRules.deOficina(coreKind: text("coreKind"), ticketTypeCustom: text("ticketTypeCustom")),
                                     refreshToken: "\(recarga)-\(estatus)-\(inicioRealPropio)-\(flowTick)",
                                     separacionArriba: separacionTrayecto,
                                     onAviso: { snack = $0 }

@@ -17,6 +17,7 @@ import { TICKETS_DE_LIQUIDACION } from '../viaticos/viatico-reparto.js';
 import { WorkflowService } from '../workflow/workflow.service.js';
 import { claveCitado, leerCitados } from '../attendance/horario/citados.js';
 import { esSabadoODomingo } from '../guardias/guardias-reglas.js';
+import { vacacionesPorAntiguedad } from '../costos/calculos/salario-real.js';
 import { PERMISOS_DECIDIR_FLUJO } from '../workflow/delegacion-aprobaciones.js';
 import { esDireccion as esDireccionQueDecide } from './equipo-alcance.js';
 import { pasaRuta } from '../common/rbac/pasa-ruta.js';
@@ -50,6 +51,7 @@ import {
   type ComoSeDecide,
   type GrupoExtra,
   quien as quienPide,
+  anioDeTrabajo,
 } from './decisiones-extra.js';
 
 /**
@@ -267,7 +269,7 @@ export class DecisionesService {
       },
       orderBy: { createdAt: 'asc' },
       take: 100,
-      select: { id: true, tipo: true, payload: true, createdAt: true, userId: true, user: { select: { nombre: true, avatarUrl: true, managerId: true } } },
+      select: { id: true, tipo: true, payload: true, createdAt: true, userId: true, user: { select: { nombre: true, avatarUrl: true, managerId: true, fechaIngreso: true } } },
     });
     return this.conAusencias(filas, companyId);
   }
@@ -279,7 +281,7 @@ export class DecisionesService {
       .map((f) => ({ f, desde: new Date(f.payload.startDate), hasta: new Date(f.payload.endDate ?? f.payload.startDate) }))
       .filter((d) => !Number.isNaN(d.desde.getTime()) && !Number.isNaN(d.hasta.getTime()));
     if (!dias.length) return filas;
-    const desde = Math.min(...dias.map((d) => Date.UTC(d.desde.getUTCFullYear(), 0, 1)));
+    const desde = Math.min(...dias.map((d) => Date.UTC(d.desde.getUTCFullYear() - 1, 0, 1))); // el aniversario puede caer el año anterior
     const hasta = Math.max(...dias.map((d) => Math.max(d.hasta.getTime(), Date.UTC(d.desde.getUTCFullYear(), 11, 31))));
     let ausencias: any[];
     try {
@@ -300,10 +302,16 @@ export class DecisionesService {
       if (a.getTime() !== b.getTime()) return false;
       return esSabadoODomingo(clave(a)) && !citados.get(claveCitado(Number(f.userId), clave(a)))?.programado;
     };
+    const deLey = (f: any, a: Date) => {
+      const anio = f.tipo === 'VACACIONES' && f.user?.fechaIngreso ? anioDeTrabajo(new Date(f.user.fechaIngreso), a) : null;
+      if (!anio) return null;
+      const suyas = ausencias.filter((x) => x.userId === f.userId && x.type === 'VACATION' && new Date(x.startDate) >= anio.desde && new Date(x.startDate) < a);
+      return { dias: anio.cumplidos ? vacacionesPorAntiguedad(anio.cumplidos) : 0, tomadas: suyas.reduce((n, x) => n + (Number(x.days) || 0), 0) };
+    };
     const porFila = new Map(dias.map(({ f, desde: a, hasta: b }) => {
       const suyas = ausencias.filter((x) => x.userId === f.userId && x.type === 'VACATION' && new Date(x.startDate).getUTCFullYear() === a.getUTCFullYear());
       const otros = ausencias.filter((x) => x.userId !== f.userId && f.user?.managerId && x.user?.managerId === f.user.managerId && new Date(x.startDate) <= b && new Date(x.endDate) >= a);
-      return [f, { tomadas: suyas.reduce((n, x) => n + (Number(x.days) || 0), 0), choques: f.user?.managerId ? [...new Set(otros.map((x) => x.user?.nombre).filter(Boolean))] : null, finDeSemana: finDeSemana(f, a, b) }] as const;
+      return [f, { tomadas: suyas.reduce((n, x) => n + (Number(x.days) || 0), 0), choques: f.user?.managerId ? [...new Set(otros.map((x) => x.user?.nombre).filter(Boolean))] : null, finDeSemana: finDeSemana(f, a, b), ley: deLey(f, a) }] as const;
     }));
     return filas.map((f) => ({ ...f, ...porFila.get(f) }));
   }

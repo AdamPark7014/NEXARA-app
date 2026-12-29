@@ -182,6 +182,12 @@ final class ActivityDetailRulesTests: XCTestCase {
 
     // MARK: Pasos de evidencia: indicador de estado
 
+    func testPasos_deEscritorioSeLlamanIgualAntesDeIniciar() {
+        let pasos = ActivityDockRules.pasos(flow: nil, coreKind: "tarea", fotosRequeridas: 4, deEscritorio: true)
+        XCTAssertEqual(pasos[0].label, "Empezar")
+        XCTAssertEqual(pasos[1].label, "Evidencia de lo que hiciste")
+    }
+
     func testPasos_sinFlujoElPrimeroEsElActual() {
         let pasos = ActivityDockRules.pasos(flow: nil, coreKind: "servicio", fotosRequeridas: 4)
         XCTAssertEqual(pasos.count, 5)

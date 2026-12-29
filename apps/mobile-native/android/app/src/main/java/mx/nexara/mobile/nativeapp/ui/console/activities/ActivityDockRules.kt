@@ -135,6 +135,8 @@ object ActivityDockRules {
         flow: EvidenceFlowDto?,
         coreKind: String?,
         fotosRequeridas: Int,
+        /** Lo que ya dice el detalle: antes de iniciar no hay flujo y se prometían «Fotos en sitio» a trabajo de oficina. */
+        deEscritorio: Boolean = false,
     ): List<Paso> {
         val steps = CoreActivityRules.evidenceStepsForKind(coreKind)
         val current = flow?.status ?: CoreActivityRules.STEP_ENTRY
@@ -142,7 +144,7 @@ object ActivityDockRules {
         val rejected = CoreActivityRules.rejectedStepsList(flow?.rejectedSteps, flow?.rejectedStep)
         val campos = CoreActivityRules.camposOrdenados(flow?.campos)
         val fotos = flow?.evidencePhotos.orEmpty().size
-        val escritorio = flow?.deEscritorio == true && campos.isEmpty()
+        val escritorio = (flow?.deEscritorio ?: deEscritorio) && campos.isEmpty()
         return steps.map { s ->
             val done = when (s) {
                 CoreActivityRules.STEP_ENTRY -> CoreActivityRules.pasoDeFotoHecho(flow?.entryPhotoUrl, flow?.entryPhotoUploadedAt)

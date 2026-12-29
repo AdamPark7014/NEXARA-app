@@ -120,6 +120,13 @@ class ActivityDockRulesTest {
     }
 
     @Test
+    fun deEscritorioLosPasosSeLlamanIgualAntesDeIniciar() {
+        val pasos = ActivityDockRules.pasos(null, "tarea", 4, deEscritorio = true)
+        assertEquals("Empezar", pasos[0].label)
+        assertEquals("Evidencia de lo que hiciste", pasos[1].label)
+    }
+
+    @Test
     fun sinFlujoTodoPendienteSalvoElPrimero() {
         val pasos = ActivityDockRules.pasos(null, "servicio", 4)
         assertEquals(5, pasos.size)

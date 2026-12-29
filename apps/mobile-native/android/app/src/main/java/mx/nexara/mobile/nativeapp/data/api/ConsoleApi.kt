@@ -93,6 +93,8 @@ data class ActivityDto(
     val tiempoDichoMin: Int? = null,
     /** Se le pregunta a quien la ejecutó: ya terminó y su reloj es largo o no cuadra con el plan. */
     val preguntarTiempo: Boolean? = null,
+    /** Se hace en escritorio (lo dice la API desde antes de iniciar): sin fotos de entrada, en sitio ni de salida. */
+    val deEscritorio: Boolean? = null,
     val excedida: Boolean? = null,
     val asignadoPor: ActivityPersonRefDto? = null,
     /** Actividad de varios días (la frase la arma la API). */
