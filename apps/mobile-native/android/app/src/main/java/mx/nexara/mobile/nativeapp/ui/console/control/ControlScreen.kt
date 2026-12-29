@@ -171,7 +171,7 @@ private fun Contenido(r: ResumenControlDto, aviso: String?, onDescartarAviso: ()
                 listOf(
                     NxMetric("espera", "por aprobar", tres.espera?.cifra ?: "—", color = if (tres.espera?.alerta == true) NARANJA else null),
                     NxMetric("encontro", "temas por corregir", tres.encontro?.cifra ?: "—", color = if (tres.encontro?.alerta == true) NARANJA else null),
-                    if (fallas > 0) NxMetric("fallas", "con falla", fallas.toString(), color = NxColors.DangerText)
+                    if (fallas > 0) NxMetric("fallas", "con falla", fallas.toString(), color = 0xFFDC2626)
                     else NxMetric("hizo", "automáticas", tres.hizo?.cifra ?: "—"),
                 ),
                 onSelect = { clave ->
