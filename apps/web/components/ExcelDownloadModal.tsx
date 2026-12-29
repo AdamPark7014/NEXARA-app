@@ -1,7 +1,7 @@
   "use client";
 
 import React, { useEffect, useState } from "react";
-import * as XLSX from "xlsx";
+import { vistaPreviaDeExcel } from "@/lib/excel-vista-previa";
 import styles from "./ExcelDownloadModal.module.css";
 
 type PreviewRow = (string | number | boolean | null | undefined)[];
@@ -39,15 +39,8 @@ export default function ExcelDownloadModal({
     setParsing(true);
     excelBlob
       .arrayBuffer()
-      .then((buf) => {
-        const wb = XLSX.read(new Uint8Array(buf), { type: "array" });
-        const ws = wb.Sheets[wb.SheetNames[0]];
-        const data = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1 });
-        if (!data.length) { setParsing(false); return; }
-        const h = ((data[0] as unknown[]) || []).slice(0, MAX_PREVIEW_COLS).map(String);
-        const r = data.slice(1, MAX_PREVIEW_ROWS + 1).map(
-          (row) => (row as PreviewRow).slice(0, MAX_PREVIEW_COLS)
-        );
+      .then((buf) => vistaPreviaDeExcel(buf, MAX_PREVIEW_ROWS, MAX_PREVIEW_COLS))
+      .then(({ encabezados: h, filas: r }) => {
         setHeaders(h);
         setRows(r);
         setParsing(false);
