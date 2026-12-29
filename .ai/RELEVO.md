@@ -20,6 +20,11 @@
   - Android e iPhone: si lo que falta ya se pregunta arriba, junto al botón dice «Falta 1 dato: contéstalo arriba.» y no repite la pregunta. Web: ya decía «Falta 1 dato». API: no aplica. Sin compilar hasta que suba.
   - **El 10/10 de abajo no cuenta:** la maqueta nombraba Inter como «InterC» y la regla que topa en 8.9 no pudo reconocerla. Se mide otra vez con IBM Plex Sans (elegida por Adam) ya en main.
   - Falta: su CI, esa medición y el visto bueno de Adam.
+- **2026-12-29 08:28 UTC · claude-code · hilo «Chat» · DESPLEGADO 5aab91eed: solo un arreglo del chat en la API.** OK escrito de Adam a las 08:16 UTC («Publica el arreglo en el server»).
+  - Sale directo de 56da303ad (lo que había) y está unido a main; NO incluye nada más de main. Sin migraciones ni cambios de Docker. `deploy/publicar.sh`, sin corte, 0 errores.
+  - Comprobado: pruebas del chat en verde sobre ese código; en el servidor, con la escritura simulada, los adjuntos existentes se aceptan. Falta mandar uno con sesión desde un teléfono.
+  - Regresar: `docker tag nexara-api:prev nexara-api:latest && bash deploy/reiniciar-sin-corte.sh api`. Disco del servidor: 91 %, 7 GB libres (caché de construcción).
+  - Web, Android e iOS: sin cambios publicados.
 - **2026-12-29 08:30 UTC · claude-code · hilo «Chat»: el cierre de Android ya no ocurre; las fotos del chat no cargaban.** SIN DESPLEGAR.
   - 60713f5cb con la CI 52445820548 toda en verde. Android simulado (52471848362): 14 de 17 casos listos, ningún cierre, ningún envío doble.
   - Los 3 atorados son una misma falla: el cargador general de imágenes de Android no mandaba la sesión y `/uploads` contesta 401. Se veía el ícono roto en stickers, fotos del chat, galería de la info y fotos de tickets y portales. Corregido en `NexaraApplication` (usa el cargador de `ProtectedAssets`). Falta CI y repetir la prueba.
