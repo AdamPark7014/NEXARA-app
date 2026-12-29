@@ -64,6 +64,21 @@ final class ChatMediosTests: XCTestCase {
         XCTAssertEqual(sticker.height, 512)
     }
 
+    /// La sesión va con lo de nuestro servidor y con nada más (gemela de `ProtectedAssetsTest` de Android).
+    func testLaSesionSoloViajaANuestroServidor() throws {
+        func lleva(_ url: String, _ origen: String = "https://api.ejemplo.test") throws -> Bool {
+            AuthenticatedAssetLoader.isOwnOrigin(try XCTUnwrap(URL(string: url)), origin: origen)
+        }
+        XCTAssertTrue(try lleva("https://api.ejemplo.test/uploads/chat/a.jpg"))
+        XCTAssertTrue(try lleva("https://API.ejemplo.test:443/uploads/chat/a.jpg"))
+        XCTAssertTrue(try lleva("http://localhost:3001/uploads/a.jpg", "http://localhost:3001"))
+        for fuera in ["https://otro.test/a.jpg", "https://api.ejemplo.test.otro.test/a.jpg", "https://api.ejemplo.test@otro.test/a.jpg",
+                      "http://api.ejemplo.test/a.jpg", "https://api.ejemplo.test:8443/a.jpg"] {
+            XCTAssertFalse(try lleva(fuera), fuera)
+        }
+        XCTAssertFalse(try lleva("https://otro.test/a.jpg", ""))
+    }
+
     func testGuardarEnMisStickersSoloEnUnSticker() {
         func acciones(_ sticker: Bool) -> [ChatMenuRules.Accion] {
             ChatMenuRules.acciones(

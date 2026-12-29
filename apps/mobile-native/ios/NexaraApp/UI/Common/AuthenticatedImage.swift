@@ -104,10 +104,13 @@ actor AuthenticatedAssetLoader {
     }
 
     /// El token solo viaja a nuestro propio origen.
-    private static func isOwnOrigin(_ url: URL) -> Bool {
-        guard let host = url.host?.lowercased(),
-              let own = URL(string: ApiUrls.assetOrigin)?.host?.lowercased() else { return false }
-        return host == own
+    /// Mismo protocolo, nombre y puerto, igual que `ProtectedAssets.esDelServidor` de Android.
+    static func isOwnOrigin(_ url: URL, origin: String = ApiUrls.assetOrigin) -> Bool {
+        guard let own = URL(string: origin),
+              let host = url.host?.lowercased(), let ownHost = own.host?.lowercased(),
+              let scheme = url.scheme?.lowercased(), let ownScheme = own.scheme?.lowercased() else { return false }
+        func port(_ u: URL, _ s: String) -> Int { u.port ?? (s == "https" ? 443 : 80) }
+        return host == ownHost && scheme == ownScheme && port(url, scheme) == port(own, ownScheme)
     }
 
     private static func fetch(_ url: URL) async throws -> Data {
