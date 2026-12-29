@@ -575,7 +575,7 @@ struct DecisionDetalleView: View {
                 NxFormGroup {
                     if let persona = elemento.persona, !persona.isEmpty { dato("Lo pide", persona) }
                     if elemento.persona?.isEmpty == false, !elemento.detalle.isEmpty { NxInsetDivider() }
-                    if !elemento.detalle.isEmpty { dato("Detalle", elemento.detalle) }
+                    if !elemento.detalle.isEmpty { dato("Detalle", elemento.detalle.replacingOccurrences(of: " · ", with: "\n")) }
                 }
                 if grupo.clave == .viaticos, NxFicha.viatico(elemento.id).seAbre {
                     NxRenglonFicha(etiqueta: "Ver completo", valor: DecisionesRules.tituloElemento(elemento), ficha: .viatico(elemento.id), enHoja: true)

@@ -295,6 +295,8 @@ describe('«Te toca decidir» · viáticos y lo demás que se aprueba', () => {
     expect(contextoDeAusencia('VACACIONES', ['Ana', 'Marco', 'Sofía'], 4)).toBe('También faltan Ana, Marco y 1 más · Ha tomado 4 días de vacaciones este año');
     expect(contextoDeAusencia('PERMISO', ['Ana'], 4)).toBe('También falta Ana');
     expect(contextoDeAusencia('CAMBIO_JEFE')).toBe('');
+    expect(contextoDeAusencia('PERMISO', [], 0, true)).toBe('Cae en fin de semana y no tiene turno puesto · Nadie más de su equipo falta');
+    expect(contextoDeAusencia('PERMISO', null, 0, true)).toBe('Cae en fin de semana y no tiene turno puesto');
     expect(resumenRh('AJUSTE_SUELDO', { sueldoAnterior: 1000, sueldoNuevo: 1200 })).toBe('De $1,000.00 a $1,200.00 a la semana');
     expect(deRh([{ id: 1, tipo: 'CAMBIO_JEFE', payload: { jefeNombre: 'Eva' }, user: { nombre: 'Ana' } }])[1][0]).toMatchObject({ titulo: 'Cambio de jefe · Ana', detalle: 'Reportaría a Eva' });
   });

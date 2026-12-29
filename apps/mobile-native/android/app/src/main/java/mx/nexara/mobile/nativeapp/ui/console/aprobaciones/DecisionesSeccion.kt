@@ -354,7 +354,8 @@ internal fun DetalleDeDecision(
         NxGrupo {
             val datos = listOfNotNull(
                 elemento.persona?.let { "Lo pide" to it },
-                elemento.detalle.takeIf { it.isNotBlank() }?.let { "Detalle" to it },
+                // Cada dato en su renglón: en uno solo no se distinguía la fecha del motivo ni de quién más falta.
+                elemento.detalle.takeIf { it.isNotBlank() }?.let { "Detalle" to it.replace(" · ", "\n") },
             )
             datos.forEachIndexed { i, (nombre, valor) ->
                 // El nombre del dato va antes que el dato, como en la hoja de un gasto.

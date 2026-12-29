@@ -271,11 +271,16 @@ export function resumenRh(tipo: string, payload: any): string {
   }
 }
 
-/** Lo que falta para decidir unos días: quién más de su equipo falta esas fechas y cuántas vacaciones ha tomado en el año. */
-export function contextoDeAusencia(tipo: string, choques: string[] = [], tomadas = 0): string {
+/**
+ * Lo que falta para decidir unos días: si cae en fin de semana, quién más de su equipo falta y cuántas vacaciones ha tomado en el año.
+ * `choques` sin dato (no se pudo leer o no tiene jefe) no se anuncia como «nadie falta».
+ */
+export function contextoDeAusencia(tipo: string, choques?: string[] | null, tomadas = 0, finDeSemana = false): string {
+  if (!choques) return finDeSemana ? 'Cae en fin de semana y no tiene turno puesto' : '';
   const quienes = choques.length > 2 ? `${choques.slice(0, 2).join(', ')} y ${choques.length - 2} más` : choques.join(' y ');
   return juntar(
-    quienes ? `${choques.length === 1 ? 'También falta' : 'También faltan'} ${quienes}` : null,
+    finDeSemana ? 'Cae en fin de semana y no tiene turno puesto' : null,
+    !quienes ? 'Nadie más de su equipo falta' : `${choques.length === 1 ? 'También falta' : 'También faltan'} ${quienes}`,
     tipo === 'VACACIONES' && tomadas > 0 ? `Ha tomado ${tomadas} ${tomadas === 1 ? 'día' : 'días'} de vacaciones este año` : null,
   );
 }
@@ -286,7 +291,7 @@ export function deRh(filas: any[]): GrupoExtra {
     filas.map((s) => ({
       id: s.id,
       titulo: juntar(NOMBRE_RH[s.tipo] ?? enPalabras(s.tipo), nombre(s.user)),
-      detalle: juntar(resumenRh(s.tipo, s.payload), contextoDeAusencia(s.tipo, s.choques, s.tomadas)),
+      detalle: juntar(resumenRh(s.tipo, s.payload), contextoDeAusencia(s.tipo, s.choques, s.tomadas, s.finDeSemana)),
       ...quien(s.user),
       monto: null,
       fecha: iso(s.createdAt),

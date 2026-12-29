@@ -15,6 +15,8 @@ import { montoQueVa } from '../viaticos/autorizan-viaticos.js';
 import { esGestora } from '../gestion-viaticos/gestion-viaticos.helpers.js';
 import { TICKETS_DE_LIQUIDACION } from '../viaticos/viatico-reparto.js';
 import { WorkflowService } from '../workflow/workflow.service.js';
+import { claveCitado, leerCitados } from '../attendance/horario/citados.js';
+import { esSabadoODomingo } from '../guardias/guardias-reglas.js';
 import { PERMISOS_DECIDIR_FLUJO } from '../workflow/delegacion-aprobaciones.js';
 import { esDireccion as esDireccionQueDecide } from './equipo-alcance.js';
 import { pasaRuta } from '../common/rbac/pasa-ruta.js';
@@ -289,10 +291,19 @@ export class DecisionesService {
     } catch {
       return filas;
     }
+    const deUnDia = dias.filter((d) => d.desde.getTime() === d.hasta.getTime());
+    const clave = (d: Date) => d.toISOString().slice(0, 10);
+    const fechas = deUnDia.map((d) => clave(d.desde)).sort();
+    // Sábado y domingo se descansa salvo guardia o turno puesto (19-12-2026): se avisa, decide la persona.
+    const citados = fechas.length ? await leerCitados(this.prisma, companyId, deUnDia.map((d) => Number(d.f.userId)), fechas[0], fechas[fechas.length - 1]) : new Map();
+    const finDeSemana = (f: any, a: Date, b: Date) => {
+      if (a.getTime() !== b.getTime()) return false;
+      return esSabadoODomingo(clave(a)) && !citados.get(claveCitado(Number(f.userId), clave(a)))?.programado;
+    };
     const porFila = new Map(dias.map(({ f, desde: a, hasta: b }) => {
       const suyas = ausencias.filter((x) => x.userId === f.userId && x.type === 'VACATION' && new Date(x.startDate).getUTCFullYear() === a.getUTCFullYear());
       const otros = ausencias.filter((x) => x.userId !== f.userId && f.user?.managerId && x.user?.managerId === f.user.managerId && new Date(x.startDate) <= b && new Date(x.endDate) >= a);
-      return [f, { tomadas: suyas.reduce((n, x) => n + (Number(x.days) || 0), 0), choques: [...new Set(otros.map((x) => x.user?.nombre).filter(Boolean))] }] as const;
+      return [f, { tomadas: suyas.reduce((n, x) => n + (Number(x.days) || 0), 0), choques: f.user?.managerId ? [...new Set(otros.map((x) => x.user?.nombre).filter(Boolean))] : null, finDeSemana: finDeSemana(f, a, b) }] as const;
     }));
     return filas.map((f) => ({ ...f, ...porFila.get(f) }));
   }
