@@ -5,6 +5,13 @@
 
 
 
+- **2026-12-29 14:25 UTC · claude-code (nube) · hilo «Buscar mejoras en todo Nexara»: armar las imágenes fuera del servidor.** APAGADO y SIN DESPLEGAR. Sin migraciones.
+  - Para que publicar ya no compile en el servidor (disco al 89–95 %). `deploy/publicar.sh` gana `--imagenes ghcr.io/<dueño>`; sin esa opción hace lo de siempre.
+  - Flujo «Armar imágenes para publicar» (`armar-imagenes.yml`): solo a mano, sobre un commit de main; usa `deploy/armar-imagen.sh`. **No se ha corrido nunca**; no hay Variables cargadas ni paquetes creados. Activarlo pide el OK de Adam, porque los paquetes tendrían que ser públicos.
+  - Con `--imagenes`, antes del respaldo baja las dos imágenes y comprueba commit, tipo de máquina y que la web se compiló con los mismos datos públicos del servidor (`deploy/huella-web.sh`, etiqueta `mx.nexara.huella-web`). Si algo no cuadra, se detiene sin tocar nada.
+  - Probado: 7 casos de `publicar.sh --solo-revisar` en un servidor simulado y los argumentos de armado. **No probado:** armar las imágenes completas ni etiquetar y reiniciar con imágenes bajadas; se ve en la primera corrida real.
+  - Para activar: cargar las 16 Variables `WEB_NEXT_PUBLIC_*` del repo con los valores de `deploy/.env.nexara` (son datos públicos, no Secrets), correr el flujo, hacer públicos los dos paquetes y confirmar que el servidor es amd64. Regresar: imágenes `:prev` y respaldo, como hoy.
+  - Web, API, Android, iOS: no aplica (solo cambia cómo se publica).
 - **2026-12-29 10:55 UTC · claude-code (nube) · hilo «Buscar mejoras en todo Nexara»: piezas de terceros al día.** SIN DESPLEGAR. Sin migraciones.
   - `npm audit` de lo que corre en producción: de 59 avisos a 46, ya sin críticos. Cuatro commits: indirectas (socket.io, ws, tar, cross-spawn); node-forge 1.5.0 fija, sharp 0.35.6 y basic-ftp 6.2.8; la vista previa de Excel de la web lee con exceljs (`lib/excel-vista-previa.ts`) y `xlsx` sale del proyecto; zod 4 en la API.
   - Pruebas sobre b71213a52: tipos, 13,814 de API, 5,016 de web y compilación de API y web en verde. Falta la CI.
