@@ -48,9 +48,9 @@ Aprobaciones, favorito
 Aprobaciones
 Cotizaciones, favorito
 Cotizaciones
-En curso: Revisar material de la semana, llevas 1 minuto. Toca para abrir.
+En curso: Revisar material de la semana, llevas 2 minutos. Toca para abrir.
 Revisar material de la semana
 Revisar material de la semana
-1 min
+2 min
 Pausar Revisar material de la semana
 Pausar

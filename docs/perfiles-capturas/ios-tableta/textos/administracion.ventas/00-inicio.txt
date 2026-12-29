@@ -4,12 +4,12 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 3 sin leer
-3
+Notificaciones, 4 sin leer
+4
 Mi perfil
 HP
 Lunes 28 de diciembre
-Buenos días, Hugo
+Buenas tardes, Hugo
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1, en obra, 0, por cerrar, 0, en riesgo
 Proyectos
@@ -40,15 +40,15 @@ clientes finales
 ventas abiertas
 0
 prospectos
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 1 tarea, 0 traslados, 0 van tarde
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 1, tarea, 0, traslados, 0, van tarde
+Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 1 tarea, 0 traslados, 1 van tarde
+Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 1, tarea, 0, traslados, 1, van tarde
 Operativo
 Lo interno: tareas, traslados y lo administrativo, sin cliente
 1
 tarea
 0
 traslados
-0
+1
 van tarde
 Módulos
 Actividades
@@ -93,18 +93,20 @@ Dinero para salir
 Facturación
 Facturación
 Emitidas y por emitir
-Ahora · Por iniciar, Cotizar accesos del Colegio Montebello, Evidencia 0 de 4, En tiempo
-Por empezar · en tiempo, Cotizar accesos del Colegio Montebello, AN-0009
-Por empezar · en tiempo
-Cotizar accesos del Colegio Montebello
-AN-0009
+«Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)» va atrasada, Pasó su fecha límite: empiézala ya o avisa a tu jefe.
+«Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)» va atrasada
+Pasó su fecha límite: empiézala ya o avisa a tu jefe.
+Ahora · Por iniciar, Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001), Colegio Montebello, Evidencia 0 de 4, Atrasada
+Por empezar · atrasada, Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001), Colegio Montebello · AN-0011
+Por empezar · atrasada
+Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
+Colegio Montebello · AN-0011
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Sigue: Empezar
 Iniciar
 Iniciar
 Te toca decidir
-Ver las 2
 Escalera de tijera. Pablo Nieto · 28 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
 Escalera de tijera, Pablo Nieto · 28 dic · Cámaras Plantel Norte, Ver o rechazar
 Escalera de tijera
@@ -131,9 +133,9 @@ Tu día
 Tu meta de hoy
 0 de 2 actividades hechas
 0 %
-En jornada desde 11:35
+En jornada desde 17:28
 GPS activo
-19 min
+32 min
 hoy
 Comida
 Comida
@@ -146,9 +148,9 @@ Mes
 Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
 Siguen hoy
 Ver todas
-Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001), 45 min
-Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
-45 min
+Cotizar accesos del Colegio Montebello, 1 h
+Cotizar accesos del Colegio Montebello
+1 h
 Mis pendientes
 Anotar
 Anotar

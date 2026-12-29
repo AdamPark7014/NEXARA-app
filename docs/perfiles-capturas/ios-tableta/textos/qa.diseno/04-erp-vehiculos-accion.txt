@@ -4,13 +4,14 @@ Cancelar
 Vehículo: Elige el vehículo
 Vehículo
 Actividad
-Elige la actividad
-Elige la actividad
-Sale: 28 dic, 12:00
-28 dic, 12:00
-Sale
-Regresa: 28 dic, 18:00
+Lámina de accesos para el cliente, lun 28 dic · AN-0008
+Lámina de accesos para el cliente
+lun 28 dic · AN-0008
+Sale: 28 dic, 18:00
 28 dic, 18:00
+Sale
+Regresa: 29 dic, 18:00
+29 dic, 18:00
 Regresa
 Elige el vehículo.
 Enviar solicitud

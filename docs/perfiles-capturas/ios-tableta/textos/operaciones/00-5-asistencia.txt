@@ -32,18 +32,18 @@ En comida, 0
 0
 en comida
 En jornada
-Ana Solís, Entrada 12:30 · Operaciones, 23 min
+Ana Solís, Entrada 16:09 · Operaciones, 15 min
 AS
 Ana Solís
-Entrada 12:30 · Operaciones
-23 min
-Marco Ruiz, Entrada 12:30 · Operaciones, 23 min
+Entrada 16:09 · Operaciones
+15 min
+Marco Ruiz, Entrada 16:09 · Operaciones, 15 min
 MR
 Marco Ruiz
-Entrada 12:30 · Operaciones
-23 min
-Pablo Nieto, Entrada 12:30 · Operaciones, 23 min
+Entrada 16:09 · Operaciones
+15 min
+Pablo Nieto, Entrada 16:09 · Operaciones, 15 min
 PN
 Pablo Nieto
-Entrada 12:30 · Operaciones
-23 min
+Entrada 16:09 · Operaciones
+15 min

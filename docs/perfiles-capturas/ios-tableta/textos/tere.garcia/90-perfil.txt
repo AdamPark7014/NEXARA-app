@@ -5,7 +5,6 @@ Rosa Méndez, Recursos humanos, Operaciones
 Rosa Méndez
 Recursos humanos
 Operaciones
-Perfil completo al 0 %
 Cambiar foto
 Lo mío
 Mis recibos de nómina. Nada por firmar
@@ -17,14 +16,6 @@ Pide días o salir antes
 Mis incidencias. Lo registrado a tu nombre y tu versión
 Mis incidencias
 Lo registrado a tu nombre y tu versión
-Completa tu perfil
-0 %
-Falta: teléfono, fecha de nacimiento, CURP, RFC, número de seguro social, ciudad y estado.
-Completar perfil
-Completar perfil
-Mis datos, Contacto, datos personales y trabajo
-Mis datos
-Contacto, datos personales y trabajo
 Cuando no esté
 No hay nadie cubriéndote. Cuando salgas de viaje, delega tus aprobaciones.
 Delegar mis aprobaciones

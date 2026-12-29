@@ -36,31 +36,31 @@ Detalle
 Evidencias
 Historial
 Tiempo. 0 min de 1 h planeadas: aún sin tiempo. Evidencia 0/4
-Tiempo
 0/4
 0 min
 de 1 h planeadas
 Entrega, 28 dic
 Entrega
 28 dic
+Herramientas a ocupar
 Pasos de evidencia
 0 de 4
-Empezar, Sigue, Estado: Sigue
+Foto de entrada, Sigue, Estado: Sigue
 1
-Empezar
+Foto de entrada
 Sigue
 Sigue
-Evidencia de lo que hiciste, Pendiente
+Fotos en sitio, Pendiente
 2
-Evidencia de lo que hiciste
+Fotos en sitio
 Pendiente
 Formulario, Pendiente
 3
 Formulario
 Pendiente
-Terminar, Pendiente
+Foto de salida, Pendiente
 4
-Terminar
+Foto de salida
 Pendiente
 Datos de la actividad
 Editar

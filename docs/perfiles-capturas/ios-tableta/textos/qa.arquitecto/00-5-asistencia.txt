@@ -5,8 +5,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 1 sin leer
-1
+Notificaciones, 2 sin leer
+2
 Mi perfil
 JL
 Asistencia
@@ -32,33 +32,33 @@ En comida, 0
 en comida
 En jornada
 Ver los 8
-Ana Solís, Entrada 10:52 · Operaciones, 32 min
+Ana Solís, Entrada 16:25 · Operaciones, 40 min
 AS
 Ana Solís
-Entrada 10:52 · Operaciones
-32 min
-Diego Santillán, Entrada 10:52 · Operaciones, 32 min
+Entrada 16:25 · Operaciones
+40 min
+Diego Santillán, Entrada 16:25 · Operaciones, 40 min
 DS
 Diego Santillán
-Entrada 10:52 · Operaciones
-32 min
-Elena Castro, Entrada 10:52 · Operaciones, 32 min
+Entrada 16:25 · Operaciones
+40 min
+Elena Castro, Entrada 16:25 · Operaciones, 40 min
 EC
 Elena Castro
-Entrada 10:52 · Operaciones
-32 min
-Fernando Lara, Entrada 10:52 · Operaciones, 32 min
+Entrada 16:25 · Operaciones
+40 min
+Fernando Lara, Entrada 16:25 · Operaciones, 40 min
 FL
 Fernando Lara
-Entrada 10:52 · Operaciones
-32 min
-Hugo Paredes, Entrada 10:52 · Operaciones, 32 min
+Entrada 16:25 · Operaciones
+40 min
+Hugo Paredes, Entrada 16:25 · Operaciones, 40 min
 HP
 Hugo Paredes
-Entrada 10:52 · Operaciones
-32 min
-Marco Ruiz, Entrada 10:52 · Operaciones, 32 min
+Entrada 16:25 · Operaciones
+40 min
+Marco Ruiz, Entrada 16:25 · Operaciones, 40 min
 MR
 Marco Ruiz
-Entrada 10:52 · Operaciones
-32 min
+Entrada 16:25 · Operaciones
+40 min

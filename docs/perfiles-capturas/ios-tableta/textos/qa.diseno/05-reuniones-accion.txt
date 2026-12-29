@@ -10,8 +10,8 @@ Extraordinaria
 Día: 28 dic
 28 dic
 Día
-Hora: 13:00
-13:00
+Hora: 18:00
+18:00
 Hora
 ¿De qué es?
 Interna
@@ -19,6 +19,7 @@ Proyecto
 Servicio
 Comercial
 Convocados
+Elegir personas
 Elegir personas
 Invitados de fuera
 Alguien de otra empresa. No necesita cuenta.

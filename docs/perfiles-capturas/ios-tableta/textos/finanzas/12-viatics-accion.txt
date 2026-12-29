@@ -3,9 +3,8 @@ Pedir viático
 Cancelar
 Lo que necesitas, con centavos.
 Actividad
-Conciliar gastos de la semana, lun 28 dic · AN-0010
-Conciliar gastos de la semana
-lun 28 dic · AN-0010
+Elige la actividad
+Elige la actividad
 Fuera de la ciudad
 Agrega hospedaje y casetas.
 Tipo de gasto
@@ -21,3 +20,9 @@ Solo si ya gastaste. Si no, súbelo cuando compruebes.
 Lo autorizan project manager y dirección. Sin señal, se guarda y se manda solo.
 Captura cuánto necesitas
 Pedir viático
+Tabulador
+Deshacer
+Rehacer
+intro
+símbolos
+Ocultar teclado

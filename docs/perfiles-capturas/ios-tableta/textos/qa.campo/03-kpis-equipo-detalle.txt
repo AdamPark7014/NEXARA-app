@@ -45,13 +45,12 @@ Detalle
 Evidencias
 Historial
 Tiempo. 0 min de 1 h planeadas: aún sin tiempo. Evidencia 4/4
-Tiempo
 4/4
 0 min
 de 1 h planeadas
-Entrega, Antes de 14:30
+Entrega, Antes de 18:09
 Entrega
-Antes de 14:30
+Antes de 18:09
 Pasos de evidencia
 4 de 4
 Foto de entrada, Listo
@@ -87,15 +86,15 @@ Tiempo por omisión 1 h · Supuesto: sin historial del tipo: 1 h
 Tipo, Preventivo
 Tipo
 Preventivo
-Asignación, 28 dic, 12:30
+Asignación, 28 dic, 16:09
 Asignación
-28 dic, 12:30
-Inicio, 28 dic, 12:30
+28 dic, 16:09
+Inicio, 28 dic, 16:09
 Inicio
-28 dic, 12:30
-Entrega esperada, 28 dic · a más tardar 14:30
+28 dic, 16:09
+Entrega esperada, 28 dic · a más tardar 18:09
 Entrega esperada
-28 dic · a más tardar 14:30
+28 dic · a más tardar 18:09
 Documentos
 Opcional: PowerPoint, Excel, Word o PDF
 Aún no hay archivos

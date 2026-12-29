@@ -2,54 +2,29 @@ NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
-Nexi y tus chats
+Chat
 Cambiar a tema oscuro
-Notificaciones, 3 sin leer
-3
+Notificaciones
 Mi perfil
 HP
 Lunes 28 de diciembre
-Buenos días, Hugo
-Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
-Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1, en obra, 0, por cerrar, 0, en riesgo
+Buenas tardes, Hugo
+Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
+Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
 Proyectos
 Obra, instalaciones, CCTV, planeación, cronología y cierre
-1
-en obra
-0
-por cerrar
-0
-en riesgo
-Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
-Servicios, Clientes de servicio y sus sucursales, 0, clientes, 0, tickets abiertos, 0, anteriores
+Servicios, Clientes de servicio y sus sucursales
+Servicios, Clientes de servicio y sus sucursales
 Servicios
 Clientes de servicio y sus sucursales
-0
-clientes
-0
-tickets abiertos
-0
-anteriores
-Comercial, Clientes que solo piden suministro de equipo, 0 clientes finales, 0 ventas abiertas, 0 prospectos
-Comercial, Clientes que solo piden suministro de equipo, 0, clientes finales, 0, ventas abiertas, 0, prospectos
+Comercial, Clientes que solo piden suministro de equipo
+Comercial, Clientes que solo piden suministro de equipo
 Comercial
 Clientes que solo piden suministro de equipo
-0
-clientes finales
-0
-ventas abiertas
-0
-prospectos
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 1 tarea, 0 traslados, 0 van tarde
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 1, tarea, 0, traslados, 0, van tarde
+Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente
+Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente
 Operativo
 Lo interno: tareas, traslados y lo administrativo, sin cliente
-1
-tarea
-0
-traslados
-0
-van tarde
 Módulos
 Actividades
 Actividades
@@ -93,61 +68,3 @@ Dinero para salir
 Facturación
 Facturación
 Emitidas y por emitir
-Ahora · En curso, Cotizar accesos del Colegio Montebello, llevas 1 minuto, Evidencia 1 de 4, En tiempo
-Ahora · 1 min · en tiempo, Cotizar accesos del Colegio Montebello, AN-0009
-Ahora · 1 min · en tiempo
-Cotizar accesos del Colegio Montebello
-AN-0009
-Más acciones de la actividad
-Evidencia: 1 de 4 pasos
-Sigue: Evidencia de lo que hiciste
-Adjuntar evidencia
-Adjuntar evidencia
-Pausar
-Pausar
-Te toca decidir
-Ver las 2
-Escalera de tijera. Pablo Nieto · 28 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
-Escalera de tijera, Pablo Nieto · 28 dic · Cámaras Plantel Norte, Ver o rechazar
-Escalera de tijera
-Pablo Nieto · 28 dic · Cámaras Plantel Norte
-Ver o rechazar
-Aprobar Escalera de tijera
-80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6. Pablo Nieto · Hay de todo en almacén · Para el acceso
-80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6, Pablo Nieto · Hay de todo en almacén · Para el acceso, Ver o rechazar
-80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
-Pablo Nieto · Hay de todo en almacén · Para el acceso
-Ver o rechazar
-Aprobar 80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
-Accesos rápidos
-Editar
-Cotizar
-Cotizar
-Facturar
-Facturar
-Registrar gasto
-Registrar gasto
-Pedir viático
-Pedir viático
-Tu día
-Tu meta de hoy
-0 de 2 actividades hechas
-0 %
-En jornada desde 11:35
-GPS activo
-21 min
-hoy
-Comida
-Comida
-Terminar jornada
-Tu lugar, Sin lugar aún
-Tu lugar
-Sin lugar aún
-Semana
-Mes
-Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
-Siguen hoy
-Ver todas
-Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001), 45 min
-Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
-45 min

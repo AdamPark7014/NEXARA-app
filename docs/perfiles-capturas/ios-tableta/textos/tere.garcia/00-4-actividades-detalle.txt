@@ -17,9 +17,9 @@ Mi equipo
 Semana
 Mes
 Traslados
-Trabajando, 9, de 9 en el equipo
-9, trabajando
-9
+Trabajando, 2, y 7 por empezar
+2, trabajando
+2
 trabajando
 Atrasados, 0, nadie va tarde
 0, atrasados
@@ -36,6 +36,19 @@ libres
 Qué actividades ver: Todas
 Trabajando
 Ver tiempos
+Marco Ruiz, Canalizar el pasillo B, en curso
+MR
+Marco Ruiz
+Canalizar el pasillo B
+en curso
+Ligar a cliente o proyecto
+Pablo Nieto, Instalar 4 cámaras en el acceso, 100 %
+PN
+Pablo Nieto
+Instalar 4 cámaras en el acceso
+100 %
+Ligar a cliente o proyecto
+Por empezar
 Ana Solís, Por empezar · Revisar el enlace del Plantel Norte
 AS
 Ana Solís
@@ -61,25 +74,27 @@ HP
 Hugo Paredes
 Por empezar · Cotizar accesos del Colegio Montebello
 Ligar a cliente o proyecto
-Ver 4 más
-Ana Solís
+Ver 2 más
+Marco Ruiz
 Detalle de actividad
 Detalle de actividad
-Revisar el enlace del Plantel Norte
-Por empezar
-Actividad · Folio AN-0004
+Canalizar el pasillo B
+En curso
+Actividad · Folio AN-0003
 Acciones de la actividad
 Acciones
 Detalle
 Evidencias
 Historial
-Tiempo. 0 min de 1 h planeadas: aún sin tiempo
-Tiempo
-0 min
+Tiempo, en curso. 20 min de 1 h planeadas: dentro de lo planeado
+20 min
+En curso
 de 1 h planeadas
-Entrega, 28 dic
+dentro de lo planeado
+Tope: 1 h 15 min (plan + 25 %)
+Entrega, Antes de 19:28
 Entrega
-28 dic
+Antes de 19:28
 Herramientas a ocupar
 Nadie ha dicho qué hay que llevar.
 Definir herramientas
@@ -88,12 +103,12 @@ Editar
 Qué hay que hacer
 Indicaciones
 Dejar el área limpia y tomar foto de cada equipo.
-Folio, AN-0004
+Folio, AN-0003
 Folio
-AN-0004
-Responsable, Ana Solís
+AN-0003
+Responsable, Marco Ruiz
 Responsable
-Ana Solís
+Marco Ruiz
 Creador, Diego Santillán
 Creador
 Diego Santillán
@@ -104,12 +119,15 @@ Tiempo por omisión 1 h · Supuesto: sin historial del tipo: 1 h
 Tipo, Preventivo
 Tipo
 Preventivo
-Asignación, 28 dic, 11:35
+Asignación, 28 dic, 17:28
 Asignación
-28 dic, 11:35
-Entrega esperada, 28 dic
+28 dic, 17:28
+Inicio, 28 dic, 17:28
+Inicio
+28 dic, 17:28
+Entrega esperada, 28 dic · a más tardar 19:28
 Entrega esperada
-28 dic
+28 dic · a más tardar 19:28
 Documentos
 Opcional: PowerPoint, Excel, Word o PDF
 Aún no hay archivos
@@ -118,15 +136,9 @@ Adjuntar archivo
 Evidencias del equipo
 En curso
 Aprobadas 0 de 1
-Diego Santillán › Ana Solís
-Ana Solís
+Diego Santillán › Marco Ruiz
+Marco Ruiz
 En curso
 Sin fotos aún
 0 %
 Ver fotos, PDF y formularios
-Incidencias · 0
-Registrar incidencia
-Registrar incidencia
-Recomendaciones · 0
-Registrar recomendación
-Registrar recomendación

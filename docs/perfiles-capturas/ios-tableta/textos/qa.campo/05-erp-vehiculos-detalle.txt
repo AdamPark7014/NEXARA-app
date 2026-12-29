@@ -1,16 +1,16 @@
 Asa de la hoja
 Pedir vehículo
 Cancelar
-Vehículo: Nissan NP300 blanca · TRB-41-08 · apartado desde hoy, 12:36
-Nissan NP300 blanca · TRB-41-08 · apartado desde hoy, 12:36
+Vehículo: Nissan NP300 blanca · TRB-41-08 · apartado desde hoy, 16:15
+Nissan NP300 blanca · TRB-41-08 · apartado desde hoy, 16:15
 Actividad
-Elige la actividad
-Elige la actividad
-Sale: 28 dic, 13:00
-28 dic, 13:00
+Configurar el grabador, lun 28 dic · AN-0002
+Configurar el grabador
+lun 28 dic · AN-0002
+Sale: 28 dic, 16:30
+28 dic, 16:30
 Sale
 Regresa: 28 dic, 18:00
 28 dic, 18:00
 Regresa
-Elige la actividad.
 Enviar solicitud

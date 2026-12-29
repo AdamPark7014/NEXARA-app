@@ -4,12 +4,12 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 1 sin leer
-1
+Notificaciones, 2 sin leer
+2
 Mi perfil
 JL
 Lunes 28 de diciembre
-Buenos días, Jorge
+Buenas tardes, Jorge
 8 / 8 con entrada
 8 / 8
 con entrada
@@ -104,9 +104,9 @@ Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 10:52
+En jornada desde 16:25
 GPS activo
-31 min
+38 min
 hoy
 Comida
 Comida

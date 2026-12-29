@@ -4,27 +4,55 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones
+Notificaciones, 18 sin leer
+18
 Mi perfil
 FL
 Lunes 28 de diciembre
 Buenas tardes, Fernando
-Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
-Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
+8 / 8 con entrada
+8 / 8
+con entrada
+Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
+Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1, en obra, 0, por cerrar, 0, en riesgo
 Proyectos
 Obra, instalaciones, CCTV, planeación, cronología y cierre
-Servicios, Clientes de servicio y sus sucursales
-Servicios, Clientes de servicio y sus sucursales
+1
+en obra
+0
+por cerrar
+0
+en riesgo
+Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
+Servicios, Clientes de servicio y sus sucursales, 0, clientes, 0, tickets abiertos, 0, anteriores
 Servicios
 Clientes de servicio y sus sucursales
-Comercial, Clientes que solo piden suministro de equipo
-Comercial, Clientes que solo piden suministro de equipo
+0
+clientes
+0
+tickets abiertos
+0
+anteriores
+Comercial, Clientes que solo piden suministro de equipo, 0 clientes finales, 0 ventas abiertas, 0 prospectos
+Comercial, Clientes que solo piden suministro de equipo, 0, clientes finales, 0, ventas abiertas, 0, prospectos
 Comercial
 Clientes que solo piden suministro de equipo
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente
+0
+clientes finales
+0
+ventas abiertas
+0
+prospectos
+Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 5 tareas, 0 traslados, 0 van tarde
+Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 5, tareas, 0, traslados, 0, van tarde
 Operativo
 Lo interno: tareas, traslados y lo administrativo, sin cliente
+5
+tareas
+0
+traslados
+0
+van tarde
 Módulos
 Actividades
 Actividades
@@ -65,9 +93,9 @@ Internas y con clientes
 Viáticos
 Viáticos
 Dinero para salir
-Ahora · En curso, Plan de trabajo de mañana, llevas 1 minuto, Evidencia 1 de 4, En tiempo
-Ahora · 1 min · en tiempo, Plan de trabajo de mañana, AN-0007
-Ahora · 1 min · en tiempo
+Ahora · En curso, Plan de trabajo de mañana, llevas 2 minutos, Evidencia 1 de 4, En tiempo
+Ahora · 2 min · en tiempo, Plan de trabajo de mañana, AN-0007
+Ahora · 2 min · en tiempo
 Plan de trabajo de mañana
 AN-0007
 Más acciones de la actividad
@@ -87,7 +115,28 @@ Pedir herramienta
 Pedir herramienta
 Pedir material
 Pedir material
+Tu equipo en el mapa
+Ver a todos
+Mapa del equipo: 6 en jornada
+6 en jornada · tu equipo, 6, al día
+6
+6 en jornada · tu equipo
+6
+al día
 Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
+En jornada desde 16:09
+GPS activo
+36 min
+hoy
+Comida
+Comida
+Terminar jornada
+Tu lugar, Sin lugar aún
+Tu lugar
+Sin lugar aún
+Semana
+Mes
+Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.

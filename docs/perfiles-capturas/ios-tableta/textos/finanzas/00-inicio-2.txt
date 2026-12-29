@@ -9,7 +9,7 @@ Notificaciones, 3 sin leer
 Mi perfil
 EC
 Lunes 28 de diciembre
-Buenos días, Elena
+Buenas tardes, Elena
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1, en obra, 0, por cerrar, 0, en riesgo
 Proyectos
@@ -117,9 +117,9 @@ Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 10:52
+En jornada desde 16:25
 GPS activo
-18 min
+22 min
 hoy
 Comida
 Comida

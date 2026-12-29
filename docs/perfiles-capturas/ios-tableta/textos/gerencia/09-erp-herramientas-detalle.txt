@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 21 sin leer
-21
+Notificaciones, 20 sin leer
+20
 Mi perfil
 AV
 Herramientas
@@ -19,16 +19,15 @@ Acciones
 Detalle
 Evidencias
 Historial
-Tiempo, en curso. 10 min de 1 h planeadas: dentro de lo planeado
-Tiempo
+Tiempo, en curso. 11 min de 1 h planeadas: dentro de lo planeado
+11 min
 En curso
-10 min
 de 1 h planeadas
 dentro de lo planeado
 Tope: 1 h 15 min (plan + 25 %)
-Entrega, Antes de 12:52
+Entrega, Antes de 18:25
 Entrega
-Antes de 12:52
+Antes de 18:25
 Herramientas a ocupar
 Nadie ha dicho qué hay que llevar.
 Definir herramientas
@@ -53,15 +52,15 @@ Tiempo por omisión 1 h · Supuesto: sin historial del tipo: 1 h
 Tipo, Preventivo
 Tipo
 Preventivo
-Asignación, 28 dic, 10:52
+Asignación, 28 dic, 16:25
 Asignación
-28 dic, 10:52
-Inicio, 28 dic, 10:52
+28 dic, 16:25
+Inicio, 28 dic, 16:25
 Inicio
-28 dic, 10:52
-Entrega esperada, 28 dic · a más tardar 12:52
+28 dic, 16:25
+Entrega esperada, 28 dic · a más tardar 18:25
 Entrega esperada
-28 dic · a más tardar 12:52
+28 dic · a más tardar 18:25
 Costo directo
 Viáticos · 1, $480.00
 Viáticos · 1

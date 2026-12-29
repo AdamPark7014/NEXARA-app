@@ -8,7 +8,7 @@ Notificaciones
 Mi perfil
 AV
 Lunes 28 de diciembre
-Buenos días, Andrés
+Buenas tardes, Andrés
 9 / 9 con entrada
 9 / 9
 con entrada
@@ -92,25 +92,13 @@ Mapa del equipo: 9 en jornada
 9
 al día
 Te toca decidir
-Ver las 6
-Papelería. Elena Castro · $850.00 · Otro
-Papelería, Elena Castro · $850.00 · Gastos, Ver comprobante o rechazar
-Papelería
-Elena Castro · $850.00 · Gastos
-Ver comprobante o rechazar
-Aprobar Papelería
-Comida del equipo. Marco Ruiz · $480.00 · Comidas · Canalizar el pasillo B
-Comida del equipo, Marco Ruiz · $480.00 · Viáticos, Ver o rechazar
-Comida del equipo
-Marco Ruiz · $480.00 · Viáticos
-Ver o rechazar
-Aprobar Comida del equipo
-Chevrolet Tornado · TSK-77-20. Pablo Nieto · 28 dic 10:58 a 15:52 · Llevar cámaras y escalera
-Chevrolet Tornado · TSK-77-20, Pablo Nieto · 28 dic 10:58 a 15:52 · Llevar cámaras y escalera, Ver o rechazar
-Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 28 dic 10:58 a 15:52 · Llevar cámaras y escalera
-Ver o rechazar
-Aprobar Chevrolet Tornado · TSK-77-20
+Ver todas
+Cómo va cada puesto
+Desempeño
+Campo y soporte
+Administración y mandos
+Aún nadie junta 3 actividades medidas esta semana.
+Ver completo · 3 personas
 Hoy en el equipo
 Nadie necesita atención ahora
 Ver a todos
@@ -119,11 +107,6 @@ En jornada
 Checaron entrada y siguen dentro
 9
 de 9
-Índice del equipo, Últimos 7 días, con pocas entregas, 82, de 100
-Índice del equipo
-Últimos 7 días, con pocas entregas
-82
-de 100
 Actividades a tiempo, 1 de 1 a tiempo, 100 %
 Actividades a tiempo
 1 de 1 a tiempo

@@ -4,14 +4,14 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 21 sin leer
-21
+Notificaciones, 20 sin leer
+20
 Mi perfil
 AV
 Módulos
 Vehículos
 Vehículos
-Asignar vehículo
+Agregar
 Periodo anterior
 Diciembre 2026
 Periodo siguiente
@@ -20,18 +20,18 @@ Revisión
 Sin daños por revisar
 Prestados y apartados
 Asignar
-Nissan NP300 blanca, Ana Solís · regresa hoy, 14:52, Estado: Por recoger
+Nissan NP300 blanca, Ana Solís · regresa hoy, 20:25, Estado: Por recoger
 Nissan NP300 blanca
-Ana Solís · regresa hoy, 14:52
+Ana Solís · regresa hoy, 20:25
 Por recoger
 Mantenimiento y papeles, Servicios, seguro, verificación y datos de la unidad
 Mantenimiento y papeles
 Servicios, seguro, verificación y datos de la unidad
 Solicitudes por aprobar · 1
-Chevrolet Tornado · TSK-77-20, Pablo Nieto, 28 dic, 10:58 → 28 dic, 15:52, Configurar el grabador, «Llevar cámaras y escalera»
+Chevrolet Tornado · TSK-77-20, Pablo Nieto, 28 dic, 16:31 → 28 dic, 21:25, Configurar el grabador, «Llevar cámaras y escalera»
 Chevrolet Tornado · TSK-77-20
 Pablo Nieto
-28 dic, 10:58 → 28 dic, 15:52
+28 dic, 16:31 → 28 dic, 21:25
 Configurar el grabador
 «Llevar cámaras y escalera»
 Rechazar

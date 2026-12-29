@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 21 sin leer
-21
+Notificaciones, 20 sin leer
+20
 Mi perfil
 AV
 Módulos
@@ -72,7 +72,6 @@ Ana Solís
 Cancelar
 28 dic 2026 – 3 ene 2027
 No tiene sueldo semanal capturado.
-Capturar sueldo en Usuarios
 Conceptos
 Sueldo del periodo, 7 días · 7 días por adelantado, $0.00
 Sueldo del periodo
@@ -102,25 +101,10 @@ Ninguna
 Horas extra pagadas, Ninguna
 Horas extra pagadas
 Ninguna
-Llegó tarde, 1 vez, 53 min
+Llegó tarde, 1 vez, 6 h 26 min
 Llegó tarde
-1 vez, 53 min
+1 vez, 6 h 26 min
 Salió antes sin permiso, Nunca
 Salió antes sin permiso
 Nunca
-Cómo se paga
-Transferencia
-Transferencia
-Depósito
-Efectivo
-Comprobante
-La foto o el PDF de la transferencia o del depósito.
-Tomar foto: Comprobante
-Tomar foto
-Elegir de fotos
-Elegir de fotos
-Adjuntar archivo (PDF o imagen)
-Adjuntar archivo (PDF o imagen)
-Queda con fecha de hoy. Se emite su recibo con la firma de Christian y le llega para firmar.
-El total queda en cero: no hay nada que pagar.
-Pagar $0.00
+Capturar sueldo

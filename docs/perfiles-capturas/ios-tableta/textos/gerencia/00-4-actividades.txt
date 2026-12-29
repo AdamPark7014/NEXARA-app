@@ -19,9 +19,9 @@ Mi equipo
 Semana
 Mes
 Traslados
-Trabajando, 9, de 9 en el equipo
-9, trabajando
-9
+Trabajando, 2, y 7 por empezar
+2, trabajando
+2
 trabajando
 Atrasados, 0, nadie va tarde
 0, atrasados
@@ -38,6 +38,19 @@ libres
 Qué actividades ver: Todas
 Trabajando
 Ver tiempos
+Marco Ruiz, Canalizar el pasillo B, en curso
+MR
+Marco Ruiz
+Canalizar el pasillo B
+en curso
+Ligar a cliente o proyecto
+Pablo Nieto, Instalar 4 cámaras en el acceso, 100 %
+PN
+Pablo Nieto
+Instalar 4 cámaras en el acceso
+100 %
+Ligar a cliente o proyecto
+Por empezar
 Ana Solís, Por empezar · Revisar el enlace del Plantel Norte
 AS
 Ana Solís
@@ -63,7 +76,7 @@ HP
 Hugo Paredes
 Por empezar · Cotizar accesos del Colegio Montebello
 Ligar a cliente o proyecto
-Ver 4 más
+Ver 2 más
 Esperan tu revisión
 Instalar 4 cámaras en el acceso, Pablo Nieto · enviada hace 3 min, Revisar
 Instalar 4 cámaras en el acceso
@@ -79,9 +92,9 @@ Sofía Vega · Sin iniciar
 Plan de trabajo de mañana, Fernando Lara · Sin iniciar
 Plan de trabajo de mañana
 Fernando Lara · Sin iniciar
-Ana Solís
-Ana Solís
-Ingeniera de soporte
+Marco Ruiz
+Marco Ruiz
+Ingeniero de campo
 Activo
 Escribir
 Escribir
@@ -94,32 +107,39 @@ A tiempo
 0/0 cerradas
 Eficiencia
 —
-plan 1 h · real 0 min
+plan 1 h · real 3 min
 Productividad
-0 %
-0 min de 3 min
+100 %
+3 min de 3 min
 Cerradas
 0/1
 ninguna rechazada
 Entrada hoy
 Tiempo en sitio
 En actividad
-10:52
+16:25
 3 min
-—
+3 min
 Entrada registrada
 Desde la entrada
-Sin iniciar
-Siguiente, sin iniciar
-AN-0004
-Revisar el enlace del Plantel Norte
-Por empezar
+Desde 16:25
+Actividad en curso
+AN-0003
+Canalizar el pasillo B
+En curso
 Abrir actividad
+Reloj de sus actividades
+AN-0003
+Canalizar el pasillo B
+Reloj corriendo
+Pausar
+Pausar
+Al pausar le llega un aviso con tu motivo; la reanuda desde su teléfono cuando vuelva a ella.
 Asignar actividad
 Historial de actividades
 Hoy
-AN-0004 · Revisar el enlace del Plantel Norte, Por empezar · avance 0 %
-AN-0004 · Revisar el enlace del Plantel Norte
-Por empezar · avance 0 %
+AN-0003 · Canalizar el pasillo B, En curso · avance 0 %
+AN-0003 · Canalizar el pasillo B
+En curso · avance 0 %
 En tiempo
-Plan 1 h
+Plan 1 h · real 3 min

@@ -5,8 +5,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 1 sin leer
-1
+Notificaciones, 2 sin leer
+2
 Mi perfil
 JL
 Actividades
@@ -38,7 +38,6 @@ Detalle
 Evidencias
 Historial
 Tiempo. 0 min de 1 h planeadas: aún sin tiempo. Evidencia 0/4
-Tiempo
 0/4
 0 min
 de 1 h planeadas
@@ -96,9 +95,9 @@ Tiempo por omisión 1 h · Supuesto: sin historial del tipo: 1 h
 Tipo, Preventivo
 Tipo
 Preventivo
-Asignación, 28 dic, 10:52
+Asignación, 28 dic, 16:25
 Asignación
-28 dic, 10:52
+28 dic, 16:25
 Entrega esperada, 28 dic
 Entrega esperada
 28 dic

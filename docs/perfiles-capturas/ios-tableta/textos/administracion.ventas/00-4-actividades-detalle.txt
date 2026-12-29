@@ -5,8 +5,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 3 sin leer
-3
+Notificaciones, 4 sin leer
+4
 Mi perfil
 HP
 Actividades
@@ -18,9 +18,9 @@ Ruta del día
 Hoy
 Cotizar accesos del Colegio Montebello
 Cotizar accesos del Colegio Montebello
-Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001), Por vencer · Colegio Montebello
+Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001), Atrasada · Colegio Montebello
 Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
-Por vencer · Colegio Montebello
+Atrasada · Colegio Montebello
 Asignarme una actividad, Eliges qué y cuándo
 Asignarme una actividad
 Eliges qué y cuándo
@@ -32,24 +32,23 @@ Anteriores
 Lo que cerraste en los últimos 30 días
 Detalle de actividad
 Detalle de actividad
-Cotizar accesos del Colegio Montebello
+Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
 En curso
-Administrativa · Folio AN-0009
+Comercial · Folio AN-0011
 Detalle
 Evidencias
 Historial
-Indicaciones generales, Con el precio de esta semana.
+Indicaciones generales, Evidencia: la cotización enviada al cliente. Foto de entrada y de salida como siempre.
 Indicaciones generales
-Con el precio de esta semana.
+Evidencia: la cotización enviada al cliente. Foto de entrada y de salida como siempre.
 Empezar
 Empezar
-lun 28 dic, 11:56
+lun 28 dic, 18:03
 Evidencia de lo que hiciste
 2
 Evidencia de lo que hiciste
 Documentos
 PDF, Excel, Word o PowerPoint
-Aún no hay archivos
 Adjuntar foto
 Adjuntar foto
 Formulario

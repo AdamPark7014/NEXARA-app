@@ -4,10 +4,11 @@ Cancelar
 Vehículo: Elige el vehículo
 Vehículo
 Actividad
-Elige la actividad
-Elige la actividad
-Sale: 28 dic, 11:30
-28 dic, 11:30
+Conciliar gastos de la semana, lun 28 dic · AN-0010
+Conciliar gastos de la semana
+lun 28 dic · AN-0010
+Sale: 28 dic, 17:00
+28 dic, 17:00
 Sale
 Regresa: 28 dic, 18:00
 28 dic, 18:00
