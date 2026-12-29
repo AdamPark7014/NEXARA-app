@@ -9,19 +9,14 @@ LISTA     qa.campo · Mandar con el servidor caído y descartar
 LISTA     qa.campo · Mandar con señal lenta
 LISTA     qa.campo · Negar cámara y micrófono
 LISTA     qa.campo · Dar el permiso y grabar
-ATORADA   qa.campo · Crear un sticker y mandarlo · paso 12 de 12: ('ve', '^Sticker$')
-          · mandó: PATCH /api/chat/channels/1/read 200 (bien) · POST /api/chat/stickers 201 (bien) · POST /api/chat/channels/1/messages 201 (bien) · PATCH /api/chat/channels/1/read 200 (bien)
-          · se veía: 0:06 | 01:42 | Enviado | Mensaje de video, dura 0:05 | 0:05 | 01:45 | Mensaje de video, dura 0:04 | 0:04 | 01:48 | 01:52 | Volver a las conversaciones | # general | 12 miembros | Opciones del canal | Adjuntar o ligar | Escribe o pídele algo a @Nexi… | Stickers | Tomar una foto | Nota de voz. Mantén pulsado para grabar, suelta para enviar
-ATORADA   qa.campo · Guardar un sticker de la conversación · paso 3 de 6: ('mantiene', '^Sticker$')
-          · mandó: PATCH /api/chat/channels/1/read 200 (bien)
-          · se veía: 0:06 | 01:42 | Enviado | Mensaje de video, dura 0:05 | 0:05 | 01:45 | Mensaje de video, dura 0:04 | 0:04 | 01:48 | 01:52 | Volver a las conversaciones | # general | 12 miembros | Opciones del canal | Adjuntar o ligar | Escribe o pídele algo a @Nexi… | Stickers | Tomar una foto | Nota de voz. Mantén pulsado para grabar, suelta para enviar
+LISTA     qa.campo · Crear un sticker y mandarlo
+LISTA     qa.campo · Guardar un sticker de la conversación
 LISTA     qa.campo · Crear un sticker sin señal
 LISTA     qa.campo · Mandar un sticker con el servidor caído
-          · NO AVISA con caido: ['0:06', '01:42', 'Enviado', 'Mensaje de video, dura 0:05', '0:05', '01:45', 'Mensaje de video, dura 0:04', '0:04', '01:48']
-ATORADA   qa.campo · Mandar un sticker y perder la respuesta · paso 8 de 8: ('ve', '^Sticker$')
-          · mandó: POST /api/chat/channels/1/messages 201 (perdida) · PATCH /api/chat/channels/1/read 200 (perdida) · POST /api/chat/channels/1/messages 201 (perdida) · PATCH /api/chat/channels/1/read 200 (perdida) · POST /api/chat/channels/1/messages 201 (perdida) · PATCH /api/chat/channels/1/read 200 (perdida)
-          · se veía: Pendientes de enviar: 2 | Reintentar | Mensaje de video, dura 0:05 | 0:05 | 01:45 | Enviado | Mensaje de video, dura 0:04 | 0:04 | 01:48 | 01:52 | 01:55 | Volver a las conversaciones | # general | 12 miembros | Opciones del canal | Adjuntar o ligar | Escribe o pídele algo a @Nexi… | Stickers | Tomar una foto | Nota de voz. Mantén pulsado para grabar, suelta para enviar
+          · NO AVISA con caido: ['02:24', 'Enviado', 'Mensaje de video, dura 0:05', '0:05', '02:27', '02:29', 'Sticker', '02:34', 'Volver a las conversaciones']
+LISTA     qa.campo · Mandar un sticker y perder la respuesta
 LISTA     qa.campo · Quitar mis stickers
+qa.campo/16-mandar-un-sticker-y-perder-la-resp: ['Reintentar']
 
 Cierres de la app que no pidió la prueba:
 ninguno
