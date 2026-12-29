@@ -10,18 +10,18 @@ Revisión
 Sin daños por revisar
 Prestados y apartados
 Asignar
-Nissan NP300 blanca, Ana Solís · sale hoy, 22:42, Estado: Por recoger
+Nissan NP300 blanca, Ana Solís · sale hoy, 06:12, Estado: Por recoger
 Nissan NP300 blanca
-Ana Solís · sale hoy, 22:42
+Ana Solís · sale hoy, 06:12
 Por recoger
 Mantenimiento y papeles, Servicios, seguro, verificación y datos de la unidad
 Mantenimiento y papeles
 Servicios, seguro, verificación y datos de la unidad
 Solicitudes por aprobar · 1
-Chevrolet Tornado · TSK-77-20, Pablo Nieto, 28 dic, 22:42 → 29 dic, 03:36, Configurar el grabador, «Llevar cámaras y escalera»
+Chevrolet Tornado · TSK-77-20, Pablo Nieto, 29 dic, 06:12 → 29 dic, 11:06, Configurar el grabador, «Llevar cámaras y escalera»
 Chevrolet Tornado · TSK-77-20
 Pablo Nieto
-28 dic, 22:42 → 29 dic, 03:36
+29 dic, 06:12 → 29 dic, 11:06
 Configurar el grabador
 «Llevar cámaras y escalera»
 Rechazar
@@ -29,15 +29,15 @@ Aprobar
 Este mes
 Todavía no hay gastos ni recorridos
 Por atender · 3
-Chevrolet Tornado: sin ficha, Súbele el manual y sus datos para sacarle costo y programa de servicio.
+Chevrolet Tornado: sin ficha, Falta subir su manual.
 Chevrolet Tornado: sin ficha
-Súbele el manual y sus datos para sacarle costo y programa de servicio.
-Nissan NP300 blanca: sin ficha, Súbele el manual y sus datos para sacarle costo y programa de servicio.
+Falta subir su manual.
+Nissan NP300 blanca: sin ficha, Falta subir su manual.
 Nissan NP300 blanca: sin ficha
-Súbele el manual y sus datos para sacarle costo y programa de servicio.
-Toyota Hilux gris: sin ficha, Súbele el manual y sus datos para sacarle costo y programa de servicio.
+Falta subir su manual.
+Toyota Hilux gris: sin ficha, Falta subir su manual.
 Toyota Hilux gris: sin ficha
-Súbele el manual y sus datos para sacarle costo y programa de servicio.
+Falta subir su manual.
 Flotilla
 3 en total, 0 afuera
 Chevrolet Tornado · TSK-77-20, La pidió Pablo Nieto, Estado: Por aprobar
