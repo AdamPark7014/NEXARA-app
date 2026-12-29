@@ -1,5 +1,6 @@
 import { PERMISSIONS } from '../../common/permissions.js';
 import { PLATFORM_OWNER_EMAIL, esExterna } from '../../common/platform-accounts.js';
+import { soloSuAsistencia } from '../../common/rbac/solo-lo-suyo.js';
 import { checkUrlAccess } from '../../common/rbac/url-matrix.js';
 import { puedeVender } from '../../crm/crm-reglas.js';
 import { esContadora, esGestora } from '../../gestion-viaticos/gestion-viaticos.helpers.js';
@@ -25,6 +26,7 @@ export type QuienReporta = {
 export function alcanceDeReportes(q: QuienReporta, { tieneEquipo, llevaProyectos }: { tieneEquipo: boolean; llevaProyectos: boolean }): AlcanceReportes {
   return {
     tieneEquipo,
+    ...(soloSuAsistencia(q) ? { soloSuAsistencia: true } : {}),
     esRh: q.roleKey === 'rh',
     externa: esExterna({ email: q.email, roleKey: q.roleKey }),
     gestionaViaticos: esGestora(q.roleKey, q.isSuperAdmin) || esContadora(q),

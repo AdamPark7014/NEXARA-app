@@ -61,6 +61,8 @@ export function fichaDe(clave: unknown): FichaReporte | null {
 export type AlcanceReportes = {
   /** Hay gente a la que ve en la pizarra además de sí mismo (o ve a toda la empresa). */
   tieneEquipo: boolean;
+  /** El arquitecto (Adam, 29-12-2026): de asistencia, solo la suya. */
+  soloSuAsistencia?: boolean;
   /** RH ve a todos, pero la evidencia es de quien la mandó y sus jefes. */
   esRh: boolean;
   /** Recursos Humanos y la gestora: sin cotizaciones, ventas ni proyectos con dinero. */
@@ -79,9 +81,10 @@ export type AlcanceReportes = {
 export function puedeDescargar(clave: ClaveReporte, a: AlcanceReportes): boolean {
   switch (clave) {
     case 'actividades':
+      return a.tieneEquipo;
     case 'asistencia':
     case 'indicadores':
-      return a.tieneEquipo;
+      return a.tieneEquipo && !a.soloSuAsistencia;
     case 'evidencias':
       return a.tieneEquipo && !a.esRh;
     case 'viaticos':

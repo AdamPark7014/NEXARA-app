@@ -1,5 +1,6 @@
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { soloSuAsistencia } from '../common/rbac/solo-lo-suyo.js';
 import { PERMISSIONS } from '../common/permissions.js';
 import { isCeoEquivalentEmail } from '../common/platform-accounts.js';
 import { motivoParaNoAutorizar } from '../expenses/autorizacion-gasto.js';
@@ -319,6 +320,7 @@ export class DecisionesService {
 
   /** Lo mismo que `MotivosAvisoService.porDecidir`: su gente directa; dirección, toda la empresa. */
   private async motivosMios(actor: any, yo: number, companyId: number): Promise<any[]> {
+    if (soloSuAsistencia(actor)) return [];
     const db = this.prisma as any;
     const direccion = esDireccionQueDecide({ id: yo, email: actor?.email ?? null, roleKey: actor?.roleKey ?? null, isSuperAdmin: Boolean(actor?.isSuperAdmin) });
     const gente: Array<{ id: number }> | null = direccion ? null : await db.user.findMany({ where: { managerId: yo, isActive: true }, select: { id: true } });

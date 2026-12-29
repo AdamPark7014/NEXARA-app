@@ -277,7 +277,7 @@ export class KpisEquipoService {
     soloUserId?: number | null,
     opciones: { conDias?: boolean } = {},
   ): Promise<KpisEquipoResponse> {
-    const { companyWide, scoped, now } = await this.teamBoard.resolveScope(viewer, companyId);
+    const { companyWide, scoped, now } = await this.teamBoard.resolveScope(viewer, companyId, true);
     // Tere (rh) y Liz (coord_admin) son externas: no se miden en KPIs/Desempeño.
     const medibles = scoped.filter((u) => !noSeMide(u));
     const gente = soloUserId ? medibles.filter((u) => u.id === soloUserId) : medibles;
@@ -458,7 +458,7 @@ export class KpisEquipoService {
     userId: number,
     rango: { desde: string; hasta: string },
   ): Promise<KpisPersonaResponse> {
-    const { scoped, now } = await this.teamBoard.resolveScope(viewer, companyId);
+    const { scoped, now } = await this.teamBoard.resolveScope(viewer, companyId, true);
     const persona = scoped.find((u) => u.id === userId);
     if (!persona) throw new NotFoundException('Usuario fuera de tu alcance');
     // El detalle propio no esconde lo que le asignaron por ser de otro tipo.
@@ -562,7 +562,7 @@ export class KpisEquipoService {
    */
   async getLineaDelDia(viewer: Viewer, companyId: number | null, fecha?: string | null): Promise<LineaDelDiaResponse> {
     const rango = this.resolveDias(fecha, fecha);
-    const { companyWide, scoped, now } = await this.teamBoard.resolveScope(viewer, companyId);
+    const { companyWide, scoped, now } = await this.teamBoard.resolveScope(viewer, companyId, true);
     const datos = await this.cargar(
       scoped.map((u) => u.id),
       companyId,

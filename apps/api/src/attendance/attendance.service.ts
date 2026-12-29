@@ -1595,7 +1595,7 @@ export class AttendanceService {
     const registrar =
       direccion ||
       Boolean(actor?.isSuperAdmin) ||
-      [PERMISSIONS.ATTENDANCE_MANAGE, PERMISSIONS.CONSOLE_ADMIN, PERMISSIONS.HR_MANAGE].some((p) => perms.includes(p));
+      !soloSuAsistencia(actor) && [PERMISSIONS.ATTENDANCE_MANAGE, PERMISSIONS.CONSOLE_ADMIN, PERMISSIONS.HR_MANAGE].some((p) => perms.includes(p));
     return {
       /** Poner una entrada o salida que faltó (a su equipo). */
       registrar,
@@ -3022,14 +3022,14 @@ export class AttendanceService {
             },
           ],
         },
-        select: { id: true, nombre: true, email: true },
+        select: { id: true, nombre: true, email: true, roleKey: true },
       });
 
       // Crear notificaciones para cada admin
       const isSuperAdmin = this.isSuperAdminEmail(user.email);
       for (const admin of allAdmins) {
         // No notificar al propio usuario
-        if (admin.id === userId) continue;
+        if (admin.id === userId || soloSuAsistencia(admin)) continue;
         
         // No notificar a admins si el usuario es un admin (except superadmins notifican a todos)
         const isAdminUser = !isSuperAdmin && allAdmins.some(a => a.id === userId);

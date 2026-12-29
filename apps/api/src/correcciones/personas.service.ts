@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { isDeveloperSuperAdminEmail } from '../common/platform-accounts.js';
 import { esDireccion, subarbolIds } from '../me/equipo-alcance.js';
+import { soloSuAsistencia } from '../common/rbac/solo-lo-suyo.js';
 import type { ActorCorreccion, OpcionInterna } from './correcciones-reglas.js';
 
 export type PersonaCorta = { id: number; nombre: string | null; email: string; roleKey: string | null; managerId: number | null };
@@ -29,6 +30,20 @@ export class PersonasCorreccionService {
     return this.direccion(gente).filter((id) => id !== personaId);
   }
 
+  /** A quién se le pide lo de asistencia y comida: el jefe más cercano que sí la ve (Adam, 29-12-2026); si no hay, dirección. */
+  jefeDeAsistencia(personaId: number, gente: PersonaCorta[]): number[] {
+    const vistos = new Set([personaId]);
+    let jefe = gente.find((g) => g.id === personaId)?.managerId ?? null;
+    while (jefe && !vistos.has(jefe)) {
+      vistos.add(jefe);
+      const el = gente.find((g) => g.id === jefe);
+      if (!el) break;
+      if (!soloSuAsistencia(el)) return [el.id];
+      jefe = el.managerId;
+    }
+    return this.direccion(gente).filter((id) => id !== personaId);
+  }
+
   conRol(roles: readonly string[], gente: PersonaCorta[], menos: number): number[] {
     const ids = gente.filter((g) => roles.includes(String(g.roleKey ?? '')) && g.id !== menos).map((g) => g.id);
     return ids.length ? ids : this.direccion(gente).filter((id) => id !== menos);
@@ -44,6 +59,11 @@ export class PersonasCorreccionService {
     if (esDireccion(actor)) return true;
     if (Number(actor.id) === personaId) return false;
     return subarbolIds(actor.id, gente).has(personaId);
+  }
+
+  /** Lo mismo para asistencia, comida y tiempo extra: el arquitecto solo ve lo suyo. */
+  mandaEnAsistencia(actor: ActorCorreccion, personaId: number, gente: PersonaCorta[]): boolean {
+    return !soloSuAsistencia(actor) && this.mandaSobre(actor, personaId, gente);
   }
 
   /** «Luis Aguilar», «Luis Aguilar o Christian Del Valle», «Luis Aguilar y otras 2 personas». */

@@ -47,7 +47,7 @@ export class HorasExtraService {
 
   /** Nadie aprueba sus propias horas extra, ni las de quien no es de su equipo. */
   private async exigirAlcance(viewer: Viewer, companyId: number | null, userId: number) {
-    const { scoped } = await this.teamBoard.resolveScope(viewer, companyId);
+    const { scoped } = await this.teamBoard.resolveScope(viewer, companyId, true);
     if (!scoped.some((u) => u.id === userId)) {
       throw new NotFoundException('Usuario fuera de tu alcance');
     }
@@ -156,7 +156,7 @@ export class HorasExtraService {
     rango: { desde: string; hasta: string },
     userId?: number | null,
   ): Promise<DecisionExtra[]> {
-    const { scoped } = await this.teamBoard.resolveScope(viewer, companyId);
+    const { scoped } = await this.teamBoard.resolveScope(viewer, companyId, true);
     const alcance = scoped.map((u) => u.id);
     if (userId && !alcance.includes(userId)) throw new NotFoundException('Usuario fuera de tu alcance');
 
@@ -237,7 +237,7 @@ export class HorasExtraService {
     if (viewer.id === userId) {
       throw new ForbiddenException('Tu horario lo cambia RH o tu jefe, no tú.');
     }
-    const { scoped } = await this.teamBoard.resolveScope(viewer, companyId);
+    const { scoped } = await this.teamBoard.resolveScope(viewer, companyId, true);
     if (!scoped.some((u) => u.id === userId)) throw new NotFoundException('Usuario fuera de tu alcance');
 
     const horaEntrada = body.horaEntrada == null || body.horaEntrada === '' ? null : horaValida(body.horaEntrada);
@@ -302,7 +302,7 @@ export class HorasExtraService {
 
   /** Horarios propios de la gente que este jefe alcanza. Quien no tiene fila, no sale. */
   async listarHorarios(viewer: Viewer, companyId: number | null) {
-    const { scoped } = await this.teamBoard.resolveScope(viewer, companyId);
+    const { scoped } = await this.teamBoard.resolveScope(viewer, companyId, true);
     const alcance = scoped.map((u) => u.id);
     const filas = await this.prisma.workSchedule.findMany({
       where: {

@@ -35,7 +35,7 @@ export class ExtraCorregible implements ModuloCorregible {
     const fecha = dia === undefined ? null : fechaValida(dia);
     const mal = !Number.isSafeInteger(personaId) || personaId <= 0 || (dia !== undefined && !fecha);
     const gente = mal ? [] : await this.personas.activas(companyId);
-    if (mal || personaId === actor.id || !this.personas.mandaSobre(actor, personaId, gente)) {
+    if (mal || personaId === actor.id || !this.personas.mandaEnAsistencia(actor, personaId, gente)) {
       throw new NotFoundException('Ese tiempo extra no existe');
     }
     return { personaId, fecha };

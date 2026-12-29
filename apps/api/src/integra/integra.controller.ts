@@ -353,6 +353,14 @@ class StreamsBatchDto {
   @IsOptional() @IsIn(['main', 'sub']) quality?: 'main' | 'sub';
 }
 
+/**
+ * El arquitecto cuida las cámaras y las puertas, pero no ve quién pasó ni a qué hora: de ahí sale la asistencia de los
+ * demás (Adam, 29-12-2026: «Solo la suya»).
+ */
+function soloConAsistenciaAjena(user: any): void {
+  if (soloSuAsistencia(user)) throw new ForbiddenException('La asistencia de los demás no está en tu perfil.');
+}
+
 @ApiTags('Integra · Artemis')
 @ApiBearerAuth()
 @UseGuards(RbacGuard)
@@ -899,6 +907,7 @@ export class IntegraController {
 
   @Get('events')
   events(
+    @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
     @Query('limit') limit?: string,
     @Query('pageNo') pageNo?: string,
@@ -910,6 +919,7 @@ export class IntegraController {
     @Query('endTime') endTime?: string,
     @Query('siteId') siteId?: string,
   ) {
+    soloConAsistenciaAjena(user);
     return this.integra.listEvents(companyId, {
       limit: limit ? parseInt(limit, 10) : 80,
       pageNo: pageNo ? parseInt(pageNo, 10) : 1,
@@ -926,10 +936,12 @@ export class IntegraController {
   @Post('events/picture')
   @HttpCode(HttpStatus.OK)
   eventPicture(
+    @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
     @Body() body: { picUri: string },
     @Query('siteId') siteId?: string,
   ) {
+    soloConAsistenciaAjena(user);
     return this.integra.eventPicture(
       companyId,
       body.picUri,
@@ -1500,9 +1512,11 @@ export class IntegraController {
   @Sse('events/stream')
   @ApiOperation({ summary: 'SSE live events (poll bridge server-side)' })
   eventsStream(
+    @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
     @Query('siteId') siteId?: string,
   ): Observable<MessageEvent> {
+    soloConAsistenciaAjena(user);
     const sid = siteId ? parseInt(siteId, 10) : null;
     return interval(4000).pipe(
       startWith(0),
@@ -1553,6 +1567,7 @@ export class IntegraController {
   @Get('push/events')
   @ApiOperation({ summary: 'Eventos que los equipos empujaron, con su foto' })
   async pushEvents(
+    @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
     @Query('siteId') siteId?: string,
     @Query('personId') personId?: string,
@@ -1569,6 +1584,7 @@ export class IntegraController {
     @Query('from') from?: string,
     @Query('to') to?: string,
   ) {
+    soloConAsistenciaAjena(user);
     if (!companyId) throw new BadRequestException('Empresa requerida');
     const take = Math.min(Math.max(parseInt(limit || '60', 10) || 60, 1), 300);
     // Default: útil (sin VMD/heartBeat). `scope=all` solo para diagnóstico.
@@ -1622,7 +1638,9 @@ export class IntegraController {
   pushStream(
     @CurrentCompanyId() companyId: number | null,
     @Query('siteId') siteId?: string,
+    @CurrentUser() user?: any,
   ): Observable<MessageEvent> {
+    soloConAsistenciaAjena(user);
     if (!companyId) {
       return of({ data: { type: 'error', message: 'Empresa requerida' } } as MessageEvent);
     }
@@ -1654,7 +1672,7 @@ export class IntegraController {
     @Query('personId') personId?: string,
   ) {
     if (!companyId) throw new BadRequestException('Empresa requerida');
-    if (soloSuAsistencia(user)) throw new ForbiddenException('La asistencia de los demás no está en tu perfil.');
+    soloConAsistenciaAjena(user);
     // Por defecto, la semana en curso: es la ventana con la que se mira esto.
     const end = to ? new Date(to) : new Date();
     const start = from ? new Date(from) : new Date(end.getTime() - 7 * 86_400_000);
@@ -1672,9 +1690,11 @@ export class IntegraController {
   @Get('occupancy')
   @ApiOperation({ summary: 'Quién está en sitio hoy (accesos, no conteo óptico)' })
   async occupancy(
+    @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
     @Query('siteId') siteId?: string,
   ) {
+    soloConAsistenciaAjena(user);
     if (!companyId) throw new BadRequestException('Empresa requerida');
     return this.presence.occupancyEnriched(companyId, {
       siteId: siteId ? parseInt(siteId, 10) : null,
@@ -1687,10 +1707,12 @@ export class IntegraController {
       'Ficha presencia: puertas hoy + actividades abiertas + CRM (si hay vínculo ERP)',
   })
   async presenceDetail(
+    @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
     @Param('personId') personId: string,
     @Query('siteId') siteId?: string,
   ) {
+    soloConAsistenciaAjena(user);
     if (!companyId) throw new BadRequestException('Empresa requerida');
     return this.presence.personDetail(companyId, personId, {
       siteId: siteId ? parseInt(siteId, 10) : null,

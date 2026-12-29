@@ -410,6 +410,7 @@ export class TeamBoardService {
       null,
       rangoFinal,
       viewer.id,
+      soloSuAsistencia(viewer) ? [viewer.id] : null,
     );
     const workflow = await this.buildWorkflowPipeline(userIds, companyId, rangoFinal, now);
     return { ...base, users, workflow };
@@ -693,6 +694,7 @@ export class TeamBoardService {
       null,
       rango ?? this.resolveRange(null, null, now),
       viewer.id,
+      soloSuAsistencia(viewer) ? [viewer.id] : null,
     );
     return { ...card, puedePausar: await this.puedePausarA(viewer, userId, companyId) };
   }
@@ -1010,7 +1012,8 @@ export class TeamBoardService {
    * A quién alcanza quien mira (organigrama + despacho; dirección = todos), sin cuentas que no son
    * empleados. Pública porque los KPI del equipo (`kpis-equipo.service.ts`) usan el mismo alcance.
    */
-  async resolveScope(viewer: Viewer, companyId: number | null) {
+  /** [conAsistencia]: quien llama enseña horas, retardos o faltas; ahí, quien solo ve su asistencia se ve a sí mismo. */
+  async resolveScope(viewer: Viewer, companyId: number | null, conAsistencia = false) {
     let email = viewer.email ?? null;
     if (!email && !viewer.isSuperAdmin && viewer.roleKey !== 'ceo') {
       const row = await this.prisma.user.findUnique({
@@ -1056,8 +1059,7 @@ export class TeamBoardService {
       }
     }
 
-    // La pizarra y el desempeño salen de las checadas: quien solo ve la suya se ve a sí mismo.
-    if (soloSuAsistencia(viewerResolved)) scoped = scoped.filter((u) => u.id === viewer.id);
+    if (conAsistencia && soloSuAsistencia(viewerResolved)) scoped = scoped.filter((u) => u.id === viewer.id);
 
     // Quien no es empleado (Christian, Adam, Claudia de pruebas, cuenta demo) nunca sale en la pizarra.
     scoped = scoped.filter((u) => !isNonEmployeeEmail(u.email));
@@ -1089,7 +1091,10 @@ export class TeamBoardService {
     tipos: string[] | null = null,
     rango?: BoardRange,
     propietarioId?: number | null,
+    /** De quién se leen checadas, comida y GPS; `null` = de todos los que salen. */
+    asistenciaDe: number[] | null = null,
   ): Promise<TeamBoardUser[]> {
+    const conAsistencia = asistenciaDe ?? userIds;
     // Día de México: el contenedor corre en UTC y el «hoy» cambiaba a las 18:00.
     const { desde: dayStart, hasta: dayEnd } = rango ?? this.resolveRange(null, null, now);
     const gpsSince = new Date(now.getTime() - 2 * 60 * 60 * 1000);
@@ -1234,7 +1239,7 @@ export class TeamBoardService {
       // Entradas **y** salidas: las horas trabajadas se cortan en la salida real.
       this.prisma.attendance.findMany({
         where: {
-          userId: { in: userIds },
+          userId: { in: conAsistencia },
           timestamp: { gte: dayStart, lte: dayEnd },
           ...companyWhere(companyId),
         },
@@ -1243,7 +1248,7 @@ export class TeamBoardService {
       }),
       this.prisma.lunchBreak.findMany({
         where: {
-          userId: { in: userIds },
+          userId: { in: conAsistencia },
           date: { gte: workDateColumn(dayStart), lte: workDateColumn(dayEnd) },
           ...companyWhere(companyId),
         },
@@ -1251,7 +1256,7 @@ export class TeamBoardService {
       }),
       this.prisma.locationTracking.findMany({
         where: {
-          usuarioId: { in: userIds },
+          usuarioId: { in: conAsistencia },
           OR: [{ estaActivo: true }, { ultimaActualizacion: { gte: gpsSince } }],
           ...companyWhere(companyId),
         },
@@ -1313,7 +1318,7 @@ export class TeamBoardService {
       const { start, end } = workDayBounds(now);
       const deHoy = await this.prisma.attendance.findMany({
         where: {
-          userId: { in: userIds },
+          userId: { in: conAsistencia },
           timestamp: { gte: start, lte: end },
           ...companyWhere(companyId),
         },

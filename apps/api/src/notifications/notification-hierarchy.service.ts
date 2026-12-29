@@ -2,6 +2,7 @@ import { Injectable, Logger, Optional} from '@nestjs/common';
 import { ParametrosService } from '../parametros/parametros.service.js';
 import { NotificationsService } from './notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { soloSuAsistencia } from '../common/rbac/solo-lo-suyo.js';
 import { getRequestCompanyId } from '../common/tenant/tenant-context.js';
 import { appUrls } from '../common/app-urls.js';
 import { WORKDAY_TIMEZONE } from '../common/time/workday.js';
@@ -227,7 +228,7 @@ export class NotificationHierarchyService {
           : unir(hora, deviceInfo);
       const icon = !entrada ? 'salida' : horarioEsperado ? 'entrada_tarde' : 'entrada';
 
-      for (const id of await this.shiftWatcherIds(userId)) {
+      for (const id of await this.losQueVenAsistencia(await this.shiftWatcherIds(userId))) {
         await this.notificationsService.createNotification({
           userId: id,
           type,
@@ -304,7 +305,7 @@ export class NotificationHierarchyService {
       const sale = type === 'LUNCH_CHECKIN';
       const hora = horaAviso(new Date());
       const nombre = persona(userName);
-      for (const id of await this.shiftWatcherIds(userId)) {
+      for (const id of await this.losQueVenAsistencia(await this.shiftWatcherIds(userId))) {
         await this.notificationsService.createNotification({
           userId: id,
           type,
@@ -1144,6 +1145,17 @@ export class NotificationHierarchyService {
     }
   }
 
+  /** Sin quienes solo ven su propia asistencia (Adam, 29-12-2026): no les llega a qué hora entró, comió o faltó otro. */
+  private async losQueVenAsistencia(ids: number[]): Promise<number[]> {
+    if (!ids.length) return ids;
+    const ciegos = (await this.prisma.user.findMany({
+      where: { id: { in: ids }, roleKey: 'arquitecto' },
+      select: { id: true, roleKey: true, email: true },
+    })) ?? [];
+    const fuera = new Set(ciegos.filter((u) => soloSuAsistencia(u)).map((u) => u.id));
+    return ids.filter((id) => !fuera.has(id));
+  }
+
   /** Jefes por organigrama (managerId hacia arriba) y Christian: quienes aprueban comidas a destiempo. */
   private async lunchReviewerIds(userId: number): Promise<number[]> {
     const ids = new Set<number>(await this.getCeoUserIds());
@@ -1192,7 +1204,7 @@ export class NotificationHierarchyService {
           relatedUrl: '/erp/asistencias',
         });
       }
-      for (const jefe of await this.lunchReviewerIds(params.userId)) {
+      for (const jefe of await this.losQueVenAsistencia(await this.lunchReviewerIds(params.userId))) {
         await this.notificationsService.createNotification({
           ...comun,
           userId: jefe,
@@ -1238,7 +1250,7 @@ export class NotificationHierarchyService {
         message: motivo,
         relatedUrl: '/erp/asistencias',
       });
-      for (const jefe of await this.lunchReviewerIds(params.userId)) {
+      for (const jefe of await this.losQueVenAsistencia(await this.lunchReviewerIds(params.userId))) {
         await this.notificationsService.createNotification({
           ...comun,
           userId: jefe,
@@ -1268,7 +1280,8 @@ export class NotificationHierarchyService {
       const directo = (
         await this.prisma.user.findUnique({ where: { id: params.userId }, select: { managerId: true } })
       )?.managerId;
-      for (const uid of directo ? [directo] : await this.lunchReviewerIds(params.userId)) {
+      const suJefe = directo ? await this.losQueVenAsistencia([directo]) : [];
+      for (const uid of suJefe.length ? suJefe : await this.losQueVenAsistencia(await this.lunchReviewerIds(params.userId))) {
         await this.notificationsService.createNotification({
           userId: uid,
           type: params.momento === 'salida' ? 'LUNCH_CHECKIN' : 'LUNCH_CHECKOUT',

@@ -6,6 +6,12 @@ import { AttendanceService } from '../../attendance/attendance.service';
 import { puedeProgramarHorario, puedeVerHorario } from '../../attendance/horario/permisos-horario';
 import { LunchBreaksService } from '../../attendance/lunch/lunch-breaks.service';
 import { AuthService } from '../../auth/auth.service';
+import { AsistenteChatService } from '../../ai/asistente-chat/asistente-chat.service';
+import { PersonasCorreccionService } from '../../correcciones/personas.service';
+import { puedeDescargar } from '../../exports/reportes/catalogo';
+import { IntegraController } from '../../integra/integra.controller';
+import { DecisionesService } from '../../me/decisiones.service';
+import { NotificationHierarchyService } from '../../notifications/notification-hierarchy.service';
 import { TeamBoardService } from '../../me/team-board.service';
 import { PERMISSIONS } from '../permissions';
 import { soloSuAsistencia } from './solo-lo-suyo';
@@ -103,11 +109,49 @@ describe('Solo su asistencia', () => {
     await expect(s.revisar(arquitecto, 3, { decision: 'aprobar' }, 1)).rejects.toBeInstanceOf(ForbiddenException);
   });
 
-  it('la pizarra y el desempeño, que salen de las checadas, solo lo traen a él', async () => {
+  it('el desempeño y el tiempo extra, que salen de las checadas, solo lo traen a él; la pizarra, para asignar, a su gente', async () => {
     const s = Object.create(TeamBoardService.prototype);
     s.prisma = { user: { findMany: usuarios() } };
-    const ids = async (rol: string) => (await s.resolveScope(quien(rol), 1)).scoped.map((u: { id: number }) => u.id);
+    const ids = async (rol: string, conAsistencia = true) => (await s.resolveScope(quien(rol), 1, conAsistencia)).scoped.map((u: { id: number }) => u.id);
     expect(await ids('arquitecto')).toEqual([YO]);
+    expect(await ids('arquitecto', false)).toEqual([YO, 20]);
     expect(await ids('coord_operaciones')).toEqual([YO, 20]);
+  });
+
+  it('«Corregir»: no manda en la asistencia de su gente y no se le piden esas correcciones', () => {
+    const s = new PersonasCorreccionService({} as any);
+    expect(s.mandaSobre(arquitecto as any, 20, gente)).toBe(true);
+    expect(s.mandaEnAsistencia(arquitecto as any, 20, gente)).toBe(false);
+    expect(s.mandaEnAsistencia(quien('coord_operaciones') as any, 20, gente)).toBe(true);
+    expect(s.jefeDeAsistencia(20, gente)).toEqual([1]);
+    expect(s.jefeDe(20, gente)).toEqual([YO]);
+  });
+
+  it('INTEGRA: no ve quién pasó por las puertas', async () => {
+    const c = Object.create(IntegraController.prototype);
+    expect(() => c.events(arquitecto, 1)).toThrow(ForbiddenException);
+    expect(() => c.eventPicture(arquitecto, 1, { picUri: 'x' })).toThrow(ForbiddenException);
+    expect(() => c.eventsStream(arquitecto, 1)).toThrow(ForbiddenException);
+    expect(() => c.pushStream(1, '1', arquitecto)).toThrow(ForbiddenException);
+    for (const via of ['pushEvents', 'attendance', 'occupancy', 'presenceDetail']) {
+      await expect(c[via](arquitecto, 1)).rejects.toBeInstanceOf(ForbiddenException);
+    }
+  });
+
+  it('ni el asistente, ni los avisos, ni «Te toca decidir», ni los reportes se lo cuentan', async () => {
+    const chat = Object.create(AsistenteChatService.prototype);
+    chat.chat = { resolveChatScope: jest.fn().mockResolvedValue({ isOmniscient: true, reportIds: [20] }) };
+    expect(await chat.jornada(arquitecto, 1, 'en-jornada')).toMatch(/lo ven el CEO y los jefes/);
+
+    const avisos = Object.create(NotificationHierarchyService.prototype);
+    avisos.prisma = { user: { findMany: jest.fn().mockResolvedValue([gente[1]]) } };
+    expect(await avisos.losQueVenAsistencia([1, YO])).toEqual([1]);
+
+    expect(await (DecisionesService.prototype as any).motivosMios.call({ prisma: {} }, arquitecto, YO, 1)).toEqual([]);
+
+    const alcance = { tieneEquipo: true, soloSuAsistencia: true, esRh: false } as any;
+    expect(puedeDescargar('asistencia', alcance)).toBe(false);
+    expect(puedeDescargar('indicadores', alcance)).toBe(false);
+    expect(puedeDescargar('actividades', alcance)).toBe(true);
   });
 });

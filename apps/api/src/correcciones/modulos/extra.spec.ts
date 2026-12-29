@@ -18,7 +18,7 @@ function armar(o: { estado?: string; pagado?: boolean; cerrada?: boolean; manda?
     auditLog: { create: jest.fn() },
     $transaction: (f: (tx: unknown) => unknown): unknown => f(db),
   };
-  const personas = { activas: async () => [], mandaSobre: () => o.manda ?? true, directa: (x: object) => x };
+  const personas = { activas: async () => [], mandaEnAsistencia: () => o.manda ?? true, directa: (x: object) => x };
   return { db, m: new ExtraCorregible(db as never, personas as unknown as PersonasCorreccionService) };
 }
 const aplicar = (m: ExtraCorregible) =>

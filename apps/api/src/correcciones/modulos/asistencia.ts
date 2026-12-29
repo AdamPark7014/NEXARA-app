@@ -61,7 +61,7 @@ export class AsistenciaCorregible implements ModuloCorregible {
     if (sinChecador(actor) || dia > hoy || dia < limite) return vacio;
 
     const [{ entrada, salida }, gente] = await Promise.all([this.jornada(actor.id, dia, companyId), this.personas.activas(companyId)]);
-    const jefe = this.personas.jefeDe(actor.id, gente);
+    const jefe = this.personas.jefeDeAsistencia(actor.id, gente);
     const rh = this.personas.conRol(ROLES_RH, gente, actor.id);
     const cuando = dia === hoy ? 'de hoy' : `del ${diaCorto(dia)}`;
     const hora = (etiqueta: string, valor: Date | null): CampoCorreccion[] => [

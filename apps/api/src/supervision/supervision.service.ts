@@ -19,6 +19,7 @@ import { esDeTodaLaEmpresa, esDireccion, esJefe, extrasDeAsignacion, puedeAsigna
 import { horarioDePersona, retardoDeEntrada, type HorarioKpi } from '../me/kpis-equipo.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { soloSuAsistencia } from '../common/rbac/solo-lo-suyo.js';
 import {
   actividadCubreFecha,
   clasificarEstatusActividad,
@@ -1139,6 +1140,9 @@ export class SupervisionService {
     if (!entrega && !esJefe(actor.id, users)) {
       throw new ForbiddenException('El cierre del día lo ve quien tiene gente a cargo.');
     }
+
+    // El cierre dice quién llegó, quién tarde y quién faltó.
+    if (soloSuAsistencia(actor)) throw new ForbiddenException('El cierre del día trae la asistencia de los demás y no está en tu perfil.');
 
     const { personas, totales } = await this.armarResumenPersonas(actor.id, tenantId, fechaIso);
     const cierre = entrega

@@ -62,7 +62,7 @@ export class ComidaCorregible implements ModuloCorregible {
     const { dia, personaId } = this.partes(registro, actor.id);
     const propia = personaId === actor.id;
     const gente = await this.personas.activas(companyId);
-    if (!propia && !this.personas.mandaSobre(actor, personaId, gente)) throw new NotFoundException('Esa comida no existe');
+    if (!propia && !this.personas.mandaEnAsistencia(actor, personaId, gente)) throw new NotFoundException('Esa comida no existe');
     const comida = await this.buscar(personaId, dia, companyId);
     const ahora = new Date();
     const hoy = workDateKey(ahora);
@@ -71,7 +71,7 @@ export class ComidaCorregible implements ModuloCorregible {
     if (dia < limite || dia > hoy) return { titulo, personaId, opciones: [] };
     if (!comida) {
       if (!(await this.entradaDe(personaId, dia, companyId))) return { titulo: `${titulo}: sin entrada registrada`, personaId, opciones: [] };
-      return { titulo, personaId, opciones: this.faltante(dia, hoy, { propia, manda: this.personas.mandaSobre(actor, personaId, gente), personaId, gente }) };
+      return { titulo, personaId, opciones: this.faltante(dia, hoy, { propia, manda: this.personas.mandaEnAsistencia(actor, personaId, gente), personaId, gente }) };
     }
 
     const cuando = dia === hoy ? 'de hoy' : `del ${diaCorto(dia)}`;
@@ -79,7 +79,7 @@ export class ComidaCorregible implements ModuloCorregible {
       { clave: 'hora', tipo: 'hora', etiqueta, obligatorio: true, valor: valor ? horaDe(valor) : null },
     ];
     const una = (o: { clave: string; titulo: string; detalle: string; boton: string; bandeja: string; reciente?: boolean; destructiva?: boolean; campos?: CampoCorreccion[] }) =>
-      this.opcion(o, { propia, manda: this.personas.mandaSobre(actor, personaId, gente), personaId, gente });
+      this.opcion(o, { propia, manda: this.personas.mandaEnAsistencia(actor, personaId, gente), personaId, gente });
 
     const opciones: OpcionInterna[] = [];
     if (comida.checkoutTime) {
@@ -192,7 +192,7 @@ export class ComidaCorregible implements ModuloCorregible {
     const base = { clave: o.clave, titulo: o.titulo, detalle: o.detalle, destructiva: Boolean(o.destructiva), campos: o.campos ?? [] };
     if (q.propia && o.reciente) return this.personas.directa({ ...base, boton: o.boton, pideMotivo: false });
     if (q.manda) return this.personas.directa({ ...base, boton: o.boton });
-    return this.personas.pedida({ ...base, tituloParaQuienDecide: o.bandeja, decidenIds: this.personas.jefeDe(q.personaId, q.gente) }, q.gente);
+    return this.personas.pedida({ ...base, tituloParaQuienDecide: o.bandeja, decidenIds: this.personas.jefeDeAsistencia(q.personaId, q.gente) }, q.gente);
   }
 
   private hora(dia: string, clave: string, datos: DatosCorreccion): Date | undefined {
@@ -223,7 +223,7 @@ export class ComidaCorregible implements ModuloCorregible {
     const { dia, personaId } = this.partes(p.registro, p.personaId ?? p.actor.id);
     if (p.clave === PONER) {
       const gente = await this.personas.activas(p.companyId);
-      if (!this.personas.mandaSobre(p.actor, personaId, gente)) throw new ForbiddenException('Una comida que faltó la pone su jefe.');
+      if (!this.personas.mandaEnAsistencia(p.actor, personaId, gente)) throw new ForbiddenException('Una comida que faltó la pone su jefe.');
       const horas = await this.horasDeFaltante(personaId, dia, p.datos, p.companyId);
       await this.comidas.poner({ userId: personaId, dia, ...horas, motivo: p.datos.motivo, porId: p.actor.id }, p.companyId);
       return 'Se puso la comida';
@@ -235,7 +235,7 @@ export class ComidaCorregible implements ModuloCorregible {
     if (personaId === p.actor.id) {
       const cuando = que === 'no-regrese' ? comida.checkoutTime : que === 'no-sali' ? comida.checkinTime : null;
       const gente = await this.personas.activas(p.companyId);
-      if (!dentroDeLaVentana(cuando, new Date()) && !this.personas.mandaSobre(p.actor, personaId, gente)) {
+      if (!dentroDeLaVentana(cuando, new Date()) && !this.personas.mandaEnAsistencia(p.actor, personaId, gente)) {
         throw new ForbiddenException('Ya pasaron los 10 minutos: pídeselo a tu jefe.');
       }
     }

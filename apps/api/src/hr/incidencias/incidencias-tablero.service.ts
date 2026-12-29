@@ -349,7 +349,7 @@ export class IncidenciasTableroService {
 
   /** A quién ve como jefe: la misma gente que en la pizarra, sin él. */
   private async genteDe(q: Quien, companyId: number): Promise<number[]> {
-    const { scoped } = await this.pizarra.resolveScope({ id: q.id, email: q.email, roleKey: q.roleKey, isSuperAdmin: false }, companyId);
+    const { scoped } = await this.pizarra.resolveScope({ id: q.id, email: q.email, roleKey: q.roleKey, isSuperAdmin: false }, companyId, true);
     return scoped.filter((u) => u.id !== q.id && !noSeMide(u)).map((u) => u.id);
   }
 

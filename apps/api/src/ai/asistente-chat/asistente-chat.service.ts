@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { soloSuAsistencia } from '../../common/rbac/solo-lo-suyo.js';
 import { requireCompanyId } from '../../common/tenant/tenant-scope.js';
 import { isNonEmployeeEmail } from '../../common/platform-accounts.js';
 import { workDateColumn, workDateKey } from '../../common/time/workday.js';
@@ -511,7 +512,7 @@ export class AsistenteChatService {
   private async jornada(user: Actor, tenantId: number, ver: 'en-jornada' | 'sin-entrada'): Promise<string> {
     const alcance = await this.chat.resolveChatScope(user.id, tenantId);
     const todo = Boolean(user.isSuperAdmin) || alcance.isOmniscient;
-    if (!todo && !alcance.reportIds.length) {
+    if (soloSuAsistencia(user) || (!todo && !alcance.reportIds.length)) {
       return 'Quién está en jornada lo ven el CEO y los jefes con equipo. Tu propia jornada: escribe «mi asistencia».';
     }
     const hoy = workDateColumn(new Date());
