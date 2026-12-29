@@ -618,6 +618,8 @@ data class ChatUiState(
         get() = channelDetail != null && !channelDetail.supervised && !channelDetail.readOnly
 }
 
+private const val SIN_SENAL_SE_GUARDA = "Sin señal. Se guardó y sale solo cuando vuelva."
+
 class ChatViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = ChatRepository(app.applicationContext)
     private val favoritesStore = ChatFavoritesStore(app.applicationContext)
@@ -634,8 +636,15 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     /** Refs que fallaron (red o el API no las devolvió) y cuándo: se reintentan pasado un rato. */
     private val ligasFallidas = mutableMapOf<String, Long>()
 
+    /** Lo grabado que no salió, a salvo de que se cierre la app. */
+    private val guardadas = mx.nexara.mobile.nativeapp.data.chat.ChatGrabacionesGuardadas(app.filesDir, currentUserId)
+
     init {
         loadChannels()
+        viewModelScope.launch {
+            val lista = withContext(Dispatchers.IO) { guardadas.leer().map { it.sinEnviar(guardadas.carpeta) } }
+            _state.update { s -> s.copy(grabacionesSinEnviar = lista.filter { g -> s.grabacionesSinEnviar.none { it.archivo == g.archivo } } + s.grabacionesSinEnviar) }
+        }
         refrescarEstadoAsistente()
         observeRealtime()
         observeLigas()
@@ -878,6 +887,13 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             )
         }
     }
+
+    /**
+     * El mensaje que acabo de mandar suele llegar antes por el tiempo real: puesto dos veces, la lista truena por llave
+     * repetida y la app se cierra. Sin señal viene sin número (`id` 0, quedó en la cola): se ve cuando de verdad salga.
+     */
+    private fun conEnviado(lista: List<ChatMessageDto>, msg: ChatMessageDto) =
+        if (msg.id > 0L) mergeMessages(lista, listOf(msg)) else lista
 
     private fun mergeMessages(
         existing: List<ChatMessageDto>,
@@ -1963,14 +1979,14 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                 .onSuccess { msg ->
                     _state.update { s ->
                         val messages = if (effectiveParentId == null) {
-                            s.messages + msg
+                            conEnviado(s.messages, msg)
                         } else {
                             s.messages.map { m ->
                                 if (m.id == effectiveParentId) m.copy(replyCount = m.replyCount + 1) else m
                             }
                         }
                         val threadReplies = if (effectiveParentId != null && s.threadRoot?.id == effectiveParentId) {
-                            s.threadReplies + msg
+                            conEnviado(s.threadReplies, msg)
                         } else {
                             s.threadReplies
                         }
@@ -1980,6 +1996,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                             threadReplies = threadReplies,
                             // La respuesta que se estaba redactando sigue abierta si lo que salió fue un mensaje suelto.
                             replyTo = if (sinRespuesta) s.replyTo else null,
+                            aviso = if (msg.id > 0L) s.aviso else SIN_SENAL_SE_GUARDA,
                         )
                     }
                     refreshMessages(ch.id)
@@ -2003,9 +2020,9 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     private fun mandarGrabacion(file: java.io.File, duracionMs: Long?, esVideo: Boolean) {
         val s = _state.value
         val canal = s.selectedChannel ?: return
-        subirGrabacion(
-            ChatGrabacionSinEnviar(file, duracionMs, esVideo, canal.id, s.threadRoot?.id ?: s.replyTo?.id, s.carrilDeEnvio?.id, motivo = ""),
-        )
+        val g = ChatGrabacionSinEnviar(guardadas.mudar(file), duracionMs, esVideo, canal.id, s.threadRoot?.id ?: s.replyTo?.id, s.carrilDeEnvio?.id, motivo = "")
+        guardadas.poner(g.paraGuardar())
+        subirGrabacion(g)
     }
 
     fun reintentarGrabacion(g: ChatGrabacionSinEnviar) {
@@ -2015,6 +2032,11 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
 
     fun descartarGrabacion(g: ChatGrabacionSinEnviar) {
         _state.update { it.copy(grabacionesSinEnviar = it.grabacionesSinEnviar - g) }
+        borrarGrabacion(g)
+    }
+
+    private fun borrarGrabacion(g: ChatGrabacionSinEnviar) {
+        guardadas.quitar(g.archivo.name)
         runCatching { g.archivo.delete() }
     }
 
@@ -2029,9 +2051,12 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             duracionMs = g.duracionMs,
             subir = {
                 subida ?: (if (g.esVideo) repo.subirVideo(g.archivo, g.duracionMs ?: 0L) else repo.uploadAttachment(Uri.fromFile(g.archivo), g.duracionMs))
-                    .also { subida = it }
+                    .also {
+                        subida = it
+                        guardadas.poner(g.copy(subida = it).paraGuardar())
+                    }
             },
-            onEnviado = { runCatching { g.archivo.delete() } },
+            onEnviado = { borrarGrabacion(g) },
             onFalla = { motivo -> _state.update { it.copy(grabacionesSinEnviar = it.grabacionesSinEnviar + g.copy(motivo = motivo, subida = subida)) } },
         )
     }
@@ -2121,10 +2146,11 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                     s.copy(
                         uploading = false,
                         sending = false,
-                        messages = if (padreId == null) s.messages + msg
+                        messages = if (padreId == null) conEnviado(s.messages, msg)
                         else s.messages.map { m -> if (m.id == padreId) m.copy(replyCount = m.replyCount + 1) else m },
-                        threadReplies = if (padreId != null && s.threadRoot?.id == padreId) s.threadReplies + msg else s.threadReplies,
+                        threadReplies = if (padreId != null && s.threadRoot?.id == padreId) conEnviado(s.threadReplies, msg) else s.threadReplies,
                         replyTo = null,
+                        aviso = if (msg.id > 0L) s.aviso else SIN_SENAL_SE_GUARDA,
                     )
                 }
                 refreshMessages(canalId)

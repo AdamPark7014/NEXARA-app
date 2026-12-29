@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import java.io.File
 import mx.nexara.mobile.nativeapp.data.api.ChatUploadResponse
+import mx.nexara.mobile.nativeapp.data.chat.GrabacionGuardada
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 
@@ -30,6 +31,14 @@ data class ChatGrabacionSinEnviar(
     val motivo: String,
     /** Ya está en el servidor y lo que falló fue el mensaje: reintentar no la sube de nuevo, así el servidor reconoce el mismo envío. */
     val subida: ChatUploadResponse? = null,
+)
+
+internal fun ChatGrabacionSinEnviar.paraGuardar() =
+    GrabacionGuardada(archivo.name, duracionMs, esVideo, canalId, padreId, carrilId, subida?.url, subida?.name)
+
+internal fun GrabacionGuardada.sinEnviar(carpeta: File) = ChatGrabacionSinEnviar(
+    File(carpeta, archivo), duracionMs, esVideo, canalId, padreId, carrilId, "La app se cerró antes de mandarlo.",
+    url?.let { ChatUploadResponse(url = it, name = nombre.orEmpty()) },
 )
 
 /** Las de esta conversación; dentro de un hilo, solo las de ese hilo. */

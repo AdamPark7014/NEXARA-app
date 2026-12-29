@@ -183,7 +183,11 @@ final class ChatStore: ObservableObject {
     @Published var guardiaPendiente: ChatGuardiaPendiente?
     @Published private(set) var uploading = false
     /// Mensajes y notas de voz que todavía no están en el servidor (sin señal, subiendo o con error).
-    @Published private(set) var pendientes: [ChatPendiente] = []
+    @Published private(set) var pendientes: [ChatPendiente] = [] {
+        // Lo grabado que no ha salido sigue ahí aunque se cierre la app.
+        didSet { if oldValue != pendientes { grabaciones.guardar(pendientes) } }
+    }
+    private let grabaciones: ChatGrabacionesGuardadas
 
     // MARK: Lista (dirección v2)
     /// Última vez que la lista se actualizó bien: la franja «Sin conexión · 09:12» la dice.
@@ -279,6 +283,8 @@ final class ChatStore: ObservableObject {
         let user = SessionStore.shared.currentUser
         currentUserId = Int64(user?.id ?? "") ?? 0
         currentUserName = user?.nombre ?? ""
+        grabaciones = ChatGrabacionesGuardadas(usuarioId: currentUserId)
+        pendientes = grabaciones.leer()
     }
 
     // MARK: Reglas de la ficha
@@ -960,7 +966,7 @@ final class ChatStore: ObservableObject {
             parentId: threadRoot?.id ?? replyTo?.id,
             tipo: .nota,
             texto: "",
-            archivo: nota.archivo,
+            archivo: grabaciones.mudar(nota.archivo),
             nombreArchivo: ChatV2Rules.nombreDeArchivo(ahoraMs: ahoraMs, duracionMs: nota.duracionMs),
             duracionMs: nota.duracionMs,
             estado: .enviando,
@@ -982,7 +988,7 @@ final class ChatStore: ObservableObject {
             parentId: padre,
             tipo: .video,
             texto: "",
-            archivo: video.archivo,
+            archivo: grabaciones.mudar(video.archivo),
             nombreArchivo: "mensaje-de-video.mp4",
             duracionMs: video.duracionMs,
             estado: .enviando,

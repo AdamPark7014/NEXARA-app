@@ -267,6 +267,39 @@ describe('ChatService lecturas por mensaje', () => {
   });
 });
 
+describe('ChatService.postMessage: una grabación reintentada no sale dos veces', () => {
+  const url = '/uploads/chat/videos/1-a.mp4';
+  function makeSvc(ya: Record<string, unknown> | null) {
+    const prisma = {
+      chatChannel: { findFirst: jest.fn().mockResolvedValue({ id: 3, slug: 'general', companyId: 9, isArchived: false, kind: ChatChannelKind.PUBLIC, members: [{ userId: 1 }] }) },
+      chatMessage: { findFirst: jest.fn().mockResolvedValue(ya), create: jest.fn().mockRejectedValue(new Error('se creó')) },
+    };
+    const realtime = { emitToUser: jest.fn(), emitToRoom: jest.fn() };
+    return { prisma, realtime, svc: new ChatService(prisma as any, realtime as any, {} as any) };
+  }
+  const guardado = { id: 77, channelId: 3, authorId: 1, parentId: null, kind: 'TEXT', body: '', attachmentUrl: url, reactions: [], author: { id: 1, nombre: 'Yo' } };
+
+  it('contesta el mensaje que ya estaba, sin crear otro ni avisar', async () => {
+    const { prisma, realtime, svc } = makeSvc(guardado);
+    await expect(svc.postMessage(3, 1, { attachmentUrl: url, duracionMs: 6000 }, 9)).resolves.toMatchObject({ id: 77 });
+    expect(prisma.chatMessage.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ channelId: 3, authorId: 1, parentId: null, audienciaId: null, attachmentUrl: url }) }),
+    );
+    expect(prisma.chatMessage.create).not.toHaveBeenCalled();
+    expect(realtime.emitToUser).not.toHaveBeenCalled();
+  });
+
+  it('una grabación nueva, una reenviada y un archivo cualquiera sí se crean', async () => {
+    const nueva = makeSvc(null);
+    await expect(nueva.svc.postMessage(3, 1, { attachmentUrl: url, duracionMs: 6000 }, 9)).rejects.toThrow('se creó');
+    const reenviada = makeSvc(guardado);
+    await expect(reenviada.svc.postMessage(3, 1, { body: '↪ Reenviado de Yo', attachmentUrl: url, duracionMs: 6000 }, 9)).rejects.toThrow('se creó');
+    const archivo = makeSvc(guardado);
+    await expect(archivo.svc.postMessage(3, 1, { attachmentUrl: '/uploads/chat/plano.pdf' }, 9)).rejects.toThrow('se creó');
+    expect(archivo.prisma.chatMessage.findFirst).not.toHaveBeenCalled();
+  });
+});
+
 describe('ChatService.deleteMessage', () => {
   const mensaje = {
     id: 44,

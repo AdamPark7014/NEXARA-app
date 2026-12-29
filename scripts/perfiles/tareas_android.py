@@ -93,14 +93,14 @@ def hallar(patron, ultimo=False, vueltas=18):
 
 
 def grabaciones():
-    return set(r.sh(f"ls /data/data/{r.APP}/cache | grep '^mensaje-de-video-'").split())
+    return set(r.sh(f"find /data/data/{r.APP}/cache /data/data/{r.APP}/files -name 'mensaje-de-video-*'").split())
 
 
 def cierres():
     """Por qué se cerró la app, sin contar las veces que la cierra esta prueba."""
     salidas = re.split(r"\n\s*ApplicationExitInfo #", r.sh(f"dumpsys activity exit-info {r.APP}"))[1:]
     malas = [re.sub(r"\s+", " ", s)[:500] for s in salidas if not re.search(r"USER REQUESTED|PERMISSION CHANGE|PACKAGE UPDATED", s)]
-    return ["", "Cierres de la app que no pidió la prueba:", *(malas or ["ninguno"]), *(["", r.adb("logcat", "-b", "crash", "-d")[-9000:]] if malas else [])]
+    return ["", "Cierres de la app que no pidió la prueba:", *(malas or ["ninguno"]), *(["", r.adb("logcat", "-b", "crash", "-d")[:9000]] if malas else [])]
 
 
 def hacer(paso):

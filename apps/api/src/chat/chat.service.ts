@@ -1286,6 +1286,18 @@ export class ChatService {
       }
     }
 
+    const duracionMs = duracionParaGuardar(duracion.valor, input);
+    // Una grabación se sube una sola vez y su dirección no se repite: si ya hay un mensaje mío con ella aquí, el teléfono no
+    // supo que llegó y la volvió a mandar (puede ser días después). Se contesta el mismo, sin repetirlo ni avisar otra vez.
+    // Reenviarla lleva texto y pasarla a otro carril cambia el carril: eso sí es otro mensaje.
+    if (duracionMs != null && !body) {
+      const ya = await this.prisma.chatMessage.findFirst({
+        where: { channelId, authorId: userId, parentId, audienciaId: destino.audienciaId, attachmentUrl: input.attachmentUrl, deletedAt: null, asistente: false },
+        include: { ...messageGraph },
+      });
+      if (ya) return this.serializeMessage(ya);
+    }
+
     const message = await this.prisma.chatMessage.create({
       data: {
         channelId,
@@ -1295,7 +1307,7 @@ export class ChatService {
         body: body || (input.attachmentName ? `Archivo: ${input.attachmentName}` : ''),
         attachmentUrl: input.attachmentUrl ?? null,
         attachmentName: input.attachmentName ?? null,
-        duracionMs: duracionParaGuardar(duracion.valor, input),
+        duracionMs,
         audienciaId: destino.audienciaId,
         companyId: channel.companyId,
       },

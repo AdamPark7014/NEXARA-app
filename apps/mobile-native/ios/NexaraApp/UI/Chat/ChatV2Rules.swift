@@ -43,7 +43,7 @@ struct ChatPendiente: Identifiable, Equatable {
     /// reconoce el mismo envío.
     var subida: Subida? = nil
 
-    struct Subida: Equatable {
+    struct Subida: Codable, Equatable {
         let url: String
         let nombre: String
         let duracionMs: Int?

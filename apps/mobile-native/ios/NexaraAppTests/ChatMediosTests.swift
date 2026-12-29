@@ -16,6 +16,30 @@ final class ChatMediosTests: XCTestCase {
         XCTAssertNil(ChatMedios.etiqueta("plano.webp"))
     }
 
+    func testLoGrabadoSigueAhiAunqueSeCierreLaApp() throws {
+        let raiz = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: raiz, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: raiz) }
+        let temporal = raiz.appendingPathComponent("mensaje-1.mp4")
+        try Data("video".utf8).write(to: temporal)
+        let antes = ChatGrabacionesGuardadas(usuarioId: 7, raiz: raiz)
+        // Ya subió y se cerró la app: al volver se manda con la misma dirección.
+        let subida = ChatPendiente.Subida(url: "/uploads/chat/videos/1.mp4", nombre: "mensaje-de-video.mp4", duracionMs: 6_000)
+        antes.guardar([ChatPendiente(
+            id: UUID(), channelId: 3, parentId: 50, tipo: .video, texto: "", archivo: antes.mudar(temporal),
+            nombreArchivo: "mensaje-de-video.mp4", duracionMs: 6_000, estado: .enviando, creadoEn: Date(), subida: subida
+        )])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: temporal.path))
+        let vuelta = try XCTUnwrap(ChatGrabacionesGuardadas(usuarioId: 7, raiz: raiz).leer().first)
+        XCTAssertEqual(vuelta.subida, subida)
+        XCTAssertEqual(vuelta.parentId, 50)
+        XCTAssertEqual(vuelta.estado, .fallo("La app se cerró antes de mandarlo."))
+        // Otra persona en el mismo teléfono no la ve.
+        XCTAssertTrue(ChatGrabacionesGuardadas(usuarioId: 8, raiz: raiz).leer().isEmpty)
+        antes.guardar([])
+        XCTAssertTrue(antes.leer().isEmpty)
+    }
+
     func testElRecorteNuncaSaleDeLaFoto() {
         // Foto de 1000 x 500 en un cuadro de 250: sin mover, el centro.
         XCTAssertEqual(ChatMedios.recorte(ancho: 1000, alto: 500, zoom: 1, x: 0, y: 0, cuadro: 250), CGRect(x: 250, y: 0, width: 500, height: 500))
