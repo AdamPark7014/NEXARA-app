@@ -1,25 +1,27 @@
 Configurar el grabador
 En curso
-Actividad · Folio AN-0002
+Proyecto · Folio AN-0002
 Detalle
 Evidencias
 Historial
-Indicaciones generales
-Dejar el área limpia y tomar foto de cada equipo.
-Evidencias guardadas. Siguiente: completa el formulario.
+La foto de salida solo se acepta a no más de 500 m del punto de inicio.
+Inicio
+14:37
+Aún no llega tu primer punto de seguimiento.
+Foto de entrada guardada. Siguiente: toma 2 fotos de evidencia.
 Hecho
-Empezar
-Hecho
-Evidencia de lo que hiciste
+Foto de entrada
+2
+Fotos en sitio · 0 de 2
+Toma o adjunta al menos 2 fotos del trabajo, con o sin GPS.
+Faltan 2 fotos.
 3
 Formulario
-Equipo o sistema *
-Qué se hizo *
 4
-Terminar
-Guardar formulario
-Regresar a evidencia
+Foto de salida
+Tomar foto · 0 de 2
+Adjuntar
 Pausar
-Completa los datos; después solo te falta «Terminar».
+Faltan 2 fotos para seguir.
 Volver
 Detalle de actividad

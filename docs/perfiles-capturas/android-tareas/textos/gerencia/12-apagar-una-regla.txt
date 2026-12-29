@@ -1,6 +1,7 @@
 Resumen
 Reglas
 Empresa
+Caja negra de errores
 Cuenta los errores que ve la gente, sin saber quién.
 Envíos repetidos
 Detecta el mismo envío dos veces: doble toque o cola sin señal.
@@ -12,14 +13,13 @@ Completar la complejidad que falta
 Llena la complejidad sugerida de las actividades que no la tienen.
 Apagadas
 Mirar las evidencias antes que el jefe
-Desde 28 dic
+Desde 29 dic
 Cada quien ve solo lo suyo
 Cotizaciones, precios y evidencias: las propias, las de su gente y las compartidas.
 Captura guiada al sacar un vehículo
 Cinco pasos con fotos, y la actividad para la que sale.
 Historial que no se borra
 Guarda el Historial en su propia tabla, sin el borrado a los 90 días.
-Deshacer un cambio desde el Historial
 Volver
 Centro de control
 Inicio

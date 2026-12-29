@@ -1,12 +1,12 @@
 Préstamos de vehículo · 1
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 28 dic 22:13 a 29 dic 03:07 · Llevar cámaras y escalera · Libre en esas fechas
+Pablo Nieto · 29 dic 14:29 a 19:23 · Llevar cámaras y escalera · Libre en esas fechas
 Ver o rechazar
 Aprobar Chevrolet Tornado · TSK-77-20
 Aprobar
 Herramienta por aprobar · 1
 Escalera de tijera
-Pablo Nieto · 28 dic al 29 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
+Pablo Nieto · 29 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
 Ver o rechazar
 Aprobar Escalera de tijera
 Aprobar
@@ -17,10 +17,10 @@ Ver o rechazar
 Aprobar 80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
 Aprobar
 Evidencias que revisa otro jefe
-No tienes que hacer nada con estas.
+Las aprueba su jefe. Si no está, puedes hacerlo tú.
 Instalar 4 cámaras en el acceso
-La aprueba su jefe
-Pablo Nieto · enviada hace 16 min
+La aprueba Diego Santillán
+Pablo Nieto · enviada hace 14 min
 Volver
 Aprobaciones
 Inicio

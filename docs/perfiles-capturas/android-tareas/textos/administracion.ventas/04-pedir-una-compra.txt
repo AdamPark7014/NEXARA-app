@@ -19,7 +19,6 @@ Nueva orden de compra
 Con proveedor y precios
 Comparar proveedores
 Pide precio a varios y elige
-Proveedores
 Volver
 Almacén
 En curso: Cotizar accesos del Colegio Montebello, llevas 1 minutos. Toca para abrir.

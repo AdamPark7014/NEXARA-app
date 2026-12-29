@@ -1,6 +1,6 @@
 Lámina de accesos para el cliente
 En curso
-Administrativa · Folio AN-0008
+Proyecto · Folio AN-0008
 Detalle
 Evidencias
 Historial
@@ -13,7 +13,7 @@ Evidencia de lo que hiciste
 Documentos
 PDF, Excel, Word o PowerPoint
 Aún no hay archivos
-Adjuntar foto
+Elegir una foto guardada
 3
 Formulario
 4
