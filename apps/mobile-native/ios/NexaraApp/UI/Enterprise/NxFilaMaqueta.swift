@@ -133,6 +133,8 @@ struct NxBotonDeFila: View {
     let titulo: String
     var lleno: Bool = false
     var habilitado: Bool = true
+    /// Retirar o cancelar: en rojo, como en el resto de la app.
+    var peligro: Bool = false
     let accion: () -> Void
 
     var body: some View {
@@ -142,11 +144,11 @@ struct NxBotonDeFila: View {
         } label: {
             Text(titulo)
                 .font(NxV2Type.secundarioFuerte)
-                .foregroundStyle(lleno ? Color.white : NxColors.brandText)
+                .foregroundStyle(lleno ? Color.white : peligro ? NxColors.dangerText : NxColors.brandText)
                 .lineLimit(1)
                 .padding(.horizontal, 12)
                 .frame(height: 32)
-                .background(lleno ? NxColors.rgb(NxProfundidad.botonMedio) : NxColors.brandSoft, in: Capsule())
+                .background(lleno ? NxColors.rgb(NxProfundidad.botonMedio) : peligro ? NxColors.sunken : NxColors.brandSoft, in: Capsule())
                 .frame(minHeight: NxMetrics.minTap)
                 .contentShape(Rectangle())
         }

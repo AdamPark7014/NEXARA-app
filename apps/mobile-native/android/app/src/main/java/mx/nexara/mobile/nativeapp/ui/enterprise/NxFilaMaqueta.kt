@@ -139,13 +139,15 @@ fun NxBotonDeFila(
     modifier: Modifier = Modifier,
     lleno: Boolean = false,
     habilitado: Boolean = true,
+    /** Retirar o cancelar: en rojo, como en el resto de la app. */
+    peligro: Boolean = false,
 ) {
     val c = NxTheme.colors
     androidx.compose.foundation.layout.Box(
         modifier
             .heightIn(min = 32.dp)
             .clip(NxShapes.Pill)
-            .background(if (!habilitado) c.sunken else if (lleno) NxProfundidad.BotonMedio else c.brandSoft)
+            .background(if (!habilitado) c.sunken else if (lleno) NxProfundidad.BotonMedio else if (peligro) c.sunken else c.brandSoft)
             .clickable(enabled = habilitado, role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center,
@@ -154,7 +156,7 @@ fun NxBotonDeFila(
             titulo,
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
-            color = if (!habilitado) c.fg2 else if (lleno) Color.White else c.brandText,
+            color = if (!habilitado) c.fg2 else if (lleno) Color.White else if (peligro) NxColors.DangerText else c.brandText,
             maxLines = 1,
         )
     }

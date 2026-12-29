@@ -950,6 +950,7 @@ internal fun SolicitudRow(
                     {
                         NxBotonDeFila(
                             titulo = "Cancelar",
+                            peligro = true,
                             onClick = { cancela(solicitud) },
                             modifier = Modifier.semantics { contentDescription = SolicitudPropiaRules.ETIQUETA_CANCELAR },
                         )

@@ -650,6 +650,7 @@ private fun Cuenta(ui: PersonaPeriodoUi, d: PersonaPeriodoDto, cuenta: FormaDeCu
         )
         CampoImporte(valor = cuenta.importe, onValorChange = { cuenta.importe = it }, label = "¿Cuánto?", enabled = libre)
         NxFormTextField(value = cuenta.motivo, onValueChange = { cuenta.motivo = it.take(300) }, label = "Motivo del ajuste", imeAction = ImeAction.Done)
+        Text("Se guarda al registrar el pago.", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
         NxSecondaryButton("Quitar ajuste", onClick = { cuenta.ajustando = false }, enabled = libre, modifier = Modifier.fillMaxWidth())
     } else {
         NxSecondaryButton("Agregar un ajuste", onClick = { cuenta.ajustando = true }, enabled = libre, icon = Icons.Outlined.Add, modifier = Modifier.fillMaxWidth())

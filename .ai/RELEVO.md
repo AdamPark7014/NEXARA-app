@@ -36,6 +36,11 @@
   - Lo grabado sin enviar se guarda en el teléfono, por persona, con lo ya subido (`ChatGrabacionesGuardadas`). El servidor contesta el mensaje que ya estaba si llega otra vez la misma grabación, sin texto, en el mismo chat, hilo y carril.
   - Web, vistos a ojo: enviar siempre a la derecha, encabezado junto en tableta y columna centrada de 1120 px en monitores. Falta volver a medir; la última nota (8.9) es de antes de esto.
   - Pendiente: CI, repetir `android-perfiles` con `modo=chat`, stickers en `ios-perfiles`, medir la web y OK de Adam para desplegar.
+- **2026-12-29 07:35 UTC · claude-code · Teléfono y tableta: séptima tanda en local, sin compilar ni subir** (sin desplegar).
+  - Punto seguro de código: 8b2addaec (CI 52440529765 toda en verde). «Asignar un vehículo» de gerencia ya se completa en Android (corrida 52443993491).
+  - Notas con revisores nuevos sobre capturas de a54d51531: iPhone 6 a 7, Android teléfono 5.5 a 7.5, Android tableta 5.5 a 7. iPad pendiente. Lejos del 10.
+  - Hecho en las dos apps: Nómina de RH abre a la persona tocada (decía «no está en la nómina») y en tableta ya no repite la lista; el plan de Supervisión dice si ya pasó la hora; la meta de hoy no cuenta lo de mañana; folio fuera del título en Inicio; fechas de decisiones sin partirse; evidencias de otro jefe con texto claro; ajuste de nómina dice cuándo se guarda; «Cancelar» en rojo; pasos de viáticos sin punto gris. Solo Android: foco verde en importes e íconos distintos en Perfil. Solo iPhone: hueco en Almacén. API: aviso corto de unidad sin ficha. Web: barra inferior en teléfono horizontal.
+  - Turno para subir: después de la letra IBM Plex Sans; avisa el coordinador. Falta: compilar, capturas nuevas con esa letra y volver a calificar.
 - **2026-12-29 01:05 UTC · claude-code · hilo «Asignar con IA».** Tres detalles vistos en las capturas de Android. SIN DESPLEGAR
   - Android: con varias propuestas, el botón de todas va fijo abajo y dice qué falta, como iPhone y web (antes al final de la lista).
   - Android: la duración elegida se lee en el rótulo («Cuánto tiempo · 7 h»); la que no es redonda ya sale en las opciones.

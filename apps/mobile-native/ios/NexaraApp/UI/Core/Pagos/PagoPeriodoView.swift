@@ -591,6 +591,9 @@ private struct PagarPersonaView: View {
                 NxSegmented(options: ["Sumar", "Restar"], selection: $resta)
                 CampoImporte(titulo: "¿Cuánto?", crudo: $importe, ayuda: nil, error: nil, habilitado: !enviando)
                 CampoDelineado(etiqueta: "Motivo del ajuste", texto: $motivo, habilitado: !enviando, maxLargo: 300)
+                Text("Se guarda al registrar el pago.")
+                    .font(NxV2Type.nota)
+                    .foregroundStyle(NxColors.muted)
                 NxSecondaryButton("Quitar ajuste", enabled: !enviando, fullWidth: true) { ajustando = false }
             }
         } else {

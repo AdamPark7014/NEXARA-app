@@ -1069,7 +1069,7 @@ private struct SolicitudVehiculoRow: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityElement(children: .combine)
                 if let onCancelar {
-                    NxBotonDeFila(titulo: "Cancelar", accion: onCancelar)
+                    NxBotonDeFila(titulo: "Cancelar", peligro: true, accion: onCancelar)
                         .accessibilityLabel("Cancelar solicitud")
                         .accessibilityIdentifier("vehiculo-cancelar-\(solicitud.id)")
                 } else if let onSoltar {

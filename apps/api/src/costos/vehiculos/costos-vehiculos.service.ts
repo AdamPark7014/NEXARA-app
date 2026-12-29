@@ -723,7 +723,7 @@ export class CostosVehiculosService {
           avisos.push({
             tono: 'info',
             titulo: `${v.asset.nombre}: sin ficha`,
-            texto: 'Súbele el manual y sus datos para sacarle costo y programa de servicio.',
+            texto: 'Falta subir su manual.',
             vehicleId: v.asset.id,
           });
         }
