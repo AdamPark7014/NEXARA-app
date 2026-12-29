@@ -98,6 +98,14 @@ extension PerfilesUITests {
             }
             Averia.dice(textos, viva: app.state == .runningForeground)
             return true
+        case "galeria":
+            // El simulador ya trae fotos.
+            return true
+        case "mantiene":
+            guard let nodo = hallar(patron, ultimo: true) else { return false }
+            punto(nodo.marco.midX, nodo.marco.midY).press(forDuration: 0.9)
+            Thread.sleep(forTimeInterval: 2)
+            return true
         case "espera":
             Thread.sleep(forTimeInterval: Double(patron) ?? 1)
             return true

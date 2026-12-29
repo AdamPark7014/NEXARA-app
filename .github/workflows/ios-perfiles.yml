@@ -12,9 +12,9 @@ on:
         required: false
         default: ""
       modo:
-        description: "recorrido: abre cada pantalla · tareas: completa el trabajo del día, igual que Android · fallas: lo mismo con el servidor caído, sin señal y doble toque"
+        description: "recorrido: abre cada pantalla · tareas: completa el trabajo del día, igual que Android · fallas: lo mismo con el servidor caído, sin señal y doble toque · chat: stickers (con perfiles = qa.campo)"
         type: choice
-        options: [recorrido, tareas, fallas]
+        options: [recorrido, tareas, fallas, chat]
         default: recorrido
       pantalla:
         description: "En qué se recorre (las tareas, solo en teléfono)"
@@ -60,9 +60,9 @@ jobs:
       TAREA: ${{ inputs.tarea }}
       VECES: ${{ inputs.veces }}
       # En «fallas», en el 3001 (el de la app) contesta `averias.py` y la API queda detrás.
-      PUERTO: ${{ inputs.modo == 'fallas' && '3101' || '3001' }}
+      PUERTO: ${{ (inputs.modo == 'fallas' || inputs.modo == 'chat') && '3101' || '3001' }}
       DATABASE_URL: postgresql://prueba:solo-para-esta-corrida@localhost:5432/perfiles
-      API: http://localhost:${{ inputs.modo == 'fallas' && '3101' || '3001' }}/api
+      API: http://localhost:${{ (inputs.modo == 'fallas' || inputs.modo == 'chat') && '3101' || '3001' }}/api
       TZ: America/Mexico_City
     steps:
       - uses: actions/checkout@v4
@@ -147,8 +147,8 @@ jobs:
           if [ "$MODO" = tareas ]; then
             python3 "$GITHUB_WORKSPACE/scripts/perfiles/tareas.py" > "$RUNNER_TEMP/tareas.json"
             export TEST_RUNNER_PERFILES_TAREAS="$RUNNER_TEMP/tareas.json"
-          elif [ "$MODO" = fallas ]; then
-            python3 "$GITHUB_WORKSPACE/scripts/perfiles/fallas.py" > "$RUNNER_TEMP/tareas.json"
+          elif [ "$MODO" = fallas ] || [ "$MODO" = chat ]; then
+            python3 "$GITHUB_WORKSPACE/scripts/perfiles/$MODO.py" > "$RUNNER_TEMP/tareas.json"
             nohup python3 "$GITHUB_WORKSPACE/scripts/perfiles/averias.py" 3001 "$PUERTO" "$RUNNER_TEMP/averias" > "$RUNNER_TEMP/averias.log" 2>&1 &
             export TEST_RUNNER_PERFILES_TAREAS="$RUNNER_TEMP/tareas.json" TEST_RUNNER_PERFILES_AVERIAS="$RUNNER_TEMP/averias"
           fi

@@ -3,6 +3,7 @@
 El recorrido (`recorrer_android.py`) dice si una pantalla abre; esto dice si el trabajo se termina.
     PERFILES_CLAVE=… python tareas_android.py <salida> <cuenta> [<cuenta> …]
 Deja una lámina por tarea y `tareas-<cuenta>.txt`. Una tarea atorada es un hallazgo, no una falla de la corrida.
+Con MODO=chat hace las de `chat.py`: mensajes de video y stickers.
 Con MODO=fallas hace las de `fallas.py`: las mismas, con el servidor caído, la respuesta perdida, la señal cortada y el doble toque.
 """
 import json
@@ -15,8 +16,10 @@ from pathlib import Path
 
 import recorrer_android as r
 
-CON_FALLAS = os.environ.get("MODO") == "fallas"
-if CON_FALLAS:
+CON_FALLAS = os.environ.get("MODO") in ("fallas", "chat")
+if os.environ.get("MODO") == "chat":
+    from chat import TAREAS
+elif CON_FALLAS:
     from fallas import FALLAS as TAREAS
 else:
     from tareas import TAREAS
@@ -29,7 +32,7 @@ SE_LEE_FEO = re.compile(r"HTTP|\b50\d\b|Gateway|<html|Exception|JSON|Unexpected|
 class Averia:
     """Le dice a `averias.py` qué falla toca y recuerda lo que había en pantalla antes de ella."""
     carpeta = Path(os.environ.get("AVERIAS") or ".")
-    numero, modo, antes, hallazgos = 0, "bien", set(), []
+    numero, modo, antes, hallazgos, desde = 0, "bien", set(), [], 0
 
     @classmethod
     def poner(cls, modo):
@@ -98,6 +101,43 @@ def hacer(paso):
     if que == "dice":
         Averia.dice()
         return True
+    if que == "adb":
+        r.sh(patron)
+        return True
+    if que == "abre":
+        r.abrir()
+        return True
+    if que == "punto":
+        x, y = (float(v) for v in patron.split(","))
+        r.sh(f"input tap {int(r.AN * x / 100)} {int(r.AL * y / 100)}")
+        time.sleep(3)
+        return True
+    if que == "mantiene":
+        nodo = hallar(patron, ultimo=True)
+        if nodo is None:
+            return False
+        x1, y1, x2, y2 = r.caja(nodo)
+        x, y = (x1 + x2) // 2, (y1 + y2) // 2
+        r.sh(f"input swipe {x} {y} {x} {y} 900")
+        time.sleep(3)
+        return True
+    if que == "galeria":
+        r.sh(f"mkdir -p /sdcard/Pictures; screencap -p /sdcard/Pictures/{patron}; content call --uri content://media --method scan_volume --arg external_primary")
+        return True
+    if que == "nomando":
+        archivo = Averia.carpeta / "envios.jsonl"
+        envios = archivo.read_text(encoding="utf-8").splitlines()[Averia.desde:] if archivo.exists() else []
+        return not any(re.search(patron, json.loads(x)["ruta"]) for x in envios)
+    if que == "limpio":
+        time.sleep(3)
+        quedan = r.sh(f"ls /data/data/{r.APP}/cache | grep '^mensaje-de-video-'").strip()
+        if quedan:
+            Averia.hallazgos.append(f"QUEDÓ EN EL TELÉFONO: {quedan[:160]}")
+        return not quedan
+    if que == "mueve":
+        uno = r.adb("exec-out", "screencap", "-p", binario=True)
+        time.sleep(1)
+        return uno != r.adb("exec-out", "screencap", "-p", binario=True)
     if que == "espera":
         time.sleep(int(patron))
         return True
@@ -175,6 +215,7 @@ def tareas(cuenta):
     for n, (nombre, pasos) in enumerate(TAREAS.get(cuenta, []), start=1):
         r.abrir()
         Averia.hallazgos, desde = [], Averia.cuantos()
+        Averia.desde = desde
         atorado = intentar(pasos)
         if CON_FALLAS:
             Averia.poner("bien")

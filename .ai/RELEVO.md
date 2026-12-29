@@ -17,7 +17,7 @@
   - Falta: revisión a ojo de esas capturas, la segunda cifra (copia del capataz sin los cambios, en 390, 844 y 1366) y el visto bueno de Adam para desplegar.
 - **2026-12-29 01:30 UTC · claude-code · hilo «Chat»: mensajes de video y stickers propios en API, web, Android e iOS.** SIN DESPLEGAR (falta el OK de Adam). **Trae migración:** `20261228060000_chat_stickers`.
   - Reglas de Adam (28-12): quita gente solo quien creó el grupo o dirección; videos de hasta 60 s guardados en Backblaze; stickers propios desde una foto.
-  - Falta para que los videos funcionen en producción: cubeta y llave propias en Backblaze (variables `CHAT_VIDEOS_S3_*`). No están creadas; se piden a Adam.
+  - Los videos funcionan sin Backblaze: se quedan en el disco del servidor (revisar cuánto hay libre antes de publicar). Con cubeta y llave propias (`CHAT_VIDEOS_S3_*`, no creadas; se piden a Adam) una tarea pasa sola los ya grabados.
   - Web: stickers y videos sin burbuja, vista previa a dos renglones, y con el teléfono acostado ya se ven los mensajes. Los commits que dicen «no subir» se subieron a propósito, con acuerdo del coordinador, para que la CI compile Android e iPhone.
   - Probado aquí sobre esta base: tipos de API y web, 181 pruebas web y 148 de API del chat; sticker y video de verdad en la web. Android: el compilador revisó el código sin errores, pero la laptop se quedó sin memoria al armarlo. Nada probado en un teléfono real.
   - Android no trae «Sin fondo» en los stickers (la librería de Google está en beta).

@@ -13,9 +13,9 @@ on:
         required: false
         default: ""
       modo:
-        description: "recorrido: abre cada pantalla · tareas: completa el trabajo del día tocando la app · fallas: lo mismo con el servidor caído, sin señal y doble toque"
+        description: "recorrido: abre cada pantalla · tareas: completa el trabajo del día tocando la app · fallas: lo mismo con el servidor caído, sin señal y doble toque · chat: mensajes de video y stickers (con perfiles = qa.campo)"
         type: choice
-        options: [recorrido, tareas, fallas]
+        options: [recorrido, tareas, fallas, chat]
         default: recorrido
       pantalla:
         description: "En qué se recorre (las tareas, solo en teléfono)"
@@ -188,10 +188,10 @@ jobs:
           # La API rechaza un host que no conoce (10.0.2.2): el emulador llega a ella como «localhost».
           # En «fallas» pasa por `averias.py`, que provoca cada una.
           export AVERIAS="$RUNNER_TEMP/averias"
-          if [ "$MODO" = fallas ]; then
+          if [ "$MODO" = fallas ] || [ "$MODO" = chat ]; then
             nohup python3 scripts/perfiles/averias.py 4001 4000 "$AVERIAS" > "$RUNNER_TEMP/averias.log" 2>&1 &
           fi
-          adb reverse tcp:4000 "tcp:$([ "$MODO" = fallas ] && echo 4001 || echo 4000)"
+          adb reverse tcp:4000 "tcp:$([ "$MODO" = fallas ] || [ "$MODO" = chat ] && echo 4001 || echo 4000)"
           adb install -r "$RUNNER_TEMP/perfiles.apk"
           python3 "scripts/perfiles/$([ "$MODO" = recorrido ] && echo recorrer || echo tareas)_android.py" build/perfiles $TOCAN
 
