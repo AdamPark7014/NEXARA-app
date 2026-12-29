@@ -543,8 +543,10 @@ struct AsistenteTarjeta: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(accion == nil)
+        // Sin acción es un dato que se lee, no un botón apagado: con `.disabled` iOS lo deja casi borrado.
+        .allowsHitTesting(accion != nil)
         .accessibilityElement(children: .combine)
+        .accessibilityRemoveTraits(accion == nil ? .isButton : [])
         .accessibilityLabel("\(titulo): \(valor)")
         .accessibilityHint(accion == nil ? "" : "Toca para cambiarlo")
     }
