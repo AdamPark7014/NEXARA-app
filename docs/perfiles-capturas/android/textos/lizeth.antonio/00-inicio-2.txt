@@ -4,10 +4,16 @@ Notificaciones, 2 sin leer
 2
 Te toca decidir
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 29 dic 04:37 a 09:31 · Llevar cámaras y escalera
+Pablo Nieto · 29 dic 14:30 a 19:24 · Llevar cámaras y escalera
 Ver o rechazar
 Aprobar Chevrolet Tornado · TSK-77-20
 Aprobar
+Te toca
+1 vehículo por entregar hoy
+Abrir
+1 viático por comprobar
+Ya se depositaron y faltan tickets.
+Abrir
 Accesos rápidos
 Editar
 Revisar viáticos
@@ -18,6 +24,8 @@ Pedir viático
 Pedir viático
 Pedir vehículo
 Pedir vehículo
+Mis pendientes
+Anotar
 Inicio
 Inicio
 Actividades

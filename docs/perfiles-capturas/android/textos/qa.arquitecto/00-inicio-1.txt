@@ -1,5 +1,6 @@
 Evidencia: 0 de 4 pasos
 Iniciar
+Cómo llegar a Colegio Montebello
 Accesos rápidos
 Editar
 Cotizar
@@ -15,10 +16,10 @@ Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 04:31, GPS activo, llevas 9 min
-En jornada desde 04:31
+En jornada desde 14:24, GPS activo, llevas 7 min
+En jornada desde 14:24
 GPS activo
-9 min
+7 min
 hoy
 Comida
 Terminar jornada
@@ -32,9 +33,9 @@ Anotar
 Proyectos, 1 en obra
 Proyectos
 1
-Operativo, 5 tareas
+Operativo, 4 tareas
 Operativo
-5
+4
 Inicio
 Inicio
 Actividades, 1 sin leer

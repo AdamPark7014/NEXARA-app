@@ -4,7 +4,7 @@ Notificaciones, 1 sin leer
 1
 Por empezar · en tiempo
 Conciliar gastos de la semana
-AN-0010
+Entrega hoy 17:24
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
@@ -23,10 +23,10 @@ Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 04:32, GPS activo, llevas 26 min
-En jornada desde 04:32
+En jornada desde 14:24, GPS activo, llevas 21 min
+En jornada desde 14:24
 GPS activo
-26 min
+21 min
 hoy
 Comida
 Terminar jornada

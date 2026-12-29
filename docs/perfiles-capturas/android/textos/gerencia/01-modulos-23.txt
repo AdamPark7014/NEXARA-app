@@ -5,9 +5,9 @@ Pólizas y tickets
 Comercial, Ventas y entregas
 Comercial
 Ventas y entregas
-Operativo, 5 tareas
+Operativo, 4 tareas
 Operativo
-5 tareas
+4 tareas
 Todos
 Cotizaciones, favorito
 Cotizaciones
@@ -51,8 +51,8 @@ Cotizaciones, favorito
 Cotizaciones
 Propuestas y su aprobación
 Módulos
-Notificaciones, 6 sin leer
-6
+Notificaciones, 21 sin leer
+21
 Mi perfil
 Inicio
 Inicio
