@@ -1,3 +1,5 @@
+Rechazar
+Aprobar
 Este mes
 Todavía no hay gastos ni recorridos
 Por atender · 3
@@ -16,7 +18,8 @@ Nissan NP300 blanca · TRB-41-08
 Apartada para Ana Solís
 Por recoger
 Toyota Hilux gris · TPD-52-31
-Disponible
+Apartada para Marco Ruiz
+Por recoger
 Volver
 Vehículos
 Agregar

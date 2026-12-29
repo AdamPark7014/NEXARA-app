@@ -22,9 +22,9 @@ Tiempo por omisión 1 h · Supuesto: sin historial del tipo: 1 h
 Tipo
 Preventivo
 Asignación
-28 dic, 19:19
+28 dic, 22:07
 Entrega esperada
-28 dic
+29 dic
 ¿De qué es?
 Interna (oficina) · de campo
 Cambiar
@@ -34,5 +34,6 @@ Asignar vehículo
 Asignar viático
 Asignar herramienta
 Asignar material
+Ya asignado
 Volver
 Detalle de actividad

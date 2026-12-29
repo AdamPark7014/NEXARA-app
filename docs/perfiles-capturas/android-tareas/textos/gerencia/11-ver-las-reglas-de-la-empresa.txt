@@ -20,6 +20,7 @@ Historial de cada registro
 Guarda quién cambió qué, con su antes y su después.
 Reporte diario de la IA
 Avisa a dirección si ayer el uso de la IA se salió de lo normal.
+Aprendiendo
 Volver
 Centro de control
 Inicio

@@ -25,6 +25,8 @@ Cámaras Plantel Norte
 Por aprobar
 Cable UTP Cat 6
 80 m
+Conector RJ45 Cat 6
+20 pz
 Volver
 Material
 Asignar material
