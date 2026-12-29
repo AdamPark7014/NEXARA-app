@@ -66,8 +66,9 @@ export function Flotante({
     return () => document.removeEventListener("pointerdown", fuera);
   }, [ancla]);
 
-  // Dentro del marco de la plataforma, para heredar tema y tokens; fuera de él (portal, pruebas), en el documento.
-  const marco = document.querySelector(".nx-app-shell") ?? document.body;
+  // Dentro del marco de la plataforma, para heredar tema y tokens; fuera de él (cajones, portal, pruebas), en el documento:
+  // el marco aísla sus capas y la lista de un cajón quedaría detrás.
+  const marco = ancla.current?.closest(".nx-app-shell") ?? document.body;
   return createPortal(
     <>
       <div className={s.velo} aria-hidden="true" onClick={() => cerrar.current()} />

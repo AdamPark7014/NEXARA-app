@@ -238,7 +238,9 @@ export default function FichaClienteServicio() {
         <div className={s.bloque}>
           {forma === "sucursal" ? <FormSucursal token={token!} clienteId={c.id} alCancelar={() => setForma(null)} alTerminar={terminar} /> : null}
           {c.sucursales.length > 5 ? (
-            <SearchInput value={buscaSucursal} onChange={(e) => setBuscaSucursal(e.target.value)} placeholder="Número o nombre" aria-label="Buscar sucursal" />
+            <div className={s.buscador}>
+              <SearchInput value={buscaSucursal} onChange={(e) => setBuscaSucursal(e.target.value)} placeholder="Número o nombre" aria-label="Buscar sucursal" />
+            </div>
           ) : null}
           {c.sucursales.length && !sucursales.length ? (
             <EmptyState

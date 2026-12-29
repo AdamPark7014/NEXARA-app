@@ -154,6 +154,11 @@ div.busca > * {
   gap: var(--ui-s3);
 }
 
+/* En columna, el alto del buscador tomaba su ancho base (300 px). */
+.buscador {
+  display: flex;
+}
+
 .formulario {
   display: flex;
   flex-direction: column;

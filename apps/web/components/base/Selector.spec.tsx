@@ -60,6 +60,18 @@ describe("Selector", () => {
     document.removeEventListener("keydown", afuera);
   });
 
+  it("desde un cajón fuera del marco, la lista no se queda dentro del marco (saldría detrás)", () => {
+    const { container } = render(<div className="nx-app-shell" />);
+    const marco = container.querySelector(".nx-app-shell")!;
+    const { unmount } = render(<Prueba />);
+    fireEvent.click(screen.getByLabelText("Contrato"));
+    expect(marco.contains(screen.getByRole("listbox"))).toBe(false);
+    unmount();
+    render(<Prueba />, { container: marco as HTMLElement });
+    fireEvent.click(screen.getByLabelText("Contrato"));
+    expect(marco.contains(screen.getByRole("listbox"))).toBe(true);
+  });
+
   it("con muchas opciones trae buscador que ignora acentos", () => {
     const cambio = vi.fn();
     render(<Prueba onCambio={cambio} opciones={["Planta", "José Núñez", ...Array.from({ length: 12 }, (_, i) => `Persona ${i}`)]} />);
