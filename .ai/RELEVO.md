@@ -21,6 +21,7 @@
   - Pendiente: desplegar con OK de Adam; la solicitud de la 0088 sigue abierta aunque ya se envió; la 0091 parece duplicada de la 0090.
 
 - **2026-12-29 00:03 UTC · claude-code · Punto seguro para publicar: c7cfebf23** (sin desplegar; falta el OK de Adam).
+  - El aviso «solo corrieron 5 pruebas» de iPhone era del resumen, no de las pruebas: el registro dice 2,339 corridas, 0 fallas y 1 saltada a propósito (`DemoVolcadoTests`). El contador no entendía «with 1 test skipped»; corregido, y ahora avisa con menos de 2,300.
   - CI 52405293405 toda en verde: web, tipos y tests, Android, iPhone compilado y con pruebas unitarias, estructura y secretos. Incluye la cuarta tanda de teléfono y las cotizaciones que piden firma.
   - Encima sube la quinta tanda de teléfono y tableta; hasta que su CI cierre en verde, el punto seguro sigue siendo c7cfebf23.
 - **2026-12-28 23:12 UTC · claude-code · Teléfono y tableta: quinta tanda, guardada en local** (sin subir ni desplegar).

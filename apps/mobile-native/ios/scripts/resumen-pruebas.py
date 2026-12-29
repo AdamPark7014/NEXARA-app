@@ -4,7 +4,7 @@
 Uso:  resumen-pruebas.py <log> [--minimo N] [--markdown <archivo>] [--titulo <texto>]
 
   <log>        la salida completa de `xcodebuild test` (sin pasarla por xcbeautify).
-  --minimo N   si corrieron menos de N pruebas, avisa (hoy son 30; ver NexaraAppTests/).
+  --minimo N   si corrieron menos de N pruebas, avisa (el 28-12-2026 eran 2,339; ver NexaraAppTests/).
   --markdown   archivo al que se AGREGA el resumen en Markdown (en CI: $GITHUB_STEP_SUMMARY).
   --titulo     encabezado del resumen (en CI dice si el trabajo todavía no bloquea).
 
@@ -16,7 +16,8 @@ import argparse
 import re
 import sys
 
-EJECUTADAS = re.compile(r"Executed (\d+) tests?, with (\d+) failures? \((\d+) unexpected\)")
+# Con pruebas saltadas el total dice «with 1 test skipped and 0 failures»: sin aceptarlo, se tomaba la cuenta de la última clase.
+EJECUTADAS = re.compile(r"Executed (\d+) tests?, with (?:\d+ tests? skipped and )?(\d+) failures? \((\d+) unexpected\)")
 CASO = re.compile(r"^Test [Cc]ase '-\[(?:\S+\.)?(\S+) (\S+)\]' (passed|failed)")
 FALLO_DE_PRUEBA = re.compile(r"error: -\[(?:\S+\.)?(\S+) (\S+)\] : (.*)$")
 ERROR = re.compile(r"(?:fatal )?error: ")
