@@ -9,7 +9,7 @@ Notificaciones, 1 sin leer
 Mi perfil
 JL
 Martes 29 de diciembre
-Buenos días, Jorge
+Buenas tardes, Jorge
 8 / 8 con entrada
 8 / 8
 con entrada
@@ -33,11 +33,11 @@ clientes finales
 ventas abiertas
 0
 prospectos
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 5 tareas, 0 traslados, 0 van tarde
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 5, tareas, 0, traslados, 0, van tarde
+Operativo, Tareas internas, traslados y lo administrativo, 4 tareas, 0 traslados, 0 van tarde
+Operativo, Tareas internas, traslados y lo administrativo, 4, tareas, 0, traslados, 0, van tarde
 Operativo
-Lo interno: tareas, traslados y lo administrativo, sin cliente
-5
+Tareas internas, traslados y lo administrativo
+4
 tareas
 0
 traslados
@@ -80,15 +80,16 @@ Internas y con clientes
 Viáticos
 Viáticos
 Dinero para salir
-Ahora · Por iniciar, Levantamiento del Plantel Norte, Evidencia 0 de 4, En tiempo
-Por empezar · en tiempo, Levantamiento del Plantel Norte, AN-0006
+Ahora · Por iniciar, Levantamiento del Plantel Norte, Colegio Montebello, Evidencia 0 de 4, En tiempo
+Por empezar · en tiempo, Levantamiento del Plantel Norte, Colegio Montebello · entrega hoy 18:59
 Por empezar · en tiempo
 Levantamiento del Plantel Norte
-AN-0006
+Colegio Montebello · entrega hoy 18:59
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
 Iniciar
+Cómo llegar a Colegio Montebello
 Accesos rápidos
 Editar
 Cotizar
@@ -103,9 +104,9 @@ Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 08:46
+En jornada desde 15:59
 GPS activo
-55 min
+45 min
 hoy
 Comida
 Comida

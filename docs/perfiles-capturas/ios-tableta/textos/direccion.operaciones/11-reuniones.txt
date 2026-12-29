@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 7 sin leer
-7
+Notificaciones, 18 sin leer
+18
 Mi perfil
 FL
 Módulos
@@ -46,5 +46,5 @@ Agenda
 • Materiales y herramienta requeridos
 • Bloqueos e incidencias abiertas
 La minuta
-Pega o dicta tus notas y NEXARA escribe la minuta con sus acuerdos. Grabar no está disponible por ahora.
+Pega o dicta tus notas y NEXARA escribe la minuta con sus acuerdos.
 Usar mis notas

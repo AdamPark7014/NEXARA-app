@@ -1,0 +1,30 @@
+Asa de la hoja
+Asignar viático
+Cancelar
+¿A quién?
+Ana Solís
+AS
+Ana Solís
+Elena Castro
+EC
+Elena Castro
+Fernando Lara
+FL
+Fernando Lara
+Hugo Paredes
+HP
+Hugo Paredes
+Jorge Luna
+JL
+Jorge Luna
+Marco Ruiz
+MR
+Marco Ruiz
+Pablo Nieto
+PN
+Pablo Nieto
+Sofía Vega
+SV
+Sofía Vega
+Elige a quién
+Seguir

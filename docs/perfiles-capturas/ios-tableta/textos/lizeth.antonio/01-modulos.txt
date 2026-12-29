@@ -20,7 +20,5 @@ Viáticos
 Viáticos
 Favoritos
 Editar
-Aprobaciones, 1 por aprobar, favorito
+Aprobaciones, favorito
 Aprobaciones
-1
-por aprobar

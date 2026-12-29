@@ -12,6 +12,47 @@ Módulos
 Viáticos
 Viáticos
 Pedir viático
-Elige un viático, Aquí ves sus tickets sin perder la lista.
-Elige un viático
-Aquí ves sus tickets sin perder la lista.
+Por comprobar: 1. $260.00. Te toca 1
+Por comprobar, Te toca 1, 1, $260.00
+Por comprobar
+Te toca 1
+1
+$260.00
+Por comprobar
+Taxi con equipo. $260.00. Cámaras Plantel Norte. Pagado · falta comprobar. Comprobado $0.00 de $260.00 · Falta $260.00
+Taxi con equipo
+Cámaras Plantel Norte · Transporte · 29 dic
+Comprobado $0.00 de $260.00 · Falta $260.00
+$260.00
+Comprobar Taxi con equipo
+Viático
+Viático
+Taxi con equipo
+Ana Solís · Cámaras Plantel Norte · Transporte · 29 dic · JE-000001
+Por comprobar
+Pagado · falta comprobar
+Actividad, AN-0004 · Revisar el enlace del Plantel Norte
+Actividad
+AN-0004 · Revisar el enlace del Plantel Norte
+Cómo va
+Lo pidió Ana
+Diego
+Andrés
+Depósito
+Tickets
+Importes
+Solicitado
+$260.00
+Aprobado
+$260.00
+Comprobado
+$0.00
+Por comprobar
+$260.00
+Comprobado $0.00 de $260.00 · Falta $260.00
+Todavía no hay tickets de este anticipo.
+Reparto entre actividades
+Todo el costo cae en una sola actividad.
+Pagado: ya quedó en contabilidad y el reparto queda fijo
+Comprobar con tickets
+Comprobar con tickets

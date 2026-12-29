@@ -4,10 +4,10 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 3 sin leer
-3
+Notificaciones, 2 sin leer
+2
 Mi perfil
-EC
+SV
 Módulos
 Desempeño
 Desempeño
@@ -17,9 +17,9 @@ Te faltan 3 actividades para entrar, Cuentan las terminadas con horas planeadas.
 Te faltan 3 actividades para entrar
 Cuentan las terminadas con horas planeadas.
 Sin lugar todavía
-Elena Castro (tú), 0 actividades, 0 de 3 medidas
-EC
-Elena Castro (tú)
+Sofía Vega (tú), 0 actividades, 0 de 3 medidas
+SV
+Sofía Vega (tú)
 0 actividades
 0 de 3 medidas
 5 más, Sin actividades terminadas
@@ -34,8 +34,8 @@ Esta semana
 28 dic – 3 ene
 Periodo siguiente
 Desempeño
-EC
-Elena Castro
-Contabilidad · con Andrés Villalba · 28 dic – 3 ene
+SV
+Sofía Vega
+Diseño · con Andrés Villalba · 28 dic – 3 ene
 Sin actividades terminadas en este periodo
 Aquí salen las que se terminen con horas planeadas.

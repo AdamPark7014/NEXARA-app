@@ -53,9 +53,6 @@ Ganada
 Proyecto
 Facturada
 Para decidir
-Margen
-20 %
-Antes del IVA
 Anticipo
 50 %
 Forma de pago
@@ -89,4 +86,3 @@ $20,893.92
 MXN · IVA incluido ($2,881.92)
 Enviar por correo
 Ya la envié
-Editar

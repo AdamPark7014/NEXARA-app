@@ -6,7 +6,7 @@ Fernando Lara
 Supervisor general
 Operaciones
 Cambiar foto
-En jornada · 01:23
+En jornada · 15:59
 Mis números
 Mes anterior
 Mes: diciembre
@@ -21,9 +21,9 @@ aún sin días que medir
 actividades
 con plazo este mes
 Lo mío
-Asistencia y horas. 33 min esta semana
+Asistencia y horas. 36 min esta semana
 Asistencia y horas
-33 min esta semana
+36 min esta semana
 Mis viáticos. Pide y comprueba tus gastos
 Mis viáticos
 Pide y comprueba tus gastos
@@ -50,7 +50,7 @@ Contacto, datos personales y trabajo
 Tu semana
 —
 L
-33 min
+36 min
 M
 —
 M
@@ -58,7 +58,7 @@ M
 J
 —
 V
-33 min esta semana
+36 min esta semana
 Cuando no esté
 No hay nadie cubriéndote. Cuando salgas de viaje, delega tus aprobaciones.
 Delegar mis aprobaciones

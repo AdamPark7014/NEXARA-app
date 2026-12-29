@@ -4,14 +4,14 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 1 sin leer
-1
+Notificaciones, 14 sin leer
+14
 Mi perfil
-JL
+DS
 Módulos
 Viáticos
 Viáticos
-Pedir viático
+Asignar viático
 Por aprobar: 2. $830.00. Project manager y luego Dirección
 Por aprobar, Project manager y luego Dirección, 2, $830.00
 Por aprobar
@@ -25,24 +25,24 @@ Quien gastó sube sus tickets
 1
 $260.00
 Por aprobar
-Marco Ruiz. Comida del equipo. $480.00. Operativo. Con dirección
+Marco Ruiz. Comida del equipo. $480.00. Cámaras Plantel Norte. Con dirección
 MR
 Comida del equipo
-Marco Ruiz · Operativo · Comidas · 29 dic
+Marco Ruiz · Cámaras Plantel Norte · Comidas · 29 dic
 Con dirección
 $480.00
-Pablo Nieto. Gasolina al Plantel Norte. $350.00. Operativo. Con project manager
+Pablo Nieto. Gasolina al Plantel Norte. $350.00. Cámaras Plantel Norte. Con dirección
 PN
 Gasolina al Plantel Norte
-Pablo Nieto · Operativo · Gasolina · 29 dic
-Con project manager
+Pablo Nieto · Cámaras Plantel Norte · Gasolina · 29 dic
+Con dirección
 $350.00
 Míos
 Solicitudes
 Viático
 Viático
 Comida del equipo
-Marco Ruiz · Operativo · Comidas · 29 dic
+Marco Ruiz · Cámaras Plantel Norte · Comidas · 29 dic
 Por aprobar
 Actividad, AN-0003 · Canalizar el pasillo B
 Actividad
@@ -57,10 +57,6 @@ Importes
 Solicitado
 $480.00
 Aprobado
-—
-Comprobado
-$0.00
-Saldo
 —
 Reparto entre actividades
 Todo el costo cae en una sola actividad.

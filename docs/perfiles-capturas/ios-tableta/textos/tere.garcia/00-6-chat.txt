@@ -38,5 +38,10 @@ Nexi
 inteligencia artificial
 Solo tú ves esta conversación
 Opciones del asistente
+Hola, soy Nexi
+Pregúntame cómo se hace algo en la plataforma. Si algo te falló, cuéntamelo: lo reviso contra los registros.
+¿Qué puedes hacer?
+¿Dónde veo el organigrama?
+¿Cómo cambio mi contraseña?
 Por ahora contesto solo con lo que está en la plataforma: tus pendientes, la asistencia, los folios y cómo se hace cada cosa.
 Preguntar

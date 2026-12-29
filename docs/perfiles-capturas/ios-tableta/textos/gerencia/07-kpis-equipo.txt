@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 15 sin leer
-15
+Notificaciones, 20 sin leer
+20
 Mi perfil
 AV
 Módulos
@@ -27,7 +27,7 @@ Para entrar hacen falta 3 terminadas que tengan horas planeadas; las demás no c
 Atención a solicitudes
 CI
 Carmen Ibarra
-Últimos 30 días
+Cuenta los últimos 30 días, no la semana
 100 %
 a tiempo
 Responde en, < 1 min
@@ -37,9 +37,9 @@ Atendidas, 1 aprobada · 0 rechazadas, 1
 Atendidas
 1 aprobada · 0 rechazadas
 1
-Esperando, la más vieja 18 min, 1
+Esperando, la más vieja 12 min, 1
 Esperando
-la más vieja 18 min
+la más vieja 12 min
 1
 Viáticos y vehículos: qué tan rápido los aprueba o rechaza. Meta: 4 h.
 Semana

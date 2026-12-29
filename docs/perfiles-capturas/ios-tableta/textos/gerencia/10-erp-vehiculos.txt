@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 15 sin leer
-15
+Notificaciones, 20 sin leer
+20
 Mi perfil
 AV
 Módulos
@@ -20,18 +20,18 @@ Revisión
 Sin daños por revisar
 Prestados y apartados
 Asignar
-Nissan NP300 blanca, Ana Solís · sale hoy, 08:52, Estado: Por recoger
+Nissan NP300 blanca, Ana Solís · sale hoy, 16:05, Estado: Por recoger
 Nissan NP300 blanca
-Ana Solís · sale hoy, 08:52
+Ana Solís · sale hoy, 16:05
 Por recoger
 Mantenimiento y papeles, Servicios, seguro, verificación y datos de la unidad
 Mantenimiento y papeles
 Servicios, seguro, verificación y datos de la unidad
 Solicitudes por aprobar · 1
-Chevrolet Tornado · TSK-77-20, Pablo Nieto, 29 dic, 08:52 → 29 dic, 13:46, Configurar el grabador, «Llevar cámaras y escalera»
+Chevrolet Tornado · TSK-77-20, Pablo Nieto, 29 dic, 16:05 → 29 dic, 20:59, Configurar el grabador, «Llevar cámaras y escalera»
 Chevrolet Tornado · TSK-77-20
 Pablo Nieto
-29 dic, 08:52 → 29 dic, 13:46
+29 dic, 16:05 → 29 dic, 20:59
 Configurar el grabador
 «Llevar cámaras y escalera»
 Rechazar
@@ -54,10 +54,10 @@ Chevrolet Tornado · TSK-77-20, La pidió Pablo Nieto, Estado: Por aprobar
 Chevrolet Tornado · TSK-77-20
 La pidió Pablo Nieto
 Por aprobar
-Nissan NP300 blanca · TRB-41-08, Apartada para Ana Solís, Estado: Por recoger
+Nissan NP300 blanca · TRB-41-08, Apartada para Ana Solís · hasta hoy, 19:59, Estado: No la ha recogido
 Nissan NP300 blanca · TRB-41-08
-Apartada para Ana Solís
-Por recoger
+Apartada para Ana Solís · hasta hoy, 19:59
+No la ha recogido
 Toyota Hilux gris · TPD-52-31, Estado: Disponible
 Toyota Hilux gris · TPD-52-31
 Disponible

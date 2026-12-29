@@ -56,9 +56,9 @@ Lo que espera tu aprobación
 Cotizaciones, favorito
 Cotizaciones
 Propuestas y seguimiento
-En curso: Conciliar gastos de la semana, llevas 2 minutos. Toca para abrir.
+En curso: Conciliar gastos de la semana, llevas 1 minuto. Toca para abrir.
 Conciliar gastos de la semana
 Conciliar gastos de la semana
-2 min
+1 min
 Pausar Conciliar gastos de la semana
 Pausar

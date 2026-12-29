@@ -13,3 +13,4 @@ Servicios
 Servicios
 No tienes tickets abiertos
 Cuando te asignen uno, aparece aquí.
+Ver terminados

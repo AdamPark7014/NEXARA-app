@@ -4,12 +4,12 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 16 sin leer
-16
+Notificaciones, 21 sin leer
+21
 Mi perfil
 AV
 Martes 29 de diciembre
-Buenos días, Andrés
+Buenas tardes, Andrés
 9 / 9 con entrada
 9 / 9
 con entrada
@@ -43,11 +43,11 @@ clientes finales
 ventas abiertas
 0
 prospectos
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 5 tareas, 0 traslados, 0 van tarde
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 5, tareas, 0, traslados, 0, van tarde
+Operativo, Tareas internas, traslados y lo administrativo, 4 tareas, 0 traslados, 0 van tarde
+Operativo, Tareas internas, traslados y lo administrativo, 4, tareas, 0, traslados, 0, van tarde
 Operativo
-Lo interno: tareas, traslados y lo administrativo, sin cliente
-5
+Tareas internas, traslados y lo administrativo
+4
 tareas
 0
 traslados
@@ -124,16 +124,16 @@ Papelería
 Elena Castro · $850.00 · Gastos
 Ver comprobante o rechazar
 Aprobar Papelería
-Comida del equipo. Marco Ruiz · $480.00 · Comidas · Canalizar el pasillo B
+Comida del equipo. Marco Ruiz · $480.00 · Comidas · Canalizar el pasillo B · Cámaras Plantel Norte
 Comida del equipo, Marco Ruiz · $480.00 · Viáticos, Ver o rechazar
 Comida del equipo
 Marco Ruiz · $480.00 · Viáticos
 Ver o rechazar
 Aprobar Comida del equipo
-Chevrolet Tornado · TSK-77-20. Pablo Nieto · 29 dic 08:52 a 13:46 · Llevar cámaras y escalera · Libre en esas fechas
-Chevrolet Tornado · TSK-77-20, Pablo Nieto · 29 dic 08:52 a 13:46 · Llevar cámaras y escalera, Ver o rechazar
+Chevrolet Tornado · TSK-77-20. Pablo Nieto · 29 dic 16:05 a 20:59 · Llevar cámaras y escalera · Libre en esas fechas
+Chevrolet Tornado · TSK-77-20, Pablo Nieto · 29 dic 16:05 a 20:59 · Llevar cámaras y escalera, Ver o rechazar
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 29 dic 08:52 a 13:46 · Llevar cámaras y escalera
+Pablo Nieto · 29 dic 16:05 a 20:59 · Llevar cámaras y escalera
 Ver o rechazar
 Aprobar Chevrolet Tornado · TSK-77-20
 Cómo va cada puesto

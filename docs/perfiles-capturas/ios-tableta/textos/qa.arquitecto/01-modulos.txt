@@ -3,20 +3,23 @@ NEXARA, ir a Inicio
 NEXARA
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones
+Notificaciones, 1 sin leer
+1
 Mi perfil
 JL
 Módulos
 Módulos
-Proyectos, Obra y cotizaciones
+Proyectos, 1 en obra
 Proyectos
-Obra y cotizaciones
+1
+en obra
 Comercial, Ventas y entregas
 Comercial
 Ventas y entregas
-Operativo, Tareas de la oficina
+Operativo, 4 tareas
 Operativo
-Tareas de la oficina
+4
+tareas
 Todos
 Cotizaciones, favorito
 Cotizaciones
@@ -42,5 +45,14 @@ Favoritos
 Editar
 Aprobaciones, favorito
 Aprobaciones
+Lo que espera tu aprobación
 Cotizaciones, favorito
 Cotizaciones
+Propuestas y seguimiento
+En curso: Levantamiento del Plantel Norte, llevas 1 minuto. Toca para abrir.
+Levantamiento del Plantel Norte, Colegio Montebello
+Levantamiento del Plantel Norte
+Colegio Montebello
+1 min
+Pausar Levantamiento del Plantel Norte
+Pausar

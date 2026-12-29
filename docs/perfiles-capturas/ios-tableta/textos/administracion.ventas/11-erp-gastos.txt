@@ -55,4 +55,4 @@ De quién
 Elena Castro
 Comprobante
 Comprobante del gasto
-Está esperando a que Dirección o la contadora lo apruebe. Tú no tienes que hacer nada.
+Lo aprueba Dirección. Tú no tienes que hacer nada.

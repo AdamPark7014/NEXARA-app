@@ -18,12 +18,12 @@ Escalera de tijera, Estado: Ya la pidieron, ESC-ES-0014 · 6 peldaños
 Escalera de tijera
 Ya la pidieron
 ESC-ES-0014 · 6 peldaños
-Ponchadora de red, Estado: Reservada, PON-PN-0233 · RJ45 Pro, Reservada para Marco Ruiz, Actividad: AN-0003 · Canalizar el pasillo B
+Ponchadora de red, Estado: Reservada, PON-PN-0233 · RJ45 Pro, Reservada para Marco Ruiz, Proyecto: Cámaras Plantel Norte
 Ponchadora de red
 Reservada
 PON-PN-0233 · RJ45 Pro
 Reservada para Marco Ruiz
-Actividad: AN-0003 · Canalizar el pasillo B
+Proyecto: Cámaras Plantel Norte
 Taladro inalámbrico, Estado: Disponible, TAL-TL-0091 · DCD771
 Taladro inalámbrico
 Disponible

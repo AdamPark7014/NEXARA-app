@@ -4,7 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones
+Notificaciones, 20 sin leer
+20
 Mi perfil
 AV
 Módulos
@@ -14,6 +15,39 @@ Escanear con la cámara
 Pedir, comprar y más, Material, órdenes, proveedores y almacenes
 Pedir, comprar y más
 Material, órdenes, proveedores y almacenes
+4 productos
+Toca un producto para mover, apartar o cambiar su mínimo.
+Cable UTP Cat 6, Hay 610 metros · Almacén central
+Cable UTP Cat 6
+Hay 610 metros · Almacén central
+Más opciones de Cable UTP Cat 6
+Conector RJ45 Cat 6, Hay 200 piezas · Almacén central
+Conector RJ45 Cat 6
+Hay 200 piezas · Almacén central
+Más opciones de Conector RJ45 Cat 6
+Cámara domo 4 MP, Hay 6 piezas · Almacén central
+Cámara domo 4 MP
+Hay 6 piezas · Almacén central
+Más opciones de Cámara domo 4 MP
+Tubo conduit 3/4, Hay 45 piezas · 12 en reserva · Almacén central
+Tubo conduit 3/4
+Hay 45 piezas · 12 en reserva · Almacén central
+Más opciones de Tubo conduit 3/4
+Hace falta un conteo
+Nunca se ha contado
+Programar
 Bajo mínimo
 Inventario
 Movimientos
+Cable UTP Cat 6
+Cerrar
+610 metros
+UTP-C6 · Almacén central
+Apartar material o liberarlo
+Apartar material o liberarlo
+Corregir nombre, tipo o empaque
+Corregir nombre, tipo o empaque
+Con esa cantidad o menos, el producto sale como «Bajo mínimo». Con 0 no avisa.
+Últimos movimientos
+Todavía no se mueve.
+Registrar movimiento

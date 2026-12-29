@@ -3,8 +3,8 @@ NEXARA, ir a Inicio
 NEXARA
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 7 sin leer
-7
+Notificaciones, 18 sin leer
+18
 Mi perfil
 FL
 Módulos
@@ -50,9 +50,3 @@ Aprobaciones, favorito
 Aprobaciones
 Cotizaciones, favorito
 Cotizaciones
-En curso: Plan de trabajo de mañana, llevas 1 minuto. Toca para abrir.
-Plan de trabajo de mañana
-Plan de trabajo de mañana
-1 min
-Pausar Plan de trabajo de mañana
-Pausar

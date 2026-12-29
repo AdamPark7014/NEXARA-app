@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 7 sin leer
-7
+Notificaciones, 18 sin leer
+18
 Mi perfil
 FL
 Módulos
@@ -17,9 +17,9 @@ Revisión
 Sin daños por revisar
 Prestados y apartados
 Asignar
-Nissan NP300 blanca, Ana Solís · sale hoy, 01:29, Estado: Por recoger
+Nissan NP300 blanca, Ana Solís · sale hoy, 16:05, Estado: Por recoger
 Nissan NP300 blanca
-Ana Solís · sale hoy, 01:29
+Ana Solís · sale hoy, 16:05
 Por recoger
 Mantenimiento y papeles, Servicios, seguro, verificación y datos de la unidad
 Mantenimiento y papeles
@@ -29,10 +29,15 @@ Toca una para sacarla o pedirla
 Toyota Hilux gris, TPD-52-31
 Toyota Hilux gris
 TPD-52-31
+Pedidas, sin autorizar · 1
+Chevrolet Tornado, TSK-77-20, Estado: Ya la pidieron
+Chevrolet Tornado
+TSK-77-20
+Ya la pidieron
 Nissan NP300 blanca
 Cerrar
-Ana Solís · sale hoy, 01:29
-TRB-41-08 · Operativo
+Ana Solís · sale hoy, 16:05
+TRB-41-08 · Cámaras Plantel Norte
 Escribir
 Escribir
 Registrar salida, Con las fotos y el tablero

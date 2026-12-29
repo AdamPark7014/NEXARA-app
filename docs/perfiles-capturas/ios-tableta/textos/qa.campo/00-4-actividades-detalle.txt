@@ -1,0 +1,4 @@
+Cancelar
+Tu foto de entrada
+Tomar foto
+Usar cámara frontal

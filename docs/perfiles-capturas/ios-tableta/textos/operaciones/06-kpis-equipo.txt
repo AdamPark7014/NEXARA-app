@@ -4,13 +4,28 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 11 sin leer
-11
+Notificaciones, 14 sin leer
+14
 Mi perfil
 DS
 Módulos
 Desempeño
 Desempeño
+Grupo: Administración y mandos
+Administración y mandos
+¿Cómo se calcula?
+Te faltan 3 actividades para entrar, Cuentan las terminadas con horas planeadas.
+Te faltan 3 actividades para entrar
+Cuentan las terminadas con horas planeadas.
+Sin lugar todavía
+Diego Santillán (tú), 0 actividades, 0 de 3 medidas
+DS
+Diego Santillán (tú)
+0 actividades
+0 de 3 medidas
+5 más, Sin actividades terminadas
+5 más
+Sin actividades terminadas
 Semana
 Mes
 Periodo anterior
@@ -19,6 +34,9 @@ Esta semana
 ·
 28 dic – 3 ene
 Periodo siguiente
-Elige a una persona, Aquí ves sus actividades medidas sin perder la lista.
-Elige a una persona
-Aquí ves sus actividades medidas sin perder la lista.
+Desempeño
+DS
+Diego Santillán
+Encargado de proyectos · con Fernando Lara · 28 dic – 3 ene
+Sin actividades terminadas en este periodo
+Aquí salen las que se terminen con horas planeadas.

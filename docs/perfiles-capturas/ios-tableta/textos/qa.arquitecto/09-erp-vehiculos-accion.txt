@@ -4,10 +4,11 @@ Cancelar
 Vehículo: Elige el vehículo
 Vehículo
 Actividad
-Elige la actividad
-Elige la actividad
-Sale: 29 dic, 10:00
-29 dic, 10:00
+Levantamiento del Plantel Norte, Colegio Montebello · mar 29 dic · AN-0006
+Levantamiento del Plantel Norte
+Colegio Montebello · mar 29 dic · AN-0006
+Sale: 29 dic, 17:00
+29 dic, 17:00
 Sale
 Regresa: 29 dic, 18:00
 29 dic, 18:00

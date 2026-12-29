@@ -6,24 +6,14 @@ Elena Castro
 Contabilidad
 Operaciones
 Cambiar foto
-En jornada · 08:46
 Mis números
 Mes anterior
 Mes: diciembre
 Mes siguiente
-0.7 h
-horas
-de 176 h del mes
-5%
-puntualidad
-1 de 20 días · 19 sin checar
-0
-actividades
-con plazo este mes
 Lo mío
-Asistencia y horas. 38 min esta semana
+Asistencia y horas. 31 min esta semana
 Asistencia y horas
-38 min esta semana
+31 min esta semana
 Mis viáticos. Pide y comprueba tus gastos
 Mis viáticos
 Pide y comprueba tus gastos
@@ -39,18 +29,10 @@ Lo registrado a tu nombre y tu versión
 Organigrama. Quién reporta a quién
 Organigrama
 Quién reporta a quién
-Completa tu perfil
-0 %
-Falta: teléfono, fecha de nacimiento, CURP, RFC, número de seguro social, ciudad y estado.
-Completar perfil
-Completar perfil
-Mis datos, Contacto, datos personales y trabajo
-Mis datos
-Contacto, datos personales y trabajo
 Tu semana
 —
 L
-38 min
+31 min
 M
 —
 M
@@ -58,7 +40,7 @@ M
 J
 —
 V
-38 min esta semana
+31 min esta semana
 Cuando no esté
 No hay nadie cubriéndote. Cuando salgas de viaje, delega tus aprobaciones.
 Delegar mis aprobaciones

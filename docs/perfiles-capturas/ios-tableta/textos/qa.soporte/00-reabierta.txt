@@ -9,7 +9,7 @@ Notificaciones, 4 sin leer
 Mi perfil
 AS
 Martes 29 de diciembre
-Buenos días, Ana
+Buenas tardes, Ana
 Módulos
 Actividades
 Actividades
@@ -34,11 +34,11 @@ Internas y con clientes
 Viáticos
 Viáticos
 Dinero para salir
-Ahora · En curso, Revisar el enlace del Plantel Norte, llevas 2 minutos, Evidencia 0 de 4, En tiempo
-Ahora · 2 min · en tiempo, Revisar el enlace del Plantel Norte, AN-0004
-Ahora · 2 min · en tiempo
+Ahora · En curso, Revisar el enlace del Plantel Norte, Colegio Montebello, llevas 1 minuto, Evidencia 0 de 4, En tiempo
+Ahora · 1 min · en tiempo, Revisar el enlace del Plantel Norte, Colegio Montebello · entrega hoy 18:59
+Ahora · 1 min · en tiempo
 Revisar el enlace del Plantel Norte
-AN-0004
+Colegio Montebello · entrega hoy 18:59
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Tomar foto de inicio
@@ -59,9 +59,9 @@ Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 08:46
+En jornada desde 15:59
 GPS activo
-1 h 17 min
+1 h 4 min
 hoy
 Comida
 Comida

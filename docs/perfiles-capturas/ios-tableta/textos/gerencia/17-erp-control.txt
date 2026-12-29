@@ -4,10 +4,42 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 15 sin leer
-15
+Notificaciones, 20 sin leer
+20
 Mi perfil
 AV
 Módulos
 Centro de control
 Centro de control
+Actualizado 29 dic, 16:23
+temas por corregir: 4
+4
+temas por corregir
+con falla: 1
+1
+con falla
+Aprobaciones detenidas
+Ninguna pasó de su plazo
+Los recordatorios de lo que espera aprobación están apagados. Cuenta solo horas de trabajo.
+Por corregir
+9 personas con acceso que no coincide con su estado en RH, Importante · Personal
+9 personas con acceso que no coincide con su estado en RH
+Importante · Personal
+6 personas con un rol que no coincide con su puesto, Importante · Personal
+6 personas con un rol que no coincide con su puesto
+Importante · Personal
+1 actividad finalizada con evidencia sin aprobar, Por revisar · Actividades
+1 actividad finalizada con evidencia sin aprobar
+Por revisar · Actividades
+1 actividad finalizada sin fecha de término, Por revisar · Actividades
+1 actividad finalizada sin fecha de término
+Por revisar · Actividades
+Datos que Nexara encontró mal.
+Cómo está Nexara
+Servidor y servicios, 1 con falla
+Servidor y servicios
+1 con falla
+Nexara nunca cambia sola pagos, nómina, horas trabajadas ni facturas, y nunca escribe a clientes. Borrar datos y publicar las apps siempre pide tu aprobación.
+Resumen
+Reglas
+Empresa

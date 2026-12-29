@@ -9,7 +9,7 @@ Notificaciones, 3 sin leer
 Mi perfil
 HP
 Martes 29 de diciembre
-Buenos días, Hugo
+Buenas tardes, Hugo
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1, en obra, 0, por cerrar, 0, en riesgo
 Proyectos
@@ -40,10 +40,10 @@ clientes finales
 ventas abiertas
 0
 prospectos
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 1 tarea, 0 traslados, 0 van tarde
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 1, tarea, 0, traslados, 0, van tarde
+Operativo, Tareas internas, traslados y lo administrativo, 1 tarea, 0 traslados, 0 van tarde
+Operativo, Tareas internas, traslados y lo administrativo, 1, tarea, 0, traslados, 0, van tarde
 Operativo
-Lo interno: tareas, traslados y lo administrativo, sin cliente
+Tareas internas, traslados y lo administrativo
 1
 tarea
 0
@@ -94,10 +94,10 @@ Facturación
 Facturación
 Emitidas y por emitir
 Ahora · Por iniciar, Cotizar accesos del Colegio Montebello, Evidencia 0 de 4, En tiempo
-Por empezar · en tiempo, Cotizar accesos del Colegio Montebello, AN-0009
+Por empezar · en tiempo, Cotizar accesos del Colegio Montebello, Entrega hoy 18:57
 Por empezar · en tiempo
 Cotizar accesos del Colegio Montebello
-AN-0009
+Entrega hoy 18:57
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
@@ -129,9 +129,9 @@ Tu día
 Tu meta de hoy
 0 de 2 actividades hechas
 0 %
-En jornada desde 08:26
+En jornada desde 15:57
 GPS activo
-34 min
+27 min
 hoy
 Comida
 Comida

@@ -1,18 +1,22 @@
 Cerrar
 Mi perfil
 Mi perfil
-Andrés Villalba, Director general, Operaciones
+Andrés Villalba, CEO, Operaciones
 Andrés Villalba
-Director general
+CEO
 Operaciones
 Cambiar foto
+Mis números
+Mes anterior
+Mes: diciembre
+Mes siguiente
 Lo mío
 Mis viáticos. Pide y comprueba tus gastos
 Mis viáticos
 Pide y comprueba tus gastos
-Mis recibos de nómina. Nada por firmar
+Mis recibos de nómina. Tus pagos de nómina, firmados
 Mis recibos de nómina
-Nada por firmar
+Tus pagos de nómina, firmados
 Vacaciones y permisos. Pide días o salir antes
 Vacaciones y permisos
 Pide días o salir antes
@@ -21,16 +25,13 @@ Mis incidencias
 Lo registrado a tu nombre y tu versión
 Tus aprobaciones
 Cuando no esté
-No hay nadie cubriéndote. Cuando salgas de viaje, delega tus aprobaciones.
-Delegar mis aprobaciones
-Delegar mis aprobaciones
 Lo que puedes hacer, Acceso completo de dirección
 Lo que puedes hacer
 Acceso completo de dirección
 Preferencias
-Avisos, Todos encendidos
+Avisos, Actividades, chat y aprobaciones
 Avisos
-Todos encendidos
+Actividades, chat y aprobaciones
 Seguridad, Touch ID activado · pide a los 5 min
 Seguridad
 Touch ID activado · pide a los 5 min

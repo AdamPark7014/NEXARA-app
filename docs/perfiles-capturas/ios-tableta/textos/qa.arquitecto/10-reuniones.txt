@@ -4,15 +4,18 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones
+Notificaciones, 1 sin leer
+1
 Mi perfil
 JL
 Módulos
 Reuniones
 Reuniones
+Grabar
+Nueva reunión
+Nada en la agenda
+Convoca una reunión o graba la que está pasando: al concluir, NEXARA escribe la minuta.
+Convocar reunión
 Agenda
 Minutas
 Llamadas
-Elige una reunión, Aquí ves sus acuerdos sin perder la lista.
-Elige una reunión
-Aquí ves sus acuerdos sin perder la lista.

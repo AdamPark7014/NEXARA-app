@@ -31,14 +31,14 @@ En comida, 0
 0
 en comida
 En jornada
-Ana Solís, Entrada 08:26 · Operaciones, 23 min
+Ana Solís, Entrada 15:57 · Fuera de sitio · 8.4 km, 17 min
 AS
 Ana Solís
-Entrada 08:26 · Operaciones
-23 min
+Entrada 15:57 · Fuera de sitio · 8.4 km
+17 min
 Ingeniera de soporte
 Entrada
-08:26
+15:57
 Salida
 Sin salida
 Fuera de sitio · 8.4 km de Oficina
@@ -53,43 +53,43 @@ Escribir
 Escribir
 Corregir
 Ver qué está haciendo
-Diego Santillán, Entrada 08:26 · Operaciones, 23 min
+Diego Santillán, Entrada 15:57 · Fuera de sitio · 8.4 km, 17 min
 DS
 Diego Santillán
-Entrada 08:26 · Operaciones
-23 min
-Elena Castro, Entrada 08:26 · Operaciones, 23 min
+Entrada 15:57 · Fuera de sitio · 8.4 km
+17 min
+Elena Castro, Entrada 15:57 · Fuera de sitio · 8.4 km, 17 min
 EC
 Elena Castro
-Entrada 08:26 · Operaciones
-23 min
-Fernando Lara, Entrada 08:26 · Operaciones, 23 min
+Entrada 15:57 · Fuera de sitio · 8.4 km
+17 min
+Fernando Lara, Entrada 15:57 · Fuera de sitio · 8.4 km, 17 min
 FL
 Fernando Lara
-Entrada 08:26 · Operaciones
-23 min
-Hugo Paredes, Entrada 08:26 · Operaciones, 23 min
+Entrada 15:57 · Fuera de sitio · 8.4 km
+17 min
+Hugo Paredes, Entrada 15:57 · Fuera de sitio · 8.4 km, 17 min
 HP
 Hugo Paredes
-Entrada 08:26 · Operaciones
-23 min
-Jorge Luna, Entrada 08:26 · Operaciones, 23 min
+Entrada 15:57 · Fuera de sitio · 8.4 km
+17 min
+Jorge Luna, Entrada 15:57 · Fuera de sitio · 8.4 km, 17 min
 JL
 Jorge Luna
-Entrada 08:26 · Operaciones
-23 min
-Marco Ruiz, Entrada 08:26 · Operaciones, 23 min
+Entrada 15:57 · Fuera de sitio · 8.4 km
+17 min
+Marco Ruiz, Entrada 15:57 · Fuera de sitio · 8.4 km, 17 min
 MR
 Marco Ruiz
-Entrada 08:26 · Operaciones
-23 min
-Pablo Nieto, Entrada 08:26 · Operaciones, 23 min
+Entrada 15:57 · Fuera de sitio · 8.4 km
+17 min
+Pablo Nieto, Entrada 15:57 · Fuera de sitio · 8.4 km, 17 min
 PN
 Pablo Nieto
-Entrada 08:26 · Operaciones
-23 min
-Sofía Vega, Entrada 08:26 · Operaciones, 23 min
+Entrada 15:57 · Fuera de sitio · 8.4 km
+17 min
+Sofía Vega, Entrada 15:57 · Fuera de sitio · 8.4 km, 17 min
 SV
 Sofía Vega
-Entrada 08:26 · Operaciones
-23 min
+Entrada 15:57 · Fuera de sitio · 8.4 km
+17 min

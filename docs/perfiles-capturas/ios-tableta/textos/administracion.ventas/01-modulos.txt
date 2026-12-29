@@ -3,23 +3,26 @@ NEXARA, ir a Inicio
 NEXARA
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones
+Notificaciones, 3 sin leer
+3
 Mi perfil
 HP
 Módulos
 Módulos
-Proyectos, Obra y cotizaciones
+Proyectos, 1 en obra
 Proyectos
-Obra y cotizaciones
+1
+en obra
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
 Comercial, Ventas y entregas
 Comercial
 Ventas y entregas
-Operativo, Tareas de la oficina
+Operativo, 1 tarea
 Operativo
-Tareas de la oficina
+1
+tarea
 Todos
 Cotizaciones, favorito
 Cotizaciones
@@ -47,13 +50,16 @@ Facturación
 Facturación
 Favoritos
 Editar
-Aprobaciones, favorito
+Aprobaciones, 2 por aprobar, favorito
 Aprobaciones
+2
+por aprobar
 Cotizaciones, favorito
 Cotizaciones
-En curso: Cotizar accesos del Colegio Montebello, llevas 2 minutos. Toca para abrir.
+Propuestas y seguimiento
+En curso: Cotizar accesos del Colegio Montebello, llevas 1 minuto. Toca para abrir.
 Cotizar accesos del Colegio Montebello
 Cotizar accesos del Colegio Montebello
-2 min
+1 min
 Pausar Cotizar accesos del Colegio Montebello
 Pausar

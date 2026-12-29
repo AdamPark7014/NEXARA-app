@@ -13,10 +13,10 @@ Vehículos
 Vehículos
 Pedir vehículo
 Nissan NP300 blanca · TRB-41-08
-Por recoger
-Va a AN-0004 · Revisar el enlace del Plantel Norte
-Va a AN-0004 · Revisar el enlace del Plantel Norte
-29 dic, 08:52 → 29 dic, 12:46
+Sin recoger
+Va a AN-0004 · Revisar el enlace del Plantel Norte · Cámaras Plantel Norte
+Va a AN-0004 · Revisar el enlace del Plantel Norte · Cámaras Plantel Norte
+29 dic, 16:05 → 29 dic, 19:59
 Registrar salida
 Ya no lo ocupo
 Disponibles · 1

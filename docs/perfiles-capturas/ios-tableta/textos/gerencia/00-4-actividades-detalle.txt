@@ -5,8 +5,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 16 sin leer
-16
+Notificaciones, 21 sin leer
+21
 Mi perfil
 AV
 Actividades
@@ -39,24 +39,21 @@ libres
 Qué actividades ver: Todas
 Trabajando
 Ver tiempos
-Marco Ruiz, Canalizar el pasillo B, en curso
+Marco Ruiz, Colegio Montebello · Canalizar el pasillo B, en curso
 MR
 Marco Ruiz
-Canalizar el pasillo B
+Colegio Montebello · Canalizar el pasillo B
 en curso
-Ligar a cliente o proyecto
-Pablo Nieto, Instalar 4 cámaras en el acceso, 100 %
+Pablo Nieto, Colegio Montebello · Instalar 4 cámaras en el acceso, 100 %
 PN
 Pablo Nieto
-Instalar 4 cámaras en el acceso
+Colegio Montebello · Instalar 4 cámaras en el acceso
 100 %
-Ligar a cliente o proyecto
 Por empezar
-Ana Solís, Por empezar · Revisar el enlace del Plantel Norte
+Ana Solís, Por empezar · Colegio Montebello · Revisar el enlace del Plantel Norte
 AS
 Ana Solís
-Por empezar · Revisar el enlace del Plantel Norte
-Ligar a cliente o proyecto
+Por empezar · Colegio Montebello · Revisar el enlace del Plantel Norte
 Diego Santillán, Por empezar · Revisar material de la semana
 DS
 Diego Santillán
@@ -77,20 +74,18 @@ HP
 Hugo Paredes
 Por empezar · Cotizar accesos del Colegio Montebello
 Ligar a cliente o proyecto
-Jorge Luna, Por empezar · Levantamiento del Plantel Norte
+Jorge Luna, Por empezar · Colegio Montebello · Levantamiento del Plantel Norte
 JL
 Jorge Luna
-Por empezar · Levantamiento del Plantel Norte
-Ligar a cliente o proyecto
-Sofía Vega, Por empezar · Lámina de accesos para el cliente
+Por empezar · Colegio Montebello · Levantamiento del Plantel Norte
+Sofía Vega, Por empezar · Colegio Montebello · Lámina de accesos para el cliente
 SV
 Sofía Vega
-Por empezar · Lámina de accesos para el cliente
-Ligar a cliente o proyecto
+Por empezar · Colegio Montebello · Lámina de accesos para el cliente
 Esperan tu revisión
-Instalar 4 cámaras en el acceso, Pablo Nieto · enviada hace 7 min, Revisar
+Instalar 4 cámaras en el acceso, Pablo Nieto · enviada hace 5 min, Revisar
 Instalar 4 cámaras en el acceso
-Pablo Nieto · enviada hace 7 min
+Pablo Nieto · enviada hace 5 min
 Revisar
 Las que repartiste
 Conciliar gastos de la semana, Elena Castro · Sin iniciar
@@ -107,51 +102,97 @@ Detalle de actividad
 Detalle de actividad
 Canalizar el pasillo B
 En curso
-Actividad · Folio AN-0003
+Obra · Folio AN-0003
+Acciones de la actividad
+Acciones
 Detalle
 Evidencias
 Historial
-Tiempo, en curso. 7 min de 1 h planeadas: dentro de lo planeado
-7 min
+Colegio Montebello
+Cómo llegar
+Cómo llegar
+Contacto en sitio
+Correo
+Correo
+Tiempo, en curso. 5 min de 1 h planeadas: dentro de lo planeado
+5 min
 En curso
 de 1 h planeadas
 dentro de lo planeado
+Estándar: 8 h · lleva el 1 % del estándar
 Tope: 1 h 15 min (plan + 25 %)
-Entrega, Antes de 10:46
+Entrega, Antes de 17:59
 Entrega
-Antes de 10:46
+Antes de 17:59
+Herramientas a ocupar
+Nadie ha dicho qué hay que llevar.
+Definir herramientas
 Datos de la actividad
 Editar
 Qué hay que hacer
 Indicaciones
 Dejar el área limpia y tomar foto de cada equipo.
-Folio, AN-0003
-Folio
-AN-0003
-Responsable, Marco Ruiz
-Responsable
-Marco Ruiz
 Creador, Diego Santillán
 Creador
 Diego Santillán
-Tiempo estándar, 1 h, Tiempo por omisión 1 h · Supuesto: sin historial del tipo: 1 h
-Tiempo estándar
-1 h
-Tiempo por omisión 1 h · Supuesto: sin historial del tipo: 1 h
-Tipo, Preventivo
+Cliente, Colegio Montebello
+Cliente
+Colegio Montebello
+Proyecto, Cámaras Plantel Norte
+Proyecto
+Cámaras Plantel Norte
+Tipo, Instalación
 Tipo
-Preventivo
-Asignación, 29 dic, 08:46
-Asignación
-29 dic, 08:46
-Inicio, 29 dic, 08:46
-Inicio
-29 dic, 08:46
-Entrega esperada, 29 dic · a más tardar 10:46
-Entrega esperada
-29 dic · a más tardar 10:46
+Instalación
+Costo directo
+Viáticos · 1, $480.00
+Viáticos · 1
+$480.00
+Material del almacén, $0.00
+Material del almacén
+$0.00
+Total, $480.00
+Total
+$480.00
+La mano de obra y el margen aparecen cuando la nómina y la factura pasen por el sistema.
+Asignar a esta actividad
+Queda apartado para la persona; al terminar, comprueba su uso.
+Asignar vehículo
+Vehículo
+Asignar viático
+Viático
+Asignar herramienta
+Herramienta
+Asignar material
+Material
+Ya asignado
+Comida del equipo, Marco Ruiz · $480.00, Estado: Por autorizar
+Comida del equipo
+Marco Ruiz · $480.00
+Por autorizar
+Ponchadora de red
+Marco Ruiz
+Apartada
+Tubo conduit 3/4 × 12
+Marco Ruiz
+Apartado
 Documentos
 Opcional: PowerPoint, Excel, Word o PDF
+Aún no hay archivos
 Adjuntar archivo
 Adjuntar archivo
 Evidencias del equipo
+En curso
+Aprobadas 0 de 1
+Diego Santillán › Marco Ruiz
+Marco Ruiz
+En curso
+Sin fotos aún
+0 %
+Ver fotos, PDF y formularios
+Incidencias · 0
+Registrar incidencia
+Registrar incidencia
+Recomendaciones · 0
+Registrar recomendación
+Registrar recomendación

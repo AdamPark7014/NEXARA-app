@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 15 sin leer
-15
+Notificaciones, 20 sin leer
+20
 Mi perfil
 AV
 Módulos
@@ -16,9 +16,95 @@ Semana · 28 dic 2026 – 3 ene 2027
 Semana · 28 dic 2026 – 3 ene 2027
 Periodo siguiente
 Elegir periodo
+Capturar sueldos en Usuarios, Sin sueldo no se puede pagar: va en la ficha de cada quien
+Capturar sueldos en Usuarios
+Sin sueldo no se puede pagar: va en la ficha de cada quien
+Sin sueldo capturado
+Ana Solís, 1 de 2 días · 1 falta · 1 retardo, —
+AS
+Ana Solís
+1 de 2 días · 1 falta · 1 retardo
+—
+Diego Santillán, 1 de 2 días · 1 falta · 1 retardo, —
+DS
+Diego Santillán
+1 de 2 días · 1 falta · 1 retardo
+—
+Elena Castro, 1 de 2 días · 1 falta · 1 retardo, —
+EC
+Elena Castro
+1 de 2 días · 1 falta · 1 retardo
+—
+Fernando Lara, 1 día trabajado, —
+FL
+Fernando Lara
+1 día trabajado
+—
+Hugo Paredes, 1 de 2 días · 1 falta · 1 retardo, —
+HP
+Hugo Paredes
+1 de 2 días · 1 falta · 1 retardo
+—
+Jorge Luna, 1 día trabajado, —
+JL
+Jorge Luna
+1 día trabajado
+—
+Marco Ruiz, 1 de 2 días · 1 falta · 1 retardo, —
+MR
+Marco Ruiz
+1 de 2 días · 1 falta · 1 retardo
+—
+Pablo Nieto, 1 de 2 días · 1 falta · 1 retardo, —
+PN
+Pablo Nieto
+1 de 2 días · 1 falta · 1 retardo
+—
+Sofía Vega, 1 de 2 días · 1 falta · 1 retardo, —
+SV
+Sofía Vega
+1 de 2 días · 1 falta · 1 retardo
+—
 Pagar
 Semana
 Lista de pagos
-Elige a una persona, Aquí ves su cuenta sin perder la lista.
-Elige a una persona
-Aquí ves su cuenta sin perder la lista.
+Ana Solís
+Cancelar
+28 dic 2026 – 3 ene 2027
+No tiene sueldo semanal capturado.
+Conceptos
+Sueldo del periodo, 7 días · 6 días por adelantado, $0.00
+Sueldo del periodo
+7 días · 6 días por adelantado
+$0.00
+Total, $0.00
+Total
+$0.00
+Agregar un ajuste
+Agregar un ajuste
+Asistencia
+Días trabajados, 1 de 2
+Días trabajados
+1 de 2
+Faltas sin justificar, 1
+Faltas sin justificar
+1
+Faltas justificadas, 0
+Faltas justificadas
+0
+Vacaciones y permisos, 0
+Vacaciones y permisos
+0
+Horas trabajadas, Ninguna
+Horas trabajadas
+Ninguna
+Horas extra pagadas, Ninguna
+Horas extra pagadas
+Ninguna
+Llegó tarde, 1 vez, 5 h 59 min
+Llegó tarde
+1 vez, 5 h 59 min
+Salió antes sin permiso, Nunca
+Salió antes sin permiso
+Nunca
+Capturar sueldo

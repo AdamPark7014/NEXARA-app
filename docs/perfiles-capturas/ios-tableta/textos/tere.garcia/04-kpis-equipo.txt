@@ -27,7 +27,7 @@ Para entrar hacen falta 3 terminadas que tengan horas planeadas; las demás no c
 Atención a solicitudes
 CI
 Carmen Ibarra
-Últimos 30 días
+Cuenta los últimos 30 días, no la semana
 100 %
 a tiempo
 Responde en, 6 min

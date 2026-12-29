@@ -2,13 +2,13 @@ NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
-Nexi y tus chats
+Chat
 Cambiar a tema oscuro
 Notificaciones
 Mi perfil
 HP
 Martes 29 de diciembre
-Buenos días, Hugo
+Buenas tardes, Hugo
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
 Proyectos
@@ -21,10 +21,10 @@ Comercial, Clientes que solo piden suministro de equipo
 Comercial, Clientes que solo piden suministro de equipo
 Comercial
 Clientes que solo piden suministro de equipo
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente
+Operativo, Tareas internas, traslados y lo administrativo
+Operativo, Tareas internas, traslados y lo administrativo
 Operativo
-Lo interno: tareas, traslados y lo administrativo, sin cliente
+Tareas internas, traslados y lo administrativo
 Módulos
 Actividades
 Actividades
