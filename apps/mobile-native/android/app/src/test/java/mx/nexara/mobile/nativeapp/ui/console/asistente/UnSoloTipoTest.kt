@@ -46,6 +46,23 @@ class UnSoloTipoTest {
         assertEquals("Proyectos · «Instalación de cámaras Guardería Arcoíris» (por autorizar)", AsistenteIaRules.quedaEn(p, porAutorizar = true))
     }
 
+    @Test fun `con varias el boton de todas dice Solicitar solo si ninguna se crea`() {
+        val dos = listOf(guarderia(), guarderia().copy(indice = 1, responsableNombre = "Bruno Alcázar"))
+        fun boton(lista: List<AsistenteIaRules.Propuesta>, altas: AltasDto) =
+            AsistenteIaRules.etiquetaCrearTodas(AsistenteIaRules.resumenCrear(lista, { null }, altas = altas))
+        assertEquals("Solicitar 2 a David Mora", boton(dos, sinPermiso))
+        assertEquals("Asignar 2", boton(dos, AltasDto()))
+        val existente = AsistenteIaRules.conProyectoElegido(AsistenteIaRules.conCliente(dos[1], ReferenciaDto(1, "Alameda")), ProyectoOpcionDto(30, "CCTV Alameda", 1))
+        assertEquals("Asignar 2", boton(listOf(dos[0], existente), sinPermiso))
+    }
+
+    @Test fun `la duracion que trae la propuesta siempre se puede elegir`() {
+        assertTrue(420 in AsistenteIaRules.duracionesPara(420))
+        assertEquals(AsistenteIaRules.duracionesPara(420), AsistenteIaRules.duracionesPara(420).sorted())
+        assertEquals(AsistenteIaRules.DURACIONES_MIN, AsistenteIaRules.duracionesPara(60))
+        assertEquals(AsistenteIaRules.DURACIONES_MIN, AsistenteIaRules.duracionesPara(null))
+    }
+
     @Test fun `sin permiso se solicita a quien le toca y viaja el equipo`() {
         val p = guarderia()
         assertEquals("Solicitar a David Mora", AsistenteIaRules.etiquetaCrear(p, sinPermiso))

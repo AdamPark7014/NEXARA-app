@@ -359,6 +359,8 @@ class AsistenteIaChatTest {
         val ninguna = AsistenteIaRules.resumenCrear(dos, todos)
         assertEquals("Asignar 0 de 2", AsistenteIaRules.etiquetaCrearTodas(ninguna))
         assertTrue(ninguna.listas.isEmpty())
+        // Lo mismo para las dos se dice una vez, sobre el botón apagado.
+        assertEquals("Héctor Zamudio y Bruno Alcázar: ${preguntas.single().texto}", AsistenteIaRules.textoFaltan(ninguna))
         val una = AsistenteIaRules.resumenCrear(listOf(AsistenteIaRules.conProyectoElegido(dos[0], proyectos[0]), dos[1]), todos)
         assertEquals("Asignar 1 de 2", AsistenteIaRules.etiquetaCrearTodas(una))
         assertEquals(listOf(0), una.listas)

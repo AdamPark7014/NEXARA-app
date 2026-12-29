@@ -525,8 +525,17 @@ object AsistenteIaRules {
 
     // ── Crear todas ─────────────────────────────────────────────────────────
 
-    /** [listas]: los `indice` que ya se pueden crear. [faltan]: a quién y qué le falta. */
-    data class ResumenCrear(val listas: List<Int>, val faltan: List<Pair<String, String>>, val pendientes: Int)
+    /**
+     * [listas]: los `indice` que ya se pueden crear. [faltan]: a quién y qué le falta. [soloPiden]: ninguna de las listas
+     * se crea, todas se le mandan a quien autoriza ([autoriza], si es la misma persona).
+     */
+    data class ResumenCrear(
+        val listas: List<Int>,
+        val faltan: List<Pair<String, String>>,
+        val pendientes: Int,
+        val soloPiden: Boolean = false,
+        val autoriza: String? = null,
+    )
 
     fun resumenCrear(
         propuestas: List<Propuesta>,
@@ -547,12 +556,34 @@ object AsistenteIaRules {
             }
             nombre to porque.joinToString(" ")
         }
-        return ResumenCrear(motivos.filter { it.second.isEmpty() }.map { it.first.indice }, faltan, pendientes.size)
+        val listas = motivos.filter { it.second.isEmpty() }.map { it.first }
+        val piden = listas.mapNotNull { solicitud(it, altas) }
+        return ResumenCrear(
+            listas = listas.map { it.indice },
+            faltan = faltan,
+            pendientes = pendientes.size,
+            soloPiden = listas.isNotEmpty() && piden.size == listas.size,
+            autoriza = piden.map { it.a?.nombre }.distinct().singleOrNull(),
+        )
     }
 
-    /** «Asignar 2» si todas están listas; «Asignar 1 de 2» si a alguna le falta algo. */
-    fun etiquetaCrearTodas(r: ResumenCrear): String =
-        if (r.faltan.isEmpty()) "Asignar ${r.listas.size}" else "Asignar ${r.listas.size} de ${r.pendientes}"
+    /** «Asignar 2» si todas están listas; «Asignar 1 de 2» si a alguna le falta algo; «Solicitar 2 a David» si solo se piden. */
+    fun etiquetaCrearTodas(r: ResumenCrear): String {
+        val verbo = if (r.soloPiden) "Solicitar" else "Asignar"
+        if (r.faltan.isNotEmpty()) return "$verbo ${r.listas.size} de ${r.pendientes}"
+        return "$verbo ${r.listas.size}" + r.autoriza?.takeIf { r.soloPiden }?.let { " a $it" }.orEmpty()
+    }
+
+    /** Lo que se lee sobre el botón apagado: «Diego y Javier: ¿De qué proyecto es?». Lo mismo para varios va junto. */
+    fun textoFaltan(r: ResumenCrear): String =
+        r.faltan.groupBy({ it.second }, { it.first }).entries.joinToString("\n") { (motivo, quienes) ->
+            val juntos = if (quienes.size == 1) quienes.single() else quienes.dropLast(1).joinToString(", ") + " y " + quienes.last()
+            "$juntos: $motivo"
+        }
+
+    /** Las duraciones que se ofrecen; la que ya trae la propuesta siempre está, aunque no sea de las redondas. */
+    fun duracionesPara(actual: Int?): List<Int> =
+        if (actual == null || actual <= 0 || actual in DURACIONES_MIN) DURACIONES_MIN else (DURACIONES_MIN + actual).sorted()
 
     /**
      * En cuál de las cuatro áreas de Nexara queda (Adam, 18-12-2026: Operativo, Proyectos, Servicios y Comercial), con lo

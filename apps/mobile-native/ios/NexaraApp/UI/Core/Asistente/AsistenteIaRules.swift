@@ -1153,10 +1153,16 @@ enum AsistenteIaRules {
 
     // MARK: Asignar todas
 
-    /// «Asignar 2» si todas están listas, «Asignar 1 de 2» si a alguna le falta algo.
-    static func textoAsignar(listas: Int, total: Int, fallo: Bool) -> String {
+    /// «Asignar 2» si todas están listas, «Asignar 1 de 2» si a alguna le falta algo y «Solicitar 2 a David Mora» si
+    /// ninguna se crea y todas se mandan a autorizar (`pedidos`: las solicitudes de las que están listas).
+    static func textoAsignar(listas: Int, total: Int, fallo: Bool, pedidos: [AsistenteSolicitud] = []) -> String {
         if total <= 1 { return fallo ? "Reintentar" : "Asignar" }
-        return listas >= total ? "Asignar \(total)" : "Asignar \(listas) de \(total)"
+        let soloPiden = listas > 0 && pedidos.count == listas
+        let verbo = soloPiden ? "Solicitar" : "Asignar"
+        guard listas >= total else { return "\(verbo) \(listas) de \(total)" }
+        let nombres = Set(pedidos.map { $0.a?.nombre ?? "" })
+        if soloPiden, nombres.count == 1, let nombre = nombres.first, !nombre.isEmpty { return "\(verbo) \(total) a \(nombre)" }
+        return "\(verbo) \(total)"
     }
 
     /// Qué le falta a cada una: «Héctor Zamudio y Bruno Alcázar: ¿De qué proyecto es?». Lo mismo para varios va junto.

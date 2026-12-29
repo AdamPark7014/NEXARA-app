@@ -762,11 +762,13 @@ struct AsignarConIaSheet: View {
         if pendientes.count == 1, !haFallado, let unica = pendientes.first, let pedido = modelo.solicitud(de: unica) {
             return AsistenteIaRules.textoSolicitar(pedido)
         }
-        let creandose = pendientes.filter { $0.creandose }.count
+        let creandose = pendientes.filter { $0.creandose }
+        let listas = modelo.listasParaCrear + creandose
         return AsistenteIaRules.textoAsignar(
-            listas: modelo.listasParaCrear.count + creandose,
+            listas: listas.count,
             total: pendientes.count,
-            fallo: haFallado
+            fallo: haFallado,
+            pedidos: listas.compactMap { modelo.solicitud(de: $0) }
         )
     }
 

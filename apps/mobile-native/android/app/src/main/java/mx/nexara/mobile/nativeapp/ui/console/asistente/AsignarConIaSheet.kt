@@ -140,10 +140,16 @@ fun AsignarConIaSheet(
     LaunchedEffect(Unit) { vm.abrir(textoInicial) }
     DisposableEffect(Unit) { onDispose { vm.cerrar() } }
 
-    // Con UNA sola propuesta, «Asignar» queda fijo abajo de la hoja (siempre a la vista, sin buscarlo al final de
-    // un formulario largo); con varias, cada tarjeta lleva el suyo y al final va el de todas.
+    // «Asignar» queda fijo abajo de la hoja (siempre a la vista, sin buscarlo al final de un formulario largo), como en
+    // iPhone y en la web; con varias propuestas es el de todas y cada tarjeta lleva además el suyo.
     val conPropuestas = state.propuestas.isNotEmpty() && state.fase != FaseAsistente.VERIFICANDO && state.fase != FaseAsistente.NO_DISPONIBLE
     val unica = state.propuestas.singleOrNull()?.takeIf { conPropuestas && !it.yaCreada }
+    val varias = if (conPropuestas && state.propuestas.size > 1) {
+        AsistenteIaRules.resumenCrear(state.propuestas, vm::permitidosPara, state.paraMi, state.proyectos, state.altas)
+            .takeIf { it.pendientes > 0 || state.hayCreacionEnCurso }
+    } else {
+        null
+    }
     // Al pedir, el micrófono y «Pedir propuesta» quedan fijos abajo; arriba Nexi, el campo y los ejemplos.
     val pidiendo = !conPropuestas && state.fase != FaseAsistente.VERIFICANDO && state.fase != FaseAsistente.NO_DISPONIBLE
     val microfono = rememberMicrofonoDeEntrada(vm)
@@ -154,12 +160,14 @@ fun AsignarConIaSheet(
         abrirCompleta = true,
         // Siempre del mismo alto, como en iPhone: no brinca al escribir, al grabar ni al llegar la propuesta.
         fraccionDeAlto = 0.95f,
-        etiquetaAccion = unica?.let { AsistenteIaRules.etiquetaCrear(it, state.altas) },
-        onAccion = unica?.let { u -> { vm.crear(u.indice) } },
+        etiquetaAccion = unica?.let { AsistenteIaRules.etiquetaCrear(it, state.altas) }
+            ?: varias?.let { if (state.hayCreacionEnCurso) "Enviando…" else AsistenteIaRules.etiquetaCrearTodas(it) },
+        onAccion = unica?.let { u -> { vm.crear(u.indice) } } ?: varias?.let { { vm.crearListas() } },
         accionHabilitada = unica?.let {
             state.fase == FaseAsistente.PROPUESTAS && AsistenteIaRules.bloqueos(it, vm.permitidosPara(it), state.paraMi, state.proyectos, state.altas).isEmpty()
-        } ?: true,
-        accionCargando = unica?.creacion is AsistenteIaRules.Creacion.Creando,
+        } ?: varias?.let { state.fase == FaseAsistente.PROPUESTAS && it.listas.isNotEmpty() } ?: true,
+        accionCargando = unica?.creacion is AsistenteIaRules.Creacion.Creando || (varias != null && state.hayCreacionEnCurso),
+        motivoDeshabilitada = varias?.takeIf { it.listas.isEmpty() }?.let(AsistenteIaRules::textoFaltan),
         etiquetaCancelar = if (state.propuestas.any { it.yaCreada }) "Cerrar" else "Cancelar",
         pie = if (pidiendo) ({ EntradaPie(state, vm, microfono) }) else null,
     ) {
@@ -719,24 +727,6 @@ private fun LoQueDijiste(state: AsistenteUiState) {
     }
 }
 
-/** «Asignar 1 de 2» y, debajo, qué le falta a cada una. */
-@Composable
-private fun CrearTodas(state: AsistenteUiState, vm: AsistenteControl) {
-    val resumen = AsistenteIaRules.resumenCrear(state.propuestas, vm::permitidosPara, state.paraMi, state.proyectos, state.altas)
-    if (resumen.pendientes == 0 && !state.hayCreacionEnCurso) return
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-        NxPrimaryButton(
-            text = if (state.hayCreacionEnCurso) "Asignando…" else AsistenteIaRules.etiquetaCrearTodas(resumen),
-            onClick = { vm.crearListas() },
-            enabled = resumen.listas.isNotEmpty() && state.fase == FaseAsistente.PROPUESTAS,
-            loading = state.hayCreacionEnCurso,
-        )
-        resumen.faltan.forEach { (quien, motivo) ->
-            Text("$quien: $motivo", style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText)
-        }
-    }
-}
-
 @Composable
 internal fun Propuestas(state: AsistenteUiState, vm: AsistenteControl, onDismiss: () -> Unit, onFormularioNormal: () -> Unit) {
     val hoy = remember { NxFormat.hoyMexico() }
@@ -783,7 +773,6 @@ internal fun Propuestas(state: AsistenteUiState, vm: AsistenteControl, onDismiss
                 )
             }
         }
-        if (state.propuestas.size > 1) CrearTodas(state, vm)
         if (respondiendo && !cajaArriba) Entrada(state, vm)
         if (state.todasCreadas) {
             NxCard(color = NxColors.SuccessSoft, borderColor = NxColors.Success.copy(alpha = 0.3f)) {
@@ -980,9 +969,10 @@ internal fun TarjetaPropuesta(
                     color = NxColors.Fg2,
                 )
             } else {
-            Etiqueta("Cuánto tiempo")
+            // El valor va en el rótulo: la opción elegida puede quedar fuera de la vista al deslizar.
+            Etiqueta("Cuánto tiempo" + (p.duracionMin?.takeIf { it > 0 }?.let { " · ${AsistenteIaRules.textoDuracion(it)}" }.orEmpty()))
             NxChipCarousel(contentPadding = PaddingValues(0.dp)) {
-                AsistenteIaRules.DURACIONES_MIN.forEach { m ->
+                AsistenteIaRules.duracionesPara(p.duracionMin).forEach { m ->
                     NxFilterChip(selected = p.duracionMin == m, enabled = !bloqueada, onClick = { vm.editar(p.indice) { it.copy(duracionMin = m) } }, label = { Text(AsistenteIaRules.textoDuracion(m)) })
                 }
             }

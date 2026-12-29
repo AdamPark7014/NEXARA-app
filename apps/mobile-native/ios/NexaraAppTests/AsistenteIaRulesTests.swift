@@ -1422,6 +1422,11 @@ final class AsistenteIaRulesTests: XCTestCase {
     func testElBotonCuentaLasListasYDiceQueLeFaltaACadaUna() throws {
         XCTAssertEqual(AsistenteIaRules.textoAsignar(listas: 2, total: 2, fallo: false), "Asignar 2")
         XCTAssertEqual(AsistenteIaRules.textoAsignar(listas: 1, total: 2, fallo: true), "Asignar 1 de 2")
+        // Con todas por autorizar no se crea nada: el botón lo dice, y a quién.
+        let david = AsistenteSolicitud(esCliente: true, nombre: "Guardería Arcoíris", a: AsistenteReferencia(id: 8, nombre: "David Mora"))
+        XCTAssertEqual(AsistenteIaRules.textoAsignar(listas: 2, total: 2, fallo: false, pedidos: [david, david]), "Solicitar 2 a David Mora")
+        XCTAssertEqual(AsistenteIaRules.textoAsignar(listas: 1, total: 2, fallo: false, pedidos: [david]), "Solicitar 1 de 2")
+        XCTAssertEqual(AsistenteIaRules.textoAsignar(listas: 2, total: 2, fallo: false, pedidos: [david]), "Asignar 2")
         XCTAssertEqual(AsistenteIaRules.textoAsignar(listas: 0, total: 1, fallo: false), "Asignar")
         XCTAssertEqual(AsistenteIaRules.textoAsignar(listas: 1, total: 1, fallo: true), "Reintentar")
         let tarjetas = try dosTarjetas()
