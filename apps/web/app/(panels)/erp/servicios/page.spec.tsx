@@ -193,7 +193,7 @@ describe("Servicios y tickets", () => {
   });
 
   it("levanta un ticket: con un solo cliente ya va elegido", async () => {
-    api.cliente.mockResolvedValue({ id: 4, nombre: "Tienda Uno", prefijo: "TUS", ultimoFolio: 240, sucursales: [{ id: 2, nombre: "Centro", clave: "214", activa: true }] });
+    api.cliente.mockResolvedValue({ id: 4, nombre: "Tienda Uno", prefijo: "TUS", ultimoFolio: 240, sucursales: [{ id: 2, nombre: "Centro", clave: "214", activa: true }, ...Array.from({ length: 11 }, (_, i) => ({ id: 20 + i, nombre: `Tienda ${i}`, clave: String(900 + i), activa: true }))] });
     api.crearTicket.mockResolvedValue({ id: 9, folio: "TUS-0241" });
     render(<ServiciosPage />);
     await lista();
@@ -201,7 +201,10 @@ describe("Servicios y tickets", () => {
     const cajon = await screen.findByRole("dialog");
     expect(await within(cajon).findByText(/folio TUS-0241/)).toBeInTheDocument();
     await userEvent.type(within(cajon).getByLabelText(/Qué pasa/), "No enciende la terminal");
-    await userEvent.selectOptions(within(cajon).getByLabelText("Sucursal"), "2");
+    // Un cliente con cientos de tiendas: se busca por su número o su nombre.
+    await userEvent.click(within(cajon).getByLabelText("Sucursal"));
+    await userEvent.type(await screen.findByRole("combobox", { name: "Buscar en la lista" }), "214");
+    await userEvent.click(await screen.findByRole("option", { name: /214 · Centro/ }));
     await userEvent.click(within(cajon).getByRole("button", { name: "Levantar ticket" }));
     await waitFor(() => expect(api.crearTicket).toHaveBeenCalledWith("jwt", expect.objectContaining({ clienteId: 4, sucursalId: 2, titulo: "No enciende la terminal", atiendeId: undefined })));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

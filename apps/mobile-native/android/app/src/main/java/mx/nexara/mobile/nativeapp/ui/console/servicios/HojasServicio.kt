@@ -5,11 +5,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -29,11 +34,16 @@ import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.ui.console.activities.DatePickerField
 import mx.nexara.mobile.nativeapp.ui.console.activities.PickerField
 import mx.nexara.mobile.nativeapp.ui.console.asignar.CampoActividadDelGasto
+import mx.nexara.mobile.nativeapp.ui.enterprise.CampoQueAbre
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilaInterruptor
 
 /** Un formulario: el error arriba, los campos y la acción fija abajo con el porqué cuando todavía no se puede. */
@@ -94,6 +104,66 @@ internal fun CampoDeLista(etiqueta: String, vacio: String, opciones: List<Pair<S
     )
 }
 
+/** La sucursal del ticket. Un cliente puede tener cientos: con más de unas cuantas se busca por número o nombre. */
+@Composable
+private fun CampoSucursal(sucursales: List<ServicioSucursalFichaDto>, elegida: Long?, onElegir: (Long?) -> Unit) {
+    val actual = sucursales.firstOrNull { it.id == elegida }
+    if (!ServiciosGestionRules.conBuscador(sucursales.size)) {
+        PickerField(
+            label = "Sucursal",
+            value = actual?.nombre,
+            placeholder = "Sin sucursal",
+            options = sucursales,
+            optionText = ServiciosGestionRules::nombre,
+            onPick = { onElegir(it?.id) },
+        )
+        return
+    }
+    var eligiendo by rememberSaveable { mutableStateOf(false) }
+    CampoQueAbre(
+        etiqueta = "Sucursal",
+        mostrado = actual?.let(ServiciosGestionRules::nombre).orEmpty(),
+        icono = Icons.Default.Search,
+        vacio = "sucursal",
+        onLimpiar = if (actual != null) ({ onElegir(null) }) else null,
+        onAbrir = { eligiendo = true },
+    )
+    if (eligiendo) {
+        HojaElegirSucursal(sucursales, elegida, onElegir = { onElegir(it); eligiendo = false }, onCerrar = { eligiendo = false })
+    }
+}
+
+@Composable
+private fun HojaElegirSucursal(sucursales: List<ServicioSucursalFichaDto>, elegida: Long?, onElegir: (Long?) -> Unit, onCerrar: () -> Unit) {
+    var consulta by rememberSaveable { mutableStateOf("") }
+    val halladas = remember(sucursales, consulta) { ServiciosGestionRules.buscarSucursales(sucursales, consulta) }
+    var tope by remember(consulta) { mutableIntStateOf(ServiciosGestionRules.SUCURSALES_POR_TANDA) }
+    NxSheet(onDismiss = onCerrar, titulo = "¿Qué sucursal?", fraccionDeAlto = 0.92f) {
+        NxSearchField(value = consulta, onValueChange = { consulta = it }, placeholder = "Número o nombre")
+        if (halladas.isEmpty()) {
+            Nota("Ninguna sucursal coincide con «${consulta.trim()}».")
+        } else {
+            val visibles = halladas.take(tope)
+            NxGrupo {
+                visibles.forEachIndexed { i, s ->
+                    NxFila(
+                        principal = ServiciosGestionRules.nombre(s),
+                        secundario = ServiciosGestionRules.datos(s),
+                        fin = if (s.id == elegida) ({ Icon(Icons.Default.Check, contentDescription = "Elegida", tint = NxTheme.colors.brandText) }) else null,
+                        flecha = false,
+                        separador = i < visibles.lastIndex,
+                        onClick = { onElegir(s.id) },
+                    )
+                }
+            }
+            if (halladas.size > tope) VerMasSucursales(halladas.size - tope) { tope += ServiciosGestionRules.SUCURSALES_POR_TANDA }
+        }
+    }
+}
+
+@Composable
+internal fun VerMasSucursales(faltan: Int, onMas: () -> Unit) = NxTextButton(text = "Ver más ($faltan)", onClick = onMas)
+
 /** Campos del viático: los usan el ticket y la ficha del cliente. */
 @Composable
 internal fun CamposDeViatico(
@@ -139,7 +209,7 @@ internal fun HojaTicketNuevo(
         errorSucursales = null
         val id = clienteId ?: return@LaunchedEffect
         runCatching { sucursalesDe(id) }
-            .onSuccess { sucursales = it }
+            .onSuccess { sucursales = it.filter { s -> s.activa } }
             .onFailure { errorSucursales = it.toUserMessage("No se pudieron cargar las sucursales") }
     }
     HojaDeForma(
@@ -171,14 +241,7 @@ internal fun HojaTicketNuevo(
             )
         }
         if (sucursales.isNotEmpty()) {
-            PickerField(
-                label = "Sucursal",
-                value = sucursales.firstOrNull { it.id == sucursalId }?.nombre,
-                placeholder = "Sin sucursal",
-                options = sucursales,
-                optionText = { listOfNotNull(it.nombre, it.clave?.ifBlank { null }?.let { c -> "($c)" }).joinToString(" ") },
-                onPick = { sucursalId = it?.id },
-            )
+            CampoSucursal(sucursales, sucursalId) { sucursalId = it }
         }
         errorSucursales?.let { Nota(it) }
         NxFormTextField(titulo, { titulo = it.take(200) }, label = "Qué pasa")

@@ -77,6 +77,20 @@ class ServiciosGestionRulesTest {
     }
 
     @Test
+    fun `sucursales por numero, nombre o ciudad y la exacta primero`() {
+        fun suc(id: Long, clave: String, nombre: String, ciudad: String = "CDMX") = ServicioSucursalFichaDto(id = id, clave = clave, nombre = nombre, ciudad = ciudad)
+        val lista = listOf(suc(1, "1229", "Norte"), suc(2, "4100", "Estación Sur"), suc(3, "229", "Jardines"), suc(4, "902", "Mercado", "Iztacalco"))
+        fun ids(q: String) = r.buscarSucursales(lista, q).map { it.id }
+        assertEquals(listOf(3L, 1L), ids("229"))
+        assertEquals(listOf(2L), ids("estacion"))
+        assertEquals(listOf(4L), ids("mercado 902"))
+        assertEquals(listOf(4L), ids("iztacalco"))
+        assertEquals(4, ids(" ").size)
+        assertEquals(emptyList<Long>(), ids("nada"))
+        assertEquals("Jardines (229)", r.nombre(lista[2]))
+    }
+
+    @Test
     fun `los terminados empiezan por lo que espera visto bueno`() {
         val lista = listOf(
             ServicioTicketFilaDto(id = 1, estado = "CANCELADO", creado = "2026-12-23"),

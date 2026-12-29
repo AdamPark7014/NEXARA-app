@@ -3,7 +3,7 @@
  * El tiempo límite, si va tarde y si vence hoy los decide la API (`servicios-reglas.ts`); aquí solo se dice en corto.
  */
 import type { Tone } from "@/components/base";
-import type { EstadoTicket, TicketDetalle, TicketFila, UbicacionDeVisita, Visita } from "@/lib/servicios-api";
+import type { EstadoTicket, SucursalFila, TicketDetalle, TicketFila, UbicacionDeVisita, Visita } from "@/lib/servicios-api";
 
 const MX = "America/Mexico_City";
 const HORA = 3_600_000;
@@ -104,6 +104,20 @@ export function buscarTickets(tickets: readonly TicketFila[], q: string): Ticket
     const todo = sinAcentos([t.folio, t.titulo, t.cliente.nombre, t.sucursal?.nombre, t.sucursal?.clave, t.sucursal?.ciudad, t.atiende?.nombre].filter(Boolean).join(" "));
     return palabras.every((p) => todo.includes(p));
   });
+}
+
+/** Por número, nombre o ciudad. La que se llama justo así va primero: «229» antes que «1229». */
+export function buscarSucursales<T extends Pick<SucursalFila, "clave" | "nombre" | "ciudad">>(sucursales: readonly T[], q: string): T[] {
+  const buscado = sinAcentos(q).trim();
+  const palabras = buscado.split(/\s+/).filter(Boolean);
+  if (!palabras.length) return [...sucursales];
+  const exacta = (x: T) => (sinAcentos(x.clave ?? "") === buscado || sinAcentos(x.nombre) === buscado ? 0 : 1);
+  return sucursales
+    .filter((x) => {
+      const todo = sinAcentos([x.clave, x.nombre, x.ciudad].filter(Boolean).join(" "));
+      return palabras.every((p) => todo.includes(p));
+    })
+    .sort((a, b) => exacta(a) - exacta(b));
 }
 
 const ORDEN_TERMINADOS: Partial<Record<EstadoTicket, number>> = { RESUELTO: 0, CERRADO: 1, CANCELADO: 2 };

@@ -170,6 +170,28 @@ enum ServiciosGestionRules {
         lista.filter { contiene(consulta, [$0.nombre, $0.prefijo]) }
     }
 
+    /// Cuántas sucursales se pintan de una vez: una cadena puede tener cientos.
+    static let sucursalesPorTanda = 40
+
+    /// Con pocas, el buscador estorba.
+    static func conBuscador(_ cuantas: Int) -> Bool { cuantas > 5 }
+
+    /// «Centro (214)».
+    static func nombre(_ s: ServicioSucursalFicha) -> String {
+        [s.nombre, s.clave?.nilSiVacio.map { "(\($0))" }].compactMap { $0 }.joined(separator: " ")
+    }
+
+    /// Por número, nombre o ciudad. La que se llama justo así va primero: «229» antes que «1229».
+    static func buscarSucursales(_ lista: [ServicioSucursalFicha], _ consulta: String) -> [ServicioSucursalFicha] {
+        let q = llano(consulta).trimmingCharacters(in: .whitespacesAndNewlines)
+        if q.isEmpty { return lista }
+        let halladas = lista.filter { contiene(consulta, [$0.clave, $0.nombre, $0.ciudad]) }
+        let exacta: (ServicioSucursalFicha) -> Bool = { s in
+            [s.clave, s.nombre].contains { llano($0 ?? "").trimmingCharacters(in: .whitespacesAndNewlines) == q }
+        }
+        return halladas.filter(exacta) + halladas.filter { !exacta($0) }
+    }
+
     /// «3 sucursales · 2 abiertos».
     static func resumen(_ c: ServiciosPanel.ClienteDelPanel) -> String {
         let suc = c.sucursales ?? 0, abiertos = c.abiertos ?? 0

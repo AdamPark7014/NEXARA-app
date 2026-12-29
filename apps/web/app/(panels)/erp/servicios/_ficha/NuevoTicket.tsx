@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState, type FormEvent } from "react";
-import { Alert, Button, Field, Input, Select, SkeletonRows, Textarea } from "@/components/base";
+import { Alert, Button, Field, Input, Select, Selector, SkeletonRows, Textarea } from "@/components/base";
 import AvisoDeApoyo from "@/components/ui/AvisoDeApoyo";
 import Cajon from "@/components/ui/Cajon";
 import { useUser } from "@/components/UserContext";
@@ -128,7 +128,7 @@ export default function NuevoTicket({
         {clienteId && !cliente && !error ? <SkeletonRows rows={1} label="Cargando sus sucursales" /> : null}
         {activas.length ? (
           <Field label="Sucursal">
-            <Select {...poner("sucursalId")}>
+            <Selector {...poner("sucursalId")}>
               <option value="">Elige la sucursal</option>
               {activas.map((x) => (
                 <option key={x.id} value={x.id}>
@@ -136,7 +136,7 @@ export default function NuevoTicket({
                   {x.nombre}
                 </option>
               ))}
-            </Select>
+            </Selector>
           </Field>
         ) : null}
         <Field label="Qué pasa" required>

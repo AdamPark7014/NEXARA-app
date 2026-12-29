@@ -50,6 +50,23 @@ final class ServiciosGestionRulesTests: XCTestCase {
         XCTAssertTrue(R.cumple(.enSitio, hoy, ahora: ahora))
     }
 
+    func testBuscarSucursalesPorNumeroNombreOCiudadYLaExactaPrimero() {
+        let lista = [
+            ServicioSucursalFicha(id: 1, clave: "1229", nombre: "Norte", ciudad: "CDMX"),
+            ServicioSucursalFicha(id: 2, clave: "4100", nombre: "Estación Sur", ciudad: "CDMX"),
+            ServicioSucursalFicha(id: 3, clave: "229", nombre: "Jardines", ciudad: "CDMX"),
+            ServicioSucursalFicha(id: 4, clave: "902", nombre: "Mercado", ciudad: "Iztacalco"),
+        ]
+        func ids(_ q: String) -> [Int] { R.buscarSucursales(lista, q).map(\.id) }
+        XCTAssertEqual(ids("229"), [3, 1])
+        XCTAssertEqual(ids("estacion"), [2])
+        XCTAssertEqual(ids("mercado 902"), [4])
+        XCTAssertEqual(ids("iztacalco"), [4])
+        XCTAssertEqual(ids(" ").count, 4)
+        XCTAssertEqual(ids("nada"), [])
+        XCTAssertEqual(R.nombre(lista[2]), "Jardines (229)")
+    }
+
     func testBuscarIgnoraAcentosYAceptaPalabrasSueltas() {
         let t = ServicioTicketFila(id: 1, folio: "TUS-0012", titulo: "Cámara caída", cliente: ServicioRef(nombre: "Task US"))
         XCTAssertEqual(R.buscar([t], "camara task").count, 1)

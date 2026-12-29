@@ -145,6 +145,23 @@ object ServiciosGestionRules {
     fun buscarClientes(lista: List<ServicioClienteDePanelDto>, consulta: String): List<ServicioClienteDePanelDto> =
         lista.filter { contiene(consulta, it.nombre, it.prefijo) }
 
+    /** Cuántas sucursales se pintan de una vez: una cadena puede tener cientos. */
+    const val SUCURSALES_POR_TANDA = 40
+
+    /** Con pocas, el buscador estorba. */
+    fun conBuscador(cuantas: Int): Boolean = cuantas > 5
+
+    /** «Centro (214)». */
+    fun nombre(s: ServicioSucursalFichaDto): String = listOfNotNull(s.nombre, s.clave?.ifBlank { null }?.let { "($it)" }).joinToString(" ")
+
+    /** Por número, nombre o ciudad. La que se llama justo así va primero: «229» antes que «1229». */
+    fun buscarSucursales(lista: List<ServicioSucursalFichaDto>, consulta: String): List<ServicioSucursalFichaDto> {
+        val q = llano(consulta).trim()
+        if (q.isEmpty()) return lista
+        return lista.filter { contiene(consulta, it.clave, it.nombre, it.ciudad) }
+            .sortedBy { if (llano(it.clave.orEmpty()).trim() == q || llano(it.nombre.orEmpty()).trim() == q) 0 else 1 }
+    }
+
     /** «3 sucursales · 2 abiertos». */
     fun resumen(c: ServicioClienteDePanelDto): String {
         val suc = c.sucursales ?: 0

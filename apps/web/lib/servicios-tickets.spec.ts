@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { TicketFila } from "@/lib/servicios-api";
 import {
   FICHAS_ABIERTOS,
+  buscarSucursales,
   buscarTickets,
   cuandoCorto,
   faltanFotos,
@@ -99,6 +100,17 @@ describe("visitas y tiempos", () => {
       [1, 0, 1],
     ]);
     expect(r.sueltas.map((e) => e.id)).toEqual([2]);
+  });
+  it("sucursales por número, nombre o ciudad; la exacta primero", () => {
+    const suc = (clave: string, nombre: string, ciudad = "CDMX") => ({ clave, nombre, ciudad });
+    const lista = [suc("1229", "Norte"), suc("4100", "Estación Sur"), suc("229", "Jardines"), suc("902", "Mercado", "Iztacalco")];
+    const claves = (q: string) => buscarSucursales(lista, q).map((x) => x.clave);
+    expect(claves("229")).toEqual(["229", "1229"]);
+    expect(claves("estacion")).toEqual(["4100"]);
+    expect(claves("mercado 902")).toEqual(["902"]);
+    expect(claves("iztacalco")).toEqual(["902"]);
+    expect(claves(" ")).toHaveLength(4);
+    expect(claves("nada")).toEqual([]);
   });
   it("dice qué foto falta", () => {
     const e = (momento: "ANTES" | "DESPUES") => ({ id: 1, momento, url: "/a", nota: null, creado: en(0) });

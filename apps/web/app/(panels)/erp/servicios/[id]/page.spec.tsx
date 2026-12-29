@@ -64,6 +64,32 @@ const abrir = async () => {
   await userEvent.click(await screen.findByRole("button", { name: "Corregir" }));
 };
 
+describe("Buscar una sucursal", () => {
+  it("con muchas, se encuentra por número o por nombre sin acentos", async () => {
+    const ficha = await api.cliente();
+    const otras = Array.from({ length: 6 }, (_, i) => ({ ...sucursal, id: 40 + i, clave: `80${i}`, nombre: `Tienda ${i}` }));
+    api.cliente.mockResolvedValue({ ...ficha, sucursales: [...otras, { ...sucursal, id: 60, clave: "4100", nombre: "Estación Sur" }] });
+    render(<FichaClienteServicio />);
+    await userEvent.click(await screen.findByRole("tab", { name: /Sucursales/ }));
+    const buscador = await screen.findByLabelText("Buscar sucursal");
+    await userEvent.type(buscador, "estacion");
+    expect(screen.getAllByRole("button", { name: "Corregir" })).toHaveLength(1);
+    await userEvent.clear(buscador);
+    await userEvent.type(buscador, "803");
+    expect(screen.getByText(/Tienda 3/)).toBeInTheDocument();
+    expect(screen.queryByText(/Estación/)).toBeNull();
+    await userEvent.type(buscador, "x");
+    await userEvent.click(screen.getByRole("button", { name: "Ver todas" }));
+    expect(screen.getAllByRole("button", { name: "Corregir" })).toHaveLength(7);
+  });
+
+  it("con pocas no estorba", async () => {
+    render(<FichaClienteServicio />);
+    await userEvent.click(await screen.findByRole("tab", { name: /Sucursales/ }));
+    expect(screen.queryByLabelText("Buscar sucursal")).toBeNull();
+  });
+});
+
 describe("Corregir una sucursal", () => {
   it("abre con sus datos y guarda lo cambiado", async () => {
     await abrir();

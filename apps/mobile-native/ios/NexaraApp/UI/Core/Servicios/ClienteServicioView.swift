@@ -41,6 +41,8 @@ struct ClienteServicioView: View {
     @State private var ocupado = false
     @State private var confirmar = false
     @State private var ticketNuevo: Int?
+    @State private var buscaSucursal = ""
+    @State private var topeSucursales = ServiciosGestionRules.sucursalesPorTanda
 
     var body: some View {
         ScrollView {
@@ -197,17 +199,27 @@ struct ClienteServicioView: View {
     @ViewBuilder
     private func seccionSucursales(_ c: ServicioClienteFicha) -> some View {
         let lista = c.sucursales ?? []
+        let halladas = ServiciosGestionRules.buscarSucursales(lista, buscaSucursal)
+        if ServiciosGestionRules.conBuscador(lista.count) {
+            NxSearchField(text: $buscaSucursal, placeholder: "Número o nombre")
+                .onChange(of: buscaSucursal) { topeSucursales = ServiciosGestionRules.sucursalesPorTanda }
+        }
         if lista.isEmpty {
             NxEmptyState(
                 title: "Sin sucursales", subtitle: "Con su dirección, el técnico llega sin preguntar.", systemImage: CoreExtraModule.servicios.systemImage,
                 actionLabel: cliente?.archivadoEn == nil ? etiquetaDeNuevo : nil, onAction: { hoja = nueva }
             )
+        } else if halladas.isEmpty {
+            NxEmptyState(
+                title: "Ninguna sucursal coincide", subtitle: "Prueba con su número o parte del nombre.", systemImage: CoreExtraModule.servicios.systemImage,
+                actionLabel: "Ver todas", onAction: { buscaSucursal = "" }
+            )
         } else {
             NxAgrupada(pie: "Toca una sucursal para corregirla.") {
-                ForEach(Array(lista.enumerated()), id: \.element.id) { i, s in
+                ForEach(Array(halladas.prefix(topeSucursales).enumerated()), id: \.element.id) { i, s in
                     if i > 0 { NxAgrupadaDivisor() }
                     NxFila(
-                        titulo: [s.nombre, s.clave?.nilSiVacio.map { "(\($0))" }].compactMap { $0 }.joined(separator: " "),
+                        titulo: ServiciosGestionRules.nombre(s),
                         subtitulo: ServiciosGestionRules.datos(s), chevron: true, onClick: { hoja = .sucursal(s) },
                         trailing: { chipDeSucursal(s) }
                     )
@@ -218,6 +230,9 @@ struct ClienteServicioView: View {
                         .padding(.leading, 4)
                     }
                 }
+            }
+            if halladas.count > topeSucursales {
+                NxTextButton("Ver más (\(halladas.count - topeSucursales))") { topeSucursales += ServiciosGestionRules.sucursalesPorTanda }
             }
         }
     }

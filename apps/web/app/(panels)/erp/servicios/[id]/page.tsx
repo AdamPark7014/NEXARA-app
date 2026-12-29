@@ -20,6 +20,7 @@ import {
   FieldGrid,
   Input,
   RecordPage,
+  SearchInput,
   Select,
   SkeletonRows,
   Tabs,
@@ -48,7 +49,7 @@ import NuevoTicket from "../_ficha/NuevoTicket";
 import s from "../servicios.module.css";
 import ElegirActividad, { type ActividadElegida } from "@/components/asignar/ElegirActividad";
 import { puedeBorrarDefinitivo } from "@/lib/borrado-definitivo";
-import { ordenarTickets } from "@/lib/servicios-tickets";
+import { buscarSucursales, ordenarTickets } from "@/lib/servicios-tickets";
 
 type Pestana = "tickets" | "sucursales" | "viaticos" | "caja" | "datos";
 type Forma = null | "ticket" | "sucursal" | "viatico" | "estancia" | `acceso-${number}` | `sucursal-${number}`;
@@ -76,6 +77,7 @@ export default function FichaClienteServicio() {
   const [aviso, setAviso] = useState<string | null>(null);
   const [pestana, setPestana] = useState<Pestana>("tickets");
   const [forma, setForma] = useState<Forma>(null);
+  const [buscaSucursal, setBuscaSucursal] = useState("");
   const [verCerrados, setVerCerrados] = useState(false);
   const [abriendoSala, setAbriendoSala] = useState(false);
   const [errorSala, setErrorSala] = useState<string | null>(null);
@@ -134,6 +136,7 @@ export default function FichaClienteServicio() {
   }
 
   const archivado = Boolean(c.archivadoEn);
+  const sucursales = buscarSucursales(c.sucursales, buscaSucursal);
   const abiertos = (c.tickets.ABIERTO ?? 0) + (c.tickets.ASIGNADO ?? 0) + (c.tickets.EN_SITIO ?? 0);
   const porRevisar = c.tickets.RESUELTO ?? 0;
 
@@ -234,10 +237,19 @@ export default function FichaClienteServicio() {
       {pestana === "sucursales" ? (
         <div className={s.bloque}>
           {forma === "sucursal" ? <FormSucursal token={token!} clienteId={c.id} alCancelar={() => setForma(null)} alTerminar={terminar} /> : null}
-          {c.sucursales.length ? (
+          {c.sucursales.length > 5 ? (
+            <SearchInput value={buscaSucursal} onChange={(e) => setBuscaSucursal(e.target.value)} placeholder="Número o nombre" aria-label="Buscar sucursal" />
+          ) : null}
+          {c.sucursales.length && !sucursales.length ? (
+            <EmptyState
+              tone="neutral"
+              title={`Ninguna sucursal coincide con «${buscaSucursal.trim()}»`}
+              action={<Button onClick={() => setBuscaSucursal("")}>Ver todas</Button>}
+            />
+          ) : c.sucursales.length ? (
             <Card pad={false}>
               <ul className={s.lista}>
-                {c.sucursales.map((su) => (
+                {sucursales.map((su) => (
                   <li key={su.id} className={s.listaFila} style={{ flexDirection: "column", alignItems: "stretch" }}>
                     <div className={s.pie}>
                       <div style={{ minWidth: 0 }}>

@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -45,6 +46,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPastilla
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
@@ -219,26 +221,38 @@ private fun Sucursales(c: ServicioClienteFichaDto, onNueva: () -> Unit, onCorreg
         NxEmptyState(title = "Sin sucursales", subtitle = "Con su dirección, el técnico llega sin preguntar.", actionLabel = "Nueva sucursal".takeIf { c.archivadoEn == null }, onAction = onNueva, icon = IconosModulo.Servicios)
         return
     }
-    NxGrupo(pie = "Toca una sucursal para corregirla.") {
-        lista.forEachIndexed { i, s ->
-            NxFila(
-                principal = listOfNotNull(s.nombre, s.clave?.ifBlank { null }?.let { "($it)" }).joinToString(" "),
-                secundario = ServiciosGestionRules.datos(s),
-                fin = when {
-                    !s.activa -> ({ NxStatusChip("Sin servicio", NxTone.Neutral) })
-                    s.abiertos > 0 -> ({ NxStatusChip(if (s.abiertos == 1) "1 abierto" else "${s.abiertos} abiertos", NxTone.Info) })
-                    else -> null
-                },
-                separador = i < lista.lastIndex,
-                onClick = { onCorregir(s.id) },
-                extra = if (!c.administraAccesos) null else ({
-                    NxTextButton(
-                        text = if (s.acceso?.activo == true) ServiciosGestionRules.estadoDeAcceso(s.acceso, ahora) else "Dar acceso al portal",
-                        onClick = { onAcceso(s.id) },
-                    )
-                }),
-            )
+    var consulta by rememberSaveable { mutableStateOf("") }
+    val halladas = remember(lista, consulta) { ServiciosGestionRules.buscarSucursales(lista, consulta) }
+    var tope by remember(consulta) { mutableIntStateOf(ServiciosGestionRules.SUCURSALES_POR_TANDA) }
+    val visibles = halladas.take(tope)
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (ServiciosGestionRules.conBuscador(lista.size)) {
+            NxSearchField(value = consulta, onValueChange = { consulta = it }, placeholder = "Número o nombre")
         }
+        if (halladas.isEmpty()) {
+            NxEmptyState(title = "Ninguna sucursal coincide", subtitle = "Prueba con su número o parte del nombre.", actionLabel = "Ver todas", onAction = { consulta = "" }, icon = IconosModulo.Servicios)
+        } else NxGrupo(pie = "Toca una sucursal para corregirla.") {
+            visibles.forEachIndexed { i, s ->
+                NxFila(
+                    principal = ServiciosGestionRules.nombre(s),
+                    secundario = ServiciosGestionRules.datos(s),
+                    fin = when {
+                        !s.activa -> ({ NxStatusChip("Sin servicio", NxTone.Neutral) })
+                        s.abiertos > 0 -> ({ NxStatusChip(if (s.abiertos == 1) "1 abierto" else "${s.abiertos} abiertos", NxTone.Info) })
+                        else -> null
+                    },
+                    separador = i < visibles.lastIndex,
+                    onClick = { onCorregir(s.id) },
+                    extra = if (!c.administraAccesos) null else ({
+                        NxTextButton(
+                            text = if (s.acceso?.activo == true) ServiciosGestionRules.estadoDeAcceso(s.acceso, ahora) else "Dar acceso al portal",
+                            onClick = { onAcceso(s.id) },
+                        )
+                    }),
+                )
+            }
+        }
+        if (halladas.size > tope) VerMasSucursales(halladas.size - tope) { tope += ServiciosGestionRules.SUCURSALES_POR_TANDA }
     }
 }
 

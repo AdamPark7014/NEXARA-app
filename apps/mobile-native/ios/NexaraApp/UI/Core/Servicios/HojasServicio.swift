@@ -80,6 +80,71 @@ struct ElegirOpcionDeServicio: View {
     }
 }
 
+/// La sucursal del ticket. Un cliente puede tener cientos: con más de unas cuantas se busca por número o nombre.
+struct ElegirSucursalDeServicio: View {
+    let sucursales: [ServicioSucursalFicha]
+    @Binding var elegida: Int?
+
+    @State private var eligiendo = false
+
+    private var actual: ServicioSucursalFicha? { sucursales.first { $0.id == elegida } }
+
+    var body: some View {
+        if ServiciosGestionRules.conBuscador(sucursales.count) {
+            CampoQueAbre(
+                etiqueta: "Sucursal", mostrado: actual.map(ServiciosGestionRules.nombre) ?? "", icono: "magnifyingglass", vacio: "Sin sucursal",
+                onLimpiar: actual == nil ? nil : { elegida = nil }, onAbrir: { eligiendo = true }
+            )
+            .sheet(isPresented: $eligiendo) { HojaElegirSucursal(sucursales: sucursales, elegida: $elegida) }
+        } else {
+            ElegirEnMenu(etiqueta: "Sucursal", valor: actual?.nombre, vacio: "Sin sucursal") {
+                if elegida != nil { Button("Sin sucursal") { elegida = nil } }
+                ForEach(sucursales) { s in Button(ServiciosGestionRules.nombre(s)) { elegida = s.id } }
+            }
+        }
+    }
+}
+
+private struct HojaElegirSucursal: View {
+    let sucursales: [ServicioSucursalFicha]
+    @Binding var elegida: Int?
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var consulta = ""
+    @State private var tope = ServiciosGestionRules.sucursalesPorTanda
+
+    var body: some View {
+        let halladas = ServiciosGestionRules.buscarSucursales(sucursales, consulta)
+        NxSheet(title: "¿Qué sucursal?", size: .completa, onCancel: { dismiss() }) {
+            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                NxSearchField(text: $consulta, placeholder: "Número o nombre")
+                if halladas.isEmpty {
+                    SinNada(texto: "Ninguna sucursal coincide con «\(consulta.trimmingCharacters(in: .whitespacesAndNewlines))».")
+                } else {
+                    NxFormGroup {
+                        ForEach(Array(halladas.prefix(tope).enumerated()), id: \.element.id) { i, s in
+                            if i > 0 { NxInsetDivider() }
+                            NxFila(
+                                titulo: ServiciosGestionRules.nombre(s),
+                                subtitulo: ServiciosGestionRules.datos(s),
+                                onClick: {
+                                    elegida = s.id
+                                    dismiss()
+                                },
+                                trailing: { if s.id == elegida { PalomaDeElegida() } }
+                            )
+                        }
+                    }
+                    if halladas.count > tope {
+                        NxTextButton("Ver más (\(halladas.count - tope))") { tope += ServiciosGestionRules.sucursalesPorTanda }
+                    }
+                }
+            }
+        }
+        .onChange(of: consulta) { tope = ServiciosGestionRules.sucursalesPorTanda }
+    }
+}
+
 /// Campos del viático: los usan el ticket y la ficha del cliente.
 struct CamposDeViatico: View {
     struct Datos: Equatable {
@@ -155,12 +220,7 @@ struct NuevoTicketDeServicioView: View {
                 }
             }
             if !sucursales.isEmpty {
-                ElegirEnMenu(etiqueta: "Sucursal", valor: sucursales.first { $0.id == sucursalId }?.nombre, vacio: "Sin sucursal") {
-                    if sucursalId != nil { Button("Sin sucursal") { sucursalId = nil } }
-                    ForEach(sucursales) { s in
-                        Button([s.nombre, s.clave?.nilSiVacio.map { "(\($0))" }].compactMap { $0 }.joined(separator: " ")) { sucursalId = s.id }
-                    }
-                }
+                ElegirSucursalDeServicio(sucursales: sucursales, elegida: $sucursalId)
             }
             if let errorSucursales { NotaDeVentas(texto: errorSucursales) }
             CampoDelineado(etiqueta: "Qué pasa", texto: $titulo, maxLargo: 200)
