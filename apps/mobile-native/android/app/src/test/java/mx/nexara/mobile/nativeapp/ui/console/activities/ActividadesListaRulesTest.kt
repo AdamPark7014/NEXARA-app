@@ -95,6 +95,10 @@ class ActividadesListaRulesTest {
         assertEquals(listOf(7L, 4L, 5L), g.demas.map { it.id })
         assertEquals("En revisión · Rack", ActividadesListaRules.persona(g.demas.first(), ahora).texto)
         assertNull(ActividadesListaRules.avance(g.demas.first()))
+        // Su ficha dice lo mismo que su renglón.
+        assertEquals("En revisión", ActividadesListaRules.estadoDeFicha(g.demas.first(), ahora).texto)
+        assertEquals("Por empezar", ActividadesListaRules.estadoDeFicha(g.porEmpezar.first(), ahora).texto)
+        assertEquals("Activo", ActividadesListaRules.estadoDeFicha(g.trabajando.first(), ahora).texto)
         // Entregó una y le falta empezar la otra: no está trabajando en la entregada.
         val mixta = persona(8, "activo", entrada).copy(
             openActivities = listOf(

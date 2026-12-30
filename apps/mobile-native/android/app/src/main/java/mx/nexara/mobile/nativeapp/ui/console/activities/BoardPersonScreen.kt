@@ -176,10 +176,7 @@ fun BoardPersonScreen(
                     }
                     Spacer(Modifier.height(12.dp))
                     // UNA señal de estado, con palabra: «Atrasado 1 h 20 min», «Activo»…
-                    NxStatusChip(
-                        CoreActivityRules.boardEstadoTexto(p.status, p.currentLateMinutes, p.idleSinceAt),
-                        ActividadesUx.tonoDe(CoreActivityRules.boardStatusColor(p.status).takeIf { it != CoreActivityRules.GRIS }),
-                    )
+                    ActividadesListaRules.estadoDeFicha(p).let { NxStatusChip(it.texto, it.tono ?: NxTone.Neutral) }
                     BoardStatusExtras(user = p, centered = false)
                 }
             }

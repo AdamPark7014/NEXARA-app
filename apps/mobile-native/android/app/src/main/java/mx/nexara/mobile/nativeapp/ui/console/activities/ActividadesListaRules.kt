@@ -125,6 +125,16 @@ object ActividadesListaRules {
             abiertas.all(EquipoEstado::entregada)
     }
 
+    /** El estado en la ficha de la persona, el mismo que en su renglón: con todo entregado no está «Activo». */
+    fun estadoDeFicha(user: TeamBoardUserDto, ahora: Instant = NxReloj.ahora()): Linea = when {
+        esperaRevision(user) -> Linea("En revisión", NxTone.Info)
+        porEmpezar(user) -> Linea("Por empezar", NxTone.Neutral)
+        else -> Linea(
+            CoreActivityRules.boardEstadoTexto(user.status, user.currentLateMinutes, user.idleSinceAt, ahora),
+            ActividadesUx.tonoDe(CoreActivityRules.boardStatusColor(user.status).takeIf { it != CoreActivityRules.GRIS }),
+        )
+    }
+
     /** Ya se la asignaron, pero nadie la ha iniciado: no está «trabajando». */
     fun porEmpezar(user: TeamBoardUserDto): Boolean =
         EquipoEstado.aro(user.status) == EquipoAro.TRABAJANDO && !user.openActivities.isNullOrEmpty() && user.activityStartedAt == null && avance(user) == null && !esperaRevision(user)

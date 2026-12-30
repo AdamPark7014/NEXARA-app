@@ -666,7 +666,12 @@ struct TeamMemberDetailView: View {
                     Text(ActividadesTexto.limpio(p.puesto) ?? (p.email ?? ""))
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
-                    NxChip(text: ActividadesTexto.estadoTexto(p), color: ActividadesTexto.colorPizarra(p.status), dot: true)
+                    NxChip(
+                        text: ActividadesTexto.estadoTexto(p),
+                        color: ActividadesListaReglas.esperaRevision(p) || ActividadesListaReglas.porEmpezar(p)
+                            ? NxColors.muted : ActividadesTexto.colorPizarra(p.status),
+                        dot: true
+                    )
                         .padding(.top, 8)
                     ActEstadoExtras(user: p)
                         .padding(.top, 6)

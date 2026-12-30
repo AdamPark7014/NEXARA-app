@@ -199,8 +199,11 @@ enum ActividadesTexto {
         return estadoPizarra(status)
     }
 
+    /// El mismo que en su renglón: con todo entregado, o sin iniciar nada, no está «Activo».
     static func estadoTexto(_ user: TeamBoardUser, now: Date = NxClock.now) -> String {
-        estadoTexto(status: user.status, lateMinutes: user.currentLateMinutes, idleSinceAt: user.idleSinceAt, now: now)
+        if ActividadesListaReglas.esperaRevision(user) { return "En revisión" }
+        if ActividadesListaReglas.porEmpezar(user) { return "Por empezar" }
+        return estadoTexto(status: user.status, lateMinutes: user.currentLateMinutes, idleSinceAt: user.idleSinceAt, now: now)
     }
 
     /// «Finalizó a las 10:49 con 1 h 20 min de atraso» · «…, a tiempo» · sin fecha máxima.
