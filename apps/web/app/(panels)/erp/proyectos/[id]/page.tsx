@@ -748,7 +748,7 @@ export default function ProyectoDetallePage() {
             {abriendoSala ? "Abriendo sala…" : "Sala del proyecto"}
           </Button>
         }
-        steps={(flujo && pasosDelFlujo(flujo, p.status === "PLANNED")) ?? pasosDe(p)}
+        steps={(flujo && pasosDelFlujo(flujo)) ?? pasosDe(p)}
         tabs={
           <>
           {pasoEnAviso && papel.gestiona ? (

@@ -58,12 +58,12 @@
   - Plataformas: Web hecha · API no aplica · Android e iOS hechos, falta compilar.
   - Plataformas: Web pendiente (llamar y levantar desde la sucursal) · API no aplica · Android e iOS hechos, falta compilar.
 - **2026-12-30 22:33 UTC · claude-code · panel: segunda revisión a ojo de proyecto, factura, usuarios, RH y servicios.** SIN DESPLEGAR. Sin migraciones.
-  - Proyecto: con el plan a medias la lista de pendientes va fija; en un proyecto sin arrancar, «Cierre» queda pendiente y no como el paso de hoy (`lib/flujo-proyecto.ts`, solo web; la API sigue mandando `actual: cierre` y las apps no se revisaron).
+  - Proyecto: con el plan a medias la lista de pendientes va fija; el «Cierre» activo en un proyecto sin arrancar lo corrige la API (`proyecto-flujo.ts`, hilo de teléfono, sin subir): la excepción que hubo en la web se quitó.
   - Usuarios: en teléfono se quitó el rol repetido (lo metió 9b2ba6950 al renombrar la columna) y la fecha dice «Entró»; «Riesgo alto» dice cuántas cuentas van sin dos pasos. RH: «Excel sin formato» en vez de «Exportar rápido». Factura: el aviso de lo que falta lleva a la lista.
   - Verificado antes de estos cambios: tipos, 5,059 pruebas de web y 503 de API. Después: 295 pruebas de lo tocado; SIN VER en pantalla.
   - Capataz antes de estos cambios, seis pantallas en 11 tamaños: **8.8** (`nexara-erp\2026-12-30_1545`), antes 6.7. Un grave: controles de más en teléfono (chat 15; proyecto 13, tope 12). A ojo, dos revisores nuevos sin chat: proyecto 4 y 5, RH 5 y 5.5, usuarios 5 y 6, factura 6, servicios 6. NO es 10.
   - Quedan: tres filas de pestañas en RH, tarjetas de RH altas en teléfono, siguiente paso repetido y «Datos clave» en cada pestaña del proyecto, Caja fuerte con otro estilo, y PUE con vencimiento a 30 días (espera a Adam).
-  - Plataformas: Web hecho · API no aplica · Android e iOS pendiente de revisar el paso «Cierre».
+  - Plataformas: Web hecho · API no aplica · Android e iOS no aplica (el paso «Cierre» llega corregido con la API).
 - **2026-12-30 21:15 UTC · claude-code · hilo «Buscar mejoras» · DESPLEGADO 13c3fdc36: plataforma completa (API y web).** OK de Adam a las 21:12 UTC (tarjeta «Sí, publicar», para esa versión).
   - Producción pasó de `5aab91ee` a `13c3fdc36`, con `deploy/publicar.sh --imagenes ghcr.io/adampark7014 --migraciones … --docker 97b4dab4…`. Primera publicación con imágenes armadas en GitHub (corrida 52813418067), sin compilar en el servidor: 1 min 11 s, sin corte, 0 errores en 5 minutos.
   - Migraciones corridas: `20261228010000_chat_miembros_retirados`, `20261228060000_chat_stickers`, `20261230050000_ia_interpretaciones`. Las tres solo crean tablas. **NO incluye** lo que main tiene después de `13c3fdc36` (bloque 18 y su migración `20261230172000_gasto_datos_del_pago`).

@@ -22,14 +22,13 @@ function pista(p: PasoFlujoProyecto): string | undefined {
   return p.detalle || undefined;
 }
 
-/** `sinArrancar`: el proyecto sigue planeado. El cierre todavía no «toca»: pintado como el paso de hoy contradecía al estado. */
-export function pasosDelFlujo(flujo: FlujoProyecto, sinArrancar = false): RecordStep[] | undefined {
+export function pasosDelFlujo(flujo: FlujoProyecto): RecordStep[] | undefined {
   if (flujo.cancelado) return undefined;
   const pasos: RecordStep[] = flujo.pasos.map((p) => ({
     id: `flujo-${p.clave}`,
     label: NOMBRE[p.clave] ?? p.titulo,
     hint: pista(p),
-    state: p.estado === "hecho" || p.estado === "no_aplica" ? "done" : p.estado === "actual" && !(sinArrancar && p.clave === "cierre") ? "current" : "pending",
+    state: p.estado === "hecho" || p.estado === "no_aplica" ? "done" : p.estado === "actual" ? "current" : "pending",
   }));
   pasos.push({ id: "flujo-anteriores", label: "Anteriores", hint: flujo.anterior ? "Ya está aquí" : "Al cerrar", state: flujo.anterior ? "done" : "pending" });
   return pasos;
