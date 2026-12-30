@@ -5,6 +5,13 @@
 
 
 
+- **2026-12-30 14:45 UTC · claude-code · hilo «Sucursales de Venteks»: elegir sucursal, segunda pasada.** SIN DESPLEGAR. Sin migraciones.
+  - `components/base/Selector` y `Flotante` (los usan 11 archivos: personal, medidas, cargos, multas, usuarios, filtros, ticket): en teléfono, la lista con buscador ocupa toda la pantalla con «Cerrar»; el `title` de una opción sale debajo de su nombre y también se busca. El ticket enseña así la dirección.
+  - Android: la hoja «¿Qué sucursal?» ya no cambia de alto al buscar y abre con el teclado; Tipo y Prioridad dicen qué pasa si no eliges. iOS: abre con el teclado.
+  - Apps: «Dar acceso al portal» salió de cada renglón y vive dentro de la sucursal (con cambios sin guardar no abre). En la lista solo sale la línea de las que ya tienen acceso.
+  - Las tres: la ciudad y el estado que se llaman igual van una sola vez.
+  - Verificado: tipos y 164 pruebas de web; en pantalla el ticket (390, 820, 1536) y otras tres listas: medidas, cargos y multas (390 y 1536); Android en emulador. iOS SIN COMPILAR hasta que corra GitHub.
+  - Capataz: SIN 10 (automático 2.5 y 0; a ojo, segundo revisor antes de esta pasada: iPhone 6, Android 4.5, web 4.5). Pendiente: lista de escritorio en tabla, mismo orden y textos del formulario en web y apps, encabezado que se pliegue al buscar, chat flotante encima de «Dar acceso», hoja de Android bajo la barra de estado y «CDP-####».
 - **2026-12-30 13:14 UTC · claude-code · revisión a ojo de RH, chat y ficha de proyecto.** SIN DESPLEGAR. Sin migraciones.
   - `components/ui/DataTable.module.scss` (todas las tablas, en teléfono): la tarjeta tiene tope de ancho. Antes un renglón que no se partía la ensanchaba y los datos y botones de la derecha quedaban fuera de la pantalla; se veía en RH.
   - `erp/hr/page.tsx`: puesto y correo en dos renglones en teléfono; en tableta vertical (768 a 1023) el número va junto al puesto y el contrato se ve en la ficha; en teléfono solo «Exportar Excel».

@@ -5,6 +5,7 @@ import {
   buscarSucursales,
   buscarTickets,
   cuandoCorto,
+  direccionDeSucursal,
   faltanFotos,
   hora12,
   ordenarTickets,
@@ -111,6 +112,11 @@ describe("visitas y tiempos", () => {
     expect(claves("iztacalco")).toEqual(["902"]);
     expect(claves(" ")).toHaveLength(4);
     expect(claves("nada")).toEqual([]);
+  });
+  it("la dirección no repite la ciudad cuando el estado se llama igual", () => {
+    expect(direccionDeSucursal({ direccion: "Reforma 1", ciudad: "Puebla", estado: "PUEBLA" })).toBe("Reforma 1, Puebla");
+    expect(direccionDeSucursal({ direccion: "Reforma 1", ciudad: "Apizaco", estado: "Tlaxcala" })).toBe("Reforma 1, Apizaco, Tlaxcala");
+    expect(direccionDeSucursal({ direccion: null, ciudad: null, estado: null })).toBe("");
   });
   it("dice qué foto falta", () => {
     const e = (momento: "ANTES" | "DESPUES") => ({ id: 1, momento, url: "/a", nota: null, creado: en(0) });

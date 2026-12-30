@@ -117,7 +117,7 @@ private struct HojaElegirSucursal: View {
         let halladas = ServiciosGestionRules.buscarSucursales(sucursales, consulta)
         NxSheet(title: "¿Qué sucursal?", size: .completa, onCancel: { dismiss() }) {
             VStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                NxSearchField(text: $consulta, placeholder: "Número o nombre")
+                NxSearchField(text: $consulta, placeholder: "Número o nombre", tomaFoco: true)
                 if halladas.isEmpty {
                     SinNada(texto: "Ninguna sucursal coincide con «\(consulta.trimmingCharacters(in: .whitespacesAndNewlines))».")
                 } else {
@@ -318,15 +318,18 @@ struct ClienteDeServicioForm: View {
 struct SucursalDeServicioForm: View {
     let clienteId: Int
     let existente: ServicioSucursalFicha?
+    /// Abre el acceso al portal de esta sucursal; `nil` si es nueva o quien la ve no administra accesos.
+    let onAcceso: (() -> Void)?
     let onHecho: (String) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @StateObject private var envio = EnvioDeHoja()
     @State private var f: ServicioSucursalBody
 
-    init(clienteId: Int, existente: ServicioSucursalFicha?, onHecho: @escaping (String) -> Void) {
+    init(clienteId: Int, existente: ServicioSucursalFicha?, onAcceso: (() -> Void)?, onHecho: @escaping (String) -> Void) {
         self.clienteId = clienteId
         self.existente = existente
+        self.onAcceso = onAcceso
         self.onHecho = onHecho
         _f = State(initialValue: existente.map(ServiciosGestionRules.sucursal) ?? ServicioSucursalBody())
     }
@@ -348,6 +351,17 @@ struct SucursalDeServicioForm: View {
                     .font(NxType.bodyMedium)
                     .tint(NxColors.brand)
                 NotaDeVentas(texto: "Apagada ya no se puede elegir al levantar un ticket y su acceso al portal se cierra. Lo anterior se conserva.")
+            }
+            if let existente, let onAcceso {
+                // Con cambios sin guardar no abre: esta hoja se cierra y se perderían.
+                let sinCambios = f == ServiciosGestionRules.sucursal(existente)
+                NxFormGroup {
+                    NxFila(
+                        titulo: ServiciosGestionRules.estadoDeAcceso(existente.acceso, ahora: NxClock.now),
+                        subtitulo: sinCambios ? "Toca para dar, cambiar o quitar el acceso." : "Guarda primero los cambios.",
+                        chevron: sinCambios, onClick: sinCambios && !envio.ocupado ? onAcceso : nil
+                    )
+                }
             }
         }
     }

@@ -103,7 +103,11 @@ struct ClienteServicioView: View {
         case .viatico: ViaticoDeServicioView(clienteId: clienteId, personas: personas, onHecho: guardado)
         case .estancia: EstanciaDeServicioView(clienteId: clienteId, personas: personas, onHecho: guardado)
         case .datos: ClienteDeServicioForm(existente: cliente, personas: personas) { _ in guardado("Datos guardados.") }
-        case .sucursal(let s): SucursalDeServicioForm(clienteId: clienteId, existente: s, onHecho: guardado)
+        case .sucursal(let s): 
+            SucursalDeServicioForm(
+                clienteId: clienteId, existente: s,
+                onAcceso: s != nil && cliente?.administraAccesos == true ? { hoja = .acceso(s) } : nil, onHecho: guardado
+            )
         case .acceso(let s):
             let acceso = s == nil ? cliente?.acceso : s?.acceso
             AccesoAlPortalView(
@@ -215,7 +219,7 @@ struct ClienteServicioView: View {
                 actionLabel: "Ver todas", onAction: { buscaSucursal = "" }
             )
         } else {
-            NxAgrupada(pie: "Toca una sucursal para corregirla.") {
+            NxAgrupada(pie: c.administraAccesos == true ? "Toca una sucursal para corregirla o darle acceso al portal." : "Toca una sucursal para corregirla.") {
                 ForEach(Array(halladas.prefix(topeSucursales).enumerated()), id: \.element.id) { i, s in
                     if i > 0 { NxAgrupadaDivisor() }
                     NxFila(
@@ -223,10 +227,9 @@ struct ClienteServicioView: View {
                         subtitulo: ServiciosGestionRules.datos(s), chevron: true, onClick: { hoja = .sucursal(s) },
                         trailing: { chipDeSucursal(s) }
                     )
-                    if c.administraAccesos == true {
-                        NxTextButton(
-                            s.acceso?.activo == true ? ServiciosGestionRules.estadoDeAcceso(s.acceso, ahora: NxClock.now) : "Dar acceso al portal"
-                        ) { hoja = .acceso(s) }
+                    // Solo si ya entra al portal: darlo de nuevo está dentro de la sucursal y no repetido en cada renglón.
+                    if c.administraAccesos == true, s.acceso?.activo == true {
+                        NxTextButton(ServiciosGestionRules.estadoDeAcceso(s.acceso, ahora: NxClock.now)) { hoja = .acceso(s) }
                         .padding(.leading, 4)
                     }
                 }

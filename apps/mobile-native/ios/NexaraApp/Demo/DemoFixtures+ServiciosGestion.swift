@@ -54,6 +54,7 @@ final class DemoServiciosGestion: @unchecked Sendable {
             fila["nombre"] = "\(lugares[i % lugares.count]) \(i + 1)"
             fila["direccion"] = "Calle \(i + 1) núm. \(i * 3 + 10)"
             fila["ciudad"] = i % 2 == 0 ? "Tlaxcala" : "Puebla"
+            fila["estado"] = i % 2 == 0 ? "Tlaxcala" : "Puebla"
             fila["activa"] = i != 7
             fila["abiertos"] = 0
             fila["tickets"] = 0

@@ -5,6 +5,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Search
@@ -20,8 +25,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import java.time.Instant
 import mx.nexara.mobile.nativeapp.data.api.ActividadAsignableDto
 import mx.nexara.mobile.nativeapp.data.api.ServicioClienteBody
 import mx.nexara.mobile.nativeapp.data.api.ServicioClienteDePanelDto
@@ -40,6 +50,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
@@ -95,7 +106,8 @@ internal fun CampoPersona(etiqueta: String, vacio: String, personas: List<Servic
 internal fun CampoDeLista(etiqueta: String, vacio: String, opciones: List<Pair<String, String>>, elegida: String?, conNada: Boolean, onElegir: (String?) -> Unit) {
     PickerField(
         label = etiqueta,
-        value = opciones.firstOrNull { it.first == elegida }?.second,
+        // Sin elegir también se lee qué va a pasar: el campo de Material solo enseña su nombre.
+        value = opciones.firstOrNull { it.first == elegida }?.second ?: vacio.takeIf { conNada },
         placeholder = vacio,
         options = opciones,
         optionText = { it.second },
@@ -137,26 +149,42 @@ private fun CampoSucursal(sucursales: List<ServicioSucursalFichaDto>, elegida: L
 private fun HojaElegirSucursal(sucursales: List<ServicioSucursalFichaDto>, elegida: Long?, onElegir: (Long?) -> Unit, onCerrar: () -> Unit) {
     var consulta by rememberSaveable { mutableStateOf("") }
     val halladas = remember(sucursales, consulta) { ServiciosGestionRules.buscarSucursales(sucursales, consulta) }
+    val foco = remember { FocusRequester() }
+    val teclado = LocalSoftwareKeyboardController.current
+    LaunchedEffect(Unit) { if (consulta.isEmpty()) runCatching { foco.requestFocus() } }
     var tope by remember(consulta) { mutableIntStateOf(ServiciosGestionRules.SUCURSALES_POR_TANDA) }
-    NxSheet(onDismiss = onCerrar, titulo = "¿Qué sucursal?", fraccionDeAlto = 0.92f) {
-        NxSearchField(value = consulta, onValueChange = { consulta = it }, placeholder = "Número o nombre")
-        if (halladas.isEmpty()) {
-            Nota("Ninguna sucursal coincide con «${consulta.trim()}».")
-        } else {
-            val visibles = halladas.take(tope)
-            NxGrupo {
-                visibles.forEachIndexed { i, s ->
-                    NxFila(
-                        principal = ServiciosGestionRules.nombre(s),
-                        secundario = ServiciosGestionRules.datos(s),
-                        fin = if (s.id == elegida) ({ Icon(Icons.Default.Check, contentDescription = "Elegida", tint = NxTheme.colors.brandText) }) else null,
-                        flecha = false,
-                        separador = i < visibles.lastIndex,
-                        onClick = { onElegir(s.id) },
-                    )
+    NxSheet(onDismiss = onCerrar, titulo = "¿Qué sucursal?", etiquetaCancelar = "Cancelar", desplazable = false) {
+        // El buscador se queda quieto arriba y la hoja no cambia de alto con lo que se encuentra.
+        NxSearchField(
+            value = consulta,
+            onValueChange = { consulta = it },
+            placeholder = "Número o nombre",
+            modifier = Modifier.padding(horizontal = NxMedidas.MargenLateral).padding(top = 16.dp, bottom = 12.dp).focusRequester(foco),
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { teclado?.hide() }),
+        )
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = NxMedidas.MargenLateral).padding(bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (halladas.isEmpty()) {
+                Nota("Ninguna sucursal coincide con «${consulta.trim()}».")
+            } else {
+                val visibles = halladas.take(tope)
+                NxGrupo {
+                    visibles.forEachIndexed { i, s ->
+                        NxFila(
+                            principal = ServiciosGestionRules.nombre(s),
+                            secundario = ServiciosGestionRules.datos(s),
+                            fin = if (s.id == elegida) ({ Icon(Icons.Default.Check, contentDescription = "Elegida", tint = NxTheme.colors.brandText) }) else null,
+                            flecha = false,
+                            separador = i < visibles.lastIndex,
+                            onClick = { onElegir(s.id) },
+                        )
+                    }
                 }
+                if (halladas.size > tope) VerMasSucursales(halladas.size - tope) { tope += ServiciosGestionRules.SUCURSALES_POR_TANDA }
             }
-            if (halladas.size > tope) VerMasSucursales(halladas.size - tope) { tope += ServiciosGestionRules.SUCURSALES_POR_TANDA }
         }
     }
 }
@@ -295,9 +323,12 @@ internal fun HojaSucursal(
     ocupado: Boolean,
     error: String?,
     onCerrar: () -> Unit,
+    /** Abre el acceso al portal de esta sucursal; `null` si es nueva o quien la ve no administra accesos. */
+    onAcceso: (() -> Unit)? = null,
     onEnviar: (ServicioSucursalBody) -> Unit,
 ) {
-    var f by remember { mutableStateOf(sucursal?.let(ServiciosGestionRules::sucursal) ?: ServicioSucursalBody("", "", "", "", "", "", "")) }
+    val inicial = remember { sucursal?.let(ServiciosGestionRules::sucursal) ?: ServicioSucursalBody("", "", "", "", "", "", "") }
+    var f by remember { mutableStateOf(inicial) }
     HojaDeForma(
         titulo = if (sucursal == null) "Nueva sucursal" else "Corregir sucursal",
         accion = if (sucursal == null) "Agregar sucursal" else "Guardar",
@@ -319,6 +350,19 @@ internal fun HojaSucursal(
                 "Con servicio", f.activa != false, { f = f.copy(activa = it) },
                 detalle = "Apagada ya no se puede elegir al levantar un ticket y su acceso al portal se cierra. Lo anterior se conserva.",
             )
+            if (onAcceso != null) {
+                // Con cambios sin guardar no abre: esta hoja se cierra y se perderían.
+                val sinCambios = f == inicial
+                NxGrupo {
+                    NxFila(
+                        principal = ServiciosGestionRules.estadoDeAcceso(sucursal.acceso, remember { Instant.now() }),
+                        secundario = if (sinCambios) "Toca para dar, cambiar o quitar el acceso." else "Guarda primero los cambios.",
+                        negrita = false,
+                        separador = false,
+                        onClick = onAcceso.takeIf { sinCambios && !ocupado },
+                    )
+                }
+            }
         }
     }
 }

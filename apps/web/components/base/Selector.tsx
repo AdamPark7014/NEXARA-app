@@ -6,7 +6,7 @@ import type { ControlSize } from "./campos";
 import { Flotante } from "./Flotante";
 import s from "./selector.module.css";
 
-type Opcion = { value: string; label: string; disabled: boolean; grupo: string | null };
+type Opcion = { value: string; label: string; detalle: string; disabled: boolean; grupo: string | null };
 
 const texto = (n: ReactNode): string =>
   Children.toArray(n)
@@ -16,12 +16,12 @@ const texto = (n: ReactNode): string =>
 /** Lee `<option>` y `<optgroup>`: el selector se usa igual que un `<select>`. */
 function leerOpciones(hijos: ReactNode, grupo: string | null = null): Opcion[] {
   return Children.toArray(hijos).flatMap((h) => {
-    if (!isValidElement<{ value?: string | number; label?: string; disabled?: boolean; children?: ReactNode }>(h)) return [];
+    if (!isValidElement<{ value?: string | number; label?: string; title?: string; disabled?: boolean; children?: ReactNode }>(h)) return [];
     if (h.type === Fragment) return leerOpciones(h.props.children, grupo);
     if (h.type === "optgroup") return leerOpciones(h.props.children, h.props.label ?? null);
     if (h.type !== "option") return [];
     const label = texto(h.props.children);
-    return [{ value: String(h.props.value ?? label), label, disabled: Boolean(h.props.disabled), grupo }];
+    return [{ value: String(h.props.value ?? label), label, detalle: h.props.title ?? "", disabled: Boolean(h.props.disabled), grupo }];
   });
 }
 
@@ -52,7 +52,7 @@ export type SelectorProps = {
 /**
  * Selector de NEXARA: la lista se pinta con el sistema (claro y oscuro) en vez de con la del navegador. Teclado como en
  * un `<select>`: flechas, Inicio, Fin, Enter, Escape y escribir las primeras letras. Con muchas opciones trae buscador
- * y en el teléfono sube como hoja.
+ * y en el teléfono sube como hoja. El `title` de una opción sale debajo de su nombre y también se busca.
  */
 export function Selector({
   value,
@@ -82,7 +82,7 @@ export function Selector({
   const actual = opciones.find((o) => o.value === String(value)) ?? null;
   const visibles = useMemo(() => {
     const q = plano(busca.trim());
-    return q ? opciones.filter((o) => plano(`${o.label} ${o.grupo ?? ""}`).includes(q)) : opciones;
+    return q ? opciones.filter((o) => plano(`${o.label} ${o.detalle} ${o.grupo ?? ""}`).includes(q)) : opciones;
   }, [opciones, busca]);
 
   const abrir = () => {
@@ -199,25 +199,31 @@ export function Selector({
         <input className={s.valida} tabIndex={-1} aria-hidden="true" required value={actual?.value ?? ""} onChange={() => undefined} onFocus={() => boton.current?.focus()} />
       ) : null}
       {abierto ? (
-        <Flotante ancla={boton} onCerrar={() => cerrar(false)}>
+        <Flotante ancla={boton} onCerrar={() => cerrar(false)} completa={conBuscador}>
           {conBuscador ? (
-            <input
-              ref={buscador}
-              className={s.buscador}
-              value={busca}
-              placeholder="Buscar"
-              aria-label="Buscar en la lista"
-              role="combobox"
-              aria-expanded="true"
-              aria-controls={listaId}
-              aria-activedescendant={activoId}
-              autoComplete="off"
-              onChange={(e) => {
-                setBusca(e.target.value);
-                setActivo(0);
-              }}
-              onKeyDown={alTeclear}
-            />
+            <div className={s.cabeza}>
+              <input
+                ref={buscador}
+                className={s.buscador}
+                value={busca}
+                placeholder="Buscar"
+                aria-label="Buscar en la lista"
+                role="combobox"
+                aria-expanded="true"
+                aria-controls={listaId}
+                aria-activedescendant={activoId}
+                autoComplete="off"
+                onChange={(e) => {
+                  setBusca(e.target.value);
+                  setActivo(0);
+                }}
+                onKeyDown={alTeclear}
+              />
+              {/* Solo en el teléfono: ahí la hoja tapa todo y no hay dónde tocar fuera. */}
+              <button type="button" className={s.cerrar} onClick={() => cerrar()}>
+                Cerrar
+              </button>
+            </div>
           ) : null}
           <ul ref={lista} id={listaId} role="listbox" aria-label={aria["aria-label"] ?? "Opciones"} className={s.lista}>
             {visibles.map((o, i) => {
@@ -243,7 +249,10 @@ export function Selector({
                     onMouseMove={() => i !== activo && !o.disabled && setActivo(i)}
                     onClick={() => elegir(o)}
                   >
-                    <span>{o.label}</span>
+                    <span>
+                      {o.label}
+                      {o.detalle ? <small className={s.detalle}>{o.detalle}</small> : null}
+                    </span>
                     {o.value === String(value) ? (
                       <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                         <path d="M3.5 8.4l3 3 6-6.6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />

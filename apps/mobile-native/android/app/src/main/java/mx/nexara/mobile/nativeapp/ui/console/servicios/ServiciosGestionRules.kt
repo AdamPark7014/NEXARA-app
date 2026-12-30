@@ -274,9 +274,9 @@ object ServiciosGestionRules {
         contactoNombre = s.contactoNombre.orEmpty(), contactoTelefono = s.contactoTelefono.orEmpty(), activa = s.activa,
     )
 
-    /** «Av. Reforma 1520, Puebla · Ana · 222 123 4567». */
+    /** «Av. Reforma 1520, Puebla · Ana · 222 123 4567». La ciudad y el estado que se llaman igual van una sola vez. */
     fun datos(s: ServicioSucursalFichaDto): String = listOf(
-        listOf(s.direccion, s.ciudad, s.estado).mapNotNull { it?.trim()?.ifEmpty { null } }.joinToString(", ").ifEmpty { "Sin dirección" },
+        listOf(s.direccion, s.ciudad, s.estado.takeIf { llano(it.orEmpty()).trim() != llano(s.ciudad.orEmpty()).trim() }).mapNotNull { it?.trim()?.ifEmpty { null } }.joinToString(", ").ifEmpty { "Sin dirección" },
         s.contactoNombre, s.contactoTelefono,
     ).mapNotNull { it?.trim()?.ifEmpty { null } }.joinToString(" · ")
 

@@ -193,7 +193,10 @@ internal fun ClienteServicioScreen(
     if (c == null) return
     val sucursal = c.sucursales.orEmpty().firstOrNull { it.id == sucursalId }
     when (hoja) {
-        "sucursal" -> HojaSucursal(sucursal, state.ocupado, state.errorHoja, cerrar) { vm.sucursal(sucursal?.id, it, cerrar) }
+        "sucursal" -> HojaSucursal(
+            sucursal, state.ocupado, state.errorHoja, cerrar,
+            onAcceso = sucursal?.id?.takeIf { c.administraAccesos }?.let { id -> { abrirHoja("acceso", id) } },
+        ) { vm.sucursal(sucursal?.id, it, cerrar) }
         "viatico" -> HojaViatico(personas, state.ocupado, state.errorHoja, cerrar) { quien, categoria, monto, motivo, actividadId ->
             vm.viatico(quien, categoria, monto, motivo, actividadId, cerrar)
         }
@@ -232,7 +235,7 @@ private fun Sucursales(c: ServicioClienteFichaDto, onNueva: () -> Unit, onCorreg
         }
         if (halladas.isEmpty()) {
             NxEmptyState(title = "Ninguna sucursal coincide", subtitle = "Prueba con su número o parte del nombre.", actionLabel = "Ver todas", onAction = { consulta = "" }, icon = IconosModulo.Servicios)
-        } else NxGrupo(pie = "Toca una sucursal para corregirla.") {
+        } else NxGrupo(pie = if (c.administraAccesos) "Toca una sucursal para corregirla o darle acceso al portal." else "Toca una sucursal para corregirla.") {
             visibles.forEachIndexed { i, s ->
                 NxFila(
                     principal = ServiciosGestionRules.nombre(s),
@@ -244,9 +247,10 @@ private fun Sucursales(c: ServicioClienteFichaDto, onNueva: () -> Unit, onCorreg
                     },
                     separador = i < visibles.lastIndex,
                     onClick = { onCorregir(s.id) },
-                    extra = if (!c.administraAccesos) null else ({
+                    // Solo si ya entra al portal: darlo de nuevo está dentro de la sucursal y no repetido en cada renglón.
+                    extra = if (!c.administraAccesos || s.acceso?.activo != true) null else ({
                         NxTextButton(
-                            text = if (s.acceso?.activo == true) ServiciosGestionRules.estadoDeAcceso(s.acceso, ahora) else "Dar acceso al portal",
+                            text = ServiciosGestionRules.estadoDeAcceso(s.acceso, ahora),
                             onClick = { onAcceso(s.id) },
                             // El texto alineado con el nombre: el botón trae su propio margen.
                             modifier = Modifier.offset(x = (-14).dp),

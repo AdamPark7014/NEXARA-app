@@ -38,20 +38,26 @@
   font-size: var(--ui-text-base);
 }
 
+.cabeza { flex: none; display: flex; align-items: center; border-bottom: 1px solid var(--ui-border); }
+.cabeza:focus-within { border-bottom-color: var(--ui-brand); }
+
 .buscador {
-  flex: none;
+  flex: 1;
+  min-width: 0;
   box-sizing: border-box;
-  width: 100%;
   height: 40px;
   padding: 0 12px;
   border: 0;
-  border-bottom: 1px solid var(--ui-border);
   background: transparent;
   color: inherit;
   font: inherit;
   outline: none;
 }
 .buscador::placeholder { color: var(--ui-fg-3); }
+/* El foco se ve en el filo de la cabeza: el anillo salía cortado por el panel. */
+.buscador:focus-visible { outline: none; box-shadow: none; }
+
+.cerrar { display: none; }
 
 .lista {
   flex: 1 1 auto;
@@ -84,6 +90,7 @@
 }
 .opcion > span { min-width: 0; overflow-wrap: anywhere; }
 .opcion svg { flex: none; }
+.detalle { display: block; color: var(--ui-fg-3); font-size: 13px; font-weight: 400; }
 .opcion[data-activa="true"] { background: var(--ui-hover); }
 .opcion[aria-selected="true"] { color: var(--ui-brand-text); font-weight: 600; }
 .opcion[aria-disabled="true"] { color: var(--ui-fg-4); cursor: not-allowed; }
@@ -170,5 +177,26 @@
     padding-bottom: env(safe-area-inset-bottom);
     border-width: 1px 0 0;
     border-radius: 16px 16px 0 0;
+  }
+  .completa {
+    inset: 0;
+    max-height: none;
+    padding-top: env(safe-area-inset-top);
+    border: 0;
+    border-radius: 0;
+  }
+  .completa .cabeza { min-height: 56px; }
+  .completa .cerrar {
+    display: block;
+    flex: none;
+    min-width: 44px;
+    height: 48px;
+    padding: 0 16px;
+    border: 0;
+    background: transparent;
+    color: var(--ui-brand-text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
   }
 }

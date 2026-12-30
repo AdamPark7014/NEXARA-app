@@ -320,9 +320,10 @@ enum ServiciosGestionRules {
         )
     }
 
-    /// «Av. Reforma 1520, Puebla · Ana · 222 123 4567».
+    /// «Av. Reforma 1520, Puebla · Ana · 222 123 4567». La ciudad y el estado que se llaman igual van una sola vez.
     static func datos(_ s: ServicioSucursalFicha) -> String {
-        let lugar = [s.direccion, s.ciudad, s.estado].compactMap { $0?.nilSiVacio }.joined(separator: ", ")
+        let estado: String? = llano(s.estado ?? "") == llano(s.ciudad ?? "") ? nil : s.estado
+        let lugar = [s.direccion, s.ciudad, estado].compactMap { $0?.nilSiVacio }.joined(separator: ", ")
         return [lugar.isEmpty ? "Sin dirección" : lugar, s.contactoNombre?.nilSiVacio, s.contactoTelefono?.nilSiVacio]
             .compactMap { $0 }.joined(separator: " · ")
     }

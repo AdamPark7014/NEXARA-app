@@ -17,6 +17,7 @@ import {
   type ClienteFicha,
   type ClienteFila,
 } from "@/lib/servicios-api";
+import { direccionDeSucursal } from "@/lib/servicios-tickets";
 import s from "./ficha.module.css";
 
 const VACIO = { sucursalId: "", titulo: "", descripcion: "", categoria: "", prioridad: "", atiendeId: "" };
@@ -131,7 +132,7 @@ export default function NuevoTicket({
             <Selector {...poner("sucursalId")}>
               <option value="">Elige la sucursal</option>
               {activas.map((x) => (
-                <option key={x.id} value={x.id}>
+                <option key={x.id} value={x.id} title={direccionDeSucursal(x)}>
                   {x.clave ? `${x.clave} · ` : ""}
                   {x.nombre}
                 </option>

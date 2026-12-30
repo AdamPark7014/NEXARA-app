@@ -49,7 +49,7 @@ import NuevoTicket from "../_ficha/NuevoTicket";
 import s from "../servicios.module.css";
 import ElegirActividad, { type ActividadElegida } from "@/components/asignar/ElegirActividad";
 import { puedeBorrarDefinitivo } from "@/lib/borrado-definitivo";
-import { SUCURSALES_POR_TANDA, buscarSucursales, ordenarTickets } from "@/lib/servicios-tickets";
+import { SUCURSALES_POR_TANDA, buscarSucursales, direccionDeSucursal, ordenarTickets } from "@/lib/servicios-tickets";
 
 type Pestana = "tickets" | "sucursales" | "viaticos" | "caja" | "datos";
 const PESTANAS: Array<{ id: Pestana; label: string }> = [
@@ -294,7 +294,7 @@ export default function FichaClienteServicio() {
                           {!su.activa ? <> <Badge tone="neutral">Inactiva</Badge></> : null}
                         </div>
                         <div className={s.direccion}>
-                          {[su.direccion, su.ciudad, su.estado].filter(Boolean).join(", ") || "Sin dirección"}
+                          {direccionDeSucursal(su) || "Sin dirección"}
                           {su.contactoNombre ? ` · ${su.contactoNombre}` : ""}
                           {su.contactoTelefono ? ` · ${su.contactoTelefono}` : ""}
                         </div>

@@ -27,6 +27,24 @@ function Prueba({ onCambio, opciones = ["Planta", "Temporal", "Honorarios"] }: {
 }
 
 describe("Selector", () => {
+  it("con buscador, el detalle de la opción se ve, se busca y no entra al campo; «Cerrar» no cambia nada", () => {
+    const cambio = vi.fn();
+    render(
+      <Selector aria-label="Sucursal" value="a" onChange={(e) => cambio(e.target.value)} buscar>
+        <option value="a" title="Reforma 1">Centro</option>
+        <option value="b" title="Juárez 9">Norte</option>
+      </Selector>,
+    );
+    const control = screen.getByLabelText("Sucursal");
+    expect(control.textContent).toBe("Centro");
+    fireEvent.click(control);
+    fireEvent.change(screen.getByLabelText("Buscar en la lista"), { target: { value: "juarez" } });
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["NorteJuárez 9"]);
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar" }));
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(cambio).not.toHaveBeenCalled();
+  });
+
   it("se encuentra por su etiqueta, abre su lista y elige con el ratón", () => {
     const cambio = vi.fn();
     render(<Prueba onCambio={cambio} />);

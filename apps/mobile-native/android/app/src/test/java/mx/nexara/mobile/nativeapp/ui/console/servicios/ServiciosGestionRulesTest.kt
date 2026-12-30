@@ -169,6 +169,8 @@ class ServiciosGestionRulesTest {
         assertEquals("Paso nuevo", r.evento("PASO_NUEVO", null))
         assertEquals("ayer 09:05", r.cuando("2026-12-23T15:05:00Z", ahora))
         assertEquals("Sin dirección", r.datos(ServicioSucursalFichaDto(id = 1, direccion = " ")))
+        assertEquals("Reforma 1, Puebla", r.datos(ServicioSucursalFichaDto(id = 1, direccion = "Reforma 1", ciudad = "Puebla", estado = "PUEBLA")))
+        assertEquals("Reforma 1, Apizaco, Tlaxcala", r.datos(ServicioSucursalFichaDto(id = 1, direccion = "Reforma 1", ciudad = "Apizaco", estado = "Tlaxcala")))
         assertEquals("Reforma 1, Puebla · Ana", r.datos(ServicioSucursalFichaDto(id = 1, direccion = "Reforma 1", ciudad = "Puebla", contactoNombre = "Ana")))
     }
 

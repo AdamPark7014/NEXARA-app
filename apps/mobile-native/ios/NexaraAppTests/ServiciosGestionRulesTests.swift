@@ -149,6 +149,7 @@ final class ServiciosGestionRulesTests: XCTestCase {
         XCTAssertEqual(R.evento("PASO_NUEVO", detalle: nil), "Paso nuevo")
         XCTAssertEqual(R.cuando("2026-12-23T15:05:00Z", ahora: ahora), "ayer 09:05")
         XCTAssertEqual(R.datos(ServicioSucursalFicha(id: 1, direccion: " ")), "Sin dirección")
+        XCTAssertEqual(R.datos(ServicioSucursalFicha(id: 1, direccion: "Reforma 1", ciudad: "Puebla", estado: "PUEBLA")), "Reforma 1, Puebla")
         XCTAssertEqual(R.datos(ServicioSucursalFicha(id: 1, direccion: "Reforma 1", ciudad: "Puebla", contactoNombre: "Ana")), "Reforma 1, Puebla · Ana")
     }
 

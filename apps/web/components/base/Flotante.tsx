@@ -15,12 +15,15 @@ export function Flotante({
   ancla,
   onCerrar,
   ancho,
+  completa,
   children,
 }: {
   ancla: RefObject<HTMLElement | null>;
   onCerrar: () => void;
   /** Ancho fijo; sin él, el del control (mínimo 200 px). */
   ancho?: number;
+  /** En el teléfono ocupa toda la pantalla: lo que lleva buscador, para que el teclado no lo tape. */
+  completa?: boolean;
   children: ReactNode;
 }) {
   const panel = useRef<HTMLDivElement>(null);
@@ -73,7 +76,7 @@ export function Flotante({
     <>
       <div className={s.velo} aria-hidden="true" onClick={() => cerrar.current()} />
       {/* Los clics de aquí no son del formulario ni del renglón que abrió el panel. */}
-      <div ref={panel} className={s.flotante} style={estilo} onClick={(e) => e.stopPropagation()}>
+      <div ref={panel} className={completa ? `${s.flotante} ${s.completa}` : s.flotante} style={estilo} onClick={(e) => e.stopPropagation()}>
         {children}
       </div>
     </>,
