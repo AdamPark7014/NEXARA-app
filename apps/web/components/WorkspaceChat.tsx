@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { type Socket } from "socket.io-client";
 import { buildApiUrl, getSocketBaseUrl } from "@/lib/api-base";
 import { useAnchoMenorQue } from "@/lib/use-ancho-menor";
+import { siguePegadoAlFinal } from "./chat/seguir-final";
 import styles from "./chat/chat-v2.module.css";
 import { createRealtimeSocket } from '@/lib/realtime-socket';
 import { type MentionTextareaHandle } from "./chat/MentionTextarea";
@@ -246,6 +247,7 @@ export default function WorkspaceChat({
   const applyDeletedRef = useRef<(payload: DeletedPayload) => void>(() => {});
   const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const nearBottomRef = useRef(true);
+  const topAnteriorRef = useRef(0);
   const draftsRef = useRef<Record<number, string>>(loadJson<Record<number, string>>(DRAFTS_KEY, {}));
   const mutedIdsRef = useRef<Set<number>>(new Set());
   const audioCtxRef = useRef<AudioContext | null>(null);
@@ -1808,7 +1810,8 @@ export default function WorkspaceChat({
     const el = messagesRef.current;
     if (!el) return;
     const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
-    nearBottomRef.current = distance < 80;
+    nearBottomRef.current = siguePegadoAlFinal({ pegado: nearBottomRef.current, topAntes: topAnteriorRef.current, top: el.scrollTop, distancia: distance });
+    topAnteriorRef.current = el.scrollTop;
     if (nearBottomRef.current) setShowJump(false);
   };
 
