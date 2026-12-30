@@ -405,7 +405,7 @@ object InicioRules {
         val pasos = pasosQueFaltan(a)
         if (pasos.isEmpty() || hechos >= total) return null
         val lista = if (pasos.size == 1) pasos[0] else "${pasos.dropLast(1).joinToString(", ")} y ${pasos.last()}"
-        return "Faltan ${total - hechos} de $total pasos: $lista."
+        return "${if (total - hechos == 1) "Falta" else "Faltan"} ${total - hechos} de $total pasos: $lista."
     }
 
     /**

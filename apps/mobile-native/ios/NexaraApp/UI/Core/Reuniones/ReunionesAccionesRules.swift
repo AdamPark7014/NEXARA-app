@@ -515,7 +515,7 @@ enum GrabacionReglas {
         let min = minutosQueFaltan(ms: ms)
         return min == 0
             ? "Se acaba el tiempo: la junta se concluye en unos segundos."
-            : "Faltan \(min) min para el tope de 3 horas; después se concluye sola."
+            : "\(min == 1 ? "Falta" : "Faltan") \(min) min para el tope de 3 horas; después se concluye sola."
     }
 
     /// Cinco segundos seguidos con el micrófono en cero = no se está oyendo nada.

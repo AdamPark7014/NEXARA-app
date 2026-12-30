@@ -3,10 +3,10 @@ package mx.nexara.mobile.nativeapp.ui.console.screens
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountTree
-import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.Feedback
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -577,7 +577,7 @@ fun MyProfileScreen(
                         PerfilTileUi("Vacaciones y permisos", "Pide días o salir antes", Icons.Outlined.CalendarMonth, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.REUNIONES.key, oscuro), onClick = it)
                     },
                     onOpenIncidencias?.takeIf { !user.isClient && !user.isBranchUser }?.let {
-                        PerfilTileUi("Mis incidencias", "Lo registrado a tu nombre y tu versión", Icons.Outlined.Badge, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.USUARIOS.key, oscuro), onClick = it)
+                        PerfilTileUi("Mis incidencias", "Lo registrado a tu nombre y tu versión", Icons.Outlined.Feedback, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.USUARIOS.key, oscuro), onClick = it)
                     },
                     onOpenMiGente?.takeIf { puedeDarDeAlta }?.let {
                         PerfilTileUi("Mi gente", "Da de alta y corrige a quien te reporta", mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.Usuarios, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.USUARIOS.key, oscuro), onClick = it)

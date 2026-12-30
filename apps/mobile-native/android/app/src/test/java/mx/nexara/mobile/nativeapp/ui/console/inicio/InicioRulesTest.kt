@@ -325,7 +325,7 @@ class InicioRulesTest {
 
     @Test fun `con un solo paso pendiente el motivo va en singular de lista y sin motivo se habilita`() {
         val casi = act(1, estatus = "En Proceso", evidenceStatus = CoreActivityRules.STEP_EXIT, enCurso = true)
-        assertEquals("Faltan 1 de 4 pasos: foto de salida.", InicioRules.motivoNoTerminar(casi))
+        assertEquals("Falta 1 de 4 pasos: foto de salida.", InicioRules.motivoNoTerminar(casi))
         // Sin saber en qué paso va, o con todo hecho, no se inventa un motivo.
         assertNull(InicioRules.motivoNoTerminar(act(1, estatus = "En Proceso", evidenceStatus = null)))
         assertNull(InicioRules.motivoNoTerminar(act(1, estatus = "En Proceso", evidenceStatus = CoreActivityRules.STEP_COMPLETED)))

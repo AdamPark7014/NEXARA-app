@@ -257,7 +257,7 @@ struct MyProfileView: View {
                     id: "incidencias",
                     titulo: "Mis incidencias",
                     subtitulo: "Lo registrado a tu nombre y tu versión",
-                    simbolo: "person.text.rectangle",
+                    simbolo: "exclamationmark.bubble.fill",
                     tinta: PerfilTintas.datos,
                     destino: .incidencias,
                     identificador: "perfil-acceso-incidencias"
@@ -284,7 +284,7 @@ struct MyProfileView: View {
                     id: "organigrama",
                     titulo: "Organigrama",
                     subtitulo: "Quién reporta a quién",
-                    simbolo: "person.3.fill",
+                    simbolo: "point.3.connected.trianglepath.dotted",
                     tinta: PerfilTintas.datos,
                     destino: .organigrama,
                     identificador: "perfil-acceso-organigrama"

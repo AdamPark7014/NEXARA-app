@@ -30,7 +30,7 @@ object GrabacionRules {
         if (falta > AVISO_ANTES_MS) return null
         val min = ((falta + 59_999L) / 60_000L).coerceAtLeast(0L)
         return if (min <= 0) "Se acaba el tiempo: la junta se concluye en unos segundos."
-        else "Faltan ${if (min == 1L) "1 min" else "$min min"} para el tope de 3 horas; después se concluye sola."
+        else "${if (min == 1L) "Falta 1 min" else "Faltan $min min"} para el tope de 3 horas; después se concluye sola."
     }
 
     /**

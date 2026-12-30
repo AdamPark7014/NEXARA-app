@@ -280,7 +280,7 @@ struct EvidenceCaptureFlowView: View {
                     label: "Tomar foto · \(tomadas) de \(photoRequired)",
                     enabled: !busy && fotosEnviando == 0 && tomadas < Self.maxEvidencePhotos,
                     systemImage: "camera.fill",
-                    hint: "Faltan \(faltan) foto\(faltan == 1 ? "" : "s") para seguir.",
+                    hint: faltan == 1 ? "Falta 1 foto para seguir." : "Faltan \(faltan) fotos para seguir.",
                     onPrimary: tomarFoto,
                     secondaryLabel: "Adjuntar",
                     onSecondary: {
@@ -553,7 +553,7 @@ struct EvidenceCaptureFlowView: View {
                 Text("Fotos por campo").font(NxType.titleSmall)
                 Spacer()
                 CoreChip(
-                    text: faltan == 0 ? "Completo" : "Faltan \(faltan)",
+                    text: faltan == 0 ? "Completo" : faltan == 1 ? "Falta 1" : "Faltan \(faltan)",
                     color: faltan == 0 ? NxColors.successText : NxColors.warningText
                 )
             }
@@ -583,7 +583,7 @@ struct EvidenceCaptureFlowView: View {
                         CoreChip(text: "Listo", color: NxColors.successText)
                     } else {
                         CoreChip(
-                            text: "Faltan \(CoreEvidence.missingMomentos(of: campo).count)",
+                            text: CoreEvidence.missingMomentos(of: campo).count == 1 ? "Falta 1" : "Faltan \(CoreEvidence.missingMomentos(of: campo).count)",
                             color: NxColors.warningText
                         )
                     }

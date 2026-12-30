@@ -878,7 +878,7 @@ fun EvidenceCaptureFlow(
                 label = "Tomar foto · ${drafts.size} de $photoRequired",
                 enabled = !busy && drafts.size < MAX_EVIDENCE_PHOTOS,
                 icon = NxGlyph.PHOTO.icon,
-                hint = "Faltan ${photoRequired - drafts.size} foto${if (photoRequired - drafts.size == 1) "" else "s"} para seguir.",
+                hint = (photoRequired - drafts.size).let { if (it == 1) "Falta 1 foto para seguir." else "Faltan $it fotos para seguir." },
                 onPrimary = {
                     success = null
                     error = null
@@ -1737,7 +1737,7 @@ private fun CamposEvidenciaCard(
                         modifier = Modifier.weight(1f),
                     )
                     NxStatusChip(
-                        if (listo) "Listo" else "Faltan ${CoreActivityRules.momentosPendientes(campo).size}",
+                        if (listo) "Listo" else CoreActivityRules.momentosPendientes(campo).size.let { if (it == 1) "Falta 1" else "Faltan $it" },
                         if (listo) NxTone.Success else NxTone.Warning,
                     )
                 }

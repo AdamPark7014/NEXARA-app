@@ -12,7 +12,7 @@ final class GrabacionReunionTests: XCTestCase {
     func testAvisaCuandoFaltaPocoParaElTope() {
         XCTAssertNil(GrabacionReglas.avisoDeTope(ms: 60_000))
         XCTAssertEqual(GrabacionReglas.avisoDeTope(ms: GrabacionReglas.maxMs - 8 * 60_000), "Faltan 8 min para el tope de 3 horas; después se concluye sola.")
-        XCTAssertEqual(GrabacionReglas.avisoDeTope(ms: GrabacionReglas.maxMs - 30_000), "Faltan 1 min para el tope de 3 horas; después se concluye sola.")
+        XCTAssertEqual(GrabacionReglas.avisoDeTope(ms: GrabacionReglas.maxMs - 30_000), "Falta 1 min para el tope de 3 horas; después se concluye sola.")
         XCTAssertEqual(GrabacionReglas.avisoDeTope(ms: GrabacionReglas.maxMs), "Se acaba el tiempo: la junta se concluye en unos segundos.")
     }
 

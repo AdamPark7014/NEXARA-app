@@ -116,7 +116,7 @@ object ActivityDockRules {
                 porCampos -> CoreActivityRules.camposBloqueoSalida(campos)
                     ?: "Ya documentaste todos los campos: sigue al siguiente paso."
                 escritorio -> if (conEvidencia) "Ya está tu evidencia: sigue al siguiente paso." else "Un archivo de lo que hiciste o una foto."
-                faltan > 0 -> "Faltan $faltan foto${if (faltan == 1) "" else "s"} para seguir."
+                faltan > 0 -> if (faltan == 1) "Falta 1 foto para seguir." else "Faltan $faltan fotos para seguir."
                 else -> "Ya tienes las fotos: envíalas para seguir."
             }
             CoreActivityRules.STEP_EXIT ->

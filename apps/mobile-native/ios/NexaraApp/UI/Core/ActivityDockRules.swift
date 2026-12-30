@@ -166,7 +166,7 @@ enum ActivityDockRules {
             } else if escritorio {
                 hint = conEvidencia ? "Ya está tu evidencia: sigue al siguiente paso." : "Un archivo de lo que hiciste o una foto."
             } else if faltan > 0 {
-                hint = "Faltan \(faltan) foto\(faltan == 1 ? "" : "s") para seguir."
+                hint = faltan == 1 ? "Falta 1 foto para seguir." : "Faltan \(faltan) fotos para seguir."
             } else {
                 hint = "Ya tienes las fotos: envíalas para seguir."
             }
