@@ -75,6 +75,13 @@ describe('semáforo por el reloj', () => {
     ).toBe('verde');
   });
 
+  it('una corta no nace «Por vencer»: avisa a la mitad de su rato', () => {
+    const corta = (pasados: number) =>
+      evaluarSemaforo({ fechaInicio: hace(pasados), inicioRealAt: hace(pasados), fechaMaxima: en(30 - pasados), estatus: 'En Proceso', ahora: AHORA });
+    expect(corta(1).semaforo).toBe('verde');
+    expect(etiquetaSemaforo(corta(16))).toBe('Por vencer · 14 min');
+  });
+
   it('naranja solo cuando faltan 30 min o menos', () => {
     const inicio = evaluarSemaforo({ fechaInicio: en(12), estatus: 'Pendiente', ahora: AHORA });
     expect(inicio.semaforo).toBe('amarillo');

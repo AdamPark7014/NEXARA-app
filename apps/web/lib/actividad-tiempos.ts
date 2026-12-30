@@ -31,6 +31,15 @@ export const PRIORIDAD_UI: Record<Prioridad, { label: string; color: string; hin
  */
 export const UMBRAL_POR_VENCER_MIN = 30;
 
+/**
+ * Con cuántos minutos se avisa que se acaba el plazo: los de siempre o, en una actividad corta, la mitad de su rato.
+ * Una de 30 minutos salía «Por vencer» desde el minuto cero.
+ */
+function umbralDelTope(inicio: Date | null, tope: Date): number {
+  const dura = inicio ? minutosEntre(inicio, tope) : 0;
+  return dura > 0 ? Math.min(UMBRAL_POR_VENCER_MIN, Math.floor(dura / 2)) : UMBRAL_POR_VENCER_MIN;
+}
+
 export const SEMAFORO_UI: Record<Semaforo, { label: string; color: string }> = {
   rojo: { label: "Atrasada", color: "#dc2626" },
   amarillo: { label: "Por vencer", color: "#d97706" },
@@ -150,7 +159,7 @@ export function evaluarSemaforoActividad(params: {
   }
   if (tope && tope.getTime() >= ahora.getTime()) {
     const falta = minutosEntre(ahora, tope);
-    if (falta <= UMBRAL_POR_VENCER_MIN) porVencer.push({ motivo: "tope", minutos: falta });
+    if (falta <= umbralDelTope(inicio, tope)) porVencer.push({ motivo: "tope", minutos: falta });
   }
   if (porVencer.length) {
     const pronto = porVencer.reduce((a, b) => (b.minutos < a.minutos ? b : a));

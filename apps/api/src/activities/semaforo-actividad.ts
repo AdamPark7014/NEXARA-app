@@ -9,7 +9,7 @@
  *   trabajado del que se planeó (`minutosPlan`/`minutosReales`; en una actividad
  *   de varios días el plan es de una jornada y no cuenta para esto).
  * - Naranja («Por vencer» si falta el tope, «Atención» si falta la hora de inicio):
- *   faltan `UMBRAL_POR_VENCER_MIN` minutos o menos para ese instante, y todavía no es roja.
+ *   faltan `UMBRAL_POR_VENCER_MIN` minutos o menos (en una actividad corta, la mitad de su rato) para ese instante, y todavía no es roja.
  * - Verde («En tiempo»): el resto. Sin fecha no hay con qué atrasarse. Lo cerrado
  *   o cancelado no se queda en rojo. La prioridad no pinta el color. Pasar el plan
  *   sigue avisándose aparte también, en `alertaExcesoAt` (ese aviso no cambia).
@@ -26,6 +26,15 @@ export type MotivoSemaforo = 'inicio' | 'tope' | 'plan';
 
 /** Minutos antes del inicio o del tope en los que el recuadro pasa a naranja. */
 export const UMBRAL_POR_VENCER_MIN = 30;
+
+/**
+ * Con cuántos minutos se avisa que se acaba el plazo: los de siempre o, en una actividad corta, la mitad de su rato.
+ * Una de 30 minutos salía «Por vencer» desde el minuto cero.
+ */
+function umbralDelTope(inicio: Date | null, tope: Date): number {
+  const dura = inicio ? minutosEntre(inicio, tope) : 0;
+  return dura > 0 ? Math.min(UMBRAL_POR_VENCER_MIN, Math.floor(dura / 2)) : UMBRAL_POR_VENCER_MIN;
+}
 
 /**
  * Horas entre recordatorios una vez que ya se avisó el rojo.
@@ -122,7 +131,7 @@ export function evaluarSemaforo(params: {
   }
   if (tope && tope.getTime() >= ahora.getTime()) {
     const falta = minutosEntre(ahora, tope);
-    if (falta <= UMBRAL_POR_VENCER_MIN) porVencer.push({ motivo: 'tope', minutos: falta });
+    if (falta <= umbralDelTope(inicio, tope)) porVencer.push({ motivo: 'tope', minutos: falta });
   }
   if (porVencer.length) {
     const pronto = porVencer.reduce((a, b) => (b.minutos < a.minutos ? b : a));
