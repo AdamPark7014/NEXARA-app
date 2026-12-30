@@ -6,6 +6,7 @@ import {
   Logger,
   NotFoundException,
   OnModuleInit,
+  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { promises as fs } from 'fs';
@@ -23,6 +24,8 @@ import { aTextoPlano, correoNexara, escaparHtml, parrafo, saludo } from '../comm
 import { TranscriptorService } from '../ai/voz/transcriptor.service.js';
 import { EXTENSIONES_AUDIO, extensionAudio, palabrasDeReunion, promptTranscriptor } from '../ai/voz/transcriptor.js';
 import { ClaudeService, type UsoClaude } from '../ai/claude/claude.service.js';
+import { ENTIDAD_REUNION, PROCESO_MINUTA, RegistroIaService } from '../ai/registro/registro-ia.service.js';
+import { completarRegistro } from '../ai/registro/registro-ia.js';
 import { AGREEMENT_KINDS, MEETING_DEFAULTS, agreementRequiresOwner, type AgreementKind, type MeetingType } from './meeting-rhythm.js';
 import { MeetingsService } from './meetings.service.js';
 import { SELECT_VISIBILIDAD } from './visibilidad.js';
@@ -128,6 +131,7 @@ export class GrabacionService implements OnModuleInit {
     private readonly claude: ClaudeService,
     private readonly meetings: MeetingsService,
     private readonly email: EmailService,
+    @Optional() private readonly registro?: RegistroIaService,
   ) {}
 
   onModuleInit() {
@@ -394,6 +398,13 @@ export class GrabacionService implements OnModuleInit {
           ...p,
           proceso: 'reunion-notas',
           companyId,
+          registro: {
+            origen: 'voz',
+            dichoEn: 'meeting_recording_parts',
+            entidad: ENTIDAD_REUNION,
+            entidadId: meetingId,
+            entrada: { desde: tramo[0].parte, hasta: tramo[tramo.length - 1].parte },
+          },
           modelo: process.env.ANTHROPIC_NOTAS_MODEL || p.modelo,
         });
         const ult = tramo[tramo.length - 1];
@@ -588,6 +599,7 @@ export class GrabacionService implements OnModuleInit {
     await this.reunion(meetingId, tenantId);
     this.exigirSinReparto(g);
     await this.prisma.meetingRecording.update({ where: { id: g.id }, data: { estado: 'CONCLUYENDO', error: null } });
+    void this.registro?.minutaRehecha(tenantId, meetingId);
     await this.jobs.enqueue(MINUTA, { companyId: tenantId, meetingId }, { maxAttempts: 2, jobId: `minuta-${meetingId}-${Date.now()}` });
     return this.estado(meetingId, companyId);
   }
@@ -610,6 +622,7 @@ export class GrabacionService implements OnModuleInit {
       throw new BadRequestException(e instanceof Error ? e.message : 'No se pudo guardar la minuta.');
     }
     await this.prisma.meetingRecording.update({ where: { id: g.id }, data: { minuta: nueva as object } });
+    void this.registro?.minutaEditada(tenantId, meetingId, nueva);
     if (r.notas != null && r.notas.trim() === minutaTexto(anterior).trim()) {
       await this.prisma.operationalMeeting.update({ where: { id: meetingId }, data: { notas: minutaTexto(nueva) } });
     }
@@ -655,10 +668,18 @@ export class GrabacionService implements OnModuleInit {
       ctx.antecedentes = await this.antecedentes(companyId, reunion, transcripcionConMarcas(partes));
       ctx.duracionMs = resumirPartes(partes.map((p) => ({ ...p, palabras: 0 }))).duracionMs || null;
       const p = peticionMinuta(ctx, entrada);
-      const { datos, uso } = await this.claude.json<MinutaPlan>({
+      const { datos, uso, registroId } = await this.claude.json<MinutaPlan>({
         ...p,
-        proceso: 'reunion-minuta',
+        proceso: PROCESO_MINUTA,
         companyId,
+        registro: {
+          // Una transcripción pegada no trae tiempos.
+          origen: partes.some((x) => x.inicioMs != null) ? 'voz' : 'texto',
+          dichoEn: 'meeting_recording_parts',
+          entidad: ENTIDAD_REUNION,
+          entidadId: meetingId,
+          entrada: { fuente: entrada.fuente, palabras: entrada.palabras, partes: partes.length, partesConError: partes.filter((x) => x.estado === 'ERROR').length },
+        },
         modelo: process.env.ANTHROPIC_MINUTA_MODEL || p.modelo,
       });
       const minuta = construirMinuta(datos, personas, ctx.previos, {
@@ -667,6 +688,8 @@ export class GrabacionService implements OnModuleInit {
         comprobar: { transcripcion: transcripcionConMarcas(partes), cuenta: ctx.conduce ?? null, presentes: ctx.asistentes },
         antecedentes: ctx.antecedentes,
       });
+      // Antes de revisarla: una minuta en blanco también es un caso que hay que poder ver.
+      void completarRegistro(this.prisma, registroId, { resultado: minuta });
       if (minutaEnBlanco(minuta, contarPalabras(transcripcionConMarcas(partes)))) throw new Error('La IA devolvió la minuta en blanco');
       await this.prisma.meetingRecording.update({
         where: { id: g.id },
@@ -867,6 +890,8 @@ export class GrabacionService implements OnModuleInit {
     await this.reunion(meetingId, tenantId);
     await this.prisma.meetingRecording.deleteMany({ where: { meetingId } });
     await fs.rm(this.carpeta(tenantId, meetingId), { recursive: true, force: true });
+    // Borrar la grabación borra también la copia de lo que la IA escribió con ella.
+    await this.registro?.borrarContenidoDe(tenantId, ENTIDAD_REUNION, meetingId);
     return { ok: true };
   }
 
@@ -887,6 +912,7 @@ export class GrabacionService implements OnModuleInit {
   }
 
   private async guardarAcuerdos(meetingId: number, lista: AcuerdoConfirmado[], userId: number | null, tenantId: number) {
+    void this.registro?.minutaAprobada(tenantId, meetingId, lista, userId);
     let guardados = 0;
     let actividades = 0;
     const errores: string[] = [];

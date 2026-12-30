@@ -1057,6 +1057,7 @@ export class ServiciosService implements OnModuleInit {
         ...peticionResolucion({ titulo, nota }),
         proceso: 'servicio-resolucion',
         companyId,
+        registro: { dicho: nota, entrada: { titulo } },
       });
       return resolucionParaCliente(nota, datos);
     } catch {

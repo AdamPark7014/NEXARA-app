@@ -720,6 +720,7 @@ export class LlamadasService implements OnModuleDestroy {
         const { datos, uso } = await this.claude.json<SalidaRecepcion>({
           proceso: 'llamadas-recepcion',
           companyId: s.companyId,
+          registro: { dicho: texto, origen: audio?.buffer?.length && typeof cuerpo.texto !== 'string' ? 'voz' : 'texto', entidad: 'Llamada', entidadId: id },
           ...peticionRecepcion(ctx, turnos),
         });
         usd = uso.usdAprox ?? 0;

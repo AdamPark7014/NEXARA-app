@@ -132,6 +132,13 @@ export const FUNCIONES_PILOTO: readonly FuncionPiloto[] = [
     alSubir: 'Permite llenar la complejidad sugerida donde está vacía. Usa la IA: cuesta centavos.',
   },
   {
+    clave: 'ia.registro.modo',
+    titulo: 'Registro de lo dicho y lo interpretado',
+    descripcion: 'Guarda lo que cada quien le dice a la IA junto a lo que la IA entendió, para corregir sus fallas.',
+    deFabrica: 'activo',
+    alBajar: 'En «Apagado» deja de guardar lo nuevo. Lo guardado se queda hasta que se cumpla su plazo.',
+  },
+  {
     clave: 'pulso.vigilante',
     titulo: 'Vigilante de tareas programadas',
     descripcion: 'Revisa cada 5 minutos que las tareas sigan corriendo.',

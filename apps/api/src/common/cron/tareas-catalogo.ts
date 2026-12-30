@@ -366,6 +366,14 @@ export const TAREAS_CATALOGO: Record<string, TareaCatalogo> = {
     cron: '15 8 * * *', zona: 'MX', grupo: 'ia',
     que: 'Cada mañana pide a la puerta de IA el resumen de ayer y avisa a dirección si hay uso raro (bucles, llaves rechazadas, presupuesto agotado).',
   },
+  'ia:registro-cierres': {
+    cron: '12,42 * * * *', zona: 'UTC', grupo: 'ia',
+    que: 'Cada media hora compara lo que la IA propuso al asignar y al cotizar con lo que la persona guardó, y borra la copia de las grabaciones que ya no existen.',
+  },
+  'ia:registro-plazo': {
+    cron: '25 4 * * *', zona: 'MX', grupo: 'ia',
+    que: 'Cada noche borra lo dicho y lo interpretado que cumplió su plazo (un año; seis meses si lo dijo un cliente).',
+  },
   'vigilante:reglas': {
     cron: '40 7 * * *', zona: 'MX', grupo: 'pulso',
     que: 'Cada mañana revisa las reglas que siempre deben cumplirse en los datos (folios repetidos, jornadas abiertas de ayer, responsables dados de baja…) y deja el conteo. Solo lee los datos del negocio; con piloto.vigilante_hallazgos activo guarda además lo roto en piloto_hallazgos.',

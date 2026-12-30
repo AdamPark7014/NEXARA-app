@@ -29,6 +29,43 @@ function conCliente(create: jest.Mock): ClaudeService {
   return svc;
 }
 
+describe('registro de lo dicho y lo interpretado', () => {
+  const armar = (create: jest.Mock, modo: string | null = null, guardar: jest.Mock = jest.fn(async () => ({ id: 77 }))) => {
+    reiniciarCachePiloto();
+    process.env.ANTHROPIC_API_KEY = 'pia_prueba_x';
+    const svc = new ClaudeService({ systemSetting: { findFirst: jest.fn(async () => (modo ? { value: modo } : null)) }, iaInterpretacion: { create: guardar } } as any);
+    (svc as any).cliente = { messages: { create } };
+    return { svc, guardar };
+  };
+  const pedir = { proceso: 'p', companyId: 1, sistema: [], usuario: 'CATÁLOGO + manda a Juan', esquema: {}, registro: { dicho: 'manda a Juan' } };
+
+  it('cada respuesta deja un renglón con las dos cosas y devuelve su id', async () => {
+    const { svc, guardar } = armar(jest.fn().mockResolvedValue(respuesta('{"responsable":"Juan"}')));
+    const r = await svc.json(pedir);
+    expect(await r.registroId).toBe(77);
+    expect(guardar.mock.calls[0][0].data).toMatchObject({ dicho: 'manda a Juan', interpretado: { responsable: 'Juan' }, veredicto: 'SIN_REVISAR' });
+  });
+
+  it('lo que la IA no supo contestar también queda, y el error sale igual que antes', async () => {
+    const { svc, guardar } = armar(jest.fn().mockResolvedValue(respuesta('no es json')));
+    await expect(svc.json(pedir)).rejects.toThrow('formato inesperado');
+    await new Promise((r) => setTimeout(r, 20));
+    expect(guardar.mock.calls[0][0].data).toMatchObject({ dicho: 'manda a Juan', veredicto: 'FALLO' });
+  });
+
+  it('apagado no guarda; con la base caída la respuesta sale igual', async () => {
+    for (const modo of ['apagado', 'observar']) {
+      const sin = armar(jest.fn().mockResolvedValue(respuesta('{}')), modo);
+      expect(await (await sin.svc.json(pedir)).registroId).toBeNull();
+      expect(sin.guardar).not.toHaveBeenCalled();
+    }
+    const caida = armar(jest.fn().mockResolvedValue(respuesta('{"a":1}')), null, jest.fn(async () => { throw new Error('sin base'); }));
+    const r = await caida.svc.json(pedir);
+    expect(r.datos).toEqual({ a: 1 });
+    expect(await r.registroId).toBeNull();
+  });
+});
+
 describe('ClaudeService', () => {
   const llave = process.env.ANTHROPIC_API_KEY;
   afterEach(() => {

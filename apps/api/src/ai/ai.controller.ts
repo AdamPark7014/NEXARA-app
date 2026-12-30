@@ -4,6 +4,7 @@ import {
   Controller,
   ForbiddenException,
   Get,
+  Optional,
   Param,
   ParseIntPipe,
   Post,
@@ -36,6 +37,7 @@ import { RevisionActividadService } from './revision/revision-actividad.service.
 import { requireCompanyId } from '../common/tenant/tenant-scope.js';
 import { isChainTopAuthority } from '../activities/activity-superiors.js';
 import { SaludIaService } from './salud/salud-ia.service.js';
+import { ClaudeService } from './claude/claude.service.js';
 
 /** Un dictado son segundos o un par de minutos: 10 MB sobran en opus. */
 const MAX_DICTADO_BYTES = 10 * 1024 * 1024;
@@ -54,6 +56,7 @@ export class AiController {
     private readonly relleno: RellenoComplejidadService,
     private readonly evidencia: EvidenciaSugeridaService,
     private readonly perfil: PerfilPropuestoService,
+    @Optional() private readonly claude?: ClaudeService,
   ) {}
 
   /**
@@ -220,12 +223,20 @@ export class AiController {
    */
   @Post('voz/transcribir')
   @UseInterceptors(FileInterceptor('audio', { limits: { fileSize: MAX_DICTADO_BYTES } }))
-  async transcribir(@UploadedFile() file?: { buffer: Buffer; mimetype: string; size: number }) {
+  async transcribir(@UploadedFile() file?: { buffer: Buffer; mimetype: string; size: number }, @CurrentCompanyId() companyId?: number | null) {
     if (!file?.buffer?.length) throw new BadRequestException('No llegó el audio.');
     const ext = extensionAudio(file.mimetype);
     if (!ext) throw new BadRequestException('Ese archivo no es de audio.');
     // El API corta toda petición a los 120 s: el dictado debe transcribirse antes.
     const texto = await this.transcriptor.dictar(file.buffer, `dictado.${ext}`, file.mimetype, 100_000);
+    // Lo que se entendió de la voz, antes de que la persona lo corrija en pantalla. El audio no se guarda.
+    void this.claude?.anotar({
+      proceso: 'dictado',
+      companyId: companyId ?? 0,
+      usuario: texto,
+      registro: { dicho: texto, origen: 'voz', entrada: { kb: Math.round(file.size / 1024) } },
+      modelo: 'whisper',
+    });
     return { texto };
   }
 }

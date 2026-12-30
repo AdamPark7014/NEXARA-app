@@ -596,7 +596,7 @@ export class AsistenteChatService {
     }
     let r: Awaited<ReturnType<AsistenteActividadesService['interpretar']>>;
     try {
-      r = await this.asistenteActividades.interpretar(pregunta, user, tenantId);
+      r = await this.asistenteActividades.interpretar(pregunta, user, tenantId, { privado: true });
     } catch (e) {
       // Un 503 de IA (llave caída, corte, presupuesto, tope) ya trae su frase en español: se contesta en el chat en
       // lugar de dejar que el error llegue al cliente. Cualquier otro error es un fallo de verdad y se relanza.
@@ -828,6 +828,7 @@ export class AsistenteChatService {
         ...peticion,
         proceso: privado ? 'chat-asistente-privado' : 'chat-asistente-grupo',
         companyId: tenantId,
+        registro: { dicho: pregunta, userId: Number(user.id) || null },
         modelo:
           (conModeloGrande ? process.env.CHAT_ASISTENTE_MODELO_LARGO : process.env.CHAT_ASISTENTE_MODELO) || peticion.modelo,
         // Después de un intento fallido con el modelo grande ya se esperó: el chico va con un solo intento.

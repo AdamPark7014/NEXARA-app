@@ -13,7 +13,17 @@ import { modelosDePartidas, propuestaConCostos, umbralAvisoDesde } from './costo
 import { CANDIDATOS_FIJOS, candidatoDelMayorista, candidatosDeUsadas, consultasDeCatalogo, type CandidatoPartida } from './emparejar-partidas.js';
 import { normalizarTexto } from './partidas-frecuentes.js';
 import { sinCostoAjeno } from './margen-ajeno.js';
+import { completarRegistro } from '../ai/registro/registro-ia.js';
 import { sinMargenAjeno } from '../common/rbac/solo-lo-suyo.js';
+
+/** De la propuesta, lo que se compara con la cotización que se guardó. */
+const cotizacionComparable = (p: PropuestaCotizacion) => ({
+  via: p.via,
+  salesClientId: p.cliente.salesClientId,
+  cliente: p.cliente.nombre,
+  proyecto: p.proyecto,
+  partidas: p.partidas.map((x) => ({ pedido: x.pedido, nombre: x.name, cantidad: x.cantidad })),
+});
 
 /** Renglones recientes que se comparan con lo pedido; lo más viejo ya no da un precio útil. */
 const PARTIDAS_RECIENTES = 1_500;
@@ -95,6 +105,7 @@ export class CotizarFraseService {
     const usadas = sinMargenAjeno(opciones.actor) ? sinCostoAjeno(filas, opciones.actor?.id) : filas;
 
     const generico = padron.find((c) => normalizarTexto(c.name) === normalizarTexto(CLIENTE_GENERICO));
+    let registroId: Promise<number | null> | null = null;
     const propuesta = await armarPropuesta<UsoClaude>(pedido, {
       padron,
       usados: recientes
@@ -105,15 +116,20 @@ export class CotizarFraseService {
       buscarCatalogo: (concepto) => this.delMayorista(concepto),
       preguntarIa: async (frase) => {
         if (!this.claude.disponible()) throw new Error('IA no disponible');
-        const { datos, uso } = await this.claude.json<SalidaCotizar>({
+        const respuesta = await this.claude.json<SalidaCotizar>({
           ...peticionCotizar(frase),
           proceso: 'cotizar-frase',
           companyId: tenantId,
           modelo: process.env.ANTHROPIC_COTIZAR_MODEL || CONFIG_COTIZAR.modelo,
+          registro: { dicho: pedido },
         });
-        return { ...limpiarSalidaCotizar(datos), uso };
+        registroId = respuesta.registroId;
+        return { ...limpiarSalidaCotizar(respuesta.datos), uso: respuesta.uso };
       },
     });
+    // Lo que leyeron las reglas sin IA también se registra: ahí también se puede entender mal.
+    registroId ??= this.claude.anotar?.({ proceso: 'cotizar-frase', companyId: tenantId, usuario: pedido, registro: { dicho: pedido, entrada: { via: propuesta.via } }, modelo: 'regla' }) ?? null;
+    void completarRegistro(this.prisma, registroId, { resultado: cotizacionComparable(propuesta) });
 
     return {
       ...propuesta,

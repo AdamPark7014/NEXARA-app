@@ -34,6 +34,7 @@ export class PerfilPropuestoService {
         ...peticionPerfil(texto, contexto, cuerpo.actual),
         proceso: 'perfil-propuesto',
         companyId: empresa,
+        registro: { dicho: texto },
       });
       return armarPerfil(datos, contexto, 'ia');
     } catch (error) {

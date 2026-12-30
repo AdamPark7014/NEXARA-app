@@ -130,6 +130,12 @@ export class ComplejidadService {
         ...peticionComplejidad({ tipo: tipoLegible(body.coreKind, body.tipo), seCuenta, titulo, indicaciones: body.indicaciones }),
         proceso: opciones.proceso || 'complejidad',
         companyId: tenantId,
+        registro: {
+          dicho: [titulo, body.indicaciones].filter(Boolean).join('\n'),
+          entrada: { coreKind: body.coreKind ?? null, tipo: body.tipo ?? null },
+          // El relleno no lo pidió una persona: relee actividades viejas.
+          ...(opciones.proceso ? { origen: 'sistema' as const } : {}),
+        },
       });
       this.avisarVuelta();
       const sugerencia = limpiarComplejidad(datos);

@@ -1,7 +1,9 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
+import { Prisma } from '@prisma/client';
 import { WORKDAY_TIMEZONE } from '../common/time/workday.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { withTenantBypassAsync } from '../common/tenant/tenant-context.js';
 import { celdaCsv } from '../common/security/celda-csv.js';
 import { runScheduledJob } from '../common/cron/run-scheduled-job.js';
 import {
@@ -288,6 +290,13 @@ export class AuditService {
       } catch {
         // schema drift
       }
+
+      // Lo que esa persona le dijo a la IA: se queda la cuenta, se va el contenido.
+      // En todas sus empresas, no solo en la de quien borra.
+      await withTenantBypassAsync(async () => await tx.iaInterpretacion.updateMany({
+        where: { userId },
+        data: { userId: null, dicho: null, entrada: Prisma.DbNull, interpretado: Prisma.DbNull, resultado: Prisma.DbNull, corregido: Prisma.DbNull, nota: null, contenidoBorradoAt: new Date() },
+      }));
 
       await tx.auditLog.create({
         data: {

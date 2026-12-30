@@ -10957,3 +10957,51 @@ model ActividadEquipo {
   @@index([companyId])
   @@map("actividad_equipos")
 }
+
+/// Lo que la persona dijo, lo que la IA interpretó y lo que la persona dejó al final (Adam, 29-12-2026). Un renglón por
+/// lectura de la IA; lo escribe `ClaudeService` y lo cierra `RegistroIaService` (`ai/registro/`). Solo lo lee dirección.
+/// A los 12 meses (6 si lo dijo un cliente) se borra el contenido y queda el renglón con su veredicto.
+model IaInterpretacion {
+  id            Int       @id @default(autoincrement())
+  companyId     Int
+  /// Quién lo dijo; nulo en tareas del sistema y en clientes.
+  userId        Int?
+  /// La función de IA (`asistente-actividades`, `reunion-minuta`, `cotizar-frase`…).
+  proceso       String    @db.VarChar(60)
+  /// voz | texto | archivo | sistema
+  origen        String    @db.VarChar(10)
+  /// Tal cual. Nulo si ya vive completo en otra tabla (`dichoEn`) o si es reservado.
+  dicho         String?   @db.Text
+  dichoEn       String?   @db.VarChar(40)
+  /// El registro del que se trata (`OperationalMeeting`, `Cotizacion`…).
+  entidad       String?   @db.VarChar(40)
+  entidadId     Int?
+  entrada       Json?
+  /// La respuesta de la IA sin tocar.
+  interpretado  Json?
+  /// Lo que se le enseñó a la persona, después de las reglas del código.
+  resultado     Json?
+  /// Lo que la persona dejó.
+  corregido     Json?
+  /// Nombres de los campos que cambiaron.
+  cambios       Json?
+  /// SIN_REVISAR | ACEPTADA | CORREGIDA | DESCARTADA | CONTINUADA | FALLO | BIEN | MAL
+  veredicto     String    @default("SIN_REVISAR") @db.VarChar(12)
+  nota          String?   @db.VarChar(500)
+  revisadoPorId Int?
+  revisadoAt    DateTime?
+  modelo        String?   @db.VarChar(60)
+  usd           Float     @default(0)
+  ms            Int?
+  error         String?   @db.VarChar(300)
+  deCliente     Boolean   @default(false)
+  contenidoBorradoAt DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([companyId, createdAt])
+  @@index([companyId, proceso, createdAt])
+  @@index([veredicto, proceso, createdAt])
+  @@index([entidad, entidadId])
+  @@index([userId])
+  @@map("ia_interpretaciones")
+}

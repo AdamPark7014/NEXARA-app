@@ -186,6 +186,8 @@ export const TENANT_SCOPED_MODELS = new Set<string>([
   // Nexara Piloto (29-11-2026): historial de cada registro y conteos de las reglas en aprendizaje.
   'HistorialRegistro',
   'ReglaNuevaConteo',
+  // Lo que se le dijo a la IA y lo que interpretó (29-12-2026).
+  'IaInterpretacion',
   // Motivos de los avisos insistentes (03-12-2026).
   'MotivoAviso',
   'SolicitudCorreccion',

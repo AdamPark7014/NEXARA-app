@@ -44,7 +44,7 @@ export class LecturaFichaService {
   /** De una frase a los datos del sitio. El diseño lo arma la web: aquí no se escribe nada. */
   async sitioDesdeFrase(companyId: number, frase: unknown): Promise<SitioLeido> {
     const texto = this.exigirFrase(frase);
-    const { datos } = await this.claude.json<Record<string, unknown>>({ ...peticionSitio(texto), proceso: 'cctv-sitio', companyId });
+    const { datos } = await this.claude.json<Record<string, unknown>>({ ...peticionSitio(texto), proceso: 'cctv-sitio', companyId, registro: { dicho: texto } });
     return completarAreas(limpiarSitio(datos), texto);
   }
 
@@ -52,7 +52,7 @@ export class LecturaFichaService {
   async equipoDesdeFrase(companyId: number, frase: unknown): Promise<ResultadoFicha> {
     const texto = this.exigirFrase(frase);
     const inicio = Date.now();
-    const { datos } = await this.claude.json<Record<string, unknown>>({ ...peticionDescripcion(texto), proceso: 'cctv-equipo', companyId });
+    const { datos } = await this.claude.json<Record<string, unknown>>({ ...peticionDescripcion(texto), proceso: 'cctv-equipo', companyId, registro: { dicho: texto } });
     return { ...limpiarFicha(datos, 0), archivo: '', hojas: 0, escaneado: false, ms: Date.now() - inicio };
   }
 

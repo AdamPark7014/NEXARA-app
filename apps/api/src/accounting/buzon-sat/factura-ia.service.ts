@@ -49,6 +49,7 @@ export class FacturaIaService {
       const { datos } = await this.claude.json<Record<string, unknown>>({
         proceso: 'contadora-factura',
         companyId,
+        registro: { dicho: contexto, ...(body.cotizacionId ? { entidad: 'Cotizacion', entidadId: Number(body.cotizacionId) } : {}) },
         sistema: [PROMPT_FACTURA],
         usuario: contexto.slice(0, 12_000),
         esquema: ESQUEMA_FACTURA,

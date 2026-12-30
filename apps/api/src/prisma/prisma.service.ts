@@ -46,9 +46,9 @@ export const PILOTO_SIN_AUDITORIA_NI_AVISO = new Set<string>(['HistorialRegistro
 /**
  * La conversación de cada persona con el Asistente NEXARA (y la de los visitantes del sitio). Es privada y la tabla
  * misma es el registro: copiarla a audit_logs la dejaría a la vista de quien consulta la auditoría y «Borrar
- * conversación» no borraría nada. Tampoco se difunde por tiempo real: la respuesta ya viaja en la propia petición.
+ * conversación» no borraría nada (con `IaInterpretacion`, lo borrado a su plazo seguiría ahí). Tampoco se difunde por tiempo real: la respuesta ya viaja en la propia petición.
  */
-export const CONVERSACION_CON_ASISTENTE = new Set<string>(['AsistenteMensaje', 'AsistentePublicoMensaje']);
+export const CONVERSACION_CON_ASISTENTE = new Set<string>(['AsistenteMensaje', 'AsistentePublicoMensaje', 'IaInterpretacion']);
 
 /**
  * Modelos que escribe solo la sincronización del catálogo de CT y de INTEGRA. Sin una persona detrás, su registro es

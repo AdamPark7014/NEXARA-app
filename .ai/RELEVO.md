@@ -5,6 +5,14 @@
 
 
 
+- **2026-12-30 06:25 UTC · claude-code · hilo «Guardar lo dicho y lo interpretado por IA»: registro en la base.** SIN DESPLEGAR. **Migración: `20261230050000_ia_interpretaciones`** (aditiva: una tabla nueva y 5 índices).
+  - Qué hace: cada llamada a la IA deja un renglón en `ia_interpretaciones` con lo que la persona dijo y lo que la IA interpretó; después se agrega lo que se le enseñó y lo que la persona dejó (minuta editada o aprobada, actividad creada, cotización guardada). Sale de `ClaudeService.json`: una función nueva queda registrada sola. Código en `ai/registro/`; consultas en `docs/REGISTRO-IA.md`.
+  - Decisión de Adam (30-12 05:09 UTC): aprobó 12 meses lo del personal, 6 lo de clientes y no guardar el audio; y «déjalo solo en la dB para que tú consultes». Por eso no hay pantalla ni ruta para leerlo.
+  - Sin contenido, solo la cuenta: chats privados con Nexi, motivos de falta, claves de equipos, dictado suelto y mensajes del chat. Las contraseñas dictadas se tapan. Se apaga con `ia.registro.modo` (`docs/PILOTO.md` §2.1).
+  - Dos tareas nuevas: `ia:registro-cierres` (cada media hora) e `ia:registro-plazo` (04:25 México).
+  - Verificado sobre el commit de minutas: tipos sin errores; batería de la API con 13,908 pruebas en verde. Falla solo `upload-paths.spec.ts`, por rutas de Windows. 24 archivos se saltan solos. La migración es igual a la que Prisma genera del esquema; no se ha corrido en ninguna base. Revisión independiente: 9 fallas, corregidas.
+  - SIN PROBAR: con IA y base reales. Al desplegar, comprobar que entren renglones y que `ia:registro-cierres` ponga veredictos.
+  - Plataformas: API hecho · Web, Android, iOS no aplica (todas pasan por la API y no hay pantalla).
 - **2026-12-30 05:10 UTC · claude-code · hilo de minutas: la minuta ya no le atribuye al dueño de la cuenta lo que dijo el cliente.** SIN DESPLEGAR. Sin migraciones.
   - Causa: la app le decía a la IA «Conduce: X» por la cuenta que grabó, la lista de personas llevaba puestos y la redacción resumía sin lugar para detalle ni apariencia. El audio y la transcripción estaban completos.
   - `meetings/minuta-ia.ts`: la IA prueba con palabras textuales quién habla; cada tema lleva `detalle` (se guarda como puntos); esquema sin null (con ellos la API da 400 por tamaño); `temas` va antes y nunca vacío; con cliente no se arrastran pendientes de la serie interna; se pregunta por lo que quedó por hacer en juntas previas.

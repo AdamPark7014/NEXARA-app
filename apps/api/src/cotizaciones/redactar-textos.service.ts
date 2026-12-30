@@ -63,6 +63,8 @@ export class RedactarTextosService {
         proceso: 'cotizacion-redactar',
         companyId: tenantId,
         modelo: process.env.ANTHROPIC_REDACTAR_MODEL || CONFIG_REDACTAR.modelo,
+        // Sin indicación de la persona, lo que se le dio a la IA son las partidas: va el mensaje completo.
+        ...(pedido.indicacion?.trim() ? { registro: { dicho: pedido.indicacion, entrada: { partidas: partidas.length } } } : {}),
       });
       const revisada = revisarRedaccion(r.datos, { partidas, indicacion: pedido.indicacion });
       salida = revisada.salida;

@@ -56,6 +56,7 @@ export class EvidenciaSugeridaService {
         ...peticionEvidencia({ tipo: tipoPorClave(body.tipoClave), titulo, descripcion }),
         proceso: 'evidencia-sugerida',
         companyId: tenantId,
+        registro: { dicho: `${titulo}\n${descripcion}`, entrada: { tipoClave: body.tipoClave ?? null } },
       });
       const limpia = limpiarEvidencia(datos);
       if (!limpia || !limpia.campos.length) return { ...evidenciaPorRegla(body.tipoClave, titulo, false), origen: 'regla' };

@@ -18,13 +18,14 @@ import { PerfilPropuestoService } from './perfil/perfil-propuesto.service.js';
 import { EstandarService } from './estandar/estandar.service.js';
 import { GuardiaIaService } from './claude/guardia-ia.service.js';
 import { SaludIaService } from './salud/salud-ia.service.js';
+import { RegistroIaService } from './registro/registro-ia.service.js';
 
 @Module({
   // NotificationsModule: la tarjeta de «la IA cayó / volvió» de GuardiaIaService. UsersModule ya lo importa, así que no
   // crea ciclo (NotificationsModule solo depende de PrismaModule, AuthModule y DevicesModule).
   imports: [PrismaModule, AuthModule, UsersModule, NotificationsModule],
-  providers: [AiTriageService, ClaudeService, AsistenteActividadesService, TranscriptorService, ComplejidadService, EstandarService, RevisionActividadService, PrerevisionEvidenciaService, GuardiaIaService, SaludIaService, RellenoComplejidadService, ReporteUsoIaService, EvidenciaSugeridaService, PerfilPropuestoService],
+  providers: [AiTriageService, ClaudeService, AsistenteActividadesService, TranscriptorService, ComplejidadService, EstandarService, RevisionActividadService, PrerevisionEvidenciaService, GuardiaIaService, SaludIaService, RellenoComplejidadService, ReporteUsoIaService, EvidenciaSugeridaService, PerfilPropuestoService, RegistroIaService],
   controllers: [AiController],
-  exports: [AiTriageService, ClaudeService, TranscriptorService, ComplejidadService, EstandarService],
+  exports: [AiTriageService, ClaudeService, TranscriptorService, ComplejidadService, EstandarService, RegistroIaService],
 })
 export class AiModule {}

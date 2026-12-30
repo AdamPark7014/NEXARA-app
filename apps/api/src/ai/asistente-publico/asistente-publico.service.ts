@@ -173,6 +173,7 @@ export class AsistentePublicoService {
         ...peticion,
         proceso: 'asistente-publico',
         companyId: empresa,
+        registro: { dicho: pregunta, entrada: { pagina } },
         modelo: process.env.ASISTENTE_PUBLICO_MODELO || peticion.modelo,
       });
       salida = limpiarSalidaPublica(datos);

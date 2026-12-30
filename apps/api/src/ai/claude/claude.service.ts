@@ -3,6 +3,8 @@ import Anthropic from '@anthropic-ai/sdk';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { interpretarModoPiloto, leerModoPiloto } from '../../common/piloto/interruptor-piloto.js';
 import { workDateKey } from '../../common/time/workday.js';
+import { getRequestCompanyId, getRequestUserId } from '../../common/tenant/tenant-context.js';
+import { CLAVE_REGISTRO_IA, filaDeRegistro, guardarRegistro, type DatosRegistro, type Suceso } from '../registro/registro-ia.js';
 import {
   CLAVES_IA,
   CompuertaIa,
@@ -95,6 +97,11 @@ type PeticionBase = {
   timeoutMs?: number;
   /** Reintentos si falla o se pasa del tiempo (por omisión 2, los del cliente). */
   reintentos?: number;
+  /**
+   * Qué parte del mensaje es lo que dijo la persona y de qué registro se trata (`ai/registro/registro-ia.ts`). No viaja a
+   * la IA. Sin esto la llamada se registra igual, con el mensaje completo.
+   */
+  registro?: DatosRegistro;
 };
 
 export type PeticionJson = PeticionBase & {
@@ -548,8 +555,44 @@ export class ClaudeService {
       .trim();
   }
 
-  /** Una llamada con salida JSON validada por el esquema. Devuelve el objeto y el uso. */
-  async json<T>(peticion: PeticionJson): Promise<{ datos: T; uso: UsoClaude }> {
+  /**
+   * Deja en `ia_interpretaciones` lo dicho junto a lo interpretado. No se espera y nunca lanza. También la usan las
+   * funciones que resolvieron con reglas, sin llamar a la IA (`modelo: 'regla'`): ahí también se puede interpretar mal.
+   */
+  anotar(suceso: Suceso): Promise<number | null> {
+    if (!this.prisma) return Promise.resolve(null);
+    let fila: ReturnType<typeof filaDeRegistro>;
+    try {
+      // Se arma ya, no después de leer el interruptor: quien llamó puede cambiar los mismos objetos en seguida.
+      fila = filaDeRegistro({ ...suceso, companyId: suceso.companyId ?? getRequestCompanyId() ?? 0, userId: suceso.userId ?? getRequestUserId() });
+    } catch {
+      return Promise.resolve(null);
+    }
+    const prisma = this.prisma;
+    return leerModoPiloto(prisma, CLAVE_REGISTRO_IA, 'activo')
+      .then((modo) => (modo === 'activo' ? guardarRegistro(prisma, fila) : null))
+      .catch(() => null);
+  }
+
+  /**
+   * Una llamada con salida JSON validada por el esquema. Devuelve el objeto, el uso y `registroId`: el renglón de
+   * `ia_interpretaciones`, para agregarle lo que se le enseñó a la persona (`completarRegistro`).
+   */
+  async json<T>(peticion: PeticionJson): Promise<{ datos: T; uso: UsoClaude; registroId: Promise<number | null> }> {
+    const inicio = Date.now();
+    const suceso = { ...peticion, modelo: peticion.modelo || MODELO_POR_OMISION };
+    let r: { datos: T; uso: UsoClaude };
+    try {
+      r = await this.pedirJson<T>(peticion);
+    } catch (error) {
+      void this.anotar({ ...suceso, ms: Date.now() - inicio, error });
+      throw error;
+    }
+    const registroId = this.anotar({ ...suceso, ms: Date.now() - inicio, interpretado: r.datos, usd: r.uso.usdAprox });
+    return { ...r, registroId };
+  }
+
+  private async pedirJson<T>(peticion: PeticionJson): Promise<{ datos: T; uso: UsoClaude }> {
     const { respuesta, uso } = await this.llamar(peticion, {
       type: 'json_schema',
       schema: peticion.esquema,

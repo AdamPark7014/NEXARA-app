@@ -40,6 +40,7 @@ import { fechaLocalISO } from './asistente-actividades.js';
 import type { TipoActividad } from './tipos-actividad.js';
 import { sinActividades } from '../../common/platform-accounts.js';
 import type { Ausencia, CargaDia } from './disponibilidad.js';
+import { completarRegistro } from '../registro/registro-ia.js';
 import { ENTIDAD_PROPUESTA_IA, bloqueLecciones, correcciones, guardable, reporteAprendizaje, type ActividadCreada, type PropuestaGuardada, type ReporteAprendizaje } from './aprendizaje.js';
 
 /** Las lecciones se recalculan a lo más cada 6 h por empresa: el bloque queda igual entre llamadas y la caché sirve. */
@@ -233,7 +234,7 @@ export class AsistenteActividadesService {
     texto: string,
     user: any,
     companyId: number | null,
-    opciones: { soloParaMi?: boolean; conversacion?: readonly MensajeChat[]; version?: number } = {},
+    opciones: { soloParaMi?: boolean; conversacion?: readonly MensajeChat[]; version?: number; privado?: boolean } = {},
   ): Promise<RespuestaAsistente> {
     const tenantId = requireCompanyId(companyId);
     if (!(texto || '').trim()) throw new BadRequestException('Escribe qué necesitas.');
@@ -269,11 +270,17 @@ export class AsistenteActividadesService {
     const ahora = new Date();
     const peticion = peticionAsistente(paraIa, catalogos, ahora, user?.nombre ?? null, lecciones, instruccion);
     const rutas = this.adelantarRutas(instruccion, catalogos);
-    const { datos: salida, uso } = await this.claude.json<SalidaIA>({
+    const { datos: salida, uso, registroId } = await this.claude.json<SalidaIA>({
       ...peticion,
       proceso: 'asistente-actividades',
       companyId: tenantId,
       modelo: process.env.ANTHROPIC_ASSISTANT_MODEL || peticion.modelo,
+      registro: {
+        dicho: mensajes.join('\n'),
+        privado: opciones.privado,
+        userId: Number(user?.id) || null,
+        entrada: { mensajes: mensajes.length, soloParaMi, version: Number(opciones.version ?? 0), ...(paraIa === instruccion ? {} : { conversacion: paraIa }) },
+      },
     });
 
     const datos = planDeSalida(salida);
@@ -303,6 +310,9 @@ export class AsistenteActividadesService {
     }
     // Se guarda lo propuesto para comparar con lo que de verdad se crea (`aprendizaje.ts`). Si falla no estorba.
     void this.registrarPropuestas(propuestas, Number(user?.id) || null, tenantId).catch(() => undefined);
+    if (!opciones.privado) void completarRegistro(this.prisma, registroId, {
+      resultado: { propuestas: propuestas.map((p) => guardable(p.payload, p.responsableOrigen)), preguntas: preguntas.length, aclaracion: datos?.aclaracion ?? null },
+    });
     const tarjetaDe = yo ?? quienEscribe;
     return {
       propuestas,

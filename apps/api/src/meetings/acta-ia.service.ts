@@ -68,6 +68,7 @@ export class ActaIaService {
       ...peticion,
       proceso: 'acta-reunion',
       companyId: tenantId,
+      registro: { dicho: texto, entidad: 'OperationalMeeting', entidadId: meetingId },
       modelo: process.env.ANTHROPIC_ACTAS_MODEL || peticion.modelo,
     });
 

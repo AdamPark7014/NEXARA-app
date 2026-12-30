@@ -919,6 +919,7 @@ export class SupervisionService {
         ...peticionPlan(texto, catalogo),
         proceso: 'supervision-plan',
         companyId: tenantId,
+        registro: { dicho: texto },
         modelo: process.env.ANTHROPIC_PLAN_MODEL || CONFIG_PLAN.modelo,
       });
       const renglones = renglonesDeIa(datos, catalogo);
