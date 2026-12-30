@@ -101,8 +101,11 @@ object PerfilPremiumRules {
         val checados = puntuales + retardos
         val sinChecar = (esperados - checados).coerceAtLeast(0)
         val base = "$puntuales de $checados ${if (checados == 1) "día" else "días"}"
-        return if (sinChecar == 0) base else "$base · $sinChecar sin checar"
+        return if (sinChecar == 0) base else "$base · ${diasSinChecar(sinChecar)}"
     }
+
+    /** Con «días»: «11 sin checar» a secas no se sabía de qué hablaba. */
+    private fun diasSinChecar(n: Int): String = if (n == 1) "1 día sin checar" else "$n días sin checar"
 
     /** El porcentaje a enseñar; `null` = aún no hay con qué calificar, o faltan más días de los que checó: «100 %» con 11 sin checar engaña. */
     fun pctDePuntualidad(pct: Int?, puntuales: Int, retardos: Int?, esperados: Int = 0): Int? {
@@ -128,7 +131,9 @@ object PerfilPremiumRules {
                 NumeroMes("horas", formatoHoras(trabajadas), "Horas", "trabajadas en el mes", 0f)
             }
         }
-        r.puntualidad?.let { p ->
+        // Sin horario fijo no hay hora a la que llegar tarde: «aún sin días que medir» junto a 74.9 h se contradecía.
+        val sinHorario = (r.puntualidad?.esperados ?: 0) == 0 && (r.horas?.plan ?: 0.0) <= 0.0 && (r.horas?.trabajadas ?: 0.0) > 0.0
+        r.puntualidad?.takeUnless { sinHorario }?.let { p ->
             // Sin una sola hora registrada no hay puntualidad que medir: «0 %» acusaba a quien no checa.
             val sinChecadas = (p.puntuales ?: 0) == 0 && r.horas != null && (r.horas.trabajadas ?: 0.0) <= 0.0
             val pct = if (sinChecadas) null else pctDePuntualidad(p.pct, p.puntuales ?: 0, p.retardos, p.esperados ?: 0)
@@ -139,7 +144,7 @@ object PerfilPremiumRules {
                     NumeroMes("puntualidad", "—", "Puntualidad", "aún sin días que medir", 0f)
                 } else {
                     val sinChecar = ((p.esperados ?: 0) - checados).coerceAtLeast(0)
-                    NumeroMes("puntualidad", "${p.puntuales ?: 0} de $checados", "Puntualidad", "a tiempo" + if (sinChecar > 0) " · $sinChecar sin checar" else "", 0f)
+                    NumeroMes("puntualidad", "${p.puntuales ?: 0} de $checados", "Puntualidad", "a tiempo" + if (sinChecar > 0) " · ${diasSinChecar(sinChecar)}" else "", 0f)
                 }
             } else {
                 NumeroMes(

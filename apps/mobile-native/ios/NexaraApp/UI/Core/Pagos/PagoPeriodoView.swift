@@ -247,16 +247,19 @@ struct PagoPeriodoView: View {
         let detalle = f.pagado?.texto
             ?? PagoPeriodoReglas.asistenciaCorta(f.asistencia)
         let sugeridos = f.sugeridos ?? 0
+        let conDinero = f.pago != nil || f.pagado != nil || f.sinSueldo != true
         return NxFila(
             titulo: f.nombre ?? "",
             subtitulo: detalle,
+            // Sin nada que enseñar a la derecha va la flecha: el renglón se abre igual que los demás.
+            chevron: !conDinero && sugeridos == 0,
             onClick: { persona = f },
             leading: { NxAvatar(nombre: f.nombre ?? "", url: f.avatarUrl, size: 40).nxCaraAbre(f.userId) },
             trailing: {
                 VStack(alignment: .trailing, spacing: 4) {
                     // Sin sueldo no se sabe cuánto toca: «$0.00» se leía como si no se le pagara nada, y once rayas no decían nada que
                     // no diga el título.
-                    if f.pago != nil || f.pagado != nil || f.sinSueldo != true {
+                    if conDinero {
                         NxDinero.fila(HorariosReglas.pesos(f.pago?.total ?? f.total))
                             .foregroundStyle(NxColors.fg)
                             .lineLimit(1)

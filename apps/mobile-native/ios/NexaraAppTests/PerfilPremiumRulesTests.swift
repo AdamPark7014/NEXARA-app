@@ -104,6 +104,9 @@ final class PerfilPremiumRulesTests: XCTestCase {
         XCTAssertEqual(numeros.count, 1)
         XCTAssertEqual(numeros[0].pie, "trabajadas en el mes", "sin jornada fija no hay «de cuántas»")
         XCTAssertEqual(numeros[0].fraccion, 0, accuracy: 0.0001)
+        // Sin horario fijo no hay puntualidad: junto a las horas trabajadas, «aún sin días que medir» se contradecía.
+        let sinDias = MiPerfilParser.resumenMes(datos(#"{"seMide":true,"horas":{"trabajadas":40.5,"plan":0},"puntualidad":{"pct":null,"puntuales":0,"esperados":0,"retardos":0}}"#))
+        XCTAssertEqual(R.numeros(sinDias).map { $0.clave }, ["horas"])
     }
 
     func testPuntualidadSinDiasYActividadesSinPlazos() {
@@ -464,7 +467,7 @@ final class PerfilPremiumRulesTests: XCTestCase {
     }
 
     func testLosDiasSinChecarNoSeLeenComoRetardos() {
-        XCTAssertEqual(PerfilPremiumRules.pieDePuntualidad(.init(pct: 0, puntuales: 0, esperados: 19, retardos: 1)), "0 de 1 día · 18 sin checar")
+        XCTAssertEqual(PerfilPremiumRules.pieDePuntualidad(.init(pct: 0, puntuales: 0, esperados: 19, retardos: 1)), "0 de 1 día · 18 días sin checar")
         // El porcentaje sale de los días que sí checó, y con uno o dos no se califica.
         XCTAssertEqual(PerfilPremiumRules.pctDePuntualidad(.init(pct: 47, puntuales: 9, esperados: 19, retardos: 1)), 90)
         XCTAssertNil(PerfilPremiumRules.pctDePuntualidad(.init(pct: 5, puntuales: 1, esperados: 20, retardos: 0)))

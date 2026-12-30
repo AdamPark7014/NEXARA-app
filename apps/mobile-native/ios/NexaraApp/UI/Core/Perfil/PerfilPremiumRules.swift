@@ -101,8 +101,11 @@ enum PerfilPremiumRules {
         let checados = p.puntuales + p.retardos
         let base = "\(p.puntuales) de \(checados) \(checados == 1 ? "día" : "días")"
         let sinChecar = p.esperados - checados
-        return sinChecar > 0 ? "\(base) · \(sinChecar) sin checar" : base
+        return sinChecar > 0 ? "\(base) · \(diasSinChecar(sinChecar))" : base
     }
+
+    /// Con «días»: «11 sin checar» a secas no se sabía de qué hablaba.
+    private static func diasSinChecar(_ n: Int) -> String { n == 1 ? "1 día sin checar" : "\(n) días sin checar" }
 
     /// El porcentaje a enseñar; `nil` = aún no hay con qué calificar, o faltan más días de los que checó: «100 %» con 11 sin
     /// checar engaña.
@@ -145,7 +148,9 @@ enum PerfilPremiumRules {
                 )
             }
         }
-        if let p = r.puntualidad {
+        // Sin horario fijo no hay hora a la que llegar tarde: «aún sin días que medir» junto a 74.9 h se contradecía.
+        let sinHorario = (r.puntualidad?.esperados ?? 0) == 0 && (r.horas.map { $0.plan <= 0 && $0.trabajadas > 0 } ?? false)
+        if let p = r.puntualidad, !sinHorario {
             // Sin una sola hora registrada no hay puntualidad que medir: «0 %» acusaba a quien no checa.
             let sinChecadas = p.puntuales == 0 && (r.horas.map { $0.trabajadas <= 0 } ?? false)
             if let pct = pctDePuntualidad(p), !sinChecadas {
@@ -163,7 +168,7 @@ enum PerfilPremiumRules {
                 let hayDias = !sinChecadas && checados > 0 && p.esperados > 0
                 let sinChecar = max(p.esperados - checados, 0)
                 // Sin porcentaje, el hecho: «10 de 10» a tiempo. Una raya junto a «10 de 10 días» se leía como que no había dato.
-                let pie = sinChecar > 0 ? "a tiempo · \(sinChecar) sin checar" : "a tiempo"
+                let pie = sinChecar > 0 ? "a tiempo · \(diasSinChecar(sinChecar))" : "a tiempo"
                 salida.append(
                     NumeroMes(
                         clave: "puntualidad",

@@ -358,15 +358,19 @@ private const val SIN_SUELDO = "Sin sueldo capturado"
 private fun FilaPersona(f: FilaPeriodoDto, separador: Boolean, onTocar: () -> Unit) {
     val recibo = f.pago?.recibo
     val sugeridos = f.sugeridos ?: 0
+    // Sin nada que enseñar a la derecha va la flecha: el renglón se abre igual que los demás.
+    val conDinero = f.pago != null || f.pagado != null || f.sinSueldo != true
+    val conAlgo = conDinero || recibo != null || sugeridos > 0
     NxFila(
         modifier = Modifier.nxRenglonAbierto(f.userId),
         principal = f.nombre.orEmpty(),
         secundario = f.pagado?.texto ?: PagoPeriodoRules.asistenciaCorta(f.asistencia),
         inicio = { NxAvatar(f.nombre, modifier = Modifier.abrePersona(f.userId, f.nombre), fotoUrl = f.avatarUrl) },
-        fin = {
+        flecha = !conAlgo,
+        fin = if (!conAlgo) null else { {
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 // Sin sueldo no se sabe cuánto toca: «$0.00» se leía como si no se le pagara nada, y once rayas no decían nada que no diga el título.
-                if (f.pago != null || f.pagado != null || f.sinSueldo != true) {
+                if (conDinero) {
                     NxDineroText(
                         PagoSemanalRules.pesos(f.pago?.total ?: f.total),
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
@@ -383,7 +387,7 @@ private fun FilaPersona(f: FilaPeriodoDto, separador: Boolean, onTocar: () -> Un
                     )
                 }
             }
-        },
+        } },
         onClick = onTocar,
         separador = separador,
     )

@@ -157,10 +157,13 @@ class PerfilPremiumRulesTest {
         val n = PerfilPremiumRules.numeros(r)
         assertEquals(0f, n[0].fraccion, 0f)
         assertEquals("trabajadas en el mes", n[0].pie)
+        // Sin horario fijo no hay puntualidad: junto a las horas trabajadas, «aún sin días que medir» se contradecía.
+        assertEquals(listOf("horas", "actividades"), n.map { it.clave })
         assertEquals("—", n[1].valor)
-        assertEquals(0f, n[1].fraccion, 0f)
-        assertEquals("—", n[2].valor)
-        assertEquals("aún sin entregas que medir", n[2].pie)
+        assertEquals("aún sin entregas que medir", n[1].pie)
+        // Con horario y sin días todavía, sí se dice.
+        val conHorario = PerfilPremiumRules.numeros(r.copy(horas = resumen().horas))
+        assertEquals("aún sin días que medir", conHorario[1].pie)
     }
 
     @Test
@@ -471,8 +474,8 @@ class PerfilPremiumRulesTest {
 
     @Test
     fun `los dias sin checar no se leen como retardos`() {
-        assertEquals("0 de 1 día · 18 sin checar", PerfilPremiumRules.pieDePuntualidad(0, 19, 1))
-        assertEquals("9 de 10 días · 9 sin checar", PerfilPremiumRules.pieDePuntualidad(9, 19, 1))
+        assertEquals("0 de 1 día · 18 días sin checar", PerfilPremiumRules.pieDePuntualidad(0, 19, 1))
+        assertEquals("9 de 10 días · 9 días sin checar", PerfilPremiumRules.pieDePuntualidad(9, 19, 1))
         // El porcentaje sale de los días que sí checó, y con uno o dos no se califica.
         assertEquals(90, PerfilPremiumRules.pctDePuntualidad(47, 9, 1))
         assertEquals(null, PerfilPremiumRules.pctDePuntualidad(5, 1, 0))
