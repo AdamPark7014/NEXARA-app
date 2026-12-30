@@ -19,6 +19,15 @@
   - Verificado: tipos y 5059 pruebas de web; en pantalla a 360, 390, 820, 844, 1180 y 1366 (sin elegir no sale nada). Android: pruebas del chat en verde antes de integrar lo último de main. iPhone SIN COMPILAR hasta que corra GitHub.
   - Capataz de la sala, 11 tamaños en claro y oscuro: **9.4** (antes 6.9). DUDA, sin excepción: dos `tarjetas-pegadas` a 360 y 390 parecen falsos, miden contra un mensaje desplazado detrás de la barra. Los decide Adam. NO es 10.
   - Plataformas: Web hecho · API no aplica · Android hecho · iOS hecho, falta compilar. Referencias: ninguna aplica (ajustes sobre pantalla propia).
+- **2026-12-30 23:39 UTC · Teléfono, bloque 20 (claude-code).** SIN DESPLEGAR. Sin migraciones.
+  - Bloque 19 (`ba9057a02`, `98c03acf2`) en verde: corrida 52847968926. Notas de la ronda sobre `a312b5149`: Android teléfono 8.0, Android tableta 7.7, iPhone 8.4; iPad pendiente (corrida 52843976437).
+  - Asistencia: la lista del día dice cuántos minutos tarde entró cada quien (API `retardo-del-dia.ts`, campo `minutosTarde`; web y apps).
+  - Actividades: el aviso «por vencer» es de 30 min o la mitad de lo que dura, lo que sea menos (API y web).
+  - Proyectos: la cronología distingue «Por aprobar» de «Atrasado» y dice cómo va cada actividad; en Inicio, «1 sin fecha» en vez de «0 en riesgo» (web y apps).
+  - Vehículos: «Entregar» desde la lista. Viáticos: quién lo aprueba. Centro de control: lo que falla va primero. Aprobaciones: títulos sin «· 1». Accesos: pedir vehículo antes que cargar gasolina.
+  - Mi perfil: tus datos salen sin esperar a control de acceso (Android hacía tres llamadas en fila). iPhone: nueva cotización y nueva factura con asa y filo como las demás hojas.
+  - Verificado: tipos de web y API, vitest y jest de lo tocado, estructura de iOS. Falta: compilar y probar Android e iPhone (lo hace GitHub al subir).
+  - Sigue: subir en turno (después de cotizaciones), calificar iPad, capturas nuevas con `bajar-hojas.sh` y calificar los cuatro aparatos.
 - **2026-12-30 22:05 UTC · claude-code · hilo «Buscar mejoras» · Las capturas de los robots ya no se guardan en main.** SIN DESPLEGAR (solo flujos de GitHub). Sin migraciones.
   - Por qué: 151 commits de capturas desde el 26-12 engordaron el repositorio casi 3 GB y el servidor (90 % lleno) lo baja entero al publicar.
   - `android-perfiles.yml` e `ios-perfiles.yml`: sin el trabajo «guardar». Las láminas quedan como archivo de la corrida (`hojas-N`, `hojas-ios-N`, 14 días) con un `destino.txt` que dice aparato y modo.
