@@ -9,6 +9,7 @@ import mx.nexara.mobile.nativeapp.data.api.ApiClient
 import mx.nexara.mobile.nativeapp.data.api.CancelarSolicitudBody
 import mx.nexara.mobile.nativeapp.data.api.GastoDto
 import mx.nexara.mobile.nativeapp.data.api.GastosApi
+import mx.nexara.mobile.nativeapp.data.api.PagoGastoBody
 import mx.nexara.mobile.nativeapp.data.api.ResolverGastoBody
 import mx.nexara.mobile.nativeapp.data.api.RevertirViaticoBody
 import mx.nexara.mobile.nativeapp.ui.common.ComprobanteAdjunto
@@ -130,10 +131,16 @@ class GastosRepository(context: Context) {
         ).seEncolo()
 
     /** Marca el pago; el servidor levanta el asiento contable. Mismo aviso de cola. */
-    suspend fun marcarPagado(id: Long, comprobante: ComprobanteAdjunto? = null): Boolean {
-        if (comprobante == null) return api.marcarPagado(id).seEncolo()
+    suspend fun marcarPagado(id: Long, pago: PagoGastoBody, comprobante: ComprobanteAdjunto? = null): Boolean {
+        if (comprobante == null) return api.marcarPagado(id, pago).seEncolo()
         // Un archivo no puede esperar en la cola sin conexión: se manda ahora o se avisa que no se pudo (y se conserva en pantalla).
-        apiSinCola.marcarPagadoConComprobante(id, comprobante.parte("comprobante")).close()
+        apiSinCola.marcarPagadoConComprobante(
+            id = id,
+            comprobante = comprobante.parte("comprobante"),
+            fechaPago = texto(pago.fechaPago),
+            formaPago = texto(pago.formaPago),
+            referenciaPago = pago.referenciaPago?.let { texto(it) },
+        ).close()
         return false
     }
 

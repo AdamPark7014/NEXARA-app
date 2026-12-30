@@ -82,6 +82,34 @@ enum GastosRules {
     /// Solo un aprobado se marca pagado (`markPagado` lo exige).
     static func puedePagar(_ gasto: Gasto) -> Bool { estadoDe(gasto) == .aprobado }
 
+    /// Con qué salió el dinero: la clave que guarda el servidor y cómo se dice.
+    enum FormaDePago: String, CaseIterable {
+        case transferencia = "TRANSFERENCIA"
+        case efectivo = "EFECTIVO"
+        case tarjeta = "TARJETA"
+        case cheque = "CHEQUE"
+
+        var etiqueta: String {
+            switch self {
+            case .transferencia: return "Transferencia"
+            case .efectivo: return "Efectivo"
+            case .tarjeta: return "Tarjeta"
+            case .cheque: return "Cheque"
+            }
+        }
+    }
+
+    static let referenciaMax = 60
+
+    /// «28 dic · Transferencia»: cuándo y con qué se pagó. `nil` si no está pagado o es de antes de guardarlo.
+    static func pagoTexto(_ gasto: Gasto) -> String? {
+        guard estadoDe(gasto) == .pagado else { return nil }
+        let clave = (gasto.formaPago ?? "").trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        let forma = FormaDePago(rawValue: clave)?.etiqueta
+        let partes: [String] = [fechaLarga(gasto.fechaPago), forma].compactMap { $0 }
+        return partes.isEmpty ? nil : partes.joined(separator: " · ")
+    }
+
     /// Para quien solo lo mira: qué falta y quién lo hace. Lo pagado o rechazado no espera a nadie.
     static func quienSigue(_ gasto: Gasto) -> String? {
         // Finanzas no aprueba gastos (Adam, 28-12-2026): se le dice que no espera nada de su parte. Sin comprobante sí falta algo.

@@ -53,6 +53,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mx.nexara.mobile.nativeapp.data.api.GastoDto
+import mx.nexara.mobile.nativeapp.data.api.PagoGastoBody
 import mx.nexara.mobile.nativeapp.ui.common.CampoDeComprobante
 import mx.nexara.mobile.nativeapp.ui.common.ComprobanteAdjunto
 import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
@@ -104,7 +105,7 @@ internal fun HojaDeGasto(
     enviando: Boolean,
     onAutorizar: (Long) -> Unit,
     onRechazar: (Long, String) -> Unit,
-    onMarcarPagado: (Long, ComprobanteAdjunto?) -> Unit,
+    onMarcarPagado: (Long, PagoGastoBody, ComprobanteAdjunto?) -> Unit,
     onCerrar: () -> Unit,
     /** Solo administradores de la consola leen el historial de un gasto (regla del API). */
     veHistorial: Boolean = false,
@@ -133,28 +134,47 @@ internal fun HojaDeGasto(
     // Opcional: con el comprobante del pago (foto, PDF o imagen) queda en la póliza y en el gasto.
     var comprobante by remember(id) { mutableStateOf<ComprobanteAdjunto?>(null) }
 
+    // Pagar abre su paso: con un solo toque quedaba pagado sin decir cuándo ni con qué.
+    var pagando by remember(id) { mutableStateOf(false) }
+    var formaPago by remember(id) { mutableStateOf<GastosRules.FormaDePago?>(null) }
+    var diaPago by remember(id) { mutableStateOf(GastosRules.diaPermitido("")) }
+    var referenciaPago by remember(id) { mutableStateOf("") }
+
     // Una sola acción fija abajo, la que el estado permite ahora mismo: enseñar una que el servidor va a rechazar es prometer lo que no se puede.
     val decide = puedeDecidir && id != null
     val rechaza = decide && pidiendoMotivo
+    val paga = decide && pagando && !pidiendoMotivo && GastosRules.puedePagar(gasto)
+    // Mientras se escribe el motivo o el pago, lo demás de la ficha se quita.
+    val enPaso = rechaza || paga
     val (etiqueta, accion) = when {
         !decide || id == null -> null to null
         pidiendoMotivo -> "Rechazar" to { onRechazar(id, motivo) }
         GastosRules.puedeAutorizar(gasto) -> if (motivoNoAutorizar == null) "Aprobar" to { onAutorizar(id) } else null to null
-        GastosRules.puedePagar(gasto) -> "Marcar pagado" to { onMarcarPagado(id, comprobante) }
+        paga -> "Confirmar pago" to {
+            formaPago?.let { forma ->
+                onMarcarPagado(id, PagoGastoBody(diaPago, forma.name, referenciaPago.trim().ifEmpty { null }), comprobante)
+            }
+            Unit
+        }
+        GastosRules.puedePagar(gasto) -> "Marcar pagado" to { pagando = true }
         else -> null to null
     }
 
     NxSheet(
         onDismiss = { if (!enviando) onCerrar() },
         idEnPanel = id,
-        titulo = if (rechaza) "Rechazar gasto" else "Gasto",
+        titulo = when {
+            rechaza -> "Rechazar gasto"
+            paga -> "Registrar el pago"
+            else -> "Gasto"
+        },
         // «Cancelar» junto a «Aprobar» se leía como cancelar el gasto; solo se cancela lo que se está escribiendo.
         etiquetaCancelar = if (pidiendoMotivo) "Cancelar" else "Cerrar",
         etiquetaAccion = etiqueta,
         onAccion = accion,
-        accionHabilitada = !rechaza || motivo.isNotBlank(),
+        accionHabilitada = (!rechaza || motivo.isNotBlank()) && (!paga || formaPago != null),
         accionCargando = enviando,
-        motivoDeshabilitada = "Escribe por qué se rechaza",
+        motivoDeshabilitada = if (paga) "Elige con qué se pagó" else "Escribe por qué se rechaza",
         // Fijo abajo: dentro de la ficha quedaba escondido bajo el comprobante.
         etiquetaDestructiva = if (decide && !pidiendoMotivo && GastosRules.puedeAutorizar(gasto)) "Rechazar" else null,
         onDestructiva = { if (!enviando) pidiendoMotivo = true },
@@ -201,7 +221,7 @@ internal fun HojaDeGasto(
         }
 
         // Al rechazar, el motivo sube junto al importe: el comprobante ya se vio.
-        if (!rechaza) Column(Modifier.fillMaxWidth()) {
+        if (!enPaso) Column(Modifier.fillMaxWidth()) {
             DatoDeGasto("Fecha del gasto", GastosRules.fechaLarga(gasto.fechaGasto ?: gasto.fechaSolicitud))
             DatoDeGasto("Categoría", GastosRules.categoriaSiAporta(gasto))
             DatoDeGasto("De quién", GastosRules.solicitanteTexto(gasto))
@@ -210,10 +230,13 @@ internal fun HojaDeGasto(
                 if (nombre.isNotEmpty()) NxRenglonFicha("Actividad", nombre, onClick = LocalAbrirFicha.current.actividad.con(a.id))
             }
             DatoDeGasto("Se repite cada mes", if (gasto.esRecurrente == true) "Sí" else null)
+            DatoDeGasto("Se pagó", GastosRules.pagoTexto(gasto))
+            DatoDeGasto("Referencia del pago", gasto.referenciaPago)
+            DatoDeGasto("Lo pagó", gasto.pagadoPor?.nombre)
             DatoDeGasto(GastosRules.etiquetaDeFolio(gasto), gasto.contabilidadRef?.trim()?.ifEmpty { null })
         }
 
-        if (!rechaza) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (!enPaso) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             NxDenseSectionHeader(
                 title = "Comprobante",
                 hint = if (faltaTicket) "Para deducirlo hace falta también su factura" else null,
@@ -243,7 +266,20 @@ internal fun HojaDeGasto(
             }
         }
 
-        if (puedeDecidir && id != null) {
+        if (paga) {
+            PagoDeGasto(
+                enviando = enviando,
+                forma = formaPago,
+                onForma = { formaPago = it },
+                dia = diaPago,
+                onDia = { diaPago = it },
+                referencia = referenciaPago,
+                onReferencia = { referenciaPago = it.take(GastosRules.REFERENCIA_MAX) },
+                comprobante = comprobante,
+                onComprobante = { comprobante = it },
+                onVolver = { pagando = false },
+            )
+        } else if (puedeDecidir && id != null) {
             AccionesDeGasto(
                 gasto = gasto,
                 enviando = enviando,
@@ -254,8 +290,6 @@ internal fun HojaDeGasto(
                     pidiendoMotivo = false
                     motivo = ""
                 },
-                comprobante = comprobante,
-                onComprobante = { comprobante = it },
                 motivoNoAutorizar = motivoNoAutorizar,
             )
         } else if (id != null) {
@@ -263,7 +297,7 @@ internal fun HojaDeGasto(
         }
 
         // Quién lo pidió, lo aprobó y lo pagó, y cuándo.
-        if (veHistorial && id != null && !rechaza) {
+        if (veHistorial && id != null && !enPaso) {
             var historial by remember(id) { mutableStateOf(false) }
             HistorialEntrada(onAbrir = { historial = true })
             if (historial) {
@@ -273,7 +307,7 @@ internal fun HojaDeGasto(
             }
         }
 
-        if (RegresarDecisionRules.puede(gasto.puedeRegresar) && id != null) {
+        if (RegresarDecisionRules.puede(gasto.puedeRegresar) && id != null && !paga) {
             MoreBotonContorno(
                 onClick = onRegresar,
                 enabled = !enviando,
@@ -281,7 +315,7 @@ internal fun HojaDeGasto(
             ) { Text(RegresarDecisionRules.boton(RegresarDecisionRules.esReabrirPago(gasto.puedeRegresar))) }
         }
 
-        if (id != null && !puedeCancelarOEditar && GastosRules.puedeBorrar(gasto, puedeDecidir)) {
+        if (id != null && !paga && !puedeCancelarOEditar && GastosRules.puedeBorrar(gasto, puedeDecidir)) {
             var confirmar by remember(id) { mutableStateOf(false) }
             TextButton(
                 onClick = { if (confirmar) onBorrar(id) else confirmar = true },
@@ -313,8 +347,6 @@ private fun AccionesDeGasto(
     motivo: String,
     onMotivoChange: (String) -> Unit,
     onCancelarMotivo: () -> Unit,
-    comprobante: ComprobanteAdjunto?,
-    onComprobante: (ComprobanteAdjunto?) -> Unit,
     motivoNoAutorizar: String?,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -342,13 +374,77 @@ private fun AccionesDeGasto(
             }
 
             GastosRules.puedePagar(gasto) -> {
-                CampoDeComprobante(comprobante = comprobante, enabled = !enviando, onCambio = onComprobante, titulo = "Comprobante del pago (opcional)")
-                Text("Al marcarlo, queda registrado en contabilidad con su folio.", fontSize = 13.sp, color = NxColors.Muted)
+                Text("Falta pagarlo. Al marcarlo dices cuándo y con qué, y queda en contabilidad con su folio.", fontSize = 13.sp, color = NxColors.Muted)
             }
 
             else -> Text("Este gasto ya está cerrado; no queda nada por decidir.", fontSize = 13.sp, color = NxColors.Muted)
         }
     }
+}
+
+/** El paso de pagar: con qué, cuándo, la referencia y el papel. Solo la forma es obligatoria; el día ya viene en hoy. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PagoDeGasto(
+    enviando: Boolean,
+    forma: GastosRules.FormaDePago?,
+    onForma: (GastosRules.FormaDePago) -> Unit,
+    dia: String,
+    onDia: (String) -> Unit,
+    referencia: String,
+    onReferencia: (String) -> Unit,
+    comprobante: ComprobanteAdjunto?,
+    onComprobante: (ComprobanteAdjunto?) -> Unit,
+    onVolver: () -> Unit,
+) {
+    val dias = remember { GastosRules.opcionesDeFecha(NxReloj.hoy()) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        NxDenseSectionHeader(title = "¿Con qué se pagó?")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            GastosRules.FormaDePago.entries.forEach { opcion ->
+                NxFilterChip(
+                    selected = forma == opcion,
+                    onClick = { onForma(opcion) },
+                    enabled = !enviando,
+                    label = { Text(opcion.etiqueta) },
+                    modifier = Modifier.heightIn(min = AlturaToque),
+                )
+            }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        NxDenseSectionHeader(title = "¿Cuándo salió el dinero?")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            dias.forEach { opcion ->
+                NxFilterChip(
+                    selected = dia == opcion.valorApi,
+                    onClick = { onDia(opcion.valorApi) },
+                    enabled = !enviando,
+                    label = { Text(opcion.etiqueta) },
+                    modifier = Modifier.heightIn(min = AlturaToque),
+                )
+            }
+        }
+        DatePickerField(
+            label = "Otra fecha",
+            value = dia.takeIf { d -> dias.none { it.valorApi == d } }.orEmpty(),
+            onValueChange = { if (!enviando) onDia(GastosRules.diaPermitido(it)) },
+        )
+    }
+    NxFormTextField(
+        value = referencia,
+        onValueChange = onReferencia,
+        label = "Referencia o folio (opcional)",
+        singleLine = true,
+        imeAction = ImeAction.Done,
+    )
+    CampoDeComprobante(comprobante = comprobante, enabled = !enviando, onCambio = onComprobante, titulo = "Comprobante del pago (opcional)")
+    Text("Queda en contabilidad con su folio. Después, solo el dueño puede reabrirlo.", fontSize = 13.sp, color = NxColors.Muted)
+    TextButton(
+        onClick = onVolver,
+        enabled = !enviando,
+        modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
+    ) { Text("Volver al gasto") }
 }
 
 /**

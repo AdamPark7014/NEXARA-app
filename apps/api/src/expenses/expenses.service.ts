@@ -19,6 +19,7 @@ import { workDateKey, workDateRange } from '../common/time/workday.js';
 import { motivoParaNoRevertir, type QuienRevierte, motivoParaNoAutorizar, type QuienAutoriza } from './autorizacion-gasto.js';
 import { NotificationHierarchyService } from '../notifications/notification-hierarchy.service.js';
 import type { DecisionGasto } from '../notifications/aviso-gasto.js';
+import type { DatosDelPago } from './datos-del-pago.js';
 
 const ADMIN_EXPENSE_ACTIVITY_AN = 'SYS-ADMIN-GASTOS';
 
@@ -38,6 +39,9 @@ export const EXPENSE_CATEGORIES = [
 /** `AAAA-MM-DD` del día de un gasto: en la hora de la empresa si es un instante, tal cual si es un día de calendario. */
 const diaDe = (fecha?: Date | null): string =>
   fecha && !Number.isNaN(fecha.getTime()) ? fecha.toLocaleDateString('en-CA', { timeZone: pdfZona(fecha) }) : '';
+
+/** De quien pagó solo viajan el nombre y el id. */
+const PAGADO_POR = { select: { id: true, nombre: true } } as const;
 
 const STATUS = {
   PENDIENTE: 'Pendiente',
@@ -563,7 +567,16 @@ export class ExpensesService {
     const claim = await this.prisma.expense.updateMany({
       where: { id, estatusPago: existing.estatusPago, deletedAt: null, ...companyWhere(companyId ?? null) },
       data: pagado
-        ? { estatusPago: nuevo, journalEntryId: null, contabilidadRef: null, comprobantePagoUrl: null }
+        ? {
+            estatusPago: nuevo,
+            journalEntryId: null,
+            contabilidadRef: null,
+            comprobantePagoUrl: null,
+            fechaPago: null,
+            formaPago: null,
+            referenciaPago: null,
+            pagadoPorId: null,
+          }
         : { estatusPago: nuevo, contabilidadRef: null },
     });
     if (claim.count === 0) throw new BadRequestException(GASTO_YA_ACTUALIZADO);
@@ -580,6 +593,10 @@ export class ExpensesService {
             journalEntryId: existing.journalEntryId,
             contabilidadRef: existing.contabilidadRef,
             comprobantePagoUrl: existing.comprobantePagoUrl,
+            fechaPago: existing.fechaPago,
+            formaPago: existing.formaPago,
+            referenciaPago: existing.referenciaPago,
+            pagadoPorId: existing.pagadoPorId,
           },
         });
         throw error;
@@ -609,7 +626,7 @@ export class ExpensesService {
     return updated;
   }
 
-  async markPagado(id: number, actorId?: number, companyId?: number | null, comprobantePagoUrl?: string) {
+  async markPagado(id: number, actorId?: number, companyId?: number | null, comprobantePagoUrl?: string, datos: DatosDelPago = {}) {
     const existing = await this.prisma.expense.findFirst({
       where: { id, deletedAt: null, isAdministrative: true, ...companyWhere(companyId ?? null) },
     });
@@ -625,7 +642,8 @@ export class ExpensesService {
         kind: 'expense',
         entityId: id,
         amount: Number(existing.montoSolicitado),
-        date: existing.fechaGasto || existing.fechaSolicitud,
+        // El dinero sale el día del pago; sin ese dato (apps anteriores), la fecha del gasto, como siempre.
+        date: datos.fechaPago ?? existing.fechaGasto ?? existing.fechaSolicitud,
         description: `Pago gasto administrativo #${id}: ${existing.concepto || existing.razonGasto || 'Gasto'}`,
         userId: actorId,
         // Sin la empresa, la póliza automática fallaba con 403 al contabilizarse
@@ -645,11 +663,20 @@ export class ExpensesService {
         journalEntryId: journalEntryId ?? undefined,
         contabilidadRef: contabilidadRef || `GAS-${id}-${workDateKey(new Date())}`,
         ...(comprobantePagoUrl ? { comprobantePagoUrl } : {}),
+        // Un segundo toque sobre lo ya pagado no cambia quién lo pagó ni cuándo.
+        ...(existing.estatusPago === STATUS.PAGADO
+          ? {}
+          : {
+              fechaPago: new Date(`${datos.fechaPago ?? workDateKey(new Date())}T00:00:00.000Z`),
+              formaPago: datos.formaPago ?? null,
+              referenciaPago: datos.referenciaPago ?? null,
+              pagadoPorId: actorId ?? null,
+            }),
       },
     });
     const updated = await this.prisma.expense.findFirst({
       where: { id, ...companyWhere(companyId ?? null) },
-      include: { usuario: true, actividad: true, createdBy: true, journalEntry: true },
+      include: { usuario: true, actividad: true, createdBy: true, pagadoPor: PAGADO_POR, journalEntry: true },
     });
     if (claim.count === 0) {
       // La póliza que esta petición acaba de levantar no puede quedar sobre un gasto que no se pagó con ella.
@@ -692,7 +719,7 @@ export class ExpensesService {
 
   async findAllAdministrative(query?: PaginationQueryDto, departmentId?: number, companyId?: number | null) {
     const where = this.adminWhere(departmentId, companyId);
-    const include = { usuario: true, actividad: true, createdBy: true } as const;
+    const include = { usuario: true, actividad: true, createdBy: true, pagadoPor: PAGADO_POR } as const;
     if (query?.limit) {
       const [data, total] = await Promise.all([
         this.prisma.expense.findMany({
@@ -720,7 +747,7 @@ export class ExpensesService {
   async findOne(id: number, companyId?: number | null) {
     const row = await this.prisma.expense.findFirst({
       where: { id, deletedAt: null },
-      include: { usuario: true, actividad: true, createdBy: true },
+      include: { usuario: true, actividad: true, createdBy: true, pagadoPor: PAGADO_POR },
     });
     assertCompanyAccess(row, companyId, 'Gasto');
     return row;

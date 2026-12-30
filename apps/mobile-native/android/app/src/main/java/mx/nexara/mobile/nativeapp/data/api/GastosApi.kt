@@ -98,10 +98,10 @@ interface GastosApi {
     /**
      * `PATCH expenses/:id/pagado` — marca el pago y levanta la póliza contable.
      *
-     * Sin cuerpo: el controlador no lee ninguno.
+     * En el cuerpo, cuándo y con qué se pagó.
      */
     @PATCH("expenses/{id}/pagado")
-    suspend fun marcarPagado(@Path("id") id: Long): ResponseBody
+    suspend fun marcarPagado(@Path("id") id: Long, @Body body: PagoGastoBody): ResponseBody
 
     /**
      * Lo mismo, con el comprobante del pago (campo `comprobante`: PDF o imagen, hasta 10 MB; el servidor revisa los bytes).
@@ -112,6 +112,9 @@ interface GastosApi {
     suspend fun marcarPagadoConComprobante(
         @Path("id") id: Long,
         @Part comprobante: MultipartBody.Part,
+        @Part("fechaPago") fechaPago: RequestBody,
+        @Part("formaPago") formaPago: RequestBody,
+        @Part("referenciaPago") referenciaPago: RequestBody?,
     ): ResponseBody
 
     /**
@@ -145,6 +148,13 @@ interface GastosApi {
         @Part ticketEvidencia: MultipartBody.Part?,
     ): ResponseBody
 }
+
+/** Cuerpo de `PATCH expenses/:id/pagado`: el día (`AAAA-MM-DD`), la clave de la forma y la referencia, si hay. */
+data class PagoGastoBody(
+    val fechaPago: String,
+    val formaPago: String,
+    val referenciaPago: String? = null,
+)
 
 /**
  * Cuerpo de `PATCH expenses/:id/approve`.
@@ -201,6 +211,11 @@ data class GastoDto(
     val ticketEvidenciaUrl: String? = null,
     /** Folio de la póliza; el API lo escribe al autorizar o al pagar. */
     val contabilidadRef: String? = null,
+    /** Cuándo, con qué y quién lo pagó. Lo pagado antes del 30-12-2026 no los trae. */
+    val fechaPago: String? = null,
+    val formaPago: String? = null,
+    val referenciaPago: String? = null,
+    val pagadoPor: GastoPersonaDto? = null,
     val usuarioId: Long? = null,
     /** Quién lo capturó: solo esa persona lo corrige o lo cancela (no a quien se le carga). */
     val createdById: Long? = null,

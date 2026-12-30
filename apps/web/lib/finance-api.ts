@@ -130,13 +130,26 @@ export async function approveExpense(
 }
 
 /** Marca un gasto como pagado. Con `comprobante` (PDF o imagen de la transferencia, hasta 10 MB) va como multipart. */
-export async function markExpensePagado(token: string, id: number, comprobante?: File | null) {
+/** Con qué salió el dinero de un gasto: la clave que guarda el servidor y cómo se dice. */
+export const FORMAS_PAGO_GASTO = [
+  { value: "TRANSFERENCIA", label: "Transferencia" },
+  { value: "EFECTIVO", label: "Efectivo" },
+  { value: "TARJETA", label: "Tarjeta" },
+  { value: "CHEQUE", label: "Cheque" },
+] as const;
+
+export type PagoDeGasto = { fechaPago: string; formaPago: string; referenciaPago?: string };
+
+export async function markExpensePagado(token: string, id: number, pago: PagoDeGasto, comprobante?: File | null) {
   if (comprobante) {
     const form = new FormData();
     form.append("comprobante", comprobante);
+    form.append("fechaPago", pago.fechaPago);
+    form.append("formaPago", pago.formaPago);
+    if (pago.referenciaPago) form.append("referenciaPago", pago.referenciaPago);
     return financeFetch(`expenses/${id}/pagado`, token, { method: "PATCH", body: form });
   }
-  return financeFetch(`expenses/${id}/pagado`, token, { method: "PATCH", body: "{}" });
+  return financeFetch(`expenses/${id}/pagado`, token, { method: "PATCH", body: JSON.stringify(pago) });
 }
 
 export async function deleteExpense(token: string, id: number) {

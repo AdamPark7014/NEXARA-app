@@ -27,6 +27,15 @@ class GastosPresentacionTest {
     }
 
     @Test
+    fun `lo pagado dice cuando y con que, y lo viejo no inventa nada`() {
+        val pagado = GastoDto(id = 3, estatusPago = "Pagado", fechaPago = "2026-12-28T00:00:00.000Z", formaPago = "TRANSFERENCIA")
+        assertEquals("${GastosRules.fechaLarga("2026-12-28")} · Transferencia", GastosRules.pagoTexto(pagado))
+        assertEquals("Efectivo", GastosRules.pagoTexto(pagado.copy(fechaPago = null, formaPago = "EFECTIVO")))
+        assertNull(GastosRules.pagoTexto(GastoDto(id = 4, estatusPago = "Pagado")))
+        assertNull(GastosRules.pagoTexto(pagado.copy(estatusPago = "Aprobado")))
+    }
+
+    @Test
     fun `la accion visible depende del estado y de quien decide`() {
         val pendiente = GastoDto(id = 1, estatusPago = "Pendiente")
         val aprobado = GastoDto(id = 2, estatusPago = "Aprobado")

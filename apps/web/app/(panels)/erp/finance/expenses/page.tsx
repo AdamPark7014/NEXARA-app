@@ -67,6 +67,7 @@ import {
   downloadExpensesReportPdf,
   fetchExpensesAnalytics,
   financeFetch,
+  FORMAS_PAGO_GASTO,
   markExpensePagado,
   patchExpenseAdmin,
   postExpenseAdmin,
@@ -93,6 +94,11 @@ interface Expense {
   comprobantePagoUrl?: string | null;
   /** Folio contable: la API lo escribe al generar la póliza. Puede no existir aún. */
   contabilidadRef?: string | null;
+  /** Cuándo, con qué y quién lo pagó. Lo pagado antes del 30-12-2026 no los trae. */
+  fechaPago?: string;
+  formaPago?: string;
+  referenciaPago?: string;
+  pagadoPor?: { id?: number; nombre?: string } | null;
   creadoPor?: { id?: number; nombre?: string };
 }
 
@@ -172,6 +178,10 @@ function mapExpenseRow(raw: Record<string, unknown>): Expense {
     ticketEvidenciaUrl: (raw.ticketEvidenciaUrl as string | null | undefined) ?? null,
     comprobantePagoUrl: (raw.comprobantePagoUrl as string | null | undefined) ?? null,
     contabilidadRef: (raw.contabilidadRef as string | null | undefined) ?? null,
+    fechaPago: raw.fechaPago ? String(raw.fechaPago).slice(0, 10) : undefined,
+    formaPago: raw.formaPago ? String(raw.formaPago) : undefined,
+    referenciaPago: raw.referenciaPago ? String(raw.referenciaPago) : undefined,
+    pagadoPor: (raw.pagadoPor as Expense["pagadoPor"]) ?? null,
     creadoPor: (raw.usuario ?? raw.creadoPor ?? raw.createdBy) as Expense["creadoPor"],
   };
 }
@@ -281,6 +291,7 @@ export default function ExpensesPage() {
 
   const [pagarTarget, setPagarTarget] = useState<Expense | null>(null);
   const [pagarArchivo, setPagarArchivo] = useState<File | null>(null);
+  const [pagarDatos, setPagarDatos] = useState({ fecha: "", forma: "", referencia: "" });
   const [pagarErr, setPagarErr] = useState<string | null>(null);
 
   const [rejectTarget, setRejectTarget] = useState<Expense | null>(null);
@@ -567,11 +578,12 @@ export default function ExpensesPage() {
     }
   };
 
-  /** «Marcar pagado» abre una hoja: el gasto, el comprobante de la transferencia (opcional) y confirmar. */
+  /** «Marcar pagado» abre una hoja: con qué, cuándo, la referencia y el comprobante (opcionales) y confirmar. */
   const runMarkPagado = (e: Expense) => {
     if (rowBusyId != null) return;
     setPagarTarget(e);
     setPagarArchivo(null);
+    setPagarDatos({ fecha: todayStamp(), forma: "", referencia: "" });
     setPagarErr(null);
   };
 
@@ -585,6 +597,14 @@ export default function ExpensesPage() {
   const submitPagar = async () => {
     const e = pagarTarget;
     if (!e || !token || rowBusyId != null) return;
+    if (!pagarDatos.forma) {
+      setPagarErr("Elige con qué se pagó.");
+      return;
+    }
+    if (!pagarDatos.fecha) {
+      setPagarErr("Elige el día en que salió el dinero.");
+      return;
+    }
     if (pagarArchivo && pagarArchivo.size > COMPROBANTE_PAGO_MAX) {
       setPagarErr("El comprobante pesa más de 10 MB. Elige un archivo más ligero.");
       return;
@@ -603,7 +623,12 @@ export default function ExpensesPage() {
     setPagarErr(null);
     setActionError(null);
     try {
-      const updated = await markExpensePagado(token, e.id, pagarArchivo);
+      const updated = await markExpensePagado(
+        token,
+        e.id,
+        { fechaPago: pagarDatos.fecha, formaPago: pagarDatos.forma, referenciaPago: pagarDatos.referencia.trim() || undefined },
+        pagarArchivo,
+      );
       setItems((prev) =>
         prev.map((x) => (x.id === e.id ? mapExpenseRow(updated as Record<string, unknown>) : x)),
       );
@@ -1435,6 +1460,41 @@ export default function ExpensesPage() {
           </span>
         </div>
         <FieldGrid>
+          <Field label="¿Con qué se pagó?">
+            <Select
+              value={pagarDatos.forma}
+              disabled={rowBusyId != null}
+              onChange={(e) => {
+                setPagarDatos((d) => ({ ...d, forma: e.target.value }));
+                setPagarErr(null);
+              }}
+            >
+              <option value="">Elige una</option>
+              {FORMAS_PAGO_GASTO.map((f) => (
+                <option key={f.value} value={f.value}>
+                  {f.label}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="¿Cuándo salió el dinero?">
+            <DateInput
+              value={pagarDatos.fecha}
+              max={todayStamp()}
+              disabled={rowBusyId != null}
+              onChange={(e) => setPagarDatos((d) => ({ ...d, fecha: e.target.value }))}
+            />
+          </Field>
+          <div className={s.completo}>
+            <Field label="Referencia o folio (opcional)">
+              <Input
+                value={pagarDatos.referencia}
+                maxLength={60}
+                disabled={rowBusyId != null}
+                onChange={(e) => setPagarDatos((d) => ({ ...d, referencia: e.target.value }))}
+              />
+            </Field>
+          </div>
           <div className={s.completo}>
             <ReceiptCapture
               file={pagarArchivo}
@@ -1448,7 +1508,7 @@ export default function ExpensesPage() {
               disabled={rowBusyId != null}
             />
           </div>
-          <div className={`${s.completo} ${s.pista}`}>Se registra la salida de dinero y su póliza.</div>
+          <div className={`${s.completo} ${s.pista}`}>Se registra la salida de dinero y su póliza. Después, solo el dueño puede reabrirlo.</div>
           {pagarErr && (
             <div className={s.completo}>
               <Alert tone="danger" role="alert">
@@ -1533,6 +1593,19 @@ export default function ExpensesPage() {
               ) : null,
             ],
             ["Se repite", gastoVisto.esRecurrente ? "Cada mes" : null],
+            [
+              "Se pagó",
+              gastoVisto.estado === "Pagado"
+                ? [
+                    gastoVisto.fechaPago ? formatFecha(gastoVisto.fechaPago) : null,
+                    FORMAS_PAGO_GASTO.find((f) => f.value === gastoVisto.formaPago)?.label,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ") || null
+                : null,
+            ],
+            ["Referencia del pago", gastoVisto.referenciaPago ?? null],
+            ["Lo pagó", gastoVisto.pagadoPor?.nombre ?? null],
             ["Folio contable", gastoVisto.contabilidadRef],
             ["Comprobante", <ArchivoDelGasto key="c" url={gastoVisto.ticketEvidenciaUrl} vacio="Sin comprobante" />],
             ["Del pago", gastoVisto.comprobantePagoUrl ? <ArchivoDelGasto key="cp" url={gastoVisto.comprobantePagoUrl} vacio="" /> : null],

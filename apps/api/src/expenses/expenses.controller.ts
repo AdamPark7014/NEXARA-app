@@ -18,6 +18,7 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '../common/files/interceptores-subida.js';
 import { ExpensesService } from './expenses.service.js';
+import { leerDatosDelPago } from './datos-del-pago.js';
 import { motivoParaNoAutorizar, puedeRegresarGasto, quienRevierteDe, type QuienAutoriza } from './autorizacion-gasto.js';
 import { isCeoEquivalentEmail } from '../common/platform-accounts.js';
 
@@ -225,7 +226,8 @@ export class ExpensesController {
 
   /**
    * Marcar pagado. Opcional: `comprobante` (multipart), el PDF o la imagen de la transferencia — casi siempre llega
-   * como archivo del banco, no como foto (Adam, 20-12-2026).
+   * como archivo del banco, no como foto (Adam, 20-12-2026). También opcionales: `fechaPago` (AAAA-MM-DD), `formaPago`
+   * y `referenciaPago`.
    */
   @Patch(':id/pagado')
   @UseGuards(RbacGuard)
@@ -236,6 +238,7 @@ export class ExpensesController {
     @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
     @UploadedFile() file?: any,
+    @Body() body?: Record<string, unknown>,
   ) {
     if (file) {
       const nombre = String(file.originalname || '').toLowerCase();
@@ -243,7 +246,8 @@ export class ExpensesController {
       const valido = tipo === 'application/pdf' || tipo.startsWith('image/') || /\.(pdf|png|jpe?g|webp|heic)$/.test(nombre);
       if (!valido) throw new BadRequestException('El comprobante debe ser PDF o imagen');
     }
-    return this.expensesService.markPagado(+id, user?.id, companyId, file ? `/uploads/expenses/${file.filename}` : undefined);
+    const datos = leerDatosDelPago(body);
+    return this.expensesService.markPagado(+id, user?.id, companyId, file ? `/uploads/expenses/${file.filename}` : undefined, datos);
   }
 
   /**

@@ -62,6 +62,20 @@ struct GastoActividad: Decodable, Hashable {
     }
 }
 
+/// Lo que se dice al marcar pagado un gasto: el día (`AAAA-MM-DD`), la clave de la forma y la referencia, si hay.
+struct PagoDeGasto: Encodable, Equatable {
+    let fechaPago: String
+    let formaPago: String
+    let referenciaPago: String?
+
+    /// Lo mismo para el envío con archivo.
+    var campos: [String: String] {
+        var campos: [String: String] = ["fechaPago": fechaPago, "formaPago": formaPago]
+        if let referenciaPago { campos["referenciaPago"] = referenciaPago }
+        return campos
+    }
+}
+
 /// Una fila de `GET expenses`: el modelo `Expense` de Prisma tal cual, con
 /// `usuario`, `actividad` y `createdBy` incluidos.
 ///
@@ -84,6 +98,11 @@ struct Gasto: Decodable, Identifiable, Hashable {
     var ticketEvidenciaUrl: String?
     /// Folio de la póliza; el API lo escribe al autorizar o al pagar.
     var contabilidadRef: String?
+    /// Cuándo, con qué y quién lo pagó. Lo pagado antes del 30-12-2026 no los trae.
+    var fechaPago: String?
+    var formaPago: String?
+    var referenciaPago: String?
+    var pagadoPor: GastoPersona?
     var usuarioId: Int?
     /// Quién lo CREÓ (`createdById`): solo esa persona lo corrige o lo cancela mientras está pendiente. Puede ser distinta
     /// de `usuarioId` (a quien se le repone). `nil` en filas viejas o con una API anterior.
@@ -145,6 +164,7 @@ struct Gasto: Decodable, Identifiable, Hashable {
         case fechaGasto, fechaSolicitud, esRecurrente, isAdministrative
         case ticketEvidenciaUrl, contabilidadRef, usuarioId, createdById, usuario, createdBy, actividad
         case puedeAutorizar, motivoNoAutorizar, puedeRegresar
+        case fechaPago, formaPago, referenciaPago, pagadoPor
     }
 
     init(from decoder: Decoder) throws {
@@ -164,6 +184,10 @@ struct Gasto: Decodable, Identifiable, Hashable {
         puedeRegresar = try? c.decode(RegresarViatico.self, forKey: .puedeRegresar)
         ticketEvidenciaUrl = try? c.decode(String.self, forKey: .ticketEvidenciaUrl)
         contabilidadRef = try? c.decode(String.self, forKey: .contabilidadRef)
+        fechaPago = try? c.decode(String.self, forKey: .fechaPago)
+        formaPago = try? c.decode(String.self, forKey: .formaPago)
+        referenciaPago = try? c.decode(String.self, forKey: .referenciaPago)
+        pagadoPor = try? c.decode(GastoPersona.self, forKey: .pagadoPor)
         usuarioId = c.enteroFlexible(.usuarioId)
         createdById = c.enteroFlexible(.createdById)
         usuario = try? c.decode(GastoPersona.self, forKey: .usuario)
@@ -290,20 +314,19 @@ final class GastosRepository {
     }
 
     /// `PATCH expenses/:id/pagado` — marca el pago y levanta la póliza contable.
-    /// Sin comprobante el controlador no lee cuerpo. Mismo aviso de cola que `resolver`.
+    /// En el cuerpo, cuándo y con qué se pagó. Mismo aviso de cola que `resolver`.
     ///
     /// Con `comprobante` (20-12-2026: el PDF o la imagen de la transferencia, opcional) va como multipart en el campo
     /// `comprobante`, con su tipo real; sin él, igual que siempre.
-    func marcarPagado(id: Int, comprobante: ComprobanteAdjunto? = nil) async throws -> Bool {
-        struct Vacio: Encodable {}
+    func marcarPagado(id: Int, pago: PagoDeGasto, comprobante: ComprobanteAdjunto? = nil) async throws -> Bool {
         guard let comprobante else {
-            let data = try await api.patchJSON("expenses/\(id)/pagado", body: Vacio())
+            let data = try await api.patchJSON("expenses/\(id)/pagado", body: pago)
             return CoreRepository.isQueuedOffline(data)
         }
         let data = try await api.uploadMultipartFiles(
             "expenses/\(id)/pagado",
             method: "PATCH",
-            fields: [:],
+            fields: pago.campos,
             files: [comprobante.parte(campo: "comprobante")]
         )
         return CoreRepository.isQueuedOffline(data)

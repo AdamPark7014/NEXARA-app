@@ -412,6 +412,25 @@ object GastosRules {
         return dia.format(DateTimeFormatter.ISO_LOCAL_DATE)
     }
 
+    // ── El pago ──────────────────────────────────────────────────────────────
+
+    /** Con qué salió el dinero: la clave que guarda el servidor y cómo se dice. */
+    enum class FormaDePago(val etiqueta: String) {
+        TRANSFERENCIA("Transferencia"),
+        EFECTIVO("Efectivo"),
+        TARJETA("Tarjeta"),
+        CHEQUE("Cheque"),
+    }
+
+    const val REFERENCIA_MAX = 60
+
+    /** «28 dic 2026 · Transferencia»: cuándo y con qué se pagó. `null` si no está pagado o es de antes de guardarlo. */
+    fun pagoTexto(row: GastoDto): String? {
+        if (estadoDe(row) != Estado.PAGADO) return null
+        val forma = FormaDePago.entries.firstOrNull { it.name == row.formaPago?.trim()?.uppercase() }?.etiqueta
+        return listOfNotNull(fechaLarga(row.fechaPago), forma).joinToString(" · ").ifEmpty { null }
+    }
+
     /** Cuántos días atrás ofrece el alta, hoy incluido. */
     const val DIAS_DE_ALTA = 4L
 

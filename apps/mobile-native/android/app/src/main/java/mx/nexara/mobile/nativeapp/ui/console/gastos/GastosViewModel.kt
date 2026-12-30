@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mx.nexara.mobile.nativeapp.data.api.GastoDto
+import mx.nexara.mobile.nativeapp.data.api.PagoGastoBody
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.GastosRepository
 import mx.nexara.mobile.nativeapp.ui.common.ComprobanteAdjunto
@@ -232,11 +233,11 @@ class GastosViewModel(app: Application) : AndroidViewModel(app) {
     fun borrar(id: Long) = ejecutarPropio(accion = SolicitudPropiaRules.Accion.CANCELAR, hecho = "Gasto eliminado") { repo.borrar(id) }
 
     /** Marca el pago; el servidor levanta el asiento contable y sella el folio. */
-    fun marcarPagado(id: Long, comprobante: ComprobanteAdjunto? = null) = ejecutar(
+    fun marcarPagado(id: Long, pago: PagoGastoBody, comprobante: ComprobanteAdjunto? = null) = ejecutar(
         hecho = "Gasto marcado como pagado",
         enCola = "Sin conexión: el pago quedó en la cola y se mandará al recuperar señal",
         fallo = "No se pudo marcar el gasto como pagado",
-    ) { repo.marcarPagado(id, comprobante) }
+    ) { repo.marcarPagado(id, pago, comprobante) }
 
     /**
      * Registra un gasto con la foto del ticket.

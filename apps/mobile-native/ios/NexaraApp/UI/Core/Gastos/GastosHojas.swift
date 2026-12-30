@@ -45,6 +45,12 @@ struct HojaDeGasto: View {
     /// «Marcar pagado» puede llevar el comprobante del pago (el PDF o la imagen de la transferencia): opcional.
     @State private var comprobante: ComprobanteAdjunto?
     @State private var camaraComprobante = false
+    /// Pagar abre su paso: con un solo toque quedaba pagado sin decir cuándo ni con qué.
+    @State private var pagando = false
+    @State private var formaPago: GastosRules.FormaDePago?
+    @State private var diasPago = GastosRules.opcionesDeFecha()
+    @State private var diaPago = GastosRules.opcionesDeFecha().first?.id ?? ""
+    @State private var referenciaPago = ""
 
     var body: some View {
         Group {
@@ -78,9 +84,46 @@ struct HojaDeGasto: View {
             return AccionDeHoja(etiqueta: "Aprobar", habilitada: !modelo.enviando, motivo: nil, ejecutar: { modelo.autorizar(id) })
         }
         if GastosRules.puedePagar(gasto) {
-            return AccionDeHoja(etiqueta: "Marcar pagado", habilitada: !modelo.enviando, motivo: nil, ejecutar: { modelo.marcarPagado(id, comprobante: comprobante) })
+            guard pagando else {
+                return AccionDeHoja(etiqueta: "Marcar pagado", habilitada: !modelo.enviando, motivo: nil, ejecutar: { pagando = true })
+            }
+            return AccionDeHoja(
+                etiqueta: "Confirmar pago",
+                habilitada: formaPago != nil && !modelo.enviando,
+                motivo: formaPago == nil ? "Elige con qué se pagó" : nil,
+                ejecutar: { confirmarPago(id) }
+            )
         }
         return nil
+    }
+
+    private func confirmarPago(_ id: Int) {
+        guard let formaPago else { return }
+        let referencia = referenciaPago.trimmingCharacters(in: .whitespacesAndNewlines)
+        let pago = PagoDeGasto(
+            fechaPago: diaPago,
+            formaPago: formaPago.rawValue,
+            referenciaPago: referencia.isEmpty ? nil : String(referencia.prefix(GastosRules.referenciaMax))
+        )
+        modelo.marcarPagado(id, pago: pago, comprobante: comprobante)
+    }
+
+    /// Se está registrando el pago de este gasto (deja de valer en cuanto queda pagado).
+    private func enPago(_ gasto: Gasto) -> Bool {
+        gasto.idServidor != nil && modelo.puedeDecidir && pagando && !pidiendoMotivo && GastosRules.puedePagar(gasto)
+    }
+
+    private func tituloDeHoja(_ gasto: Gasto) -> String {
+        if pidiendoMotivo { return "Rechazar gasto" }
+        return enPago(gasto) ? "Registrar el pago" : "Gasto"
+    }
+
+    /// «Otra fecha» queda vacía mientras el día elegido ya sale en los botones de arriba.
+    private var otraFechaPago: Binding<String> {
+        Binding(
+            get: { diasPago.contains { $0.id == diaPago } ? "" : diaPago },
+            set: { diaPago = $0 }
+        )
     }
 
     private func rechazable(_ gasto: Gasto) -> Bool {
@@ -91,7 +134,7 @@ struct HojaDeGasto: View {
     private func hoja(_ gasto: Gasto) -> some View {
         let accion = accionPrincipal(gasto)
         NxSheet(
-            title: pidiendoMotivo ? "Rechazar gasto" : "Gasto",
+            title: tituloDeHoja(gasto),
             // «Cancelar» junto a «Aprobar» se leía como cancelar el gasto; solo se cancela lo que se está escribiendo.
             cancelLabel: pidiendoMotivo ? "Cancelar" : "Cerrar",
             actionLabel: accion?.etiqueta,
@@ -169,6 +212,8 @@ struct HojaDeGasto: View {
         let estado = GastosRules.estadoDe(gasto)
         let faltaTicket = GastosRules.sinComprobante(gasto)
         let datos = Self.datos(gasto)
+        // Mientras se escribe el motivo o el pago, lo demás de la ficha se quita.
+        let enPaso = pidiendoMotivo || enPago(gasto)
 
         VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
             NxPanelShell(spacing: NxSpacing.s) {
@@ -188,13 +233,13 @@ struct HojaDeGasto: View {
                 }
             }
 
-            if let actividad = gasto.actividad, let id = actividad.id, !pidiendoMotivo, !GastosRules.esInterna(actividad.anNumber) {
+            if let actividad = gasto.actividad, let id = actividad.id, !enPaso, !GastosRules.esInterna(actividad.anNumber) {
                 let nombre = [actividad.anNumber, actividad.titulo].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
                 if !nombre.isEmpty { NxRenglonFicha(etiqueta: "Actividad", valor: nombre, ficha: .actividad(id), enHoja: true) }
             }
 
             // Al rechazar, el motivo sube junto al importe: el comprobante ya se vio.
-            if !datos.isEmpty, !pidiendoMotivo {
+            if !datos.isEmpty, !enPaso {
                 NxFormGroup {
                     ForEach(Array(datos.enumerated()), id: \.offset) { indice, dato in
                         if indice > 0 { NxInsetDivider() }
@@ -208,7 +253,7 @@ struct HojaDeGasto: View {
                 }
             }
 
-            if pidiendoMotivo {
+            if enPaso {
                 EmptyView()
             } else if faltaTicket {
                 NxFormGroup(header: "Comprobante", footer: "Para deducirlo hace falta también su factura.") {
@@ -245,7 +290,7 @@ struct HojaDeGasto: View {
             }
 
             // Quién lo pidió, lo aprobó y lo pagó, y cuándo.
-            if modelo.veHistorial, let id = gasto.idServidor, !pidiendoMotivo {
+            if modelo.veHistorial, let id = gasto.idServidor, !enPaso {
                 Button { viendoHistorial = true } label: { HistorialEnlaceTarjeta() }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("gasto-historial")
@@ -268,7 +313,7 @@ struct HojaDeGasto: View {
                     }
             }
 
-            if gasto.idServidor != nil, gasto.puedeRegresar?.regresar == true {
+            if gasto.idServidor != nil, !enPaso, gasto.puedeRegresar?.regresar == true {
                 NxSecondaryButton(
                     RegresarDecisionRules.boton(reabrirPago: gasto.puedeRegresar?.reabrirPago == true),
                     enabled: !modelo.enviando,
@@ -279,7 +324,7 @@ struct HojaDeGasto: View {
                 .accessibilityIdentifier("gasto-regresar")
             }
 
-            if let id = gasto.idServidor, !modelo.puedeCorregir(gasto), GastosRules.puedeBorrar(gasto, puedeDecidir: modelo.puedeDecidir) {
+            if let id = gasto.idServidor, !enPago(gasto), !modelo.puedeCorregir(gasto), GastosRules.puedeBorrar(gasto, puedeDecidir: modelo.puedeDecidir) {
                 NxTextButton("Eliminar gasto", tint: NxColors.dangerText) { confirmandoBorrar = true }
                     .disabled(modelo.enviando)
                     .confirmationDialog("¿Eliminar este gasto?", isPresented: $confirmandoBorrar, titleVisibility: .visible) {
@@ -324,6 +369,9 @@ struct HojaDeGasto: View {
             ("Categoría", GastosRules.categoriaSiAporta(gasto)),
             ("De quién", GastosRules.solicitanteTexto(gasto)),
             ("Se repite cada mes", gasto.esRecurrente == true ? "Sí" : nil),
+            ("Se pagó", GastosRules.pagoTexto(gasto)),
+            ("Referencia del pago", gasto.referenciaPago),
+            ("Lo pagó", gasto.pagadoPor?.nombre),
             (GastosRules.etiquetaDeFolio(gasto), gasto.contabilidadRef),
         ]
         return candidatos.compactMap { (par: (String, String?)) -> (etiqueta: String, valor: String)? in
@@ -362,23 +410,61 @@ struct HojaDeGasto: View {
                         .foregroundStyle(NxColors.warningText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+            } else if enPago(gasto) {
+                camposDelPago
             } else if GastosRules.puedePagar(gasto) {
-                Text("Al marcarlo, queda registrado en contabilidad con su folio.")
+                Text("Falta pagarlo. Al marcarlo dices cuándo y con qué, y queda en contabilidad con su folio.")
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
-                // Casi siempre el comprobante de la transferencia llega como PDF del banco, no como foto.
-                ComprobanteCampo(
-                    titulo: "Comprobante del pago (opcional)",
-                    pista: "El PDF o la imagen de la transferencia.",
-                    adjunto: $comprobante,
-                    habilitado: !modelo.enviando,
-                    onTomarFoto: { camaraComprobante = true }
-                )
+                    .fixedSize(horizontal: false, vertical: true)
             } else {
                 Text("Este gasto ya está cerrado; no queda nada por aprobar.")
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
             }
+        }
+    }
+
+    /// El paso de pagar: con qué, cuándo, la referencia y el papel. Solo la forma es obligatoria; el día ya viene en hoy.
+    private var camposDelPago: some View {
+        VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
+            NxFormChips(
+                header: "¿Con qué se pagó?",
+                opciones: GastosRules.FormaDePago.allCases.map { NxOpcion(id: $0.rawValue, titulo: $0.etiqueta) },
+                seleccion: formaPago?.rawValue ?? "",
+                habilitado: !modelo.enviando
+            ) { formaPago = GastosRules.FormaDePago(rawValue: $0) }
+            NxFormChips(
+                header: "¿Cuándo salió el dinero?",
+                opciones: diasPago.map { NxOpcion(id: $0.id, titulo: $0.etiqueta) },
+                seleccion: diaPago,
+                habilitado: !modelo.enviando
+            ) { diaPago = $0 }
+            NxFechaCampo(
+                label: "Otra fecha", value: otraFechaPago,
+                permitirLimpiar: false, hasta: NxClock.now, fondoEtiqueta: NxColors.surface
+            )
+            .disabled(modelo.enviando)
+            FinanzasCampoContorno(
+                etiqueta: "Referencia o folio (opcional)",
+                texto: $referenciaPago,
+                habilitado: !modelo.enviando,
+                fondo: NxColors.surface
+            )
+            // Casi siempre el comprobante de la transferencia llega como PDF del banco, no como foto.
+            ComprobanteCampo(
+                titulo: "Comprobante del pago (opcional)",
+                pista: "El PDF o la imagen de la transferencia.",
+                adjunto: $comprobante,
+                habilitado: !modelo.enviando,
+                onTomarFoto: { camaraComprobante = true }
+            )
+            Text("Queda en contabilidad con su folio. Después, solo el dueño puede reabrirlo.")
+                .font(NxType.bodySmall)
+                .foregroundStyle(NxColors.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            NxTextButton("Volver al gasto") { pagando = false }
+                .disabled(modelo.enviando)
         }
     }
 

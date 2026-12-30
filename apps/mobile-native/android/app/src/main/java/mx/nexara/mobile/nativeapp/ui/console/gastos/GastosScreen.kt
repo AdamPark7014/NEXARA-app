@@ -293,7 +293,7 @@ fun GastosScreen(vm: GastosViewModel = viewModel()) {
             enviando = accion.enviando,
             onAutorizar = { vm.autorizar(it) },
             onRechazar = { id, motivo -> vm.rechazar(id, motivo) },
-            onMarcarPagado = { id, comprobante -> vm.marcarPagado(id, comprobante) },
+            onMarcarPagado = { id, pago, comprobante -> vm.marcarPagado(id, pago, comprobante) },
             onCerrar = { abiertoId = null },
             puedeCancelarOEditar = vm.puedeCancelarOEditar(gasto),
             onEditar = {

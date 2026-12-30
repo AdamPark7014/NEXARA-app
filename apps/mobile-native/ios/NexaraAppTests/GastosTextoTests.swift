@@ -90,4 +90,23 @@ final class GastosTextoTests: XCTestCase {
         XCTAssertEqual(GastosRules.etiquetaDeFolio(Gasto(idServidor: 1, contabilidadRef: "GAS-1-2026-12-29")), "Referencia")
         XCTAssertEqual(GastosRules.etiquetaDeFolio(Gasto(idServidor: 1, contabilidadRef: "JE-2026-0004")), "Póliza")
     }
+
+    func testLoPagadoDiceCuandoYConQue() {
+        var pagado = Gasto(idServidor: 3, estatusPago: "Pagado")
+        XCTAssertNil(GastosRules.pagoTexto(pagado))
+        pagado.formaPago = "TRANSFERENCIA"
+        XCTAssertEqual(GastosRules.pagoTexto(pagado), "Transferencia")
+        pagado.fechaPago = "2026-12-28T00:00:00.000Z"
+        let dia = GastosRules.fechaLarga("2026-12-28") ?? "sin fecha"
+        XCTAssertEqual(GastosRules.pagoTexto(pagado), "\(dia) · Transferencia")
+        pagado.estatusPago = "Aprobado"
+        XCTAssertNil(GastosRules.pagoTexto(pagado))
+    }
+
+    func testElPagoConArchivoMandaLosMismosCampos() {
+        let sin = PagoDeGasto(fechaPago: "2026-12-28", formaPago: "EFECTIVO", referenciaPago: nil)
+        XCTAssertEqual(sin.campos, ["fechaPago": "2026-12-28", "formaPago": "EFECTIVO"])
+        let con = PagoDeGasto(fechaPago: "2026-12-28", formaPago: "CHEQUE", referenciaPago: "8841")
+        XCTAssertEqual(con.campos["referenciaPago"], "8841")
+    }
 }

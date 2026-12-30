@@ -72,6 +72,9 @@ async function abrirHoja(user: ReturnType<typeof userEvent.setup>) {
   return screen.findByRole("dialog", { name: "Marcar como pagado" });
 }
 
+const conQue = (user: ReturnType<typeof userEvent.setup>, hoja: HTMLElement) =>
+  user.selectOptions(within(hoja).getByLabelText(/Con qué se pagó/), "TRANSFERENCIA");
+
 const pdf = (nombre = "spei.pdf", bytes = 2048) => new File([new Uint8Array(bytes)], nombre, { type: "application/pdf" });
 
 describe("gastos · Marcar pagado con comprobante", () => {
@@ -85,15 +88,29 @@ describe("gastos · Marcar pagado con comprobante", () => {
     expect(within(hoja).getByText("Renta oficina")).toBeInTheDocument();
   });
 
-  it("sin comprobante marca pagado igual que antes: JSON vacío, sin archivo", async () => {
-    const api = servidor(() => json({ ...APROBADO, estatusPago: "Pagado" }));
+  it("sin decir con qué se pagó no se manda nada", async () => {
+    const api = servidor(() => json({}));
     const user = userEvent.setup();
     render(<ExpensesPage />);
     const hoja = await abrirHoja(user);
     await user.click(within(hoja).getByRole("button", { name: "Marcar pagado" }));
+    expect(await within(hoja).findByText("Elige con qué se pagó.")).toBeInTheDocument();
+    expect(api.pagos).toHaveLength(0);
+  });
+
+  it("sin comprobante manda el día, la forma y la referencia como JSON", async () => {
+    const api = servidor(() => json({ ...APROBADO, estatusPago: "Pagado" }));
+    const user = userEvent.setup();
+    render(<ExpensesPage />);
+    const hoja = await abrirHoja(user);
+    await conQue(user, hoja);
+    await user.click(within(hoja).getByRole("button", { name: "Marcar pagado" }));
     await waitFor(() => expect(api.pagos).toHaveLength(1));
     expect(api.pagos[0]!.init?.method).toBe("PATCH");
-    expect(api.pagos[0]!.init?.body).toBe("{}");
+    expect(JSON.parse(String(api.pagos[0]!.init?.body))).toEqual({
+      fechaPago: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      formaPago: "TRANSFERENCIA",
+    });
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Marcado como pagado"));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Marcar como pagado" })).toBeNull());
   });
@@ -107,11 +124,13 @@ describe("gastos · Marcar pagado con comprobante", () => {
     expect(entrada).toBeTruthy();
     await user.upload(entrada, pdf());
     expect((await within(hoja).findAllByText(/spei\.pdf/)).length).toBeGreaterThan(0);
+    await conQue(user, hoja);
     await user.click(within(hoja).getByRole("button", { name: "Marcar pagado" }));
     await waitFor(() => expect(api.pagos).toHaveLength(1));
     const cuerpo = api.pagos[0]!.init?.body;
     expect(cuerpo).toBeInstanceOf(FormData);
     expect((cuerpo as FormData).get("comprobante")).toBeInstanceOf(File);
+    expect((cuerpo as FormData).get("formaPago")).toBe("TRANSFERENCIA");
     expect(((cuerpo as FormData).get("comprobante") as File).name).toBe("spei.pdf");
     const liga = await screen.findByRole("link", { name: "Ver comprobante del pago de Renta oficina" });
     expect(liga.getAttribute("href")).toContain("/uploads/expenses/spei-123.pdf");
@@ -124,6 +143,7 @@ describe("gastos · Marcar pagado con comprobante", () => {
     const hoja = await abrirHoja(user);
     const entrada = hoja.querySelector('input[type="file"]:not([capture])') as HTMLInputElement;
     await user.upload(entrada, pdf("enorme.pdf", 10 * 1024 * 1024 + 1));
+    await conQue(user, hoja);
     await user.click(within(hoja).getByRole("button", { name: "Marcar pagado" }));
     expect(await within(hoja).findByText(/más de 10 MB/)).toBeInTheDocument();
     expect(api.pagos).toHaveLength(0);
@@ -136,6 +156,7 @@ describe("gastos · Marcar pagado con comprobante", () => {
     const hoja = await abrirHoja(user);
     const entrada = hoja.querySelector('input[type="file"]:not([capture])') as HTMLInputElement;
     await user.upload(entrada, pdf());
+    await conQue(user, hoja);
     await user.click(within(hoja).getByRole("button", { name: "Marcar pagado" }));
     expect(await within(hoja).findByText(/El comprobante debe ser PDF o imagen/)).toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: "Marcar como pagado" })).toBeInTheDocument();

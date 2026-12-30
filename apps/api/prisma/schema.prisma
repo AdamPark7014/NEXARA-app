@@ -864,6 +864,7 @@ model User {
   vehicleAssetsAssigned     VehicleAsset[]             @relation("VehicleAssetAssigned")
   expenses                  Expense[]
   expensesCreated           Expense[]                  @relation("ExpenseCreator")
+  expensesPaid              Expense[]                  @relation("ExpensePayer")
   locations                 LocationTracking[]
   department                Department                 @relation(fields: [departmentId], references: [id])
   role                      Role                       @relation(fields: [roleId], references: [id])
@@ -2066,6 +2067,12 @@ model Expense {
   ticketEvidenciaUrl String?
   /// Comprobante de la transferencia con que se pagó (PDF o imagen), en `/uploads/expenses`.
   comprobantePagoUrl String?        @db.VarChar(500)
+  /// Día en que salió el dinero (calendario de la empresa).
+  fechaPago          DateTime?      @db.Date
+  /// TRANSFERENCIA | EFECTIVO | TARJETA | CHEQUE
+  formaPago          String?        @db.VarChar(20)
+  referenciaPago     String?        @db.VarChar(60)
+  pagadoPorId        Int?
   /// Pendiente | Aprobado | Pagado | Rechazado
   estatusPago        String         @default("Pendiente") @db.VarChar(30)
   fechaSolicitud     DateTime       @default(now())
@@ -2073,6 +2080,7 @@ model Expense {
   actividad          Activity       @relation(fields: [actividadId], references: [id])
   usuario            User           @relation(fields: [usuarioId], references: [id])
   createdBy          User?          @relation("ExpenseCreator", fields: [createdById], references: [id])
+  pagadoPor          User?          @relation("ExpensePayer", fields: [pagadoPorId], references: [id])
   journalEntry       JournalEntry?  @relation(fields: [journalEntryId], references: [id])
   company            CompanyProfile @relation(fields: [companyId], references: [id], onDelete: Restrict)
 
