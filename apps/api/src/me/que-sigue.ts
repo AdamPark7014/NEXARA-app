@@ -404,11 +404,21 @@ export function sugerenciasDeCoordinacion(d: { salen: number; fuera: number; tar
   return lista;
 }
 
-/** A la contadora: las facturas hechas que nadie ha timbrado. */
-export function sugerenciaDeTimbrar(cuantas: number): Sugerencia | null {
+/** A la contadora: las facturas hechas que nadie ha timbrado. `faltantes`: cuántos datos le faltan a cada una para poder timbrarse. */
+export function sugerenciaDeTimbrar(faltantes: number[]): Sugerencia | null {
+  const cuantas = faltantes.length;
   if (cuantas <= 0) return null;
   const titulo = cuantas === 1 ? '1 factura por timbrar' : `${cuantas} facturas por timbrar`;
-  return { clave: 'puesto:timbrar', tipo: 'puesto', titulo, detalle: `${cuantas === 1 ? 'Está hecha y no tiene' : 'Están hechas y no tienen'} folio fiscal.`, accion: 'abrir', href: '/erp/invoicing', aviso: { title: titulo, message: 'Míralas en Facturación.' } };
+  const incompletas = faltantes.filter((n) => n > 0);
+  // «Está hecha» de una a la que le faltaban seis datos mandaba a timbrar algo que el SAT rechaza.
+  const detalle = incompletas.length === 0
+    ? `${cuantas === 1 ? 'Está completa y no tiene' : 'Están completas y no tienen'} folio fiscal.`
+    : cuantas === 1
+      ? `Antes hay que completarla: ${incompletas[0] === 1 ? 'le falta 1 dato' : `le faltan ${incompletas[0]} datos`}.`
+      : incompletas.length === cuantas
+        ? 'Antes hay que completarlas: a todas les faltan datos.'
+        : `A ${incompletas.length} ${incompletas.length === 1 ? 'le faltan' : 'les faltan'} datos.`;
+  return { clave: 'puesto:timbrar', tipo: 'puesto', titulo, detalle, accion: 'abrir', href: '/erp/invoicing', aviso: { title: titulo, message: 'Míralas en Facturación.' } };
 }
 
 /** A la contadora: los tickets que ya le aprobaron y le toca facturar, con el que se vence primero. */

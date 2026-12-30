@@ -260,7 +260,19 @@ object InicioV2Rules {
         DEPOSITAR_VIATICOS("depositar-viaticos", "Revisar viáticos", CoreExtraModule.VIATICOS),
         VER_VEHICULOS("ver-vehiculos", "Ver vehículos", CoreExtraModule.VEHICULOS),
         VER_PERSONAL("ver-personal", "Ver al personal", CoreExtraModule.USUARIOS),
+        VER_TICKETS("ver-tickets", "Ver tickets", CoreExtraModule.SERVICIOS),
+        VER_PROYECTOS("ver-proyectos", "Ver proyectos", CoreExtraModule.PROYECTOS),
+        VER_ALMACEN("ver-almacen", "Ver almacén", CoreExtraModule.ALMACEN),
     }
+
+    /** Lo que solo le sale a su puesto: a los demás les ocuparía un lugar de lo suyo. */
+    private val DE_SU_PUESTO = mapOf(
+        Acceso.DEPOSITAR_VIATICOS to setOf(Puesto.GESTORA, Puesto.CONTADORA),
+        Acceso.VER_VEHICULOS to setOf(Puesto.GESTORA),
+        Acceso.VER_TICKETS to setOf(Puesto.SOPORTE),
+        Acceso.VER_PROYECTOS to setOf(Puesto.DISENO),
+        Acceso.VER_ALMACEN to setOf(Puesto.ALMACEN),
+    )
 
     /** En oficina se viene a vender, cobrar y pagar; la gasolina y el material van al final. */
     private val ORDEN_OFICINA = listOf(
@@ -269,7 +281,7 @@ object InicioV2Rules {
     )
 
     /** Según a qué viene cada quien: con los módulos solos, la contadora y ventas traían los mismos cuatro. */
-    enum class Puesto { POR_MODULOS, GESTORA, CONTADORA, OBRA }
+    enum class Puesto { POR_MODULOS, GESTORA, CONTADORA, OBRA, SOPORTE, DISENO, ALMACEN }
 
     /** La contadora factura, deposita y registra; cotizar es de ventas. */
     private val ORDEN_CONTADORA = listOf(Acceso.FACTURAR, Acceso.DEPOSITAR_VIATICOS, Acceso.REGISTRAR_GASTO, Acceso.REVISAR_NOMINA) +
@@ -284,6 +296,20 @@ object InicioV2Rules {
     /** Quien lleva viáticos y vehículos: primero lo que atiende y al final lo que pide para sí. */
     private val ORDEN_GESTORA = listOf(Acceso.DEPOSITAR_VIATICOS, Acceso.VER_VEHICULOS, Acceso.PEDIR_MATERIAL) +
         ORDEN_OFICINA.filter { it != Acceso.PEDIR_MATERIAL }
+
+    /** Soporte, diseño y almacén: primero lo que atienden y luego lo de todos. Quien lleva el almacén no se pide material a sí mismo. */
+    private val ORDEN_SOPORTE = listOf(
+        Acceso.VER_TICKETS, Acceso.PEDIR_HERRAMIENTA, Acceso.SACAR_VEHICULO, Acceso.REGISTRAR_VIATICO, Acceso.CARGAR_GASOLINA,
+        Acceso.PEDIR_MATERIAL, Acceso.REGISTRAR_GASTO, Acceso.COTIZAR, Acceso.FACTURAR,
+    )
+    private val ORDEN_DISENO = listOf(
+        Acceso.VER_PROYECTOS, Acceso.COTIZAR, Acceso.PEDIR_HERRAMIENTA, Acceso.REGISTRAR_VIATICO, Acceso.SACAR_VEHICULO,
+        Acceso.PEDIR_MATERIAL, Acceso.REGISTRAR_GASTO, Acceso.CARGAR_GASOLINA, Acceso.FACTURAR,
+    )
+    private val ORDEN_ALMACEN = listOf(
+        Acceso.VER_ALMACEN, Acceso.PEDIR_HERRAMIENTA, Acceso.REGISTRAR_VIATICO, Acceso.CARGAR_GASOLINA, Acceso.SACAR_VEHICULO,
+        Acceso.PEDIR_MATERIAL, Acceso.REGISTRAR_GASTO, Acceso.COTIZAR, Acceso.FACTURAR,
+    )
 
     const val MAX_ACCESOS = 4
 
@@ -304,15 +330,16 @@ object InicioV2Rules {
             Puesto.GESTORA -> ORDEN_GESTORA
             Puesto.CONTADORA -> ORDEN_CONTADORA
             Puesto.OBRA -> ORDEN_OBRA
+            Puesto.SOPORTE -> ORDEN_SOPORTE
+            Puesto.DISENO -> ORDEN_DISENO
+            Puesto.ALMACEN -> ORDEN_ALMACEN
             Puesto.POR_MODULOS -> if (oficina) ORDEN_OFICINA else Acceso.entries.toList()
         }
         return orden.filter {
             it.modulo in extras && when (it) {
                 Acceso.PEDIR_MATERIAL -> puedePedirMaterial
                 Acceso.FACTURAR -> puedeFacturar
-                Acceso.DEPOSITAR_VIATICOS -> puesto == Puesto.GESTORA || puesto == Puesto.CONTADORA
-                Acceso.VER_VEHICULOS -> puesto == Puesto.GESTORA
-                else -> true
+                else -> DE_SU_PUESTO[it]?.contains(puesto) ?: true
             }
         }
     }

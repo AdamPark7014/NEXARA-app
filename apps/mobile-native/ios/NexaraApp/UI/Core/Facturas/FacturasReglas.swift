@@ -122,8 +122,20 @@ enum FacturasReglas {
 
     static func fechaLarga(_ iso: String?) -> String { dia(iso).map { "\($0.dia) de \($0.mes) de \($0.anio)" } ?? "—" }
 
-    static func secundario(_ f: Factura) -> String {
-        var partes = [folio(f), fecha(f.issueDate)]
+    /// «venció hace 36 días»: la fecha de emisión no decía cuánto llevan debiéndola. nil si no está vencida o no trae fecha.
+    static func vencio(_ f: Factura, ahora: Date = NxClock.now) -> String? {
+        guard estadoComercial(f).texto == "Vencida", let limite = dia(f.dueDate) else { return nil }
+        var calendario = Calendar(identifier: .gregorian)
+        calendario.timeZone = TimeZone(identifier: "America/Mexico_City") ?? .current
+        let mes = (meses.firstIndex(of: limite.mes) ?? 0) + 1
+        guard let fin = calendario.date(from: DateComponents(year: limite.anio, month: mes, day: limite.dia)) else { return nil }
+        let dias = calendario.dateComponents([.day], from: fin, to: calendario.startOfDay(for: ahora)).day ?? 0
+        if dias < 1 { return nil }
+        return dias == 1 ? "venció ayer" : "venció hace \(dias) días"
+    }
+
+    static func secundario(_ f: Factura, ahora: Date = NxClock.now) -> String {
+        var partes = [folio(f), vencio(f, ahora: ahora) ?? fecha(f.issueDate)]
         if tipo(f) != "Ingreso" { partes.append(tipo(f)) }
         if saldo(f) > 0 && centavos(f.paidAmount) > 0 && !cancelada(f) && !esNota(f) { partes.append("pendiente \(Dinero.pesos(saldo(f)))") }
         return partes.joined(separator: " · ")

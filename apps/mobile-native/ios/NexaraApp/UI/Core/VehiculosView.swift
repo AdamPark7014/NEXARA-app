@@ -320,7 +320,7 @@ struct VehiculosView: View {
                             onDecidida: { Task { await cargar() } },
                             onCuantas: { porDecidir = $0 }
                         )
-                        RevisionVehiculosAcceso(porRevisar: porRevisar)
+                        if (porRevisar ?? 0) > 0 { RevisionVehiculosAcceso(porRevisar: porRevisar) }
                     }
                 }
                 if cargando && !cargado {
@@ -335,6 +335,8 @@ struct VehiculosView: View {
                 }
                 if let activa = datos.activa { tarjeta(activa) }
                 prestados
+                // Sin daños por revisar no hay nada que hacer ahí: no abre la pantalla.
+                if muestraRevision, (porRevisar ?? 0) == 0 { RevisionVehiculosAcceso(porRevisar: porRevisar) }
                 pedir
                 if !pendientes.isEmpty {
                     NxAgrupada(titulo: "Lo que sigue") {
@@ -510,6 +512,7 @@ struct VehiculosView: View {
                 error: errorPrestamos,
                 inventario: inventario,
                 pedidas: Set(disponibles.filter { apartada($0) }.map(\.id)),
+                conLibres: esDireccion || disponibles.isEmpty,
                 onReintentar: { Task { await cargarPrestamos() } },
                 onListo: { aviso in
                     mensaje = aviso

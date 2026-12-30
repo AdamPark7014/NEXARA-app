@@ -130,6 +130,13 @@ export function paraQueTrabajo(x: any, dicho?: string | null): string | null {
   return partes.join(' · ') || null;
 }
 
+/** Un dato con su nombre («Cuándo», «Para qué»): el detalle abierto los pinta en renglones, no de corrido. */
+export type DatoDecision = { nombre: string; valor: string };
+/** Los datos que sí hay, en orden. */
+export const datosDe = (...pares: Array<[string, string | null | undefined]>): { datos: DatoDecision[] } => ({
+  datos: pares.flatMap(([nombre, valor]) => (valor?.trim() ? [{ nombre, valor: valor.trim() }] : [])),
+});
+
 export const juntar = (...partes: Array<string | null | undefined>) => partes.map((p) => (p ?? '').trim()).filter(Boolean).join(' · ');
 const pesos = (n: number) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(n);
 /** «21 dic»: las fechas de un permiso son días, no horas, y se leen tal cual se guardaron. */
@@ -190,6 +197,11 @@ export function deViaticos(filas: any[]): GrupoExtra {
       v.motivo ? rubro(v.categoria) : '',
       trabajoDe(v),
       v.monto < Number(v.montoSolicitado) ? `Pidió ${pesos(Number(v.montoSolicitado))}` : '',
+    ),
+    ...datosDe(
+      ['Tipo', v.motivo ? rubro(v.categoria) : null],
+      ['Para qué', trabajoDe(v)],
+      ['Pidió', v.monto < Number(v.montoSolicitado) ? pesos(Number(v.montoSolicitado)) : null],
     ),
     ...quien(v.User),
     monto: num(v.monto),
@@ -253,19 +265,22 @@ const NOMBRE_RH: Record<string, string> = {
   AJUSTE_SUELDO: 'Ajuste de sueldo',
 };
 
+/** «Del mar 22 dic al jue 24 dic (3 días laborables)» o «mar 22 dic de 16:00 a 18:00». */
+function cuandoFalta(p: any): string {
+  const del = diaDeSemana(p.startDate);
+  const al = diaDeSemana(p.endDate);
+  const dias = num(p.days);
+  return [del && al && del !== al ? `Del ${del} al ${al}` : del, p.horaDesde ? `de ${p.horaDesde} a ${p.horaHasta}` : null, dias ? `(${dias} ${dias === 1 ? 'día laborable' : 'días laborables'})` : null].filter(Boolean).join(' ');
+}
+
 /** Lo que se decide de un cambio de personal, en una línea. El sueldo solo le llega a dirección, que es quien lo decide. */
 export function resumenRh(tipo: string, payload: any): string {
   const p = payload ?? {};
   switch (tipo) {
     case 'VACACIONES':
-    case 'PERMISO': {
-      const del = diaDeSemana(p.startDate);
-      const al = diaDeSemana(p.endDate);
-      const dias = num(p.days);
+    case 'PERMISO':
       // Cuándo va en un solo dato: el renglón corto de Inicio enseña dos, y el segundo tiene que ser el motivo.
-      const cuando = [del && al && del !== al ? `Del ${del} al ${al}` : del, p.horaDesde ? `de ${p.horaDesde} a ${p.horaHasta}` : null, dias ? `(${dias} ${dias === 1 ? 'día laborable' : 'días laborables'})` : null];
-      return juntar(cuando.filter(Boolean).join(' '), p.reason || 'Sin motivo escrito');
-    }
+      return juntar(cuandoFalta(p), p.reason || 'Sin motivo escrito');
     case 'CAMBIO_PUESTO':
       return juntar(p.puestoAnterior ? `De «${p.puestoAnterior}» a «${p.puestoNuevo}»` : `A «${p.puestoNuevo ?? ''}»`, p.comentario);
     case 'CAMBIO_JEFE':
@@ -308,7 +323,7 @@ export type VacacionesDeLey = { dias: number; tomadas: number };
 /** Lo que le toca por ley en su año de trabajo y lo que lleva registrado; no se resta: lo tomado antes del sistema no está aquí. */
 function textoDeLey({ dias, tomadas }: VacacionesDeLey): string {
   if (!dias) return 'Aún no cumple un año: por ley todavía no le tocan vacaciones';
-  return `Por ley le tocan ${dias} días al año · ${tomadas ? `Lleva ${tomadas} ${tomadas === 1 ? 'registrado' : 'registrados'}` : 'No lleva ninguno registrado'} desde su aniversario`;
+  return tomadas ? `Lleva ${tomadas} de los ${dias} días que le tocan por ley` : `No ha tomado ninguno de los ${dias} días que le tocan por ley`;
 }
 
 /** Su año de trabajo el día que empieza la ausencia: años cumplidos y el último aniversario (o el ingreso). */
@@ -320,6 +335,18 @@ export function anioDeTrabajo(ingreso: Date, dia: Date): { cumplidos: number; de
   return { cumplidos: anio - ingreso.getUTCFullYear(), desde: aniversario(anio) };
 }
 
+/** Lo mismo que el detalle, con nombre. Un cambio de puesto, de jefe o de sueldo ya es un solo dato. */
+function datosDeAusencia(s: any): { datos?: DatoDecision[] } {
+  if (s.tipo !== 'VACACIONES' && s.tipo !== 'PERMISO') return {};
+  const p = s.payload ?? {};
+  return datosDe(
+    ['Cuándo', cuandoFalta(p)],
+    ['Motivo', p.reason || 'Sin motivo escrito'],
+    ['Su equipo', contextoDeAusencia('PERMISO', s.choques)],
+    ['Vacaciones', contextoDeAusencia(s.tipo, null, s.tomadas, false, s.ley)],
+  );
+}
+
 export function deRh(filas: any[]): GrupoExtra {
   return [
     { clave: 'rhSolicitudes', titulo: 'Permisos y cambios', importe: null, href: '/erp/approvals#personal' },
@@ -327,6 +354,7 @@ export function deRh(filas: any[]): GrupoExtra {
       id: s.id,
       titulo: juntar(NOMBRE_RH[s.tipo] ?? enPalabras(s.tipo), nombre(s.user)),
       detalle: juntar(resumenRh(s.tipo, s.payload), contextoDeAusencia(s.tipo, s.choques, s.tomadas, s.finDeSemana, s.ley)),
+      ...datosDeAusencia(s),
       ...(s.finDeSemana ? { alerta: SIN_TURNO_EN_FIN_DE_SEMANA } : {}),
       ...quien(s.user),
       monto: null,
@@ -468,6 +496,7 @@ export function deMateriales(filas: any[]): GrupoExtra {
         id: m.id,
         titulo: cosas.length > 2 ? `${cosas.slice(0, 2).join(', ')} y ${cosas.length - 2} más` : cosas.join(' y ') || `Material ${m.id}`,
         detalle: juntar(loQueHay(m.items ?? []), dia(m.paraCuando) ? `Para el ${dia(m.paraCuando)}` : null, paraQueTrabajo(m, m.nota), m.nota),
+        ...datosDe(['En almacén', loQueHay(m.items ?? [])], ['Para cuándo', dia(m.paraCuando)], ['Para qué', paraQueTrabajo(m, m.nota)], ['Nota', m.nota]),
         ...quien(m.usuario),
         monto: null,
         fecha: iso(m.createdAt),
@@ -520,6 +549,12 @@ export function deRequisiciones(filas: any[]): GrupoExtra {
         sinCostoEstimado(r.items ?? []),
         r.requiredDate ? `Para el ${dia(r.requiredDate)}` : null,
         r.description,
+      ),
+      ...datosDe(
+        ['Qué se compra', resumenDeArticulos((r.items ?? []).map(articuloPedido), r._count?.items ?? 0)],
+        ['Costo', sinCostoEstimado(r.items ?? [])],
+        ['Para cuándo', dia(r.requiredDate)],
+        ['Nota', r.description],
       ),
       ...quien(r.requestedBy),
       fecha: iso(r.createdAt),

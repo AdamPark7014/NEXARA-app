@@ -1,4 +1,5 @@
-import { AccountingService, faltaParaTimbrar } from './accounting.service.js';
+import { AccountingService } from './accounting.service.js';
+import { faltaParaTimbrar } from './falta-para-timbrar.js';
 
 /** Lo que frena el timbrado es lo mismo que se enseña antes de intentarlo, y un borrador no se cobra. */
 describe('lo que le falta a una factura para timbrarse', () => {

@@ -143,7 +143,9 @@ const listaInclude = {
   vendor: { select: personaSelect },
   responsable: { select: personaSelect },
   client: { select: { id: true, name: true } },
-  cotizacion: { select: { id: true, quoteNumber: true } },
+  cotizacion: { select: { id: true, quoteNumber: true, createdById: true } },
+  // Solo para saber si quien mira lo lleva (`mi-papel.ts`); no sale en la lista.
+  cotizacionesLigadas: { select: { createdById: true } },
   activities: { where: { deletedAt: null }, select: { id: true, estatus: true } },
   milestones: {
     select: { id: true, name: true, orden: true, plannedDate: true, actualDate: true, status: true },
@@ -221,12 +223,18 @@ export class ProyectosProfesionalService {
     });
   }
 
-  private resumen(proyecto: any, exigirPapelEquipo = false): ResumenSalud & {
+  /**
+   * Con `gestiona: false` no se cuentan los datos que faltan: quien no lleva el proyecto no puede verlos ni llenarlos, y su
+   * tarjeta decía «Faltan 8 datos» sin salida. Ve su plazo y su avance.
+   */
+  private resumen(proyecto: any, exigirPapelEquipo = false, gestiona = true): ResumenSalud & {
     requerimientos: ReturnType<typeof resumirRequerimientos>;
     estadoEtiqueta: string;
     completitud: ResultadoCompletitud;
   } {
-    const completitud = this.completitudDe(proyecto, exigirPapelEquipo);
+    const completitud: ResultadoCompletitud = gestiona
+      ? this.completitudDe(proyecto, exigirPapelEquipo)
+      : { ...this.completitudDe(proyecto, exigirPapelEquipo), faltantes: [], fichaOk: true, planOk: true };
     const faltantesFicha = completitud.faltantes.filter((f) =>
       ['nombre_descriptivo', 'cliente_valido', 'tipo', 'responsable', 'fecha_inicio', 'fecha_fin'].includes(f.clave),
     ).length;
@@ -247,8 +255,8 @@ export class ProyectosProfesionalService {
     };
   }
 
-  /** `visibles`: el filtro de «quién ve qué» de quien pide la lista (vacío = sin restricción). */
-  async listar(filtros: FiltrosProyecto, companyId?: number | null, visibles?: Prisma.OperationalProjectWhereInput) {
+  /** `visibles`: el filtro de «quién ve qué» de quien pide la lista (vacío = sin restricción). `actor`: quien mira. */
+  async listar(filtros: FiltrosProyecto, companyId?: number | null, visibles?: Prisma.OperationalProjectWhereInput, actor?: ActorPapel) {
     const tenantId = requireCompanyId(companyId);
     const where: Prisma.OperationalProjectWhereInput = {
       ...(companyWhere(tenantId) as Prisma.OperationalProjectWhereInput),
@@ -280,8 +288,10 @@ export class ProyectosProfesionalService {
 
     const exigirPapel = await this.exigePapelEquipo(tenantId);
     const conResumen = filas.map((p) => {
-      const resumen = this.resumen(p as any, exigirPapel);
-      const { activities, milestones, requirements, members, _count, ...cabecera } = p as any;
+      const deQuien = { responsableId: p.responsableId, vendorId: p.vendorId, cotizacion: p.cotizacion, cotizacionesLigadas: p.cotizacionesLigadas };
+      const resumen = this.resumen(p as any, exigirPapel, !actor || papelEnProyecto(actor, deQuien).gestiona);
+      const { activities, milestones, requirements, members, _count, cotizacionesLigadas, ...cabecera } = p as any;
+      if (cabecera.cotizacion) cabecera.cotizacion = { id: cabecera.cotizacion.id, quoteNumber: cabecera.cotizacion.quoteNumber };
       const siguiente = siguienteHito<{
         id: number;
         name: string;
@@ -326,7 +336,7 @@ export class ProyectosProfesionalService {
     return cargarSituaciones(this.prisma, requireCompanyId(companyId));
   }
 
-  async detalle(id: number, companyId?: number | null) {
+  async detalle(id: number, companyId?: number | null, gestiona = true) {
     const tenantId = requireCompanyId(companyId);
     const proyecto = await this.prisma.operationalProject.findFirst({
       where: { id, ...(companyWhere(tenantId) as Prisma.OperationalProjectWhereInput) },
@@ -356,7 +366,7 @@ export class ProyectosProfesionalService {
       // «Día 3 de 10 · termina vie 25 sep» por actividad, igual que en la pizarra.
       // En orden de trabajo (lo abierto por el día en que toca, lo cerrado al final): la misma lista en web y apps.
       activities: ordenarActividadesDeProyecto(p.activities).map((a) => ({ ...a, periodo: periodoDto(a, ahora, esCerrada(a.estatus)) })),
-      resumen: this.resumen(p as any, await this.exigePapelEquipo(tenantId)),
+      resumen: this.resumen(p as any, await this.exigePapelEquipo(tenantId), gestiona),
     };
   }
 

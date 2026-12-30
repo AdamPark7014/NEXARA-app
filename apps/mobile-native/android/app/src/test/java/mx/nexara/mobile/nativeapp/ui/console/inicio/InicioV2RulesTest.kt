@@ -134,6 +134,19 @@ class InicioV2RulesTest {
     }
 
     @Test
+    fun soporteDisenoYAlmacenAbrenPrimeroLoQueAtienden() {
+        val extras = listOf(CoreExtraModule.SERVICIOS, CoreExtraModule.PROYECTOS, CoreExtraModule.ALMACEN, CoreExtraModule.HERRAMIENTAS, CoreExtraModule.VIATICOS, CoreExtraModule.VEHICULOS)
+        fun primero(p: InicioV2Rules.Puesto) = InicioV2Rules.accesosEfectivos(null, extras, puesto = p).first()
+        assertEquals(InicioV2Rules.Acceso.VER_TICKETS, primero(InicioV2Rules.Puesto.SOPORTE))
+        assertEquals(InicioV2Rules.Acceso.VER_PROYECTOS, primero(InicioV2Rules.Puesto.DISENO))
+        assertEquals(InicioV2Rules.Acceso.VER_ALMACEN, primero(InicioV2Rules.Puesto.ALMACEN))
+        // Quien lleva el almacén no se pide material a sí mismo.
+        assertTrue(InicioV2Rules.Acceso.PEDIR_MATERIAL !in InicioV2Rules.accesosEfectivos(null, extras, puesto = InicioV2Rules.Puesto.ALMACEN))
+        val deOtros = listOf(InicioV2Rules.Acceso.VER_TICKETS, InicioV2Rules.Acceso.VER_PROYECTOS, InicioV2Rules.Acceso.VER_ALMACEN)
+        assertTrue(InicioV2Rules.accesosDisponibles(extras).none { it in deOtros })
+    }
+
+    @Test
     fun laJornadaEnUnaLinea() {
         assertEquals("En jornada desde 08:52" to "GPS activo", InicioV2Rules.filaJornada(true, "08:52", null, true))
         assertEquals("En jornada desde 08:52" to "GPS apagado", InicioV2Rules.filaJornada(true, "08:52", null, false))

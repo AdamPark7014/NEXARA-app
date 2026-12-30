@@ -153,7 +153,7 @@ conBaseDesechable('facturas con Facturama simulado', (base) => {
     await expect(s.createCreditNote(f.id, { amount: 1100 }, usuario, empresa)).rejects.toThrow(/1044\.00/);
     await crear(); // un borrador no es facturado
     expect(await s.getInvoicesResumen(empresa)).toEqual({
-      facturas: 1, facturado: 1044, cobrado: 0, porCobrar: 1044, porTimbrar: 1, canceladas: 0, vencidas: 0, otrasMonedas: [],
+      facturas: 1, facturado: 1044, cobrado: 0, porCobrar: 1044, porTimbrar: 1, canceladas: 0, vencidas: 0, vencido: 0, otrasMonedas: [],
     });
 
     // Una en dólares va aparte: no engorda los pesos.

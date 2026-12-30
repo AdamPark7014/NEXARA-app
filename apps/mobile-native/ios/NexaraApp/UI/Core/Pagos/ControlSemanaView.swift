@@ -459,7 +459,7 @@ struct EquipoDeLaSemana: View {
                 NxErrorBlock(message: error, onRetry: { self.error = nil; intento += 1 })
             } else if let datos {
                 let grupos = ControlSemanaReglas.porFaltas(datos.filas ?? [])
-                if grupos.conFalta.isEmpty, grupos.sinFalta.isEmpty {
+                if grupos.isEmpty {
                     Text("No hay personas con nómina en esta semana.")
                         .font(NxType.bodyMedium)
                         .foregroundStyle(NxColors.muted)
@@ -468,8 +468,7 @@ struct EquipoDeLaSemana: View {
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
                 }
-                if !grupos.conFalta.isEmpty { grupo("Con faltas · \(grupos.conFalta.count)", grupos.conFalta) }
-                if !grupos.sinFalta.isEmpty { grupo("Sin faltas · \(grupos.sinFalta.count)", grupos.sinFalta) }
+                ForEach(grupos, id: \.titulo) { g in grupo("\(g.titulo) · \(g.filas.count)", g.filas) }
             } else {
                 NxSkeletonList(itemCount: 6, itemHeight: 56)
             }

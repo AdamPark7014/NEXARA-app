@@ -165,7 +165,7 @@ private fun GrupoDeDecisiones(
                         botones = botones,
                         enCamino = decidiendo == elemento.llave,
                         bloqueada = bloqueada,
-                        linea = DecisionesRules.linea(elemento),
+                        linea = if (abierto) DecisionesRules.lineaEnInicio(elemento, conGrupo = false) else DecisionesRules.lineaDeBandeja(elemento),
                         onAprobar = { onAprobar(elemento) },
                         onRevisar = { onRevisar(elemento) },
                         onTocar = { if (decidiendo == null) elegida = if (abierto) null else elemento.llave },
@@ -353,11 +353,10 @@ internal fun DetalleDeDecision(
         }
         elemento.alerta?.let { Text(it, style = MaterialTheme.typography.titleSmall, color = NxTheme.colors.warningText) }
         NxGrupo {
-            val datos = listOfNotNull(
-                elemento.persona?.let { "Lo pide" to it },
+            val datos = listOfNotNull(elemento.persona?.let { "Lo pide" to it }) + elemento.datos.ifEmpty {
                 // Cada dato en su renglón: en uno solo no se distinguía la fecha del motivo ni de quién más falta.
-                elemento.detalle.takeIf { it.isNotBlank() }?.let { "Detalle" to it.replace(" · ", "\n") },
-            )
+                listOfNotNull(elemento.detalle.takeIf { it.isNotBlank() }?.let { "Detalle" to it.replace(" · ", "\n") })
+            }
             datos.forEachIndexed { i, (nombre, valor) ->
                 // El nombre del dato va antes que el dato, como en la hoja de un gasto.
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {

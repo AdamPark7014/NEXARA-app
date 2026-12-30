@@ -72,12 +72,12 @@ internal fun EquipoDeLaSemana(lunes: LocalDate, vuelta: Int, onAbrir: (Long) -> 
             c == null -> NxSkeletonList(itemCount = 6, itemHeight = 56.dp)
             c.filas.isNullOrEmpty() -> NotaDeSemana("No hay personas con nómina en esta semana.")
             else -> {
-                val (conFalta, sinFalta) = ControlSemanaRules.porFaltas(c.filas)
-                val primera = (conFalta + sinFalta).firstNotNullOfOrNull { it.userId }
+                val grupos = ControlSemanaRules.porFaltas(c.filas)
+                val primera = grupos.flatMap { it.second }.firstNotNullOfOrNull { it.userId }
                 NxAbrirPrimero(ID_CONTROL_SEMANA.takeIf { primera != null }) { primera?.let(onAbrir) }
                 NotaDeSemana(ControlSemanaRules.resumenEquipo(c.filas))
-                listOf("Con faltas" to conFalta, "Sin faltas" to sinFalta).forEach { (titulo, filas) ->
-                    if (filas.isNotEmpty()) NxGrupo(titulo = "$titulo · ${filas.size}") {
+                grupos.forEach { (titulo, filas) ->
+                    NxGrupo(titulo = "$titulo · ${filas.size}") {
                         filas.forEachIndexed { i, f ->
                             NxFila(
                                 principal = f.nombre.orEmpty().ifEmpty { "Sin nombre" },

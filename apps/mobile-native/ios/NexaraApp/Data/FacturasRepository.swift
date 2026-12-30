@@ -35,6 +35,8 @@ struct FacturasResumen: Decodable {
     var facturado: NumeroDeApi?
     var cobrado: NumeroDeApi?
     var porCobrar: NumeroDeApi?
+    /// De lo que falta cobrar en pesos, lo que ya pasó su fecha.
+    var vencido: NumeroDeApi?
     /// Lo que falta cobrar en otra moneda: no se suma a los pesos.
     var otrasMonedas: [PorCobrarEnMoneda]?
 }

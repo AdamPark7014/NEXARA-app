@@ -253,9 +253,12 @@ describe('lo que espera a cada puesto', () => {
   });
 
   it('a la contadora, lo que falta timbrar', () => {
-    expect(sugerenciaDeTimbrar(0)).toBeNull();
-    expect(sugerenciaDeTimbrar(1)).toMatchObject({ titulo: '1 factura por timbrar', detalle: 'Está hecha y no tiene folio fiscal.', href: '/erp/invoicing' });
-    expect(sugerenciaDeTimbrar(4)).toMatchObject({ titulo: '4 facturas por timbrar', detalle: 'Están hechas y no tienen folio fiscal.' });
+    expect(sugerenciaDeTimbrar([])).toBeNull();
+    expect(sugerenciaDeTimbrar([0])).toMatchObject({ titulo: '1 factura por timbrar', detalle: 'Está completa y no tiene folio fiscal.', href: '/erp/invoicing' });
+    expect(sugerenciaDeTimbrar([0, 0, 0, 0])).toMatchObject({ titulo: '4 facturas por timbrar', detalle: 'Están completas y no tienen folio fiscal.' });
+    expect(sugerenciaDeTimbrar([6])?.detalle).toBe('Antes hay que completarla: le faltan 6 datos.');
+    expect(sugerenciaDeTimbrar([0, 2])?.detalle).toBe('A 1 le faltan datos.');
+    expect(sugerenciaDeTimbrar([1, 2])?.detalle).toContain('a todas');
   });
 });
 

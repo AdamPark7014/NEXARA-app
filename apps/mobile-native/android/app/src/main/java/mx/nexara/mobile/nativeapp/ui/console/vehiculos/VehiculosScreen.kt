@@ -337,6 +337,7 @@ fun VehiculosScreen(
                 pedidas = state.disponibles
                     .filter { it.pedidaPorOtro == true || PrestamosRules.tieneSolicitudPendiente(it, state.solicitudes) }
                     .mapNotNull { it.id }.toSet(),
+                conLibres = esDireccion || state.disponibles.isEmpty(),
                 onAbrir = { prestamoAbierto = it },
             )
         }
@@ -464,7 +465,7 @@ fun VehiculosScreen(
                         solo = DecisionesRules.Clave.VEHICULOS,
                         onDecidida = { vm.load(refresh = true) },
                     )
-                    accesoRevision?.invoke()
+                    if ((porRevisar ?: 0) > 0) accesoRevision?.invoke()
                 }
             }
             if (state.loading) {
@@ -483,6 +484,8 @@ fun VehiculosScreen(
                 item(key = "activa") { tarjeta(activa) }
             }
             prestamos?.let { item(key = "prestamos") { it() } }
+            // Sin daños por revisar no hay nada que hacer ahí: no abre la pantalla.
+            if ((porRevisar ?: 0) == 0) accesoRevision?.let { item(key = "revision-al-dia") { it() } }
             // Con algo que ver, «Pedir vehículo» es el «+» de la barra.
             if (state.flotilla.isNotEmpty() && state.activa == null && state.disponibles.isEmpty()) {
                 item(key = "pedir") {

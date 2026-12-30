@@ -150,4 +150,13 @@ class PorRolTest {
             assertEquals(modulo.summary, PorRol.resumen(modulo, null))
         }
     }
+
+    @Test
+    fun `soporte, diseno y quien lleva el almacen tienen su propio puesto`() {
+        val puesto = mx.nexara.mobile.nativeapp.ui.console.inicio.InicioV2Rules.Puesto.entries.associateBy { it.name }
+        assertEquals(puesto["SOPORTE"], PorRol.puestoDeAccesos(persona(roleKey = "enc_soporte", permisos = emptyList())))
+        assertEquals(puesto["DISENO"], PorRol.puestoDeAccesos(persona(roleKey = "lider_diseno", permisos = emptyList())))
+        assertEquals(puesto["ALMACEN"], PorRol.puestoDeAccesos(persona(roleKey = "ing_campo", permisos = listOf("stock.manage"))))
+        assertEquals(puesto["POR_MODULOS"], PorRol.puestoDeAccesos(persona(roleKey = "ing_campo", permisos = emptyList())))
+    }
 }

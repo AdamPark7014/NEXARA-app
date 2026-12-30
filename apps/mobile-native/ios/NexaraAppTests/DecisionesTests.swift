@@ -443,6 +443,13 @@ final class DecisionesTests: XCTestCase {
         XCTAssertEqual(DecisionesRules.mensajeListo(grupo: GrupoDecision(clave: .materiales), elemento: viatico, aprobar: true), "Aprobaste «Casetas». Quedó apartado.")
         let fila = DecisionesRules.Fila(grupo: grupo, elemento: viatico)
         XCTAssertEqual(DecisionesRules.lineaEnInicio(fila), "Viáticos por aprobar · Persona Uno · $1,800.00 · Transporte")
+        // Con el nombre de cada dato; en la bandeja no se repite el grupo.
+        var conDatos = viatico
+        conDatos.datos = [.init(nombre: "Tipo", valor: "Transporte"), .init(nombre: "Para qué", valor: "Instalar cámaras")]
+        let filaConDatos = DecisionesRules.Fila(grupo: grupo, elemento: conDatos)
+        XCTAssertEqual(DecisionesRules.lineaEnInicio(filaConDatos, conGrupo: false), "Persona Uno · $1,800.00\nTipo: Transporte\nPara qué: Instalar cámaras")
+        conDatos.detalle = "Transporte · Instalar cámaras · Pidió $2,000.00"
+        XCTAssertEqual(DecisionesRules.lineaDeBandeja(conDatos), "Persona Uno · $1,800.00 · Transporte · Instalar cámaras")
         // Cerrada, la fila dice el asunto en corto: el título entero se cortaba.
         XCTAssertEqual(DecisionesRules.lineaCorta(fila), "Persona Uno · $1,800.00 · Viáticos")
         // La alerta va aparte y no se repite en el detalle.

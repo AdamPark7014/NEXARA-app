@@ -159,7 +159,7 @@ struct ProyectosView: View {
     }
 
     private func pastillasDeEstado(_ conteos: [ProyectosRules.Filtro: Int]) -> [PastillaDeConsulta] {
-        ProyectosRules.Filtro.allCases.map { opcion in
+        ProyectosRules.filtrosConAlgo(conteos, elegido: filtro).map { opcion in
             PastillaDeConsulta(etiqueta: opcion.etiqueta, conteo: conteos[opcion], seleccionada: vista == 0 && opcion == filtro) {
                 filtro = opcion
                 vista = 0
@@ -519,6 +519,11 @@ enum ProyectosRules {
                 if pa != pb { return pa < pb }
                 return a.title.lowercased() < b.title.lowercased()
             }
+    }
+
+    /// Los estados en los que hay algo, y el elegido: «En riesgo 0 · Atrasados 0» solo ocupaba la fila.
+    static func filtrosConAlgo(_ conteos: [Filtro: Int], elegido: Filtro) -> [Filtro] {
+        Filtro.allCases.filter { $0 == .vigentes || $0 == .todos || $0 == elegido || (conteos[$0] ?? 0) > 0 }
     }
 
     /// Cuántos hay en cada filtro, para el número de la pastilla.

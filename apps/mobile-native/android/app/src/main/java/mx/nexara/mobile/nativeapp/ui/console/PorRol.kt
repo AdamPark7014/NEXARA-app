@@ -107,6 +107,11 @@ object PorRol {
         gestionaViaticosYVehiculos(user) -> InicioV2Rules.Puesto.GESTORA
         rol(user) == RoleKeys.CONTABILIDAD || OrgEmails.norm(user.email) == OrgEmails.PAULINA -> InicioV2Rules.Puesto.CONTADORA
         rol(user) == RoleKeys.ARQUITECTO -> InicioV2Rules.Puesto.OBRA
+        // «enc_soporte» no está en el catálogo de roles de la app: se lee tal como llega.
+        rol(user) == RoleKeys.ING_SOPORTE || user.roleKey?.trim().equals("enc_soporte", ignoreCase = true) -> InicioV2Rules.Puesto.SOPORTE
+        rol(user) in setOf(RoleKeys.LIDER_DISENO, RoleKeys.DISENADOR) -> InicioV2Rules.Puesto.DISENO
+        // Iván: técnico instalador que además lleva el almacén.
+        rol(user) == RoleKeys.ING_CAMPO && tiene(user, STOCK_MANAGE) -> InicioV2Rules.Puesto.ALMACEN
         else -> InicioV2Rules.Puesto.POR_MODULOS
     }
 

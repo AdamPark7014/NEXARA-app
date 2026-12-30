@@ -415,6 +415,13 @@ class DecisionesRulesTest {
             "Viáticos por aprobar · Persona Uno · $1,800.00\nDel 19 al 22 ene\nNadie más falta\nLe tocan 14 días",
             DecisionesRules.lineaEnInicio(e.copy(detalle = "Del 19 al 22 ene · Nadie más falta · Le tocan 14 días")),
         )
+        // Con el nombre de cada dato, aunque sean dos; en la bandeja no se repite el grupo.
+        val conNombre = e.copy(datos = listOf("Cuándo" to "Del 19 al 22 ene", "Motivo" to "Viaje"))
+        assertEquals("Persona Uno · $1,800.00\nCuándo: Del 19 al 22 ene\nMotivo: Viaje", DecisionesRules.lineaEnInicio(conNombre, conGrupo = false))
+        // Cerrada, la bandeja dice quién, cuánto y dos datos.
+        val corta = DecisionesRules.lineaDeBandeja(e.copy(detalle = "Del 19 al 22 ene · Viaje · Nadie más falta"))
+        assertEquals("Persona Uno · $1,800.00 · Del 19 al 22 ene · Viaje", corta)
+        assertEquals("$1,800.00", corta.substring(DecisionesRules.rangoDelMonto(corta, e.montoCentavos)!!))
         // Cerrada, la fila dice el asunto en corto: el título entero se cortaba.
         assertEquals("Persona Uno · $1,800.00 · Viáticos", DecisionesRules.lineaCorta(e))
         // Sin importe, los dos primeros datos: cuándo sale y a dónde. Con uno solo no se podía decidir.

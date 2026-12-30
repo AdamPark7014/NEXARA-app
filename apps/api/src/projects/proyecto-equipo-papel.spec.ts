@@ -91,6 +91,20 @@ describe('3.9 · el equipo con su papel', () => {
       expect(prisma.operationalProject.findMany.mock.calls[0][0].include.members).toBeTruthy();
     });
 
+    it('a quien no lo lleva no le dice que faltan datos: no puede verlos ni llenarlos', async () => {
+      const fila = { ...PLAN, status: 'ACTIVE', members: [], startDate: null, responsableId: 5, cotizacion: { id: 1, quoteNumber: 'C-1', createdById: 8 }, cotizacionesLigadas: [] };
+      const prisma: any = { operationalProject: { findMany: jest.fn().mockResolvedValue([fila]) } };
+      const servicio = new ProyectosProfesionalService(prisma, undefined, undefined, undefined, parametros(1) as any);
+      const [ajeno] = (await servicio.listar({}, 1, undefined, { id: 32, roleKey: 'arquitecto' })) as any[];
+      expect(ajeno.resumen.salud).not.toBe('INCOMPLETO');
+      expect(ajeno.resumen.completitud.faltantes).toEqual([]);
+      expect(ajeno.cotizacion).toEqual({ id: 1, quoteNumber: 'C-1' });
+      expect(ajeno.cotizacionesLigadas).toBeUndefined();
+      const [suyo] = (await servicio.listar({}, 1, undefined, { id: 5, roleKey: 'arquitecto' })) as any[];
+      expect(suyo.resumen.salud).toBe('INCOMPLETO');
+      expect(suyo.resumen.completitud.faltantes.length).toBeGreaterThan(0);
+    });
+
     it('con el equipo dicho, o con el parámetro en 0, el plan está completo', async () => {
       expect((await lista(EQUIPO)).fila.resumen.completitud.planOk).toBe(true);
       expect((await lista([], 0)).fila.resumen.completitud.planOk).toBe(true);

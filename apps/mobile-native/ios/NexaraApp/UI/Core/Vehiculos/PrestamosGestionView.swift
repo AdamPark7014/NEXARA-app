@@ -11,6 +11,8 @@ struct PrestamosDeQuienGestiona: View {
     let inventario: Bool
     /// Las que alguien ya pidió y nadie ha autorizado: no cuentan como libres.
     var pedidas: Set<Int> = []
+    /// Cuántas hay libres; donde la lista de disponibles va abajo sería decirlo dos veces.
+    var conLibres = true
     let onReintentar: () -> Void
     /// Algo cambió: el aviso y a releer.
     let onListo: (String) -> Void
@@ -46,7 +48,7 @@ struct PrestamosDeQuienGestiona: View {
             // Aparte: es de toda la flotilla, no de lo prestado.
             if daMantenimiento {
                 NxAgrupada(titulo: "Toda la flotilla") {
-                    if let libres = Reglas.libres(filas, pedidas: pedidas) {
+                    if conLibres, let libres = Reglas.libres(filas, pedidas: pedidas) {
                         NxFila(titulo: libres.titulo, subtitulo: libres.cuales, chevron: sePuedeAsignar, onClick: sePuedeAsignar ? onAsignar : nil)
                         NxAgrupadaDivisor()
                     }

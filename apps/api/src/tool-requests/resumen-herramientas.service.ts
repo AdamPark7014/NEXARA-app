@@ -3,7 +3,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { isCeoEquivalentEmail } from '../common/platform-accounts.js';
 import { companyWhere, requireCompanyId } from '../common/tenant/tenant-scope.js';
 import { workDateKey } from '../common/time/workday.js';
-import { diaDePrestamo, diasTarde } from './plazo-prestamo.js';
+import { diaDePrestamo, diasEnPalabras, diasTarde } from './plazo-prestamo.js';
 import { canManageTools } from './tools-access.js';
 import {
   estadoDelKit,
@@ -127,7 +127,7 @@ export class ResumenHerramientasService {
     items: T[],
     companyId?: number | null,
     ahora: Date = new Date(),
-  ): Promise<Array<T & { poseedor: Poseedor | null; yaPedida: boolean }>> {
+  ): Promise<Array<T & { poseedor: Poseedor | null; yaPedida: boolean; pedidaPara: string | null }>> {
     if (items.length === 0) return [];
     const tenantId = requireCompanyId(companyId);
     const [vivos, kits, pedidas] = await Promise.all([
@@ -139,12 +139,12 @@ export class ResumenHerramientasService {
       // Pedida y sin contestar: sigue en almacén, pero ya no se puede pedir (28-12-2026: decía «Disponible»).
       this.prisma.toolRequest.findMany({
         where: { ...companyWhere(tenantId), status: 'PENDING', inventoryItemId: { not: null } },
-        select: { inventoryItemId: true },
+        select: { inventoryItemId: true, startDate: true, expectedReturnDate: true },
       }),
     ]);
-    const conSolicitud = new Set(pedidas.map((p) => p.inventoryItemId));
+    const conSolicitud = new Map(pedidas.map((p) => [p.inventoryItemId, diasEnPalabras(p.startDate, p.expectedReturnDate)]));
     const mapa = poseedores(vivos, kits, workDateKey(ahora));
-    return items.map((item) => ({ ...item, poseedor: mapa.get(item.id) ?? null, yaPedida: conSolicitud.has(item.id) }));
+    return items.map((item) => ({ ...item, poseedor: mapa.get(item.id) ?? null, yaPedida: conSolicitud.has(item.id), pedidaPara: conSolicitud.get(item.id) ?? null }));
   }
 
   private prestamosVivos(tenantId: number) {

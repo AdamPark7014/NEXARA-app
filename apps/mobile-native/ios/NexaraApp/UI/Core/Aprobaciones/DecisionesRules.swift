@@ -342,13 +342,15 @@ enum DecisionesRules {
     /// «Viáticos por autorizar · Ana · $1,250.00 · Transporte»: en Inicio la fila dice además de qué se trata.
     /// Con tres datos o más en el detalle (fechas, quién falta, cuántos días le tocan), uno por renglón: de corrido era un
     /// párrafo gris que nadie leía.
-    static func lineaEnInicio(_ fila: Fila) -> String {
+    static func lineaEnInicio(_ fila: Fila, conGrupo: Bool = true) -> String {
         let e = fila.elemento
-        let partes = (limpio(e.detalle) ?? "").components(separatedBy: " · ").compactMap { limpio($0) }
-        guard partes.count >= 3 else {
-            return [limpio(fila.grupo.titulo), limpio(lineaSecundaria(e))].compactMap { $0 }.joined(separator: " · ")
+        // Con el nombre de cada dato si la API lo manda: «Motivo: viaje familiar» se lee; el valor suelto, no.
+        let sueltos: [String] = (limpio(e.detalle) ?? "").components(separatedBy: " · ").compactMap { limpio($0) }
+        let partes: [String] = e.datos.isEmpty ? sueltos : e.datos.map { "\($0.nombre): \($0.valor)" }
+        guard !e.datos.isEmpty || partes.count >= 3 else {
+            return [conGrupo ? limpio(fila.grupo.titulo) : nil, limpio(lineaSecundaria(e))].compactMap { $0 }.joined(separator: " · ")
         }
-        let cabeza = [limpio(fila.grupo.titulo), personaSiFalta(e), montoTexto(e.montoCentavos)].compactMap { $0 }.joined(separator: " · ")
+        let cabeza = [conGrupo ? limpio(fila.grupo.titulo) : nil, personaSiFalta(e), montoTexto(e.montoCentavos)].compactMap { $0 }.joined(separator: " · ")
         return ([cabeza] + partes).filter { !$0.isEmpty }.joined(separator: "\n")
     }
 
@@ -361,6 +363,14 @@ enum DecisionesRules {
         return (partes + [clave ?? limpio(fila.grupo.titulo).map(grupoCorto)])
             .compactMap { $0 }
             .joined(separator: " · ")
+    }
+
+    /// El renglón cerrado de la bandeja, bajo el título de su grupo: quién, cuánto y los dos primeros datos. De corrido eran
+    /// seis renglones de letra gris; lo demás sale al tocarlo.
+    static func lineaDeBandeja(_ elemento: ElementoDecision) -> String {
+        var corto = elemento
+        corto.detalle = elemento.detalle.components(separatedBy: " · ").filter { !$0.isEmpty }.prefix(2).joined(separator: " · ")
+        return lineaSecundaria(corto)
     }
 
     /// «Gastos por autorizar» → «Gastos»: el botón de la fila ya dice qué falta y el título entero no cabía («Gastos por…»).

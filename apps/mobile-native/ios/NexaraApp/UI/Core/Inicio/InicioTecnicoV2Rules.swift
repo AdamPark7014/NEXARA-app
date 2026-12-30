@@ -28,6 +28,9 @@ enum InicioTecnicoV2Rules {
         case depositarViaticos = "depositar-viaticos"
         case verVehiculos = "ver-vehiculos"
         case verPersonal = "ver-personal"
+        case verTickets = "ver-tickets"
+        case verProyectos = "ver-proyectos"
+        case verAlmacen = "ver-almacen"
 
         var id: String { rawValue }
 
@@ -48,6 +51,9 @@ enum InicioTecnicoV2Rules {
             case .depositarViaticos: return "Revisar viáticos"
             case .verVehiculos: return "Ver vehículos"
             case .verPersonal: return "Ver al personal"
+            case .verTickets: return "Ver tickets"
+            case .verProyectos: return "Ver proyectos"
+            case .verAlmacen: return "Ver almacén"
             }
         }
 
@@ -66,6 +72,9 @@ enum InicioTecnicoV2Rules {
             case .depositarViaticos: return .viaticos
             case .verVehiculos: return .vehiculos
             case .verPersonal: return .usuarios
+            case .verTickets: return .servicios
+            case .verProyectos: return .proyectos
+            case .verAlmacen: return .almacen
             }
         }
 
@@ -84,6 +93,21 @@ enum InicioTecnicoV2Rules {
             case .depositarViaticos: return "banknote"
             case .verVehiculos: return "car"
             case .verPersonal: return "person.2"
+            case .verTickets: return "lifepreserver"
+            case .verProyectos: return "folder"
+            case .verAlmacen: return "shippingbox"
+            }
+        }
+
+        /// Lo que solo le sale a su puesto: a los demás les ocuparía un lugar de lo suyo. nil = a cualquiera.
+        var puestos: [Puesto]? {
+            switch self {
+            case .depositarViaticos: return [.gestora, .contadora]
+            case .verVehiculos: return [.gestora]
+            case .verTickets: return [.soporte]
+            case .verProyectos: return [.diseno]
+            case .verAlmacen: return [.almacen]
+            default: return nil
             }
         }
     }
@@ -98,7 +122,7 @@ enum InicioTecnicoV2Rules {
     ]
 
     /// Según a qué viene cada quien: con los módulos solos, la contadora y ventas traían los mismos cuatro.
-    enum Puesto { case porModulos, gestora, contadora, obra }
+    enum Puesto { case porModulos, gestora, contadora, obra, soporte, diseno, almacen }
 
     /// La contadora factura, deposita y registra; cotizar es de ventas.
     private static let ordenContadora: [Acceso] = [
@@ -119,8 +143,23 @@ enum InicioTecnicoV2Rules {
         let correo = user.email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         if rol == RolePanelMatrix.coordAdmin { return .gestora }
         if rol == RolePanelMatrix.contabilidad || correo == CoreOrg.paulinaEmail { return .contadora }
-        return rol == RolePanelMatrix.arquitecto ? .obra : .porModulos
+        if rol == RolePanelMatrix.arquitecto { return .obra }
+        if rol == RolePanelMatrix.ingSoporte || rol == "enc_soporte" { return .soporte }
+        if rol == RolePanelMatrix.liderDiseno || rol == "disenador" { return .diseno }
+        // Iván: técnico instalador que además lleva el almacén.
+        return rol == RolePanelMatrix.ingCampo && user.permissions.contains("stock.manage") ? .almacen : .porModulos
     }
+
+    /// Soporte, diseño y almacén: primero lo que atienden y luego lo de todos. Quien lleva el almacén no se pide material a sí mismo.
+    private static let ordenSoporte: [Acceso] = [
+        .verTickets, .pedirHerramienta, .sacarVehiculo, .registrarViatico, .cargarGasolina, .pedirMaterial, .registrarGasto, .cotizar, .facturar,
+    ]
+    private static let ordenDiseno: [Acceso] = [
+        .verProyectos, .cotizar, .pedirHerramienta, .registrarViatico, .sacarVehiculo, .pedirMaterial, .registrarGasto, .cargarGasolina, .facturar,
+    ]
+    private static let ordenAlmacen: [Acceso] = [
+        .verAlmacen, .pedirHerramienta, .registrarViatico, .cargarGasolina, .sacarVehiculo, .pedirMaterial, .registrarGasto, .cotizar, .facturar,
+    ]
 
     /// Quien lleva viáticos y vehículos: primero lo que atiende y al final lo que pide para sí.
     private static let ordenGestora: [Acceso] = [.depositarViaticos, .verVehiculos, .pedirMaterial] + ordenOficina.filter { $0 != .pedirMaterial }
@@ -141,6 +180,9 @@ enum InicioTecnicoV2Rules {
         case .gestora: orden = ordenGestora
         case .contadora: orden = ordenContadora
         case .obra: orden = ordenObra
+        case .soporte: orden = ordenSoporte
+        case .diseno: orden = ordenDiseno
+        case .almacen: orden = ordenAlmacen
         case .porModulos: orden = oficina ? ordenOficina : Acceso.allCases
         }
         return orden.filter { acceso in
@@ -148,9 +190,7 @@ enum InicioTecnicoV2Rules {
             switch acceso {
             case .pedirMaterial: return puedePedirMaterial
             case .facturar: return puedeFacturar
-            case .depositarViaticos: return puesto == .gestora || puesto == .contadora
-            case .verVehiculos: return puesto == .gestora
-            default: return true
+            default: return acceso.puestos?.contains(puesto) ?? true
             }
         }
     }

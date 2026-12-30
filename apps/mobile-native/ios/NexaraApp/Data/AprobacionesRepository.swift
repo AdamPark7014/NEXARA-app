@@ -431,6 +431,12 @@ struct ComoSeDecide: Decodable, Hashable {
 /// Uno de los elementos de un grupo: lo necesario para decidir de un toque. Todo tolerante: un campo raro no tumba la fila,
 /// salvo el `id` (sin él no hay a qué ruta decidir). `aprobable` ausente cuenta como «no se aprueba aquí».
 struct ElementoDecision: Decodable, Hashable, Identifiable {
+    /// Un dato con su nombre («Cuándo», «Motivo»).
+    struct Dato: Decodable, Hashable {
+        var nombre: String
+        var valor: String
+    }
+
     var id: Int = 0
     var titulo: String = ""
     var detalle: String = ""
@@ -449,6 +455,8 @@ struct ElementoDecision: Decodable, Hashable, Identifiable {
     var comprobante: String?
     /// Lo que cambia la decisión («Ocupado: lo tiene Ana»): va aparte y en ámbar, ya fuera de `detalle`.
     var alerta: String?
+    /// El detalle con el nombre de cada dato; vacío con una API anterior.
+    var datos: [Dato] = []
 
     init(
         id: Int = 0,
@@ -462,9 +470,11 @@ struct ElementoDecision: Decodable, Hashable, Identifiable {
         motivoNo: String? = nil,
         confirmar: String? = nil,
         comprobante: String? = nil,
-        alerta: String? = nil
+        alerta: String? = nil,
+        datos: [Dato] = []
     ) {
         self.id = id
+        self.datos = datos
         self.titulo = titulo
         self.detalle = detalle
         self.persona = persona
@@ -488,7 +498,7 @@ struct ElementoDecision: Decodable, Hashable, Identifiable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, titulo, detalle, persona, monto, fecha, href, aprobable, motivoNo, confirmar, comprobante, alerta
+        case id, titulo, detalle, persona, monto, fecha, href, aprobable, motivoNo, confirmar, comprobante, alerta, datos
     }
 
     init(from decoder: Decoder) throws {
@@ -497,6 +507,7 @@ struct ElementoDecision: Decodable, Hashable, Identifiable {
             throw DecodingError.dataCorruptedError(forKey: .id, in: c, debugDescription: "El elemento no trae id")
         }
         self.id = id
+        datos = ((try? c.decode([Dato].self, forKey: .datos)) ?? []).filter { !$0.nombre.isEmpty && !$0.valor.isEmpty }
         titulo = (try? c.decode(String.self, forKey: .titulo)) ?? ""
         let aviso = (try? c.decode(String.self, forKey: .alerta)).flatMap { $0.isEmpty ? nil : $0 }
         alerta = aviso

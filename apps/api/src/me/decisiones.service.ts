@@ -49,11 +49,13 @@ import {
   deCorrecciones,
   deRenovaciones,
   deRequisiciones,
+  datosDe,
   deRh,
   deSolicitudes,
   deTicketsDeViaticos,
   deViaticos,
   type ComoSeDecide,
+  type DatoDecision,
   type GrupoExtra,
   quien as quienPide,
   anioDeTrabajo,
@@ -71,6 +73,8 @@ export type ElementoDecision = {
   detalle: string;
   /** Lo que cambia la decisión (ocupado, ya pasó, fin de semana sin turno). También va dentro de `detalle`, para las apps que no la leen. */
   alerta?: string;
+  /** El mismo detalle con el nombre de cada dato, sin la alerta: las versiones que lo leen lo pintan en renglones. */
+  datos?: DatoDecision[];
   /** Quién lo pidió. */
   persona: string | null;
   /** Su foto, si tiene. */
@@ -656,6 +660,11 @@ export function armarDecisiones(d: { actor: any; gastos: any[]; vehiculos: any[]
       titulo: g.concepto || g.categoria || `Gasto ${g.id}`,
       // De cuándo es: un gasto del mes pasado no se decide igual que uno de hoy.
       detalle: juntar(g.categoria && g.concepto ? rubro(g.categoria) : null, g.fechaGasto ? `Del ${diaEnMexico(g.fechaGasto)}` : null, g.ticketEvidenciaUrl ? null : 'Sin comprobante'),
+      ...datosDe(
+        ['Tipo', g.categoria && g.concepto ? rubro(g.categoria) : null],
+        ['Fecha', g.fechaGasto ? diaEnMexico(g.fechaGasto) : null],
+        ['Comprobante', g.ticketEvidenciaUrl ? null : 'Sin comprobante'],
+      ),
       ...(g.ticketEvidenciaUrl ? { comprobante: g.ticketEvidenciaUrl } : {}),
       ...quienPide(g.usuario),
       monto: num(g.montoSolicitado),
@@ -676,7 +685,14 @@ export function armarDecisiones(d: { actor: any; gastos: any[]; vehiculos: any[]
       id: v.id,
       titulo: [v.nombreVehiculo, v.placasVehiculo].filter(Boolean).join(' · ') || `Solicitud ${v.id}`,
       // El choque va primero: es lo único que cambia la decisión.
-      detalle: juntar(v.choque ?? v.vencida, (v.approvalStep ?? 0) > 0 ? 'Falta la firma final' : null, horarioDeVehiculo(v.fechaInicioSolicitada, v.fechaFinSolicitada), paraQueTrabajo(v, v.motivoUso), v.motivoUso, v.libre),
+      detalle: juntar(v.choque ?? v.vencida, (v.approvalStep ?? 0) > 0 ? 'Falta la firma final' : null, horarioDeVehiculo(v.fechaInicioSolicitada, v.fechaFinSolicitada), paraQueTrabajo(v, v.motivoUso), v.motivoUso, v.vencida ? null : v.libre),
+      ...datosDe(
+        ['Cuándo', horarioDeVehiculo(v.fechaInicioSolicitada, v.fechaFinSolicitada)],
+        ['Para qué', paraQueTrabajo(v, v.motivoUso)],
+        ['Motivo', v.motivoUso],
+        ['La unidad', v.vencida ? null : v.libre],
+        ['Firma', (v.approvalStep ?? 0) > 0 ? 'Falta la firma final' : null],
+      ),
       ...(v.choque || v.vencida ? { alerta: v.choque ?? v.vencida } : {}),
       ...quienPide(v.solicitante),
       monto: null,
@@ -692,6 +708,7 @@ export function armarDecisiones(d: { actor: any; gastos: any[]; vehiculos: any[]
       id: h.id,
       titulo: h.toolName || `Solicitud ${h.id}`,
       detalle: juntar(diasDePrestamo(h.startDate, h.expectedReturnDate), paraQueTrabajo(h, h.reason), h.reason),
+      ...datosDe(['Cuándo', diasDePrestamo(h.startDate, h.expectedReturnDate)], ['Para qué', paraQueTrabajo(h, h.reason)], ['Motivo', h.reason]),
       ...quienPide(h.usuario),
       monto: null,
       fecha: h.requestDate ? new Date(h.requestDate).toISOString() : null,

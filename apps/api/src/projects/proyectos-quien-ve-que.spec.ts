@@ -33,7 +33,7 @@ describe('/proyectos · quién ve qué', () => {
     const servicio = { listar: jest.fn().mockResolvedValue([]) };
     const controlador = new ProyectosProfesionalController(servicio as any, {} as any, {} as any, {} as any, {} as any);
     controlador.listar(PM, 1);
-    expect(servicio.listar).toHaveBeenCalledWith(expect.any(Object), 1, whereProyectosVisibles(PM));
+    expect(servicio.listar).toHaveBeenCalledWith(expect.any(Object), 1, whereProyectosVisibles(PM), expect.objectContaining({ id: PM.id }));
   });
 
   it('el servicio suma ese filtro sin pisar la búsqueda', async () => {

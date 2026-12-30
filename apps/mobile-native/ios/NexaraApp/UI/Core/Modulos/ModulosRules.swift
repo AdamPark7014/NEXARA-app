@@ -555,6 +555,9 @@ enum ModulosRules {
         switch puesto {
         case .contadora: modulos = [.facturas, .viaticos, .gastos, .pagosEmpleados]
         case .gestora: modulos = [.viaticos, .vehiculos]
+        case .soporte: modulos = [.servicios]
+        case .diseno: modulos = [.proyectos]
+        case .almacen: modulos = [.almacen, .herramientas]
         case .porModulos, .obra: modulos = []
         }
         return modulos.map(\.rawValue)

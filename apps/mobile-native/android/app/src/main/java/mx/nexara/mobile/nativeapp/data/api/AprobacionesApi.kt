@@ -151,7 +151,11 @@ data class ElementoDecisionDto(
     val confirmar: String? = null,
     /** La foto del ticket de un gasto. */
     val comprobante: String? = null,
+    /** El detalle con el nombre de cada dato; una API anterior no lo manda. */
+    val datos: List<DatoDecisionDto>? = null,
 )
+
+data class DatoDecisionDto(val nombre: String? = null, val valor: String? = null)
 
 /**
  * Cuerpo del `decide`.

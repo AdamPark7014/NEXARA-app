@@ -84,6 +84,8 @@ struct FacturasView: View {
         NxEncabezadoDeModulo(
             cifras: modelo.resumen.map { r in
                 [
+                    // Lo vencido va primero y en rojo: es lo que hay que reclamar hoy. En cero no se pinta.
+                    NxCifraCompacta(id: "vencido", valor: R.pesos(r.vencido), etiqueta: "Vencido", color: NxColors.dangerText, onTap: { filtrar(.vencidas) }),
                     NxCifraCompacta(id: "por-cobrar", valor: R.pesos(r.porCobrar), etiqueta: "Por cobrar", onTap: { filtrar(.porCobrar) }),
                     NxCifraCompacta(id: "facturado", valor: R.pesos(r.facturado), etiqueta: "Facturado", onTap: { filtrar(.todas) }),
                     NxCifraCompacta(id: "cobrado", valor: R.pesos(r.cobrado), etiqueta: "Cobrado", onTap: { filtrar(.pagadas) }),

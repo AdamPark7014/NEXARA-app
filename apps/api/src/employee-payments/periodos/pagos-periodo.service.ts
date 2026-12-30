@@ -134,7 +134,7 @@ export class PagosPeriodoService {
     const sinSueldo = filas.every((f) => f.sueldo == null);
     const avisos = [
       sinSueldo ? 'No tiene sueldo semanal capturado.' : null,
-      pendienteMin > 0 ? `Tiene ${horasTexto(pendienteMin)} extra sin aprobar. Si no se aprueban antes de pagar, no entran.` : null,
+      pendienteMin > 0 ? `Tiene ${horasTexto(pendienteMin)} extra sin aprobar: se cuentan por día, aunque la semana no pase de su horario. Si no se aprueban antes de pagar, no entran.` : null,
       // Sin sueldo no se paga nada, así que tampoco va nada por adelantado.
       !sinSueldo && adelantados > 0
         ? `${adelantados === 1 ? 'Un día va' : `${adelantados} días van`} por adelantado. Si algo cambia en esos días, se corrige con un ajuste en el siguiente pago.`

@@ -37,6 +37,16 @@ class FacturasRulesTest {
     }
 
     @Test
+    fun `la vencida dice cuanto lleva y no cuando se emitio`() {
+        val hoy = java.time.LocalDate.of(2026, 12, 30)
+        val vencida = timbrada.copy(vencida = true, dueDate = "2026-11-24T00:00:00.000Z")
+        assertEquals("FAC-1 · venció hace 36 días", FacturasRules.secundario(vencida, hoy))
+        assertEquals("FAC-1 · venció ayer", FacturasRules.secundario(vencida.copy(dueDate = "2026-12-29"), hoy))
+        assertEquals("FAC-1 · 24 dic", FacturasRules.secundario(vencida.copy(dueDate = null), hoy))
+        assertNull(FacturasRules.vencio(timbrada.copy(dueDate = "2026-11-24"), hoy))
+    }
+
+    @Test
     fun `el estado dice lo fiscal hasta que se timbra y luego el cobro`() {
         assertEquals("Sin timbrar", FacturasRules.estadoDeFila(borrador).first)
         assertEquals("Enviada", FacturasRules.estadoDeFila(timbrada).first)

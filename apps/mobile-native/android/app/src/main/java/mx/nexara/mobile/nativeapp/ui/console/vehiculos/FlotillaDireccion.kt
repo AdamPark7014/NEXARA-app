@@ -510,7 +510,6 @@ private fun FilaSolicitud(
         "Ya tiene la primera firma: falta la final".takeIf { faltaLaFinal },
         FlotillaRules.quienPide(solicitud),
         fechas.takeIf { it.isNotBlank() },
-        FlotillaRules.fechasVencidas(solicitud.fechaInicioSolicitada, solicitud.fechaFinSolicitada, NxReloj.ahora()),
         solicitud.actividad?.titulo?.takeIf { it.isNotBlank() },
         solicitud.motivoUso?.takeIf { it.isNotBlank() }?.let { "«$it»" },
     ).joinToString("\n")
@@ -521,6 +520,10 @@ private fun FilaSolicitud(
             maxLineasSecundario = 6,
             separador = false,
         )
+        // En ámbar, como en Inicio y en Aprobaciones: es lo que cambia la decisión.
+        FlotillaRules.fechasVencidas(solicitud.fechaInicioSolicitada, solicitud.fechaFinSolicitada, NxReloj.ahora())?.let {
+            Text(it, style = MaterialTheme.typography.labelMedium, color = NxColors.WarningText, modifier = Modifier.padding(horizontal = NxMedidas.MargenLateral))
+        }
         Row(
             Modifier.fillMaxWidth().padding(start = NxMedidas.MargenLateral, end = NxMedidas.MargenLateral, bottom = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),

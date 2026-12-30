@@ -91,12 +91,19 @@ object FacturasRules {
 
     fun fechaLarga(iso: String?): String = dia(iso)?.format(FECHA_LARGA) ?: "—"
 
-    fun secundario(f: FacturaDto): String {
+    /** «venció hace 36 días»: la fecha de emisión no decía cuánto llevan debiéndola. Null si no está vencida o no trae fecha. */
+    fun vencio(f: FacturaDto, hoy: LocalDate = NxReloj.hoy()): String? {
+        if (estadoComercial(f).first != "Vencida") return null
+        val dias = java.time.temporal.ChronoUnit.DAYS.between(dia(f.dueDate) ?: return null, hoy)
+        return if (dias < 1) null else if (dias == 1L) "venció ayer" else "venció hace $dias días"
+    }
+
+    fun secundario(f: FacturaDto, hoy: LocalDate = NxReloj.hoy()): String {
         val saldo = saldo(f)
         val pendiente = saldo > 0 && centavos(f.paidAmount) > 0 && !cancelada(f) && !esNota(f)
         return listOfNotNull(
             folio(f),
-            fecha(f.issueDate),
+            vencio(f, hoy) ?: fecha(f.issueDate),
             tipo(f).takeIf { it != "Ingreso" },
             if (pendiente) "pendiente ${Dinero.pesos(saldo)}" else null,
         ).joinToString(" · ")

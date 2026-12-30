@@ -398,7 +398,6 @@ private struct FilaSolicitudVehiculo: View {
             faltaLaFinal ? "Ya tiene la primera firma: falta la final" : nil,
             FlotillaRules.quienPide(solicitud),
             FlotillaRules.rango(inicio: solicitud.fechaInicioSolicitada, fin: solicitud.fechaFinSolicitada),
-            FlotillaRules.fechasVencidas(inicio: solicitud.fechaInicioSolicitada, fin: solicitud.fechaFinSolicitada, ahora: NxClock.now),
             solicitud.actividad?.titulo?.nilSiVacio,
             solicitud.motivoUso?.nilSiVacio.map { "«\($0)»" },
         ].compactMap { $0 }
@@ -408,6 +407,13 @@ private struct FilaSolicitudVehiculo: View {
         VStack(alignment: .leading, spacing: 0) {
             FilaDeVehiculo(titulo: FlotillaRules.vehiculoDe(solicitud), detalles: detalles, lineasPorDetalle: 1) { EmptyView() }
                 .accessibilityElement(children: .combine)
+            // En ámbar, como en Inicio y en Aprobaciones: es lo que cambia la decisión.
+            if let vencida = FlotillaRules.fechasVencidas(inicio: solicitud.fechaInicioSolicitada, fin: solicitud.fechaFinSolicitada, ahora: NxClock.now) {
+                Text(vencida)
+                    .font(NxV2Type.secundarioFuerte)
+                    .foregroundStyle(NxColors.warningText)
+                    .padding(.horizontal, NxSpacing.screenH)
+            }
             HStack(spacing: 12) {
                 Spacer(minLength: 0)
                 Button(action: onRechazar) {

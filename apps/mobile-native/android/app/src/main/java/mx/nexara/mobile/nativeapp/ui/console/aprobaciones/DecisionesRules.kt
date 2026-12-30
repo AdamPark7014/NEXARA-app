@@ -133,6 +133,8 @@ object DecisionesRules {
         val comprobante: String? = null,
         /** Lo que cambia la decisión («Ocupado: lo tiene Ana»): va aparte y en ámbar, ya fuera de [detalle]. */
         val alerta: String? = null,
+        /** El detalle con el nombre de cada dato («Cuándo», «Motivo»); vacío con una API anterior. */
+        val datos: List<Pair<String, String>> = emptyList(),
     ) {
         val llave: String get() = "$claveApi:$id"
 
@@ -197,6 +199,10 @@ object DecisionesRules {
             grupo = titulo,
             comprobante = e.comprobante?.trim()?.takeIf { it.isNotEmpty() },
             alerta = e.alerta?.trim()?.takeIf { it.isNotEmpty() },
+            datos = e.datos.orEmpty().mapNotNull { d ->
+                val nombre = d.nombre?.trim().orEmpty()
+                d.valor?.trim()?.takeIf { it.isNotEmpty() && nombre.isNotEmpty() }?.let { nombre to it }
+            },
         )
     }
 
@@ -368,10 +374,12 @@ object DecisionesRules {
      * «Viáticos por autorizar · Ana · $1,250.00 · Transporte»: en Inicio la fila dice además de qué se trata. Con tres datos o más en el
      * detalle (fechas, quién falta, cuántos días le tocan), uno por renglón: de corrido era un párrafo gris que nadie leía.
      */
-    fun lineaEnInicio(e: Elemento): String {
-        val partes = e.detalle.split(" · ").filter { it.isNotBlank() }
-        if (partes.size < 3) return listOf(e.grupo, linea(e)).filter { it.isNotBlank() }.joinToString(" · ")
-        return (listOf(listOf(e.grupo, linea(e.copy(detalle = ""))).filter { it.isNotBlank() }.joinToString(" · ")) + partes)
+    fun lineaEnInicio(e: Elemento, conGrupo: Boolean = true): String {
+        val grupo = if (conGrupo) e.grupo else ""
+        // Con el nombre de cada dato si la API lo manda: «Motivo: viaje familiar» se lee; el valor suelto, no.
+        val partes = e.datos.map { (nombre, valor) -> "$nombre: $valor" }.ifEmpty { e.detalle.split(" · ").filter { it.isNotBlank() } }
+        if (e.datos.isEmpty() && partes.size < 3) return listOf(grupo, linea(e)).filter { it.isNotBlank() }.joinToString(" · ")
+        return (listOf(listOf(grupo, linea(e.copy(detalle = ""))).filter { it.isNotBlank() }.joinToString(" · ")) + partes)
             .filter { it.isNotBlank() }.joinToString("\n")
     }
 
@@ -383,6 +391,19 @@ object DecisionesRules {
         val partes = listOfNotNull(personaSiFalta(e), e.montoCentavos?.let { Dinero.pesos(it) })
         val clave = e.detalle.split(" · ").take(2).joinToString(" · ").takeIf { e.montoCentavos == null && it.isNotBlank() }
         return (partes + (clave ?: grupoCorto(e.grupo))).filter { it.isNotBlank() }.joinToString(" · ")
+    }
+
+    /**
+     * El renglón cerrado de la bandeja, bajo el título de su grupo: quién, cuánto y los dos primeros datos. De corrido eran seis
+     * renglones de letra gris; lo demás sale al tocarlo.
+     */
+    fun lineaDeBandeja(e: Elemento): String = linea(e.copy(detalle = e.detalle.split(" · ").filter { it.isNotBlank() }.take(2).joinToString(" · ")))
+
+    /** Dónde va el importe dentro de la línea, para resaltarlo: es lo que se decide. */
+    fun rangoDelMonto(linea: String, montoCentavos: Long?): IntRange? {
+        val monto = Dinero.pesos(montoCentavos ?: return null)
+        val desde = linea.indexOf(monto).takeIf { it >= 0 } ?: return null
+        return desde until desde + monto.length
     }
 
     /** «Gastos por autorizar» → «Gastos»: el botón de la fila ya dice qué falta y el título entero no cabía («Gastos p…»). */

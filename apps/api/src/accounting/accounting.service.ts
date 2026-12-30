@@ -1,3 +1,4 @@
+import { faltaParaTimbrar } from './falta-para-timbrar.js';
 import { conceptosPrevios, FACTURA_DE_PARTIDA, partidaFacturada } from './partida-facturada.js';
 import { contarEs } from '../common/contar-es.js';
 import { separarDuplicados } from './banco/estado-cuenta-parsers.js';
@@ -83,34 +84,6 @@ function paraPantalla<
       ABIERTAS.has(factura.status ?? '') &&
       Boolean(factura.dueDate && new Date(factura.dueDate) < workDateColumn(new Date())),
   } as Omit<T, 'cfdiXml'> & { esNotaCredito: boolean; vencida: boolean };
-}
-
-/** Lo que el SAT pide y a la factura le falta. La misma lista frena el timbrado y se enseña antes de intentarlo. */
-export function faltaParaTimbrar(
-  f: {
-    receptorName?: string | null;
-    receptorRfc?: string | null;
-    receptorZipCode?: string | null;
-    receptorRegime?: string | null;
-    emisorRfc?: string | null;
-    emisorRegime?: string | null;
-    cfdiUsage?: string | null;
-    items?: Array<{ satProductKey?: string | null; satUnitKey?: string | null }> | null;
-  },
-  emisorZipCode?: string | null,
-): string[] {
-  const falta: string[] = [];
-  if (!f.receptorRfc) falta.push('RFC del receptor');
-  if (!f.receptorZipCode) falta.push('CP fiscal del receptor (CFDI 4.0)');
-  if (!f.receptorRegime) falta.push('régimen fiscal del receptor (CFDI 4.0)');
-  if (!f.emisorRfc) falta.push('RFC del emisor');
-  if (!f.emisorRegime) falta.push('régimen fiscal del emisor');
-  if (!f.cfdiUsage) falta.push('uso de CFDI');
-  if (!f.items?.length) falta.push('al menos un concepto');
-  if (!emisorZipCode) falta.push('CP fiscal del emisor (LugarExpedicion — configurar en perfil de empresa o ajustes fiscales)');
-  const sinClave = (f.items ?? []).filter((it) => !it.satProductKey || !it.satUnitKey).length;
-  if (sinClave > 0) falta.push(`claves SAT (ClaveProdServ + ClaveUnidad) en ${contarEs(sinClave, 'concepto')}`);
-  return falta;
 }
 
 @Injectable()
@@ -2312,12 +2285,16 @@ export class AccountingService {
       this.prisma.invoice.aggregate({ where: { ...vivas, ...esNota, currency: 'MXN' }, _sum: { totalAmount: true } }),
       this.prisma.invoice.count({ where: { ...base, status: { in: ['DRAFT', 'STAMPING'] } } }),
       this.prisma.invoice.count({ where: { ...base, OR: [{ isCancelled: true }, { status: 'CANCELLED' }] } }),
-      this.prisma.invoice.count({
+      this.prisma.invoice.groupBy({
+        by: ['currency'],
         where: { ...vivas, NOT: esNota, status: { in: [...ABIERTAS] as any }, dueDate: { lt: workDateColumn(new Date()) } },
+        _sum: { totalAmount: true, paidAmount: true },
+        _count: { _all: true },
       }),
     ]);
     // Las cifras son en pesos; lo de otra moneda va aparte, porque sumarlo sería inventar un número.
     const enPesos = porMoneda.find((g) => g.currency === 'MXN');
+    const vencidasEnPesos = vencidas.find((g) => g.currency === 'MXN');
     const total = cents(Number(enPesos?._sum.totalAmount ?? 0));
     const cubierto = cents(Number(enPesos?._sum.paidAmount ?? 0));
     const acreditado = cents(Number(notas._sum.totalAmount ?? 0));
@@ -2333,7 +2310,9 @@ export class AccountingService {
         .filter((g) => g.porCobrar > 0),
       porTimbrar,
       canceladas,
-      vencidas,
+      vencidas: vencidas.reduce((n, g) => n + g._count._all, 0),
+      // De lo que falta cobrar, lo que ya pasó su fecha: es lo que hay que reclamar hoy.
+      vencido: cents(Number(vencidasEnPesos?._sum.totalAmount ?? 0) - Number(vencidasEnPesos?._sum.paidAmount ?? 0)),
     };
   }
 

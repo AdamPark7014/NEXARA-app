@@ -728,6 +728,8 @@ enum HerramientasReglas {
         if let nombre = kit?.user?.nombre?.nilSiVacio {
             return "En el kit de \(nombre)"
         }
+        // En almacén pero ya pedida: los días dicen si conviene esperar o buscar otra.
+        if pieza.yaPedida, let dias = pieza.pedidaPara?.nilSiVacio { return "Pedida: \(dias)" }
         return nil
     }
 

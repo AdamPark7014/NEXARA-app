@@ -138,7 +138,7 @@ fun ProyectosScreen(
                         cliente?.let { c ->
                             add(NxPastilla(etiqueta = "${c.nombre} · Quitar", seleccionada = enLista, onClick = { vm.elegirCliente(null) }))
                         }
-                        ProyectosRules.Filtro.entries.forEachIndexed { i, opcion ->
+                        ProyectosRules.filtrosConAlgo(conteos, filtro).forEachIndexed { i, opcion ->
                             add(
                                 NxPastilla(
                                     etiqueta = opcion.etiqueta,

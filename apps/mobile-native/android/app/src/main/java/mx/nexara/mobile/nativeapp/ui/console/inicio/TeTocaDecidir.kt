@@ -38,6 +38,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -382,7 +384,14 @@ internal fun RenglonDeDecision(
         NxIconoTintado(dibujoDeDecision(elemento.clave))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(elemento.titulo, style = MaterialTheme.typography.titleSmall, color = c.fg, maxLines = 4, overflow = TextOverflow.Ellipsis)
-            Text(linea, style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 14, overflow = TextOverflow.Ellipsis)
+            val resaltado = DecisionesRules.rangoDelMonto(linea, elemento.montoCentavos)
+            Text(
+                buildAnnotatedString {
+                    append(linea)
+                    resaltado?.let { addStyle(SpanStyle(color = c.fg, fontWeight = FontWeight.SemiBold), it.first, it.last + 1) }
+                },
+                style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 14, overflow = TextOverflow.Ellipsis,
+            )
             // Lo que cambia la decisión se ve antes de tocar «Aprobar», también en Inicio.
             elemento.alerta?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = c.warningText) }
             // Con palabras y no con una flecha: ahí están el detalle completo y «Rechazar». La fila entera es el botón.

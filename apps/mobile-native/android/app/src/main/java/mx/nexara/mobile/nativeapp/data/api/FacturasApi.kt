@@ -115,6 +115,8 @@ data class FacturasResumenDto(
     val porTimbrar: Int? = null,
     val canceladas: Int? = null,
     val vencidas: Int? = null,
+    /** De lo que falta cobrar en pesos, lo que ya pasó su fecha. */
+    val vencido: String? = null,
     /** Lo que falta cobrar en otra moneda: no se suma a los pesos. */
     val otrasMonedas: List<PorCobrarEnMonedaDto>? = null,
 )

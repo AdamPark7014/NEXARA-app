@@ -586,7 +586,8 @@ object HerramientasRules {
                 return "En el kit de $it"
             }
         }
-        return null
+        // En almacén pero ya pedida: los días dicen si conviene esperar o buscar otra.
+        return pieza.pedidaPara?.trim()?.ifEmpty { null }?.takeIf { pieza.yaPedida == true }?.let { "Pedida: $it" }
     }
 
     /** El chip de una pieza del inventario: en qué anda, sin repetir el nombre de quien la trae. */

@@ -307,7 +307,8 @@ describe('«Te toca decidir» · viáticos y lo demás que se aprueba', () => {
     expect(contextoDeAusencia('VACACIONES', ['Ana', 'Marco', 'Sofía'], 4)).toBe('También faltan Ana, Marco y 1 más · Ha tomado 4 días de vacaciones este año');
     expect(contextoDeAusencia('PERMISO', ['Ana'], 4)).toBe('También falta Ana');
     expect(contextoDeAusencia('CAMBIO_JEFE')).toBe('');
-    expect(contextoDeAusencia('VACACIONES', [], 4, false, { dias: 14, tomadas: 1 })).toBe('Nadie más de su equipo falta · Por ley le tocan 14 días al año · Lleva 1 registrado desde su aniversario');
+    expect(contextoDeAusencia('VACACIONES', [], 4, false, { dias: 14, tomadas: 1 })).toBe('Nadie más de su equipo falta · Lleva 1 de los 14 días que le tocan por ley');
+    expect(contextoDeAusencia('VACACIONES', [], 0, false, { dias: 14, tomadas: 0 })).toContain('No ha tomado ninguno de los 14 días que le tocan por ley');
     expect(contextoDeAusencia('VACACIONES', [], 0, false, { dias: 0, tomadas: 0 })).toContain('todavía no le tocan vacaciones');
     const ingreso = new Date('2024-03-10T00:00:00Z');
     expect(anioDeTrabajo(ingreso, new Date('2027-01-18T00:00:00Z'))).toEqual({ cumplidos: 2, desde: new Date('2026-03-10T00:00:00Z') });
@@ -319,6 +320,15 @@ describe('«Te toca decidir» · viáticos y lo demás que se aprueba', () => {
     expect(deRh([{ id: 1, tipo: 'CAMBIO_JEFE', payload: { jefeNombre: 'Eva' }, user: { nombre: 'Ana' } }])[1][0]).toMatchObject({ titulo: 'Cambio de jefe · Ana', detalle: 'Reportaría a Eva' });
     const permiso = deRh([{ id: 2, tipo: 'PERMISO', payload: {}, user: { nombre: 'Ana' }, finDeSemana: true }, { id: 3, tipo: 'PERMISO', payload: {}, user: { nombre: 'Ana' } }])[1];
     expect(permiso.map((e) => e.alerta)).toEqual(['Cae en fin de semana y no tiene turno puesto', undefined]);
+    // Abierto se lee por renglones con nombre, sin la alerta (va aparte, en ámbar).
+    const [vacaciones] = deRh([{ id: 4, tipo: 'VACACIONES', payload: { startDate: '2026-12-22', endDate: '2026-12-24', days: 3, reason: 'Viaje' }, user: { nombre: 'Ana' }, choques: [], tomadas: 1, ley: { dias: 14, tomadas: 1 }, finDeSemana: true }])[1];
+    expect(vacaciones.datos).toEqual([
+      { nombre: 'Cuándo', valor: 'Del mar 22 dic al jue 24 dic (3 días laborables)' },
+      { nombre: 'Motivo', valor: 'Viaje' },
+      { nombre: 'Su equipo', valor: 'Nadie más de su equipo falta' },
+      { nombre: 'Vacaciones', valor: 'Lleva 1 de los 14 días que le tocan por ley' },
+    ]);
+    expect(deRh([{ id: 5, tipo: 'CAMBIO_JEFE', payload: { jefeNombre: 'Eva' }, user: { nombre: 'Ana' } }])[1][0]).not.toHaveProperty('datos');
   });
 });
 

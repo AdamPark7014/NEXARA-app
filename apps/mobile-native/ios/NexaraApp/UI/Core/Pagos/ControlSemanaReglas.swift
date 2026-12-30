@@ -61,19 +61,32 @@ enum ControlSemanaReglas {
 
     /// La semana en una línea: «9 personas · 28 faltas · 320 h trabajadas · 2 descuentos por aceptar».
     static func resumenEquipo(_ filas: [FilaControl]) -> String {
-        let faltas = filas.reduce(0) { $0 + ($1.faltas ?? 0) }
+        let porDecidir = filas.reduce(0) { $0 + sinDecidir($1) }
+        let faltas = filas.reduce(0) { $0 + ($1.faltas ?? 0) } - porDecidir
         let horas = filas.filter { !($0.dias ?? []).isEmpty }.reduce(0.0) { $0 + ($1.horasTotales ?? 0) }
         let pendientes = filas.reduce(0) { $0 + porAceptar($1).count }
         var partes = [filas.count == 1 ? "1 persona" : "\(filas.count) personas"]
-        partes.append(faltas == 0 ? "sin faltas" : faltas == 1 ? "1 falta" : "\(faltas) faltas")
+        if faltas > 0 || porDecidir == 0 { partes.append(faltas == 0 ? "sin faltas" : faltas == 1 ? "1 falta" : "\(faltas) faltas") }
+        if porDecidir > 0 { partes.append("\(porDecidir) por decidir") }
         if horas > 0 { partes.append("\(tiempo(horas)) trabajadas") }
         if pendientes > 0 { partes.append(pendientes == 1 ? "1 descuento por aceptar" : "\(pendientes) descuentos por aceptar") }
         return partes.joined(separator: " · ")
     }
 
-    /// Quien faltó va primero: es lo que RH viene a revisar.
-    static func porFaltas(_ filas: [FilaControl]) -> (conFalta: [FilaControl], sinFalta: [FilaControl]) {
-        (filas.filter { ($0.faltas ?? 0) > 0 }, filas.filter { ($0.faltas ?? 0) <= 0 })
+    /// Días sin registro que nadie ha decidido: todavía no son faltas.
+    private static func sinDecidir(_ f: FilaControl) -> Int {
+        let dias = (f.dias ?? []).filter { $0.falta == true && $0.porDecidir == true }.count
+        return min(dias, f.faltas ?? 0)
+    }
+
+    /// Quien faltó va primero, luego lo que falta decidir: es lo que RH viene a revisar. Sin los vacíos.
+    static func porFaltas(_ filas: [FilaControl]) -> [(titulo: String, filas: [FilaControl])] {
+        let conFalta = filas.filter { ($0.faltas ?? 0) > sinDecidir($0) }
+        let resto = filas.filter { ($0.faltas ?? 0) <= sinDecidir($0) }
+        let porDecidir = resto.filter { sinDecidir($0) > 0 }
+        let sinFalta = resto.filter { sinDecidir($0) == 0 }
+        let todos: [(titulo: String, filas: [FilaControl])] = [("Con faltas", conFalta), ("Por decidir", porDecidir), ("Sin faltas", sinFalta)]
+        return todos.filter { !$0.filas.isEmpty }
     }
 
     /// Lo que se lee a la derecha del día. Una falta sin decidir todavía no es falta.

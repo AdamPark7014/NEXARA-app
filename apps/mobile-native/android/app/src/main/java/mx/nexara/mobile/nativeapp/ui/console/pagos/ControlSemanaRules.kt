@@ -61,16 +61,18 @@ object ControlSemanaRules {
 
     /** La semana en una línea: «9 personas · 28 faltas · 320 h trabajadas · 2 descuentos por aceptar». */
     fun resumenEquipo(filas: List<FilaControlDto>): String {
-        val faltas = filas.sumOf { it.faltas ?: 0 }
+        val porDecidir = filas.sumOf(::sinDecidir)
+        val faltas = filas.sumOf { it.faltas ?: 0 } - porDecidir
         val horas = filas.filter { !it.dias.isNullOrEmpty() }.sumOf { it.horasTotales ?: 0.0 }
         val pendientes = filas.sumOf { porAceptar(it).size }
         return listOfNotNull(
             if (filas.size == 1) "1 persona" else "${filas.size} personas",
             when (faltas) {
-                0 -> "sin faltas"
+                0 -> "sin faltas".takeIf { porDecidir == 0 }
                 1 -> "1 falta"
                 else -> "$faltas faltas"
             },
+            "$porDecidir por decidir".takeIf { porDecidir > 0 },
             if (horas > 0) "${tiempo(horas)} trabajadas" else null,
             when (pendientes) {
                 0 -> null
@@ -80,8 +82,15 @@ object ControlSemanaRules {
         ).joinToString(" · ")
     }
 
-    /** Quien faltó va primero: es lo que RH viene a revisar. */
-    fun porFaltas(filas: List<FilaControlDto>): Pair<List<FilaControlDto>, List<FilaControlDto>> = filas.partition { (it.faltas ?: 0) > 0 }
+    /** Días sin registro que nadie ha decidido: todavía no son faltas. */
+    private fun sinDecidir(f: FilaControlDto): Int = f.dias.orEmpty().count { it.falta == true && it.porDecidir == true }.coerceAtMost(f.faltas ?: 0)
+
+    /** Quien faltó va primero, luego lo que falta decidir: es lo que RH viene a revisar. Sin los vacíos. */
+    fun porFaltas(filas: List<FilaControlDto>): List<Pair<String, List<FilaControlDto>>> {
+        val (conFalta, resto) = filas.partition { (it.faltas ?: 0) > sinDecidir(it) }
+        val (porDecidir, sinFalta) = resto.partition { sinDecidir(it) > 0 }
+        return listOf("Con faltas" to conFalta, "Por decidir" to porDecidir, "Sin faltas" to sinFalta).filter { it.second.isNotEmpty() }
+    }
 
     /** Lo que se lee a la derecha del día. Una falta sin decidir todavía no es falta. */
     fun lugar(d: DiaControlDto): String = when {

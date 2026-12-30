@@ -116,6 +116,18 @@ final class InicioTecnicoV2Tests: XCTestCase {
         XCTAssertTrue(Reglas.accesosDisponibles(extras: obra, puesto: .obra).contains(.cotizar))
     }
 
+    func testSoporteDisenoYAlmacenAbrenPrimeroLoQueAtienden() {
+        let extras: [CoreExtraModule] = [.servicios, .proyectos, .almacen, .herramientas, .viaticos, .vehiculos]
+        XCTAssertEqual(Reglas.accesosEfectivos(guardados: nil, extras: extras, puesto: .soporte).first, .verTickets)
+        XCTAssertEqual(Reglas.accesosEfectivos(guardados: nil, extras: extras, puesto: .diseno).first, .verProyectos)
+        let almacen = Reglas.accesosEfectivos(guardados: nil, extras: extras, puesto: .almacen)
+        XCTAssertEqual(almacen.first, .verAlmacen)
+        // Quien lleva el almacén no se pide material a sí mismo.
+        XCTAssertFalse(almacen.contains(.pedirMaterial))
+        let deOtros: [Reglas.Acceso] = [.verTickets, .verProyectos, .verAlmacen]
+        XCTAssertFalse(Reglas.accesosDisponibles(extras: extras).contains { deOtros.contains($0) })
+    }
+
     func testAQuienAtiendeViaticosYVehiculosLeSalePrimeroLoQueAtiende() {
         let liz: [CoreExtraModule] = [.viaticos, .vehiculos, .almacen, .herramientas]
         XCTAssertEqual(

@@ -142,6 +142,18 @@ final class FacturasTests: XCTestCase {
         XCTAssertFalse(R.puedeEliminar(timbrada))
     }
 
+    func testLaVencidaDiceCuantoLlevaYNoCuandoSeEmitio() {
+        let ahora = Date(timeIntervalSince1970: 1_798_653_600) // 30 dic 2026, 12:00 en México
+        let vencida = con(timbrada) {
+            $0.vencida = true
+            $0.dueDate = "2026-11-24T00:00:00.000Z"
+        }
+        XCTAssertEqual(R.secundario(vencida, ahora: ahora), "FAC-1 · venció hace 36 días")
+        XCTAssertEqual(R.secundario(con(vencida) { $0.dueDate = "2026-12-29" }, ahora: ahora), "FAC-1 · venció ayer")
+        XCTAssertEqual(R.secundario(con(vencida) { $0.dueDate = nil }, ahora: ahora), "FAC-1 · 24 dic")
+        XCTAssertNil(R.vencio(con(timbrada) { $0.dueDate = "2026-11-24" }, ahora: ahora))
+    }
+
     func testElBotonGrandeSigueElCaminoDeLaFactura() {
         XCTAssertEqual(R.principal(borrador, edita: true), .timbrar)
         XCTAssertEqual(R.principal(timbrada, edita: true), .enviar)

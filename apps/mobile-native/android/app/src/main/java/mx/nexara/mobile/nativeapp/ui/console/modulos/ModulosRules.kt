@@ -243,6 +243,9 @@ object ModulosRules {
     fun alFrente(puesto: InicioV2Rules.Puesto): List<String> = when (puesto) {
         InicioV2Rules.Puesto.CONTADORA -> listOf(CoreExtraModule.FACTURAS, CoreExtraModule.VIATICOS, CoreExtraModule.GASTOS, CoreExtraModule.PAGOS_EMPLEADOS).map { it.key }
         InicioV2Rules.Puesto.GESTORA -> listOf(CoreExtraModule.VIATICOS, CoreExtraModule.VEHICULOS).map { it.key }
+        InicioV2Rules.Puesto.SOPORTE -> listOf(CoreExtraModule.SERVICIOS.key)
+        InicioV2Rules.Puesto.DISENO -> listOf(CoreExtraModule.PROYECTOS.key)
+        InicioV2Rules.Puesto.ALMACEN -> listOf(CoreExtraModule.ALMACEN, CoreExtraModule.HERRAMIENTAS).map { it.key }
         else -> emptyList()
     }
 

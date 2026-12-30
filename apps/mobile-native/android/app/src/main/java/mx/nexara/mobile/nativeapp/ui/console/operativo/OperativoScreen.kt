@@ -194,7 +194,7 @@ fun OperativoScreen(
                 state.vista == OperativoRules.Vista.CLIENTES -> {
                     val l = clientes.orEmpty()
                     if (l.isEmpty()) {
-                        item(key = "vacio") { SinClientes(buscando = buscar.isNotBlank(), archivados = state.archivados, onArchivados = { vm.verArchivados(true) }) }
+                        item(key = "vacio") { SinClientes(buscando = buscar.isNotBlank(), archivados = state.archivados, onArchivados = { vm.verArchivados(true) }, onNuevo = { vm.altaDeCliente() }) }
                     } else {
                         item(key = "clientes") {
                             NxGrupo(vidrio = true, pie = "${l.size} ${if (l.size == 1) "cliente" else "clientes"}") {
@@ -214,6 +214,8 @@ fun OperativoScreen(
                             state.vista == OperativoRules.Vista.TAREAS -> "Apunta aquí lo de la oficina que no es de un proyecto."
                             else -> "Una venta suelta a un cliente final, aunque sea una computadora."
                         },
+                        actionLabel = if (state.terminadas) null else if (state.vista == OperativoRules.Vista.TAREAS) "Apuntar una tarea" else "Registrar una venta",
+                        onAction = { vm.nueva(comercial = state.vista != OperativoRules.Vista.TAREAS) }.takeIf { !state.terminadas },
                         icon = IconosModulo.Operativo,
                     )
                 }
@@ -271,7 +273,7 @@ fun OperativoScreen(
 }
 
 @Composable
-private fun SinClientes(buscando: Boolean, archivados: Boolean, onArchivados: () -> Unit) {
+private fun SinClientes(buscando: Boolean, archivados: Boolean, onArchivados: () -> Unit, onNuevo: () -> Unit) {
     NxEmptyState(
         title = when {
             buscando -> "Nadie con esa búsqueda"
@@ -284,8 +286,8 @@ private fun SinClientes(buscando: Boolean, archivados: Boolean, onArchivados: ()
             archivados -> "Los que archives quedan aquí con sus ventas y se pueden reactivar."
             else -> "Quien te compra algo suelto, sin proyecto ni póliza de servicio."
         },
-        actionLabel = "Buscar en archivados".takeIf { buscando && !archivados },
-        onAction = onArchivados.takeIf { buscando && !archivados },
+        actionLabel = if (archivados) null else if (buscando) "Buscar en archivados" else "Dar de alta un cliente",
+        onAction = if (archivados) null else if (buscando) onArchivados else onNuevo,
         icon = IconosModulo.Clientes,
     )
 }

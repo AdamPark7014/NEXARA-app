@@ -202,7 +202,9 @@ struct OperativoView: View {
                 subtitle: modelo.archivados
                     ? "Los que archives quedan aquí con sus ventas y se pueden reactivar."
                     : "Quien te compra algo suelto, sin proyecto ni póliza de servicio.",
-                systemImage: "person.2"
+                systemImage: "person.2",
+                actionLabel: modelo.archivados ? nil : "Dar de alta un cliente",
+                onAction: modelo.archivados ? nil : { modelo.altaDeCliente() }
             )
         }
     }
@@ -220,7 +222,9 @@ struct OperativoView: View {
                     : vista == .tareas
                         ? "Apunta aquí lo de la oficina que no es de un proyecto."
                         : "Una venta suelta a un cliente final, aunque sea una computadora.",
-                systemImage: CoreExtraModule.operativo.systemImage
+                systemImage: CoreExtraModule.operativo.systemImage,
+                actionLabel: modelo.terminadas ? nil : vista == .tareas ? "Apuntar una tarea" : "Registrar una venta",
+                onAction: modelo.terminadas ? nil : { modelo.nueva(comercial: vista == .comercial) }
             )
         } else {
             NxAgrupada(vidrio: true) {

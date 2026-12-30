@@ -97,6 +97,7 @@ fun FacturasScreen(
                     onCifra = { clave ->
                         val suyo = when {
                             clave.startsWith("por-cobrar") -> FacturasRules.Filtro.POR_COBRAR
+                            clave == "vencido" -> FacturasRules.Filtro.VENCIDAS
                             clave == "cobrado" -> FacturasRules.Filtro.PAGADAS
                             else -> FacturasRules.Filtro.TODAS
                         }
@@ -155,6 +156,8 @@ fun FacturasScreen(
 }
 
 internal fun cifrasDeFacturas(r: FacturasResumenDto): List<NxMetric> = listOf(
+    // Lo vencido va primero y en rojo: es lo que hay que reclamar hoy. En cero no se pinta.
+    NxMetric("vencido", "Vencido", FacturasRules.pesos(r.vencido), color = 0xFFDC2626),
     NxMetric("por-cobrar", "Por cobrar", FacturasRules.pesos(r.porCobrar)),
     NxMetric("facturado", "Facturado", FacturasRules.pesos(r.facturado)),
     NxMetric("cobrado", "Cobrado", FacturasRules.pesos(r.cobrado)),

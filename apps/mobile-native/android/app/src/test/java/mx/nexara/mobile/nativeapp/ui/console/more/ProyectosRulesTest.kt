@@ -160,6 +160,9 @@ class ProyectosRulesTest {
             proyecto(4, salud = "CANCELADO"),
         )
         val conteos = ProyectosRules.conteos(lista)
+        // Un estado sin proyectos no ocupa la fila, salvo el elegido.
+        val vacios = ProyectosRules.filtrosConAlgo(emptyMap(), ProyectosRules.Filtro.ATRASADOS)
+        assertEquals(listOf(ProyectosRules.Filtro.VIGENTES, ProyectosRules.Filtro.ATRASADOS, ProyectosRules.Filtro.TODOS), vacios)
         assertEquals(4, conteos[ProyectosRules.Filtro.TODOS])
         assertEquals(3, conteos[ProyectosRules.Filtro.VIGENTES])
         assertEquals(1, conteos[ProyectosRules.Filtro.EN_RIESGO])

@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ACTIVITY_STATUS, isClosedStatus, normalizeActivityStatus } from '../activities/activity-status.js';
+import { faltaParaTimbrar } from '../accounting/falta-para-timbrar.js';
 import type { CreateActivityDto } from '../activities/dto/create-activity.dto.js';
 import { sinActividades } from '../common/platform-accounts.js';
 import { workDateColumn, workDateKey } from '../common/time/workday.js';
@@ -259,7 +260,14 @@ export class QueSigueService {
       return this.seguro([] as Sugerencia[], async () => {
         const base = { companyId, deletedAt: null, isCancelled: false, type: 'ACCOUNTS_RECEIVABLE' as const };
         const [porTimbrar, vencidas, tickets] = await Promise.all([
-          this.prisma.invoice.count({ where: { ...base, status: { in: ['DRAFT', 'STAMPING'] } } }),
+          this.prisma.invoice.findMany({
+            where: { ...base, status: { in: ['DRAFT', 'STAMPING'] } },
+            take: 500,
+            select: {
+              receptorRfc: true, receptorZipCode: true, receptorRegime: true, emisorRfc: true, emisorRegime: true, cfdiUsage: true,
+              items: { select: { satProductKey: true, satUnitKey: true } },
+            },
+          }),
           // Las mismas vencidas que cuenta Facturación: sin notas de crédito.
           this.prisma.invoice.findMany({
             where: { ...base, NOT: { cfdiRelationType: '01', cfdiRelatedUuids: { not: null } }, status: { in: ['SENT', 'PARTIALLY_PAID', 'OVERDUE'] }, dueDate: { lt: workDateColumn(ahora) } },
@@ -277,7 +285,7 @@ export class QueSigueService {
         ]);
         const cobrar = sugerenciaDeCobrar(vencidas.map((f) => ({ cliente: f.client?.name ?? null, falta: Number(f.totalAmount) - Number(f.paidAmount), moneda: f.currency })));
         const porFacturar = sugerenciaDeTickets(tickets.map((t) => ({ monto: Number(t.monto), limite: t.fechaLimiteFacturacion })), workDateKey(ahora));
-        return [cobrar, porFacturar, sugerenciaDeTimbrar(porTimbrar)].filter((s): s is Sugerencia => s !== null);
+        return [cobrar, porFacturar, sugerenciaDeTimbrar(porTimbrar.map((f) => faltaParaTimbrar(f, 'de la empresa').length))].filter((s): s is Sugerencia => s !== null);
       });
     }
     return [];

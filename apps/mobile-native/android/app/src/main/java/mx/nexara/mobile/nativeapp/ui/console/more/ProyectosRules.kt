@@ -71,6 +71,10 @@ object ProyectosRules {
         TODOS("Todos"),
     }
 
+    /** Los estados en los que hay algo, y el elegido: «En riesgo 0 · Atrasados 0» solo ocupaba la fila. */
+    fun filtrosConAlgo(conteos: Map<Filtro, Int>, elegido: Filtro): List<Filtro> =
+        Filtro.entries.filter { it == Filtro.VIGENTES || it == Filtro.TODOS || it == elegido || (conteos[it] ?: 0) > 0 }
+
     private fun cancelado(p: ProyectoResumenDto): Boolean =
         p.status == "CANCELLED" || saludDe(p) == Salud.CANCELADO
 

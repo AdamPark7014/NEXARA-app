@@ -34,6 +34,13 @@ final class ControlSemanaTests: XCTestCase {
         let fila = FilaControl(userId: 1, dias: [lunes, martes], faltas: 2)
         XCTAssertEqual(Reglas.resumenPersona(fila), "Faltó lun · mar por decidir")
         XCTAssertTrue(Reglas.textoCierre([fila]).hasPrefix("Hay 1 falta por decidir."))
+        // Arriba tampoco: se cuenta aparte y en su propio grupo.
+        let soloMartes = FilaControl(userId: 2, dias: [martes], faltas: 1)
+        XCTAssertEqual(Reglas.resumenEquipo([fila, soloMartes]), "2 personas · 1 falta · 2 por decidir")
+        XCTAssertEqual(Reglas.resumenEquipo([soloMartes]), "1 persona · 1 por decidir")
+        let grupos = Reglas.porFaltas([FilaControl(userId: 3, faltas: 0), soloMartes, fila])
+        XCTAssertEqual(grupos.map(\.titulo), ["Con faltas", "Por decidir", "Sin faltas"])
+        XCTAssertEqual(grupos.map { $0.filas.map(\.userId) }, [[1], [2], [3]])
         let navidad = DiaControl(fecha: "2026-12-25", lugar: "Descanso", festivo: DiaControl.Festivo(nombre: "Navidad"))
         XCTAssertEqual(Reglas.lugar(navidad), "Festivo")
         XCTAssertEqual(Reglas.detalleDia(navidad), "Festivo: Navidad")

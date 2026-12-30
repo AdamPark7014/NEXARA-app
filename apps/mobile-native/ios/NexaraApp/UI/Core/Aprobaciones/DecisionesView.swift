@@ -119,7 +119,9 @@ private struct GrupoDeDecisiones: View {
                     abierto: abierto,
                     ocupado: ocupado,
                     enCamino: enCamino,
-                    linea: DecisionesRules.lineaSecundaria(elemento),
+                    linea: abierto
+                        ? DecisionesRules.lineaEnInicio(DecisionesRules.Fila(grupo: grupo, elemento: elemento), conGrupo: false)
+                        : DecisionesRules.lineaDeBandeja(elemento),
                     abre: Self.abre,
                     soloElige: onAbrir != nil,
                     onAprobar: { onAprobar(elemento) },
@@ -190,6 +192,18 @@ struct GlifoDeDecision: View {
 
 /// Dibujo, título y una línea; a la derecha lo que se hace sin abrirlo («Aprobar», «Revisar»). Tocarlo lo abre ahí mismo. Lo usan
 /// la bandeja y «Te toca decidir» del Inicio (Android `RenglonDeDecision`).
+extension DecisionesRules {
+    /// La línea con el importe resaltado: es lo que se decide.
+    static func conMontoResaltado(_ linea: String, _ montoCentavos: Int?) -> AttributedString {
+        var texto = AttributedString(linea)
+        if let monto = montoTexto(montoCentavos), let rango = texto.range(of: monto) {
+            texto[rango].foregroundColor = NxColors.fg
+            texto[rango].font = NxV2Type.secundarioFuerte
+        }
+        return texto
+    }
+}
+
 struct RenglonDeDecision: View {
     let grupo: GrupoDecision
     let elemento: ElementoDecision
@@ -275,7 +289,7 @@ struct RenglonDeDecision: View {
                             .foregroundStyle(NxColors.fg)
                             .lineLimit(abierto ? nil : 4)
                         if !linea.isEmpty {
-                            Text(linea)
+                            Text(DecisionesRules.conMontoResaltado(linea, elemento.montoCentavos))
                                 .font(NxV2Type.secundario)
                                 .foregroundStyle(NxColors.muted)
                                 .lineLimit(abierto ? nil : 6)
@@ -594,7 +608,14 @@ struct DecisionDetalleView: View {
                 NxFormGroup {
                     if let persona = elemento.persona, !persona.isEmpty { dato("Lo pide", persona) }
                     if elemento.persona?.isEmpty == false, !elemento.detalle.isEmpty { NxInsetDivider() }
-                    if !elemento.detalle.isEmpty { dato("Detalle", elemento.detalle.replacingOccurrences(of: " · ", with: "\n")) }
+                    if elemento.datos.isEmpty {
+                        if !elemento.detalle.isEmpty { dato("Detalle", elemento.detalle.replacingOccurrences(of: " · ", with: "\n")) }
+                    } else {
+                        ForEach(elemento.datos, id: \.self) { d in
+                            if d != elemento.datos.first { NxInsetDivider() }
+                            dato(d.nombre, d.valor)
+                        }
+                    }
                 }
                 if grupo.clave == .viaticos, NxFicha.viatico(elemento.id).seAbre {
                     NxRenglonFicha(etiqueta: "Ver completo", valor: DecisionesRules.tituloElemento(elemento), ficha: .viatico(elemento.id), enHoja: true)
