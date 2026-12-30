@@ -256,7 +256,7 @@
   /* La selección en lote es trabajo de escritorio; puesto, área y correo ya van bajo el nombre. */
   .tabla.tabla.tabla[data-phone-cards="true"] tbody td:not([data-label]),
   .tabla.tabla.tabla[data-phone-cards="true"] tbody td[data-label="Correo"],
-  .tabla.tabla.tabla[data-phone-cards="true"] tbody td[data-label="Puesto"],
+  .tabla.tabla.tabla[data-phone-cards="true"] tbody td[data-label="Rol"],
   .tabla.tabla.tabla[data-phone-cards="true"] tbody td[data-label="Área"] {
     display: none;
   }
@@ -273,6 +273,10 @@
     justify-self: end;
     color: var(--ui-fg-2);
     font-size: var(--ui-fs-body);
+  }
+  /* Suelta, la fecha no decía de qué era. */
+  .tabla td[data-label="Último acceso"] span[data-acceso]::before {
+    content: "Entró ";
   }
   /* Las acciones van al pie y a la izquierda, como en las demás listas del teléfono: a la derecha quedarían bajo la
      burbuja del chat. */

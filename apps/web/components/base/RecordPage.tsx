@@ -281,7 +281,7 @@ export function Stepper({ steps, ariaLabel = "Pasos" }: { steps: ReadonlyArray<R
   // Solo mueve la tira (scrollLeft), nunca la página.
   useEffect(() => {
     const ol = lista.current;
-    const paso = ol?.querySelector<HTMLElement>('[aria-current="step"]');
+    const paso = ol?.querySelector<HTMLElement>('[aria-current="step"]') ?? Array.from(ol?.querySelectorAll<HTMLElement>('[data-state="done"]') ?? []).pop();
     setSeDesliza(Boolean(ol && ol.scrollWidth > ol.clientWidth + 1));
     if (!ol || !paso || ol.scrollWidth <= ol.clientWidth) return;
     ol.scrollLeft = Math.max(0, paso.offsetLeft - ol.offsetLeft - (ol.clientWidth - paso.offsetWidth) / 2);

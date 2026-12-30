@@ -1060,7 +1060,7 @@ export default function HrPage() {
                 { key: "estadoRRHH", label: "Situación" },
                 { key: "tipoContrato", label: "Contrato" },
                 { key: "manager", label: "Jefe", format: (v) => (v as HrEmpleado["manager"])?.nombre ?? "—" },
-              ], "plantilla")}>Exportar rápido</Button>}
+              ], "plantilla")}>Excel sin formato</Button>}
               </>
             ) : undefined}
           />

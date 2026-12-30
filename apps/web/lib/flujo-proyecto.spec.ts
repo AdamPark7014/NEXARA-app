@@ -40,6 +40,12 @@ describe("el flujo del proyecto como pasos de la cabecera", () => {
     expect(pasos[7].hint).toBe("Al cerrar");
   });
 
+  it("sin arrancar, el cierre queda pendiente y no como el paso de hoy", () => {
+    const alCierre = { ...VIVO, actual: "cierre" as const, pasos: VIVO.pasos.map((p) => (p.clave === "cierre" ? { ...p, estado: "actual" as const } : { ...p, estado: "hecho" as const })) };
+    expect(pasosDelFlujo(alCierre)![6].state).toBe("current");
+    expect(pasosDelFlujo(alCierre, true)![6].state).toBe("pending");
+  });
+
   it("sin prospecto, el lead dice que se abrió directo", () => {
     const sinLead = { ...VIVO, pasos: [paso("prospecto", "no_aplica", "Se abrió directo, sin prospecto", "Prospecto"), ...VIVO.pasos.slice(1)] };
     expect(pasosDelFlujo(sinLead)![0]).toMatchObject({ state: "done", hint: "Directo, sin lead" });

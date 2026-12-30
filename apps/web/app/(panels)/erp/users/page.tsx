@@ -1171,6 +1171,7 @@ export default function UsersPage() {
         <span
           className={u.lastLoginAt ? undefined : styles.tenue}
           style={{ fontVariantNumeric: "tabular-nums" }}
+          data-acceso={u.lastLoginAt ? "" : undefined}
           title={u.activeSessions ? `${u.activeSessions} ${u.activeSessions === 1 ? "sesión abierta" : "sesiones abiertas"}` : u.lastLoginDevice ?? undefined}
         >
           {formatWhen(u.lastLoginAt)}
@@ -1267,7 +1268,7 @@ export default function UsersPage() {
           <Stat
             label="Riesgo alto"
             value={k ? k.highRisk || NINGUNA : "—"}
-            hint={k?.highRisk ? "accesos por revisar" : undefined}
+            hint={k?.highRisk ? "accesos por revisar" : k && k.mfaEnabled < k.total ? `${k.total - k.mfaEnabled} sin dos pasos` : undefined}
             icon={<GppMaybeOutlinedIcon />}
             tone={k?.highRisk ? "danger" : "default"}
             onClick={() => setFilterRisk(filterRisk === "high" ? "" : "high")}
@@ -1331,7 +1332,7 @@ export default function UsersPage() {
                 { value: "propios", label: "Con accesos propios" },
               ],
               allowAll: true,
-              allLabel: "Todas",
+              allLabel: "Todas las cuentas",
             },
             {
               label: "Riesgo",

@@ -312,7 +312,7 @@ export default function PrepararCfdiPage() {
       ) : null}
       {motivo ? (
         <span id={idMotivo} className={cx(m.reason, m.reasonDerecha)} role="status">
-          {motivo}
+          {motivo.includes("ver «Antes de timbrar»") ? <a href="#antes-de-timbrar">{motivo.replace(" (ver «Antes de timbrar»)", "")}</a> : motivo}
         </span>
       ) : null}
     </>
@@ -622,7 +622,7 @@ export default function PrepararCfdiPage() {
 
         <aside aria-label="Revisión antes de timbrar" className={m.splitAside}>
           <section className={cx(m.card, m.cardPad, m.cardPadTight)}>
-            <h2 className={m.cardTitle}>Antes de timbrar</h2>
+            <h2 id="antes-de-timbrar" className={m.cardTitle} style={{ scrollMarginTop: 96 }}>Antes de timbrar</h2>
             {rev.revisiones.length === 0 ? (
               <p className={m.note}>Sin observaciones.</p>
             ) : (
