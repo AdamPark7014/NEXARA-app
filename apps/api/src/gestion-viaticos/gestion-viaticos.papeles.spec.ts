@@ -351,7 +351,7 @@ describe.each(almacenes)('un gasto, una vez (%s)', (_nombre, base) => {
       const c = await servicio.registrarFoto(sesion(GESTORA), 1, viaticoId, { accion: 'rechazar', motivo: 'No se lee' });
       expect(c.fotoDeAntes).toBeNull();
       expect(c.tickets.map((t) => [t.estado, t.motivoRechazo])).toEqual([['RECHAZADO', 'No se lee']]);
-      expect(c.avance.desglose).toBe('Comprobado $0.00 de $250.00 · Falta $250.00');
+      expect(c.avance.desglose).toBe('Faltan $250.00 por comprobar');
       expect(await comprobado()).toBeNull();
       expect(avisos).toHaveBeenCalledWith([DUENO], expect.objectContaining({ type: 'VIATICO_TICKET_RECHAZADO' }));
     });
@@ -492,7 +492,7 @@ describe.each(almacenes)('un gasto, una vez (%s)', (_nombre, base) => {
       await db.viaticoTicket.updateMany({ where: { id: b.id }, data: { notas: null } });
       const c = await verAna();
       expect(c.avance).toMatchObject({ comprobado: 0, sinConfirmar: 1 });
-      expect(c.avance.desglose).toBe('Comprobado $0.00 de $250.00 · Falta $250.00 · 1 ticket repetido sin confirmar');
+      expect(c.avance.desglose).toBe('Faltan $250.00 por comprobar · 1 ticket repetido sin confirmar');
       await expect(servicio.revisarTicket(sesion(GESTORA), 1, b.id, { accion: 'aprobar' })).rejects.toMatchObject({ response: { code: 'POSIBLE_MISMO_GASTO' } });
     });
 

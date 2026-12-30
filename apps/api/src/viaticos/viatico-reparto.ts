@@ -174,9 +174,11 @@ export type ResumenLiquidacion = {
 export function desgloseComprobacion(v: { entregado: number; aprobado: number; enRevision: number; ticketsSinConfirmar?: number }): string {
   const [e, a, r] = [v.entregado, v.aprobado, v.enRevision].map((x) => aCentavos(x) || 0);
   const diferencia = e - a - r;
-  const partes = [`Comprobado ${enPesos(a / 100)} de ${enPesos(e / 100)}`];
+  // Sin nada comprobado ni en revisión, «Comprobado $0.00 de $260.00 · Falta $260.00» decía lo mismo tres veces.
+  const nada = a <= 0 && r <= 0 && diferencia > 0;
+  const partes = nada ? [`Faltan ${enPesos(diferencia / 100)} por comprobar`] : [`Comprobado ${enPesos(a / 100)} de ${enPesos(e / 100)}`];
   if (r > 0) partes.push(`En revisión ${enPesos(r / 100)}`);
-  if (diferencia > 0) partes.push(`Falta ${enPesos(diferencia / 100)}`);
+  if (diferencia > 0 && !nada) partes.push(`Falta ${enPesos(diferencia / 100)}`);
   if (diferencia < 0) partes.push(`${enPesos(-diferencia / 100)} de más`);
   const n = v.ticketsSinConfirmar ?? 0;
   if (n > 0) partes.push(n === 1 ? '1 ticket repetido sin confirmar' : `${n} tickets repetidos sin confirmar`);
