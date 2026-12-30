@@ -605,6 +605,8 @@ export default function ProyectoDetallePage() {
     if (!clave || !(clave in NOMBRE_PASO_ASIGNABLE)) return null;
     const paso = flujo?.pasos.find((x) => x.clave === clave);
     if (clave === "levantamiento" && paso && /programado/i.test(paso.detalle)) return null;
+    // Con el trabajo ya repartido, «Toca: instalación» pedía asignar lo que ya está en curso o por revisar.
+    if (clave === "cronologia" && (p.activities?.length ?? 0) > 0) return null;
     return clave as PasoConActividad;
   })();
   // Un solo aviso arriba: dos daban órdenes encontradas («Toca: cierre» y «programar el trabajo»). El cierre no se

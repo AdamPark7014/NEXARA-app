@@ -17,6 +17,8 @@ class PasoAsignableRulesTest {
         val programado = FlujoProyectoDto(actual = "levantamiento", pasos = listOf(PasoFlujoDto(clave = "levantamiento", detalle = "Programado el 20-12")))
         assertNull(PasoAsignableRules.pasoActual(programado))
         assertNull(PasoAsignableRules.pasoActual(null))
+        assertEquals("cronologia", PasoAsignableRules.pasoActual(FlujoProyectoDto(actual = "cronologia")))
+        assertNull(PasoAsignableRules.pasoActual(FlujoProyectoDto(actual = "cronologia"), actividades = 7))
     }
 
     @Test

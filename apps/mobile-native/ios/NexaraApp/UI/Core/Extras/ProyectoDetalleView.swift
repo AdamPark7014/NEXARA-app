@@ -360,7 +360,7 @@ struct ProyectoDetalleView: View {
             siguientePasoTarjeta(paso, p)
         }
         // El paso que toca se asigna como actividad con gente e indicaciones (web 89e736cc4, 18-12-2026).
-        if gestiona, let clave = PasoAsignableRules.pasoActual(flujo) {
+        if gestiona, let clave = PasoAsignableRules.pasoActual(flujo, actividades: (p.activities ?? []).count) {
             let nombre = (PasoAsignableRules.nombre[clave] ?? clave).lowercased()
             VStack(alignment: .leading, spacing: 6) {
                 Text("Toca: \(nombre)").font(NxV2Type.cuerpo.weight(.semibold)).foregroundStyle(NxColors.fg)
@@ -554,7 +554,7 @@ struct ProyectoDetalleView: View {
 
     /// Un solo botón lleno en la ficha: el del paso que toca.
     private func hayPasoAsignable(_ p: ProyectoDetalle) -> Bool {
-        ProyectoDetalleRules.gestiona(p) && PasoAsignableRules.pasoActual(flujo) != nil
+        ProyectoDetalleRules.gestiona(p) && PasoAsignableRules.pasoActual(flujo, actividades: (p.activities ?? []).count) != nil
     }
 
     /// Estado, nombre, quién lo lleva, cliente, botones de estado y las etapas (como la cabecera de la web).

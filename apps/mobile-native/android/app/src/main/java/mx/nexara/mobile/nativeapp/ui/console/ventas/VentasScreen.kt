@@ -161,9 +161,8 @@ fun VentasScreen(
                     if (filas.isEmpty()) {
                         item(key = "vacio") {
                             val v = VentasRules.vacio(state.seccion, state.estado, state.vista, state.buscar.isNotBlank())
-                            // En tableta el alta es solo un «+» arriba: vacía, la pantalla la ofrece con su nombre.
-                            val alta = state.estado == VentasRules.Estado.ABIERTOS && state.buscar.isBlank() &&
-                                mx.nexara.mobile.nativeapp.ui.enterprise.nxVentanaDeEscritorio()
+                            // El texto dice «dalo de alta aquí»: la pantalla vacía lo ofrece con su nombre, como en iPhone.
+                            val alta = state.estado == VentasRules.Estado.ABIERTOS && state.buscar.isBlank()
                             NxEmptyState(
                                 title = v.titulo,
                                 subtitle = v.texto,

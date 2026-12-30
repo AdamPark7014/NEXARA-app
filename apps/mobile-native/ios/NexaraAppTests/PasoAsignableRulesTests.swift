@@ -7,6 +7,8 @@ final class PasoAsignableRulesTests: XCTestCase {
         XCTAssertEqual(PasoAsignableRules.pasoActual(FlujoProyectoApi(pasos: [], actual: "planos")), "planos")
         XCTAssertNil(PasoAsignableRules.pasoActual(FlujoProyectoApi(pasos: [], actual: "cotizacion")))
         XCTAssertNil(PasoAsignableRules.pasoActual(nil))
+        XCTAssertEqual(PasoAsignableRules.pasoActual(FlujoProyectoApi(pasos: [], actual: "cronologia")), "cronologia")
+        XCTAssertNil(PasoAsignableRules.pasoActual(FlujoProyectoApi(pasos: [], actual: "cronologia"), actividades: 7))
     }
 
     func testEnElProyectoSeEligeElTipoYElLevantamientoEstaIncluido() throws {

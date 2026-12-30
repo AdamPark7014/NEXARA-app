@@ -37,11 +37,13 @@ object PasoAsignableRules {
         if (actual.isBlank() || actual == tituloDeTipo(antes, proyecto)) tituloDeTipo(nuevo, proyecto) else actual
 
     /** El paso que toca, si se trabaja como actividad y todavía no tiene una (igual que la web). */
-    fun pasoActual(flujo: FlujoProyectoDto?): String? {
+    fun pasoActual(flujo: FlujoProyectoDto?, actividades: Int = 0): String? {
         val clave = flujo?.actual ?: return null
         if (clave !in NOMBRE) return null
         val paso = flujo.pasos?.firstOrNull { it.clave == clave }
         if (clave == "levantamiento" && paso?.detalle?.contains("programado", ignoreCase = true) == true) return null
+        // Con el trabajo ya repartido, «Toca: instalación» pedía asignar lo que ya está en curso o por revisar.
+        if (clave == "cronologia" && actividades > 0) return null
         return clave
     }
 

@@ -40,10 +40,12 @@ enum PasoAsignableRules {
     }
 
     /// El paso que toca, si se trabaja como actividad y todavía no tiene una (igual que la web).
-    static func pasoActual(_ flujo: FlujoProyectoApi?) -> String? {
+    static func pasoActual(_ flujo: FlujoProyectoApi?, actividades: Int = 0) -> String? {
         guard let clave = flujo?.actual, nombre[clave] != nil else { return nil }
         let paso = flujo?.pasos.first(where: { $0.clave == clave })
         if clave == "levantamiento", (paso?.detalle ?? "").range(of: "programado", options: .caseInsensitive) != nil { return nil }
+        // Con el trabajo ya repartido, «Toca: instalación» pedía asignar lo que ya está en curso o por revisar.
+        if clave == "cronologia", actividades > 0 { return nil }
         return clave
     }
 

@@ -540,13 +540,13 @@ internal fun HojaDeAltaDeGasto(
         // Va primero: es obligatoria y al final quedaba escondida bajo el botón.
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             NxDenseSectionHeader(
-                title = "Foto del ticket",
-                hint = "Obligatoria. Para deducirlo hace falta, además, su factura.",
+                title = "Foto del comprobante",
+                hint = "Obligatoria: el ticket, el recibo o la transferencia. Para deducirlo hace falta, además, su factura.",
             )
             ticket?.let { foto ->
                 Image(
                     bitmap = foto.preview.asImageBitmap(),
-                    contentDescription = "Ticket fotografiado",
+                    contentDescription = "Comprobante fotografiado",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -561,7 +561,7 @@ internal fun HojaDeAltaDeGasto(
             ) {
                 Icon(Icons.Default.PhotoCamera, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.size(8.dp))
-                Text(if (ticket == null) "Tomar foto del ticket" else "Tomar otra")
+                Text(if (ticket == null) "Tomar foto del comprobante" else "Tomar otra")
             }
         }
 
@@ -627,7 +627,7 @@ internal fun HojaDeAltaDeGasto(
 
     if (camaraAbierta) {
         LiveCameraCaptureDialog(
-            title = "Foto del ticket",
+            title = "Foto del comprobante",
             // Un ticket se fotografía donde caiga —oficina, tienda, sótano—: la
             // ubicación viaja si la hay, pero no bloquea el gasto.
             requireLocation = false,

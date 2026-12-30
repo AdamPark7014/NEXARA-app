@@ -597,7 +597,7 @@ struct HojaDeAltaDeGasto: View {
         }
         .fullScreenCover(isPresented: $camaraAbierta) {
             GeoPhotoCaptureView(
-                title: "Foto del ticket",
+                title: "Foto del comprobante",
                 confirmLabel: "Usar esta foto",
                 // Un ticket se fotografía donde caiga —oficina, tienda, sótano—:
                 // la ubicación viaja si la hay, pero no bloquea el gasto.
@@ -614,7 +614,7 @@ struct HojaDeAltaDeGasto: View {
 
     /// La foto, si ya hay, y la fila que abre la cámara (la misma de las evidencias).
     private func fotoDelTicket(enviando: Bool) -> some View {
-        NxFormGroup(header: "Foto del ticket", footer: "Obligatoria. Para deducirlo hace falta, además, su factura.") {
+        NxFormGroup(header: "Foto del comprobante", footer: "Obligatoria: el ticket, el recibo o la transferencia. Para deducirlo hace falta, además, su factura.") {
             if let ticket {
                 Image(uiImage: ticket.image)
                     .resizable()
@@ -622,10 +622,10 @@ struct HojaDeAltaDeGasto: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: 180)
                     .clipped()
-                    .accessibilityLabel("Ticket fotografiado")
+                    .accessibilityLabel("Comprobante fotografiado")
                 NxInsetDivider()
             }
-            NxFormRow(ticket == nil ? "Tomar foto del ticket" : "Tomar otra", onClick: { camaraAbierta = true }) {
+            NxFormRow(ticket == nil ? "Tomar foto del comprobante" : "Tomar otra", onClick: { camaraAbierta = true }) {
                 Image(systemName: "camera")
                     .font(.system(size: 17, weight: .regular))
                     .foregroundStyle(NxColors.brandText)

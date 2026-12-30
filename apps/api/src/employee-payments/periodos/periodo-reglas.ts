@@ -63,13 +63,15 @@ export function cuentaDePeriodo(e: {
   const sugeridos = e.filas.flatMap((f) => f.descuentosSugeridos.map((s) => ({ ...s, concepto: diaEnMinusculas(s.concepto) })));
   const elegidos = new Set(e.descontar ?? []);
   const adelantados = diasDelRango(e.desde, e.hasta).filter((f) => f >= e.hoy).length;
+  // La asistencia sí cuenta el día de hoy y el pago lo da completo: sin decirlo, «3 de 3 días» y «5 por adelantado» no sumaban 7.
+  const conHoy = e.desde <= e.hoy && e.hoy <= e.hasta;
   const renglones: Renglon[] = [
     {
       concepto: 'Sueldo del periodo',
       detalle: [
         // «7 días · … · 5 días por adelantado» parecían doce: los adelantados son parte de los siete.
-        [dias(diasDelRango(e.desde, e.hasta).length), adelantados ? `${adelantados} por adelantado` : null].filter(Boolean).join(', '),
-        asistencia && asistencia.minutosEsperados > 0 ? `${horasTexto(asistencia.minutosTrabajados)} de ${horasTexto(asistencia.minutosEsperados)} esperadas` : null,
+        [dias(diasDelRango(e.desde, e.hasta).length), adelantados ? `${adelantados} por adelantado${conHoy ? ' contando hoy' : ''}` : null].filter(Boolean).join(', '),
+        asistencia && asistencia.minutosEsperados > 0 ? `${horasTexto(asistencia.minutosTrabajados)} de ${horasTexto(asistencia.minutosEsperados)} esperadas${conHoy ? ' hasta ayer' : ''}` : null,
       ]
         .filter(Boolean)
         .join(' · '),

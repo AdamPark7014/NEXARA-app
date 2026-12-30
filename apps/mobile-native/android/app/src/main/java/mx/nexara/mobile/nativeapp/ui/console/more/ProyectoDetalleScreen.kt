@@ -307,7 +307,7 @@ fun ProyectoDetalleScreen(
                     val puedeEditar = vm.puedeCambiar(p)
                     val seccion = secciones.firstOrNull { it.name == seccionNombre } ?: ProyectoDetalleRules.Seccion.RESUMEN
                     // Un solo botón lleno en la ficha: el del paso que toca.
-                    val hayPasoAsignable = gestiona && PasoAsignableRules.pasoActual(state.expediente?.flujo) != null
+                    val hayPasoAsignable = gestiona && PasoAsignableRules.pasoActual(state.expediente?.flujo, p.activities.orEmpty().size) != null
                     item(key = "cabecera") {
                         Cabecera(
                             p = p,
@@ -338,7 +338,7 @@ fun ProyectoDetalleScreen(
                         }
                     }
                     // El paso que toca se asigna como actividad con gente e indicaciones (web 89e736cc4, 18-12-2026).
-                    PasoAsignableRules.pasoActual(state.expediente?.flujo)?.takeIf { gestiona }?.let { paso ->
+                    PasoAsignableRules.pasoActual(state.expediente?.flujo, p.activities.orEmpty().size)?.takeIf { gestiona }?.let { paso ->
                         item(key = "asignar-paso") {
                             val nombre = PasoAsignableRules.NOMBRE[paso].orEmpty().lowercase()
                             MoreTarjeta {

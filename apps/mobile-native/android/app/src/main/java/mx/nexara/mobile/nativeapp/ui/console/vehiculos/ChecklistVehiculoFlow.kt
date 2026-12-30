@@ -326,21 +326,29 @@ fun ChecklistVehiculoFlow(
                 enabled = !enviando,
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             ) { Text(if (paso == Paso.FOTOS) "Cancelar" else "Atrás") }
-            MoreBoton(
-                onClick = { avanzar() },
-                enabled = !enviando,
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-            ) {
-                Text(
-                    when {
-                        enviando -> "Enviando…"
-                        paso == Paso.CONFIRMAR -> "Enviar"
-                        // Cuántas faltan, antes de tocar: el aviso de abajo dice cuáles.
-                        paso == Paso.FOTOS && sinFoto > 0 -> if (sinFoto == 1) "Falta 1 foto" else "Faltan $sinFoto fotos"
-                        else -> "Siguiente"
-                    },
-                    fontWeight = FontWeight.SemiBold,
-                )
+            if (paso == Paso.FOTOS && sinFoto > 0) {
+                // Todavía no está listo: sin el negro de «ya puedes». Al tocarlo, el aviso de abajo dice cuáles.
+                MoreBotonContorno(
+                    onClick = { avanzar() },
+                    enabled = !enviando,
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                    contentColor = NxColors.Muted,
+                ) { Text(if (sinFoto == 1) "Falta 1 foto" else "Faltan $sinFoto fotos", fontWeight = FontWeight.SemiBold) }
+            } else {
+                MoreBoton(
+                    onClick = { avanzar() },
+                    enabled = !enviando,
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                ) {
+                    Text(
+                        when {
+                            enviando -> "Enviando…"
+                            paso == Paso.CONFIRMAR -> "Enviar"
+                            else -> "Siguiente"
+                        },
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
             }
         }
     }
