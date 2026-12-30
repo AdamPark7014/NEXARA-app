@@ -10,7 +10,7 @@ Grupo: Campo y soporte
 Sin lugar todavía
 Pablo Nieto
 1 hecha
-0 de 3 medidas
+0 de 3 que cuentan
 3 más
 Sin actividades terminadas
 Para entrar hacen falta 3 terminadas que tengan horas planeadas; las demás no cuentan aquí.
@@ -37,6 +37,7 @@ en tiempo y forma
 con evidencia: 100 %
 100 %
 con evidencia
+1 terminada no cuenta para el lugar: le faltan horas planeadas o tiempo registrado.
 Día por día
 lunes 28: sin actividades
 martes 29: sin actividades
@@ -52,6 +53,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 19 sin leer
-19
+Notificaciones, 21 sin leer
+21
 Mi perfil

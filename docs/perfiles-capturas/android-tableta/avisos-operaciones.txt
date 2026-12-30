@@ -73,7 +73,7 @@ Todo salió.
 
 Respuestas con error que recibió la app:
       4 403 GET /api/me/activities/5/herramientas · usuario 7 · Esta actividad no está asignada a ti
-      2 403 GET /api/stock/por-recibir · usuario 7 · No tienes permisos para esta acción
       1 403 GET /api/stock/por-recibir · usuario 8 · No tienes permisos para esta acción
+      1 403 GET /api/stock/por-recibir · usuario 7 · No tienes permisos para esta acción
       1 403 GET /api/gestion-viaticos/viaticos/2/comprobacion · usuario 7 · Solo quien gastó y administración ven la comprobación de este viático.
       1 403 GET /api/gestion-viaticos/viaticos/1/comprobacion · usuario 8 · Solo quien gastó y administración ven la comprobación de este viático.

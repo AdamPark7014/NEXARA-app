@@ -1,8 +1,38 @@
-Cerrar hoja
-Mis pedidos
+Volver
+Almacén
+Bajo mínimo
+Inventario
+Buscar por producto, clave o almacén
+Buscar por producto, clave o almacén
+4 productos
+Cable UTP Cat 6
+Hay 610 metros · 80 en reserva · Almacén central
+Conector RJ45 Cat 6
+Hay 200 piezas · 20 en reserva · Almacén central
+Cámara domo 4 MP
+Hay 6 piezas · Almacén central
+Tubo conduit 3/4
+Hay 45 piezas · 12 en reserva · Almacén central
+Material para el personal
+Pedir, asignar, entregar y comprobar
+Lotes y caducidad
+Nueva orden de compra
+Con proveedor y precios
+Cable UTP Cat 6
 Cerrar
-Cable para Plantel Norte
-REQ-000001 · 30 dic
-2 × Bobina UTP Cat 6
-Por aprobar
-Cancelar pedido
+610 metros
+UTP-C6 · Almacén central
+Apartado
+80
+Libre para usar
+530
+Últimos movimientos
+Todavía no se mueve
+NEXARA, ir a Inicio
+NEXARA
+Buscar módulo, cliente, folio o persona…
+Nexi y tus chats
+Cambiar a tema oscuro
+Notificaciones, 1 sin leer
+1
+Mi perfil

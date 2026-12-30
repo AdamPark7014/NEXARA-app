@@ -1,4 +1,5 @@
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
+Proyectos
 Obra, instalaciones, CCTV, planeación, cronología y cierre
 1
 en obra
@@ -7,6 +8,7 @@ por cerrar
 0
 en riesgo
 Comercial, Clientes que solo piden suministro de equipo, 0 clientes finales, 0 ventas abiertas, 0 prospectos
+Comercial
 Clientes que solo piden suministro de equipo
 0
 clientes finales
@@ -15,6 +17,7 @@ ventas abiertas
 0
 prospectos
 Operativo, Tareas internas, traslados y lo administrativo, 4 tareas, 0 traslados, 0 van tarde
+Operativo
 Tareas internas, traslados y lo administrativo
 4
 tareas
@@ -61,7 +64,7 @@ Viáticos
 Dinero para salir
 Por empezar · en tiempo
 Levantamiento del Plantel Norte
-Colegio Montebello · entrega hoy 10:48
+Colegio Montebello · entrega hoy 18:15
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
@@ -81,10 +84,10 @@ Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 07:48, GPS activo, llevas 5 min
-En jornada desde 07:48
+En jornada desde 15:15, GPS activo, llevas 8 min
+En jornada desde 15:15
 GPS activo
-5 min
+8 min
 hoy
 Comida
 Terminar jornada

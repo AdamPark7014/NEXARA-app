@@ -3,7 +3,8 @@ Accesos rápidos
 Cancelar
 Listo
 Elige hasta 4
+Ver tickets
 Pedir herramienta
+Pedir vehículo
 Pedir viático
 Cargar gasolina
-Pedir vehículo

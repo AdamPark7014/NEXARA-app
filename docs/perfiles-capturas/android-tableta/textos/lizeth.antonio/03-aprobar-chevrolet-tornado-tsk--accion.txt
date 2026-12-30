@@ -1,0 +1,13 @@
+Cerrar hoja
+Pedir viático
+Cancelar
+Pedir viático
+Captura cuánto necesitas
+$
+¿Cuánto?
+Lo que necesitas, con centavos.
+Motivo
+Actividad
+Elige la actividad
+Fuera de la ciudad
+Agrega hospedaje y casetas.

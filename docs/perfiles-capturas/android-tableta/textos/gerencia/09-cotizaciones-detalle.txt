@@ -27,9 +27,9 @@ Enviada
 Ganada
 Proyecto
 Facturada
-Colegio Montebello · Comercial
+Comercial
 Correo
-Emitida 30 dic · vigente hasta 14 ene 2027
+Hecha 30 dic · vigente hasta 14 ene 2027
 Elaboró Irene Montes
 ¿Para qué es?
 Antes de que salga, di a dónde va. Al mandarla sale de Cotizaciones y queda en su destino.
@@ -54,6 +54,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 19 sin leer
-19
+Notificaciones, 21 sin leer
+21
 Mi perfil

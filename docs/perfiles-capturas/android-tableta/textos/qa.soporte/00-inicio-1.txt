@@ -7,23 +7,23 @@ Taxi con equipo. Faltan tickets.
 Abrir
 Accesos rápidos
 Editar
+Ver tickets
+Ver tickets
 Pedir herramienta
 Pedir herramienta
-Pedir viático
-Pedir viático
-Cargar gasolina
-Cargar gasolina
 Pedir vehículo
 Pedir vehículo
+Pedir viático
+Pedir viático
 Tu día
 Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 07:49, GPS activo, llevas 33 min
-En jornada desde 07:49
+En jornada desde 15:15, GPS activo, llevas 35 min
+En jornada desde 15:15
 GPS activo
-33 min
+35 min
 hoy
 Comida
 Terminar jornada
@@ -35,17 +35,17 @@ Mes
 Mis pendientes
 Anotar
 Miércoles, 30 de diciembre
-Buenos días, Ana
+Buenas tardes, Ana
 Módulos
+Servicios
+Servicios
+Tickets de clientes
 Actividades
 Actividades
 Qué hace cada quien
 Asistencia
 Asistencia
 Entradas y salidas
-Servicios
-Servicios
-Tickets de clientes
 Desempeño
 Desempeño
 Rendimiento por rango

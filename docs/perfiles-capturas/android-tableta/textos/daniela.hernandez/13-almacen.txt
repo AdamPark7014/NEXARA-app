@@ -2,10 +2,6 @@ Volver
 Almacén
 Bajo mínimo
 Inventario
-Pedir compra
-Te avisamos cuando se apruebe
-Mis pedidos
-1 por aprobar
 Buscar por producto, clave o almacén
 Buscar por producto, clave o almacén
 4 productos
@@ -19,6 +15,9 @@ Tubo conduit 3/4
 Hay 45 piezas · 12 en reserva · Almacén central
 Material para el personal
 Pedir, asignar, entregar y comprobar
+Lotes y caducidad
+Nueva orden de compra
+Con proveedor y precios
 Cable UTP Cat 6
 Cerrar
 610 metros

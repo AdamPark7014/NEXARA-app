@@ -4,15 +4,14 @@ Archivo
 Nuevo proyecto
 Vigentes
 1
-En riesgo
-0
-Atrasados
-0
-Datos por llenar
+Todos
+1
+Clientes
+1
 Cámaras Plantel Norte
 Colegio Montebello · Diego Santillán
 0 de 7 actividades
-Faltan 8 datos · tipo de proyecto, fecha de inicio y 6 más
+Sin fecha de fin · No tiene fecha de fin planeada: no se puede saber si va a tiempo.
 Proyecto
 En curso
 Cámaras Plantel Norte
@@ -30,11 +29,13 @@ Cronología por día
 Día 1
 Hoy · mié 30
 En curso
-Instalar 4 cámaras en el acceso · Canalizar el pasillo B · Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-IM00002402-0001) · Configurar el grabador · Revisar el enlace del Plantel Norte · Levantamiento del Plantel Norte · Lámina de accesos para el cliente
-0 de 7
-Para cerrar el proyecto
-0 de 2 · no se puede cerrar con pendientes
-Todas las actividades cerradas
+Pendiente
+Instalar 4 cámaras en el acceso
+Pendiente
+Canalizar el pasillo B
+Pendiente
+Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-IM00002402-0001)
+Ver las 7 del día
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…

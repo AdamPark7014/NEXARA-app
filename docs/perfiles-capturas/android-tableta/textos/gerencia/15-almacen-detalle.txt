@@ -1,5 +1,5 @@
 Miércoles, 30 de diciembre
-Buenos días, Andrés
+Buenas tardes, Andrés
 Lo que te espera hoy
 10 / 10 con entrada
 10 / 10
@@ -72,7 +72,9 @@ sin actividad
 Te toca decidir
 Ver las 6
 Papelería
-Gastos por aprobar · Elena Castro · $850.00 · Papelería · Del 30 dic
+Gastos por aprobar · Elena Castro · $850.00
+Tipo: Papelería
+Fecha: 30 dic
 Comprobante de Papelería
 Rechazar Papelería
 Rechazar
@@ -83,6 +85,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 19 sin leer
-19
+Notificaciones, 21 sin leer
+21
 Mi perfil

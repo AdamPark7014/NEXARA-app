@@ -1,17 +1,17 @@
 Te toca decidir
 80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
 Material por aprobar · Pablo Nieto
-Hay de todo en almacén
-Cámaras Plantel Norte
-Para el acceso
+En almacén: Hay de todo en almacén
+Para qué: Cámaras Plantel Norte
+Nota: Para el acceso
 Rechazar 80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
 Rechazar
 Aprobar 80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
 Aprobar
 Accesos rápidos
 Editar
-Pedir material
-Pedir material
+Ver almacén
+Ver almacén
 Pedir herramienta
 Pedir herramienta
 Pedir viático
@@ -19,10 +19,10 @@ Pedir viático
 Cargar gasolina
 Cargar gasolina
 Tu día
-En jornada desde 07:47, GPS activo, llevas 31 min
-En jornada desde 07:47
+En jornada desde 15:15, GPS activo, llevas 41 min
+En jornada desde 15:15
 GPS activo
-31 min
+41 min
 hoy
 Comida
 Terminar jornada
@@ -32,8 +32,14 @@ Semana
 Mes
 Mes
 Miércoles, 30 de diciembre
-Buenos días, Hugo
+Buenas tardes, Hugo
 Módulos
+Almacén
+Almacén
+Inventario y salidas
+Herramientas
+Herramientas
+Lo que traes y lo que hay
 Actividades
 Actividades
 Qué hace cada quien
@@ -46,12 +52,6 @@ Tickets de clientes
 Desempeño
 Desempeño
 Rendimiento por rango
-Almacén
-Almacén
-Inventario y salidas
-Herramientas
-Herramientas
-Lo que traes y lo que hay
 Vehículos
 Vehículos
 Estado y préstamos

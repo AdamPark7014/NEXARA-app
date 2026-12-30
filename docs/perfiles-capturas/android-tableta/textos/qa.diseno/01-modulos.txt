@@ -1,6 +1,6 @@
 Por empezar · en tiempo
 Lámina de accesos para el cliente
-Colegio Montebello · entrega hoy 10:49
+Colegio Montebello · entrega hoy 18:15
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
@@ -10,19 +10,19 @@ Pedir herramienta
 Pedir herramienta
 Pedir viático
 Pedir viático
-Cargar gasolina
-Cargar gasolina
 Pedir vehículo
 Pedir vehículo
+Cargar gasolina
+Cargar gasolina
 Tu día
 Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 07:49, GPS activo, llevas 1 h 06 min
-En jornada desde 07:49
+En jornada desde 15:15, GPS activo, llevas 1 h 10 min
+En jornada desde 15:15
 GPS activo
-1 h 06 min
+1 h 10 min
 hoy
 Comida
 Terminar jornada
@@ -32,7 +32,7 @@ Semana
 Mes
 Mes
 Miércoles, 30 de diciembre
-Buenos días, Sofía
+Buenas tardes, Sofía
 Módulos
 Actividades
 Actividades
@@ -60,6 +60,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 2 sin leer
-2
+Notificaciones, 1 sin leer
+1
 Mi perfil

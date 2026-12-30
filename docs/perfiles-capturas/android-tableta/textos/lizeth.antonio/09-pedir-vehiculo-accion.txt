@@ -1,0 +1,11 @@
+Cerrar hoja
+Pedir vehículo
+Cancelar
+Enviar solicitud
+Elige el vehículo.
+Vehículo: Elige el vehículo
+Actividad
+Elige la actividad
+Sale: 30 dic, 16:30
+Regresa: 30 dic, 18:00
+Nota (opcional)

@@ -9,7 +9,7 @@ Hoy
 Cotizar accesos del Colegio Montebello
 Cambiar orden, lugar 1 de 2
 Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-IM00002402-0001)
-Atrasada · Colegio Montebello
+Por vencer · Colegio Montebello
 Cambiar orden, lugar 2 de 2
 Asignarme una actividad
 Eliges qué y cuándo
@@ -28,7 +28,7 @@ Historial
 0 min
 de 1 h planeadas
 Entrega
-hoy 10:47
+hoy 18:15
 Pasos de evidencia
 0 de 4
 1

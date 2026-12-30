@@ -2,6 +2,7 @@ Cerrar hoja
 Tu salida
 Cancelar
 Terminar la actividad
+Entraste 15:15 · llevas 28 min
 Es tu salida del día. Tu actividad sigue abierta.
 Si sigues: se detiene el reloj de «Configurar el grabador» y queda «No cumplida» porque vence hoy y no la has entregado.
 Salir sin terminarla

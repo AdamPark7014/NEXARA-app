@@ -1,5 +1,5 @@
 Miércoles, 30 de diciembre
-Buenos días, Irene
+Buenas tardes, Irene
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos
 Obra, instalaciones, CCTV, planeación, cronología y cierre
@@ -62,11 +62,9 @@ Herramientas
 Herramientas
 Vehículos
 Vehículos
-«Cotización Accesos del Plantel Norte de Colegio Montebello» va atrasada
-Pasó su fecha límite: empiézala ya o avisa a tu jefe.
-Por empezar · atrasada
-Cotización Accesos del Plantel Norte de Colegio Montebello
-Colegio Montebello · entrega hoy 08:33
+Por empezar · en tiempo
+Cotizar accesos del Colegio Montebello
+Entrega hoy 18:15
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
@@ -85,11 +83,18 @@ Tu meta de hoy: 0 de 2 actividades hechas
 Tu meta de hoy
 0 de 2 actividades hechas
 0 %
-En jornada desde 07:47, GPS activo, llevas 52 min
-En jornada desde 07:47
+En jornada desde 15:15, GPS activo, llevas 1 h 06 min
+En jornada desde 15:15
 GPS activo
-52 min
+1 h 06 min
 hoy
+Comida
+Terminar jornada
+Tu lugar, Administración y mandos · esta semana. Sin lugar aún. Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
+Semana
+Semana
+Mes
+Mes
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…

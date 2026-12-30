@@ -10,26 +10,26 @@ Sin sueldo capturado
 Capturar sueldos en Usuarios
 Sin sueldo no se puede pagar: va en la ficha de cada quien
 Ana Solís
-3 de 3 días
+3 de 3 días · 1 retardo
 Carmen Ibarra
 2 de 2 días
 Diego Santillán
-3 de 3 días
+3 de 3 días · 1 retardo
 Elena Castro
-3 de 3 días
+3 de 3 días · 1 retardo
 Fernando Lara
 3 días trabajados
 Hugo Paredes
-3 de 3 días
+3 de 3 días · 1 retardo
 Ana Solís
 Cancelar
 28 dic 2026 – 3 ene 2027
 No tiene sueldo semanal capturado.
-Tiene 1 h 23 min extra sin aprobar. Si no se aprueban antes de pagar, no entran.
+Tiene 36 min extra sin aprobar: se cuentan por día, aunque la semana no pase de su horario. Si no se aprueban antes de pagar, no entran.
 Aprobar horas extra
 Conceptos
 Sueldo del periodo
-7 días · 16 h 36 min de 16 h esperadas · 5 días por adelantado
+7 días, 5 por adelantado · 16 h 36 min de 16 h esperadas
 $0.00
 Total
 $0.00
@@ -45,6 +45,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 19 sin leer
-19
+Notificaciones, 21 sin leer
+21
 Mi perfil

@@ -1,13 +1,13 @@
 Cerrar hoja
-Pedir compra
+Nueva orden de compra
 Cancelar
-Mandar pedido
-Escribe para qué es la compra
-¿Para qué es?
+Crear orden
+Escribe el proveedor
+Proveedor
+Artículo
 1
 Cant.
-Material
-Otro material
-¿Para cuándo? (opcional): sin fecha
-Es urgente
-Algo más que deban saber (opcional)
+Precio por pieza
+Otro artículo
+¿Cuándo llega? (opcional): sin fecha
+Total $0.00

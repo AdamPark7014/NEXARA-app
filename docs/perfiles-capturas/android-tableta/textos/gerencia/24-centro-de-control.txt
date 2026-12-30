@@ -1,12 +1,12 @@
 Resumen
 Reglas
 Empresa
-Actualizado 30 dic, 08:44
+Actualizado 30 dic, 16:11
 temas por corregir: 5
 5
 temas por corregir
 Aprobaciones detenidas
-Ninguna pasó de su plazo
+Ninguna aprobación detenida
 Los recordatorios de lo que espera aprobación están apagados. Cuenta solo horas de trabajo.
 Por corregir
 9 personas con acceso que no coincide con su estado en RH
@@ -24,8 +24,8 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 19 sin leer
-19
+Notificaciones, 21 sin leer
+21
 Mi perfil
 Volver
 Centro de control

@@ -5,7 +5,7 @@ Papelería
 Elena Castro · $850.00 · Gastos
 Préstamos de vehículo · 1
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 30 dic 07:54 a 12:48 · Configurar el grabador
+Pablo Nieto · 30 dic 15:21 a 20:15 · Configurar el grabador
 La hora de salida que pide ya pasó
 Herramienta por aprobar · 1
 Escalera de tijera
@@ -23,9 +23,10 @@ Gastos
 $850.00
 Lo pide
 Elena Castro
-Detalle
+Tipo
 Papelería
-Del 30 dic
+Fecha
+30 dic
 Comprobante de Papelería
 Aprobar
 Rechazar
@@ -34,6 +35,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 19 sin leer
-19
+Notificaciones, 21 sin leer
+21
 Mi perfil

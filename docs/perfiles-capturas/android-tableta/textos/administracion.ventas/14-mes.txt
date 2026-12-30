@@ -3,8 +3,8 @@ Lo que te asignen aparece aquí.
 Ver todas
 Accesos rápidos
 Editar
-Pedir material
-Pedir material
+Ver almacén
+Ver almacén
 Pedir herramienta
 Pedir herramienta
 Pedir viático
@@ -12,10 +12,10 @@ Pedir viático
 Cargar gasolina
 Cargar gasolina
 Tu día
-En jornada desde 07:47, GPS activo, llevas 43 min
-En jornada desde 07:47
+En jornada desde 15:15, GPS activo, llevas 56 min
+En jornada desde 15:15
 GPS activo
-43 min
+56 min
 hoy
 Comida
 Terminar jornada
@@ -32,8 +32,14 @@ Inventariar el material que traigo
 30 minutos
 Empezar
 Miércoles, 30 de diciembre
-Buenos días, Hugo
+Buenas tardes, Hugo
 Módulos
+Almacén
+Almacén
+Inventario y salidas
+Herramientas
+Herramientas
+Lo que traes y lo que hay
 Actividades
 Actividades
 Qué hace cada quien
@@ -46,12 +52,6 @@ Tickets de clientes
 Desempeño
 Desempeño
 Rendimiento por rango
-Almacén
-Almacén
-Inventario y salidas
-Herramientas
-Herramientas
-Lo que traes y lo que hay
 Vehículos
 Vehículos
 Estado y préstamos

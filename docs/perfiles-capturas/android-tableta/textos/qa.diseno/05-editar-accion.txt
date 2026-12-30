@@ -5,5 +5,5 @@ Listo
 Elige hasta 4
 Pedir herramienta
 Pedir viático
-Cargar gasolina
 Pedir vehículo
+Cargar gasolina

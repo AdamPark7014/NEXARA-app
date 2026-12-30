@@ -63,7 +63,7 @@ Cerradas
 0/0
 ninguna rechazada
 Entrada hoy
-07:48
+15:15
 Entrada registrada
 En jornada
 23 min
@@ -78,6 +78,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 19 sin leer
-19
+Notificaciones, 21 sin leer
+21
 Mi perfil

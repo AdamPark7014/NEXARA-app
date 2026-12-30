@@ -10,13 +10,13 @@ Actualizar
 Pablo Nieto
 La ejecuta
 Por revisar
-Recibió mié 30 dic · 07:49 de Diego Santillán
-Envió mié 30 dic · 07:49
+Recibió mié 30 dic · 15:16 de Diego Santillán
+Envió mié 30 dic · 15:16
 Entrada
-mié 30 dic · 07:49
+mié 30 dic · 15:16
 Pablo Nieto · Entrada
 Salida
-mié 30 dic · 07:49
+mié 30 dic · 15:16
 Pablo Nieto · Salida
 Aprobar
 Devolver
@@ -25,8 +25,8 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 12 sin leer
-12
+Notificaciones, 16 sin leer
+16
 Mi perfil
 Volver
 Actividad

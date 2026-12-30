@@ -1,9 +1,9 @@
 Te toca decidir
 Escalera de tijera
 Herramienta por aprobar · Pablo Nieto
-30 dic
-Cámaras Plantel Norte
-Fijar las cámaras del acceso
+Cuándo: 30 dic
+Para qué: Cámaras Plantel Norte
+Motivo: Fijar las cámaras del acceso
 Rechazar Escalera de tijera
 Rechazar
 Aprobar Escalera de tijera
@@ -15,8 +15,8 @@ Aprobar 80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
 Aprobar
 Accesos rápidos
 Editar
-Pedir material
-Pedir material
+Ver almacén
+Ver almacén
 Pedir herramienta
 Pedir herramienta
 Pedir viático
@@ -24,10 +24,10 @@ Pedir viático
 Cargar gasolina
 Cargar gasolina
 Tu día
-En jornada desde 07:47, GPS activo, llevas 28 min
-En jornada desde 07:47
+En jornada desde 15:15, GPS activo, llevas 37 min
+En jornada desde 15:15
 GPS activo
-28 min
+37 min
 hoy
 Comida
 Terminar jornada
@@ -37,8 +37,14 @@ Semana
 Mes
 Mes
 Miércoles, 30 de diciembre
-Buenos días, Hugo
+Buenas tardes, Hugo
 Módulos
+Almacén
+Almacén
+Inventario y salidas
+Herramientas
+Herramientas
+Lo que traes y lo que hay
 Actividades
 Actividades
 Qué hace cada quien
@@ -51,12 +57,6 @@ Tickets de clientes
 Desempeño
 Desempeño
 Rendimiento por rango
-Almacén
-Almacén
-Inventario y salidas
-Herramientas
-Herramientas
-Lo que traes y lo que hay
 Vehículos
 Vehículos
 Estado y préstamos

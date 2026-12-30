@@ -4,25 +4,25 @@ Agregar
 Solicitudes por aprobar · 1
 Chevrolet Tornado · TSK-77-20
 Pablo Nieto
-30 dic, 07:54 → 30 dic, 12:48
-La hora de salida que pide ya pasó
+30 dic, 15:21 → 30 dic, 20:15
 Configurar el grabador
 «Llevar cámaras y escalera»
+La hora de salida que pide ya pasó
 Rechazar
 Aprobar
-Periodo anterior
-Diciembre 2026
-Periodo siguiente, no disponible: este es el mes actual
 Prestados y apartados
 Asignar
 Nissan NP300 blanca
-Ana Solís · debía salir hoy, 07:54
+Ana Solís · debía salir hoy, 15:21
 Sin recoger
 Toda la flotilla
 1 de 3 libre ahora
 Toyota Hilux gris · 1 pedida
 Mantenimiento y papeles
 Servicios, seguro, verificación y datos de la unidad
+Revisión de vehículos
+Revisión
+Sin daños por revisar
 Chevrolet Tornado · TSK-77-20
 La pidió Pablo Nieto
 Datos, servicios y papeles
@@ -43,6 +43,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 19 sin leer
-19
+Notificaciones, 21 sin leer
+21
 Mi perfil

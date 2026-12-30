@@ -3,8 +3,9 @@ Accesos rápidos
 Cancelar
 Listo
 Elige hasta 4
-Pedir material
+Ver almacén
 Pedir herramienta
 Pedir viático
 Cargar gasolina
 Pedir vehículo
+Pedir material
