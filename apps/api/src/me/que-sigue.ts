@@ -373,7 +373,7 @@ export function sugerenciaDeDeposito(porPagar: Array<{ id: number; persona: stri
 }
 
 /** Lo que espera a quien lleva vehículos y viáticos (coordinación administrativa): lo que sale, lo que no ha vuelto y lo que falta comprobar. */
-export function sugerenciasDeCoordinacion(d: { salen: number; fuera: number; tarde: number; sinComprobar: Array<{ persona: string | null; falta: number }> }): Sugerencia[] {
+export function sugerenciasDeCoordinacion(d: { salen: number; fuera: number; tarde: number; cual?: string | null; sinComprobar: Array<{ persona: string | null; falta: number }> }): Sugerencia[] {
   const lista: Sugerencia[] = [];
   if (d.salen + d.fuera > 0) {
     const titulo = d.tarde > 0
@@ -382,7 +382,9 @@ export function sugerenciasDeCoordinacion(d: { salen: number; fuera: number; tar
         ? d.salen === 1 ? '1 vehículo por entregar hoy' : `${d.salen} vehículos por entregar hoy`
         : d.fuera === 1 ? '1 vehículo anda fuera' : `${d.fuera} vehículos andan fuera`;
     const enTiempo = d.fuera - d.tarde;
+    // Cuál y quién lo trae: sin eso había que abrir Vehículos solo para saber a quién buscar.
     const detalle = [
+      d.cual,
       d.tarde > 0 && 'Ya pasó su hora',
       d.tarde > 0 && d.salen > 0 && `${d.salen} por entregar hoy`,
       enTiempo > 0 && (d.tarde > 0 || d.salen > 0) && (enTiempo === 1 ? '1 anda fuera' : `${enTiempo} andan fuera`),

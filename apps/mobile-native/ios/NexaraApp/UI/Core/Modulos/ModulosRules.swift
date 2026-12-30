@@ -235,6 +235,13 @@ enum ModulosRules {
         return campos.contains { normalizar($0).contains(q) }
     }
 
+    /// Primero el que empieza así, luego el que lo lleva en el nombre y al final el que solo lo menciona.
+    static func cercania(_ modulo: Modulo, consulta: String) -> Int {
+        let q = normalizar(consulta)
+        let nombre = normalizar(modulo.etiqueta)
+        return nombre.hasPrefix(q) ? 0 : nombre.contains(q) ? 1 : 2
+    }
+
     /// Menos de dos letras no consulta a la red: solo filtra módulos.
     static func consultaRemota(_ consulta: String) -> Bool {
         consulta.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2
@@ -295,8 +302,8 @@ enum ModulosRules {
 
     /// Los módulos que el rol abre y que coinciden con la consulta.
     static func resultadosDeModulos(_ visibles: [Modulo], consulta: String, rol: RolDelMenu) -> [Resultado] {
-        visibles
-            .filter { coincide($0, consulta: consulta, resumen: resumen($0, rol: rol)) }
+        let suyos = visibles.filter { coincide($0, consulta: consulta, resumen: resumen($0, rol: rol)) }
+        return (0...2).flatMap { (nivel: Int) -> [Modulo] in suyos.filter { cercania($0, consulta: consulta) == nivel } }
             .map { Resultado(tipo: .modulo, idNumero: 0, clave: $0.clave, titulo: $0.etiqueta, detalle: resumen($0, rol: rol)) }
     }
 

@@ -139,6 +139,13 @@ object ModulosRules {
         return listOf(modulo.etiqueta, modulo.familia.titulo, resumen).any { normalizar(it).contains(q) }
     }
 
+    /** Primero el que empieza así, luego el que lo lleva en el nombre y al final el que solo lo menciona. */
+    fun cercania(modulo: Modulo, consulta: String): Int {
+        val q = normalizar(consulta)
+        val nombre = normalizar(modulo.etiqueta)
+        return if (nombre.startsWith(q)) 0 else if (nombre.contains(q)) 1 else 2
+    }
+
     /** Menos de dos letras no consulta a la red: solo filtra módulos. */
     fun consultaRemota(consulta: String): Boolean = consulta.trim().length >= 2
 

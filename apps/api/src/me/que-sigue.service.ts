@@ -227,7 +227,8 @@ export class QueSigueService {
           this.prisma.vehicleControl.findMany({
             where: { companyId, estatusAprobacion: 'Aprobado', entregaEstatus: { in: ['Pendiente', 'En uso'] } },
             take: 500,
-            select: { entregaEstatus: true, fechaInicioAprobada: true, fechaFinAprobada: true },
+            orderBy: { fechaFinAprobada: 'asc' },
+            select: { entregaEstatus: true, fechaInicioAprobada: true, fechaFinAprobada: true, nombreVehiculo: true, solicitante: { select: { nombre: true } } },
           }),
           pagadosSinCubrir(this.prisma, companyId).then((ids) =>
             ids.length
@@ -241,10 +242,14 @@ export class QueSigueService {
         const fuera = prestamos.filter((p) => p.entregaEstatus === 'En uso');
         // Vencido sin recogerse ya no sale: no se le pide entregarlo.
         const salen = prestamos.filter((p) => p.entregaEstatus === 'Pendiente' && p.fechaInicioAprobada && workDateKey(p.fechaInicioAprobada) <= hoy && (!p.fechaFinAprobada || p.fechaFinAprobada > ahora));
+        const tarde = fuera.filter((p) => p.fechaFinAprobada && p.fechaFinAprobada < ahora);
+        // De lo que cuenta el título: lo que no ha vuelto, si no lo que sale, si no lo que anda fuera. Solo si es uno.
+        const [unico, ...mas] = tarde.length ? tarde : salen.length ? salen : fuera;
         return sugerenciasDeCoordinacion({
           salen: salen.length,
           fuera: fuera.length,
-          tarde: fuera.filter((p) => p.fechaFinAprobada && p.fechaFinAprobada < ahora).length,
+          tarde: tarde.length,
+          cual: unico && !mas.length ? [unico.nombreVehiculo?.trim(), unico.solicitante?.nombre?.trim()].filter(Boolean).join(' · ') || null : null,
           sinComprobar: sinComprobar.map((v) => ({ persona: v.User?.nombre ?? null, falta: faltaPorComprobar(v) })),
         });
       });

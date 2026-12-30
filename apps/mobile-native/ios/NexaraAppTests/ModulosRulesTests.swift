@@ -292,6 +292,10 @@ final class ModulosRulesTests: XCTestCase {
         // Sin consulta coincide todo.
         XCTAssertTrue(ModulosRules.coincide(almacen, consulta: "", resumen: resumen))
         XCTAssertTrue(ModulosRules.coincide(almacen, consulta: "   ", resumen: resumen))
+        // El que empieza con lo escrito va antes que el que solo lo menciona.
+        XCTAssertEqual(ModulosRules.cercania(almacen, consulta: "alma"), 0)
+        XCTAssertEqual(ModulosRules.cercania(almacen, consulta: "macen"), 1)
+        XCTAssertEqual(ModulosRules.cercania(almacen, consulta: "recursos"), 2)
         // Y lo que no es suyo, no.
         XCTAssertFalse(ModulosRules.coincide(almacen, consulta: "vehiculo", resumen: resumen))
         XCTAssertFalse(ModulosRules.coincide(almacen, consulta: "gastos", resumen: resumen))

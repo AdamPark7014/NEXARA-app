@@ -83,6 +83,10 @@ class ModulosRulesTest {
         assertTrue(ModulosRules.coincide(m, "almacén", ""))
         assertTrue(ModulosRules.coincide(m, "recursos", ""))
         assertFalse(ModulosRules.coincide(m, "nomina", MoreHubRules.resumen(CoreExtraModule.ALMACEN)))
+        // El que empieza con lo escrito va antes que el que solo lo menciona.
+        assertEquals(0, ModulosRules.cercania(m, "alma"))
+        assertEquals(1, ModulosRules.cercania(m, "macen"))
+        assertEquals(2, ModulosRules.cercania(m, "recursos"))
         assertFalse(ModulosRules.consultaRemota("a"))
         assertTrue(ModulosRules.consultaRemota("sa"))
     }
