@@ -96,7 +96,7 @@ struct ClienteServicioView: View {
     private func hojaAbierta(_ h: Hoja) -> some View {
         switch h {
         case .ticket:
-            NuevoTicketDeServicioView(clienteFijo: clienteId, personas: personas) { id in
+            NuevoTicketDeServicioView(clienteFijo: clienteId, nombreDelFijo: cliente?.nombre, personas: personas) { id in
                 ticketNuevo = id
                 recargar()
             }

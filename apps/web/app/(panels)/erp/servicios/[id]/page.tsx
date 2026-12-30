@@ -279,7 +279,7 @@ export default function FichaClienteServicio() {
               ) : null}
               {!archivado && forma !== "sucursal" ? (
                 <Button variant="secondary" aria-label="Nueva sucursal" onClick={() => setForma("sucursal")}>
-                  Nueva<span className={s.enAncho}>&nbsp;sucursal</span>
+                  <span>Nueva<span className={s.enAncho}> sucursal</span></span>
                 </Button>
               ) : null}
             </div>
@@ -495,7 +495,7 @@ function FormSucursal({
       <CardHead title={sucursal ? "Corregir sucursal" : "Nueva sucursal"} />
       {error ? <Alert tone="danger">{error}</Alert> : null}
       <FieldGrid columns={3}>
-        <Field label="Clave" optional hint="Como la llama el cliente">
+        <Field label="Número" optional hint="Como la llama el cliente">
           <Input {...campo("clave")} maxLength={40} />
         </Field>
         <Field label="Nombre" required>
@@ -778,8 +778,10 @@ function Datos({
           {!archivado ? (
             <Card>
               <CardHead title="Acceso del cliente al portal" subtitle="Ve todas sus sucursales, levanta tickets y da el visto bueno" />
-              <EstadoAcceso acceso={c.acceso} />
-              <FormAcceso acceso={c.acceso} guardar={(b) => serviciosApi.accesoCliente(token, c.id, b)} alTerminar={alTerminar} />
+              <div className={s.accesoCliente}>
+                {c.acceso.activo ? <EstadoAcceso acceso={c.acceso} /> : null}
+                <FormAcceso acceso={c.acceso} guardar={(b) => serviciosApi.accesoCliente(token, c.id, b)} alTerminar={alTerminar} />
+              </div>
             </Card>
           ) : null}
           <ZonaArchivo token={token} c={c} alTerminar={alTerminar} alBorrar={alBorrar} />

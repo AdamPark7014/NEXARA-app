@@ -38,6 +38,25 @@ describe("Cajon: la página de atrás", () => {
     expect(inerte("menu")).toBe(true);
   });
 
+  it("con un campo que toma el foco al abrir, se escribe ahí y al cerrar vuelve a quien lo abrió", () => {
+    const pantalla = (abierto: boolean) => (
+      <div className="nx-app-shell">
+        <button type="button">Abrir</button>
+        {abierto ? (
+          <Cajon titulo="Nuevo" onCerrar={vi.fn()}>
+            <input aria-label="Nombre" autoFocus />
+          </Cajon>
+        ) : null}
+      </div>
+    );
+    const { rerender } = render(pantalla(false));
+    screen.getByRole("button", { name: "Abrir" }).focus();
+    rerender(pantalla(true));
+    expect(screen.getByLabelText("Nombre")).toHaveFocus();
+    rerender(pantalla(false));
+    expect(screen.getByRole("button", { name: "Abrir" })).toHaveFocus();
+  });
+
   it("con dos cajones sigue apagada hasta cerrar el último", () => {
     const { rerender } = render(<Pagina uno />);
     rerender(<Pagina uno dos />);

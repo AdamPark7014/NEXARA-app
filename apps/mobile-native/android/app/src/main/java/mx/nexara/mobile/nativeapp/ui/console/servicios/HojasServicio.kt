@@ -267,6 +267,8 @@ internal fun HojaTicketNuevo(
                 onPick = { clienteId = it?.id; sucursalId = null },
                 allowClear = false,
             )
+        } else {
+            clientes.firstOrNull { it.id == clienteFijo }?.nombre?.let { Nota("Para $it") }
         }
         if (sucursales.isNotEmpty()) {
             CampoSucursal(sucursales, sucursalId) { sucursalId = it }
@@ -339,7 +341,7 @@ internal fun HojaSucursal(
         onEnviar = { onEnviar(f.copy(nombre = f.nombre.trim())) },
     ) {
         NxFormTextField(f.nombre, { f = f.copy(nombre = it.take(160)) }, label = "Nombre")
-        NxFormTextField(f.clave, { f = f.copy(clave = it.take(40)) }, label = "Clave, como la llama el cliente (opcional)")
+        NxFormTextField(f.clave, { f = f.copy(clave = it.take(40)) }, label = "Número, como la llama el cliente (opcional)")
         NxFormTextField(f.direccion, { f = f.copy(direccion = it.take(260)) }, label = "Dirección (opcional)", singleLine = false)
         NxFormTextField(f.ciudad, { f = f.copy(ciudad = it.take(120)) }, label = "Ciudad (opcional)")
         NxFormTextField(f.estado, { f = f.copy(estado = it.take(80)) }, label = "Estado (opcional)")

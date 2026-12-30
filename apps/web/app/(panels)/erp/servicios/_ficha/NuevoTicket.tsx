@@ -133,7 +133,7 @@ export default function NuevoTicket({
         {activas.length ? (
           <Field label="Sucursal" optional>
             <Selector {...poner("sucursalId")}>
-              <option value="">Elige la sucursal</option>
+              <option value="">{activas.length > 10 ? "Busca por número o nombre" : "Elige la sucursal"}</option>
               {activas.map((x) => (
                 <option key={x.id} value={x.id} title={direccionDeSucursal(x)}>
                   {x.clave ? `${x.clave} · ` : ""}

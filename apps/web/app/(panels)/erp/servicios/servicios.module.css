@@ -179,6 +179,20 @@ div.busca > * {
   }
 }
 
+/* Dentro de su tarjeta: el estado con margen y el formulario sin otra caja adentro. */
+.accesoCliente {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-s3);
+  padding: var(--ui-s4);
+}
+
+.accesoCliente > form {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
 .formulario {
   display: flex;
   flex-direction: column;

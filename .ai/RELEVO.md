@@ -15,6 +15,14 @@
   - Las apps siguen en 1.5.9: el arreglo de las salas con cliente y «Pagar» de Lizeth les llegan con la versión nueva.
   - Web: desplegado · API: desplegado · Android e iOS: sin publicar (van por tiendas, con otro OK).
 
+- **2026-12-30 21:50 UTC · claude-code · hilo «Sucursales de Venteks»: confirmaciones sobre cajones, foco y ficha del cliente.** SIN DESPLEGAR. Sin migraciones.
+  - `components/ui/Capa.tsx` y `Cajon.tsx`: lo que se abre desde un cajón sale encima de él (en Mesa de clientes y Textos del asistente quedaba detrás o con un parche) y Esc cierra solo lo de encima. Un campo con `autoFocus` conserva el foco al abrir, y al cerrar el foco vuelve al botón que abrió. Subtítulo de los cajones a 13 px.
+  - `erp/servicios/[id]`: la sección va en la dirección (`?ver=sucursales`), así que volver o recargar abre la misma; el encabezado ya no dice «Sin acceso al portal»; la tarjeta de acceso tiene su margen; «Número» en vez de «Clave».
+  - Ticket: con más de 10 sucursales el campo dice «Busca por número o nombre». Apps: «Número» en vez de «Clave» y el ticket dice para qué cliente es.
+  - Verificado: tipos y 396 pruebas de cajones, base, chat y Servicios; con clic real a 390, 820 y 1536, tres cajones y una confirmación encima. SIN VER en pantalla: el foco con `autoFocus`, la tarjeta de acceso y los textos nuevos. Apps SIN COMPILAR (lo hace la CI).
+  - Capataz, 11 tamaños, antes de esos últimos retoques: ticket **10** automático (`nexara-buscador-sucursales-ticket\2026-12-30_1515`), sucursales **9.8** (`…-sucursales\2026-12-30_1510`), solo por el título de 30 a 38 px de la maqueta.
+  - A ojo, revisores nuevos y antes de estos retoques: iPhone 5.5, teléfono web 5, tableta 6.5, computadora 7. NO es 10. Quedan: el encabezado del cliente ocupa mucho al buscar (apps y web), la ficha de sucursal en iPhone no deja llamar ni levantar ticket, el botón de Nexi tapa «Dar acceso», pestañas cortadas a 390 y pies de cajón distintos.
+  - Plataformas: Web hecho · API no aplica · Android e iOS hechos, falta compilar.
 - **2026-12-30 17:41 UTC · claude-code · panel: proyecto, por facturar, usuarios, RH y Caja fuerte tras la revisión a ojo.** SIN DESPLEGAR. Sin migraciones.
   - Ficha de proyecto: lo de entrega (cerrar trabajo, acta, «Para cerrar») ya no se pide antes de arrancar; el botón apagado dice qué falta; el equipo dice «falta decir qué hará»; en teléfono, pausar baja al final y el responsable a su sección. Los ocho pasos caben en tableta (número arriba, detalle solo en el de hoy).
   - API: el paso «Cierre» dice «Falta hacer el trabajo» si no ha empezado, y dos textos de la revisión de factura son más claros. Las apps reciben esos textos si los muestran (no revisado).

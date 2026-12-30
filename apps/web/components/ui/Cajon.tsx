@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode, useState } from "react";
 import { createPortal } from "react-dom";
 import CloseIcon from "@mui/icons-material/Close";
 import { Button } from "@/components/base";
@@ -31,11 +31,12 @@ export default function Cajon({
   const cerrar = useRef(onCerrar);
   cerrar.current = onCerrar;
   useScrollLock(true);
+  // Se anota al pintar, antes de que un campo con autoFocus tome el foco: si no, al cerrar no había a quién devolverlo.
+  const [abrio] = useState(() => (typeof document === "undefined" ? null : (document.activeElement as HTMLElement | null)));
 
   useEffect(() => {
-    const previo = document.activeElement as HTMLElement | null;
     const el = panel.current;
-    el?.focus();
+    if (!el?.contains(document.activeElement)) el?.focus();
     const encenderFondo = apagarFondo();
     const tecla = (e: KeyboardEvent) => {
       // Con una confirmación abierta encima, el teclado es suyo: Esc cerraba las dos.
@@ -64,9 +65,9 @@ export default function Cajon({
       document.removeEventListener("keydown", tecla);
       // Antes de devolver el foco: a una pieza apagada no se le puede dar.
       encenderFondo();
-      previo?.focus?.();
+      abrio?.focus?.();
     };
-  }, []);
+  }, [abrio]);
 
   if (typeof document === "undefined") return null;
   return createPortal(

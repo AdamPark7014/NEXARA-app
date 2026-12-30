@@ -185,6 +185,7 @@ struct CamposDeViatico: View {
 struct NuevoTicketDeServicioView: View {
     var clientes: [ServiciosPanel.ClienteDelPanel] = []
     var clienteFijo: Int?
+    var nombreDelFijo: String?
     let personas: [ServicioPersona]
     let onCreado: (Int?) -> Void
 
@@ -218,6 +219,8 @@ struct NuevoTicketDeServicioView: View {
                         }
                     }
                 }
+            } else if let nombreDelFijo {
+                NotaDeVentas(texto: "Para \(nombreDelFijo)")
             }
             if !sucursales.isEmpty {
                 ElegirSucursalDeServicio(sucursales: sucursales, elegida: $sucursalId)
@@ -340,7 +343,7 @@ struct SucursalDeServicioForm: View {
             falta: f.nombre.nilSiVacio == nil ? "Escribe el nombre de la sucursal." : nil, envio: envio, onCerrar: { dismiss() }, onEnviar: guardar
         ) {
             CampoDelineado(etiqueta: "Nombre", texto: $f.nombre, maxLargo: 160)
-            CampoDelineado(etiqueta: "Clave, como la llama el cliente (opcional)", texto: $f.clave, maxLargo: 40)
+            CampoDelineado(etiqueta: "Número, como la llama el cliente (opcional)", texto: $f.clave, maxLargo: 40)
             CampoDelineado(etiqueta: "Dirección (opcional)", texto: $f.direccion, multilinea: true, maxLargo: 260)
             CampoDelineado(etiqueta: "Ciudad (opcional)", texto: $f.ciudad, maxLargo: 120)
             CampoDelineado(etiqueta: "Estado (opcional)", texto: $f.estado, maxLargo: 80)
