@@ -4,7 +4,7 @@ import XCTest
 // MARK: - Sala del cliente en el chat (16-12-2026)
 //
 // Mismo contrato que la web (`lib/sala-cliente.spec.ts`) y Android (`ChatSalaTest`): la sala se reconoce por su
-// slug, abre en «Cliente directo», cada carril tiene su color y «Todo» deja todos los mensajes que la persona ve.
+// slug, abre en «Todo» sin destino por omisión, cada carril tiene su color y «Todo» deja todos los mensajes que la persona ve.
 
 final class ChatSalaRulesTests: XCTestCase {
 
@@ -43,8 +43,28 @@ final class ChatSalaRulesTests: XCTestCase {
         XCTAssertEqual(ChatPaseRules.accion(ChatPropuestaPase(raw: ["modo": "mueve"]), hayMotivos: false), "Mover")
     }
 
-    func testAbreEnClienteDirecto() {
-        XCTAssertEqual(ChatSalaRules.carrilInicial([carril(5, "campo"), carril(4, "cliente")]), 4)
+    func testEnTodoNoHayDestinoPorOmision() {
+        let todos = [carril(4, "cliente"), carril(9, "sucursal:19"), carril(5, "campo")]
+        XCTAssertNil(ChatSalaRules.carrilDeEnvio(todos, activo: nil, elegido: nil))
+        XCTAssertNil(ChatSalaRules.carrilDeEnvio(todos.reversed(), activo: nil, elegido: nil))
+        XCTAssertNil(ChatSalaRules.carrilDeEnvio(todos, activo: 99, elegido: nil))
+        XCTAssertNil(ChatSalaRules.carrilDeEnvio([], activo: nil, elegido: nil))
+        XCTAssertEqual(ChatSalaRules.carrilDeEnvio(todos, activo: nil, elegido: 5)?.id, 5)
+        XCTAssertEqual(ChatSalaRules.carrilDeEnvio(todos, activo: 4, elegido: nil)?.id, 4)
+        XCTAssertEqual(ChatSalaRules.carrilDeEnvio(todos, activo: 5, elegido: 4)?.id, 5)
+        XCTAssertEqual(ChatSalaRules.carrilDeEnvio([carril(5, "campo")], activo: nil, elegido: nil)?.id, 5)
+    }
+
+    func testAlClienteSeEligeEnCadaMensajeYAlEquipoSeQueda() {
+        XCTAssertNil(ChatSalaRules.elegidoTrasEnviar(carril(4, "cliente")))
+        XCTAssertNil(ChatSalaRules.elegidoTrasEnviar(carril(9, "sucursal:19")))
+        XCTAssertEqual(ChatSalaRules.elegidoTrasEnviar(carril(5, "campo")), 5)
+        XCTAssertEqual(ChatSalaRules.destinoDelBoton(carril(9, "sucursal:19")), "Al cliente")
+        XCTAssertEqual(ChatSalaRules.destinoDelBoton(carril(5, "campo")), "Al equipo")
+    }
+
+    func testAbreEnTodoOEnSuUnicoCarril() {
+        XCTAssertNil(ChatSalaRules.carrilInicial([carril(5, "campo"), carril(4, "cliente")]))
         XCTAssertEqual(ChatSalaRules.carrilInicial([carril(5, "campo")]), 5)
         XCTAssertNil(ChatSalaRules.carrilInicial([]))
         XCTAssertTrue(carril(9, "sucursal:19").esSucursal)

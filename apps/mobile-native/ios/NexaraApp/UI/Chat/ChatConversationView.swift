@@ -229,6 +229,10 @@ struct ChatComposeBar: View {
     let onNota: (ChatNotaGrabada) -> Void
     /// La @: al escribirla salen las personas de la conversación (y Nexi en un grupo). `nil` = no se ofrece.
     var arroba: ChatArrobaEnBarra? = nil
+    /// En una sala con cliente: a quién le llega, escrito en el botón de enviar.
+    var destino: ChatCarril? = nil
+    /// Falta elegir a quién le llega: enviar, grabar o adjuntar avisan en vez de mandar.
+    var faltaDestino: (() -> Void)? = nil
 
     @State private var consulta: ChatArroba.Consulta?
     @FocusState private var escribiendo: Bool
@@ -241,6 +245,10 @@ struct ChatComposeBar: View {
     private var hayTexto: Bool { !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     private var canSend: Bool { hayTexto && !sending && !uploading }
     private var canAttach: Bool { !sending && !uploading }
+
+    private func elegir(_ mosaico: ChatV2Rules.Mosaico) {
+        if let faltaDestino { faltaDestino() } else { onPick(mosaico) }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -266,7 +274,7 @@ struct ChatComposeBar: View {
                                 .strokeBorder(NxColors.border, lineWidth: 1)
                         )
                 } else {
-                    ChatAttachButton(enabled: canAttach, mosaicos: mosaicos, onPick: onPick)
+                    ChatAttachButton(enabled: canAttach, mosaicos: mosaicos, onPick: elegir)
                     campo
                 }
                 derecha
@@ -298,7 +306,7 @@ struct ChatComposeBar: View {
         HStack(alignment: .bottom, spacing: 0) {
             campoDeTexto
             if !hayTexto && mosaicos.contains(.stickers) {
-                botonDelCampo("face.smiling", "Stickers", id: "chat-stickers") { onPick(.stickers) }
+                botonDelCampo("face.smiling", "Stickers", id: "chat-stickers") { elegir(.stickers) }
             }
             if !hayTexto && mosaicos.contains(.camara) { botonDeCamara }
         }
@@ -313,18 +321,18 @@ struct ChatComposeBar: View {
             .foregroundStyle(NxColors.muted)
             .frame(width: 40, height: NxMetrics.minTap)
             .contentShape(Rectangle())
-            .onTapGesture { if canAttach { onPick(.camara) } }
+            .onTapGesture { if canAttach { elegir(.camara) } }
             .onLongPressGesture(minimumDuration: 0.35) {
                 guard canAttach else { return }
                 NxHaptics.tick()
-                onPick(.video)
+                elegir(.video)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Tomar una foto")
             .accessibilityHint("Mantén apretado para grabar un mensaje de video")
             .accessibilityAddTraits(.isButton)
-            .accessibilityAction { if canAttach { onPick(.camara) } }
-            .accessibilityAction(named: "Grabar un mensaje de video") { if canAttach { onPick(.video) } }
+            .accessibilityAction { if canAttach { elegir(.camara) } }
+            .accessibilityAction(named: "Grabar un mensaje de video") { if canAttach { elegir(.video) } }
             .accessibilityIdentifier("chat-camara")
     }
 
@@ -362,11 +370,20 @@ struct ChatComposeBar: View {
         if grabador.fase == .bloqueada {
             ChatV2BotonEnviarNota(grabador: grabador, onNota: onNota)
         } else if hayTexto {
-            Button(action: onSend) {
-                Image(systemName: "paperplane.fill")
-                    .font(.system(size: 17, weight: .semibold))
+            Button(action: faltaDestino ?? onSend) {
+                HStack(spacing: 6) {
+                    if let destino {
+                        Text(ChatSalaRules.destinoDelBoton(destino))
+                            .font(NxFont.fijo(size: 13, weight: .semibold))
+                            .lineLimit(1)
+                            .fixedSize()
+                    }
+                    Image(systemName: "paperplane.fill")
+                        .font(.system(size: 17, weight: .semibold))
+                }
                     .foregroundStyle(canSend ? Color.white : NxColors.muted)
-                    .frame(width: 40, height: 40)
+                    .padding(.horizontal, destino == nil ? 0 : 12)
+                    .frame(minWidth: 40, minHeight: 40, maxHeight: 40)
                     .background(
                         canSend
                             ? AnyShapeStyle(LinearGradient(
@@ -375,15 +392,17 @@ struct ChatComposeBar: View {
                                 endPoint: .bottom
                             ))
                             : AnyShapeStyle(NxColors.sunken),
-                        in: Circle()
+                        in: Capsule()
                     )
-                    .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
+                    .frame(minWidth: NxMetrics.minTap, minHeight: NxMetrics.minTap)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .disabled(!canSend)
-            .accessibilityLabel("Enviar")
+            .accessibilityLabel(destino.map { "Enviar a «\($0.nombre)»" } ?? "Enviar")
             .accessibilityIdentifier("chat-enviar")
+        } else if let faltaDestino, !grabador.grabando {
+            botonDelCampo("mic.fill", "Grabar una nota de voz", id: "chat-nota-falta-destino", accion: faltaDestino)
         } else {
             ChatV2BotonMicrofono(grabador: grabador, habilitado: canAttach, onNota: onNota)
                 .overlay(alignment: .top) {
@@ -548,7 +567,7 @@ struct ChatConversationView: View {
     private var screen: some View {
         VStack(spacing: 0) {
             if store.esSala, !store.carriles.isEmpty {
-                ChatSalaBarra(carriles: store.carriles, activo: store.carrilActivo) { store.carrilActivo = $0 }
+                ChatSalaBarra(carriles: store.carriles, activo: store.carrilActivo) { store.cambiarCarril($0) }
             }
             if store.showSearch {
                 ChatSearchPanel(store: store)
@@ -909,6 +928,12 @@ struct ChatConversationView: View {
 
     // MARK: Abajo
 
+    /// A quién le llega lo que se escribe: el carril de lo que se contesta o el del mensaje nuevo.
+    private var destino: ChatCarril? {
+        if let reply = store.replyTo { return store.carrilDeRespuesta(reply.id) }
+        return store.carrilDeEnvio
+    }
+
     private var bottomBar: some View {
         VStack(spacing: 0) {
             // «X está escribiendo…» ya no va aquí: se lee en la cabecera, bajo el nombre del canal (maqueta premium).
@@ -918,7 +943,9 @@ struct ChatConversationView: View {
             }
             // Lo que el asistente le contestó en privado a esta persona en este canal: sin turnos no pinta nada.
             ChatAsistentePanel(store: store)
-            if store.replyTo == nil, let carril = store.carrilDeEnvio {
+            if store.replyTo == nil, store.esSala, store.carrilActivo == nil, store.carriles.count > 1 {
+                ChatSalaElegirDestino(carriles: store.carriles, elegido: store.destinoElegido, falta: store.faltaDestino) { store.elegirDestino($0) }
+            } else if let carril = destino {
                 ChatSalaDondeEscribes(carril: carril)
             }
             if let reply = store.replyTo {
@@ -944,7 +971,9 @@ struct ChatConversationView: View {
                     personas: store.mencionables,
                     conNexi: !isDirect && ChatAsistente.sePuedeArrobar(slug: store.channelSlug, estado: store.asistenteEstado),
                     menciones: $menciones
-                )
+                ),
+                destino: destino,
+                faltaDestino: store.replyTo == nil && store.sinDestino ? { store.avisarFaltaDestino() } : nil
             )
         }
         .background(NxColors.surface.ignoresSafeArea(edges: .bottom))
@@ -1521,6 +1550,15 @@ struct ChatThreadSheet: View {
     }
 
     private var redactor: some View {
+        let destino = store.threadRoot.flatMap { store.carrilDeRespuesta($0.id) }
+        return VStack(spacing: 0) {
+            if let destino { ChatSalaDondeEscribes(carril: destino) }
+            barra(destino)
+        }
+        .background(NxColors.surface.ignoresSafeArea(edges: .bottom))
+    }
+
+    private func barra(_ destino: ChatCarril?) -> some View {
         ChatComposeBar(
             draft: $draft,
             placeholder: "Responder en el hilo…",
@@ -1534,9 +1572,9 @@ struct ChatThreadSheet: View {
             // Nexi no contesta dentro de un hilo: ahí no se ofrece.
             arroba: ChatArrobaEnBarra(
                 personas: store.mencionables, conNexi: false, menciones: $menciones
-            )
+            ),
+            destino: destino
         )
-        .background(NxColors.surface.ignoresSafeArea(edges: .bottom))
     }
 
     /// «Eliminar» (tanda 2, 20-12-2026): la pantalla siempre lo ofrece y cada burbuja decide si lo muestra

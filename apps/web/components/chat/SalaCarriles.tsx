@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { Selector } from "@/components/base";
-import { colorDeCarril, grupoDeCarril, type Carril } from "@/lib/sala-cliente";
+import { colorDeCarril, FALTA_DESTINO, grupoDeCarril, type Carril } from "@/lib/sala-cliente";
 import styles from "./sala.module.css";
 
 /**
@@ -82,22 +82,77 @@ export function LugarDeCarriles() {
 }
 export function LugarDeDonde() {
   return (
-    <div className={styles.donde} style={{ visibility: "hidden" }} aria-hidden="true">
-      <span>Todo</span>
+    <div className={styles.elegir} style={{ visibility: "hidden" }} aria-hidden="true">
+      <span className={styles.pregunta}>Todo</span>
+      <div className={styles.opciones}>
+        <button type="button" disabled tabIndex={-1} className={styles.pastilla}>Todo</button>
+      </div>
+    </div>
+  );
+}
+
+/** En «Todo» no hay destino por omisión: se elige aquí antes de enviar. */
+export function ElegirDestino(props: { carriles: Carril[]; elegido: number | null; falta: boolean; onElegir: (id: number | null) => void }) {
+  const { carriles, elegido, falta, onElegir } = props;
+  const sucursales = carriles.filter((c) => grupoDeCarril(c.clave) === "sucursal");
+  const fijos = carriles.filter((c) => grupoDeCarril(c.clave) !== "sucursal");
+  const sucursal = sucursales.find((c) => c.id === elegido) ?? null;
+  const actual = carriles.find((c) => c.id === elegido) ?? null;
+  const opcion = (c: Carril) => (
+    <button
+      key={c.id}
+      type="button"
+      aria-pressed={elegido === c.id}
+      className={styles.pastilla}
+      style={{ ["--carril" as string]: colorDeCarril(c.clave) }}
+      onClick={() => onElegir(c.id)}
+    >
+      <span className={styles.punto} aria-hidden="true" />
+      {c.nombre}
+      {c.externa ? <Ojo /> : null}
+    </button>
+  );
+  return (
+    <div className={styles.elegir} role="group" aria-label="A quién le llega">
+      <span className={styles.pregunta} data-falta={falta && !actual ? "true" : undefined} aria-live="polite">
+        {actual ? (actual.externa ? "Lo ve el cliente" : "Solo el equipo") : falta ? FALTA_DESTINO : "¿A quién le llega?"}
+      </span>
+      <div className={styles.opciones} data-scroll-x="">
+        {/* Primero el equipo: en el teléfono tienen que verse las dos salidas sin deslizar. */}
+        {fijos.filter((c) => c.clave !== "cliente").map(opcion)}
+        {fijos.filter((c) => c.clave === "cliente").map(opcion)}
+        {sucursales.length > 0 ? (
+          <span className={styles.pastilla} data-activa={sucursal ? "true" : undefined} style={{ ["--carril" as string]: colorDeCarril("sucursal:0") }}>
+            <span className={styles.punto} aria-hidden="true" />
+            <Selector
+              aria-label="Enviar a una sucursal"
+              className={styles.selector}
+              value={sucursal?.id ?? ""}
+              onChange={(e) => onElegir(e.target.value ? Number(e.target.value) : null)}
+            >
+              <option value="">Sucursales · {sucursales.length}</option>
+              {sucursales.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.nombre}
+                </option>
+              ))}
+            </Selector>
+            <Ojo />
+          </span>
+        ) : null}
+      </div>
     </div>
   );
 }
 
 /** Debajo del texto que se escribe: en qué carril cae y quién lo verá. */
-export function DondeEscribes(props: { carril: Carril | null; todo: boolean }) {
-  const { carril, todo } = props;
+export function DondeEscribes(props: { carril: Carril | null }) {
+  const { carril } = props;
   if (!carril) return null;
   return (
     <div className={styles.donde} style={{ ["--carril" as string]: colorDeCarril(carril.clave) }}>
       <span className={styles.punto} aria-hidden="true" />
-      <span>
-        {todo ? "Escribes en " : "En "}«{carril.nombre}»
-      </span>
+      <span>En «{carril.nombre}»</span>
       <span className={styles.quien}>{carril.externa ? "Lo ve el cliente" : "Solo el equipo"}</span>
     </div>
   );

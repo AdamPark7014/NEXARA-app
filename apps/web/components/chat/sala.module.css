@@ -31,6 +31,7 @@
 .pastilla:hover { border-color: color-mix(in srgb, var(--carril) 55%, transparent); }
 .pastilla:focus-visible { outline: 2px solid var(--carril); outline-offset: 2px; }
 .pastilla[aria-selected="true"],
+.pastilla[aria-pressed="true"],
 .pastilla[data-activa="true"] {
   background: color-mix(in srgb, var(--carril) 16%, transparent);
   border-color: color-mix(in srgb, var(--carril) 70%, transparent);
@@ -71,6 +72,16 @@
   font: 600 12px/1.3 var(--font-sans, inherit);
   color: var(--ui-fg, inherit);
 }
+/* En «Todo»: a quién le llega, antes de enviar. */
+.elegir { display: grid; gap: 6px; padding: 0 4px 8px; }
+.opciones { display: flex; gap: 8px; align-items: center; overflow-x: auto; scrollbar-width: none; padding: 3px; margin: -3px; }
+.opciones::-webkit-scrollbar { display: none; }
+.pregunta { font-size: 13px; font-weight: 600; line-height: 1.3; color: var(--ui-fg, inherit); }
+/* Teléfono acostado: la pregunta va al lado de las opciones para no quitarle renglones a la conversación. */
+@media (max-height: 480px) {
+  .elegir { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; }
+}
+.pregunta[data-falta="true"] { color: var(--ui-danger-text, #b3261e); }
 .quien {
   font-weight: 500;
   font-size: 12px;

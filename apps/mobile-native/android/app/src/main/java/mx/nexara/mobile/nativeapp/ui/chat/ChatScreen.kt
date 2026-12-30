@@ -535,6 +535,10 @@ data class ChatUiState(
     val carriles: List<ChatCarrilDto> = emptyList(),
     /** Carril elegido para leer; null = «Todo». */
     val carrilActivo: Long? = null,
+    /** Leyendo «Todo»: a quién eligió mandar la persona; null = todavía no elige. */
+    val destinoElegido: Long? = null,
+    /** Se intentó enviar sin elegir a quién le llega. */
+    val faltaDestino: Boolean = false,
     /** Envío detenido por el guardia, esperando «Enviar así» o «Corregir». */
     val guardiaPendiente: ChatGuardiaPendiente? = null,
     // ── Nexi: chat privado y grupos (16-12-2026, `ChatAsistente.kt`) ──
@@ -577,8 +581,18 @@ data class ChatUiState(
     /** El canal abierto es la sala de un cliente y ya trajo sus carriles. */
     val esSala: Boolean get() = carriles.isNotEmpty() && ChatSala.esSala(channelSlug)
 
-    /** Dónde cae lo que se escribe en la sala (null fuera de una sala). */
-    val carrilDeEnvio: ChatCarrilDto? get() = if (esSala) ChatSala.carrilDeEnvio(carriles, carrilActivo) else null
+    /** A quién le llega un mensaje nuevo en la sala (null fuera de una sala o si falta elegir). */
+    val carrilDeEnvio: ChatCarrilDto? get() = if (esSala) ChatSala.carrilDeEnvio(carriles, carrilActivo, destinoElegido) else null
+
+    /** Sala en «Todo» sin destino elegido: un mensaje nuevo no sale. */
+    val sinDestino: Boolean get() = esSala && carrilDeEnvio == null
+
+    /** El carril de lo que se contesta: la respuesta siempre va a ese. */
+    fun carrilDeRespuesta(padreId: Long): ChatCarrilDto? {
+        if (!esSala) return null
+        val padre = threadRoot?.takeIf { it.id == padreId } ?: replyTo?.takeIf { it.id == padreId } ?: messages.firstOrNull { it.id == padreId }
+        return carriles.firstOrNull { it.id == padre?.audienciaId }
+    }
 
     /** Silenciado según la ficha; si aún no llegó, se asume que no. */
     val isMuted: Boolean get() = channelDetail?.muted == true
@@ -1290,6 +1304,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                 infoMsg = null,
                 carriles = emptyList(),
                 carrilActivo = null,
+                destinoElegido = null,
+                faltaDestino = false,
                 guardiaPendiente = null,
                 pase = null,
             )
@@ -1311,7 +1327,15 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun cambiarCarril(id: Long?) = _state.update { it.copy(carrilActivo = id) }
+    /** Otra pestaña: lo elegido en «Todo» no se arrastra. */
+    fun cambiarCarril(id: Long?) = _state.update { it.copy(carrilActivo = id, destinoElegido = null, faltaDestino = false) }
+
+    fun elegirDestino(id: Long?) = _state.update { it.copy(destinoElegido = id, faltaDestino = false) }
+
+    fun avisarFaltaDestino() = _state.update { it.copy(faltaDestino = true) }
+
+    /** Un mensaje nuevo ya va en camino con su destino: al cliente se vuelve a elegir en el siguiente. */
+    private fun soltarDestino(destino: ChatCarrilDto?) = _state.update { it.copy(destinoElegido = ChatSala.elegidoTrasEnviar(destino), faltaDestino = false) }
 
     /** «Corregir»: el texto vuelve al redactor. */
     fun corregirGuardia() = _state.update { s ->
@@ -1943,11 +1967,16 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     ) {
         val ch = _state.value.selectedChannel ?: return
         if (text.isBlank() && attachmentUrl.isNullOrBlank()) return
-        // En la sala, una respuesta hereda el carril de su padre en la API; un mensaje nuevo va al carril elegido.
-        val carril = _state.value.carrilDeEnvio
         val effectiveParentId = if (sinRespuesta) null else parentId
             ?: _state.value.threadRoot?.id
             ?: _state.value.replyTo?.id
+        // En la sala, una respuesta hereda el carril de su padre en la API; un mensaje nuevo va al carril elegido.
+        val carril = if (effectiveParentId != null) _state.value.carrilDeRespuesta(effectiveParentId) else _state.value.carrilDeEnvio
+        if (effectiveParentId == null && _state.value.sinDestino) {
+            // La pantalla ya lo detiene antes; aquí se asegura que nada salga sin destino y el texto vuelve al redactor.
+            _state.update { it.copy(faltaDestino = true, aviso = ChatSala.FALTA_DESTINO, draftRestore = text.ifBlank { null } ?: it.draftRestore) }
+            return
+        }
         val destino = ChatAsistente.destino(
             text, _state.value.channelSlug, effectiveParentId, !attachmentUrl.isNullOrBlank(), _state.value.asistenteEstado,
         )
@@ -1968,11 +1997,12 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                     return@launch
                 }
             }
+            if (effectiveParentId == null) soltarDestino(carril)
             runCatching {
                 withContext(Dispatchers.IO) {
                     repo.send(
                         ch.id, text, effectiveParentId, attachmentUrl, attachmentName,
-                        audienciaId = carril?.id, confirmarGuardia = confirmado,
+                        audienciaId = if (effectiveParentId == null) carril?.id else null, confirmarGuardia = confirmado,
                     )
                 }
             }
@@ -2020,13 +2050,30 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     private fun mandarGrabacion(file: java.io.File, duracionMs: Long?, esVideo: Boolean) {
         val s = _state.value
         val canal = s.selectedChannel ?: return
-        val g = ChatGrabacionSinEnviar(guardadas.mudar(file), duracionMs, esVideo, canal.id, s.threadRoot?.id ?: s.replyTo?.id, s.carrilDeEnvio?.id, motivo = "")
+        val padreId = s.threadRoot?.id ?: s.replyTo?.id
+        val g = ChatGrabacionSinEnviar(guardadas.mudar(file), duracionMs, esVideo, canal.id, padreId, if (padreId == null) s.carrilDeEnvio?.id else null, motivo = "")
         guardadas.poner(g.paraGuardar())
+        if (padreId == null && s.sinDestino) {
+            // Se pasó a «Todo» mientras grababa: la grabación espera aquí a que elija a quién le llega.
+            _state.update { it.copy(faltaDestino = true, grabacionesSinEnviar = it.grabacionesSinEnviar + g.copy(motivo = ChatSala.FALTA_DESTINO)) }
+            return
+        }
+        if (padreId == null) soltarDestino(s.carrilDeEnvio)
         subirGrabacion(g)
     }
 
     fun reintentarGrabacion(g: ChatGrabacionSinEnviar) {
-        if (_state.value.uploading || g !in _state.value.grabacionesSinEnviar) return
+        val s = _state.value
+        if (s.uploading || g !in s.grabacionesSinEnviar) return
+        if (g.padreId == null && g.carrilId == null && s.selectedChannel?.id == g.canalId && s.esSala) {
+            val destino = s.carrilDeEnvio ?: return avisarFaltaDestino()
+            _state.update { it.copy(grabacionesSinEnviar = it.grabacionesSinEnviar - g) }
+            soltarDestino(destino)
+            val lista = g.copy(carrilId = destino.id)
+            guardadas.poner(lista.paraGuardar())
+            subirGrabacion(lista)
+            return
+        }
         subirGrabacion(g)
     }
 
@@ -2106,10 +2153,16 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     fun uploadAndSend(uri: Uri, text: String = "", parentId: Long? = null) {
         val s = _state.value
         val canal = s.selectedChannel ?: return
+        val padreId = parentId ?: s.threadRoot?.id ?: s.replyTo?.id
+        if (padreId == null && s.sinDestino) {
+            _state.update { it.copy(faltaDestino = true, aviso = ChatSala.FALTA_DESTINO, draftRestore = text.ifBlank { null } ?: it.draftRestore) }
+            return
+        }
+        if (padreId == null) soltarDestino(s.carrilDeEnvio)
         subirYMandar(
             canalId = canal.id,
-            padreId = parentId ?: s.threadRoot?.id ?: s.replyTo?.id,
-            carrilId = s.carrilDeEnvio?.id,
+            padreId = padreId,
+            carrilId = if (padreId == null) s.carrilDeEnvio?.id else null,
             texto = text,
             duracionMs = null,
             subir = { repo.uploadAttachment(uri, null) },
@@ -2834,6 +2887,8 @@ fun ChatScreen(
             },
             redactor = {
                 ChatGrabacionesSinEnviar(state.grabacionesSinEnviar.de(channel.id, hilo.id), state.uploading, { vm.reintentarGrabacion(it) }, { vm.descartarGrabacion(it) })
+                val destinoDelHilo = state.carrilDeRespuesta(hilo.id)
+                destinoDelHilo?.let { ChatSalaDondeEscribes(it) }
                 val notaDelHilo = rememberNotaDeVoz { archivo, ms -> vm.sendVoiceNote(archivo, ms) }
                 ChatComposeBar(
                     draft = threadDraft,
@@ -2861,6 +2916,7 @@ fun ChatScreen(
                     adjuntarEnHoja = true,
                     // Nexi no contesta dentro de un hilo: ahí no se ofrece.
                     arroba = ChatArrobaEnBarra(state.mencionables, conNexi = false, threadMenciones),
+                    destino = destinoDelHilo,
                     onPickCamera = camaraAdjuntar,
                     onGrabarVideo = { grabarVideo = true },
                     onStickers = abrirStickers,
@@ -3065,7 +3121,13 @@ fun ChatScreen(
                             onDismiss = { vm.setReplyTo(null) },
                         )
                     }
-                    if (state.replyTo == null) state.carrilDeEnvio?.let { ChatSalaDondeEscribes(it) }
+                    val respuestaA = state.replyTo
+                    val destino = if (respuestaA != null) state.carrilDeRespuesta(respuestaA.id) else state.carrilDeEnvio
+                    if (respuestaA == null && state.esSala && state.carrilActivo == null && state.carriles.size > 1) {
+                        ChatSalaElegirDestino(state.carriles, state.destinoElegido, state.faltaDestino) { vm.elegirDestino(it) }
+                    } else {
+                        destino?.let { ChatSalaDondeEscribes(it) }
+                    }
                     ChatGrabacionesSinEnviar(state.grabacionesSinEnviar.de(channel.id, null), state.uploading, { vm.reintentarGrabacion(it) }, { vm.descartarGrabacion(it) })
                     val notaDeVoz = rememberNotaDeVoz { archivo, ms -> vm.sendVoiceNote(archivo, ms) }
                     ChatComposeBar(
@@ -3109,6 +3171,8 @@ fun ChatScreen(
                         nota = notaDeVoz,
                         adjuntarEnHoja = true,
                         arroba = ChatArrobaEnBarra(state.mencionables, nexiEnCanal, draftMenciones),
+                        destino = destino,
+                        faltaDestino = if (respuestaA == null && state.sinDestino) ({ vm.avisarFaltaDestino() }) else null,
                         onPickCamera = camaraAdjuntar,
                         onGrabarVideo = { grabarVideo = true },
                         onStickers = abrirStickers,
@@ -4228,6 +4292,10 @@ internal fun ChatComposeBar(
     /** Mantener apretada la cámara: mensaje de video. */
     onGrabarVideo: (() -> Unit)? = null,
     onStickers: (() -> Unit)? = null,
+    /** En una sala con cliente: a quién le llega, escrito en el botón de enviar. */
+    destino: ChatCarrilDto? = null,
+    /** Falta elegir a quién le llega: enviar, grabar o adjuntar avisan en vez de mandar. */
+    faltaDestino: (() -> Unit)? = null,
 ) {
     val c = NxTheme.colors
     val canSend = draft.isNotBlank() && !sending && !uploading
@@ -4273,7 +4341,7 @@ internal fun ChatComposeBar(
                 BarraGrabandoNota(nota, Modifier.weight(1f))
             } else {
                 Box {
-                    ChatBotonCircular(Icons.Default.Add, "Adjuntar o ligar", onAttachClick, enabled = canAttach, tinte = c.brandText)
+                    ChatBotonCircular(Icons.Default.Add, "Adjuntar o ligar", faltaDestino ?: onAttachClick, enabled = canAttach, tinte = c.brandText)
                     if (!adjuntarEnHoja) {
                         ChatAdjuntarMenu(
                             expanded = attachMenuExpanded,
@@ -4318,7 +4386,7 @@ internal fun ChatComposeBar(
                     )
                     if (onStickers != null && draft.isBlank()) {
                         Box(
-                            Modifier.size(NxMedidas.Tactil).clip(CircleShape).clickable(enabled = canAttach, role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Mandar un sticker", onClick = onStickers),
+                            Modifier.size(NxMedidas.Tactil).clip(CircleShape).clickable(enabled = canAttach, role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Mandar un sticker", onClick = faltaDestino ?: onStickers),
                             contentAlignment = Alignment.Center,
                         ) { Icon(Icons.Outlined.EmojiEmotions, contentDescription = "Stickers", tint = c.muted, modifier = Modifier.size(22.dp)) }
                     }
@@ -4329,8 +4397,8 @@ internal fun ChatComposeBar(
                                 role = androidx.compose.ui.semantics.Role.Button,
                                 onClickLabel = "Tomar una foto",
                                 onLongClickLabel = onGrabarVideo?.let { "Grabar un mensaje de video" },
-                                onLongClick = onGrabarVideo,
-                                onClick = onPickCamera,
+                                onLongClick = onGrabarVideo?.let { faltaDestino ?: it },
+                                onClick = faltaDestino ?: onPickCamera,
                             ),
                             contentAlignment = Alignment.Center,
                         ) { Icon(Icons.Default.PhotoCamera, contentDescription = "Tomar una foto", tint = c.muted, modifier = Modifier.size(22.dp)) }
@@ -4341,14 +4409,17 @@ internal fun ChatComposeBar(
             when {
                 nota != null && nota.fase == FaseNota.BLOQUEADA -> BotonEnviarNota(nota)
                 // Sin texto escrito, el botón de la derecha es el micrófono (como WhatsApp); con texto, enviar.
+                nota != null && draft.isBlank() && faltaDestino != null ->
+                    ChatBotonCircular(Icons.Default.Mic, "Grabar una nota de voz", faltaDestino, enabled = canAttach, tinte = c.brandText)
                 nota != null && draft.isBlank() -> BotonNotaDeVoz(nota, enabled = canAttach)
+                destino != null -> BotonEnviarConDestino(destino, canSend, onSend)
                 else ->
             // Enviar: 40 dp visibles dentro de 48 dp tocables, con el degradado de marca.
             Box(
                 modifier = Modifier
                     .size(NxMedidas.Tactil)
                     .clip(CircleShape)
-                    .clickable(enabled = canSend, onClickLabel = "Enviar", onClick = onSend),
+                    .clickable(enabled = canSend, onClickLabel = "Enviar", onClick = faltaDestino ?: onSend),
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
@@ -4367,6 +4438,33 @@ internal fun ChatComposeBar(
                 }
             }
             }
+        }
+    }
+}
+
+/** Enviar en una sala con cliente: el botón dice a quién le llega. */
+@Composable
+private fun BotonEnviarConDestino(destino: ChatCarrilDto, enabled: Boolean, onSend: () -> Unit) {
+    val c = NxTheme.colors
+    val tinta = if (enabled) Color.White else c.muted
+    Box(
+        Modifier
+            .heightIn(min = NxMedidas.Tactil)
+            .clip(RoundedCornerShape(24.dp))
+            .clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Enviar a «${destino.nombre}»", onClick = onSend),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            Modifier
+                .heightIn(min = 40.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .then(if (enabled) Modifier.background(chatDegradadoMarca(), RoundedCornerShape(20.dp)) else Modifier.background(c.sunken, RoundedCornerShape(20.dp)))
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(ChatSala.destinoDelBoton(destino), style = MaterialTheme.typography.labelLarge, color = tinta, maxLines = 1)
+            Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Enviar", tint = tinta, modifier = Modifier.size(18.dp))
         }
     }
 }

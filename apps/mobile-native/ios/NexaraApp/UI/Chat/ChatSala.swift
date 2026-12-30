@@ -72,10 +72,28 @@ enum ChatSalaRules {
         return Color(red: 0x8a / 255, green: 0x94 / 255, blue: 0xa6 / 255)
     }
 
-    /// Al abrir la sala se escribe en «Cliente directo» (o en el primer carril que la persona tenga).
+    /// La sala abre en «Todo» (nil). Con un solo carril no hay nada que elegir y abre en él.
     static func carrilInicial(_ carriles: [ChatCarril]) -> Int64? {
-        (carriles.first(where: { $0.clave == "cliente" }) ?? carriles.first)?.id
+        carriles.count == 1 ? carriles[0].id : nil
     }
+
+    /// A quién le llega un mensaje nuevo: la pestaña abierta o, en «Todo», lo que la persona eligió. `nil` = falta elegir
+    /// y no sale nada (30-12-2026: antes caía en el del cliente y se le podía mandar algo interno sin querer).
+    static func carrilDeEnvio(_ carriles: [ChatCarril], activo: Int64?, elegido: Int64?) -> ChatCarril? {
+        let id = activo ?? elegido ?? carrilInicial(carriles)
+        return carriles.first(where: { $0.id == id })
+    }
+
+    /// Lo elegido en «Todo» después de enviar: al equipo se queda; al cliente se elige en cada mensaje.
+    static func elegidoTrasEnviar(_ destino: ChatCarril?) -> Int64? {
+        guard let destino, !destino.externa else { return nil }
+        return destino.id
+    }
+
+    /// Lo que dice el botón de enviar.
+    static func destinoDelBoton(_ carril: ChatCarril) -> String { carril.externa ? "Al cliente" : "Al equipo" }
+
+    static let faltaDestino = "Elige a quién le llega antes de enviar."
 
     /// Con un carril elegido, solo sus mensajes; con «Todo» (nil), todos los que la persona ve.
     static func filtrar(_ mensajes: [ChatMessageRow], carril: Int64?) -> [ChatMessageRow] {
@@ -90,13 +108,36 @@ struct ChatSalaBarra: View {
     let activo: Int64?
     let onCambiar: (Int64?) -> Void
 
+    var body: some View {
+        ChatSalaPastillas(carriles: carriles, activo: activo, conTodo: true, onCambiar: onCambiar)
+            .background(NxColors.surface)
+            .overlay(alignment: .bottom) { Rectangle().fill(NxColors.border).frame(height: 1) }
+            .accessibilityIdentifier("chat-sala-carriles")
+    }
+}
+
+/// Las pastillas de los carriles: arriba, qué se lee (con «Todo»); sobre el redactor, a quién le llega.
+struct ChatSalaPastillas: View {
+    let carriles: [ChatCarril]
+    let activo: Int64?
+    let conTodo: Bool
+    let onCambiar: (Int64?) -> Void
+
     private var sucursales: [ChatCarril] { carriles.filter(\.esSucursal) }
     private var fijos: [ChatCarril] { carriles.filter { !$0.esSucursal } }
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
-                pastilla(nombre: "Todo", color: NxColors.muted, seleccionada: activo == nil, externa: false) { onCambiar(nil) }
+                if conTodo {
+                    pastilla(nombre: "Todo", color: NxColors.muted, seleccionada: activo == nil, externa: false) { onCambiar(nil) }
+                }
+                // Al elegir destino va primero el equipo: en el teléfono tienen que verse las dos salidas sin deslizar.
+                if !conTodo {
+                    ForEach(fijos.filter { $0.clave != "cliente" }) { c in
+                        pastilla(nombre: c.nombre, color: ChatSalaRules.color(c.clave), seleccionada: activo == c.id, externa: c.externa) { onCambiar(c.id) }
+                    }
+                }
                 ForEach(fijos.filter { $0.clave == "cliente" }) { c in
                     pastilla(nombre: c.nombre, color: ChatSalaRules.color(c.clave), seleccionada: activo == c.id, externa: c.externa) { onCambiar(c.id) }
                 }
@@ -117,16 +158,15 @@ struct ChatSalaBarra: View {
                     }
                     .accessibilityLabel("Sucursal")
                 }
-                ForEach(fijos.filter { $0.clave != "cliente" }) { c in
-                    pastilla(nombre: c.nombre, color: ChatSalaRules.color(c.clave), seleccionada: activo == c.id, externa: c.externa) { onCambiar(c.id) }
+                if conTodo {
+                    ForEach(fijos.filter { $0.clave != "cliente" }) { c in
+                        pastilla(nombre: c.nombre, color: ChatSalaRules.color(c.clave), seleccionada: activo == c.id, externa: c.externa) { onCambiar(c.id) }
+                    }
                 }
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
         }
-        .background(NxColors.surface)
-        .overlay(alignment: .bottom) { Rectangle().fill(NxColors.border).frame(height: 1) }
-        .accessibilityIdentifier("chat-sala-carriles")
     }
 
     private func pastilla(nombre: String, color: Color, seleccionada: Bool, externa: Bool, accion: @escaping () -> Void) -> some View {
@@ -164,6 +204,33 @@ struct ChatSalaBarra: View {
     }
 }
 
+/// En «Todo» no hay destino por omisión: se elige aquí, sobre el redactor, antes de enviar.
+struct ChatSalaElegirDestino: View {
+    let carriles: [ChatCarril]
+    let elegido: Int64?
+    let falta: Bool
+    let onElegir: (Int64?) -> Void
+
+    private var actual: ChatCarril? { carriles.first(where: { $0.id == elegido }) }
+    private var texto: String {
+        if let actual { return actual.externa ? "Lo ve el cliente" : "Solo el equipo" }
+        return falta ? ChatSalaRules.faltaDestino : "¿A quién le llega?"
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(texto)
+                .font(NxFont.fijo(size: 12, weight: .semibold))
+                .foregroundStyle(falta && actual == nil ? NxColors.dangerText : NxColors.fg2)
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+                .accessibilityIdentifier("chat-sala-destino")
+            ChatSalaPastillas(carriles: carriles, activo: elegido, conTodo: false, onCambiar: onElegir)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 /// Sobre el redactor: en qué carril cae lo que se escribe y quién lo verá.
 struct ChatSalaDondeEscribes: View {
     let carril: ChatCarril
@@ -176,7 +243,7 @@ struct ChatSalaDondeEscribes: View {
                 .foregroundStyle(NxColors.fg)
             Text(carril.externa ? "LO VE EL CLIENTE" : "SOLO EL EQUIPO")
                 .font(.system(size: 10, weight: .medium, design: .monospaced))
-                .foregroundStyle(carril.externa ? ChatSalaRules.color(carril.clave) : NxColors.muted)
+                .foregroundStyle(carril.externa ? NxColors.fg : NxColors.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 20)

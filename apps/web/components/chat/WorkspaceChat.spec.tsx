@@ -36,6 +36,7 @@ type Llamada = { url: string; method: string; body: unknown };
 
 // Con actividad de hoy: sin ella caería en «Anteriores», que empieza plegada.
 const operaciones = { id: 3, kind: "PUBLIC", slug: "operaciones", name: "operaciones", memberCount: 2, lastMessageAt: ahora, lastMessagePreview: "Listo" };
+const salaCliente = { id: 7, kind: "PRIVATE", slug: "servicio-7", name: "Farmacias Aurora", memberCount: 2, lastMessageAt: ahora, lastMessagePreview: "Listo" };
 const estadoAsistente = { disponible: true, ia: true, privado: true, grupos: true, tope: 20, restantes: 20, administra: false };
 
 type OpcionesApi = {
@@ -45,6 +46,8 @@ type OpcionesApi = {
   /** Lo que contesta `POST chat/asistente`. */
   respuestaAsistente?: Record<string, unknown>;
   canales?: Array<Record<string, unknown>>;
+  /** Carriles de la sala `servicio-7` (canal 7) y sus mensajes. */
+  sala?: { carriles: Array<Record<string, unknown>>; mensajes: Array<Record<string, unknown>> };
 };
 
 function simularApi(opts: OpcionesApi = {}) {
@@ -70,6 +73,13 @@ function simularApi(opts: OpcionesApi = {}) {
         const r = opts.crearCanal ?? { status: 201, body: { id: 2, kind: "PUBLIC", name: "obra" } };
         return responder(r.status, r.body);
       }
+      if (opts.sala && method === "GET") {
+        if (u.includes("chat/channels/7/audiencias")) return responder(200, opts.sala.carriles);
+        if (/chat\/channels\/7\/messages/.test(u)) return responder(200, { messages: opts.sala.mensajes, hasMore: false });
+        if (/chat\/channels\/7$/.test(u)) return responder(200, { ...salaCliente, members: detalle.members });
+        if (/chat\/messages\/\d+\/thread|\/thread/.test(u)) return responder(200, { messages: [] });
+      }
+      if (u.includes("chat/guardia-cliente")) return responder(201, { motivos: [] });
       const publicar = method === "POST" ? u.match(/chat\/channels\/(\d+)\/messages$/) : null;
       if (publicar) {
         return responder(201, {
@@ -312,5 +322,64 @@ describe("WorkspaceChat · Nexi", () => {
     expect(publicados(llamadas)).toHaveLength(0);
     expect(preguntas(llamadas)[0].body).toEqual({ texto: "@asistente ¿qué tengo pendiente?", channelId: 1 });
     expect(screen.queryByRole("button", { name: /^Nexi/ })).not.toBeInTheDocument();
+  });
+});
+
+describe("sala con cliente: nada interno sale al cliente por omisión", () => {
+  const carriles = [
+    { id: 40, tipo: "carril", clave: "cliente", nombre: "Cliente directo", externa: true, miembros: 2 },
+    { id: 50, tipo: "carril", clave: "campo", nombre: "Campo", externa: false, miembros: 2 },
+  ];
+  const abrirSala = async () => {
+    const llamadas = simularApi({ canales: [general, salaCliente], sala: { carriles, mensajes: [] } });
+    render(<WorkspaceChat token="tkn" currentUserId={5} currentUserName="Adam Pozos" />);
+    fireEvent.click((await screen.findAllByRole("button", { name: /Farmacias Aurora/ })).find((b) => !/^(Ver la info|Fijar)/.test(b.getAttribute("aria-label") ?? ""))!);
+    const destino = await screen.findByRole("group", { name: "A quién le llega" });
+    return { llamadas, destino, caja: screen.getByRole("textbox", { name: /Farmacias Aurora/ }) };
+  };
+  const enviados = (l: Llamada[]) => l.filter((x) => x.method === "POST" && /chat\/channels\/7\/messages$/.test(x.url)).map((x) => x.body as { body: string; audienciaId?: number });
+  const escribir = (caja: HTMLElement, texto: string) => {
+    fireEvent.change(caja, { target: { value: texto } });
+    fireEvent.keyDown(caja, { key: "Enter" });
+  };
+
+  it("abre en «Todo» y sin elegir no sale nada ni se pierde el texto", async () => {
+    const { llamadas, destino, caja } = await abrirSala();
+    expect(screen.getByRole("tab", { name: "Todo" })).toHaveAttribute("aria-selected", "true");
+    escribir(caja, "le subimos el precio");
+    expect(await within(destino).findByText("Elige a quién le llega antes de enviar.")).toBeInTheDocument();
+    expect(caja).toHaveValue("le subimos el precio");
+    expect(enviados(llamadas)).toHaveLength(0);
+  });
+
+  it("al equipo se queda elegido; al cliente se vuelve a elegir en cada mensaje", async () => {
+    const { llamadas, destino, caja } = await abrirSala();
+    fireEvent.click(within(destino).getByRole("button", { name: /Campo/ }));
+    escribir(caja, "nota del equipo");
+    await waitFor(() => expect(enviados(llamadas)).toHaveLength(1));
+    expect(enviados(llamadas)[0].audienciaId).toBe(50);
+    await waitFor(() => expect(within(destino).getByRole("button", { name: /Campo/ })).toHaveAttribute("aria-pressed", "true"));
+
+    fireEvent.click(within(destino).getByRole("button", { name: /Cliente directo/ }));
+    expect(screen.getByRole("button", { name: "Al cliente: Enviar a «Cliente directo»" })).toHaveTextContent("Al cliente");
+    escribir(caja, "vamos en camino");
+    await waitFor(() => expect(enviados(llamadas)).toHaveLength(2));
+    expect(enviados(llamadas)[1].audienciaId).toBe(40);
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Enviar" })).toBeInTheDocument());
+    escribir(caja, "otra cosa");
+    expect(await within(destino).findByText("Elige a quién le llega antes de enviar.")).toBeInTheDocument();
+    expect(enviados(llamadas)).toHaveLength(2);
+  });
+
+  it("en la pestaña de un carril va a ese carril y al volver a «Todo» no se arrastra", async () => {
+    const { llamadas, caja } = await abrirSala();
+    fireEvent.click(screen.getByRole("tab", { name: /Campo/ }));
+    escribir(caja, "solo equipo");
+    await waitFor(() => expect(enviados(llamadas)).toHaveLength(1));
+    expect(enviados(llamadas)[0].audienciaId).toBe(50);
+    fireEvent.click(screen.getByRole("tab", { name: "Todo" }));
+    const destino = await screen.findByRole("group", { name: "A quién le llega" });
+    within(destino).getAllByRole("button").forEach((b) => expect(b).not.toHaveAttribute("aria-pressed", "true"));
   });
 });

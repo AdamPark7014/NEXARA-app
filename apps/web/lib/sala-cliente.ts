@@ -37,10 +37,25 @@ export function grupoDeCarril(clave: string): GrupoCarril {
 
 export const colorDeCarril = (clave: string) => COLOR_CARRIL[grupoDeCarril(clave)];
 
-/** El carril donde se escribe al abrir la sala: el primero que ve el cliente, o el primero que haya. */
+/** La sala abre en «Todo» (null). Con un solo carril no hay nada que elegir y abre en él. */
 export function carrilInicial(carriles: Carril[]): number | null {
-  return (carriles.find((c) => c.clave === "cliente") ?? carriles[0])?.id ?? null;
+  return carriles.length === 1 ? carriles[0].id : null;
 }
+
+/**
+ * A quién le llega un mensaje nuevo: la pestaña abierta o, en «Todo», lo que la persona eligió. Null = falta elegir y no
+ * sale nada (30-12-2026: antes caía en el del cliente y se le podía mandar algo interno sin querer).
+ */
+export function carrilDeDestino(carriles: Carril[], pestana: number | null, elegido: number | null): Carril | null {
+  return carriles.find((c) => c.id === (pestana ?? elegido ?? carrilInicial(carriles))) ?? null;
+}
+
+/** Lo elegido en «Todo» después de enviar: al equipo se queda; al cliente se elige en cada mensaje. */
+export const elegidoTrasEnviar = (destino: Carril | null) => (destino && !destino.externa ? destino.id : null);
+
+/** Lo que dice el botón de enviar. */
+export const destinoDelBoton = (c: Carril | null) => (c ? (c.externa ? "Al cliente" : "Al equipo") : null);
+export const FALTA_DESTINO = "Elige a quién le llega antes de enviar.";
 
 /** Mensajes del carril elegido; con «Todo» (null), todos los que la persona ve. */
 export function mensajesDelCarril<T extends { audienciaId?: number | null }>(lista: T[], carril: number | null): T[] {

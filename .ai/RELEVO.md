@@ -5,6 +5,14 @@
 
 
 
+- **2026-12-30 16:26 UTC · claude-code · chat: en una sala con cliente se elige a quién le llega.** SIN DESPLEGAR. Sin migraciones.
+  - Sala (`servicio-N`, `proyecto-N`) en «Todo»: ya no hay destino por omisión. Se elige sobre el redactor (primero el equipo, luego el cliente) y sin elegir no sale texto, archivo, voz, video ni sticker. El botón dice «Al cliente» o «Al equipo». Al cliente se elige en cada mensaje; un carril del equipo se queda elegido.
+  - La sala abre en «Todo» (o en su único carril). En la pestaña de un carril se envía a ese carril, como antes. Una respuesta va al carril de lo que contesta.
+  - iPhone: el destino de un archivo se fija antes de subirlo. Android: contestar en «Todo» a un mensaje del equipo ya no falla. Una grabación sin destino se queda en la conversación hasta elegirlo.
+  - Reglas: `lib/sala-cliente.ts`, `ChatSala.kt`, `ChatSala.swift`. El servidor no cambia: un mensaje sin carril ya iba a uno del equipo.
+  - Verificado: tipos y 5051 pruebas de web; en pantalla a 390, 820, 844 y 1366 con una sala de prueba, revisando a qué carril salió cada envío; Android compila y pasan las del chat. En la corrida completa de Android con capturas fallan 4 de pantallas que no toqué (trayectoria de asistencia y «Deshacer» de dirección); no revisé la causa. iOS SIN COMPILAR hasta que corra GitHub.
+  - Capataz de la sala, 11 tamaños: **6.9**. Quedan: nombre de la sala cortado en la lista, 15 controles en la primera pantalla del teléfono (la elección suma tres), separaciones de 4 y 5 px y altos distintos en el encabezado. NO es 10.
+  - Plataformas: Web hecho · API no aplica · Android hecho · iOS hecho, falta compilar. Referencias: ninguna aplica (regla propia de la sala).
 - **2026-12-30 15:41 UTC · claude-code · hilo «Sucursales de Venteks»: cajones y ficha del cliente.** SIN DESPLEGAR. Sin migraciones.
   - `components/ui/Cajon.tsx` + `fondoInerte.ts` (todos los cajones): con el cajón abierto, el teclado y el lector de pantalla ya no llegan a la página de atrás. Las ventanas que se abren encima y los avisos siguen vivos; con dos cajones se enciende al cerrar el último.
   - `erp/servicios/[id]`: «Nueva sucursal» pasó del encabezado a la pestaña Sucursales, junto al buscador; el encabezado mide lo mismo en todas las pestañas.

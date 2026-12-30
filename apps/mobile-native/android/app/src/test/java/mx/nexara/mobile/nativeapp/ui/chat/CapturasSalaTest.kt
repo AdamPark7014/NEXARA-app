@@ -114,6 +114,9 @@ class CapturasSalaTest {
         ChatSalaDondeEscribes(carriles[3])
         ChatSalaBarra(carriles, activo = 11) {}
         ChatSalaDondeEscribes(carriles[1])
+        ChatSalaElegirDestino(carriles, elegido = null, falta = false) {}
+        ChatSalaElegirDestino(carriles, elegido = null, falta = true) {}
+        ChatSalaElegirDestino(carriles, elegido = 12, falta = false) {}
         val g = ChatGuardiaPendiente(
             "Te quedan $4,500 más IVA",
             null,

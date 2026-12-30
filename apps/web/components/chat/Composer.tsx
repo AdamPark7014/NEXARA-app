@@ -31,6 +31,8 @@ type Props = {
   onVideo?: () => void;
   sendDisabled: boolean;
   sendLabel: string;
+  /** En una sala con cliente: a quién le llega, escrito en el botón de enviar. */
+  destino?: string | null;
   emojiOpen: boolean;
   onToggleEmoji: () => void;
   onCloseEmoji: () => void;
@@ -73,6 +75,7 @@ export default function Composer({
   onVideo,
   sendDisabled,
   sendLabel,
+  destino,
   emojiOpen,
   onToggleEmoji,
   onCloseEmoji,
@@ -311,12 +314,13 @@ export default function Composer({
         <span className={styles.composerHint}>{hint}</span>
         <button
           type="button"
-          className={`${styles.sendBtn} ${styles.tipLeft} ${styles.tipUp}`}
-          aria-label={sendLabel}
+          className={`${styles.sendBtn} ${destino ? styles.sendBtnDestino : ""} ${styles.tipLeft} ${styles.tipUp}`}
+          aria-label={destino ? `${destino}: ${sendLabel}` : sendLabel}
           data-tip={sendLabel}
           disabled={sendDisabled}
           onClick={onSend}
         >
+          {destino ? <span>{destino}</span> : null}
           <ChatIcon name="send" size={16} />
         </button>
       </div>

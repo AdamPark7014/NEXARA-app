@@ -1,6 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.chat
 
 import mx.nexara.mobile.nativeapp.data.api.ChatCarrilDto
+import mx.nexara.mobile.nativeapp.data.api.ChatChannelDto
 import mx.nexara.mobile.nativeapp.data.api.ChatMessageDto
 import mx.nexara.mobile.nativeapp.data.api.ChatMotivoGuardiaDto
 import org.junit.Assert.assertEquals
@@ -26,8 +27,8 @@ class ChatSalaTest {
     }
 
     @Test
-    fun `al abrir se escribe en cliente directo`() {
-        assertEquals(10L, ChatSala.carrilInicial(listOf(campo, suc, cliente)))
+    fun `la sala abre en todo o en su unico carril`() {
+        assertNull(ChatSala.carrilInicial(listOf(campo, suc, cliente)))
         assertEquals(12L, ChatSala.carrilInicial(listOf(campo)))
         assertNull(ChatSala.carrilInicial(emptyList()))
     }
@@ -40,11 +41,37 @@ class ChatSalaTest {
     }
 
     @Test
-    fun `con todo elegido se escribe en el carril inicial`() {
+    fun `en todo no hay destino por omision y nunca cae solo en el del cliente`() {
         val carriles = listOf(cliente, suc, campo)
-        assertEquals(10L, ChatSala.carrilDeEnvio(carriles, null)?.id)
-        assertEquals(12L, ChatSala.carrilDeEnvio(carriles, 12)?.id)
+        assertNull(ChatSala.carrilDeEnvio(carriles, null))
+        assertNull(ChatSala.carrilDeEnvio(carriles.reversed(), null))
+        assertNull(ChatSala.carrilDeEnvio(carriles, 99))
         assertNull(ChatSala.carrilDeEnvio(emptyList(), null))
+        assertEquals(12L, ChatSala.carrilDeEnvio(carriles, null, 12)?.id)
+        assertEquals(10L, ChatSala.carrilDeEnvio(carriles, 10)?.id)
+        assertEquals(12L, ChatSala.carrilDeEnvio(carriles, 12, 10)?.id)
+        assertEquals(12L, ChatSala.carrilDeEnvio(listOf(campo), null)?.id)
+    }
+
+    @Test
+    fun `al cliente se elige en cada mensaje y al equipo se queda`() {
+        assertNull(ChatSala.elegidoTrasEnviar(cliente))
+        assertNull(ChatSala.elegidoTrasEnviar(suc))
+        assertEquals(12L, ChatSala.elegidoTrasEnviar(campo))
+        assertEquals("Al cliente", ChatSala.destinoDelBoton(suc))
+        assertEquals("Al equipo", ChatSala.destinoDelBoton(campo))
+    }
+
+    @Test
+    fun `una respuesta va al carril de lo que contesta`() {
+        val interno = ChatMessageDto(id = 1, audienciaId = 12)
+        val s = ChatUiState(selectedChannel = ChatChannelDto(id = 7, slug = "servicio-7"), carriles = listOf(cliente, campo), messages = listOf(interno, ChatMessageDto(id = 2, audienciaId = 10)))
+        assertTrue(s.sinDestino)
+        assertEquals(12L, s.carrilDeRespuesta(1)?.id)
+        assertEquals(10L, s.carrilDeRespuesta(2)?.id)
+        assertEquals(12L, s.copy(messages = emptyList(), threadRoot = interno).carrilDeRespuesta(1)?.id)
+        assertFalse(s.copy(destinoElegido = 12).sinDestino)
+        assertFalse(s.copy(selectedChannel = ChatChannelDto(id = 1, slug = "general")).sinDestino)
     }
 
     @Test

@@ -59,10 +59,10 @@ import { esNotaDeVoz, horaMensaje, type FiltroLista } from "./chat/chat-visual";
 import AsistentePanel, { type ItemAsistente } from "./chat/AsistentePanel";
 import AsistenteChat from "./chat/AsistenteChat";
 import MesaClientes from "./chat/MesaClientes";
-import SalaCarriles, { DondeEscribes, LugarDeCarriles, LugarDeDonde } from "./chat/SalaCarriles";
+import SalaCarriles, { DondeEscribes, ElegirDestino, LugarDeCarriles, LugarDeDonde } from "./chat/SalaCarriles";
 import { toast } from "@/components/Toast";
 import PasarCarrilDialog from "@/components/chat/PasarCarrilDialog";
-import { carrilInicial, esSalaConCarriles, mensajesDelCarril, type Carril, type MotivoGuardia } from "@/lib/sala-cliente";
+import { carrilDeDestino, carrilInicial, elegidoTrasEnviar, esSalaConCarriles, mensajesDelCarril, destinoDelBoton, type Carril, type MotivoGuardia } from "@/lib/sala-cliente";
 import { esMesaDeClientes } from "@/lib/mesa-clientes";
 import Presencia from "@/components/asistente/Presencia";
 import { ID_ASISTENTE, MENCION_ASISTENTE, estadoAsistente, preguntarAsistente, type EstadoAsistenteChat } from "@/lib/asistente-chat-api";
@@ -121,6 +121,13 @@ export default function WorkspaceChat({
   // Canal cuyos carriles ya contestaron: mientras tanto se aparta su lugar para que los mensajes no brinquen.
   const [carrilesDe, setCarrilesDe] = useState<number | null>(null);
   const [carril, setCarril] = useState<number | null>(null);
+  // En «Todo» no hay destino por omisión: la persona lo elige y, sin él, no sale nada.
+  const [destinoElegido, setDestinoElegido] = useState<number | null>(null);
+  const [faltaDestino, setFaltaDestino] = useState(false);
+  const elegirDestino = useCallback((id: number | null) => {
+    setDestinoElegido(id);
+    setFaltaDestino(false);
+  }, []);
   const [porPasar, setPorPasar] = useState<Message | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [hasMore, setHasMore] = useState(false);
@@ -285,12 +292,19 @@ export default function WorkspaceChat({
   }, []);
 
   const visibles = useMemo(() => (esSala ? mensajesDelCarril(messages, carril) : messages), [esSala, messages, carril]);
-  const carrilDeEnvio = useMemo(() => {
-    if (!esSala || !carriles.length) return null;
-    const id = carril ?? carrilInicial(carriles);
-    return carriles.find((c) => c.id === id) ?? null;
-  }, [esSala, carriles, carril]);
+  const carrilDeEnvio = useMemo(
+    () => (esSala ? carrilDeDestino(carriles, carril, destinoElegido) : null),
+    [esSala, carriles, carril, destinoElegido],
+  );
+  const sinDestino = esSala && carriles.length > 0 && !carrilDeEnvio;
+  /** El carril de lo que se contesta: la respuesta siempre va a ese. */
+  const carrilDeRespuesta = (parentId: number) => {
+    const padre = threadRoot?.id === parentId ? threadRoot : messages.find((m) => m.id === parentId);
+    return (esSala && carriles.find((c) => c.id === padre?.audienciaId)) || null;
+  };
   const salaCanalId = esSala ? detail?.id ?? null : null;
+  // Otra sala u otra pestaña: lo elegido en «Todo» no se arrastra.
+  useEffect(() => elegirDestino(null), [activeId, salaCanalId, carril, elegirDestino]);
   useEffect(() => {
     if (salaCanalId == null) {
       setCarriles([]);
@@ -1329,8 +1343,13 @@ export default function WorkspaceChat({
     const text = (suelto ? bodyOverride ?? "" : parentId ? threadDraft : draft).trim();
     const att = medio ?? (suelto ? null : parentId ? threadAttachment : attachment);
     if (!text && !att) return false;
-    // Sala del cliente: un mensaje nuevo cae en el carril elegido (una respuesta hereda el de su padre en la API).
-    const carrilEnvio = esSala && !parentId ? carrilDeEnvio : null;
+    // Sala del cliente: un mensaje nuevo cae en el carril elegido; una respuesta hereda el del mensaje que contesta (API).
+    const carrilEnvio = parentId ? carrilDeRespuesta(parentId) : carrilDeEnvio;
+    if (!parentId && cargandoCarriles) return false;
+    if (!parentId && sinDestino) {
+      setFaltaDestino(true);
+      return false;
+    }
     if (carrilEnvio?.externa && !confirmado && text) {
       let motivos: MotivoGuardia[] = [];
       try {
@@ -1398,6 +1417,7 @@ export default function WorkspaceChat({
         }
         setAttachment(null);
       }
+      if (esSala) elegirDestino(elegidoTrasEnviar(carrilEnvio));
       arroba.cerrar();
       setMessages((prev) => [...prev, optimistic]);
       nearBottomRef.current = true;
@@ -1408,7 +1428,7 @@ export default function WorkspaceChat({
         body: JSON.stringify({
           body: text,
           parentId: parentId ?? null,
-          ...(carrilEnvio ? { audienciaId: carrilEnvio.id } : {}),
+          ...(carrilEnvio && !parentId ? { audienciaId: carrilEnvio.id } : {}),
           ...(confirmado ? { confirmarGuardia: true } : {}),
           attachmentUrl: att?.url ?? null,
           attachmentName: att?.name ?? null,
@@ -2353,7 +2373,11 @@ export default function WorkspaceChat({
                         onCerrar={() => setAsistente((prev) => prev.filter((it) => it.canalId !== activeId))}
                         onAbrirDm={(userId) => void openDm(userId)}
                       />
-                      {cargandoCarriles ? <LugarDeDonde /> : esSala ? <DondeEscribes carril={carrilDeEnvio} todo={carril == null} /> : null}
+                      {cargandoCarriles ? <LugarDeDonde /> : esSala && carril == null && carriles.length > 1 ? (
+                        <ElegirDestino carriles={carriles} elegido={destinoElegido} falta={faltaDestino} onElegir={elegirDestino} />
+                      ) : esSala ? (
+                        <DondeEscribes carril={carrilDeEnvio} />
+                      ) : null}
                       <Composer
                         variant="main"
                         textareaRef={composerRef}
@@ -2377,9 +2401,10 @@ export default function WorkspaceChat({
                             void send(null, undefined, false, stickerComoAdjunto(s));
                           },
                         }}
-                        onVideo={puedeGrabar ? () => setGrabarPara({ parentId: null }) : undefined}
-                        sendDisabled={sending || uploading || (!draft.trim() && !attachment)}
-                        sendLabel="Enviar"
+                        onVideo={puedeGrabar ? () => (sinDestino ? setFaltaDestino(true) : setGrabarPara({ parentId: null })) : undefined}
+                        sendDisabled={sending || uploading || cargandoCarriles || (!draft.trim() && !attachment)}
+                        sendLabel={carrilDeEnvio ? `Enviar a «${carrilDeEnvio.nombre}»` : "Enviar"}
+                        destino={destinoDelBoton(carrilDeEnvio)}
                         emojiOpen={composerEmojiFor === "main"}
                         onToggleEmoji={() => setComposerEmojiFor((cur) => (cur === "main" ? null : "main"))}
                         onCloseEmoji={() => setComposerEmojiFor(null)}
@@ -2408,6 +2433,8 @@ export default function WorkspaceChat({
                     ctx={listCtx}
                     onClose={closeSidePanel}
                     composer={
+                      <>
+                      <DondeEscribes carril={carrilDeRespuesta(threadRoot.id)} />
                       <Composer
                         variant="thread"
                         textareaRef={threadComposerRef}
@@ -2437,6 +2464,7 @@ export default function WorkspaceChat({
                         onVideo={puedeGrabar ? () => setGrabarPara({ parentId: threadRoot.id }) : undefined}
                         sendDisabled={sending || uploading || (!threadDraft.trim() && !threadAttachment)}
                         sendLabel="Responder"
+                        destino={destinoDelBoton(carrilDeRespuesta(threadRoot.id))}
                         emojiOpen={composerEmojiFor === "thread"}
                         onToggleEmoji={() => setComposerEmojiFor((cur) => (cur === "thread" ? null : "thread"))}
                         onCloseEmoji={() => setComposerEmojiFor(null)}
@@ -2446,6 +2474,7 @@ export default function WorkspaceChat({
                         menu={arrobaHilo.menu}
                         hint="Respuesta al hilo"
                       />
+                      </>
                     }
                   />
                 ) : (

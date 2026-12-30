@@ -179,6 +179,10 @@ final class ChatStore: ObservableObject {
     @Published private(set) var carriles: [ChatCarril] = []
     /// Carril elegido; `nil` = «Todo».
     @Published var carrilActivo: Int64?
+    /// Leyendo «Todo»: a quién eligió mandar la persona; `nil` = todavía no elige.
+    @Published private(set) var destinoElegido: Int64?
+    /// Se intentó enviar sin elegir a quién le llega.
+    @Published private(set) var faltaDestino = false
     /// Un envío que el guardia detuvo, esperando «Enviar así».
     @Published var guardiaPendiente: ChatGuardiaPendiente?
     @Published private(set) var uploading = false
@@ -335,11 +339,50 @@ final class ChatStore: ObservableObject {
     /// Sala de un cliente de servicio (`servicio-<id>`).
     var esSala: Bool { ChatSalaRules.esSala(channelSlug) }
 
-    /// Donde cae un mensaje nuevo: el carril elegido o, con «Todo», el inicial.
+    /// A quién le llega un mensaje nuevo (`nil` fuera de una sala o si falta elegir).
     var carrilDeEnvio: ChatCarril? {
-        guard esSala, !carriles.isEmpty else { return nil }
-        let id = carrilActivo ?? ChatSalaRules.carrilInicial(carriles)
-        return carriles.first(where: { $0.id == id })
+        guard esSala else { return nil }
+        return ChatSalaRules.carrilDeEnvio(carriles, activo: carrilActivo, elegido: destinoElegido)
+    }
+
+    /// Sala en «Todo» sin destino elegido: un mensaje nuevo no sale.
+    var sinDestino: Bool { esSala && !carriles.isEmpty && carrilDeEnvio == nil }
+
+    /// El carril de lo que se contesta: la respuesta siempre va a ese.
+    func carrilDeRespuesta(_ padreId: Int64) -> ChatCarril? {
+        guard esSala else { return nil }
+        let padre = [threadRoot, replyTo].compactMap { $0 }.first(where: { $0.id == padreId }) ?? messages.first(where: { $0.id == padreId })
+        guard let audiencia = padre?.audienciaId else { return nil }
+        return carriles.first(where: { $0.id == audiencia })
+    }
+
+    /// Otra pestaña: lo elegido en «Todo» no se arrastra.
+    func cambiarCarril(_ id: Int64?) {
+        carrilActivo = id
+        elegirDestino(nil)
+    }
+
+    func elegirDestino(_ id: Int64?) {
+        destinoElegido = id
+        faltaDestino = false
+    }
+
+    func avisarFaltaDestino() {
+        faltaDestino = true
+        NxHaptics.tick()
+    }
+
+    /// El destino de un mensaje nuevo que ya va en camino: al cliente se vuelve a elegir en el siguiente.
+    private func soltarDestino(_ destino: ChatCarril?) {
+        elegirDestino(ChatSalaRules.elegidoTrasEnviar(destino))
+    }
+
+    /// La pantalla ya lo detiene antes; aquí se asegura que nada nuevo salga sin destino.
+    private func detenerSinDestino(padre: Int64?) -> Bool {
+        guard padre == nil, sinDestino else { return false }
+        faltaDestino = true
+        avisoCorto = ChatSalaRules.faltaDestino
+        return true
     }
 
     /// Leyendo «Todo», el carril del mensaje (para su etiqueta); con un carril elegido ya se sabe cuál es.
@@ -538,6 +581,7 @@ final class ChatStore: ObservableObject {
         channelActionError = nil
         carriles = []
         carrilActivo = nil
+        elegirDestino(nil)
         guardiaPendiente = nil
         verInfo = false
         mencionables = []
@@ -876,7 +920,9 @@ final class ChatStore: ObservableObject {
         guard !clean.isEmpty else { return false }
         let effectiveParent = parentId ?? threadRoot?.id ?? replyTo?.id
         // Sala del cliente: un mensaje nuevo cae en el carril elegido; una respuesta hereda el de su padre (API).
-        let carril = effectiveParent == nil ? carrilDeEnvio : nil
+        guard !detenerSinDestino(padre: effectiveParent) else { return false }
+        let carril: ChatCarril?
+        if let effectiveParent { carril = carrilDeRespuesta(effectiveParent) } else { carril = carrilDeEnvio }
         if let carril, carril.externa, !confirmado,
            let motivos = try? await ChatRepository.shared.guardiaCliente(texto: clean), !motivos.isEmpty {
             // Si la revisión previa falla, la API igual la hace al enviar y lo detiene.
@@ -894,10 +940,12 @@ final class ChatStore: ObservableObject {
             return true
         }
         sending = true
+        let audiencia = effectiveParent == nil ? carril?.id : nil
+        if effectiveParent == nil { soltarDestino(carril) }
         do {
             let msg = try await ChatRepository.shared.postMessage(
                 channelId: channel.id, body: clean, parentId: effectiveParent,
-                audienciaId: carril?.id, confirmarGuardia: confirmado
+                audienciaId: audiencia, confirmarGuardia: confirmado
             )
             if msg.id <= 0 {
                 // Sin señal: `ApiClient` lo guardó en la cola y lo manda al volver la conexión. Se ve en la
@@ -905,7 +953,7 @@ final class ChatStore: ObservableObject {
                 agregarPendiente(ChatPendiente(
                     id: UUID(), channelId: channel.id, parentId: effectiveParent, tipo: .texto, texto: clean,
                     archivo: nil, nombreArchivo: "", duracionMs: 0, estado: .enCola, creadoEn: NxClock.now,
-                    audienciaId: carril?.id
+                    audienciaId: audiencia
                 ))
                 replyTo = nil
                 sending = false
@@ -973,7 +1021,17 @@ final class ChatStore: ObservableObject {
             creadoEn: NxClock.now,
             audienciaId: (threadRoot?.id ?? replyTo?.id) == nil ? carrilDeEnvio?.id : nil
         )
+        mandarGrabacion(pendiente)
+    }
+
+    /// Si se pasó a «Todo» mientras grababa, la grabación espera en la conversación a que elija a quién le llega.
+    private func mandarGrabacion(_ pendiente: ChatPendiente) {
         agregarPendiente(pendiente)
+        if detenerSinDestino(padre: pendiente.parentId) {
+            actualizarPendiente(pendiente.id) { $0.estado = .fallo(ChatSalaRules.faltaDestino) }
+            return
+        }
+        if pendiente.parentId == nil { soltarDestino(carrilDeEnvio) }
         replyTo = nil
         Task { await subirNota(pendiente.id) }
     }
@@ -995,9 +1053,7 @@ final class ChatStore: ObservableObject {
             creadoEn: NxClock.now,
             audienciaId: padre == nil ? carrilDeEnvio?.id : nil
         )
-        agregarPendiente(pendiente)
-        replyTo = nil
-        Task { await subirNota(pendiente.id) }
+        mandarGrabacion(pendiente)
     }
 
     // MARK: Stickers
@@ -1055,6 +1111,9 @@ final class ChatStore: ObservableObject {
     func enviarSticker(_ sticker: ChatStickerPropio) async {
         guard let channel = selectedChannel else { return }
         let padre = threadRoot?.id ?? replyTo?.id
+        guard !detenerSinDestino(padre: padre) else { return }
+        let destino = padre == nil ? carrilDeEnvio : nil
+        if padre == nil { soltarDestino(destino) }
         do {
             let msg = try await ChatRepository.shared.postMessage(
                 channelId: channel.id,
@@ -1062,7 +1121,7 @@ final class ChatStore: ObservableObject {
                 parentId: padre,
                 attachmentUrl: sticker.url,
                 attachmentName: ChatMedios.nombreSticker,
-                audienciaId: padre == nil ? carrilDeEnvio?.id : nil
+                audienciaId: destino?.id
             )
             replyTo = nil
             applySent(msg, parentId: padre)
@@ -1075,6 +1134,11 @@ final class ChatStore: ObservableObject {
     /// Reintenta lo que quedó con error (o esperando señal).
     func reintentarPendiente(_ id: UUID) {
         guard let pendiente = pendientes.first(where: { $0.id == id }) else { return }
+        if pendiente.estado == .fallo(ChatSalaRules.faltaDestino) {
+            guard selectedChannel?.id == pendiente.channelId, let destino = carrilDeEnvio else { return avisarFaltaDestino() }
+            actualizarPendiente(id) { $0.audienciaId = destino.id }
+            soltarDestino(destino)
+        }
         actualizarPendiente(id) { $0.estado = .enviando }
         switch pendiente.tipo {
         case .nota, .video:
@@ -1163,7 +1227,8 @@ final class ChatStore: ObservableObject {
 
     /// Reintenta las notas que esperaban señal.
     func reintentarNotasPendientes() {
-        for item in pendientes where item.tipo != .texto {
+        // La que espera a que se elija a quién le llega no sale sola.
+        for item in pendientes where item.tipo != .texto && item.estado != .fallo(ChatSalaRules.faltaDestino) {
             if case .fallo = item.estado { reintentarPendiente(item.id) }
         }
     }
@@ -1181,6 +1246,10 @@ final class ChatStore: ObservableObject {
     func uploadAndSend(data: Data, fileName: String, mimeType: String, text: String, parentId: Int64? = nil) async -> Bool {
         guard let channel = selectedChannel else { return false }
         let effectiveParent = parentId ?? threadRoot?.id ?? replyTo?.id
+        guard !detenerSinDestino(padre: effectiveParent) else { return false }
+        // El destino se fija antes de subir: cambiar de pestaña mientras sube no lo manda a otro lado.
+        let destino = effectiveParent == nil ? carrilDeEnvio : nil
+        if effectiveParent == nil { soltarDestino(destino) }
         uploading = true
         messagesError = nil
         do {
@@ -1191,7 +1260,7 @@ final class ChatStore: ObservableObject {
                 parentId: effectiveParent,
                 attachmentUrl: upload.url,
                 attachmentName: upload.name,
-                audienciaId: effectiveParent == nil ? carrilDeEnvio?.id : nil
+                audienciaId: destino?.id
             )
             applySent(msg, parentId: effectiveParent)
             uploading = false
