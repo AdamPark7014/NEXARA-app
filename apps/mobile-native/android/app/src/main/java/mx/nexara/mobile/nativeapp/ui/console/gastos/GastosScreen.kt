@@ -525,6 +525,9 @@ internal fun FilaDeGasto(
                         Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = NxTheme.colors.dangerText, modifier = Modifier.size(14.dp))
                         Text("Sin comprobante", style = MaterialTheme.typography.labelMedium, color = NxTheme.colors.dangerText)
                     }
+                } else if (accion == "Aprobar") {
+                    // Lo mismo que Aprobaciones dice del mismo gasto: se puede ver la foto antes de firmar.
+                    Text("Ver comprobante o rechazar", style = MaterialTheme.typography.bodySmall, color = NxTheme.colors.brandText)
                 }
             }
 

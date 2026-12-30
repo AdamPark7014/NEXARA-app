@@ -414,7 +414,7 @@ export function sugerenciaDeTimbrar(faltantes: number[]): Sugerencia | null {
   const detalle = incompletas.length === 0
     ? `${cuantas === 1 ? 'Está completa y no tiene' : 'Están completas y no tienen'} folio fiscal.`
     : cuantas === 1
-      ? `Antes hay que completarla: ${incompletas[0] === 1 ? 'le falta 1 dato' : `le faltan ${incompletas[0]} datos`}.`
+      ? `Antes hay que completarla: le faltan datos para timbrarla.`
       : incompletas.length === cuantas
         ? 'Antes hay que completarlas: a todas les faltan datos.'
         : `A ${incompletas.length} ${incompletas.length === 1 ? 'le faltan' : 'les faltan'} datos.`;
