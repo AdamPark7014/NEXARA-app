@@ -4,15 +4,12 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 18 sin leer
-18
+Notificaciones, 7 sin leer
+7
 Mi perfil
 FL
-Martes 29 de diciembre
-Buenas tardes, Fernando
-8 / 8 con entrada
-8 / 8
-con entrada
+Miércoles 30 de diciembre
+Buenas noches, Fernando
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1, en obra, 0, por cerrar, 0, en riesgo
 Proyectos
@@ -43,16 +40,16 @@ clientes finales
 ventas abiertas
 0
 prospectos
-Operativo, Tareas internas, traslados y lo administrativo, 4 tareas, 0 traslados, 0 van tarde
-Operativo, Tareas internas, traslados y lo administrativo, 4, tareas, 0, traslados, 0, van tarde
+Operativo, Tareas internas, traslados y lo administrativo, 4 tareas, 0 traslados, 1 va tarde
+Operativo, Tareas internas, traslados y lo administrativo, 4, tareas, 0, traslados, 1, va tarde
 Operativo
 Tareas internas, traslados y lo administrativo
 4
 tareas
 0
 traslados
-0
-van tarde
+1
+va tarde
 Módulos
 Actividades
 Actividades
@@ -94,10 +91,10 @@ Viáticos
 Viáticos
 Dinero para salir
 Ahora · Por iniciar, Plan de trabajo de mañana, Evidencia 0 de 4, En tiempo
-Por empezar · en tiempo, Plan de trabajo de mañana, Entrega hoy 18:59
+Por empezar · en tiempo, Plan de trabajo de mañana, Entrega hoy 02:35
 Por empezar · en tiempo
 Plan de trabajo de mañana
-Entrega hoy 18:59
+Entrega hoy 02:35
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
@@ -114,20 +111,20 @@ Pedir material
 Pedir material
 Tu equipo en el mapa
 Ver a todos
-Mapa del equipo: 6 en jornada
-6 en jornada · tu equipo, 6, al día
-6
-6 en jornada · tu equipo
-6
-al día
+Mapa del equipo: 0 en jornada
+Nadie en jornada ahora, Aparecen aquí al registrar su entrada
+Nadie en jornada ahora
+Aparecen aquí al registrar su entrada
 Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 15:59
-GPS activo
-32 min
+En jornada desde 23:35
+GPS apagado
+30 min
 hoy
+Activar ubicación
+Activar ubicación
 Comida
 Comida
 Terminar jornada

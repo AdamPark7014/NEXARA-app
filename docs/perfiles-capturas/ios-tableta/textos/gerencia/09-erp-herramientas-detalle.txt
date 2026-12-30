@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 20 sin leer
-20
+Notificaciones, 5 sin leer
+5
 Mi perfil
 AV
 Herramientas
@@ -14,8 +14,6 @@ Detalle de actividad
 Canalizar el pasillo B
 En curso
 Obra · Folio AN-0003
-Acciones de la actividad
-Acciones
 Detalle
 Evidencias
 Historial
@@ -25,19 +23,16 @@ Cómo llegar
 Contacto en sitio
 Correo
 Correo
-Tiempo, en curso. 15 min de 1 h planeadas: dentro de lo planeado
-15 min
+Tiempo, en curso. 14 min de 1 h planeadas: dentro de lo planeado
+14 min
 En curso
 de 1 h planeadas
 dentro de lo planeado
 Estándar: 8 h · lleva el 3 % del estándar
 Tope: 1 h 15 min (plan + 25 %)
-Entrega, Antes de 17:59
+Entrega, 30 dic
 Entrega
-Antes de 17:59
-Herramientas a ocupar
-Nadie ha dicho qué hay que llevar.
-Definir herramientas
+30 dic
 Datos de la actividad
 Editar
 Qué hay que hacer
@@ -66,44 +61,8 @@ Total, $480.00
 Total
 $480.00
 La mano de obra y el margen aparecen cuando la nómina y la factura pasen por el sistema.
-Asignar a esta actividad
-Queda apartado para la persona; al terminar, comprueba su uso.
-Asignar vehículo
-Vehículo
-Asignar viático
-Viático
-Asignar herramienta
-Herramienta
-Asignar material
-Material
-Ya asignado
-Comida del equipo, Marco Ruiz · $480.00, Estado: Por autorizar
-Comida del equipo
-Marco Ruiz · $480.00
-Por autorizar
-Ponchadora de red
-Marco Ruiz
-Apartada
-Tubo conduit 3/4 × 12
-Marco Ruiz
-Apartado
 Documentos
 Opcional: PowerPoint, Excel, Word o PDF
-Aún no hay archivos
 Adjuntar archivo
 Adjuntar archivo
 Evidencias del equipo
-En curso
-Aprobadas 0 de 1
-Diego Santillán › Marco Ruiz
-Marco Ruiz
-En curso
-Sin fotos aún
-0 %
-Ver fotos, PDF y formularios
-Incidencias · 0
-Registrar incidencia
-Registrar incidencia
-Recomendaciones · 0
-Registrar recomendación
-Registrar recomendación

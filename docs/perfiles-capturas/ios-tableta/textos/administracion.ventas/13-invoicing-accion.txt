@@ -16,7 +16,8 @@ Vence: 28 ene 2027
 Vence
 Cómo se paga
 Pago en una sola exhibición
-Pago en parcialidades
+Pago en parcialidades o diferido
+Vence después del mes de la factura. Si te van a pagar hasta entonces, elige «Pago en parcialidades o diferido».
 Forma de pago
 Transferencia
 Efectivo

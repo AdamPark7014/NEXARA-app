@@ -3,16 +3,16 @@ Tu salida
 Cancelar
 Buscando ubicación…
 Buscando ubicación…
-Entrada, 15:57
+Entrada, 22:59
 Entrada
-15:57
-Salida, 16:26
+22:59
+Salida, 23:26
 Salida
-16:26
-Trabajadas, 0:29 h
+23:26
+Trabajadas, 0:26 h
 Trabajadas
-0:29 h
-Es tu salida del día. Tu actividad sigue abierta.
-Si sigues: se detiene el reloj de AN-0009; además, AN-0011 y AN-0009 quedan «No cumplida» porque vencen hoy y no las has entregado.
+0:26 h
+Es tu salida del día. Tus actividades siguen abiertas.
+Si sigues: se detiene el reloj de «Cotizar accesos del Colegio Montebello»; además, «Cotización Accesos del Plantel Norte de Colegio…» queda «No cumplida» porque vence hoy y no la has entregado.
 Salir sin terminarla
 Terminar la actividad

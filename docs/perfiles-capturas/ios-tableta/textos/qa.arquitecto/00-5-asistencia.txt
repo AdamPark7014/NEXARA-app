@@ -11,63 +11,15 @@ Mi perfil
 JL
 Asistencia
 Asistencia
-Mía
-Equipo
+Hoy
+Semana
 Comidas
-Horarios
-Guardias
-Festivos
+Horario
 Ver otro día
-Con entrada, 8
-8, con entrada
-8
-con entrada
-Sin entrada, 0
-0, sin entrada
-0
-sin entrada
-En comida, 0
-0, en comida
-0
-en comida
-En jornada
-Ana Solís, Entrada 15:59 · Fuera de sitio · 8.4 km, 47 min
-AS
-Ana Solís
-Entrada 15:59 · Fuera de sitio · 8.4 km
-47 min
-Diego Santillán, Entrada 15:59 · Fuera de sitio · 8.4 km, 47 min
-DS
-Diego Santillán
-Entrada 15:59 · Fuera de sitio · 8.4 km
-47 min
-Elena Castro, Entrada 15:59 · Fuera de sitio · 8.4 km, 47 min
-EC
-Elena Castro
-Entrada 15:59 · Fuera de sitio · 8.4 km
-47 min
-Fernando Lara, Entrada 15:59 · Fuera de sitio · 8.4 km, 47 min
-FL
-Fernando Lara
-Entrada 15:59 · Fuera de sitio · 8.4 km
-47 min
-Hugo Paredes, Entrada 15:59 · Fuera de sitio · 8.4 km, 47 min
-HP
-Hugo Paredes
-Entrada 15:59 · Fuera de sitio · 8.4 km
-47 min
-Marco Ruiz, Entrada 15:59 · Fuera de sitio · 8.4 km, 47 min
-MR
-Marco Ruiz
-Entrada 15:59 · Fuera de sitio · 8.4 km
-47 min
-Pablo Nieto, Entrada 15:59 · Fuera de sitio · 8.4 km, 47 min
-PN
-Pablo Nieto
-Entrada 15:59 · Fuera de sitio · 8.4 km
-47 min
-Sofía Vega, Entrada 15:59 · Fuera de sitio · 8.4 km, 47 min
-SV
-Sofía Vega
-Entrada 15:59 · Fuera de sitio · 8.4 km
-47 min
+Jornada en curso
+Desde las 23:29 · 45 min
+Terminar jornada
+No puedo iniciar una actividad: dejar motivo
+No puedo iniciar una actividad: dejar motivo
+Corregir mi jornada
+Corregir mi jornada

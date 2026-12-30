@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 14 sin leer
-14
+Notificaciones, 7 sin leer
+7
 Mi perfil
 DS
 Módulos
@@ -17,10 +17,11 @@ Revisión
 Sin daños por revisar
 Prestados y apartados
 Asignar
-Nissan NP300 blanca, Ana Solís · sale hoy, 16:05, Estado: Por recoger
+Nissan NP300 blanca, Ana Solís · debía salir ayer, 23:41, Estado: Sin recoger
 Nissan NP300 blanca
-Ana Solís · sale hoy, 16:05
-Por recoger
+Ana Solís · debía salir ayer, 23:41
+Sin recoger
+Toda la flotilla
 Mantenimiento y papeles, Servicios, seguro, verificación y datos de la unidad
 Mantenimiento y papeles
 Servicios, seguro, verificación y datos de la unidad
@@ -30,13 +31,14 @@ Toyota Hilux gris, TPD-52-31
 Toyota Hilux gris
 TPD-52-31
 Pedidas, sin autorizar · 1
-Chevrolet Tornado, TSK-77-20, Estado: Ya la pidieron
+Chevrolet Tornado, TSK-77-20, Otra persona la pidió: de ayer, 23:41 a hoy, 04:35 · sin autorizar, Estado: Ya la pidieron
 Chevrolet Tornado
 TSK-77-20
+Otra persona la pidió: de ayer, 23:41 a hoy, 04:35 · sin autorizar
 Ya la pidieron
 Nissan NP300 blanca
 Cerrar
-Ana Solís · sale hoy, 16:05
+Ana Solís · debía salir ayer, 23:41
 TRB-41-08 · Cámaras Plantel Norte
 Escribir
 Escribir

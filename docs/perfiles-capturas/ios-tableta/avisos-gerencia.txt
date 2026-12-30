@@ -1,9 +1,8 @@
-finanzas: Inicio de tableta no trae resumen
-finanzas: la app no quedó al frente en modulos-kpis-equipo
-gerencia: Inicio de tableta no trae resumen
-qa.arquitecto: Inicio de tableta no trae resumen
-qa.diseno: Inicio de tableta no trae resumen
-qa.soporte: Inicio de tableta no trae resumen
+
+
+
+
+
 
 Lo que tardó más de 3 segundos:
 
@@ -77,16 +76,16 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-  25 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general
-  14 403 GET /api/gps/team · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/gps/team
-  14 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
-  13 403 GET /api/gps/team · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/gps/team
-  12 403 GET /api/gps/team · usuario 24 · La ubicación del equipo la ven dirección, Recursos Humanos y el jefe de cada quien
-   2 403 GET /api/me/activities/3/herramientas · usuario 1 · Esta actividad no está asignada a ti
+  23 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general
+  15 403 GET /api/gps/team · usuario 24 · No tienes permisos para esta acción
+  12 403 GET /api/gps/team · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/gps/team
+  12 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
+  11 403 GET /api/gps/team · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/gps/team
    1 503 GET /api/health · usuario - · Internal server error
    1 403 GET /api/workflow/delegaciones/mias · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/workflow/delegaciones/mias
    1 403 GET /api/workflow/delegaciones/mias · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/workflow/delegaciones/mias
    1 403 GET /api/workflow/delegaciones/mias · usuario 24 · Tu rol (arquitecto) no puede acceder a GET /api/workflow/delegaciones/mias
    1 403 GET /api/stock/por-recibir · usuario 24 · No tienes permisos para esta acción
+   1 403 GET /api/stock/por-recibir · usuario 23 · No tienes permisos para esta acción
+   1 403 GET /api/me/activities/3/herramientas · usuario 1 · Esta actividad no está asignada a ti
    1 403 GET /api/me/activities/1/herramientas · usuario 1 · Esta actividad no está asignada a ti
-   1 403 GET /api/attendance/correccion/bitacora?userId=*&fecha=* · usuario 24 · Solo su jefe, dirección o Recursos Humanos pueden verlo

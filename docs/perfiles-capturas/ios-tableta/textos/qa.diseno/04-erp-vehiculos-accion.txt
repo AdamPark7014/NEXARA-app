@@ -4,11 +4,11 @@ Cancelar
 Vehículo: Elige el vehículo
 Vehículo
 Actividad
-Lámina de accesos para el cliente, Colegio Montebello · mar 29 dic · AN-0008
+Lámina de accesos para el cliente, Colegio Montebello · mié 30 dic · AN-0008
 Lámina de accesos para el cliente
-Colegio Montebello · mar 29 dic · AN-0008
-Sale: 29 dic, 17:30
-29 dic, 17:30
+Colegio Montebello · mié 30 dic · AN-0008
+Sale: 30 dic, 01:00
+30 dic, 01:00
 Sale
 Regresa: 30 dic, 18:00
 30 dic, 18:00

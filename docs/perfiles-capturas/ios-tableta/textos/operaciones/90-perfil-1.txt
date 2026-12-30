@@ -6,7 +6,7 @@ Diego Santillán
 Encargado de proyectos
 Operaciones
 Cambiar foto
-En jornada · 15:59
+En jornada · 23:35
 Mis números
 Mes anterior
 Mes: diciembre
@@ -17,13 +17,13 @@ de 176 h del mes
 —
 puntualidad
 0 de 1 día · 19 sin checar
-0
+—
 actividades
-con plazo este mes
+aún sin entregas que medir
 Lo mío
-Asistencia y horas. 19 min esta semana
+Asistencia y horas. 18 min esta semana
 Asistencia y horas
-19 min esta semana
+18 min esta semana
 Mis viáticos. Pide y comprueba tus gastos
 Mis viáticos
 Pide y comprueba tus gastos
@@ -50,7 +50,7 @@ Contacto, datos personales y trabajo
 Tu semana
 —
 L
-19 min
+18 min
 M
 —
 M
@@ -58,7 +58,7 @@ M
 J
 —
 V
-19 min esta semana
+18 min esta semana
 Lo que puedes hacer, Según tu puesto en la empresa
 Lo que puedes hacer
 Según tu puesto en la empresa

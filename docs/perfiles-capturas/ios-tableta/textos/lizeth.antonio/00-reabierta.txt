@@ -9,7 +9,7 @@ Notificaciones, 2 sin leer
 Mi perfil
 CI
 Martes 29 de diciembre
-Buenas tardes, Carmen
+Buenas noches, Carmen
 Módulos
 Actividades
 Actividades
@@ -27,12 +27,20 @@ Viáticos
 Viáticos
 Dinero para salir
 Te toca decidir
-Chevrolet Tornado · TSK-77-20. Pablo Nieto · 29 dic 16:03 a 20:57 · Llevar cámaras y escalera · Libre en esas fechas
-Chevrolet Tornado · TSK-77-20, Pablo Nieto · 29 dic 16:03 a 20:57 · Llevar cámaras y escalera, Ver o rechazar
+Chevrolet Tornado · TSK-77-20. La hora de salida que pide ya pasó. Pablo Nieto · 29 dic 23:05 a 30 dic 03:59 · Configurar el grabador · Llevar cámaras y escalera · Libre en esas fechas
+Chevrolet Tornado · TSK-77-20, Pablo Nieto · 29 dic 23:05 a 30 dic 03:59 · Configurar el grabador, La hora de salida que pide ya pasó, Ver o rechazar
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 29 dic 16:03 a 20:57 · Llevar cámaras y escalera
+Pablo Nieto · 29 dic 23:05 a 30 dic 03:59 · Configurar el grabador
+La hora de salida que pide ya pasó
 Ver o rechazar
 Aprobar Chevrolet Tornado · TSK-77-20
+Te toca
+1 vehículo por entregar hoy
+Nissan NP300 blanca · Ana Solís
+Abrir
+Ana Solís debe tickets
+Ya se depositó · faltan $260
+Abrir
 Accesos rápidos
 Editar
 Revisar viáticos
@@ -43,3 +51,6 @@ Pedir viático
 Pedir viático
 Pedir vehículo
 Pedir vehículo
+Mis pendientes
+Anotar
+Anotar

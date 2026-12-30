@@ -5,8 +5,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 21 sin leer
-21
+Notificaciones, 6 sin leer
+6
 Mi perfil
 AV
 Asistencia
@@ -18,61 +18,3 @@ Guardias
 Festivos
 Trayectoria
 Ver otro día
-Con entrada, 9
-9, con entrada
-9
-con entrada
-Sin entrada, 0
-0, sin entrada
-0
-sin entrada
-En comida, 0
-0, en comida
-0
-en comida
-En jornada
-Ana Solís, Entrada 15:59 · Fuera de sitio · 8.4 km, 6 min
-AS
-Ana Solís
-Entrada 15:59 · Fuera de sitio · 8.4 km
-6 min
-Diego Santillán, Entrada 15:59 · Fuera de sitio · 8.4 km, 6 min
-DS
-Diego Santillán
-Entrada 15:59 · Fuera de sitio · 8.4 km
-6 min
-Elena Castro, Entrada 15:59 · Fuera de sitio · 8.4 km, 6 min
-EC
-Elena Castro
-Entrada 15:59 · Fuera de sitio · 8.4 km
-6 min
-Fernando Lara, Entrada 15:59 · Fuera de sitio · 8.4 km, 6 min
-FL
-Fernando Lara
-Entrada 15:59 · Fuera de sitio · 8.4 km
-6 min
-Hugo Paredes, Entrada 15:59 · Fuera de sitio · 8.4 km, 6 min
-HP
-Hugo Paredes
-Entrada 15:59 · Fuera de sitio · 8.4 km
-6 min
-Jorge Luna, Entrada 15:59 · Fuera de sitio · 8.4 km, 6 min
-JL
-Jorge Luna
-Entrada 15:59 · Fuera de sitio · 8.4 km
-6 min
-Marco Ruiz, Entrada 15:59 · Fuera de sitio · 8.4 km, 6 min
-MR
-Marco Ruiz
-Entrada 15:59 · Fuera de sitio · 8.4 km
-6 min
-Pablo Nieto, Entrada 15:59 · Fuera de sitio · 8.4 km, 6 min
-PN
-Pablo Nieto
-Entrada 15:59 · Fuera de sitio · 8.4 km
-6 min
-Sofía Vega, Entrada 15:59 · Fuera de sitio · 8.4 km, 6 min
-SV
-Sofía Vega
-Entrada 15:59 · Fuera de sitio · 8.4 km
-6 min

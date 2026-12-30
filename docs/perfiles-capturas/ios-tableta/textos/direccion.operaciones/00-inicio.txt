@@ -4,11 +4,12 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones
+Notificaciones, 7 sin leer
+7
 Mi perfil
 FL
-Martes 29 de diciembre
-Buenas tardes, Fernando
+Miércoles 30 de diciembre
+Buenas noches, Fernando
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1, en obra, 0, por cerrar, 0, en riesgo
 Proyectos
@@ -39,16 +40,16 @@ clientes finales
 ventas abiertas
 0
 prospectos
-Operativo, Tareas internas, traslados y lo administrativo, 4 tareas, 0 traslados, 0 van tarde
-Operativo, Tareas internas, traslados y lo administrativo, 4, tareas, 0, traslados, 0, van tarde
+Operativo, Tareas internas, traslados y lo administrativo, 4 tareas, 0 traslados, 1 va tarde
+Operativo, Tareas internas, traslados y lo administrativo, 4, tareas, 0, traslados, 1, va tarde
 Operativo
 Tareas internas, traslados y lo administrativo
 4
 tareas
 0
 traslados
-0
-van tarde
+1
+va tarde
 Módulos
 Actividades
 Actividades
@@ -90,10 +91,10 @@ Viáticos
 Viáticos
 Dinero para salir
 Ahora · Por iniciar, Plan de trabajo de mañana, Evidencia 0 de 4, En tiempo
-Por empezar · en tiempo, Plan de trabajo de mañana, Entrega hoy 18:59
+Por empezar · en tiempo, Plan de trabajo de mañana, Entrega hoy 02:35
 Por empezar · en tiempo
 Plan de trabajo de mañana
-Entrega hoy 18:59
+Entrega hoy 02:35
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
@@ -106,9 +107,24 @@ Pedir viático
 Pedir viático
 Pedir herramienta
 Pedir herramienta
-Pedir vehículo
-Pedir vehículo
+Pedir material
+Pedir material
 Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
+En jornada desde 23:35
+GPS apagado
+30 min
+hoy
+Activar ubicación
+Activar ubicación
+Comida
+Comida
+Terminar jornada
+Tu lugar, Sin lugar aún
+Tu lugar
+Sin lugar aún
+Semana
+Mes
+Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.

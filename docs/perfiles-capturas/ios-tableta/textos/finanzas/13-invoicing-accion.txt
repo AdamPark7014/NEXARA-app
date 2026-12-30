@@ -8,15 +8,16 @@ Rellena los datos de su constancia
 Conceptos
 Agregar concepto
 Agregar concepto
-Emisión: 29 dic
-29 dic
+Emisión: 30 dic
+30 dic
 Emisión
-Vence: 28 ene 2027
-28 ene 2027
+Vence: 29 ene 2027
+29 ene 2027
 Vence
 Cómo se paga
 Pago en una sola exhibición
-Pago en parcialidades
+Pago en parcialidades o diferido
+Vence después del mes de la factura. Si te van a pagar hasta entonces, elige «Pago en parcialidades o diferido».
 Forma de pago
 Transferencia
 Efectivo

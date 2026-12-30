@@ -39,28 +39,28 @@ Tiempo. 0 min de 1 h planeadas: aún sin tiempo. Evidencia 0/4
 0/4
 0 min
 de 1 h planeadas
-Entrega, 29 dic
+Entrega, 30 dic
 Entrega
-29 dic
+30 dic
 Herramientas a ocupar
 Pasos de evidencia
 0 de 4
-Foto de entrada, Sigue, Estado: Sigue
+Empezar, Sigue, Estado: Sigue
 1
-Foto de entrada
+Empezar
 Sigue
 Sigue
-Fotos en sitio, Pendiente
+Evidencia de lo que hiciste, Pendiente
 2
-Fotos en sitio
+Evidencia de lo que hiciste
 Pendiente
 Formulario, Pendiente
 3
 Formulario
 Pendiente
-Foto de salida, Pendiente
+Terminar, Pendiente
 4
-Foto de salida
+Terminar
 Pendiente
 Datos de la actividad
 Editar

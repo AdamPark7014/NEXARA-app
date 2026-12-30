@@ -5,8 +5,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 2 sin leer
-2
+Notificaciones, 1 sin leer
+1
 Mi perfil
 SV
 Actividades
@@ -41,7 +41,7 @@ Indicaciones generales
 Una lámina por acceso, con medidas.
 Empezar
 Empezar
-mar 29 dic, 17:10
+mié 30 dic, 00:41
 Evidencia de lo que hiciste
 2
 Evidencia de lo que hiciste
@@ -55,9 +55,8 @@ Formulario
 Terminar
 4
 Terminar
-Adjuntar archivo, Adjunta el archivo de lo que hiciste o toma una foto.
 Adjuntar archivo
-Adjunta el archivo de lo que hiciste o toma una foto.
+Adjuntar archivo
 Tomar foto
 Tomar foto
 Pausar

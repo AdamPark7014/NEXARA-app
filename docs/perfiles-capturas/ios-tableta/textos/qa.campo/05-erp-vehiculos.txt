@@ -13,9 +13,9 @@ Vehículos
 Vehículos
 Pedir vehículo
 Lo que sigue
-Chevrolet Tornado · TSK-77-20, Hoy, de 16:05 a 20:59, Espera a la gestora de vehículos
+Chevrolet Tornado · TSK-77-20, De hoy, 23:41 a mañana, 04:35, Espera a la gestora de vehículos
 Chevrolet Tornado · TSK-77-20
-Hoy, de 16:05 a 20:59
+De hoy, 23:41 a mañana, 04:35
 Espera a la gestora de vehículos
 Cancelar solicitud
 Disponibles · 1
@@ -24,6 +24,6 @@ Toyota Hilux gris, TPD-52-31
 Toyota Hilux gris
 TPD-52-31
 No disponibles · 1
-Nissan NP300 blanca, TRB-41-08 · apartado desde hoy, 16:05
+Nissan NP300 blanca, TRB-41-08 · apartado desde hoy, 23:41
 Nissan NP300 blanca
-TRB-41-08 · apartado desde hoy, 16:05
+TRB-41-08 · apartado desde hoy, 23:41

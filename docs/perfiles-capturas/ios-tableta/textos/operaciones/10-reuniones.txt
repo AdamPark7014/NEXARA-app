@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 14 sin leer
-14
+Notificaciones, 7 sin leer
+7
 Mi perfil
 DS
 Módulos
@@ -13,7 +13,10 @@ Reuniones
 Reuniones
 Grabar
 Nueva reunión
-Mañana
+reunión hoy: 1
+1
+reunión hoy
+Hoy
 Arranque del día, En persona · 2 personas · la convocó Rosa, 10:00
 Arranque del día
 En persona · 2 personas · la convocó Rosa
@@ -24,10 +27,10 @@ Llamadas
 Reunión
 Reunión
 Reunión
-Mañana
+Programada
 Más de esta reunión
 Arranque del día
-Mañana 10:00 · en persona
+Hoy 10:00 · en persona
 DS
 PN
 Reunión diaria · Interna · la conduce Rosa Méndez
@@ -45,6 +48,3 @@ Agenda
 • Servicios programados
 • Materiales y herramienta requeridos
 • Bloqueos e incidencias abiertas
-La minuta
-Pega o dicta tus notas y NEXARA escribe la minuta con sus acuerdos.
-Usar mis notas

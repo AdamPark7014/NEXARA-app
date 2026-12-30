@@ -1,7 +1,6 @@
-administracion.ventas: Inicio de tableta no trae resumen
-lizeth.antonio: Inicio de tableta no trae resumen
+
 lizeth.antonio: Inicio de tableta no trae asistencia
-tere.garcia: Inicio de tableta no trae resumen
+
 
 Lo que tardó más de 3 segundos:
 
@@ -75,9 +74,9 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-  45 403 GET /api/gps/me · usuario 21 · Tu rol (rh) no puede acceder a GET /api/gps/me
+  42 403 GET /api/gps/me · usuario 21 · Tu rol (rh) no puede acceder a GET /api/gps/me
   16 403 GET /api/gps/team · usuario 10 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
-  12 403 GET /api/gps/team · usuario 20 · Tu rol (coord_admin) no puede acceder a GET /api/gps/team
+  10 403 GET /api/gps/team · usuario 20 · Tu rol (coord_admin) no puede acceder a GET /api/gps/team
    1 503 GET /api/health · usuario - · Internal server error
    1 403 GET /api/me/activities/1/herramientas · usuario 21 · Esta actividad no está asignada a ti
    1 403 GET /api/gestion-viaticos/por-facturar · usuario 10 · Solo la contadora o la gestora ven la lista por facturar.

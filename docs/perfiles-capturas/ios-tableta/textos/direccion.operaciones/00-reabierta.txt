@@ -2,29 +2,54 @@ NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
-Chat
+Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones
+Notificaciones, 7 sin leer
+7
 Mi perfil
 FL
-Martes 29 de diciembre
-Buenas tardes, Fernando
-Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
-Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
+Miércoles 30 de diciembre
+Buenas noches, Fernando
+Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
+Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1, en obra, 0, por cerrar, 0, en riesgo
 Proyectos
 Obra, instalaciones, CCTV, planeación, cronología y cierre
-Servicios, Clientes de servicio y sus sucursales
-Servicios, Clientes de servicio y sus sucursales
+1
+en obra
+0
+por cerrar
+0
+en riesgo
+Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
+Servicios, Clientes de servicio y sus sucursales, 0, clientes, 0, tickets abiertos, 0, anteriores
 Servicios
 Clientes de servicio y sus sucursales
-Comercial, Clientes que solo piden suministro de equipo
-Comercial, Clientes que solo piden suministro de equipo
+0
+clientes
+0
+tickets abiertos
+0
+anteriores
+Comercial, Clientes que solo piden suministro de equipo, 0 clientes finales, 0 ventas abiertas, 0 prospectos
+Comercial, Clientes que solo piden suministro de equipo, 0, clientes finales, 0, ventas abiertas, 0, prospectos
 Comercial
 Clientes que solo piden suministro de equipo
-Operativo, Tareas internas, traslados y lo administrativo
-Operativo, Tareas internas, traslados y lo administrativo
+0
+clientes finales
+0
+ventas abiertas
+0
+prospectos
+Operativo, Tareas internas, traslados y lo administrativo, 4 tareas, 0 traslados, 1 va tarde
+Operativo, Tareas internas, traslados y lo administrativo, 4, tareas, 0, traslados, 1, va tarde
 Operativo
 Tareas internas, traslados y lo administrativo
+4
+tareas
+0
+traslados
+1
+va tarde
 Módulos
 Actividades
 Actividades
@@ -65,3 +90,44 @@ Internas y con clientes
 Viáticos
 Viáticos
 Dinero para salir
+Ahora · En curso, Plan de trabajo de mañana, llevas 1 minuto, Evidencia 1 de 4, En tiempo
+Ahora · 1 min · en tiempo, Plan de trabajo de mañana, Entrega hoy 02:35
+Ahora · 1 min · en tiempo
+Plan de trabajo de mañana
+Entrega hoy 02:35
+Más acciones de la actividad
+Evidencia: 1 de 4 pasos
+Sigue: Evidencia de lo que hiciste
+Adjuntar evidencia
+Adjuntar evidencia
+Pausar
+Pausar
+Accesos rápidos
+Editar
+Cotizar
+Cotizar
+Pedir viático
+Pedir viático
+Pedir herramienta
+Pedir herramienta
+Pedir material
+Pedir material
+Tu día
+Tu meta de hoy
+0 de 1 actividad hecha
+0 %
+En jornada desde 23:35
+GPS apagado
+32 min
+hoy
+Activar ubicación
+Activar ubicación
+Comida
+Comida
+Terminar jornada
+Tu lugar, Sin lugar aún
+Tu lugar
+Sin lugar aún
+Semana
+Mes
+Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.

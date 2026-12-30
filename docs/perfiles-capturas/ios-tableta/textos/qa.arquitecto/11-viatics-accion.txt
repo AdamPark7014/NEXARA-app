@@ -3,9 +3,9 @@ Pedir viático
 Cancelar
 Lo que necesitas, con centavos.
 Actividad
-Levantamiento del Plantel Norte, Colegio Montebello · mar 29 dic · AN-0006
+Levantamiento del Plantel Norte, Colegio Montebello · mié 30 dic · AN-0006
 Levantamiento del Plantel Norte
-Colegio Montebello · mar 29 dic · AN-0006
+Colegio Montebello · mié 30 dic · AN-0006
 Fuera de la ciudad
 Agrega hospedaje y casetas.
 Tipo de gasto
@@ -18,7 +18,7 @@ Foto del ticket (opcional)
 Tomar foto del ticket
 Tomar foto del ticket
 Solo si ya gastaste. Si no, súbelo cuando compruebes.
-Lo autorizan project manager y dirección. Sin señal, se guarda y se manda solo.
+Lo autorizan el encargado de proyectos y dirección. Sin señal, se guarda y se manda solo.
 Captura cuánto necesitas
 Pedir viático
 deshacer

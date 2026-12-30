@@ -19,10 +19,10 @@ Te toca 1
 1
 $260.00
 Por comprobar
-Taxi con equipo. $260.00. Cámaras Plantel Norte. Pagado · falta comprobar. Comprobado $0.00 de $260.00 · Falta $260.00
+Taxi con equipo. $260.00. Cámaras Plantel Norte. Pagado · falta comprobar. Faltan $260.00 por comprobar
 Taxi con equipo
 Cámaras Plantel Norte · Transporte · 29 dic
-Comprobado $0.00 de $260.00 · Falta $260.00
+Faltan $260.00 por comprobar
 $260.00
 Comprobar Taxi con equipo
 Viático
@@ -49,7 +49,7 @@ Comprobado
 $0.00
 Por comprobar
 $260.00
-Comprobado $0.00 de $260.00 · Falta $260.00
+Faltan $260.00 por comprobar
 Todavía no hay tickets de este anticipo.
 Reparto entre actividades
 Todo el costo cae en una sola actividad.

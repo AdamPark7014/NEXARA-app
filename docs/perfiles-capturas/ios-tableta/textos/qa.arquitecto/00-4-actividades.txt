@@ -48,9 +48,20 @@ Tiempo. 0 min de 1 h planeadas: aún sin tiempo. Evidencia 0/4
 0/4
 0 min
 de 1 h planeadas
-Entrega, 29 dic
+Entrega, 30 dic
 Entrega
-29 dic
+30 dic
+¿Vas al sitio?
+«Iniciar trayecto» mide el camino; se cierra solo al iniciar la actividad.
+Transporte
+Auto
+Ver la ruta y el pasaje
+Ver la ruta y el pasaje
+Iniciar trayecto
+Iniciar trayecto
+Herramientas a ocupar
+Nadie ha dicho qué hay que llevar.
+Definir herramientas
 Pasos de evidencia
 0 de 4
 Foto de entrada, Sigue, Estado: Sigue
@@ -89,7 +100,14 @@ Tipo
 Levantamiento
 Documentos
 Opcional: PowerPoint, Excel, Word o PDF
+Aún no hay archivos
 Adjuntar archivo
 Adjuntar archivo
+Incidencias · 0
+Registrar incidencia
+Registrar incidencia
+Recomendaciones · 0
+Registrar recomendación
+Registrar recomendación
 Iniciar actividad
 Iniciar actividad

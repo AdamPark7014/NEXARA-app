@@ -1,25 +1,35 @@
 Cerrar
 Mi perfil
 Mi perfil
-Elena Castro, Administrativo, Operaciones
+Elena Castro, Contabilidad, Operaciones
 Elena Castro
-Administrativo
+Contabilidad
 Operaciones
 Cambiar foto
+En jornada · 23:29
 Mis números
 Mes anterior
 Mes: diciembre
 Mes siguiente
+0.5 h
+horas
+de 176 h del mes
+—
+puntualidad
+0 de 1 día · 19 sin checar
+—
+actividades
+aún sin entregas que medir
 Lo mío
-Asistencia y horas. Tu semana, día por día
+Asistencia y horas. 30 min esta semana
 Asistencia y horas
-Tu semana, día por día
+30 min esta semana
 Mis viáticos. Pide y comprueba tus gastos
 Mis viáticos
 Pide y comprueba tus gastos
-Mis recibos de nómina. Tus pagos de nómina, firmados
+Mis recibos de nómina. Nada por firmar
 Mis recibos de nómina
-Tus pagos de nómina, firmados
+Nada por firmar
 Vacaciones y permisos. Pide días o salir antes
 Vacaciones y permisos
 Pide días o salir antes
@@ -29,14 +39,37 @@ Lo registrado a tu nombre y tu versión
 Organigrama. Quién reporta a quién
 Organigrama
 Quién reporta a quién
+Completa tu perfil
+0 %
+Falta: teléfono, fecha de nacimiento, CURP, RFC, número de seguro social, ciudad y estado.
+Completar perfil
+Completar perfil
+Mis datos, Contacto, datos personales y trabajo
+Mis datos
+Contacto, datos personales y trabajo
 Tu semana
+—
+L
+30 min
+M
+—
+M
+—
+J
+—
+V
+30 min esta semana
+Cuando no esté
+No hay nadie cubriéndote. Cuando salgas de viaje, delega tus aprobaciones.
+Delegar mis aprobaciones
+Delegar mis aprobaciones
 Lo que puedes hacer, Según tu puesto en la empresa
 Lo que puedes hacer
 Según tu puesto en la empresa
 Preferencias
-Avisos, Actividades, chat y aprobaciones
+Avisos, Todos encendidos
 Avisos
-Actividades, chat y aprobaciones
+Todos encendidos
 Seguridad, Touch ID activado · pide a los 5 min
 Seguridad
 Touch ID activado · pide a los 5 min

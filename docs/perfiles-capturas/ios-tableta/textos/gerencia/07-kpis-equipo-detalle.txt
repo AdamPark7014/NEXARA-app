@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 20 sin leer
-20
+Notificaciones, 5 sin leer
+5
 Mi perfil
 AV
 Módulos
@@ -71,9 +71,9 @@ Tiempo. 0 min de 1 h planeadas: aún sin tiempo
 0 min
 de 1 h planeadas
 Estándar: 3 h 30 min
-Entrega, Antes de 17:59
+Entrega, 30 dic
 Entrega
-Antes de 17:59
+30 dic
 Datos de la actividad
 Editar
 Qué hay que hacer

@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 20 sin leer
-20
+Notificaciones, 5 sin leer
+5
 Mi perfil
 AV
 Módulos
@@ -31,33 +31,13 @@ Comida del equipo
 Marco Ruiz · Cámaras Plantel Norte · Comidas · 29 dic
 $480.00
 Aprobar Comida del equipo
-Pablo Nieto. Gasolina al Plantel Norte. $350.00. Cámaras Plantel Norte. Con project manager
+Pablo Nieto. Gasolina al Plantel Norte. $350.00. Cámaras Plantel Norte. Con encargado de proyectos
 PN
 Gasolina al Plantel Norte
 Pablo Nieto · Cámaras Plantel Norte · Gasolina · 29 dic
-Con project manager
+Con encargado de proyectos
 $350.00
 Solicitudes
 Reporte
 Viático
 Viático
-Comida del equipo
-Marco Ruiz · Cámaras Plantel Norte · Comidas · 29 dic
-Por aprobar
-Actividad, AN-0003 · Canalizar el pasillo B
-Actividad
-AN-0003 · Canalizar el pasillo B
-Cómo va
-Lo pidió Marco
-Diego
-Dirección
-Depósito
-Tickets
-Importes
-Solicitado
-$480.00
-Aprobado
-—
-Reparto entre actividades
-Todo el costo cae en una sola actividad.
-Aprobar o rechazar

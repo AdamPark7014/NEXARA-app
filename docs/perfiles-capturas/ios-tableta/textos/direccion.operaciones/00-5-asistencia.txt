@@ -5,8 +5,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 18 sin leer
-18
+Notificaciones, 7 sin leer
+7
 Mi perfil
 FL
 Asistencia
@@ -19,6 +19,11 @@ Guardias
 Festivos
 Trayectoria
 Ver otro día
+Jornada en curso
+Desde las 23:35 · 31 min
+Terminar jornada
+No puedo iniciar una actividad: dejar motivo
+No puedo iniciar una actividad: dejar motivo
 Con entrada, 8
 8, con entrada
 8
@@ -32,43 +37,43 @@ En comida, 0
 0
 en comida
 En jornada
-Ana Solís, Entrada 15:59 · Fuera de sitio · 8.4 km, 33 min
+Ana Solís, Entrada 23:35 · Fuera de sitio · 8.4 km, 31 min
 AS
 Ana Solís
-Entrada 15:59 · Fuera de sitio · 8.4 km
-33 min
-Diego Santillán, Entrada 15:59 · Fuera de sitio · 8.4 km, 34 min
+Entrada 23:35 · Fuera de sitio · 8.4 km
+31 min
+Diego Santillán, Entrada 23:35 · Fuera de sitio · 8.4 km, 31 min
 DS
 Diego Santillán
-Entrada 15:59 · Fuera de sitio · 8.4 km
-34 min
-Elena Castro, Entrada 15:59 · Fuera de sitio · 8.4 km, 33 min
+Entrada 23:35 · Fuera de sitio · 8.4 km
+31 min
+Elena Castro, Entrada 23:35 · Fuera de sitio · 8.4 km, 31 min
 EC
 Elena Castro
-Entrada 15:59 · Fuera de sitio · 8.4 km
-33 min
-Hugo Paredes, Entrada 15:59 · Fuera de sitio · 8.4 km, 33 min
+Entrada 23:35 · Fuera de sitio · 8.4 km
+31 min
+Hugo Paredes, Entrada 23:35 · Fuera de sitio · 8.4 km, 31 min
 HP
 Hugo Paredes
-Entrada 15:59 · Fuera de sitio · 8.4 km
-33 min
-Jorge Luna, Entrada 15:59 · Fuera de sitio · 8.4 km, 34 min
+Entrada 23:35 · Fuera de sitio · 8.4 km
+31 min
+Jorge Luna, Entrada 23:35 · Fuera de sitio · 8.4 km, 31 min
 JL
 Jorge Luna
-Entrada 15:59 · Fuera de sitio · 8.4 km
-34 min
-Marco Ruiz, Entrada 15:59 · Fuera de sitio · 8.4 km, 34 min
+Entrada 23:35 · Fuera de sitio · 8.4 km
+31 min
+Marco Ruiz, Entrada 23:35 · Fuera de sitio · 8.4 km, 31 min
 MR
 Marco Ruiz
-Entrada 15:59 · Fuera de sitio · 8.4 km
-34 min
-Pablo Nieto, Entrada 15:59 · Fuera de sitio · 8.4 km, 34 min
+Entrada 23:35 · Fuera de sitio · 8.4 km
+31 min
+Pablo Nieto, Entrada 23:35 · Fuera de sitio · 8.4 km, 31 min
 PN
 Pablo Nieto
-Entrada 15:59 · Fuera de sitio · 8.4 km
-34 min
-Sofía Vega, Entrada 15:59 · Fuera de sitio · 8.4 km, 33 min
+Entrada 23:35 · Fuera de sitio · 8.4 km
+31 min
+Sofía Vega, Entrada 23:35 · Fuera de sitio · 8.4 km, 31 min
 SV
 Sofía Vega
-Entrada 15:59 · Fuera de sitio · 8.4 km
-33 min
+Entrada 23:35 · Fuera de sitio · 8.4 km
+31 min

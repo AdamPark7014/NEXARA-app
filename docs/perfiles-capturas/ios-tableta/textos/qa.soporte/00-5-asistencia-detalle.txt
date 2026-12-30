@@ -3,16 +3,16 @@ Tu salida
 Cancelar
 Buscando ubicación…
 Buscando ubicación…
-Entrada, 15:59
+Entrada, 23:29
 Entrada
-15:59
-Salida, 17:02
+23:29
+Salida, 00:30
 Salida
-17:02
-Trabajadas, 1:03 h
+00:30
+Trabajadas, 1:01 h
 Trabajadas
-1:03 h
+1:01 h
 Es tu salida del día. Tu actividad sigue abierta.
-Si sigues: se detiene el reloj de AN-0004 y queda «No cumplida» porque vence hoy y no la has entregado.
+Si sigues: se detiene el reloj de «Revisar el enlace del Plantel Norte» y queda «No cumplida» porque vence hoy y no la has entregado.
 Salir sin terminarla
 Terminar la actividad

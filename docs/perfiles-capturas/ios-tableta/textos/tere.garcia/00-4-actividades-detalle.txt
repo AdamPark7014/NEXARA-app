@@ -17,9 +17,9 @@ Mi equipo
 Semana
 Mes
 Traslados
-Trabajando, 2, y 7 por empezar
-2, trabajando
-2
+Trabajando, 1, y 8 por empezar
+1, trabajando
+1
 trabajando
 Atrasados, 0, nadie va tarde
 0, atrasados
@@ -33,7 +33,7 @@ Libres, 0, nadie por ahora
 0, libres
 0
 libres
-7 personas más por empezar su actividad
+8 personas más por empezar su actividad
 Qué actividades ver: Todas
 Trabajando
 Ver tiempos
@@ -42,11 +42,6 @@ MR
 Marco Ruiz
 Colegio Montebello · Canalizar el pasillo B
 en curso
-Pablo Nieto, Colegio Montebello · Instalar 4 cámaras en el acceso, 100 %
-PN
-Pablo Nieto
-Colegio Montebello · Instalar 4 cámaras en el acceso
-100 %
 Por empezar
 Ana Solís, Por empezar · Colegio Montebello · Revisar el enlace del Plantel Norte
 AS
@@ -76,6 +71,10 @@ Jorge Luna, Por empezar · Colegio Montebello · Levantamiento del Plantel Norte
 JL
 Jorge Luna
 Por empezar · Colegio Montebello · Levantamiento del Plantel Norte
+Pablo Nieto, Por empezar · Colegio Montebello · Configurar el grabador
+PN
+Pablo Nieto
+Por empezar · Colegio Montebello · Configurar el grabador
 Sofía Vega, Por empezar · Colegio Montebello · Lámina de accesos para el cliente
 SV
 Sofía Vega
@@ -89,28 +88,28 @@ Escribir
 Hoy
 Semana
 Mes
-Hoy
+Del 1 al 29 de diciembre
 A tiempo
 —
 0/0 cerradas
 Eficiencia
 —
-plan 1 h · real 16 min
+plan 1 h · real 14 min
 Productividad
 100 %
-16 min de 16 min
+14 min de 14 min
 Cerradas
 0/1
 ninguna rechazada
 Entrada hoy
-Tiempo en sitio
+En jornada
 En actividad
-15:57
-16 min
-16 min
+22:59
+14 min
+14 min
 Entrada registrada
 Desde la entrada
-Desde 15:57
+Desde 22:59
 Actividad en curso
 AN-0003
 Canalizar el pasillo B
@@ -125,9 +124,9 @@ Pausar
 Al pausar le llega un aviso con tu motivo; la reanuda desde su teléfono cuando vuelva a ella.
 Asignar actividad
 Historial de actividades
-Hoy
+Del 1 al 29 de diciembre
 AN-0003 · Canalizar el pasillo B, En curso · avance 0 % · Obra
 AN-0003 · Canalizar el pasillo B
 En curso · avance 0 % · Obra
 En tiempo
-Plan 1 h · real 16 min
+Plan 1 h · real 14 min

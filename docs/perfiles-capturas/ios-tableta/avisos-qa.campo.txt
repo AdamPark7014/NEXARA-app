@@ -1,6 +1,6 @@
-direccion.operaciones: Inicio de tableta no trae resumen
-operaciones: Inicio de tableta no trae resumen
-qa.campo: Inicio de tableta no trae resumen
+
+
+qa.campo/00-5-asistencia: ["Sin conexión con el servidor, revisa tu internet e inténtalo de nuevo."]
 
 Lo que tardó más de 3 segundos:
 
@@ -74,7 +74,7 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-  14 403 GET /api/gps/team · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team
+  12 403 GET /api/gps/team · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team
    1 503 GET /api/health · usuario - · Internal server error
    1 403 GET /api/workflow/delegaciones/mias · usuario 8 · Tu rol (coord_operaciones) no puede acceder a GET /api/workflow/delegaciones/mias
    1 403 GET /api/workflow/delegaciones/mias · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/workflow/delegaciones/mias

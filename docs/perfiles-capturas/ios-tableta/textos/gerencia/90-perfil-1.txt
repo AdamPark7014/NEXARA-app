@@ -10,16 +10,18 @@ Lo mío
 Mis viáticos. Pide y comprueba tus gastos
 Mis viáticos
 Pide y comprueba tus gastos
-Mis recibos de nómina. Tus pagos de nómina, firmados
+Mis recibos de nómina. Nada por firmar
 Mis recibos de nómina
-Tus pagos de nómina, firmados
+Nada por firmar
 Vacaciones y permisos. Pide días o salir antes
 Vacaciones y permisos
 Pide días o salir antes
 Mis incidencias. Lo registrado a tu nombre y tu versión
 Mis incidencias
 Lo registrado a tu nombre y tu versión
-Tus aprobaciones
+Mis datos, Contacto, datos personales y trabajo
+Mis datos
+Contacto, datos personales y trabajo
 Cuando no esté
 No hay nadie cubriéndote. Cuando salgas de viaje, delega tus aprobaciones.
 Delegar mis aprobaciones

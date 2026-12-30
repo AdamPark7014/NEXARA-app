@@ -1,62 +1,51 @@
-Cerrar
-Detalle de actividad
-Detalle de actividad
-Conciliar gastos de la semana
-En curso
-Administrativa · Folio AN-0010
-Detalle
-Evidencias
-Historial
-Tiempo, en curso. 8 min de 1 h planeadas: dentro de lo planeado. Evidencia 1/4
-1/4
-8 min
-En curso
-de 1 h planeadas
-dentro de lo planeado
-Tope: 1 h 15 min (plan + 25 %)
-Desde, 16:28, Entrega, Antes de 18:59
-Desde
-16:28
-Entrega
-Antes de 18:59
-Pasos de evidencia
-1 de 4
-Empezar, Listo
-Empezar
-Listo
-Evidencia de lo que hiciste, Sigue, Estado: Sigue
-2
-Evidencia de lo que hiciste
-Sigue
-Sigue
-Formulario, Pendiente
+NEXARA, ir a Inicio
+NEXARA
+Buscar módulo, cliente, folio o persona
+Buscar módulo, cliente, folio o persona…
+Nexi y tus chats
+Cambiar a tema oscuro
+Notificaciones, 3 sin leer
 3
-Formulario
-Pendiente
-Terminar, Pendiente
-4
-Terminar
-Pendiente
-Datos de la actividad
-Editar
-Qué hay que hacer
-Indicaciones
-Cada gasto con su comprobante.
-Creador, Andrés Villalba
-Creador
-Andrés Villalba
-Tipo, Administrativa
-Tipo
-Administrativa
-Documentos
-Opcional: PowerPoint, Excel, Word o PDF
-Aún no hay archivos
-Adjuntar archivo
-Adjuntar archivo
-Incidencias · 0
-Registrar incidencia
-Registrar incidencia
-Adjuntar evidencia
-Adjuntar evidencia
-Pausar
-Pausar
+Mi perfil
+EC
+Módulos
+Almacén
+Almacén
+Pedir compra, Te avisamos cuando se apruebe
+Pedir compra
+Te avisamos cuando se apruebe
+4 productos
+Cable UTP Cat 6, Hay 610 metros · Almacén central
+Cable UTP Cat 6
+Hay 610 metros · Almacén central
+Conector RJ45 Cat 6, Hay 200 piezas · Almacén central
+Conector RJ45 Cat 6
+Hay 200 piezas · Almacén central
+Cámara domo 4 MP, Hay 6 piezas · Almacén central
+Cámara domo 4 MP
+Hay 6 piezas · Almacén central
+Tubo conduit 3/4, Hay 45 piezas · 12 en reserva · Almacén central
+Tubo conduit 3/4
+Hay 45 piezas · 12 en reserva · Almacén central
+Material para el personal, Pedir, asignar, entregar y comprobar
+Material para el personal
+Pedir, asignar, entregar y comprobar
+Lotes y caducidad
+Lotes y caducidad
+Nueva orden de compra, Con proveedor y precios
+Nueva orden de compra
+Con proveedor y precios
+Comparar proveedores, Pide precio a varios y elige
+Comparar proveedores
+Pide precio a varios y elige
+Proveedores, 0 registrados
+Proveedores
+0 registrados
+Bajo mínimo
+Inventario
+Cable UTP Cat 6
+Cerrar
+610 metros
+UTP-C6 · Almacén central
+Últimos movimientos
+Todavía no se mueve.

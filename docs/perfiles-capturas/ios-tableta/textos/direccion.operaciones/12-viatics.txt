@@ -4,18 +4,18 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 18 sin leer
-18
+Notificaciones, 7 sin leer
+7
 Mi perfil
 FL
 Módulos
 Viáticos
 Viáticos
 Asignar viático
-Por aprobar: 2. $830.00. Project manager y luego Dirección
-Por aprobar, Project manager y luego Dirección, 2, $830.00
+Por aprobar: 2. $830.00. Encargado de proyectos y luego Dirección
+Por aprobar, Encargado de proyectos y luego Dirección, 2, $830.00
 Por aprobar
-Project manager y luego Dirección
+Encargado de proyectos y luego Dirección
 2
 $830.00
 Por comprobar: 1. $260.00. Quien gastó sube sus tickets
@@ -25,12 +25,12 @@ Quien gastó sube sus tickets
 1
 $260.00
 Todos
-Ana Solís. Taxi con equipo. $260.00. Cámaras Plantel Norte. Por comprobar. Falta comprobar. Comprobado $0.00 de $260.00 · Falta $260.00
+Ana Solís. Taxi con equipo. $260.00. Cámaras Plantel Norte. Por comprobar. Falta comprobar. Faltan $260.00 por comprobar
 AS
 Taxi con equipo
 Ana Solís · Cámaras Plantel Norte · Transporte · 29 dic
 Por comprobar
-Comprobado $0.00 de $260.00 · Falta $260.00
+Faltan $260.00 por comprobar
 $260.00
 Marco Ruiz. Comida del equipo. $480.00. Cámaras Plantel Norte. Por aprobar. Con dirección
 MR
@@ -48,3 +48,30 @@ Míos
 Solicitudes
 Viático
 Viático
+Taxi con equipo
+Ana Solís · Cámaras Plantel Norte · Transporte · 29 dic · JE-000001
+Por comprobar
+Pagado · falta comprobar
+Actividad, AN-0004 · Revisar el enlace del Plantel Norte
+Actividad
+AN-0004 · Revisar el enlace del Plantel Norte
+Cómo va
+Lo pidió Ana
+Diego
+Andrés
+Depósito
+Tickets
+Importes
+Solicitado
+$260.00
+Aprobado
+$260.00
+Comprobado
+$0.00
+Por comprobar
+$260.00
+Faltan $260.00 por comprobar
+Todavía no hay tickets de este anticipo.
+Reparto entre actividades
+Todo el costo cae en una sola actividad.
+Pagado: ya quedó en contabilidad y el reparto queda fijo

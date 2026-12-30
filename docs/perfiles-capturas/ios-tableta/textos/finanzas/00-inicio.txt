@@ -9,7 +9,7 @@ Notificaciones, 3 sin leer
 Mi perfil
 EC
 Martes 29 de diciembre
-Buenas tardes, Elena
+Buenas noches, Elena
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1, en obra, 0, por cerrar, 0, en riesgo
 Proyectos
@@ -94,29 +94,26 @@ Facturación
 Facturación
 Emitidas y por emitir
 Ahora · Por iniciar, Conciliar gastos de la semana, Evidencia 0 de 4, En tiempo
-Por empezar · en tiempo, Conciliar gastos de la semana, Entrega hoy 18:59
+Por empezar · en tiempo, Conciliar gastos de la semana, Entrega mié 30 dic 02:29
 Por empezar · en tiempo
 Conciliar gastos de la semana
-Entrega hoy 18:59
+Entrega mié 30 dic 02:29
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
 Iniciar
 Accesos rápidos
 Editar
-Cotizar
-Cotizar
 Facturar
 Facturar
+Revisar viáticos
+Revisar viáticos
 Registrar gasto
 Registrar gasto
 Pedir viático
 Pedir viático
 Tu día
-Tu meta de hoy
-0 de 1 actividad hecha
-0 %
-En jornada desde 15:59
+En jornada desde 23:29
 GPS activo
 27 min
 hoy

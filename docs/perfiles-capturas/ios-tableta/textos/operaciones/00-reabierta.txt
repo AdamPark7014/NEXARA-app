@@ -4,58 +4,27 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 14 sin leer
-14
+Notificaciones
 Mi perfil
 DS
 Martes 29 de diciembre
-Buenas tardes, Diego
-3 / 3 con entrada
-3 / 3
-con entrada
-1 evidencia por revisar
-1
-evidencia por revisar
-Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
-Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1, en obra, 0, por cerrar, 0, en riesgo
+Buenas noches, Diego
+Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
+Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
 Proyectos
 Obra, instalaciones, CCTV, planeación, cronología y cierre
-1
-en obra
-0
-por cerrar
-0
-en riesgo
-Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
-Servicios, Clientes de servicio y sus sucursales, 0, clientes, 0, tickets abiertos, 0, anteriores
+Servicios, Clientes de servicio y sus sucursales
+Servicios, Clientes de servicio y sus sucursales
 Servicios
 Clientes de servicio y sus sucursales
-0
-clientes
-0
-tickets abiertos
-0
-anteriores
-Comercial, Clientes que solo piden suministro de equipo, 0 clientes finales, 0 ventas abiertas, 0 prospectos
-Comercial, Clientes que solo piden suministro de equipo, 0, clientes finales, 0, ventas abiertas, 0, prospectos
+Comercial, Clientes que solo piden suministro de equipo
+Comercial, Clientes que solo piden suministro de equipo
 Comercial
 Clientes que solo piden suministro de equipo
-0
-clientes finales
-0
-ventas abiertas
-0
-prospectos
-Operativo, Tareas internas, traslados y lo administrativo, 4 tareas, 0 traslados, 0 van tarde
-Operativo, Tareas internas, traslados y lo administrativo, 4, tareas, 0, traslados, 0, van tarde
+Operativo, Tareas internas, traslados y lo administrativo
+Operativo, Tareas internas, traslados y lo administrativo
 Operativo
 Tareas internas, traslados y lo administrativo
-4
-tareas
-0
-traslados
-0
-van tarde
 Módulos
 Actividades
 Actividades
@@ -94,10 +63,10 @@ Viáticos
 Viáticos
 Dinero para salir
 Ahora · En curso, Revisar material de la semana, llevas 1 minuto, Evidencia 1 de 4, En tiempo
-Ahora · 1 min · en tiempo, Revisar material de la semana, Entrega hoy 18:59
+Ahora · 1 min · en tiempo, Revisar material de la semana, Entrega mié 30 dic 02:35
 Ahora · 1 min · en tiempo
 Revisar material de la semana
-Entrega hoy 18:59
+Entrega mié 30 dic 02:35
 Más acciones de la actividad
 Evidencia: 1 de 4 pasos
 Sigue: Evidencia de lo que hiciste
@@ -113,13 +82,14 @@ Gasolina al Plantel Norte
 Pablo Nieto · $350.00 · Viáticos
 Ver o rechazar
 Aprobar Gasolina al Plantel Norte
-Permiso · Pablo Nieto. dom 10 ene de 16:00 a 18:00 · Cita médica
-Permiso · Pablo Nieto, dom 10 ene de 16:00 a 18:00 · Cita médica, Ver o rechazar
+Permiso · Pablo Nieto. Cae en fin de semana y no tiene turno puesto. dom 10 ene de 16:00 a 18:00 · Cita médica · Nadie más de su equipo falta
+Permiso · Pablo Nieto, dom 10 ene de 16:00 a 18:00 · Cita médica, Cae en fin de semana y no tiene turno puesto, Ver o rechazar
 Permiso · Pablo Nieto
 dom 10 ene de 16:00 a 18:00 · Cita médica
+Cae en fin de semana y no tiene turno puesto
 Ver o rechazar
 Aprobar Permiso · Pablo Nieto
-Vacaciones · Ana Solís. Del lun 18 ene al vie 22 ene (5 días) · Viaje familiar
+Vacaciones · Ana Solís. Del lun 18 ene al vie 22 ene (5 días) · Viaje familiar · Nadie más de su equipo falta · Por ley le tocan 14 días al año · No lleva ninguno registrado desde su aniversario
 Vacaciones · Ana Solís, Del lun 18 ene al vie 22 ene (5 días) · Viaje familiar, Ver o rechazar
 Vacaciones · Ana Solís
 Del lun 18 ene al vie 22 ene (5 días) · Viaje familiar
@@ -135,20 +105,13 @@ Pedir herramienta
 Pedir herramienta
 Pedir material
 Pedir material
-Tu equipo en el mapa
-Ver a todos
-Mapa del equipo: 3 en jornada
-3 en jornada · tu equipo, 3, al día
-3 en jornada · tu equipo
-3
-al día
 Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 15:59
+En jornada desde 23:35
 GPS activo
-18 min
+17 min
 hoy
 Comida
 Comida
