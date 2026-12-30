@@ -16,7 +16,7 @@ describe("Tu gente", () => {
 
   it("sin gente a cargo habla de lo suyo y no se cuenta a sí mismo", () => {
     pintar([persona(7, "Hugo")]);
-    expect(screen.getByRole("heading", { name: /^Tu día el/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^Tu plan el/ })).toBeInTheDocument();
     expect(screen.getByText("No tienes gente a cargo. Puedes planear lo tuyo.")).toBeInTheDocument();
     expect(screen.queryByText(/1 de 1/)).toBeNull();
     expect(screen.getByRole("button", { name: "Planear a Hugo" })).toBeInTheDocument();
