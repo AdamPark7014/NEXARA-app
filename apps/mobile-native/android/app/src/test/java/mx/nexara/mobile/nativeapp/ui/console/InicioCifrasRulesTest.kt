@@ -32,6 +32,11 @@ class InicioCifrasRulesTest {
             ),
         )!!
         assertEquals(InicioCifrasRules.Proyectos(enObra = 4, porCerrar = 1, enRiesgo = 2, programados = 1), c)
+        val sinPlan = InicioCifrasRules.deProyectos(listOf(proyecto("ACTIVE", salud = "SIN_PLAN")))
+        assertEquals(
+            InicioCifrasRules.Cifra(1, "sin fecha", InicioCifrasRules.Tono.ALERTA),
+            InicioCifrasRules.cifrasDe(mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.Vertiente.PROYECTOS, sinPlan, null, null)!!.last(),
+        )
     }
 
     @Test

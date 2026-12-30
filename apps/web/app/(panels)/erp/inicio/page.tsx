@@ -155,7 +155,10 @@ function cifrasDe(clave: CuadroDeVertiente["clave"], c: Cifras): Cifra[] | null 
     return [
       { valor: c.proyectos.enObra, etiqueta: "en obra" },
       { valor: c.proyectos.porCerrar, etiqueta: "por cerrar" },
-      { valor: c.proyectos.enRiesgo, etiqueta: "en riesgo", tono: c.proyectos.enRiesgo ? "peligro" : undefined },
+      // Sin fechas no se sabe si va en riesgo: «0 en riesgo» sonaba a que todo iba bien.
+      !c.proyectos.enRiesgo && c.proyectos.sinFecha
+        ? { valor: c.proyectos.sinFecha, etiqueta: "sin fecha" }
+        : { valor: c.proyectos.enRiesgo, etiqueta: "en riesgo", tono: c.proyectos.enRiesgo ? "peligro" : undefined },
     ];
   }
   if (clave === "servicios" && c.servicios) {

@@ -16,7 +16,7 @@ describe("cifrasDeProyectos", () => {
       proyecto("PLANNED", { enRiesgo: true }),
       proyecto("COMPLETED", { porcentaje: 100 }),
     ]);
-    expect(c).toEqual({ enObra: 4, porCerrar: 1, enRiesgo: 2, programados: 1 });
+    expect(c).toEqual({ enObra: 4, porCerrar: 1, enRiesgo: 2, programados: 1, sinFecha: 0 });
   });
 });
 

@@ -15,7 +15,7 @@ import mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules
  */
 object InicioCifrasRules {
 
-    data class Proyectos(val enObra: Int, val porCerrar: Int, val enRiesgo: Int, val programados: Int)
+    data class Proyectos(val enObra: Int, val porCerrar: Int, val enRiesgo: Int, val programados: Int, val sinFecha: Int = 0)
     /** `trasladosInternos`: traslados sin proyecto ni cliente (Adam, 18-12-2026: el de un proyecto va en Proyectos). */
     data class Operativo(val actividades: Int, val vanTarde: Int, val porTipo: Map<String, Int>, val trasladosInternos: Int = 0)
     data class Servicios(val clientes: Int, val ticketsAbiertos: Int, val anteriores: Int)
@@ -39,6 +39,7 @@ object InicioCifrasRules {
             porCerrar = activos.count { (it.resumen?.avance?.porcentaje ?: 0) >= 90 },
             enRiesgo = activos.count { it.resumen?.enRiesgo == true || it.resumen?.salud == "RETRASADO" || it.resumen?.salud == "EN_RIESGO" },
             programados = filas.count { it.status == "PLANNED" },
+            sinFecha = activos.count { it.resumen?.salud == "SIN_PLAN" },
         )
     }
 
@@ -89,7 +90,9 @@ object InicioCifrasRules {
             listOf(
                 Cifra(it.enObra, "en obra"),
                 Cifra(it.porCerrar, "por cerrar"),
-                Cifra(it.enRiesgo, "en riesgo", if (it.enRiesgo > 0) Tono.PELIGRO else Tono.NORMAL),
+                // Sin fechas no se sabe si va en riesgo: «0 en riesgo» sonaba a que todo iba bien.
+                if (it.enRiesgo == 0 && it.sinFecha > 0) Cifra(it.sinFecha, "sin fecha", Tono.ALERTA)
+                else Cifra(it.enRiesgo, "en riesgo", if (it.enRiesgo > 0) Tono.PELIGRO else Tono.NORMAL),
             )
         }
         ModulosRules.Vertiente.SERVICIOS -> s?.let {

@@ -17,6 +17,9 @@ final class CifrasDeVertientesTests: XCTestCase {
         ]
         """#)
         XCTAssertEqual(CifrasDeVertientes.proyectos(filas).linea, "3 en obra · 1 por cerrar · 2 en riesgo")
+        // Sin fechas no se sabe si va en riesgo: no se dice «0 en riesgo».
+        let sinPlan = try decodificar([ProyectoResumenFila].self, #"[{"id": 1, "title": "A", "status": "ACTIVE", "resumen": {"salud": "SIN_PLAN"}}]"#)
+        XCTAssertEqual(CifrasDeVertientes.proyectos(sinPlan).linea, "1 en obra · 0 por cerrar · 1 sin fecha")
     }
 
     func testServiciosSinClientesNoInventaCeros() throws {

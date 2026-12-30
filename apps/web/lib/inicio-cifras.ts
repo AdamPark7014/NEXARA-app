@@ -14,7 +14,7 @@ type ProyectoParaCifras = {
   resumen?: { enRiesgo?: boolean; salud?: string; avance?: { porcentaje?: number | null } } | null;
 };
 
-export type CifrasProyectos = { enObra: number; porCerrar: number; enRiesgo: number; programados: number };
+export type CifrasProyectos = { enObra: number; porCerrar: number; enRiesgo: number; programados: number; /** En obra y sin fechas: no se sabe si va en riesgo. */ sinFecha: number };
 
 export function cifrasDeProyectos(filas: readonly ProyectoParaCifras[]): CifrasProyectos {
   const activos = filas.filter((p) => p.status === "ACTIVE");
@@ -23,6 +23,7 @@ export function cifrasDeProyectos(filas: readonly ProyectoParaCifras[]): CifrasP
     porCerrar: activos.filter((p) => (p.resumen?.avance?.porcentaje ?? 0) >= 90).length,
     enRiesgo: activos.filter((p) => p.resumen?.enRiesgo || p.resumen?.salud === "RETRASADO" || p.resumen?.salud === "EN_RIESGO").length,
     programados: filas.filter((p) => p.status === "PLANNED").length,
+    sinFecha: activos.filter((p) => p.resumen?.salud === "SIN_PLAN").length,
   };
 }
 

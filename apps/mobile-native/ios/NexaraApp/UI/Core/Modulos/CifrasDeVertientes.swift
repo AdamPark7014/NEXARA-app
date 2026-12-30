@@ -36,7 +36,10 @@ enum CifrasDeVertientes {
             let salud = p.resumen?.salud ?? ""
             return p.resumen?.enRiesgo == true || salud == "RETRASADO" || salud == "EN_RIESGO"
         }.count
-        return Cifras(linea: "\(activos.count) en obra · \(porCerrar) por cerrar · \(enRiesgo) en riesgo")
+        // Sin fechas no se sabe si va en riesgo: «0 en riesgo» sonaba a que todo iba bien.
+        let sinFecha = activos.filter { $0.resumen?.salud == "SIN_PLAN" }.count
+        let ultima = enRiesgo == 0 && sinFecha > 0 ? "\(sinFecha) sin fecha" : "\(enRiesgo) en riesgo"
+        return Cifras(linea: "\(activos.count) en obra · \(porCerrar) por cerrar · \(ultima)")
     }
 
     /// nil si el panel no trae clientes (técnico o API vieja).
