@@ -1,3 +1,4 @@
+Evidencia: 0 de 4 pasos
 Iniciar
 Accesos rápidos
 Editar
@@ -14,10 +15,10 @@ Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 14:24, GPS activo, llevas 21 min
-En jornada desde 14:24
+En jornada desde 18:52, GPS activo, llevas 22 min
+En jornada desde 18:52
 GPS activo
-21 min
+22 min
 hoy
 Comida
 Terminar jornada
@@ -31,14 +32,12 @@ Anotar
 Proyectos, 1 en obra
 Proyectos
 1
-en obra
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
 Operativo, 1 tarea
 Operativo
 1
-tarea
 Inicio
 Inicio
 Actividades, 1 sin leer

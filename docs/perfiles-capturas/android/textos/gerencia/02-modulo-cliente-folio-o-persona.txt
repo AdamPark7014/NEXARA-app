@@ -5,10 +5,8 @@ Proyectos
 1 en obra
 Servicios, Pólizas y tickets
 Servicios
-Pólizas y tickets
 Comercial, Ventas y entregas
 Comercial
-Ventas y entregas
 Operativo, 4 tareas
 Operativo
 4 tareas
@@ -47,6 +45,12 @@ Centro de control
 Control
 Favoritos
 Editar
+Aprobaciones, 6 por aprobar, favorito
+Aprobaciones
+6
+Cotizaciones, favorito
+Cotizaciones
+Propuestas y su aprobación
 Módulos
 Notificaciones, 21 sin leer
 21

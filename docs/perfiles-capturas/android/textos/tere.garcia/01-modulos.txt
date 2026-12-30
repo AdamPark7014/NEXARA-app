@@ -17,13 +17,13 @@ Usuarios
 Usuarios
 Favoritos
 Editar
-Aprobaciones, 9 por aprobar, favorito
+Aprobaciones, 2 por aprobar, favorito
 Aprobaciones
-9
+2
 por aprobar
 Módulos
-Notificaciones, 3 sin leer
-3
+Notificaciones, 2 sin leer
+2
 Mi perfil
 Inicio
 Inicio
