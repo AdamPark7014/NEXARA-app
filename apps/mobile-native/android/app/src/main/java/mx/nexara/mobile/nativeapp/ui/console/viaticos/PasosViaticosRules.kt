@@ -98,6 +98,10 @@ object PasosViaticosRules {
     fun abreEnSolicitudes(mios: List<ViaticoDto>, delEquipo: List<ViaticoDto>, quien: Quien): Boolean =
         algoLeEspera(delEquipo, quien) || (mios.isEmpty() && delEquipo.isNotEmpty())
 
+    /** Contabilidad no pide ni recibe solicitudes: sin nada propio ni tickets por revisar, lo suyo es el reporte y no «Míos» vacío. */
+    fun abreEnReporte(mios: List<ViaticoDto>, delEquipo: List<ViaticoDto>, ticketsPorRevisar: Int): Boolean =
+        mios.isEmpty() && delEquipo.isEmpty() && ticketsPorRevisar == 0
+
     /** Algo de los demás espera a quien mira. */
     fun algoLeEspera(delEquipo: List<ViaticoDto>, quien: Quien): Boolean = inicial(resumen(delEquipo, quien)) != null
 

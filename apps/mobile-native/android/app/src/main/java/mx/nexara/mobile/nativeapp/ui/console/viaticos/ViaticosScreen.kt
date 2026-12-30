@@ -111,6 +111,11 @@ fun ViaticosScreen(
     val actual = elegida?.takeIf { it in pestanas }
         ?: Pestana.FACTURAR.takeIf { it in pestanas && state.mios.isEmpty() }
         ?: Pestana.EQUIPO.takeIf { it in pestanas && PasosViaticosRules.abreEnSolicitudes(state.mios, state.delEquipo, state.quien) }
+        ?: Pestana.REPORTE.takeIf {
+            it in pestanas && !state.loading && !state.mesaCargando && state.error == null &&
+                PasosViaticosRules.abreEnReporte(state.mios, state.delEquipo, MesaViaticosRules.porRevisar(state.mesa).size)
+        }
+        ?: Pestana.EQUIPO.takeIf { it in pestanas && state.mios.isEmpty() && MesaViaticosRules.porRevisar(state.mesa).isNotEmpty() }
         ?: pestanas.first()
     /** Cuántos ha pedido desde aquí: cada uno vuelve a abrir la lista en «Todos». */
     var pedidos by rememberSaveable { mutableStateOf(0) }

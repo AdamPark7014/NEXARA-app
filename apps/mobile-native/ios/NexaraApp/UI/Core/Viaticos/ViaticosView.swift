@@ -91,6 +91,12 @@ struct ViaticosView: View {
         let ids = pestanas.map(\.id)
         // Sin viáticos propios, «Míos» no dice nada: quien factura abre en lo que le falta por facturar.
         if !pestanaPuesta, mios.isEmpty, ids.contains(.facturar) { return .facturar }
+        // Contabilidad no pide ni recibe solicitudes: sin nada propio, abre en los tickets por revisar o en el reporte.
+        if !pestanaPuesta, cargado, error == nil, veMesa, mios.isEmpty, delEquipo.isEmpty {
+            let porRevisar = MesaViaticosRules.porRevisar(mesa.filas).count
+            let reporte = PasosViaticosRules.abreEnReporte(mios: mios, delEquipo: delEquipo, ticketsPorRevisar: porRevisar)
+            if ids.contains(reporte ? .reporte : .equipo) { return reporte ? .reporte : .equipo }
+        }
         return ids.contains(pestana) ? pestana : (ids.first ?? .mios)
     }
 

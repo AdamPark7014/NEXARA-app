@@ -44,6 +44,9 @@ class PasosViaticosRulesTest {
         // Nada le toca pero lo suyo está vacío.
         assertTrue(PasosViaticosRules.abreEnSolicitudes(emptyList(), porDepositar, tecnico))
         assertFalse(PasosViaticosRules.abreEnSolicitudes(emptyList(), emptyList(), gestora))
+        assertTrue(PasosViaticosRules.abreEnReporte(emptyList(), emptyList(), 0))
+        assertFalse(PasosViaticosRules.abreEnReporte(emptyList(), emptyList(), 1))
+        assertFalse(PasosViaticosRules.abreEnReporte(propio, emptyList(), 0))
         // Solo lo que espera a quien mira le gana a «Por facturar».
         assertFalse(PasosViaticosRules.algoLeEspera(porDepositar, tecnico))
         assertTrue(PasosViaticosRules.algoLeEspera(porDepositar, gestora))

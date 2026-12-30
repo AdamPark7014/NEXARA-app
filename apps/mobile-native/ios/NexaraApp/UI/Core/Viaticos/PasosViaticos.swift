@@ -122,6 +122,11 @@ enum PasosViaticosRules {
     /// Con qué paso abre la pantalla: el primero que espera a quien mira; si nada espera, todos.
     static func inicial(_ resumen: [Resumen]) -> Paso? { resumen.first { $0.teTocan > 0 }?.paso }
 
+    /// Contabilidad no pide ni recibe solicitudes: sin nada propio ni tickets por revisar, lo suyo es el reporte y no «Míos» vacío.
+    static func abreEnReporte(mios: [Viatico], delEquipo: [Viatico], ticketsPorRevisar: Int) -> Bool {
+        mios.isEmpty && delEquipo.isEmpty && ticketsPorRevisar == 0
+    }
+
     /// Si la pantalla abre en «Solicitudes»: algo de los demás le espera a quien mira, o lo suyo está vacío y lo de su gente no.
     static func abreEnSolicitudes(mios: [Viatico], delEquipo: [Viatico], _ quien: Quien) -> Bool {
         inicial(resumen(delEquipo, quien)) != nil || (mios.isEmpty && !delEquipo.isEmpty)

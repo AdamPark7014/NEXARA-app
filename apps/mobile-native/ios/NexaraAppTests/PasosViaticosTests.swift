@@ -40,6 +40,9 @@ final class PasosViaticosTests: XCTestCase {
         // Nada le toca pero lo suyo está vacío.
         XCTAssertTrue(Rules.abreEnSolicitudes(mios: [], delEquipo: porDepositar, tecnico))
         XCTAssertFalse(Rules.abreEnSolicitudes(mios: [], delEquipo: [], gestora))
+        XCTAssertTrue(Rules.abreEnReporte(mios: [], delEquipo: [], ticketsPorRevisar: 0))
+        XCTAssertFalse(Rules.abreEnReporte(mios: [], delEquipo: [], ticketsPorRevisar: 1))
+        XCTAssertFalse(Rules.abreEnReporte(mios: propio, delEquipo: [], ticketsPorRevisar: 0))
     }
 
     func testSiFaltanTicketsYOtrosEsperanSaleEnLosDos() throws {
