@@ -322,13 +322,16 @@ object PrestamosRules {
         else -> "Disponible" to NxTone.Success
     }
 
+    private fun mismoDia(a: Instant, b: Instant): Boolean = a.atZone(ZONA).toLocalDate() == b.atZone(ZONA).toLocalDate()
+
     /** «Oscar Muñoz · regresa hoy, 18:00». */
     fun resumenDeFila(v: FilaVehiculoDto, ahora: Instant): String {
         val fin = instante(v.hasta)
-        // Todavía no lo recogen: lo que importa es cuándo sale, no cuándo regresa.
+        // Todavía no lo recogen: primero cuándo sale, y hasta cuándo queda ocupada.
         val sale = instante(v.desde).takeIf { v.estado == "APARTADO" }
         val cuando = when {
-            sale != null -> (if (FlotillaRules.sinRecoger(sale, ahora)) "debía salir " else "sale ") + momento(sale, ahora)
+            sale != null -> (if (FlotillaRules.sinRecoger(sale, ahora)) "debía salir " else "sale ") + momento(sale, ahora) +
+                fin?.let { " · regresa " + if (mismoDia(sale, it)) HORA.format(it.atZone(ZONA)) else momento(it, ahora) }.orEmpty()
             fin == null -> "sin fecha de regreso"
             v.atrasado == true -> "debía regresar ${momento(fin, ahora)}"
             else -> "regresa ${momento(fin, ahora)}"

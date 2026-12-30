@@ -129,7 +129,7 @@ internal fun FilaForaneo(foraneo: Boolean, onForaneo: (Boolean) -> Unit, habilit
     ) {
         Column(Modifier.weight(1f)) {
             Text("Fuera de la ciudad", style = MaterialTheme.typography.bodyLarge, color = NxColors.Slate)
-            Text("Agrega hospedaje y casetas.", style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
+            Text("Agrega hospedaje y casetas.", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
         }
         Switch(checked = foraneo, onCheckedChange = null, enabled = habilitado)
     }

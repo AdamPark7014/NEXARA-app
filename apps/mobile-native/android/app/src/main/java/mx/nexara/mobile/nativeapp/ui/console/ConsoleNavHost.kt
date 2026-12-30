@@ -1551,6 +1551,7 @@ fun ConsoleNavHost(
                     // Punto 2.1 (Adam, 13-12-2026: «El módulo de clientes pues lo vamos a quitar»): fuera del menú, como
                     // en la web. Cada cliente vive en Proyectos, Servicios u Operativo; su ficha sigue abriendo por enlace.
                     tieneClientes = false,
+                    puesto = PorRol.puestoDeAccesos(userAlDia),
                     onAbrir = { modulo ->
                         val ruta = modulo.extra?.let { ConsoleRoutes.forExtra(it) } ?: ConsoleRoutes.Clients
                         navController.navigate(ruta) { launchSingleTop = true }

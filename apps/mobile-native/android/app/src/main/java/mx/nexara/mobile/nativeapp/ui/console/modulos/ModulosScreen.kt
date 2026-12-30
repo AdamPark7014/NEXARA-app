@@ -96,6 +96,8 @@ internal fun ModulosRules.Modulo.icono() =
 fun ModulosScreen(
     extras: List<CoreExtraModule>,
     tieneClientes: Boolean,
+    /** Con qué favoritos empieza quien nunca los ha tocado. */
+    puesto: mx.nexara.mobile.nativeapp.ui.console.inicio.InicioV2Rules.Puesto = mx.nexara.mobile.nativeapp.ui.console.inicio.InicioV2Rules.Puesto.POR_MODULOS,
     onAbrir: (ModulosRules.Modulo) -> Unit,
     onAbrirCotizacion: (Long) -> Unit,
     onAbrirPersona: (Long) -> Unit,
@@ -114,7 +116,7 @@ fun ModulosScreen(
     val lista = ModulosRules.usaLista(escala)
 
     val visibles = remember(extras, tieneClientes) { ModulosRules.visibles(extras, tieneClientes) }
-    val favoritos = remember(guardados, visibles) { ModulosRules.favoritos(guardados, visibles) }
+    val favoritos = remember(guardados, visibles, puesto) { ModulosRules.favoritos(guardados, visibles, puesto) }
     val vertientes = remember(visibles) { ModulosRules.vertientes(visibles) }
     var editando by rememberSaveable { mutableStateOf(false) }
     var consulta by rememberSaveable { mutableStateOf("") }

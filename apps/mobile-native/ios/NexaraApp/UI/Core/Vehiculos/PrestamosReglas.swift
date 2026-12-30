@@ -327,8 +327,14 @@ enum PrestamosReglas {
     static func resumen(_ v: FilaVehiculo, ahora: Date) -> String {
         let cuando: String
         if v.estado == "APARTADO", let sale = instante(v.desde) {
-            // Todavía no lo recogen: lo que importa es cuándo sale, no cuándo regresa.
-            cuando = (FlotillaRules.sinRecoger(inicio: sale, ahora: ahora) ? "debía salir " : "sale ") + momento(sale, ahora: ahora)
+            // Todavía no lo recogen: primero cuándo sale, y hasta cuándo queda ocupada.
+            let salida = (FlotillaRules.sinRecoger(inicio: sale, ahora: ahora) ? "debía salir " : "sale ") + momento(sale, ahora: ahora)
+            if let fin = instante(v.hasta) {
+                let regreso = calendario.isDate(sale, inSameDayAs: fin) ? hora(fin) : momento(fin, ahora: ahora)
+                cuando = "\(salida) · regresa \(regreso)"
+            } else {
+                cuando = salida
+            }
         } else if let fin = instante(v.hasta) {
             cuando = (v.atrasado == true ? "debía regresar " : "regresa ") + momento(fin, ahora: ahora)
         } else {

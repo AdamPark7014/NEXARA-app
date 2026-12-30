@@ -167,6 +167,9 @@ final class ModulosRulesTests: XCTestCase {
         let soloAlmacen = ModulosRules.visibles(extras: [.almacen], tieneClientes: true)
         XCTAssertTrue(ModulosRules.favoritosPorOmision(soloAlmacen).isEmpty)
         XCTAssertTrue(ModulosRules.favoritosPorOmision([]).isEmpty)
+        // Cada puesto empieza con lo suyo; si no abre nada de eso, rige lo de siempre.
+        XCTAssertEqual(ModulosRules.favoritosPorOmision(todos, puesto: .gestora), ["viatics", "erp-vehiculos"])
+        XCTAssertTrue(ModulosRules.favoritosPorOmision([], puesto: .gestora).isEmpty)
     }
 
     func testNuncaTocadosRigenLosDeOmision() {

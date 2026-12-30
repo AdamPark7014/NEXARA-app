@@ -154,8 +154,8 @@ private fun FilaPersona(p: PersonaBreveDto, marcada: Boolean, varias: Boolean, o
     ) {
         NxAvatar(nombre = p.nombre.orEmpty().removeSuffix(" (tú)"), fotoUrl = p.avatarUrl, lado = 36.dp)
         Column(Modifier.weight(1f)) {
-            Text(p.nombre.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            p.puesto?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = NxColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            Text(p.nombre.orEmpty(), style = MaterialTheme.typography.bodyLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, color = NxColors.Slate, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            p.puesto?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
         // Con varias se ve desde el principio que cada renglón se marca.
         if (marcada) Icon(if (varias) Icons.Filled.CheckCircle else Icons.Default.Check, contentDescription = "Elegida", tint = NxColors.Brand, modifier = Modifier.size(24.dp))

@@ -77,7 +77,7 @@ struct ModulosView: View {
     private var usaLista: Bool { ModulosRules.usaLista(tamano: tamanoLetra) }
 
     private var favoritos: [ModulosRules.Modulo] {
-        ModulosRules.favoritos(guardados: favoritosStore.favoritos, visibles: visibles)
+        ModulosRules.favoritos(guardados: favoritosStore.favoritos, visibles: visibles, puesto: InicioTecnicoV2Rules.puesto(session.currentUser))
     }
 
     private var clavesFavoritas: [String] { favoritos.map { $0.clave } }

@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.modulos
 
+import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioV2Rules.Puesto
 import java.text.Normalizer
 import mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.CotizacionesRules
@@ -88,20 +89,31 @@ object ModulosRules {
     fun porFamilia(modulos: List<Modulo>): List<Pair<NxFamiliaModulo, List<Modulo>>> =
         NxFamiliaModulo.entries.mapNotNull { f -> modulos.filter { it.familia == f }.takeIf { it.isNotEmpty() }?.let { f to it } }
 
+    private val DE_SU_PUESTO: Map<Puesto, List<CoreExtraModule>> = mapOf(
+        Puesto.CONTADORA to listOf(CoreExtraModule.FACTURAS, CoreExtraModule.GASTOS, CoreExtraModule.VIATICOS, CoreExtraModule.PAGOS_EMPLEADOS),
+        Puesto.GESTORA to listOf(CoreExtraModule.VIATICOS, CoreExtraModule.VEHICULOS),
+        Puesto.OBRA to listOf(CoreExtraModule.PROYECTOS, CoreExtraModule.ALMACEN, CoreExtraModule.HERRAMIENTAS),
+        Puesto.SOPORTE to listOf(CoreExtraModule.SERVICIOS, CoreExtraModule.HERRAMIENTAS),
+        Puesto.DISENO to listOf(CoreExtraModule.PROYECTOS, CoreExtraModule.COTIZACIONES, CoreExtraModule.HERRAMIENTAS),
+        Puesto.ALMACEN to listOf(CoreExtraModule.ALMACEN, CoreExtraModule.HERRAMIENTAS),
+    )
+
     /**
-     * Favoritos por omisión: lo que una persona con firma abre cada día (Aprobaciones y Cotizaciones); si no
+     * Favoritos por omisión, según su puesto: lo que una persona con firma abre cada día (Aprobaciones y Cotizaciones); si no
      * tiene esos, Herramientas y Viáticos, que tiene todo el personal.
      */
-    fun favoritosPorOmision(visibles: List<Modulo>): List<String> {
+    fun favoritosPorOmision(visibles: List<Modulo>, puesto: Puesto = Puesto.POR_MODULOS): List<String> {
         val claves = visibles.map { it.clave }.toSet()
+        // La contadora abría con «Nada por aprobar» y Cotizaciones, que no son su trabajo.
+        DE_SU_PUESTO[puesto].orEmpty().map { it.key }.filter { it in claves }.ifEmpty { null }?.let { return it }
         val firma = listOf(CoreExtraModule.APROBACIONES.key, CoreExtraModule.COTIZACIONES.key).filter { it in claves }
         if (firma.isNotEmpty()) return firma
         return listOf(CoreExtraModule.HERRAMIENTAS.key, CoreExtraModule.VIATICOS.key).filter { it in claves }
     }
 
     /** Los favoritos que se pintan: lo guardado (o lo de omisión) que el rol todavía puede abrir, sin repetir. */
-    fun favoritos(guardados: List<String>?, visibles: List<Modulo>): List<Modulo> {
-        val base = guardados ?: favoritosPorOmision(visibles)
+    fun favoritos(guardados: List<String>?, visibles: List<Modulo>, puesto: Puesto = Puesto.POR_MODULOS): List<Modulo> {
+        val base = guardados ?: favoritosPorOmision(visibles, puesto)
         val mapa = visibles.associateBy { it.clave }
         return base.distinct().mapNotNull { mapa[it] }.take(MAX_FAVORITOS)
     }

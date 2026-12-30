@@ -158,10 +158,25 @@ enum ModulosRules {
 
     // MARK: Favoritos
 
-    /// Favoritos por omisión: lo que una persona con firma abre cada día (Aprobaciones y Cotizaciones); si no tiene
+    private static func deSuPuesto(_ puesto: InicioTecnicoV2Rules.Puesto) -> [CoreExtraModule] {
+        switch puesto {
+        case .contadora: return [.facturas, .gastos, .viaticos, .pagosEmpleados]
+        case .gestora: return [.viaticos, .vehiculos]
+        case .obra: return [.proyectos, .almacen, .herramientas]
+        case .soporte: return [.servicios, .herramientas]
+        case .diseno: return [.proyectos, .cotizaciones, .herramientas]
+        case .almacen: return [.almacen, .herramientas]
+        case .porModulos: return []
+        }
+    }
+
+    /// Favoritos por omisión, según su puesto: lo que una persona con firma abre cada día (Aprobaciones y Cotizaciones); si no tiene
     /// esos, Herramientas y Viáticos, que tiene todo el personal.
-    static func favoritosPorOmision(_ visibles: [Modulo]) -> [String] {
+    static func favoritosPorOmision(_ visibles: [Modulo], puesto: InicioTecnicoV2Rules.Puesto = .porModulos) -> [String] {
         let claves = Set(visibles.map { $0.clave })
+        // La contadora abría con «Nada por aprobar» y Cotizaciones, que no son su trabajo.
+        let suyos = deSuPuesto(puesto).map { $0.rawValue }.filter { claves.contains($0) }
+        if !suyos.isEmpty { return suyos }
         let firma = [CoreExtraModule.aprobaciones.rawValue, CoreExtraModule.cotizaciones.rawValue]
             .filter { claves.contains($0) }
         if !firma.isEmpty { return firma }
@@ -171,8 +186,8 @@ enum ModulosRules {
 
     /// Los favoritos que se pintan: lo guardado (o lo de omisión) que el rol todavía puede abrir, sin repetir y con
     /// tope. `guardados == nil` = la persona nunca los tocó; una lista vacía es «no quiero ninguno».
-    static func favoritos(guardados: [String]?, visibles: [Modulo]) -> [Modulo] {
-        let base = guardados ?? favoritosPorOmision(visibles)
+    static func favoritos(guardados: [String]?, visibles: [Modulo], puesto: InicioTecnicoV2Rules.Puesto = .porModulos) -> [Modulo] {
+        let base = guardados ?? favoritosPorOmision(visibles, puesto: puesto)
         var vistos = Set<String>()
         var salida: [Modulo] = []
         for clave in base {

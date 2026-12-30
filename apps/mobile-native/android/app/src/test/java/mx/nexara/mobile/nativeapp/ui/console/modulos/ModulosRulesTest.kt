@@ -45,6 +45,10 @@ class ModulosRulesTest {
         assertEquals(listOf(CoreExtraModule.APROBACIONES.key, CoreExtraModule.COTIZACIONES.key), ModulosRules.favoritosPorOmision(todos))
         val tecnico = ModulosRules.visibles(listOf(CoreExtraModule.HERRAMIENTAS, CoreExtraModule.VIATICOS), false)
         assertEquals(listOf(CoreExtraModule.HERRAMIENTAS.key, CoreExtraModule.VIATICOS.key), ModulosRules.favoritosPorOmision(tecnico))
+        // Cada puesto empieza con lo suyo; si no abre nada de eso, rige lo de siempre.
+        val gestora = mx.nexara.mobile.nativeapp.ui.console.inicio.InicioV2Rules.Puesto.GESTORA
+        assertEquals(listOf(CoreExtraModule.VIATICOS.key, CoreExtraModule.VEHICULOS.key), ModulosRules.favoritosPorOmision(todos, gestora))
+        assertEquals(emptyList<String>(), ModulosRules.favoritosPorOmision(emptyList(), gestora))
     }
 
     @Test
