@@ -209,5 +209,5 @@ export function avisoDeApartado(v: Pick<VehiculoPedible, "nombre" | "apartadoDes
   if (!v.apartadoDesde || !sale) return null;
   const ms = (x: string) => new Date(x).getTime();
   if (ms(regresa || sale) <= ms(v.apartadoDesde) || (v.apartadoHasta && ms(sale) >= ms(v.apartadoHasta))) return null;
-  return `${conPunto(`${v.nombre} está apartado ${periodoDe(v.apartadoDesde, v.apartadoHasta)}`)} Mueve las fechas o elige otro.`;
+  return `${conPunto(`${v.nombre} está apartado ${periodoDe(v.apartadoDesde, v.apartadoHasta ?? null)}`)} Mueve las fechas o elige otro.`;
 }
