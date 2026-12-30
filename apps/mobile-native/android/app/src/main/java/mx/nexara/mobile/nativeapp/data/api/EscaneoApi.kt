@@ -274,6 +274,8 @@ data class HerramientaActividadDto(
     val client: ClienteDeActividadDto? = null,
     /** La que trae corriendo; solo en `tool-requests/mis-actividades`. */
     val enCurso: Boolean? = null,
+    /** La que el servidor propone: la que corre o la única de hoy. Un servidor viejo no lo manda. */
+    val sugerida: Boolean? = null,
 )
 
 data class ClienteDeActividadDto(val name: String? = null)

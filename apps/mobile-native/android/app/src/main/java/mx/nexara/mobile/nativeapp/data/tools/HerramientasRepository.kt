@@ -40,6 +40,10 @@ import mx.nexara.mobile.nativeapp.ui.console.viaticos.OpcionesDestino
 internal fun HerramientaActividadDto.paraElegir(): ActividadAsignableDto? =
     id?.let { ActividadAsignableDto(id = it, folio = anNumber, titulo = titulo, fecha = fechaMaxima, de = client?.name) }
 
+/** La que se propone al abrir un formulario. Con dos a la vez, ninguna: la elige la persona. */
+internal fun List<HerramientaActividadDto>.sugerida(): ActividadAsignableDto? =
+    (firstOrNull { it.sugerida == true } ?: filter { it.enCurso == true }.singleOrNull())?.paraElegir()
+
 /**
  * Herramientas de Core: lo que traigo asignado (el kit), lo que tengo prestado y, para dirección e
  * Iván, los préstamos y el inventario de toda la empresa.
@@ -127,8 +131,8 @@ class HerramientasRepository(context: Context) {
 
     suspend fun misActividades(): List<HerramientaActividadDto> = api.misActividades()
 
-    /** La que trae corriendo, para que un formulario la proponga. Con dos a la vez, o sin poder leerlas, ninguna: la elige la persona. */
-    suspend fun actividadEnCurso(): ActividadAsignableDto? = leerDeApoyo { misActividades() }.orEmpty().filter { it.enCurso == true }.singleOrNull()?.paraElegir()
+    /** La que trae corriendo o la única de hoy, para que un formulario la proponga. Sin poder leerlas, ninguna. */
+    suspend fun actividadSugerida(): ActividadAsignableDto? = leerDeApoyo { misActividades() }.orEmpty().sugerida()
 
     /** Proyectos y clientes para «¿Para qué es?», como (id, nombre). */
     suspend fun destinos(): OpcionesDestino {

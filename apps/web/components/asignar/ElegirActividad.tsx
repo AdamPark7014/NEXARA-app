@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Alert, Button, Field, FilterChip, Input, LinkButton, SearchInput, Textarea } from "@/components/base";
 import { buscarActividades, fetchOpcionesAsignar, type ActividadAsignable } from "@/lib/asignaciones-api";
+import { actividadSugerida } from "@/lib/actividad-sugerida";
 import { listarMisActividadesParaHerramienta } from "@/lib/almacen-api";
 import { formatApiError } from "@/lib/erp-api";
 import { createPeerRequest } from "@/lib/peer-requests-api";
@@ -53,15 +54,15 @@ export default function ElegirActividad({
     actual.current = { elegidas, onChange };
   });
 
-  // Con dos a la vez, ninguna, o sin poder leerlas, la elige la persona.
+  // Con dos a la vez, o sin poder leerlas, la elige la persona.
   useEffect(() => {
     if (!proponer) return;
     let vivo = true;
     listarMisActividadesParaHerramienta(token)
       .then((mias) => {
-        const corriendo = mias.filter((a) => a.enCurso);
-        if (!vivo || corriendo.length !== 1 || actual.current.elegidas.length) return;
-        actual.current.onChange([{ id: corriendo[0].id, titulo: corriendo[0].titulo, folio: corriendo[0].anNumber }]);
+        const suya = actividadSugerida(mias);
+        if (!vivo || !suya || actual.current.elegidas.length) return;
+        actual.current.onChange([{ id: suya.id, titulo: suya.titulo, folio: suya.anNumber }]);
       })
       .catch(() => undefined);
     return () => {

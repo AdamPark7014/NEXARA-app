@@ -51,7 +51,7 @@ fun CampoActividadDelGasto(
     varias: Boolean = false,
     /** Un gasto se captura después: también ofrece lo terminado hace poco. */
     terminadas: Boolean = false,
-    /** Propone la que trae corriendo; se puede cambiar. No al asignarle a otra persona: su trabajo es otro. */
+    /** Propone la que trae corriendo o la única de hoy; se puede cambiar. No al asignarle a otra persona: su trabajo es otro. */
     proponer: Boolean = false,
 ) {
     if (proponer) {
@@ -60,7 +60,7 @@ fun CampoActividadDelGasto(
         val cambiar by rememberUpdatedState(onCambio)
         LaunchedEffect(Unit) {
             if (puestas.isNotEmpty()) return@LaunchedEffect
-            val suya = HerramientasRepository(contexto.applicationContext).actividadEnCurso()
+            val suya = HerramientasRepository(contexto.applicationContext).actividadSugerida()
             if (suya != null && puestas.isEmpty()) cambiar(listOf(suya))
         }
     }

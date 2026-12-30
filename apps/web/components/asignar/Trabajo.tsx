@@ -9,6 +9,7 @@ import { CampoActividad, CampoPersona, useParaQuien, type ActividadFija } from "
 import ParaQue, { DESTINO_VACIO, destinoListo, destinoParaApi } from "@/components/asignar/ParaQue";
 import { Field, Select } from "@/components/base";
 import AvisoDeApoyo from "@/components/ui/AvisoDeApoyo";
+import { actividadSugerida } from "@/lib/actividad-sugerida";
 import { listarMisActividadesParaHerramienta } from "@/lib/almacen-api";
 import { useListaDeApoyo } from "@/lib/lista-de-apoyo";
 import { vaciaSinPermiso } from "@/lib/sin-permiso";
@@ -25,10 +26,9 @@ export function useTrabajo({ modo, token, actividad }: { modo: ModoRecurso; toke
   const deDestinos = useListaDeApoyo(token, () => vaciaSinPermiso(fetchDestinosHerramienta(token).then((d) => [d])), "los proyectos");
   const [miActividad, setMiActividad] = useState("");
   const [para, setPara] = useState(DESTINO_VACIO);
-  // La que trae corriendo viene puesta y se puede cambiar. Con dos a la vez, ninguna: la elige la persona.
+  // La que trae corriendo, o la única de hoy, viene puesta y se puede cambiar. Con dos a la vez, ninguna: la elige la persona.
   const [propuesta, setPropuesta] = useState("");
-  const corriendo = mias.filter((a) => a.enCurso);
-  const suya = corriendo.length === 1 ? String(corriendo[0].id) : "";
+  const suya = String(actividadSugerida(mias)?.id ?? "");
   useEffect(() => {
     if (!suya || propuesta) return;
     setPropuesta(suya);

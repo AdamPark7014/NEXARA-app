@@ -110,7 +110,7 @@ struct NuevoViaticoView: View {
         }
         // La que trae corriendo viene puesta: casi siempre el gasto es de ese trabajo, y se puede cambiar.
         .task {
-            guard actividad.isEmpty, let suya = await HerramientasRepository.shared.actividadEnCurso(), actividad.isEmpty else { return }
+            guard actividad.isEmpty, let suya = await HerramientasRepository.shared.actividadSugerida(), actividad.isEmpty else { return }
             actividad = [suya]
         }
         .task(id: foraneo) { rubros = await ViaticosRepository.shared.rubros(foraneo: foraneo) }

@@ -38,7 +38,7 @@ import {
   pistaDeSerie,
 } from './tool-nomenclature.js';
 import { buildToolLabelPdf, buildToolLabelZpl } from './tool-label.js';
-import { workDateColumn } from '../common/time/workday.js';
+import { workDateColumn, workDateKey, workDateKeyOf } from '../common/time/workday.js';
 import { ACTIVITY_STATUS, normalizeActivityStatus } from '../activities/activity-status.js';
 import { diasEnPalabras } from './plazo-prestamo.js';
 import { normalizarFotosEvidencia, resolverDevolucion } from './evidencia-prestamo.js';
@@ -116,6 +116,8 @@ export type ActividadSolicitable = {
   client: { id: number; name: string } | null;
   /** La que trae corriendo: el formulario la propone y no hay que buscarla. */
   enCurso?: boolean;
+  /** La que se propone al pedir algo: la que trae corriendo o, sin ninguna corriendo, la única que vence hoy. */
+  sugerida?: boolean;
 };
 
 export interface UpdateToolRequestDto {
@@ -419,7 +421,7 @@ export class ToolRequestsService {
   }
 
   /** Sus actividades abiertas, para el selector del formulario de solicitud. */
-  async actividadesParaSolicitud(usuarioId: number, companyId?: number | null) {
+  async actividadesParaSolicitud(usuarioId: number, companyId?: number | null, ahora: Date = new Date()) {
     const tenantId = requireCompanyId(companyId);
     const filas = await this.prisma.activityAssignee.findMany({
       where: {
@@ -444,11 +446,22 @@ export class ToolRequestsService {
       take: 100,
     });
 
-    return filas
+    const mias = filas
       .map((f) => (f as { activity?: ActividadSolicitable | null }).activity)
       .filter((a): a is ActividadSolicitable => Boolean(a))
       .filter((a) => !/^(finalizada|completada|cancelada|cerrada)/i.test(a.estatus || ''))
       .map((a) => ({ ...a, enCurso: normalizeActivityStatus(a.estatus) === ACTIVITY_STATUS.EN_PROCESO }));
+    // Con dos no se adivina: la elige la persona.
+    const corriendo = mias.filter((a) => a.enCurso);
+    const hoy = workDateKey(ahora);
+    const candidatas = corriendo.length
+      ? corriendo
+      : mias.filter((a) => {
+          const e = normalizeActivityStatus(a.estatus);
+          return (e === ACTIVITY_STATUS.PENDIENTE || e === ACTIVITY_STATUS.ASIGNADA) && a.fechaMaxima != null && workDateKeyOf(a.fechaMaxima) === hoy;
+        });
+    const sugeridaId = candidatas.length === 1 ? candidatas[0].id : null;
+    return mias.map((a) => ({ ...a, sugerida: a.id === sugeridaId }));
   }
 
   async findAll(currentUser?: any, query?: PaginationQueryDto, companyId?: number | null) {

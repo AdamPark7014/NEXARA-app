@@ -46,6 +46,14 @@ describe("Elegir la actividad de un gasto", () => {
     expect(screen.queryByRole("button", { name: /^Quitar/ })).toBeNull();
   });
 
+  it("sin ninguna corriendo, propone la que sugiere el servidor", async () => {
+    api.buscarActividades.mockResolvedValue([ACT]);
+    const mia = { id: 7, anNumber: "AN-7", titulo: "Configurar el grabador", enCurso: false };
+    almacen.listarMisActividadesParaHerramienta.mockResolvedValue([{ ...mia, id: 8, titulo: "Otra" }, { ...mia, sugerida: true }]);
+    render(<Hoja proponer />);
+    expect(await screen.findByRole("button", { name: "Quitar Configurar el grabador" })).toBeInTheDocument();
+  });
+
   it("si no está, la solicita a quien la crea", async () => {
     api.buscarActividades.mockResolvedValue([]);
     api.fetchOpcionesAsignar.mockResolvedValue({ puede: {}, personas: [], solicitarA: { id: 8, nombre: "David Ruiz" } });

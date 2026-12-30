@@ -215,4 +215,22 @@ describe('actividadesParaSolicitud', () => {
     const r = await service.actividadesParaSolicitud(TECNICO, EMPRESA);
     expect(r.map((a) => [a.id, a.enCurso])).toEqual([[1, true], [2, false]]);
   });
+
+  it('sugiere la que corre; si ninguna corre, la única que vence hoy; con dos no adivina', async () => {
+    const { service, prisma } = build();
+    // 29-dic 20:00 en México: en UTC ya es 30.
+    const ahora = new Date('2026-12-30T02:00:00Z');
+    const HOY = new Date('2026-12-30T03:43:00Z');
+    const OTRO = new Date('2026-12-31T03:43:00Z');
+    const sugeridas = async (...filas: Array<[number, string, Date | null]>) => {
+      (prisma.activityAssignee as any).findMany = jest.fn().mockResolvedValue(
+        filas.map(([id, estatus, fechaMaxima]) => ({ activity: { id, anNumber: `AN-${id}`, titulo: 'x', estatus, fechaMaxima, client: null } })),
+      );
+      return (await service.actividadesParaSolicitud(TECNICO, EMPRESA, ahora)).filter((a) => a.sugerida).map((a) => a.id);
+    };
+    expect(await sugeridas([1, 'En Proceso', OTRO], [2, 'Pendiente', HOY])).toEqual([1]);
+    expect(await sugeridas([1, 'Asignada', HOY], [2, 'Pendiente', OTRO], [3, 'Pendiente', null], [4, 'Por Validar', HOY])).toEqual([1]);
+    expect(await sugeridas([1, 'Pendiente', HOY], [2, 'Pendiente', HOY])).toEqual([]);
+    expect(await sugeridas([1, 'En Proceso', HOY], [2, 'En Proceso', HOY])).toEqual([]);
+  });
 });

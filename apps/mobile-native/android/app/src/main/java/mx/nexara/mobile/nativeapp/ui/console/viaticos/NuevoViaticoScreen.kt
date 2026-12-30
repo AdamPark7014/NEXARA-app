@@ -79,7 +79,7 @@ fun NuevoViaticoScreen(
     val repo = remember { ViaticosRepository(contexto.applicationContext) }
     // La que trae corriendo viene puesta: casi siempre el gasto es de ese trabajo, y se puede cambiar.
     LaunchedEffect(Unit) {
-        if (actividad == null) HerramientasRepository(contexto.applicationContext).actividadEnCurso()?.let { a -> if (actividad == null) actividad = a.id to AsignarRules.tituloDe(a) }
+        if (actividad == null) HerramientasRepository(contexto.applicationContext).actividadSugerida()?.let { a -> if (actividad == null) actividad = a.id to AsignarRules.tituloDe(a) }
     }
     val rubros by produceState(DestinoGastoRules.rubros(foraneo), foraneo) { value = repo.rubros(foraneo) }
     // Sin elegir al abrir: con «Comidas» puesta de antemano, el taxi se iba a comidas.

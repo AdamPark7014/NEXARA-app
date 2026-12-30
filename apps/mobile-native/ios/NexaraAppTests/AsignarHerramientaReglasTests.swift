@@ -45,6 +45,13 @@ final class AsignarHerramientaReglasTests: XCTestCase {
         XCTAssertEqual(R.diaUtil(nil, hoy: hoy).iso, "2026-11-04")
     }
 
+    func testProponeLaQueSugiereElServidorYSinEllaLaUnicaQueCorre() throws {
+        func a(_ id: Int, _ extra: String) throws -> ActividadDeSolicitud { try leer("{\"id\":\(id)\(extra)}") }
+        XCTAssertEqual(HerramientasRepository.sugerida([try a(1, ""), try a(2, ",\"sugerida\":true")])?.id, 2)
+        XCTAssertEqual(HerramientasRepository.sugerida([try a(1, ",\"enCurso\":true"), try a(2, "")])?.id, 1)
+        XCTAssertNil(HerramientasRepository.sugerida([try a(1, ",\"enCurso\":true"), try a(2, ",\"enCurso\":true")]))
+    }
+
     func testUnaPiezaSinFotosOYaPedidaNoSeElige() throws {
         func pieza(_ extra: String) throws -> PiezaDeInventario { try leer("{\"id\":1,\"toolName\":\"Taladro\",\"panoramicPhotoUrl\":\"/a.jpg\"\(extra)}") }
         XCTAssertNil(R.bloqueoDe(try pieza(",\"serialPhotoUrl\":\"/b.jpg\"")))

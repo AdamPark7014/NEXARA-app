@@ -10,6 +10,7 @@ import mx.nexara.mobile.nativeapp.data.api.KitAsignacionDto
 import mx.nexara.mobile.nativeapp.data.api.KitPiezaDto
 import mx.nexara.mobile.nativeapp.data.api.PrestamoHerramientaDto
 import mx.nexara.mobile.nativeapp.data.api.RenovacionPendienteDto
+import mx.nexara.mobile.nativeapp.data.tools.sugerida
 import mx.nexara.mobile.nativeapp.ui.console.herramientas.HerramientasRules.AccionAlmacen
 import mx.nexara.mobile.nativeapp.ui.console.herramientas.HerramientasRules.BotonPrincipal
 import mx.nexara.mobile.nativeapp.ui.console.herramientas.HerramientasRules.FiltroEmpresa
@@ -273,6 +274,11 @@ class HerramientasPorRolTest {
         val lista = pieza(1).copy(panoramicPhotoUrl = "/a.jpg", serialPhotoUrl = "/b.jpg")
         assertNull(HerramientasRules.bloqueoDe(lista))
         assertEquals("Ya la pidieron", HerramientasRules.bloqueoDe(lista.copy(yaPedida = true)))
+        val a = mx.nexara.mobile.nativeapp.data.api.HerramientaActividadDto(id = 1)
+        val b = a.copy(id = 2)
+        assertEquals(2L, listOf(a, b.copy(sugerida = true)).sugerida()?.id)
+        assertEquals(1L, listOf(a.copy(enCurso = true), b).sugerida()?.id)
+        assertNull(listOf(a.copy(enCurso = true), b.copy(enCurso = true)).sugerida())
         assertEquals("Ya la pidieron: 30 dic al 2 ene", HerramientasRules.bloqueoDe(lista.copy(yaPedida = true, pedidaPara = "30 dic al 2 ene")))
         assertEquals("Sin fotos en inventario", HerramientasRules.bloqueoDe(lista.copy(serialPhotoUrl = " ")))
     }

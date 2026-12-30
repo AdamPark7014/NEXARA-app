@@ -41,7 +41,7 @@ struct CampoActividadDelGasto: View {
             }
         }
         .task {
-            guard proponer, elegidas.isEmpty, let suya = await HerramientasRepository.shared.actividadEnCurso(), elegidas.isEmpty else { return }
+            guard proponer, elegidas.isEmpty, let suya = await HerramientasRepository.shared.actividadSugerida(), elegidas.isEmpty else { return }
             elegidas = [suya]
         }
         .sheet(isPresented: $eligiendo) {

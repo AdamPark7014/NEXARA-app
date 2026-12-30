@@ -12,6 +12,7 @@ import mx.nexara.mobile.nativeapp.data.api.ActividadAsignableDto
 import mx.nexara.mobile.nativeapp.data.api.leerDeApoyo
 import mx.nexara.mobile.nativeapp.data.tools.HerramientasRepository
 import mx.nexara.mobile.nativeapp.data.tools.paraElegir
+import mx.nexara.mobile.nativeapp.data.tools.sugerida
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoElegido
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoGasto
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoGastoRules
@@ -70,7 +71,7 @@ internal class Trabajo(
     var actividadesNoCargaron by mutableStateOf(false)
     internal var intento by mutableIntStateOf(0)
     private var miActividad by mutableStateOf<ActividadAsignableDto?>(null)
-    /** La que trae corriendo: viene puesta al abrir y se puede cambiar. */
+    /** La que trae corriendo o la única de hoy: viene puesta al abrir y se puede cambiar. */
     internal var propuesta by mutableStateOf<ActividadAsignableDto?>(null)
         private set
 
@@ -112,7 +113,7 @@ internal fun rememberTrabajo(asigna: Boolean, fija: ActividadFija? = null): Trab
             trabajo.actividadesNoCargaron = mias == null
             if (mias != null) {
                 trabajo.misActividades = mias.mapNotNull { it.paraElegir() }
-                trabajo.proponer(mias.filter { it.enCurso == true }.singleOrNull()?.paraElegir())
+                trabajo.proponer(mias.sugerida())
             }
         }
     }

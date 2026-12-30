@@ -89,7 +89,7 @@ final class Trabajo: ObservableObject {
             if let mias {
                 misActividades = mias.map(\.paraElegir)
                 // Solo si la persona no ha elegido nada.
-                if propuesta == nil, miActividad == nil, para.eleccion == nil, let suya = HerramientasRepository.enCurso(mias) {
+                if propuesta == nil, miActividad == nil, para.eleccion == nil, let suya = HerramientasRepository.sugerida(mias) {
                     propuesta = suya
                     miActividad = suya
                 }

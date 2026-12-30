@@ -333,10 +333,12 @@ struct ActividadDeSolicitud: Decodable, Hashable, Identifiable {
     var client: Cliente?
     /// La que trae corriendo; solo en `tool-requests/mis-actividades`.
     var enCurso = false
+    /// La que el servidor propone: la que corre o la única de hoy. Un servidor viejo no lo manda.
+    var sugerida = false
 
     var paraElegir: ActividadAsignable { ActividadAsignable(id: id, folio: anNumber, titulo: titulo, fecha: fechaMaxima, de: client?.name) }
 
-    private enum CodingKeys: String, CodingKey { case id, anNumber, titulo, fechaMaxima, client, enCurso }
+    private enum CodingKeys: String, CodingKey { case id, anNumber, titulo, fechaMaxima, client, enCurso, sugerida }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -346,6 +348,7 @@ struct ActividadDeSolicitud: Decodable, Hashable, Identifiable {
         fechaMaxima = try? c.decode(String.self, forKey: .fechaMaxima)
         client = try? c.decode(Cliente.self, forKey: .client)
         enCurso = (try? c.decode(Bool.self, forKey: .enCurso)) ?? false
+        sugerida = (try? c.decode(Bool.self, forKey: .sugerida)) ?? false
     }
 }
 
@@ -554,12 +557,13 @@ final class HerramientasRepository {
         return try ApiClient.decodeList(data)
     }
 
-    /// La que trae corriendo, para que un formulario la proponga. Con dos a la vez, o sin poder leerlas, ninguna: la elige la persona.
-    func actividadEnCurso() async -> ActividadAsignable? {
-        Self.enCurso(await leerDeApoyo { try await self.misActividades() } ?? [])
+    /// La que trae corriendo o la única de hoy, para que un formulario la proponga. Con dos a la vez, o sin poder leerlas, ninguna.
+    func actividadSugerida() async -> ActividadAsignable? {
+        Self.sugerida(await leerDeApoyo { try await self.misActividades() } ?? [])
     }
 
-    static func enCurso(_ mias: [ActividadDeSolicitud]) -> ActividadAsignable? {
+    static func sugerida(_ mias: [ActividadDeSolicitud]) -> ActividadAsignable? {
+        if let suya = mias.first(where: \.sugerida) { return suya.paraElegir }
         let corriendo = mias.filter(\.enCurso)
         return corriendo.count == 1 ? corriendo.first?.paraElegir : nil
     }
