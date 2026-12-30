@@ -4,6 +4,7 @@ import {
   ESQUEMA_MINUTA,
   ESQUEMA_NOTAS,
   UMBRAL_TRANSCRIPCION_COMPLETA,
+  antecedentesDe,
   aplicarEdicionMinuta,
   asuntosDe,
   construirMinuta,
@@ -11,6 +12,7 @@ import {
   entradaMinuta,
   fechaLarga,
   marcaTiempo,
+  minutaEnBlanco,
   minutaTexto,
   notasEnTexto,
   partesNuevas,
@@ -158,7 +160,9 @@ describe('entrada de la minuta', () => {
 describe('peticiones a Claude', () => {
   it('el prompt fijo va primero (caché) y lo variable en el mensaje', () => {
     const n = peticionNotas(ctx, partes(4), ['Grupo Tox']);
-    expect(n.sistema[1]).toContain('Carolina Pérez Lima (Coordinadora)');
+    expect(n.sistema[1]).toContain('Carolina Pérez Lima');
+    // Sin puestos: con ellos la IA tomaba a la contadora o al director del cliente por los de NEXARA (29-12-2026).
+    expect(n.sistema[1]).not.toContain('Coordinadora');
     expect(n.sistema[2]).toContain('A2. Comprar 6 domos — sin responsable — pendiente');
     expect(n.usuario).toContain('Temas anteriores: Grupo Tox');
     expect(n.usuario).toContain('Tramo 00:00–04:00:');
@@ -169,7 +173,7 @@ describe('peticiones a Claude', () => {
 
     const m = peticionMinuta({ ...ctx, tipo: 'REVISION_AVANCES', conduce: 'Carolina Pérez Lima' }, { fuente: 'transcripcion', texto: 'hola', palabras: 1 });
     expect(m.usuario).toContain('Fecha: miércoles 21 de octubre de 2026 (2026-10-21) · inicio 10:00 · duración 30 min');
-    expect(m.usuario).toContain('Tipo actual: REVISION_AVANCES\nConduce: Carolina Pérez Lima');
+    expect(m.usuario).toContain('Tipo actual: REVISION_AVANCES\nCuenta que grabó (puede ser prestada, no prueba quién estuvo): Carolina Pérez Lima');
     expect(m.usuario).toContain('TRANSCRIPCIÓN COMPLETA\nhola');
     expect(m.esquema).toBe(ESQUEMA_MINUTA);
     expect(m.maxTokens).toBe(CONFIG_MINUTA.maxTokens);
@@ -251,17 +255,79 @@ describe('minuta final', () => {
     expect(m.tipoSugerido).toBe('EXTRAORDINARIA');
     expect(m.organizaciones).toEqual(['ARTA Producciones']);
     expect(m.participantes).toEqual([
-      { nombre: 'Antonio Vázquez Luna', organizacion: 'NEXARA', rol: null, persona: { id: 9, nombre: 'Antonio Vázquez Luna' } },
+      // Si la IA no dijo su función, va su puesto.
+      { nombre: 'Antonio Vázquez Luna', organizacion: 'NEXARA', rol: 'Técnico', persona: { id: 9, nombre: 'Antonio Vázquez Luna' } },
       // Una Carolina de ARTA no es la Carolina de NEXARA.
       { nombre: 'Carolina', organizacion: 'ARTA Producciones', rol: 'Producción', persona: null },
     ]);
-    expect(construirMinuta({ ...plan, tipoSugerido: 'JUNTA' as never }, PERSONAS, [], { anterior: null, fuente: 'notas' }).tipoSugerido).toBeNull();
+    const interna = { ...plan, organizaciones: [], tipoSugerido: 'JUNTA' as never };
+    expect(construirMinuta(interna, PERSONAS, [], { anterior: null, fuente: 'notas' }).tipoSugerido).toBeNull();
+  });
+
+  describe('junta con cliente grabada desde la cuenta de otra persona', () => {
+    const TX = 'esto quítalo y haz un formato independiente. gracias Beto, yo autorizo los pagos';
+    const conCliente = {
+      ...plan,
+      quienes: ['Dirección | Grupo Tox | yo autorizo los pagos', 'Beto | NEXARA | gracias Beto'],
+      organizaciones: [],
+      participantes: [
+        { nombre: 'Carolina Pérez Lima', organizacion: 'NEXARA', rol: 'Dirección' },
+        { nombre: 'Roberto Castillo', organizacion: 'NEXARA', rol: null },
+      ],
+      resumenEjecutivo: 'Carolina pidió un formato independiente y Roberto lo hará.',
+      temas: [{ titulo: 'Formato de pago', resumen: '', detalle: ['Pago › Tipo — Apariencia: más separado'], puntos: ['Carolina autoriza los pagos.'], conclusion: '', estado: 'decidido', asunto: 'Grupo Tox' }],
+      acuerdos: [{ descripcion: 'Carolina manda la hoja base', responsable: 'Carolina Pérez Lima', fechaCompromiso: '', prioridad: 'media', asunto: 'Grupo Tox' }],
+      seguimiento: [],
+      tipoSugerido: 'PLANEACION_SEMANAL',
+    } as unknown as MinutaPlan;
+    const comprobar = { transcripcion: TX, cuenta: 'Carolina Pérez Lima', presentes: ['Carolina Pérez Lima', 'Antonio Vázquez Luna'] };
+    const armar = (p: MinutaPlan, extra = {}) => construirMinuta(p, PERSONAS, ctx.previos, { anterior: ctx.anterior!, fuente: 'transcripcion', comprobar, ...extra });
+
+    it('quita a quien nadie nombró y deja a quien sí (Beto es Roberto)', () => {
+      const m = armar(conCliente);
+      expect(JSON.stringify(m)).not.toContain('Carolina');
+      expect(m.resumenEjecutivo).toBe('Grupo Tox pidió un formato independiente y Roberto lo hará.');
+      expect(m.acuerdos[0]).toMatchObject({ descripcion: 'Grupo Tox manda la hoja base', responsable: null });
+      expect(m.participantes!.map((x) => x.nombre)).toEqual(['Roberto Castillo Núñez', 'Representante de Grupo Tox']);
+    });
+
+    it('es extraordinaria y no arrastra los pendientes de la junta interna', () => {
+      const m = armar(conCliente);
+      expect(m).toMatchObject({ organizaciones: ['Grupo Tox'], tipoSugerido: 'EXTRAORDINARIA', seguimiento: [], reunionAnterior: null });
+      expect(armar({ ...conCliente, seguimiento: plan.seguimiento }).seguimiento).toHaveLength(2);
+    });
+
+    it('el detalle de cómo debe quedar va primero en los puntos', () => {
+      expect(armar(conCliente).temas[0].puntos).toEqual(['Pago › Tipo — Apariencia: más separado', 'Grupo Tox autoriza los pagos.']);
+    });
+
+    it('en una junta interna quien grabó sí cuenta como presente', () => {
+      const m = armar({ ...conCliente, quienes: ['Beto | NEXARA | gracias Beto'] } as MinutaPlan);
+      expect(m.resumenEjecutivo).toContain('Carolina pidió');
+      expect(m.acuerdos[0].responsable).toEqual({ id: 2, nombre: 'Carolina Pérez Lima' });
+      expect(m.seguimiento).toHaveLength(2);
+    });
+
+    it('pregunta si lo de hoy resuelve lo que quedó por hacer de la misma empresa', () => {
+      const previa = construirMinuta(
+        { ...plan, organizaciones: ['Grupo Tox'], pendientes: ['Diseñar el formato de pago independiente.', 'Comprar discos'] },
+        PERSONAS, [], { anterior: null, fuente: 'notas' },
+      );
+      const recientes = [{ titulo: 'Revisión', fecha: '2026-10-14', minuta: previa }, { titulo: 'Otra', fecha: '2026-10-13', minuta: null }];
+      expect(antecedentesDe(recientes, 'hablamos de otra cosa')).toEqual([]);
+      const antecedentes = antecedentesDe(recientes, 'la plataforma de grupo tox');
+      expect(antecedentes).toHaveLength(1);
+      const tema = { ...conCliente.temas[0], titulo: 'Formato independiente de pago' };
+      expect(armar({ ...conCliente, temas: [tema] }, { antecedentes }).preguntasAbiertas).toEqual([
+        'Confirmar si lo que se definió en esta junta resuelve lo que quedó pendiente el miércoles 14 de octubre de 2026: «Diseñar el formato de pago independiente».',
+      ]);
+    });
   });
 
   it('la minuta en texto lleva los apartados con contenido', () => {
     const texto = minutaTexto(construirMinuta(plan, PERSONAS, ctx.previos, { anterior: null, fuente: 'notas' }));
     expect(texto.startsWith('Revisión de NEXARA con ARTA Producciones sobre su plataforma.\n\nRESUMEN EJECUTIVO\nSe revisaron los acuerdos.')).toBe(true);
-    expect(texto).toContain('PARTICIPANTES\n- Antonio Vázquez Luna — NEXARA\n- Carolina — Producción, ARTA Producciones');
+    expect(texto).toContain('PARTICIPANTES\n- Antonio Vázquez Luna — Técnico, NEXARA\n- Carolina — Producción, ARTA Producciones');
     expect(texto).toContain('1. Colegio Andes [Decidido]');
     expect(texto).toContain('- Contestar el requerimiento del SAT · Antonio Vázquez Luna · 2026-10-28 · prioridad alta');
     expect(texto).toContain('SEGUIMIENTO DE LA REUNIÓN ANTERIOR\n- Entregar el reporte de SLA: Cumplido — Se entregó el viernes');
@@ -271,6 +337,10 @@ describe('minuta final', () => {
   it('una respuesta incompleta no rompe nada', () => {
     const m = construirMinuta({} as MinutaPlan, PERSONAS, [], { anterior: null, fuente: 'transcripcion' });
     expect(m).toMatchObject({ resumenEjecutivo: '', temas: [], acuerdos: [], seguimiento: [] });
+    // De una junta con contenido no se guarda en blanco; de una grabación de unos segundos, sí.
+    expect(minutaEnBlanco(m, 7_400)).toBe(true);
+    expect(minutaEnBlanco(m, 20)).toBe(false);
+    expect(minutaEnBlanco(construirMinuta(plan, PERSONAS, [], { anterior: null, fuente: 'notas' }), 7_400)).toBe(false);
   });
 });
 

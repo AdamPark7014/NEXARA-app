@@ -5,6 +5,12 @@
 
 
 
+- **2026-12-30 05:10 UTC · claude-code · hilo de minutas: la minuta ya no le atribuye al dueño de la cuenta lo que dijo el cliente.** SIN DESPLEGAR. Sin migraciones.
+  - Causa: la app le decía a la IA «Conduce: X» por la cuenta que grabó, la lista de personas llevaba puestos y la redacción resumía sin lugar para detalle ni apariencia. El audio y la transcripción estaban completos.
+  - `meetings/minuta-ia.ts`: la IA prueba con palabras textuales quién habla; cada tema lleva `detalle` (se guarda como puntos); esquema sin null (con ellos la API da 400 por tamaño); `temas` va antes y nunca vacío; con cliente no se arrastran pendientes de la serie interna; se pregunta por lo que quedó por hacer en juntas previas.
+  - `meetings/nombres-minuta.ts` (nuevo): quita nombres de la empresa sin sustento. `meetings/grabacion.service.ts`: antecedentes solo de juntas donde estuvieron todos los de esta; una minuta en blanco se vuelve a pedir.
+  - Verificado: jest de `src/meetings` y dos juntas reales con cliente. SIN PROBAR contra la API: juntas internas con el prompt nuevo (tope de pruebas del mes agotado); correr `scripts/eval-minutas` en enero.
+  - Plataformas: API hecho · Web, Android, iOS no aplica (el detalle llega como puntos que ya enseñan).
 - **2026-12-30 03:28 UTC · claude-code · hilo «Asignar con IA»: la pregunta «Sucursal», revisada en pantalla.** SIN DESPLEGAR. Sin migraciones.
   - Si la única opción es «No es en una tienda», el campo para escribir el número o el nombre ya sale abierto (regla `campoAbierto`; también vale para «Sin traslado»). La tarjeta dice «nombre · número». API, web, Android e iPhone.
   - Web: el mensaje propio pasa de 12 a 14 px en tableta y computadora; el campo no ofrece autollenado.

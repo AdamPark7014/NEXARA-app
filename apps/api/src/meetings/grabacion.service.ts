@@ -25,6 +25,7 @@ import { EXTENSIONES_AUDIO, extensionAudio, palabrasDeReunion, promptTranscripto
 import { ClaudeService, type UsoClaude } from '../ai/claude/claude.service.js';
 import { AGREEMENT_KINDS, MEETING_DEFAULTS, agreementRequiresOwner, type AgreementKind, type MeetingType } from './meeting-rhythm.js';
 import { MeetingsService } from './meetings.service.js';
+import { SELECT_VISIBILIDAD } from './visibilidad.js';
 import {
   MAX_PARTES,
   carpetaGrabacion,
@@ -39,6 +40,8 @@ import {
   contarPalabras,
   entradaMinuta,
   aplicarEdicionMinuta,
+  antecedentesDe,
+  minutaEnBlanco,
   minutaTexto,
   type EdicionMinuta,
   partesNuevas,
@@ -440,6 +443,9 @@ export class GrabacionService implements OnModuleInit {
         horaInicio: true,
         agenda: true,
         invitadosExternos: true,
+        proyecto: { select: { title: true, client: { select: { name: true } } } },
+        cliente: { select: { name: true } },
+        clienteFinal: { select: { nombre: true } },
         facilitador: { select: { nombre: true, avatarUrl: true } },
         asistentes: { select: { user: { select: { nombre: true, avatarUrl: true } } } },
       },
@@ -458,6 +464,7 @@ export class GrabacionService implements OnModuleInit {
       horaInicio: r.horaInicio,
       tipo: r.tipo,
       conduce: r.facilitador?.nombre ?? null,
+      deQueEs: [r.proyecto?.title, r.proyecto?.client?.name, r.cliente?.name, r.clienteFinal?.nombre].filter(Boolean).join(' · ') || null,
       // Los invitados de fuera entran con su empresa: así la minuta los nombra bien.
       asistentes: [
         ...(r.asistentes.map((a) => a.user?.nombre).filter(Boolean) as string[]),
@@ -529,6 +536,32 @@ export class GrabacionService implements OnModuleInit {
         estado: 'PROPUESTO',
       })),
     };
+  }
+
+  /**
+   * Minutas de los 60 días anteriores que tratan de lo mismo. Solo de juntas donde estuvieron todos los de esta: así nadie
+   * se entera por aquí de una que no podía ver (visibilidad.ts). Si falla, la minuta sale igual sin ellas.
+   */
+  private async antecedentes(companyId: number, r: { id: number; fecha: Date }, transcripcion: string) {
+    const desde = new Date(r.fecha.getTime() - 60 * 86_400_000);
+    const actual = await this.prisma.operationalMeeting.findUnique({ where: { id: r.id }, select: SELECT_VISIBILIDAD }).catch(() => null);
+    if (!actual) return [];
+    const presentes = (x: { facilitadorId: number | null; asistentes: Array<{ userId: number }> }) =>
+      [...x.asistentes.map((a) => a.userId), ...(x.facilitadorId == null ? [] : [x.facilitadorId])];
+    const previas = await this.prisma.operationalMeeting
+      .findMany({
+        where: { ...companyWhere(companyId), id: { not: r.id }, fecha: { gte: desde, lte: r.fecha }, estado: { not: 'CANCELADA' }, grabacion: { estado: 'LISTA' } },
+        select: { ...SELECT_VISIBILIDAD, titulo: true, fecha: true, grabacion: { select: { minuta: true } } },
+        orderBy: [{ fecha: 'desc' }, { id: 'desc' }],
+        take: 20,
+      })
+      .catch(() => []);
+    return antecedentesDe(
+      previas
+        .filter((p) => (actual.soloDireccion || !p.soloDireccion) && presentes(actual).every((id) => presentes(p).includes(id)))
+        .map((p) => ({ titulo: p.titulo, fecha: dia(p.fecha), minuta: (p.grabacion?.minuta as unknown as Minuta | null) ?? null })),
+      transcripcion,
+    );
   }
 
   // ── Concluir y minuta ──────────────────────────────────────────────────
@@ -619,6 +652,7 @@ export class GrabacionService implements OnModuleInit {
         return;
       }
       const { ctx, personas, reunion } = await this.contexto(companyId, meetingId);
+      ctx.antecedentes = await this.antecedentes(companyId, reunion, transcripcionConMarcas(partes));
       ctx.duracionMs = resumirPartes(partes.map((p) => ({ ...p, palabras: 0 }))).duracionMs || null;
       const p = peticionMinuta(ctx, entrada);
       const { datos, uso } = await this.claude.json<MinutaPlan>({
@@ -627,7 +661,13 @@ export class GrabacionService implements OnModuleInit {
         companyId,
         modelo: process.env.ANTHROPIC_MINUTA_MODEL || p.modelo,
       });
-      const minuta = construirMinuta(datos, personas, ctx.previos, { anterior: ctx.anterior ?? null, fuente: entrada.fuente });
+      const minuta = construirMinuta(datos, personas, ctx.previos, {
+        anterior: ctx.anterior ?? null,
+        fuente: entrada.fuente,
+        comprobar: { transcripcion: transcripcionConMarcas(partes), cuenta: ctx.conduce ?? null, presentes: ctx.asistentes },
+        antecedentes: ctx.antecedentes,
+      });
+      if (minutaEnBlanco(minuta, contarPalabras(transcripcionConMarcas(partes)))) throw new Error('La IA devolvió la minuta en blanco');
       await this.prisma.meetingRecording.update({
         where: { id: g.id },
         data: { estado: 'LISTA', minuta: minuta as object, minutaAt: new Date(), error: null, ...this.gasto(uso) },
@@ -675,7 +715,11 @@ export class GrabacionService implements OnModuleInit {
     });
     const presentes = [
       ...new Set(
-        [actual.facilitadorId, ...(minuta.participantes ?? []).map((p) => p.persona?.id)].filter((id): id is number => typeof id === 'number'),
+        [
+          // En una junta con gente de fuera, la cuenta que grabó solo cuenta como presente si la minuta la reconoció.
+          minuta.organizaciones?.length && minuta.participantes?.some((p) => p.persona) ? null : actual.facilitadorId,
+          ...(minuta.participantes ?? []).map((p) => p.persona?.id),
+        ].filter((id): id is number => typeof id === 'number'),
       ),
     ];
     if (presentes.length) {
