@@ -781,9 +781,14 @@ enum HerramientasReglas {
         return d
     }
 
+    /// «Ya la pidieron: 30 dic al 2 ene», para saber si se espera o se busca otra.
+    static func yaPedida(_ pieza: PiezaDeInventario) -> String {
+        "Ya la pidieron" + (pieza.pedidaPara?.nilSiVacio.map { ": \($0)" } ?? "")
+    }
+
     /// Por qué no se puede elegir una pieza libre; `nil` si se puede.
     static func bloqueoDe(_ pieza: PiezaDeInventario) -> String? {
-        if pieza.yaPedida { return "Ya la pidieron" }
+        if pieza.yaPedida { return yaPedida(pieza) }
         let conFotos = pieza.panoramicPhotoUrl?.nilSiVacio != nil && pieza.serialPhotoUrl?.nilSiVacio != nil
         return conFotos ? nil : "Sin fotos en inventario"
     }

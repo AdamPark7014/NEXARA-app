@@ -9,7 +9,7 @@
  */
 import { categoriaDe, type AvisoConMotivo } from '../attendance/motivos-aviso.js';
 import { saleEnSuBandeja } from '../correcciones/correcciones-reglas.js';
-import { diaDePrestamo } from '../tool-requests/plazo-prestamo.js';
+import { diasEnPalabras } from '../tool-requests/plazo-prestamo.js';
 import { RUBROS_GASTO } from '../viaticos/destino-gasto.js';
 import { resumenLiquidacion } from '../viaticos/viatico-reparto.js';
 import { almacenQueAlcanza, cantidad, disponibleEn, renglonDicho, unidadDe } from '../warehouse/material/material-reglas.js';
@@ -150,10 +150,7 @@ const DIA: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' };
 const HORA: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
 
 /** «27 dic al 30 dic»: los días de un préstamo, tal cual se guardaron. */
-export function diasDePrestamo(desde: unknown, hasta: unknown): string | null {
-  const [a, b] = [dia(diaDePrestamo(desde)), dia(diaDePrestamo(hasta))];
-  return a && b && a !== b ? `${a} al ${b}` : (a ?? b);
-}
+export const diasDePrestamo = diasEnPalabras;
 
 /** «27 dic 09:00 a 18:00» o «27 dic 09:00 a 28 dic 10:00»: cuándo sale y cuándo regresa la unidad. */
 export function horarioDeVehiculo(sale: unknown, regresa: unknown): string | null {

@@ -54,6 +54,8 @@ data class KitPiezaDto(
     val poseedor: PoseedorDto? = null,
     /** Está en almacén, pero alguien ya la pidió. Solo en `inventory/search`. */
     val yaPedida: Boolean? = null,
+    /** «30 dic al 2 ene»: para cuándo la pidieron. Un servidor viejo no lo manda. */
+    val pedidaPara: String? = null,
     val panoramicPhotoUrl: String? = null,
     val serialPhotoUrl: String? = null,
 )

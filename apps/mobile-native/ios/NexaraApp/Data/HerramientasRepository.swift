@@ -264,12 +264,14 @@ struct PiezaDeInventario: Decodable, Hashable, Identifiable {
     var poseedor: PoseedorDeHerramienta? = nil
     /// Está en almacén, pero alguien ya la pidió. Solo en `inventory/search`.
     var yaPedida: Bool = false
+    /// «30 dic al 2 ene»: para cuándo la pidieron. Un servidor viejo no lo manda.
+    var pedidaPara: String? = nil
     /// Sin sus dos fotos el servidor no la presta.
     var panoramicPhotoUrl: String? = nil
     var serialPhotoUrl: String? = nil
 
     private enum CodingKeys: String, CodingKey {
-        case id, toolName, model, serialNumber, codigoInterno, barcode, status, poseedor, yaPedida
+        case id, toolName, model, serialNumber, codigoInterno, barcode, status, poseedor, yaPedida, pedidaPara
         case panoramicPhotoUrl, serialPhotoUrl
     }
 
@@ -284,6 +286,7 @@ struct PiezaDeInventario: Decodable, Hashable, Identifiable {
         status = try? c.decode(String.self, forKey: .status)
         poseedor = try? c.decode(PoseedorDeHerramienta.self, forKey: .poseedor)
         yaPedida = (try? c.decode(Bool.self, forKey: .yaPedida)) ?? false
+        pedidaPara = try? c.decode(String.self, forKey: .pedidaPara)
         panoramicPhotoUrl = try? c.decode(String.self, forKey: .panoramicPhotoUrl)
         serialPhotoUrl = try? c.decode(String.self, forKey: .serialPhotoUrl)
     }

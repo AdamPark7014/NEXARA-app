@@ -40,6 +40,7 @@ import {
 import { buildToolLabelPdf, buildToolLabelZpl } from './tool-label.js';
 import { workDateColumn } from '../common/time/workday.js';
 import { ACTIVITY_STATUS, normalizeActivityStatus } from '../activities/activity-status.js';
+import { diasEnPalabras } from './plazo-prestamo.js';
 import { normalizarFotosEvidencia, resolverDevolucion } from './evidencia-prestamo.js';
 import {
   diaDePrestamo,
@@ -1527,10 +1528,11 @@ export class ToolRequestsService {
         status: { in: ['PENDING', 'APPROVED', 'IN_USE'] },
         ...companyWhere(tenantId),
       },
-      select: { inventoryItemId: true },
+      select: { inventoryItemId: true, startDate: true, expectedReturnDate: true },
     });
-    const conSolicitud = new Set(pedidas.map((r) => r.inventoryItemId));
-    return opciones.map((o: { id: number }) => ({ ...o, yaPedida: conSolicitud.has(o.id) }));
+    const conSolicitud = new Map(pedidas.map((r) => [r.inventoryItemId, diasEnPalabras(r.startDate, r.expectedReturnDate)]));
+    // Para cuándo la pidieron, nunca quién: con eso se decide si se espera o se busca otra.
+    return opciones.map((o: { id: number }) => ({ ...o, yaPedida: conSolicitud.has(o.id), pedidaPara: conSolicitud.get(o.id) ?? null }));
   }
 
   async createInventoryItem(data: CreateInventoryItemDto, currentUserId: number, companyId?: number | null) {

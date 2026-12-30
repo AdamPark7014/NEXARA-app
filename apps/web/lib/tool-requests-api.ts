@@ -458,6 +458,8 @@ export type InventoryToolOption = {
   serialPhotoUrl?: string;
   /** Está en almacén, pero alguien ya la pidió. */
   yaPedida?: boolean;
+  /** «30 dic al 2 ene»: para cuándo la pidieron. */
+  pedidaPara?: string | null;
 };
 
 export type KitAssignmentRow = {
@@ -482,6 +484,7 @@ export async function searchInventoryTools(token: string, query: string) {
     panoramicPhotoUrl: r.panoramicPhotoUrl ? String(r.panoramicPhotoUrl) : undefined,
     serialPhotoUrl: r.serialPhotoUrl ? String(r.serialPhotoUrl) : undefined,
     yaPedida: Boolean(r.yaPedida),
+    pedidaPara: r.pedidaPara ? String(r.pedidaPara) : null,
   })) as InventoryToolOption[];
 }
 

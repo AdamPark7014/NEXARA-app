@@ -140,7 +140,7 @@ internal fun HojaHerramientas(
                     piezas.forEachIndexed { i, p ->
                         NxFila(
                             principal = HerramientasEditorRules.dePieza(p).descripcion,
-                            secundario = if (p.yaPedida == true) "En almacén, pero alguien ya la pidió" else "Libre en almacén",
+                            secundario = if (p.yaPedida == true) mx.nexara.mobile.nativeapp.ui.console.herramientas.HerramientasRules.yaPedida(p) else "Libre en almacén",
                             flecha = false,
                             separador = i < piezas.lastIndex,
                             onClick = if (guardando) null else ({ agregar(HerramientasEditorRules.dePieza(p)) }),

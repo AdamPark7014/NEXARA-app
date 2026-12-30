@@ -87,6 +87,8 @@ internal fun HojaPersonas(
 ) {
     var busqueda by remember { mutableStateOf("") }
     var marcadas by remember { mutableStateOf(elegidas) }
+    // Si no había nadie y nadie se marcó, no hay nada que confirmar. Quitar a todos los que ya estaban sí se puede.
+    val sinNadie = motivoSinNadie ?: "Elige al menos a una persona.".takeIf { elegidas.isEmpty() }
     val lista = remember(personas, busqueda) {
         BuscarRules.filtrar(personas.filter { it.id != null }, busqueda) { listOf(it.nombre, it.puesto) }
     }
@@ -97,9 +99,9 @@ internal fun HojaPersonas(
         desplazable = false,
         etiquetaAccion = if (varias) etiqueta(marcadas.size) else null,
         onAccion = if (varias) ({ onConfirmar(marcadas) }) else null,
-        accionHabilitada = marcadas.isNotEmpty() || motivoSinNadie == null,
+        accionHabilitada = marcadas.isNotEmpty() || sinNadie == null,
         accionCargando = guardando,
-        motivoDeshabilitada = motivoSinNadie.takeIf { marcadas.isEmpty() },
+        motivoDeshabilitada = sinNadie.takeIf { marcadas.isEmpty() },
     ) {
         // La lista ya se desplaza sola: dentro de otra que también se desplaza medía cero de alto y no salía nadie (26-12-2026).
         Column(Modifier.weight(1f).padding(horizontal = NxMedidas.MargenLateral).padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

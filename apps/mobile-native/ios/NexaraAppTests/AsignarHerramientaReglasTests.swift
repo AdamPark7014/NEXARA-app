@@ -49,6 +49,10 @@ final class AsignarHerramientaReglasTests: XCTestCase {
         func pieza(_ extra: String) throws -> PiezaDeInventario { try leer("{\"id\":1,\"toolName\":\"Taladro\",\"panoramicPhotoUrl\":\"/a.jpg\"\(extra)}") }
         XCTAssertNil(R.bloqueoDe(try pieza(",\"serialPhotoUrl\":\"/b.jpg\"")))
         XCTAssertEqual(R.bloqueoDe(try pieza(",\"serialPhotoUrl\":\"/b.jpg\",\"yaPedida\":true")), "Ya la pidieron")
+        XCTAssertEqual(
+            R.bloqueoDe(try pieza(",\"serialPhotoUrl\":\"/b.jpg\",\"yaPedida\":true,\"pedidaPara\":\"30 dic al 2 ene\"")),
+            "Ya la pidieron: 30 dic al 2 ene"
+        )
         XCTAssertEqual(R.bloqueoDe(try pieza(",\"serialPhotoUrl\":\" \"")), "Sin fotos en inventario")
     }
 

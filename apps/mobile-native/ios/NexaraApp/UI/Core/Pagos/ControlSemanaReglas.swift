@@ -54,7 +54,7 @@ enum ControlSemanaReglas {
         (filas.filter { ($0.faltas ?? 0) > 0 }, filas.filter { ($0.faltas ?? 0) <= 0 })
     }
 
-    /// «Faltó lun y mié»: qué días, que es lo que RH corrige. nil si el servidor no manda los días o son más de tres.
+    /// «Faltó lun y mié»: qué días, que es lo que RH corrige. nil si el servidor no manda los días o son más de cinco.
     static func diasDeFalta(_ f: FilaControl) -> String? {
         let lector = DateFormatter()
         lector.locale = Locale(identifier: "en_US_POSIX")
@@ -67,7 +67,7 @@ enum ControlSemanaReglas {
             guard let dia = lector.date(from: String((d.fecha ?? "").prefix(10))) else { return nil }
             return semana[calendario.component(.weekday, from: dia) - 1]
         }
-        guard let ultimo = dias.last, dias.count <= 3, dias.count == (f.faltas ?? 0) else { return nil }
+        guard let ultimo = dias.last, dias.count <= 5, dias.count == (f.faltas ?? 0) else { return nil }
         return "Faltó " + (dias.count == 1 ? ultimo : dias.dropLast().joined(separator: ", ") + " y " + ultimo)
     }
 

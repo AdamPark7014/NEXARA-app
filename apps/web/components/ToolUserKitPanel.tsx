@@ -46,6 +46,7 @@ interface InventoryOption {
   panoramicPhotoUrl?: string | null;
   serialPhotoUrl?: string | null;
   yaPedida?: boolean;
+  pedidaPara?: string | null;
 }
 
 interface UserKitRow {
@@ -436,7 +437,7 @@ const ToolUserKitPanel: React.FC = () => {
                           <LineasHerramienta nombre={option.toolName} modelo={option.model} serie={option.serialNumber} />
                           {option.yaPedida ? (
                             <Badge tone="info" size="sm">
-                              Ya la pidieron
+                              Ya la pidieron{option.pedidaPara ? `: ${option.pedidaPara}` : ""}
                             </Badge>
                           ) : null}
                         </Button>

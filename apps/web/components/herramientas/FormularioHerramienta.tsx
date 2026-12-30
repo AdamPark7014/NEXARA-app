@@ -56,7 +56,7 @@ export default function FormularioHerramienta({
         nombre: x.toolName,
         detalle: [x.model, x.serialNumber && `Serie ${x.serialNumber}`].filter(Boolean).join(" · "),
         foto: x.panoramicPhotoUrl,
-        bloqueo: x.yaPedida ? "Ya la pidieron" : x.panoramicPhotoUrl?.trim() && x.serialPhotoUrl?.trim() ? null : "Sin fotos en inventario",
+        bloqueo: x.yaPedida ? `Ya la pidieron${x.pedidaPara ? `: ${x.pedidaPara}` : ""}` : x.panoramicPhotoUrl?.trim() && x.serialPhotoUrl?.trim() ? null : "Sin fotos en inventario",
       })),
     [token],
   );

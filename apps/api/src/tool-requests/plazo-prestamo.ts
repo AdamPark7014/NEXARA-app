@@ -20,6 +20,16 @@ const diaEnMexico = new Intl.DateTimeFormat('en-CA', {
   day: '2-digit',
 });
 
+/** «27 dic al 30 dic»: los días de un préstamo, tal cual se guardaron. */
+export function diasEnPalabras(desde: unknown, hasta: unknown): string | null {
+  const corto = (v: unknown) => {
+    const d = diaDePrestamo(v);
+    return d && new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${d}T12:00:00.000Z`));
+  };
+  const [a, b] = [corto(desde), corto(hasta)];
+  return a && b && a !== b ? `${a} al ${b}` : a || b || null;
+}
+
 /** El día (`AAAA-MM-DD`) que la persona quiso decir, o `null` si no es una fecha. */
 export function diaDePrestamo(valor: unknown): string | null {
   if (typeof valor === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(valor.trim())) {

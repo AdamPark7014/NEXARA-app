@@ -625,9 +625,13 @@ object HerramientasRules {
     /** El día en que toca la actividad, o [hoy] si ya pasó o no tiene. */
     fun diaUtil(dia: String?, hoy: LocalDate): LocalDate = fecha(dia)?.takeIf { !it.isBefore(hoy) } ?: hoy
 
+    /** «Ya la pidieron: 30 dic al 2 ene», para saber si se espera o se busca otra. */
+    fun yaPedida(pieza: KitPiezaDto): String =
+        "Ya la pidieron" + pieza.pedidaPara?.trim()?.ifEmpty { null }?.let { ": $it" }.orEmpty()
+
     /** Por qué no se puede elegir una pieza libre; `null` si se puede. */
     fun bloqueoDe(pieza: KitPiezaDto): String? = when {
-        pieza.yaPedida == true -> "Ya la pidieron"
+        pieza.yaPedida == true -> yaPedida(pieza)
         pieza.panoramicPhotoUrl.isNullOrBlank() || pieza.serialPhotoUrl.isNullOrBlank() -> "Sin fotos en inventario"
         else -> null
     }

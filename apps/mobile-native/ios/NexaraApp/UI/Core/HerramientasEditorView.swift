@@ -80,7 +80,7 @@ struct HojaHerramientas: View {
                 )
                 NxInsetDivider()
                 filaDePropuesta(
-                    renglon.descripcion, p.yaPedida ? "En almacén, pero alguien ya la pidió" : "Libre en almacén"
+                    renglon.descripcion, p.yaPedida ? HerramientasReglas.yaPedida(p) : "Libre en almacén"
                 ) { agregar(renglon) }
             }
         }

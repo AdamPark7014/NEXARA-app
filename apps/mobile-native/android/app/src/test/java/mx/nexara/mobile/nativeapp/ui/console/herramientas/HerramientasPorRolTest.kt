@@ -273,6 +273,7 @@ class HerramientasPorRolTest {
         val lista = pieza(1).copy(panoramicPhotoUrl = "/a.jpg", serialPhotoUrl = "/b.jpg")
         assertNull(HerramientasRules.bloqueoDe(lista))
         assertEquals("Ya la pidieron", HerramientasRules.bloqueoDe(lista.copy(yaPedida = true)))
+        assertEquals("Ya la pidieron: 30 dic al 2 ene", HerramientasRules.bloqueoDe(lista.copy(yaPedida = true, pedidaPara = "30 dic al 2 ene")))
         assertEquals("Sin fotos en inventario", HerramientasRules.bloqueoDe(lista.copy(serialPhotoUrl = " ")))
     }
 

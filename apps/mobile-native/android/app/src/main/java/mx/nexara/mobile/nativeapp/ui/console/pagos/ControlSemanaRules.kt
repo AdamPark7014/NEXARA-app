@@ -58,12 +58,12 @@ object ControlSemanaRules {
     /** Quien faltó va primero: es lo que RH viene a revisar. */
     fun porFaltas(filas: List<FilaControlDto>): Pair<List<FilaControlDto>, List<FilaControlDto>> = filas.partition { (it.faltas ?: 0) > 0 }
 
-    /** «Faltó lun y mié»: qué días, que es lo que RH corrige. Null si el servidor no manda los días o son más de tres. */
+    /** «Faltó lun y mié»: qué días, que es lo que RH corrige. Null si el servidor no manda los días o son más de cinco. */
     fun diasDeFalta(f: FilaControlDto): String? {
         val dias = f.dias.orEmpty().filter { it.falta == true }.mapNotNull { d ->
             runCatching { java.time.LocalDate.parse(d.fecha.orEmpty().take(10)) }.getOrNull()?.let { SEMANA[it.dayOfWeek.value - 1] }
         }
-        if (dias.isEmpty() || dias.size > 3 || dias.size != (f.faltas ?: 0)) return null
+        if (dias.isEmpty() || dias.size > 5 || dias.size != (f.faltas ?: 0)) return null
         return "Faltó " + if (dias.size == 1) dias[0] else dias.dropLast(1).joinToString(", ") + " y " + dias.last()
     }
 

@@ -92,7 +92,8 @@ struct HojaPersonas: View {
         self.varias = varias
         self.etiqueta = etiqueta
         self.guardando = guardando
-        self.motivoSinNadie = motivoSinNadie
+        // Si no había nadie y nadie se marcó, no hay nada que confirmar. Quitar a todos los que ya estaban sí se puede.
+        self.motivoSinNadie = motivoSinNadie ?? (elegidas.isEmpty ? "Elige al menos a una persona." : nil)
         self.nota = nota
         self.quiza = quiza
         self.soloEntre = soloEntre

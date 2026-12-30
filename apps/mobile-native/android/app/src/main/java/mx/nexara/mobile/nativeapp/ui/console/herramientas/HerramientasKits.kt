@@ -686,7 +686,7 @@ private fun HojaAsignarKit(
                                 color = NxColors.Muted,
                             )
                             if (opcion.yaPedida == true) {
-                                Text("Alguien ya la pidió prestada", style = MaterialTheme.typography.labelMedium, color = NxColors.WarningText)
+                                Text(HerramientasRules.yaPedida(opcion), style = MaterialTheme.typography.labelMedium, color = NxColors.WarningText)
                             }
                         }
                     }

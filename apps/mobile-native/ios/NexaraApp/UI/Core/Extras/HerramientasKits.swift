@@ -648,7 +648,7 @@ struct HojaAsignarKit: View {
                         onClick: { pieza = opcion }
                     )
                     if opcion.yaPedida {
-                        Text("Alguien ya la pidió prestada")
+                        Text(HerramientasReglas.yaPedida(opcion))
                             .font(NxType.labelMedium)
                             .foregroundStyle(NxTone.warning.fg)
                     }
