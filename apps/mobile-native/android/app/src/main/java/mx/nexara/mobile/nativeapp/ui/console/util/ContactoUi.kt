@@ -228,6 +228,9 @@ class AbrirChat(
 
 val LocalAbrirChat = staticCompositionLocalOf<AbrirChat?> { null }
 
+/** Hay una actividad con el reloj corriendo: «No puedo iniciar una actividad» no se ofrece. */
+val LocalActividadEnCurso = staticCompositionLocalOf { false }
+
 /** Abre Usuarios; `null` si la cuenta no tiene el módulo. */
 val LocalAbrirUsuarios = staticCompositionLocalOf<(() -> Unit)?> { null }
 

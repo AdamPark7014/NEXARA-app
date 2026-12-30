@@ -8,10 +8,21 @@ private func horaCorta(_ iso: String) -> String {
     return AttendanceClock.shortTime(fecha)
 }
 
+private struct NxActividadEnCursoKey: EnvironmentKey { static let defaultValue = false }
+
+extension EnvironmentValues {
+    /// Hay una actividad con el reloj corriendo. Lo pone `CoreShellView`.
+    var nxActividadEnCurso: Bool {
+        get { self[NxActividadEnCursoKey.self] }
+        set { self[NxActividadEnCursoKey.self] = newValue }
+    }
+}
+
 /// Franja de «Mi jornada»: dejar motivo, o el que ya dejó. Se carga sola; sin red, sigue ofreciendo el botón.
 struct MotivoAvisoFranja: View {
     let aviso: String
 
+    @Environment(\.nxActividadEnCurso) private var conActividadEnCurso
     @State private var mios: [MotivoAviso] = []
     @State private var catalogo: [CategoriaMotivo] = []
     @State private var abierta = false
@@ -25,6 +36,12 @@ struct MotivoAvisoFranja: View {
     private let repo = MotivosAvisoRepository()
 
     var body: some View {
+        // Con una en curso ya inició: el botón se desmentía con la actividad que corre.
+        if MotivosAvisoRules.seOfrece(aviso, conActividadEnCurso: conActividadEnCurso) { franja }
+    }
+
+    @ViewBuilder
+    private var franja: some View {
         let vigente = MotivosAvisoRules.vigente(mios, aviso: aviso)
         let objetado = mios.first { $0.aviso == aviso && $0.estado == "objetado" }
         VStack(alignment: .leading, spacing: 8) {

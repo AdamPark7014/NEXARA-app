@@ -1162,6 +1162,7 @@ fun ConsoleNavHost(
         LocalNxCabeceraAcciones provides cabeceraDestino,
         LocalAbrirChat provides abrirChat,
         LocalAbrirUsuarios provides abrirUsuarios,
+        mx.nexara.mobile.nativeapp.ui.console.util.LocalActividadEnCurso provides (inicioState.actual?.enCurso == true),
         LocalAbrirHorasExtra provides abrirHorasExtra,
         LocalFichasDe provides fichasDe,
         LocalAbrirFicha provides fichasDeLaApp,

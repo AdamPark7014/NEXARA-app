@@ -91,7 +91,8 @@ object PerfilV2Rules {
         minutos <= 0 -> "—"
         minutos < 60 -> "$minutos min"
         minutos % 60 == 0 -> "${minutos / 60} h"
-        else -> "${minutos / 60} h ${minutos % 60}"
+        // «8 h 3» se leía a medias: los minutos van siempre con dos cifras («8 h 03»).
+        else -> "${minutos / 60} h ${(minutos % 60).toString().padStart(2, '0')}"
     }
 
     /** Altura de una barra (0–1) respecto al día más largo; un día con horas nunca queda invisible. */

@@ -67,6 +67,9 @@ enum MotivosAvisoRules {
         }
     }
 
+    /// «No puedo iniciar una actividad» sobra mientras hay una corriendo.
+    static func seOfrece(_ aviso: String, conActividadEnCurso: Bool) -> Bool { aviso != sinActividad || !conActividadEnCurso }
+
     static func boton(_ aviso: String) -> String {
         aviso == sinEntrada ? "Hoy no entro: dejar motivo" : "No puedo iniciar una actividad: dejar motivo"
     }

@@ -17,6 +17,8 @@ final class MotivosAvisoRulesTests: XCTestCase {
         XCTAssertEqual(MotivosAvisoRules.avisoDelDia(esHoy: true, jornadaAbierta: true, hayEntrada: true), "sin_actividad")
         XCTAssertNil(MotivosAvisoRules.avisoDelDia(esHoy: true, jornadaAbierta: false, hayEntrada: true))
         XCTAssertNil(MotivosAvisoRules.avisoDelDia(esHoy: false, jornadaAbierta: false, hayEntrada: false))
+        XCTAssertFalse(MotivosAvisoRules.seOfrece("sin_actividad", conActividadEnCurso: true))
+        XCTAssertTrue(MotivosAvisoRules.seOfrece("sin_actividad", conActividadEnCurso: false))
     }
 
     func testCallaPendienteOAceptadoVigenteNuncaObjetadoNiVencido() {

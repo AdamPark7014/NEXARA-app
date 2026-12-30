@@ -116,7 +116,9 @@ enum PerfilV2Rules {
         if minutos <= 0 { return "—" }
         if minutos < 60 { return "\(minutos) min" }
         if minutos % 60 == 0 { return "\(minutos / 60) h" }
-        return "\(minutos / 60) h \(minutos % 60)"
+        // «8 h 3» se leía a medias: los minutos van siempre con dos cifras («8 h 03»).
+        let resto = minutos % 60
+        return "\(minutos / 60) h " + (resto < 10 ? "0\(resto)" : "\(resto)")
     }
 
     /// Altura de una barra (0…1) respecto al día más largo; un día con horas nunca queda invisible.

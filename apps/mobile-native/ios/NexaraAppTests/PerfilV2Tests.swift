@@ -85,6 +85,7 @@ final class PerfilV2Tests: XCTestCase {
         XCTAssertEqual(PerfilV2Rules.horasCorto(45), "45 min")
         XCTAssertEqual(PerfilV2Rules.horasCorto(480), "8 h")
         XCTAssertEqual(PerfilV2Rules.horasCorto(465), "7 h 45")
+        XCTAssertEqual(PerfilV2Rules.horasCorto(483), "8 h 03")
     }
 
     func testLasBarrasNuncaDejanInvisibleUnDiaConHoras() {

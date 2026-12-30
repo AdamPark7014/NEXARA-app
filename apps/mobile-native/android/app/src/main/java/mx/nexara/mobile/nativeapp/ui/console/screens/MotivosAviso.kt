@@ -78,6 +78,9 @@ object MotivosAvisoRules {
                 (m.hasta == null || runCatching { Instant.parse(m.hasta) }.getOrNull()?.isAfter(ahora) != false)
         }
 
+    /** «No puedo iniciar una actividad» sobra mientras hay una corriendo. */
+    fun seOfrece(aviso: String, conActividadEnCurso: Boolean): Boolean = aviso != SIN_ACTIVIDAD || !conActividadEnCurso
+
     fun boton(aviso: String): String =
         if (aviso == SIN_ENTRADA) "Hoy no entro: dejar motivo" else "No puedo iniciar una actividad: dejar motivo"
 
@@ -108,6 +111,8 @@ fun MotivoAvisoFranja(
     /** «Ver mis actividades» cuando la API responde que sí tiene pendientes (`SIN_ASIGNAR`). */
     onVerActividades: (() -> Unit)? = null,
 ) {
+    // Con una en curso ya inició: el botón se desmentía con la barra de abajo.
+    if (!MotivosAvisoRules.seOfrece(aviso, mx.nexara.mobile.nativeapp.ui.console.util.LocalActividadEnCurso.current)) return
     val context = LocalContext.current
     val repo = remember { MotivosAvisoRepository(context) }
     val scope = rememberCoroutineScope()

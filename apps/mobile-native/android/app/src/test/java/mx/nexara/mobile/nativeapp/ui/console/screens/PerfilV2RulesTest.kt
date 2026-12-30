@@ -96,6 +96,7 @@ class PerfilV2RulesTest {
         assertEquals("45 min", PerfilV2Rules.horasCorto(45))
         assertEquals("8 h", PerfilV2Rules.horasCorto(480))
         assertEquals("7 h 45", PerfilV2Rules.horasCorto(465))
+        assertEquals("8 h 03", PerfilV2Rules.horasCorto(483))
     }
 
     @Test

@@ -326,6 +326,7 @@ struct CoreShellView: View {
         }
         // La ficha de cualquier persona al tocar su foto o su nombre (27-12-2026).
         .nxConFichaDePersona()
+        .environment(\.nxActividadEnCurso, inicio.enCurso != nil)
         .environment(\.nxDestinosDePersona, destinosDePersona)
         .environment(\.nxOpenNotifications, abrirNotificaciones)
         .environment(\.nxOpenPerfil, esEscritorio ? nil : { present(.perfil) })

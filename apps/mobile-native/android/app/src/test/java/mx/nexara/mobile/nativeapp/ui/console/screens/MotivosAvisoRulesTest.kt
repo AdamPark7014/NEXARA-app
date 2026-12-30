@@ -19,6 +19,9 @@ class MotivosAvisoRulesTest {
         assertEquals("sin_actividad", MotivosAvisoRules.avisoDelDia(esHoy = true, jornadaAbierta = true, hayEntrada = true))
         assertNull(MotivosAvisoRules.avisoDelDia(esHoy = true, jornadaAbierta = false, hayEntrada = true))
         assertNull(MotivosAvisoRules.avisoDelDia(esHoy = false, jornadaAbierta = false, hayEntrada = false))
+        assertEquals(false, MotivosAvisoRules.seOfrece("sin_actividad", conActividadEnCurso = true))
+        assertEquals(true, MotivosAvisoRules.seOfrece("sin_actividad", conActividadEnCurso = false))
+        assertEquals(true, MotivosAvisoRules.seOfrece("sin_entrada", conActividadEnCurso = true))
     }
 
     @Test
