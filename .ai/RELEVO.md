@@ -5,6 +5,16 @@
 
 
 
+- **2026-12-30 21:15 UTC · claude-code · hilo «Buscar mejoras» · DESPLEGADO 13c3fdc36: plataforma completa (API y web).** OK de Adam a las 21:12 UTC (tarjeta «Sí, publicar», para esa versión).
+  - Producción pasó de `5aab91ee` a `13c3fdc36`, con `deploy/publicar.sh --imagenes ghcr.io/adampark7014 --migraciones … --docker 97b4dab4…`. Primera publicación con imágenes armadas en GitHub (corrida 52813418067), sin compilar en el servidor: 1 min 11 s, sin corte, 0 errores en 5 minutos.
+  - Migraciones corridas: `20261228010000_chat_miembros_retirados`, `20261228060000_chat_stickers`, `20261230050000_ia_interpretaciones`. Las tres solo crean tablas. **NO incluye** lo que main tiene después de `13c3fdc36` (bloque 18 y su migración `20261230172000_gasto_datos_del_pago`).
+  - Para regresar: `nexara-api:prev` y `nexara-web:prev` (5aab91ee) y `/root/respaldos-predeploy/nexara-20261230-211454-antes-13c3fdc3.dump` (188 MB, legible; no se probó restaurarlo). La API anterior funciona con la base ya migrada.
+  - Comprobado sin sesión: versiones que contestan, entrada de la web y sitio público en 200, las tres tablas. **Sin probar con una cuenta:** subir una foto (sharp nuevo), vista previa de Excel, sticker y video del chat, sala con cliente, permisos de arquitecto y de Lizeth. RH debe revisar una semana conocida de nómina (cambió la cuenta de faltas de quien no checa).
+  - Disco del servidor: 7.9 GB libres, 90 %. Hacer espacio antes de la siguiente publicación.
+  - La siguiente publicación completa parte de `13c3fdc36`: el compose ya no difiere, así que no lleva `--docker` salvo que cambie otra vez.
+  - Las apps siguen en 1.5.9: el arreglo de las salas con cliente y «Pagar» de Lizeth les llegan con la versión nueva.
+  - Web: desplegado · API: desplegado · Android e iOS: sin publicar (van por tiendas, con otro OK).
+
 - **2026-12-30 17:41 UTC · claude-code · panel: proyecto, por facturar, usuarios, RH y Caja fuerte tras la revisión a ojo.** SIN DESPLEGAR. Sin migraciones.
   - Ficha de proyecto: lo de entrega (cerrar trabajo, acta, «Para cerrar») ya no se pide antes de arrancar; el botón apagado dice qué falta; el equipo dice «falta decir qué hará»; en teléfono, pausar baja al final y el responsable a su sección. Los ocho pasos caben en tableta (número arriba, detalle solo en el de hoy).
   - API: el paso «Cierre» dice «Falta hacer el trabajo» si no ha empezado, y dos textos de la revisión de factura son más claros. Las apps reciben esos textos si los muestran (no revisado).
