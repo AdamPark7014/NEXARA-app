@@ -11,6 +11,7 @@
   - Sin contenido, solo la cuenta: chats privados con Nexi, motivos de falta, claves de equipos, dictado suelto y mensajes del chat. Las contraseñas dictadas se tapan. Se apaga con `ia.registro.modo` (`docs/PILOTO.md` §2.1).
   - Dos tareas nuevas: `ia:registro-cierres` (cada media hora) e `ia:registro-plazo` (04:25 México).
   - Verificado sobre el commit de minutas: tipos sin errores; batería de la API con 13,908 pruebas en verde. Falla solo `upload-paths.spec.ts`, por rutas de Windows. 24 archivos se saltan solos. La migración es igual a la que Prisma genera del esquema; no se ha corrido en ninguna base. Revisión independiente: 9 fallas, corregidas.
+  - En main desde el 30-12 07:53 UTC: `a7de49e02` (este registro), `f22327303` (minutas) y `88d2db222` (prueba de iOS: «Foto de entrada»; en comerciales sigue «Foto de inicio»). CI `52706429694` en verde, 7 de 7. Sale con la publicación completa, con el OK de Adam.
   - SIN PROBAR: con IA y base reales. Al desplegar, comprobar que entren renglones y que `ia:registro-cierres` ponga veredictos.
   - Plataformas: API hecho · Web, Android, iOS no aplica (todas pasan por la API y no hay pantalla).
 - **2026-12-30 05:10 UTC · claude-code · hilo de minutas: la minuta ya no le atribuye al dueño de la cuenta lo que dijo el cliente.** SIN DESPLEGAR. Sin migraciones.
