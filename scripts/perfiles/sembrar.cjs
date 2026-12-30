@@ -70,6 +70,32 @@ async function cuentas() {
     const producto = await p.product.create({ data: { sku, name, unitName, companyId: empresa.id } });
     await p.stockLevel.create({ data: { productId: producto.id, warehouseId: almacen.id, companyId: empresa.id, quantity } });
   }
+  // Las entradas y salidas de los últimos días hábiles: sin ellas Nómina y «Mi semana» se veían como si nadie hubiera ido.
+  // Una falta y un retardo, para que también se vean.
+  const CHECAN = ['operaciones', 'qa.arquitecto', 'qa.campo', 'qa.campo2', 'qa.soporte', 'qa.diseno', 'administracion.ventas', 'finanzas', 'direccion.operaciones'];
+  const hoyMx = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(new Date());
+  const habiles = [];
+  for (let n = 1; n <= 14; n++) {
+    const d = new Date(new Date(`${hoyMx}T12:00:00Z`).getTime() - n * 86_400_000);
+    const clave = d.toISOString().slice(0, 10);
+    if (d.getUTCDay() % 6 !== 0 && !['12-25', '01-01'].includes(clave.slice(5))) habiles.push(clave);
+  }
+  for (const [n, fecha] of habiles.entries()) {
+    for (const [i, cuenta] of CHECAN.entries()) {
+      if (cuenta === 'qa.campo2' && n === 4) continue;
+      const llave = { companyId: empresa.id, userId: id[cuenta] };
+      const workDate = new Date(`${fecha}T00:00:00Z`);
+      // México no cambia de horario: siempre seis horas menos que UTC.
+      const entrada = new Date(new Date(`${fecha}T15:50:00Z`).getTime() + ((i * 3 + n * 2) % 10) * 60_000 + (cuenta === 'qa.campo' && n === 3 ? 45 * 60_000 : 0));
+      const salida = new Date(new Date(`${fecha}T18:00:00-06:00`).getTime() + ((i * 5 + n * 7) % 25) * 60_000);
+      for (const [type, timestamp] of [['entrada', entrada], ['salida', salida]]) {
+        const yaEsta = { ...llave, workDate, type };
+        await p.attendance.upsert({ where: { companyId_userId_workDate_type: yaEsta }, update: {}, create: { ...yaEsta, timestamp, origen: 'ANDROID', sitioNombre: 'Oficina' } });
+      }
+      const minutos = Math.round((salida - entrada) / 60_000);
+      await p.attendanceDay.upsert({ where: { companyId_userId_date: { ...llave, date: workDate } }, update: {}, create: { ...llave, date: workDate, totalMinutes: minutos, lastEntryAt: null, isOpen: false } });
+    }
+  }
   // Lo que contabilidad persigue: una factura vencida sin cobrar y otra hecha sin timbrar. Inventadas, sin timbre.
   const cliente = (await p.client.findFirst({ where: { name: 'Hotel Mirador', companyId: empresa.id } })) || (await p.client.create({ data: { name: 'Hotel Mirador', companyId: empresa.id } }));
   const enDias = (n) => new Date(new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10));
