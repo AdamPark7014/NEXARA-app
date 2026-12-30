@@ -279,7 +279,7 @@ struct PegarPlanView: View {
     var body: some View {
         NxSheet(
             title: destino == .ajeno ? "Anotar un plan" : "Pegar o dictar",
-            actionLabel: "Separar",
+            actionLabel: "Separar en actividades",
             actionEnabled: falta == nil && !modelo.enviando,
             actionLoading: modelo.enviando,
             disabledReason: falta,
@@ -301,7 +301,7 @@ struct PegarPlanView: View {
                     etiqueta: "Texto del plan", texto: $texto, multilinea: true, minLineas: 6,
                     habilitado: !modelo.enviando, maxLargo: SupervisionReglas.maxTexto
                 )
-                Nota(texto: "Dilo como lo dirías por WhatsApp. La IA lo parte en actividades con persona, proyecto y horario, y las revisas antes de mandarlas.")
+                Nota(texto: "Para dictar usa el micrófono del teclado: dilo como lo dirías por WhatsApp. La IA lo parte en actividades con persona, proyecto y horario, y las revisas antes de mandarlas.")
                 if destino == .ajeno && modelo.autor != nil {
                     NxTextButton("Mejor escribo una por una") { modelo.abrir(.editar(modelo.nuevoRenglon(), nuevo: true, destino)) }
                         .disabled(modelo.enviando)

@@ -253,6 +253,7 @@ export class VehiclesService {
       // Las apps mandan solo la unidad: sin su nombre, a quien autoriza le llegaba «Vehículo» y en el Inicio «Solicitud 12».
       rest.nombreVehiculo = rest.nombreVehiculo || asset?.nombre || null;
       rest.placasVehiculo = rest.placasVehiculo || asset?.placas || null;
+      if (!asignado) await this.exigirQueNoEsteRepetida(rest, cid);
     }
 
     const vehicleControl = await this.prisma['vehicleControl'].create({
@@ -284,6 +285,36 @@ export class VehiclesService {
     }
 
     return vehicleControl;
+  }
+
+  /**
+   * La misma persona pidiendo la misma unidad para la misma actividad, con la primera todavía sin entregar: a quien autoriza
+   * le llegaban dos renglones idénticos. Otra unidad, u otra actividad, sí se puede pedir.
+   */
+  private async exigirQueNoEsteRepetida(
+    pedido: { solicitanteId?: unknown; vehicleId?: unknown; actividadId?: unknown; nombreVehiculo?: string | null },
+    companyId: number,
+  ) {
+    if (!pedido.solicitanteId || !pedido.actividadId) return;
+    const [previa] = await this.prisma['vehicleControl'].findMany({
+      where: {
+        solicitanteId: Number(pedido.solicitanteId),
+        vehicleId: Number(pedido.vehicleId),
+        actividadId: Number(pedido.actividadId),
+        estatusAprobacion: { in: ['Pendiente', 'Aprobado'] },
+        entregaEstatus: 'Pendiente',
+        ...companyWhere(companyId),
+      },
+      select: { id: true, estatusAprobacion: true },
+      take: 1,
+    });
+    if (!previa) return;
+    const unidad = pedido.nombreVehiculo || 'ese vehículo';
+    throw new ConflictException(
+      previa.estatusAprobacion === 'Aprobado'
+        ? `Ya tienes aprobado ${unidad} para esta actividad: falta registrar su salida.`
+        : `Ya pediste ${unidad} para esta actividad y espera respuesta. Si cambió el horario, cancela esa solicitud y pídelo de nuevo.`,
+    );
   }
 
   async getAsset(id: number, companyId?: number | null) {

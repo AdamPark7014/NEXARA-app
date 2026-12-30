@@ -278,7 +278,7 @@ internal fun HojaPegar(
             minLines = 6,
             imeAction = ImeAction.Default,
         )
-        Nota("Dilo como lo dirías por WhatsApp. La IA lo parte en actividades con persona, proyecto y horario, y las revisas antes de mandarlas.")
+        Nota("Para dictar usa el micrófono del teclado: dilo como lo dirías por WhatsApp. La IA lo parte en actividades con persona, proyecto y horario, y las revisas antes de mandarlas.")
         if (ajeno && autor != null) {
             NxTextButton("Mejor escribo una por una", onClick = { onEscribir(HojaSupervision.Editar(vm.nuevoRenglon(), nuevo = true, destino = destino)) }, enabled = !envio.enviando)
         }

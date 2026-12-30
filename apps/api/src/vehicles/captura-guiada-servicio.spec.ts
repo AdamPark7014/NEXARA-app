@@ -369,3 +369,26 @@ describe('bloque «Vehículo» de la actividad', () => {
     await expect(service.porActividad(40, { id: 6, roleKey: 'ing_campo' } as any, 7)).resolves.toBeTruthy();
   });
 });
+
+describe('la misma unidad pedida dos veces para la misma actividad', () => {
+  const pedido = { solicitanteId: 5, vehicleId: 3, actividadId: 40, motivoUso: 'Ir al sitio' };
+
+  it('se rechaza si la primera espera respuesta', async () => {
+    const { service, prisma } = build();
+    prisma.vehicleControl.findMany.mockResolvedValue([{ id: 12, estatusAprobacion: 'Pendiente' }]);
+    await expect(service.create(pedido, 7)).rejects.toThrow('espera respuesta');
+    expect(prisma.vehicleControl.create).not.toHaveBeenCalled();
+  });
+
+  it('se rechaza si ya está aprobada y sin salir', async () => {
+    const { service, prisma } = build();
+    prisma.vehicleControl.findMany.mockResolvedValue([{ id: 12, estatusAprobacion: 'Aprobado' }]);
+    await expect(service.create(pedido, 7)).rejects.toThrow('falta registrar su salida');
+  });
+
+  it('sin una anterior, se crea', async () => {
+    const { service, prisma } = build();
+    await service.create(pedido, 7);
+    expect(prisma.vehicleControl.create).toHaveBeenCalled();
+  });
+});
