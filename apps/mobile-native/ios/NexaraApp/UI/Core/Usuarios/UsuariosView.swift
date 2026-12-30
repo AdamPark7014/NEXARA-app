@@ -3,6 +3,11 @@ import SwiftUI
 /// El personal en el iPhone (24-12-2026) — Android `UsuariosScreen`: las cuentas (altas, cambios, bajas y accesos, como
 /// `/erp/users` y `/erp/perfiles`) y, en sus pestañas, incidencias, medidas, cargos por pérdida y evaluaciones. Lo abren dirección y RH.
 struct UsuariosView: View {
+    /// La cuenta que se abre al entrar, si se llegó por una persona («Capturar sueldo» en Nómina).
+    private let abrirId: Int?
+
+    init(abrirId: Int? = nil) { self.abrirId = abrirId }
+
     @State private var usuarios: [UsuarioCuenta]?
     @State private var cargando = true
     @State private var error: String?
@@ -47,7 +52,11 @@ struct UsuariosView: View {
         .nxScreenBackground()
         .nxAddButton("Dar de alta", visible: pestana == .cuentas && contexto?.puede == true) { dandoDeAlta = true }
         .nxRecargable { await cargar() }
-        .task { if usuarios == nil { await cargar() } }
+        .task {
+            guard usuarios == nil else { return }
+            await cargar()
+            if let abrirId { abierta = usuarios?.first { $0.id == abrirId } }
+        }
         .onChange(of: pestana) { _, _ in
             hecho = nil
             abierta = nil

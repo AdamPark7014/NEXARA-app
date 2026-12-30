@@ -19,6 +19,10 @@ import mx.nexara.mobile.nativeapp.data.api.UsuarioCuentaDto
  * La búsqueda mira nombre, correo, puesto, número de empleado y área, sin acentos.
  */
 object UsuariosRules {
+    /** La cuenta que se abre al entrar, si se llegó por una persona («Capturar sueldo» en Nómina). Se usa una vez. */
+    @Volatile
+    var abrirAlEntrar: Long? = null
+
     private val MX: ZoneId = ZoneId.of("America/Mexico_City")
     private val FECHA = DateTimeFormatter.ofPattern("d MMM", Locale.forLanguageTag("es-MX"))
     private val FECHA_ANIO = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.forLanguageTag("es-MX"))

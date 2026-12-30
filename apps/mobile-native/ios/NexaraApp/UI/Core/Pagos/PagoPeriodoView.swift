@@ -485,7 +485,7 @@ private struct PagarPersonaView: View {
     private func pantallaParaArreglar(_ modulo: CoreExtraModule) -> some View {
         NavigationStack {
             Group {
-                if modulo == .usuarios { UsuariosView() } else { KpisEquipoView() }
+                if modulo == .usuarios { UsuariosView(abrirId: fila.userId) } else { KpisEquipoView() }
             }
             .nxBrandNavBar(title: modulo.title, modulo: modulo.rawValue)
             .toolbar {
