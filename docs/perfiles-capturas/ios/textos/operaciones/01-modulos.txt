@@ -1,17 +1,19 @@
 Módulos
 Módulos
-Notificaciones, 7 sin leer
-7
+Notificaciones, 12 sin leer
+12
 Tu perfil
 DS
-Proyectos, Obra y cotizaciones
+Proyectos, 1 en obra
 Proyectos
+1 en obra
 Servicios, Pólizas y tickets
 Servicios
 Comercial, Ventas y entregas
 Comercial
-Operativo, Tareas de la oficina
+Operativo, 4 tareas
 Operativo
+4 tareas
 Todos
 Cotizaciones, favorito
 Cotizaciones
@@ -35,10 +37,13 @@ Viáticos
 Viáticos
 Favoritos
 Editar
-Aprobaciones, favorito
+Aprobaciones, 4 por aprobar, favorito
 Aprobaciones
+4
+por aprobar
 Cotizaciones, favorito
 Cotizaciones
+Propuestas y seguimiento
 Inicio
 Inicio
 Inicio

@@ -1,19 +1,17 @@
 Módulos
 Módulos
-Notificaciones, 6 sin leer
-6
+Notificaciones, 17 sin leer
+17
 Tu perfil
 AV
-Proyectos, 1 en obra
+Proyectos, Obra y cotizaciones
 Proyectos
-1 en obra
 Servicios, Pólizas y tickets
 Servicios
 Comercial, Ventas y entregas
 Comercial
-Operativo, 4 tareas
+Operativo, Tareas de la oficina
 Operativo
-4 tareas
 Todos
 Cotizaciones, favorito
 Cotizaciones
@@ -49,13 +47,10 @@ Centro de control
 Control
 Favoritos
 Editar
-Aprobaciones, 6 por aprobar, favorito
+Aprobaciones, favorito
 Aprobaciones
-6
-por aprobar
 Cotizaciones, favorito
 Cotizaciones
-Propuestas y seguimiento
 Inicio
 Inicio
 Inicio

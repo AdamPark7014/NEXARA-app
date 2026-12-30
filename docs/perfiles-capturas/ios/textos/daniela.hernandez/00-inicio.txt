@@ -5,10 +5,10 @@ Notificaciones, 1 sin leer
 Tu perfil
 IM
 Ahora · Por iniciar, Cotizar accesos del Colegio Montebello, Evidencia 0 de 4, En tiempo
-Por empezar · en tiempo, Cotizar accesos del Colegio Montebello, Entrega hoy 07:26
+Por empezar · en tiempo, Cotizar accesos del Colegio Montebello, Entrega hoy 11:09
 Por empezar · en tiempo
 Cotizar accesos del Colegio Montebello
-Entrega hoy 07:26
+Entrega hoy 11:09
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
@@ -27,9 +27,9 @@ Tu día
 Tu meta de hoy
 0 de 2 actividades hechas
 0 %
-En jornada desde 04:26
+En jornada desde 08:09
 GPS activo
-22 min
+26 min
 hoy
 Comida
 Comida
