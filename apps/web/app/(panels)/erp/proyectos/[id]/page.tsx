@@ -52,6 +52,7 @@ import {
 } from "@/lib/proyectos-api";
 import type { PasoConActividad } from "@/lib/proyectos-api";
 import { pasosDelFlujo } from "@/lib/flujo-proyecto";
+import { useAnchoMenorQue } from "@/lib/use-ancho-menor";
 import { accionesDeEstado, hoyISO, type AccionDeEstado } from "@/lib/proyecto-plan";
 import { cronologiaDeEtapas, tieneCronologia } from "@/lib/proyecto-cronologia";
 import { getServiceProjectTypeLabel } from "@/lib/service-project-types";
@@ -324,6 +325,7 @@ export default function ProyectoDetallePage() {
   // 3.1: el flujo del lead a «Anteriores» lo deduce la API. Sin él (API anterior o error), la cabecera de siempre.
   const [flujo, setFlujo] = useState<FlujoProyecto | null>(null);
   const estadoProyecto = proyecto?.status;
+  const enTelefono = useAnchoMenorQue(768);
   useEffect(() => {
     if (!token || !Number.isInteger(id) || id <= 0) return;
     let vivo = true;
@@ -612,6 +614,13 @@ export default function ProyectoDetallePage() {
   const avisoConBoton = papel.gestiona && Boolean(
     pasoEnAviso || siguienteEnAviso?.accion === "actividad" || (siguienteEnAviso?.accion === "facturar" && puedeIrAFacturar),
   );
+  // En el teléfono arriba solo va el cambio de estado que ya se puede hacer; pausar y lo que aún no se puede bajan al
+  // final del Resumen, para que la primera pantalla diga qué sigue y no catorce cosas a la vez.
+  const incompletoPara = (a: AccionDeEstado) =>
+    (a.hacia === "COMPLETED" && completitud?.listoOk === false) || (a.hacia === "ACTIVE" && completitud?.planOk === false);
+  const seguras = acciones.filter((a) => !a.peligro);
+  const accionesArriba = enTelefono ? seguras.filter((a) => (esPrincipal(p, a) || a.hacia === "ACTIVE") && !incompletoPara(a)) : seguras;
+  const accionesAbajo = acciones.filter((a) => !accionesArriba.includes(a));
   const falta = faltaDeProyecto(p);
   const clienteDeVenta = p.client?.salesClients?.[0]?.id;
   // La ficha del cliente de proyecto vive dentro de Proyectos (punto 2.3) y su flecha regresa a este proyecto.
@@ -696,10 +705,10 @@ export default function ProyectoDetallePage() {
             : []),
         ]}
         primaryAction={
-          papel.gestiona && acciones.some((a) => !a.peligro) ? (
+          papel.gestiona && accionesArriba.length ? (
             <div className={styles.acciones} role="group" aria-label="Cambiar estado del proyecto">
-              {acciones.filter((a) => !a.peligro).map((a) => {
-                const incompleto = (a.hacia === "COMPLETED" && completitud?.listoOk === false) || (a.hacia === "ACTIVE" && completitud?.planOk === false);
+              {accionesArriba.map((a) => {
+                const incompleto = incompletoPara(a);
                 return (
                 <Button
                   key={a.hacia}
@@ -913,16 +922,16 @@ export default function ProyectoDetallePage() {
               <SeccionResumen {...seccion} veCostos={veCostos} />
               <ReunionesDelProyecto proyectoId={p.id} token={seccion.token} />
               {/* Lo que no tiene vuelta atrás (cancelar) va al final del Resumen, no junto a la acción del día. */}
-              {(papel.gestiona && acciones.some((a) => a.peligro)) || puedePasarAComercial ? (
-                <div className={styles.zonaCierre} role="group" aria-label="Cancelar el proyecto">
+              {(papel.gestiona && accionesAbajo.length) || puedePasarAComercial ? (
+                <div className={styles.zonaCierre} role="group" aria-label={accionesAbajo.some((a) => !a.peligro) ? "Más cambios de estado" : "Cancelar el proyecto"}>
                   {puedePasarAComercial ? (
                     <Button variant="secondary" disabled={ocupado} onClick={pedirPasarAComercial}>
                       Pasar a Comercial
                     </Button>
                   ) : null}
                   {papel.gestiona
-                    ? acciones.filter((a) => a.peligro).map((a) => (
-                        <Button key={a.hacia} variant="danger-ghost" disabled={ocupado} onClick={() => pedirCambio(a)}>
+                    ? accionesAbajo.map((a) => (
+                        <Button key={a.hacia} variant={a.peligro ? "danger-ghost" : "secondary"} disabled={ocupado || incompletoPara(a)} onClick={() => pedirCambio(a)}>
                           {a.etiqueta}
                         </Button>
                       ))

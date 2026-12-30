@@ -234,6 +234,15 @@ describe("detalle del proyecto", () => {
     expect(screen.getByRole("tab", { name: /Alcance/ })).toHaveAttribute("aria-selected", "true");
   });
 
+  it("en el teléfono pausar baja al final del Resumen y arriba no queda «Cambiar estado»", async () => {
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: /max-width: 767px/.test(q), media: q, addEventListener: () => undefined, removeEventListener: () => undefined }));
+    servidor([(l) => (l.url.endsWith("proyectos/7") && l.method === "GET" ? json(proyecto({ status: "ACTIVE" })) : undefined)]);
+    render(<ProyectoDetallePage />);
+    const abajo = await screen.findByRole("group", { name: "Más cambios de estado" });
+    expect(within(abajo).getByRole("button", { name: "Poner en pausa" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Poner en pausa" })).toHaveLength(1);
+  });
+
   it.each([
     ["cierre", "Siguiente paso: programar el trabajo", "Toca: cierre y entrega"],
     ["levantamiento", "Toca: levantamiento", "Siguiente paso: programar el trabajo"],
