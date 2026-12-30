@@ -249,6 +249,12 @@ final class ChatAsistenteModosTests: XCTestCase {
         XCTAssertFalse(ApiClient.isNeverQueued(path: "chat/messages/9/reactions"))
     }
 
+    func testMarcarLeidaUnaConversacionNoSeEncola() {
+        // Encolada, daría por leído lo que llegó mientras no había señal.
+        XCTAssertTrue(ApiClient.isNeverQueued(path: "chat/channels/3/read"))
+        XCTAssertFalse(ApiClient.isNeverQueued(path: "chat/channels/3/messages"))
+    }
+
     func testNexiSeArrobaYSuPdfSeSeparaDelTexto() {
         XCTAssertTrue(ChatAsistente.debePreguntar("@Nexi mis pendientes", slug: "general", parentId: nil, conAdjunto: false))
         let partes = ChatAsistente.separarArchivo("Listo.\n[Informe-IPADE-2026-12-19.pdf](/uploads/chat/1-a-Informe.pdf)")

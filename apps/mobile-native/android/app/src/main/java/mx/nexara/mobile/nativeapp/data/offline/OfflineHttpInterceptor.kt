@@ -235,6 +235,12 @@ class OfflineHttpInterceptor(
         private val STICKER_DE_UN_MENSAJE = Regex("""/chat/messages/\d+/sticker/?$""")
 
         /**
+         * Marcar leída una conversación: el servidor pone la hora en que le llega. Encolada, daría por leído lo que entró mientras
+         * no había señal, y además salía como «por enviar». `/reads` sí se encola: dice cuáles mensajes se vieron.
+         */
+        private val CONVERSACION_LEIDA = Regex("""/chat/channels/\d+/read/?$""")
+
+        /**
          * Corregir, quitar, juntar o separar un ticket ya subido, y revisarlo (Adam, 21-12-2026): la API puede negarlo (alguien
          * lo revisó mientras tanto) y cambia cuánto se comprobó. Encolado, la pantalla diría «corregido» de algo que no lo está.
          * Subir un ticket sí se encola: la API reconoce la misma foto y no la suma dos veces.
@@ -336,6 +342,7 @@ class OfflineHttpInterceptor(
             if (CAMBIO_DE_TICKET.containsMatchIn(ruta)) return false
             if (INCIDENCIA_DE_ACTIVIDAD.containsMatchIn(ruta)) return false
             if (STICKER_DE_UN_MENSAJE.containsMatchIn(ruta)) return false
+            if (CONVERSACION_LEIDA.containsMatchIn(ruta)) return false
             if (GESTION_DE_SERVICIOS.containsMatchIn(ruta)) return false
             if (CORRECCION_DE_ASISTENCIA.containsMatchIn(ruta)) return false
             if (REVISION_DE_ZONA.containsMatchIn(ruta)) return false

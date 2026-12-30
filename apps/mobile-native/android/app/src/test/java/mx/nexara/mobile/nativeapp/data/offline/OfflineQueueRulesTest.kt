@@ -66,6 +66,14 @@ class OfflineQueueRulesTest {
     }
 
     @Test
+    fun `marcar leida una conversacion no se encola`() {
+        // Encolada, daría por leído lo que llegó mientras no había señal.
+        assertFalse(OfflineHttpInterceptor.isQueueable("$base/chat/channels/3/read", "PATCH"))
+        // Cuáles mensajes se vieron sí espera: va con sus números y no marca nada más.
+        assertTrue(OfflineHttpInterceptor.isQueueable("$base/chat/channels/3/reads", "POST"))
+    }
+
+    @Test
     fun `el chat privado del asistente y la mesa de clientes solo en linea`() {
         // Borrar la conversación con el asistente: encolado, se borraría también lo que se pregunte después.
         assertFalse(OfflineHttpInterceptor.isQueueable("$base/chat/asistente/conversacion", "DELETE"))

@@ -331,6 +331,9 @@ final class ApiClient {
         // dirección del archivo). Encolada, nadie la usa y quedaba «por enviar»; así la grabación ofrece «Reintentar».
         if path == "chat/upload" || path == "chat/stickers" || path.hasPrefix("chat/stickers/") { return true }
         if path.hasPrefix("chat/messages/"), path.hasSuffix("/sticker") { return true }
+        // Marcar leída una conversación: el servidor pone la hora en que le llega. Encolada, daría por leído lo que entró
+        // mientras no había señal, y además salía como «Pendientes de enviar».
+        if path.hasPrefix("chat/channels/"), path.hasSuffix("/read") { return true }
         // Borrar la conversación con el asistente: encolado, se borraría también lo que se pregunte después.
         if path.hasPrefix("chat/asistente/") { return true }
         // Mesa de clientes: la nota del hilo de un prospecto y quién entra o sale del hilo las decide el API en el
