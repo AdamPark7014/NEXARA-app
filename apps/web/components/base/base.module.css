@@ -867,3 +867,12 @@
 .btnLg {
   border-radius: var(--ui-boton-radio);
 }
+
+/* Teléfono acostado: el título baja a la misma medida que en la ficha (RecordPage), para dejar ver el contenido. */
+@media (max-height: 500px) and (min-width: 600px) and (max-width: 1023px) {
+  .headTitle {
+    font-size: 20px;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+}

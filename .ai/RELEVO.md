@@ -5,6 +5,15 @@
 
 
 
+- **2026-12-30 17:41 UTC · claude-code · panel: proyecto, por facturar, usuarios, RH y Caja fuerte tras la revisión a ojo.** SIN DESPLEGAR. Sin migraciones.
+  - Ficha de proyecto: lo de entrega (cerrar trabajo, acta, «Para cerrar») ya no se pide antes de arrancar; el botón apagado dice qué falta; el equipo dice «falta decir qué hará»; en teléfono, pausar baja al final y el responsable a su sección. Los ocho pasos caben en tableta (número arriba, detalle solo en el de hoy).
+  - API: el paso «Cierre» dice «Falta hacer el trabajo» si no ha empezado, y dos textos de la revisión de factura son más claros. Las apps reciben esos textos si los muestran (no revisado).
+  - Por facturar: sin razón social el título es el folio; liga para completar datos; «Timbrar sin enviar» si falta el correo. Usuarios: columna «Rol» y «Nuevo rol» visible en teléfono. RH a 1180: caben las acciones.
+  - Caja fuerte: «Con acceso», «Sin acceso» e «Inactiva» (la palabra de Sucursales); el botón de IA ya no compite con «Nuevo ticket».
+  - Teléfono acostado: título a 20 px en RecordPage, PageHeader y Mesa contable; la ficha va sin ícono.
+  - Verificado: tipos, 5,052 pruebas de web y 502 de API de proyectos y mesa contable; después de los últimos retoques de estilo, 267 de lo tocado, compilación y capturas a 390, 820, 844, 1180 y 1366. SIN VER en pantalla: alineación de «Sala del proyecto» con los demás botones.
+  - Capataz, seis pantallas en 11 tamaños: **6.7** (`nexara-erp\2026-12-30_1040`), bajó de 9.0. Se corrigieron cuatro de sus seis graves (letra de 12 px, pasos que no cabían, ligas pegadas, títulos distintos) y NO se ha vuelto a medir. Quedan: controles de más en teléfono (chat 15, proyecto), filas de 63 a 81 px, títulos de 30 a 38 px (maquetas del 24-12). A ojo, tres revisores antes de esto: 4 a 8. NO es 10.
+  - Plataformas: Web hecho · API hecho (textos) · Android e iOS sin cambio de pantalla. Referencias: ninguna aplica (ajustes sobre pantallas propias).
 - **2026-12-30 16:26 UTC · claude-code · chat: en una sala con cliente se elige a quién le llega.** SIN DESPLEGAR. Sin migraciones.
   - Sala (`servicio-N`, `proyecto-N`) en «Todo»: ya no hay destino por omisión. Se elige sobre el redactor (primero el equipo, luego el cliente) y sin elegir no sale texto, archivo, voz, video ni sticker. El botón dice «Al cliente» o «Al equipo». Al cliente se elige en cada mensaje; un carril del equipo se queda elegido.
   - La sala abre en «Todo» (o en su único carril). En la pestaña de un carril se envía a ese carril, como antes. Una respuesta va al carril de lo que contesta.

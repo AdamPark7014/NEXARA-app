@@ -180,10 +180,12 @@
 }
 
 .motivo {
-  flex-basis: 100%;
+  /* No empuja: ocupa el ancho de los botones y baja de renglón. Con su ancho natural apretaba el título. */
+  width: 0;
+  min-width: 100%;
   margin: 0;
   color: var(--ui-fg-3);
-  font-size: var(--ui-fs-meta);
+  font-size: 13px;
   text-align: right;
 }
 

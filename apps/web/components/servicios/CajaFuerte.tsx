@@ -974,7 +974,7 @@ function Bitacora({ eventos, sucursales }: { eventos: EventoCaja[]; sucursales: 
 
 // «Inactiva» es la sucursal (la misma palabra que en la pestaña Sucursales); lo demás habla solo del acceso al portal.
 function Pastilla({ activa, baja }: { activa: boolean; baja?: boolean }) {
-  return <span className={activa ? s.pastillaActiva : s.pastillaApagada}>{baja ? "INACTIVA" : activa ? "CON ACCESO" : "ACCESO APAGADO"}</span>;
+  return <span className={activa ? s.pastillaActiva : s.pastillaApagada}>{baja ? "INACTIVA" : activa ? "CON ACCESO" : "SIN ACCESO"}</span>;
 }
 
 function Interruptor({ activo, etiqueta, alCambiar }: { activo: boolean; etiqueta: string; alCambiar: (v: boolean) => Promise<void> | void }) {
