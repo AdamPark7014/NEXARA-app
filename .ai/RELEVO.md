@@ -5,6 +5,14 @@
 
 
 
+- **2026-12-30 02:15 UTC · claude-code · hilo «Buscar mejoras»: el armado de imágenes en GitHub ya funciona; `publicar.sh` gana `--docker <huella>`.** SIN DESPLEGAR. Sin migraciones.
+  - Las 13 Variables `WEB_NEXT_PUBLIC_*` están cargadas en GitHub y su huella es la del servidor. Corrida 52659030394 sobre `929f9498`: API 229 MB y web 159 MB, revisión limpia, guardadas en `ghcr.io/adampark7014/nexara-{api,web}:<commit>`; los paquetes nacieron públicos. En el servidor bajan en 17 s y 6 s y pasan las comprobaciones de commit, máquina y huella; no quedó nada bajado y producción no cambió.
+  - La primera corrida (52652695138) salió en verde con la API sin guardar: el paso mandaba su salida a `tee` sin `pipefail`. Corregido en `a4442aad` (shell bash, pipefail y exige la línea `GUARDADA=`). El rechazo del registro a la API no se repitió; causa sin confirmar.
+  - `--docker <huella>`: antes, cualquier cambio en `deploy/docker-compose.nexara.yml` entre producción y el commit detenía `publicar.sh` sin salida. Ahora se detiene igual, enseña la diferencia y da la huella de ese cambio exacto (sale de las dos versiones del archivo); con `--docker <esa huella>` sigue. Otra huella, o pasarla sin que haya cambio, también detiene. Solo api y web se reinician: un cambio en otro servicio no se aplica con el guion.
+  - Probado con un servidor de mentira, 8 casos, sobre el cambio real `5aab91ee → 929f9498` (el archivo opcional `chat-videos.env`). **Sin probar:** una publicación real con imágenes bajadas (etiquetar y reiniciar) y con `--docker`.
+  - Para publicar `929f9498` o posterior faltan: el OK de Adam, `--migraciones 20261228010000_chat_miembros_retirados,20261228060000_chat_stickers` más las que hayan entrado después, y `--docker` con la huella que dé `--solo-revisar`.
+  - Web: no aplica (solo deploy) · API: no aplica · Android: no aplica · iOS: no aplica.
+
 - **2026-12-30 00:55 UTC · claude-code · hilo «Chat»: medición web con IBM Plex Sans y dos arreglos.** SIN DESPLEGAR. Sin migraciones.
   - Acostado, la barra de abajo medía 56 px y no 44, y tapaba 12 px del redactor: una regla posterior (`max-width: 900px`) le devolvía el relleno. Corregido en `AppShell.module.scss`; vale para todos los módulos.
   - El chat a veces abría sin llegar al último mensaje: la bajada animada se tomaba como «la persona se alejó». Regla nueva en `chat/seguir-final.ts`, con pruebas. 30 de 30 aperturas llegan (antes 14 de 15).

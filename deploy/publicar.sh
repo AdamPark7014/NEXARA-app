@@ -9,6 +9,11 @@
 #   <commit>             el commit completo (40 letras) que se revisó y que está en main
 #   --migraciones a,b    las migraciones revisadas que pueden correr. Cualquier otra entre lo que hay en producción y el
 #                        commit detiene todo antes de tocar nada. Si ya corrieron, no pasa nada.
+#   --docker <huella>    acepta UN cambio ya revisado de deploy/docker-compose.nexara.yml. Sin esta opción, si ese
+#                        archivo cambió entre producción y el commit, se detiene, enseña la diferencia y da su huella.
+#                        La huella nombra ese cambio exacto (de qué versión a cuál): si producción o el commit son
+#                        otros, ya no sirve. Solo api y web se reinician; un cambio en otro servicio (base de datos,
+#                        redis…) no se aplica con este script.
 #   --solo-revisar       hace las comprobaciones y se detiene antes del respaldo
 #   --imagenes <registro> no compila en el servidor: baja las dos imágenes ya armadas en GitHub (Actions → «Armar
 #                        imágenes para publicar», con el mismo commit). <registro> es ghcr.io/<dueño>. Antes de usarlas
@@ -38,11 +43,13 @@ NUEVO=""
 MIGRACIONES=""
 SOLO_REVISAR=0
 REGISTRO=""
+DOCKER_REVISADO=""
 ADENTRO=0
 ARGS=("$@")
 while [ $# -gt 0 ]; do
   case "$1" in
     --migraciones) MIGRACIONES="${2:-}"; shift 2 || alto 'faltan las migraciones' ;;
+    --docker) DOCKER_REVISADO="${2:-}"; shift 2 || alto 'falta la huella del cambio de Docker' ;;
     --solo-revisar) SOLO_REVISAR=1; shift ;;
     --imagenes) REGISTRO="${2:-}"; shift 2 || alto 'falta el registro de las imágenes' ;;
     --adentro) ADENTRO=1; shift ;;
@@ -52,6 +59,7 @@ while [ $# -gt 0 ]; do
 done
 [[ "$NUEVO" =~ ^[0-9a-f]{40}$ ]] || alto 'falta el commit completo (40 letras y números)'
 [[ "$MIGRACIONES" =~ ^[A-Za-z0-9_,]*$ ]] || alto 'los nombres de las migraciones no se leen bien'
+[ -z "$DOCKER_REVISADO" ] || [[ "$DOCKER_REVISADO" =~ ^[0-9a-f]{64}$ ]] || alto 'la huella del cambio de Docker son 64 letras y números'
 [ -z "$REGISTRO" ] || [[ "$REGISTRO" =~ ^[a-z0-9.-]+(:[0-9]+)?(/[a-z0-9._-]+)+$ ]] || alto 'el registro va en minúsculas, como ghcr.io/dueno'
 
 # ── Segundo plano: si se cierra la terminal o se corta la conexión, la publicación termina igual. ──
@@ -108,7 +116,23 @@ while IFS=$'\t' read -r estado ruta; do
   [ "$estado" = A ] && case ",$MIGRACIONES," in *",$nombre,"*) true ;; *) false ;; esac || { echo "$CAMBIOS"; alto "hay una migración que no se revisó: $nombre"; }
   NUEVAS="$NUEVAS $nombre"
 done <<< "$CAMBIOS"
-[ -z "$(git diff --name-only "$V" "$NUEVO" -- deploy/docker-compose.nexara.yml)" ] || alto 'cambió la configuración de Docker: ese commit no se publica con este script'
+# La configuración de Docker: igual, o con el cambio exacto ya revisado (--docker <huella>). La huella sale de las dos
+# versiones del archivo, la de producción y la del commit, así que no sirve para ningún otro cambio.
+COMPOSE=deploy/docker-compose.nexara.yml
+if [ -n "$(git diff --name-only "$V" "$NUEVO" -- "$COMPOSE")" ]; then
+  ANTES=$(git rev-parse -q --verify "$V:$COMPOSE") || alto 'no pude leer la configuración de Docker que hay en producción'
+  DESPUES=$(git rev-parse -q --verify "$NUEVO:$COMPOSE") || alto 'ese commit quita la configuración de Docker: no se publica con este script'
+  HUELLA_DOCKER=$(printf '%s %s\n' "$ANTES" "$DESPUES" | sha256sum | cut -d' ' -f1)
+  echo 'Cambio en la configuración de Docker:'
+  git --no-pager diff --no-color "$V" "$NUEVO" -- "$COMPOSE"
+  if [ -z "$DOCKER_REVISADO" ]; then
+    alto "cambió la configuración de Docker y nadie nombró ese cambio. Si ya se revisó la diferencia de arriba, agrega: --docker $HUELLA_DOCKER"
+  fi
+  [ "$DOCKER_REVISADO" = "$HUELLA_DOCKER" ] || alto "la huella de --docker no es la de este cambio (la de este es $HUELLA_DOCKER): revisa la diferencia de arriba"
+  echo "Cambio de Docker revisado: $HUELLA_DOCKER"
+elif [ -n "$DOCKER_REVISADO" ]; then
+  alto 'pasaste --docker, pero la configuración de Docker no cambia entre producción y ese commit'
+fi
 echo "Migraciones por correr:${NUEVAS:- ninguna}"
 
 # 4. Disco. Bajar imágenes ya armadas pide menos que compilar aquí.
