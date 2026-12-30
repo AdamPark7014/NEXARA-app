@@ -936,6 +936,8 @@ export type FilaControl = {
   dias: DiaControl[];
   horasTotales: number;
   horasNetasTotales: number;
+  /** No checa entrada: las apps no dicen «Sin faltas» de quien no se mide. */
+  noRegistraEntrada?: boolean;
   faltas: number;
   faltasInjustificadas: number;
   sueldo: number | null;
@@ -1137,6 +1139,7 @@ export function filaControl(e: EntradaFila): FilaControl {
     ),
     horasTotales: roundMoney(dias.reduce((s, d) => s + d.horas, 0)),
     horasNetasTotales: horas(dias.reduce((s, d) => s + d.minutosLaborados, 0)),
+    noRegistraEntrada: sinChecador,
     faltas,
     faltasInjustificadas: injustificadas,
     sueldo,

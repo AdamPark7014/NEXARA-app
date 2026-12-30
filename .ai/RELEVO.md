@@ -27,6 +27,7 @@
   - Hora de entrega: el formulario manda la fecha máxima igual al inicio si nadie puso hora; Inicio (apps y web) ya no la da por hora de entrega.
   - Viáticos: «Al día» solo si hubo dinero y quedó cerrado; si no, «En trámite», «En revisión» o «Sin aprobar». Puntualidad: sin porcentaje si faltan más días por checar de los que checó.
   - Decisiones de Inicio: con tres datos o más, uno por renglón. Detalle de actividad: «Acciones» y «Corregir» junto al título. Jornada: el mismo par de botones en Inicio y Asistencia. Almacén: la pestaña dice cuántos hay bajo mínimo.
+  - Nómina: quien no checa dice «No registra entrada» en vez de «Sin faltas» (`noRegistraEntrada` en la fila), y «Sin sueldo capturado» ya no lleva una raya por persona.
   - Verificado: jest de accounting, que-sigue, employee-payments e inicio/vehículos de web en verde; revisión estática de Kotlin y Swift. SIN CORRER: compilación de Android e iPhone y `AhoraTuActividad.spec.tsx` (CI).
   - Plataformas: Web hecho (atrasos, vehículos, hora de cierre, cobro de borradores) · API hecho · Android e iOS hechos, sin compilar.
 - **2026-12-30 11:25 UTC · claude-code · hilo «Sucursales de Venteks»: revisión en pantalla del buscador de sucursales.** SIN DESPLEGAR. Sin migraciones.

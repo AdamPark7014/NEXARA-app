@@ -112,7 +112,7 @@ object ControlSemanaRules {
         val pendientes = porAceptar(f).size
         return listOfNotNull(
             diasDeFalta(f) ?: when (faltas) {
-                0 -> "Sin faltas"
+                0 -> if (f.noRegistraEntrada == true) "No registra entrada" else "Sin faltas"
                 1 -> "1 falta"
                 else -> "$faltas faltas"
             },

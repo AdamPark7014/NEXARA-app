@@ -169,7 +169,9 @@ enum FacturasReglas {
     static func faltaParaTimbrar(_ f: Factura) -> String? {
         let falta = (f.faltaParaTimbrar ?? []).map { $0.components(separatedBy: " (")[0] }
         guard puedeTimbrar(f), let ultimo = falta.last else { return nil }
-        return "Falta: " + (falta.count == 1 ? ultimo : falta.dropLast().joined(separator: ", ") + " y " + ultimo) + "."
+        if falta.count == 1 { return "Falta: \(ultimo)." }
+        let anteriores: String = falta.dropLast().joined(separator: ", ")
+        return "Falta: \(anteriores) y \(ultimo)."
     }
 
     static func puedeEditar(_ f: Factura) -> Bool { f.status == "DRAFT" && !timbrada(f) && !esNota(f) }

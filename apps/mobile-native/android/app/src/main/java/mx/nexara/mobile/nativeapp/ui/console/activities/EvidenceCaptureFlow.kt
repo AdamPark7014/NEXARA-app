@@ -614,7 +614,7 @@ fun EvidenceCaptureFlow(
         // Se cuenta aquí, no con `hechas`: en ráfaga este cierre nació antes de la última foto y la daba por faltante.
         if (!porCampos && drafts.size + (if (deEscritorio) archivos else 0) < photoRequired) {
             error = if (deEscritorio) {
-                "Adjunta el archivo de lo que hiciste (PDF, Excel, Word) o una foto."
+                "Adjunta lo que hiciste: plano o documento (PDF, Excel, Word) o una imagen."
             } else {
                 "Se requieren al menos $photoRequired fotos (tienes ${drafts.size})"
             }

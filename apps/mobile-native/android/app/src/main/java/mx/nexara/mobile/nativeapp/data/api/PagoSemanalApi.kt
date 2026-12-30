@@ -151,6 +151,8 @@ data class FilaControlDto(
     val notaFila: String? = null,
     val avisos: List<String>? = null,
     val pago: PagoDeFilaDto? = null,
+    /** No checa entrada: su semana se da por trabajada y «Sin faltas» diría algo que nadie midió. */
+    val noRegistraEntrada: Boolean? = null,
 )
 
 data class ControlSemanaDto(

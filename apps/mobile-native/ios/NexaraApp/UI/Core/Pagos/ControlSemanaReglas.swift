@@ -114,7 +114,9 @@ enum ControlSemanaReglas {
     static func resumenPersona(_ f: FilaControl) -> String {
         let faltas = f.faltas ?? 0
         let pendientes = porAceptar(f).count
-        var partes = [diasDeFalta(f) ?? (faltas == 0 ? "Sin faltas" : faltas == 1 ? "1 falta" : "\(faltas) faltas")]
+        let enCero: String = f.noRegistraEntrada == true ? "No registra entrada" : "Sin faltas"
+        let cuenta: String = faltas == 0 ? enCero : faltas == 1 ? "1 falta" : "\(faltas) faltas"
+        var partes: [String] = [diasDeFalta(f) ?? cuenta]
         // A contabilidad el servidor no le manda los días: sin ellos «0 min» sería falso.
         if !(f.dias ?? []).isEmpty, (f.horasTotales ?? 0) > 0 { partes.append("\(tiempo(f.horasTotales)) trabajadas") }
         if pendientes > 0 { partes.append(pendientes == 1 ? "1 descuento por aceptar" : "\(pendientes) descuentos por aceptar") }

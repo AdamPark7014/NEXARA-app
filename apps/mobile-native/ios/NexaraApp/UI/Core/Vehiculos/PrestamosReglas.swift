@@ -288,9 +288,9 @@ enum PrestamosReglas {
         let yaPedidas = disponibles.count - libres.count
         let enRevision = activas.filter { $0.revision != nil }.count
         let titulo = libres.isEmpty ? "Ninguna libre ahora" : "\(libres.count) de \(activas.count) \(libres.count == 1 ? "libre" : "libres") ahora"
-        let partes = libres
-            + (yaPedidas > 0 ? [yaPedidas == 1 ? "1 pedida" : "\(yaPedidas) pedidas"] : [])
-            + (enRevision > 0 ? ["\(enRevision) en revisión"] : [])
+        var partes: [String] = libres
+        if yaPedidas > 0 { partes.append(yaPedidas == 1 ? "1 pedida" : "\(yaPedidas) pedidas") }
+        if enRevision > 0 { partes.append("\(enRevision) en revisión") }
         return (titulo, partes.isEmpty ? nil : partes.joined(separator: " · "))
     }
 

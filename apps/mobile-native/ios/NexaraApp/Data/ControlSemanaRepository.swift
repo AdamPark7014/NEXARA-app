@@ -82,6 +82,8 @@ struct FilaControl: Decodable {
     var notaFila: String?
     var avisos: [String]?
     var pago: Pago?
+    /// No checa entrada: su semana se da por trabajada y «Sin faltas» diría algo que nadie midió.
+    var noRegistraEntrada: Bool?
 }
 
 struct ControlSemana: Decodable {

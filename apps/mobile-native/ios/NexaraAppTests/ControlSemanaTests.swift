@@ -45,6 +45,7 @@ final class ControlSemanaTests: XCTestCase {
         let falto = [DiaControl(fecha: "2026-12-14", falta: true), DiaControl(fecha: "2026-12-16", falta: true)]
         XCTAssertEqual(Reglas.resumenPersona(FilaControl(userId: 1, dias: falto, faltas: 2)), "Faltó lun y mié")
         XCTAssertEqual(Reglas.resumenPersona(FilaControl(userId: 1, horasTotales: 0, faltas: 0)), "Sin faltas")
+        XCTAssertEqual(Reglas.resumenPersona(FilaControl(userId: 1, faltas: 0, noRegistraEntrada: true)), "No registra entrada")
     }
 
     func testElEstadoDiceQuienCerroOReabrio() {

@@ -365,10 +365,8 @@ private fun FilaPersona(f: FilaPeriodoDto, separador: Boolean, onTocar: () -> Un
         inicio = { NxAvatar(f.nombre, modifier = Modifier.abrePersona(f.userId, f.nombre), fotoUrl = f.avatarUrl) },
         fin = {
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                // Sin sueldo no se sabe cuánto toca: «$0.00» se leía como si no se le pagara nada.
-                if (f.pago == null && f.pagado == null && f.sinSueldo == true) {
-                    Text("—", style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted)
-                } else {
+                // Sin sueldo no se sabe cuánto toca: «$0.00» se leía como si no se le pagara nada, y once rayas no decían nada que no diga el título.
+                if (f.pago != null || f.pagado != null || f.sinSueldo != true) {
                     NxDineroText(
                         PagoSemanalRules.pesos(f.pago?.total ?: f.total),
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),

@@ -1668,7 +1668,7 @@ struct EvidenceCaptureFlowView: View {
         } else {
             guard hechas >= photoRequired else {
                 errorText = deEscritorio
-                    ? "Adjunta el archivo de lo que hiciste (PDF, Excel, Word) o una foto."
+                    ? "Adjunta lo que hiciste: plano o documento (PDF, Excel, Word) o una imagen."
                     : "Se requieren al menos \(photoRequired) fotos de evidencia."
                 return
             }

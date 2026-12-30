@@ -118,8 +118,10 @@ struct AlmacenView: View {
     private var pestanas: [NxUnderlineTab<AlmacenReglas.Vista>] {
         // Lo que está por acabarse se ve sin entrar a la pestaña.
         let faltan = conteo(de: .bajoMinimo) ?? 0
-        return AlmacenReglas.vistas(perfil).map {
-            NxUnderlineTab(id: $0, title: $0 == .bajoMinimo && faltan > 0 ? "\($0.etiqueta) \(faltan)" : $0.etiqueta)
+        return AlmacenReglas.vistas(perfil).map { (v: AlmacenReglas.Vista) -> NxUnderlineTab<AlmacenReglas.Vista> in
+            let conCuenta = v == .bajoMinimo && faltan > 0
+            let titulo: String = conCuenta ? "\(v.etiqueta) \(faltan)" : v.etiqueta
+            return NxUnderlineTab(id: v, title: titulo)
         }
     }
 
