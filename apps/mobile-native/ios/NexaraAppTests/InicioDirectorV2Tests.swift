@@ -405,6 +405,10 @@ final class InicioDirectorV2Tests: XCTestCase {
         let todas = ModulosRules.vertientes(visibles: ModulosRules.visibles(extras: [.proyectos, .servicios, .operativo], tieneClientes: false))
         XCTAssertEqual(InicioVertientesRules.cuadros(todas).map(\.vertiente), [.proyectos, .servicios, .operativo])
         XCTAssertEqual(InicioVertientesRules.cuadros(todas, comercialPrimero: true).map(\.vertiente), [.comercial, .proyectos, .servicios])
+        // Las pruebas arrancan en modo demo, donde cualquier correo cuenta como dirección: aquí se prueba la cuenta real.
+        let eraDemo = DemoMode.isActive
+        DemoMode.isActive = false
+        defer { DemoMode.isActive = eraDemo }
         XCTAssertTrue(ClientSector.soloComercial(CoreOrg.danielaEmail))
         XCTAssertFalse(ClientSector.soloComercial(CoreOrg.davidEmail))
         XCTAssertFalse(ClientSector.soloComercial(nil))
