@@ -8,21 +8,21 @@ Historial
 Evidencias del equipo
 Actualizar
 Diego Santillán › Pablo Nieto
-Enviaron 1 de 1 · aprobadas 1 de 1 · cerrada mar 29 dic · 14:32
+Enviaron 1 de 1 · aprobadas 1 de 1 · cerrada mar 29 dic · 19:34
 Finalizada: todo aprobado
 Pablo Nieto
 La ejecuta
 Aprobada
-Recibió mar 29 dic · 14:24 de Diego Santillán
-Envió mar 29 dic · 14:24
-Aprobada por Diego Santillán · mar 29 dic · 14:32. ¿Encontraste algo mal?
+Recibió mar 29 dic · 19:26 de Diego Santillán
+Envió mar 29 dic · 19:26
+Aprobada por Diego Santillán · mar 29 dic · 19:34. ¿Encontraste algo mal?
 Devolver
 Ocultar
 Entrada
-mar 29 dic · 14:24
+mar 29 dic · 19:26
 Devolver este paso
 Salida
-mar 29 dic · 14:24
+mar 29 dic · 19:26
 Devolver este paso
 Pablo Nieto · Salida
 Volver

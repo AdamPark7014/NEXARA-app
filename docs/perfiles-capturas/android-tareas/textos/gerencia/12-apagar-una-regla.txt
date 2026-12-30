@@ -1,8 +1,6 @@
 Resumen
 Reglas
 Empresa
-Caja negra de errores
-Cuenta los errores que ve la gente, sin saber quién.
 Envíos repetidos
 Detecta el mismo envío dos veces: doble toque o cola sin señal.
 Escalación de aprobaciones

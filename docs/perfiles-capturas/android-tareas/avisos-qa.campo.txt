@@ -3,8 +3,8 @@ LISTA     qa.campo · Pedir un viático
 LISTA     qa.campo · Pedir una herramienta
 LISTA     qa.campo · Cancelar un vehículo pedido
 LISTA     qa.campo · Pedir un permiso
-ATORADA   qa.campo · Subir la evidencia de una actividad · paso 9 de 9: ('ve', '^Siguiente paso|^Guardar formulario|Ya está tu evidencia')
-ATORADA   qa.campo · Mandar la actividad a revisión · paso 7 de 12: ('escribe', '^Equipo o sistema', 'Grabador')
+ATORADA   qa.campo · Subir la evidencia de una actividad · paso 16 de 17: ('toca', '^Siguiente paso')
+LISTA     qa.campo · Mandar la actividad a revisión
 LISTA     qa.campo · Cerrar la jornada y reabrirla
 LISTA     qa.soporte · Pedir un viático
 LISTA     qa.soporte · Llegar a comprobar un viático

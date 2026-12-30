@@ -75,5 +75,5 @@ Todo salió.
 
 Respuestas con error que recibió la app:
       4 403 GET /api/gps/team · usuario 20 · Tu rol (coord_admin) no puede acceder a GET /api/gps/team
-      3 403 GET /api/gps/team · usuario 24 · La ubicación del equipo la ven dirección, Recursos Humanos y el jefe de cada quien
+      3 403 GET /api/gps/team · usuario 24 · No tienes permisos para esta acción
       1 403 GET /api/activities/no-cumplidas/por-reprogramar?dias=* · usuario 20 · No está en tu perfil.

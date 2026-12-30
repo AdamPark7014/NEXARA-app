@@ -1,28 +1,27 @@
 Configurar el grabador
-En curso
+En revisión
 Proyecto · Folio AN-0002
+Corregir
 Detalle
 Evidencias
 Historial
+Indicaciones generales
+Dejar el área limpia y tomar foto de cada equipo.
 Ubicación de la actividad
 Esperando ubicación
 La foto de salida solo se acepta a no más de 500 m del punto de inicio.
 Inicio
-14:37
-Aún no llega tu primer punto de seguimiento.
+19:38
+¡Listo! Tus evidencias quedaron enviadas a revisión.
+Evidencias enviadas a revisión
+Tus pasos están guardados y tu superior la aprueba o te la devuelve con observaciones.
 Hecho
 Foto de entrada
-2
-Fotos en sitio · 0 de 2
-Toma o adjunta al menos 2 fotos del trabajo, con o sin GPS.
-Faltan 2 fotos.
-3
+Hecho
+Fotos en sitio
+Hecho
 Formulario
-4
+Hecho
 Foto de salida
-Tomar foto · 0 de 2
-Adjuntar
-Pausar
-Faltan 2 fotos para seguir.
 Volver
 Detalle de actividad
