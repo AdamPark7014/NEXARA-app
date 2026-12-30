@@ -6,7 +6,9 @@ import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 import mx.nexara.mobile.nativeapp.data.api.AsistenciaNominaDto
 import mx.nexara.mobile.nativeapp.data.api.DescuentoSugeridoDto
+import mx.nexara.mobile.nativeapp.data.api.DiaDeNominaDto
 import mx.nexara.mobile.nativeapp.data.api.YaPagadoDto
+import mx.nexara.mobile.nativeapp.ui.console.guardias.GuardiasRules
 import mx.nexara.mobile.nativeapp.ui.console.horarios.HorariosRules
 import mx.nexara.mobile.nativeapp.ui.console.recibos.RecibosNominaRules
 
@@ -96,13 +98,21 @@ object PagoPeriodoRules {
         ).joinToString(" · ")
     }
 
-    /** Los ocho datos de asistencia que también lleva el recibo. */
-    fun asistenciaEnDatos(a: AsistenciaNominaDto): List<Pair<String, String>> {
+    /** «2: lun 28 dic, mar 29 dic»: con qué días preguntar o justificar. Con más de tres, los primeros y cuántos quedan. */
+    private fun conDias(n: Int?, dias: List<DiaDeNominaDto>, lugar: String): String {
+        val fechas = dias.filter { it.lugar == lugar }.mapNotNull { d -> runCatching { LocalDate.parse(d.fecha.orEmpty().take(10)) }.getOrNull() }.sorted()
+        if ((n ?: 0) == 0 || fechas.isEmpty()) return "${n ?: 0}"
+        val resto = fechas.size - 3
+        return "$n: ${fechas.take(3).joinToString(", ") { GuardiasRules.diaCorto(it) }}${if (resto > 0) " y $resto más" else ""}"
+    }
+
+    /** Los ocho datos de asistencia que también lleva el recibo. Con [dias], las faltas dicen de cuándo son. */
+    fun asistenciaEnDatos(a: AsistenciaNominaDto, dias: List<DiaDeNominaDto> = emptyList()): List<Pair<String, String>> {
         fun cuanto(n: Int?, min: Int?) = if ((n ?: 0) > 0) "${veces(n ?: 0, "vez", "veces")}, ${HorariosRules.horas(min)}" else "Nunca"
         return listOf(
             "Días trabajados" to diasDe(a),
-            "Faltas sin justificar" to "${a.faltasInjustificadas ?: 0}",
-            "Faltas justificadas" to "${a.faltasJustificadas ?: 0}",
+            "Faltas sin justificar" to conDias(a.faltasInjustificadas, dias, "Falta"),
+            "Faltas justificadas" to conDias(a.faltasJustificadas, dias, "Falta justificada"),
             "Vacaciones y permisos" to "${(a.vacaciones ?: 0) + (a.permisos ?: 0)}",
             "Horas trabajadas" to if ((a.minutosTrabajados ?: 0) + (a.minutosEsperados ?: 0) == 0) "Ninguna" else "${HorariosRules.horas(a.minutosTrabajados)} de ${HorariosRules.horas(a.minutosEsperados)}",
             "Horas extra pagadas" to if ((a.minutosExtraAprobados ?: 0) > 0) HorariosRules.horas(a.minutosExtraAprobados) else "Ninguna",

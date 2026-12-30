@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
@@ -46,6 +47,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -502,10 +504,10 @@ private fun HojaPagarPersona(ui: PersonaPeriodoUi, periodo: Periodo, vm: PagoPer
 }
 
 @Composable
-private fun Asistencia(a: AsistenciaNominaDto?) {
+private fun Asistencia(a: AsistenciaNominaDto?, dias: List<mx.nexara.mobile.nativeapp.data.api.DiaDeNominaDto>) {
     if (a == null) return
     NxGrupo(titulo = "Asistencia") {
-        val datos = PagoPeriodoRules.asistenciaEnDatos(a)
+        val datos = PagoPeriodoRules.asistenciaEnDatos(a, dias)
         datos.forEachIndexed { i, (nombre, valor) -> DatoDeAsistencia(nombre, valor, i < datos.lastIndex) }
     }
 }
@@ -515,7 +517,13 @@ private fun Asistencia(a: AsistenciaNominaDto?) {
 internal fun DatoDeAsistencia(nombre: String, valor: String, separador: Boolean) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(nombre, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2)
-        Text(valor, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = NxColors.Slate)
+        Text(
+            valor,
+            modifier = Modifier.widthIn(max = 180.dp),
+            textAlign = TextAlign.End,
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = NxColors.Slate,
+        )
     }
     if (separador) HorizontalDivider(Modifier.padding(start = 16.dp), color = NxColors.Border)
 }
@@ -565,7 +573,7 @@ private fun Pagado(ui: PersonaPeriodoUi, d: PersonaPeriodoDto, periodo: Periodo,
             NxSecondaryButton("Emitir recibo", onClick = { vm.emitirRecibo(pagoId) }, icon = Icons.AutoMirrored.Outlined.NoteAdd, loading = ui.enviando && !anulando, modifier = Modifier.fillMaxWidth())
         }
     }
-    Asistencia(d.asistencia)
+    Asistencia(d.asistencia, d.dias.orEmpty())
     if (pagoId != null) {
         if (anulando) {
             NxFormTextField(value = motivo, onValueChange = { motivo = it.take(500) }, label = "Por qué se anula", imeAction = ImeAction.Done)
@@ -661,7 +669,7 @@ private fun Cuenta(ui: PersonaPeriodoUi, d: PersonaPeriodoDto, cuenta: FormaDeCu
         NxSecondaryButton("Agregar un ajuste", onClick = { cuenta.ajustando = true }, enabled = libre, icon = Icons.Outlined.Add, modifier = Modifier.fillMaxWidth())
     }
 
-    Asistencia(d.asistencia)
+    Asistencia(d.asistencia, d.dias.orEmpty())
 
     if (cuenta.total(d) <= 0L) return
     NxGrupo(titulo = "Cómo se paga") {

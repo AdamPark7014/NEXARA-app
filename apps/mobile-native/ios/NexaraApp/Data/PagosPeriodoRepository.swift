@@ -81,6 +81,12 @@ struct DescuentoSugerido: Decodable, Hashable {
     var monto: Double?
 }
 
+/// Un día del periodo: `lugar` dice qué pasó («Falta», «Falta justificada», «Descanso»…).
+struct DiaDeNomina: Decodable {
+    var fecha: String?
+    var lugar: String?
+}
+
 struct PersonaPeriodo: Decodable {
     var userId: Int?
     var nombre: String?
@@ -88,6 +94,7 @@ struct PersonaPeriodo: Decodable {
     var total: Double?
     var asistencia: AsistenciaNomina?
     var sugeridos: [DescuentoSugerido]?
+    var dias: [DiaDeNomina]?
     var avisos: [String]?
     var pagado: YaPagado?
     var historial: [PagoDePeriodo]?

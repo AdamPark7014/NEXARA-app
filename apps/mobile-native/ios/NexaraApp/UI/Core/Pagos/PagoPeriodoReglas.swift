@@ -107,8 +107,17 @@ enum PagoPeriodoReglas {
         return partes.joined(separator: " · ")
     }
 
-    /// Los ocho datos de asistencia que también lleva el recibo.
-    static func asistenciaEnDatos(_ a: AsistenciaNomina) -> [(titulo: String, valor: String)] {
+    /// «2: lun 28 dic, mar 29 dic»: con qué días preguntar o justificar. Con más de tres, los primeros y cuántos quedan.
+    private static func conDias(_ n: Int?, _ dias: [DiaDeNomina], _ lugar: String) -> String {
+        let fechas = dias.filter { $0.lugar == lugar }.compactMap { $0.fecha.map { String($0.prefix(10)) } }.sorted()
+        guard let n, n > 0, !fechas.isEmpty else { return "\(n ?? 0)" }
+        let resto = fechas.count - 3
+        let texto = fechas.prefix(3).map { GuardiasReglas.diaCorto($0) }.joined(separator: ", ")
+        return "\(n): \(texto)\(resto > 0 ? " y \(resto) más" : "")"
+    }
+
+    /// Los ocho datos de asistencia que también lleva el recibo. Con `dias`, las faltas dicen de cuándo son.
+    static func asistenciaEnDatos(_ a: AsistenciaNomina, dias: [DiaDeNomina] = []) -> [(titulo: String, valor: String)] {
         func cuanto(_ n: Int?, _ min: Int?) -> String {
             guard let n, n > 0 else { return "Nunca" }
             return "\(veces(n, "vez", "veces")), \(HorariosReglas.horas(min))"
@@ -116,8 +125,8 @@ enum PagoPeriodoReglas {
         let extra = a.minutosExtraAprobados ?? 0
         return [
             ("Días trabajados", diasDe(a)),
-            ("Faltas sin justificar", "\(a.faltasInjustificadas ?? 0)"),
-            ("Faltas justificadas", "\(a.faltasJustificadas ?? 0)"),
+            ("Faltas sin justificar", conDias(a.faltasInjustificadas, dias, "Falta")),
+            ("Faltas justificadas", conDias(a.faltasJustificadas, dias, "Falta justificada")),
             ("Vacaciones y permisos", "\((a.vacaciones ?? 0) + (a.permisos ?? 0))"),
             ("Horas trabajadas", (a.minutosTrabajados ?? 0) + (a.minutosEsperados ?? 0) == 0 ? "Ninguna" : "\(HorariosReglas.horas(a.minutosTrabajados)) de \(HorariosReglas.horas(a.minutosEsperados))"),
             ("Horas extra pagadas", extra > 0 ? HorariosReglas.horas(extra) : "Ninguna"),

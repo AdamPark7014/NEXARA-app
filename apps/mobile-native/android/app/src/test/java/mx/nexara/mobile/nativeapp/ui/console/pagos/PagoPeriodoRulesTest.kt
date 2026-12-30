@@ -4,6 +4,7 @@ import java.time.LocalDate
 import mx.nexara.mobile.nativeapp.access.PlatformAccounts
 import mx.nexara.mobile.nativeapp.data.api.AsistenciaNominaDto
 import mx.nexara.mobile.nativeapp.data.api.DescuentoSugeridoDto
+import mx.nexara.mobile.nativeapp.data.api.DiaDeNominaDto
 import mx.nexara.mobile.nativeapp.data.api.YaPagadoDto
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -71,6 +72,14 @@ class PagoPeriodoRulesTest {
         assertEquals("1 día trabajado · 4 faltas", r.asistenciaCorta(AsistenciaNominaDto(diasEsperados = 4, diasTrabajados = 1, faltasInjustificadas = 4)))
         assertEquals("1 día trabajado", r.asistenciaCorta(AsistenciaNominaDto(diasEsperados = 0, diasTrabajados = 1)))
         assertEquals("1 vez, 25 min", r.asistenciaEnDatos(a).toMap()["Llegó tarde"])
+        // Sin los días (el recibo, un API viejo) queda el número; con ellos, de cuándo son.
+        assertEquals("2", r.asistenciaEnDatos(a).toMap()["Faltas sin justificar"])
+        fun falta(dia: String) = DiaDeNominaDto(fecha = dia, lugar = "Falta")
+        val dias = listOf(falta("2026-12-29"), falta("2026-12-28"), DiaDeNominaDto("2026-12-30", "Oficina"))
+        assertEquals("2: lun 28 dic, mar 29 dic", r.asistenciaEnDatos(a, dias).toMap()["Faltas sin justificar"])
+        assertEquals("0", r.asistenciaEnDatos(a, dias).toMap()["Faltas justificadas"])
+        val cinco = (21..25).map { falta("2026-12-$it") }
+        assertEquals("5: lun 21 dic, mar 22 dic, mié 23 dic y 2 más", r.asistenciaEnDatos(a.copy(faltasInjustificadas = 5), cinco).toMap()["Faltas sin justificar"])
         assertEquals("Ninguna", r.asistenciaEnDatos(a).toMap()["Horas extra pagadas"])
     }
 

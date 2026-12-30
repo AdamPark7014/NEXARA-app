@@ -331,10 +331,11 @@ private struct ElegirFechasView: View {
 /// Los datos de asistencia del periodo; los usa también el recibo.
 struct AsistenciaDeNominaView: View {
     let asistencia: AsistenciaNomina
+    var dias: [DiaDeNomina] = []
 
     var body: some View {
         NxAgrupada(titulo: "Asistencia") {
-            ForEach(Array(PagoPeriodoReglas.asistenciaEnDatos(asistencia).enumerated()), id: \.offset) { i, dato in
+            ForEach(Array(PagoPeriodoReglas.asistenciaEnDatos(asistencia, dias: dias).enumerated()), id: \.offset) { i, dato in
                 if i > 0 { NxAgrupadaDivisor() }
                 HStack(spacing: NxSpacing.m) {
                     Text(dato.titulo)
@@ -517,7 +518,7 @@ private struct PagarPersonaView: View {
         }
         descuentos(d.sugeridos ?? [])
         ajusteManual
-        if let asistencia = d.asistencia { AsistenciaDeNominaView(asistencia: asistencia) }
+        if let asistencia = d.asistencia { AsistenciaDeNominaView(asistencia: asistencia, dias: d.dias ?? []) }
         if total > 0 { comoSePaga }
     }
 
@@ -641,7 +642,7 @@ private struct PagarPersonaView: View {
                 }
             }
         }
-        if let asistencia = d.asistencia { AsistenciaDeNominaView(asistencia: asistencia) }
+        if let asistencia = d.asistencia { AsistenciaDeNominaView(asistencia: asistencia, dias: d.dias ?? []) }
         if let pagoId = pago?.id { anular(pagoId) }
     }
 

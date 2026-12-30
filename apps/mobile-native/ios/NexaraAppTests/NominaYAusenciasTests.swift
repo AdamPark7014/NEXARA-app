@@ -151,6 +151,11 @@ final class NominaYAusenciasTests: XCTestCase {
         let datos = PagoPeriodoReglas.asistenciaEnDatos(a)
         XCTAssertEqual(datos.first { $0.titulo == "Llegó tarde" }?.valor, "1 vez, 25 min")
         XCTAssertEqual(datos.first { $0.titulo == "Horas extra pagadas" }?.valor, "Ninguna")
+        // Sin los días (el recibo, un API viejo) queda el número; con ellos, de cuándo son.
+        XCTAssertEqual(datos.first { $0.titulo == "Faltas sin justificar" }?.valor, "2")
+        let dias = [DiaDeNomina(fecha: "2026-12-29", lugar: "Falta"), DiaDeNomina(fecha: "2026-12-28", lugar: "Falta"), DiaDeNomina(fecha: "2026-12-30", lugar: "Oficina")]
+        let conDias = PagoPeriodoReglas.asistenciaEnDatos(a, dias: dias)
+        XCTAssertEqual(conDias.first { $0.titulo == "Faltas sin justificar" }?.valor, "2: lun 28 dic, mar 29 dic")
     }
 
     func testPagaDireccionYNoRecursosHumanos() {

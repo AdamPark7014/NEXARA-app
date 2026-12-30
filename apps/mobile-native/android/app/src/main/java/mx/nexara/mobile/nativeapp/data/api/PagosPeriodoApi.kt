@@ -115,6 +115,9 @@ data class EquipoPeriodoDto(
 
 data class DescuentoSugeridoDto(val fecha: String? = null, val concepto: String? = null, val monto: Double? = null)
 
+/** Un día del periodo: `lugar` dice qué pasó («Falta», «Falta justificada», «Descanso»…). */
+data class DiaDeNominaDto(val fecha: String? = null, val lugar: String? = null)
+
 data class PersonaPeriodoDto(
     val userId: Long? = null,
     val nombre: String? = null,
@@ -122,6 +125,7 @@ data class PersonaPeriodoDto(
     val total: Double? = null,
     val asistencia: AsistenciaNominaDto? = null,
     val sugeridos: List<DescuentoSugeridoDto>? = null,
+    val dias: List<DiaDeNominaDto>? = null,
     val avisos: List<String>? = null,
     val pagado: YaPagadoDto? = null,
     val historial: List<PagoDePeriodoDto>? = null,
