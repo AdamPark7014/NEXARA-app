@@ -42,7 +42,7 @@ enum NxIconoColor {
     static let nombres: Set<String> = [
         "barras", "actividades", "asistencia", "desempeno", "cotizaciones", "documentos", "planos", "maleta", "inicio",
         "modulos", "tarjeta", "pagos", "factura", "vehiculo", "herramientas", "reuniones", "ventas", "usuarios",
-        "incidencias", "almacen", "aprobaciones", "comida", "chat", "servicios", "operativo", "comercial", "control", "supervision",
+        "incidencias", "almacen", "aprobaciones", "comida", "chat", "servicios", "operativo", "comercial", "control", "supervision", "salida",
     ]
 
     static func tiene(_ clave: String?) -> Bool { clave.map { dibujo($0) != nil } ?? false }
@@ -126,6 +126,10 @@ enum NxIconoColor {
             c(16, 13, 6.5, amarillo); l(naranja, 2.2, [(16, 2.8), (16, 4)]); l(naranja, 2.2, [(7.2, 6), (8.2, 7)]); l(naranja, 2.2, [(24.8, 6), (23.8, 7)])
             r(4, 15, 24, 13.5, azul, 3.5); r(8, 18.8, 8.5, 2.2, .white, 1.1); r(8, 23, 6, 2.2, .white, 1.1)
             l(.white, 2.2, [(18.8, 21.8), (20.8, 23.8), (24.4, 19.6)])
+        // La puerta con flecha: «Salida» llevaba el alfiler de «Compartiendo tu ubicación».
+        case "salida":
+            r(5, 4, 14, 24, azul, 3); r(8, 7, 8, 18, azulCl, 1.5); c(14, 16.5, 1.3, azul)
+            l(naranja, 2.8, [(17, 16), (27.5, 16)]); l(naranja, 2.8, [(23.5, 11.5), (28, 16), (23.5, 20.5)])
         case "chat":
             r(5, 3, 22, 18, azul, 4); p(azul, [(9, 19), (15, 19), (9, 26)]); c(11, 12, 1.8, .white); c(16, 12, 1.8, .white); c(21, 12, 1.8, .white)
         case "servicios":

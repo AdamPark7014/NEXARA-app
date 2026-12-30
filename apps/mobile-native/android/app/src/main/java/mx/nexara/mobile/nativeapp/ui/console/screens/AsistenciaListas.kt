@@ -176,9 +176,9 @@ internal object AsistenciaEquipoListas {
                 else -> Fila("comida", "Comida", "Sin registrar todavía", "—", Tono.APAGADO)
             },
             if (salida != null) {
-                Fila("operativo", "Salida", "Registrada", AttendanceUx.hora(salida), Tono.NORMAL)
+                Fila("salida", "Salida", "Registrada", AttendanceUx.hora(salida), Tono.NORMAL)
             } else {
-                Fila("operativo", "Salida", if (entrada == null) "Después de tu entrada" else "Al terminar tu jornada", "—", Tono.APAGADO)
+                Fila("salida", "Salida", if (entrada == null) "Después de tu entrada" else "Al terminar tu jornada", "—", Tono.APAGADO)
             },
         )
     }

@@ -689,11 +689,11 @@ enum AsistenciaPremiumReglas {
                                    valor: "—", tono: .apagado))
         }
         if let salida {
-            filas.append(FilaLista(id: "salida", dibujo: "operativo", titulo: "Salida",
+            filas.append(FilaLista(id: "salida", dibujo: "salida", titulo: "Salida",
                                    subtitulo: "Registrada",
                                    valor: AttendanceClock.shortTime(salida), tono: .normal))
         } else {
-            filas.append(FilaLista(id: "salida", dibujo: "operativo", titulo: "Salida",
+            filas.append(FilaLista(id: "salida", dibujo: "salida", titulo: "Salida",
                                    subtitulo: entrada == nil ? "Después de tu entrada" : "Al terminar tu jornada",
                                    valor: "—", tono: .apagado))
         }

@@ -65,7 +65,7 @@ object NxIconoColor {
     val NOMBRES: Set<String> = setOf(
         "barras", "actividades", "asistencia", "desempeno", "cotizaciones", "documentos", "planos", "maleta", "inicio",
         "modulos", "tarjeta", "pagos", "factura", "vehiculo", "herramientas", "reuniones", "ventas", "usuarios",
-        "incidencias", "almacen", "aprobaciones", "comida", "chat", "servicios", "operativo", "comercial", "control", "supervision",
+        "incidencias", "almacen", "aprobaciones", "comida", "chat", "servicios", "operativo", "comercial", "control", "supervision", "salida",
     )
 
     fun tiene(clave: String?): Boolean = clave != null && dibujo(clave) != null
@@ -121,6 +121,8 @@ object NxIconoColor {
             "aprobaciones" -> { c(16f, 16f, 12f, teal); l(Color.White, 3f, 10.5f to 16.5f, 14.3f to 20.3f, 21.8f to 12.3f) }
             // El plan y el cierre del día: el sol sobre la hoja palomeada. Con el dibujo de Actividades eran dos módulos iguales.
             "supervision" -> { c(16f, 13f, 6.5f, amarillo); l(naranja, 2.2f, 16f to 2.8f, 16f to 4f); l(naranja, 2.2f, 7.2f to 6f, 8.2f to 7f); l(naranja, 2.2f, 24.8f to 6f, 23.8f to 7f); r(4f, 15f, 24f, 13.5f, azul, 3.5f); r(8f, 18.8f, 8.5f, 2.2f, Color.White, 1.1f); r(8f, 23f, 6f, 2.2f, Color.White, 1.1f); l(Color.White, 2.2f, 18.8f to 21.8f, 20.8f to 23.8f, 24.4f to 19.6f) }
+            // La puerta con flecha: «Salida» llevaba el alfiler de «Compartiendo tu ubicación».
+            "salida" -> { r(5f, 4f, 14f, 24f, azul, 3f); r(8f, 7f, 8f, 18f, azulCl, 1.5f); c(14f, 16.5f, 1.3f, azul); l(naranja, 2.8f, 17f to 16f, 27.5f to 16f); l(naranja, 2.8f, 23.5f to 11.5f, 28f to 16f, 23.5f to 20.5f) }
             "chat" -> { r(5f, 3f, 22f, 18f, azul, 4f); p(azul, 9f to 19f, 15f to 19f, 9f to 26f); c(11f, 12f, 1.8f, Color.White); c(16f, 12f, 1.8f, Color.White); c(21f, 12f, 1.8f, Color.White) }
             "servicios" -> { l(morado, 3f, 6f to 18f, 6f to 15f, 6.6f to 11.58f, 8.34f to 8.57f, 11f to 6.34f, 14.26f to 5.15f, 17.74f to 5.15f, 21f to 6.34f, 23.66f to 8.57f, 25.4f to 11.58f, 26f to 15f, 26f to 18f); r(3.5f, 15f, 6.5f, 10f, morado, 3f); r(22f, 15f, 6.5f, 10f, morado, 3f); l(teal, 2.2f, 25f to 25f, 25f to 26f, 24.1f to 28.1f, 22f to 29f, 19f to 29f); c(18f, 29f, 2f, teal) }
             "operativo" -> { c(5.5f, 26f, 2.2f, teal); c(10.5f, 27f, 1.5f, teal); c(15f, 26f, 1.5f, teal); c(20f, 15f, 8f, naranja); p(naranja, 13f to 18.5f, 27f to 18.5f, 20f to 29f); c(20f, 15f, 3.2f, Color.White) }
