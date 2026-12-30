@@ -356,6 +356,13 @@ describe('regresiones de integración', () => {
       fecha: FECHA, renglones: [{ id: 'rh', personaId: 69, actividad: 'Revisar expediente' }],
     })).rejects.toThrow('equipo');
   });
+  it('lo ya entregado no cuenta como trabajo de ese día', async () => {
+    const { service, prisma } = armar() as any;
+    prisma.activity.findMany.mockClear();
+    await service.equipoParaPlan({ id: 20 }, COMPANY, FECHA);
+    const pedido = prisma.activity.findMany.mock.calls.map((c: any[]) => c[0]).find((q: any) => q.where?.estatus?.notIn);
+    expect(pedido.where.estatus.notIn).toEqual(['Cancelada', 'Por Validar', 'Finalizada']);
+  });
   it('ignora actividadCreadaId enviado por el autor y valida el equipo', async () => {
     const {service}=armar();
     const p=await service.enviarPlan({id:20},COMPANY,{fecha:FECHA,renglones:[{id:'r1',personaId:30,actividad:'Revisar equipo',actividadCreadaId:777}]});

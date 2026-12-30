@@ -1736,8 +1736,8 @@ export class VehiclesService {
     return { vehiculo: this.filaFlotilla(asset), historial };
   }
 
-  /** Lo que ve una persona en «Mis vehículos» y en la app: una sola llamada. */
-  async misVehiculos(userId: number, companyId?: number | null) {
+  /** Lo que ve una persona en «Mis vehículos» y en la app: una sola llamada. `gestiona`: a quien los lleva sí se le dice quién pidió cada unidad. */
+  async misVehiculos(userId: number, companyId?: number | null, gestiona = false) {
     const where = companyWhere(companyId ?? null);
 
     const [controles, assets, taller, pedidas] = await Promise.all([
@@ -1761,7 +1761,7 @@ export class VehiclesService {
       // Pedidas por otra persona y sin decidir: siguen libres, pero se avisa (sin decir quién) para no ofrecerlas como si nada.
       this.prisma['vehicleControl'].findMany({
         where: { ...where, estatusAprobacion: 'Pendiente', vehicleId: { not: null }, solicitanteId: { not: userId } },
-        select: { vehicleId: true, fechaInicioSolicitada: true, fechaFinSolicitada: true },
+        select: { vehicleId: true, fechaInicioSolicitada: true, fechaFinSolicitada: true, ...(gestiona ? { approvalStep: true, solicitante: { select: { nombre: true } } } : {}) },
         // Las más próximas primero: si la pidieron varios, se dice la que sigue.
         orderBy: { fechaInicioSolicitada: 'asc' },
         take: 200,
@@ -1779,7 +1779,8 @@ export class VehiclesService {
       const fila = this.filaFlotilla(a);
       const apartado = apartadoPorOtro((a.controles ?? []) as any[], userId);
       const enRevision = taller.has(a.id) || estaEnTaller(a.estatus);
-      return { ...fila, disponible: fila.disponible && !apartado && !enRevision, enRevision, pedidaPorOtro: pedidasPorOtros.has(a.id), pedidaDesde: pedidasPorOtros.get(a.id)?.fechaInicioSolicitada ?? null, pedidaHasta: pedidasPorOtros.get(a.id)?.fechaFinSolicitada ?? null, apartadoDesde: apartado?.fechaInicioAprobada ?? null, apartadoHasta: apartado?.fechaFinAprobada ?? null };
+      const quien = gestiona ? { pedidaPor: pedidasPorOtros.get(a.id)?.solicitante?.nombre ?? null, pedidaFirmada: (pedidasPorOtros.get(a.id)?.approvalStep ?? 0) > 0 } : {};
+      return { ...fila, ...quien, disponible: fila.disponible && !apartado && !enRevision, enRevision, pedidaPorOtro: pedidasPorOtros.has(a.id), pedidaDesde: pedidasPorOtros.get(a.id)?.fechaInicioSolicitada ?? null, pedidaHasta: pedidasPorOtros.get(a.id)?.fechaFinSolicitada ?? null, apartadoDesde: apartado?.fechaInicioAprobada ?? null, apartadoHasta: apartado?.fechaFinAprobada ?? null };
     });
     const pendientes = controles.filter((c: any) => c.estatusAprobacion === 'Pendiente' && c.solicitanteId === userId);
     const cadenas = new Map<number, Awaited<ReturnType<VehiclesService['cadenaDe']>>>(

@@ -188,7 +188,7 @@ struct VehiculoFlota: Decodable, Identifiable, Hashable {
     var tieneRastreador: Bool = false
     /// Otra persona ya la pidió y falta decidir. Un servidor anterior no lo manda.
     var pedidaPorOtro: Bool = false
-    /// Para cuándo la pidió; quién, no se dice.
+    /// Para cuándo la pidió; quién (`pedidaPor`), solo a quien lleva los vehículos.
     var pedidaDesde: String?
     var pedidaHasta: String?
     /// Solo en la lista de quien administra: para quién está apartada y quién la pidió.
@@ -196,11 +196,13 @@ struct VehiculoFlota: Decodable, Identifiable, Hashable {
     var apartadaDesde: String?
     var apartadaHasta: String?
     var pedidaPor: String?
+    /// Ya trae la primera firma: solo falta la final.
+    var pedidaFirmada: Bool = false
 
     private enum CodingKeys: String, CodingKey {
         case id, nombre, placas, estatus, activo, disponible, conductor, desde
         case proximaDevolucion, odometroUltimo, combustibleUltimoPct, gpsProveedor, tieneRastreador, pedidaPorOtro, pedidaDesde, pedidaHasta
-        case apartadaPara, apartadaDesde, apartadaHasta, pedidaPor
+        case apartadaPara, apartadaDesde, apartadaHasta, pedidaPor, pedidaFirmada
     }
 
     init(from decoder: Decoder) throws {
@@ -225,6 +227,7 @@ struct VehiculoFlota: Decodable, Identifiable, Hashable {
         apartadaDesde = try? c.decode(String.self, forKey: .apartadaDesde)
         apartadaHasta = try? c.decode(String.self, forKey: .apartadaHasta)
         pedidaPor = try? c.decode(String.self, forKey: .pedidaPor)
+        pedidaFirmada = (try? c.decode(Bool.self, forKey: .pedidaFirmada)) ?? false
     }
 
     var titulo: String { tituloNombreYPlacas(nombre: nombre, placas: placas) }

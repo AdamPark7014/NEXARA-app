@@ -206,10 +206,13 @@ struct PasosViaticosVista: View {
         } label: {
             HStack(spacing: 12) {
                 // Un punto, no el número del paso: junto a «1» y «Te toca 1» se leía como otra cantidad.
-                Circle()
-                    .fill(activo || toca ? NxColors.brandDeep : Color.clear)
-                    .frame(width: 10, height: 10)
-                    .frame(width: 24, height: 24)
+                // Sin nada que le toque a quien mira no se aparta su lugar: el hueco parecía un icono que no cargó.
+                if resumen.contains(where: { $0.teTocan > 0 }) {
+                    Circle()
+                        .fill(activo || toca ? NxColors.brandDeep : Color.clear)
+                        .frame(width: 10, height: 10)
+                        .frame(width: 24, height: 24)
+                }
                 VStack(alignment: .leading, spacing: 1) {
                     Text(r.paso.titulo)
                         .font(NxType.titleSmall)

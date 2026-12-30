@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -109,9 +110,9 @@ class GastosViewModel(app: Application) : AndroidViewModel(app) {
         lanzar(refresco = false)
     }
 
-    fun refrescar() = lanzar(refresco = true)
+    fun refrescar() { lanzar(refresco = true) }
 
-    fun reintentar() = lanzar(refresco = _state.value.hayDatos)
+    fun reintentar() { lanzar(refresco = _state.value.hayDatos) }
 
     fun descartarAviso() = _state.update { it.copy(avisoRefresco = null) }
 
@@ -295,22 +296,22 @@ class GastosViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 val seEncolo = bloque()
+                // Sin conexión no hay nada nuevo que leer; con ella, el servidor dice cómo quedó. Primero se relee y luego
+                // se avisa: «marcado como pagado» junto a «Por pagar» invitaba a pagarlo dos veces.
+                if (!seEncolo) lanzar(refresco = true).join()
                 _accion.value = GastoAccionUiState(aviso = if (seEncolo) enCola else hecho)
-                // Sin conexión no hay nada nuevo que leer; con ella, el
-                // servidor es quien dice cómo quedó.
-                if (!seEncolo) lanzar(refresco = true)
             } catch (e: Throwable) {
                 _accion.value = GastoAccionUiState(error = e.toUserMessage(fallo))
             }
         }
     }
 
-    private fun lanzar(refresco: Boolean) {
+    private fun lanzar(refresco: Boolean): Job {
         _state.update {
             if (refresco) it.copy(refrescando = true, avisoRefresco = null)
             else it.copy(cargando = true, error = null, avisoRefresco = null)
         }
-        viewModelScope.launch {
+        return viewModelScope.launch {
             try {
                 val datos = repo.lista()
                 if (!filtroInicialPuesto) {

@@ -74,11 +74,13 @@ object PrestamosRules {
         }
     }
 
-    /** «Otra persona la pidió: mañana, de 07:00 a 18:00 · sin autorizar». Null si nadie, si no se sabe para cuándo o si ya pasó. */
+    /** «Otra persona la pidió: mañana, de 07:00 a 18:00 · sin autorizar»; a quien los lleva, con nombre y qué firma falta. Null si nadie, si no se sabe para cuándo o si ya pasó. */
     fun pedidaPorOtro(v: VehiculoFlotaDto, ahora: Instant): String? {
         if (v.pedidaPorOtro != true || (instante(v.pedidaDesde) == null && instante(v.pedidaHasta) == null)) return null
         if (instante(v.pedidaHasta)?.let { it < ahora } == true) return null
-        return "Otra persona la pidió: ${periodo(v.pedidaDesde, v.pedidaHasta, ahora)} · sin autorizar"
+        val quien = v.pedidaPor?.trim()?.takeIf { it.isNotEmpty() } ?: "Otra persona"
+        val falta = if (v.pedidaFirmada == true) "falta la firma final" else "sin autorizar"
+        return "$quien la pidió: ${periodo(v.pedidaDesde, v.pedidaHasta, ahora)} · $falta"
     }
 
     /** La siguiente media hora en punto, para no empezar la salida en el pasado. */

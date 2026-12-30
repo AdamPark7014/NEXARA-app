@@ -1151,7 +1151,8 @@ private struct DisponibleVehiculoRow: View {
 
     private var pedida: String? {
         PrestamosReglas.pedidaPorOtro(
-            vehiculo.pedidaPorOtro, desde: vehiculo.pedidaDesde, hasta: vehiculo.pedidaHasta, ahora: NxClock.now
+            vehiculo.pedidaPorOtro, desde: vehiculo.pedidaDesde, hasta: vehiculo.pedidaHasta, ahora: NxClock.now,
+            quien: vehiculo.pedidaPor, firmada: vehiculo.pedidaFirmada
         )
     }
 

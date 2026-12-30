@@ -1,6 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.vehiculos
 
 import mx.nexara.mobile.nativeapp.data.api.GasolinaContraOficialDto
+import java.time.Instant
 import java.time.LocalDate
 import java.util.Locale
 import mx.nexara.mobile.nativeapp.access.PlatformAccounts
@@ -44,6 +45,13 @@ object FlotillaRules {
             (s.nombreVehiculo ?: s.vehiculo?.nombre)?.takeIf { it.isNotBlank() },
             (s.placasVehiculo ?: s.vehiculo?.placas)?.takeIf { it.isNotBlank() },
         ).joinToString(" · ").ifBlank { "Vehículo sin nombre" }
+
+    /** El mismo aviso de Aprobaciones (API `salidaVencida`): aprobar una salida que ya pasó deja un préstamo que nadie recoge a tiempo. */
+    fun fechasVencidas(inicio: String?, fin: String?, ahora: Instant): String? = when {
+        PrestamosRules.instante(fin)?.let { it < ahora } == true -> "Las fechas que pide ya pasaron"
+        PrestamosRules.instante(inicio)?.let { it < ahora } == true -> "La hora de salida que pide ya pasó"
+        else -> null
+    }
 
     fun quienPide(s: SolicitudVehiculoDto): String =
         s.solicitante?.nombre?.trim()?.ifEmpty { null } ?: "Sin persona registrada"

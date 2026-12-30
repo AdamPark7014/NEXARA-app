@@ -327,6 +327,13 @@ enum FlotillaRules {
         return partes.isEmpty ? "Vehículo sin nombre" : partes.joined(separator: " · ")
     }
 
+    /// El mismo aviso de Aprobaciones (API `salidaVencida`): aprobar una salida que ya pasó deja un préstamo que nadie recoge a tiempo.
+    static func fechasVencidas(inicio: String?, fin: String?, ahora: Date) -> String? {
+        if let regreso = PrestamosReglas.instante(fin), regreso < ahora { return "Las fechas que pide ya pasaron" }
+        if let salida = PrestamosReglas.instante(inicio), salida < ahora { return "La hora de salida que pide ya pasó" }
+        return nil
+    }
+
     static func quienPide(_ solicitud: SolicitudPorAprobar) -> String {
         solicitud.solicitante?.nombre.nilSiVacio ?? "Sin persona registrada"
     }

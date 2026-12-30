@@ -510,6 +510,7 @@ private fun FilaSolicitud(
         "Ya tiene la primera firma: falta la final".takeIf { faltaLaFinal },
         FlotillaRules.quienPide(solicitud),
         fechas.takeIf { it.isNotBlank() },
+        FlotillaRules.fechasVencidas(solicitud.fechaInicioSolicitada, solicitud.fechaFinSolicitada, NxReloj.ahora()),
         solicitud.actividad?.titulo?.takeIf { it.isNotBlank() },
         solicitud.motivoUso?.takeIf { it.isNotBlank() }?.let { "«$it»" },
     ).joinToString("\n")
@@ -517,7 +518,7 @@ private fun FilaSolicitud(
         NxFila(
             principal = FlotillaRules.nombreSolicitud(solicitud),
             secundario = detalle,
-            maxLineasSecundario = 5,
+            maxLineasSecundario = 6,
             separador = false,
         )
         Row(

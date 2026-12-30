@@ -1532,7 +1532,8 @@ export class SupervisionService {
         companyId,
         deletedAt: null,
         cancelledAt: null,
-        estatus: { not: { equals: 'Cancelada' } },
+        // Lo ya entregado no ocupa el día: contarlo decía «Todos tienen algo» de quien mañana está libre.
+        estatus: { notIn: ['Cancelada', 'Por Validar', 'Finalizada'] },
         AND: [
           { OR: [{ responsableId: { in: ids } }, { assignees: { some: { userId: { in: ids }, retiradoAt: null, companyId } } }] },
           { OR: queTocanElDia(parseFechaIso(fechaIso)) },

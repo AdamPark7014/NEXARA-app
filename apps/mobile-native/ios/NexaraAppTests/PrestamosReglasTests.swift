@@ -83,6 +83,10 @@ final class PrestamosReglasTests: XCTestCase {
             R.pedidaPorOtro(true, desde: desde, hasta: hasta, ahora: ahora),
             "Otra persona la pidió: mañana, de 07:00 a 18:00 · sin autorizar"
         )
+        XCTAssertEqual(
+            R.pedidaPorOtro(true, desde: desde, hasta: hasta, ahora: ahora, quien: "Pablo Nieto", firmada: true),
+            "Pablo Nieto la pidió: mañana, de 07:00 a 18:00 · falta la firma final"
+        )
         XCTAssertNil(R.pedidaPorOtro(false, desde: desde, hasta: hasta, ahora: ahora))
         // Un servidor anterior no manda las fechas; una que ya pasó no estorba.
         XCTAssertNil(R.pedidaPorOtro(true, desde: nil, hasta: nil, ahora: ahora))

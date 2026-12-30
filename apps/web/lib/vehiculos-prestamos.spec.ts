@@ -81,6 +81,7 @@ describe("pedidaPorOtro", () => {
   it("dice para cuándo la pidió otra persona; sin fechas o ya pasada, nada", () => {
     const v = { pedidaPorOtro: true, pedidaDesde: "2026-12-17T13:00:00Z", pedidaHasta: "2026-12-18T00:00:00Z" };
     expect(pedidaPorOtro(v, AHORA)).toBe(`Otra persona la pidió: ${periodoDe(v.pedidaDesde, v.pedidaHasta, AHORA)} · sin autorizar`);
+    expect(pedidaPorOtro({ ...v, pedidaPor: "Pablo Nieto", pedidaFirmada: true }, AHORA)).toBe(`Pablo Nieto la pidió: ${periodoDe(v.pedidaDesde, v.pedidaHasta, AHORA)} · falta la firma final`);
     expect(pedidaPorOtro({ ...v, pedidaPorOtro: false }, AHORA)).toBeNull();
     expect(pedidaPorOtro({ pedidaPorOtro: true }, AHORA)).toBeNull();
     expect(pedidaPorOtro({ ...v, pedidaDesde: "2026-12-10T13:00:00Z", pedidaHasta: "2026-12-10T20:00:00Z" }, AHORA)).toBeNull();

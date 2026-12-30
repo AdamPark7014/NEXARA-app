@@ -47,6 +47,18 @@ describe('misVehiculos · actividad del viaje en curso', () => {
     });
   });
 
+  it('a quien lleva los vehículos le dice quién la pidió y si ya va firmada', async () => {
+    const { service, prisma } = build([], [{ id: 11, nombre: 'Nissan Frontier', placas: 'TXA-12-34' }]);
+    jest.spyOn(service as any, 'filaFlotilla').mockImplementation((a: any) => ({ id: a.id, disponible: true }));
+    const pedida = { vehicleId: 11, fechaInicioSolicitada: new Date('2099-01-01T13:00:00Z'), fechaFinSolicitada: new Date('2099-01-01T20:00:00Z'), approvalStep: 1, solicitante: { nombre: 'Persona Uno' } };
+    prisma.vehicleControl.findMany.mockResolvedValueOnce([]).mockResolvedValueOnce([pedida]);
+    expect((await service.misVehiculos(5, 1, true)).disponibles[0]).toMatchObject({ pedidaPor: 'Persona Uno', pedidaFirmada: true });
+    // A los demás ni se pide a la base ni se manda.
+    prisma.vehicleControl.findMany.mockResolvedValueOnce([]).mockResolvedValueOnce([pedida]);
+    expect((await service.misVehiculos(5, 1)).disponibles[0]).not.toHaveProperty('pedidaPor');
+    expect(prisma.vehicleControl.findMany.mock.calls.at(-1)[0].select).not.toHaveProperty('solicitante');
+  });
+
   it('avisa que otra persona ya pidió la unidad, sin decir quién', async () => {
     const libre = { id: 11, nombre: 'Nissan Frontier', placas: 'TXA-12-34' };
     const { service, prisma } = build([], [libre, { ...libre, id: 12 }]);

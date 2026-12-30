@@ -398,6 +398,7 @@ private struct FilaSolicitudVehiculo: View {
             faltaLaFinal ? "Ya tiene la primera firma: falta la final" : nil,
             FlotillaRules.quienPide(solicitud),
             FlotillaRules.rango(inicio: solicitud.fechaInicioSolicitada, fin: solicitud.fechaFinSolicitada),
+            FlotillaRules.fechasVencidas(inicio: solicitud.fechaInicioSolicitada, fin: solicitud.fechaFinSolicitada, ahora: NxClock.now),
             solicitud.actividad?.titulo?.nilSiVacio,
             solicitud.motivoUso?.nilSiVacio.map { "«\($0)»" },
         ].compactMap { $0 }

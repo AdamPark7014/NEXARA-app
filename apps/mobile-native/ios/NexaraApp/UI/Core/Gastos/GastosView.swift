@@ -223,9 +223,10 @@ final class GastosModelo: ObservableObject {
         Task {
             do {
                 let seEncolo = try await bloque()
+                // Primero se relee y luego se avisa: «marcado como pagado» junto a «Por pagar» invitaba a pagarlo dos veces.
+                if !seEncolo { await lanzar(refresco: true) }
                 enviando = false
                 avisoAccion = seEncolo ? enCola : hecho
-                if !seEncolo { await lanzar(refresco: true) }
             } catch let problema {
                 enviando = false
                 errorAccion = problema.toUserMessage(fallback: fallo)

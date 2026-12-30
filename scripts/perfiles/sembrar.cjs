@@ -97,7 +97,7 @@ async function cuentas() {
     }
   }
   // Lo que contabilidad persigue: una factura vencida sin cobrar y otra hecha sin timbrar. Inventadas, sin timbre.
-  const cliente = (await p.client.findFirst({ where: { name: 'Hotel Mirador', companyId: empresa.id } })) || (await p.client.create({ data: { name: 'Hotel Mirador', companyId: empresa.id } }));
+  const cliente = (await p.salesClient.findFirst({ where: { name: 'Hotel Mirador', companyId: empresa.id } })) || (await p.salesClient.create({ data: { name: 'Hotel Mirador', companyId: empresa.id } }));
   const enDias = (n) => new Date(new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10));
   for (const [invoiceNumber, status, emitida, vence, subtotal] of [['F-0101', 'SENT', -36, -6, 18500], ['F-0102', 'DRAFT', 0, 30, 9200]]) {
     if (await p.invoice.findFirst({ where: { invoiceNumber, companyId: empresa.id } })) continue;

@@ -26,7 +26,14 @@
   - Semilla de las capturas (`scripts/perfiles/sembrar.cjs`, sin correr): dos semanas hábiles de entradas y salidas, con una falta y un retardo. Sin ellas Nómina marcaba «4 faltas» a todos y los revisores lo leían como contradicción con Asistencia: eran semanas distintas, no un defecto de la app.
   - Viático por decidir (Android e iOS): «Rechazar» y «Aprobar $480.00» a la vista, en lugar de un solo «Aprobar o rechazar». Rechazar solo pide el motivo; aprobar sigue pasando por la hoja donde se puede recortar. Web y API: no se tocaron.
   - Vehículos de quien los lleva (Android e iOS): «Toda la flotilla» empieza con «2 de 3 libres ahora» y cuáles; antes solo se veía lo prestado. Web: no se tocó.
-  - Pruebas: API `me/que-sigue` 40 en verde. Las de Android e iOS, escritas sin correr.
+  - Unidad ya pedida: a quien lleva los vehículos se le dice quién la pidió y si «falta la firma final» (API `pedidaPor` y `pedidaFirmada` en `mis-vehiculos`, solo con permiso de gestionar; a los demás ni se consulta). Web, Android e iOS.
+  - Solicitudes de vehículo dentro de Vehículos (Android e iOS): avisan «La hora de salida que pide ya pasó», como Aprobaciones. Web: no se tocó.
+  - Plan del día: una actividad ya entregada o finalizada no cuenta como trabajo de ese día (API `loQueYaTienen`; la leen web, Android e iOS).
+  - Gastos (Android e iOS): primero se relee la lista y luego sale «Gasto marcado como pagado»; en iPad se vio el aviso junto a «Por pagar». Web: no se tocó.
+  - Resumen de Viáticos (Android e iOS): sin nada que le toque a quien mira, ya no queda el hueco del punto a la izquierda.
+  - Calificación con capturas nuevas (sobre la doceava): iPhone 8.1 (antes 7.3), iPad 7.7 (antes 7.3).
+  - Sin cambio, a propósito: «la jornada se pierde al pasar la medianoche» en capturas. En producción todo se cierra a las 23:30; solo toca a un turno de noche, en el mapa y el perfil. Capturar lejos de esa hora.
+  - Pruebas: API `me/que-sigue` 40, supervisión 45 y `mis-vehiculos` en verde; web `vehiculos-prestamos` 10. Las de Android e iOS, escritas sin correr.
 - **2026-12-30 03:28 UTC · claude-code · hilo «Asignar con IA»: la pregunta «Sucursal», revisada en pantalla.** SIN DESPLEGAR. Sin migraciones.
   - Si la única opción es «No es en una tienda», el campo para escribir el número o el nombre ya sale abierto (regla `campoAbierto`; también vale para «Sin traslado»). La tarjeta dice «nombre · número». API, web, Android e iPhone.
   - Web: el mensaje propio pasa de 12 a 14 px en tableta y computadora; el campo no ofrece autollenado.

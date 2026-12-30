@@ -37,6 +37,8 @@ internal fun PasosViaticos(
     onElegir: (PasosViaticosRules.Paso?) -> Unit,
     pie: String? = null,
 ) {
+    // Sin nada que le toque a quien mira, el hueco del punto parecía un icono que no cargó.
+    val conPunto = resumen.any { it.teTocan > 0 }
     NxGrupo(pie = pie, vidrio = true) {
         resumen.forEachIndexed { i, r ->
             val activo = r.paso == elegido
@@ -55,7 +57,7 @@ internal fun PasosViaticos(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Box(
+                if (conPunto) Box(
                     Modifier.size(24.dp),
                     contentAlignment = Alignment.Center,
                 ) {

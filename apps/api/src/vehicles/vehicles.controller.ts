@@ -327,7 +327,7 @@ export class VehiclesController {
   @UseGuards(RbacGuard)
   @RBAC({ anyPermissions: [PERMISSIONS.VEHICLES_VIEW, PERMISSIONS.VEHICLES_REQUEST] })
   misVehiculos(@CurrentUser() user: any, @CurrentCompanyId() companyId: number | null) {
-    return this.vehiclesService.misVehiculos(user.id, companyId);
+    return this.vehiclesService.misVehiculos(user.id, companyId, accesoVehiculos(user).gestiona);
   }
 
   @Get('flotilla/:id')
