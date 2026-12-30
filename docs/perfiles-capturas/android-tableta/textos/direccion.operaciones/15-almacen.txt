@@ -2,8 +2,6 @@ Volver
 Almacén
 Bajo mínimo
 Inventario
-Pedir compra
-Te avisamos cuando se apruebe
 Buscar por producto, clave o almacén
 Buscar por producto, clave o almacén
 4 productos
@@ -29,6 +27,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 7 sin leer
-7
+Notificaciones, 15 sin leer
+15
 Mi perfil

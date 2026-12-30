@@ -17,7 +17,7 @@ Pedirle algo a un compañero
 Si acepta, la actividad queda a su nombre
 Anteriores
 Lo que ya terminaste, por fecha
-Detalle de actividad
+Actividad
 Cotizar accesos del Colegio Montebello
 Por empezar
 Administrativa · Folio AN-0009
@@ -28,7 +28,7 @@ Historial
 0 min
 de 1 h planeadas
 Entrega
-30 dic
+hoy 10:47
 Pasos de evidencia
 0 de 4
 1

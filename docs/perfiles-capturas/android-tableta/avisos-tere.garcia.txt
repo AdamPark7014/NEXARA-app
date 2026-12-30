@@ -72,7 +72,7 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-     46 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
+     23 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
      20 403 GET /api/gps/team · usuario 10 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team
       2 403 GET /api/gestion-viaticos/por-facturar · usuario 23 · Solo la contadora o la gestora ven la lista por facturar.
       2 403 GET /api/gestion-viaticos/bandeja · usuario 23 · Solo la gestora de viáticos, dirección o la contadora ven esta bandeja.

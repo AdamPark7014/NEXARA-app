@@ -1,4 +1,5 @@
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
+Proyectos
 Obra, instalaciones, CCTV, planeación, cronología y cierre
 1
 en obra
@@ -7,6 +8,7 @@ por cerrar
 0
 en riesgo
 Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
+Servicios
 Clientes de servicio y sus sucursales
 0
 clientes
@@ -15,6 +17,7 @@ tickets abiertos
 0
 anteriores
 Comercial, Clientes que solo piden suministro de equipo, 0 clientes finales, 0 ventas abiertas, 0 prospectos
+Comercial
 Clientes que solo piden suministro de equipo
 0
 clientes finales
@@ -23,6 +26,7 @@ ventas abiertas
 0
 prospectos
 Operativo, Tareas internas, traslados y lo administrativo, 4 tareas, 0 traslados, 0 van tarde
+Operativo
 Tareas internas, traslados y lo administrativo
 4
 tareas
@@ -100,7 +104,7 @@ Ver o rechazar
 Aprobar Comida del equipo
 Aprobar
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 30 dic 03:49 a 08:43 · Configurar el grabador
+Pablo Nieto · 30 dic 07:54 a 12:48 · Configurar el grabador
 La hora de salida que pide ya pasó
 Ver o rechazar
 Aprobar Chevrolet Tornado · TSK-77-20
@@ -112,6 +116,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 6 sin leer
-6
+Notificaciones, 18 sin leer
+18
 Mi perfil

@@ -1,6 +1,9 @@
 Te toca decidir
 Escalera de tijera
-Herramienta por aprobar · Pablo Nieto · 30 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
+Herramienta por aprobar · Pablo Nieto
+30 dic
+Cámaras Plantel Norte
+Fijar las cámaras del acceso
 Rechazar Escalera de tijera
 Rechazar
 Aprobar Escalera de tijera
@@ -21,10 +24,10 @@ Pedir viático
 Cargar gasolina
 Cargar gasolina
 Tu día
-En jornada desde 03:44, GPS activo, llevas 33 min
-En jornada desde 03:44
+En jornada desde 07:47, GPS activo, llevas 28 min
+En jornada desde 07:47
 GPS activo
-33 min
+28 min
 hoy
 Comida
 Terminar jornada
@@ -34,7 +37,7 @@ Semana
 Mes
 Mes
 Miércoles, 30 de diciembre
-Buenas noches, Hugo
+Buenos días, Hugo
 Módulos
 Actividades
 Actividades
@@ -44,6 +47,7 @@ Asistencia
 Entradas y salidas
 Servicios
 Servicios
+Tickets de clientes
 Desempeño
 Desempeño
 Rendimiento por rango

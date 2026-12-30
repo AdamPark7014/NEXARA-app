@@ -1,13 +1,15 @@
 Cerrar hoja
-Pedir compra
+Pedir material
 Cancelar
-Mandar pedido
-Escribe para qué es la compra
-¿Para qué es?
-1
-Cant.
+Enviar solicitud
+Elige el material.
 Material
-Otro material
-¿Para cuándo? (opcional): sin fecha
-Es urgente
-Algo más que deban saber (opcional)
+Elige el material
+¿Para qué es?
+Proyecto
+Servicio
+Operativo
+Proyecto
+Elegir
+Para cuándo: 30 dic
+Nota (opcional)

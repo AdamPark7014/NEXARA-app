@@ -16,10 +16,10 @@ Pedir viático
 Cargar gasolina
 Cargar gasolina
 Tu día
-En jornada desde 03:44, GPS activo, llevas 35 min
-En jornada desde 03:44
+En jornada desde 07:47, GPS activo, llevas 30 min
+En jornada desde 07:47
 GPS activo
-35 min
+30 min
 hoy
 Comida
 Terminar jornada
@@ -33,7 +33,7 @@ Limpiar y ordenar la camioneta
 30 minutos
 Empezar
 Miércoles, 30 de diciembre
-Buenas noches, Hugo
+Buenos días, Hugo
 Módulos
 Actividades
 Actividades
@@ -43,6 +43,7 @@ Asistencia
 Entradas y salidas
 Servicios
 Servicios
+Tickets de clientes
 Desempeño
 Desempeño
 Rendimiento por rango
@@ -66,6 +67,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 1 sin leer
-1
+Notificaciones, 2 sin leer
+2
 Mi perfil

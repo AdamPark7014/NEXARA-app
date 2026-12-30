@@ -20,10 +20,10 @@ Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 03:44, GPS activo, llevas 37 min
-En jornada desde 03:44
+En jornada desde 07:49, GPS activo, llevas 38 min
+En jornada desde 07:49
 GPS activo
-37 min
+38 min
 hoy
 Comida
 Terminar jornada
@@ -35,7 +35,7 @@ Mes
 Mis pendientes
 Anotar
 Miércoles, 30 de diciembre
-Buenas noches, Ana
+Buenos días, Ana
 Módulos
 Actividades
 Actividades
@@ -45,6 +45,7 @@ Asistencia
 Entradas y salidas
 Servicios
 Servicios
+Tickets de clientes
 Desempeño
 Desempeño
 Rendimiento por rango

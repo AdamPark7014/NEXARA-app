@@ -4,7 +4,7 @@ Comidas
 Horario
 Ver otro día
 En jornada
-Desde las 03:44 · 12 min
+Desde las 07:48 · 8 min
 Al terminar se guardan tu foto y el lugar
 Comida
 Terminar jornada
@@ -14,7 +14,7 @@ Fuera de sitio · 8.4 km de Oficina
 Hoy
 Entrada
 Registrada
-03:44
+07:48
 Comida
 Te toca de 15:00 a 16:00
 —

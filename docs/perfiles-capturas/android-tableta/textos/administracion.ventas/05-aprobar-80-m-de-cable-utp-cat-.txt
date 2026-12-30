@@ -10,10 +10,10 @@ Pedir viático
 Cargar gasolina
 Cargar gasolina
 Tu día
-En jornada desde 03:44, GPS activo, llevas 38 min
-En jornada desde 03:44
+En jornada desde 07:47, GPS activo, llevas 33 min
+En jornada desde 07:47
 GPS activo
-38 min
+33 min
 hoy
 Comida
 Terminar jornada
@@ -33,7 +33,7 @@ Preparar la herramienta de mañana
 20 minutos
 Empezar
 Miércoles, 30 de diciembre
-Buenas noches, Hugo
+Buenos días, Hugo
 Módulos
 Actividades
 Actividades
@@ -43,6 +43,7 @@ Asistencia
 Entradas y salidas
 Servicios
 Servicios
+Tickets de clientes
 Desempeño
 Desempeño
 Rendimiento por rango
@@ -67,4 +68,5 @@ Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
 Notificaciones, 1 sin leer
+1
 Mi perfil

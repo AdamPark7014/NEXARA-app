@@ -27,4 +27,4 @@ Cambiar a tema oscuro
 Notificaciones
 Mi perfil
 Volver
-Detalle de actividad
+Actividad

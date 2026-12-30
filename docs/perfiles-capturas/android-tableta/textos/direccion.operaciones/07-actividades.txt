@@ -18,7 +18,7 @@ Pedirle algo a un compañero
 Si acepta, la actividad queda a su nombre
 Anteriores
 Lo que ya terminaste, por fecha
-Detalle de actividad
+Actividad
 Plan de trabajo de mañana
 Por empezar
 Administrativa · Folio AN-0007
@@ -29,7 +29,7 @@ Historial
 0 min
 de 1 h planeadas
 Entrega
-30 dic
+hoy 10:49
 Herramientas a ocupar
 Nadie ha dicho qué hay que llevar.
 Definir herramientas
@@ -46,6 +46,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 7 sin leer
-7
+Notificaciones, 15 sin leer
+15
 Mi perfil

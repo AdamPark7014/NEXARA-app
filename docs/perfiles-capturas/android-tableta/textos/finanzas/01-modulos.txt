@@ -1,5 +1,5 @@
 Miércoles, 30 de diciembre
-Buenas noches, Elena
+Buenos días, Elena
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos
 Obra, instalaciones, CCTV, planeación, cronología y cierre
@@ -64,7 +64,7 @@ Desempeño
 Desempeño
 Por empezar · en tiempo
 Conciliar gastos de la semana
-Entrega hoy 06:43
+Entrega hoy 10:48
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
@@ -90,8 +90,8 @@ Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 03:43, GPS activo, llevas 1 h 13 min
-En jornada desde 03:43
+En jornada desde 07:48, GPS activo, llevas 1 h 02 min
+En jornada desde 07:48
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…

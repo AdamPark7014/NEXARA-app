@@ -2,7 +2,7 @@ Volver
 Aprobaciones
 Préstamos de vehículo · 1
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 30 dic 03:50 a 08:44 · Configurar el grabador
+Pablo Nieto · 30 dic 07:54 a 12:48 · Configurar el grabador
 La hora de salida que pide ya pasó
 Chevrolet Tornado · TSK-77-20
 Cerrar
@@ -11,7 +11,7 @@ La hora de salida que pide ya pasó
 Lo pide
 Pablo Nieto
 Detalle
-30 dic 03:50 a 08:44
+30 dic 07:54 a 12:48
 Configurar el grabador
 Llevar cámaras y escalera
 Libre en esas fechas

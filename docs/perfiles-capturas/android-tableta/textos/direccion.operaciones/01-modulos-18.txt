@@ -19,13 +19,13 @@ clientes finales
 ventas abiertas
 0
 prospectos
-Operativo, Tareas internas, traslados y lo administrativo, 4 tareas, 0 traslados, 1 va tarde
+Operativo, Tareas internas, traslados y lo administrativo, 4 tareas, 0 traslados, 0 van tarde
 4
 tareas
 0
 traslados
-1
-va tarde
+0
+van tarde
 Módulos
 Actividades
 Actividades
@@ -68,7 +68,7 @@ Viáticos
 Dinero para salir
 Por empezar · en tiempo
 Plan de trabajo de mañana
-Entrega hoy 06:44
+Entrega hoy 10:49
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
@@ -94,6 +94,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 7 sin leer
-7
+Notificaciones, 15 sin leer
+15
 Mi perfil

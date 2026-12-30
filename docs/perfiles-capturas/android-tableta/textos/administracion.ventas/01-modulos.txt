@@ -20,10 +20,10 @@ Pedir viático
 Cargar gasolina
 Cargar gasolina
 Tu día
-En jornada desde 03:44, GPS activo, llevas 31 min
-En jornada desde 03:44
+En jornada desde 07:47, GPS activo, llevas 26 min
+En jornada desde 07:47
 GPS activo
-31 min
+26 min
 hoy
 Comida
 Terminar jornada
@@ -34,7 +34,7 @@ Mes
 Mes
 ¿Qué sigue?
 Miércoles, 30 de diciembre
-Buenas noches, Hugo
+Buenos días, Hugo
 Módulos
 Actividades
 Actividades
@@ -44,6 +44,7 @@ Asistencia
 Entradas y salidas
 Servicios
 Servicios
+Tickets de clientes
 Desempeño
 Desempeño
 Rendimiento por rango

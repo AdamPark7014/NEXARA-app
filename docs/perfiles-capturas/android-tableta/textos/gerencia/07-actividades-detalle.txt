@@ -26,7 +26,7 @@ Qué actividades ver: Todas
 Necesitan algo
 Sin actividad
 Hugo Paredes
-Sin actividad hace 30 min
+Sin actividad hace 24 min
 Escribir a Hugo Paredes
 Trabajando
 Ver tiempos
@@ -58,15 +58,15 @@ real 0 min
 Productividad
 —
 0 min
-de 30 min
+de 24 min
 Cerradas
 0/0
 ninguna rechazada
 Entrada hoy
-03:43
+07:48
 Entrada registrada
 En jornada
-30 min
+24 min
 Desde la entrada
 En actividad
 —
@@ -78,6 +78,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 6 sin leer
-6
+Notificaciones, 19 sin leer
+19
 Mi perfil

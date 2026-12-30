@@ -5,7 +5,7 @@ Las aprueba su jefe. Si no está, puedes hacerlo tú.
 Instalar 4 cámaras en el acceso
 La aprueba Diego Santillán
 Pablo Nieto · enviada hace 1 h
-Detalle de actividad
+Actividad
 Instalar 4 cámaras en el acceso
 En revisión
 Obra · Folio AN-0001
@@ -18,13 +18,13 @@ Actualizar
 Pablo Nieto
 La ejecuta
 Por revisar
-Recibió mié 30 dic · 03:44 de Diego Santillán
-Envió mié 30 dic · 03:44
+Recibió mié 30 dic · 07:49 de Diego Santillán
+Envió mié 30 dic · 07:49
 Entrada
-mié 30 dic · 03:44
+mié 30 dic · 07:49
 Pablo Nieto · Entrada
 Salida
-mié 30 dic · 03:44
+mié 30 dic · 07:49
 Pablo Nieto · Salida
 Aprobar
 Devolver
@@ -34,6 +34,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 7 sin leer
-7
+Notificaciones, 15 sin leer
+15
 Mi perfil

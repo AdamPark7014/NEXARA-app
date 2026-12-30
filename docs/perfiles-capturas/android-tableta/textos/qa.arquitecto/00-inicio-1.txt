@@ -1,4 +1,5 @@
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
+Obra, instalaciones, CCTV, planeación, cronología y cierre
 1
 en obra
 0
@@ -6,6 +7,7 @@ por cerrar
 0
 en riesgo
 Comercial, Clientes que solo piden suministro de equipo, 0 clientes finales, 0 ventas abiertas, 0 prospectos
+Clientes que solo piden suministro de equipo
 0
 clientes finales
 0
@@ -13,6 +15,7 @@ ventas abiertas
 0
 prospectos
 Operativo, Tareas internas, traslados y lo administrativo, 4 tareas, 0 traslados, 0 van tarde
+Tareas internas, traslados y lo administrativo
 4
 tareas
 0
@@ -58,30 +61,30 @@ Viáticos
 Dinero para salir
 Por empezar · en tiempo
 Levantamiento del Plantel Norte
-Colegio Montebello · entrega hoy 06:44
+Colegio Montebello · entrega hoy 10:48
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
 Cómo llegar a Colegio Montebello
 Accesos rápidos
 Editar
+Pedir material
+Pedir material
 Pedir herramienta
 Pedir herramienta
 Pedir viático
 Pedir viático
 Pedir vehículo
 Pedir vehículo
-Cargar gasolina
-Cargar gasolina
 Tu día
 Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 03:44, GPS activo, llevas 10 min
-En jornada desde 03:44
+En jornada desde 07:48, GPS activo, llevas 5 min
+En jornada desde 07:48
 GPS activo
-10 min
+5 min
 hoy
 Comida
 Terminar jornada

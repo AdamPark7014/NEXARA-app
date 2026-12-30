@@ -1,6 +1,9 @@
 Te toca decidir
 80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
-Material por aprobar · Pablo Nieto · Hay de todo en almacén · Cámaras Plantel Norte · Para el acceso
+Material por aprobar · Pablo Nieto
+Hay de todo en almacén
+Cámaras Plantel Norte
+Para el acceso
 Rechazar 80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
 Rechazar
 Aprobar 80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
@@ -16,10 +19,10 @@ Pedir viático
 Cargar gasolina
 Cargar gasolina
 Tu día
-En jornada desde 03:44, GPS activo, llevas 37 min
-En jornada desde 03:44
+En jornada desde 07:47, GPS activo, llevas 31 min
+En jornada desde 07:47
 GPS activo
-37 min
+31 min
 hoy
 Comida
 Terminar jornada
@@ -28,10 +31,8 @@ Semana
 Semana
 Mes
 Mes
-¿Qué sigue?
-Limpiar y ordenar la camioneta
 Miércoles, 30 de diciembre
-Buenas noches, Hugo
+Buenos días, Hugo
 Módulos
 Actividades
 Actividades
@@ -41,6 +42,7 @@ Asistencia
 Entradas y salidas
 Servicios
 Servicios
+Tickets de clientes
 Desempeño
 Desempeño
 Rendimiento por rango
