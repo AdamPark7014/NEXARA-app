@@ -574,10 +574,10 @@ export function equipoPorExcepcion(users: readonly TeamBoardUser[], ahora: numbe
   return { excepciones, vanBien, total: excepciones.length + vanBien.length };
 }
 
-/** «2 necesitan atención» / «Nadie necesita atención ahora». Solo habla de hoy, no califica al equipo (27-12). */
+/** «2 necesitan atención» / «Nadie atrasado ni sin actividad». Solo habla de hoy, no califica al equipo (27-12). */
 export function encabezadoEquipo(e: EquipoInicio): string {
   const n = e.excepciones.length;
-  if (n === 0) return e.vanBien.length === 0 ? "Nadie en jornada ahora" : "Nadie necesita atención ahora";
+  if (n === 0) return e.vanBien.length === 0 ? "Nadie en jornada ahora" : "Nadie atrasado ni sin actividad";
   return n === 1 ? "1 necesita atención" : `${n} necesitan atención`;
 }
 

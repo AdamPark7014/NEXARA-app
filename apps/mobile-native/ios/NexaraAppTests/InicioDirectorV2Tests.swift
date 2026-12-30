@@ -365,7 +365,7 @@ final class InicioDirectorV2Tests: XCTestCase {
         let una = InicioV2Rules.EquipoExcepcion(excepciones: [equipo.excepciones[0]], vanBien: equipo.vanBien, total: 3)
         XCTAssertEqual(InicioV2Rules.encabezadoEquipo(una), "1 necesita atención")
         let ninguna = InicioV2Rules.EquipoExcepcion(excepciones: [], vanBien: equipo.vanBien, total: 2)
-        XCTAssertEqual(InicioV2Rules.encabezadoEquipo(ninguna), "Nadie necesita atención ahora")
+        XCTAssertEqual(InicioV2Rules.encabezadoEquipo(ninguna), "Nadie atrasado ni sin actividad")
         let descanso = InicioV2Rules.EquipoExcepcion(excepciones: [], vanBien: [], total: 17)
         XCTAssertEqual(InicioV2Rules.encabezadoEquipo(descanso), "Nadie en jornada ahora")
         XCTAssertEqual([33.3, 75, 92].map(InicioV2Rules.tonoATiempo), [.mal, .normal, .bien])

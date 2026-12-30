@@ -330,7 +330,7 @@ describe("equipo por excepción", () => {
 
   it("si nadie necesita nada lo dice en positivo y sin gente no hay línea", () => {
     const e = equipoPorExcepcion([persona(3, "Diego Ramírez", { status: "activo" })], ahora);
-    expect(encabezadoEquipo(e)).toBe("Nadie necesita atención ahora");
+    expect(encabezadoEquipo(e)).toBe("Nadie atrasado ni sin actividad");
     expect(encabezadoEquipo({ excepciones: [], vanBien: [], total: 0 })).toBe("Nadie en jornada ahora");
     expect(lineaDelEquipo(e)).toBe("Nadie del equipo necesita atención: va a tiempo.");
     expect(lineaDelEquipo(equipoPorExcepcion([], ahora))).toBeNull();
