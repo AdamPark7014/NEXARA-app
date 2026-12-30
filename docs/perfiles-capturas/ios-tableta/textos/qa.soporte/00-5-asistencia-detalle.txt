@@ -3,15 +3,15 @@ Tu salida
 Cancelar
 Buscando ubicación…
 Buscando ubicación…
-Entrada, 23:29
+Entrada, 05:18
 Entrada
-23:29
-Salida, 00:30
+05:18
+Salida, 06:19
 Salida
-00:30
-Trabajadas, 1:01 h
+06:19
+Trabajadas, 1:00 h
 Trabajadas
-1:01 h
+1:00 h
 Es tu salida del día. Tu actividad sigue abierta.
 Si sigues: se detiene el reloj de «Revisar el enlace del Plantel Norte» y queda «No cumplida» porque vence hoy y no la has entregado.
 Salir sin terminarla

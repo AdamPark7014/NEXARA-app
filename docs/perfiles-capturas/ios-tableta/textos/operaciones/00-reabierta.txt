@@ -7,8 +7,8 @@ Cambiar a tema oscuro
 Notificaciones
 Mi perfil
 DS
-Martes 29 de diciembre
-Buenas noches, Diego
+Miércoles 30 de diciembre
+Buenos días, Diego
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
 Proyectos
@@ -62,39 +62,15 @@ Internas y con clientes
 Viáticos
 Viáticos
 Dinero para salir
-Ahora · En curso, Revisar material de la semana, llevas 1 minuto, Evidencia 1 de 4, En tiempo
-Ahora · 1 min · en tiempo, Revisar material de la semana, Entrega mié 30 dic 02:35
-Ahora · 1 min · en tiempo
+Ahora · Por iniciar, Revisar material de la semana, Evidencia 0 de 4, En tiempo
+Por empezar · en tiempo, Revisar material de la semana, Entrega hoy 08:38
+Por empezar · en tiempo
 Revisar material de la semana
-Entrega mié 30 dic 02:35
+Entrega hoy 08:38
 Más acciones de la actividad
-Evidencia: 1 de 4 pasos
-Sigue: Evidencia de lo que hiciste
-Adjuntar evidencia
-Adjuntar evidencia
-Pausar
-Pausar
-Te toca decidir
-Ver las 4
-Gasolina al Plantel Norte. Pablo Nieto · $350.00 · Gasolina · Configurar el grabador · Cámaras Plantel Norte
-Gasolina al Plantel Norte, Pablo Nieto · $350.00 · Viáticos, Ver o rechazar
-Gasolina al Plantel Norte
-Pablo Nieto · $350.00 · Viáticos
-Ver o rechazar
-Aprobar Gasolina al Plantel Norte
-Permiso · Pablo Nieto. Cae en fin de semana y no tiene turno puesto. dom 10 ene de 16:00 a 18:00 · Cita médica · Nadie más de su equipo falta
-Permiso · Pablo Nieto, dom 10 ene de 16:00 a 18:00 · Cita médica, Cae en fin de semana y no tiene turno puesto, Ver o rechazar
-Permiso · Pablo Nieto
-dom 10 ene de 16:00 a 18:00 · Cita médica
-Cae en fin de semana y no tiene turno puesto
-Ver o rechazar
-Aprobar Permiso · Pablo Nieto
-Vacaciones · Ana Solís. Del lun 18 ene al vie 22 ene (5 días) · Viaje familiar · Nadie más de su equipo falta · Por ley le tocan 14 días al año · No lleva ninguno registrado desde su aniversario
-Vacaciones · Ana Solís, Del lun 18 ene al vie 22 ene (5 días) · Viaje familiar, Ver o rechazar
-Vacaciones · Ana Solís
-Del lun 18 ene al vie 22 ene (5 días) · Viaje familiar
-Ver o rechazar
-Aprobar Vacaciones · Ana Solís
+Evidencia: 0 de 4 pasos
+Iniciar
+Iniciar
 Accesos rápidos
 Editar
 Cotizar
@@ -109,16 +85,3 @@ Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 23:35
-GPS activo
-17 min
-hoy
-Comida
-Comida
-Terminar jornada
-Tu lugar, Sin lugar aún
-Tu lugar
-Sin lugar aún
-Semana
-Mes
-Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.

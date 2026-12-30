@@ -8,8 +8,8 @@ Notificaciones, 3 sin leer
 3
 Mi perfil
 EC
-Martes 29 de diciembre
-Buenas noches, Elena
+Miércoles 30 de diciembre
+Buenos días, Elena
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1, en obra, 0, por cerrar, 0, en riesgo
 Proyectos
@@ -51,6 +51,15 @@ traslados
 0
 van tarde
 Módulos
+Facturación
+Facturación
+Emitidas y por emitir
+Viáticos
+Viáticos
+Dinero para salir
+Gastos
+Gastos
+Gastos de campo
 Actividades
 Actividades
 Qué hace cada quien
@@ -84,24 +93,22 @@ Estado y préstamos
 Reuniones
 Reuniones
 Internas y con clientes
-Gastos
-Gastos
-Gastos de campo
-Viáticos
-Viáticos
-Dinero para salir
-Facturación
-Facturación
-Emitidas y por emitir
 Ahora · Por iniciar, Conciliar gastos de la semana, Evidencia 0 de 4, En tiempo
-Por empezar · en tiempo, Conciliar gastos de la semana, Entrega mié 30 dic 02:29
+Por empezar · en tiempo, Conciliar gastos de la semana, Entrega hoy 08:18
 Por empezar · en tiempo
 Conciliar gastos de la semana
-Entrega mié 30 dic 02:29
+Entrega hoy 08:18
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
 Iniciar
+Te toca
+1 factura vencida sin cobrar
+Hotel Mirador · faltan $21,460
+Abrir
+1 factura por timbrar
+Está hecha y no tiene folio fiscal.
+Abrir
 Accesos rápidos
 Editar
 Facturar
@@ -113,9 +120,12 @@ Registrar gasto
 Pedir viático
 Pedir viático
 Tu día
-En jornada desde 23:29
+Tu meta de hoy
+0 de 1 actividad hecha
+0 %
+En jornada desde 05:18
 GPS activo
-27 min
+26 min
 hoy
 Comida
 Comida

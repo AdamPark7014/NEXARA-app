@@ -9,18 +9,20 @@ Mi perfil
 FL
 Módulos
 Módulos
-Proyectos, Obra y cotizaciones
+Proyectos, 1 en obra
 Proyectos
-Obra y cotizaciones
+1
+en obra
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
 Comercial, Ventas y entregas
 Comercial
 Ventas y entregas
-Operativo, Tareas de la oficina
+Operativo, 4 tareas
 Operativo
-Tareas de la oficina
+4
+tareas
 Todos
 Cotizaciones, favorito
 Cotizaciones
@@ -50,9 +52,3 @@ Aprobaciones, favorito
 Aprobaciones
 Cotizaciones, favorito
 Cotizaciones
-En curso: Plan de trabajo de mañana, llevas 2 minutos. Toca para abrir.
-Plan de trabajo de mañana
-Plan de trabajo de mañana
-2 min
-Pausar Plan de trabajo de mañana
-Pausar

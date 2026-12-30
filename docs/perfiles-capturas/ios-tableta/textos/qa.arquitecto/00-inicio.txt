@@ -9,7 +9,7 @@ Notificaciones, 1 sin leer
 Mi perfil
 JL
 Miércoles 30 de diciembre
-Buenas noches, Jorge
+Buenos días, Jorge
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1, en obra, 0, por cerrar, 0, en riesgo
 Proyectos
@@ -78,10 +78,10 @@ Viáticos
 Viáticos
 Dinero para salir
 Ahora · Por iniciar, Levantamiento del Plantel Norte, Colegio Montebello, Evidencia 0 de 4, En tiempo
-Por empezar · en tiempo, Levantamiento del Plantel Norte, Colegio Montebello · entrega hoy 02:29
+Por empezar · en tiempo, Levantamiento del Plantel Norte, Colegio Montebello · entrega hoy 08:18
 Por empezar · en tiempo
 Levantamiento del Plantel Norte
-Colegio Montebello · entrega hoy 02:29
+Colegio Montebello · entrega hoy 08:18
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
@@ -101,12 +101,10 @@ Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 23:29
-GPS apagado
-44 min
+En jornada desde 05:18
+GPS activo
+43 min
 hoy
-Activar ubicación
-Activar ubicación
 Comida
 Comida
 Terminar jornada

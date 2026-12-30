@@ -3,63 +3,32 @@ NEXARA, ir a Inicio
 NEXARA
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 3 sin leer
-3
+Notificaciones, 2 sin leer
+2
 Mi perfil
 HP
 Módulos
 Módulos
-Proyectos, 1 en obra
-Proyectos
-1
-en obra
-Servicios, Pólizas y tickets
-Servicios
-Pólizas y tickets
-Comercial, Ventas y entregas
-Comercial
-Ventas y entregas
-Operativo, 1 tarea
-Operativo
-1
-tarea
 Todos
-Cotizaciones, favorito
-Cotizaciones
-Documentos
-Documentos
-Aprobaciones, favorito
-Aprobaciones
-Supervisión
-Supervisión
+Servicios
+Servicios
 Desempeño
 Desempeño
 Almacén
 Almacén
-Herramientas
+Herramientas, favorito
 Herramientas
 Vehículos
 Vehículos
 Reuniones
 Reuniones
-Gastos
-Gastos
+Viáticos, favorito
 Viáticos
-Viáticos
-Facturación
-Facturación
 Favoritos
 Editar
-Aprobaciones, 2 por aprobar, favorito
-Aprobaciones
-2
-por aprobar
-Cotizaciones, favorito
-Cotizaciones
-Propuestas y seguimiento
-En curso: Cotizar accesos del Colegio Montebello, llevas 1 minuto. Toca para abrir.
-Cotizar accesos del Colegio Montebello
-Cotizar accesos del Colegio Montebello
-1 min
-Pausar Cotizar accesos del Colegio Montebello
-Pausar
+Herramientas, favorito
+Herramientas
+Préstamos, entregas y altas
+Viáticos, favorito
+Viáticos
+Pide y comprueba con tu ticket

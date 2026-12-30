@@ -4,15 +4,11 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 2 sin leer
-2
+Notificaciones
 Mi perfil
 RM
-Martes 29 de diciembre
-Buenas noches, Rosa
-9 / 9 con entrada
-9 / 9
-con entrada
+Miércoles 30 de diciembre
+Buenos días, Rosa
 Módulos
 Actividades
 Actividades
@@ -41,20 +37,6 @@ Pagos al personal
 Usuarios
 Usuarios
 Perfiles y permisos
-Te toca decidir
-Permiso · Pablo Nieto. Cae en fin de semana y no tiene turno puesto. dom 10 ene de 16:00 a 18:00 · Cita médica · Nadie más de su equipo falta
-Permiso · Pablo Nieto, dom 10 ene de 16:00 a 18:00 · Cita médica, Cae en fin de semana y no tiene turno puesto, Ver o rechazar
-Permiso · Pablo Nieto
-dom 10 ene de 16:00 a 18:00 · Cita médica
-Cae en fin de semana y no tiene turno puesto
-Ver o rechazar
-Aprobar Permiso · Pablo Nieto
-Vacaciones · Ana Solís. Del lun 18 ene al vie 22 ene (5 días) · Viaje familiar · Nadie más de su equipo falta · Por ley le tocan 14 días al año · No lleva ninguno registrado desde su aniversario
-Vacaciones · Ana Solís, Del lun 18 ene al vie 22 ene (5 días) · Viaje familiar, Ver o rechazar
-Vacaciones · Ana Solís
-Del lun 18 ene al vie 22 ene (5 días) · Viaje familiar
-Ver o rechazar
-Aprobar Vacaciones · Ana Solís
 Accesos rápidos
 Editar
 Revisar nómina
@@ -63,11 +45,3 @@ Ver al personal
 Ver al personal
 Pedir herramienta
 Pedir herramienta
-Tu equipo en el mapa
-Ver a todos
-Mapa del equipo: 9 en jornada
-9 en jornada · todos, 9, sin atrasos
-9
-9 en jornada · todos
-9
-sin atrasos

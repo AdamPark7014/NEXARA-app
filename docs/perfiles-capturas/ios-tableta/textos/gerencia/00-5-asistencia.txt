@@ -18,3 +18,67 @@ Guardias
 Festivos
 Trayectoria
 Ver otro día
+Con entrada, 10
+10, con entrada
+10
+con entrada
+Sin entrada, 0
+0, sin entrada
+0
+sin entrada
+En comida, 0
+0, en comida
+0
+en comida
+10 personas checaron fuera de sitio
+En jornada
+Ana Solís, Entrada 05:18 · Fuera de sitio · 8.4 km, 6 min
+AS
+Ana Solís
+Entrada 05:18 · Fuera de sitio · 8.4 km
+6 min
+Diego Santillán, Entrada 05:18 · Fuera de sitio · 8.4 km, 6 min
+DS
+Diego Santillán
+Entrada 05:18 · Fuera de sitio · 8.4 km
+6 min
+Elena Castro, Entrada 05:18 · Fuera de sitio · 8.4 km, 6 min
+EC
+Elena Castro
+Entrada 05:18 · Fuera de sitio · 8.4 km
+6 min
+Fernando Lara, Entrada 05:18 · Fuera de sitio · 8.4 km, 6 min
+FL
+Fernando Lara
+Entrada 05:18 · Fuera de sitio · 8.4 km
+6 min
+Hugo Paredes, Entrada 05:18 · Fuera de sitio · 8.4 km, 6 min
+HP
+Hugo Paredes
+Entrada 05:18 · Fuera de sitio · 8.4 km
+6 min
+Irene Montes, Entrada 05:18 · Fuera de sitio · 8.4 km, 6 min
+IM
+Irene Montes
+Entrada 05:18 · Fuera de sitio · 8.4 km
+6 min
+Jorge Luna, Entrada 05:18 · Fuera de sitio · 8.4 km, 6 min
+JL
+Jorge Luna
+Entrada 05:18 · Fuera de sitio · 8.4 km
+6 min
+Marco Ruiz, Entrada 05:18 · Fuera de sitio · 8.4 km, 6 min
+MR
+Marco Ruiz
+Entrada 05:18 · Fuera de sitio · 8.4 km
+6 min
+Pablo Nieto, Entrada 05:18 · Fuera de sitio · 8.4 km, 6 min
+PN
+Pablo Nieto
+Entrada 05:18 · Fuera de sitio · 8.4 km
+6 min
+Sofía Vega, Entrada 05:18 · Fuera de sitio · 8.4 km, 6 min
+SV
+Sofía Vega
+Entrada 05:18 · Fuera de sitio · 8.4 km
+6 min

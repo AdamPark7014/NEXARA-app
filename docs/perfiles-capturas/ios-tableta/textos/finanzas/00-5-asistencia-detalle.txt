@@ -1,0 +1,18 @@
+Asa de la hoja
+Tu salida
+Cancelar
+Buscando ubicación…
+Buscando ubicación…
+Entrada, 05:18
+Entrada
+05:18
+Salida, 05:47
+Salida
+05:47
+Trabajadas, 0:28 h
+Trabajadas
+0:28 h
+Es tu salida del día. Tu actividad sigue abierta.
+Si sigues: se detiene el reloj de «Conciliar gastos de la semana» y queda «No cumplida» porque vence hoy y no la has entregado.
+Salir sin terminarla
+Terminar la actividad

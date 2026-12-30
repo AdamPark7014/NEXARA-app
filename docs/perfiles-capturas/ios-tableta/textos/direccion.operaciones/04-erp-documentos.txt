@@ -1,6 +1,7 @@
-Volver a Inicio
 NEXARA, ir a Inicio
 NEXARA
+Buscar módulo, cliente, folio o persona
+Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
 Notificaciones, 7 sin leer
@@ -8,55 +9,18 @@ Notificaciones, 7 sin leer
 Mi perfil
 FL
 Módulos
-Módulos
-Proyectos, 1 en obra
-Proyectos
-1
-en obra
-Servicios, Pólizas y tickets
-Servicios
-Pólizas y tickets
-Comercial, Ventas y entregas
-Comercial
-Ventas y entregas
-Operativo, 4 tareas
-Operativo
-4
-tareas
+Documentos
+Documentos
+Nuevo documento
 Todos
-Cotizaciones, favorito
-Cotizaciones
-Ventas
-Ventas
-Documentos
-Documentos
-Aprobaciones, favorito
-Aprobaciones
-Supervisión
-Supervisión
-Desempeño
-Desempeño
-Almacén
-Almacén
-Herramientas
-Herramientas
-Vehículos
-Vehículos
-Reuniones
-Reuniones
-Viáticos
-Viáticos
-Favoritos
-Editar
-Aprobaciones, favorito
-Aprobaciones
-Lo que espera tu aprobación
-Cotizaciones, favorito
-Cotizaciones
-Propuestas y seguimiento
-En curso: Plan de trabajo de mañana, llevas 5 minutos. Toca para abrir.
-Plan de trabajo de mañana
-Plan de trabajo de mañana
-5 min
-Pausar Plan de trabajo de mañana
-Pausar
+Míos
+Proyectos
+Servicios
+Clientes finales
+Internos
+Borradores
+Emitidos
+Buscar
+Sin documentos
+Una carta, un oficio o un informe sale con la misma portada que las cotizaciones.
+Nuevo documento

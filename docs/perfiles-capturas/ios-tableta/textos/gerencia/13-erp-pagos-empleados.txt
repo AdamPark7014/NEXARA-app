@@ -20,50 +20,60 @@ Capturar sueldos en Usuarios, Sin sueldo no se puede pagar: va en la ficha de ca
 Capturar sueldos en Usuarios
 Sin sueldo no se puede pagar: va en la ficha de cada quien
 Sin sueldo capturado
-Ana Solís, 1 de 2 días · 1 falta · 1 retardo, —
+Ana Solís, 3 de 3 días, —
 AS
 Ana Solís
-1 de 2 días · 1 falta · 1 retardo
+3 de 3 días
 —
-Diego Santillán, 1 de 2 días · 1 falta · 1 retardo, —
+Carmen Ibarra, 2 de 2 días, —
+CI
+Carmen Ibarra
+2 de 2 días
+—
+Diego Santillán, 3 de 3 días, —
 DS
 Diego Santillán
-1 de 2 días · 1 falta · 1 retardo
+3 de 3 días
 —
-Elena Castro, 1 de 2 días · 1 falta · 1 retardo, —
+Elena Castro, 3 de 3 días, —
 EC
 Elena Castro
-1 de 2 días · 1 falta · 1 retardo
+3 de 3 días
 —
-Fernando Lara, 1 día trabajado, —
+Fernando Lara, 3 días trabajados, —
 FL
 Fernando Lara
-1 día trabajado
+3 días trabajados
 —
-Hugo Paredes, 1 de 2 días · 1 falta · 1 retardo, —
+Hugo Paredes, 3 de 3 días, —
 HP
 Hugo Paredes
-1 de 2 días · 1 falta · 1 retardo
+3 de 3 días
 —
-Jorge Luna, 1 día trabajado, —
+Irene Montes, 3 de 3 días, —
+IM
+Irene Montes
+3 de 3 días
+—
+Jorge Luna, 3 días trabajados, —
 JL
 Jorge Luna
-1 día trabajado
+3 días trabajados
 —
-Marco Ruiz, 1 de 2 días · 1 falta · 1 retardo, —
+Marco Ruiz, 3 de 3 días, —
 MR
 Marco Ruiz
-1 de 2 días · 1 falta · 1 retardo
+3 de 3 días
 —
-Pablo Nieto, 1 de 2 días · 1 falta · 1 retardo, —
+Pablo Nieto, 3 de 3 días, —
 PN
 Pablo Nieto
-1 de 2 días · 1 falta · 1 retardo
+3 de 3 días
 —
-Sofía Vega, 1 de 2 días · 1 falta · 1 retardo, —
+Sofía Vega, 3 de 3 días, —
 SV
 Sofía Vega
-1 de 2 días · 1 falta · 1 retardo
+3 de 3 días
 —
 Pagar
 Semana
@@ -72,12 +82,12 @@ Ana Solís
 Cancelar
 28 dic 2026 – 3 ene 2027
 No tiene sueldo semanal capturado.
-Tiene 19 min extra sin aprobar. Si no se aprueban antes de pagar, no entran.
+Tiene 56 min extra sin aprobar. Si no se aprueban antes de pagar, no entran.
 Aprobar horas extra
 Conceptos
-Sueldo del periodo, 7 días · 6 días por adelantado, $0.00
+Sueldo del periodo, 7 días · 16 h 36 min de 16 h esperadas · 5 días por adelantado, $0.00
 Sueldo del periodo
-7 días · 6 días por adelantado
+7 días · 16 h 36 min de 16 h esperadas · 5 días por adelantado
 $0.00
 Total, $0.00
 Total
@@ -85,27 +95,27 @@ $0.00
 Agregar un ajuste
 Agregar un ajuste
 Asistencia
-Días trabajados, 1 de 2
+Días trabajados, 3 de 3
 Días trabajados
-1 de 2
-Faltas sin justificar, 1
+3 de 3
+Faltas sin justificar, 0
 Faltas sin justificar
-1
+0
 Faltas justificadas, 0
 Faltas justificadas
 0
 Vacaciones y permisos, 0
 Vacaciones y permisos
 0
-Horas trabajadas, Ninguna
+Horas trabajadas, 16 h 36 min de 16 h
 Horas trabajadas
-Ninguna
+16 h 36 min de 16 h
 Horas extra pagadas, Ninguna
 Horas extra pagadas
 Ninguna
-Llegó tarde, 1 vez, 13 h 29 min
+Llegó tarde, Nunca
 Llegó tarde
-1 vez, 13 h 29 min
+Nunca
 Salió antes sin permiso, Nunca
 Salió antes sin permiso
 Nunca

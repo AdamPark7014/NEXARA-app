@@ -11,12 +11,13 @@ AV
 Módulos
 Vehículos
 Vehículos
-Agregar
+Dar de alta unidad
 Solicitudes por aprobar · 1
-Chevrolet Tornado · TSK-77-20, Pablo Nieto, 29 dic, 23:35 → 30 dic, 04:29, Configurar el grabador, «Llevar cámaras y escalera»
+Chevrolet Tornado · TSK-77-20, Pablo Nieto, 30 dic, 05:24 → 30 dic, 10:18, La hora de salida que pide ya pasó, Configurar el grabador, «Llevar cámaras y escalera»
 Chevrolet Tornado · TSK-77-20
 Pablo Nieto
-29 dic, 23:35 → 30 dic, 04:29
+30 dic, 05:24 → 30 dic, 10:18
+La hora de salida que pide ya pasó
 Configurar el grabador
 «Llevar cámaras y escalera»
 Rechazar
@@ -24,41 +25,19 @@ Aprobar
 Periodo anterior
 Diciembre 2026
 Periodo siguiente
-Prestados y apartados
-Asignar
-Nissan NP300 blanca, Ana Solís · sale hoy, 23:35, Estado: Por recoger
-Nissan NP300 blanca
-Ana Solís · sale hoy, 23:35
-Por recoger
-Toda la flotilla
-Mantenimiento y papeles, Servicios, seguro, verificación y datos de la unidad
-Mantenimiento y papeles
-Servicios, seguro, verificación y datos de la unidad
 Revisión de vehículos. Sin daños por revisar
 Revisión
 Sin daños por revisar
-Este mes
-Todavía no hay gastos ni recorridos
-Por atender · 3
-Chevrolet Tornado: sin ficha, Falta subir su manual.
-Chevrolet Tornado: sin ficha
-Falta subir su manual.
-Nissan NP300 blanca: sin ficha, Falta subir su manual.
-Nissan NP300 blanca: sin ficha
-Falta subir su manual.
-Toyota Hilux gris: sin ficha, Falta subir su manual.
-Toyota Hilux gris: sin ficha
-Falta subir su manual.
 Flotilla
 3 en total, 0 afuera
 Chevrolet Tornado · TSK-77-20, La pidió Pablo Nieto, Estado: Por aprobar
 Chevrolet Tornado · TSK-77-20
 La pidió Pablo Nieto
 Por aprobar
-Nissan NP300 blanca · TRB-41-08, Apartada para Ana Solís · hasta mañana, 03:29, Estado: No la ha recogido
+Nissan NP300 blanca · TRB-41-08, Apartada para Ana Solís · hasta hoy, 09:18, Estado: Por recoger
 Nissan NP300 blanca · TRB-41-08
-Apartada para Ana Solís · hasta mañana, 03:29
-No la ha recogido
+Apartada para Ana Solís · hasta hoy, 09:18
+Por recoger
 Toyota Hilux gris · TPD-52-31, Estado: Disponible
 Toyota Hilux gris · TPD-52-31
 Disponible
@@ -67,16 +46,3 @@ Ficha
 Chevrolet Tornado · TSK-77-20
 La pidió Pablo Nieto
 Datos, servicios y papeles
-Próximo servicio, Sin programa
-Próximo servicio
-Sin programa
-Gasolina
-Sin cargas todavía.
-Viajes
-Sin viajes registrados.
-Mantenimiento
-Sin servicios registrados.
-Falta su precio de compra para calcular lo que cuesta: ponlo en «Datos, servicios y papeles».
-Quién cambió qué, Cambios, notas y lo que Nexara hace sola.
-Quién cambió qué
-Cambios, notas y lo que Nexara hace sola.

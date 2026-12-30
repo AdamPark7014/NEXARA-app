@@ -1,4 +1,5 @@
 Cancelar
 Tu foto de entrada
+No hay cámara disponible en este dispositivo.
 Tomar foto
 Usar cámara frontal

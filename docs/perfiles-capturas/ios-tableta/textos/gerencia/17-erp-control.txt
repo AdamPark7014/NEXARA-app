@@ -11,7 +11,7 @@ AV
 Módulos
 Centro de control
 Centro de control
-Actualizado 29 dic, 23:52
+Actualizado 30 dic, 05:41
 temas por corregir: 5
 5
 temas por corregir
@@ -28,15 +28,15 @@ Importante · Personal
 6 personas con un rol que no coincide con su puesto, Importante · Personal
 6 personas con un rol que no coincide con su puesto
 Importante · Personal
-1 actividad abierta dura más de un día o no cabe en una jornada, Por revisar · Actividades
-1 actividad abierta dura más de un día o no cabe en una jornada
-Por revisar · Actividades
 1 actividad finalizada con evidencia sin aprobar, Por revisar · Actividades
 1 actividad finalizada con evidencia sin aprobar
 Por revisar · Actividades
 1 actividad finalizada sin fecha de término, Por revisar · Actividades
 1 actividad finalizada sin fecha de término
 Por revisar · Actividades
+1 cliente comercial sin su cliente de operación, Por revisar · Ventas
+1 cliente comercial sin su cliente de operación
+Por revisar · Ventas
 Datos que Nexara encontró mal.
 Cómo está Nexara
 Servidor y servicios, 1 con falla

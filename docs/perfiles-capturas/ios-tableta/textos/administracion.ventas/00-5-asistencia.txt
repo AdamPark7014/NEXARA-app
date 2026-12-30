@@ -5,8 +5,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 3 sin leer
-3
+Notificaciones, 2 sin leer
+2
 Mi perfil
 HP
 Asistencia
@@ -16,25 +16,23 @@ Semana
 Comidas
 Horario
 Ver otro día
-En jornada, Desde las 22:59 · 26 min, Al terminar se guardan tu foto y el lugar
+En jornada, Desde las 05:30 · 31 min, Al terminar se guardan tu foto y el lugar
 En jornada
-Desde las 22:59 · 26 min
+Desde las 05:30 · 31 min
 Al terminar se guardan tu foto y el lugar
 Comida
 Comida
 Terminar jornada
 No puedo iniciar una actividad: dejar motivo
 No puedo iniciar una actividad: dejar motivo
-Entrada
-Fuera de sitio · 8.4 km de Oficina
 Hoy
-Entrada, Registrada, 22:59
+Entrada, Registrada, 05:30
 Entrada
 Registrada
-22:59
-Comida, Era de 15:00 a 16:00 · sin registrar, —
+05:30
+Comida, Te toca de 15:00 a 16:00, —
 Comida
-Era de 15:00 a 16:00 · sin registrar
+Te toca de 15:00 a 16:00
 —
 Salida, Al terminar tu jornada, —
 Salida
@@ -51,15 +49,4 @@ Pedir permiso o vacaciones
 Salir antes, unas horas o varios días
 Esta semana
 Ver historial
-Horas trabajadas, De 40 h de la semana, 0.4 h
-Horas trabajadas
-De 40 h de la semana
-0.4 h
-Días con jornada, De 2 días que van, 1 de 2
-Días con jornada
-De 2 días que van
-1 de 2
-Entrada promedio, Tu hora media de llegada, 22:59
-Entrada promedio
-Tu hora media de llegada
-22:59
+Sin conexión con el servidor, revisa tu internet e inténtalo de nuevo.

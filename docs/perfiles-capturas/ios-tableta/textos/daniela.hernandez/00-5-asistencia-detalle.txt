@@ -1,0 +1,18 @@
+Asa de la hoja
+Tu salida
+Cancelar
+Buscando ubicación…
+Buscando ubicación…
+Entrada, 05:30
+Entrada
+05:30
+Salida, 06:13
+Salida
+06:13
+Trabajadas, 0:42 h
+Trabajadas
+0:42 h
+Es tu salida del día. Te queda trabajo de hoy sin entregar.
+Si sigues: «Cotización Accesos del Plantel Norte de Colegio…» y «Cotizar accesos del Colegio Montebello» quedan «No cumplida» porque vencen hoy y no las has entregado.
+Salir sin terminarla
+Ver la actividad

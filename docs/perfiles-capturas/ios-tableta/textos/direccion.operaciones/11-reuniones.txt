@@ -13,10 +13,7 @@ Reuniones
 Reuniones
 Grabar
 Nueva reunión
-reunión hoy: 1
-1
-reunión hoy
-Hoy
+Mañana
 Arranque del día, En persona · 2 personas · la convocó Rosa, 10:00
 Arranque del día
 En persona · 2 personas · la convocó Rosa
@@ -27,10 +24,10 @@ Llamadas
 Reunión
 Reunión
 Reunión
-Programada
+Mañana
 Más de esta reunión
 Arranque del día
-Hoy 10:00 · en persona
+Mañana 10:00 · en persona
 DS
 PN
 Reunión diaria · Interna · la conduce Rosa Méndez
@@ -48,3 +45,6 @@ Agenda
 • Servicios programados
 • Materiales y herramienta requeridos
 • Bloqueos e incidencias abiertas
+La minuta
+Pega o dicta tus notas y NEXARA escribe la minuta con sus acuerdos.
+Usar mis notas

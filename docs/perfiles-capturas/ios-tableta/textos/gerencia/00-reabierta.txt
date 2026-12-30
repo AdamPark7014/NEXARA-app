@@ -7,11 +7,8 @@ Cambiar a tema oscuro
 Notificaciones
 Mi perfil
 AV
-Martes 29 de diciembre
-Buenas noches, Andrés
-9 / 9 con entrada
-9 / 9
-con entrada
+Miércoles 30 de diciembre
+Buenos días, Andrés
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
 Proyectos
@@ -85,33 +82,41 @@ Control
 Parámetros
 Tu equipo en el mapa
 Ver a todos
-Mapa del equipo: 9 en jornada
-9 en jornada · todos, 9, sin atrasos
-9
-9 en jornada · todos
+Mapa del equipo: 10 en jornada
+10 en jornada · todos, 9, sin atrasos, 1, sin actividad
+10
+10 en jornada · todos
 9
 sin atrasos
+1
+sin actividad
 Te toca decidir
 Ver todas
 Hoy en el equipo
-Nadie atrasado ni sin actividad
+1 necesita atención
 Ver a todos
-En jornada, Checaron entrada y siguen dentro, 9, de 9
+En jornada, Checaron entrada y siguen dentro, 10, de 10
 En jornada
 Checaron entrada y siguen dentro
-9
-de 9
+10
+de 10
 Actividades a tiempo, 1 de 1 a tiempo, 100 %
 Actividades a tiempo
 1 de 1 a tiempo
 100 %
+Hugo Paredes, Sin actividad · 8 min
+Hugo Paredes, Sin actividad · 8 min
+HP
+Hugo Paredes
+Sin actividad · 8 min
+Escribirle a Hugo Paredes
 9 sin actividades atrasadas
 9 sin actividades atrasadas
 AS
 DS
 EC
 FL
-HP
+IM
 JL
 +3
 9 sin actividades atrasadas

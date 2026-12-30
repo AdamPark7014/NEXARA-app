@@ -12,6 +12,7 @@ Renta
 Servicios
 Suscripciones
 Material
+Papelería
 Publicidad
 Equipo
 Nómina

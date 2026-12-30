@@ -35,12 +35,12 @@ Rechazados, 0
 Rechazados
 0
 Todos los gastos
-Papelería, $850.00, Pagado, 29 dic
-Papelería, Otro · Elena Castro, $850.00, 29 dic, Estado: Pagado
+Papelería, $850.00, Pagado, 30 dic
+Papelería, Papelería · Elena Castro, $850.00, 30 dic, Estado: Pagado
 Papelería
-Otro · Elena Castro
+Papelería · Elena Castro
 $850.00
-29 dic
+30 dic
 Pagado
 Gasto
 Cerrar
@@ -48,12 +48,15 @@ Papelería
 $850.00
 Pagado
 Fecha del gasto
-29 dic
+30 dic
 Categoría
-Otro
+Papelería
 De quién
 Elena Castro
-Folio contable
+Póliza
 JE-000002
 Comprobante
 Comprobante del gasto
+Quién cambió qué, Cambios, notas y lo que Nexara hace sola.
+Quién cambió qué
+Cambios, notas y lo que Nexara hace sola.

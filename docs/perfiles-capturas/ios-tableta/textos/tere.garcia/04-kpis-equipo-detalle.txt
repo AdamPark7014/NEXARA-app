@@ -20,8 +20,8 @@ PN
 Pablo Nieto
 1 hecha
 0 de 3 medidas
-2 más, Sin actividades terminadas
-2 más
+3 más, Sin actividades terminadas
+3 más
 Sin actividades terminadas
 Para entrar hacen falta 3 terminadas que tengan horas planeadas; las demás no cuentan aquí.
 Atención a solicitudes
@@ -71,10 +71,9 @@ Tiempo. 0 min de 1 h planeadas: aún sin tiempo
 0 min
 de 1 h planeadas
 Estándar: 3 h 30 min
-Entrega, 30 dic
+Entrega, Antes de 07:30
 Entrega
-30 dic
-Herramientas a ocupar
+Antes de 07:30
 Datos de la actividad
 Editar
 Qué hay que hacer
@@ -106,3 +105,9 @@ Por revisar
 4 fotos · Formulario
 100 %
 Ver fotos, PDF y formularios
+Incidencias · 0
+Registrar incidencia
+Registrar incidencia
+Recomendaciones · 0
+Registrar recomendación
+Registrar recomendación

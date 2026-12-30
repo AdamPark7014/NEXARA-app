@@ -1,3 +1,4 @@
+Volver a Inicio
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona
@@ -8,155 +9,16 @@ Notificaciones, 7 sin leer
 7
 Mi perfil
 DS
-Martes 29 de diciembre
-Buenas noches, Diego
-3 / 3 con entrada
-3 / 3
-con entrada
-1 evidencia por revisar
-1
-evidencia por revisar
-Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
-Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1, en obra, 0, por cerrar, 0, en riesgo
-Proyectos
-Obra, instalaciones, CCTV, planeación, cronología y cierre
-1
-en obra
-0
-por cerrar
-0
-en riesgo
-Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
-Servicios, Clientes de servicio y sus sucursales, 0, clientes, 0, tickets abiertos, 0, anteriores
-Servicios
-Clientes de servicio y sus sucursales
-0
-clientes
-0
-tickets abiertos
-0
-anteriores
-Comercial, Clientes que solo piden suministro de equipo, 0 clientes finales, 0 ventas abiertas, 0 prospectos
-Comercial, Clientes que solo piden suministro de equipo, 0, clientes finales, 0, ventas abiertas, 0, prospectos
-Comercial
-Clientes que solo piden suministro de equipo
-0
-clientes finales
-0
-ventas abiertas
-0
-prospectos
-Operativo, Tareas internas, traslados y lo administrativo, 4 tareas, 0 traslados, 0 van tarde
-Operativo, Tareas internas, traslados y lo administrativo, 4, tareas, 0, traslados, 0, van tarde
-Operativo
-Tareas internas, traslados y lo administrativo
-4
-tareas
-0
-traslados
-0
-van tarde
-Módulos
-Actividades
-Actividades
-Qué hace cada quien
 Asistencia
 Asistencia
-Entradas y salidas
-Cotizaciones
-Cotizaciones
-Borradores y envíos
-Documentos
-Documentos
-Con portada Nexara
-Aprobaciones
-Aprobaciones
-Lo que te toca decidir
-Supervisión
-Supervisión
-Plan y cierre del día
-Desempeño
-Desempeño
-Rendimiento por rango
-Almacén
-Almacén
-Inventario y salidas
-Herramientas
-Herramientas
-Lo que traes y lo que hay
-Vehículos
-Vehículos
-Estado y préstamos
-Reuniones
-Reuniones
-Internas y con clientes
-Viáticos
-Viáticos
-Dinero para salir
-Ahora · En curso, Revisar material de la semana, llevas 0 minutos, Evidencia 1 de 4, En tiempo
-Ahora · 0 min · en tiempo, Revisar material de la semana, Entrega mié 30 dic 02:35
-Ahora · 0 min · en tiempo
-Revisar material de la semana
-Entrega mié 30 dic 02:35
-Más acciones de la actividad
-Evidencia: 1 de 4 pasos
-Sigue: Evidencia de lo que hiciste
-Adjuntar evidencia
-Adjuntar evidencia
-Pausar
-Pausar
-Te toca decidir
-Ver las 4
-Gasolina al Plantel Norte. Pablo Nieto · $350.00 · Gasolina · Configurar el grabador · Cámaras Plantel Norte
-Gasolina al Plantel Norte, Pablo Nieto · $350.00 · Viáticos, Ver o rechazar
-Gasolina al Plantel Norte
-Pablo Nieto · $350.00 · Viáticos
-Ver o rechazar
-Aprobar Gasolina al Plantel Norte
-Permiso · Pablo Nieto. Cae en fin de semana y no tiene turno puesto. dom 10 ene de 16:00 a 18:00 · Cita médica · Nadie más de su equipo falta
-Permiso · Pablo Nieto, dom 10 ene de 16:00 a 18:00 · Cita médica, Cae en fin de semana y no tiene turno puesto, Ver o rechazar
-Permiso · Pablo Nieto
-dom 10 ene de 16:00 a 18:00 · Cita médica
-Cae en fin de semana y no tiene turno puesto
-Ver o rechazar
-Aprobar Permiso · Pablo Nieto
-Vacaciones · Ana Solís. Del lun 18 ene al vie 22 ene (5 días) · Viaje familiar · Nadie más de su equipo falta · Por ley le tocan 14 días al año · No lleva ninguno registrado desde su aniversario
-Vacaciones · Ana Solís, Del lun 18 ene al vie 22 ene (5 días) · Viaje familiar, Ver o rechazar
-Vacaciones · Ana Solís
-Del lun 18 ene al vie 22 ene (5 días) · Viaje familiar
-Ver o rechazar
-Aprobar Vacaciones · Ana Solís
-Accesos rápidos
-Editar
-Cotizar
-Cotizar
-Pedir viático
-Pedir viático
-Pedir herramienta
-Pedir herramienta
-Pedir material
-Pedir material
-Tu equipo en el mapa
-Ver a todos
-Mapa del equipo: 3 en jornada
-3 en jornada · tu equipo, 3, sin atrasos
-3 en jornada · tu equipo
-3
-sin atrasos
-Tu día
-Tu meta de hoy
-0 de 1 actividad hecha
-0 %
-En jornada desde 23:35
-GPS activo
-16 min
-hoy
-Comida
-Comida
-Terminar jornada
-Tu lugar, Sin lugar aún
-Tu lugar
-Sin lugar aún
-Semana
-Mes
-Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
+Mía
+Equipo
+Comidas
+Horarios
+Guardias
+Festivos
+Trayectoria
+Ver otro día
+Nadie en tu equipo
+No hay personas a tu cargo para hoy, miércoles 30 de diciembre.
+Ver mi asistencia

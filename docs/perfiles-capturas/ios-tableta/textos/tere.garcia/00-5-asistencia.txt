@@ -18,9 +18,9 @@ Guardias
 Festivos
 Trayectoria
 Ver otro día
-Con entrada, 9
-9, con entrada
-9
+Con entrada, 10
+10, con entrada
+10
 con entrada
 Sin entrada, 0
 0, sin entrada
@@ -30,49 +30,55 @@ En comida, 0
 0, en comida
 0
 en comida
+10 personas checaron fuera de sitio
 En jornada
-Ana Solís, Entrada 22:59 · Fuera de sitio · 8.4 km, 15 min
+Ana Solís, Entrada 05:30 · Fuera de sitio · 8.4 km, 20 min
 AS
 Ana Solís
-Entrada 22:59 · Fuera de sitio · 8.4 km
-15 min
-Diego Santillán, Entrada 22:59 · Fuera de sitio · 8.4 km, 15 min
+Entrada 05:30 · Fuera de sitio · 8.4 km
+20 min
+Diego Santillán, Entrada 05:30 · Fuera de sitio · 8.4 km, 20 min
 DS
 Diego Santillán
-Entrada 22:59 · Fuera de sitio · 8.4 km
-15 min
-Elena Castro, Entrada 22:59 · Fuera de sitio · 8.4 km, 15 min
+Entrada 05:30 · Fuera de sitio · 8.4 km
+20 min
+Elena Castro, Entrada 05:30 · Fuera de sitio · 8.4 km, 20 min
 EC
 Elena Castro
-Entrada 22:59 · Fuera de sitio · 8.4 km
-15 min
-Fernando Lara, Entrada 22:59 · Fuera de sitio · 8.4 km, 15 min
+Entrada 05:30 · Fuera de sitio · 8.4 km
+20 min
+Fernando Lara, Entrada 05:30 · Fuera de sitio · 8.4 km, 20 min
 FL
 Fernando Lara
-Entrada 22:59 · Fuera de sitio · 8.4 km
-15 min
-Hugo Paredes, Entrada 22:59 · Fuera de sitio · 8.4 km, 15 min
+Entrada 05:30 · Fuera de sitio · 8.4 km
+20 min
+Hugo Paredes, Entrada 05:30 · Fuera de sitio · 8.4 km, 20 min
 HP
 Hugo Paredes
-Entrada 22:59 · Fuera de sitio · 8.4 km
-15 min
-Jorge Luna, Entrada 22:59 · Fuera de sitio · 8.4 km, 15 min
+Entrada 05:30 · Fuera de sitio · 8.4 km
+20 min
+Irene Montes, Entrada 05:30 · Fuera de sitio · 8.4 km, 20 min
+IM
+Irene Montes
+Entrada 05:30 · Fuera de sitio · 8.4 km
+20 min
+Jorge Luna, Entrada 05:30 · Fuera de sitio · 8.4 km, 20 min
 JL
 Jorge Luna
-Entrada 22:59 · Fuera de sitio · 8.4 km
-15 min
-Marco Ruiz, Entrada 22:59 · Fuera de sitio · 8.4 km, 15 min
+Entrada 05:30 · Fuera de sitio · 8.4 km
+20 min
+Marco Ruiz, Entrada 05:30 · Fuera de sitio · 8.4 km, 20 min
 MR
 Marco Ruiz
-Entrada 22:59 · Fuera de sitio · 8.4 km
-15 min
-Pablo Nieto, Entrada 22:59 · Fuera de sitio · 8.4 km, 15 min
+Entrada 05:30 · Fuera de sitio · 8.4 km
+20 min
+Pablo Nieto, Entrada 05:30 · Fuera de sitio · 8.4 km, 20 min
 PN
 Pablo Nieto
-Entrada 22:59 · Fuera de sitio · 8.4 km
-15 min
-Sofía Vega, Entrada 22:59 · Fuera de sitio · 8.4 km, 15 min
+Entrada 05:30 · Fuera de sitio · 8.4 km
+20 min
+Sofía Vega, Entrada 05:30 · Fuera de sitio · 8.4 km, 20 min
 SV
 Sofía Vega
-Entrada 22:59 · Fuera de sitio · 8.4 km
-15 min
+Entrada 05:30 · Fuera de sitio · 8.4 km
+20 min

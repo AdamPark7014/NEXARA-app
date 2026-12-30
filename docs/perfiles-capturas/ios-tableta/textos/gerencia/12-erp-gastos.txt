@@ -34,12 +34,12 @@ Rechazados, 0
 Rechazados
 0
 Todos los gastos
-Papelería, $850.00, Aprobado, 29 dic
-Papelería, Otro · Elena Castro, $850.00, 29 dic, Estado: Aprobado
+Papelería, $850.00, Aprobado, 30 dic
+Papelería, Papelería · Elena Castro, $850.00, 30 dic, Estado: Aprobado
 Papelería
-Otro · Elena Castro
+Papelería · Elena Castro
 $850.00
-29 dic
+30 dic
 Aprobado
 Gasto
 Cerrar
@@ -47,13 +47,13 @@ Papelería
 $850.00
 Aprobado
 Fecha del gasto
-29 dic
+30 dic
 Categoría
-Otro
+Papelería
 De quién
 Elena Castro
-Folio contable
-GAS-1-2026-12-29
+Referencia
+GAS-1-2026-12-30
 Comprobante
 Comprobante del gasto
 Al marcarlo, queda registrado en contabilidad con su folio.
@@ -65,6 +65,9 @@ Elegir de fotos
 Elegir de fotos
 Adjuntar archivo (PDF o imagen)
 Adjuntar archivo (PDF o imagen)
+Quién cambió qué, Cambios, notas y lo que Nexara hace sola.
+Quién cambió qué
+Cambios, notas y lo que Nexara hace sola.
 Regresar la decisión
 Eliminar gasto
 Marcar pagado

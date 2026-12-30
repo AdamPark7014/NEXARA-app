@@ -3,12 +3,12 @@ Tu salida
 Cancelar
 Buscando ubicación…
 Buscando ubicación…
-Entrada, 23:29
+Entrada, 05:18
 Entrada
-23:29
-Salida, 00:15
+05:18
+Salida, 06:03
 Salida
-00:15
+06:03
 Trabajadas, 0:45 h
 Trabajadas
 0:45 h

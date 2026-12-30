@@ -7,8 +7,8 @@ Cambiar a tema oscuro
 Notificaciones
 Mi perfil
 EC
-Martes 29 de diciembre
-Buenas noches, Elena
+Miércoles 30 de diciembre
+Buenos días, Elena
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
 Proyectos
@@ -26,6 +26,15 @@ Operativo, Tareas internas, traslados y lo administrativo
 Operativo
 Tareas internas, traslados y lo administrativo
 Módulos
+Facturación
+Facturación
+Emitidas y por emitir
+Viáticos
+Viáticos
+Dinero para salir
+Gastos
+Gastos
+Gastos de campo
 Actividades
 Actividades
 Qué hace cada quien
@@ -59,38 +68,3 @@ Estado y préstamos
 Reuniones
 Reuniones
 Internas y con clientes
-Gastos
-Gastos
-Gastos de campo
-Viáticos
-Viáticos
-Dinero para salir
-Facturación
-Facturación
-Emitidas y por emitir
-Ahora · En curso, Conciliar gastos de la semana, llevas 1 minuto, Evidencia 1 de 4, En tiempo
-Ahora · 1 min · en tiempo, Conciliar gastos de la semana, Entrega mié 30 dic 02:29
-Ahora · 1 min · en tiempo
-Conciliar gastos de la semana
-Entrega mié 30 dic 02:29
-Más acciones de la actividad
-Evidencia: 1 de 4 pasos
-Sigue: Evidencia de lo que hiciste
-Adjuntar evidencia
-Adjuntar evidencia
-Pausar
-Pausar
-Accesos rápidos
-Editar
-Facturar
-Facturar
-Revisar viáticos
-Revisar viáticos
-Registrar gasto
-Registrar gasto
-Pedir viático
-Pedir viático
-Tu día
-Tu meta de hoy
-0 de 1 actividad hecha
-0 %
