@@ -522,8 +522,11 @@ a.tituloFila:hover {
   background: var(--ui-surface-2);
 }
 
-.porCompletarCabeza {
+summary.porCompletarCabeza {
   cursor: pointer;
+}
+
+.porCompletarCabeza {
   list-style: none;
   min-height: 32px;
   display: flex;
@@ -552,7 +555,7 @@ a.tituloFila:hover {
   font-weight: 600;
 }
 
-.porCompletarTitulo::before {
+summary .porCompletarTitulo::before {
   content: "";
   width: 7px;
   height: 7px;

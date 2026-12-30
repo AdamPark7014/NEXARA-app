@@ -84,22 +84,26 @@ export default function CompletarFicha({ proyecto: p, token, personas, ocupado, 
   const extras = pendientesDeAhora(c).filter((f) => !CAMPOS.some(([clave]) => clave === f.clave));
   if (c.listoOk && c.fichaOk && c.planOk) return null;
   const titulo = !c.fichaOk ? "Primero completa la ficha" : !c.planOk ? "Al plan le falta" : "Para entregar falta";
+  // Con la ficha o el plan a medias, la lista es lo que toca: va siempre a la vista. Plegarla solo tiene caso al cierre.
+  const plegable = c.fichaOk && c.planOk;
+  const Marco = plegable ? "details" : "section";
+  const Cabeza = plegable ? "summary" : "div";
   return <div ref={marco} className={styles.pila}>
     {/* Con ficha y plan completos solo falta lo del cierre: a media obra eso va plegado, en un renglón. */}
-    <details className={styles.porCompletar} open={!c.fichaOk || !c.planOk || undefined}>
-      <summary className={styles.porCompletarCabeza}>
+    <Marco className={styles.porCompletar} aria-label={plegable ? undefined : titulo}>
+      <Cabeza className={styles.porCompletarCabeza}>
         <span className={styles.porCompletarTitulo}>{titulo}{extras.length ? <span className={styles.porCompletarCuenta}>{extras.length === 1 ? "1 cosa" : `${extras.length} cosas`}</span> : null}</span>
         <ol aria-label="Completitud del proyecto" className={styles.niveles}>
           {NIVELES.map(([clave, nombre, campo]) => <li key={clave} data-ok={c[campo] ? "true" : undefined} aria-current={c.nivel === clave ? "step" : undefined}>{nombre}</li>)}
         </ol>
-      </summary>
+      </Cabeza>
       {extras.length ? <ul className={styles.porCompletarLista}>
         {extras.map((f) => <li key={f.clave}>
           <span className={styles.porCompletarTexto}><strong>{f.etiqueta}</strong><span>{f.ayuda}</span></span>
           <LinkButton onClick={() => irA?.(pestanaDe(f.clave))}>Completar</LinkButton>
         </li>)}
       </ul> : null}
-    </details>
+    </Marco>
     {!c.fichaOk ? <RecordSection title={`Para que este proyecto cuente le faltan ${n} datos`} subtitle={CAMPOS.filter(([clave]) => pendientes.has(clave)).map(([, etiqueta]) => etiqueta).join(", ")}>
       <form className={styles.pila} onSubmit={(e) => { e.preventDefault(); void enviar(); }}>
         <Field label="Nombre descriptivo" hint="Di qué se hace y dónde."><Input id="cf-nombre" value={f.title} onChange={(e) => cambiar("title", e.target.value)} /></Field>

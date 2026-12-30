@@ -21,6 +21,15 @@ describe("pendientes de ahora", () => {
 });
 
 describe("completar ficha en el proyecto", () => {
+  it("con el plan a medias la lista va fija; al cierre se puede plegar", () => {
+    const p = props();
+    const con = (planOk: boolean) => ({ ...p, proyecto: { ...p.proyecto, resumen: { completitud: { fichaOk: true, planOk, listoOk: false, nivel: "FICHA", faltantes: [{ clave: planOk ? "acta" : "actividad", etiqueta: "X", ayuda: "Y" }] } } } as unknown as SeccionProps["proyecto"] });
+    const { rerender } = render(<CompletarFicha {...con(false)} />);
+    expect(screen.getByRole("region", { name: "Al plan le falta" }).tagName).toBe("SECTION");
+    rerender(<CompletarFicha {...con(true)} />);
+    expect(screen.getByText("Para entregar falta").closest("details")).not.toHaveAttribute("open");
+  });
+
   it("enfoca el primer faltante con completar=1 y guarda lo editado sin reenviar al responsable", async () => {
     window.history.replaceState({}, "", "/erp/proyectos/4?completar=1");
     const user = userEvent.setup();
