@@ -116,6 +116,8 @@ object NxDarkNeutros {
     val Fondo = NxMaqueta.Oscuro.Fondo
     val Superficie = NxMaqueta.Oscuro.Tarjeta
     val Elevada = NxMaqueta.Oscuro.Tarjeta2
+    /** El fondo de las hojas: más oscuro que la tarjeta, que así resalta dentro de ellas. */
+    val Hoja = Color(0xFF0C1015)
     val Borde = NxMaqueta.Oscuro.Filo
     val BordeSutil = NxMaqueta.Oscuro.FiloSutil
     val BordeFuerte = NxMaqueta.Oscuro.Filo2

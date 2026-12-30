@@ -636,9 +636,9 @@ private const val TopeDeHoja = 0.94f
 /** Las esquinas de la hoja, las mismas de iPhone (`NxRadius.l`). */
 internal val NxFormaHoja = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
 
-/** El fondo de toda hoja: el de la pantalla en claro y un peldaño sobre la tarjeta en oscuro (iOS `NxColors.elevada`). */
+/** El fondo de toda hoja: el de la pantalla en claro; en oscuro, entre el fondo y la tarjeta, para que campos y grupos resalten (iOS `NxColors.elevada`). */
 @Composable
-fun nxColorDeHoja(): androidx.compose.ui.graphics.Color = if (NxTheme.colors.isDark) NxColors.Sunken else NxColors.Surface
+fun nxColorDeHoja(): androidx.compose.ui.graphics.Color = if (NxTheme.colors.isDark) NxDarkNeutros.Hoja else NxColors.Surface
 
 /** El asa corta de iPhone, sin los 44 dp de aire de la de Material. */
 @Composable

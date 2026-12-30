@@ -160,7 +160,7 @@ fun NxPrimaryButton(
             // Deshabilitado legible: gris sobre gris con contraste AA, no verde pálido con letra blanca.
             disabledContainerColor = NxColors.Border,
             // En oscuro el gris de apoyo sobre el gris del botón da 4.36:1: se sube a fg-2 para llegar a AA (4.5:1).
-            disabledContentColor = NxColors.Fg2,
+            disabledContentColor = NxColors.Muted,
         ),
         contentPadding = if (compacto) PaddingValues(horizontal = 16.dp, vertical = 6.dp) else PaddingValues(horizontal = 20.dp, vertical = 12.dp),
     ) {
@@ -197,7 +197,7 @@ fun NxSecondaryButton(
             contentColor = contentColor,
             disabledContainerColor = NxColors.Sunken,
             // En oscuro el gris de apoyo sobre el gris del botón da 4.36:1: se sube a fg-2 para llegar a AA (4.5:1).
-            disabledContentColor = NxColors.Fg2,
+            disabledContentColor = NxColors.Muted,
         ),
         contentPadding = if (compacto) PaddingValues(horizontal = 16.dp, vertical = 6.dp) else PaddingValues(horizontal = 18.dp, vertical = 12.dp),
     ) {

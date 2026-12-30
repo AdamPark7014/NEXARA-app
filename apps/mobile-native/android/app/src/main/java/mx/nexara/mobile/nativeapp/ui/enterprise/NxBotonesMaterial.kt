@@ -58,7 +58,7 @@ fun OutlinedButton(
     shape: Shape = NxShapes.Boton,
     colors: ButtonColors = ButtonDefaults.outlinedButtonColors(
         contentColor = NxColors.BrandDark,
-        disabledContentColor = NxColors.Fg2,
+        disabledContentColor = NxColors.Muted,
     ),
     elevation: ButtonElevation? = null,
     border: BorderStroke? = null,
@@ -93,7 +93,7 @@ fun TextButton(
     shape: Shape = NxShapes.Boton,
     colors: ButtonColors = ButtonDefaults.textButtonColors(
         contentColor = NxTheme.colors.brandText,
-        disabledContentColor = NxColors.Fg2,
+        disabledContentColor = NxColors.Muted,
     ),
     elevation: ButtonElevation? = null,
     border: BorderStroke? = null,
@@ -121,5 +121,5 @@ internal fun nxColoresPrincipal(): ButtonColors = ButtonDefaults.buttonColors(
     containerColor = NxColors.Slate,
     contentColor = NxColors.Card,
     disabledContainerColor = NxColors.Border,
-    disabledContentColor = NxColors.Fg2,
+    disabledContentColor = NxColors.Muted,
 )

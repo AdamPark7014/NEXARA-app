@@ -231,13 +231,13 @@ struct NxSheet<Content: View>: View {
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(NxRadius.l)
         .presentationBackground(NxColors.elevada)
-        // En oscuro la hoja (#1A222C) y lo que queda detrás se separaban solo 1.2:1: un filo la despega.
+        // En oscuro la hoja y lo que queda detrás casi no se separan: un hilo la despega.
         .overlay {
             UnevenRoundedRectangle(
                 topLeadingRadius: NxRadius.l, bottomLeadingRadius: 0,
                 bottomTrailingRadius: 0, topTrailingRadius: NxRadius.l, style: .continuous
             )
-            .strokeBorder(acoplada ? Color.clear : NxColors.filoDeElevacion, lineWidth: 1)
+            .strokeBorder(acoplada ? Color.clear : NxColors.filoDeHoja, lineWidth: 1)
             .ignoresSafeArea()
             .allowsHitTesting(false)
             .accessibilityHidden(true)

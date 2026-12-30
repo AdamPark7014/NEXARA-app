@@ -73,7 +73,7 @@ enum NxColors {
     // del fondo con su filo de 1 px (`line`), no con un gris más claro.
     private static let oscuroFondo = rgb(0x07090C)
     private static let oscuroTarjeta = rgb(0x10141A)
-    private static let oscuroElevada = rgb(0x161B23)
+    private static let oscuroHoja = rgb(0x0C1015)
     private static let claroFondo = rgb(0xF3F4F6)
     /// Fondo de TODAS las pantallas (`--ui-bg` de Core).
     static let surface = dyn(claroFondo, oscuroFondo)
@@ -88,9 +88,10 @@ enum NxColors {
     }
     /// Tarjetas (`--ui-surface`).
     static let card = dyn(NxTokens.Light.surface, oscuroTarjeta)
-    /// Lo que flota sobre la pantalla (hojas): en claro es el fondo; en oscuro, un peldaño por encima de la tarjeta
-    /// (con el fondo de la pantalla la hoja no se distinguía: 1.03:1).
-    static let elevada = dyn(claroFondo, oscuroElevada)
+    /// Lo que flota sobre la pantalla (hojas): en claro es el fondo; en oscuro, un punto sobre el fondo y por debajo de la
+    /// tarjeta. Más clara que la tarjeta, los campos y grupos de la hoja se veían hundidos; de la pantalla la separan el
+    /// velo y `filoDeHoja`.
+    static let elevada = dyn(claroFondo, oscuroHoja)
     /// Superficie hundida (pista de progreso, campo de solo lectura).
     static let sunken = dyn(rgb(0xF5F6F8), rgb(0x0B0E13))
     /// Borde por omisión de tarjeta, campo y botón secundario.
@@ -107,6 +108,8 @@ enum NxColors {
     /// Filo de lo que debe despegarse del fondo en OSCURO (héroe de Inicio, hoja, tarjeta oscura): superficies de 1.1:1
     /// entre sí no se separan; el filo `#5F6E85` da 3.1 a 3.7:1 contra ellas (WCAG 1.4.11). En claro no se dibuja.
     static let filoDeElevacion = dyn(Color.clear, rgb(0x5F6E85))
+    /// El filo de una hoja en oscuro: un hilo claro y neutro. El gris azulado de arriba se leía como un marco en los costados.
+    static let filoDeHoja = dyn(Color.clear, Color.white.opacity(0.14))
     /// Rojo de la insignia con número (blanco encima): el mismo #dc2626 en claro y en oscuro (4.8:1; el rojo
     /// claro del oscuro, #ef4444, daba 3.8:1).
     static let insignia = rgb(0xDC2626)

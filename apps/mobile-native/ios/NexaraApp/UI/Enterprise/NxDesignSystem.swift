@@ -461,7 +461,7 @@ private struct NxPrimaryButtonBody: View {
         configuration.label
             .font(NxType.labelLarge)
             .lineLimit(1)
-            .foregroundStyle(isEnabled ? (tint == nil ? NxColors.primarioTexto : Color.white) : NxColors.fg2)
+            .foregroundStyle(isEnabled ? (tint == nil ? NxColors.primarioTexto : Color.white) : NxColors.muted)
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
             .frame(maxWidth: fullWidth ? NxMetrics.botonAnchoMaximo : nil, minHeight: NxMetrics.primaryButtonHeight)
