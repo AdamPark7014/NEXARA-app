@@ -125,6 +125,7 @@ export default function ModulosDePreguntas({ preguntas, deQuien, ocupado, titulo
               <div className={s.otra}>
                 <Input
                   autoFocus={otra === clave}
+                  autoComplete="off"
                   value={q.opciones.includes(dicha) ? "" : dicha}
                   maxLength={300}
                   disabled={ocupado}

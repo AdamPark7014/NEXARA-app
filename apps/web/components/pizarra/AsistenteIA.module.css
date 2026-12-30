@@ -704,8 +704,8 @@ textarea.instruccion {
 }
 
 .mensajeTexto {
-  font-size: var(--ui-fs-meta);
-  line-height: var(--ui-lh-meta);
+  font-size: var(--ui-fs-body);
+  line-height: var(--ui-lh-body);
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
