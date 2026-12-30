@@ -275,6 +275,12 @@ object ServiciosGestionRules {
     )
 
     /** «Av. Reforma 1520, Puebla · Ana · 222 123 4567». La ciudad y el estado que se llaman igual van una sola vez. */
+    /** La dirección para el mapa; sin calle, `null`: la pura ciudad no lleva a la tienda. */
+    fun paraMapa(s: ServicioSucursalFichaDto): String? {
+        val calle = s.direccion?.trim()?.ifEmpty { null } ?: return null
+        return listOfNotNull(calle, s.ciudad?.trim()?.ifEmpty { null }, s.estado?.trim()?.ifEmpty { null }).joinToString(", ")
+    }
+
     fun datos(s: ServicioSucursalFichaDto): String = listOf(
         listOf(s.direccion, s.ciudad, s.estado.takeIf { llano(it.orEmpty()).trim() != llano(s.ciudad.orEmpty()).trim() }).mapNotNull { it?.trim()?.ifEmpty { null } }.joinToString(", ").ifEmpty { "Sin dirección" },
         s.contactoNombre, s.contactoTelefono,

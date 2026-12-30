@@ -12,13 +12,15 @@ struct ClienteServicioView: View {
     private enum Seccion: String, CaseIterable { case tickets = "Tickets", sucursales = "Sucursales", viaticos = "Viáticos", datos = "Datos" }
 
     private enum Hoja: Identifiable {
-        case ticket, viatico, estancia, datos
+        case viatico, estancia, datos
+        /// Con la sucursal ya elegida si se levanta desde la suya.
+        case ticket(Int?)
         case sucursal(ServicioSucursalFicha?)
         case acceso(ServicioSucursalFicha?)
 
         var id: String {
             switch self {
-            case .ticket: return "ticket"
+            case .ticket(let s): return "ticket-\(s ?? 0)"
             case .viatico: return "viatico"
             case .estancia: return "estancia"
             case .datos: return "datos"
@@ -78,7 +80,7 @@ struct ClienteServicioView: View {
 
     private var nueva: Hoja {
         switch seccion {
-        case .tickets: return .ticket
+        case .tickets: return .ticket(nil)
         case .sucursales: return .sucursal(nil)
         case .viaticos, .datos: return .viatico
         }
@@ -95,8 +97,8 @@ struct ClienteServicioView: View {
     @ViewBuilder
     private func hojaAbierta(_ h: Hoja) -> some View {
         switch h {
-        case .ticket:
-            NuevoTicketDeServicioView(clienteFijo: clienteId, nombreDelFijo: cliente?.nombre, personas: personas) { id in
+        case .ticket(let s):
+            NuevoTicketDeServicioView(clienteFijo: clienteId, nombreDelFijo: cliente?.nombre, sucursalInicial: s, personas: personas) { id in
                 ticketNuevo = id
                 recargar()
             }
@@ -106,7 +108,8 @@ struct ClienteServicioView: View {
         case .sucursal(let s): 
             SucursalDeServicioForm(
                 clienteId: clienteId, existente: s,
-                onAcceso: s != nil && cliente?.administraAccesos == true ? { hoja = .acceso(s) } : nil, onHecho: guardado
+                onAcceso: s != nil && cliente?.administraAccesos == true ? { hoja = .acceso(s) } : nil,
+                onTicket: s != nil && cliente?.archivadoEn == nil ? { hoja = .ticket(s?.id) } : nil, onHecho: guardado
             )
         case .acceso(let s):
             let acceso = s == nil ? cliente?.acceso : s?.acceso
@@ -152,8 +155,7 @@ struct ClienteServicioView: View {
         }
     }
 
-    @ViewBuilder
-    private func contenido(_ c: ServicioClienteFicha) -> some View {
+    private func encabezado(_ c: ServicioClienteFicha) -> some View {
         HStack(alignment: .top, spacing: NxSpacing.s) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(c.nombre ?? "Cliente").font(NxType.titleLarge).foregroundStyle(NxColors.fg)
@@ -164,6 +166,12 @@ struct ClienteServicioView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             if c.archivadoEn != nil { NxStatusChip(text: "Archivado", tone: .neutral).fixedSize() }
         }
+    }
+
+    @ViewBuilder
+    private func contenido(_ c: ServicioClienteFicha) -> some View {
+        // Al buscar una sucursal el nombre se quita, como el título de iPhone: con el teclado abierto caben más.
+        if seccion != .sucursales || buscaSucursal.isEmpty { encabezado(c) }
         if let hecho { Text(hecho).font(NxType.bodyMedium).foregroundStyle(NxColors.successText) }
         if let aviso { MoreAvisoDesactualizado(mensaje: aviso) { self.aviso = nil } }
         NxEncabezadoDeModulo(
@@ -219,7 +227,7 @@ struct ClienteServicioView: View {
                 actionLabel: "Ver todas", onAction: { buscaSucursal = "" }
             )
         } else {
-            NxAgrupada(pie: c.administraAccesos == true ? "Toca una sucursal para corregirla o darle acceso al portal." : "Toca una sucursal para corregirla.") {
+            NxAgrupada(pie: c.administraAccesos == true ? "Toca una sucursal para levantar un ticket, llamar, corregirla o darle acceso al portal." : "Toca una sucursal para levantar un ticket, llamar o corregirla.") {
                 ForEach(Array(halladas.prefix(topeSucursales).enumerated()), id: \.element.id) { i, s in
                     if i > 0 { NxAgrupadaDivisor() }
                     NxFila(

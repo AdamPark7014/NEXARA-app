@@ -98,6 +98,8 @@ fun ServiciosScreen(vm: ServiciosViewModel = viewModel()) {
     var clienteId by rememberSaveable { mutableStateOf<Long?>(null) }
     /** Alta abierta: «ticket» o «cliente». */
     var alta by rememberSaveable { mutableStateOf<String?>(null) }
+    /** La sucursal desde la que se levanta el ticket. */
+    var sucursalAlta by rememberSaveable { mutableStateOf<Long?>(null) }
 
     // El ticket se abre como pantalla dentro del módulo, igual que en iPhone; al volver, la lista sigue donde estaba.
     val pantallas = rememberSaveableStateHolder()
@@ -122,7 +124,7 @@ fun ServiciosScreen(vm: ServiciosViewModel = viewModel()) {
                     avisoDePersonas = if (state.personasNoCargaron) ({ NxAvisoDeApoyo(listOf("las personas"), vm::cargarPersonas) }) else null,
                     onVolver = { clienteId = null; vm.refrescar() },
                     onAbrirTicket = vm::abrir,
-                    onNuevoTicket = { vm.limpiarAlta(); alta = "ticket" },
+                    onNuevoTicket = { sucursal -> vm.limpiarAlta(); sucursalAlta = sucursal; alta = "ticket" },
                     version = state.ticket?.estado.orEmpty() + state.guardando,
                 )
             }
@@ -145,6 +147,7 @@ fun ServiciosScreen(vm: ServiciosViewModel = viewModel()) {
         "ticket" -> HojaTicketNuevo(
             clientes = state.clientes,
             clienteFijo = clienteId,
+            sucursalInicial = sucursalAlta.takeIf { clienteId != null },
             personas = state.personas,
             sucursalesDe = vm::sucursalesDe,
             ocupado = state.guardando,

@@ -320,6 +320,12 @@ enum ServiciosGestionRules {
         )
     }
 
+    /// La dirección para el mapa; sin calle, `nil`: la pura ciudad no lleva a la tienda.
+    static func paraMapa(_ s: ServicioSucursalFicha) -> String? {
+        guard let calle = s.direccion?.nilSiVacio else { return nil }
+        return [calle, s.ciudad?.nilSiVacio, s.estado?.nilSiVacio].compactMap { $0 }.joined(separator: ", ")
+    }
+
     /// «Av. Reforma 1520, Puebla · Ana · 222 123 4567». La ciudad y el estado que se llaman igual van una sola vez.
     static func datos(_ s: ServicioSucursalFicha) -> String {
         let estado: String? = llano(s.estado ?? "") == llano(s.ciudad ?? "") ? nil : s.estado

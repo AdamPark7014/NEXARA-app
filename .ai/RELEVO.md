@@ -5,6 +5,11 @@
 
 
 
+- **2026-12-30 21:50 UTC · claude-code · hilo «Sucursales de Venteks»: la sucursal en las apps sirve en campo.** SIN DESPLEGAR. Sin migraciones.
+  - Al tocar una sucursal salen arriba Llamar, WhatsApp y Cómo llegar (solo con el dato; piezas comunes `ContactoBarra` y `NxContactoAcciones`) y «Levantar ticket aquí», con la sucursal ya elegida. No se ofrece si está sin servicio o el cliente está archivado. La hoja se titula «Sucursal».
+  - Al buscar una sucursal se quita el nombre del cliente para que quepan más con el teclado abierto.
+  - Verificado: SIN COMPILAR y SIN VER en pantalla; pruebas nuevas de `paraMapa` sin correr (la laptop tenía 1.3 GB de RAM libre). Lo compila la CI.
+  - Plataformas: Web pendiente (llamar y levantar desde la sucursal) · API no aplica · Android e iOS hechos, falta compilar.
 - **2026-12-30 21:15 UTC · claude-code · hilo «Buscar mejoras» · DESPLEGADO 13c3fdc36: plataforma completa (API y web).** OK de Adam a las 21:12 UTC (tarjeta «Sí, publicar», para esa versión).
   - Producción pasó de `5aab91ee` a `13c3fdc36`, con `deploy/publicar.sh --imagenes ghcr.io/adampark7014 --migraciones … --docker 97b4dab4…`. Primera publicación con imágenes armadas en GitHub (corrida 52813418067), sin compilar en el servidor: 1 min 11 s, sin corte, 0 errores en 5 minutos.
   - Migraciones corridas: `20261228010000_chat_miembros_retirados`, `20261228060000_chat_stickers`, `20261230050000_ia_interpretaciones`. Las tres solo crean tablas. **NO incluye** lo que main tiene después de `13c3fdc36` (bloque 18 y su migración `20261230172000_gasto_datos_del_pago`).
@@ -15,7 +20,7 @@
   - Las apps siguen en 1.5.9: el arreglo de las salas con cliente y «Pagar» de Lizeth les llegan con la versión nueva.
   - Web: desplegado · API: desplegado · Android e iOS: sin publicar (van por tiendas, con otro OK).
 
-- **2026-12-30 21:50 UTC · claude-code · hilo «Sucursales de Venteks»: confirmaciones sobre cajones, foco y ficha del cliente.** SIN DESPLEGAR. Sin migraciones.
+- **2026-12-30 21:28 UTC · claude-code · hilo «Sucursales de Venteks»: confirmaciones sobre cajones, foco y ficha del cliente.** SIN DESPLEGAR. Sin migraciones.
   - `components/ui/Capa.tsx` y `Cajon.tsx`: lo que se abre desde un cajón sale encima de él (en Mesa de clientes y Textos del asistente quedaba detrás o con un parche) y Esc cierra solo lo de encima. Un campo con `autoFocus` conserva el foco al abrir, y al cerrar el foco vuelve al botón que abrió. Subtítulo de los cajones a 13 px.
   - `erp/servicios/[id]`: la sección va en la dirección (`?ver=sucursales`), así que volver o recargar abre la misma; el encabezado ya no dice «Sin acceso al portal»; la tarjeta de acceso tiene su margen; «Número» en vez de «Clave».
   - Ticket: con más de 10 sucursales el campo dice «Busca por número o nombre». Apps: «Número» en vez de «Clave» y el ticket dice para qué cliente es.

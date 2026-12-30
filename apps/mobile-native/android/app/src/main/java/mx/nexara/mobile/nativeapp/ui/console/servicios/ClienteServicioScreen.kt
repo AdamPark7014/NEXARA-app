@@ -67,7 +67,8 @@ internal fun ClienteServicioScreen(
     avisoDePersonas: (@Composable () -> Unit)?,
     onVolver: () -> Unit,
     onAbrirTicket: (Long) -> Unit,
-    onNuevoTicket: () -> Unit,
+    /** Con la sucursal ya elegida si se levanta desde la suya. */
+    onNuevoTicket: (Long?) -> Unit,
     /** Cambia cuando un ticket se movió desde su hoja: la lista del cliente se vuelve a leer. */
     version: String,
     /** Contraseñas del cliente, al final de «Datos». */
@@ -80,6 +81,7 @@ internal fun ClienteServicioScreen(
     var hoja by rememberSaveable { mutableStateOf<String?>(null) }
     /** La sucursal que se corrige o a la que se le da acceso. */
     var sucursalId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var buscaSucursal by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(clienteId, version) { vm.abrir(clienteId) }
     val c = state.cliente?.takeIf { it.id == clienteId }
     fun abrirHoja(cual: String, sucursal: Long? = null) {
@@ -94,7 +96,7 @@ internal fun ClienteServicioScreen(
             IconButton(
                 onClick = {
                     when (seccion) {
-                        SeccionCliente.TICKETS -> onNuevoTicket()
+                        SeccionCliente.TICKETS -> onNuevoTicket(null)
                         SeccionCliente.SUCURSALES -> abrirHoja("sucursal")
                         else -> abrirHoja("viatico")
                     }
@@ -119,7 +121,8 @@ internal fun ClienteServicioScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item(key = "volver") {
+            // Al buscar una sucursal el nombre se quita: con el teclado abierto caben más.
+            if (seccion != SeccionCliente.SUCURSALES || buscaSucursal.isEmpty()) item(key = "volver") {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(c?.nombre ?: "Cliente", style = MaterialTheme.typography.titleLarge, color = NxColors.Slate)
@@ -170,12 +173,12 @@ internal fun ClienteServicioScreen(
                     val ahora = Instant.now()
                     val lista = ServiciosGestionRules.ordenarTerminados(ServiciosRules.ordenar(state.tickets.orEmpty()))
                     if (state.tickets != null && lista.isEmpty()) item(key = "sin-tickets") {
-                        NxEmptyState(title = "Sin tickets", subtitle = "Aquí queda cada servicio que pide este cliente.", actionLabel = "Nuevo ticket".takeIf { c.archivadoEn == null }, onAction = onNuevoTicket, icon = IconosModulo.Servicios)
+                        NxEmptyState(title = "Sin tickets", subtitle = "Aquí queda cada servicio que pide este cliente.", actionLabel = "Nuevo ticket".takeIf { c.archivadoEn == null }, onAction = { onNuevoTicket(null) }, icon = IconosModulo.Servicios)
                     }
                     items(lista, key = { "t-${it.id}" }) { t -> TarjetaDeTicket(t, ahora, onOpen = { onAbrirTicket(t.id) }) }
                 }
                 SeccionCliente.SUCURSALES -> item(key = "sucursales") {
-                    Sucursales(c, onNueva = { abrirHoja("sucursal") }, onCorregir = { abrirHoja("sucursal", it) }, onAcceso = { abrirHoja("acceso", it) })
+                    Sucursales(c, buscaSucursal, { buscaSucursal = it }, onNueva = { abrirHoja("sucursal") }, onCorregir = { abrirHoja("sucursal", it) }, onAcceso = { abrirHoja("acceso", it) })
                 }
                 SeccionCliente.VIATICOS -> item(key = "viaticos") {
                     Viaticos(state, onPedir = { abrirHoja("viatico") }.takeIf { c.archivadoEn == null }, onEstancia = { abrirHoja("estancia") })
@@ -196,6 +199,7 @@ internal fun ClienteServicioScreen(
         "sucursal" -> HojaSucursal(
             sucursal, state.ocupado, state.errorHoja, cerrar,
             onAcceso = sucursal?.id?.takeIf { c.administraAccesos }?.let { id -> { abrirHoja("acceso", id) } },
+            onTicket = sucursal?.id?.takeIf { c.archivadoEn == null }?.let { id -> { cerrar(); onNuevoTicket(id) } },
         ) { vm.sucursal(sucursal?.id, it, cerrar) }
         "viatico" -> HojaViatico(personas, state.ocupado, state.errorHoja, cerrar) { quien, categoria, monto, motivo, actividadId ->
             vm.viatico(quien, categoria, monto, motivo, actividadId, cerrar)
@@ -218,24 +222,30 @@ internal fun ClienteServicioScreen(
 }
 
 @Composable
-private fun Sucursales(c: ServicioClienteFichaDto, onNueva: () -> Unit, onCorregir: (Long) -> Unit, onAcceso: (Long) -> Unit) {
+private fun Sucursales(
+    c: ServicioClienteFichaDto,
+    consulta: String,
+    onConsulta: (String) -> Unit,
+    onNueva: () -> Unit,
+    onCorregir: (Long) -> Unit,
+    onAcceso: (Long) -> Unit,
+) {
     val lista = c.sucursales.orEmpty()
     val ahora = remember(c) { Instant.now() }
     if (lista.isEmpty()) {
         NxEmptyState(title = "Sin sucursales", subtitle = "Con su dirección, el técnico llega sin preguntar.", actionLabel = "Nueva sucursal".takeIf { c.archivadoEn == null }, onAction = onNueva, icon = IconosModulo.Servicios)
         return
     }
-    var consulta by rememberSaveable { mutableStateOf("") }
     val halladas = remember(lista, consulta) { ServiciosGestionRules.buscarSucursales(lista, consulta) }
     var tope by remember(consulta) { mutableIntStateOf(ServiciosGestionRules.SUCURSALES_POR_TANDA) }
     val visibles = halladas.take(tope)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (ServiciosGestionRules.conBuscador(lista.size)) {
-            NxSearchField(value = consulta, onValueChange = { consulta = it }, placeholder = "Número o nombre")
+            NxSearchField(value = consulta, onValueChange = onConsulta, placeholder = "Número o nombre")
         }
         if (halladas.isEmpty()) {
-            NxEmptyState(title = "Ninguna sucursal coincide", subtitle = "Prueba con su número o parte del nombre.", actionLabel = "Ver todas", onAction = { consulta = "" }, icon = IconosModulo.Servicios)
-        } else NxGrupo(pie = if (c.administraAccesos) "Toca una sucursal para corregirla o darle acceso al portal." else "Toca una sucursal para corregirla.") {
+            NxEmptyState(title = "Ninguna sucursal coincide", subtitle = "Prueba con su número o parte del nombre.", actionLabel = "Ver todas", onAction = { onConsulta("") }, icon = IconosModulo.Servicios)
+        } else NxGrupo(pie = if (c.administraAccesos) "Toca una sucursal para levantar un ticket, llamar, corregirla o darle acceso al portal." else "Toca una sucursal para levantar un ticket, llamar o corregirla.") {
             visibles.forEachIndexed { i, s ->
                 NxFila(
                     principal = ServiciosGestionRules.nombre(s),

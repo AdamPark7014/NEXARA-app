@@ -186,6 +186,8 @@ struct NuevoTicketDeServicioView: View {
     var clientes: [ServiciosPanel.ClienteDelPanel] = []
     var clienteFijo: Int?
     var nombreDelFijo: String?
+    /// La sucursal desde la que se levanta: ya va elegida.
+    var sucursalInicial: Int?
     let personas: [ServicioPersona]
     let onCreado: (Int?) -> Void
 
@@ -232,6 +234,7 @@ struct NuevoTicketDeServicioView: View {
             ElegirOpcionDeServicio(etiqueta: "Prioridad", vacio: "Que la decida el sistema", opciones: ServiciosGestionRules.prioridades, elegida: $prioridad)
             ElegirPersonaDeServicio(etiqueta: "Quién lo atiende", vacio: "Sin asignar", personas: personas.filter { $0.atiende != false }, elegida: $atiendeId)
         }
+        .onAppear { if sucursalId == nil { sucursalId = sucursalInicial } }
         .task(id: cliente) { await cargarSucursales() }
     }
 
@@ -323,25 +326,41 @@ struct SucursalDeServicioForm: View {
     let existente: ServicioSucursalFicha?
     /// Abre el acceso al portal de esta sucursal; `nil` si es nueva o quien la ve no administra accesos.
     let onAcceso: (() -> Void)?
+    /// Levanta un ticket con esta sucursal ya elegida; `nil` si es nueva o no se puede.
+    let onTicket: (() -> Void)?
     let onHecho: (String) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @StateObject private var envio = EnvioDeHoja()
     @State private var f: ServicioSucursalBody
 
-    init(clienteId: Int, existente: ServicioSucursalFicha?, onAcceso: (() -> Void)?, onHecho: @escaping (String) -> Void) {
+    init(clienteId: Int, existente: ServicioSucursalFicha?, onAcceso: (() -> Void)?, onTicket: (() -> Void)?, onHecho: @escaping (String) -> Void) {
         self.clienteId = clienteId
         self.existente = existente
         self.onAcceso = onAcceso
+        self.onTicket = onTicket
         self.onHecho = onHecho
         _f = State(initialValue: existente.map(ServiciosGestionRules.sucursal) ?? ServicioSucursalBody())
     }
 
     var body: some View {
         HojaDeForma(
-            titulo: existente == nil ? "Nueva sucursal" : "Corregir sucursal", accion: existente == nil ? "Agregar" : "Guardar",
+            titulo: existente == nil ? "Nueva sucursal" : "Sucursal", accion: existente == nil ? "Agregar" : "Guardar",
             falta: f.nombre.nilSiVacio == nil ? "Escribe el nombre de la sucursal." : nil, envio: envio, onCerrar: { dismiss() }, onEnviar: guardar
         ) {
+            if let existente {
+                ContactoBarra(datos: ContactoDatos(telefono: existente.contactoTelefono, direccion: ServiciosGestionRules.paraMapa(existente)))
+                if let onTicket, existente.activa != false {
+                    // Con cambios sin guardar no abre: esta hoja se cierra y se perderían.
+                    let sinCambios = f == ServiciosGestionRules.sucursal(existente)
+                    NxFormGroup {
+                        NxFila(
+                            titulo: "Levantar ticket aquí", subtitulo: sinCambios ? nil : "Guarda primero los cambios.",
+                            chevron: sinCambios, onClick: sinCambios && !envio.ocupado ? onTicket : nil
+                        )
+                    }
+                }
+            }
             CampoDelineado(etiqueta: "Nombre", texto: $f.nombre, maxLargo: 160)
             CampoDelineado(etiqueta: "Número, como la llama el cliente (opcional)", texto: $f.clave, maxLargo: 40)
             CampoDelineado(etiqueta: "Dirección (opcional)", texto: $f.direccion, multilinea: true, maxLargo: 260)

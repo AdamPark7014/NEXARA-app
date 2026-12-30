@@ -44,6 +44,7 @@ import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.ui.console.activities.DatePickerField
 import mx.nexara.mobile.nativeapp.ui.console.activities.PickerField
 import mx.nexara.mobile.nativeapp.ui.console.asignar.CampoActividadDelGasto
+import mx.nexara.mobile.nativeapp.ui.console.util.NxContactoAcciones
 import mx.nexara.mobile.nativeapp.ui.enterprise.CampoQueAbre
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
@@ -216,6 +217,8 @@ internal fun CamposDeViatico(
 internal fun HojaTicketNuevo(
     clientes: List<ServicioClienteDePanelDto>,
     clienteFijo: Long?,
+    /** La sucursal desde la que se levanta: ya va elegida. */
+    sucursalInicial: Long? = null,
     personas: List<ServicioPersonaDto>,
     sucursalesDe: suspend (Long) -> List<ServicioSucursalFichaDto>,
     ocupado: Boolean,
@@ -224,7 +227,7 @@ internal fun HojaTicketNuevo(
     onEnviar: (ServicioTicketNuevoBody) -> Unit,
 ) {
     var clienteId by rememberSaveable { mutableStateOf(clienteFijo) }
-    var sucursalId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var sucursalId by rememberSaveable { mutableStateOf(sucursalInicial) }
     var titulo by rememberSaveable { mutableStateOf("") }
     var descripcion by rememberSaveable { mutableStateOf("") }
     var categoria by rememberSaveable { mutableStateOf<String?>(null) }
@@ -327,12 +330,14 @@ internal fun HojaSucursal(
     onCerrar: () -> Unit,
     /** Abre el acceso al portal de esta sucursal; `null` si es nueva o quien la ve no administra accesos. */
     onAcceso: (() -> Unit)? = null,
+    /** Levanta un ticket con esta sucursal ya elegida; `null` si es nueva o no se puede. */
+    onTicket: (() -> Unit)? = null,
     onEnviar: (ServicioSucursalBody) -> Unit,
 ) {
     val inicial = remember { sucursal?.let(ServiciosGestionRules::sucursal) ?: ServicioSucursalBody("", "", "", "", "", "", "") }
     var f by remember { mutableStateOf(inicial) }
     HojaDeForma(
-        titulo = if (sucursal == null) "Nueva sucursal" else "Corregir sucursal",
+        titulo = if (sucursal == null) "Nueva sucursal" else "Sucursal",
         accion = if (sucursal == null) "Agregar sucursal" else "Guardar",
         falta = if (f.nombre.isBlank()) "Escribe el nombre de la sucursal." else null,
         ocupado = ocupado,
@@ -340,6 +345,22 @@ internal fun HojaSucursal(
         onCerrar = onCerrar,
         onEnviar = { onEnviar(f.copy(nombre = f.nombre.trim())) },
     ) {
+        if (sucursal != null) {
+            NxContactoAcciones(telefono = sucursal.contactoTelefono, correo = null, direccion = ServiciosGestionRules.paraMapa(sucursal))
+            if (onTicket != null && sucursal.activa) {
+                // Con cambios sin guardar no abre: esta hoja se cierra y se perderían.
+                val sinCambios = f == inicial
+                NxGrupo {
+                    NxFila(
+                        principal = "Levantar ticket aquí",
+                        secundario = if (sinCambios) null else "Guarda primero los cambios.",
+                        negrita = false,
+                        separador = false,
+                        onClick = onTicket.takeIf { sinCambios && !ocupado },
+                    )
+                }
+            }
+        }
         NxFormTextField(f.nombre, { f = f.copy(nombre = it.take(160)) }, label = "Nombre")
         NxFormTextField(f.clave, { f = f.copy(clave = it.take(40)) }, label = "Número, como la llama el cliente (opcional)")
         NxFormTextField(f.direccion, { f = f.copy(direccion = it.take(260)) }, label = "Dirección (opcional)", singleLine = false)

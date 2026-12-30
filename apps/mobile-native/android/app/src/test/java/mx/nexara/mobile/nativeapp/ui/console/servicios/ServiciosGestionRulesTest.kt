@@ -175,6 +175,12 @@ class ServiciosGestionRulesTest {
     }
 
     @Test
+    fun `como llegar solo con calle`() {
+        assertEquals("Reforma 1, Puebla", ServiciosGestionRules.paraMapa(ServicioSucursalFichaDto(id = 1, direccion = " Reforma 1 ", ciudad = "Puebla", estado = "")))
+        assertEquals(null, ServiciosGestionRules.paraMapa(ServicioSucursalFichaDto(id = 1, direccion = " ", ciudad = "Puebla")))
+    }
+
+    @Test
     fun `todo viatico lleva la actividad a la que se carga`() {
         assertEquals("Elige la actividad a la que se carga.", ServiciosGestionRules.faltaActividad(0))
         assertEquals(null, ServiciosGestionRules.faltaActividad(1))
