@@ -143,6 +143,31 @@ private fun Contenido(r: ResumenControlDto, aviso: String?, onDescartarAviso: ()
     val alcance = rememberCoroutineScope()
     // Antes de «Aprobaciones detenidas» van la hora, los avisos que haya y las cifras.
     val primeraSeccion = 2 + (if (aviso != null) 1 else 0) + (if (rojo) 1 else 0)
+    val fallas = ControlRules.fallas(r)
+    // Con algo caído, eso va primero; sin fallas, hasta abajo.
+    val antes = if (fallas > 0) 1 else 0
+    val comoEsta: @Composable () -> Unit = {
+        NxSeccionMaqueta("Cómo está Nexara") {
+            NxGrupo(
+                pie = "Nexara nunca cambia sola pagos, nómina, horas trabajadas ni facturas, y nunca escribe a clientes. " +
+                    "Borrar datos y publicar las apps siempre pide tu aprobación.",
+                vidrio = true,
+            ) {
+                val salud = (ControlRules.bloque(r.salud) as? ControlRules.Bloque.Listo)?.let { ControlRules.salud(it.datos) }.orEmpty()
+                val (estadoDeHoy, ver) = ControlRules.resumenSalud(salud)
+                FilaDeControl(
+                    titulo = "Servidor y servicios",
+                    estado = estadoDeHoy,
+                    tinta = if (fallas > 0) NxColors.DangerText else if (ver) NxColors.WarningText else NxColors.Muted,
+                    detalle = "",
+                    separador = false,
+                    casos = salud.map { ControlRules.Caso(it.id, it.titulo, listOf(it.palabra, it.detalle).filter(String::isNotBlank).joinToString(" · "), null) },
+                    abierta = abierta == "salud",
+                    onAlternar = { alternar("salud") },
+                )
+            }
+        }
+    }
     LazyColumn(
         state = lista,
         contentPadding = PaddingValues(
@@ -166,7 +191,6 @@ private fun Contenido(r: ResumenControlDto, aviso: String?, onDescartarAviso: ()
             AvisoDeControl("Nexara está en pausa: las funciones automáticas nuevas están apagadas. Se reanudan en Reglas.", NARANJA)
         }
         item {
-            val fallas = ControlRules.fallas(r)
             NxCifrasCompactas(
                 listOf(
                     NxMetric("espera", "por aprobar", tres.espera?.cifra ?: "—", color = if (tres.espera?.alerta == true) NARANJA else null),
@@ -176,17 +200,19 @@ private fun Contenido(r: ResumenControlDto, aviso: String?, onDescartarAviso: ()
                 ),
                 onSelect = { clave ->
                     when (clave) {
-                        "espera" -> alcance.launch { lista.animateScrollToItem(primeraSeccion) }
-                        "encontro" -> alcance.launch { lista.animateScrollToItem(primeraSeccion + 1) }
+                        "espera" -> alcance.launch { lista.animateScrollToItem(primeraSeccion + antes) }
+                        "encontro" -> alcance.launch { lista.animateScrollToItem(primeraSeccion + antes + 1) }
                         "fallas" -> {
                             if (abierta != "salud") alternar("salud")
-                            alcance.launch { lista.animateScrollToItem(primeraSeccion + 2) }
+                            alcance.launch { lista.animateScrollToItem(primeraSeccion) }
                         }
                         else -> onReglas()
                     }
                 },
             )
         }
+
+        if (fallas > 0) item { comoEsta() }
 
         // Lo que espera tu aprobación va primero en el teléfono (como en la web a lo angosto).
         item {
@@ -254,28 +280,7 @@ private fun Contenido(r: ResumenControlDto, aviso: String?, onDescartarAviso: ()
             }
         }
 
-        item {
-            NxSeccionMaqueta("Cómo está Nexara") {
-                NxGrupo(
-                    pie = "Nexara nunca cambia sola pagos, nómina, horas trabajadas ni facturas, y nunca escribe a clientes. " +
-                        "Borrar datos y publicar las apps siempre pide tu aprobación.",
-                    vidrio = true,
-                ) {
-                    val salud = (ControlRules.bloque(r.salud) as? ControlRules.Bloque.Listo)?.let { ControlRules.salud(it.datos) }.orEmpty()
-                    val (comoEsta, ver) = ControlRules.resumenSalud(salud)
-                    FilaDeControl(
-                        titulo = "Servidor y servicios",
-                        estado = comoEsta,
-                        tinta = if (ver) NxColors.WarningText else NxColors.Muted,
-                        detalle = "",
-                        separador = false,
-                        casos = salud.map { ControlRules.Caso(it.id, it.titulo, listOf(it.palabra, it.detalle).filter(String::isNotBlank).joinToString(" · "), null) },
-                        abierta = abierta == "salud",
-                        onAlternar = { alternar("salud") },
-                    )
-                }
-            }
-        }
+        if (fallas == 0) item { comoEsta() }
     }
 }
 

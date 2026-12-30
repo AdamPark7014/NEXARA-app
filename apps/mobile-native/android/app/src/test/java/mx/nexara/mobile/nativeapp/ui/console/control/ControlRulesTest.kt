@@ -125,7 +125,7 @@ class ControlRulesTest {
         assertEquals(listOf("/erp/finance/expenses?highlight=41", null, null), h.filas[0].casos.map { it.ruta })
         assertTrue(h.filas[1].casos.isEmpty())
         val salud = ControlRules.salud((ControlRules.bloque(r.salud) as ControlRules.Bloque.Listo).datos)
-        assertEquals("1 con falla" to true, ControlRules.resumenSalud(salud))
+        assertEquals("Falla: IA" to true, ControlRules.resumenSalud(salud))
     }
 
     @Test

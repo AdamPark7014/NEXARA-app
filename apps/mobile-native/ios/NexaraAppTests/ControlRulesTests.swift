@@ -110,7 +110,7 @@ final class ControlRulesTests: XCTestCase {
         XCTAssertEqual(h.filas[0].casos.map(\.ruta), ["/erp/finance/expenses?highlight=41", nil, nil])
         XCTAssertTrue(h.filas[1].casos.isEmpty)
         let salud = ControlRules.resumenSalud(ControlRules.salud(try XCTUnwrap(ControlRules.bloque(r.salud).datos)))
-        XCTAssertEqual(salud.texto, "1 con falla")
+        XCTAssertEqual(salud.texto, "Falla: IA")
         XCTAssertTrue(salud.alerta)
     }
 

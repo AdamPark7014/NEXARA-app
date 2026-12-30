@@ -293,6 +293,8 @@ object ControlRules {
         val revisar = s.count { it.estado == "aviso" }
         return when {
             s.isEmpty() -> "Sin datos" to false
+            // Una sola se dice por su nombre: «1 con falla» obligaba a abrir para saber cuál.
+            mal == 1 -> "Falla: ${s.first { it.estado == "rojo" }.titulo}" to true
             mal > 0 -> "$mal con falla" to true
             revisar > 0 -> "$revisar por revisar" to true
             else -> "Todo bien" to false

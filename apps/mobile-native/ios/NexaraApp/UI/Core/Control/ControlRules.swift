@@ -409,6 +409,8 @@ enum ControlRules {
         let mal = s.filter { $0.estado == "rojo" }.count
         let revisar = s.filter { $0.estado == "aviso" }.count
         if s.isEmpty { return ("Sin datos", false) }
+        // Una sola se dice por su nombre: «1 con falla» obligaba a abrir para saber cuál.
+        if mal == 1, let cual = s.first(where: { $0.estado == "rojo" }) { return ("Falla: \(cual.titulo)", true) }
         if mal > 0 { return ("\(mal) con falla", true) }
         if revisar > 0 { return ("\(revisar) por revisar", true) }
         return ("Todo bien", false)

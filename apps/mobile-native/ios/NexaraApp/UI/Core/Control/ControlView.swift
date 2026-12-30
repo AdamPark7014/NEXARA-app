@@ -237,6 +237,8 @@ struct ControlView: View {
                 : NxCifraCompacta(id: "hizo", valor: tres.hizo?.cifra ?? "—", etiqueta: "automáticas", onTap: { pestana = 1 }),
         ])
 
+        // Con algo caído, eso va primero; sin fallas, hasta abajo.
+        if fallas > 0 { NxSeccionMaqueta("Cómo está Nexara") { comoEsta(r) }.id("salud") }
         // Lo que espera tu aprobación va primero en el teléfono (como en la web a lo angosto).
         NxSeccionMaqueta("Aprobaciones detenidas") {
             switch ControlRules.bloque(r.escalacion) {
@@ -252,8 +254,7 @@ struct ControlView: View {
             }
         }
         .id("corregir")
-        NxSeccionMaqueta("Cómo está Nexara") { comoEsta(r) }
-            .id("salud")
+        if fallas == 0 { NxSeccionMaqueta("Cómo está Nexara") { comoEsta(r) }.id("salud") }
     }
 
     // MARK: Piezas
@@ -268,7 +269,7 @@ struct ControlView: View {
             fila(
                 "Servidor y servicios",
                 estado: resumen.texto,
-                tinta: resumen.alerta ? NxColors.warningText : NxColors.muted,
+                tinta: ControlRules.fallas(r) > 0 ? NxColors.dangerText : (resumen.alerta ? NxColors.warningText : NxColors.muted),
                 detalle: "",
                 clave: "salud",
                 casos: salud.map {
