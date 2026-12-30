@@ -5,10 +5,10 @@ Notificaciones, 2 sin leer
 Tu perfil
 SV
 Ahora · Por iniciar, Lámina de accesos para el cliente, Colegio Montebello, Evidencia 0 de 4, En tiempo
-Por empezar · en tiempo, Lámina de accesos para el cliente, Colegio Montebello · entrega hoy 11:20
+Por empezar · en tiempo, Lámina de accesos para el cliente, Colegio Montebello · entrega hoy 18:55
 Por empezar · en tiempo
 Lámina de accesos para el cliente
-Colegio Montebello · entrega hoy 11:20
+Colegio Montebello · entrega hoy 18:55
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
@@ -19,17 +19,17 @@ Pedir herramienta
 Pedir herramienta
 Pedir viático
 Pedir viático
-Cargar gasolina
-Cargar gasolina
 Pedir vehículo
 Pedir vehículo
+Cargar gasolina
+Cargar gasolina
 Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 08:20
+En jornada desde 15:55
 GPS activo
-53 min
+57 min
 hoy
 Comida
 Comida

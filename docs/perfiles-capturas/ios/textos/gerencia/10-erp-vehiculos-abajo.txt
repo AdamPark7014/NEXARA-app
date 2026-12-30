@@ -3,23 +3,20 @@ Vehículos
 Vehículos
 Agregar
 Solicitudes por aprobar · 1
-Chevrolet Tornado · TSK-77-20, Pablo Nieto, 30 dic, 08:26 → 30 dic, 13:20, La hora de salida que pide ya pasó, Configurar el grabador, «Llevar cámaras y escalera»
+Chevrolet Tornado · TSK-77-20, Pablo Nieto, 30 dic, 16:01 → 30 dic, 20:55, Configurar el grabador, «Llevar cámaras y escalera»
 Chevrolet Tornado · TSK-77-20
 Pablo Nieto
-30 dic, 08:26 → 30 dic, 13:20
-La hora de salida que pide ya pasó
+30 dic, 16:01 → 30 dic, 20:55
 Configurar el grabador
 «Llevar cámaras y escalera»
+La hora de salida que pide ya pasó
 Rechazar
 Aprobar
-Periodo anterior
-Diciembre 2026
-Periodo siguiente
 Prestados y apartados
 Asignar
-Nissan NP300 blanca, Ana Solís · sale hoy, 08:26, Estado: Por recoger
+Nissan NP300 blanca, Ana Solís · sale hoy, 16:01, Estado: Por recoger
 Nissan NP300 blanca
-Ana Solís · sale hoy, 08:26
+Ana Solís · sale hoy, 16:01
 Por recoger
 Toda la flotilla
 1 de 3 libre ahora, Toyota Hilux gris · 1 pedida
@@ -31,6 +28,9 @@ Servicios, seguro, verificación y datos de la unidad
 Revisión de vehículos. Sin daños por revisar
 Revisión
 Sin daños por revisar
+Periodo anterior
+Diciembre 2026
+Periodo siguiente
 Este mes
 Todavía no hay gastos ni recorridos
 Por atender · 3
@@ -49,9 +49,9 @@ Chevrolet Tornado · TSK-77-20, La pidió Pablo Nieto, Estado: Por aprobar
 Chevrolet Tornado · TSK-77-20
 La pidió Pablo Nieto
 Por aprobar
-Nissan NP300 blanca · TRB-41-08, Apartada para Ana Solís · hasta hoy, 12:20, Estado: Por recoger
+Nissan NP300 blanca · TRB-41-08, Apartada para Ana Solís · hasta hoy, 19:55, Estado: Por recoger
 Nissan NP300 blanca · TRB-41-08
-Apartada para Ana Solís · hasta hoy, 12:20
+Apartada para Ana Solís · hasta hoy, 19:55
 Por recoger
 Toyota Hilux gris · TPD-52-31, Estado: Disponible
 Toyota Hilux gris · TPD-52-31

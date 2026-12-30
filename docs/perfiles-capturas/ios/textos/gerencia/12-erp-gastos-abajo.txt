@@ -24,9 +24,9 @@ Rechazados, 0
 Rechazados
 0
 Papelería, $850.00, Por aprobar, 30 dic
-Papelería, Papelería · Elena Castro, $850.00, 30 dic
+Papelería, Elena Castro, $850.00, 30 dic
 Papelería
-Papelería · Elena Castro
+Elena Castro
 $850.00
 30 dic
 Aprobar Papelería

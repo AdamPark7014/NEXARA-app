@@ -1,20 +1,23 @@
 Miércoles 30 de diciembre
 Hola, Andrés
-Notificaciones
+Notificaciones, 21 sin leer
+21
 Tu perfil
 AV
-Proyectos, Obra y cotizaciones
-Proyectos, Obra y cotizaciones
+Proyectos, 1 en obra
+Proyectos, 1, en obra
 Proyectos
-Obra y cotizaciones
+1
+en obra
 Servicios, Pólizas y tickets
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
-Operativo, Tareas de la oficina
-Operativo, Tareas de la oficina
+Operativo, 4 tareas
+Operativo, 4, tareas
 Operativo
-Tareas de la oficina
+4
+tareas
 Tu equipo en el mapa
 Ver a todos
 Mapa del equipo: 10 en jornada
@@ -39,13 +42,19 @@ Comida del equipo
 Marco Ruiz · $480.00 · Viáticos
 Ver o rechazar
 Aprobar Comida del equipo
-Chevrolet Tornado · TSK-77-20. La hora de salida que pide ya pasó. Pablo Nieto · 30 dic 08:26 a 13:20 · Configurar el grabador · Llevar cámaras y escalera · Libre en esas fechas
-Chevrolet Tornado · TSK-77-20, Pablo Nieto · 30 dic 08:26 a 13:20 · Configurar el grabador, La hora de salida que pide ya pasó, Ver o rechazar
+Chevrolet Tornado · TSK-77-20. La hora de salida que pide ya pasó. Pablo Nieto · 30 dic 16:01 a 20:55 · Configurar el grabador · Llevar cámaras y escalera
+Chevrolet Tornado · TSK-77-20, Pablo Nieto · 30 dic 16:01 a 20:55 · Configurar el grabador, La hora de salida que pide ya pasó, Ver o rechazar
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 30 dic 08:26 a 13:20 · Configurar el grabador
+Pablo Nieto · 30 dic 16:01 a 20:55 · Configurar el grabador
 La hora de salida que pide ya pasó
 Ver o rechazar
 Aprobar Chevrolet Tornado · TSK-77-20
+Cómo va cada puesto
+Desempeño
+Campo y soporte
+Administración y mandos
+Aún nadie junta 3 actividades medidas esta semana.
+Ver completo · 4 personas
 Hoy en el equipo
 1 necesita atención
 Ver a todos
@@ -58,11 +67,11 @@ Actividades a tiempo, 1 de 1 a tiempo, 100 %
 Actividades a tiempo
 1 de 1 a tiempo
 100 %
-Hugo Paredes, Sin actividad · 9 min
-Hugo Paredes, Sin actividad · 9 min
+Hugo Paredes, Sin actividad · 7 min
+Hugo Paredes, Sin actividad · 7 min
 HP
 Hugo Paredes
-Sin actividad · 9 min
+Sin actividad · 7 min
 Escribirle a Hugo Paredes
 9 sin actividades atrasadas
 9 sin actividades atrasadas

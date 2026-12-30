@@ -8,6 +8,7 @@ Filtro: Abiertos
 Abiertos
 Sin prospectos
 Nadie del equipo tiene prospectos abiertos.
+Nuevo prospecto
 Prospectos
 Embudo
 Inicio

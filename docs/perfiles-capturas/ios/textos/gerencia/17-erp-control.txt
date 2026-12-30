@@ -1,7 +1,7 @@
 Módulos
 Centro de control
 Centro de control
-Actualizado 30 dic, 08:40
+Actualizado 30 dic, 16:15
 temas por corregir: 5
 5
 temas por corregir
@@ -9,7 +9,7 @@ con falla: 1
 1
 con falla
 Aprobaciones detenidas
-Ninguna pasó de su plazo
+Ninguna aprobación detenida
 Los recordatorios de lo que espera aprobación están apagados. Cuenta solo horas de trabajo.
 Por corregir
 9 personas con acceso que no coincide con su estado en RH, Importante · Personal

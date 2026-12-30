@@ -19,8 +19,8 @@ Ver o rechazar
 Aprobar 80 m de Cable UTP Cat 6 y 20 pz de Conector RJ45 Cat 6
 Accesos rápidos
 Editar
-Pedir material
-Pedir material
+Ver almacén
+Ver almacén
 Pedir herramienta
 Pedir herramienta
 Pedir viático
@@ -28,9 +28,9 @@ Pedir viático
 Cargar gasolina
 Cargar gasolina
 Tu día
-En jornada desde 08:09
+En jornada desde 15:49
 GPS activo
-19 min
+24 min
 hoy
 Comida
 Comida

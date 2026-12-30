@@ -5,15 +5,15 @@ Grupo: Campo y soporte
 Campo y soporte
 ¿Cómo se calcula?
 Sin lugar todavía
-Pablo Nieto, 1 hecha, 0 de 3 medidas
+Pablo Nieto, 1 hecha, 0 de 3 que cuentan
 PN
 Pablo Nieto
 1 hecha
-0 de 3 medidas
+0 de 3 que cuentan
 3 más, Sin actividades terminadas
 3 más
 Sin actividades terminadas
-Para entrar hacen falta 3 terminadas que tengan horas planeadas; las demás no cuentan aquí.
+Para entrar hacen falta 3 terminadas con horas planeadas y tiempo registrado; las demás no cuentan aquí.
 Atención a solicitudes
 CI
 Carmen Ibarra

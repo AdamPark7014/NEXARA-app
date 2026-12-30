@@ -1,14 +1,14 @@
 Miércoles 30 de diciembre
 Hola, Diego
-Notificaciones, 12 sin leer
-12
+Notificaciones, 16 sin leer
+16
 Tu perfil
 DS
 Ahora · Por iniciar, Revisar material de la semana, Evidencia 0 de 4, En tiempo
-Por empezar · en tiempo, Revisar material de la semana, Entrega hoy 11:27
+Por empezar · en tiempo, Revisar material de la semana, Entrega hoy 19:02
 Por empezar · en tiempo
 Revisar material de la semana
-Entrega hoy 11:27
+Entrega hoy 19:02
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
@@ -27,7 +27,7 @@ Permiso · Pablo Nieto
 lun 11 ene de 16:00 a 18:00 · Cita médica
 Ver o rechazar
 Aprobar Permiso · Pablo Nieto
-Vacaciones · Ana Solís. Del mar 19 ene al sáb 23 ene (4 días laborables) · Viaje familiar · Nadie más de su equipo falta · Por ley le tocan 14 días al año · No lleva ninguno registrado desde su aniversario
+Vacaciones · Ana Solís. Del mar 19 ene al sáb 23 ene (4 días laborables) · Viaje familiar · Nadie más de su equipo falta · No ha tomado ninguno de los 14 días que le tocan por ley
 Vacaciones · Ana Solís, Del mar 19 ene al sáb 23 ene (4 días laborables) · Viaje familiar, Ver o rechazar
 Vacaciones · Ana Solís
 Del mar 19 ene al sáb 23 ene (4 días laborables) · Viaje familiar
@@ -55,9 +55,9 @@ Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 08:27
+En jornada desde 16:02
 GPS activo
-10 min
+12 min
 hoy
 Comida
 Comida

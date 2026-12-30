@@ -1,7 +1,7 @@
 Miércoles 30 de diciembre
 Hola, Andrés
-Notificaciones, 17 sin leer
-17
+Notificaciones, 21 sin leer
+21
 Tu perfil
 AV
 Proyectos, 1 en obra
@@ -42,10 +42,10 @@ Comida del equipo
 Marco Ruiz · $480.00 · Viáticos
 Ver o rechazar
 Aprobar Comida del equipo
-Chevrolet Tornado · TSK-77-20. La hora de salida que pide ya pasó. Pablo Nieto · 30 dic 08:26 a 13:20 · Configurar el grabador · Llevar cámaras y escalera · Libre en esas fechas
-Chevrolet Tornado · TSK-77-20, Pablo Nieto · 30 dic 08:26 a 13:20 · Configurar el grabador, La hora de salida que pide ya pasó, Ver o rechazar
+Chevrolet Tornado · TSK-77-20. La hora de salida que pide ya pasó. Pablo Nieto · 30 dic 16:01 a 20:55 · Configurar el grabador · Llevar cámaras y escalera
+Chevrolet Tornado · TSK-77-20, Pablo Nieto · 30 dic 16:01 a 20:55 · Configurar el grabador, La hora de salida que pide ya pasó, Ver o rechazar
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 30 dic 08:26 a 13:20 · Configurar el grabador
+Pablo Nieto · 30 dic 16:01 a 20:55 · Configurar el grabador
 La hora de salida que pide ya pasó
 Ver o rechazar
 Aprobar Chevrolet Tornado · TSK-77-20
@@ -67,11 +67,11 @@ Actividades a tiempo, 1 de 1 a tiempo, 100 %
 Actividades a tiempo
 1 de 1 a tiempo
 100 %
-Hugo Paredes, Sin actividad · 8 min
-Hugo Paredes, Sin actividad · 8 min
+Hugo Paredes, Sin actividad · 7 min
+Hugo Paredes, Sin actividad · 7 min
 HP
 Hugo Paredes
-Sin actividad · 8 min
+Sin actividad · 7 min
 Escribirle a Hugo Paredes
 9 sin actividades atrasadas
 9 sin actividades atrasadas

@@ -8,6 +8,7 @@ Filtro: Abiertos
 Abiertos
 Sin prospectos
 Cuando conozcas a alguien que puede comprarnos, dalo de alta aquí: queda a tu nombre.
+Nuevo prospecto
 Prospectos
 Embudo
 Inicio
