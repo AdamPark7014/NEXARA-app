@@ -193,7 +193,7 @@ enum PerfilUnicoRules {
             let estado: String
             switch v.estado {
             case "EN_USO": estado = v.hasta.map { "En uso hasta el \(diaMes($0))" } ?? "En uso"
-            case "POR_RECOGER": estado = v.porAutorizar == true ? "Pedido, espera autorización" : "Aprobado, por recoger"
+            case "POR_RECOGER": estado = v.porAutorizar == true ? "Pedido, espera autorización" : "Por recoger"
             default: estado = "Asignado a tu nombre"
             }
             return Renglon(parte: parte, valor: v.nombre ?? "Vehículo", detalle: unir([v.placas, estado]))

@@ -120,7 +120,7 @@ enum FlotillaRules {
             return "Lo trae \(conductor) · \(regresa < ahora ? "debía regresar" : "regresa") \(PrestamosReglas.momento(regresa, ahora: ahora))"
         }
         if let para = v.apartadaPara, !para.isEmpty {
-            if let sale = instante(v.apartadaDesde), sale >= ahora { return "Apartada para \(para) · sale \(PrestamosReglas.momento(sale, ahora: ahora))" }
+            if let sale = instante(v.apartadaDesde), sale >= ahora || sinRecoger(inicio: sale, ahora: ahora) { return "Apartada para \(para) · \(sale < ahora ? "debía salir" : "sale") \(PrestamosReglas.momento(sale, ahora: ahora))" }
             if let hasta = instante(v.apartadaHasta) { return "Apartada para \(para) · hasta \(PrestamosReglas.momento(hasta, ahora: ahora))" }
             return "Apartada para \(para)"
         }

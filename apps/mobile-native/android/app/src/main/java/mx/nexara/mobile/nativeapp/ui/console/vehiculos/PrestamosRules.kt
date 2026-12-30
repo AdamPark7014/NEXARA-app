@@ -311,6 +311,10 @@ object PrestamosRules {
         )
     }
 
+    /** Apartada, y ya pasó la hora de recogerla: lo que sigue es entregarla (o cancelar). */
+    fun faltaEntregar(v: FilaVehiculoDto, ahora: Instant): Boolean =
+        v.estado == "APARTADO" && v.atrasado != true && v.extension == null && FlotillaRules.sinRecoger(instante(v.desde), ahora)
+
     fun estadoDeFila(v: FilaVehiculoDto, ahora: Instant = NxReloj.ahora()): Pair<String, NxTone> = when {
         v.atrasado == true -> "Va tarde" to NxTone.Danger
         v.extension != null -> "Pide más tiempo" to NxTone.Warning

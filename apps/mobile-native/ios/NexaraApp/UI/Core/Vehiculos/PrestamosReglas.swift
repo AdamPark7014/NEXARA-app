@@ -310,6 +310,11 @@ enum PrestamosReglas {
         }
     }
 
+    /// Apartada, y ya pasó la hora de recogerla: lo que sigue es entregarla (o cancelar).
+    static func faltaEntregar(_ v: FilaVehiculo, ahora: Date = NxClock.now) -> Bool {
+        v.estado == "APARTADO" && v.atrasado != true && v.extension == nil && FlotillaRules.sinRecoger(inicio: instante(v.desde), ahora: ahora)
+    }
+
     static func estado(_ v: FilaVehiculo, ahora: Date = NxClock.now) -> (texto: String, tono: NxTone) {
         if v.atrasado == true { return ("Va tarde", .danger) }
         if v.extension != nil { return ("Pide más tiempo", .warning) }

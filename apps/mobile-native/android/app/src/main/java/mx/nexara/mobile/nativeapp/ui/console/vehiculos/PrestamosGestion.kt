@@ -32,6 +32,7 @@ import mx.nexara.mobile.nativeapp.data.vehicles.VehiclesRepository
 import mx.nexara.mobile.nativeapp.ui.console.util.NxPersonaAcciones
 import mx.nexara.mobile.nativeapp.ui.enterprise.LocalNxMuelle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAbrirPrimero
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonDeFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
@@ -125,7 +126,8 @@ internal fun PrestamosDeQuienGestiona(
                         secundario = PrestamosRules.resumenDeFila(v, ahora),
                         // Con el mismo ícono que las disponibles: es la misma lista de unidades.
                         inicio = { MosaicoVehiculo() },
-                        fin = { NxStatusChip(texto, tono) },
+                        // La que ya debía salir lleva su paso; «debía salir hoy…» ya dice que va tarde.
+                        fin = { if (PrestamosRules.faltaEntregar(v, ahora)) NxBotonDeFila("Entregar", onClick = { onAbrir(v.id) }) else NxStatusChip(texto, tono) },
                         onClick = { onAbrir(v.id) },
                         separador = i < prestados.lastIndex,
                     )
@@ -134,8 +136,10 @@ internal fun PrestamosDeQuienGestiona(
         }
         // Aparte: es de toda la flotilla, no de lo prestado.
         if (state.cargado && daMantenimiento) {
-            NxGrupo(titulo = "Toda la flotilla") {
-                PrestamosRules.libres(state.filas, pedidas)?.takeIf { conLibres }?.let { (titulo, cuales) ->
+            val libres = PrestamosRules.libres(state.filas, pedidas)?.takeIf { conLibres }
+            // Con un solo renglón el título sobra.
+            NxGrupo(titulo = "Toda la flotilla".takeIf { libres != null }) {
+                libres?.let { (titulo, cuales) ->
                     NxFila(principal = titulo, secundario = cuales, onClick = onAsignar.takeIf { sePuedeAsignar })
                 }
                 NxFila(

@@ -128,7 +128,7 @@ object PerfilUnicoRules {
         if (v == null) return Cuerpo("Ninguno", "Sin vehículo a tu nombre")
         val estado = when (v.estado) {
             "EN_USO" -> if (!v.hasta.isNullOrBlank()) "En uso hasta el ${diaMes(v.hasta)}" else "En uso"
-            "POR_RECOGER" -> if (v.porAutorizar == true) "Pedido, espera autorización" else "Aprobado, por recoger"
+            "POR_RECOGER" -> if (v.porAutorizar == true) "Pedido, espera autorización" else "Por recoger"
             else -> "Asignado a tu nombre"
         }
         return Cuerpo(v.nombre?.trim()?.ifEmpty { null } ?: "Vehículo", listOfNotNull(v.placas?.ifBlank { null }, estado).joinToString(" · "))

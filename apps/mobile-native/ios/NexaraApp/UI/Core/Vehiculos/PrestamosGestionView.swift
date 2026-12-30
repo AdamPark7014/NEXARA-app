@@ -45,8 +45,10 @@ struct PrestamosDeQuienGestiona: View {
             }
             // Aparte: es de toda la flotilla, no de lo prestado.
             if daMantenimiento {
-                NxAgrupada(titulo: "Toda la flotilla") {
-                    if conLibres, let libres = Reglas.libres(filas, pedidas: pedidas) {
+                let libres = conLibres ? Reglas.libres(filas, pedidas: pedidas) : nil
+                // Con un solo renglón el título sobra.
+                NxAgrupada(titulo: libres == nil ? nil : "Toda la flotilla") {
+                    if let libres {
                         NxFila(titulo: libres.titulo, subtitulo: libres.cuales, chevron: sePuedeAsignar, onClick: sePuedeAsignar ? onAsignar : nil)
                         NxAgrupadaDivisor()
                     }
@@ -70,7 +72,14 @@ struct PrestamosDeQuienGestiona: View {
             subtitulo: Reglas.resumen(v, ahora: NxClock.now),
             onClick: { onAbrir(v) },
             leading: { MosaicoDeVehiculo() },
-            trailing: { NxStatusChip(text: estado.texto, tone: estado.tono).fixedSize() }
+            trailing: {
+                // La que ya debía salir lleva su paso; «debía salir hoy…» ya dice que va tarde.
+                if Reglas.faltaEntregar(v) {
+                    NxBotonDeFila(titulo: "Entregar") { onAbrir(v) }
+                } else {
+                    NxStatusChip(text: estado.texto, tone: estado.tono).fixedSize()
+                }
+            }
         )
         .nxRenglonAbierto(v.id)
     }

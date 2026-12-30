@@ -205,7 +205,7 @@ object FlotillaRules {
                 " · ${if (it.isBefore(ahora)) "debía regresar" else "regresa"} ${PrestamosRules.momento(it, ahora)}"
             }.orEmpty()
             !v.apartadaPara.isNullOrBlank() -> "Apartada para ${v.apartadaPara}" + (
-                PrestamosRules.instante(v.apartadaDesde)?.takeIf { !it.isBefore(ahora) }?.let { " · sale ${PrestamosRules.momento(it, ahora)}" }
+                PrestamosRules.instante(v.apartadaDesde)?.takeIf { !it.isBefore(ahora) || sinRecoger(it, ahora) }?.let { " · ${if (it.isBefore(ahora)) "debía salir" else "sale"} ${PrestamosRules.momento(it, ahora)}" }
                     ?: PrestamosRules.instante(v.apartadaHasta)?.let { " · hasta ${PrestamosRules.momento(it, ahora)}" }
                 ).orEmpty()
             !v.pedidaPor.isNullOrBlank() -> "La pidió ${v.pedidaPor}"

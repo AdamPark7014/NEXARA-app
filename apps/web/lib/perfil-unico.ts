@@ -126,7 +126,7 @@ function vehiculo(v: PerfilUnico["vehiculo"]): Cuerpo {
       : v.estado === "POR_RECOGER"
         ? v.porAutorizar
           ? "Pedido, espera autorización"
-          : "Aprobado, por recoger"
+          : "Por recoger"
         : "Asignado a su nombre";
   return { valor: v.nombre, detalle: [v.placas, estado].filter(Boolean).join(" · ") };
 }
