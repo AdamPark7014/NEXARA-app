@@ -194,7 +194,8 @@ enum PrestamosReglas {
         } else if let hasta = instante(v.ocupadoHasta) {
             return "afuera hasta \(momento(hasta, ahora: ahora))"
         } else if let desde = instante(v.apartadoDesde) {
-            return "apartado desde \(momento(desde, ahora: ahora))"
+            let fin = instante(v.apartadoHasta).map { " hasta \(momento($0, ahora: ahora))" } ?? ""
+            return "apartado desde \(momento(desde, ahora: ahora))\(fin)"
         } else {
             return "afuera"
         }

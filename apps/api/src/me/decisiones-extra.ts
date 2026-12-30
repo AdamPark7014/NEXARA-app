@@ -263,7 +263,7 @@ export function resumenRh(tipo: string, payload: any): string {
       const al = diaDeSemana(p.endDate);
       const dias = num(p.days);
       // Cuándo va en un solo dato: el renglón corto de Inicio enseña dos, y el segundo tiene que ser el motivo.
-      const cuando = [del && al && del !== al ? `Del ${del} al ${al}` : del, p.horaDesde ? `de ${p.horaDesde} a ${p.horaHasta}` : null, dias ? `(${dias} ${dias === 1 ? 'día' : 'días'})` : null];
+      const cuando = [del && al && del !== al ? `Del ${del} al ${al}` : del, p.horaDesde ? `de ${p.horaDesde} a ${p.horaHasta}` : null, dias ? `(${dias} ${dias === 1 ? 'día laborable' : 'días laborables'})` : null];
       return juntar(cuando.filter(Boolean).join(' '), p.reason || 'Sin motivo escrito');
     }
     case 'CAMBIO_PUESTO':

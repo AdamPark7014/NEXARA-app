@@ -193,7 +193,7 @@ object PrestamosRules {
             v.enRevision == true -> "en revisión"
             v.disponible == true -> null
             else -> instante(v.ocupadoHasta)?.let { "afuera hasta ${momento(it, ahora)}" }
-                ?: instante(v.apartadoDesde)?.let { "apartado desde ${momento(it, ahora)}" }
+                ?: instante(v.apartadoDesde)?.let { "apartado desde ${momento(it, ahora)}" + instante(v.apartadoHasta)?.let { h -> " hasta ${momento(h, ahora)}" }.orEmpty() }
                 ?: "afuera"
         }
 

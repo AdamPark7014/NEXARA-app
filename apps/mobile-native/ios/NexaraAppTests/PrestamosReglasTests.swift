@@ -143,14 +143,14 @@ final class PrestamosReglasTests: XCTestCase {
         let filas = [
             FilaVehiculo(id: 1, nombre: "A", estado: "DISPONIBLE", revision: RevisionDeUnidad(motivo: "Frenos")),
             FilaVehiculo(id: 2, nombre: "B", estado: "PRESTADO", hasta: "2026-12-25T00:00:00Z"),
-            FilaVehiculo(id: 3, nombre: "C", estado: "APARTADO", desde: "2026-12-25T15:00:00Z"),
+            FilaVehiculo(id: 3, nombre: "C", estado: "APARTADO", desde: "2026-12-25T15:00:00Z", hasta: "2026-12-26T00:00:00Z"),
             FilaVehiculo(id: 4, nombre: "D", estado: "DISPONIBLE"),
             FilaVehiculo(id: 5, nombre: "E", estado: "INACTIVO"),
         ]
         let unidades = R.ordenar(R.asignables(filas))
         XCTAssertEqual(
             unidades.map { R.opcion($0, ahora: ahora) },
-            ["D", "A · en revisión", "B · afuera hasta hoy, 18:00", "C · apartado desde mañana, 09:00"]
+            ["D", "A · en revisión", "B · afuera hasta hoy, 18:00", "C · apartado desde mañana, 09:00 hasta mañana, 18:00"]
         )
         XCTAssertEqual(
             R.aviso(unidades[1], sale: ahora, ahora: ahora, asigna: true), "A está en revisión. Asígnalo solo si ya se puede manejar."

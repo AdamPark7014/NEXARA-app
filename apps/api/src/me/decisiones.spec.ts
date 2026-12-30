@@ -302,7 +302,7 @@ describe('«Te toca decidir» · viáticos y lo demás que se aprueba', () => {
   });
 
   it('un permiso dice las fechas y los días; un cambio de sueldo, cuánto', () => {
-    expect(resumenRh('VACACIONES', { startDate: '2026-12-22', endDate: '2026-12-24', days: 3, reason: 'Viaje' })).toBe('Del mar 22 dic al jue 24 dic (3 días) · Viaje');
+    expect(resumenRh('VACACIONES', { startDate: '2026-12-22', endDate: '2026-12-24', days: 3, reason: 'Viaje' })).toBe('Del mar 22 dic al jue 24 dic (3 días laborables) · Viaje');
     expect(resumenRh('PERMISO', { startDate: '2026-12-22', horaDesde: '16:00', horaHasta: '18:00' })).toBe('mar 22 dic de 16:00 a 18:00 · Sin motivo escrito');
     expect(contextoDeAusencia('VACACIONES', ['Ana', 'Marco', 'Sofía'], 4)).toBe('También faltan Ana, Marco y 1 más · Ha tomado 4 días de vacaciones este año');
     expect(contextoDeAusencia('PERMISO', ['Ana'], 4)).toBe('También falta Ana');
