@@ -124,7 +124,7 @@ struct ChatV2FilaCanal: View {
                     Text(canal.isDirect ? canal.name : "# \(canal.name)")
                         .font(NxV2Type.cuerpoFuerte)
                         .foregroundStyle(NxColors.fg)
-                        .lineLimit(1)
+                        .lineLimit(2)
                         .truncationMode(.tail)
                     if let candado = ChatChannelKind.systemImage(canal.kind) {
                         Image(systemName: candado)

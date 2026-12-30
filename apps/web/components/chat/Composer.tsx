@@ -88,8 +88,6 @@ export default function Composer({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const emojiBtnRef = useRef<HTMLButtonElement | null>(null);
   const [formatOpen, setFormatOpen] = useState(false);
-  /** En el teléfono quedan a la vista adjuntar, emojis y enviar; lo demás sale con «Más». */
-  const [masAbierto, setMasAbierto] = useState(false);
   const [adjuntarAbierto, setAdjuntarAbierto] = useState(false);
   const adjuntarRef = useRef<HTMLSpanElement | null>(null);
 
@@ -112,7 +110,9 @@ export default function Composer({
     }
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
     e.preventDefault();
-    const items = Array.from(adjuntarRef.current?.querySelectorAll<HTMLButtonElement>("[role='menuitem']") ?? []);
+    const items = Array.from(adjuntarRef.current?.querySelectorAll<HTMLButtonElement>("[role='menuitem']") ?? []).filter(
+      (b) => getComputedStyle(b).display !== "none",
+    );
     const i = items.indexOf(document.activeElement as HTMLButtonElement);
     items[(i + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length]?.focus();
   };
@@ -182,7 +182,7 @@ export default function Composer({
         }}
       />
       <div className={styles.composerBar}>
-        <div className={`${styles.composerBarLeft} ${masAbierto ? styles.composerMasAbierto : ""}`}>
+        <div className={styles.composerBarLeft}>
           <span className={styles.menuAnchor} ref={adjuntarRef}>
             <button
               type="button"
@@ -240,6 +240,19 @@ export default function Composer({
                     {l.texto}
                   </button>
                 ))}
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={`${styles.menuItem} ${styles.soloTelefono}`}
+                  onClick={() => {
+                    setAdjuntarAbierto(false);
+                    setFormatOpen((v) => !v);
+                    textareaRef.current?.focus();
+                  }}
+                >
+                  <ChatIcon name="type" size={16} />
+                  {formatOpen ? "Quitar la barra de formato" : "Dar formato al texto"}
+                </button>
               </div>
             ) : null}
           </span>
@@ -301,15 +314,6 @@ export default function Composer({
               />
             ) : null}
           </span>
-          <button
-            type="button"
-            className={`${styles.toolBtn} ${styles.composerMas} ${masAbierto ? styles.toolBtnOn : ""}`}
-            aria-label={masAbierto ? "Menos opciones" : onMencionar ? "Más opciones: formato y mencionar" : "Más opciones: formato"}
-            aria-expanded={masAbierto}
-            onClick={() => setMasAbierto((v) => !v)}
-          >
-            <ChatIcon name={masAbierto ? "x" : "plus"} size={18} />
-          </button>
         </div>
         <span className={styles.composerHint}>{hint}</span>
         <button

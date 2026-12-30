@@ -5,6 +5,13 @@
 
 
 
+- **2026-12-30 23:33 UTC · claude-code · chat: la sala con cliente, más limpia en el teléfono.** SIN DESPLEGAR. Sin migraciones.
+  - El nombre de la conversación baja a dos renglones en la lista (web, Android y iPhone). En el encabezado de un teléfono chico el candado va junto a «N personas» y el nombre ya no se parte.
+  - Web en teléfono: el redactor queda con adjuntar, emojis y enviar. «Dar formato al texto» vive en «Adjuntar o ligar»; la mención sale al escribir «@». «¿A quién le llega?» aparece al tocar el redactor (o si falta elegir, hay texto o ya se eligió) y se queda; en pantallas anchas siempre está. Las apps la muestran siempre.
+  - Al salir el teclado o la pregunta, el último mensaje sigue a la vista. En computadora las palomitas se tocan en 28 px.
+  - Verificado: tipos y 5059 pruebas de web; en pantalla a 360, 390, 820, 844, 1180 y 1366 (sin elegir no sale nada). Android: pruebas del chat en verde antes de integrar lo último de main. iPhone SIN COMPILAR hasta que corra GitHub.
+  - Capataz de la sala, 11 tamaños en claro y oscuro: **9.4** (antes 6.9). DUDA, sin excepción: dos `tarjetas-pegadas` a 360 y 390 parecen falsos, miden contra un mensaje desplazado detrás de la barra. Los decide Adam. NO es 10.
+  - Plataformas: Web hecho · API no aplica · Android hecho · iOS hecho, falta compilar. Referencias: ninguna aplica (ajustes sobre pantalla propia).
 - **2026-12-30 22:05 UTC · claude-code · hilo «Buscar mejoras» · Las capturas de los robots ya no se guardan en main.** SIN DESPLEGAR (solo flujos de GitHub). Sin migraciones.
   - Por qué: 151 commits de capturas desde el 26-12 engordaron el repositorio casi 3 GB y el servidor (90 % lleno) lo baja entero al publicar.
   - `android-perfiles.yml` e `ios-perfiles.yml`: sin el trabajo «guardar». Las láminas quedan como archivo de la corrida (`hojas-N`, `hojas-ios-N`, 14 días) con un `destino.txt` que dice aparato y modo.

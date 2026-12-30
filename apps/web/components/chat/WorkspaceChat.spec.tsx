@@ -352,6 +352,25 @@ describe("sala con cliente: nada interno sale al cliente por omisión", () => {
     expect(enviados(llamadas)).toHaveLength(0);
   });
 
+  it("en el teléfono pregunta a quién le llega al tocar el redactor, y sin elegir tampoco sale", async () => {
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: /max-width: 640px/.test(q), media: q, addEventListener: () => {}, removeEventListener: () => {} }));
+    try {
+      const llamadas = simularApi({ canales: [general, salaCliente], sala: { carriles, mensajes: [] } });
+      render(<WorkspaceChat token="tkn" currentUserId={5} currentUserName="Adam Pozos" />);
+      fireEvent.click((await screen.findAllByRole("button", { name: /Farmacias Aurora/ })).find((b) => !/^(Ver la info|Fijar)/.test(b.getAttribute("aria-label") ?? ""))!);
+      await screen.findByRole("tab", { name: "Todo" });
+      expect(screen.queryByRole("group", { name: "A quién le llega" })).toBeNull();
+      const caja = screen.getByRole("textbox", { name: /Farmacias Aurora/ });
+      fireEvent.focus(caja);
+      expect(await screen.findByRole("group", { name: "A quién le llega" })).toBeInTheDocument();
+      escribir(caja, "le subimos el precio");
+      expect(await screen.findByText("Elige a quién le llega antes de enviar.")).toBeInTheDocument();
+      expect(enviados(llamadas)).toHaveLength(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("al equipo se queda elegido; al cliente se vuelve a elegir en cada mensaje", async () => {
     const { llamadas, destino, caja } = await abrirSala();
     fireEvent.click(within(destino).getByRole("button", { name: /Campo/ }));

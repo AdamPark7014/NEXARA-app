@@ -208,9 +208,12 @@ export default function ChannelHeaderV2({
               <span className={s.textos}>
                 <span className={styles.cvNombre}>
                   <span>{detail?.name ?? "…"}</span>
-                  {marcas}
+                  {chico ? null : marcas}
                 </span>
-                <span className={s.segundo} title={tema || undefined}>{segundo || "\u00a0"}</span>
+                {/* En un teléfono chico el candado va en el segundo renglón: junto al nombre lo partía en dos. */}
+                <span className={s.segundo} title={tema || undefined}>
+                  {segundo || "\u00a0"} {chico ? marcas : null}
+                </span>
               </span>
             </button>
           </>

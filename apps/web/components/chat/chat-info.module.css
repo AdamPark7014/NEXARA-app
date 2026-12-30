@@ -67,6 +67,9 @@
   display: grid;
   gap: 2px;
 }
+.tocaTodo .segundo > span {
+  vertical-align: -2px;
+}
 .tocaTodo .segundo {
   overflow: hidden;
   text-overflow: ellipsis;

@@ -124,6 +124,8 @@ export default function WorkspaceChat({
   // En «Todo» no hay destino por omisión: la persona lo elige y, sin él, no sale nada.
   const [destinoElegido, setDestinoElegido] = useState<number | null>(null);
   const [faltaDestino, setFaltaDestino] = useState(false);
+  /** Teléfono: mientras solo se lee, la conversación ocupa la pantalla; al tocar el redactor sale a quién le llega y ya no se quita. */
+  const [redactando, setRedactando] = useState(false);
   const elegirDestino = useCallback((id: number | null) => {
     setDestinoElegido(id);
     setFaltaDestino(false);
@@ -297,6 +299,8 @@ export default function WorkspaceChat({
     [esSala, carriles, carril, destinoElegido],
   );
   const sinDestino = esSala && carriles.length > 0 && !carrilDeEnvio;
+  const verDestino = !enTelefono || redactando || faltaDestino || destinoElegido != null || Boolean(draft.trim() || attachment);
+  useEffect(() => setRedactando(false), [activeId]);
   /** El carril de lo que se contesta: la respuesta siempre va a ese. */
   const carrilDeRespuesta = (parentId: number) => {
     const padre = threadRoot?.id === parentId ? threadRoot : messages.find((m) => m.id === parentId);
@@ -906,6 +910,8 @@ export default function WorkspaceChat({
       if (nearBottomRef.current && !skipAutoScrollRef.current && deepMsgRef.current == null) lista.scrollTop = lista.scrollHeight;
     });
     ro.observe(interior);
+    // También cuando se achica la ventana de la lista: sale el teclado, crece el redactor o aparece «¿A quién le llega?».
+    ro.observe(lista);
     return () => ro.disconnect();
   }, [activeId]);
 
@@ -2313,6 +2319,8 @@ export default function WorkspaceChat({
 
                 <div
                   className={`${styles.composerWrap} ${dragOver ? styles.composerDrag : ""}`}
+                  onFocus={() => setRedactando(true)}
+                  onPointerDown={() => setRedactando(true)}
                   onDragEnter={(e) => {
                     if (detail?.readOnly) return;
                     e.preventDefault();
@@ -2373,7 +2381,8 @@ export default function WorkspaceChat({
                         onCerrar={() => setAsistente((prev) => prev.filter((it) => it.canalId !== activeId))}
                         onAbrirDm={(userId) => void openDm(userId)}
                       />
-                      {cargandoCarriles ? <LugarDeDonde /> : esSala && carril == null && carriles.length > 1 ? (
+                      {cargandoCarriles ? (enTelefono ? null : <LugarDeDonde />) : esSala && carril == null && carriles.length > 1 ? (
+                        !verDestino ? null :
                         <ElegirDestino carriles={carriles} elegido={destinoElegido} falta={faltaDestino} onElegir={elegirDestino} />
                       ) : esSala ? (
                         <DondeEscribes carril={carrilDeEnvio} />
