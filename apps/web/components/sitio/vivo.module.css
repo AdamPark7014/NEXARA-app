@@ -315,7 +315,8 @@
     grid-template-columns: repeat(var(--n), 33.334vw);
     overflow-x: auto;
     /* Tres personas completas: con un pedazo de la cuarta en cada orilla, el retrato cortado se veía lavado. */
-    padding: 28px 33.333vw 12px;
+    /* Sin relleno a los lados: al llegar a la primera o a la última persona quedaba un hueco de un retrato. */
+    padding: 28px 0 12px;
     scrollbar-width: none;
   }
   .fila::-webkit-scrollbar {
@@ -325,7 +326,7 @@
     /* En la fila que se desliza la línea corre a todo lo largo. */
     position: absolute;
     inset: auto auto 11px 0;
-    width: calc(33.334vw * (var(--n) + 2));
+    width: calc(33.334vw * var(--n));
   }
   .fila li {
     aspect-ratio: 1 / 1.55;

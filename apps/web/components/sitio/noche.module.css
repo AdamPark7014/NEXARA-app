@@ -225,7 +225,7 @@
 }
 
 /* Con gente a la izquierda de la foto: la foto se recorre a la derecha para que el título no les tape la cara. */
-@media (min-width: 1069px) {
+@media (min-width: 735px) {
   .escenaFondo.fondoCorrido img {
     width: 68%;
     margin-left: 32%;
@@ -337,14 +337,6 @@
   font-size: 12px;
   line-height: 1.4;
   color: #dbe4ef;
-}
-
-/* En tablet el título de Nosotros le caía en la cara al técnico: la foto se recorre a la derecha. El `!important` le
-   gana al encuadre que pone cada página en línea. */
-@media (min-width: 735px) and (max-width: 1068px) {
-  .conPie .escenaFondo.fondoCorrido img {
-    object-position: 18% 24% !important;
-  }
 }
 
 /* Con el equipo al pie, la foto se apaga antes de llegar a los retratos: detrás de ellos queda la noche. */
