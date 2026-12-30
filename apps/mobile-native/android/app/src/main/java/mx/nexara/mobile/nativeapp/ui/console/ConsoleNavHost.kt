@@ -1283,6 +1283,7 @@ fun ConsoleNavHost(
                     ) {
                     InicioDeEscritorio(
                         conPanel = conPanel,
+                        puesto = PorRol.puestoDeAccesos(userAlDia),
                         nombre = userAlDia?.nombre,
                         extras = extras,
                         tieneActividades = CoreModule.ACTIVIDADES in modules,

@@ -70,6 +70,18 @@ async function cuentas() {
     const producto = await p.product.create({ data: { sku, name, unitName, companyId: empresa.id } });
     await p.stockLevel.create({ data: { productId: producto.id, warehouseId: almacen.id, companyId: empresa.id, quantity } });
   }
+  // Lo que contabilidad persigue: una factura vencida sin cobrar y otra hecha sin timbrar. Inventadas, sin timbre.
+  const cliente = (await p.client.findFirst({ where: { name: 'Hotel Mirador', companyId: empresa.id } })) || (await p.client.create({ data: { name: 'Hotel Mirador', companyId: empresa.id } }));
+  const enDias = (n) => new Date(new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10));
+  for (const [invoiceNumber, status, emitida, vence, subtotal] of [['F-0101', 'SENT', -36, -6, 18500], ['F-0102', 'DRAFT', 0, 30, 9200]]) {
+    if (await p.invoice.findFirst({ where: { invoiceNumber, companyId: empresa.id } })) continue;
+    await p.invoice.create({
+      data: {
+        invoiceNumber, type: 'ACCOUNTS_RECEIVABLE', status, issueDate: enDias(emitida), dueDate: enDias(vence), clientId: cliente.id, companyId: empresa.id,
+        subtotal, taxAmount: subtotal * 0.16, totalAmount: subtotal * 1.16,
+      },
+    });
+  }
   console.log(JSON.stringify(id));
   await p.$disconnect();
 }

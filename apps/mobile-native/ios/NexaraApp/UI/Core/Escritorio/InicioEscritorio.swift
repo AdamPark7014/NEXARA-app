@@ -358,7 +358,8 @@ struct InicioEscritorioView<Resumen: View>: View {
             lista.append(Mosaico(id: modulo.clave, etiqueta: modulo.etiquetaCorta, simbolo: modulo.icono,
                                  tinta: ModulosRules.tinta(de: modulo), clave: modulo.extra?.rawValue ?? modulo.clave) { camino.append(destino(de: modulo)) })
         }
-        return lista
+        let orden = ModulosRules.ordenDeTira(lista.map(\.id), puesto: InicioTecnicoV2Rules.puesto(session.currentUser))
+        return orden.compactMap { id in lista.first { $0.id == id } }
     }
 
     var body: some View {

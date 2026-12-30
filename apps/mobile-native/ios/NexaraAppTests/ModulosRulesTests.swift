@@ -609,6 +609,16 @@ final class ModulosRulesTests: XCTestCase {
         XCTAssertEqual(abajo.count, todos.count - 3)
     }
 
+    func testLoQueAtiendeCadaPuestoVaAlFrenteDeLaTira() {
+        let claves = ["resumen", "actividades", "asistencia", "erp-gastos", "viatics", "invoicing", "erp-vehiculos"]
+        XCTAssertEqual(
+            ModulosRules.ordenDeTira(claves, puesto: .contadora),
+            ["resumen", "invoicing", "viatics", "erp-gastos", "actividades", "asistencia", "erp-vehiculos"]
+        )
+        XCTAssertEqual(ModulosRules.ordenDeTira(["actividades", "asistencia", "viatics"], puesto: .gestora), ["viatics", "actividades", "asistencia"])
+        XCTAssertEqual(ModulosRules.ordenDeTira(claves, puesto: .porModulos), claves)
+    }
+
     func testElPersonalDeCampoNoVeVertientesYConservaSusModulos() {
         let v = ModulosRules.vertientes(visibles: tecnico)
         XCTAssertTrue(v.isEmpty)

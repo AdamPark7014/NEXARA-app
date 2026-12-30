@@ -11,6 +11,7 @@ import {
   planDeSugerencia,
   sugerenciaDeDeposito,
   sugerenciaDeCobrar,
+  sugerenciaDeTickets,
   sugerenciaDeTimbrar,
   sugerenciasDeCoordinacion,
   sugerenciaParaAviso,
@@ -238,6 +239,17 @@ describe('lo que espera a cada puesto', () => {
     expect(sugerenciaDeCobrar([f('Acme', 1160)])).toMatchObject({ titulo: '1 factura vencida sin cobrar', detalle: 'Acme · faltan $1,160', href: '/erp/invoicing' });
     expect(sugerenciaDeCobrar([f('Acme', 1000), f('Beta', 500)])).toMatchObject({ titulo: '2 facturas vencidas sin cobrar', detalle: '2 clientes · faltan $1,500' });
     expect(sugerenciaDeCobrar([f('Acme', 1000), f('Acme', 500, 'USD')])?.detalle).toBe('Acme');
+  });
+
+  it('a la contadora, los tickets por facturar y cuál se vence primero', () => {
+    const t = (monto: number, limite: string | null) => ({ monto, limite: limite ? new Date(limite) : null });
+    const hoy = '2026-12-30';
+    expect(sugerenciaDeTickets([], hoy)).toBeNull();
+    expect(sugerenciaDeTickets([t(480, null)], hoy)).toMatchObject({ titulo: '1 ticket por facturar', detalle: '$480', href: '/erp/finance/viatics' });
+    expect(sugerenciaDeTickets([t(480, '2026-12-30')], hoy)?.detalle).toBe('$480 · vence hoy');
+    expect(sugerenciaDeTickets([t(480, '2027-01-04'), t(120, '2026-12-31')], hoy)).toMatchObject({ titulo: '2 tickets por facturar', detalle: '$600 · el primero vence el 31-12' });
+    expect(sugerenciaDeTickets([t(480, '2026-12-29')], hoy)?.detalle).toBe('$480 · ya venció su plazo');
+    expect(sugerenciaDeTickets([t(480, '2026-12-29'), t(20, null)], hoy)?.detalle).toBe('$500 · hay plazos vencidos');
   });
 
   it('a la contadora, lo que falta timbrar', () => {

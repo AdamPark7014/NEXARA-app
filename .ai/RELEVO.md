@@ -20,6 +20,10 @@
   - `meetings/nombres-minuta.ts` (nuevo): quita nombres de la empresa sin sustento. `meetings/grabacion.service.ts`: antecedentes solo de juntas donde estuvieron todos los de esta; una minuta en blanco se vuelve a pedir.
   - Verificado: jest de `src/meetings` y dos juntas reales con cliente. SIN PROBAR contra la API: juntas internas con el prompt nuevo (tope de pruebas del mes agotado); correr `scripts/eval-minutas` en enero.
   - Plataformas: API hecho · Web, Android, iOS no aplica (el detalle llega como puntos que ya enseñan).
+- **2026-12-30 (06:20 UTC) · Catorceava tanda del teléfono, empezada (en local, SIN subir; apps sin compilar; sin desplegar).** La treceava es 53498d5d9, CI 52690273497.
+  - Inicio de contabilidad: «Te toca» suma los tickets aprobados que le toca facturar, con su total y el plazo que se vence primero (API `sugerenciaDeTickets` en `me/que-sigue.ts`; la leen web, Android e iOS). Ya decía facturas vencidas y por timbrar, pero la base de las capturas no tenía ninguna: ahora siembra una de cada una, inventadas.
+  - Inicio de tableta (Android e iPad): lo que atiende cada puesto va al frente de la tira de módulos; contabilidad, Facturación, Viáticos, Gastos y Nómina si la tiene; administración, Viáticos y Vehículos. Las cuatro áreas grandes no cambian (`ModulosRules.ordenDeTira`). Teléfono y web: no se tocaron.
+  - Pruebas: API `me/que-sigue` 40 en verde. Las de Android e iOS, escritas sin correr.
 - **2026-12-30 03:28 UTC · claude-code · hilo «Asignar con IA»: la pregunta «Sucursal», revisada en pantalla.** SIN DESPLEGAR. Sin migraciones.
   - Si la única opción es «No es en una tienda», el campo para escribir el número o el nombre ya sale abierto (regla `campoAbierto`; también vale para «Sin traslado»). La tarjeta dice «nombre · número». API, web, Android e iPhone.
   - Web: el mensaje propio pasa de 12 a 14 px en tableta y computadora; el campo no ofrece autollenado.

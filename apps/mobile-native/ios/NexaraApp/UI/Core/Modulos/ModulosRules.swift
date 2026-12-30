@@ -548,6 +548,24 @@ enum ModulosRules {
         return visibles.filter { !arriba.contains($0.clave) }
     }
 
+    /// Lo que atiende cada puesto, al frente de la cuadrícula del Inicio de iPad: contabilidad veía Actividades, Asistencia y
+    /// Cotizaciones antes que Facturación. Los demás conservan su orden.
+    static func alFrente(_ puesto: InicioTecnicoV2Rules.Puesto) -> [String] {
+        let modulos: [CoreExtraModule]
+        switch puesto {
+        case .contadora: modulos = [.facturas, .viaticos, .gastos, .pagosEmpleados]
+        case .gestora: modulos = [.viaticos, .vehiculos]
+        case .porModulos, .obra: modulos = []
+        }
+        return modulos.map(\.rawValue)
+    }
+
+    /// `claves` en el orden de la cuadrícula: «Resumen», lo de `puesto` y lo demás como venía.
+    static func ordenDeTira(_ claves: [String], puesto: InicioTecnicoV2Rules.Puesto) -> [String] {
+        let frente = alFrente(puesto).filter { claves.contains($0) }
+        return claves.filter { $0 == "resumen" } + frente + claves.filter { $0 != "resumen" && !frente.contains($0) }
+    }
+
     /// Lo que lee VoiceOver de un mosaico: «Aprobaciones, 6 por aprobar, favorito» o «Almacén».
     static func descripcion(_ modulo: Modulo, cifra: Cifra?, favorito: Bool = false) -> String {
         var texto = modulo.etiqueta

@@ -161,6 +161,18 @@ class ModulosRulesTest {
     }
 
     @Test
+    fun loQueAtiendeCadaPuestoVaAlFrenteDeLaTira() {
+        val puestos = mx.nexara.mobile.nativeapp.ui.console.inicio.InicioV2Rules.Puesto.entries
+        val claves = listOf("resumen", "actividades", "asistencia", "erp-gastos", "viatics", "invoicing", "erp-vehiculos")
+        assertEquals(
+            listOf("resumen", "invoicing", "viatics", "erp-gastos", "actividades", "asistencia", "erp-vehiculos"),
+            ModulosRules.ordenDeTira(claves, puestos.first { it.name == "CONTADORA" }),
+        )
+        assertEquals(listOf("viatics", "actividades", "asistencia"), ModulosRules.ordenDeTira(listOf("actividades", "asistencia", "viatics"), puestos.first { it.name == "GESTORA" }))
+        assertEquals(claves, ModulosRules.ordenDeTira(claves, puestos.first { it.name == "POR_MODULOS" }))
+    }
+
+    @Test
     fun elPersonalDeCampoNoVeVertientesYConservaSusModulos() {
         val tecnico = ModulosRules.visibles(listOf(CoreExtraModule.HERRAMIENTAS, CoreExtraModule.VEHICULOS, CoreExtraModule.VIATICOS), tieneClientes = false)
         val v = ModulosRules.vertientes(tecnico)

@@ -646,6 +646,8 @@ internal fun InicioDeEscritorio(
     datosFijos: DatosDeInicio? = null,
     /** Con tu día al lado ([InicioConTuDia]) no se repiten aquí «Resumen», lo que decides, lo tuyo ni tu entrada. */
     conPanel: Boolean = false,
+    /** A qué viene la persona: lo que atiende va al frente de la tira. */
+    puesto: mx.nexara.mobile.nativeapp.ui.console.inicio.InicioV2Rules.Puesto = mx.nexara.mobile.nativeapp.ui.console.inicio.InicioV2Rules.Puesto.POR_MODULOS,
     /** «Te toca decidir» con sus botones, ahí mismo; recibe a quién avisar cuando se decide algo. */
     decidir: (@Composable (alDecidir: () -> Unit) -> Unit)? = null,
 ) {
@@ -665,6 +667,9 @@ internal fun InicioDeEscritorio(
             add(MosaicoInicio("asistencia", "Asistencia", Icons.Outlined.Schedule, NxTintas.deModulo(NxFamiliaModulo.EQUIPO, 40.0, oscuro)) { onPestana(ConsoleRoutes.Attendance) })
         }
         abajo.forEach { m -> add(MosaicoInicio(m.clave, m.etiqueta, m.icono(), ModulosRules.tintaDe(m.clave, oscuro)) { onModulo(m) }) }
+    }.let { lista ->
+        val orden = ModulosRules.ordenDeTira(lista.map { it.clave }, puesto)
+        lista.sortedBy { orden.indexOf(it.clave) }
     }
     // Al decidir ahí mismo, la frase y la cifra del saludo se releen: decían «Una decisión te espera» con la lista vacía.
     var recarga by remember { mutableStateOf(0) }

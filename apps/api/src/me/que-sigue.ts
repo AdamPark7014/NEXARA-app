@@ -411,6 +411,19 @@ export function sugerenciaDeTimbrar(cuantas: number): Sugerencia | null {
   return { clave: 'puesto:timbrar', tipo: 'puesto', titulo, detalle: `${cuantas === 1 ? 'Está hecha y no tiene' : 'Están hechas y no tienen'} folio fiscal.`, accion: 'abrir', href: '/erp/invoicing', aviso: { title: titulo, message: 'Míralas en Facturación.' } };
 }
 
+/** A la contadora: los tickets que ya le aprobaron y le toca facturar, con el que se vence primero. */
+export function sugerenciaDeTickets(tickets: Array<{ monto: number; limite: Date | null }>, hoy: string): Sugerencia | null {
+  if (!tickets.length) return null;
+  const titulo = tickets.length === 1 ? '1 ticket por facturar' : `${tickets.length} tickets por facturar`;
+  const primero = tickets.map((t) => t.limite).filter((l): l is Date => l !== null).sort((a, b) => a.getTime() - b.getTime())[0];
+  const dia = primero?.toISOString().slice(0, 10);
+  // El límite es de un ticket; con varios no se dice «vence» como si fueran todos.
+  const vence = tickets.length === 1 ? 'vence' : 'el primero vence';
+  const plazo = !primero || !dia ? null : dia < hoy ? (tickets.length === 1 ? 'ya venció su plazo' : 'hay plazos vencidos') : dia === hoy ? `${vence} hoy` : `${vence} el ${diaMes(primero)}`;
+  const detalle = [dinero(tickets.reduce((s, t) => s + t.monto, 0)), plazo].filter(Boolean).join(' · ');
+  return { clave: 'puesto:tickets', tipo: 'puesto', titulo, detalle, accion: 'abrir', href: '/erp/finance/viatics', aviso: { title: titulo, message: detalle } };
+}
+
 /** A la contadora: lo facturado cuyo plazo ya pasó y sigue sin cobrarse. La suma solo sale en pesos: no se mezclan monedas. */
 export function sugerenciaDeCobrar(vencidas: Array<{ cliente: string | null; falta: number; moneda: string }>): Sugerencia | null {
   const debe = vencidas.filter((f) => f.falta > 0);

@@ -19,6 +19,7 @@ import {
   planDeSugerencia,
   sugerenciaDeCobrar,
   sugerenciaDeDeposito,
+  sugerenciaDeTickets,
   sugerenciaDeTimbrar,
   sugerenciasDeCoordinacion,
   sugerenciaParaAviso,
@@ -257,7 +258,7 @@ export class QueSigueService {
     if (area === 'contabilidad') {
       return this.seguro([] as Sugerencia[], async () => {
         const base = { companyId, deletedAt: null, isCancelled: false, type: 'ACCOUNTS_RECEIVABLE' as const };
-        const [porTimbrar, vencidas] = await Promise.all([
+        const [porTimbrar, vencidas, tickets] = await Promise.all([
           this.prisma.invoice.count({ where: { ...base, status: 'DRAFT' } }),
           // Las mismas vencidas que cuenta Facturación: sin notas de crédito.
           this.prisma.invoice.findMany({
@@ -266,9 +267,17 @@ export class QueSigueService {
             take: 500,
             select: { totalAmount: true, paidAmount: true, currency: true, client: { select: { name: true } } },
           }),
+          // Los mismos de «Por facturar» en Viáticos.
+          this.prisma.viaticoTicket.findMany({
+            where: { companyId, estado: 'APROBADO', puedeFacturar: true },
+            orderBy: { fechaLimiteFacturacion: 'asc' },
+            take: 200,
+            select: { monto: true, fechaLimiteFacturacion: true },
+          }),
         ]);
         const cobrar = sugerenciaDeCobrar(vencidas.map((f) => ({ cliente: f.client?.name ?? null, falta: Number(f.totalAmount) - Number(f.paidAmount), moneda: f.currency })));
-        return [cobrar, sugerenciaDeTimbrar(porTimbrar)].filter((s): s is Sugerencia => s !== null);
+        const porFacturar = sugerenciaDeTickets(tickets.map((t) => ({ monto: Number(t.monto), limite: t.fechaLimiteFacturacion })), workDateKey(ahora));
+        return [cobrar, porFacturar, sugerenciaDeTimbrar(porTimbrar)].filter((s): s is Sugerencia => s !== null);
       });
     }
     return [];

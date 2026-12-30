@@ -3,6 +3,7 @@ package mx.nexara.mobile.nativeapp.ui.console.modulos
 import java.text.Normalizer
 import mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.CotizacionesRules
+import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioV2Rules
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreHubRules
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFamiliaModulo
@@ -233,6 +234,22 @@ object ModulosRules {
     fun sinVertientes(visibles: List<Modulo>, vertientes: List<CuadroVertiente>): List<Modulo> {
         val arriba = vertientes.mapNotNull { it.modulo?.clave }.toSet()
         return visibles.filterNot { it.clave in arriba }
+    }
+
+    /**
+     * Lo que atiende cada puesto, al frente de la tira del Inicio de tableta: contabilidad veía Actividades, Asistencia y
+     * Cotizaciones antes que Facturación. Los demás conservan su orden.
+     */
+    fun alFrente(puesto: InicioV2Rules.Puesto): List<String> = when (puesto) {
+        InicioV2Rules.Puesto.CONTADORA -> listOf(CoreExtraModule.FACTURAS, CoreExtraModule.VIATICOS, CoreExtraModule.GASTOS, CoreExtraModule.PAGOS_EMPLEADOS).map { it.key }
+        InicioV2Rules.Puesto.GESTORA -> listOf(CoreExtraModule.VIATICOS, CoreExtraModule.VEHICULOS).map { it.key }
+        else -> emptyList()
+    }
+
+    /** [claves] en el orden de la tira: «Resumen», lo de [puesto] y lo demás como venía. */
+    fun ordenDeTira(claves: List<String>, puesto: InicioV2Rules.Puesto): List<String> {
+        val frente = alFrente(puesto).filter { it in claves }
+        return claves.filter { it == "resumen" } + frente + claves.filter { it != "resumen" && it !in frente }
     }
 
     /**
