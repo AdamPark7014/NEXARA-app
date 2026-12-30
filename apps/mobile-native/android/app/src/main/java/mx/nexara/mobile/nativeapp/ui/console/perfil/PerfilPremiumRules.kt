@@ -135,7 +135,7 @@ object PerfilPremiumRules {
             salida += if (pct == null) {
                 val checados = (p.puntuales ?: 0) + (p.retardos ?: 0)
                 // Sin porcentaje, el hecho: «10 de 10» a tiempo. Una raya junto a «10 de 10 días» se leía como que no había dato.
-                if (sinChecadas || p.retardos == null || checados == 0) {
+                if (sinChecadas || p.retardos == null || checados == 0 || (p.esperados ?: 0) == 0) {
                     NumeroMes("puntualidad", "—", "Puntualidad", "aún sin días que medir", 0f)
                 } else {
                     val sinChecar = ((p.esperados ?: 0) - checados).coerceAtLeast(0)

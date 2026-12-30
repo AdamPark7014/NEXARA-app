@@ -160,7 +160,7 @@ enum PerfilPremiumRules {
                 )
             } else {
                 let checados = p.puntuales + p.retardos
-                let hayDias = !sinChecadas && checados > 0
+                let hayDias = !sinChecadas && checados > 0 && p.esperados > 0
                 let sinChecar = max(p.esperados - checados, 0)
                 // Sin porcentaje, el hecho: «10 de 10» a tiempo. Una raya junto a «10 de 10 días» se leía como que no había dato.
                 let pie = sinChecar > 0 ? "a tiempo · \(sinChecar) sin checar" : "a tiempo"

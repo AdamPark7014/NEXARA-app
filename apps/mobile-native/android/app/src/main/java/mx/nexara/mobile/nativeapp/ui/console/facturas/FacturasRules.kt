@@ -11,6 +11,7 @@ import mx.nexara.mobile.nativeapp.data.api.FacturaPagoDto
 import mx.nexara.mobile.nativeapp.data.api.FacturaPagoRespuestaDto
 import mx.nexara.mobile.nativeapp.data.api.FacturasConexionDto
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 
 /** Lo que se lee y lo que se puede hacer con una factura. Mismos textos que la web (`erp/invoicing`); los saldos y estados los da la API. */
