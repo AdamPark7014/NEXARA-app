@@ -27,6 +27,16 @@ class ControlSemanaRulesTest {
             "Sin registro · Lo cambió Tere",
             ControlSemanaRules.detalleDia(DiaControlDto("2026-12-14", lugar = "Permiso", lugarOrigen = "manual", ajuste = AjusteDiaDto("Tere"))),
         )
+        assertEquals("No le tocaba trabajar", ControlSemanaRules.detalleDia(DiaControlDto("2026-12-19", lugar = "Descanso")))
+        assertEquals("Sin registro", ControlSemanaRules.detalleDia(DiaControlDto("2026-12-14", lugar = "Falta", falta = true)))
+    }
+
+    @Test
+    fun `la semana del equipo cabe en una linea`() {
+        val ana = FilaControlDto(1, "Ana", dias = listOf(dia), horasTotales = 32.0, faltas = 2, descuentos = listOf(sugerido))
+        val luis = FilaControlDto(2, "Luis", dias = listOf(dia), horasTotales = 8.5, faltas = 0)
+        assertEquals("2 personas · 2 faltas · 40 h 30 min trabajadas · 1 descuento por aceptar", ControlSemanaRules.resumenEquipo(listOf(ana, luis)))
+        assertEquals("1 persona · sin faltas", ControlSemanaRules.resumenEquipo(listOf(FilaControlDto(3, "Eva", faltas = 0))))
     }
 
     @Test

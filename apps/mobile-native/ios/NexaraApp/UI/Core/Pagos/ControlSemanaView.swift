@@ -463,6 +463,10 @@ struct EquipoDeLaSemana: View {
                     Text("No hay personas con nómina en esta semana.")
                         .font(NxType.bodyMedium)
                         .foregroundStyle(NxColors.muted)
+                } else {
+                    Text(ControlSemanaReglas.resumenEquipo(datos.filas ?? []))
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
                 }
                 if !grupos.conFalta.isEmpty { grupo("Con faltas · \(grupos.conFalta.count)", grupos.conFalta) }
                 if !grupos.sinFalta.isEmpty { grupo("Sin faltas · \(grupos.sinFalta.count)", grupos.sinFalta) }

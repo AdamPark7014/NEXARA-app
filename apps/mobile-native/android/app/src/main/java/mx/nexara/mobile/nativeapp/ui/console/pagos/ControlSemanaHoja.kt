@@ -75,6 +75,7 @@ internal fun EquipoDeLaSemana(lunes: LocalDate, vuelta: Int, onAbrir: (Long) -> 
                 val (conFalta, sinFalta) = ControlSemanaRules.porFaltas(c.filas)
                 val primera = (conFalta + sinFalta).firstNotNullOfOrNull { it.userId }
                 NxAbrirPrimero(ID_CONTROL_SEMANA.takeIf { primera != null }) { primera?.let(onAbrir) }
+                NotaDeSemana(ControlSemanaRules.resumenEquipo(c.filas))
                 listOf("Con faltas" to conFalta, "Sin faltas" to sinFalta).forEach { (titulo, filas) ->
                     if (filas.isNotEmpty()) NxGrupo(titulo = "$titulo · ${filas.size}") {
                         filas.forEachIndexed { i, f ->

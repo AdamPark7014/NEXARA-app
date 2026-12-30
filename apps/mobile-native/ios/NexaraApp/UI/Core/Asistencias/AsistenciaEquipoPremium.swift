@@ -42,6 +42,12 @@ enum AsistenciaEquipoListas {
         }
     }
 
+    /// Al pie de las cifras: cuántos checaron lejos, sin contarlos renglón por renglón. `nil` si nadie.
+    static func pieDeCifras(fueraDeSitio lejos: Int) -> String? {
+        if lejos <= 0 { return nil }
+        return lejos == 1 ? "1 persona checó fuera de sitio" : "\(lejos) personas checaron fuera de sitio"
+    }
+
     /// Tres cifras. La tercera es «en comida» si se sabe (solo hoy); si no, cuántos ya salieron.
     static func cifras(_ estados: [AttendanceEstado], enComida comiendo: Int?) -> [NxMetric] {
         guard !estados.isEmpty else { return [] }

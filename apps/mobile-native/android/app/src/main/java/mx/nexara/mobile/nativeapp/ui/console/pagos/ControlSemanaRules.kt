@@ -38,6 +38,8 @@ object ControlSemanaRules {
 
     fun detalleDia(d: DiaControlDto): String {
         val base = when {
+            // «Sin registro» en su descanso sonaba a que le faltaba algo.
+            d.entrada.isNullOrBlank() && d.lugar == "Descanso" && d.falta != true -> "No le tocaba trabajar"
             d.entrada.isNullOrBlank() -> "Sin registro"
             d.salida.isNullOrBlank() -> "Entró ${d.entrada}, sin salida"
             else -> "${d.entrada} a ${d.salida} · ${tiempo(d.horas)}"
@@ -53,6 +55,27 @@ object ControlSemanaRules {
         d.sugerido != true -> "Agregado a mano"
         d.aceptado == true -> "Sugerido, ya aceptado"
         else -> "Sugerido: no resta hasta aceptarlo"
+    }
+
+    /** La semana en una línea: «9 personas · 28 faltas · 320 h trabajadas · 2 descuentos por aceptar». */
+    fun resumenEquipo(filas: List<FilaControlDto>): String {
+        val faltas = filas.sumOf { it.faltas ?: 0 }
+        val horas = filas.filter { !it.dias.isNullOrEmpty() }.sumOf { it.horasTotales ?: 0.0 }
+        val pendientes = filas.sumOf { porAceptar(it).size }
+        return listOfNotNull(
+            if (filas.size == 1) "1 persona" else "${filas.size} personas",
+            when (faltas) {
+                0 -> "sin faltas"
+                1 -> "1 falta"
+                else -> "$faltas faltas"
+            },
+            if (horas > 0) "${tiempo(horas)} trabajadas" else null,
+            when (pendientes) {
+                0 -> null
+                1 -> "1 descuento por aceptar"
+                else -> "$pendientes descuentos por aceptar"
+            },
+        ).joinToString(" · ")
     }
 
     /** Quien faltó va primero: es lo que RH viene a revisar. */

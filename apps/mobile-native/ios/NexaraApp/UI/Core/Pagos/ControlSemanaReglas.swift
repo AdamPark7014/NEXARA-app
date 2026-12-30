@@ -28,7 +28,10 @@ enum ControlSemanaReglas {
         let entrada = d.entrada ?? ""
         let salida = d.salida ?? ""
         let base: String
-        if entrada.isEmpty {
+        if entrada.isEmpty, d.lugar == "Descanso", d.falta != true {
+            // «Sin registro» en su descanso sonaba a que le faltaba algo.
+            base = "No le tocaba trabajar"
+        } else if entrada.isEmpty {
             base = "Sin registro"
         } else if salida.isEmpty {
             base = "Entró \(entrada), sin salida"
@@ -47,6 +50,18 @@ enum ControlSemanaReglas {
     static func detalleDescuento(_ d: DescuentoControl) -> String {
         if d.sugerido != true { return "Agregado a mano" }
         return d.aceptado == true ? "Sugerido, ya aceptado" : "Sugerido: no resta hasta aceptarlo"
+    }
+
+    /// La semana en una línea: «9 personas · 28 faltas · 320 h trabajadas · 2 descuentos por aceptar».
+    static func resumenEquipo(_ filas: [FilaControl]) -> String {
+        let faltas = filas.reduce(0) { $0 + ($1.faltas ?? 0) }
+        let horas = filas.filter { !($0.dias ?? []).isEmpty }.reduce(0.0) { $0 + ($1.horasTotales ?? 0) }
+        let pendientes = filas.reduce(0) { $0 + porAceptar($1).count }
+        var partes = [filas.count == 1 ? "1 persona" : "\(filas.count) personas"]
+        partes.append(faltas == 0 ? "sin faltas" : faltas == 1 ? "1 falta" : "\(faltas) faltas")
+        if horas > 0 { partes.append("\(tiempo(horas)) trabajadas") }
+        if pendientes > 0 { partes.append(pendientes == 1 ? "1 descuento por aceptar" : "\(pendientes) descuentos por aceptar") }
+        return partes.joined(separator: " · ")
     }
 
     /// Quien faltó va primero: es lo que RH viene a revisar.

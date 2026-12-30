@@ -116,6 +116,13 @@ internal object AsistenciaEquipoListas {
         .firstOrNull { it.texto.startsWith("Fuera de sitio") }?.texto?.split(" · ")
         ?.let { partes -> listOfNotNull(partes[0], partes.getOrNull(1)?.substringBefore(" de ")).joinToString(" · ") }
 
+    /** Al pie de las cifras: cuántos checaron lejos, sin contarlos renglón por renglón. Null si nadie. */
+    fun pieDeCifras(equipo: List<AttendancePersona>): String? = when (val lejos = equipo.count { fueraDeSitio(it) != null }) {
+        0 -> null
+        1 -> "1 persona checó fuera de sitio"
+        else -> "$lejos personas checaron fuera de sitio"
+    }
+
     /** La línea de cada persona: «Entrada 08:31 · Operaciones», «08:31 a 18:02», «Aún sin entrada hoy». */
     fun lineaDeFila(p: AttendancePersona, ahora: Instant, esHoy: Boolean): String {
         val lugar = fueraDeSitio(p) ?: p.departamento

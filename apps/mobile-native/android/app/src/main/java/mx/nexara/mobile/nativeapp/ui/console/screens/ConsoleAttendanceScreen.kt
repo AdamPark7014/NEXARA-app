@@ -1284,6 +1284,7 @@ private fun EquipoTab(
                 item(key = "equipo-cifras") {
                     ActividadesTiraDeCifras(
                         items = AsistenciaEquipoListas.cifras(equipo, enComida = state.enComida),
+                        pie = AsistenciaEquipoListas.pieDeCifras(equipo),
                         seleccion = filtro,
                         onSelect = { clave ->
                             if (clave == AsistenciaEquipoListas.EN_COMIDA) onComidas() else filtro = if (filtro == clave) null else clave

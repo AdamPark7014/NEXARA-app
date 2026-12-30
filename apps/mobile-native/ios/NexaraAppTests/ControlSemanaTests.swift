@@ -14,6 +14,15 @@ final class ControlSemanaTests: XCTestCase {
         XCTAssertEqual(Reglas.detalleDia(sinSalida), "Entró 10:00, sin salida")
         let manual = DiaControl(fecha: "2026-12-14", lugar: "Permiso", lugarOrigen: "manual", ajuste: DiaControl.Ajuste(por: "Tere"))
         XCTAssertEqual(Reglas.detalleDia(manual), "Sin registro · Lo cambió Tere")
+        XCTAssertEqual(Reglas.detalleDia(DiaControl(fecha: "2026-12-19", lugar: "Descanso")), "No le tocaba trabajar")
+        XCTAssertEqual(Reglas.detalleDia(DiaControl(fecha: "2026-12-14", lugar: "Falta", falta: true)), "Sin registro")
+    }
+
+    func testLaSemanaDelEquipoCabeEnUnaLinea() {
+        let ana = FilaControl(userId: 1, nombre: "Ana", dias: [dia], horasTotales: 32, faltas: 2, descuentos: [sugerido])
+        let luis = FilaControl(userId: 2, nombre: "Luis", dias: [dia], horasTotales: 8.5, faltas: 0)
+        XCTAssertEqual(Reglas.resumenEquipo([ana, luis]), "2 personas · 2 faltas · 40 h 30 min trabajadas · 1 descuento por aceptar")
+        XCTAssertEqual(Reglas.resumenEquipo([FilaControl(userId: 3, faltas: 0)]), "1 persona · sin faltas")
     }
 
     func testLaPersonaResumeFaltasHorasYLoQueFaltaAceptar() {

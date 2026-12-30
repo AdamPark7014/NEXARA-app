@@ -133,7 +133,10 @@ struct AsistenciasEquipoTab: View {
     private func contenido(_ rows: [AttendanceDayRow]) -> some View {
         ActividadesTiraDeCifras(
             items: AsistenciaEquipoListas.cifras(rows.map(\.estado), enComida: enComida),
-            seleccion: filtro
+            seleccion: filtro,
+            pie: AsistenciaEquipoListas.pieDeCifras(
+                fueraDeSitio: rows.filter { AttendanceUx.fueraDeSitioDeFila($0.avisos.map(\.texto)) != nil }.count
+            )
         ) { clave in
             if clave == AsistenciaEquipoListas.enComida {
                 vm.tab = .comidas

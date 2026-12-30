@@ -537,6 +537,9 @@ final class AsistenciaPremiumTests: XCTestCase {
         XCTAssertEqual(conComida.last?.etiqueta, "En comida")
         XCTAssertEqual(AsistenciaEquipoListas.cifras(estados, enComida: nil).last?.etiqueta, "Ya salieron")
         XCTAssertTrue(AsistenciaEquipoListas.cifras([], enComida: 3).isEmpty)
+        XCTAssertNil(AsistenciaEquipoListas.pieDeCifras(fueraDeSitio: 0))
+        XCTAssertEqual(AsistenciaEquipoListas.pieDeCifras(fueraDeSitio: 1), "1 persona checó fuera de sitio")
+        XCTAssertEqual(AsistenciaEquipoListas.pieDeCifras(fueraDeSitio: 9), "9 personas checaron fuera de sitio")
         XCTAssertEqual(AsistenciaEquipoListas.secciones(filtro: AsistenciaEquipoListas.sinEntrada).map(\.estado), [.ausente])
         XCTAssertEqual(AsistenciaEquipoListas.secciones(filtro: nil).first?.estado, .ausente)
     }
