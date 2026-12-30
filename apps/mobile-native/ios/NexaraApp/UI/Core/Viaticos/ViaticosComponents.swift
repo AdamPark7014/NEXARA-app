@@ -173,7 +173,7 @@ enum ViaticoTextos {
     /// suelto del API («Cuadrado»).
     static func estado(_ viatico: Viatico) -> (texto: String, tono: NxTone) {
         if viatico.estaRechazado { return ("Rechazado", .danger) }
-        if viatico.estaPendiente { return ("Por aprobar", .warning) }
+        if viatico.estaPendiente { return (ViaticoCadena.conQuienElMio(viatico), .warning) }
         guard viatico.estaAprobado || viatico.estaPagado else {
             return (NxStatusText.label(viatico.estatus), viatico.tonoEstatus)
         }

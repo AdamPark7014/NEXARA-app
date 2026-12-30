@@ -97,10 +97,14 @@ object ViaticoCadenaRules {
         return if (v.estatus == "Pendiente" && espera !in listOf("", "Project manager", "Dirección")) primerNombre(espera) else ""
     }
 
-    /** Con quién está uno por autorizar: «Con encargado de proyectos», «Con dirección» o «Con Paula». */
+    /** Con quién está uno por autorizar: «Lo aprueba Proyectos», «Lo aprueba Dirección» o «Lo aprueba Paula». */
     fun conQuien(v: ViaticoDto): String =
-        if (firmas(v.approvalTrail).isNotEmpty() || v.puedeDecidir?.espera == "Dirección") "Con dirección"
-        else "Con " + arquitectoQueFalta(v).ifEmpty { "encargado de proyectos" }
+        if (firmas(v.approvalTrail).isNotEmpty() || v.puedeDecidir?.espera == "Dirección") "Lo aprueba Dirección"
+        else "Lo aprueba " + arquitectoQueFalta(v).ifEmpty { "Proyectos" }
+
+    /** Quien lo pidió también ve con quién está; sin el dato del servidor no se adivina. */
+    fun conQuienElMio(v: ViaticoDto): String =
+        if (v.puedeDecidir?.espera.isNullOrBlank() && firmas(v.approvalTrail).isEmpty()) "Por aprobar" else conQuien(v)
 
     fun cadena(v: ViaticoDto): List<Paso> {
         val st = v.estatus ?: "Pendiente"

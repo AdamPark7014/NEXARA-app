@@ -447,7 +447,7 @@ private struct TarjetaViatico: View {
         ViaticoTextos.meta(viatico, mostrarPersona: mostrarPersona)
     }
 
-    /// En la lista del equipo, el estado de la bandeja de la web («Te toca a ti», «Con dirección»…).
+    /// En la lista del equipo, el estado de la bandeja de la web («Te toca a ti», «Lo aprueba Dirección»…).
     private var estado: (texto: String, tono: NxTone) {
         mostrarPersona
             ? ViaticoCadena.estadoEnBandeja(viatico, puedeAutorizar: ViaticoSesion.administra)

@@ -24,11 +24,16 @@ enum ViaticoCadena {
         return primerNombre(espera)
     }
 
-    /// Con quién está uno por autorizar: «Con encargado de proyectos», «Con dirección» o «Con Paula».
+    /// Con quién está uno por autorizar: «Lo aprueba Proyectos», «Lo aprueba Dirección» o «Lo aprueba Paula».
     static func conQuien(_ v: Viatico) -> String {
-        if !v.firmas.isEmpty || v.puedeDecidir?.espera == "Dirección" { return "Con dirección" }
+        if !v.firmas.isEmpty || v.puedeDecidir?.espera == "Dirección" { return "Lo aprueba Dirección" }
         let arquitecto = arquitectoQueFalta(v)
-        return "Con " + (arquitecto.isEmpty ? "encargado de proyectos" : arquitecto)
+        return "Lo aprueba " + (arquitecto.isEmpty ? "Proyectos" : arquitecto)
+    }
+
+    /// Quien lo pidió también ve con quién está; sin el dato del servidor no se adivina.
+    static func conQuienElMio(_ v: Viatico) -> String {
+        (v.puedeDecidir?.espera ?? "").isEmpty && v.firmas.isEmpty ? "Por aprobar" : conQuien(v)
     }
 
     static func pasos(_ v: Viatico) -> [Paso] {
@@ -64,7 +69,7 @@ enum ViaticoCadena {
         }
     }
 
-    /// «Te toca a ti», «Con encargado de proyectos», «Con dirección», «Falta comprobar», «Por revisar», «Comprobado» o «Rechazado».
+    /// «Te toca a ti», «Lo aprueba Proyectos», «Lo aprueba Dirección», «Falta comprobar», «Por revisar», «Comprobado» o «Rechazado».
     static func estadoEnBandeja(_ v: Viatico, puedeAutorizar: Bool) -> (texto: String, tono: NxTone) {
         if v.estatus == "Rechazado" { return ("Rechazado", .danger) }
         if v.puedeDecidir?.aprobar == true { return ("Te toca a ti", .warning) }
@@ -72,7 +77,7 @@ enum ViaticoCadena {
             if v.puedeDecidir == nil && puedeAutorizar { return ("Te toca a ti", .warning) }
             return (conQuien(v), .info)
         }
-        if v.estatus == "Aprobado_Coordinador" { return ("Con dirección", .info) }
+        if v.estatus == "Aprobado_Coordinador" { return ("Lo aprueba Dirección", .info) }
         let va = ViaticosBandeja.comprobacion(v)
         if va == "COMPLETA" { return ("Comprobado", .success) }
         // Quien gastó ya subió todo: falta que administración lo abra y lo apruebe.

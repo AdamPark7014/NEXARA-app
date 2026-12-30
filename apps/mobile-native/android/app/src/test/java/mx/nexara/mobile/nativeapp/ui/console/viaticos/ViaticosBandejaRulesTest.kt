@@ -71,13 +71,16 @@ class ViaticosBandejaRulesTest {
     fun enElProyectoDeUnArquitectoDiceSuNombre() {
         val v = ViaticoDto(id = 1, estatus = "Pendiente", puedeDecidir = DecisionViaticoDto(espera = "Paula Rey"))
         assertEquals("Paula", ViaticoCadenaRules.cadena(v)[1].etiqueta)
-        assertEquals("Con Paula", ViaticoCadenaRules.conQuien(v))
-        assertEquals("Con encargado de proyectos", ViaticoCadenaRules.conQuien(v.copy(puedeDecidir = null)))
-        assertEquals("Con encargado de proyectos", ViaticoCadenaRules.conQuien(v.copy(puedeDecidir = DecisionViaticoDto(espera = "Project manager"))))
-        assertEquals("Con dirección", ViaticoCadenaRules.conQuien(v.copy(puedeDecidir = DecisionViaticoDto(espera = "Dirección"))))
+        assertEquals("Lo aprueba Paula", ViaticoCadenaRules.conQuien(v))
+        assertEquals("Lo aprueba Proyectos", ViaticoCadenaRules.conQuien(v.copy(puedeDecidir = null)))
+        assertEquals("Lo aprueba Proyectos", ViaticoCadenaRules.conQuien(v.copy(puedeDecidir = DecisionViaticoDto(espera = "Project manager"))))
+        assertEquals("Lo aprueba Dirección", ViaticoCadenaRules.conQuien(v.copy(puedeDecidir = DecisionViaticoDto(espera = "Dirección"))))
         assertEquals("Encargado de proyectos", ViaticoCadenaRules.cadena(v.copy(puedeDecidir = DecisionViaticoDto(espera = "Dirección")))[1].etiqueta)
         val firmado = v.copy(approvalTrail = listOf(mapOf("action" to "approve", "userName" to "Paula Rey")), puedeDecidir = null)
-        assertEquals("Con dirección", ViaticoCadenaRules.conQuien(firmado))
+        assertEquals("Lo aprueba Dirección", ViaticoCadenaRules.conQuien(firmado))
+        // Quien lo pidió ve lo mismo; sin el dato del servidor no se adivina.
+        assertEquals("Lo aprueba Paula", ViaticoCadenaRules.conQuienElMio(v))
+        assertEquals("Por aprobar", ViaticoCadenaRules.conQuienElMio(v.copy(puedeDecidir = null)))
     }
 
     @Test

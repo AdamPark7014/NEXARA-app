@@ -176,14 +176,14 @@ export default function DetalleViatico({
   );
 }
 
-/** Cómo va cada solicitud, dicho para quien mira la bandeja (maqueta: «Te toca a ti», «Con dirección»…). */
+/** Cómo va cada solicitud, dicho para quien mira la bandeja («Te toca firmar», «Lo aprueba Dirección»…). */
 export function estadoEnBandeja(v: ViaticoDetalle, quien: QuienMira): { etiqueta: string; tono: Tone } {
   if (v.estatus === "Rechazado") return { etiqueta: "Rechazado", tono: "danger" };
   if (teTocaEn(v, "autorizar", quien)) return { etiqueta: "Te toca firmar", tono: "warning" };
   const pasos = pasosDe(v);
   switch (pasos[0]) {
     case "autorizar":
-      return { etiqueta: `Con ${conQuienEsta(v)}`, tono: "info" };
+      return { etiqueta: `Lo aprueba ${conQuienEsta(v).replace("encargado de proyectos", "Proyectos")}`, tono: "info" };
     case "depositar":
       return { etiqueta: "Falta depositar", tono: "warning" };
     case "comprobar":

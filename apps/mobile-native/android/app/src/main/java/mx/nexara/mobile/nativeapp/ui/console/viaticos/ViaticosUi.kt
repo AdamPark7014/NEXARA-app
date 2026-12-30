@@ -329,7 +329,7 @@ fun Importe(
 
 /**
  * El único chip de la tarjeta, con las mismas palabras que iPhone: en la lista del equipo, el estado de la bandeja de la web
- * («Te toca a ti», «Con dirección»…); en lo propio, en qué va su dinero.
+ * («Te toca a ti», «Lo aprueba Dirección»…); en lo propio, en qué va su dinero.
  */
 fun estadoDeTarjeta(v: ViaticoDto, enEquipo: Boolean, puedeAutorizar: Boolean): Pair<String, NxTone> {
     if (v.estaRechazado()) return "Rechazado" to NxTone.Danger
@@ -339,7 +339,7 @@ fun estadoDeTarjeta(v: ViaticoDto, enEquipo: Boolean, puedeAutorizar: Boolean): 
             if (v.puedeDecidir == null && puedeAutorizar) return "Te toca a ti" to NxTone.Warning
             return ViaticoCadenaRules.conQuien(v) to NxTone.Info
         }
-        if (v.estatus == "Aprobado_Coordinador") return "Con dirección" to NxTone.Info
+        if (v.estatus == "Aprobado_Coordinador") return "Lo aprueba Dirección" to NxTone.Info
         return when (ViaticosBandejaRules.comprobacion(v)) {
             "COMPLETA" -> "Comprobado" to NxTone.Success
             // Quien gastó ya subió todo: falta que administración lo abra y lo apruebe.
@@ -348,7 +348,7 @@ fun estadoDeTarjeta(v: ViaticoDto, enEquipo: Boolean, puedeAutorizar: Boolean): 
             else -> if (v.estaPagado()) "Falta comprobar" to NxTone.Warning else if (v.estaAprobado()) "Por depositar" to NxTone.Info else (v.estatus?.let { NxStatusLabels.label(it) } ?: "—") to NxTone.Neutral
         }
     }
-    if (v.estatus == "Pendiente") return "Por aprobar" to NxTone.Warning
+    if (v.estatus == "Pendiente") return ViaticoCadenaRules.conQuienElMio(v) to NxTone.Warning
     if (!v.estaAprobado() && !v.estaPagado()) return (v.estatus?.let { NxStatusLabels.label(it) } ?: "—") to tonoEstatus(v.estatus)
     val base = if (v.estaPagado()) "Pagado" else "Aprobado"
     val saldo = Dinero.pesos(abs(Dinero.deApi(v.liquidacion?.saldo)))
