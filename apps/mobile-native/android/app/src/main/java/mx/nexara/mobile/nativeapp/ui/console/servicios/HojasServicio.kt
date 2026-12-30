@@ -124,7 +124,7 @@ private fun CampoSucursal(sucursales: List<ServicioSucursalFichaDto>, elegida: L
         etiqueta = "Sucursal",
         mostrado = actual?.let(ServiciosGestionRules::nombre).orEmpty(),
         icono = Icons.Default.Search,
-        vacio = "sucursal",
+        vacio = "sin sucursal",
         onLimpiar = if (actual != null) ({ onElegir(null) }) else null,
         onAbrir = { eligiendo = true },
     )

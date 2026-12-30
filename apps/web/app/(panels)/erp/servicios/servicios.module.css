@@ -89,6 +89,12 @@ div.busca > * {
   font-size: var(--ui-fs-meta);
 }
 
+/* Dónde está la sucursal: se lee para reconocerla, no es letra chica. */
+.direccion {
+  color: var(--ui-fg-3);
+  font-size: var(--ui-fs-body);
+}
+
 .cifras {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

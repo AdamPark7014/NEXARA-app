@@ -49,9 +49,16 @@ import NuevoTicket from "../_ficha/NuevoTicket";
 import s from "../servicios.module.css";
 import ElegirActividad, { type ActividadElegida } from "@/components/asignar/ElegirActividad";
 import { puedeBorrarDefinitivo } from "@/lib/borrado-definitivo";
-import { buscarSucursales, ordenarTickets } from "@/lib/servicios-tickets";
+import { SUCURSALES_POR_TANDA, buscarSucursales, ordenarTickets } from "@/lib/servicios-tickets";
 
 type Pestana = "tickets" | "sucursales" | "viaticos" | "caja" | "datos";
+const PESTANAS: Array<{ id: Pestana; label: string }> = [
+  { id: "tickets", label: "Tickets" },
+  { id: "sucursales", label: "Sucursales" },
+  { id: "viaticos", label: "Viáticos" },
+  { id: "caja", label: "Caja fuerte" },
+  { id: "datos", label: "Datos y acceso" },
+];
 type Forma = null | "ticket" | "sucursal" | "viatico" | "estancia" | `acceso-${number}` | `sucursal-${number}`;
 
 const CATEGORIAS_VIATICO = [
@@ -78,6 +85,11 @@ export default function FichaClienteServicio() {
   const [pestana, setPestana] = useState<Pestana>("tickets");
   const [forma, setForma] = useState<Forma>(null);
   const [buscaSucursal, setBuscaSucursal] = useState("");
+  const [topeSucursales, setTopeSucursales] = useState(SUCURSALES_POR_TANDA);
+  const buscarSucursal = (q: string) => {
+    setBuscaSucursal(q);
+    setTopeSucursales(SUCURSALES_POR_TANDA);
+  };
   const [verCerrados, setVerCerrados] = useState(false);
   const [abriendoSala, setAbriendoSala] = useState(false);
   const [errorSala, setErrorSala] = useState<string | null>(null);
@@ -128,8 +140,31 @@ export default function FichaClienteServicio() {
     );
   }
   if (!c) {
+    // Con el mismo encabezado que la ficha, para que nada brinque al llegar los datos.
     return (
-      <RecordPage title="Cargando…" breadcrumbs={[{ label: "Servicios", href: "/erp/servicios" }]}>
+      <RecordPage
+        title="Cargando…"
+        breadcrumbs={[{ label: "Servicios", href: "/erp/servicios" }]}
+        icon={<StorefrontOutlinedIcon aria-hidden />}
+        code="…"
+        meta={[{ label: "Abriendo la ficha" }]}
+        primaryAction={
+          <Button variant="primary" disabled iconStart={<AddRoundedIcon aria-hidden />}>
+            Nuevo ticket
+          </Button>
+        }
+        secondaryActions={
+          <>
+            <Button variant="secondary" disabled>
+              Sala del cliente
+            </Button>
+            <Button variant="secondary" disabled>
+              Nueva sucursal
+            </Button>
+          </>
+        }
+        tabs={<Tabs ariaLabel="Secciones del cliente" value={pestana} onChange={setPestana} items={PESTANAS} />}
+      >
         <SkeletonRows rows={6} />
       </RecordPage>
     );
@@ -139,6 +174,7 @@ export default function FichaClienteServicio() {
   const sucursales = buscarSucursales(c.sucursales, buscaSucursal);
   const abiertos = (c.tickets.ABIERTO ?? 0) + (c.tickets.ASIGNADO ?? 0) + (c.tickets.EN_SITIO ?? 0);
   const porRevisar = c.tickets.RESUELTO ?? 0;
+  const cuantos: Partial<Record<Pestana, number>> = { tickets: abiertos, sucursales: c.sucursales.length, viaticos: c.viaticos.cuantos };
 
   return (
     <RecordPage
@@ -147,7 +183,7 @@ export default function FichaClienteServicio() {
       code={`${c.prefijo}-####`}
       badges={archivado ? <Badge tone="neutral">Archivado</Badge> : null}
       title={c.nombre}
-      meta={[{ label: c.encargado ? `Encargado: ${c.encargado.nombre}` : "Sin encargado" }, { label: <EstadoAcceso acceso={c.acceso} /> }]}
+      meta={[...(c.encargado ? [{ label: `Encargado: ${c.encargado.nombre}` }] : []), { label: <EstadoAcceso acceso={c.acceso} /> }]}
       primaryAction={
         archivado ? null : (
           <Button variant="primary" iconStart={<AddRoundedIcon aria-hidden />} onClick={() => (setPestana("tickets"), setForma("ticket"))}>
@@ -181,13 +217,7 @@ export default function FichaClienteServicio() {
           ariaLabel="Secciones del cliente"
           value={pestana}
           onChange={(p) => (setPestana(p), setForma(null))}
-          items={[
-            { id: "tickets", label: "Tickets", count: abiertos },
-            { id: "sucursales", label: "Sucursales", count: c.sucursales.length },
-            { id: "viaticos", label: "Viáticos", count: c.viaticos.cuantos },
-            { id: "caja", label: "Caja fuerte" },
-            { id: "datos", label: "Datos y acceso" },
-          ]}
+          items={PESTANAS.map((p) => ({ ...p, count: cuantos[p.id] }))}
         />
       }
       facts={[
@@ -239,19 +269,19 @@ export default function FichaClienteServicio() {
           {forma === "sucursal" ? <FormSucursal token={token!} clienteId={c.id} alCancelar={() => setForma(null)} alTerminar={terminar} /> : null}
           {c.sucursales.length > 5 ? (
             <div className={s.buscador}>
-              <SearchInput value={buscaSucursal} onChange={(e) => setBuscaSucursal(e.target.value)} placeholder="Número o nombre" aria-label="Buscar sucursal" />
+              <SearchInput value={buscaSucursal} onChange={(e) => buscarSucursal(e.target.value)} placeholder="Número o nombre" aria-label="Buscar sucursal" />
             </div>
           ) : null}
           {c.sucursales.length && !sucursales.length ? (
             <EmptyState
               tone="neutral"
               title={`Ninguna sucursal coincide con «${buscaSucursal.trim()}»`}
-              action={<Button onClick={() => setBuscaSucursal("")}>Ver todas</Button>}
+              action={<Button onClick={() => buscarSucursal("")}>Ver todas</Button>}
             />
           ) : c.sucursales.length ? (
             <Card pad={false}>
               <ul className={s.lista}>
-                {sucursales.map((su) => (
+                {sucursales.slice(0, topeSucursales).map((su) => (
                   <li key={su.id} className={s.listaFila} style={{ flexDirection: "column", alignItems: "stretch" }}>
                     <div className={s.pie}>
                       <div style={{ minWidth: 0 }}>
@@ -260,16 +290,18 @@ export default function FichaClienteServicio() {
                           {su.nombre}
                           {!su.activa ? <Badge tone="neutral"> Inactiva</Badge> : null}
                         </div>
-                        <div className={s.tenue}>
+                        <div className={s.direccion}>
                           {[su.direccion, su.ciudad, su.estado].filter(Boolean).join(", ") || "Sin dirección"}
                           {su.contactoNombre ? ` · ${su.contactoNombre}` : ""}
                           {su.contactoTelefono ? ` · ${su.contactoTelefono}` : ""}
                         </div>
                       </div>
                       <div className={s.fila}>
-                        <span className={s.tenue}>
-                          {su.abiertos} abiertos · {su.tickets} tickets
-                        </span>
+                        {su.tickets ? (
+                          <span className={s.tenue}>
+                            {su.abiertos} abiertos · {su.tickets} tickets
+                          </span>
+                        ) : null}
                         {!archivado ? (
                           <Button variant="ghost" size="sm" onClick={() => setForma(forma === `sucursal-${su.id}` ? null : `sucursal-${su.id}`)}>
                             Corregir
@@ -277,12 +309,12 @@ export default function FichaClienteServicio() {
                         ) : null}
                         {c.administraAccesos ? (
                           <Button variant="ghost" size="sm" onClick={() => setForma(forma === `acceso-${su.id}` ? null : `acceso-${su.id}`)}>
-                            Acceso
+                            {su.acceso.activo ? "Acceso" : "Dar acceso"}
                           </Button>
                         ) : null}
                       </div>
                     </div>
-                    <EstadoAcceso acceso={su.acceso} />
+                    {su.acceso.activo ? <EstadoAcceso acceso={su.acceso} /> : null}
                     {forma === `sucursal-${su.id}` ? (
                       <FormSucursal token={token!} clienteId={c.id} sucursal={su} alCancelar={() => setForma(null)} alTerminar={terminar} />
                     ) : null}
@@ -305,6 +337,11 @@ export default function FichaClienteServicio() {
                 )
               }
             />
+          ) : null}
+          {sucursales.length > topeSucursales ? (
+            <div className={s.fila} style={{ justifyContent: "center" }}>
+              <Button onClick={() => setTopeSucursales((n) => n + SUCURSALES_POR_TANDA)}>Ver más ({sucursales.length - topeSucursales})</Button>
+            </div>
           ) : null}
         </div>
       ) : null}

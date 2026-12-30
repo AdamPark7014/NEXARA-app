@@ -25,7 +25,7 @@ export default function Cajon({
   onCerrar: () => void;
 }) {
   const id = useId();
-  const panel = useRef<HTMLElement | null>(null);
+  const panel = useRef<HTMLDivElement | null>(null);
   const cerrar = useRef(onCerrar);
   cerrar.current = onCerrar;
   useScrollLock(true);
@@ -69,8 +69,8 @@ export default function Cajon({
         if (e.target === e.currentTarget) onCerrar();
       }}
     >
-      <aside ref={panel} className={s.cajon} role="dialog" aria-modal="true" aria-labelledby={id} tabIndex={-1}>
-        <header className={s.cabeza}>
+      <div ref={panel} className={s.cajon} role="dialog" aria-modal="true" aria-labelledby={id} tabIndex={-1}>
+        <div className={s.cabeza}>
           <div className={s.titulos}>
             <h2 id={id} className={s.titulo}>
               {titulo}
@@ -80,10 +80,10 @@ export default function Cajon({
           <Button variant="ghost" size="sm" icon aria-label="Cerrar" onClick={onCerrar}>
             <CloseIcon fontSize="small" />
           </Button>
-        </header>
+        </div>
         <div className={s.cuerpo}>{children}</div>
         {pie ? <footer className={s.pie}>{pie}</footer> : null}
-      </aside>
+      </div>
     </div>,
     document.body,
   );

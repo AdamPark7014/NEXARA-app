@@ -28,6 +28,13 @@
   border-bottom: 1px solid var(--ui-border-subtle);
 }
 
+/* La «X» también mide 44 px de ancho con el dedo (el alto ya lo da el botón base). */
+@media (pointer: coarse) {
+  .cabeza > button {
+    min-width: 44px;
+  }
+}
+
 .titulos {
   flex: 1;
   min-width: 0;

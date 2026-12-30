@@ -1928,6 +1928,57 @@ final class ParityScreenshotsUITests: XCTestCase {
         cerrarRecorrido()
     }
 
+    /// Una cadena con 48 sucursales: la lista con su buscador y la sucursal del ticket nuevo.
+    func testBuscarSucursal() throws { recorrerBuscarSucursal(base: 300, sufijo: "") }
+
+    func testBuscarSucursalOscuro() throws {
+        app.launchEnvironment["NEXARA_DEMO_TEMA"] = "oscuro"
+        recorrerBuscarSucursal(base: 320, sufijo: "-oscuro")
+    }
+
+    private func recorrerBuscarSucursal(base: Int, sufijo: String) {
+        guard abrirModulo("erp-servicios", "Servicios", rol: nil) else { return }
+        numero = base
+        _ = tocarSiExiste(textoTocable("Clientes"), timeout: 8, pausa: 1.5)
+        guard tocarSiExiste([app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Tiendas Ejemplo")).firstMatch], timeout: 8, pausa: 1.5) else {
+            adjuntarJerarquia("dbg-buscar-sucursal-sin-cliente")
+            return XCTFail("No se abrió el cliente con muchas sucursales")
+        }
+        // El ticket primero: el «+» de la ficha depende de la pestaña, y abre en Tickets.
+        if tocarSiExiste([identificador("servicio-cliente-nuevo")], timeout: 6, pausa: 1.5) {
+            capturar("servicios-ticket-nuevo\(sufijo)")
+            if tocarSiExiste([app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND NOT (label BEGINSWITH %@)", "Sucursal", "Sucursales")).firstMatch], timeout: 6, pausa: 1.5) {
+                capturar("servicios-elegir-sucursal\(sufijo)")
+                buscarSucursal("1063")
+                capturar("servicios-elegir-sucursal-numero\(sufijo)")
+                if tocarSiExiste([app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "(1063)")).firstMatch], timeout: 5, pausa: 1.5) {
+                    capturar("servicios-ticket-con-sucursal\(sufijo)")
+                } else { omitir("servicios-ticket-con-sucursal: no salió la 1063") }
+            } else { omitir("servicios-elegir-sucursal: no está el campo") }
+            cerrarHoja()
+        } else { omitir("servicios-ticket-nuevo: no está el «+»") }
+        if tocarSiExiste(textoTocable("Sucursales"), timeout: 6, pausa: 1.5) {
+            capturar("servicios-sucursales\(sufijo)")
+            buscarSucursal("estacion")
+            capturar("servicios-sucursales-nombre\(sufijo)")
+            buscarSucursal("zzz")
+            capturar("servicios-sucursales-ninguna\(sufijo)")
+        } else { omitir("servicios-sucursales: no está la pestaña") }
+        cerrarRecorrido()
+    }
+
+    /// Agrega al buscador de sucursales lo escrito, borrando antes lo que tuviera.
+    private func buscarSucursal(_ texto: String) {
+        let campo = app.textFields.matching(NSPredicate(format: "placeholderValue == %@ OR label == %@", "Número o nombre", "Número o nombre")).firstMatch
+        guard buscar([campo], timeout: 6) != nil else { return omitir("buscar «\(texto)»: no está el campo") }
+        campo.tap()
+        if let previo = campo.value as? String, previo != "Número o nombre" {
+            campo.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: previo.count))
+        }
+        campo.typeText(texto)
+        Thread.sleep(forTimeInterval: 1)
+    }
+
     private func menuDeLlamarEnChat(_ nombre: String) {
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "La app no llegó a primer plano")
         despejarAlertas()

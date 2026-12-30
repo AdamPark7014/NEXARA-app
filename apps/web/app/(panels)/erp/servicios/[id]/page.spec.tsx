@@ -83,6 +83,25 @@ describe("Buscar una sucursal", () => {
     expect(screen.getAllByRole("button", { name: "Corregir" })).toHaveLength(7);
   });
 
+  it("con cientos pinta 40 y las demás salen con «Ver más», pero el buscador las encuentra todas", async () => {
+    const ficha = await api.cliente();
+    api.cliente.mockResolvedValue({
+      ...ficha,
+      sucursales: Array.from({ length: 90 }, (_, i) => ({ ...sucursal, id: 100 + i, clave: String(1000 + i), nombre: `Tienda ${i}` })),
+    });
+    render(<FichaClienteServicio />);
+    await userEvent.click(await screen.findByRole("tab", { name: /Sucursales/ }));
+    const buscador = await screen.findByLabelText("Buscar sucursal");
+    expect(screen.getAllByRole("button", { name: "Corregir" })).toHaveLength(40);
+    await userEvent.click(screen.getByRole("button", { name: "Ver más (50)" }));
+    expect(screen.getAllByRole("button", { name: "Corregir" })).toHaveLength(80);
+    await userEvent.type(buscador, "1089");
+    expect(screen.getByText(/Tienda 89/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Ver más/ })).toBeNull();
+    await userEvent.clear(buscador);
+    expect(screen.getAllByRole("button", { name: "Corregir" })).toHaveLength(40);
+  });
+
   it("con pocas no estorba", async () => {
     render(<FichaClienteServicio />);
     await userEvent.click(await screen.findByRole("tab", { name: /Sucursales/ }));

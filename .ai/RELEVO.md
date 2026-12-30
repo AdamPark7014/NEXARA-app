@@ -5,6 +5,13 @@
 
 
 
+- **2026-12-30 11:25 UTC · claude-code · hilo «Sucursales de Venteks»: revisión en pantalla del buscador de sucursales.** SIN DESPLEGAR. Sin migraciones.
+  - Web `/erp/servicios/[id]`: pintaba las 257 sucursales de golpe (39,940 px en teléfono); ahora 40 y «Ver más (N)», igual que las apps, y el buscador sigue viendo todas. Renglón más corto: sin «0 abiertos · 0 tickets» ni «Sin acceso al portal» repetidos (el botón dice «Dar acceso»), dirección en letra normal, sin «Sin encargado». Mientras carga se ve el mismo encabezado, para que nada brinque.
+  - `components/ui/Cajon`: la «X» mide 44 px de ancho con el dedo; `div` con `role=dialog` en vez de `aside`.
+  - Android: «Dar acceso al portal» alineado con el nombre; lector de pantalla dice «Sucursal: sin sucursal».
+  - iOS: cliente de demostración «Tiendas Ejemplo» (48 sucursales inventadas) y prueba `testBuscarSucursal` (claro y oscuro) para sus capturas. SIN CORRER todavía.
+  - Verificado: tipos y 162 pruebas de web; en pantalla a 390, 820 y 1536 con 257 sucursales inventadas; Android en emulador, claro, oscuro y letra grande, hasta levantar el ticket.
+  - Capataz: SIN 10. Informes en `C:\dev\datos\capataz\nexara-buscador-sucursales-*`. Lo que marca: lo tapado detrás del cajón abierto y un brinco por el clic simulado (con clic real, 0.017 o menos), que son de la prueba; y la pestaña «Caja fuerte» (10 tamaños de letra, contraste 4.20 en la clave en oscuro, atributos ARIA), que es real y NO se tocó aquí.
 - **2026-12-30 06:25 UTC · claude-code · hilo «Guardar lo dicho y lo interpretado por IA»: registro en la base.** SIN DESPLEGAR. **Migración: `20261230050000_ia_interpretaciones`** (aditiva: una tabla nueva y 5 índices).
   - Qué hace: cada llamada a la IA deja un renglón en `ia_interpretaciones` con lo que la persona dijo y lo que la IA interpretó; después se agrega lo que se le enseñó y lo que la persona dejó (minuta editada o aprobada, actividad creada, cotización guardada). Sale de `ClaudeService.json`: una función nueva queda registrada sola. Código en `ai/registro/`; consultas en `docs/REGISTRO-IA.md`.
   - Decisión de Adam (30-12 05:09 UTC): aprobó 12 meses lo del personal, 6 lo de clientes y no guardar el audio; y «déjalo solo en la dB para que tú consultes». Por eso no hay pantalla ni ruta para leerlo.

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -247,6 +248,8 @@ private fun Sucursales(c: ServicioClienteFichaDto, onNueva: () -> Unit, onCorreg
                         NxTextButton(
                             text = if (s.acceso?.activo == true) ServiciosGestionRules.estadoDeAcceso(s.acceso, ahora) else "Dar acceso al portal",
                             onClick = { onAcceso(s.id) },
+                            // El texto alineado con el nombre: el botón trae su propio margen.
+                            modifier = Modifier.offset(x = (-14).dp),
                         )
                     }),
                 )

@@ -106,6 +106,9 @@ export function buscarTickets(tickets: readonly TicketFila[], q: string): Ticket
   });
 }
 
+/** Cuántas sucursales se pintan de una vez, igual que en las apps: una cadena puede tener cientos. */
+export const SUCURSALES_POR_TANDA = 40;
+
 /** Por número, nombre o ciudad. La que se llama justo así va primero: «229» antes que «1229». */
 export function buscarSucursales<T extends Pick<SucursalFila, "clave" | "nombre" | "ciudad">>(sucursales: readonly T[], q: string): T[] {
   const buscado = sinAcentos(q).trim();

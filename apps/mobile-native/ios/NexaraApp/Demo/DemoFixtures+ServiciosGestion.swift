@@ -32,12 +32,27 @@ final class DemoServiciosGestion: @unchecked Sendable {
                 ] as DemoJSON,
             ],
         ],
+        [
+            "id": 63, "nombre": "Tiendas Ejemplo", "prefijo": "TEJ", "ultimoFolio": 0, "administraAccesos": true, "tickets": DemoJSON(),
+            "sucursales": DemoServiciosGestion.cadena(cuantas: 48),
+        ],
     ]
     var viaticos: [DemoJSON] = [
         ["id": 1, "persona": DemoData.person(108).nombre, "categoria": "COMBUSTIBLE", "monto": 650, "estatus": "Pendiente", "ticket": dj(["id": 501, "folio": "SE-0014"])],
         ["id": 2, "persona": DemoData.person(103).nombre, "categoria": "CASETA", "monto": 280, "aprobado": 280, "estatus": "Aprobado"],
     ]
     var siguiente = 900
+
+    /// Una cadena con muchas sucursales inventadas: ahí se ve el buscador por número o nombre y el «Ver más».
+    private static func cadena(cuantas: Int) -> [DemoJSON] {
+        let lugares = ["Estación Sur", "Mercado Norte", "Plaza Álamo", "Avenida Central", "Barrio Nuevo", "Colonia Jardín"]
+        return (0..<cuantas).map { i in
+            [
+                "id": 6300 + i, "clave": String(1000 + i * 7), "nombre": "\(lugares[i % lugares.count]) \(i + 1)",
+                "direccion": "Calle \(i + 1) núm. \(i * 3 + 10)", "ciudad": i % 2 == 0 ? "Tlaxcala" : "Puebla", "activa": i != 7, "abiertos": 0, "tickets": 0,
+            ] as DemoJSON
+        }
+    }
 }
 
 extension DemoStore {
