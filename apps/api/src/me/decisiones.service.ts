@@ -28,7 +28,9 @@ import { fechaHora, seEnciman } from '../vehicles/prestamos-reglas.js';
 import { MyActivitiesService } from './my-activities.service.js';
 import {
   COMO_SE_DECIDE,
+  diaEnMexico,
   diasDePrestamo,
+  rubro,
   horarioDeVehiculo,
   salidaVencida,
   juntar,
@@ -566,7 +568,7 @@ export class DecisionesService {
             where: { ...empresa, deletedAt: null, isAdministrative: true, estatusPago: 'Pendiente', NOT: [{ usuarioId: yo }, { createdById: yo }] },
             orderBy: { fechaSolicitud: 'asc' },
             take: 200,
-            select: { id: true, concepto: true, categoria: true, montoSolicitado: true, fechaSolicitud: true, ticketEvidenciaUrl: true, usuarioId: true, createdById: true, usuario },
+            select: { id: true, concepto: true, categoria: true, montoSolicitado: true, fechaSolicitud: true, fechaGasto: true, ticketEvidenciaUrl: true, usuarioId: true, createdById: true, usuario },
           })
         : [],
       puede.vehiculos
@@ -652,7 +654,8 @@ export function armarDecisiones(d: { actor: any; gastos: any[]; vehiculos: any[]
     return {
       id: g.id,
       titulo: g.concepto || g.categoria || `Gasto ${g.id}`,
-      detalle: juntar(g.categoria && g.concepto ? g.categoria : null, g.ticketEvidenciaUrl ? null : 'Sin comprobante'),
+      // De cuándo es: un gasto del mes pasado no se decide igual que uno de hoy.
+      detalle: juntar(g.categoria && g.concepto ? rubro(g.categoria) : null, g.fechaGasto ? `Del ${diaEnMexico(g.fechaGasto)}` : null, g.ticketEvidenciaUrl ? null : 'Sin comprobante'),
       ...(g.ticketEvidenciaUrl ? { comprobante: g.ticketEvidenciaUrl } : {}),
       ...quienPide(g.usuario),
       monto: num(g.montoSolicitado),

@@ -149,6 +149,9 @@ const enMexico = (v: unknown, opciones: Intl.DateTimeFormatOptions) => {
 const DIA: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' };
 const HORA: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
 
+/** «27 dic» de un momento con hora (un gasto registrado de noche no salta al día siguiente). */
+export const diaEnMexico = (v: unknown) => enMexico(v, DIA);
+
 /** «27 dic al 30 dic»: los días de un préstamo, tal cual se guardaron. */
 export const diasDePrestamo = diasEnPalabras;
 
@@ -165,7 +168,7 @@ const enPalabras = (clave: unknown) => {
 };
 
 /** El rubro como lo lee quien lo pidió («Comidas», «Gasolina»), no la clave de la base. */
-const rubro = (clave: unknown) => RUBROS_GASTO.find((r) => r.clave === String(clave ?? '').trim().toUpperCase())?.etiqueta ?? enPalabras(clave);
+export const rubro = (clave: unknown) => RUBROS_GASTO.find((r) => r.clave === String(clave ?? '').trim().toUpperCase())?.etiqueta ?? enPalabras(clave);
 
 type GrupoSinCuenta = Omit<GrupoDecision, 'cantidad' | 'elementos'>;
 /** `gastoId`: la firma es de un gasto que quizá ya salga en «Gastos»; no viaja en la respuesta. */

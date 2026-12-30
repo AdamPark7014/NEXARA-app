@@ -21,7 +21,7 @@ describe('«Lo que me toca decidir»', () => {
     const r = armarDecisiones({
       actor: contadora,
       gastos: [
-        { id: 1, concepto: 'Cable', categoria: 'Material', ticketEvidenciaUrl: '/uploads/expenses/a.jpg', montoSolicitado: '500', usuarioId: 9, fechaSolicitud: new Date('2026-12-19'), usuario: { nombre: 'Ana' } },
+        { id: 1, concepto: 'Cable', categoria: 'OFICINA', fechaGasto: new Date('2026-12-20T02:00:00Z'), ticketEvidenciaUrl: '/uploads/expenses/a.jpg', montoSolicitado: '500', usuarioId: 9, fechaSolicitud: new Date('2026-12-19'), usuario: { nombre: 'Ana' } },
         { id: 2, concepto: 'Andamio', montoSolicitado: '999999', usuarioId: 9, usuario: { nombre: 'Ana' } },
       ],
       vehiculos: [],
@@ -34,7 +34,7 @@ describe('«Lo que me toca decidir»', () => {
     expect(g.importe).toBe(1000499);
     expect(g.elementos[0].aprobable).toBe(true);
     // Se decide viendo el ticket: viaja con el gasto y, si falta, se dice.
-    expect(g.elementos[0]).toMatchObject({ detalle: 'Material', comprobante: '/uploads/expenses/a.jpg' });
+    expect(g.elementos[0]).toMatchObject({ detalle: 'Oficina · Del 19 dic', comprobante: '/uploads/expenses/a.jpg' });
     expect(g.elementos[1].detalle).toBe('Sin comprobante');
     expect(g.elementos[1].aprobable).toBe(false);
     expect(g.elementos[1].motivoNo).toMatch(/dirección/);
