@@ -258,7 +258,7 @@ struct AsistenciaMiDiaView: View {
         .nxVidrio()
     }
 
-    /// «Comida» (abre Comidas) y «Terminar jornada» (la hoja «Tu salida»). Uno junto al otro; si no caben, en columna.
+    /// «Comida» (abre Comidas) y «Terminar jornada» (la hoja «Tu salida»), mitad y mitad como en Inicio. Uno junto al otro; si no caben, en columna.
     private var botonesDeJornada: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 10) {
@@ -273,7 +273,7 @@ struct AsistenciaMiDiaView: View {
     }
 
     private var botonComida: some View {
-        NxSecondaryButton("Comida", systemImage: AsisIcono.comida, tint: NxColors.fg) {
+        NxSecondaryButton("Comida", systemImage: AsisIcono.comida, fullWidth: true, tint: NxColors.fg) {
             NxHaptics.tick()
             vm.tab = .comidas
         }

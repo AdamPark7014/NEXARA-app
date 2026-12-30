@@ -193,9 +193,8 @@ enum PrestamosReglas {
             return nil
         } else if let hasta = instante(v.ocupadoHasta) {
             return "afuera hasta \(momento(hasta, ahora: ahora))"
-        } else if let desde = instante(v.apartadoDesde) {
-            let fin = instante(v.apartadoHasta).map { " hasta \(momento($0, ahora: ahora))" } ?? ""
-            return "apartado desde \(momento(desde, ahora: ahora))\(fin)"
+        } else if instante(v.apartadoDesde) != nil {
+            return "apartado \(periodo(v.apartadoDesde, v.apartadoHasta, ahora: ahora))"
         } else {
             return "afuera"
         }
@@ -213,8 +212,7 @@ enum PrestamosReglas {
             // Ya es de otra persona en ese rato: se dice antes de mandarla, no después de que la rechacen.
             let hasta = instante(v.apartadoHasta)
             guard (regresa ?? sale) > desde, hasta.map({ sale < $0 }) ?? true else { return nil }
-            let fin = hasta.map { " hasta \(momento($0, ahora: ahora))" } ?? ""
-            return "\(nombre(v)) está apartado desde \(momento(desde, ahora: ahora))\(fin). Mueve las fechas o elige otro."
+            return "\(nombre(v)) está apartado \(periodo(v.apartadoDesde, v.apartadoHasta, ahora: ahora)). Mueve las fechas o elige otro."
         }
         guard let libre = instante(v.ocupadoHasta), libre > sale else { return nil }
         return "\(nombre(v)) anda afuera hasta \(momento(libre, ahora: ahora)). Mueve la salida o elige otro."
@@ -280,14 +278,19 @@ enum PrestamosReglas {
         return filas.filter(prestado).sorted { (peso($0), llano($0.nombre)) < (peso($1), llano($1.nombre)) }
     }
 
-    /// «2 de 3 libres ahora» y cuáles: arriba solo salía lo prestado. Nil sin unidades activas. La que está en revisión no cuenta.
-    static func libres(_ filas: [FilaVehiculo]) -> (titulo: String, cuales: String?)? {
+    /// «2 de 3 libres ahora» y cuáles: arriba solo salía lo prestado. Nil sin unidades activas. La que está en revisión no
+    /// cuenta, ni la que alguien ya pidió (`pedidas`): abajo «Disponibles» tampoco la suma.
+    static func libres(_ filas: [FilaVehiculo], pedidas: Set<Int> = []) -> (titulo: String, cuales: String?)? {
         let activas = filas.filter { $0.estado != "INACTIVO" }
         guard !activas.isEmpty else { return nil }
-        let libres = activas.filter { $0.estado == "DISPONIBLE" && $0.revision == nil }.map { nombre($0) }.sorted()
+        let disponibles = activas.filter { $0.estado == "DISPONIBLE" && $0.revision == nil }
+        let libres = disponibles.filter { !pedidas.contains($0.id) }.map { nombre($0) }.sorted()
+        let yaPedidas = disponibles.count - libres.count
         let enRevision = activas.filter { $0.revision != nil }.count
         let titulo = libres.isEmpty ? "Ninguna libre ahora" : "\(libres.count) de \(activas.count) \(libres.count == 1 ? "libre" : "libres") ahora"
-        let partes = libres + (enRevision > 0 ? ["\(enRevision) en revisión"] : [])
+        let partes = libres
+            + (yaPedidas > 0 ? [yaPedidas == 1 ? "1 pedida" : "\(yaPedidas) pedidas"] : [])
+            + (enRevision > 0 ? ["\(enRevision) en revisión"] : [])
         return (titulo, partes.isEmpty ? nil : partes.joined(separator: " · "))
     }
 

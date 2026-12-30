@@ -104,10 +104,11 @@ struct AsistenciasEquipoTab: View {
         let rows = vm.rows.filter { !$0.isMe }
         if !rows.isEmpty {
             contenido(rows)
-        } else if vm.teamLoading {
-            NxSkeletonList(itemCount: 5, itemHeight: 64)
         } else if let error = vm.teamError, !error.isEmpty {
             NxErrorBlock(message: error) { Task { await vm.loadTeam(initial: true) } }
+        } else if vm.teamLoading || !vm.equipoCargado {
+            // Mientras se lee lo mío, el equipo todavía no contesta: decía «Nadie en tu equipo» a quien sí tiene gente.
+            NxSkeletonList(itemCount: 5, itemHeight: 64)
         } else {
             NxEmptyState(
                 title: "Nadie en tu equipo",

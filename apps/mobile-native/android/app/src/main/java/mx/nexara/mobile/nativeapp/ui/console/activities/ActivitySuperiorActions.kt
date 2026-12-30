@@ -95,7 +95,7 @@ internal fun ActivitySuperiorActions(
     // Todas las acciones en UN menú: cuatro botones de contorno apilados se comían media pantalla
     // antes de ver el trabajo. Lo destructivo va en rojo dentro del menú.
     var menu by remember { mutableStateOf(false) }
-    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+    Box(modifier, contentAlignment = Alignment.CenterEnd) {
         TextButton(
             onClick = { menu = true },
             modifier = Modifier.heightIn(min = NxMedidas.Tactil),

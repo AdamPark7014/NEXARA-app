@@ -52,6 +52,8 @@ struct CorregirBoton: View {
                 Text(listo)
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.successText)
+                    // Junto a un título, el aviso se parte en renglones en vez de estirar la columna.
+                    .frame(maxWidth: comoFila ? .infinity : 220, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 12)
                     .padding(.bottom, 8)

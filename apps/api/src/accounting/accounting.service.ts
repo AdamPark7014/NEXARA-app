@@ -65,6 +65,8 @@ function paraPantalla<
     dueDate?: Date | null;
     cfdiRelationType?: string | null;
     cfdiRelatedUuids?: string | null;
+    receptorName?: string | null;
+    client?: { name?: string | null; legalName?: string | null } | null;
   },
 >(factura: T) {
   const { cfdiXml: _xml, ...resto } = factura;
@@ -72,6 +74,8 @@ function paraPantalla<
   return {
     ...resto,
     ...(factura.payments ? { payments: factura.payments.map(({ cfdiXml: _x, ...p }) => p) } : {}),
+    // Una factura ligada a un cliente dice su nombre aunque no se hayan capturado los datos fiscales.
+    receptorName: factura.receptorName?.trim() || factura.client?.legalName?.trim() || factura.client?.name?.trim() || null,
     esNotaCredito,
     // Nadie escribe OVERDUE al pasar la fecha: se calcula al leer.
     vencida:
@@ -79,6 +83,34 @@ function paraPantalla<
       ABIERTAS.has(factura.status ?? '') &&
       Boolean(factura.dueDate && new Date(factura.dueDate) < workDateColumn(new Date())),
   } as Omit<T, 'cfdiXml'> & { esNotaCredito: boolean; vencida: boolean };
+}
+
+/** Lo que el SAT pide y a la factura le falta. La misma lista frena el timbrado y se enseña antes de intentarlo. */
+export function faltaParaTimbrar(
+  f: {
+    receptorName?: string | null;
+    receptorRfc?: string | null;
+    receptorZipCode?: string | null;
+    receptorRegime?: string | null;
+    emisorRfc?: string | null;
+    emisorRegime?: string | null;
+    cfdiUsage?: string | null;
+    items?: Array<{ satProductKey?: string | null; satUnitKey?: string | null }> | null;
+  },
+  emisorZipCode?: string | null,
+): string[] {
+  const falta: string[] = [];
+  if (!f.receptorRfc) falta.push('RFC del receptor');
+  if (!f.receptorZipCode) falta.push('CP fiscal del receptor (CFDI 4.0)');
+  if (!f.receptorRegime) falta.push('régimen fiscal del receptor (CFDI 4.0)');
+  if (!f.emisorRfc) falta.push('RFC del emisor');
+  if (!f.emisorRegime) falta.push('régimen fiscal del emisor');
+  if (!f.cfdiUsage) falta.push('uso de CFDI');
+  if (!f.items?.length) falta.push('al menos un concepto');
+  if (!emisorZipCode) falta.push('CP fiscal del emisor (LugarExpedicion — configurar en perfil de empresa o ajustes fiscales)');
+  const sinClave = (f.items ?? []).filter((it) => !it.satProductKey || !it.satUnitKey).length;
+  if (sinClave > 0) falta.push(`claves SAT (ClaveProdServ + ClaveUnidad) en ${contarEs(sinClave, 'concepto')}`);
+  return falta;
 }
 
 @Injectable()
@@ -2088,24 +2120,8 @@ export class AccountingService {
     await this.assertDateNotInClosedPeriod(invoice.issueDate, companyId);
     await this.assertDateNotInClosedPeriod(new Date(), companyId);
     // Validaciones CFDI 4.0 (SAT). Detectarlas aquí evita errores oscuros del PAC.
-    const cfdiErrors: string[] = [];
-    if (!invoice.receptorRfc) cfdiErrors.push('RFC del receptor');
-    if (!invoice.receptorZipCode) cfdiErrors.push('CP fiscal del receptor (CFDI 4.0)');
-    if (!invoice.receptorRegime) cfdiErrors.push('régimen fiscal del receptor (CFDI 4.0)');
-    if (!invoice.emisorRfc) cfdiErrors.push('RFC del emisor');
-    if (!invoice.emisorRegime) cfdiErrors.push('régimen fiscal del emisor');
-    if (!invoice.cfdiUsage) cfdiErrors.push('uso de CFDI');
-    if (!invoice.items?.length) cfdiErrors.push('al menos un concepto');
     const issuerProfile = await this.getInvoiceIssuerProfile(companyId ?? undefined);
-    if (!issuerProfile.emisorZipCode) {
-      cfdiErrors.push('CP fiscal del emisor (LugarExpedicion — configurar en perfil de empresa o ajustes fiscales)');
-    }
-    const itemsWithoutSatKey = invoice.items?.filter(
-      (it) => !it.satProductKey || !it.satUnitKey,
-    ) || [];
-    if (itemsWithoutSatKey.length > 0) {
-      cfdiErrors.push(`claves SAT (ClaveProdServ + ClaveUnidad) en ${contarEs(itemsWithoutSatKey.length, 'concepto')}`);
-    }
+    const cfdiErrors = faltaParaTimbrar(invoice, issuerProfile.emisorZipCode);
     if (cfdiErrors.length > 0) {
       throw new BadRequestException(
         `Faltan datos para timbrar CFDI 4.0: ${cfdiErrors.join(', ')}.`,
@@ -2324,8 +2340,12 @@ export class AccountingService {
   /** La factura para una pantalla: sin el XML adentro (pesa y se baja aparte), con lo que se puede hacer con ella. */
   async getInvoiceFicha(id: number, companyId?: number | null) {
     const invoice = await this.getInvoice(id, companyId);
+    const porTimbrar = invoice.type === 'ACCOUNTS_RECEIVABLE' && invoice.status === 'DRAFT' && !invoice.cfdiUuid && !invoice.isCancelled;
     return {
       ...paraPantalla(invoice),
+      faltaParaTimbrar: porTimbrar
+        ? faltaParaTimbrar(invoice, (await this.getInvoiceIssuerProfile(companyId ?? undefined)).emisorZipCode)
+        : [],
       tieneXml: Boolean(invoice.cfdiUuid && (invoice.cfdiXml || invoice.pacDocumentId)),
       tienePdf: Boolean(invoice.cfdiUuid && ((invoice.pacDocumentId && this.pacService.entregaPdf) || invoice.pdfUrl)),
       correoSugerido: invoice.client?.billingEmail?.trim() || null,
@@ -2654,6 +2674,10 @@ export class AccountingService {
       if (!locked) throw new NotFoundException('Factura no encontrada');
       if (locked.isCancelled) throw new BadRequestException('La factura está cancelada');
       if (locked.deletedAt) throw new NotFoundException('Factura no encontrada');
+      // Cobrar un borrador lo saca de borrador, y entonces ya no hay forma de timbrarlo.
+      if (locked.type === 'ACCOUNTS_RECEIVABLE' && (locked.status === 'DRAFT' || locked.status === 'STAMPING') && !locked.cfdiUuid) {
+        throw new BadRequestException('Primero timbra la factura: todavía es un borrador');
+      }
 
       // Gate 3-way match en CXP ligadas a OC/GR
       if (

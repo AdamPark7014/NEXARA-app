@@ -509,6 +509,7 @@ struct VehiculosView: View {
                 filas: prestamos,
                 error: errorPrestamos,
                 inventario: inventario,
+                pedidas: Set(disponibles.filter { apartada($0) }.map(\.id)),
                 onReintentar: { Task { await cargarPrestamos() } },
                 onListo: { aviso in
                     mensaje = aviso

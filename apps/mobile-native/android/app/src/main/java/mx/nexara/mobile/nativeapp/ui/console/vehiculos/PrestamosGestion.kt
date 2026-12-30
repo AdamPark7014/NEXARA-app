@@ -86,6 +86,8 @@ internal fun PrestamosDeQuienGestiona(
     onAviso: (String) -> Unit,
     /** Abre «Asignar vehículo». */
     onAsignar: () -> Unit,
+    /** Las que alguien ya pidió y nadie ha autorizado: no cuentan como libres. */
+    pedidas: Set<Long> = emptySet(),
     /** Abre un préstamo ([FichaDelPrestamo]). Aparte de la lista: si no, el renglón que se va de la vista se llevaría su ficha. */
     onAbrir: (Long) -> Unit,
 ) {
@@ -129,7 +131,7 @@ internal fun PrestamosDeQuienGestiona(
         // Aparte: es de toda la flotilla, no de lo prestado.
         if (state.cargado && daMantenimiento) {
             NxGrupo(titulo = "Toda la flotilla") {
-                PrestamosRules.libres(state.filas)?.let { (titulo, cuales) ->
+                PrestamosRules.libres(state.filas, pedidas)?.let { (titulo, cuales) ->
                     NxFila(principal = titulo, secundario = cuales, onClick = onAsignar.takeIf { sePuedeAsignar })
                 }
                 NxFila(

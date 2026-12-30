@@ -26,6 +26,12 @@ import mx.nexara.mobile.nativeapp.data.api.RegistroAsistidoRequest
 import mx.nexara.mobile.nativeapp.data.api.ReprogramarActividadRequest
 
 class ConsoleRepository(context: Context) {
+    private companion object {
+        /** Con qué token contestó 403 `gps/team`, y con qué error. */
+        @Volatile
+        var gpsNegado: Pair<String?, retrofit2.HttpException>? = null
+    }
+
     private val authRepo = AuthRepository(context)
     private val api: ConsoleApi = ApiClient.authed(
         tokenProvider = { authRepo.token() },
@@ -374,7 +380,20 @@ class ConsoleRepository(context: Context) {
 
     suspend fun gpsMe() = api.getGpsMe()
 
-    suspend fun gpsTeam() = api.getGpsTeam()
+    /**
+     * Un 403 no cambia durante la sesión: se recuerda y no se vuelve a pedir en cada refresco del Inicio (en el
+     * recorrido por perfil salían decenas de negativas por persona). Otra sesión trae otro token y sí pregunta.
+     */
+    suspend fun gpsTeam(): List<mx.nexara.mobile.nativeapp.data.api.GpsLocationDto> {
+        val token = authRepo.token()
+        gpsNegado?.let { (de, error) -> if (de == token) throw error }
+        return try {
+            api.getGpsTeam()
+        } catch (e: retrofit2.HttpException) {
+            if (e.code() == 403) gpsNegado = token to e
+            throw e
+        }
+    }
 
     suspend fun gpsTrajectory(date: String? = null, userId: Long? = null) =
         api.getGpsTrajectory(date = date, userId = userId)

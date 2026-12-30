@@ -60,6 +60,16 @@ class ReporteViaticosRepository(context: Context) {
 }
 
 object ReporteViaticosRules {
+    /** Lo que se dice de quien ya no debe comprobar nada. «Al día» solo si hubo dinero y quedó cerrado: en trámite todavía no es nada. */
+    fun sinFaltante(t: TotalesReporteDto): String = when {
+        t.enRevision > 0 -> "En revisión"
+        t.enTramite > 0 -> "En trámite"
+        t.aprobado <= 0 -> "Sin aprobar"
+        else -> AL_DIA
+    }
+
+    const val AL_DIA = "Al día"
+
     sealed interface Periodo {
         data class Mes(val mes: String) : Periodo
         data class Fechas(val desde: String, val hasta: String) : Periodo

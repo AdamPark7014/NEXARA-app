@@ -30,6 +30,9 @@ final class GastosModelo: ObservableObject {
     /// Si se enseñan los botones de decidir (`contabilidad.manage`). Pista, no autoridad.
     let puedeDecidir: Bool = GastosRepository.administraGastos()
 
+    /// Si la ficha ofrece «Historial»: solo a quien el API se lo enseña (administradores de la consola).
+    let veHistorial: Bool = GastosRepository.veHistorial()
+
     /// Dirección aprueba, no captura: abre en lo que falta aprobar y sin «Registrar».
     let esDireccion: Bool = CoreOrg.esDireccion(
         email: SessionStore.shared.currentUser?.email,

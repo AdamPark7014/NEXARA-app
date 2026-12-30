@@ -21,6 +21,14 @@
   - Verificado: tipos, 106 pruebas, compilación y pantalla a 390, 820 y 1366. SIN VER: la ficha de proyecto (la base de prueba no tiene).
   - Capataz, 11 tamaños, claro y oscuro: Usuarios, RH, Por facturar y ficha de servicio **9.1** (`C:\dev\datos\capataz\nexara-panel-sin-chat-erp\2026-12-30_0617`); con Chat **6.9**, antes 2.1 (`nexara-erp\2026-12-30_0555`), topado por un texto cortado del chat a 360 px. El grave que queda es de la herramienta: recuerda como principal un botón que ya cambió. Menores: títulos de 30 a 40 px (maquetas aprobadas el 24-12) y filas de 46 a 82 px. Falta la revisión a ojo completa: NO es 10.
   - Plataformas: Web hecho · API no aplica · Android e iOS no aplica (son estilos de la web).
+- **2026-12-30 (13:10 UTC) · Quinceava tanda del teléfono, EN LOCAL (sin compilar las apps, sin desplegar, sin migraciones).** Notas de la catorceava: iPhone 8.0, iPad 7.7, Android 7.7, tableta Android 7.4. Corrige los siete graves y parte de los medianos.
+  - Facturación: dice qué dato falta para timbrar; un borrador no se cobra. Nómina: faltas por decidir y festivos a la vista; el tiempo extra se dice en horas y minutos.
+  - «Pedir material» abre el formulario de Herramientas › Material. iPad: el equipo ya no sale vacío mientras carga. «va tarde» de Operativo cuenta solo lo interno (web y apps). Vehículos: libres sin contar los ya pedidos.
+  - Hora de entrega: el formulario manda la fecha máxima igual al inicio si nadie puso hora; Inicio (apps y web) ya no la da por hora de entrega.
+  - Viáticos: «Al día» solo si hubo dinero y quedó cerrado; si no, «En trámite», «En revisión» o «Sin aprobar». Puntualidad: sin porcentaje si faltan más días por checar de los que checó.
+  - Decisiones de Inicio: con tres datos o más, uno por renglón. Detalle de actividad: «Acciones» y «Corregir» junto al título. Jornada: el mismo par de botones en Inicio y Asistencia. Almacén: la pestaña dice cuántos hay bajo mínimo.
+  - Verificado: jest de accounting, que-sigue, employee-payments e inicio/vehículos de web en verde; revisión estática de Kotlin y Swift. SIN CORRER: compilación de Android e iPhone y `AhoraTuActividad.spec.tsx` (CI).
+  - Plataformas: Web hecho (atrasos, vehículos, hora de cierre, cobro de borradores) · API hecho · Android e iOS hechos, sin compilar.
 - **2026-12-30 11:25 UTC · claude-code · hilo «Sucursales de Venteks»: revisión en pantalla del buscador de sucursales.** SIN DESPLEGAR. Sin migraciones.
   - Web `/erp/servicios/[id]`: pintaba las 257 sucursales de golpe (39,940 px en teléfono); ahora 40 y «Ver más (N)», igual que las apps, y el buscador sigue viendo todas. Renglón más corto: sin «0 abiertos · 0 tickets» ni «Sin acceso al portal» repetidos (el botón dice «Dar acceso»), dirección en letra normal, sin «Sin encargado». Mientras carga se ve el mismo encabezado, para que nada brinque.
   - `components/ui/Cajon`: la «X» mide 44 px de ancho con el dedo; `div` con `role=dialog` en vez de `aside`.

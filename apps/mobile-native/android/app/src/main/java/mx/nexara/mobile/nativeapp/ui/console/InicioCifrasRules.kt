@@ -42,6 +42,8 @@ object InicioCifrasRules {
         )
     }
 
+    private val INTERNAS = setOf("TAREA", "TRASLADO")
+
     fun deOperativo(pizarra: TeamBoardResponseDto?): Operativo? {
         if (pizarra == null) return null
         val unicas = LinkedHashMap<Long, TeamBoardOpenActivityDto>()
@@ -50,12 +52,16 @@ object InicioCifrasRules {
         }
         val porTipo = linkedMapOf("PROYECTO" to 0, "SERVICIO" to 0, "TRASLADO" to 0, "TAREA" to 0)
         var trasladosInternos = 0
+        var tarde = 0
         unicas.values.forEach { a ->
             val tipo = EquipoEstado.deQueEs(a)?.takeIf { it in porTipo } ?: "TAREA"
             porTipo[tipo] = porTipo.getValue(tipo) + 1
-            if (tipo == "TRASLADO" && (a.vertiente ?: "OPERATIVO") == "OPERATIVO") trasladosInternos += 1
+            val interna = (a.vertiente ?: "OPERATIVO") == "OPERATIVO" && tipo in INTERNAS
+            if (tipo == "TRASLADO" && interna) trasladosInternos += 1
+            // Lo atrasado de un proyecto, un servicio o una venta se ve en su área: aquí mandaba a una lista donde no estaba.
+            if (interna && EquipoEstado.deQueEs(a) != "COMERCIAL" && a.atrasada == true) tarde += 1
         }
-        return Operativo(unicas.size, unicas.values.count { it.atrasada == true }, porTipo, trasladosInternos)
+        return Operativo(unicas.size, tarde, porTipo, trasladosInternos)
     }
 
     fun deServicios(panel: ServiciosPanelDto?): Servicios? {

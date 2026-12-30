@@ -288,6 +288,7 @@ fun GastosScreen(vm: GastosViewModel = viewModel()) {
         HojaDeGasto(
             gasto = gasto,
             puedeDecidir = vm.puedeDecidir,
+            veHistorial = vm.veHistorial,
             motivoNoAutorizar = vm.motivoNoAutorizar(gasto),
             enviando = accion.enviando,
             onAutorizar = { vm.autorizar(it) },

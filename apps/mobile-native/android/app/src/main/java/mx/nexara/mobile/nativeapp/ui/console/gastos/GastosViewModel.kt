@@ -90,6 +90,9 @@ class GastosViewModel(app: Application) : AndroidViewModel(app) {
 
     val esDireccion: Boolean = repo.esDireccion()
 
+    /** Si la ficha ofrece «Historial»: solo a quien el API se lo enseña. */
+    val veHistorial: Boolean = repo.veHistorial()
+
     private val miUsuarioId: Long? = repo.miUsuarioId()
 
     /** Por qué no puedo aprobar este gasto (propio o de más de $5,000 sin ser dirección); `null` si puedo. */

@@ -1643,8 +1643,9 @@ private fun MiJornadaCard(
                     comida(Modifier.fillMaxWidth())
                     terminar(Modifier.fillMaxWidth())
                 } else {
+                    // Mitad y mitad, el mismo par que en Inicio.
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        comida(Modifier)
+                        comida(Modifier.weight(1f))
                         terminar(Modifier.weight(1f))
                     }
                 }

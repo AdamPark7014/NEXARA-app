@@ -50,11 +50,12 @@ class InicioCifrasRulesTest {
         val pizarra = TeamBoardResponseDto(
             users = listOf(
                 TeamBoardUserDto(id = 10, enEsperaAprobacion = 2, openActivities = listOf(compartida, TeamBoardOpenActivityDto(id = 2, vertiente = "OPERATIVO"))),
-                TeamBoardUserDto(id = 11, enEsperaAprobacion = 1, openActivities = listOf(compartida, TeamBoardOpenActivityDto(id = 3, deQueEs = "TRASLADO"))),
+                TeamBoardUserDto(id = 11, enEsperaAprobacion = 1, openActivities = listOf(compartida, TeamBoardOpenActivityDto(id = 3, deQueEs = "TRASLADO", atrasada = true))),
             ),
         )
         val o = InicioCifrasRules.deOperativo(pizarra)!!
         assertEquals(3, o.actividades)
+        // La de proyecto también va tarde, pero vive en Proyectos: contarla aquí mandaba a una lista donde no estaba.
         assertEquals(1, o.vanTarde)
         assertEquals(mapOf("PROYECTO" to 1, "SERVICIO" to 0, "TRASLADO" to 1, "TAREA" to 1), o.porTipo)
         // Operativo cuenta lo interno, como la web: tareas, traslados y lo que va tarde.

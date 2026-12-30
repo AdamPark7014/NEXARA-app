@@ -284,9 +284,22 @@ fun ActivityPlaceCard(
                     style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp, fontWeight = FontWeight.SemiBold),
                     color = c.fg2,
                 )
+                contactoEnSitio(detail.client?.contactName, conTelefono = telefono != null)?.let {
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = c.fg, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
                 mx.nexara.mobile.nativeapp.ui.console.util.NxContactoAcciones(telefono = telefono, correo = correo, direccion = null)
             }
         }
+    }
+}
+
+/** A quién buscar al llegar: «Laura Ríos», «Laura Ríos · sin teléfono registrado» o «Sin teléfono registrado». Null si el teléfono va sin nombre. */
+internal fun contactoEnSitio(nombre: String?, conTelefono: Boolean): String? {
+    val quien = nombre?.trim()?.takeIf { it.isNotEmpty() }
+    return when {
+        conTelefono -> quien
+        quien != null -> "$quien · sin teléfono registrado"
+        else -> "Sin teléfono registrado"
     }
 }
 
@@ -297,8 +310,9 @@ internal fun datosDeLaTira(detail: ActivityDto, sesion: SesionActividad?, conTie
     // Con hora compromiso («Entregar a más tardar»), la hora es lo que importa en el día.
     val entrega = CoreActivityKinds.horaCompromisoDe(detail.fechaInicio, detail.fechaMaxima, detail.periodo != null)
         ?.let { "Antes de $it" }
+        // Lo mismo que dice Inicio («hoy 17:00»).
+        ?: EquipoEstado.entrega(detail.fechaInicio, detail.fechaMaxima, detail.periodo != null).takeIf { it.isNotEmpty() }
         ?: detail.fechaEntregaEsperada?.takeIf { it.isNotBlank() }?.let { NxFormat.date(it) }
-        ?: detail.fechaMaxima?.takeIf { it.isNotBlank() }?.let { CoreActivityRules.formatWhen(it) }
     val desde = sesion?.sesionAbiertaDesde?.let { CoreActivityRules.formatClock(it) }?.takeIf { it != "—" }
     val corriendo = desde.takeIf { sesion?.enCurso == true }
     val celdas = listOfNotNull(

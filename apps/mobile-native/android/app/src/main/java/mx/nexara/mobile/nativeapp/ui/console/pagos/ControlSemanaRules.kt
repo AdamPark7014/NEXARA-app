@@ -39,7 +39,9 @@ object ControlSemanaRules {
     fun detalleDia(d: DiaControlDto): String {
         val base = when {
             // «Sin registro» en su descanso sonaba a que le faltaba algo.
-            d.entrada.isNullOrBlank() && d.lugar == "Descanso" && d.falta != true -> "No le tocaba trabajar"
+            d.entrada.isNullOrBlank() && d.lugar == "Descanso" && d.falta != true ->
+                d.festivo?.let { f -> "Festivo" + (f.nombre?.takeIf { it.isNotBlank() }?.let { ": $it" } ?: "") } ?: "No le tocaba trabajar"
+            d.entrada.isNullOrBlank() && d.porDecidir == true -> "Sin registro · se decide en Aprobaciones"
             d.entrada.isNullOrBlank() -> "Sin registro"
             d.salida.isNullOrBlank() -> "Entró ${d.entrada}, sin salida"
             else -> "${d.entrada} a ${d.salida} · ${tiempo(d.horas)}"
@@ -81,14 +83,27 @@ object ControlSemanaRules {
     /** Quien faltó va primero: es lo que RH viene a revisar. */
     fun porFaltas(filas: List<FilaControlDto>): Pair<List<FilaControlDto>, List<FilaControlDto>> = filas.partition { (it.faltas ?: 0) > 0 }
 
-    /** «Faltó lun y mié»: qué días, que es lo que RH corrige. Null si el servidor no manda los días o son más de cinco. */
+    /** Lo que se lee a la derecha del día. Una falta sin decidir todavía no es falta. */
+    fun lugar(d: DiaControlDto): String = when {
+        d.porDecidir == true -> "Por decidir"
+        d.festivo != null && d.lugar == "Descanso" -> "Festivo"
+        else -> d.lugar ?: "Sin dato"
+    }
+
+    /** «Faltó lun y mié · mar por decidir»: qué días, que es lo que RH corrige. Null si no vienen los días o son más de cinco. */
     fun diasDeFalta(f: FilaControlDto): String? {
         val dias = f.dias.orEmpty().filter { it.falta == true }.mapNotNull { d ->
-            runCatching { java.time.LocalDate.parse(d.fecha.orEmpty().take(10)) }.getOrNull()?.let { SEMANA[it.dayOfWeek.value - 1] }
+            runCatching { java.time.LocalDate.parse(d.fecha.orEmpty().take(10)) }.getOrNull()?.let { SEMANA[it.dayOfWeek.value - 1] to (d.porDecidir == true) }
         }
         if (dias.isEmpty() || dias.size > 5 || dias.size != (f.faltas ?: 0)) return null
-        return "Faltó " + if (dias.size == 1) dias[0] else dias.dropLast(1).joinToString(", ") + " y " + dias.last()
+        val (sinDecidir, decididas) = dias.partition { it.second }
+        return listOfNotNull(
+            decididas.takeIf { it.isNotEmpty() }?.let { "Faltó " + enLista(it.map { d -> d.first }) },
+            sinDecidir.takeIf { it.isNotEmpty() }?.let { enLista(it.map { d -> d.first }) + " por decidir" },
+        ).joinToString(" · ").replaceFirstChar { it.uppercase() }
     }
+
+    private fun enLista(dias: List<String>): String = if (dias.size == 1) dias[0] else dias.dropLast(1).joinToString(", ") + " y " + dias.last()
 
     private val SEMANA = listOf("lun", "mar", "mié", "jue", "vie", "sáb", "dom")
 
@@ -134,7 +149,13 @@ object ControlSemanaRules {
         val extra = filas.sumOf { it.extrasMinutosPendientes ?: 0 }
         val sugeridos = filas.sumOf { porAceptar(it).size }
         val total = nuevos.sumOf { PagoSemanalRules.centavos(it.total) }
+        val sinDecidir = filas.sumOf { f -> f.dias.orEmpty().count { it.porDecidir == true } }
         return listOfNotNull(
+            when (sinDecidir) {
+                0 -> null
+                1 -> "Hay 1 falta por decidir."
+                else -> "Hay $sinDecidir faltas por decidir."
+            },
             when (nuevos.size) {
                 0 -> "No se crea ningún pago nuevo."
                 1 -> "Se crea 1 pago en borrador por ${Dinero.pesos(total)}."

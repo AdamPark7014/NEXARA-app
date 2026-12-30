@@ -71,6 +71,28 @@ class FacturasRulesTest {
     }
 
     @Test
+    fun `lo enviado sin cfdi aqui si se debe y el borrador no`() {
+        val enviada = borrador.copy(id = 7, status = "SENT", vencida = true)
+        assertEquals("Vencida", FacturasRules.estadoDeFila(enviada).first)
+        assertTrue(FacturasRules.cumple(enviada, Filtro.POR_COBRAR))
+        assertFalse(FacturasRules.cumple(enviada, Filtro.POR_TIMBRAR))
+        assertTrue(FacturasRules.puedePagar(enviada))
+        assertFalse(FacturasRules.puedePagar(borrador))
+        assertFalse(FacturasRules.cumple(borrador, Filtro.POR_COBRAR))
+    }
+
+    @Test
+    fun `dice que falta para timbrar`() {
+        assertNull(FacturasRules.faltaParaTimbrar(borrador))
+        assertEquals("Falta: RFC del receptor.", FacturasRules.faltaParaTimbrar(borrador.copy(faltaParaTimbrar = listOf("RFC del receptor"))))
+        assertEquals(
+            "Falta: RFC del receptor, CP fiscal del receptor y uso de CFDI.",
+            FacturasRules.faltaParaTimbrar(borrador.copy(faltaParaTimbrar = listOf("RFC del receptor", "CP fiscal del receptor (CFDI 4.0)", "uso de CFDI"))),
+        )
+        assertNull(FacturasRules.faltaParaTimbrar(timbrada.copy(faltaParaTimbrar = listOf("RFC del receptor"))))
+    }
+
+    @Test
     fun `solo se ofrece lo que se puede`() {
         assertTrue(FacturasRules.puedeTimbrar(borrador))
         assertTrue(FacturasRules.puedeTimbrar(borrador.copy(status = "STAMPING", timbradoAtorado = true)))

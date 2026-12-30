@@ -116,7 +116,11 @@ struct AlmacenView: View {
     private var corrigeArticulos: Bool { AlmacenReglas.corrigeArticulos(session.currentUser) }
 
     private var pestanas: [NxUnderlineTab<AlmacenReglas.Vista>] {
-        AlmacenReglas.vistas(perfil).map { NxUnderlineTab(id: $0, title: $0.etiqueta) }
+        // Lo que está por acabarse se ve sin entrar a la pestaña.
+        let faltan = conteo(de: .bajoMinimo) ?? 0
+        return AlmacenReglas.vistas(perfil).map {
+            NxUnderlineTab(id: $0, title: $0 == .bajoMinimo && faltan > 0 ? "\($0.etiqueta) \(faltan)" : $0.etiqueta)
+        }
     }
 
     var body: some View {
@@ -199,10 +203,6 @@ struct AlmacenView: View {
         .task { if !estado.hayDatos { await cargar() } }
         .task {
             await compras.cargar()
-            // «Pedir material» desde Inicio abre la hoja en cuanto el servidor confirma que puede pedir.
-            guard PedirCompraReglas.pedirAlAbrir else { return }
-            PedirCompraReglas.pedirAlAbrir = false
-            if compras.puedePedir { porPedir = PorPedir(formulario: PedirCompraReglas.Formulario()) }
         }
         .task { await conteo.cargar() }
         .task { await porRecibir.cargar() }

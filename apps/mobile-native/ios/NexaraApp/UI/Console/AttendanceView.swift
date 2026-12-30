@@ -64,6 +64,8 @@ final class AttendanceVM: ObservableObject {
     // Equipo
     @Published var members: [AttendanceTeamMember] = []
     @Published var teamLoading = false
+    /// Ya contestó el servidor (con gente, sin gente o con error). Antes de eso no se puede decir «Nadie en tu equipo».
+    @Published private(set) var equipoCargado = false
     @Published var teamError: String?
     /// Sin checada + actividad en curso (desde me/board).
     @Published private(set) var sinEntradaIds: Set<Int> = []
@@ -327,6 +329,7 @@ final class AttendanceVM: ObservableObject {
             // Si mientras tanto se cambió de día, esta respuesta ya no sirve.
             guard fecha == dateString else { return }
             members = lista
+            equipoCargado = true
             teamError = nil
             // «Equipo» sin nadie a cargo no dice nada: quien también checa abre en «Mía». Se decide una vez.
             if !pestanaDecidida {

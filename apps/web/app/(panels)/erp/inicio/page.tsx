@@ -170,7 +170,7 @@ function cifrasDe(clave: CuadroDeVertiente["clave"], c: Cifras): Cifra[] | null 
     return [
       { valor: c.resumen.tareasAbiertas ?? c.operativo.porTipo.TAREA, etiqueta: "tareas", uno: "tarea", href: `${EQUIPO}&de=TAREA` },
       { valor: c.operativo.trasladosInternos, etiqueta: "traslados", uno: "traslado", href: `${EQUIPO}&de=TRASLADO` },
-      { valor: c.operativo.vanTarde, etiqueta: "van tarde", uno: "va tarde", tono: c.operativo.vanTarde ? "peligro" : undefined, href: `${EQUIPO}&ver=tarde` },
+      { valor: c.operativo.vanTardeInternas, etiqueta: "van tarde", uno: "va tarde", tono: c.operativo.vanTardeInternas ? "peligro" : undefined, href: "/erp/operativo" },
     ];
   }
   if (clave === "comercial" && c.resumen) {

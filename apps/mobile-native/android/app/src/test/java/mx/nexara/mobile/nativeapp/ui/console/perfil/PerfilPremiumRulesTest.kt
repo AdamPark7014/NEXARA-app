@@ -476,6 +476,9 @@ class PerfilPremiumRulesTest {
         // El porcentaje sale de los días que sí checó, y con uno o dos no se califica.
         assertEquals(90, PerfilPremiumRules.pctDePuntualidad(47, 9, 1))
         assertEquals(null, PerfilPremiumRules.pctDePuntualidad(5, 1, 0))
+        // 3 a tiempo y 11 sin checar no es «100 %»: no se califica.
+        assertEquals(null, PerfilPremiumRules.pctDePuntualidad(21, 3, 0, esperados = 14))
+        assertEquals(90, PerfilPremiumRules.pctDePuntualidad(47, 9, 1, esperados = 19))
         assertEquals(94, PerfilPremiumRules.pctDePuntualidad(94, 16, null))
         assertEquals("16 de 17 días", PerfilPremiumRules.pieDePuntualidad(16, 17, 1))
         assertEquals("16 de 17 días", PerfilPremiumRules.pieDePuntualidad(16, 17, null))

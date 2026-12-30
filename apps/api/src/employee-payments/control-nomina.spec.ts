@@ -514,7 +514,7 @@ describe('fila completa', () => {
     expect(f.extrasMinutosPendientes).toBe(90);
     expect(f.subtotal).toBe(3200);
     expect(f.total).toBe(3200);
-    expect(f.avisos.join(' ')).toMatch(/1.5 h de tiempo extra sin aprobar/);
+    expect(f.avisos.join(' ')).toMatch(/1 h 30 min de tiempo extra sin aprobar/);
     expect(f.faltas).toBe(0);
   });
 

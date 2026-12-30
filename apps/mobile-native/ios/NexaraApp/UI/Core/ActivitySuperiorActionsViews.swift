@@ -118,8 +118,7 @@ struct ActivitySuperiorActionsBar: View {
                 .frame(minHeight: NxMetrics.minTap)
                 .contentShape(Rectangle())
             }
-            // Sin contorno y a la derecha, igual que en Android.
-            .frame(maxWidth: .infinity, alignment: .trailing)
+            // Sin contorno y junto al título, igual que en Android.
             .accessibilityLabel("Acciones de la actividad")
         }
     }

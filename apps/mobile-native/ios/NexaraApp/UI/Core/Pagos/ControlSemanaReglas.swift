@@ -30,7 +30,14 @@ enum ControlSemanaReglas {
         let base: String
         if entrada.isEmpty, d.lugar == "Descanso", d.falta != true {
             // «Sin registro» en su descanso sonaba a que le faltaba algo.
-            base = "No le tocaba trabajar"
+            if let festivo = d.festivo {
+                let nombre = limpio(festivo.nombre ?? "")
+                base = nombre.isEmpty ? "Festivo" : "Festivo: \(nombre)"
+            } else {
+                base = "No le tocaba trabajar"
+            }
+        } else if entrada.isEmpty, d.porDecidir == true {
+            base = "Sin registro · se decide en Aprobaciones"
         } else if entrada.isEmpty {
             base = "Sin registro"
         } else if salida.isEmpty {
@@ -69,7 +76,14 @@ enum ControlSemanaReglas {
         (filas.filter { ($0.faltas ?? 0) > 0 }, filas.filter { ($0.faltas ?? 0) <= 0 })
     }
 
-    /// «Faltó lun y mié»: qué días, que es lo que RH corrige. nil si el servidor no manda los días o son más de cinco.
+    /// Lo que se lee a la derecha del día. Una falta sin decidir todavía no es falta.
+    static func lugar(_ d: DiaControl) -> String {
+        if d.porDecidir == true { return "Por decidir" }
+        if d.festivo != nil, d.lugar == "Descanso" { return "Festivo" }
+        return d.lugar ?? "Sin dato"
+    }
+
+    /// «Faltó lun y mié · mar por decidir»: qué días, que es lo que RH corrige. nil si no vienen los días o son más de cinco.
     static func diasDeFalta(_ f: FilaControl) -> String? {
         let lector = DateFormatter()
         lector.locale = Locale(identifier: "en_US_POSIX")
@@ -78,12 +92,23 @@ enum ControlSemanaReglas {
         var calendario = Calendar(identifier: .gregorian)
         calendario.timeZone = TimeZone(identifier: "UTC") ?? .current
         let semana = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"]
-        let dias: [String] = (f.dias ?? []).filter { $0.falta == true }.compactMap { d in
+        let dias: [(dia: String, porDecidir: Bool)] = (f.dias ?? []).filter { $0.falta == true }.compactMap { d in
             guard let dia = lector.date(from: String((d.fecha ?? "").prefix(10))) else { return nil }
-            return semana[calendario.component(.weekday, from: dia) - 1]
+            return (semana[calendario.component(.weekday, from: dia) - 1], d.porDecidir == true)
         }
-        guard let ultimo = dias.last, dias.count <= 5, dias.count == (f.faltas ?? 0) else { return nil }
-        return "Faltó " + (dias.count == 1 ? ultimo : dias.dropLast().joined(separator: ", ") + " y " + ultimo)
+        guard !dias.isEmpty, dias.count <= 5, dias.count == (f.faltas ?? 0) else { return nil }
+        let decididas = dias.filter { !$0.porDecidir }.map(\.dia)
+        let sinDecidir = dias.filter(\.porDecidir).map(\.dia)
+        var partes: [String] = []
+        if !decididas.isEmpty { partes.append("Faltó " + enLista(decididas)) }
+        if !sinDecidir.isEmpty { partes.append(enLista(sinDecidir) + " por decidir") }
+        let texto = partes.joined(separator: " · ")
+        return texto.prefix(1).uppercased() + texto.dropFirst()
+    }
+
+    private static func enLista(_ dias: [String]) -> String {
+        guard let ultimo = dias.last, dias.count > 1 else { return dias.first ?? "" }
+        return dias.dropLast().joined(separator: ", ") + " y " + ultimo
     }
 
     static func resumenPersona(_ f: FilaControl) -> String {
@@ -119,6 +144,8 @@ enum ControlSemanaReglas {
         let sugeridos = filas.reduce(0) { $0 + porAceptar($1).count }
         let total = Dinero.pesos(nuevos.reduce(0) { $0 + centavos($1.total) })
         var partes: [String] = []
+        let sinDecidir = filas.reduce(0) { $0 + ($1.dias ?? []).filter { $0.porDecidir == true }.count }
+        if sinDecidir > 0 { partes.append(sinDecidir == 1 ? "Hay 1 falta por decidir." : "Hay \(sinDecidir) faltas por decidir.") }
         switch nuevos.count {
         case 0: partes.append("No se crea ningún pago nuevo.")
         case 1: partes.append("Se crea 1 pago en borrador por \(total).")

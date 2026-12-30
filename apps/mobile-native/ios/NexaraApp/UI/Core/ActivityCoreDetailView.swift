@@ -363,9 +363,10 @@ struct ActivityCoreDetailView: View {
         // Con hora compromiso («Entregar a más tardar»), la hora es lo que importa en el día.
         // «hoy 17:00» / «ayer 21:59» (palabras de hoy y ayer; nunca «jue 3 dic, 17:…» cortado).
         let entrega: String? = horaCompromiso.map { "Antes de \($0)" }
-            ?? (!entregaRaw.isEmpty
-                ? ActivityDetailFormat.date(entregaRaw)
-                : (!maximaRaw.isEmpty ? ActividadesTexto.cuandoMx(maximaRaw) : nil))
+            // Lo mismo que dice Inicio («hoy 17:00»).
+            ?? (!maximaRaw.isEmpty
+                ? ActividadesTexto.entrega(inicio: text("fechaInicio"), maxima: maximaRaw, conPeriodo: raw["periodo"] is [String: Any])
+                : (!entregaRaw.isEmpty ? ActivityDetailFormat.date(entregaRaw) : nil))
         let desdeRaw = ActivityDetailFormat.clock(sesion?.sesionAbiertaDesde)
         let desde: String? = desdeRaw == "—" ? nil : desdeRaw
         let corriendo = sesion?.enCurso == true && desde != nil
@@ -424,7 +425,7 @@ struct ActivityCoreDetailView: View {
         // Dock inferior fijo: la acción principal al alcance del pulgar.
         .safeAreaInset(edge: .bottom, spacing: 0) { dockView }
         .background(NxFondoProfundo().ignoresSafeArea())
-        .nxBrandNavBar(title: "Detalle de actividad")
+        .nxBrandNavBar(title: "Actividad")
         // Android `conBarraInferior = false`: el detalle lleva su dock; la barra de pestañas estorba.
         .nxOcultaBarraInferior()
         .onAppear {
@@ -489,6 +490,8 @@ struct ActivityCoreDetailView: View {
     private var contenido: some View {
         VStack(spacing: 0) {
             // Sin «← Volver» propio: la barra teal ya trae la flecha.
+            // «Acciones» y «Corregir» van junto al título: solos en su renglón, empujaban el trabajo hacia abajo y parecían sueltos.
+            HStack(alignment: .top, spacing: 12) {
             ActivityHeaderV2(
                 activityId: activityId,
                 titulo: titulo,
@@ -502,7 +505,31 @@ struct ActivityCoreDetailView: View {
                 sesion: sesion,
                 isDespacho: isDespacho
             )
-            .padding(.horizontal, NxSpacing.screenH)
+            VStack(alignment: .trailing, spacing: 0) {
+                if let acciones, acciones.hayAlgo {
+                    ActivitySuperiorActionsBar(
+                        acciones: acciones,
+                        onPasar: { pasar = superiorTarget(acciones) },
+                        onNoCumplida: { noCumplida = superiorTarget(acciones) },
+                        onReprogramar: { reprogramar = superiorTarget(acciones) },
+                        onCancelar: { cancelar = superiorTarget(acciones) }
+                    )
+                }
+                CorregirBoton(
+                    modulo: .actividad,
+                    registro: String(activityId),
+                    version: "\(estatus)-\(recarga)",
+                    onHecho: {
+                        teamRefresh += 1
+                        recarga += 1
+                        if tab == .historial { Task { await loadTimeline() } }
+                    }
+                )
+            }
+            .fixedSize(horizontal: true, vertical: false)
+            }
+            .padding(.leading, NxSpacing.screenH)
+            .padding(.trailing, 4)
             .padding(.top, 8)
             .padding(.bottom, 4)
 
@@ -602,31 +629,6 @@ struct ActivityCoreDetailView: View {
                 .padding(.vertical, 4)
             }
 
-            if let acciones, acciones.hayAlgo {
-                ActivitySuperiorActionsBar(
-                    acciones: acciones,
-                    onPasar: { pasar = superiorTarget(acciones) },
-                    onNoCumplida: { noCumplida = superiorTarget(acciones) },
-                    onReprogramar: { reprogramar = superiorTarget(acciones) },
-                    onCancelar: { cancelar = superiorTarget(acciones) }
-                )
-                .padding(.horizontal, 16)
-                .padding(.vertical, 4)
-            }
-
-            CorregirBoton(
-                modulo: .actividad,
-                registro: String(activityId),
-                version: "\(estatus)-\(recarga)",
-                onHecho: {
-                    teamRefresh += 1
-                    recarga += 1
-                    if tab == .historial { Task { await loadTimeline() } }
-                }
-            )
-            .frame(maxWidth: .infinity, alignment: .trailing)
-            .padding(.horizontal, 4)
-
             NxUnderlineTabs(
                 tabs: CoreDetailTab.allCases.map { NxUnderlineTab(id: $0, title: $0.title) },
                 selection: $tab
@@ -663,7 +665,8 @@ struct ActivityCoreDetailView: View {
                                 detalle: lugarDetalle,
                                 destino: destinoActividad,
                                 mapsURL: lugarMapa,
-                                contacto: contactoCliente
+                                contacto: contactoCliente,
+                                nombreDelContacto: ActividadesTexto.limpio(nested("client", "contactName"))
                             )
                         }
                     }

@@ -104,11 +104,11 @@ object PerfilPremiumRules {
         return if (sinChecar == 0) base else "$base · $sinChecar sin checar"
     }
 
-    /** El porcentaje a enseñar; `null` = aún no hay con qué calificar. */
-    fun pctDePuntualidad(pct: Int?, puntuales: Int, retardos: Int?): Int? {
+    /** El porcentaje a enseñar; `null` = aún no hay con qué calificar, o faltan más días de los que checó: «100 %» con 11 sin checar engaña. */
+    fun pctDePuntualidad(pct: Int?, puntuales: Int, retardos: Int?, esperados: Int = 0): Int? {
         if (retardos == null) return pct
         val checados = puntuales + retardos
-        return if (checados < DIAS_PARA_CALIFICAR) null else porcentaje(puntuales.toDouble(), checados.toDouble())
+        return if (checados < DIAS_PARA_CALIFICAR || esperados - checados > checados) null else porcentaje(puntuales.toDouble(), checados.toDouble())
     }
 
     fun numeros(r: MiResumenMesDto): List<NumeroMes> {
@@ -131,7 +131,7 @@ object PerfilPremiumRules {
         r.puntualidad?.let { p ->
             // Sin una sola hora registrada no hay puntualidad que medir: «0 %» acusaba a quien no checa.
             val sinChecadas = (p.puntuales ?: 0) == 0 && r.horas != null && (r.horas.trabajadas ?: 0.0) <= 0.0
-            val pct = if (sinChecadas) null else pctDePuntualidad(p.pct, p.puntuales ?: 0, p.retardos)
+            val pct = if (sinChecadas) null else pctDePuntualidad(p.pct, p.puntuales ?: 0, p.retardos, p.esperados ?: 0)
             salida += if (pct == null) {
                 val hayDias = !sinChecadas && p.retardos != null && (p.puntuales ?: 0) + p.retardos > 0
                 NumeroMes("puntualidad", "—", "Puntualidad", if (hayDias) pieDePuntualidad(p.puntuales ?: 0, p.esperados ?: 0, p.retardos) else "aún sin días que medir", 0f)

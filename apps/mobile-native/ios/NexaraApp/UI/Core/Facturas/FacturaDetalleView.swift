@@ -186,6 +186,11 @@ struct FacturaDetalleView: View {
                 }
             }
         }
+        if edita, let falta = R.faltaParaTimbrar(f) {
+            aviso("Todavía no se puede timbrar", falta) {
+                if R.puedeEditar(f) { NxTextButton("Completar datos") { editando = true } }
+            }
+        }
         if edita && R.puedeTimbrar(f) && R.timbradoBloqueado(modelo.conexion) {
             aviso("Por ahora no se puede timbrar", R.limpio(modelo.conexion?.mensaje) ?? "El servicio de timbrado no está listo.")
         }
@@ -316,7 +321,7 @@ struct FacturaDetalleView: View {
                 NxPrimaryButton(
                     principal.rawValue,
                     loading: modelo.ocupado,
-                    enabled: !(principal.timbra && R.timbradoBloqueado(modelo.conexion))
+                    enabled: !(principal.timbra && (R.timbradoBloqueado(modelo.conexion) || R.faltaParaTimbrar(f) != nil))
                 ) {
                     switch principal {
                     case .timbrar, .retomar: modelo.abrir(.timbrar)

@@ -105,6 +105,11 @@ fun HerramientasScreen(
             HerramientasRules.pedirAlAbrir = false
             if (HerramientasRules.puedePedir(vm.perfil)) formulario = HerramientasRules.BotonPrincipal.PEDIR_PRESTAMO
         }
+        if (HerramientasRules.materialAlAbrir) {
+            HerramientasRules.materialAlAbrir = false
+            vm.cambiarVista(HerramientasRules.Vista.MATERIAL)
+            if (HerramientasRules.puedePedir(vm.perfil)) formulario = HerramientasRules.BotonPrincipal.PEDIR_MATERIAL
+        }
     }
 
     LaunchedEffect(state.mensaje) {

@@ -334,6 +334,9 @@ fun VehiculosScreen(
                 vuelta = state.vueltas,
                 onAviso = vm::avisar,
                 onAsignar = { asignando = true },
+                pedidas = state.disponibles
+                    .filter { it.pedidaPorOtro == true || PrestamosRules.tieneSolicitudPendiente(it, state.solicitudes) }
+                    .mapNotNull { it.id }.toSet(),
                 onAbrir = { prestamoAbierto = it },
             )
         }

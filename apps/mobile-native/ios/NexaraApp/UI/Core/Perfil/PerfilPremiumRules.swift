@@ -104,10 +104,11 @@ enum PerfilPremiumRules {
         return sinChecar > 0 ? "\(base) · \(sinChecar) sin checar" : base
     }
 
-    /// El porcentaje a enseñar; `nil` = aún no hay con qué calificar.
+    /// El porcentaje a enseñar; `nil` = aún no hay con qué calificar, o faltan más días de los que checó: «100 %» con 11 sin
+    /// checar engaña.
     static func pctDePuntualidad(_ p: MiResumenMes.Puntualidad) -> Int? {
         let checados = p.puntuales + p.retardos
-        return checados < diasParaCalificar ? nil : porcentaje(Double(p.puntuales), Double(checados))
+        return checados < diasParaCalificar || p.esperados - checados > checados ? nil : porcentaje(Double(p.puntuales), Double(checados))
     }
 
     private static func porcentaje(_ parte: Double, _ todo: Double) -> Int {

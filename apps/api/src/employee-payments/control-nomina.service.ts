@@ -1127,6 +1127,16 @@ export class ControlNominaService {
     const usuarioPor = new Map(usuarios.map((u) => [u.id, u]));
     const festivoPor = new Map((await leerFestivos(this.prisma, tenantId, inicio, fin)).map((f) => [f.fecha, f]));
 
+    // Las faltas que RH todavía no decide: aquí salían como «Faltó» y en Incidencias como pendientes.
+    const porDecidirEn = new Set(
+      (
+        await this.prisma.incidenciaPersonal.findMany({
+          where: { companyId: tenantId, userId: { in: ids }, asunto: 'SIN_CHECADA', estado: 'REGISTRADA', decision: null, fecha: { gte: colLunes, lte: colFin } },
+          select: { userId: true, fecha: true },
+        })
+      ).map((i) => clave(i.userId, fechaClave(i.fecha))),
+    );
+
     const checadasPor = new Map<string, EntradaDia['checadas']>();
     for (const c of checadas) {
       const k = clave(c.userId, workDateKey(c.timestamp));
@@ -1322,6 +1332,7 @@ export class ControlNominaService {
       const pago = (propio != null ? pagos.find((x) => x.id === propio) : null) ?? null;
       return {
         ...fila,
+        dias: fila.dias.map((d) => (d.falta && d.lugarOrigen === 'auto' && porDecidirEn.has(clave(id, d.fecha)) ? { ...d, porDecidir: true } : d)),
         pago: pago ? { id: pago.id, estatus: pago.status, monto: roundMoney(Number(pago.amount) || 0) } : (pagoPor.get(id) ?? null),
       };
     });

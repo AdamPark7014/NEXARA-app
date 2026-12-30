@@ -63,6 +63,7 @@ enum InicioEscritorioRules {
         "resumen": "Tu día y tu equipo",
         "actividades": "Qué hace cada quien",
         "asistencia": "Entradas y salidas",
+        CoreExtraModule.servicios.rawValue: "Tickets de clientes",
         CoreExtraModule.kpisEquipo.rawValue: "Rendimiento por rango",
         CoreExtraModule.ventas.rawValue: "CRM de vendedores",
         CoreExtraModule.cotizaciones.rawValue: "Borradores y envíos",

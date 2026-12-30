@@ -160,6 +160,8 @@ data class FacturaDto(
     val tienePdf: Boolean? = null,
     val correoSugerido: String? = null,
     val timbradoAtorado: Boolean? = null,
+    /** Lo que el SAT pide y le falta; vacío o sin venir, se puede timbrar. */
+    val faltaParaTimbrar: List<String>? = null,
     val emailSentAt: String? = null,
     val emailSentTo: String? = null,
 )

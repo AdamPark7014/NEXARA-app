@@ -25,6 +25,20 @@ final class ControlSemanaTests: XCTestCase {
         XCTAssertEqual(Reglas.resumenEquipo([FilaControl(userId: 3, faltas: 0)]), "1 persona · sin faltas")
     }
 
+    func testUnaFaltaSinDecidirNoSeDaPorFaltaYUnFestivoSeDice() {
+        let martes = DiaControl(fecha: "2026-12-22", lugar: "Falta", falta: true, porDecidir: true)
+        XCTAssertEqual(Reglas.resumenPersona(FilaControl(userId: 1, dias: [martes], faltas: 1)), "Mar por decidir")
+        XCTAssertEqual(Reglas.lugar(martes), "Por decidir")
+        XCTAssertEqual(Reglas.detalleDia(martes), "Sin registro · se decide en Aprobaciones")
+        let lunes = DiaControl(fecha: "2026-12-21", lugar: "Falta", falta: true)
+        let fila = FilaControl(userId: 1, dias: [lunes, martes], faltas: 2)
+        XCTAssertEqual(Reglas.resumenPersona(fila), "Faltó lun · mar por decidir")
+        XCTAssertTrue(Reglas.textoCierre([fila]).hasPrefix("Hay 1 falta por decidir."))
+        let navidad = DiaControl(fecha: "2026-12-25", lugar: "Descanso", festivo: DiaControl.Festivo(nombre: "Navidad"))
+        XCTAssertEqual(Reglas.lugar(navidad), "Festivo")
+        XCTAssertEqual(Reglas.detalleDia(navidad), "Festivo: Navidad")
+    }
+
     func testLaPersonaResumeFaltasHorasYLoQueFaltaAceptar() {
         let f = FilaControl(userId: 1, nombre: "Ana", dias: [dia], horasTotales: 32, faltas: 1, descuentos: [sugerido])
         XCTAssertEqual(Reglas.resumenPersona(f), "1 falta · 32 h trabajadas · 1 descuento por aceptar")

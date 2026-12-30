@@ -168,7 +168,7 @@ struct ControlSemanaView: View {
                         onClick: editar ? { ir(.dia(d.fecha ?? "")) } : nil,
                         leading: { EmptyView() },
                         trailing: {
-                            Text(d.lugar ?? "Sin dato")
+                            Text(Reglas.lugar(d))
                                 .font(NxType.bodyMedium)
                                 .foregroundStyle(d.lugar == "Falta" ? NxColors.warningText : NxColors.fg)
                         }

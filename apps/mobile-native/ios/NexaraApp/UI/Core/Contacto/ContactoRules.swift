@@ -50,6 +50,14 @@ extension ContactoDatos {
 /// WhatsApp y «Cómo llegar» se comportan igual en toda la app.
 enum ContactoRules {
 
+    /// A quién buscar al llegar: «Laura Ríos», «Laura Ríos · sin teléfono registrado» o «Sin teléfono registrado». Nil si el
+    /// teléfono va sin nombre.
+    static func enSitio(nombre: String?, conTelefono: Bool) -> String? {
+        let quien = (nombre ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if conTelefono { return quien.isEmpty ? nil : quien }
+        return quien.isEmpty ? "Sin teléfono registrado" : "\(quien) · sin teléfono registrado"
+    }
+
     /// Las acciones que el dato permite, siempre en el mismo orden: Llamar, WhatsApp, Correo, Cómo llegar.
     static func acciones(_ datos: ContactoDatos) -> [ContactoAccion] {
         ContactoAccion.allCases.filter { url($0, datos) != nil }

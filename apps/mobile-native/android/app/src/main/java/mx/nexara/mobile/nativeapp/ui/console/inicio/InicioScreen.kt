@@ -212,11 +212,11 @@ fun InicioScreen(
     var pausandoId by remember { mutableStateOf<Long?>(null) }
     val hoy = remember { NxReloj.hoy() }
     val problemaAvisos = rememberProblemaDeAvisos()
-    // Ver Almacén no es poder pedir compras: «Pedir material» sale cuando el servidor dice que sí.
-    val comprasVm: mx.nexara.mobile.nativeapp.ui.console.more.PedirCompraViewModel? =
-        if (mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.ALMACEN in extras) viewModel() else null
-    val puedePedirMaterial = comprasVm?.estado?.collectAsState()?.value?.puedePedir == true
-    LaunchedEffect(comprasVm) { comprasVm?.cargar() }
+    // Dirección administra el material, no lo pide: el servidor se lo rechaza.
+    val puedePedirMaterial = remember(user, extras) {
+        mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.HERRAMIENTAS in extras &&
+            !mx.nexara.mobile.nativeapp.ui.console.PorRol.direccionQueConsulta(user)
+    }
     val decidirVm: TeTocaDecidirViewModel = viewModel()
     val decidir by decidirVm.state.collectAsState()
 
@@ -886,8 +886,8 @@ internal fun JornadaTarjeta(
                 }
             } else {
                 // Con letra grande los dos botones se apilan (igual que en iOS).
-                val comida: @Composable (Modifier) -> Unit = { m -> NxSecondaryButton(text = "Comida", onClick = onComida, modifier = m, icon = Icons.Outlined.Restaurant, compacto = true) }
-                val cerrar: @Composable (Modifier) -> Unit = { m -> NxSecondaryButton(text = ChecadaEnCola.letrero("salida", loading, enCola), onClick = onSalida, modifier = m, enabled = !loading && !enCola, compacto = true) }
+                val comida: @Composable (Modifier) -> Unit = { m -> NxSecondaryButton(text = "Comida", onClick = onComida, modifier = m, icon = Icons.Outlined.Restaurant, contentColor = c.fg, compacto = true) }
+                val cerrar: @Composable (Modifier) -> Unit = { m -> NxSecondaryButton(text = ChecadaEnCola.letrero("salida", loading, enCola), onClick = onSalida, modifier = m, enabled = !loading && !enCola, contentColor = c.dangerText, compacto = true) }
                 val hueco = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 10.dp)
                 if (LocalDensity.current.fontScale >= 1.3f) {
                     Column(hueco, verticalArrangement = Arrangement.spacedBy(4.dp)) { comida(Modifier.fillMaxWidth()); cerrar(Modifier.fillMaxWidth()) }

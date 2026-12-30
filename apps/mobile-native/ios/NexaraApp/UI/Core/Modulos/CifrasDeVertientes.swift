@@ -66,14 +66,17 @@ enum CifrasDeVertientes {
             }
         }
         let abiertas = orden.compactMap { unicas[$0] }
-        let tarde = abiertas.filter { $0.atrasada == true }.count
+        var tarde = 0
         var porTipo: [ClaseDeActividad: Int] = [:]
         var trasladosInternos = 0
         for a in abiertas {
             let tipo = ClaseDeActividad.deQueEs(a) ?? .tarea
             porTipo[tipo, default: 0] += 1
             // Un traslado de un proyecto o cliente va en su área: Operativo cuenta solo los internos (como la web).
-            if tipo == .traslado && (a.vertiente ?? "OPERATIVO").uppercased() == "OPERATIVO" { trasladosInternos += 1 }
+            let interna = (a.vertiente ?? "OPERATIVO").uppercased() == "OPERATIVO" && (tipo == .traslado || tipo == .tarea)
+            if tipo == .traslado && interna { trasladosInternos += 1 }
+            // Lo atrasado de un proyecto, un servicio o una venta se ve en su área: aquí mandaba a una lista donde no estaba.
+            if interna && a.deQueEs?.uppercased() != "COMERCIAL" && a.atrasada == true { tarde += 1 }
         }
         let tipos: [ClaseDeActividad] = [.proyecto, .servicio, .traslado, .tarea]
         let detalle = tipos.compactMap { t -> String? in

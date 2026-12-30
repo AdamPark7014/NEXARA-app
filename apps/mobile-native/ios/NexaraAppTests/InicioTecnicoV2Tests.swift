@@ -33,6 +33,10 @@ final class InicioTecnicoV2Tests: XCTestCase {
         let obra = try actividad(["cliente": "Colegio Montebello", "fechaMaxima": "2026-12-29T23:00:00Z", "anNumber": "AN-0156"])
         XCTAssertEqual(InicioRules.dondeYCuando(obra, ahora: ahora), "Colegio Montebello · entrega hoy 17:00")
         XCTAssertEqual(InicioRules.dondeYCuando(try actividad(["anNumber": "AN-0156"]), ahora: ahora), "AN-0156")
+        // Sin hora de entrega el formulario repite la de inicio: es «hoy», no «a esa hora».
+        let sinHora = try actividad(["fechaInicio": "2026-12-29T16:00:00Z", "fechaMaxima": "2026-12-29T16:00:00Z"])
+        XCTAssertEqual(InicioRules.dondeYCuando(sinHora, ahora: ahora), "Entrega hoy")
+        XCTAssertEqual(ActividadesTexto.entrega(inicio: "2026-12-29T16:00:00Z", maxima: "2026-12-30T18:00:00Z", conPeriodo: false, ahora: ahora), "mañana 12:00")
         let iniciar = InicioRules.Accion(kind: .iniciar, label: "Iniciar", tab: nil)
         XCTAssertTrue(InicioRules.comoLlegarALaVista(obra, accion: iniciar, conPunto: false))
         XCTAssertFalse(InicioRules.comoLlegarALaVista(try actividad(["cliente": "Colegio", "deEscritorio": true]), accion: iniciar, conPunto: false))

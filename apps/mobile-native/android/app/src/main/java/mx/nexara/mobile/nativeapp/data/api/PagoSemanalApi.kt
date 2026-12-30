@@ -121,7 +121,12 @@ data class DiaControlDto(
     val lugarOrigen: String? = null,
     val falta: Boolean? = null,
     val ajuste: AjusteDiaDto? = null,
+    val festivo: FestivoDelDiaDto? = null,
+    /** La falta está en Incidencias y RH todavía no dice qué procede. */
+    val porDecidir: Boolean? = null,
 )
+
+data class FestivoDelDiaDto(val nombre: String? = null)
 
 /** Una sugerencia sin aceptar trae id de texto (`sugerido-AAAA-MM-DD`): no resta ni existe todavía en el servidor. */
 data class DescuentoControlDto(

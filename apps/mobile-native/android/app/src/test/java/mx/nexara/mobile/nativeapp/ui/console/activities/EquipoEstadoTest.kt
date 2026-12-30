@@ -282,6 +282,14 @@ class EquipoEstadoTest {
         assertEquals("lun 5 oct 18:38", EquipoEstado.cuandoMx("2026-10-06T00:38:00Z", ahora))
         assertEquals("lun 6 oct 2025 14:00", EquipoEstado.cuandoMx("2025-10-06T20:00:00Z", ahora))
         assertEquals("", EquipoEstado.cuandoMx(null, ahora))
+        // La entrega: con hora solo si alguien la puso; igual a la de inicio es «ese día», no «a esa hora».
+        val inicio = "2026-10-07T16:00:00Z"
+        assertEquals("hoy 17:00", EquipoEstado.entrega(inicio, "2026-10-07T23:00:00Z", false, ahora))
+        assertEquals("hoy", EquipoEstado.entrega(inicio, inicio, false, ahora))
+        assertEquals("hoy", EquipoEstado.entrega(inicio, "2026-10-08T05:59:00Z", false, ahora))
+        assertEquals("mañana 12:00", EquipoEstado.entrega(inicio, "2026-10-08T18:00:00Z", false, ahora))
+        assertEquals("vie 9 oct", EquipoEstado.entrega(inicio, "2026-10-09T18:00:00Z", true, ahora))
+        assertEquals("", EquipoEstado.entrega(inicio, null, false, ahora))
     }
 
     @Test

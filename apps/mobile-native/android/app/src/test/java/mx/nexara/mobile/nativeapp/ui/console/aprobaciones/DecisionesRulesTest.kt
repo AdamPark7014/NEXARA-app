@@ -410,6 +410,11 @@ class DecisionesRulesTest {
         )
         assertEquals(null, DecisionesRules.resumen(nuevos()[0]))
         assertEquals("Viáticos por aprobar · Persona Uno · $1,800.00 · Transporte", DecisionesRules.lineaEnInicio(e))
+        // Tres datos o más: uno por renglón.
+        assertEquals(
+            "Viáticos por aprobar · Persona Uno · $1,800.00\nDel 19 al 22 ene\nNadie más falta\nLe tocan 14 días",
+            DecisionesRules.lineaEnInicio(e.copy(detalle = "Del 19 al 22 ene · Nadie más falta · Le tocan 14 días")),
+        )
         // Cerrada, la fila dice el asunto en corto: el título entero se cortaba.
         assertEquals("Persona Uno · $1,800.00 · Viáticos", DecisionesRules.lineaCorta(e))
         // Sin importe, los dos primeros datos: cuándo sale y a dónde. Con uno solo no se podía decidir.

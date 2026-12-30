@@ -382,7 +382,7 @@ internal fun RenglonDeDecision(
         NxIconoTintado(dibujoDeDecision(elemento.clave))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(elemento.titulo, style = MaterialTheme.typography.titleSmall, color = c.fg, maxLines = 4, overflow = TextOverflow.Ellipsis)
-            Text(linea, style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 6, overflow = TextOverflow.Ellipsis)
+            Text(linea, style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 14, overflow = TextOverflow.Ellipsis)
             // Lo que cambia la decisión se ve antes de tocar «Aprobar», también en Inicio.
             elemento.alerta?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = c.warningText) }
             // Con palabras y no con una flecha: ahí están el detalle completo y «Rechazar». La fila entera es el botón.

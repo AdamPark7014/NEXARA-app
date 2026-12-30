@@ -182,7 +182,8 @@ private fun Totales(t: TotalesReporteDto) {
                 ),
             ),
         )
-        if (t.aprobado > 0) {
+        // En cero, la barra vacía no decía nada que no diga ya «0 % de lo aprobado».
+        if (t.aprobado > 0 && t.porcentaje > 0) {
             LinearProgressIndicator(
                 progress = { (t.porcentaje / 100f).coerceIn(0f, 1f) },
                 modifier = Modifier.fillMaxWidth().height(8.dp),
@@ -206,10 +207,14 @@ private fun FilaReporte(titulo: String, t: TotalesReporteDto, onClick: (() -> Un
                 modifier = Modifier.weight(1f),
             )
             Text(
-                if (t.porComprobar > 0) "Falta ${pesos(t.porComprobar)}" else "Al día",
+                if (t.porComprobar > 0) "Falta ${pesos(t.porComprobar)}" else ReporteViaticosRules.sinFaltante(t),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
-                color = if (t.porComprobar > 0) NxColors.WarningText else NxColors.SuccessText,
+                color = when {
+                    t.porComprobar > 0 -> NxColors.WarningText
+                    ReporteViaticosRules.sinFaltante(t) == ReporteViaticosRules.AL_DIA -> NxColors.SuccessText
+                    else -> NxColors.Muted
+                },
             )
         }
         Spacer(Modifier.height(4.dp))
@@ -220,7 +225,7 @@ private fun FilaReporte(titulo: String, t: TotalesReporteDto, onClick: (() -> Un
         )
         val extra = listOfNotNull(
             ReporteViaticosRules.viaticos(t.viaticos),
-            "${t.porcentaje} %",
+            "${t.porcentaje} % comprobado".takeIf { t.aprobado > 0 },
             t.enRevision.takeIf { it > 0 }?.let { "${pesos(it)} en revisión" },
             t.excedente.takeIf { it > 0 }?.let { "${pesos(it)} de más" },
         ).joinToString(" · ")

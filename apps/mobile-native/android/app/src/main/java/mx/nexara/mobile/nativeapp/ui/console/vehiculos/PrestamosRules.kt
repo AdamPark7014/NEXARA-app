@@ -193,7 +193,7 @@ object PrestamosRules {
             v.enRevision == true -> "en revisión"
             v.disponible == true -> null
             else -> instante(v.ocupadoHasta)?.let { "afuera hasta ${momento(it, ahora)}" }
-                ?: instante(v.apartadoDesde)?.let { "apartado desde ${momento(it, ahora)}" + instante(v.apartadoHasta)?.let { h -> " hasta ${momento(h, ahora)}" }.orEmpty() }
+                ?: instante(v.apartadoDesde)?.let { "apartado ${periodo(v.apartadoDesde, v.apartadoHasta, ahora)}" }
                 ?: "afuera"
         }
 
@@ -211,8 +211,7 @@ object PrestamosRules {
             val hasta = instante(v.apartadoHasta)
             val seEnciman = (deCampo(regresa) ?: salida) > desde && (hasta == null || salida < hasta)
             if (!seEnciman) return null
-            val cuando = "desde ${momento(desde, ahora)}" + hasta?.let { " hasta ${momento(it, ahora)}" }.orEmpty()
-            return "${nombreDe(v)} está apartado $cuando. Mueve las fechas o elige otro."
+            return "${nombreDe(v)} está apartado ${periodo(v.apartadoDesde, v.apartadoHasta, ahora)}. Mueve las fechas o elige otro."
         }
         val libre = instante(v.ocupadoHasta) ?: return null
         return if (libre > salida) "${nombreDe(v)} anda afuera hasta ${momento(libre, ahora)}. Mueve la salida o elige otro." else null
@@ -283,14 +282,18 @@ object PrestamosRules {
         return filas.filter(::prestado).sortedWith(compareBy(::peso).thenBy { llano(it.nombre) })
     }
 
-    /** «2 de 3 libres ahora» y cuáles: arriba solo salía lo prestado. Null sin unidades activas. La que está en revisión no cuenta. */
-    fun libres(filas: List<FilaVehiculoDto>): Pair<String, String?>? {
+    /**
+     * «2 de 3 libres ahora» y cuáles: arriba solo salía lo prestado. Null sin unidades activas. La que está en revisión no cuenta, ni
+     * la que alguien ya pidió ([pedidas]): abajo «Disponibles» tampoco la suma.
+     */
+    fun libres(filas: List<FilaVehiculoDto>, pedidas: Set<Long> = emptySet()): Pair<String, String?>? {
         val activas = asignables(filas)
         if (activas.isEmpty()) return null
-        val libres = activas.filter { it.disponible == true }.map(::nombreDe).sorted()
+        val (yaPedidas, sinPedir) = activas.filter { it.disponible == true }.partition { it.id in pedidas }
+        val libres = sinPedir.map(::nombreDe).sorted()
         val titulo = if (libres.isEmpty()) "Ninguna libre ahora" else "${libres.size} de ${activas.size} ${if (libres.size == 1) "libre" else "libres"} ahora"
         val enRevision = activas.count { it.enRevision == true }
-        val detalle = (libres + listOfNotNull(enRevision.takeIf { it > 0 }?.let { "$it en revisión" })).joinToString(" · ")
+        val detalle = (libres + listOfNotNull(yaPedidas.size.takeIf { it > 0 }?.let { if (it == 1) "1 pedida" else "$it pedidas" }, enRevision.takeIf { it > 0 }?.let { "$it en revisión" })).joinToString(" · ")
         return titulo to detalle.takeIf { it.isNotEmpty() }
     }
 

@@ -349,7 +349,7 @@ private fun HojaPersona(
                         secundario = ControlSemanaRules.detalleDia(d),
                         fin = {
                             Text(
-                                d.lugar ?: "Sin dato",
+                                ControlSemanaRules.lugar(d),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = if (d.lugar == "Falta") NxColors.WarningText else NxColors.Slate,
                             )

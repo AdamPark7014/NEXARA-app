@@ -381,6 +381,24 @@ object EquipoEstado {
         }
     }
 
+    /**
+     * Para cuándo se entrega: «hoy 17:00», «mañana 09:00», «vie 2 ene 12:00». El formulario manda la fecha máxima igual a la de inicio
+     * cuando nadie puso hora de entrega (la API la lee como fin de ese día): entonces va solo el día, no la hora en que empezó. Igual a las
+     * 23:59 y en las de varios días. Vacío sin fecha.
+     */
+    fun entrega(fechaInicio: String?, fechaMaxima: String?, conPeriodo: Boolean, ahora: Instant = NxReloj.ahora()): String {
+        val fin = instante(fechaMaxima) ?: return ""
+        val inicio = instante(fechaInicio)
+        val conHora = !conPeriodo && (inicio == null || fin.isAfter(inicio)) && hora(fin) != "23:59"
+        val dia = when (diasEntre(fin, ahora)) {
+            0L -> "hoy"
+            1L -> "ayer"
+            -1L -> "mañana"
+            else -> cuandoMx(fechaMaxima, ahora).substringBeforeLast(' ')
+        }
+        return if (conHora) "$dia ${hora(fin)}" else dia
+    }
+
     /** «hace 2 h 15 min»; con menos de un minuto, «hace un momento». */
     private fun hace(minutos: Long): String =
         if (minutos < 1) "hace un momento" else "hace ${CoreActivityRules.formatBoardMinutes(minutos.toDouble())}"

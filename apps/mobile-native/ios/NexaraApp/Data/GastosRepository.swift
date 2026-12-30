@@ -215,6 +215,13 @@ final class GastosRepository {
         }
     }
 
+    /// El historial de un gasto es de la lista roja: el API solo se lo enseña a administradores de la consola
+    /// (`esAdministradorConsola`). A los demás no se les ofrece un botón que contesta «no puedes».
+    static func veHistorial() -> Bool {
+        guard let user = SessionStore.shared.currentUser else { return false }
+        return user.isSuperAdmin || user.permissions.contains { $0 == "console.admin" || $0 == "CONSOLE_ADMIN" }
+    }
+
     /// `GET expenses` — sin `limit`, el controlador devuelve el arreglo completo.
     ///
     /// Con `limit` contestaría `{ data, meta }` y toparía en 100 filas

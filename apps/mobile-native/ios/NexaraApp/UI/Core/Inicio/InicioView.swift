@@ -420,16 +420,18 @@ struct InicioView: View {
 
     /// Un acceso rápido abre su módulo: por la cubierta del shell si la dio, o en la pila de Inicio.
     private func abrirAcceso(_ acceso: InicioTecnicoV2Rules.Acceso) {
-        PedirCompraReglas.pedirAlAbrir = acceso == .pedirMaterial
+        HerramientasReglas.materialAlAbrir = acceso == .pedirMaterial
         HerramientasReglas.pedirAlAbrir = acceso == .pedirHerramienta
         NuevaCotizacionRules.nuevaAlAbrir = acceso == .cotizar
         FacturasReglas.nuevaAlAbrir = acceso == .facturar
         GasolinaRules.cargarAlAbrir = acceso == .cargarGasolina
         PrestamosReglas.pedirAlAbrir = acceso == .sacarVehiculo
+        // El material se pide junto a la herramienta; en Almacén está la compra, que es otra cosa.
+        let modulo = acceso == .pedirMaterial ? .herramientas : acceso.modulo
         if let onOpenExtra {
-            onOpenExtra(acceso.modulo)
+            onOpenExtra(modulo)
         } else {
-            extraAbierto = acceso.modulo
+            extraAbierto = modulo
         }
     }
 
@@ -914,18 +916,18 @@ private struct InicioJornadaCard: View {
     }
 
     private var botonComida: some View {
-        botonTexto("Comida", systemImage: "fork.knife", cargando: false, accion: onComida)
+        botonTexto("Comida", systemImage: "fork.knife", cargando: false, tinta: NxColors.fg, accion: onComida)
     }
 
     private var botonTerminar: some View {
-        botonTexto(ChecadaEnCola.letrero("salida", registrando: false, enCola: vm.salidaEnCola), systemImage: nil, cargando: vm.checkInLoading, accion: onTerminar)
+        botonTexto(ChecadaEnCola.letrero("salida", registrando: false, enCola: vm.salidaEnCola), systemImage: nil, cargando: vm.checkInLoading, tinta: NxColors.dangerText, accion: onTerminar)
             .disabled(vm.salidaEnCola)
     }
 
     /// Acción compacta de la jornada («Comida», «Terminar jornada», «Ver jornada»): el nivel 2 compacto del sistema de
     /// botones (`NxPillButtonStyle`: 44 pt, radio único `NxRadius.boton`, fondo neutro con un filo fino, igual que Android). Antes
     /// era una cápsula a la medida de 34 pt que no se parecía a ningún otro botón (Ola 2, 19-12).
-    private func botonTexto(_ titulo: String, systemImage: String?, cargando: Bool, accion: @escaping () -> Void) -> some View {
+    private func botonTexto(_ titulo: String, systemImage: String?, cargando: Bool, tinta: Color = NxColors.brandText, accion: @escaping () -> Void) -> some View {
         Button(action: accion) {
             HStack(alignment: .center, spacing: 6) {
                 if let systemImage {
@@ -937,7 +939,7 @@ private struct InicioJornadaCard: View {
                     .lineLimit(1)
             }
         }
-        .buttonStyle(NxPillButtonStyle(fill: NxColors.sunken, foreground: NxColors.brandText, border: NxColors.border, fullWidth: true))
+        .buttonStyle(NxPillButtonStyle(fill: NxColors.sunken, foreground: tinta, border: NxColors.border, fullWidth: true))
         .disabled(cargando)
         .accessibilityLabel(cargando ? "Registrando" : titulo)
     }

@@ -82,6 +82,8 @@ struct Factura: Decodable, Hashable {
     var tienePdf: Bool?
     var correoSugerido: String?
     var timbradoAtorado: Bool?
+    /// Lo que el SAT pide y le falta; vacío o sin venir, se puede timbrar.
+    var faltaParaTimbrar: [String]?
     var emailSentAt: String?
     var emailSentTo: String?
 }

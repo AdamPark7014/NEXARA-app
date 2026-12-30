@@ -35,7 +35,7 @@ final class CifrasDeVertientesTests: XCTestCase {
           ]},
           {"id": 2, "nombre": "Luis Fernando Torres", "enEsperaAprobacion": 1, "openActivities": [
             {"id": 10, "deQueEs": "TRASLADO", "atrasada": true},
-            {"id": 12, "deQueEs": "PROYECTO"}
+            {"id": 12, "deQueEs": "PROYECTO", "vertiente": "PROYECTO", "atrasada": true}
           ]}
         ]}
         """#)

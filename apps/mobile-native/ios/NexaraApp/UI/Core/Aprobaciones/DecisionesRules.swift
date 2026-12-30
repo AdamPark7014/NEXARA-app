@@ -340,8 +340,16 @@ enum DecisionesRules {
     }
 
     /// «Viáticos por autorizar · Ana · $1,250.00 · Transporte»: en Inicio la fila dice además de qué se trata.
+    /// Con tres datos o más en el detalle (fechas, quién falta, cuántos días le tocan), uno por renglón: de corrido era un
+    /// párrafo gris que nadie leía.
     static func lineaEnInicio(_ fila: Fila) -> String {
-        [limpio(fila.grupo.titulo), limpio(lineaSecundaria(fila.elemento))].compactMap { $0 }.joined(separator: " · ")
+        let e = fila.elemento
+        let partes = (limpio(e.detalle) ?? "").components(separatedBy: " · ").compactMap { limpio($0) }
+        guard partes.count >= 3 else {
+            return [limpio(fila.grupo.titulo), limpio(lineaSecundaria(e))].compactMap { $0 }.joined(separator: " · ")
+        }
+        let cabeza = [limpio(fila.grupo.titulo), personaSiFalta(e), montoTexto(e.montoCentavos)].compactMap { $0 }.joined(separator: " · ")
+        return ([cabeza] + partes).filter { !$0.isEmpty }.joined(separator: "\n")
     }
 
     /// Lo mismo en un renglón: quién y cuánto; sin importe, los dos primeros datos del detalle (cuándo y cuánto tiempo o para qué).

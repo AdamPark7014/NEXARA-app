@@ -31,6 +31,9 @@ object HerramientasRules {
     /** «Pedir herramienta» desde Inicio: el módulo abre con la hoja puesta. Se apaga al usarse. */
     var pedirAlAbrir: Boolean = false
 
+    /** «Pedir material» desde Inicio: abre en Material con su hoja puesta. Se apaga al usarse. */
+    var materialAlAbrir: Boolean = false
+
     /** La pestaña que pide un aviso o un enlace (`?tab=`). La pantalla la toma y la apaga. */
     val vistaPedida = MutableStateFlow<Vista?>(null)
 

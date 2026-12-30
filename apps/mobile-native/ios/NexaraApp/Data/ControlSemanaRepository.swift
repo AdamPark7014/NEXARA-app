@@ -20,6 +20,7 @@ struct PermisosControl: Decodable {
 
 struct DiaControl: Decodable {
     struct Ajuste: Decodable { var por: String? }
+    struct Festivo: Decodable { var nombre: String? }
 
     var fecha: String?
     var entrada: String?
@@ -30,6 +31,9 @@ struct DiaControl: Decodable {
     var lugarOrigen: String?
     var falta: Bool?
     var ajuste: Ajuste?
+    var festivo: Festivo?
+    /// La falta está en Incidencias y RH todavía no dice qué procede.
+    var porDecidir: Bool?
 }
 
 /// Una sugerencia sin aceptar trae id de texto (`sugerido-AAAA-MM-DD`): no resta ni existe todavía en el servidor.

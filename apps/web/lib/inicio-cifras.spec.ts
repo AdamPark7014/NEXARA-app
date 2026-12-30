@@ -37,6 +37,8 @@ describe("cifrasDeOperativo", () => {
     expect(c).toEqual({
       actividades: 4,
       vanTarde: 1,
+      // La que va tarde es de un proyecto: no se cuenta en el cuadro de Operativo.
+      vanTardeInternas: 0,
       porTipo: { PROYECTO: 1, SERVICIO: 0, COMERCIAL: 0, TRASLADO: 1, TAREA: 2 }, trasladosInternos: 1,
     });
   });

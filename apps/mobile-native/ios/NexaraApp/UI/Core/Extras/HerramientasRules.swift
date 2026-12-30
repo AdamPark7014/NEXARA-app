@@ -15,6 +15,9 @@ enum HerramientasReglas {
     /// «Pedir herramienta» desde Inicio: el módulo abre con la hoja puesta. Se apaga al usarse.
     static var pedirAlAbrir = false
 
+    /// «Pedir material» desde Inicio: abre en Material con su hoja puesta. Se apaga al usarse.
+    static var materialAlAbrir = false
+
     /// Los nombres de pestaña de la web (`?tab=`).
     static func vistaDeEnlace(_ tab: String?) -> Vista? {
         switch tab?.trimmingCharacters(in: .whitespaces).lowercased() {

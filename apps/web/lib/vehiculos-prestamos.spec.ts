@@ -91,7 +91,7 @@ describe("pedidaPorOtro", () => {
 describe("avisoDeApartado", () => {
   const v = { nombre: "Frontier", apartadoDesde: "2099-12-24T22:00:00.000Z", apartadoHasta: "2099-12-25T02:00:00.000Z" };
   it("avisa solo si las fechas se enciman", () => {
-    expect(avisoDeApartado(v, "2099-12-24T23:00:00.000Z", "2099-12-25T00:00:00.000Z")).toMatch(/^Frontier está apartado desde .* hasta .*\. Mueve las fechas o elige otro\.$/);
+    expect(avisoDeApartado(v, "2099-12-24T23:00:00.000Z", "2099-12-25T00:00:00.000Z")).toMatch(/^Frontier está apartado .*, de .* a .* Mueve las fechas o elige otro\.$/);
     expect(avisoDeApartado(v, "2099-12-24T19:00:00.000Z", "2099-12-24T21:00:00.000Z")).toBeNull();
     expect(avisoDeApartado(v, "2099-12-25T14:00:00.000Z", "2099-12-25T20:00:00.000Z")).toBeNull();
     expect(avisoDeApartado({ ...v, apartadoDesde: null }, "2099-12-24T23:00:00.000Z", "")).toBeNull();

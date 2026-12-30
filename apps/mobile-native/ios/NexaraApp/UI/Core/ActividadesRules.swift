@@ -76,6 +76,24 @@ enum ActividadesTexto {
         return "\(dia) \(h)"
     }
 
+    /// Para cuándo se entrega: «hoy 17:00», «mañana 09:00», «vie 2 ene 12:00». El formulario manda la fecha máxima igual a la de
+    /// inicio cuando nadie puso hora de entrega (la API la lee como fin de ese día): entonces va solo el día, no la hora en que
+    /// empezó. Igual a las 23:59 y en las de varios días. Vacío sin fecha.
+    static func entrega(inicio: String?, maxima: String?, conPeriodo: Bool, ahora: Date = NxClock.now) -> String {
+        guard let fin = CoreFormat.date(maxima) else { return "" }
+        let h = horaFormatter.string(from: fin)
+        let despues = CoreFormat.date(inicio).map { fin > $0 } ?? true
+        let conHora = !conPeriodo && despues && h != "23:59"
+        let dia: String
+        switch diasEntre(fin, ahora) {
+        case 0: dia = "hoy"
+        case 1: dia = "ayer"
+        case -1: dia = "mañana"
+        default: dia = cuandoMx(maxima, ahora: ahora).split(separator: " ").dropLast().joined(separator: " ")
+        }
+        return conHora ? "\(dia) \(h)" : dia
+    }
+
     /// «hace 2 h 15 min»; con menos de un minuto, «hace un momento».
     static func hace(_ minutos: Int) -> String {
         minutos < 1 ? "hace un momento" : "hace \(NxFormat.duracion(minutos: minutos))"

@@ -400,11 +400,29 @@ fun ActivityDetailScreen(
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             // Sin «← Volver» propio: la barra superior de Core ya trae la flecha.
-            ActivityHeaderV2(
-                detail = detail,
-                sesion = sesion,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
-            )
+            // «Acciones» y «Corregir» van junto al título: solos en su renglón, empujaban el trabajo hacia abajo y parecían sueltos.
+            Row(
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                ActivityHeaderV2(detail = detail, sesion = sesion, modifier = Modifier.weight(1f).padding(end = 12.dp))
+                Column(horizontalAlignment = Alignment.End) {
+                    ActivitySuperiorActions(
+                        activityId = detail.id,
+                        refreshKey = recarga,
+                        onDone = { mensaje ->
+                            recarga++
+                            scope.launch { snackbarHostState.showSnackbar(mensaje) }
+                        },
+                    )
+                    CorregirBoton(
+                        modulo = ModuloCorreccion.ACTIVIDAD,
+                        registro = detail.id.toString(),
+                        version = "$recarga-${detail.estatus}",
+                        onHecho = { recarga++ },
+                    )
+                }
+            }
 
             // Cancelada por un superior: quién y por qué, visible en las tres pestañas.
             ActivitySuperiorRules.avisoCancelada(detail)?.let { aviso ->
@@ -473,23 +491,6 @@ fun ActivityDetailScreen(
                     }
                 }
             }
-
-            ActivitySuperiorActions(
-                activityId = detail.id,
-                refreshKey = recarga,
-                onDone = { mensaje ->
-                    recarga++
-                    scope.launch { snackbarHostState.showSnackbar(mensaje) }
-                },
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            )
-            CorregirBoton(
-                modulo = ModuloCorreccion.ACTIVIDAD,
-                registro = detail.id.toString(),
-                version = "$recarga-${detail.estatus}",
-                onHecho = { recarga++ },
-                modifier = Modifier.align(Alignment.End).padding(horizontal = 16.dp),
-            )
 
             NxTabs(options = ACTIVITY_TABS, selectedIndex = selectedTab, onSelect = { selectedTab = it })
 

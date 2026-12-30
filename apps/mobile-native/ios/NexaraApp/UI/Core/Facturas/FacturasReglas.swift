@@ -99,9 +99,12 @@ enum FacturasReglas {
         }
     }
 
-    /// El chip de la lista: uno solo. En un ingreso sin timbrar (o que se está cancelando) manda lo fiscal; si no, el cobro.
+    /// Todavía es un borrador: ni se debe ni se cobra. Lo registrado como enviado sí, aunque su CFDI no esté aquí.
+    private static func enBorrador(_ f: Factura) -> Bool { !timbrada(f) && (f.status == "DRAFT" || f.status == "STAMPING") }
+
+    /// El chip de la lista: uno solo. En un ingreso por timbrar (o que se está cancelando) manda lo fiscal; si no, el cobro.
     static func estadoDeFila(_ f: Factura) -> Estado {
-        cancelada(f) || cancelacionEnEspera(f) || (esIngreso(f) && !timbrada(f)) ? estadoFiscal(f) : estadoComercial(f)
+        cancelada(f) || cancelacionEnEspera(f) || (esIngreso(f) && enBorrador(f)) ? estadoFiscal(f) : estadoComercial(f)
     }
 
     private static let meses = [
@@ -136,8 +139,8 @@ enum FacturasReglas {
     static func cumple(_ f: Factura, _ filtro: Filtro) -> Bool {
         switch filtro {
         case .todas: return true
-        case .porTimbrar: return esIngreso(f) && !timbrada(f) && !cancelada(f)
-        case .porCobrar: return esIngreso(f) && !esNota(f) && timbrada(f) && !cancelada(f) && saldo(f) > 0
+        case .porTimbrar: return esIngreso(f) && enBorrador(f) && !cancelada(f)
+        case .porCobrar: return esIngreso(f) && !esNota(f) && !enBorrador(f) && !cancelada(f) && saldo(f) > 0
         case .vencidas: return !cancelada(f) && estadoComercial(f).texto == "Vencida"
         case .pagadas: return f.status == "PAID" && !cancelada(f)
         case .notas: return esNota(f)
@@ -162,6 +165,13 @@ enum FacturasReglas {
         esIngreso(f) && !timbrada(f) && !cancelada(f) && (f.status == "DRAFT" || f.timbradoAtorado == true)
     }
 
+    /// «Falta: RFC del receptor y uso de CFDI.»; nada si ya se puede timbrar.
+    static func faltaParaTimbrar(_ f: Factura) -> String? {
+        let falta = (f.faltaParaTimbrar ?? []).map { $0.components(separatedBy: " (")[0] }
+        guard puedeTimbrar(f), let ultimo = falta.last else { return nil }
+        return "Falta: " + (falta.count == 1 ? ultimo : falta.dropLast().joined(separator: ", ") + " y " + ultimo) + "."
+    }
+
     static func puedeEditar(_ f: Factura) -> Bool { f.status == "DRAFT" && !timbrada(f) && !esNota(f) }
 
     static func puedeEliminar(_ f: Factura) -> Bool { f.status == "DRAFT" && !timbrada(f) }
@@ -172,7 +182,7 @@ enum FacturasReglas {
     }
 
     static func puedePagar(_ f: Factura) -> Bool {
-        !esNota(f) && !cancelada(f) && saldo(f) > 0 && !["STAMPING", "PAID", "CREDITED"].contains(f.status ?? "") && !cotejoPendiente(f)
+        !esNota(f) && !cancelada(f) && !(esIngreso(f) && enBorrador(f)) && saldo(f) > 0 && !["STAMPING", "PAID", "CREDITED"].contains(f.status ?? "") && !cotejoPendiente(f)
     }
 
     private static func viva(_ f: Factura) -> Bool { esIngreso(f) && timbrada(f) && !cancelada(f) }

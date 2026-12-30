@@ -96,7 +96,7 @@ final class PrestamosReglasTests: XCTestCase {
     func testPedirAvisaSiLaUnidadEstaApartadaEnEseRato() {
         // Apartada el 24 de 16:00 a 20:00 (hora de México).
         let v = VehiculoPedible(id: 1, nombre: "Frontier", disponible: false, apartadoDesde: "2026-12-24T22:00:00Z", apartadoHasta: "2026-12-25T02:00:00Z")
-        let aviso = "Frontier está apartado desde hoy, 16:00 hasta hoy, 20:00. Mueve las fechas o elige otro."
+        let aviso = "Frontier está apartado hoy, de 16:00 a 20:00. Mueve las fechas o elige otro."
         XCTAssertEqual(R.aviso(v, sale: en("2026-12-24T23:00:00Z"), ahora: ahora, regresa: en("2026-12-25T00:00:00Z")), aviso)
         XCTAssertEqual(R.aviso(v, sale: en("2026-12-24T21:00:00Z"), ahora: ahora, regresa: en("2026-12-24T23:00:00Z")), aviso)
         // Antes de que salga o después de que vuelva no estorba.
@@ -135,6 +135,9 @@ final class PrestamosReglasTests: XCTestCase {
         XCTAssertEqual(R.estado(filas[2]).texto, "Pide más tiempo")
         XCTAssertEqual(R.libres(filas)?.titulo, "1 de 6 libre ahora")
         XCTAssertEqual(R.libres(filas)?.cuales, "E · 1 en revisión")
+        // La que alguien ya pidió no es libre: abajo «Disponibles» tampoco la cuenta.
+        XCTAssertEqual(R.libres(filas, pedidas: [5])?.titulo, "Ninguna libre ahora")
+        XCTAssertEqual(R.libres(filas, pedidas: [5])?.cuales, "1 pedida · 1 en revisión")
         XCTAssertEqual(R.libres([filas[1]])?.titulo, "Ninguna libre ahora")
         XCTAssertNil(R.libres([filas[6]]))
     }
@@ -150,7 +153,7 @@ final class PrestamosReglasTests: XCTestCase {
         let unidades = R.ordenar(R.asignables(filas))
         XCTAssertEqual(
             unidades.map { R.opcion($0, ahora: ahora) },
-            ["D", "A · en revisión", "B · afuera hasta hoy, 18:00", "C · apartado desde mañana, 09:00 hasta mañana, 18:00"]
+            ["D", "A · en revisión", "B · afuera hasta hoy, 18:00", "C · apartado mañana, de 09:00 a 18:00"]
         )
         XCTAssertEqual(
             R.aviso(unidades[1], sale: ahora, ahora: ahora, asigna: true), "A está en revisión. Asígnalo solo si ya se puede manejar."

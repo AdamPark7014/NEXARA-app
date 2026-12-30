@@ -74,6 +74,15 @@ class GastosRepository(context: Context) {
         }
     }
 
+    /**
+     * El historial de un gasto es de la lista roja: el API solo se lo enseña a administradores de la consola
+     * (`esAdministradorConsola`). A los demás no se les ofrece un botón que contesta «no puedes».
+     */
+    fun veHistorial(): Boolean {
+        val user = authRepo.loadSession() ?: return false
+        return user.isSuperAdmin || user.permissions.any { it == "console.admin" || it == "CONSOLE_ADMIN" }
+    }
+
     suspend fun lista(): List<GastoDto> = api.lista()
 
     /**

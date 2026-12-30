@@ -259,7 +259,7 @@ export class QueSigueService {
       return this.seguro([] as Sugerencia[], async () => {
         const base = { companyId, deletedAt: null, isCancelled: false, type: 'ACCOUNTS_RECEIVABLE' as const };
         const [porTimbrar, vencidas, tickets] = await Promise.all([
-          this.prisma.invoice.count({ where: { ...base, status: 'DRAFT' } }),
+          this.prisma.invoice.count({ where: { ...base, status: { in: ['DRAFT', 'STAMPING'] } } }),
           // Las mismas vencidas que cuenta Facturación: sin notas de crédito.
           this.prisma.invoice.findMany({
             where: { ...base, NOT: { cfdiRelationType: '01', cfdiRelatedUuids: { not: null } }, status: { in: ['SENT', 'PARTIALLY_PAID', 'OVERDUE'] }, dueDate: { lt: workDateColumn(ahora) } },

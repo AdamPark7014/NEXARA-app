@@ -374,10 +374,22 @@ final class AsistenciasRepository {
     // MARK: GPS
 
     /// `GET gps/team` — exige `gps.manage`.
+    ///
+    /// Un 403 no cambia durante la sesión: se recuerda por persona y no se vuelve a pedir en cada refresco del Inicio.
     func gpsTeam() async throws -> [GpsTeamLocation] {
-        let data = try await api.get("gps/team")
-        return ApiClient.decodeMapList(data).map { GpsTeamLocation(raw: $0) }
+        let yo = SessionStore.shared.currentUser?.id
+        if let negado = gpsNegado, negado.de == yo { throw negado.error }
+        do {
+            let data = try await api.get("gps/team")
+            return ApiClient.decodeMapList(data).map { GpsTeamLocation(raw: $0) }
+        } catch let error as ApiError {
+            if case .http(403, _) = error { gpsNegado = (yo, error) }
+            throw error
+        }
     }
+
+    /// A quién le contestó 403 `gps/team`, y con qué error.
+    private var gpsNegado: (de: String?, error: ApiError)?
 
     /// `GET gps/trajectory?date=` — mi recorrido del día.
     /// Con `userId`, el de esa persona (solo dirección; el API contesta 403 a los demás).

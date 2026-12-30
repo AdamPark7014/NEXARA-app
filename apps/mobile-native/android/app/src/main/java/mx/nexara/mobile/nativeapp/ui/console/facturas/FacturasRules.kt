@@ -74,9 +74,12 @@ object FacturasRules {
         else -> f.status.orEmpty().replace('_', ' ').lowercase().ifEmpty { "—" } to NxTone.Neutral
     }
 
-    /** El chip de la lista: uno solo. En un ingreso sin timbrar (o que se está cancelando) manda lo fiscal; si no, el cobro. */
+    /** Todavía es un borrador: ni se debe ni se cobra. Lo registrado como enviado sí, aunque su CFDI no esté aquí. */
+    private fun enBorrador(f: FacturaDto): Boolean = !timbrada(f) && (f.status == "DRAFT" || f.status == "STAMPING")
+
+    /** El chip de la lista: uno solo. En un ingreso por timbrar (o que se está cancelando) manda lo fiscal; si no, el cobro. */
     fun estadoDeFila(f: FacturaDto): Pair<String, NxTone> =
-        if (cancelada(f) || cancelacionEnEspera(f) || (esIngreso(f) && !timbrada(f))) estadoFiscal(f) else estadoComercial(f)
+        if (cancelada(f) || cancelacionEnEspera(f) || (esIngreso(f) && enBorrador(f))) estadoFiscal(f) else estadoComercial(f)
 
     private val FECHA = DateTimeFormatter.ofPattern("d MMM", Locale("es", "MX"))
     private val FECHA_LARGA = DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", Locale("es", "MX"))
@@ -108,8 +111,8 @@ object FacturasRules {
 
     fun cumple(f: FacturaDto, filtro: Filtro): Boolean = when (filtro) {
         Filtro.TODAS -> true
-        Filtro.POR_TIMBRAR -> esIngreso(f) && !timbrada(f) && !cancelada(f)
-        Filtro.POR_COBRAR -> esIngreso(f) && !esNota(f) && timbrada(f) && !cancelada(f) && saldo(f) > 0
+        Filtro.POR_TIMBRAR -> esIngreso(f) && enBorrador(f) && !cancelada(f)
+        Filtro.POR_COBRAR -> esIngreso(f) && !esNota(f) && !enBorrador(f) && !cancelada(f) && saldo(f) > 0
         Filtro.VENCIDAS -> !cancelada(f) && estadoComercial(f).first == "Vencida"
         Filtro.PAGADAS -> f.status == "PAID" && !cancelada(f)
         Filtro.NOTAS -> esNota(f)
@@ -129,6 +132,12 @@ object FacturasRules {
     fun puedeTimbrar(f: FacturaDto): Boolean =
         esIngreso(f) && !timbrada(f) && !cancelada(f) && (f.status == "DRAFT" || f.timbradoAtorado == true)
 
+    /** «Falta: RFC del receptor y uso de CFDI.»; vacío si ya se puede timbrar. */
+    fun faltaParaTimbrar(f: FacturaDto): String? = f.faltaParaTimbrar.orEmpty()
+        .map { it.substringBefore(" (") }
+        .takeIf { it.isNotEmpty() && puedeTimbrar(f) }
+        ?.let { "Falta: " + (if (it.size == 1) it.first() else it.dropLast(1).joinToString(", ") + " y " + it.last()) + "." }
+
     fun puedeEditar(f: FacturaDto): Boolean = f.status == "DRAFT" && !timbrada(f) && !esNota(f)
 
     fun puedeEliminar(f: FacturaDto): Boolean = f.status == "DRAFT" && !timbrada(f)
@@ -138,7 +147,7 @@ object FacturasRules {
             f.matchStatus !in setOf("MATCHED", "WAIVED", "NOT_REQUIRED")
 
     fun puedePagar(f: FacturaDto): Boolean =
-        !esNota(f) && !cancelada(f) && saldo(f) > 0 && f.status !in setOf("STAMPING", "PAID", "CREDITED") && !cotejoPendiente(f)
+        !esNota(f) && !cancelada(f) && !(esIngreso(f) && enBorrador(f)) && saldo(f) > 0 && f.status !in setOf("STAMPING", "PAID", "CREDITED") && !cotejoPendiente(f)
 
     private fun viva(f: FacturaDto) = esIngreso(f) && timbrada(f) && !cancelada(f)
 

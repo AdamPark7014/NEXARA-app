@@ -28,6 +28,15 @@ struct ReporteViaticos: Decodable, Equatable {
 }
 
 enum ReporteViaticosReglas {
+    static let alDia = "Al día"
+
+    /// Lo que se dice de quien ya no debe comprobar nada. «Al día» solo si hubo dinero y quedó cerrado: en trámite todavía no es nada.
+    static func sinFaltante(_ t: TotalesReporte) -> String {
+        if t.enRevision > 0 { return "En revisión" }
+        if t.enTramite > 0 { return "En trámite" }
+        return t.aprobado <= 0 ? "Sin aprobar" : alDia
+    }
+
     private static let meses = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
 
     /// «dic 2026».
@@ -179,7 +188,8 @@ struct ReporteViaticosView: View {
                          pista: t.excedente > 0 ? "\(ComprobacionTicketsReglas.pesos(t.excedente)) gastado de más" : nil,
                          color: t.porComprobar > 0 ? NxColors.warningText : nil),
             ])
-            if t.aprobado > 0 {
+            // En cero, la barra vacía no decía nada que no diga ya «0 % de lo aprobado».
+            if t.aprobado > 0, t.porcentaje > 0 {
                 ProgressView(value: min(1, max(0, Double(t.porcentaje) / 100))).tint(NxColors.success)
             }
         }
@@ -193,9 +203,10 @@ struct ReporteViaticosView: View {
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(1)
                 Spacer()
-                Text(t.porComprobar > 0 ? "Falta \(ComprobacionTicketsReglas.pesos(t.porComprobar))" : "Al día")
+                let cerrado = ReporteViaticosReglas.sinFaltante(t)
+                Text(t.porComprobar > 0 ? "Falta \(ComprobacionTicketsReglas.pesos(t.porComprobar))" : cerrado)
                     .font(NxType.bodyMedium.weight(.semibold))
-                    .foregroundStyle(t.porComprobar > 0 ? NxColors.warningText : NxColors.successText)
+                    .foregroundStyle(t.porComprobar > 0 ? NxColors.warningText : cerrado == ReporteViaticosReglas.alDia ? NxColors.successText : NxColors.muted)
             }
             Text("Pidió \(ComprobacionTicketsReglas.pesos(t.solicitado)) · aprobado \(ComprobacionTicketsReglas.pesos(t.aprobado)) · comprobó \(ComprobacionTicketsReglas.pesos(t.comprobado))")
                 .font(NxType.bodySmall)
@@ -203,7 +214,7 @@ struct ReporteViaticosView: View {
                 .fixedSize(horizontal: false, vertical: true)
             Text([
                 ReporteViaticosReglas.viaticos(t.viaticos),
-                "\(t.porcentaje) %",
+                t.aprobado > 0 ? "\(t.porcentaje) % comprobado" : nil,
                 t.enRevision > 0 ? "\(ComprobacionTicketsReglas.pesos(t.enRevision)) en revisión" : nil,
                 t.excedente > 0 ? "\(ComprobacionTicketsReglas.pesos(t.excedente)) de más" : nil,
             ].compactMap { $0 }.joined(separator: " · "))

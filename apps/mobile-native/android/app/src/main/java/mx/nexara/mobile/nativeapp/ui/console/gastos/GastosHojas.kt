@@ -106,6 +106,8 @@ internal fun HojaDeGasto(
     onRechazar: (Long, String) -> Unit,
     onMarcarPagado: (Long, ComprobanteAdjunto?) -> Unit,
     onCerrar: () -> Unit,
+    /** Solo administradores de la consola leen el historial de un gasto (regla del API). */
+    veHistorial: Boolean = false,
     /** Por qué esta persona no puede aprobar ESTE gasto (suyo o de más de $5,000): se esconde «Aprobar». */
     motivoNoAutorizar: String? = null,
     /** Lo capturé yo y sigue pendiente: se ofrece «Editar» y «Cancelar solicitud» (tanda 2 de «funciones que faltan»). */
@@ -261,7 +263,7 @@ internal fun HojaDeGasto(
         }
 
         // Quién lo pidió, lo aprobó y lo pagó, y cuándo.
-        if (id != null && !rechaza) {
+        if (veHistorial && id != null && !rechaza) {
             var historial by remember(id) { mutableStateOf(false) }
             HistorialEntrada(onAbrir = { historial = true })
             if (historial) {

@@ -176,7 +176,8 @@ struct MiJornadaCard: View {
                 NxSecondaryButton(
                     vm.checkInLoading ? "Registrando…" : "Terminar jornada",
                     loading: vm.checkInLoading,
-                    fullWidth: true
+                    fullWidth: true,
+                    tint: NxColors.dangerText
                 ) {
                     onMark("salida")
                 }

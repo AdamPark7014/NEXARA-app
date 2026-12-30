@@ -138,7 +138,7 @@ fun FacturaDetalleScreen(
 
             if (f != null) {
                 item(key = "cabeza") { CabezaDeFactura(f) }
-                avisosDeFactura(f, edita, state, vm, onEximir = { abrir(HojaDeFactura.Eximir) })
+                avisosDeFactura(f, edita, state, vm, onEximir = { abrir(HojaDeFactura.Eximir) }, onCompletar = { onEditar(facturaId) })
                 conceptosDeFactura(f)
                 pagosDeFactura(f) { abrir(HojaDeFactura.Pago(it)) }
                 datosDeFactura(f, state.estatusSat)
@@ -232,7 +232,7 @@ private fun AvisoDeFicha(titulo: String, texto: String, acciones: @Composable ()
     }
 }
 
-private fun LazyListScope.avisosDeFactura(f: FacturaDto, edita: Boolean, state: FacturaDetalleUiState, vm: FacturaDetalleViewModel, onEximir: () -> Unit) {
+private fun LazyListScope.avisosDeFactura(f: FacturaDto, edita: Boolean, state: FacturaDetalleUiState, vm: FacturaDetalleViewModel, onEximir: () -> Unit, onCompletar: () -> Unit) {
     if (f.timbradoAtorado == true) item(key = "atorado") {
         AvisoDeFicha("Timbrado a medias", "El timbrado se quedó a medias. Al retomarlo se busca primero si ya se emitió, así que no se duplica.")
     }
@@ -251,6 +251,12 @@ private fun LazyListScope.avisosDeFactura(f: FacturaDto, edita: Boolean, state: 
                 NxTextButton("Reevaluar", onClick = vm::cotejar, enabled = !state.ocupado)
                 NxTextButton("Eximir cotejo", onClick = onEximir, enabled = !state.ocupado)
             }
+        }
+    }
+    val falta = FacturasRules.faltaParaTimbrar(f)
+    if (edita && falta != null) item(key = "falta") {
+        AvisoDeFicha("Todavía no se puede timbrar", falta) {
+            if (FacturasRules.puedeEditar(f)) NxTextButton("Completar datos", onClick = onCompletar, enabled = !state.ocupado)
         }
     }
     val c = state.conexion
@@ -390,7 +396,7 @@ private fun DockDeFactura(
                 NxPrimaryButton(
                     text = principal.etiqueta,
                     onClick = { onPrincipal(principal) },
-                    enabled = !state.ocupado && !(timbra && FacturasRules.timbradoBloqueado(state.conexion)),
+                    enabled = !state.ocupado && !(timbra && (FacturasRules.timbradoBloqueado(state.conexion) || FacturasRules.faltaParaTimbrar(f) != null)),
                     loading = state.ocupado,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 )

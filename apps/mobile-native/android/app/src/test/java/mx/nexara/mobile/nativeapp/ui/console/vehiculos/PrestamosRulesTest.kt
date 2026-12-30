@@ -104,7 +104,7 @@ class PrestamosRulesTest {
     fun `pedir avisa si la unidad esta apartada en ese rato`() {
         // Apartada el 24 de 16:00 a 20:00 (hora de México).
         val v = VehiculoPedibleDto(id = 1, nombre = "Frontier", disponible = false, apartadoDesde = "2026-12-24T22:00:00Z", apartadoHasta = "2026-12-25T02:00:00Z")
-        val aviso = "Frontier está apartado desde hoy, 16:00 hasta hoy, 20:00. Mueve las fechas o elige otro."
+        val aviso = "Frontier está apartado hoy, de 16:00 a 20:00. Mueve las fechas o elige otro."
         assertEquals(aviso, PrestamosRules.avisoDeUnidad(v, "2026-12-24T17:00", ahora, regresa = "2026-12-24T18:00"))
         assertEquals(aviso, PrestamosRules.avisoDeUnidad(v, "2026-12-24T15:00", ahora, regresa = "2026-12-24T17:00"))
         // Antes de que salga o después de que vuelva no estorba.
@@ -147,6 +147,8 @@ class PrestamosRulesTest {
         assertEquals(listOf(4L, 3L, 2L, 6L), PrestamosRules.prestados(filas).map { it.id })
         assertEquals("Pide más tiempo", PrestamosRules.estadoDeFila(filas[2]).first)
         assertEquals("1 de 6 libre ahora" to "E · 1 en revisión", PrestamosRules.libres(filas))
+        // La que alguien ya pidió no es libre: abajo «Disponibles» tampoco la cuenta.
+        assertEquals("Ninguna libre ahora" to "1 pedida · 1 en revisión", PrestamosRules.libres(filas, pedidas = setOf(5L)))
         assertEquals("Ninguna libre ahora" to null, PrestamosRules.libres(filas.filter { it.id == 2L }))
         assertNull(PrestamosRules.libres(filas.filter { it.id == 7L }))
     }
@@ -162,7 +164,7 @@ class PrestamosRulesTest {
         )
         val unidades = PrestamosRules.ordenar(PrestamosRules.asignables(filas))
         assertEquals(
-            listOf("D", "A · en revisión", "B · afuera hasta hoy, 18:00", "C · apartado desde mañana, 09:00 hasta mañana, 18:00"),
+            listOf("D", "A · en revisión", "B · afuera hasta hoy, 18:00", "C · apartado mañana, de 09:00 a 18:00"),
             unidades.map { PrestamosRules.opcion(it, ahora) },
         )
         assertEquals("A está en revisión. Asígnalo solo si ya se puede manejar.", PrestamosRules.avisoDeUnidad(unidades[1], "2026-12-24T12:00", ahora, asigna = true))

@@ -5,6 +5,7 @@ import mx.nexara.mobile.nativeapp.data.api.CierreSemanaDto
 import mx.nexara.mobile.nativeapp.data.api.ControlSemanaDto
 import mx.nexara.mobile.nativeapp.data.api.DescuentoControlDto
 import mx.nexara.mobile.nativeapp.data.api.DiaControlDto
+import mx.nexara.mobile.nativeapp.data.api.FestivoDelDiaDto
 import mx.nexara.mobile.nativeapp.data.api.FilaControlDto
 import mx.nexara.mobile.nativeapp.data.api.PagoDeFilaDto
 import mx.nexara.mobile.nativeapp.data.api.PersonaControlDto
@@ -37,6 +38,21 @@ class ControlSemanaRulesTest {
         val luis = FilaControlDto(2, "Luis", dias = listOf(dia), horasTotales = 8.5, faltas = 0)
         assertEquals("2 personas · 2 faltas · 40 h 30 min trabajadas · 1 descuento por aceptar", ControlSemanaRules.resumenEquipo(listOf(ana, luis)))
         assertEquals("1 persona · sin faltas", ControlSemanaRules.resumenEquipo(listOf(FilaControlDto(3, "Eva", faltas = 0))))
+    }
+
+    @Test
+    fun `una falta sin decidir no se da por falta y un festivo se dice`() {
+        val martes = DiaControlDto("2026-12-22", lugar = "Falta", falta = true, porDecidir = true)
+        assertEquals("Mar por decidir", ControlSemanaRules.resumenPersona(FilaControlDto(1, "Ana", dias = listOf(martes), faltas = 1)))
+        assertEquals("Por decidir", ControlSemanaRules.lugar(martes))
+        assertEquals("Sin registro · se decide en Aprobaciones", ControlSemanaRules.detalleDia(martes))
+        val lunes = DiaControlDto("2026-12-21", lugar = "Falta", falta = true)
+        val fila = FilaControlDto(1, "Ana", dias = listOf(lunes, martes), faltas = 2)
+        assertEquals("Faltó lun · mar por decidir", ControlSemanaRules.resumenPersona(fila))
+        assertTrue(ControlSemanaRules.textoCierre(listOf(fila)).startsWith("Hay 1 falta por decidir."))
+        val navidad = DiaControlDto("2026-12-25", lugar = "Descanso", festivo = FestivoDelDiaDto("Navidad"))
+        assertEquals("Festivo", ControlSemanaRules.lugar(navidad))
+        assertEquals("Festivo: Navidad", ControlSemanaRules.detalleDia(navidad))
     }
 
     @Test

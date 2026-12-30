@@ -14,6 +14,13 @@ final class ContactoRulesTests: XCTestCase {
         XCTAssertEqual(ContactoRules.borradorSinEntrada(nil), "Hola, hoy no veo tu entrada registrada. ¿Todo bien?")
     }
 
+    func testDiceAQuienBuscarOQueFaltaElTelefono() {
+        XCTAssertEqual(ContactoRules.enSitio(nombre: " Laura Ríos ", conTelefono: true), "Laura Ríos")
+        XCTAssertNil(ContactoRules.enSitio(nombre: nil, conTelefono: true))
+        XCTAssertEqual(ContactoRules.enSitio(nombre: "Laura Ríos", conTelefono: false), "Laura Ríos · sin teléfono registrado")
+        XCTAssertEqual(ContactoRules.enSitio(nombre: "", conTelefono: false), "Sin teléfono registrado")
+    }
+
     func testSinDatosNoSeOfreceNada() {
         XCTAssertEqual(ContactoRules.acciones(ContactoDatos()), [])
         XCTAssertFalse(ContactoRules.hayAcciones(ContactoDatos()))

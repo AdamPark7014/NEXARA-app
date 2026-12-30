@@ -902,7 +902,7 @@ fun ConsoleNavHost(
                 },
                 extras = extras,
                 onAbrirAcceso = { acceso ->
-                    mx.nexara.mobile.nativeapp.ui.console.more.PedirCompraRules.pedirAlAbrir = acceso == InicioV2Rules.Acceso.PEDIR_MATERIAL
+                    mx.nexara.mobile.nativeapp.ui.console.herramientas.HerramientasRules.materialAlAbrir = acceso == InicioV2Rules.Acceso.PEDIR_MATERIAL
                     mx.nexara.mobile.nativeapp.ui.console.herramientas.HerramientasRules.pedirAlAbrir = acceso == InicioV2Rules.Acceso.PEDIR_HERRAMIENTA
                     mx.nexara.mobile.nativeapp.ui.console.vehiculos.GasolinaRules.cargarAlAbrir = acceso == InicioV2Rules.Acceso.CARGAR_GASOLINA
                     mx.nexara.mobile.nativeapp.ui.console.vehiculos.PrestamosRules.pedirAlAbrir = acceso == InicioV2Rules.Acceso.SACAR_VEHICULO
@@ -910,6 +910,8 @@ fun ConsoleNavHost(
                         InicioV2Rules.Acceso.REGISTRAR_VIATICO -> ConsoleRoutes.NuevoViatico
                         InicioV2Rules.Acceso.COTIZAR -> ConsoleRoutes.NuevaCotizacion
                         InicioV2Rules.Acceso.FACTURAR -> ConsoleRoutes.NuevaFactura
+                        // El material se pide junto a la herramienta; en Almacén está la compra, que es otra cosa.
+                        InicioV2Rules.Acceso.PEDIR_MATERIAL -> ConsoleRoutes.forExtra(CoreExtraModule.HERRAMIENTAS)
                         else -> ConsoleRoutes.forExtra(acceso.modulo)
                     }
                     navController.navigate(ruta) { launchSingleTop = true }
@@ -2176,7 +2178,7 @@ private fun tituloDeRuta(ruta: String?): String = when (ruta) {
     ConsoleRoutes.RepartoViatico -> "Repartir viático"
     ConsoleRoutes.Notifications -> "Notificaciones"
     ConsoleRoutes.OfflineQueue -> "Cambios pendientes"
-    ConsoleRoutes.ActivityDetail -> "Detalle de actividad"
+    ConsoleRoutes.ActivityDetail -> "Actividad"
     ConsoleRoutes.ActivityHistorial, ConsoleRoutes.ProyectoHistorial, ConsoleRoutes.VehiculoHistorial -> "Historial"
     ConsoleRoutes.BoardPerson -> "Equipo"
     ConsoleRoutes.NewActivity -> "Nueva actividad"

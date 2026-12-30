@@ -161,7 +161,7 @@ object InicioRules {
 
     /** Bajo el título en Inicio: de quién es y para cuándo, «Colegio Montebello · entrega hoy 17:00». Sin ninguno de los dos, el folio. */
     fun dondeYCuando(a: MyActivityItemDto, ahora: java.time.Instant = mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj.ahora()): String {
-        val entrega = if (yaEnviada(a)) null else mx.nexara.mobile.nativeapp.ui.console.activities.EquipoEstado.cuandoMx(a.fechaMaxima, ahora).takeIf { it.isNotEmpty() }?.let { "entrega $it" }
+        val entrega = if (yaEnviada(a)) null else mx.nexara.mobile.nativeapp.ui.console.activities.EquipoEstado.entrega(a.fechaInicio, a.fechaMaxima, a.periodo != null, ahora).takeIf { it.isNotEmpty() }?.let { "entrega $it" }
         val texto = listOfNotNull(lugar(a), entrega).joinToString(" · ")
         return texto.ifEmpty { a.anNumber?.trim().orEmpty() }.replaceFirstChar { it.uppercaseChar() }
     }

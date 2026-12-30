@@ -87,6 +87,30 @@ final class FacturasTests: XCTestCase {
         XCTAssertTrue(ids(.todas, "nadie").isEmpty)
     }
 
+    func testLoEnviadoSinCfdiAquiSiSeDebeYElBorradorNo() {
+        let enviada = con(borrador) {
+            $0.id = 7
+            $0.status = "SENT"
+            $0.vencida = true
+        }
+        XCTAssertEqual(R.estadoDeFila(enviada).texto, "Vencida")
+        XCTAssertTrue(R.cumple(enviada, .porCobrar))
+        XCTAssertFalse(R.cumple(enviada, .porTimbrar))
+        XCTAssertTrue(R.puedePagar(enviada))
+        XCTAssertFalse(R.puedePagar(borrador))
+        XCTAssertFalse(R.cumple(borrador, .porCobrar))
+    }
+
+    func testDiceQueFaltaParaTimbrar() {
+        XCTAssertNil(R.faltaParaTimbrar(borrador))
+        XCTAssertEqual(R.faltaParaTimbrar(con(borrador) { $0.faltaParaTimbrar = ["RFC del receptor"] }), "Falta: RFC del receptor.")
+        XCTAssertEqual(
+            R.faltaParaTimbrar(con(borrador) { $0.faltaParaTimbrar = ["RFC del receptor", "CP fiscal del receptor (CFDI 4.0)", "uso de CFDI"] }),
+            "Falta: RFC del receptor, CP fiscal del receptor y uso de CFDI."
+        )
+        XCTAssertNil(R.faltaParaTimbrar(con(timbrada) { $0.faltaParaTimbrar = ["RFC del receptor"] }))
+    }
+
     func testSoloSeOfreceLoQueSePuede() {
         XCTAssertTrue(R.puedeTimbrar(borrador))
         XCTAssertFalse(R.puedeTimbrar(con(borrador) { $0.status = "STAMPING" }))

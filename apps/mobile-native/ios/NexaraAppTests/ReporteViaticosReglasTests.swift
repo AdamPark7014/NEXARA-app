@@ -16,4 +16,11 @@ final class ReporteViaticosReglasTests: XCTestCase {
         XCTAssertEqual(r.personas.first?.nombre, "Antonio")
         XCTAssertEqual(ReporteViaticosReglas.viaticos(1), "1 viático")
     }
+
+    func testAlDiaSoloSiHuboDineroYQuedoCerrado() {
+        XCTAssertEqual(ReporteViaticosReglas.sinFaltante(TotalesReporte(solicitado: 480, enTramite: 480)), "En trámite")
+        XCTAssertEqual(ReporteViaticosReglas.sinFaltante(TotalesReporte(aprobado: 480, enRevision: 480)), "En revisión")
+        XCTAssertEqual(ReporteViaticosReglas.sinFaltante(TotalesReporte(solicitado: 480, noAprobado: 480)), "Sin aprobar")
+        XCTAssertEqual(ReporteViaticosReglas.sinFaltante(TotalesReporte(aprobado: 480, comprobado: 480)), "Al día")
+    }
 }

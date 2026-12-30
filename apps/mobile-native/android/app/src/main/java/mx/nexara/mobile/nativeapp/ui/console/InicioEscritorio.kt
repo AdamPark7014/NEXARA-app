@@ -161,6 +161,7 @@ object InicioEscritorioRules {
         "resumen" to "Tu día y tu equipo",
         "actividades" to "Qué hace cada quien",
         "asistencia" to "Entradas y salidas",
+        CoreExtraModule.SERVICIOS.key to "Tickets de clientes",
         CoreExtraModule.KPIS_EQUIPO.key to "Rendimiento por rango",
         CoreExtraModule.VENTAS.key to "CRM de vendedores",
         CoreExtraModule.COTIZACIONES.key to "Borradores y envíos",

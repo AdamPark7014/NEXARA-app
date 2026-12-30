@@ -364,8 +364,16 @@ object DecisionesRules {
     /** Cuántas esperan de verdad: la API manda hasta 20 por grupo, pero dice cuántas son. */
     fun cuantas(grupos: List<Grupo>, sin: Set<Clave> = emptySet()): Int = total(grupos.filterNot { it.clave in sin })
 
-    /** «Viáticos por autorizar · Ana · $1,250.00 · Transporte»: en Inicio la fila dice además de qué se trata. */
-    fun lineaEnInicio(e: Elemento): String = listOf(e.grupo, linea(e)).filter { it.isNotBlank() }.joinToString(" · ")
+    /**
+     * «Viáticos por autorizar · Ana · $1,250.00 · Transporte»: en Inicio la fila dice además de qué se trata. Con tres datos o más en el
+     * detalle (fechas, quién falta, cuántos días le tocan), uno por renglón: de corrido era un párrafo gris que nadie leía.
+     */
+    fun lineaEnInicio(e: Elemento): String {
+        val partes = e.detalle.split(" · ").filter { it.isNotBlank() }
+        if (partes.size < 3) return listOf(e.grupo, linea(e)).filter { it.isNotBlank() }.joinToString(" · ")
+        return (listOf(listOf(e.grupo, linea(e.copy(detalle = ""))).filter { it.isNotBlank() }.joinToString(" · ")) + partes)
+            .filter { it.isNotBlank() }.joinToString("\n")
+    }
 
     /**
      * Lo mismo en un renglón: quién y cuánto; sin importe, los dos primeros datos del detalle (cuándo y cuánto tiempo o para qué).

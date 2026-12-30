@@ -150,7 +150,7 @@ enum InicioRules {
 
     /// Bajo el título en Inicio: de quién es y para cuándo, «Colegio Montebello · entrega hoy 17:00». Sin ninguno, el folio.
     static func dondeYCuando(_ a: MyActivityItem, ahora: Date = NxClock.now) -> String {
-        let cuando = yaEnviada(a) ? "" : ActividadesTexto.cuandoMx(a.fechaMaxima, ahora: ahora)
+        let cuando = yaEnviada(a) ? "" : ActividadesTexto.entrega(inicio: a.fechaInicio, maxima: a.fechaMaxima, conPeriodo: a.periodo != nil, ahora: ahora)
         let texto = [lugar(a), cuando.isEmpty ? nil : "entrega \(cuando)"].compactMap { $0 }.joined(separator: " · ")
         let final = texto.isEmpty ? (ActividadesTexto.limpio(a.anNumber) ?? "") : texto
         return final.prefix(1).uppercased() + final.dropFirst()

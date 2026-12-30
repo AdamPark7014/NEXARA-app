@@ -476,7 +476,7 @@ export default function InvoiceDetailPage() {
 
   const esNota = Boolean(invoice.esNotaCredito);
   const comercial = estadoComercial(invoice);
-  const canPay = canEdit && !esNota && pendingAmount > 0 && !["PAID", "CANCELLED", "CREDITED", "STAMPING"].includes(invoice.status);
+  const canPay = canEdit && !esNota && !(isIncome && invoice.status === "DRAFT") && pendingAmount > 0 && !["PAID", "CANCELLED", "CREDITED", "STAMPING"].includes(invoice.status);
   const canStamp = canEdit && isIncome && !invoice.cfdiUuid && (invoice.status === "DRAFT" || Boolean(invoice.timbradoAtorado));
   const botonPago = canPay ? (
     <Button

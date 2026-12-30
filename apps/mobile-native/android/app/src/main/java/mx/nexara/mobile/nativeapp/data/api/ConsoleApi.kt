@@ -22,6 +22,7 @@ data class ActivityClientDto(
     /** El API manda el cliente completo en el detalle; con estos dos la ficha ofrece «Llamar» y «WhatsApp» al contacto en sitio. */
     val contactPhone: String? = null,
     val contactEmail: String? = null,
+    val contactName: String? = null,
     /** Su ficha en el padrón (la que abre «Cliente»): no es el mismo id que [id]. Solo viene en el detalle. */
     val salesClients: List<FichaDeClienteRefDto>? = null,
 )

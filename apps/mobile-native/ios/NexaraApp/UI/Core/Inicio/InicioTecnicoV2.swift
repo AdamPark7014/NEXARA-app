@@ -596,17 +596,21 @@ struct InicioAccesosRapidos: View {
     let onAbrir: (InicioTecnicoV2Rules.Acceso) -> Void
 
     @StateObject private var store = AccesosRapidosStore()
-    @StateObject private var compras = PedirCompraModelo()
     @State private var editando = false
     @Environment(\.dynamicTypeSize) private var tamanoLetra
 
     private var disponibles: [InicioTecnicoV2Rules.Acceso] {
         InicioTecnicoV2Rules.accesosDisponibles(
-            extras: extras, puedePedirMaterial: compras.puedePedir, puedeFacturar: puedeFacturar, puesto: puesto
+            extras: extras, puedePedirMaterial: puedePedirMaterial, puedeFacturar: puedeFacturar, puesto: puesto
         )
     }
 
     private var puesto: InicioTecnicoV2Rules.Puesto { InicioTecnicoV2Rules.puesto(SessionStore.shared.currentUser) }
+
+    /// Dirección administra el material, no lo pide: el servidor se lo rechaza.
+    private var puedePedirMaterial: Bool {
+        extras.contains(.herramientas) && HerramientasReglas.puedePedir(HerramientasReglas.perfil(de: SessionStore.shared.currentUser))
+    }
 
     private var puedeFacturar: Bool { FacturasReglas.puedeFacturar(SessionStore.shared.currentUser) }
 
@@ -614,7 +618,7 @@ struct InicioAccesosRapidos: View {
         InicioTecnicoV2Rules.accesosEfectivos(
             guardados: store.claves,
             extras: extras,
-            puedePedirMaterial: compras.puedePedir,
+            puedePedirMaterial: puedePedirMaterial,
             puedeFacturar: puedeFacturar,
             puesto: puesto
         )
@@ -624,13 +628,8 @@ struct InicioAccesosRapidos: View {
         Group {
             if !disponibles.isEmpty {
                 contenido
-            } else if extras.contains(.almacen) {
-                // Sin alto: solo sostiene la consulta de si puede pedir material.
-                Color.clear.frame(height: 0)
             }
         }
-        // Ver Almacén no es poder pedir compras: «Pedir material» sale cuando el servidor dice que sí.
-        .task { if extras.contains(.almacen) { await compras.cargar() } }
     }
 
     private var contenido: some View {

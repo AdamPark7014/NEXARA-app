@@ -64,6 +64,18 @@ function hora(iso: string | null): string | null {
 }
 
 /**
+ * A qué hora cierra. El formulario manda la fecha máxima igual a la de inicio cuando nadie puso hora de entrega (la API la lee como fin
+ * de ese día): decir «cierra 10:00» de algo que empieza a las 10:00 era falso.
+ */
+export function horaDeCierre(a: Pick<MyActivityItem, "fechaInicio" | "fechaMaxima" | "periodo">): string | null {
+  if (!a.fechaMaxima || a.periodo) return null;
+  const fin = new Date(a.fechaMaxima);
+  if (a.fechaInicio && fin.getTime() <= new Date(a.fechaInicio).getTime()) return null;
+  const hhmm = fin.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "America/Mexico_City" });
+  return hhmm === "23:59" ? null : hora(a.fechaMaxima);
+}
+
+/**
  * «Ahora» en Inicio para quien tiene actividades propias: la actividad de este momento con su botón grande de
  * evidencia, y lo que sigue hoy. Antes, para subir una foto había que ir a Actividades, buscar la actividad, abrirla y
  * entrar a Evidencias (4 toques); aquí es uno. Sin actividades propias no se muestra nada.
@@ -102,7 +114,7 @@ export default function AhoraTuActividad({
   const estado = estadoCorto(ahora);
   const paso = pasoDeEvidencia(ahora);
   const donde = [ahora.cliente, ahora.proyecto].filter(Boolean).join(" · ");
-  const cierra = hora(ahora.fechaMaxima);
+  const cierra = horaDeCierre(ahora);
   const visibles = despues.slice(0, DESPUES_EN_INICIO);
 
   return (
@@ -149,7 +161,7 @@ export default function AhoraTuActividad({
           <ul className={s.lista}>
             {visibles.map((a) => {
               const e = estadoCorto(a);
-              const cierra = hora(a.fechaMaxima);
+              const cierra = horaDeCierre(a);
               return (
                 <li key={a.id}>
                   <Link href={`/erp/actividades/${a.id}`} className={s.renglon}>

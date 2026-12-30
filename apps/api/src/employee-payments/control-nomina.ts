@@ -17,6 +17,7 @@ import { contarEs } from '../common/contar-es.js';
 import { WORKDAY_TIMEZONE, workDateKey } from '../common/time/workday.js';
 import { diaDeLaSemana, diasDelRango, horaValida, pct, sumaDias } from '../me/kpis-equipo.js';
 import { horas } from './pre-nomina.js';
+import { horasEnPalabras } from './pre-nomina-dias.js';
 import { EXTRA_DOBLE_MAX_MIN_SEMANA, pagoExtraLft, roundMoney } from './prenomina-amount.js';
 import { divisorDeHorario, ventanaDeCalculo, type Divisor } from './sugerencia-nomina.js';
 
@@ -807,6 +808,8 @@ export type DiaControl = {
   ajuste: { porId: number | null; por: string | null; at: string | null } | null;
   /** Festivo de ley o de la empresa; `trabajado` = le tocaba y checó. */
   festivo: { nombre: string; trabajado: boolean } | null;
+  /** La falta la levantó Asistencia y RH todavía no dice qué procede. No cambia ningún cálculo: solo cómo se cuenta. */
+  porDecidir?: boolean;
 };
 
 export function diaControl(e: EntradaDia): DiaControl & {
@@ -1092,7 +1095,7 @@ export function filaControl(e: EntradaFila): FilaControl {
   const avisos: string[] = [];
   if (sueldo == null) avisos.push('Sin sueldo semanal capturado: el sueldo y los extras quedan en $0. Captúralo en Usuarios, en la ficha laboral de la persona.');
   if (e.extrasMinutosPendientes > 0) {
-    avisos.push(`${horas(e.extrasMinutosPendientes)} h de tiempo extra sin aprobar: no se pagan hasta que un jefe las apruebe.`);
+    avisos.push(`${horasEnPalabras(e.extrasMinutosPendientes)} de tiempo extra sin aprobar: no se pagan hasta que un jefe las apruebe.`);
   }
   if (sugeridos.length) {
     avisos.push(`${contarEs(sugeridos.length, 'falta injustificada', 'faltas injustificadas')} con descuento sugerido por aceptar.`);

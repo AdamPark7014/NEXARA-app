@@ -240,7 +240,8 @@ final class PerfilesUITests: XCTestCase {
         for palabra in principales {
             // «Nueva conversación» es del chat, que sigue vivo en su pestaña: tocarlo sacaba del módulo.
             let b = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label != 'Nueva conversación'", palabra)).firstMatch
-            if b.exists, b.isHittable { return b }
+            // Preguntar `isHittable` a un botón sin tamaño o fuera de la pantalla tumba el recorrido entero (iPad, 30-12).
+            if b.exists, !b.frame.isEmpty, app.frame.intersects(b.frame), b.isHittable { return b }
         }
         return nil
     }

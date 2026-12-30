@@ -313,12 +313,17 @@ class InicioViewModel(app: Application) : AndroidViewModel(app) {
     /** Última carga del tablero de dirección: los avisos en vivo no lo vuelven a pedir antes de 30 s. */
     private var ceoCargadoMs = 0L
 
+    /** El API contestó 403 a `me/activities`: dirección general no las lleva. */
+    private var sinActividadesMias = false
+
     /** Lo suyo de dirección, sin estorbar al tablero: si falla o su puesto no lleva actividades (403), simplemente no sale. */
     private fun cargarLoMioDeDireccion() {
-        if (!_state.value.tieneActividades) return
+        if (!_state.value.tieneActividades || sinActividadesMias) return
         viewModelScope.launch {
             val r = withContext(Dispatchers.IO) { runCatching { repo.myActivities().open.orEmpty() } }
             r.onSuccess { mias -> _state.update { it.copy(open = mias) } }
+            // Un 403 no cambia en la sesión: no se vuelve a pedir en cada refresco (igual que `InicioStore` de iOS).
+            if ((r.exceptionOrNull() as? retrofit2.HttpException)?.code() == 403) sinActividadesMias = true
         }
     }
 

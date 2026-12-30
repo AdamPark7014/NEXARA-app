@@ -245,7 +245,7 @@ struct HojaDeGasto: View {
             }
 
             // Quién lo pidió, lo aprobó y lo pagó, y cuándo.
-            if let id = gasto.idServidor, !pidiendoMotivo {
+            if modelo.veHistorial, let id = gasto.idServidor, !pidiendoMotivo {
                 Button { viendoHistorial = true } label: { HistorialEnlaceTarjeta() }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("gasto-historial")

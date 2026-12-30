@@ -142,13 +142,16 @@ struct HerramientasView: View {
             if pedida == .material { Task { await material.refrescar() } }
         }
         .task {
-            // «Pedir herramienta» desde Inicio. Dirección administra, no pide: el servidor se lo rechaza.
-            guard HerramientasReglas.pedirAlAbrir else { return }
+            // «Pedir herramienta» o «Pedir material» desde Inicio. Dirección administra, no pide: el servidor se lo rechaza.
+            let material = HerramientasReglas.materialAlAbrir
+            guard material || HerramientasReglas.pedirAlAbrir else { return }
             HerramientasReglas.pedirAlAbrir = false
+            HerramientasReglas.materialAlAbrir = false
+            if material { vm.cambiarVista(.material) }
             guard HerramientasReglas.puedePedir(vm.perfil) else { return }
             // Deja terminar la entrada del módulo antes de subir la hoja.
             try? await Task.sleep(nanoseconds: 450_000_000)
-            hoja = .pedir
+            hoja = material ? .pedirMaterial : .pedir
         }
         .alert(
             "¿Borrar para siempre?",
