@@ -4,13 +4,22 @@ Proyecto · Folio AN-0002
 Detalle
 Evidencias
 Historial
+Indicaciones generales
+Dejar el área limpia y tomar foto de cada equipo.
+Ubicación de la actividad
+Esperando ubicación
+La foto de salida solo se acepta a no más de 500 m del punto de inicio.
+Inicio
+21:43
+Aún no llega tu primer punto de seguimiento.
+Evidencias guardadas. Siguiente: completa el formulario.
+Hecho
+Foto de entrada
+Hecho
+Fotos en sitio
 3
 Formulario
 Qué se configuró *
-Dónde quedó el respaldo de la configuración
-Qué quedó pendiente
-4
-Foto de salida
 Tomar foto de salida
 Regresar a fotos
 Pausar
