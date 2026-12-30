@@ -234,6 +234,19 @@ describe("detalle del proyecto", () => {
     expect(screen.getByRole("tab", { name: /Alcance/ })).toHaveAttribute("aria-selected", "true");
   });
 
+  it.each([
+    ["cierre", "Siguiente paso: programar el trabajo", "Toca: cierre y entrega"],
+    ["levantamiento", "Toca: levantamiento", "Siguiente paso: programar el trabajo"],
+  ])("un solo aviso arriba cuando el paso que toca es %s y no hay actividades", async (actual, sale, noSale) => {
+    servidor([
+      (l) => (/expediente/.test(l.url) ? json({ flujo: { pasos: [], actual, anterior: false, cancelado: false } }) : undefined),
+    ]);
+    render(<ProyectoDetallePage />);
+    expect(await screen.findByText(sale)).toBeInTheDocument();
+    if (actual === "cierre") await new Promise((r) => setTimeout(r, 50));
+    expect(screen.queryByText(noSale)).not.toBeInTheDocument();
+  });
+
   // 3.1 (maqueta aprobada por Adam el 16-12): «Del lead a proyectos anteriores» en la cabecera.
   it("con el flujo de la API, la cabecera va del lead a «Anteriores»", async () => {
     const paso = (clave: string, titulo: string, estado: string, detalle = "") => ({ clave, titulo, estado, detalle, pestana: "resumen" });

@@ -737,7 +737,7 @@ a.tituloFila:hover {
   border-radius: var(--ui-radius-md);
   font-size: var(--ui-fs-body);
   font-weight: var(--ui-fw-semibold);
-  color: var(--ui-brand);
+  color: var(--ui-brand-text);
   text-decoration: none;
 }
 

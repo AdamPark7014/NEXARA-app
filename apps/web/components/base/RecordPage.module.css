@@ -95,11 +95,6 @@
     line-height: 1.12;
     letter-spacing: -0.035em;
   }
-
-  .heroTitle[data-largo] {
-    font-size: clamp(24px, 2.1vw, 30px);
-    letter-spacing: -0.03em;
-  }
 }
 
 .heroSub {
@@ -127,8 +122,13 @@
   color: var(--ui-fg-3);
 }
 
+.heroSub a {
+  color: var(--ui-brand-text);
+}
+
 .heroPerson {
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 0 8px;
 }
 
 .heroPersonName {
@@ -137,6 +137,7 @@
 }
 
 .heroPersonRole {
+  white-space: nowrap;
   color: var(--ui-fg-3);
 }
 
@@ -722,6 +723,10 @@ button.slot:hover:not(:disabled) {
   .heroDivider {
     display: none;
   }
+  /* En el teléfono el papel puede bajar de renglón: sin el punto, que quedaba suelto al principio. */
+  .heroPersonPunto {
+    display: none;
+  }
   .stepper {
     display: flex;
     overflow-x: auto;
@@ -774,5 +779,12 @@ button.slot:hover:not(:disabled) {
      quedar pegada a la flecha de regreso de la barra de arriba. */
   .heroTop a:not([class*="btn"]):not([class*="Button"]) {
     margin-block: -12px;
+  }
+  /* Los datos del encabezado se tocan sin encimarse: 16 px de separación más 8 px que presta cada renglón. */
+  .heroTop .heroSub {
+    row-gap: 16px;
+  }
+  .heroTop .heroSub a:not([class*="btn"]):not([class*="Button"]) {
+    margin-block: -8px;
   }
 }

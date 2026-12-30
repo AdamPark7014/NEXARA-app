@@ -604,6 +604,14 @@ export default function ProyectoDetallePage() {
     if (clave === "levantamiento" && paso && /programado/i.test(paso.detalle)) return null;
     return clave as PasoConActividad;
   })();
+  // Un solo aviso arriba: dos daban órdenes encontradas («Toca: cierre» y «programar el trabajo»). El cierre no se
+  // asigna mientras no haya trabajo programado o el proyecto no haya arrancado; en lo demás manda el paso que toca.
+  const pasoEnAviso = siguiente && pasoActualAsignable === "cierre" ? null : pasoActualAsignable;
+  const siguienteEnAviso = pasoEnAviso ? null : siguiente;
+  // Y un solo botón principal: el del aviso, o el del encabezado cuando el aviso no trae.
+  const avisoConBoton = papel.gestiona && Boolean(
+    pasoEnAviso || siguienteEnAviso?.accion === "actividad" || (siguienteEnAviso?.accion === "facturar" && puedeIrAFacturar),
+  );
   const falta = faltaDeProyecto(p);
   const clienteDeVenta = p.client?.salesClients?.[0]?.id;
   // La ficha del cliente de proyecto vive dentro de Proyectos (punto 2.3) y su flecha regresa a este proyecto.
@@ -690,17 +698,20 @@ export default function ProyectoDetallePage() {
         primaryAction={
           papel.gestiona && acciones.some((a) => !a.peligro) ? (
             <div className={styles.acciones} role="group" aria-label="Cambiar estado del proyecto">
-              {acciones.filter((a) => !a.peligro).map((a) => (
+              {acciones.filter((a) => !a.peligro).map((a) => {
+                const incompleto = (a.hacia === "COMPLETED" && completitud?.listoOk === false) || (a.hacia === "ACTIVE" && completitud?.planOk === false);
+                return (
                 <Button
                   key={a.hacia}
-                  variant={a.peligro ? "danger-ghost" : esPrincipal(p, a) ? "primary" : "secondary"}
-                  disabled={ocupado || (a.hacia === "COMPLETED" && completitud?.listoOk === false) || (a.hacia === "ACTIVE" && completitud?.planOk === false)}
+                  variant={esPrincipal(p, a) && !incompleto && !avisoConBoton ? "primary" : "secondary"}
+                  disabled={ocupado || incompleto}
                   title={(a.hacia === "COMPLETED" && !completitud?.listoOk) || (a.hacia === "ACTIVE" && !completitud?.planOk) ? "Completa primero: " + completitud?.faltantes.map((f) => f.etiqueta).join(", ") : undefined}
                   onClick={() => pedirCambio(a)}
                 >
                   {a.etiqueta}
                 </Button>
-              ))}
+                );
+              })}
             </div>
           ) : null
         }
@@ -722,35 +733,35 @@ export default function ProyectoDetallePage() {
         steps={(flujo && pasosDelFlujo(flujo)) ?? pasosDe(p)}
         tabs={
           <>
-          {pasoActualAsignable && papel.gestiona ? (
+          {pasoEnAviso && papel.gestiona ? (
             <section className={styles.siguiente} aria-label="Paso del proyecto">
               <div className={styles.siguienteTexto}>
-                <strong>Toca: {NOMBRE_PASO_ASIGNABLE[pasoActualAsignable].toLowerCase()}</strong>
+                <strong>Toca: {NOMBRE_PASO_ASIGNABLE[pasoEnAviso].toLowerCase()}</strong>
                 <span>Asigna a la gente y diles qué documentar; la IA te ayuda a redactarlo.</span>
               </div>
               <Button
                 variant="primary"
                 disabled={ocupado}
                 onClick={() => {
-                  setPasoNueva(pasoActualAsignable);
+                  setPasoNueva(pasoEnAviso);
                   setNuevaActividad(true);
                 }}
               >
-                Asignar {NOMBRE_PASO_ASIGNABLE[pasoActualAsignable].toLowerCase()}
+                Asignar {NOMBRE_PASO_ASIGNABLE[pasoEnAviso].toLowerCase()}
               </Button>
             </section>
           ) : null}
-          {siguiente && papel.gestiona ? (
+          {siguienteEnAviso && papel.gestiona ? (
             <section className={styles.siguiente} aria-label="Siguiente paso">
               <div className={styles.siguienteTexto}>
-                <strong>{siguiente.titulo}</strong>
-                <span>{siguiente.texto}</span>
+                <strong>{siguienteEnAviso.titulo}</strong>
+                <span>{siguienteEnAviso.texto}</span>
               </div>
-              {siguiente.accion === "actividad" ? (
+              {siguienteEnAviso.accion === "actividad" ? (
                 <Button variant="primary" disabled={ocupado} onClick={() => setNuevaActividad(true)}>
                   Nueva actividad
                 </Button>
-              ) : siguiente.accion === "facturar" && puedeIrAFacturar ? (
+              ) : siguienteEnAviso.accion === "facturar" && puedeIrAFacturar ? (
                 <ButtonLink variant="primary" href="/erp/contabilidad/por-facturar">
                   Ir a Por facturar
                 </ButtonLink>

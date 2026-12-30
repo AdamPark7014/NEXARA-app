@@ -729,10 +729,10 @@ export default function HrPage() {
             {/* Puesto y correo en un renglón: con tres, cada persona medía 82 px y cabían la mitad en la pantalla.
                 En el teléfono la tarjeta es angosta: se parte en dos en vez de cortar el correo. */}
             <div
-              style={enTelefono ? { ...muted, fontWeight: 400, overflowWrap: "anywhere" } : { ...muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+              style={enTelefono || enTableta ? { ...muted, fontWeight: 400, overflowWrap: "anywhere" } : { ...muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
               title={`${e.puesto || e.role?.nombre || "Sin puesto asignado"} · ${e.email}`}
             >
-              {e.puesto || e.role?.nombre || "Sin puesto asignado"} · {enTableta ? numeroDe(e) : e.email}
+              {e.puesto || e.role?.nombre || "Sin puesto asignado"} · {enTableta ? <span style={{ whiteSpace: "nowrap" }}>{numeroDe(e)}</span> : e.email}
             </div>
           </div>
         </div>

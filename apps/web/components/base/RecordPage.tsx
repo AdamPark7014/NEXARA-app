@@ -191,7 +191,7 @@ export function RecordPage({
                 {badges}
               </div>
             ) : null}
-            <h1 className={s.heroTitle} data-largo={typeof title === "string" && title.length > 34 ? "" : undefined}>
+            <h1 className={s.heroTitle}>
               {title}
             </h1>
             {person || metaLista || (meta && !metaLista) ? (
@@ -210,7 +210,7 @@ export function RecordPage({
                         <span className={s.heroPersonName}>{person.name}</span>
                       </PersonaTocable>
                     )}
-                    {person.role ? <span className={s.heroPersonRole}>· {person.role}</span> : null}
+                    {person.role ? <span className={s.heroPersonRole}><span className={s.heroPersonPunto}>· </span>{person.role}</span> : null}
                   </span>
                 ) : null}
                 {metaLista
