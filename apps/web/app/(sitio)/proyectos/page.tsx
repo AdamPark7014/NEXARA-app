@@ -50,10 +50,10 @@ const CASOS: { sector: string; icono: PublicIconName; titulo: string; texto: str
 
 /** Mosaico del hero: cuatro obras distintas (la primera, alta; las demás, en rejilla). No se repiten en la galería. */
 const MOSAICO: (Foto & { alt: string; tema: string; posicion: string })[] = [
-  { ...foto("rack-nexara-led", "(max-width: 734px) 100vw, 420px"), alt: "Rack de servidores y switching con iluminación", tema: "Infraestructura", posicion: "center 45%" },
+  { ...foto("rack-nexara-led", "(max-width: 734px) 100vw, 560px"), alt: "Rack de servidores y switching con iluminación", tema: "Infraestructura", posicion: "center 45%" },
   { ...foto("campo-enlace-antena-ciudad", "(max-width: 734px) 100vw, 780px"), alt: "Antena de radioenlace sobre la ciudad", tema: "Enlaces entre sedes", posicion: "center 62%" },
-  { ...foto("control-acceso-torniquetes", "(max-width: 734px) 50vw, 380px"), alt: "Torniquetes de control de acceso", tema: "Control de acceso", posicion: "center 55%" },
-  { ...foto("campo-instalacion-ap-altura", "(max-width: 734px) 50vw, 380px"), alt: "Técnico de NEXARA instalando un punto de acceso en altura", tema: "Wi‑Fi", posicion: "center 30%" },
+  { ...foto("control-acceso-torniquetes", "(max-width: 734px) 50vw, 560px"), alt: "Torniquetes de control de acceso", tema: "Control de acceso", posicion: "center 55%" },
+  { ...foto("campo-instalacion-ap-altura", "(max-width: 734px) 50vw, 800px"), alt: "Técnico de NEXARA instalando un punto de acceso en altura", tema: "Wi‑Fi", posicion: "center 30%" },
 ];
 
 /** Galería de campo: instalaciones reales, sin tomas de taller repetidas ni las del mosaico del hero. */
@@ -120,7 +120,7 @@ export default async function PropuestaProyectos() {
           // Cuatro obras en vez de un solo recorte: la amplitud del trabajo se ve antes de bajar.
           <div className={p.heroMosaico}>
             {MOSAICO.map((m, i) => (
-              <figure key={m.tema} className={p.heroPieza} data-luz="">
+              <figure key={m.tema} className={p.heroPieza}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img {...m} alt={m.alt} fetchPriority={i === 0 ? "high" : undefined} decoding="async" style={{ objectPosition: m.posicion }} />
                 <figcaption>{m.tema}</figcaption>
@@ -218,8 +218,7 @@ export default async function PropuestaProyectos() {
         </section>
       ) : null}
 
-      {/* En el teléfono no se pinta: las obras ya traen quince fotos reales. */}
-      <div className={s.sinTelefono}>
+      <div className={p.galeria}>
         <section id="galeria" className={`${s.seccion} ${p.ancla}`} aria-labelledby="galeria-titulo">
           <div className={s.contenedor}>
             <div className={s.cabeza} data-aparecer>
@@ -263,7 +262,10 @@ export default async function PropuestaProyectos() {
               Donde <span className={s.tenue}>trabajamos.</span>
             </h2>
             <p className={s.lead}>En todo México.</p>
-            <ListaCiudades />
+            {/* En el teléfono el mapa ya las nombra. */}
+            <div className={s.sinTelefono}>
+              <ListaCiudades />
+            </div>
             <FranjaFoto nombre="campo-levantamiento-patio" alt="Levantamiento de NEXARA en el patio de un sitio" pie="Levantamiento en sitio" />
           </div>
           <div data-aparecer>

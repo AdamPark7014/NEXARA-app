@@ -319,7 +319,7 @@ export default async function CoberturaCityPage(props: { params: Promise<Params>
               Preguntas <span className={s.tenue}>de {city.name}.</span>
             </h2>
             <p className={s.lead}>¿Tienes otra duda? Escríbenos y te contesta una persona del equipo.</p>
-            <FotoLateral nombre="equipo-tecnico-nexara-uniforme" alt="Tres técnicos de NEXARA con el uniforme de la empresa" posicion="center 30%" />
+            <FotoLateral nombre="equipo-tecnico-nexara-uniforme" alt="Tres técnicos de NEXARA con el uniforme de la empresa" posicion="center 30%" telefono />
           </div>
           <div data-aparecer>
             <Preguntas preguntas={faqs.map((f) => ({ p: f.q, r: f.a }))} />

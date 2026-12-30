@@ -1711,3 +1711,52 @@ span.datoIcono {
     margin-top: 8px;
   }
 }
+
+/* Tablet: cada servicio lleva su texto y su imagen lado a lado; apilados, los cinco medían cinco pantallas. */
+@media (min-width: 735px) and (max-width: 1068px) {
+  .servicio.servicio:has(> [class*="arteEscena"]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px;
+  }
+  .servicio.servicio + .servicio {
+    margin-top: 64px;
+  }
+  .servicioInverso.servicioInverso:has(> [class*="arteEscena"]) .servicioArte {
+    order: -1;
+  }
+}
+
+/* Teléfono: los carruseles de servicios y de casos caben en media pantalla. */
+@media (max-width: 734px) {
+  .serviciosTira > .servicio.servicio .servicioArte {
+    aspect-ratio: 14 / 5;
+  }
+  .serviciosTira .servicioTitulo {
+    font-size: 28px;
+  }
+  .casos .caso .casoTitulo {
+    margin-top: 16px;
+  }
+  .casos .caso .chips {
+    display: none;
+  }
+}
+
+.galeria {
+  display: contents;
+}
+
+/* Galería de Proyectos en el teléfono: una tira baja, sin la bajada que repite el título. */
+@media (max-width: 734px) {
+  .galeria .mosaico {
+    margin-top: 24px;
+  }
+  .galeria .mosaico figure > button,
+  .galeria .mosaico img {
+    aspect-ratio: 2 / 1;
+  }
+  .galeria header + p,
+  .galeria [data-aparecer] > div + p {
+    display: none;
+  }
+}

@@ -874,6 +874,14 @@
   .explorador .lista button {
     gap: 12px;
     white-space: nowrap;
+    background-color: #0d1624;
+  }
+  /* El icono solo en la elegida: así se asoma el nombre de la que sigue. */
+  .explorador .lista button[aria-pressed="false"] .listaIcono {
+    display: none;
+  }
+  .explorador .lista button[aria-pressed="false"] {
+    padding-inline: 16px;
   }
   .explorador .lista button > svg {
     display: none;

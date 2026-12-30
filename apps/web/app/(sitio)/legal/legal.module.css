@@ -328,3 +328,10 @@
     padding-top: 20px;
   }
 }
+
+/* Con el dedo, un renglón del índice no toca al de junto. */
+@media (pointer: coarse) {
+  .indiceSecciones li + li {
+    margin-top: 8px;
+  }
+}

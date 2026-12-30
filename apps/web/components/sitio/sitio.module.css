@@ -2891,3 +2891,19 @@ button.tarjetaFoto {
     display: none;
   }
 }
+
+/* Ciudades en dos columnas (teléfono): si son nones, la última ocupa su renglón completo. */
+@media (max-width: 734px) {
+  .ciudades > li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 734px) {
+  .fotoLateral.fotoLateralTelefono {
+    display: block;
+    max-width: none;
+    margin-top: 16px;
+    aspect-ratio: 5 / 2;
+  }
+}

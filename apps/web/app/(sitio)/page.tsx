@@ -226,7 +226,7 @@ export default async function Inicio({ searchParams }: Props) {
         <div className={s.contenedor}>
           <header className={s.centro} data-aparecer>
             <h2 id="cobertura-titulo" className={s.titulo}>
-              Base en Puebla y CDMX. <span className={s.degradado}>Alcance nacional.</span>
+              Base en Puebla y CDMX. <span className={s.degradado}>Alcance&nbsp;nacional.</span>
             </h2>
             <p className={s.lead}>Elige tu estado y te decimos cómo lo atendemos.</p>
           </header>

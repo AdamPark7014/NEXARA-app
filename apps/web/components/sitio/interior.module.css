@@ -1301,3 +1301,27 @@ a.portada:hover img,
     margin-top: 12px;
   }
 }
+
+/* Tablet: tres pasos o tres entregables caben en una fila; en dos columnas el tercero quedaba solo. */
+@media (min-width: 735px) and (max-width: 1068px) {
+  .entregables {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .entregableFoto > :not(figure) {
+    margin-inline: 16px;
+  }
+}
+
+/* Teléfono: ningún carrusel pasa de media pantalla (si no, al bajar se desliza sin querer). */
+@media (max-width: 734px) {
+  .rutas .rutaConImagen .rutaImagen {
+    aspect-ratio: 3 / 1;
+  }
+  .modalidades .tarjeta > .rutaTexto {
+    display: none;
+  }
+  .modalidades.modalidades .tarjeta > .modalidadFoto {
+    aspect-ratio: 3 / 1;
+  }
+}
