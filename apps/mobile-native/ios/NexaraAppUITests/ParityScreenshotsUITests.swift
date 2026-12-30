@@ -1965,9 +1965,9 @@ final class ParityScreenshotsUITests: XCTestCase {
             capturar("servicios-sucursales-ninguna\(sufijo)")
             buscarSucursal("1063")
             if tocarSiExiste([app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "1063 · ")).firstMatch], timeout: 5, pausa: 1.5) {
+                capturar("servicios-sucursal-ficha\(sufijo)")
                 app.swipeUp()
                 Thread.sleep(forTimeInterval: 1)
-                capturar("servicios-sucursal-ficha\(sufijo)")
                 if tocarSiExiste([app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Sin acceso al portal")).firstMatch], timeout: 5, pausa: 2) {
                     capturar("servicios-sucursal-acceso\(sufijo)")
                 } else { omitir("servicios-sucursal-acceso: no está el renglón") }

@@ -58,6 +58,10 @@ final class DemoServiciosGestion: @unchecked Sendable {
             fila["activa"] = i != 7
             fila["abiertos"] = 0
             fila["tickets"] = 0
+            if i == 9 {
+                fila["contactoNombre"] = "Laura Ríos"
+                fila["contactoTelefono"] = "222 555 0163"
+            }
             filas.append(fila)
         }
         return filas
