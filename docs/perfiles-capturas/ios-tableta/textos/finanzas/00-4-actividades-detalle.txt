@@ -27,8 +27,8 @@ Si acepta, la actividad queda a su nombre
 Anteriores, Lo que cerraste en los últimos 30 días
 Anteriores
 Lo que cerraste en los últimos 30 días
-Detalle de actividad
-Detalle de actividad
+Actividad
+Actividad
 Conciliar gastos de la semana
 En curso
 Administrativa · Folio AN-0010
@@ -40,7 +40,7 @@ Indicaciones generales
 Cada gasto con su comprobante.
 Empezar
 Empezar
-mié 30 dic, 05:46
+mié 30 dic, 09:15
 Evidencia de lo que hiciste
 2
 Evidencia de lo que hiciste

@@ -18,6 +18,7 @@ Asistencia
 Entradas y salidas
 Servicios
 Servicios
+Tickets de clientes
 Desempeño
 Desempeño
 Rendimiento por rango
@@ -60,10 +61,29 @@ Pedir viático
 Cargar gasolina
 Cargar gasolina
 Tu día
-En jornada desde 05:30
+En jornada desde 09:00
 GPS activo
-32 min
+28 min
 hoy
 Comida
 Comida
 Terminar jornada
+Tu lugar, Sin lugar aún
+Tu lugar
+Sin lugar aún
+Semana
+Mes
+Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
+¿Qué sigue?
+Limpiar y ordenar la camioneta
+30 minutos
+Empezar
+Inventariar el material que traigo
+30 minutos
+Empezar
+Preparar la herramienta de mañana
+20 minutos
+Empezar
+Mis pendientes
+Anotar
+Anotar

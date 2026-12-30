@@ -11,19 +11,3 @@ IM
 Módulos
 Vehículos
 Vehículos
-Pedir vehículo
-Disponibles · 1
-Toca una para sacarla o pedirla
-Toyota Hilux gris, TPD-52-31
-Toyota Hilux gris
-TPD-52-31
-Pedidas, sin autorizar · 1
-Chevrolet Tornado, TSK-77-20, Otra persona la pidió: hoy, de 05:36 a 10:30 · sin autorizar, Estado: Ya la pidieron
-Chevrolet Tornado
-TSK-77-20
-Otra persona la pidió: hoy, de 05:36 a 10:30 · sin autorizar
-Ya la pidieron
-No disponibles · 1
-Nissan NP300 blanca, TRB-41-08 · apartado desde hoy, 05:36 hasta hoy, 09:30
-Nissan NP300 blanca
-TRB-41-08 · apartado desde hoy, 05:36 hasta hoy, 09:30

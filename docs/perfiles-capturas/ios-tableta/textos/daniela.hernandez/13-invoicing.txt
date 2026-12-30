@@ -21,12 +21,12 @@ Facturado
 Todas, 2
 Todas
 2
-Por timbrar, 2
+Por timbrar, 1
 Por timbrar
-2
-Por cobrar, 0
+1
+Por cobrar, 1
 Por cobrar
-0
+1
 Vencidas, 1
 Vencidas
 1
@@ -44,23 +44,26 @@ Canceladas
 0
 Buscar
 Timbrado de prueba: las facturas no son fiscales
-Sin nombre, F-0102 · 30 dic, $10,672.00, Estado: Sin timbrar
-Sin nombre
+Hotel Mirador, F-0102 · 30 dic, $10,672.00, Estado: Sin timbrar
+Hotel Mirador
 F-0102 · 30 dic
 $10,672.00
 Sin timbrar
-Sin nombre, F-0101 · 24 nov, $21,460.00, Estado: Sin timbrar
-Sin nombre
+Hotel Mirador, F-0101 · 24 nov, $21,460.00, Estado: Vencida
+Hotel Mirador
 F-0101 · 24 nov
 $21,460.00
-Sin timbrar
+Vencida
 Factura
 Factura
-Sin nombre
+Hotel Mirador
 F-0102 · Ingreso · 30 de diciembre de 2026
 Sin timbrar
 Borrador
 Vence el 29 de enero de 2027
+Todavía no se puede timbrar
+Falta: RFC del receptor, CP fiscal del receptor, régimen fiscal del receptor, RFC del emisor, al menos un concepto y CP fiscal del emisor.
+Completar datos
 Datos fiscales
 Uso de CFDI
 G03 · Gastos en general
@@ -68,7 +71,6 @@ Método de pago
 PUE · Pago en una sola exhibición
 Acciones
 Editar borrador
-Registrar pago
 Eliminar borrador
 Total, $10,672.00
 Total

@@ -1,163 +1,163 @@
-Optional(Attributes: Application, 0x1052464e0, pid: 1422, label: 'NEXARA'
+Optional(Attributes: Application, 0x106840140, pid: 6648, label: 'NEXARA'
 Element subtree:
- →Application, 0x1052464e0, pid: 1422, label: 'NEXARA'
-    Window (Main), 0x105246840, {{0.0, 0.0}, {1180.0, 820.0}}
-      Other, 0x105241930, {{0.0, 0.0}, {1180.0, 820.0}}
-        Other, 0x1052423a0, {{0.0, 0.0}, {1180.0, 820.0}}
-          Other, 0x105246140, {{0.0, 0.0}, {1180.0, 820.0}}
-            Other, 0x105245dd0, {{0.0, 0.0}, {1180.0, 820.0}}
-              Other, 0x105242710, {{0.0, 0.0}, {1180.0, 820.0}}
-                Other, 0x105481ef0, {{0.0, 0.0}, {1180.0, 96.0}}
-                  Button, 0x105483670, {{16.0, 42.0}, {125.0, 44.0}}, identifier: 'escritorio-logo', label: 'NEXARA, ir a Inicio'
-                    Image, 0x105481470, {{25.0, 51.0}, {26.0, 26.0}}, label: 'LogoNexara'
-                    StaticText, 0x105485bf0, {{64.0, 53.5}, {71.0, 21.0}}, label: 'NEXARA'
-                  Button, 0x105485d10, {{488.0, 42.0}, {460.0, 44.0}}, identifier: 'escritorio-buscar', label: 'Buscar módulo, cliente, folio o persona'
-                    Image, 0x105542480, {{504.0, 56.5}, {15.5, 15.5}}, identifier: 'magnifyingglass', label: 'Buscar'
-                    StaticText, 0x105485e30, {{531.5, 55.5}, {237.0, 17.0}}, label: 'Buscar módulo, cliente, folio o persona…'
-                  Other, 0x105485f50, {{956.0, 64.0}, {0.0, 0.0}}
-                  Button, 0x105486070, {{964.0, 42.0}, {44.0, 44.0}}, identifier: 'escritorio-chat', label: 'Nexi y tus chats'
-                    Other, 0x105486190, {{964.0, 42.0}, {44.0, 44.0}}
-                  Button, 0x1054862b0, {{1016.0, 42.0}, {44.0, 44.0}}, identifier: 'escritorio-tema', label: 'Cambiar a tema oscuro'
-                  Button, 0x1054863d0, {{1068.0, 42.0}, {44.0, 44.0}}, identifier: 'bell-button', label: 'Notificaciones, 2 sin leer'
-                    Image, 0x1054864f0, {{1068.0, 42.0}, {44.0, 44.0}}, identifier: 'bell', label: 'Notificaciones'
-                    StaticText, 0x105486610, {{1092.0, 46.0}, {18.0, 18.0}}, label: '2'
-                  Button, 0x105486730, {{1120.0, 42.0}, {44.0, 44.0}}, identifier: 'escritorio-perfil', label: 'Mi perfil'
-                    StaticText, 0x105486850, {{1133.0, 56.2}, {18.0, 15.5}}, label: 'RM'
-                    Image, 0x105486970, {{1123.0, 45.0}, {38.0, 38.0}}
-                Other, 0x105486a90, {{0.0, 96.0}, {1180.0, 724.0}}
-                  Other, 0x105486bb0, {{0.0, 96.0}, {1180.0, 724.0}}
-                  Other, 0x105486cd0, {{0.0, 96.0}, {1180.0, 724.0}}
-                    Other, 0x105245a80, {{0.0, 96.0}, {1180.0, 724.0}}
-                      Other, 0x105245710, {{0.0, 96.0}, {1180.0, 724.0}}
-                        Other, 0x1052453b0, {{0.0, 96.0}, {1180.0, 724.0}}
-                          Other, 0x105245050, {{0.0, 96.0}, {1180.0, 724.0}}
-                            Other, 0x105244ce0, {{0.0, 96.0}, {1180.0, 699.0}}
-                            Other, 0x105243f20, {{0.0, 96.0}, {1180.0, 724.0}}, identifier: 'inicio-escritorio'
-                              Other, 0x1052442a0, {{0.0, 96.0}, {1180.0, 724.0}}
-                                Other, 0x105244620, {{0.0, 96.0}, {1180.0, 724.0}}
-                                  Other, 0x105244970, {{0.0, 96.0}, {1180.0, 724.0}}
-                                    Other, 0x105242a80, {{0.0, 96.0}, {1180.0, 724.0}}
-                                      Other, 0x105243bd0, {{0.0, 96.0}, {1180.0, 724.0}}
-                                      ScrollView, 0x105486df0, {{0.0, 96.0}, {420.0, 724.0}}
-                                        Other, 0x105486f10, {{0.0, 96.0}, {420.0, 717.5}}
-                                          StaticText, 0x105487030, {{24.0, 120.0}, {154.5, 17.0}}, label: 'Miércoles 30 de diciembre'
-                                          StaticText, 0x105487150, {{24.0, 139.0}, {229.5, 36.5}}, label: 'Buenos días, Rosa'
-                                          Button, 0x105487270, {{24.0, 189.5}, {175.5, 44.0}}, identifier: 'escritorio-chip-asistencia', label: '10 / 10 con entrada'
-                                            Image, 0x105487390, {{39.5, 204.0}, {15.5, 15.5}}, identifier: 'clock', label: 'Reloj'
-                                            StaticText, 0x1054874b0, {{64.5, 203.0}, {43.5, 17.0}}, label: '10 / 10'
-                                            StaticText, 0x1054875d0, {{116.0, 203.0}, {69.5, 17.0}}, label: 'con entrada'
-                                          StaticText, 0x105541ba0, {{24.0, 257.5}, {67.0, 22.5}}, label: 'Módulos'
-                                          Button, 0x105540f40, {{24.0, 304.0}, {116.0, 132.5}}, identifier: 'escritorio-actividades', label: 'Actividades'
-                                            Other, 0x10558b2f0, {{54.0, 312.0}, {56.0, 56.0}}
-                                            StaticText, 0x105523970, {{46.5, 378.0}, {71.0, 17.0}}, label: 'Actividades'
-                                            StaticText, 0x105541330, {{52.5, 397.0}, {59.0, 31.5}}, label: 'Qué hace cada quien'
-                                          Button, 0x105529780, {{152.0, 304.0}, {116.0, 117.0}}, identifier: 'escritorio-asistencia', label: 'Asistencia'
-                                            Other, 0x105541740, {{182.0, 312.0}, {56.0, 56.0}}
-                                            StaticText, 0x10558be60, {{178.8, 378.0}, {62.5, 17.0}}, label: 'Asistencia'
-                                            StaticText, 0x10558b620, {{161.2, 397.0}, {97.5, 16.0}}, label: 'Entradas y salidas'
-                                          Button, 0x10558c280, {{280.0, 304.0}, {116.0, 132.5}}, identifier: 'escritorio-erp-aprobaciones', label: 'Aprobaciones'
-                                            Other, 0x10558aed0, {{310.0, 312.0}, {56.0, 56.0}}
-                                            StaticText, 0x10558ba40, {{296.5, 378.0}, {83.0, 17.0}}, label: 'Aprobaciones'
-                                            StaticText, 0x105243870, {{306.2, 397.0}, {63.5, 31.5}}, label: 'Lo que te toca decidir'
-                                          Button, 0x105243500, {{24.0, 456.5}, {116.0, 117.0}}, identifier: 'escritorio-supervision', label: 'Supervisión'
-                                            Other, 0x105243180, {{54.0, 464.5}, {56.0, 56.0}}
-                                            StaticText, 0x105242e10, {{46.2, 530.5}, {71.5, 17.0}}, label: 'Supervisión'
-                                            StaticText, 0x105242040, {{29.2, 549.5}, {105.5, 16.0}}, label: 'Plan y cierre del día'
-                                          Button, 0x105241cb0, {{152.0, 456.5}, {116.0, 132.5}}, identifier: 'escritorio-kpis-equipo', label: 'Desempeño'
-                                            Other, 0x10523f350, {{182.0, 464.5}, {56.0, 56.0}}
-                                            StaticText, 0x105240eb0, {{174.0, 530.5}, {72.0, 17.0}}, label: 'Desempeño'
-                                            StaticText, 0x105241590, {{174.2, 549.5}, {71.5, 31.5}}, label: 'Rendimiento por rango'
-                                          Button, 0x105241240, {{280.0, 456.5}, {116.0, 132.5}}, identifier: 'escritorio-erp-herramientas', label: 'Herramientas'
-                                            Other, 0x105240440, {{310.0, 464.5}, {56.0, 56.0}}
-                                            StaticText, 0x105240b30, {{296.5, 530.5}, {83.0, 17.0}}, label: 'Herramientas'
-                                            StaticText, 0x1052407c0, {{292.5, 549.5}, {91.0, 31.5}}, label: 'Lo que traes y lo que hay'
-                                          Button, 0x10523fa00, {{24.0, 609.0}, {116.0, 132.5}}, identifier: 'escritorio-reuniones', label: 'Reuniones'
-                                            Other, 0x1052400c0, {{54.0, 617.0}, {56.0, 56.0}}
-                                            StaticText, 0x10523fd60, {{50.2, 683.0}, {63.5, 17.0}}, label: 'Reuniones'
-                                            StaticText, 0x10523e920, {{49.5, 702.0}, {65.0, 31.5}}, label: 'Internas y con clientes'
-                                          Button, 0x10523f6c0, {{152.0, 609.0}, {116.0, 117.0}}, identifier: 'escritorio-erp-pagos-empleados', label: 'Nómina'
-                                            Other, 0x10523eff0, {{182.0, 617.0}, {56.0, 56.0}}
-                                            StaticText, 0x10523e200, {{186.5, 683.0}, {47.0, 17.0}}, label: 'Nómina'
-                                            StaticText, 0x10523db50, {{162.5, 702.0}, {95.0, 16.0}}, label: 'Pagos al personal'
-                                          Button, 0x10523ec90, {{280.0, 609.0}, {116.0, 117.0}}, identifier: 'escritorio-users', label: 'Usuarios'
-                                            Other, 0x10523e580, {{310.0, 617.0}, {56.0, 56.0}}
-                                            StaticText, 0x10523deb0, {{311.5, 683.0}, {53.0, 17.0}}, label: 'Usuarios'
-                                            StaticText, 0x10523cdc0, {{286.8, 702.0}, {102.5, 16.0}}, label: 'Perfiles y permisos'
-                                        Other, 0x105238d00, {{387.0, 96.0}, {30.0, 724.0}}, label: 'Barra de desplazamiento vertical, 2 páginas', value: 0%
-                                          Other, 0x10523d470, {{414.0, 124.5}, {3.0, 692.5}}
-                                        Other, 0x10523d7c0, {{387.0, 96.0}, {30.0, 724.0}}, label: 'Barra de desplazamiento vertical, 2 páginas', value: 0%
-                                          Other, 0x10523d120, {{414.0, 124.5}, {3.0, 692.5}}
-                                      Other, 0x10558aab0, {{421.0, 96.0}, {759.0, 724.0}}
-                                      ScrollView, 0x10558d340, {{421.0, 96.0}, {759.0, 724.0}}
-                                        Other, 0x10558d460, {{421.0, 96.0}, {759.0, 758.0}}
-                                          StaticText, 0x10558d580, {{441.0, 118.0}, {124.5, 25.0}}, identifier: 'te-toca-decidir', label: 'Te toca decidir'
-                                          Button, 0x10523bca0, {{451.0, 161.0}, {617.5, 55.5}}, identifier: 'te-toca-decidir', label: 'Permiso · Pablo Nieto. lun 11 ene de 16:00 a 18:00 · Cita médica · Nadie más de su equipo falta'
-                                            Button, 0x105237d80, {{451.0, 161.0}, {617.5, 55.5}}, label: 'Permiso · Pablo Nieto, lun 11 ene de 16:00 a 18:00 · Cita médica, Ver o rechazar'
-                                              Other, 0x10523ca70, {{451.0, 169.0}, {40.0, 40.0}}
-                                              StaticText, 0x1054876f0, {{503.0, 161.0}, {150.0, 19.5}}, label: 'Permiso · Pablo Nieto'
-                                              StaticText, 0x10523c6f0, {{503.0, 181.5}, {245.0, 17.0}}, label: 'lun 11 ene de 16:00 a 18:00 · Cita médica'
-                                              StaticText, 0x10523b5f0, {{503.0, 199.5}, {86.5, 17.0}}, label: 'Ver o rechazar'
-                                          Button, 0x105237370, {{1076.5, 167.0}, {73.5, 44.0}}, identifier: 'te-toca-decidir', label: 'Aprobar Permiso · Pablo Nieto'
-                                          Button, 0x105237a10, {{451.0, 237.5}, {617.5, 55.5}}, identifier: 'te-toca-decidir', label: 'Vacaciones · Ana Solís. Del mar 19 ene al sáb 23 ene (4 días laborables) · Viaje familiar · Nadie más de su equipo falta · Por ley le tocan 14 días al año · No lleva ninguno registrado desde su aniversario'
-                                            Button, 0x1052380e0, {{451.0, 237.5}, {617.5, 55.5}}, label: 'Vacaciones · Ana Solís, Del mar 19 ene al sáb 23 ene (4 días laborables) · Viaje familiar, Ver o rechazar'
-                                              Other, 0x105237010, {{451.0, 245.5}, {40.0, 40.0}}
-                                              StaticText, 0x1052365e0, {{503.0, 237.5}, {155.5, 19.5}}, label: 'Vacaciones · Ana Solís'
-                                              StaticText, 0x105236cc0, {{503.0, 258.0}, {367.5, 17.0}}, label: 'Del mar 19 ene al sáb 23 ene (4 días laborables) · Viaje familiar'
-                                              StaticText, 0x1052376c0, {{503.0, 276.0}, {86.5, 17.0}}, label: 'Ver o rechazar'
-                                          Button, 0x105236250, {{1076.5, 243.5}, {73.5, 44.0}}, identifier: 'te-toca-decidir', label: 'Aprobar Vacaciones · Ana Solís'
-                                          Button, 0x10523a850, {{451.0, 316.0}, {622.0, 40.0}}, identifier: 'te-toca-decidir', label: 'Sin checada de entrada. Marco Ruiz · 22 dic'
-                                            Button, 0x10523b290, {{451.0, 316.0}, {622.0, 40.0}}, label: 'Sin checada de entrada, Marco Ruiz · 22 dic'
-                                              Other, 0x105239740, {{451.0, 316.0}, {40.0, 40.0}}
-                                              StaticText, 0x105239e30, {{503.0, 317.2}, {163.0, 19.5}}, label: 'Sin checada de entrada'
-                                              StaticText, 0x10523a180, {{503.0, 337.8}, {110.5, 17.0}}, label: 'Marco Ruiz · 22 dic'
-                                          Button, 0x105239070, {{1081.0, 314.0}, {69.0, 44.0}}, identifier: 'te-toca-decidir', label: 'Revisar Sin checada de entrada'
-                                          Other, 0x10523a500, {{437.0, 386.0}, {727.0, 136.0}}, identifier: 'inicio-accesos'
-                                            StaticText, 0x105235070, {{441.0, 395.5}, {143.0, 25.0}}, label: 'Accesos rápidos'
-                                            Button, 0x1052393f0, {{1115.5, 386.0}, {44.5, 44.0}}, label: 'Editar'
-                                            Button, 0x105246bc0, {{437.0, 438.0}, {176.0, 84.0}}, identifier: 'inicio-acceso-revisar-nomina', label: 'Revisar nómina'
-                                              Other, 0x105246f50, {{510.0, 446.0}, {30.0, 30.0}}
-                                              StaticText, 0x1052472f0, {{437.0, 438.0}, {176.0, 84.0}}, label: 'Revisar nómina'
-                                            Button, 0x105247670, {{621.0, 438.0}, {175.5, 84.0}}, identifier: 'inicio-acceso-ver-personal', label: 'Ver al personal'
-                                              Other, 0x105487810, {{694.0, 446.0}, {30.0, 30.0}}
-                                              StaticText, 0x105247a10, {{621.0, 438.0}, {175.5, 84.0}}, label: 'Ver al personal'
-                                            Button, 0x105247d70, {{804.5, 438.0}, {176.0, 84.0}}, identifier: 'inicio-acceso-pedir-herramienta', label: 'Pedir herramienta'
-                                              Other, 0x1052480f0, {{877.5, 446.0}, {30.0, 30.0}}
-                                              StaticText, 0x105248470, {{804.5, 438.0}, {176.0, 84.0}}, label: 'Pedir herramienta'
-                                          Other, 0x105487930, {{437.0, 552.0}, {729.0, 260.0}}, identifier: 'inicio-mapa-equipo'
-                                            StaticText, 0x1052487e0, {{441.0, 559.5}, {181.5, 25.0}}, label: 'Tu equipo en el mapa'
-                                            Button, 0x105248b80, {{1086.5, 552.0}, {79.5, 44.0}}, identifier: 'inicio-mapa-equipo-ver', label: 'Ver a todos'
-                                            Button, 0x105248f00, {{437.0, 598.0}, {727.0, 214.0}}, identifier: 'inicio-director-mapa-equipo', label: 'Mapa del equipo: 10 en jornada'
-                                              Button, 0x105249260, {{437.0, 598.0}, {727.0, 214.0}}, label: '10 en jornada · todos, 10, sin atrasos'
-                                                Other, 0x105487a50, {{437.0, 598.0}, {727.0, 178.0}}
-                                                  Other, 0x1052495b0, {{437.0, 598.0}, {727.0, 178.0}}
-                                                    Map, 0x10524a0c0, {{437.0, 598.0}, {727.0, 178.0}}
-                                                      Other, 0x10524a410, {{871.3, 584.1}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'NH Hotels'
-                                                      Other, 0x10524a780, {{986.0, 608.9}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'Starbucks, Cafetería'
-                                                      Other, 0x10524aac0, {{954.6, 642.6}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'Catedral de Puebla'
-                                                      Other, 0x10524ae10, {{785.5, 672.0}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'Marcador en el mapa'
-                                                      Other, 0x10558d6a0, {{945.0, 684.3}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'Museo Amparo'
-                                                      Other, 0x10558d7c0, {{957.1, 735.8}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'Arena Puebla'
-                                                    Other, 0x10558d8e0, {{437.0, 598.0}, {727.0, 178.0}}, identifier: 'AnnotationContainer'
-                                                      Other, 0x10558da00, {{783.5, 670.0}, {34.0, 34.0}}, label: 'Marcador en el mapa'
-                                                        Other, 0x10558db20, {{783.5, 670.0}, {34.0, 34.0}}
-                                                          Other, 0x10558dc40, {{783.5, 670.0}, {34.0, 34.0}}
-                                                            StaticText, 0x10558dd60, {{792.0, 677.8}, {17.0, 18.5}}, label: '10'
-                                                  Link, 0x10558de80, {{517.3, 755.3}, {53.3, 10.7}}, label: 'Aviso legal'
-                                                StaticText, 0x10558dfa0, {{471.0, 614.0}, {117.5, 16.0}}, label: '10 en jornada · todos'
-                                                Image, 0x10558e0c0, {{1124.0, 608.0}, {30.0, 30.0}}, identifier: 'arrow.up.left.and.arrow.down.right', label: 'Ver En Pantalla Completa'
-                                                StaticText, 0x10558e1e0, {{465.0, 786.0}, {14.5, 16.0}}, label: '10'
-                                                StaticText, 0x10558e300, {{485.5, 786.0}, {60.0, 16.0}}, label: 'sin atrasos'
-                                        Other, 0x10558e420, {{1147.0, 101.5}, {30.0, 700.5}}, label: 'Barra de desplazamiento vertical, 2 páginas', value: 0%
-                                          Other, 0x10558e540, {{1174.0, 310.5}, {3.0, 488.5}}
-                                        Other, 0x10558e660, {{1147.0, 101.5}, {30.0, 700.5}}, label: 'Barra de desplazamiento vertical, 2 páginas', value: 0%
-                                          Other, 0x10558e780, {{1174.0, 310.5}, {3.0, 488.5}}
-                                      Other, 0x10558e8a0, {{421.0, 96.0}, {759.0, 724.0}}
-                                      Other, 0x10558e9c0, {{421.0, 96.0}, {759.0, 10.0}}
+ →Application, 0x106840140, pid: 6648, label: 'NEXARA'
+    Window (Main), 0x106837240, {{0.0, 0.0}, {1180.0, 820.0}}
+      Other, 0x106885870, {{0.0, 0.0}, {1180.0, 820.0}}
+        Other, 0x106888910, {{0.0, 0.0}, {1180.0, 820.0}}
+          Other, 0x1068408c0, {{0.0, 0.0}, {1180.0, 820.0}}
+            Other, 0x10683e000, {{0.0, 0.0}, {1180.0, 820.0}}
+              Other, 0x106888eb0, {{0.0, 0.0}, {1180.0, 820.0}}
+                Other, 0x106888a30, {{0.0, 0.0}, {1180.0, 96.0}}
+                  Button, 0x106888b50, {{16.0, 42.0}, {125.0, 44.0}}, identifier: 'escritorio-logo', label: 'NEXARA, ir a Inicio'
+                    Image, 0x106888c70, {{25.0, 51.0}, {26.0, 26.0}}, label: 'LogoNexara'
+                    StaticText, 0x106888d90, {{64.0, 53.5}, {71.0, 21.0}}, label: 'NEXARA'
+                  Button, 0x1069421a0, {{488.0, 42.0}, {460.0, 44.0}}, identifier: 'escritorio-buscar', label: 'Buscar módulo, cliente, folio o persona'
+                    Image, 0x106912fb0, {{504.0, 56.5}, {15.5, 15.5}}, identifier: 'magnifyingglass', label: 'Buscar'
+                    StaticText, 0x10693f4f0, {{531.5, 55.5}, {237.0, 17.0}}, label: 'Buscar módulo, cliente, folio o persona…'
+                  Other, 0x1069296f0, {{956.0, 64.0}, {0.0, 0.0}}
+                  Button, 0x106937360, {{964.0, 42.0}, {44.0, 44.0}}, identifier: 'escritorio-chat', label: 'Nexi y tus chats'
+                    Other, 0x10693a690, {{964.0, 42.0}, {44.0, 44.0}}
+                  Button, 0x10693b3a0, {{1016.0, 42.0}, {44.0, 44.0}}, identifier: 'escritorio-tema', label: 'Cambiar a tema oscuro'
+                  Button, 0x10693e730, {{1068.0, 42.0}, {44.0, 44.0}}, identifier: 'bell-button', label: 'Notificaciones, 2 sin leer'
+                    Image, 0x10693ccb0, {{1068.0, 42.0}, {44.0, 44.0}}, identifier: 'bell', label: 'Notificaciones'
+                    StaticText, 0x10693b7c0, {{1092.0, 46.0}, {18.0, 18.0}}, label: '2'
+                  Button, 0x106941750, {{1120.0, 42.0}, {44.0, 44.0}}, identifier: 'escritorio-perfil', label: 'Mi perfil'
+                    StaticText, 0x106941b70, {{1133.0, 56.2}, {18.0, 15.5}}, label: 'RM'
+                    Image, 0x10695f710, {{1123.0, 45.0}, {38.0, 38.0}}
+                Other, 0x10695c110, {{0.0, 96.0}, {1180.0, 724.0}}
+                  Other, 0x10695c230, {{0.0, 96.0}, {1180.0, 724.0}}
+                  Other, 0x10695c350, {{0.0, 96.0}, {1180.0, 724.0}}
+                    Other, 0x10695c470, {{0.0, 96.0}, {1180.0, 724.0}}
+                      Other, 0x10695c590, {{0.0, 96.0}, {1180.0, 724.0}}
+                        Other, 0x10695c6b0, {{0.0, 96.0}, {1180.0, 724.0}}
+                          Other, 0x10695c7d0, {{0.0, 96.0}, {1180.0, 724.0}}
+                            Other, 0x10695c8f0, {{0.0, 96.0}, {1180.0, 699.0}}
+                            Other, 0x10695ca10, {{0.0, 96.0}, {1180.0, 724.0}}, identifier: 'inicio-escritorio'
+                              Other, 0x10695cb30, {{0.0, 96.0}, {1180.0, 724.0}}
+                                Other, 0x10695cc50, {{0.0, 96.0}, {1180.0, 724.0}}
+                                  Other, 0x10695cd70, {{0.0, 96.0}, {1180.0, 724.0}}
+                                    Other, 0x10695ce90, {{0.0, 96.0}, {1180.0, 724.0}}
+                                      Other, 0x10695cfb0, {{0.0, 96.0}, {1180.0, 724.0}}
+                                      ScrollView, 0x10695d0d0, {{0.0, 96.0}, {420.0, 724.0}}
+                                        Other, 0x10695d1f0, {{0.0, 96.0}, {420.0, 717.5}}
+                                          StaticText, 0x10695d310, {{24.0, 120.0}, {154.5, 17.0}}, label: 'Miércoles 30 de diciembre'
+                                          StaticText, 0x10695d430, {{24.0, 139.0}, {229.5, 36.5}}, label: 'Buenos días, Rosa'
+                                          Button, 0x10695d550, {{24.0, 189.5}, {175.5, 44.0}}, identifier: 'escritorio-chip-asistencia', label: '10 / 10 con entrada'
+                                            Image, 0x10695d670, {{39.5, 204.0}, {15.5, 15.5}}, identifier: 'clock', label: 'Reloj'
+                                            StaticText, 0x10695d790, {{64.5, 203.0}, {43.5, 17.0}}, label: '10 / 10'
+                                            StaticText, 0x10695d8b0, {{116.0, 203.0}, {69.5, 17.0}}, label: 'con entrada'
+                                          StaticText, 0x10695d9d0, {{24.0, 257.5}, {67.0, 22.5}}, label: 'Módulos'
+                                          Button, 0x10695daf0, {{24.0, 304.0}, {116.0, 132.5}}, identifier: 'escritorio-actividades', label: 'Actividades'
+                                            Other, 0x10695dc10, {{54.0, 312.0}, {56.0, 56.0}}
+                                            StaticText, 0x10695dd30, {{46.5, 378.0}, {71.0, 17.0}}, label: 'Actividades'
+                                            StaticText, 0x10695de50, {{52.5, 397.0}, {59.0, 31.5}}, label: 'Qué hace cada quien'
+                                          Button, 0x10695df70, {{152.0, 304.0}, {116.0, 117.0}}, identifier: 'escritorio-asistencia', label: 'Asistencia'
+                                            Other, 0x10695e090, {{182.0, 312.0}, {56.0, 56.0}}
+                                            StaticText, 0x10695e1b0, {{178.8, 378.0}, {62.5, 17.0}}, label: 'Asistencia'
+                                            StaticText, 0x10695e2d0, {{161.2, 397.0}, {97.5, 16.0}}, label: 'Entradas y salidas'
+                                          Button, 0x10695e3f0, {{280.0, 304.0}, {116.0, 132.5}}, identifier: 'escritorio-erp-aprobaciones', label: 'Aprobaciones'
+                                            Other, 0x10695e510, {{310.0, 312.0}, {56.0, 56.0}}
+                                            StaticText, 0x10695e630, {{296.5, 378.0}, {83.0, 17.0}}, label: 'Aprobaciones'
+                                            StaticText, 0x10695e750, {{306.2, 397.0}, {63.5, 31.5}}, label: 'Lo que te toca decidir'
+                                          Button, 0x10695e870, {{24.0, 456.5}, {116.0, 117.0}}, identifier: 'escritorio-supervision', label: 'Supervisión'
+                                            Other, 0x10695e990, {{54.0, 464.5}, {56.0, 56.0}}
+                                            StaticText, 0x10695eab0, {{46.2, 530.5}, {71.5, 17.0}}, label: 'Supervisión'
+                                            StaticText, 0x10695ebd0, {{29.2, 549.5}, {105.5, 16.0}}, label: 'Plan y cierre del día'
+                                          Button, 0x10695ecf0, {{152.0, 456.5}, {116.0, 132.5}}, identifier: 'escritorio-kpis-equipo', label: 'Desempeño'
+                                            Other, 0x10695ee10, {{182.0, 464.5}, {56.0, 56.0}}
+                                            StaticText, 0x10695ef30, {{174.0, 530.5}, {72.0, 17.0}}, label: 'Desempeño'
+                                            StaticText, 0x10695f050, {{174.2, 549.5}, {71.5, 31.5}}, label: 'Rendimiento por rango'
+                                          Button, 0x10695f170, {{280.0, 456.5}, {116.0, 132.5}}, identifier: 'escritorio-erp-herramientas', label: 'Herramientas'
+                                            Other, 0x10695f290, {{310.0, 464.5}, {56.0, 56.0}}
+                                            StaticText, 0x10695f3b0, {{296.5, 530.5}, {83.0, 17.0}}, label: 'Herramientas'
+                                            StaticText, 0x10695fb30, {{292.5, 549.5}, {91.0, 31.5}}, label: 'Lo que traes y lo que hay'
+                                          Button, 0x10695fc50, {{24.0, 609.0}, {116.0, 132.5}}, identifier: 'escritorio-reuniones', label: 'Reuniones'
+                                            Other, 0x10695fd70, {{54.0, 617.0}, {56.0, 56.0}}
+                                            StaticText, 0x10695fe90, {{50.2, 683.0}, {63.5, 17.0}}, label: 'Reuniones'
+                                            StaticText, 0x10695ffb0, {{49.5, 702.0}, {65.0, 31.5}}, label: 'Internas y con clientes'
+                                          Button, 0x1069600d0, {{152.0, 609.0}, {116.0, 117.0}}, identifier: 'escritorio-erp-pagos-empleados', label: 'Nómina'
+                                            Other, 0x1069601f0, {{182.0, 617.0}, {56.0, 56.0}}
+                                            StaticText, 0x106960310, {{186.5, 683.0}, {47.0, 17.0}}, label: 'Nómina'
+                                            StaticText, 0x106960430, {{162.5, 702.0}, {95.0, 16.0}}, label: 'Pagos al personal'
+                                          Button, 0x106960550, {{280.0, 609.0}, {116.0, 117.0}}, identifier: 'escritorio-users', label: 'Usuarios'
+                                            Other, 0x106888fd0, {{310.0, 617.0}, {56.0, 56.0}}
+                                            StaticText, 0x1068890f0, {{311.5, 683.0}, {53.0, 17.0}}, label: 'Usuarios'
+                                            StaticText, 0x106889210, {{286.8, 702.0}, {102.5, 16.0}}, label: 'Perfiles y permisos'
+                                        Other, 0x106889330, {{387.0, 96.0}, {30.0, 724.0}}, label: 'Barra de desplazamiento vertical, 2 páginas', value: 0%
+                                          Other, 0x106889450, {{414.0, 124.5}, {3.0, 692.5}}
+                                        Other, 0x106889570, {{387.0, 96.0}, {30.0, 724.0}}, label: 'Barra de desplazamiento vertical, 2 páginas', value: 0%
+                                          Other, 0x106889690, {{414.0, 124.5}, {3.0, 692.5}}
+                                      Other, 0x1068897b0, {{421.0, 96.0}, {759.0, 724.0}}
+                                      ScrollView, 0x1068898d0, {{421.0, 96.0}, {759.0, 724.0}}
+                                        Other, 0x1068899f0, {{421.0, 96.0}, {759.0, 758.0}}
+                                          StaticText, 0x106889b10, {{441.0, 118.0}, {124.5, 25.0}}, identifier: 'te-toca-decidir', label: 'Te toca decidir'
+                                          Button, 0x106889c30, {{451.0, 161.0}, {617.5, 55.5}}, identifier: 'te-toca-decidir', label: 'Permiso · Pablo Nieto. lun 11 ene de 16:00 a 18:00 · Cita médica · Nadie más de su equipo falta'
+                                            Button, 0x106889d50, {{451.0, 161.0}, {617.5, 55.5}}, label: 'Permiso · Pablo Nieto, lun 11 ene de 16:00 a 18:00 · Cita médica, Ver o rechazar'
+                                              Other, 0x106889e70, {{451.0, 169.0}, {40.0, 40.0}}
+                                              StaticText, 0x106889f90, {{503.0, 161.0}, {150.0, 19.5}}, label: 'Permiso · Pablo Nieto'
+                                              StaticText, 0x10688a0b0, {{503.0, 181.5}, {245.0, 17.0}}, label: 'lun 11 ene de 16:00 a 18:00 · Cita médica'
+                                              StaticText, 0x10688a1d0, {{503.0, 199.5}, {86.5, 17.0}}, label: 'Ver o rechazar'
+                                          Button, 0x105456270, {{1076.5, 167.0}, {73.5, 44.0}}, identifier: 'te-toca-decidir', label: 'Aprobar Permiso · Pablo Nieto'
+                                          Button, 0x105454ac0, {{451.0, 237.5}, {617.5, 55.5}}, identifier: 'te-toca-decidir', label: 'Vacaciones · Ana Solís. Del mar 19 ene al sáb 23 ene (4 días laborables) · Viaje familiar · Nadie más de su equipo falta · Por ley le tocan 14 días al año · No lleva ninguno registrado desde su aniversario'
+                                            Button, 0x105457060, {{451.0, 237.5}, {617.5, 55.5}}, label: 'Vacaciones · Ana Solís, Del mar 19 ene al sáb 23 ene (4 días laborables) · Viaje familiar, Ver o rechazar'
+                                              Other, 0x1054554f0, {{451.0, 245.5}, {40.0, 40.0}}
+                                              StaticText, 0x105455bb0, {{503.0, 237.5}, {155.5, 19.5}}, label: 'Vacaciones · Ana Solís'
+                                              StaticText, 0x105454e10, {{503.0, 258.0}, {367.5, 17.0}}, label: 'Del mar 19 ene al sáb 23 ene (4 días laborables) · Viaje familiar'
+                                              StaticText, 0x105456980, {{503.0, 276.0}, {86.5, 17.0}}, label: 'Ver o rechazar'
+                                          Button, 0x105454740, {{1076.5, 243.5}, {73.5, 44.0}}, identifier: 'te-toca-decidir', label: 'Aprobar Vacaciones · Ana Solís'
+                                          Button, 0x105455f20, {{451.0, 316.0}, {622.0, 40.0}}, identifier: 'te-toca-decidir', label: 'Sin checada de entrada. Marco Ruiz · 22 dic'
+                                            Button, 0x106960670, {{451.0, 316.0}, {622.0, 40.0}}, label: 'Sin checada de entrada, Marco Ruiz · 22 dic'
+                                              Other, 0x106960790, {{451.0, 316.0}, {40.0, 40.0}}
+                                              StaticText, 0x1069608b0, {{503.0, 317.2}, {163.0, 19.5}}, label: 'Sin checada de entrada'
+                                              StaticText, 0x1069609d0, {{503.0, 337.8}, {110.5, 17.0}}, label: 'Marco Ruiz · 22 dic'
+                                          Button, 0x106960af0, {{1081.0, 314.0}, {69.0, 44.0}}, identifier: 'te-toca-decidir', label: 'Revisar Sin checada de entrada'
+                                          Other, 0x106960c10, {{437.0, 386.0}, {727.0, 136.0}}, identifier: 'inicio-accesos'
+                                            StaticText, 0x106960d30, {{441.0, 395.5}, {143.0, 25.0}}, label: 'Accesos rápidos'
+                                            Button, 0x106960e50, {{1115.5, 386.0}, {44.5, 44.0}}, label: 'Editar'
+                                            Button, 0x105457790, {{437.0, 438.0}, {176.0, 84.0}}, identifier: 'inicio-acceso-revisar-nomina', label: 'Revisar nómina'
+                                              Other, 0x10544c140, {{510.0, 446.0}, {30.0, 30.0}}
+                                              StaticText, 0x105455850, {{437.0, 438.0}, {176.0, 84.0}}, label: 'Revisar nómina'
+                                            Button, 0x105455180, {{621.0, 438.0}, {175.5, 84.0}}, identifier: 'inicio-acceso-ver-personal', label: 'Ver al personal'
+                                              Other, 0x1054573f0, {{694.0, 446.0}, {30.0, 30.0}}
+                                              StaticText, 0x1054565e0, {{621.0, 438.0}, {175.5, 84.0}}, label: 'Ver al personal'
+                                            Button, 0x105456ce0, {{804.5, 438.0}, {176.0, 84.0}}, identifier: 'inicio-acceso-pedir-herramienta', label: 'Pedir herramienta'
+                                              Other, 0x105457b10, {{877.5, 446.0}, {30.0, 30.0}}
+                                              StaticText, 0x105457eb0, {{804.5, 438.0}, {176.0, 84.0}}, label: 'Pedir herramienta'
+                                          Other, 0x105458210, {{437.0, 552.0}, {729.0, 260.0}}, identifier: 'inicio-mapa-equipo'
+                                            StaticText, 0x105458590, {{441.0, 559.5}, {181.5, 25.0}}, label: 'Tu equipo en el mapa'
+                                            Button, 0x105458910, {{1086.5, 552.0}, {79.5, 44.0}}, identifier: 'inicio-mapa-equipo-ver', label: 'Ver a todos'
+                                            Button, 0x105458c80, {{437.0, 598.0}, {727.0, 214.0}}, identifier: 'inicio-director-mapa-equipo', label: 'Mapa del equipo: 10 en jornada'
+                                              Button, 0x105459020, {{437.0, 598.0}, {727.0, 214.0}}, label: '10 en jornada · todos, 10, sin atrasos'
+                                                Other, 0x1054593a0, {{437.0, 598.0}, {727.0, 178.0}}
+                                                  Other, 0x105459700, {{437.0, 598.0}, {727.0, 178.0}}
+                                                    Map, 0x105459a50, {{437.0, 598.0}, {727.0, 178.0}}
+                                                      Other, 0x10545a560, {{871.3, 584.1}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'NH Hotels'
+                                                      Other, 0x10545a8b0, {{986.0, 608.9}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'Starbucks, Cafetería'
+                                                      Other, 0x106960f70, {{954.6, 642.6}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'Catedral de Puebla'
+                                                      Other, 0x106961090, {{785.5, 672.0}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'Marcador en el mapa'
+                                                      Other, 0x1069611b0, {{945.0, 684.3}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'Museo Amparo'
+                                                      Other, 0x1069612d0, {{957.1, 735.8}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'Arena Puebla'
+                                                    Other, 0x10545ac20, {{437.0, 598.0}, {727.0, 178.0}}, identifier: 'AnnotationContainer'
+                                                      Other, 0x1069613f0, {{783.5, 670.0}, {34.0, 34.0}}, label: 'Marcador en el mapa'
+                                                        Other, 0x106961510, {{783.5, 670.0}, {34.0, 34.0}}
+                                                          Other, 0x106961630, {{783.5, 670.0}, {34.0, 34.0}}
+                                                            StaticText, 0x106961750, {{792.0, 677.8}, {17.0, 18.5}}, label: '10'
+                                                  Link, 0x106961870, {{517.3, 755.3}, {53.3, 10.7}}, label: 'Aviso legal'
+                                                StaticText, 0x10688a2f0, {{471.0, 614.0}, {117.5, 16.0}}, label: '10 en jornada · todos'
+                                                Image, 0x10688a410, {{1124.0, 608.0}, {30.0, 30.0}}, identifier: 'arrow.up.left.and.arrow.down.right', label: 'Ver En Pantalla Completa'
+                                                StaticText, 0x10688a530, {{465.0, 786.0}, {14.5, 16.0}}, label: '10'
+                                                StaticText, 0x10688a6d0, {{485.5, 786.0}, {60.0, 16.0}}, label: 'sin atrasos'
+                                        Other, 0x10688a7f0, {{1147.0, 101.5}, {30.0, 700.5}}, label: 'Barra de desplazamiento vertical, 2 páginas', value: 0%
+                                          Other, 0x10688a910, {{1174.0, 310.5}, {3.0, 488.5}}
+                                        Other, 0x106961990, {{1147.0, 101.5}, {30.0, 700.5}}, label: 'Barra de desplazamiento vertical, 2 páginas', value: 0%
+                                          Other, 0x10545af60, {{1174.0, 310.5}, {3.0, 488.5}}
+                                      Other, 0x106961ab0, {{421.0, 96.0}, {759.0, 724.0}}
+                                      Other, 0x106961bd0, {{421.0, 96.0}, {759.0, 10.0}}
 Path to element:
- →Application, 0x1052464e0, pid: 1422, label: 'NEXARA'
+ →Application, 0x106840140, pid: 6648, label: 'NEXARA'
 Query chain:
  →Find: Target Application 'mx.nexara.mobile.NexaraApp'
   Output: {
-    Application, 0x11660f3f0, pid: 1422, label: 'NEXARA'
+    Application, 0x10545b620, pid: 6648, label: 'NEXARA'
   }
 )

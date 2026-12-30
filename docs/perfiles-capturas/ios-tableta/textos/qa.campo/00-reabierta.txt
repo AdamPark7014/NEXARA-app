@@ -19,6 +19,7 @@ Asistencia
 Entradas y salidas
 Servicios
 Servicios
+Tickets de clientes
 Desempeño
 Desempeño
 Rendimiento por rango
@@ -34,17 +35,16 @@ Internas y con clientes
 Viáticos
 Viáticos
 Dinero para salir
-Ahora · En curso, Configurar el grabador, Colegio Montebello, llevas 1 minuto, Evidencia 0 de 4, En tiempo
-Ahora · 1 min · en tiempo, Configurar el grabador, Colegio Montebello · entrega hoy 08:38
-Ahora · 1 min · en tiempo
+Ahora · Por iniciar, Configurar el grabador, Colegio Montebello, Evidencia 0 de 4, En tiempo
+Por empezar · en tiempo, Configurar el grabador, Colegio Montebello · entrega hoy 12:42
+Por empezar · en tiempo
 Configurar el grabador
-Colegio Montebello · entrega hoy 08:38
+Colegio Montebello · entrega hoy 12:42
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
-Tomar foto de entrada
-Tomar foto de entrada
-Pausar
-Pausar
+Iniciar
+Iniciar
+Cómo llegar a Colegio Montebello
 Accesos rápidos
 Editar
 Pedir herramienta
@@ -59,9 +59,9 @@ Tu día
 Tu meta de hoy
 1 de 2 actividades hechas
 50 %
-En jornada desde 05:38
+En jornada desde 09:42
 GPS activo
-6 min
+5 min
 hoy
 Comida
 Comida
@@ -72,3 +72,6 @@ Sin lugar aún
 Semana
 Mes
 Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
+Mis pendientes
+Anotar
+Anotar

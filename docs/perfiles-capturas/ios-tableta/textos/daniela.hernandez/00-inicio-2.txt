@@ -94,10 +94,10 @@ Facturación
 Facturación
 Emitidas y por emitir
 Ahora · Por iniciar, Cotizar accesos del Colegio Montebello, Evidencia 0 de 4, En tiempo
-Por empezar · en tiempo, Cotizar accesos del Colegio Montebello, Entrega hoy 08:30
+Por empezar · en tiempo, Cotizar accesos del Colegio Montebello, Entrega hoy 12:00
 Por empezar · en tiempo
 Cotizar accesos del Colegio Montebello
-Entrega hoy 08:30
+Entrega hoy 12:00
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
@@ -116,9 +116,9 @@ Tu día
 Tu meta de hoy
 0 de 2 actividades hechas
 0 %
-En jornada desde 05:30
+En jornada desde 09:00
 GPS activo
-41 min
+37 min
 hoy
 Comida
 Comida

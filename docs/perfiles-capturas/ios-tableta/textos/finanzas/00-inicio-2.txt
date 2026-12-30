@@ -94,10 +94,10 @@ Reuniones
 Reuniones
 Internas y con clientes
 Ahora · Por iniciar, Conciliar gastos de la semana, Evidencia 0 de 4, En tiempo
-Por empezar · en tiempo, Conciliar gastos de la semana, Entrega hoy 08:18
+Por empezar · en tiempo, Conciliar gastos de la semana, Entrega hoy 11:49
 Por empezar · en tiempo
 Conciliar gastos de la semana
-Entrega hoy 08:18
+Entrega hoy 11:49
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
@@ -123,9 +123,9 @@ Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 05:18
+En jornada desde 08:49
 GPS activo
-26 min
+25 min
 hoy
 Comida
 Comida

@@ -1,18 +1,18 @@
 Asa de la hoja
 Pedir vehículo
 Cancelar
-Vehículo: Nissan NP300 blanca · TRB-41-08 · apartado desde hoy, 05:36 hasta hoy, 09:30
-Nissan NP300 blanca · TRB-41-08 · apartado desde hoy, 05:36 hasta hoy, 09:30
+Vehículo: Nissan NP300 blanca · TRB-41-08 · apartado hoy, de 09:06 a 13:00
+Nissan NP300 blanca · TRB-41-08 · apartado hoy, de 09:06 a 13:00
 Actividad
 Elige la actividad
 Elige la actividad
-Sale: 30 dic, 06:30
-30 dic, 06:30
+Sale: 30 dic, 10:00
+30 dic, 10:00
 Sale
 Regresa: 30 dic, 18:00
 30 dic, 18:00
 Regresa
-Nissan NP300 blanca está apartado desde hoy, 05:36 hasta hoy, 09:30. Mueve las fechas o elige otro.
-Salir hoy, 09:35
+Nissan NP300 blanca está apartado hoy, de 09:06 a 13:00. Mueve las fechas o elige otro.
+Salir hoy, 13:05
 Elige la actividad.
 Enviar solicitud

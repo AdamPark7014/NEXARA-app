@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 5 sin leer
-5
+Notificaciones, 16 sin leer
+16
 Mi perfil
 AV
 Módulos
@@ -20,61 +20,50 @@ Capturar sueldos en Usuarios, Sin sueldo no se puede pagar: va en la ficha de ca
 Capturar sueldos en Usuarios
 Sin sueldo no se puede pagar: va en la ficha de cada quien
 Sin sueldo capturado
-Ana Solís, 3 de 3 días, —
+Ana Solís, 3 de 3 días
 AS
 Ana Solís
 3 de 3 días
-—
-Carmen Ibarra, 2 de 2 días, —
+Carmen Ibarra, 2 de 2 días
 CI
 Carmen Ibarra
 2 de 2 días
-—
-Diego Santillán, 3 de 3 días, —
+Diego Santillán, 3 de 3 días
 DS
 Diego Santillán
 3 de 3 días
-—
-Elena Castro, 3 de 3 días, —
+Elena Castro, 3 de 3 días
 EC
 Elena Castro
 3 de 3 días
-—
-Fernando Lara, 3 días trabajados, —
+Fernando Lara, 3 días trabajados
 FL
 Fernando Lara
 3 días trabajados
-—
-Hugo Paredes, 3 de 3 días, —
+Hugo Paredes, 3 de 3 días
 HP
 Hugo Paredes
 3 de 3 días
-—
-Irene Montes, 3 de 3 días, —
+Irene Montes, 3 de 3 días
 IM
 Irene Montes
 3 de 3 días
-—
-Jorge Luna, 3 días trabajados, —
+Jorge Luna, 3 días trabajados
 JL
 Jorge Luna
 3 días trabajados
-—
-Marco Ruiz, 3 de 3 días, —
+Marco Ruiz, 3 de 3 días
 MR
 Marco Ruiz
 3 de 3 días
-—
-Pablo Nieto, 3 de 3 días, —
+Pablo Nieto, 3 de 3 días
 PN
 Pablo Nieto
 3 de 3 días
-—
-Sofía Vega, 3 de 3 días, —
+Sofía Vega, 3 de 3 días
 SV
 Sofía Vega
 3 de 3 días
-—
 Pagar
 Semana
 Lista de pagos
@@ -82,7 +71,7 @@ Ana Solís
 Cancelar
 28 dic 2026 – 3 ene 2027
 No tiene sueldo semanal capturado.
-Tiene 56 min extra sin aprobar. Si no se aprueban antes de pagar, no entran.
+Tiene 55 min extra sin aprobar. Si no se aprueban antes de pagar, no entran.
 Aprobar horas extra
 Conceptos
 Sueldo del periodo, 7 días · 16 h 36 min de 16 h esperadas · 5 días por adelantado, $0.00

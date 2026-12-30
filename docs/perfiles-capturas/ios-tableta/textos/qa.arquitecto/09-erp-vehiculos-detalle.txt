@@ -1,18 +1,18 @@
 Asa de la hoja
 Pedir vehículo
 Cancelar
-Vehículo: Nissan NP300 blanca · TRB-41-08 · apartado desde hoy, 05:24 hasta hoy, 09:18
-Nissan NP300 blanca · TRB-41-08 · apartado desde hoy, 05:24 hasta hoy, 09:18
+Vehículo: Nissan NP300 blanca · TRB-41-08 · apartado hoy, de 08:55 a 12:49
+Nissan NP300 blanca · TRB-41-08 · apartado hoy, de 08:55 a 12:49
 Actividad
 Levantamiento del Plantel Norte, Colegio Montebello · mié 30 dic · AN-0006
 Levantamiento del Plantel Norte
 Colegio Montebello · mié 30 dic · AN-0006
-Sale: 30 dic, 06:30
-30 dic, 06:30
+Sale: 30 dic, 10:00
+30 dic, 10:00
 Sale
 Regresa: 30 dic, 18:00
 30 dic, 18:00
 Regresa
-Nissan NP300 blanca está apartado desde hoy, 05:24 hasta hoy, 09:18. Mueve las fechas o elige otro.
-Salir hoy, 09:20
+Nissan NP300 blanca está apartado hoy, de 08:55 a 12:49. Mueve las fechas o elige otro.
+Salir hoy, 12:50
 Enviar solicitud

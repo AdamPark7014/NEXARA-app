@@ -32,11 +32,11 @@ Falta comprobar o devolver, $260.00
 Falta comprobar o devolver
 $260.00
 Por persona
-Ana Solís, Falta $260.00, Pidió $260.00 · aprobado $260.00 · comprobó $0.00, 1 viático · 0 %
+Ana Solís, Falta $260.00, Pidió $260.00 · aprobado $260.00 · comprobó $0.00, 1 viático · 0 % comprobado
 Ana Solís
 Falta $260.00
 Pidió $260.00 · aprobado $260.00 · comprobó $0.00
-1 viático · 0 %
+1 viático · 0 % comprobado
 Míos
 Solicitudes
 Reporte

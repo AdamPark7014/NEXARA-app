@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 1 sin leer
-1
+Notificaciones, 2 sin leer
+2
 Mi perfil
 SV
 Módulos
@@ -18,12 +18,12 @@ Toyota Hilux gris, TPD-52-31
 Toyota Hilux gris
 TPD-52-31
 Pedidas, sin autorizar · 1
-Chevrolet Tornado, TSK-77-20, Otra persona la pidió: hoy, de 05:24 a 10:18 · sin autorizar, Estado: Ya la pidieron
+Chevrolet Tornado, TSK-77-20, Otra persona la pidió: hoy, de 08:55 a 13:49 · sin autorizar, Estado: Ya la pidieron
 Chevrolet Tornado
 TSK-77-20
-Otra persona la pidió: hoy, de 05:24 a 10:18 · sin autorizar
+Otra persona la pidió: hoy, de 08:55 a 13:49 · sin autorizar
 Ya la pidieron
 No disponibles · 1
-Nissan NP300 blanca, TRB-41-08 · apartado desde hoy, 05:24 hasta hoy, 09:18
+Nissan NP300 blanca, TRB-41-08 · apartado hoy, de 08:55 a 12:49
 Nissan NP300 blanca
-TRB-41-08 · apartado desde hoy, 05:24 hasta hoy, 09:18
+TRB-41-08 · apartado hoy, de 08:55 a 12:49

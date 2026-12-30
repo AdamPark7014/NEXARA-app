@@ -4,8 +4,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 6 sin leer
-6
+Notificaciones, 17 sin leer
+17
 Mi perfil
 AV
 Módulos
@@ -17,10 +17,10 @@ Papelería, Elena Castro · $850.00 · Papelería · Del 30 dic
 Papelería
 Elena Castro · $850.00 · Papelería · Del 30 dic
 Préstamos de vehículo · 1
-Chevrolet Tornado · TSK-77-20. La hora de salida que pide ya pasó. Pablo Nieto · 30 dic 05:24 a 10:18 · Configurar el grabador · Llevar cámaras y escalera · Libre en esas fechas
-Chevrolet Tornado · TSK-77-20, Pablo Nieto · 30 dic 05:24 a 10:18 · Configurar el grabador · Llevar cámaras y escalera · Libre en esas fechas, La hora de salida que pide ya pasó
+Chevrolet Tornado · TSK-77-20. La hora de salida que pide ya pasó. Pablo Nieto · 30 dic 08:55 a 13:49 · Configurar el grabador · Llevar cámaras y escalera · Libre en esas fechas
+Chevrolet Tornado · TSK-77-20, Pablo Nieto · 30 dic 08:55 a 13:49 · Configurar el grabador · Llevar cámaras y escalera · Libre en esas fechas, La hora de salida que pide ya pasó
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 30 dic 05:24 a 10:18 · Configurar el grabador · Llevar cámaras y escalera · Libre en esas fechas
+Pablo Nieto · 30 dic 08:55 a 13:49 · Configurar el grabador · Llevar cámaras y escalera · Libre en esas fechas
 La hora de salida que pide ya pasó
 Herramienta por aprobar · 1
 Escalera de tijera. Pablo Nieto · 30 dic · Cámaras Plantel Norte · Fijar las cámaras del acceso
@@ -45,10 +45,10 @@ Pablo Nieto · Hay de todo en almacén · Cámaras Plantel Norte · Para el acce
 Evidencias que revisa otro jefe
 Las aprueba su jefe. Si no está, puedes hacerlo tú.
 Instalar 4 cámaras en el acceso, La aprueba Diego Santillán
-Pablo Nieto · enviada hace 12 min
+Pablo Nieto · enviada hace 10 min
 Instalar 4 cámaras en el acceso
 La aprueba Diego Santillán
-Pablo Nieto · enviada hace 12 min
+Pablo Nieto · enviada hace 10 min
 Por decidir
 Por decidir
 Papelería

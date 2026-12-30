@@ -4,42 +4,23 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 1 sin leer
-1
+Notificaciones
 Mi perfil
 JL
 Miércoles 30 de diciembre
 Buenos días, Jorge
-Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
-Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1, en obra, 0, por cerrar, 0, en riesgo
+Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
+Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
 Proyectos
 Obra, instalaciones, CCTV, planeación, cronología y cierre
-1
-en obra
-0
-por cerrar
-0
-en riesgo
-Comercial, Clientes que solo piden suministro de equipo, 0 clientes finales, 0 ventas abiertas, 0 prospectos
-Comercial, Clientes que solo piden suministro de equipo, 0, clientes finales, 0, ventas abiertas, 0, prospectos
+Comercial, Clientes que solo piden suministro de equipo
+Comercial, Clientes que solo piden suministro de equipo
 Comercial
 Clientes que solo piden suministro de equipo
-0
-clientes finales
-0
-ventas abiertas
-0
-prospectos
-Operativo, Tareas internas, traslados y lo administrativo, 4 tareas, 0 traslados, 0 van tarde
-Operativo, Tareas internas, traslados y lo administrativo, 4, tareas, 0, traslados, 0, van tarde
+Operativo, Tareas internas, traslados y lo administrativo
+Operativo, Tareas internas, traslados y lo administrativo
 Operativo
 Tareas internas, traslados y lo administrativo
-4
-tareas
-0
-traslados
-0
-van tarde
 Módulos
 Actividades
 Actividades
@@ -77,11 +58,11 @@ Internas y con clientes
 Viáticos
 Viáticos
 Dinero para salir
-Ahora · En curso, Levantamiento del Plantel Norte, Colegio Montebello, llevas 1 minuto, Evidencia 0 de 4, En tiempo
-Ahora · 1 min · en tiempo, Levantamiento del Plantel Norte, Colegio Montebello · entrega hoy 08:18
-Ahora · 1 min · en tiempo
+Ahora · En curso, Levantamiento del Plantel Norte, Colegio Montebello, llevas 2 minutos, Evidencia 0 de 4, En tiempo
+Ahora · 2 min · en tiempo, Levantamiento del Plantel Norte, Colegio Montebello · entrega hoy 11:49
+Ahora · 2 min · en tiempo
 Levantamiento del Plantel Norte
-Colegio Montebello · entrega hoy 08:18
+Colegio Montebello · entrega hoy 11:49
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Tomar foto de entrada
@@ -90,28 +71,15 @@ Pausar
 Pausar
 Accesos rápidos
 Editar
+Pedir material
+Pedir material
 Pedir herramienta
 Pedir herramienta
 Pedir viático
 Pedir viático
 Pedir vehículo
 Pedir vehículo
-Cargar gasolina
-Cargar gasolina
 Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 05:18
-GPS activo
-46 min
-hoy
-Comida
-Comida
-Terminar jornada
-Tu lugar, Sin lugar aún
-Tu lugar
-Sin lugar aún
-Semana
-Mes
-Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.

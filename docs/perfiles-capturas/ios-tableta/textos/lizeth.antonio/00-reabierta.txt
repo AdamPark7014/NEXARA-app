@@ -25,13 +25,3 @@ Lo que te toca decidir
 Reuniones
 Reuniones
 Internas y con clientes
-Accesos rápidos
-Editar
-Revisar viáticos
-Revisar viáticos
-Ver vehículos
-Ver vehículos
-Pedir viático
-Pedir viático
-Pedir vehículo
-Pedir vehículo

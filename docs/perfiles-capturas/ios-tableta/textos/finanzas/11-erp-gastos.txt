@@ -57,6 +57,3 @@ Póliza
 JE-000002
 Comprobante
 Comprobante del gasto
-Quién cambió qué, Cambios, notas y lo que Nexara hace sola.
-Quién cambió qué
-Cambios, notas y lo que Nexara hace sola.

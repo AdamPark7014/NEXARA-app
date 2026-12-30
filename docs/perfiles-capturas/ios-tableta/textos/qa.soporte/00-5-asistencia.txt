@@ -18,9 +18,9 @@ Horarios
 Guardias
 Festivos
 Ver otro día
-En jornada, Desde las 05:18 · 1 h 0 min, Al terminar se guardan tu foto y el lugar
+En jornada, Desde las 08:49 · 1 h 2 min, Al terminar se guardan tu foto y el lugar
 En jornada
-Desde las 05:18 · 1 h 0 min
+Desde las 08:49 · 1 h 2 min
 Al terminar se guardan tu foto y el lugar
 Comida
 Comida
@@ -30,10 +30,10 @@ No puedo iniciar una actividad: dejar motivo
 Entrada
 Fuera de sitio · 8.4 km de Oficina
 Hoy
-Entrada, Registrada, 05:18
+Entrada, Registrada, 08:49
 Entrada
 Registrada
-05:18
+08:49
 Comida, Te toca de 15:00 a 16:00, —
 Comida
 Te toca de 15:00 a 16:00
@@ -61,7 +61,7 @@ Días con jornada, De 3 días que van, 3 de 3
 Días con jornada
 De 3 días que van
 3 de 3
-Entrada promedio, Tu hora media de llegada, 08:21
+Entrada promedio, Tu hora media de llegada, 09:32
 Entrada promedio
 Tu hora media de llegada
-08:21
+09:32

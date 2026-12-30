@@ -5,14 +5,82 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones
+Notificaciones, 12 sin leer
+12
 Mi perfil
 DS
 Actividades
 Actividades
 Asignar actividad
 Asignar
+Hoy, 1
 Hoy
-Elige una actividad, Aquí ves su detalle sin perder la lista.
-Elige una actividad
-Aquí ves su detalle sin perder la lista.
+1
+Mi equipo, 4
+Mi equipo
+4
+Traslados
+Ruta del día
+Hoy
+Revisar material de la semana
+Revisar material de la semana
+Asignarme una actividad, Eliges qué y cuándo
+Asignarme una actividad
+Eliges qué y cuándo
+Pedirle algo a un compañero, Si acepta, la actividad queda a su nombre
+Pedirle algo a un compañero
+Si acepta, la actividad queda a su nombre
+Anteriores, Lo que cerraste en los últimos 30 días
+Anteriores
+Lo que cerraste en los últimos 30 días
+Actividad
+Actividad
+Revisar material de la semana
+Por empezar
+Administrativa · Folio AN-0005
+Detalle
+Evidencias
+Historial
+Tiempo. 0 min de 1 h planeadas: aún sin tiempo. Evidencia 0/4
+0/4
+0 min
+de 1 h planeadas
+Entrega, hoy 12:42
+Entrega
+hoy 12:42
+Pasos de evidencia
+0 de 4
+Empezar, Sigue, Estado: Sigue
+1
+Empezar
+Sigue
+Sigue
+Evidencia de lo que hiciste, Pendiente
+2
+Evidencia de lo que hiciste
+Pendiente
+Formulario, Pendiente
+3
+Formulario
+Pendiente
+Terminar, Pendiente
+4
+Terminar
+Pendiente
+Datos de la actividad
+Editar
+Qué hay que hacer
+Indicaciones
+Dejarlo listo hoy y avisar si falta algo.
+Creador, Fernando Lara
+Creador
+Fernando Lara
+Tipo, Administrativa
+Tipo
+Administrativa
+Documentos
+Opcional: PowerPoint, Excel, Word o PDF
+Adjuntar archivo
+Adjuntar archivo
+Iniciar actividad
+Iniciar actividad

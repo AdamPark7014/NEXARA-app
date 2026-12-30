@@ -32,21 +32,21 @@ Falta comprobar o devolver, $260.00
 Falta comprobar o devolver
 $260.00
 Por persona
-Ana Solís, Falta $260.00, Pidió $260.00 · aprobado $260.00 · comprobó $0.00, 1 viático · 0 %
+Ana Solís, Falta $260.00, Pidió $260.00 · aprobado $260.00 · comprobó $0.00, 1 viático · 0 % comprobado
 Ana Solís
 Falta $260.00
 Pidió $260.00 · aprobado $260.00 · comprobó $0.00
-1 viático · 0 %
-Marco Ruiz, Al día, Pidió $480.00 · aprobado $0.00 · comprobó $0.00, 1 viático · 0 %
+1 viático · 0 % comprobado
+Marco Ruiz, En trámite, Pidió $480.00 · aprobado $0.00 · comprobó $0.00, 1 viático
 Marco Ruiz
-Al día
+En trámite
 Pidió $480.00 · aprobado $0.00 · comprobó $0.00
-1 viático · 0 %
-Pablo Nieto, Al día, Pidió $350.00 · aprobado $0.00 · comprobó $0.00, 1 viático · 0 %
+1 viático
+Pablo Nieto, En trámite, Pidió $350.00 · aprobado $0.00 · comprobó $0.00, 1 viático
 Pablo Nieto
-Al día
+En trámite
 Pidió $350.00 · aprobado $0.00 · comprobó $0.00
-1 viático · 0 %
+1 viático
 Míos
 Solicitudes
 Reporte

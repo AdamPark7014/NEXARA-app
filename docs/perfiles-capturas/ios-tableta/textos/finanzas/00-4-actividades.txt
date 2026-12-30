@@ -27,8 +27,8 @@ Si acepta, la actividad queda a su nombre
 Anteriores, Lo que cerraste en los últimos 30 días
 Anteriores
 Lo que cerraste en los últimos 30 días
-Detalle de actividad
-Detalle de actividad
+Actividad
+Actividad
 Conciliar gastos de la semana
 Por empezar
 Administrativa · Folio AN-0010
@@ -39,10 +39,9 @@ Tiempo. 0 min de 1 h planeadas: aún sin tiempo. Evidencia 0/4
 0/4
 0 min
 de 1 h planeadas
-Entrega, 30 dic
+Entrega, hoy 11:49
 Entrega
-30 dic
-Herramientas a ocupar
+hoy 11:49
 Pasos de evidencia
 0 de 4
 Empezar, Sigue, Estado: Sigue
@@ -75,7 +74,11 @@ Tipo
 Administrativa
 Documentos
 Opcional: PowerPoint, Excel, Word o PDF
+Aún no hay archivos
 Adjuntar archivo
 Adjuntar archivo
+Incidencias · 0
+Registrar incidencia
+Registrar incidencia
 Iniciar actividad
 Iniciar actividad

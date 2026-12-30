@@ -79,10 +79,10 @@ Todo salió.
 
 Respuestas con error que recibió la app:
   23 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general
-  13 403 GET /api/gps/team · usuario 28 · Tu rol (ing_soporte) no puede acceder a GET /api/gps/team
-  13 403 GET /api/gps/team · usuario 24 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
-  12 403 GET /api/gps/team · usuario 29 · Tu rol (lider_diseno) no puede acceder a GET /api/gps/team
-  10 403 GET /api/gps/team · usuario 25 · No tienes permisos para esta acción
+  13 403 GET /api/gps/team · usuario 25 · No tienes permisos para esta acción
+  11 403 GET /api/gps/team · usuario 24 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
+  10 403 GET /api/gps/team · usuario 29 · Tu rol (lider_diseno) no puede acceder a GET /api/gps/team
+   9 403 GET /api/gps/team · usuario 28 · Tu rol (ing_soporte) no puede acceder a GET /api/gps/team
    1 503 GET /api/health · usuario - · Internal server error
    1 403 GET /api/workflow/delegaciones/mias · usuario 29 · Tu rol (lider_diseno) no puede acceder a GET /api/workflow/delegaciones/mias
    1 403 GET /api/workflow/delegaciones/mias · usuario 28 · Tu rol (ing_soporte) no puede acceder a GET /api/workflow/delegaciones/mias
@@ -91,4 +91,3 @@ Respuestas con error que recibió la app:
    1 403 GET /api/stock/por-recibir · usuario 24 · No tienes permisos para esta acción
    1 403 GET /api/me/activities/3/herramientas · usuario 1 · Esta actividad no está asignada a ti
    1 403 GET /api/me/activities/1/herramientas · usuario 1 · Esta actividad no está asignada a ti
-   1 403 GET /api/expediente/Expense/1?limite=* · usuario 24 · El historial de dinero, nómina y personas es solo para administradores.

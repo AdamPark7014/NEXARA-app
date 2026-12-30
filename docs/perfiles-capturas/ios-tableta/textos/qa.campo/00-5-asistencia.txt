@@ -16,9 +16,9 @@ Semana
 Comidas
 Horario
 Ver otro día
-En jornada, Desde las 05:38 · 5 min, Al terminar se guardan tu foto y el lugar
+En jornada, Desde las 09:42 · 4 min, Al terminar se guardan tu foto y el lugar
 En jornada
-Desde las 05:38 · 5 min
+Desde las 09:42 · 4 min
 Al terminar se guardan tu foto y el lugar
 Comida
 Comida
@@ -28,10 +28,10 @@ No puedo iniciar una actividad: dejar motivo
 Entrada
 Fuera de sitio · 8.4 km de Oficina
 Hoy
-Entrada, Registrada, 05:38
+Entrada, Registrada, 09:42
 Entrada
 Registrada
-05:38
+09:42
 Comida, Te toca de 15:00 a 16:00, —
 Comida
 Te toca de 15:00 a 16:00
@@ -59,7 +59,7 @@ Días con jornada, De 3 días que van, 3 de 3
 Días con jornada
 De 3 días que van
 3 de 3
-Entrada promedio, Tu hora media de llegada, 08:31
+Entrada promedio, Tu hora media de llegada, 09:52
 Entrada promedio
 Tu hora media de llegada
-08:31
+09:52

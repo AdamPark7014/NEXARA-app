@@ -11,68 +11,10 @@ CI
 Módulos
 Viáticos
 Viáticos
-Asignar viático
-Por aprobar: 2. $830.00. Encargado de proyectos y luego Dirección
-Por aprobar, Encargado de proyectos y luego Dirección, 2, $830.00
-Por aprobar
-Encargado de proyectos y luego Dirección
-2
-$830.00
-Por comprobar: 1. $260.00. Quien gastó sube sus tickets
-Por comprobar, Quien gastó sube sus tickets, 1, $260.00
-Por comprobar
-Quien gastó sube sus tickets
-1
-$260.00
-Todos
-Ana Solís. Taxi con equipo. $260.00. Cámaras Plantel Norte. Por comprobar. Falta comprobar. Faltan $260.00 por comprobar
-AS
-Taxi con equipo
-Ana Solís · Cámaras Plantel Norte · Transporte · 30 dic
-Por comprobar
-Faltan $260.00 por comprobar
-$260.00
-Marco Ruiz. Comida del equipo. $480.00. Cámaras Plantel Norte. Por aprobar. Con dirección
-MR
-Comida del equipo
-Marco Ruiz · Cámaras Plantel Norte · Comidas · 30 dic
-Por aprobar · Con dirección
-$480.00
-Pablo Nieto. Gasolina al Plantel Norte. $350.00. Cámaras Plantel Norte. Por aprobar. Con encargado de proyectos
-PN
-Gasolina al Plantel Norte
-Pablo Nieto · Cámaras Plantel Norte · Gasolina · 30 dic
-Por aprobar · Con encargado de proyectos
-$350.00
+Pedir viático
 Míos
 Solicitudes
 Reporte
-Viático
-Viático
-Taxi con equipo
-Ana Solís · Cámaras Plantel Norte · Transporte · 30 dic · JE-000001
-Por comprobar
-Pagado · falta comprobar
-Actividad, AN-0004 · Revisar el enlace del Plantel Norte
-Actividad
-AN-0004 · Revisar el enlace del Plantel Norte
-Cómo va
-Lo pidió Ana
-Diego
-Andrés
-Depósito
-Tickets
-Importes
-Solicitado
-$260.00
-Aprobado
-$260.00
-Comprobado
-$0.00
-Por comprobar
-$260.00
-Faltan $260.00 por comprobar
-Todavía no hay tickets de este anticipo.
-Reparto entre actividades
-Todo el costo cae en una sola actividad.
-Pagado: ya quedó en contabilidad y el reparto queda fijo
+Elige un viático, Aquí ves sus tickets sin perder la lista.
+Elige un viático
+Aquí ves sus tickets sin perder la lista.

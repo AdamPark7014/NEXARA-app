@@ -5,8 +5,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 7 sin leer
-7
+Notificaciones, 12 sin leer
+12
 Mi perfil
 DS
 Asistencia
@@ -19,6 +19,37 @@ Guardias
 Festivos
 Trayectoria
 Ver otro día
-Nadie en tu equipo
-No hay personas a tu cargo para hoy, miércoles 30 de diciembre.
-Ver mi asistencia
+Con entrada, 4
+4, con entrada
+4
+con entrada
+Sin entrada, 0
+0, sin entrada
+0
+sin entrada
+En comida, 0
+0, en comida
+0
+en comida
+4 personas checaron fuera de sitio
+En jornada
+Ana Solís, Entrada 09:42 · Fuera de sitio · 8.4 km, 15 min
+AS
+Ana Solís
+Entrada 09:42 · Fuera de sitio · 8.4 km
+15 min
+Hugo Paredes, Entrada 09:42 · Fuera de sitio · 8.4 km, 15 min
+HP
+Hugo Paredes
+Entrada 09:42 · Fuera de sitio · 8.4 km
+15 min
+Marco Ruiz, Entrada 09:42 · Fuera de sitio · 8.4 km, 15 min
+MR
+Marco Ruiz
+Entrada 09:42 · Fuera de sitio · 8.4 km
+15 min
+Pablo Nieto, Entrada 09:42 · Fuera de sitio · 8.4 km, 15 min
+PN
+Pablo Nieto
+Entrada 09:42 · Fuera de sitio · 8.4 km
+15 min

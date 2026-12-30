@@ -9,22 +9,49 @@ Mi perfil
 AV
 Miércoles 30 de diciembre
 Buenos días, Andrés
-Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
-Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
+10 / 10 con entrada
+10 / 10
+con entrada
+Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
+Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1, en obra, 0, por cerrar, 0, en riesgo
 Proyectos
 Obra, instalaciones, CCTV, planeación, cronología y cierre
-Servicios, Clientes de servicio y sus sucursales
-Servicios, Clientes de servicio y sus sucursales
+1
+en obra
+0
+por cerrar
+0
+en riesgo
+Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
+Servicios, Clientes de servicio y sus sucursales, 0, clientes, 0, tickets abiertos, 0, anteriores
 Servicios
 Clientes de servicio y sus sucursales
-Comercial, Clientes que solo piden suministro de equipo
-Comercial, Clientes que solo piden suministro de equipo
+0
+clientes
+0
+tickets abiertos
+0
+anteriores
+Comercial, Clientes que solo piden suministro de equipo, 0 clientes finales, 0 ventas abiertas, 0 prospectos
+Comercial, Clientes que solo piden suministro de equipo, 0, clientes finales, 0, ventas abiertas, 0, prospectos
 Comercial
 Clientes que solo piden suministro de equipo
-Operativo, Tareas internas, traslados y lo administrativo
-Operativo, Tareas internas, traslados y lo administrativo
+0
+clientes finales
+0
+ventas abiertas
+0
+prospectos
+Operativo, Tareas internas, traslados y lo administrativo, 4 tareas, 0 traslados, 0 van tarde
+Operativo, Tareas internas, traslados y lo administrativo, 4, tareas, 0, traslados, 0, van tarde
 Operativo
 Tareas internas, traslados y lo administrativo
+4
+tareas
+0
+traslados
+0
+van tarde
 Módulos
 Actividades
 Actividades
@@ -100,15 +127,11 @@ En jornada
 Checaron entrada y siguen dentro
 10
 de 10
-Actividades a tiempo, 1 de 1 a tiempo, 100 %
-Actividades a tiempo
-1 de 1 a tiempo
-100 %
-Hugo Paredes, Sin actividad · 8 min
-Hugo Paredes, Sin actividad · 8 min
+Hugo Paredes, Sin actividad · 7 min
+Hugo Paredes, Sin actividad · 7 min
 HP
 Hugo Paredes
-Sin actividad · 8 min
+Sin actividad · 7 min
 Escribirle a Hugo Paredes
 9 sin actividades atrasadas
 9 sin actividades atrasadas

@@ -1,0 +1,22 @@
+Asa de la hoja
+Salida del vehículo
+Cancelar
+Exterior
+4 caras
+Por qué solo cámara
+Tomar foto: Frente
+Frente
+Tomar foto: Trasera
+Trasera
+Tomar foto: Lateral izq.
+Lateral izq.
+Tomar foto: Lateral der.
+Lateral der.
+Interior
+2 fotos
+Tomar foto: Interior frente
+Interior frente
+Tomar foto: Interior atrás
+Interior atrás
+Faltan fotos: Frente, Trasera, Lateral izq., Lateral der., Interior frente, Interior atrás
+Continuar

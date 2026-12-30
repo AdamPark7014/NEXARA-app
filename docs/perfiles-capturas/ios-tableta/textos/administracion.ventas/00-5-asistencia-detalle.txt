@@ -1,16 +1,26 @@
-Asa de la hoja
-Tu salida
-Cancelar
-Buscando ubicación…
-Buscando ubicación…
-Entrada, 05:30
-Entrada
-05:30
-Salida, 06:02
-Salida
-06:02
-Trabajadas, 0:31 h
-Trabajadas
-0:31 h
-Es tu salida del día.
-Cerrar jornada
+Volver a Inicio
+NEXARA, ir a Inicio
+NEXARA
+Buscar módulo, cliente, folio o persona
+Buscar módulo, cliente, folio o persona…
+Nexi y tus chats
+Cambiar a tema oscuro
+Notificaciones, 2 sin leer
+2
+Mi perfil
+HP
+Asistencia
+Asistencia
+Hoy
+Semana
+Comidas
+Horario
+Ver otro día
+Tu hora de comida
+Fuera de horario
+Horario: 15:00 a 16:00. Registra tu salida y tu regreso con foto.
+Si sales a comer ahora tendrás que escribir por qué; tu jefe lo aprobará o rechazará.
+Salir a comer
+Salir a comer
+Corregir mi comida
+Corregir mi comida

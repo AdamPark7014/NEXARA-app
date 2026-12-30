@@ -4,8 +4,7 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 7 sin leer
-7
+Notificaciones
 Mi perfil
 FL
 Módulos
@@ -21,6 +20,6 @@ Internos
 Borradores
 Emitidos
 Buscar
-Sin documentos
-Una carta, un oficio o un informe sale con la misma portada que las cotizaciones.
-Nuevo documento
+Elige un documento, Aquí lo lees sin perder la lista.
+Elige un documento
+Aquí lo lees sin perder la lista.

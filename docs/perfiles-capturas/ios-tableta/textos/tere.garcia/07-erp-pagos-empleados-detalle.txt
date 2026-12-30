@@ -41,10 +41,10 @@ Jueves 24, 09:56 a 18:09 · 8 h 13 min, Oficina
 Jueves 24
 09:56 a 18:09 · 8 h 13 min
 Oficina
-Viernes 25, No le tocaba trabajar, Descanso
+Viernes 25, Festivo: Navidad, Festivo
 Viernes 25
-No le tocaba trabajar
-Descanso
+Festivo: Navidad
+Festivo
 Sábado 26, No le tocaba trabajar, Descanso
 Sábado 26
 No le tocaba trabajar
@@ -56,4 +56,4 @@ Descanso
 Nota
 Agregar una nota de la semana
 Agregar una nota de la semana
-1.28 h de tiempo extra sin aprobar: no se pagan hasta que un jefe las apruebe.
+1 h 17 min de tiempo extra sin aprobar: no se pagan hasta que un jefe las apruebe.

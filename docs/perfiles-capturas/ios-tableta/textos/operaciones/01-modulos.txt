@@ -3,7 +3,8 @@ NEXARA, ir a Inicio
 NEXARA
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones
+Notificaciones, 12 sin leer
+12
 Mi perfil
 DS
 Módulos
@@ -47,3 +48,9 @@ Aprobaciones, favorito
 Aprobaciones
 Cotizaciones, favorito
 Cotizaciones
+En curso: Revisar material de la semana, llevas 2 minutos. Toca para abrir.
+Revisar material de la semana
+Revisar material de la semana
+2 min
+Pausar Revisar material de la semana
+Pausar

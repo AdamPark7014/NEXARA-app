@@ -19,6 +19,7 @@ Asistencia
 Entradas y salidas
 Servicios
 Servicios
+Tickets de clientes
 Desempeño
 Desempeño
 Rendimiento por rango
@@ -35,10 +36,10 @@ Viáticos
 Viáticos
 Dinero para salir
 Ahora · Por iniciar, Revisar el enlace del Plantel Norte, Colegio Montebello, Evidencia 0 de 4, En tiempo
-Por empezar · en tiempo, Revisar el enlace del Plantel Norte, Colegio Montebello · entrega hoy 08:18
+Por empezar · en tiempo, Revisar el enlace del Plantel Norte, Colegio Montebello · entrega hoy 11:49
 Por empezar · en tiempo
 Revisar el enlace del Plantel Norte
-Colegio Montebello · entrega hoy 08:18
+Colegio Montebello · entrega hoy 11:49
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
@@ -65,9 +66,9 @@ Tu día
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 05:18
+En jornada desde 08:49
 GPS activo
-59 min
+1 h
 hoy
 Comida
 Comida

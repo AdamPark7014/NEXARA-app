@@ -1,18 +1,26 @@
-Asa de la hoja
-Tu salida
-Cancelar
-Buscando ubicación…
-Buscando ubicación…
-Entrada, 05:30
-Entrada
-05:30
-Salida, 06:13
-Salida
-06:13
-Trabajadas, 0:42 h
-Trabajadas
-0:42 h
-Es tu salida del día. Te queda trabajo de hoy sin entregar.
-Si sigues: «Cotización Accesos del Plantel Norte de Colegio…» y «Cotizar accesos del Colegio Montebello» quedan «No cumplida» porque vencen hoy y no las has entregado.
-Salir sin terminarla
-Ver la actividad
+Volver a Inicio
+NEXARA, ir a Inicio
+NEXARA
+Buscar módulo, cliente, folio o persona
+Buscar módulo, cliente, folio o persona…
+Nexi y tus chats
+Cambiar a tema oscuro
+Notificaciones, 1 sin leer
+1
+Mi perfil
+IM
+Asistencia
+Asistencia
+Hoy
+Semana
+Comidas
+Horario
+Ver otro día
+Tu hora de comida
+Fuera de horario
+Horario: 15:00 a 16:00. Registra tu salida y tu regreso con foto.
+Si sales a comer ahora tendrás que escribir por qué; tu jefe lo aprobará o rechazará.
+Salir a comer
+Salir a comer
+Corregir mi comida
+Corregir mi comida

@@ -5,8 +5,8 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 1 sin leer
-1
+Notificaciones, 2 sin leer
+2
 Mi perfil
 SV
 Actividades
@@ -28,8 +28,8 @@ Si acepta, la actividad queda a su nombre
 Anteriores, Lo que cerraste en los últimos 30 días
 Anteriores
 Lo que cerraste en los últimos 30 días
-Detalle de actividad
-Detalle de actividad
+Actividad
+Actividad
 Lámina de accesos para el cliente
 En curso
 Proyecto · Folio AN-0008
@@ -41,7 +41,7 @@ Indicaciones generales
 Una lámina por acceso, con medidas.
 Empezar
 Empezar
-mié 30 dic, 06:29
+mié 30 dic, 10:02
 Evidencia de lo que hiciste
 2
 Evidencia de lo que hiciste

@@ -3,7 +3,8 @@ NEXARA, ir a Inicio
 NEXARA
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones
+Notificaciones, 2 sin leer
+2
 Mi perfil
 RM
 Módulos
@@ -25,5 +26,7 @@ Usuarios
 Usuarios
 Favoritos
 Editar
-Aprobaciones, favorito
+Aprobaciones, 3 por aprobar, favorito
 Aprobaciones
+3
+por aprobar

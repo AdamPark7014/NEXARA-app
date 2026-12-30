@@ -21,6 +21,6 @@ Internos
 Borradores
 Emitidos
 Buscar
-Elige un documento, Aquí lo lees sin perder la lista.
-Elige un documento
-Aquí lo lees sin perder la lista.
+Sin documentos
+Una carta, un oficio o un informe sale con la misma portada que las cotizaciones.
+Nuevo documento

@@ -19,6 +19,7 @@ Asistencia
 Entradas y salidas
 Servicios
 Servicios
+Tickets de clientes
 Desempeño
 Desempeño
 Rendimiento por rango
@@ -61,9 +62,9 @@ Pedir viático
 Cargar gasolina
 Cargar gasolina
 Tu día
-En jornada desde 05:30
+En jornada desde 09:00
 GPS activo
-30 min
+25 min
 hoy
 Comida
 Comida
