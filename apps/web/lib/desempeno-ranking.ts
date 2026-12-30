@@ -8,6 +8,15 @@ export const DESEMPENO_PATH = "/erp/desempeno";
 
 export type Grupo = "campo" | "mandos";
 export type Nivel = "ALTO" | "EN_TIEMPO" | "BAJO";
+/** Lo terminado que no suma para el lugar, y por qué. El mismo texto que en las apps. */
+export function noCuentan(r: { sinMedir?: number } | null | undefined): string | null {
+  const n = r?.sinMedir ?? 0;
+  if (n <= 0) return null;
+  return n === 1
+    ? "1 terminada no cuenta para el lugar: le faltan horas planeadas o tiempo registrado."
+    : `${n} terminadas no cuentan para el lugar: les faltan horas planeadas o tiempo registrado.`;
+}
+
 export type Resultado = "ALTO" | "EN_TIEMPO" | "BAJO" | "NO_CUMPLIDA" | "SIN_PLAN" | "SIN_TIEMPO";
 
 export type Resumen = {

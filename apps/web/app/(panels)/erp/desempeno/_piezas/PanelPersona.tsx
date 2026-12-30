@@ -8,7 +8,7 @@ import { useUser } from "@/components/UserContext";
 import { formatApiError } from "@/lib/erp-api";
 import { RUTA_INCIDENCIAS, RUTA_MIS_INCIDENCIAS } from "@/lib/incidencias-rh";
 import { puedeEntrarAModulo } from "@/lib/user-access";
-import { columnasDelPeriodo, fetchDetalle, type Detalle, type Fila, type Periodo } from "@/lib/desempeno-ranking";
+import { columnasDelPeriodo, fetchDetalle, noCuentan, type Detalle, type Fila, type Periodo } from "@/lib/desempeno-ranking";
 import HablarCon from "./HablarCon";
 import QueBajo from "./QueBajo";
 import Semana from "./Semana";
@@ -103,6 +103,7 @@ export default function PanelPersona({
             columnas={columnasDelPeriodo(periodo, desde, hasta, detalle.actividades)}
           />
           {detalle.veDetalle ? <QueBajo detalle={detalle} titulo={`Qué ${mio ? "te" : "le"} bajó ${periodo === "semana" ? "la semana" : "el mes"}`} /> : null}
+          {noCuentan(r) ? <p className={s.lectura}>{noCuentan(r)}</p> : null}
           {detalle.lectura ? <p className={s.lectura}>{detalle.lectura}</p> : null}
           {/* Quien las decide va al módulo; quien solo lleva gente consulta lo que se les registró. */}
           {mio || !detalle.veDetalle ? null : (

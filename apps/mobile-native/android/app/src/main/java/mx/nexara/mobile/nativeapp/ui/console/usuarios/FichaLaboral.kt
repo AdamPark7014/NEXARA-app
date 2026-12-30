@@ -58,7 +58,15 @@ private enum class Editando { DATOS, CAMBIO, CONTRATO, DOCUMENTO }
  * RH y dirección desde la ficha de la cuenta.
  */
 @Composable
-internal fun HojaExpediente(repo: PersonalRepository, userId: Long, nombre: String, onCerrar: () -> Unit) {
+internal fun HojaExpediente(
+    repo: PersonalRepository,
+    userId: Long,
+    nombre: String,
+    /** Desde Nómina, «Capturar sueldo»: en cuanto carga se abre la captura del sueldo, sin buscarla. */
+    capturarSueldo: Boolean = false,
+    onCerrar: () -> Unit,
+) {
+    var yaSeOfrecio by rememberSaveable { mutableStateOf(false) }
     var ficha by remember { mutableStateOf<FichaLaboralDto?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var aviso by remember { mutableStateOf<String?>(null) }
@@ -72,6 +80,10 @@ internal fun HojaExpediente(repo: PersonalRepository, userId: Long, nombre: Stri
         error = null
         try {
             ficha = repo.api.ficha(userId)
+            if (capturarSueldo && !yaSeOfrecio && ficha?.permisosVista?.puedeEditar == true) {
+                yaSeOfrecio = true
+                editando = Editando.CAMBIO
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

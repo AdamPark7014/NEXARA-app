@@ -120,10 +120,17 @@ object DesempenoRules {
         }
 
     fun tuLugarDetalle(r: DesempenoResumenDto): String {
-        if (r.medidas == 0 && r.noCumplidas == 0) return "Cuentan las terminadas con horas planeadas."
+        if (r.medidas == 0 && r.noCumplidas == 0) return noCuentan(r) ?: "Cuentan las terminadas con horas planeadas y tiempo registrado."
         val indice = r.indice?.let { "Índice ${it.roundToInt()}: " }.orEmpty()
         val nc = if (r.noCumplidas > 0) " · ${r.noCumplidas} no cumplidas" else ""
         return "$indice${r.alto} antes del plan · ${r.enTiempo} en tiempo · ${r.bajo} después$nc"
+    }
+
+    /** Lo terminado que no suma para el lugar, y por qué: sin esto, «1 de 1 en tiempo y forma» se desmentía con «0 de 3». */
+    fun noCuentan(r: DesempenoResumenDto): String? = when {
+        r.sinMedir <= 0 -> null
+        r.sinMedir == 1 -> "1 terminada no cuenta para el lugar: le faltan horas planeadas o tiempo registrado."
+        else -> "${r.sinMedir} terminadas no cuentan para el lugar: les faltan horas planeadas o tiempo registrado."
     }
 
     fun vacioTitulo(algunoConMedidas: Boolean): String =
@@ -131,10 +138,10 @@ object DesempenoRules {
 
     /** «1 hecha» junto a «Faltan 3» se desmentía: una hecha sin horas planeadas no cuenta, y aquí se dice cuántas sí. */
     fun faltanParaLugar(minimo: Int, medidas: Int): String =
-        "$medidas de $minimo medidas"
+        "$medidas de $minimo que cuentan"
 
     fun vacioDetalle(minimo: Int): String =
-        "Para entrar al ranking hacen falta $minimo actividades terminadas con horas planeadas."
+        "Para entrar al ranking hacen falta $minimo actividades terminadas con horas planeadas y tiempo registrado."
 
     /** 0.4 → «24 min», 3.5 → «3 h 30 min», 30 → «1 d 6 h». */
     fun horasCortas(horas: Double?): String {

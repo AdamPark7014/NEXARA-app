@@ -62,13 +62,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.nxFriendlyError
 @Composable
 fun UsuariosScreen(vm: UsuariosViewModel = viewModel()) {
     val state by vm.state.collectAsState()
-    LaunchedEffect(Unit) {
-        vm.arrancar()
-        UsuariosRules.abrirAlEntrar?.let { id ->
-            UsuariosRules.abrirAlEntrar = null
-            vm.abrir(id)
-        }
-    }
+    LaunchedEffect(Unit) { vm.arrancar() }
 
     val ahora = remember(state.usuarios) { NxReloj.ahora() }
     val todos = state.usuarios.orEmpty()

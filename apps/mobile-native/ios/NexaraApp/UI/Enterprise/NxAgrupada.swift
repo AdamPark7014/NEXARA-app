@@ -151,7 +151,7 @@ struct NxAgrupadaDivisor: View {
 
 /// Las filas de un grupo: una debajo de otra en el iPhone y de dos en dos en el iPad acostado, donde una sola columna dejaba medio
 /// renglón en blanco y la mitad de la lista fuera de la pantalla. Para renglones con acciones, que no abren una ficha (Android `NxParejas`).
-/// `abierta`: su detalle (`debajo`) sale debajo del renglón, a todo lo ancho; las filas no cambian de lugar al abrir una.
+/// `abierta`: su detalle (`debajo`) sale debajo del renglón, en su misma columna; las filas no cambian de lugar al abrir una.
 struct NxParejas<Item: Identifiable, Fila: View, Debajo: View>: View {
     let items: [Item]
     let abierta: Item.ID?
@@ -175,7 +175,6 @@ struct NxParejas<Item: Identifiable, Fila: View, Debajo: View>: View {
         let primero: Item
         let segundo: Item?
         var id: Item.ID { primero.id }
-        func tiene(_ clave: Item.ID?) -> Item? { [primero, segundo].compactMap { $0 }.first { $0.id == clave } }
     }
 
     private var renglones: [Renglon] {
@@ -191,14 +190,10 @@ struct NxParejas<Item: Identifiable, Fila: View, Debajo: View>: View {
             if indice > 0 { NxAgrupadaDivisor() }
             if juntos {
                 HStack(alignment: .top, spacing: 0) {
-                    fila(renglon.primero)
-                        .frame(maxWidth: .infinity, alignment: .topLeading)
-                        .background(fondo(renglon.primero))
+                    celda(renglon.primero)
                     if let segundo = renglon.segundo {
-                        fila(segundo)
+                        celda(segundo)
                             .id(segundo.id)
-                            .frame(maxWidth: .infinity, alignment: .topLeading)
-                            .background(fondo(segundo))
                     } else {
                         Color.clear.frame(maxWidth: .infinity, maxHeight: 0)
                     }
@@ -211,17 +206,23 @@ struct NxParejas<Item: Identifiable, Fila: View, Debajo: View>: View {
                 }
             } else {
                 fila(renglon.primero)
-            }
-            if let suya = renglon.tiene(abierta) {
-                debajo(suya)
-                    .frame(maxWidth: .infinity, alignment: .topLeading)
-                    .background(juntos ? NxColors.sunken : Color.clear)
+                if renglon.primero.id == abierta {
+                    debajo(renglon.primero)
+                        .frame(maxWidth: .infinity, alignment: .topLeading)
+                }
             }
         }
     }
 
-    /// En pareja, la persona abierta y su detalle llevan el mismo fondo: así se sabe de cuál de las dos es.
-    private func fondo(_ item: Item) -> Color { item.id == abierta ? NxColors.sunken : Color.clear }
+    /// En pareja, el detalle sale en la columna de su renglón y con el mismo fondo: a todo lo ancho no se sabía de cuál de las dos era.
+    private func celda(_ item: Item) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            fila(item)
+            if item.id == abierta { debajo(item) }
+        }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .background(item.id == abierta ? NxColors.sunken : Color.clear)
+    }
 }
 
 extension NxParejas where Debajo == EmptyView {

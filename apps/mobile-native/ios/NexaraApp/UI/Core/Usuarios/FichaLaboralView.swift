@@ -8,6 +8,9 @@ private func fecha(_ iso: String?) -> String? { iso?.nilSiVacio.map { NxFormat.f
 struct HojaExpediente: View {
     let userId: Int
     let nombre: String
+    /// Desde Nómina, «Capturar sueldo»: en cuanto carga se abre la captura del sueldo, sin buscarla.
+    var capturarSueldo = false
+    @State private var yaSeOfrecio = false
 
     private enum Abierta: Identifiable {
         case datos, cambio, contrato, nuevo
@@ -177,6 +180,10 @@ struct HojaExpediente: View {
     private func cargar() async {
         error = nil
         do { ficha = try await PersonalRepository.ficha(userId) } catch { self.error = error.toUserMessage(fallback: "No se pudo cargar el expediente") }
+        if capturarSueldo, !yaSeOfrecio, edita {
+            yaSeOfrecio = true
+            abierta = .cambio
+        }
     }
 }
 

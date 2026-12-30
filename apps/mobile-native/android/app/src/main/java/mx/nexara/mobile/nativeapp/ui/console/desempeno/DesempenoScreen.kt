@@ -527,6 +527,9 @@ private fun DetallePersona(
                             color = NxColors.Muted,
                         )
                     }
+                    DesempenoRules.noCuentan(r)?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+                    }
                 }
             }
             val acts = d.actividades.orEmpty()

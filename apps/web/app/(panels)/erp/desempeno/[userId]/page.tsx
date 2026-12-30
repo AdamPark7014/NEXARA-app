@@ -20,6 +20,7 @@ import {
   fetchDetalle,
   hoyMx,
   minutos,
+  noCuentan,
   periodoDe,
   primerNombre,
   type ActividadMedida,
@@ -146,6 +147,7 @@ export default function DesempenoPersonaPage() {
           <section className={s.fichaLado} aria-label={yo ? "Tu periodo" : `El periodo de ${primerNombre(data.persona.nombre)}`}>
             <Semana titulo={periodo === "semana" ? "Día por día" : "Semana por semana"} columnas={columnasDelPeriodo(periodo, data.desde, data.hasta, data.actividades)} />
             {data.veDetalle ? <QueBajo detalle={data} titulo={`Qué ${yo ? "te" : "le"} bajó ${periodo === "semana" ? "la semana" : "el mes"}`} /> : null}
+            {noCuentan(r) ? <p className={s.lectura}>{noCuentan(r)}</p> : null}
             {data.lectura ? <p className={s.lectura}>{data.lectura}</p> : null}
           </section>
           <Card pad={false}>

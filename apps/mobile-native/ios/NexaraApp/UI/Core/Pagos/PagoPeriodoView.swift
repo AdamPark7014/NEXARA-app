@@ -481,15 +481,18 @@ private struct PagarPersonaView: View {
         return CoreNavigation.extraModules(for: user).contains(modulo)
     }
 
-    /// Usuarios o Desempeño encima de la cuenta; al cerrar se vuelve a leer.
+    /// Su expediente con la captura del sueldo abierta, o Desempeño, encima de la cuenta; al cerrar se vuelve a leer.
+    @ViewBuilder
     private func pantallaParaArreglar(_ modulo: CoreExtraModule) -> some View {
-        NavigationStack {
-            Group {
-                if modulo == .usuarios { UsuariosView(abrirId: fila.userId) } else { KpisEquipoView() }
-            }
-            .nxBrandNavBar(title: modulo.title, modulo: modulo.rawValue)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) { Button("Cerrar") { arreglar = nil } }
+        if modulo == .usuarios {
+            HojaExpediente(userId: fila.userId, nombre: fila.nombre ?? "", capturarSueldo: true)
+        } else {
+            NavigationStack {
+                KpisEquipoView()
+                    .nxBrandNavBar(title: modulo.title, modulo: modulo.rawValue)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarLeading) { Button("Cerrar") { arreglar = nil } }
+                    }
             }
         }
     }

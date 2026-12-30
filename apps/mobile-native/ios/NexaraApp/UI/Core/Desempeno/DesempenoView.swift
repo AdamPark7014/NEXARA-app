@@ -183,7 +183,7 @@ struct DesempenoView: View {
         } else if d.conLugar.isEmpty {
             NxEmptyState(
                 title: d.sinLugar.contains { $0.resumen.medidas > 0 } ? "Todavía nadie completa el mínimo" : "Sin actividades terminadas en este periodo",
-                subtitle: "Para entrar al ranking hacen falta \(d.minimoMedidas) actividades terminadas con horas planeadas.",
+                subtitle: "Para entrar al ranking hacen falta \(d.minimoMedidas) actividades terminadas con horas planeadas y tiempo registrado.",
                 systemImage: "chart.bar.xaxis",
                 actionLabel: esActual ? (periodo == .semana ? "Ver la semana pasada" : "Ver el mes pasado") : nil,
                 onAction: esActual ? { rango = DesempenoRules.mover(periodo, rango.desde, -1) } : nil
@@ -219,7 +219,7 @@ struct DesempenoView: View {
                 let conAlgo = d.sinLugar.filter { !DesempenoRules.sinNada($0) }
                 let visibles = verSinNada ? d.sinLugar : conAlgo
                 // Si él tampoco tiene lugar, «Te faltan 3…» ya lo dijo arriba.
-                NxAgrupada(pie: d.sinLugar.contains { $0.soyYo } ? nil : "Para entrar hacen falta \(d.minimoMedidas) terminadas que tengan horas planeadas; las demás no cuentan aquí.", vidrio: true) {
+                NxAgrupada(pie: d.sinLugar.contains { $0.soyYo } ? nil : "Para entrar hacen falta \(d.minimoMedidas) terminadas con horas planeadas y tiempo registrado; las demás no cuentan aquí.", vidrio: true) {
                     ForEach(Array(visibles.enumerated()), id: \.element.id) { indice, f in
                         if indice > 0 { NxAgrupadaDivisor() }
                         filaSinLugar(f, minimo: d.minimoMedidas)
@@ -311,7 +311,7 @@ private struct TuLugarCard: View {
                 Text(DesempenoRules.tuLugar(fila, total: total, minimo: minimo))
                     .font(NxV2Type.cuerpoFuerte)
                     .foregroundStyle(NxColors.fg)
-                Text(r.medidas == 0 && r.noCumplidas == 0 ? "Cuentan las terminadas con horas planeadas." : "\(r.indice.map { "Índice \($0): " } ?? "")\(r.alto) antes del plan · \(r.enTiempo) en tiempo · \(r.bajo) después\(r.noCumplidas > 0 ? " · \(r.noCumplidas) no cumplidas" : "")")
+                Text(DesempenoRules.tuLugarDetalle(r))
                     .font(NxV2Type.nota)
                     .foregroundStyle(NxColors.fg2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -495,7 +495,15 @@ struct DesempenoPersonaView: View {
                                 .font(NxV2Type.nota)
                                 .foregroundStyle(NxColors.fg2)
                         }
-                        if !d.actividades.isEmpty { comoLeFue(d) }
+                    }
+                    if let nota = DesempenoRules.noCuentan(r) {
+                        Text(nota)
+                            .font(NxV2Type.nota)
+                            .foregroundStyle(NxColors.fg2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if d.forma != nil, !d.actividades.isEmpty {
+                        comoLeFue(d)
                     }
                     if d.actividades.isEmpty {
                         NxEmptyState(title: "Sin actividades terminadas en este periodo", subtitle: "Aquí salen las que se terminen con horas planeadas.", systemImage: "checklist")

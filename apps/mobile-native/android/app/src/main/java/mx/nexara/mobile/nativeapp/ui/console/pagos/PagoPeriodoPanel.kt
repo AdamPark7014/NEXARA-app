@@ -467,8 +467,17 @@ private fun HojaPagarPersona(ui: PersonaPeriodoUi, periodo: Periodo, vm: PagoPer
     val cuenta = recordarCuenta(ui.userId)
     val porPagar = d?.takeIf { it.pagado == null }
     val falta = porPagar?.let { cuenta.falta(it) }
-    // Sin sueldo no hay nada que pagar: lo que sigue es capturarlo en SU cuenta, no un «Pagar $0.00» apagado ni la lista de todos.
-    val capturarSueldo = LocalAbrirUsuarios.current.takeIf { ui.sinSueldo && porPagar != null && cuenta.total(porPagar) <= 0L }?.let { abrir -> { mx.nexara.mobile.nativeapp.ui.console.usuarios.UsuariosRules.abrirAlEntrar = ui.userId; abrir() } }
+    var capturando by rememberSaveable(ui.userId) { mutableStateOf(false) }
+    if (capturando) {
+        val contexto = androidx.compose.ui.platform.LocalContext.current
+        val personal = remember(contexto) { mx.nexara.mobile.nativeapp.data.console.PersonalRepository(contexto) }
+        mx.nexara.mobile.nativeapp.ui.console.usuarios.HojaExpediente(personal, ui.userId, ui.nombre, capturarSueldo = true) {
+            capturando = false
+            vm.cargarPersona()
+        }
+    }
+    // Sin sueldo no hay nada que pagar: lo que sigue es capturarlo en SU expediente, no un «Pagar $0.00» apagado ni la lista de todos.
+    val capturarSueldo = LocalAbrirUsuarios.current.takeIf { ui.sinSueldo && porPagar != null && cuenta.total(porPagar) <= 0L }?.let { fun() { capturando = true } }
     NxSheet(
         onDismiss = vm::cerrar,
         titulo = ui.nombre,

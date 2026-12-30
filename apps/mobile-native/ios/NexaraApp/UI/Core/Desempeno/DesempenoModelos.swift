@@ -263,7 +263,24 @@ enum DesempenoRepository {
 enum DesempenoRules {
     /// «1 hecha» junto a «Faltan 3» se desmentía: una hecha sin horas planeadas no cuenta, y aquí se dice cuántas sí.
     static func faltanParaLugar(minimo: Int, medidas: Int) -> String {
-        "\(medidas) de \(minimo) medidas"
+        "\(medidas) de \(minimo) que cuentan"
+    }
+
+    /// Lo terminado que no suma para el lugar, y por qué: sin esto, «1 de 1 en tiempo y forma» se desmentía con «0 de 3».
+    static func noCuentan(_ r: DesempenoResumen) -> String? {
+        if r.sinMedir <= 0 { return nil }
+        if r.sinMedir == 1 { return "1 terminada no cuenta para el lugar: le faltan horas planeadas o tiempo registrado." }
+        return "\(r.sinMedir) terminadas no cuentan para el lugar: les faltan horas planeadas o tiempo registrado."
+    }
+
+    static func tuLugarDetalle(_ r: DesempenoResumen) -> String {
+        if r.medidas == 0 && r.noCumplidas == 0 {
+            return noCuentan(r) ?? "Cuentan las terminadas con horas planeadas y tiempo registrado."
+        }
+        var texto = r.indice.map { "Índice \($0): " } ?? ""
+        texto += "\(r.alto) antes del plan · \(r.enTiempo) en tiempo · \(r.bajo) después"
+        if r.noCumplidas > 0 { texto += " · \(r.noCumplidas) no cumplidas" }
+        return texto
     }
 
     enum Periodo: String, CaseIterable, Identifiable {

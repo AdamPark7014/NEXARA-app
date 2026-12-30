@@ -42,9 +42,14 @@ struct UniformeControl: View {
                 .foregroundStyle(elegido ? NxColors.brandText : NxColors.fg2)
                 .frame(minWidth: 52, minHeight: 44)
                 .background(
-                    elegido ? NxColors.brandSoft : NxColors.sunken,
+                    elegido ? NxColors.brandSoft : NxColors.card,
                     in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
                 )
+                // Con contorno se ve que es un botón: sobre el fondo hundido de la fila abierta parecían dos palabras sueltas.
+                .overlay {
+                    RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
+                        .strokeBorder(elegido ? NxColors.brandText : NxColors.border, lineWidth: 1)
+                }
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

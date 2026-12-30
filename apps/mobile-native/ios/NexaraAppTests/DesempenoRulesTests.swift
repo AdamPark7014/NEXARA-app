@@ -35,6 +35,11 @@ final class DesempenoRulesTests: XCTestCase {
         XCTAssertEqual(r.tituloGrupo, "Administración y mandos")
         let yo = try XCTUnwrap(r.yo)
         XCTAssertEqual(DesempenoRules.tuLugar(yo, total: 1, minimo: 3), "Te faltan 2 actividades para entrar")
+        XCTAssertEqual(DesempenoRules.faltanParaLugar(minimo: 3, medidas: 0), "0 de 3 que cuentan")
+        var sinTiempo = DesempenoResumen()
+        XCTAssertEqual(DesempenoRules.tuLugarDetalle(sinTiempo), "Cuentan las terminadas con horas planeadas y tiempo registrado.")
+        sinTiempo.sinMedir = 1
+        XCTAssertEqual(DesempenoRules.tuLugarDetalle(sinTiempo), "1 terminada no cuenta para el lugar: le faltan horas planeadas o tiempo registrado.")
         XCTAssertEqual(DesempenoRules.lectura(r.conLugar[0].resumen), "5 actividades")
     }
 
