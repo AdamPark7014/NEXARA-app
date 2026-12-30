@@ -174,6 +174,10 @@ private fun FilaPorAprobar(
                 onOtraFecha?.let {
                     TextButton(onClick = it, enabled = !enviando) { Text("Otra fecha", fontWeight = FontWeight.SemiBold) }
                 }
+                // Abre la misma hoja: ahí se escribe el motivo.
+                TextButton(onClick = onRevisar, enabled = !enviando, modifier = Modifier.semantics { contentDescription = "Rechazar $titulo" }) {
+                    Text("Rechazar", fontWeight = FontWeight.SemiBold, color = if (enviando) NxColors.Muted else NxColors.DangerText)
+                }
                 // El mismo verbo que en Aprobaciones, Gastos y Vehículos; abre la hoja, donde se confirma o se rechaza.
                 NxBotonDeFila(
                     titulo = "Aprobar",

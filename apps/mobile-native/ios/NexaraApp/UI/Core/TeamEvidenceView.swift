@@ -1141,18 +1141,13 @@ private struct TeamMemberCard: View {
                 Text(nota).font(NxV2Type.nota).foregroundStyle(NxColors.fg)
             }
             HStack(spacing: 8) {
-                Button {
+                // Los mismos dos botones que al aprobar un gasto o un viático.
+                NxPrimaryButton("Aprobar", systemImage: TeGlyph.approved, fullWidth: true) {
                     onRevisar(member, true, [])
-                } label: {
-                    TeButtonLabel(title: "Aprobar", icon: TeGlyph.approved)
                 }
-                .buttonStyle(TePillStyle(fill: NxColors.brand, foreground: .white, border: nil, minHeight: 48, fullWidth: true))
-                Button {
+                NxSecondaryButton("Devolver", systemImage: TeGlyph.returned, fullWidth: true, tint: NxColors.dangerText) {
                     onRevisar(member, false, [])
-                } label: {
-                    TeButtonLabel(title: "Devolver", icon: TeGlyph.returned)
                 }
-                .buttonStyle(TePillStyle(fill: .clear, foreground: NxColors.dangerText, border: NxColors.borderStrong, minHeight: 48, fullWidth: true))
                 .accessibilityHint("Devuelve la evidencia para que la corrijan")
             }
         }

@@ -27,6 +27,16 @@ private struct BotonesPorAprobar: View {
                 if let onOtraFecha {
                     BotonDeSeguimiento(texto: "Otra fecha", habilitado: !enviando, onClick: onOtraFecha)
                 }
+                // Abre la misma hoja: ahí se escribe el motivo.
+                Button("Rechazar", action: onRevisar)
+                    .font(NxType.labelLarge)
+                    .foregroundStyle(enviando ? NxColors.muted : NxColors.dangerText)
+                    .buttonStyle(.plain)
+                    .frame(minWidth: NxMetrics.minTap, minHeight: NxMetrics.minTap)
+                    .padding(.horizontal, NxSpacing.xs)
+                    .contentShape(Rectangle())
+                    .disabled(enviando)
+                    .accessibilityLabel("Rechazar \(titulo)")
                 // El mismo verbo que en Aprobaciones, Gastos y Vehículos; abre la hoja, donde se confirma o se rechaza.
                 NxBotonDeFila(titulo: "Aprobar", habilitado: !enviando, accion: onRevisar)
                     .accessibilityLabel("Aprobar o rechazar \(titulo)")
