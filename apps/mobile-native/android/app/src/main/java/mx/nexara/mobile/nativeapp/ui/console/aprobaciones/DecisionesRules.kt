@@ -349,8 +349,8 @@ object DecisionesRules {
         else -> null
     }
 
-    /** «Viáticos por autorizar · 2». */
-    fun tituloDeGrupo(g: Grupo): String = "${g.titulo} · ${g.cantidad}"
+    /** «Viáticos por autorizar · 2»; con una sola el número sobra: seis títulos seguidos terminaban en «· 1». */
+    fun tituloDeGrupo(g: Grupo): String = if (g.cantidad > 1) "${g.titulo} · ${g.cantidad}" else g.titulo
 
     // ── «Te toca decidir» del Inicio ─────────────────────────────────────────
 

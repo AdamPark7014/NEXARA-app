@@ -54,7 +54,7 @@ internal fun LazyListScope.seccionNoCumplidas(
 ) {
     if (items.isEmpty() && error == null) return
     item(key = "no-cumplidas-titulo") {
-        NxSectionTitle(title = "${NoCumplidasRules.TITULO} · ${items.size}", subtitle = NoCumplidasRules.SUBTITULO)
+        NxSectionTitle(title = if (items.size > 1) "${NoCumplidasRules.TITULO} · ${items.size}" else NoCumplidasRules.TITULO, subtitle = NoCumplidasRules.SUBTITULO)
     }
     if (error != null) {
         item(key = "no-cumplidas-error") { NxErrorBlock(error, onRetry = onReintentar) }

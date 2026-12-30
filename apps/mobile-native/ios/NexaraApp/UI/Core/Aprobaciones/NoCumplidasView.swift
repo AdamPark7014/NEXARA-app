@@ -15,7 +15,7 @@ struct SeccionNoCumplidas: View {
         let enviando = modelo.reprogramandoLote
 
         VStack(alignment: .leading, spacing: NxSpacing.s) {
-            NxAgrupada(titulo: "\(NoCumplidasRules.titulo) · \(items.count)", subtitulo: NoCumplidasRules.subtitulo) {
+            NxAgrupada(titulo: items.count > 1 ? "\(NoCumplidasRules.titulo) · \(items.count)" : NoCumplidasRules.titulo, subtitulo: NoCumplidasRules.subtitulo) {
                 ForEach(Array(items.enumerated()), id: \.element.id) { indice, item in
                     if indice > 0 { NxAgrupadaDivisor() }
                     FilaNoCumplida(

@@ -176,8 +176,10 @@ enum DecisionesRules {
         }
     }
 
-    /// «Viáticos por autorizar · 2».
-    static func tituloDeGrupo(_ grupo: GrupoDecision) -> String { "\(grupo.titulo) · \(grupo.cantidad)" }
+    /// «Viáticos por autorizar · 2»; con una sola el número sobra: seis títulos seguidos terminaban en «· 1».
+    static func tituloDeGrupo(_ grupo: GrupoDecision) -> String {
+        grupo.cantidad > 1 ? "\(grupo.titulo) · \(grupo.cantidad)" : grupo.titulo
+    }
 
     /// Cuántos del grupo no caben en la lista (el API manda máximo 20 por grupo).
     static func masSinVer(_ grupo: GrupoDecision) -> Int { max(0, grupo.cantidad - grupo.elementos.count) }
