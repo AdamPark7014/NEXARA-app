@@ -240,7 +240,9 @@
 }
 
 .sitio ::selection {
-  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  background: color-mix(in srgb, var(--accent) 34%, transparent);
+  /* Sin esto hereda la tinta del panel: en las secciones de noche el texto elegido quedaba oscuro sobre oscuro. */
+  color: currentColor;
 }
 
 /* ── Estructura ─────────────────────────────────────────────────────────── */

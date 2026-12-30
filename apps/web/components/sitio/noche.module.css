@@ -158,6 +158,12 @@
   background: var(--espectro);
 }
 
+/* El contenido va encima de la línea: en Contacto cruzaba la tarjeta de WhatsApp y tachaba su texto. */
+.puente > div {
+  position: relative;
+  z-index: 1;
+}
+
 /* Marca hasta dónde llega la noche, para que la barra de navegación sepa cuándo cambiar (Encabezado.tsx). */
 .puenteZona {
   position: absolute;
@@ -331,6 +337,14 @@
   font-size: 12px;
   line-height: 1.4;
   color: #dbe4ef;
+}
+
+/* En tablet el título de Nosotros le caía en la cara al técnico: la foto se recorre a la derecha. El `!important` le
+   gana al encuadre que pone cada página en línea. */
+@media (min-width: 735px) and (max-width: 1068px) {
+  .conPie .escenaFondo.fondoCorrido img {
+    object-position: 18% 24% !important;
+  }
 }
 
 /* Con el equipo al pie, la foto se apaga antes de llegar a los retratos: detrás de ellos queda la noche. */

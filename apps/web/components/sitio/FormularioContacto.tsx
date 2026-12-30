@@ -154,7 +154,7 @@ export default function FormularioContacto({ prellenado = "", sinGuion }: Props)
           <label className={p.campo}>
             ¿En qué te ayudamos?
             <select name="category" required disabled={enviando} defaultValue="VENTAS">
-              <option value="VENTAS">Proyecto nuevo o cotización</option>
+              <option value="VENTAS">Proyecto o cotización</option>
               <option value="SOPORTE">Soporte técnico</option>
               <option value="ALIANZA">Alianza comercial</option>
             </select>

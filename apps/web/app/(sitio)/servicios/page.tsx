@@ -147,7 +147,7 @@ const SERVICIOS: Servicio[] = [
     render: "render-redes",
     arte: (
       <span className={`${s.chip} ${s.chipOk}`} style={{ left: 20, bottom: 20 }}>
-        <i /> Switch central en línea
+        <i /> Punto de acceso en línea
       </span>
     ),
     solucion: "redes-y-conectividad",

@@ -69,7 +69,7 @@ export function visualIndustria(slug: string): VisualIndustria {
 
 /** Cómo se atiende cada ciudad según su distancia a la base (Puebla y CDMX). */
 export const MODO_CIUDAD: Record<GeoCity["mode"], { etiqueta: string; enSitio: string; faq: string }> = {
-  base: { etiqueta: "Base operativa", enSitio: "Cuadrillas propias desde la base", faq: "de base operativa local" },
-  campo: { etiqueta: "Campo cercano", enSitio: "Visitas programadas desde Puebla o CDMX", faq: "de campo cercano" },
-  extendida: { etiqueta: "Cobertura extendida", enSitio: "Proyecto por fases con viaje programado", faq: "extendido por fases" },
+  base: { etiqueta: "Base operativa", enSitio: "Cuadrillas propias desde la base", faq: "con cuadrillas propias" },
+  campo: { etiqueta: "Campo cercano", enSitio: "Visitas programadas desde Puebla o CDMX", faq: "con visitas programadas desde Puebla o CDMX" },
+  extendida: { etiqueta: "Cobertura extendida", enSitio: "Proyecto por fases con viaje programado", faq: "por fases, con viajes programados" },
 };

@@ -27,6 +27,7 @@ import Flecha from "@/components/sitio/Flecha";
 import { fotoOg } from "@/components/sitio/fotos";
 import TrabajoReal from "@/components/sitio/TrabajoReal";
 import { evidenciaDeVarias } from "@/components/sitio/evidencia";
+import { RETO_INDUSTRIA } from "@/components/sitio/textos";
 import { visualIndustria, visualServicio } from "@/components/sitio/visuales";
 
 type Params = { industry: string };
@@ -64,7 +65,7 @@ const INDUSTRY_HUBS: Record<
     lead: "Sucursales con el mismo estándar de CCTV, Wi‑Fi y soporte, sin reinventar cada apertura.",
     pain: "Merma, cajas caídas y Wi‑Fi saturado el fin de semana.",
     focus: [
-      "CCTV de todas las sucursales, junto",
+      "Cámaras de todas las sucursales en una pantalla",
       "Wi‑Fi y cableado documentados",
       "Soporte al punto de venta",
       "El mismo estándar entre sedes",
@@ -350,7 +351,7 @@ export default async function IndustryHubPage(props: { params: Promise<Params> }
           </div>
           {seoIndustry ? (
             <ol className={p.tres}>
-              {seoIndustry.outcomes.map((o, n) => (
+              {(RETO_INDUSTRIA[seoIndustry.slug]?.fallas ?? seoIndustry.outcomes).map((o, n) => (
                 <li key={o} className={p.tresItem} data-aparecer data-luz="" style={{ "--c": SENALES[n % 5].color } as CSSProperties}>
                   <span className={p.tresNumero}>{String(n + 1).padStart(2, "0")}</span>
                   <h3 className={p.tresTitulo}>{o}</h3>
@@ -438,7 +439,7 @@ export default async function IndustryHubPage(props: { params: Promise<Params> }
 
       {/* En el teléfono no se pinta: el menú y el pie ya llevan a las demás industrias. */}
       <div className={s.sinTelefono}>
-        <Directorio actual={hubPath} excluirIndustria={params.industry} titulo="Otras industrias" />
+        <Directorio actual={hubPath} excluirIndustria={params.industry} titulo="El mismo servicio, en otras industrias" />
       </div>
 
       <Cierre
