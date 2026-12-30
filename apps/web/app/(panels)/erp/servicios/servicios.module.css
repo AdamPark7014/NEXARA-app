@@ -265,6 +265,17 @@ div.busca > * {
 }
 
 /* La dirección abre el mapa y el teléfono llama: se leen como dato y se subrayan al pasar. */
+.sucursalDonde {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px var(--ui-s4);
+}
+
+.sucursalTelefono {
+  white-space: nowrap;
+}
+
 .sucursalDonde a {
   color: inherit;
   text-decoration: underline;
@@ -277,11 +288,15 @@ div.busca > * {
   text-decoration-color: currentColor;
 }
 
+/* Con el dedo cada una mide 44 px y no se enciman aunque pasen a otro renglón; lo que crecen lo presta el nombre. */
 @media (pointer: coarse) {
+  .sucursalDonde {
+    row-gap: 0;
+    margin-top: -10px;
+  }
+
   .sucursalDonde a {
-    display: inline-block;
     padding-block: 12px;
-    margin-block: -6px;
   }
 }
 
