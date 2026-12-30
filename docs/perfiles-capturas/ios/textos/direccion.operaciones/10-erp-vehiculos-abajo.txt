@@ -7,10 +7,11 @@ Revisión
 Sin daños por revisar
 Prestados y apartados
 Asignar
-Nissan NP300 blanca, Ana Solís · sale hoy, 14:57, Estado: Por recoger
+Nissan NP300 blanca, Ana Solís · debía salir hoy, 22:06, Estado: Sin recoger
 Nissan NP300 blanca
-Ana Solís · sale hoy, 14:57
-Por recoger
+Ana Solís · debía salir hoy, 22:06
+Sin recoger
+Toda la flotilla
 Mantenimiento y papeles, Servicios, seguro, verificación y datos de la unidad
 Mantenimiento y papeles
 Servicios, seguro, verificación y datos de la unidad
@@ -20,9 +21,10 @@ Toyota Hilux gris, TPD-52-31
 Toyota Hilux gris
 TPD-52-31
 Pedidas, sin autorizar · 1
-Chevrolet Tornado, TSK-77-20, Estado: Ya la pidieron
+Chevrolet Tornado, TSK-77-20, Otra persona la pidió: de hoy, 22:06 a mañana, 03:00 · sin autorizar, Estado: Ya la pidieron
 Chevrolet Tornado
 TSK-77-20
+Otra persona la pidió: de hoy, 22:06 a mañana, 03:00 · sin autorizar
 Ya la pidieron
 Inicio
 Inicio

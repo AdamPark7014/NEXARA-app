@@ -2,10 +2,10 @@ Módulos
 Viáticos
 Viáticos
 Pedir viático
-Por aprobar: 1. $350.00. Project manager y luego Dirección
-Por aprobar, Project manager y luego Dirección, 1, $350.00
+Por aprobar: 1. $350.00. Encargado de proyectos y luego Dirección
+Por aprobar, Encargado de proyectos y luego Dirección, 1, $350.00
 Por aprobar
-Project manager y luego Dirección
+Encargado de proyectos y luego Dirección
 1
 $350.00
 Todos

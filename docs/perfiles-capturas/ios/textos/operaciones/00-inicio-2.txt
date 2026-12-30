@@ -1,13 +1,14 @@
 Martes 29 de diciembre
 Hola, Diego
-Notificaciones
+Notificaciones, 7 sin leer
+7
 Tu perfil
 DS
 Ahora · Por iniciar, Revisar material de la semana, Evidencia 0 de 4, En tiempo
-Por empezar · en tiempo, Revisar material de la semana, Entrega hoy 17:51
+Por empezar · en tiempo, Revisar material de la semana, Entrega mié 30 dic 01:00
 Por empezar · en tiempo
 Revisar material de la semana
-Entrega hoy 17:51
+Entrega mié 30 dic 01:00
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
@@ -20,13 +21,14 @@ Gasolina al Plantel Norte
 Pablo Nieto · $350.00 · Viáticos
 Ver o rechazar
 Aprobar Gasolina al Plantel Norte
-Permiso · Pablo Nieto. dom 10 ene de 16:00 a 18:00 · Cita médica
-Permiso · Pablo Nieto, dom 10 ene de 16:00 a 18:00 · Cita médica, Ver o rechazar
+Permiso · Pablo Nieto. Cae en fin de semana y no tiene turno puesto. dom 10 ene de 16:00 a 18:00 · Cita médica · Nadie más de su equipo falta
+Permiso · Pablo Nieto, dom 10 ene de 16:00 a 18:00 · Cita médica, Cae en fin de semana y no tiene turno puesto, Ver o rechazar
 Permiso · Pablo Nieto
 dom 10 ene de 16:00 a 18:00 · Cita médica
+Cae en fin de semana y no tiene turno puesto
 Ver o rechazar
 Aprobar Permiso · Pablo Nieto
-Vacaciones · Ana Solís. Del lun 18 ene al vie 22 ene (5 días) · Viaje familiar
+Vacaciones · Ana Solís. Del lun 18 ene al vie 22 ene (5 días) · Viaje familiar · Nadie más de su equipo falta · Por ley le tocan 14 días al año · No lleva ninguno registrado desde su aniversario
 Vacaciones · Ana Solís, Del lun 18 ene al vie 22 ene (5 días) · Viaje familiar, Ver o rechazar
 Vacaciones · Ana Solís
 Del lun 18 ene al vie 22 ene (5 días) · Viaje familiar
@@ -42,22 +44,45 @@ Pedir herramienta
 Pedir herramienta
 Pedir material
 Pedir material
+Tu equipo en el mapa
+Ver a todos
+Mapa del equipo: 3 en jornada
+3 en jornada · tu equipo, 3, sin atrasos
+3
+3 en jornada · tu equipo
+3
+sin atrasos
 Tu día
-Tu meta de hoy
-0 de 1 actividad hecha
-0 %
-Proyectos, Obra y cotizaciones
-Proyectos, Obra y cotizaciones
+En jornada desde 22:00
+GPS activo
+10 min
+hoy
+Comida
+Comida
+Terminar jornada
+Tu lugar, Sin lugar aún
+Tu lugar
+Sin lugar aún
+Semana
+Mes
+Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
+Mis pendientes
+Anotar
+Anotar
+Proyectos, 1 en obra
+Proyectos, 1, en obra
 Proyectos
-Obra y cotizaciones
+1
+en obra
 Servicios, Pólizas y tickets
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
-Operativo, Tareas de la oficina
-Operativo, Tareas de la oficina
+Operativo, 4 tareas
+Operativo, 4, tareas
 Operativo
-Tareas de la oficina
+4
+tareas
 Inicio
 Inicio
 Inicio

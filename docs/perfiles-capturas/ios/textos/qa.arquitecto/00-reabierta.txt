@@ -1,13 +1,14 @@
 Martes 29 de diciembre
 Hola, Jorge
-Notificaciones
+Notificaciones, 1 sin leer
+1
 Tu perfil
 JL
 Ahora · Por iniciar, Levantamiento del Plantel Norte, Colegio Montebello, Evidencia 0 de 4, En tiempo
-Por empezar · en tiempo, Levantamiento del Plantel Norte, Colegio Montebello · entrega hoy 17:43
+Por empezar · en tiempo, Levantamiento del Plantel Norte, Colegio Montebello · entrega mié 30 dic 01:03
 Por empezar · en tiempo
 Levantamiento del Plantel Norte
-Colegio Montebello · entrega hoy 17:43
+Colegio Montebello · entrega mié 30 dic 01:03
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
@@ -15,25 +16,28 @@ Iniciar
 Cómo llegar a Colegio Montebello
 Accesos rápidos
 Editar
-Cotizar
-Cotizar
-Pedir viático
-Pedir viático
 Pedir herramienta
 Pedir herramienta
+Pedir viático
+Pedir viático
 Pedir vehículo
 Pedir vehículo
+Cargar gasolina
+Cargar gasolina
 Tu día
-Tu meta de hoy
-0 de 1 actividad hecha
-0 %
-En jornada desde 14:43
+En jornada desde 22:03
 GPS activo
-28 min
+30 min
 hoy
 Comida
 Comida
 Terminar jornada
+Tu lugar, Sin lugar aún
+Tu lugar
+Sin lugar aún
+Semana
+Mes
+Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
 Mis pendientes
 Anotar
 Anotar

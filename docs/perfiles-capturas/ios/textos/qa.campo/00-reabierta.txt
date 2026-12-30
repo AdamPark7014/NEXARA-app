@@ -5,10 +5,10 @@ Notificaciones, 2 sin leer
 Tu perfil
 PN
 Ahora · Por iniciar, Configurar el grabador, Colegio Montebello, Evidencia 0 de 4, En tiempo
-Por empezar · en tiempo, Configurar el grabador, Colegio Montebello · entrega hoy 17:51
+Por empezar · en tiempo, Configurar el grabador, Colegio Montebello · entrega mié 30 dic 01:00
 Por empezar · en tiempo
 Configurar el grabador
-Colegio Montebello · entrega hoy 17:51
+Colegio Montebello · entrega mié 30 dic 01:00
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
@@ -26,9 +26,9 @@ Pedir vehículo
 Pedir vehículo
 Tu día
 Tu meta de hoy
-1 de 2 actividades hechas
-50 %
-En jornada desde 14:51
+Terminaste la de hoy
+100 %
+En jornada desde 22:00
 GPS activo
 3 min
 hoy

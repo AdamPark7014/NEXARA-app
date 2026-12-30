@@ -2,30 +2,31 @@ Módulos
 Vehículos
 Vehículos
 Agregar
-Periodo anterior
-Diciembre 2026
-Periodo siguiente
-Revisión de vehículos. Sin daños por revisar
-Revisión
-Sin daños por revisar
-Prestados y apartados
-Asignar
-Nissan NP300 blanca, Ana Solís · sale hoy, 14:49, Estado: Por recoger
-Nissan NP300 blanca
-Ana Solís · sale hoy, 14:49
-Por recoger
-Mantenimiento y papeles, Servicios, seguro, verificación y datos de la unidad
-Mantenimiento y papeles
-Servicios, seguro, verificación y datos de la unidad
 Solicitudes por aprobar · 1
-Chevrolet Tornado · TSK-77-20, Pablo Nieto, 29 dic, 14:49 → 29 dic, 19:43, Configurar el grabador, «Llevar cámaras y escalera»
+Chevrolet Tornado · TSK-77-20, Pablo Nieto, 29 dic, 22:09 → 30 dic, 03:03, Configurar el grabador, «Llevar cámaras y escalera»
 Chevrolet Tornado · TSK-77-20
 Pablo Nieto
-29 dic, 14:49 → 29 dic, 19:43
+29 dic, 22:09 → 30 dic, 03:03
 Configurar el grabador
 «Llevar cámaras y escalera»
 Rechazar
 Aprobar
+Periodo anterior
+Diciembre 2026
+Periodo siguiente
+Prestados y apartados
+Asignar
+Nissan NP300 blanca, Ana Solís · sale hoy, 22:09, Estado: Por recoger
+Nissan NP300 blanca
+Ana Solís · sale hoy, 22:09
+Por recoger
+Toda la flotilla
+Mantenimiento y papeles, Servicios, seguro, verificación y datos de la unidad
+Mantenimiento y papeles
+Servicios, seguro, verificación y datos de la unidad
+Revisión de vehículos. Sin daños por revisar
+Revisión
+Sin daños por revisar
 Este mes
 Todavía no hay gastos ni recorridos
 Por atender · 3
@@ -44,9 +45,9 @@ Chevrolet Tornado · TSK-77-20, La pidió Pablo Nieto, Estado: Por aprobar
 Chevrolet Tornado · TSK-77-20
 La pidió Pablo Nieto
 Por aprobar
-Nissan NP300 blanca · TRB-41-08, Apartada para Ana Solís · hasta hoy, 18:43, Estado: No la ha recogido
+Nissan NP300 blanca · TRB-41-08, Apartada para Ana Solís · hasta mañana, 02:03, Estado: No la ha recogido
 Nissan NP300 blanca · TRB-41-08
-Apartada para Ana Solís · hasta hoy, 18:43
+Apartada para Ana Solís · hasta mañana, 02:03
 No la ha recogido
 Toyota Hilux gris · TPD-52-31, Estado: Disponible
 Toyota Hilux gris · TPD-52-31

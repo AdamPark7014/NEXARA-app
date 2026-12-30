@@ -6,11 +6,11 @@ Vehículo
 Actividad
 Elige la actividad
 Elige la actividad
-Sale: 29 dic, 15:30
-29 dic, 15:30
+Sale: 29 dic, 22:30
+29 dic, 22:30
 Sale
-Regresa: 29 dic, 18:00
-29 dic, 18:00
+Regresa: 30 dic, 18:00
+30 dic, 18:00
 Regresa
 Elige el vehículo.
 Enviar solicitud

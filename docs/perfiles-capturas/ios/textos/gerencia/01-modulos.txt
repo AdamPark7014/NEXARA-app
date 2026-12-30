@@ -1,7 +1,7 @@
 Módulos
 Módulos
-Notificaciones, 21 sin leer
-21
+Notificaciones, 6 sin leer
+6
 Tu perfil
 AV
 Proyectos, 1 en obra
@@ -9,10 +9,8 @@ Proyectos
 1 en obra
 Servicios, Pólizas y tickets
 Servicios
-Pólizas y tickets
 Comercial, Ventas y entregas
 Comercial
-Ventas y entregas
 Operativo, 4 tareas
 Operativo
 4 tareas

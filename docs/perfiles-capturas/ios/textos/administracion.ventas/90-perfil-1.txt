@@ -6,24 +6,24 @@ Hugo Paredes
 Ventas
 Operaciones
 Cambiar foto
-En jornada · 14:53
+En jornada · 00:04
 Mis números
 Mes anterior
 Mes: diciembre
 Mes siguiente
-0.4 h
+0.3 h
 horas
 de 176 h del mes
 —
 puntualidad
-0 de 1 día · 19 sin checar
-0
+1 de 1 día · 20 sin checar
+—
 actividades
-con plazo este mes
+aún sin entregas que medir
 Lo mío
-Asistencia y horas. 25 min esta semana
+Asistencia y horas. 16 min esta semana
 Asistencia y horas
-25 min esta semana
+16 min esta semana
 Mis viáticos. Pide y comprueba tus gastos
 Mis viáticos
 Pide y comprueba tus gastos
@@ -50,15 +50,15 @@ Contacto, datos personales y trabajo
 Tu semana
 —
 L
-25 min
-M
 —
+M
+16 min
 M
 —
 J
 —
 V
-25 min esta semana
+16 min esta semana
 Cuando no esté
 No hay nadie cubriéndote. Cuando salgas de viaje, delega tus aprobaciones.
 Delegar mis aprobaciones

@@ -2,10 +2,10 @@ Módulos
 Viáticos
 Viáticos
 Asignar viático
-Por aprobar: 2. $830.00. Project manager y luego Dirección
-Por aprobar, Project manager y luego Dirección, 2, $830.00
+Por aprobar: 2. $830.00. Encargado de proyectos y luego Dirección
+Por aprobar, Encargado de proyectos y luego Dirección, 2, $830.00
 Por aprobar
-Project manager y luego Dirección
+Encargado de proyectos y luego Dirección
 2
 $830.00
 Por comprobar: 1. $260.00. Quien gastó sube sus tickets
@@ -15,24 +15,24 @@ Quien gastó sube sus tickets
 1
 $260.00
 Todos
-Ana Solís. Taxi con equipo. $260.00. Cámaras Plantel Norte. Por comprobar. Falta comprobar. Comprobado $0.00 de $260.00 · Falta $260.00
+Ana Solís. Taxi con equipo. $260.00. Cámaras Plantel Norte. Por comprobar. Falta comprobar. Faltan $260.00 por comprobar
 AS
 Taxi con equipo
-Ana Solís · Cámaras Plantel Norte · Transporte · 29 dic
+Ana Solís · Cámaras Plantel Norte · Transporte · 30 dic
 Por comprobar
-Comprobado $0.00 de $260.00 · Falta $260.00
+Faltan $260.00 por comprobar
 $260.00
 Marco Ruiz. Comida del equipo. $480.00. Cámaras Plantel Norte. Por aprobar. Con dirección
 MR
 Comida del equipo
-Marco Ruiz · Cámaras Plantel Norte · Comidas · 29 dic
+Marco Ruiz · Cámaras Plantel Norte · Comidas · 30 dic
 Por aprobar · Con dirección
 $480.00
-Pablo Nieto. Gasolina al Plantel Norte. $350.00. Cámaras Plantel Norte. Por aprobar. Con project manager
+Pablo Nieto. Gasolina al Plantel Norte. $350.00. Cámaras Plantel Norte. Por aprobar. Con encargado de proyectos
 PN
 Gasolina al Plantel Norte
-Pablo Nieto · Cámaras Plantel Norte · Gasolina · 29 dic
-Por aprobar · Con project manager
+Pablo Nieto · Cámaras Plantel Norte · Gasolina · 30 dic
+Por aprobar · Con encargado de proyectos
 $350.00
 Míos
 Solicitudes

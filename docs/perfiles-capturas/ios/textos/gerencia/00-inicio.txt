@@ -1,7 +1,7 @@
 Martes 29 de diciembre
 Hola, Andrés
-Notificaciones, 21 sin leer
-21
+Notificaciones, 6 sin leer
+6
 Tu perfil
 AV
 Proyectos, 1 en obra
@@ -21,11 +21,11 @@ tareas
 Tu equipo en el mapa
 Ver a todos
 Mapa del equipo: 9 en jornada
-9 en jornada · todos, 9, al día
+9 en jornada · todos, 9, sin atrasos
 9
 9 en jornada · todos
 9
-al día
+sin atrasos
 Te toca decidir
 Ver las 6
 Papelería. Elena Castro · $850.00 · Otro
@@ -40,10 +40,10 @@ Comida del equipo
 Marco Ruiz · $480.00 · Viáticos
 Ver o rechazar
 Aprobar Comida del equipo
-Chevrolet Tornado · TSK-77-20. Pablo Nieto · 29 dic 14:49 a 19:43 · Llevar cámaras y escalera · Libre en esas fechas
-Chevrolet Tornado · TSK-77-20, Pablo Nieto · 29 dic 14:49 a 19:43 · Llevar cámaras y escalera, Ver o rechazar
+Chevrolet Tornado · TSK-77-20. Pablo Nieto · 29 dic 22:09 a 30 dic 03:03 · Configurar el grabador · Llevar cámaras y escalera · Libre en esas fechas
+Chevrolet Tornado · TSK-77-20, Pablo Nieto · 29 dic 22:09 a 30 dic 03:03 · Configurar el grabador, Ver o rechazar
 Chevrolet Tornado · TSK-77-20
-Pablo Nieto · 29 dic 14:49 a 19:43 · Llevar cámaras y escalera
+Pablo Nieto · 29 dic 22:09 a 30 dic 03:03 · Configurar el grabador
 Ver o rechazar
 Aprobar Chevrolet Tornado · TSK-77-20
 Cómo va cada puesto
@@ -53,7 +53,7 @@ Administración y mandos
 Aún nadie junta 3 actividades medidas esta semana.
 Ver completo · 3 personas
 Hoy en el equipo
-Nadie necesita atención ahora
+Nadie atrasado ni sin actividad
 Ver a todos
 En jornada, Checaron entrada y siguen dentro, 9, de 9
 En jornada
@@ -64,8 +64,8 @@ Actividades a tiempo, 1 de 1 a tiempo, 100 %
 Actividades a tiempo
 1 de 1 a tiempo
 100 %
-Los 9 que van bien
-Los 9 que van bien
+9 sin actividades atrasadas
+9 sin actividades atrasadas
 AS
 DS
 EC
@@ -73,7 +73,7 @@ FL
 HP
 JL
 +3
-Los 9 que van bien
+9 sin actividades atrasadas
 Inicio
 Inicio
 Inicio

@@ -1,7 +1,7 @@
 Módulos
 Módulos
-Notificaciones, 14 sin leer
-14
+Notificaciones, 7 sin leer
+7
 Tu perfil
 DS
 Proyectos, 1 en obra
@@ -9,10 +9,8 @@ Proyectos
 1 en obra
 Servicios, Pólizas y tickets
 Servicios
-Pólizas y tickets
 Comercial, Ventas y entregas
 Comercial
-Ventas y entregas
 Operativo, 4 tareas
 Operativo
 4 tareas
