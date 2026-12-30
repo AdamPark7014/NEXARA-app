@@ -51,9 +51,15 @@ describe('misVehiculos · actividad del viaje en curso', () => {
     const libre = { id: 11, nombre: 'Nissan Frontier', placas: 'TXA-12-34' };
     const { service, prisma } = build([], [libre, { ...libre, id: 12 }]);
     jest.spyOn(service as any, 'filaFlotilla').mockImplementation((a: any) => ({ id: a.id, disponible: true }));
-    prisma.vehicleControl.findMany.mockResolvedValueOnce([]).mockResolvedValueOnce([{ vehicleId: 11 }]);
+    prisma.vehicleControl.findMany.mockResolvedValueOnce([]).mockResolvedValueOnce([
+      { vehicleId: 11, fechaInicioSolicitada: new Date('2020-01-01T13:00:00Z'), fechaFinSolicitada: new Date('2020-01-01T20:00:00Z') },
+      { vehicleId: 11, fechaInicioSolicitada: new Date('2099-01-01T13:00:00Z'), fechaFinSolicitada: new Date('2099-01-01T20:00:00Z') },
+    ]);
     const { disponibles } = await service.misVehiculos(5, 1);
     expect(disponibles.map((v: any) => [v.id, v.pedidaPorOtro])).toEqual([[11, true], [12, false]]);
+    // Para cuándo la pidieron; la que ya pasó no tapa a la que sigue. Quién, no.
+    expect(disponibles[0]).toMatchObject({ pedidaDesde: new Date('2099-01-01T13:00:00Z'), pedidaHasta: new Date('2099-01-01T20:00:00Z') });
+    expect(disponibles[1]).toMatchObject({ pedidaDesde: null, pedidaHasta: null });
     expect(prisma.vehicleControl.findMany.mock.calls[1][0].where).toMatchObject({ companyId: 1, estatusAprobacion: 'Pendiente' });
   });
 

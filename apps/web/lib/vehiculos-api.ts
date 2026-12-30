@@ -80,6 +80,10 @@ export type VehiculoFlota = {
   combustibleUltimoPct: number | null;
   gpsProveedor: string | null;
   tieneRastreador: boolean;
+  /** Otra persona ya la pidió y falta decidir; para cuándo, no quién. */
+  pedidaPorOtro?: boolean;
+  pedidaDesde?: string | null;
+  pedidaHasta?: string | null;
 };
 
 export type FotoChecklist = {

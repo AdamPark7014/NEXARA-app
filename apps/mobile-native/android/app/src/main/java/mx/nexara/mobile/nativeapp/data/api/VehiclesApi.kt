@@ -122,6 +122,9 @@ data class VehiculoFlotaDto(
     val tieneRastreador: Boolean? = null,
     /** Otra persona ya la pidió y falta decidir. Un servidor anterior no lo manda. */
     val pedidaPorOtro: Boolean? = null,
+    /** Para cuándo la pidió; quién, no se dice. */
+    val pedidaDesde: String? = null,
+    val pedidaHasta: String? = null,
     /** Solo en la lista de quien administra: para quién está apartada y quién la pidió. */
     val apartadaPara: String? = null,
     val apartadaDesde: String? = null,

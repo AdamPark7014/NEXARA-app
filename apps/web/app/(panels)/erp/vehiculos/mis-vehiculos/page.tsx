@@ -34,7 +34,7 @@ import {
   type VehiculoFlota,
 } from "@/lib/vehiculos-api";
 import { leerTablero } from "@/lib/vehiculos-ficha";
-import { conPunto, estadoDeSolicitud, momentoDe, periodoDe } from "@/lib/vehiculos-prestamos";
+import { conPunto, estadoDeSolicitud, momentoDe, pedidaPorOtro, periodoDe } from "@/lib/vehiculos-prestamos";
 import MasTiempo from "../_piezas/MasTiempo";
 import FormularioVehiculo from "../_piezas/FormularioVehiculo";
 import Reportar from "../_piezas/Reportar";
@@ -337,6 +337,7 @@ function Dato({ texto, tono, children }: { texto: string; tono?: "mal"; children
 }
 
 function Disponible({ v, onTomar }: { v: VehiculoFlota; onTomar: () => void }) {
+  const pedida = pedidaPorOtro(v);
   return (
     <li className={s.renglonTarjeta}>
       <span className={s.sello} aria-hidden="true">
@@ -345,6 +346,7 @@ function Disponible({ v, onTomar }: { v: VehiculoFlota; onTomar: () => void }) {
       <div className={s.texto}>
         <span className={s.nombre}>{v.nombre}</span>
         <span className={s.meta}>{[v.placas ?? "Sin placas", v.combustibleUltimoPct != null ? `tanque ${nivelDeCombustible(v.combustibleUltimoPct)}` : null].filter(Boolean).join(" · ")}</span>
+        {pedida ? <span className={s.meta}>{pedida}</span> : null}
       </div>
       <Button onClick={onTomar} aria-label={`Tomar ${v.nombre}`}>
         Tomar

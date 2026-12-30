@@ -77,6 +77,18 @@ final class PrestamosReglasTests: XCTestCase {
         XCTAssertNil(R.fallaDeExtension(en("2026-12-25T02:00:00Z"), hasta: hasta, ahora: ahora))
     }
 
+    func testDiceParaCuandoLaPidioOtraPersona() {
+        let desde = "2026-12-25T13:00:00Z", hasta = "2026-12-26T00:00:00Z"
+        XCTAssertEqual(
+            R.pedidaPorOtro(true, desde: desde, hasta: hasta, ahora: ahora),
+            "Otra persona la pidió: mañana, de 07:00 a 18:00 · sin autorizar"
+        )
+        XCTAssertNil(R.pedidaPorOtro(false, desde: desde, hasta: hasta, ahora: ahora))
+        // Un servidor anterior no manda las fechas; una que ya pasó no estorba.
+        XCTAssertNil(R.pedidaPorOtro(true, desde: nil, hasta: nil, ahora: ahora))
+        XCTAssertNil(R.pedidaPorOtro(true, desde: "2026-12-20T13:00:00Z", hasta: "2026-12-20T20:00:00Z", ahora: ahora))
+    }
+
     func testPedirAvisaSiLaUnidadEstaApartadaEnEseRato() {
         // Apartada el 24 de 16:00 a 20:00 (hora de México).
         let v = VehiculoPedible(id: 1, nombre: "Frontier", disponible: false, apartadoDesde: "2026-12-24T22:00:00Z", apartadoHasta: "2026-12-25T02:00:00Z")

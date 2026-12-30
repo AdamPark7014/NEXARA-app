@@ -86,6 +86,13 @@ export function periodoDe(desde: string | null, hasta: string | null, ahora: Dat
   return `de ${momentoDe(desde, ahora)} a ${momentoDe(hasta, ahora)}`;
 }
 
+/** «Otra persona la pidió: mañana, de 7:00 a.m. a 6:00 p.m. · sin autorizar». Null si nadie, si no se sabe para cuándo o si ya pasó. */
+export function pedidaPorOtro(v: { pedidaPorOtro?: boolean; pedidaDesde?: string | null; pedidaHasta?: string | null }, ahora: Date = new Date()): string | null {
+  if (!v.pedidaPorOtro || (!v.pedidaDesde && !v.pedidaHasta)) return null;
+  if (v.pedidaHasta && new Date(v.pedidaHasta).getTime() < ahora.getTime()) return null;
+  return `Otra persona la pidió: ${periodoDe(v.pedidaDesde ?? null, v.pedidaHasta ?? null, ahora)} · sin autorizar`;
+}
+
 /** Valor de un `<input type="datetime-local">` con la hora de quien mira. */
 export function aCampoFecha(d: Date): string {
   const p = (n: number) => String(n).padStart(2, "0");

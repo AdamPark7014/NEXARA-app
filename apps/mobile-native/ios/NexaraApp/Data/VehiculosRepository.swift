@@ -188,6 +188,9 @@ struct VehiculoFlota: Decodable, Identifiable, Hashable {
     var tieneRastreador: Bool = false
     /// Otra persona ya la pidió y falta decidir. Un servidor anterior no lo manda.
     var pedidaPorOtro: Bool = false
+    /// Para cuándo la pidió; quién, no se dice.
+    var pedidaDesde: String?
+    var pedidaHasta: String?
     /// Solo en la lista de quien administra: para quién está apartada y quién la pidió.
     var apartadaPara: String?
     var apartadaDesde: String?
@@ -196,7 +199,7 @@ struct VehiculoFlota: Decodable, Identifiable, Hashable {
 
     private enum CodingKeys: String, CodingKey {
         case id, nombre, placas, estatus, activo, disponible, conductor, desde
-        case proximaDevolucion, odometroUltimo, combustibleUltimoPct, gpsProveedor, tieneRastreador, pedidaPorOtro
+        case proximaDevolucion, odometroUltimo, combustibleUltimoPct, gpsProveedor, tieneRastreador, pedidaPorOtro, pedidaDesde, pedidaHasta
         case apartadaPara, apartadaDesde, apartadaHasta, pedidaPor
     }
 
@@ -216,6 +219,8 @@ struct VehiculoFlota: Decodable, Identifiable, Hashable {
         gpsProveedor = try? c.decode(String.self, forKey: .gpsProveedor)
         tieneRastreador = (try? c.decode(Bool.self, forKey: .tieneRastreador)) ?? false
         pedidaPorOtro = (try? c.decode(Bool.self, forKey: .pedidaPorOtro)) ?? false
+        pedidaDesde = try? c.decode(String.self, forKey: .pedidaDesde)
+        pedidaHasta = try? c.decode(String.self, forKey: .pedidaHasta)
         apartadaPara = try? c.decode(String.self, forKey: .apartadaPara)
         apartadaDesde = try? c.decode(String.self, forKey: .apartadaDesde)
         apartadaHasta = try? c.decode(String.self, forKey: .apartadaHasta)

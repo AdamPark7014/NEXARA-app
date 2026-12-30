@@ -1148,6 +1148,12 @@ private struct DisponibleVehiculoRow: View {
         return datos.isEmpty ? nil : datos.joined(separator: " · ")
     }
 
+    private var pedida: String? {
+        PrestamosReglas.pedidaPorOtro(
+            vehiculo.pedidaPorOtro, desde: vehiculo.pedidaDesde, hasta: vehiculo.pedidaHasta, ahora: NxClock.now
+        )
+    }
+
     /// Con una solicitud MÍA ya pendiente de esta unidad, pedirla otra vez no tiene sentido.
     private var yaSolicitada: Bool { estado.texto == "Solicitud pendiente" }
 
@@ -1167,7 +1173,7 @@ private struct DisponibleVehiculoRow: View {
         Button(action: onElegir) {
             FilaDeVehiculo(
                 titulo: vehiculo.nombre.isEmpty ? vehiculo.titulo : vehiculo.nombre,
-                detalles: [detalle].compactMap { $0 },
+                detalles: [detalle, pedida].compactMap { $0 },
                 chipTexto: chip?.texto,
                 chipTono: chip?.tono ?? .neutral,
                 conMosaico: true,
@@ -1179,7 +1185,7 @@ private struct DisponibleVehiculoRow: View {
         .buttonStyle(NxPressableStyle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            [vehiculo.titulo, detalle, chip?.texto].compactMap { $0 }.joined(separator: ", ")
+            [vehiculo.titulo, detalle, pedida, chip?.texto].compactMap { $0 }.joined(separator: ", ")
         )
         .accessibilityHint("Abre sus acciones: registrar salida o solicitar")
     }

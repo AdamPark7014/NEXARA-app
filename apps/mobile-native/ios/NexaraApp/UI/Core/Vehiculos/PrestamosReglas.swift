@@ -58,6 +58,13 @@ enum PrestamosReglas {
         }
     }
 
+    /// «Otra persona la pidió: mañana, de 07:00 a 18:00 · sin autorizar». Nil si nadie, si no se sabe para cuándo o si ya pasó.
+    static func pedidaPorOtro(_ pedida: Bool, desde: String?, hasta: String?, ahora: Date) -> String? {
+        guard pedida, instante(desde) != nil || instante(hasta) != nil else { return nil }
+        if let fin = instante(hasta), fin < ahora { return nil }
+        return "Otra persona la pidió: \(periodo(desde, hasta, ahora: ahora)) · sin autorizar"
+    }
+
     /// La siguiente media hora en punto, para no empezar la salida en el pasado.
     static func salidaSugerida(ahora: Date) -> Date {
         let p = calendario.dateComponents([.year, .month, .day, .hour, .minute], from: ahora)

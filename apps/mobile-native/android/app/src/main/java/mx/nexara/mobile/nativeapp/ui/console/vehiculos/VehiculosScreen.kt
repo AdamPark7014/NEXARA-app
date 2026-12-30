@@ -1031,12 +1031,16 @@ internal fun DisponibleRow(
     yaSolicitada: Boolean = false,
 ) {
     var abierta by remember { mutableStateOf(false) }
+    val pedida = PrestamosRules.pedidaPorOtro(vehiculo, NxReloj.ahora())
     NxFila(
         principal = vehiculo.nombre?.takeIf { it.isNotBlank() } ?: vehiculo.etiqueta(),
         secundario = listOfNotNull(
-            detalleDeUnidad(vehiculo),
-            vehiculo.combustibleUltimoPct?.let { "Combustible ${NxFormatoCampo.porcentaje(it.coerceIn(0, 100))}" },
-        ).joinToString(" · ").ifBlank { null },
+            listOfNotNull(
+                detalleDeUnidad(vehiculo),
+                vehiculo.combustibleUltimoPct?.let { "Combustible ${NxFormatoCampo.porcentaje(it.coerceIn(0, 100))}" },
+            ).joinToString(" · ").ifBlank { null },
+            pedida,
+        ).joinToString("\n").ifBlank { null },
         inicio = { MosaicoVehiculo() },
         fin = when {
             yaSolicitada -> { { NxStatusChip("Solicitud pendiente", NxTone.Warning) } }
@@ -1049,7 +1053,7 @@ internal fun DisponibleRow(
         onClick = { abierta = true },
         separador = separador,
         maxLineasPrincipal = 1,
-        maxLineasSecundario = 2,
+        maxLineasSecundario = if (pedida != null) 4 else 2,
     )
     if (abierta) {
         HojaDeUnidad(

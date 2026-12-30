@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FilaVehiculo } from "@/lib/gastos-panel-api";
 import type { AsignacionHistorial, FotoChecklist } from "@/lib/vehiculos-api";
-import { avisoDeApartado, atajosDeExtension, buscarVehiculos, casillasDeFotos, contarVehiculos, estadoDeVehiculo, ordenarVehiculos, periodoDe, regresoSugerido, viajeDeLaFicha } from "./vehiculos-prestamos";
+import { avisoDeApartado, atajosDeExtension, buscarVehiculos, casillasDeFotos, contarVehiculos, estadoDeVehiculo, ordenarVehiculos, pedidaPorOtro, periodoDe, regresoSugerido, viajeDeLaFicha } from "./vehiculos-prestamos";
 
 const fila = (o: Partial<FilaVehiculo> = {}): FilaVehiculo => ({
   id: 1, nombre: "Camioneta 1", placas: "TXB-07-15", modelo: "Toyota Hilux", estado: "DISPONIBLE", conQuien: null, destino: null, destinoNombre: null,
@@ -74,6 +74,16 @@ describe("vehículos: fotos del viaje", () => {
     const h = [viaje({ id: 7, estatus: "Pendiente" }), viaje({ id: 5, estatus: "Devuelto", fin: "2026-12-10T00:00:00Z" }), viaje({ id: 6, estatus: "Devuelto", fin: "2026-12-12T00:00:00Z" })];
     expect(viajeDeLaFicha(fila(), h)).toMatchObject({ actual: false, viaje: { id: 6 } });
     expect(viajeDeLaFicha(fila({ estado: "PRESTADO", prestamoId: 7 }), h)).toMatchObject({ actual: true, viaje: { id: 7 } });
+  });
+});
+
+describe("pedidaPorOtro", () => {
+  it("dice para cuándo la pidió otra persona; sin fechas o ya pasada, nada", () => {
+    const v = { pedidaPorOtro: true, pedidaDesde: "2026-12-17T13:00:00Z", pedidaHasta: "2026-12-18T00:00:00Z" };
+    expect(pedidaPorOtro(v, AHORA)).toBe(`Otra persona la pidió: ${periodoDe(v.pedidaDesde, v.pedidaHasta, AHORA)} · sin autorizar`);
+    expect(pedidaPorOtro({ ...v, pedidaPorOtro: false }, AHORA)).toBeNull();
+    expect(pedidaPorOtro({ pedidaPorOtro: true }, AHORA)).toBeNull();
+    expect(pedidaPorOtro({ ...v, pedidaDesde: "2026-12-10T13:00:00Z", pedidaHasta: "2026-12-10T20:00:00Z" }, AHORA)).toBeNull();
   });
 });
 
