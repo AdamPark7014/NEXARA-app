@@ -5,27 +5,16 @@ Permiso · Pablo Nieto
 dom 10 ene de 16:00 a 18:00 · Cita médica
 Vacaciones · Ana Solís
 Del lun 18 ene al vie 22 ene (5 días) · Viaje familiar
-Incidencias por decidir · 7
-Sin checada de entrada
-Ana Solís · 28 dic
-Sin checada de entrada
-Diego Santillán · 28 dic
-Sin checada de entrada
-Elena Castro · 28 dic
-Sin checada de entrada
-Hugo Paredes · 28 dic
-Sin checada de entrada
-Marco Ruiz · 28 dic
-Sin checada de entrada
-Pablo Nieto · 28 dic
-Sin checada de entrada
 Permiso · Pablo Nieto
 Cerrar
 Permisos y cambios
 Lo pide
 Pablo Nieto
 Detalle
-dom 10 ene de 16:00 a 18:00 · Cita médica
+dom 10 ene de 16:00 a 18:00
+Cita médica
+Cae en fin de semana y no tiene turno puesto
+Nadie más de su equipo falta
 Aprobar
 Rechazar
 NEXARA, ir a Inicio
@@ -33,6 +22,6 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 3 sin leer
-3
+Notificaciones, 2 sin leer
+2
 Mi perfil

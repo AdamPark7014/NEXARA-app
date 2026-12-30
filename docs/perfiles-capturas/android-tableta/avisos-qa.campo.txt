@@ -1,7 +1,6 @@
 qa.campo: no volví a encontrar «Cómo llegar a Colegio Montebello»
 qa.campo: no volví a encontrar «Anotar»
 qa.soporte: no volví a encontrar «Cómo llegar a Colegio Montebello»
-qa.soporte: no volví a encontrar «Abrir»
 qa.soporte: no volví a encontrar «Anotar»
 qa.diseno: no volví a encontrar «Anotar»
 

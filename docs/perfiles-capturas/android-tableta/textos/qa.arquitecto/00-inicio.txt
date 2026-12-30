@@ -1,9 +1,5 @@
 Martes, 29 de diciembre
-Buenas tardes, Jorge
-Lo que te espera hoy
-8 / 8 con entrada
-8 / 8
-con entrada
+Buenas noches, Jorge
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos
 Obra, instalaciones, CCTV, planeación, cronología y cierre
@@ -48,13 +44,18 @@ Aprobaciones
 Aprobaciones
 Lo que te toca decidir
 Supervisión
+Supervisión
+Desempeño
 Desempeño
 Almacén
+Almacén
 Herramientas
+Herramientas
+Vehículos
 Vehículos
 Por empezar · en tiempo
 Levantamiento del Plantel Norte
-Colegio Montebello · entrega hoy 17:24
+Colegio Montebello · entrega hoy 22:03
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
@@ -74,8 +75,8 @@ Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 14:24, GPS activo, llevas 6 min
-En jornada desde 14:24
+En jornada desde 19:03, GPS activo, llevas 6 min
+En jornada desde 19:03
 GPS activo
 6 min
 hoy

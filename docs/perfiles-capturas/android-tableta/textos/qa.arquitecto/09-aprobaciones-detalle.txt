@@ -17,14 +17,14 @@ Actualizar
 Pablo Nieto
 La ejecuta
 Por revisar
-Recibió mar 29 dic · 14:24 de Diego Santillán
-Envió mar 29 dic · 14:24
+Recibió mar 29 dic · 19:03 de Diego Santillán
+Envió mar 29 dic · 19:03
 Entrada
-mar 29 dic · 14:24
+mar 29 dic · 19:03
 Devolver este paso
 Pablo Nieto · Entrada
 Salida
-mar 29 dic · 14:24
+mar 29 dic · 19:03
 Devolver este paso
 Pablo Nieto · Salida
 Aprobar

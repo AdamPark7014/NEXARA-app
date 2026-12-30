@@ -26,9 +26,9 @@ Actividad
 AN-0002
 Proyecto
 Cámaras Plantel Norte
-Lo pidió Pablo listo, Project manager en curso, Dirección pendiente, Depósito pendiente, Tickets pendiente
+Lo pidió Pablo listo, Encargado de proyectos en curso, Dirección pendiente, Depósito pendiente, Tickets pendiente
 Lo pidió Pablo
-Project manager
+Encargado de proyectos
 Dirección
 Depósito
 Tickets

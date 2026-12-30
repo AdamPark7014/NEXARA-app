@@ -1,12 +1,10 @@
-Mía
-Equipo
+Hoy
+Semana
 Comidas
-Horarios
-Guardias
-Festivos
+Horario
 Ver otro día
 En jornada
-Desde las 14:24 · 9 min
+Desde las 19:03 · 9 min
 Al terminar se guardan tu foto y el lugar
 Comida
 Terminar jornada
@@ -16,9 +14,9 @@ Fuera de sitio · 8.4 km de Oficina
 Hoy
 Entrada
 Registrada
-14:24
+19:03
 Comida
-Te toca de 15:00 a 16:00
+Era de 15:00 a 16:00 · sin registrar
 —
 Salida
 Al terminar tu jornada

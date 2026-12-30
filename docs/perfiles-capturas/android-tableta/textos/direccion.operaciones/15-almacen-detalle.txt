@@ -4,8 +4,8 @@ Bajo mínimo
 Inventario
 Pedir compra
 Te avisamos cuando se apruebe
-Buscar por producto, SKU o almacén
-Buscar por producto, SKU o almacén
+Buscar por producto, clave o almacén
+Buscar por producto, clave o almacén
 4 productos
 Cable UTP Cat 6
 Hay 610 metros · Almacén central

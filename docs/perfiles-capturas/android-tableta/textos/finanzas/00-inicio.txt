@@ -1,5 +1,5 @@
 Martes, 29 de diciembre
-Buenas tardes, Elena
+Buenas noches, Elena
 Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
 Proyectos
 Obra, instalaciones, CCTV, planeación, cronología y cierre
@@ -64,7 +64,7 @@ Vehículos
 Vehículos
 Por empezar · en tiempo
 Conciliar gastos de la semana
-Entrega hoy 17:24
+Entrega hoy 22:01
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
 Iniciar
@@ -83,10 +83,10 @@ Tu meta de hoy: 0 de 1 actividad hecha
 Tu meta de hoy
 0 de 1 actividad hecha
 0 %
-En jornada desde 14:24, GPS activo, llevas 59 min
-En jornada desde 14:24
+En jornada desde 19:01, GPS activo, llevas 1 h 02 min
+En jornada desde 19:01
 GPS activo
-59 min
+1 h 02 min
 hoy
 Comida
 Terminar jornada

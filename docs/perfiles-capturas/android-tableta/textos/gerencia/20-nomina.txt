@@ -31,6 +31,8 @@ Ana Solís
 Cancelar
 28 dic 2026 – 3 ene 2027
 No tiene sueldo semanal capturado.
+Tiene 52 min extra sin aprobar. Si no se aprueban antes de pagar, no entran.
+Aprobar horas extra
 Conceptos
 Sueldo del periodo
 7 días · 6 días por adelantado
@@ -43,12 +45,6 @@ Días trabajados
 1 de 2
 Faltas sin justificar
 1
-Faltas justificadas
-0
-Vacaciones y permisos
-0
-Horas trabajadas
-Ninguna
 Capturar sueldo
 NEXARA, ir a Inicio
 NEXARA

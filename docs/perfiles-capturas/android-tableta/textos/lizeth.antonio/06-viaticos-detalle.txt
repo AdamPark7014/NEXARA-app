@@ -6,9 +6,9 @@ Solicitudes
 Reporte
 Persona, motivo o monto
 Persona, motivo o monto
-Por aprobar: 2. $830.00. Project manager y luego Dirección
+Por aprobar: 2. $830.00. Encargado de proyectos y luego Dirección
 Por aprobar
-Project manager y luego Dirección
+Encargado de proyectos y luego Dirección
 2
 $830.00
 Por comprobar: 1. $260.00. Quien gastó sube sus tickets
@@ -18,7 +18,7 @@ Quien gastó sube sus tickets
 $260.00
 Por aprobar
 Marco Ruiz. Comida del equipo. $480.00. Cámaras Plantel Norte. Con dirección.
-Pablo Nieto. Gasolina al Plantel Norte. $350.00. Cámaras Plantel Norte. Con project manager.
+Pablo Nieto. Gasolina al Plantel Norte. $350.00. Cámaras Plantel Norte. Con encargado de proyectos.
 Viático
 Comida del equipo
 Comidas · Cámaras Plantel Norte · Marco Ruiz · 29 dic

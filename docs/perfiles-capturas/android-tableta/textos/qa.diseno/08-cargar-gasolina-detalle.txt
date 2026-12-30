@@ -16,10 +16,10 @@ NEXARA
 Buscar módulo, cliente, folio o persona…
 Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 1 sin leer
-1
+Notificaciones, 2 sin leer
+2
 Mi perfil
-En curso: Lámina de accesos para el cliente, llevas 4 minutos. Toca para abrir.
+En curso: Lámina de accesos para el cliente, llevas 6 minutos. Toca para abrir.
 Lámina de accesos para el cliente
 Colegio Montebello
 Pausar
