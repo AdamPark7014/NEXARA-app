@@ -82,7 +82,12 @@ describe('«Lo que me toca decidir»', () => {
     expect(horarioDeVehiculo(null, null)).toBeNull();
     expect(diasDePrestamo('2026-12-27', '2026-12-27')).toBe('27 dic');
     const [, compras] = deRequisiciones([{ id: 1, items: [{ quantity: '2', description: 'Bobina' }, { quantity: '1', description: 'Rack' }], _count: { items: 5 } }]);
-    expect(compras[0]!.detalle).toBe('2 Bobina, 1 Rack y 3 más · Sin costo estimado');
+    expect(compras[0]!.detalle).toBe('2 × Bobina, 1 × Rack y 3 más · Sin costo estimado');
+    // Del catálogo: lo que ya hay libre en almacén y lo que costó la última vez, para no aprobar a ciegas.
+    const bobina = { quantity: '2', description: 'Bobina', product: { stockLevels: [{ quantity: '5', reservedQty: '2' }], purchaseOrderItems: [{ unitPrice: '950' }] } };
+    const rack = { quantity: '1', description: 'Rack', product: { stockLevels: [], purchaseOrderItems: [] } };
+    expect(deRequisiciones([{ id: 1, items: [bobina] }])[1][0]!.detalle).toBe('2 × Bobina (hay 3) · La última vez costó $1,900.00');
+    expect(deRequisiciones([{ id: 1, items: [bobina, rack] }])[1][0]!.detalle).toBe('2 × Bobina (hay 3) y 1 × Rack (no hay) · Sin costo estimado');
     expect(costoEstimado([{ quantity: '2', estimatedCost: '900' }, { quantity: '1', estimatedCost: '100.5' }])).toBe(1900.5);
     expect(costoEstimado([{ quantity: '2', estimatedCost: '900' }, { quantity: '1', estimatedCost: null }])).toBeNull();
   });

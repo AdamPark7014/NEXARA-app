@@ -433,7 +433,22 @@ export class DecisionesService {
             requiredDate: true,
             createdAt: true,
             requestedBy: usuario,
-            items: { orderBy: { id: 'asc' }, select: { description: true, quantity: true, estimatedCost: true } },
+            items: { orderBy: { id: 'asc' }, select: {
+                description: true,
+                quantity: true,
+                estimatedCost: true,
+                product: {
+                  select: {
+                    stockLevels: { where: { companyId }, select: { quantity: true, reservedQty: true } },
+                    purchaseOrderItems: {
+                      where: { purchaseOrder: { companyId, deletedAt: null, status: { notIn: ['DRAFT', 'CANCELLED'] } } },
+                      orderBy: { id: 'desc' },
+                      take: 1,
+                      select: { unitPrice: true },
+                    },
+                  },
+                },
+              } },
             _count: { select: { items: true } },
           },
         }),

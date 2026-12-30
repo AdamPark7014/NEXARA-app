@@ -478,13 +478,34 @@ export function deMateriales(filas: any[]): GrupoExtra {
   ];
 }
 
-/** «40 Bobina UTP, 2 Rack y 3 más»: qué se compra, para no aprobar a ciegas. */
+/** Lo que costó la última vez que se compró: solo si se sabe de todos los renglones; a medias engaña. */
+export function costoDeLaUltimaCompra(items: ReadonlyArray<any>): number | null {
+  const precio = (i: any) => Number(i.product?.purchaseOrderItems?.[0]?.unitPrice);
+  if (!items.length || items.some((i) => !(precio(i) > 0))) return null;
+  return Math.round(items.reduce((t, i) => t + Number(i.quantity) * precio(i), 0) * 100) / 100;
+}
+
+/** «2 × Bobina UTP (hay 3)»: el × evita el plural mal puesto, y lo que ya hay dice si de verdad hace falta comprarlo. */
+export function articuloPedido(i: any): string {
+  const que = `${Number(i.quantity)} × ${i.description ?? ''}`.trim();
+  if (!i.product) return que;
+  const hay = disponibleEn(i.product.stockLevels ?? []);
+  return `${que} (${hay > 0 ? `hay ${Math.round(hay * 100) / 100}` : 'no hay'})`;
+}
+
+/** «40 × Bobina UTP, 2 × Rack y 3 más»: qué se compra, para no aprobar a ciegas. */
 export function resumenDeArticulos(cosas: string[], total: number): string | null {
   const cuantos = Math.max(total, cosas.length);
   if (!cuantos) return null;
   if (!cosas.length) return `${cuantos} ${cuantos === 1 ? 'artículo' : 'artículos'}`;
   const vistas = cosas.slice(0, 2);
   return cuantos > vistas.length ? `${vistas.join(', ')} y ${cuantos - vistas.length} más` : vistas.join(' y ');
+}
+
+function sinCostoEstimado(items: any[]): string | null {
+  if (costoEstimado(items) != null) return null;
+  const antes = costoDeLaUltimaCompra(items);
+  return antes == null ? 'Sin costo estimado' : `La última vez costó ${pesos(antes)}`;
 }
 
 export function deRequisiciones(filas: any[]): GrupoExtra {
@@ -495,8 +516,8 @@ export function deRequisiciones(filas: any[]): GrupoExtra {
       monto: costoEstimado(r.items ?? []),
       titulo: juntar(r.reqNumber, r.title) || `Requisición ${r.id}`,
       detalle: juntar(
-        resumenDeArticulos((r.items ?? []).map((i: any) => `${Number(i.quantity)} ${i.description ?? ''}`.trim()), r._count?.items ?? 0),
-        costoEstimado(r.items ?? []) == null ? 'Sin costo estimado' : null,
+        resumenDeArticulos((r.items ?? []).map(articuloPedido), r._count?.items ?? 0),
+        sinCostoEstimado(r.items ?? []),
         r.requiredDate ? `Para el ${dia(r.requiredDate)}` : null,
         r.description,
       ),
