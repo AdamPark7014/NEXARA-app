@@ -80,6 +80,7 @@ interface InvoiceRow {
   satPaymentMethod?: string | null;
   isCancelled?: boolean;
   cancelRequestedAt?: string | null;
+  faltaParaTimbrar?: string[] | null;
   esNotaCredito?: boolean;
   vencida?: boolean;
   receptorName?: string | null;

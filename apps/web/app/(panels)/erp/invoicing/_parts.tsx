@@ -25,6 +25,8 @@ export type FiscalInput = {
   isCancelled?: boolean;
   /** Se pidió cancelar y el cliente todavía no contesta. */
   cancelRequestedAt?: string | null;
+  /** Lo que le falta para timbrarse (lo dice la API); vacío si ya se puede. */
+  faltaParaTimbrar?: string[] | null;
 };
 
 /** En qué va el dinero: la nota de crédito no se cobra, y lo vencido lo calcula la API (`vencida`). */
@@ -77,6 +79,10 @@ export const COMMERCIAL_LABEL: Record<string, string> = {
 export function fiscalState(inv: FiscalInput): { label: string; tone: Tone; title: string } {
   if (inv.isCancelled || inv.status === "CANCELLED") {
     return { label: "Cancelada", tone: "danger", title: "CFDI cancelado ante el SAT" };
+  }
+  // Igual que en las apps: al que no se puede timbrar todavía se le dice por qué.
+  if (!inv.cfdiUuid && inv.faltaParaTimbrar?.length) {
+    return { label: "Faltan datos", tone: "warning", title: `Para timbrarla falta: ${inv.faltaParaTimbrar.join(", ")}` };
   }
   if (!inv.cfdiUuid) {
     return { label: "Sin timbrar", tone: "warning", title: "Borrador: todavía no tiene UUID fiscal" };

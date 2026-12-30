@@ -100,6 +100,7 @@ interface InvoiceDetail {
   timbradoAtorado?: boolean;
   correoSugerido?: string | null;
   cancelRequestedAt?: string | null;
+  faltaParaTimbrar?: string[] | null;
   emailSentAt?: string | null;
   emailSentTo?: string | null;
   receptorName?: string | null;
