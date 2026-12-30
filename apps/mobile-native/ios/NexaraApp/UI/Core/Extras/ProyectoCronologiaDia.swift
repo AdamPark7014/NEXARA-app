@@ -8,6 +8,8 @@ import SwiftUI
 enum ProyectoCronologiaDia {
     enum Estado: Equatable {
         case hecho, enCurso, programado, atrasado
+        /// Lo del día ya se entregó y falta que un superior lo apruebe: no va tarde quien lo hizo.
+        case porAprobar
 
         var etiqueta: String {
             switch self {
@@ -15,6 +17,7 @@ enum ProyectoCronologiaDia {
             case .enCurso: return "En curso"
             case .programado: return "Programado"
             case .atrasado: return "Atrasado"
+            case .porAprobar: return "Por aprobar"
             }
         }
     }
@@ -29,6 +32,7 @@ enum ProyectoCronologiaDia {
         let personas: [ProyectoRefPersona]
         let estado: Estado
         var piezas: [Pieza] = []
+        var porAprobar = 0
         var id: String { fecha }
     }
 
@@ -37,6 +41,21 @@ enum ProyectoCronologiaDia {
         let id: Int
         let titulo: String
         let hecha: Bool
+        var nota: String? = nil
+    }
+
+    private static func coincide(_ estatus: String?, _ patron: String) -> Bool {
+        (estatus ?? "").range(of: patron, options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
+    static func porAprobar(_ estatus: String?) -> Bool { coincide(estatus, "por.?validar") }
+
+    /// Cómo va lo que no ha cerrado; sin empezar no se dice nada: el círculo vacío ya lo cuenta.
+    static func notaDePieza(_ estatus: String?) -> String? {
+        if porAprobar(estatus) { return "Por aprobar" }
+        if coincide(estatus, "no.?cumplida") { return "No cumplida" }
+        if coincide(estatus, "rechaz") { return "Rechazada" }
+        return coincide(estatus, "en.?proceso") ? "En proceso" : nil
     }
 
     /// Las que se ven sin abrir más: primero lo que falta, que es por lo que se entra a ver el día.
@@ -50,6 +69,7 @@ enum ProyectoCronologiaDia {
         let sinFecha: Int
         let hechas: Int
         let total: Int
+        var porAprobar = 0
         /// nil sin actividades con fecha.
         var porcentaje: Int? { total == 0 ? nil : Int((Double(hechas) / Double(total) * 100).rounded()) }
     }
@@ -139,28 +159,36 @@ enum ProyectoCronologiaDia {
         let dias = porDia.keys.sorted().enumerated().map { i, fecha -> Dia in
             let lista = porDia[fecha] ?? []
             let hechas = lista.filter { hecha($0.estatus) }.count
+            let esperan = lista.filter { porAprobar($0.estatus) }.count
             var personas: [ProyectoRefPersona] = []
             for a in lista {
                 if let r = a.responsable, !personas.contains(where: { $0.id == r.id }) { personas.append(r) }
             }
-            let estado: Estado = hechas == lista.count ? .hecho : fecha < hoy ? .atrasado : fecha == hoy ? .enCurso : .programado
+            let estado: Estado = hechas == lista.count ? .hecho : hechas + esperan == lista.count ? .porAprobar : fecha < hoy ? .atrasado : fecha == hoy ? .enCurso : .programado
             let piezas: [Pieza] = lista.map { a -> Pieza in
                 let t = (a.titulo ?? "").trimmingCharacters(in: .whitespaces)
                 let titulo = sinPrefijo(t.isEmpty ? "Actividad sin título" : t, proyecto: proyecto)
-                return Pieza(id: a.id, titulo: titulo, hecha: hecha(a.estatus))
+                return Pieza(id: a.id, titulo: titulo, hecha: hecha(a.estatus), nota: notaDePieza(a.estatus))
             }
             let titulos = piezas.map(\.titulo).joined(separator: " · ")
             return Dia(fecha: fecha, numero: i + 1, cuando: cuandoEs(fecha, hoy: hoy), titulos: titulos,
-                       hechas: hechas, total: lista.count, personas: personas, estado: estado, piezas: piezas)
+                       hechas: hechas, total: lista.count, personas: personas, estado: estado, piezas: piezas, porAprobar: esperan)
         }
         return Cronologia(dias: dias, sinFecha: sinFecha,
-                          hechas: dias.reduce(0) { $0 + $1.hechas }, total: dias.reduce(0) { $0 + $1.total })
+                          hechas: dias.reduce(0) { $0 + $1.hechas }, total: dias.reduce(0) { $0 + $1.total },
+                          porAprobar: dias.reduce(0) { $0 + $1.porAprobar })
+    }
+
+    /// «Avance real: 0 de 7 actividades · 0 % · 1 por aprobar».
+    static func avance(_ c: Cronologia, pct: Int) -> String {
+        let base = "Avance real: \(c.hechas) de \(c.total) \(c.total == 1 ? "actividad" : "actividades") · \(pct) %"
+        return c.porAprobar > 0 ? "\(base) · \(c.porAprobar) por aprobar" : base
     }
 
     /// Con muchos días: los atrasados y los que siguen desde hoy, hasta `n`; si todo quedó atrás y al día, los últimos.
     static func ventana(_ dias: [Dia], hoy: String, n: Int) -> [Dia] {
         guard dias.count > n else { return dias }
-        let elegidos = Array(dias.filter { $0.estado == .atrasado || $0.fecha >= hoy }.prefix(n))
+        let elegidos = Array(dias.filter { $0.estado == .atrasado || $0.estado == .porAprobar || $0.fecha >= hoy }.prefix(n))
         return elegidos.isEmpty ? Array(dias.suffix(n)) : elegidos
     }
 }
@@ -184,7 +212,7 @@ struct ProyectoCronologiaDiaCard: View {
             ? "\(cronologia.sinFecha) \(cronologia.sinFecha == 1 ? "actividad sin fecha" : "actividades sin fecha")" : nil) {
             VStack(alignment: .leading, spacing: 0) {
                 if let pct = cronologia.porcentaje {
-                    Text("Avance real: \(cronologia.hechas) de \(cronologia.total) \(cronologia.total == 1 ? "actividad" : "actividades") · \(pct) %")
+                    Text(ProyectoCronologiaDia.avance(cronologia, pct: pct))
                         .font(NxV2Type.secundarioFuerte)
                         .foregroundStyle(NxColors.fg)
                         .monospacedDigit()
@@ -219,6 +247,7 @@ struct ProyectoCronologiaDiaCard: View {
         case .enCurso: return NxColors.infoText
         case .programado: return NxColors.neutralText
         case .atrasado: return NxColors.dangerText
+        case .porAprobar: return NxColors.warningText
         }
     }
 
@@ -291,6 +320,10 @@ struct ProyectoCronologiaDiaCard: View {
                             .foregroundStyle(NxColors.fg)
                             .multilineTextAlignment(.leading)
                             .frame(maxWidth: .infinity, alignment: .leading)
+                        // Con el día diciendo lo mismo, repetirlo en cada renglón sobra.
+                        if let nota = a.nota, nota != dia.estado.etiqueta {
+                            Text(nota).font(NxV2Type.nota).foregroundStyle(NxColors.fg2)
+                        }
                     }
                     .frame(minHeight: NxMetrics.minTap)
                     .contentShape(Rectangle())

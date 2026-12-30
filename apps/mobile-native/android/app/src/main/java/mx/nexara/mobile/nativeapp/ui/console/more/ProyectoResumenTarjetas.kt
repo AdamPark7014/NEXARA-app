@@ -46,6 +46,7 @@ private fun EstadoDia.tono(): NxTone = when (this) {
     EstadoDia.EN_CURSO -> NxTone.Info
     EstadoDia.PROGRAMADO -> NxTone.Neutral
     EstadoDia.ATRASADO -> NxTone.Danger
+    EstadoDia.POR_APROBAR -> NxTone.Warning
 }
 
 @Composable
@@ -111,6 +112,8 @@ private fun DiaRenglon(d: ProyectoResumenRules.DiaDeObra, onAbrir: (Long) -> Uni
                         modifier = Modifier.size(20.dp),
                     )
                     Text(a.titulo, fontSize = 14.sp, color = NxColors.Slate, modifier = Modifier.weight(1f))
+                    // Con el día diciendo lo mismo, repetirlo en cada renglón sobra.
+                    a.nota?.takeIf { it != d.estado.etiqueta }?.let { Text(it, fontSize = 13.sp, color = NxColors.Fg2) }
                 }
             }
             if (piezas.size < d.piezas.size) {

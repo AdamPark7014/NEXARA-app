@@ -31,6 +31,9 @@ object ProyectoResumenRules {
         EN_CURSO("En curso"),
         PROGRAMADO("Programado"),
         ATRASADO("Atrasado"),
+
+        /** Lo del día ya se entregó y falta que un superior lo apruebe: no va tarde quien lo hizo. */
+        POR_APROBAR("Por aprobar"),
     }
 
     data class DiaDeObra(
@@ -44,10 +47,23 @@ object ProyectoResumenRules {
         val estado: EstadoDia,
         val actividades: List<Long>,
         val piezas: List<PiezaDeDia> = emptyList(),
+        val porAprobar: Int = 0,
     )
 
     /** Una actividad dentro de su día: su nombre completo, si ya cerró y a dónde lleva al tocarla. */
-    data class PiezaDeDia(val id: Long?, val titulo: String, val hecha: Boolean)
+    data class PiezaDeDia(val id: Long?, val titulo: String, val hecha: Boolean, val nota: String? = null)
+
+    fun porAprobar(estatus: String?): Boolean = estatus != null && Regex("por.?validar", RegexOption.IGNORE_CASE).containsMatchIn(estatus)
+
+    /** Cómo va lo que no ha cerrado; sin empezar no se dice nada: el círculo vacío ya lo cuenta. */
+    fun notaDePieza(estatus: String?): String? = when {
+        estatus == null -> null
+        porAprobar(estatus) -> "Por aprobar"
+        Regex("no.?cumplida", RegexOption.IGNORE_CASE).containsMatchIn(estatus) -> "No cumplida"
+        estatus.contains("rechaz", ignoreCase = true) -> "Rechazada"
+        Regex("en.?proceso", RegexOption.IGNORE_CASE).containsMatchIn(estatus) -> "En proceso"
+        else -> null
+    }
 
     /** Las que se ven sin abrir más: primero lo que falta, que es por lo que se entra a ver el día. */
     fun piezasVisibles(piezas: List<PiezaDeDia>, todas: Boolean, n: Int = PIEZAS_VISIBLES): List<PiezaDeDia> =
@@ -55,7 +71,7 @@ object ProyectoResumenRules {
 
     const val PIEZAS_VISIBLES = 3
 
-    data class Cronologia(val dias: List<DiaDeObra>, val sinFecha: Int, val hechas: Int, val total: Int) {
+    data class Cronologia(val dias: List<DiaDeObra>, val sinFecha: Int, val hechas: Int, val total: Int, val porAprobar: Int = 0) {
         val porcentaje: Int? get() = if (total > 0) (hechas * 100.0 / total).roundToInt() else null
     }
 
@@ -100,9 +116,11 @@ object ProyectoResumenRules {
         }
         val dias = porDia.entries.mapIndexed { i, (fecha, lista) ->
             val hechas = lista.count { cerrada(it.estatus) }
+            val porAprobar = lista.count { porAprobar(it.estatus) }
             val personas = lista.mapNotNull { it.responsable }.filter { it.id != null }.distinctBy { it.id }
             val estado = when {
                 hechas == lista.size -> EstadoDia.HECHO
+                hechas + porAprobar == lista.size -> EstadoDia.POR_APROBAR
                 fecha < hoy -> EstadoDia.ATRASADO
                 fecha == hoy -> EstadoDia.EN_CURSO
                 else -> EstadoDia.PROGRAMADO
@@ -118,22 +136,24 @@ object ProyectoResumenRules {
                 estado = estado,
                 actividades = lista.mapNotNull { it.id },
                 piezas = lista.map {
-                    PiezaDeDia(it.id, sinPrefijo(it.titulo?.trim()?.ifEmpty { null } ?: "Actividad sin título", proyecto), cerrada(it.estatus))
+                    PiezaDeDia(it.id, sinPrefijo(it.titulo?.trim()?.ifEmpty { null } ?: "Actividad sin título", proyecto), cerrada(it.estatus), notaDePieza(it.estatus))
                 },
+                porAprobar = porAprobar,
             )
         }
-        return Cronologia(dias, sinFecha, dias.sumOf { it.hechas }, dias.sumOf { it.total })
+        return Cronologia(dias, sinFecha, dias.sumOf { it.hechas }, dias.sumOf { it.total }, dias.sumOf { it.porAprobar })
     }
 
     /** Con muchos días: los atrasados y los que siguen desde hoy, hasta [n]; si todo quedó atrás, los últimos [n]. */
     fun ventana(dias: List<DiaDeObra>, hoy: LocalDate, n: Int = DIAS_VISIBLES): List<DiaDeObra> {
         if (dias.size <= n) return dias
-        val elegidos = dias.filter { it.estado == EstadoDia.ATRASADO || !it.fecha.isBefore(hoy) }.take(n)
+        val elegidos = dias.filter { it.estado == EstadoDia.ATRASADO || it.estado == EstadoDia.POR_APROBAR || !it.fecha.isBefore(hoy) }.take(n)
         return elegidos.ifEmpty { dias.takeLast(n) }
     }
 
     fun pieCronologia(c: Cronologia): String = buildList {
         c.porcentaje?.let { add("${c.hechas} de ${c.total} actividades cerradas · $it %") }
+        if (c.porAprobar > 0) add("${c.porAprobar} por aprobar")
         if (c.sinFecha > 0) add(if (c.sinFecha == 1) "1 sin fecha" else "${c.sinFecha} sin fecha")
     }.joinToString(" · ")
 

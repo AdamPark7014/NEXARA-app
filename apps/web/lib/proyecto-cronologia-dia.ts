@@ -21,7 +21,7 @@ export type ActividadDelDia = {
   responsable?: PersonaDelDia | null;
 };
 
-export type EstadoDelDia = "hecho" | "en_curso" | "programado" | "atrasado";
+export type EstadoDelDia = "hecho" | "en_curso" | "programado" | "atrasado" | "por_aprobar";
 
 export type DiaDeObra = {
   fecha: string;
@@ -29,6 +29,8 @@ export type DiaDeObra = {
   cuando: string;
   titulos: string;
   hechas: number;
+  /** Entregadas que esperan el visto bueno de un superior. */
+  porAprobar: number;
   total: number;
   personas: PersonaDelDia[];
   estado: EstadoDelDia;
@@ -38,7 +40,7 @@ export type DiaDeObra = {
 export type CronologiaPorDia = {
   dias: DiaDeObra[];
   sinFecha: number;
-  avance: { hechas: number; total: number; porcentaje: number | null };
+  avance: { hechas: number; porAprobar: number; total: number; porcentaje: number | null };
 };
 
 const ZONA = "America/Mexico_City";
@@ -99,18 +101,22 @@ export function cronologiaPorDia(
   const dias = [...porDia.keys()].sort().map((fecha, i): DiaDeObra => {
     const lista = porDia.get(fecha) ?? [];
     const hechas = lista.filter((a) => isActivityCompleted(a.estatus)).length;
+    const porAprobar = lista.filter((a) => /por.?validar/i.test(a.estatus ?? "")).length;
     const personas: PersonaDelDia[] = [];
     for (const a of lista) {
       if (a.responsable && !personas.some((p) => p.id === a.responsable?.id)) personas.push(a.responsable);
     }
     const estado: EstadoDelDia =
-      hechas === lista.length ? "hecho" : fecha < hoy ? "atrasado" : fecha === hoy ? "en_curso" : "programado";
+      hechas === lista.length ? "hecho"
+      // Ya se entregó y falta el visto bueno: no va tarde quien lo hizo.
+      : hechas + porAprobar === lista.length ? "por_aprobar" : fecha < hoy ? "atrasado" : fecha === hoy ? "en_curso" : "programado";
     return {
       fecha,
       numero: i + 1,
       cuando: cuandoEs(fecha, hoy),
       titulos: lista.map((a) => sinPrefijo(a.titulo?.trim() || "Actividad sin título", opciones.proyecto)).join(" · "),
       hechas,
+      porAprobar,
       total: lista.length,
       personas,
       estado,
@@ -120,7 +126,8 @@ export function cronologiaPorDia(
 
   const total = dias.reduce((n, d) => n + d.total, 0);
   const hechas = dias.reduce((n, d) => n + d.hechas, 0);
-  return { dias, sinFecha, avance: { hechas, total, porcentaje: total ? Math.round((hechas / total) * 100) : null } };
+  const porAprobar = dias.reduce((n, d) => n + d.porAprobar, 0);
+  return { dias, sinFecha, avance: { hechas, porAprobar, total, porcentaje: total ? Math.round((hechas / total) * 100) : null } };
 }
 
 /**
@@ -129,6 +136,6 @@ export function cronologiaPorDia(
  */
 export function ventanaDeDias(dias: readonly DiaDeObra[], hoy: string, n: number): DiaDeObra[] {
   if (dias.length <= n) return [...dias];
-  const elegidos = dias.filter((d) => d.estado === "atrasado" || d.fecha >= hoy).slice(0, n);
+  const elegidos = dias.filter((d) => d.estado === "atrasado" || d.estado === "por_aprobar" || d.fecha >= hoy).slice(0, n);
   return elegidos.length ? elegidos : dias.slice(-n);
 }

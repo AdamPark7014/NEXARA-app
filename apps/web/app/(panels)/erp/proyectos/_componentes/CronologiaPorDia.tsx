@@ -12,6 +12,7 @@ const ESTADO: Record<EstadoDelDia, { etiqueta: string; tono: Tone }> = {
   en_curso: { etiqueta: "En curso", tono: "info" },
   programado: { etiqueta: "Programado", tono: "neutral" },
   atrasado: { etiqueta: "Atrasado", tono: "danger" },
+  por_aprobar: { etiqueta: "Por aprobar", tono: "warning" },
 };
 
 /** Más de esto y la barra deja de ir en segmentos: se vuelve una sola barra. */
@@ -40,7 +41,7 @@ export default function CronologiaPorDia({
   const [todos, setTodos] = useState(false);
   const hayMas = c.dias.length > DIAS_A_LA_VISTA;
   const dias = todos || !hayMas ? c.dias : ventanaDeDias(c.dias, hoy, DIAS_A_LA_VISTA);
-  const { hechas, total, porcentaje } = c.avance;
+  const { hechas, porAprobar, total, porcentaje } = c.avance;
 
   return (
     <RecordSection
@@ -48,7 +49,7 @@ export default function CronologiaPorDia({
       end={
         total ? (
           <span className={styles.avance}>
-            Avance real: {hechas} de {total} actividad{total === 1 ? "" : "es"} · {porcentaje} %
+            Avance real: {hechas} de {total} actividad{total === 1 ? "" : "es"} · {porcentaje} %{porAprobar ? ` · ${porAprobar} por aprobar` : ""}
           </span>
         ) : null
       }

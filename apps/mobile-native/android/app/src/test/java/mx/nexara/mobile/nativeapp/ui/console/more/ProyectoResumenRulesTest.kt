@@ -59,6 +59,19 @@ class ProyectoResumenRulesTest {
     }
 
     @Test
+    fun loEntregadoQueEsperaAprobacionNoVaAtrasado() {
+        val acts = listOf(
+            ProyectoActividadDto(id = 1, titulo = "Racks", estatus = "Por Validar", periodoInicio = "2026-12-15"),
+            ProyectoActividadDto(id = 2, titulo = "Ductos", estatus = "No cumplida", periodoInicio = "2026-12-16"),
+        )
+        val c = ProyectoResumenRules.cronologia(acts, hoy)
+        assertEquals(listOf(EstadoDia.POR_APROBAR, EstadoDia.ATRASADO), c.dias.map { it.estado })
+        assertEquals("Por aprobar", c.dias[0].piezas[0].nota)
+        assertEquals("No cumplida", c.dias[1].piezas[0].nota)
+        assertEquals("0 de 2 actividades cerradas · 0 % · 1 por aprobar", ProyectoResumenRules.pieCronologia(c))
+    }
+
+    @Test
     fun ventanaEnsenaAtrasadosYLoQueSigue() {
         val acts = (1..10).map { ProyectoActividadDto(id = it.toLong(), estatus = if (it < 8) "finalizada" else "pendiente", periodoInicio = "2026-12-%02d".format(it + 5)) }
         val c = ProyectoResumenRules.cronologia(acts, hoy)

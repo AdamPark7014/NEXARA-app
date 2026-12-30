@@ -25,7 +25,7 @@ describe("cronologiaPorDia", () => {
     ]);
     expect(c.dias[0].titulos).toBe("Cámaras 1 a 5 · Cámaras 6 a 10");
     expect(c.dias[0].personas.map((p) => p.nombre)).toEqual(["David Morales", "Iván Camargo"]);
-    expect(c.avance).toEqual({ hechas: 1, total: 3, porcentaje: 33 });
+    expect(c.avance).toEqual({ hechas: 1, porAprobar: 0, total: 3, porcentaje: 33 });
   });
 
   it("dice Hoy, Mañana o el día de la semana, y el estado de cada día", () => {
@@ -55,11 +55,17 @@ describe("cronologiaPorDia", () => {
     expect(c.dias).toHaveLength(1);
     expect(c.dias[0].total).toBe(1);
     expect(c.sinFecha).toBe(1);
-    expect(c.avance).toEqual({ hechas: 0, total: 1, porcentaje: 0 });
+    expect(c.avance).toEqual({ hechas: 0, porAprobar: 0, total: 1, porcentaje: 0 });
+  });
+
+  it("lo entregado que espera aprobación no va atrasado", () => {
+    const c = cronologiaPorDia([act({ id: 1, periodoInicio: "2026-12-15T00:00:00.000Z", estatus: "Por Validar" })], "2026-12-16");
+    expect(c.dias[0].estado).toBe("por_aprobar");
+    expect(c.avance.porAprobar).toBe(1);
   });
 
   it("sin actividades no hay porcentaje", () => {
-    expect(cronologiaPorDia([], "2026-12-16")).toEqual({ dias: [], sinFecha: 0, avance: { hechas: 0, total: 0, porcentaje: null } });
+    expect(cronologiaPorDia([], "2026-12-16")).toEqual({ dias: [], sinFecha: 0, avance: { hechas: 0, porAprobar: 0, total: 0, porcentaje: null } });
   });
 });
 

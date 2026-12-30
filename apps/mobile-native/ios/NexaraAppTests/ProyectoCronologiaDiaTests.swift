@@ -44,6 +44,18 @@ final class ProyectoCronologiaDiaTests: XCTestCase {
         XCTAssertEqual(c.sinFecha, 1)
     }
 
+    func testLoEntregadoQueEsperaAprobacionNoVaAtrasado() {
+        let lista = [
+            a(1, "Racks", estatus: "Por Validar", periodo: "2026-12-15T00:00:00.000Z"),
+            a(2, "Ductos", estatus: "No cumplida", periodo: "2026-12-16T00:00:00.000Z"),
+        ]
+        let c = ProyectoCronologiaDia.cronologia(lista, hoy: "2026-12-17")
+        XCTAssertEqual(c.dias.map(\.estado), [.porAprobar, .atrasado])
+        XCTAssertEqual(c.dias[0].piezas[0].nota, "Por aprobar")
+        XCTAssertEqual(c.dias[1].piezas[0].nota, "No cumplida")
+        XCTAssertEqual(ProyectoCronologiaDia.avance(c, pct: 0), "Avance real: 0 de 2 actividades · 0 % · 1 por aprobar")
+    }
+
     func testMananaYPersonasSinRepetir() {
         let lista = [
             a(1, "Uno", inicio: "2026-12-17T15:00:00Z", quien: mariana),
